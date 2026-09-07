@@ -209,6 +209,7 @@ export function makeExplorerSpy(): Record<string, ReturnType<typeof vi.fn>> {
     'goToRoot',
     'getFocusedPane',
     'getPaneLocation',
+    'takeJumpBuffer',
     'openItemUnderCursor',
     'openContextMenuAtCursor',
     'browseInsideItemUnderCursor',
@@ -253,6 +254,7 @@ export function makeExplorerSpy(): Record<string, ReturnType<typeof vi.fn>> {
   // Defaults for the methods whose return value the arm branches on.
   spy.getFocusedPane.mockReturnValue('left')
   spy.confirmDialog.mockResolvedValue({ pressed: true })
+  spy.takeJumpBuffer.mockReturnValue('')
   return spy
 }
 

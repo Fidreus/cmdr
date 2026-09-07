@@ -23,6 +23,7 @@ suggestedOps.show	⇧F10
 activity.show	
 askCmdr.toggle	F10, ⌘⌥A
 search.open	⌘F, ⌥F7
+search.quickFind	⌘⇧F
 nav.goToPath	⌘G, ⌘⇧G
 favorites.add	
 favorites.open	⌃D

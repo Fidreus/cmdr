@@ -47,6 +47,7 @@ const EXPECTED_PALETTE_IDS: readonly CommandId[] = [
   'activity.show',
   'askCmdr.toggle',
   'search.open',
+  'search.quickFind',
   'nav.goToPath',
   'favorites.add',
   'favorites.open',

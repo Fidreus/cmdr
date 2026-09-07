@@ -19,6 +19,7 @@ suggestedOps.show
 activity.show	
 askCmdr.toggle	Ctrl+Shift+K
 search.open	Ctrl+F, Alt+F7
+search.quickFind	Ctrl+Shift+F
 nav.goToPath	Ctrl+G, Ctrl+Shift+G
 favorites.add	
 favorites.open	Ctrl+D
