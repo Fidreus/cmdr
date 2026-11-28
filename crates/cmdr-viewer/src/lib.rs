@@ -260,9 +260,6 @@ pub enum ArchiveFailureKind {
     Unsupported,
     /// The archive entry could not be read for another archive-specific reason.
     Unreadable,
-    /// The entry is encrypted and the archive hasn't been given its password yet (or
-    /// was given a wrong one).
-    NeedsPassword,
 }
 
 /// Errors from the viewer backends.
@@ -316,6 +313,15 @@ pub enum ViewerError {
     Archive {
         failure: ArchiveFailureKind,
         message: ErrorDetail,
+    },
+    /// The file sits in a password-locked container (an encrypted archive entry, a
+    /// restic repo) that hasn't been given its password yet, or was given a wrong one.
+    /// `container` says which kind, so a caller picks its unlock flow from it, ❌ never
+    /// from the path (a 7z inside a restic snapshot is an archive). `wrong_attempt` is
+    /// `true` when a supplied password was just rejected, so a prompt can say so.
+    NeedsPassword {
+        container: cmdr_fs::volume::LockedContainer,
+        wrong_attempt: bool,
     },
     /// The file is archived in cold storage (S3 Glacier Flexible Retrieval or
     /// Deep Archive) and can't be read until someone restores it, so there's
@@ -375,6 +381,12 @@ impl ErrorLogText for ViewerError {
             // both a `.zip` and a `.git` snapshot reach it.
             Self::DestinationIsReadOnly => write!(out, "Can't save into a read-only location"),
             Self::Archive { message, .. } => out.error(message),
+            Self::NeedsPassword {
+                wrong_attempt: false, ..
+            } => write!(out, "The file is locked behind a password"),
+            Self::NeedsPassword {
+                wrong_attempt: true, ..
+            } => write!(out, "The password given for the file was rejected"),
             Self::ColdStorage => write!(out, "The file is archived and needs a restore before it can be read"),
             Self::FileInUse => write!(out, "The file is open somewhere else"),
             Self::LinkTargetUnreachable => write!(out, "A link's other server is out of reach"),

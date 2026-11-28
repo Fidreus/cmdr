@@ -32,7 +32,8 @@ describe('handleOpenFailure log level', () => {
     { kind: 'linkTargetUnreachable' },
     { kind: 'linkNeedsConsent' },
     { kind: 'tooLargeToPreview', size: 2_000_000_000, cap: 1_000_000_000 },
-    { kind: 'archive', failure: 'unreadable', message: 'encrypted entry' },
+    { kind: 'archive', failure: 'unreadable', message: 'damaged entry' },
+    { kind: 'needsPassword', container: 'archive', wrongAttempt: false },
     { kind: 'cancelled' },
     { kind: 'io', message: 'Permission denied (os error 13)' },
     // cmdr-reports#110: a file someone has open on a share.
@@ -92,6 +93,14 @@ describe('handleOpenFailure copy', () => {
 
   it('says a folder has nothing to view', () => {
     expect(copyFor({ kind: 'isDirectory' })).toEqual({ message: tString('viewer.error.isDirectory'), canRetry: false })
+  })
+
+  // The viewer has no password prompt, so a locked entry reads as the archive's own refusal.
+  it('words a locked archive entry as the archive refusing it, with no Retry', () => {
+    expect(copyFor({ kind: 'needsPassword', container: 'archive', wrongAttempt: false })).toEqual({
+      message: tString('viewer.error.archiveUnreadable'),
+      canRetry: false,
+    })
   })
 
   // cmdr-reports#110: an SMB sharing violation read as "Couldn't read this file".

@@ -11,7 +11,8 @@ use super::{ArchiveFailureKind, ViewerError};
 ///
 /// The archive family has its own frontend copy under `ViewerError::Archive`, which
 /// the FE renders without inspecting the typed failure or message string. The typed
-/// failure preserves `NotSupported` for non-UI consumers. A portal read and a plain
+/// failure preserves `NotSupported` for non-UI consumers. A locked container is its own
+/// `NeedsPassword` on every route, carrying what an unlock prompt needs. A portal read and a plain
 /// pull have no such family — a repository (git or restic) that can't be opened
 /// or a phone that dropped mid-read is a fault, not a kind of file — so they stay a plain `Io`.
 pub fn map_volume_error(err: VolumeError, routed: Option<RoutedKind>) -> ViewerError {
@@ -26,11 +27,19 @@ pub fn map_volume_error(err: VolumeError, routed: Option<RoutedKind>) -> ViewerE
         VolumeError::FileInUse(_) => ViewerError::FileInUse,
         VolumeError::LinkTargetUnreachable(_) => ViewerError::LinkTargetUnreachable,
         VolumeError::LinkNeedsConsent(_) => ViewerError::LinkNeedsConsent,
+        // Whichever route read it: the container kind rides along, so the caller can
+        // prompt for the right password and say when the last one was rejected.
+        VolumeError::NeedsPassword {
+            container,
+            wrong_attempt,
+        } => ViewerError::NeedsPassword {
+            container,
+            wrong_attempt,
+        },
         other => match routed {
             Some(RoutedKind::Archive | RoutedKind::ArchiveInSnapshot) => ViewerError::Archive {
                 failure: match other {
                     VolumeError::NotSupported => ArchiveFailureKind::Unsupported,
-                    VolumeError::NeedsPassword { .. } => ArchiveFailureKind::NeedsPassword,
                     _ => ArchiveFailureKind::Unreadable,
                 },
                 message: ErrorDetail::of(other),
@@ -41,3 +50,7 @@ pub fn map_volume_error(err: VolumeError, routed: Option<RoutedKind>) -> ViewerE
         },
     }
 }
+
+#[cfg(test)]
+#[path = "volume_error_test.rs"]
+mod tests;

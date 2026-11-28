@@ -28,7 +28,10 @@ function openFailureCopy(e: unknown): OpenFailure {
     if (ve.kind === 'notFound') return { message: tString('viewer.error.notFound'), canRetry: false }
     if (ve.kind === 'isDirectory') return { message: tString('viewer.error.isDirectory'), canRetry: false }
     if (ve.kind === 'tooLargeToPreview') return { message: tString('viewer.error.tooLargeToPreview'), canRetry: false }
-    if (ve.kind === 'archive') return { message: tString('viewer.error.archiveUnreadable'), canRetry: false }
+    // A locked archive entry reads as the archive's own refusal: the viewer has no prompt.
+    if (ve.kind === 'archive' || ve.kind === 'needsPassword') {
+      return { message: tString('viewer.error.archiveUnreadable'), canRetry: false }
+    }
     if (ve.kind === 'coldStorage') return { message: tString('viewer.error.coldStorage'), canRetry: false }
     // Open somewhere else: once it's closed there, the same open is the way out (cmdr-reports#110).
     if (ve.kind === 'fileInUse') return { message: tString('errors.volume.fileInUse'), canRetry: true }
@@ -63,6 +66,7 @@ export function logLevelFor(ve: ViewerError): 'warn' | 'error' {
     case 'isDirectory':
     case 'tooLargeToPreview':
     case 'archive':
+    case 'needsPassword':
     case 'coldStorage':
     case 'fileInUse':
     case 'linkTargetUnreachable':

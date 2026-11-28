@@ -64,6 +64,7 @@ pub(super) fn failure_token(error: &ViewerError) -> &'static str {
         // arm is here for exhaustiveness and no shipped series carries the token.
         ViewerError::DestinationIsReadOnly => "destination_read_only",
         ViewerError::Archive { .. } => "archive",
+        ViewerError::NeedsPassword { .. } => "needs_password",
         ViewerError::ColdStorage => "cold_storage",
         ViewerError::FileInUse => "file_in_use",
         ViewerError::LinkTargetUnreachable => "link_target_unreachable",

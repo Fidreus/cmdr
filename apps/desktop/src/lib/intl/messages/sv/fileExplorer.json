@@ -1056,10 +1056,6 @@
   "@fileExplorer.openWith.copyRefused.notEnoughSpace": {
     "sourceHash": "67ac459"
   },
-  "fileExplorer.openWith.copyRefused.needsPassword": "{fileName} ligger i ett lösenordsskyddat arkiv. Kopiera filen till en mapp först (Cmdr kommer att fråga efter lösenordet) och öppna den sedan i {appName}.",
-  "@fileExplorer.openWith.copyRefused.needsPassword": {
-    "sourceHash": "882a23f"
-  },
   "fileExplorer.openWith.copyRefused.archiveUnreadable": "Det gick inte att få ut {fileName} ur arkivet för att öppna filen i {appName}. Arkivet kan vara skadat eller använda ett format som Cmdr inte kan läsa.",
   "@fileExplorer.openWith.copyRefused.archiveUnreadable": {
     "sourceHash": "4ff2573"

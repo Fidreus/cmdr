@@ -1614,14 +1614,6 @@
       "appName": "the app the user picked, e.g. QuickTime Player. Never translate it"
     }
   },
-  "fileExplorer.openWith.copyRefused.needsPassword": "{fileName} is in a password-protected archive. Copy it to a folder first (Cmdr will ask for the password), then open it in {appName}.",
-  "@fileExplorer.openWith.copyRefused.needsPassword": {
-    "description": "Toast shown after the user right-clicked a file inside an encrypted archive (a zip or 7z Cmdr browses like a folder), picked an app under \"Open with\", and nothing opened, because Cmdr doesn’t have the archive’s password yet. Copying the file out (F5) shows a password prompt; after that, the file can be opened. \"Archive\" means a zip/7z file.",
-    "placeholders": {
-      "fileName": "the file’s name, e.g. contract.pdf. Never translate it",
-      "appName": "the app the user picked, e.g. Preview. Never translate it"
-    }
-  },
   "fileExplorer.openWith.copyRefused.archiveUnreadable": "Couldn’t get {fileName} out of its archive to open it in {appName}. The archive may be damaged or use a format Cmdr can’t read.",
   "@fileExplorer.openWith.copyRefused.archiveUnreadable": {
     "description": "Toast shown after the user right-clicked a file inside an archive (a zip, tar, or 7z Cmdr browses like a folder), picked an app under \"Open with\", and nothing opened, because Cmdr couldn’t read that file out of the archive: the archive is corrupt or uses a compression method Cmdr doesn’t support. \"Archive\" means the zip/tar/7z file. Never use the words \"error\" or \"failed\".",

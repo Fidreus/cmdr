@@ -327,8 +327,12 @@ fn every_viewer_error_crosses_in_this_shape() {
         ViewerError::TooLargeToPreview { size: 10, cap: 5 },
         ViewerError::DestinationIsReadOnly,
         ViewerError::Archive {
-            failure: ArchiveFailureKind::NeedsPassword,
+            failure: ArchiveFailureKind::Unsupported,
             message: "locked".to_string().into(),
+        },
+        ViewerError::NeedsPassword {
+            container: cmdr_fs::volume::LockedContainer::Archive,
+            wrong_attempt: true,
         },
         ViewerError::ColdStorage,
         ViewerError::FileInUse,
@@ -344,7 +348,7 @@ fn every_viewer_error_crosses_in_this_shape() {
     assert_eq!(raw, r##"{"kind":"sessionNotFound","sessionId":"abc"}"##);
     pin(
         &errors,
-        r##"[{"kind":"io","message":"disk said no"},{"kind":"notFound","path":"/a/b.txt"},{"kind":"isDirectory"},{"kind":"sessionNotFound","sessionId":"<masked>"},{"kind":"cancelled"},{"kind":"outOfRange"},{"kind":"timedOut"},{"kind":"stoppedResponding"},{"kind":"tooLargeToPreview","size":10,"cap":5},{"kind":"destinationIsReadOnly"},{"kind":"archive","failure":"needsPassword","message":"locked"},{"kind":"coldStorage"},{"kind":"fileInUse"},{"kind":"linkTargetUnreachable"},{"kind":"linkNeedsConsent"},{"kind":"notEnoughSpace","needed":7,"available":3}]"##,
+        r##"[{"kind":"io","message":"disk said no"},{"kind":"notFound","path":"/a/b.txt"},{"kind":"isDirectory"},{"kind":"sessionNotFound","sessionId":"<masked>"},{"kind":"cancelled"},{"kind":"outOfRange"},{"kind":"timedOut"},{"kind":"stoppedResponding"},{"kind":"tooLargeToPreview","size":10,"cap":5},{"kind":"destinationIsReadOnly"},{"kind":"archive","failure":"unsupported","message":"locked"},{"kind":"needsPassword","container":"archive","wrongAttempt":true},{"kind":"coldStorage"},{"kind":"fileInUse"},{"kind":"linkTargetUnreachable"},{"kind":"linkNeedsConsent"},{"kind":"notEnoughSpace","needed":7,"available":3}]"##,
     );
 }
 

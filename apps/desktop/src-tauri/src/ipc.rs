@@ -785,12 +785,15 @@ macro_rules! ipc_command_manifest {
                 dispatch_only: []
             }
             // "Open terminal here": macOS and Windows each carry a terminal table
-            // (`file_system/terminal/`); Linux has none yet.
+            // (`file_system/terminal/`); Linux has none yet. And "Open with"'s password retry,
+            // which re-runs the launch a locked archive's refusal parked (`menu/open_with/retry.rs`):
+            // the menu it comes from is macOS and Windows only too.
             cfg(any(target_os = "macos", target_os = "windows")) {
                 typed: [
                     crate::commands::file_actions::list_terminal_apps,
                     crate::commands::file_actions::open_terminal_here,
                     crate::commands::file_actions::terminal_app_display_name,
+                    crate::menu::open_with::retry::retry_open_with,
                 ]
                 dispatch_only: []
             }

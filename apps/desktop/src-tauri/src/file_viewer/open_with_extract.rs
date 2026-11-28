@@ -40,12 +40,12 @@ use std::sync::{LazyLock, RwLock};
 
 use serde::{Deserialize, Serialize};
 
+use super::ViewerError;
 #[cfg(any(target_os = "macos", target_os = "windows", test))]
 use super::materialize::{MaterializedFile, RoutedPullFailure, TempSpot, extract_routed_into};
 #[cfg(any(target_os = "macos", target_os = "windows", test))]
 use super::open_with_copies::{SweepPolicy, record_pull, sweep_launch_folders};
 use super::open_with_copies::{left_by_an_earlier_run, reap_launch_folders};
-use super::{ArchiveFailureKind, ViewerError};
 #[cfg(any(target_os = "macos", target_os = "windows", test))]
 use crate::file_system::volume::RoutedKind;
 #[cfg(any(target_os = "macos", target_os = "windows", test))]
@@ -53,6 +53,7 @@ use crate::file_system::volume::manager::{get_volume_manager, path_routes_over_i
 use cmdr_fs::ignore_poison::RwLockIgnorePoison;
 #[cfg(any(target_os = "macos", target_os = "windows", test))]
 use cmdr_fs::log_private::LogPrivate;
+use cmdr_fs::volume::LockedContainer;
 
 /// Prefix on each launch's subdir, and on the stand-in dir: what the startup reaper
 /// matches. A different family from the viewer's `.cmdr-viewer-`.
@@ -176,8 +177,9 @@ pub(crate) fn any_needs_extraction(paths: &[PathBuf]) -> bool {
 }
 
 /// `open-with-copy-refused`: an "Open with" click on a file only a route serves
-/// couldn't copy it out, so no app was launched. The main window says why in a toast;
-/// without it, the click would do nothing at all.
+/// couldn't copy it out, so no app was launched. The main window says why in a toast,
+/// or, for a locked container, asks for its password (`unlock`); without it, the click
+/// would do nothing at all.
 #[derive(Debug, Clone, Serialize, Deserialize, specta::Type, tauri_specta::Event)]
 #[serde(rename_all = "camelCase")]
 pub struct OpenWithCopyRefused {
@@ -188,17 +190,48 @@ pub struct OpenWithCopyRefused {
     pub reason: OpenWithCopyRefusal,
     /// Where the file sits, which the too-big toast names.
     pub source: OpenWithCopySource,
+    /// What the password prompt needs to retry the launch. Set only for
+    /// [`OpenWithCopyRefusal::NeedsPassword`], and only when the launch could be
+    /// parked for a retry (`menu/open_with/retry.rs`).
+    pub unlock: Option<OpenWithUnlock>,
+}
+
+/// The retry half of a password refusal: which container to unlock, and the parked
+/// launch to re-run once it's unlocked. The app and the rows stay in Rust under
+/// `retry_id`, so the frontend can retry only a launch the person already clicked,
+/// ❌ never name an app or a file of its own.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct OpenWithUnlock {
+    /// The parked launch `retry_open_with` re-runs. Good for one retry.
+    pub retry_id: String,
+    /// The volume the locked container lives on, as `unlock_container` takes it.
+    pub parent_volume_id: String,
+    /// The locked row, inside its container, as app text.
+    pub path: String,
 }
 
 #[cfg(any(target_os = "macos", target_os = "windows", test))]
 impl OpenWithCopyRefused {
-    /// The notice for `refused`, a launch of the app named `app_name`.
-    pub(crate) fn new(refused: &RefusedCopy, app_name: String) -> Self {
+    /// The notice for `refused`, a launch of the app named `app_name`. `retry_id` names
+    /// the launch parked for a retry, which only a password refusal gets; a row with no
+    /// app spelling (`app_text::of_native`) gets no prompt, since nothing could name it.
+    pub(crate) fn new(refused: &RefusedCopy, app_name: String, retry_id: Option<String>) -> Self {
+        let unlock = match (refused.reason, retry_id) {
+            (OpenWithCopyRefusal::NeedsPassword { .. }, Some(retry_id)) => crate::app_text::of_native(&refused.path)
+                .map(|path| OpenWithUnlock {
+                    retry_id,
+                    parent_volume_id: refused.parent_volume_id.clone(),
+                    path,
+                }),
+            _ => None,
+        };
         Self {
             file_name: display_name(refused.path.file_name(), &refused.path),
             app_name,
             reason: refused.reason,
             source: refused.source,
+            unlock,
         }
     }
 }
@@ -272,9 +305,13 @@ pub enum OpenWithCopyRefusal {
     /// The startup disk hasn't room for the copy's `needed` bytes, refused before a
     /// byte was written.
     NotEnoughSpace { needed: u64 },
-    /// The archive needs a password it hasn't been given. Copying the file out asks
-    /// for it, after which "Open with" works too.
-    NeedsPassword,
+    /// The container (an archive, a restic repo) needs a password it hasn't been
+    /// given, or was given a wrong one (`wrong_attempt`). The main window asks for it
+    /// and retries the launch.
+    NeedsPassword {
+        container: LockedContainer,
+        wrong_attempt: bool,
+    },
     /// The archive is damaged or uses something this build can't decode.
     ArchiveUnreadable,
     /// Anything else: the source went away or couldn't be read.
@@ -286,10 +323,14 @@ impl From<&ViewerError> for OpenWithCopyRefusal {
         match error {
             ViewerError::TooLargeToPreview { cap, .. } => Self::TooLarge { cap: *cap },
             ViewerError::NotEnoughSpace { needed, .. } => Self::NotEnoughSpace { needed: *needed },
-            ViewerError::Archive { failure, .. } => match failure {
-                ArchiveFailureKind::NeedsPassword => Self::NeedsPassword,
-                ArchiveFailureKind::Unsupported | ArchiveFailureKind::Unreadable => Self::ArchiveUnreadable,
+            ViewerError::NeedsPassword {
+                container,
+                wrong_attempt,
+            } => Self::NeedsPassword {
+                container: *container,
+                wrong_attempt: *wrong_attempt,
             },
+            ViewerError::Archive { .. } => Self::ArchiveUnreadable,
             ViewerError::Io { .. }
             | ViewerError::NotFound { .. }
             | ViewerError::IsDirectory
@@ -316,6 +357,8 @@ pub(crate) struct RefusedCopy {
     pub(crate) path: PathBuf,
     pub(crate) reason: OpenWithCopyRefusal,
     pub(crate) source: OpenWithCopySource,
+    /// The volume physically holding `path`, which an unlock names the container by.
+    pub(crate) parent_volume_id: String,
     /// The pull's own failure, for the log.
     pub(crate) error: ViewerError,
 }
@@ -370,14 +413,16 @@ fn launch_path(path: &Path, spot: TempSpot<'_>, cap: u64) -> Result<Option<Mater
     }
     // `None`: the route didn't confirm (a real folder named `foo.zip`), so the path is a
     // real file and opens as it is.
-    let copy = extract_routed_into(path, &parent_volume_id(path), spot, cap).map_err(
-        |RoutedPullFailure { routed, error }| RefusedCopy {
+    let volume_id = parent_volume_id(path);
+    let copy = extract_routed_into(path, &volume_id, spot, cap).map_err(|RoutedPullFailure { routed, error }| {
+        RefusedCopy {
             path: path.to_path_buf(),
             reason: OpenWithCopyRefusal::from(&error),
             source: OpenWithCopySource::from(routed),
+            parent_volume_id: volume_id.clone(),
             error,
-        },
-    )?;
+        }
+    })?;
     if let Some(copy) = &copy {
         make_read_only(&copy.temp_file);
         // After the mode change, which touches ctime only: the record's mtime holds.

@@ -13,6 +13,7 @@ import {
   type OpenPathError,
   type OpenTerminalError,
   type OpenTerminalOutcome,
+  type RetryOpenWithError,
   type RevealError,
   type TerminalAppList,
   type TextEditorList,
@@ -33,6 +34,7 @@ export type {
   OpenPathError,
   OpenTerminalError,
   OpenTerminalOutcome,
+  RetryOpenWithError,
   RevealError,
   TerminalApp,
   TerminalAppList,
@@ -487,6 +489,19 @@ export async function defaultAppName(path: string): Promise<string | null> {
   } catch {
     return null
   }
+}
+
+/**
+ * Runs again the "Open with" launch a password held back, once the prompt has stored the
+ * password. `retryId` names the launch the refusal parked in Rust (`OpenWithUnlock.retryId`);
+ * the app and the files never pass through here. Answers through the same events a menu click
+ * does: `open-with-copy-launched`, or another `open-with-copy-refused` (a wrong password).
+ * Resolves to `null` once the retry is under way, or to why it couldn't start, which only
+ * ever reaches a log. macOS and Windows only, like the menu that parks the launch.
+ */
+export async function retryOpenWith(retryId: string): Promise<RetryOpenWithError | null> {
+  const res = await commands.retryOpenWith(retryId)
+  return res.status === 'error' ? res.error : null
 }
 
 /** A launch that never started, still carrying the backend's typed reason. */

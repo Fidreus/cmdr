@@ -282,8 +282,13 @@ This surfaces on:
   `ListingErrorReason::ArchiveNeedsPassword { container, wrong_attempt }` (NOT the unreadable-archive reason), and
   `crates/cmdr-listing/src/streaming.rs` surfaces it without provider enrichment. The frontend's listing-loader
   intercepts that reason and raises the SAME `UnlockDialog` at browse time; on unlock it re-lists the directory.
+- The "Open with" path (an app picked for a file inside the archive, which needs a copy first) — the pull's
+  `VolumeError::NeedsPassword` becomes `ViewerError::NeedsPassword { container, wrong_attempt }`
+  (`crates/cmdr-viewer/src/volume_error.rs`), then the refusal event's `needsPassword`. The main window raises the same
+  `UnlockDialog` and, on unlock, retries the parked launch. Mechanism:
+  `apps/desktop/src-tauri/src/file_viewer/DETAILS.md` § "Open with on a routed file".
 
-Both are machine-readable.
+All three are machine-readable.
 
 ## Routing and lifecycle (`src/boundary.rs` + `src/boundary_on_parent.rs` + `VolumeManager::resolve`)
 

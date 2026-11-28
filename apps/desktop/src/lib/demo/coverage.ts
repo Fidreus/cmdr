@@ -91,6 +91,7 @@ export const notInDemo = {
   listTerminalApps: OS_SHELL,
   openTerminalHere: OS_SHELL,
   terminalAppDisplayName: OS_SHELL,
+  retryOpenWith: OS_SHELL,
   listTextEditors: OS_SHELL,
   addCmdrToDock: OS_SHELL,
   openPrivacySettings: OS_SHELL,

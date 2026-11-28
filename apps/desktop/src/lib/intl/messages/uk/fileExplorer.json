@@ -1055,10 +1055,6 @@
   "@fileExplorer.openWith.copyRefused.notEnoughSpace": {
     "sourceHash": "67ac459"
   },
-  "fileExplorer.openWith.copyRefused.needsPassword": "Файл {fileName} лежить в архіві, захищеному паролем. Спершу скопіюйте його в папку (Cmdr запитає пароль), а тоді відкрийте в програмі {appName}.",
-  "@fileExplorer.openWith.copyRefused.needsPassword": {
-    "sourceHash": "882a23f"
-  },
   "fileExplorer.openWith.copyRefused.archiveUnreadable": "Не вдалося дістати файл {fileName} з архіву, щоб відкрити його в програмі {appName}. Можливо, архів пошкоджено або він має формат, який Cmdr не може прочитати.",
   "@fileExplorer.openWith.copyRefused.archiveUnreadable": {
     "sourceHash": "4ff2573"
