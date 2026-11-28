@@ -66,6 +66,7 @@ pub(super) const EXPECTATIONS: &[Expect] = &[
     pw("cmdr5_long_password.rar", "test_password_1_long_enough_for_sha1"),
     pw("cmdr4_long_password.rar", "test_password_1_long_enough_for_sha1"),
     pw("cmdr5_password_over_127.rar", PASSWORD_OVER_127),
+    pw("patched5_no_check.rar", "test_password_1"),
     pw("cmdr4_password_over_127.rar", PASSWORD_OVER_127),
     // libarchive's `d.txt` has a password of its own (RAR allows one per file): with
     // the archive's, that one member is `WrongPassword`.
@@ -183,6 +184,11 @@ pub(super) const KNOWN_GAPS: &[Gap] = &[
         "patched5_dict_8g_v1.rar",
         "rar",
         "rar refuses a dictionary over 4 GB unless allowed with -md/-mdx",
+    ),
+    gap(
+        "patched5_no_check.rar",
+        "unar",
+        "unar treats a zeroed password check as a wrong password; rar skips it and extracts with good CRCs",
     ),
     gap(
         "patched5_unknown_size.rar",

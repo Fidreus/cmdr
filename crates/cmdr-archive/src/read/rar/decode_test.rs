@@ -31,7 +31,7 @@ const BIG_NOTES_SIZE: u64 = 8_072_146;
 
 /// The walk's entry named `name`.
 fn entry(bytes: &[u8], name: &str) -> Entry {
-    let (_, parsed) = super::parse_in(&BytesSource::new(bytes.to_vec()), &TimeZone::UTC).expect("parse");
+    let (_, parsed) = super::parse_in(&BytesSource::new(bytes.to_vec()), &TimeZone::UTC, None).expect("parse");
     parsed.0.iter().find(|e| e.name == name).expect("the entry").clone()
 }
 
@@ -86,7 +86,7 @@ fn rar5_is_fed_a_block_at_a_time() {
         taken.set(at + n);
         Ok(n)
     };
-    let mut unpacker = Unpacker::new(codec, vec![BIG_NOTES_SIZE], &mut read)
+    let mut unpacker = Unpacker::new(codec, vec![BIG_NOTES_SIZE], &[false], &mut read)
         .expect("a decoder")
         .with_feed_size(FEED);
     let mut emit = |chunk: Vec<u8>| {

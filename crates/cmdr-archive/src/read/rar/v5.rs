@@ -35,6 +35,11 @@ const FHFL_UTIME: u64 = 0x2;
 const FHFL_CRC32: u64 = 0x4;
 const FHFL_UNKNOWN_SIZE: u64 = 0x8;
 
+// Encryption flags (the header and the file record share them).
+const ENCRYPTION_CHECK: u64 = 0x1;
+/// The entry's checksums are stored converted with the hash key.
+pub(super) const ENCRYPTION_TWEAKED: u64 = 0x2;
+
 // Main archive header flags.
 const MHFL_VOLUME: u64 = 0x1;
 const MHFL_VOLUME_NUMBER: u64 = 0x2;
@@ -60,7 +65,7 @@ pub(super) enum Body {
     /// A service header (`CMT`, `QO`, `ACL`, `STM`, `RR`): never a node.
     Service,
     /// The archive encryption header (`-hp`): every later header is encrypted.
-    Encryption,
+    Encryption(HeaderEncryption),
     /// The end of archive header: the walk stops here.
     End,
     /// A header type this parser doesn't know, skipped by its sizes.
@@ -119,7 +124,19 @@ pub(super) enum HostOs {
     Other(u64),
 }
 
-/// The file encryption extra record, kept whole for the decryption to come.
+/// The archive encryption header's fields: every later header of this volume
+/// is encrypted with the key they derive (technote § "Archive encryption
+/// header"). Version 0 is AES-256 with PBKDF2-HMAC-SHA256.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(super) struct HeaderEncryption {
+    pub version: u64,
+    pub kdf_count: u8,
+    pub salt: [u8; 16],
+    /// Flag 0x1: the 8-byte password check plus 4 bytes of its SHA-256.
+    pub check: Option<[u8; 12]>,
+}
+
+/// The file encryption extra record (technote § "File encryption record").
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) struct FileEncryption {
     pub version: u64,
@@ -204,7 +221,7 @@ pub(super) fn read_header(buf: &[u8]) -> Result<Step<Header>, ArchiveError> {
             file_header(&mut fields, extra)?;
             Body::Service
         }
-        4 => Body::Encryption,
+        4 => Body::Encryption(header_encryption(&mut fields)?),
         5 => {
             // Flag 0x1 says more volumes follow; only a set's walk needs it.
             // Some writers leave the flags out entirely (libarchive's
@@ -322,13 +339,31 @@ fn for_each_record(
     Ok(())
 }
 
+fn header_encryption(fields: &mut Fields<'_>) -> Result<HeaderEncryption, ArchiveError> {
+    let version = fields.vint("encryption version")?;
+    let flags = fields.vint("encryption flags")?;
+    let kdf_count = fields.u8("KDF count")?;
+    let salt = fields.array("salt")?;
+    let check = if flags & ENCRYPTION_CHECK != 0 {
+        Some(fields.array("password check value")?)
+    } else {
+        None
+    };
+    Ok(HeaderEncryption {
+        version,
+        kdf_count,
+        salt,
+        check,
+    })
+}
+
 fn encryption_record(record: &mut Fields<'_>) -> Result<FileEncryption, ArchiveError> {
     let version = record.vint("encryption version")?;
     let flags = record.vint("encryption flags")?;
     let kdf_count = record.u8("KDF count")?;
     let salt = record.array("salt")?;
     let iv = record.array("IV")?;
-    let check = if flags & 0x1 != 0 {
+    let check = if flags & ENCRYPTION_CHECK != 0 {
         Some(record.array("password check value")?)
     } else {
         None

@@ -17,7 +17,7 @@ use super::hostile_test::CountingSource;
 use super::test_builder::{Builder4, File4, block4, file4_header};
 
 fn parse_in(bytes: Vec<u8>, zone: &TimeZone) -> Result<ArchiveIndex, ArchiveError> {
-    ArchiveIndex::from_rar(super::parse_in(&BytesSource::new(bytes), zone)?)
+    ArchiveIndex::from_rar(super::parse_in(&BytesSource::new(bytes), zone, None)?)
 }
 
 fn parse(bytes: Vec<u8>) -> Result<ArchiveIndex, ArchiveError> {
@@ -85,12 +85,6 @@ fn dos_times_read_in_the_given_zone() {
 }
 
 #[test]
-fn header_encryption_refuses_unsupported_never_a_password_prompt() {
-    let bytes = Builder4::with_main(0x80).raw(&[0x5a; 64]).build();
-    assert!(is_unsupported(parse(bytes)));
-}
-
-#[test]
 fn the_main_header_must_follow_the_signature_and_come_once() {
     let mut no_main = Builder4::bare();
     no_main.file(&File4::stored("notes.txt", b"x")).end();
@@ -138,13 +132,13 @@ fn more_entries_than_the_cap_is_too_large() {
         builder.file(&File4::stored(name, b"x"));
     }
     let bytes = builder.end().build();
-    let result = super::parse_capped(&BytesSource::new(bytes.clone()), 5, &TimeZone::UTC);
+    let result = super::parse_capped(&BytesSource::new(bytes.clone()), 5, &TimeZone::UTC, None);
     assert!(
         matches!(result, Err(ArchiveError::TooLarge(_))),
         "{:?}",
         result.map(|_| ())
     );
-    assert!(super::parse_capped(&BytesSource::new(bytes), 6, &TimeZone::UTC).is_ok());
+    assert!(super::parse_capped(&BytesSource::new(bytes), 6, &TimeZone::UTC, None).is_ok());
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -186,15 +180,15 @@ async fn a_solid_member_with_no_group_before_it_reads_corrupt() {
     assert!(is_corrupt(read(&bytes, "notes.txt").await));
 }
 
-/// What this reader can't serve lists and refuses typed: a split file, an
-/// encrypted one, and RAR 1.5 data.
+/// What this reader can't serve lists and refuses typed: a split file, data
+/// in RAR 2.0's cipher, and RAR 1.5 data.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn split_encrypted_and_compressed_entries_list_and_refuse_unsupported() {
+async fn split_old_cipher_and_old_algorithm_entries_list_and_refuse_unsupported() {
     let mut split = File4::stored("split.bin", b"head");
     split.flags = 0x02;
     let mut locked = File4::stored("locked.txt", b"0123456789abcdef");
-    locked.flags = 0x04 | 0x400;
-    locked.tail = vec![1; 8];
+    locked.flags = 0x04;
+    locked.unp_ver = 20;
     let mut packed = File4::stored("packed.txt", b"x");
     packed.method = 0x33;
     packed.unp_ver = 15;
@@ -223,7 +217,7 @@ fn many_small_files_list_in_a_few_reads() {
     let bytes = builder.end().build();
     assert!(bytes.len() > 100 * 1024, "spans several windows: {}", bytes.len());
     let source = CountingSource::new(bytes);
-    let walked = super::walk::walk(&source, 10_000, &TimeZone::UTC).expect("walk");
+    let walked = super::walk::walk(&source, 10_000, &TimeZone::UTC, None).expect("walk");
     assert_eq!(walked.entries.len(), 2_000);
     let reads = source.reads.load(Ordering::Relaxed);
     assert!(reads <= 4, "{reads} reads for 2,000 headers");

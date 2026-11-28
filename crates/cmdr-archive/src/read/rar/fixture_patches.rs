@@ -58,6 +58,13 @@ pub(super) const PATCHES: &[Patch] = &[
         base: "cmdr5_encrypted.rar",
         apply: |b| rar5_set_lg2_count(b, 25),
     },
+    // Every password check value zeroed, which proves nothing: a wrong password
+    // then shows only when the data fails to decode or verify.
+    Patch {
+        output: "patched5_no_check.rar",
+        base: "cmdr5_encrypted.rar",
+        apply: rar5_zero_check_values,
+    },
     // RAR 7's large-dictionary algorithm (version 1) with an 8 GiB dictionary. `rar`
     // itself shrinks a dictionary to fit small input, so only a patch can make one.
     Patch {
@@ -283,6 +290,23 @@ fn rar5_set_comp_info(b: &mut Vec<u8>, entry: &str, change: fn(u64) -> u64) {
 /// Sets every file encryption record's (type 1: version, flags, then the
 /// `lg2_count` byte) iteration exponent.
 fn rar5_set_lg2_count(b: &mut Vec<u8>, lg2_count: u8) {
+    rar5_edit_encryption_records(b, |b, header, at| {
+        rar5_rewrite_header(b, header, at..at + 1, &[lg2_count])
+    });
+}
+
+/// Zeroes each encryption record's password check value (after the KDF count,
+/// the 16-byte salt, and the 16-byte IV).
+fn rar5_zero_check_values(b: &mut Vec<u8>) {
+    rar5_edit_encryption_records(b, |b, header, at| {
+        let check = at + 1 + 16 + 16;
+        rar5_rewrite_header(b, header, check..check + 12, &[0; 12]);
+    });
+}
+
+/// Runs `edit` on every file's encryption record, with the record's KDF-count
+/// offset.
+fn rar5_edit_encryption_records(b: &mut Vec<u8>, edit: impl Fn(&mut Vec<u8>, &Rar5Header, usize)) {
     let starts: Vec<usize> = rar5_headers(b)
         .iter()
         .filter(|h| h.kind == 2)
@@ -302,7 +326,7 @@ fn rar5_set_lg2_count(b: &mut Vec<u8>, lg2_count: u8) {
         let mut p = data.start;
         read_vint(b, &mut p); // version
         read_vint(b, &mut p); // flags
-        rar5_rewrite_header(b, &header, p..p + 1, &[lg2_count]);
+        edit(b, &header, p);
     }
 }
 

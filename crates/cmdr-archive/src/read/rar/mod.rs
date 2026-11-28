@@ -15,6 +15,7 @@ use std::sync::Arc;
 
 use cmdr_fs::rt::Runtime;
 use jiff::tz::TimeZone;
+use zeroize::Zeroizing;
 
 use super::error::ArchiveError;
 use super::extract::{SubtreeMember, SubtreeTx};
@@ -23,6 +24,7 @@ use super::reader::ArchiveEntryReader;
 use super::source::ArchiveByteSource;
 
 mod checksum;
+mod crypto;
 mod decode;
 mod entry;
 mod read;
@@ -33,6 +35,8 @@ mod walk;
 
 #[cfg(test)]
 mod decode_test;
+#[cfg(test)]
+mod encrypted_test;
 #[cfg(test)]
 mod fixture_patches;
 #[cfg(test)]
@@ -73,19 +77,30 @@ pub(super) struct ParsedEntries(Arc<Vec<Entry>>);
 pub(super) type Parsed = (Vec<(RawEntry, usize)>, ParsedEntries);
 
 /// Parses a RAR archive (see [`Parsed`]), reading RAR 4's DOS times (the
-/// writer's wall clock) in the machine's zone.
-pub(super) fn parse(source: &dyn ArchiveByteSource) -> Result<Parsed, ArchiveError> {
-    parse_in(source, &TimeZone::system())
+/// writer's wall clock) in the machine's zone. `password` opens a
+/// header-encrypted archive (`Encrypted` without one, `WrongPassword` for a
+/// wrong one); any other archive ignores it.
+pub(super) fn parse(source: &dyn ArchiveByteSource, password: Option<&str>) -> Result<Parsed, ArchiveError> {
+    parse_in(source, &TimeZone::system(), password)
 }
 
 /// [`parse`] with the zone that stands for "local" spelled out, so a test
 /// doesn't depend on the machine's.
-pub(super) fn parse_in(source: &dyn ArchiveByteSource, zone: &TimeZone) -> Result<Parsed, ArchiveError> {
-    parse_capped(source, MAX_TREE_NODES, zone)
+pub(super) fn parse_in(
+    source: &dyn ArchiveByteSource,
+    zone: &TimeZone,
+    password: Option<&str>,
+) -> Result<Parsed, ArchiveError> {
+    parse_capped(source, MAX_TREE_NODES, zone, password)
 }
 
-fn parse_capped(source: &dyn ArchiveByteSource, max_entries: usize, zone: &TimeZone) -> Result<Parsed, ArchiveError> {
-    let walked = walk::walk(source, max_entries, zone)?;
+fn parse_capped(
+    source: &dyn ArchiveByteSource,
+    max_entries: usize,
+    zone: &TimeZone,
+    password: Option<&str>,
+) -> Result<Parsed, ArchiveError> {
+    let walked = walk::walk(source, max_entries, zone, password)?;
     let raw = walked
         .entries
         .iter()
@@ -155,7 +170,12 @@ pub(crate) fn fuzz_headers(data: &[u8]) {
         });
         let _ = v5::decode_name(data);
     }
-    let _ = walk::walk(&super::source::BytesSource::new(data.to_vec()), 10_000, &TimeZone::UTC);
+    let _ = walk::walk(
+        &super::source::BytesSource::new(data.to_vec()),
+        10_000,
+        &TimeZone::UTC,
+        None,
+    );
 }
 
 impl RarStore {
@@ -168,23 +188,29 @@ impl RarStore {
     }
 
     /// Opens a streaming reader for the file at `inner`. Refuses up front, typed,
-    /// what this reader can't serve yet (see `read::plan`), so a caller never
-    /// gets a stream that fails for a known reason.
+    /// what this reader can't serve (see `read::plan`), so a caller never gets a
+    /// stream that fails for a known reason: an encrypted entry with no
+    /// `password` is `Encrypted` here. The key derivation runs in the producer,
+    /// so a wrong password arrives on the stream (`WrongPassword`), as zip's and
+    /// 7z's do.
     pub(super) fn open_read(
         &self,
         inner: &str,
         total: u64,
         source: Arc<dyn ArchiveByteSource>,
+        password: Option<&str>,
         runtime: &Runtime,
     ) -> Result<ArchiveEntryReader, ArchiveError> {
         let index = *self
             .files
             .get(inner)
             .ok_or_else(|| ArchiveError::NotFound(inner.to_string()))?;
-        let plan = read::plan(&self.entries, index)?;
+        let plan = read::plan(&self.entries, index, password.is_some())?;
         let entries = Arc::clone(&self.entries);
+        let password = password.map(|password| Zeroizing::new(password.to_string()));
         Ok(ArchiveEntryReader::spawn_with(runtime, Some(total), move |tx| {
-            if let Err(err) = read::serve(source.as_ref(), &entries, &plan, &tx) {
+            let password = password.as_deref().map(String::as_str);
+            if let Err(err) = read::serve(source.as_ref(), &entries, &plan, password, &tx) {
                 tx.send_err(err);
             }
         }))
@@ -197,6 +223,7 @@ impl RarStore {
         &self,
         source: Arc<dyn ArchiveByteSource>,
         wanted: HashMap<String, SubtreeMember>,
+        password: Option<&str>,
         tx: SubtreeTx,
         runtime: &Runtime,
     ) {
@@ -208,8 +235,12 @@ impl RarStore {
             })
             .collect();
         let entries = Arc::clone(&self.entries);
+        let password = password.map(|password| Zeroizing::new(password.to_string()));
         drop(runtime.spawn_blocking(move || match members {
-            Ok(members) => read::stream_subtree(source.as_ref(), &entries, members, &tx),
+            Ok(members) => {
+                let password = password.as_deref().map(String::as_str);
+                read::stream_subtree(source.as_ref(), &entries, members, password, &tx);
+            }
             Err(err) => tx.send_err(err),
         }));
     }

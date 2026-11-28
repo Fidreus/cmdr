@@ -60,11 +60,11 @@ fn dir() -> Entry {
 #[test]
 fn a_solid_read_decodes_its_group_from_the_start_skipping_entries_with_no_data() {
     let entries = group(vec![file(Some(5)), dir(), file(Some(7)), file(Some(9))]);
-    let Ok(Plan::Data { run, codec: Some(_) }) = plan(&entries, 3) else {
+    let Ok(Plan::Data { run, codec: Some(_) }) = plan(&entries, 3, false) else {
         panic!("a compressed plan");
     };
     assert_eq!(run, [0, 2, 3]);
-    let Ok(Plan::Data { run, .. }) = plan(&entries, 0) else {
+    let Ok(Plan::Data { run, .. }) = plan(&entries, 0, false) else {
         panic!("a compressed plan");
     };
     assert_eq!(run, [0], "the group's first member decodes alone");
@@ -72,16 +72,33 @@ fn a_solid_read_decodes_its_group_from_the_start_skipping_entries_with_no_data()
 
 #[test]
 fn a_solid_read_refuses_typed_what_its_prefix_holds() {
-    let unsupported = |entries: &[Entry], index| matches!(plan(entries, index), Err(ArchiveError::Unsupported(_)));
+    let unsupported =
+        |entries: &[Entry], index| matches!(plan(entries, index, false), Err(ArchiveError::Unsupported(_)));
     // Unknown size: there'd be no telling where the next member starts.
     let entries = group(vec![file(Some(5)), file(None), file(Some(9))]);
     assert!(unsupported(&entries, 2));
     assert!(unsupported(&entries, 1));
-    assert!(plan(&entries, 0).is_ok());
-    // Encrypted, or split into the next volume, before the target.
+    assert!(plan(&entries, 0, false).is_ok());
+    // An encrypted member before the target needs the password (the prompt),
+    // or can't decrypt at all (RAR 2.0's cipher: never a prompt).
     let mut encrypted = file(Some(5));
-    encrypted.encryption = Some(Encryption::Rar4 { salt: None });
+    encrypted.packed_size = 16;
+    encrypted.encryption = Some(Encryption::Rar4 {
+        salt: Some([1; 8]),
+        unp_ver: 29,
+    });
+    let behind_encrypted = group(vec![encrypted.clone(), file(Some(9))]);
+    assert!(matches!(
+        plan(&behind_encrypted, 1, false),
+        Err(ArchiveError::Encrypted)
+    ));
+    assert!(plan(&behind_encrypted, 1, true).is_ok(), "with a password it decrypts");
+    encrypted.encryption = Some(Encryption::Rar4 {
+        salt: Some([1; 8]),
+        unp_ver: 20,
+    });
     assert!(unsupported(&group(vec![encrypted, file(Some(9))]), 1));
+    // Split into the next volume before the target.
     let mut split = file(Some(5));
     split.split_after = true;
     assert!(unsupported(&group(vec![split, file(Some(9))]), 1));
@@ -91,11 +108,14 @@ fn a_solid_read_refuses_typed_what_its_prefix_holds() {
     assert!(unsupported(&group(vec![stored, file(Some(9))]), 1));
     let rar2 = |size| File4 { size, unp_ver: 20 }.entry();
     assert!(unsupported(&group(vec![rar2(5), rar2(9)]), 1));
-    assert!(plan(&group(vec![rar2(5)]), 0).is_ok(), "a lone RAR 2 entry decodes");
+    assert!(
+        plan(&group(vec![rar2(5)]), 0, false).is_ok(),
+        "a lone RAR 2 entry decodes"
+    );
     // A solid member with nothing before it to continue.
     let mut orphan = vec![file(Some(5))];
     orphan[0].group_start = None;
-    assert!(matches!(plan(&orphan, 0), Err(ArchiveError::Corrupt(_))));
+    assert!(matches!(plan(&orphan, 0, false), Err(ArchiveError::Corrupt(_))));
 }
 
 /// A RAR 4 compressed regular file.
@@ -156,7 +176,7 @@ async fn solid_members_read_in_any_order() {
 async fn a_solid_folder_copy_decodes_its_group_once() {
     for fixture in ["cmdr5_solid.rar", "cmdr4_solid.rar", "cmdr5_solid_groups.rar"] {
         let bytes = fixture_bytes(fixture);
-        let (_, parsed) = super::parse_in(&BytesSource::new(bytes.clone()), &TimeZone::UTC).expect("parse");
+        let (_, parsed) = super::parse_in(&BytesSource::new(bytes.clone()), &TimeZone::UTC, None).expect("parse");
         let packed: u64 = parsed.0.iter().map(|e| e.packed_size).sum();
         let recording = Arc::new(Recording::new(bytes));
         let source: Arc<dyn ArchiveByteSource> = Arc::clone(&recording) as _;
@@ -183,7 +203,7 @@ async fn a_solid_folder_copy_decodes_its_group_once() {
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_solid_folder_copy_stops_at_its_last_wanted_member() {
     let bytes = fixture_bytes("cmdr5_solid.rar");
-    let (_, parsed) = super::parse_in(&BytesSource::new(bytes.clone()), &TimeZone::UTC).expect("parse");
+    let (_, parsed) = super::parse_in(&BytesSource::new(bytes.clone()), &TimeZone::UTC, None).expect("parse");
     let story = parsed.0.iter().find(|e| e.name == "story.txt").expect("story");
     let story_start = story.packed_offset;
     let recording = Arc::new(Recording::new(bytes));
@@ -214,7 +234,7 @@ fn gated_prefix() -> (
     Range<u64>,
 ) {
     let bytes = fixture_bytes("cmdr5_solid_prefix.rar");
-    let (_, parsed) = super::parse_in(&BytesSource::new(bytes.clone()), &TimeZone::UTC).expect("parse");
+    let (_, parsed) = super::parse_in(&BytesSource::new(bytes.clone()), &TimeZone::UTC, None).expect("parse");
     let at = |name: &str| parsed.0.iter().find(|e| e.name == name).expect("entry").clone();
     let (big, wanted) = (at("big_notes.txt"), at("want/notes.txt"));
     let wanted_data = wanted.packed_offset..wanted.packed_offset + wanted.packed_size;

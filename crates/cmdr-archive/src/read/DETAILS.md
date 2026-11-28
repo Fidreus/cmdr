@@ -398,6 +398,10 @@ the wrapped TYPED error (`io::Error::downcast`, never a message match) and — b
 cases (content + header, right/wrong/no password, plus a solid-block subtree extract) and by the volume-layer
 `header_encrypted_7z_*` tests. (Verified on sevenz-rust2 0.21.2, `aes256` on, against writer-built AES fixtures.)
 
+**RAR decryption** has the same two shapes (content-encrypted `rar -p` lists without a password, header-encrypted
+`rar -hp` needs it to parse) and the same typed signals, decrypted by our own `rar/crypto.rs`: `rar/DETAILS.md` §
+"Encryption".
+
 **Access class — the sequential trap (`ArchiveFormat::is_sequential`, `Volume::extraction_is_sequential`).** A plain
 `.tar` is RANDOM-access: `TarStore` records each member's data offset, so `open_read` seeks and streams the member's
 exact bytes (no decompression); a zip or LZH member is one byte range a read seeks to and decodes alone. A COMPRESSED

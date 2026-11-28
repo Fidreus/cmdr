@@ -2065,6 +2065,7 @@ var AllChecks = []CheckDefinition{
 				"apps/desktop/src-tauri/src/menu/provider_logos/**",
 				"apps/desktop/src/lib/ui/icons/BucketIcon.svelte",
 				"apps/desktop/src/lib/ui/icons/MonitorFilledIcon.svelte",
+				"crates/cmdr-archive/src/read/rar/crypto.rs",
 			},
 		),
 		Run: RunThirdPartyNotices,

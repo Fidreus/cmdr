@@ -41,15 +41,15 @@ the `Volume` trait, capability flags, and any write path.
   `stored_progress`. ❌ Never a guessed or measured size: the copy engine measures. DETAILS § "Single compressed files".
 - **Encryption: browsing usually works; extraction decrypts with a per-archive password.** Zip decrypts through the
   `zip` crate's `by_index_decrypt`, paired by LOCAL HEADER OFFSET (❌ never by ordinal: duplicate names shift it). No
-  password ⇒ `Encrypted`; wrong ⇒ `WrongPassword`, typed. A HEADER-encrypted 7z needs the password to even BROWSE.
+  password ⇒ `Encrypted`; wrong ⇒ `WrongPassword`, typed. HEADER-encrypted 7z and RAR need it to BROWSE.
   DETAILS § "Decryption (zip)", `../../DETAILS.md` § "Password-protected archives".
 - **`ArchiveNode::mode` is what the archive RECORDED, `None` when it recorded nothing.** ❌ Never a plausible `0o644`:
   the copy engine puts it on what an extract writes. Low nine bits only; setuid/setgid/sticky drop at the parser.
 - **The index cache key is `(path, size, mtime)`**; `index_for_local` is blocking, call it from `spawn_blocking`.
 - **DoS caps**: per-entry depth (`name::MAX_COMPONENT_DEPTH`, over-deep entries quarantine), total node count
   (`raw::MAX_TREE_NODES`), an xz block's dictionary (`format::XZ_MEMORY_LIMIT_KIB`, zip's too), an LZH member's buffer
-  (`lha_codec::MAX_BUFFERED_BYTES`), and RAR's decoder memory (`format::RAR*`) fail as `TooLarge`; one sidecar's and one
-  index's held xattr bytes drop metadata. ❌ Don't remove any. DETAILS § "Resource caps".
+  (`lha_codec::MAX_BUFFERED_BYTES`), and RAR's decoder and KDF caps (`format::RAR*`) fail as `TooLarge`; one sidecar's
+  and one index's held xattr bytes drop metadata. ❌ Don't remove any. DETAILS § "Resource caps".
 - **AppleDouble sidecars (`__MACOSX/._x`, a tar's `._x`) pair AFTER the sanitizer and never become nodes**: their xattrs
   ride the item (`item_xattrs`). DETAILS § "AppleDouble sidecars".
 

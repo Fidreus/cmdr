@@ -146,6 +146,11 @@ opt-level = 3
 # The generic PBKDF2-over-HMAC is monomorphized in `cocoon`, so it needs the flag too.
 [profile.dev.package.cocoon]
 opt-level = 3
+# RAR 4's key derivation (`cmdr-archive`'s `rar/crypto.rs`): 2^18 SHA-1 rounds per salt, through
+# `sha1`'s raw compression function (RAR 5's rides `sha2`'s, above). Unoptimized, every encrypted
+# RAR 4 fixture the golden tests open cost seconds.
+[profile.dev.package.sha1]
+opt-level = 3
 
 # The scrypt key derivation under restic repo unlocks, likewise: deliberately expensive, and unoptimized
 # about 8 s per unlock, so every test that opens a repo crawled (the `cmdr-restic` suite went 24 s -> 0.6 s;

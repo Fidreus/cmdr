@@ -1,18 +1,20 @@
 # RAR reading
 
 Read-only RAR support (issue #726): our own sans-IO container parser, the shared tree on top, and per-entry reads. Lists
-RAR 5 and RAR 4 and reads their stored and compressed entries, solid groups included, today.
+RAR 5 and RAR 4 and reads their stored and compressed entries, solid groups and encryption included, today.
 
 ## Module map
 
 - `vint.rs` + `v5.rs` (RAR 5 headers) and `v4.rs` (RAR 4 blocks): byte slices in, no I/O. `walk.rs`: the header walk
   through `ArchiveByteSource`, with its read-ahead, producing version-neutral `entry.rs` entries. `read.rs`: what a read
   can serve, the reader, the one-pass producer. `decode.rs`: the ONLY `compcol` importer (decoder choice, window sizing,
-  caps, error mapping). `checksum.rs`: CRC32 and BLAKE2sp. `mod.rs`: `RarStore`, the `EntryStore::Rar` arm.
+  caps, error mapping). `crypto.rs`: the two KDFs, AES-CBC, tweaked checksums. `checksum.rs`: CRC32 and BLAKE2sp.
+  `mod.rs`: `RarStore`, the `EntryStore::Rar` arm.
 - Tests: `golden_test.rs` (every fixture against its golden), `hostile_test.rs` + `hostile_v4_test.rs` (caps, refusals,
   fetch counts, built by `test_builder.rs`), `decode_test.rs` (feeding, damage, decoder caps), `solid_test.rs` (solid
-  runs, decode-once, cancel mid-prefix), `v5_test.rs`, `v4_test.rs`. The oracle that writes the goldens:
-  `oracle_test.rs`, `oracle_expectations.rs`, `fixture_patches.rs`; shared loaders in `golden.rs`.
+  runs, decode-once, cancel mid-prefix), `crypto_test.rs` + `encrypted_test.rs`, `v5_test.rs`, `v4_test.rs`. The oracle
+  that writes the goldens: `oracle_test.rs`, `oracle_expectations.rs`, `fixture_patches.rs`; shared loaders in
+  `golden.rs`.
 
 ## Must-knows
 
@@ -24,8 +26,10 @@ RAR 5 and RAR 4 and reads their stored and compressed entries, solid groups incl
   read, so a forward cache there re-buffers entry data.
 - **Every size is attacker-chosen**: checked against what's left of its header before use; 64-bit offset math is
   `checked_add`. A refusal is typed: `Corrupt` for a lie, `TooLarge` past a cap, `Unsupported` for what we can't serve.
-- **Header encryption is `Unsupported`, ❌ never `Encrypted`** until it decrypts: `Encrypted` opens a password prompt
-  whose answer would loop straight back to it.
+- **`Encrypted` only for a cipher we decrypt**: it opens the password prompt, so RAR 2.0's cipher, an unknown RAR 5
+  version, and a KDF over the cap refuse `Unsupported` / `TooLarge` first, with or without a password.
+- **A decode or checksum failure is the password's fault unless a check value proved it** (`read::blame_the_password`,
+  `walk::first_decrypted`). ❌ Never log a password, salt, or key; keys live in `Zeroizing`.
 - **compcol stays behind `decode.rs`**: no compcol type or error leaves it, every current `compcol::Error` variant is
   named there, and anything a header sizes (the RAR 5 window, RAR 4's buffered input) is capped `TooLarge` before the
   decoder exists. Re-read compcol's `Error` and memory notes on every bump.

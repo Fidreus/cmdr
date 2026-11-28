@@ -62,6 +62,20 @@ pub(super) const RAR5_WINDOW_LIMIT: u64 = 1 << 30;
 /// incrementally.
 pub(super) const RAR3_MAX_BUFFERED_INPUT: u64 = 256 << 20;
 
+/// The highest RAR 5 key-derivation exponent: 2^24 PBKDF2 iterations, already
+/// seconds of CPU per derivation (rarchive draws the same line; `rar` writes 15).
+/// A header asks for `2^lg2_count` iterations with one byte, so without a cap a
+/// hostile entry costs hours. Higher refuses `TooLarge` before deriving.
+pub(super) const RAR_KDF_MAX_LG2_COUNT: u8 = 24;
+
+/// The most distinct keys one operation (a listing, a read, a one-pass extract)
+/// derives: 64. RAR writes one salt per archiving session, so a real archive
+/// needs one per `rar a` run that added to it; a hostile one could give each of
+/// 10,000 entries its own salt at the top cost (hours for a folder copy), or each
+/// RAR 4 header-encrypted block its own (2^18 SHA-1 rounds each, minutes before a
+/// listing shows). Past it, `TooLarge`.
+pub(super) const RAR_KDF_MAX_DERIVATIONS: usize = 64;
+
 /// Wraps `reader` (the raw archive bytes) in the streaming decoder for `codec`,
 /// yielding the decompressed tar byte stream. `Plain` passes through.
 pub(super) fn open_tar_decoder<'a>(

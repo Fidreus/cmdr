@@ -261,10 +261,10 @@ per call — `FileReader` owns the close.)
 ## Password-protected archives (decryption)
 
 Browsing an encrypted archive USUALLY works (names live in the plaintext central directory / 7z header) and only
-EXTRACTING needs a password — decrypted per entry in the reading core: zip (ZipCrypto AND WinZip AES) and 7z (content-
-and header-encrypted) — see `src/read/DETAILS.md` § "Decryption". The exception is a HEADER-encrypted 7z (`-mhe=on`),
-whose metadata is itself encrypted, so even BROWSING needs the password (below). The `ArchiveVolume` layer owns the
-password lifetime and the typed frontend signal.
+EXTRACTING needs a password — decrypted per entry in the reading core: zip (ZipCrypto AND WinZip AES), 7z, and RAR
+(content- and header-encrypted) — see `src/read/DETAILS.md` § "Decryption". The exception is a HEADER-encrypted 7z
+(`-mhe=on`) or RAR (`rar -hp`), whose metadata is itself encrypted, so even BROWSING needs the password (below). The
+`ArchiveVolume` layer owns the password lifetime and the typed frontend signal.
 
 **Password-on-volume = remember-for-this-archive.** `ArchiveVolume` holds an interior-mutable
 `password: Mutex<Option<Zeroizing<String>>>` (`Zeroizing` wipes it on drop). `set_password` / `clear_password` are what
@@ -290,7 +290,7 @@ This surfaces on:
   `WriteOperationError::ArchiveNeedsPassword { path, container, wrong_attempt }` (mapped in
   `crates/cmdr-operations/src/transfer/volume/copy.rs`'s `map_volume_error`), so the frontend dispatches its password
   dialog and, after `unlock_container`, retries the copy.
-- The BROWSE/listing path for a HEADER-encrypted 7z (even listing fails) —
+- The BROWSE/listing path for a HEADER-encrypted 7z or RAR (even listing fails) —
   `crates/cmdr-fs/src/volume/friendly_error/volume_error.rs` maps `NeedsPassword` to
   `ListingErrorReason::ArchiveNeedsPassword { container, wrong_attempt }` (NOT the unreadable-archive reason), and
   `crates/cmdr-listing/src/streaming.rs` surfaces it without provider enrichment. The frontend's listing-loader

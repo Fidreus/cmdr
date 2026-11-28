@@ -18,16 +18,18 @@
 use std::collections::HashMap;
 
 use jiff::tz::TimeZone;
+use zeroize::Zeroizing;
 
 use super::super::error::ArchiveError;
 use super::super::name::{SanitizedName, sanitize_entry_name};
 use super::super::source::ArchiveByteSource;
 use super::super::zip_times::wall_clock_to_unix;
 use super::checksum::Expected;
+use super::crypto::{self, BLOCK, CipherKey, KeyRing};
 use super::entry::{Encryption, Entry, Kind, Method};
 use super::v4;
 use super::v5::{self, FileHeader, HFL_SPLIT_AFTER, HFL_SPLIT_BEFORE, HostOs, RedirectionKind};
-use super::vint::{Step, corrupt};
+use super::vint::{Step, corrupt, read_vint};
 use crate::boundary::{RAR4_SIGNATURE, RAR5_SIGNATURE};
 
 /// The first window's size.
@@ -44,41 +46,104 @@ pub(super) struct Walked {
 
 /// Walks every header of the archive in `source`, keeping at most
 /// `max_entries` file entries (`TooLarge` past it). `zone` is the one RAR 4's
-/// DOS times (the writer's wall clock) are read in.
+/// DOS times (the writer's wall clock) are read in. `password` opens a
+/// header-encrypted archive (`rar -hp`): without one it's `Encrypted`, and a
+/// wrong one `WrongPassword`; every other archive ignores it.
 pub(super) fn walk(
     source: &dyn ArchiveByteSource,
     max_entries: usize,
     zone: &TimeZone,
+    password: Option<&str>,
 ) -> Result<Walked, ArchiveError> {
+    // A listing has no consumer to leave; the ring caps what it can derive.
+    let never = || false;
+    let mut ring = password.map(|password| KeyRing::new(password, &never));
     let mut window = ReadAhead::new(source);
     let signature = window.at(0, RAR5_SIGNATURE.len())?;
     if signature.starts_with(RAR5_SIGNATURE) {
-        walk_v5(&mut window, Collector::new(max_entries))
+        walk_v5(&mut window, Collector::new(max_entries), ring.as_mut())
     } else if signature.starts_with(RAR4_SIGNATURE) {
-        walk_v4(&mut window, Collector::new(max_entries), zone)
+        walk_v4(&mut window, Collector::new(max_entries), zone, ring.as_mut())
     } else {
         Err(ArchiveError::NotAnArchive)
     }
 }
 
-fn walk_v5(window: &mut ReadAhead<'_>, mut found: Collector) -> Result<Walked, ArchiveError> {
+/// How a header-encrypted archive's headers decrypt, and whether a password
+/// check already proved the password (else the first decrypted header's CRC
+/// decides).
+struct HeaderKey {
+    cipher: HeaderCipher,
+    proven: bool,
+}
+
+enum HeaderCipher {
+    /// RAR 5: one AES-256 key per volume, a fresh IV before every header.
+    Rar5(Zeroizing<[u8; 32]>),
+    /// RAR 4: a salt before every block, deriving that block's key and IV.
+    Rar4,
+}
+
+/// RAR 5's archive encryption header, turned into the key every later header
+/// decrypts with: `Unsupported` for a cipher we can't decrypt (❌ never a
+/// prompt we couldn't use), `TooLarge` past the KDF cap, `Encrypted` with no
+/// password, and `WrongPassword` when the header's password check says so.
+fn rar5_header_key(enc: &v5::HeaderEncryption, ring: Option<&mut KeyRing<'_>>) -> Result<HeaderKey, ArchiveError> {
+    if enc.version != 0 {
+        return Err(ArchiveError::Unsupported(
+            "a RAR 5 header cipher this reader doesn't know".to_string(),
+        ));
+    }
+    crypto::check_rar5_cost(enc.kdf_count)?;
+    let ring = ring.ok_or(ArchiveError::Encrypted)?;
+    let keys = ring.rar5(&enc.salt, enc.kdf_count)?;
+    let verdict = enc.check.and_then(|check| crypto::rar5_check_verdict(&check, keys));
+    if verdict == Some(false) {
+        return Err(ArchiveError::WrongPassword);
+    }
+    Ok(HeaderKey {
+        cipher: HeaderCipher::Rar5(keys.key.clone()),
+        proven: verdict == Some(true),
+    })
+}
+
+/// The first header after the key took over failing to parse is a wrong
+/// password (the decryption turned it into noise), unless a password check
+/// already proved the password right.
+fn first_decrypted(err: ArchiveError, key: &HeaderKey) -> ArchiveError {
+    match err {
+        ArchiveError::Corrupt(_) if !key.proven => ArchiveError::WrongPassword,
+        other => other,
+    }
+}
+
+fn walk_v5(
+    window: &mut ReadAhead<'_>,
+    mut found: Collector,
+    mut ring: Option<&mut KeyRing<'_>>,
+) -> Result<Walked, ArchiveError> {
     let size = window.size;
     let mut pos = v5::SIGNATURE_LEN;
     let mut seen_main = false;
+    let mut header_key: Option<HeaderKey> = None;
 
     // A walk that reaches the end of the file without an end header still
     // lists what it read: RAR stops at the end header, but a truncated tail
     // only hurts the entries whose data it cut (they fail at read time).
     while pos < size {
-        let header = read_header_at(window, pos, v5::HEADER_PREFIX_LEN, v5::read_header)?;
+        let header = match &header_key {
+            None => read_header_at(window, pos, v5::HEADER_PREFIX_LEN, v5::read_header)?,
+            Some(key) if seen_main => read_encrypted_v5(window, pos, key)?,
+            Some(key) => read_encrypted_v5(window, pos, key).map_err(|err| first_decrypted(err, key))?,
+        };
         let data_start = pos + header.len as u64;
         let next = data_start
             .checked_add(header.data_size)
             .ok_or_else(|| corrupt("a data size past the end of any file"))?;
 
         if !seen_main {
-            // RAR puts the main header right after the signature (after the
-            // encryption header, which this reader can't decrypt yet).
+            // RAR puts the main header right after the signature, or right
+            // after the encryption header, which keys every header after it.
             match header.body {
                 v5::Body::Main(ref main) => {
                     if main.volume && main.volume_number.is_some_and(|n| n > 0) {
@@ -86,7 +151,9 @@ fn walk_v5(window: &mut ReadAhead<'_>, mut found: Collector) -> Result<Walked, A
                     }
                     seen_main = true;
                 }
-                v5::Body::Encryption => return Err(header_encryption()),
+                v5::Body::Encryption(ref enc) if header_key.is_none() => {
+                    header_key = Some(rar5_header_key(enc, ring.as_deref_mut())?);
+                }
                 _ => return Err(corrupt("no main header after the signature")),
             }
             pos = next;
@@ -95,7 +162,7 @@ fn walk_v5(window: &mut ReadAhead<'_>, mut found: Collector) -> Result<Walked, A
 
         match header.body {
             v5::Body::Main(_) => return Err(corrupt("a second main header")),
-            v5::Body::Encryption => return Err(corrupt("an encryption header after the main header")),
+            v5::Body::Encryption(_) => return Err(corrupt("an encryption header after the main header")),
             v5::Body::End => break,
             v5::Body::Service | v5::Body::Unknown => {}
             v5::Body::File(file) => {
@@ -122,17 +189,31 @@ fn walk_v5(window: &mut ReadAhead<'_>, mut found: Collector) -> Result<Walked, A
     Ok(found.done())
 }
 
-fn walk_v4(window: &mut ReadAhead<'_>, mut found: Collector, zone: &TimeZone) -> Result<Walked, ArchiveError> {
+fn walk_v4(
+    window: &mut ReadAhead<'_>,
+    mut found: Collector,
+    zone: &TimeZone,
+    mut ring: Option<&mut KeyRing<'_>>,
+) -> Result<Walked, ArchiveError> {
     let size = window.size;
     let mut pos = v4::SIGNATURE_LEN;
     // `None` until the main header, which must come first; then whether this
     // part says it's a set's first (a later part has no files of its own to
     // start the listing with).
     let mut later_part: Option<bool> = None;
+    // Main flag 0x80: every block after the main header is encrypted. RAR 4
+    // has no password check, so the first decrypted block's CRC decides.
+    let mut header_key: Option<HeaderKey> = None;
+    let mut decrypted_any = false;
 
     // As in RAR 5, a missing end block (libarchive's `rar_noeof`) still lists.
     while pos < size {
-        let block = read_header_at(window, pos, v4::BLOCK_PREFIX_LEN, v4::read_block)?;
+        let block = match (&header_key, ring.as_deref_mut()) {
+            (Some(_), Some(ring)) if decrypted_any => read_encrypted_v4(window, pos, ring)?,
+            (Some(key), Some(ring)) => read_encrypted_v4(window, pos, ring).map_err(|err| first_decrypted(err, key))?,
+            _ => read_header_at(window, pos, v4::BLOCK_PREFIX_LEN, v4::read_block)?,
+        };
+        decrypted_any |= header_key.is_some();
         let data_start = pos + block.len as u64;
         let next = data_start
             .checked_add(block.data_size)
@@ -143,7 +224,15 @@ fn walk_v4(window: &mut ReadAhead<'_>, mut found: Collector, zone: &TimeZone) ->
                 return Err(corrupt("no main header after the signature"));
             };
             if main.encrypted_headers {
-                return Err(header_encryption());
+                // The salt before each block says which key: nothing to
+                // derive until the first one.
+                if ring.is_none() {
+                    return Err(ArchiveError::Encrypted);
+                }
+                header_key = Some(HeaderKey {
+                    cipher: HeaderCipher::Rar4,
+                    proven: false,
+                });
             }
             // RAR 3.0 and later mark a set's first part; an older writer marks
             // none, so only a split file below can tell a later part.
@@ -181,10 +270,85 @@ fn later_volume() -> ArchiveError {
     ArchiveError::Unsupported("a later RAR volume opened on its own".to_string())
 }
 
-/// Until header decryption lands: `Unsupported`, ❌ never `Encrypted`, which
-/// would open a password prompt whose answer loops straight back to it.
-fn header_encryption() -> ArchiveError {
-    ArchiveError::Unsupported("RAR header encryption".to_string())
+/// Reads the RAR 5 header at `pos` in a header-encrypted archive: a 16-byte IV,
+/// then the header AES-256-CBC encrypted and padded to a whole block. The
+/// first block says the header's size, under the same three-byte cap as a
+/// plain header, before the rest is read. The header's `len` is its length on
+/// disk, so its data area starts right after.
+fn read_encrypted_v5(window: &mut ReadAhead<'_>, pos: u64, key: &HeaderKey) -> Result<v5::Header, ArchiveError> {
+    let HeaderCipher::Rar5(aes_key) = &key.cipher else {
+        return Err(corrupt("a RAR 4 key on a RAR 5 header"));
+    };
+    let head = encrypted_bytes(window, pos, 2 * BLOCK)?;
+    let mut iv = [0u8; BLOCK];
+    iv.copy_from_slice(&head[..BLOCK]);
+    let cipher = CipherKey::Aes256 {
+        key: aes_key.clone(),
+        iv,
+    };
+    let mut first = head[BLOCK..].to_vec();
+    cipher.decryptor().decrypt(&mut first);
+    let (size, size_len) =
+        read_vint(&first[4..4 + 3])?.ok_or_else(|| corrupt("a header-size field longer than three bytes"))?;
+    // Three vint bytes cap `size` below 2 MiB, so this can't overflow.
+    let plain_len = 4 + size_len + size as usize;
+    let header = decrypt_header(window, pos, BLOCK, plain_len, &cipher, v5::read_header)?;
+    Ok(v5::Header {
+        len: BLOCK + plain_len.next_multiple_of(BLOCK),
+        ..header
+    })
+}
+
+/// Reads the RAR 4 block at `pos` in a header-encrypted archive: an 8-byte
+/// salt, then the block AES-128-CBC encrypted under the key and IV that salt
+/// derives, padded to a whole block. `HEAD_SIZE` (a `u16`) bounds what's read.
+/// The block's `len` is its length on disk.
+fn read_encrypted_v4(window: &mut ReadAhead<'_>, pos: u64, ring: &mut KeyRing<'_>) -> Result<v4::Block, ArchiveError> {
+    const SALT: usize = 8;
+    let head = encrypted_bytes(window, pos, SALT + BLOCK)?;
+    let mut salt = [0u8; SALT];
+    salt.copy_from_slice(&head[..SALT]);
+    let cipher = CipherKey::rar4(ring.rar4(&salt)?);
+    let mut first = head[SALT..].to_vec();
+    cipher.decryptor().decrypt(&mut first);
+    let plain_len = usize::from(u16::from_le_bytes([first[5], first[6]]));
+    if plain_len < v4::BLOCK_PREFIX_LEN {
+        return Err(corrupt("a block too small to hold its header"));
+    }
+    let block = decrypt_header(window, pos, SALT, plain_len, &cipher, v4::read_block)?;
+    Ok(v4::Block {
+        len: SALT + plain_len.next_multiple_of(BLOCK),
+        ..block
+    })
+}
+
+/// The `need` bytes at `pos`, or `Corrupt`: an encrypted header cut off by the
+/// end of the file.
+fn encrypted_bytes(window: &mut ReadAhead<'_>, pos: u64, need: usize) -> Result<Vec<u8>, ArchiveError> {
+    let bytes = window.at(pos, need)?;
+    if bytes.len() < need {
+        return Err(corrupt("an encrypted header running past the end of the file"));
+    }
+    Ok(bytes[..need].to_vec())
+}
+
+/// Decrypts the `plain_len`-byte header that starts `skip` bytes past `pos`
+/// (after its IV or salt) and parses it with `parse`.
+fn decrypt_header<T>(
+    window: &mut ReadAhead<'_>,
+    pos: u64,
+    skip: usize,
+    plain_len: usize,
+    cipher: &CipherKey,
+    parse: impl Fn(&[u8]) -> Result<Step<T>, ArchiveError>,
+) -> Result<T, ArchiveError> {
+    let mut plain = encrypted_bytes(window, pos, skip + plain_len.next_multiple_of(BLOCK))?.split_off(skip);
+    cipher.decryptor().decrypt(&mut plain);
+    window.served_header();
+    match parse(&plain)? {
+        Step::Done(header) => Ok(header),
+        Step::Need(_) => Err(corrupt("an encrypted header longer than its size field")),
+    }
 }
 
 /// Parses the header at `pos` with `parse`, fetching what it asks for, from

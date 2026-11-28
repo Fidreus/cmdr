@@ -16,9 +16,9 @@ use super::super::name::{SanitizedName, sanitize_entry_name};
 use super::super::source::ArchiveByteSource;
 use super::golden::{Golden, GoldenEntry, GoldenSize, all_goldens, error_kind, fixture_source, sha256_hex};
 
-/// Header-encrypted archives, which need the password just to list and which
-/// this reader can't decrypt yet: they refuse `Unsupported`, never `Encrypted`
-/// (that would open a password prompt whose answer loops back to it).
+/// Header-encrypted archives, which need the password just to list: without it
+/// they refuse `Encrypted` (the browse prompt), with a wrong one
+/// `WrongPassword`, and with the golden's they list like any other.
 const HEADER_ENCRYPTED: &[&str] = &[
     "cmdr4_header_encrypted.rar",
     "cmdr5_header_encrypted.rar",
@@ -27,11 +27,18 @@ const HEADER_ENCRYPTED: &[&str] = &[
     "rar_encryption_header.rar",
 ];
 
-/// Opens a golden's fixture the way the app would, reading RAR 4's DOS times in
-/// UTC, the zone the goldens record them in.
+/// Opens a golden's fixture the way the app would, with the golden's password,
+/// reading RAR 4's DOS times in UTC, the zone the goldens record them in.
 fn parse(golden: &Golden) -> (Result<ArchiveIndex, ArchiveError>, Arc<dyn ArchiveByteSource>) {
+    parse_with(golden, golden.password.as_deref())
+}
+
+fn parse_with(
+    golden: &Golden,
+    password: Option<&str>,
+) -> (Result<ArchiveIndex, ArchiveError>, Arc<dyn ArchiveByteSource>) {
     let source = fixture_source(&golden.fixture);
-    let parsed = super::parse_in(source.as_ref(), &TimeZone::UTC).and_then(ArchiveIndex::from_rar);
+    let parsed = super::parse_in(source.as_ref(), &TimeZone::UTC, password).and_then(ArchiveIndex::from_rar);
     (parsed, source)
 }
 
@@ -117,12 +124,12 @@ fn every_rar_fixture_lists_exactly_like_its_golden() {
         failures.len(),
         failures.join("\n")
     );
-    // 66 RAR 5 sets: 49 list, 15 must fail as a whole, and the two
-    // header-encrypted ones refuse until they decrypt. 34 RAR 4 sets: 26 list,
-    // five must fail as a whole, and three are header-encrypted.
+    // 67 RAR 5 sets: 52 list (two header-encrypted) and 15 must fail as a
+    // whole. 34 RAR 4 sets: 29 list (three header-encrypted) and five must fail
+    // as a whole.
     let count = |format: &str| listed.get(format).copied().unwrap_or(0);
-    assert_eq!(count("rar5"), 49, "RAR 5 fixtures listed exactly like their golden");
-    assert_eq!(count("rar4"), 26, "RAR 4 fixtures listed exactly like their golden");
+    assert_eq!(count("rar5"), 52, "RAR 5 fixtures listed exactly like their golden");
+    assert_eq!(count("rar4"), 29, "RAR 4 fixtures listed exactly like their golden");
 }
 
 /// Checks one golden's listing; `false` when the archive is meant to refuse.
@@ -136,9 +143,13 @@ fn check_listing(golden: &Golden) -> bool {
             return false;
         }
         if HEADER_ENCRYPTED.contains(&fixture.as_str()) {
-            let err = parsed.expect_err(fixture);
-            assert!(matches!(err, ArchiveError::Unsupported(_)), "{fixture}: {err:?}");
-            return false;
+            let locked = parse_with(golden, None).0.err();
+            assert!(matches!(locked, Some(ArchiveError::Encrypted)), "{fixture}: {locked:?}");
+            let wrong = parse_with(golden, Some("not_the_password")).0.err();
+            assert!(
+                matches!(wrong, Some(ArchiveError::WrongPassword)),
+                "{fixture}: {wrong:?}"
+            );
         }
         let index = parsed.unwrap_or_else(|e| panic!("{fixture}: {e}"));
         let (expected, quarantined) = expected_tree(golden);
@@ -218,8 +229,9 @@ async fn every_readable_rar_entry_matches_its_golden_and_the_rest_refuse_typed()
                 Err(err) => {
                     let kind = error_kind(&err);
                     let as_golden = want.error.as_deref() == Some(kind);
-                    // Encrypted, split, and later solid members refuse
-                    // `Unsupported` until their readers land; nothing else may.
+                    // Split members, and solid members behind one, refuse
+                    // `Unsupported` until multi-volume reads land; nothing
+                    // else may.
                     let not_yet = kind == "Unsupported" && not_served_yet(&golden, path);
                     assert!(as_golden || not_yet, "{fixture}: {path} refused {err:?}");
                     refused += 1;
@@ -235,15 +247,69 @@ async fn every_readable_rar_entry_matches_its_golden_and_the_rest_refuse_typed()
     );
 }
 
+/// Every encrypted entry the golden password reads asks for the password
+/// without one (`Encrypted`, the prompt) and refuses a wrong one
+/// (`WrongPassword`, the retry), through a single read and a folder copy
+/// alike. An entry the golden refuses with its own password keeps that
+/// refusal: a cap or a cipher never turns into a prompt.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn every_encrypted_entry_asks_for_its_password_and_refuses_a_wrong_one() {
+    let mut checked = 0;
+    for golden in all_goldens() {
+        let fixture = &golden.fixture;
+        if golden.password.is_none() || !golden.entries.iter().any(|e| e.encrypted) {
+            continue;
+        }
+        let (Ok(index), source) = parse(&golden) else {
+            continue;
+        };
+        let (expected, _) = expected_tree(&golden);
+        for (path, want) in &expected {
+            if !want.encrypted || want.is_dir || want.is_symlink || index.get(path).is_none() {
+                continue;
+            }
+            let refusal = |err: ArchiveError, fallback: &str| match want.error.as_deref() {
+                Some(kind @ ("TooLarge" | "Unsupported")) => (error_kind(&err) == kind, err),
+                _ => (error_kind(&err) == fallback, err),
+            };
+            let none = read_all(&index, Arc::clone(&source), path, None).await.expect_err(path);
+            let (ok, err) = refusal(none, "Encrypted");
+            assert!(ok, "{fixture}: {path} with no password: {err:?}");
+            let wrong = read_all(&index, Arc::clone(&source), path, Some("not_the_password"))
+                .await
+                .expect_err(path);
+            let (ok, err) = refusal(wrong, "WrongPassword");
+            assert!(ok, "{fixture}: {path} with a wrong password: {err:?}");
+            checked += 1;
+        }
+        let none = extract_all(&index, Arc::clone(&source), "", None)
+            .await
+            .expect_err(fixture);
+        assert!(
+            matches!(none, ArchiveError::Encrypted | ArchiveError::TooLarge(_)),
+            "{fixture}: a folder copy with no password: {none:?}"
+        );
+        let wrong = extract_all(&index, source, "", Some("not_the_password"))
+            .await
+            .expect_err(fixture);
+        assert!(
+            matches!(wrong, ArchiveError::WrongPassword | ArchiveError::TooLarge(_)),
+            "{fixture}: a folder copy with a wrong password: {wrong:?}"
+        );
+    }
+    assert!(checked >= 30, "encrypted entries checked: {checked}");
+}
+
 /// Entries read byte-identical today, RAR 5 and RAR 4 together.
-const VERIFIED_FLOOR: usize = 157;
+const VERIFIED_FLOOR: usize = 197;
 
 /// Whether the entry the tree keeps at `path` (or a hard link's target) is one
-/// this reader can't serve yet: encrypted or split into the next volume, or in
-/// a solid group behind a member that is.
+/// this reader can't serve yet: split into the next volume, or in a solid group
+/// behind a member that is.
 fn not_served_yet(golden: &Golden, path: &str) -> bool {
     let source = fixture_source(&golden.fixture);
-    let (_, parsed) = super::parse_in(source.as_ref(), &TimeZone::UTC).expect("parsed once already");
+    let password = golden.password.as_deref();
+    let (_, parsed) = super::parse_in(source.as_ref(), &TimeZone::UTC, password).expect("parsed once already");
     let entries = &parsed.0;
     let Some(mut index) = entries
         .iter()
@@ -255,9 +321,7 @@ fn not_served_yet(golden: &Golden, path: &str) -> bool {
         index = target;
     }
     let start = entries[index].group_start.unwrap_or(index);
-    entries[start..=index]
-        .iter()
-        .any(|entry| entry.encryption.is_some() || entry.split_after)
+    entries[start..=index].iter().any(|entry| entry.split_after)
 }
 
 /// The one-pass route agrees with single reads on every fixture: a whole-archive
@@ -279,7 +343,7 @@ async fn every_fixture_copies_out_one_pass_like_its_golden() {
                 all_servable &= read.is_ok();
             }
         }
-        match extract_all(&index, source, "").await {
+        match extract_all(&index, source, "", golden.password.as_deref()).await {
             Ok(members) => {
                 assert!(all_servable, "{fixture}: a one-pass copy served what a read refuses");
                 for (path, bytes) in members {
@@ -303,7 +367,7 @@ async fn every_fixture_copies_out_one_pass_like_its_golden() {
             }
         }
     }
-    assert!(copied >= 48, "archives copied out whole: {copied}");
+    assert!(copied >= 64, "archives copied out whole: {copied}");
 }
 
 /// The duplicate-name fixture serves the LATER entry, the one the tree keeps,
@@ -381,8 +445,9 @@ async fn extract_all(
     index: &ArchiveIndex,
     source: Arc<dyn ArchiveByteSource>,
     root: &str,
+    password: Option<&str>,
 ) -> Result<Vec<(String, Vec<u8>)>, ArchiveError> {
-    let mut extract = index.open_subtree_extract(root, source, None, &Runtime::current());
+    let mut extract = index.open_subtree_extract(root, source, password, &Runtime::current());
     let mut out = Vec::new();
     while let Some(member) = extract.next_member().await? {
         let mut bytes = Vec::new();
@@ -400,7 +465,7 @@ async fn extract_all(
 async fn a_folder_copy_serves_links_after_the_pass() {
     let golden = golden_named("cmdr5_links.rar");
     let (index, source) = parse(&golden);
-    let members = extract_all(&index.expect("parse"), source, "links")
+    let members = extract_all(&index.expect("parse"), source, "links", None)
         .await
         .expect("extract");
     let order: Vec<&str> = members.iter().map(|(path, _)| path.as_str()).collect();
@@ -427,6 +492,6 @@ async fn a_folder_copy_with_an_unservable_member_fails_typed_up_front() {
     let (index, source) = parse(&golden);
     let index = index.expect("parse");
     assert!(read_all(&index, Arc::clone(&source), "test6.bin", None).await.is_ok());
-    let err = extract_all(&index, source, "").await.expect_err("a split member");
+    let err = extract_all(&index, source, "", None).await.expect_err("a split member");
     assert!(matches!(err, ArchiveError::Unsupported(_)), "{err:?}");
 }

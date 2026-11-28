@@ -830,6 +830,30 @@ a RAR 2.0-encrypted entry → `Unsupported` (never a prompt), and a folder copy 
 volume-layer tests mirror the `header_encrypted_7z_*` ones (prompt at browse, LRU forgets); the Playwright spec via
 `pnpm check desktop-e2e-playwright` (single-spec iteration per `test/e2e-playwright/CLAUDE.md`). Standard gates.
 
+**As built** (2026-11-29; the rar `DETAILS.md` § "Encryption" is canonical):
+
+- RAR 5 content, RAR 5 headers, and RAR 4 content and headers all decrypt, long and over-127 passwords included. 197
+  entries read byte-identical (157 before), 64 archives copy out whole one-pass (48 before); all five header-encrypted
+  sets list. Every encrypted entry asks `Encrypted` with no password and refuses `WrongPassword` with a wrong one, by a
+  read and a folder copy alike (`golden_test.rs`); `lg2_count` 25 stays `TooLarge` and libarchive's per-file `d.txt`
+  stays `WrongPassword`. A new `patched5_no_check` (every check value zeroed) pins the check-less blame path.
+- Reality versus the plan: **neither `pbkdf2` nor `hmac` is a dependency**. Both KDFs run on the hash crates' raw
+  compression functions (`sha2::block_api::compress256`, `sha1::block_api::compress`): HMAC over a one-block message is
+  two compressions once the pads are compressed, and the generic `Digest` plumbing, monomorphized unoptimized in a debug
+  build, made the golden tests time out. RAR 4's quirky SHA-1 is a small `Sha1Stream` of ours (credited to rarchive).
+  The workspace gains `[profile.dev.package.sha1] opt-level = 3` beside the existing `sha2` one.
+- **Passwords truncate to 127 characters in both formats** (the plan said 127 bytes for RAR 5); the ASCII fixtures can't
+  tell the two apart, and characters match `rar`'s own warning.
+- **Keys aren't cached per volume instance**, only per operation (a listing, a read, a one-pass extract): the index
+  cache outlives the password's "remember for this archive" lifetime, so keys there would outlive a forgotten password.
+  A RAR 5 read costs one 2^15 derivation (a few ms optimized).
+- **Solid + encrypted RAR 5 needed a framer**: each member's packed data is padded to 16 bytes, and the run decodes as
+  one stream, so `decode::BlockFrame` follows each padded member's block sizes and drops the padding.
+- `RAR_KDF_MAX_DERIVATIONS` is 64 distinct keys per operation. M5: each header-encrypted volume brings its own salt, so
+  the multi-volume walk gives per-volume header keys their own bound (`MAX_VOLUMES`), separate from this cap.
+- E2E: `locked.rar` (`-hp`) and `encrypted.rar` (`-p`) join `mcp-archive-password.spec.ts`, which now runs each prompt
+  test per archive (4 tests, green).
+
 **DONE**: every encrypted fixture behaves per its golden for right, wrong, and no password; E2E green; branch pushed.
 
 ### M5: multi-volume sets and dimmed parts

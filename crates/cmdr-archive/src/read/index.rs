@@ -163,7 +163,7 @@ impl EntryStore {
             EntryStore::Compressed(store) => store.open_read(inner, length, source, runtime),
             EntryStore::Lha(store) => store.open_read(inner, length.unwrap_or(0), source, runtime),
             EntryStore::Cab(store) => store.open_read(inner, length.unwrap_or(0), source, runtime),
-            EntryStore::Rar(store) => store.open_read(inner, length.unwrap_or(0), source, runtime),
+            EntryStore::Rar(store) => store.open_read(inner, length.unwrap_or(0), source, password, runtime),
         }
     }
 
@@ -194,7 +194,7 @@ impl EntryStore {
                 let job = store.subtree_job(wanted);
                 drop(runtime.spawn_blocking(move || super::cab::stream_subtree(source, job, &sink)));
             }
-            EntryStore::Rar(store) => store.spawn_subtree_extract(source, wanted, sink, runtime),
+            EntryStore::Rar(store) => store.spawn_subtree_extract(source, wanted, password, sink, runtime),
             // Random-access, or a single compressed file (one member, whose
             // per-entry read is already the one pass): no one-pass producer.
             // Dropping `sink` closes the channel, so the reader yields no members.
@@ -341,7 +341,7 @@ impl ArchiveIndex {
                     EntryStore::Compressed(super::compressed::CompressedStore::new(compression, members, exact))
                 }))
             }
-            ArchiveFormat::Rar => Self::from_rar(super::rar::parse(source.as_ref())?),
+            ArchiveFormat::Rar => Self::from_rar(super::rar::parse(source.as_ref(), password)?),
         }
     }
 

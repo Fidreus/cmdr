@@ -47,14 +47,15 @@ pub(super) enum Kind {
     HardLink(Option<usize>),
 }
 
-/// How an entry's data is encrypted, kept whole for the decryption to come.
+/// How an entry's data is encrypted (`crypto.rs` decrypts it).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) enum Encryption {
-    /// RAR 5's file encryption record (AES-256).
+    /// RAR 5's file encryption record (AES-256 for version 0).
     Rar5(FileEncryption),
     /// RAR 4's file flag 0x04, with the 8-byte salt RAR 2.9 and later record
-    /// (file flag 0x400). The cipher depends on the entry's `UNP_VER`.
-    Rar4 { salt: Option<[u8; 8]> },
+    /// (file flag 0x400). The cipher depends on the entry's `UNP_VER`: AES-128
+    /// from 29 on, RAR's own older ciphers below.
+    Rar4 { salt: Option<[u8; 8]>, unp_ver: u8 },
 }
 
 /// How an entry's data is packed, raw from its header: `decode.rs` reads which

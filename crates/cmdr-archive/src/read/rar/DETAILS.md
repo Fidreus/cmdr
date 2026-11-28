@@ -7,25 +7,23 @@ The plan for the rest of RAR support (decoding, encryption, multi-volume sets): 
 - **RAR 5 lists** in full: every header type, every extra record, links, modes, times, encryption flags. **RAR 4 lists**
   too: main, file, new-style sub-blocks, and end blocks parsed, the old 0x75–0x79 blocks skipped by size, Unicode names,
   DOS and extended times, Unix symlinks, modes, and encryption flags.
-- **Unencrypted entries held whole in one volume read, stored or compressed, solid or not**, through `open_read` and the
-  one-pass extract alike, checksum verified: RAR 5, RAR 2.9–4.x (LZ, PPMd, and the standard VM filters), and RAR 2.x
-  outside solid groups (§ "Solid groups").
-- **Refused typed, before a byte moves** (`read::plan`, `decode::codec_for_run`): an encrypted entry, a file split into
-  the next volume, an entry of unknown size, a solid member behind one of those in its group, a stored member or RAR 2
-  data in a solid group, RAR 7's large-dictionary algorithm, RAR 1.5 data, and an unknown algorithm version are
-  `Unsupported`; a RAR 5 window or a RAR 4 member over its cap is `TooLarge`; a hard link with no earlier regular file
-  to point at, a solid member with no group to continue, and a stored entry whose packed and unpacked sizes differ are
-  `Corrupt`. A decoder that refuses mid-stream is `Corrupt`, or `Unsupported` for a feature compcol lacks (RAR 5's ARM
-  filter, a custom RAR 3 VM program). To the user, `Unsupported` and `TooLarge` are the generic "not supported" copy
-  (`volume.rs::to_volume_error` collapses them).
+- **Entries held whole in one volume read, stored or compressed, solid or not, encrypted or not**, through `open_read`
+  and the one-pass extract alike, checksum verified: RAR 5, RAR 2.9–4.x (LZ, PPMd, and the standard VM filters), and RAR
+  2.x outside solid groups (§ "Solid groups"). Header-encrypted archives list with their password (§ "Encryption").
+- **Refused typed, before a byte moves** (`read::plan`, `decode::codec_for_run`): a file split into the next volume, an
+  entry of unknown size, a solid member behind one of those in its group, a stored member or RAR 2 data in a solid
+  group, RAR 7's large-dictionary algorithm, RAR 1.5 data, an unknown algorithm version, RAR 2.0's cipher (and older),
+  and an unknown RAR 5 cipher version are `Unsupported`; a RAR 5 window, a RAR 4 member, or a KDF cost over its cap is
+  `TooLarge`; an encrypted entry with no password is `Encrypted`; a hard link with no earlier regular file to point at,
+  a solid member with no group to continue, encrypted data that isn't whole AES blocks, and a stored entry whose packed
+  and unpacked sizes differ (past an encrypted one's padding) are `Corrupt`. A decoder that refuses mid-stream is
+  `Corrupt`, or `Unsupported` for a feature compcol lacks (RAR 5's ARM filter, a custom RAR 3 VM program). To the user,
+  `Unsupported` and `TooLarge` are the generic "not supported" copy (`volume.rs::to_volume_error` collapses them).
 - **Unknown size (RAR 5 file flag 0x8) refuses, deliberately**: it lists as 0, and every consumer holds a stream to its
   listed size (`cmdr-operations`' `source_reads.rs` fails a stream that runs past it, and the one-pass extract declares
   `StreamLength::Known(size)`), so serving the real bytes would fail every copy as "source changed". Serving them needs
   an unknown size carried from `RawEntry` through `ArchiveNode` to `StreamLength::Unknown`. libarchive refuses these
   entries too; they come from `rar -si` (stdin) archives, which are rare.
-- **A header-encrypted archive (`rar -hp`, RAR 4 main flag 0x80) refuses `Unsupported("RAR header encryption")`**, ❌
-  not `Encrypted`, until the decryption lands: `Encrypted` maps to `NeedsPassword`, so the pane would prompt, and the
-  typed password would loop straight back to the prompt.
 - **A multi-volume set's first part lists only what that part holds**, and an entry split into the next part reads
   `Unsupported`. A later part opened on its own refuses `Unsupported`: RAR 5's main header carries a volume number, and
   a RAR 4 part without the first-volume flag (0x100) refuses at its first file continuing from an earlier part (RAR
@@ -186,16 +184,63 @@ its source, 2026-11-28). It picks the decoder, sizes what it may allocate, drive
 - **Cost**: a single read of a solid member is O(its group's prefix) by nature, which is why `is_sequential` is true for
   every RAR. Decoder state isn't cached across reads.
 
+## Encryption (`crypto.rs`)
+
+Decrypt-only, RustCrypto's `aes` + `cbc` over keys we derive ourselves (facts from the technote, rarchive's RAR 4 notes,
+and the fixtures, verified 2026-11-29).
+
+- **RAR 5 content** (file encryption record, version 0): PBKDF2-HMAC-SHA256 over the password's first 127 characters
+  (UTF-8) and the record's 16-byte salt, `2^lg2_count` iterations, is the AES-256 key; the SAME chain 16 iterations on
+  is the hash key, 16 more the password check (XOR-folded to 8 bytes). One loop gives all three, on `sha2`'s raw
+  compression (two per iteration once the HMAC pads are compressed). AES-256-CBC with the record's IV over the packed
+  data, padded to 16 bytes.
+- **The password check** (record flag 0x1): 8 bytes plus the first 4 of their SHA-256. All zeros or a tail that doesn't
+  match judges nothing (`rar` skips it too; `unar` calls it wrong: `patched5_no_check`). Otherwise a mismatch is
+  `WrongPassword` before any decode, and a match makes every later failure the archive's (`Corrupt`).
+- **Tweaked checksums** (record flag 0x2): the header holds HMAC-SHA256(hash key, CRC32 as 4 LE bytes) XOR-folded to 32
+  bits, and HMAC-SHA256(hash key, BLAKE2sp digest); `checksum::Verifier::tweaked` compares in that form.
+- **RAR 5 headers** (`rar -hp`): an archive encryption header (same KDF fields, one salt per volume) right after the
+  signature; every later header is a 16-byte IV plus the header AES-256-CBC encrypted and padded to 16. The first block
+  gives the size vint (the same three-byte cap) before the rest is read. Data areas aren't header-encrypted; files carry
+  their own records.
+- **RAR 4** (file flag 0x04 with the 0x400 salt, `UNP_VER` 29 and up): SHA-1 over 2^18 rounds of
+  `UTF-16LE(first 127 characters) + salt`, each followed by a 3-byte LE round counter; byte 19 of the running digest
+  every 2^14 rounds is the IV, the final digest's first four words byte-swapped the AES-128 key. RAR 2.9's SHA-1 hashed
+  whole 64-byte blocks in place and left their message schedule's last 16 words in the buffer, so a password of 28+
+  characters changes the key material between rounds (`Sha1Stream`; `cmdr4_long_password` and `_over_127` pin it).
+  Header encryption (main flag 0x80): each later block is an 8-byte salt plus the block AES-128-CBC encrypted under that
+  salt's key and IV, padded to 16. RAR 4 has no password check.
+- **RAR 2.0's own cipher** (an encrypted entry with `UNP_VER` below 29, and older) is `Unsupported`, ❌ never
+  `Encrypted`: a prompt for a password we can't use would loop.
+- **Blame**: with no check value deciding (RAR 4 always, RAR 5 without a usable one), a decoder error or a checksum
+  mismatch on an encrypted member is `WrongPassword` (a wrong key feeds the decoder noise), and a header that won't
+  parse right after the key took over is `WrongPassword` at listing. libarchive's `rar*_encrypted` give `d.txt` a
+  password of its own: with the archive's it's `WrongPassword` for that member only, and a folder copy holding it fails
+  up front.
+- **Solid + encrypted**: each member is encrypted on its own (its own IV, padded to 16) while the decoder's dictionary
+  carries across. RAR 5 decodes a run as ONE stream, so `decode::BlockFrame` follows each padded member's block sizes to
+  its last block and drops the padding before the next member's blocks; RAR 3 decodes member by member anyway.
+- **Key derivation is per operation**: a listing, one read, or one one-pass extract owns a `KeyRing` that derives each
+  `(salt, cost)` once (`rar` writes one salt per session), wipes keys on drop, and stops a running derivation when the
+  consumer leaves (`tx.is_closed()`, every 4,096 rounds). Keys aren't cached across reads: the index outlives the
+  password's "remember for this archive" lifetime, so keys held there would outlive a forgotten password. A one-pass
+  extract derives and checks every key before its first byte, so a wrong password writes nothing.
+- **Where it shows**: a wrong password at read time arrives on the stream (the derivation runs in the producer, off the
+  executor), as zip's and 7z's do; a header-encrypted listing fails at parse. Both map to `NeedsPassword` through
+  `volume.rs`, so the pane, the copy dialog, and the unlock flow are 7z's unchanged (`volume_rar_password_test.rs`).
+
 ## Caps
 
 - Entries: `raw::MAX_TREE_NODES` file headers, `TooLarge` past it (`parse_capped` takes a smaller cap in tests).
 - Header size: three-byte vint, so under 2 MiB, which also bounds the read-ahead's one oversized fetch.
 - Every header advances the walk by at least seven bytes, so no header can make it spin.
 - Decoders: the RAR 5 window and RAR 3's buffered input (§ "Decoding").
+- Key derivation: `format::RAR_KDF_MAX_LG2_COUNT` (2^24 iterations) and `format::RAR_KDF_MAX_DERIVATIONS` (64 distinct
+  keys per operation), each `TooLarge` before deriving.
 
 ## Fixtures
 
-All in `crates/cmdr-archive/test-fixtures/rar/`: 114 archive files forming 100 sets (about 650 KB; each file under 64
+All in `crates/cmdr-archive/test-fixtures/rar/`: 115 archive files forming 101 sets (about 650 KB; each file under 64
 KiB). Fixtures never ship, so their license texts sit beside them in `LICENSES/` instead of in the shipped notices.
 `.gitattributes` there turns off line-ending conversion, since the goldens hash the bytes.
 
@@ -333,7 +378,12 @@ Hand-patched (`patched*.rar`), each derived by a recipe in `fixture_patches.rs` 
 `dups/one.txt`), `patched5_hardlink_later` / `_to_symlink` / `_self`, `patched5_unknown_size` (file flag 0x8; its
 content is `cmdr5_compressed`'s `story.txt`), `patched5_lg2_count_25`, `patched5_dict_8g_v1` (RAR 7's version-1
 algorithm with an 8 GiB dictionary: `rar` shrinks the dictionary to fit small input, so only a patch makes one),
-`patched5_dict_2g` (a 2 GiB version-0 dictionary on tiny content), and `patched4_unp_ver_15` (RAR 1.5 data).
+`patched5_dict_2g` (a 2 GiB version-0 dictionary on tiny content), `patched5_no_check` (`cmdr5_encrypted` with every
+password check value zeroed), and `patched4_unp_ver_15` (RAR 1.5 data).
+
+The Playwright password spec's RAR archives (`apps/desktop/test/e2e-shared/archive-fixtures/`, beside `locked.7z`) hold
+that spec's `notes.txt` and `hidden.txt` under its password `hunter2`, made by `rar` 7.23 the same way: `locked.rar` is
+`-ma5 -hphunter2`, `encrypted.rar` is `-ma5 -phunter2`.
 
 Adding a fixture: drop it in (or add a recipe), add an expectation if it needs a password or must fail, regenerate, and
 list it here.

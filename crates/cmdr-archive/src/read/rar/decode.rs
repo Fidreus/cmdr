@@ -199,6 +199,61 @@ pub(super) struct Unpacker<'a> {
     feed: Vec<u8>,
     start: usize,
     end: usize,
+    /// Which members' packed data is padded past their compressed stream (AES
+    /// works in whole blocks), and where the current one's stream ends.
+    padded: Vec<bool>,
+    frame: BlockFrame,
+}
+
+/// Where a RAR 5 member's compressed stream ends inside its packed data. An
+/// encrypted member is padded to a whole AES block, and a solid run is decoded
+/// as ONE stream, so the padding would land between two members' blocks. RAR 5
+/// blocks carry their own sizes (a flags byte, a check byte, a one- to
+/// four-byte little-endian size, then that many bytes), so the stream ends after
+/// the block flagged last, and the rest isn't the decoder's.
+#[derive(Default)]
+struct BlockFrame {
+    /// The bytes of the block header being read.
+    header: Vec<u8>,
+    /// Bytes of the current block's body still to come.
+    body_left: u64,
+    last: bool,
+    done: bool,
+}
+
+/// RAR 5 block flags: the size field's length (minus one) and "last block".
+const BLOCK_SIZE_BYTES: u8 = 0x18;
+const BLOCK_LAST: u8 = 0x40;
+
+impl BlockFrame {
+    /// How many of `bytes`, the member's next packed bytes, belong to its
+    /// compressed stream (always a prefix).
+    fn take(&mut self, bytes: &[u8]) -> usize {
+        let mut used = 0;
+        while used < bytes.len() && !self.done {
+            if self.body_left > 0 {
+                let n = self.body_left.min((bytes.len() - used) as u64);
+                used += n as usize;
+                self.body_left -= n;
+                self.done = self.body_left == 0 && self.last;
+                continue;
+            }
+            self.header.push(bytes[used]);
+            used += 1;
+            let flags = self.header[0];
+            let size_len = usize::from((flags & BLOCK_SIZE_BYTES) >> 3) + 1;
+            if self.header.len() == 2 + size_len {
+                self.body_left = self.header[2..]
+                    .iter()
+                    .rev()
+                    .fold(0u64, |size, byte| (size << 8) | u64::from(*byte));
+                self.last = flags & BLOCK_LAST != 0;
+                self.done = self.body_left == 0 && self.last;
+                self.header.clear();
+            }
+        }
+        used
+    }
 }
 
 enum Inner {
@@ -216,9 +271,15 @@ struct Step {
 
 impl<'a> Unpacker<'a> {
     /// A decoder for `codec` over a run of members that unpack to `sizes`, whose
-    /// packed bytes `read` yields. A RAR 5 decoder allocates its (validated)
-    /// window here.
-    pub(super) fn new(codec: Codec, sizes: Vec<u64>, read: PackedReader<'a>) -> Result<Self, ArchiveError> {
+    /// packed bytes `read` yields (decrypted). `padded` says, per member, whether
+    /// its packed data runs past its compressed stream (encrypted data, padded to
+    /// a whole AES block). A RAR 5 decoder allocates its (validated) window here.
+    pub(super) fn new(
+        codec: Codec,
+        sizes: Vec<u64>,
+        padded: &[bool],
+        read: PackedReader<'a>,
+    ) -> Result<Self, ArchiveError> {
         let total = sizes
             .iter()
             .try_fold(0u64, |total, size| total.checked_add(*size))
@@ -258,6 +319,8 @@ impl<'a> Unpacker<'a> {
             feed: Vec::new(),
             start: 0,
             end: 0,
+            padded: padded.to_vec(),
+            frame: BlockFrame::default(),
         })
     }
 
@@ -347,15 +410,27 @@ impl<'a> Unpacker<'a> {
     }
 
     /// The next feed of packed bytes, crossing into the next member's data where
-    /// the run is one stream (RAR 5). `0` once the input ran out.
+    /// the run is one stream (RAR 5), and leaving out a padded member's padding
+    /// there. `0` once the input ran out.
     fn refill(&mut self, feed: &mut [u8]) -> Result<usize, ArchiveError> {
+        let one_stream = matches!(self.inner, Inner::Rar5(_));
         loop {
             let n = (self.read)(self.packed_member, feed)?;
-            let one_stream = matches!(self.inner, Inner::Rar5(_));
-            if n > 0 || !one_stream || self.packed_member + 1 >= self.sizes.len() {
-                return Ok(n);
+            if n > 0 {
+                if !(one_stream && self.padded.get(self.packed_member) == Some(&true)) {
+                    return Ok(n);
+                }
+                // Past the member's last block: padding, read on to its end.
+                match self.frame.take(&feed[..n]) {
+                    0 => continue,
+                    kept => return Ok(kept),
+                }
+            }
+            if !one_stream || self.packed_member + 1 >= self.sizes.len() {
+                return Ok(0);
             }
             self.packed_member += 1;
+            self.frame = BlockFrame::default();
         }
     }
 

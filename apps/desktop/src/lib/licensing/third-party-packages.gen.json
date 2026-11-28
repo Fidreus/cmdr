@@ -20,6 +20,12 @@
       "url": "https://github.com/google/material-design-icons"
     },
     {
+      "name": "rarchive",
+      "version": "092cfa75fa41b84962882815ed399e84a7968ea8",
+      "license": "MIT",
+      "url": "https://github.com/gelenmedya/rarchive"
+    },
+    {
       "name": "selfh.st icons",
       "version": "",
       "license": "CC-BY-4.0",

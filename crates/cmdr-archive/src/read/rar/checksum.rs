@@ -10,7 +10,10 @@
 //! leaf digests) per the BLAKE2 paper (<https://blake2.net/blake2.pdf>, § 2.10).
 //! No third-party code is ported.
 
+use zeroize::Zeroizing;
+
 use super::super::error::ArchiveError;
+use super::crypto::{tweak_blake2sp, tweak_crc32};
 
 /// The checksums a header recorded for one entry's unpacked bytes.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -24,6 +27,9 @@ pub(super) struct Verifier {
     expected: Expected,
     crc: Option<crc32fast::Hasher>,
     blake: Option<Blake2sp>,
+    /// RAR 5's hash key, when the header recorded "tweaked" checksums
+    /// (encryption flag 0x2): what's stored is the HMAC of the real one.
+    tweak: Option<Zeroizing<[u8; 32]>>,
 }
 
 impl Verifier {
@@ -32,7 +38,15 @@ impl Verifier {
             expected,
             crc: expected.crc32.map(|_| crc32fast::Hasher::new()),
             blake: expected.blake2sp.map(|_| Blake2sp::new()),
+            tweak: None,
         }
+    }
+
+    /// Compares through RAR 5's tweak: the header holds each checksum converted
+    /// with `hash_key`, so an encrypted entry's plain checksum would never match.
+    pub(super) fn tweaked(mut self, hash_key: Option<Zeroizing<[u8; 32]>>) -> Self {
+        self.tweak = hash_key;
+        self
     }
 
     pub(super) fn update(&mut self, bytes: &[u8]) {
@@ -47,19 +61,22 @@ impl Verifier {
     /// `Ok` when every recorded checksum matches. An entry that recorded none (a
     /// header with neither the CRC32 flag nor a hash record) has nothing to check.
     pub(super) fn finish(self) -> Result<(), ArchiveError> {
-        if let (Some(crc), Some(want)) = (self.crc, self.expected.crc32)
-            && crc.finalize() != want
-        {
-            return Err(ArchiveError::Corrupt(
-                "RAR: the entry's CRC32 doesn't match its data".to_string(),
-            ));
+        let tweak = self.tweak.as_deref();
+        if let (Some(crc), Some(want)) = (self.crc, self.expected.crc32) {
+            let got = crc.finalize();
+            if tweak.map_or(got, |key| tweak_crc32(key, got)) != want {
+                return Err(ArchiveError::Corrupt(
+                    "RAR: the entry's CRC32 doesn't match its data".to_string(),
+                ));
+            }
         }
-        if let (Some(blake), Some(want)) = (self.blake, self.expected.blake2sp)
-            && blake.finalize() != want
-        {
-            return Err(ArchiveError::Corrupt(
-                "RAR: the entry's BLAKE2sp hash doesn't match its data".to_string(),
-            ));
+        if let (Some(blake), Some(want)) = (self.blake, self.expected.blake2sp) {
+            let got = blake.finalize();
+            if tweak.map_or(got, |key| tweak_blake2sp(key, &got)) != want {
+                return Err(ArchiveError::Corrupt(
+                    "RAR: the entry's BLAKE2sp hash doesn't match its data".to_string(),
+                ));
+            }
         }
         Ok(())
     }

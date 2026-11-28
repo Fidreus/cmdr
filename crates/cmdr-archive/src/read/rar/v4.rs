@@ -248,7 +248,7 @@ fn file_header(fields: &mut Fields<'_>, flags: u16) -> Result<(u64, FileHeader),
         stored: method == METHOD_STORED,
         unp_ver,
         solid: flags & LHD_SOLID != 0,
-        encryption: (flags & LHD_PASSWORD != 0).then_some(Encryption::Rar4 { salt }),
+        encryption: (flags & LHD_PASSWORD != 0).then_some(Encryption::Rar4 { salt, unp_ver }),
         split_before: flags & LHD_SPLIT_BEFORE != 0,
         split_after: flags & LHD_SPLIT_AFTER != 0,
     };

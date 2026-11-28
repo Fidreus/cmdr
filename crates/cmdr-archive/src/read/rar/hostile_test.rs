@@ -109,13 +109,13 @@ fn more_entries_than_the_cap_is_too_large() {
         builder.file(&File::stored(name, b"x"));
     }
     let bytes = builder.end().build();
-    let result = super::parse_capped(&BytesSource::new(bytes.clone()), 5, &TimeZone::UTC);
+    let result = super::parse_capped(&BytesSource::new(bytes.clone()), 5, &TimeZone::UTC, None);
     assert!(
         matches!(result, Err(ArchiveError::TooLarge(_))),
         "{:?}",
         result.map(|_| ())
     );
-    assert!(super::parse_capped(&BytesSource::new(bytes), 6, &TimeZone::UTC).is_ok());
+    assert!(super::parse_capped(&BytesSource::new(bytes), 6, &TimeZone::UTC, None).is_ok());
 }
 
 #[test]
@@ -133,14 +133,6 @@ fn the_main_header_must_follow_the_signature() {
     assert!(is_corrupt(parse(builder.build())));
     // Nothing at all after the signature.
     assert!(is_corrupt(parse(Builder::bare().build())));
-}
-
-#[test]
-fn header_encryption_refuses_unsupported_never_a_password_prompt() {
-    let mut body = vec![4, 0, 0, 0, 15];
-    body.extend([0u8; 16]);
-    let bytes = Builder::bare().raw(&frame(&body)).raw(&frame(&[1, 0, 0])).end().build();
-    assert!(matches!(parse(bytes), Err(ArchiveError::Unsupported(_))));
 }
 
 #[test]
@@ -219,7 +211,7 @@ async fn a_flipped_data_byte_fails_the_crc() {
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_blake2sp_only_entry_verifies_and_a_flipped_byte_fails_it() {
     let bytes = fixture_bytes("cmdr5_blake2_stored.rar");
-    let walked = super::walk::walk(&BytesSource::new(bytes.clone()), 100, &TimeZone::UTC).expect("walk");
+    let walked = super::walk::walk(&BytesSource::new(bytes.clone()), 100, &TimeZone::UTC, None).expect("walk");
     let notes = walked
         .entries
         .iter()
@@ -279,7 +271,7 @@ fn many_small_files_list_in_a_few_reads() {
     let bytes = builder.end().build();
     assert!(bytes.len() > 100 * 1024, "spans several windows: {}", bytes.len());
     let source = CountingSource::new(bytes);
-    let walked = super::walk::walk(&source, 10_000, &TimeZone::UTC).expect("walk");
+    let walked = super::walk::walk(&source, 10_000, &TimeZone::UTC, None).expect("walk");
     assert_eq!(walked.entries.len(), 2_000);
     let reads = source.reads.load(Ordering::Relaxed);
     assert!(reads <= 4, "{reads} reads for 2,000 headers");
@@ -298,7 +290,7 @@ fn big_files_list_without_reading_their_data() {
     let bytes = builder.end().build();
     let total = bytes.len() as u64;
     let source = CountingSource::new(bytes);
-    super::walk::walk(&source, 100, &TimeZone::UTC).expect("walk");
+    super::walk::walk(&source, 100, &TimeZone::UTC, None).expect("walk");
     let fetched = source.fetched.load(Ordering::Relaxed);
     // The first window plus a shrinking window per header, far below the data.
     assert!(fetched < 128 * 1024, "bytes fetched: {fetched} of {total}");

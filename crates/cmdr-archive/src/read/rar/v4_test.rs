@@ -131,7 +131,10 @@ fn a_name_or_salt_overrunning_its_header_is_corrupt() {
     salted.tail = vec![7; 8];
     assert_eq!(
         file(&file4_header(&salted)).encryption,
-        Some(Encryption::Rar4 { salt: Some([7; 8]) })
+        Some(Encryption::Rar4 {
+            salt: Some([7; 8]),
+            unp_ver: 29
+        })
     );
 }
 

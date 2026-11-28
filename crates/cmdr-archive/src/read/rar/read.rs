@@ -1,26 +1,32 @@
 //! Reading RAR entries: what a read can serve ([`plan`]), the reader
-//! ([`serve`]: stored data, or compressed data through `decode.rs`), and the
-//! one-pass subtree producer ([`stream_subtree`]).
+//! ([`serve`]: stored data, or compressed data through `decode.rs`, decrypted
+//! through `crypto.rs` on the way), and the one-pass subtree producer
+//! ([`stream_subtree`]).
 //!
-//! A read serves unencrypted data held whole in this volume, stored or
-//! compressed, solid groups included: a solid member decodes from its group's
-//! start, the members before it discarded through the same decoder. Everything
-//! else is refused typed before a byte moves: an encrypted entry, a file split
-//! into the next volume, and an entry of unknown size are `Unsupported`, and so
-//! is a solid member whose group holds one before it; so are the algorithms
-//! `decode.rs` refuses by name, and its caps are `TooLarge`. A hard link with no
-//! earlier regular file to point at, a solid member with no group to continue,
-//! and a stored entry whose sizes disagree are `Corrupt`.
+//! A read serves data held whole in this volume, stored or compressed,
+//! encrypted or not, solid groups included: a solid member decodes from its
+//! group's start, the members before it discarded through the same decoder.
+//! Everything else is refused typed before a byte moves: a file split into the
+//! next volume and an entry of unknown size are `Unsupported`, and so is a
+//! solid member whose group holds one before it; so are a cipher we can't
+//! decrypt and the algorithms `decode.rs` refuses by name, and the caps are
+//! `TooLarge`. An encrypted entry with no password is `Encrypted`. A hard link
+//! with no earlier regular file to point at, a solid member with no group to
+//! continue, and an entry whose sizes disagree are `Corrupt`.
 
 use std::collections::{BTreeMap, HashMap};
+
+use zeroize::Zeroizing;
 
 use super::super::error::ArchiveError;
 use super::super::extract::{SubtreeMember, SubtreeTx};
 use super::super::reader::{CHUNK_SIZE, ChunkTx};
 use super::super::source::ArchiveByteSource;
 use super::checksum::Verifier;
+use super::crypto::{self, BLOCK, Cbc, CipherKey, KeyRing};
 use super::decode::{self, Codec, Unpacker};
-use super::entry::{Entry, Kind};
+use super::entry::{Encryption, Entry, Kind};
+use super::v5::ENCRYPTION_TWEAKED;
 use super::vint::corrupt;
 
 /// What reading one entry streams.
@@ -35,8 +41,11 @@ pub(super) enum Plan {
     Data { run: Vec<usize>, codec: Option<Codec> },
 }
 
-/// What reading the entry at `index` would stream, or the typed reason it can't.
-pub(super) fn plan(entries: &[Entry], index: usize) -> Result<Plan, ArchiveError> {
+/// What reading the entry at `index` would stream, or the typed reason it
+/// can't. `has_password` says whether a password came with the read: an
+/// encrypted entry without one is `Encrypted` (the prompt), but only for a
+/// cipher this reader can decrypt.
+pub(super) fn plan(entries: &[Entry], index: usize, has_password: bool) -> Result<Plan, ArchiveError> {
     let entry = entries
         .get(index)
         .ok_or_else(|| corrupt("an entry index out of range"))?;
@@ -45,12 +54,12 @@ pub(super) fn plan(entries: &[Entry], index: usize) -> Result<Plan, ArchiveError
         Kind::Dir => Err(ArchiveError::IsADirectory(entry.name.clone())),
         Kind::HardLink(None) => Err(corrupt("a hard link whose target isn't an earlier regular file")),
         // The walk resolved it to an earlier regular file, so this can't chain.
-        Kind::HardLink(Some(target)) => data_plan(entries, target),
-        Kind::File => data_plan(entries, index),
+        Kind::HardLink(Some(target)) => data_plan(entries, target, has_password),
+        Kind::File => data_plan(entries, index, has_password),
     }
 }
 
-fn data_plan(entries: &[Entry], index: usize) -> Result<Plan, ArchiveError> {
+fn data_plan(entries: &[Entry], index: usize, has_password: bool) -> Result<Plan, ArchiveError> {
     let entry = entries
         .get(index)
         .ok_or_else(|| corrupt("an entry index out of range"))?;
@@ -67,23 +76,31 @@ fn data_plan(entries: &[Entry], index: usize) -> Result<Plan, ArchiveError> {
     for &at in &run {
         let member = &entries[at];
         total = total
-            .checked_add(servable_size(member, at == index)?)
+            .checked_add(servable_size(member, at == index, has_password)?)
             .ok_or_else(|| corrupt("a solid group whose sizes overflow"))?;
         members.push((member.method, member.packed_size));
     }
     let codec = decode::codec_for_run(&members, total)?;
-    // A stored entry's packed bytes ARE the file, so a size that disagrees is a
-    // lie in the header; refusing it keeps a read from delivering more (or
-    // less) than the listing promised.
-    if codec.is_none() && Some(entry.packed_size) != entry.size {
-        return Err(corrupt("a stored entry whose packed and unpacked sizes differ"));
+    // A stored entry's packed bytes ARE the file (plus, encrypted, the padding
+    // to a whole AES block), so a size that disagrees is a lie in the header;
+    // refusing it keeps a read from delivering more (or less) than the listing
+    // promised.
+    if codec.is_none() {
+        let size = entry.size.unwrap_or(0);
+        let fits = match entry.encryption {
+            None => entry.packed_size == size,
+            Some(_) => entry.packed_size >= size && entry.packed_size - size < BLOCK as u64,
+        };
+        if !fits {
+            return Err(corrupt("a stored entry whose packed and unpacked sizes differ"));
+        }
     }
     Ok(Plan::Data { run, codec })
 }
 
 /// The unpacked size of a run member, or why a decode can't pass through it
 /// (`target` says whether it's the entry being read, for the message).
-fn servable_size(entry: &Entry, target: bool) -> Result<u64, ArchiveError> {
+fn servable_size(entry: &Entry, target: bool, has_password: bool) -> Result<u64, ArchiveError> {
     let what = |what: &str| {
         ArchiveError::Unsupported(if target {
             format!("a RAR entry {what}")
@@ -94,8 +111,25 @@ fn servable_size(entry: &Entry, target: bool) -> Result<u64, ArchiveError> {
     if entry.split_after {
         return Err(what("split across volumes"));
     }
-    if entry.encryption.is_some() {
-        return Err(what("that's encrypted"));
+    if let Some(encryption) = &entry.encryption {
+        match encryption {
+            Encryption::Rar5(record) if record.version != 0 => {
+                return Err(what("in a cipher this reader doesn't know"));
+            }
+            Encryption::Rar5(record) => crypto::check_rar5_cost(record.kdf_count)?,
+            // RAR 2.0 and older wrote their own ciphers, which this reader
+            // can't decrypt: never a prompt for a password it couldn't use.
+            Encryption::Rar4 { unp_ver, .. } if *unp_ver < 29 => return Err(what("in RAR 2.0's cipher")),
+            Encryption::Rar4 { salt: None, .. } => return Err(what("encrypted without a salt")),
+            Encryption::Rar4 { .. } => {}
+        }
+        // AES-CBC data is whole blocks; anything else isn't AES output.
+        if !entry.packed_size.is_multiple_of(BLOCK as u64) {
+            return Err(corrupt("encrypted data that isn't whole AES blocks"));
+        }
+        if !has_password {
+            return Err(ArchiveError::Encrypted);
+        }
     }
     // An unknown size lists as 0, and every consumer holds a read to the size
     // its listing promised (the copy engine fails a stream that runs past it),
@@ -105,24 +139,93 @@ fn servable_size(entry: &Entry, target: bool) -> Result<u64, ArchiveError> {
     entry.size.ok_or_else(|| what("of unknown size"))
 }
 
+/// How one encrypted member decrypts, derived before its run starts.
+#[derive(Clone)]
+pub(super) struct Crypt {
+    key: CipherKey,
+    /// RAR 5's hash key, when the header stored tweaked checksums.
+    tweak: Option<Zeroizing<[u8; 32]>>,
+    /// A password check already proved the password; without one, a member
+    /// that fails to decode or verify had the wrong one.
+    proven: bool,
+}
+
+/// The decryption for each member of `run` (`None` for an unencrypted one),
+/// derived through `ring`: `WrongPassword` when a member's password check says
+/// so, before anything streams. `ring` is `None` when no password came, which
+/// `plan` already refused for an encrypted member.
+pub(super) fn crypts_for(
+    entries: &[Entry],
+    run: &[usize],
+    mut ring: Option<&mut KeyRing<'_>>,
+) -> Result<Vec<Option<Crypt>>, ArchiveError> {
+    run.iter()
+        .map(|&at| {
+            let entry = entries.get(at).ok_or_else(|| corrupt("an entry index out of range"))?;
+            let Some(encryption) = &entry.encryption else {
+                return Ok(None);
+            };
+            let ring = ring.as_deref_mut().ok_or(ArchiveError::Encrypted)?;
+            match encryption {
+                Encryption::Rar5(record) => {
+                    let keys = ring.rar5(&record.salt, record.kdf_count)?;
+                    let verdict = record.check.and_then(|check| crypto::rar5_check_verdict(&check, keys));
+                    if verdict == Some(false) {
+                        return Err(ArchiveError::WrongPassword);
+                    }
+                    Ok(Some(Crypt {
+                        key: CipherKey::rar5(keys, record.iv),
+                        tweak: (record.flags & ENCRYPTION_TWEAKED != 0).then(|| keys.hash_key.clone()),
+                        proven: verdict == Some(true),
+                    }))
+                }
+                Encryption::Rar4 { salt: Some(salt), .. } => Ok(Some(Crypt {
+                    key: CipherKey::rar4(ring.rar4(salt)?),
+                    tweak: None,
+                    proven: false,
+                })),
+                Encryption::Rar4 { salt: None, .. } => Err(ArchiveError::Unsupported(
+                    "a RAR entry encrypted without a salt".to_string(),
+                )),
+            }
+        })
+        .collect()
+}
+
+/// A decode or checksum failure on a member whose password nothing proved is
+/// the password's fault: a wrong key feeds the decoder noise, which usually
+/// fails long before the checksum would.
+fn blame_the_password(err: ArchiveError, crypts: &[Option<Crypt>]) -> ArchiveError {
+    let unproven = crypts.iter().flatten().any(|crypt| !crypt.proven);
+    match err {
+        ArchiveError::Corrupt(_) if unproven => ArchiveError::WrongPassword,
+        other => other,
+    }
+}
+
 /// Streams what `plan` says through `tx` in ≤ [`CHUNK_SIZE`] chunks, checksum
-/// verified. `Ok(false)` when the consumer left.
+/// verified, decrypting with `password` (the key derivation stops if the
+/// consumer leaves). `Ok(false)` when the consumer left.
 pub(super) fn serve(
     source: &dyn ArchiveByteSource,
     entries: &[Entry],
     plan: &Plan,
+    password: Option<&str>,
     tx: &ChunkTx,
 ) -> Result<bool, ArchiveError> {
     let Plan::Data { run, codec } = plan else {
         return Ok(true);
     };
     let target = *run.last().ok_or_else(|| corrupt("a decode of no members"))?;
+    let closed = || tx.is_closed();
+    let mut ring = password.map(|password| KeyRing::new(password, &closed));
+    let crypts = crypts_for(entries, run, ring.as_mut())?;
     let mut out = Deliver {
         target,
         send: |chunk| tx.send(chunk),
         closed: || tx.is_closed(),
     };
-    serve_run(source, entries, run, *codec, &mut out)
+    serve_run(source, entries, run, *codec, &crypts, &mut out)
 }
 
 /// Where a run's decoded members go.
@@ -189,9 +292,10 @@ struct Checked {
 }
 
 impl Checked {
-    fn new(entry: &Entry, size: u64) -> Self {
+    fn new(entry: &Entry, size: u64, crypt: Option<&Crypt>) -> Self {
+        let tweak = crypt.and_then(|crypt| crypt.tweak.clone());
         Self {
-            verifier: Some(Verifier::new(entry.checksums)),
+            verifier: Some(Verifier::new(entry.checksums).tweaked(tweak)),
             left: size,
         }
     }
@@ -218,21 +322,37 @@ impl Checked {
 }
 
 /// Decodes `run` (entry indices in archive order, see [`Plan::Data`]) with one
-/// decoder, handing each member to `out`: the ones it wants delivered checksum
-/// verified, the rest decoded and dropped (they advance the solid dictionary),
-/// asking `out` per dropped chunk whether anyone is still listening.
-/// `Ok(false)` when the consumer left.
+/// decoder, each member decrypted per `crypts` (one per member), handing each
+/// member to `out`: the ones it wants delivered checksum verified, the rest
+/// decoded and dropped (they advance the solid dictionary), asking `out` per
+/// dropped chunk whether anyone is still listening. `Ok(false)` when the
+/// consumer left.
 fn serve_run(
     source: &dyn ArchiveByteSource,
     entries: &[Entry],
     run: &[usize],
     codec: Option<Codec>,
+    crypts: &[Option<Crypt>],
+    out: &mut dyn RunOut,
+) -> Result<bool, ArchiveError> {
+    unpack_run(source, entries, run, codec, crypts, out).map_err(|err| blame_the_password(err, crypts))
+}
+
+fn unpack_run(
+    source: &dyn ArchiveByteSource,
+    entries: &[Entry],
+    run: &[usize],
+    codec: Option<Codec>,
+    crypts: &[Option<Crypt>],
     out: &mut dyn RunOut,
 ) -> Result<bool, ArchiveError> {
     let members = run
         .iter()
         .map(|at| entries.get(*at).ok_or_else(|| corrupt("an entry index out of range")))
         .collect::<Result<Vec<&Entry>, ArchiveError>>()?;
+    if crypts.len() != members.len() {
+        return Err(corrupt("a run whose decryption doesn't match its members"));
+    }
     // `plan` refused an unknown size.
     let sizes = members
         .iter()
@@ -240,33 +360,41 @@ fn serve_run(
         .collect::<Result<Vec<u64>, ArchiveError>>()?;
     let mut packed: Vec<Packed<'_>> = members
         .iter()
-        .map(|entry| Packed {
+        .zip(crypts)
+        .map(|(entry, crypt)| Packed {
             source,
             offset: entry.packed_offset,
             remaining: entry.packed_size,
+            cipher: crypt.as_ref().map(|crypt| crypt.key.decryptor()),
+            spare: Vec::new(),
         })
         .collect();
     let Some(codec) = codec else {
         // Stored data is a run of one, and nothing to discard.
-        let (Some(&index), [entry], [size], [packed]) = (run.first(), &members[..], &sizes[..], &mut packed[..]) else {
+        let (Some(&index), [entry], [size], [packed], [crypt]) =
+            (run.first(), &members[..], &sizes[..], &mut packed[..], crypts)
+        else {
             return Err(corrupt("a stored entry in a solid group"));
         };
         return match out.begin(index) {
             None => Ok(true),
             Some(false) => Ok(false),
-            Some(true) => copy_stored(packed, Checked::new(entry, *size), out),
+            Some(true) => copy_stored(packed, *size, Checked::new(entry, *size, crypt.as_ref()), out),
         };
     };
+    // Encrypted members are padded to whole AES blocks, which a decoder
+    // reading the run as one stream must not see.
+    let padded: Vec<bool> = crypts.iter().map(Option::is_some).collect();
     let mut read = |member: usize, buf: &mut [u8]| match packed.get_mut(member) {
         Some(packed) => packed.read(buf),
         None => Ok(0),
     };
-    let mut unpacker = Unpacker::new(codec, sizes.clone(), &mut read)?;
-    for ((&index, entry), &size) in run.iter().zip(&members).zip(&sizes) {
+    let mut unpacker = Unpacker::new(codec, sizes.clone(), &padded, &mut read)?;
+    for (((&index, entry), &size), crypt) in run.iter().zip(&members).zip(&sizes).zip(crypts) {
         let going = match out.begin(index) {
             Some(false) => return Ok(false),
             Some(true) => {
-                let mut checked = Checked::new(entry, size);
+                let mut checked = Checked::new(entry, size, crypt.as_ref());
                 let going = unpacker.next_member(&mut |chunk| {
                     checked.pass(&chunk)?;
                     Ok(out.chunk(chunk))
@@ -285,18 +413,29 @@ fn serve_run(
     Ok(true)
 }
 
-/// Streams stored data in ≤ [`CHUNK_SIZE`] chunks.
-fn copy_stored(packed: &mut Packed<'_>, mut checked: Checked, out: &mut dyn RunOut) -> Result<bool, ArchiveError> {
-    if packed.remaining == 0 {
+/// Streams `size` bytes of stored data in ≤ [`CHUNK_SIZE`] chunks (encrypted
+/// data's padding past them is never read).
+fn copy_stored(
+    packed: &mut Packed<'_>,
+    size: u64,
+    mut checked: Checked,
+    out: &mut dyn RunOut,
+) -> Result<bool, ArchiveError> {
+    if size == 0 {
         checked.empty()?;
         return Ok(true);
     }
-    while packed.remaining > 0 {
-        let mut chunk = vec![0u8; packed.remaining.min(CHUNK_SIZE as u64) as usize];
+    let mut left = size;
+    while left > 0 {
+        let mut chunk = vec![0u8; left.min(CHUNK_SIZE as u64) as usize];
         let mut filled = 0;
         while filled < chunk.len() {
-            filled += packed.read(&mut chunk[filled..])?;
+            match packed.read(&mut chunk[filled..])? {
+                0 => return Err(corrupt("stored data shorter than its size")),
+                n => filled += n,
+            }
         }
+        left -= chunk.len() as u64;
         checked.pass(&chunk)?;
         if !out.chunk(chunk) {
             return Ok(false);
@@ -305,11 +444,17 @@ fn copy_stored(packed: &mut Packed<'_>, mut checked: Checked, out: &mut dyn RunO
     Ok(true)
 }
 
-/// An entry's packed data in the archive file, read front to back.
+/// An entry's packed data in the archive file, read front to back and
+/// decrypted on the way when it's encrypted.
 struct Packed<'a> {
     source: &'a dyn ArchiveByteSource,
     offset: u64,
     remaining: u64,
+    /// AES-CBC over the data, continuing block to block. `plan` made sure the
+    /// data is whole blocks, so each read hands out whole blocks.
+    cipher: Option<Cbc>,
+    /// Decrypted bytes of a block a short buffer couldn't take.
+    spare: Vec<u8>,
 }
 
 impl Packed<'_> {
@@ -317,6 +462,48 @@ impl Packed<'_> {
     /// that ends first (a data area the header said runs past the end) is
     /// `Corrupt`.
     fn read(&mut self, buf: &mut [u8]) -> Result<usize, ArchiveError> {
+        if !self.spare.is_empty() {
+            let n = self.spare.len().min(buf.len());
+            buf[..n].copy_from_slice(&self.spare[..n]);
+            self.spare.drain(..n);
+            return Ok(n);
+        }
+        if self.cipher.is_none() {
+            return self.read_raw(buf);
+        }
+        let whole = (self.remaining.min(buf.len() as u64) as usize) / BLOCK * BLOCK;
+        if whole == 0 {
+            if self.remaining == 0 || buf.is_empty() {
+                return Ok(0);
+            }
+            // A buffer shorter than a block: decrypt one and keep the rest.
+            let mut block = [0u8; BLOCK];
+            self.fill(&mut block)?;
+            let n = buf.len();
+            buf.copy_from_slice(&block[..n]);
+            self.spare = block[n..].to_vec();
+            return Ok(n);
+        }
+        self.fill(&mut buf[..whole])?;
+        Ok(whole)
+    }
+
+    /// Fills `buf` (whole blocks) and decrypts it.
+    fn fill(&mut self, buf: &mut [u8]) -> Result<(), ArchiveError> {
+        let mut filled = 0;
+        while filled < buf.len() {
+            match self.read_raw(&mut buf[filled..])? {
+                0 => return Err(corrupt("encrypted data that isn't whole AES blocks")),
+                n => filled += n,
+            }
+        }
+        if let Some(cipher) = self.cipher.as_mut() {
+            cipher.decrypt(buf);
+        }
+        Ok(())
+    }
+
+    fn read_raw(&mut self, buf: &mut [u8]) -> Result<usize, ArchiveError> {
         let want = self.remaining.min(buf.len() as u64) as usize;
         if want == 0 {
             return Ok(0);
@@ -332,29 +519,44 @@ impl Packed<'_> {
 }
 
 /// One-pass subtree extract: every member in `wanted` (each paired with the
-/// entry index the tree kept for its path), in archive order.
+/// entry index the tree kept for its path), in archive order, decrypted with
+/// `password`.
 ///
-/// Every member is planned BEFORE the first one is sent, so a subtree holding
-/// one entry this reader can't serve fails typed without writing anything, and
-/// no wanted member is ever skipped. Each solid group decodes ONCE, from its
-/// start through its last wanted member, delivering the wanted members and
-/// dropping the rest; an entry outside a solid group is a seek and a read (plus
-/// a decode of its own data), and unwanted ones cost nothing. Hard links and file
-/// copies go after the pass, each re-reading its target (from its group's start,
-/// when that's solid: rare, since only `rar -oh` makes them).
+/// Every member is planned, and every key derived and checked, BEFORE the first
+/// one is sent, so a subtree holding one entry this reader can't serve (or one
+/// a password check refuses) fails typed without writing anything, and no
+/// wanted member is ever skipped. Each solid group decodes ONCE, from its start
+/// through its last wanted member, delivering the wanted members and dropping
+/// the rest; an entry outside a solid group is a seek and a read (plus a decode
+/// of its own data), and unwanted ones cost nothing. Hard links and file copies
+/// go after the pass, each re-reading its target (from its group's start, when
+/// that's solid: rare, since only `rar -oh` makes them).
 pub(super) fn stream_subtree(
     source: &dyn ArchiveByteSource,
     entries: &[Entry],
     wanted: Vec<(usize, SubtreeMember)>,
+    password: Option<&str>,
     tx: &SubtreeTx,
 ) {
+    let closed = || tx.is_closed();
+    let mut ring = password.map(|password| KeyRing::new(password, &closed));
+    if let Err(err) = plan_and_stream(source, entries, wanted, ring.as_mut(), tx) {
+        tx.send_err(err);
+    }
+}
+
+fn plan_and_stream(
+    source: &dyn ArchiveByteSource,
+    entries: &[Entry],
+    wanted: Vec<(usize, SubtreeMember)>,
+    mut ring: Option<&mut KeyRing<'_>>,
+    tx: &SubtreeTx,
+) -> Result<(), ArchiveError> {
+    let has_password = ring.is_some();
     let mut passes: BTreeMap<usize, Pass> = BTreeMap::new();
     let mut links = Vec::new();
     for (index, member) in wanted {
-        let plan = match plan(entries, index) {
-            Ok(plan) => plan,
-            Err(err) => return tx.send_err(err),
-        };
+        let plan = plan(entries, index, has_password)?;
         if matches!(entries[index].kind, Kind::HardLink(_)) {
             links.push((index, plan, member));
             continue;
@@ -375,7 +577,7 @@ pub(super) fn stream_subtree(
                     wanted,
                 } = entry
                 else {
-                    return tx.send_err(corrupt("a link and a solid group starting at one entry"));
+                    return Err(corrupt("a link and a solid group starting at one entry"));
                 };
                 // One decode through the group's last wanted member, with the
                 // window that whole run needs (a later member may declare a
@@ -388,21 +590,41 @@ pub(super) fn stream_subtree(
             }
         }
     }
+    // Every key, before the first byte goes out (the ring derives each salt once).
+    let mut runs = Vec::new();
     for pass in passes.into_values() {
-        let going = match pass {
-            Pass::Nothing(member) => Ok(tx.send_member(member)),
-            Pass::Run { run, codec, wanted } => serve_run(source, entries, &run, codec, &mut ToSubtree { tx, wanted }),
-        };
-        match going {
-            Ok(true) => {}
-            Ok(false) => return,
-            Err(err) => return tx.send_err(err),
-        }
+        runs.push(match pass {
+            Pass::Nothing(member) => (Pass::Nothing(member), Vec::new()),
+            Pass::Run { run, codec, wanted } => {
+                let crypts = crypts_for(entries, &run, ring.as_deref_mut())?;
+                (Pass::Run { run, codec, wanted }, crypts)
+            }
+        });
     }
     links.sort_by_key(|(index, _, _)| *index);
+    let mut link_runs = Vec::new();
     for (_, plan, member) in links {
+        let crypts = match &plan {
+            Plan::Data { run, .. } => crypts_for(entries, run, ring.as_deref_mut())?,
+            Plan::Nothing => Vec::new(),
+        };
+        link_runs.push((plan, member, crypts));
+    }
+
+    for (pass, crypts) in runs {
+        let going = match pass {
+            Pass::Nothing(member) => tx.send_member(member),
+            Pass::Run { run, codec, wanted } => {
+                serve_run(source, entries, &run, codec, &crypts, &mut ToSubtree { tx, wanted })?
+            }
+        };
+        if !going {
+            return Ok(());
+        }
+    }
+    for (plan, member, crypts) in link_runs {
         if !tx.send_member(member) {
-            return;
+            return Ok(());
         }
         let Plan::Data { run, codec } = &plan else {
             continue;
@@ -412,12 +634,11 @@ pub(super) fn stream_subtree(
             send: |chunk| tx.send_chunk(chunk),
             closed: || tx.is_closed(),
         };
-        match serve_run(source, entries, run, *codec, &mut out) {
-            Ok(true) => {}
-            Ok(false) => return,
-            Err(err) => return tx.send_err(err),
+        if !serve_run(source, entries, run, *codec, &crypts, &mut out)? {
+            return Ok(());
         }
     }
+    Ok(())
 }
 
 /// One decode in a one-pass extract, keyed by the entry it starts at.
@@ -474,10 +695,10 @@ mod tests {
     #[test]
     fn the_discard_loop_stops_once_the_consumer_left() {
         let source = BytesSource::new(fixture_bytes("cmdr5_solid_prefix.rar"));
-        let (_, parsed) = super::super::parse_in(&source, &TimeZone::UTC).expect("parse");
+        let (_, parsed) = super::super::parse_in(&source, &TimeZone::UTC, None).expect("parse");
         let entries = &parsed.0;
         let want = entries.iter().position(|e| e.name == "want/notes.txt").expect("member");
-        let Plan::Data { run, codec } = plan(entries, want).expect("a plan") else {
+        let Plan::Data { run, codec } = plan(entries, want, false).expect("a plan") else {
             panic!("data");
         };
         let mut out = Leaving {
@@ -486,7 +707,7 @@ mod tests {
             asked: Cell::new(0),
             begun: Vec::new(),
         };
-        let going = serve_run(&source, entries, &run, codec, &mut out).expect("no error");
+        let going = serve_run(&source, entries, &run, codec, &vec![None; run.len()], &mut out).expect("no error");
         assert!(!going, "the run reports the consumer gone");
         assert_eq!(out.asked.get(), 4, "asked once per dropped chunk, then stopped");
         assert_eq!(out.begun, [run[0]], "the wanted member never started");
