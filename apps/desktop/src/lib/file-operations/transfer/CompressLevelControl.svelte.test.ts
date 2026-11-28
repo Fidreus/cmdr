@@ -121,6 +121,12 @@ async function flushMicrotasks(rounds = 8): Promise<void> {
   }
 }
 
+/** Folds out the Compress mode's "Options", where the level control lives. */
+async function openCompressOptions(target: HTMLElement): Promise<void> {
+  target.querySelector<HTMLButtonElement>('.options-row button[aria-expanded="false"]')?.click()
+  await tick()
+}
+
 function mountDialog(operationType: 'copy' | 'compress'): HTMLDivElement {
   const target = document.createElement('div')
   document.body.appendChild(target)
@@ -147,6 +153,9 @@ describe('TransferDialog compression-level control', () => {
   it('shows the compression-level control in Compress mode', async () => {
     const target = mountDialog('compress')
     await flushMicrotasks()
+    // Folded away by default under "Options".
+    expect(target.querySelector('.compress-level')).toBeNull()
+    await openCompressOptions(target)
     expect(target.querySelector('.compress-level')).not.toBeNull()
     expect(target.querySelector('.compress-level [role="slider"]')).not.toBeNull()
     target.remove()

@@ -635,10 +635,15 @@ copy/move:
   doesn't animate.
 
 - **"Protect with a password" is an off-by-default AES archive (zip or 7z), and its password never outlives the confirm
-  path** (`CompressEncryptionControl.svelte`, below the level slider, inside `CompressSection.svelte`, whose first row
-  is the format: a "Format" label and a compact zip / 7z segmented control at its natural width). The values live in
-  `compress-options.svelte.ts` (`CompressOptions`), `TransferDialog` state ONLY: not a setting, not a store, not the MCP
-  dialog mirror. `compress-password.ts` holds the pure rules. Ticking shows the password and a confirmation SIDE BY SIDE
+  path** (`CompressEncryptionControl.svelte`, below the level slider, inside `CompressSection.svelte`). **Format, level,
+  and password sit under a folded "Options" disclosure** (a `LinkButton` with `aria-expanded`,
+  `CompressOptions.expanded`, folded on every open), beside a quiet summary of what's chosen ("7z · level 6 · password
+  protected"), so the dialog stays short; the size estimate stays outside it. Folding keeps every value. ❗ While the
+  password section holds a confirm (`blocksConfirm`), the options stay open and the toggle is disabled with a tooltip
+  saying why: a disabled Compress button never has a hidden reason. Its first row is the format: a "Format" label and a
+  compact zip / 7z segmented control at its natural width. The values live in `compress-options.svelte.ts`
+  (`CompressOptions`), `TransferDialog` state ONLY: not a setting, not a store, not the MCP dialog mirror.
+  `compress-password.ts` holds the pure rules. Ticking shows the password and a confirmation SIDE BY SIDE
   (`type="password"`, `autocomplete="new-password"`), with "Encrypt filenames" at the far end of the checkbox row for a
   7z. **Showing the password (the eye in the first field) drops the confirmation**: a visible typo needs no second
   typing, so `revealed` skips the mismatch rule; showing or hiding clears the confirmation, so hiding again asks for it

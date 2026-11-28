@@ -18,6 +18,8 @@ export class CompressOptions {
   confirm = $state('')
   /** The password shows as plain text, which stands in for typing it twice. */
   revealed = $state(false)
+  /** The "Options" disclosure is folded out. Folded by default; folding keeps every value. */
+  expanded = $state(false)
   /** A 7z's header encryption (hides the filenames). Not a secret, but it rides the password's path. */
   encryptFilenames = $state(false)
 

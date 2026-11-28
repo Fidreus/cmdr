@@ -508,6 +508,23 @@
   "@fileOperations.transferDialog.compressPassword.encryptFilenames": {
     "description": "Label of a checkbox in the Compress mode of the transfer dialog, shown only when the 7z format is chosen and \"Protect with a password\" is ticked. Ticking it also hides the names of the files inside the new 7z archive, so nobody can even list its contents without the password. Off by default. \"7z\" is a file format; do not translate it. VERB phrase; \"filenames\" is one word."
   },
+  "fileOperations.transferDialog.compressOptions.toggle": "Options",
+  "@fileOperations.transferDialog.compressOptions.toggle": {
+    "description": "Link-styled disclosure toggle in the Compress mode of the transfer dialog. It folds out the archive options (format, compression level, and password protection), which are folded away by default to keep the dialog short. Short, a noun."
+  },
+  "fileOperations.transferDialog.compressOptions.summary": "{format} · level {level}{protected, select, yes { · password protected} other {}}",
+  "@fileOperations.transferDialog.compressOptions.summary": {
+    "description": "Quiet one-line summary beside the folded “Options” toggle in the Compress mode of the transfer dialog, saying what the new archive will be without folding the options out, e.g. “zip · level 6” or “7z · level 9 · password protected”. Keep the “ · ” separators.",
+    "placeholders": {
+      "format": "the archive format, “zip” or “7z” (a file format, not translated)",
+      "level": "the compression level, a number from 1 to 9",
+      "protected": "“yes” when a password will protect the archive, otherwise “no”"
+    }
+  },
+  "fileOperations.transferDialog.compressOptions.heldOpen": "Finish the password first, or untick “Protect with a password”.",
+  "@fileOperations.transferDialog.compressOptions.heldOpen": {
+    "description": "Tooltip on the disabled “Options” toggle in the Compress mode of the transfer dialog. The options can’t be folded away while the password section is incomplete (empty, or the two passwords differ), because that is what keeps the Compress button disabled. Friendly and short."
+  },
   "fileOperations.transferDialog.compressFormatLabel": "Format",
   "@fileOperations.transferDialog.compressFormatLabel": {
     "description": "Label shown to the left of the small zip / 7z segmented control in the Compress mode of the transfer dialog, and that control's accessible name. It picks the archive format of the new file. The options themselves (\"zip\", \"7z\") are file formats and stay untranslated. One short word."
