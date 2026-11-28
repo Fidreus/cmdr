@@ -45,9 +45,10 @@ Contract and cost live where the guard is used: `../e2e-playwright/DETAILS.md` ย
 
 **Not every committed fixture is in the manifest.** `archive-fixtures/` also holds `encrypted.zip` (ZipCrypto entries,
 password `hunter2`: it LISTS without a password, so only extraction prompts) and `locked.7z` (`-mhe=on`, same password:
-its metadata is encrypted, so even listing prompts). `mcp-archive-password.spec.ts` copies those into `left/` itself and
-lets the restore sweep them away, because putting them in the pristine tree would hand two extra entries to every other
-spec's `left/`.
+its metadata is encrypted, so even listing prompts), plus their RAR 5 twins `encrypted.rar` (`rar -p`) and `locked.rar`
+(`rar -hp`), same password and files (recipe: `crates/cmdr-archive/src/read/rar/DETAILS.md` ยง Provenance).
+`mcp-archive-password.spec.ts` copies all four into `left/` itself and lets the restore sweep them away, because putting
+them in the pristine tree would hand extra entries to every other spec's `left/`.
 
 `restic-fixtures/backup-repo/` is a real restic repo (format v2, password `hunter2`, one snapshot of `readme.txt` and
 `docs/notes.txt`, made with the restic 0.19.1 CLI in its Linux container, so the key and snapshot carry `root`,
