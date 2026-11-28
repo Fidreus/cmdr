@@ -411,7 +411,10 @@ random access into the decoded stream.
   must be fully CONSUMED (read and dropped) to advance the decoder to the target — skipping without reading desyncs it
   into a checksum failure. Reaching the target streams it, then returns `EntryDecision::Stop`. ❗ Never `SkipBlock` (or
   `for_each_entries`' `false`, which means the same): it abandons only the current block and goes on decoding every
-  later one (verified on sevenz-rust2 0.25.0 by reading `for_each_entries_with_decision_impl`, 2026-11-28).
+  later one (verified on sevenz-rust2 0.25.0 by reading `for_each_entries_with_decision_impl`, 2026-11-28). Both
+  producers find their entries by INDEX in the 7z's entry list (the handle `SevenZStore` keeps per path, so the later of
+  two same-named entries, as the tree keeps it), matched in the callback by the entry's address
+  (`sevenz::entry_address`); a name match would serve the first duplicate.
 
 **One-pass subtree extract (`extract.rs`).** A per-entry `open_read` re-decodes the prefix, so extracting a whole
 subtree file-by-file would be O(n²). `ArchiveIndex::open_subtree_extract(inner_root, source)` decodes the stream ONCE

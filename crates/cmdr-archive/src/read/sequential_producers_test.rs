@@ -1,6 +1,7 @@
 //! The sequential producers (7z and compressed tar) against what the tree
 //! promises: a dropped reader stops the decode even while it's discarding a
-//! prefix (which sends nothing).
+//! prefix (which sends nothing), and a 7z name stored twice serves the LATER
+//! entry, the one the tree keeps, through a single read and a folder copy alike.
 
 use std::sync::Arc;
 
@@ -8,7 +9,7 @@ use cmdr_fs::rt::Runtime;
 use sevenz_rust2::{ArchiveEntry, ArchiveWriter, EncoderMethod};
 
 use super::gated_source::{Gate, GatedSource, incompressible};
-use super::{ArchiveByteSource, ArchiveFormat, ArchiveIndex, BytesSource};
+use super::{ArchiveByteSource, ArchiveError, ArchiveFormat, ArchiveIndex, BytesSource};
 
 const MIB: usize = 1 << 20;
 
@@ -105,4 +106,67 @@ async fn dropping_a_compressed_tar_folder_copy_mid_prefix_stops_the_decode() {
     let (index, source, gate) = gated_prefix_tar();
     let extract = index.open_subtree_extract("want", source, None, &Runtime::current());
     gate.assert_stops_after(|| drop(extract), AFTER_DROP_BUDGET);
+}
+
+async fn read_all(
+    index: &ArchiveIndex,
+    source: Arc<dyn ArchiveByteSource>,
+    path: &str,
+) -> Result<Vec<u8>, ArchiveError> {
+    let mut reader = index.open_read(path, source, None, &Runtime::current())?;
+    let mut out = Vec::new();
+    while let Some(chunk) = reader.next_chunk().await {
+        out.extend_from_slice(&chunk?);
+    }
+    Ok(out)
+}
+
+/// Every member a folder copy of `root` delivers, in order.
+async fn copy_out(index: &ArchiveIndex, source: Arc<dyn ArchiveByteSource>, root: &str) -> Vec<(String, Vec<u8>)> {
+    let mut extract = index.open_subtree_extract(root, source, None, &Runtime::current());
+    let mut out = Vec::new();
+    while let Some(member) = extract.next_member().await.expect("member") {
+        let mut bytes = Vec::new();
+        while let Some(chunk) = extract.next_chunk().await.expect("chunk") {
+            bytes.extend_from_slice(&chunk);
+        }
+        out.push((member.inner_path, bytes));
+    }
+    out
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_name_stored_twice_serves_the_later_entry_through_both_routes() {
+    for solid in [true, false] {
+        let bytes = build_7z_stored(
+            &[
+                ("dups/one.txt", b"the earlier entry"),
+                ("dups/other.txt", b"between them"),
+                ("dups/one.txt", b"the later entry, which the tree keeps"),
+            ],
+            solid,
+        );
+        let source: Arc<dyn ArchiveByteSource> = Arc::new(BytesSource::new(bytes));
+        let index = ArchiveIndex::parse(Arc::clone(&source), ArchiveFormat::SevenZ, None).expect("parse 7z");
+        let later: &[u8] = b"the later entry, which the tree keeps";
+        assert_eq!(index.get("dups/one.txt").and_then(|n| n.size), Some(later.len() as u64));
+
+        let single = read_all(&index, Arc::clone(&source), "dups/one.txt")
+            .await
+            .expect("read");
+        assert_eq!(single, later, "solid: {solid}: a single read");
+
+        let members = copy_out(&index, source, "dups").await;
+        let ones: Vec<&[u8]> = members
+            .iter()
+            .filter(|(path, _)| path == "dups/one.txt")
+            .map(|(_, bytes)| bytes.as_slice())
+            .collect();
+        assert_eq!(
+            ones,
+            [later],
+            "solid: {solid}: a folder copy serves it once, the later one"
+        );
+        assert!(members.iter().any(|(path, _)| path == "dups/other.txt"));
+    }
 }

@@ -189,12 +189,7 @@ impl EntryStore {
                 let codec = tar_store.codec();
                 drop(runtime.spawn_blocking(move || super::tar::stream_subtree(source, codec, wanted, &sink)));
             }
-            EntryStore::SevenZ(_) => {
-                let password = password.map(str::to_owned);
-                drop(runtime.spawn_blocking(move || {
-                    super::sevenz::stream_subtree(source, wanted, password.as_deref(), &sink);
-                }));
-            }
+            EntryStore::SevenZ(store) => store.spawn_subtree_extract(source, wanted, password, sink, runtime),
             EntryStore::Cab(store) => {
                 let job = store.subtree_job(wanted);
                 drop(runtime.spawn_blocking(move || super::cab::stream_subtree(source, job, &sink)));
