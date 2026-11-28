@@ -46,10 +46,10 @@
   `FORMATS`, so a seed keeps its format), and a single compressed file under every codec; walks the tree asserting every
   listed path is safe and consistent, then reads up to 256 KiB from each of the first three files. RAR seeds:
   `seeds/archive_index/` `*.rar.bin`, the RAR fixtures behind a `0x0c` byte.
-- `rar_headers`: the RAR 5 header parser and walk through `cmdr_archive::fuzzing` (the input may start with the
-  signature or straight at a header); asserts a header that parsed also parses from exactly its own bytes, which is what
-  lets the walk's read-ahead window end right after one. Seeds: RAR 5 fixtures from
-  `crates/cmdr-archive/test-fixtures/`.
+- `rar_headers`: the RAR 5 header and RAR 4 block parsers and the walk through `cmdr_archive::fuzzing` (RAR 4 blocks
+  after a RAR 4 signature; otherwise RAR 5 headers, with or without the signature); asserts a header that parsed also
+  parses from exactly its own bytes, which is what lets the walk's read-ahead window end right after one. Seeds: RAR 5
+  and RAR 4 fixtures from `crates/cmdr-archive/test-fixtures/`.
 - `archive_entry_name`: `sanitize_entry_name` never accepts a name that escapes its root, and accepting is idempotent.
 - `app_path_native`: the app path's native boundary (`cmdr_fs::app_path`). The input is a POSIX path's bytes and, read
   as UTF-16LE, a Windows path's units; asserts the lossless escape round-trips every byte and unit, and that an app path
