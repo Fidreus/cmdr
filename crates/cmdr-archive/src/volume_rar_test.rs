@@ -1,0 +1,163 @@
+//! A RAR through the whole `ArchiveVolume`: a real `.rar` on disk (the local
+//! `pread` path) and the same bytes behind an `InMemoryVolume` parent with no
+//! local access (every byte through the parent's `read_range`), browsed, read,
+//! and copied out as a folder (the one-pass route every RAR folder copy takes).
+
+use cmdr_fs::app_path;
+use std::sync::Arc;
+
+use super::*;
+use crate::read::rar_test_builder::{Builder, File};
+use crate::testing::at;
+use cmdr_fs::testing::AppTestDir;
+use cmdr_fs::volume::{InMemoryVolume, Volume, VolumeError};
+
+const FIXTURE_DIR: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/test-fixtures/rar");
+
+/// `notes.txt`'s content in `cmdr5_basic.rar`, by its golden SHA-256.
+const NOTES_SHA256: &str = "078633b9e4719d6cb370af1e8ce34254cd4f462f32e8440ec29f9e11a9f6f0c1";
+
+fn fixture(name: &str) -> Vec<u8> {
+    std::fs::read(std::path::Path::new(FIXTURE_DIR).join(name)).expect("read fixture")
+}
+
+fn sha256_hex(bytes: &[u8]) -> String {
+    use sha2::{Digest, Sha256};
+    Sha256::digest(bytes).iter().map(|b| format!("{b:02x}")).collect()
+}
+
+async fn read_all(volume: &ArchiveVolume, inner: &str) -> Result<Vec<u8>, VolumeError> {
+    let mut stream = volume.open_read_stream(&at(volume.root(), inner)).await?;
+    let mut out = Vec::new();
+    while let Some(chunk) = stream.next_chunk().await {
+        out.extend_from_slice(&chunk?);
+    }
+    Ok(out)
+}
+
+/// The one-pass extract of `inner`, as `(member path, content)` in archive order.
+async fn extract_all(volume: &ArchiveVolume, inner: &str) -> Vec<(String, Vec<u8>)> {
+    let mut extract = volume
+        .open_sequential_extract(&at(volume.root(), inner))
+        .await
+        .expect("open the extract");
+    let mut out = Vec::new();
+    while let Some(file) = extract.next_file().await.expect("next member") {
+        let mut stream = extract.current_stream();
+        let mut bytes = Vec::new();
+        while let Some(chunk) = stream.next_chunk().await {
+            bytes.extend_from_slice(&chunk.expect("member bytes"));
+        }
+        let name = file
+            .source_path
+            .as_str()
+            .rsplit('/')
+            .next()
+            .unwrap_or_default()
+            .to_owned();
+        out.push((name, bytes));
+    }
+    out
+}
+
+fn names(entries: &[FileEntry]) -> Vec<String> {
+    entries.iter().map(|e| e.name.clone()).collect()
+}
+
+async fn remote(bytes: &[u8]) -> (Arc<InMemoryVolume>, ArchiveVolume) {
+    let parent = Arc::new(InMemoryVolume::new("remote"));
+    let archive_path = app_path!("/remote/cmdr5_basic.rar");
+    parent.create_file(archive_path, bytes).await.expect("load the archive");
+    let volume = ArchiveVolume::new_at(
+        Arc::clone(&parent) as Arc<dyn Volume>,
+        archive_path.to_owned(),
+        ArchiveFormat::Rar,
+        VolumeHost::detached(),
+    );
+    (parent, volume)
+}
+
+async fn browse_read_and_copy_out(volume: &ArchiveVolume) {
+    let root = volume
+        .list_directory(&at(volume.root(), ""), None)
+        .await
+        .expect("list root");
+    assert_eq!(
+        names(&root),
+        vec!["docs", "empty_dir", "empty.txt", "notes.txt", "precise.txt", "run.sh"]
+    );
+    let run = root.iter().find(|e| e.name == "run.sh").expect("run.sh");
+    assert!(!run.is_directory && !run.is_symlink);
+    assert_eq!(
+        sha256_hex(&read_all(volume, "notes.txt").await.expect("read")),
+        NOTES_SHA256
+    );
+    assert_eq!(read_all(volume, "empty.txt").await.expect("read"), b"");
+
+    let copied = extract_all(volume, "docs").await;
+    let mut copied_names: Vec<&str> = copied.iter().map(|(name, _)| name.as_str()).collect();
+    copied_names.sort_unstable();
+    assert_eq!(copied_names, vec!["extra.txt", "guide.txt", "notes.txt", "readme.txt"]);
+    assert!(copied.iter().all(|(_, bytes)| !bytes.is_empty()));
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_local_rar_browses_reads_and_copies_out_a_folder() {
+    let dir = AppTestDir::new("archive-rar");
+    std::fs::write(dir.native().join("cmdr5_basic.rar"), fixture("cmdr5_basic.rar")).expect("write");
+    let volume = ArchiveVolume::new_at(
+        Arc::new(InMemoryVolume::new("parent").with_local_fs_access()),
+        at(dir.app_path(), "cmdr5_basic.rar"),
+        ArchiveFormat::Rar,
+        VolumeHost::detached(),
+    );
+    assert!(
+        volume.extraction_is_sequential(volume.root()),
+        "every RAR folder copy goes one-pass"
+    );
+    browse_read_and_copy_out(&volume).await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_remote_rar_browses_reads_and_copies_out_through_read_range() {
+    let (parent, volume) = remote(&fixture("cmdr5_basic.rar")).await;
+    browse_read_and_copy_out(&volume).await;
+    assert!(
+        !parent.read_range_log().is_empty(),
+        "every byte came through the parent"
+    );
+}
+
+/// What a RAR can't serve yet reaches the user as the typed refusal, ❌ never a
+/// password prompt or a "damaged" verdict.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_compressed_entry_refuses_not_supported_through_the_volume() {
+    let (_parent, volume) = remote(&fixture("cmdr5_compressed.rar")).await;
+    let err = read_all(&volume, "story.txt").await.expect_err("compressed");
+    assert!(matches!(err, VolumeError::NotSupported), "{err:?}");
+}
+
+/// A remote listing of an archive of many small files reads forward windows,
+/// so its cost is a handful of ranged reads, not one per header.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_remote_listing_of_many_small_files_takes_a_handful_of_ranged_reads() {
+    let names: Vec<String> = (0..12_000).map(|i| format!("docs/note_{i:05}.txt")).collect();
+    let mut builder = Builder::new();
+    for name in &names {
+        builder.file(&File::stored(name, b"test_user_1"));
+    }
+    let bytes = builder.end().build();
+    assert!(bytes.len() as u64 > 2 * DEFAULT_TAIL_CACHE_LEN, "past the tail cache");
+    let (parent, volume) = remote(&bytes).await;
+    let listed = volume
+        .list_directory(&at(volume.root(), "docs"), None)
+        .await
+        .expect("list");
+    assert_eq!(listed.len(), 12_000);
+    let reads = parent.read_range_log().len();
+    assert!(
+        reads <= 6,
+        "{reads} ranged reads for 12,000 headers: {:?}",
+        parent.read_range_log()
+    );
+}

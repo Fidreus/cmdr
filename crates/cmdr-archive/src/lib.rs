@@ -72,6 +72,10 @@ pub mod read;
 pub mod volume;
 pub mod watch;
 
+/// Entry points for the fuzz targets in `fuzz/` (repo root).
+#[cfg(feature = "fuzzing")]
+pub mod fuzzing;
+
 mod apple_double;
 mod boundary_on_parent;
 mod mutation;

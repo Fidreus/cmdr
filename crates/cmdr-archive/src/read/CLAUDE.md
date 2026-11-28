@@ -22,7 +22,7 @@ the `Volume` trait, capability flags, and any write path.
 - `reader.rs`: `ArchiveEntryReader`, chunked off-executor decompression. `extract.rs`: `SubtreeExtractReader`, the
   decode-once bulk extract for sequential formats.
 - `sidecars.rs`: which entries are AppleDouble sidecars per format, and the xattrs they carry.
-- `rar/CLAUDE.md`: RAR (its fixture oracle, so far).
+- `rar/CLAUDE.md`: RAR, our own sans-IO parser, and its fixture oracle.
 - `name.rs`: `sanitize_entry_name`, the Zip Slip defense, Kani-proven (`name/proofs.rs`). `cache.rs`:
   `ArchiveIndexCache`. `error.rs`: `ArchiveError`.
 
@@ -35,7 +35,7 @@ the `Volume` trait, capability flags, and any write path.
 - **We drive rc-zip's sans-IO fsm, NOT `rc-zip-tokio`** (it decompresses on the executor).
 - **Decompression runs on the passed `Runtime`'s blocking pool**, ❌ never an ambient `spawn_blocking`; reads are
   chunked, never whole-entry buffered.
-- **Compressed tar, 7z, cab, and a single compressed file are SEQUENTIAL** (`ArchiveFormat::is_sequential`); plain
+- **Compressed tar, 7z, cab, RAR, and a single compressed file are SEQUENTIAL** (`ArchiveFormat::is_sequential`); plain
   `.tar`, zip, and LZH are random. `Volume::extraction_is_sequential` says `false` for a single file: one read is its
   one decode.
 - **A size is listed only where the format records one, and a read declares only an exact one**, else `Unknown` with its

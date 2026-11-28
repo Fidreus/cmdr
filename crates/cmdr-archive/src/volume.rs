@@ -1006,3 +1006,7 @@ mod volume_lha_test;
 #[cfg(test)]
 #[path = "volume_cab_test.rs"]
 mod volume_cab_test;
+
+#[cfg(test)]
+#[path = "volume_rar_test.rs"]
+mod volume_rar_test;

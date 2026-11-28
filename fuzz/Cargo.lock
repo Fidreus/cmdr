@@ -478,6 +478,7 @@ dependencies = [
  "bzip2",
  "cmdr-fs",
  "compcol",
+ "crc32fast",
  "encoding_rs",
  "flate2",
  "jiff",

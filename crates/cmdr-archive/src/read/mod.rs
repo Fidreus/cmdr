@@ -1,7 +1,7 @@
 //! Archive reading core: parse an archive's directory into a synthetic tree, and
 //! stream-decompress individual entries — the read-only foundation the
 //! `ArchiveVolume` backend is built on. Serves zip, tar (every codec), 7z, LZH,
-//! a cabinet, and a single compressed file behind one tree + query surface; only parsing and the per-entry read
+//! a cabinet, RAR, and a single compressed file behind one tree + query surface; only parsing and the per-entry read
 //! handle differ per format.
 //!
 //! This module is deliberately decoupled from the `Volume` trait: it deals in
@@ -49,6 +49,7 @@ mod lha_codec;
 mod lha_header;
 mod name;
 mod name_encoding;
+mod rar;
 mod raw;
 mod reader;
 mod sevenz;
@@ -57,10 +58,6 @@ mod source;
 mod tar;
 mod zip;
 mod zip_times;
-
-// Test-only until the RAR reader lands in it: the fixture oracle and goldens.
-#[cfg(test)]
-mod rar;
 
 #[cfg(test)]
 mod apple_double_index_test;
@@ -72,6 +69,14 @@ mod multiformat_test;
 mod zip_codec_test;
 
 pub(crate) use cab_header::starts_a_cab_header;
+// The RAR header fuzzing body, for the crate-root `fuzzing` seam.
+#[cfg(feature = "fuzzing")]
+pub(crate) use rar::fuzz_headers as fuzz_rar_headers;
+
+// The RAR 5 test writer, for the volume layer's RAR tests.
+#[cfg(test)]
+pub(crate) use rar::test_builder as rar_test_builder;
+
 pub use cache::ArchiveIndexCache;
 pub use error::ArchiveError;
 pub use extract::{SubtreeExtractReader, SubtreeMember};

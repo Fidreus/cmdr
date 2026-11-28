@@ -19,6 +19,10 @@ workspace = true
 # fixture needs the ENCODER the shipped decode-only path omits, hence the
 # `sevenz-rust2/compress` forward.
 testing = ["sevenz-rust2/compress"]
+# Exposes `fuzzing`, the entry point the `rar_headers` target in `fuzz/` (repo
+# root) drives: the RAR header parser and walk over raw bytes. Never enable in a
+# production build.
+fuzzing = []
 
 [dependencies]
 # The `Volume` trait, every type it exchanges, and the host seams this backend
@@ -105,6 +109,9 @@ sevenz-rust2 = { version = "0.25.0", default-features = false, features = [
   "ppmd",
   "util",
 ] }
+# RAR: the header CRC32 every RAR 5 header carries, and the data CRC32 an extract
+# verifies (BLAKE2sp, the other RAR checksum, is ours: `src/read/rar/checksum.rs`).
+crc32fast = "1.5"
 # Wipes the per-archive password from memory on drop (`Zeroizing<String>`).
 zeroize = "1.9.2"
 # Zip entry times: the MS-DOS field is the writer's local wall clock, so a written
@@ -133,7 +140,7 @@ sevenz-rust2 = { version = "0.25.0", default-features = false, features = ["comp
 # Depending on ourselves turns the `testing` feature on for every DEV target and
 # leaves it off for the lib, so a shipped build carries no fixture builders and no
 # 7z encoder.
-cmdr-archive = { path = ".", features = ["testing"] }
+cmdr-archive = { path = ".", features = ["testing", "fuzzing"] }
 # `wait_until_async`, for the FSEvents-driven watch tests.
 cmdr-fs = { path = "../cmdr-fs", features = ["testing"] }
 # Real archives on disk: the local byte source needs a real path.
@@ -156,12 +163,11 @@ compcol = { version = "0.8.0", default-features = false, features = ["std", "lzw
 # `CancellationToken`, for the cancelable-listing test. Same version and feature
 # shape as `cmdr-fs`'s, so no second copy enters the graph.
 tokio-util = { version = "0.7.18", default-features = false }
-# The RAR fixture oracle (`src/read/rar/oracle_test.rs`): it reads `lsar -json`,
-# writes the golden manifests, hashes member content, and recomputes the header
-# CRCs of the hand-patched fixtures. All three are already in the graph.
+# The RAR fixture oracle (`src/read/rar/oracle_test.rs`) and the golden tests: they
+# read `lsar -json` and the golden manifests, and hash member content. Both are
+# already in the graph.
 serde_json = "1"
 sha2 = "0.11"
-crc32fast = "1.5"
 
 [target.'cfg(unix)'.dev-dependencies]
 # The Finder-tag half of the metadata-preservation tests. Unix-only: `xattr`

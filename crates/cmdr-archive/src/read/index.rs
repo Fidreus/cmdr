@@ -1,6 +1,6 @@
 //! The parsed archive index: a synthetic directory tree plus the query surface
-//! the volume layer reads. Format-agnostic — zip, tar, 7z, LZH, and a single
-//! compressed file all feed the same tree.
+//! the volume layer reads. Format-agnostic — zip, tar, 7z, LZH, a cabinet, RAR,
+//! and a single compressed file all feed the same tree.
 //!
 //! Each format's `parse` (in [`super::zip`] / [`super::tar`] / [`super::sevenz`])
 //! produces a `Vec<(RawEntry, H)>` — a format-neutral [`RawEntry`] (the parser
@@ -115,6 +115,7 @@ pub(super) enum EntryStore {
     Compressed(super::compressed::CompressedStore),
     Lha(super::lha::LhaStore),
     Cab(super::cab::CabStore),
+    Rar(super::rar::RarStore),
 }
 
 impl EntryStore {
@@ -129,7 +130,8 @@ impl EntryStore {
             | EntryStore::Tar(_)
             | EntryStore::SevenZ(_)
             | EntryStore::Lha(_)
-            | EntryStore::Cab(_) => Some(size.unwrap_or(0)),
+            | EntryStore::Cab(_)
+            | EntryStore::Rar(_) => Some(size.unwrap_or(0)),
         }
     }
 
@@ -161,6 +163,7 @@ impl EntryStore {
             EntryStore::Compressed(store) => store.open_read(inner, length, source, runtime),
             EntryStore::Lha(store) => store.open_read(inner, length.unwrap_or(0), source, runtime),
             EntryStore::Cab(store) => store.open_read(inner, length.unwrap_or(0), source, runtime),
+            EntryStore::Rar(store) => store.open_read(inner, length.unwrap_or(0), source, runtime),
         }
     }
 
@@ -196,6 +199,7 @@ impl EntryStore {
                 let job = store.subtree_job(wanted);
                 drop(runtime.spawn_blocking(move || super::cab::stream_subtree(source, job, &sink)));
             }
+            EntryStore::Rar(store) => store.spawn_subtree_extract(source, wanted, sink, runtime),
             // Random-access, or a single compressed file (one member, whose
             // per-entry read is already the one pass): no one-pass producer.
             // Dropping `sink` closes the channel, so the reader yields no members.
@@ -342,7 +346,12 @@ impl ArchiveIndex {
                     EntryStore::Compressed(super::compressed::CompressedStore::new(compression, members, exact))
                 }))
             }
-            ArchiveFormat::Rar => Err(ArchiveError::Unsupported("RAR".to_string())),
+            ArchiveFormat::Rar => {
+                let (entries, parsed) = super::rar::parse(source.as_ref())?;
+                // RAR carries no AppleDouble convention, like 7z.
+                Ok(build_index(entries, SidecarLayout::None)?
+                    .into_index(|files| EntryStore::Rar(super::rar::RarStore::new(parsed, files))))
+            }
         }
     }
 
@@ -391,7 +400,8 @@ impl ArchiveIndex {
             | EntryStore::SevenZ(_)
             | EntryStore::Compressed(_)
             | EntryStore::Lha(_)
-            | EntryStore::Cab(_) => None,
+            | EntryStore::Cab(_)
+            | EntryStore::Rar(_) => None,
         }
     }
 
@@ -455,7 +465,8 @@ impl ArchiveIndex {
             | EntryStore::Tar(_)
             | EntryStore::SevenZ(_)
             | EntryStore::Lha(_)
-            | EntryStore::Cab(_) => 0,
+            | EntryStore::Cab(_)
+            | EntryStore::Rar(_) => 0,
         }
     }
 

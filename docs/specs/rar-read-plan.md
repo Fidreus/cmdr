@@ -197,9 +197,9 @@ entries while the tree and `open_read` serve the later one (M3b).
   direct `cmdr-archive` dependency today (`crc32fast` arrives transitively); each milestone adds what it uses.
 - **BLAKE2sp has no crate API here**: `blake2 0.11.0`'s `new_with_params` takes only salt, persona, key size, and output
   size, so it can't set the fanout, depth, node offset, and node depth that BLAKE2sp's eight leaves and root need
-  (verified by reading the 0.11.0 source, 2026-11-28). M2 ports BLAKE2sp from rarchive (MIT, attribution per Loud rule
-  2), keeping the `blake2` crate only if the port can reuse its compression function, and checks it against the
-  `rar5_blake2` and `-htb` fixtures.
+  (verified by reading the 0.11.0 source, 2026-11-28). As built: `rar/checksum.rs` implements BLAKE2sp from its
+  specification (RFC 7693's BLAKE2s plus the BLAKE2 paper's tree parameters), so nothing is ported and nothing needs a
+  `third-party-vendored.json` credit; the RFC's `abc` vector and the `-htb` fixtures pin it.
 - **DOS times precedent**: `zip.rs` parses through `parse_in(source, &TimeZone)` with `TimeZone::system()` at the entry
   point, so tests inject a fixed zone (`src/read/DETAILS.md` § "Entry times (zip)"). RAR4 does the same, and goldens
   record DOS times read in UTC.
@@ -479,6 +479,25 @@ comic suffixes; FE parity test and the shared continuation case list; volume-lay
 `InMemoryVolume` as a remote parent (browse + stored read + a FOLDER copy-out, which exercises the one-pass route, plus
 the read-ahead fetch count); the engine's missing-member net (red first). Fuzz both targets for a few minutes locally
 (`pnpm check fuzz` per `fuzz/CLAUDE.md`). Standard gates.
+
+**As built** (2026-11-28; the rar `DETAILS.md` is the canonical description):
+
+- 46 of 63 RAR 5 sets list exactly like their golden, the 15 whose golden is an archive-level error fail with it, and
+  the two header-encrypted ones refuse `Unsupported`. 57 entries read byte-identical; every other entry refuses typed.
+  `golden_test.rs` pins both counts, and the read count only rises.
+- Reality versus the plan: libarchive's `rar5_bad_tables` and `rar5_solid_window_grow` end with an end header that has
+  no flags field, so a missing one reads as no flags. A recorded mode of `0o000` reads as `None`, as tar and 7z read it.
+  A main header carrying a volume number (a later part opened on its own) refuses `Unsupported`. An unknown unpacked
+  size lists as 0 for now; M3 revisits it with the decoder.
+- The read-ahead window adapts instead of only growing: 64 KiB first, doubling (to 1 MiB) when a header straddles the
+  end of a window that served several, a quarter (down to 4 KiB) after skipping a data area longer than the window. So
+  12,000 small files list in a handful of ranged reads, and big files cost a few KiB per header.
+- The one-pass producer plans every wanted member before sending the first, so a folder holding something it can't serve
+  fails before writing anything.
+- The golden reader and fixture loader live in `rar/golden.rs` (test-only), not `test_fixtures.rs`: it needs
+  `serde_json`, a dev-dependency, and `test_fixtures.rs` also builds under the `testing` feature for the app.
+- The fuzz targets shipped here: `archive_index` gained RAR (selector 7, appended so old seeds keep their format), and
+  `rar_headers` drives the header parser and walk through the crate-root `fuzzing` seam, with one recorded mutant.
 
 **DONE**: every non-hostile RAR5 fixture lists exactly like its golden; hostile ones fail typed without panics; stored
 reads and stored folder copies work; RAR4 refuses typed; docs updated; branch pushed with `pnpm land -no-wait`.

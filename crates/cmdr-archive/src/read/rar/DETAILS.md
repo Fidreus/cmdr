@@ -1,7 +1,82 @@
 # RAR reading: details
 
-The reader itself arrives milestone by milestone (`docs/specs/rar-read-plan.md`). What exists today is the ground truth
-it's tested against.
+The plan for the rest of RAR support (RAR 4, decoding, encryption, multi-volume sets): `docs/specs/rar-read-plan.md`.
+
+## What reads today
+
+- **RAR 5 lists** in full: every header type, every extra record, links, modes, times, encryption flags.
+- **Stored (method 0), unencrypted entries held whole in one volume read**, through `open_read` and the one-pass extract
+  alike, checksum verified. So F3 and copy-out work end to end on a `rar -m0` archive.
+- **Refused typed, before a byte moves** (`read::plan`): compressed data, an encrypted entry, and a file split into the
+  next volume are `Unsupported`; a hard link with no earlier regular file to point at, a solid member with no group to
+  continue, and a stored entry whose packed and unpacked sizes differ are `Corrupt`. To the user, `Unsupported` is the
+  generic "not supported" copy (`volume.rs::to_volume_error` collapses it).
+- **A header-encrypted archive (`rar -hp`) refuses `Unsupported("RAR header encryption")`**, ❌ not `Encrypted`, until
+  the decryption lands: `Encrypted` maps to `NeedsPassword`, so the pane would prompt, and the typed password would loop
+  straight back to the prompt.
+- **A multi-volume set's first part lists only what that part holds**, and an entry split into the next part reads
+  `Unsupported`. A part whose main header carries a volume number (a later part, renamed) refuses `Unsupported`. This is
+  NOT multi-volume support; reading across parts is still to come.
+- **RAR 4 refuses `Unsupported("RAR 4")`** (`walk.rs`, by signature).
+
+## Format notes (RAR 5)
+
+From RARLAB's technote (<https://www.rarlab.com/technote.htm>, verified 2026-11-28) and the fixtures.
+
+- **Two different `0x8` flags**: header flag 0x8 is "data continues from the previous volume" (in the first volume,
+  `Corrupt`); file flag 0x8 is "unpacked size unknown" (the size lists as 0 and the golden says `null`).
+- **vints**: up to 10 bytes; RAR pads a reserved vint with `0x80` bytes, so non-minimal encodings are legal. An 11th
+  byte, or a 10th byte with anything past bit 63, is `Corrupt`. The header-size vint is at most three bytes (2 MiB).
+- **Header CRC32** covers the header from its size field through the extra area; a mismatch is `Corrupt`.
+- **Header order**: the main header comes right after the signature (after the encryption header with `-hp`), else
+  `Corrupt` at open. libarchive tolerates its absence; RAR doesn't, and neither do the goldens. A header of size 0 or 1
+  can't hold its type: `Corrupt` (this is why five libarchive "decoder" fixtures refuse at open).
+- **The extra area is the header's last `extra_size` bytes**; one that overlaps the fixed fields is `Corrupt`, and so is
+  a record, a name, or an owner string that runs past what's left (`vint::Fields` checks every read).
+- **End of archive flags may be missing**: libarchive's `rar5_bad_tables` and `rar5_solid_window_grow` end with an end
+  header holding no flags field, and RARLAB's `rar` extracts both, so a missing field reads as no flags.
+- **Names** are UTF-8 with `/` separators. A Unix name with bytes that weren't text carries them as U+E080–U+E0FF plus a
+  U+FFFE marker anywhere in the string; `v5::decode_name` maps them back and decodes best-effort. The sanitizer sees the
+  result, like every format's names.
+- **Times**: the high-precision time record wins over the header's Unix `mtime`; FILETIME converts from 1601, and
+  nanoseconds drop (the tree keeps seconds). **Modes**: host OS Unix only, low nine bits, `0o000` reads as `None` (as
+  tar and 7z read it); a Windows host records no mode.
+- **Links**: redirection types 1–3 (Unix symlink, Windows symlink, junction) and unknown types list as symlinks and
+  extract to nothing; any data they carry never reaches a reader. Types 4–5 (hard link, file copy) list as files and
+  read their target's bytes, resolved once at parse (`walk::resolve_link`) by SANITIZED name to the latest EARLIER entry
+  under it, which must be a regular file. A later entry, a link, a directory, or itself reads `Corrupt`. ❌ A target is
+  never joined onto a path.
+- **Service headers** (`CMT`, `QO`, `ACL`, `STM`, `RR`) are parsed for their bounds and never become nodes. The
+  quick-open record is a possible future speedup only: the technote warns that listing and extraction must read the same
+  headers, so it'd have to serve both.
+- **Solid groups**: an entry with data and the solid bit continues an earlier member's dictionary. Entries with no data
+  (directories, links) neither open nor break a run, so a solid entry with no earlier data entry is an orphan.
+
+## The read-ahead (`walk.rs`)
+
+RAR headers sit at the front, interleaved with data, so a remote parent would pay one round trip per header. The walk
+owns a forward window: the first is 64 KiB; when a header straddles the window's end after it served several, the next
+doubles (up to 1 MiB); when the walk skips a data area longer than the window, the next shrinks to a quarter (down to 4
+KiB). So 12,000 small files list in a handful of ranged reads (`volume_rar_test.rs`), and an archive of big files costs
+a few KiB per header instead of a megabyte (`hostile_test.rs::big_files_list_without_reading_their_data`).
+
+Decision: the window lives in the walk, ❌ not as a decorator on the source. `volume.rs::open_remote_source` builds ONE
+format-agnostic source that `load()` hands to both the parse and every entry read, so a forward cache there would
+re-buffer entry data and need a per-format switch in the volume layer.
+
+## Integrity (`checksum.rs`)
+
+Every read verifies the CRC32 the header recorded and the BLAKE2sp hash record (`rar -htb` writes only the latter); a
+mismatch is `Corrupt`. The check runs before the entry's LAST chunk goes out, so a corrupted entry that fits one chunk
+delivers nothing. An entry that recorded no checksum at all has nothing to check. BLAKE2sp is written from its spec (RFC
+7693's BLAKE2s, plus the BLAKE2 paper's tree parameters), since the `blake2` crate can't set them; no code is ported,
+and the RFC's `abc` vector plus the `-htb` fixtures pin it.
+
+## Caps
+
+- Entries: `raw::MAX_TREE_NODES` file headers, `TooLarge` past it (`parse_capped` takes a smaller cap in tests).
+- Header size: three-byte vint, so under 2 MiB, which also bounds the read-ahead's one oversized fetch.
+- Every header advances the walk by at least seven bytes, so no header can make it spin.
 
 ## Fixtures
 
