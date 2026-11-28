@@ -167,6 +167,7 @@ pub async fn rename_by_move(
 /// rides retry recipes. ❌ Never log it; `CompressEncryption`'s `Debug` redacts.
 #[tauri::command]
 #[specta::specta]
+#[allow(clippy::too_many_arguments, reason = "Tauri commands require top-level arguments")]
 pub async fn compress_files(
     app: tauri::AppHandle,
     source_volume_id: String,
