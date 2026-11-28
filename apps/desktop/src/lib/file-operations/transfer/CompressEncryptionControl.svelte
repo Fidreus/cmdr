@@ -6,7 +6,9 @@
      * confirm gates. The password lives in that local state ONLY: never in a
      * setting, a store, the MCP dialog mirror, or a log line. Off by default;
      * unticking clears both fields and "Encrypt filenames". That second box
-     * (a 7z's header encryption) shows only for a 7z that is being protected.
+     * (a 7z's header encryption) shows only for a 7z that is being protected,
+     * at the end of the checkbox row. Showing the password drops the
+     * confirmation field: a visible typo needs no second typing.
      */
     import { tick } from 'svelte'
     import Checkbox from '#lib/ui/Checkbox.svelte'
@@ -25,6 +27,8 @@
         confirm?: string
         /** 7z only: hide the filenames too. Cleared with the protect box; the dialog also clears it on a switch to zip. */
         encryptFilenames?: boolean
+        /** The password shows as plain text; then one field is enough and the confirmation goes. */
+        revealed?: boolean
         /** The archive format being made; it words the info tip and decides whether "Encrypt filenames" exists. */
         format?: CompressFormat
         /** Locks the section while a confirm is on its way: the password it carries is already taken. */
@@ -39,16 +43,16 @@
         password = $bindable(''),
         confirm = $bindable(''),
         encryptFilenames = $bindable(false),
+        revealed = $bindable(false),
         format = 'zip',
         disabled = false,
         onSubmit,
     }: Props = $props()
     /* eslint-enable prefer-const */
 
-    let revealed = $state(false)
     let passwordInputRef: HTMLInputElement | undefined = $state()
 
-    const mismatch = $derived(password.length > 0 && confirm.length > 0 && password !== confirm)
+    const mismatch = $derived(!revealed && password.length > 0 && confirm.length > 0 && password !== confirm)
     const fieldType = $derived(revealed ? 'text' : 'password')
     const toggleLabel = $derived(tString(revealed ? 'settings.control.hideValue' : 'settings.control.showValue'))
 
@@ -62,6 +66,12 @@
         confirm = ''
         encryptFilenames = false
         revealed = false
+    }
+
+    /** Showing or hiding starts the confirmation over: shown, there is none; hidden again, it's typed afresh. */
+    function toggleReveal() {
+        revealed = !revealed
+        confirm = ''
     }
 
     function handleKeydown(event: KeyboardEvent) {
@@ -87,52 +97,58 @@
                     : 'fileOperations.transferDialog.compressPassword.info',
             )}
         />
+        {#if enabled && format === '7z'}
+            <span class="toggle-row-end">
+                <Checkbox bind:checked={encryptFilenames} {disabled}
+                    >{tString('fileOperations.transferDialog.compressPassword.encryptFilenames')}</Checkbox
+                >
+            </span>
+        {/if}
     </div>
 
     {#if enabled}
         <div class="fields">
-            <TextInput
-                bind:inputElement={passwordInputRef}
-                bind:value={password}
-                type={fieldType}
-                ariaLabel={tString('fileOperations.transferDialog.compressPassword.label')}
-                placeholder={tString('fileOperations.transferDialog.compressPassword.label')}
-                autocomplete="new-password"
-                autocapitalize="off"
-                autocorrect="off"
-                spellcheck={false}
-                {disabled}
-                onkeydown={handleKeydown}
-            >
-                {#snippet trailing()}{@render revealToggle()}{/snippet}
-            </TextInput>
-            <TextInput
-                bind:value={confirm}
-                type={fieldType}
-                invalid={mismatch}
-                aria-describedby={mismatch ? 'compress-password-mismatch' : undefined}
-                ariaLabel={tString('fileOperations.transferDialog.compressPassword.confirmLabel')}
-                placeholder={tString('fileOperations.transferDialog.compressPassword.confirmLabel')}
-                autocomplete="new-password"
-                autocapitalize="off"
-                autocorrect="off"
-                spellcheck={false}
-                {disabled}
-                onkeydown={handleKeydown}
-            >
-                {#snippet trailing()}{@render revealToggle()}{/snippet}
-            </TextInput>
-            {#if format === '7z'}
-                <Checkbox bind:checked={encryptFilenames} {disabled}
-                    >{tString('fileOperations.transferDialog.compressPassword.encryptFilenames')}</Checkbox
+            <span class="field">
+                <TextInput
+                    bind:inputElement={passwordInputRef}
+                    bind:value={password}
+                    type={fieldType}
+                    ariaLabel={tString('fileOperations.transferDialog.compressPassword.label')}
+                    placeholder={tString('fileOperations.transferDialog.compressPassword.label')}
+                    autocomplete="new-password"
+                    autocapitalize="off"
+                    autocorrect="off"
+                    spellcheck={false}
+                    {disabled}
+                    onkeydown={handleKeydown}
                 >
-            {/if}
-            {#if mismatch}
-                <p id="compress-password-mismatch" class="mismatch" role="status">
-                    {tString('fileOperations.transferDialog.compressPassword.mismatch')}
-                </p>
+                    {#snippet trailing()}{@render revealToggle()}{/snippet}
+                </TextInput>
+            </span>
+            {#if !revealed}
+                <span class="field">
+                    <TextInput
+                        bind:value={confirm}
+                        type="password"
+                        invalid={mismatch}
+                        aria-describedby={mismatch ? 'compress-password-mismatch' : undefined}
+                        ariaLabel={tString('fileOperations.transferDialog.compressPassword.confirmLabel')}
+                        placeholder={tString('fileOperations.transferDialog.compressPassword.confirmLabel')}
+                        autocomplete="new-password"
+                        autocapitalize="off"
+                        autocorrect="off"
+                        spellcheck={false}
+                        {disabled}
+                        onkeydown={handleKeydown}
+                    />
+                </span>
             {/if}
         </div>
+        {#if mismatch}
+            <p id="compress-password-mismatch" class="mismatch" role="status">
+                {tString('fileOperations.transferDialog.compressPassword.mismatch')}
+            </p>
+        {/if}
     {/if}
 </div>
 
@@ -140,7 +156,8 @@
     <button
         class="reveal-toggle hit-target"
         type="button"
-        onclick={() => (revealed = !revealed)}
+        onclick={toggleReveal}
+        {disabled}
         aria-label={toggleLabel}
         use:tooltip={toggleLabel}
     >
@@ -157,13 +174,28 @@
 
     .toggle-row {
         display: flex;
+        flex-wrap: wrap;
         align-items: center;
+        gap: var(--spacing-xs) var(--spacing-md);
     }
 
+    /* "Encrypt filenames" sits at the row's far end, and wraps under it in a narrow dialog. */
+    .toggle-row-end {
+        margin-left: auto;
+    }
+
+    /* Password and confirmation side by side; revealed, the password alone takes the row. */
     .fields {
         display: flex;
-        flex-direction: column;
         gap: var(--spacing-sm);
+    }
+
+    /* A flex box, so its field stretches to the row: the one with the reveal button is
+       a touch taller, and the confirmation matches it. */
+    .field {
+        display: flex;
+        flex: 1 1 0;
+        min-width: 0;
     }
 
     .mismatch {

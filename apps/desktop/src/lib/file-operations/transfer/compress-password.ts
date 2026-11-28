@@ -14,13 +14,15 @@ interface CompressPasswordInput {
   enabled: boolean
   password: string
   confirm: string
+  /** The password shows as plain text, so the person can see a typo: no confirmation field. */
+  revealed?: boolean
 }
 
 /** Why a confirm must wait, or `null` when the section is fine (or off). */
 export function compressPasswordProblem(input: CompressPasswordInput): 'empty' | 'mismatch' | null {
   if (!input.enabled) return null
   if (input.password.length === 0) return 'empty'
-  if (input.password !== input.confirm) return 'mismatch'
+  if (!input.revealed && input.password !== input.confirm) return 'mismatch'
   return null
 }
 

@@ -29,13 +29,16 @@
     const { compress, locked, estimate, isScanning, sourceIsLocal, onFormatChange, onSubmit }: Props = $props()
 </script>
 
-<ToggleGroup
-    semantics="toggles"
-    value={compress.format}
-    options={locked ? LOCKED_COMPRESS_FORMAT_OPTIONS : COMPRESS_FORMAT_OPTIONS}
-    onChange={onFormatChange}
-    ariaLabel={tString('fileOperations.transferDialog.compressFormatAria')}
-/>
+<div class="format-row">
+    <span class="format-label" aria-hidden="true">{tString('fileOperations.transferDialog.compressFormatLabel')}</span>
+    <ToggleGroup
+        semantics="toggles"
+        value={compress.format}
+        options={locked ? LOCKED_COMPRESS_FORMAT_OPTIONS : COMPRESS_FORMAT_OPTIONS}
+        onChange={onFormatChange}
+        ariaLabel={tString('fileOperations.transferDialog.compressFormatLabel')}
+    />
+</div>
 {#if compress.format === 'zip'}
     <CompressEstimateLine {estimate} {isScanning} {sourceIsLocal} />
 {/if}
@@ -45,7 +48,24 @@
     bind:password={compress.password}
     bind:confirm={compress.confirm}
     bind:encryptFilenames={compress.encryptFilenames}
+    bind:revealed={compress.revealed}
     format={compress.format}
     disabled={locked}
     {onSubmit}
 />
+
+<style>
+    /* A compact segmented control at its natural width, labelled on its left: the
+       column it sits in would otherwise stretch the group's frame across the row. */
+    .format-row {
+        display: flex;
+        align-items: center;
+        gap: var(--spacing-md);
+    }
+
+    /* The same weight as the level's title below it, so the two read as one set. */
+    .format-label {
+        font-weight: 500;
+        color: var(--color-text-primary);
+    }
+</style>
