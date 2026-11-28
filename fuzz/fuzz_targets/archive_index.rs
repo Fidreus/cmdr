@@ -2,7 +2,7 @@
 //! each format (zip via rc-zip, tar under every codec, 7z, LZH, a cabinet, RAR, a single
 //! compressed file under every codec), the synthetic-tree walk,
 //! and a bounded read of the first few files (every decoder, RAR's compcol ones
-//! included, which the compressed RAR seeds reach). Checks the index-level Zip Slip
+//! included, which the compressed and solid RAR seeds reach). Checks the index-level Zip Slip
 //! guarantee on every node the tree lists.
 #![no_main]
 
