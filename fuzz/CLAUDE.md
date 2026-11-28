@@ -11,7 +11,8 @@ server, an archive, a PDF, an image a user opens, or a download record on a file
 - `large-seeds/<target>/*.gz`: seeds too big to commit raw, which the lane unpacks into the run.
 - `fuzz_targets/<target>.mutants.json`: the target's failing mutants.
 - The seams live in the crates: `cmdr_adb::fuzzing`, `cmdr_webdav::fuzzing`, `cmdr_s3::fuzzing`, `cmdr_nfs::fuzzing`,
-  `cmdr_about::fuzzing`, each behind that crate's `fuzzing` feature (on in its dev builds, so clippy lints it).
+  `cmdr_about::fuzzing`, `cmdr_archive::fuzzing`, each behind that crate's `fuzzing` feature (on in its dev builds, so
+  clippy lints it).
 
 ## Must-knows
 

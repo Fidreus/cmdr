@@ -496,7 +496,7 @@ the read-ahead fetch count); the engine's missing-member net (red first). Fuzz b
   fails before writing anything.
 - The golden reader and fixture loader live in `rar/golden.rs` (test-only), not `test_fixtures.rs`: it needs
   `serde_json`, a dev-dependency, and `test_fixtures.rs` also builds under the `testing` feature for the app.
-- The fuzz targets shipped here: `archive_index` gained RAR (selector 7, appended so old seeds keep their format), and
+- The fuzz targets shipped here: `archive_index` gained RAR (selector 12 after the rebase onto the batch that added LZ4, brotli, `compress`, LZH, and cab; appended so old seeds keep their format), and
   `rar_headers` drives the header parser and walk through the crate-root `fuzzing` seam, with one recorded mutant.
 
 **DONE**: every non-hostile RAR5 fixture lists exactly like its golden; hostile ones fail typed without panics; stored
