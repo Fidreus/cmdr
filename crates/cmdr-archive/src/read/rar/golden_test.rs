@@ -117,11 +117,11 @@ fn every_rar_fixture_lists_exactly_like_its_golden() {
         failures.len(),
         failures.join("\n")
     );
-    // 64 RAR 5 sets: 47 list, 15 must fail as a whole, and the two
+    // 66 RAR 5 sets: 49 list, 15 must fail as a whole, and the two
     // header-encrypted ones refuse until they decrypt. 34 RAR 4 sets: 26 list,
     // five must fail as a whole, and three are header-encrypted.
     let count = |format: &str| listed.get(format).copied().unwrap_or(0);
-    assert_eq!(count("rar5"), 47, "RAR 5 fixtures listed exactly like their golden");
+    assert_eq!(count("rar5"), 49, "RAR 5 fixtures listed exactly like their golden");
     assert_eq!(count("rar4"), 26, "RAR 4 fixtures listed exactly like their golden");
 }
 
@@ -236,11 +236,11 @@ async fn every_readable_rar_entry_matches_its_golden_and_the_rest_refuse_typed()
 }
 
 /// Entries read byte-identical today, RAR 5 and RAR 4 together.
-const VERIFIED_FLOOR: usize = 121;
+const VERIFIED_FLOOR: usize = 157;
 
 /// Whether the entry the tree keeps at `path` (or a hard link's target) is one
-/// this reader can't serve yet: encrypted, split into the next volume, or a
-/// solid group's later member.
+/// this reader can't serve yet: encrypted or split into the next volume, or in
+/// a solid group behind a member that is.
 fn not_served_yet(golden: &Golden, path: &str) -> bool {
     let source = fixture_source(&golden.fixture);
     let (_, parsed) = super::parse_in(source.as_ref(), &TimeZone::UTC).expect("parsed once already");
@@ -254,8 +254,10 @@ fn not_served_yet(golden: &Golden, path: &str) -> bool {
     if let super::entry::Kind::HardLink(Some(target)) = entries[index].kind {
         index = target;
     }
-    let entry = &entries[index];
-    entry.encryption.is_some() || entry.split_after || entry.solid
+    let start = entries[index].group_start.unwrap_or(index);
+    entries[start..=index]
+        .iter()
+        .any(|entry| entry.encryption.is_some() || entry.split_after)
 }
 
 /// The one-pass route agrees with single reads on every fixture: a whole-archive
@@ -301,7 +303,7 @@ async fn every_fixture_copies_out_one_pass_like_its_golden() {
             }
         }
     }
-    assert!(copied >= 39, "archives copied out whole: {copied}");
+    assert!(copied >= 48, "archives copied out whole: {copied}");
 }
 
 /// The duplicate-name fixture serves the LATER entry, the one the tree keeps,
@@ -340,6 +342,22 @@ async fn a_duplicated_name_serves_the_later_entry_through_both_routes() {
     }
     assert_eq!(Some(sha256_hex(&bytes)), later.sha256);
     assert!(extract.next_member().await.expect("end").is_none(), "served once");
+}
+
+/// Every committed golden is byte for byte what the oracle would write for it,
+/// formatter layout included, so a regenerate over an unchanged tree is a no-op.
+#[test]
+fn every_golden_is_laid_out_the_way_the_oracle_writes_it() {
+    let dir = std::path::Path::new(super::golden::FIXTURE_DIR);
+    for entry in std::fs::read_dir(dir).expect("fixture dir") {
+        let path = entry.expect("dir entry").path();
+        if !path.to_string_lossy().ends_with(".expected.json") {
+            continue;
+        }
+        let text = std::fs::read_to_string(&path).expect("read golden");
+        let value: serde_json::Value = serde_json::from_str(&text).expect("parse golden");
+        assert_eq!(super::golden::golden_text(&value), text, "{}", path.display());
+    }
 }
 
 /// The `rar_headers` fuzz body holds its property on every real archive, RAR 5
@@ -400,14 +418,15 @@ async fn a_folder_copy_serves_links_after_the_pass() {
     assert_eq!(content("links/syml.txt"), Some(sha256_hex(b"")));
 }
 
-/// A folder holding a member this reader can't serve yet fails typed before
-/// any member is delivered, ❌ never by skipping it.
+/// A folder holding a member this reader can't serve yet (here a file split
+/// into the next volume, at the end of a solid group whose other members read
+/// fine) fails typed before any member is delivered, ❌ never by skipping it.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_folder_copy_with_an_unservable_member_fails_typed_up_front() {
-    let golden = golden_named("cmdr5_solid.rar");
+    let golden = golden_named("rar5_multiarchive_solid.part01.rar");
     let (index, source) = parse(&golden);
-    let err = extract_all(&index.expect("parse"), source, "docs")
-        .await
-        .expect_err("compressed members");
+    let index = index.expect("parse");
+    assert!(read_all(&index, Arc::clone(&source), "test6.bin", None).await.is_ok());
+    let err = extract_all(&index, source, "").await.expect_err("a split member");
     assert!(matches!(err, ArchiveError::Unsupported(_)), "{err:?}");
 }

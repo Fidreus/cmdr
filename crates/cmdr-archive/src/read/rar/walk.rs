@@ -227,8 +227,9 @@ struct Collector {
     /// The latest entry under each sanitized name, so a hard link resolves to
     /// what its target name meant at that point in the archive.
     by_name: HashMap<String, usize>,
-    /// Whether an earlier entry with data opened a solid group.
-    group_started: bool,
+    /// The entry that opened the current solid group: the latest regular file
+    /// without the solid bit.
+    group_start: Option<usize>,
     max_entries: usize,
 }
 
@@ -237,22 +238,24 @@ impl Collector {
         Self {
             entries: Vec::new(),
             by_name: HashMap::new(),
-            group_started: false,
+            group_start: None,
             max_entries,
         }
     }
 
-    /// Whether an entry of `kind` with the solid bit is an orphan: a solid
-    /// member continues the dictionary of the group an earlier entry with data
-    /// opened, and one with nothing before it has no group to continue. Entries
-    /// with no data (directories, links) neither open nor break a run.
-    fn solid_orphan(&mut self, kind: Kind, solid: bool) -> bool {
-        let carries_data = kind == Kind::File;
-        let orphan = carries_data && solid && !self.group_started;
-        if carries_data {
-            self.group_started = true;
+    /// The solid group the next entry, of `kind`, belongs to (see
+    /// `Entry::group_start`): a regular file without the solid bit opens one, a
+    /// solid one continues the current one (`None` when there's none to
+    /// continue). Entries with no data (directories, links) neither open nor
+    /// break a run, and belong to none.
+    fn group_start(&mut self, kind: Kind, solid: bool) -> Option<usize> {
+        if kind != Kind::File {
+            return None;
         }
-        orphan
+        if !solid {
+            self.group_start = Some(self.entries.len());
+        }
+        self.group_start
     }
 
     fn push(&mut self, entry: Entry) -> Result<(), ArchiveError> {
@@ -311,8 +314,7 @@ fn v5_entry(file: FileHeader, data_start: u64, data_size: u64, split_after: bool
         } else {
             Method::Rar5(file.compression.info)
         },
-        solid: file.compression.solid(),
-        solid_orphan: found.solid_orphan(kind, file.compression.solid()),
+        group_start: found.group_start(kind, file.compression.solid()),
         encryption: file.encryption.map(Encryption::Rar5),
         split_after,
         checksums: file.checksums,
@@ -340,8 +342,7 @@ fn v4_entry(file: v4::FileHeader, data_start: u64, data_size: u64, zone: &TimeZo
         } else {
             Method::Rar4 { unp_ver: file.unp_ver }
         },
-        solid: file.solid,
-        solid_orphan: found.solid_orphan(kind, file.solid),
+        group_start: found.group_start(kind, file.solid),
         encryption: file.encryption,
         split_after: file.split_after,
         checksums: Expected {

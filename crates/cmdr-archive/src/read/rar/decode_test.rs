@@ -16,7 +16,7 @@ use super::super::format::{ArchiveFormat, RAR3_MAX_BUFFERED_INPUT};
 use super::super::index::ArchiveIndex;
 use super::super::reader::CHUNK_SIZE;
 use super::super::source::{ArchiveByteSource, BytesSource};
-use super::decode::{Unpacker, codec};
+use super::decode::{Unpacker, codec_for_run};
 use super::entry::Entry;
 use super::golden::{fixture_bytes, sha256_hex};
 use super::test_builder::{Builder, Builder4, File, File4};
@@ -73,20 +73,22 @@ fn rar5_is_fed_a_block_at_a_time() {
     let first_block = 2 + size_len + body;
     assert!(first_block + FEED < packed.len(), "the fixture holds two blocks");
 
-    let codec = codec(big.method, big.packed_size, BIG_NOTES_SIZE)
+    let codec = codec_for_run(&[(big.method, big.packed_size)], BIG_NOTES_SIZE)
         .expect("a codec")
         .expect("compressed");
-    let mut unpacker = Unpacker::new(codec, BIG_NOTES_SIZE).with_feed_size(FEED);
     let taken = Cell::new(0);
     let taken_at_first_output = Cell::new(None);
     let mut out = Vec::new();
-    let mut read = |buf: &mut [u8]| {
+    let mut read = |_member: usize, buf: &mut [u8]| {
         let at = taken.get();
         let n = (packed.len() - at).min(buf.len());
         buf[..n].copy_from_slice(&packed[at..at + n]);
         taken.set(at + n);
         Ok(n)
     };
+    let mut unpacker = Unpacker::new(codec, vec![BIG_NOTES_SIZE], &mut read)
+        .expect("a decoder")
+        .with_feed_size(FEED);
     let mut emit = |chunk: Vec<u8>| {
         if taken_at_first_output.get().is_none() {
             taken_at_first_output.set(Some(taken.get()));
@@ -95,7 +97,7 @@ fn rar5_is_fed_a_block_at_a_time() {
         out.extend_from_slice(&chunk);
         Ok(true)
     };
-    assert!(unpacker.unpack(&mut read, BIG_NOTES_SIZE, &mut emit).expect("unpack"));
+    assert!(unpacker.next_member(&mut emit).expect("unpack"));
     let held = taken_at_first_output.get().expect("output");
     assert!(
         held <= first_block + FEED,
@@ -255,24 +257,24 @@ async fn a_one_pass_copy_reads_only_the_wanted_members_data() {
 }
 
 /// A byte source that records every range read through it.
-struct Recording {
+pub(super) struct Recording {
     bytes: Vec<u8>,
     ranges: Mutex<Vec<Range<u64>>>,
 }
 
 impl Recording {
-    fn new(bytes: Vec<u8>) -> Self {
+    pub(super) fn new(bytes: Vec<u8>) -> Self {
         Self {
             bytes,
             ranges: Mutex::new(Vec::new()),
         }
     }
 
-    fn clear(&self) {
+    pub(super) fn clear(&self) {
         self.ranges.lock().expect("lock").clear();
     }
 
-    fn ranges(&self) -> Vec<Range<u64>> {
+    pub(super) fn ranges(&self) -> Vec<Range<u64>> {
         self.ranges.lock().expect("lock").clone()
     }
 }

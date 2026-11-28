@@ -7,16 +7,17 @@ The plan for the rest of RAR support (decoding, encryption, multi-volume sets): 
 - **RAR 5 lists** in full: every header type, every extra record, links, modes, times, encryption flags. **RAR 4 lists**
   too: main, file, new-style sub-blocks, and end blocks parsed, the old 0x75–0x79 blocks skipped by size, Unicode names,
   DOS and extended times, Unix symlinks, modes, and encryption flags.
-- **Unencrypted entries held whole in one volume read, stored or compressed**, through `open_read` and the one-pass
-  extract alike, checksum verified: RAR 5, RAR 2.9–4.x (LZ, PPMd, and the standard VM filters), and RAR 2.x. A solid
-  group's FIRST member reads too (it starts the dictionary, so it decodes alone); its later members don't yet.
-- **Refused typed, before a byte moves** (`read::plan`, `decode::codec`): an encrypted entry, a file split into the next
-  volume, a solid group's later member, an entry of unknown size, RAR 7's large-dictionary algorithm, RAR 1.5 data, and
-  an unknown algorithm version are `Unsupported`; a RAR 5 window or a RAR 4 member over its cap is `TooLarge`; a hard
-  link with no earlier regular file to point at, a solid member with no group to continue, and a stored entry whose
-  packed and unpacked sizes differ are `Corrupt`. A decoder that refuses mid-stream is `Corrupt`, or `Unsupported` for a
-  feature compcol lacks (RAR 5's ARM filter, a custom RAR 3 VM program). To the user, `Unsupported` and `TooLarge` are
-  the generic "not supported" copy (`volume.rs::to_volume_error` collapses them).
+- **Unencrypted entries held whole in one volume read, stored or compressed, solid or not**, through `open_read` and the
+  one-pass extract alike, checksum verified: RAR 5, RAR 2.9–4.x (LZ, PPMd, and the standard VM filters), and RAR 2.x
+  outside solid groups (§ "Solid groups").
+- **Refused typed, before a byte moves** (`read::plan`, `decode::codec_for_run`): an encrypted entry, a file split into
+  the next volume, an entry of unknown size, a solid member behind one of those in its group, a stored member or RAR 2
+  data in a solid group, RAR 7's large-dictionary algorithm, RAR 1.5 data, and an unknown algorithm version are
+  `Unsupported`; a RAR 5 window or a RAR 4 member over its cap is `TooLarge`; a hard link with no earlier regular file
+  to point at, a solid member with no group to continue, and a stored entry whose packed and unpacked sizes differ are
+  `Corrupt`. A decoder that refuses mid-stream is `Corrupt`, or `Unsupported` for a feature compcol lacks (RAR 5's ARM
+  filter, a custom RAR 3 VM program). To the user, `Unsupported` and `TooLarge` are the generic "not supported" copy
+  (`volume.rs::to_volume_error` collapses them).
 - **Unknown size (RAR 5 file flag 0x8) refuses, deliberately**: it lists as 0, and every consumer holds a stream to its
   listed size (`cmdr-operations`' `source_reads.rs` fails a stream that runs past it, and the one-pass extract declares
   `StreamLength::Known(size)`), so serving the real bytes would fail every copy as "source changed". Serving them needs
@@ -61,8 +62,9 @@ From RARLAB's technote (<https://www.rarlab.com/technote.htm>, verified 2026-11-
 - **Service headers** (`CMT`, `QO`, `ACL`, `STM`, `RR`) are parsed for their bounds and never become nodes. The
   quick-open record is a possible future speedup only: the technote warns that listing and extraction must read the same
   headers, so it'd have to serve both.
-- **Solid groups**: an entry with data and the solid bit continues an earlier member's dictionary. Entries with no data
-  (directories, links) neither open nor break a run, so a solid entry with no earlier data entry is an orphan.
+- **Solid groups**: an entry with data and the solid bit (compression-information mask 0x40) continues an earlier
+  member's dictionary. Entries with no data (directories, links) neither open nor break a run, so a solid entry with no
+  earlier data entry is an orphan. The walk records each regular file's `group_start` (§ "Solid groups").
 
 ## Format notes (RAR 4)
 
@@ -132,18 +134,54 @@ its source, 2026-11-28). It picks the decoder, sizes what it may allocate, drive
   (about twice that while a reset replaces it), the one allocation we can't cap: the worst case per concurrent RAR 4
   read is 256 MiB input + ~512 MiB PPMd + the 4 MiB dictionary. An upstream ask for incremental `rar3` input and a PPMd
   memory knob is a follow-up issue.
-- **The pump** (`Unpacker::unpack`): feeds ≤ 64 KiB of packed bytes, drains ≤ `CHUNK_SIZE` outputs, and requires exactly
-  the declared size (short is `Corrupt`; the decoders never go past it: `rar5`'s constructor size is its only bound, as
-  its `set_output_limit` is a no-op; `rar3` gets `set_output_limit`, `rar2` `with_unpack_size`). Feeding discipline:
-  `rar5` queues ALL input it's given and decodes a block (≤ 16 MiB) only once it's whole, so a new feed goes in only
-  after a call that wrote nothing with the last feed taken; that bounds the queue at one block plus one feed
-  (`decode_test.rs::rar5_is_fed_a_block_at_a_time`). `rar3` decodes on `finish`.
+- **The pump** (`Unpacker::next_member`, once per member of a run): feeds ≤ 64 KiB of packed bytes, drains ≤
+  `CHUNK_SIZE` outputs, and requires exactly the declared size (short is `Corrupt`; the decoders never go past it:
+  `rar5`'s constructor size is its only bound, as its `set_output_limit` is a no-op; `rar3` gets `set_output_limit`,
+  `rar2` `with_unpack_size`). Feeding discipline: `rar5` queues ALL input it's given and decodes a block (≤ 16 MiB) only
+  once it's whole, so a new feed goes in only after a call that wrote nothing with the last feed taken; that bounds the
+  queue at one block plus one feed (`decode_test.rs::rar5_is_fed_a_block_at_a_time`). `rar3` decodes on `finish`.
 - **Errors**: compcol's `Unsupported` → `Unsupported`; every other named variant and the `#[non_exhaustive]` `_` arm →
   `Corrupt`. A damaged byte fails `Corrupt` whether the decoder or the checksum catches it, and a late one (many chunks
   out) lands no partial file: the copy engine stages every write (`cmdr-operations`'
   `strategy_sequential_tests.rs::a_late_corrupt_rar_member_lands_no_partial_file`).
 - **Peak memory per read**: the window (or the RAR 3 worst case above) plus one feed, one output chunk, and the bounded
   channel. Each read owns its decoder, so N concurrent reads hold N windows.
+
+## Solid groups
+
+- **What a group is**: a run of regular files where each after the first carries the solid flag (RAR 5
+  compression-information 0x40, RAR 4 file flag 0x10). The walk gives each regular file its `group_start` (the latest
+  non-solid file, itself included), so every regular file between that one and it is a member. RAR 4's main-header solid
+  flag (0x08) only says the archive has groups; the per-file flag decides membership, as in libarchive, so the walk
+  doesn't read the main flag.
+- **A read is a run** (`read::Plan::Data`): the entry alone, or its group's members from the start through it. One
+  decoder unpacks the run (`decode::Unpacker::next_member` per member); the members before the target are decoded and
+  dropped, the target delivered. RAR 5 feeds the members' packed data as ONE stream, the unpack size their sum, with
+  each member's start registered by `add_file_boundary` (the x86 filters are relative to the file, so without it only a
+  filtered member corrupts). RAR 3 runs `with_solid` + `begin_solid_member` per member, each member's data its own byte
+  stream, with `set_output_limit` covering the whole run.
+- **The window serves the run**: the LARGEST dictionary any member declares and the run's total (`codec_for_run`).
+  libarchive never shrinks a solid window either; `rar5_solid_window_grow` (a later member declares a bigger dictionary)
+  and `_shrink` pin both directions.
+- **What a run can't pass through**: every member must have a known size (an unknown one leaves the next member's start
+  unknown), be unencrypted, and not continue into the next volume; a stored member or RAR 2 data in a run is
+  `Unsupported` (compcol's `rar2` has no solid mode, and whether stored bytes join the dictionary is nowhere written
+  down; no RAR writer we know makes one).
+- **Cancel while discarding**: dropped members send nothing, so the discard asks the channel after every chunk
+  (`RunOut::closed`); closing F3 mid-prefix stops the decode within a chunk (`read::tests`, `solid_test.rs`).
+- **The one-pass extract** groups wanted members by run start and decodes each group ONCE, through its last wanted
+  member; non-solid entries are a seek each, and unwanted ones cost nothing. Hard links and file copies go after the
+  pass, each re-reading its target, from its group's start when that's solid (rare: only `rar -oh` makes them, and a tee
+  would have to buffer the target).
+- **Readers that loop over members**: the only one that reads archive members without the user picking each is Ask
+  Cmdr's `inspect_file` (up to 200 paths a call, each extracted alone, so O(prefix) per member of a solid group). Its
+  runner bounds how many start (4 paths at once, 5 s each, 20 s a call), but an abandoned path still decodes its whole
+  prefix: `file_viewer/materialize.rs` checks its cancel flag between chunks, and a prefix sends none. Media tags,
+  `cmdr-about`'s sniff, and icons read local files through `std::fs` and never reach a member (audited 2026-11-28). A
+  batch through one pass needs a "these members" extract on the volume, the same one a multi-FILE selection copy needs;
+  both are a follow-up.
+- **Cost**: a single read of a solid member is O(its group's prefix) by nature, which is why `is_sequential` is true for
+  every RAR. Decoder state isn't cached across reads.
 
 ## Caps
 
@@ -154,14 +192,16 @@ its source, 2026-11-28). It picks the decoder, sizes what it may allocate, drive
 
 ## Fixtures
 
-All in `crates/cmdr-archive/test-fixtures/rar/`: 112 archive files forming 98 sets (about 600 KB; each file under 64
+All in `crates/cmdr-archive/test-fixtures/rar/`: 114 archive files forming 100 sets (about 650 KB; each file under 64
 KiB). Fixtures never ship, so their license texts sit beside them in `LICENSES/` instead of in the shipped notices.
 `.gitattributes` there turns off line-ending conversion, since the goldens hash the bytes.
 
 ### Goldens
 
 One `<first volume minus .rar>.expected.json` per set (`cmdr5_volumes.part1.expected.json` for `cmdr5_volumes.part1.rar`
-and its parts). Keys are sorted; entries are in archive order.
+and its parts). Keys are sorted; entries are in archive order. The oracle writes them in the commit hook's oxfmt layout
+(`golden::golden_text`: a scalar array that fits 120 columns goes on one line), so a regenerate over an unchanged tree
+is a no-op; `every_golden_is_laid_out_the_way_the_oracle_writes_it` pins it.
 
 - `format`: `rar5` or `rar4`, from the signature.
 - `error`: an `ArchiveError` variant the whole archive must fail with. Present instead of `entries`.
@@ -270,6 +310,10 @@ outputs: `story.txt` (16 KB of English-like text), `test_program.bin` (100 KB of
 - `cmdr5_two_blocks`: `-ma5`, `big_notes.txt` (8,072,146 bytes of `test_user_1 note <i % 977>: alpha|beta` lines from
   `awk 'BEGIN{srand(7); for(i=0;i<300000;i++) printf "test_user_1 note %d: %s\n", i%977, (rand()<0.02?"alpha":"beta")}'`),
   which packs to 40 KB in two compressed blocks: the feeding-discipline and late-damage fixture.
+- `cmdr5_solid_prefix`: `-ma5 -s`, `big_notes.txt want/notes.txt` (8 MB of solid prefix ahead of a small member: the
+  cancel-mid-prefix fixture).
+- `cmdr5_solid_links`: `-ma5 -s -oh`, `notes.txt story.txt twin/up.txt` (`twin/up.txt` a hardlink of `story.txt`, the
+  group's later member; `rar` sorts a solid archive by file name, so the names put the link last).
 - `cmdr5_links`: `-ma5 -m0 -oh -ol`, `links/aaaa.txt links/hard.txt links/zzzz.txt links/syml.txt` (`hard.txt` a
   hardlink of `aaaa.txt`, `syml.txt` a symlink to it).
 - `cmdr5_names`: `-ma5 -m0`, `abcevil.txt dups/one.txt dups/two.txt` (the base for the name patches).

@@ -631,7 +631,7 @@ fn rar_oracle_regenerate() {
     let mut gaps: BTreeMap<(String, &str), String> = BTreeMap::new();
     for fixture in first_volumes() {
         let (golden, generated) = generate(&fixture, &mut failures);
-        let text = serde_json::to_string_pretty(&golden).expect("golden serializes") + "\n";
+        let text = super::golden::golden_text(&golden);
         std::fs::write(fixture_path(&golden_name(&fixture)), text).expect("golden writable");
         let Some(g) = generated else { continue };
         let checks: [(&str, CrossCheck); 5] = [

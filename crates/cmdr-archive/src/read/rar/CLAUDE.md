@@ -1,7 +1,7 @@
 # RAR reading
 
 Read-only RAR support (issue #726): our own sans-IO container parser, the shared tree on top, and per-entry reads. Lists
-RAR 5 and RAR 4 and reads their stored and compressed entries outside solid groups today.
+RAR 5 and RAR 4 and reads their stored and compressed entries, solid groups included, today.
 
 ## Module map
 
@@ -10,9 +10,9 @@ RAR 5 and RAR 4 and reads their stored and compressed entries outside solid grou
   can serve, the reader, the one-pass producer. `decode.rs`: the ONLY `compcol` importer (decoder choice, window sizing,
   caps, error mapping). `checksum.rs`: CRC32 and BLAKE2sp. `mod.rs`: `RarStore`, the `EntryStore::Rar` arm.
 - Tests: `golden_test.rs` (every fixture against its golden), `hostile_test.rs` + `hostile_v4_test.rs` (caps, refusals,
-  fetch counts, built by `test_builder.rs`), `decode_test.rs` (feeding, damage, decoder caps), `v5_test.rs`,
-  `v4_test.rs`. The oracle that writes the goldens: `oracle_test.rs`, `oracle_expectations.rs`, `fixture_patches.rs`;
-  shared loaders in `golden.rs`.
+  fetch counts, built by `test_builder.rs`), `decode_test.rs` (feeding, damage, decoder caps), `solid_test.rs` (solid
+  runs, decode-once, cancel mid-prefix), `v5_test.rs`, `v4_test.rs`. The oracle that writes the goldens:
+  `oracle_test.rs`, `oracle_expectations.rs`, `fixture_patches.rs`; shared loaders in `golden.rs`.
 
 ## Must-knows
 

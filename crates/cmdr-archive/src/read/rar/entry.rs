@@ -19,10 +19,12 @@ pub(super) struct Entry {
     /// The packed data's length in this volume.
     pub packed_size: u64,
     pub method: Method,
-    /// Continues the dictionary of the entry with data before it.
-    pub solid: bool,
-    /// Solid, with no earlier entry to continue: `Corrupt` on read.
-    pub solid_orphan: bool,
+    /// For a regular file, the index of the entry that opened its solid group:
+    /// itself when it isn't solid, else the latest earlier non-solid file. Every
+    /// regular file between that one and this is a member of the same group.
+    /// `None` for a solid file with no earlier file to continue (`Corrupt` on
+    /// read) and for every other kind.
+    pub group_start: Option<usize>,
     pub encryption: Option<Encryption>,
     /// The data continues in the next volume.
     pub split_after: bool,

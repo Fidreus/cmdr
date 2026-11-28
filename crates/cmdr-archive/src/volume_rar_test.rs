@@ -189,13 +189,33 @@ async fn a_local_compressed_rar_reads() {
     assert_eq!(sha256_hex(&story), STORY_SHA256);
 }
 
-/// What a RAR can't serve yet (here a solid group's later member) reaches the
-/// user as the typed refusal, ❌ never a password prompt or a "damaged" verdict.
+/// What a RAR can't serve yet (here a file split into the next volume) reaches
+/// the user as the typed refusal, ❌ never a password prompt or a "damaged"
+/// verdict.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn an_unservable_entry_refuses_not_supported_through_the_volume() {
-    let (_parent, volume) = remote(&fixture("cmdr5_solid.rar")).await;
-    let err = read_all(&volume, "story.txt").await.expect_err("a solid member");
+    let (_parent, volume) = remote(&fixture("rar5_multiarchive_solid.part01.rar")).await;
+    let err = read_all(&volume, "elf-Linux-ARMv7-ls")
+        .await
+        .expect_err("a split member");
     assert!(matches!(err, VolumeError::NotSupported), "{err:?}");
+}
+
+/// A solid group's LAST member reads through a remote parent, decoded from the
+/// group's start, and so does a folder copy of the whole group (one decode).
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_remote_solid_rar_reads_and_copies_out() {
+    let (parent, volume) = remote(&fixture("cmdr5_solid.rar")).await;
+    let story = read_all(&volume, "story.txt").await.expect("the group's last member");
+    assert_eq!(sha256_hex(&story), STORY_SHA256);
+    let members = extract_all(&volume, "docs").await;
+    let sizes: Vec<(String, usize)> = members.into_iter().map(|(name, bytes)| (name, bytes.len())).collect();
+    assert_eq!(sizes.len(), 4, "docs/ holds four files: {sizes:?}");
+    assert!(sizes.contains(&("readme.txt".to_string(), 33)), "{sizes:?}");
+    assert!(
+        !parent.read_range_log().is_empty(),
+        "every byte came through the parent"
+    );
 }
 
 /// A remote listing of an archive of many small files reads forward windows,

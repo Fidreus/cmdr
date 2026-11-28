@@ -133,6 +133,51 @@ pub(super) fn error_kind(err: &ArchiveError) -> &'static str {
     }
 }
 
+/// The repo formatter's (oxfmt's) line width, which `golden_text` lays a
+/// golden out to.
+const PRINT_WIDTH: usize = 120;
+
+/// A golden's file text, laid out exactly as the commit hook's formatter
+/// (oxfmt, `.oxfmtrc.json`) leaves it, so a regenerate over committed goldens
+/// changes nothing. serde's pretty printer already matches it except for one
+/// thing: an array of scalars that fits on one line goes on one line (the
+/// multi-volume sets' `volumes`).
+pub(super) fn golden_text(golden: &Value) -> String {
+    let pretty = serde_json::to_string_pretty(golden).expect("golden serializes");
+    let mut out = Vec::new();
+    let mut lines = pretty.lines();
+    while let Some(line) = lines.next() {
+        let Some(head) = line.strip_suffix('[') else {
+            out.push(line.to_string());
+            continue;
+        };
+        // The array's lines up to its closing bracket, if they're all scalars.
+        let mut items = Vec::new();
+        let mut close = None;
+        let mut probe = lines.clone();
+        for item in probe.by_ref() {
+            let item = item.trim();
+            if item.starts_with(']') {
+                close = Some(item);
+                break;
+            }
+            if item.ends_with('[') || item.ends_with('{') {
+                break;
+            }
+            items.push(item.trim_end_matches(','));
+        }
+        let one_line = close.map(|close| format!("{head}[{}{close}", items.join(", ")));
+        match one_line {
+            Some(one_line) if one_line.chars().count() <= PRINT_WIDTH => {
+                out.push(one_line);
+                lines = probe;
+            }
+            _ => out.push(line.to_string()),
+        }
+    }
+    out.join("\n") + "\n"
+}
+
 /// Lowercase hex SHA-256, as goldens store content hashes.
 pub(super) fn sha256_hex(bytes: &[u8]) -> String {
     Sha256::digest(bytes).iter().map(|b| format!("{b:02x}")).collect()

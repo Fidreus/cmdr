@@ -548,22 +548,12 @@ impl ArchiveIndex {
     ) -> SubtreeExtractReader {
         let root = normalize_lookup(inner_path);
         let mut wanted: HashMap<String, SubtreeMember> = HashMap::new();
-        let member = |path: &str, node: &ArchiveNode| SubtreeMember {
-            inner_path: path.to_string(),
-            // Exact for every format with a one-pass producer (tar, 7z).
-            size: self.store.declared_length(node.size).unwrap_or(0),
-            modified: node.modified,
-            mode: node.mode,
-            // A sequential format reads its sidecars during the parse, so a
-            // member's xattrs are already in hand; nothing to read mid-decode.
-            xattrs: self.held_xattrs.get(path).cloned().unwrap_or_default(),
-        };
 
         // A file root extracts just itself; a directory root walks its subtree.
         // Either way, only FILE nodes carry bytes to stream.
         match self.nodes.get(root) {
             Some(node) if !node.is_dir => {
-                wanted.insert(root.to_string(), member(root, node));
+                wanted.insert(root.to_string(), self.member(root, node));
             }
             _ => {
                 let mut pending = vec![root.to_string()];
@@ -575,7 +565,7 @@ impl ArchiveIndex {
                         match self.nodes.get(child) {
                             Some(node) if node.is_dir => pending.push(child.clone()),
                             Some(node) => {
-                                wanted.insert(child.clone(), member(child, node));
+                                wanted.insert(child.clone(), self.member(child, node));
                             }
                             None => {}
                         }
@@ -585,6 +575,21 @@ impl ArchiveIndex {
         }
 
         self.store.spawn_subtree_extract(source, wanted, password, runtime)
+    }
+
+    /// The one-pass member for the file `node` at `path`: its tree size (so it
+    /// matches the copy scan totals), date, mode, and xattrs.
+    fn member(&self, path: &str, node: &ArchiveNode) -> SubtreeMember {
+        SubtreeMember {
+            inner_path: path.to_string(),
+            // Exact for every format with a one-pass producer (tar, 7z, cab, RAR).
+            size: self.store.declared_length(node.size).unwrap_or(0),
+            modified: node.modified,
+            mode: node.mode,
+            // A sequential format reads its sidecars during the parse, so a
+            // member's xattrs are already in hand; nothing to read mid-decode.
+            xattrs: self.held_xattrs.get(path).cloned().unwrap_or_default(),
+        }
     }
 }
 

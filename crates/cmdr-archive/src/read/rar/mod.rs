@@ -48,6 +48,8 @@ mod oracle_expectations;
 #[cfg(test)]
 mod oracle_test;
 #[cfg(test)]
+mod solid_test;
+#[cfg(test)]
 pub(crate) mod test_builder;
 
 use entry::{Entry, Kind};
@@ -180,7 +182,7 @@ impl RarStore {
         let plan = read::plan(&self.entries, index)?;
         let entries = Arc::clone(&self.entries);
         Ok(ArchiveEntryReader::spawn_with(runtime, Some(total), move |tx| {
-            if let Err(err) = read::serve(source.as_ref(), &entries, plan, |chunk| tx.send(chunk)) {
+            if let Err(err) = read::serve(source.as_ref(), &entries, &plan, &tx) {
                 tx.send_err(err);
             }
         }))
