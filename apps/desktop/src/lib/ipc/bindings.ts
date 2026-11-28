@@ -2460,6 +2460,35 @@ export const commands = {
   // Closes a viewer session and frees resources.
   viewerClose: (sessionId: string) => typedError<null, string>(__TAURI_INVOKE('viewer_close', { sessionId })),
   /**
+   *  Opens both files for a compare window and diffs them (or scans them byte for
+   *  byte). Progress arrives as `compare-open-progress` events to that window.
+   */
+  compareOpen: (
+    windowLabel: string,
+    leftPath: string,
+    leftVolumeId: string,
+    rightPath: string,
+    rightVolumeId: string,
+    mode: CompareMode,
+    view: CompareView,
+  ) =>
+    typedError<CompareOpenResult, CompareError>(
+      __TAURI_INVOKE('compare_open', { windowLabel, leftPath, leftVolumeId, rightPath, rightVolumeId, mode, view }),
+    ),
+  // A window of aligned display rows.
+  compareGetRows: (sessionId: string, fromRow: number, count: number) =>
+    typedError<CompareRowsChunk, CompareError>(__TAURI_INVOKE('compare_get_rows', { sessionId, fromRow, count })),
+  // Re-lays out (and re-diffs when the `ignore_*` options change) with `view`.
+  compareSetView: (sessionId: string, view: CompareView) =>
+    typedError<CompareLayout, CompareError>(__TAURI_INVOKE('compare_set_view', { sessionId, view })),
+  // Up to 64 KiB of one side's bytes, for the binary view.
+  compareGetBytes: (sessionId: string, side: CompareSide, offset: number, count: number) =>
+    typedError<number[], CompareError>(__TAURI_INVOKE('compare_get_bytes', { sessionId, side, offset, count })),
+  // The first row of the next (or previous) change block from `fromRow`, if any.
+  compareFindChange: (sessionId: string, fromRow: number, forward: boolean) =>
+    typedError<number | null, CompareError>(__TAURI_INVOKE('compare_find_change', { sessionId, fromRow, forward })),
+  compareClose: (sessionId: string) => typedError<null, CompareError>(__TAURI_INVOKE('compare_close', { sessionId })),
+  /**
    *  Reads a logical range of the file (`anchor` to `focus`) and returns the bytes as a
    *  UTF-8 string. Endpoints are normalised internally; either may be `Eof` (used by ⌘A
    *  in ByteSeek-no-index mode where the FE doesn't know `totalLines`). Offsets on the
@@ -6498,6 +6527,7 @@ export const events = {
   closeConfirmation: makeEvent<CloseConfirmation>('close-confirmation'),
   closeFileViewer: makeEvent<CloseFileViewer>('close-file-viewer'),
   cloudAiConsentChanged: makeEvent<CloudAiConsentChanged>('cloud-ai-consent-changed'),
+  compareOpenProgress: makeEvent<CompareProgress>('compare-open-progress'),
   dateSortMenuPick: makeEvent<DateSortMenuPick>('date-sort-menu-pick'),
   directoryDeleted: makeEvent<DirectoryDeletedEvent>('directory-deleted'),
   directoryDiff: makeEvent<DirectoryDiff>('directory-diff'),
@@ -8442,6 +8472,17 @@ export type ByteShare = {
   atLeast: boolean
 }
 
+export type ByteVerdict = {
+  leftSize: number
+  rightSize: number
+  /**
+   *  The first offset where the bytes differ, within the shorter file. `None`
+   *  when the common prefix is identical (the files are identical if the sizes
+   *  match too).
+   */
+  firstDifference: number | null
+}
+
 // The keys that cancel a dialog.
 export type CancelKeys =
   // Esc.
@@ -8977,6 +9018,21 @@ export type CommitCountPass =
   // Nothing to count: the listing is gone, or every row already has its count.
   | { type: 'nothingToCount' }
 
+// One side of a display row. `None` on the wire is a filler.
+export type CompareCell = {
+  // 0-based source line, as `ViewerRow::line_number`; `None` on a continuation row.
+  lineNumber: number | null
+  /**
+   *  The row's text, without its line break. A long line splits into rows of at
+   *  most 20,000 UTF-16 units; `continues` marks every row but the last.
+   */
+  text: string
+  inline: InlineRange[]
+  continues: boolean
+  // Set on the line's last row only.
+  eol: LineEnding | null
+}
+
 // Why a comparison didn't answer. Typed, so the frontend never reads a message.
 export type CompareDirectoriesError =
   // A pane's listing is no longer cached (its pane moved on).
@@ -9036,6 +9092,136 @@ export type CompareDirectoriesResult = {
    *  Publication latency is irrelevant.
    */
   settled: boolean
+}
+
+/**
+ *  Why a compare couldn't open or answer. The frontend branches on `kind`, ❌ never
+ *  on a message.
+ */
+export type CompareError =
+  /**
+   *  One side couldn't be opened or read, for the viewer's own typed reason
+   *  (`NeedsPassword`, `TooLargeToPreview`, `NotFound`, …).
+   */
+  | { kind: 'side'; side: CompareSide; error: ViewerError }
+  // A side is too big for the text diff. The window offers the byte compare.
+  | {
+      kind: 'tooLargeForText'
+      side: CompareSide
+      size: number
+      lines: number | null
+      maxBytes: number
+      maxLines: number
+    }
+  | { kind: 'sessionNotFound'; sessionId: string }
+  | { kind: 'cancelled' }
+  | { kind: 'timedOut' }
+  // A pull got no bytes for the stall limit.
+  | { kind: 'stoppedResponding' }
+
+// One side's facts, for the toolbar.
+export type CompareFileInfo = {
+  fileName: string
+  totalBytes: number
+  // The encoding the text was decoded with (`None` for a byte compare).
+  encoding: FileEncoding | null
+}
+
+// A folded run of unchanged lines.
+export type CompareFold = { foldId: number; hiddenLines: number }
+
+// Which comparison ran.
+export type CompareKind = 'text' | 'bytes'
+
+// A text compare's shape after layout.
+export type CompareLayout = {
+  // Display rows (aligned pairs, fillers, and fold rows) the window scrolls over.
+  totalRows: number
+  // Both sides decode to the same lines (after the `ignore_*` options).
+  identical: boolean
+  // Change blocks (a run of added, removed, or changed rows counts once).
+  changes: number
+  addedLines: number
+  removedLines: number
+  // Lines on each side that changed (both sides of a `changed` pair).
+  changedLines: number
+  /**
+   *  The overview strip: at most 512 buckets, top to bottom, each the strongest
+   *  change kind in that slice of rows (`None` for all equal).
+   */
+  ruler: (CompareRowKind | null)[]
+}
+
+/**
+ *  What the person asked for. `Auto` diffs text and falls back to bytes when either
+ *  side is binary; `Bytes` skips the text diff (offered when text is over the cap).
+ */
+export type CompareMode = 'auto' | 'bytes'
+
+// What `compare_open` answers.
+export type CompareOpenResult = {
+  sessionId: string
+  kind: CompareKind
+  left: CompareFileInfo
+  right: CompareFileInfo
+  // Set for `CompareKind::Text`.
+  layout: CompareLayout | null
+  // Set for `CompareKind::Bytes`.
+  bytes: ByteVerdict | null
+}
+
+/**
+ *  How far an open has got, for the window's progress panel. The app wraps it in
+ *  its own event (`CompareOpenProgress`), so no type here shares that name.
+ */
+export type CompareProgress =
+  // Opening (or pulling) one side.
+  | { stage: 'opening'; side: CompareSide; bytesDone: number; bytesTotal: number | null }
+  // Reading one side's text.
+  | { stage: 'reading'; side: CompareSide; bytesDone: number; bytesTotal: number }
+  | { stage: 'diffing' }
+  // Scanning both sides byte for byte.
+  | { stage: 'scanning'; bytesDone: number; bytesTotal: number }
+
+// One aligned display row.
+export type CompareRow = {
+  kind: CompareRowKind
+  left: CompareCell | null
+  right: CompareCell | null
+  fold: CompareFold | null
+}
+
+// What one display row is.
+export type CompareRowKind =
+  | 'equal'
+  // Only on the right; the left cell is a filler.
+  | 'added'
+  // Only on the left; the right cell is a filler.
+  | 'removed'
+  // A pair that differs; `inline` marks the words that changed.
+  | 'changed'
+  // A folded run of unchanged lines (`fold` is set, both cells are `None`).
+  | 'fold'
+
+// A window of display rows.
+export type CompareRowsChunk = { firstRow: number; rows: CompareRow[] }
+
+// Which side of the compare a value belongs to.
+export type CompareSide = 'left' | 'right'
+
+/**
+ *  How the text diff is computed and laid out. Changing these re-lays out (and,
+ *  for the two `ignore_*` flags, re-diffs) in Rust.
+ */
+export type CompareView = {
+  // Lines that differ only in spaces and tabs count as equal.
+  ignoreWhitespace: boolean
+  // A CRLF line and an LF line with the same text count as equal.
+  ignoreLineEndings: boolean
+  // Show every unchanged line instead of folding long unchanged runs.
+  showAll: boolean
+  // Folds the person expanded, by `CompareFold::fold_id`.
+  expandedFolds: number[]
 }
 
 /**
@@ -13047,6 +13233,9 @@ export type IndexingAction = 'enable' | 'disable' | 'rescan' | 'forget'
  */
 export type Initiator = 'user' | 'aiClient' | 'agent' | 'agentEdited'
 
+// A changed stretch within a cell's text, in UTF-16 code units.
+export type InlineRange = { start: number; len: number }
+
 // Whether the app a bundle id names is installed.
 export type InstalledApp =
   // It is.
@@ -13649,6 +13838,13 @@ export type LineChunk = {
   totalRows: TotalRows
   totalBytes: number
 }
+
+// How a source line ended, so a difference in line endings alone stays visible.
+export type LineEnding =
+  | 'lf'
+  | 'crLf'
+  // The file's last line, with no line break after it.
+  | 'none'
 
 // A pane a call names.
 export type LinePane = 'left' | 'right'
