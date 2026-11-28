@@ -702,6 +702,9 @@
         // The password gate is here, not only on the buttons, so an MCP `dialog_confirm` can't
         // start a compress the person asked to protect with nothing (or a typo) as the password.
         if (pathError || scan.sourceRefusal || confirmed || compressPasswordBlocksConfirm) return false
+        // Taken NOW, the instant the gate passed: a field edited while the confirm awaits the
+        // scan (or text a tool drops in) must never turn a ticked box into an unprotected zip.
+        const zipPassword = compressPasswordForConfirm(compressInput, activeOperationType === 'compress')
         confirmed = true
         confirmPending = true
         // Same-volume move: dispatch IMMEDIATELY. No deep scan ever ran (the
@@ -710,7 +713,7 @@
         // the backend reads as "no preview" rather than a miss.
         if (isSameVolumeMove) {
             scan.cancelPreview()
-            confirmTransfer({ previewId: null, startInBackground, confirmRequestId })
+            confirmTransfer({ previewId: null, startInBackground, confirmRequestId, zipPassword })
             return true
         }
         // Wait for `startScanPreview` so `previewId` is non-null on a fast
@@ -730,7 +733,7 @@
         // the backend reads under that one policy, so an MCP `dialog_confirm` naming
         // `skip_all` early costs a little time, never safety.
         await scan.scanStarted
-        confirmTransfer({ previewId: scan.previewId, startInBackground, confirmRequestId })
+        confirmTransfer({ previewId: scan.previewId, startInBackground, confirmRequestId, zipPassword })
         return true
     }
 
@@ -738,12 +741,14 @@
         previewId,
         startInBackground,
         confirmRequestId,
+        zipPassword,
     }: {
         previewId: string | null
         startInBackground: boolean
         confirmRequestId: string | undefined
+        /** The zip's password as the gate saw it; `undefined` for an unprotected compress or any other op. */
+        zipPassword: string | undefined
     }) {
-        const zipPassword = compressPasswordForConfirm(compressInput, activeOperationType === 'compress')
         onConfirm({
             destination: targetPath,
             destinationName: namedTarget?.name,
@@ -1052,6 +1057,7 @@
                     bind:enabled={compressProtect}
                     bind:password={compressPassword}
                     bind:confirm={compressPasswordConfirm}
+                    disabled={confirmPending}
                     onSubmit={() => { confirmFromUser(); }}
                 />
             </div>

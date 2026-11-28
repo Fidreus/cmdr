@@ -15,17 +15,26 @@
     import { mayBeToolRaised } from '#lib/ui/tool-raised.js'
     import { tooltip } from '#lib/tooltip/tooltip.js'
     import { tString } from '#lib/intl/messages.svelte.js'
+    import { isPlainEnter } from '#lib/ui/dialog-keys.js'
 
     interface Props {
         enabled?: boolean
         password?: string
         confirm?: string
+        /** Locks the section while a confirm is on its way: the password it carries is already taken. */
+        disabled?: boolean
         /** Enter inside a field presses the dialog's confirm, which refuses an invalid state itself. */
         onSubmit?: () => void
     }
 
     /* eslint-disable prefer-const -- $bindable() requires `let` destructuring */
-    let { enabled = $bindable(false), password = $bindable(''), confirm = $bindable(''), onSubmit }: Props = $props()
+    let {
+        enabled = $bindable(false),
+        password = $bindable(''),
+        confirm = $bindable(''),
+        disabled = false,
+        onSubmit,
+    }: Props = $props()
     /* eslint-enable prefer-const */
 
     let revealed = $state(false)
@@ -47,7 +56,8 @@
     }
 
     function handleKeydown(event: KeyboardEvent) {
-        if (event.key !== 'Enter') return
+        // Plain Return only: an input method's Return commits its composition, not the dialog.
+        if (!isPlainEnter(event)) return
         // Claimed here, like the path box: the dialog's own Enter would press confirm a second time.
         event.preventDefault()
         event.stopPropagation()
@@ -57,7 +67,7 @@
 
 <div class="compress-encryption">
     <div class="toggle-row">
-        <Checkbox bind:checked={enabled} onCheckedChange={handleEnabledChange}
+        <Checkbox bind:checked={enabled} {disabled} onCheckedChange={handleEnabledChange}
             >{tString('fileOperations.transferDialog.compressPassword.toggle')}</Checkbox
         >
         <InfoTip
@@ -78,6 +88,7 @@
                 autocapitalize="off"
                 autocorrect="off"
                 spellcheck={false}
+                {disabled}
                 onkeydown={handleKeydown}
             >
                 {#snippet trailing()}{@render revealToggle()}{/snippet}
@@ -93,6 +104,7 @@
                 autocapitalize="off"
                 autocorrect="off"
                 spellcheck={false}
+                {disabled}
                 onkeydown={handleKeydown}
             >
                 {#snippet trailing()}{@render revealToggle()}{/snippet}
