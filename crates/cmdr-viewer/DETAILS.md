@@ -69,6 +69,7 @@ binary-warning classifier.
 - `origin.rs`: above both readers (with `replacement.rs`, the hook a reader calls when its file changed). `SourceOrigin`
   (how a session opens its file again, `Local` or `Volume`) and `open_for_viewer`, which `open_session` asks first. The
   two readers never import each other or this.
+- `compare/`: Compare by content, two files side by side (native only). See § "Compare by content"
 - `headless.rs`: `open_text_backend(path, encoding, cancel) -> HeadlessBackend`, the backend pick with nothing around
   it, for callers that read a file the viewer's way without a window. See § "Headless reads".
 - `*_test.rs`: unit tests for each backend: UTF-8 edge cases, search highlighting, checkpoint math, range reads,
@@ -732,6 +733,53 @@ subscribes and waits for a `Grew`: the watcher observes the FILESYSTEM, so which
 bytes is invisible to it, and a duplicate only adds another live FSEvents stream to the serialized `real-notify` group.
 A separate integration-test binary in the app crate made exactly that mistake and failed 22 of 113 sampled runs
 (2026-08-09 to 2026-08-23) while these four never failed once.
+
+## Compare by content
+
+Two files side by side (#1135), aligned line by line with the changed words marked, or scanned byte for byte when either
+is binary. Native only (`#[cfg(not(target_family = "wasm"))]`): a desktop window, no browser host. The wire is
+`compare/types.rs`; the app's commands are `apps/desktop/src-tauri/src/commands/file_compare.rs`.
+
+- `open.rs`: one side, opened in a text session's order minus the media and Markdown turns: the volume's held reader
+  (SMB through smb2, no temp, no cap), else the host's pull into a bounded temp, else the local file. Errors are the
+  viewer's own (`NotFound`, `Archive { NeedsPassword }`, `TooLargeToPreview`, …), wrapped as `CompareError::Side`.
+- `text.rs`: a side read whole through its held handle in 1 MiB chunks (cancel flag, progress), decoded the way the
+  viewer decodes it (per-side encoding sniff, BOM stripped), split into lines that keep their `LineEnding`. No empty
+  line follows a final break; a lone `\r` is text. Two caps per side, 50 MiB and 1,000,000 lines; the size cap is
+  checked for BOTH sides before either is read, the line cap after the split. Over either, `TooLargeForText` (with the
+  numbers), and the window offers the byte scan.
+- `diff.rs`: the only file that names `similar`, behind our own `Op`. Lines are keyed by our code (spaces and tabs
+  dropped under "ignore whitespace"; CRLF and LF one key under "ignore line endings", a missing final break always its
+  own) and interned to `u32`s. Patience, under a 5 s deadline read through `cmdr_fs::rt`.
+- `layout.rs`: ops to rows. A replace pairs 1:1 as `Changed`, the rest `Removed` / `Added` against a filler; adjacent
+  removed + added runs merge into a replace first. An unchanged run longer than `2 * 3 + 1` lines folds to one row,
+  keeping three context lines next to each change (none before line 0 or after the last line). A line over 20,000 UTF-16
+  units continues on more rows, never splitting a surrogate pair, and its pair takes as many rows (fillers on the
+  shorter side). Held as RUNS (single-row lines of one kind share a run; each multi-row line is its own), with each
+  run's first row, so `rows(from, count)` is a binary search, and change blocks' first rows for `find_change` (no wrap).
+  One rows call answers at most 1,000 rows or 4 MiB of text (at least one row); the window asks again from where it
+  stopped. The ruler is at most 512 buckets, `Changed` over `Removed` / `Added`.
+- `inline.rs`: a changed pair's word marks, computed when rows are served (a 20 ms deadline each). Tokens are ours:
+  letter-and-digit runs, whitespace runs, and every other character alone, CJK one character per token.
+- `bytes.rs`: `first_difference`, the reusable scan (#778, #871), and the verdict, which scans the common prefix even
+  when the sizes already differ.
+- `session.rs`: `CompareSession` (both `OpenedSide`s, each holding its temp) in the viewer state's `compares`, the
+  `Viewer` methods, and `CompareOpenWatch`, the progress a host polls while the open runs on its thread.
+
+**Decision**: one `PendingOpen` per compare window, both sides opened in turn under it. **Why**: it's what the window
+registry, the stall watch, and the window-closed abandon already speak, so a compare window closes exactly like a viewer
+window (`close_session_for_window` → `close_session` → `close_compare`). Each side clears the pull progress before it
+opens, so the window's bar restarts at zero for the right side.
+
+**Decision**: fold ids are the first left line a fold hides. **Why**: unique, stable while the diff is, and a fold next
+to an unchanged region keeps its id when an `ignore_*` toggle re-diffs elsewhere.
+
+**Decision**: a changed pair sharing under 30% of its UTF-16 units is marked as one range over each whole line. **Why**:
+word marks scattered over a mostly new line are noise, and an explicit range keeps "no marks" meaning "the texts are
+equal" (a pair that differs only in its line ending).
+
+**Decision**: a view change swaps the layout whole (`Mutex<Arc<TextState>>`). **Why**: a rows read never waits on a
+re-layout, and a re-layout reuses the diff unless an `ignore_*` option changed.
 
 ## Key decisions
 

@@ -14,7 +14,7 @@ use crate::file_viewer::{
 use cmdr_fs::deadline::{StallWatch, blocking_typed_result_until_stalled, blocking_typed_result_with_timeout};
 use log::debug;
 
-const VIEWER_TIMEOUT: Duration = Duration::from_secs(2);
+pub(crate) const VIEWER_TIMEOUT: Duration = Duration::from_secs(2);
 
 /// How long a pull into the preview temp may go without a byte before the open answers
 /// `StoppedResponding`. A pull has no total limit: the viewer window shows its progress,
@@ -27,7 +27,7 @@ const VIEWER_TIMEOUT: Duration = Duration::from_secs(2);
 /// their own (verified in code, 2026-09-10), so for them this is the only guard. The
 /// 15 s over MTP's limit leaves room for a phone that answers a window slowly but does
 /// answer.
-const PULL_STALL_LIMIT: Duration = Duration::from_secs(45);
+pub(crate) const PULL_STALL_LIMIT: Duration = Duration::from_secs(45);
 
 /// Maximum read timeout for `viewer_read_range`. The 100 MiB hard ceiling (enforced
 /// at the FE) means even on a slow disk we shouldn't blow this. The backend's per-read

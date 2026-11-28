@@ -8472,6 +8472,7 @@ export type ByteShare = {
   atLeast: boolean
 }
 
+// A byte compare's answer.
 export type ByteVerdict = {
   leftSize: number
   rightSize: number
@@ -9128,7 +9129,10 @@ export type CompareFileInfo = {
 }
 
 // A folded run of unchanged lines.
-export type CompareFold = { foldId: number; hiddenLines: number }
+export type CompareFold = {
+  foldId: number
+  hiddenLines: number
+}
 
 // Which comparison ran.
 export type CompareKind = 'text' | 'bytes'
@@ -9204,7 +9208,10 @@ export type CompareRowKind =
   | 'fold'
 
 // A window of display rows.
-export type CompareRowsChunk = { firstRow: number; rows: CompareRow[] }
+export type CompareRowsChunk = {
+  firstRow: number
+  rows: CompareRow[]
+}
 
 // Which side of the compare a value belongs to.
 export type CompareSide = 'left' | 'right'
@@ -13234,7 +13241,10 @@ export type IndexingAction = 'enable' | 'disable' | 'rescan' | 'forget'
 export type Initiator = 'user' | 'aiClient' | 'agent' | 'agentEdited'
 
 // A changed stretch within a cell's text, in UTF-16 code units.
-export type InlineRange = { start: number; len: number }
+export type InlineRange = {
+  start: number
+  len: number
+}
 
 // Whether the app a bundle id names is installed.
 export type InstalledApp =

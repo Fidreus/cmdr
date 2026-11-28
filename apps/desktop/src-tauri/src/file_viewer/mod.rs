@@ -18,6 +18,8 @@ pub(crate) mod open_with_extract;
 #[cfg(test)]
 mod analytics_test;
 #[cfg(test)]
+mod compare_open_test;
+#[cfg(test)]
 mod log_view_test;
 #[cfg(test)]
 mod markdown_image_fetch_test;
@@ -39,6 +41,6 @@ mod snapshot_open_test;
 mod wire_events_test;
 
 pub use app_host::{app_viewer, init_app_handle};
-pub use events::{ViewerMediaLoad, ViewerPullProgress};
+pub use events::{CompareOpenProgress, ViewerMediaLoad, ViewerPullProgress};
 pub use materialize::init_materialize_dir;
 pub use open_with_extract::init_open_with_extract_dir;

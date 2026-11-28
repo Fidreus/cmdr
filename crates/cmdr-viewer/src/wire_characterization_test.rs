@@ -19,6 +19,10 @@ use std::time::Duration;
 use serde::Serialize;
 use serde_json::Value;
 
+#[cfg(not(target_family = "wasm"))]
+use super::compare::{
+    CompareError, CompareMode, CompareOpenWatch, CompareProgress, CompareRequest, CompareSide, CompareView,
+};
 use super::encoding::FileEncoding;
 use super::media_volume::{MediaLoad, MediaLoadStage};
 use super::pending_open::PullProgress;
@@ -396,5 +400,154 @@ fn saves_and_progress_facts_cross_in_these_shapes() {
             },
         ],
         r##"[{"bytesDone":1,"bytesTotal":2},{"bytesDone":3,"bytesTotal":null}]"##,
+    );
+}
+
+// ── Compare by content (`compare/`) ─────────────────────────────────────────────────
+
+#[cfg(not(target_family = "wasm"))]
+fn compare_request(left: &Path, right: &Path, mode: CompareMode) -> CompareRequest {
+    CompareRequest {
+        window_label: String::new(),
+        left_path: wire_text(left),
+        left_volume_id: "root".into(),
+        right_path: wire_text(right),
+        right_volume_id: "root".into(),
+        mode,
+        view: compare_view(),
+    }
+}
+
+#[cfg(not(target_family = "wasm"))]
+fn compare_view() -> CompareView {
+    CompareView {
+        ignore_whitespace: false,
+        ignore_line_endings: false,
+        show_all: false,
+        expanded_folds: Vec::new(),
+    }
+}
+
+#[cfg(not(target_family = "wasm"))]
+#[test]
+fn a_text_compare_opens_and_serves_rows_in_these_shapes() {
+    let dir = create_test_dir("wire_compare_text");
+    let left = write_test_file(&dir, "left.txt", "same\r\nold 😀 word\ngone\nend");
+    let right = write_test_file(&dir, "right.txt", "same\nnew 😀 word\nend");
+    let opened = viewer()
+        .open_compare_for_window(
+            &compare_request(&left, &right, CompareMode::Auto),
+            &PendingOpen::new(),
+            &CompareOpenWatch::new(),
+        )
+        .expect("opens");
+    pin(
+        &opened,
+        r##"{"sessionId":"<masked>","kind":"text","left":{"fileName":"left.txt","totalBytes":28,"encoding":"utf8"},"right":{"fileName":"right.txt","totalBytes":22,"encoding":"utf8"},"layout":{"totalRows":4,"identical":false,"changes":1,"addedLines":0,"removedLines":1,"changedLines":2,"ruler":["changed","changed","removed",null]},"bytes":null}"##,
+    );
+    let rows = viewer().compare_rows(&opened.session_id, 0, 10).expect("rows");
+    pin(
+        &rows,
+        r##"{"firstRow":0,"rows":[{"kind":"changed","left":{"lineNumber":0,"text":"same","inline":[],"continues":false,"eol":"crLf"},"right":{"lineNumber":0,"text":"same","inline":[],"continues":false,"eol":"lf"},"fold":null},{"kind":"changed","left":{"lineNumber":1,"text":"old 😀 word","inline":[{"start":0,"len":3}],"continues":false,"eol":"lf"},"right":{"lineNumber":1,"text":"new 😀 word","inline":[{"start":0,"len":3}],"continues":false,"eol":"lf"},"fold":null},{"kind":"removed","left":{"lineNumber":2,"text":"gone","inline":[],"continues":false,"eol":"lf"},"right":null,"fold":null},{"kind":"equal","left":{"lineNumber":3,"text":"end","inline":[],"continues":false,"eol":"none"},"right":{"lineNumber":2,"text":"end","inline":[],"continues":false,"eol":"none"},"fold":null}]}"##,
+    );
+    let view: CompareView = serde_json::from_str(
+        r#"{"ignoreWhitespace":true,"ignoreLineEndings":true,"showAll":true,"expandedFolds":[4]}"#,
+    )
+    .expect("the window's view deserializes");
+    let layout = viewer()
+        .set_compare_view(&opened.session_id, view, &AtomicBool::new(false))
+        .expect("relays out");
+    pin(
+        &layout,
+        r##"{"totalRows":4,"identical":false,"changes":1,"addedLines":0,"removedLines":1,"changedLines":1,"ruler":[null,"changed","removed",null]}"##,
+    );
+    viewer().close_session(&opened.session_id).expect("close");
+}
+
+#[cfg(not(target_family = "wasm"))]
+#[test]
+fn a_byte_compare_and_a_fold_cross_in_these_shapes() {
+    let dir = create_test_dir("wire_compare_bytes");
+    let left = write_bytes(&dir, "a.bin", b"\x00\x01\x02\x03rest");
+    let right = write_bytes(&dir, "b.bin", b"\x00\x01\xFF\x03rest!");
+    let opened = viewer()
+        .open_compare_for_window(
+            &compare_request(&left, &right, CompareMode::Auto),
+            &PendingOpen::new(),
+            &CompareOpenWatch::new(),
+        )
+        .expect("opens");
+    pin(
+        &opened,
+        r##"{"sessionId":"<masked>","kind":"bytes","left":{"fileName":"a.bin","totalBytes":8,"encoding":null},"right":{"fileName":"b.bin","totalBytes":9,"encoding":null},"layout":null,"bytes":{"leftSize":8,"rightSize":9,"firstDifference":2}}"##,
+    );
+    viewer().close_session(&opened.session_id).expect("close");
+
+    let body: String = (0..12).map(|n| format!("{n}\n")).collect();
+    let folded_left = write_test_file(&dir, "l.txt", &body);
+    let folded_right = write_test_file(&dir, "r.txt", &body.replace("11\n", "eleven\n"));
+    let opened = viewer()
+        .open_compare_for_window(
+            &compare_request(&folded_left, &folded_right, CompareMode::Auto),
+            &PendingOpen::new(),
+            &CompareOpenWatch::new(),
+        )
+        .expect("opens");
+    pin(
+        viewer().compare_rows(&opened.session_id, 0, 1).expect("rows"),
+        r##"{"firstRow":0,"rows":[{"kind":"fold","left":null,"right":null,"fold":{"foldId":0,"hiddenLines":8}}]}"##,
+    );
+    viewer().close_session(&opened.session_id).expect("close");
+}
+
+#[cfg(not(target_family = "wasm"))]
+#[test]
+fn every_compare_error_and_progress_fact_crosses_in_this_shape() {
+    let errors = [
+        CompareError::Side {
+            side: CompareSide::Right,
+            error: ViewerError::NotFound { path: "/a.txt".into() },
+        },
+        CompareError::TooLargeForText {
+            side: CompareSide::Left,
+            size: 9,
+            lines: Some(3),
+            max_bytes: 5,
+            max_lines: 2,
+        },
+        CompareError::SessionNotFound {
+            session_id: "abc".into(),
+        },
+        CompareError::Cancelled,
+        CompareError::TimedOut,
+        CompareError::StoppedResponding,
+    ];
+    // `sessionId` is masked by the helper, so the one id here is checked by hand.
+    let raw = serde_json::to_string(&errors[2]).expect("serializes");
+    assert_eq!(raw, r##"{"kind":"sessionNotFound","sessionId":"abc"}"##);
+    pin(
+        &errors,
+        r##"[{"kind":"side","side":"right","error":{"kind":"notFound","path":"/a.txt"}},{"kind":"tooLargeForText","side":"left","size":9,"lines":3,"maxBytes":5,"maxLines":2},{"kind":"sessionNotFound","sessionId":"<masked>"},{"kind":"cancelled"},{"kind":"timedOut"},{"kind":"stoppedResponding"}]"##,
+    );
+    let progress = [
+        CompareProgress::Opening {
+            side: CompareSide::Left,
+            bytes_done: 1,
+            bytes_total: None,
+        },
+        CompareProgress::Reading {
+            side: CompareSide::Right,
+            bytes_done: 2,
+            bytes_total: 4,
+        },
+        CompareProgress::Diffing,
+        CompareProgress::Scanning {
+            bytes_done: 3,
+            bytes_total: 6,
+        },
+    ];
+    pin(
+        progress,
+        r##"[{"stage":"opening","side":"left","bytesDone":1,"bytesTotal":null},{"stage":"reading","side":"right","bytesDone":2,"bytesTotal":4},{"stage":"diffing"},{"stage":"scanning","bytesDone":3,"bytesTotal":6}]"##,
     );
 }

@@ -1,0 +1,459 @@
+//! The compare session: two opened sides and, for a text compare, their lines, diff, and
+//! layout. Its `Viewer` methods are the compare window's whole API; the window's close
+//! goes through the viewer's one choke point, `close_session`.
+
+use std::collections::HashMap;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex};
+use std::time::Duration;
+
+use cmdr_fs::ignore_poison::IgnorePoison;
+use cmdr_fs::rt::{self, Instant};
+
+use crate::content_kind::looks_binary;
+use crate::encoding::{DETECT_HEAD_BYTES, detect_from_head};
+use crate::pending_open::PendingOpen;
+use crate::session_store::generate_session_id;
+use crate::source::{OpenedFile, read_head};
+use crate::{Viewer, ViewerError};
+
+use super::bytes::byte_verdict;
+use super::diff::{LineKeyOptions, Op, diff_lines};
+use super::layout::Layout;
+use super::open::{OpenedSide, open_side};
+use super::text::{TextSide, check_size, read_side};
+use super::{
+    COMPARE_BYTES_MAX, CompareError, CompareFileInfo, CompareKind, CompareLayout, CompareMode, CompareOpenResult,
+    CompareProgress, CompareRowsChunk, CompareSide, CompareView,
+};
+
+/// What the compare window asked to open.
+#[derive(Debug, Clone)]
+pub struct CompareRequest {
+    pub window_label: String,
+    pub left_path: String,
+    pub left_volume_id: String,
+    pub right_path: String,
+    pub right_volume_id: String,
+    pub mode: CompareMode,
+    pub view: CompareView,
+}
+
+/// How far an open has got, for a host that reports it while the open runs on another
+/// thread. Pulls record on the open's [`PendingOpen`]; the reads, the diff, and the scan
+/// record here, and each record counts as activity for a host's stall rule.
+pub struct CompareOpenWatch {
+    stage: Mutex<Option<CompareProgress>>,
+    last_activity: Mutex<Instant>,
+}
+
+impl Default for CompareOpenWatch {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl CompareOpenWatch {
+    pub fn new() -> Self {
+        Self {
+            stage: Mutex::new(None),
+            last_activity: Mutex::new(rt::now()),
+        }
+    }
+
+    /// The open's progress now: while a side opens, with the bytes its pull has got.
+    pub fn progress(&self, open: &PendingOpen) -> Option<CompareProgress> {
+        let stage = (*self.stage.lock_ignore_poison())?;
+        Some(match (stage, open.pull_progress()) {
+            (CompareProgress::Opening { side, .. }, Some(pull)) => CompareProgress::Opening {
+                side,
+                bytes_done: pull.bytes_done,
+                bytes_total: pull.bytes_total,
+            },
+            (stage, _) => stage,
+        })
+    }
+
+    /// How long since the open last showed life: a stage, a read, or a pull's bytes.
+    pub fn idle_for(&self, open: &PendingOpen) -> Duration {
+        rt::since(*self.last_activity.lock_ignore_poison()).min(open.idle_for())
+    }
+
+    pub(crate) fn record(&self, progress: CompareProgress) {
+        *self.stage.lock_ignore_poison() = Some(progress);
+        *self.last_activity.lock_ignore_poison() = rt::now();
+    }
+}
+
+/// The open compares, by session id. Lives in the viewer's state beside its sessions.
+#[derive(Default)]
+pub(crate) struct CompareSessions(Mutex<HashMap<String, Arc<CompareSession>>>);
+
+/// One compare: both sides held open (and their temps alive) until it closes.
+pub(crate) struct CompareSession {
+    left: OpenedSide,
+    right: OpenedSide,
+    /// Set on close, so a re-layout still running stops.
+    closed: AtomicBool,
+    text: Option<TextCompare>,
+}
+
+impl CompareSession {
+    fn side(&self, side: CompareSide) -> &OpenedFile {
+        match side {
+            CompareSide::Left => &self.left.opened,
+            CompareSide::Right => &self.right.opened,
+        }
+    }
+}
+
+struct TextCompare {
+    left: TextSide,
+    right: TextSide,
+    /// Swapped whole by a view change, so a rows read never waits on a re-layout.
+    state: Mutex<Arc<TextState>>,
+}
+
+struct TextState {
+    view: CompareView,
+    ops: Arc<Vec<Op>>,
+    layout: Layout,
+}
+
+impl TextCompare {
+    fn state(&self) -> Arc<TextState> {
+        Arc::clone(&self.state.lock_ignore_poison())
+    }
+}
+
+fn keys_of(view: &CompareView) -> LineKeyOptions {
+    LineKeyOptions {
+        ignore_whitespace: view.ignore_whitespace,
+        ignore_line_endings: view.ignore_line_endings,
+    }
+}
+
+fn not_found(session_id: &str) -> CompareError {
+    CompareError::SessionNotFound {
+        session_id: session_id.to_string(),
+    }
+}
+
+impl Viewer {
+    /// Opens a compare for the window `request.window_label`, watched by `open` (a pull
+    /// records there and stops once it's abandoned) and reported on `watch`, then links
+    /// the window to it, so the window's close frees it like a viewer session. The sides
+    /// open one after the other.
+    pub fn open_compare_for_window(
+        &self,
+        request: &CompareRequest,
+        open: &PendingOpen,
+        watch: &CompareOpenWatch,
+    ) -> Result<CompareOpenResult, CompareError> {
+        let result = self.open_compare(request, open, watch).map_err(|e| settled(open, e))?;
+        let label = &request.window_label;
+        match open.deliver(|| self.register_window_session(label, &result.session_id)) {
+            Ok(()) => Ok(result),
+            Err(abandoned) => {
+                let _ = self.close_session(&result.session_id);
+                Err(why_abandoned(&abandoned))
+            }
+        }
+    }
+
+    fn open_compare(
+        &self,
+        request: &CompareRequest,
+        open: &PendingOpen,
+        watch: &CompareOpenWatch,
+    ) -> Result<CompareOpenResult, CompareError> {
+        let left = self.open_compare_side(
+            CompareSide::Left,
+            &request.left_path,
+            &request.left_volume_id,
+            open,
+            watch,
+        )?;
+        let right = self.open_compare_side(
+            CompareSide::Right,
+            &request.right_path,
+            &request.right_volume_id,
+            open,
+            watch,
+        )?;
+        let kind = match request.mode {
+            CompareMode::Bytes => CompareKind::Bytes,
+            CompareMode::Auto if is_binary(CompareSide::Left, &left.opened)? => CompareKind::Bytes,
+            CompareMode::Auto if is_binary(CompareSide::Right, &right.opened)? => CompareKind::Bytes,
+            CompareMode::Auto => CompareKind::Text,
+        };
+        let id = generate_session_id();
+        let (session, result) = match kind {
+            CompareKind::Text => text_compare(id, left, right, &request.view, open, watch)?,
+            CompareKind::Bytes => byte_compare(id, left, right, open, watch)?,
+        };
+        self.0.compares.insert(&result.session_id, session);
+        Ok(result)
+    }
+
+    fn open_compare_side(
+        &self,
+        side: CompareSide,
+        path: &str,
+        volume_id: &str,
+        open: &PendingOpen,
+        watch: &CompareOpenWatch,
+    ) -> Result<OpenedSide, CompareError> {
+        open.clear_pull_progress();
+        watch.record(CompareProgress::Opening {
+            side,
+            bytes_done: 0,
+            bytes_total: None,
+        });
+        open_side(self, path, volume_id, open).map_err(|error| CompareError::Side { side, error })
+    }
+
+    /// Up to `count` display rows from `from_row`. A byte compare has none.
+    pub fn compare_rows(&self, session_id: &str, from_row: u32, count: u32) -> Result<CompareRowsChunk, CompareError> {
+        let session = self.0.compares.get(session_id)?;
+        let rows = match &session.text {
+            Some(text) => {
+                let state = text.state();
+                state
+                    .layout
+                    .rows(&text.left, &text.right, from_row, count, state.view.ignore_whitespace)
+            }
+            None => Vec::new(),
+        };
+        Ok(CompareRowsChunk {
+            first_row: from_row,
+            rows,
+        })
+    }
+
+    /// Lays a text compare out again for `view`, diffing again only when an `ignore_*`
+    /// option changed. Stops with `Cancelled` once `cancel` is set or the compare closes.
+    /// A byte compare has no layout, so it answers `SessionNotFound`.
+    pub fn set_compare_view(
+        &self,
+        session_id: &str,
+        view: CompareView,
+        cancel: &AtomicBool,
+    ) -> Result<CompareLayout, CompareError> {
+        let session = self.0.compares.get(session_id)?;
+        let text = session.text.as_ref().ok_or_else(|| not_found(session_id))?;
+        let stopped = || cancel.load(Ordering::Relaxed) || session.closed.load(Ordering::Relaxed);
+        let current = text.state();
+        let ops = if keys_of(&current.view) == keys_of(&view) {
+            Arc::clone(&current.ops)
+        } else {
+            Arc::new(diff_lines(&text.left, &text.right, keys_of(&view)))
+        };
+        if stopped() {
+            return Err(CompareError::Cancelled);
+        }
+        let layout = Layout::build(&text.left, &text.right, &ops, &view);
+        let summary = layout.summary().clone();
+        *text.state.lock_ignore_poison() = Arc::new(TextState { view, ops, layout });
+        Ok(summary)
+    }
+
+    /// At most 64 KiB of `side`'s original bytes from `offset`, through its held handle.
+    pub fn compare_bytes(
+        &self,
+        session_id: &str,
+        side: CompareSide,
+        offset: u64,
+        count: usize,
+    ) -> Result<Vec<u8>, CompareError> {
+        let session = self.0.compares.get(session_id)?;
+        let opened = session.side(side);
+        let available = opened.total_bytes.saturating_sub(offset);
+        let mut buf = vec![0u8; (count.min(COMPARE_BYTES_MAX) as u64).min(available) as usize];
+        let read = opened
+            .source
+            .read_at(offset, &mut buf)
+            .map_err(|error| CompareError::Side { side, error })?;
+        buf.truncate(read);
+        Ok(buf)
+    }
+
+    /// The first row of the next change block after `from_row` (or the nearest before it),
+    /// `None` at either end. A byte compare has none.
+    pub fn find_compare_change(
+        &self,
+        session_id: &str,
+        from_row: u32,
+        forward: bool,
+    ) -> Result<Option<u32>, CompareError> {
+        let session = self.0.compares.get(session_id)?;
+        Ok(session
+            .text
+            .as_ref()
+            .and_then(|text| text.state().layout.find_change(from_row, forward)))
+    }
+
+    /// Frees the compare `session_id`, if it is one: a re-layout still running stops, and
+    /// the sides' temps go once the last read holding the session lets go.
+    pub(crate) fn close_compare(&self, session_id: &str) {
+        if let Some(session) = self.0.compares.remove(session_id) {
+            session.closed.store(true, Ordering::Relaxed);
+        }
+    }
+}
+
+impl CompareSessions {
+    fn insert(&self, session_id: &str, session: CompareSession) {
+        self.0
+            .lock_ignore_poison()
+            .insert(session_id.to_string(), Arc::new(session));
+    }
+
+    fn get(&self, session_id: &str) -> Result<Arc<CompareSession>, CompareError> {
+        self.0
+            .lock_ignore_poison()
+            .get(session_id)
+            .cloned()
+            .ok_or_else(|| not_found(session_id))
+    }
+
+    fn remove(&self, session_id: &str) -> Option<Arc<CompareSession>> {
+        self.0.lock_ignore_poison().remove(session_id)
+    }
+}
+
+/// An open that failed after its window gave up on it answers why the window gave up.
+fn settled(open: &PendingOpen, error: CompareError) -> CompareError {
+    open.abandoned_error()
+        .map_or(error, |abandoned| why_abandoned(&abandoned))
+}
+
+/// An abandoned open's reason (`PendingOpen::abandoned_error`) in the compare's words.
+fn why_abandoned(abandoned: &ViewerError) -> CompareError {
+    match abandoned {
+        ViewerError::StoppedResponding => CompareError::StoppedResponding,
+        _ => CompareError::Cancelled,
+    }
+}
+
+/// Whether `opened`'s head looks binary (`content_kind::looks_binary`).
+fn is_binary(side: CompareSide, opened: &OpenedFile) -> Result<bool, CompareError> {
+    let head = read_head(opened.source.as_ref(), opened.total_bytes, DETECT_HEAD_BYTES)
+        .map_err(|error| CompareError::Side { side, error })?;
+    Ok(looks_binary(&head, detect_from_head(&head)))
+}
+
+fn info(opened: &OpenedFile, text: Option<&TextSide>) -> CompareFileInfo {
+    CompareFileInfo {
+        file_name: opened.file_name.clone(),
+        total_bytes: opened.total_bytes,
+        encoding: text.map(|text| text.encoding),
+    }
+}
+
+fn text_compare(
+    session_id: String,
+    left: OpenedSide,
+    right: OpenedSide,
+    view: &CompareView,
+    open: &PendingOpen,
+    watch: &CompareOpenWatch,
+) -> Result<(CompareSession, CompareOpenResult), CompareError> {
+    // Both caps before either side is read: a refusal shouldn't cost a 50 MiB read first.
+    check_size(CompareSide::Left, left.opened.total_bytes)?;
+    check_size(CompareSide::Right, right.opened.total_bytes)?;
+    let left_text = read_text(CompareSide::Left, &left.opened, open, watch)?;
+    let right_text = read_text(CompareSide::Right, &right.opened, open, watch)?;
+    watch.record(CompareProgress::Diffing);
+    let ops = Arc::new(diff_lines(&left_text, &right_text, keys_of(view)));
+    if open.abandoned_error().is_some() {
+        return Err(CompareError::Cancelled);
+    }
+    let layout = Layout::build(&left_text, &right_text, &ops, view);
+    let result = CompareOpenResult {
+        session_id,
+        kind: CompareKind::Text,
+        left: info(&left.opened, Some(&left_text)),
+        right: info(&right.opened, Some(&right_text)),
+        layout: Some(layout.summary().clone()),
+        bytes: None,
+    };
+    let session = CompareSession {
+        left,
+        right,
+        closed: AtomicBool::new(false),
+        text: Some(TextCompare {
+            left: left_text,
+            right: right_text,
+            state: Mutex::new(Arc::new(TextState {
+                view: view.clone(),
+                ops,
+                layout,
+            })),
+        }),
+    };
+    Ok((session, result))
+}
+
+fn read_text(
+    side: CompareSide,
+    opened: &OpenedFile,
+    open: &PendingOpen,
+    watch: &CompareOpenWatch,
+) -> Result<TextSide, CompareError> {
+    let bytes_total = opened.total_bytes;
+    watch.record(CompareProgress::Reading {
+        side,
+        bytes_done: 0,
+        bytes_total,
+    });
+    read_side(opened, side, &|| open.abandoned_error().is_some(), &mut |bytes_done| {
+        watch.record(CompareProgress::Reading {
+            side,
+            bytes_done,
+            bytes_total,
+        });
+    })
+}
+
+fn byte_compare(
+    session_id: String,
+    left: OpenedSide,
+    right: OpenedSide,
+    open: &PendingOpen,
+    watch: &CompareOpenWatch,
+) -> Result<(CompareSession, CompareOpenResult), CompareError> {
+    let sizes = (left.opened.total_bytes, right.opened.total_bytes);
+    let bytes_total = sizes.0.min(sizes.1);
+    watch.record(CompareProgress::Scanning {
+        bytes_done: 0,
+        bytes_total,
+    });
+    let verdict = byte_verdict(
+        left.opened.source.as_ref(),
+        right.opened.source.as_ref(),
+        sizes,
+        open.abandoned_flag(),
+        &mut |bytes_done| {
+            watch.record(CompareProgress::Scanning {
+                bytes_done,
+                bytes_total,
+            })
+        },
+    )?;
+    let result = CompareOpenResult {
+        session_id,
+        kind: CompareKind::Bytes,
+        left: info(&left.opened, None),
+        right: info(&right.opened, None),
+        layout: None,
+        bytes: Some(verdict),
+    };
+    let session = CompareSession {
+        left,
+        right,
+        closed: AtomicBool::new(false),
+        text: None,
+    };
+    Ok((session, result))
+}
