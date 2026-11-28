@@ -117,9 +117,12 @@ dictionary or a second frame. (All verified against `client/file_sync_client.cpp
 other two: `docs/notes/adb-sendrecv-compression-2026-10-30.md`.
 
 - **The codec is `lz4rip`, and pushes use its ratio profile.** It writes a standard frame (liblz4 and `lz4_flex` read
-  it) about 4–10% smaller than `lz4_flex` on compressible data at 64 KiB and up, for 1–14% more CPU; a push is bound by
-  the USB link, so fewer bytes wins. A pull is decoded at GB/s, so it doesn't change. `lz4_flex` stays as the
-  independent codec the fake adbd and `lz4_test.rs` check against (`testing` only), so the writer never grades itself.
+  it) about 4–10% smaller than `lz4_flex` on compressible data at 64 KiB and up, for 1–14% more CPU (26% on a source
+  tarball). On a Pixel the push speed didn't measurably change either way, because the push compresses inline with the
+  sending and the saved bytes buy back less time than the extra encode costs (2026-11-28, timed with
+  `examples/sendrecv_timing.rs`; numbers in the note). A pull is decoded at GB/s, so it doesn't change. `lz4_flex` stays
+  as the independent codec the fake adbd and `lz4_test.rs` check against (`testing` only), so the writer never grades
+  itself.
 - ❗ **A `DONE` before the frame's end mark is `AdbError::Protocol`**, never a clean end: that's a truncated file, and
   on a stream of unknown length nothing downstream would catch it. The reader is ours because a frame decoder is a
   blocking `Read` that can't resume a partial block over an async socket; `lz4_flex`'s also takes a frame cut at a block
