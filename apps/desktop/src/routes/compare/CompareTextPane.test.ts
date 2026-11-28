@@ -77,11 +77,13 @@ const switchInput = (target: HTMLElement, label: string) =>
   )
 
 describe('CompareTextPane', () => {
-  it('shows both file names with their encodings and the totals', async () => {
+  it('heads each column with its filename and encoding, and shows the totals', async () => {
     const { target, instance } = await mountPane()
 
-    expect(target.querySelector('.compare-toolbar')?.textContent).toContain('left_file.txt')
-    expect(target.querySelector('.compare-toolbar')?.textContent).toContain('Windows-1252')
+    const headers = target.querySelectorAll('.file-header')
+    expect(headers[0]?.textContent).toContain('left_file.txt')
+    expect(headers[1]?.textContent).toContain('right_file.txt')
+    expect(headers[1]?.textContent).toContain('Windows-1252')
     expect(target.querySelector('.compare-status-bar')?.textContent.trim()).toBe('3 changes · +3 · −1')
     await unmount(instance)
   })

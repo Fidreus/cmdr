@@ -14,11 +14,13 @@
      */
     import { tString } from '#lib/intl/messages.svelte.js'
     import { getAppLogger } from '#lib/logging/logger.js'
+    import { tooltip } from '#lib/tooltip/tooltip.js'
     import LiveAnnouncer from '#lib/ui/LiveAnnouncer.svelte'
     import {
         compareFindChange,
         compareSetView,
         DEFAULT_COMPARE_VIEW,
+        type CompareFileInfo,
         type CompareLayout,
         type CompareOpenResult,
         type CompareView,
@@ -28,6 +30,7 @@
     import CompareTextView from './CompareTextView.svelte'
     import CompareToolbar, { type CompareViewOption } from './CompareToolbar.svelte'
     import { compareKeyAction } from './compare-keyboard'
+    import { encodingLabel } from './compare-text'
     import type { CompareTextViewApi } from './compare-text-view-api'
 
     interface Props {
@@ -150,12 +153,18 @@
     }
 </script>
 
+{#snippet fileHeader(side: string, info: CompareFileInfo)}
+    <div class="file-header">
+        <span class="sr-only">{side}</span>
+        <span class="file-name" use:tooltip={{ text: info.fileName, overflowOnly: true }}>{info.fileName}</span>
+        {#if info.encoding !== null}<span class="encoding">{encodingLabel(info.encoding)}</span>{/if}
+    </div>
+{/snippet}
+
 <!-- The window's keys arrive from whichever control has focus, so the wrapper listens for them. -->
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <div class="compare-text-pane" onkeydown={handleKeyDown}>
     <CompareToolbar
-        left={result.left}
-        right={result.right}
         {view}
         hasChanges={(layout?.changes ?? 0) > 0}
         onToggle={handleToggle}
@@ -163,6 +172,11 @@
         onNextChange={() => void goToChange(true)}
     />
     {#if layout}
+        <!-- Each name heads its own column, so which side is which never needs reading twice. -->
+        <div class="file-headers">
+            {@render fileHeader(tString('compare.text.side.left'), result.left)}
+            {@render fileHeader(tString('compare.text.side.right'), result.right)}
+        </div>
         <div class="body">
             <CompareTextView
                 bind:this={textView}
@@ -189,6 +203,40 @@
         min-height: 0;
         background: var(--color-bg-primary);
         color: var(--color-text-primary);
+    }
+
+    .file-headers {
+        display: grid;
+        /* The two columns of the rows below, plus the overview ruler's width. */
+        grid-template-columns: 1fr 1fr calc(12px * var(--font-scale));
+        flex-shrink: 0;
+        border-bottom: 1px solid var(--color-border-subtle);
+        font-size: var(--font-size-sm);
+    }
+
+    .file-header {
+        display: flex;
+        align-items: baseline;
+        gap: var(--spacing-xs);
+        min-width: 0;
+        padding: var(--spacing-xxs) var(--spacing-sm);
+    }
+
+    .file-header + .file-header {
+        border-left: 1px solid var(--color-border-subtle);
+    }
+
+    .file-name {
+        overflow: hidden;
+        font-weight: 600;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .encoding {
+        flex-shrink: 0;
+        color: var(--color-text-secondary);
+        font-size: var(--font-size-xs);
     }
 
     .body {
