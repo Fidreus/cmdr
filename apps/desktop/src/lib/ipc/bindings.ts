@@ -2132,6 +2132,10 @@ export const commands = {
    *  Compresses `source_paths` into a NEW zip at `dest_zip_path` on `dest_volume_id`.
    *  Same events as `copy_between_volumes`. The destination may be LOCAL or REMOTE
    *  (SMB/MTP).
+   *
+   *  `encryption`, when present, encrypts every entry with its password. It is its
+   *  own argument, ❌ never a `VolumeCopyConfig` field: the config is `Debug` and
+   *  rides retry recipes. ❌ Never log it; `CompressEncryption`'s `Debug` redacts.
    */
   compressFiles: (
     sourceVolumeId: string,
@@ -2180,10 +2184,22 @@ export const commands = {
        */
       osJunkFiles?: OsJunkFiles
     } | null,
+    encryption: {
+      // Encrypts every entry with WinZip AES-256. Never empty.
+      password: string
+    } | null,
     initiator: Initiator,
   ) =>
     typedError<WriteOperationStartResult, WriteOperationError>(
-      __TAURI_INVOKE('compress_files', { sourceVolumeId, sourcePaths, destVolumeId, destZipPath, config, initiator }),
+      __TAURI_INVOKE('compress_files', {
+        sourceVolumeId,
+        sourcePaths,
+        destVolumeId,
+        destZipPath,
+        config,
+        encryption,
+        initiator,
+      }),
     ),
   /**
    *  Checks which source items already exist at the destination. Returns conflict details for UI.
