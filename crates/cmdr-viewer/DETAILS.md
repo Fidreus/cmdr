@@ -287,6 +287,13 @@ meets the same holder, and a pull's answer was the generic `Io`. `volume_error.r
 on every route (a zip someone holds open reads the same), and a local `io::Error` of class `InUseByAnotherApp` (Windows
 only) becomes it too (`From<io::Error>`).
 
+A locked container (`VolumeError::NeedsPassword { container, wrong_attempt }`) maps to `ViewerError::NeedsPassword` with
+both fields, on every route: an encrypted zip or 7z entry that has no password yet, or was given a wrong one. It's a
+third surface for the same typed signal a copy (`WriteOperationError::ArchiveNeedsPassword`) and a listing
+(`ListingErrorReason::ArchiveNeedsPassword`) carry, so the viewer window can prompt and retry
+(`apps/desktop/src/routes/viewer/DETAILS.md` § "A file in a locked archive"). ❌ Never fold it into `Archive`'s
+`ArchiveFailureKind`: that's the dead end the window renders without a way in.
+
 `try_open_media` reads through the session's `OpenedFile` in all three, and through `LocalFileSource` for a local path
 too, so there is one classifier call and one place for dimensions.
 

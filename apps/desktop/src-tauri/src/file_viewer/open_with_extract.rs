@@ -286,8 +286,8 @@ impl From<&ViewerError> for OpenWithCopyRefusal {
         match error {
             ViewerError::TooLargeToPreview { cap, .. } => Self::TooLarge { cap: *cap },
             ViewerError::NotEnoughSpace { needed, .. } => Self::NotEnoughSpace { needed: *needed },
+            ViewerError::NeedsPassword { .. } => Self::NeedsPassword,
             ViewerError::Archive { failure, .. } => match failure {
-                ArchiveFailureKind::NeedsPassword => Self::NeedsPassword,
                 ArchiveFailureKind::Unsupported | ArchiveFailureKind::Unreadable => Self::ArchiveUnreadable,
             },
             ViewerError::Io { .. }
