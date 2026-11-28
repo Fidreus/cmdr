@@ -347,8 +347,8 @@ reader and, in `spawn_subtree_extract`, picks the one-pass producer, so `extract
 consumer. `sidecars.rs` never sees the store: `ArchiveIndex::read_sidecar` checks the claimed size
 (`LazySidecar::claimed_size_fits`), opens the entry, and hands the reader to `LazySidecar::read_capped`, which bounds
 the decoder's actual output. So `index → {raw, sidecars, extract, zip, tar, sevenz, compressed, lha, cab, rar}`, each
-parser → `{raw, extract}`, and `sidecars → raw`. Why: `index.rs` used to be the vocabulary floor AND the dispatcher, so these
-five modules sat in one `module-cycles` tangle (#421). A parser or `sidecars` importing from `index` re-welds it.
+parser → `{raw, extract}`, and `sidecars → raw`. Why: `index.rs` used to be the vocabulary floor AND the dispatcher, so
+these five modules sat in one `module-cycles` tangle (#421). A parser or `sidecars` importing from `index` re-welds it.
 
 **Format detection (`format.rs`).** `format_for_name` is the single source of truth (both
 `has_supported_archive_extension` and the FE mirror defer to it). It matches by NAME SUFFIX, longest-first, so `.tar.gz`
@@ -367,11 +367,10 @@ tar takes its compression's check, the same one a single file takes): zip `PK`, 
 `fd 37 7a 58 5a 00`, zstd `28 b5 2f fd`, LZ4 frame `04 22 4d 18`, Unix `compress` `1f 9d`, 7z `37 7a bc af 27 1c`, an
 LZH's method id (`-lh5-`) at offset 2 with its level's size field plausible (`lha_header::starts_an_lha_header`), a
 cabinet's `MSCF` with its zero `reserved1` and major version 1 (`cab_header::starts_a_cab_header`), RAR 5
-`52 61 72 21 1a 07 01 00` or RAR 4 `52 61 72 21 1a 07 00` (RAR 1.4's `RE~^` is not read), and — the one that
-isn't at offset 0 — a plain tar's `ustar` at offset 257, so the confirm reads a 512-byte prefix
-(`ARCHIVE_MAGIC_PREFIX_LEN`). Brotli has no signature, so its confirm DECODES that prefix and accepts it unless the
-decoder calls the bytes invalid (running out of input is fine), capped at 64 KiB of output; a mislabeled `.br` fails
-within a few bytes.
+`52 61 72 21 1a 07 01 00` or RAR 4 `52 61 72 21 1a 07 00` (RAR 1.4's `RE~^` is not read), and — the one that isn't at
+offset 0 — a plain tar's `ustar` at offset 257, so the confirm reads a 512-byte prefix (`ARCHIVE_MAGIC_PREFIX_LEN`).
+Brotli has no signature, so its confirm DECODES that prefix and accepts it unless the decoder calls the bytes invalid
+(running out of input is fine), capped at 64 KiB of output; a mislabeled `.br` fails within a few bytes.
 
 **Codecs — all pure-Rust, all pull-model `Read`, bounded memory (`format.rs::open_decoder`, which a compressed tar
 reaches through `open_tar_decoder`).** gzip → `flate2` (`miniz_oxide`), bzip2 → `bzip2` (pure `libbz2-rs-sys` default,
