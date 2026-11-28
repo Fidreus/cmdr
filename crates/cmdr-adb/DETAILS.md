@@ -116,10 +116,14 @@ dictionary or a second frame. (All verified against `client/file_sync_client.cpp
 `compression_utils.h`, and `file_sync_protocol.h` in AOSP `packages/modules/adb` main, 2026-10-30.) Why LZ4 and not the
 other two: `docs/notes/adb-sendrecv-compression-2026-10-30.md`.
 
+- **The codec is `lz4rip`, and pushes use its ratio profile.** It writes a standard frame (liblz4 and `lz4_flex` read
+  it) about 4–10% smaller than `lz4_flex` on compressible data at 64 KiB and up, for 1–14% more CPU; a push is bound by
+  the USB link, so fewer bytes wins. A pull is decoded at GB/s, so it doesn't change. `lz4_flex` stays as the
+  independent codec the fake adbd and `lz4_test.rs` check against (`testing` only), so the writer never grades itself.
 - ❗ **A `DONE` before the frame's end mark is `AdbError::Protocol`**, never a clean end: that's a truncated file, and
-  on a stream of unknown length nothing downstream would catch it. `lz4_flex`'s `FrameDecoder` takes a frame cut at a
-  block boundary as finished, one of the two reasons the reader is ours (the other: it's a blocking `Read` that can't
-  resume a partial block over an async socket).
+  on a stream of unknown length nothing downstream would catch it. The reader is ours because a frame decoder is a
+  blocking `Read` that can't resume a partial block over an async socket; `lz4_flex`'s also takes a frame cut at a block
+  boundary as finished.
 - ❗ **A push owes a whole frame even for an empty file.** adbd's decoder reports `Done` only after the end mark, so a
   `DONE` without one spins its decode loop forever. `Lz4Writer::finish` always emits a header and an end mark.
 - **A compression bomb** (255:1 at best, so one 64 KiB packet decodes to 16 MiB) stays bounded three ways: the size word

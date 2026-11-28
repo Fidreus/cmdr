@@ -19,7 +19,7 @@ workspace = true
 # with this crate's own instead of growing a second, drifting copy.
 #
 # Never enable in a production build.
-testing = ["cmdr-fs/testing"]
+testing = ["cmdr-fs/testing", "dep:lz4_flex"]
 # Exposes `fuzzing`, the entry points the fuzz targets in `fuzz/` (repo root)
 # drive: the sync and shell v2 readers fed from an in-memory script instead of
 # a socket. Never enable in a production build.
@@ -37,15 +37,23 @@ serde = { version = "1", features = ["derive"] }
 # transitively.
 specta = { version = "=2.0.0-rc.24", features = ["derive"] }
 log = "0.4"
-# `sendrecv_v2` compression: the LZ4 block codec and the frame encoder. `src/lz4.rs`
-# reads the frame itself and says why. Already in the graph through `smb2`. Why LZ4
-# over brotli and zstd: `docs/notes/adb-sendrecv-compression-2026-10-30.md`.
-lz4_flex = "0.14.2"
+# `sendrecv_v2` compression: the LZ4 block codec and the frame encoder, whose ratio
+# profile makes pushes smaller (the push link is the bottleneck, not our CPU).
+# `src/lz4.rs` reads the frame itself and says why. Pure Rust, `forbid(unsafe)`, a
+# derivative of `lz4_flex`. Why LZ4 over brotli and zstd:
+# `docs/notes/adb-sendrecv-compression-2026-10-30.md`.
+lz4rip = "0.12.10"
 # The frame format's header, block, and content checksums. Already in the graph
-# through `lz4_flex`, which doesn't expose its own use of it. At least 2.1.3: before
+# through `lz4rip`, which doesn't expose its own use of it. At least 2.1.3: before
 # it, `XxHash32::finish` added the length with a plain `+`, which panics in an
 # overflow-checked build (the `adb_lz4` fuzz finding; `lz4_test.rs` holds the input).
 twox-hash = { version = "2.1.5", default-features = false, features = ["xxhash32"] }
+# A second, independent LZ4 codec, so the fixtures and tests never let `lz4rip`
+# grade itself: the fake adbd (`testing/server.rs`) decodes pushes with it, and
+# `lz4_test.rs` reads frames it writes and has it read ours. `testing` only, so a
+# shipped build doesn't link it; until `smb2` moves to `lz4rip`, it's in the graph
+# through `smb2` anyway.
+lz4_flex = { version = "0.14.2", optional = true }
 # The backend's own async surface. `net` is the whole transport (the ADB server
 # is a TCP socket on loopback, nothing else), `process` starts an absent server
 # through the platform `adb` binary once, and the rest is what `cmdr-sftp` takes:

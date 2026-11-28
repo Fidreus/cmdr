@@ -2248,6 +2248,30 @@
       "url": "https://github.com/pseitz/lz4_flex"
     },
     {
+      "name": "lz4rip",
+      "version": "0.12.10",
+      "license": "MIT",
+      "url": "https://github.com/paddor/lz4rip"
+    },
+    {
+      "name": "lz4rip-core",
+      "version": "0.7.0",
+      "license": "MIT",
+      "url": "https://github.com/paddor/lz4rip"
+    },
+    {
+      "name": "lz4rip-decode",
+      "version": "0.11.4",
+      "license": "MIT",
+      "url": "https://github.com/paddor/lz4rip"
+    },
+    {
+      "name": "lz4rip-encode",
+      "version": "0.10.19",
+      "license": "MIT",
+      "url": "https://github.com/paddor/lz4rip"
+    },
+    {
       "name": "lzma-rs",
       "version": "0.3.0",
       "license": "MIT",

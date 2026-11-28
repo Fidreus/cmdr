@@ -8,10 +8,14 @@
 //! `lz4` 1.10.0 CLI writes the same shape with `-B4 -BD --no-frame-crc`, which is
 //! where `testing/liblz4_frame.bin` comes from.
 //!
-//! The reader is ours for two reasons: the socket is async while
-//! `lz4_flex::frame::FrameDecoder` is a blocking `Read` that can't resume a partial
-//! block, and that decoder reads a frame cut off at a block boundary as a clean end,
-//! which would land a short file as a good one.
+//! The reader is ours because the socket is async while `lz4rip::frame::FrameDecoder`
+//! is a blocking `Read` that can't resume a partial block. It also has to refuse a
+//! frame cut off at a block boundary, which would otherwise land a short file as a
+//! good one; `lz4_flex`'s decoder, for one, reads that as a clean end.
+//!
+//! The codec is `lz4rip` (blocks both ways, plus the frame encoder in its ratio
+//! profile). The tests and the fake adbd check it against `lz4_flex` and liblz4, so
+//! it never grades itself.
 //!
 //! ❗ The device chooses every byte here. The block size word is capped by the
 //! frame's own declared maximum, itself at most the format's 4 MiB, before any of
@@ -22,8 +26,8 @@
 use std::hash::Hasher;
 use std::io::Write;
 
-use lz4_flex::block::{decompress_into, decompress_into_with_dict};
-use lz4_flex::frame::{BlockMode, BlockSize, FrameEncoder, FrameInfo};
+use lz4rip::block::{decompress_into, decompress_into_with_dict};
+use lz4rip::frame::{BlockMode, BlockSize, FrameEncoder, FrameInfo};
 use twox_hash::XxHash32;
 
 use crate::errors::AdbError;
@@ -303,6 +307,11 @@ impl Lz4Reader {
 
 /// Encodes one frame the way adbd's own client does: linked blocks of 64 KiB, no
 /// checksums.
+///
+/// In `lz4rip`'s ratio profile: a standard frame any LZ4 decoder reads, ~4–10%
+/// smaller than `lz4_flex` on compressible data for ~1–14% more CPU. The
+/// push is bound by the USB link (~200–300 MB/s), not by compressing, so fewer
+/// bytes is the faster push.
 pub(crate) struct Lz4Writer {
     encoder: FrameEncoder<Vec<u8>>,
 }
@@ -313,7 +322,7 @@ impl Lz4Writer {
             .block_size(BlockSize::Max64KB)
             .block_mode(BlockMode::Linked);
         Self {
-            encoder: FrameEncoder::with_frame_info(info, Vec::new()),
+            encoder: FrameEncoder::with_frame_info(info, Vec::new()).ratio_profile(),
         }
     }
 

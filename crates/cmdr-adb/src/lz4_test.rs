@@ -1,3 +1,7 @@
+use std::io::Read;
+
+// `lz4_flex`, a codec independent of the `lz4rip` under test, writes the frames the
+// reader tests decode and reads back what the writer makes.
 use lz4_flex::frame::{BlockMode, BlockSize, FrameEncoder, FrameInfo};
 
 use super::*;
@@ -286,4 +290,56 @@ fn an_empty_file_is_still_a_whole_frame() {
     let wire = Lz4Writer::new().finish().unwrap();
     assert!(!wire.is_empty(), "adbd spins on a DONE that no end mark preceded");
     assert_eq!(decode(&wire, 64).unwrap(), b"");
+}
+
+/// Source text: compressible the way real pushes are, with matches at every distance.
+fn source_text() -> Vec<u8> {
+    [
+        include_bytes!("sync.rs").as_slice(),
+        include_bytes!("shell.rs"),
+        include_bytes!("lz4.rs"),
+        include_bytes!("server.rs"),
+        include_bytes!("devices.rs"),
+    ]
+    .concat()
+}
+
+fn decoded_by_lz4_flex(wire: &[u8]) -> Vec<u8> {
+    let mut plain = Vec::new();
+    lz4_flex::frame::FrameDecoder::new(wire)
+        .read_to_end(&mut plain)
+        .unwrap();
+    plain
+}
+
+// adbd decodes our pushes with liblz4, so what the writer makes has to read back
+// through an independent decoder too. (liblz4 itself read these by hand, 2026-11-28:
+// `docs/notes/adb-sendrecv-compression-2026-10-30.md`.)
+#[test]
+fn what_the_writer_makes_decodes_with_another_codec() {
+    for data in [
+        source_text(),
+        sample(MAX_DATA_CHUNK * 5),
+        incompressible(MAX_DATA_CHUNK * 2),
+        Vec::new(),
+    ] {
+        assert_eq!(decoded_by_lz4_flex(&written(&data)), data, "{} bytes", data.len());
+    }
+}
+
+// The ratio profile is the reason for `lz4rip`: smaller pushes over a link-bound
+// transfer. Against `lz4_flex`'s (default-profile) encoder with the same frame
+// settings, so this fails if the profile quietly stops applying.
+#[test]
+fn the_writer_compresses_tighter_than_the_default_profile() {
+    let data = source_text();
+    let info = FrameInfo::new()
+        .block_size(BlockSize::Max64KB)
+        .block_mode(BlockMode::Linked);
+    let default_profile = encode(info, &data).len();
+    let ours = written(&data).len();
+    assert!(
+        ours < default_profile,
+        "ratio profile: {ours} B, default: {default_profile} B"
+    );
 }
