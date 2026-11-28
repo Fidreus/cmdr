@@ -9,6 +9,9 @@ use super::{ArchiveFailureKind, ViewerError};
 /// Maps a `VolumeError` from a materializing read into a typed `ViewerError`.
 /// Path-shaped errors keep their twins whatever the source; the rest depend on it.
 ///
+/// A locked container (`NeedsPassword`) keeps what it is and whether a password was just
+/// refused, so the viewer window can prompt and retry, as a copy and a listing do.
+///
 /// The archive family has its own frontend copy under `ViewerError::Archive`, which
 /// the FE renders without inspecting the typed failure or message string. The typed
 /// failure preserves `NotSupported` for non-UI consumers. A portal read and a plain
@@ -26,11 +29,19 @@ pub fn map_volume_error(err: VolumeError, routed: Option<RoutedKind>) -> ViewerE
         VolumeError::FileInUse(_) => ViewerError::FileInUse,
         VolumeError::LinkTargetUnreachable(_) => ViewerError::LinkTargetUnreachable,
         VolumeError::LinkNeedsConsent(_) => ViewerError::LinkNeedsConsent,
+        // Whichever route read it: the container says what's locked, so the viewer
+        // window prompts for that one's password and retries the open.
+        VolumeError::NeedsPassword {
+            container,
+            wrong_attempt,
+        } => ViewerError::NeedsPassword {
+            container,
+            wrong_attempt,
+        },
         other => match routed {
             Some(RoutedKind::Archive | RoutedKind::ArchiveInSnapshot) => ViewerError::Archive {
                 failure: match other {
                     VolumeError::NotSupported => ArchiveFailureKind::Unsupported,
-                    VolumeError::NeedsPassword { .. } => ArchiveFailureKind::NeedsPassword,
                     _ => ArchiveFailureKind::Unreadable,
                 },
                 message: ErrorDetail::of(other),

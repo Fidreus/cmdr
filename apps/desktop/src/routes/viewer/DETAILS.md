@@ -26,8 +26,10 @@ Per-file inventory for the route. Locate symbols via `codegraph_search`; this is
   (`ResizeObserver` width tracker), **`viewer-tail`** (`viewer:file-changed:<sid>` → reload toasts).
 - **`viewer-tail-follow.ts`**: `isScrolledToEnd`, the "parked at the end" test tail follow keys on (§ "Tail mode").
 - **`viewer-indexing-poll.ts`**: `viewer_get_status` poll during line-index build.
-- **`viewer-open-failure.ts`**: `handleOpenFailure`, the copy, Retry flag, and log level for an open that didn't
-  succeed, shared by the three open sites. See § "A read that didn't come back".
+- **`viewer-open-failure.ts`**: `handleOpenFailure`, the copy, Retry flag, unlock request, and log level for an open
+  that didn't succeed, shared by the open sites. See § "A read that didn't come back".
+- **`viewer-unlock.svelte.ts`**: `createViewerUnlock`, the window's password prompt for a file in a locked archive (§ "A
+  file in a locked archive").
 - **`viewer-session-op-failure.ts`**: the copy and log level for a reload, tail toggle, or encoding switch that didn't
   take (§ "Tail mode").
 - **`viewer-keyboard.ts`**: pure key helpers + `createViewerKeyboard`, the keydown router (modifiers, Escape ladder, ⌘A,
@@ -861,26 +863,52 @@ VARIANT (`kind: 'timedOut'`) rather than a flag beside a sentence. Both surfaces
 `asViewerError(e)?.kind`: `viewer-row-fetch.svelte.ts` routes `timedOut` to `deps.onTimeoutError()` and logs everything
 else by kind, and `viewer-open-failure.ts`'s `handleOpenFailure` (all three open sites) maps `timedOut` /
 `stoppedResponding` / `notFound` / `isDirectory` / `tooLargeToPreview` / `archive` / `coldStorage` / the two link kinds
-to their own catalog keys, `fileInUse` to the shared `errors.volume.fileInUse` (with Retry), and falls back to
-`viewer.error.readFailed` for anything else. `timedOut`, `stoppedResponding`, and that fallback set `canRetry`, which
-puts Retry and Cancel under the message: the fallback covers passing trouble (a busy disk, a flaky mount) as often as
-lasting trouble, so offering Retry is honest. Nothing renders the backend's own words. The wider split:
-`docs/guides/error-handling.md`.
+to their own catalog keys, `fileInUse` to the shared `errors.volume.fileInUse` (with Retry), `needsPassword` to the
+shared `errors.volume.needsPassword` / `backupNeedsPassword` (with Retry, plus an `unlock` request: § "A file in a
+locked archive"), and falls back to `viewer.error.readFailed` for anything else. `timedOut`, `stoppedResponding`, and
+that fallback set `canRetry`, which puts Retry and Cancel under the message: the fallback covers passing trouble (a busy
+disk, a flaky mount) as often as lasting trouble, so offering Retry is honest. Nothing renders the backend's own words.
+The wider split: `docs/guides/error-handling.md`.
 
 **Log level follows what the window shows.** An error log counts toward an auto-sent error report, so an outcome the
 window already renders with a way forward logs at warn: a line read that timed out, and an open that failed for an
 environmental reason (`timedOut`, `stoppedResponding`, `notFound`, `isDirectory`, `tooLargeToPreview`, `archive`,
-`fileInUse`, `cancelled`, and `io`, which is what the OS or the source refused). A variant that can't reach an open
-unless our code is wrong (`sessionNotFound`, `outOfRange`, `destinationIsReadOnly`), an open failure that never reached
-the typed path, and a line read that failed for any reason other than `timedOut` (nothing on screen says so) stay at
-error. `logLevelFor` is an exhaustive `switch`, so a new `ViewerError` variant doesn't compile until someone picks its
-side. At error level the handled ones filed reports of their own (ERR-GW3BE, ERR-XV6SN). Pinned by
+`needsPassword`, `fileInUse`, `cancelled`, and `io`, which is what the OS or the source refused). A variant that can't
+reach an open unless our code is wrong (`sessionNotFound`, `outOfRange`, `destinationIsReadOnly`), an open failure that
+never reached the typed path, and a line read that failed for any reason other than `timedOut` (nothing on screen says
+so) stay at error. `logLevelFor` is an exhaustive `switch`, so a new `ViewerError` variant doesn't compile until someone
+picks its side. At error level the handled ones filed reports of their own (ERR-GW3BE, ERR-XV6SN). Pinned by
 `viewer-open-failure.test.ts` and `viewer-scroll.svelte.test.ts` § "a read that didn't come back".
 
 `tooLargeToPreview`'s key is `viewer.error.tooLargeToPreview`, deliberately not named after archives: the preview cap is
 reached by a `.zip` entry, a blob in a repository's virtual `.git` snapshot, and a file on a phone or server, so the
-copy says "from here" and names none of them. `archive` next to it IS archive-only (an encrypted, corrupt, or
-unsupported-codec archive entry), so `viewer.error.archiveUnreadable` keeps its name.
+copy says "from here" and names none of them. `archive` next to it IS archive-only (a corrupt or unsupported-codec
+archive entry), so `viewer.error.archiveUnreadable` keeps its name. A locked entry is never `archive`: it's
+`needsPassword`, below.
+
+## A file in a locked archive
+
+Enter, double-click, or F3 on a file inside a browsed zip or 7z opens the viewer, which pulls the entry into a temp. A
+zip's names are plaintext, so browsing needed no password, and the pull is the first read that meets the encryption: the
+backend answers `ViewerError::NeedsPassword { container, wrongAttempt }` (mapping: `crates/cmdr-viewer/DETAILS.md` § "A
+file read through its volume"). `handleOpenFailure` turns it into an `unlock` request beside the inline message, and
+`+page.svelte`'s `applyOpenFailure` (every open site goes through it) raises `createViewerUnlock`'s prompt, drawn by the
+main window's own `UnlockDialog` inside a `DialogBoundary`.
+
+- **The password goes to the container, not the window.** Submit calls `unlock_container` with the window's volume and
+  path, which resolves to the archive's `ArchiveVolume` and stores the password there, unchecked; then it retries the
+  open. So the panes, a later copy, and "Open with" have it too, until the volume cache forgets the archive
+  (`crates/cmdr-archive/DETAILS.md` § "Password-protected archives").
+- **A wrong archive password comes back from the retry**, as `needsPassword` with `wrongAttempt: true`, and raises the
+  prompt again in its "That didn't work" state. That holds for ZipCrypto's mid-stream CRC refusal too. A repo checks the
+  password first, with the prompt still up, and re-arms it in place.
+- **Cancel closes the prompt and nothing else.** ❌ It never forgets the container's password, unlike the transfer
+  prompt's cancel: the viewer stored nothing new, and wiping a password the panes stored would lock them again. The
+  inline message stays with Retry, which re-runs the open, which prompts again.
+- **Not mirrored into MCP's prompt state** (`notifyArchivePasswordPrompt`): that describes the main window's prompt,
+  which an agent may answer.
+- A header-encrypted 7z prompts at browse time instead (its names are encrypted), so its viewer open finds the password
+  already stored and never reaches this prompt.
 
 ## Fetching a file first (pull progress)
 
