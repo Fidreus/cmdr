@@ -291,17 +291,40 @@ pub(super) fn stream_subtree(
 /// password-verification value (unlike zip AES), so a wrong password isn't caught
 /// up front: it decrypts to garbage that first fails a downstream integrity check
 /// (`ChecksumVerificationFailed`, or `MaybeBadPassword` where the crate detects
-/// it). That's indistinguishable at the crypto layer from genuine corruption — but
-/// when the user just supplied a password, it's overwhelmingly a wrong one, so
-/// surface the typed [`ArchiveError::WrongPassword`] re-prompt rather than a
-/// "damaged archive". With no password supplied, these stay corruption
-/// ([`map_sevenz_err`]).
+/// it), or, in the coder chain `7z a -p` makes (LZMA2 under AES), the LZMA2
+/// decoder's own `InvalidData` on the garbage. That's indistinguishable at the
+/// crypto layer from genuine corruption — but when the user just supplied a
+/// password, it's overwhelmingly a wrong one, so surface the typed
+/// [`ArchiveError::WrongPassword`] re-prompt rather than a "damaged archive". With
+/// no password supplied, these stay corruption ([`map_sevenz_err`]).
 fn map_sevenz_err_pw(err: sevenz_rust2::Error, had_password: bool) -> ArchiveError {
     use sevenz_rust2::Error as E;
-    if had_password && matches!(err, E::ChecksumVerificationFailed | E::MaybeBadPassword(_)) {
+    if had_password
+        && match &err {
+            E::ChecksumVerificationFailed | E::MaybeBadPassword(_) => true,
+            // Only the decoder's refusal: this path also sees the header parse, where a
+            // short read is the byte source's own (a truncated file, a dropped share).
+            E::Io(io, _) => io.kind() == std::io::ErrorKind::InvalidData,
+            _ => false,
+        }
+    {
         return ArchiveError::WrongPassword;
     }
     map_sevenz_err(err)
+}
+
+/// How `lzma-rust2` refuses garbage MID-STREAM, which is what a WRONG key decrypts
+/// an LZMA2 stream under AES to: a bad chunk (`InvalidData`), or a chunk header
+/// claiming more bytes than the decrypted pack holds (`read_exact`'s
+/// `UnexpectedEof`). Asked only on the decode stream, after `parse` already read
+/// the header at the archive's END, so the pack bytes are on disk; and only when a
+/// password was supplied. A byte source that answers a failed read with a short one
+/// instead of an error would read the same way.
+fn garbage_after_decrypt(error: &std::io::Error) -> bool {
+    matches!(
+        error.kind(),
+        std::io::ErrorKind::InvalidData | std::io::ErrorKind::UnexpectedEof
+    )
 }
 
 /// The [`pump_chunks`] error classifier for the 7z stream. A decode read error
@@ -310,9 +333,14 @@ fn map_sevenz_err_pw(err: sevenz_rust2::Error, had_password: bool) -> ArchiveErr
 /// integrity failure mid-stream is typed `WrongPassword` instead of a generic
 /// `Io`. Classifies by the recovered ENUM variant, never message text; a
 /// non-sevenz io error keeps the plain io classification.
+///
+/// Under a supplied password, the LZMA2 decoder's refusal of what a wrong AES key
+/// decrypted to ([`garbage_after_decrypt`]) is `WrongPassword` too; any other io
+/// error keeps its plain classification.
 fn map_stream_err(err: std::io::Error, had_password: bool) -> ArchiveError {
     match err.downcast::<sevenz_rust2::Error>() {
         Ok(sevenz_err) => map_sevenz_err_pw(sevenz_err, had_password),
+        Err(io_err) if had_password && garbage_after_decrypt(&io_err) => ArchiveError::WrongPassword,
         Err(io_err) => ArchiveError::from(io_err),
     }
 }
