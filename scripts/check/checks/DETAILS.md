@@ -2855,6 +2855,24 @@ not failed: the default macOS build runs on the system allocator and ships no `l
 build that does. Every text also carries its `Text from:` file into the generated notices, so the next crate to develop
 this ambiguity surfaces as a diff line naming a file rather than as a license count that moved for no visible reason.
 
+**Decision**: the check finds the next crate that needs a pin itself, on every run, before writing anything
+(`desktop-third-party-notices-ambiguity.go`). **Why**: it bit four times (`libmimalloc-sys`, `miniz_oxide`, `rfd`,
+`lz4rip`), each as a CI-only diff whose advice, "regenerate and commit", changes nothing on a Mac. The mechanism, from
+cargo-about 0.9.1's `gather_file_system`: it scans every non-hidden file matching `ignore`'s default type globs, keeps
+ONE file per detected license per crate after a stable sort by (license, confidence), and two files askalono scores
+alike stay in walk order. So for each unpinned shipped crate, `findLicenseAmbiguities` walks its source dir (from
+`manifest_path`) for files matching `cargoAboutScanGlobs` (`ignore`'s `license` type verbatim plus `txt` / `markdown` /
+`rst`) and compares each against the texts cargo-about credited the crate with, by `licenseComparisonKey`: case,
+whitespace, and copyright lines set aside, standing in for askalono's preprocessing. Two or more matches fail the run
+with a paste-ready `licenseClarifications` entry plus computed checksums: one file per distinct copyright holder
+(root-level first), and every other credited text too, since a clarification replaces the crate's scan. Different
+licenses never match, so a dual-licensed `LICENSE-MIT` + `LICENSE-APACHE` passes. Against the 821-crate graph it adds
+about two seconds, flags nothing pinned, and with the pins ignored it reproduces exactly the `miniz_oxide` and `rfd`
+pins (and `lz4rip`'s, against that crate's sources). A duplicate it can't see (a file name outside its globs, or a
+copyright line askalono strips and this doesn't) still reaches CI as a `Text from:` first difference, and
+`findLicenseSourceMismatch` turns that into the same diagnosis and pin, naming whichever covered crate holds the two
+files, instead of the dead-end "regenerate" advice.
+
 **Gotcha**: a clarification REPLACES the crate's declared license expression, so `crateClarification.license` repeats
 that expression verbatim (`miniz_oxide` is `MIT OR Zlib OR Apache-2.0`, not the single `MIT` whose text is pinned).
 Shortening it to the pinned license silently narrows what the in-app Acknowledgements dialog reports. Pinning several
