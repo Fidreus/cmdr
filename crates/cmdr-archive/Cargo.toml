@@ -85,9 +85,21 @@ lzma-rust2 = "0.25.0"
 # no dependencies with these features) carries Unix `compress`'s LZW, whose table
 # caps at 65,536 codes. Its `lha` feature carries LZH's `-lh1-` to `-lh7-`, and
 # `lzx` and `quantum` a cabinet's LZX (window ≤ 2 MiB) and Quantum (≤ 2 MiB).
+# `rar2`, `rar3`, and `rar5` are RAR's decompressors (RAR 5, RAR 2.9–4.x with PPMd,
+# RAR 2.x). Young and breaking in minors, so RAR's use stays behind one seam
+# (`src/read/rar/decode.rs`).
 lz4rip = "0.12.10"
 brotli-decompressor = "6.0.1"
-compcol = { version = "0.8.0", default-features = false, features = ["std", "lzw", "lha", "lzx", "quantum"] }
+compcol = { version = "0.8.0", default-features = false, features = [
+  "std",
+  "lzw",
+  "lha",
+  "lzx",
+  "quantum",
+  "rar2",
+  "rar3",
+  "rar5",
+] }
 # A cabinet's MSZIP: raw deflate per data block, with the 32 KiB history carried
 # from block to block. flate2 can preset that history only on a zlib backend, so
 # the inflate core flate2 already runs on (same version, no new crate) decodes

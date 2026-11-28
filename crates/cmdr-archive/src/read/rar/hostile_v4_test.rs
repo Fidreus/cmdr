@@ -186,8 +186,8 @@ async fn a_solid_member_with_no_group_before_it_reads_corrupt() {
     assert!(is_corrupt(read(&bytes, "notes.txt").await));
 }
 
-/// What this reader can't serve yet lists and refuses typed: a split file, an
-/// encrypted one, a compressed one.
+/// What this reader can't serve lists and refuses typed: a split file, an
+/// encrypted one, and RAR 1.5 data.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn split_encrypted_and_compressed_entries_list_and_refuse_unsupported() {
     let mut split = File4::stored("split.bin", b"head");
@@ -197,6 +197,7 @@ async fn split_encrypted_and_compressed_entries_list_and_refuse_unsupported() {
     locked.tail = vec![1; 8];
     let mut packed = File4::stored("packed.txt", b"x");
     packed.method = 0x33;
+    packed.unp_ver = 15;
     let bytes = Builder4::with_main(0x01 | 0x100)
         .file(&split)
         .file(&locked)

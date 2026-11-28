@@ -92,10 +92,11 @@ pub(super) struct FileHeader {
     pub redirection: Option<Redirection>,
 }
 
-/// The compression information vint, decoded where this milestone needs it.
+/// The compression information vint: the walk reads the method and solid bits,
+/// `decode.rs` the algorithm version and dictionary.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) struct Compression {
-    /// The raw vint, for the decoder (algorithm version, dictionary bits).
+    /// The raw vint.
     pub info: u64,
 }
 

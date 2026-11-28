@@ -7,13 +7,21 @@ The plan for the rest of RAR support (decoding, encryption, multi-volume sets): 
 - **RAR 5 lists** in full: every header type, every extra record, links, modes, times, encryption flags. **RAR 4 lists**
   too: main, file, new-style sub-blocks, and end blocks parsed, the old 0x75–0x79 blocks skipped by size, Unicode names,
   DOS and extended times, Unix symlinks, modes, and encryption flags.
-- **Stored (method 0, RAR 4's `0x30`), unencrypted entries held whole in one volume read**, through `open_read` and the
-  one-pass extract alike, checksum verified. So F3 and copy-out work end to end on a `rar -m0` archive.
-- **Refused typed, before a byte moves** (`read::plan`): compressed data, an encrypted entry, a file split into the next
-  volume, and an entry of unknown size (it lists as 0, so even stored bytes would break that promise) are `Unsupported`;
-  a hard link with no earlier regular file to point at, a solid member with no group to continue, and a stored entry
-  whose packed and unpacked sizes differ are `Corrupt`. To the user, `Unsupported` is the generic "not supported" copy
-  (`volume.rs::to_volume_error` collapses it).
+- **Unencrypted entries held whole in one volume read, stored or compressed**, through `open_read` and the one-pass
+  extract alike, checksum verified: RAR 5, RAR 2.9–4.x (LZ, PPMd, and the standard VM filters), and RAR 2.x. A solid
+  group's FIRST member reads too (it starts the dictionary, so it decodes alone); its later members don't yet.
+- **Refused typed, before a byte moves** (`read::plan`, `decode::codec`): an encrypted entry, a file split into the next
+  volume, a solid group's later member, an entry of unknown size, RAR 7's large-dictionary algorithm, RAR 1.5 data, and
+  an unknown algorithm version are `Unsupported`; a RAR 5 window or a RAR 4 member over its cap is `TooLarge`; a hard
+  link with no earlier regular file to point at, a solid member with no group to continue, and a stored entry whose
+  packed and unpacked sizes differ are `Corrupt`. A decoder that refuses mid-stream is `Corrupt`, or `Unsupported` for a
+  feature compcol lacks (RAR 5's ARM filter, a custom RAR 3 VM program). To the user, `Unsupported` and `TooLarge` are
+  the generic "not supported" copy (`volume.rs::to_volume_error` collapses them).
+- **Unknown size (RAR 5 file flag 0x8) refuses, deliberately**: it lists as 0, and every consumer holds a stream to its
+  listed size (`cmdr-operations`' `source_reads.rs` fails a stream that runs past it, and the one-pass extract declares
+  `StreamLength::Known(size)`), so serving the real bytes would fail every copy as "source changed". Serving them needs
+  an unknown size carried from `RawEntry` through `ArchiveNode` to `StreamLength::Unknown`. libarchive refuses these
+  entries too; they come from `rar -si` (stdin) archives, which are rare.
 - **A header-encrypted archive (`rar -hp`, RAR 4 main flag 0x80) refuses `Unsupported("RAR header encryption")`**, ❌
   not `Encrypted`, until the decryption lands: `Encrypted` maps to `NeedsPassword`, so the pane would prompt, and the
   typed password would loop straight back to the prompt.
@@ -105,15 +113,48 @@ delivers nothing. An entry that recorded no checksum at all has nothing to check
 7693's BLAKE2s, plus the BLAKE2 paper's tree parameters), since the `blake2` crate can't set them; no code is ported,
 and the RFC's `abc` vector plus the `-htb` fixtures pin it.
 
+## Decoding (`decode.rs`)
+
+The only file that imports `compcol` (0.8.0, MIT, `#![forbid(unsafe_code)]`, `no_std`; facts below verified by reading
+its source, 2026-11-28). It picks the decoder, sizes what it may allocate, drives it, and maps its errors.
+
+- **Which decoder**: RAR 5 compression version 0 → `rar5`; version 1 with bit 0x100000 (version-1 dictionary bits over
+  the version-0 algorithm) → `rar5` too; version 1 without it → `Unsupported("RAR 7 large dictionary")`. RAR 4 `UNP_VER`
+  29 and 36 → `rar3`; 20 and 26 → `rar2`; 15 → `Unsupported("RAR 1.5")` (compcol's `rar1` isn't license-clean).
+- **RAR 5 dictionary bits** (the technote counts bits from 1): mask 0x7c00 is N, `128 KiB << N`, at most 15 in version 0
+  (else `Corrupt`); version 1 adds mask 0xf8000's fraction in 32nds, rounded up to a power of two.
+- **Window sizing**: `max(min(dict, 8 MiB), min(dict, next_pow2(unpacked)))`, at least 128 KiB, `TooLarge` over
+  `format::RAR5_WINDOW_LIMIT` (1 GiB). The 8 MiB floor: compcol refuses a filter whose block exceeds half the window,
+  and filter blocks reach 4 MiB, so a smaller window turns a real executable `Corrupt` (`cmdr5_x86` pins it). compcol
+  CLAMPS a larger request silently and allocates eagerly, so the cap is checked before it's constructed.
+- **RAR 3 input is buffered whole** by compcol before it decodes a byte, so `format::RAR3_MAX_BUFFERED_INPUT` (256 MiB)
+  refuses a bigger member `TooLarge` from its header. Its PPMd model is sized by a byte in the stream, up to 256 MiB
+  (about twice that while a reset replaces it), the one allocation we can't cap: the worst case per concurrent RAR 4
+  read is 256 MiB input + ~512 MiB PPMd + the 4 MiB dictionary. An upstream ask for incremental `rar3` input and a PPMd
+  memory knob is a follow-up issue.
+- **The pump** (`Unpacker::unpack`): feeds ≤ 64 KiB of packed bytes, drains ≤ `CHUNK_SIZE` outputs, and requires exactly
+  the declared size (short is `Corrupt`; the decoders never go past it: `rar5`'s constructor size is its only bound, as
+  its `set_output_limit` is a no-op; `rar3` gets `set_output_limit`, `rar2` `with_unpack_size`). Feeding discipline:
+  `rar5` queues ALL input it's given and decodes a block (≤ 16 MiB) only once it's whole, so a new feed goes in only
+  after a call that wrote nothing with the last feed taken; that bounds the queue at one block plus one feed
+  (`decode_test.rs::rar5_is_fed_a_block_at_a_time`). `rar3` decodes on `finish`.
+- **Errors**: compcol's `Unsupported` → `Unsupported`; every other named variant and the `#[non_exhaustive]` `_` arm →
+  `Corrupt`. A damaged byte fails `Corrupt` whether the decoder or the checksum catches it, and a late one (many chunks
+  out) lands no partial file: the copy engine stages every write (`cmdr-operations`'
+  `strategy_sequential_tests.rs::a_late_corrupt_rar_member_lands_no_partial_file`).
+- **Peak memory per read**: the window (or the RAR 3 worst case above) plus one feed, one output chunk, and the bounded
+  channel. Each read owns its decoder, so N concurrent reads hold N windows.
+
 ## Caps
 
 - Entries: `raw::MAX_TREE_NODES` file headers, `TooLarge` past it (`parse_capped` takes a smaller cap in tests).
 - Header size: three-byte vint, so under 2 MiB, which also bounds the read-ahead's one oversized fetch.
 - Every header advances the walk by at least seven bytes, so no header can make it spin.
+- Decoders: the RAR 5 window and RAR 3's buffered input (§ "Decoding").
 
 ## Fixtures
 
-All in `crates/cmdr-archive/test-fixtures/rar/`: 111 archive files forming 97 sets (about 600 KB; each file under 64
+All in `crates/cmdr-archive/test-fixtures/rar/`: 112 archive files forming 98 sets (about 600 KB; each file under 64
 KiB). Fixtures never ship, so their license texts sit beside them in `LICENSES/` instead of in the shipped notices.
 `.gitattributes` there turns off line-ending conversion, since the goldens hash the bytes.
 
@@ -168,7 +209,10 @@ Tools (verified 2026-11-28 on macOS arm64): `lsar`/`unar` 1.10.7 and `7z` (p7zip
   and `_truncated_huff` start with a header of size 0, and `_different_window_size`, `_different_solid_window_size`, and
   `_dirdata` have a broken main header (`rar t`: "Corrupt header is found"). A strict parser refuses them at open, so
   they never reach the decoder; the fuzz targets cover that ground.
-- `rar5_bad_tables` is VALID: RARLAB's `rar` extracts it with a good CRC, while libarchive and `unar` reject it.
+- `rar5_bad_tables` is valid to RARLAB's `rar`, which extracts it with a good CRC, while libarchive, `unar`, and compcol
+  reject it: its bit-length table is oversubscribed (twenty 1-bit codes) and its main table empty. Cmdr reads it
+  `Corrupt`; matching `rar` would mean reproducing how UnRAR builds a table from invalid lengths, which only its source
+  shows. The golden keeps `rar`'s SHA-256.
 - RAR requires the main header right after the signature (after the encryption header in a header-encrypted RAR5).
   libarchive tolerates its absence; the goldens don't (`rar5_redir_overflow`, `rar_endarc_huge`, `rar_newsub_huge`,
   `rar_symlink_huge`, `rar_ppmd_use_after_free{,2}`).
@@ -223,6 +267,9 @@ outputs: `story.txt` (16 KB of English-like text), `test_program.bin` (100 KB of
   `cmdr5_recovery`: `-ma5 -rr`, `notes.txt story.txt`.
 - `cmdr5_volumes.part1`–`3`: `-ma5 -m0 -v20k`, `notes.txt spanning.bin hidden.txt` (`spanning.bin` spans all three).
 - `cmdr5_x86`: `-ma5 -md8m -mce+`, `test_program.bin` (x86 filter forced, 8 MB dictionary).
+- `cmdr5_two_blocks`: `-ma5`, `big_notes.txt` (8,072,146 bytes of `test_user_1 note <i % 977>: alpha|beta` lines from
+  `awk 'BEGIN{srand(7); for(i=0;i<300000;i++) printf "test_user_1 note %d: %s\n", i%977, (rand()<0.02?"alpha":"beta")}'`),
+  which packs to 40 KB in two compressed blocks: the feeding-discipline and late-damage fixture.
 - `cmdr5_links`: `-ma5 -m0 -oh -ol`, `links/aaaa.txt links/hard.txt links/zzzz.txt links/syml.txt` (`hard.txt` a
   hardlink of `aaaa.txt`, `syml.txt` a symlink to it).
 - `cmdr5_names`: `-ma5 -m0`, `abcevil.txt dups/one.txt dups/two.txt` (the base for the name patches).

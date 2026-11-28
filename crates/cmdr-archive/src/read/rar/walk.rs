@@ -309,8 +309,9 @@ fn v5_entry(file: FileHeader, data_start: u64, data_size: u64, split_after: bool
         method: if file.compression.method() == 0 {
             Method::Stored
         } else {
-            Method::Compressed
+            Method::Rar5(file.compression.info)
         },
+        solid: file.compression.solid(),
         solid_orphan: found.solid_orphan(kind, file.compression.solid()),
         encryption: file.encryption.map(Encryption::Rar5),
         split_after,
@@ -337,8 +338,9 @@ fn v4_entry(file: v4::FileHeader, data_start: u64, data_size: u64, zone: &TimeZo
         method: if file.stored {
             Method::Stored
         } else {
-            Method::Compressed
+            Method::Rar4 { unp_ver: file.unp_ver }
         },
+        solid: file.solid,
         solid_orphan: found.solid_orphan(kind, file.solid),
         encryption: file.encryption,
         split_after: file.split_after,

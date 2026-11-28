@@ -1,18 +1,23 @@
-//! Reading RAR entries: what a read can serve ([`plan`]), the stored-data reader
-//! ([`serve`]), and the one-pass subtree producer ([`stream_subtree`]).
+//! Reading RAR entries: what a read can serve ([`plan`]), the reader
+//! ([`serve`]: stored data, or compressed data through `decode.rs`), and the
+//! one-pass subtree producer ([`stream_subtree`]).
 //!
-//! Today a read serves STORED (method 0), unencrypted data held whole in this
-//! volume. Everything else is refused typed before a byte moves: compressed
-//! data, an encrypted entry, and a file split into the next volume are
-//! `Unsupported` until their decoder lands; a hard link with no earlier regular
-//! file to point at and a solid member with no group to continue are `Corrupt`.
+//! A read serves unencrypted data held whole in this volume, stored or
+//! compressed, outside a solid group's later members. Everything else is
+//! refused typed before a byte moves: an encrypted entry, a file split into the
+//! next volume, a solid group's later member, and an entry of unknown size are
+//! `Unsupported`; so are the algorithms `decode.rs` refuses by name, and its caps
+//! are `TooLarge`. A hard link with no earlier regular file to point at, a solid
+//! member with no group to continue, and a stored entry whose sizes disagree are
+//! `Corrupt`.
 
 use super::super::error::ArchiveError;
 use super::super::extract::{SubtreeMember, SubtreeTx};
 use super::super::reader::CHUNK_SIZE;
 use super::super::source::ArchiveByteSource;
 use super::checksum::Verifier;
-use super::entry::{Entry, Kind, Method};
+use super::decode::{self, Codec, Unpacker};
+use super::entry::{Entry, Kind};
 use super::vint::corrupt;
 
 /// What reading one entry streams.
@@ -20,9 +25,9 @@ use super::vint::corrupt;
 pub(super) enum Plan {
     /// A link that extracts to nothing: zero bytes.
     Nothing,
-    /// The stored data of the entry at this index (the entry itself, or a hard
-    /// link's target).
-    Stored(usize),
+    /// The data of the entry at `index` (the entry itself, or a hard link's
+    /// target): stored when `codec` is `None`, else unpacked through it.
+    Data { index: usize, codec: Option<Codec> },
 }
 
 /// What reading the entry at `index` would stream, or the typed reason it can't.
@@ -53,19 +58,23 @@ fn data_plan(entries: &[Entry], index: usize) -> Result<Plan, ArchiveError> {
     if entry.encryption.is_some() {
         return Err(ArchiveError::Unsupported("an encrypted RAR entry".to_string()));
     }
-    if entry.method != Method::Stored {
-        return Err(ArchiveError::Unsupported("a compressed RAR entry".to_string()));
-    }
-    // A stored entry's packed bytes ARE the file, so a size that disagrees is a
-    // lie in the header; refusing it keeps a read from delivering more (or less)
-    // than the listing promised. An unknown size lists as 0, so serving the
-    // packed bytes would break that promise too, until a decoder learns to tell.
-    match entry.size {
-        None => Err(ArchiveError::Unsupported("a RAR entry of unknown size".to_string())),
-        Some(size) if size != entry.packed_size => {
-            Err(corrupt("a stored entry whose packed and unpacked sizes differ"))
-        }
-        Some(_) => Ok(Plan::Stored(index)),
+    // An unknown size lists as 0, and every consumer holds a read to the size
+    // its listing promised (the copy engine fails a stream that runs past it),
+    // so serving the real bytes would break that promise. libarchive refuses
+    // these too.
+    let Some(size) = entry.size else {
+        return Err(ArchiveError::Unsupported("a RAR entry of unknown size".to_string()));
+    };
+    let codec = decode::codec(entry.method, entry.packed_size, size)?;
+    match codec {
+        // A stored entry's packed bytes ARE the file, so a size that disagrees
+        // is a lie in the header; refusing it keeps a read from delivering more
+        // (or less) than the listing promised.
+        None if size != entry.packed_size => Err(corrupt("a stored entry whose packed and unpacked sizes differ")),
+        Some(_) if entry.solid => Err(ArchiveError::Unsupported(
+            "a later member of a RAR solid group".to_string(),
+        )),
+        codec => Ok(Plan::Data { index, codec }),
     }
 }
 
@@ -81,50 +90,85 @@ pub(super) fn serve(
     plan: Plan,
     mut emit: impl FnMut(Vec<u8>) -> bool,
 ) -> Result<bool, ArchiveError> {
-    let Plan::Stored(index) = plan else {
+    let Plan::Data { index, codec } = plan else {
         return Ok(true);
     };
     let entry = entries
         .get(index)
         .ok_or_else(|| corrupt("an entry index out of range"))?;
+    // `plan` refused an unknown size.
+    let size = entry.size.ok_or_else(|| corrupt("an entry of unknown size"))?;
     let mut verifier = Some(Verifier::new(entry.checksums));
-    let mut offset = entry.packed_offset;
-    let mut remaining = entry.packed_size;
-    if remaining == 0 {
+    if size == 0 {
         verifier.take().map_or(Ok(()), Verifier::finish)?;
         return Ok(true);
     }
-    while remaining > 0 {
-        let want = remaining.min(CHUNK_SIZE as u64) as usize;
-        let mut chunk = vec![0u8; want];
-        read_exact_at(source, offset, &mut chunk)?;
-        offset += want as u64;
-        remaining -= want as u64;
+    let mut left = size;
+    let mut verified = |chunk: Vec<u8>| -> Result<bool, ArchiveError> {
+        left = left
+            .checked_sub(chunk.len() as u64)
+            .ok_or_else(|| corrupt("more data than the entry's size"))?;
         if let Some(verifier) = verifier.as_mut() {
             verifier.update(&chunk);
         }
-        if remaining == 0 {
+        if left == 0 {
             verifier.take().map_or(Ok(()), Verifier::finish)?;
         }
-        if !emit(chunk) {
+        Ok(emit(chunk))
+    };
+    let mut packed = Packed {
+        source,
+        offset: entry.packed_offset,
+        remaining: entry.packed_size,
+    };
+    match codec {
+        None => copy_stored(&mut packed, &mut verified),
+        Some(codec) => Unpacker::new(codec, size).unpack(&mut |buf| packed.read(buf), size, &mut verified),
+    }
+}
+
+/// Streams stored data in ≤ [`CHUNK_SIZE`] chunks.
+fn copy_stored(
+    packed: &mut Packed<'_>,
+    emit: &mut dyn FnMut(Vec<u8>) -> Result<bool, ArchiveError>,
+) -> Result<bool, ArchiveError> {
+    while packed.remaining > 0 {
+        let mut chunk = vec![0u8; packed.remaining.min(CHUNK_SIZE as u64) as usize];
+        let mut filled = 0;
+        while filled < chunk.len() {
+            filled += packed.read(&mut chunk[filled..])?;
+        }
+        if !emit(chunk)? {
             return Ok(false);
         }
     }
     Ok(true)
 }
 
-/// Fills `buf` from `offset`, or `Corrupt` when the file ends first (a data
-/// area the header said runs past the end).
-fn read_exact_at(source: &dyn ArchiveByteSource, offset: u64, buf: &mut [u8]) -> Result<(), ArchiveError> {
-    let mut filled = 0;
-    while filled < buf.len() {
-        let n = source.read_at(offset + filled as u64, &mut buf[filled..])?;
+/// An entry's packed data in the archive file, read front to back.
+struct Packed<'a> {
+    source: &'a dyn ArchiveByteSource,
+    offset: u64,
+    remaining: u64,
+}
+
+impl Packed<'_> {
+    /// Fills up to `buf.len()` bytes; `0` only once the data is used up. A file
+    /// that ends first (a data area the header said runs past the end) is
+    /// `Corrupt`.
+    fn read(&mut self, buf: &mut [u8]) -> Result<usize, ArchiveError> {
+        let want = self.remaining.min(buf.len() as u64) as usize;
+        if want == 0 {
+            return Ok(0);
+        }
+        let n = self.source.read_at(self.offset, &mut buf[..want])?;
         if n == 0 {
             return Err(corrupt("an entry's data running past the end of the file"));
         }
-        filled += n;
+        self.offset += n as u64;
+        self.remaining -= n as u64;
+        Ok(n)
     }
-    Ok(())
 }
 
 /// One-pass subtree extract: every member in `wanted` (each paired with the
@@ -132,9 +176,10 @@ fn read_exact_at(source: &dyn ArchiveByteSource, offset: u64, buf: &mut [u8]) ->
 ///
 /// Every member is planned BEFORE the first one is sent, so a subtree holding
 /// one entry this reader can't serve fails typed without writing anything, and
-/// no wanted member is ever skipped. Stored data needs no decoder state, so each
-/// member is a seek and a read; unwanted entries cost nothing. Hard links and
-/// file copies go after the pass, each re-reading its target's stored bytes.
+/// no wanted member is ever skipped. Outside a solid group a member needs no
+/// decoder state from the ones before it, so each is a seek and a read (plus a
+/// decode of its own data); unwanted entries cost nothing. Hard links and file
+/// copies go after the pass, each re-reading its target's data.
 pub(super) fn stream_subtree(
     source: &dyn ArchiveByteSource,
     entries: &[Entry],

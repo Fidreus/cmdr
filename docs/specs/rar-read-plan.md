@@ -81,11 +81,12 @@ plus a follow-up issue for the upstream compcol streaming PR (opening it needs D
 writable like `.zip`, 4 (a) plain file, 5 beside the fixtures only. From review round 1: the PPMd model's up-to-256 MiB
 stays the one documented exception for now, and the same follow-up issue asks compcol for a PPMd memory knob too; the
 unknown-size output ceiling is ratio-based (a multiple of the packed size with a generous floor), M3 picks the numbers
-and documents the why beside the constant. The `sevenz.rs` discarded-prefix cancel gap is a pre-existing bug: M3b fixes
-it in its own commit with a regression test, sharing the fix with RAR where it can. From review round 2, two more
-pre-existing one-pass gaps get the same treatment (own commit, red test first): the copy engine's data pass returns `Ok`
-when the producer ends with planned files never delivered (M2), and the 7z producer delivers the FIRST of two same-named
-entries while the tree and `open_read` serve the later one (M3b).
+and documents the why beside the constant (as built, M3 took the fallback instead: an unknown size refuses, see M3's "As
+built"). The `sevenz.rs` discarded-prefix cancel gap is a pre-existing bug: M3b fixes it in its own commit with a
+regression test, sharing the fix with RAR where it can. From review round 2, two more pre-existing one-pass gaps get the
+same treatment (own commit, red test first): the copy engine's data pass returns `Ok` when the producer ends with
+planned files never delivered (M2), and the 7z producer delivers the FIRST of two same-named entries while the tree and
+`open_read` serve the later one (M3b).
 
 1. **RAR4-era compressed members are buffered whole in RAM** (blocks M3). compcol's `rar3::Decoder` keeps the ENTIRE
    compressed member in memory before it decodes a byte (`decoder.rs`: "the compressed stream is still buffered in full
@@ -212,7 +213,8 @@ entries while the tree and `open_read` serve the later one (M3b).
   `#![forbid(unsafe_code)]`, MSRV 1.95 (we pin 1.100), so `cargo deny` should pass (MIT is allowlisted; confirm by
   running it in M3). Builds for `wasm32` (the browser demo links `cmdr-archive`). 14 GitHub stars, very active, fuzzed
   per decoder, differential-tested against UnRAR 7.23 per its README. Features to enable:
-  `default-features = false, features = ["alloc", "rar2", "rar3", "rar5"]` (`rar3` pulls `ppmd`).
+  `default-features = false, features = ["std", "rar2", "rar3", "rar5"]` (`rar3` pulls `ppmd`; `std` matches the sibling
+  branch's `compcol` line, so a merge only unions feature lists).
 - **API**: `compcol::Decoder::decode(&mut self, input, output) -> (Progress, Status)` and `finish(output)` over
   caller-owned buffers, `set_output_limit`, `reset`. State persists across calls. Fits our pump loop.
 - **rar5**: needs the container's unpacked size (`with_unpack_size_and_window`) and window (`128 KiB << N` from the
@@ -566,15 +568,15 @@ a few minutes. Standard gates.
 
 **Scope**
 
-- Add `compcol` (`default-features = false, features = ["alloc", "rar2", "rar3", "rar5"]`) to `cmdr-archive` and to
+- Add `compcol` (`default-features = false, features = ["std", "rar2", "rar3", "rar5"]`) to `cmdr-archive` and to
   `fuzz/Cargo.toml`'s lock; run `cargo deny check`; regenerate the third-party notices
   (`pnpm check third-party-notices`) and commit them.
 - `rar/decode.rs`: choose the decoder by version (RAR5 compression-info version 0 → `rar5`; RAR4 `UNP_VER` 29/36 →
   `rar3`; 20/26 → `rar2` non-solid only; 15 → `Unsupported("RAR 1.5")`; RAR5 version 1 (RAR 7's large-dictionary
   algorithm) → `Unsupported("RAR 7 large dictionary")` by name, ❌ never `Corrupt`, EXCEPT when compression-info bit
   0x100000 is set: that's version-1 dictionary bits over the version-0 algorithm (technote), so it decodes through
-  `rar5` with the dictionary read the version-1 way (bits 11–15 plus the bits 16–20 fraction, rounded up to a power of
-  two)).
+  `rar5` with the dictionary read the version-1 way (the technote counts bits from 1: N in mask 0x7c00, plus mask
+  0xf8000's fraction in 32nds, rounded up to a power of two)).
 - The decode pump: feed packed bytes in ≤ 64 KiB chunks from the entry's data segments, drain into `CHUNK_SIZE` outputs,
   bound output by the declared unpacked size (the `rar5` constructor's unpack size, since its `set_output_limit` is a
   no-op; `set_output_limit` for `rar3`; `with_unpack_size` for `rar2`), checksum at the end. Build it so M3b can feed a
@@ -637,6 +639,22 @@ and bounded memory; bounded-chunk test; feeding-discipline count; concurrent ind
 a mid-copy `Corrupt` leaves no partial destination; a folder copy of a compressed non-solid archive (one-pass, decodes
 only wanted entries, counted); remote parent via `InMemoryVolume`. Standard gates plus `cargo deny check`, the
 third-party-notices check, and `fuzz-lock-in-step`.
+
+**As built** (2026-11-28; the rar `DETAILS.md` § "Decoding" is canonical):
+
+- 121 entries read byte-identical (79 before), 39 archives copy out whole one-pass; every other entry refuses typed and
+  only as its golden says or because it's encrypted, split, or a solid group's later member (`golden_test.rs` checks
+  each refusal's reason). A solid group's FIRST member decodes alone, so it reads already.
+- Reality versus the plan: **unknown size took the fallback**: it refuses `Unsupported`, no output ceiling. The listing
+  says 0 bytes, and the copy engine holds every stream to its declared length (`source_reads.rs`, and the one-pass
+  extract's `StreamLength::Known(size)`), so streaming the real bytes would fail every copy as "source changed"; serving
+  them needs an unknown size carried to `StreamLength::Unknown` through `RawEntry` and `ArchiveNode` (a follow-up if
+  anyone has `rar -si` archives). **`rar5_bad_tables` refuses `Corrupt`**: its bit-length table is oversubscribed and
+  its main table empty; RARLAB's `rar` decodes it anyway, compcol, libarchive, and `unar` don't, and matching `rar`
+  would take UnRAR's source. Both goldens now say so.
+- `cmdr5_two_blocks` (8 MB in two compressed blocks, 40 KB packed) is the feeding-discipline and late-damage fixture;
+  the pump's feed size is a test hook so a 1 KiB feed shows the decoder holds one block plus one feed.
+- A late `Corrupt` lands nothing in a real copy (`cmdr-operations`' `strategy_sequential_tests.rs`).
 
 **DONE**: every unencrypted, non-solid, single-volume fixture extracts byte-identical to its golden; deps, deny, and
 notices green; branch pushed.
@@ -925,8 +943,9 @@ extractor.
 4. The parser does no I/O of its own; all bytes arrive through `ArchiveByteSource` (local or the parent's `read_range`),
    and sibling volumes open through the parent for a remote parent.
 5. Every header-sized allocation is capped and fails `TooLarge` before allocating: header size, entry count
-   (`MAX_TREE_NODES`), dictionary window, RAR3 buffered input, KDF iterations and distinct derivations, volume count,
-   unknown-size output. The one documented exception is compcol's bitstream-sized PPMd model (≤ ~256 MiB).
+   (`MAX_TREE_NODES`), dictionary window, RAR3 buffered input, KDF iterations and distinct derivations, and volume
+   count; an unknown-size entry is refused outright (`Unsupported`). The one documented exception is compcol's
+   bitstream-sized PPMd model (≤ ~256 MiB).
 6. No compcol type or error escapes `rar/decode.rs`; every current `compcol::Error` variant is named there and the
    `#[non_exhaustive]` `_` arm maps to `Corrupt`.
 7. Every extracted entry is integrity-checked (CRC32, tweaked CRC, or BLAKE2sp); a mismatch or decoder failure is

@@ -42,6 +42,25 @@ const _: () = assert!(XZ_MEMORY_LIMIT_KIB == rc_zip::fsm::XZ_MEMORY_LIMIT_KIB);
 /// time (zstd's frame walk, brotli). A remote source pays a round trip per read,
 /// so this sets how many bytes one costs.
 const DECODER_INPUT_BUFFER: usize = 64 * 1024;
+/// The largest window a RAR 5 decoder may allocate, in bytes: 1 GiB, compcol's own
+/// maximum, so every archive up to `rar -md1g` opens. The decoder allocates (and
+/// zeroes) its window up front, from a few header bits, so without a cap a
+/// hostile header costs that much memory before a byte decodes; and compcol
+/// silently clamps a larger request, which would turn a real archive's long
+/// distances into `Corrupt`. The window is sized down toward the data's unpacked
+/// size first (`rar/decode.rs`), so the cap only bites an archive that really uses
+/// a dictionary over 1 GiB on data over 1 GiB (RAR 7's `-md2g`+), which refuses
+/// `TooLarge`. It's per decoder: N concurrent reads can hold N windows.
+pub(super) const RAR5_WINDOW_LIMIT: u64 = 1 << 30;
+
+/// The most compressed bytes a RAR 2.9–4.x member may have: 256 MiB. compcol's
+/// `rar3` decoder holds the WHOLE compressed member in memory before it decodes a
+/// byte (verified by reading compcol 0.8.0's `rar3/decoder.rs`, 2026-11-28), so
+/// this is the memory it takes. Bigger members refuse `TooLarge`, checked against
+/// the header's packed size before reading. RAR 5, stored members, and RAR 2.x
+/// stream and aren't held to it. Lift it once compcol's `rar3` takes input
+/// incrementally.
+pub(super) const RAR3_MAX_BUFFERED_INPUT: u64 = 256 << 20;
 
 /// Wraps `reader` (the raw archive bytes) in the streaming decoder for `codec`,
 /// yielding the decompressed tar byte stream. `Plain` passes through.

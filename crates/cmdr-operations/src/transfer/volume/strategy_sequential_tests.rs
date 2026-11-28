@@ -751,3 +751,79 @@ async fn a_member_the_producer_never_delivers_fails_the_extract() {
         "nothing at the dropped name"
     );
 }
+
+/// Every regular file under `dir`, recursively, as paths relative to it.
+fn files_under(dir: &Path) -> Vec<PathBuf> {
+    let mut out = Vec::new();
+    let mut pending = vec![dir.to_path_buf()];
+    while let Some(at) = pending.pop() {
+        for entry in std::fs::read_dir(&at).expect("read dir") {
+            let path = entry.expect("entry").path();
+            if path.is_dir() {
+                pending.push(path);
+            } else {
+                out.push(path.strip_prefix(dir).expect("under dir").to_path_buf());
+            }
+        }
+    }
+    out
+}
+
+/// A RAR member whose compressed data is damaged near its end fails AFTER many
+/// chunks went out (the decoder or the CRC finds it late), and the copy lands
+/// nothing: no partial file at the final name, no staging temp left behind.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_late_corrupt_rar_member_lands_no_partial_file() {
+    use cmdr_local::LocalPosixVolume;
+
+    let fixture = Path::new(env!("CARGO_MANIFEST_DIR")).join("../cmdr-archive/test-fixtures/rar/cmdr5_two_blocks.rar");
+    let mut bytes = std::fs::read(fixture).expect("read the fixture");
+    // `big_notes.txt`'s 40,365 packed bytes start at offset 71 (`lsar -L`); this
+    // byte sits in the second of its two blocks, about 8 MB into the output.
+    bytes[71 + 40_000] ^= 0x55;
+    let source_dir = TestDir::new("seq-extract-rar-corrupt-src");
+    let archive = source_dir.join("damaged.rar");
+    std::fs::write(&archive, bytes).expect("write the archive");
+    let source: Arc<dyn Volume> = Arc::new(ArchiveVolume::new(
+        Arc::new(InMemoryVolume::new("parent").with_local_fs_access()),
+        archive.clone(),
+        ArchiveFormat::Rar,
+        VolumeHost::detached(),
+    ));
+    let dest_dir = TestDir::new("seq-extract-rar-corrupt-dest");
+    let dest: Arc<dyn Volume> = Arc::new(LocalPosixVolume::local_folder(
+        "Dest",
+        dest_dir.to_str().expect("dest path"),
+        crate::host::testing::pane_order_host(),
+    ));
+    let engine = TestOperations::new();
+    let state = make_state(&engine);
+
+    let result = copy_single_path(
+        &source,
+        &crate::testing::app_path_of(&archive),
+        Some(true),
+        SourceFileFacts::default(),
+        &dest,
+        &crate::testing::app_path_of(Path::new("/out")),
+        &state,
+        &CreatedPaths::default(),
+        &LeafProgressLedger::silent_source(Arc::clone(&state)),
+        None,
+        WriteStaging::Stage,
+    )
+    .await;
+
+    // `Corrupt` reaches the engine as a source-side I/O error, never retried.
+    assert!(
+        matches!(
+            result,
+            Err(PathedVolumeError {
+                error: VolumeError::IoError { raw_os_error: None, .. },
+                ..
+            })
+        ),
+        "a damaged member fails the copy: {result:?}"
+    );
+    assert_eq!(files_under(&dest_dir), Vec::<PathBuf>::new(), "nothing landed");
+}

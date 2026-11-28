@@ -1,7 +1,8 @@
 //! Test-only RAR 5 and RAR 4 writers for shapes no real tool makes: hostile
 //! headers (an overlong vint, an overrunning extra record, a zero-size header),
 //! archives with thousands of entries, and exact layouts the read-ahead test
-//! counts. They write stored data only; real archives come from
+//! counts. They write stored data (or bytes merely labeled compressed, for a
+//! refusal that comes before any decoding); real archives come from
 //! `test-fixtures/rar/`.
 
 /// Encodes `value` as a minimal vint.
@@ -184,6 +185,10 @@ pub(crate) struct File4<'a> {
     pub ftime: u32,
     /// `0x30` stores; anything above compresses.
     pub method: u8,
+    /// `UNP_VER`: the algorithm compressed data needs.
+    pub unp_ver: u8,
+    /// The `PACK_SIZE` to claim, when it isn't the data's length.
+    pub pack_size: Option<u32>,
     /// The bytes after the name (salt, extended time), already encoded.
     pub tail: Vec<u8>,
 }
@@ -199,6 +204,8 @@ impl<'a> File4<'a> {
             attributes: 0o100_644,
             ftime: DOS_TIME_2024,
             method: 0x30,
+            unp_ver: 29,
+            pack_size: None,
             tail: Vec::new(),
         }
     }
@@ -208,12 +215,12 @@ impl<'a> File4<'a> {
 pub(crate) fn file4_header(file: &File4<'_>) -> Vec<u8> {
     let len = u32::try_from(file.data.len()).expect("a small test file");
     let mut body = Vec::new();
-    body.extend(len.to_le_bytes()); // PACK_SIZE
+    body.extend(file.pack_size.unwrap_or(len).to_le_bytes()); // PACK_SIZE
     body.extend(len.to_le_bytes()); // UNP_SIZE
     body.push(file.host_os);
     body.extend(crc32fast::hash(file.data).to_le_bytes());
     body.extend(file.ftime.to_le_bytes());
-    body.push(29); // UNP_VER
+    body.push(file.unp_ver);
     body.push(file.method);
     body.extend(u16::try_from(file.name.len()).expect("a short name").to_le_bytes());
     body.extend(file.attributes.to_le_bytes());

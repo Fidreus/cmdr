@@ -23,6 +23,7 @@ use super::reader::ArchiveEntryReader;
 use super::source::ArchiveByteSource;
 
 mod checksum;
+mod decode;
 mod entry;
 mod read;
 mod v4;
@@ -30,6 +31,8 @@ mod v5;
 mod vint;
 mod walk;
 
+#[cfg(test)]
+mod decode_test;
 #[cfg(test)]
 mod fixture_patches;
 #[cfg(test)]

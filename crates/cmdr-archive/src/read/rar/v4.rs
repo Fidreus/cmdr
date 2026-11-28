@@ -109,6 +109,8 @@ pub(super) struct FileHeader {
     /// The low nine permission bits, for a Unix host only.
     pub mode: Option<u32>,
     pub stored: bool,
+    /// `UNP_VER`: the algorithm compressed data needs (15, 20, 26, 29, 36).
+    pub unp_ver: u8,
     /// Continues the previous file's dictionary.
     pub solid: bool,
     /// `Some` when the data is encrypted (with its salt, when recorded).
@@ -210,7 +212,7 @@ fn file_header(fields: &mut Fields<'_>, flags: u16) -> Result<(u64, FileHeader),
     let host_os = fields.u8("host OS")?;
     let crc32 = fields.u32("data CRC32")?;
     let ftime = fields.u32("file time")?;
-    let _unp_ver = fields.u8("unpack version")?;
+    let unp_ver = fields.u8("unpack version")?;
     let method = fields.u8("method")?;
     let name_len = usize::from(fields.u16("name size")?);
     let attributes = fields.u32("attributes")?;
@@ -244,6 +246,7 @@ fn file_header(fields: &mut Fields<'_>, flags: u16) -> Result<(u64, FileHeader),
         mtime,
         mode,
         stored: method == METHOD_STORED,
+        unp_ver,
         solid: flags & LHD_SOLID != 0,
         encryption: (flags & LHD_PASSWORD != 0).then_some(Encryption::Rar4 { salt }),
         split_before: flags & LHD_SPLIT_BEFORE != 0,

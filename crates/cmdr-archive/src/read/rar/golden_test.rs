@@ -27,27 +27,6 @@ const HEADER_ENCRYPTED: &[&str] = &[
     "rar_encryption_header.rar",
 ];
 
-/// Fixtures whose every member is stored (`rar -m0`, or the patches made from
-/// one): each regular file in them must read, not merely refuse.
-const ALL_STORED: &[&str] = &[
-    "cmdr4_names.rar",
-    "cmdr4_old_volumes.rar",
-    "cmdr4_stored.rar",
-    "cmdr5_basic.rar",
-    "cmdr5_blake2_stored.rar",
-    "cmdr5_links.rar",
-    "cmdr5_names.rar",
-    "cmdr5_volumes.part1.rar",
-    "patched5_dotdot.rar",
-    "patched5_duplicate.rar",
-    "patched5_hardlink_later.rar",
-    "patched5_hardlink_self.rar",
-    "patched4_dotdot.rar",
-    "patched5_hardlink_to_symlink.rar",
-    "rar.rar",
-    "rar5_stored.rar",
-];
-
 /// Opens a golden's fixture the way the app would, reading RAR 4's DOS times in
 /// UTC, the zone the goldens record them in.
 fn parse(golden: &Golden) -> (Result<ArchiveIndex, ArchiveError>, Arc<dyn ArchiveByteSource>) {
@@ -138,11 +117,11 @@ fn every_rar_fixture_lists_exactly_like_its_golden() {
         failures.len(),
         failures.join("\n")
     );
-    // 63 RAR 5 sets: 46 list, 15 must fail as a whole, and the two
+    // 64 RAR 5 sets: 47 list, 15 must fail as a whole, and the two
     // header-encrypted ones refuse until they decrypt. 34 RAR 4 sets: 26 list,
     // five must fail as a whole, and three are header-encrypted.
     let count = |format: &str| listed.get(format).copied().unwrap_or(0);
-    assert_eq!(count("rar5"), 46, "RAR 5 fixtures listed exactly like their golden");
+    assert_eq!(count("rar5"), 47, "RAR 5 fixtures listed exactly like their golden");
     assert_eq!(count("rar4"), 26, "RAR 4 fixtures listed exactly like their golden");
 }
 
@@ -239,23 +218,90 @@ async fn every_readable_rar_entry_matches_its_golden_and_the_rest_refuse_typed()
                 Err(err) => {
                     let kind = error_kind(&err);
                     let as_golden = want.error.as_deref() == Some(kind);
-                    // Compressed, encrypted, and split entries refuse
-                    // `Unsupported` until their decoder lands; a fixture made
-                    // all-stored has no such entry.
-                    let not_yet = kind == "Unsupported" && !ALL_STORED.contains(&fixture.as_str())
-                        || kind == "Unsupported" && !golden.volumes.is_empty();
+                    // Encrypted, split, and later solid members refuse
+                    // `Unsupported` until their readers land; nothing else may.
+                    let not_yet = kind == "Unsupported" && not_served_yet(&golden, path);
                     assert!(as_golden || not_yet, "{fixture}: {path} refused {err:?}");
                     refused += 1;
                 }
             }
         }
     }
-    // 57 RAR 5 entries and 22 RAR 4 ones today. A floor that only rises: every
-    // entry a later decoder learns to serve moves from `refused` to `verified`.
+    // A floor that only rises: every entry a later reader learns to serve
+    // moves from `refused` to `verified`.
     assert!(
-        verified >= 79,
+        verified >= VERIFIED_FLOOR,
         "read byte-identical: {verified} (refused typed: {refused})"
     );
+}
+
+/// Entries read byte-identical today, RAR 5 and RAR 4 together.
+const VERIFIED_FLOOR: usize = 121;
+
+/// Whether the entry the tree keeps at `path` (or a hard link's target) is one
+/// this reader can't serve yet: encrypted, split into the next volume, or a
+/// solid group's later member.
+fn not_served_yet(golden: &Golden, path: &str) -> bool {
+    let source = fixture_source(&golden.fixture);
+    let (_, parsed) = super::parse_in(source.as_ref(), &TimeZone::UTC).expect("parsed once already");
+    let entries = &parsed.0;
+    let Some(mut index) = entries
+        .iter()
+        .rposition(|e| sanitize_entry_name(&e.name) == SanitizedName::Accepted(path.to_string()))
+    else {
+        return false;
+    };
+    if let super::entry::Kind::HardLink(Some(target)) = entries[index].kind {
+        index = target;
+    }
+    let entry = &entries[index];
+    entry.encryption.is_some() || entry.split_after || entry.solid
+}
+
+/// The one-pass route agrees with single reads on every fixture: a whole-archive
+/// folder copy delivers each servable file byte-identical to its golden, or, when
+/// the archive holds a file it can't serve, fails typed before delivering any.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn every_fixture_copies_out_one_pass_like_its_golden() {
+    let mut copied = 0;
+    for golden in all_goldens() {
+        let fixture = &golden.fixture;
+        let (Ok(index), source) = parse(&golden) else {
+            continue;
+        };
+        let (expected, _) = expected_tree(&golden);
+        let mut all_servable = true;
+        for (path, want) in &expected {
+            if !want.is_dir && !want.is_symlink && index.get(path).is_some() {
+                let read = read_all(&index, Arc::clone(&source), path, golden.password.as_deref()).await;
+                all_servable &= read.is_ok();
+            }
+        }
+        match extract_all(&index, source, "").await {
+            Ok(members) => {
+                assert!(all_servable, "{fixture}: a one-pass copy served what a read refuses");
+                for (path, bytes) in members {
+                    let want = &expected[&path];
+                    if !want.is_symlink {
+                        assert_eq!(
+                            want.sha256.as_deref(),
+                            Some(sha256_hex(&bytes).as_str()),
+                            "{fixture}: {path}"
+                        );
+                    }
+                }
+                copied += 1;
+            }
+            Err(err) => {
+                assert!(!all_servable, "{fixture}: the one-pass copy refused {err:?}");
+                assert!(
+                    !matches!(err, ArchiveError::Io(_) | ArchiveError::NotFound(_)),
+                    "{fixture}: {err:?}"
+                );
+            }
+        }
+    }
+    assert!(copied >= 39, "archives copied out whole: {copied}");
 }
 
 /// The duplicate-name fixture serves the LATER entry, the one the tree keeps,

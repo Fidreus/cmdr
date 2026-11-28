@@ -143,12 +143,58 @@ async fn a_remote_rar4_browses_reads_and_copies_out_through_read_range() {
     );
 }
 
-/// What a RAR can't serve yet reaches the user as the typed refusal, ❌ never a
-/// password prompt or a "damaged" verdict.
+/// `story.txt`'s content in `cmdr5_compressed.rar` and `cmdr4_normal.rar`.
+const STORY_SHA256: &str = "088d90fac452d523cfde86db9188c20dcd6b7a8a48f8156c2aac855570003b08";
+
+/// Compressed members decode through the volume, RAR 5 and RAR 4, from a remote
+/// parent: one at a time, and as a folder copy (the one-pass route).
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn a_compressed_entry_refuses_not_supported_through_the_volume() {
-    let (_parent, volume) = remote(&fixture("cmdr5_compressed.rar")).await;
-    let err = read_all(&volume, "story.txt").await.expect_err("compressed");
+async fn a_remote_compressed_rar_reads_and_copies_out() {
+    for name in ["cmdr5_compressed.rar", "cmdr4_normal.rar"] {
+        let (parent, volume) = remote(&fixture(name)).await;
+        let story = read_all(&volume, "story.txt").await.expect("read");
+        assert_eq!(sha256_hex(&story), STORY_SHA256, "{name}");
+        let copied = extract_all(&volume, "").await;
+        let sums: Vec<(&str, String)> = copied
+            .iter()
+            .map(|(name, bytes)| (name.as_str(), sha256_hex(bytes)))
+            .collect();
+        assert_eq!(
+            sums,
+            [
+                ("story.txt", STORY_SHA256.to_string()),
+                ("notes.txt", NOTES_SHA256.to_string())
+            ],
+            "{name}"
+        );
+        assert!(
+            !parent.read_range_log().is_empty(),
+            "every byte came through the parent"
+        );
+    }
+}
+
+/// The same from a local file (the `pread` path).
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_local_compressed_rar_reads() {
+    let dir = AppTestDir::new("archive-rar-compressed");
+    std::fs::write(dir.native().join("story.rar"), fixture("cmdr5_compressed.rar")).expect("write");
+    let volume = ArchiveVolume::new_at(
+        Arc::new(InMemoryVolume::new("parent").with_local_fs_access()),
+        at(dir.app_path(), "story.rar"),
+        ArchiveFormat::Rar,
+        VolumeHost::detached(),
+    );
+    let story = read_all(&volume, "story.txt").await.expect("read");
+    assert_eq!(sha256_hex(&story), STORY_SHA256);
+}
+
+/// What a RAR can't serve yet (here a solid group's later member) reaches the
+/// user as the typed refusal, ❌ never a password prompt or a "damaged" verdict.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_unservable_entry_refuses_not_supported_through_the_volume() {
+    let (_parent, volume) = remote(&fixture("cmdr5_solid.rar")).await;
+    let err = read_all(&volume, "story.txt").await.expect_err("a solid member");
     assert!(matches!(err, VolumeError::NotSupported), "{err:?}");
 }
 

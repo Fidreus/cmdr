@@ -19,6 +19,8 @@ pub(super) struct Entry {
     /// The packed data's length in this volume.
     pub packed_size: u64,
     pub method: Method,
+    /// Continues the dictionary of the entry with data before it.
+    pub solid: bool,
     /// Solid, with no earlier entry to continue: `Corrupt` on read.
     pub solid_orphan: bool,
     pub encryption: Option<Encryption>,
@@ -53,9 +55,14 @@ pub(super) enum Encryption {
     Rar4 { salt: Option<[u8; 8]> },
 }
 
+/// How an entry's data is packed, raw from its header: `decode.rs` reads which
+/// decoder (and what window) the compressed kinds need.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum Method {
-    /// Method 0: the packed bytes are the file.
+    /// Method 0 (RAR 4's `0x30`): the packed bytes are the file.
     Stored,
-    Compressed,
+    /// RAR 5 compressed data, with the header's compression-information vint.
+    Rar5(u64),
+    /// RAR 4 compressed data, with the header's `UNP_VER` (the algorithm).
+    Rar4 { unp_ver: u8 },
 }
