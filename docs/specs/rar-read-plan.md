@@ -70,6 +70,10 @@ Planner's calls (adapt if the code disagrees, and say so in the report):
 
 ## Decisions David must make (block the noted milestone)
 
+Settled by the lead on 2026-11-28 with the recommended option, all reversible; David may override: 1 (a) cap at 256 MiB
+plus a follow-up issue for the upstream compcol streaming PR (opening it needs David's go), 2 (a) 1 GiB, 3 (a) `.cbz`
+writable like `.zip`, 4 (a) plain file, 5 beside the fixtures only.
+
 1. **RAR4-era compressed members are buffered whole in RAM** (blocks M3). compcol's `rar3::Decoder` keeps the ENTIRE
    compressed member in memory before it decodes a byte (`decoder.rs`: "the compressed stream is still buffered in full
    by `decode`", verified by reading compcol 0.8.0 source, 2026-11-28). A 2 GB compressed RAR4 member costs 2 GB RAM.
