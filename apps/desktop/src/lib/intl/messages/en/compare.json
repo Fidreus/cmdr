@@ -21,11 +21,11 @@
   },
   "compare.window.fallbackTitle": "Compare by content",
   "@compare.window.fallbackTitle": {
-    "description": "Title of the compare window while it's still opening, before both file names are known. Same wording as the Compare by content command, without the ellipsis."
+    "description": "Title of the compare window while it's still opening, before both filenames are known. Same wording as the Compare by content command, without the ellipsis."
   },
   "compare.window.title": "{leftName} ↔ {rightName}",
   "@compare.window.title": {
-    "description": "Title bar text of the compare window once both files are open: the two file names with a two-way arrow between them. Keep the arrow.",
+    "description": "Title bar text of the compare window once both files are open: the two filenames with a two-way arrow between them. Keep the arrow.",
     "placeholders": {
       "leftName": "name of the file shown on the left (e.g. report.txt)",
       "rightName": "name of the file shown on the right (e.g. report-old.txt)"
@@ -146,7 +146,7 @@
   },
   "compare.binary.side.ariaLabel": "{fileName}, {size}",
   "@compare.binary.side.ariaLabel": {
-    "description": "Accessibility label for the header above one file’s bytes in the compare window: the file name and its size.",
+    "description": "Accessibility label for the header above one file’s bytes in the compare window: the filename and its size.",
     "placeholders": {
       "fileName": "name of the file (for example photo.bin)",
       "size": "the file’s size, already formatted with its unit"
@@ -156,17 +156,17 @@
   "@compare.text.view.ariaLabel": {
     "description": "Accessible name of the scrollable area in the compare window that shows two text files side by side, with their differences highlighted. Read by a screen reader when the area takes focus.",
     "placeholders": {
-      "leftName": "file name of the left file (e.g. notes.txt)",
-      "rightName": "file name of the right file (e.g. notes.txt)"
+      "leftName": "filename of the left file (e.g. notes.txt)",
+      "rightName": "filename of the right file (e.g. notes.txt)"
     }
   },
   "compare.text.side.left": "Left",
   "@compare.text.side.left": {
-    "description": "One word naming the left file of the two being compared. Read out before a file name so a screen reader user knows which side it is."
+    "description": "One word naming the left file of the two being compared. Read out before a filename so a screen reader user knows which side it is."
   },
   "compare.text.side.right": "Right",
   "@compare.text.side.right": {
-    "description": "One word naming the right file of the two being compared. Read out before a file name so a screen reader user knows which side it is."
+    "description": "One word naming the right file of the two being compared. Read out before a filename so a screen reader user knows which side it is."
   },
   "compare.text.toolbar.ariaLabel": "Comparison options",
   "@compare.text.toolbar.ariaLabel": {

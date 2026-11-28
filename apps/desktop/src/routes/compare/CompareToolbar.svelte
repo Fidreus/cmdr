@@ -39,7 +39,7 @@
     </span>
 {/snippet}
 
-<div class="compare-toolbar" role="toolbar" aria-label={tString('compare.text.toolbar.ariaLabel')}>
+<div class="compare-toolbar" role="toolbar" data-tauri-drag-region aria-label={tString('compare.text.toolbar.ariaLabel')}>
     <div class="files">
         {@render file(tString('compare.text.side.left'), left)}
         {@render file(tString('compare.text.side.right'), right)}
@@ -88,6 +88,18 @@
         padding: var(--spacing-xs) var(--spacing-sm);
         background: var(--color-bg-secondary);
         border-bottom: 1px solid var(--color-border-strong);
+        flex-shrink: 0;
+        /* The window's title bar: `+layout.svelte` sets the height under an overlay title bar. */
+        min-height: var(--titlebar-height);
+    }
+
+    /* The window buttons sit on this bar under an overlay title bar (`open-compare.ts` places them like the
+       viewer's), so a 72 px gutter keeps them clear. A pseudo-element, since stylelint forbids raw px in
+       `padding`. Elsewhere the OS draws them outside the webview (`app.css` § Window chrome). */
+    :global(:root[data-overlay-title-bar]) .compare-toolbar::before {
+        content: '';
+        display: block;
+        width: 72px;
         flex-shrink: 0;
     }
 

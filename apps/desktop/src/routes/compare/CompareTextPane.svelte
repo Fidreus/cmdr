@@ -73,7 +73,10 @@
     }
 
     function handleToggle(option: CompareViewOption, on: boolean): void {
-        void applyView({ ...view, [option]: on })
+        // A fold's id is the first left line it hides, so an ignore switch, which re-diffs, can make an
+        // old id name a different fold. "Show all lines" keeps the diff, and with it the expansions.
+        const expandedFolds = option === 'showAll' ? view.expandedFolds : []
+        void applyView({ ...view, [option]: on, expandedFolds })
     }
 
     function handleExpandFold(foldId: number): void {

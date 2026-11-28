@@ -154,6 +154,33 @@ describe('CompareTextPane', () => {
     await unmount(instance)
   })
 
+  it('forgets expanded folds when an ignore switch re-diffs, but keeps them for "Show all lines"', async () => {
+    mocks.setView.mockResolvedValue(layout())
+    const { target, instance } = await mountPane()
+
+    target.querySelector<HTMLButtonElement>('.row.fold button')?.click()
+    await vi.waitFor(() => {
+      expect(mocks.setView).toHaveBeenLastCalledWith('session_1', { ...DEFAULT_COMPARE_VIEW, expandedFolds: [9] })
+    })
+    switchInput(target, 'Show all lines')?.click()
+    await vi.waitFor(() => {
+      expect(mocks.setView).toHaveBeenLastCalledWith('session_1', {
+        ...DEFAULT_COMPARE_VIEW,
+        showAll: true,
+        expandedFolds: [9],
+      })
+    })
+    switchInput(target, 'Ignore whitespace')?.click()
+    await vi.waitFor(() => {
+      expect(mocks.setView).toHaveBeenLastCalledWith('session_1', {
+        ...DEFAULT_COMPARE_VIEW,
+        showAll: true,
+        ignoreWhitespace: true,
+      })
+    })
+    await unmount(instance)
+  })
+
   it('drops the answer of a toggle that a newer toggle has overtaken', async () => {
     let releaseFirst: (value: CompareLayout) => void = () => undefined
     mocks.setView

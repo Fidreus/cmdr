@@ -46,4 +46,9 @@
         color: var(--color-text-secondary);
         font-size: var(--font-size-sm);
     }
+
+    .position {
+        margin-left: auto;
+        font-variant-numeric: tabular-nums;
+    }
 </style>

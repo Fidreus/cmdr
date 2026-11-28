@@ -58,6 +58,22 @@
 </script>
 
 <div class="compare-binary">
+    <div class="toolbar" data-tauri-drag-region>
+        {#if firstDifference !== null}
+            <Button variant="secondary" size="mini" onclick={jumpToFirstDifference}>
+                {tString('compare.binary.jumpToFirst')}
+            </Button>
+        {/if}
+        <ToggleGroup
+            semantics="toggles"
+            value={mode}
+            options={modeOptions}
+            ariaLabel={tString('compare.binary.mode.ariaLabel')}
+            onChange={(next) => {
+                mode = next as RawViewMode
+            }}
+        />
+    </div>
     <div class="verdict" role="status">
         {#if identical}
             <span class="verdict-line">{tString('compare.binary.verdict.identical')}</span>
@@ -80,22 +96,6 @@
         {/if}
     </div>
 
-    <div class="toolbar">
-        {#if firstDifference !== null}
-            <Button variant="secondary" size="mini" onclick={jumpToFirstDifference}>
-                {tString('compare.binary.jumpToFirst')}
-            </Button>
-        {/if}
-        <ToggleGroup
-            semantics="toggles"
-            value={mode}
-            options={modeOptions}
-            ariaLabel={tString('compare.binary.mode.ariaLabel')}
-            onChange={(next) => {
-                mode = next as RawViewMode
-            }}
-        />
-    </div>
 
     {#snippet sideName(fileName: string, size: number)}
         <h2
@@ -167,12 +167,30 @@
         font-size: var(--font-size-sm);
     }
 
+    .verdict-line {
+        font-variant-numeric: tabular-nums;
+    }
+
     .toolbar {
         display: flex;
+        flex-shrink: 0;
         align-items: center;
         gap: var(--spacing-md);
         padding: var(--spacing-xs) var(--spacing-md);
-        border-bottom: 1px solid var(--color-border-subtle);
+        background: var(--color-bg-secondary);
+        border-bottom: 1px solid var(--color-border-strong);
+        /* The window's title bar: `+layout.svelte` sets the height under an overlay title bar. */
+        min-height: var(--titlebar-height);
+    }
+
+    /* The window buttons sit on this bar under an overlay title bar (`open-compare.ts` places them like the
+       viewer's), so a 72 px gutter keeps them clear. A pseudo-element, since stylelint forbids raw px in
+       `padding`. Elsewhere the OS draws them outside the webview (`app.css` § Window chrome). */
+    :global(:root[data-overlay-title-bar]) .toolbar::before {
+        content: '';
+        display: block;
+        width: 72px;
+        flex-shrink: 0;
     }
 
     .sides {
