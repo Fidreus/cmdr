@@ -9,10 +9,19 @@ use std::sync::Arc;
 use super::materialize::reap_orphan_temps;
 use super::open_with_copies::SweepPolicy;
 use super::open_with_extract::{
-    OpenWithCopyLaunched, OpenWithCopyRefusal, OpenWithCopyRefused, OpenWithCopySource, RefusedCopy,
+    OpenWithCopyLaunched, OpenWithCopyRefusal, OpenWithCopyRefused, OpenWithCopySource, OpenWithUnlock, RefusedCopy,
     is_open_with_temp_name, launch_paths_in, listing_path_in, reap_open_with_temps_with, sweep_open_with_copies_at,
 };
 use super::{ArchiveFailureKind, ViewerError};
+use cmdr_fs::volume::LockedContainer;
+
+/// A password refusal on an archive: none tried yet, or `wrong_attempt`.
+fn needs_password(wrong_attempt: bool) -> OpenWithCopyRefusal {
+    OpenWithCopyRefusal::NeedsPassword {
+        container: LockedContainer::Archive,
+        wrong_attempt,
+    }
+}
 
 /// Registers a real local-FS "root" volume so the archive route finds a parent.
 fn ensure_root_volume() {
@@ -148,6 +157,54 @@ fn an_oversize_file_in_a_repo_snapshot_is_refused_as_coming_from_the_repo_histor
     cleanup(&repo);
 }
 
+/// The round a locked archive's "Open with" takes: refused with no password, refused as a
+/// wrong attempt after a bad one (which only the retry's read finds out), and copied out once
+/// the right one is in. The prompt's retry re-runs exactly this copy on the parked rows.
+#[test]
+fn a_locked_archive_copies_out_once_its_password_is_in() {
+    use cmdr_archive::test_fixtures::{CryptoFixtureFile, build_aes_zip};
+
+    ensure_root_volume();
+    let src = tempfile::tempdir().expect("src dir");
+    let zip = src.path().join("locked.zip");
+    let content = b"%PDF-1.4 hush".to_vec();
+    let bytes = build_aes_zip(
+        &[CryptoFixtureFile {
+            name: "secret.pdf".to_string(),
+            content: content.clone(),
+            encrypted: true,
+        }],
+        "open sesame",
+        zip::AesMode::Aes256,
+    );
+    std::fs::write(&zip, bytes).expect("write the locked zip");
+    let dir = tempfile::tempdir().expect("open-with dir");
+    let rows = [zip.join("secret.pdf")];
+    let unlock = |password: &str| {
+        tauri::async_runtime::block_on(crate::commands::file_system::unlock_container(
+            "root".to_string(),
+            rows[0].to_string_lossy().into_owned(),
+            password.to_string(),
+            false,
+            uuid::Uuid::new_v4().to_string(),
+        ))
+        .expect("the archive takes a password");
+    };
+
+    let refused = launch_paths_in(&rows, dir.path(), CAP).expect_err("no password yet");
+    assert_eq!(refused.reason, needs_password(false));
+
+    unlock("not it");
+    let refused = launch_paths_in(&rows, dir.path(), CAP).expect_err("a wrong password");
+    assert_eq!(refused.reason, needs_password(true));
+
+    unlock("open sesame");
+    let copies = launch_paths_in(&rows, dir.path(), CAP).expect("the right password copies it out");
+    assert_eq!(copies.len(), 1);
+    assert_ne!(copies[0], rows[0], "the app gets a copy, not the route");
+    assert_eq!(std::fs::read(&copies[0]).expect("read the copy"), content);
+}
+
 /// A password the archive hasn't been given yet is its own refusal: the person can do
 /// something about it (copy it out, which asks for the password), unlike a damaged one.
 #[test]
@@ -171,7 +228,11 @@ fn a_file_in_a_locked_archive_is_refused_as_needing_its_password() {
 
     let refused = launch_paths_in(&[zip.join("secret.pdf")], dir.path(), CAP).expect_err("no password yet");
 
-    assert_eq!(refused.reason, OpenWithCopyRefusal::NeedsPassword);
+    assert_eq!(refused.reason, needs_password(false));
+    assert_eq!(
+        refused.parent_volume_id, "root",
+        "what an unlock names the container by"
+    );
 }
 
 #[test]
@@ -187,10 +248,20 @@ fn every_other_pull_failure_lands_on_a_refusal_the_toast_can_word() {
         ),
         (
             ViewerError::NeedsPassword {
-                container: cmdr_fs::volume::LockedContainer::Archive,
+                container: LockedContainer::Archive,
                 wrong_attempt: true,
             },
-            OpenWithCopyRefusal::NeedsPassword,
+            needs_password(true),
+        ),
+        (
+            ViewerError::NeedsPassword {
+                container: LockedContainer::ResticRepo,
+                wrong_attempt: false,
+            },
+            OpenWithCopyRefusal::NeedsPassword {
+                container: LockedContainer::ResticRepo,
+                wrong_attempt: false,
+            },
         ),
         (
             archive(ArchiveFailureKind::Unsupported),
@@ -216,21 +287,56 @@ fn every_other_pull_failure_lands_on_a_refusal_the_toast_can_word() {
     }
 }
 
+fn refused_in_bundle(reason: OpenWithCopyRefusal) -> RefusedCopy {
+    RefusedCopy {
+        path: PathBuf::from("/Users/test_user_1/bundle.zip/docs/report.pdf"),
+        reason,
+        source: OpenWithCopySource::Archive,
+        parent_volume_id: "root".to_string(),
+        error: ViewerError::IsDirectory,
+    }
+}
+
 #[test]
 fn the_notice_names_the_file_and_the_app_as_the_person_sees_them() {
-    let refused = RefusedCopy {
-        path: PathBuf::from("/Users/me/bundle.zip/docs/report.pdf"),
-        reason: OpenWithCopyRefusal::NeedsPassword,
-        source: OpenWithCopySource::Archive,
-        error: ViewerError::IsDirectory,
-    };
+    let refused = refused_in_bundle(OpenWithCopyRefusal::ArchiveUnreadable);
 
-    let notice = OpenWithCopyRefused::new(&refused, "Preview".to_string());
+    let notice = OpenWithCopyRefused::new(&refused, "Preview".to_string(), None);
 
     assert_eq!(notice.file_name, "report.pdf");
     assert_eq!(notice.app_name, "Preview");
-    assert_eq!(notice.reason, OpenWithCopyRefusal::NeedsPassword);
+    assert_eq!(notice.reason, OpenWithCopyRefusal::ArchiveUnreadable);
     assert_eq!(notice.source, OpenWithCopySource::Archive);
+    assert_eq!(notice.unlock, None);
+}
+
+/// A password refusal carries what the prompt and its retry need: the container's volume,
+/// the locked row, and the parked launch's id. ❌ Never the app: that stays parked in Rust.
+#[test]
+fn a_password_refusal_carries_its_retry() {
+    let refused = refused_in_bundle(needs_password(true));
+
+    let notice = OpenWithCopyRefused::new(&refused, "Preview".to_string(), Some("retry-1".to_string()));
+
+    assert_eq!(notice.reason, needs_password(true));
+    assert_eq!(
+        notice.unlock,
+        Some(OpenWithUnlock {
+            retry_id: "retry-1".to_string(),
+            parent_volume_id: "root".to_string(),
+            path: "/Users/test_user_1/bundle.zip/docs/report.pdf".to_string(),
+        })
+    );
+}
+
+/// Only a password refusal is retried, so no other refusal offers a prompt.
+#[test]
+fn no_other_refusal_offers_a_retry() {
+    let refused = refused_in_bundle(OpenWithCopyRefusal::Unreadable);
+
+    let notice = OpenWithCopyRefused::new(&refused, "Preview".to_string(), Some("retry-1".to_string()));
+
+    assert_eq!(notice.unlock, None);
 }
 
 #[test]

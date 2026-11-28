@@ -1,9 +1,9 @@
 use cmdr_fs::app_path::AppPath;
-use cmdr_fs::volume::{RoutedKind, VolumeError};
+use cmdr_fs::volume::{LockedContainer, RoutedKind, VolumeError};
 
 use super::ReadRefusal;
 use super::{map_volume_error, read_refusal};
-use crate::ViewerError;
+use crate::{ArchiveFailureKind, ViewerError};
 
 const ROUTES: [Option<RoutedKind>; 4] = [
     None,
@@ -99,5 +99,62 @@ fn a_local_file_without_read_permission_opens_as_a_permission_refusal() {
         Some(ViewerError::PermissionDenied {
             refusal: ReadRefusal::FilePermissions
         })
+    );
+}
+
+/// A locked container keeps what an unlock prompt needs, whichever route read it: an
+/// archive entry, a 7z inside a restic snapshot, a repo, or a plain read.
+#[test]
+fn a_locked_container_keeps_its_kind_and_whether_the_last_password_was_rejected() {
+    let routes = [
+        Some(RoutedKind::Archive),
+        Some(RoutedKind::ArchiveInSnapshot),
+        Some(RoutedKind::Restic),
+        Some(RoutedKind::GitPortal),
+        None,
+    ];
+    for routed in routes {
+        for (container, wrong_attempt) in [
+            (LockedContainer::Archive, false),
+            (LockedContainer::Archive, true),
+            (LockedContainer::ResticRepo, false),
+        ] {
+            let mapped = map_volume_error(
+                VolumeError::NeedsPassword {
+                    container,
+                    wrong_attempt,
+                },
+                routed,
+                app("/tmp/cmdr-viewer-test/locked.zip/a.txt"),
+            );
+            assert_eq!(
+                mapped,
+                ViewerError::NeedsPassword {
+                    container,
+                    wrong_attempt
+                },
+                "{routed:?}, {container:?}, {wrong_attempt}"
+            );
+        }
+    }
+}
+
+/// The rest of the archive family still lands on `Archive`, with its typed failure.
+#[test]
+fn an_unsupported_archive_entry_stays_an_archive_failure() {
+    let mapped = map_volume_error(
+        VolumeError::NotSupported,
+        Some(RoutedKind::Archive),
+        app("/tmp/cmdr-viewer-test/a.zip/a.txt"),
+    );
+    assert!(
+        matches!(
+            mapped,
+            ViewerError::Archive {
+                failure: ArchiveFailureKind::Unsupported,
+                ..
+            }
+        ),
+        "got {mapped:?}"
     );
 }

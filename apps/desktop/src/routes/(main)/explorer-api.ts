@@ -12,6 +12,7 @@ import type { QuickLookKeyEventPayload } from '#lib/file-explorer/quick-look/qui
 import type { FileEntry, FriendlyError, TransferOperationType } from '#lib/file-explorer/types.js'
 import type {
   AdoptedOperationData,
+  BrowseUnlockRequest,
   ConfirmOptions,
   ForegroundOperationVerdict,
 } from '#lib/file-explorer/pane/dialogs/dialog-props.js'
@@ -309,6 +310,12 @@ export interface ExplorerAPI {
    */
   foregroundOperation: (operation: AdoptedOperationData) => ForegroundOperationVerdict
   closeConfirmationDialog: () => void
+  /**
+   * Raises the password prompt for a locked container no listing asked about: an "Open with"
+   * on a file inside a locked archive (`open-with-copy-bridge.ts`). Browse mode, so an unlock
+   * runs `retry` and a cancel just closes it.
+   */
+  promptUnlock: (info: BrowseUnlockRequest) => void
   confirmDialog: (
     dialogType: ConfirmDialogType,
     onConflict?: string,

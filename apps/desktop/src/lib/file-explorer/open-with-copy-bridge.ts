@@ -4,8 +4,15 @@
  * A file inside an archive (or a repo's `.git` snapshot, or a restic backup) has no file of its own, so
  * "Open with" copies it out before launching the app. Two backend events become toasts:
  *
- * - `open-with-copy-refused`: the copy couldn't be made (too big, a locked or damaged
- *   archive), so no app opened; without the warning the click would do nothing at all.
+ * - `open-with-copy-refused`: the copy couldn't be made (too big, a damaged archive), so
+ *   no app opened; without the warning the click would do nothing at all. A LOCKED
+ *   container's refusal raises the password prompt instead (the explorer's browse-mode
+ *   unlock flow), whose unlock retries the launch Rust parked for it (`retryOpenWith`); a
+ *   wrong password comes back as a fresh refusal with `wrongAttempt`, which re-raises the
+ *   prompt in its "That didn't work" state. The app and the files stay parked in Rust, so
+ *   the retry names nothing but the refusal's `retryId`. An agent answering the prompt
+ *   over MCP's `unlock` retries too, as browse mode does: the person picked the app, and
+ *   the launch writes only a temp copy.
  * - `open-with-copy-launched`: the app got a read-only copy. Nothing else tells the
  *   person that what they save there won't go back into the original.
  *
@@ -37,25 +44,38 @@ import {
   onOpenWithCopyRefused,
   onOpenWithNoPlainPath,
   onOpenWithNotOnThisMac,
+  retryOpenWith,
 } from '#lib/tauri-commands/index.js'
 import type {
   OpenWithCopyLaunched,
+  OpenWithCopyRefusal,
   OpenWithCopyRefused,
   OpenWithCopySource,
   OpenWithNoPlainPath,
   OpenWithNotOnThisMac,
+  OpenWithUnlock,
 } from '#lib/ipc/bindings.js'
 import { viewShortcut } from './pane/opening/default-app-open'
 import type { MessageKey } from '#lib/intl/keys.gen.js'
+import type { ExplorerAPI } from '../../routes/(main)/explorer-api'
 
 const log = getAppLogger('fileExplorer')
+
+/** Every refusal but a locked container's, which asks for the password instead of a toast. */
+type WordedRefusal = Exclude<OpenWithCopyRefusal, { kind: 'needsPassword' }>
+
+/** A refusal the toast words. */
+type WordedNotice = Omit<OpenWithCopyRefused, 'reason'> & { reason: WordedRefusal }
 
 /** Long enough to read a two-sentence notice that says what to do next. */
 const NOTICE_TIMEOUT_MS = 10_000
 
-/** Mounts all four listeners. Returns their unsubscribe. */
-export async function startOpenWithCopyBridge(): Promise<UnlistenFn> {
-  const unlistenRefused = await onOpenWithCopyRefused(raiseNotice)
+/** Mounts all four listeners. Returns their unsubscribe. `getExplorer` reaches the password
+ *  prompt, read when a refusal lands rather than at mount. */
+export async function startOpenWithCopyBridge(getExplorer: () => ExplorerAPI | undefined): Promise<UnlistenFn> {
+  const unlistenRefused = await onOpenWithCopyRefused((payload) => {
+    handleRefused(payload, getExplorer)
+  })
   const unlistenLaunched = await onOpenWithCopyLaunched(raiseLaunchedNotice)
   const unlistenNotOnThisMac = await onOpenWithNotOnThisMac(raiseNotOnThisMacNotice)
   const unlistenNoPlainPath = await onOpenWithNoPlainPath(raiseNoPlainPathNotice)
@@ -113,7 +133,51 @@ function raiseLaunchedNotice({ fileName, appName, copyCount }: OpenWithCopyLaunc
   )
 }
 
-function raiseNotice(payload: OpenWithCopyRefused): void {
+/** A locked container asks for its password; every other refusal is a toast. */
+function handleRefused(payload: OpenWithCopyRefused, getExplorer: () => ExplorerAPI | undefined): void {
+  const { reason, unlock } = payload
+  if (reason.kind !== 'needsPassword') {
+    raiseNotice({ ...payload, reason })
+    return
+  }
+  const explorer = getExplorer()
+  if (unlock === null || explorer === undefined) {
+    // No row spelling to name the container by, or no explorer to ask in: nothing the
+    // person can act on, so the log is the only place it can go.
+    log.warn('Open with {appName}: the password prompt for {fileName} can’t be raised ({why})', {
+      appName: payload.appName,
+      fileName: payload.fileName,
+      why: unlock === null ? 'no retry' : 'no explorer',
+    })
+    return
+  }
+  log.info('Open with {appName} is waiting on a password ({state}): {path}', {
+    appName: payload.appName,
+    state: reason.wrongAttempt ? 'rejected' : 'first prompt',
+    path: unlock.path,
+  })
+  explorer.promptUnlock({
+    volumeId: unlock.parentVolumeId,
+    path: unlock.path,
+    container: reason.container,
+    wrongAttempt: reason.wrongAttempt,
+    retry: () => {
+      void retryLaunch(unlock)
+    },
+  })
+}
+
+/** Re-runs the parked launch once the password is in. Its outcome comes back as an event. */
+async function retryLaunch({ retryId, path }: OpenWithUnlock): Promise<void> {
+  try {
+    const refusal = await retryOpenWith(retryId)
+    if (refusal !== null) log.warn('Open with retry didn’t start ({reason}): {path}', { reason: refusal.type, path })
+  } catch (err) {
+    log.warn('Open with retry didn’t reach the backend: {error}', { error: err })
+  }
+}
+
+function raiseNotice(payload: WordedNotice): void {
   log.info('Open with {appName} didn’t launch: couldn’t copy {fileName} out ({reason})', {
     appName: payload.appName,
     fileName: payload.fileName,
@@ -126,7 +190,7 @@ function raiseNotice(payload: OpenWithCopyRefused): void {
   })
 }
 
-function noticeText({ fileName, appName, reason, source }: OpenWithCopyRefused): string {
+function noticeText({ fileName, appName, reason, source }: WordedNotice): string {
   switch (reason.kind) {
     case 'tooLarge':
       // The archive reasons below only ever come from an archive; this one can come
@@ -138,8 +202,6 @@ function noticeText({ fileName, appName, reason, source }: OpenWithCopyRefused):
         appName,
         size: formatByteSize(reason.needed),
       })
-    case 'needsPassword':
-      return tString('fileExplorer.openWith.copyRefused.needsPassword', { fileName, appName })
     case 'archiveUnreadable':
       return tString('fileExplorer.openWith.copyRefused.archiveUnreadable', { fileName, appName })
     case 'unreadable':

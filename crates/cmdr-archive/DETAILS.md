@@ -305,8 +305,13 @@ This surfaces on:
   riding `ViewerError::NeedsPassword { container, wrong_attempt }`, so the viewer window raises the SAME `UnlockDialog`
   and, after `unlock_container`, retries the open (`apps/desktop/src/routes/viewer/DETAILS.md` § "A file in a locked
   archive").
+- The "Open with" path (an app picked for a file inside the archive, which needs a copy first) — the pull's
+  `VolumeError::NeedsPassword` becomes `ViewerError::NeedsPassword { container, wrong_attempt }`
+  (`crates/cmdr-viewer/src/volume_error.rs`), then the refusal event's `needsPassword`. The main window raises the same
+  `UnlockDialog` and, on unlock, retries the parked launch. Mechanism:
+  `apps/desktop/src-tauri/src/file_viewer/DETAILS.md` § "Open with on a routed file".
 
-All three are machine-readable.
+All four are machine-readable.
 
 ## Routing and lifecycle (`src/boundary.rs` + `src/boundary_on_parent.rs` + `VolumeManager::resolve`)
 

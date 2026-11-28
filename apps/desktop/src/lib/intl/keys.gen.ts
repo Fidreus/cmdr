@@ -2729,7 +2729,6 @@ export type MessageKey =
   | 'fileExplorer.open.notOnThisMac'
   | 'fileExplorer.open.notOnThisMacWithoutKey'
   | 'fileExplorer.openWith.copyRefused.archiveUnreadable'
-  | 'fileExplorer.openWith.copyRefused.needsPassword'
   | 'fileExplorer.openWith.copyRefused.notEnoughSpace'
   | 'fileExplorer.openWith.copyRefused.tooLarge'
   | 'fileExplorer.openWith.copyRefused.tooLargeInBackup'

@@ -11,7 +11,9 @@
 //! another app" dialog as "Other…" ([`OpenWithTarget`]).
 //!
 //! The launch ([`launch_with`]) is shared: the volume check, the read-only copy for rows only a
-//! route serves, and the toasts that say why nothing launched.
+//! route serves, and the toasts that say why nothing launched. A copy held back by a password
+//! parks its launch (`retry.rs`), and `retry::retry_open_with` runs it again once the main
+//! window's prompt has the password.
 
 use std::path::PathBuf;
 
@@ -21,6 +23,7 @@ use cmdr_fs::log_error::LogError;
 use cmdr_fs::log_private::LogPrivate;
 
 pub(crate) mod platform;
+pub(crate) mod retry;
 
 /// Menu item ID prefix for "Open with" candidate apps. Followed by the app's bundle ID.
 pub const OPEN_WITH_ID_PREFIX: &str = "open-with:";
@@ -92,11 +95,12 @@ pub(crate) fn handle_pick(app: &AppHandle<tauri::Wry>, id: &str) -> bool {
 /// pull streams the file, so it runs off the main thread, and the launch hops back on.
 /// Every other launch stays on the main thread, synchronous, as it always was.
 ///
-/// A pull that can't finish (too big, a locked or damaged archive) launches nothing and
-/// tells the main window why (`OpenWithCopyRefused`), which shows it as a toast. So does
-/// a row on a volume whose paths no other app can open right now, like a direct SMB
-/// share whose macOS mount is gone (`OpenWithNotOnThisMac`): `listing_id` is the pane's
-/// listing the menu went up over, which names that volume.
+/// A pull that can't finish (too big, a damaged archive) launches nothing and tells the main
+/// window why (`OpenWithCopyRefused`), which shows it as a toast; a locked archive's refusal
+/// parks the launch instead, and the main window asks for the password and retries it
+/// (`retry::retry_open_with`). A toast also covers a row on a volume whose paths no other app can
+/// open right now, like a direct SMB share whose macOS mount is gone (`OpenWithNotOnThisMac`):
+/// `listing_id` is the pane's listing the menu went up over, which names that volume.
 ///
 /// On Windows a row whose path has no plain spelling another app reads (`NoPlainPath`) launches
 /// nothing and says so (`OpenWithNoPlainPath`).
@@ -133,6 +137,16 @@ pub(crate) fn launch_with<R: Runtime>(app: &AppHandle<R>, rows: &[String], targe
         log_not_launched(&target, format_args!("a row needs a copy, and the dialog takes none"));
         return;
     };
+    copy_then_launch(app, paths, app_path);
+}
+
+/// Copies the rows only a route serves out to fresh read-only files, then launches the app at
+/// `app_path` on them. The copy streams the file, so it runs off the main thread, and the
+/// launch hops back on. A copy that can't finish launches nothing and tells the main window
+/// why; one held back by a password parks the launch for the prompt's retry.
+pub(super) fn copy_then_launch<R: Runtime>(app: &AppHandle<R>, paths: Vec<PathBuf>, app_path: PathBuf) {
+    use crate::file_viewer::open_with_extract;
+
     let app = app.clone();
     tauri::async_runtime::spawn_blocking(move || {
         let copies = match open_with_extract::launch_paths(&paths) {
@@ -144,7 +158,7 @@ pub(crate) fn launch_with<R: Runtime>(app: &AppHandle<R>, rows: &[String], targe
                     LogPrivate::path(&app_path),
                     LogError(&refused.error)
                 );
-                announce_refused_copy(&app, &refused, &app_path);
+                announce_refused_copy(&app, &refused, paths, &app_path);
                 return;
             }
         };
@@ -216,18 +230,30 @@ fn announce_launch_refused<R: Runtime>(
     }
 }
 
-/// Tells the main window an "Open with" launch didn't happen, and why.
+/// Tells the main window an "Open with" launch didn't happen, and why. A password refusal
+/// first parks the launch (`rows` on the app at `app_path`), so the prompt it raises can retry.
 fn announce_refused_copy<R: Runtime>(
     app: &AppHandle<R>,
     refused: &crate::file_viewer::open_with_extract::RefusedCopy,
+    rows: Vec<PathBuf>,
     app_path: &std::path::Path,
 ) {
-    use crate::file_viewer::open_with_extract::OpenWithCopyRefused;
+    use crate::file_viewer::open_with_extract::{OpenWithCopyRefusal, OpenWithCopyRefused};
+    use retry::{ParkedLaunch, park};
     use tauri_specta::Event;
 
-    if let Err(e) =
-        OpenWithCopyRefused::new(refused, crate::file_system::open_with::app_display_name(app_path)).emit(app)
-    {
+    let retry_id = matches!(refused.reason, OpenWithCopyRefusal::NeedsPassword { .. }).then(|| {
+        park(ParkedLaunch {
+            rows,
+            app_path: app_path.to_path_buf(),
+        })
+    });
+    let notice = OpenWithCopyRefused::new(
+        refused,
+        crate::file_system::open_with::app_display_name(app_path),
+        retry_id,
+    );
+    if let Err(e) = notice.emit(app) {
         log::warn!("Open with: couldn't tell the main window the copy was refused: {e}");
     }
 }

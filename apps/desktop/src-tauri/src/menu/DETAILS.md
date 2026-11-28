@@ -91,6 +91,8 @@ display-only keys, swaps) are the native bar's, so macOS's; the rows themselves 
   the native submenu (`OPEN_WITH_SUBMENU_ID`; `build_pending_open_with_submenu` / `fill_open_with_submenu` are the late
   pair), Windows' the page rows (`page_open_with_submenu`). Each answers the `id → app path` map stashed in
   `MenuState.context.open_with_apps`, so a pick resolves its `open-with:<id>` target without a path in the id.
+  `retry.rs` parks a launch a locked archive held back, and its `retry_open_with` command re-runs it once the main
+  window's password prompt has the password (`../file_viewer/DETAILS.md` § "Open with on a routed file").
 - `page_slots/`: the OS-filled slots of a page-drawn right-click menu, a platform seam: Windows reads and draws "Open
   with", macOS and Linux fill nothing (their menus are native).
 - `share_submenu.rs` (macOS): `build_share_submenu` for the file context menu's `Share` (`SHARE_SUBMENU_ID`), one

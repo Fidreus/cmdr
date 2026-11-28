@@ -379,9 +379,14 @@ logged. A Windows reveal past its 5 s wait stays quiet: Explorer may still show 
 to copy the file out before an app can open it. When that copy can't be made, Rust emits `open-with-copy-refused` with a
 typed reason, and this bridge (mounted in `routes/(main)/window-services.ts`) words it as a warning toast, keyed per
 filename. One message per reason (`fileExplorer.openWith.copyRefused.*`), chosen by an exhaustive switch on
-`reason.kind`, ❌ never by the backend's message. `tooLarge` alone also reads the typed `source`: a file in a repo's
-history gets `tooLargeInRepoHistory`, since "from inside the archive" would be wrong there. When the launch goes ahead,
-`open-with-copy-launched` (first copy's name, copy count, app) becomes an info toast,
+`reason.kind`, ❌ never by the backend's message. `needsPassword` is the exception: no toast, but the explorer's
+password prompt (`ExplorerAPI.promptUnlock`, browse mode), named by the event's `unlock` (the container's volume and the
+locked row). Its unlock calls `retryOpenWith(unlock.retryId)`, which re-runs the launch Rust parked; a wrong password
+comes back as another refusal with `wrongAttempt`, which re-raises the prompt. The bridge reads the explorer through a
+getter when the refusal lands. Since browse mode retries on either answer, an agent answering over MCP's `unlock`
+launches the app too: the person picked it, and the launch writes only a temp copy. `tooLarge` alone also reads the
+typed `source`: a file in a repo's history gets `tooLargeInRepoHistory`, since "from inside the archive" would be wrong
+there. When the launch goes ahead, `open-with-copy-launched` (first copy's name, copy count, app) becomes an info toast,
 `fileExplorer.openWith.readOnlyCopy`: the app got a read-only copy, and what it saves there stays there. A third event,
 `open-with-not-on-this-mac` (the app's name), means no app launched: the row's volume hands out paths no other app can
 open (a phone, a server, a direct SMB share whose macOS mount went away). It becomes an info toast,

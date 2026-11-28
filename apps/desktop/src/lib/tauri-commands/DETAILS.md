@@ -61,7 +61,9 @@ commands, and notable non-obvious placements.
   remove. The matching typed event carries the popup's primary `path` back to the main window.
   `showBreadcrumbContextMenu` rides the same map (its only argument is the eject target now), and both send the
   CANONICAL spelling — ❌ never `toDisplayShortcut`, whose glyphs Rust's converter turns into garbage.
-  `src-tauri/src/menu/DETAILS.md` § "Where a CONTEXT menu's accelerator comes from".
+  `src-tauri/src/menu/DETAILS.md` § "Where a CONTEXT menu's accelerator comes from". `retryOpenWith(retryId)` re-runs an
+  "Open with" launch a locked archive held back, by the id its refusal event carries (`open-with-copy-bridge.ts`); it
+  resolves to its typed refusal, which only reaches a log.
 - **`favorites.ts`**: user-editable switcher favorites: `addFavorite`, `removeFavorite`, `renameFavorite`,
   `reorderFavorites`, plus `stripFavoritePrefix` (recover the bare id from a `fav-…` switcher id). Listing rides
   `listVolumes` / `volumes-changed`; there's no `listFavorites`.
