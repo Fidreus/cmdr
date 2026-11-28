@@ -177,8 +177,9 @@ the reasons; the shape:
   toast can name where the file sits. The archive reasons only ever come from an archive: a portal read that breaks
   off maps to `Io` (`map_volume_error`), so a snapshot lands on `unreadable`. `launch_with` logs it and emits `OpenWithCopyRefused`, which the main
   window's `../../../src/lib/file-explorer/open-with-copy-bridge.ts` shows as a warning toast: the click lands on the native
-  menu, so the frontend hears of it no other way. A locked archive is `ArchiveFailureKind::NeedsPassword`
-  (`map_volume_error`), because copying the file out (F5) asks for the password and fixes it. There's no "preparing"
+  menu, so the frontend hears of it no other way. A locked archive is `ViewerError::NeedsPassword`
+  (`map_volume_error`), worded as "copy it out first", because copying the file out (F5) asks for the password and
+  fixes it, as does viewing it (F3), whose window prompts. There's no "preparing"
   cue while a big pull runs: nothing on the main window fits one without a new progress surface. A failed LAUNCH
   (`open_paths_with`) is still log-only, ordinary rows included.
 - **The app list asks about a stand-in.** `URLsForApplicationsToOpenURL:` answers no apps for a path with nothing at it

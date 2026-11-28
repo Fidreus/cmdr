@@ -287,7 +287,7 @@ needs the password to read its metadata; zip and content-encrypted 7z ignore it 
 `Option<&str>`; the `Volume` trait's read methods are NOT widened with a password param — the password stays internal to
 the backend.
 
-**Typed signal to the frontend — two paths.** `Encrypted` / `WrongPassword` map to
+**Typed signal to the frontend — three paths.** `Encrypted` / `WrongPassword` map to
 `VolumeError::NeedsPassword { container: Archive, wrong_attempt }` (above). The `container` is what lets the frontend
 word the prompt for an archive even when the archive sits inside a restic snapshot, whose path runs through the repo.
 This surfaces on:
@@ -301,8 +301,12 @@ This surfaces on:
   `ListingErrorReason::ArchiveNeedsPassword { container, wrong_attempt }` (NOT the unreadable-archive reason), and
   `crates/cmdr-listing/src/streaming.rs` surfaces it without provider enrichment. The frontend's listing-loader
   intercepts that reason and raises the SAME `UnlockDialog` at browse time; on unlock it re-lists the directory.
+- The VIEW path (Enter, double-click, or F3 on an entry, which the viewer pulls into a temp) for any encrypted archive —
+  riding `ViewerError::NeedsPassword { container, wrong_attempt }`, so the viewer window raises the SAME `UnlockDialog`
+  and, after `unlock_container`, retries the open (`apps/desktop/src/routes/viewer/DETAILS.md` § "A file in a locked
+  archive").
 
-Both are machine-readable.
+All three are machine-readable.
 
 ## Routing and lifecycle (`src/boundary.rs` + `src/boundary_on_parent.rs` + `VolumeManager::resolve`)
 

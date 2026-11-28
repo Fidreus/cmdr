@@ -186,7 +186,10 @@ fn every_other_pull_failure_lands_on_a_refusal_the_toast_can_word() {
             OpenWithCopyRefusal::TooLarge { cap: 5 },
         ),
         (
-            archive(ArchiveFailureKind::NeedsPassword),
+            ViewerError::NeedsPassword {
+                container: cmdr_fs::volume::LockedContainer::Archive,
+                wrong_attempt: true,
+            },
             OpenWithCopyRefusal::NeedsPassword,
         ),
         (

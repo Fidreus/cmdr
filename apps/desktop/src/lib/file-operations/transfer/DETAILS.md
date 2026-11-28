@@ -392,7 +392,8 @@ a password before the read can decrypt. The backend raises a typed `WriteOperati
 `archive_needs_password` carrying the source `path`, the `container` that asked, and a `wrongAttempt` flag; the frontend
 turns that into a prompt-and-retry loop instead of the generic error dialog. A listing that needs the password (a
 header-encrypted archive, a repo's snapshots) raises the same `UnlockDialog` in browse mode, from the listing loader's
-`onNeedsPassword`.
+`onNeedsPassword`. The viewer window draws it too, for a file it opens from a locked archive, with its own small flow
+(`apps/desktop/src/routes/viewer/DETAILS.md` § "A file in a locked archive").
 
 The two containers answer differently, and the backend's typed `VolumeError::NeedsPassword { container }` says which one
 this is (`LockedContainer`, raised by `cmdr-archive` and `cmdr-restic`, carried on both `ListingErrorReason` and

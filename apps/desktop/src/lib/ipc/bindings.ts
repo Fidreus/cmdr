@@ -7994,11 +7994,6 @@ export type ArchiveFailureKind =
   | 'unsupported'
   // The archive entry could not be read for another archive-specific reason.
   | 'unreadable'
-  /**
-   *  The entry is encrypted and the archive hasn't been given its password yet (or
-   *  was given a wrong one).
-   */
-  | 'needsPassword'
 
 /**
  *  Why a name can't be a fresh-ZIP entry, for
@@ -25846,9 +25841,18 @@ export type ViewerError =
   /**
    *  The archive entry can't be previewed. The typed failure kind lets non-UI
    *  consumers distinguish an unsupported feature from corruption without parsing
-   *  the message; the FE still renders one generic archive message.
+   *  the message; the FE still renders one generic archive message. A locked entry
+   *  is never this: it's [`ViewerError::NeedsPassword`].
    */
   | { kind: 'archive'; failure: ArchiveFailureKind; message: string }
+  /**
+   *  The file sits in a password-locked container (an encrypted zip or 7z entry, or a
+   *  restic repo) that hasn't been given its password, or was given a wrong one
+   *  (`wrong_attempt`). Not a fault: the viewer window prompts for the password, hands
+   *  it over through `unlock_container`, and retries the open. `container` picks the
+   *  prompt's words, as it does for a copy's and a listing's prompt.
+   */
+  | { kind: 'needsPassword'; container: LockedContainer; wrongAttempt: boolean }
   /**
    *  The file is archived in cold storage (S3 Glacier Flexible Retrieval or
    *  Deep Archive) and can't be read until someone restores it, so there's

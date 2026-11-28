@@ -30,6 +30,9 @@ pub enum ReadRefusal {
 /// Maps a `VolumeError` from a read of `path` into a typed `ViewerError`.
 /// Path-shaped errors keep their twins whatever the source; the rest depend on it.
 ///
+/// A locked container (`NeedsPassword`) keeps what it is and whether a password was just
+/// refused, so the viewer window can prompt and retry, as a copy and a listing do.
+///
 /// The archive family has its own frontend copy under `ViewerError::Archive`, which
 /// the FE renders without inspecting the typed failure or message string. The typed
 /// failure preserves `NotSupported` for non-UI consumers. A portal read and a plain
@@ -53,11 +56,19 @@ pub fn map_volume_error(err: VolumeError, routed: Option<RoutedKind>, path: &App
             refusal: read_refusal(path.as_str(), path.native_if_any().as_deref()),
         },
         VolumeError::DeviceDisconnected(_) => ViewerError::DeviceDisconnected,
+        // Whichever route read it: the container says what's locked, so the viewer
+        // window prompts for that one's password and retries the open.
+        VolumeError::NeedsPassword {
+            container,
+            wrong_attempt,
+        } => ViewerError::NeedsPassword {
+            container,
+            wrong_attempt,
+        },
         other => match routed {
             Some(RoutedKind::Archive | RoutedKind::ArchiveInSnapshot) => ViewerError::Archive {
                 failure: match other {
                     VolumeError::NotSupported => ArchiveFailureKind::Unsupported,
-                    VolumeError::NeedsPassword { .. } => ArchiveFailureKind::NeedsPassword,
                     _ => ArchiveFailureKind::Unreadable,
                 },
                 message: ErrorDetail::of(other),

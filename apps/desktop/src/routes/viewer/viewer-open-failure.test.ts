@@ -32,7 +32,8 @@ describe('handleOpenFailure log level', () => {
     { kind: 'linkTargetUnreachable' },
     { kind: 'linkNeedsConsent' },
     { kind: 'tooLargeToPreview', size: 2_000_000_000, cap: 1_000_000_000 },
-    { kind: 'archive', failure: 'unreadable', message: 'encrypted entry' },
+    { kind: 'archive', failure: 'unreadable', message: 'damaged entry' },
+    { kind: 'needsPassword', container: 'archive', wrongAttempt: false },
     { kind: 'cancelled' },
     { kind: 'io', message: 'Input/output error (os error 5)' },
     { kind: 'permissionDenied', refusal: 'filePermissions' },
@@ -94,6 +95,30 @@ describe('handleOpenFailure copy', () => {
 
   it('says a folder has nothing to view', () => {
     expect(copyFor({ kind: 'isDirectory' })).toEqual({ message: tString('viewer.error.isDirectory'), canRetry: false })
+  })
+
+  // A double-click on an encrypted zip entry used to land on the generic archive copy, with no way in.
+  it.each([false, true])('asks for an archive password (wrong attempt: %s) and offers Retry', (wrongAttempt) => {
+    expect(copyFor({ kind: 'needsPassword', container: 'archive', wrongAttempt })).toEqual({
+      message: tString('errors.volume.needsPassword'),
+      canRetry: true,
+      unlock: { container: 'archive', wrongAttempt },
+    })
+  })
+
+  it('words a locked backup as a backup', () => {
+    expect(copyFor({ kind: 'needsPassword', container: 'resticRepo', wrongAttempt: false })).toEqual({
+      message: tString('errors.volume.backupNeedsPassword'),
+      canRetry: true,
+      unlock: { container: 'resticRepo', wrongAttempt: false },
+    })
+  })
+
+  it('keeps a damaged archive on the generic archive copy, with no prompt', () => {
+    expect(copyFor({ kind: 'archive', failure: 'unreadable', message: 'bad crc' })).toEqual({
+      message: tString('viewer.error.archiveUnreadable'),
+      canRetry: false,
+    })
   })
 
   // cmdr-reports#110: an SMB sharing violation read as "Couldn't read this file".

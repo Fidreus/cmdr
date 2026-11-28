@@ -43,8 +43,9 @@
     import { createViewerScroll } from './viewer-scroll.svelte'
     import { createTextWidthTracker } from './viewer-text-width.svelte'
     import { createIndexingPoll } from './viewer-indexing-poll'
-    import { handleMediaLoadFailure, handleOpenFailure } from './viewer-open-failure'
+    import { handleMediaLoadFailure, handleOpenFailure, type OpenFailure } from './viewer-open-failure'
     import { initSystemStrings } from '#lib/system-strings.svelte.js'
+    import { createViewerUnlock } from './viewer-unlock.svelte'
     import { createViewerKeyboard, isSearchInputFocused } from './viewer-keyboard'
     import { editSurfaceFor, runViewerContextMenuAction, runViewerEditAction } from './viewer-menu-actions'
     import ViewerMenuBar from './ViewerMenuBar.svelte'
@@ -81,6 +82,7 @@
     import { initializeShortcuts } from '#lib/shortcuts/index.js'
     import { availableMediaKind } from './media-view'
     import ViewerCopyDialogs from './ViewerCopyDialogs.svelte'
+    import UnlockDialog from '#lib/file-operations/transfer/UnlockDialog.svelte'
     import DialogBoundary from '#lib/ui/boundary/DialogBoundary.svelte'
     import MediaStage from './MediaStage.svelte'
     import MediaMarkdownView from './MediaMarkdownView.svelte'
@@ -450,6 +452,20 @@
         copy,
         getFileName: () => fileName,
     })
+
+    // A file in a locked archive: prompt here, hand the password over, retry the open.
+    const viewerUnlock = createViewerUnlock({
+        getPath: () => filePath,
+        getVolumeId: () => volumeId,
+        retryOpen: () => retryOpen(),
+    })
+
+    /** Shows what a failed open says, and raises the unlock prompt when a password would open it. */
+    function applyOpenFailure(failure: OpenFailure) {
+        error = failure.message
+        errorCanRetry = failure.canRetry
+        if (failure.unlock) viewerUnlock.raise(failure.unlock)
+    }
 
     // The optional text cursor. `getLayoutKey` names everything that can move a rendered
     // row while the focus stays where it is; the measurement itself lives in the composable.
@@ -965,8 +981,7 @@
             await openViewerSession(filePath)
         } catch (e) {
             const failure = handleOpenFailure(log, 'Retry', e)
-            error = failure.message
-            errorCanRetry = failure.canRetry
+            applyOpenFailure(failure)
         } finally {
             loading = false
             await tick()
@@ -1015,8 +1030,7 @@
             }
         } catch (e) {
             const failure = handleOpenFailure(log, logLabel, e)
-            error = failure.message
-            errorCanRetry = failure.canRetry
+            applyOpenFailure(failure)
         } finally {
             loading = false
             await tick()
@@ -1058,8 +1072,7 @@
             await applyOpenResult(path, result)
         } catch (e) {
             const failure = handleOpenFailure(log, 'Follow link', e)
-            error = failure.message
-            errorCanRetry = failure.canRetry
+            applyOpenFailure(failure)
         }
         if (oldSessionId && oldSessionId !== sessionId) viewerClose(oldSessionId).catch(() => {})
         const url = new URL(window.location.href)
@@ -1155,8 +1168,7 @@
             if (openTailed && viewMode === 'text') await setTailMode(true)
         } catch (e) {
             const failure = handleOpenFailure(log, 'Open', e)
-            error = failure.message
-            errorCanRetry = failure.canRetry
+            applyOpenFailure(failure)
         } finally {
             loading = false
             await tick()
@@ -1445,6 +1457,24 @@
             void copyFlow.handleSaveAs()
         }}
     />
+</DialogBoundary>
+
+<!-- The unlock prompt for a file in a locked archive. A prompt that breaks closes; the inline message and Retry stay. -->
+<DialogBoundary name="viewerUnlock" onClose={viewerUnlock.cancel}>
+    {#if viewerUnlock.prompt}
+        <UnlockDialog
+            container={viewerUnlock.prompt.container}
+            name={viewerUnlock.prompt.name}
+            wrongAttempt={viewerUnlock.prompt.wrongAttempt}
+            checking={viewerUnlock.prompt.checking}
+            unreachable={viewerUnlock.prompt.unreachable}
+            rejections={viewerUnlock.prompt.rejections}
+            onSubmit={(answer: { password: string; remember: boolean }) => {
+                void viewerUnlock.submit(answer)
+            }}
+            onCancel={viewerUnlock.cancel}
+        />
+    {/if}
 </DialogBoundary>
 
 <style>

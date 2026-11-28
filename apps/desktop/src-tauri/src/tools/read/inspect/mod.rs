@@ -662,9 +662,13 @@ fn status_for(path: String, failure: ReadFailure) -> FileRow {
             path,
             reason: UnreadableReason::Unsupported,
         },
-        // An encrypted entry normally never gets here: `archive.rs` refuses it from
-        // the index before extracting. Preserve the existing corruption fallback for
-        // every other archive-specific extraction refusal.
+        // An encrypted entry normally never gets here (`archive.rs` refuses it from the
+        // index before extracting), but a pull that meets one says so.
+        ReadFailure::Viewer(ViewerError::NeedsPassword { .. }) => FileRow::Unreadable {
+            path,
+            reason: UnreadableReason::Encrypted,
+        },
+        // Every other archive-specific extraction refusal keeps the corruption fallback.
         ReadFailure::Viewer(ViewerError::Archive { .. }) => FileRow::Unreadable {
             path,
             reason: UnreadableReason::Corrupt,

@@ -6,14 +6,22 @@
  */
 
 import { asViewerError, type ViewerError } from '#lib/tauri-commands/index.js'
-import type { ReadRefusal } from '#lib/ipc/bindings.js'
+import type { LockedContainer, ReadRefusal } from '#lib/ipc/bindings.js'
 import { tString } from '#lib/intl/messages.svelte.js'
 import { systemStrings } from '#lib/system-strings.svelte.js'
 import type { Logger } from '#lib/logging/logger.js'
 
+/** A locked container the open met: the window raises the unlock prompt for it. */
+export interface UnlockRequest {
+  container: LockedContainer
+  wrongAttempt: boolean
+}
+
 export interface OpenFailure {
   message: string
   canRetry: boolean
+  /** Set when a password would open it: the page prompts, and `message` stays behind if the person cancels. */
+  unlock?: UnlockRequest
 }
 
 /**
@@ -31,6 +39,16 @@ function openFailureCopy(ve: ViewerError | null): OpenFailure {
     if (ve.kind === 'isDirectory') return { message: tString('viewer.error.isDirectory'), canRetry: false }
     if (ve.kind === 'tooLargeToPreview') return { message: tString('viewer.error.tooLargeToPreview'), canRetry: false }
     if (ve.kind === 'archive') return { message: tString('viewer.error.archiveUnreadable'), canRetry: false }
+    // A password opens it: the page prompts, and Retry after a cancel re-runs the open, which prompts again.
+    if (ve.kind === 'needsPassword') {
+      return {
+        message: tString(
+          ve.container === 'resticRepo' ? 'errors.volume.backupNeedsPassword' : 'errors.volume.needsPassword',
+        ),
+        canRetry: true,
+        unlock: { container: ve.container, wrongAttempt: ve.wrongAttempt },
+      }
+    }
     if (ve.kind === 'coldStorage') return { message: tString('viewer.error.coldStorage'), canRetry: false }
     // Open somewhere else: once it's closed there, the same open is the way out (cmdr-reports#110).
     if (ve.kind === 'fileInUse') return { message: tString('errors.volume.fileInUse'), canRetry: true }
@@ -93,6 +111,7 @@ export function logLevelFor(ve: ViewerError): 'warn' | 'error' {
     case 'isDirectory':
     case 'tooLargeToPreview':
     case 'archive':
+    case 'needsPassword':
     case 'coldStorage':
     case 'fileInUse':
     case 'linkTargetUnreachable':

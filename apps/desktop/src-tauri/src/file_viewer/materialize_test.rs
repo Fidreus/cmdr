@@ -855,3 +855,149 @@ fn a_read_failure_marks_the_path_its_volume_error_names() {
         assert_eq!(error.to_string(), cause.to_string(), "routed: {routed:?}");
     }
 }
+
+/// Hands `password` to the archive `path` leads into, the way the viewer window's unlock
+/// prompt does: through the `unlock_container` command, which stores it on the archive's
+/// `ArchiveVolume` unchecked (the retried open proves it).
+fn unlock_archive_at(path: &str, password: &str) {
+    use crate::commands::file_system::unlock_container;
+    use crate::file_system::volume::UnlockOutcome;
+
+    let runtime = tokio::runtime::Runtime::new().expect("a runtime");
+    let outcome = runtime
+        .block_on(unlock_container(
+            "root".to_string(),
+            path.to_string(),
+            password.to_string(),
+            false,
+            uuid::Uuid::new_v4().to_string(),
+        ))
+        .expect("the archive takes the password");
+    assert!(matches!(outcome, UnlockOutcome::Stored), "got {outcome:?}");
+}
+
+/// The viewer half of opening an encrypted entry in a browsed zip: no password yet reads
+/// as `NeedsPassword` (the window prompts on it), a wrong one as `NeedsPassword` with
+/// `wrong_attempt` (the prompt says "That didn't work"), and the right one opens it.
+/// ❌ Never the generic archive failure: that left a double-click doing nothing useful.
+fn assert_locked_entry_prompts_then_opens(zip_bytes: Vec<u8>, archive_name: &str, password: &str, content: &[u8]) {
+    use cmdr_fs::volume::LockedContainer;
+
+    let _guard = SERIAL.lock().unwrap_or_else(|e| e.into_inner());
+    ensure_root_volume();
+    let extract = tempfile::tempdir().expect("extract dir");
+    init_materialize_dir(extract.path().to_path_buf());
+
+    let src = tempfile::tempdir().expect("src dir");
+    let zip = src.path().join(archive_name);
+    std::fs::write(&zip, zip_bytes).expect("write the locked zip");
+    let inner = zip.join("secret.txt");
+    let inner = inner.to_str().expect("utf8 path");
+
+    let first = viewer().open_session(inner, "root").expect_err("no password yet");
+    assert!(
+        matches!(
+            first,
+            ViewerError::NeedsPassword {
+                container: LockedContainer::Archive,
+                wrong_attempt: false
+            }
+        ),
+        "got {first:?}"
+    );
+
+    unlock_archive_at(inner, "not the password");
+    let wrong = viewer().open_session(inner, "root").expect_err("a wrong password");
+    assert!(
+        matches!(
+            wrong,
+            ViewerError::NeedsPassword {
+                container: LockedContainer::Archive,
+                wrong_attempt: true
+            }
+        ),
+        "got {wrong:?}"
+    );
+    assert!(temps_in(extract.path()).is_empty(), "a refused pull leaves no temp");
+
+    unlock_archive_at(inner, password);
+    let opened = viewer()
+        .open_session(inner, "root")
+        .expect("the right password opens it");
+    assert_eq!(opened.file_name, "secret.txt");
+    let temps = temps_in(extract.path());
+    assert_eq!(temps.len(), 1, "one temp subdir expected, found {temps:?}");
+    assert_eq!(
+        std::fs::read(temps[0].path().join("secret.txt")).expect("read temp"),
+        content,
+        "the temp holds the decrypted bytes"
+    );
+    viewer().close_session(&opened.session_id).expect("close");
+}
+
+#[test]
+#[cfg(unix)] // #1225 milestone 10c: the viewer reads a zip's inner path as `std::path` text, which routes to no archive on Windows yet
+fn an_aes_zip_entry_asks_for_its_password_and_opens_once_given() {
+    use cmdr_archive::test_fixtures::{CryptoFixtureFile, build_aes_zip};
+
+    let content = b"the eagle lands at noon\n";
+    let bytes = build_aes_zip(
+        &[CryptoFixtureFile {
+            name: "secret.txt".to_string(),
+            content: content.to_vec(),
+            encrypted: true,
+        }],
+        "open sesame",
+        zip::AesMode::Aes256,
+    );
+    assert_locked_entry_prompts_then_opens(bytes, "locked-aes.zip", "open sesame", content);
+}
+
+/// ZipCrypto's one-byte check can let a wrong password through to the stream, where the
+/// CRC catches it mid-pull: that still reads as a wrong attempt, not a damaged archive.
+#[test]
+#[cfg(unix)] // #1225 milestone 10c: as above
+fn a_zipcrypto_entry_asks_for_its_password_and_opens_once_given() {
+    use cmdr_archive::test_fixtures::{CryptoFixtureFile, build_zipcrypto_zip};
+
+    let content = b"the eagle lands at noon\n";
+    let bytes = build_zipcrypto_zip(
+        &[CryptoFixtureFile {
+            name: "secret.txt".to_string(),
+            content: content.to_vec(),
+            encrypted: true,
+        }],
+        "open sesame",
+    );
+    assert_locked_entry_prompts_then_opens(bytes, "locked-zipcrypto.zip", "open sesame", content);
+}
+
+#[test]
+fn a_locked_container_keeps_what_it_is_and_whether_a_password_was_refused_whatever_route() {
+    use cmdr_fs::volume::LockedContainer;
+
+    for routed in [
+        None,
+        Some(RoutedKind::Archive),
+        Some(RoutedKind::ArchiveInSnapshot),
+        Some(RoutedKind::Restic),
+    ] {
+        for (container, wrong_attempt) in [
+            (LockedContainer::Archive, false),
+            (LockedContainer::Archive, true),
+            (LockedContainer::ResticRepo, false),
+        ] {
+            let mapped = map_volume_error(
+                VolumeError::NeedsPassword {
+                    container,
+                    wrong_attempt,
+                },
+                routed,
+            );
+            assert!(
+                matches!(mapped, ViewerError::NeedsPassword { container: c, wrong_attempt: w } if c == container && w == wrong_attempt),
+                "routed: {routed:?}, got {mapped:?}"
+            );
+        }
+    }
+}
