@@ -31,7 +31,7 @@ use super::extract::{SubtreeMember, SubtreeTx};
 use super::format::{TarCodec, open_tar_decoder};
 use super::name::{SanitizedName, sanitize_entry_name};
 use super::raw::{MAX_TREE_NODES, RawEntry};
-use super::reader::{ArchiveEntryReader, ChunkTx, pump_chunks, pump_read};
+use super::reader::{ArchiveEntryReader, ChunkTx, discard, pump_chunks, pump_read};
 use super::source::{ArchiveByteSource, SourceRangeReader, SourceReader};
 use crate::apple_double;
 
@@ -221,7 +221,7 @@ fn stream_compressed_member(
 ) {
     let walked = for_each_member(source, codec, |entry| {
         if !entry_matches(entry, target) {
-            return ControlFlow::Continue(());
+            return skip_unless_closed(entry, || tx.is_closed(), |err| tx.send_err(err));
         }
         pump_read(entry, tx, Some(total), ArchiveError::from);
         ControlFlow::Break(())
@@ -252,6 +252,25 @@ fn for_each_member(
     Ok(ControlFlow::Continue(()))
 }
 
+/// Reads a member nobody wants through the decoder ourselves, so the consumer
+/// dropping mid-member stops the walk: the `tar` iterator's own skip would read
+/// it all, and sending nothing, never notice. `Break` on a drop or a read
+/// failure (which `fail` reports).
+fn skip_unless_closed(
+    entry: &mut impl Read,
+    closed: impl Fn() -> bool,
+    fail: impl FnOnce(ArchiveError),
+) -> ControlFlow<()> {
+    match discard(entry, closed) {
+        Ok(true) => ControlFlow::Continue(()),
+        Ok(false) => ControlFlow::Break(()),
+        Err(err) => {
+            fail(ArchiveError::from(err));
+            ControlFlow::Break(())
+        }
+    }
+}
+
 /// Whether `entry`'s sanitized inner path equals `target` (the same sanitization
 /// the index keyed the member under, so a compressed re-scan matches the stored
 /// key exactly).
@@ -279,14 +298,15 @@ pub(super) fn stream_subtree(
         let sanitized = match sanitize_entry_name(&String::from_utf8_lossy(&entry.path_bytes())) {
             SanitizedName::Accepted(path) => path,
             // Quarantined/unnameable entries never reach the tree, so they're
-            // never wanted; skip (the iterator advances past their data).
-            _ => return ControlFlow::Continue(()),
+            // never wanted; skip them like any unwanted member.
+            _ => return skip_unless_closed(entry, || tx.is_closed(), |err| tx.send_err(err)),
         };
         // `remove` (not `get`) so a duplicate archive entry with the same name
         // isn't delivered twice; the tree kept the last, but the first-in-stream
         // occurrence is what the per-entry reader also matches.
         let Some(member) = wanted.remove(&sanitized) else {
-            return ControlFlow::Continue(()); // not in the subtree: skip, still one forward pass
+            // Not in the subtree: skip, still one forward pass.
+            return skip_unless_closed(entry, || tx.is_closed(), |err| tx.send_err(err));
         };
         let size = member.size;
         if !tx.send_member(member) {

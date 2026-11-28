@@ -91,6 +91,13 @@ impl ChunkTx {
     pub(super) fn send_err(&self, err: ArchiveError) {
         let _ = self.0.blocking_send(Err(err));
     }
+
+    /// Whether the consumer dropped the reader. A producer that decodes without
+    /// sending (discarding a solid prefix) asks this, since no failed send will
+    /// tell it.
+    pub(super) fn is_closed(&self) -> bool {
+        self.0.is_closed()
+    }
 }
 
 impl ArchiveEntryReader {
@@ -219,6 +226,23 @@ pub(super) fn pump_chunks(
                 }
             }
             Err(err) => return Err(map_err(err)),
+        }
+    }
+}
+
+/// Reads `reader` to its end and drops the bytes, in ≤ [`CHUNK_SIZE`] pieces,
+/// asking `closed` after each. `Ok(false)` when the consumer is gone: decoding a
+/// prefix nobody wants sends nothing, so without the check the send-fails cancel
+/// path never fires, and a big (or hostile) prefix keeps a blocking thread busy
+/// long after the user closed the viewer.
+pub(super) fn discard(mut reader: impl Read, closed: impl Fn() -> bool) -> std::io::Result<bool> {
+    let mut buf = vec![0u8; CHUNK_SIZE];
+    loop {
+        if closed() {
+            return Ok(false);
+        }
+        if reader.read(&mut buf)? == 0 {
+            return Ok(true);
         }
     }
 }

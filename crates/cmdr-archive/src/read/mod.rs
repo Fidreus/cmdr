@@ -64,7 +64,11 @@ mod apple_double_index_test;
 #[cfg(test)]
 mod archive_test;
 #[cfg(test)]
+mod gated_source;
+#[cfg(test)]
 mod multiformat_test;
+#[cfg(test)]
+mod sequential_producers_test;
 #[cfg(test)]
 mod zip_codec_test;
 

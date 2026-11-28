@@ -82,9 +82,11 @@ impl SubtreeTx {
         let _ = self.0.blocking_send(Err(err));
     }
 
-    /// Whether the consumer has dropped the reader. `pump_chunks` returns `Ok`
-    /// either way, so a producer that would decode further before its next send
-    /// (a cabinet skipping to the next file in its folder) asks this to stop.
+    /// Whether the consumer dropped the reader. A producer decoding a member
+    /// nobody wants (to advance a solid stream) sends nothing, so it asks this
+    /// instead of waiting for a failed send; `pump_chunks` returns `Ok` either
+    /// way, so a producer that would decode further before its next send (a
+    /// cabinet skipping to the next file in its folder) asks it too.
     pub(super) fn is_closed(&self) -> bool {
         self.0.is_closed()
     }

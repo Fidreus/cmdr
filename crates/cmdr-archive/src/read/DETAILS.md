@@ -227,7 +227,11 @@ B"):
   `capacity × chunk` (~512 KiB) regardless of the entry's uncompressed size — never the whole entry (principle 5, the
   trait's "must stream" rule). The `streams_large_entry_in_bounded_chunks` test pins the per-chunk bound.
 - `next_chunk().await` pulls from the channel. Dropping the reader drops the receiver; the producer's next `send` fails
-  and it stops — that's the cancel path, no extra signalling.
+  and it stops — that's the cancel path, no extra signalling. ❗ Except while a sequential producer decodes data nobody
+  wants (a solid prefix, an unwanted tar member): that sends nothing, so it asks the channel (`is_closed`) after every
+  chunk it drops (`reader::discard`), or a big or hostile prefix would keep a blocking thread busy after the user closed
+  F3. `sequential_producers_test.rs` holds each producer at a gate mid-prefix, drops the reader, and counts the bytes it
+  reads after.
 
 `total_size()` reports the entry's full uncompressed size (from the central directory) up front; `bytes_read()` tracks
 delivery. Concurrency: each reader has its own `EntryFsm` and read offset, so N concurrent reads over one source are
@@ -403,9 +407,11 @@ random access into the decoded stream.
 - **tar (compressed):** `open_read` prefix-decodes the whole stream from the start, matching entries by their sanitized
   name, and streams the target — O(prefix) per entry, bounded memory (data before the target is decoded and discarded).
 - **7z:** the header (metadata, at the file end like zip's CD) builds the index with NO decompression. `open_read`
-  drives `for_each_entries`; inside a SOLID block the entries share one decode stream, so an earlier entry must be fully
-  CONSUMED (read to a sink) to advance the decoder to the target — skipping without reading desyncs it into a checksum
-  failure. Reaching the target streams it, then stops.
+  drives `for_each_entries_with_decision`; inside a SOLID block the entries share one decode stream, so an earlier entry
+  must be fully CONSUMED (read and dropped) to advance the decoder to the target — skipping without reading desyncs it
+  into a checksum failure. Reaching the target streams it, then returns `EntryDecision::Stop`. ❗ Never `SkipBlock` (or
+  `for_each_entries`' `false`, which means the same): it abandons only the current block and goes on decoding every
+  later one (verified on sevenz-rust2 0.25.0 by reading `for_each_entries_with_decision_impl`, 2026-11-28).
 
 **One-pass subtree extract (`extract.rs`).** A per-entry `open_read` re-decodes the prefix, so extracting a whole
 subtree file-by-file would be O(n²). `ArchiveIndex::open_subtree_extract(inner_root, source)` decodes the stream ONCE
@@ -421,11 +427,12 @@ and drains each with `next_chunk()`. Details that make it correct and bounded:
   byte-carrying entries (see the copy planner in `crates/cmdr-operations/src/transfer/volume/DETAILS.md` § "One-pass
   sequential extract").
 - **Early stop.** `stream_subtree` removes each delivered path from `wanted` and returns the moment it empties, so a
-  subtree near the front of a large archive doesn't decode the tail. A not-wanted entry is still skipped through the one
-  decoder (compressed tar) or read to a sink (7z solid block) — the honest single-pass cost of reaching later members.
+  subtree near the front of a large archive doesn't decode the tail. A not-wanted entry is still read through the one
+  decoder and dropped (`reader::discard`) — the honest single-pass cost of reaching later members.
 - **Bounded memory + drop-cancel.** Same channel discipline as `ArchiveEntryReader`: `pump_chunks` bounds each chunk to
   `CHUNK_SIZE` and the channel to `CHANNEL_CAPACITY`, so peak memory is independent of the subtree size; dropping the
-  reader closes the channel and the producer's next `send` fails, stopping the decode.
+  reader closes the channel and the producer's next `send` fails, stopping the decode. While it drops unwanted data it
+  sends nothing, so `discard` checks the channel per chunk instead.
 - **Random-access formats yield nothing.** A zip, plain-tar, or LZH store has no producer, nor has a single compressed
   file's (the planner never routes them here: it gates on `Volume::extraction_is_sequential`), so `spawn` drops the sink
   and the stream is empty.

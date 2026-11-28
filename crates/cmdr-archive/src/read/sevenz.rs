@@ -24,13 +24,13 @@ use std::collections::HashMap;
 use std::sync::Arc;
 
 use cmdr_fs::rt::Runtime;
-use sevenz_rust2::{ArchiveReader, EncoderMethod, Password};
+use sevenz_rust2::{ArchiveReader, EncoderMethod, EntryDecision, Password};
 
 use super::error::ArchiveError;
 use super::extract::{SubtreeMember, SubtreeTx};
 use super::name::{SanitizedName, sanitize_entry_name};
 use super::raw::{MAX_TREE_NODES, RawEntry};
-use super::reader::{ArchiveEntryReader, pump_chunks, pump_read};
+use super::reader::{ArchiveEntryReader, discard, pump_chunks, pump_read};
 use super::source::{ArchiveByteSource, SourceReader};
 
 /// The 7z entry store: the set of readable entry paths. A read re-opens the
@@ -182,25 +182,31 @@ fn stream_entry(source: Arc<dyn ArchiveByteSource>, target: &str, password: Opti
     };
 
     let mut streamed = false;
-    let result = archive.for_each_entries(
-        &mut |entry: &sevenz_rust2::ArchiveEntry, entry_reader: &mut dyn std::io::Read| {
+    let mut cancelled = false;
+    let result = archive.for_each_entries_with_decision(
+        |entry: &sevenz_rust2::ArchiveEntry, entry_reader: &mut dyn std::io::Read| {
             if entry_matches(entry.name(), target) {
                 pump_read(entry_reader, tx, None, |io| map_stream_err(io, had_password));
                 streamed = true;
-                // Stop: the target is delivered, don't decode the rest.
-                return Ok(false);
+                // The target is delivered: don't decode the rest. (`SkipBlock`
+                // would go on to every later block.)
+                return Ok(EntryDecision::Stop);
             }
             // In a SOLID block the entries share one decode stream, so an earlier
             // entry must be fully consumed to advance the stream to the target
             // (skipping without reading desyncs the decoder — a checksum failure).
-            std::io::copy(entry_reader, &mut std::io::sink())?;
-            Ok(true)
+            if discard(entry_reader, || tx.is_closed())? {
+                Ok(EntryDecision::Continue)
+            } else {
+                cancelled = true;
+                Ok(EntryDecision::Stop)
+            }
         },
     );
 
     match result {
-        Ok(_) if streamed => {}
-        Ok(_) => tx.send_err(ArchiveError::NotFound(target.to_string())),
+        Ok(()) if streamed || cancelled => {}
+        Ok(()) => tx.send_err(ArchiveError::NotFound(target.to_string())),
         Err(err) => tx.send_err(map_sevenz_err_pw(err, had_password)),
     }
 }
@@ -236,51 +242,50 @@ pub(super) fn stream_subtree(
     // inside the closure; carried out so the outer match doesn't re-report the
     // `for_each_entries` `Ok(false)` early-stop as an error.
     let mut caught: Option<ArchiveError> = None;
-    let mut aborted = false;
-    let result = archive.for_each_entries(
-        &mut |entry: &sevenz_rust2::ArchiveEntry, entry_reader: &mut dyn std::io::Read| {
-            let sanitized = match sanitize_entry_name(entry.name()) {
-                SanitizedName::Accepted(path) => path,
+    // `Stop`, never `SkipBlock`: that only abandons the current block and goes on
+    // decoding every later one.
+    let result = archive.for_each_entries_with_decision(
+        |entry: &sevenz_rust2::ArchiveEntry, entry_reader: &mut dyn std::io::Read| {
+            let member = match sanitize_entry_name(entry.name()) {
+                SanitizedName::Accepted(path) => wanted.remove(&path),
                 // Quarantined/unnameable entry: consume so the solid decoder advances.
-                _ => {
-                    std::io::copy(entry_reader, &mut std::io::sink())?;
-                    return Ok(true);
-                }
+                _ => None,
             };
-            match wanted.remove(&sanitized) {
-                Some(member) => {
-                    if !tx.send_member(member) {
-                        aborted = true;
-                        return Ok(false); // consumer gone: stop decoding
-                    }
-                    // The 7z entry reader yields exactly the entry's bytes (no limit).
-                    if let Err(err) = pump_chunks(
-                        entry_reader,
-                        None,
-                        |chunk| tx.send_chunk(chunk),
-                        |io| map_stream_err(io, had_password),
-                    ) {
-                        caught = Some(err);
-                        return Ok(false);
-                    }
-                    // Early stop once the whole subtree is delivered.
-                    Ok(!wanted.is_empty())
-                }
-                None => {
-                    // Not wanted, but a solid block shares one stream, so it must be
-                    // consumed to advance the decoder to the next member.
-                    std::io::copy(entry_reader, &mut std::io::sink())?;
-                    Ok(true)
-                }
+            let Some(member) = member else {
+                // Not wanted, but a solid block shares one stream, so it must be
+                // consumed to advance the decoder to the next member. Nothing is
+                // sent meanwhile, so the cancel check is `discard`'s.
+                return Ok(if discard(entry_reader, || tx.is_closed())? {
+                    EntryDecision::Continue
+                } else {
+                    EntryDecision::Stop
+                });
+            };
+            if !tx.send_member(member) {
+                return Ok(EntryDecision::Stop); // consumer gone: stop decoding
             }
+            // The 7z entry reader yields exactly the entry's bytes (no limit).
+            if let Err(err) = pump_chunks(
+                entry_reader,
+                None,
+                |chunk| tx.send_chunk(chunk),
+                |io| map_stream_err(io, had_password),
+            ) {
+                caught = Some(err);
+                return Ok(EntryDecision::Stop);
+            }
+            // Early stop once the whole subtree is delivered (or the consumer
+            // left mid-member, which the next send would only find out later).
+            Ok(if wanted.is_empty() || tx.is_closed() {
+                EntryDecision::Stop
+            } else {
+                EntryDecision::Continue
+            })
         },
     );
 
     if let Some(err) = caught {
         return tx.send_err(err);
-    }
-    if aborted {
-        return;
     }
     if let Err(err) = result {
         tx.send_err(map_sevenz_err_pw(err, had_password));
