@@ -72,7 +72,11 @@ Planner's calls (adapt if the code disagrees, and say so in the report):
 
 Settled by the lead on 2026-11-28 with the recommended option, all reversible; David may override: 1 (a) cap at 256 MiB
 plus a follow-up issue for the upstream compcol streaming PR (opening it needs David's go), 2 (a) 1 GiB, 3 (a) `.cbz`
-writable like `.zip`, 4 (a) plain file, 5 beside the fixtures only.
+writable like `.zip`, 4 (a) plain file, 5 beside the fixtures only. From review round 1: the PPMd model's up-to-256 MiB
+stays the one documented exception for now, and the same follow-up issue asks compcol for a PPMd memory knob too; the
+unknown-size output ceiling is ratio-based (a multiple of the packed size with a generous floor), M3 picks the numbers
+and documents the why beside the constant. The `sevenz.rs` discarded-prefix cancel gap is a pre-existing bug: M3 fixes
+it in its own commit with a regression test, sharing the fix with RAR where it can.
 
 1. **RAR4-era compressed members are buffered whole in RAM** (blocks M3). compcol's `rar3::Decoder` keeps the ENTIRE
    compressed member in memory before it decodes a byte (`decoder.rs`: "the compressed stream is still buffered in full
