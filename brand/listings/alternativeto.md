@@ -27,7 +27,11 @@ certificate, and the data-safety sweep add to what's there without contradicting
 the cap, adding any of them means cutting something else. The Features box "Command line interface" stays unchecked: the
 new `cmdr <path>` command only opens a folder in the app, which isn't what that box promises.
 
-**v0.61.0 edit submitted 2026-11-14, awaiting admin approval.** On top of the description and languages below, it
+**Screenshots-only edit submitted 2026-11-28, awaiting admin approval**: the eight 2026-11-28 masters (shot after the
+v0.62.0 release) replaced the 0.61.0 set, captioned "… Cmdr 0.62.0 (…)". Nothing else changed. The form showed the
+v0.61.0 edit live (Source available + BUSL-1.1, 0.61.0 captions).
+
+The v0.61.0 edit (submitted 2026-11-14) went live by 2026-11-28. On top of the description and languages below, it
 switched the license to "Source available" + BUSL-1.1, moved the Source URL to `getcmdr/cmdr`, and replaced all seven
 screenshots with the eight 2026-11-14 masters. The form showed the v0.53.0 edit's text, so that one had gone live by
 then. What the v0.61.0 edit carried (edited 2026-11-11 and 2026-11-13):
@@ -161,14 +165,14 @@ Leave unchecked, deliberately:
 - **Screenshots**: all eight masters, in this order, each captioned with the version they show. David wants the version
   in the caption, so bump it with every reshoot. Upload the new set first (they land on top), then mark every old one
   for removal with its trash icon. That toggles it greyed out with an undo, and no confirm dialog appears.
-  1. `brand/screenshots/app-main-light.webp` — "Cmdr 0.61.0 (light)"
-  2. `brand/screenshots/app-main-dark.webp` — "Cmdr 0.61.0 (dark)"
-  3. `brand/screenshots/search-light.webp` — "Search, Cmdr 0.61.0 (light)"
-  4. `brand/screenshots/search-dark.webp` — "Search, Cmdr 0.61.0 (dark)"
-  5. `brand/screenshots/chat-light.webp` — "AI chat, Cmdr 0.61.0 (light)"
-  6. `brand/screenshots/chat-dark.webp` — "AI chat, Cmdr 0.61.0 (dark)"
-  7. `brand/screenshots/settings-light.webp` — "Settings, Cmdr 0.61.0 (light)"
-  8. `brand/screenshots/settings-dark.webp` — "Settings, Cmdr 0.61.0 (dark)"
+  1. `brand/screenshots/app-main-light.webp` — "Cmdr 0.62.0 (light)"
+  2. `brand/screenshots/app-main-dark.webp` — "Cmdr 0.62.0 (dark)"
+  3. `brand/screenshots/search-light.webp` — "Search, Cmdr 0.62.0 (light)"
+  4. `brand/screenshots/search-dark.webp` — "Search, Cmdr 0.62.0 (dark)"
+  5. `brand/screenshots/chat-light.webp` — "AI chat, Cmdr 0.62.0 (light)"
+  6. `brand/screenshots/chat-dark.webp` — "AI chat, Cmdr 0.62.0 (dark)"
+  7. `brand/screenshots/settings-light.webp` — "Settings, Cmdr 0.62.0 (light)"
+  8. `brand/screenshots/settings-dark.webp` — "Settings, Cmdr 0.62.0 (dark)"
 
   Limit is 3 MB each; JPEG, PNG, or WebP, so the lossless WebP masters upload as they are. If their uploader ever balks:
   `magick app-main-light.webp app-main-light.png`. Reshoot per `docs/guides/screenshots.md`. YouTube videos can be added
@@ -176,7 +180,13 @@ Leave unchecked, deliberately:
 
 ## Note about your changes
 
-Their optional box for the reviewing admin. The note that went with the v0.61.0 edit (2026-11-14):
+Their optional box for the reviewing admin. The note that went with the screenshots-only edit (2026-11-28):
+
+```
+Hi! Fresh screenshots for v0.62.0: I've replaced the eight old ones (0.61.0) with new shots of the same views. Nothing else changed. Thanks!
+```
+
+The note that went with the v0.61.0 edit (2026-11-14):
 
 ```
 Hi! A small refresh for v0.61.0: Cmdr now speaks 17 languages (Ukrainian and Czech added to the list), NFS joined the supported servers, and the screenshots are fresh. I also switched the license to the new "Source available" option with BUSL-1.1, which is what Cmdr really is, and updated the source URL to the repo's new home. Thanks!
@@ -202,9 +212,9 @@ Also, my ask from last time (if it's not done already): Cmdr is source-available
 
 ## Still pending after this pass
 
-- **Check that the "Open Source" label is gone** once the v0.61.0 edit is approved. The edit set the new "Source
-  available" + BUSL-1.1 option, so the page summary's "open-source" wording should follow. If the admins' generated
-  summary still says "open-source", their contact form is the next step.
+- **The page summary still says "open-source"** (checked 2026-11-28), although the v0.61.0 edit is live and the license
+  badges read "Source Available (BUSL-1.1)": "Ultra-fast, open-source two-pane file manager for macOS…". The admins
+  generate that summary, so their contact form is the next step.
 
 ## Settled calls
 
