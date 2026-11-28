@@ -342,6 +342,7 @@ impl ArchiveIndex {
                     EntryStore::Compressed(super::compressed::CompressedStore::new(compression, members, exact))
                 }))
             }
+            ArchiveFormat::Rar => Err(ArchiveError::Unsupported("RAR".to_string())),
         }
     }
 

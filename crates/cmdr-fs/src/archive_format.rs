@@ -53,6 +53,10 @@ pub enum ArchiveFormat {
     /// 7-Zip and Total Commander show it: a read-only folder holding the single
     /// decompressed file. Sequential, like a compressed tar.
     Compressed(Compression),
+    /// A RAR archive, RAR 5 or RAR 4 (read-only, forever: Cmdr has no RAR
+    /// encoder). Which of the two it is lives in the bytes, not the name, so the
+    /// parsed index carries it and this enum doesn't.
+    Rar,
 }
 
 /// The outer compression wrapping a tar's byte stream. `Plain` is an
@@ -149,6 +153,7 @@ impl ArchiveFormat {
             ArchiveFormat::Compressed(Compression::Lz4) => "lz4",
             ArchiveFormat::Compressed(Compression::Brotli) => "br",
             ArchiveFormat::Compressed(Compression::Lzw) => "Z",
+            ArchiveFormat::Rar => "rar",
         }
     }
 
@@ -174,13 +179,20 @@ impl ArchiveFormat {
             // carries the decoder's state from its first block to its last.
             ArchiveFormat::Cab => true,
             ArchiveFormat::Compressed(_) => true,
+            // Every RAR, solid or not: the one-pass producer seeks past an
+            // unwanted non-solid member without decoding it, so routing a
+            // non-solid archive through it costs nothing extra, and the solid
+            // flag (per archive, in the bytes) never has to reach this
+            // name-only answer.
+            ArchiveFormat::Rar => true,
         }
     }
 
     /// How this format stores entry names, which picks the escape alphabet a path inside
     /// it takes: 7z writes UTF-16, zip and tar raw bytes (UTF-8 or a legacy code page),
-    /// and a single compressed file names its one entry from bytes too (the outer name or
-    /// gzip's header). What an archive volume answers for `Volume::namer`.
+    /// a single compressed file names its one entry from bytes too (the outer name or
+    /// gzip's header), and RAR UTF-8 (RAR 5) or OEM bytes (RAR 4), both decoded to text
+    /// by its parser. What an archive volume answers for `Volume::namer`.
     pub const fn namer(self) -> crate::app_path::Namer {
         match self {
             ArchiveFormat::Zip
@@ -188,7 +200,8 @@ impl ArchiveFormat {
             | ArchiveFormat::Tar(_)
             | ArchiveFormat::Lha
             | ArchiveFormat::Cab
-            | ArchiveFormat::Compressed(_) => crate::app_path::Namer::Bytes,
+            | ArchiveFormat::Compressed(_)
+            | ArchiveFormat::Rar => crate::app_path::Namer::Bytes,
             ArchiveFormat::SevenZ => crate::app_path::Namer::Units,
         }
     }
@@ -201,6 +214,11 @@ impl ArchiveFormat {
 /// `.tar` (which its `.tar` substring would suggest) nor a single compressed
 /// file named `foo.tar`. A bare `.gz` (and every other single-file suffix) is an
 /// [`ArchiveFormat::Compressed`]: a folder holding the one decompressed file.
+///
+/// A later part of a multi-volume RAR (`x.part2.rar`, `x.part03.rar`) is NOT an
+/// archive either: only the set's first part is browsable, and it reads the
+/// others as siblings. `x.part1.rar`, `x.part01.rar`, and a plain `x.rar` are.
+/// The check runs before the suffix table, so reshaping the table can't drop it.
 pub fn format_for_name(name: &str) -> Option<ArchiveFormat> {
     matching_suffix(name).map(|(_, format)| format)
 }
@@ -223,6 +241,9 @@ pub fn decompressed_name(name: &str) -> Option<&str> {
 /// `Path::extension`'s "needs a stem" rule.
 fn matching_suffix(name: &str) -> Option<(usize, ArchiveFormat)> {
     let lower = name.to_ascii_lowercase();
+    if names_a_later_rar_part(&lower) {
+        return None;
+    }
     // Ordered longest-first so `.tar.gz` matches before `.tar` or `.gz`. The FE
     // mirror's test parses this table, so keep its `(".suffix", …)` shape.
     const SUFFIXES: &[(&str, ArchiveFormat)] = &[
@@ -250,6 +271,13 @@ fn matching_suffix(name: &str) -> Option<(usize, ArchiveFormat)> {
         (".lzh", ArchiveFormat::Lha),
         (".lha", ArchiveFormat::Lha),
         (".cab", ArchiveFormat::Cab),
+        (".rar", ArchiveFormat::Rar),
+        // Comic book archives: a renamed RAR, 7z, tar, or zip. A `.cbz` is a zip
+        // its owner assembled from images, so it's as writable as one.
+        (".cbr", ArchiveFormat::Rar),
+        (".cb7", ArchiveFormat::SevenZ),
+        (".cbt", ArchiveFormat::Tar(TarCodec::Plain)),
+        (".cbz", ArchiveFormat::Zip),
         // Zip containers that are a DOCUMENT or an app package, not an archive
         // the user assembled. Browsable (they really are zips), never writable.
         (".docx", ArchiveFormat::Ooxml),
@@ -271,6 +299,22 @@ fn matching_suffix(name: &str) -> Option<(usize, ArchiveFormat)> {
         .iter()
         .find(|(suffix, _)| lower.ends_with(suffix) && lower.len() > suffix.len())
         .map(|(suffix, format)| (suffix.len(), *format))
+}
+
+/// Whether a lowercased `name` is `<stem>.partN.rar` with N above one (leading
+/// zeros don't count): a continuation volume of a multi-volume RAR set.
+fn names_a_later_rar_part(lower: &str) -> bool {
+    let Some(stem) = lower.strip_suffix(".rar") else {
+        return false;
+    };
+    let Some((before, digits)) = stem.rsplit_once(".part") else {
+        return false;
+    };
+    if before.is_empty() || digits.is_empty() || !digits.bytes().all(|b| b.is_ascii_digit()) {
+        return false;
+    }
+    let number = digits.trim_start_matches('0');
+    !number.is_empty() && number != "1"
 }
 
 /// The archive format the last component of `path` denotes (see
@@ -470,6 +514,7 @@ mod tests {
             ArchiveFormat::Compressed(Compression::Lz4),
             ArchiveFormat::Compressed(Compression::Brotli),
             ArchiveFormat::Compressed(Compression::Lzw),
+            ArchiveFormat::Rar,
         ] {
             assert_eq!(format_for_name(&format!("a.{}", format.label())), Some(format));
         }
@@ -649,6 +694,42 @@ mod tests {
         assert!(!ArchiveFormat::Tar(TarCodec::Plain).is_sequential());
         assert!(ArchiveFormat::Tar(TarCodec::Gzip).is_sequential());
         assert!(ArchiveFormat::SevenZ.is_sequential());
+        assert!(ArchiveFormat::Rar.is_sequential());
+    }
+
+    #[test]
+    fn rar_and_the_comic_suffixes_route_to_their_container_format() {
+        assert_eq!(format_for_name("a.rar"), Some(ArchiveFormat::Rar));
+        assert_eq!(format_for_name("A.RAR"), Some(ArchiveFormat::Rar));
+        assert_eq!(format_for_name("issue_1.cbr"), Some(ArchiveFormat::Rar));
+        assert_eq!(format_for_name("issue_1.cb7"), Some(ArchiveFormat::SevenZ));
+        assert_eq!(
+            format_for_name("issue_1.cbt"),
+            Some(ArchiveFormat::Tar(TarCodec::Plain))
+        );
+        assert_eq!(format_for_name("issue_1.cbz"), Some(ArchiveFormat::Zip));
+        assert_eq!(ArchiveFormat::Rar.namer(), crate::app_path::Namer::Bytes);
+        assert_eq!(format_for_name(".rar"), None);
+    }
+
+    /// The case list `archive-paths.test.ts` reads too, so the Rust rule and its
+    /// TypeScript mirror can't drift (the FE parity test reads only the suffix
+    /// table, which can't see a rule written as code).
+    #[test]
+    fn rar_continuation_parts_follow_the_shared_case_list() {
+        let cases = include_str!("archive_continuation_cases.txt");
+        let mut checked = 0;
+        for line in cases.lines().filter(|line| !line.is_empty() && !line.starts_with('#')) {
+            let (verdict, name) = line.split_once('\t').expect("`<verdict>\\t<name>`");
+            let browsable = match verdict {
+                "browsable" => true,
+                "not-an-archive" => false,
+                other => panic!("unknown verdict {other:?} in line {line:?}"),
+            };
+            assert_eq!(has_supported_archive_extension(name), browsable, "{name}");
+            checked += 1;
+        }
+        assert!(checked > 10, "the case list parsed to too few cases: {checked}");
     }
 
     #[test]

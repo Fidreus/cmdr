@@ -203,6 +203,33 @@ fn an_lzh_confirms_by_its_member_header_at_every_level() {
 }
 
 #[test]
+fn rar_magic_matches_rar5_and_rar4_and_nothing_older() {
+    use crate::read::ArchiveFormat;
+    let rar5 = [0x52, 0x61, 0x72, 0x21, 0x1a, 0x07, 0x01, 0x00, 0x33];
+    let rar4 = [0x52, 0x61, 0x72, 0x21, 0x1a, 0x07, 0x00, 0xcf];
+    assert!(bytes_match_archive_magic(ArchiveFormat::Rar, &rar5));
+    assert!(bytes_match_archive_magic(ArchiveFormat::Rar, &rar4));
+    // RAR 1.4's `RE~^`, an unknown future version byte, a truncated signature, and
+    // a zip all decline.
+    assert!(!bytes_match_archive_magic(ArchiveFormat::Rar, b"RE~^\x00\x00\x00\x00"));
+    assert!(!bytes_match_archive_magic(
+        ArchiveFormat::Rar,
+        &[0x52, 0x61, 0x72, 0x21, 0x1a, 0x07, 0x02, 0x00]
+    ));
+    assert!(!bytes_match_archive_magic(ArchiveFormat::Rar, &rar5[..6]));
+    assert!(!bytes_match_archive_magic(ArchiveFormat::Rar, b"PK\x03\x04"));
+
+    // And on disk, through the confirm: a real `.rar` and `.cbr` route, a
+    // mislabeled one doesn't.
+    let (_rar_dir, rar) = on_disk("real.rar", &rar5);
+    assert!(confirm_archive_boundary_at(&at(&rar, "x")).is_some());
+    let (_cbr_dir, cbr) = on_disk("issue_1.cbr", &rar4);
+    assert!(confirm_archive_boundary_at(&at(&cbr, "x")).is_some());
+    let (_fake_dir, fake) = on_disk("fake.rar", b"plain text, not a rar");
+    assert!(confirm_archive_boundary_at(&at(&fake, "x")).is_none());
+}
+
+#[test]
 fn a_cab_confirms_by_its_header_and_a_mislabeled_one_doesnt() {
     use crate::test_fixtures::cab_fixture;
     for fixture in ["1", "2", "3", "gcab-mszip"] {

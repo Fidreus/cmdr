@@ -10,18 +10,18 @@ use cmdr_fs::log_error::{ErrorLogText, ErrorText, write_plain};
 use cmdr_fs::log_private::LogPrivate;
 use rc_zip::error::{Error as RcZipError, FormatError};
 
-/// A failure while parsing or reading a zip archive.
+/// A failure while parsing or reading an archive, in any format.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ArchiveError {
-    /// The bytes are not a zip archive at all: no end-of-central-directory
-    /// record was found. This is what feeding a RAR/7z/plain file to the zip
-    /// reader produces (magic-byte format detection is the routing layer's job,
-    /// not ours).
+    /// The bytes are not an archive of the format asked for at all: a zip with
+    /// no end-of-central-directory record, a RAR without its signature. This is
+    /// what feeding a 7z or a plain file to the zip reader produces (magic-byte
+    /// format detection is the routing layer's job, not ours).
     NotAnArchive,
 
-    /// The archive is a zip, but its central directory (or an entry header) is
-    /// corrupt or truncated: a real EOCD was found but the structure past it
-    /// didn't parse, or the file ended mid-record.
+    /// The archive is of its format, but its directory or an entry header is
+    /// corrupt or truncated: a zip's EOCD was found but the structure past it
+    /// didn't parse, a RAR header failed its CRC, or the file ended mid-record.
     Corrupt(String),
 
     /// The requested entry is encrypted and no password is available to decrypt
@@ -71,7 +71,7 @@ impl ErrorLogText for ArchiveError {
     fn write_log_text(&self, out: &mut ErrorText<'_>) -> std::fmt::Result {
         use std::fmt::Write as _;
         match self {
-            Self::NotAnArchive => out.write_str("not a zip archive"),
+            Self::NotAnArchive => out.write_str("not an archive of the expected format"),
             Self::Corrupt(msg) => write!(out, "corrupt archive: {msg}"),
             Self::Encrypted => out.write_str("archive entry is encrypted"),
             Self::WrongPassword => out.write_str("archive password is incorrect"),

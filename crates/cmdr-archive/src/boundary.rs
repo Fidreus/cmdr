@@ -42,6 +42,11 @@ pub(crate) const ARCHIVE_MAGIC_PREFIX_LEN: usize = 512;
 pub use cmdr_fs::archive_format::has_supported_archive_extension;
 use cmdr_fs::archive_format::{archive_boundary_candidate, archive_boundary_candidate_at, archive_name_text};
 
+/// The RAR 5 signature (technote § "RAR 5.0 signature").
+pub(crate) const RAR5_SIGNATURE: &[u8] = &[0x52, 0x61, 0x72, 0x21, 0x1a, 0x07, 0x01, 0x00];
+/// The RAR 4 (1.5–4.x) signature.
+pub(crate) const RAR4_SIGNATURE: &[u8] = &[0x52, 0x61, 0x72, 0x21, 0x1a, 0x07, 0x00];
+
 /// Whether `header` (a file's first bytes, ideally [`ARCHIVE_MAGIC_PREFIX_LEN`]
 /// long) carries the magic signature for `format`. Short slices simply fail to
 /// match (never panic), so a truncated read declines the route rather than
@@ -69,6 +74,9 @@ pub(crate) fn bytes_match_archive_magic(format: ArchiveFormat, header: &[u8]) ->
         // self-extracting `.exe` cabinet isn't routed.
         ArchiveFormat::Cab => super::read::starts_a_cab_header(header),
         ArchiveFormat::Compressed(compression) => bytes_match_compression_magic(compression, header),
+        // RAR 5 (`Rar!\x1a\x07\x01\x00`) or RAR 4 (`Rar!\x1a\x07\x00`). RAR 1.4's
+        // `RE~^` is deliberately absent: nothing here reads it.
+        ArchiveFormat::Rar => header.starts_with(RAR5_SIGNATURE) || header.starts_with(RAR4_SIGNATURE),
     }
 }
 
