@@ -58,11 +58,15 @@ fn data_plan(entries: &[Entry], index: usize) -> Result<Plan, ArchiveError> {
     }
     // A stored entry's packed bytes ARE the file, so a size that disagrees is a
     // lie in the header; refusing it keeps a read from delivering more (or less)
-    // than the listing promised.
-    if entry.size.is_some_and(|size| size != entry.packed_size) {
-        return Err(corrupt("a stored entry whose packed and unpacked sizes differ"));
+    // than the listing promised. An unknown size lists as 0, so serving the
+    // packed bytes would break that promise too, until a decoder learns to tell.
+    match entry.size {
+        None => Err(ArchiveError::Unsupported("a RAR entry of unknown size".to_string())),
+        Some(size) if size != entry.packed_size => {
+            Err(corrupt("a stored entry whose packed and unpacked sizes differ"))
+        }
+        Some(_) => Ok(Plan::Stored(index)),
     }
-    Ok(Plan::Stored(index))
 }
 
 /// Streams what `plan` says through `emit` in ≤ [`CHUNK_SIZE`] chunks, checksum

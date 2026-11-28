@@ -175,6 +175,25 @@ async fn a_stored_entry_whose_sizes_disagree_reads_corrupt() {
     assert!(is_corrupt(read(&bytes, "notes.txt").await));
 }
 
+/// An unknown size lists as 0, so even stored bytes can't be served against it.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_stored_entry_of_unknown_size_lists_as_zero_and_refuses_to_read() {
+    let mut file = File::stored("notes.txt", b"0123456789");
+    file.unknown_size = true;
+    let bytes = Builder::new().file(&file).end().build();
+    assert_eq!(
+        parse(bytes.clone())
+            .expect("parse")
+            .get("notes.txt")
+            .and_then(|n| n.size),
+        Some(0)
+    );
+    assert!(matches!(
+        read(&bytes, "notes.txt").await,
+        Err(ArchiveError::Unsupported(_))
+    ));
+}
+
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_solid_member_with_no_group_before_it_reads_corrupt() {
     let mut file = File::stored("notes.txt", b"x");

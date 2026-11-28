@@ -7,10 +7,11 @@ The plan for the rest of RAR support (RAR 4, decoding, encryption, multi-volume 
 - **RAR 5 lists** in full: every header type, every extra record, links, modes, times, encryption flags.
 - **Stored (method 0), unencrypted entries held whole in one volume read**, through `open_read` and the one-pass extract
   alike, checksum verified. So F3 and copy-out work end to end on a `rar -m0` archive.
-- **Refused typed, before a byte moves** (`read::plan`): compressed data, an encrypted entry, and a file split into the
-  next volume are `Unsupported`; a hard link with no earlier regular file to point at, a solid member with no group to
-  continue, and a stored entry whose packed and unpacked sizes differ are `Corrupt`. To the user, `Unsupported` is the
-  generic "not supported" copy (`volume.rs::to_volume_error` collapses it).
+- **Refused typed, before a byte moves** (`read::plan`): compressed data, an encrypted entry, a file split into the next
+  volume, and an entry of unknown size (it lists as 0, so even stored bytes would break that promise) are `Unsupported`;
+  a hard link with no earlier regular file to point at, a solid member with no group to continue, and a stored entry
+  whose packed and unpacked sizes differ are `Corrupt`. To the user, `Unsupported` is the generic "not supported" copy
+  (`volume.rs::to_volume_error` collapses it).
 - **A header-encrypted archive (`rar -hp`) refuses `Unsupported("RAR header encryption")`**, ❌ not `Encrypted`, until
   the decryption lands: `Encrypted` maps to `NeedsPassword`, so the pane would prompt, and the typed password would loop
   straight back to the prompt.

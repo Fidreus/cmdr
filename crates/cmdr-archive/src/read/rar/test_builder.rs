@@ -50,6 +50,8 @@ pub(crate) struct File<'a> {
     pub compression: u64,
     /// The unpacked size to claim, when it isn't the data's length.
     pub unpacked: Option<u64>,
+    /// Set file flag 0x8: the unpacked size is unknown.
+    pub unknown_size: bool,
 }
 
 impl<'a> File<'a> {
@@ -65,6 +67,7 @@ impl<'a> File<'a> {
             header_flags: 0,
             compression: 0,
             unpacked: None,
+            unknown_size: false,
         }
     }
 }
@@ -115,7 +118,8 @@ impl Builder {
 /// A file header for `file`, framed, without its data.
 pub(crate) fn file_header(file: &File<'_>) -> Vec<u8> {
     let mut specific = Vec::new();
-    let file_flags = u64::from(file.is_dir) | 0x2 | if file.crc { 0x4 } else { 0 };
+    let file_flags =
+        u64::from(file.is_dir) | 0x2 | if file.crc { 0x4 } else { 0 } | if file.unknown_size { 0x8 } else { 0 };
     specific.extend(vint(file_flags));
     specific.extend(vint(file.unpacked.unwrap_or(file.data.len() as u64)));
     specific.extend(vint(u64::from(file.mode)));
