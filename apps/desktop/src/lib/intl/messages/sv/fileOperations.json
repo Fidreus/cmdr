@@ -461,10 +461,6 @@
   "@fileOperations.transferDialog.pathErrorAlreadyThere": {
     "sourceHash": "1bf762e"
   },
-  "fileOperations.transferDialog.pathErrorNotZip": "Arkivets namn måste sluta med ”.zip”.",
-  "@fileOperations.transferDialog.pathErrorNotZip": {
-    "sourceHash": "7700864"
-  },
   "fileOperations.transferDialog.confirmCopy": "Kopiera",
   "@fileOperations.transferDialog.confirmCopy": {
     "sourceHash": "e21f935"

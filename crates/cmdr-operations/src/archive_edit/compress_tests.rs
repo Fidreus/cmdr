@@ -368,9 +368,10 @@ async fn compress_refuses_a_read_only_destination_without_touching_its_bytes() {
     std::fs::write(src_root.join("one.txt"), b"first").expect("w1");
 
     // Every destination whose FORMAT Cmdr refuses to write: a document container
-    // and the two read-only archive formats. A `.docx` is the one a user is most
-    // likely to have sitting in the folder they're compressing into.
-    for name in ["report.docx", "sheet.xlsx", "lib.jar", "old.tar", "old.7z"] {
+    // and the read-only tar family. A `.docx` is the one a user is most likely to
+    // have sitting in the folder they're compressing into. (A `.7z` is a format a
+    // fresh compress writes: `compress_7z_tests.rs`.)
+    for name in ["report.docx", "sheet.xlsx", "lib.jar", "old.tar", "old.tar.gz"] {
         let dest = tmp.path().join(name);
         let original: &[u8] = b"the user's real document, which must survive a refused compress";
         std::fs::write(&dest, original).expect("pre-write the victim file");

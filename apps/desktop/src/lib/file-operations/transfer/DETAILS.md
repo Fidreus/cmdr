@@ -588,6 +588,15 @@ copy/move:
   `<basename>.zip`; multiple → `<source-directory-basename>.zip`, falling back to the first selection's basename at a
   volume root. The extension is never stripped, so a `.zip` source becomes `data.zip.zip` (a NEW archive) and a dotted
   folder name is never mangled. `transfer-compress-name.ts` is a pure, unit-tested helper.
+- **The archive format is the target's NAME SUFFIX, `.zip` or `.7z`**, exactly as Cmdr's reader decides it, so there is
+  no format argument across IPC: `compressFiles` writes a 7z when the destination ends in `.7z` (case-insensitive) and a
+  zip for `.zip`. The dialog's zip / 7z `ToggleGroup` (first child of `.compress-extras`, above the level slider;
+  dialog-local `compressFormat`, zip by default, no setting) only rewrites that suffix. `compress-format.ts` holds the
+  pure rules: switching swaps ONLY a trailing `.zip` / `.7z` on the path box's leaf (appends when the leaf has neither),
+  and typing a leaf that ends in either flips the toggle (an effect in `TransferDialog`), so the box and the control
+  never disagree. `getPathValidationError` accepts either suffix and still refuses a bare `.zip` / `.7z`. The format
+  survives a trip through Copy and back (`editedPathAfterOperationChange` takes it). The compression level applies to
+  both (LZMA2 preset for 7z). `CompressEstimateLine` models deflate, so it is hidden for a 7z rather than shown wrong.
 - **Dest-exists overwrite, NOT the conflict-policy UI** (decided; the multi-file skip/overwrite/rename policy is about
   files landing INTO a folder, which is meaningless when creating ONE new file). Compress skips
   `transfer-conflict-check` entirely and instead runs `createTransferDestExistsCheck` on the target `.zip`, surfacing a
@@ -622,27 +631,36 @@ copy/move:
   The slide duration is 0 under `prefers-reduced-motion` and 0 before the first paint, so opening straight into Compress
   doesn't animate.
 
-- **"Protect with a password" is an off-by-default AES zip, and its password never outlives the confirm path**
-  (`CompressEncryptionControl.svelte`, below the level slider). The values (`compressProtect`, `compressPassword`,
-  `compressPasswordConfirm`) are `TransferDialog` state ONLY: not a setting, not a store, not the MCP dialog mirror.
-  `compress-password.ts` holds the pure rules. Ticking shows two `type="password"` fields
-  (`autocomplete="new-password"`, one shared reveal toggle) and an info tip (filenames stay visible; Finder and Windows
-  Explorer can't open AES zips). Unticking, or switching to Copy or Move, clears both. A confirm is held by an empty or
-  mismatched password at ALL THREE gates: the primary button, `StartInBackgroundButton`, and `handleConfirm` itself (so
-  MCP `dialog_confirm` answers `notStarted`); Enter in a field is claimed like the path box's. The password rides ONE
-  path: confirm payload (`TransferConfirmPayload.compressPassword`, compress only) → `handleTransferConfirm` →
-  `TransferProgressPropsData` → `DialogManager` → `TransferProgressDialog` → `TransferDispatchConfig` →
-  `dispatchCompress`, which passes `{ password }` (or `null`) as `compressFiles`'s `encryption`. **A protected compress
-  gets NO Retry**: a retry without the password would quietly write an UNPROTECTED zip, and keeping it for one would
-  copy it into a second slot. So `retryPropsFrom` returns `null` for it (the error dialog then offers no Retry, nor
-  "Copy anyway"), and the archive-password prompt, whose submit re-dispatches from the birth slot, is skipped for it too
-  (the stop shows as an ordinary error). The birth slot is nulled on cancel, completion, and error as for any operation.
-  The confirm takes the password the instant `handleConfirm`'s gate passes and locks the section while it awaits the
-  scan, so an edit in that window can't turn a ticked box into an unprotected zip. Copies that live as long as the op
-  does, all in memory: the progress state's config, and for a background or queued compress the background watcher's
-  props (which is also what tells its error path to offer no Retry). JS strings can't be wiped; the engine's copy is
+- **"Protect with a password" is an off-by-default AES archive (zip or 7z), and its password never outlives the confirm
+  path** (`CompressEncryptionControl.svelte`, below the level slider). The values (`compressProtect`,
+  `compressPassword`, `compressPasswordConfirm`) are `TransferDialog` state ONLY: not a setting, not a store, not the
+  MCP dialog mirror. `compress-password.ts` holds the pure rules. Ticking shows two `type="password"` fields
+  (`autocomplete="new-password"`, one shared reveal toggle) and an info tip, worded per format (a zip: filenames stay
+  visible, Finder and Windows Explorer can't open AES zips; a 7z: the same, plus a pointer to "Encrypt filenames").
+  Unticking, or switching to Copy or Move, clears both. A confirm is held by an empty or mismatched password at ALL
+  THREE gates: the primary button, `StartInBackgroundButton`, and `handleConfirm` itself (so MCP `dialog_confirm`
+  answers `notStarted`); Enter in a field is claimed like the path box's. The password rides ONE path: confirm payload
+  (`TransferConfirmPayload.compressPassword`, compress only) → `handleTransferConfirm` → `TransferProgressPropsData` →
+  `DialogManager` → `TransferProgressDialog` → `TransferDispatchConfig` → `dispatchCompress`, which passes
+  `{ password }` (or `null`) as `compressFiles`'s `encryption`. **A protected compress gets NO Retry**: a retry without
+  the password would quietly write an UNPROTECTED zip, and keeping it for one would copy it into a second slot. So
+  `retryPropsFrom` returns `null` for it (the error dialog then offers no Retry, nor "Copy anyway"), and the
+  archive-password prompt, whose submit re-dispatches from the birth slot, is skipped for it too (the stop shows as an
+  ordinary error). The birth slot is nulled on cancel, completion, and error as for any operation. The confirm takes the
+  password the instant `handleConfirm`'s gate passes and locks the section while it awaits the scan, so an edit in that
+  window can't turn a ticked box into an unprotected zip. Copies that live as long as the op does, all in memory: the
+  progress state's config, and for a background or queued compress the background watcher's props (which is also what
+  tells its error path to offer no Retry). JS strings can't be wiped; the engine's copy is
   (`crates/cmdr-operations/src/types/archive_password.rs`). Pinned by `dialog-state.compress-password.svelte.test.ts`
   and `TransferDialog.compress-password.test.ts`.
+- **"Encrypt filenames" is a 7z-only second box** (header encryption: the archive can't even be listed without the
+  password), shown by `CompressEncryptionControl` only while the format is 7z AND "Protect with a password" is ticked,
+  unchecked by default. Unticking protect, or switching to zip, clears it. It is not a secret, but it rides the
+  password's path (`compressEncryptFilenames` on `TransferConfirmPayload` → `TransferProgressPropsData` →
+  `DialogManager` → `TransferProgressDialog` → `TransferDispatchConfig` → `dispatchCompress`, which sends
+  `encryptFilenames: true` only then) and is taken at the same gate (`compressEncryptionForConfirm`), so a later edit
+  can't change it. It never reaches a retry: a protected compress has none. Pinned by
+  `TransferDialog.compress-format.test.ts`.
 
 ### Rename mode (F2 on a big S3 folder)
 

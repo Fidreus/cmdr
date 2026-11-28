@@ -6,6 +6,8 @@
  * Nothing here logs, stores, or mirrors it.
  */
 
+import type { CompressFormat } from './compress-format'
+
 /** What the person has typed into the password section. */
 interface CompressPasswordInput {
   /** The "Protect with a password" box. */
@@ -26,4 +28,18 @@ export function compressPasswordProblem(input: CompressPasswordInput): 'empty' |
 export function compressPasswordForConfirm(input: CompressPasswordInput, isCompress: boolean): string | undefined {
   if (!isCompress || !input.enabled) return undefined
   return compressPasswordProblem(input) === null ? input.password : undefined
+}
+
+/**
+ * What a protected compress carries to dispatch: the password, and whether a 7z also hides its filenames.
+ * `null` for an unprotected compress or any other op. `encryptFilenames` is only ever `true` for a 7z
+ * with the protect box ticked: a zip has no header to encrypt, whatever a stale box says.
+ */
+export function compressEncryptionForConfirm(
+  input: CompressPasswordInput & { format: CompressFormat; encryptFilenames: boolean },
+  isCompress: boolean,
+): { password: string; encryptFilenames: boolean } | null {
+  const password = compressPasswordForConfirm(input, isCompress)
+  if (password === undefined) return null
+  return { password, encryptFilenames: input.format === '7z' && input.encryptFilenames }
 }

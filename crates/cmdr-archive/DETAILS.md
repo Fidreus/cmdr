@@ -28,8 +28,8 @@ specific to retrofitting an existing backend:
   passes the app's one host; every test passes `VolumeHost::detached()`, which answers everything with a no-op, so
   nothing needs an `Option<VolumeHost>`, and nothing needs a static of the backend's own (the rule is in `CLAUDE.md`).
 - **A `testing` feature, turned on through a self dev-dependency.** That's what publishes `test_fixtures` to the host's
-  tests while keeping it (and the 7z encoder it needs) out of every shipped build. `cfg(test)` cannot do this job: it's
-  set only while a crate builds its OWN test target.
+  tests while keeping it out of every shipped build. `cfg(test)` cannot do this job: it's set only while a crate builds
+  its OWN test target.
 - **Tests split at the seam, and both halves get sharper.** What the backend DOES belongs here and can be asserted
   against a recording host with no app around it; what the host does with the report belongs to the host. The archive
   watch's tests split exactly this way (`src/watch/DETAILS.md` § "Testing, split at the seam"), which took the

@@ -172,6 +172,18 @@ describe('CompressEncryptionControl a11y', () => {
     await tick()
     await expectNoA11yViolations(target)
   })
+
+  it('has no a11y violations for a 7z, with “Encrypt filenames” unticked and ticked', async () => {
+    for (const encryptFilenames of [false, true]) {
+      const target = container()
+      mount(CompressEncryptionControl, {
+        target,
+        props: { enabled: true, password: 'test-pass', confirm: 'test-pass', format: '7z', encryptFilenames },
+      })
+      await tick()
+      await expectNoA11yViolations(target)
+    }
+  })
 })
 
 /**

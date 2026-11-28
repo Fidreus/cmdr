@@ -9,7 +9,7 @@ use std::path::Path;
 use std::sync::Arc;
 
 use super::super::host::EngineHost;
-use super::super::types::{ReadOnlySide, WriteOperationError};
+use super::super::types::{CompressFormat, ReadOnlySide, WriteOperationError};
 use cmdr_archive::{ArchiveFormat, ArchiveIndex, LocalFileSource};
 use cmdr_fs::volume::RoutedKind;
 
@@ -56,6 +56,18 @@ pub(crate) fn ensure_zip_writable(archive_path: &Path, side: ReadOnlySide) -> Re
     match cmdr_archive::format_for_path(archive_path) {
         Some(ArchiveFormat::Zip) => Ok(()),
         _ => Err(read_only_error(archive_path, side)),
+    }
+}
+
+/// Which format a FRESH compress writes at `archive_path`, by its name suffix:
+/// zip, or 7z (written whole, never edited in place). Every other suffix, a
+/// document container included, gets the typed read-only refusal before anything
+/// is registered or written.
+pub(crate) fn creatable_format(archive_path: &Path) -> Result<CompressFormat, WriteOperationError> {
+    match cmdr_archive::format_for_path(archive_path) {
+        Some(ArchiveFormat::Zip) => Ok(CompressFormat::Zip),
+        Some(ArchiveFormat::SevenZ) => Ok(CompressFormat::SevenZ),
+        _ => Err(read_only_error(archive_path, ReadOnlySide::Destination)),
     }
 }
 

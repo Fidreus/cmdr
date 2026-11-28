@@ -796,9 +796,9 @@
   "@settings.behavior.archiveCompressionLevel.keywords": {
     "description": "Search keywords for the “Compression level” setting (settings.archives.compressionLevel.label) in Settings > Behavior > Archives. What it does: picks how hard Cmdr compresses new archives: faster, or smaller files. Never shown. Search already matches its label and description, so add OTHER words people might type: synonyms, everyday words, any count, not a 1:1 translation. Comma-separated; no brand names, protocols, or file formats (those match in every language). Chinese, Japanese, Korean: short, common words, since a query must appear unbroken in one keyword, with no typo tolerance."
   },
-  "settings.archives.compressionLevel.description": "How hard to compress when Cmdr makes a zip. Higher levels make a smaller file but take longer to pack. This applies to the Compress command and to copying or moving files into a zip.",
+  "settings.archives.compressionLevel.description": "How hard to compress when Cmdr makes a zip or 7z archive. Higher levels make a smaller file but take longer to pack. This applies to the Compress command and to copying or moving files into a zip.",
   "@settings.archives.compressionLevel.description": {
-    "description": "Help text under the compression-level slider in Settings > Behavior > Archives. \"Cmdr\" is the product name; do not translate it. \"zip\" is a file format; do not translate it.",
+    "description": "Help text under the compression-level slider in Settings > Behavior > Archives. \"Cmdr\" is the product name; do not translate it. \"zip\" and \"7z\" are file formats; do not translate them.",
     "screenshot": "settings-behavior-archives.png",
     "screenshotNote": "Your string isn’t visible in this screenshot. It shows up in another state of this screen, like an open menu or tooltip, a running step, or further down a list. Use the description for the meaning and this image for the context."
   },

@@ -11,11 +11,38 @@ use cmdr_archive::read::{QuarantineReason, SanitizedName, sanitize_entry_name};
 use cmdr_archive::{ArchiveFormat, ArchiveIndex, ArchiveVolume};
 use cmdr_fs::volume::host::VolumeHost;
 
-use super::super::types::{ArchiveNameRefusal, WriteOperationError};
+use super::super::types::{ArchiveNameRefusal, CompressFormat, WriteOperationError};
 use super::edit_error::EditError;
 use super::fresh_plan::FreshPlan;
 use super::outage_wait::StepError;
 use cmdr_fs::volume::{Volume, VolumeError};
+
+/// How a stage is read back: its format, and the password a header-encrypted
+/// 7z needs to list at all (every other archive lists without one). Its `Debug`
+/// never prints the password.
+#[derive(Clone, Copy)]
+pub(super) struct ReadBack<'a> {
+    pub(super) format: CompressFormat,
+    pub(super) password: Option<&'a str>,
+}
+
+impl std::fmt::Debug for ReadBack<'_> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("ReadBack")
+            .field("format", &self.format)
+            .field("password", &self.password.map(|_| "<redacted>"))
+            .finish()
+    }
+}
+
+impl ReadBack<'static> {
+    /// A zip: its central directory lists without a password.
+    #[cfg(test)]
+    pub(super) const ZIP: Self = Self {
+        format: CompressFormat::Zip,
+        password: None,
+    };
+}
 
 /// What a staged ZIP must read back as: every planned entry at the path the
 /// archive reader gives it, plus the ancestor directories the reader
@@ -136,7 +163,7 @@ fn collision(entry: &str, other: &str, archive_path: &str) -> WriteOperationErro
     }
 }
 
-/// Checks a staged ZIP before it may be published. A read the volume refused
+/// Checks a staged zip or 7z before it may be published. A read the volume refused
 /// comes back as the volume's own error (`StepError::Fault`), so the caller
 /// can wait out a dropped share and check again; a mismatch ends the compress.
 pub(super) async fn validate_stage(
@@ -145,6 +172,7 @@ pub(super) async fn validate_stage(
     writer_bytes: u64,
     producer_bytes: u64,
     expected: &ExpectedIndex,
+    read_back: ReadBack<'_>,
 ) -> Result<(), StepError> {
     let meta = volume
         .get_metadata(&AppPath::legacy_unchecked(path))
@@ -155,7 +183,7 @@ pub(super) async fn validate_stage(
         return Err(StepError::Ended(EditError::Op(WriteOperationError::WriteError {
             path: path.display().to_string(),
             message: format!(
-                "ZIP byte counts disagree (producer {producer_bytes}, writer {writer_bytes}, destination {stat_bytes})"
+                "archive byte counts disagree (producer {producer_bytes}, writer {writer_bytes}, destination {stat_bytes})"
             )
             .into(),
         })));
@@ -168,17 +196,21 @@ pub(super) async fn validate_stage(
             || path.to_path_buf(),
             |root| cmdr_fs::volume::root_anchored(&root.as_std_legacy(), path),
         );
-    let archive = ArchiveVolume::new(
-        Arc::clone(volume),
-        reader_path,
-        ArchiveFormat::Zip,
-        VolumeHost::detached(),
-    );
+    let format = match read_back.format {
+        CompressFormat::Zip => ArchiveFormat::Zip,
+        CompressFormat::SevenZ => ArchiveFormat::SevenZ,
+    };
+    let archive = ArchiveVolume::new(Arc::clone(volume), reader_path, format, VolumeHost::detached());
+    // A header-encrypted 7z lists only with its password; every other archive
+    // lists without one (a zip's central directory and a 7z's plain header).
+    if let Some(password) = read_back.password {
+        archive.set_password(password.to_string());
+    }
     let index = archive.index().await.map_err(|error| unreadable(path, error))?;
     if expected.quarantined > 0 || ExpectedIndex::of_index(&index) != *expected {
         return Err(StepError::Ended(EditError::Op(WriteOperationError::WriteError {
             path: path.display().to_string(),
-            message: "the staged ZIP did not read back as the planned entries".into(),
+            message: "the staged archive did not read back as the planned entries".into(),
         })));
     }
     Ok(())

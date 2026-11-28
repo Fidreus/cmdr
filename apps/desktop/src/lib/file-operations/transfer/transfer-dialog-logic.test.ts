@@ -146,16 +146,23 @@ describe('getPathValidationError', () => {
       expect(getPathValidationError(['/a/photos'], '/b/photos.ZIP', 'compress', BOOT)).toBeNull()
     })
 
-    it('rejects a target that does not end in .zip', () => {
+    it('accepts a target path ending in .7z, in any case', () => {
+      expect(getPathValidationError(['/a/photos'], '/b/photos.7z', 'compress', BOOT)).toBeNull()
+      expect(getPathValidationError(['/a/photos'], '/b/photos.7Z', 'compress', BOOT)).toBeNull()
+    })
+
+    it('rejects a target that does not end in .zip or .7z', () => {
       expect(getPathValidationError(['/a/photos'], '/b/photos.tar', 'compress', BOOT)).toBe(
-        'The archive name must end in “.zip”.',
+        'The archive name must end in “.zip” or “.7z”.',
       )
     })
 
-    it('rejects a bare ".zip" with no archive name', () => {
-      expect(getPathValidationError(['/a/photos'], '/b/.zip', 'compress', BOOT)).toBe(
-        'The archive name must end in “.zip”.',
-      )
+    it('rejects a bare ".zip" or ".7z" with no archive name', () => {
+      for (const leaf of ['.zip', '.7z']) {
+        expect(getPathValidationError(['/a/photos'], `/b/${leaf}`, 'compress', BOOT)).toBe(
+          'The archive name must end in “.zip” or “.7z”.',
+        )
+      }
     })
 
     it('does NOT apply the copy/move subfolder rule (compress makes one new file)', () => {

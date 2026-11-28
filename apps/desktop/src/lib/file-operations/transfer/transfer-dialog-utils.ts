@@ -9,6 +9,7 @@ import type { WriteConflictEvent } from '#lib/ipc/bindings.js'
 import { tString } from '#lib/intl/messages.svelte.js'
 import { isPathOnVolume, isPlainFilesystemPath, parentOf, toCanonical } from '#lib/path/canonical.js'
 import { suggestCompressArchiveName } from './transfer-compress-name'
+import type { CompressFormat } from './compress-format'
 import { isLocalPath, joinPath, parsePath, rootOf, typedSeparators } from '#lib/path/grammar.js'
 
 /**
@@ -274,6 +275,7 @@ export function initialEditedPath(
   volumePath: string,
   sourcePaths: string[],
   sourceFolderPath: string,
+  compressFormat: CompressFormat = 'zip',
 ): string {
   const singleTransfer = (operationType === 'copy' || operationType === 'move') && sourcePaths.length === 1
   const folder =
@@ -284,7 +286,7 @@ export function initialEditedPath(
   if (folder === '' || (operationType !== 'compress' && !singleTransfer)) return folder
   const name = singleTransfer
     ? getFolderName(sourcePaths[0])
-    : suggestCompressArchiveName(sourcePaths, sourceFolderPath)
+    : suggestCompressArchiveName(sourcePaths, sourceFolderPath, compressFormat)
   const base = folder === '/' ? '' : folder.replace(/\/+$/, '')
   return `${base}/${name}`
 }
@@ -383,6 +385,8 @@ export function editedPathAfterOperationChange(args: {
   volumePath: string
   sourcePaths: string[]
   sourceFolderPath: string
+  /** The archive format a Compress target is suggested in; zip when omitted. */
+  compressFormat?: CompressFormat
 }): string {
   const { operationType, nextOperationType, editedPath, targetParent, volumePath, sourcePaths, sourceFolderPath } = args
   if (sourcePaths.length === 1 && operationType !== 'compress' && nextOperationType !== 'compress') return editedPath
@@ -391,7 +395,7 @@ export function editedPathAfterOperationChange(args: {
   if (volumePath !== '/' && isPlainFilesystemPath(volumePath) && !isPathOnVolume(folder, volumePath)) {
     folder = `${volumePath.replace(/\/+$/, '')}/${folder.replace(/^\/+/, '')}`
   }
-  return initialEditedPath(nextOperationType, folder, volumePath, sourcePaths, sourceFolderPath)
+  return initialEditedPath(nextOperationType, folder, volumePath, sourcePaths, sourceFolderPath, args.compressFormat)
 }
 
 /**

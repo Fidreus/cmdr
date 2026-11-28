@@ -1976,8 +1976,13 @@ export const commands = {
       osJunkFiles?: OsJunkFiles
     } | null,
     encryption: {
-      // Encrypts every entry with WinZip AES-256. Never empty.
+      // Encrypts every entry with AES-256 (WinZip AES in a zip, 7-Zip's own in a 7z). Never empty.
       password: string
+      /**
+       *  7z only: also encrypts the header, so the archive can't even be listed
+       *  without the password. A zip's names always stay readable.
+       */
+      encryptFilenames?: boolean
     } | null,
     initiator: Initiator,
   ) =>

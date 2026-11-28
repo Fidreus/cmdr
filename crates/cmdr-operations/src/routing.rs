@@ -769,6 +769,8 @@ impl crate::Operations {
             CompressSettings {
                 level: config.compression_level,
                 encryption,
+                // `compress_start_leaving_out` sets it from the destination's name.
+                ..CompressSettings::default()
             },
             config.preview_id.clone(),
             initiator,

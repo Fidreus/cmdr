@@ -460,10 +460,6 @@
   "@fileOperations.transferDialog.pathErrorAlreadyThere": {
     "sourceHash": "1bf762e"
   },
-  "fileOperations.transferDialog.pathErrorNotZip": "Tên tệp lưu trữ phải kết thúc bằng “.zip”.",
-  "@fileOperations.transferDialog.pathErrorNotZip": {
-    "sourceHash": "7700864"
-  },
   "fileOperations.transferDialog.confirmCopy": "Sao chép",
   "@fileOperations.transferDialog.confirmCopy": {
     "sourceHash": "e21f935"

@@ -52,6 +52,9 @@ export interface TransferConfirmPayload {
    *  person ticked "Protect with a password". Local state of the dialog until this
    *  one payload: ❌ never logged, stored, or mirrored to MCP. */
   compressPassword?: string
+  /** Compress only: a 7z's "Encrypt filenames" choice, set (`true`) only with a password on a 7z
+   *  target. Not a secret, but it rides the password's path and never reaches a retry. */
+  compressEncryptFilenames?: boolean
   /** Rename mode only: the leaf of the edited path, which the source moves under
    *  into `destination` (then the folder part alone). */
   newName?: string
@@ -204,6 +207,8 @@ export interface TransferProgressPropsData {
    *  re-dispatch (`dialog-state.svelte.ts::retryPropsFrom`): an encrypted compress is
    *  never offered a Retry. ❌ Never logged. */
   compressPassword?: string
+  /** Compress only: the 7z's "Encrypt filenames" choice, handed to the dispatch with the password. */
+  compressEncryptFilenames?: boolean
   /** Top-level files the operation will transfer (for the completion toast's per-type
    *  split). Supplied by F5/F6 (real selection counts), drag-and-drop, and clipboard
    *  paste (each from a top-level kind probe). Absent only when the split is unknown

@@ -47,7 +47,7 @@ GNOME / Thunar / Dolphin / Total Commander; catalog consistency over a pile-idea
 - zip / tar / 7z → `tệp nén` over GNOME `kho lưu trữ` and macOS `Bộ lưu trữ` (both read as backup storage).
   `settings.archives.*.description` share the frame `Nhấn Enter sẽ làm gì với tệp …`.
 
-## Nén (`commands.fileCompress.*`, `fileOperations.transferDialog.toggleCompress`, `fileOperations.transferDialog.confirmCompress`, `fileOperations.transferDialog.pathErrorNotZip`, `settings.archives.compressionLevel.*`)
+## Nén (`commands.fileCompress.*`, `fileOperations.transferDialog.toggleCompress`, `fileOperations.transferDialog.confirmCompress`, `fileOperations.transferDialog.pathErrorNotArchive`, `settings.archives.compressionLevel.*`)
 
 - The NEW archive Compress writes is `tệp lưu trữ` (Finder `Tệp lưu trữ Zip`); a browsed archive stays `tệp nén`. Two
   objects, not drift.

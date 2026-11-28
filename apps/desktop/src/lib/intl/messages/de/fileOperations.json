@@ -461,10 +461,6 @@
   "@fileOperations.transferDialog.pathErrorAlreadyThere": {
     "sourceHash": "1bf762e"
   },
-  "fileOperations.transferDialog.pathErrorNotZip": "Der Archivname muss auf „.zip“ enden.",
-  "@fileOperations.transferDialog.pathErrorNotZip": {
-    "sourceHash": "7700864"
-  },
   "fileOperations.transferDialog.confirmCopy": "Kopieren",
   "@fileOperations.transferDialog.confirmCopy": {
     "sourceHash": "e21f935"

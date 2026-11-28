@@ -1,5 +1,5 @@
-//! Fresh ZIP routing. The managed seedless creator owns creation; existing ZIP
-//! mutation continues through the archive mutator's separate routes.
+//! Fresh zip and 7z routing. The managed seedless creator owns creation; existing
+//! zip mutation continues through the archive mutator's separate routes.
 
 use cmdr_fs::app_path::AppPath;
 use std::path::PathBuf;
@@ -8,9 +8,7 @@ use std::sync::Arc;
 use super::super::OperationEventSink;
 use super::super::look_alike::{LookAlike, folder_and_name, look_alike_in, spelled_new_path};
 use super::super::transfer::volume::{PathRole, map_volume_error};
-use super::super::types::{
-    CompressSettings, ConflictResolution, ReadOnlySide, WriteOperationError, WriteOperationStartResult,
-};
+use super::super::types::{CompressSettings, ConflictResolution, WriteOperationError, WriteOperationStartResult};
 use cmdr_fs::os_junk_files::OsJunkFiles;
 use cmdr_fs::volume::Volume;
 
@@ -75,7 +73,7 @@ impl crate::Operations {
             progress_interval_ms,
             CompressSettings {
                 level: compression_level,
-                encryption: None,
+                ..CompressSettings::default()
             },
             preview_id,
             initiator,
@@ -112,7 +110,12 @@ impl crate::Operations {
         initiator: cmdr_operation_log::types::Initiator,
         os_junk: OsJunkFiles,
     ) -> Result<WriteOperationStartResult, WriteOperationError> {
-        super::routing::ensure_zip_writable(&dest_zip_full_path, ReadOnlySide::Destination)?;
+        // The name decides the format: `.zip` or `.7z`. The caller's settings
+        // never do, so a `.7z` can't be written as a zip or the other way round.
+        let settings = CompressSettings {
+            format: super::routing::creatable_format(&dest_zip_full_path)?,
+            ..settings
+        };
         // The `.zip` as its parent drive is asked about it.
         let dest_app = AppPath::legacy_unchecked(&dest_zip_full_path).into_owned();
         // Plain `get`: the `.zip` file itself is a plain file on its parent drive.

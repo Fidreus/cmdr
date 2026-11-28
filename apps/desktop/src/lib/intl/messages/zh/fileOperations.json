@@ -459,10 +459,6 @@
   "@fileOperations.transferDialog.pathErrorAlreadyThere": {
     "sourceHash": "1bf762e"
   },
-  "fileOperations.transferDialog.pathErrorNotZip": "压缩文件名必须以“.zip”结尾。",
-  "@fileOperations.transferDialog.pathErrorNotZip": {
-    "sourceHash": "7700864"
-  },
   "fileOperations.transferDialog.confirmCopy": "拷贝",
   "@fileOperations.transferDialog.confirmCopy": {
     "sourceHash": "e21f935"

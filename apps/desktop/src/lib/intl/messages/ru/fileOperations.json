@@ -460,10 +460,6 @@
   "@fileOperations.transferDialog.pathErrorAlreadyThere": {
     "sourceHash": "1bf762e"
   },
-  "fileOperations.transferDialog.pathErrorNotZip": "Имя архива должно заканчиваться на «.zip».",
-  "@fileOperations.transferDialog.pathErrorNotZip": {
-    "sourceHash": "7700864"
-  },
   "fileOperations.transferDialog.confirmCopy": "Скопировать",
   "@fileOperations.transferDialog.confirmCopy": {
     "sourceHash": "e21f935"
