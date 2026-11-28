@@ -1,0 +1,16 @@
+{
+  "entries": [
+    {
+      "encrypted": false,
+      "error": "Unsupported",
+      "is_dir": false,
+      "is_symlink": false,
+      "mode": 493,
+      "mtime": 1538206123,
+      "path": "elf-Linux-ARMv7-ls",
+      "sha256": "e68c62b49184ed764f324fb4722481d60e1bf321b722238d95247f391960605c",
+      "size": 90808
+    }
+  ],
+  "format": "rar5"
+}

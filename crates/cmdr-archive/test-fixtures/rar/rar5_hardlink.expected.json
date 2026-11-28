@@ -1,0 +1,26 @@
+{
+  "entries": [
+    {
+      "encrypted": false,
+      "is_dir": false,
+      "is_symlink": false,
+      "mode": 420,
+      "mtime": 1555533112,
+      "path": "file.txt",
+      "sha256": "a883dafc480d466ee04e0d6da986bd78eb1fdd2178d04693723da3a8f95d42f4",
+      "size": 5
+    },
+    {
+      "encrypted": false,
+      "hardlink_target": "file.txt",
+      "is_dir": false,
+      "is_symlink": false,
+      "mode": 420,
+      "mtime": 1555533112,
+      "path": "hardlink.txt",
+      "sha256": "a883dafc480d466ee04e0d6da986bd78eb1fdd2178d04693723da3a8f95d42f4",
+      "size": 5
+    }
+  ],
+  "format": "rar5"
+}

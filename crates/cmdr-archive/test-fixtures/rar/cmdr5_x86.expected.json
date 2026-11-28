@@ -1,0 +1,15 @@
+{
+  "entries": [
+    {
+      "encrypted": false,
+      "is_dir": false,
+      "is_symlink": false,
+      "mode": 420,
+      "mtime": 1704161045,
+      "path": "test_program.bin",
+      "sha256": "8608c3ac6eeaed79d7b3ff7352b0e8d56cdd2bf6951047ad6a6f46763e0febf0",
+      "size": 100000
+    }
+  ],
+  "format": "rar5"
+}

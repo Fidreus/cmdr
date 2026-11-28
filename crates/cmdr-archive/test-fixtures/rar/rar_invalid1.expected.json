@@ -1,0 +1,15 @@
+{
+  "entries": [
+    {
+      "encrypted": false,
+      "error": "Corrupt",
+      "is_dir": false,
+      "is_symlink": false,
+      "mode": 420,
+      "mtime": 1418068350,
+      "path": "test",
+      "size": 3
+    }
+  ],
+  "format": "rar4"
+}

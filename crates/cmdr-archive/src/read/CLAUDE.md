@@ -22,6 +22,7 @@ the `Volume` trait, capability flags, and any write path.
 - `reader.rs`: `ArchiveEntryReader`, chunked off-executor decompression. `extract.rs`: `SubtreeExtractReader`, the
   decode-once bulk extract for sequential formats.
 - `sidecars.rs`: which entries are AppleDouble sidecars per format, and the xattrs they carry.
+- `rar/CLAUDE.md`: RAR (its fixture oracle, so far).
 - `name.rs`: `sanitize_entry_name`, the Zip Slip defense, Kani-proven (`name/proofs.rs`). `cache.rs`:
   `ArchiveIndexCache`. `error.rs`: `ArchiveError`.
 
@@ -29,8 +30,8 @@ the `Volume` trait, capability flags, and any write path.
 
 - **Zip Slip: `sanitize_entry_name` is the single choke point every entry passes before entering the tree; don't bypass
   it.** No `Accepted` inner path escapes its root. Don't swap in rc-zip's coarser `Entry::sanitized_name`.
-- **Format is decided by NAME SUFFIX (`format_for_name`, the single source of truth), then confirmed by per-format magic
-  (in `../boundary.rs`).** Longest-suffix wins: `.tar.gz` is a gzip tar, a bare `.gz` a one-file folder.
+- **Format is decided by NAME SUFFIX (`format_for_name`), then confirmed by per-format magic (in `../boundary.rs`).**
+  Longest-suffix wins: `.tar.gz` is a gzip tar, a bare `.gz` a one-file folder.
 - **We drive rc-zip's sans-IO fsm, NOT `rc-zip-tokio`** (it decompresses on the executor).
 - **Decompression runs on the passed `Runtime`'s blocking pool**, ❌ never an ambient `spawn_blocking`; reads are
   chunked, never whole-entry buffered.

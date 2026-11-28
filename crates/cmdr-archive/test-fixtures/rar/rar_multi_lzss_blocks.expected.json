@@ -1,0 +1,15 @@
+{
+  "entries": [
+    {
+      "encrypted": false,
+      "is_dir": false,
+      "is_symlink": false,
+      "mode": 420,
+      "mtime": 1310673689,
+      "path": "multi_lzss_blocks_test.txt",
+      "sha256": "49a84a381599f749f93beaf486f3d661883d45659d9f46bfde9d34f72644f208",
+      "size": 20131111
+    }
+  ],
+  "format": "rar4"
+}

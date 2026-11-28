@@ -1,0 +1,35 @@
+{
+  "entries": [
+    {
+      "encrypted": false,
+      "is_dir": false,
+      "is_symlink": false,
+      "mode": 420,
+      "mtime": 1704161045,
+      "path": "abcevil.txt",
+      "sha256": "2144fa21047f40e90708ad864d361dac2f7722a747f983caefa0d6644822e90e",
+      "size": 37
+    },
+    {
+      "encrypted": false,
+      "is_dir": false,
+      "is_symlink": false,
+      "mode": 420,
+      "mtime": 1704161045,
+      "path": "dups/one.txt",
+      "sha256": "a6bffb9b675e10c30e9e4a678fb2f35a97821323a7110b8eed417940eb665266",
+      "size": 39
+    },
+    {
+      "encrypted": false,
+      "is_dir": false,
+      "is_symlink": false,
+      "mode": 420,
+      "mtime": 1704161045,
+      "path": "dups/two.txt",
+      "sha256": "9be0ea446e2a806cf7e20f866346d692c758ce334787a8015b6ef32912d6fadd",
+      "size": 36
+    }
+  ],
+  "format": "rar5"
+}

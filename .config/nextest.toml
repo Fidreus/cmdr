@@ -138,6 +138,15 @@ test-group = 'disk-image'
 slow-timeout = { period = "90s", terminate-after = 1 }
 
 [[profile.default.overrides]]
+# The RAR fixture oracle (`cmdr-archive`'s `rar/oracle_test.rs`, `#[ignore]`d, run by
+# hand via `--run-ignored`): it spawns `lsar`, `unar`, `7z`, and `bsdtar` a few
+# times per entry across ~90 fixture sets, about a thousand processes (20–30 s
+# measured 2026-11-28). It regenerates checked-in goldens, never runs in CI, and
+# can't be made faster without dropping an oracle.
+filter = 'test(rar_oracle_regenerate)'
+slow-timeout = { period = "120s", terminate-after = 1 }
+
+[[profile.default.overrides]]
 # The replay-budget measurement harness (`watch/event_loop/replay_cost_bench.rs`,
 # macOS-only, `#[ignore]`d and env-gated: without `CMDR_REPLAY_BENCH_DB` it returns at
 # once). With it set, one arm replays the whole FSEvents journal or walks all of `/`

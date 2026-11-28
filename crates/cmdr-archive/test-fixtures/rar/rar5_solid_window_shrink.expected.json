@@ -1,0 +1,25 @@
+{
+  "entries": [
+    {
+      "encrypted": false,
+      "is_dir": false,
+      "is_symlink": false,
+      "mode": 420,
+      "mtime": 1795548282,
+      "path": "a.txt",
+      "sha256": "1e1f86c7b6c707ef8b2eaa70a48b48ad323802fb4b552d661fa8581812ce99cb",
+      "size": 200000
+    },
+    {
+      "encrypted": false,
+      "is_dir": false,
+      "is_symlink": false,
+      "mode": 420,
+      "mtime": 1795548282,
+      "path": "b.txt",
+      "sha256": "4b2d906420909d307c80d6ec8709c54ea310f90bcca5ac49d4d8bdf2a86c0aab",
+      "size": 797
+    }
+  ],
+  "format": "rar5"
+}

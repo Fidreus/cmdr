@@ -156,6 +156,12 @@ compcol = { version = "0.8.0", default-features = false, features = ["std", "lzw
 # `CancellationToken`, for the cancelable-listing test. Same version and feature
 # shape as `cmdr-fs`'s, so no second copy enters the graph.
 tokio-util = { version = "0.7.18", default-features = false }
+# The RAR fixture oracle (`src/read/rar/oracle_test.rs`): it reads `lsar -json`,
+# writes the golden manifests, hashes member content, and recomputes the header
+# CRCs of the hand-patched fixtures. All three are already in the graph.
+serde_json = "1"
+sha2 = "0.11"
+crc32fast = "1.5"
 
 [target.'cfg(unix)'.dev-dependencies]
 # The Finder-tag half of the metadata-preservation tests. Unix-only: `xattr`

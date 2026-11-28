@@ -1,0 +1,61 @@
+{
+  "entries": [
+    {
+      "encrypted": false,
+      "is_dir": false,
+      "is_symlink": false,
+      "mode": 420,
+      "mtime": 1309127145,
+      "path": "LibarchiveAddingTest.html",
+      "sha256": "ee16390e87152d7dec632ae2b37566da6135966e46b5166e6f40a1c827fa61ad",
+      "size": 20111
+    },
+    {
+      "encrypted": false,
+      "is_dir": false,
+      "is_symlink": true,
+      "mode": 511,
+      "mtime": 1310591090,
+      "path": "testlink",
+      "size": 25,
+      "symlink_target": "LibarchiveAddingTest.html"
+    },
+    {
+      "encrypted": false,
+      "is_dir": false,
+      "is_symlink": false,
+      "mode": 420,
+      "mtime": 1309100347,
+      "path": "testdir/test.txt",
+      "sha256": "5a5f16e01faf8adf92eb4499a2d3e93010c4b41dbb7f698f4a8466d9f58e6dd2",
+      "size": 20
+    },
+    {
+      "encrypted": false,
+      "is_dir": false,
+      "is_symlink": false,
+      "mode": 420,
+      "mtime": 1309127145,
+      "path": "testdir/LibarchiveAddingTest.html",
+      "sha256": "ee16390e87152d7dec632ae2b37566da6135966e46b5166e6f40a1c827fa61ad",
+      "size": 20111
+    },
+    {
+      "encrypted": false,
+      "is_dir": true,
+      "is_symlink": false,
+      "mode": 493,
+      "mtime": 1310591017,
+      "path": "testdir"
+    },
+    {
+      "encrypted": false,
+      "is_dir": true,
+      "is_symlink": false,
+      "mode": 493,
+      "mtime": 1308691739,
+      "path": "testemptydir"
+    }
+  ],
+  "format": "rar4"
+}

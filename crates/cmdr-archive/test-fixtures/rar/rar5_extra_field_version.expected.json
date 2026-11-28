@@ -1,0 +1,25 @@
+{
+  "entries": [
+    {
+      "encrypted": false,
+      "is_dir": false,
+      "is_symlink": false,
+      "mode": 493,
+      "mtime": 1547164311,
+      "path": "bin/2to3",
+      "sha256": "b2672f8304a45f633267966c282924c955f189463ddc728657924d01832a1c0c",
+      "size": 95
+    },
+    {
+      "encrypted": false,
+      "is_dir": false,
+      "is_symlink": false,
+      "mode": 493,
+      "mtime": 1547164311,
+      "path": "bin/2to3",
+      "sha256": "b2672f8304a45f633267966c282924c955f189463ddc728657924d01832a1c0c",
+      "size": 95
+    }
+  ],
+  "format": "rar5"
+}

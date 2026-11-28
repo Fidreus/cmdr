@@ -284,7 +284,8 @@ file-header flag 0x8 is "unpacked size unknown". Every flag below says which set
 
 - Install RARLAB's macOS `rar` trial CLI (David approved): download the current arm64 macOS tarball from
   https://www.rarlab.com/download.htm into its own scratchpad dir, put `rar` in `~/.local/bin` (no brew, no repo copy),
-  and record the version.
+  and record the version. Done: `rar` 7.23, plus `rar` 6.24 as `~/.local/bin/rar6`, because RAR 7 dropped `-ma4` and
+  can't write RAR4 any more.
 - Collect small fixtures into `crates/cmdr-archive/test-fixtures/rar/` (target: each ≤ 64 KiB, total ≤ ~1.5 MiB):
   - libarchive (BSD-2; `libarchive/test/*.rar.uu`, uudecode them): `rar.rar` (RAR4 basic), `rar_unicode`, `rar_windows`,
     `rar_compress_normal`, `rar_compress_best` (PPMd), `rar_multi_lzss_blocks`, `rar_filter`-style VM filter one if
@@ -310,6 +311,13 @@ file-header flag 0x8 is "unpacked size unknown". Every flag below says which set
     truncate it), and a ~100 KB x86 executable compressed with a 4 MB+ dictionary (its E8 filter block must survive the
     window sizing; build it from our own code or synthesize E8-dense bytes, ❌ never copy a system binary, which isn't
     ours to publish). All test data obviously fake (`test_user_1`, `notes.txt`), per `AGENTS.md`.
+  - What reality changed (2026-11-28): `rar`'s `-mc` has no ARM mode, so libarchive's `rar5_arm` is the ARM fixture;
+    `rar` shrinks a dictionary to fit small input, so the `-md8g` and `-md2g` cases are hand-patched
+    (`patched5_dict_8g_v1`, `patched5_dict_2g`); libarchive's `rar_filter` is 94 KB, so `cmdr4_x86` (`-mce+`) is the
+    RAR4 VM-filter fixture. libarchive's `rar5_different_window_size`, `_different_solid_window_size`, and `_dirdata`
+    turned out to be broken samples (`rar t` refuses them), and `rar5_bad_tables` turned out VALID (`rar` extracts it
+    with a good CRC; libarchive and `unar` don't). The full list, the golden schema, and these findings:
+    `crates/cmdr-archive/src/read/rar/DETAILS.md` § Fixtures.
   - Hand-patched hostile fixtures the later milestones name (a `..\evil.txt` name, a RAR4 header with `UNP_VER` 15, a
     hardlink to a later entry / a symlink / itself, two same-named entries, an unknown-unpacked-size entry, a
     `lg2_count` of 25): patch with equal length and recompute the header CRC (RAR header CRCs cover the name and the
@@ -329,7 +337,10 @@ file-header flag 0x8 is "unpacked size unknown". Every flag below says which set
   (`rar_oracle_regenerate`) that runs `lsar -json` + `unar` and cross-checks with `7z l -slt` / `bsdtar -tvf` where they
   support the fixture. `lsar`, `unar`, and `7z` are already in `/opt/homebrew/bin` and `bsdtar` is the system one
   (checked 2026-11-28); a missing tool fails the ignored test with its name. Two oracles disagreeing is a flag in the
-  report, not a silent pick. The pure tests from M2 on compare against these files.
+  report, not a silent pick. The pure tests from M2 on compare against these files. As built: RARLAB's `rar p` is a
+  content oracle too (it's the reference; it supplies content where `unar` fails), Homebrew's p7zip has no RAR codec (so
+  `7z` cross-checks listings and stored members only), and every known disagreement sits in a `KNOWN_GAPS` list with its
+  reason (an unlisted or a closed gap fails the run).
 - The oracle test reads fixtures from disk (`env!("CARGO_MANIFEST_DIR")`), so M1 adds no `test_fixtures.rs` accessors:
   unused `pub(crate)` items would trip clippy. M2 adds a `rar_fixture(name)` loader with its first user.
 
@@ -413,9 +424,13 @@ and compressed entries list correctly and refuse to read with a typed `Unsupport
   (method 0) entry whose packed and unpacked sizes differ (unencrypted) is `Corrupt`, so a stored read never delivers
   more than the declared size. Entry count enforces `MAX_TREE_NODES` like 7z does.
 - **Header CRCs**: RAR5 header CRC32 covers the header from the size field; a mismatch is `Corrupt`.
+- **Header order and size** (the M1 goldens encode both): the main header comes right after the signature (after the
+  encryption header when there is one), else `Corrupt` at open, though libarchive tolerates its absence; a header too
+  small to hold its type and flags (size 0) is `Corrupt` at open. That's why five libarchive "decoder" fixtures fail at
+  open here.
 - **Split and continuation flags**: in a single volume (or the first one), a file with header flag 0x8 ("continues from
-  previous volume") is `Corrupt`; a file whose solid bit is set with no group start before it is `Corrupt` (libarchive
-  refuses the same).
+  previous volume") is `Corrupt`; a file whose solid bit is set with no group start before it is `Corrupt` on read
+  (libarchive refuses the same, at read time).
 - **RAR5 Unix names with unconvertible bytes** carry them mapped to U+E080–U+E0FF plus a U+FFFE marker anywhere in the
   string (technote). Map them back to bytes and decode best-effort, or keep them; either way the sanitizer sees the
   final string.
@@ -580,12 +595,13 @@ plus channel.
 filters, rar2 if a fixture exists, ARM → `Unsupported`, RAR 7 header → `Unsupported`, the `UNP_VER` 15 fixture →
 `Unsupported`, over-cap dictionary → `TooLarge` before allocating, an over-cap RAR3 packed size → `TooLarge` before
 reading, the `-md2g` fixture opens, the x86-filter fixture extracts under the window floor, the unknown-size fixture
-stops at the ceiling, a flipped compressed byte → `Corrupt` (never wrong bytes delivered as success), hostile libarchive
-decoder fixtures (`_bad_tables`, `_distance_overflow`, `_truncated_huff`, `_unpacked_size_exceeds_declared`,
-`rar_ppmd_use_after_free*`, …) → typed errors with no panic and bounded memory; bounded-chunk test; feeding-discipline
-count; concurrent independent reads of two non-solid entries; a mid-copy `Corrupt` leaves no partial destination; a
-folder copy of a compressed non-solid archive (one-pass, decodes only wanted entries, counted); remote parent via
-`InMemoryVolume`. Standard gates plus `cargo deny check`, the third-party-notices check, and `fuzz-lock-in-step`.
+stops at the ceiling, a flipped compressed byte → `Corrupt` (never wrong bytes delivered as success), every hostile
+fixture per its golden (most of libarchive's "decoder" ones refuse at open under our strict parser, so the fuzz target
+carries the decoder-side hostility; `rar5_bad_tables` must decode byte-identical, as RARLAB's `rar` does) with no panic
+and bounded memory; bounded-chunk test; feeding-discipline count; concurrent independent reads of two non-solid entries;
+a mid-copy `Corrupt` leaves no partial destination; a folder copy of a compressed non-solid archive (one-pass, decodes
+only wanted entries, counted); remote parent via `InMemoryVolume`. Standard gates plus `cargo deny check`, the
+third-party-notices check, and `fuzz-lock-in-step`.
 
 **DONE**: every unencrypted, non-solid, single-volume fixture extracts byte-identical to its golden; deps, deny, and
 notices green; branch pushed.
@@ -600,7 +616,9 @@ notices green; branch pushed.
   member decodes from the group's start, discarding earlier members through the same decoder (rar5: one continuous
   stream + `add_file_boundary`, unpack size = the group's sum; rar3: `begin_solid_member` per member). For the window,
   use the MAX dictionary across the group's members and the group's unpacked total (libarchive's
-  `different_solid_window_size`, `solid_window_grow/shrink` fixtures; libarchive never shrinks a solid window either).
+  `solid_window_grow`/`_shrink` fixtures; libarchive never shrinks a solid window either; its
+  `different_solid_window_size` is a broken sample, so `cmdr5_solid_groups` and a window-varying test of our own cover
+  that case).
 - **Cancel during discard**: discarding a solid prefix (and draining an unwanted solid member in `stream_subtree`) sends
   nothing, so the send-fails cancel path never fires; a hostile or merely big prefix (gigabytes of declared output)
   would keep a blocking thread busy after the user closed F3. Check the channel (`Sender::is_closed()`) per discarded
@@ -638,12 +656,12 @@ its tree.
 - The 7z fixes change a shipped producer: run the whole `cmdr-archive` suite and the `cmdr-operations` sequential tests
   after each.
 
-**Test plan**: rar5 solid and `-s<N>` groups, the different/growing/shrinking solid-window fixtures, rar4 solid, solid
-reads of the first, a middle, and the last member; dropping the reader mid-prefix stops the decode (a counting test on
-the discard loop), for RAR and for 7z (red first); the 7z duplicate-name red test, then green; one-pass decode-count
-test (`CountingSource`, as `multiformat_test.rs` does for 7z): a solid subtree decodes its group once, a non-solid
-subtree decodes only wanted entries; a hardlink whose target sits in a solid group; each automatic reader over a solid
-RAR stays O(group) (`CountingSource`); remote parent via `InMemoryVolume`. Standard gates.
+**Test plan**: rar5 solid and `-s<N>` groups, the growing and shrinking solid-window fixtures, rar4 solid, solid reads
+of the first, a middle, and the last member; dropping the reader mid-prefix stops the decode (a counting test on the
+discard loop), for RAR and for 7z (red first); the 7z duplicate-name red test, then green; one-pass decode-count test
+(`CountingSource`, as `multiformat_test.rs` does for 7z): a solid subtree decodes its group once, a non-solid subtree
+decodes only wanted entries; a hardlink whose target sits in a solid group; each automatic reader over a solid RAR stays
+O(group) (`CountingSource`); remote parent via `InMemoryVolume`. Standard gates.
 
 **DONE**: all unencrypted single-volume fixtures extract byte-identical to goldens through every route; both 7z fixes
 landed with their red tests; perf note committed with numbers; branch pushed.

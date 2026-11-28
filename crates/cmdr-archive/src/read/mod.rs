@@ -58,6 +58,10 @@ mod tar;
 mod zip;
 mod zip_times;
 
+// Test-only until the RAR reader lands in it: the fixture oracle and goldens.
+#[cfg(test)]
+mod rar;
+
 #[cfg(test)]
 mod apple_double_index_test;
 #[cfg(test)]

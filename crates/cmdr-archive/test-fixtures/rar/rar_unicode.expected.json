@@ -1,0 +1,57 @@
+{
+  "entries": [
+    {
+      "encrypted": false,
+      "is_dir": false,
+      "is_symlink": false,
+      "mtime": 1309525745,
+      "path": "表だよ/新しいフォルダ/新規テキスト ドキュメント.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "size": 0
+    },
+    {
+      "encrypted": false,
+      "is_dir": false,
+      "is_symlink": false,
+      "mtime": 1300617464,
+      "path": "表だよ/漢字長いファイル名long-filename-in-漢字.txt",
+      "sha256": "7faabe854be71defacd1fd3b0403f2c54f446dd60a46db60b7d823cf988a6deb",
+      "size": 5
+    },
+    {
+      "encrypted": false,
+      "is_dir": true,
+      "is_symlink": false,
+      "mtime": 1309525745,
+      "path": "表だよ/新しいフォルダ"
+    },
+    {
+      "encrypted": false,
+      "is_dir": true,
+      "is_symlink": false,
+      "mtime": 1309525711,
+      "path": "表だよ"
+    },
+    {
+      "encrypted": false,
+      "is_dir": false,
+      "is_symlink": true,
+      "mode": 493,
+      "mtime": 1313058888,
+      "path": "表だよ/ファイル",
+      "size": 54,
+      "symlink_target": "漢字長いファイル名long-filename-in-漢字.txt"
+    },
+    {
+      "encrypted": false,
+      "is_dir": false,
+      "is_symlink": false,
+      "mode": 436,
+      "mtime": 1331138338,
+      "path": "abcdefghijklmnopqrsテスト.txt",
+      "sha256": "84674f2bcd7325f909505e1532c6a07fdd33d441168618f5aa24f8346f6bec6e",
+      "size": 16
+    }
+  ],
+  "format": "rar4"
+}

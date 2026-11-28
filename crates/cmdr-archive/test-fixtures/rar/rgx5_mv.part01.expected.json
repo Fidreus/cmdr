@@ -1,0 +1,30 @@
+{
+  "entries": [
+    {
+      "encrypted": false,
+      "is_dir": false,
+      "is_symlink": false,
+      "mtime": 1791124893,
+      "path": "note.txt",
+      "sha256": "718d710b99a00a7b9b51faa2f44abb5c79d4910f7d305b016a2b64b8dce27059",
+      "size": 50
+    },
+    {
+      "encrypted": false,
+      "is_dir": false,
+      "is_symlink": false,
+      "mtime": 1791124893,
+      "path": "body.txt",
+      "sha256": "77414478348e043ee23559224b28a512b312af006a1ab87e00217fcdc123b5af",
+      "size": 20570
+    }
+  ],
+  "format": "rar5",
+  "volumes": [
+    "rgx5_mv.part01.rar",
+    "rgx5_mv.part02.rar",
+    "rgx5_mv.part03.rar",
+    "rgx5_mv.part04.rar",
+    "rgx5_mv.part05.rar"
+  ]
+}

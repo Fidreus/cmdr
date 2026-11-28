@@ -1,0 +1,48 @@
+Excerpt from rgx's NOTICE (https://github.com/danalec/rgx, commit aa3809a746c2407d88d61c040b6e3a0ea5011da4),
+covering the rgx5_mv.* fixtures, plus the README of crates/rar-codec/testdata/rar/ they come from.
+The full license text is rgx-LICENSE-APACHE beside this file.
+
+rgx — Notices
+
+License
+-------
+This project is licensed under the Apache License, Version 2.0 (Apache-2.0),
+and under no other license. Every file in this repository carries an
+SPDX-License-Identifier header saying so, and
+`tests/cli.rs::every_file_carries_its_spdx_header` reads the file list out of
+git and fails on the first file that says otherwise. See LICENSE-APACHE and
+COPYING.
+
+[...]
+
+The corpora under `crates/*/testdata/` are real files, taken from the
+reference implementations of the formats they exercise rather than written
+by hand, and each is covered by its own project's licence — BSD-3-Clause for
+most of them, Apache-2.0 for the HPGL-Plotter capture, the terms of their own
+projects for the rest. The README of each fixture directory says which file
+came from which project and what its terms are. They are data, not code, and
+none of them carries a licence obligation on this code.
+
+--- crates/rar-codec/testdata/rar/README.md ---
+
+# Multivolume RAR5 set
+
+Five volumes of one archive, written here by **RARLAB `Rar.exe` 7.20**:
+
+```
+Rar.exe a -ma5 -m3 -v1k -ep1 rar5-mv.rar note.txt body.txt
+```
+
+`-v1k` is deliberately far below the 20 KB the two members need, so the set
+splits: `body.txt` is chopped across volumes 2..5 and only volume 1 holds a
+whole member (`note.txt`). The `.expected` files are the two source text
+files.
+
+This set lives here rather than beside the other fixtures in
+`crates/rgx-adapters-archive/testdata/rar/` because it is only reachable
+through `Archive::open_multi`, which takes every volume at once. The adapter
+contract is one byte slice per file, so no `.rar` handler can reach it — the
+multivolume capability belongs to the codec, not to rgx end to end.
+
+`UnRAR x` reassembles the set correctly; `tests/multivolume.rs` holds the
+codec to the same bytes.

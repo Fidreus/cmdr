@@ -1,0 +1,46 @@
+{
+  "entries": [
+    {
+      "encrypted": false,
+      "is_dir": false,
+      "is_symlink": false,
+      "mode": 420,
+      "mtime": 1704161045,
+      "path": "links/aaaa.txt",
+      "sha256": "895590e812fcd54282d2544b07b3384e10edb30c61ed99984f2de761d04a6f1c",
+      "size": 21
+    },
+    {
+      "encrypted": false,
+      "error": "Corrupt",
+      "hardlink_target": "links/syml.txt",
+      "is_dir": false,
+      "is_symlink": false,
+      "mode": 420,
+      "mtime": 1704161045,
+      "path": "links/hard.txt",
+      "size": 21
+    },
+    {
+      "encrypted": false,
+      "is_dir": false,
+      "is_symlink": false,
+      "mode": 420,
+      "mtime": 1704161045,
+      "path": "links/zzzz.txt",
+      "sha256": "6ce5f5c47b419bd86c0da7a88e8d7e3d336cf647f76a699f45a9d73a0177f0b3",
+      "size": 22
+    },
+    {
+      "encrypted": false,
+      "is_dir": false,
+      "is_symlink": true,
+      "mode": 493,
+      "mtime": 1704161045,
+      "path": "links/syml.txt",
+      "size": 0,
+      "symlink_target": "aaaa.txt"
+    }
+  ],
+  "format": "rar5"
+}
