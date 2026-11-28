@@ -260,6 +260,16 @@ var licenseClarifications = []crateClarification{
 		},
 	},
 	{
+		crate:   "lz4rip",
+		license: "MIT",
+		// Ships the same MIT text twice: `LICENSE` and `npm/LICENSE` (for its
+		// WebAssembly package). Unpinned, the Mac generated one and the Linux
+		// runner the other (2026-11-28).
+		files: []clarifiedFile{
+			{"LICENSE", "MIT"},
+		},
+	},
+	{
 		crate:   "miniz_oxide",
 		license: "MIT OR Zlib OR Apache-2.0",
 		// `LICENSE` and `LICENSE-MIT.md` are the same text apart from one blank
@@ -290,6 +300,7 @@ var licenseClarifications = []crateClarification{
 var clarificationChecksums = map[string]string{
 	"libmimalloc-sys/LICENSE.txt":               "a08554fab028af3af047e8588d32d019662c1b1bf07959a195a2f75fe340726b",
 	"libmimalloc-sys/c_src/mimalloc/v2/LICENSE": "82ade5d7d9b029044b5fbbc326207fc47c2d44ee4dd71e8a559c36d728217de9",
+	"lz4rip/LICENSE":                            "40474cb45971b0e06fb6d38348f20b3bd6d99352470c8af51cd41636936e1cc1",
 	"miniz_oxide/LICENSE":                       "4108245a1f2df9d4e94df8abed5b4ba0759bb2f9b40a6b939f1be141077ae50b",
 	"rfd/LICENSE":                               "65fc947f4bac882a2cd104ef73c246b1b037059df9f2b3a58b7f77f0b9e56071",
 	"rfd/src/backend/xdg_desktop_portal/window_identifier/LICENSE": "ae26bc7b1bc91fb8648f6a298decbb1a77090a56c9d04e2c23b8365e5f54acb5",
