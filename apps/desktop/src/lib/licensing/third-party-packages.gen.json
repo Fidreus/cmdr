@@ -2242,12 +2242,6 @@
       "url": "https://github.com/J-F-Liu/lopdf.git"
     },
     {
-      "name": "lz4_flex",
-      "version": "0.14.2",
-      "license": "MIT",
-      "url": "https://github.com/pseitz/lz4_flex"
-    },
-    {
       "name": "lz4rip",
       "version": "0.12.10",
       "license": "MIT",
@@ -3749,7 +3743,7 @@
     },
     {
       "name": "smb2",
-      "version": "0.43.1",
+      "version": "0.43.2",
       "license": "MIT OR Apache-2.0",
       "url": "https://github.com/vdavid/smb2"
     },

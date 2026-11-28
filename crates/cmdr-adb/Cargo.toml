@@ -51,8 +51,7 @@ twox-hash = { version = "2.1.5", default-features = false, features = ["xxhash32
 # A second, independent LZ4 codec, so the fixtures and tests never let `lz4rip`
 # grade itself: the fake adbd (`testing/server.rs`) decodes pushes with it, and
 # `lz4_test.rs` reads frames it writes and has it read ours. `testing` only, so a
-# shipped build doesn't link it; until `smb2` moves to `lz4rip`, it's in the graph
-# through `smb2` anyway.
+# shipped build doesn't link it (`smb2` uses `lz4rip` too, from 0.43.2).
 lz4_flex = { version = "0.14.2", optional = true }
 # The backend's own async surface. `net` is the whole transport (the ADB server
 # is a TCP socket on loopback, nothing else), `process` starts an absent server
