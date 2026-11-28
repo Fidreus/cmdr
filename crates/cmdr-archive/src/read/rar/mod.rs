@@ -51,6 +51,8 @@ mod oracle_test;
 mod solid_test;
 #[cfg(test)]
 pub(crate) mod test_builder;
+#[cfg(test)]
+mod throughput_test;
 
 use entry::{Entry, Kind};
 

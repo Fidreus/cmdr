@@ -690,9 +690,9 @@ notices green; branch pushed.
   for that one file (media tags, `cmdr-about`'s sniff, previews, Ask Cmdr's `inspect_file`). Looping one of them over a
   solid RAR re-decodes the prefix per member; make each one skip solid RAR members or go through the one-pass route.
 - Measure throughput: generate a ~200 MB mixed corpus locally (not committed), compare our extract against `unar` for
-  RAR5 normal, RAR5 solid, and RAR4 normal, and record it in `docs/notes/performance/` (linked from the rar DETAILS). If
-  rar5 is far slower than `unar` (say under a third of its speed), file it as a follow-up with numbers; don't fix
-  compcol in this milestone.
+  RAR5 normal, RAR5 solid, and RAR4 normal, and record it in `docs/notes/` (linked from the rar DETAILS). If rar5 is far
+  slower than `unar` (say under a third of its speed), file it as a follow-up with numbers; don't fix compcol in this
+  milestone.
 - Solid seeds for the `archive_index` fuzz target.
 
 **Intentions**: every unencrypted single-volume fixture, solid or not, extracts byte-identical to its golden; a folder
@@ -715,6 +715,32 @@ discard loop), for RAR and for 7z (red first); the 7z duplicate-name red test, t
 (`CountingSource`, as `multiformat_test.rs` does for 7z): a solid subtree decodes its group once, a non-solid subtree
 decodes only wanted entries; a hardlink whose target sits in a solid group; each automatic reader over a solid RAR stays
 O(group) (`CountingSource`); remote parent via `InMemoryVolume`. Standard gates.
+
+**As built** (2026-11-28; the rar `DETAILS.md` § "Solid groups" is canonical):
+
+- 157 entries read byte-identical (121 before), 48 archives copy out whole one-pass (39 before); every other entry
+  refuses typed only as its golden says or because it's encrypted, split, or behind such a member in its group.
+- Reality versus the plan: RAR 4's main-header solid flag only says the archive has groups; the per-file flag decides
+  membership (as in libarchive), so the walk records each regular file's `group_start` and never reads the main flag. A
+  stored member or RAR 2 data inside a solid group refuses `Unsupported` (compcol's `rar2` has no solid mode, and no
+  writer we know puts stored data in a group). Hard links keep the serve-after-pass route, re-decoding a solid target's
+  prefix (rare: only `rar -oh`; a tee would buffer the target); `cmdr5_solid_links` pins it.
+- **The 7z fixes found more than the plan said**: sevenz-rust2 0.25's `for_each_entries` treats `false` as `SkipBlock`
+  (abandon this block, decode every later one), so "stop at the target", the subtree's early stop, and its cancel never
+  stopped; both producers now use `EntryDecision::Stop`. The compressed-tar producers had the same discard gap and got
+  the same fix (`reader::discard`). A duplicated 7z name could even serve both entries concatenated through `open_read`;
+  both producers now match the kept entry by index. Compressed tar still serves the FIRST of two same-named members
+  while its tree shows the later (a follow-up).
+- **Automatic readers**: only Ask Cmdr's `inspect_file` reads archive members unasked (up to 200 paths, each extracted
+  alone). Media tags, `cmdr-about`'s sniff, and icons read local files only. Routing an `inspect_file` batch through one
+  pass needs a "these members" extract on the volume, which is new public surface over `cmdr-archive`'s
+  `index-crate-isolation` ceiling; it's the same capability the close-out's multi-file-selection follow-up needs, so it
+  joins that follow-up instead. Until then the inspect runner bounds how many reads start (4 at a time, 5 s each, 20 s a
+  call), but an abandoned path still decodes its prefix to its first chunk.
+- The perf note is `docs/notes/rar-decode-throughput-2026-11-28.md` (throughput notes live in `docs/notes/`, resource
+  use in `performance/`): RAR 5 83 MB/s, RAR 5 solid 69 MB/s (0.42x `unar`'s decoder, above the one-third bar), RAR 4
+  214 MB/s.
+- The oracle now writes goldens in oxfmt's layout (`golden::golden_text`), so a regenerate is a no-op.
 
 **DONE**: all unencrypted single-volume fixtures extract byte-identical to goldens through every route; both 7z fixes
 landed with their red tests; perf note committed with numbers; branch pushed.
@@ -917,8 +943,8 @@ invariants below, a docs-audit agent over all commit bodies and touched `CLAUDE.
 (backgrounded, once), strip milestone tags, land as one batch, then update issue #726 (answer its two open questions:
 pure-Rust compcol, no UnRAR; first volume browsable, others dimmed) and file follow-ups: SFX `.exe`, Enter-jumps-to-
 first-volume if Decision 4 was (a), the RAR3 streaming upstream PR if Decision 1 was (a), any perf follow-up, the
-ARM-filter gap upstream, and routing a multi-FILE selection in a sequential archive (7z and RAR) through the one-pass
-extractor.
+ARM-filter gap upstream, routing a multi-FILE selection in a sequential archive (7z and RAR) through the one-pass
+extractor (and `inspect_file`'s batches with it, M3b's "As built"), and compressed tar's first-of-two-duplicates read.
 
 ## Biggest risks
 

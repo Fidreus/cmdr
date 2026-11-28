@@ -144,6 +144,9 @@ its source, 2026-11-28). It picks the decoder, sizes what it may allocate, drive
   `Corrupt`. A damaged byte fails `Corrupt` whether the decoder or the checksum catches it, and a late one (many chunks
   out) lands no partial file: the copy engine stages every write (`cmdr-operations`'
   `strategy_sequential_tests.rs::a_late_corrupt_rar_member_lands_no_partial_file`).
+- **Throughput** (measured 2026-11-28, M3 Max, release, one decoder thread): RAR 5 83 MB/s, RAR 5 solid 69 MB/s, RAR 4
+  214 MB/s; faster than `unar`'s decoder except on RAR 5 solid (0.42x), and 5–8x behind RARLAB's multi-threaded `rar t`.
+  Method, corpus, and the re-measure recipe (`throughput_test.rs`): `docs/notes/rar-decode-throughput-2026-11-28.md`.
 - **Peak memory per read**: the window (or the RAR 3 worst case above) plus one feed, one output chunk, and the bounded
   channel. Each read owns its decoder, so N concurrent reads hold N windows.
 
