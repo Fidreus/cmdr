@@ -13,17 +13,17 @@ async fn collect(mut output: FreshZipOutput) -> Result<Vec<u8>, FreshZipError> {
 
 #[test]
 fn zip64_is_selected_at_the_per_entry_boundary() {
-    assert!(needs_zip64(zip::ZIP64_BYTES_THR));
-    assert!(needs_zip64(zip::ZIP64_BYTES_THR + 1));
+    assert!(needs_zip64(zip::ZIP64_BYTES_THR, false));
+    assert!(needs_zip64(zip::ZIP64_BYTES_THR + 1, false));
     assert!(
-        !needs_zip64(3 * 1024 * 1024 * 1024),
+        !needs_zip64(3 * 1024 * 1024 * 1024, false),
         "a 3 GiB entry stays a plain entry"
     );
     // The exact switch point: the last size whose worst case still fits.
     let (mut plain, mut large) = (0, zip::ZIP64_BYTES_THR);
     while large - plain > 1 {
         let mid = plain + (large - plain) / 2;
-        if needs_zip64(mid) {
+        if needs_zip64(mid, false) {
             large = mid;
         } else {
             plain = mid;
@@ -34,12 +34,64 @@ fn zip64_is_selected_at_the_per_entry_boundary() {
 }
 
 #[test]
+fn an_encrypted_entry_counts_what_aes_adds_toward_zip64() {
+    // The last plain size whose deflate bound fits: AES's 28 bytes push it over.
+    let (mut plain, mut large) = (0, zip::ZIP64_BYTES_THR);
+    while large - plain > 1 {
+        let mid = plain + (large - plain) / 2;
+        if needs_zip64(mid, false) {
+            large = mid;
+        } else {
+            plain = mid;
+        }
+    }
+    assert!(!needs_zip64(plain, false));
+    assert!(needs_zip64(plain, true));
+}
+
+/// A run a dropped share cut off runs again from the same settings: the
+/// password is shared, never moved out, so every run encrypts with it.
+#[tokio::test]
+async fn every_run_from_one_settings_encrypts_with_its_password() {
+    let settings = CompressSettings {
+        level: None,
+        encryption: Some(crate::types::CompressEncryption {
+            password: ArchivePassword::new("test-password-1".into()).expect("non-empty"),
+        }),
+    };
+    for _run in 0..2 {
+        let output = spawn_fresh_zip_with_progress(
+            vec![FreshZipEntry {
+                name: "secret.txt".into(),
+                source: FreshZipSource::Bytes(b"classified".to_vec()),
+                size: 10,
+                is_directory: false,
+                modified: None,
+                unix_mode: None,
+            }],
+            &settings,
+            None,
+            FreshZipCancellation::new(None),
+        )
+        .expect("spawn");
+        let bytes = collect(output).await.expect("produce");
+        let mut archive = zip::ZipArchive::new(std::io::Cursor::new(bytes)).expect("parse");
+        let mut entry = archive
+            .by_name_decrypt("secret.txt", b"test-password-1")
+            .expect("decrypts");
+        let mut body = Vec::new();
+        entry.read_to_end(&mut body).expect("read");
+        assert_eq!(body, b"classified");
+    }
+}
+
+#[test]
 fn an_entry_just_under_4_gib_gets_zip64_because_deflate_can_grow_it() {
     // Pre-fix, only the UNCOMPRESSED size was compared, so these entries
     // failed at their data descriptor once incompressible bytes grew past
     // 4 GiB (a ~4 GiB video).
-    assert!(needs_zip64(zip::ZIP64_BYTES_THR - 1));
-    assert!(needs_zip64(zip::ZIP64_BYTES_THR - zip::ZIP64_BYTES_THR / 10));
+    assert!(needs_zip64(zip::ZIP64_BYTES_THR - 1, false));
+    assert!(needs_zip64(zip::ZIP64_BYTES_THR - zip::ZIP64_BYTES_THR / 10, false));
 }
 
 #[tokio::test]
@@ -180,7 +232,7 @@ fn remote_pipeline(size: u64) -> (RemoteZipFeeder, FreshZipOutput, FreshZipCance
             modified: None,
             unix_mode: None,
         }],
-        None,
+        &CompressSettings::default(),
         None,
         cancellation.clone(),
     )

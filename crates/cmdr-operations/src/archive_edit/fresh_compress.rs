@@ -20,7 +20,9 @@ use super::super::transfer::StagedWrite;
 use super::super::transfer::staged_write::announce_app_on;
 use super::super::transfer::volume_outage::StartedOn;
 use super::super::transfer_tree::{TreeLanding, TreeOrder, from_archive_plan};
-use super::super::types::{ConflictResolution, WriteOperationError, WriteOperationStartResult, WriteOperationType};
+use super::super::types::{
+    CompressSettings, ConflictResolution, WriteOperationError, WriteOperationStartResult, WriteOperationType,
+};
 use super::edit_error::EditError;
 use super::engine::{EditLeftovers, MutatorHooks, emit_archive_terminal};
 use super::fresh_pipeline::{ProducerRuns, continue_unless, operation_cancelled, pipeline_failure, volume_write_error};
@@ -87,7 +89,7 @@ pub(super) async fn start(
     parent_volume_id: String,
     conflict: ConflictResolution,
     progress_interval_ms: u64,
-    compression_level: Option<i64>,
+    settings: CompressSettings,
     preview_id: Option<String>,
     net_new: bool,
     initiator: Initiator,
@@ -236,7 +238,7 @@ pub(super) async fn start(
                 conflict,
                 Arc::clone(&state),
                 Arc::clone(&hooks),
-                compression_level,
+                settings,
                 events.as_ref(),
                 op_id.as_str(),
             )
@@ -323,7 +325,7 @@ async fn run(
     conflict: ConflictResolution,
     state: Arc<WriteOperationState>,
     hooks: Arc<MutatorHooks>,
-    compression_level: Option<i64>,
+    settings: CompressSettings,
     events: &dyn OperationEventSink,
     operation_id: &str,
 ) -> Result<usize, EditError> {
@@ -384,7 +386,7 @@ async fn run(
         rows: Arc::new(rows),
         total_entries: plan.entries.len(),
         total_bytes: plan.source_bytes,
-        level: compression_level,
+        settings,
     };
     MutationHooks::on_progress(
         &*hooks,

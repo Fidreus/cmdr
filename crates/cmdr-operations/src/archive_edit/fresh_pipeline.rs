@@ -11,7 +11,7 @@ use std::sync::Arc;
 use cmdr_archive::mutator::{MutationHooks, MutationProgress};
 
 use super::super::state::WriteOperationState;
-use super::super::types::WriteOperationError;
+use super::super::types::{CompressSettings, WriteOperationError};
 use super::edit_error::EditError;
 use super::engine::MutatorHooks;
 use super::fresh_plan::{FreshPlan, RemoteFeed};
@@ -42,13 +42,13 @@ pub(super) async fn produce_into(
     plan: &FreshPlan,
     dest_volume: Arc<dyn Volume>,
     dest_path: PathBuf,
-    level: Option<i64>,
+    settings: &CompressSettings,
     progress: FreshZipProgressObserver,
     cancellation: FreshZipCancellation,
 ) -> PipelineEnd {
     let source_volume = Arc::clone(&plan.source_volume);
     let (entries, remote_feeds) = plan.bridged();
-    let output = match spawn_fresh_zip_with_progress(entries, level, Some(progress), cancellation.clone()) {
+    let output = match spawn_fresh_zip_with_progress(entries, settings, Some(progress), cancellation.clone()) {
         Ok(output) => output,
         Err(error) => {
             return PipelineEnd {
@@ -190,7 +190,9 @@ pub(super) struct ProducerRuns {
     pub(super) rows: Arc<CompressRows>,
     pub(super) total_entries: usize,
     pub(super) total_bytes: u64,
-    pub(super) level: Option<i64>,
+    /// The level and password every run writes with. The password is shared,
+    /// ❌ never moved out: a run a dropped share cut off runs again.
+    pub(super) settings: CompressSettings,
 }
 
 impl ProducerRuns {
@@ -243,7 +245,7 @@ impl ProducerRuns {
             plan,
             volume,
             path,
-            self.level,
+            &self.settings,
             progress,
             cancellation,
         )

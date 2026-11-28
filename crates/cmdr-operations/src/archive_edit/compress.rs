@@ -8,7 +8,9 @@ use std::sync::Arc;
 use super::super::OperationEventSink;
 use super::super::look_alike::{LookAlike, folder_and_name, look_alike_in, spelled_new_path};
 use super::super::transfer::volume::{PathRole, map_volume_error};
-use super::super::types::{ConflictResolution, ReadOnlySide, WriteOperationError, WriteOperationStartResult};
+use super::super::types::{
+    CompressSettings, ConflictResolution, ReadOnlySide, WriteOperationError, WriteOperationStartResult,
+};
 use cmdr_fs::os_junk_files::OsJunkFiles;
 use cmdr_fs::volume::Volume;
 
@@ -71,7 +73,10 @@ impl crate::Operations {
             parent_volume_id,
             conflict,
             progress_interval_ms,
-            compression_level,
+            CompressSettings {
+                level: compression_level,
+                encryption: None,
+            },
             preview_id,
             initiator,
             OsJunkFiles::Include,
@@ -81,6 +86,9 @@ impl crate::Operations {
 
     /// Starts one managed fresh compression. Nothing at the destination changes
     /// until the producer has closed, byte counts agree, and the staged ZIP parses.
+    ///
+    /// `settings` carries the deflate level and, when the person set one, the
+    /// password every entry is encrypted with (`types::ArchivePassword`).
     ///
     /// `os_junk` says whether to leave out OS junk files below the
     /// selection; on a Mac, with them every `__MACOSX` sidecar the zip would
@@ -99,7 +107,7 @@ impl crate::Operations {
         parent_volume_id: String,
         conflict: ConflictResolution,
         progress_interval_ms: u64,
-        compression_level: Option<i64>,
+        settings: CompressSettings,
         preview_id: Option<String>,
         initiator: cmdr_operation_log::types::Initiator,
         os_junk: OsJunkFiles,
@@ -139,7 +147,7 @@ impl crate::Operations {
             parent_volume_id,
             conflict,
             progress_interval_ms,
-            compression_level,
+            settings,
             preview_id,
             !existed,
             initiator,
