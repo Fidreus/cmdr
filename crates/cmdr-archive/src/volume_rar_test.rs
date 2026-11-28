@@ -14,7 +14,11 @@ use cmdr_fs::volume::{InMemoryVolume, Volume, VolumeError};
 
 const FIXTURE_DIR: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/test-fixtures/rar");
 
-/// `notes.txt`'s content in `cmdr5_basic.rar`, by its golden SHA-256.
+/// `cmdr5_basic.rar`'s root.
+const CMDR5_BASIC_ROOT: &[&str] = &["docs", "empty_dir", "empty.txt", "notes.txt", "precise.txt", "run.sh"];
+
+/// `notes.txt`'s content in `cmdr5_basic.rar` and `cmdr4_stored.rar`, by its
+/// golden SHA-256.
 const NOTES_SHA256: &str = "078633b9e4719d6cb370af1e8ce34254cd4f462f32e8440ec29f9e11a9f6f0c1";
 
 fn fixture(name: &str) -> Vec<u8> {
@@ -77,15 +81,15 @@ async fn remote(bytes: &[u8]) -> (Arc<InMemoryVolume>, ArchiveVolume) {
     (parent, volume)
 }
 
-async fn browse_read_and_copy_out(volume: &ArchiveVolume) {
+/// Lists the root (expecting `root_names`), reads `notes.txt` and `empty.txt`,
+/// and copies `docs` out one-pass: `cmdr5_basic.rar` and `cmdr4_stored.rar`
+/// hold the same files, `precise.txt` aside.
+async fn browse_read_and_copy_out(volume: &ArchiveVolume, root_names: &[&str]) {
     let root = volume
         .list_directory(&at(volume.root(), ""), None)
         .await
         .expect("list root");
-    assert_eq!(
-        names(&root),
-        vec!["docs", "empty_dir", "empty.txt", "notes.txt", "precise.txt", "run.sh"]
-    );
+    assert_eq!(names(&root), root_names);
     let run = root.iter().find(|e| e.name == "run.sh").expect("run.sh");
     assert!(!run.is_directory && !run.is_symlink);
     assert_eq!(
@@ -115,13 +119,24 @@ async fn a_local_rar_browses_reads_and_copies_out_a_folder() {
         volume.extraction_is_sequential(volume.root()),
         "every RAR folder copy goes one-pass"
     );
-    browse_read_and_copy_out(&volume).await;
+    browse_read_and_copy_out(&volume, CMDR5_BASIC_ROOT).await;
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_remote_rar_browses_reads_and_copies_out_through_read_range() {
     let (parent, volume) = remote(&fixture("cmdr5_basic.rar")).await;
-    browse_read_and_copy_out(&volume).await;
+    browse_read_and_copy_out(&volume, CMDR5_BASIC_ROOT).await;
+    assert!(
+        !parent.read_range_log().is_empty(),
+        "every byte came through the parent"
+    );
+}
+
+/// RAR 4's blocks ride the same walk, store, and one-pass producer.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_remote_rar4_browses_reads_and_copies_out_through_read_range() {
+    let (parent, volume) = remote(&fixture("cmdr4_stored.rar")).await;
+    browse_read_and_copy_out(&volume, &["docs", "empty_dir", "empty.txt", "notes.txt", "run.sh"]).await;
     assert!(
         !parent.read_range_log().is_empty(),
         "every byte came through the parent"

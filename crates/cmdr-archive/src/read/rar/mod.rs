@@ -3,7 +3,8 @@
 //! `CLAUDE.md` holds the must-knows, `DETAILS.md` the format notes, what reads
 //! today, and the fixtures.
 //!
-//! - `vint.rs` + `v5.rs`: RAR 5 headers from byte slices; no I/O.
+//! - `vint.rs` + `v5.rs`: RAR 5 headers, `v4.rs`: RAR 4 blocks, both from byte
+//!   slices; no I/O.
 //! - `walk.rs`: the header walk through an [`ArchiveByteSource`], with its
 //!   read-ahead, producing version-neutral `entry.rs` entries.
 //! - `read.rs`: what a read of an entry can serve, the stored-data reader, and
@@ -13,6 +14,7 @@ use std::collections::HashMap;
 use std::sync::Arc;
 
 use cmdr_fs::rt::Runtime;
+use jiff::tz::TimeZone;
 
 use super::error::ArchiveError;
 use super::extract::{SubtreeMember, SubtreeTx};
@@ -23,6 +25,7 @@ use super::source::ArchiveByteSource;
 mod checksum;
 mod entry;
 mod read;
+mod v4;
 mod v5;
 mod vint;
 mod walk;
@@ -35,6 +38,8 @@ mod golden;
 mod golden_test;
 #[cfg(test)]
 mod hostile_test;
+#[cfg(test)]
+mod hostile_v4_test;
 #[cfg(test)]
 mod oracle_expectations;
 #[cfg(test)]
@@ -60,13 +65,20 @@ pub(super) struct ParsedEntries(Arc<Vec<Entry>>);
 /// plus the entries themselves for the store.
 pub(super) type Parsed = (Vec<(RawEntry, usize)>, ParsedEntries);
 
-/// Parses a RAR archive (see [`Parsed`]).
+/// Parses a RAR archive (see [`Parsed`]), reading RAR 4's DOS times (the
+/// writer's wall clock) in the machine's zone.
 pub(super) fn parse(source: &dyn ArchiveByteSource) -> Result<Parsed, ArchiveError> {
-    parse_capped(source, MAX_TREE_NODES)
+    parse_in(source, &TimeZone::system())
 }
 
-fn parse_capped(source: &dyn ArchiveByteSource, max_entries: usize) -> Result<Parsed, ArchiveError> {
-    let walked = walk::walk(source, max_entries)?;
+/// [`parse`] with the zone that stands for "local" spelled out, so a test
+/// doesn't depend on the machine's.
+pub(super) fn parse_in(source: &dyn ArchiveByteSource, zone: &TimeZone) -> Result<Parsed, ArchiveError> {
+    parse_capped(source, MAX_TREE_NODES, zone)
+}
+
+fn parse_capped(source: &dyn ArchiveByteSource, max_entries: usize, zone: &TimeZone) -> Result<Parsed, ArchiveError> {
+    let walked = walk::walk(source, max_entries, zone)?;
     let raw = walked
         .entries
         .iter()
@@ -95,7 +107,8 @@ fn raw_entry(entry: &Entry) -> RawEntry {
 }
 
 /// The `rar_headers` fuzz target's body (`crate::fuzzing`): every header the
-/// input holds, read the way the walk reads them, then the whole walk.
+/// input holds, read the way the walk reads them (as RAR 4 blocks after a RAR 4
+/// signature, else as RAR 5 headers), then the whole walk.
 ///
 /// The property: a header that parsed also parses from exactly its own bytes,
 /// which is what lets the walk's window end right after one. Every refusal is
@@ -103,25 +116,39 @@ fn raw_entry(entry: &Entry) -> RawEntry {
 /// allocations, and hangs.
 #[cfg(feature = "fuzzing")]
 pub(crate) fn fuzz_headers(data: &[u8]) {
-    let mut rest = data.strip_prefix(crate::boundary::RAR5_SIGNATURE).unwrap_or(data);
-    for _ in 0..256 {
-        let Ok(v5::Step::Done(header)) = v5::read_header(rest) else {
-            break;
-        };
-        assert!(
-            matches!(v5::read_header(&rest[..header.len]), Ok(v5::Step::Done(_))),
-            "a header needs more than its own length"
-        );
-        let skip = usize::try_from(header.data_size)
-            .ok()
-            .and_then(|data| header.len.checked_add(data));
-        match skip {
-            Some(skip) if skip < rest.len() => rest = &rest[skip..],
-            _ => break,
+    use vint::Step;
+
+    /// Walks `rest` header by header with `parse`, which answers a header's
+    /// length and data size.
+    fn each_header(mut rest: &[u8], parse: impl Fn(&[u8]) -> Option<(usize, u64)>) {
+        for _ in 0..256 {
+            let Some((len, data_size)) = parse(rest) else {
+                break;
+            };
+            assert!(parse(&rest[..len]).is_some(), "a header needs more than its own length");
+            let skip = usize::try_from(data_size).ok().and_then(|data| len.checked_add(data));
+            match skip {
+                Some(skip) if skip < rest.len() => rest = &rest[skip..],
+                _ => break,
+            }
         }
     }
-    let _ = walk::walk(&super::source::BytesSource::new(data.to_vec()), 10_000);
-    let _ = v5::decode_name(data);
+
+    if let Some(rest) = data.strip_prefix(crate::boundary::RAR4_SIGNATURE) {
+        each_header(rest, |buf| match v4::read_block(buf) {
+            Ok(Step::Done(block)) => Some((block.len, block.data_size)),
+            _ => None,
+        });
+        let _ = v4::decode_name(rest, true);
+    } else {
+        let rest = data.strip_prefix(crate::boundary::RAR5_SIGNATURE).unwrap_or(data);
+        each_header(rest, |buf| match v5::read_header(buf) {
+            Ok(Step::Done(header)) => Some((header.len, header.data_size)),
+            _ => None,
+        });
+        let _ = v5::decode_name(data);
+    }
+    let _ = walk::walk(&super::source::BytesSource::new(data.to_vec()), 10_000, &TimeZone::UTC);
 }
 
 impl RarStore {

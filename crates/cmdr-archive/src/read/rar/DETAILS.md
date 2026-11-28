@@ -1,24 +1,27 @@
 # RAR reading: details
 
-The plan for the rest of RAR support (RAR 4, decoding, encryption, multi-volume sets): `docs/specs/rar-read-plan.md`.
+The plan for the rest of RAR support (decoding, encryption, multi-volume sets): `docs/specs/rar-read-plan.md`.
 
 ## What reads today
 
-- **RAR 5 lists** in full: every header type, every extra record, links, modes, times, encryption flags.
-- **Stored (method 0), unencrypted entries held whole in one volume read**, through `open_read` and the one-pass extract
-  alike, checksum verified. So F3 and copy-out work end to end on a `rar -m0` archive.
+- **RAR 5 lists** in full: every header type, every extra record, links, modes, times, encryption flags. **RAR 4 lists**
+  too: main, file, new-style sub-blocks, and end blocks parsed, the old 0x75–0x79 blocks skipped by size, Unicode names,
+  DOS and extended times, Unix symlinks, modes, and encryption flags.
+- **Stored (method 0, RAR 4's `0x30`), unencrypted entries held whole in one volume read**, through `open_read` and the
+  one-pass extract alike, checksum verified. So F3 and copy-out work end to end on a `rar -m0` archive.
 - **Refused typed, before a byte moves** (`read::plan`): compressed data, an encrypted entry, a file split into the next
   volume, and an entry of unknown size (it lists as 0, so even stored bytes would break that promise) are `Unsupported`;
   a hard link with no earlier regular file to point at, a solid member with no group to continue, and a stored entry
   whose packed and unpacked sizes differ are `Corrupt`. To the user, `Unsupported` is the generic "not supported" copy
   (`volume.rs::to_volume_error` collapses it).
-- **A header-encrypted archive (`rar -hp`) refuses `Unsupported("RAR header encryption")`**, ❌ not `Encrypted`, until
-  the decryption lands: `Encrypted` maps to `NeedsPassword`, so the pane would prompt, and the typed password would loop
-  straight back to the prompt.
+- **A header-encrypted archive (`rar -hp`, RAR 4 main flag 0x80) refuses `Unsupported("RAR header encryption")`**, ❌
+  not `Encrypted`, until the decryption lands: `Encrypted` maps to `NeedsPassword`, so the pane would prompt, and the
+  typed password would loop straight back to the prompt.
 - **A multi-volume set's first part lists only what that part holds**, and an entry split into the next part reads
-  `Unsupported`. A part whose main header carries a volume number (a later part, renamed) refuses `Unsupported`. This is
-  NOT multi-volume support; reading across parts is still to come.
-- **RAR 4 refuses `Unsupported("RAR 4")`** (`walk.rs`, by signature).
+  `Unsupported`. A later part opened on its own refuses `Unsupported`: RAR 5's main header carries a volume number, and
+  a RAR 4 part without the first-volume flag (0x100) refuses at its first file continuing from an earlier part (RAR
+  before 3.0 never set that flag, so a missing flag alone proves nothing). This is NOT multi-volume support; reading
+  across parts is still to come.
 
 ## Format notes (RAR 5)
 
@@ -52,6 +55,35 @@ From RARLAB's technote (<https://www.rarlab.com/technote.htm>, verified 2026-11-
   headers, so it'd have to serve both.
 - **Solid groups**: an entry with data and the solid bit continues an earlier member's dictionary. Entries with no data
   (directories, links) neither open nor break a run, so a solid entry with no earlier data entry is an orphan.
+
+## Format notes (RAR 4)
+
+From RARLAB's RAR 2.x–4.x technote (`technote.txt` in the RAR 4 distributions), libarchive's
+`archive_read_support_format_rar.c` (BSD-2), and the fixtures (verified 2026-11-28).
+
+- **Blocks**: `HEAD_CRC` u16, `HEAD_TYPE` u8, `HEAD_FLAGS` u16, `HEAD_SIZE` u16 (the whole header), then the type's
+  fields; flag 0x8000 adds a data area. The signature is itself the marker block. A `HEAD_SIZE` under seven is
+  `Corrupt`, so every block advances the walk.
+- **CRCs**: the low 16 bits of the CRC32 from `HEAD_TYPE` to the header's end, checked on main, file, sub-block, and end
+  blocks. The old blocks (0x75 comment, 0x76 authenticity, 0x77 old sub-block, 0x78 recovery, 0x79 signature) and
+  unknown types are skipped by `HEAD_SIZE` plus their `ADD_SIZE` without a check: their CRCs cover different spans per
+  type, and nothing in them reaches the listing; a wrong size lands the walk on a header whose own CRC catches it.
+- **Main header**: right after the signature, else `Corrupt` (the five hostile libarchive fixtures). Flag 0x200 adds an
+  encryption-version byte; 0x80 is header encryption.
+- **File header**: `PACK_SIZE` is the data area's length (plus `HIGH_PACK_SIZE << 32` with flag 0x100, likewise the
+  unpacked size), `METHOD` 0x30 is stored, flag 0x10 solid, 0x04 encrypted (with an 8-byte salt after the name under
+  0x400), 0x01 / 0x02 split before / after. New-style sub-blocks (0x7a: `CMT`, `RR`, `AV`) share the layout and never
+  become nodes.
+- **Names**: flag 0x200 means `OEM bytes \0 encoded UTF-16` (RAR's high-byte compression, `v4::decode_unicode`, capped
+  at `NAME_SIZE` units), or UTF-8 throughout when there's no zero byte. Without it, valid UTF-8 reads as UTF-8 and
+  anything else as CP437. RAR 4 stores `\` as the separator; the parser turns it into `/`, as every RAR tool shows it,
+  so the tree, the quarantine list, and the goldens all see the same name.
+- **Kinds**: a directory has all three dictionary bits (0xe0) set, or the directory attribute of its host (DOS 0x10 for
+  hosts 0–2, `S_IFDIR` for Unix host 3; a Unix mode's 0x10 is group-write). A Unix symlink is host 3 with `S_IFLNK`; its
+  stored data is the target, and it extracts to nothing. **Modes**: host 3 only, low nine bits.
+- **Times**: `FTIME` is a DOS date-time, the writer's wall clock, read in the system zone through
+  `zip_times::wall_clock_to_unix` (tests inject a zone through `parse_in`). The extended-time record (flag 0x1000) adds
+  the odd second to the mtime; its sub-second bytes drop.
 
 ## The read-ahead (`walk.rs`)
 
@@ -100,7 +132,7 @@ and its parts). Keys are sorted; entries are in archive order.
   - `size`: the unpacked size (absent for directories, `null` when the header says it's unknown).
   - `mtime`: Unix seconds. DOS times (RAR4) are read as UTC wall clock: the RAR4 fixtures were made with `TZ=UTC`, so
     the value equals the file's real time. RAR4's extended-time record (the odd second) comes from `7z`, which reads it,
-    where `lsar` drops it.
+    where `lsar` drops it, or from RARLAB's `rar lt` where `7z` can't list the archive (`rar_invalid1`).
   - `mode`: the low nine bits, only for a Unix host (RAR5 OS 1, RAR4 OS 3), as a decimal number (`420` = `0o644`).
   - `symlink_target` / `hardlink_target`: informational; a hardlink or file copy (RAR5 types 4–5) lists as a file.
   - `sha256`: the content, when an oracle could extract it; a hardlink carries its earlier target's.

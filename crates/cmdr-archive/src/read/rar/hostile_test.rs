@@ -7,6 +7,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 
 use cmdr_fs::rt::Runtime;
+use jiff::tz::TimeZone;
 
 use super::super::error::ArchiveError;
 use super::super::format::ArchiveFormat;
@@ -108,13 +109,13 @@ fn more_entries_than_the_cap_is_too_large() {
         builder.file(&File::stored(name, b"x"));
     }
     let bytes = builder.end().build();
-    let result = super::parse_capped(&BytesSource::new(bytes.clone()), 5);
+    let result = super::parse_capped(&BytesSource::new(bytes.clone()), 5, &TimeZone::UTC);
     assert!(
         matches!(result, Err(ArchiveError::TooLarge(_))),
         "{:?}",
         result.map(|_| ())
     );
-    assert!(super::parse_capped(&BytesSource::new(bytes), 6).is_ok());
+    assert!(super::parse_capped(&BytesSource::new(bytes), 6, &TimeZone::UTC).is_ok());
 }
 
 #[test]
@@ -218,7 +219,7 @@ async fn a_flipped_data_byte_fails_the_crc() {
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_blake2sp_only_entry_verifies_and_a_flipped_byte_fails_it() {
     let bytes = fixture_bytes("cmdr5_blake2_stored.rar");
-    let walked = super::walk::walk(&BytesSource::new(bytes.clone()), 100).expect("walk");
+    let walked = super::walk::walk(&BytesSource::new(bytes.clone()), 100, &TimeZone::UTC).expect("walk");
     let notes = walked
         .entries
         .iter()
@@ -236,14 +237,14 @@ async fn a_blake2sp_only_entry_verifies_and_a_flipped_byte_fails_it() {
 }
 
 /// A byte source that counts its reads and the bytes they fetched.
-struct CountingSource {
+pub(super) struct CountingSource {
     bytes: Vec<u8>,
-    reads: AtomicUsize,
-    fetched: AtomicU64,
+    pub(super) reads: AtomicUsize,
+    pub(super) fetched: AtomicU64,
 }
 
 impl CountingSource {
-    fn new(bytes: Vec<u8>) -> Self {
+    pub(super) fn new(bytes: Vec<u8>) -> Self {
         Self {
             bytes,
             reads: AtomicUsize::new(0),
@@ -278,7 +279,7 @@ fn many_small_files_list_in_a_few_reads() {
     let bytes = builder.end().build();
     assert!(bytes.len() > 100 * 1024, "spans several windows: {}", bytes.len());
     let source = CountingSource::new(bytes);
-    let walked = super::walk::walk(&source, 10_000).expect("walk");
+    let walked = super::walk::walk(&source, 10_000, &TimeZone::UTC).expect("walk");
     assert_eq!(walked.entries.len(), 2_000);
     let reads = source.reads.load(Ordering::Relaxed);
     assert!(reads <= 4, "{reads} reads for 2,000 headers");
@@ -297,7 +298,7 @@ fn big_files_list_without_reading_their_data() {
     let bytes = builder.end().build();
     let total = bytes.len() as u64;
     let source = CountingSource::new(bytes);
-    super::walk::walk(&source, 100).expect("walk");
+    super::walk::walk(&source, 100, &TimeZone::UTC).expect("walk");
     let fetched = source.fetched.load(Ordering::Relaxed);
     // The first window plus a shrinking window per header, far below the data.
     assert!(fetched < 128 * 1024, "bytes fetched: {fetched} of {total}");

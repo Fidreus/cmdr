@@ -1,7 +1,8 @@
-//! Test-only RAR 5 writer for shapes no real tool makes: hostile headers (an
-//! overlong vint, an overrunning extra record, a zero-size header), archives
-//! with thousands of entries, and exact layouts the read-ahead test counts. It
-//! writes stored data only; real archives come from `test-fixtures/rar/`.
+//! Test-only RAR 5 and RAR 4 writers for shapes no real tool makes: hostile
+//! headers (an overlong vint, an overrunning extra record, a zero-size header),
+//! archives with thousands of entries, and exact layouts the read-ahead test
+//! counts. They write stored data only; real archives come from
+//! `test-fixtures/rar/`.
 
 /// Encodes `value` as a minimal vint.
 pub(crate) fn vint(mut value: u64) -> Vec<u8> {
@@ -154,4 +155,115 @@ pub(crate) fn record(kind: u64, data: &[u8]) -> Vec<u8> {
     let mut out = vint(inner.len() as u64);
     out.extend(inner);
     out
+}
+
+/// RAR 4: one block, its `HEAD_SIZE` and `HEAD_CRC` (the low 16 bits of the
+/// CRC32 from `HEAD_TYPE` on) filled in. `body` is everything after `HEAD_SIZE`.
+pub(crate) fn block4(kind: u8, flags: u16, body: &[u8]) -> Vec<u8> {
+    let size = u16::try_from(7 + body.len()).expect("a block under 64 KiB");
+    let mut covered = vec![kind];
+    covered.extend(flags.to_le_bytes());
+    covered.extend(size.to_le_bytes());
+    covered.extend(body);
+    let mut out = (crc32fast::hash(&covered) as u16).to_le_bytes().to_vec();
+    out.extend(covered);
+    out
+}
+
+/// 2024-01-02 02:04:04 as a DOS date and time.
+pub(crate) const DOS_TIME_2024: u32 = (22_562 << 16) | 4_226;
+
+/// One stored RAR 4 file to write.
+pub(crate) struct File4<'a> {
+    pub name: &'a [u8],
+    pub data: &'a [u8],
+    /// File flags to OR in beside `LONG_BLOCK` (split, solid, Unicode, …).
+    pub flags: u16,
+    pub host_os: u8,
+    pub attributes: u32,
+    pub ftime: u32,
+    /// `0x30` stores; anything above compresses.
+    pub method: u8,
+    /// The bytes after the name (salt, extended time), already encoded.
+    pub tail: Vec<u8>,
+}
+
+impl<'a> File4<'a> {
+    /// A stored regular file from a Unix host, mode `0o644`.
+    pub(crate) fn stored(name: &'a str, data: &'a [u8]) -> Self {
+        Self {
+            name: name.as_bytes(),
+            data,
+            flags: 0,
+            host_os: 3,
+            attributes: 0o100_644,
+            ftime: DOS_TIME_2024,
+            method: 0x30,
+            tail: Vec::new(),
+        }
+    }
+}
+
+/// A RAR 4 file header for `file`, without its data.
+pub(crate) fn file4_header(file: &File4<'_>) -> Vec<u8> {
+    let len = u32::try_from(file.data.len()).expect("a small test file");
+    let mut body = Vec::new();
+    body.extend(len.to_le_bytes()); // PACK_SIZE
+    body.extend(len.to_le_bytes()); // UNP_SIZE
+    body.push(file.host_os);
+    body.extend(crc32fast::hash(file.data).to_le_bytes());
+    body.extend(file.ftime.to_le_bytes());
+    body.push(29); // UNP_VER
+    body.push(file.method);
+    body.extend(u16::try_from(file.name.len()).expect("a short name").to_le_bytes());
+    body.extend(file.attributes.to_le_bytes());
+    body.extend(file.name);
+    body.extend(&file.tail);
+    block4(0x74, 0x8000 | file.flags, &body)
+}
+
+/// A RAR 4 archive under construction.
+pub(crate) struct Builder4 {
+    out: Vec<u8>,
+}
+
+impl Builder4 {
+    /// The signature plus a main header with `flags`.
+    pub(crate) fn with_main(flags: u16) -> Self {
+        let mut out = crate::boundary::RAR4_SIGNATURE.to_vec();
+        out.extend(block4(0x73, flags, &[0; 6]));
+        Self { out }
+    }
+
+    /// The signature plus a plain main header.
+    pub(crate) fn new() -> Self {
+        Self::with_main(0)
+    }
+
+    /// The signature alone, for a test that writes its own first block.
+    pub(crate) fn bare() -> Self {
+        Self {
+            out: crate::boundary::RAR4_SIGNATURE.to_vec(),
+        }
+    }
+
+    pub(crate) fn raw(&mut self, bytes: &[u8]) -> &mut Self {
+        self.out.extend_from_slice(bytes);
+        self
+    }
+
+    /// A file header plus its stored data.
+    pub(crate) fn file(&mut self, file: &File4<'_>) -> &mut Self {
+        let header = file4_header(file);
+        self.raw(&header);
+        self.raw(file.data)
+    }
+
+    pub(crate) fn end(&mut self) -> &mut Self {
+        self.raw(&block4(0x7b, 0x4000, &[]))
+    }
+
+    pub(crate) fn build(&self) -> Vec<u8> {
+        self.out.clone()
+    }
 }

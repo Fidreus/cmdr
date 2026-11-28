@@ -528,8 +528,8 @@ reads and stored folder copies work; RAR4 refuses typed; docs updated; branch pu
 - **Names**: file flag 0x200 means `OEM name \0 encoded Unicode`, decoded with RAR's high-byte compression scheme
   (libarchive's `read_header` documents it); 0x200 with NO zero byte in the name means the whole name is UTF-8; without
   0x200 the bytes are OEM (CP437-ish for a Windows host, usually UTF-8 for a Unix host). Decode best-effort like zip
-  does, bound the Unicode decoder's output by `NAME_SIZE`, ❌ never panic on invalid bytes. RAR4 separators are `\`;
-  `sanitize_entry_name` splits both.
+  does, bound the Unicode decoder's output by `NAME_SIZE`, ❌ never panic on invalid bytes. RAR4 separators are `\`; the
+  parser turns them into `/` (as built, see below).
 - **Directories**: `(flags & 0xE0) == 0xE0` or the directory attribute bit. **Times**: a DOS date-time is the writer's
   LOCAL wall clock, so reuse `zip_times`' `wall_clock_to_unix`, plus the extended-time block (flag 0x1000) when present.
   **Modes**: host 3 (Unix) → low nine bits; Windows → `None`.
@@ -543,6 +543,22 @@ and DOS mtimes in UTC); stored RAR4 reads match SHA-256; a corrupted `HEAD_CRC` 
 fixtures (`rar_invalid1`, `rar_endarc_huge`, `rar_newsub_huge`, `rar_symlink_huge`, …) fail typed without panics;
 `HEAD_SIZE` < 7 terminates; the `UNP_VER` 15 fixture lists (its read is M3's). Fuzz both targets with the RAR4 seeds for
 a few minutes. Standard gates.
+
+**As built** (2026-11-28; the rar `DETAILS.md` § "Format notes (RAR 4)" is canonical):
+
+- 26 of 34 RAR 4 sets list exactly like their golden, the five whose golden is an archive-level error fail with it, and
+  the three header-encrypted ones (`cmdr4_header_encrypted`, `rar_encryption_header`, `rar4_encrypted_filenames`) refuse
+  `Unsupported`. 22 RAR 4 entries read byte-identical (79 with RAR 5's 57); every other entry refuses typed.
+- Reality versus the plan: the parser turns RAR 4's `\` separators into `/` (every RAR tool shows them that way), so the
+  quarantine list and the goldens see the same name as the tree. The old 0x75–0x79 blocks skip without a CRC check
+  (their CRC spans differ per type and nothing in them is used; a wrong size lands on a checked header). A RAR 4 part
+  without the first-volume flag refuses `Unsupported` only at a file continuing from an earlier part, since RAR before
+  3.0 never set the flag. The golden for `rar_invalid1` lacked its odd second (`lsar` drops it and `7z` can't list the
+  archive), so the oracle now falls back to RARLAB's `rar lt` for RAR 4 times, and the regenerated golden says :31.
+- `ArchiveIndex::from_rar` builds the tree over a RAR parse, so tests parse through `rar::parse_in` in UTC; the entry's
+  encryption is now `entry::Encryption` (`Rar5` record or `Rar4 { salt }`) for M4.
+- Fuzz: `rar_headers` walks RAR 4 blocks after a RAR 4 signature (second recorded mutant), both targets gained RAR 4
+  seeds, and `golden_test.rs` runs the fuzz body over every fixture. M2 had cut no fuzz work.
 
 **DONE**: every non-hostile fixture, RAR4 and RAR5, lists exactly like its golden; branch pushed.
 

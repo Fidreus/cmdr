@@ -346,13 +346,15 @@ impl ArchiveIndex {
                     EntryStore::Compressed(super::compressed::CompressedStore::new(compression, members, exact))
                 }))
             }
-            ArchiveFormat::Rar => {
-                let (entries, parsed) = super::rar::parse(source.as_ref())?;
-                // RAR carries no AppleDouble convention, like 7z.
-                Ok(build_index(entries, SidecarLayout::None)?
-                    .into_index(|files| EntryStore::Rar(super::rar::RarStore::new(parsed, files))))
-            }
+            ArchiveFormat::Rar => Self::from_rar(super::rar::parse(source.as_ref())?),
         }
+    }
+
+    /// The tree over a RAR parse (no AppleDouble convention, like 7z), apart so a
+    /// test can parse in a fixed zone (`rar::parse_in`: RAR 4 times are wall clocks).
+    pub(super) fn from_rar((entries, parsed): super::rar::Parsed) -> Result<Self, ArchiveError> {
+        Ok(build_index(entries, SidecarLayout::None)?
+            .into_index(|files| EntryStore::Rar(super::rar::RarStore::new(parsed, files))))
     }
 
     /// Lists the children of the directory at `inner_path`. Returns `None` if

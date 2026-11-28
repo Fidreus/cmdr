@@ -1,4 +1,4 @@
-//! Holds the RAR reader to the goldens: every RAR 5 fixture lists exactly like
+//! Holds the RAR reader to the goldens: every RAR 5 and RAR 4 fixture lists exactly like
 //! its golden (paths after sanitizing, kinds, sizes, mtimes, modes, encryption),
 //! every entry this reader can serve reads byte-identical to the golden's
 //! SHA-256, and every entry it can't refuses typed.
@@ -7,6 +7,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 use cmdr_fs::rt::Runtime;
+use jiff::tz::TimeZone;
 
 use super::super::error::ArchiveError;
 use super::super::format::ArchiveFormat;
@@ -18,11 +19,20 @@ use super::golden::{Golden, GoldenEntry, GoldenSize, all_goldens, error_kind, fi
 /// Header-encrypted archives, which need the password just to list and which
 /// this reader can't decrypt yet: they refuse `Unsupported`, never `Encrypted`
 /// (that would open a password prompt whose answer loops back to it).
-const HEADER_ENCRYPTED: &[&str] = &["cmdr5_header_encrypted.rar", "rar5_encrypted_filenames.rar"];
+const HEADER_ENCRYPTED: &[&str] = &[
+    "cmdr4_header_encrypted.rar",
+    "cmdr5_header_encrypted.rar",
+    "rar4_encrypted_filenames.rar",
+    "rar5_encrypted_filenames.rar",
+    "rar_encryption_header.rar",
+];
 
 /// Fixtures whose every member is stored (`rar -m0`, or the patches made from
 /// one): each regular file in them must read, not merely refuse.
 const ALL_STORED: &[&str] = &[
+    "cmdr4_names.rar",
+    "cmdr4_old_volumes.rar",
+    "cmdr4_stored.rar",
     "cmdr5_basic.rar",
     "cmdr5_blake2_stored.rar",
     "cmdr5_links.rar",
@@ -32,19 +42,30 @@ const ALL_STORED: &[&str] = &[
     "patched5_duplicate.rar",
     "patched5_hardlink_later.rar",
     "patched5_hardlink_self.rar",
+    "patched4_dotdot.rar",
     "patched5_hardlink_to_symlink.rar",
+    "rar.rar",
     "rar5_stored.rar",
 ];
 
-fn rar5_goldens() -> Vec<Golden> {
-    all_goldens().into_iter().filter(|g| g.format == "rar5").collect()
-}
-
-/// Opens a golden's fixture the way the app would, with the golden's password.
+/// Opens a golden's fixture the way the app would, reading RAR 4's DOS times in
+/// UTC, the zone the goldens record them in.
 fn parse(golden: &Golden) -> (Result<ArchiveIndex, ArchiveError>, Arc<dyn ArchiveByteSource>) {
     let source = fixture_source(&golden.fixture);
-    let parsed = ArchiveIndex::parse(Arc::clone(&source), ArchiveFormat::Rar, golden.password.as_deref());
+    let parsed = super::parse_in(source.as_ref(), &TimeZone::UTC).and_then(ArchiveIndex::from_rar);
     (parsed, source)
+}
+
+/// The app's own entry point agrees with the zone-injected one above, apart from
+/// the zone.
+#[test]
+fn the_app_entry_point_parses_like_the_test_one() {
+    for name in ["cmdr5_basic.rar", "cmdr4_stored.rar"] {
+        let source = fixture_source(name);
+        let app = ArchiveIndex::parse(Arc::clone(&source), ArchiveFormat::Rar, None).expect("parse");
+        let test = parse(&golden_named(name)).0.expect("parse");
+        assert_eq!(index_paths(&app), index_paths(&test), "{name}");
+    }
 }
 
 /// The golden's entries keyed by sanitized path, the later of two duplicates
@@ -95,13 +116,13 @@ async fn read_all(
 }
 
 #[test]
-fn every_rar5_fixture_lists_exactly_like_its_golden() {
-    let mut listed = 0;
+fn every_rar_fixture_lists_exactly_like_its_golden() {
+    let mut listed = BTreeMap::<String, usize>::new();
     let mut failures = Vec::new();
-    for golden in rar5_goldens() {
+    for golden in all_goldens() {
         let checked = std::panic::catch_unwind(|| check_listing(&golden));
         match checked {
-            Ok(true) => listed += 1,
+            Ok(true) => *listed.entry(golden.format.clone()).or_default() += 1,
             Ok(false) => {}
             Err(panic) => failures.push(
                 panic
@@ -118,8 +139,11 @@ fn every_rar5_fixture_lists_exactly_like_its_golden() {
         failures.join("\n")
     );
     // 63 RAR 5 sets: 46 list, 15 must fail as a whole, and the two
-    // header-encrypted ones refuse until they decrypt.
-    assert_eq!(listed, 46, "RAR 5 fixtures listed exactly like their golden");
+    // header-encrypted ones refuse until they decrypt. 34 RAR 4 sets: 26 list,
+    // five must fail as a whole, and three are header-encrypted.
+    let count = |format: &str| listed.get(format).copied().unwrap_or(0);
+    assert_eq!(count("rar5"), 46, "RAR 5 fixtures listed exactly like their golden");
+    assert_eq!(count("rar4"), 26, "RAR 4 fixtures listed exactly like their golden");
 }
 
 /// Checks one golden's listing; `false` when the archive is meant to refuse.
@@ -192,10 +216,10 @@ fn check_listing(golden: &Golden) -> bool {
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn every_readable_rar5_entry_matches_its_golden_and_the_rest_refuse_typed() {
+async fn every_readable_rar_entry_matches_its_golden_and_the_rest_refuse_typed() {
     let mut verified = 0;
     let mut refused = 0;
-    for golden in rar5_goldens() {
+    for golden in all_goldens() {
         let fixture = &golden.fixture;
         let (Ok(index), source) = parse(&golden) else {
             continue;
@@ -226,10 +250,10 @@ async fn every_readable_rar5_entry_matches_its_golden_and_the_rest_refuse_typed(
             }
         }
     }
-    // A floor that only rises: every entry a later decoder learns to serve
-    // moves from `refused` to `verified`.
+    // 57 RAR 5 entries and 22 RAR 4 ones today. A floor that only rises: every
+    // entry a later decoder learns to serve moves from `refused` to `verified`.
     assert!(
-        verified >= 57,
+        verified >= 79,
         "read byte-identical: {verified} (refused typed: {refused})"
     );
 }
@@ -238,7 +262,7 @@ async fn every_readable_rar5_entry_matches_its_golden_and_the_rest_refuse_typed(
 /// through a single read and a folder copy alike.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_duplicated_name_serves_the_later_entry_through_both_routes() {
-    let golden = rar5_goldens()
+    let golden = all_goldens()
         .into_iter()
         .find(|g| g.fixture == "patched5_duplicate.rar")
         .expect("the duplicate fixture");
@@ -272,18 +296,12 @@ async fn a_duplicated_name_serves_the_later_entry_through_both_routes() {
     assert!(extract.next_member().await.expect("end").is_none(), "served once");
 }
 
-/// A RAR 4 archive refuses typed until its block parser lands.
+/// The `rar_headers` fuzz body holds its property on every real archive, RAR 5
+/// and RAR 4: what the fuzzer mutates starts from inputs that pass.
 #[test]
-fn rar4_refuses_unsupported() {
-    let rar4: Vec<Golden> = all_goldens().into_iter().filter(|g| g.format == "rar4").collect();
-    assert!(rar4.len() > 10);
-    for golden in rar4 {
-        let err = parse(&golden).0.expect_err(&golden.fixture);
-        assert!(
-            matches!(err, ArchiveError::Unsupported(_)),
-            "{}: {err:?}",
-            golden.fixture
-        );
+fn the_fuzz_body_holds_on_every_fixture() {
+    for golden in all_goldens() {
+        crate::fuzzing::rar_headers(&super::golden::fixture_bytes(&golden.fixture));
     }
 }
 

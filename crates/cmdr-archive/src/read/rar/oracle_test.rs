@@ -291,6 +291,30 @@ fn sevenz_entries(path: &Path, password: Option<&str>) -> Result<Vec<SevenZEntry
         .collect())
 }
 
+/// Every entry's mtime as `rar lt` (RARLAB's technical listing) prints it, in
+/// archive order, read in UTC. Its exit code isn't checked: it still lists the
+/// headers of an archive whose data ends early (`rar_invalid1`).
+fn rar_mtimes(path: &Path, password: Option<&str>) -> Vec<Option<i64>> {
+    let pw = password.map_or_else(|| "-p-".to_owned(), |p| format!("-p{p}"));
+    let out = run("rar", &["lt", &pw, "--", path.to_str().expect("UTF-8 path")]);
+    let text = String::from_utf8_lossy(&out.stdout);
+    let mut times = Vec::new();
+    for line in text.lines().map(str::trim_start) {
+        if line.starts_with("Name: ") {
+            times.push(None);
+        } else if let (Some(time), Some(last)) = (line.strip_prefix("mtime: "), times.last_mut()) {
+            // `2014-12-08 19:52:31,000000000`: whole seconds only.
+            *last = time.get(..19).and_then(|t| {
+                jiff::civil::DateTime::strptime("%Y-%m-%d %H:%M:%S", t)
+                    .and_then(|dt| dt.to_zoned(jiff::tz::TimeZone::UTC))
+                    .map(|z| z.timestamp().as_second())
+                    .ok()
+            });
+        }
+    }
+    times
+}
+
 /// One cross-check: `None` when the oracle agrees with the golden, else what differs.
 type CrossCheck = fn(&Generated) -> Option<String>;
 
@@ -361,11 +385,14 @@ fn generate(fixture: &str, failures: &mut Vec<String>) -> (Value, Option<Generat
     }
     let sevenz = sevenz_entries(&path, password);
     // lsar drops RAR4's extended-time record (the odd second, for one) and 7z reads
-    // it, so RAR4 times come from 7z where it lines up entry for entry.
-    let rar4_times = sevenz
-        .as_ref()
-        .ok()
-        .filter(|sz| format == "rar4" && sz.len() == listed.len());
+    // it, so RAR4 times come from 7z where it lines up entry for entry, else from
+    // RARLAB's own listing (p7zip 17.05 can't list some old archives).
+    let rar4_times: Option<Vec<Option<i64>>> = (format == "rar4")
+        .then(|| match sevenz.as_ref() {
+            Ok(sz) if sz.len() == listed.len() => sz.iter().map(|e| e.mtime).collect(),
+            _ => rar_mtimes(&path, password),
+        })
+        .filter(|times| times.len() == listed.len());
     let entry_error =
         |p: &str| expect.and_then(|e| e.entry_errors.iter().find(|(path, _)| *path == p).map(|(_, k)| *k));
     let mut entries: Vec<Value> = Vec::new();
@@ -379,7 +406,7 @@ fn generate(fixture: &str, failures: &mut Vec<String>) -> (Value, Option<Generat
         if !item.is_dir {
             entry.insert("size".into(), json!(item.size));
         }
-        if let Some(t) = rar4_times.and_then(|sz| sz[i].mtime).or(item.mtime) {
+        if let Some(t) = rar4_times.as_ref().and_then(|times| times[i]).or(item.mtime) {
             entry.insert("mtime".into(), json!(t));
         }
         if let Some(m) = item.mode {

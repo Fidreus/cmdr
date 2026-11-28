@@ -109,7 +109,7 @@ sevenz-rust2 = { version = "0.25.0", default-features = false, features = [
   "ppmd",
   "util",
 ] }
-# RAR: the header CRC32 every RAR 5 header carries, and the data CRC32 an extract
+# RAR: the header CRC32 every RAR 5 header carries (RAR 4 keeps its low 16 bits), and the data CRC32 an extract
 # verifies (BLAKE2sp, the other RAR checksum, is ours: `src/read/rar/checksum.rs`).
 crc32fast = "1.5"
 # Wipes the per-archive password from memory on drop (`Zeroizing<String>`).

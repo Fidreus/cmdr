@@ -10,7 +10,7 @@
 
 use super::super::error::ArchiveError;
 use super::checksum::Expected;
-use super::vint::{Fields, corrupt, read_vint};
+use super::vint::{Fields, Step, corrupt, read_vint};
 
 /// The RAR 5 signature's length; headers start right after it.
 pub(super) const SIGNATURE_LEN: u64 = 8;
@@ -41,13 +41,6 @@ const MHFL_VOLUME_NUMBER: u64 = 0x2;
 
 /// Windows FILETIME's epoch (1601-01-01) to the Unix epoch, in seconds.
 const FILETIME_TO_UNIX_SECS: i64 = 11_644_473_600;
-
-/// What [`read_header`] made of the bytes it was given.
-pub(super) enum Step {
-    /// The header needs this many bytes, counted from its first byte.
-    Need(usize),
-    Done(Header),
-}
 
 /// One parsed RAR 5 header.
 pub(super) struct Header {
@@ -154,7 +147,7 @@ pub(super) enum RedirectionKind {
 }
 
 /// Parses the header at the start of `buf`.
-pub(super) fn read_header(buf: &[u8]) -> Result<Step, ArchiveError> {
+pub(super) fn read_header(buf: &[u8]) -> Result<Step<Header>, ArchiveError> {
     if buf.len() < 5 {
         return Ok(Step::Need(HEADER_PREFIX_LEN));
     }

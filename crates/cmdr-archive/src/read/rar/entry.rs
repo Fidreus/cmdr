@@ -21,7 +21,7 @@ pub(super) struct Entry {
     pub method: Method,
     /// Solid, with no earlier entry to continue: `Corrupt` on read.
     pub solid_orphan: bool,
-    pub encryption: Option<FileEncryption>,
+    pub encryption: Option<Encryption>,
     /// The data continues in the next volume.
     pub split_after: bool,
     pub checksums: Expected,
@@ -41,6 +41,16 @@ pub(super) enum Kind {
     /// parse; `None` (a later entry, a link, a directory, itself, or a name the
     /// sanitizer refused) reads as `Corrupt`.
     HardLink(Option<usize>),
+}
+
+/// How an entry's data is encrypted, kept whole for the decryption to come.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(super) enum Encryption {
+    /// RAR 5's file encryption record (AES-256).
+    Rar5(FileEncryption),
+    /// RAR 4's file flag 0x04, with the 8-byte salt RAR 2.9 and later record
+    /// (file flag 0x400). The cipher depends on the entry's `UNP_VER`.
+    Rar4 { salt: Option<[u8; 8]> },
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

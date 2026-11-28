@@ -1,5 +1,6 @@
-//! RAR 5's variable-length integer and a bounds-checked cursor over one header's
-//! bytes. Pure: slices in, values or a typed refusal out.
+//! RAR 5's variable-length integer, plus what both header parsers share: the
+//! bounds-checked cursor over one header's bytes and the [`Step`] a parse
+//! answers. Pure: slices in, values or a typed refusal out.
 //!
 //! A vint stores seven bits per byte, low bits first, with the high bit as the
 //! continuation flag (technote § "vint"). RAR pads a vint it reserved space for
@@ -8,6 +9,13 @@
 //! byte carrying anything past bit 63, since the value no longer fits a `u64`.
 
 use super::super::error::ArchiveError;
+
+/// What a header parser made of the bytes it was given.
+pub(super) enum Step<T> {
+    /// The header needs this many bytes, counted from its first byte.
+    Need(usize),
+    Done(T),
+}
 
 /// The longest vint that still fits a `u64`.
 pub(super) const MAX_VINT_LEN: usize = 10;
@@ -86,6 +94,10 @@ impl<'a> Fields<'a> {
 
     pub(super) fn u8(&mut self, what: &str) -> Result<u8, ArchiveError> {
         Ok(self.array::<1>(what)?[0])
+    }
+
+    pub(super) fn u16(&mut self, what: &str) -> Result<u16, ArchiveError> {
+        Ok(u16::from_le_bytes(self.array(what)?))
     }
 
     pub(super) fn u32(&mut self, what: &str) -> Result<u32, ArchiveError> {

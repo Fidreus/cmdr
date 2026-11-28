@@ -1,7 +1,8 @@
 //! The header walk: the one piece of the RAR parser that does I/O. It reads
 //! through an [`ArchiveByteSource`] (local, or any parent volume's ranged read),
-//! hands byte slices to the sans-IO header parser, and skips each data area by
-//! its packed size, producing the version-neutral [`Entry`] list.
+//! hands byte slices to the sans-IO header parser (`v5.rs` or `v4.rs`, picked by
+//! signature), and skips each data area by its packed size, producing the
+//! version-neutral [`Entry`] list.
 //!
 //! **Read-ahead lives here, not on the source.** RAR headers sit at the FRONT,
 //! interleaved with data, so a remote parent would pay one round trip per header
@@ -10,17 +11,23 @@
 //! The window adapts: it doubles (to [`MAX_WINDOW`]) while windows run out
 //! mid-run of densely packed headers, and shrinks (to [`MIN_WINDOW`]) when a
 //! data area longer than the window skips past it, so an archive of big files
-//! costs a few KiB per header rather than a megabyte. A decorator on the volume's source would see
-//! entry reads too (the same source serves both), and re-buffer them.
+//! costs a few KiB per header rather than a megabyte. A decorator on the volume's
+//! source would see entry reads too (the same source serves both), and re-buffer
+//! them.
 
 use std::collections::HashMap;
+
+use jiff::tz::TimeZone;
 
 use super::super::error::ArchiveError;
 use super::super::name::{SanitizedName, sanitize_entry_name};
 use super::super::source::ArchiveByteSource;
-use super::entry::{Entry, Kind, Method};
-use super::v5::{self, Body, FileHeader, HFL_SPLIT_AFTER, HFL_SPLIT_BEFORE, HostOs, RedirectionKind, Step};
-use super::vint::corrupt;
+use super::super::zip_times::wall_clock_to_unix;
+use super::checksum::Expected;
+use super::entry::{Encryption, Entry, Kind, Method};
+use super::v4;
+use super::v5::{self, FileHeader, HFL_SPLIT_AFTER, HFL_SPLIT_BEFORE, HostOs, RedirectionKind};
+use super::vint::{Step, corrupt};
 use crate::boundary::{RAR4_SIGNATURE, RAR5_SIGNATURE};
 
 /// The first window's size.
@@ -36,27 +43,26 @@ pub(super) struct Walked {
 }
 
 /// Walks every header of the archive in `source`, keeping at most
-/// `max_entries` file entries (`TooLarge` past it).
-pub(super) fn walk(source: &dyn ArchiveByteSource, max_entries: usize) -> Result<Walked, ArchiveError> {
+/// `max_entries` file entries (`TooLarge` past it). `zone` is the one RAR 4's
+/// DOS times (the writer's wall clock) are read in.
+pub(super) fn walk(
+    source: &dyn ArchiveByteSource,
+    max_entries: usize,
+    zone: &TimeZone,
+) -> Result<Walked, ArchiveError> {
     let mut window = ReadAhead::new(source);
     let signature = window.at(0, RAR5_SIGNATURE.len())?;
     if signature.starts_with(RAR5_SIGNATURE) {
-        walk_v5(&mut window, max_entries)
+        walk_v5(&mut window, Collector::new(max_entries))
     } else if signature.starts_with(RAR4_SIGNATURE) {
-        Err(ArchiveError::Unsupported("RAR 4".to_string()))
+        walk_v4(&mut window, Collector::new(max_entries), zone)
     } else {
         Err(ArchiveError::NotAnArchive)
     }
 }
 
-fn walk_v5(window: &mut ReadAhead<'_>, max_entries: usize) -> Result<Walked, ArchiveError> {
+fn walk_v5(window: &mut ReadAhead<'_>, mut found: Collector) -> Result<Walked, ArchiveError> {
     let size = window.size;
-    let mut entries: Vec<Entry> = Vec::new();
-    // The latest entry under each sanitized name, so a hard link resolves to
-    // what its target name meant at that point in the archive.
-    let mut by_name: HashMap<String, usize> = HashMap::new();
-    // Whether an earlier entry with data opened a solid group.
-    let mut group_started = false;
     let mut pos = v5::SIGNATURE_LEN;
     let mut seen_main = false;
 
@@ -64,7 +70,7 @@ fn walk_v5(window: &mut ReadAhead<'_>, max_entries: usize) -> Result<Walked, Arc
     // lists what it read: RAR stops at the end header, but a truncated tail
     // only hurts the entries whose data it cut (they fail at read time).
     while pos < size {
-        let header = read_header_at(window, pos)?;
+        let header = read_header_at(window, pos, v5::HEADER_PREFIX_LEN, v5::read_header)?;
         let data_start = pos + header.len as u64;
         let next = data_start
             .checked_add(header.data_size)
@@ -74,15 +80,13 @@ fn walk_v5(window: &mut ReadAhead<'_>, max_entries: usize) -> Result<Walked, Arc
             // RAR puts the main header right after the signature (after the
             // encryption header, which this reader can't decrypt yet).
             match header.body {
-                Body::Main(ref main) => {
+                v5::Body::Main(ref main) => {
                     if main.volume && main.volume_number.is_some_and(|n| n > 0) {
-                        return Err(ArchiveError::Unsupported(
-                            "a later RAR volume opened on its own".to_string(),
-                        ));
+                        return Err(later_volume());
                     }
                     seen_main = true;
                 }
-                Body::Encryption => return Err(ArchiveError::Unsupported("RAR header encryption".to_string())),
+                v5::Body::Encryption => return Err(header_encryption()),
                 _ => return Err(corrupt("no main header after the signature")),
             }
             pos = next;
@@ -90,33 +94,23 @@ fn walk_v5(window: &mut ReadAhead<'_>, max_entries: usize) -> Result<Walked, Arc
         }
 
         match header.body {
-            Body::Main(_) => return Err(corrupt("a second main header")),
-            Body::Encryption => return Err(corrupt("an encryption header after the main header")),
-            Body::End => break,
-            Body::Service | Body::Unknown => {}
-            Body::File(file) => {
+            v5::Body::Main(_) => return Err(corrupt("a second main header")),
+            v5::Body::Encryption => return Err(corrupt("an encryption header after the main header")),
+            v5::Body::End => break,
+            v5::Body::Service | v5::Body::Unknown => {}
+            v5::Body::File(file) => {
                 // The first volume's files can't continue from an earlier one.
                 if header.flags & HFL_SPLIT_BEFORE != 0 {
                     return Err(corrupt("a file continuing from a previous volume in the first one"));
                 }
-                let entry = entry_from(
+                let entry = v5_entry(
                     *file,
                     data_start,
                     header.data_size,
                     header.flags & HFL_SPLIT_AFTER != 0,
-                    &entries,
-                    &by_name,
-                    &mut group_started,
+                    &mut found,
                 );
-                if let SanitizedName::Accepted(path) = sanitize_entry_name(&entry.name) {
-                    by_name.insert(path, entries.len());
-                }
-                entries.push(entry);
-                if entries.len() > max_entries {
-                    return Err(ArchiveError::TooLarge(format!(
-                        "RAR exceeds the {max_entries}-entry limit"
-                    )));
-                }
+                found.push(entry)?;
             }
         }
         // Every header is at least seven bytes, so the walk always advances.
@@ -125,12 +119,83 @@ fn walk_v5(window: &mut ReadAhead<'_>, max_entries: usize) -> Result<Walked, Arc
     if !seen_main {
         return Err(corrupt("no main header after the signature"));
     }
-    Ok(Walked { entries })
+    Ok(found.done())
 }
 
-/// Parses the header at `pos`, fetching what it asks for.
-fn read_header_at(window: &mut ReadAhead<'_>, pos: u64) -> Result<v5::Header, ArchiveError> {
-    let mut need = v5::HEADER_PREFIX_LEN;
+fn walk_v4(window: &mut ReadAhead<'_>, mut found: Collector, zone: &TimeZone) -> Result<Walked, ArchiveError> {
+    let size = window.size;
+    let mut pos = v4::SIGNATURE_LEN;
+    // `None` until the main header, which must come first; then whether this
+    // part says it's a set's first (a later part has no files of its own to
+    // start the listing with).
+    let mut later_part: Option<bool> = None;
+
+    // As in RAR 5, a missing end block (libarchive's `rar_noeof`) still lists.
+    while pos < size {
+        let block = read_header_at(window, pos, v4::BLOCK_PREFIX_LEN, v4::read_block)?;
+        let data_start = pos + block.len as u64;
+        let next = data_start
+            .checked_add(block.data_size)
+            .ok_or_else(|| corrupt("a data size past the end of any file"))?;
+
+        let Some(later) = later_part else {
+            let v4::Body::Main(main) = block.body else {
+                return Err(corrupt("no main header after the signature"));
+            };
+            if main.encrypted_headers {
+                return Err(header_encryption());
+            }
+            // RAR 3.0 and later mark a set's first part; an older writer marks
+            // none, so only a split file below can tell a later part.
+            later_part = Some(main.volume && !main.first_volume);
+            pos = next;
+            continue;
+        };
+
+        match block.body {
+            v4::Body::Main(_) => return Err(corrupt("a second main header")),
+            v4::Body::End => break,
+            v4::Body::Service | v4::Body::Skipped => {}
+            v4::Body::File(file) => {
+                if file.split_before {
+                    return Err(if later {
+                        later_volume()
+                    } else {
+                        corrupt("a file continuing from a previous volume in the first one")
+                    });
+                }
+                let entry = v4_entry(*file, data_start, block.data_size, zone, &mut found);
+                found.push(entry)?;
+            }
+        }
+        // `HEAD_SIZE` is at least seven bytes, so the walk always advances.
+        pos = next;
+    }
+    if later_part.is_none() {
+        return Err(corrupt("no main header after the signature"));
+    }
+    Ok(found.done())
+}
+
+fn later_volume() -> ArchiveError {
+    ArchiveError::Unsupported("a later RAR volume opened on its own".to_string())
+}
+
+/// Until header decryption lands: `Unsupported`, ❌ never `Encrypted`, which
+/// would open a password prompt whose answer loops straight back to it.
+fn header_encryption() -> ArchiveError {
+    ArchiveError::Unsupported("RAR header encryption".to_string())
+}
+
+/// Parses the header at `pos` with `parse`, fetching what it asks for, from
+/// `prefix` bytes on.
+fn read_header_at<T>(
+    window: &mut ReadAhead<'_>,
+    pos: u64,
+    prefix: usize,
+    parse: impl Fn(&[u8]) -> Result<Step<T>, ArchiveError>,
+) -> Result<T, ArchiveError> {
+    let mut need = prefix;
     loop {
         let size = window.size;
         let available = window.at(pos, need)?;
@@ -139,7 +204,7 @@ fn read_header_at(window: &mut ReadAhead<'_>, pos: u64) -> Result<v5::Header, Ar
         if (available.len() as u64) < (need as u64).min(size - pos) {
             return Err(corrupt("the file ended before its reported size"));
         }
-        match v5::read_header(available)? {
+        match parse(available)? {
             Step::Done(header) => {
                 window.served_header();
                 return Ok(header);
@@ -154,32 +219,81 @@ fn read_header_at(window: &mut ReadAhead<'_>, pos: u64) -> Result<v5::Header, Ar
     }
 }
 
-/// Turns a file header into a version-neutral entry.
-fn entry_from(
-    file: FileHeader,
-    data_start: u64,
-    data_size: u64,
-    split_after: bool,
-    earlier: &[Entry],
-    by_name: &HashMap<String, usize>,
-    group_started: &mut bool,
-) -> Entry {
-    let name = v5::decode_name(&file.name);
+/// The entries a walk keeps, with what later entries are judged against: the
+/// latest entry under each sanitized name (for hard links) and whether a solid
+/// group has started.
+struct Collector {
+    entries: Vec<Entry>,
+    /// The latest entry under each sanitized name, so a hard link resolves to
+    /// what its target name meant at that point in the archive.
+    by_name: HashMap<String, usize>,
+    /// Whether an earlier entry with data opened a solid group.
+    group_started: bool,
+    max_entries: usize,
+}
+
+impl Collector {
+    fn new(max_entries: usize) -> Self {
+        Self {
+            entries: Vec::new(),
+            by_name: HashMap::new(),
+            group_started: false,
+            max_entries,
+        }
+    }
+
+    /// Whether an entry of `kind` with the solid bit is an orphan: a solid
+    /// member continues the dictionary of the group an earlier entry with data
+    /// opened, and one with nothing before it has no group to continue. Entries
+    /// with no data (directories, links) neither open nor break a run.
+    fn solid_orphan(&mut self, kind: Kind, solid: bool) -> bool {
+        let carries_data = kind == Kind::File;
+        let orphan = carries_data && solid && !self.group_started;
+        if carries_data {
+            self.group_started = true;
+        }
+        orphan
+    }
+
+    fn push(&mut self, entry: Entry) -> Result<(), ArchiveError> {
+        if let SanitizedName::Accepted(path) = sanitize_entry_name(&entry.name) {
+            self.by_name.insert(path, self.entries.len());
+        }
+        self.entries.push(entry);
+        if self.entries.len() > self.max_entries {
+            return Err(ArchiveError::TooLarge(format!(
+                "RAR exceeds the {}-entry limit",
+                self.max_entries
+            )));
+        }
+        Ok(())
+    }
+
+    /// A hard link's or file copy's target: the latest EARLIER entry under the
+    /// sanitized target name, and only when that's a regular file (not a
+    /// directory, not itself a link, so links never chain or cycle). `None`
+    /// reads as `Corrupt`.
+    fn resolve_link(&self, target: &[u8]) -> Option<usize> {
+        let SanitizedName::Accepted(path) = sanitize_entry_name(&v5::decode_name(target)) else {
+            return None;
+        };
+        let index = *self.by_name.get(&path)?;
+        (self.entries.get(index)?.kind == Kind::File).then_some(index)
+    }
+
+    fn done(self) -> Walked {
+        Walked { entries: self.entries }
+    }
+}
+
+/// Turns a RAR 5 file header into a version-neutral entry.
+fn v5_entry(file: FileHeader, data_start: u64, data_size: u64, split_after: bool, found: &mut Collector) -> Entry {
     let kind = match &file.redirection {
         Some(link) if link.kind == RedirectionKind::Symlink => Kind::Symlink,
-        Some(link) => Kind::HardLink(resolve_link(&link.target, earlier, by_name)),
+        Some(link) => Kind::HardLink(found.resolve_link(&link.target)),
         None if file.is_dir => Kind::Dir,
         None => Kind::File,
     };
-    // A solid member continues the dictionary of the group an earlier entry
-    // with data opened; one with nothing before it has no group to continue.
-    // Entries with no data (directories, links) neither open nor break a run.
-    let solid = file.compression.solid();
-    let carries_data = kind == Kind::File;
-    let solid_orphan = carries_data && solid && !*group_started;
-    if carries_data {
-        *group_started = true;
-    }
     // Only a Unix host records POSIX permission bits; setuid, setgid, and
     // sticky never travel out of an untrusted archive.
     let mode = match file.host_os {
@@ -187,7 +301,7 @@ fn entry_from(
         HostOs::Windows | HostOs::Other(_) => None,
     };
     Entry {
-        name,
+        name: v5::decode_name(&file.name),
         kind,
         size: file.unpacked_size,
         packed_offset: data_start,
@@ -197,8 +311,8 @@ fn entry_from(
         } else {
             Method::Compressed
         },
-        solid_orphan,
-        encryption: file.encryption,
+        solid_orphan: found.solid_orphan(kind, file.compression.solid()),
+        encryption: file.encryption.map(Encryption::Rar5),
         split_after,
         checksums: file.checksums,
         modified: file.mtime,
@@ -206,15 +320,35 @@ fn entry_from(
     }
 }
 
-/// A hard link's or file copy's target: the latest EARLIER entry under the
-/// sanitized target name, and only when that's a regular file (not a directory,
-/// not itself a link, so links never chain or cycle). `None` reads as `Corrupt`.
-fn resolve_link(target: &[u8], earlier: &[Entry], by_name: &HashMap<String, usize>) -> Option<usize> {
-    let SanitizedName::Accepted(path) = sanitize_entry_name(&v5::decode_name(target)) else {
-        return None;
+/// Turns a RAR 4 file header into a version-neutral entry, reading its DOS time
+/// as a wall clock in `zone`.
+fn v4_entry(file: v4::FileHeader, data_start: u64, data_size: u64, zone: &TimeZone, found: &mut Collector) -> Entry {
+    let kind = match file.kind {
+        v4::FileKind::File => Kind::File,
+        v4::FileKind::Dir => Kind::Dir,
+        v4::FileKind::Symlink => Kind::Symlink,
     };
-    let index = *by_name.get(&path)?;
-    (earlier.get(index)?.kind == Kind::File).then_some(index)
+    Entry {
+        name: file.name,
+        kind,
+        size: Some(file.unpacked_size),
+        packed_offset: data_start,
+        packed_size: data_size,
+        method: if file.stored {
+            Method::Stored
+        } else {
+            Method::Compressed
+        },
+        solid_orphan: found.solid_orphan(kind, file.solid),
+        encryption: file.encryption,
+        split_after: file.split_after,
+        checksums: Expected {
+            crc32: Some(file.crc32),
+            blake2sp: None,
+        },
+        modified: file.mtime.and_then(|wall| wall_clock_to_unix(wall, zone)),
+        mode: file.mode,
+    }
 }
 
 /// The forward read-ahead window over the source.
