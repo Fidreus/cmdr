@@ -74,14 +74,15 @@ than characters however GitHub counts them, so the fallback is never one charact
 Each run reads the branch and GitHub and picks up from there (`nextStartStep`, `ciVerdict`): an already-pushed branch
 isn't pushed again, an open PR is reused, a `-squash` re-run on one commit is a no-op (a fresh SHA would restart CI),
 and a branch already on `origin/main` skips to syncing `main` and deleting the remote branch. The same holds when the
-branch gets there after the start check (`landedMeanwhile`): a second land of one branch, started while the first was
-about to push, shares its `origin/main` ref and so finds no commits left. It tidies up; without the guard it asked
-GitHub for a PR with a blank title (PR #1133, 2026-11-12). A re-run whose HEAD is already origin's branch skips the
-rebase while GitHub can merge its PR (`pushedAndMergeable`): rebasing would push a new head and throw away a land run
-already going (PR #992, 2026-11-05). The land then makes a merge commit; `-squash` always rebases, since its soft reset
-onto a moved `main` would revert `main`'s new commits. The pre-push hook may commit a formatting fix and stop that push;
-`pushBranch` then pushes once more with the fix on top. Untracked files don't count as dirty: they can't change what
-lands, and the main clone, where `release.sh` lands its release commit from, often has some.
+branch gets there after the start check (`landedMeanwhile`): a land of the same branch from another clone (one clone's
+lock stops a second there), started while the first was about to push, shares its `origin/main` ref and so finds no
+commits left. It tidies up; without the guard it asked GitHub for a PR with a blank title (PR #1133, 2026-11-12). A
+re-run whose HEAD is already origin's branch skips the rebase while GitHub can merge its PR (`pushedAndMergeable`):
+rebasing would push a new head and throw away a land run already going (PR #992, 2026-11-05). The land then makes a
+merge commit; `-squash` always rebases, since its soft reset onto a moved `main` would revert `main`'s new commits. The
+pre-push hook may commit a formatting fix and stop that push; `pushBranch` then pushes once more with the fix on top.
+Untracked files don't count as dirty: they can't change what lands, and the main clone, where `release.sh` lands its
+release commit from, often has some.
 
 The remote branch goes once `origin/main` holds all of it (`deleteLandedBranch`), whether it landed by fast-forward or
 as a merge commit's parent. It asks `main`, never the local HEAD: an agent that keeps committing in its worktree while
@@ -91,6 +92,21 @@ with commits `main` lacks (pushed from another machine) stays.
 `scripts/release.sh` depends on this interface: `pnpm land -merge` from the main clone on the release branch, exit 0
 only when the release commit is on `origin/main`'s history, and local `main` synced by `fetch origin main:main`. Change
 it with the release flow (`docs/guides/releasing.md`).
+
+## Decision: one land per branch
+
+A land holds an exclusive `flock` on `<git common dir>/cmdr-land-locks/<branch>.lock` for its whole process
+(`lockBranch`, `lock.go`), so a second land of the branch refuses at once and names the holder's pid. The kernel drops
+the lock when the process ends, however it ends, so there's no stale lock to clean. Other branches land alongside.
+
+- **Why**: a stale land keeps acting on its old head. On PR #1555 (2026-11-27) an agent "stopped" a land with `pkill`,
+  committed, and landed again. The first land, still running, saw its run cancelled by the new push's concurrency group,
+  gave up after `successorWithin`, and wrote its error into the shared log, where it read as the new land's failure.
+  Worse cases need no new code: a stale land that goes green lands its older head, and its `finish` cancels the branch's
+  unfinished runs (`stopLeftoverRuns`), the newer land's among them.
+- **Stopping one**: `land.sh` builds the binary (`cmdr-land`, in the worktree's own git dir) and `exec`s it, so the land
+  is the process pnpm and a `kill` signal. Under `go run` it was a grandchild with another name: pnpm's SIGTERM and a
+  `pkill -f scripts/land` both missed it.
 
 ## Decision: ask for a land run
 

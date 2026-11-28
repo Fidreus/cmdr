@@ -177,6 +177,12 @@ func main() {
 	if err := cfg.validate(); err != nil {
 		fail(err)
 	}
+	// Held until the process ends, `-record`'s phase included.
+	lock, err := lockCheckedOutBranch(r)
+	if err != nil {
+		fail(err)
+	}
+	defer lock.release()
 	if err := land(r, cfg); err != nil {
 		fail(err)
 	}
