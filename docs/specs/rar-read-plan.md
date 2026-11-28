@@ -51,8 +51,13 @@ Planner's calls (adapt if the code disagrees, and say so in the report):
   parsed index, never the enum.
 - **`is_sequential()` is `true` for every RAR**, solid or not. The RAR one-pass producer SEEKS past an unwanted
   non-solid entry (no decode), so a non-solid archive costs O(wanted bytes) through it, and a solid one O(group prefix).
-  `open_read` of a non-solid entry is direct. So the planner's one-pass route is never worse, and the per-archive solid
-  flag never has to reach the name-only `is_sequential`.
+  `open_read` of a non-solid entry is direct. So the planner's one-pass route is never worse on decode cost, and the
+  per-archive solid flag never has to reach the name-only `is_sequential`. What it does cost, exactly as for every 7z
+  today (non-solid 7z is `is_sequential` too): members land in archive order, and the one-pass write gets no per-file
+  retry (`crates/cmdr-operations/src/transfer/DETAILS.md` § "Scope: streaming writes only"). Accepted for parity with
+  7z. ❗ The copy engine routes only a DIRECTORY source one-pass (`strategy.rs`, `copy_single_path`); a selection of
+  top-level FILES in a solid archive still reads each through `open_read`, O(n²) over the group, for 7z today and RAR
+  alike. Out of scope here; the close-out files it as a follow-up for both formats.
 - **Continuation volumes are not archives by name**: `format_for_name("x.part2.rar") == None`, so `is_archive` is false,
   Enter treats it as a plain file, and no route mints a volume for it. `x.part1.rar` / `x.part01.rar` / `x.rar` are
   browsable. `.r00`, `.r01`, … never matched `.rar` anyway.
@@ -76,7 +81,10 @@ writable like `.zip`, 4 (a) plain file, 5 beside the fixtures only. From review 
 stays the one documented exception for now, and the same follow-up issue asks compcol for a PPMd memory knob too; the
 unknown-size output ceiling is ratio-based (a multiple of the packed size with a generous floor), M3 picks the numbers
 and documents the why beside the constant. The `sevenz.rs` discarded-prefix cancel gap is a pre-existing bug: M3 fixes
-it in its own commit with a regression test, sharing the fix with RAR where it can.
+it in its own commit with a regression test, sharing the fix with RAR where it can. From review round 2, two more
+pre-existing one-pass gaps get the same treatment (own commit, red test first): the copy engine's data pass returns `Ok`
+when the producer ends with planned files never delivered (M2), and the 7z producer delivers the FIRST of two same-named
+entries while the tree and `open_read` serve the later one (M3).
 
 1. **RAR4-era compressed members are buffered whole in RAM** (blocks M3). compcol's `rar3::Decoder` keeps the ENTIRE
    compressed member in memory before it decodes a byte (`decoder.rs`: "the compressed stream is still buffered in full
@@ -103,6 +111,11 @@ it in its own commit with a regression test, sharing the fix with RAR where it c
    Commander), (b) jump into the set's first volume. Recommendation: (a) for this effort; (b) is a small follow-up.
 5. **Fixture attribution place** (M1): license texts beside the fixtures (planner's call above) vs also listing them in
    `third-party-vendored.json` (whose contract is "material Cmdr ships"). Recommendation: beside the fixtures only.
+6. **Enter on a comic archive** (non-blocking; M2 ships (a) unless David says otherwise). `archive-enter-policy.ts`
+   classifies every `isArchive` row under the `zip` key (default Ask), so `.rar`, `.cbr`, `.cb7`, `.cbt`, and `.cbz` all
+   join it with no FE change. (a) keep that; (b) a `comic` key defaulting to Open (a comic reader is what most people
+   mean, like `ooxml`), which needs a settings-registry entry and its copy. Recommendation: (a); Ask already offers
+   Open.
 
 ## Fresh look at the current code (2026-11-28, `47b0e9398c`)
 
@@ -128,16 +141,49 @@ it in its own commit with a regression test, sharing the fix with RAR where it c
   into parse, `open_read`, and `open_sequential_extract`; `Encrypted`/`WrongPassword` →
   `VolumeError::NeedsPassword { container: Archive, wrong_attempt }`; header-encrypted archives surface at browse time
   via `ListingErrorReason::ArchiveNeedsPassword` and the FE `UnlockDialog`. RAR needs no new password plumbing.
-- **App-side matches on `ArchiveFormat`** (the compiler finds them all): `cmdr-listing-wasm/src/commands.rs`,
-  `cmdr-operations/src/archive_edit/*` (routing, compress targets),
-  `apps/desktop/src-tauri/src/tools/read/inspect/ archive.rs` (uses `label()`),
-  `file_system/volume/manager/archive_routing.rs:202` (`format_for_name(..).unwrap_or(Zip)` after a confirm; with
-  continuation parts returning `None`, the confirm never passes for them, so the fallback stays unreachable; keep it
-  that way).
+- **Exhaustive matches on `ArchiveFormat`** live only in `cmdr-fs` (`label`, `is_sequential`, `namer`) and
+  `cmdr-archive` (`bytes_match_archive_magic`, `ArchiveIndex::parse`); the compiler flags those. On `EntryStore`:
+  `open_read`, `spawn_subtree_extract`, and `zip_header_offset` (all in `index.rs`). ❗ The compiler does NOT flag the
+  lists: the fuzz target's `FORMATS: [ArchiveFormat; 7]` array, the `every_label_round_trips_through_format_for_name`
+  test list, the FE suffix arrays, and the error-text pins below. Elsewhere nothing switches on the format: the browser
+  demo asks `is_archive_name` (so the continuation rule reaches it for free), `cmdr-operations/src/archive_edit/` only
+  tests `== Zip`, the Ask Cmdr inspect tool prints `label()` (`apps/desktop/src-tauri/src/tools/read/inspect/` file
+  `archive.rs`), and `file_system/volume/manager/archive_routing.rs`'s `format_for_name(..).unwrap_or(Zip)` runs only
+  after a confirm (continuation parts return `None`, so the confirm never passes for them and the fallback stays
+  unreachable; keep it that way).
+- **Errors on the way to the user**: `to_volume_error` collapses `Unsupported` and `TooLarge` (and `NotAnArchive`) into
+  `VolumeError::NotSupported`, and `Corrupt` into `IoError { raw_os_error: None }` (which `transport_fault` never
+  retries). So the named refusals in this plan (`Unsupported("RAR 7 large dictionary")`, the caps) are log text; the
+  user sees the generic "not supported" copy. That's fine for this effort; don't promise the name in UI copy. The copy
+  engine maps archive failures to typed `WriteOperationError::Archive*` variants (`cmdr-operations/src/types/errors.rs`,
+  `ArchiveNeedsPassword` is the model), except `NestedArchive`, which falls back to an English `IoError` message
+  (`transfer/volume/transfer_error.rs`): ❌ don't copy that fallback for `MissingVolume`.
+- **The one-pass copy path** (`cmdr-operations/src/transfer/volume/sequential_extract.rs`): a plan pass reserves every
+  file, then a data pass writes members as the producer yields them. ❗ When the producer ends without error, the loop
+  returns `Ok` even if planned files never arrived (only their name reservations get taken back), so a producer that
+  silently skips a wanted member makes a copy "succeed" with files missing. The 7z producer can do that today.
+- **Sidecars**: `build_index` takes a `SidecarLayout` per format (`sidecars.rs`); RAR is `SidecarLayout::None`, like 7z
+  (RAR carries no AppleDouble convention).
+- **Enter policy**: `apps/desktop/src/lib/file-explorer/pane/archive-enter-policy.ts` keys off `isArchive`, so RAR joins
+  the `zip` key unchanged (Decision 6).
+- **E2E archive fixtures** live in `apps/desktop/test/e2e-shared/archive-fixtures/`, copied per spec;
+  `mcp-archive-password.spec.ts` expects `hidden.txt` + `notes.txt` under its one password.
+- **In-flight branch**: Deflate64 + pure-Rust zstd for zip (`73f69034de`, not on `main` yet) touches `Cargo.lock`,
+  `fuzz/Cargo.lock`, `THIRD-PARTY-NOTICES.md`, `third-party-packages.gen.json`, `test_fixtures.rs`, `read/DETAILS.md`,
+  and the `archive_index` seeds. Rebase onto it when it lands and REGENERATE the lock files and notices (❌ never
+  hand-merge generated files). A single-file compressed formats branch (`.gz`, `.xz`, … as one-entry folders) is also
+  expected: it will add `ArchiveFormat` arms, `SUFFIXES` rows, and probably a variant; nothing here depends on "a bare
+  `.gz` is not an archive", but keep the continuation-part check OUTSIDE the `SUFFIXES` loop (a guard before it), so a
+  reshaped table can't drop it, and rerun the FE parity test after the merge.
 - **Already RAR-aware elsewhere** (nothing to do): `native_drag/uti.rs` (`com.rarlab.rar-archive`), `binary-warning.ts`,
   `compress_estimate.rs` (incompressible), the search keyword map, `cmdr-about/src/sniff.rs`.
-- **Fuzzing**: `fuzz/` is its own workspace with its own `Cargo.lock` and `[patch.crates-io]`;
-  `fuzz_targets/ archive_index.rs` parses each format from bytes; `archive_entry_name.rs` covers the sanitizer.
+- **Fuzzing**: `fuzz/` is its own workspace with its own `Cargo.lock` (`fuzz-lock-in-step` keeps shared crates level)
+  and `[patch.crates-io]`; the `archive_index` target parses each format from bytes (first input byte picks the format
+  from `FORMATS`), `archive_entry_name` covers the sanitizer. Every target needs a `<target>.mutants.json` record or a
+  reasoned `property-mutants-allowlist.json` entry (`pnpm check mutant-records`), and seeds in `fuzz/seeds/<target>/`.
+  `cmdr-archive` has NO `fuzzing` feature yet; and since its public-module ceiling is exactly four (`boundary`, `read`,
+  `volume`, `watch`, in `scripts/check/checks/index-crate-isolation-ceilings.go`), a seam must sit at the crate root
+  behind the gate (gated items count apart), ❌ never as a `pub mod` under `read`.
 - **Dimming precedent**: hidden rows dim through `rowIsHiddenDimmed` in `views/FullList.svelte` /
   `views/BriefList.svelte` and `FileIcon`'s `dimmed` prop (`.icon-wrapper.is-dimmed`, listed in `opacity_check.go`).
 - **Error-reason precedent for a new typed archive failure**: `VolumeError::NestedArchive` →
@@ -199,7 +245,9 @@ it in its own commit with a regression test, sharing the fix with RAR where it c
 - `crypto.rs`: RAR5 KDF + check value + AES-256-CBC + tweaked checksums; RAR4 KDF + AES-128-CBC.
 - `checksum.rs`: CRC32 and BLAKE2sp.
 - `volumes.rs`: naming schemes, sibling enumeration, the multi-volume segment reader.
-- `fuzzing.rs` (behind a `fuzzing` feature, like `crates/cmdr-nfs/src/fuzzing.rs`).
+- The fuzz seam is `crates/cmdr-archive/src/fuzzing.rs` at the CRATE ROOT
+  (`#[cfg(feature = "fuzzing")] pub mod fuzzing;`, a new `fuzzing = []` feature, and the self dev-dependency that turns
+  it on for dev builds, all like `crates/cmdr-nfs`), thin wrappers over the `pub(crate)` parsers in `read/rar/`.
 
 Split further whenever `file-length` asks; ❌ don't bump it for a parser that could be two files.
 
@@ -278,19 +326,33 @@ production code touched.
   (`.partN.rar` with N > 1 after stripping leading zeros → `None`; `.part1.rar`, `.part01.rar`, … → `Rar`); `label`
   `rar`; `is_sequential` true; `namer` Bytes. Update the round-trip and sequential tests.
 - Adjacent bounded wins (same commit, same tables): `.cb7` → `SevenZ`, `.cbt` → `Tar(Plain)`, `.cbz` → per Decision 3.
-  Mirror every suffix and the continuation rule in `archive-paths.ts` (keep the parity test passing; extend it to cover
-  the continuation rule), and in `WRITABLE_ARCHIVE_SUFFIXES` only if Decision 3 is (a).
+  Mirror every suffix and the continuation rule in `archive-paths.ts` (`hasSupportedArchiveExtension` must return false
+  for `x.part2.rar`, or `pathCrossesArchiveBoundary` and the Enter policy treat it as an archive), and add `.cbz` to
+  `WRITABLE_ARCHIVE_SUFFIXES` only if Decision 3 is (a). The parity test reads the Rust `SUFFIXES` table by regex, so it
+  can't see a rule written as code: put the continuation cases (names → browsable or not) in one checked-in case list
+  that a Rust test and the Vitest both read, so the two implementations can't drift.
 - Magic in `bytes_match_archive_magic`: RAR5 `52 61 72 21 1A 07 01 00`, RAR4 `52 61 72 21 1A 07 00`. Tests in
   `boundary_test.rs` (both, plus RAR 1.4 `RE~^` not matching).
 - `src/read/rar/` per the module shape: vint, RAR5 header parse (main, file, service, encryption, end; extra records:
   file encryption, hash, high-precision time, version, redirection, Unix owner, service data), RAR4 block parse (marker,
   main, file, new sub-block, end; the old 0x75–0x79 blocks skipped by size), the header walk through `ArchiveByteSource`
-  (single volume for now), `RawEntry` production, `EntryStore::Rar`, `ArchiveIndex::parse` arm.
+  (single volume for now), `RawEntry` production, `EntryStore::Rar`, the `ArchiveIndex::parse` arm (with
+  `SidecarLayout::None`), and the `Rar` arms in `EntryStore::open_read`, `spawn_subtree_extract`, and
+  `zip_header_offset`.
 - Reading STORED (method 0), unencrypted, single-volume entries through `ArchiveEntryReader` with CRC32 verification, so
-  F3 and copy-out work end to end for `-m0` archives.
-- `ArchiveError` gets nothing new yet; fix its `NotAnArchive` doc/`Display` ("not a zip archive") to be format-neutral.
-- The `archive_index` fuzz target gains `ArchiveFormat::Rar`; a new `rar_headers` target fuzzes the pure header parsers
-  directly (through `rar/fuzzing.rs`); add `compcol` to `fuzz/Cargo.toml`'s lock later (M3), not now.
+  F3 and copy-out work end to end for `-m0` archives. ❗ Because `is_sequential` is true from this milestone on, every
+  FOLDER copy out of a RAR goes through `open_sequential_extract`, so `rar::stream_subtree` (stored members: seek, read,
+  verify, in archive order) ships here too, not in M3. A wanted member the producer can't serve (compressed or encrypted
+  until M3/M4, a split entry until M5) sends a typed error; ❌ it never skips it.
+- Close the engine-side net in its own commit, red test first: `extract_sequential_subtree`'s data pass fails typed (a
+  source error naming the first missing file) when the producer ends with planned files still in `ExtractPlan`, instead
+  of returning `Ok`. Pin it with a fake producer that drops one member, and keep `strategy_sequential_tests.rs` green.
+- `ArchiveError` gets nothing new yet; fix its `NotAnArchive` doc/`Display` ("not a zip archive") to be format-neutral
+  (no test pins that text today; grep before changing it anyway).
+- The `archive_index` fuzz target gains `ArchiveFormat::Rar` (the `FORMATS` array; the compiler won't remind you) plus
+  RAR seeds in `fuzz/seeds/archive_index/` (prefixed with Rar's selector byte); a new `rar_headers` target fuzzes the
+  pure header parsers directly through the crate-root `fuzzing` seam, with its seeds and its `mutants.json` (or an
+  allowlist entry while it only checks for crashes). Add `compcol` to `fuzz/Cargo.toml`'s lock later (M3), not now.
 - Docs: `src/read/rar/CLAUDE.md` + `DETAILS.md`; update `src/read/CLAUDE.md` module map, `src/read/DETAILS.md` (format
   list, magic list), `crates/cmdr-archive/CLAUDE.md` (formats line), `docs/architecture.md`'s archive line.
 
@@ -340,18 +402,28 @@ compressed entries list correctly and refuse to read with a typed `Unsupported` 
   no chains or cycles); anything else → `Corrupt` on read. A redirection target is never joined onto a path.
 - **Service headers** (`CMT`, `QO`, `ACL`, `STM`, `RR`) and RAR4 sub-blocks never become nodes. Quick-open is a possible
   future speedup only; ❌ don't trust it over the real headers.
-- **A RAR4 archive with `MHD_PASSWORD` (0x80) or a RAR5 archive encryption header**: parse must fail `Encrypted` (M4
-  makes it browse with a password); don't half-list.
+- **A RAR4 archive with `MHD_PASSWORD` (0x80) or a RAR5 archive encryption header**: until M4, parse fails
+  `Unsupported("RAR header encryption")`, ❌ not `Encrypted`: `Encrypted` maps to `NeedsPassword`, so the pane would
+  open the `UnlockDialog`, and a typed password would loop straight back to the prompt (Loud rule 5). M4 switches it to
+  `Encrypted`. Don't half-list.
 - **Encrypted names in the tree**: content-encrypted entries list normally with `encrypted = true`.
 - **Continuation volumes in this milestone**: a multi-volume first part lists only what part 1 holds and marks split
   entries; reading a split entry is `Unsupported` until M5. Write that down in the DETAILS so nobody ships it as done.
 - **Remote parents**: RAR headers sit at the FRONT, interleaved with data, so `TailCachedSource` doesn't help. A walk
-  over many small files is one `read_range` per header unless something reads ahead. Add a read-ahead decorator in
-  `source.rs` (forward window, e.g. 1 MiB, used only during the parse, like `TailCachedSource` is) and pin its fetch
-  count with a test.
+  over many small files is one `read_range` per header unless something reads ahead. Put the read-ahead in the walk
+  DRIVER (`walk.rs`): it already owns a buffer for the sans-IO parser, so fetch forward windows (for example 256 KiB
+  growing to 1 MiB), parse every header the window holds, and drop the window when a skip lands past it. ❌ Not a
+  decorator on the volume's source: `open_remote_source` builds ONE format-agnostic source that `load()` hands to both
+  the parse and every entry read (`TailCachedSource` wraps all of them), so a forward cache there would double-buffer or
+  re-fetch entry data and would need a per-format switch in the volume layer. Pin the fetch count with a test (the
+  `CountingSource` in `source.rs`'s tests is the pattern).
 - `ArchiveFormat` is matched exhaustively in several crates; the compiler lists them. `ensure_zip_writable` needs no
   change (and ❌ must not get one).
-- The public-surface ceiling: new `pub` items may trip `index-crate-isolation`; prefer `pub(crate)`.
+- The public-surface ceiling: new `pub` items may trip `index-crate-isolation`; prefer `pub(crate)`. Nothing in this
+  effort needs a new root-level `pub` item outside the gated `fuzzing` / `testing` surfaces; if one seems to, it's a
+  facade smell.
+- **Budget**: this is the heaviest milestone. If it runs long, cut after RAR5 + routing + FE + stored reads, push, and
+  hand the RAR4 block parser to an M2b agent with the same DONE bar; ❌ don't skimp on the goldens to fit.
 
 **Test plan**: TDD per header type against the fixtures; listing tests compare every fixture's tree to its golden (paths
 after sanitizing, sizes, mtimes, modes, dirs, symlinks); stored-entry reads match the golden SHA-256 and a corrupted
@@ -359,9 +431,13 @@ byte fails CRC as `Corrupt`; a hostile-name fixture (hand-patched `..\evil.txt`,
 `test_fixtures`' zip ones, with the header CRC recomputed, since RAR header CRCs cover the name and an unfixed patch
 only tests `Corrupt`) quarantines; a hardlink pointing at a later entry, at a symlink, and at itself each fail typed;
 boundary magic tests; `format_for_name` tests incl. continuation parts and comic suffixes; FE parity test; volume-layer
-tests on a temp file AND through `InMemoryVolume` as a remote parent (browse + stored read). Fuzz both targets for a few
-minutes locally (`pnpm check fuzz` per `fuzz/CLAUDE.md`). Gates: `pnpm check --fast && pnpm check svelte-tests-related`,
-`pnpm check clippy`, the touched Rust tests, `pnpm check desktop-rust-listing-wasm` if the wasm build is affected.
+tests on a temp file AND through `InMemoryVolume` as a remote parent (browse + stored read + a FOLDER copy-out, which
+exercises the one-pass route); the engine's missing-member net (red first). Fuzz both targets for a few minutes locally
+(`pnpm check fuzz` per `fuzz/CLAUDE.md`). Regression net for the shared code this milestone touches (format table,
+`EntryStore` dispatch, the one-pass engine): the WHOLE `cargo nextest run -p cmdr-archive`, plus
+`-p cmdr-operations sequential` and `-p cmdr-fs archive_format`, not only the new tests. Gates:
+`pnpm check --fast && pnpm check svelte-tests-related`, `pnpm check clippy`, `pnpm check fuzz-compile` and
+`mutant-records`, `pnpm check desktop-rust-listing-wasm` (the browser demo links `cmdr-fs`'s format table).
 
 **DONE**: every non-hostile fixture lists exactly like its golden; hostile ones fail typed without panics; stored reads
 work; docs updated; branch pushed with `pnpm land -no-wait`.
@@ -399,7 +475,14 @@ work; docs updated; branch pushed with `pnpm land -no-wait`.
 - **Cancel during discard**: discarding a solid prefix (and draining an unwanted solid member in `stream_subtree`) sends
   nothing, so the send-fails cancel path never fires; a hostile or merely big prefix (gigabytes of declared output)
   would keep a blocking thread busy after the user closed F3. Check the channel (`Sender::is_closed()`) per discarded
-  chunk and stop. (`sevenz.rs` drains to `io::sink()` with the same gap; note it, don't fix it here.)
+  chunk and stop. `sevenz.rs` drains to `io::sink()` with the same gap (three sites in `stream_subtree` and its
+  neighbor); fix it in its own commit with a regression test, per the decisions above.
+- **Duplicate names in the one-pass**: the tree keeps the LATER of two same-named entries ("later duplicate wins",
+  `index.rs`), but `sevenz.rs::stream_subtree` serves the FIRST stream entry whose sanitized name is wanted
+  (`wanted.remove`), so a folder copy and F3 can disagree. RAR archives updated in place can carry repeats too. The RAR
+  producer matches by the ENTRY INDEX the store kept for that tree path, never by first name hit. Write a red test for
+  the 7z case first to confirm it, then fix it in its own commit (record the kept entry's stream index in `SevenZStore`
+  at parse if it doesn't already, and match on that).
 - `stream_subtree`: walk entries in archive order; seek past unwanted non-solid entries without decoding; decode a solid
   group only through its last wanted member; early stop; consumer-drop cancels (the `SubtreeTx` send-fails path plus the
   discard check above). A wanted hardlink or file copy whose target wasn't wanted still needs the target's bytes:
@@ -412,7 +495,8 @@ work; docs updated; branch pushed with `pnpm land -no-wait`.
   RAR5 normal, RAR5 solid, and RAR4 normal, and record it in `docs/notes/performance/` (linked from the rar DETAILS). If
   rar5 is far slower than `unar` (say under a third of its speed), file it as a follow-up with numbers; don't fix
   compcol in this milestone.
-- Extend the `archive_index` fuzz target to read compressed RAR entries (it already reads the first files bounded).
+- Extend the `archive_index` fuzz target to read compressed RAR entries (it already reads the first files bounded), and
+  add compressed and solid RAR seeds.
 
 **Intentions**: every unencrypted single-volume fixture extracts byte-identical to its golden, through `open_read`, the
 one-pass extractor, and the volume layer (local and remote), with peak memory bounded by the window plus channel.
@@ -459,8 +543,8 @@ unknown-size entries stop at the ceiling, dropping the reader mid-prefix stops t
 discard loop), hostile libarchive fixtures → typed errors with no panic and bounded memory; one-pass decode-count test
 (`CountingSource`, as `multiformat_test.rs` does for 7z): a solid subtree decodes its group once, a non-solid subtree
 decodes only wanted entries; bounded-chunk test; concurrent independent reads of two non-solid entries; remote parent
-via `InMemoryVolume`. Gates as in M2 plus `pnpm check clippy`, `cargo deny check`, the third-party-notices check, and
-`desktop-rust-listing-wasm`.
+via `InMemoryVolume`; the two 7z fixes each with their red test. Gates as in M2 (including the whole `cmdr-archive`
+suite, since the 7z producer changes) plus `cargo deny check`, the third-party-notices check, and `fuzz-lock-in-step`.
 
 **DONE**: all unencrypted single-volume fixtures extract byte-identical to goldens; perf note committed with numbers;
 deps, deny, and notices green; branch pushed.
@@ -495,7 +579,9 @@ deps, deny, and notices green; branch pushed.
 - **KDF CPU per operation**: salts are per entry in content encryption, so a hostile archive can give each of 10k
   entries its own salt at `lg2_count` 24: a subtree copy then costs hours, and a RAR4 header-encrypted listing (a salt
   per header, fixed 2^18 SHA-1 rounds each) costs minutes before the pane shows anything. Cap distinct derivations per
-  parse (`TooLarge` past it) and make the one-pass producer's derivations cancellable like its decoding.
+  parse (`TooLarge` past it) and make the one-pass producer's derivations cancellable like its decoding. M5 adds one
+  derivation per volume for a header-encrypted set (each volume has its own salt), so size the cap with that in mind or
+  count per-volume header keys separately, and say which in the doc beside the constant.
 - RAR4 AES-128 (if it stays cheap; budget about a quarter of the milestone): KDF = SHA-1 over 0x40000 rounds of
   `UTF-16LE(password, at most 127 characters) + 8-byte salt` followed by a 3-byte LE round counter (a separate update),
   IV bytes sampled every 0x4000 rounds, key from the final digest with RAR's word byte order (references: rarchive MIT,
@@ -508,8 +594,11 @@ deps, deny, and notices green; branch pushed.
   value decided at open).
 - RAR 2.0's proprietary cipher (`UNP_VER` below 29 with the encrypted flag, so 20 and 26 too; 1.3/1.5 ciphers below
   that) → `Unsupported`.
+- Switch the M2 placeholder: header-encrypted archives now fail `Encrypted` without a password (the browse prompt).
 - E2E: extend the archive-password Playwright spec (`apps/desktop/test/e2e-playwright/mcp-archive-password.spec.ts`)
-  with a header-encrypted RAR5 (browse prompt) and a content-encrypted one (copy prompt).
+  with a header-encrypted RAR5 (browse prompt) and a content-encrypted one (copy prompt). Their fixtures go in
+  `apps/desktop/test/e2e-shared/archive-fixtures/` beside `locked.7z`, holding the spec's `hidden.txt` + `notes.txt`
+  under its password (make them with `rar` in M1 or here, and record the command in the rar `DETAILS.md` § Fixtures).
 
 **Intentions**: a password-protected RAR behaves exactly like a password-protected 7z in the UI: the same prompt, the
 same wrong-password retry, the same "remember for this archive" lifetime; no UI changes.
@@ -550,11 +639,24 @@ and header encryption (or their typed `Unsupported`), `lg2_count` over the cap; 
   main flag 0x10 is set, else old naming `name.rar`, `name.r00`…`name.r99`, `name.s00`…), sibling enumeration until the
   set ends (RAR5 end-of-archive header flag 0x1 "not last volume"; RAR4 end block `ENDARC_NEXT_VOLUME`, else the volume
   flag plus split-after flags), cap `MAX_VOLUMES` (10,000).
-- A sibling-opener seam the parse and every read take alongside the first volume's source (a small trait, for example
-  `VolumeSiblings::open(name) -> io::Result<Option<Arc<dyn ArchiveByteSource>>>`). The volume layer implements it: local
-  parent → `LocalFileSource` on the sibling native path; remote parent → `VolumeByteSource` (plus the read-ahead
-  decorator) on the sibling app path through the parent. ❌ Never `std::fs` for a remote parent (the
-  `supports_local_fs_access` rule).
+- A sibling-opener seam the parse and every read take alongside the first volume's source (a small `pub(crate)` trait,
+  for example `VolumeSiblings::open(name) -> io::Result<Option<Arc<dyn ArchiveByteSource>>>`, `None` = the part isn't
+  there; any other failure stays an `io::Error`, so a dropped SMB session never reads as a missing part). The volume
+  layer implements it: local parent → `LocalFileSource` on the sibling native path; remote parent → `VolumeByteSource`
+  on the sibling app path through the parent (`get_metadata` for its size, then ranged reads; both bridge through
+  `block_on` on the host runtime, as `VolumeByteSource` does, since the walk runs on the blocking pool). ❌ Never
+  `std::fs` for a remote parent (the `supports_local_fs_access` rule). Sibling paths come from app-path arithmetic on
+  `archive_path` (its parent plus the generated name), crossing to native once per sibling, ❌ never `std::path` surgery
+  (`crates/cmdr-archive/CLAUDE.md`).
+- **How the seam travels**: `ArchiveVolume` already holds `parent` + `archive_path`, so it builds the opener itself; ❌
+  no constructor change, no routing change, and the host's LRU stays one volume per set (every read re-resolves, so
+  eviction stays safe). Pair the opener with the source in ONE value wherever a source is passed today (`load()`'s
+  return, `open_read`, `open_subtree_extract`, `item_xattrs`), so a call site can't forget it. ❌ Don't capture sibling
+  sources inside the cached `ArchiveIndex`: it outlives reads, so it would pin one open file per part (or an `Arc` to
+  the parent per part) for as long as it's cached; open siblings lazily per read and drop them with it.
+- **`ArchiveIndex::parse` callers**: the two cache entry points, `cmdr-operations/src/archive_edit/` (three zip-only
+  calls), the fuzz target, and tests. Keep `parse(source, format, password)` as the single-file entry and add a
+  sibling-aware one (or an input struct) that the cache calls; other formats ignore the opener.
 - Listing walks every volume's headers and merges them; a file spanning volumes is ONE entry with ordered data segments
   `(volume, offset, len)`; its unpacked size comes from the first header. Reads stream across segments, through
   decryption and decoding. RAR5's per-part CRC32 (and BLAKE2sp hash record) covers that part's PACKED data for every
@@ -567,19 +669,36 @@ and header encryption (or their typed `Unsupported`), `lg2_count` over the cap; 
   (RAR5's metadata record carries an "original archive name"; ignore it).
 - `ArchiveError::MissingVolume(String)` (the missing part's file name, `LogPrivate`), mapped through the exhaustive
   `to_volume_error` to a new typed `VolumeError` variant and `ListingErrorReason` (follow `NestedArchive`'s path through
-  `friendly_error`), and through the copy engine's `map_volume_error` to a `WriteOperationError`, so both browsing and
-  copying say which part is missing. English copy plus `@key` descriptions only (❌ no translations; David reviews the
-  copy). Conversational, no "error"/"failed" (`docs/style-guide.md`).
-- Index cache freshness: the key covers the first volume only today. Extend it so replacing or adding a later part
-  invalidates (for example, include each part's size and mtime from the cheap stat / `get_metadata` the walk does
-  anyway). Pick the simplest correct shape and document it.
+  `friendly_error`), and through the copy engine's `map_volume_error` (`transfer/volume/transfer_error.rs`) to a NEW
+  typed `WriteOperationError` variant modeled on `ArchiveNeedsPassword` (❌ not `NestedArchive`'s English `IoError`
+  fallback), so both browsing and copying say which part is missing. The full touch list, since only some of it is an
+  exhaustive match: `ArchiveError`'s `ErrorLogText`; `VolumeError`'s log text (`crates/cmdr-fs/src/volume/error.rs`) and
+  `transport_fault.rs` (a fact about the data, never a fault); `friendly_error`; Ask Cmdr's live listing
+  (`apps/desktop/src-tauri/src/tools/read/listing/live.rs`); FE `listing-error.ts` (the reason list),
+  `listing-error-messages.ts`, `friendly-error-matrix.ts`, `mutation-error-messages.ts`, `transfer-error-messages.ts`,
+  the dialog-gallery fixtures, and `pnpm bindings:regen`. English copy plus `@key` descriptions only (❌ no
+  translations; David reviews the copy). Conversational, no "error"/"failed" (`docs/style-guide.md`).
+- Index cache freshness: the key covers the first volume only today, and the remote path pays one `get_metadata` per
+  `index()` call for it (every listing). Store the parts' `(size, mtime)` with the cached index and revalidate them on a
+  hit. Local: stat every part (cheap). Remote: re-checking N parts on every listing is N round-trips per listing, so
+  check the first part on the hot path and the rest on the read paths (`open_stream`, `open_sequential_extract`), where
+  a stale part would feed wrong bytes; a mismatch drops the entry and re-parses. Document the chosen shape and its
+  remote trade-off in the rar `DETAILS.md`.
 - Dimmed continuation parts: a name-only predicate in `archive_format.rs` (`is_archive_continuation_name`) for
-  `.partN.rar` (N > 1), `.rNN`, `.sNN`…, mirrored in `archive-paths.ts` with a parity test. Rows matching it render with
-  the existing hidden-row dim (name and `FileIcon`'s `dimmed`), always, regardless of the show-hidden setting. Screen
-  readers get a short description ("Part of a multi-part archive", copy for David to review). Enter behavior per
-  Decision 4.
-- The content watch (`src/watch/`) watches the first volume's file; check whether a change to another part refreshes the
-  pane, and either make it or document the gap.
+  `.partN.rar` (N > 1) and `.r00`–`.r99`, mirrored in `archive-paths.ts`, checked against the same shared case list as
+  M2's continuation rule. ❌ Don't dim `.sNN` and beyond: `.s19` / `.s28` / `.s37` are Motorola S-record firmware files,
+  common in embedded work, and a set past `.r99` (over 101 old-style parts) is rare; those parts still READ fine as
+  siblings, they just don't dim. Rows matching it take the existing hidden-row treatment by extending
+  `views/full-list-utils.ts::isHiddenRowDimmed` (the ONE place both views ask, `views/DETAILS.md` § "Hidden-entry dim"),
+  so `FullList.svelte` and `BriefList.svelte` (both near their size cap) don't change, and its exclusions hold: the
+  cursor row, a selected row, and a restricted row render at full strength; a continuation part dims regardless of the
+  show-hidden setting otherwise. Screen readers get the description as a parenthesized aside in
+  `views/file-row-a11y.ts`'s row name (the WCAG 2.5.3 rule there: added words go in parentheses), for example "(part of
+  a multi-part archive)", copy for David to review. Enter behavior per Decision 4.
+- The content watch (`src/watch/`) watches the parent DIRECTORY and filters events to the archive file
+  (`event_path_targets_archive`), so a rewritten later part refreshes nothing today. Widen the filter to the set's part
+  names once the parse knows them, and make sure the refresh actually re-parses (the cache revalidation above covers
+  it). Remote parents have no watch (as today).
 
 **Intentions**: open `movie.part1.rar` (or `backup.rar` with `.r00`, `.r01`) on a local disk or an SMB share and see the
 whole set's contents; copy out a file that spans parts; get a clear, typed message naming the missing part when one is
@@ -604,8 +723,12 @@ gone. In the parent folder, the other parts sit dimmed like Total Commander show
 **Test plan**: TDD with the libarchive, rar-codec, and our `-v` fixtures: list the set, extract a spanning file
 byte-identical, solid multi-volume, old naming (`.r00`), encrypted multi-volume, a deleted middle part → typed
 `MissingVolume` at browse and at copy, a replaced part invalidates the cache, remote parent via `InMemoryVolume`
-(including the missing-part case), the name predicate and FE parity test, a Vitest for the row dim, and (if the listing
-surface changed) `desktop-e2e-linux` per the guide. Gates as before.
+(including the missing-part case and a dropped connection while opening a part, which must NOT read as missing), a
+changed later part refreshes a watched local pane, the name predicate against the shared case list, Vitests for
+`isHiddenRowDimmed` (dimmed, plus cursor/selected exclusions) and the row's accessible name, the FE error-message parity
+tests, and (if the listing surface changed) `desktop-e2e-linux` per the guide. Regression net: the whole `cmdr-archive`
+suite (the cache, `load()`, and the source plumbing change for every format) and the `cmdr-operations` copy-error tests.
+Gates as before.
 
 **DONE**: every multi-volume fixture lists and extracts per its golden locally and through a remote parent; missing
 parts are typed end to end; parts dim in both views; docs updated; branch pushed.
@@ -616,8 +739,9 @@ Per the guide: fresh-eyes review rounds on THIS plan before M1; after M5, an adv
 invariants below, a docs-audit agent over all commit bodies and touched `CLAUDE.md`s, `pnpm check --only-slow`
 (backgrounded, once), strip milestone tags, land as one batch, then update issue #726 (answer its two open questions:
 pure-Rust compcol, no UnRAR; first volume browsable, others dimmed) and file follow-ups: SFX `.exe`, Enter-jumps-to-
-first-volume if Decision 4 was (a), the RAR3 streaming upstream PR if Decision 1 was (a), any perf follow-up, and the
-ARM-filter gap upstream.
+first-volume if Decision 4 was (a), the RAR3 streaming upstream PR if Decision 1 was (a), any perf follow-up, the
+ARM-filter gap upstream, and routing a multi-FILE selection in a sequential archive (7z and RAR) through the one-pass
+extractor.
 
 ## Biggest risks
 
@@ -656,8 +780,11 @@ ARM-filter gap upstream.
     copy reads an earlier regular file's bytes, found by sanitized name.
 12. `archive_format.rs` and `archive-paths.ts` agree on every suffix, the continuation rule, and writability (parity
     tests).
-13. Continuation parts are never browsable archives and always render dimmed.
+13. Continuation parts are never browsable archives and render dimmed (through `isHiddenRowDimmed`, so the cursor,
+    selected, and restricted rows stay full strength), with the aside in their accessible name.
 14. A missing volume is the typed `MissingVolume` end to end (listing reason and copy error), naming the part.
-15. Docs describe the current state: `src/read/rar/CLAUDE.md` + `DETAILS.md` exist and are linked; `src/read/CLAUDE.md`,
+15. The one-pass extract delivers every wanted member, the one the tree kept for a duplicated name, or fails typed; the
+    copy engine's data pass fails rather than report success with planned files missing.
+16. Docs describe the current state: `src/read/rar/CLAUDE.md` + `DETAILS.md` exist and are linked; `src/read/CLAUDE.md`,
     `src/read/DETAILS.md`, `crates/cmdr-archive/CLAUDE.md`, and `docs/architecture.md` name RAR; no milestone tags in
     code or docs.
