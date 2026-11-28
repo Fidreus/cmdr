@@ -95,6 +95,11 @@ func RunThirdPartyNotices(ctx *CheckContext) (CheckResult, error) {
 	if err != nil {
 		return CheckResult{}, err
 	}
+	// Before anything is written: an unpinned crate would make what gets written
+	// depend on this machine's filesystem order.
+	if ambiguities := findLicenseAmbiguities(rust.crateList(), pinnedCrates()); len(ambiguities) > 0 {
+		return CheckResult{}, licenseAmbiguityError(ambiguities)
+	}
 	npm, err := collectNpmPackages(ctx)
 	if err != nil {
 		return CheckResult{}, err
@@ -115,6 +120,12 @@ func RunThirdPartyNotices(ctx *CheckContext) (CheckResult, error) {
 		len(rust.packages), len(npm), len(vendored), len(rust.texts))
 
 	if ctx.CI && changed {
+		// A duplicate the scan above can't see (a file name outside
+		// `cargoAboutScanGlobs`) still surfaces here, as a `Text from:` line,
+		// and "regenerate and commit" is a dead end for it.
+		if mismatch, ok := findLicenseSourceMismatch(original, generated); ok {
+			return CheckResult{}, licenseSourceMismatchError(mismatch, rust.crates, summary)
+		}
 		// CI only verifies, so this is the one place a reader can see WHAT went stale; without it a
 		// difference that a local run doesn't reproduce (a platform-dependent input) can't be told
 		// apart from a forgotten regeneration.
@@ -144,15 +155,22 @@ func firstDifference(name string, committed, generated []byte) string {
 	}
 	a := strings.Split(string(committed), "\n")
 	b := strings.Split(string(generated), "\n")
-	i := 0
-	for i < len(a) && i < len(b) && a[i] == b[i] {
-		i++
-	}
+	i := firstDifferingLine(a, b)
 	lines := func(s []string) string {
 		return strings.Join(s[min(i, len(s)):min(i+2, len(s))], " ⏎ ")
 	}
 	return fmt.Sprintf("  %s: first difference at line %d\n    committed: %s\n    generated: %s\n",
 		name, i+1, lines(a), lines(b))
+}
+
+// firstDifferingLine is the index of the first line where a and b differ, or
+// the shorter one's length when one is a prefix of the other.
+func firstDifferingLine(a, b []string) int {
+	i := 0
+	for i < len(a) && i < len(b) && a[i] == b[i] {
+		i++
+	}
+	return i
 }
 
 // renderPackagesJSON emits the dialog's data. Indented and newline-terminated
@@ -356,6 +374,8 @@ func clarificationError(crate string, actual, expected []string) error {
 type rustCollection struct {
 	packages []attributedPackage
 	texts    []licenseText
+	// crates is keyed by "<name> <version>", for the license-ambiguity scan.
+	crates map[string]*crateSources
 }
 
 // --- installing cargo-about ---
@@ -444,6 +464,8 @@ type aboutPackage struct {
 	License    string `json:"license"`
 	Repository string `json:"repository"`
 	Homepage   string `json:"homepage"`
+	// ManifestPath locates the crate's sources for the license-ambiguity scan.
+	ManifestPath string `json:"manifest_path"`
 }
 
 type aboutOutput struct {
@@ -499,7 +521,7 @@ func collectRustCrates(ctx *CheckContext, cargoAboutDir string) (rustCollection,
 		return rustCollection{}, fmt.Errorf("couldn't parse cargo-about output: %w", err)
 	}
 
-	collection := rustCollection{}
+	collection := rustCollection{crates: map[string]*crateSources{}}
 	for _, crate := range parsed.Crates {
 		collection.packages = append(collection.packages, attributedPackage{
 			Name:    crate.Package.Name,
@@ -507,6 +529,11 @@ func collectRustCrates(ctx *CheckContext, cargoAboutDir string) (rustCollection,
 			License: crate.License,
 			URL:     firstNonEmpty(crate.Package.Repository, crate.Package.Homepage),
 		})
+		sources := &crateSources{name: crate.Package.Name, version: crate.Package.Version, expression: crate.License}
+		if crate.Package.ManifestPath != "" {
+			sources.dir = filepath.Dir(crate.Package.ManifestPath)
+		}
+		collection.crates[sources.key()] = sources
 	}
 	sourcesByCrate := map[string][]string{}
 	for _, license := range parsed.Licenses {
@@ -516,6 +543,9 @@ func collectRustCrates(ctx *CheckContext, cargoAboutDir string) (rustCollection,
 			users = append(users, fmt.Sprintf("%s %s", used.Crate.Name, used.Crate.Version))
 			key := used.Crate.Name + " " + used.Crate.Version
 			sourcesByCrate[key] = append(sourcesByCrate[key], source)
+			if crate, ok := collection.crates[key]; ok {
+				crate.texts = append(crate.texts, crateText{id: license.ID, text: license.Text, sourcePath: source})
+			}
 		}
 		sort.Strings(users)
 		collection.texts = append(collection.texts, licenseText{

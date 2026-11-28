@@ -1,6 +1,11 @@
 package checks
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
+	"os"
+	"path/filepath"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -344,5 +349,310 @@ func TestParseDenyTargetsReadsOneLineAndSeveral(t *testing.T) {
 	}
 	if got := parseDenyTargets("[bans]\n"); len(got) != 0 {
 		t.Errorf("no targets: got %v", got)
+	}
+}
+
+// --- license ambiguity ---
+
+const mitText = "MIT License\n\nCopyright (c) 2024 Someone\n\nPermission is hereby granted, free of charge, to any person.\n"
+const otherHolderMIT = "MIT License\n\nCopyright (c) 2020 Someone Else\n\nPermission is hereby granted, free of charge, to any person.\n"
+const apacheText = "Apache License\nVersion 2.0, January 2004\n\nTERMS AND CONDITIONS FOR USE.\n"
+
+// writeCrate lays out a fake crate source tree and returns its root.
+func writeCrate(t *testing.T, files map[string]string) string {
+	t.Helper()
+	dir := t.TempDir()
+	for rel, content := range files {
+		full := filepath.Join(dir, filepath.FromSlash(rel))
+		if err := os.MkdirAll(filepath.Dir(full), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(full, []byte(content), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return dir
+}
+
+func sha(content string) string {
+	sum := sha256.Sum256([]byte(content))
+	return hex.EncodeToString(sum[:])
+}
+
+func TestFindLicenseAmbiguities(t *testing.T) {
+	tests := []struct {
+		name  string
+		files map[string]string
+		// texts are what cargo-about credited the crate with.
+		texts  []crateText
+		pinned bool
+		// wantDuplicates is nil when the crate must not be flagged.
+		wantDuplicates [][]string
+		wantPin        []pinnedFileSuggestion
+	}{
+		{
+			name:           "an identical copy in a subdirectory (lz4rip's npm/LICENSE)",
+			files:          map[string]string{"LICENSE": mitText, "npm/LICENSE": mitText, "src/lib.rs": "fn main() {}"},
+			texts:          []crateText{{"MIT", mitText, "npm/LICENSE"}},
+			wantDuplicates: [][]string{{"LICENSE", "npm/LICENSE"}},
+			wantPin:        []pinnedFileSuggestion{{"LICENSE", "MIT", sha(mitText)}},
+		},
+		{
+			name:           "copies that differ only in whitespace (miniz_oxide)",
+			files:          map[string]string{"LICENSE": mitText, "LICENSE-MIT.md": strings.ReplaceAll(mitText, "\n\n", "\n\n\n")},
+			texts:          []crateText{{"MIT", mitText, "LICENSE"}},
+			wantDuplicates: [][]string{{"LICENSE", "LICENSE-MIT.md"}},
+			wantPin:        []pinnedFileSuggestion{{"LICENSE", "MIT", sha(mitText)}},
+		},
+		{
+			name:           "a CRLF copy deep in src",
+			files:          map[string]string{"LICENSE": mitText, "src/backend/portal/LICENSE": strings.ReplaceAll(mitText, "\n", "\r\n")},
+			texts:          []crateText{{"MIT", mitText, "LICENSE"}},
+			wantDuplicates: [][]string{{"LICENSE", "src/backend/portal/LICENSE"}},
+			wantPin:        []pinnedFileSuggestion{{"LICENSE", "MIT", sha(mitText)}},
+		},
+		{
+			// cargo-about credits only the first, so both holders are pinned.
+			name:           "one license under a second holder deep in src (rfd)",
+			files:          map[string]string{"LICENSE": mitText, "src/backend/portal/LICENSE": otherHolderMIT},
+			texts:          []crateText{{"MIT", mitText, "LICENSE"}},
+			wantDuplicates: [][]string{{"LICENSE", "src/backend/portal/LICENSE"}},
+			wantPin: []pinnedFileSuggestion{
+				{"LICENSE", "MIT", sha(mitText)},
+				{"src/backend/portal/LICENSE", "MIT", sha(otherHolderMIT)},
+			},
+		},
+		{
+			name: "two holders, one of them copied twice",
+			files: map[string]string{"LICENSE": mitText, "npm/LICENSE": mitText,
+				"vendor/c/LICENSE": otherHolderMIT},
+			texts:          []crateText{{"MIT", otherHolderMIT, "vendor/c/LICENSE"}},
+			wantDuplicates: [][]string{{"LICENSE", "npm/LICENSE", "vendor/c/LICENSE"}},
+			wantPin: []pinnedFileSuggestion{
+				{"LICENSE", "MIT", sha(mitText)},
+				{"vendor/c/LICENSE", "MIT", sha(otherHolderMIT)},
+			},
+		},
+		{
+			name:           "the pin keeps the crate's other texts, since a pin replaces the scan",
+			files:          map[string]string{"LICENSE-MIT": mitText, "docs/LICENSE-MIT.txt": mitText, "LICENSE-APACHE": apacheText},
+			texts:          []crateText{{"Apache-2.0", apacheText, "LICENSE-APACHE"}, {"MIT", mitText, "docs/LICENSE-MIT.txt"}},
+			wantDuplicates: [][]string{{"LICENSE-MIT", "docs/LICENSE-MIT.txt"}},
+			wantPin: []pinnedFileSuggestion{
+				{"LICENSE-APACHE", "Apache-2.0", sha(apacheText)},
+				{"LICENSE-MIT", "MIT", sha(mitText)},
+			},
+		},
+		{
+			name:  "dual licensing with different texts is normal",
+			files: map[string]string{"LICENSE-MIT": mitText, "LICENSE-APACHE": apacheText},
+			texts: []crateText{{"Apache-2.0", apacheText, "LICENSE-APACHE"}, {"MIT", mitText, "LICENSE-MIT"}},
+		},
+		{
+			name:   "an already pinned crate",
+			files:  map[string]string{"LICENSE": mitText, "npm/LICENSE": mitText},
+			texts:  []crateText{{"MIT", mitText, "LICENSE"}},
+			pinned: true,
+		},
+		{
+			name:  "a copy in a hidden directory, which cargo-about skips",
+			files: map[string]string{"LICENSE": mitText, ".github/LICENSE": mitText},
+			texts: []crateText{{"MIT", mitText, "LICENSE"}},
+		},
+		{
+			name:  "a copy under a name cargo-about doesn't scan",
+			files: map[string]string{"LICENSE": mitText, "src/license_text.rs": mitText},
+			texts: []crateText{{"MIT", mitText, "LICENSE"}},
+		},
+		{
+			name:  "identical files whose text cargo-about didn't credit",
+			files: map[string]string{"LICENSE": mitText, "NOTICE": "Built with care.\n", "sub/NOTICE": "Built with care.\n"},
+			texts: []crateText{{"MIT", mitText, "LICENSE"}},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			crate := &crateSources{name: "demo", version: "1.0.0", dir: writeCrate(t, tt.files), expression: "MIT", texts: tt.texts}
+			found := findLicenseAmbiguities([]*crateSources{crate}, map[string]bool{"demo": tt.pinned})
+			if tt.wantDuplicates == nil {
+				if len(found) != 0 {
+					t.Fatalf("flagged %v, want nothing", found[0].duplicates)
+				}
+				return
+			}
+			if len(found) != 1 {
+				t.Fatalf("got %d ambiguities, want 1", len(found))
+			}
+			if !reflect.DeepEqual(found[0].duplicates, tt.wantDuplicates) {
+				t.Errorf("duplicates: got %v, want %v", found[0].duplicates, tt.wantDuplicates)
+			}
+			if !reflect.DeepEqual(found[0].pin.files, tt.wantPin) {
+				t.Errorf("pin: got %v, want %v", found[0].pin.files, tt.wantPin)
+			}
+		})
+	}
+}
+
+func TestLicenseAmbiguityErrorIsPasteReady(t *testing.T) {
+	dir := writeCrate(t, map[string]string{"LICENSE": mitText, "npm/LICENSE": mitText})
+	crate := &crateSources{name: "lz4rip", version: "0.3.0", dir: dir, expression: "MIT OR Apache-2.0",
+		texts: []crateText{{"MIT", mitText, "npm/LICENSE"}}}
+	found := findLicenseAmbiguities([]*crateSources{crate}, nil)
+	if len(found) != 1 {
+		t.Fatalf("got %d ambiguities, want 1", len(found))
+	}
+	message := licenseAmbiguityError(found).Error()
+	for _, want := range []string{
+		"`lz4rip 0.3.0`: one license in `LICENSE`, `npm/LICENSE`.",
+		"crate:   \"lz4rip\",",
+		// The declared expression, verbatim: a pin replaces it.
+		"license: \"MIT OR Apache-2.0\",",
+		"{\"LICENSE\", \"MIT\"},",
+		"\"lz4rip/LICENSE\": \"" + sha(mitText) + "\",",
+		"DETAILS.md",
+	} {
+		if !strings.Contains(message, want) {
+			t.Errorf("message lacks %q:\n%s", want, message)
+		}
+	}
+}
+
+func TestIsCargoAboutScanned(t *testing.T) {
+	tests := []struct {
+		name string
+		want bool
+	}{
+		{"LICENSE", true},
+		{"LICENCE", true},
+		{"license", true},
+		{"LICENSE-MIT", true},
+		{"LICENSE.txt", true},
+		{"LICENSE-MIT.md", true},
+		{"UNLICENSE", true},
+		{"COPYING", true},
+		{"NOTICE", true},
+		{"APACHE-2.0.txt", true},
+		{"third-party.LICENSE", true},
+		{"notes.txt", true},
+		{"README.md", true},
+		{"lib.rs", false},
+		{"Cargo.toml", false},
+		{"License", false},
+	}
+	for _, tt := range tests {
+		if got := isCargoAboutScanned(tt.name); got != tt.want {
+			t.Errorf("isCargoAboutScanned(%q) = %v, want %v", tt.name, got, tt.want)
+		}
+	}
+}
+
+func TestFindLicenseSourceMismatch(t *testing.T) {
+	notices := func(source, body string) []byte {
+		return []byte("# Third-party notices\n\n## License texts\n\n### MIT\n\nCovers: lz4rip 0.3.0, other 1.0.0\n\n" +
+			"Text from: `" + source + "`\n\n```text\n" + body + "\n```\n")
+	}
+	tests := []struct {
+		name             string
+		committed        []byte
+		generated        []byte
+		want             bool
+		wantFrom, wantTo string
+	}{
+		{"only the source file differs", notices("LICENSE", "MIT"), notices("npm/LICENSE", "MIT"), true, "LICENSE", "npm/LICENSE"},
+		{"the text itself differs", notices("LICENSE", "MIT"), notices("LICENSE", "MIT, changed"), false, "", ""},
+		{"the generated file is a prefix", notices("LICENSE", "MIT"), notices("LICENSE", "MIT")[:20], false, "", ""},
+		{"equal files", notices("LICENSE", "MIT"), notices("LICENSE", "MIT"), false, "", ""},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, ok := findLicenseSourceMismatch(tt.committed, tt.generated)
+			if ok != tt.want {
+				t.Fatalf("ok = %v, want %v", ok, tt.want)
+			}
+			if !ok {
+				return
+			}
+			if got.committed != tt.wantFrom || got.generated != tt.wantTo {
+				t.Errorf("paths: got %q → %q, want %q → %q", got.committed, got.generated, tt.wantFrom, tt.wantTo)
+			}
+			if got.licenseID != "MIT" || !slices.Equal(got.covers, []string{"lz4rip 0.3.0", "other 1.0.0"}) {
+				t.Errorf("header: got id %q covers %v", got.licenseID, got.covers)
+			}
+		})
+	}
+}
+
+func TestLicenseSourceMismatchErrorNamesTheCrateThatHoldsTheFiles(t *testing.T) {
+	lz4rip := &crateSources{name: "lz4rip", version: "0.3.0", expression: "MIT",
+		dir:   writeCrate(t, map[string]string{"LICENSE": mitText, "npm/LICENSE": mitText}),
+		texts: []crateText{{"MIT", mitText, "npm/LICENSE"}}}
+	// Shares the text, so it's on the same `Covers:` line, but holds neither file.
+	other := &crateSources{name: "other", version: "1.0.0", expression: "MIT",
+		dir: writeCrate(t, map[string]string{"COPYING": mitText})}
+	crates := map[string]*crateSources{lz4rip.key(): lz4rip, other.key(): other}
+	mismatch := licenseSourceMismatch{licenseID: "MIT", covers: []string{"lz4rip 0.3.0", "other 1.0.0"},
+		committed: "LICENSE", generated: "npm/LICENSE"}
+
+	message := licenseSourceMismatchError(mismatch, crates, "1 Rust crates").Error()
+	for _, want := range []string{
+		"regenerating on a Mac won't fix it",
+		"`lz4rip 0.3.0` carries that license in more than one file",
+		"{\"LICENSE\", \"MIT\"},",
+		"\"lz4rip/LICENSE\": \"" + sha(mitText) + "\",",
+		"DETAILS.md",
+	} {
+		if !strings.Contains(message, want) {
+			t.Errorf("message lacks %q:\n%s", want, message)
+		}
+	}
+	if strings.Contains(message, "`other 1.0.0`") {
+		t.Errorf("blamed a crate that holds neither file:\n%s", message)
+	}
+}
+
+func TestLicenseSourceMismatchErrorWithoutTheSourcesStillExplains(t *testing.T) {
+	// No crate resolves (sources not on this machine): the reader still learns
+	// it's a pin problem, not a forgotten regeneration.
+	mismatch := licenseSourceMismatch{licenseID: "MIT", covers: []string{"lz4rip 0.3.0"},
+		committed: "LICENSE", generated: "npm/LICENSE"}
+	message := licenseSourceMismatchError(mismatch, map[string]*crateSources{}, "1 Rust crates").Error()
+	for _, want := range []string{"lz4rip 0.3.0", "licenseClarifications", "shasum -a 256"} {
+		if !strings.Contains(message, want) {
+			t.Errorf("message lacks %q:\n%s", want, message)
+		}
+	}
+}
+
+func TestLicenseSourceMismatchErrorPinsBothHoldersWhenTheFilesDiffer(t *testing.T) {
+	rfd := &crateSources{name: "rfd", version: "0.17.2", expression: "MIT",
+		dir:   writeCrate(t, map[string]string{"LICENSE": mitText, "src/portal/LICENSE": otherHolderMIT}),
+		texts: []crateText{{"MIT", otherHolderMIT, "src/portal/LICENSE"}}}
+	mismatch := licenseSourceMismatch{licenseID: "MIT", covers: []string{"rfd 0.17.2"},
+		committed: "LICENSE", generated: "src/portal/LICENSE"}
+	message := licenseSourceMismatchError(mismatch, map[string]*crateSources{rfd.key(): rfd}, "1 Rust crates").Error()
+	for _, want := range []string{
+		"\"rfd/LICENSE\": \"" + sha(mitText) + "\",",
+		"\"rfd/src/portal/LICENSE\": \"" + sha(otherHolderMIT) + "\",",
+	} {
+		if !strings.Contains(message, want) {
+			t.Errorf("message lacks %q:\n%s", want, message)
+		}
+	}
+}
+
+func TestLicenseComparisonKeyIgnoresCopyrightLinesButNotTheLicense(t *testing.T) {
+	tests := []struct {
+		name string
+		a, b string
+		same bool
+	}{
+		{"another copyright holder", mitText, otherHolderMIT, true},
+		{"rewrapped and recased", mitText, strings.ToUpper(strings.ReplaceAll(mitText, " to ", "\nto ")), true},
+		{"a different license", mitText, apacheText, false},
+	}
+	for _, tt := range tests {
+		if got := licenseComparisonKey(tt.a) == licenseComparisonKey(tt.b); got != tt.same {
+			t.Errorf("%s: same = %v, want %v", tt.name, got, tt.same)
+		}
 	}
 }
