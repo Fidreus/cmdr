@@ -640,7 +640,12 @@ copy/move:
   copy it into a second slot. So `retryPropsFrom` returns `null` for it (the error dialog then offers no Retry, nor
   "Copy anyway"), and the archive-password prompt, whose submit re-dispatches from the birth slot, is skipped for it too
   (the stop shows as an ordinary error). The birth slot is nulled on cancel, completion, and error as for any operation.
-  Pinned by `dialog-state.compress-password.svelte.test.ts` and `TransferDialog.compress-password.test.ts`.
+  The confirm takes the password the instant `handleConfirm`'s gate passes and locks the section while it awaits the
+  scan, so an edit in that window can't turn a ticked box into an unprotected zip. Copies that live as long as the op
+  does, all in memory: the progress state's config, and for a background or queued compress the background watcher's
+  props (which is also what tells its error path to offer no Retry). JS strings can't be wiped; the engine's copy is
+  (`crates/cmdr-operations/src/types/archive_password.rs`). Pinned by `dialog-state.compress-password.svelte.test.ts`
+  and `TransferDialog.compress-password.test.ts`.
 
 ### Rename mode (F2 on a big S3 folder)
 

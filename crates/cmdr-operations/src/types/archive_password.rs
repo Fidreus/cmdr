@@ -4,8 +4,10 @@
 //! ❗ **Inbound only, memory only.** [`ArchivePassword`] derives neither `Debug`
 //! nor `Serialize`: its `Debug` prints `<redacted>`, so a `{:?}` on anything
 //! holding one stays safe to log, and nothing can put it in an event, the
-//! journal, or a retry recipe. The text sits in a `Zeroizing` buffer that is
-//! wiped when the last clone drops (the op settling, or a queued op cancelled).
+//! journal, or a retry recipe. The engine's copy sits in a `Zeroizing` buffer
+//! that is wiped when the last clone drops (the op settling, or a queued op
+//! cancelled). Only that copy: the IPC request body and the webview's strings
+//! are freed unwiped, which no Rust type here can reach.
 //! It is shared (`Arc`) because a compress cut off by a dropped share runs its
 //! producer again from the plan, and every run needs it.
 

@@ -308,10 +308,12 @@ ignored, delete-failure doesn't fail the edit, a recorded year-old temp spared).
   journal, or an event. The producer chains `with_aes_encryption` after `with_entry_mtime`, so sidecars inherit it; the
   `zip` crate writes directory entries unencrypted, as every zip writer does, and names, sizes, and dates stay readable
   in the central directory. ❌ Never `{:?}` the per-entry `FileOptions`: `zip`'s derived `Debug` prints the password.
-  AES adds 28 bytes per entry (salt, verifier, HMAC), which `needs_zip64` counts. Stream mode writes data descriptors,
-  so entries are AE-2 with a zero CRC, which every AES reader accepts. Validation stays name-only: the central directory
-  parses without the password. Round-trip, wrong-password, compressed-size, and re-run pins:
-  `compress_encrypted_tests.rs` and `fresh_zip_tests.rs` (verified opening in p7zip 16.02 `7z t`, 2026-11-28).
+  AES adds 28 bytes per entry (salt, verifier, HMAC), which `needs_zip64` counts. Each entry (and sidecar) gets its own
+  random salt, so its own PBKDF2-HMAC-SHA1 key derivation (1,000 iterations, the AE-x spec): a cost per FILE that the
+  source-byte progress doesn't show, felt only on trees of many tiny files. The spec forbids sharing a salt. Stream mode
+  writes data descriptors, so entries are AE-2 with a zero CRC, which every AES reader accepts. Validation stays
+  name-only: the central directory parses without the password. Round-trip, wrong-password, compressed-size, and re-run
+  pins: `compress_encrypted_tests.rs` and `fresh_zip_tests.rs` (verified opening in p7zip 16.02 `7z t`, 2026-11-28).
 
   **Finder tags ride `__MACOSX` sidecars, only when worth keeping.** A LOCAL source file's xattrs are read off the fd
   the producer already holds, a local folder entry's off its folder (`FreshZipSource::Local` on a directory entry is
