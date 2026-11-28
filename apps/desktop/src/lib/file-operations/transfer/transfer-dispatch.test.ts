@@ -23,9 +23,10 @@ vi.mock('#lib/tauri-commands/index.js', () => ({
 
 vi.mock('@tauri-apps/api/event', () => ({ emit: vi.fn(() => Promise.resolve()) }))
 
-vi.mock('#lib/logging/logger.js', () => ({
-  getAppLogger: () => ({ debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() }),
+const { sharedLogger } = vi.hoisted(() => ({
+  sharedLogger: { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() },
 }))
+vi.mock('#lib/logging/logger.js', () => ({ getAppLogger: () => sharedLogger }))
 
 vi.mock('#lib/settings/index.js', () => ({
   // Key-aware so the archive compression level is distinguishable from the
@@ -275,6 +276,45 @@ describe('dispatchTransferOperation: routing', () => {
   })
 })
 
+describe('dispatchTransferOperation: a password-protected compress', () => {
+  it('hands compressFiles the password as { password }', async () => {
+    await dispatchTransferOperation(makeConfig({ operationType: 'compress', compressPassword: 'test-password-1' }))
+    expect(compressFiles).toHaveBeenCalledWith(
+      'root',
+      ['/src/file.txt'],
+      'root',
+      '/dst',
+      expect.anything(),
+      { password: 'test-password-1' },
+      'user',
+    )
+  })
+
+  it('passes null (unencrypted) when no password was set', async () => {
+    await dispatchTransferOperation(makeConfig({ operationType: 'compress' }))
+    expect(vi.mocked(compressFiles).mock.calls[0]?.[5]).toBeNull()
+  })
+
+  it('treats an empty password as none, never as a zero-length lock', async () => {
+    await dispatchTransferOperation(makeConfig({ operationType: 'compress', compressPassword: '' }))
+    expect(vi.mocked(compressFiles).mock.calls[0]?.[5]).toBeNull()
+  })
+
+  it('gives no other operation a password to carry', async () => {
+    await dispatchTransferOperation(makeConfig({ operationType: 'copy', compressPassword: 'test-password-1' }))
+    expect(JSON.stringify(vi.mocked(copyBetweenVolumes).mock.calls)).not.toContain('test-password-1')
+  })
+
+  it('writes the password to no log line, started or refused', async () => {
+    vi.mocked(compressFiles).mockRejectedValueOnce({ type: 'io_error', path: '/dst', message: 'nope' })
+    await startTransferOperation({ ...makeConfig({ operationType: 'compress', compressPassword: 'test-password-1' }) })
+    await startTransferOperation({ ...makeConfig({ operationType: 'compress', compressPassword: 'test-password-1' }) })
+    const logged = Object.values(sharedLogger).flatMap((fn) => fn.mock.calls)
+    expect(logged.length).toBeGreaterThan(0)
+    expect(JSON.stringify(logged)).not.toContain('test-password-1')
+  })
+})
+
 describe('dispatchTransferOperation: compression-level threading', () => {
   // The FE reads `behavior.archiveCompressionLevel` once at dispatch (mocked to 6)
   // and passes it in the operation config for every zip-writing path, so the
@@ -287,6 +327,7 @@ describe('dispatchTransferOperation: compression-level threading', () => {
       'root',
       '/dst',
       expect.objectContaining({ compressionLevel: 6 }),
+      null,
       'user',
     )
   })

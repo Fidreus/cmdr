@@ -48,6 +48,10 @@ export interface TransferConfirmPayload {
   /** Whether to leave OS junk files out, as the dialog's toggle said. Absent from a
    *  confirm the dialog never showed: the setting's default then decides. */
   osJunkFiles?: OsJunkFiles
+  /** Compress only: the password the new zip is locked with, set only when the
+   *  person ticked "Protect with a password". Local state of the dialog until this
+   *  one payload: ❌ never logged, stored, or mirrored to MCP. */
+  compressPassword?: string
   /** Rename mode only: the leaf of the edited path, which the source moves under
    *  into `destination` (then the folder part alone). */
   newName?: string
@@ -195,6 +199,11 @@ export interface TransferProgressPropsData {
   osJunkFiles?: OsJunkFiles
   /** Copy only: `proceed` when the person chose "Copy anyway" after a space shortfall. */
   spaceShortfall?: SpaceShortfall
+  /** Compress only: the zip's password. Lives in this birth slot until it's nulled on
+   *  cancel, completion, or an error, and NEVER reaches a retry or an archive-password
+   *  re-dispatch (`dialog-state.svelte.ts::retryPropsFrom`): an encrypted compress is
+   *  never offered a Retry. ❌ Never logged. */
+  compressPassword?: string
   /** Top-level files the operation will transfer (for the completion toast's per-type
    *  split). Supplied by F5/F6 (real selection counts), drag-and-drop, and clipboard
    *  paste (each from a top-level kind probe). Absent only when the split is unknown

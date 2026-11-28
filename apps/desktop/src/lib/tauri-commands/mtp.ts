@@ -302,6 +302,8 @@ export async function renameByMove(
  * @param destVolumeId - ID of the destination (parent) volume holding the new zip
  * @param destZipPath - Full path of the new `.zip` on the destination volume
  * @param config - Optional copy configuration
+ * @param encryption - `{ password }` for a password-protected (AES) zip, or `null` for an
+ *   unencrypted one. The password goes to the backend and nowhere else: never log it.
  * @returns Operation start result with operation ID
  */
 export async function compressFiles(
@@ -310,6 +312,7 @@ export async function compressFiles(
   destVolumeId: string,
   destZipPath: string,
   config: VolumeCopyConfig | undefined,
+  encryption: { password: string } | null,
   initiator: Initiator,
 ): Promise<WriteOperationStartResult> {
   const res = await commands.compressFiles(
@@ -318,6 +321,7 @@ export async function compressFiles(
     destVolumeId,
     destZipPath,
     config ?? null,
+    encryption,
     initiator,
   )
   if (res.status === 'error') throwIpcError(res.error)

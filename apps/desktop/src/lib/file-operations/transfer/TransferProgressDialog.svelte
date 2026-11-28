@@ -93,6 +93,8 @@
         osJunkFiles?: OsJunkFiles
         /** Copy only: `proceed` when the person chose "Copy anyway" after a space shortfall. */
         spaceShortfall?: SpaceShortfall
+        /** Compress only: the zip's password, handed to the dispatch. ❌ Never logged or shown. */
+        compressPassword?: string
         /** Per-item sizes for trash progress (from scan or drive index, optional) */
         itemSizes?: number[]
         /** Started only: the top-level files and folders among `sourcePaths`, so the
@@ -143,6 +145,7 @@
         preKnownConflicts,
         osJunkFiles,
         spaceShortfall,
+        compressPassword,
         itemSizes,
         fileCount,
         folderCount,
@@ -241,6 +244,7 @@
         preKnownConflicts,
         osJunkFiles,
         spaceShortfall,
+        compressPassword,
         itemSizes,
         fileCount,
         folderCount,

@@ -465,6 +465,31 @@
   "@fileOperations.transferDialog.compressLevelCaption": {
     "description": "Caption under the compression-level slider shown in the Compress mode of the transfer dialog. Explains the tradeoff: a higher level packs a smaller zip but is slower. \"zip\" is a file format; do not translate it."
   },
+  "fileOperations.transferDialog.compressPassword.toggle": "Protect with a password",
+  "@fileOperations.transferDialog.compressPassword.toggle": {
+    "description": "Label of the checkbox in the Compress mode of the transfer dialog. Ticking it reveals two password fields, and the new zip is then encrypted so it opens only with that password. Off by default. \"zip\" is a file format; do not translate it."
+  },
+  "fileOperations.transferDialog.compressPassword.label": "Password",
+  "@fileOperations.transferDialog.compressPassword.label": {
+    "description": "Placeholder text and accessible name of the first password field, shown after \"Protect with a password\" is ticked in the Compress mode of the transfer dialog. It holds the password the new zip will be locked with. One word."
+  },
+  "fileOperations.transferDialog.compressPassword.confirmLabel": "Confirm password",
+  "@fileOperations.transferDialog.compressPassword.confirmLabel": {
+    "description": "Placeholder text and accessible name of the second password field in the Compress mode of the transfer dialog, where the person types the same password again to rule out a typo. VERB phrase; keep it short."
+  },
+  "fileOperations.transferDialog.compressPassword.mismatch": "The passwords don’t match yet.",
+  "@fileOperations.transferDialog.compressPassword.mismatch": {
+    "description": "Hint shown under the two password fields in the Compress mode of the transfer dialog while both have text but the texts differ. The Compress button stays disabled until they match. Friendly and short, not an alarm."
+  },
+  "fileOperations.transferDialog.compressPassword.info": "Filenames stay visible; only the contents are locked. Finder and Windows Explorer can’t open these zips, but 7-Zip, Keka, The Unarchiver, and Cmdr can.",
+  "@fileOperations.transferDialog.compressPassword.info": {
+    "description": "Tooltip next to the \"Protect with a password\" checkbox in the Compress mode of the transfer dialog. Sets expectations: the names of the files inside the zip are still readable, and the built-in macOS Finder and Windows Explorer can't open a password-protected (AES-encrypted) zip. \"Finder\", \"Windows Explorer\", \"7-Zip\", \"Keka\", \"The Unarchiver\", and \"Cmdr\" are product names; do not translate them. \"zip\" is a file format; do not translate it."
+  },
+  "fileOperations.transferDialog.compressPassword.infoLabel": "About password-protected zips",
+  "@fileOperations.transferDialog.compressPassword.infoLabel": {
+    "description": "Accessible name of the small info glyph beside the \"Protect with a password\" checkbox; it opens the tooltip fileOperations.transferDialog.compressPassword.info. The glyph shows no visible text. \"zip\" is a file format; do not translate it.",
+    "visibility": "screenReader"
+  },
   "fileOperations.transferDialog.estimatedSize": "Estimated size",
   "@fileOperations.transferDialog.estimatedSize": {
     "description": "Label next to an approximate compressed-size figure shown in the Compress mode of the transfer dialog, e.g. \"Estimated size ~ 42 MB\". Keep it short. \"zip\" is a file format; do not translate it."
