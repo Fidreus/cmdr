@@ -28,6 +28,7 @@ use crate::outage_slot::OutagePolicy;
 use crate::testing::TestOperations;
 use crate::transfer::outage_volume_test_support::{OutageVolume, RenameDrop};
 use crate::transfer::volume::{FaultyOp, FaultyVolume, forward_volume_methods};
+use crate::types::CompressSettings;
 use crate::types::{ConflictResolution, WriteOperationError, WriteOperationType};
 use cmdr_fs::testing::wait_until_async;
 use cmdr_fs::volume::{
@@ -247,7 +248,7 @@ async fn compress(direct: bool, atomic: bool, replace: bool, cut: Cut, meanwhile
             ConflictResolution::Stop,
             Arc::clone(&state),
             hooks,
-            None,
+            CompressSettings::default(),
             events.as_ref(),
             "op-compress-outage",
         ),
@@ -430,7 +431,7 @@ async fn a_refused_upload_fails_at_once() {
         ConflictResolution::Stop,
         state,
         hooks,
-        None,
+        CompressSettings::default(),
         events.as_ref(),
         "op-refused",
     )

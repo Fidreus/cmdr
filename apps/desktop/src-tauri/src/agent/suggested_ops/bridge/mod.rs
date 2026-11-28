@@ -431,6 +431,8 @@ async fn start_for(
                     volume,
                     path,
                     VolumeCopyConfig::default(),
+                    // An agent's suggestion never encrypts: a password is the person's to type.
+                    None,
                     Initiator::Agent,
                 )
                 .await

@@ -10,8 +10,8 @@ use crate::file_system::ScanConflict;
 use crate::operations_host::TauriEventSink;
 use crate::operations_host::{NotInstalled, operations, refuse_not_installed};
 use cmdr_operations::{
-    CONFLICT_CHECK_BUDGET, OperationEventSink, Operations, SourceItemInput, VolumeCopyConfig, VolumeScanError,
-    WriteOperationError, WriteOperationStartResult,
+    CONFLICT_CHECK_BUDGET, CompressEncryption, OperationEventSink, Operations, SourceItemInput, VolumeCopyConfig,
+    VolumeScanError, WriteOperationError, WriteOperationStartResult,
 };
 use std::sync::Arc;
 use tokio::time::Duration;
@@ -161,6 +161,10 @@ pub async fn rename_by_move(
 /// Compresses `source_paths` into a NEW zip at `dest_zip_path` on `dest_volume_id`.
 /// Same events as `copy_between_volumes`. The destination may be LOCAL or REMOTE
 /// (SMB/MTP).
+///
+/// `encryption`, when present, encrypts every entry with its password. It is its
+/// own argument, ❌ never a `VolumeCopyConfig` field: the config is `Debug` and
+/// rides retry recipes. ❌ Never log it; `CompressEncryption`'s `Debug` redacts.
 #[tauri::command]
 #[specta::specta]
 pub async fn compress_files(
@@ -170,6 +174,7 @@ pub async fn compress_files(
     dest_volume_id: String,
     dest_zip_path: String,
     config: Option<VolumeCopyConfig>,
+    encryption: Option<CompressEncryption>,
     initiator: Initiator,
 ) -> Result<WriteOperationStartResult, WriteOperationError> {
     // Before `install` there is no engine to start on: refuse, never write.
@@ -186,6 +191,7 @@ pub async fn compress_files(
             dest_volume_id,
             dest_zip_path,
             config.unwrap_or_default(),
+            encryption,
             initiator,
         )
         .await?;

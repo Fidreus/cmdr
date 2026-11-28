@@ -131,7 +131,7 @@ async fn backend_refusal_unblocks_a_producer_parked_by_pause() {
             &plan,
             destination,
             PathBuf::from("archive.zip"),
-            None,
+            &CompressSettings::default(),
             progress,
             cancellation,
         ),

@@ -72,6 +72,8 @@ pub use {edit_error::EditError, remote::pull_apply_upload_swap};
 mod test_support;
 
 #[cfg(test)]
+mod compress_encrypted_tests;
+#[cfg(test)]
 mod compress_remote_tests;
 #[cfg(test)]
 mod compress_tests;
