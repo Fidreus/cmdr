@@ -52,3 +52,7 @@ pub fn map_volume_error(err: VolumeError, routed: Option<RoutedKind>) -> ViewerE
         },
     }
 }
+
+#[cfg(test)]
+#[path = "volume_error_test.rs"]
+mod tests;

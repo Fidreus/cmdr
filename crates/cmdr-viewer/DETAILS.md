@@ -285,7 +285,10 @@ session is fine and a mount could answer `NotFound`. A file in use answers `View
 read open asks for every share mode (`read_open_request`, verified in smb2 `tree.rs`, 2026-11-12), so a mount's open
 meets the same holder, and a pull's answer was the generic `Io`. `volume_error.rs::map_volume_error` gives `FileInUse`
 on every route (a zip someone holds open reads the same), and a local `io::Error` of class `InUseByAnotherApp` (Windows
-only) becomes it too (`From<io::Error>`).
+only) becomes it too (`From<io::Error>`). A locked container (`VolumeError::NeedsPassword`) is
+`ViewerError::NeedsPassword { container, wrong_attempt }` on every route too, so a host can prompt for the right
+password and say when the last one was rejected; the viewer window itself words it as the archive's refusal (it has no
+prompt), and "Open with" prompts and retries (`apps/desktop/src-tauri/src/file_viewer/DETAILS.md`).
 
 A locked container (`VolumeError::NeedsPassword { container, wrong_attempt }`) maps to `ViewerError::NeedsPassword` with
 both fields, on every route: an encrypted zip or 7z entry that has no password yet, or was given a wrong one. It's a

@@ -789,6 +789,11 @@
         return dialogs.foregroundOperation(operation)
     }
 
+    /** Raises the password prompt for a container no listing asked about ("Open with"). */
+    export function promptUnlock(info: BrowseUnlockRequest): void {
+        dialogs.showUnlockForBrowse(info)
+    }
+
     /** Returns whether any confirmation dialog is currently open. */
     export function isConfirmationDialogOpen(): boolean {
         return fileOps.isConfirmationDialogOpen()

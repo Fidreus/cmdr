@@ -6190,6 +6190,14 @@ export const commands = {
   terminalAppDisplayName: (appChoice: string) =>
     __TAURI_INVOKE<string | null>('terminal_app_display_name', { appChoice }),
   /**
+   *  Runs again an "Open with" launch a password held back, once the main window's prompt has
+   *  the password. `retry_id` names the launch its refusal parked (`OpenWithUnlock::retry_id`);
+   *  the app and the rows stay in Rust, so no window can name an app or a file of its own. The
+   *  copy runs off the main thread, and it answers through the same events a menu click does.
+   */
+  retryOpenWith: (retryId: string) =>
+    typedError<null, RetryOpenWithError>(__TAURI_INVOKE('retry_open_with', { retryId })),
+  /**
    *  The name of the app a file opens in by default, for the "Opening in …" toast that
    *  Enter and double-click raise.
    *
@@ -16954,10 +16962,11 @@ export type OpenWithCopyRefusal =
    */
   | { kind: 'notEnoughSpace'; needed: number }
   /**
-   *  The archive needs a password it hasn't been given. Copying the file out asks
-   *  for it, after which "Open with" works too.
+   *  The container (an archive, a restic repo) needs a password it hasn't been
+   *  given, or was given a wrong one (`wrong_attempt`). The main window asks for it
+   *  and retries the launch.
    */
-  | { kind: 'needsPassword' }
+  | { kind: 'needsPassword'; container: LockedContainer; wrongAttempt: boolean }
   // The archive is damaged or uses something this build can't decode.
   | { kind: 'archiveUnreadable' }
   // Anything else: the source went away or couldn't be read.
@@ -16965,8 +16974,9 @@ export type OpenWithCopyRefusal =
 
 /**
  *  `open-with-copy-refused`: an "Open with" click on a file only a route serves
- *  couldn't copy it out, so no app was launched. The main window says why in a toast;
- *  without it, the click would do nothing at all.
+ *  couldn't copy it out, so no app was launched. The main window says why in a toast,
+ *  or, for a locked container, asks for its password (`unlock`); without it, the click
+ *  would do nothing at all.
  */
 export type OpenWithCopyRefused = {
   // The file's own name, as the person sees it in the pane.
@@ -16976,6 +16986,12 @@ export type OpenWithCopyRefused = {
   reason: OpenWithCopyRefusal
   // Where the file sits, which the too-big toast names.
   source: OpenWithCopySource
+  /**
+   *  What the password prompt needs to retry the launch. Set only for
+   *  [`OpenWithCopyRefusal::NeedsPassword`], and only when the launch could be
+   *  parked for a retry (`menu/open_with/retry.rs`).
+   */
+  unlock: OpenWithUnlock | null
 }
 
 /**
@@ -17014,6 +17030,21 @@ export type OpenWithNotOnThisMac = {
    *  it under). `None` for Windows' "Choose another app", which hadn't picked one yet.
    */
   appName: string | null
+}
+
+/**
+ *  The retry half of a password refusal: which container to unlock, and the parked
+ *  launch to re-run once it's unlocked. The app and the rows stay in Rust under
+ *  `retry_id`, so the frontend can retry only a launch the person already clicked,
+ *  ❌ never name an app or a file of its own.
+ */
+export type OpenWithUnlock = {
+  // The parked launch `retry_open_with` re-runs. Good for one retry.
+  retryId: string
+  // The volume the locked container lives on, as `unlock_container` takes it.
+  parentVolumeId: string
+  // The locked row, inside its container, as app text.
+  path: string
 }
 
 /**
@@ -19384,6 +19415,14 @@ export type RestrictedWindowSettings = {
    */
   appearanceMenuBar: string | null
 }
+
+// Why `retry_open_with` launched nothing. Only the command's platforms answer it.
+export type RetryOpenWithError =
+  /**
+   *  No launch is parked under that id: it was retried already, or newer refusals
+   *  pushed it out.
+   */
+  { type: 'expired' }
 
 // What the queue window's Retry on a failed row did (`retry_failed_operation`).
 export type RetryOutcome =

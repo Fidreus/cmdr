@@ -34,7 +34,7 @@ fn content_tokens_cover_every_kind() {
 fn failure_tokens_carry_no_payload() {
     // Every variant that holds a string holds one the user typed or the OS wrote;
     // the token must survive the trip without any of it.
-    let cases: [(ViewerError, &str); 4] = [
+    let cases: [(ViewerError, &str); 5] = [
         (
             ViewerError::NotFound {
                 path: "/Users/someone/taxes 2025.pdf".to_string(),
@@ -54,6 +54,13 @@ fn failure_tokens_carry_no_payload() {
                 message: "unsupported codec".into(),
             },
             "archive",
+        ),
+        (
+            ViewerError::NeedsPassword {
+                container: cmdr_fs::volume::LockedContainer::Archive,
+                wrong_attempt: false,
+            },
+            "needs_password",
         ),
     ];
     for (error, expected) in cases {
