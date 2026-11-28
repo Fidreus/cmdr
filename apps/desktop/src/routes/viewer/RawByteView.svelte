@@ -1,6 +1,5 @@
 <script lang="ts">
     import { onMount } from 'svelte'
-    import { viewerGetBytes } from '#lib/tauri-commands/index.js'
     import { tString } from '#lib/intl/messages.svelte.js'
     import {
         bytesPerRawRow,
@@ -14,13 +13,22 @@
         rawRowCount,
         scrollTopForRawRow,
         wheelRowStep,
+        type ByteRange,
         type RawChunk,
         type RawViewMode,
     } from './raw-byte-view'
     import { focusQuietly } from './quiet-focus'
 
     interface Props {
-        sessionId: string
+        /** Reads up to 64 KiB of the file's bytes (`count` from `offset`). */
+        readBytes: (range: ByteRange) => Promise<number[]>
+        /**
+         * The other file's reader, when comparing: bytes that differ from it are marked (with
+         * more than color). Left out, rows render as plain text with no per-byte cost.
+         */
+        peerBytes?: (range: ByteRange) => Promise<number[]>
+        /** Which diff color marks a differing byte: the left side's `removed`, the right's `added`. */
+        peerTone?: 'removed' | 'added'
         fileName: string
         totalBytes: number
         mode: RawViewMode
@@ -28,7 +36,8 @@
         onOffsetChange: (offset: number) => void
     }
 
-    const { sessionId, fileName, totalBytes, mode, initialOffset, onOffsetChange }: Props = $props()
+    const { readBytes, peerBytes, peerTone = 'removed', fileName, totalBytes, mode, initialOffset, onOffsetChange }: Props =
+        $props()
     let container: HTMLDivElement
     let viewportHeight = $state(600)
     let scrollTop = $state(0)
@@ -67,9 +76,9 @@
         let cancelled = false
         readError = false
         if (byteCount > 0) {
-            void viewerGetBytes(sessionId, offset, byteCount)
-                .then((bytes) => {
-                    if (!cancelled) fetched = { startRow, bytes }
+            void Promise.all([readBytes({ offset, count: byteCount }), peerBytes ? peerBytes({ offset, count: byteCount }) : undefined])
+                .then(([bytes, peer]) => {
+                    if (!cancelled) fetched = { startRow, bytes, peer }
                 })
                 .catch(() => {
                     if (!cancelled) readError = true
@@ -87,6 +96,15 @@
         focusQuietly(container)
         return () => { resize.disconnect(); }
     })
+
+    /**
+     * Puts the row holding `offset` at the top and moves the scrollbar to match. A programmatic
+     * jump: it doesn't call `onOffsetChange`, so two views relaying each other can't echo.
+     */
+    export function scrollToOffset(offset: number): void {
+        topRow = clampRawTopRow(Math.floor(offset / bytesPerRow), viewportRows, totalRows)
+        syncScrollbar()
+    }
 
     function setTopRow(row: number): void {
         topRow = row
@@ -137,6 +155,7 @@
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 <div
     class="raw-byte-view"
+    class:tone-added={peerTone === 'added'}
     role="document"
     tabindex="0"
     aria-label={tString('viewer.content.ariaLabel', { fileName })}
@@ -150,8 +169,24 @@
             {#each rows as row (row.offset)}
                 <div class="raw-row">
                     <span class="raw-offset">{row.offset}</span>
-                    {#if mode === 'hex'}<span class="raw-hex">{row.hex}</span>{/if}
-                    <span class="raw-characters">{row.characters}</span>
+                    {#if row.cells}
+                        {#if mode === 'hex'}
+                            <span class="raw-hex"
+                                >{#each row.cells as cell, i (i)}{i > 0 ? ' ' : ''}<span
+                                        class="raw-cell"
+                                        class:differs={cell.differs}>{cell.hex}</span
+                                    >{/each}{' '.repeat(Math.max(0, 16 - row.cells.length) * 3)}</span
+                            >
+                        {/if}
+                        <span class="raw-characters"
+                            >{#each row.cells as cell, i (i)}<span class="raw-cell" class:differs={cell.differs}
+                                    >{cell.character}</span
+                                >{/each}</span
+                        >
+                    {:else}
+                        {#if mode === 'hex'}<span class="raw-hex">{row.hex}</span>{/if}
+                        <span class="raw-characters">{row.characters}</span>
+                    {/if}
                 </div>
             {/each}
         </div>
@@ -208,6 +243,18 @@
     .raw-hex,
     .raw-characters {
         white-space: pre;
+    }
+
+    /* A differing byte gets a tinted background AND an underline, so it never rests on color alone. */
+    .raw-cell.differs {
+        background: var(--color-diff-removed-inline-bg);
+        text-decoration: underline;
+        text-decoration-thickness: 2px;
+        text-underline-offset: 2px;
+    }
+
+    .tone-added .raw-cell.differs {
+        background: var(--color-diff-added-inline-bg);
     }
 
     .raw-error {

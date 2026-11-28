@@ -403,6 +403,16 @@
   --color-highlight: rgba(255, 213, 0, 0.4);
   --color-highlight-active: rgba(255, 150, 50, 0.6);
 
+  /* === Text diff (compare window) ===
+     Opaque, so text on them has a fixed contrast: muted green and rose, the rose NOT the
+     selection red. The inline pair marks the changed words inside a changed line; the filler
+     is the hatch line drawn where the other side has no line. */
+  --color-diff-added-bg: #e6f4ea;
+  --color-diff-removed-bg: #fbe9ec;
+  --color-diff-added-inline-bg: #b7e3c3;
+  --color-diff-removed-inline-bg: #f1c0c9;
+  --color-diff-filler: #d0d0d0;
+
   /* === Size tier colors ===
      * Three palettes selectable via the `appearance.sizeColors` setting,
      * applied as a `data-size-colors` attribute on `<html>` by the settings
@@ -1016,6 +1026,13 @@
     --color-highlight: rgba(255, 213, 100, 0.9);
     --color-highlight-active: rgba(255, 150, 100, 0.9);
 
+    /* === Text diff (dark) === */
+    --color-diff-added-bg: #1d3a27;
+    --color-diff-removed-bg: #3d2229;
+    --color-diff-added-inline-bg: #2c6140;
+    --color-diff-removed-inline-bg: #74303f;
+    --color-diff-filler: #404040;
+
     /* === Shadows (dark) === */
     --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.3);
     --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.35);
@@ -1136,6 +1153,12 @@ html.increase-contrast {
   --shadow-focus-solid: 0 0 0 2px var(--color-focus-ink), 0 0 0 4px var(--color-accent);
   --color-selection-fg-primary: #a80000;
   --color-selection-fg-cursor: #8a0000;
+  /* Stronger diff tints; the compare view also outlines the inline spans. */
+  --color-diff-added-bg: #cdebd6;
+  --color-diff-removed-bg: #f6d3da;
+  --color-diff-added-inline-bg: #8fd6a5;
+  --color-diff-removed-inline-bg: #eea5b1;
+  --color-diff-filler: #8a8a8a;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -1152,6 +1175,11 @@ html.increase-contrast {
     --color-text-quiet: #c2c2c2;
     --color-selection-fg-primary: #ffa0a0;
     --color-selection-fg-cursor: #ffb3b3;
+    --color-diff-added-bg: #1c4a2c;
+    --color-diff-removed-bg: #4d2630;
+    --color-diff-added-inline-bg: #2a6a41;
+    --color-diff-removed-inline-bg: #8a3447;
+    --color-diff-filler: #7a7a7a;
   }
 }
 

@@ -185,6 +185,25 @@ Tiers 2 and 3 intentionally overlap for the structural rules. Tier 3 is the fast
 `apps/desktop/src/lib/ui/DETAILS.md` § "Adding a component-level a11y test" for the tier-3 quickstart, including the two
 file layouts `a11y-coverage` accepts (colocated per component, or one directory-level file that imports several).
 
+### Text diff colors
+
+The compare window's side-by-side text diff (`apps/desktop/src/routes/compare/`). All opaque, so text on them has a
+fixed contrast (`--color-text-primary` clears AA on every row; `pnpm check a11y-contrast` gates it). Removed is a muted
+rose, deliberately NOT the selection red, and added a muted green; a changed pair uses the removed tint on the left and
+the added tint on the right, with the inline pair marking the changed words. The filler is the hatch line drawn where
+the other side has no line; the marker in the gutter (`−`, `+`, `~`) and a visually-hidden word carry the meaning
+without color.
+
+| Token                            | Light     | Dark      | Increase contrast (light / dark) | Role                                     |
+| -------------------------------- | --------- | --------- | -------------------------------- | ---------------------------------------- |
+| `--color-diff-added-bg`          | `#e6f4ea` | `#1d3a27` | `#cdebd6` / `#1c4a2c`            | Line only on the right, or its new side  |
+| `--color-diff-removed-bg`        | `#fbe9ec` | `#3d2229` | `#f6d3da` / `#4d2630`            | Line only on the left, or its old side   |
+| `--color-diff-added-inline-bg`   | `#b7e3c3` | `#2c6140` | `#8fd6a5` / `#2a6a41`            | Changed words inside a changed line      |
+| `--color-diff-removed-inline-bg` | `#f1c0c9` | `#74303f` | `#eea5b1` / `#8a3447`            | Changed words inside a changed line      |
+| `--color-diff-filler`            | `#d0d0d0` | `#404040` | `#8a8a8a` / `#7a7a7a`            | Hatch line where the other side has none |
+
+Under Increase contrast the inline spans also gain a 1px outline, so they don't hang on a tint step alone.
+
 ### Search highlight colors
 
 | Token                      | Light                     | Dark                       | Role                                                  |
