@@ -473,10 +473,6 @@
   "@fileOperations.transferDialog.pathErrorAlreadyThere": {
     "sourceHash": "1bf762e"
   },
-  "fileOperations.transferDialog.pathErrorNotZip": "Az archívum nevének „.zip” végződésűnek kell lennie.",
-  "@fileOperations.transferDialog.pathErrorNotZip": {
-    "sourceHash": "7700864"
-  },
   "fileOperations.transferDialog.confirmCopy": "Másolás",
   "@fileOperations.transferDialog.confirmCopy": {
     "sourceHash": "e21f935"

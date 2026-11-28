@@ -745,6 +745,7 @@ export function createDialogState(deps: DialogStateDeps) {
       preKnownConflicts,
       osJunkFiles,
       compressPassword,
+      compressEncryptFilenames,
       newName,
       renameInPlace,
       startInBackground,
@@ -779,7 +780,9 @@ export function createDialogState(deps: DialogStateDeps) {
         preKnownConflicts,
         osJunkFiles,
         // Only a compress the person protected carries one (absent key otherwise).
-        ...(operationType === 'compress' && compressPassword ? { compressPassword } : {}),
+        ...(operationType === 'compress' && compressPassword
+          ? { compressPassword, ...(compressEncryptFilenames ? { compressEncryptFilenames } : {}) }
+          : {}),
         fileCount: transferDialogProps.fileCount,
         folderCount: transferDialogProps.folderCount,
         mcpRequestId,

@@ -276,7 +276,7 @@
     "avoid": [
       {
         "form": "归档名称",
-        "why": "a stray in `fileOperations.transferDialog.pathErrorNotZip`; the browsable zip is 压缩文件"
+        "why": "a stray in `fileOperations.transferDialog.pathErrorNotArchive`; the browsable zip is 压缩文件"
       }
     ],
     "chosen": "压缩文件",

@@ -316,7 +316,7 @@ export function closeButton(target: HTMLElement): HTMLButtonElement {
 }
 
 /** Clicks the Copy/Move segmented toggle option by its label. */
-export function clickToggle(target: HTMLElement, label: 'Copy' | 'Move'): void {
+export function clickToggle(target: HTMLElement, label: 'Copy' | 'Move' | 'zip' | '7z'): void {
   const buttons = Array.from(target.querySelectorAll<HTMLButtonElement>('.tg-root .tg-item'))
   const btn = buttons.find((b) => b.textContent.trim() === label)
   if (!btn) throw new Error(`toggle option "${label}" not found`)

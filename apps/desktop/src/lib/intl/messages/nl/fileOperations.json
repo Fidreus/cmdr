@@ -473,10 +473,6 @@
   "@fileOperations.transferDialog.pathErrorAlreadyThere": {
     "sourceHash": "1bf762e"
   },
-  "fileOperations.transferDialog.pathErrorNotZip": "De naam van het archief moet eindigen op ‘.zip’.",
-  "@fileOperations.transferDialog.pathErrorNotZip": {
-    "sourceHash": "7700864"
-  },
   "fileOperations.transferDialog.confirmCopy": "Kopieer",
   "@fileOperations.transferDialog.confirmCopy": {
     "sourceHash": "e21f935"

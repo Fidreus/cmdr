@@ -21,7 +21,8 @@ use super::super::transfer::staged_write::announce_app_on;
 use super::super::transfer::volume_outage::StartedOn;
 use super::super::transfer_tree::{TreeLanding, TreeOrder, from_archive_plan};
 use super::super::types::{
-    CompressSettings, ConflictResolution, WriteOperationError, WriteOperationStartResult, WriteOperationType,
+    CompressFormat, CompressSettings, ConflictResolution, WriteOperationError, WriteOperationStartResult,
+    WriteOperationType,
 };
 use super::edit_error::EditError;
 use super::engine::{EditLeftovers, MutatorHooks, emit_archive_terminal};
@@ -373,10 +374,14 @@ async fn run(
         None,
         true,
     );
-    let direct = matches!(
-        dest_volume.backend_kind(),
-        BackendKind::Local | BackendKind::Smb | BackendKind::Sftp | BackendKind::Adb
-    ) && dest_volume.supports_unknown_length_writes();
+    // A 7z needs `Seek` (its start header is written last), so it always goes
+    // through the local spool, whatever the destination.
+    let direct = settings.format == CompressFormat::Zip
+        && matches!(
+            dest_volume.backend_kind(),
+            BackendKind::Local | BackendKind::Smb | BackendKind::Sftp | BackendKind::Adb
+        )
+        && dest_volume.supports_unknown_length_writes();
     if !direct {
         hooks.number_steps_as_zip_then_upload();
     }
@@ -444,9 +449,16 @@ async fn produce_direct(
         let checked = match (&end.written, &end.produced) {
             (Ok(written), Ok(produced)) => {
                 let written = *written;
-                validate_stage(dest_volume, &stage_path, written, *produced, &expected)
-                    .await
-                    .map(|()| written)
+                validate_stage(
+                    dest_volume,
+                    &stage_path,
+                    written,
+                    *produced,
+                    &expected,
+                    runs.read_back(),
+                )
+                .await
+                .map(|()| written)
             }
             _ => Err(pipeline_failure(end, &stage_path, state)),
         };
@@ -491,8 +503,9 @@ async fn produce_via_spool(
 ) -> Result<(), EditError> {
     let expected = ExpectedIndex::of_plan(plan);
     let archive_path = &target.archive_path;
+    let seven_z = runs.format() == CompressFormat::SevenZ;
     let scratch = ScratchDir::new("cmdr-fresh-zip").map_err(|error| io_write_error(archive_path, error))?;
-    let spool_path = PathBuf::from("archive.zip");
+    let spool_path = PathBuf::from(if seven_z { "archive.7z" } else { "archive.zip" });
     let spool_full = scratch.path().join(&spool_path);
     let spool_volume: Arc<dyn Volume> = crate::local_disk::folder_volume(
         "fresh-zip-spool",
@@ -510,12 +523,24 @@ async fn produce_via_spool(
         {
             return Err(io_write_error(&spool_full, error));
         }
-        let end = runs
-            .produce_into(plan, Arc::clone(&spool_volume), spool_path.clone())
-            .await;
+        let end = if seven_z {
+            runs.produce_7z_into(plan, spool_full.clone()).await
+        } else {
+            runs.produce_into(plan, Arc::clone(&spool_volume), spool_path.clone())
+                .await
+        };
         let failed = match (&end.written, &end.produced) {
             (Ok(written), Ok(produced)) => {
-                match validate_stage(&spool_volume, &spool_path, *written, *produced, &expected).await {
+                match validate_stage(
+                    &spool_volume,
+                    &spool_path,
+                    *written,
+                    *produced,
+                    &expected,
+                    runs.read_back(),
+                )
+                .await
+                {
                     Ok(()) => break *produced,
                     Err(failed) => failed,
                 }
@@ -547,9 +572,16 @@ async fn produce_via_spool(
         )
         .await
         {
-            Ok(uploaded) => validate_stage(dest_volume, &stage_path, uploaded, produced, &expected)
-                .await
-                .map(|()| uploaded),
+            Ok(uploaded) => validate_stage(
+                dest_volume,
+                &stage_path,
+                uploaded,
+                produced,
+                &expected,
+                runs.read_back(),
+            )
+            .await
+            .map(|()| uploaded),
             Err(failed) => Err(failed),
         };
         let uploaded = match checked {

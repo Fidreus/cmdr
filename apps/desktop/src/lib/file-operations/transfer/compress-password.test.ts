@@ -1,0 +1,33 @@
+import { describe, it, expect } from 'vitest'
+import { compressEncryptionForConfirm } from './compress-password'
+
+const ready = {
+  enabled: true,
+  password: 'test-pass',
+  confirm: 'test-pass',
+  format: '7z' as const,
+  encryptFilenames: true,
+}
+
+describe('compressEncryptionForConfirm', () => {
+  it('carries the filename choice only for a protected 7z', () => {
+    expect(compressEncryptionForConfirm(ready, true)).toEqual({ password: 'test-pass', encryptFilenames: true })
+    expect(compressEncryptionForConfirm({ ...ready, encryptFilenames: false }, true)).toEqual({
+      password: 'test-pass',
+      encryptFilenames: false,
+    })
+  })
+
+  it('never says encrypt filenames for a zip, whatever a stale box holds', () => {
+    expect(compressEncryptionForConfirm({ ...ready, format: 'zip' }, true)).toEqual({
+      password: 'test-pass',
+      encryptFilenames: false,
+    })
+  })
+
+  it('is null when unprotected, invalid, or not a compress', () => {
+    expect(compressEncryptionForConfirm({ ...ready, enabled: false }, true)).toBeNull()
+    expect(compressEncryptionForConfirm({ ...ready, confirm: 'other' }, true)).toBeNull()
+    expect(compressEncryptionForConfirm(ready, false)).toBeNull()
+  })
+})

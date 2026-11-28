@@ -315,6 +315,24 @@ ignored, delete-failure doesn't fail the edit, a recorded year-old temp spared).
   name-only: the central directory parses without the password. Round-trip, wrong-password, compressed-size, and re-run
   pins: `compress_encrypted_tests.rs` and `fresh_zip_tests.rs` (verified opening in p7zip 16.02 `7z t`, 2026-11-28).
 
+  **A `.7z` name writes a 7z** (`creatable_format`, the reader's own suffix rule; every other format, tar and document
+  containers included, keeps the typed read-only refusal; existing-archive EDITS stay zip-only). `fresh_7z.rs` writes it
+  with `sevenz-rust2`'s `ArchiveWriter`, which needs `Write + Seek` (the start header names the header written last), so
+  a 7z never streams: `run` forces the spool route for it, and the producer writes the spool FILE directly
+  (`fresh_pipeline::produce_7z_into`, `written == produced`, the file's size), after which upload, stage validation, and
+  publication are the zip's. A local destination therefore pays one spool copy. One SOLID block holds every entry in
+  plan order (best ratio, one IV, and the remote feeds drained in the order the feed task sends them); folders and empty
+  files ride it as stream-less entries whose readers yield nothing, and an all-empty tree pushes entries one by one.
+  Content methods are `[AES, LZMA2]`: the writer applies the last to the data first, so it compresses, then encrypts,
+  the chain `7z a -p` makes (`7z l -slt` reads `LZMA2:23 7zAES:19` on both). AES uses 7-Zip's 2^19 key-derivation
+  rounds, not the crate's 2^8 default. "Encrypt filenames" sets `set_encrypt_header`, so the read-back
+  (`fresh_validate::ReadBack`) passes the password to list it. Each entry's reader counts against the plan (a grown or
+  shrunk source is `CountMismatch`), reports progress after every read (where pause parks), checks cancel, and records
+  its typed stop in a shared tally, ❌ never classified from the writer's wrapped io error. Unix modes ride p7zip's
+  `0x8000` attribute extension and mtimes `NtTime`; no AppleDouble sidecars. ❌ Never `{:?}` an `AesEncoderOptions` or
+  `Password`: their derived `Debug` prints the password. Pins: `fresh_7z_tests.rs`, `compress_7z_tests.rs` (verified
+  with p7zip 16.02 `7z t`/`7z l`, plain, content-encrypted, and header-encrypted, 2026-11-28).
+
   **Finder tags ride `__MACOSX` sidecars, only when worth keeping.** A LOCAL source file's xattrs are read off the fd
   the producer already holds, a local folder entry's off its folder (`FreshZipSource::Local` on a directory entry is
   that folder, read for nothing else), through `cmdr_archive::mutator::local_{file,folder}_sidecar`, the same pair the

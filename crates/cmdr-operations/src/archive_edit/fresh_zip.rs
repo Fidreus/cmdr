@@ -57,6 +57,25 @@ enum RemoteSourceMessage {
     Complete,
 }
 
+impl RemoteZipSource {
+    /// The producer's blocking wait for the entry's next bytes: `Some` chunk,
+    /// `None` at the feed's `Complete`. A closed channel is cancellation when
+    /// one was requested and channel loss otherwise, ❌ never EOF.
+    pub(super) fn recv_blocking(
+        &mut self,
+        cancellation: &FreshZipCancellation,
+    ) -> Result<Option<Vec<u8>>, FreshZipError> {
+        checkpoint(cancellation)?;
+        match self.rx.blocking_recv() {
+            Some(RemoteSourceMessage::Chunk(Ok(bytes))) => Ok(Some(bytes)),
+            Some(RemoteSourceMessage::Chunk(Err(error))) => Err(error),
+            Some(RemoteSourceMessage::Complete) => Ok(None),
+            None if cancellation.is_requested() => Err(FreshZipError::Cancelled),
+            None => Err(FreshZipError::SourceChannelClosed),
+        }
+    }
+}
+
 pub(super) fn remote_source_bridge() -> (RemoteZipFeeder, RemoteZipSource) {
     let (tx, rx) = mpsc::channel(CHANNEL_CHUNKS);
     (RemoteZipFeeder { tx }, RemoteZipSource { rx })
@@ -335,7 +354,7 @@ pub(super) fn spawn_fresh_zip(
 ) -> Result<FreshZipOutput, FreshZipError> {
     let settings = CompressSettings {
         level,
-        encryption: None,
+        ..CompressSettings::default()
     };
     spawn_fresh_zip_with_progress(entries, &settings, None, FreshZipCancellation::new(None))
 }

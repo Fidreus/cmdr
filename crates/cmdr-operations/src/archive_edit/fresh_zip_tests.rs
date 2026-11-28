@@ -54,9 +54,11 @@ fn an_encrypted_entry_counts_what_aes_adds_toward_zip64() {
 #[tokio::test]
 async fn every_run_from_one_settings_encrypts_with_its_password() {
     let settings = CompressSettings {
+        format: crate::types::CompressFormat::Zip,
         level: None,
         encryption: Some(crate::types::CompressEncryption {
             password: ArchivePassword::new("test-password-1".into()).expect("non-empty"),
+            encrypt_filenames: false,
         }),
     };
     for _run in 0..2 {

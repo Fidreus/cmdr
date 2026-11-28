@@ -95,6 +95,8 @@
         spaceShortfall?: SpaceShortfall
         /** Compress only: the zip's password, handed to the dispatch. ❌ Never logged or shown. */
         compressPassword?: string
+        /** Compress only: the 7z's "Encrypt filenames" choice, handed to the dispatch with the password. */
+        compressEncryptFilenames?: boolean
         /** Per-item sizes for trash progress (from scan or drive index, optional) */
         itemSizes?: number[]
         /** Started only: the top-level files and folders among `sourcePaths`, so the
@@ -146,6 +148,7 @@
         osJunkFiles,
         spaceShortfall,
         compressPassword,
+        compressEncryptFilenames,
         itemSizes,
         fileCount,
         folderCount,
@@ -245,6 +248,7 @@
         osJunkFiles,
         spaceShortfall,
         compressPassword,
+        compressEncryptFilenames,
         itemSizes,
         fileCount,
         folderCount,

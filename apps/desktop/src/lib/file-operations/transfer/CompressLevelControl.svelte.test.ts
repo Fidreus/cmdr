@@ -94,7 +94,7 @@ describe('CompressLevelControl', () => {
 
     const endLabels = Array.from(target.querySelectorAll('.sl-ends span')).map((el) => el.textContent.trim())
     expect(endLabels).toEqual(['Faster', 'Smaller'])
-    expect(target.querySelector('.level-caption')?.textContent).toMatch(/smaller zip/)
+    expect(target.querySelector('.level-caption')?.textContent).toMatch(/smaller archive/)
 
     target.remove()
   })

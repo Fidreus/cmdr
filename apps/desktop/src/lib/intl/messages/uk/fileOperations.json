@@ -472,10 +472,6 @@
   "@fileOperations.transferDialog.pathErrorAlreadyThere": {
     "sourceHash": "1bf762e"
   },
-  "fileOperations.transferDialog.pathErrorNotZip": "Назва архіву має закінчуватися на «.zip».",
-  "@fileOperations.transferDialog.pathErrorNotZip": {
-    "sourceHash": "7700864"
-  },
   "fileOperations.transferDialog.confirmCopy": "Скопіювати",
   "@fileOperations.transferDialog.confirmCopy": {
     "sourceHash": "e21f935"

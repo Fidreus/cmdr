@@ -1,5 +1,5 @@
-//! The password a fresh archive is encrypted with, and the compress setting that
-//! carries it in from the frontend.
+//! The password a fresh archive is encrypted with, the compress setting that
+//! carries it in from the frontend, and what else a fresh compress writes with.
 //!
 //! ❗ **Inbound only, memory only.** [`ArchivePassword`] derives neither `Debug`
 //! nor `Serialize`: its `Debug` prints `<redacted>`, so a `{:?}` on anything
@@ -64,8 +64,12 @@ impl specta::Type for ArchivePassword {
     reason = "a wire type: every `///` here reaches `bindings.ts` as JSDoc, so its fields stay as they ship"
 )]
 pub struct CompressEncryption {
-    /// Encrypts every entry with WinZip AES-256. Never empty.
+    /// Encrypts every entry with AES-256 (WinZip AES in a zip, 7-Zip's own in a 7z). Never empty.
     pub password: ArchivePassword,
+    /// 7z only: also encrypts the header, so the archive can't even be listed
+    /// without the password. A zip's names always stay readable.
+    #[serde(default)]
+    pub encrypt_filenames: bool,
 }
 
 /// What a fresh compress writes with, beyond its sources and destination.
@@ -73,7 +77,9 @@ pub struct CompressEncryption {
 // what a compress without these settings writes; it claims nothing about a disk.
 #[derive(Debug, Clone, Default)]
 pub(crate) struct CompressSettings {
-    /// Deflate level (1..=9); `None` is level six.
+    /// Which archive the compress writes, from the destination's name suffix.
+    pub(crate) format: CompressFormat,
+    /// Deflate level for a zip, LZMA2 preset for a 7z (both 1..=9); `None` is six.
     pub(crate) level: Option<i64>,
     /// `None` writes an unencrypted archive.
     pub(crate) encryption: Option<CompressEncryption>,
@@ -84,6 +90,21 @@ impl CompressSettings {
     pub(crate) fn password(&self) -> Option<&ArchivePassword> {
         self.encryption.as_ref().map(|encryption| &encryption.password)
     }
+
+    /// Whether a 7z's header is encrypted too, so even its names need the password.
+    pub(crate) fn encrypts_filenames(&self) -> bool {
+        self.format == CompressFormat::SevenZ && self.encryption.as_ref().is_some_and(|e| e.encrypt_filenames)
+    }
+}
+
+/// The archive formats a fresh compress can write. Decided by the destination's
+/// name suffix (`cmdr_archive::format_for_path`), the same rule the reader uses.
+// DEFAULT-OK: a zip is what every compress wrote before 7z existed.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub(crate) enum CompressFormat {
+    #[default]
+    Zip,
+    SevenZ,
 }
 
 #[cfg(test)]
@@ -93,9 +114,11 @@ mod tests {
     #[test]
     fn debug_never_prints_the_password() {
         let settings = CompressSettings {
+            format: CompressFormat::Zip,
             level: Some(6),
             encryption: Some(CompressEncryption {
                 password: ArchivePassword::new("test-secret-12345678".into()).expect("non-empty"),
+                encrypt_filenames: false,
             }),
         };
         let printed = format!("{settings:?}");

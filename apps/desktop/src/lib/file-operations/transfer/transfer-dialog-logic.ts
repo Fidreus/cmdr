@@ -10,6 +10,7 @@ import type { TransferOperationType } from '#lib/file-explorer/types.js'
 import type { SpaceInfo } from '#lib/tauri-commands/index.js'
 import { tString } from '#lib/intl/messages.svelte.js'
 import { anchorOnVolume } from './transfer-dialog-utils'
+import { isValidArchiveLeaf } from './compress-format'
 
 /** The roots of the volumes either side lives on (`VolumeInfo.path`). */
 export interface TransferVolumeRoots {
@@ -47,16 +48,13 @@ export function getPathValidationError(
 ): string | null {
   const normDest = destination.replace(/\/+$/, '')
 
-  // Compress creates ONE new `.zip` file, so the copy/move checks below (moving a
+  // Compress creates ONE new `.zip` or `.7z` file, so the copy/move checks below (moving a
   // folder into itself, "already in this location") don't apply. The only rule is
-  // that the target names a zip archive; the leaf is a new file, and the dialog's
+  // that the target names such an archive; the leaf is a new file, and the dialog's
   // dest-exists check surfaces an overwrite of an existing archive separately.
   if (operationType === 'compress') {
     const leaf = normDest.split('/').pop() ?? ''
-    const lower = leaf.toLowerCase()
-    if (!lower.endsWith('.zip') || lower === '.zip') {
-      return tString('fileOperations.transferDialog.pathErrorNotZip')
-    }
+    if (!isValidArchiveLeaf(leaf)) return tString('fileOperations.transferDialog.pathErrorNotArchive')
     return null
   }
 

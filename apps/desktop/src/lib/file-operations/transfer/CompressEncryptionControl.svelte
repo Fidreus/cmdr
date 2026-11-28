@@ -2,10 +2,11 @@
     /**
      * "Protect with a password" for the Compress mode of the transfer dialog.
      *
-     * Presentational: `TransferDialog` owns the three values (bound in) and the
+     * Presentational: `TransferDialog` owns the values (bound in) and the
      * confirm gates. The password lives in that local state ONLY: never in a
      * setting, a store, the MCP dialog mirror, or a log line. Off by default;
-     * unticking clears both fields.
+     * unticking clears both fields and "Encrypt filenames". That second box
+     * (a 7z's header encryption) shows only for a 7z that is being protected.
      */
     import { tick } from 'svelte'
     import Checkbox from '#lib/ui/Checkbox.svelte'
@@ -16,11 +17,16 @@
     import { tooltip } from '#lib/tooltip/tooltip.js'
     import { tString } from '#lib/intl/messages.svelte.js'
     import { isPlainEnter } from '#lib/ui/dialog-keys.js'
+    import type { CompressFormat } from './compress-format'
 
     interface Props {
         enabled?: boolean
         password?: string
         confirm?: string
+        /** 7z only: hide the filenames too. Cleared with the protect box; the dialog also clears it on a switch to zip. */
+        encryptFilenames?: boolean
+        /** The archive format being made; it words the info tip and decides whether "Encrypt filenames" exists. */
+        format?: CompressFormat
         /** Locks the section while a confirm is on its way: the password it carries is already taken. */
         disabled?: boolean
         /** Enter inside a field presses the dialog's confirm, which refuses an invalid state itself. */
@@ -32,6 +38,8 @@
         enabled = $bindable(false),
         password = $bindable(''),
         confirm = $bindable(''),
+        encryptFilenames = $bindable(false),
+        format = 'zip',
         disabled = false,
         onSubmit,
     }: Props = $props()
@@ -52,6 +60,7 @@
         }
         password = ''
         confirm = ''
+        encryptFilenames = false
         revealed = false
     }
 
@@ -72,7 +81,11 @@
         >
         <InfoTip
             label={tString('fileOperations.transferDialog.compressPassword.infoLabel')}
-            text={tString('fileOperations.transferDialog.compressPassword.info')}
+            text={tString(
+                format === '7z'
+                    ? 'fileOperations.transferDialog.compressPassword.info7z'
+                    : 'fileOperations.transferDialog.compressPassword.info',
+            )}
         />
     </div>
 
@@ -109,6 +122,11 @@
             >
                 {#snippet trailing()}{@render revealToggle()}{/snippet}
             </TextInput>
+            {#if format === '7z'}
+                <Checkbox bind:checked={encryptFilenames} {disabled}
+                    >{tString('fileOperations.transferDialog.compressPassword.encryptFilenames')}</Checkbox
+                >
+            {/if}
             {#if mismatch}
                 <p id="compress-password-mismatch" class="mismatch" role="status">
                     {tString('fileOperations.transferDialog.compressPassword.mismatch')}

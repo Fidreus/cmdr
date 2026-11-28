@@ -65,6 +65,8 @@ export interface TransferDispatchConfig {
    *  ❌ Never logged, stored, or copied into retry props (`retryPropsFrom`). It's read
    *  once, here, and handed to the IPC call. */
   compressPassword?: string
+  /** Compress only: a 7z's header encryption (the filenames hide too). Only sent as `true`, with a password. */
+  compressEncryptFilenames?: boolean
   /** Per-item sizes for trash progress (from scan or drive index). */
   itemSizes?: number[]
   /** Who triggered this operation: `user` for a person's own action, `aiClient` or `agent` for a
@@ -320,8 +322,9 @@ function dispatchCopy(
 }
 
 /**
- * Compress: pack the sources into a NEW zip at the target. One command handles
- * local and (later) remote sources; the backend seeds a valid empty zip then packs.
+ * Compress: pack the sources into a NEW zip or 7z at the target (the name's suffix picks
+ * the format; the backend decides, there is no format argument). One command handles
+ * local and (later) remote sources; the backend seeds a valid empty archive then packs.
  * The inner-conflict policy is moot (a fresh zip has no entries and two sources
  * in one folder can't share a name), so `overwrite` is a safe constant; an
  * existing target FILE was already resolved in the dialog.
@@ -346,7 +349,9 @@ function dispatchCompress(
       compressionLevel,
       osJunkFiles,
     },
-    config.compressPassword ? { password: config.compressPassword } : null,
+    config.compressPassword
+      ? { password: config.compressPassword, ...(config.compressEncryptFilenames ? { encryptFilenames: true } : {}) }
+      : null,
     config.initiator,
   )
 }

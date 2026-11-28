@@ -516,6 +516,20 @@ describe('operation changes preserve the destination folder', () => {
   })
 })
 
+it('suggests the archive name in the chosen format when switching to Compress', () => {
+  const args = {
+    operationType: 'copy' as const,
+    nextOperationType: 'compress' as const,
+    editedPath: '/docs',
+    targetParent: '/docs',
+    volumePath: '/',
+    sourcePaths: ['/src/photos'],
+    sourceFolderPath: '/src',
+  }
+  expect(editedPathAfterOperationChange(args)).toBe('/docs/photos.zip')
+  expect(editedPathAfterOperationChange({ ...args, compressFormat: '7z' })).toBe('/docs/photos.7z')
+})
+
 it('keeps the complete phone target when switching Copy to Move', () => {
   expect(
     editedPathAfterOperationChange({

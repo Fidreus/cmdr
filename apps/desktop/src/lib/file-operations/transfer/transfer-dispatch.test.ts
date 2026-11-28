@@ -290,6 +290,34 @@ describe('dispatchTransferOperation: a password-protected compress', () => {
     )
   })
 
+  it('hands a 7z the filename choice with the password, only as true', async () => {
+    await dispatchTransferOperation(
+      makeConfig({
+        operationType: 'compress',
+        destinationPath: '/dst/a.7z',
+        compressPassword: 'test-password-1',
+        compressEncryptFilenames: true,
+      }),
+    )
+    expect(vi.mocked(compressFiles).mock.calls[0]?.[3]).toBe('/dst/a.7z')
+    expect(vi.mocked(compressFiles).mock.calls[0]?.[5]).toEqual({ password: 'test-password-1', encryptFilenames: true })
+  })
+
+  it('sends no encryptFilenames for a zip (the dialog never sets it) or an unset choice', async () => {
+    await dispatchTransferOperation(makeConfig({ operationType: 'compress', compressPassword: 'test-password-1' }))
+    await dispatchTransferOperation(
+      makeConfig({ operationType: 'compress', compressPassword: 'test-password-1', compressEncryptFilenames: false }),
+    )
+    for (const call of vi.mocked(compressFiles).mock.calls) {
+      expect(call[5]).toEqual({ password: 'test-password-1' })
+    }
+  })
+
+  it('never sends the filename choice without a password', async () => {
+    await dispatchTransferOperation(makeConfig({ operationType: 'compress', compressEncryptFilenames: true }))
+    expect(vi.mocked(compressFiles).mock.calls[0]?.[5]).toBeNull()
+  })
+
   it('passes null (unencrypted) when no password was set', async () => {
     await dispatchTransferOperation(makeConfig({ operationType: 'compress' }))
     expect(vi.mocked(compressFiles).mock.calls[0]?.[5]).toBeNull()

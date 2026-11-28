@@ -221,6 +221,7 @@
             preKnownConflicts={transferProgressProps.preKnownConflicts}
             osJunkFiles={transferProgressProps.osJunkFiles}
             compressPassword={transferProgressProps.compressPassword}
+            compressEncryptFilenames={transferProgressProps.compressEncryptFilenames}
             spaceShortfall={transferProgressProps.spaceShortfall}
             itemSizes={transferProgressProps.itemSizes}
             fileCount={transferProgressProps.fileCount}

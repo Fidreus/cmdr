@@ -1,0 +1,59 @@
+/**
+ * The Compress dialog's local choices: the archive format and "Protect with a password"
+ * (password, confirmation, and a 7z's "Encrypt filenames").
+ *
+ * Held by `TransferDialog` ONLY: never a setting, a store, the MCP dialog mirror, or a log
+ * line. The pure rules are `compress-format.ts` and `compress-password.ts`.
+ */
+
+import { compressEncryptionForConfirm, compressPasswordProblem } from './compress-password'
+import type { CompressFormat } from './compress-format'
+
+export class CompressOptions {
+  /** The archive format, zip by default. The path box's suffix is the truth the backend reads. */
+  format = $state<CompressFormat>('zip')
+  /** The "Protect with a password" box. */
+  protect = $state(false)
+  password = $state('')
+  confirm = $state('')
+  /** A 7z's header encryption (hides the filenames). Not a secret, but it rides the password's path. */
+  encryptFilenames = $state(false)
+
+  readonly input = $derived({
+    enabled: this.protect,
+    password: this.password,
+    confirm: this.confirm,
+    format: this.format,
+    encryptFilenames: this.encryptFilenames,
+  })
+
+  /** A ticked box with no password, or two that differ, holds every route to a confirm. */
+  readonly blocksConfirm = $derived(compressPasswordProblem(this.input) !== null)
+
+  /** A zip has no header to encrypt, so the box can't linger, hidden, to be carried later. */
+  setFormat(format: CompressFormat): void {
+    this.format = format
+    if (format !== '7z') this.encryptFilenames = false
+  }
+
+  /** Drops the password section with its secret, so it never lingers behind a Copy or Move. */
+  resetPassword(): void {
+    this.protect = false
+    this.password = ''
+    this.confirm = ''
+    this.encryptFilenames = false
+  }
+
+  /**
+   * The payload fields a confirm carries, taken at the gate: none for an unprotected compress or any other
+   * op, and `compressEncryptFilenames` only as `true`.
+   */
+  forConfirm(isCompress: boolean): { compressPassword?: string; compressEncryptFilenames?: true } {
+    const encryption = compressEncryptionForConfirm(this.input, isCompress)
+    if (!encryption) return {}
+    return {
+      compressPassword: encryption.password,
+      ...(encryption.encryptFilenames ? { compressEncryptFilenames: true as const } : {}),
+    }
+  }
+}

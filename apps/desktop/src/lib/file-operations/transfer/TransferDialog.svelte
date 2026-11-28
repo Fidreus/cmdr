@@ -26,11 +26,10 @@
         rememberStartsTicked,
         type ConflictPolicySource,
     } from './remembered-conflict-policy'
-    import CompressLevelControl from './CompressLevelControl.svelte'
-    import CompressEncryptionControl from './CompressEncryptionControl.svelte'
-    import { compressPasswordForConfirm, compressPasswordProblem } from './compress-password'
+    import CompressSection from './CompressSection.svelte'
+    import { CompressOptions } from './compress-options.svelte'
+    import { COMPRESS_FORMATS, compressFormatFromPath, withArchiveExtension } from './compress-format'
     import TransferConflictsSection from './TransferConflictsSection.svelte'
-    import CompressEstimateLine from './CompressEstimateLine.svelte'
     import S3CostLine from '../S3CostLine.svelte'
     import { costRequestFor } from '../s3-cost-line'
     import ModalDialog from '#lib/ui/ModalDialog.svelte'
@@ -291,35 +290,31 @@
         const nextPath = editedPathAfterOperationChange({
             operationType: activeOperationType, nextOperationType, editedPath, targetParent: namedTarget?.parent,
             volumePath: volumes.find((v) => v.id === volumeId)?.path ?? '/', sourcePaths, sourceFolderPath,
+            compressFormat: compress.format,
         })
         selectedVolumeId = volumeId
         activeOperationType = nextOperationType
         editedPath = nextPath
         // Leaving Compress drops the password section with its secret: it never lingers
         // behind a Copy or Move it doesn't apply to.
-        if (nextOperationType !== 'compress') resetCompressPassword()
+        if (nextOperationType !== 'compress') compress.resetPassword()
     }
 
-    // The zip's password, held ONLY here (never a setting, store, log line, or the MCP
-    // mirror) until the one confirm payload carries it away.
-    let compressProtect = $state(false)
-    let compressPassword = $state('')
-    let compressPasswordConfirm = $state('')
-    const compressInput = $derived({
-        enabled: compressProtect,
-        password: compressPassword,
-        confirm: compressPasswordConfirm,
+    // The format and password choices, held ONLY here (`compress-options.svelte.ts`).
+    const compress = new CompressOptions()
+    const compressPasswordBlocksConfirm = $derived(activeOperationType === 'compress' && compress.blocksConfirm)
+    function changeCompressFormat(next: string) {
+        const format = COMPRESS_FORMATS.find((candidate) => candidate === next)
+        // A confirm on its way already owns the destination: its suffix can't change under it.
+        if (!format || format === compress.format || confirmPending) return
+        compress.setFormat(format)
+        editedPath = withArchiveExtension(editedPath, format)
+    }
+    // A typed `.7z` / `.zip` ending flips the toggle, so the box and the control never disagree.
+    $effect(() => {
+        const typed = activeOperationType === 'compress' ? compressFormatFromPath(editedPath) : null
+        if (typed !== null) compress.setFormat(typed)
     })
-    /** A ticked box with no password, or two that differ, holds every route to a confirm. */
-    const compressPasswordBlocksConfirm = $derived(
-        activeOperationType === 'compress' && compressPasswordProblem(compressInput) !== null,
-    )
-
-    function resetCompressPassword() {
-        compressProtect = false
-        compressPassword = ''
-        compressPasswordConfirm = ''
-    }
 
     // Deep scan-preview orchestration (Size bar + file/dir tallies). The factory
     // owns the scan listeners, the start/cancel lifecycle, and the Copy/Move
@@ -704,9 +699,8 @@
         // The password gate is here, not only on the buttons, so an MCP `dialog_confirm` can't
         // start a compress the person asked to protect with nothing (or a typo) as the password.
         if (pathError || scan.sourceRefusal || confirmed || compressPasswordBlocksConfirm) return false
-        // Taken NOW, the instant the gate passed: a field edited while the confirm awaits the
-        // scan (or text a tool drops in) must never turn a ticked box into an unprotected zip.
-        const zipPassword = compressPasswordForConfirm(compressInput, activeOperationType === 'compress')
+        // Taken NOW: a field edited while the confirm awaits the scan must never unprotect an archive.
+        const compressFields = compress.forConfirm(activeOperationType === 'compress')
         confirmed = true
         confirmPending = true
         // Same-volume move: dispatch IMMEDIATELY. No deep scan ever ran (the
@@ -715,7 +709,7 @@
         // the backend reads as "no preview" rather than a miss.
         if (isSameVolumeMove) {
             scan.cancelPreview()
-            confirmTransfer({ previewId: null, startInBackground, confirmRequestId, zipPassword })
+            confirmTransfer({ previewId: null, startInBackground, confirmRequestId, compressFields })
             return true
         }
         // Wait for `startScanPreview` so `previewId` is non-null on a fast
@@ -735,7 +729,7 @@
         // the backend reads under that one policy, so an MCP `dialog_confirm` naming
         // `skip_all` early costs a little time, never safety.
         await scan.scanStarted
-        confirmTransfer({ previewId: scan.previewId, startInBackground, confirmRequestId, zipPassword })
+        confirmTransfer({ previewId: scan.previewId, startInBackground, confirmRequestId, compressFields })
         return true
     }
 
@@ -743,13 +737,13 @@
         previewId,
         startInBackground,
         confirmRequestId,
-        zipPassword,
+        compressFields,
     }: {
         previewId: string | null
         startInBackground: boolean
         confirmRequestId: string | undefined
-        /** The zip's password as the gate saw it; `undefined` for an unprotected compress or any other op. */
-        zipPassword: string | undefined
+        /** The password (and 7z filename choice) as the gate saw them; empty for an unprotected compress or any other op. */
+        compressFields: ReturnType<CompressOptions['forConfirm']>
     }) {
         onConfirm({
             destination: targetPath,
@@ -761,8 +755,7 @@
             preKnownConflicts: conflicts.conflictNames,
             // Rename mode shows no toggle: a rename leaves nothing out, whatever the default.
             osJunkFiles: isRenameMode ? 'include' : osJunkFilesFor(skipOsJunkFiles),
-            // Only a compress the person ticked "Protect with a password" for.
-            ...(zipPassword !== undefined ? { compressPassword: zipPassword } : {}),
+            ...compressFields,
             ...(isRenameMode ? { newName: renameTarget.leaf } : {}),
             ...(activeOperationType === 'move' &&
             isRenameInPlace({ target: namedTarget, sourcePath: sourcePaths[0], sourceVolumeId })
@@ -890,7 +883,7 @@
                             onChange={(id: string) => {
                                 selectedVolumeId = id
                                 const root = volumes.find((v) => v.id === id)?.path ?? '/'
-                                editedPath = initialEditedPath(activeOperationType, root, root, sourcePaths, sourceFolderPath)
+                                editedPath = initialEditedPath(activeOperationType, root, root, sourcePaths, sourceFolderPath, compress.format)
                             }}
                         />
                     </div>
@@ -1054,18 +1047,18 @@
             </p>
         {/if}
 
-        <!-- Compression level + live estimated size: Compress mode only. The wrapper
-             owns the side inset for both children and gives the mode switch one
-             element to slide, so the dialog's height change reads as a reveal. -->
+        <!-- Compress mode only (`CompressSection.svelte`). The wrapper owns the side
+             inset and gives the mode switch one element to slide, so the dialog's
+             height change reads as a reveal. -->
         {#if activeOperationType === 'compress'}
             <div class="compress-extras" transition:slide={{ duration: isOpen ? revealMs : 0 }}>
-                <CompressEstimateLine estimate={scan.estimatedBytes} {isScanning} sourceIsLocal={sourceVolumeId === DEFAULT_VOLUME_ID} />
-                <CompressLevelControl />
-                <CompressEncryptionControl
-                    bind:enabled={compressProtect}
-                    bind:password={compressPassword}
-                    bind:confirm={compressPasswordConfirm}
-                    disabled={confirmPending}
+                <CompressSection
+                    {compress}
+                    locked={confirmPending}
+                    estimate={scan.estimatedBytes}
+                    {isScanning}
+                    sourceIsLocal={sourceVolumeId === DEFAULT_VOLUME_ID}
+                    onFormatChange={changeCompressFormat}
                     onSubmit={() => { confirmFromUser(); }}
                 />
             </div>

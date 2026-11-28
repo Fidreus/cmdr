@@ -476,17 +476,17 @@
   "@fileOperations.transferDialog.hardlinkNote": {
     "description": "Note explaining why the bytes a copy will write exceed the source's on-disk size: hardlinked files become separate copies on another drive. <written> renders the to-be-written size and <ondisk> renders the source's on-disk size, both as inline size widgets (no inner text to translate). 'hardlinked' is a filesystem term. The dash is an en dash."
   },
-  "fileOperations.transferDialog.compressLevelCaption": "Higher levels make a smaller zip but take longer to pack.",
+  "fileOperations.transferDialog.compressLevelCaption": "Higher levels make a smaller archive but take longer to pack.",
   "@fileOperations.transferDialog.compressLevelCaption": {
-    "description": "Caption under the compression-level slider shown in the Compress mode of the transfer dialog. Explains the tradeoff: a higher level packs a smaller zip but is slower. \"zip\" is a file format; do not translate it."
+    "description": "Caption under the compression-level slider shown in the Compress mode of the transfer dialog. Explains the tradeoff: a higher level packs a smaller archive (zip or 7z) but is slower. \"zip\" and \"7z\" are file formats; do not translate them."
   },
   "fileOperations.transferDialog.compressPassword.toggle": "Protect with a password",
   "@fileOperations.transferDialog.compressPassword.toggle": {
-    "description": "Label of the checkbox in the Compress mode of the transfer dialog. Ticking it reveals two password fields, and the new zip is then encrypted so it opens only with that password. Off by default. \"zip\" is a file format; do not translate it."
+    "description": "Label of the checkbox in the Compress mode of the transfer dialog. Ticking it reveals two password fields, and the new archive (zip or 7z) is then encrypted so it opens only with that password. Off by default. \"zip\" and \"7z\" are file formats; do not translate them."
   },
   "fileOperations.transferDialog.compressPassword.label": "Password",
   "@fileOperations.transferDialog.compressPassword.label": {
-    "description": "Placeholder text and accessible name of the first password field, shown after \"Protect with a password\" is ticked in the Compress mode of the transfer dialog. It holds the password the new zip will be locked with. One word."
+    "description": "Placeholder text and accessible name of the first password field, shown after \"Protect with a password\" is ticked in the Compress mode of the transfer dialog. It holds the password the new archive will be locked with. One word."
   },
   "fileOperations.transferDialog.compressPassword.confirmLabel": "Confirm password",
   "@fileOperations.transferDialog.compressPassword.confirmLabel": {
@@ -500,9 +500,22 @@
   "@fileOperations.transferDialog.compressPassword.info": {
     "description": "Tooltip next to the \"Protect with a password\" checkbox in the Compress mode of the transfer dialog. Sets expectations: the names of the files inside the zip are still readable, and the built-in macOS Finder and Windows Explorer can't open a password-protected (AES-encrypted) zip. \"Finder\", \"Windows Explorer\", \"7-Zip\", \"Keka\", \"The Unarchiver\", and \"Cmdr\" are product names; do not translate them. \"zip\" is a file format; do not translate it."
   },
-  "fileOperations.transferDialog.compressPassword.infoLabel": "About password-protected zips",
+  "fileOperations.transferDialog.compressPassword.info7z": "Filenames stay visible unless you encrypt them too. Finder and Windows Explorer can’t open 7z archives, but 7-Zip, Keka, The Unarchiver, and Cmdr can.",
+  "@fileOperations.transferDialog.compressPassword.info7z": {
+    "description": "Tooltip next to the \"Protect with a password\" checkbox in the Compress mode of the transfer dialog, shown instead of fileOperations.transferDialog.compressPassword.info when the 7z format is chosen. Sets expectations: the names of the files inside the 7z archive stay readable unless the person also ticks the \"Encrypt filenames\" checkbox (fileOperations.transferDialog.compressPassword.encryptFilenames), and the built-in macOS Finder and Windows Explorer can't open a 7z archive. \"Finder\", \"Windows Explorer\", \"7-Zip\", \"Keka\", \"The Unarchiver\", and \"Cmdr\" are product names; do not translate them. \"7z\" is a file format; do not translate it."
+  },
+  "fileOperations.transferDialog.compressPassword.encryptFilenames": "Encrypt filenames",
+  "@fileOperations.transferDialog.compressPassword.encryptFilenames": {
+    "description": "Label of a checkbox in the Compress mode of the transfer dialog, shown only when the 7z format is chosen and \"Protect with a password\" is ticked. Ticking it also hides the names of the files inside the new 7z archive, so nobody can even list its contents without the password. Off by default. \"7z\" is a file format; do not translate it. VERB phrase; \"filenames\" is one word."
+  },
+  "fileOperations.transferDialog.compressFormatAria": "Archive format",
+  "@fileOperations.transferDialog.compressFormatAria": {
+    "description": "Accessible name of the two-option segmented control in the Compress mode of the transfer dialog that picks the archive format: zip or 7z. Not shown on screen. The options themselves (\"zip\", \"7z\") are file formats and stay untranslated.",
+    "visibility": "screenReader"
+  },
+  "fileOperations.transferDialog.compressPassword.infoLabel": "About password-protected archives",
   "@fileOperations.transferDialog.compressPassword.infoLabel": {
-    "description": "Accessible name of the small info glyph beside the \"Protect with a password\" checkbox; it opens the tooltip fileOperations.transferDialog.compressPassword.info. The glyph shows no visible text. \"zip\" is a file format; do not translate it.",
+    "description": "Accessible name of the small info glyph beside the \"Protect with a password\" checkbox; it opens the tooltip fileOperations.transferDialog.compressPassword.info (or .info7z for a 7z archive). The glyph shows no visible text.",
     "visibility": "screenReader"
   },
   "fileOperations.transferDialog.estimatedSize": "Estimated size",
@@ -745,9 +758,9 @@
       "name": "the source folder or filename"
     }
   },
-  "fileOperations.transferDialog.pathErrorNotZip": "The archive name must end in “.zip”.",
-  "@fileOperations.transferDialog.pathErrorNotZip": {
-    "description": "Validation error under the destination-path field in the Compress dialog when the typed target filename doesn't end in the .zip extension. Cmdr only creates zip archives for now. “.zip” is the literal file extension: keep it exactly, and quote it with your language’s quotation marks."
+  "fileOperations.transferDialog.pathErrorNotArchive": "The archive name must end in “.zip” or “.7z”.",
+  "@fileOperations.transferDialog.pathErrorNotArchive": {
+    "description": "Validation error under the destination-path field in the Compress dialog when the typed target filename doesn't end in .zip or .7z. The ending decides the archive format, and Cmdr creates those two. “.zip” and “.7z” are the literal file extensions: keep them exactly, and quote them with your language’s quotation marks."
   },
   "fileOperations.transferDialog.confirmCopy": "Copy",
   "@fileOperations.transferDialog.confirmCopy": {

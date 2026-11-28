@@ -15,9 +15,10 @@ workspace = true
 # "This is a test build." Consumers turn it on through a dev-dependency, which
 # keeps it off in every shipped build. It publishes `test_fixtures` — the zip and
 # 7z builders — so the app's own archive tests build fixtures the same way this
-# crate's do instead of growing a second, drifting set. Building an encrypted 7z
-# fixture needs the ENCODER the shipped decode-only path omits, hence the
-# `sevenz-rust2/compress` forward.
+# crate's do instead of growing a second, drifting set. Building a 7z fixture
+# needs the ENCODER, which this crate's own lib never uses (Compress's fresh 7z
+# writer turns it on from `cmdr-operations`), hence the `sevenz-rust2/compress`
+# forward.
 testing = ["sevenz-rust2/compress"]
 # Exposes `fuzzing`, the entry point the `rar_headers` target in `fuzz/` (repo
 # root) drives: the RAR header parser and walk over raw bytes. Never enable in a
@@ -113,8 +114,8 @@ encoding_rs = "0.8.44"
 oem_cp = "2.1.2"
 # 7z: metadata-only index, then per-block streaming. LZMA/LZMA2 decode is built in
 # (via `lzma-rust2`); `bzip2`/`deflate`/`ppmd` add the other common 7z codecs.
-# `aes256` decrypts a password-protected 7z. `compress` (the encoders) stays off
-# except under the `testing` feature, which fixtures need.
+# `aes256` decrypts a password-protected 7z. This crate reads 7z only; the
+# encoder (`compress`) is `cmdr-operations`' fresh 7z writer's, and fixtures'.
 sevenz-rust2 = { version = "0.27.0", default-features = false, features = [
   "aes256",
   "bzip2",
@@ -158,8 +159,7 @@ sevenz-rust2 = { version = "0.27.0", default-features = false, features = ["comp
 
 [dev-dependencies]
 # Depending on ourselves turns the `testing` feature on for every DEV target and
-# leaves it off for the lib, so a shipped build carries no fixture builders and no
-# 7z encoder.
+# leaves it off for the lib, so a shipped build carries no fixture builders.
 cmdr-archive = { path = ".", features = ["testing", "fuzzing"] }
 # `wait_until_async`, for the FSEvents-driven watch tests.
 cmdr-fs = { path = "../cmdr-fs", features = ["testing"] }

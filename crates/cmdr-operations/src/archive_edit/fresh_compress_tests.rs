@@ -8,6 +8,7 @@ use std::ops::ControlFlow;
 use super::*;
 use crate::archive_edit::fresh_pipeline::produce_into;
 use crate::archive_edit::fresh_plan::{FreshPlan, PlannedEntry, PlannedSource};
+use crate::archive_edit::fresh_validate::ReadBack;
 use crate::archive_edit::fresh_zip::{FreshZipCancellation, FreshZipProgressObserver};
 use crate::event_sinks::CollectorEventSink;
 use crate::testing::TestOperations;
@@ -845,9 +846,16 @@ async fn validation_rejects_byte_count_drift_before_parsing() {
         .expect("create stage");
 
     assert!(
-        validate_stage(&volume, Path::new("archive.zip"), 9, 8, &ExpectedIndex::of_names([]))
-            .await
-            .is_err()
+        validate_stage(
+            &volume,
+            Path::new("archive.zip"),
+            9,
+            8,
+            &ExpectedIndex::of_names([]),
+            ReadBack::ZIP
+        )
+        .await
+        .is_err()
     );
 }
 
@@ -867,7 +875,8 @@ async fn validation_rejects_corrupt_zip_bytes_even_when_counts_agree() {
             Path::new("archive.zip"),
             size,
             size,
-            &ExpectedIndex::of_names([])
+            &ExpectedIndex::of_names([]),
+            ReadBack::ZIP,
         )
         .await
         .is_err()

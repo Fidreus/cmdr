@@ -3,7 +3,7 @@
 //! own reader, and refuses a wrong one or none.
 
 use super::test_support::*;
-use crate::types::{ArchivePassword, CompressEncryption, CompressSettings};
+use crate::types::{ArchivePassword, CompressEncryption, CompressFormat, CompressSettings};
 use cmdr_archive::{ArchiveError, ArchiveFormat, ArchiveIndex, BytesSource};
 use cmdr_fs::os_junk_files::OsJunkFiles;
 use cmdr_fs::rt::Runtime;
@@ -12,9 +12,11 @@ const PASSWORD: &str = "test-password-12345678";
 
 fn encrypted(level: Option<i64>) -> CompressSettings {
     CompressSettings {
+        format: CompressFormat::Zip,
         level,
         encryption: Some(CompressEncryption {
             password: ArchivePassword::new(PASSWORD.into()).expect("non-empty"),
+            encrypt_filenames: false,
         }),
     }
 }

@@ -473,10 +473,6 @@
   "@fileOperations.transferDialog.pathErrorAlreadyThere": {
     "sourceHash": "1bf762e"
   },
-  "fileOperations.transferDialog.pathErrorNotZip": "Název archivu musí končit na „.zip“.",
-  "@fileOperations.transferDialog.pathErrorNotZip": {
-    "sourceHash": "7700864"
-  },
   "fileOperations.transferDialog.confirmCopy": "Kopírovat",
   "@fileOperations.transferDialog.confirmCopy": {
     "sourceHash": "e21f935"
