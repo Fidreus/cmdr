@@ -60,6 +60,7 @@ vi.mock('#lib/error-reporter/breadcrumbs.js', () => ({ recordBreadcrumb: vi.fn()
 
 import CompressEstimateLine from './CompressEstimateLine.svelte'
 import CompressLevelControl from './CompressLevelControl.svelte'
+import CompressEncryptionControl from './CompressEncryptionControl.svelte'
 import DirectionIndicator from './DirectionIndicator.svelte'
 import FallbackErrorContent from './FallbackErrorContent.svelte'
 import ScanPhaseBody from './ScanPhaseBody.svelte'
@@ -139,6 +140,35 @@ describe('CompressLevelControl a11y', () => {
   it('has no a11y violations', async () => {
     const target = container()
     mount(CompressLevelControl, { target })
+    await tick()
+    await expectNoA11yViolations(target)
+  })
+})
+
+/**
+ * Tier 3 a11y tests for `CompressEncryptionControl.svelte`.
+ *
+ * The "Protect with a password" box, then (ticked) two masked fields with a reveal
+ * toggle, and a mismatch hint once the two differ.
+ */
+describe('CompressEncryptionControl a11y', () => {
+  it('has no a11y violations unticked', async () => {
+    const target = container()
+    mount(CompressEncryptionControl, { target })
+    await tick()
+    await expectNoA11yViolations(target)
+  })
+
+  it('has no a11y violations ticked, with matching passwords', async () => {
+    const target = container()
+    mount(CompressEncryptionControl, { target, props: { enabled: true, password: 'test-pass', confirm: 'test-pass' } })
+    await tick()
+    await expectNoA11yViolations(target)
+  })
+
+  it('has no a11y violations ticked, with the mismatch hint showing', async () => {
+    const target = container()
+    mount(CompressEncryptionControl, { target, props: { enabled: true, password: 'test-pass', confirm: 'test-pas' } })
     await tick()
     await expectNoA11yViolations(target)
   })

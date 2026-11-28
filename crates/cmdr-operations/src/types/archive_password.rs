@@ -67,17 +67,19 @@ pub struct CompressEncryption {
 }
 
 /// What a fresh compress writes with, beyond its sources and destination.
+// DEFAULT-OK: no level is level six and no encryption is a plain archive, exactly
+// what a compress without these settings writes; it claims nothing about a disk.
 #[derive(Debug, Clone, Default)]
-pub struct CompressSettings {
+pub(crate) struct CompressSettings {
     /// Deflate level (1..=9); `None` is level six.
-    pub level: Option<i64>,
+    pub(crate) level: Option<i64>,
     /// `None` writes an unencrypted archive.
-    pub encryption: Option<CompressEncryption>,
+    pub(crate) encryption: Option<CompressEncryption>,
 }
 
 impl CompressSettings {
     /// The password the producer encrypts with, if any.
-    pub fn password(&self) -> Option<&ArchivePassword> {
+    pub(crate) fn password(&self) -> Option<&ArchivePassword> {
         self.encryption.as_ref().map(|encryption| &encryption.password)
     }
 }

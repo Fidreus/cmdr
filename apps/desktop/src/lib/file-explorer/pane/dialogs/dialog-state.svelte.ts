@@ -95,9 +95,19 @@ const log = getAppLogger('fileExplorer')
  * the old pre-flight's list is stale, and the backend finds conflicts itself
  * without one. `mcpRequestId` and `initiator`: the click is the user's, and an
  * MCP round-trip that already got its answer mustn't get a second one.
+ *
+ * `null` for a password-protected compress: the password is never kept for a
+ * second run, and a retry without it would quietly write an UNPROTECTED zip. So
+ * the error dialog offers no Retry; the person starts it again and types it again.
  */
-export function retryPropsFrom(props: TransferProgressPropsData): TransferProgressPropsData {
+export function retryPropsFrom(props: TransferProgressPropsData): TransferProgressPropsData | null {
+  if (holdsCompressPassword(props)) return null
   return { ...props, previewId: null, preKnownConflicts: undefined, mcpRequestId: undefined, initiator: 'user' }
+}
+
+/** Whether `props` is a compress that carries a zip password (which no re-dispatch may take along). */
+function holdsCompressPassword(props: TransferProgressPropsData): boolean {
+  return props.operationType === 'compress' && props.compressPassword !== undefined
 }
 
 export function createDialogState(deps: DialogStateDeps) {
@@ -447,6 +457,18 @@ export function createDialogState(deps: DialogStateDeps) {
     error: ArchiveNeedsPasswordError,
     operationId: string | null,
   ): void {
+    // The prompt's submit re-dispatches from `props`, which would mean keeping the zip's
+    // password for it. A protected compress is never re-dispatched: say what stopped it,
+    // with no Retry, and the person starts it again.
+    if (holdsCompressPassword(props)) {
+      log.info('{op} in the background needs an archive password; not re-dispatching a protected compress', {
+        op: transferOpLabel(props.operationType),
+      })
+      whenDialogsClear.run(() => {
+        openTransferError(props.operationType, error, operationId, null)
+      })
+      return
+    }
     const askedNow = whenDialogsClear.run(() => {
       transferProgressProps = props
       unlockFlow.promptForTransfer({
@@ -722,6 +744,7 @@ export function createDialogState(deps: DialogStateDeps) {
       operationType,
       preKnownConflicts,
       osJunkFiles,
+      compressPassword,
       newName,
       renameInPlace,
       startInBackground,
@@ -755,6 +778,8 @@ export function createDialogState(deps: DialogStateDeps) {
         conflictResolution,
         preKnownConflicts,
         osJunkFiles,
+        // Only a compress the person protected carries one (absent key otherwise).
+        ...(operationType === 'compress' && compressPassword ? { compressPassword } : {}),
         fileCount: transferDialogProps.fileCount,
         folderCount: transferDialogProps.folderCount,
         mcpRequestId,
@@ -941,7 +966,14 @@ export function createDialogState(deps: DialogStateDeps) {
       // error dialog and prompt instead. Birth context stays alive (only the
       // progress dialog unmounts) so an unlock can re-dispatch the same op and a
       // cancel can settle through the normal refresh/selection paths.
-      if (error.type === 'archive_needs_password' && transferProgressProps) {
+      // Not for a protected compress: the prompt's submit would re-dispatch from the
+      // slot, so it would have to keep the zip's password. It falls through to the
+      // error dialog instead, which offers no Retry (`retryPropsFrom`).
+      if (
+        error.type === 'archive_needs_password' &&
+        transferProgressProps &&
+        !holdsCompressPassword(transferProgressProps)
+      ) {
         unlockFlow.promptForTransfer({
           operationType: op,
           parentVolumeId: transferProgressProps.sourceVolumeId,

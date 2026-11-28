@@ -1395,12 +1395,12 @@ the optional seams), what each seam's contract is, and where Cmdr answers it: `s
 
 ## The public surface is capped
 
-`index-crate-isolation` holds this crate to 92 root promises, 60 `Operations` methods, one public module (`host`), and
+`index-crate-isolation` holds this crate to 93 root promises, 60 `Operations` methods, one public module (`host`), and
 25 public items inside it (`scripts/check/checks/index-crate-isolation-ceilings.go`). The numbers are exactly what the
 crate exposes, measured with no headroom, so an addition has to be argued for. Everything counted exists for a named
 caller.
 
-Root promises (92), by who needs them:
+Root promises (93), by who needs them:
 
 - **The handle** (3): `Operations`, `OperationsBuilder` (from `Operations::builder`), and `AlreadyClaimed` (a second
   `claim_ledger`'s refusal).
@@ -1431,7 +1431,7 @@ Root promises (92), by who needs them:
   name refuses while the model can still fix the call. The alternative was a second copy of the rules app-side, which is
   how a proposal and the start would come to disagree; the function itself is an associated fn on the already-public
   `TransferLeaves`, so it costs no promise.
-- **The wire vocabulary** (43): the payloads, configs, and typed outcomes from `types` that cross IPC unchanged
+- **The wire vocabulary** (44): the payloads, configs, and typed outcomes from `types` that cross IPC unchanged
   (`WriteOperationConfig`, `VolumeCopyConfig`, `WriteOperationError`, the `Write*Event` and `ScanPreview*Event`
   payloads, `ConflictResolution`, `LifecycleStatus`, `OperationStatus`, …). The Locked-items question added three (its
   event, `LockedSourcesAnswer`, and `LockedSourcesAnswerOutcome`), the same shape as the sources-gone question's.
@@ -1441,8 +1441,10 @@ Root promises (92), by who needs them:
   (#528). `TransferLeaves` is the type of both transfer configs' `leaves` field: on the wire it's the single
   `destinationName`, and the per-source map only Rust builds (the agent's approval bridge, and the app's SMB and MTP
   filing cells) needs its constructor named. `HomeFolderAction` is `check_home_folder_guard`'s argument (the home-folder
-  guard below). `ipc.rs` registers them; `bindings.ts` is generated from them, so none can go private without the
-  frontend losing a type.
+  guard below). `CompressEncryption` is `compress_files`' own argument, beside its config rather than in it: the config
+  is `Debug` and rides retry recipes, and this carries a password (its `ArchivePassword` has a redacting `Debug` and no
+  `Serialize`, and is reachable only through the field, so it costs no promise). `ipc.rs` registers them; `bindings.ts`
+  is generated from them, so none can go private without the frontend losing a type.
 - **`host`** (1): the public module below.
 
 `Operations` methods (60), grouped by caller below. The two `testing`-gated ones (`render_live_transfer_dump` and

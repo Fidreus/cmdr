@@ -27,6 +27,8 @@
         type ConflictPolicySource,
     } from './remembered-conflict-policy'
     import CompressLevelControl from './CompressLevelControl.svelte'
+    import CompressEncryptionControl from './CompressEncryptionControl.svelte'
+    import { compressPasswordForConfirm, compressPasswordProblem } from './compress-password'
     import TransferConflictsSection from './TransferConflictsSection.svelte'
     import CompressEstimateLine from './CompressEstimateLine.svelte'
     import S3CostLine from '../S3CostLine.svelte'
@@ -293,6 +295,30 @@
         selectedVolumeId = volumeId
         activeOperationType = nextOperationType
         editedPath = nextPath
+        // Leaving Compress drops the password section with its secret: it never lingers
+        // behind a Copy or Move it doesn't apply to.
+        if (nextOperationType !== 'compress') resetCompressPassword()
+    }
+
+    // The zip's password, held ONLY here (never a setting, store, log line, or the MCP
+    // mirror) until the one confirm payload carries it away.
+    let compressProtect = $state(false)
+    let compressPassword = $state('')
+    let compressPasswordConfirm = $state('')
+    const compressInput = $derived({
+        enabled: compressProtect,
+        password: compressPassword,
+        confirm: compressPasswordConfirm,
+    })
+    /** A ticked box with no password, or two that differ, holds every route to a confirm. */
+    const compressPasswordBlocksConfirm = $derived(
+        activeOperationType === 'compress' && compressPasswordProblem(compressInput) !== null,
+    )
+
+    function resetCompressPassword() {
+        compressProtect = false
+        compressPassword = ''
+        compressPasswordConfirm = ''
     }
 
     // Deep scan-preview orchestration (Size bar + file/dir tallies). The factory
@@ -675,7 +701,9 @@
     }: ConfirmOptions = {}): Promise<boolean> {
         // A refused source can't be read, so there's nothing to confirm. A confirm that
         // beats the refusal (MCP `dialog_confirm`) reaches the backend, which refuses it typed.
-        if (pathError || scan.sourceRefusal || confirmed) return false
+        // The password gate is here, not only on the buttons, so an MCP `dialog_confirm` can't
+        // start a compress the person asked to protect with nothing (or a typo) as the password.
+        if (pathError || scan.sourceRefusal || confirmed || compressPasswordBlocksConfirm) return false
         confirmed = true
         confirmPending = true
         // Same-volume move: dispatch IMMEDIATELY. No deep scan ever ran (the
@@ -717,6 +745,7 @@
         startInBackground: boolean
         confirmRequestId: string | undefined
     }) {
+        const zipPassword = compressPasswordForConfirm(compressInput, activeOperationType === 'compress')
         onConfirm({
             destination: targetPath,
             destinationName: namedTarget?.name,
@@ -727,6 +756,8 @@
             preKnownConflicts: conflicts.conflictNames,
             // Rename mode shows no toggle: a rename leaves nothing out, whatever the default.
             osJunkFiles: isRenameMode ? 'include' : osJunkFilesFor(skipOsJunkFiles),
+            // Only a compress the person ticked "Protect with a password" for.
+            ...(zipPassword !== undefined ? { compressPassword: zipPassword } : {}),
             ...(isRenameMode ? { newName: renameTarget.leaf } : {}),
             ...(activeOperationType === 'move' &&
             isRenameInPlace({ target: namedTarget, sourcePath: sourcePaths[0], sourceVolumeId })
@@ -1025,6 +1056,12 @@
             <div class="compress-extras" transition:slide={{ duration: isOpen ? revealMs : 0 }}>
                 <CompressEstimateLine estimate={scan.estimatedBytes} {isScanning} sourceIsLocal={sourceVolumeId === DEFAULT_VOLUME_ID} />
                 <CompressLevelControl />
+                <CompressEncryptionControl
+                    bind:enabled={compressProtect}
+                    bind:password={compressPassword}
+                    bind:confirm={compressPasswordConfirm}
+                    onSubmit={() => { confirmFromUser(); }}
+                />
             </div>
         {/if}
 
@@ -1072,9 +1109,9 @@
              accessible name exactly `confirmLabel` and needs no new catalog string. -->
         <StartInBackgroundButton
             onclick={() => { confirmFromUser({ startInBackground: true }); }}
-            disabled={!!pathError || !!targetRefusal || !!scan.sourceRefusal || confirmPending}
+            disabled={!!pathError || !!targetRefusal || !!scan.sourceRefusal || compressPasswordBlocksConfirm || confirmPending}
         />
-        <Button variant="primary" isDefault onclick={() => { confirmFromUser(); }} disabled={!!pathError || !!targetRefusal || !!scan.sourceRefusal || confirmPending}>
+        <Button variant="primary" isDefault onclick={() => { confirmFromUser(); }} disabled={!!pathError || !!targetRefusal || !!scan.sourceRefusal || compressPasswordBlocksConfirm || confirmPending}>
             <span class="confirm-content">
                 {#if confirmPending}
                     <Spinner size="sm" />

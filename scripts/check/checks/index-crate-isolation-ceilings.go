@@ -571,6 +571,12 @@ var surfaceGuardedCrates = []struct {
 		// the SAME resolver, or a share's `CON` reads fine in the field and is
 		// refused on Enter. No existing verb answers it without starting something.
 		//
+		// Raised to 93 root promises on 2026-11-28 for `CompressEncryption`, the
+		// password a fresh zip is encrypted with (#1556). It is `compress_files`'
+		// own argument, ❌ never a `VolumeCopyConfig` field: that config is `Debug`,
+		// cloned into retry recipes, and shared with copy and move. Its
+		// `ArchivePassword` is reachable only through the field, so it adds nothing.
+		//
 		// Raised to 92 root promises on 2026-11-27 for `SourceUnread`, the typed reason
 		// `SourceFingerprint::read_local` / `read_remote` give for a source with no
 		// fingerprint (gone vs. unreadable, #1524). The approval preflight words a batch
@@ -617,7 +623,7 @@ var surfaceGuardedCrates = []struct {
 		Name:       "cmdr-operations",
 		HandleType: "Operations",
 		Ceilings: surfaceCeilings{
-			RootPromises:   92,
+			RootPromises:   93,
 			HandleMethods:  60,
 			PublicModules:  1,
 			SubsystemItems: 25,

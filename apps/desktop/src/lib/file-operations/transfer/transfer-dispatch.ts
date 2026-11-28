@@ -61,6 +61,10 @@ export interface TransferDispatchConfig {
   osJunkFiles?: OsJunkFiles
   /** Copy only: `proceed` when the person chose "Copy anyway" after a space shortfall. */
   spaceShortfall?: SpaceShortfall
+  /** Compress only: the password the new zip is locked with; absent means unencrypted.
+   *  ❌ Never logged, stored, or copied into retry props (`retryPropsFrom`). It's read
+   *  once, here, and handed to the IPC call. */
+  compressPassword?: string
   /** Per-item sizes for trash progress (from scan or drive index). */
   itemSizes?: number[]
   /** Who triggered this operation: `user` for a person's own action, `aiClient` or `agent` for a
@@ -342,6 +346,7 @@ function dispatchCompress(
       compressionLevel,
       osJunkFiles,
     },
+    config.compressPassword ? { password: config.compressPassword } : null,
     config.initiator,
   )
 }

@@ -625,6 +625,23 @@ copy/move:
   The slide duration is 0 under `prefers-reduced-motion` and 0 before the first paint, so opening straight into Compress
   doesn't animate.
 
+- **"Protect with a password" is an off-by-default AES zip, and its password never outlives the confirm path**
+  (`CompressEncryptionControl.svelte`, below the level slider). The values (`compressProtect`, `compressPassword`,
+  `compressPasswordConfirm`) are `TransferDialog` state ONLY: not a setting, not a store, not the MCP dialog mirror.
+  `compress-password.ts` holds the pure rules. Ticking shows two `type="password"` fields
+  (`autocomplete="new-password"`, one shared reveal toggle) and an info tip (filenames stay visible; Finder and Windows
+  Explorer can't open AES zips). Unticking, or switching to Copy or Move, clears both. A confirm is held by an empty or
+  mismatched password at ALL THREE gates: the primary button, `StartInBackgroundButton`, and `handleConfirm` itself (so
+  MCP `dialog_confirm` answers `notStarted`); Enter in a field is claimed like the path box's. The password rides ONE
+  path: confirm payload (`TransferConfirmPayload.compressPassword`, compress only) → `handleTransferConfirm` →
+  `TransferProgressPropsData` → `DialogManager` → `TransferProgressDialog` → `TransferDispatchConfig` →
+  `dispatchCompress`, which passes `{ password }` (or `null`) as `compressFiles`'s `encryption`. **A protected compress
+  gets NO Retry**: a retry without the password would quietly write an UNPROTECTED zip, and keeping it for one would
+  copy it into a second slot. So `retryPropsFrom` returns `null` for it (the error dialog then offers no Retry, nor
+  "Copy anyway"), and the archive-password prompt, whose submit re-dispatches from the birth slot, is skipped for it too
+  (the stop shows as an ordinary error). The birth slot is nulled on cancel, completion, and error as for any operation.
+  Pinned by `dialog-state.compress-password.svelte.test.ts` and `TransferDialog.compress-password.test.ts`.
+
 ### Rename mode (F2 on a big S3 folder)
 
 `TransferDialogPropsData.newName` turns the Move dialog into a rename confirmation (`rename/DETAILS.md` § "A rename that
