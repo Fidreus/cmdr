@@ -65,8 +65,9 @@ fn write_bundle(dir: &TestDir) -> PathBuf {
 fn use_unsupported_compression_method(bytes: &mut [u8]) {
     const LOCAL_HEADER: &[u8] = b"PK\x03\x04";
     const CENTRAL_HEADER: &[u8] = b"PK\x01\x02";
-    // ZIP method 98 is PPMd, which this reader does not decode.
-    const UNSUPPORTED_METHOD: [u8; 2] = 98u16.to_le_bytes();
+    // ZIP method 97 is WavPack, which the vendored `rc-zip` doesn't decode
+    // (`vendor/rc-zip/CMDR-PATCH.md` lists the methods it does).
+    const UNSUPPORTED_METHOD: [u8; 2] = 97u16.to_le_bytes();
 
     let local = bytes
         .windows(LOCAL_HEADER.len())
