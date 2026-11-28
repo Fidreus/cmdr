@@ -3056,7 +3056,7 @@ export type MessageKey =
   | 'fileOperations.sourcesGone.nothingLeftToast'
   | 'fileOperations.sourcesGone.title'
   | 'fileOperations.transferDialog.checkingConflicts'
-  | 'fileOperations.transferDialog.compressFormatAria'
+  | 'fileOperations.transferDialog.compressFormatLabel'
   | 'fileOperations.transferDialog.compressLevelCaption'
   | 'fileOperations.transferDialog.compressPassword.confirmLabel'
   | 'fileOperations.transferDialog.compressPassword.encryptFilenames'

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { compressEncryptionForConfirm } from './compress-password'
+import { compressEncryptionForConfirm, compressPasswordProblem } from './compress-password'
 
 const ready = {
   enabled: true,
@@ -29,5 +29,19 @@ describe('compressEncryptionForConfirm', () => {
     expect(compressEncryptionForConfirm({ ...ready, enabled: false }, true)).toBeNull()
     expect(compressEncryptionForConfirm({ ...ready, confirm: 'other' }, true)).toBeNull()
     expect(compressEncryptionForConfirm(ready, false)).toBeNull()
+  })
+})
+
+describe('compressPasswordProblem', () => {
+  it('asks for the password typed twice while it is hidden', () => {
+    expect(compressPasswordProblem({ enabled: true, password: 'one', confirm: 'two' })).toBe('mismatch')
+  })
+
+  it('needs no confirmation while the password is shown', () => {
+    expect(compressPasswordProblem({ enabled: true, password: 'one', confirm: '', revealed: true })).toBeNull()
+  })
+
+  it('still needs a password while it is shown', () => {
+    expect(compressPasswordProblem({ enabled: true, password: '', confirm: '', revealed: true })).toBe('empty')
   })
 })

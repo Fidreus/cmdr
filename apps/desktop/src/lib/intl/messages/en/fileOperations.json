@@ -508,10 +508,9 @@
   "@fileOperations.transferDialog.compressPassword.encryptFilenames": {
     "description": "Label of a checkbox in the Compress mode of the transfer dialog, shown only when the 7z format is chosen and \"Protect with a password\" is ticked. Ticking it also hides the names of the files inside the new 7z archive, so nobody can even list its contents without the password. Off by default. \"7z\" is a file format; do not translate it. VERB phrase; \"filenames\" is one word."
   },
-  "fileOperations.transferDialog.compressFormatAria": "Archive format",
-  "@fileOperations.transferDialog.compressFormatAria": {
-    "description": "Accessible name of the two-option segmented control in the Compress mode of the transfer dialog that picks the archive format: zip or 7z. Not shown on screen. The options themselves (\"zip\", \"7z\") are file formats and stay untranslated.",
-    "visibility": "screenReader"
+  "fileOperations.transferDialog.compressFormatLabel": "Format",
+  "@fileOperations.transferDialog.compressFormatLabel": {
+    "description": "Label shown to the left of the small zip / 7z segmented control in the Compress mode of the transfer dialog, and that control's accessible name. It picks the archive format of the new file. The options themselves (\"zip\", \"7z\") are file formats and stay untranslated. One short word."
   },
   "fileOperations.transferDialog.compressPassword.infoLabel": "About password-protected archives",
   "@fileOperations.transferDialog.compressPassword.infoLabel": {

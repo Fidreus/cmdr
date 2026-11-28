@@ -16,6 +16,7 @@ interface Values {
   enabled: boolean
   password: string
   confirm: string
+  revealed?: boolean
 }
 
 const cleanups: (() => void)[] = []
@@ -48,6 +49,12 @@ function mountControl(initial: Partial<Values> = {}, onSubmit?: () => void) {
       },
       set confirm(v: string) {
         values.confirm = v
+      },
+      get revealed() {
+        return values.revealed ?? false
+      },
+      set revealed(v: boolean) {
+        values.revealed = v
       },
       onSubmit,
     },
@@ -123,8 +130,8 @@ describe('CompressEncryptionControl', () => {
     expect(target.querySelector('.mismatch')).toBeNull()
   })
 
-  it('the reveal toggle shows and hides both fields together', async () => {
-    const { target } = mountControl({ enabled: true, password: 'a', confirm: 'a' })
+  it('showing the password drops the confirmation field, and hiding it asks for one afresh', async () => {
+    const { target, values } = mountControl({ enabled: true, password: 'a', confirm: 'a' })
     await tick()
     const toggle = target.querySelector<HTMLButtonElement>('button.reveal-toggle')
     if (!toggle) throw new Error('reveal toggle not rendered')
@@ -132,12 +139,23 @@ describe('CompressEncryptionControl', () => {
 
     toggle.click()
     await tick()
-    expect(fields(target).map((f) => f.type)).toEqual(['text', 'text'])
+    // A visible password needs no second typing: one field, as plain text.
+    expect(fields(target).map((f) => f.type)).toEqual(['text'])
     expect(target.querySelector('button.reveal-toggle')?.getAttribute('aria-label')).toBe('Hide value')
+    expect(values.confirm).toBe('')
+    expect(values.revealed).toBe(true)
 
     target.querySelector<HTMLButtonElement>('button.reveal-toggle')?.click()
     await tick()
     expect(fields(target).map((f) => f.type)).toEqual(['password', 'password'])
+    expect(fields(target)[1].value).toBe('')
+    expect(values.revealed).toBe(false)
+  })
+
+  it('shows no mismatch hint while the password is shown', async () => {
+    const { target } = mountControl({ enabled: true, password: 'one', confirm: 'two', revealed: true })
+    await tick()
+    expect(target.querySelector('.mismatch')).toBeNull()
   })
 
   it('unticking clears both fields and masks them again', async () => {
@@ -148,7 +166,7 @@ describe('CompressEncryptionControl', () => {
 
     await tickBox(target)
 
-    expect(values).toEqual({ enabled: false, password: '', confirm: '' })
+    expect(values).toMatchObject({ enabled: false, password: '', confirm: '' })
     expect(fields(target)).toHaveLength(0)
 
     await tickBox(target)

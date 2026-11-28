@@ -16,6 +16,8 @@ export class CompressOptions {
   protect = $state(false)
   password = $state('')
   confirm = $state('')
+  /** The password shows as plain text, which stands in for typing it twice. */
+  revealed = $state(false)
   /** A 7z's header encryption (hides the filenames). Not a secret, but it rides the password's path. */
   encryptFilenames = $state(false)
 
@@ -23,11 +25,12 @@ export class CompressOptions {
     enabled: this.protect,
     password: this.password,
     confirm: this.confirm,
+    revealed: this.revealed,
     format: this.format,
     encryptFilenames: this.encryptFilenames,
   })
 
-  /** A ticked box with no password, or two that differ, holds every route to a confirm. */
+  /** A ticked box with no password, or a hidden one not typed the same twice, holds every route to a confirm. */
   readonly blocksConfirm = $derived(compressPasswordProblem(this.input) !== null)
 
   /** A zip has no header to encrypt, so the box can't linger, hidden, to be carried later. */
@@ -41,6 +44,7 @@ export class CompressOptions {
     this.protect = false
     this.password = ''
     this.confirm = ''
+    this.revealed = false
     this.encryptFilenames = false
   }
 

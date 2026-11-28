@@ -126,6 +126,23 @@ describe('TransferDialog: protect a compress with a password', () => {
     expect(onConfirm.mock.calls[0][0]).toMatchObject({ operationType: 'compress', compressPassword: SECRET })
   })
 
+  it('with the password shown, one field is enough to confirm', async () => {
+    const onConfirm = vi.fn<ConfirmFn>()
+    const target = await mountCompress({ onConfirm })
+    await tickProtect(target)
+    const reveal = target.querySelector<HTMLButtonElement>('.compress-encryption button.reveal-toggle')
+    if (!reveal) throw new Error('reveal toggle not rendered')
+    reveal.click()
+    await flushMicrotasks()
+    expect(passwordFields(target)).toHaveLength(1)
+    await typeInto(passwordFields(target)[0], SECRET)
+
+    expect(confirmButton(target).disabled).toBe(false)
+    confirmButton(target).click()
+    await flushMicrotasks()
+    expect(onConfirm.mock.calls[0][0]).toMatchObject({ compressPassword: SECRET })
+  })
+
   it('takes the password when the gate passes, so an edit while the confirm awaits the scan never drops it', async () => {
     let releaseScan: (value: { previewId: string }) => void = () => {}
     startScanPreviewMock.mockImplementationOnce(
