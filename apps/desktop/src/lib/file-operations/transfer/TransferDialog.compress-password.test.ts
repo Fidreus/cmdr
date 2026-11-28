@@ -19,6 +19,7 @@ import {
   settleExistsCheck,
   startScanPreviewMock,
   type ConfirmFn,
+  openCompressOptions,
 } from './test-transfer-dialog-harness'
 
 const SECRET = 'correct horse battery staple'
@@ -30,6 +31,7 @@ async function mountCompress(opts: {
   const target = mountDialog({ operationType: 'compress', ...opts })
   await settleExistsCheck()
   await flushMicrotasks()
+  await openCompressOptions(target)
   return target
 }
 

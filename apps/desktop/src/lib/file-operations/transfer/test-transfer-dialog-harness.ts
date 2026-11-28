@@ -322,6 +322,15 @@ export function clickToggle(target: HTMLElement, label: 'Copy' | 'Move' | 'zip' 
   btn.click()
 }
 
+/** Folds out the Compress mode's "Options" (format, level, password); a no-op when already open. */
+export async function openCompressOptions(target: HTMLElement): Promise<void> {
+  const toggle = target.querySelector<HTMLButtonElement>('.options-row button[aria-expanded="false"]')
+  if (toggle) {
+    toggle.click()
+    await tick()
+  }
+}
+
 export function pathInput(target: HTMLElement): HTMLInputElement {
   const input = target.querySelector<HTMLInputElement>('input[aria-label="Destination path"]')
   if (!input) throw new Error('path input not found')

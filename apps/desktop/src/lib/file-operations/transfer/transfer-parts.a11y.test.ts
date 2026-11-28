@@ -191,9 +191,9 @@ describe('CompressEncryptionControl a11y', () => {
 /**
  * Tier 3 a11y tests for `CompressSection.svelte`.
  *
- * The whole Compress block: the "Format" row (label plus a compact zip / 7z
- * segmented control), the estimate (zip only), the level, and the password section,
- * here ticked for a 7z with the password shown (one field, no confirmation).
+ * The whole Compress block: the estimate (zip only) and the "Options" disclosure,
+ * folded (toggle plus summary) and open (the "Format" row, the level, and the
+ * password section, here ticked for a 7z with the password shown).
  */
 describe('CompressSection a11y', () => {
   beforeEach(() => {
@@ -206,10 +206,11 @@ describe('CompressSection a11y', () => {
     })
   })
 
-  it('has no a11y violations for a zip and for a protected 7z with the password shown', async () => {
-    for (const format of ['zip', '7z'] as const) {
+  it('has no a11y violations folded, for a zip, and for a protected 7z with the password shown', async () => {
+    for (const format of ['folded', 'zip', '7z'] as const) {
       const compress = new CompressOptions()
-      compress.setFormat(format)
+      compress.expanded = format !== 'folded'
+      compress.setFormat(format === '7z' ? '7z' : 'zip')
       compress.protect = format === '7z'
       compress.revealed = true
       compress.password = 'test-pass'

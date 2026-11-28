@@ -15,6 +15,7 @@ import {
   pathInput,
   settleExistsCheck,
   type ConfirmFn,
+  openCompressOptions,
 } from './test-transfer-dialog-harness'
 
 const SECRET = 'test-password-1'
@@ -23,6 +24,7 @@ async function mountCompress(onConfirm?: ConfirmFn): Promise<HTMLElement> {
   const target = mountDialog({ operationType: 'compress', onConfirm })
   await settleExistsCheck()
   await flushMicrotasks()
+  await openCompressOptions(target)
   return target
 }
 
@@ -255,5 +257,78 @@ describe('TransferDialog: encrypt filenames', () => {
     releaseScan({ previewId: 'preview-1' })
     await flushMicrotasks()
     expect(onConfirm.mock.calls[0][0]).toMatchObject({ compressPassword: SECRET, compressEncryptFilenames: true })
+  })
+})
+
+function optionsToggle(target: HTMLElement): HTMLButtonElement {
+  const toggle = target.querySelector<HTMLButtonElement>('.options-row button')
+  if (!toggle) throw new Error('options toggle not rendered')
+  return toggle
+}
+
+function summary(target: HTMLElement): string | undefined {
+  return target.querySelector('.options-summary')?.textContent.trim()
+}
+
+async function toggleOptions(target: HTMLElement): Promise<void> {
+  optionsToggle(target).click()
+  await tick()
+  await flushMicrotasks()
+}
+
+describe('TransferDialog: the folded “Options”', () => {
+  it('folds format, level, and password away by default, with a summary of what is chosen', async () => {
+    const target = mountDialog({ operationType: 'compress' })
+    await settleExistsCheck()
+    await flushMicrotasks()
+
+    expect(optionsToggle(target).getAttribute('aria-expanded')).toBe('false')
+    expect(formatItems(target)).toHaveLength(0)
+    expect(checkboxes(target)).toHaveLength(0)
+    expect(target.querySelector('.compress-level')).toBeNull()
+    expect(summary(target)).toMatch(/^zip · level \d$/)
+
+    await toggleOptions(target)
+    expect(optionsToggle(target).getAttribute('aria-expanded')).toBe('true')
+    expect(formatItems(target)).toHaveLength(2)
+    expect(summary(target)).toBeUndefined()
+  })
+
+  it('keeps every choice when folded, and says so in the summary', async () => {
+    const target = await mountCompress()
+    await pickFormat(target, '7z')
+    await tickProtect(target)
+    await fillPasswords(target)
+
+    await toggleOptions(target)
+
+    expect(summary(target)).toMatch(/^7z · level \d · password protected$/)
+    await toggleOptions(target)
+    expect(selectedFormat(target)).toBe('7z')
+    expect(checkboxes(target)[0].checked).toBe(true)
+  })
+
+  it('stays open, and the toggle is disabled, while the password holds the confirm', async () => {
+    const target = await mountCompress()
+    await tickProtect(target)
+
+    expect(optionsToggle(target).disabled).toBe(true)
+    expect(optionsToggle(target).getAttribute('aria-expanded')).toBe('true')
+    optionsToggle(target).click()
+    await tick()
+    expect(checkboxes(target)).not.toHaveLength(0)
+
+    await fillPasswords(target)
+    expect(optionsToggle(target).disabled).toBe(false)
+  })
+
+  it('follows a typed .7z ending while folded', async () => {
+    const target = mountDialog({ operationType: 'compress' })
+    await settleExistsCheck()
+    await flushMicrotasks()
+
+    await typePath(target, '/Users/test/dest/photos.7z')
+
+    expect(summary(target)).toMatch(/^7z · level \d$/)
   })
 })

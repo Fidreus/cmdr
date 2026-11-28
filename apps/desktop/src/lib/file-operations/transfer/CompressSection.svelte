@@ -1,12 +1,23 @@
 <script lang="ts">
     /**
-     * The Compress mode's own controls, in order: format (zip / 7z), the live size
-     * estimate (zip only: it models deflate), the level, and "Protect with a
-     * password". `TransferDialog` owns the state (`CompressOptions`), the path box
-     * a format change rewrites, and every confirm gate; this only lays them out.
+     * The Compress mode's own controls. Always shown: the size estimate (zip only: it
+     * models deflate) and an "Options" disclosure with a one-line summary of what is
+     * chosen. Folded out: format (zip / 7z), level, and "Protect with a password".
+     * `TransferDialog` owns the state (`CompressOptions`), the path box a format
+     * change rewrites, and every confirm gate; this only lays them out.
+     *
+     * Collapsed by default, so the dialog stays short. ❗ While the password section
+     * holds a confirm (`blocksConfirm`: ticked, but empty or mismatched), the options
+     * stay open and the toggle can't fold them: a disabled Compress button never has a
+     * hidden reason.
      */
+    import { onMount } from 'svelte'
     import ToggleGroup from '#lib/ui/ToggleGroup.svelte'
-    import { tString } from '#lib/intl/messages.svelte.js'
+    import LinkButton from '#lib/ui/LinkButton.svelte'
+    import Icon from '#lib/ui/Icon.svelte'
+    import { tooltip } from '#lib/tooltip/tooltip.js'
+    import { t, tString } from '#lib/intl/messages.svelte.js'
+    import { getSetting, onSpecificSettingChange } from '#lib/settings/index.js'
     import CompressEstimateLine from './CompressEstimateLine.svelte'
     import CompressLevelControl from './CompressLevelControl.svelte'
     import CompressEncryptionControl from './CompressEncryptionControl.svelte'
@@ -27,34 +38,126 @@
     }
 
     const { compress, locked, estimate, isScanning, sourceIsLocal, onFormatChange, onSubmit }: Props = $props()
+
+    const LEVEL_ID = 'behavior.archiveCompressionLevel'
+    const OPTIONS_ID = 'compress-options'
+
+    let level = $state(getSetting(LEVEL_ID))
+    onMount(() =>
+        onSpecificSettingChange(LEVEL_ID, (newValue) => {
+            level = newValue
+        }),
+    )
+
+    /** Held open while the password section stops a confirm. */
+    const heldOpen = $derived(compress.blocksConfirm)
+    const open = $derived(compress.expanded || heldOpen)
+    const summary = $derived(
+        t('fileOperations.transferDialog.compressOptions.summary', {
+            format: compress.format,
+            level,
+            protected: compress.protect ? 'yes' : 'no',
+        }),
+    )
+    const heldOpenReason = $derived(tString('fileOperations.transferDialog.compressOptions.heldOpen'))
 </script>
 
-<div class="format-row">
-    <span class="format-label" aria-hidden="true">{tString('fileOperations.transferDialog.compressFormatLabel')}</span>
-    <ToggleGroup
-        semantics="toggles"
-        value={compress.format}
-        options={locked ? LOCKED_COMPRESS_FORMAT_OPTIONS : COMPRESS_FORMAT_OPTIONS}
-        onChange={onFormatChange}
-        ariaLabel={tString('fileOperations.transferDialog.compressFormatLabel')}
-    />
-</div>
 {#if compress.format === 'zip'}
     <CompressEstimateLine {estimate} {isScanning} {sourceIsLocal} />
 {/if}
-<CompressLevelControl />
-<CompressEncryptionControl
-    bind:enabled={compress.protect}
-    bind:password={compress.password}
-    bind:confirm={compress.confirm}
-    bind:encryptFilenames={compress.encryptFilenames}
-    bind:revealed={compress.revealed}
-    format={compress.format}
-    disabled={locked}
-    {onSubmit}
-/>
+<div class="options-row">
+    <span class="options-toggle" use:tooltip={heldOpen ? heldOpenReason : undefined}>
+        <LinkButton
+            onclick={() => (compress.expanded = !compress.expanded)}
+            disabled={heldOpen}
+            aria-expanded={open}
+            aria-controls={OPTIONS_ID}
+        >
+            <!-- No whitespace between the chevron and the word: the link's underline would run under it. -->
+            <span class="chevron" class:open aria-hidden="true"><Icon name="chevron-right" size={14} /></span
+            >{tString('fileOperations.transferDialog.compressOptions.toggle')}
+        </LinkButton>
+    </span>
+    {#if !open}
+        <span class="options-summary">{summary}</span>
+    {/if}
+</div>
+{#if open}
+    <!-- No slide: the dialog already grows downward around it, and a fold toggled
+         mid-slide would cancel its animation. The chevron carries the motion. -->
+    <div id={OPTIONS_ID} class="options">
+        <div class="format-row">
+            <span class="format-label" aria-hidden="true"
+                >{tString('fileOperations.transferDialog.compressFormatLabel')}</span
+            >
+            <ToggleGroup
+                semantics="toggles"
+                value={compress.format}
+                options={locked ? LOCKED_COMPRESS_FORMAT_OPTIONS : COMPRESS_FORMAT_OPTIONS}
+                onChange={onFormatChange}
+                ariaLabel={tString('fileOperations.transferDialog.compressFormatLabel')}
+            />
+        </div>
+        <CompressLevelControl />
+        <CompressEncryptionControl
+            bind:enabled={compress.protect}
+            bind:password={compress.password}
+            bind:confirm={compress.confirm}
+            bind:encryptFilenames={compress.encryptFilenames}
+            bind:revealed={compress.revealed}
+            format={compress.format}
+            disabled={locked}
+            {onSubmit}
+        />
+    </div>
+{/if}
 
 <style>
+    .options-row {
+        display: flex;
+        align-items: center;
+        gap: var(--spacing-md);
+        min-width: 0;
+    }
+
+    .options-toggle {
+        display: inline-flex;
+        flex: none;
+    }
+
+    .chevron {
+        display: inline-flex;
+        margin-right: var(--spacing-xs);
+        vertical-align: -2px;
+        transition: transform var(--transition-fast);
+    }
+
+    .chevron.open {
+        transform: rotate(90deg);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .chevron {
+            transition: none;
+        }
+    }
+
+    /* What is chosen, quietly, so a folded section hides nothing that matters. */
+    .options-summary {
+        min-width: 0;
+        overflow: hidden;
+        color: var(--color-text-secondary);
+        font-size: var(--font-size-sm);
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .options {
+        display: flex;
+        flex-direction: column;
+        gap: var(--spacing-lg);
+    }
+
     /* A compact segmented control at its natural width, labelled on its left: the
        column it sits in would otherwise stretch the group's frame across the row. */
     .format-row {
