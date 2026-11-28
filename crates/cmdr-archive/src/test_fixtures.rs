@@ -547,14 +547,17 @@ pub fn build_solid_7z(files: &[(&str, &[u8])]) -> Vec<u8> {
 /// real shapes `7z` produces: `false` = content-encrypted (`-mhe=off`; the metadata
 /// header stays plaintext, so listing needs no password, only extraction does);
 /// `true` = header-encrypted (`-mhe=on`; the metadata is itself encrypted, so even
-/// listing needs the password). Content methods run compress-then-encrypt.
+/// listing needs the password). Content methods are `[AES, LZMA2]`: the writer
+/// applies the LAST one to the data first, so this compresses, then encrypts, the
+/// coder chain `7z a -p` makes (a wrong password then reaches the LZMA2 decoder as
+/// garbage, the case the reader must still type `WrongPassword`).
 pub fn build_encrypted_7z(files: &[(&str, &[u8])], password: &str, encrypt_header: bool) -> Vec<u8> {
     use sevenz_rust2::encoder_options::AesEncoderOptions;
     use sevenz_rust2::{EncoderConfiguration, EncoderMethod, Password};
     let mut writer = sevenz_rust2::ArchiveWriter::new(Cursor::new(Vec::new())).expect("7z writer");
     writer.set_content_methods(vec![
-        EncoderConfiguration::new(EncoderMethod::LZMA2),
         AesEncoderOptions::new(Password::new(password)).into(),
+        EncoderConfiguration::new(EncoderMethod::LZMA2),
     ]);
     writer.set_encrypt_header(encrypt_header);
     for (name, data) in files {

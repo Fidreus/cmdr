@@ -410,12 +410,18 @@ password and only extraction needs one; HEADER-encrypted (`7z -mhe=on`) encrypts
 the password. `map_sevenz_err` types the crate's signals: `PasswordRequired` ⇒ `Encrypted` (the prompt), an unknown
 coder ⇒ `Unsupported`, structural faults ⇒ `Corrupt`. Wrong-password is the subtle case: 7z AES has NO password verifier
 (unlike zip AES), so a wrong password decrypts to garbage that first fails a downstream integrity check
-(`ChecksumVerificationFailed`, mid-stream wrapped in `io::Error::other`). `map_sevenz_err_pw` / `map_stream_err` recover
-the wrapped TYPED error (`io::Error::downcast`, never a message match) and — because a password WAS supplied — type it
-`WrongPassword` rather than `Corrupt`; the pump helpers (`reader.rs`) take an io-error classifier so tar keeps plain
-`ArchiveError::from` while 7z gets this password-aware mapping. Pinned by `multiformat_test`'s `sevenz_*_encrypted_*`
-cases (content + header, right/wrong/no password, plus a solid-block subtree extract) and by the volume-layer
-`header_encrypted_7z_*` tests. (Verified on sevenz-rust2 0.21.2, `aes256` on, against writer-built AES fixtures.)
+(`ChecksumVerificationFailed`, mid-stream wrapped in `io::Error::other`), or, in the coder chain `7z a -p` really makes
+(LZMA2 under AES), the LZMA2 decoder's bare io error on the garbage: `InvalidData` (`invalid LZMA2 control byte`) or
+`UnexpectedEof` (a chunk header claiming more than the stream holds) (verified against `sevenz-rust2` / `lzma-rust2`
+0.25.0, 2026-11-28). Under a supplied password, on the DECODE stream only (`garbage_after_decrypt`: the header at the
+archive's end already parsed, so the pack bytes are there), those kinds, typed, are `WrongPassword` too. The setup and
+header-parse path reclassifies only `InvalidData`: a short read there is the byte source's own (truncated, dropped).
+`map_sevenz_err_pw` / `map_stream_err` recover the wrapped TYPED error (`io::Error::downcast`, never a message match)
+and — because a password WAS supplied — type it `WrongPassword` rather than `Corrupt`; the pump helpers (`reader.rs`)
+take an io-error classifier so tar keeps plain `ArchiveError::from` while 7z gets this password-aware mapping. Pinned by
+`multiformat_test`'s `sevenz_*_encrypted_*` cases (content + header, right/wrong/no password, plus a solid-block subtree
+extract) and by the volume-layer `header_encrypted_7z_*` tests. (Verified on sevenz-rust2 0.21.2, `aes256` on, against
+writer-built AES fixtures.)
 
 **RAR decryption** has the same two shapes (content-encrypted `rar -p` lists without a password, header-encrypted
 `rar -hp` needs it to parse) and the same typed signals, decrypted by our own `rar/crypto.rs`: `rar/DETAILS.md` §
@@ -670,10 +676,10 @@ the depth cap) and the tree builder (incl. the node-count cap and the collision 
 
 `multiformat_test.rs` builds tar and 7z fixtures in memory (dev-only encoders: `tar`/`flate2`/`bzip2` writers,
 `lzma-rust2`'s `XzWriter`, `zstd`, `lz4rip`'s frame encoder, `compcol`'s brotli and LZW encoders, and `sevenz-rust2`'s
-`compress` feature — the shipped path stays decode-only) and covers the tar synthetic tree, a per-codec round-trip of a
-300 KB member (every `TarCodec`), bounded-chunk streaming, the tar Zip Slip quarantine (a hostile `../evil.txt` injected
-as a raw ustar header), the symlink-extracts-to-nothing safety, and 7z browse + solid-block extract of a later member.
-It also pins the ONE-PASS extractor: a `CountingSource` (counts offset-0 reads = decode passes) proves
+`compress` feature — this crate's own path stays decode-only) and covers the tar synthetic tree, a per-codec round-trip
+of a 300 KB member (every `TarCodec`), bounded-chunk streaming, the tar Zip Slip quarantine (a hostile `../evil.txt`
+injected as a raw ustar header), the symlink-extracts-to-nothing safety, and 7z browse + solid-block extract of a later
+member. It also pins the ONE-PASS extractor: a `CountingSource` (counts offset-0 reads = decode passes) proves
 `open_subtree_extract` decodes a compressed tar / solid 7z subtree exactly once (not once per file), delivers only the
 subtree's files, and round-trips a later chunk-spanning member.
 
