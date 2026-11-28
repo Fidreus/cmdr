@@ -1332,7 +1332,9 @@ file of unknown length (§ "A source of unknown length"). Every member this path
    is streamed through the destination's `write_from_stream` (same safe-overwrite temp+rename, downloads-watcher
    registration, fsync, and `StagedWrite` landing, swap included, as `stream_pipe_file`), recorded in `created`, and
    reported through a `LeafProgress` of its own. A file the plan SKIPPED (conflict resolution said skip) is drained and
-   dropped.
+   dropped. ❗ When the producer ends cleanly with a planned file still in the plan, the pass fails typed
+   (`VolumeError::NotFound` at that file's source path) instead of returning `Ok`: a producer that silently misses a
+   wanted member must never read as a finished copy (`a_member_the_producer_never_delivers_fails_the_extract`).
 
 Why split plan from data: the merge decisions are naturally TREE-ordered (list each dest level once) while the one-pass
 decode is ARCHIVE-ordered; precomputing the plan lets the data pass be a simple archive-order lookup-and-write, and

@@ -85,6 +85,12 @@ impl ExtractPlan {
     fn take(&self, source_path: &Path) -> Option<PlannedWrite> {
         self.writes.lock_ignore_poison().remove(source_path)
     }
+
+    /// The planned file the data pass never got to, first by path so the error
+    /// is stable, or `None` once every planned write was taken.
+    fn first_undelivered(&self) -> Option<PathBuf> {
+        self.writes.lock_ignore_poison().keys().min().cloned()
+    }
 }
 
 /// Extracts a subtree from a SEQUENTIAL source in ONE decode pass, instead of the
@@ -221,6 +227,15 @@ pub(super) async fn extract_sequential_subtree(
         created.record_file(planned.dest_path, bytes, landed);
         total_bytes += bytes;
         leaf.complete(bytes);
+    }
+
+    // ❗ The producer ended cleanly, but a planned file it never delivered would
+    // otherwise make this copy "succeed" with that file missing. Fail typed,
+    // naming it, so no producer bug (or a member a format can't serve and skips)
+    // reads as a finished copy.
+    if let Some(missing) = plan.first_undelivered() {
+        let text = missing.to_string_lossy().into_owned();
+        return Err(VolumeError::NotFound(text)).at_source(&missing);
     }
 
     // Every member landed, so the folders the planning pass created take their

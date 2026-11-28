@@ -642,3 +642,112 @@ async fn a_failed_sequential_extract_takes_back_every_unfilled_reservation() {
         "no reservation may outlive the extract that never filled it"
     );
 }
+
+/// A source that hides one member from the one-pass extractor: everything else
+/// forwards to the real archive, so the plan pass sees the full tree.
+struct DropsAMember {
+    inner: Arc<dyn Volume>,
+    dropped: &'static str,
+}
+
+/// The extractor half of [`DropsAMember`]: skips the member whose path ends in
+/// `dropped`, as a producer that silently misses a wanted file would.
+struct DroppingExtract {
+    inner: Box<dyn cmdr_fs::volume::SequentialExtract>,
+    dropped: &'static str,
+}
+
+impl cmdr_fs::volume::SequentialExtract for DroppingExtract {
+    fn next_file(
+        &mut self,
+    ) -> Pin<Box<dyn Future<Output = Result<Option<cmdr_fs::volume::ExtractedFile>, VolumeError>> + Send + '_>> {
+        Box::pin(async move {
+            loop {
+                match self.inner.next_file().await? {
+                    Some(file) if file.source_path.as_str().ends_with(self.dropped) => {}
+                    other => return Ok(other),
+                }
+            }
+        })
+    }
+
+    fn current_stream(&self) -> Box<dyn VolumeReadStream> {
+        self.inner.current_stream()
+    }
+}
+
+impl Volume for DropsAMember {
+    forward_volume_methods!(inner =>
+        name, root, list_directory, get_metadata, exists, is_directory, create_file, create_directory,
+        create_directory_all, delete, rename, get_space_info, supports_streaming, supports_export,
+        operations_are_local, max_concurrent_ops, scan_for_copy, open_read_stream, supports_unknown_length_writes,
+        write_is_single_shot, metadata_caps, folder_metadata,
+    );
+
+    fn as_any(&self) -> &dyn std::any::Any {
+        self
+    }
+
+    fn extraction_is_sequential(&self, path: &AppPath) -> bool {
+        self.inner.extraction_is_sequential(path)
+    }
+
+    fn open_sequential_extract<'a>(
+        &'a self,
+        path: &'a AppPath,
+    ) -> Pin<Box<dyn Future<Output = Result<Box<dyn cmdr_fs::volume::SequentialExtract>, VolumeError>> + Send + 'a>>
+    {
+        Box::pin(async move {
+            let inner = self.inner.open_sequential_extract(path).await?;
+            Ok(Box::new(DroppingExtract {
+                inner,
+                dropped: self.dropped,
+            }) as Box<dyn cmdr_fs::volume::SequentialExtract>)
+        })
+    }
+}
+
+/// A producer that ends cleanly with a planned file never delivered fails the
+/// copy, naming that file, rather than reporting success with it missing.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_member_the_producer_never_delivers_fails_the_extract() {
+    let engine = TestOperations::new();
+    let fixture = TarGzFixture::new(&[
+        ("docs/a.txt", b"alpha"),
+        ("docs/b.txt", b"bravo"),
+        ("docs/c.txt", b"charlie"),
+    ]);
+    let source: Arc<dyn Volume> = Arc::new(DropsAMember {
+        inner: fixture.volume(),
+        dropped: "docs/b.txt",
+    });
+    let dest: Arc<dyn Volume> = Arc::new(InMemoryVolume::new("dest"));
+    let state = make_state(&engine);
+
+    let result = copy_single_path(
+        &source,
+        &crate::testing::app_path_of(&fixture.inner("docs")),
+        Some(true),
+        SourceFileFacts::default(),
+        &dest,
+        &crate::testing::app_path_of(Path::new("/out")),
+        &state,
+        &CreatedPaths::default(),
+        &LeafProgressLedger::silent_source(Arc::clone(&state)),
+        None,
+        WriteStaging::Stage,
+    )
+    .await;
+
+    match result {
+        Err(PathedVolumeError {
+            error: VolumeError::NotFound(missing),
+            ..
+        }) => assert!(missing.ends_with("docs/b.txt"), "names the missing member: {missing}"),
+        other => panic!("a copy with a member missing must fail typed, got {other:?}"),
+    }
+    assert!(
+        !dest.exists(app_path!("/out/b.txt")).await,
+        "nothing at the dropped name"
+    );
+}
