@@ -179,9 +179,14 @@
         gap: var(--spacing-xs) var(--spacing-md);
     }
 
-    /* "Encrypt filenames" sits at the row's far end, and wraps under it in a narrow dialog. */
+    /* "Encrypt filenames" sits at the row's far end, and wraps under it in a narrow dialog.
+       The padding makes room for the checkbox's pointer band, with a little air to spare:
+       a labeled `Checkbox` grows its clickable area by `--spacing-xs` all round and cancels
+       it with a negative margin, so flush against the right edge it would stick out that
+       far and scroll the dialog sideways once a classic scrollbar eats the body's inset. */
     .toggle-row-end {
         margin-left: auto;
+        padding-right: var(--spacing-sm);
     }
 
     /* Password and confirmation side by side; revealed, the password alone takes the row. */
