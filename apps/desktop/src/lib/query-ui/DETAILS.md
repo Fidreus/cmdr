@@ -480,7 +480,7 @@ builds on live in `#lib/ui/`. Only the layout facts that none of those carry liv
   key on them. The Path header insets by `--spacing-xxs`, matching the horizontal padding on `PathPills`' first pill, so
   the two left edges line up on TEXT rather than on box edges.
 
-Component tests (`*.svelte.test.ts`) colocate with what they pin; `codegraph_files` lists them. The tier-3 a11y audits
+Component tests (`*.svelte.test.ts`) colocate with what they pin; a directory listing shows them. The tier-3 a11y audits
 are directory-level, because `svelte-tests` charges per test FILE (`docs/testing.md` § "What a test actually costs"):
 `presentational.a11y.test.ts` covers the five components that mock nothing, and `dialog.a11y.test.ts` covers
 `QueryDialog` + `QueryResults`, whose `#lib/tauri-commands` / `#lib/settings` / `#lib/icon-cache` stubs would otherwise

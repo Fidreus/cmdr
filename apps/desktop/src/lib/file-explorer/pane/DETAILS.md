@@ -258,8 +258,8 @@ simultaneous error panes don't both toggle. Its `Main window/Error screen` scope
 
 ### Tests
 
-Colocated with the code they pin (`codegraph_files` lists them; every alt-view component carries an `*.a11y.test.ts` axe
-sweep). Five splits the layout doesn't explain for itself:
+Colocated with the code they pin (a directory listing shows them; every alt-view component carries an `*.a11y.test.ts`
+axe sweep). Five splits the layout doesn't explain for itself:
 
 - **The drag-drop controller suite is split in two on purpose**: `drag-drop-controller.svelte.test.ts` (handler
   contracts, including the self-drag-identity scenarios) and `drag-drop-controller.listeners.svelte.test.ts` (Tauri

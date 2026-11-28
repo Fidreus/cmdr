@@ -285,7 +285,7 @@ details.
 
 ## Files
 
-Which specs exist and what each covers: `codegraph_files` plus each spec's own `test(...)` titles. The area's shape:
+Which specs exist and what each covers: the folder listing plus each spec's own `test(...)` titles. The area's shape:
 `CLAUDE.md`. Run recipes are in § "Running on macOS" and § "Running a single spec", the drop-entry helpers in §
 "Transfer-dialog counters + programmatic drop entry", the axe rule set and the poll-helper rules in § "Key decisions".
 Only the layout facts that none of those carry live here:
