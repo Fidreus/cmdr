@@ -286,6 +286,8 @@ var rustTestScopeRules = []rustScopeRule{
 		Why: "`cmdr-operations`' compression-estimate test measures the app's source tree (`compress_estimate.rs`)"},
 	{Glob: "crates/cmdr-menu/src/**", Effect: scopeReaders, Readers: []string{"cmdr"},
 		Why: "the app embeds the menu bar's definition and ids (`menu/menu_items_test.rs`, `menu/macos_appkit.rs`, `menu/context_menu_icons_test.rs`), and the native-strings test walks the whole crate's sources for message keys (`intl/native_strings.rs`)"},
+	{Glob: "crates/cmdr-archive/test-fixtures/rar/**", Effect: scopeReaders, Readers: []string{"cmdr-operations"},
+		Why: "the copy engine's one-pass and batch tests copy out of real RAR fixtures (`transfer/volume/sequential_batch_tests.rs`, `copy_sequential_batch_tests.rs`, `strategy_sequential_tests.rs`)"},
 
 	// Paths outside every member that a member's tests or build read.
 	{Glob: "CHANGELOG.md", Effect: scopeReaders, Readers: []string{"cmdr"},
