@@ -767,6 +767,18 @@
   "@errors.listing.nestedArchive.suggestion": {
     "sourceHash": "11d55a6"
   },
+  "errors.listing.missingArchivePart.title": "Бракує частини цього архіву",
+  "@errors.listing.missingArchivePart.title": {
+    "sourceHash": "70b37d7"
+  },
+  "errors.listing.missingArchivePart.explanation": "Цей архів розділено на частини, і файл **{part}** лежить не в тій самій папці, що перша частина. Cmdr потрібні всі частини, щоб показати, що всередині.",
+  "@errors.listing.missingArchivePart.explanation": {
+    "sourceHash": "443e830"
+  },
+  "errors.listing.missingArchivePart.suggestion": "Поверніть файл {part} назад до інших частин і спробуйте ще раз.",
+  "@errors.listing.missingArchivePart.suggestion": {
+    "sourceHash": "4aee6a5"
+  },
   "errors.listing.archiveNeedsPassword.title": "Для цього архіву потрібен пароль",
   "@errors.listing.archiveNeedsPassword.title": {
     "sourceHash": "d6d0ad4"
@@ -1969,6 +1981,18 @@
   "@errors.write.fileInUse.suggestion": {
     "sourceHash": "020fa85"
   },
+  "errors.write.archiveMissingPart.title": "Бракує частини цього архіву",
+  "@errors.write.archiveMissingPart.title": {
+    "sourceHash": "70b37d7"
+  },
+  "errors.write.archiveMissingPart.message": "Цей архів розділено на частини, і файл {part} лежить не в тій самій папці, що перша частина, тому Cmdr не може прочитати файли, які в ньому зберігаються.",
+  "@errors.write.archiveMissingPart.message": {
+    "sourceHash": "428f144"
+  },
+  "errors.write.archiveMissingPart.suggestion": "Поверніть файл {part} назад до інших частин і спробуйте ще раз.",
+  "@errors.write.archiveMissingPart.suggestion": {
+    "sourceHash": "4aee6a5"
+  },
   "errors.write.sourceInColdStorage.title": "Цей файл в архівному сховищі",
   "@errors.write.sourceInColdStorage.title": {
     "sourceHash": "73da082"
@@ -2336,6 +2360,10 @@
   "errors.volume.isADirectory": "Шлях «{path}» веде до папки, а не до файлу.",
   "@errors.volume.isADirectory": {
     "sourceHash": "224ae5e"
+  },
+  "errors.volume.missingArchivePart": "Частина цього архіву, «{part}», лежить не поруч з іншими. Поверніть її назад і спробуйте ще раз.",
+  "@errors.volume.missingArchivePart": {
+    "sourceHash": "7c89541"
   },
   "errors.volume.nestedArchive": "«{path}» — архів усередині іншого архіву, а такі архіви Cmdr поки не вміє відкривати.",
   "@errors.volume.nestedArchive": {

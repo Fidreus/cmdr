@@ -4172,5 +4172,18 @@
       }
     ],
     "decision": "Servers"
+  },
+  "archive-part": {
+    "chosen": "parte",
+    "accept": ["parte"],
+    "forms": "a split archive → dividido em partes; the row aside → parte de um arquivo compactado dividido em várias partes",
+    "avoid": [
+      {
+        "form": "volume",
+        "why": "Double Commander's word, but Cmdr's volume is the mounted drive; the English says part"
+      }
+    ],
+    "confidence": "tentative",
+    "sources": "English source wording; Double Commander pt-BR says próximo volume (rejected, collides with volume)"
   }
 }

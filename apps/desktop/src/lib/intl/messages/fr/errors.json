@@ -767,6 +767,18 @@
   "@errors.listing.nestedArchive.suggestion": {
     "sourceHash": "11d55a6"
   },
+  "errors.listing.missingArchivePart.title": "Il manque une partie de cette archive",
+  "@errors.listing.missingArchivePart.title": {
+    "sourceHash": "70b37d7"
+  },
+  "errors.listing.missingArchivePart.explanation": "Cette archive est divisée en plusieurs parties, et **{part}** ne se trouve pas dans le même dossier que la première. Cmdr a besoin de toutes les parties pour afficher le contenu de l’archive.",
+  "@errors.listing.missingArchivePart.explanation": {
+    "sourceHash": "443e830"
+  },
+  "errors.listing.missingArchivePart.suggestion": "Remettez {part} à côté des autres parties, puis réessayez.",
+  "@errors.listing.missingArchivePart.suggestion": {
+    "sourceHash": "4aee6a5"
+  },
   "errors.listing.archiveNeedsPassword.title": "Cette archive nécessite un mot de passe",
   "@errors.listing.archiveNeedsPassword.title": {
     "sourceHash": "d6d0ad4"
@@ -1969,6 +1981,18 @@
   "@errors.write.fileInUse.suggestion": {
     "sourceHash": "020fa85"
   },
+  "errors.write.archiveMissingPart.title": "Il manque une partie de cette archive",
+  "@errors.write.archiveMissingPart.title": {
+    "sourceHash": "70b37d7"
+  },
+  "errors.write.archiveMissingPart.message": "Cette archive est divisée en plusieurs parties, et {part} ne se trouve pas dans le même dossier que la première. Cmdr ne peut donc pas lire les fichiers enregistrés dans cette partie.",
+  "@errors.write.archiveMissingPart.message": {
+    "sourceHash": "428f144"
+  },
+  "errors.write.archiveMissingPart.suggestion": "Remettez {part} à côté des autres parties, puis réessayez.",
+  "@errors.write.archiveMissingPart.suggestion": {
+    "sourceHash": "4aee6a5"
+  },
   "errors.write.sourceInColdStorage.title": "Ce fichier est archivé",
   "@errors.write.sourceInColdStorage.title": {
     "sourceHash": "73da082"
@@ -2336,6 +2360,10 @@
   "errors.volume.isADirectory": "« {path} » est un dossier, pas un fichier.",
   "@errors.volume.isADirectory": {
     "sourceHash": "224ae5e"
+  },
+  "errors.volume.missingArchivePart": "Une partie de cette archive, « {part} », n’est pas à côté des autres. Remettez-la en place, puis réessayez.",
+  "@errors.volume.missingArchivePart": {
+    "sourceHash": "7c89541"
   },
   "errors.volume.nestedArchive": "« {path} » est une archive située dans une autre archive, et Cmdr ne sait pas encore ouvrir ce type d’archive.",
   "@errors.volume.nestedArchive": {

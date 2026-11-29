@@ -1224,6 +1224,10 @@
   "@fileExplorer.list.rowKind.archive": {
     "sourceHash": "0eb3e36"
   },
+  "fileExplorer.list.rowArchivePart": "deel van een meerdelig archief",
+  "@fileExplorer.list.rowArchivePart": {
+    "sourceHash": "db9c31f"
+  },
   "fileExplorer.list.rowModified": "gewijzigd {date}",
   "@fileExplorer.list.rowModified": {
     "sourceHash": "974427b"

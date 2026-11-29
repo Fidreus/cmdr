@@ -767,6 +767,18 @@
   "@errors.listing.nestedArchive.suggestion": {
     "sourceHash": "11d55a6"
   },
+  "errors.listing.missingArchivePart.title": "这个压缩文件缺少一个分卷",
+  "@errors.listing.missingArchivePart.title": {
+    "sourceHash": "70b37d7"
+  },
+  "errors.listing.missingArchivePart.explanation": "这个压缩文件分成了多个分卷，而 **{part}** 不在第一个分卷所在的文件夹里。Cmdr 需要所有分卷才能显示里面的内容。",
+  "@errors.listing.missingArchivePart.explanation": {
+    "sourceHash": "443e830"
+  },
+  "errors.listing.missingArchivePart.suggestion": "把 {part} 放回其他分卷旁边，然后再试一次。",
+  "@errors.listing.missingArchivePart.suggestion": {
+    "sourceHash": "4aee6a5"
+  },
   "errors.listing.archiveNeedsPassword.title": "这个压缩文件需要密码",
   "@errors.listing.archiveNeedsPassword.title": {
     "sourceHash": "d6d0ad4"
@@ -1968,6 +1980,18 @@
   "@errors.write.fileInUse.suggestion": {
     "sourceHash": "020fa85"
   },
+  "errors.write.archiveMissingPart.title": "这个压缩文件缺少一个分卷",
+  "@errors.write.archiveMissingPart.title": {
+    "sourceHash": "70b37d7"
+  },
+  "errors.write.archiveMissingPart.message": "这个压缩文件分成了多个分卷，而 {part} 不在第一个分卷所在的文件夹里，所以 Cmdr 无法读取存放在这个分卷里的文件。",
+  "@errors.write.archiveMissingPart.message": {
+    "sourceHash": "428f144"
+  },
+  "errors.write.archiveMissingPart.suggestion": "把 {part} 放回其他分卷旁边，然后再试一次。",
+  "@errors.write.archiveMissingPart.suggestion": {
+    "sourceHash": "4aee6a5"
+  },
   "errors.write.sourceInColdStorage.title": "这个文件已存档",
   "@errors.write.sourceInColdStorage.title": {
     "sourceHash": "73da082"
@@ -2335,6 +2359,10 @@
   "errors.volume.isADirectory": "“{path}”是文件夹，不是文件。",
   "@errors.volume.isADirectory": {
     "sourceHash": "224ae5e"
+  },
+  "errors.volume.missingArchivePart": "这个压缩文件的分卷“{part}”不在其他分卷旁边。把这个分卷放回去，然后再试一次。",
+  "@errors.volume.missingArchivePart": {
+    "sourceHash": "7c89541"
   },
   "errors.volume.nestedArchive": "“{path}”是套在另一个压缩文件里的压缩文件，Cmdr 还不能打开这类压缩文件。",
   "@errors.volume.nestedArchive": {

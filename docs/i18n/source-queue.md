@@ -283,6 +283,10 @@ Process feedback (a translator's homemade scripts and workarounds) goes under it
   `huvudenhet`, `主驱动器`, `主要磁碟`); Apple says "startup disk". Propose a concept, or say "startup disk". (all)
 - `fileOperations.transferProgress.outgrewCount`: "keep it short" gives no width budget, and no screenshot shows the
   slot under the progress bars; several locales run 30–40 chars. (all)
+- `errors.volume.missingArchivePart` reuses `nestedArchive`'s surface text ("under the name field in Rename / New folder
+  / New file"), which doesn't fit opening an archive; name the real surface.
+  `errors.listing.missingArchivePart.suggestion` says "Markdown" but has no markup while its explanation bolds `{part}`.
+  (all)
 
 ## Process feedback
 
@@ -297,6 +301,9 @@ the entries (`docs/guides/multi-agent-refactors.md` § Fan-out sweeps).
   `values.json`, and a multi-locale `check-locale`, would cut this to two calls. The `es` check also only flags a needed
   `es-419` fork after the fact; the brief could pre-list which `es` forms would need one. (all, `trashRefused.*.inUse`
   batch)
+- `i18n:pile` and `i18n:apply-terms` take one `--lang`, and the worktree guard refuses a `for` loop or a `$VAR` path in
+  the same call, so a 13-locale batch took nine chained pile calls and 13 chained apply-terms calls plus 13 Write calls
+  for the patch files. `--lang all` (or a list) on both would make it one call each. (all, multi-part RAR batch)
 - The brief's "No concept yet" list named plain prose words (`newer`, `covers`, `changed`, `expected`, `ran`), making
   pile mining mandatory for 13 locales; one `de` lookup showed only everyday forms the translation memory already
   carried, so the rest went unmined. A stopword-style filter (or "mine only if the word is a UI term") would keep the

@@ -1219,6 +1219,10 @@
   "@fileExplorer.list.rowKind.archive": {
     "sourceHash": "0eb3e36"
   },
+  "fileExplorer.list.rowArchivePart": "một phần của tệp nén nhiều phần",
+  "@fileExplorer.list.rowArchivePart": {
+    "sourceHash": "db9c31f"
+  },
   "fileExplorer.list.rowModified": "đã sửa đổi {date}",
   "@fileExplorer.list.rowModified": {
     "sourceHash": "974427b"

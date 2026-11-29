@@ -1214,6 +1214,10 @@
   "@fileExplorer.list.rowKind.archive": {
     "sourceHash": "0eb3e36"
   },
+  "fileExplorer.list.rowArchivePart": "分卷压缩文件的一部分",
+  "@fileExplorer.list.rowArchivePart": {
+    "sourceHash": "db9c31f"
+  },
   "fileExplorer.list.rowModified": "修改于 {date}",
   "@fileExplorer.list.rowModified": {
     "sourceHash": "974427b"

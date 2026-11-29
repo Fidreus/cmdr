@@ -767,6 +767,18 @@
   "@errors.listing.nestedArchive.suggestion": {
     "sourceHash": "11d55a6"
   },
+  "errors.listing.missingArchivePart.title": "Hiányzik az archívum egyik része",
+  "@errors.listing.missingArchivePart.title": {
+    "sourceHash": "70b37d7"
+  },
+  "errors.listing.missingArchivePart.explanation": "Ez az archívum részekre van bontva, de az egyik része nem ugyanabban a mappában van, mint az első: **{part}**. A Cmdrnek minden részre szüksége van, hogy megjelenítse, mi van benne.",
+  "@errors.listing.missingArchivePart.explanation": {
+    "sourceHash": "443e830"
+  },
+  "errors.listing.missingArchivePart.suggestion": "Helyezd vissza a többi rész mellé ezt a fájlt: {part}, aztán próbáld újra.",
+  "@errors.listing.missingArchivePart.suggestion": {
+    "sourceHash": "4aee6a5"
+  },
   "errors.listing.archiveNeedsPassword.title": "Ehhez az archívumhoz jelszó kell",
   "@errors.listing.archiveNeedsPassword.title": {
     "sourceHash": "d6d0ad4"
@@ -1969,6 +1981,18 @@
   "@errors.write.fileInUse.suggestion": {
     "sourceHash": "020fa85"
   },
+  "errors.write.archiveMissingPart.title": "Hiányzik az archívum egyik része",
+  "@errors.write.archiveMissingPart.title": {
+    "sourceHash": "70b37d7"
+  },
+  "errors.write.archiveMissingPart.message": "Ez az archívum részekre van bontva, de az egyik része nem ugyanabban a mappában van, mint az első: {part}. Ezért a Cmdr nem tudja beolvasni az abban a részben tárolt fájlokat.",
+  "@errors.write.archiveMissingPart.message": {
+    "sourceHash": "428f144"
+  },
+  "errors.write.archiveMissingPart.suggestion": "Helyezd vissza a többi rész mellé ezt a fájlt: {part}, aztán próbáld újra.",
+  "@errors.write.archiveMissingPart.suggestion": {
+    "sourceHash": "4aee6a5"
+  },
   "errors.write.sourceInColdStorage.title": "Ez a fájl archiválva van",
   "@errors.write.sourceInColdStorage.title": {
     "sourceHash": "73da082"
@@ -2336,6 +2360,10 @@
   "errors.volume.isADirectory": "„{path}” mappa, nem fájl.",
   "@errors.volume.isADirectory": {
     "sourceHash": "224ae5e"
+  },
+  "errors.volume.missingArchivePart": "Az archívum egyik része nincs a többi mellett: „{part}”. Helyezd vissza, aztán próbáld újra.",
+  "@errors.volume.missingArchivePart": {
+    "sourceHash": "7c89541"
   },
   "errors.volume.nestedArchive": "„{path}” egy másik archívumban lévő archívum, ilyeneket pedig a Cmdr még nem tud megnyitni.",
   "@errors.volume.nestedArchive": {

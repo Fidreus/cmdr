@@ -2515,7 +2515,9 @@
     "confidence": "high",
     "decision": "Toast thùng rác",
     "exceptions": {
-      "askCmdr.renameUndo.unavailable": "The rename-undo family puts back old NAMES (`đặt lại tên cũ`), nothing moves; `đưa trở lại` is for files leaving the trash."
+      "askCmdr.renameUndo.unavailable": "The rename-undo family puts back old NAMES (`đặt lại tên cũ`), nothing moves; `đưa trở lại` is for files leaving the trash.",
+      "errors.listing.missingArchivePart.suggestion": "The ruled đưa trở lại wraps its object: đưa {part} trở lại, so the form is split around the filename.",
+      "errors.write.archiveMissingPart.suggestion": "The ruled đưa trở lại wraps its object: đưa {part} trở lại, so the form is split around the filename."
     },
     "forms": "trashed files moving back; the old names coming back (askCmdr.renameUndo.*) → đặt lại tên cũ",
     "sources": "macOS Finder N153.1 (Put Back → Đưa trở lại), PE130_V1/V2"
@@ -4081,5 +4083,12 @@
       }
     ],
     "sources": "GNOME Control Center (Last used → Dùng lần cuối), Nautilus (Last _used → Lần _dùng cuối); macOS has only Date Last Opened → Ngày mở cuối cùng (Finder N169.32)"
+  },
+  "archive-part": {
+    "chosen": "phần",
+    "accept": ["phần"],
+    "forms": "a split archive → được chia thành nhiều phần; the row aside → một phần của tệp nén nhiều phần",
+    "confidence": "tentative",
+    "sources": "English source wording; no hit in the vi pile"
   }
 }

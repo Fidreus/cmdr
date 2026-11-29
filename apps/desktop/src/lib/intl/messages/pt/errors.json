@@ -767,6 +767,18 @@
   "@errors.listing.nestedArchive.suggestion": {
     "sourceHash": "11d55a6"
   },
+  "errors.listing.missingArchivePart.title": "Falta uma parte deste arquivo compactado",
+  "@errors.listing.missingArchivePart.title": {
+    "sourceHash": "70b37d7"
+  },
+  "errors.listing.missingArchivePart.explanation": "Este arquivo compactado está dividido em partes, e **{part}** não está na mesma pasta que a primeira. O Cmdr precisa de todas as partes para mostrar o que tem dentro.",
+  "@errors.listing.missingArchivePart.explanation": {
+    "sourceHash": "443e830"
+  },
+  "errors.listing.missingArchivePart.suggestion": "Coloque {part} de volta junto às outras partes e tente de novo.",
+  "@errors.listing.missingArchivePart.suggestion": {
+    "sourceHash": "4aee6a5"
+  },
   "errors.listing.archiveNeedsPassword.title": "Este arquivo compactado precisa de uma senha",
   "@errors.listing.archiveNeedsPassword.title": {
     "sourceHash": "d6d0ad4"
@@ -1969,6 +1981,18 @@
   "@errors.write.fileInUse.suggestion": {
     "sourceHash": "020fa85"
   },
+  "errors.write.archiveMissingPart.title": "Falta uma parte deste arquivo compactado",
+  "@errors.write.archiveMissingPart.title": {
+    "sourceHash": "70b37d7"
+  },
+  "errors.write.archiveMissingPart.message": "Este arquivo compactado está dividido em partes, e {part} não está na mesma pasta que a primeira, então o Cmdr não consegue ler os arquivos armazenados nessa parte.",
+  "@errors.write.archiveMissingPart.message": {
+    "sourceHash": "428f144"
+  },
+  "errors.write.archiveMissingPart.suggestion": "Coloque {part} de volta junto às outras partes e tente de novo.",
+  "@errors.write.archiveMissingPart.suggestion": {
+    "sourceHash": "4aee6a5"
+  },
   "errors.write.sourceInColdStorage.title": "Este arquivo está arquivado",
   "@errors.write.sourceInColdStorage.title": {
     "sourceHash": "73da082"
@@ -2336,6 +2360,10 @@
   "errors.volume.isADirectory": "“{path}” é uma pasta, não um arquivo.",
   "@errors.volume.isADirectory": {
     "sourceHash": "224ae5e"
+  },
+  "errors.volume.missingArchivePart": "Uma parte deste arquivo compactado, “{part}”, não está junto às outras. Coloque-a de volta e tente de novo.",
+  "@errors.volume.missingArchivePart": {
+    "sourceHash": "7c89541"
   },
   "errors.volume.nestedArchive": "“{path}” é um arquivo compactado dentro de outro, e o Cmdr ainda não consegue abrir esse tipo de arquivo.",
   "@errors.volume.nestedArchive": {

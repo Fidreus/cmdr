@@ -4543,5 +4543,11 @@
     "match": ["main menu"],
     "sense": "The three-line button at the end of the tab row on Windows and Linux that holds every menu-bar menu as submenus; GNOME's Main Menu.",
     "distinct": ["menu"]
+  },
+  "archive-part": {
+    "distinct": ["archive", "volume"],
+    "en": "part (of a multi-part archive)",
+    "match": ["multi-part archive", "split into parts", "part of this archive", "the other parts"],
+    "sense": "One file of an archive split across several files (backup.part1.rar, backup.part2.rar, backup.r00). Not a drive volume, even where the orthodox file managers call these volumes."
   }
 }

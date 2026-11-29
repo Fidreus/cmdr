@@ -767,6 +767,18 @@
   "@errors.listing.nestedArchive.suggestion": {
     "sourceHash": "11d55a6"
   },
+  "errors.listing.missingArchivePart.title": "En del av det här arkivet saknas",
+  "@errors.listing.missingArchivePart.title": {
+    "sourceHash": "70b37d7"
+  },
+  "errors.listing.missingArchivePart.explanation": "Det här arkivet är uppdelat i flera delar, och **{part}** ligger inte i samma mapp som den första. Cmdr behöver alla delar för att visa vad som finns i arkivet.",
+  "@errors.listing.missingArchivePart.explanation": {
+    "sourceHash": "443e830"
+  },
+  "errors.listing.missingArchivePart.suggestion": "Lägg tillbaka {part} bredvid de andra delarna och försök igen.",
+  "@errors.listing.missingArchivePart.suggestion": {
+    "sourceHash": "4aee6a5"
+  },
   "errors.listing.archiveNeedsPassword.title": "Det här arkivet kräver ett lösenord",
   "@errors.listing.archiveNeedsPassword.title": {
     "sourceHash": "d6d0ad4"
@@ -1969,6 +1981,18 @@
   "@errors.write.fileInUse.suggestion": {
     "sourceHash": "020fa85"
   },
+  "errors.write.archiveMissingPart.title": "En del av det här arkivet saknas",
+  "@errors.write.archiveMissingPart.title": {
+    "sourceHash": "70b37d7"
+  },
+  "errors.write.archiveMissingPart.message": "Det här arkivet är uppdelat i flera delar, och {part} ligger inte i samma mapp som den första, så Cmdr kan inte läsa filerna som är lagrade i den delen.",
+  "@errors.write.archiveMissingPart.message": {
+    "sourceHash": "428f144"
+  },
+  "errors.write.archiveMissingPart.suggestion": "Lägg tillbaka {part} bredvid de andra delarna och försök igen.",
+  "@errors.write.archiveMissingPart.suggestion": {
+    "sourceHash": "4aee6a5"
+  },
   "errors.write.sourceInColdStorage.title": "Den här filen är arkiverad",
   "@errors.write.sourceInColdStorage.title": {
     "sourceHash": "73da082"
@@ -2336,6 +2360,10 @@
   "errors.volume.isADirectory": "”{path}” är en mapp, inte en fil.",
   "@errors.volume.isADirectory": {
     "sourceHash": "224ae5e"
+  },
+  "errors.volume.missingArchivePart": "En del av det här arkivet, ”{part}”, ligger inte bredvid de andra. Lägg tillbaka den och försök igen.",
+  "@errors.volume.missingArchivePart": {
+    "sourceHash": "7c89541"
   },
   "errors.volume.nestedArchive": "”{path}” är ett arkiv i ett annat arkiv, och sådana kan Cmdr inte öppna än.",
   "@errors.volume.nestedArchive": {

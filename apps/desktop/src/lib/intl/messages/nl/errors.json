@@ -767,6 +767,18 @@
   "@errors.listing.nestedArchive.suggestion": {
     "sourceHash": "11d55a6"
   },
+  "errors.listing.missingArchivePart.title": "Er ontbreekt een deel van dit archief",
+  "@errors.listing.missingArchivePart.title": {
+    "sourceHash": "70b37d7"
+  },
+  "errors.listing.missingArchivePart.explanation": "Dit archief is in delen opgesplitst, en **{part}** staat niet in dezelfde map als het eerste deel. Cmdr heeft alle delen nodig om te tonen wat erin zit.",
+  "@errors.listing.missingArchivePart.explanation": {
+    "sourceHash": "443e830"
+  },
+  "errors.listing.missingArchivePart.suggestion": "Zet {part} terug bij de andere delen en probeer het opnieuw.",
+  "@errors.listing.missingArchivePart.suggestion": {
+    "sourceHash": "4aee6a5"
+  },
   "errors.listing.archiveNeedsPassword.title": "Dit archief vereist een wachtwoord",
   "@errors.listing.archiveNeedsPassword.title": {
     "sourceHash": "d6d0ad4"
@@ -1969,6 +1981,18 @@
   "@errors.write.fileInUse.suggestion": {
     "sourceHash": "020fa85"
   },
+  "errors.write.archiveMissingPart.title": "Er ontbreekt een deel van dit archief",
+  "@errors.write.archiveMissingPart.title": {
+    "sourceHash": "70b37d7"
+  },
+  "errors.write.archiveMissingPart.message": "Dit archief is in delen opgesplitst, en {part} staat niet in dezelfde map als het eerste deel, dus Cmdr kan de bestanden die daarin zijn opgeslagen niet lezen.",
+  "@errors.write.archiveMissingPart.message": {
+    "sourceHash": "428f144"
+  },
+  "errors.write.archiveMissingPart.suggestion": "Zet {part} terug bij de andere delen en probeer het opnieuw.",
+  "@errors.write.archiveMissingPart.suggestion": {
+    "sourceHash": "4aee6a5"
+  },
   "errors.write.sourceInColdStorage.title": "Dit bestand is gearchiveerd",
   "@errors.write.sourceInColdStorage.title": {
     "sourceHash": "73da082"
@@ -2336,6 +2360,10 @@
   "errors.volume.isADirectory": "‘{path}’ is een map, geen bestand.",
   "@errors.volume.isADirectory": {
     "sourceHash": "224ae5e"
+  },
+  "errors.volume.missingArchivePart": "Een deel van dit archief, ‘{part}’, staat niet bij de andere. Zet het terug en probeer het opnieuw.",
+  "@errors.volume.missingArchivePart": {
+    "sourceHash": "7c89541"
   },
   "errors.volume.nestedArchive": "‘{path}’ is een archief in een ander archief, en zulke archieven kan Cmdr nog niet openen.",
   "@errors.volume.nestedArchive": {
