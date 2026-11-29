@@ -240,3 +240,18 @@ async fn a_folder_with_an_entry_of_unknown_size_reads_that_one_alone() {
     );
     assert!(streams >= 1, "story.txt read alone");
 }
+
+/// A folder holding RAR symlinks copies whole. A RAR symlink extracts to
+/// nothing, so it must list the zero bytes its read delivers: listed at its
+/// target's length, the one-pass write declared 8 bytes, got none, and failed
+/// the whole copy `SourceChanged`.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_folder_holding_rar_symlinks_copies_whole() {
+    let dir = TestDir::new("seq-batch-symlink");
+    let archive = dir.join("links.rar");
+    let fixtures = Path::new(env!("CARGO_MANIFEST_DIR")).join("../cmdr-archive/test-fixtures/rar");
+    std::fs::copy(fixtures.join("rar5_symlink.rar"), &archive).expect("copy the fixture");
+    let fixture = fixture_over(dir, archive, ArchiveFormat::Rar);
+    let dest = copy_out(&fixture, &[""]).await;
+    assert_eq!(read(&dest, "/links.rar/file.txt").await.len(), 5);
+}

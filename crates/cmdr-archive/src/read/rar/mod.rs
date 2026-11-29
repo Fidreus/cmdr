@@ -169,14 +169,20 @@ fn parse_bounded(
 
 fn raw_entry(entry: &Entry) -> RawEntry {
     let is_dir = entry.kind == Kind::Dir;
+    let is_symlink = entry.kind == Kind::Symlink;
+    // A symlink extracts to nothing (`read::Plan::Nothing`), so it lists the
+    // zero bytes its read delivers, ❌ never its header's size (RAR 4 and some
+    // RAR 5 writers store the target as data): a one-pass write declares the
+    // listed length, and a mismatch fails the whole copy `SourceChanged`.
+    let empty = is_dir || is_symlink;
     RawEntry {
         name: entry.name.clone(),
         is_dir,
-        is_symlink: entry.kind == Kind::Symlink,
+        is_symlink,
         // An unknown size (RAR 5 file flag 0x8) lists as unknown, ❌ never a
         // made-up `0`: its read declares no length and the copy measures it.
-        size: if is_dir { Some(0) } else { entry.size },
-        compressed_size: if is_dir { 0 } else { entry.packed_size },
+        size: if empty { Some(0) } else { entry.size },
+        compressed_size: if empty { 0 } else { entry.packed_size },
         modified: entry.modified,
         encrypted: entry.encryption.is_some(),
         mode: entry.mode,

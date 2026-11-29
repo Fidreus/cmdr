@@ -179,6 +179,9 @@ fn check_listing(golden: &Golden) -> bool {
                 assert_eq!(node.mode, want_mode, "{fixture}: {path} mode");
             }
             match want.size {
+                // A symlink extracts to nothing, so it lists what its read
+                // delivers, whatever size RARLAB reports for its data.
+                _ if want.is_symlink => assert_eq!(node.size, Some(0), "{fixture}: {path} size"),
                 GoldenSize::Known(size) => assert_eq!(node.size, Some(size), "{fixture}: {path} size"),
                 // Unknown lists as unknown, ❌ never a made-up zero.
                 GoldenSize::Unknown => assert_eq!(node.size, None, "{fixture}: {path} size"),
