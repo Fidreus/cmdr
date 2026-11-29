@@ -1,0 +1,46 @@
+{
+  "entries": [
+    {
+      "encrypted": false,
+      "is_dir": false,
+      "is_symlink": false,
+      "mtime": 1313669484,
+      "path": "testdir/test.txt",
+      "sha256": "2d45c5f87d1b6cef59a1d67a0ddeea9c75a7df81e5b64d30ecff39199b411bd9",
+      "size": 16
+    },
+    {
+      "encrypted": false,
+      "is_dir": false,
+      "is_symlink": false,
+      "mtime": 1313669484,
+      "path": "test.txt",
+      "sha256": "2d45c5f87d1b6cef59a1d67a0ddeea9c75a7df81e5b64d30ecff39199b411bd9",
+      "size": 16
+    },
+    {
+      "encrypted": false,
+      "is_dir": false,
+      "is_symlink": false,
+      "mtime": 1313669655,
+      "path": "testshortcut.lnk",
+      "sha256": "08b633f146f22534956b11bbc92e85f3f975e2820ecb892f958db5ae7bd7cf1f",
+      "size": 441
+    },
+    {
+      "encrypted": false,
+      "is_dir": true,
+      "is_symlink": false,
+      "mtime": 1313669503,
+      "path": "testdir"
+    },
+    {
+      "encrypted": false,
+      "is_dir": true,
+      "is_symlink": false,
+      "mtime": 1313669511,
+      "path": "testemptydir"
+    }
+  ],
+  "format": "rar4"
+}

@@ -163,6 +163,14 @@ pub enum VolumeError {
     /// raises it for a listing that reaches into one of its own archive-named
     /// files.
     NestedArchive(String),
+    /// A later part of a multi-part archive (a RAR set's `name.part2.rar`, or
+    /// `name.r00`) isn't beside the first one, so the archive can't be listed
+    /// whole, or a file stored partly in that part can't be read. Carries the
+    /// missing part's FILE NAME, which is what the person has to bring back.
+    ///
+    /// A fact about the data, ❌ never a transport fault: asking again answers
+    /// the same until someone puts the part back.
+    MissingArchivePart(String),
     /// The destination can't hold this name, whatever it's asked to do with it.
     ///
     /// Distinct from [`NotFound`](Self::NotFound): the backend never got as far as
@@ -365,6 +373,7 @@ impl ErrorLogText for VolumeError {
             Self::IsADirectory(path) => ("Is a directory: ", LogPrivate::dir_path(path)),
             Self::NotADirectory(path) => ("Not a directory: ", LogPrivate::path(path)),
             Self::NestedArchive(path) => ("An archive inside an archive: ", LogPrivate::file_path(path)),
+            Self::MissingArchivePart(name) => ("A part of the archive is missing: ", LogPrivate::file_name(name)),
             Self::DeletePending(path) => ("Delete pending: ", LogPrivate::path(path)),
             Self::FileInUse(path) => ("Open somewhere else: ", LogPrivate::path(path)),
             Self::AmbiguousName(path) => ("More than one stored name matches: ", LogPrivate::path(path)),

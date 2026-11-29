@@ -1,0 +1,26 @@
+{
+  "entries": [
+    {
+      "encrypted": true,
+      "is_dir": false,
+      "is_symlink": false,
+      "mode": 436,
+      "mtime": 1379410630,
+      "path": "foo.txt",
+      "sha256": "325d7b459b439684cad8825cbf2e488de15518103de09c56a42d6b1875081ee7",
+      "size": 16
+    },
+    {
+      "encrypted": false,
+      "is_dir": false,
+      "is_symlink": false,
+      "mode": 436,
+      "mtime": 1379410632,
+      "path": "bar.txt",
+      "sha256": "7113d093a90b4a5cbac15a3bc8e85efbac50556c2a1f58f70a283cb2c373f1d5",
+      "size": 16
+    }
+  ],
+  "format": "rar4",
+  "password": "12345678"
+}

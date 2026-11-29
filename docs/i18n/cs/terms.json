@@ -4848,5 +4848,12 @@
     "chosen": "Hlavní nabídka",
     "confidence": "high",
     "sources": "GNOME Nautilus and gnome-control-center (Main Menu)"
+  },
+  "archive-part": {
+    "chosen": "část",
+    "accept": ["část", "části", "částem", "vícedíln"],
+    "forms": "a split archive → archiv rozdělený na části; the row aside → část vícedílného archivu",
+    "confidence": "high",
+    "sources": "Double Commander cs (Next volume will be unpacked → Další část bude rozbalena)"
   }
 }

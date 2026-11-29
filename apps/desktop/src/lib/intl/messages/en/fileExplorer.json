@@ -1874,6 +1874,11 @@
     "description": "Spoken after the name of a zip or similar archive file when a screen reader reads a row of the file list, as in “photos.zip, archive”. Cmdr can open these like folders. Never shown on screen. NOT about files in cloud cold storage. Lowercase where your language allows.",
     "screenshot": "ask-cmdr-sessions-rename.png"
   },
+  "fileExplorer.list.rowArchivePart": "part of a multi-part archive",
+  "@fileExplorer.list.rowArchivePart": {
+    "description": "Spoken after the name of a file that is a later part of an archive split into several files (like backup.part2.rar or backup.r00) when a screen reader reads a row of the file list, as in “backup.part2.rar, part of a multi-part archive”. The row shows dimmed, and only the set’s first part opens it. Never shown on screen. Lowercase where your language allows.",
+    "visibility": "screenReader"
+  },
   "fileExplorer.list.rowModified": "modified {date}",
   "@fileExplorer.list.rowModified": {
     "description": "Spoken near the end of a row in the file list’s Full view when a screen reader reads it, as in “a.txt, 1 KB, modified 2026-10-14 10:30”. Never shown on screen. Lowercase where your language allows, because it follows other details after a comma.",

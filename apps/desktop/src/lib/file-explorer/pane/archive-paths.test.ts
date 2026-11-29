@@ -12,6 +12,8 @@ import {
   pathInsideArchive,
   isWritableArchiveName,
   archiveNameFromPath,
+  hasSupportedArchiveExtension,
+  isArchiveContinuationName,
   SUPPORTED_ARCHIVE_SUFFIXES,
   WRITABLE_ARCHIVE_SUFFIXES,
 } from './archive-paths'
@@ -126,7 +128,26 @@ describe('archive suffix table ↔ the backend`s `format_for_name`', () => {
       expect(SUPPORTED_ARCHIVE_SUFFIXES, suffix).toContain(suffix)
       expect(WRITABLE_ARCHIVE_SUFFIXES, suffix).not.toContain(suffix)
     }
-    expect(WRITABLE_ARCHIVE_SUFFIXES).toEqual(['.zip'])
+    expect(WRITABLE_ARCHIVE_SUFFIXES).toEqual(['.zip', '.cbz'])
+  })
+
+  it('treats RAR continuation parts exactly as the shared case list says', () => {
+    const cases = readFileSync(
+      resolve(process.cwd(), '../../crates/cmdr-fs/src/archive_continuation_cases.txt'),
+      'utf8',
+    )
+      .split('\n')
+      .filter((line) => line.length > 0 && !line.startsWith('#'))
+      .map((line) => line.split('\t'))
+    expect(cases.length, 'failed to parse the shared case list').toBeGreaterThan(10)
+    for (const [verdict, name] of cases) {
+      expect(['browsable', 'continuation', 'plain'], `verdict in ${name}`).toContain(verdict)
+      expect(hasSupportedArchiveExtension(name), name).toBe(verdict === 'browsable')
+      expect(isArchiveContinuationName(name), name).toBe(verdict === 'continuation')
+    }
+    // A later part is an ordinary file everywhere a name decides archive-ness.
+    expect(pathCrossesArchiveBoundary('/a/backup.part2.rar')).toBe(false)
+    expect(pathCrossesArchiveBoundary('/a/backup.part1.rar')).toBe(true)
   })
 })
 

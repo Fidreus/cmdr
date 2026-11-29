@@ -4359,5 +4359,18 @@
       }
     ],
     "sources": "macOS Finder/AppKit (Last Opened → Última apertura, N228); Nautilus (fecha de último uso); decisions.md § Servidores"
+  },
+  "archive-part": {
+    "chosen": "parte",
+    "accept": ["parte"],
+    "forms": "a split archive → dividido en partes; the row aside → parte de un archivo comprimido de varias partes",
+    "avoid": [
+      {
+        "form": "volumen",
+        "why": "Double Commander's word, but Cmdr's volume is the mounted drive; the English says part"
+      }
+    ],
+    "confidence": "tentative",
+    "sources": "English source wording; Double Commander es says volumen siguiente (rejected, collides with volume)"
   }
 }

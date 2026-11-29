@@ -416,6 +416,21 @@ fn test_map_volume_error_invalid_name() {
     );
 }
 
+/// A multi-part archive's missing part reaches the copy dialog typed, naming
+/// the part to bring back, ❌ never a generic read error.
+#[test]
+fn a_missing_archive_part_maps_to_its_typed_copy_error() {
+    let err = map_volume_error(
+        "/ctx",
+        PathRole::Source,
+        VolumeError::MissingArchivePart("backup.part2.rar".into()),
+    );
+    assert!(matches!(
+        err,
+        WriteOperationError::ArchiveMissingPart { path, part } if path == "/ctx" && part == "backup.part2.rar"
+    ));
+}
+
 #[test]
 fn test_map_volume_error_needs_password() {
     // Reading from a locked archive or repo must become the typed

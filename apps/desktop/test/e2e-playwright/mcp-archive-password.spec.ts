@@ -38,7 +38,15 @@ const ENCRYPTED_ZIP = 'encrypted.zip'
 /** A header-encrypted 7z (`-mhe=on`): even the metadata is encrypted, so the
  *  LISTING needs the password. That's the BROWSE prompt. */
 const LOCKED_7Z = 'locked.7z'
-/** Both fixtures hold `hidden.txt` + `notes.txt` under this password. */
+/** The same two prompts from RAR 5: `locked.rar` is header-encrypted (`rar
+ *  -hp`, the browse prompt), `encrypted.rar` content-encrypted (`rar -p`, which
+ *  lists, so only the copy prompts). A password-protected RAR behaves exactly
+ *  like a password-protected 7z or zip. */
+const LOCKED_RAR = 'locked.rar'
+const ENCRYPTED_RAR = 'encrypted.rar'
+const BROWSE_LOCKED = [LOCKED_7Z, LOCKED_RAR]
+const TRANSFER_LOCKED = [ENCRYPTED_ZIP, ENCRYPTED_RAR]
+/** Every fixture holds `hidden.txt` + `notes.txt` under this password. */
 const PASSWORD = 'hunter2'
 const WRONG_PASSWORD = 'not-the-password'
 const INNER_FILE = 'hidden.txt'
@@ -66,7 +74,7 @@ test.beforeEach(async ({ tauriPage }) => {
   recreateFixtures(fixtureRoot)
   // Copied per-spec rather than added to the shared archive fixtures: every
   // other spec's `left/` would grow two entries it never asked for.
-  for (const name of [ENCRYPTED_ZIP, LOCKED_7Z]) {
+  for (const name of [...BROWSE_LOCKED, ...TRANSFER_LOCKED]) {
     fs.copyFileSync(path.join(archiveFixturesDir, name), path.join(fixtureRoot, 'left', name))
   }
   await ensureAppReady(tauriPage)
@@ -79,7 +87,7 @@ test.afterEach(async ({ tauriPage }) => {
   // or a re-run against the same app would step straight in and never see the
   // prompt the test waits for. Forget both explicitly.
   await mcpCallRaw('dialog', { action: 'close', type: 'archive-password' })
-  const archivePaths = [ENCRYPTED_ZIP, LOCKED_7Z].map((name) => path.join(getFixtureRoot(), 'left', name))
+  const archivePaths = [...BROWSE_LOCKED, ...TRANSFER_LOCKED].map((name) => path.join(getFixtureRoot(), 'left', name))
   await tauriPage.evaluate(`(async function() {
     for (const archivePath of ${JSON.stringify(archivePaths)}) {
       try {
@@ -99,99 +107,106 @@ test.afterEach(async ({ tauriPage }) => {
 })
 
 test.describe('MCP archive password', () => {
-  test('a browse prompt names its archive, rejects a wrong password out loud, and unlocks', async () => {
-    const fixtureRoot = getFixtureRoot()
+  for (const archive of BROWSE_LOCKED) {
+    test(`a browse prompt names its archive, rejects a wrong password out loud, and unlocks (${archive})`, async () => {
+      const fixtureRoot = getFixtureRoot()
 
-    // 1. Stepping into a header-encrypted archive can't even read its listing,
-    //    so the prompt comes up before anything is shown. `nav_to_path` (not
-    //    Enter): the archive Enter policy defaults to Ask, and answering that
-    //    popup isn't what's under test here.
-    await mcpNavToPath('left', path.join(fixtureRoot, 'left'))
-    await mcpCallRaw('nav_to_path', { pane: 'left', path: path.join(fixtureRoot, 'left', LOCKED_7Z) })
+      // 1. Stepping into a header-encrypted archive can't even read its listing,
+      //    so the prompt comes up before anything is shown. `nav_to_path` (not
+      //    Enter): the archive Enter policy defaults to Ask, and answering that
+      //    popup isn't what's under test here.
+      await mcpNavToPath('left', path.join(fixtureRoot, 'left'))
+      await mcpCallRaw('nav_to_path', { pane: 'left', path: path.join(fixtureRoot, 'left', archive) })
 
-    // 2. The prompt is READABLE. Without this an agent sees a bare
-    //    `- type: archive-password` and can't tell what is being asked.
-    const first = await waitForPasswordPrompt()
-    expect(first.name).toBe(LOCKED_7Z)
-    expect(first.mode).toBe('browse')
-    expect(first.wrongAttempt).toBe(false)
+      // 2. The prompt is READABLE. Without this an agent sees a bare
+      //    `- type: archive-password` and can't tell what is being asked.
+      const first = await waitForPasswordPrompt()
+      expect(first.name).toBe(archive)
+      expect(first.mode).toBe('browse')
+      expect(first.wrongAttempt).toBe(false)
 
-    // 3. A wrong password is not silently swallowed: the prompt comes back
-    //    saying so, which is the only thing that makes the loop closeable.
-    const rejected = await unlock(first.path, WRONG_PASSWORD)
-    expect(rejected.outcome).toBe('retrying_listing')
-    const retry = await waitForPasswordPrompt({ wrongAttempt: true })
-    expect(retry.name).toBe(LOCKED_7Z)
+      // 3. A wrong password is not silently swallowed: the prompt comes back
+      //    saying so, which is the only thing that makes the loop closeable.
+      const rejected = await unlock(first.path, WRONG_PASSWORD)
+      expect(rejected.outcome).toBe('retrying_listing')
+      const retry = await waitForPasswordPrompt({ wrongAttempt: true })
+      expect(retry.name).toBe(archive)
 
-    // 4. The real password gets in. Browsing is a READ, so unlocking completes
-    //    it: no separate approval, and the pane lists the archive.
-    const unlocked = await unlock(retry.path, PASSWORD)
-    expect(unlocked.outcome).toBe('retrying_listing')
-    await expect
-      .poll(async () => (await mcpReadResource('cmdr://state?include=panes')).includes(INNER_FILE), {
-        timeout: waitBudget(15_000),
-      })
-      .toBeTruthy()
-  })
-
-  test('a transfer prompt is answerable, and unlocking still cannot start the write', async ({ tauriPage }) => {
-    const main = tauriPage as TauriPage
-    const fixtureRoot = getFixtureRoot()
-    const destination = path.join(fixtureRoot, 'right', INNER_FILE)
-
-    // 1. A ZipCrypto zip lists without a password, so we browse in and copy an
-    //    entry out. The READ of that entry is what needs the password.
-    await mcpNavToPath('left', path.join(fixtureRoot, 'left', ENCRYPTED_ZIP))
-    await mcpNavToPath('right', path.join(fixtureRoot, 'right'))
-    await mcpCall('select', { pane: 'left', names: [INNER_FILE] })
-    await mcpCall('copy', { pane: 'left' })
-    await mcpCall('dialog_confirm', { type: 'transfer-confirmation' })
-
-    const prompt = await waitForPasswordPrompt()
-    expect(prompt.name).toBe(ENCRYPTED_ZIP)
-    expect(prompt.mode).toBe('transfer')
-
-    // 2. While the prompt is up, starting a file operation is refused, naming
-    //    the blocker in typed data. Same gate every other dialog gets.
-    const blocked = await mcpCallRaw('copy', { pane: 'left' })
-    expect(blocked.error?.data?.blockingDialog).toBe('archive-password')
-
-    // 3. Answering with the WRONG archive is refused, not applied to whatever
-    //    happens to be asking. The prompt must be NAMED, like a conflictId is.
-    const misaimed = await mcpCallRaw('unlock', {
-      path: path.join(fixtureRoot, 'left', 'sample.zip'),
-      password: PASSWORD,
+      // 4. The real password gets in. Browsing is a READ, so unlocking completes
+      //    it: no separate approval, and the pane lists the archive.
+      const unlocked = await unlock(retry.path, PASSWORD)
+      expect(unlocked.outcome).toBe('retrying_listing')
+      await expect
+        .poll(async () => (await mcpReadResource('cmdr://state?include=panes')).includes(INNER_FILE), {
+          timeout: waitBudget(15_000),
+        })
+        .toBeTruthy()
     })
-    expect(misaimed.error?.data?.outcome).toBe('different_container')
+  }
 
-    // 4. The password lands. The copy that hit the prompt is already settled
-    //    (a password failure settles it), so nothing is unparked.
-    const stored = await unlock(prompt.path, PASSWORD)
-    expect(stored.outcome).toBe('password_stored')
+  for (const archive of TRANSFER_LOCKED) {
+    test(`a transfer prompt is answerable, and unlocking still cannot start the write (${archive})`, async ({
+      tauriPage,
+    }) => {
+      const main = tauriPage as TauriPage
+      const fixtureRoot = getFixtureRoot()
+      const destination = path.join(fixtureRoot, 'right', INNER_FILE)
 
-    // 5. ⭐ THE BOUNDARY. Supplying the password did NOT start a write. A
-    //    person's submit re-dispatches the copy for them; an agent's must not,
-    //    or extraction would be the one write with no gate in front of it.
-    //    Held for a few seconds, because a re-dispatch would be asynchronous:
-    //    a single read right after the unlock could miss one that is coming.
-    for (let i = 0; i < 6; i++) {
-      const operations = await mcpReadResource('cmdr://state?include=operations')
-      expect(operations).toContain('operations: []')
-      expect(fs.existsSync(destination)).toBe(false)
-      await new Promise((resolve) => setTimeout(resolve, 500))
-    }
+      // 1. A ZipCrypto zip (or a content-encrypted RAR) lists without a
+      //    password, so we browse in and copy an entry out. The READ of that
+      //    entry is what needs the password.
+      await mcpNavToPath('left', path.join(fixtureRoot, 'left', archive))
+      await mcpNavToPath('right', path.join(fixtureRoot, 'right'))
+      await mcpCall('select', { pane: 'left', names: [INNER_FILE] })
+      await mcpCall('copy', { pane: 'left' })
+      await mcpCall('dialog_confirm', { type: 'transfer-confirmation' })
 
-    // 6. ⭐ AND the write is still reachable the ordinary way: the agent starts
-    //    the copy again, through the same confirmation every copy goes through,
-    //    and the stored password lets it read the entry this time.
-    await mcpCall('select', { pane: 'left', names: [INNER_FILE] })
-    await mcpCall('copy', { pane: 'left' })
-    await mcpCall('dialog_confirm', { type: 'transfer-confirmation' })
-    await expect.poll(() => fs.existsSync(destination), { timeout: waitBudget(20_000) }).toBeTruthy()
-    expect(fs.readFileSync(destination, 'utf8')).toBe(INNER_CONTENT)
+      const prompt = await waitForPasswordPrompt()
+      expect(prompt.name).toBe(archive)
+      expect(prompt.mode).toBe('transfer')
 
-    await expectAndDismissToast(main, 'Copied')
-  })
+      // 2. While the prompt is up, starting a file operation is refused, naming
+      //    the blocker in typed data. Same gate every other dialog gets.
+      const blocked = await mcpCallRaw('copy', { pane: 'left' })
+      expect(blocked.error?.data?.blockingDialog).toBe('archive-password')
+
+      // 3. Answering with the WRONG archive is refused, not applied to whatever
+      //    happens to be asking. The prompt must be NAMED, like a conflictId is.
+      const misaimed = await mcpCallRaw('unlock', {
+        path: path.join(fixtureRoot, 'left', 'sample.zip'),
+        password: PASSWORD,
+      })
+      expect(misaimed.error?.data?.outcome).toBe('different_container')
+
+      // 4. The password lands. The copy that hit the prompt is already settled
+      //    (a password failure settles it), so nothing is unparked.
+      const stored = await unlock(prompt.path, PASSWORD)
+      expect(stored.outcome).toBe('password_stored')
+
+      // 5. ⭐ THE BOUNDARY. Supplying the password did NOT start a write. A
+      //    person's submit re-dispatches the copy for them; an agent's must not,
+      //    or extraction would be the one write with no gate in front of it.
+      //    Held for a few seconds, because a re-dispatch would be asynchronous:
+      //    a single read right after the unlock could miss one that is coming.
+      for (let i = 0; i < 6; i++) {
+        const operations = await mcpReadResource('cmdr://state?include=operations')
+        expect(operations).toContain('operations: []')
+        expect(fs.existsSync(destination)).toBe(false)
+        await new Promise((resolve) => setTimeout(resolve, 500))
+      }
+
+      // 6. ⭐ AND the write is still reachable the ordinary way: the agent starts
+      //    the copy again, through the same confirmation every copy goes through,
+      //    and the stored password lets it read the entry this time.
+      await mcpCall('select', { pane: 'left', names: [INNER_FILE] })
+      await mcpCall('copy', { pane: 'left' })
+      await mcpCall('dialog_confirm', { type: 'transfer-confirmation' })
+      await expect.poll(() => fs.existsSync(destination), { timeout: waitBudget(20_000) }).toBeTruthy()
+      expect(fs.readFileSync(destination, 'utf8')).toBe(INNER_CONTENT)
+
+      await expectAndDismissToast(main, 'Copied')
+    })
+  }
 })
 
 /** Polls `cmdr://state` until the archive-password prompt is up, optionally

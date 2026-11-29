@@ -1,0 +1,15 @@
+{
+  "entries": [
+    {
+      "encrypted": false,
+      "is_dir": false,
+      "is_symlink": false,
+      "mode": 420,
+      "mtime": 1538290392,
+      "path": "cebula.txt",
+      "sha256": "1e98540238b2b13d1a22f4f4fa8e2eb6c66e24d46115ffdfafd3f3f981b212e7",
+      "size": 814
+    }
+  ],
+  "format": "rar5"
+}

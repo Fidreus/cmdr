@@ -1,0 +1,36 @@
+{
+  "entries": [
+    {
+      "encrypted": false,
+      "is_dir": false,
+      "is_symlink": false,
+      "mode": 420,
+      "mtime": 1704161045,
+      "path": "notes.txt",
+      "sha256": "078633b9e4719d6cb370af1e8ce34254cd4f462f32e8440ec29f9e11a9f6f0c1",
+      "size": 51
+    },
+    {
+      "encrypted": false,
+      "is_dir": false,
+      "is_symlink": false,
+      "mode": 420,
+      "mtime": 1704161045,
+      "path": "spanning.bin",
+      "sha256": "72b2edcaccdf4ecd0eaa17793d674d6cd813d37719e4fea106b1a8c09454ee35",
+      "size": 50000
+    },
+    {
+      "encrypted": false,
+      "is_dir": false,
+      "is_symlink": false,
+      "mode": 420,
+      "mtime": 1704161045,
+      "path": "hidden.txt",
+      "sha256": "81c3d4a9bd80d28a38ca2537b42c1c1bf5122ad3de1e54b9131509f025407994",
+      "size": 37
+    }
+  ],
+  "format": "rar4",
+  "volumes": ["cmdr4_old_volumes.rar", "cmdr4_old_volumes.r00", "cmdr4_old_volumes.r01"]
+}

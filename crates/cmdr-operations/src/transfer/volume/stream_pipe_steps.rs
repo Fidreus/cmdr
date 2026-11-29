@@ -20,6 +20,7 @@ use crate::transfer::transfer_driver::FileProgress;
 use crate::transfer::transfer_probe::{TaskPhase, arm_current_task_stall_abort, set_task_bytes, set_task_phase};
 use crate::transfer::volume::piped_file::landed_at_final_name;
 use crate::transfer::volume::remembered_source::{self, Remembered};
+use crate::transfer::volume::sequential_batch::Taken;
 use crate::transfer::volume::source_reads::{self, SourceReads};
 use crate::transfer::volume::transfer_error::{AtPath, PathedVolumeError, hard_abort_error};
 use crate::transfer::volume::{extract_quarantine, landed_flags};
@@ -253,12 +254,34 @@ impl FileRun<'_> {
         // source that learns it in its open's own frame (SMB's stream listing)
         // asks only then.
         let ask = MetadataAsk::for_copy(source_volume.metadata_caps(), dest_volume.metadata_caps());
+        // One of several selected files of a sequential archive: its first
+        // open reads from the copy's one pass, when that can serve it.
+        let open = async {
+            if let Some(batch) = self.batch {
+                match batch.take(self.source_app, state).await {
+                    Taken::Stream(stream) => return Some(Ok(stream)),
+                    Taken::ReadAlone => {}
+                    Taken::Stopped => return None,
+                }
+            }
+            Some(
+                source_volume
+                    .open_read_stream_for_copy(self.source_app, self.source_facts.size, ask)
+                    .await,
+            )
+        };
         let opened = tokio::select! {
             biased;
             () = state.backend_abort.cancelled() => {
                 return Err(hard_abort_error(self.source_path)).at_source(self.source_path).map_err(Stop::Over);
             }
-            opened = source_volume.open_read_stream_for_copy(self.source_app, self.source_facts.size, ask) => opened,
+            opened = open => opened,
+        };
+        // The copy stopped while the batch's pass drained on its way here.
+        let Some(opened) = opened else {
+            return Err(volume_outage::cancelled())
+                .at_source(self.source_path)
+                .map_err(Stop::Over);
         };
         opened.map_err(|error| Stop::Faulted(Box::new(Fault::OpenSource { error, started_on })))
     }

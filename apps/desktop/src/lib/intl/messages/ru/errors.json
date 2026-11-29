@@ -767,6 +767,18 @@
   "@errors.listing.nestedArchive.suggestion": {
     "sourceHash": "11d55a6"
   },
+  "errors.listing.missingArchivePart.title": "Не хватает части этого архива",
+  "@errors.listing.missingArchivePart.title": {
+    "sourceHash": "70b37d7"
+  },
+  "errors.listing.missingArchivePart.explanation": "Этот архив разделен на части, и файла **{part}** нет в той же папке, где лежит первая часть. Cmdr нужны все части, чтобы показать, что внутри.",
+  "@errors.listing.missingArchivePart.explanation": {
+    "sourceHash": "443e830"
+  },
+  "errors.listing.missingArchivePart.suggestion": "Верните файл {part} к остальным частям и повторите попытку.",
+  "@errors.listing.missingArchivePart.suggestion": {
+    "sourceHash": "4aee6a5"
+  },
   "errors.listing.archiveNeedsPassword.title": "Для архива нужен пароль",
   "@errors.listing.archiveNeedsPassword.title": {
     "sourceHash": "d6d0ad4"
@@ -1969,6 +1981,18 @@
   "@errors.write.fileInUse.suggestion": {
     "sourceHash": "020fa85"
   },
+  "errors.write.archiveMissingPart.title": "Не хватает части этого архива",
+  "@errors.write.archiveMissingPart.title": {
+    "sourceHash": "70b37d7"
+  },
+  "errors.write.archiveMissingPart.message": "Этот архив разделен на части, и файла {part} нет в той же папке, где лежит первая часть, поэтому Cmdr не может прочитать файлы, которые в нем хранятся.",
+  "@errors.write.archiveMissingPart.message": {
+    "sourceHash": "428f144"
+  },
+  "errors.write.archiveMissingPart.suggestion": "Верните файл {part} к остальным частям и повторите попытку.",
+  "@errors.write.archiveMissingPart.suggestion": {
+    "sourceHash": "4aee6a5"
+  },
   "errors.write.sourceInColdStorage.title": "Этот файл в архивном хранилище",
   "@errors.write.sourceInColdStorage.title": {
     "sourceHash": "73da082"
@@ -2336,6 +2360,10 @@
   "errors.volume.isADirectory": "«{path}» — папка, а не файл.",
   "@errors.volume.isADirectory": {
     "sourceHash": "224ae5e"
+  },
+  "errors.volume.missingArchivePart": "Части этого архива «{part}» нет рядом с остальными. Верните ее на место и повторите попытку.",
+  "@errors.volume.missingArchivePart": {
+    "sourceHash": "7c89541"
   },
   "errors.volume.nestedArchive": "«{path}» — архив внутри другого архива, а такие архивы Cmdr пока не умеет открывать.",
   "@errors.volume.nestedArchive": {

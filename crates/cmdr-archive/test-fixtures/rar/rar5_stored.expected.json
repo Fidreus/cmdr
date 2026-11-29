@@ -1,0 +1,15 @@
+{
+  "entries": [
+    {
+      "encrypted": false,
+      "is_dir": false,
+      "is_symlink": false,
+      "mode": 420,
+      "mtime": 1537937022,
+      "path": "helloworld.txt",
+      "sha256": "fef9ad8cf601b43f76c6320075f62267c6e5c0a526d750a70b80c919a4a0aad8",
+      "size": 29
+    }
+  ],
+  "format": "rar5"
+}

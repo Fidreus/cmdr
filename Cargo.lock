@@ -1573,11 +1573,14 @@ dependencies = [
 name = "cmdr-archive"
 version = "0.0.0"
 dependencies = [
+ "aes 0.9.3",
  "brotli-decompressor",
  "bzip2",
+ "cbc 0.2.1",
  "cmdr-archive",
  "cmdr-fs",
  "compcol",
+ "crc32fast",
  "encoding_rs",
  "flate2",
  "jiff 0.2.46",
@@ -1590,7 +1593,10 @@ dependencies = [
  "positioned-io",
  "rc-zip",
  "ruzstd",
+ "serde_json",
  "sevenz-rust2",
+ "sha1 0.11.0",
+ "sha2 0.11.1",
  "tar",
  "tempfile",
  "tokio",

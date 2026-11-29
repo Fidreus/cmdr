@@ -1,0 +1,42 @@
+{
+  "entries": [
+    {
+      "encrypted": false,
+      "is_dir": false,
+      "is_symlink": false,
+      "mtime": 1711105149,
+      "path": "a.txt",
+      "sha256": "02dc86d8b326a1cd07526f75b66bb7207c43376b21d9ac2c20bfedf510898861",
+      "size": 18
+    },
+    {
+      "encrypted": true,
+      "is_dir": false,
+      "is_symlink": false,
+      "mtime": 1711105154,
+      "path": "b.txt",
+      "sha256": "7ff61dd11ab812fc7f28f4f3b2e2ddf482148942a10ee079ac19295076ff741e",
+      "size": 18
+    },
+    {
+      "encrypted": false,
+      "is_dir": false,
+      "is_symlink": false,
+      "mtime": 1711105168,
+      "path": "c.txt",
+      "sha256": "0b8a3f12dc4e493b99fb5e0699c96006b51b05c0461c2e048f25d86a50a58eb8",
+      "size": 18
+    },
+    {
+      "encrypted": true,
+      "error": "WrongPassword",
+      "is_dir": false,
+      "is_symlink": false,
+      "mtime": 1711110867,
+      "path": "d.txt",
+      "size": 18
+    }
+  ],
+  "format": "rar4",
+  "password": "password"
+}

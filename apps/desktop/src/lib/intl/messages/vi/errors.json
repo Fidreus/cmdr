@@ -767,6 +767,18 @@
   "@errors.listing.nestedArchive.suggestion": {
     "sourceHash": "11d55a6"
   },
+  "errors.listing.missingArchivePart.title": "Thiếu một phần của tệp nén này",
+  "@errors.listing.missingArchivePart.title": {
+    "sourceHash": "70b37d7"
+  },
+  "errors.listing.missingArchivePart.explanation": "Tệp nén này được chia thành nhiều phần, và **{part}** không nằm cùng thư mục với phần đầu tiên. Cmdr cần đủ mọi phần mới hiển thị được nội dung bên trong.",
+  "@errors.listing.missingArchivePart.explanation": {
+    "sourceHash": "443e830"
+  },
+  "errors.listing.missingArchivePart.suggestion": "Hãy đưa {part} trở lại cạnh các phần khác rồi thử lại.",
+  "@errors.listing.missingArchivePart.suggestion": {
+    "sourceHash": "4aee6a5"
+  },
   "errors.listing.archiveNeedsPassword.title": "Tệp nén này cần mật khẩu",
   "@errors.listing.archiveNeedsPassword.title": {
     "sourceHash": "d6d0ad4"
@@ -1969,6 +1981,18 @@
   "@errors.write.fileInUse.suggestion": {
     "sourceHash": "020fa85"
   },
+  "errors.write.archiveMissingPart.title": "Thiếu một phần của tệp nén này",
+  "@errors.write.archiveMissingPart.title": {
+    "sourceHash": "70b37d7"
+  },
+  "errors.write.archiveMissingPart.message": "Tệp nén này được chia thành nhiều phần, và {part} không nằm cùng thư mục với phần đầu tiên, nên Cmdr không đọc được các tệp lưu trong phần đó.",
+  "@errors.write.archiveMissingPart.message": {
+    "sourceHash": "428f144"
+  },
+  "errors.write.archiveMissingPart.suggestion": "Hãy đưa {part} trở lại cạnh các phần khác rồi thử lại.",
+  "@errors.write.archiveMissingPart.suggestion": {
+    "sourceHash": "4aee6a5"
+  },
   "errors.write.sourceInColdStorage.title": "Tệp này đang ở kho lưu trữ lạnh",
   "@errors.write.sourceInColdStorage.title": {
     "sourceHash": "73da082"
@@ -2336,6 +2360,10 @@
   "errors.volume.isADirectory": "“{path}” là thư mục, không phải tệp.",
   "@errors.volume.isADirectory": {
     "sourceHash": "224ae5e"
+  },
+  "errors.volume.missingArchivePart": "Một phần của tệp nén này, “{part}”, không nằm cạnh các phần khác. Hãy đưa phần đó trở lại rồi thử lại.",
+  "@errors.volume.missingArchivePart": {
+    "sourceHash": "7c89541"
   },
   "errors.volume.nestedArchive": "“{path}” là một tệp nén nằm trong tệp nén khác, và Cmdr chưa mở được loại này.",
   "@errors.volume.nestedArchive": {

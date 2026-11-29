@@ -4418,5 +4418,12 @@
     "forms": "column header over a date 上次使用时间; mid-sentence 上次使用",
     "confidence": "high",
     "sources": "macOS zh-CN Keychain Access column 上次使用时间, Finder 上次打开日期 (date headings carry the time noun); GNOME Settings 上次使用 (bare, not a date column); catalog servers list"
+  },
+  "archive-part": {
+    "chosen": "分卷",
+    "accept": ["分卷"],
+    "forms": "a split archive → 分成了多个分卷; the row aside → 分卷压缩文件的一部分",
+    "confidence": "high",
+    "sources": "Double Commander zh (Next volume will be unpacked → 将解压缩下一卷); 分卷 is the common archiver word and doesn't collide with Apple's 宗卷"
   }
 }

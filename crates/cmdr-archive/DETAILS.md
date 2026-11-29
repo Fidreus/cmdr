@@ -158,12 +158,12 @@ are random-access and keep the per-entry path. So does a single compressed file:
 already is the one decode (`extraction_is_sequential` answers `false`).
 
 **A read of unknown length is honest about it, a copy's as much as a view's.** For a single compressed file whose format
-records no size (a `.gz`), every read stream declares `StreamLength::Unknown` and answers
-`VolumeReadStream::stored_progress` (how far the decode is through the compressed file, whose size is known), and
-`Volume::unknown_length_files` names it, off the index, for the copy's scan. The copy engine streams it in one decode
-and measures it first only for a destination that needs a length up front
-(`crates/cmdr-operations/src/transfer/volume/DETAILS.md` § "A source of unknown length"). The format side:
-`src/read/DETAILS.md` § "Single compressed files".
+records no size (a `.gz`), and a RAR entry whose header says its size is unknown (`src/read/rar/DETAILS.md` § "What
+reads today"), every read stream declares `StreamLength::Unknown` and answers `VolumeReadStream::stored_progress` (how
+far the decode is through the compressed file, whose size is known), and `Volume::unknown_length_files` names it, off
+the index, for the copy's scan. The copy engine streams it in one decode and measures it first only for a destination
+that needs a length up front (`crates/cmdr-operations/src/transfer/volume/DETAILS.md` § "A source of unknown length").
+The format side: `src/read/DETAILS.md` § "Single compressed files".
 
 ### Decision: `get_space_info` delegates to the parent volume
 
@@ -261,10 +261,10 @@ per call — `FileReader` owns the close.)
 ## Password-protected archives (decryption)
 
 Browsing an encrypted archive USUALLY works (names live in the plaintext central directory / 7z header) and only
-EXTRACTING needs a password — decrypted per entry in the reading core: zip (ZipCrypto AND WinZip AES) and 7z (content-
-and header-encrypted) — see `src/read/DETAILS.md` § "Decryption". The exception is a HEADER-encrypted 7z (`-mhe=on`),
-whose metadata is itself encrypted, so even BROWSING needs the password (below). The `ArchiveVolume` layer owns the
-password lifetime and the typed frontend signal.
+EXTRACTING needs a password — decrypted per entry in the reading core: zip (ZipCrypto AND WinZip AES), 7z, and RAR
+(content- and header-encrypted) — see `src/read/DETAILS.md` § "Decryption". The exception is a HEADER-encrypted 7z
+(`-mhe=on`) or RAR (`rar -hp`), whose metadata is itself encrypted, so even BROWSING needs the password (below). The
+`ArchiveVolume` layer owns the password lifetime and the typed frontend signal.
 
 **Password-on-volume = remember-for-this-archive.** `ArchiveVolume` holds an interior-mutable
 `password: Mutex<Option<Zeroizing<String>>>` (`Zeroizing` wipes it on drop). `set_password` / `clear_password` are what
@@ -290,7 +290,7 @@ This surfaces on:
   `WriteOperationError::ArchiveNeedsPassword { path, container, wrong_attempt }` (mapped in
   `crates/cmdr-operations/src/transfer/volume/copy.rs`'s `map_volume_error`), so the frontend dispatches its password
   dialog and, after `unlock_container`, retries the copy.
-- The BROWSE/listing path for a HEADER-encrypted 7z (even listing fails) —
+- The BROWSE/listing path for a HEADER-encrypted 7z or RAR (even listing fails) —
   `crates/cmdr-fs/src/volume/friendly_error/volume_error.rs` maps `NeedsPassword` to
   `ListingErrorReason::ArchiveNeedsPassword { container, wrong_attempt }` (NOT the unreadable-archive reason), and
   `crates/cmdr-listing/src/streaming.rs` surfaces it without provider enrichment. The frontend's listing-loader
@@ -311,6 +311,11 @@ An `ArchiveVolume` is never constructed here directly in production — it's min
   component must be a real FILE (a directory named `foo.zip` loses to normal navigation) whose first bytes are a zip
   signature (a mislabeled file isn't routed). Extension-only feeds `FileEntry.is_archive` at listing time (no per-entry
   byte read — that's a round-trip-per-file on a remote backend); confirm runs once at navigation time.
+- **A later RAR part is no archive, by name.** `format_for_name("x.part2.rar")` is `None` (a guard before the suffix
+  table, so reshaping the table can't drop it), so its row isn't `is_archive`, Enter opens it as a plain file, and no
+  route ever mints a volume for it; only the set's first part (`x.part1.rar`, `x.part01.rar`, `x.rar`) browses. The
+  cases live in `crates/cmdr-fs/src/archive_continuation_cases.txt`, which the Rust test and the FE mirror's Vitest both
+  read. Comic suffixes route to their container: `.cbr` RAR, `.cb7` 7z, `.cbt` tar, `.cbz` zip (so writable).
 - **Confirm is parent-aware, so `resolve` is `async`, and this crate owns both halves.** `confirm_archive_boundary` is
   `std::fs`-only, so it can confirm only a LOCAL parent. For a REMOTE parent (direct SMB / MTP, a restic snapshot), the
   `.zip` isn't reachable through the local filesystem, so `confirm_remote_archive_boundary`

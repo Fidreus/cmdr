@@ -1,0 +1,25 @@
+{
+  "entries": [
+    {
+      "encrypted": false,
+      "is_dir": false,
+      "is_symlink": false,
+      "mode": 420,
+      "mtime": 1704161045,
+      "path": "big_notes.txt",
+      "sha256": "7f1dbd1cd941225510403012617a51b63a40391da575dfcc04b4eeb09f572f88",
+      "size": 8072146
+    },
+    {
+      "encrypted": false,
+      "is_dir": false,
+      "is_symlink": false,
+      "mode": 420,
+      "mtime": 1704161045,
+      "path": "want/notes.txt",
+      "sha256": "078633b9e4719d6cb370af1e8ce34254cd4f462f32e8440ec29f9e11a9f6f0c1",
+      "size": 51
+    }
+  ],
+  "format": "rar5"
+}

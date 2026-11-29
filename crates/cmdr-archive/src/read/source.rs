@@ -43,6 +43,45 @@ pub trait ArchiveByteSource: Send + Sync {
     /// read. A return of `0` means end of file. Like `pread`, this may return a
     /// short read; callers loop as needed (the fsm drivers do).
     fn read_at(&self, offset: u64, buf: &mut [u8]) -> io::Result<usize>;
+
+    /// Opens the file named `name` in the same folder as this one: a later part
+    /// of a multi-volume archive. `Ok(None)` when no file has that name; every
+    /// other failure is an error, so a dropped connection never reads as a
+    /// missing part. A source that stands alone (in memory, a test's) has no
+    /// siblings, which is the default.
+    ///
+    /// The caller generates `name` from the archive's own file name, ❌ never
+    /// from anything inside the archive.
+    fn sibling(&self, name: &str) -> io::Result<Option<Arc<dyn ArchiveByteSource>>> {
+        let _ = name;
+        Ok(None)
+    }
+
+    /// The file's modification time (nanoseconds since the Unix epoch) as of
+    /// opening it, when known: with [`size`](Self::size), what the index cache
+    /// checks a later part against before trusting a parse that read it.
+    fn modified_nanos(&self) -> Option<i128> {
+        None
+    }
+}
+
+/// A later part of a multi-volume archive as a parse saw it: its file name
+/// (beside the first part) and the size and modification time it had then.
+/// The index cache re-opens each by name ([`ArchiveByteSource::sibling`]) and
+/// compares, so a part replaced since the parse can't feed a stale index.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct PartStamp {
+    pub name: String,
+    pub size: u64,
+    pub modified_nanos: Option<i128>,
+}
+
+impl PartStamp {
+    /// Whether `part` (opened by this stamp's name) is still the file the
+    /// parse read.
+    pub(crate) fn matches(&self, part: &dyn ArchiveByteSource) -> bool {
+        part.size() == self.size && part.modified_nanos() == self.modified_nanos
+    }
 }
 
 impl<T: ArchiveByteSource + ?Sized> ArchiveByteSource for Arc<T> {
@@ -51,6 +90,12 @@ impl<T: ArchiveByteSource + ?Sized> ArchiveByteSource for Arc<T> {
     }
     fn read_at(&self, offset: u64, buf: &mut [u8]) -> io::Result<usize> {
         (**self).read_at(offset, buf)
+    }
+    fn sibling(&self, name: &str) -> io::Result<Option<Arc<dyn ArchiveByteSource>>> {
+        (**self).sibling(name)
+    }
+    fn modified_nanos(&self) -> Option<i128> {
+        (**self).modified_nanos()
     }
 }
 
@@ -366,6 +411,16 @@ impl ArchiveByteSource for TailCachedSource {
         let n = (tail.len() - rel).min(buf.len());
         buf[..n].copy_from_slice(&tail[rel..rel + n]);
         Ok(n)
+    }
+
+    /// The parts beside it read through the inner source's parent, uncached:
+    /// RAR keeps its headers at the front, where a tail window doesn't help.
+    fn sibling(&self, name: &str) -> io::Result<Option<Arc<dyn ArchiveByteSource>>> {
+        self.inner.sibling(name)
+    }
+
+    fn modified_nanos(&self) -> Option<i128> {
+        self.inner.modified_nanos()
     }
 }
 

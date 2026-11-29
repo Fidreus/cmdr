@@ -1,0 +1,15 @@
+{
+  "entries": [
+    {
+      "encrypted": false,
+      "is_dir": false,
+      "is_symlink": false,
+      "mode": 420,
+      "mtime": 1704161045,
+      "path": "abcevil.txt",
+      "sha256": "2144fa21047f40e90708ad864d361dac2f7722a747f983caefa0d6644822e90e",
+      "size": 37
+    }
+  ],
+  "format": "rar4"
+}

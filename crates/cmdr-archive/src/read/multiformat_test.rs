@@ -439,6 +439,32 @@ async fn one_pass_subtree_extract_skipping_a_member_still_reads_the_rest() {
     );
 }
 
+/// Moving past a member mid-read lets it go: a solid 7z decodes its rest
+/// (pulsing) and still serves the next member intact, in both block shapes.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn one_pass_7z_member_let_go_mid_read_still_serves_the_next() {
+    let big: Vec<u8> = (0..2_000_000u32).map(|i| (i % 239) as u8).collect();
+    for bytes in [
+        build_7z_solid(&[("docs/skip.bin", &big), ("docs/keep.txt", b"kept")]),
+        build_7z(&[("docs/skip.bin", &big), ("docs/keep.txt", b"kept")]),
+    ] {
+        let src: Arc<dyn ArchiveByteSource> = Arc::new(BytesSource::new(bytes));
+        let index = ArchiveIndex::parse(Arc::clone(&src), ArchiveFormat::SevenZ, None).expect("parse 7z");
+        let mut reader = index.open_subtree_extract("docs", src, None, &Runtime::current());
+        let first = reader.next_member().await.expect("member").expect("skip.bin");
+        assert_eq!(first.inner_path, "docs/skip.bin");
+        reader.next_chunk().await.expect("one chunk").expect("bytes");
+        let second = reader.next_member().await.expect("member").expect("keep.txt");
+        assert_eq!(second.inner_path, "docs/keep.txt");
+        let mut data = Vec::new();
+        while let Some(chunk) = reader.next_chunk().await.expect("chunk") {
+            data.extend_from_slice(&chunk);
+        }
+        assert_eq!(data, b"kept");
+        assert!(reader.next_member().await.expect("end").is_none());
+    }
+}
+
 #[tokio::test]
 async fn one_pass_subtree_extract_decodes_a_solid_7z_once() {
     let big: Vec<u8> = (0..80_000u32).map(|i| (i % 247) as u8).collect();

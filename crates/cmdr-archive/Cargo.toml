@@ -19,6 +19,10 @@ workspace = true
 # fixture needs the ENCODER the shipped decode-only path omits, hence the
 # `sevenz-rust2/compress` forward.
 testing = ["sevenz-rust2/compress"]
+# Exposes `fuzzing`, the entry point the `rar_headers` target in `fuzz/` (repo
+# root) drives: the RAR header parser and walk over raw bytes. Never enable in a
+# production build.
+fuzzing = []
 
 [dependencies]
 # The `Volume` trait, every type it exchanges, and the host seams this backend
@@ -81,9 +85,21 @@ lzma-rust2 = "0.25.0"
 # no dependencies with these features) carries Unix `compress`'s LZW, whose table
 # caps at 65,536 codes. Its `lha` feature carries LZH's `-lh1-` to `-lh7-`, and
 # `lzx` and `quantum` a cabinet's LZX (window ≤ 2 MiB) and Quantum (≤ 2 MiB).
+# `rar2`, `rar3`, and `rar5` are RAR's decompressors (RAR 5, RAR 2.9–4.x with PPMd,
+# RAR 2.x). Young and breaking in minors, so RAR's use stays behind one seam
+# (`src/read/rar/decode.rs`).
 lz4rip = "0.12.10"
 brotli-decompressor = "6.0.1"
-compcol = { version = "0.8.0", default-features = false, features = ["std", "lzw", "lha", "lzx", "quantum"] }
+compcol = { version = "0.8.0", default-features = false, features = [
+  "std",
+  "lzw",
+  "lha",
+  "lzx",
+  "quantum",
+  "rar2",
+  "rar3",
+  "rar5",
+] }
 # A cabinet's MSZIP: raw deflate per data block, with the 32 KiB history carried
 # from block to block. flate2 can preset that history only on a zlib backend, so
 # the inflate core flate2 already runs on (same version, no new crate) decodes
@@ -105,6 +121,16 @@ sevenz-rust2 = { version = "0.25.0", default-features = false, features = [
   "ppmd",
   "util",
 ] }
+# RAR: the header CRC32 every RAR 5 header carries (RAR 4 keeps its low 16 bits), and the data CRC32 an extract
+# verifies (BLAKE2sp, the other RAR checksum, is ours: `src/read/rar/checksum.rs`).
+crc32fast = "1.5"
+# RAR decryption (`src/read/rar/crypto.rs`): AES-256-CBC with a PBKDF2-HMAC-SHA256
+# key chain for RAR 5, AES-128-CBC with a SHA-1 key derivation for RAR 4, both KDFs
+# over the hashes' raw compression functions. Lines already in the graph.
+aes = "0.9.3"
+cbc = { version = "0.2.1", default-features = false }
+sha1 = { version = "0.11.0", default-features = false }
+sha2 = { version = "0.11.1", default-features = false }
 # Wipes the per-archive password from memory on drop (`Zeroizing<String>`).
 zeroize = "1.9.2"
 # Zip entry times: the MS-DOS field is the writer's local wall clock, so a written
@@ -133,7 +159,7 @@ sevenz-rust2 = { version = "0.25.0", default-features = false, features = ["comp
 # Depending on ourselves turns the `testing` feature on for every DEV target and
 # leaves it off for the lib, so a shipped build carries no fixture builders and no
 # 7z encoder.
-cmdr-archive = { path = ".", features = ["testing"] }
+cmdr-archive = { path = ".", features = ["testing", "fuzzing"] }
 # `wait_until_async`, for the FSEvents-driven watch tests.
 cmdr-fs = { path = "../cmdr-fs", features = ["testing"] }
 # Real archives on disk: the local byte source needs a real path.
@@ -156,6 +182,10 @@ compcol = { version = "0.8.0", default-features = false, features = ["std", "lzw
 # `CancellationToken`, for the cancelable-listing test. Same version and feature
 # shape as `cmdr-fs`'s, so no second copy enters the graph.
 tokio-util = { version = "0.7.18", default-features = false }
+# The RAR fixture oracle (`src/read/rar/oracle_test.rs`) and the golden tests: they
+# read `lsar -json` and the golden manifests (member content hashes through the
+# `sha2` above). Already in the graph.
+serde_json = "1"
 
 [target.'cfg(unix)'.dev-dependencies]
 # The Finder-tag half of the metadata-preservation tests. Unix-only: `xattr`

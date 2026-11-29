@@ -767,6 +767,18 @@
   "@errors.listing.nestedArchive.suggestion": {
     "sourceHash": "11d55a6"
   },
+  "errors.listing.missingArchivePart.title": "Chybí část tohoto archivu",
+  "@errors.listing.missingArchivePart.title": {
+    "sourceHash": "70b37d7"
+  },
+  "errors.listing.missingArchivePart.explanation": "Tento archiv je rozdělený na části a soubor **{part}** není ve stejné složce jako první z nich. Cmdr potřebuje všechny části, jinak nezobrazí, co je uvnitř.",
+  "@errors.listing.missingArchivePart.explanation": {
+    "sourceHash": "443e830"
+  },
+  "errors.listing.missingArchivePart.suggestion": "Vraťte soubor {part} zpět k ostatním částem a zkuste to znovu.",
+  "@errors.listing.missingArchivePart.suggestion": {
+    "sourceHash": "4aee6a5"
+  },
   "errors.listing.archiveNeedsPassword.title": "Tento archiv vyžaduje heslo",
   "@errors.listing.archiveNeedsPassword.title": {
     "sourceHash": "d6d0ad4"
@@ -1969,6 +1981,18 @@
   "@errors.write.fileInUse.suggestion": {
     "sourceHash": "020fa85"
   },
+  "errors.write.archiveMissingPart.title": "Chybí část tohoto archivu",
+  "@errors.write.archiveMissingPart.title": {
+    "sourceHash": "70b37d7"
+  },
+  "errors.write.archiveMissingPart.message": "Tento archiv je rozdělený na části a soubor {part} není ve stejné složce jako první z nich, takže Cmdr nemůže přečíst soubory, které jsou v něm uložené.",
+  "@errors.write.archiveMissingPart.message": {
+    "sourceHash": "428f144"
+  },
+  "errors.write.archiveMissingPart.suggestion": "Vraťte soubor {part} zpět k ostatním částem a zkuste to znovu.",
+  "@errors.write.archiveMissingPart.suggestion": {
+    "sourceHash": "4aee6a5"
+  },
   "errors.write.sourceInColdStorage.title": "Tento soubor je archivovaný",
   "@errors.write.sourceInColdStorage.title": {
     "sourceHash": "73da082"
@@ -2336,6 +2360,10 @@
   "errors.volume.isADirectory": "Položka „{path}“ je složka, ne soubor.",
   "@errors.volume.isADirectory": {
     "sourceHash": "224ae5e"
+  },
+  "errors.volume.missingArchivePart": "Část tohoto archivu, „{part}“, není u ostatních. Vraťte ji zpět a zkuste to znovu.",
+  "@errors.volume.missingArchivePart": {
+    "sourceHash": "7c89541"
   },
   "errors.volume.nestedArchive": "„{path}“ je archiv uvnitř jiného archivu a Cmdr takové archivy zatím neumí otevřít.",
   "@errors.volume.nestedArchive": {

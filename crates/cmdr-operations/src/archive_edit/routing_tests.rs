@@ -50,6 +50,8 @@ fn ensure_zip_writable_names_the_half_the_caller_was_looking_at() {
 fn ensure_zip_writable_allows_zip_and_refuses_read_only_formats() {
     use std::path::Path;
     assert!(ensure_zip_writable(Path::new("/x/writable.zip"), ReadOnlySide::Destination).is_ok());
+    // A `.cbz` is a zip its owner assembled from images, so it's as writable as one.
+    assert!(ensure_zip_writable(Path::new("/x/issue_1.cbz"), ReadOnlySide::Destination).is_ok());
     for name in [
         "ro.tar",
         "ro.tar.gz",
@@ -61,6 +63,11 @@ fn ensure_zip_writable_allows_zip_and_refuses_read_only_formats() {
         "ro.tar.zst",
         "ro.tzst",
         "ro.7z",
+        "ro.rar",
+        "ro.part1.rar",
+        "issue_1.cbr",
+        "issue_1.cb7",
+        "issue_1.cbt",
     ] {
         let path = format!("/x/{name}");
         let err = ensure_zip_writable(Path::new(&path), ReadOnlySide::Destination).expect_err(name);

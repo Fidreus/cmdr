@@ -297,6 +297,9 @@ the entries (`docs/guides/multi-agent-refactors.md` § Fan-out sweeps).
   `values.json`, and a multi-locale `check-locale`, would cut this to two calls. The `es` check also only flags a needed
   `es-419` fork after the fact; the brief could pre-list which `es` forms would need one. (all, `trashRefused.*.inUse`
   batch)
+- `i18n:pile` and `i18n:apply-terms` take one `--lang`, and the worktree guard refuses a `for` loop or a `$VAR` path in
+  the same call, so a 13-locale batch took nine chained pile calls and 13 chained apply-terms calls plus 13 Write calls
+  for the patch files. `--lang all` (or a list) on both would make it one call each. (all, multi-part RAR batch)
 - The brief's "No concept yet" list named plain prose words (`newer`, `covers`, `changed`, `expected`, `ran`), making
   pile mining mandatory for 13 locales; one `de` lookup showed only everyday forms the translation memory already
   carried, so the rest went unmined. A stopword-style filter (or "mine only if the word is a UI term") would keep the

@@ -123,7 +123,7 @@ async fn a_macos_tar_carries_tags_through_the_one_pass_extract_and_on_folders() 
         ArchiveFormat::Tar(TarCodec::Gzip),
     );
     let mut extract = volume
-        .open_sequential_extract(&at(volume.root(), ""))
+        .open_sequential_extract(&[at(volume.root(), "")])
         .await
         .expect("the extract opens");
     let mut tagged = Vec::new();

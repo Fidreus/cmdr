@@ -767,6 +767,18 @@
   "@errors.listing.nestedArchive.suggestion": {
     "sourceHash": "11d55a6"
   },
+  "errors.listing.missingArchivePart.title": "Ein Teil dieses Archivs fehlt",
+  "@errors.listing.missingArchivePart.title": {
+    "sourceHash": "70b37d7"
+  },
+  "errors.listing.missingArchivePart.explanation": "Dieses Archiv ist in mehrere Teile aufgeteilt, und **{part}** liegt nicht im selben Ordner wie der erste Teil. Cmdr braucht alle Teile, um den Inhalt anzuzeigen.",
+  "@errors.listing.missingArchivePart.explanation": {
+    "sourceHash": "443e830"
+  },
+  "errors.listing.missingArchivePart.suggestion": "Lege {part} zurück in den Ordner mit den anderen Teilen und versuche es dann erneut.",
+  "@errors.listing.missingArchivePart.suggestion": {
+    "sourceHash": "4aee6a5"
+  },
   "errors.listing.archiveNeedsPassword.title": "Dieses Archiv benötigt ein Passwort",
   "@errors.listing.archiveNeedsPassword.title": {
     "sourceHash": "d6d0ad4"
@@ -1969,6 +1981,18 @@
   "@errors.write.fileInUse.suggestion": {
     "sourceHash": "020fa85"
   },
+  "errors.write.archiveMissingPart.title": "Ein Teil dieses Archivs fehlt",
+  "@errors.write.archiveMissingPart.title": {
+    "sourceHash": "70b37d7"
+  },
+  "errors.write.archiveMissingPart.message": "Dieses Archiv ist in mehrere Teile aufgeteilt, und {part} liegt nicht im selben Ordner wie der erste Teil, deshalb kann Cmdr die darin gespeicherten Dateien nicht lesen.",
+  "@errors.write.archiveMissingPart.message": {
+    "sourceHash": "428f144"
+  },
+  "errors.write.archiveMissingPart.suggestion": "Lege {part} zurück in den Ordner mit den anderen Teilen und versuche es dann erneut.",
+  "@errors.write.archiveMissingPart.suggestion": {
+    "sourceHash": "4aee6a5"
+  },
   "errors.write.sourceInColdStorage.title": "Diese Datei ist archiviert",
   "@errors.write.sourceInColdStorage.title": {
     "sourceHash": "73da082"
@@ -2336,6 +2360,10 @@
   "errors.volume.isADirectory": "„{path}“ ist ein Ordner, keine Datei.",
   "@errors.volume.isADirectory": {
     "sourceHash": "224ae5e"
+  },
+  "errors.volume.missingArchivePart": "Ein Teil dieses Archivs, „{part}“, liegt nicht bei den anderen. Lege ihn zurück und versuche es dann erneut.",
+  "@errors.volume.missingArchivePart": {
+    "sourceHash": "7c89541"
   },
   "errors.volume.nestedArchive": "„{path}“ ist ein Archiv in einem anderen Archiv, und solche Archive kann Cmdr noch nicht öffnen.",
   "@errors.volume.nestedArchive": {

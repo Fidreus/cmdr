@@ -1,0 +1,36 @@
+{
+  "entries": [
+    {
+      "encrypted": true,
+      "error": "TooLarge",
+      "is_dir": false,
+      "is_symlink": false,
+      "mode": 420,
+      "mtime": 1704161045,
+      "path": "notes.txt",
+      "size": 51
+    },
+    {
+      "encrypted": true,
+      "error": "TooLarge",
+      "is_dir": false,
+      "is_symlink": false,
+      "mode": 420,
+      "mtime": 1704161045,
+      "path": "hidden.txt",
+      "size": 37
+    },
+    {
+      "encrypted": true,
+      "error": "TooLarge",
+      "is_dir": false,
+      "is_symlink": false,
+      "mode": 420,
+      "mtime": 1704161045,
+      "path": "story.txt",
+      "size": 16041
+    }
+  ],
+  "format": "rar5",
+  "password": "test_password_1"
+}

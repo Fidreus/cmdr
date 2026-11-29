@@ -1398,6 +1398,14 @@ export const commands = {
        */
       | { type: 'archive_needs_password'; path: string; container: LockedContainer; wrongAttempt: boolean }
       /**
+       *  Reading a copy/move source needs a part of a multi-part archive (a RAR
+       *  set's `name.part2.rar`) that isn't beside the first part. `part` is the
+       *  missing part's file name, which the FE names so the person knows what
+       *  to bring back; `path` is the source file being read. Retrying helps
+       *  once the part is back.
+       */
+      | { type: 'archive_missing_part'; path: string; part: string }
+      /**
        *  A cross-volume Overwrite wrote the new file completely, then couldn't give
        *  it the destination's name, and the destination it was replacing is
        *  already gone (the safe-replace deletes it between the last byte and the
@@ -14132,6 +14140,15 @@ export type ListingErrorReason =
       // The path the failure was about.
       path: string
     }
+  /**
+   *  `VolumeError::MissingArchivePart`: a multi-part archive (a RAR set)
+   *  can't be listed because one of its later parts isn't beside the first.
+   */
+  | {
+      reason: 'missingArchivePart'
+      // The missing part's file name, what the person has to bring back.
+      part: string
+    }
   // The path is a directory where a file was needed.
   | {
       reason: 'isAFolderErrno'
@@ -26139,6 +26156,16 @@ export type VolumeError =
    */
   | { type: 'nestedArchive'; data: string }
   /**
+   *  A later part of a multi-part archive (a RAR set's `name.part2.rar`, or
+   *  `name.r00`) isn't beside the first one, so the archive can't be listed
+   *  whole, or a file stored partly in that part can't be read. Carries the
+   *  missing part's FILE NAME, which is what the person has to bring back.
+   *
+   *  A fact about the data, ❌ never a transport fault: asking again answers
+   *  the same until someone puts the part back.
+   */
+  | { type: 'missingArchivePart'; data: string }
+  /**
    *  The destination can't hold this name, whatever it's asked to do with it.
    *
    *  Distinct from [`NotFound`](Self::NotFound): the backend never got as far as
@@ -27586,6 +27613,14 @@ export type WriteOperationError =
    *  password via `unlock_container` and retries the operation.
    */
   | { type: 'archive_needs_password'; path: string; container: LockedContainer; wrongAttempt: boolean }
+  /**
+   *  Reading a copy/move source needs a part of a multi-part archive (a RAR
+   *  set's `name.part2.rar`) that isn't beside the first part. `part` is the
+   *  missing part's file name, which the FE names so the person knows what
+   *  to bring back; `path` is the source file being read. Retrying helps
+   *  once the part is back.
+   */
+  | { type: 'archive_missing_part'; path: string; part: string }
   /**
    *  A cross-volume Overwrite wrote the new file completely, then couldn't give
    *  it the destination's name, and the destination it was replacing is

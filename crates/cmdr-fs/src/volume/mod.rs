@@ -1499,11 +1499,15 @@ pub trait Volume: Send + Sync {
         Box::pin(async { 0 })
     }
 
-    /// Opens a ONE-PASS extractor over the subtree at `path`, for a SEQUENTIAL
-    /// source (see [`extraction_is_sequential`](Self::extraction_is_sequential)).
-    /// Decoding the stream once, it yields the subtree's files in archive order so
-    /// the copy engine can materialize them without the O(n²) per-entry prefix
-    /// re-decode.
+    /// Opens a ONE-PASS extractor over every file at or under `paths` (any mix of
+    /// files and folders), for a SEQUENTIAL source (see
+    /// [`extraction_is_sequential`](Self::extraction_is_sequential)). Decoding the
+    /// stream once, it yields those files in archive order so the copy engine can
+    /// materialize them without the O(n²) per-entry prefix re-decode: a folder's
+    /// subtree, the files a folder copy's plan kept, or several selected files.
+    ///
+    /// Every member it yields has an exact length; a file whose length shows only
+    /// at its end refuses the whole extract, ❌ never skipped (read it alone).
     ///
     /// Default `NotSupported`: only a sequential backend (the archive volume)
     /// implements it, and the copy planner calls it only after
@@ -1514,9 +1518,9 @@ pub trait Volume: Send + Sync {
     )]
     fn open_sequential_extract<'a>(
         &'a self,
-        path: &'a AppPath,
+        paths: &'a [AppPathBuf],
     ) -> Pin<Box<dyn Future<Output = Result<Box<dyn SequentialExtract>, VolumeError>> + Send + 'a>> {
-        let _ = path;
+        let _ = paths;
         Box::pin(async { Err(VolumeError::NotSupported) })
     }
 
@@ -2748,7 +2752,7 @@ pub use patching::{
     PatchSource, patch_created, patch_created_at, patch_deleted, patch_deleted_at, patch_modified_at, patch_mutation,
     patch_mutation_at, patch_renamed, patch_renamed_at,
 };
-pub use read_stream::{SequentialExtract, StoredProgress, VolumeRandomReader, VolumeReadStream};
+pub use read_stream::{ExtractStep, SequentialExtract, StoredProgress, VolumeRandomReader, VolumeReadStream};
 pub use remote_paths::{
     RemoteRefuser, ServerPath, adb_app_root, adb_serial_of_path, nfs_app_root, refuser_of_path, s3_app_root,
     server_of_path, sftp_app_root, webdav_app_root, without_s3_key_ids,

@@ -1,0 +1,35 @@
+{
+  "entries": [
+    {
+      "encrypted": false,
+      "is_dir": false,
+      "is_symlink": false,
+      "mode": 420,
+      "mtime": 1555533309,
+      "path": "root.txt",
+      "sha256": "a883dafc480d466ee04e0d6da986bd78eb1fdd2178d04693723da3a8f95d42f4",
+      "size": 5
+    },
+    {
+      "encrypted": false,
+      "is_dir": false,
+      "is_symlink": false,
+      "mode": 420,
+      "mtime": 1555533166,
+      "path": "nobody.txt",
+      "sha256": "5b503791b99ba19bba0a35fb9e1ba735a4ce20bd59b9bf3e1b624722d3fb4f9d",
+      "size": 5
+    },
+    {
+      "encrypted": false,
+      "is_dir": false,
+      "is_symlink": false,
+      "mode": 420,
+      "mtime": 1555534700,
+      "path": "numeric.txt",
+      "sha256": "c41c64ef407bf222968822b03205813b0d987ae05c06b7c1a765957ed5e02661",
+      "size": 5
+    }
+  ],
+  "format": "rar5"
+}

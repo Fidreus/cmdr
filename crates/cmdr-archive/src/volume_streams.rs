@@ -5,20 +5,22 @@
 //! None of them touches `ArchiveVolume`'s fields; they depend only on the
 //! reading core's types and [`to_volume_error`].
 
-use cmdr_fs::app_path::AppPathBuf;
+use cmdr_fs::app_path::{AppName, AppPath, AppPathBuf, PathArithmetic, is_escape};
 use std::future::Future;
+use std::path::Path;
 use std::pin::Pin;
 use std::sync::Arc;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use super::paths::entry_path;
 use super::to_volume_error;
-use crate::{ArchiveByteSource, ArchiveEntryReader, SubtreeExtractReader};
+use crate::read::ExtractStep as CoreStep;
+use crate::{ArchiveByteSource, ArchiveEntryReader, LocalFileSource, SubtreeExtractReader};
 use cmdr_fs::error_detail::ErrorDetail;
 use cmdr_fs::metadata::{CarriedMetadata, MetadataClasses, Xattr};
 use cmdr_fs::rt::Runtime;
 use cmdr_fs::volume::{
-    ExtractedFile, SequentialExtract, StoredProgress, StreamLength, Volume, VolumeError, VolumeReadStream,
+    ExtractStep, ExtractedFile, SequentialExtract, StoredProgress, StreamLength, Volume, VolumeError, VolumeReadStream,
 };
 
 /// Wraps an [`ArchiveEntryReader`] as a [`VolumeReadStream`], mapping the core's
@@ -157,21 +159,22 @@ impl ArchiveSequentialExtract {
 }
 
 impl SequentialExtract for ArchiveSequentialExtract {
-    fn next_file(&mut self) -> Pin<Box<dyn Future<Output = Result<Option<ExtractedFile>, VolumeError>> + Send + '_>> {
+    fn step(&mut self) -> Pin<Box<dyn Future<Output = Result<ExtractStep, VolumeError>> + Send + '_>> {
         Box::pin(async move {
             let mut reader = self.reader.lock().await;
-            match reader.next_member().await.map_err(to_volume_error)? {
-                Some(member) => {
+            match reader.advance().await.map_err(to_volume_error)? {
+                CoreStep::Member(member) => {
                     self.current_size = member.size;
                     self.current_modified_at = recorded_date(member.modified);
                     self.current_mode = member.mode;
                     self.current_xattrs = member.xattrs;
-                    Ok(Some(ExtractedFile {
+                    Ok(ExtractStep::File(ExtractedFile {
                         source_path: entry_path(&self.archive_path, &member.inner_path).into_app(),
                         size: member.size,
                     }))
                 }
-                None => Ok(None),
+                CoreStep::Draining => Ok(ExtractStep::Draining),
+                CoreStep::Done => Ok(ExtractStep::Done),
             }
         })
     }
@@ -190,7 +193,9 @@ impl SequentialExtract for ArchiveSequentialExtract {
 
 /// A [`VolumeReadStream`] over ONE member of the shared one-pass extractor. Pulls
 /// the current member's chunks from the shared core reader until it ends (the
-/// core's `next_chunk` returns `None` at the member boundary), then reports EOF.
+/// core's `next_chunk` returns `None` on the member's end frame, which comes
+/// only after its integrity check passed), then reports EOF. A failure past
+/// that end belongs to the next `next_file`, ❌ never to this file.
 struct MemberStream {
     reader: Arc<tokio::sync::Mutex<SubtreeExtractReader>>,
     total: u64,
@@ -254,23 +259,73 @@ pub(super) struct VolumeByteSource {
     /// The archive's size, from the parent's metadata at construction. A read at
     /// or past it returns EOF, matching a local `pread`.
     size: u64,
+    /// The archive's mtime from the same metadata, in nanoseconds, for the
+    /// index cache's check on a multi-volume set's later parts.
+    modified_nanos: Option<i128>,
     runtime: Runtime,
 }
 
 impl VolumeByteSource {
-    pub(super) fn new(parent: Arc<dyn Volume>, path: AppPathBuf, size: u64, runtime: Runtime) -> Self {
+    pub(super) fn new(
+        parent: Arc<dyn Volume>,
+        path: AppPathBuf,
+        size: u64,
+        modified_nanos: Option<i128>,
+        runtime: Runtime,
+    ) -> Self {
         Self {
             parent,
             path,
             size,
+            modified_nanos,
             runtime,
         }
     }
 }
 
+/// `name`'s path beside the archive at `path`, by app-path arithmetic. `name` is
+/// native text, generated from the archive's own native name: text with no
+/// escape-range character spells itself in the app, and one with such a
+/// character is refused (`InvalidInput`), ❌ never read as an escape.
+fn sibling_path(path: &AppPath, name: &str) -> std::io::Result<AppPathBuf> {
+    let refused = || std::io::Error::from(std::io::ErrorKind::InvalidInput);
+    if name.chars().any(is_escape) {
+        return Err(refused());
+    }
+    let name = AppName::from_app_spelling(name).map_err(|_| refused())?;
+    path.with_file_name(name).map_err(std::io::Error::other)
+}
+
 impl ArchiveByteSource for VolumeByteSource {
     fn size(&self) -> u64 {
         self.size
+    }
+
+    /// A later part, through the same parent: one `get_metadata` for its size,
+    /// then ranged reads. A part the parent says isn't there is `None`; any
+    /// other failure (a dropped session) stays an error, ❌ never "missing".
+    fn sibling(&self, name: &str) -> std::io::Result<Option<Arc<dyn ArchiveByteSource>>> {
+        let path = sibling_path(&self.path, name)?;
+        let parent = Arc::clone(&self.parent);
+        let at = path.clone();
+        let meta = match block_on(&self.runtime, async move { parent.get_metadata(&at).await }) {
+            // A folder under the part's name is no part.
+            Ok(meta) if meta.is_directory => return Ok(None),
+            Ok(meta) => meta,
+            Err(VolumeError::NotFound(_)) => return Ok(None),
+            Err(err) => return Err(std::io::Error::other(ErrorDetail::of(err))),
+        };
+        Ok(Some(Arc::new(VolumeByteSource::new(
+            Arc::clone(&self.parent),
+            path,
+            meta.size.unwrap_or(0),
+            meta.modified_at.map(|secs| i128::from(secs) * 1_000_000_000),
+            self.runtime.clone(),
+        ))))
+    }
+
+    fn modified_nanos(&self) -> Option<i128> {
+        self.modified_nanos
     }
 
     fn read_at(&self, offset: u64, buf: &mut [u8]) -> std::io::Result<usize> {
@@ -292,6 +347,62 @@ impl ArchiveByteSource for VolumeByteSource {
         let n = data.len().min(buf.len());
         buf[..n].copy_from_slice(&data[..n]);
         Ok(n)
+    }
+}
+
+/// A LOCAL archive file: a `pread` over it ([`LocalFileSource`]), which opens
+/// the files beside it (a multi-volume set's later parts) by app-path
+/// arithmetic on its app path, each crossing to native once.
+pub(super) struct LocalArchiveFile {
+    file: LocalFileSource,
+    /// The file's app path, which its siblings' paths derive from.
+    path: AppPathBuf,
+    modified_nanos: Option<i128>,
+}
+
+impl LocalArchiveFile {
+    /// Opens the file at `path` (app spelling) through its `native` path.
+    pub(super) fn open(path: &AppPath, native: &Path) -> std::io::Result<Self> {
+        let file = LocalFileSource::open(native)?;
+        let modified_nanos = std::fs::metadata(native)
+            .ok()
+            .and_then(|meta| meta.modified().ok())
+            .and_then(|time| time.duration_since(UNIX_EPOCH).ok())
+            .map(|since| since.as_nanos() as i128);
+        Ok(Self {
+            file,
+            path: path.to_owned(),
+            modified_nanos,
+        })
+    }
+}
+
+impl ArchiveByteSource for LocalArchiveFile {
+    fn size(&self) -> u64 {
+        self.file.size()
+    }
+
+    fn read_at(&self, offset: u64, buf: &mut [u8]) -> std::io::Result<usize> {
+        self.file.read_at(offset, buf)
+    }
+
+    /// A part that isn't there (or a folder under its name) is `None`; any
+    /// other failure to open it stays an error.
+    fn sibling(&self, name: &str) -> std::io::Result<Option<Arc<dyn ArchiveByteSource>>> {
+        let path = sibling_path(&self.path, name)?;
+        let native = crate::boundary::native_of(&path).map_err(std::io::Error::other)?;
+        if native.is_dir() {
+            return Ok(None);
+        }
+        match LocalArchiveFile::open(&path, &native) {
+            Ok(part) => Ok(Some(Arc::new(part))),
+            Err(err) if err.kind() == std::io::ErrorKind::NotFound => Ok(None),
+            Err(err) => Err(err),
+        }
+    }
+
+    fn modified_nanos(&self) -> Option<i128> {
+        self.modified_nanos
     }
 }
 

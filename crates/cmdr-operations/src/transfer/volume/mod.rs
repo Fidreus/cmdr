@@ -49,6 +49,7 @@ mod refused_item;
 mod remembered_source;
 mod rename_merge;
 mod scan_wait;
+mod sequential_batch;
 mod sequential_extract;
 mod server_side_copy;
 mod source_reads;

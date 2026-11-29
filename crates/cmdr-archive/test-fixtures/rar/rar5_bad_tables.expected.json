@@ -1,0 +1,15 @@
+{
+  "entries": [
+    {
+      "encrypted": false,
+      "error": "Corrupt",
+      "is_dir": false,
+      "is_symlink": false,
+      "mode": 0,
+      "path": "bad_tables.txt",
+      "sha256": "eb142b0cae0baa72a767ebc0823d1be94e14c5bfc52d8e417fc4302fceb6240c",
+      "size": 64
+    }
+  ],
+  "format": "rar5"
+}

@@ -43,8 +43,7 @@ use std::sync::{Arc, Mutex};
 use zeroize::Zeroizing;
 
 use super::{
-    ArchiveByteSource, ArchiveError, ArchiveFormat, ArchiveIndex, ArchiveIndexCache, ArchiveNode,
-    DEFAULT_TAIL_CACHE_LEN, LocalFileSource, TailCachedSource,
+    ArchiveByteSource, ArchiveError, ArchiveFormat, ArchiveIndex, ArchiveIndexCache, ArchiveNode, LocalFileSource,
 };
 use cmdr_fs::archive_format::has_supported_archive_extension;
 use cmdr_fs::entry::FileEntry;
@@ -61,6 +60,8 @@ use cmdr_fs::volume::{
 use paths::{entry_path, root_row_text};
 use streams::{ArchiveSequentialExtract, ArchiveVolumeReadStream, VolumeByteSource};
 
+#[path = "volume_load.rs"]
+mod load;
 #[path = "volume_paths.rs"]
 mod paths;
 #[path = "volume_scan.rs"]
@@ -318,126 +319,6 @@ impl ArchiveVolume {
         self.parent.supports_local_fs_access()
     }
 
-    /// Builds a parent-backed byte source for a REMOTE archive, plus the
-    /// freshness fields the index cache keys on.
-    ///
-    /// The size and mtime come from the parent volume's metadata (a remote `.zip`
-    /// can't be `std::fs`-stat'd). Async because it does one metadata round-trip
-    /// to the backend; the returned [`VolumeByteSource`] then reads ranges lazily.
-    async fn open_remote_source(&self) -> Result<(u64, Option<i128>, Arc<dyn ArchiveByteSource>), VolumeError> {
-        let meta = self.parent.get_metadata(&self.archive_path).await?;
-        let size = meta.size.unwrap_or(0);
-        // `FileEntry::modified_at` is Unix SECONDS; widen to nanos for the cache
-        // key. Second granularity is enough to catch an external edit (size also
-        // guards), and it round-trips the same way on every browse.
-        let mtime_nanos = meta.modified_at.map(|s| i128::from(s) * 1_000_000_000);
-        let raw: Arc<dyn ArchiveByteSource> = Arc::new(VolumeByteSource::new(
-            Arc::clone(&self.parent),
-            self.archive_path.clone(),
-            size,
-            self.host.runtime(),
-        ));
-        // Cache the file's tail so the central-directory parse costs one ranged
-        // read of the backend, not many small ones (entry reads mid-file fall
-        // through to the raw parent-backed source).
-        let source: Arc<dyn ArchiveByteSource> = Arc::new(TailCachedSource::new(raw, DEFAULT_TAIL_CACHE_LEN));
-        Ok((size, mtime_nanos, source))
-    }
-
-    /// Loads the parsed central-directory index (cached), picking the local fast
-    /// path or the remote parent-backed path by [`parent_is_local`](Self::parent_is_local).
-    /// The pure tree queries the callers run on the returned index don't block, so
-    /// only the parse itself is off-executor.
-    ///
-    /// Public because [`FileEntry`] can't carry everything an [`ArchiveNode`] knows
-    /// (`encrypted`, and the archive-wide
-    /// [`has_encrypted_entries`](ArchiveIndex::has_encrypted_entries)): a caller
-    /// that must name encryption (the Ask Cmdr `inspect_file` tool) queries the
-    /// index directly, keyed by the inner path `archive_boundary_candidate` splits
-    /// off. It is the same cached parse `list_directory` reads, so the two never
-    /// disagree. Fails as the listing does: `NeedsPassword` for a header-encrypted
-    /// 7z.
-    pub async fn index(&self) -> Result<Arc<ArchiveIndex>, VolumeError> {
-        let cache = Arc::clone(&self.cache);
-        let archive_path = self.archive_path.clone();
-        let format = self.format;
-        // Needed only for a HEADER-encrypted 7z, whose metadata is encrypted; every
-        // other archive parses (browses) with no password. `None` on a header-
-        // encrypted 7z fails the parse with `Encrypted` → `NeedsPassword`, the
-        // browse-time prompt.
-        let password = self.password_snapshot();
-        let runtime = self.host.runtime();
-        if self.parent_is_local() {
-            let native = self.native_backing()?;
-            parse_blocking(&runtime, move || {
-                cache
-                    .index_for_local(&native, format, password.as_deref().map(String::as_str))
-                    .map_err(to_volume_error)
-            })
-            .await
-        } else {
-            let (size, mtime_nanos, source) = self.open_remote_source().await?;
-            parse_blocking(&runtime, move || {
-                cache
-                    .index_for_source(
-                        &archive_path,
-                        size,
-                        mtime_nanos,
-                        source,
-                        format,
-                        password.as_deref().map(String::as_str),
-                    )
-                    .map_err(to_volume_error)
-            })
-            .await
-        }
-    }
-
-    /// Loads the index AND a byte source for streaming an entry's bytes (local
-    /// `LocalFileSource` or remote [`VolumeByteSource`]). Used by
-    /// [`open_stream`](Self::open_stream); the query-only methods use
-    /// [`index`](Self::index), which skips opening a source.
-    async fn load(&self) -> Result<(Arc<ArchiveIndex>, Arc<dyn ArchiveByteSource>), VolumeError> {
-        let cache = Arc::clone(&self.cache);
-        let archive_path = self.archive_path.clone();
-        let format = self.format;
-        let password = self.password_snapshot();
-        let runtime = self.host.runtime();
-        if self.parent_is_local() {
-            let native = self.native_backing()?;
-            parse_blocking(
-                &runtime,
-                move || -> Result<(Arc<ArchiveIndex>, Arc<dyn ArchiveByteSource>), VolumeError> {
-                    let index = cache
-                        .index_for_local(&native, format, password.as_deref().map(String::as_str))
-                        .map_err(to_volume_error)?;
-                    let source: Arc<dyn ArchiveByteSource> =
-                        Arc::new(LocalFileSource::open(&native).map_err(|e| VolumeError::from_io_at(&e, &native))?);
-                    Ok((index, source))
-                },
-            )
-            .await
-        } else {
-            let (size, mtime_nanos, source) = self.open_remote_source().await?;
-            let parse_source = Arc::clone(&source);
-            let path_for_parse = archive_path.clone();
-            let index = parse_blocking(&runtime, move || {
-                cache
-                    .index_for_source(
-                        &path_for_parse,
-                        size,
-                        mtime_nanos,
-                        parse_source,
-                        format,
-                        password.as_deref().map(String::as_str),
-                    )
-                    .map_err(to_volume_error)
-            })
-            .await?;
-            Ok((index, source))
-        }
-    }
-
     /// Loads the index + byte source and opens a streaming reader for `path`.
     /// `offset` is the decompressed byte offset the returned stream starts at
     /// (0 = the whole entry). Streams at once, a copy's read as much as a
@@ -663,12 +544,12 @@ impl Volume for ArchiveVolume {
         self.format.is_sequential() && !matches!(self.format, ArchiveFormat::Compressed(_))
     }
 
-    /// The one file of a single compressed file whose format records no exact
-    /// size (`.gz`, `.bz2`, `.br`, `.Z`, a zstd or LZ4 frame without one), read
-    /// off the parsed index.
+    /// The files whose format records no exact size: a single compressed file's
+    /// one (`.gz`, `.bz2`, `.br`, `.Z`, a zstd or LZ4 frame without one), and a
+    /// RAR entry of unknown size (`rar -si`), read off the parsed index.
     fn unknown_length_files<'a>(&'a self, path: &'a AppPath) -> Pin<Box<dyn Future<Output = usize> + Send + 'a>> {
         Box::pin(async move {
-            if !matches!(self.format, ArchiveFormat::Compressed(_)) {
+            if !matches!(self.format, ArchiveFormat::Compressed(_) | ArchiveFormat::Rar) {
                 return 0;
             }
             match self.index().await {
@@ -715,25 +596,26 @@ impl Volume for ArchiveVolume {
         self.open_stream(path, offset)
     }
 
-    /// Opens the one-pass subtree extractor for a compressed tar / solid 7z, so a
-    /// bulk extract decodes the stream ONCE instead of once per file. Parses the
-    /// index (cached) and opens a byte source, then hands both to
-    /// [`ArchiveIndex::open_subtree_extract`]. The returned
-    /// [`ArchiveSequentialExtract`] yields the subtree's files in archive order.
+    /// Opens the one-pass extractor over `paths` (files and folders) for a
+    /// compressed tar, 7z, cab, or RAR, so a bulk extract decodes the stream ONCE
+    /// instead of once per file. Parses the index (cached) and opens a byte
+    /// source, then hands both to [`ArchiveIndex::open_members_extract`]. The
+    /// returned [`ArchiveSequentialExtract`] yields the files in archive order.
     fn open_sequential_extract<'a>(
         &'a self,
-        path: &'a AppPath,
+        paths: &'a [AppPathBuf],
     ) -> Pin<Box<dyn Future<Output = Result<Box<dyn SequentialExtract>, VolumeError>> + Send + 'a>> {
-        let inner = self.inner_path(path);
+        let inner: Vec<String> = paths.iter().map(|path| self.inner_path(path)).collect();
         let archive_path = self.archive_path.clone();
         Box::pin(async move {
             let (index, source) = self.load().await?;
-            // Sequential extract serves compressed tar / solid 7z only (a random-
-            // access zip never routes here). A content-encrypted 7z is decryptable,
-            // so the per-archive password is threaded; a plaintext tar ignores it.
+            // A random-access zip never routes here. A content-encrypted 7z or
+            // RAR is decryptable, so the per-archive password is threaded; a
+            // plaintext tar ignores it.
             let password = self.password_snapshot();
-            let reader = index.open_subtree_extract(
-                &inner,
+            let roots: Vec<&str> = inner.iter().map(String::as_str).collect();
+            let reader = index.open_members_extract(
+                &roots,
                 source,
                 password.as_deref().map(String::as_str),
                 &self.host.runtime(),
@@ -977,6 +859,9 @@ fn to_volume_error(err: ArchiveError) -> VolumeError {
         // The rejection family — "this backend can't or won't serve this
         // archive": not-a-zip, an unsupported codec, or a synthesized tree past
         // the node-count DoS cap. All collapse to `NotSupported`.
+        // A multi-volume set without one of its parts: typed, naming the part,
+        // so the listing and a copy both say which one to bring back.
+        ArchiveError::MissingVolume(name) => VolumeError::MissingArchivePart(name),
         ArchiveError::NotAnArchive | ArchiveError::Unsupported(_) | ArchiveError::TooLarge(_) => {
             VolumeError::NotSupported
         }
@@ -1006,3 +891,15 @@ mod volume_lha_test;
 #[cfg(test)]
 #[path = "volume_cab_test.rs"]
 mod volume_cab_test;
+
+#[cfg(test)]
+#[path = "volume_rar_test.rs"]
+mod volume_rar_test;
+
+#[cfg(test)]
+#[path = "volume_rar_password_test.rs"]
+mod volume_rar_password_test;
+
+#[cfg(test)]
+#[path = "volume_rar_volumes_test.rs"]
+mod volume_rar_volumes_test;

@@ -4959,5 +4959,12 @@
       }
     ],
     "note": "Servers list column header (fileExplorer.columns.lastUsed)."
+  },
+  "archive-part": {
+    "chosen": "分卷",
+    "accept": ["分卷"],
+    "forms": "a split archive → 分成了好幾個分卷; the row aside → 分卷封存檔的一部分",
+    "confidence": "high",
+    "sources": "Double Commander zh-TW (Next volume will be unpacked → 將解壓縮下一個分卷檔)"
   }
 }

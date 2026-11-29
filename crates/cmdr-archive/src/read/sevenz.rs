@@ -24,24 +24,49 @@ use std::collections::HashMap;
 use std::sync::Arc;
 
 use cmdr_fs::rt::Runtime;
-use sevenz_rust2::{ArchiveReader, EncoderMethod, Password};
+use sevenz_rust2::{ArchiveReader, EncoderMethod, EntryDecision, Password};
 
 use super::error::ArchiveError;
-use super::extract::{SubtreeMember, SubtreeTx};
-use super::name::{SanitizedName, sanitize_entry_name};
+use super::extract::{Delivery, SubtreeMember, SubtreeTx};
 use super::raw::{MAX_TREE_NODES, RawEntry};
-use super::reader::{ArchiveEntryReader, pump_chunks, pump_read};
+use super::reader::{ArchiveEntryReader, discard, pump_chunks, pump_read};
 use super::source::{ArchiveByteSource, SourceReader};
 
-/// The 7z entry store: the set of readable entry paths. A read re-opens the
-/// archive over a fresh byte source and decodes to the target entry.
+/// The 7z entry store: each readable path's index in the 7z's own entry list,
+/// the entry the tree kept for it (the later of two duplicates). A read re-opens
+/// the archive over a fresh byte source and decodes to that entry.
 pub(super) struct SevenZStore {
-    members: HashMap<String, ()>,
+    members: HashMap<String, usize>,
 }
 
 impl SevenZStore {
-    pub(super) fn new(_meta: (), members: HashMap<String, ()>) -> Self {
+    pub(super) fn new(_meta: (), members: HashMap<String, usize>) -> Self {
         Self { members }
+    }
+
+    /// The one-pass producer for `wanted` (sanitized path → member), matched to
+    /// the entry the tree kept for each path, run on `runtime`'s blocking pool.
+    /// Detached: it ends when the consumer drops.
+    pub(super) fn spawn_subtree_extract(
+        &self,
+        source: Arc<dyn ArchiveByteSource>,
+        wanted: HashMap<String, SubtreeMember>,
+        password: Option<&str>,
+        tx: SubtreeTx,
+        runtime: &Runtime,
+    ) {
+        let members: Result<Vec<(usize, SubtreeMember)>, ArchiveError> = wanted
+            .into_iter()
+            .map(|(path, member)| match self.members.get(&path) {
+                Some(index) => Ok((*index, member)),
+                None => Err(ArchiveError::NotFound(path)),
+            })
+            .collect();
+        let password = password.map(str::to_owned);
+        drop(runtime.spawn_blocking(move || match members {
+            Ok(members) => stream_subtree(source, members, password.as_deref(), &tx),
+            Err(err) => tx.send_err(err),
+        }));
     }
 
     /// Opens a streaming reader for the file at `inner` by decoding its block up
@@ -56,13 +81,14 @@ impl SevenZStore {
         password: Option<&str>,
         runtime: &Runtime,
     ) -> Result<ArchiveEntryReader, ArchiveError> {
-        if !self.members.contains_key(inner) {
-            return Err(ArchiveError::NotFound(inner.to_string()));
-        }
+        let index = *self
+            .members
+            .get(inner)
+            .ok_or_else(|| ArchiveError::NotFound(inner.to_string()))?;
         let target = inner.to_string();
         let password = password.map(str::to_owned);
         Ok(ArchiveEntryReader::spawn_with(runtime, Some(total), move |tx| {
-            stream_entry(source, &target, password.as_deref(), &tx);
+            stream_entry(source, index, &target, password.as_deref(), &tx);
         }))
     }
 }
@@ -81,13 +107,15 @@ fn to_password(password: Option<&str>) -> Password {
 pub(super) fn parse(
     source: Arc<dyn ArchiveByteSource>,
     password: Option<&str>,
-) -> Result<(Vec<(RawEntry, ())>, ()), ArchiveError> {
+) -> Result<(Vec<(RawEntry, usize)>, ()), ArchiveError> {
     let reader = SourceReader::new(source);
     let archive =
         ArchiveReader::new(reader, to_password(password)).map_err(|e| map_sevenz_err_pw(e, password.is_some()))?;
     let archive = archive.archive();
 
-    let mut out: Vec<(RawEntry, ())> = Vec::with_capacity(archive.files.len());
+    // Each entry's handle is its index in the 7z's entry list, so a read finds
+    // exactly the entry the tree kept, even under a duplicated name.
+    let mut out: Vec<(RawEntry, usize)> = Vec::with_capacity(archive.files.len());
     for (file_index, entry) in archive.files.iter().enumerate() {
         let is_dir = entry.is_directory();
         // Encryption in 7z is a property of the entry's compression block (an
@@ -121,7 +149,7 @@ pub(super) fn parse(
                 xattrs: Vec::new(),
                 sidecar_bytes: None,
             },
-            (),
+            file_index,
         ));
         if out.len() > MAX_TREE_NODES {
             return Err(ArchiveError::TooLarge(format!(
@@ -170,55 +198,85 @@ fn unix_seconds(entry: &sevenz_rust2::ArchiveEntry) -> Option<i64> {
         .map(|d| d.as_secs() as i64)
 }
 
-/// Decodes to the entry named `target` (matching the sanitized inner path the
-/// index keyed it under) and streams its bytes. `password` decrypts a
+/// Where the 7z's entry at `index` lives in memory, the key its iteration
+/// callback is matched on (see [`entry_address`]). `None` past the entry list.
+fn address_of(archive: &ArchiveReader<SourceReader>, index: usize) -> Option<usize> {
+    archive.archive().files.get(index).map(entry_address)
+}
+
+/// Identifies the entry a `for_each_entries_with_decision` callback is visiting.
+/// Names can't: the tree keeps the LATER of two same-named entries, so a name
+/// match would serve the first. The callback gets a reference into the
+/// archive's own entry list (verified on sevenz-rust2 0.25.0 by reading
+/// `BlockDecoder::for_each_entries_with_decision` and the empty-file loop,
+/// 2026-11-28), so its address says which entry it is; recheck on a bump. If a
+/// version ever handed out copies, nothing would match and the read would fail
+/// typed (`NotFound`, or the copy engine's missing-member check), never serve the
+/// wrong entry.
+fn entry_address(entry: &sevenz_rust2::ArchiveEntry) -> usize {
+    std::ptr::from_ref(entry).addr()
+}
+
+/// Decodes to the entry at `index` in the 7z's own entry list (the one the tree
+/// kept for its path) and streams its bytes. `password` decrypts a
 /// content-encrypted archive.
-fn stream_entry(source: Arc<dyn ArchiveByteSource>, target: &str, password: Option<&str>, tx: &super::reader::ChunkTx) {
+fn stream_entry(
+    source: Arc<dyn ArchiveByteSource>,
+    index: usize,
+    target: &str,
+    password: Option<&str>,
+    tx: &super::reader::ChunkTx,
+) {
     let had_password = password.is_some();
     let reader = SourceReader::new(source);
     let mut archive = match ArchiveReader::new(reader, to_password(password)) {
         Ok(a) => a,
         Err(err) => return tx.send_err(map_sevenz_err_pw(err, had_password)),
     };
+    let Some(wanted) = address_of(&archive, index) else {
+        return tx.send_err(ArchiveError::NotFound(target.to_string()));
+    };
 
     let mut streamed = false;
-    let result = archive.for_each_entries(
-        &mut |entry: &sevenz_rust2::ArchiveEntry, entry_reader: &mut dyn std::io::Read| {
-            if entry_matches(entry.name(), target) {
+    let mut cancelled = false;
+    let result = archive.for_each_entries_with_decision(
+        |entry: &sevenz_rust2::ArchiveEntry, entry_reader: &mut dyn std::io::Read| {
+            if entry_address(entry) == wanted {
                 pump_read(entry_reader, tx, None, |io| map_stream_err(io, had_password));
                 streamed = true;
-                // Stop: the target is delivered, don't decode the rest.
-                return Ok(false);
+                // The target is delivered: don't decode the rest. (`SkipBlock`
+                // would go on to every later block.)
+                return Ok(EntryDecision::Stop);
             }
             // In a SOLID block the entries share one decode stream, so an earlier
             // entry must be fully consumed to advance the stream to the target
             // (skipping without reading desyncs the decoder — a checksum failure).
-            std::io::copy(entry_reader, &mut std::io::sink())?;
-            Ok(true)
+            if discard(entry_reader, || tx.is_closed())? {
+                Ok(EntryDecision::Continue)
+            } else {
+                cancelled = true;
+                Ok(EntryDecision::Stop)
+            }
         },
     );
 
     match result {
-        Ok(_) if streamed => {}
-        Ok(_) => tx.send_err(ArchiveError::NotFound(target.to_string())),
+        Ok(()) if streamed || cancelled => {}
+        Ok(()) => tx.send_err(ArchiveError::NotFound(target.to_string())),
         Err(err) => tx.send_err(map_sevenz_err_pw(err, had_password)),
     }
 }
 
-/// Whether `name`'s sanitized inner path equals `target`.
-fn entry_matches(name: &str, target: &str) -> bool {
-    matches!(sanitize_entry_name(name), SanitizedName::Accepted(p) if p == target)
-}
-
-/// One-pass subtree extract: decode the 7z stream ONCE and stream every file in
-/// `wanted` (sanitized inner path → its member) in archive order. 7z is
-/// natively single-pass via `for_each_entries`; a member not in `wanted` is still
-/// read to a sink so the SOLID-block decoder advances to the next member (skipping
-/// without reading desyncs it). Stops once every wanted file is delivered, so a
-/// subtree near the front doesn't decode trailing blocks.
-pub(super) fn stream_subtree(
+/// One-pass subtree extract: decode the 7z stream ONCE and stream every member
+/// in `wanted` (each paired with the entry index the tree kept for its path) in
+/// archive order. 7z is natively single-pass via `for_each_entries_with_decision`;
+/// a member not wanted is still read and dropped so the SOLID-block decoder
+/// advances to the next member (skipping without reading desyncs it). Stops once
+/// every wanted file is delivered, so a subtree near the front doesn't decode
+/// trailing blocks.
+fn stream_subtree(
     source: Arc<dyn ArchiveByteSource>,
-    mut wanted: HashMap<String, SubtreeMember>,
+    wanted: Vec<(usize, SubtreeMember)>,
     password: Option<&str>,
     tx: &SubtreeTx,
 ) {
@@ -231,56 +289,69 @@ pub(super) fn stream_subtree(
         Ok(a) => a,
         Err(err) => return tx.send_err(map_sevenz_err_pw(err, had_password)),
     };
+    let mut by_address = HashMap::with_capacity(wanted.len());
+    for (index, member) in wanted {
+        match address_of(&archive, index) {
+            Some(address) => by_address.insert(address, member),
+            None => return tx.send_err(ArchiveError::NotFound(member.inner_path)),
+        };
+    }
+    let mut wanted = by_address;
 
     // A send-side failure (consumer dropped) or a byte-source read error caught
     // inside the closure; carried out so the outer match doesn't re-report the
     // `for_each_entries` `Ok(false)` early-stop as an error.
     let mut caught: Option<ArchiveError> = None;
-    let mut aborted = false;
-    let result = archive.for_each_entries(
-        &mut |entry: &sevenz_rust2::ArchiveEntry, entry_reader: &mut dyn std::io::Read| {
-            let sanitized = match sanitize_entry_name(entry.name()) {
-                SanitizedName::Accepted(path) => path,
-                // Quarantined/unnameable entry: consume so the solid decoder advances.
-                _ => {
-                    std::io::copy(entry_reader, &mut std::io::sink())?;
-                    return Ok(true);
-                }
+    // `Stop`, never `SkipBlock`: that only abandons the current block and goes on
+    // decoding every later one.
+    let result = archive.for_each_entries_with_decision(
+        |entry: &sevenz_rust2::ArchiveEntry, entry_reader: &mut dyn std::io::Read| {
+            // `remove`, so nothing is served twice. A quarantined entry is never
+            // wanted (it isn't in the tree).
+            let Some(member) = wanted.remove(&entry_address(entry)) else {
+                // Not wanted, but a solid block shares one stream, so it must be
+                // consumed to advance the decoder to the next member, pulsing
+                // per dropped chunk (which is also the cancel check).
+                return Ok(if discard(entry_reader, || !tx.pulse())? {
+                    EntryDecision::Continue
+                } else {
+                    EntryDecision::Stop
+                });
             };
-            match wanted.remove(&sanitized) {
-                Some(member) => {
-                    if !tx.send_member(member) {
-                        aborted = true;
-                        return Ok(false); // consumer gone: stop decoding
-                    }
-                    // The 7z entry reader yields exactly the entry's bytes (no limit).
-                    if let Err(err) = pump_chunks(
-                        entry_reader,
-                        None,
-                        |chunk| tx.send_chunk(chunk),
-                        |io| map_stream_err(io, had_password),
-                    ) {
-                        caught = Some(err);
-                        return Ok(false);
-                    }
-                    // Early stop once the whole subtree is delivered.
-                    Ok(!wanted.is_empty())
-                }
-                None => {
-                    // Not wanted, but a solid block shares one stream, so it must be
-                    // consumed to advance the decoder to the next member.
-                    std::io::copy(entry_reader, &mut std::io::sink())?;
-                    Ok(true)
-                }
+            if !tx.send_member(member) {
+                return Ok(EntryDecision::Stop); // consumer gone: stop decoding
             }
+            // The 7z entry reader yields exactly the entry's bytes (no limit),
+            // and checks its CRC on the read that finds its end, so the end
+            // frame goes out after that verdict.
+            if let Err(err) = pump_chunks(
+                &mut *entry_reader,
+                None,
+                |chunk| tx.send_chunk(chunk),
+                |io| map_stream_err(io, had_password),
+            ) {
+                caught = Some(err);
+                return Ok(EntryDecision::Stop);
+            }
+            let going = match tx.delivery() {
+                Delivery::Gone => false,
+                Delivery::Released if wanted.is_empty() => false,
+                // Let go of mid-member: its rest still advances the decoder.
+                Delivery::Released => discard(entry_reader, || !tx.pulse())?,
+                Delivery::Whole => tx.send_end(),
+            };
+            // Early stop once the whole subtree is delivered (or the consumer
+            // left mid-member, which the next send would only find out later).
+            Ok(if !going || wanted.is_empty() || tx.is_closed() {
+                EntryDecision::Stop
+            } else {
+                EntryDecision::Continue
+            })
         },
     );
 
     if let Some(err) = caught {
         return tx.send_err(err);
-    }
-    if aborted {
-        return;
     }
     if let Err(err) = result {
         tx.send_err(map_sevenz_err_pw(err, had_password));

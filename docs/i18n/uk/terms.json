@@ -5133,5 +5133,18 @@
     "chosen": "Головне меню",
     "confidence": "high",
     "sources": "GNOME Nautilus and gnome-control-center (Main Menu)"
+  },
+  "archive-part": {
+    "chosen": "частина",
+    "accept": ["частин", "багатотомн"],
+    "forms": "a split archive → розділено на частини; the row aside keeps the established adjective: частина багатотомного архіву",
+    "avoid": [
+      {
+        "form": "том (for one part)",
+        "why": "Cmdr's том is a mounted volume; only the fixed adjective багатотомний keeps the root"
+      }
+    ],
+    "confidence": "tentative",
+    "sources": "English source wording; Double Commander uk (Наступний том буде розпаковано) for багатотомний"
   }
 }

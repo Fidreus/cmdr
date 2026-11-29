@@ -26,7 +26,7 @@ tokio = { version = "1", features = ["rt"] }
 
 cmdr-about = { path = "../crates/cmdr-about", features = ["fuzzing"] }
 cmdr-adb = { path = "../crates/cmdr-adb", features = ["fuzzing"] }
-cmdr-archive = { path = "../crates/cmdr-archive" }
+cmdr-archive = { path = "../crates/cmdr-archive", features = ["fuzzing"] }
 cmdr-fs = { path = "../crates/cmdr-fs" }
 cmdr-nfs = { path = "../crates/cmdr-nfs", features = ["fuzzing"] }
 cmdr-s3 = { path = "../crates/cmdr-s3", features = ["fuzzing"] }
@@ -101,6 +101,13 @@ bench = false
 [[bin]]
 name = "archive_index"
 path = "fuzz_targets/archive_index.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "rar_headers"
+path = "fuzz_targets/rar_headers.rs"
 test = false
 doc = false
 bench = false

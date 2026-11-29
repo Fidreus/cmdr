@@ -3036,7 +3036,7 @@
   },
   "put-back": {
     "chosen": "visszahelyezés",
-    "accept": ["visszahelyez", "visszaállít", "visszaad", "visszavi", "vissza lehetne ten"],
+    "accept": ["visszahelyez", "visszaállít", "visszaad", "visszavi", "vissza lehetne ten", "helyezd vissza"],
     "forms": "items back out of the trash, or a rollback's result → visszahelyezés / visszahelyezve; an old NAME put back → visszaállítva (a régi nevek visszaállítása); a rollback's move while it runs → visszavitel",
     "avoid": [
       {
@@ -4648,5 +4648,18 @@
     "chosen": "Főmenü",
     "confidence": "high",
     "sources": "GNOME Nautilus and gnome-control-center (Main Menu)"
+  },
+  "archive-part": {
+    "chosen": "rész",
+    "accept": ["rész"],
+    "forms": "a split archive → részekre van bontva; the row aside → egy többrészes archívum része",
+    "avoid": [
+      {
+        "form": "kötet",
+        "why": "Double Commander's word, but kötet is Cmdr's volume (a mounted drive); the English says part"
+      }
+    ],
+    "confidence": "tentative",
+    "sources": "English source wording; Double Commander hu says következő kötet (rejected, collides with volume)"
   }
 }

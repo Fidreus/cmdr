@@ -17,7 +17,7 @@ import { tString } from '#lib/intl/messages.svelte.js'
 import { formatUnitList } from '#lib/intl/list-format.js'
 import { getSyncStatusLabelKey } from './file-list-utils'
 import { rowStatusWords } from '../network/server-row-words'
-import { LOWER_BOUND_GLYPH, type DirSizeDisplayState } from './full-list-utils'
+import { LOWER_BOUND_GLYPH, isArchivePartRow, type DirSizeDisplayState } from './full-list-utils'
 import type { CursorRowRef } from './list-focus.svelte'
 import { rowDatePhraseKey, type DateColumn } from '../displayed-date'
 
@@ -151,6 +151,8 @@ function rowAsides(entry: FileEntry, syncStatus: SyncStatus | undefined, isRestr
     rowStatusWords(entry) ?? '',
     isRestricted ? tString('fileExplorer.restrictedFolder.label') : '',
     entry.inColdStorage === true ? tString('fileExplorer.archivedFile.label') : '',
+    // A later part of a multi-part archive shows dimmed; the dim is said here.
+    isArchivePartRow(entry) ? tString('fileExplorer.list.rowArchivePart') : '',
   ].filter((aside) => aside !== '')
 }
 

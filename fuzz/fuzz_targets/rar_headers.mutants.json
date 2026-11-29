@@ -1,0 +1,22 @@
+{
+  "mutants": [
+    {
+      "property": "fuzz:rar_headers",
+      "why": "the parser asks for one more byte than a complete header holds, so a header that ends a window never parses",
+      "file": "crates/cmdr-archive/src/read/rar/v5.rs",
+      "find": "if buf.len() < len {",
+      "replace": "if buf.len() <= len {",
+      "input": "fuzz/seeds/rar_headers/cmdr5_basic.rar.bin",
+      "expect": "a header needs more than its own length"
+    },
+    {
+      "property": "fuzz:rar_headers",
+      "why": "the RAR 4 block parser asks for one more byte than a complete block holds, so a block that ends a window never parses",
+      "file": "crates/cmdr-archive/src/read/rar/v4.rs",
+      "find": "if buf.len() < len {",
+      "replace": "if buf.len() <= len {",
+      "input": "fuzz/seeds/rar_headers/cmdr4_stored.rar.bin",
+      "expect": "a header needs more than its own length"
+    }
+  ]
+}

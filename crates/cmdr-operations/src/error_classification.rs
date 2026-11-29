@@ -266,6 +266,7 @@ impl WriteOperationError {
             | Self::SourceChanged { .. }
             | Self::FilesTooLargeForFilesystem { .. }
             | Self::ArchiveNeedsPassword { .. }
+            | Self::ArchiveMissingPart { .. }
             | Self::NewDataKeptAt { .. }
             | Self::LandingNotRecorded { .. }
             | Self::LinksNotSupported { .. }

@@ -1221,6 +1221,10 @@
     "sourceHash": "0eb3e36",
     "sameAsSourceJustification": "French writes a zip or tar file as « archive » too: the fr ruling for the archive concept in docs/i18n/fr/terms.json is « archive »."
   },
+  "fileExplorer.list.rowArchivePart": "partie d’une archive en plusieurs parties",
+  "@fileExplorer.list.rowArchivePart": {
+    "sourceHash": "db9c31f"
+  },
   "fileExplorer.list.rowModified": "modifié : {date}",
   "@fileExplorer.list.rowModified": {
     "sourceHash": "974427b"

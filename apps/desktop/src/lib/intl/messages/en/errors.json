@@ -1158,6 +1158,34 @@
     "screenshot": "error-message-example.png",
     "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
   },
+  "errors.listing.missingArchivePart.title": "A part of this archive is missing",
+  "errors.listing.missingArchivePart.explanation": "This archive is split into parts, and **{part}** isn’t in the same folder as the first one. Cmdr needs every part to show what’s inside.",
+  "errors.listing.missingArchivePart.suggestion": "Put {part} back next to the other parts, then try again.",
+  "@errors.listing.missingArchivePart.title": {
+    "description": "Title of the listing error panel when someone opens a multi-part archive (a RAR split into files like backup.part1.rar, backup.part2.rar, …) and one of its later parts isn’t in the same folder. Plain text.",
+    "screenshot": "error-message-example.png",
+    "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
+  },
+  "@errors.listing.missingArchivePart.explanation": {
+    "description": "Body of the listing error panel for a multi-part archive with a missing part. Markdown. Names the missing part’s file, since bringing that one file back is the fix. \"Cmdr\" is the app name; do NOT translate.",
+    "placeholders": {
+      "part": {
+        "description": "The missing part’s filename, for example backup.part2.rar. Keep it verbatim."
+      }
+    },
+    "screenshot": "error-message-example.png",
+    "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
+  },
+  "@errors.listing.missingArchivePart.suggestion": {
+    "description": "Recovery suggestion for a multi-part archive with a missing part: put that part back in the folder with the others. Plain text, no markup.",
+    "placeholders": {
+      "part": {
+        "description": "The missing part’s filename, for example backup.part2.rar. Keep it verbatim."
+      }
+    },
+    "screenshot": "error-message-example.png",
+    "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
+  },
   "errors.listing.archiveNeedsPassword.title": "This archive needs a password",
   "errors.listing.archiveNeedsPassword.explanation": "This archive is protected, so its contents stay locked until you unlock it.",
   "errors.listing.archiveNeedsPassword.suggestion": "Enter the password to browse it.",
@@ -2933,6 +2961,34 @@
     "description": "Recovery suggestion under the message when a file on a network share is open somewhere else. The dialog shows a Try again button beside it, which is the “try again” this sentence means. The second sentence covers a server that briefly holds files itself while it indexes them. Plain text.",
     "screenshot": "transfer-error-file_in_use.png"
   },
+  "errors.write.archiveMissingPart.title": "A part of this archive is missing",
+  "errors.write.archiveMissingPart.message": "This archive is split into parts, and {part} isn’t in the same folder as the first one, so Cmdr can’t read the files stored in it.",
+  "errors.write.archiveMissingPart.suggestion": "Put {part} back next to the other parts, then try again.",
+  "@errors.write.archiveMissingPart.title": {
+    "description": "Title of the copy/move error dialog when a file being copied out of a multi-part archive (a RAR split into files like backup.part1.rar, backup.part2.rar, …) is stored partly in a part that isn’t in the same folder. Plain text.",
+    "screenshot": "error-message-example.png",
+    "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
+  },
+  "@errors.write.archiveMissingPart.message": {
+    "description": "Body of the copy/move error dialog for a multi-part archive with a missing part. Plain text. Names the missing part’s file, since bringing that one file back is the fix. \"Cmdr\" is the app name; do NOT translate.",
+    "placeholders": {
+      "part": {
+        "description": "The missing part’s filename, for example backup.part2.rar, inserted verbatim. Do not translate or reformat it."
+      }
+    },
+    "screenshot": "error-message-example.png",
+    "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
+  },
+  "@errors.write.archiveMissingPart.suggestion": {
+    "description": "Recovery suggestion for a multi-part archive with a missing part: put that part back in the folder with the others and run the copy again. Plain text.",
+    "placeholders": {
+      "part": {
+        "description": "The missing part’s filename, for example backup.part2.rar, inserted verbatim. Do not translate or reformat it."
+      }
+    },
+    "screenshot": "error-message-example.png",
+    "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
+  },
   "errors.write.sourceInColdStorage.title": "This file is archived",
   "errors.write.sourceInColdStorage.message": "The file at {path} is archived, so it can’t be read until it’s restored.",
   "errors.write.sourceInColdStorage.suggestion": "Restore it in your storage provider’s console, then try again. A restore can take anywhere from minutes to two days.",
@@ -3582,6 +3638,15 @@
     "description": "Shown when an operation that needs a file was pointed at a folder. Inline one-line message under the name field in Cmdr's Rename / New folder / New file flow, or in a brief toast. Plain text, one sentence, no markdown. Cmdr never uses the words \"error\" or \"failed\" in messages people read.",
     "placeholders": {
       "path": "the full path that turned out to be a folder (uncontrolled user text; keep it verbatim in quotes)"
+    },
+    "screenshot": "mkdir-confirmation-too-long.png",
+    "screenshotNote": "This one is NOT the error panel. Your string is the single red line under the name field in the Rename / New folder / New file box, exactly where the validation message sits in this screenshot (which shows a DIFFERENT message). One sentence, plain text, no markdown, and it has to fit a narrow dialog."
+  },
+  "errors.volume.missingArchivePart": "A part of this archive, “{part}”, isn’t next to the others. Put it back, then try again.",
+  "@errors.volume.missingArchivePart": {
+    "description": "Shown when something tries to open a multi-part archive (a RAR split into files like backup.part1.rar, backup.part2.rar, …) whose later part isn’t in the same folder, while a file operation (copy, move, extract) reads from it. It's the operation's short failure message, shown in its toast or error dialog. Plain text, one or two short sentences, no markdown. Cmdr never uses the words \"error\" or \"failed\" in messages people read.",
+    "placeholders": {
+      "part": "the missing part’s filename, for example backup.part2.rar (keep it verbatim in quotes)"
     },
     "screenshot": "mkdir-confirmation-too-long.png",
     "screenshotNote": "This one is NOT the error panel. Your string is the single red line under the name field in the Rename / New folder / New file box, exactly where the validation message sits in this screenshot (which shows a DIFFERENT message). One sentence, plain text, no markdown, and it has to fit a narrow dialog."

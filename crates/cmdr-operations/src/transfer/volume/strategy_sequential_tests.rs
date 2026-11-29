@@ -642,3 +642,186 @@ async fn a_failed_sequential_extract_takes_back_every_unfilled_reservation() {
         "no reservation may outlive the extract that never filled it"
     );
 }
+
+/// A source that hides one member from the one-pass extractor: everything else
+/// forwards to the real archive, so the plan pass sees the full tree.
+struct DropsAMember {
+    inner: Arc<dyn Volume>,
+    dropped: &'static str,
+}
+
+/// The extractor half of [`DropsAMember`]: skips the member whose path ends in
+/// `dropped`, as a producer that silently misses a wanted file would.
+struct DroppingExtract {
+    inner: Box<dyn cmdr_fs::volume::SequentialExtract>,
+    dropped: &'static str,
+}
+
+impl cmdr_fs::volume::SequentialExtract for DroppingExtract {
+    fn step(&mut self) -> Pin<Box<dyn Future<Output = Result<cmdr_fs::volume::ExtractStep, VolumeError>> + Send + '_>> {
+        Box::pin(async move {
+            loop {
+                match self.inner.step().await? {
+                    cmdr_fs::volume::ExtractStep::File(file) if file.source_path.as_str().ends_with(self.dropped) => {}
+                    other => return Ok(other),
+                }
+            }
+        })
+    }
+
+    fn current_stream(&self) -> Box<dyn VolumeReadStream> {
+        self.inner.current_stream()
+    }
+}
+
+impl Volume for DropsAMember {
+    forward_volume_methods!(inner =>
+        name, root, list_directory, get_metadata, exists, is_directory, create_file, create_directory,
+        create_directory_all, delete, rename, get_space_info, supports_streaming, supports_export,
+        operations_are_local, max_concurrent_ops, scan_for_copy, open_read_stream, supports_unknown_length_writes,
+        write_is_single_shot, metadata_caps, folder_metadata,
+    );
+
+    fn as_any(&self) -> &dyn std::any::Any {
+        self
+    }
+
+    fn extraction_is_sequential(&self, path: &AppPath) -> bool {
+        self.inner.extraction_is_sequential(path)
+    }
+
+    fn open_sequential_extract<'a>(
+        &'a self,
+        paths: &'a [app_path::AppPathBuf],
+    ) -> Pin<Box<dyn Future<Output = Result<Box<dyn cmdr_fs::volume::SequentialExtract>, VolumeError>> + Send + 'a>>
+    {
+        Box::pin(async move {
+            let inner = self.inner.open_sequential_extract(paths).await?;
+            Ok(Box::new(DroppingExtract {
+                inner,
+                dropped: self.dropped,
+            }) as Box<dyn cmdr_fs::volume::SequentialExtract>)
+        })
+    }
+}
+
+/// A producer that ends cleanly with a planned file never delivered fails the
+/// copy, naming that file, rather than reporting success with it missing.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_member_the_producer_never_delivers_fails_the_extract() {
+    let engine = TestOperations::new();
+    let fixture = TarGzFixture::new(&[
+        ("docs/a.txt", b"alpha"),
+        ("docs/b.txt", b"bravo"),
+        ("docs/c.txt", b"charlie"),
+    ]);
+    let source: Arc<dyn Volume> = Arc::new(DropsAMember {
+        inner: fixture.volume(),
+        dropped: "docs/b.txt",
+    });
+    let dest: Arc<dyn Volume> = Arc::new(InMemoryVolume::new("dest"));
+    let state = make_state(&engine);
+
+    let result = copy_single_path(
+        &source,
+        &crate::testing::app_path_of(&fixture.inner("docs")),
+        Some(true),
+        SourceFileFacts::default(),
+        &dest,
+        &crate::testing::app_path_of(Path::new("/out")),
+        &state,
+        &CreatedPaths::default(),
+        &LeafProgressLedger::silent_source(Arc::clone(&state)),
+        None,
+        WriteStaging::Stage,
+    )
+    .await;
+
+    match result {
+        Err(PathedVolumeError {
+            error: VolumeError::NotFound(missing),
+            ..
+        }) => assert!(missing.ends_with("docs/b.txt"), "names the missing member: {missing}"),
+        other => panic!("a copy with a member missing must fail typed, got {other:?}"),
+    }
+    assert!(
+        !dest.exists(app_path!("/out/b.txt")).await,
+        "nothing at the dropped name"
+    );
+}
+
+/// Every regular file under `dir`, recursively, as paths relative to it.
+fn files_under(dir: &Path) -> Vec<PathBuf> {
+    let mut out = Vec::new();
+    let mut pending = vec![dir.to_path_buf()];
+    while let Some(at) = pending.pop() {
+        for entry in std::fs::read_dir(&at).expect("read dir") {
+            let path = entry.expect("entry").path();
+            if path.is_dir() {
+                pending.push(path);
+            } else {
+                out.push(path.strip_prefix(dir).expect("under dir").to_path_buf());
+            }
+        }
+    }
+    out
+}
+
+/// A RAR member whose compressed data is damaged near its end fails AFTER many
+/// chunks went out (the decoder or the CRC finds it late), and the copy lands
+/// nothing: no partial file at the final name, no staging temp left behind.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_late_corrupt_rar_member_lands_no_partial_file() {
+    use cmdr_local::LocalPosixVolume;
+
+    let fixture = Path::new(env!("CARGO_MANIFEST_DIR")).join("../cmdr-archive/test-fixtures/rar/cmdr5_two_blocks.rar");
+    let mut bytes = std::fs::read(fixture).expect("read the fixture");
+    // `big_notes.txt`'s 40,365 packed bytes start at offset 71 (`lsar -L`); this
+    // byte sits in the second of its two blocks, about 8 MB into the output.
+    bytes[71 + 40_000] ^= 0x55;
+    let source_dir = TestDir::new("seq-extract-rar-corrupt-src");
+    let archive = source_dir.join("damaged.rar");
+    std::fs::write(&archive, bytes).expect("write the archive");
+    let source: Arc<dyn Volume> = Arc::new(ArchiveVolume::new(
+        Arc::new(InMemoryVolume::new("parent").with_local_fs_access()),
+        archive.clone(),
+        ArchiveFormat::Rar,
+        VolumeHost::detached(),
+    ));
+    let dest_dir = TestDir::new("seq-extract-rar-corrupt-dest");
+    let dest: Arc<dyn Volume> = Arc::new(LocalPosixVolume::local_folder(
+        "Dest",
+        dest_dir.to_str().expect("dest path"),
+        crate::host::testing::pane_order_host(),
+    ));
+    let engine = TestOperations::new();
+    let state = make_state(&engine);
+
+    let result = copy_single_path(
+        &source,
+        &crate::testing::app_path_of(&archive),
+        Some(true),
+        SourceFileFacts::default(),
+        &dest,
+        &crate::testing::app_path_of(Path::new("/out")),
+        &state,
+        &CreatedPaths::default(),
+        &LeafProgressLedger::silent_source(Arc::clone(&state)),
+        None,
+        WriteStaging::Stage,
+    )
+    .await;
+
+    // `Corrupt` reaches the engine as a source-side I/O error, never retried.
+    assert!(
+        matches!(
+            result,
+            Err(PathedVolumeError {
+                error: VolumeError::IoError { raw_os_error: None, .. },
+                ..
+            })
+        ),
+        "a damaged member fails the copy: {result:?}"
+    );
+    assert_eq!(files_under(&dest_dir), Vec::<PathBuf>::new(), "nothing landed");
+}

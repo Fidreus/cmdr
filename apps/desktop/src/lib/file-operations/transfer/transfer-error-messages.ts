@@ -323,6 +323,9 @@ const errorDisplayMetaMap: Record<WriteOperationError['type'], ErrorDisplayMeta>
   // retries, so this classification is only the fallback if the prompt is
   // bypassed; retryHint stays on so the generic dialog still offers a retry.
   archive_needs_password: { category: 'needs_action', retryHint: true },
+  // A multi-part archive's later part isn't beside the first: once the person
+  // puts it back, running the copy again works.
+  archive_missing_part: { category: 'needs_action', retryHint: true },
 }
 
 export function getErrorDisplayMeta(error: WriteOperationError): ErrorDisplayMeta {
@@ -699,8 +702,20 @@ function otherFieldDrivenMessage(error: WriteOperationError): FriendlyErrorMessa
     case 'archive_encrypted_entry':
     case 'archive_entry_under_file':
       return archiveEditMessage(error)
+    case 'archive_missing_part':
+      return archiveMissingPartMessage(error.part)
     default:
       return null
+  }
+}
+
+/** A multi-part archive's missing part, named: bringing that one file back is the fix. */
+function archiveMissingPartMessage(part: string): FriendlyErrorMessage {
+  const params = { part: escapeHtml(part) }
+  return {
+    title: w('archiveMissingPart.title'),
+    message: w('archiveMissingPart.message', params),
+    suggestion: w('archiveMissingPart.suggestion', params),
   }
 }
 

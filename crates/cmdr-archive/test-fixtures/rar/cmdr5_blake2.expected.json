@@ -1,0 +1,15 @@
+{
+  "entries": [
+    {
+      "encrypted": false,
+      "is_dir": false,
+      "is_symlink": false,
+      "mode": 420,
+      "mtime": 1704161045,
+      "path": "story.txt",
+      "sha256": "088d90fac452d523cfde86db9188c20dcd6b7a8a48f8156c2aac855570003b08",
+      "size": 16041
+    }
+  ],
+  "format": "rar5"
+}

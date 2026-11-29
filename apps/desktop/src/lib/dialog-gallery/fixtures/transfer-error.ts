@@ -502,6 +502,14 @@ const perVariant: Record<WriteOperationError['type'], TransferErrorFixture> = {
       wrongAttempt: false,
     },
   },
+  archive_missing_part: {
+    operationType: 'copy',
+    error: {
+      type: 'archive_missing_part',
+      path: '/Users/test_user_11/Downloads/test-backup.part1.rar/spanning.bin',
+      part: 'test-backup.part2.rar',
+    },
+  },
 }
 
 /**

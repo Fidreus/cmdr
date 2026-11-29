@@ -1,0 +1,63 @@
+{
+  "entries": [
+    {
+      "encrypted": false,
+      "is_dir": false,
+      "is_symlink": false,
+      "mode": 420,
+      "mtime": 1704161045,
+      "path": "notes.txt",
+      "sha256": "078633b9e4719d6cb370af1e8ce34254cd4f462f32e8440ec29f9e11a9f6f0c1",
+      "size": 51
+    },
+    {
+      "encrypted": false,
+      "is_dir": false,
+      "is_symlink": false,
+      "mode": 420,
+      "mtime": 1704161045,
+      "path": "docs/guide.txt",
+      "sha256": "2763910b62cc1c861aac8156751c021fe78198a50f7c86f6cec6ad0bbf8787db",
+      "size": 46
+    },
+    {
+      "encrypted": false,
+      "is_dir": false,
+      "is_symlink": false,
+      "mode": 420,
+      "mtime": 1704161045,
+      "path": "docs/extra.txt",
+      "sha256": "654c1aa35a36b3b9907a26c569c470a59c2e8e4fd2c582de6ee742855ca549c7",
+      "size": 18
+    },
+    {
+      "encrypted": false,
+      "is_dir": false,
+      "is_symlink": false,
+      "mode": 420,
+      "mtime": 1704161045,
+      "path": "docs/notes.txt",
+      "sha256": "e27808abfb60748f68377a068156b8f71001ad465fb14f2039336fe142126959",
+      "size": 35
+    },
+    {
+      "encrypted": false,
+      "is_dir": false,
+      "is_symlink": false,
+      "mode": 420,
+      "mtime": 1704161045,
+      "path": "docs/readme.txt",
+      "sha256": "70054fe8b1c63b485434758e985a432a30ceaab4d15f8295fd4ba3ad654aa364",
+      "size": 33
+    },
+    {
+      "encrypted": false,
+      "is_dir": true,
+      "is_symlink": false,
+      "mode": 493,
+      "mtime": 1704161045,
+      "path": "docs"
+    }
+  ],
+  "format": "rar5"
+}

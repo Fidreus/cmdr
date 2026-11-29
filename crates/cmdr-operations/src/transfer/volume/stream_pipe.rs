@@ -25,6 +25,7 @@ use super::super::volume_outage::{
 use super::listed_name::std_of;
 use super::piped_file::PipedFile;
 use super::preflight::SourceFileFacts;
+use super::sequential_batch::SequentialBatch;
 use super::server_side_copy::{ServerSideCopy, try_server_side_copy};
 use super::source_reads::SourceReads;
 use super::transfer_error::{AtPath, PathRole, PathedVolumeError};
@@ -148,6 +149,42 @@ pub(super) async fn stream_pipe_file(
     on_file_progress: &(dyn Fn(FileProgress) -> ControlFlow<()> + Sync),
     staging: WriteStaging,
 ) -> Result<PipedFile, PathedVolumeError> {
+    let piped = PipedSource {
+        volume: source_volume,
+        app: source_app,
+        facts: source_facts,
+        batch: None,
+    };
+    stream_pipe_source(piped, dest_volume, dest_app, state, on_file_progress, staging).await
+}
+
+/// Where one piped file's bytes come from: its volume and path, what the caller
+/// knows of it, and, for a top-level file of a several-file selection out of a
+/// sequential archive, the one pass its first attempt reads from
+/// (`sequential_batch.rs`).
+pub(super) struct PipedSource<'a> {
+    pub(super) volume: &'a Arc<dyn Volume>,
+    pub(super) app: &'a AppPath,
+    pub(super) facts: SourceFileFacts,
+    pub(super) batch: Option<&'a SequentialBatch>,
+}
+
+/// [`stream_pipe_file`] over a [`PipedSource`], so a batched top-level file
+/// takes its first attempt's bytes from the batch's one pass.
+pub(super) async fn stream_pipe_source(
+    source: PipedSource<'_>,
+    dest_volume: &Arc<dyn Volume>,
+    dest_app: &AppPath,
+    state: &Arc<WriteOperationState>,
+    on_file_progress: &(dyn Fn(FileProgress) -> ControlFlow<()> + Sync),
+    staging: WriteStaging,
+) -> Result<PipedFile, PathedVolumeError> {
+    let PipedSource {
+        volume: source_volume,
+        app: source_app,
+        facts: source_facts,
+        batch,
+    } = source;
     // Every volume call addresses the app paths; the text exits (the logs, a
     // failure's path, the claimed-name ledger) read their `std::path`
     // spellings, a borrow for UTF-8.
@@ -205,6 +242,7 @@ pub(super) async fn stream_pipe_file(
         source_path,
         source_app,
         source_facts,
+        batch,
         link_target: None,
         dest_volume,
         dest_path,
@@ -255,6 +293,7 @@ pub(super) async fn land_link(
         source_path,
         source_app,
         source_facts: SourceFileFacts::default(),
+        batch: None,
         link_target: Some(target),
         dest_volume,
         dest_path,
@@ -302,6 +341,10 @@ struct FileRun<'a> {
     source_path: &'a Path,
     source_app: &'a AppPath,
     source_facts: SourceFileFacts,
+    /// The one pass this file's first open reads from, when it's one of several
+    /// selected files of a sequential archive (`sequential_batch.rs`). Every
+    /// later open, and a file the batch can't serve, opens the volume as usual.
+    batch: Option<&'a SequentialBatch>,
     /// `Some` when this run lands a symlink holding this target: no source to
     /// open, no bytes to stream.
     link_target: Option<&'a Path>,

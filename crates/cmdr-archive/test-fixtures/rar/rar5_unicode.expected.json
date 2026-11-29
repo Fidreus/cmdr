@@ -1,0 +1,33 @@
+{
+  "entries": [
+    {
+      "encrypted": false,
+      "is_dir": false,
+      "is_symlink": false,
+      "mtime": 1695235404,
+      "path": "👋🌎.txt",
+      "sha256": "315f5bdb76d078c43b8ac0064e4a0164612b1fce77c869345bfc94c75894edd3",
+      "size": 13
+    },
+    {
+      "encrypted": false,
+      "hardlink_target": "👋🌎.txt",
+      "is_dir": false,
+      "is_symlink": false,
+      "mtime": 1695235404,
+      "path": "Ⓗⓐⓡⓓ Ⓛⓘⓝⓚ.txt",
+      "sha256": "315f5bdb76d078c43b8ac0064e4a0164612b1fce77c869345bfc94c75894edd3",
+      "size": 13
+    },
+    {
+      "encrypted": false,
+      "is_dir": false,
+      "is_symlink": true,
+      "mtime": 1695243256,
+      "path": "𝒮𝓎𝓂𝒷𝑜𝓁𝒾𝒸 𝐿𝒾𝓃𝓀.txt",
+      "size": 0,
+      "symlink_target": "👋🌎.txt"
+    }
+  ],
+  "format": "rar5"
+}

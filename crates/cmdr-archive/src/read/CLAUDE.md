@@ -1,8 +1,7 @@
 # Archive reading core
 
 The read-only engine under the `ArchiveVolume` backend: parse an archive's directory into a synthetic tree and
-stream-decompress entries. Every format shares ONE tree + query surface; only parsing and the per-entry read handle
-differ.
+stream-decompress entries. Every format shares ONE tree + query surface; only parsing and entry reads differ.
 
 **Volume-free by design.** Everything here deals in archive-native types (`ArchiveIndex` / `ArchiveNode` /
 `ArchiveError`); the [volume layer](../volume.rs) maps them onto `FileEntry` / `VolumeError`. Keep this module free of
@@ -11,9 +10,9 @@ the `Volume` trait, capability flags, and any write path.
 ## Module map
 
 - `index.rs`: `ArchiveIndex` (tree + query surface), `ArchiveNode`, the generic `build_index<H>` seam, and `EntryStore`,
-  the one per-format dispatcher. `raw.rs`: the leaf parser contract, `RawEntry` + `MAX_TREE_NODES`. Nothing imports back
-  from `index` (DETAILS § Layering).
-- `format.rs`: `open_decoder` (every stream codec), plus a re-export of the naming vocabulary (`ArchiveFormat`,
+  the per-format dispatcher. `raw.rs`: the parser contract, `RawEntry` + `MAX_TREE_NODES`. Nothing imports back from
+  `index` (DETAILS § Layering).
+- `format.rs`: `open_decoder` (every codec), plus a re-export of the naming vocabulary (`ArchiveFormat`,
   `format_for_name`), which lives in `crates/cmdr-fs/src/archive_format.rs` because `FileEntry.is_archive` reads it.
 - `zip.rs` / `tar.rs` / `sevenz.rs` / `compressed.rs` (a bare `.gz` as a one-file folder) / `lha.rs` / `cab.rs`: per-
   format parse + producer + `EntryStore` arm (LZH, cab: + a sans-IO `*_header.rs`, a `*_codec.rs` seam). `zip_times.rs`:
@@ -22,6 +21,7 @@ the `Volume` trait, capability flags, and any write path.
 - `reader.rs`: `ArchiveEntryReader`, chunked off-executor decompression. `extract.rs`: `SubtreeExtractReader`, the
   decode-once bulk extract for sequential formats.
 - `sidecars.rs`: which entries are AppleDouble sidecars per format, and the xattrs they carry.
+- `rar/CLAUDE.md`: RAR (our sans-IO parser, compcol).
 - `name.rs`: `sanitize_entry_name`, the Zip Slip defense, Kani-proven (`name/proofs.rs`). `cache.rs`:
   `ArchiveIndexCache`. `error.rs`: `ArchiveError`.
 
@@ -29,27 +29,27 @@ the `Volume` trait, capability flags, and any write path.
 
 - **Zip Slip: `sanitize_entry_name` is the single choke point every entry passes before entering the tree; don't bypass
   it.** No `Accepted` inner path escapes its root. Don't swap in rc-zip's coarser `Entry::sanitized_name`.
-- **Format is decided by NAME SUFFIX (`format_for_name`, the single source of truth), then confirmed by per-format magic
-  (in `../boundary.rs`).** Longest-suffix wins: `.tar.gz` is a gzip tar, a bare `.gz` a one-file folder.
+- **Format is decided by NAME SUFFIX (`format_for_name`), then confirmed by per-format magic (in `../boundary.rs`).**
+  Longest-suffix wins: `.tar.gz` is a gzip tar, a bare `.gz` a one-file folder.
 - **We drive rc-zip's sans-IO fsm, NOT `rc-zip-tokio`** (it decompresses on the executor).
 - **Decompression runs on the passed `Runtime`'s blocking pool**, ❌ never an ambient `spawn_blocking`; reads are
   chunked, never whole-entry buffered.
-- **Compressed tar, 7z, cab, and a single compressed file are SEQUENTIAL** (`ArchiveFormat::is_sequential`); plain
+- **Compressed tar, 7z, cab, RAR, and a single compressed file are SEQUENTIAL** (`ArchiveFormat::is_sequential`); plain
   `.tar`, zip, and LZH are random. `Volume::extraction_is_sequential` says `false` for a single file: one read is its
   one decode.
 - **A size is listed only where the format records one, and a read declares only an exact one**, else `Unknown` with its
   `stored_progress`. ❌ Never a guessed or measured size: the copy engine measures. DETAILS § "Single compressed files".
 - **Encryption: browsing usually works; extraction decrypts with a per-archive password.** Zip decrypts through the
   `zip` crate's `by_index_decrypt`, paired by LOCAL HEADER OFFSET (❌ never by ordinal: duplicate names shift it). No
-  password ⇒ `Encrypted`; wrong ⇒ `WrongPassword`, typed. A HEADER-encrypted 7z needs the password to even BROWSE.
-  DETAILS § "Decryption (zip)", `../../DETAILS.md` § "Password-protected archives".
+  password ⇒ `Encrypted`; wrong ⇒ `WrongPassword`, typed. HEADER-encrypted 7z and RAR need it to BROWSE. DETAILS §
+  "Decryption (zip)", `../../DETAILS.md` § "Password-protected archives".
 - **`ArchiveNode::mode` is what the archive RECORDED, `None` when it recorded nothing.** ❌ Never a plausible `0o644`:
   the copy engine puts it on what an extract writes. Low nine bits only; setuid/setgid/sticky drop at the parser.
-- **The index cache key is `(path, size, mtime)`**; `index_for_local` is blocking, call it from `spawn_blocking`.
+- **Index cache key: `(path, size, mtime)`**, plus a RAR set's later parts; `index_for_local` blocks.
 - **DoS caps**: per-entry depth (`name::MAX_COMPONENT_DEPTH`, over-deep entries quarantine), total node count
-  (`raw::MAX_TREE_NODES`), an xz block's dictionary (`format::XZ_MEMORY_LIMIT_KIB`, zip's too), and an LZH member's
-  buffer (`lha_codec::MAX_BUFFERED_BYTES`) fail as `TooLarge`; one sidecar's and one index's held xattr bytes drop
-  metadata. ❌ Don't remove any. DETAILS § "Resource caps".
+  (`raw::MAX_TREE_NODES`), an xz block's dictionary (`format::XZ_MEMORY_LIMIT_KIB`, zip's too), an LZH member's buffer
+  (`lha_codec::MAX_BUFFERED_BYTES`), and RAR's decoder and KDF caps (`format::RAR*`) fail as `TooLarge`; one sidecar's
+  and one index's held xattr bytes drop metadata. ❌ Don't remove any. DETAILS § "Resource caps".
 - **AppleDouble sidecars (`__MACOSX/._x`, a tar's `._x`) pair AFTER the sanitizer and never become nodes**: their xattrs
   ride the item (`item_xattrs`). DETAILS § "AppleDouble sidecars".
 

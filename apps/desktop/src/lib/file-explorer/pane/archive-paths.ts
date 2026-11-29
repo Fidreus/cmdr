@@ -34,6 +34,12 @@ export const SUPPORTED_ARCHIVE_SUFFIXES: readonly string[] = [
   '.lzh',
   '.lha',
   '.cab',
+  '.rar',
+  // Comic book archives: a renamed RAR, 7z, tar, or zip.
+  '.cbr',
+  '.cb7',
+  '.cbt',
+  '.cbz',
   // Zip containers that are a DOCUMENT or an app package rather than an archive
   // the user assembled. Browsable, never writable — see below.
   '.docx',
@@ -54,9 +60,10 @@ export const SUPPORTED_ARCHIVE_SUFFIXES: readonly string[] = [
 ]
 
 /**
- * The WRITABLE archive suffixes: only zip. tar, 7z, LZH, and cabinets are browse + extract only,
- * so a pane inside one gets the read-only archive capability. Mirrors the backend
- * write chokepoint (`archive_edit::ensure_zip_writable`).
+ * The WRITABLE archive suffixes: zip, and `.cbz` (a zip its owner assembled from
+ * images, which the backend routes to `ArchiveFormat::Zip`). tar, 7z, LZH, cabinets,
+ * and RAR are browse + extract only, so a pane inside one gets the read-only archive
+ * capability. Mirrors the backend write chokepoint (`archive_edit::ensure_zip_writable`).
  *
  * A DOCUMENT container (`.docx`, `.jar`, …) is absent for a stronger reason than
  * tar and 7z are: those simply have no mutator, while a `.docx` IS a zip and the
@@ -65,7 +72,7 @@ export const SUPPORTED_ARCHIVE_SUFFIXES: readonly string[] = [
  * refuses it by TYPE (`ArchiveFormat::Ooxml` never satisfies `ensure_zip_writable`)
  * and this list keeps the UI honest about it. ❌ Never add one here.
  */
-export const WRITABLE_ARCHIVE_SUFFIXES: readonly string[] = ['.zip']
+export const WRITABLE_ARCHIVE_SUFFIXES: readonly string[] = ['.zip', '.cbz']
 
 /** Whether `name` ends with `suffix` and has a real stem before it. */
 function nameHasSuffix(name: string, suffix: string): boolean {
@@ -74,14 +81,41 @@ function nameHasSuffix(name: string, suffix: string): boolean {
 }
 
 /**
+ * Whether `name` is `<stem>.partN.rar` with N above one (leading zeros don't
+ * count): a later volume of a multi-volume RAR set, which only its first part
+ * opens. Mirrors the backend's `names_a_later_rar_part`; both are held to
+ * `crates/cmdr-fs/src/archive_continuation_cases.txt`.
+ */
+function namesALaterRarPart(name: string): boolean {
+  const match = /^(.+)\.part(\d+)\.rar$/.exec(name.toLowerCase())
+  if (!match) return false
+  const number = match[2].replace(/^0+/, '')
+  return number !== '' && number !== '1'
+}
+
+/**
+ * Whether `name` is a LATER part of a multi-volume RAR set, by name alone: a
+ * later `<stem>.partN.rar`, or an old-style `<stem>.r00`–`<stem>.r99`. Never an
+ * archive (only the first part opens the set), and dimmed in a listing. ❌ Not
+ * `.s00` and beyond: `.s19` is a firmware file. Mirrors the backend's
+ * `is_archive_continuation_name`; both are held to
+ * `crates/cmdr-fs/src/archive_continuation_cases.txt`.
+ */
+export function isArchiveContinuationName(name: string): boolean {
+  return namesALaterRarPart(name) || /^.+\.r\d\d$/i.test(name)
+}
+
+/**
  * True if `name`'s suffix is a supported archive format (case-insensitive).
- * Mirrors the backend's `has_supported_archive_extension`.
+ * Mirrors the backend's `has_supported_archive_extension`, including its rule
+ * that a later RAR part (`x.part2.rar`) is a plain file, not an archive.
  */
 export function hasSupportedArchiveExtension(name: string): boolean {
+  if (namesALaterRarPart(name)) return false
   return SUPPORTED_ARCHIVE_SUFFIXES.some((s) => nameHasSuffix(name, s))
 }
 
-/** True if `name` is a WRITABLE archive (zip) — tar/7z return false. */
+/** True if `name` is a WRITABLE archive (zip, `.cbz`); tar, 7z, and RAR return false. */
 export function isWritableArchiveName(name: string): boolean {
   return WRITABLE_ARCHIVE_SUFFIXES.some((s) => nameHasSuffix(name, s))
 }

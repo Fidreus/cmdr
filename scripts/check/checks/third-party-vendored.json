@@ -38,6 +38,16 @@
       "files": ["apps/desktop/src/lib/ui/icons/BucketIcon.svelte"]
     },
     {
+      "name": "rarchive",
+      "author": "Özer Güzel (gelenmedya)",
+      "license": "MIT",
+      "license_url": "https://github.com/gelenmedya/rarchive/blob/main/LICENSE",
+      "url": "https://github.com/gelenmedya/rarchive",
+      "version": "092cfa75fa41b84962882815ed399e84a7968ea8",
+      "changes": "The layout of rarchive's RAR 2.9–4.x key derivation (the counter bytes, an IV byte every 2^14 rounds, the key's byte-swapped words, and the rewrite of SHA-1 blocks hashed straight from the key buffer), rewritten over `sha1`'s raw compression function with a SHA-1 stream of our own.",
+      "files": ["crates/cmdr-archive/src/read/rar/crypto.rs"]
+    },
+    {
       "name": "selfh.st icons",
       "author": "selfh.st",
       "license": "CC-BY-4.0",

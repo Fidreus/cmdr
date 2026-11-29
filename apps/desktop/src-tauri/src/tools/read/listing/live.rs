@@ -107,6 +107,12 @@ pub(crate) enum LiveMiss {
     /// The target is there but holds no folder to list: a file, or an archive
     /// inside an archive (`VolumeError::NestedArchive`).
     NotAFolder,
+    /// The target is a multi-part archive (a RAR set) whose later part `part`
+    /// isn't beside it (`VolumeError::MissingArchivePart`): the volume answers
+    /// fine, the set is incomplete.
+    MissingArchivePart {
+        part: String,
+    },
     /// The target is a link that leads off this volume: refused, never followed.
     LeadsOffVolume {
         to: Option<OtherVolume>,
@@ -170,6 +176,14 @@ impl LiveMiss {
             LiveMiss::NotAFolder => (
                 MissToken::NotAFolder,
                 "This path is a file, or an archive inside another archive, so there's no folder to list. Call `inspect_file` to read about it, or list its parent folder.".to_string(),
+            ),
+            // Read as a dropped volume, it would send the model off to report a
+            // disconnect; the fix is the user's: bring the part back.
+            LiveMiss::MissingArchivePart { part } => (
+                MissToken::NotFound,
+                format!(
+                    "This archive is one part of a multi-part set, and its part `{part}` isn't in the same folder, so Cmdr can't list it. Tell the user to put that part back beside it."
+                ),
             ),
             LiveMiss::LeadsOffVolume { to: Some(to), path } => (
                 MissToken::NotFound,
@@ -402,6 +416,7 @@ fn volume_miss(error: &VolumeError, path: Option<&Path>, policy: &GatePolicy, lo
     match error {
         VolumeError::NotFound(_) => LiveMiss::NotFound,
         VolumeError::NotADirectory(_) | VolumeError::NestedArchive(_) => LiveMiss::NotAFolder,
+        VolumeError::MissingArchivePart(part) => LiveMiss::MissingArchivePart { part: part.clone() },
         VolumeError::PermissionDenied { .. }
             if local_fs && path.is_some_and(|path| (policy.denial_is_privacy)(path)) =>
         {

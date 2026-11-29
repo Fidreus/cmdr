@@ -4503,5 +4503,18 @@
     "confidence": "high",
     "sources": "GNOME Control Center (Last used → Laatst gebruikt), Nautilus (laatst gebruikt of laatst gewijzigd); macOS has only Laatst geopend / Openingsdatum for documents, a different sense (opening a file)",
     "note": "Column header on the Servers list; a server is connected to, not opened, so Finder's Laatst geopend doesn't fit."
+  },
+  "archive-part": {
+    "chosen": "deel",
+    "accept": ["deel", "delen", "meerdelig"],
+    "forms": "a split archive → in delen opgesplitst; the row aside → deel van een meerdelig archief",
+    "avoid": [
+      {
+        "form": "schijf",
+        "why": "Double Commander's floppy-era word; schijf is Cmdr's drive"
+      }
+    ],
+    "confidence": "tentative",
+    "sources": "English source wording; Double Commander nl says volgende schijf (rejected, collides with drive)"
   }
 }

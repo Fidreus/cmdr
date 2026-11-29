@@ -39,8 +39,10 @@ uniform seam for local and remote — which is cleaner than `rc-zip-tokio`'s GAT
 
 A tiny, **blocking**, positioned reader: `size()` + `read_at(offset, buf)`. Blocking (not async) because both the
 central-directory parse and every entry decompress already run on `spawn_blocking`, so a sync `read_at` is the natural
-fit and keeps the trait trivial. `Send + Sync`, shared as `Arc` across concurrent reads — `read_at` is a `pread` with no
-shared cursor, so parallel entry reads don't contend.
+fit and keeps the trait trivial. Its two defaulted extras, `sibling(name)` (the file beside it: a multi-volume set's
+later part, `None` when it isn't there) and `modified_nanos()`, only RAR reads; the volume layer's sources answer them.
+`Send + Sync`, shared as `Arc` across concurrent reads — `read_at` is a `pread` with no shared cursor, so parallel entry
+reads don't contend.
 
 - `LocalFileSource`: `positioned_io::RandomAccessFile` over the real file. Backs a LOCAL archive.
 - `TailCachedSource` (a decorator, `Volume`-free): caches the file's tail so the central-directory parse (rc-zip hunts
@@ -168,7 +170,8 @@ without `--long`; past it the frame fails as `TooLarge`), an LZ4 block at 4 MiB,
 0.8.0), and deflate and bzip2 at their formats' fixed 32 KiB and 900 KB. A decompression bomb therefore costs CPU, never
 memory: output streams through the bounded channel below. The one decoder that holds its input is LZH's, capped per
 member (§ "LZH / LHA"). A cabinet's windows are bounded by its format and range-checked before a decoder exists (§
-"Cabinets").
+"Cabinets"). RAR's two decoder caps (`format::RAR5_WINDOW_LIMIT`, `format::RAR3_MAX_BUFFERED_INPUT`) are checked from
+the header before compcol's decoder exists: `rar/DETAILS.md` § "Decoding".
 
 ## Zip Slip guarantee (`sanitize_entry_name`)
 
@@ -226,7 +229,11 @@ B"):
   `capacity × chunk` (~512 KiB) regardless of the entry's uncompressed size — never the whole entry (principle 5, the
   trait's "must stream" rule). The `streams_large_entry_in_bounded_chunks` test pins the per-chunk bound.
 - `next_chunk().await` pulls from the channel. Dropping the reader drops the receiver; the producer's next `send` fails
-  and it stops — that's the cancel path, no extra signalling.
+  and it stops — that's the cancel path, no extra signalling. ❗ Except while a sequential producer decodes data nobody
+  wants (a solid prefix, an unwanted tar member): that sends nothing, so it asks the channel (`is_closed`) after every
+  chunk it drops (`reader::discard`), or a big or hostile prefix would keep a blocking thread busy after the user closed
+  F3. `sequential_producers_test.rs` holds each producer at a gate mid-prefix, drops the reader, and counts the bytes it
+  reads after.
 
 `total_size()` reports the entry's full uncompressed size (from the central directory) up front; `bytes_read()` tracks
 delivery. Concurrency: each reader has its own `EntryFsm` and read offset, so N concurrent reads over one source are
@@ -321,29 +328,34 @@ unchanged. Cmdr's own writer writes both (`../mutation/DETAILS.md`), so its arch
 A plain content cache keyed by `(path, size, mtime)`; hits are a cheap `Arc` clone. Any external edit changes size or
 mtime, so it's a natural miss and re-parse — no explicit invalidation. `index_for_local` is **blocking** (stats the
 file, parses on a miss); call it from `spawn_blocking`. No eviction policy here — the volume layer owns archive lifetime
-(refcount + LRU) and can `clear()` on teardown.
+(refcount + LRU) and can `clear()` on teardown. A multi-volume RAR's later parts aren't in the key: the index records
+each as parsed (`PartStamp`), and a lookup re-opens and compares them, a remote listing excepted (`rar/DETAILS.md` §
+"Multi-volume sets").
 
-## tar and 7z (read-only, multi-format core)
+## tar, 7z, and RAR (read-only, multi-format core)
 
-The read core serves every format behind ONE tree + query surface. Only parsing and the per-entry read handle differ;
-the Zip Slip sanitizer (`name.rs`), the synthetic-tree builder and DoS caps (`index.rs`), the byte-source seam
-(`source.rs`), the cache, and `ArchiveEntryReader` are all format-agnostic.
+The read core serves every format behind ONE tree + query surface (RAR's own notes: `rar/DETAILS.md`). Only parsing and
+the per-entry read handle differ; the Zip Slip sanitizer (`name.rs`), the synthetic-tree builder and DoS caps
+(`index.rs`), the byte-source seam (`source.rs`), the cache, and `ArchiveEntryReader` are all format-agnostic.
 
 **The generic seam.** Each format's `parse` produces a `Vec<(RawEntry, H)>` — a format-neutral `RawEntry`
 (name/is_dir/is_symlink/size/mtime/encrypted) plus a per-format read handle `H`. `index::build_index<H>` runs the SAME
 sanitize + `build_tree` + prune over any `H`, returning a `BuiltIndex<H>` the format wraps into an `EntryStore` variant.
 `ArchiveIndex::open_read` looks the node up (dir → `IsADirectory`), then dispatches to the store. So a new format is a
 new `parse` + producer + `EntryStore` arm; the tree, safety, and caps come for free. `ArchiveVolume` holds the
-`ArchiveFormat` (decided from the path at resolve time) and threads it into every parse.
+`ArchiveFormat` (decided from the path at resolve time) and threads it into every parse. ❗ The compiler flags the
+exhaustive `ArchiveFormat` and `EntryStore` matches, but not the LISTS a new variant must join: the `archive_index` fuzz
+target's `FORMATS` (append only, `fuzz/DETAILS.md`), `every_label_round_trips_through_format_for_name`, and the FE
+suffix arrays in `archive-paths.ts` (a parity test catches those).
 
 **Layering: nothing points back at `index`.** `raw.rs` is the leaf parser contract (`RawEntry`, `MAX_TREE_NODES`) that
 the parsers and the index share. `EntryStore` (in `index.rs`) is the ONLY per-format dispatcher: it opens an entry
 reader and, in `spawn_subtree_extract`, picks the one-pass producer, so `extract.rs` stays a format-free channel plus
 consumer. `sidecars.rs` never sees the store: `ArchiveIndex::read_sidecar` checks the claimed size
 (`LazySidecar::claimed_size_fits`), opens the entry, and hands the reader to `LazySidecar::read_capped`, which bounds
-the decoder's actual output. So `index → {raw, sidecars, extract, zip, tar, sevenz, compressed, lha, cab}`, each parser
-→ `{raw, extract}`, and `sidecars → raw`. Why: `index.rs` used to be the vocabulary floor AND the dispatcher, so these
-five modules sat in one `module-cycles` tangle (#421). A parser or `sidecars` importing from `index` re-welds it.
+the decoder's actual output. So `index → {raw, sidecars, extract, zip, tar, sevenz, compressed, lha, cab, rar}`, each
+parser → `{raw, extract}`, and `sidecars → raw`. Why: `index.rs` used to be the vocabulary floor AND the dispatcher, so
+these five modules sat in one `module-cycles` tangle (#421). A parser or `sidecars` importing from `index` re-welds it.
 
 **Format detection (`format.rs`).** `format_for_name` is the single source of truth (both
 `has_supported_archive_extension` and the FE mirror defer to it). It matches by NAME SUFFIX, longest-first, so `.tar.gz`
@@ -361,11 +373,11 @@ The boundary detector (`../boundary.rs`) then confirms with per-format magic (`b
 tar takes its compression's check, the same one a single file takes): zip `PK`, gzip `1f 8b`, bzip2 `BZh`, xz
 `fd 37 7a 58 5a 00`, zstd `28 b5 2f fd`, LZ4 frame `04 22 4d 18`, Unix `compress` `1f 9d`, 7z `37 7a bc af 27 1c`, an
 LZH's method id (`-lh5-`) at offset 2 with its level's size field plausible (`lha_header::starts_an_lha_header`), a
-cabinet's `MSCF` with its zero `reserved1` and major version 1 (`cab_header::starts_a_cab_header`), and — the one that
-isn't at offset 0 — a plain tar's `ustar` at offset 257, so the confirm reads a 512-byte prefix
-(`ARCHIVE_MAGIC_PREFIX_LEN`). Brotli has no signature, so its confirm DECODES that prefix and accepts it unless the
-decoder calls the bytes invalid (running out of input is fine), capped at 64 KiB of output; a mislabeled `.br` fails
-within a few bytes.
+cabinet's `MSCF` with its zero `reserved1` and major version 1 (`cab_header::starts_a_cab_header`), RAR 5
+`52 61 72 21 1a 07 01 00` or RAR 4 `52 61 72 21 1a 07 00` (RAR 1.4's `RE~^` is not read), and — the one that isn't at
+offset 0 — a plain tar's `ustar` at offset 257, so the confirm reads a 512-byte prefix (`ARCHIVE_MAGIC_PREFIX_LEN`).
+Brotli has no signature, so its confirm DECODES that prefix and accepts it unless the decoder calls the bytes invalid
+(running out of input is fine), capped at 64 KiB of output; a mislabeled `.br` fails within a few bytes.
 
 **Codecs — all pure-Rust, all pull-model `Read`, bounded memory (`format.rs::open_decoder`, which a compressed tar
 reaches through `open_tar_decoder`).** gzip → `flate2` (`miniz_oxide`), bzip2 → `bzip2` (pure `libbz2-rs-sys` default,
@@ -392,38 +404,82 @@ the wrapped TYPED error (`io::Error::downcast`, never a message match) and — b
 cases (content + header, right/wrong/no password, plus a solid-block subtree extract) and by the volume-layer
 `header_encrypted_7z_*` tests. (Verified on sevenz-rust2 0.21.2, `aes256` on, against writer-built AES fixtures.)
 
+**RAR decryption** has the same two shapes (content-encrypted `rar -p` lists without a password, header-encrypted
+`rar -hp` needs it to parse) and the same typed signals, decrypted by our own `rar/crypto.rs`: `rar/DETAILS.md` §
+"Encryption".
+
 **Access class — the sequential trap (`ArchiveFormat::is_sequential`, `Volume::extraction_is_sequential`).** A plain
 `.tar` is RANDOM-access: `TarStore` records each member's data offset, so `open_read` seeks and streams the member's
 exact bytes (no decompression); a zip or LZH member is one byte range a read seeks to and decodes alone. A COMPRESSED
 tar, 7z, a cabinet (§ "Cabinets"), and a single compressed file (§ "Single compressed files") are SEQUENTIAL: there's no
 random access into the decoded stream.
 
-- **tar (compressed):** `open_read` prefix-decodes the whole stream from the start, matching entries by their sanitized
-  name, and streams the target — O(prefix) per entry, bounded memory (data before the target is decoded and discarded).
+- **tar (compressed):** `open_read` prefix-decodes the whole stream from the start, matching the member by its data
+  offset in the decoded stream (`TarMember::data_offset`, unique per member, so the later of two same-named members, the
+  one the tree keeps, is served, never the first a name match would find; the one-pass producer matches the same way),
+  and streams the target — O(prefix) per entry, bounded memory (data before the target is decoded and discarded).
 - **7z:** the header (metadata, at the file end like zip's CD) builds the index with NO decompression. `open_read`
-  drives `for_each_entries`; inside a SOLID block the entries share one decode stream, so an earlier entry must be fully
-  CONSUMED (read to a sink) to advance the decoder to the target — skipping without reading desyncs it into a checksum
-  failure. Reaching the target streams it, then stops.
+  drives `for_each_entries_with_decision`; inside a SOLID block the entries share one decode stream, so an earlier entry
+  must be fully CONSUMED (read and dropped) to advance the decoder to the target — skipping without reading desyncs it
+  into a checksum failure. Reaching the target streams it, then returns `EntryDecision::Stop`. ❗ Never `SkipBlock` (or
+  `for_each_entries`' `false`, which means the same): it abandons only the current block and goes on decoding every
+  later one (verified on sevenz-rust2 0.25.0 by reading `for_each_entries_with_decision_impl`, 2026-11-28). Both
+  producers find their entries by INDEX in the 7z's entry list (the handle `SevenZStore` keeps per path, so the later of
+  two same-named entries, as the tree keeps it), matched in the callback by the entry's address
+  (`sevenz::entry_address`); a name match would serve the first duplicate.
 
 **One-pass subtree extract (`extract.rs`).** A per-entry `open_read` re-decodes the prefix, so extracting a whole
-subtree file-by-file would be O(n²). `ArchiveIndex::open_subtree_extract(inner_root, source)` decodes the stream ONCE
-instead: a `spawn_blocking` producer (`tar::stream_subtree` / `sevenz::stream_subtree` / `cab::stream_subtree`, one
-decode per folder) drives a single decoder and, for each wanted FILE member in ARCHIVE order, emits a header frame then
-its data chunks through one bounded channel. The consumer (`SubtreeExtractReader`) pulls members with `next_member()`
-and drains each with `next_chunk()`. Details that make it correct and bounded:
+subtree file-by-file would be O(n²). `ArchiveIndex::open_members_extract(roots, source)` (any mix of files and folders;
+`open_subtree_extract` is its one-root case) decodes the stream ONCE instead: a `spawn_blocking` producer
+(`tar::stream_subtree` / `sevenz::stream_subtree` / `cab::stream_subtree`, one decode per folder /
+`rar/read.rs::stream_subtree`, one per solid group) drives a single decoder and, for each wanted FILE member in ARCHIVE
+order, emits a header frame, its data chunks, and an end frame through one bounded channel. The consumer
+(`SubtreeExtractReader`) pulls members with `next_member()` and drains each with `next_chunk()`. Details that make it
+correct and bounded:
 
-- **Files only, never directories.** The wanted set is computed from the parsed tree (files under `inner_root`, each as
-  the `SubtreeMember` the producer sends: its tree size, so it matches `scan_for_copy` totals, and its tree date, so an
+- **A member ends on its END frame, sent after its integrity check passed** (`SubtreeTx::send_end`; a failed check sends
+  the error instead). ❌ Never on the next header, and ❌ never by stopping at the declared size: a checksum's verdict
+  can come after the last byte (7z's CRC on the read that finds the end), and stopping early would drop it. Ending on
+  the next header made the last write wait for the decoder to reach the next WANTED member, and pinned an error from a
+  member dropped in between on the finished file before it (the copy reported that file failed though its bytes were
+  fine). Now that error is the extract's: the next `next_member` returns it. The reader also holds each member to its
+  declared size (a chunk past it, an end short of it, or a header or close before the end are `Corrupt`). Pinned by
+  `rar/solid_test.rs::a_damaged_member_dropped_between_two_wanted_ones_fails_the_extract_not_the_file_before_it` and
+  `cmdr-operations`'
+  `copy_sequential_batch_tests.rs::a_damaged_member_between_two_selected_files_fails_only_the_file_after_it`.
+
+- **Moving past a member unread releases it; every dropped chunk pulses.** `SubtreeExtractReader::advance` (what
+  `next_member` loops, and what `cmdr_fs::volume::SequentialExtract::step` maps) stores the member's number in a shared
+  counter before it drains, so the producer's next `send_chunk` refuses and `SubtreeTx::delivery` says `Released`: a RAR
+  entry outside a solid group then stops reading (the next run seeks), and every other shape decodes its rest and drops
+  it (a compressed tar, a 7z, a cab folder, a solid RAR group with a wanted member after it). Each dropped chunk, there
+  and for members nobody asked for, sends a `Pulse` frame, which the consumer sees as `ExtractStep::Draining`: the copy
+  engine stops or parks on each (`land_members`, `SequentialBatch::take`), so a drain is interruptible within a chunk,
+  and a parked consumer parks the producer. The price: through members nobody wants the producer runs at most the
+  channel's depth ahead. Why: a file skipped on a conflict in a multi-file F5 used to be fully decoded and drained, even
+  where a seek would do, with no cancel point in the drain. Pinned by
+  `rar/solid_test.rs::a_member_passed_unread_outside_a_solid_group_is_seeked_past` and
+  `::a_solid_prefix_drains_one_step_per_chunk`,
+  `multiformat_test.rs::one_pass_7z_member_let_go_mid_read_still_serves_the_next`, and in `cmdr-operations`
+  `copy_sequential_batch_tests.rs::a_file_skipped_on_a_conflict_is_seeked_past_not_decoded` and
+  `sequential_batch_tests.rs::a_cancel_during_a_solid_drain_stops_within_a_chunk`.
+- **Exact lengths only.** A one-pass write declares each member's length before its bytes, so a request naming a file
+  the tree can't size (a RAR entry of unknown size, a `.gz`'s one file) fails `Unsupported` before any producer runs
+  (`SubtreeExtractReader::failed`), ❌ never skipping it; such a file reads alone through `open_read`.
+- **Files only, never directories.** The wanted set is computed from the parsed tree (files under the roots, each as the
+  `SubtreeMember` the producer sends: its tree size, so it matches `scan_for_copy` totals, and its tree date, so an
   extracted file keeps it). Directories — synthetic ones with no archive entry, and empty explicit ones — carry no
   bytes, so the copy engine creates the destination folders from the tree and reserves the one decode pass for
   byte-carrying entries (see the copy planner in `crates/cmdr-operations/src/transfer/volume/DETAILS.md` § "One-pass
   sequential extract").
 - **Early stop.** `stream_subtree` removes each delivered path from `wanted` and returns the moment it empties, so a
-  subtree near the front of a large archive doesn't decode the tail. A not-wanted entry is still skipped through the one
-  decoder (compressed tar) or read to a sink (7z solid block) — the honest single-pass cost of reaching later members.
+  subtree near the front of a large archive doesn't decode the tail. A not-wanted entry is still read through the one
+  decoder and dropped (`reader::discard`) — the honest single-pass cost of reaching later members — except a RAR entry
+  outside a solid group, which the producer seeks past (`rar/DETAILS.md` § "Solid groups").
 - **Bounded memory + drop-cancel.** Same channel discipline as `ArchiveEntryReader`: `pump_chunks` bounds each chunk to
   `CHUNK_SIZE` and the channel to `CHANNEL_CAPACITY`, so peak memory is independent of the subtree size; dropping the
-  reader closes the channel and the producer's next `send` fails, stopping the decode.
+  reader closes the channel and the producer's next `send` fails, stopping the decode. While it drops unwanted data it
+  pulses per chunk (above), and a failed pulse is the same stop.
 - **Random-access formats yield nothing.** A zip, plain-tar, or LZH store has no producer, nor has a single compressed
   file's (the planner never routes them here: it gates on `Volume::extraction_is_sequential`), so `spawn` drops the sink
   and the stream is empty.

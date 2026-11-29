@@ -20,7 +20,7 @@ use super::listed_name::{on_volume, std_of};
 use super::merge::copy_directory_streaming;
 use super::merge_ctx::{CreatedPaths, MergeCtx};
 use super::preflight::SourceFileFacts;
-use super::stream_pipe::{land_link, stream_pipe_file};
+use super::stream_pipe::{PipedSource, land_link, stream_pipe_source};
 use super::transfer_error::{AtPath, PathedVolumeError};
 use cmdr_fs::volume::{Volume, VolumeError};
 
@@ -180,18 +180,17 @@ pub(super) async fn copy_single_path(
         let on_chunk = |progress: FileProgress| leaf.on_chunk(progress);
         // A top-level file's landed time is read back with `get_metadata`, the
         // undo's own recheck (`journal_landed::LandedReadBack`), so only its bytes go up.
-        let bytes = stream_pipe_file(
-            source_volume,
-            source_path,
-            source_facts,
-            dest_volume,
-            dest_path,
-            state,
-            &on_chunk,
-            staging,
-        )
-        .await?
-        .bytes;
+        // One of several selected files of a sequential archive reads from the
+        // copy's one pass (`sequential_batch.rs`).
+        let source = PipedSource {
+            volume: source_volume,
+            app: source_path,
+            facts: source_facts,
+            batch: merge.and_then(|ctx| ctx.batch),
+        };
+        let bytes = stream_pipe_source(source, dest_volume, dest_path, state, &on_chunk, staging)
+            .await?
+            .bytes;
         leaf.complete(bytes);
         Ok(bytes)
     }

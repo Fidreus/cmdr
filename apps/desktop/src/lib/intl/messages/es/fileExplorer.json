@@ -1219,6 +1219,10 @@
   "@fileExplorer.list.rowKind.archive": {
     "sourceHash": "0eb3e36"
   },
+  "fileExplorer.list.rowArchivePart": "parte de un archivo comprimido de varias partes",
+  "@fileExplorer.list.rowArchivePart": {
+    "sourceHash": "db9c31f"
+  },
   "fileExplorer.list.rowModified": "modificación: {date}",
   "@fileExplorer.list.rowModified": {
     "sourceHash": "974427b"

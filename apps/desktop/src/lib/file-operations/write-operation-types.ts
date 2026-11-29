@@ -363,3 +363,6 @@ export type WriteOperationError =
   // rejected. The FE intercepts this before the generic error dialog and prompts
   // for a password (then retries via `unlockContainer`).
   | { type: 'archive_needs_password'; path: string; container: LockedContainer; wrongAttempt: boolean }
+  // Reading a source stored partly in a multi-part archive's later part (a RAR
+  // set's `name.part2.rar`) that isn't beside the first; `part` names it.
+  | { type: 'archive_missing_part'; path: string; part: string }

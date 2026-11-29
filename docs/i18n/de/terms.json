@@ -4685,5 +4685,12 @@
     "chosen": "Hauptmenü",
     "confidence": "high",
     "sources": "GNOME Nautilus and gnome-control-center (Main Menu)"
+  },
+  "archive-part": {
+    "chosen": "Teil",
+    "accept": ["Teil", "mehrteilig"],
+    "forms": "a split archive → in mehrere Teile aufgeteilt; the row aside → Teil eines mehrteiligen Archivs",
+    "confidence": "high",
+    "sources": "Double Commander de (Next volume will be unpacked → Nächster Teil wird entpackt)"
   }
 }

@@ -306,29 +306,53 @@ describe('pickSizeDisplay across locales', () => {
 
 describe('isHiddenRowDimmed', () => {
   const noExclusions = { isRestricted: false, isSelected: false, isUnderCursor: false }
+  const hidden = { name: '.notes.txt', isDirectory: false, isHidden: true }
+  const plain = { name: 'notes.txt', isDirectory: false }
 
   it('dims a hidden entry with none of the exclusions', () => {
-    expect(isHiddenRowDimmed({ isHidden: true }, noExclusions)).toBe(true)
+    expect(isHiddenRowDimmed(hidden, noExclusions)).toBe(true)
   })
 
   it('does not dim an entry that is not hidden', () => {
-    expect(isHiddenRowDimmed({ isHidden: false }, noExclusions)).toBe(false)
-    expect(isHiddenRowDimmed({}, noExclusions)).toBe(false)
+    expect(isHiddenRowDimmed({ ...plain, isHidden: false }, noExclusions)).toBe(false)
+    expect(isHiddenRowDimmed(plain, noExclusions)).toBe(false)
   })
 
   it('does not dim a hidden entry that is selected', () => {
-    expect(isHiddenRowDimmed({ isHidden: true }, { ...noExclusions, isSelected: true })).toBe(false)
+    expect(isHiddenRowDimmed(hidden, { ...noExclusions, isSelected: true })).toBe(false)
   })
 
   it('does not dim a hidden entry that is under the cursor', () => {
-    expect(isHiddenRowDimmed({ isHidden: true }, { ...noExclusions, isUnderCursor: true })).toBe(false)
+    expect(isHiddenRowDimmed(hidden, { ...noExclusions, isUnderCursor: true })).toBe(false)
   })
 
   it('does not dim a hidden entry that is also TCC-restricted', () => {
     // Restricted rows already carry their own italic + opacity treatment;
     // stacking the hidden-dim color on top would fade toward the contrast
     // floor that opacity treatment already skirts. Restricted wins.
-    expect(isHiddenRowDimmed({ isHidden: true }, { ...noExclusions, isRestricted: true })).toBe(false)
+    expect(isHiddenRowDimmed(hidden, { ...noExclusions, isRestricted: true })).toBe(false)
+  })
+
+  it('dims a later part of a multi-volume archive, hidden or not, with the same exclusions', () => {
+    for (const name of ['movie.part2.rar', 'movie.part03.rar', 'backup.r00', 'BACKUP.R17']) {
+      const part = { name, isDirectory: false }
+      expect(isHiddenRowDimmed(part, noExclusions), name).toBe(true)
+      expect(isHiddenRowDimmed(part, { ...noExclusions, isSelected: true }), name).toBe(false)
+      expect(isHiddenRowDimmed(part, { ...noExclusions, isUnderCursor: true }), name).toBe(false)
+      expect(isHiddenRowDimmed(part, { ...noExclusions, isRestricted: true }), name).toBe(false)
+    }
+  })
+
+  it('keeps the first part, a folder named like a part, and firmware files at full strength', () => {
+    for (const entry of [
+      { name: 'movie.part1.rar', isDirectory: false },
+      { name: 'backup.rar', isDirectory: false },
+      { name: 'movie.part2.rar', isDirectory: true },
+      { name: 'firmware.s19', isDirectory: false },
+      { name: 'backup.s00', isDirectory: false },
+    ]) {
+      expect(isHiddenRowDimmed(entry, noExclusions), entry.name).toBe(false)
+    }
   })
 })
 

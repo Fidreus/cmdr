@@ -767,6 +767,18 @@
   "@errors.listing.nestedArchive.suggestion": {
     "sourceHash": "11d55a6"
   },
+  "errors.listing.missingArchivePart.title": "Falta una parte de este archivo comprimido",
+  "@errors.listing.missingArchivePart.title": {
+    "sourceHash": "70b37d7"
+  },
+  "errors.listing.missingArchivePart.explanation": "Este archivo comprimido está dividido en partes y **{part}** no está en la misma carpeta que la primera. Cmdr necesita todas las partes para mostrar lo que hay dentro.",
+  "@errors.listing.missingArchivePart.explanation": {
+    "sourceHash": "443e830"
+  },
+  "errors.listing.missingArchivePart.suggestion": "Devuelve {part} a la carpeta de las demás partes y vuelve a intentarlo.",
+  "@errors.listing.missingArchivePart.suggestion": {
+    "sourceHash": "4aee6a5"
+  },
   "errors.listing.archiveNeedsPassword.title": "Este archivo comprimido necesita una contraseña",
   "@errors.listing.archiveNeedsPassword.title": {
     "sourceHash": "d6d0ad4"
@@ -1969,6 +1981,18 @@
   "@errors.write.fileInUse.suggestion": {
     "sourceHash": "020fa85"
   },
+  "errors.write.archiveMissingPart.title": "Falta una parte de este archivo comprimido",
+  "@errors.write.archiveMissingPart.title": {
+    "sourceHash": "70b37d7"
+  },
+  "errors.write.archiveMissingPart.message": "Este archivo comprimido está dividido en partes y {part} no está en la misma carpeta que la primera, así que Cmdr no puede leer los archivos guardados en esa parte.",
+  "@errors.write.archiveMissingPart.message": {
+    "sourceHash": "428f144"
+  },
+  "errors.write.archiveMissingPart.suggestion": "Devuelve {part} a la carpeta de las demás partes y vuelve a intentarlo.",
+  "@errors.write.archiveMissingPart.suggestion": {
+    "sourceHash": "4aee6a5"
+  },
   "errors.write.sourceInColdStorage.title": "Este archivo está archivado",
   "@errors.write.sourceInColdStorage.title": {
     "sourceHash": "73da082"
@@ -2336,6 +2360,10 @@
   "errors.volume.isADirectory": "“{path}” es una carpeta, no un archivo.",
   "@errors.volume.isADirectory": {
     "sourceHash": "224ae5e"
+  },
+  "errors.volume.missingArchivePart": "Una parte de este archivo comprimido, “{part}”, no está junto a las demás. Devuélvela junto a ellas y vuelve a intentarlo.",
+  "@errors.volume.missingArchivePart": {
+    "sourceHash": "7c89541"
   },
   "errors.volume.nestedArchive": "“{path}” es un archivo comprimido dentro de otro, y Cmdr aún no puede abrir archivos así.",
   "@errors.volume.nestedArchive": {

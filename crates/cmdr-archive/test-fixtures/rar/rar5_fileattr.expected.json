@@ -1,0 +1,69 @@
+{
+  "entries": [
+    {
+      "encrypted": false,
+      "is_dir": false,
+      "is_symlink": false,
+      "mtime": 1557433395,
+      "path": "readonly.txt",
+      "sha256": "6122e0000f6b1f252db8481f26f336503e4e9e6e9206d2449ff703de08465d92",
+      "size": 11
+    },
+    {
+      "encrypted": false,
+      "is_dir": false,
+      "is_symlink": false,
+      "mtime": 1557433407,
+      "path": "hidden.txt",
+      "sha256": "584a84848d6ae5412ff2b65fdf339da7a2f55b7d0fcddf8469a2bca27c030252",
+      "size": 11
+    },
+    {
+      "encrypted": false,
+      "is_dir": false,
+      "is_symlink": false,
+      "mtime": 1557433413,
+      "path": "system.txt",
+      "sha256": "6291dc33445cfe4b80f5d4903929d264291a82ad14b515ea04108a6d90e61300",
+      "size": 11
+    },
+    {
+      "encrypted": false,
+      "is_dir": false,
+      "is_symlink": false,
+      "mtime": 1557436932,
+      "path": "ro_hidden.txt",
+      "sha256": "eb03adb08b732ed996e9062acf6ed5b3e4b0177a60f49eddf3c8bd6d45b7ff96",
+      "size": 11
+    },
+    {
+      "encrypted": false,
+      "is_dir": true,
+      "is_symlink": false,
+      "mtime": 1557433422,
+      "path": "dir_readonly"
+    },
+    {
+      "encrypted": false,
+      "is_dir": true,
+      "is_symlink": false,
+      "mtime": 1557433424,
+      "path": "dir_hidden"
+    },
+    {
+      "encrypted": false,
+      "is_dir": true,
+      "is_symlink": false,
+      "mtime": 1557433427,
+      "path": "dir_system"
+    },
+    {
+      "encrypted": false,
+      "is_dir": true,
+      "is_symlink": false,
+      "mtime": 1557437037,
+      "path": "dir_rohidden"
+    }
+  ],
+  "format": "rar5"
+}

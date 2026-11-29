@@ -13,7 +13,8 @@ macOS editors and every safe-overwrite (including this crate's own temp+rename m
 `foo.zip.tmp`, then atomically rename over `foo.zip`. A `notify` watch pinned to the OLD inode goes silent after such a
 swap. So `start_watch` watches the archive's PARENT DIRECTORY (`RecursiveMode::NonRecursive`) — the directory inode is
 stable across the swap, so no re-arming is needed — and filters the directory's child events down to the archive file
-(`event_path_targets_archive`). The filter compares on the firmlink-normalized forms
+(`event_path_targets_archive`), plus a multi-volume RAR's later parts by the names the cached index read
+(`event_path_targets_set`, `ArchiveIndexCache::later_part_names`). The filter compares on the firmlink-normalized forms
 (`indexing::paths::firmlinks::normalize_path`), the same rebasing `file_system::watcher` does, because FSEvents reports
 canonical `/private/tmp/…` paths while the archive path is the user-navigated `/tmp/…` form. This mirrors the local
 listing watcher's own parent-directory-non-recursive shape.
@@ -120,7 +121,9 @@ built into the watch.
 ## Testing, split at the seam
 
 The pure event filter (`event_path_targets_archive`: exact match, the `/private` firmlink normalization, sibling and
-prefix-similar rejection) is unit-tested inline.
+prefix-similar rejection; `event_path_targets_set`: a later part of a RAR set) is unit-tested inline. No real-FSEvents
+cell covers a later part: the two real cells are capped on purpose (`.config/nextest.toml`), and the pure filter plus
+`volume_rar_volumes_test.rs` (the cache names the parts) cover the join.
 
 **Tests arm no OS stream.** `start_watch` splits into the bookkeeping (the live count, the handle the volume holds, the
 coverage it reports) and `arm_stream`, the OS half. A test build arms `WatchStream::Scripted` there unless the archive

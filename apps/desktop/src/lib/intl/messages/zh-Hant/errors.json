@@ -767,6 +767,18 @@
   "@errors.listing.nestedArchive.suggestion": {
     "sourceHash": "11d55a6"
   },
+  "errors.listing.missingArchivePart.title": "這個封存檔缺少一個分卷",
+  "@errors.listing.missingArchivePart.title": {
+    "sourceHash": "70b37d7"
+  },
+  "errors.listing.missingArchivePart.explanation": "這個封存檔分成了好幾個分卷，而 **{part}** 不在第一個分卷所在的資料夾裡。Cmdr 需要所有分卷才能顯示裡面的內容。",
+  "@errors.listing.missingArchivePart.explanation": {
+    "sourceHash": "443e830"
+  },
+  "errors.listing.missingArchivePart.suggestion": "把 {part} 放回其他分卷旁邊，然後再試一次。",
+  "@errors.listing.missingArchivePart.suggestion": {
+    "sourceHash": "4aee6a5"
+  },
   "errors.listing.archiveNeedsPassword.title": "這個壓縮檔需要密碼",
   "@errors.listing.archiveNeedsPassword.title": {
     "sourceHash": "d6d0ad4"
@@ -1969,6 +1981,18 @@
   "@errors.write.fileInUse.suggestion": {
     "sourceHash": "020fa85"
   },
+  "errors.write.archiveMissingPart.title": "這個封存檔缺少一個分卷",
+  "@errors.write.archiveMissingPart.title": {
+    "sourceHash": "70b37d7"
+  },
+  "errors.write.archiveMissingPart.message": "這個封存檔分成了好幾個分卷，而 {part} 不在第一個分卷所在的資料夾裡，所以 Cmdr 無法讀取存放在這個分卷裡的檔案。",
+  "@errors.write.archiveMissingPart.message": {
+    "sourceHash": "428f144"
+  },
+  "errors.write.archiveMissingPart.suggestion": "把 {part} 放回其他分卷旁邊，然後再試一次。",
+  "@errors.write.archiveMissingPart.suggestion": {
+    "sourceHash": "4aee6a5"
+  },
   "errors.write.sourceInColdStorage.title": "這個檔案已封存",
   "@errors.write.sourceInColdStorage.title": {
     "sourceHash": "73da082"
@@ -2336,6 +2360,10 @@
   "errors.volume.isADirectory": "「{path}」是資料夾，不是檔案。",
   "@errors.volume.isADirectory": {
     "sourceHash": "224ae5e"
+  },
+  "errors.volume.missingArchivePart": "這個封存檔的分卷「{part}」不在其他分卷旁邊。把這個分卷放回去，然後再試一次。",
+  "@errors.volume.missingArchivePart": {
+    "sourceHash": "7c89541"
   },
   "errors.volume.nestedArchive": "「{path}」是包在另一個封存檔裡的封存檔，Cmdr 還無法開啟這類封存檔。",
   "@errors.volume.nestedArchive": {

@@ -18,7 +18,7 @@
 
 use cmdr_fs::app_path::{AppPath, AppPathBuf};
 use std::collections::HashMap;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::sync::{Arc, Mutex};
 
 use super::super::super::state::WriteOperationState;
@@ -33,9 +33,9 @@ use super::merge::copy_directory_streaming;
 use super::merge_ctx::{CreatedPaths, MergeCtx};
 use super::piped_file::landed_at_final_name;
 use super::strategy::{LandingName, Replaces, resolve_staging, staging_for};
-use super::transfer_error::{AtPath, PathedVolumeError};
+use super::transfer_error::{AtPath, PathedVolumeError, failed_path_text};
 use cmdr_fs::ignore_poison::IgnorePoison;
-use cmdr_fs::volume::{Volume, VolumeError};
+use cmdr_fs::volume::{ExtractStep, Volume, VolumeError};
 
 /// One resolved file write the planning pass records: where the bytes land, and
 /// what that does to a file at the name (for a file→file Overwrite
@@ -62,15 +62,23 @@ pub(super) struct PlannedWrite {
 // absent entry already carries the meaning "skipped".
 #[derive(Default)]
 pub(super) struct ExtractPlan {
-    writes: Mutex<HashMap<PathBuf, PlannedWrite>>,
+    /// By source path, which is also what the data pass asks the one-pass extract
+    /// for: exactly these, so a file the plan skipped or sent through the
+    /// per-file pipe (one of unknown length) is never decoded for it.
+    writes: Mutex<HashMap<AppPathBuf, PlannedWrite>>,
     /// The folders the planning pass created, stamped only once the data pass
     /// has landed every member in them.
     folder_metadata: Mutex<FolderMetadata>,
 }
 
 impl ExtractPlan {
-    pub(super) fn record(&self, source_path: PathBuf, write: PlannedWrite) {
-        self.writes.lock_ignore_poison().insert(source_path, write);
+    pub(super) fn record(&self, source: AppPathBuf, write: PlannedWrite) {
+        self.writes.lock_ignore_poison().insert(source, write);
+    }
+
+    /// Every planned file's source path, for the one-pass extract to serve.
+    fn planned_sources(&self) -> Vec<AppPathBuf> {
+        self.writes.lock_ignore_poison().keys().cloned().collect()
     }
 
     /// Hands over the folders the planning pass created, for the data pass to
@@ -82,8 +90,18 @@ impl ExtractPlan {
     /// Removes and returns the planned write for `source_path`, or `None` if the
     /// file was skipped / not part of the subtree. `remove` (not `get`) so a
     /// duplicate archive member with the same path is served once.
-    fn take(&self, source_path: &Path) -> Option<PlannedWrite> {
+    fn take(&self, source_path: &AppPath) -> Option<PlannedWrite> {
         self.writes.lock_ignore_poison().remove(source_path)
+    }
+
+    /// The planned file the data pass never got to, first by path so the error
+    /// is stable, or `None` once every planned write was taken.
+    fn first_undelivered(&self) -> Option<AppPathBuf> {
+        let writes = self.writes.lock_ignore_poison();
+        writes
+            .keys()
+            .min_by(|a, b| failed_path_text(a).cmp(&failed_path_text(b)))
+            .cloned()
     }
 }
 
@@ -100,7 +118,8 @@ impl ExtractPlan {
 /// 2. **Data** — open the one-pass extractor and stream each file the plan kept,
 ///    in ARCHIVE order, through the destination's `write_from_stream` (safe
 ///    overwrite, downloads-watcher registration, fsync — all inherited unchanged).
-///    Files the plan skipped are drained. Cancellation is checked between members.
+///    Files the plan skipped are let go of. Cancellation is checked between
+///    members and between the chunks of a drain.
 ///
 /// Data-safety parity with the per-entry path: dirs and conflicts are resolved by
 /// the same `copy_directory_streaming` code, and each byte write goes through the
@@ -139,25 +158,83 @@ pub(super) async fn extract_sequential_subtree(
     ))
     .await?;
 
-    // Phase 2: one decode pass over the subtree's files.
-    let mut extractor = source_volume
-        .open_sequential_extract(source_path)
-        .await
-        .at_source(source_path)?;
+    // Phase 2: one decode pass over exactly the files the plan kept (none left,
+    // no pass at all).
+    let wanted = plan.planned_sources();
     let mut total_bytes = 0u64;
-    while let Some(file) = extractor.next_file().await.at_source(source_path)? {
-        // The cooperative boundary, between members. One decode pass can't be
-        // re-entered, so this is the only place the extract can stop, and one
-        // iteration covers the remainder of the subtree whenever skipped members
-        // drain through it.
+    if !wanted.is_empty() {
+        let extractor = source_volume
+            .open_sequential_extract(&wanted)
+            .await
+            .at_source(source_path)?;
+        total_bytes = land_members(
+            extractor,
+            &plan,
+            source_volume,
+            source_path,
+            dest_volume,
+            state,
+            created,
+            progress,
+        )
+        .await?;
+    }
+
+    // ❗ The producer ended cleanly, but a planned file it never delivered would
+    // otherwise make this copy "succeed" with that file missing. Fail typed,
+    // naming it, so no producer bug (or a member a format can't serve and skips)
+    // reads as a finished copy.
+    if let Some(missing) = plan.first_undelivered() {
+        return Err(VolumeError::NotFound(failed_path_text(&missing))).at_source(&missing);
+    }
+
+    // Every member landed, so the folders the planning pass created take their
+    // source dates now; a failed or stopped pass returned above and dates none.
+    let folders = std::mem::take(&mut *plan.folder_metadata.lock_ignore_poison());
+    folders.stamp(source_volume, dest_volume, state).await;
+
+    Ok(total_bytes)
+}
+
+/// The data pass: lands each member `extractor` yields that `plan` kept, in
+/// ARCHIVE order, through the destination's `write_from_stream`, draining the
+/// rest. Returns the bytes landed. Shared by a folder's one-pass extract and a
+/// selection of top-level files (`sequential_batch.rs`), so both write the same way.
+#[allow(
+    clippy::too_many_arguments,
+    reason = "The data pass needs the extractor, the plan, both volumes, the op state, the rollback ledger, and the progress accounting; a struct would only rename them."
+)]
+pub(super) async fn land_members(
+    mut extractor: Box<dyn cmdr_fs::volume::SequentialExtract>,
+    plan: &ExtractPlan,
+    source_volume: &Arc<dyn Volume>,
+    source_path: &AppPath,
+    dest_volume: &Arc<dyn Volume>,
+    state: &Arc<WriteOperationState>,
+    created: &CreatedPaths,
+    progress: &Arc<SourceProgress>,
+) -> Result<u64, PathedVolumeError> {
+    let mut total_bytes = 0u64;
+    loop {
+        let step = extractor.step().await.at_source(source_path)?;
+        if step == ExtractStep::Done {
+            break;
+        }
+        // The cooperative boundary: between members, and between the chunks of
+        // a drain (a solid prefix nobody wants), so a stop or a pause lands
+        // within a chunk there too. One decode pass can't be re-entered, so
+        // this is the only place the extract can stop.
         if state.stop_or_park_async().await {
             return Err(VolumeError::Cancelled("Operation cancelled by user".into())).at_source(source_path);
         }
+        let ExtractStep::File(file) = step else {
+            continue;
+        };
         // Not in the plan ⇒ the file was skipped by conflict resolution (or isn't
-        // wanted). Drop it; the next `next_file` drains its bytes.
+        // wanted). Moving on lets it go; the next step skips its bytes.
         // The member's path as the plan and the read watch key it, crossed once.
         let member_path = file.source_path.as_std_legacy();
-        let Some(planned) = plan.take(&member_path) else {
+        let Some(planned) = plan.take(&file.source_path) else {
             continue;
         };
 
@@ -222,12 +299,6 @@ pub(super) async fn extract_sequential_subtree(
         total_bytes += bytes;
         leaf.complete(bytes);
     }
-
-    // Every member landed, so the folders the planning pass created take their
-    // source dates now; a failed or stopped pass returned above and dates none.
-    let folders = std::mem::take(&mut *plan.folder_metadata.lock_ignore_poison());
-    folders.stamp(source_volume, dest_volume, state).await;
-
     Ok(total_bytes)
 }
 

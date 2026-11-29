@@ -108,6 +108,48 @@ async fn route_archive_delete_removes_entries_and_completes() {
     assert_eq!(read_entry(&path, "keep.txt").as_deref(), Some(b"keep.txt".as_slice()));
 }
 
+/// A `.cbz` is a zip its owner assembled from comic pages, so an edit inside one
+/// rewrites it like any zip (the `.cbr` / `.cb7` / `.cbt` siblings stay read-only
+/// by format).
+#[tokio::test]
+async fn an_edit_inside_a_cbz_rewrites_it_like_a_zip() {
+    let engine = TestOperations::new();
+    let tmp = tempfile::tempdir().expect("tempdir");
+    let path = tmp.path().join("issue_1.cbz");
+    {
+        let file = std::fs::File::create(&path).expect("create cbz");
+        let mut writer = ZipWriter::new(file);
+        for name in ["page_01.png", "page_02.png"] {
+            writer.start_file(name, SimpleFileOptions::default()).expect("start");
+            writer.write_all(name.as_bytes()).expect("write");
+        }
+        writer.finish().expect("finish");
+    }
+
+    let events = Arc::new(CollectorEventSink::new());
+    engine
+        .route_archive_delete(
+            Arc::clone(&events) as Arc<dyn OperationEventSink>,
+            &[path.join("page_02.png")],
+            &unique_lane_id(),
+            0,
+            None,
+        )
+        .await
+        .expect("start delete");
+
+    wait_until_async(Duration::from_secs(5), "the write-complete event", || {
+        !events.complete.lock_ignore_poison().is_empty()
+    })
+    .await;
+    assert!(events.errors.lock_ignore_poison().is_empty(), "no write-error");
+    assert!(read_entry(&path, "page_02.png").is_none(), "the page was removed");
+    assert_eq!(
+        read_entry(&path, "page_01.png").as_deref(),
+        Some(b"page_01.png".as_slice())
+    );
+}
+
 #[tokio::test]
 async fn deleting_inside_a_remote_archive_reports_its_upload() {
     let engine = TestOperations::new();

@@ -30,6 +30,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::Duration;
 
 use super::super::faulty_volume::forward_volume_methods;
+use super::super::stream_pipe::stream_pipe_file;
 use super::super::transfer_error::PathedVolumeError;
 use super::test_support::make_state;
 use super::*;

@@ -3846,7 +3846,7 @@
   },
   "put-back": {
     "chosen": "Восстановить",
-    "accept": ["восстан", "возвращ", "вернут"],
+    "accept": ["восстан", "возвращ", "вернут", "верни"],
     "forms": "Put back N files → Восстановлено: N файлов; Nothing to put back → Нечего восстанавливать",
     "confidence": "high",
     "sources": "macOS Finder LocalizableMerged N153.1 Put Back → «Восстановить»; macOS live Put Back → «Восстановить»"
@@ -6535,5 +6535,18 @@
     "chosen": "Главное меню",
     "confidence": "high",
     "sources": "GNOME Nautilus and gnome-control-center (Main Menu)"
+  },
+  "archive-part": {
+    "chosen": "часть",
+    "accept": ["част", "многотомн"],
+    "forms": "a split archive → разделен на части; the row aside keeps the established adjective: часть многотомного архива",
+    "avoid": [
+      {
+        "form": "том (for one part)",
+        "why": "Cmdr's том is a mounted volume; only the fixed adjective многотомный keeps the root"
+      }
+    ],
+    "confidence": "tentative",
+    "sources": "English source wording; Double Commander ru (Следующий том будет распакован) for многотомный"
   }
 }

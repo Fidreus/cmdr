@@ -46,9 +46,10 @@ Where a symbol lives and who calls it: `codegraph_search` / `codegraph_explore`.
   heap"), a file child goes to `stream_pipe.rs` through `merge_leaves.rs` (the walker's `LeafPool`, its one-file leaves
   `copy_leaf` and `copy_link_leaf`, and the refused-name half: a name the destination won't take is asked about on the
   walker, ❌ never in a leaf). `sequential_extract.rs` reuses the same walk in plan mode, which is why the
-  merge/conflict/rollback code is not reimplemented for one-pass archives. `folder_metadata.rs` holds what the walk
-  notes about the folders it created, stamped once the subtree landed, and `landed_flags.rs` the flags a FILE waits to
-  wear until its landing (both § "Copies keep the source's metadata").
+  merge/conflict/rollback code is not reimplemented for one-pass archives; `sequential_batch.rs` gives several selected
+  top-level files of one such archive one decode pass (§ "One-pass sequential extract"). `folder_metadata.rs` holds what
+  the walk notes about the folders it created, stamped once the subtree landed, and `landed_flags.rs` the flags a FILE
+  waits to wear until its landing (both § "Copies keep the source's metadata").
 - **The move is three files, and the dependency runs ONE way.** `r#move` is the DISPATCHER and nothing else: it picks
   same-volume (`move_same`), both-local (`local_move_start`, one level up), or cross-volume (`move_cross`), then owns
   the managed-op lifecycle around whichever it picked. Both engines are leaves under it. ❗ Nothing in an engine may
@@ -1307,16 +1308,18 @@ observation only. Who reports what: `../../transfer_tree/DETAILS.md` § "How dri
 driver, skip-all, a mid-walk skip, a failure naming its file, a cancel leaving rows waiting, and each driver's
 verdicts).
 
-## One-pass sequential extract (compressed tar / solid 7z sources)
+## One-pass sequential extract (compressed tar, 7z, cab, and RAR sources)
 
-A directory source on a SEQUENTIAL archive (a compressed tar or solid 7z) can't be read entry-by-entry without
+A directory source on a SEQUENTIAL archive (a compressed tar, 7z, cab, or RAR) can't be read entry-by-entry without
 re-decoding the prefix in front of each file, so the normal per-entry walk would extract a subtree in O(n²). The copy
 engine routes it to a one-pass path instead. `copy_single_path`'s directory branch checks
 `source_volume.extraction_is_sequential(source_path)`: when `true` it calls `extract_sequential_subtree`; otherwise (any
 real FS, a plain `.tar`, a zip) it keeps `copy_directory_streaming` unchanged — **zero regression for random-access
 sources**. A single compressed file (`notes.txt.gz`, a one-file folder) is sequential too, but its archive answers
 `false` here: with one member, the per-entry read IS the one decode, and the per-file pipe is the one path that copies a
-file of unknown length (§ "A source of unknown length"). Every member this path streams has an exact length.
+file of unknown length (§ "A source of unknown length"). Every member this path streams has an exact length: the plan
+pass sends a file the listing can't size (a RAR entry of unknown size, `rar -si`) through the per-file leaf instead of
+planning it, and the archive refuses a one-pass request naming one, ❌ never skipping it.
 
 `extract_sequential_subtree` runs two phases:
 
@@ -1326,24 +1329,47 @@ file of unknown length (§ "A source of unknown length"). Every member this path
    mismatches, safe-replace, Rename reservation), and records newly-created dirs in `created` for rollback — but instead
    of streaming each file's bytes it records the resolved destination (`PlannedWrite { dest_path, replaces }`) in the
    plan, keyed by the file's full source path, and streams nothing.
-2. **Data** — it opens `source_volume.open_sequential_extract(source_path)` (the archive's one-pass extractor, decode
-   ONCE; mechanism in `crates/cmdr-archive/src/read/DETAILS.md` § "One-pass subtree extract") and walks the files in
-   ARCHIVE order, the one driver that doesn't start files in tree order (§ "Processing order"). Each file the plan kept
-   is streamed through the destination's `write_from_stream` (same safe-overwrite temp+rename, downloads-watcher
-   registration, fsync, and `StagedWrite` landing, swap included, as `stream_pipe_file`), recorded in `created`, and
-   reported through a `LeafProgress` of its own. A file the plan SKIPPED (conflict resolution said skip) is drained and
-   dropped.
+2. **Data** — it opens `source_volume.open_sequential_extract(planned)` over EXACTLY the files the plan kept (none kept,
+   no pass), the archive's one-pass extractor, decode ONCE (mechanism in `crates/cmdr-archive/src/read/DETAILS.md` §
+   "One-pass subtree extract"), and `land_members` walks the files in ARCHIVE order, the one driver that doesn't start
+   files in tree order (§ "Processing order"). Each file the plan kept is streamed through the destination's
+   `write_from_stream` (same safe-overwrite temp+rename, downloads-watcher registration, fsync, and `StagedWrite`
+   landing, swap included, as `stream_pipe_file`), recorded in `created`, and reported through a `LeafProgress` of its
+   own. A file the plan SKIPPED (conflict resolution said skip) is let go of: moving on releases it, and the archive
+   skips it (a seek where it can). ❗ When the producer ends cleanly with a planned file still in the plan, the pass
+   fails typed (`VolumeError::NotFound` at that file's source path) instead of returning `Ok`: a producer that silently
+   misses a wanted member must never read as a finished copy (`a_member_the_producer_never_delivers_fails_the_extract`).
 
 Why split plan from data: the merge decisions are naturally TREE-ordered (list each dest level once) while the one-pass
 decode is ARCHIVE-ordered; precomputing the plan lets the data pass be a simple archive-order lookup-and-write, and
 reuses the data-safety-critical merge/conflict/rollback code in `copy_directory_streaming` verbatim rather than
 reimplementing it. **Progress** is honest: the plan pass touches no bytes (a fast tree walk over the cached index), and
 the data pass emits real per-file byte progress as each member lands. **Cancellation** is checked between members in the
-data pass (and between entries in the plan pass, by `copy_directory_streaming`'s existing check), so a cancel stops
-cleanly between files — the in-flight partial is cleaned by `write_from_stream`'s abort, exactly as on the per-entry
-path. Archive sources report `max_concurrent_ops() == 1`, so this always runs on the serial copy path. Pinned by
-`strategy_sequential_tests.rs` (nested-subtree correctness, the random-vs-sequential routing gate, empty dirs +
-symlinks + out-of-order entries, and cancel-between-members).
+data pass, and between the chunks of every drain (`SequentialExtract::step` yields `ExtractStep::Draining` per chunk of
+a solid prefix or a released member's rest), and between entries in the plan pass (by `copy_directory_streaming`'s
+existing check), so a cancel or pause lands within a chunk — the in-flight partial is cleaned by `write_from_stream`'s
+abort, exactly as on the per-entry path. Archive sources report `max_concurrent_ops() == 1`, so this always runs on the
+serial copy path. Pinned by `strategy_sequential_tests.rs` (nested-subtree correctness, the random-vs-sequential routing
+gate, empty dirs + symlinks + out-of-order entries, and cancel-between-members).
+
+**Several selected FILES** (F5 on twenty files of a solid archive, folders beside them or not) would each take the
+per-file pipe and re-decode the prefix per file. `sequential_batch.rs::SequentialBatch` forms in the serial driver for
+two or more top-level file sources of known length on a sequential source, and each file STILL runs as its own top-level
+source (its conflict, Skip, rename, landing, journal row, and outcome are a one-file copy's, so a multi-file F5 can't
+behave differently from a one-file one); only its first open changes. `FileRun::open_raw_source` asks the batch first
+(`MergeCtx::batch` → `stream_pipe::PipedSource`), which opens ONE `open_sequential_extract` over every batched file on
+the first ask and hands out each one's member stream, letting go of members nobody asked for (a file skipped on a
+conflict is never asked: the archive seeks past it where it can, so a skipped 8 MiB stored RAR entry costs a few
+chunks), and stopping or parking per drained chunk (`Taken::Stopped` ends the file cancelled). The batch only ever makes
+a copy cheaper, ❌ never fails one: a retry or rerun (each path is taken once), a file the stream already passed (the
+driver asked out of archive order), and every file after the extract refused or failed read the usual way, which reports
+their own typed errors. A lone file is its own single decode, and a folder keeps its own pass. Known limit: the driver
+asks in selection order, so a selection whose order differs from the archive's saves less (each file the stream passed
+reads alone; #1584). Pinned by `copy_sequential_batch_tests.rs` (one extract for a folder asking only the planned files,
+one for three selected files and no per-file read, a lone file's per-file read, an unknown-size member read alone) and
+`sequential_batch_tests.rs` (each path once, the passed-by fallback, a cancel during a solid drain stopping within a
+chunk), and `copy_sequential_batch_tests.rs::a_file_skipped_on_a_conflict_is_seeked_past_not_decoded` and
+`::a_damaged_member_between_two_selected_files_fails_only_the_file_after_it`.
 
 ## Server-side copy
 

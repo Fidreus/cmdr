@@ -1,0 +1,2 @@
+# Fixture bytes are hashed by the goldens: never let git rewrite line endings.
+* -text

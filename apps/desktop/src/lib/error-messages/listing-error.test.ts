@@ -159,3 +159,20 @@ describe('an archive inside an archive', () => {
     expect(offersErrorReport('nestedArchive')).toBe(false)
   })
 })
+
+describe('a multi-part archive missing a part', () => {
+  it('names the part to bring back', () => {
+    const message = getListingErrorMessage({ reason: 'missingArchivePart', part: 'backup.part2.rar' })
+    expect(message.message).toContain('backup.part2.rar')
+    expect(message.suggestion).toContain('backup.part2.rar')
+  })
+
+  it('escapes the part name, which comes from the file system', () => {
+    const message = getListingErrorMessage({ reason: 'missingArchivePart', part: '*bold*.part2.rar' })
+    expect(message.message).not.toContain('*bold*')
+  })
+
+  it('offers no error report: the set is incomplete, nothing is broken', () => {
+    expect(offersErrorReport('missingArchivePart')).toBe(false)
+  })
+})
