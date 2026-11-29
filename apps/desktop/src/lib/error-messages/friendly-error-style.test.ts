@@ -138,6 +138,7 @@ const LISTING_REASONS: ListingErrorReason[] = [
   { reason: 'isADirectory', path: PATH },
   { reason: 'archiveUnreadable' },
   { reason: 'nestedArchive', path: PATH },
+  { reason: 'missingArchivePart', part: 'backup.part2.rar' },
   { reason: 'archiveNeedsPassword', container: 'archive', wrongAttempt: false },
   { reason: 'emptyRootICloud' },
 ]

@@ -135,6 +135,8 @@ export type ListingErrorReason =
   | { reason: 'archiveUnreadable' }
   // ── an archive inside another archive, which isn't browsable yet (getcmdr/cmdr#1549) ──
   | { reason: 'nestedArchive'; path: string }
+  // ── a multi-part archive (a RAR set) without one of its later parts ──
+  | { reason: 'missingArchivePart'; part: string }
   // ── a locked container (a header-encrypted archive, a restic repo) needs its password even to list it ──
   | { reason: 'archiveNeedsPassword'; container: LockedContainer; wrongAttempt: boolean }
   // ── empty-root hint ──
@@ -163,5 +165,6 @@ export function getListingErrorMessage(r: ListingErrorReason): FriendlyErrorMess
   if ('osMessage' in r) params.osMessage = esc(r.osMessage)
   if ('server' in r) params.server = esc(r.server)
   if ('target' in r) params.target = esc(r.target)
+  if ('part' in r) params.part = esc(r.part)
   return compose(r.reason, params)
 }

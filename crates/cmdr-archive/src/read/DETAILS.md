@@ -39,8 +39,10 @@ uniform seam for local and remote — which is cleaner than `rc-zip-tokio`'s GAT
 
 A tiny, **blocking**, positioned reader: `size()` + `read_at(offset, buf)`. Blocking (not async) because both the
 central-directory parse and every entry decompress already run on `spawn_blocking`, so a sync `read_at` is the natural
-fit and keeps the trait trivial. `Send + Sync`, shared as `Arc` across concurrent reads — `read_at` is a `pread` with no
-shared cursor, so parallel entry reads don't contend.
+fit and keeps the trait trivial. Its two defaulted extras, `sibling(name)` (the file beside it: a multi-volume set's
+later part, `None` when it isn't there) and `modified_nanos()`, only RAR reads; the volume layer's sources answer them.
+`Send + Sync`, shared as `Arc` across concurrent reads — `read_at` is a `pread` with no shared cursor, so parallel entry
+reads don't contend.
 
 - `LocalFileSource`: `positioned_io::RandomAccessFile` over the real file. Backs a LOCAL archive.
 - `TailCachedSource` (a decorator, `Volume`-free): caches the file's tail so the central-directory parse (rc-zip hunts
@@ -326,7 +328,9 @@ unchanged. Cmdr's own writer writes both (`../mutation/DETAILS.md`), so its arch
 A plain content cache keyed by `(path, size, mtime)`; hits are a cheap `Arc` clone. Any external edit changes size or
 mtime, so it's a natural miss and re-parse — no explicit invalidation. `index_for_local` is **blocking** (stats the
 file, parses on a miss); call it from `spawn_blocking`. No eviction policy here — the volume layer owns archive lifetime
-(refcount + LRU) and can `clear()` on teardown.
+(refcount + LRU) and can `clear()` on teardown. A multi-volume RAR's later parts aren't in the key: the index records
+each as parsed (`PartStamp`), and a lookup re-opens and compares them, a remote listing excepted (`rar/DETAILS.md` §
+"Multi-volume sets").
 
 ## tar, 7z, and RAR (read-only, multi-format core)
 

@@ -28,9 +28,11 @@ mod crypto;
 mod decode;
 mod entry;
 mod read;
+mod read_ahead;
 mod v4;
 mod v5;
 mod vint;
+mod volumes;
 mod walk;
 
 #[cfg(test)]
@@ -57,57 +59,111 @@ mod solid_test;
 pub(crate) mod test_builder;
 #[cfg(test)]
 mod throughput_test;
+#[cfg(test)]
+mod volumes_test;
 
+use super::source::PartStamp;
 use entry::{Entry, Kind};
+use volumes::Parts;
 
-/// The RAR entry store: every entry the walk found (archive order), and the
-/// entry index the tree kept for each readable path (the later of two
-/// duplicates, as `build_index` keeps it).
+/// The RAR entry store: every entry the walk found (archive order), the entry
+/// index the tree kept for each readable path (the later of two duplicates, as
+/// `build_index` keeps it), and the set's part names a read opens its
+/// segments' parts by. ❌ No part's source: the index outlives every read, so
+/// each read opens the parts it needs and drops them with it.
 pub(super) struct RarStore {
     entries: Arc<Vec<Entry>>,
+    volumes: Arc<Vec<String>>,
+    later_parts: Vec<PartStamp>,
     files: HashMap<String, usize>,
 }
 
-/// Every entry a parse found, opaque outside this module: the store's half of
-/// a parse, which `index.rs` pairs with the tree's handle map.
-pub(super) struct ParsedEntries(Arc<Vec<Entry>>);
+/// What a parse found, opaque outside this module: the store's half of a
+/// parse, which `index.rs` pairs with the tree's handle map.
+pub(super) struct ParsedEntries {
+    entries: Arc<Vec<Entry>>,
+    volumes: Arc<Vec<String>>,
+    later_parts: Vec<PartStamp>,
+}
 
 /// A parse: the format-neutral entry list, each entry paired with its index,
 /// plus the entries themselves for the store.
 pub(super) type Parsed = (Vec<(RawEntry, usize)>, ParsedEntries);
 
-/// Parses a RAR archive (see [`Parsed`]), reading RAR 4's DOS times (the
-/// writer's wall clock) in the machine's zone. `password` opens a
+/// Parses a RAR archive (see [`Parsed`]) named `name` (its file name, which a
+/// multi-volume set's later parts are named after), reading RAR 4's DOS times
+/// (the writer's wall clock) in the machine's zone. `password` opens a
 /// header-encrypted archive (`Encrypted` without one, `WrongPassword` for a
 /// wrong one); any other archive ignores it.
-pub(super) fn parse(source: &dyn ArchiveByteSource, password: Option<&str>) -> Result<Parsed, ArchiveError> {
-    parse_in(source, &TimeZone::system(), password)
+pub(super) fn parse(
+    source: &dyn ArchiveByteSource,
+    name: &str,
+    password: Option<&str>,
+) -> Result<Parsed, ArchiveError> {
+    parse_in(source, name, &TimeZone::system(), password)
 }
 
 /// [`parse`] with the zone that stands for "local" spelled out, so a test
 /// doesn't depend on the machine's.
 pub(super) fn parse_in(
     source: &dyn ArchiveByteSource,
+    name: &str,
     zone: &TimeZone,
     password: Option<&str>,
 ) -> Result<Parsed, ArchiveError> {
-    parse_capped(source, MAX_TREE_NODES, zone, password)
+    let bounds = walk::Bounds {
+        name,
+        max_entries: MAX_TREE_NODES,
+        max_volumes: volumes::MAX_VOLUMES,
+    };
+    parse_bounded(source, &bounds, zone, password)
 }
 
+/// [`parse_in`] keeping at most `max_entries` entries, for the cap's tests.
+#[cfg(test)]
 fn parse_capped(
     source: &dyn ArchiveByteSource,
     max_entries: usize,
     zone: &TimeZone,
     password: Option<&str>,
 ) -> Result<Parsed, ArchiveError> {
-    let walked = walk::walk(source, max_entries, zone, password)?;
+    let bounds = walk::Bounds {
+        name: "",
+        max_entries,
+        max_volumes: volumes::MAX_VOLUMES,
+    };
+    parse_bounded(source, &bounds, zone, password)
+}
+
+#[cfg(test)]
+impl ParsedEntries {
+    /// Every entry the walk found, in archive order.
+    fn entries(&self) -> &[Entry] {
+        &self.entries
+    }
+}
+
+fn parse_bounded(
+    source: &dyn ArchiveByteSource,
+    bounds: &walk::Bounds<'_>,
+    zone: &TimeZone,
+    password: Option<&str>,
+) -> Result<Parsed, ArchiveError> {
+    let walked = walk::walk(source, bounds, zone, password)?;
     let raw = walked
         .entries
         .iter()
         .enumerate()
         .map(|(index, entry)| (raw_entry(entry), index))
         .collect();
-    Ok((raw, ParsedEntries(Arc::new(walked.entries))))
+    Ok((
+        raw,
+        ParsedEntries {
+            entries: Arc::new(walked.entries),
+            volumes: Arc::new(walked.volumes),
+            later_parts: walked.later_parts,
+        },
+    ))
 }
 
 fn raw_entry(entry: &Entry) -> RawEntry {
@@ -170,9 +226,14 @@ pub(crate) fn fuzz_headers(data: &[u8]) {
         });
         let _ = v5::decode_name(data);
     }
+    let bounds = walk::Bounds {
+        name: "fuzz.part1.rar",
+        max_entries: 10_000,
+        max_volumes: 4,
+    };
     let _ = walk::walk(
         &super::source::BytesSource::new(data.to_vec()),
-        10_000,
+        &bounds,
         &TimeZone::UTC,
         None,
     );
@@ -180,11 +241,19 @@ pub(crate) fn fuzz_headers(data: &[u8]) {
 
 impl RarStore {
     /// The store over a parse's entries and the tree's path → entry index map.
-    pub(super) fn new(entries: ParsedEntries, files: HashMap<String, usize>) -> Self {
+    pub(super) fn new(parsed: ParsedEntries, files: HashMap<String, usize>) -> Self {
         Self {
-            entries: entries.0,
+            entries: parsed.entries,
+            volumes: parsed.volumes,
+            later_parts: parsed.later_parts,
             files,
         }
+    }
+
+    /// The later parts of a multi-volume set as the parse opened them (empty
+    /// for a single archive), for the index cache's freshness check.
+    pub(super) fn later_parts(&self) -> &[PartStamp] {
+        &self.later_parts
     }
 
     /// Opens a streaming reader for the file at `inner`. Refuses up front, typed,
@@ -207,10 +276,12 @@ impl RarStore {
             .ok_or_else(|| ArchiveError::NotFound(inner.to_string()))?;
         let plan = read::plan(&self.entries, index, password.is_some())?;
         let entries = Arc::clone(&self.entries);
+        let volumes = Arc::clone(&self.volumes);
         let password = password.map(|password| Zeroizing::new(password.to_string()));
         Ok(ArchiveEntryReader::spawn_with(runtime, Some(total), move |tx| {
             let password = password.as_deref().map(String::as_str);
-            if let Err(err) = read::serve(source.as_ref(), &entries, &plan, password, &tx) {
+            let parts = Parts::new(source.as_ref(), &volumes);
+            if let Err(err) = read::serve(&parts, &entries, &plan, password, &tx) {
                 tx.send_err(err);
             }
         }))
@@ -235,11 +306,13 @@ impl RarStore {
             })
             .collect();
         let entries = Arc::clone(&self.entries);
+        let volumes = Arc::clone(&self.volumes);
         let password = password.map(|password| Zeroizing::new(password.to_string()));
         drop(runtime.spawn_blocking(move || match members {
             Ok(members) => {
                 let password = password.as_deref().map(String::as_str);
-                read::stream_subtree(source.as_ref(), &entries, members, password, &tx);
+                let parts = Parts::new(source.as_ref(), &volumes);
+                read::stream_subtree(&parts, &entries, members, password, &tx);
             }
             Err(err) => tx.send_err(err),
         }));

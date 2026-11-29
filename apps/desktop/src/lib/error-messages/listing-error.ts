@@ -80,6 +80,8 @@ const REFUSALS: ReadonlySet<ListingErrorReason['reason']> = new Set([
   'shareListSignIn',
   // Not a refusal but a known limit (getcmdr/cmdr#1549): a report would only say what the screen does.
   'nestedArchive',
+  // A multi-part archive missing a part: the screen names it; a report would add nothing.
+  'missingArchivePart',
 ])
 
 /** Whether the error screen offers "Send error report…". An untyped failure does: it may be a bug. */

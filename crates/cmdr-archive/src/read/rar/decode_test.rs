@@ -31,12 +31,17 @@ const BIG_NOTES_SIZE: u64 = 8_072_146;
 
 /// The walk's entry named `name`.
 fn entry(bytes: &[u8], name: &str) -> Entry {
-    let (_, parsed) = super::parse_in(&BytesSource::new(bytes.to_vec()), &TimeZone::UTC, None).expect("parse");
-    parsed.0.iter().find(|e| e.name == name).expect("the entry").clone()
+    let (_, parsed) = super::parse_in(&BytesSource::new(bytes.to_vec()), "", &TimeZone::UTC, None).expect("parse");
+    parsed
+        .entries()
+        .iter()
+        .find(|e| e.name == name)
+        .expect("the entry")
+        .clone()
 }
 
 fn packed_range(entry: &Entry) -> Range<usize> {
-    entry.packed_offset as usize..(entry.packed_offset + entry.packed_size) as usize
+    entry.segments[0].offset as usize..(entry.segments[0].offset + entry.packed_size) as usize
 }
 
 fn index_over(source: &Arc<dyn ArchiveByteSource>) -> ArchiveIndex {

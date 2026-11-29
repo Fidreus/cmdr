@@ -45,7 +45,7 @@ the `Volume` trait, capability flags, and any write path.
   "Decryption (zip)", `../../DETAILS.md` § "Password-protected archives".
 - **`ArchiveNode::mode` is what the archive RECORDED, `None` when it recorded nothing.** ❌ Never a plausible `0o644`:
   the copy engine puts it on what an extract writes. Low nine bits only; setuid/setgid/sticky drop at the parser.
-- **The index cache key is `(path, size, mtime)`**; `index_for_local` is blocking, call it from `spawn_blocking`.
+- **Index cache key: `(path, size, mtime)`**, plus a RAR set's later parts; `index_for_local` blocks.
 - **DoS caps**: per-entry depth (`name::MAX_COMPONENT_DEPTH`, over-deep entries quarantine), total node count
   (`raw::MAX_TREE_NODES`), an xz block's dictionary (`format::XZ_MEMORY_LIMIT_KIB`, zip's too), an LZH member's buffer
   (`lha_codec::MAX_BUFFERED_BYTES`), and RAR's decoder and KDF caps (`format::RAR*`) fail as `TooLarge`; one sidecar's

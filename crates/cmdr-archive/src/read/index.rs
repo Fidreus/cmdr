@@ -341,7 +341,8 @@ impl ArchiveIndex {
                     EntryStore::Compressed(super::compressed::CompressedStore::new(compression, members, exact))
                 }))
             }
-            ArchiveFormat::Rar => Self::from_rar(super::rar::parse(source.as_ref(), password)?),
+            // A multi-volume set's later parts are named after the first.
+            ArchiveFormat::Rar => Self::from_rar(super::rar::parse(source.as_ref(), archive_name, password)?),
         }
     }
 
@@ -399,6 +400,22 @@ impl ArchiveIndex {
             | EntryStore::Lha(_)
             | EntryStore::Cab(_)
             | EntryStore::Rar(_) => None,
+        }
+    }
+
+    /// The later parts of a multi-volume archive as the parse read them, empty
+    /// for an archive held in one file: what the index cache checks before it
+    /// trusts this index again, and what the content watch watches beside the
+    /// first part.
+    pub(crate) fn later_parts(&self) -> &[super::source::PartStamp] {
+        match &self.store {
+            EntryStore::Rar(store) => store.later_parts(),
+            EntryStore::Zip(_)
+            | EntryStore::Tar(_)
+            | EntryStore::SevenZ(_)
+            | EntryStore::Compressed(_)
+            | EntryStore::Lha(_)
+            | EntryStore::Cab(_) => &[],
         }
     }
 

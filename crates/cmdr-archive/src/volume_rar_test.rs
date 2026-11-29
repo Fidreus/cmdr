@@ -7,6 +7,7 @@ use cmdr_fs::app_path;
 use std::sync::Arc;
 
 use super::*;
+use crate::DEFAULT_TAIL_CACHE_LEN;
 use crate::read::rar_test_builder::{Builder, File};
 use crate::testing::at;
 use cmdr_fs::testing::AppTestDir;
@@ -189,15 +190,15 @@ async fn a_local_compressed_rar_reads() {
     assert_eq!(sha256_hex(&story), STORY_SHA256);
 }
 
-/// What a RAR can't serve yet (here a file split into the next volume) reaches
-/// the user as the typed refusal, ❌ never a password prompt or a "damaged"
-/// verdict.
+/// What a RAR can't serve (here RAR 5's ARM filter, which compcol lacks)
+/// reaches the user as the typed refusal, ❌ never a password prompt or a
+/// "damaged" verdict.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn an_unservable_entry_refuses_not_supported_through_the_volume() {
-    let (_parent, volume) = remote(&fixture("rar5_multiarchive_solid.part01.rar")).await;
+    let (_parent, volume) = remote(&fixture("rar5_arm.rar")).await;
     let err = read_all(&volume, "elf-Linux-ARMv7-ls")
         .await
-        .expect_err("a split member");
+        .expect_err("an ARM-filtered member");
     assert!(matches!(err, VolumeError::NotSupported), "{err:?}");
 }
 

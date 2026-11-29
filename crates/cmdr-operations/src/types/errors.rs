@@ -471,6 +471,15 @@ pub enum WriteOperationError {
         container: cmdr_fs::volume::LockedContainer,
         wrong_attempt: bool,
     },
+    /// Reading a copy/move source needs a part of a multi-part archive (a RAR
+    /// set's `name.part2.rar`) that isn't beside the first part. `part` is the
+    /// missing part's file name, which the FE names so the person knows what
+    /// to bring back; `path` is the source file being read. Retrying helps
+    /// once the part is back.
+    ArchiveMissingPart {
+        path: String,
+        part: String,
+    },
     /// A cross-volume Overwrite wrote the new file completely, then couldn't give
     /// it the destination's name, and the destination it was replacing is
     /// already gone (the safe-replace deletes it between the last byte and the

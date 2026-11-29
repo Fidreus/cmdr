@@ -11,6 +11,10 @@ pub(super) struct Expect {
     pub open_error: Option<&'static str>,
     /// `(entry path, ArchiveError variant)`: the listing works, reading this entry fails.
     pub entry_errors: &'static [(&'static str, &'static str)],
+    /// `lsar` can't list it whole (it doesn't follow a header-encrypted RAR 5
+    /// set past its first part), so the listing comes from `7z l -slt` and the
+    /// content from RARLAB's `rar p`.
+    pub listed_by_7z: bool,
 }
 
 const NONE: Expect = Expect {
@@ -18,6 +22,7 @@ const NONE: Expect = Expect {
     password: None,
     open_error: None,
     entry_errors: &[],
+    listed_by_7z: false,
 };
 
 const fn pw(fixture: &'static str, password: &'static str) -> Expect {
@@ -68,6 +73,14 @@ pub(super) const EXPECTATIONS: &[Expect] = &[
     pw("cmdr5_password_over_127.rar", PASSWORD_OVER_127),
     pw("patched5_no_check.rar", "test_password_1"),
     pw("cmdr4_password_over_127.rar", PASSWORD_OVER_127),
+    pw("cmdr5_volumes_encrypted.part1.rar", "test_password_1"),
+    Expect {
+        fixture: "cmdr5_volumes_header_encrypted.part1.rar",
+        password: Some("test_password_1"),
+        listed_by_7z: true,
+        ..NONE
+    },
+    pw("cmdr4_volumes_header_encrypted.part1.rar", "test_password_1"),
     // libarchive's `d.txt` has a password of its own (RAR allows one per file): with
     // the archive's, that one member is `WrongPassword`.
     Expect {
@@ -127,6 +140,11 @@ pub(super) const EXPECTATIONS: &[Expect] = &[
     // compcol has no ARM filter yet; `unar` and `rar` decode it, so the golden keeps
     // its SHA-256 for the day it does.
     entry("rar5_arm.rar", &[("elf-Linux-ARMv7-ls", "Unsupported")]),
+    // The same ARM binary, the last member of a solid group spread over four parts.
+    entry(
+        "rar5_multiarchive_solid.part01.rar",
+        &[("elf-Linux-ARMv7-ls", "Unsupported")],
+    ),
     // Its block's bit-length table is oversubscribed (twenty 1-bit codes) and its main
     // table empty. RARLAB's `rar` decodes it anyway; compcol, libarchive, and `unar`
     // refuse such tables, and so do we. The golden keeps `rar`'s SHA-256.
@@ -169,6 +187,11 @@ pub(super) const KNOWN_GAPS: &[Gap] = &[
         "cmdr4_password_over_127.rar",
         "unar",
         "unar's RAR4 key derivation fails on a 127-character password",
+    ),
+    gap(
+        "cmdr5_volumes_header_encrypted.part1.rar",
+        "unar",
+        "lsar and unar don't follow a header-encrypted RAR 5 set past its first part, so 7z lists it and rar extracts it",
     ),
     gap(
         "cmdr4_solid.rar",

@@ -180,10 +180,13 @@ fn arm_notify_stream(
             // when the batch touches our archive file. An `Err` typically means
             // the watched directory itself went away — nothing to refresh.
             let Ok(events) = result else { return };
+            // A multi-volume set's later parts sit beside the first, in the
+            // watched directory: the parse that read them named them.
+            let parts = cache.later_part_names();
             let touched = events
                 .iter()
                 .flat_map(|event| event.paths.iter())
-                .any(|path| event_path_targets_archive(path, &archive_path));
+                .any(|path| event_path_targets_set(path, &archive_path, &parts));
             if !touched {
                 return;
             }
@@ -238,6 +241,16 @@ fn event_path_targets_archive(event_path: &Path, archive_path: &Path) -> bool {
     event_normalized == archive_normalized
 }
 
+/// Whether a directory-watch event path refers to the archive file or to one of
+/// its later parts (`later_parts`: file names beside it, which the parse
+/// generated from the archive's own name).
+fn event_path_targets_set(event_path: &Path, archive_path: &Path, later_parts: &[String]) -> bool {
+    event_path_targets_archive(event_path, archive_path)
+        || later_parts
+            .iter()
+            .any(|part| event_path_targets_archive(event_path, &archive_path.with_file_name(part)))
+}
+
 #[cfg(test)]
 mod host_seam_test;
 
@@ -271,6 +284,32 @@ mod tests {
         assert!(!event_path_targets_archive(
             Path::new("/Users/test_user_12/docs/other.txt"),
             Path::new("/Users/test_user_12/docs/bundle.zip"),
+        ));
+    }
+
+    #[test]
+    fn event_on_a_later_part_of_the_set_counts_as_the_archive() {
+        let first = Path::new("/Users/test_user_12/docs/movie.part1.rar");
+        let parts = ["movie.part2.rar".to_string(), "movie.part3.rar".to_string()];
+        assert!(event_path_targets_set(
+            Path::new("/Users/test_user_12/docs/movie.part3.rar"),
+            first,
+            &parts
+        ));
+        assert!(event_path_targets_set(first, first, &parts));
+        // A part the parse never read (a fourth beyond the set's end) or a
+        // neighbor isn't the archive.
+        for other in ["movie.part4.rar", "notes.txt"] {
+            assert!(!event_path_targets_set(
+                &Path::new("/Users/test_user_12/docs").join(other),
+                first,
+                &parts
+            ));
+        }
+        assert!(!event_path_targets_set(
+            Path::new("/Users/test_user_12/other/movie.part2.rar"),
+            first,
+            &parts
         ));
     }
 

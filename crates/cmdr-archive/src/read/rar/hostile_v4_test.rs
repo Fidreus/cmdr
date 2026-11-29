@@ -17,7 +17,7 @@ use super::hostile_test::CountingSource;
 use super::test_builder::{Builder4, File4, block4, file4_header};
 
 fn parse_in(bytes: Vec<u8>, zone: &TimeZone) -> Result<ArchiveIndex, ArchiveError> {
-    ArchiveIndex::from_rar(super::parse_in(&BytesSource::new(bytes), zone, None)?)
+    ArchiveIndex::from_rar(super::parse_in(&BytesSource::new(bytes), "", zone, None)?)
 }
 
 fn parse(bytes: Vec<u8>) -> Result<ArchiveIndex, ArchiveError> {
@@ -180,8 +180,9 @@ async fn a_solid_member_with_no_group_before_it_reads_corrupt() {
     assert!(is_corrupt(read(&bytes, "notes.txt").await));
 }
 
-/// What this reader can't serve lists and refuses typed: a split file, data
-/// in RAR 2.0's cipher, and RAR 1.5 data.
+/// What this reader can't serve lists and refuses typed: a split file whose
+/// next part the archive never names (its main header isn't a volume's), data in
+/// RAR 2.0's cipher, and RAR 1.5 data.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn split_old_cipher_and_old_algorithm_entries_list_and_refuse_unsupported() {
     let mut split = File4::stored("split.bin", b"head");
@@ -192,12 +193,7 @@ async fn split_old_cipher_and_old_algorithm_entries_list_and_refuse_unsupported(
     let mut packed = File4::stored("packed.txt", b"x");
     packed.method = 0x33;
     packed.unp_ver = 15;
-    let bytes = Builder4::with_main(0x01 | 0x100)
-        .file(&split)
-        .file(&locked)
-        .file(&packed)
-        .end()
-        .build();
+    let bytes = Builder4::new().file(&locked).file(&packed).file(&split).end().build();
     let index = parse(bytes.clone()).expect("parse");
     assert!(index.get("locked.txt").expect("listed").encrypted);
     for path in ["split.bin", "locked.txt", "packed.txt"] {
@@ -217,7 +213,7 @@ fn many_small_files_list_in_a_few_reads() {
     let bytes = builder.end().build();
     assert!(bytes.len() > 100 * 1024, "spans several windows: {}", bytes.len());
     let source = CountingSource::new(bytes);
-    let walked = super::walk::walk(&source, 10_000, &TimeZone::UTC, None).expect("walk");
+    let walked = super::walk::walk(&source, &super::walk::Bounds::entries(10_000), &TimeZone::UTC, None).expect("walk");
     assert_eq!(walked.entries.len(), 2_000);
     let reads = source.reads.load(Ordering::Relaxed);
     assert!(reads <= 4, "{reads} reads for 2,000 headers");

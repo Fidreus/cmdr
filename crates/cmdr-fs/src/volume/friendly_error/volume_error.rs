@@ -242,6 +242,16 @@ fn classify(err: &VolumeError, path_display: String, native: &dyn Fn() -> Option
             retry_hint: false,
             raw_detail: raw,
         },
+        // A part of a multi-part archive isn't there: bringing it back is the
+        // fix, so the pane names it. A retry can only help once it's back.
+        VolumeError::MissingArchivePart(part) => ListingError {
+            category: ErrorCategory::NeedsAction,
+            reason: ListingErrorReason::MissingArchivePart { part: part.clone() },
+            provider: None,
+            action_kind: None,
+            retry_hint: true,
+            raw_detail: raw,
+        },
         VolumeError::IoError {
             raw_os_error: Some(errno),
             ..

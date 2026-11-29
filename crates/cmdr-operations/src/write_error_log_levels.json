@@ -55,6 +55,14 @@
     {
       "level": "warn",
       "error": {
+        "type": "archive_missing_part",
+        "path": "/Users/test_user_11/Downloads/test-backup.part1.rar/spanning.bin",
+        "part": "test-backup.part2.rar"
+      }
+    },
+    {
+      "level": "warn",
+      "error": {
         "type": "cancelled",
         "message": "Cancelled after 1,284 of 12,900 files"
       }

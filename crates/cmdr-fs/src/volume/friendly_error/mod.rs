@@ -182,6 +182,12 @@ pub enum ListingErrorReason {
         /// The path the failure was about.
         path: String,
     },
+    /// `VolumeError::MissingArchivePart`: a multi-part archive (a RAR set)
+    /// can't be listed because one of its later parts isn't beside the first.
+    MissingArchivePart {
+        /// The missing part's file name, what the person has to bring back.
+        part: String,
+    },
     /// The path is a directory where a file was needed.
     IsAFolderErrno {
         /// The path the failure was about.

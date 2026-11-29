@@ -44,6 +44,10 @@ pub(super) const ENCRYPTION_TWEAKED: u64 = 0x2;
 const MHFL_VOLUME: u64 = 0x1;
 const MHFL_VOLUME_NUMBER: u64 = 0x2;
 
+// End of archive flags.
+/// "Archive is volume and it is not last volume in the set."
+const EHFL_NEXT_VOLUME: u64 = 0x1;
+
 /// Windows FILETIME's epoch (1601-01-01) to the Unix epoch, in seconds.
 const FILETIME_TO_UNIX_SECS: i64 = 11_644_473_600;
 
@@ -66,8 +70,11 @@ pub(super) enum Body {
     Service,
     /// The archive encryption header (`-hp`): every later header is encrypted.
     Encryption(HeaderEncryption),
-    /// The end of archive header: the walk stops here.
-    End,
+    /// The end of archive header: the walk stops here. `more_volumes` is its
+    /// flag 0x1, "this part is a volume and not the last".
+    End {
+        more_volumes: bool,
+    },
     /// A header type this parser doesn't know, skipped by its sizes.
     Unknown,
 }
@@ -223,14 +230,18 @@ pub(super) fn read_header(buf: &[u8]) -> Result<Step<Header>, ArchiveError> {
         }
         4 => Body::Encryption(header_encryption(&mut fields)?),
         5 => {
-            // Flag 0x1 says more volumes follow; only a set's walk needs it.
-            // Some writers leave the flags out entirely (libarchive's
-            // `rar5_bad_tables` and `rar5_solid_window_grow`, both of which
-            // RARLAB's `rar` extracts), which reads as no flags set.
-            if fields.remaining() > 0 {
-                fields.vint("end of archive flags")?;
+            // Flag 0x1 says more volumes follow. Some writers leave the flags
+            // out entirely (libarchive's `rar5_bad_tables` and
+            // `rar5_solid_window_grow`, both of which RARLAB's `rar` extracts),
+            // which reads as no flags set.
+            let end_flags = if fields.remaining() > 0 {
+                fields.vint("end of archive flags")?
+            } else {
+                0
+            };
+            Body::End {
+                more_volumes: end_flags & EHFL_NEXT_VOLUME != 0,
             }
-            Body::End
         }
         _ => Body::Unknown,
     };

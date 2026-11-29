@@ -14,9 +14,10 @@ pub(super) struct Entry {
     pub kind: Kind,
     /// The unpacked size, `None` when the header says it's unknown.
     pub size: Option<u64>,
-    /// Where the entry's packed data starts in the archive file.
-    pub packed_offset: u64,
-    /// The packed data's length in this volume.
+    /// Where the entry's packed data lies: one segment per part it's stored
+    /// in, in order (one, unless the file is split across volumes).
+    pub segments: Vec<Segment>,
+    /// The packed data's whole length, every segment's together.
     pub packed_size: u64,
     pub method: Method,
     /// For a regular file, the index of the entry that opened its solid group:
@@ -26,11 +27,43 @@ pub(super) struct Entry {
     /// read) and for every other kind.
     pub group_start: Option<usize>,
     pub encryption: Option<Encryption>,
-    /// The data continues in the next volume.
+    /// The data continues in a part the walk never read (a set whose last
+    /// part says it isn't the last); a split file whose parts were all read
+    /// has this clear.
     pub split_after: bool,
+    /// The whole file's checksums: from its LAST part's header, since every
+    /// earlier part's covers only that part's packed data (`Segment::packed`).
     pub checksums: Expected,
     pub modified: Option<i64>,
     pub mode: Option<u32>,
+}
+
+/// One run of an entry's packed data, in one part of the set.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(super) struct Segment {
+    /// The part, by position in the set (0 is the file the user opened).
+    pub volume: usize,
+    /// Where the run starts in that part.
+    pub offset: u64,
+    pub len: u64,
+    /// For every part but a split file's last, the checksums that part's
+    /// header recorded, which cover THIS part's packed bytes (RAR 5's
+    /// technote). `None` for the last part, whose header's checksums cover the
+    /// whole unpacked file (`Entry::checksums`).
+    pub packed: Option<Expected>,
+}
+
+impl Segment {
+    /// An entry's first (often only) run: `len` bytes at `offset` in part
+    /// `volume`.
+    pub(super) fn first(volume: usize, offset: u64, len: u64) -> Self {
+        Self {
+            volume,
+            offset,
+            len,
+            packed: None,
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

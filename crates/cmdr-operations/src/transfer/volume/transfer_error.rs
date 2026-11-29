@@ -523,6 +523,12 @@ pub(crate) fn map_volume_error(context_path: &str, role: PathRole, e: VolumeErro
             path,
             message: "An archive inside an archive can't be opened yet".into(),
         },
+        // A multi-part archive's later part isn't there: typed, naming the part,
+        // so the dialog says which one to bring back.
+        VolumeError::MissingArchivePart(part) => WriteOperationError::ArchiveMissingPart {
+            path: context_path.to_string(),
+            part,
+        },
         // A backend session that dropped (MTP, SMB), which has no mount table
         // and no captured sides behind it, so the copy stays the
         // volume-agnostic one. A LOCAL drive that leaves is named at the

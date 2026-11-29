@@ -3,12 +3,14 @@
 //! through `crypto.rs` on the way), and the one-pass subtree producer
 //! ([`stream_subtree`]).
 //!
-//! A read serves data held whole in this volume, stored or compressed,
-//! encrypted or not, solid groups included: a solid member decodes from its
-//! group's start, the members before it discarded through the same decoder.
-//! Everything else is refused typed before a byte moves: a file split into the
-//! next volume and an entry of unknown size are `Unsupported`, and so is a
-//! solid member whose group holds one before it; so are a cipher we can't
+//! A read serves stored or compressed data, encrypted or not, solid groups
+//! included (a solid member decodes from its group's start, the members before
+//! it discarded through the same decoder), and across a multi-volume set's
+//! parts (`volumes::Parts`, each part opened by name as a segment needs it: a
+//! part gone since the listing is `MissingVolume`). Everything else is refused
+//! typed before a byte moves: a file split into a part the set never reaches
+//! and an entry of unknown size are `Unsupported`, and so is a solid member
+//! whose group holds one before it; so are a cipher we can't
 //! decrypt and the algorithms `decode.rs` refuses by name, and the caps are
 //! `TooLarge`. An encrypted entry with no password is `Encrypted`. A hard link
 //! with no earlier regular file to point at, a solid member with no group to
@@ -21,13 +23,13 @@ use zeroize::Zeroizing;
 use super::super::error::ArchiveError;
 use super::super::extract::{SubtreeMember, SubtreeTx};
 use super::super::reader::{CHUNK_SIZE, ChunkTx};
-use super::super::source::ArchiveByteSource;
 use super::checksum::Verifier;
 use super::crypto::{self, BLOCK, Cbc, CipherKey, KeyRing};
 use super::decode::{self, Codec, Unpacker};
-use super::entry::{Encryption, Entry, Kind};
+use super::entry::{Encryption, Entry, Kind, Segment};
 use super::v5::ENCRYPTION_TWEAKED;
 use super::vint::corrupt;
+use super::volumes::Parts;
 
 /// What reading one entry streams.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -109,7 +111,7 @@ fn servable_size(entry: &Entry, target: bool, has_password: bool) -> Result<u64,
         })
     };
     if entry.split_after {
-        return Err(what("split across volumes"));
+        return Err(what("continuing in a part the set never reaches"));
     }
     if let Some(encryption) = &entry.encryption {
         match encryption {
@@ -207,7 +209,7 @@ fn blame_the_password(err: ArchiveError, crypts: &[Option<Crypt>]) -> ArchiveErr
 /// verified, decrypting with `password` (the key derivation stops if the
 /// consumer leaves). `Ok(false)` when the consumer left.
 pub(super) fn serve(
-    source: &dyn ArchiveByteSource,
+    parts: &Parts<'_>,
     entries: &[Entry],
     plan: &Plan,
     password: Option<&str>,
@@ -225,7 +227,7 @@ pub(super) fn serve(
         send: |chunk| tx.send(chunk),
         closed: || tx.is_closed(),
     };
-    serve_run(source, entries, run, *codec, &crypts, &mut out)
+    serve_run(parts, entries, run, *codec, &crypts, &mut out)
 }
 
 /// Where a run's decoded members go.
@@ -328,18 +330,18 @@ impl Checked {
 /// dropped chunk whether anyone is still listening. `Ok(false)` when the
 /// consumer left.
 fn serve_run(
-    source: &dyn ArchiveByteSource,
+    parts: &Parts<'_>,
     entries: &[Entry],
     run: &[usize],
     codec: Option<Codec>,
     crypts: &[Option<Crypt>],
     out: &mut dyn RunOut,
 ) -> Result<bool, ArchiveError> {
-    unpack_run(source, entries, run, codec, crypts, out).map_err(|err| blame_the_password(err, crypts))
+    unpack_run(parts, entries, run, codec, crypts, out).map_err(|err| blame_the_password(err, crypts))
 }
 
 fn unpack_run(
-    source: &dyn ArchiveByteSource,
+    parts: &Parts<'_>,
     entries: &[Entry],
     run: &[usize],
     codec: Option<Codec>,
@@ -361,13 +363,7 @@ fn unpack_run(
     let mut packed: Vec<Packed<'_>> = members
         .iter()
         .zip(crypts)
-        .map(|(entry, crypt)| Packed {
-            source,
-            offset: entry.packed_offset,
-            remaining: entry.packed_size,
-            cipher: crypt.as_ref().map(|crypt| crypt.key.decryptor()),
-            spare: Vec::new(),
-        })
+        .map(|(entry, crypt)| Packed::new(parts, entry, crypt.as_ref()))
         .collect();
     let Some(codec) = codec else {
         // Stored data is a run of one, and nothing to discard.
@@ -444,17 +440,70 @@ fn copy_stored(
     Ok(true)
 }
 
-/// An entry's packed data in the archive file, read front to back and
-/// decrypted on the way when it's encrypted.
+/// An entry's packed data, read front to back across its segments (one per
+/// part of a multi-volume set it's stored in) and decrypted on the way when
+/// it's encrypted. The packed bytes of every part but a split file's last
+/// are checked against that part's own checksums as they pass.
 struct Packed<'a> {
-    source: &'a dyn ArchiveByteSource,
+    parts: &'a Parts<'a>,
+    segments: &'a [Segment],
+    /// The segment being read, and where in its part.
+    at: usize,
     offset: u64,
+    left_in_segment: u64,
+    /// The packed bytes left, every segment's together.
     remaining: u64,
-    /// AES-CBC over the data, continuing block to block. `plan` made sure the
-    /// data is whole blocks, so each read hands out whole blocks.
+    /// The current segment's packed checksums, when it has its own.
+    segment_check: Option<Verifier>,
+    /// AES-CBC over the data, continuing block to block (and part to part).
+    /// `plan` made sure the data is whole blocks, so each read hands out whole
+    /// blocks.
     cipher: Option<Cbc>,
     /// Decrypted bytes of a block a short buffer couldn't take.
     spare: Vec<u8>,
+}
+
+impl<'a> Packed<'a> {
+    fn new(parts: &'a Parts<'a>, entry: &'a Entry, crypt: Option<&Crypt>) -> Self {
+        let mut packed = Self {
+            parts,
+            segments: &entry.segments,
+            at: 0,
+            offset: 0,
+            left_in_segment: 0,
+            remaining: entry.packed_size,
+            segment_check: None,
+            cipher: crypt.map(|crypt| crypt.key.decryptor()),
+            spare: Vec::new(),
+        };
+        packed.enter(0);
+        packed
+    }
+
+    /// Starts reading the segment at `at`.
+    fn enter(&mut self, at: usize) {
+        self.at = at;
+        let segment = self.segments.get(at);
+        self.offset = segment.map_or(0, |segment| segment.offset);
+        self.left_in_segment = segment.map_or(0, |segment| segment.len);
+        // Plain checksums of the stored (for encrypted data, still encrypted)
+        // bytes, never tweaked: only the last part's header carries the
+        // tweak flag, for the whole file's.
+        self.segment_check = segment.and_then(|segment| segment.packed).map(Verifier::new);
+    }
+
+    /// Moves past a used-up segment, checking its packed bytes. `false` when
+    /// it was the last.
+    fn next_segment(&mut self) -> Result<bool, ArchiveError> {
+        if let Some(check) = self.segment_check.take() {
+            check.finish()?;
+        }
+        if self.at + 1 >= self.segments.len() {
+            return Ok(false);
+        }
+        self.enter(self.at + 1);
+        Ok(true)
+    }
 }
 
 impl Packed<'_> {
@@ -504,16 +553,28 @@ impl Packed<'_> {
     }
 
     fn read_raw(&mut self, buf: &mut [u8]) -> Result<usize, ArchiveError> {
-        let want = self.remaining.min(buf.len() as u64) as usize;
-        if want == 0 {
-            return Ok(0);
+        while self.left_in_segment == 0 {
+            if self.remaining == 0 || buf.is_empty() || !self.next_segment()? {
+                return Ok(0);
+            }
         }
-        let n = self.source.read_at(self.offset, &mut buf[..want])?;
+        let want = self.left_in_segment.min(buf.len() as u64) as usize;
+        let volume = self.segments[self.at].volume;
+        let n = self.parts.read_at(volume, self.offset, &mut buf[..want])?;
         if n == 0 {
             return Err(corrupt("an entry's data running past the end of the file"));
         }
+        if let Some(check) = self.segment_check.as_mut() {
+            check.update(&buf[..n]);
+        }
         self.offset += n as u64;
+        self.left_in_segment -= n as u64;
         self.remaining -= n as u64;
+        // The last byte of a part's run settles its checksum before any of it
+        // can decode into delivered bytes past the next read.
+        if self.left_in_segment == 0 {
+            self.next_segment()?;
+        }
         Ok(n)
     }
 }
@@ -532,7 +593,7 @@ impl Packed<'_> {
 /// go after the pass, each re-reading its target (from its group's start, when
 /// that's solid: rare, since only `rar -oh` makes them).
 pub(super) fn stream_subtree(
-    source: &dyn ArchiveByteSource,
+    parts: &Parts<'_>,
     entries: &[Entry],
     wanted: Vec<(usize, SubtreeMember)>,
     password: Option<&str>,
@@ -540,13 +601,13 @@ pub(super) fn stream_subtree(
 ) {
     let closed = || tx.is_closed();
     let mut ring = password.map(|password| KeyRing::new(password, &closed));
-    if let Err(err) = plan_and_stream(source, entries, wanted, ring.as_mut(), tx) {
+    if let Err(err) = plan_and_stream(parts, entries, wanted, ring.as_mut(), tx) {
         tx.send_err(err);
     }
 }
 
 fn plan_and_stream(
-    source: &dyn ArchiveByteSource,
+    parts: &Parts<'_>,
     entries: &[Entry],
     wanted: Vec<(usize, SubtreeMember)>,
     mut ring: Option<&mut KeyRing<'_>>,
@@ -615,7 +676,7 @@ fn plan_and_stream(
         let going = match pass {
             Pass::Nothing(member) => tx.send_member(member),
             Pass::Run { run, codec, wanted } => {
-                serve_run(source, entries, &run, codec, &crypts, &mut ToSubtree { tx, wanted })?
+                serve_run(parts, entries, &run, codec, &crypts, &mut ToSubtree { tx, wanted })?
             }
         };
         if !going {
@@ -634,7 +695,7 @@ fn plan_and_stream(
             send: |chunk| tx.send_chunk(chunk),
             closed: || tx.is_closed(),
         };
-        if !serve_run(source, entries, run, *codec, &crypts, &mut out)? {
+        if !serve_run(parts, entries, run, *codec, &crypts, &mut out)? {
             return Ok(());
         }
     }
@@ -695,8 +756,8 @@ mod tests {
     #[test]
     fn the_discard_loop_stops_once_the_consumer_left() {
         let source = BytesSource::new(fixture_bytes("cmdr5_solid_prefix.rar"));
-        let (_, parsed) = super::super::parse_in(&source, &TimeZone::UTC, None).expect("parse");
-        let entries = &parsed.0;
+        let (_, parsed) = super::super::parse_in(&source, "", &TimeZone::UTC, None).expect("parse");
+        let entries = &parsed.entries();
         let want = entries.iter().position(|e| e.name == "want/notes.txt").expect("member");
         let Plan::Data { run, codec } = plan(entries, want, false).expect("a plan") else {
             panic!("data");
@@ -707,7 +768,9 @@ mod tests {
             asked: Cell::new(0),
             begun: Vec::new(),
         };
-        let going = serve_run(&source, entries, &run, codec, &vec![None; run.len()], &mut out).expect("no error");
+        let names = [String::new()];
+        let parts = Parts::new(&source, &names);
+        let going = serve_run(&parts, entries, &run, codec, &vec![None; run.len()], &mut out).expect("no error");
         assert!(!going, "the run reports the consumer gone");
         assert_eq!(out.asked.get(), 4, "asked once per dropped chunk, then stopped");
         assert_eq!(out.begun, [run[0]], "the wanted member never started");

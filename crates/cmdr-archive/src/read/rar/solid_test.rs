@@ -29,7 +29,7 @@ fn file(size: Option<u64>) -> Entry {
         name: "a.txt".into(),
         kind: Kind::File,
         size,
-        packed_offset: 0,
+        segments: vec![super::entry::Segment::first(0, 0, 0)],
         packed_size: 10,
         method: Method::Rar5(RAR5_INFO),
         group_start: None,
@@ -176,8 +176,8 @@ async fn solid_members_read_in_any_order() {
 async fn a_solid_folder_copy_decodes_its_group_once() {
     for fixture in ["cmdr5_solid.rar", "cmdr4_solid.rar", "cmdr5_solid_groups.rar"] {
         let bytes = fixture_bytes(fixture);
-        let (_, parsed) = super::parse_in(&BytesSource::new(bytes.clone()), &TimeZone::UTC, None).expect("parse");
-        let packed: u64 = parsed.0.iter().map(|e| e.packed_size).sum();
+        let (_, parsed) = super::parse_in(&BytesSource::new(bytes.clone()), "", &TimeZone::UTC, None).expect("parse");
+        let packed: u64 = parsed.entries().iter().map(|e| e.packed_size).sum();
         let recording = Arc::new(Recording::new(bytes));
         let source: Arc<dyn ArchiveByteSource> = Arc::clone(&recording) as _;
         let index = index_over(&source);
@@ -203,9 +203,9 @@ async fn a_solid_folder_copy_decodes_its_group_once() {
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_solid_folder_copy_stops_at_its_last_wanted_member() {
     let bytes = fixture_bytes("cmdr5_solid.rar");
-    let (_, parsed) = super::parse_in(&BytesSource::new(bytes.clone()), &TimeZone::UTC, None).expect("parse");
-    let story = parsed.0.iter().find(|e| e.name == "story.txt").expect("story");
-    let story_start = story.packed_offset;
+    let (_, parsed) = super::parse_in(&BytesSource::new(bytes.clone()), "", &TimeZone::UTC, None).expect("parse");
+    let story = parsed.entries().iter().find(|e| e.name == "story.txt").expect("story");
+    let story_start = story.segments[0].offset;
     let recording = Arc::new(Recording::new(bytes));
     let source: Arc<dyn ArchiveByteSource> = Arc::clone(&recording) as _;
     let index = index_over(&source);
@@ -234,12 +234,12 @@ fn gated_prefix() -> (
     Range<u64>,
 ) {
     let bytes = fixture_bytes("cmdr5_solid_prefix.rar");
-    let (_, parsed) = super::parse_in(&BytesSource::new(bytes.clone()), &TimeZone::UTC, None).expect("parse");
-    let at = |name: &str| parsed.0.iter().find(|e| e.name == name).expect("entry").clone();
+    let (_, parsed) = super::parse_in(&BytesSource::new(bytes.clone()), "", &TimeZone::UTC, None).expect("parse");
+    let at = |name: &str| parsed.entries().iter().find(|e| e.name == name).expect("entry").clone();
     let (big, wanted) = (at("big_notes.txt"), at("want/notes.txt"));
-    let wanted_data = wanted.packed_offset..wanted.packed_offset + wanted.packed_size;
+    let wanted_data = wanted.segments[0].offset..wanted.segments[0].offset + wanted.packed_size;
     let index = index_over(&(Arc::new(BytesSource::new(bytes.clone())) as _));
-    let (source, gate) = GatedSource::with_gate(bytes, big.packed_offset);
+    let (source, gate) = GatedSource::with_gate(bytes, big.segments[0].offset);
     (index, source, gate, wanted_data)
 }
 

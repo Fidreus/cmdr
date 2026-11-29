@@ -2,6 +2,7 @@
 //! `DETAILS.md` § Goldens), and names an `ArchiveError` the way a golden does.
 //! Shared by every RAR test that holds the reader to the goldens.
 
+use std::collections::HashMap;
 use std::path::Path;
 use std::sync::Arc;
 
@@ -18,9 +19,61 @@ pub(super) fn fixture_bytes(name: &str) -> Vec<u8> {
     std::fs::read(Path::new(FIXTURE_DIR).join(name)).unwrap_or_else(|e| panic!("read fixture {name}: {e}"))
 }
 
-/// A fixture as an in-memory byte source.
+/// A fixture as an in-memory byte source whose siblings are the other fixture
+/// files, so a multi-volume set's first part opens the rest the way a folder
+/// on disk would.
 pub(super) fn fixture_source(name: &str) -> Arc<dyn ArchiveByteSource> {
-    Arc::new(BytesSource::new(fixture_bytes(name)))
+    Arc::new(FixtureFile::new(name, &[]))
+}
+
+/// A fixture file whose siblings are the other files in the fixture folder,
+/// apart from those `changed` overrides: `None` is a part deleted from the set,
+/// `Some(bytes)` a part replaced (patched, or another part under its name).
+pub(super) struct FixtureFile {
+    bytes: BytesSource,
+    changed: Arc<HashMap<String, Option<Vec<u8>>>>,
+}
+
+impl FixtureFile {
+    /// `name`, with the parts in `hidden` gone.
+    pub(super) fn new(name: &str, hidden: &[&str]) -> Self {
+        let changed = hidden.iter().map(|name| ((*name).to_string(), None)).collect();
+        Self::changed(name, changed)
+    }
+
+    /// `name`, with its siblings changed as `changed` says.
+    pub(super) fn changed(name: &str, changed: HashMap<String, Option<Vec<u8>>>) -> Self {
+        Self::at(name, &Arc::new(changed))
+    }
+
+    fn at(name: &str, changed: &Arc<HashMap<String, Option<Vec<u8>>>>) -> Self {
+        let bytes = match changed.get(name) {
+            Some(Some(bytes)) => bytes.clone(),
+            _ => fixture_bytes(name),
+        };
+        Self {
+            bytes: BytesSource::new(bytes),
+            changed: Arc::clone(changed),
+        }
+    }
+}
+
+impl ArchiveByteSource for FixtureFile {
+    fn size(&self) -> u64 {
+        self.bytes.size()
+    }
+
+    fn read_at(&self, offset: u64, buf: &mut [u8]) -> std::io::Result<usize> {
+        self.bytes.read_at(offset, buf)
+    }
+
+    fn sibling(&self, name: &str) -> std::io::Result<Option<Arc<dyn ArchiveByteSource>>> {
+        let present = match self.changed.get(name) {
+            Some(change) => change.is_some(),
+            None => Path::new(FIXTURE_DIR).join(name).is_file(),
+        };
+        Ok(present.then(|| Arc::new(FixtureFile::at(name, &self.changed)) as Arc<dyn ArchiveByteSource>))
+    }
 }
 
 /// A golden's `size` field.
@@ -129,6 +182,7 @@ pub(super) fn error_kind(err: &ArchiveError) -> &'static str {
         ArchiveError::TooLarge(_) => "TooLarge",
         ArchiveError::NotFound(_) => "NotFound",
         ArchiveError::IsADirectory(_) => "IsADirectory",
+        ArchiveError::MissingVolume(_) => "MissingVolume",
         ArchiveError::Io(_) => "Io",
     }
 }

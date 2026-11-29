@@ -351,11 +351,18 @@ fn interrupted() -> ArchiveError {
 /// [`RAR_KDF_MAX_DERIVATIONS`] distinct ones it refuses `TooLarge`, so a
 /// hostile archive can't give every entry its own salt at the top cost.
 /// `cancelled` stops a running derivation.
+///
+/// A header-encrypted multi-volume set brings a salt per part (each part has
+/// its own encryption header), so every later part a walk enters grants one
+/// more derivation ([`begin_volume`](Self::begin_volume)): those are bounded by
+/// the set's part cap (`volumes::MAX_VOLUMES`), the rest by this one.
 pub(super) struct KeyRing<'a> {
     password: &'a str,
     cancelled: &'a dyn Fn() -> bool,
     rar5: Vec<(([u8; 16], u8), Rar5Keys)>,
     rar4: Vec<([u8; 8], Rar4Key)>,
+    /// Derivations granted past the cap, one per later part entered.
+    volume_allowance: usize,
 }
 
 impl<'a> KeyRing<'a> {
@@ -365,7 +372,14 @@ impl<'a> KeyRing<'a> {
             cancelled,
             rar5: Vec::new(),
             rar4: Vec::new(),
+            volume_allowance: 0,
         }
+    }
+
+    /// A walk entered a set's next part, whose headers may need a key of their
+    /// own.
+    pub(super) fn begin_volume(&mut self) {
+        self.volume_allowance += 1;
     }
 
     /// How many keys this ring derived.
@@ -374,7 +388,7 @@ impl<'a> KeyRing<'a> {
     }
 
     fn room(&self) -> Result<(), ArchiveError> {
-        if self.derivations() >= RAR_KDF_MAX_DERIVATIONS {
+        if self.derivations() >= RAR_KDF_MAX_DERIVATIONS + self.volume_allowance {
             return Err(ArchiveError::TooLarge(format!(
                 "a RAR asking for over {RAR_KDF_MAX_DERIVATIONS} distinct key derivations"
             )));

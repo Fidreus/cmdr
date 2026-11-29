@@ -14,14 +14,18 @@ use super::super::format::ArchiveFormat;
 use super::super::index::ArchiveIndex;
 use super::super::name::{SanitizedName, sanitize_entry_name};
 use super::super::source::ArchiveByteSource;
-use super::golden::{Golden, GoldenEntry, GoldenSize, all_goldens, error_kind, fixture_source, sha256_hex};
+use super::golden::{
+    FixtureFile, Golden, GoldenEntry, GoldenSize, all_goldens, error_kind, fixture_source, sha256_hex,
+};
 
 /// Header-encrypted archives, which need the password just to list: without it
 /// they refuse `Encrypted` (the browse prompt), with a wrong one
 /// `WrongPassword`, and with the golden's they list like any other.
 const HEADER_ENCRYPTED: &[&str] = &[
     "cmdr4_header_encrypted.rar",
+    "cmdr4_volumes_header_encrypted.part1.rar",
     "cmdr5_header_encrypted.rar",
+    "cmdr5_volumes_header_encrypted.part1.rar",
     "rar4_encrypted_filenames.rar",
     "rar5_encrypted_filenames.rar",
     "rar_encryption_header.rar",
@@ -38,7 +42,8 @@ fn parse_with(
     password: Option<&str>,
 ) -> (Result<ArchiveIndex, ArchiveError>, Arc<dyn ArchiveByteSource>) {
     let source = fixture_source(&golden.fixture);
-    let parsed = super::parse_in(source.as_ref(), &TimeZone::UTC, password).and_then(ArchiveIndex::from_rar);
+    let parsed =
+        super::parse_in(source.as_ref(), &golden.fixture, &TimeZone::UTC, password).and_then(ArchiveIndex::from_rar);
     (parsed, source)
 }
 
@@ -124,12 +129,12 @@ fn every_rar_fixture_lists_exactly_like_its_golden() {
         failures.len(),
         failures.join("\n")
     );
-    // 67 RAR 5 sets: 52 list (two header-encrypted) and 15 must fail as a
-    // whole. 34 RAR 4 sets: 29 list (three header-encrypted) and five must fail
-    // as a whole.
+    // 69 RAR 5 sets: 54 list (three header-encrypted, five multi-volume) and 15
+    // must fail as a whole. 35 RAR 4 sets: 30 list (four header-encrypted, three
+    // multi-volume) and five must fail as a whole.
     let count = |format: &str| listed.get(format).copied().unwrap_or(0);
-    assert_eq!(count("rar5"), 52, "RAR 5 fixtures listed exactly like their golden");
-    assert_eq!(count("rar4"), 29, "RAR 4 fixtures listed exactly like their golden");
+    assert_eq!(count("rar5"), 54, "RAR 5 fixtures listed exactly like their golden");
+    assert_eq!(count("rar4"), 30, "RAR 4 fixtures listed exactly like their golden");
 }
 
 /// Checks one golden's listing; `false` when the archive is meant to refuse.
@@ -153,7 +158,6 @@ fn check_listing(golden: &Golden) -> bool {
         }
         let index = parsed.unwrap_or_else(|e| panic!("{fixture}: {e}"));
         let (expected, quarantined) = expected_tree(golden);
-        let multi_volume = !golden.volumes.is_empty();
 
         for path in index_paths(&index) {
             let node = index.get(&path).expect("listed node");
@@ -181,23 +185,23 @@ fn check_listing(golden: &Golden) -> bool {
                 GoldenSize::Absent => assert_eq!(node.size, None, "{fixture}: {path} size"),
             }
         }
-        // Every golden file is in the tree: a single volume in full; a
-        // multi-volume set's first part lists only what it holds.
-        let files_listed = expected
-            .iter()
-            .filter(|(path, want)| !want.is_dir && index.get(path).is_some())
-            .count();
-        let files_expected = expected.values().filter(|want| !want.is_dir).count();
-        if multi_volume {
-            assert!(files_listed > 0, "{fixture}: the first part lists nothing");
-        } else {
-            assert_eq!(files_listed, files_expected, "{fixture}: files missing from the tree");
-            for (path, want) in &expected {
-                assert!(
-                    index.get(path).is_some_and(|n| n.is_dir == want.is_dir),
-                    "{fixture}: {path}"
-                );
-            }
+        // Every golden entry is in the tree, a multi-volume set's later parts'
+        // included.
+        for (path, want) in &expected {
+            assert!(
+                index.get(path).is_some_and(|n| n.is_dir == want.is_dir),
+                "{fixture}: {path}"
+            );
+        }
+        // Without any one of its later parts, a set refuses whole, naming it.
+        for missing in golden.volumes.iter().skip(1) {
+            let source = FixtureFile::new(fixture, &[missing]);
+            let err = super::parse_in(&source, fixture, &TimeZone::UTC, golden.password.as_deref()).err();
+            assert_eq!(
+                err,
+                Some(ArchiveError::MissingVolume(missing.clone())),
+                "{fixture} without {missing}"
+            );
         }
         let refused: BTreeSet<String> = index.quarantined().iter().map(|(name, _)| name.clone()).collect();
         assert_eq!(refused, quarantined, "{fixture}: quarantined names");
@@ -227,13 +231,8 @@ async fn every_readable_rar_entry_matches_its_golden_and_the_rest_refuse_typed()
                     verified += 1;
                 }
                 Err(err) => {
-                    let kind = error_kind(&err);
-                    let as_golden = want.error.as_deref() == Some(kind);
-                    // Split members, and solid members behind one, refuse
-                    // `Unsupported` until multi-volume reads land; nothing
-                    // else may.
-                    let not_yet = kind == "Unsupported" && not_served_yet(&golden, path);
-                    assert!(as_golden || not_yet, "{fixture}: {path} refused {err:?}");
+                    let as_golden = want.error.as_deref() == Some(error_kind(&err));
+                    assert!(as_golden, "{fixture}: {path} refused {err:?}");
                     refused += 1;
                 }
             }
@@ -301,28 +300,7 @@ async fn every_encrypted_entry_asks_for_its_password_and_refuses_a_wrong_one() {
 }
 
 /// Entries read byte-identical today, RAR 5 and RAR 4 together.
-const VERIFIED_FLOOR: usize = 197;
-
-/// Whether the entry the tree keeps at `path` (or a hard link's target) is one
-/// this reader can't serve yet: split into the next volume, or in a solid group
-/// behind a member that is.
-fn not_served_yet(golden: &Golden, path: &str) -> bool {
-    let source = fixture_source(&golden.fixture);
-    let password = golden.password.as_deref();
-    let (_, parsed) = super::parse_in(source.as_ref(), &TimeZone::UTC, password).expect("parsed once already");
-    let entries = &parsed.0;
-    let Some(mut index) = entries
-        .iter()
-        .rposition(|e| sanitize_entry_name(&e.name) == SanitizedName::Accepted(path.to_string()))
-    else {
-        return false;
-    };
-    if let super::entry::Kind::HardLink(Some(target)) = entries[index].kind {
-        index = target;
-    }
-    let start = entries[index].group_start.unwrap_or(index);
-    entries[start..=index].iter().any(|entry| entry.split_after)
-}
+const VERIFIED_FLOOR: usize = 215;
 
 /// The one-pass route agrees with single reads on every fixture: a whole-archive
 /// folder copy delivers each servable file byte-identical to its golden, or, when
@@ -367,7 +345,7 @@ async fn every_fixture_copies_out_one_pass_like_its_golden() {
             }
         }
     }
-    assert!(copied >= 64, "archives copied out whole: {copied}");
+    assert!(copied >= 71, "archives copied out whole: {copied}");
 }
 
 /// The duplicate-name fixture serves the LATER entry, the one the tree keeps,
@@ -483,15 +461,17 @@ async fn a_folder_copy_serves_links_after_the_pass() {
     assert_eq!(content("links/syml.txt"), Some(sha256_hex(b"")));
 }
 
-/// A folder holding a member this reader can't serve yet (here a file split
-/// into the next volume, at the end of a solid group whose other members read
-/// fine) fails typed before any member is delivered, ❌ never by skipping it.
+/// A folder holding a member this reader can't serve (here an ARM-filtered
+/// binary, the last of a solid group spread over four parts whose other members
+/// read fine) fails typed before any member is delivered, ❌ never by skipping it.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_folder_copy_with_an_unservable_member_fails_typed_up_front() {
     let golden = golden_named("rar5_multiarchive_solid.part01.rar");
     let (index, source) = parse(&golden);
     let index = index.expect("parse");
     assert!(read_all(&index, Arc::clone(&source), "test6.bin", None).await.is_ok());
-    let err = extract_all(&index, source, "", None).await.expect_err("a split member");
+    let err = extract_all(&index, source, "", None)
+        .await
+        .expect_err("an ARM-filtered member");
     assert!(matches!(err, ArchiveError::Unsupported(_)), "{err:?}");
 }

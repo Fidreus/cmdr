@@ -252,6 +252,51 @@ struct SevenZEntry {
     size: Option<u64>,
     mtime: Option<i64>,
     stored: bool,
+    /// The low nine bits of a Unix host's `-rw-r--r--` attributes.
+    mode: Option<u64>,
+    encrypted: bool,
+}
+
+/// `-rw-r--r--` as permission bits.
+fn mode_of(attributes: &str) -> Option<u64> {
+    let bits = attributes.trim().get(1..10)?;
+    Some(
+        bits.chars()
+            .enumerate()
+            .filter(|(_, c)| *c != '-')
+            .fold(0, |mode, (at, _)| mode | (1 << (8 - at))),
+    )
+}
+
+/// The listing of a fixture `lsar` can't list whole, from `7z` (see
+/// `Expect::listed_by_7z`): `index` is empty, which no `lsar -t` accepts, so the
+/// content falls back to RARLAB's `rar p`. Only regular files: the fixtures
+/// that need it hold nothing else.
+fn listed_from_7z(entries: &[SevenZEntry]) -> Vec<Listed> {
+    entries
+        .iter()
+        .map(|e| Listed {
+            index: String::new(),
+            path: e.path.clone(),
+            is_dir: e.is_dir,
+            symlink_target: None,
+            hardlink_target: None,
+            size: e.size,
+            mtime: e.mtime,
+            mode: e.mode,
+            encrypted: e.encrypted,
+        })
+        .collect()
+}
+
+/// A numbered set's part file names beside `first` (`name.part1.rar`), as far
+/// as they exist.
+fn numbered_parts(first: &str) -> Vec<String> {
+    let stem = first.strip_suffix("1.rar").expect("a numbered first part");
+    (1..)
+        .map(|n| format!("{stem}{n}.rar"))
+        .take_while(|name| fixture_path(name).exists())
+        .collect()
 }
 
 /// `7z l -slt`, entry for entry in archive order; `Err` when 7z can't list it.
@@ -287,6 +332,10 @@ fn sevenz_entries(path: &Path, password: Option<&str>) -> Result<Vec<SevenZEntry
                     .ok()
             }),
             stored: b.get("Method").is_some_and(|m| m.starts_with("m0:")),
+            mode: (b.get("Host OS") == Some(&"Unix"))
+                .then(|| b.get("Attributes").and_then(|a| mode_of(a)))
+                .flatten(),
+            encrypted: b.get("Encrypted") == Some(&"+"),
         })
         .collect())
 }
@@ -360,30 +409,39 @@ fn generate(fixture: &str, failures: &mut Vec<String>) -> (Value, Option<Generat
     let tool_password: Option<String> = expect.and_then(|e| e.password).map(|p| p.chars().take(127).collect());
     let password = tool_password.as_deref();
     let json = lsar_json(&path, password);
-    let volumes: Vec<String> = json["lsarProperties"]["XADVolumes"]
-        .as_array()
-        .map(|vols| {
-            vols.iter()
-                .map(|v| {
-                    Path::new(v.as_str().expect("volume path"))
-                        .file_name()
-                        .expect("name")
-                        .to_string_lossy()
-                        .into()
-                })
-                .collect()
-        })
-        .unwrap_or_default();
+    let by_7z = expect.is_some_and(|e| e.listed_by_7z);
+    let volumes: Vec<String> = if by_7z {
+        numbered_parts(fixture)
+    } else {
+        json["lsarProperties"]["XADVolumes"]
+            .as_array()
+            .map(|vols| {
+                vols.iter()
+                    .map(|v| {
+                        Path::new(v.as_str().expect("volume path"))
+                            .file_name()
+                            .expect("name")
+                            .to_string_lossy()
+                            .into()
+                    })
+                    .collect()
+            })
+            .unwrap_or_default()
+    };
     if volumes.len() > 1 {
         golden.insert("volumes".into(), json!(volumes));
     }
-    let listed = lsar_entries(&json);
+    let sevenz = sevenz_entries(&path, password);
+    let listed = match (&sevenz, by_7z) {
+        (Ok(sevenz), true) => listed_from_7z(sevenz),
+        (Err(e), true) => panic!("{fixture}: listed by 7z, which can't: {e}"),
+        (_, false) => lsar_entries(&json),
+    };
     if listed.is_empty() {
         failures.push(format!(
             "{fixture}: lsar lists nothing; give it an open_error expectation"
         ));
     }
-    let sevenz = sevenz_entries(&path, password);
     // lsar drops RAR4's extended-time record (the odd second, for one) and 7z reads
     // it, so RAR4 times come from 7z where it lines up entry for entry, else from
     // RARLAB's own listing (p7zip 17.05 can't list some old archives).
@@ -443,7 +501,8 @@ fn generate(fixture: &str, failures: &mut Vec<String>) -> (Value, Option<Generat
             // Cmdr refuses before doing the work, and the work is the point (2^25
             // KDF rounds per call), so the oracles skip it too.
         } else if !item.is_dir {
-            if lsar_tests_ok(&path, password, &item.index) {
+            // An entry listed by 7z has no lsar index to test or extract by.
+            if !item.index.is_empty() && lsar_tests_ok(&path, password, &item.index) {
                 entry.insert(
                     "sha256".into(),
                     json!(sha256_hex(&unar_bytes(&path, password, &item.index))),

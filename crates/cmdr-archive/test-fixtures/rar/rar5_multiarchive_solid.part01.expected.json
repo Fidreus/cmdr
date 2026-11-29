@@ -82,6 +82,7 @@
     },
     {
       "encrypted": false,
+      "error": "Unsupported",
       "is_dir": false,
       "is_symlink": false,
       "mode": 493,

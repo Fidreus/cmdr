@@ -334,6 +334,15 @@ fn volume_error_variants_map_correctly() {
             |r| matches!(r, ListingErrorReason::NestedArchive { .. }),
         ),
         (
+            // A RAR set's later part is missing: bringing it back is the fix, and
+            // a retry then lists the set, so NeedsAction WITH a retry hint, naming
+            // the part.
+            VolumeError::MissingArchivePart("backup.part2.rar".into()),
+            ErrorCategory::NeedsAction,
+            true,
+            |r| matches!(r, ListingErrorReason::MissingArchivePart { part } if part == "backup.part2.rar"),
+        ),
+        (
             // The destination can't hold this name, so retrying it can only fail
             // again: NeedsAction with ❌ no retry hint. Renaming is the only fix.
             VolumeError::InvalidName("x".into()),

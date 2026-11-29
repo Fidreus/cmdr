@@ -32,11 +32,17 @@ const FILE_HEAD: u8 = 0x74;
 const NEWSUB_HEAD: u8 = 0x7a;
 const ENDARC_HEAD: u8 = 0x7b;
 
+// End of archive flags.
+const EARC_NEXT_VOLUME: u16 = 0x01;
+const EARC_DATACRC: u16 = 0x02;
+const EARC_VOLNUMBER: u16 = 0x08;
+
 /// Any block: a data area of `ADD_SIZE` bytes follows the header.
 const LONG_BLOCK: u16 = 0x8000;
 
 // Main header flags.
 const MHD_VOLUME: u16 = 0x01;
+const MHD_NEWNUMBERING: u16 = 0x10;
 const MHD_PASSWORD: u16 = 0x80;
 const MHD_FIRSTVOLUME: u16 = 0x100;
 const MHD_ENCRYPTVER: u16 = 0x200;
@@ -79,7 +85,7 @@ pub(super) enum Body {
     /// A new-style sub-block (0x7a: `CMT`, `RR`, `AV`, …): never a node.
     Service,
     /// The end of archive block: the walk stops here.
-    End,
+    End(EndBlock),
     /// An old-style block (0x75 comment, 0x76 authenticity, 0x77 sub-block,
     /// 0x78 recovery record, 0x79 signature) or a type this parser doesn't know,
     /// skipped by its sizes.
@@ -93,6 +99,17 @@ pub(super) struct MainHeader {
     pub first_volume: bool,
     /// Every later block is encrypted (`rar -hp`).
     pub encrypted_headers: bool,
+    /// The set names its parts `name.partN.rar` (flag 0x10), not `name.rNN`.
+    pub numbered_parts: bool,
+}
+
+/// What an end of archive block says about the set.
+pub(super) struct EndBlock {
+    /// Flag 0x01: another part follows this one.
+    pub next_volume: bool,
+    /// The part's position in its set (0 for the first), when recorded (flag
+    /// 0x08).
+    pub volume_number: Option<u16>,
 }
 
 /// A file header, decoded into what the listing and the readers need.
@@ -173,7 +190,7 @@ pub(super) fn read_block(buf: &[u8]) -> Result<Step<Block>, ArchiveError> {
         }
         ENDARC_HEAD => {
             check_crc()?;
-            (0, Body::End)
+            (0, Body::End(end_block(&mut fields, flags)?))
         }
         // Old blocks' CRCs cover different spans per type, and nothing in them
         // reaches the listing but their size; a wrong size lands the walk on a
@@ -201,6 +218,25 @@ fn main_header(fields: &mut Fields<'_>, flags: u16) -> Result<MainHeader, Archiv
         volume: flags & MHD_VOLUME != 0,
         first_volume: flags & MHD_FIRSTVOLUME != 0,
         encrypted_headers: flags & MHD_PASSWORD != 0,
+        numbered_parts: flags & MHD_NEWNUMBERING != 0,
+    })
+}
+
+/// An end block's optional fields: the archive's data CRC (flag 0x02, unused
+/// here), then the part's number (flag 0x08). A writer that sets neither
+/// leaves the block at its seven-byte prefix.
+fn end_block(fields: &mut Fields<'_>, flags: u16) -> Result<EndBlock, ArchiveError> {
+    if flags & EARC_DATACRC != 0 {
+        fields.u32("archive data CRC")?;
+    }
+    let volume_number = if flags & EARC_VOLNUMBER != 0 {
+        Some(fields.u16("volume number")?)
+    } else {
+        None
+    };
+    Ok(EndBlock {
+        next_volume: flags & EARC_NEXT_VOLUME != 0,
+        volume_number,
     })
 }
 

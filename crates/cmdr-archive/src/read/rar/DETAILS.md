@@ -10,25 +10,26 @@ The plan for the rest of RAR support (decoding, encryption, multi-volume sets): 
 - **Entries held whole in one volume read, stored or compressed, solid or not, encrypted or not**, through `open_read`
   and the one-pass extract alike, checksum verified: RAR 5, RAR 2.9–4.x (LZ, PPMd, and the standard VM filters), and RAR
   2.x outside solid groups (§ "Solid groups"). Header-encrypted archives list with their password (§ "Encryption").
-- **Refused typed, before a byte moves** (`read::plan`, `decode::codec_for_run`): a file split into the next volume, an
-  entry of unknown size, a solid member behind one of those in its group, a stored member or RAR 2 data in a solid
-  group, RAR 7's large-dictionary algorithm, RAR 1.5 data, an unknown algorithm version, RAR 2.0's cipher (and older),
-  and an unknown RAR 5 cipher version are `Unsupported`; a RAR 5 window, a RAR 4 member, or a KDF cost over its cap is
-  `TooLarge`; an encrypted entry with no password is `Encrypted`; a hard link with no earlier regular file to point at,
-  a solid member with no group to continue, encrypted data that isn't whole AES blocks, and a stored entry whose packed
-  and unpacked sizes differ (past an encrypted one's padding) are `Corrupt`. A decoder that refuses mid-stream is
-  `Corrupt`, or `Unsupported` for a feature compcol lacks (RAR 5's ARM filter, a custom RAR 3 VM program). To the user,
-  `Unsupported` and `TooLarge` are the generic "not supported" copy (`volume.rs::to_volume_error` collapses them).
+- **Refused typed, before a byte moves** (`read::plan`, `decode::codec_for_run`): a file split into a part the set never
+  reaches, an entry of unknown size, a solid member behind one of those in its group, a stored member or RAR 2 data in a
+  solid group, RAR 7's large-dictionary algorithm, RAR 1.5 data, an unknown algorithm version, RAR 2.0's cipher (and
+  older), and an unknown RAR 5 cipher version are `Unsupported`; a RAR 5 window, a RAR 4 member, or a KDF cost over its
+  cap is `TooLarge`; an encrypted entry with no password is `Encrypted`; a hard link with no earlier regular file to
+  point at, a solid member with no group to continue, encrypted data that isn't whole AES blocks, and a stored entry
+  whose packed and unpacked sizes differ (past an encrypted one's padding) are `Corrupt`. A decoder that refuses
+  mid-stream is `Corrupt`, or `Unsupported` for a feature compcol lacks (RAR 5's ARM filter, a custom RAR 3 VM program).
+  To the user, `Unsupported` and `TooLarge` are the generic "not supported" copy (`volume.rs::to_volume_error` collapses
+  them).
 - **Unknown size (RAR 5 file flag 0x8) refuses, deliberately**: it lists as 0, and every consumer holds a stream to its
   listed size (`cmdr-operations`' `source_reads.rs` fails a stream that runs past it, and the one-pass extract declares
   `StreamLength::Known(size)`), so serving the real bytes would fail every copy as "source changed". Serving them needs
   an unknown size carried from `RawEntry` through `ArchiveNode` to `StreamLength::Unknown`. libarchive refuses these
   entries too; they come from `rar -si` (stdin) archives, which are rare.
-- **A multi-volume set's first part lists only what that part holds**, and an entry split into the next part reads
-  `Unsupported`. A later part opened on its own refuses `Unsupported`: RAR 5's main header carries a volume number, and
-  a RAR 4 part without the first-volume flag (0x100) refuses at its first file continuing from an earlier part (RAR
-  before 3.0 never set that flag, so a missing flag alone proves nothing). This is NOT multi-volume support; reading
-  across parts is still to come.
+- **Multi-volume sets list and read whole** (§ "Multi-volume sets"): every part's headers, a file split across parts one
+  entry, read across them through decryption and decoding, solid runs included. A missing part is `MissingVolume`,
+  naming it. A later part opened on its own refuses `Unsupported`: RAR 5's main header carries a volume number, and a
+  RAR 4 part without the first-volume flag (0x100) refuses at its first file continuing from an earlier part (RAR before
+  3.0 never set that flag, so a missing flag alone proves nothing).
 
 ## Format notes (RAR 5)
 
@@ -93,7 +94,51 @@ From RARLAB's RAR 2.x–4.x technote (`technote.txt` in the RAR 4 distributions)
   `zip_times::wall_clock_to_unix` (tests inject a zone through `parse_in`). The extended-time record (flag 0x1000) adds
   the odd second to the mtime; its sub-second bytes drop.
 
-## The read-ahead (`walk.rs`)
+## Multi-volume sets (`volumes.rs`, `walk.rs`)
+
+- **Names come from the first part's own file name**, ❌ never from inside the archive (RAR 5's metadata record carries
+  an "original archive name"; it's ignored), and they're generated, ❌ never found by listing the folder (a remote
+  listing is expensive and can't be trusted complete). Numbered (every RAR 5 set, RAR 4 with main flag 0x10): the LAST
+  digit run before the extension counts up, keeping its width until it outgrows it (`part9` → `part10`) and the name's
+  case. Old style (RAR 4 without 0x10): `name.rar`, `name.r00`…`name.r99`, `name.s00`…, up to `name.z99`, past which
+  it's `Unsupported`. A name that can't number its parts (no digits, or no name: a parse told none) is `Unsupported`.
+- **The sibling seam is the byte source itself**: `ArchiveByteSource::sibling(name)` opens the file beside it, `None`
+  when it isn't there, an error for anything else (so a dropped SMB session never reads as a missing part). The volume
+  layer's sources answer it (`volume_streams.rs`: `LocalArchiveFile` by app-path arithmetic crossing to native once,
+  `VolumeByteSource` through the parent's `get_metadata` and `read_range`; `TailCachedSource` passes it through), so
+  every place a source already travels (the parse, `open_read`, the one-pass extract, `item_xattrs`) carries it with no
+  signature change. ❌ No part's source is cached in the index: it outlives reads, so a read opens the parts its
+  segments need, one at a time (`volumes::Parts`), and drops them with it.
+- **The walk** (`walk::walk`): the first part's main header has the volume flag and its end header (RAR 5 flag 0x1, RAR
+  4 `ENDARC_NEXT_VOLUME`) says another part follows; with no end header, a file left split does. Each later part must be
+  the same RAR version, carry the volume flag, and sit where it says (RAR 5's volume number, required; RAR 4's end-block
+  number, counted from 0, when recorded), else `Corrupt`. Up to `volumes::MAX_VOLUMES` (10,000) parts, `TooLarge` past
+  it. A header-encrypted part has its own encryption header (RAR 5) or salted blocks (RAR 4); each part entered grants
+  the key ring one more derivation (`KeyRing::begin_volume`), so per-part keys are bounded by the part cap, not by
+  `RAR_KDF_MAX_DERIVATIONS`.
+- **A split file is one entry of several `Segment`s** `(part, offset, len)`. Its continuation header (header flag 0x8 in
+  RAR 5, file flag 0x01 in RAR 4) is the next file header RAR writes, in the next part, and must match: the same name,
+  the same unpacked size, the same cipher, salt, and IV, else `Corrupt`; a split file that never continues is `Corrupt`
+  too. The listing's size, times, and mode come from the first header; the checksums and the encryption flags from the
+  LAST.
+- **Checksums**: every part's header but the last records the CRC32 (and BLAKE2sp, with `-htb`) of THAT PART's packed
+  bytes, encrypted ones as stored, ❌ never tweaked; the last part's covers the whole unpacked file, tweaked when the
+  file is encrypted with RAR 5's tweak flag, which only the LAST part's encryption record carries (verified on
+  `cmdr5_volumes_encrypted`, `cmdr4_old_volumes`, `rgx5_mv`, and `rar_multivolume` by hashing each part's data,
+  2026-11-29). `read::Packed` checks each part's bytes as they pass, so a damaged middle part fails `Corrupt` at its own
+  boundary.
+- **Index cache freshness** (`read/cache.rs`): the index records each later part's `(name, size, mtime)` as the walk
+  opened it (`PartStamp`). A local lookup re-opens every later part and compares (stat-cheap). A remote LISTING trusts
+  them (each check is a `get_metadata` round trip, and this is every listing's path), while the read paths
+  (`open_stream`, `open_sequential_extract`, through `load`) check them all, since a stale part would feed wrong
+  offsets. A changed or gone part drops the entry and re-parses, which then names what's missing. Remote cost: N parts
+  are N `get_metadata` plus N header walks per parse, and N more `get_metadata` per read; fine for tens of parts, slow
+  for hundreds.
+- **The content watch** (`src/watch/`) watches the first part's folder and matches the set's later parts too, by the
+  names the cached index read (`ArchiveIndexCache::later_part_names`), so a rewritten `part3` refreshes the open panes
+  and its next lookup re-parses. Remote parents have no watch.
+
+## The read-ahead (`read_ahead.rs`)
 
 RAR headers sit at the front, interleaved with data, so a remote parent would pay one round trip per header. The walk
 owns a forward window: the first is 64 KiB; when a header straddles the window's end after it served several, the next
@@ -165,9 +210,9 @@ its source, 2026-11-28). It picks the decoder, sizes what it may allocate, drive
   libarchive never shrinks a solid window either; `rar5_solid_window_grow` (a later member declares a bigger dictionary)
   and `_shrink` pin both directions.
 - **What a run can't pass through**: every member must have a known size (an unknown one leaves the next member's start
-  unknown), be unencrypted, and not continue into the next volume; a stored member or RAR 2 data in a run is
-  `Unsupported` (compcol's `rar2` has no solid mode, and whether stored bytes join the dictionary is nowhere written
-  down; no RAR writer we know makes one).
+  unknown) and not continue into a part the set never reaches (an encrypted member is fine, § "Encryption"); a stored
+  member or RAR 2 data in a run is `Unsupported` (compcol's `rar2` has no solid mode, and whether stored bytes join the
+  dictionary is nowhere written down; no RAR writer we know makes one).
 - **Cancel while discarding**: dropped members send nothing, so the discard asks the channel after every chunk
   (`RunOut::closed`); closing F3 mid-prefix stops the decode within a chunk (`read::tests`, `solid_test.rs`).
 - **The one-pass extract** groups wanted members by run start and decodes each group ONCE, through its last wanted
@@ -236,11 +281,12 @@ and the fixtures, verified 2026-11-29).
 - Every header advances the walk by at least seven bytes, so no header can make it spin.
 - Decoders: the RAR 5 window and RAR 3's buffered input (§ "Decoding").
 - Key derivation: `format::RAR_KDF_MAX_LG2_COUNT` (2^24 iterations) and `format::RAR_KDF_MAX_DERIVATIONS` (64 distinct
-  keys per operation), each `TooLarge` before deriving.
+  keys per operation, plus one per later part of a header-encrypted set), each `TooLarge` before deriving.
+- Parts: `volumes::MAX_VOLUMES` (10,000) per set, `TooLarge` before opening the one past it.
 
 ## Fixtures
 
-All in `crates/cmdr-archive/test-fixtures/rar/`: 115 archive files forming 101 sets (about 650 KB; each file under 64
+All in `crates/cmdr-archive/test-fixtures/rar/`: 124 archive files forming 104 sets (about 830 KB; each file under 64
 KiB). Fixtures never ship, so their license texts sit beside them in `LICENSES/` instead of in the shipped notices.
 `.gitattributes` there turns off line-ending conversion, since the goldens hash the bytes.
 
@@ -273,8 +319,9 @@ is a no-op; `every_golden_is_laid_out_the_way_the_oracle_writes_it` pins it.
 `src/read/rar/oracle_test.rs`. Regenerate with `cargo nextest run -p cmdr-archive rar_oracle --run-ignored all` (~30 s);
 it rewrites the patched fixtures, then every golden, and a second run leaves the tree unchanged.
 
-- Listing: `lsar -json`. Content: `unar -o - -i N` after `lsar -t -i N` confirms the checksum (`unar` alone exits 0 on a
-  bad CRC). Where `unar` fails, RARLAB's `rar p` (the reference) supplies the content, and that's recorded as a gap.
+- Listing: `lsar -json`, or `7z l -slt` for a fixture whose expectation says `listed_by_7z` (`lsar` can't list it
+  whole). Content: `unar -o - -i N` after `lsar -t -i N` confirms the checksum (`unar` alone exits 0 on a bad CRC).
+  Where `unar` fails, RARLAB's `rar p` (the reference) supplies the content, and that's recorded as a gap.
 - Cross-checks, each a "gap" when it disagrees: `rar p` on every member with known content, `7z l -slt` entry for entry
   (paths, dir flags, sizes, times) plus `7z x` of STORED members (Homebrew's p7zip ships without its RAR codec),
   `bsdtar -t` and `-x` (skipped for encrypted and multi-volume sets, which libarchive can't read by design), and
@@ -311,6 +358,8 @@ Tools (verified 2026-11-28 on macOS arm64): `lsar`/`unar` 1.10.7 and `7z` (p7zip
 - `unar` gets a 127-character RAR4 password wrong (`cmdr4_password_over_127`); `rar` takes the full 148 characters and
   refuses the first 126, so truncation at 127 is real for both formats.
 - libarchive and p7zip show `rar_unicode`'s names in NFD on macOS; `rar` and `lsar` show the stored NFC.
+- `rar5_multiarchive_solid`'s last member (`elf-Linux-ARMv7-ls`) is ARM-filtered, like `rar5_arm`'s, so it refuses
+  `Unsupported` (compcol has no ARM filter) and a folder copy of the set fails up front; its seven other members read.
 
 ### Provenance
 
@@ -372,6 +421,11 @@ outputs: `story.txt` (16 KB of English-like text), `test_program.bin` (100 KB of
   with `-ma4`.
 - `cmdr4_old_volumes.rar` / `.r00` / `.r01`: `-ma4 -m0 -vn -v20k`, `notes.txt spanning.bin hidden.txt`.
 - `cmdr4_x86`: `-ma4 -mce+`, `test_program.bin` (RAR4's E8 VM filter). `cmdr4_names`: `-ma4 -m0`, `abcevil.txt`.
+- `cmdr5_volumes_encrypted.part1`–`3`: `-ma5 -ptest_password_1 -v20k`; `cmdr5_volumes_header_encrypted.part1`–`3`:
+  `-ma5 -hptest_password_1 -v20k` (an encryption header per part); `cmdr4_volumes_header_encrypted.part1`–`3`:
+  `-ma4 -hptest_password_1 -v20k` (numbered parts, salted blocks per part); all `notes.txt spanning.bin hidden.txt`,
+  compressed. `lsar` doesn't follow the header-encrypted RAR 5 set past its first part, so its golden is listed by `7z`
+  and its content extracted by `rar p` (`Expect::listed_by_7z`, a known `unar` gap).
 
 Hand-patched (`patched*.rar`), each derived by a recipe in `fixture_patches.rs` that fixes the header CRC:
 `patched5_dotdot` and `patched4_dotdot` (`../evil.txt`, `..\evil.txt`), `patched5_duplicate` (`dups/two.txt` renamed to

@@ -13,7 +13,7 @@ use super::read::{Plan, plan};
 use super::test_builder::{Builder, Builder4, frame};
 
 fn parse(bytes: Vec<u8>, password: Option<&str>) -> Result<super::Parsed, ArchiveError> {
-    super::parse_in(&BytesSource::new(bytes), &TimeZone::UTC, password)
+    super::parse_in(&BytesSource::new(bytes), "", &TimeZone::UTC, password)
 }
 
 /// A RAR 5 archive encryption header (no password check) with `version` and
@@ -73,7 +73,7 @@ fn a_cut_off_encrypted_header_after_a_proven_password_is_corrupt() {
 fn a_shared_salt_derives_once_across_entries() {
     for fixture in ["cmdr5_encrypted.rar", "cmdr4_encrypted.rar"] {
         let (_, parsed) = parse(fixture_bytes(fixture), None).expect(fixture);
-        let entries = &parsed.0;
+        let entries = &parsed.entries();
         let never = || false;
         let mut ring = KeyRing::new("test_password_1", &never);
         for index in 0..entries.len() {

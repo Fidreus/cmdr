@@ -55,6 +55,12 @@ pub enum ArchiveError {
     /// The requested inner path resolves to a directory, not a readable file.
     IsADirectory(String),
 
+    /// A later part of a multi-volume archive isn't beside the first one: the
+    /// payload is the missing part's file name. A file whose headers start in
+    /// that part would be silently absent from a partial listing, so the whole
+    /// listing (or the read that needed the part) fails with it.
+    MissingVolume(String),
+
     /// The underlying byte source failed (dead mount, read error, permission). A parent
     /// volume's typed error stays typed in the detail, so a log line marks its path.
     Io(ErrorDetail),
@@ -84,6 +90,10 @@ impl ErrorLogText for ArchiveError {
             Self::IsADirectory(path) => {
                 out.write_str("entry is a directory: ")?;
                 out.value(LogPrivate::dir_path(path))
+            }
+            Self::MissingVolume(name) => {
+                out.write_str("a part of the archive is missing: ")?;
+                out.value(LogPrivate::file_name(name))
             }
             Self::Io(detail) => {
                 out.write_str("archive I/O error: ")?;
