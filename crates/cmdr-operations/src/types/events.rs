@@ -101,6 +101,31 @@ pub struct WriteProgressEvent {
     /// its draining bar starts.
     #[serde(default)]
     pub outgrew_totals: bool,
+    /// Set on a transfer that holds a file whose length shows only at its end
+    /// (a single `.gz`): `bytes_done` / `bytes_total` (the bar, the rate, and
+    /// the ETA) are then how far it is through its WORK, the compressed bytes
+    /// its decode has consumed, and this says what was WRITTEN, which is the
+    /// size to show. `None`, the ordinary case, means every length is known
+    /// and `bytes_done` is the bytes written.
+    #[serde(default)]
+    pub size_estimate: Option<SizeEstimate>,
+}
+
+/// The sizes a transfer can tell while one of its files' length is unknown.
+/// Rides on [`WriteProgressEvent::size_estimate`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct SizeEstimate {
+    /// Bytes written so far, exact.
+    pub bytes_written: u64,
+    /// What the whole transfer will write: extrapolated from how far its files
+    /// of unknown length are through their compressed bytes, or counted by a
+    /// measuring pass. `None` while there's nothing to base it on yet (no byte
+    /// of such a file written).
+    pub bytes_total: Option<u64>,
+    /// Every file of unknown length has been read to its end, so `bytes_total`
+    /// is exact and the UI stops calling it an estimate.
+    pub exact: bool,
 }
 
 /// Step `number` of `total` in a multi-step operation. Rides on
@@ -1032,6 +1057,11 @@ pub struct ScanPreviewCompleteEvent {
     /// for a delete's or a compress's walk.
     #[serde(default)]
     pub name_portability: Option<super::NamePortabilityTally>,
+    /// Files whose length shows only at their end (a single `.gz`,
+    /// `Volume::unknown_length_files`), which `bytes_total` counts as nothing:
+    /// the dialog shows the size as a floor ("at least …") when there are any.
+    #[serde(default)]
+    pub unknown_length_files: usize,
 }
 
 /// Error event for scan preview.

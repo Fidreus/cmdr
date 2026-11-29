@@ -17,7 +17,9 @@ use crate::{ArchiveByteSource, ArchiveEntryReader, SubtreeExtractReader};
 use cmdr_fs::error_detail::ErrorDetail;
 use cmdr_fs::metadata::{CarriedMetadata, MetadataClasses, Xattr};
 use cmdr_fs::rt::Runtime;
-use cmdr_fs::volume::{ExtractedFile, SequentialExtract, Volume, VolumeError, VolumeReadStream};
+use cmdr_fs::volume::{
+    ExtractedFile, SequentialExtract, StoredProgress, StreamLength, Volume, VolumeError, VolumeReadStream,
+};
 
 /// Wraps an [`ArchiveEntryReader`] as a [`VolumeReadStream`], mapping the core's
 /// [`ArchiveError`](crate::ArchiveError) to [`VolumeError`] and, for a resumed read, discarding the
@@ -90,8 +92,10 @@ impl VolumeReadStream for ArchiveVolumeReadStream {
 
     /// The entry's FULL uncompressed size (not the remaining tail), so a resumed
     /// transfer's progress stays anchored to the whole file, per the trait.
-    fn total_size(&self) -> cmdr_fs::volume::StreamLength {
-        cmdr_fs::volume::StreamLength::Known(self.reader.total_size())
+    fn total_size(&self) -> StreamLength {
+        self.reader
+            .total_size()
+            .map_or(StreamLength::Unknown, StreamLength::Known)
     }
 
     fn bytes_read(&self) -> u64 {
@@ -104,6 +108,12 @@ impl VolumeReadStream for ArchiveVolumeReadStream {
 
     fn metadata(&self, wanted: MetadataClasses) -> CarriedMetadata {
         member_metadata(self.mode, &self.xattrs, wanted)
+    }
+
+    /// How far the decode is through the compressed file, for an entry the
+    /// archive records no exact size for (a single `.gz`).
+    fn stored_progress(&self) -> Option<StoredProgress> {
+        self.reader.stored_progress()
     }
 }
 
@@ -205,8 +215,8 @@ impl VolumeReadStream for MemberStream {
         })
     }
 
-    fn total_size(&self) -> cmdr_fs::volume::StreamLength {
-        cmdr_fs::volume::StreamLength::Known(self.total)
+    fn total_size(&self) -> StreamLength {
+        StreamLength::Known(self.total)
     }
 
     fn bytes_read(&self) -> u64 {

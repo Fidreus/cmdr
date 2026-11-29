@@ -74,7 +74,7 @@ impl ConcurrentCopy<'_> {
         .map_err(|e| WriteFailure::synthetic(map_volume_error(&failed_path_text(source_path), PathRole::Source, e)))?;
         // Sizes stay hint-only: a missing size just means no SMB compound
         // fast path, never a wrong branch, so it isn't worth a probe.
-        let source_size_hint = source_hint.and_then(|hint| (!hint.is_directory).then_some(hint.size));
+        let source_size_hint = source_hint.and_then(|hint| hint.size);
 
         // Resolve destination path + conflict synchronously. The name it lands
         // as is the caller's choice where there is one (`TransferLeaves`), so
@@ -348,6 +348,8 @@ impl ConcurrentCopy<'_> {
     /// A source skipped whole, before any task: its tree rows, and its
     /// `write-source-item-done`. A skipped copy touched no source.
     fn skipped_whole(&self, source_path: &AppPath) {
+        // A file of unknown length in it no longer keeps the copy an estimate.
+        self.leaf_ledger.source_ended(source_path);
         let source_std = std_of(source_path);
         let tree = self.state.transfer_tree.reporter();
         tree.skip_whole(tree.source(&source_std));
@@ -368,11 +370,7 @@ impl ConcurrentCopy<'_> {
     /// destination refused and the person skipped (`copy_concurrent.rs`).
     pub(super) fn account_skipped_file(&self, source_path: &AppPath) {
         self.skipped_whole(source_path);
-        let hint_size = self
-            .source_hints
-            .get(source_path)
-            .map(|h| if h.is_directory { 0 } else { h.size })
-            .unwrap_or(0);
+        let hint_size = self.source_hints.get(source_path).and_then(|h| h.size).unwrap_or(0);
         // Through the ledger, which bumps `files_done` too: the tasks already in
         // the window report into it from other threads, and only its ordered
         // emit keeps this tick from landing behind theirs.

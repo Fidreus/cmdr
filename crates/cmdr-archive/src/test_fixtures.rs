@@ -1,7 +1,7 @@
 //! Fixture builders for the archive tests.
 //!
-//! Clean fixtures are built programmatically with the `zip` crate (no binary
-//! blobs checked in). Hostile fixtures — traversal names, an encrypted flag, a
+//! Clean fixtures are built programmatically with the `zip` crate, apart from
+//! the few only a foreign tool writes (checked in under `test-fixtures/`). Hostile fixtures — traversal names, an encrypted flag, a
 //! corrupt record count, a non-UTF-8 name — start from a clean zip and patch
 //! raw bytes, which keeps them tiny and their intent obvious.
 
@@ -9,6 +9,11 @@ use std::io::{Cursor, Write};
 
 use zip::write::SimpleFileOptions;
 use zip::{CompressionMethod, System, ZipWriter};
+
+mod cab;
+mod lha;
+pub use cab::*;
+pub use lha::*;
 
 /// A file to write into a fixture zip.
 pub struct FixtureFile {
@@ -79,9 +84,11 @@ pub fn with_unix_mode(name: impl Into<String>, content: impl Into<Vec<u8>>, mode
     }
 }
 
-/// A Finder-made zip whose sidecars carry Finder tags: the two archives below are
-/// the only fixtures checked in as files, because only macOS's own tools write
-/// the AppleDouble layout we must read. Both hold `tagged.txt` (tag "Red"),
+/// A Finder-made zip whose sidecars carry Finder tags. It and the archive below
+/// are checked in as files because only macOS's own tools write the AppleDouble
+/// layout we must read (the 7-Zip zips further down are the other file
+/// fixtures: no Rust crate writes Deflate64, and PPMd and xz want a second
+/// encoder). Both hold `tagged.txt` (tag "Red"),
 /// `plain.txt` (no tag), and `tagged-dir/` (tag "Red") holding `inner.txt`, every
 /// date 2020-06-15 12:00 local. Made on macOS 27.0 with
 /// `ditto -c -k --sequesterRsrc . apple-double-ditto.zip`, which writes each
@@ -94,6 +101,110 @@ pub const APPLE_DOUBLE_DITTO_ZIP: &[u8] = include_bytes!("../test-fixtures/apple
 /// sibling right BEFORE its item, and the same xattrs again as `SCHILY.xattr.*`
 /// pax records on the item itself.
 pub const APPLE_DOUBLE_BSDTAR_TAR_GZ: &[u8] = include_bytes!("../test-fixtures/apple-double-bsdtar.tar.gz");
+
+/// A zip of three Deflate64 (method 9) entries, the method Windows Explorer
+/// reportedly writes for big zips: `lines.txt` holds `line N of a Deflate64
+/// fixture\n` for N in 1..=2000, `run.bin` 200,000 bytes cycling `cmdr deflate64 `,
+/// and `secret.txt`, ZipCrypto-encrypted with password `fixture-pw`, holds
+/// `secret line N of a Deflate64 fixture\n` for N in 1..=300. No Rust crate
+/// ENCODES Deflate64, so this is checked in. Made with p7zip 17.05 (Homebrew) on
+/// macOS 27.0, 2026-11-28: `7z a -tzip -mm=Deflate64 -mx=9 deflate64-7z.zip
+/// lines.txt run.bin`, then the same plus `-pfixture-pw` adding `secret.txt`.
+pub const DEFLATE64_7Z_ZIP: &[u8] = include_bytes!("../test-fixtures/deflate64-7z.zip");
+
+/// A zip of PPMd (method 98) and xz (method 95) entries as 7-Zip writes them,
+/// so the decoders round-trip against an independent encoder. `ppmd-o4.txt`,
+/// `ppmd-o8.txt`, `ppmd-o12.txt`, and `xz.txt` each hold `line N of a PPMd
+/// fixture\n` for N in 1..=600; `secret-ppmd.txt` and `secret-xz.txt`, WinZip
+/// AES-256 encrypted with password `fixture-pw`, hold `secret line N of a PPMd
+/// fixture\n` for N in 1..=300. Made with p7zip 17.05 (Homebrew) on macOS 27.0,
+/// 2026-11-28, one `7z a -tzip` per entry: `-mm=PPMd` at `-mx=1`, `-mx=5`, and
+/// `-mx=9` (model order 4, 8, and 12; the last restores by cut-off), `-mm=xz
+/// -mx=5`, then `-mm=PPMd` and `-mm=xz` with `-pfixture-pw -mem=AES256`.
+pub const PPMD_XZ_7Z_ZIP: &[u8] = include_bytes!("../test-fixtures/ppmd-xz-7z.zip");
+
+/// Relabels the one entry of a single-`stored`-entry zip as `method`, its stored
+/// bytes (already in `zip`) now read as that method's stream which decodes to
+/// `content`: the CRC and uncompressed size move to `content`'s. For a
+/// hand-made stream no writer produces, like a zstd entry of several frames.
+pub fn relabel_stored_entry(zip: &mut [u8], method: u16, content: &[u8]) {
+    let crc = crc32(content).to_le_bytes();
+    let size = (content.len() as u32).to_le_bytes();
+    let central = find(zip, &[0x50, 0x4b, 0x01, 0x02]).expect("a central directory header");
+    // (method, crc, uncompressed size) offsets in the local and the central header.
+    for (method_at, crc_at, size_at) in [(8, 14, 22), (central + 10, central + 16, central + 24)] {
+        zip[method_at..method_at + 2].copy_from_slice(&method.to_le_bytes());
+        zip[crc_at..crc_at + 4].copy_from_slice(&crc);
+        zip[size_at..size_at + 4].copy_from_slice(&size);
+    }
+}
+
+/// The text inside every single compressed file fixture below
+/// (`test-fixtures/compressed/`), and the second member a concatenated one
+/// appends. Checked in as files because the point is to read what the real CLIs
+/// write. Made on macOS 27.0 (2026-11-28) from `notes.txt` and `tail.txt`, both
+/// dated 2026-01-02 03:04:05 local (`touch -t 202601020304.05`), with:
+/// `gzip -9 -k notes.txt` (FNAME `notes.txt`, MTIME set), `gzip -n -c notes.txt >
+/// nameless.gz` (neither), `cat notes.txt.gz <(gzip -c tail.txt) >
+/// two-members.txt.gz`, `bzip2 -k`, `xz -k`, `cat notes.txt.xz <(xz -c tail.txt) >
+/// two-streams.txt.xz`, `zstd -k` (records the content size), `zstd -c <
+/// notes.txt > no-size.zst` (doesn't), the same `cat` for `two-frames.txt.zst`,
+/// `lz4 notes.txt notes.txt.lz4` (no content size), `lz4 --content-size ...
+/// sized.lz4`, `two-frames.txt.lz4` by `cat`, `brotli -k`, and `compress -c >
+/// notes.txt.Z` (xz 5.8.4, zstd 1.6.0, lz4 1.11.1, brotli 1.2.1, and macOS's own
+/// `gzip`, `bzip2`, and `compress`).
+pub const COMPRESSED_NOTES: &[u8] = include_bytes!("../test-fixtures/compressed/notes.txt");
+
+/// The member [`COMPRESSED_NOTES`]' concatenated fixtures append.
+pub const COMPRESSED_TAIL: &[u8] = include_bytes!("../test-fixtures/compressed/tail.txt");
+
+/// A single compressed file fixture by its file name, for example
+/// `notes.txt.gz` (the list is on [`COMPRESSED_NOTES`]).
+pub fn compressed_fixture(name: &str) -> &'static [u8] {
+    match name {
+        "notes.txt.gz" => include_bytes!("../test-fixtures/compressed/notes.txt.gz"),
+        "nameless.gz" => include_bytes!("../test-fixtures/compressed/nameless.gz"),
+        "two-members.txt.gz" => include_bytes!("../test-fixtures/compressed/two-members.txt.gz"),
+        "notes.txt.bz2" => include_bytes!("../test-fixtures/compressed/notes.txt.bz2"),
+        "notes.txt.xz" => include_bytes!("../test-fixtures/compressed/notes.txt.xz"),
+        "two-streams.txt.xz" => include_bytes!("../test-fixtures/compressed/two-streams.txt.xz"),
+        "notes.txt.zst" => include_bytes!("../test-fixtures/compressed/notes.txt.zst"),
+        "no-size.zst" => include_bytes!("../test-fixtures/compressed/no-size.zst"),
+        "two-frames.txt.zst" => include_bytes!("../test-fixtures/compressed/two-frames.txt.zst"),
+        "notes.txt.lz4" => include_bytes!("../test-fixtures/compressed/notes.txt.lz4"),
+        "sized.lz4" => include_bytes!("../test-fixtures/compressed/sized.lz4"),
+        "two-frames.txt.lz4" => include_bytes!("../test-fixtures/compressed/two-frames.txt.lz4"),
+        "notes.txt.br" => include_bytes!("../test-fixtures/compressed/notes.txt.br"),
+        "notes.txt.Z" => include_bytes!("../test-fixtures/compressed/notes.txt.Z"),
+        other => panic!("no compressed fixture named {other}"),
+    }
+}
+
+/// `top.txt` inside every compressed tar fixture below (`test-fixtures/compressed-tar/`).
+/// Each wraps one ustar tar of `docs/`, `docs/readme.txt` ([`COMPRESSED_TAR_README`]),
+/// and this file, made on macOS 27.0 (2026-11-28) with `COPYFILE_DISABLE=1 bsdtar
+/// --format ustar --no-mac-metadata --no-xattrs --uid 1000 --gid 1000 --uname
+/// test_user_1 --gname test_users -cf sample.tar docs top.txt` (files dated
+/// 2024-01-02 03:04 local), then `lz4 -c`, `brotli -c`, and `compress -c` into
+/// `sample.tar.lz4`, `.br`, and `.Z`. `two-frames.tar.lz4` is `cat` of `lz4 -c` over
+/// the tar's first 1,100 bytes and over the rest, so the frame boundary falls inside
+/// `readme.txt`'s data (lz4 1.11.1, brotli 1.2.1, macOS's own `compress`).
+pub const COMPRESSED_TAR_TOP: &[u8] = include_bytes!("../test-fixtures/compressed-tar/top.txt");
+
+/// `docs/readme.txt` inside every compressed tar fixture (see [`COMPRESSED_TAR_TOP`]).
+pub const COMPRESSED_TAR_README: &[u8] = include_bytes!("../test-fixtures/compressed-tar/readme.txt");
+
+/// A compressed tar fixture by its file name, for example `sample.tar.lz4` (the
+/// list is on [`COMPRESSED_TAR_TOP`]).
+pub fn compressed_tar_fixture(name: &str) -> &'static [u8] {
+    match name {
+        "sample.tar.lz4" => include_bytes!("../test-fixtures/compressed-tar/sample.tar.lz4"),
+        "two-frames.tar.lz4" => include_bytes!("../test-fixtures/compressed-tar/two-frames.tar.lz4"),
+        "sample.tar.br" => include_bytes!("../test-fixtures/compressed-tar/sample.tar.br"),
+        "sample.tar.Z" => include_bytes!("../test-fixtures/compressed-tar/sample.tar.Z"),
+        other => panic!("no compressed tar fixture named {other}"),
+    }
+}
 
 /// The AppleDouble sidecar bytes `copyfile(3)` would write for `xattrs`, so a
 /// host test can put any xattr, a hostile one included, into a `__MACOSX` entry.

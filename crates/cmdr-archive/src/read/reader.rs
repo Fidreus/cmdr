@@ -19,8 +19,11 @@
 //! cursor, so concurrent entry reads don't contend.
 
 use std::io::Read;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicU64, Ordering};
 
 use cmdr_fs::rt::Runtime;
+use cmdr_fs::volume::StoredProgress;
 use tokio::sync::mpsc;
 
 use super::error::ArchiveError;
@@ -36,14 +39,38 @@ const CHANNEL_CAPACITY: usize = 4;
 /// A streaming reader over one decoded archive entry.
 ///
 /// Yields chunks via [`next_chunk`](Self::next_chunk) until `None` (end of
-/// entry) or an error. Reports the entry's full uncompressed size up front and
+/// entry) or an error. Reports the entry's full uncompressed size up front (when
+/// the archive records it exactly) and
 /// tracks bytes delivered so far, matching what a volume read stream needs.
 #[derive(Debug)]
 pub struct ArchiveEntryReader {
     rx: mpsc::Receiver<Result<Vec<u8>, ArchiveError>>,
-    total_size: u64,
+    total_size: Option<u64>,
     bytes_read: u64,
     finished: bool,
+    /// The entry reached its end (as opposed to an error ending it).
+    ended: bool,
+    /// For an entry of unknown length: how far the decoder is through the
+    /// stored bytes ([`StoredTap`]), what a copy's progress is based on.
+    stored: Option<StoredTap>,
+}
+
+/// How far a decoder is through the stored (compressed) bytes it reads: the
+/// position its [`SourceReader`](super::source::SourceReader) has reached,
+/// shared with the producer's blocking thread, and their exact total.
+#[derive(Debug, Clone)]
+pub(super) struct StoredTap {
+    pub(super) read: Arc<AtomicU64>,
+    pub(super) total: u64,
+}
+
+impl StoredTap {
+    pub(super) fn new(total: u64) -> Self {
+        Self {
+            read: Arc::new(AtomicU64::new(0)),
+            total,
+        }
+    }
 }
 
 /// The producer's send side: a chunk sink with backpressure. `send` returns
@@ -71,7 +98,7 @@ impl ArchiveEntryReader {
     /// entry of `total_size` uncompressed bytes, sending chunks through the
     /// returned reader's channel. The producer starts immediately and fills the
     /// channel up to capacity, then parks on backpressure until the consumer pulls.
-    pub(super) fn spawn_with<F>(runtime: &Runtime, total_size: u64, producer: F) -> Self
+    pub(super) fn spawn_with<F>(runtime: &Runtime, total_size: Option<u64>, producer: F) -> Self
     where
         F: FnOnce(ChunkTx) + Send + 'static,
     {
@@ -83,17 +110,44 @@ impl ArchiveEntryReader {
             total_size,
             bytes_read: 0,
             finished: false,
+            ended: false,
+            stored: None,
         }
     }
 
-    /// The full uncompressed size of the entry, in bytes.
-    pub fn total_size(&self) -> u64 {
+    /// The full uncompressed size of the entry, in bytes, when the archive records
+    /// it exactly. `None` means only the decode's end says (a single `.gz`), so a
+    /// consumer reads to the end instead of holding the stream to a length.
+    pub fn total_size(&self) -> Option<u64> {
         self.total_size
     }
 
     /// Bytes delivered to the consumer so far.
     pub fn bytes_read(&self) -> u64 {
         self.bytes_read
+    }
+
+    /// This reader, reporting how far its decoder is through the stored bytes
+    /// `tap` counts: for an entry the archive records no exact size for.
+    pub(super) fn with_stored_tap(self, tap: StoredTap) -> Self {
+        Self {
+            stored: Some(tap),
+            ..self
+        }
+    }
+
+    /// How far the decoder is through the stored bytes, for an entry of unknown
+    /// length (`None` for one whose length is known). Reaches the stored total
+    /// once the entry has ended cleanly, whatever bytes past its end the decoder
+    /// left unread.
+    pub fn stored_progress(&self) -> Option<StoredProgress> {
+        let tap = self.stored.as_ref()?;
+        let read = if self.ended {
+            tap.total
+        } else {
+            tap.read.load(Ordering::Relaxed).min(tap.total)
+        };
+        Some(StoredProgress { read, total: tap.total })
     }
 
     /// Returns the next decoded chunk, `None` at end of entry, or an error if
@@ -114,6 +168,7 @@ impl ArchiveEntryReader {
             }
             None => {
                 self.finished = true;
+                self.ended = true;
                 None
             }
         }

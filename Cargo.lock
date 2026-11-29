@@ -1573,14 +1573,20 @@ dependencies = [
 name = "cmdr-archive"
 version = "0.0.0"
 dependencies = [
+ "brotli-decompressor",
  "bzip2",
  "cmdr-archive",
  "cmdr-fs",
+ "compcol",
+ "encoding_rs",
  "flate2",
  "jiff 0.2.46",
  "log",
+ "lz4rip",
  "lzma-rust2",
+ "miniz_oxide 0.9.1",
  "notify-debouncer-full",
+ "oem_cp",
  "positioned-io",
  "rc-zip",
  "ruzstd",
@@ -2188,6 +2194,12 @@ dependencies = [
  "bytes",
  "memchr",
 ]
+
+[[package]]
+name = "compcol"
+version = "0.8.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f4be160df80e77bdf4902bb026c6a0f6c700ec7793379c26305d45e293e17b8c"
 
 [[package]]
 name = "compression-codecs"
@@ -2871,6 +2883,12 @@ name = "deadpool-runtime"
 version = "0.1.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "092966b41edc516079bdf31ec78a2e0588d1d0c08f78b91d8307215928642b2b"
+
+[[package]]
+name = "deflate64"
+version = "0.1.12"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "ac6b926516df9c60bfa16e107b21086399f8285a44ca9711344b9e553c5146e2"
 
 [[package]]
 name = "defmt"
@@ -8541,9 +8559,9 @@ checksum = "439ee305def115ba05938db6eb1644ff94165c5ab5e9420d1c1bcedbba909391"
 
 [[package]]
 name = "ppmd-rust"
-version = "1.4.0"
+version = "1.5.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "efca4c95a19a79d1c98f791f10aebd5c1363b473244630bb7dbde1dc98455a24"
+checksum = "cd4acc8d264ea385db64ccfdcdfd5909ee9eda0975666723d59f3bfec80b3611"
 
 [[package]]
 name = "ppv-lite86"
@@ -9074,15 +9092,18 @@ dependencies = [
  "chardetng",
  "chrono",
  "crc32fast",
+ "deflate64",
  "encoding_rs",
  "lzma-rs",
+ "lzma-rust2",
  "miniz_oxide 0.8.9",
  "oem_cp",
  "oval",
  "ownable",
+ "ppmd-rust",
+ "ruzstd",
  "tracing",
  "winnow 0.5.40",
- "zstd",
 ]
 
 [[package]]
@@ -13596,14 +13617,17 @@ dependencies = [
  "aes 0.9.3",
  "constant_time_eq 0.6.1",
  "crc32fast",
+ "deflate64",
  "flate2",
  "getrandom 0.4.3",
  "hmac 0.13.0",
  "indexmap 2.14.0",
  "libc",
+ "lzma-rust2",
  "memchr",
  "nix 0.32.0",
  "pbkdf2",
+ "ppmd-rust",
  "sha1 0.11.0",
  "typed-path",
  "windows-sys 0.61.2",

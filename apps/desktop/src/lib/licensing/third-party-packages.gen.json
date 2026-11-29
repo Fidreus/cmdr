@@ -586,6 +586,12 @@
       "url": "https://github.com/image-rs/color_quant.git"
     },
     {
+      "name": "compcol",
+      "version": "0.8.0",
+      "license": "MIT",
+      "url": "https://github.com/KarpelesLab/compcol"
+    },
+    {
       "name": "compression-codecs",
       "version": "0.4.46",
       "license": "MIT OR Apache-2.0",
@@ -914,6 +920,12 @@
       "version": "0.5.0",
       "license": "MIT OR Apache-2.0",
       "url": "https://github.com/RustCrypto/utils"
+    },
+    {
+      "name": "deflate64",
+      "version": "0.1.12",
+      "license": "MIT",
+      "url": "https://github.com/anatawa12/deflate64-rs"
     },
     {
       "name": "delegate",
@@ -3113,7 +3125,7 @@
     },
     {
       "name": "ppmd-rust",
-      "version": "1.4.0",
+      "version": "1.5.2",
       "license": "CC0-1.0 OR MIT-0",
       "url": "https://github.com/hasenbanck/ppmd-rust"
     },

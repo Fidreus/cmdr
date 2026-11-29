@@ -110,9 +110,59 @@ fn extension_check_recognizes_the_tar_family_and_7z() {
     ] {
         assert!(has_supported_archive_extension(name), "{name} should be an archive");
     }
-    // A bare compressed file (not a tar) is not a browsable archive.
-    assert!(!has_supported_archive_extension("photo.gz"));
-    assert!(!has_supported_archive_extension("data.zst"));
+    // A single compressed file browses too, as a folder holding the one file.
+    for name in ["notes.txt.gz", "data.zst", "a.bz2", "a.xz", "a.lz4", "a.br", "a.Z"] {
+        assert!(has_supported_archive_extension(name), "{name} should browse");
+    }
+}
+
+#[test]
+fn confirm_matches_each_single_compressed_files_magic() {
+    use crate::test_fixtures::compressed_fixture;
+    for name in [
+        "notes.txt.gz",
+        "notes.txt.bz2",
+        "notes.txt.xz",
+        "notes.txt.zst",
+        "notes.txt.lz4",
+        "notes.txt.br",
+        "notes.txt.Z",
+    ] {
+        let (_dir, real) = on_disk(name, compressed_fixture(name));
+        assert!(confirm_archive_boundary_at(&at(&real, "notes.txt")).is_some(), "{name}");
+        // The same name over bytes that aren't that format doesn't route.
+        let (_fake_dir, fake) = on_disk(name, b"plain text, definitely not compressed at all");
+        assert!(
+            confirm_archive_boundary_at(&at(&fake, "notes.txt")).is_none(),
+            "{name} mislabeled"
+        );
+    }
+    // A tar's codec magic doesn't stand in for another single-file codec's.
+    let (_dir, swapped) = on_disk("notes.txt.xz", compressed_fixture("notes.txt.gz"));
+    assert!(confirm_archive_boundary_at(&at(&swapped, "notes.txt")).is_none());
+}
+
+#[test]
+fn the_brotli_confirm_decodes_its_prefix() {
+    // Brotli has no signature, so the confirm decodes: a valid prefix (even cut
+    // short) passes, an empty file and garbage don't.
+    let real = crate::test_fixtures::compressed_fixture("notes.txt.br");
+    assert!(bytes_match_archive_magic(
+        ArchiveFormat::Compressed(Compression::Brotli),
+        real
+    ));
+    assert!(bytes_match_archive_magic(
+        ArchiveFormat::Compressed(Compression::Brotli),
+        &real[..real.len() / 2]
+    ));
+    assert!(!bytes_match_archive_magic(
+        ArchiveFormat::Compressed(Compression::Brotli),
+        &[]
+    ));
+    assert!(!bytes_match_archive_magic(
+        ArchiveFormat::Compressed(Compression::Brotli),
+        b"#!/bin/sh\necho this is a shell script\n"
+    ));
 }
 
 #[test]
@@ -132,6 +182,68 @@ fn confirm_matches_per_format_magic() {
     // 7z magic.
     let (_sevenz_dir, sevenz) = on_disk("real.7z", &[0x37, 0x7a, 0xbc, 0xaf, 0x27, 0x1c, 0x00]);
     assert!(confirm_archive_boundary_at(&at(&sevenz, "x")).is_some());
+}
+
+#[test]
+fn an_lzh_confirms_by_its_member_header_at_every_level() {
+    use crate::test_fixtures::{LhaFixtureMember, lha_archive, lha_fixture};
+    for level in 0..=3 {
+        let bytes = lha_archive(level, &[LhaFixtureMember::file("a.txt", b"abc", "-lh5-")]);
+        let (_dir, lzh) = on_disk("real.lzh", &bytes);
+        assert!(
+            confirm_archive_boundary_at(&at(&lzh, "a.txt")).is_some(),
+            "level {level}"
+        );
+    }
+    let (_dir, lha) = on_disk("real.LHA", lha_fixture("header0"));
+    assert!(confirm_archive_boundary_at(&at(&lha, "file1")).is_some());
+    // A mislabeled file isn't routed.
+    let (_dir, fake) = on_disk("fake.lzh", b"plain text that only looks like an archive by name");
+    assert!(confirm_archive_boundary_at(&at(&fake, "x")).is_none());
+}
+
+#[test]
+fn a_cab_confirms_by_its_header_and_a_mislabeled_one_doesnt() {
+    use crate::test_fixtures::cab_fixture;
+    for fixture in ["1", "2", "3", "gcab-mszip"] {
+        let (_dir, cab) = on_disk("real.cab", cab_fixture(fixture));
+        assert!(confirm_archive_boundary_at(&at(&cab, "x")).is_some(), "{fixture}");
+    }
+    let (_dir, upper) = on_disk("SETUP.CAB", cab_fixture("1"));
+    assert!(confirm_archive_boundary_at(&at(&upper, "x")).is_some());
+    let (_dir, fake) = on_disk("fake.cab", b"plain text that only looks like an archive by name");
+    assert!(confirm_archive_boundary_at(&at(&fake, "x")).is_none());
+}
+
+#[test]
+fn an_lz4_brotli_or_compress_tar_confirms_by_its_streams_magic() {
+    use crate::test_fixtures::compressed_tar_fixture;
+    for (name, codec) in [
+        ("sample.tar.lz4", TarCodec::Lz4),
+        ("sample.tar.br", TarCodec::Brotli),
+        ("sample.tar.Z", TarCodec::Lzw),
+    ] {
+        let bytes = compressed_tar_fixture(name);
+        let header = &bytes[..bytes.len().min(ARCHIVE_MAGIC_PREFIX_LEN)];
+        assert!(bytes_match_archive_magic(ArchiveFormat::Tar(codec), header), "{name}");
+        // The same check as the single file with that compression.
+        let single = ArchiveFormat::Compressed(codec.compression().expect("compressed"));
+        assert!(bytes_match_archive_magic(single, header), "{name}");
+        assert!(
+            !bytes_match_archive_magic(ArchiveFormat::Tar(codec), b"#!/bin/sh\necho not a tar\n"),
+            "{name}"
+        );
+
+        let (_dir, archive) = on_disk(name, bytes);
+        let (found, inner) = confirm_archive_boundary_at(&at(&archive, "docs/readme.txt")).expect(name);
+        assert_eq!(found, archive, "{name}");
+        assert_eq!(inner, relative("docs/readme.txt"), "{name}");
+    }
+    // An LZ4 frame isn't a `compress` stream, nor the other way round.
+    let lz4 = compressed_tar_fixture("sample.tar.lz4");
+    assert!(!bytes_match_archive_magic(ArchiveFormat::Tar(TarCodec::Lzw), lz4));
+    let lzw = compressed_tar_fixture("sample.tar.Z");
+    assert!(!bytes_match_archive_magic(ArchiveFormat::Tar(TarCodec::Lz4), lzw));
 }
 
 #[test]

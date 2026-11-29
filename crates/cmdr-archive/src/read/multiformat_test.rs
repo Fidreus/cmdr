@@ -117,7 +117,20 @@ fn compress(codec: TarCodec, plain: &[u8]) -> Vec<u8> {
             out
         }
         TarCodec::Zstd => zstd::encode_all(plain, 3).expect("zstd encode"),
+        TarCodec::Lz4 => {
+            let mut enc = lz4rip::frame::FrameEncoder::new(Vec::new());
+            enc.write_all(plain).expect("lz4 write");
+            enc.finish().expect("lz4 finish")
+        }
+        TarCodec::Brotli => compcol_encode(compcol::brotli::Encoder::new(), plain),
+        TarCodec::Lzw => compcol_encode(compcol::lzw::Encoder::new(), plain),
     }
+}
+
+fn compcol_encode(encoder: impl compcol::Encoder, plain: &[u8]) -> Vec<u8> {
+    let mut enc = compcol::io::EncoderWriter::new(Vec::new(), encoder);
+    enc.write_all(plain).expect("compcol write");
+    enc.finish().expect("compcol finish")
 }
 
 /// Parses a tar fixture (in the given codec), returning the index and the byte
@@ -209,6 +222,9 @@ async fn tar_each_codec_round_trips_a_file() {
         TarCodec::Bzip2,
         TarCodec::Xz,
         TarCodec::Zstd,
+        TarCodec::Lz4,
+        TarCodec::Brotli,
+        TarCodec::Lzw,
     ] {
         let (index, src) = parse_tar(
             codec,
@@ -285,7 +301,7 @@ fn crc32(bytes: &[u8]) -> u32 {
 /// An xz stream whose one block header names an LZMA2 dictionary of
 /// `dict_byte` (the xz property encoding: 40 is 4 GiB - 1), followed by a few
 /// bytes of nothing the decoder should ever reach.
-fn xz_naming_dictionary(dict_byte: u8) -> Vec<u8> {
+pub(super) fn xz_naming_dictionary(dict_byte: u8) -> Vec<u8> {
     let flags = [0x00, 0x01]; // CRC32 check
     let mut out = vec![0xfd, 0x37, 0x7a, 0x58, 0x5a, 0x00];
     out.extend(flags);

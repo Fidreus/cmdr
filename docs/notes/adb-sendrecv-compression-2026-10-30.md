@@ -37,7 +37,7 @@ faster on compressible data but costs about 25% pulling photos, and brotli costs
 - Cmdr's codec is now `lz4rip` (0.12.10), with pushes in its ratio profile, 2026-11-28. On 60 KB of Cmdr's own Rust
   source (linked, 64 KiB) it came to 26,817 bytes against `lz4_flex`'s 28,396 and `liblz4`'s 27,497 (`lz4` 1.11.1 CLI);
   across larger compressible inputs on an M3 Max it was 4–10% smaller than `lz4_flex` and compressed 1–14% slower.
-  `liblz4` reads its frames back byte for byte. Timed on the phone below: no measurable change.
+  `liblz4` reads its frames back byte for byte. Timed on the phone below: a tie for pushes once the Mac is calm.
 
 ## `lz4_flex` to `lz4rip` on the phone, 2026-11-28
 
@@ -64,3 +64,17 @@ speed, while the slower encode costs about 0.15 s, and the push compresses inlin
 switch more likely costs compressible pushes a few percent than saves them (the paired 0.91, with the quietest six
 rounds alone reversing it: 232 against 214). Pull differences are noise: we decode at GB/s, and the uncompressed pulls
 swing just as much.
+
+### Pushes retimed on a quieter Mac, 2026-11-28
+
+Same phone, same tool and method, pushes only (pulls decode at GB/s, so the codec can't move them): 18 rounds at
+`1d109a1dd0` (`lz4rip`) and `816dc586e1^` (`lz4_flex`), 256 MB files, 1-minute load 8–17 for rounds 1–10 and 19–40 for
+11–18 (another agent's build). Compressible data is the same kind of tarball. Median MB/s (min–max):
+
+- **Compressible push**: `lz4_flex` 238 (160–293), `lz4rip` 235 (205–262), none 169 (114–187).
+- **Random push**: `lz4_flex` 180 (133–194), `lz4rip` 187 (36–198), none 181 (140–191).
+- **Paired** (`lz4rip` / `lz4_flex`): compressible 1.005 (slower in 9 of 18), random 1.02 (5 of 18). The nine rounds
+  under load 15 alone: compressible 1.02 (slower in 3), random 1.02 (slower in 1).
+
+Verdict: a tie, with `lz4rip` a hair ahead when the Mac is calm. The earlier paired 0.91 was the busy Mac, so the ratio
+profile stays. Overlapping the compression with the sending would help either codec more than the codec choice does.

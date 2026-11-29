@@ -42,13 +42,27 @@ uuid = { version = "1.29.3", features = ["v4"] }
 # rewrite carry a retained entry's extra fields verbatim, `ditto`'s `0x5855` included
 # (`src/mutation/DETAILS.md`). 9.5.1 is the floor: its raw copy keeps an encrypted
 # entry's flags, so a ZipCrypto entry kept through an edit still decrypts (#592).
-zip = { version = "9.8.0", default-features = false, features = ["deflate", "aes-crypto", "unreserved"] }
+# `deflate64`, `ppmd`, and `xz` decrypt those methods (7-Zip writes them encrypted),
+# all pure Rust: `ppmd-rust` and `lzma-rust2`, the decoders the plain path uses too.
+# No `zstd`: it's the C libzstd, so an encrypted zstd entry reads as `Unsupported`.
+zip = { version = "9.8.0", default-features = false, features = [
+  "deflate",
+  "deflate64",
+  "ppmd",
+  "xz",
+  "aes-crypto",
+  "unreserved",
+] }
 # The zip READ side: a sans-IO reader whose state machines (`ArchiveFsm` for the
 # central directory, `EntryFsm` per entry) request byte ranges and let the caller
 # supply them under any I/O model. We drive those fsms over our own
 # `ArchiveByteSource` rather than the `rc-zip-tokio` wrapper, whose only public
 # entry reader borrows its handle and decompresses on the async executor.
-rc-zip = { version = "5.4.1", features = ["deflate", "bzip2", "lzma", "zstd"] }
+# `deflate64` (method 9) is what Windows Explorer reportedly writes for big zips. `zstd` (method 93)
+# decodes through the pure-Rust `ruzstd` in our vendored copy, where upstream
+# pulls the C libzstd; `xz` (95) and `ppmd` (98, what 7-Zip and WinZip write) are
+# our additions over `lzma-rust2` and `ppmd-rust` (`vendor/rc-zip/CMDR-PATCH.md`).
+rc-zip = { version = "5.4.1", features = ["deflate", "deflate64", "bzip2", "lzma", "zstd", "xz", "ppmd"] }
 # The tar family and 7z, all pure-Rust and decode-only, driven as pull-model `Read`
 # decoders so a whole-file decompress streams in bounded chunks. `bzip2` defaults to
 # the pure-Rust `libbz2-rs-sys` backend; `ruzstd` is a pure-Rust zstd DECODER;
@@ -58,6 +72,28 @@ flate2 = "1"
 bzip2 = "0.6.1"
 ruzstd = "0.9.0"
 lzma-rust2 = "0.25.0"
+# The LZ4, brotli, and Unix `compress` codecs (`.lz4`, `.br`, `.Z`, and their
+# `.tar.*`), all pure-Rust and decode-only. `lz4rip` is the one LZ4 codec the app
+# ships (ADB and `smb2` use it too); its frame decoder reads concatenated frames as
+# one stream.
+# `brotli-decompressor` is Dropbox's decoder, already in the graph through
+# `brotli`; its window caps at 16 MiB by the format. `compcol` (`#![forbid(unsafe_code)]`,
+# no dependencies with these features) carries Unix `compress`'s LZW, whose table
+# caps at 65,536 codes. Its `lha` feature carries LZH's `-lh1-` to `-lh7-`, and
+# `lzx` and `quantum` a cabinet's LZX (window ≤ 2 MiB) and Quantum (≤ 2 MiB).
+lz4rip = "0.12.10"
+brotli-decompressor = "6.0.1"
+compcol = { version = "0.8.0", default-features = false, features = ["std", "lzw", "lha", "lzx", "quantum"] }
+# A cabinet's MSZIP: raw deflate per data block, with the 32 KiB history carried
+# from block to block. flate2 can preset that history only on a zlib backend, so
+# the inflate core flate2 already runs on (same version, no new crate) decodes
+# into one 32 KiB ring that every block's back-references reach into.
+miniz_oxide = "0.9.1"
+# LZH and cabinet names: Shift_JIS and Windows-1252 (`encoding_rs`) and CP437
+# (`oem_cp`), decoded best-effort the way rc-zip decodes a zip's. Both are
+# already in the graph through rc-zip, at these versions.
+encoding_rs = "0.8.44"
+oem_cp = "2.1.2"
 # 7z: metadata-only index, then per-block streaming. LZMA/LZMA2 decode is built in
 # (via `lzma-rust2`); `bzip2`/`deflate`/`ppmd` add the other common 7z codecs.
 # `aes256` decrypts a password-protected 7z. `compress` (the encoders) stays off
@@ -106,12 +142,17 @@ tempfile = "3"
 tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
 # Unique fixture paths under the system temp dir.
 uuid = { version = "1.29.3", features = ["v4"] }
-# The zstd ENCODER for `.tar.zst` fixtures (the shipped path decodes with the
-# pure-Rust `ruzstd`). Dev-only, so no C dependency reaches a shipped build.
+# The zstd ENCODER for `.tar.zst` and raw zstd-entry fixtures. It's the C libzstd,
+# so it stays dev-only: every shipped zstd decode (tar and zip) is `ruzstd`, and
+# `cargo tree -p cmdr-archive -e normal -i zstd-sys` finds nothing.
 zstd = "0.14"
 # The zip writer's `zstd` feature, so a fixture can carry a method-93 (zstd) entry
-# for rc-zip's zstd decoder. Test builds only; shipped builds keep the line above.
+# for rc-zip's zstd decoder. C libzstd too, so test builds only; shipped builds keep
+# the `zip` line above.
 zip = { version = "9.8.0", default-features = false, features = ["zstd"] }
+# The brotli ENCODER for in-memory `.tar.br` fixtures; `lzw` is the `.Z` one the
+# lib already links. Test builds only.
+compcol = { version = "0.8.0", default-features = false, features = ["std", "lzw", "lha", "lzx", "quantum", "brotli"] }
 # `CancellationToken`, for the cancelable-listing test. Same version and feature
 # shape as `cmdr-fs`'s, so no second copy enters the graph.
 tokio-util = { version = "0.7.18", default-features = false }

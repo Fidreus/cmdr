@@ -440,7 +440,10 @@ impl ArchiveVolume {
 
     /// Loads the index + byte source and opens a streaming reader for `path`.
     /// `offset` is the decompressed byte offset the returned stream starts at
-    /// (0 = the whole entry).
+    /// (0 = the whole entry). Streams at once, a copy's read as much as a
+    /// viewer's: an entry whose size the archive doesn't record exactly (a
+    /// single `.gz`) declares no length and reports its decode's progress
+    /// through the compressed bytes instead (`VolumeReadStream::stored_progress`).
     #[allow(
         clippy::type_complexity,
         reason = "mirrors the VolumeReadStream trait method's pinned-boxed-future return shape"
@@ -649,8 +652,32 @@ impl Volume for ArchiveVolume {
     /// A compressed tar or 7z is sequential-access (see
     /// [`Volume::extraction_is_sequential`] and [`ArchiveFormat::is_sequential`]);
     /// a plain `.tar` and a zip are random-access.
+    ///
+    /// A single compressed file is sequential too, but it holds ONE file, so its
+    /// per-entry read is already the one decode a one-pass extract would be.
+    /// Answering `false` sends a copy of its folder through the per-file pipe,
+    /// the one path that copies a file of unknown length (and measures it first
+    /// for a destination that needs the length: `transfer/volume/DETAILS.md` §
+    /// "A source of unknown length").
     fn extraction_is_sequential(&self, _path: &AppPath) -> bool {
-        self.format.is_sequential()
+        self.format.is_sequential() && !matches!(self.format, ArchiveFormat::Compressed(_))
+    }
+
+    /// The one file of a single compressed file whose format records no exact
+    /// size (`.gz`, `.bz2`, `.br`, `.Z`, a zstd or LZ4 frame without one), read
+    /// off the parsed index.
+    fn unknown_length_files<'a>(&'a self, path: &'a AppPath) -> Pin<Box<dyn Future<Output = usize> + Send + 'a>> {
+        Box::pin(async move {
+            if !matches!(self.format, ArchiveFormat::Compressed(_)) {
+                return 0;
+            }
+            match self.index().await {
+                Ok(index) => index.unknown_length_files(&self.inner_path(path)),
+                // The scan that just ran read this same index; one that can't be
+                // read now fails the copy's own open the same way.
+                Err(_) => 0,
+            }
+        })
     }
 
     fn scan_for_copy<'a>(
@@ -967,3 +994,15 @@ mod volume_apple_double_test;
 #[cfg(test)]
 #[path = "volume_runtime_test.rs"]
 mod volume_runtime_test;
+
+#[cfg(test)]
+#[path = "volume_compressed_test.rs"]
+mod volume_compressed_test;
+
+#[cfg(test)]
+#[path = "volume_lha_test.rs"]
+mod volume_lha_test;
+
+#[cfg(test)]
+#[path = "volume_cab_test.rs"]
+mod volume_cab_test;

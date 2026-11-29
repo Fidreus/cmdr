@@ -1582,6 +1582,8 @@ export const commands = {
       estimatedCompressedBytes?: CompressedSizeEstimate | null
       // Mirrors `ScanPreviewCompleteEvent::name_portability`.
       namePortability?: NamePortabilityTally | null
+      // Mirrors `ScanPreviewCompleteEvent::unknown_length_files`.
+      unknownLengthFiles?: number
     } | null>('check_scan_preview_status', { previewId }),
   /**
    *  In Stop mode, the operation pauses on conflict and waits for this call to
@@ -20643,6 +20645,12 @@ export type ScanPreviewCompleteEvent = {
    *  for a delete's or a compress's walk.
    */
   namePortability?: NamePortabilityTally | null
+  /**
+   *  Files whose length shows only at their end (a single `.gz`,
+   *  `Volume::unknown_length_files`), which `bytes_total` counts as nothing:
+   *  the dialog shows the size as a floor ("at least …") when there are any.
+   */
+  unknownLengthFiles?: number
 }
 
 // Error event for scan preview.
@@ -20762,6 +20770,8 @@ export type ScanPreviewTotals = {
   estimatedCompressedBytes?: CompressedSizeEstimate | null
   // Mirrors `ScanPreviewCompleteEvent::name_portability`.
   namePortability?: NamePortabilityTally | null
+  // Mirrors `ScanPreviewCompleteEvent::unknown_length_files`.
+  unknownLengthFiles?: number
 }
 
 // Progress event during scanning phase (emitted in dry-run mode).
@@ -22563,6 +22573,27 @@ export type SizeCoverage =
   // Some folder was never listed, so the real size is at least this.
   | 'lowerBound'
 
+/**
+ *  The sizes a transfer can tell while one of its files' length is unknown.
+ *  Rides on [`WriteProgressEvent::size_estimate`].
+ */
+export type SizeEstimate = {
+  // Bytes written so far, exact.
+  bytesWritten: number
+  /**
+   *  What the whole transfer will write: extrapolated from how far its files
+   *  of unknown length are through their compressed bytes, or counted by a
+   *  measuring pass. `None` while there's nothing to base it on yet (no byte
+   *  of such a file written).
+   */
+  bytesTotal: number | null
+  /**
+   *  Every file of unknown length has been read to its end, so `bytes_total`
+   *  is exact and the UI stops calling it an estimate.
+   */
+  exact: boolean
+}
+
 // One child with its size.
 export type SizedChild = {
   // Its name, for showing.
@@ -24173,6 +24204,13 @@ export type TransferTreeRow = {
   failed: number
   // Failed files only.
   failure: WriteOperationError | null
+  /**
+   *  A file whose length shows only at its end (a single `.gz`) and that
+   *  hasn't landed: `bytes_total` is `0` because nobody knows it, ❌ never
+   *  because it's empty, and `bytes_done` is what it has written so far.
+   *  Always `false` for a folder.
+   */
+  sizeUnknown: boolean
 }
 
 // One window of rows.
@@ -27781,6 +27819,15 @@ export type WriteProgressEvent = {
    *  its draining bar starts.
    */
   outgrewTotals?: boolean
+  /**
+   *  Set on a transfer that holds a file whose length shows only at its end
+   *  (a single `.gz`): `bytes_done` / `bytes_total` (the bar, the rate, and
+   *  the ETA) are then how far it is through its WORK, the compressed bytes
+   *  its decode has consumed, and this says what was WRITTEN, which is the
+   *  size to show. `None`, the ordinary case, means every length is known
+   *  and `bytes_done` is the bytes written.
+   */
+  sizeEstimate?: SizeEstimate | null
 }
 
 /**

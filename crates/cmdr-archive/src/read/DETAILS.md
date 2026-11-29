@@ -29,10 +29,11 @@ reasons that are both load-bearing here:
    whole `EntryFsm` loop on a `spawn_blocking` thread.
 
 `rc-zip` still owns everything hard: the EOCD/zip64 hunt, central-directory parsing, filename encoding detection, and
-the per-method decoders (deflate/bzip2/lzma/zstd via cargo features on `rc-zip`). `rc-zip` is vendored
-(`vendor/rc-zip/CMDR-PATCH.md`): it sits on `zstd` 0.14, and its zstd decoder reads an entry that fills its output
-buffer mid-read. A future remote source implements the same `ArchiveByteSource` trait — one uniform seam for local and
-remote — which is cleaner than `rc-zip-tokio`'s GAT `HasCursor` for our caching needs.
+the per-method decoders (deflate/deflate64/bzip2/lzma/zstd/xz/ppmd via cargo features on `rc-zip`). `rc-zip` is vendored
+(`vendor/rc-zip/CMDR-PATCH.md`): its zstd (method 93) decoder runs on the pure-Rust `ruzstd`, the tar path's decoder
+too, so no C libzstd ships; xz (95) and PPMd (98, what 7-Zip and WinZip write) are our additions, over `lzma-rust2`'s
+sans-IO `XzStream` and `ppmd-rust`'s `Ppmd8Decoder`. A remote source implements the same `ArchiveByteSource` trait — one
+uniform seam for local and remote — which is cleaner than `rc-zip-tokio`'s GAT `HasCursor` for our caching needs.
 
 ## The byte-source seam (`ArchiveByteSource`)
 
@@ -150,11 +151,24 @@ can claim anything and inflate to more; and **the xattrs one index holds** from 
 are dropped and logged, never an error.
 
 A further cap sits in a decoder, not the tree: **an xz block's LZMA2 dictionary** (`format::XZ_MEMORY_LIMIT_KIB`, 256
-MiB plus 1 MiB). The block header names the dictionary and `lzma-rust2` allocates and zeroes it up front, so 40 hostile
-bytes asked for 4 GiB of real memory. `XzReader::new_mem_limit` refuses before allocating with
-`io::ErrorKind::OutOfMemory`, which `From<io::Error>` types as `TooLarge`. The constant's doc carries why 256 MiB (4×
-the largest preset). 7z has no equivalent knob: `sevenz-rust2` hardcodes an unlimited decoder memory limit (verified on
-0.23.0, 2026-10-05).
+MiB plus 1 MiB). The block header names the dictionary (up to 4 GiB) and the decoder's window grows with the output up
+to it, so a small hostile stream decided how much real memory a read held. `XzReader::new_mem_limit` refuses before
+allocating with `io::ErrorKind::OutOfMemory`, which `From<io::Error>` types as `TooLarge`. A zip's xz entries get the
+same cap through the vendored `rc-zip` (`rc_zip::fsm::XZ_MEMORY_LIMIT_KIB`, asserted equal at compile time). The
+constant's doc carries why 256 MiB (4× the largest preset). **A zip's PPMd model** (method 98) needs no cap of ours: its
+8-bit header field tops out at 256 MiB, the xz dictionary's cap, and `7z -mmem=256m` writes exactly that, so a lower cap
+would refuse real archives. `ppmd-rust` allocates and zeroes the model up front, so a tiny entry can cost that much
+while it's read; a refused allocation is `OutOfMemory` and so `TooLarge` too. 7z has no equivalent knob: `sevenz-rust2`
+hardcodes an unlimited decoder memory limit (verified on 0.23.0, 2026-10-05).
+
+Every other stream codec's working memory is bounded by its format or its decoder, whatever the header claims (verified
+by reading each decoder's source, 2026-11-28): zstd's window caps at `ruzstd`'s default 128 MiB (`zstd -d`'s own default
+without `--long`; past it the frame fails as `TooLarge`), an LZ4 block at 4 MiB, brotli's window at 16 MiB
+(`brotli-decompressor` 6.0.1 refuses the large-window extension), Unix `compress`'s LZW table at 2^16 codes (`compcol`
+0.8.0), and deflate and bzip2 at their formats' fixed 32 KiB and 900 KB. A decompression bomb therefore costs CPU, never
+memory: output streams through the bounded channel below. The one decoder that holds its input is LZH's, capped per
+member (§ "LZH / LHA"). A cabinet's windows are bounded by its format and range-checked before a decoder exists (§
+"Cabinets").
 
 ## Zip Slip guarantee (`sanitize_entry_name`)
 
@@ -263,6 +277,12 @@ see below.)
   the same late path also catches an AES HMAC failure. No password on an encrypted entry ⇒ `Encrypted` (the
   needs-password signal). The `ArchiveError → VolumeError` mapping (both to typed
   `NeedsPassword { container: Archive, wrong_attempt }`) lives in `../../DETAILS.md`.
+- **The decrypt path decodes only the methods the `zip` crate is built with**: stored, deflate, deflate64, PPMd, and xz
+  (all pure Rust; no zstd: the `zip` crate's is the C libzstd, which never ships). Its xz has no dictionary cap
+  (`XzReader::new`), but the window grows with the output, so an encrypted entry's memory follows what it decodes to. It
+  reports any other method as an `Unsupported`-kind io error, which `map_decrypt_io_err` maps to `Unsupported` by the io
+  KIND, so an encrypted zstd entry is a typed "can't read this method", never an `Io` fault
+  (`encrypted_entry_of_a_method_the_decrypt_path_lacks_is_unsupported`).
 
 ## Filename encoding
 
@@ -305,7 +325,7 @@ file, parses on a miss); call it from `spawn_blocking`. No eviction policy here 
 
 ## tar and 7z (read-only, multi-format core)
 
-The read core serves three formats behind ONE tree + query surface. Only parsing and the per-entry read handle differ;
+The read core serves every format behind ONE tree + query surface. Only parsing and the per-entry read handle differ;
 the Zip Slip sanitizer (`name.rs`), the synthetic-tree builder and DoS caps (`index.rs`), the byte-source seam
 (`source.rs`), the cache, and `ArchiveEntryReader` are all format-agnostic.
 
@@ -321,24 +341,42 @@ the parsers and the index share. `EntryStore` (in `index.rs`) is the ONLY per-fo
 reader and, in `spawn_subtree_extract`, picks the one-pass producer, so `extract.rs` stays a format-free channel plus
 consumer. `sidecars.rs` never sees the store: `ArchiveIndex::read_sidecar` checks the claimed size
 (`LazySidecar::claimed_size_fits`), opens the entry, and hands the reader to `LazySidecar::read_capped`, which bounds
-the decoder's actual output. So `index → {raw, sidecars, extract, zip, tar, sevenz}`, each parser → `{raw, extract}`,
-and `sidecars → raw`. Why: `index.rs` used to be the vocabulary floor AND the dispatcher, so these five modules sat in
-one `module-cycles` tangle (#421). A parser or `sidecars` importing from `index` re-welds it.
+the decoder's actual output. So `index → {raw, sidecars, extract, zip, tar, sevenz, compressed, lha, cab}`, each parser
+→ `{raw, extract}`, and `sidecars → raw`. Why: `index.rs` used to be the vocabulary floor AND the dispatcher, so these
+five modules sat in one `module-cycles` tangle (#421). A parser or `sidecars` importing from `index` re-welds it.
 
 **Format detection (`format.rs`).** `format_for_name` is the single source of truth (both
 `has_supported_archive_extension` and the FE mirror defer to it). It matches by NAME SUFFIX, longest-first, so `.tar.gz`
-is a gzip tar (not the `.tar` its substring suggests, nor a bare `.gz` — a single compressed file with nothing to browse
-is deliberately NOT an archive). The boundary detector (`../boundary.rs`) then confirms with per-format magic
-(`bytes_match_archive_magic`): zip `PK`, gzip `1f 8b`, bzip2 `BZh`, xz `fd 37 7a 58 5a 00`, zstd `28 b5 2f fd`, 7z
-`37 7a bc af 27 1c`, and — the one that isn't at offset 0 — a plain tar's `ustar` at offset 257, so the confirm reads a
-512-byte prefix (`ARCHIVE_MAGIC_PREFIX_LEN`).
+is a gzip tar (not the `.tar` its substring suggests, nor a single compressed file named `x.tar`); a bare `.gz` is a
+single compressed file (§ "Single compressed files"). Every codec a single file has also wraps a tar (`TarCodec`: gzip,
+bzip2, xz, zstd, LZ4, brotli, `compress`), each with its short aliases.
 
-**Codecs — all pure-Rust, all pull-model `Read`, bounded memory (`format.rs::open_tar_decoder`).** gzip → `flate2`
-(`miniz_oxide`), bzip2 → `bzip2` (pure `libbz2-rs-sys` default, no C libbz2), xz → `lzma-rust2`'s `XzReader` (the pure
-streaming `.xz` reader `lzma-rs` lacks), zstd → `ruzstd`'s `StreamingDecoder`. Each handles concatenated members
-(`gzip -c a b`). tar parsing/streaming rides the `tar` crate over a `SourceReader` (a `Read`+`Seek` cursor on the byte
-source); 7z uses `sevenz-rust2`'s `ArchiveReader` (needs `Read`+`Seek`, hence `SourceReader`). LZMA/LZMA2 (the common 7z
-codec) is built into `sevenz-rust2`; `bzip2`/`deflate`/`ppmd` are feature-enabled.
+- **Decision: an alias is in only when a mainstream tool reads it the same way.** The aliases come from bsdtar's
+  `tar/creation_set.c` (`.tgz`, `.tbz`/`.tbz2`, `.txz`, `.tzst`, `.tZ`) and 7-Zip's handler registrations (`.tlz4` and
+  `.tbr` from the 7-Zip-zstd fork), verified 2026-11-28 against both sources' main branches. ❌ No `.taz`: bsdtar reads
+  it as gzip (and `.taZ` as `compress`), 7-Zip as `compress`, and the match is case-insensitive. `.tz` is `.tZ`
+  lowercased.
+
+The boundary detector (`../boundary.rs`) then confirms with per-format magic (`bytes_match_archive_magic`; a compressed
+tar takes its compression's check, the same one a single file takes): zip `PK`, gzip `1f 8b`, bzip2 `BZh`, xz
+`fd 37 7a 58 5a 00`, zstd `28 b5 2f fd`, LZ4 frame `04 22 4d 18`, Unix `compress` `1f 9d`, 7z `37 7a bc af 27 1c`, an
+LZH's method id (`-lh5-`) at offset 2 with its level's size field plausible (`lha_header::starts_an_lha_header`), a
+cabinet's `MSCF` with its zero `reserved1` and major version 1 (`cab_header::starts_a_cab_header`), and — the one that
+isn't at offset 0 — a plain tar's `ustar` at offset 257, so the confirm reads a 512-byte prefix
+(`ARCHIVE_MAGIC_PREFIX_LEN`). Brotli has no signature, so its confirm DECODES that prefix and accepts it unless the
+decoder calls the bytes invalid (running out of input is fine), capped at 64 KiB of output; a mislabeled `.br` fails
+within a few bytes.
+
+**Codecs — all pure-Rust, all pull-model `Read`, bounded memory (`format.rs::open_decoder`, which a compressed tar
+reaches through `open_tar_decoder`).** gzip → `flate2` (`miniz_oxide`), bzip2 → `bzip2` (pure `libbz2-rs-sys` default,
+no C libbz2), xz → `lzma-rust2`'s `XzReader` (the pure streaming `.xz` reader `lzma-rs` lacks), zstd → `ruzstd`'s
+`FrameDecoder` driven by `ZstdFrames`, LZ4 → `lz4rip`'s frame decoder, brotli → `brotli-decompressor`, `.Z` →
+`compcol`'s LZW (only its `lzw` feature). Each reads a concatenation whole, as its CLI does (`gzip -c a b`, xz streams,
+LZ4 frames); `ruzstd`'s own `StreamingDecoder` stops at its first frame, which is why `ZstdFrames` exists (it also skips
+skippable frames and checks each frame's content checksum). tar parsing/streaming rides the `tar` crate over a
+`SourceReader` (a `Read`+`Seek` cursor on the byte source); 7z uses `sevenz-rust2`'s `ArchiveReader` (needs
+`Read`+`Seek`, hence `SourceReader`). LZMA/LZMA2 (the common 7z codec) is built into `sevenz-rust2`;
+`bzip2`/`deflate`/`ppmd` are feature-enabled.
 
 **7z decryption (`aes256` on).** A per-archive password threads through `sevenz.rs`'s `parse` AND every re-open
 (`SevenZStore::open_read` → `stream_entry`, `stream_subtree`) — each takes `Option<&str>` and builds a `Password` (empty
@@ -356,8 +394,9 @@ cases (content + header, right/wrong/no password, plus a solid-block subtree ext
 
 **Access class — the sequential trap (`ArchiveFormat::is_sequential`, `Volume::extraction_is_sequential`).** A plain
 `.tar` is RANDOM-access: `TarStore` records each member's data offset, so `open_read` seeks and streams the member's
-exact bytes (no decompression). A COMPRESSED tar and 7z are SEQUENTIAL: there's no random access into the decoded
-stream.
+exact bytes (no decompression); a zip or LZH member is one byte range a read seeks to and decodes alone. A COMPRESSED
+tar, 7z, a cabinet (§ "Cabinets"), and a single compressed file (§ "Single compressed files") are SEQUENTIAL: there's no
+random access into the decoded stream.
 
 - **tar (compressed):** `open_read` prefix-decodes the whole stream from the start, matching entries by their sanitized
   name, and streams the target — O(prefix) per entry, bounded memory (data before the target is decoded and discarded).
@@ -368,10 +407,10 @@ stream.
 
 **One-pass subtree extract (`extract.rs`).** A per-entry `open_read` re-decodes the prefix, so extracting a whole
 subtree file-by-file would be O(n²). `ArchiveIndex::open_subtree_extract(inner_root, source)` decodes the stream ONCE
-instead: a `spawn_blocking` producer (`tar::stream_subtree` / `sevenz::stream_subtree`) drives a single decoder and, for
-each wanted FILE member in ARCHIVE order, emits a header frame then its data chunks through one bounded channel. The
-consumer (`SubtreeExtractReader`) pulls members with `next_member()` and drains each with `next_chunk()`. Details that
-make it correct and bounded:
+instead: a `spawn_blocking` producer (`tar::stream_subtree` / `sevenz::stream_subtree` / `cab::stream_subtree`, one
+decode per folder) drives a single decoder and, for each wanted FILE member in ARCHIVE order, emits a header frame then
+its data chunks through one bounded channel. The consumer (`SubtreeExtractReader`) pulls members with `next_member()`
+and drains each with `next_chunk()`. Details that make it correct and bounded:
 
 - **Files only, never directories.** The wanted set is computed from the parsed tree (files under `inner_root`, each as
   the `SubtreeMember` the producer sends: its tree size, so it matches `scan_for_copy` totals, and its tree date, so an
@@ -385,13 +424,162 @@ make it correct and bounded:
 - **Bounded memory + drop-cancel.** Same channel discipline as `ArchiveEntryReader`: `pump_chunks` bounds each chunk to
   `CHUNK_SIZE` and the channel to `CHANNEL_CAPACITY`, so peak memory is independent of the subtree size; dropping the
   reader closes the channel and the producer's next `send` fails, stopping the decode.
-- **Random-access formats yield nothing.** A zip / plain-tar store has no producer (the planner never routes it here —
-  it gates on `Volume::extraction_is_sequential`), so `spawn` drops the sink and the stream is empty.
+- **Random-access formats yield nothing.** A zip, plain-tar, or LZH store has no producer, nor has a single compressed
+  file's (the planner never routes them here: it gates on `Volume::extraction_is_sequential`), so `spawn` drops the sink
+  and the stream is empty.
 
 **Remote (SMB/MTP).** tar/7z fall out of the remote seams naturally: `SourceReader` reads over any `ArchiveByteSource`,
 including the parent-backed `VolumeByteSource`, so a remote tar/7z browses and extracts through the parent's ranged
 reads with no new code. A compressed-tar index parse streams the whole file once over `read_range`; a 7z header parse
 benefits from `TailCachedSource`. The plain-tar random-access path issues one `read_range` per member read.
+
+## Single compressed files (`compressed.rs`)
+
+A bare `notes.txt.gz` (or `.bz2`, `.xz`, `.zst`, `.lz4`, `.br`, `.Z`) is `ArchiveFormat::Compressed`: a read-only folder
+holding the one decompressed file, the way 7-Zip and Total Commander show it. Its "index" is what the stream records
+about its file, read without decoding, and the one entry still passes `sanitize_entry_name` and `build_tree`. The outer
+file's name and date come in as `OuterFile` (`ArchiveIndex::parse_named`; the cache passes them on every parse), because
+the bytes alone can't name the file. Sequential like a compressed tar, but with ONE member its `open_read` is already
+the single decode a one-pass extract would be, so the store has no one-pass producer and `ArchiveVolume` answers
+`extraction_is_sequential` `false`: a copy of the folder takes the per-file pipe, the one path that handles an unknown
+length.
+
+- **Decision: the name is gzip's FNAME when it's one clean component, else the outer name minus its suffix**
+  (`decompressed_name`: `notes.txt.gz` → `notes.txt`), else the outer name itself. Why FNAME first: it's the file's real
+  name when a `.gz` was renamed, and what 7-Zip shows and `gunzip -N` restores. A FNAME holding a `/` or `\` is refused
+  outright rather than sanitized into a nested path: gzip strips directories when it writes FNAME, so one that has any
+  is hostile or broken. Only gzip records a name. `.tgz`-style aliases are tars, never this.
+- **Decision: the date is gzip's MTIME when set (0 means none), else the outer file's**, as `gunzip` and `xz -d` give
+  their output the compressed file's date. No format records a mode, so `mode` is `None`.
+- **Decision: a size is listed only where the format records one, and promised only where it's exact.** xz: every
+  stream's index summed (`lzma_rust2::xz_uncompressed_size`, tail reads only, like `xz --list`), exact for the whole
+  file, so the read declares it. zstd and LZ4: the FIRST frame's content size when its header has one (`zstd` writes it
+  for a file, `lz4` only with `--content-size`), listed but never declared, since a concatenation (`cat a.zst b.zst`)
+  decodes to more. gzip: ISIZE is the LAST member's size mod 2^32, wrong past 4 GiB or for a multi-member file, so it's
+  not read at all and the size lists as unknown, the same as bzip2, brotli, and `.Z`, which record none. ❌ Never fill a
+  missing size with a guess (ISIZE, compressed size times a ratio): the listing shows `None` as unknown.
+- **Decision: a read with no exact size declares `Unknown` and reports its compressed progress; ❌ it never measures.**
+  The reader taps its `SourceReader`'s position (`reader.rs::StoredTap`), so `ArchiveEntryReader::stored_progress` says
+  how far the decode is through the compressed file, whose size the byte source knows, reaching its total at the clean
+  end. The copy engine decodes ONCE into a destination that takes an unknown length and bases the bar and the ETA on
+  that progress; only a destination that needs the length before it starts (MTP, WebDAV) gets a measuring pass, and the
+  engine runs it, with pause, cancel, and progress (`crates/cmdr-operations/src/transfer/volume/DETAILS.md` § "A source
+  of unknown length"). Why not here: a measure inside the archive ran with the bar at zero, beyond pause, and doubled
+  every copy's decode (and a remote parent's reads) whatever the destination. `ArchiveIndex::unknown_length_files` names
+  such a file off the index, for the copy's scan.
+- **Multi-member gzip, concatenated xz streams, zstd and LZ4 frames all decode whole**, like their CLIs (§ "Codecs").
+
+## LZH / LHA (`lha.rs`, `lha_header.rs`, `lha_codec.rs`)
+
+`.lzh` and `.lha` are `ArchiveFormat::Lha`, read-only. An LZH is a run of members, each a header followed by its stored
+bytes, ended by a zero byte.
+
+- **Our own sans-IO header parser** (`lha_header::parse_header`): handed the bytes at a header's start, it answers the
+  header, the end, or `NeedBytes(n)`, and never reads. Levels 0 to 3, with the extended headers a listing needs (file
+  and folder names, UTF-16 names, code page, Unix mode and mtime, Windows FILETIMEs, 64-bit sizes) and the integrity
+  checks each level has: the 8-bit sum (levels 0 and 1) and the header CRC16 (levels 2 and 3, the CRC record's own bytes
+  read as zero). Every size is checked against the buffer, and a header past `MAX_HEADER_LEN` (64 KiB) is refused before
+  it's buffered, as libarchive refuses one. Written from the public format notes with libarchive's reader as a
+  cross-check of field offsets; no code ported. Level 1's gotcha: its compressed size COUNTS the extended headers, so
+  the data starts after the chain and is that much shorter.
+- **Decision: random-access (`is_sequential` is `false`).** Every header records its member's stored length, so the walk
+  hops header to header without decoding, and a member is one contiguous byte range a read seeks straight to. So no
+  one-pass extract: the copy engine reads member by member, as for a zip. The walk reads headers through a 64 KiB window
+  (`HeaderWindow`), so a remote archive of small members costs one ranged read per window, not one per member (pinned by
+  `the_header_walk_reads_small_members_through_one_window`).
+- **Decoders: `compcol`'s `lha` feature, behind `lha_codec.rs` alone.** `-lh1-`, `-lh2-`, `-lh4-` to `-lh7-` decode;
+  `-lh0-` and LArc's `-lz4-` are stored. `-lh3-`, `-lh8-`, `-lzs-`, `-lz5-`, and any other id list but read as typed
+  `Unsupported` (compcol's `lzs` is Stac LZS and its `lz5` is Lizard, not LArc's). The streaming API fits with one cost:
+  compcol 0.8.0 buffers a member's whole COMPRESSED payload before decoding (the static-Huffman methods end only at a
+  block boundary), and `-lh1-` / `-lh2-` also build their whole output (verified by reading compcol's `lha` module
+  source, 2026-11-28). So `lha_codec::MAX_BUFFERED_BYTES` (256 MiB) caps what a member may make it hold, typed
+  `TooLarge` before a byte is read; output still reaches the pump in caller buffers, so the chunk channel stays bounded.
+  Every decoder gets the header's original size (`DecoderConfig::with_len`), which `-lh1-` and `-lh2-` need to know
+  where they end.
+- **Integrity: every read checks the member's length and CRC16 at its end** (`CheckedMember`), typed `Corrupt` through a
+  private error type downcast at the pump (`classify_read_error`), as compcol's own errors are downcast in
+  `lha_codec::classify`. ❌ Never by message.
+- **Names: decoded once the walk has seen every header**, so an archive's names read in one encoding (`NameDecoder`,
+  over the archive-wide choice in `name_encoding.rs`, which cabinets share): a UTF-16 name wins, then a recorded code
+  page (UTF-8, 932, 437, 1252), then UTF-8 if every remaining name is valid UTF-8, then Shift_JIS if every one decodes
+  cleanly as it (LHA was above all the Japanese archiver), else each header's OS default: CP437 for MS-DOS, OS/2, and
+  level 0, Windows-1252 otherwise. `0xFF` (the folder separator in level 1 to 3 folder headers, and a level 0/1 quirk in
+  names) becomes `/` BEFORE decoding, which is safe because `0xFF` is never part of a UTF-8 or Shift_JIS character,
+  while `\` is split only AFTER decoding, by the sanitizer, because it's a Shift_JIS trail byte (`表` is `95 5C`).
+  Tradeoff: a European name that happens to decode cleanly as Shift_JIS reads as kanji. Then every name passes
+  `sanitize_entry_name`.
+- **What a member records**: a link (Unix mode `S_IFLNK`) names its target after a `|` in its own name, which the
+  listing drops; mode is the low nine bits, `None` when no Unix mode was recorded (a DOS attribute byte isn't one); a
+  DOS time (levels 0 and 1 without a Unix extension) is the writer's wall clock, read like a zip's
+  (`zip_times::wall_clock_to_unix`).
+- **Broken archives**: bytes that aren't an LHA header at the start are `NotAnArchive`; a bad header later, a cut-off
+  header, or a checksum or CRC mismatch is `Corrupt` for the whole parse; a level past 3 is `Unsupported`. A member
+  whose data runs past the file's end is the last one: it lists, and its read fails `Corrupt`, so a cut-off download
+  still shows what it holds. Bytes after the zero end mark (libarchive's `withjunk` fixture) are ignored. A
+  self-extracting `.exe` LZH isn't routed (the boundary magic wants a method id at offset 2).
+
+## Cabinets (`cab.rs`, `cab_header.rs`, `cab_codec.rs`)
+
+`.cab` is `ArchiveFormat::Cab`, read-only. A cabinet is a header, its folders, its files, then each folder's data
+blocks. A FOLDER is the compression unit: its files are byte ranges (`uoffFolderStart`, `cbFile`) of the one stream its
+data blocks decode to.
+
+- **Our own sans-IO record parser** (`cab_header.rs`): each of CFHEADER, CFFOLDER, CFFILE, and the CFDATA header takes
+  the bytes at its start and answers the record or `NeedBytes(n)`, and never reads. Every length is checked against the
+  buffer; a file name past 256 bytes and a cabinet or disk name past 255 are refused before they're buffered; the
+  reserve areas (per cabinet, folder, and data block) are skipped by their recorded lengths. Written from Microsoft's
+  public Cabinet File Format spec (MS-CAB), with libarchive's reader as a cross-check of field offsets; no code ported,
+  and libmspack (LGPL) not read.
+- **Integrity: every data block's checksum is verified** when the writer recorded one (0 means none): the spec's
+  `CSUMCompute` over the data, then over the header's lengths and reserve seeded with that. A mismatch is `Corrupt`.
+- **Decision: sequential (`is_sequential` is `true`).** MSZIP's deflate history, LZX's, and Quantum's all carry from
+  block to block across a folder, so a file is reachable only by decoding its folder from the start, and the data blocks
+  record no index to seek by. Folders are independent, which the one-pass extract uses: it groups the wanted files by
+  folder, decodes each folder ONCE, and delivers its files in stream order (sorted by offset; a hostile cabinet whose
+  files overlap gets that folder decoded again from the start rather than a wrong range). Most cabinets have a single
+  folder, so this is the solid-7z shape.
+- **Decoders through one seam (`cab_codec.rs`)**, each folder's blocks fed in order:
+  - Stored: a block's bytes, which must equal its decoded length.
+  - MSZIP: `CK` plus a raw deflate stream per block, whose back-references reach into the previous blocks' output
+    (makecab's cabinets do; gcab's don't). flate2 can preset that 32 KiB history only on a zlib backend, so the block
+    decodes with `miniz_oxide`'s inflate core (flate2's own backend, same version) into one 32 KiB ring: a fresh decoder
+    per block, the ring (no non-wrapping flag) as its history. A block may not decode past its header's length, checked
+    as it goes, so a deflate bomb stops at 32 KiB.
+  - LZX: `compcol`'s CAB-profile decoder over the blocks joined, window from `typeCompress` (15 to 21 bits), E8
+    translation per the stream's first bit, a 16-bit realign per 32 KiB frame (verified by reading compcol 0.8.0's LZX
+    decoder source, 2026-11-28, and by libarchive's `lzx_e8` and `lzx_16bit` fixtures). Its framing needs the folder's
+    whole decoded length up front (the last frame ends there; a shorter length would cut it and translate its E8 calls
+    differently), so a read first hops the folder's data block headers (`Blocks::decoded_len`, a 4 KiB window, no data
+    read): one extra pass of small reads per LZX read, free locally, a few round trips remotely.
+  - Quantum: `compcol`'s decoder with the folder's window (10 to 21 bits), over each block followed by the `0xFF` a
+    Quantum frame ends on, which a cabinet leaves out (libmspack's `cabd` adds it the same way, per compcol's notes). It
+    records no length, so a reader takes only the bytes it needs.
+  - Anything else (a method past 3, a window out of range) lists, and its files read as typed `Unsupported`.
+- **Memory**: every window is bounded by the format (2 MiB for LZX and Quantum, 32 KiB for MSZIP) and range-checked by
+  the parser before a decoder is built, and a block's stored bytes by its 16-bit length. Nothing holds a folder.
+- **Multi-cabinet sets are out of scope.** A file marked continued from the previous cabinet (`0xFFFD`, `0xFFFF`) or to
+  the next (`0xFFFE`) lists with its size and reads as typed `Unsupported`, and so does every file of the first folder
+  when any file continues into it (its stream starts in the other cabinet). A file of the last folder that isn't itself
+  continued lies before the split and reads. A block that decodes to 0 bytes (a split block) ends what the folder holds
+  here. The one-pass extract refuses a wanted unreadable file before decoding anything, so a copy lands nothing rather
+  than a part.
+- **Names**: UTF-8 when `_A_NAME_IS_UTF` is set; else the cabinet's own code page, decided once (`name_encoding.rs`):
+  UTF-8 if every such name is, else Shift_JIS if every one decodes cleanly, else Windows-1252 (the ANSI code page
+  makecab wrote outside East Asia). `\` separates folders and is split by the sanitizer only after decoding, so a
+  Shift_JIS trail byte never cuts a name.
+- **What a file records**: a DOS date and time, the writer's wall clock, read like a zip's (`zip_times`; makecab writes
+  local time, gcab 1.6 writes UTC, so a gcab cabinet lists hours off outside UTC, as in 7-Zip); DOS attributes only, so
+  `mode` is `None`; no compressed size of its own (it's a range of its folder's stream), so 0.
+- **Broken cabinets**: fewer than four bytes or no `MSCF` is `NotAnArchive`; a major version other than 1 `Unsupported`;
+  a cut-off directory or a file naming a folder the cabinet lacks is `Corrupt` for the whole parse. A cut-off data
+  block, a checksum mismatch, a block of the wrong length, MSZIP without `CK` or with a deflate stream that doesn't
+  decode, and a file running past what its folder decodes to are `Corrupt` at the read, typed through a private
+  `DataFault` downcast at the pump (`cab_codec::classify`), never by message. A match into history the folder hasn't
+  produced yet reads the zeroed window in MSZIP and LZX, where libarchive refuses it (`lzx_invalid_history`): wrong
+  bytes for a broken cabinet, never memory outside the window.
+- **Remote parents**: the directory walk reads through a 64 KiB window (`source::ReadWindow`, shared with LZH), so a
+  remote cabinet's index is usually one ranged read (pinned by `a_remote_cabinets_directory_is_one_ranged_read`), and a
+  folder decode reads its blocks through a 64 KiB buffer.
 
 ## Testing
 
@@ -402,16 +590,50 @@ local header).
 
 `archive_test.rs` covers parse + listing, synthetic dirs, Zip Slip quarantine, zip cloaking, the depth-bomb quarantine,
 first-writer-wins file/dir collisions (both orders), the empty archive, a zip64 round-trip, encrypted/corrupt/not-an-
-archive typed errors, streaming (bounded chunks + decompression correctness + truncated-entry error), stored reads, a
-zstd (method 93) entry, concurrent reads, best-effort encoding, and cache hit/invalidation. `name.rs` and `index.rs`
-carry pure unit tests for the sanitizer (incl. the depth cap) and the tree builder (incl. the node-count cap and the
-collision orders).
+archive typed errors, streaming (bounded chunks + decompression correctness + truncated-entry error), stored reads,
+concurrent reads, best-effort encoding, and cache hit/invalidation. `zip_codec_test.rs` covers the methods past Deflate:
+zstd (method 93: a big entry, several frames, a stray trailing byte, a bounded-chunk RLE run, corrupt, truncated),
+Deflate64 (method 9) from a 7-Zip fixture (plain, encrypted, corrupt, truncated), and PPMd (98) and xz (95) from a 7-Zip
+fixture (three model orders and both restore methods, WinZip AES over each, corrupt, truncated, hostile PPMd properties,
+an xz dictionary past the cap, data after the xz stream), plus a PPMd model that fills and restarts across many input
+refills and a bounded-chunk zero run for each. `name.rs` and `index.rs` carry pure unit tests for the sanitizer (incl.
+the depth cap) and the tree builder (incl. the node-count cap and the collision orders).
 
 `multiformat_test.rs` builds tar and 7z fixtures in memory (dev-only encoders: `tar`/`flate2`/`bzip2` writers,
-`lzma-rust2`'s `XzWriter`, `zstd`, and `sevenz-rust2`'s `compress` feature — the shipped path stays decode-only) and
-covers the tar synthetic tree, a per-codec round-trip (plain/gzip/bzip2/xz/zstd), bounded-chunk streaming, the tar Zip
-Slip quarantine (a hostile `../evil.txt` injected as a raw ustar header), the symlink-extracts-to-nothing safety, and 7z
-browse + solid-block extract of a later member. It also pins the ONE-PASS extractor: a `CountingSource` (counts offset-0
-reads = decode passes) proves `open_subtree_extract` decodes a compressed tar / solid 7z subtree exactly once (not once
-per file), delivers only the subtree's files, and round-trips a later chunk-spanning member. `format.rs` unit-tests
-suffix detection and the sequential class.
+`lzma-rust2`'s `XzWriter`, `zstd`, `lz4rip`'s frame encoder, `compcol`'s brotli and LZW encoders, and `sevenz-rust2`'s
+`compress` feature — the shipped path stays decode-only) and covers the tar synthetic tree, a per-codec round-trip of a
+300 KB member (every `TarCodec`), bounded-chunk streaming, the tar Zip Slip quarantine (a hostile `../evil.txt` injected
+as a raw ustar header), the symlink-extracts-to-nothing safety, and 7z browse + solid-block extract of a later member.
+It also pins the ONE-PASS extractor: a `CountingSource` (counts offset-0 reads = decode passes) proves
+`open_subtree_extract` decodes a compressed tar / solid 7z subtree exactly once (not once per file), delivers only the
+subtree's files, and round-trips a later chunk-spanning member.
+
+`format_test.rs` decodes what the real CLIs wrote (`test-fixtures/compressed/`, provenance on
+`test_fixtures::COMPRESSED_NOTES`) through every codec, concatenations included, plus zstd's skippable frame, bad
+checksum, oversized window, and truncation. `tar_codecs_test.rs` does the same for `.tar.lz4`, `.tar.br`, and `.tar.Z`
+(`test-fixtures/compressed-tar/`, provenance on `test_fixtures::COMPRESSED_TAR_TOP`): the listing, member reads, the
+one-pass extract, an LZ4 tar whose frame boundary falls inside a member, and truncated, corrupt, and non-stream bytes
+failing typed. A truncation surfaces as `Corrupt` from LZ4 but `Io` from brotli and from the `tar` crate's skip (both
+reach the user as the same `VolumeError::IoError`). `compressed_test.rs` covers a single compressed file's name (FNAME,
+the outer-name fallback, hostile FNAMEs), date, listed versus declared size per format, the compressed progress of a
+read of unknown length, which files count as unknown length, the absent one-pass producer, bounded chunks for an 8 MiB
+bomb, and corrupt streams. Suffix detection and the sequential class are `cmdr_fs::archive_format`'s tests.
+
+`lha_test.rs` reads libarchive's LZH fixtures (`test-fixtures/lha/`, BSD-2, made by LHa for UNIX and a Windows LHA,
+provenance on `test_fixtures::lha_fixture`; `lsar`, `7z`, and libarchive's own expectations were the oracle) at every
+level and with `-lh5-` to `-lh7-`, Shift_JIS, UTF-16, and Latin-1 names, and libarchive's regression cases. Every method
+round-trips at every level through `test_fixtures::lha_archive`, our own writer over compcol's encoders (CRC computed by
+an independent bitwise CRC16), and the hostile cases fail typed: traversal names, bad checksums and CRCs, lying size
+fields, truncation at a header and in data, an unsupported method, a member past the buffer cap, and every prefix and
+single-byte flip of a small archive. `lha_header_test.rs` pins the parser's `NeedBytes` contract and the magic check;
+`../volume_lha_test.rs` drives the `Volume` trait on a local and a remote parent.
+
+`cab_test.rs` reads libarchive's cabinet fixtures (`test-fixtures/cab/`, BSD-2: makecab's stored, MSZIP, and LZX
+cabinets, plus its LZX, name, two-folder, multi-cabinet, and regression cases) and one gcab-made MSZIP cabinet (four
+blocks, a UTF-8 name), provenance on `test_fixtures::cab_fixture`; `7z x` CRCs and libarchive's own expectations were
+the oracle. `test_fixtures::cab_archive` writes what no tool does on demand (Quantum folders from compcol's test
+vectors, reserve areas, continuation flags, unknown methods, hostile blocks), with an independently written checksum. It
+pins the one-pass extract (one decode per folder, overlapping files), bounded chunks, every hostile case typed, and
+every prefix and byte flip of the makecab fixtures. `cab_header_test.rs` pins the parsers' `NeedBytes` contract, the
+name caps, the compression field, and the checksum; `../volume_cab_test.rs` drives the `Volume` trait (the one-pass
+extract included) on a local and a remote parent.
