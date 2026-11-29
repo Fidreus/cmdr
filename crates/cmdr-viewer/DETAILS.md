@@ -98,6 +98,8 @@ one host: the desktop app (`apps/desktop/src-tauri/src/file_viewer/`) and the br
   host both serve through it.
 - **`worker.rs`**: every background job starts there (`spawn` returns a `Job` to `join`; `after(delay, job)`). Natively
   one OS thread per job, as before: the jobs block on file reads, and one slow mount must not starve the rest.
+  `both(a, b)` (native only) is the fork-join for one call's CPU work over two halves, on a scoped thread: a compare's
+  two sides.
 - **`bridge.rs`**: every `block_on` and fire-and-forget future the core needs (the volume reads and the reader's close).
   Callers are blocking threads, never async tasks.
 
@@ -747,10 +749,16 @@ is binary. Native only (`#[cfg(not(target_family = "wasm"))]`): a desktop window
   viewer decodes it (per-side encoding sniff, BOM stripped), split into lines that keep their `LineEnding`. No empty
   line follows a final break; a lone `\r` is text. Two caps per side, 50 MiB and 1,000,000 lines; the size cap is
   checked for BOTH sides before either is read, the line cap after the split. Over either, `TooLargeForText` (with the
-  numbers), and the window offers the byte scan.
+  numbers), and the window offers the byte scan. The sides are READ in turn (the window's bar fills one side, then the
+  other) and DECODED at once (`worker::both`). Valid UTF-8 becomes the text in place, no second copy; a side holds its
+  text plus one `u32` per line (where it ends, break included; the break is read back from the text).
 - `diff.rs`: the only file that names `similar`, behind our own `Op`. Lines are keyed by our code (spaces and tabs
   dropped under "ignore whitespace"; CRLF and LF one key under "ignore line endings", a missing final break always its
-  own) and interned to `u32`s. Patience, under a 5 s deadline read through `cmdr_fs::rt`.
+  own). The common head and tail are matched key by key and never hashed; the lines between are hashed on both sides at
+  once (SipHash, randomly keyed per diff) and interned to dense `u32` ids (a hash chain keeps a collision exact).
+  Patience anchors are ids once on each side, found by counting into arrays and taking the longest increasing
+  subsequence; each gap between anchors goes to `similar`'s Myers through the compacting hook its own patience uses,
+  under a 5 s deadline read through `cmdr_fs::rt`. Timings at the caps: `docs/notes/performance/compare-diff-speed.md`.
 - `layout.rs`: ops to rows. A replace pairs 1:1 as `Changed`, the rest `Removed` / `Added` against a filler; adjacent
   removed + added runs merge into a replace first. An unchanged run longer than `2 * 3 + 1` lines folds to one row,
   keeping three context lines next to each change (none before line 0 or after the last line). A line over 20,000 UTF-16
@@ -770,6 +778,15 @@ is binary. Native only (`#[cfg(not(target_family = "wasm"))]`): a desktop window
 registry, the stall watch, and the window-closed abandon already speak, so a compare window closes exactly like a viewer
 window (`close_session_for_window` → `close_session` → `close_compare`). Each side clears the pull progress before it
 opens, so the window's bar restarts at zero for the right side.
+
+**Decision**: our own patience anchor step, not `similar`'s `Algorithm::Patience`. **Why**: it hashes every line again
+and runs Myers over the unique lines, which at 1,000,000 lines cost 0.5–1.9 s and, on a moved block, chose the longer
+block as moved (800,000 changed lines where 200,000 is right). Counting dense ids and a longest increasing subsequence
+is O(n log n) whatever the edit. `similar` still does what it's good at: Myers in each gap, the deadline, compaction.
+
+**Decision**: a line's uniqueness is counted between the common head and tail, not over the whole file. **Why**: it lets
+an identical or edge-edited pair skip hashing entirely (identical 1,000,000-line files key in ~25 ms). A line repeated
+only in the head or tail can then anchor in the middle, where it really is once on each side.
 
 **Decision**: fold ids are the first left line a fold hides. **Why**: unique, stable while the diff is, and a fold next
 to an unchanged region keeps its id when an `ignore_*` toggle re-diffs elsewhere.

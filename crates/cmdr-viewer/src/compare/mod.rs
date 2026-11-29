@@ -24,6 +24,8 @@ mod text;
 mod types;
 
 #[cfg(test)]
+mod bench;
+#[cfg(test)]
 mod bytes_test;
 #[cfg(test)]
 mod diff_test;

@@ -21,7 +21,7 @@ use super::bytes::byte_verdict;
 use super::diff::{LineKeyOptions, Op, diff_lines};
 use super::layout::Layout;
 use super::open::{OpenedSide, open_side};
-use super::text::{TextSide, check_size, read_side};
+use super::text::{ReadSide, TextSide, check_size, decode_pair, read_bytes};
 use super::{
     COMPARE_BYTES_MAX, CompareError, CompareFileInfo, CompareKind, CompareLayout, CompareMode, CompareOpenResult,
     CompareProgress, CompareRowsChunk, CompareSide, CompareView,
@@ -406,8 +406,10 @@ fn text_compare(
     // Both caps before either side is read: a refusal shouldn't cost a 50 MiB read first.
     check_size(CompareSide::Left, left.opened.total_bytes)?;
     check_size(CompareSide::Right, right.opened.total_bytes)?;
-    let left_text = read_text(CompareSide::Left, &left.opened, open, watch)?;
-    let right_text = read_text(CompareSide::Right, &right.opened, open, watch)?;
+    // Read in turn, so the window's bar fills for one side and then the other; decoded at once.
+    let left_bytes = read_text(CompareSide::Left, &left.opened, open, watch)?;
+    let right_bytes = read_text(CompareSide::Right, &right.opened, open, watch)?;
+    let (left_text, right_text) = decode_pair(left_bytes, right_bytes)?;
     watch.record(CompareProgress::Diffing);
     let ops = Arc::new(diff_lines(&left_text, &right_text, keys_of(view)));
     if open.abandoned_error().is_some() {
@@ -445,19 +447,24 @@ fn read_text(
     opened: &OpenedFile,
     open: &PendingOpen,
     watch: &CompareOpenWatch,
-) -> Result<TextSide, CompareError> {
+) -> Result<ReadSide, CompareError> {
     let bytes_total = opened.total_bytes;
     watch.record(CompareProgress::Reading {
         side,
         bytes_done: 0,
         bytes_total,
     });
-    read_side(opened, side, &|| open.abandoned_error().is_some(), &mut |bytes_done| {
+    let bytes = read_bytes(opened, side, &|| open.abandoned_error().is_some(), &mut |bytes_done| {
         watch.record(CompareProgress::Reading {
             side,
             bytes_done,
             bytes_total,
         });
+    })?;
+    Ok(ReadSide {
+        side,
+        size: bytes_total,
+        bytes,
     })
 }
 

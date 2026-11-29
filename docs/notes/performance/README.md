@@ -260,6 +260,10 @@ Items that don't move the targets, each tracked in its own issue:
 
 Newest first.
 
+- `compare-diff-speed.md`: Compare by content at its caps (1,000,000 lines a side): where an open's 1.4–2.7 s went (a
+  decode copy, an unsized SipHash map, `similar`'s patience re-hashing every line), the read, keying, and patience
+  rework that brings realistic edits to ~0.2–0.5 s and the peak heap from ~230–310 to ~135–170 MiB, and the bench that
+  measures it.
 - `local-check-lanes-2026-11-05.md`: not the app but our own tooling: why `clippy`, `svelte-tests-related`, and the two
   type-aware ESLint lanes cost ~42 machine-hours of local `pnpm check` in 14 days (the vitest setup file's import
   closure, a per-component type-checker rebuild, clippy's fix pass), with seven ranked cuts and the measured results of
