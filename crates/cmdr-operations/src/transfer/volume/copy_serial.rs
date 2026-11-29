@@ -180,6 +180,9 @@ pub(super) async fn drive_transfer_serial(ctx: SerialCopy<'_>) -> SerialOutcome 
     let copied_paths_for_closure = Arc::clone(&copied_paths);
     let created_dirs_for_closure = Arc::clone(&created_dirs);
     let source_hints_arc: Arc<HashMap<AppPathBuf, SourceHint>> = Arc::new(std::mem::take(&mut source_hints));
+    // Several selected FILES of one sequential archive read from one decode
+    // pass (each still runs as its own source below); `None` otherwise.
+    let batch = super::sequential_batch::SequentialBatch::for_sources(&source_volume, source_paths, &source_hints_arc);
 
     let outcome = drive_transfer_serial_async(
         &*events,
@@ -232,9 +235,11 @@ pub(super) async fn drive_transfer_serial(ctx: SerialCopy<'_>) -> SerialOutcome 
             let file_window = file_window.clone();
             let displaced = Arc::clone(&displaced);
             let links = Arc::clone(&links);
+            let batch = batch.clone();
             move |ctx: TransferContext<'_, AppPath>| -> TransferFut<'_> {
                 let displaced = Arc::clone(&displaced);
                 let links = Arc::clone(&links);
+                let batch = batch.clone();
                 let op_probe_serial = op_probe_serial.clone();
                 let file_window = file_window.clone();
                 let serial_source_index = Arc::clone(&serial_source_index);
@@ -350,6 +355,7 @@ pub(super) async fn drive_transfer_serial(ctx: SerialCopy<'_>) -> SerialOutcome 
                         }),
                         locked: None,
                         links: Some(&links),
+                        batch: batch.as_deref(),
                     };
 
                     let staging = super::strategy::staging_for(&replaces, landing);

@@ -212,6 +212,64 @@ async fn a_solid_folder_copy_decodes_its_group_once() {
     }
 }
 
+/// Several FILES picked out of a solid group (a multi-file selection, not a
+/// folder) read through one pass decode the group once: every packed byte up to
+/// the last wanted member is read once, where reading each file alone re-decodes
+/// the group's prefix per file.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_batch_of_solid_files_decodes_their_group_once_where_single_reads_repeat_its_prefix() {
+    let bytes = fixture_bytes("cmdr5_solid.rar");
+    let (_, parsed) = super::parse_in(&BytesSource::new(bytes.clone()), "", &TimeZone::UTC, None).expect("parse");
+    let files: Vec<&Entry> = parsed.entries().iter().filter(|e| e.kind == Kind::File).collect();
+    assert!(files.len() >= 4, "a group worth batching");
+    let wanted: Vec<&str> = files.iter().map(|e| e.name.as_str()).collect();
+    let packed: u64 = files.iter().map(|e| e.packed_size).sum();
+    let recording = Arc::new(Recording::new(bytes));
+    let source: Arc<dyn ArchiveByteSource> = Arc::clone(&recording) as _;
+    let index = index_over(&source);
+    let read_bytes = |recording: &Recording| recording.ranges().iter().map(|r| r.end - r.start).sum::<u64>();
+
+    recording.clear();
+    let mut extract = index.open_members_extract(&wanted, Arc::clone(&source), None, &Runtime::current());
+    let mut served = 0;
+    while let Some(member) = extract.next_member().await.expect("member") {
+        let mut out = Vec::new();
+        while let Some(chunk) = extract.next_chunk().await.expect("chunk") {
+            out.extend_from_slice(&chunk);
+        }
+        assert_eq!(sha256_hex(&out), golden_sha("cmdr5_solid.rar", &member.inner_path));
+        served += 1;
+    }
+    assert_eq!(served, wanted.len());
+    assert_eq!(read_bytes(&recording), packed, "one pass: each packed byte read once");
+    // A decode starts at its group's first member, so a group's decodes are the
+    // reads of that member's first byte.
+    assert_eq!(group_decodes(&recording, &files), 1, "one decode of the group");
+
+    recording.clear();
+    for name in &wanted {
+        let mut reader = index
+            .open_read(name, Arc::clone(&source), None, &Runtime::current())
+            .expect("open");
+        while let Some(chunk) = reader.next_chunk().await {
+            chunk.expect("chunk");
+        }
+    }
+    let members_in_group = files.iter().filter(|e| e.group_start == files[0].group_start).count();
+    assert_eq!(
+        group_decodes(&recording, &files),
+        members_in_group,
+        "one by one, every member of the group decodes it from its start again"
+    );
+    assert!(read_bytes(&recording) > packed);
+}
+
+/// How many decodes started at `files[0]`, its group's first member.
+fn group_decodes(recording: &Recording, files: &[&Entry]) -> usize {
+    let start = files[0].segments[0].offset;
+    recording.ranges().iter().filter(|r| r.start == start).count()
+}
+
 /// A folder copy of one member near a solid group's END decodes through it and
 /// stops: nothing past it is read.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]

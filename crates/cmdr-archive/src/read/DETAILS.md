@@ -426,14 +426,18 @@ random access into the decoded stream.
   (`sevenz::entry_address`); a name match would serve the first duplicate.
 
 **One-pass subtree extract (`extract.rs`).** A per-entry `open_read` re-decodes the prefix, so extracting a whole
-subtree file-by-file would be O(n²). `ArchiveIndex::open_subtree_extract(inner_root, source)` decodes the stream ONCE
-instead: a `spawn_blocking` producer (`tar::stream_subtree` / `sevenz::stream_subtree` / `cab::stream_subtree`, one
-decode per folder) drives a single decoder and, for each wanted FILE member in ARCHIVE order, emits a header frame then
-its data chunks through one bounded channel. The consumer (`SubtreeExtractReader`) pulls members with `next_member()`
-and drains each with `next_chunk()`. Details that make it correct and bounded:
+subtree file-by-file would be O(n²). `ArchiveIndex::open_members_extract(roots, source)` (any mix of files and folders;
+`open_subtree_extract` is its one-root case) decodes the stream ONCE instead: a `spawn_blocking` producer
+(`tar::stream_subtree` / `sevenz::stream_subtree` / `cab::stream_subtree`, one decode per folder) drives a single
+decoder and, for each wanted FILE member in ARCHIVE order, emits a header frame then its data chunks through one bounded
+channel. The consumer (`SubtreeExtractReader`) pulls members with `next_member()` and drains each with `next_chunk()`.
+Details that make it correct and bounded:
 
-- **Files only, never directories.** The wanted set is computed from the parsed tree (files under `inner_root`, each as
-  the `SubtreeMember` the producer sends: its tree size, so it matches `scan_for_copy` totals, and its tree date, so an
+- **Exact lengths only.** A one-pass write declares each member's length before its bytes, so a request naming a file
+  the tree can't size (a RAR entry of unknown size, a `.gz`'s one file) fails `Unsupported` before any producer runs
+  (`SubtreeExtractReader::failed`), ❌ never skipping it; such a file reads alone through `open_read`.
+- **Files only, never directories.** The wanted set is computed from the parsed tree (files under the roots, each as the
+  `SubtreeMember` the producer sends: its tree size, so it matches `scan_for_copy` totals, and its tree date, so an
   extracted file keeps it). Directories — synthetic ones with no archive entry, and empty explicit ones — carry no
   bytes, so the copy engine creates the destination folders from the tree and reserves the one decode pass for
   byte-carrying entries (see the copy planner in `crates/cmdr-operations/src/transfer/volume/DETAILS.md` § "One-pass

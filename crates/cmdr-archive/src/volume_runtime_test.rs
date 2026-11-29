@@ -132,7 +132,7 @@ fn a_tar_gz_subtree_extract_decodes_on_the_hosts_runtime() {
         let volume = ArchiveVolume::new_at(parent, tgz.clone(), ArchiveFormat::Tar(crate::TarCodec::Gzip), host);
         poll_to_completion(async {
             let mut extract = volume
-                .open_sequential_extract(&at(&tgz, "docs"))
+                .open_sequential_extract(&[at(&tgz, "docs")])
                 .await
                 .expect("open the extract");
             extract.next_file().await.expect("next_file").expect("the one member");

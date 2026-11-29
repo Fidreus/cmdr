@@ -231,9 +231,10 @@ its source, 2026-11-28). It picks the decoder, sizes what it may allocate, drive
   Cmdr's `inspect_file` (up to 200 paths a call, each extracted alone, so O(prefix) per member of a solid group). Its
   runner bounds how many start (4 paths at once, 5 s each, 20 s a call), but an abandoned path still decodes its whole
   prefix: `file_viewer/materialize.rs` checks its cancel flag between chunks, and a prefix sends none. Media tags,
-  `cmdr-about`'s sniff, and icons read local files through `std::fs` and never reach a member (audited 2026-11-28). A
-  batch through one pass needs a "these members" extract on the volume, the same one a multi-FILE selection copy needs;
-  both are a follow-up.
+  `cmdr-about`'s sniff, and icons read local files through `std::fs` and never reach a member (audited 2026-11-28). The
+  "these members" extract exists now (`Volume::open_sequential_extract` over any set of paths, which a multi-FILE
+  selection copy rides: `crates/cmdr-operations/src/transfer/volume/DETAILS.md` § "One-pass sequential extract");
+  routing `inspect_file`'s batches through it is a follow-up.
 - **Cost**: a single read of a solid member is O(its group's prefix) by nature, which is why `is_sequential` is true for
   every RAR. Decoder state isn't cached across reads.
 

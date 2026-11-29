@@ -596,25 +596,26 @@ impl Volume for ArchiveVolume {
         self.open_stream(path, offset)
     }
 
-    /// Opens the one-pass subtree extractor for a compressed tar / solid 7z, so a
-    /// bulk extract decodes the stream ONCE instead of once per file. Parses the
-    /// index (cached) and opens a byte source, then hands both to
-    /// [`ArchiveIndex::open_subtree_extract`]. The returned
-    /// [`ArchiveSequentialExtract`] yields the subtree's files in archive order.
+    /// Opens the one-pass extractor over `paths` (files and folders) for a
+    /// compressed tar, 7z, cab, or RAR, so a bulk extract decodes the stream ONCE
+    /// instead of once per file. Parses the index (cached) and opens a byte
+    /// source, then hands both to [`ArchiveIndex::open_members_extract`]. The
+    /// returned [`ArchiveSequentialExtract`] yields the files in archive order.
     fn open_sequential_extract<'a>(
         &'a self,
-        path: &'a AppPath,
+        paths: &'a [AppPathBuf],
     ) -> Pin<Box<dyn Future<Output = Result<Box<dyn SequentialExtract>, VolumeError>> + Send + 'a>> {
-        let inner = self.inner_path(path);
+        let inner: Vec<String> = paths.iter().map(|path| self.inner_path(path)).collect();
         let archive_path = self.archive_path.clone();
         Box::pin(async move {
             let (index, source) = self.load().await?;
-            // Sequential extract serves compressed tar / solid 7z only (a random-
-            // access zip never routes here). A content-encrypted 7z is decryptable,
-            // so the per-archive password is threaded; a plaintext tar ignores it.
+            // A random-access zip never routes here. A content-encrypted 7z or
+            // RAR is decryptable, so the per-archive password is threaded; a
+            // plaintext tar ignores it.
             let password = self.password_snapshot();
-            let reader = index.open_subtree_extract(
-                &inner,
+            let roots: Vec<&str> = inner.iter().map(String::as_str).collect();
+            let reader = index.open_members_extract(
+                &roots,
                 source,
                 password.as_deref().map(String::as_str),
                 &self.host.runtime(),

@@ -843,7 +843,7 @@ async fn a_sequential_extract_member_stream_reports_the_member_date() {
     );
 
     let mut extract = volume
-        .open_sequential_extract(&at(volume.root(), "docs"))
+        .open_sequential_extract(&[at(volume.root(), "docs")])
         .await
         .expect("open the extract");
     extract.next_file().await.expect("next_file").expect("the one member");

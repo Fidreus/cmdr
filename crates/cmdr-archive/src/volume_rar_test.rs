@@ -43,7 +43,7 @@ async fn read_all(volume: &ArchiveVolume, inner: &str) -> Result<Vec<u8>, Volume
 /// The one-pass extract of `inner`, as `(member path, content)` in archive order.
 async fn extract_all(volume: &ArchiveVolume, inner: &str) -> Vec<(String, Vec<u8>)> {
     let mut extract = volume
-        .open_sequential_extract(&at(volume.root(), inner))
+        .open_sequential_extract(&[at(volume.root(), inner)])
         .await
         .expect("open the extract");
     let mut out = Vec::new();

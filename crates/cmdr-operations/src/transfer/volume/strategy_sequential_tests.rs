@@ -694,11 +694,11 @@ impl Volume for DropsAMember {
 
     fn open_sequential_extract<'a>(
         &'a self,
-        path: &'a AppPath,
+        paths: &'a [app_path::AppPathBuf],
     ) -> Pin<Box<dyn Future<Output = Result<Box<dyn cmdr_fs::volume::SequentialExtract>, VolumeError>> + Send + 'a>>
     {
         Box::pin(async move {
-            let inner = self.inner.open_sequential_extract(path).await?;
+            let inner = self.inner.open_sequential_extract(paths).await?;
             Ok(Box::new(DroppingExtract {
                 inner,
                 dropped: self.dropped,

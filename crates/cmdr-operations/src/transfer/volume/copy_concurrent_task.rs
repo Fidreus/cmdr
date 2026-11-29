@@ -234,6 +234,8 @@ pub(super) async fn run_copy_task(task: CopyTask) -> Result<CopyTaskEnd, Box<Cop
         probe: merge_probe,
         locked: None,
         links: Some(&links),
+        // An archive source runs on the serial driver (one op at a time).
+        batch: None,
     };
     // A top-level FILE source IS a leaf, so it takes its slot from the same
     // op-wide window a directory's children take theirs from. Otherwise a batch

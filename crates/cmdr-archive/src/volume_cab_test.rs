@@ -87,7 +87,7 @@ async fn a_cabinet_browses_views_copies_and_extracts_on_a_local_parent() {
     assert_eq!(scan.total_bytes, (33_000 + CAB_FILE1.len() + CAB_FILE2.len()) as u64);
 
     let mut extract = volume
-        .open_sequential_extract(&at(volume.root(), ""))
+        .open_sequential_extract(&[at(volume.root(), "")])
         .await
         .expect("opens the extract");
     let mut landed = Vec::new();

@@ -64,7 +64,7 @@ async fn read_all(volume: &ArchiveVolume, inner: &str) -> Result<Vec<u8>, Volume
 
 /// A one-pass folder copy of the root, as `(member file name, SHA-256)`.
 async fn copy_out(volume: &ArchiveVolume) -> Result<Vec<(String, String)>, VolumeError> {
-    let mut extract = volume.open_sequential_extract(volume.root()).await?;
+    let mut extract = volume.open_sequential_extract(&[volume.root().to_owned()]).await?;
     let mut out = Vec::new();
     while let Some(file) = extract.next_file().await? {
         let mut stream = extract.current_stream();

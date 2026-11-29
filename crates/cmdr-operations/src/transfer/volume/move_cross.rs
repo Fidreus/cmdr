@@ -492,6 +492,8 @@ pub async fn move_volumes_with_progress(
                         }),
                         locked: Some(&locked),
                         links: None,
+                        // A move's copy phase reads each source the usual way.
+                        batch: None,
                     };
                     // This driver streams the source ITSELF, so from here until
                     // the next iteration nothing else could be stuck: the phase

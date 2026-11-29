@@ -869,9 +869,13 @@ impl<'a> Walk<'a, '_> {
             // stream the bytes. Don't stream, count, record, or emit progress here —
             // the data pass owns all of that. The directory structure and conflict
             // prompts still happened above, exactly as a streaming copy would.
-            if let Some(plan) = plan {
+            // A file the listing can't size (a RAR entry of unknown size) can't
+            // ride a one-pass write, which declares each member's length first:
+            // it falls through to the per-file leaf below, the path that handles
+            // an unknown length (and measures it for a destination that needs one).
+            if let Some(plan) = plan.filter(|_| entry.is_symlink || entry.size.is_some()) {
                 plan.record(
-                    into_std(child_source),
+                    child_source,
                     super::sequential_extract::PlannedWrite {
                         dest_path: write_dest,
                         replaces,

@@ -137,6 +137,10 @@ pub(super) struct MergeCtx<'a> {
     /// Which symlinks this operation lands as symlinks. `None` on a move, which
     /// follows them (`link_carry.rs`).
     pub links: Option<&'a LinkCarry>,
+    /// The one decode pass several selected top-level files of a sequential
+    /// archive read from (`sequential_batch.rs`). Read only by a top-level FILE
+    /// source; `None` wherever no batch formed.
+    pub batch: Option<&'a super::sequential_batch::SequentialBatch>,
 }
 
 /// The in-flight table as a merge walk sees it: the operation's probe, plus the

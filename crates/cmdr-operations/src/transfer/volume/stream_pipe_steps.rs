@@ -253,12 +253,24 @@ impl FileRun<'_> {
         // source that learns it in its open's own frame (SMB's stream listing)
         // asks only then.
         let ask = MetadataAsk::for_copy(source_volume.metadata_caps(), dest_volume.metadata_caps());
+        // One of several selected files of a sequential archive: its first
+        // open reads from the copy's one pass, when that can serve it.
+        let open = async {
+            if let Some(batch) = self.batch
+                && let Some(stream) = batch.take(self.source_app).await
+            {
+                return Ok(stream);
+            }
+            source_volume
+                .open_read_stream_for_copy(self.source_app, self.source_facts.size, ask)
+                .await
+        };
         let opened = tokio::select! {
             biased;
             () = state.backend_abort.cancelled() => {
                 return Err(hard_abort_error(self.source_path)).at_source(self.source_path).map_err(Stop::Over);
             }
-            opened = source_volume.open_read_stream_for_copy(self.source_app, self.source_facts.size, ask) => opened,
+            opened = open => opened,
         };
         opened.map_err(|error| Stop::Faulted(Box::new(Fault::OpenSource { error, started_on })))
     }

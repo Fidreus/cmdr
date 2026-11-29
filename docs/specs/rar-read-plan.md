@@ -56,9 +56,7 @@ Planner's calls (adapt if the code disagrees, and say so in the report):
   per-archive solid flag never has to reach the name-only `is_sequential`. What it does cost, exactly as for every 7z
   today (non-solid 7z is `is_sequential` too): members land in archive order, and the one-pass write gets no per-file
   retry (`crates/cmdr-operations/src/transfer/DETAILS.md` § "Scope: streaming writes only"). Accepted for parity with
-  7z. ❗ The copy engine routes only a DIRECTORY source one-pass (`strategy.rs`, `copy_single_path`); a selection of
-  top-level FILES in a solid archive still reads each through `open_read`, O(n²) over the group, for 7z today and RAR
-  alike. Out of scope here; the close-out files it as a follow-up for both formats.
+  7z. A selection of several top-level FILES rides one pass too since M6 (`sequential_batch.rs`).
 - **Continuation volumes are not archives by name**: `format_for_name("x.part2.rar") == None`, so `is_archive` is false,
   Enter treats it as a plain file, and no route mints a volume for it. `x.part1.rar` / `x.part01.rar` / `x.rar` are
   browsable. `.r00`, `.r01`, … never matched `.rar` anyway.
@@ -1025,6 +1023,25 @@ behind a solid group; a `CountingSource` decode count for a multi-file selection
 and a copy-engine test that a multi-file F5 opens one extract; characterization tests of the routes before the change;
 the missing-part message. Standard gates plus the `cmdr-operations` copy tests touched.
 
+**As built** (2026-11-29; canonical: `crates/cmdr-operations/src/transfer/volume/DETAILS.md` § "One-pass sequential
+extract" and the rar `DETAILS.md` § "What reads today"):
+
+- Compressed tar matches members by `TarMember::data_offset` in both routes. 216 RAR entries read byte-identical (215
+  before): `patched5_unknown_size`'s `story.txt` now reads, `rar_unknown_size_limit` is 2,048x the packed size with a 4
+  GiB floor, and its checksum holds one chunk back so a damaged entry never delivers its end.
+- Reality versus the plan: **the multi-file route is not a plan pass over files**. Each selected file still runs as its
+  own top-level source (its conflict, Skip, landing, journal row, and outcome unchanged); `SequentialBatch` only changes
+  where its first open's bytes come from, and steps aside (per-file read) for a retry, a file the pass went by, or a
+  refused pass. Known limit: it asks in selection order, so a selection out of archive order saves less.
+- **No ceiling change was needed**: `open_members_extract` is a method on `ArchiveIndex`, and `index-crate-isolation`
+  counts root items, modules, and subsystem items, not an existing type's methods. The `Volume` trait's
+  `open_sequential_extract` now takes `&[AppPathBuf]` (`cmdr-fs`).
+- Decode counts (`solid_test.rs::a_batch_of_solid_files_decodes_their_group_once_where_single_reads_repeat_its_prefix`):
+  six files of `cmdr5_solid` decode their group once as a batch, once per member read alone.
+- Left: routing Ask Cmdr's `inspect_file` batches through `open_sequential_extract` (it runs each path on its own
+  blocking thread under a per-path deadline, so a shared pass needs its runner reshaped), and sorting a batched
+  selection into archive order.
+
 **DONE**: the items above landed with their tests (or the stretch reported as left); docs updated; branch pushed.
 
 ### Close-out (lead, after M5)
@@ -1034,8 +1051,8 @@ invariants below, a docs-audit agent over all commit bodies and touched `CLAUDE.
 (backgrounded, once), strip milestone tags, land as one batch, then update issue #726 (answer its two open questions:
 pure-Rust compcol, no UnRAR; first volume browsable, others dimmed) and file follow-ups: SFX `.exe`, Enter-jumps-to-
 first-volume if Decision 4 was (a), the RAR3 streaming upstream PR if Decision 1 was (a), any perf follow-up, the
-ARM-filter gap upstream, routing a multi-FILE selection in a sequential archive (7z and RAR) through the one-pass
-extractor (and `inspect_file`'s batches with it, M3b's "As built"), and compressed tar's first-of-two-duplicates read.
+ARM-filter gap upstream, routing `inspect_file`'s batches through the one-pass extractor and sorting a batched selection
+into archive order (both left by M6).
 
 ## Biggest risks
 
