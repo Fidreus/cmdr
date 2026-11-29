@@ -283,10 +283,6 @@ Process feedback (a translator's homemade scripts and workarounds) goes under it
   `huvudenhet`, `主驱动器`, `主要磁碟`); Apple says "startup disk". Propose a concept, or say "startup disk". (all)
 - `fileOperations.transferProgress.outgrewCount`: "keep it short" gives no width budget, and no screenshot shows the
   slot under the progress bars; several locales run 30–40 chars. (all)
-- `errors.volume.missingArchivePart` reuses `nestedArchive`'s surface text ("under the name field in Rename / New folder
-  / New file"), which doesn't fit opening an archive; name the real surface.
-  `errors.listing.missingArchivePart.suggestion` says "Markdown" but has no markup while its explanation bolds `{part}`.
-  (all)
 
 ## Process feedback
 
