@@ -1,7 +1,7 @@
 //! The changed words of a changed pair, in UTF-16 units.
 
-use super::InlineRange;
-use super::inline::{InlineMarks, inline_marks};
+use super::inline::{InlineMarks, PairLine, inline_marks, pair_marks};
+use super::{INLINE_MAX_BYTES, InlineRange, LineEnding};
 
 fn range(start: u32, len: u32) -> InlineRange {
     InlineRange { start, len }
@@ -69,4 +69,50 @@ fn touching_changed_tokens_merge_into_one_range() {
     let marks = inline_marks("keep a,b keep", "keep x;y keep", false);
     assert_eq!(marks.left, vec![range(5, 3)]);
     assert_eq!(marks.right, vec![range(5, 3)]);
+}
+
+fn lf(text: &str) -> PairLine<'_> {
+    PairLine {
+        text,
+        ending: LineEnding::Lf,
+    }
+}
+
+#[test]
+fn a_pair_differing_only_in_its_ending_has_no_marks() {
+    let crlf = PairLine {
+        text: "same",
+        ending: LineEnding::CrLf,
+    };
+    assert_eq!(pair_marks(lf("same"), crlf, false), InlineMarks::default());
+}
+
+#[test]
+fn a_byte_identical_modified_pair_carries_an_empty_range_so_no_ending_tag_shows() {
+    // Text and ending both equal: only a coarse diff fallback or a slider merge calls this pair modified.
+    let marks = pair_marks(lf("same"), lf("same"), false);
+    assert_eq!(marks.left, [range(0, 0)]);
+    assert_eq!(marks.right, [range(0, 0)]);
+}
+
+#[test]
+fn a_pair_too_big_to_diff_marks_what_lies_between_its_shared_ends() {
+    let head = "h".repeat(INLINE_MAX_BYTES);
+    let left = format!("{head}old tail");
+    let right = format!("{head}newer tail");
+    let started = cmdr_fs::rt::now();
+    let marks = pair_marks(lf(&left), lf(&right), false);
+    assert!(cmdr_fs::rt::since(started) < std::time::Duration::from_millis(500));
+    let at = INLINE_MAX_BYTES as u32;
+    assert_eq!(marks.left, [range(at, 3)]);
+    assert_eq!(marks.right, [range(at, 5)]);
+}
+
+#[test]
+fn a_pair_too_big_to_diff_that_only_grew_marks_the_growth_and_an_empty_range_on_the_other_side() {
+    let base = "b".repeat(INLINE_MAX_BYTES);
+    let grown = format!("{base}++");
+    let marks = pair_marks(lf(&base), lf(&grown), false);
+    assert_eq!(marks.left, [range(0, 0)]);
+    assert_eq!(marks.right, [range(INLINE_MAX_BYTES as u32, 2)]);
 }

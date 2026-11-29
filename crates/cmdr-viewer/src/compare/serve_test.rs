@@ -1,7 +1,12 @@
 //! Serving rows: a `Modified` row's marks and the rule the window relies on (empty marks
 //! mean only the line ending differs), pairing inside a block, and marks on long lines.
 
+use std::time::Duration;
+
+use cmdr_fs::ignore_poison::IgnorePoison;
+
 use super::layout_test::{lay, view};
+use super::serve::MarksCache;
 use super::{CompareSegmentKind, CompareSide, CompareView, InlineRange, SEGMENT_UTF16};
 
 fn range(start: u32, len: u32) -> InlineRange {
@@ -123,4 +128,41 @@ fn equal_rows_carry_no_marks_even_when_whitespace_differs_under_ignore_whitespac
     let row = &laid.lines(CompareSide::Left)[0];
     assert_eq!(row.kind, CompareSegmentKind::Equal);
     assert!(row.inline.is_empty());
+}
+
+#[test]
+fn a_spent_mark_budget_answers_short_but_always_with_one_row() {
+    let left = "same\nalpha one\nbeta two\ngamma three\nsame again\n";
+    let right = "same\nalpha 1\nbeta 2\ngamma 3\nsame again\n";
+    let laid = lay(left, right, view());
+    // The equal row costs no marks; the first modified row spends the (empty) budget.
+    let first = laid.window_with_budget(CompareSide::Left, 0, 5, Duration::ZERO);
+    assert_eq!(
+        first.iter().map(|r| r.text.as_str()).collect::<Vec<_>>(),
+        ["same", "alpha one"]
+    );
+    let next = laid.window_with_budget(CompareSide::Left, 2, 5, Duration::ZERO);
+    assert_eq!(next.len(), 1, "always at least one row");
+    // Walking on from each short answer, as the window does, still reaches every row.
+    assert_eq!(laid.lines(CompareSide::Left).len(), 5);
+}
+
+#[test]
+fn a_blocks_two_sides_agree_on_their_pairs_when_the_marks_cache_starts_over_between_them() {
+    // 80 lines a side (two pairing chunks), each edited, one line inserted at the top on the right.
+    let left: String = (0..80)
+        .map(|i| format!("let value_{i} = compute(alpha, {i});\n"))
+        .collect();
+    let right: String = std::iter::once("// a new first line\n".to_string())
+        .chain((0..79).map(|i| format!("let value_{i} = compute(beta, {i});\n")))
+        .collect();
+    let laid = lay(&left, &right, view());
+    let together = (laid.lines(CompareSide::Left), laid.lines(CompareSide::Right));
+
+    let apart = lay(&left, &right, view());
+    let left_rows = apart.lines(CompareSide::Left);
+    *apart.marks.lock_ignore_poison() = MarksCache::default();
+    let right_rows = apart.lines(CompareSide::Right);
+
+    assert_eq!((left_rows, right_rows), together);
 }

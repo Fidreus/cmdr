@@ -764,15 +764,20 @@ wire is `compare/types.rs`; the app's commands are `apps/desktop/src-tauri/src/c
   takes the place whose two edges score best (blank lines and outdented lines win). Runs on every diff's ops, each side
   in turn; O(n). Ops that don't describe the sides come back unchanged.
 - `layout.rs`: ops to SEGMENTS over three row axes (below).
-- `serve.rs`: one side's display rows for `compare_get_lines` (at most 1,000 rows or 4 MiB of text, at least one row;
-  empty past the end), with a `Modified` row's marks, cached per block for the layout's life.
+- `serve.rs`: one side's display rows for `compare_get_lines` (at most 1,000 rows, 4 MiB of text, or 300 ms of mark work
+  (`MARKS_BUDGET`, read through `cmdr_fs::rt`), at least one row; empty past the end), with a `Modified` row's marks,
+  cached per block for the layout's life. The budget keeps a page of very long modified lines inside the host's 2 s
+  request timeout; the window walks on from a short answer.
 - `pairing.rs`: which lines of a modified block face each other. Lines become bigram multisets (whitespace dropped),
   pairs score their Dice coefficient, and an order-keeping alignment takes the best total, leaving a line unpaired below
-  0.3. A block is cut into 64-line chunks, the same count per side at proportional places, each paired alone (50 ms
-  deadline, then by index), so a line's chunk is arithmetic and the two sides, fetched apart, agree.
+  0.3. A block is cut into 64-line chunks, the same count per side at proportional places, each paired alone, so a
+  line's chunk is arithmetic and the two sides, fetched apart, agree. A chunk whose scores would read over 2,000,000
+  bigrams (`PAIRING_WORK_BUDGET`, counted up front from its lines) pairs by index instead.
 - `inline.rs`: a pair's marks, in UTF-16 units: word tokens (letter-and-digit runs, whitespace runs, every other
   character alone, CJK one character per token), a replaced word narrowed to the characters between its shared head and
-  tail. Whitespace is ignored in the marks unless it's all that changed and "Ignore whitespace" is off.
+  tail. Whitespace is ignored in the marks unless it's all that changed and "Ignore whitespace" is off. A pair with a
+  side over 256 KiB (`INLINE_MAX_BYTES`, a minified bundle) isn't word-diffed: what lies between its shared head and
+  tail is marked, in linear time.
 - `bytes.rs`: `first_difference`, the reusable scan (#778, #871), and the verdict, which scans the common prefix even
   when the sizes already differ.
 - `session.rs`: `CompareSession` (both `OpenedSide`s, each holding its temp) in the viewer state's `compares`, the
@@ -831,12 +836,13 @@ in file order. `find_change(axis, row, forward)` takes the first block starting 
 before) `row` on that axis, no wrap. Each axis has a ruler of at most 512 buckets, `Modified` over `Inserted` /
 `Deleted`; a block with no rows on an axis marks its insertion point.
 
-**Decision**: a `Modified` line's marks are EMPTY only when it differs from its partner in nothing but its ending.
+**Decision**: a `Modified` line's marks are EMPTY exactly when it differs from its partner in nothing but its ending.
 **Why**: the window shows the ending as a tag exactly then (`apps/desktop/src/routes/compare/DETAILS.md` § Segments). So
 an unpaired line is marked whole (an empty one gets one zero-length range), a whitespace-only pair marks its whitespace
 when the view doesn't ignore it, a line with nothing of its own to mark (a pure insertion on the other side) gets one
-zero-length range, and so does a continuation row of a marked line that holds none of its marks. A pair sharing under
-30% of its units is marked whole on both sides: word marks over a mostly new line are noise.
+zero-length range, and so do a continuation row of a marked line that holds none of its marks and a pair equal in text
+AND ending (only the line diff's deadline fallback or a slider merge calls one modified). A pair sharing under 30% of
+its units is marked whole on both sides: word marks over a mostly new line are noise.
 
 **Decision**: a line's ending travels on its last row as `Some(LineEnding::None)` when the file ends without one, not as
 `None`. **Why**: a missing final break is a real difference (the keys keep it even when ignoring line endings), and the
@@ -846,6 +852,14 @@ window tags it ("no line break") like CRLF against LF.
 inserted one in the middle; pairing by index marks every line after it as rewritten. Chunks keep a 1,000,000-line block
 cheap (a page of rows pairs at most a few 64×64 chunks, ~20 ms at the caps) and make a line's partner a function of the
 block alone.
+
+**Decision**: a chunk's pairing is bounded by a work budget counted from its lines, never by a clock. **Why**: the left
+and right rows of one block are fetched apart, and the marks cache starts over past 50,000 lines, so a chunk can be
+paired twice; a wall-clock deadline let the two pairings differ under load, and the two sides' marks disagreed. The
+budget falls back only for chunks of very long lines on both sides (64 × 64 lines of 2,000 characters score in ~13 ms
+release, ~35 ms debug, verified on Linux x86_64, `cargo nextest`, 2026-11-29), where by-index pairs read much the same.
+Residual: a pair's word diff still has `INLINE_DEADLINE`, so a pair re-marked under load can mark more coarsely; both of
+its sides are marked together, so they agree unless the cache starts over between them.
 
 **Decision**: slide blocks with git's indent heuristic, ported faithfully. **Why**: Myers places an ambiguous block
 anywhere it fits, so a function inserted between two others came out starting at the previous closing brace; git's

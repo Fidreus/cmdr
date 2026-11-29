@@ -24,8 +24,9 @@ scroller, fillers). Pure math: `compare-sync.ts`, `compare-ribbons.ts`, `compare
 - **Inline ranges are UTF-16 units** and go through the viewer's `segmentLine`, ❌ never sliced by hand.
 - **Never color alone**: screen-reader words on every changed row, `−` / `+` / `~` under Differentiate without color.
   Ribbons and scrollbar ticks are `aria-hidden`. Tokens: `docs/design-system.md` § "Text diff colors".
-- **An ignore option drops `expandedFolds`** (a fold's id is its first hidden left line, which a re-diff can move).
-  "Show all lines" keeps them.
+- **An ignore option drops `expandedFolds`** (a fold's id is its first hidden left line, which a re-diff can move), and
+  a fold click while one re-diffs is dropped. "Show all lines" keeps them. (§ "View changes")
+- **A re-layout keeps the reading position by line number** (`compare-reading-line.ts`), ❌ never by row index.
 - **Rust installs only the newest view change**: apply each `compareSetView` success unless a later one was; on failure
   restore `appliedView`. (§ "View changes")
 - **Jumps run one at a time** (latest queued press wins), from the last target or, after a hand scroll, the top row.

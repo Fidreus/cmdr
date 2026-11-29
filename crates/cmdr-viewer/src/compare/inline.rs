@@ -1,16 +1,19 @@
 //! The changed characters and words of one pair of lines, as UTF-16 ranges into each.
 //!
 //! Computed when rows are served, never at layout: a page of rows diffs at most a page
-//! of pairs, each under [`INLINE_DEADLINE`].
+//! of pairs, each under [`INLINE_DEADLINE`], and a pair over [`INLINE_MAX_BYTES`] isn't
+//! word-diffed at all: what lies between its shared head and tail is marked (linear, so a
+//! multi-megabyte minified line answers in milliseconds).
 //!
 //! [`pair_marks`] is what a `Modified` row carries, with one rule the window relies on: a
-//! line's marks are EMPTY only when it differs from its partner in nothing but its line
+//! line's marks are EMPTY exactly when it differs from its partner in nothing but its line
 //! ending (the window then shows the ending as a tag). So whitespace is ignored in the
 //! marks (a re-indented line doesn't light up), unless whitespace is ALL that changed and
-//! "Ignore whitespace" is off, when the whitespace runs are marked; and a line that still
+//! "Ignore whitespace" is off, when the whitespace runs are marked; a line that still
 //! differs with nothing to mark (a pure insertion on the other side, or whitespace the view
-//! ignores) carries one empty range at its start. An unpaired line is marked whole
-//! ([`unpaired_marks`]).
+//! ignores) carries one empty range at its start; and so does a pair equal in text AND
+//! ending (only the line diff's deadline fallback or a slider merge calls one modified), so
+//! no false ending tag shows. An unpaired line is marked whole ([`unpaired_marks`]).
 //!
 //! A replaced word whose two spellings share a head or a tail (`value1` → `value2`) marks
 //! only the characters between them.
@@ -27,7 +30,7 @@
 //! differs only in its line ending).
 
 use super::diff::{Op, diff_tokens};
-use super::{INLINE_DEADLINE, INLINE_MIN_RATIO, InlineRange};
+use super::{INLINE_DEADLINE, INLINE_MAX_BYTES, INLINE_MIN_RATIO, InlineRange, LineEnding};
 
 /// Both cells' marks for one changed pair.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -54,19 +57,53 @@ impl Token<'_> {
     }
 }
 
+/// One line of a changed pair: its text (no break) and how it ended.
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct PairLine<'a> {
+    pub text: &'a str,
+    pub ending: LineEnding,
+}
+
 /// A `Modified` row's marks for a pair of lines (see the module docs). `ignore_whitespace`
 /// is the view's option.
-pub(crate) fn pair_marks(left: &str, right: &str, ignore_whitespace: bool) -> InlineMarks {
-    let mut marks = inline_marks(left, right, true);
-    if marks.left.is_empty() && marks.right.is_empty() && left != right && !ignore_whitespace {
-        marks = inline_marks(left, right, false);
-    }
-    if left != right {
-        for side in [&mut marks.left, &mut marks.right] {
-            if side.is_empty() {
-                side.push(InlineRange { start: 0, len: 0 });
-            }
+pub(crate) fn pair_marks(left: PairLine<'_>, right: PairLine<'_>, ignore_whitespace: bool) -> InlineMarks {
+    let empty_range = || vec![InlineRange { start: 0, len: 0 }];
+    if left.text == right.text {
+        // No marks would say "only the ending differs": true, or else one empty range each.
+        if left.ending == right.ending {
+            return InlineMarks {
+                left: empty_range(),
+                right: empty_range(),
+            };
         }
+        return InlineMarks::default();
+    }
+    let mut marks = if left.text.len() > INLINE_MAX_BYTES || right.text.len() > INLINE_MAX_BYTES {
+        between_shared_ends(left.text, right.text)
+    } else {
+        let marks = inline_marks(left.text, right.text, true);
+        if marks.left.is_empty() && marks.right.is_empty() && !ignore_whitespace {
+            inline_marks(left.text, right.text, false)
+        } else {
+            marks
+        }
+    };
+    for side in [&mut marks.left, &mut marks.right] {
+        if side.is_empty() {
+            *side = empty_range();
+        }
+    }
+    marks
+}
+
+/// Marks what lies between two texts' shared head and tail: the cheap answer for a pair
+/// too big to word-diff.
+fn between_shared_ends(left: &str, right: &str) -> InlineMarks {
+    let (head, tail) = shared_ends(left, right);
+    let mut marks = InlineMarks::default();
+    for (ranges, text) in [(&mut marks.left, left), (&mut marks.right, right)] {
+        let units = text.encode_utf16().count() as u32;
+        push_range(ranges, head, units - head - tail);
     }
     marks
 }

@@ -171,6 +171,75 @@ describe('followerTop', () => {
     expect(follow(15, SEGMENTS.slice(0, 5))).toBe(mapRow({ segments: SEGMENTS.slice(0, 5), from: 'left', row: 15 }))
   })
 
+  describe('a leading block the leader lacks', () => {
+    // Right starts with five inserted lines: left L[0,0) R[0,5), then 20 equal lines.
+    const leadingInsert = [seg([0, 0], [0, 5], [0, 5]), seg([0, 20], [5, 25], [5, 25])]
+    const ins = (top: number) =>
+      followerTop({
+        segments: leadingInsert,
+        from: 'left',
+        to: 'right',
+        leaderTop: top,
+        leader: { totalRows: 20, viewportRows: 4 },
+        follower: { totalRows: 25, viewportRows: 4 },
+      })
+
+    it('opens the follower at its top, so the block shows', () => {
+      expect(ins(0)).toBe(0)
+    })
+
+    it('catches up over the leader’s first screenful, then lines the tops up', () => {
+      expect(ins(2)).toBeCloseTo(7 - 5 * 0.5)
+      expect(ins(4)).toBe(9)
+      expect(ins(10)).toBe(15)
+    })
+
+    it('mirrors for a leading deletion with the right leading', () => {
+      const leadingDelete = [seg([0, 5], [0, 0], [0, 5]), seg([5, 25], [0, 20], [5, 25])]
+      const del = (top: number) =>
+        followerTop({
+          segments: leadingDelete,
+          from: 'right',
+          to: 'left',
+          leaderTop: top,
+          leader: { totalRows: 20, viewportRows: 4 },
+          follower: { totalRows: 25, viewportRows: 4 },
+        })
+      expect(del(0)).toBe(0)
+      expect(del(4)).toBe(9)
+    })
+
+    it('opens the follower at its top when the leader is empty', () => {
+      const emptyLeft = [seg([0, 0], [0, 50], [0, 50])]
+      expect(
+        followerTop({
+          segments: emptyLeft,
+          from: 'left',
+          to: 'right',
+          leaderTop: 0,
+          leader: { totalRows: 0, viewportRows: 10 },
+          follower: { totalRows: 50, viewportRows: 10 },
+        }),
+      ).toBe(0)
+    })
+
+    it('runs both corrections on a leader under two screens long', () => {
+      // Left 6 rows, right 5 inserted + 6 equal + 4 inserted: start ramp and end ramp overlap.
+      const both = [seg([0, 0], [0, 5], [0, 5]), seg([0, 6], [5, 11], [5, 11]), seg([6, 6], [11, 15], [11, 15])]
+      const at = (top: number) =>
+        followerTop({
+          segments: both,
+          from: 'left',
+          to: 'right',
+          leaderTop: top,
+          leader: { totalRows: 6, viewportRows: 4 },
+          follower: { totalRows: 15, viewportRows: 4 },
+        })
+      expect(at(0)).toBe(0)
+      expect(at(2)).toBe(11)
+    })
+  })
+
   it('clamps to the follower’s range', () => {
     expect(
       followerTop({ segments: SEGMENTS, from: 'right', to: 'left', leaderTop: 19, leader: follower, follower: leader }),

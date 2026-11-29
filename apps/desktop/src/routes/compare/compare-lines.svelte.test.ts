@@ -135,6 +135,54 @@ describe('createCompareLines', () => {
     expect(store.getRow(50_000)).toBeDefined()
   })
 
+  it('drops the answer for a block evicted while it was in flight', async () => {
+    let release: (value: unknown) => void = () => undefined
+    getLines.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          release = resolve
+        }),
+    )
+    const window = { from: 0, to: 10, total: 100_000 }
+    const store = makeStore(window)
+    store.runWindowEffect()
+
+    answerInFull()
+    window.from = 50_000
+    window.to = 50_010
+    store.runWindowEffect()
+    release({ firstRow: 0, rows: [line('orphan', 1)] })
+    await settle()
+
+    expect(store.getRow(0)).toBeUndefined()
+    expect(store.getRow(50_000)).toBeDefined()
+  })
+
+  it('serves a block again after an evicted in-flight fetch of it answers late', async () => {
+    let release: (value: unknown) => void = () => undefined
+    getLines.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          release = resolve
+        }),
+    )
+    const window = { from: 0, to: 10, total: 100_000 }
+    const store = makeStore(window)
+    store.runWindowEffect()
+
+    answerInFull()
+    window.from = 50_000
+    window.to = 50_010
+    store.runWindowEffect()
+    window.from = 0
+    window.to = 10
+    store.runWindowEffect()
+    release({ firstRow: 0, rows: [line('stale', 1)] })
+    await settle()
+
+    expect(store.getRow(0)?.text).toBe('row-0')
+  })
+
   it('stops after a failure until it is told to retry', async () => {
     getLines.mockRejectedValueOnce(new Error('read_failed'))
     const store = makeStore({ from: 0, to: 10, total: 50 })

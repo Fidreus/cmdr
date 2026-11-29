@@ -41,7 +41,7 @@ import {
 } from '#lib/tauri-commands/index.js'
 import { answerFindChange, answerLines, answerSegments, fakeDiff, openResultOf } from './compare-test-fixtures'
 
-/** Change 1 inserts at left row 3, change 2 modifies left rows 30–31, change 3 deletes left rows 120–122; a fold at left 60. */
+/** Change 1 inserts at left row 3, change 2 modifies left rows 30–31, change 3 deletes left rows 120–122; a fold at left 60 (id 60). */
 const diff = fakeDiff([
   { kind: 'equal', left: 3, right: 3 },
   { kind: 'inserted', left: 0, right: 2 },
@@ -124,6 +124,16 @@ async function checked(label: string, target: HTMLElement): Promise<boolean> {
   target.querySelector<HTMLButtonElement>('button[aria-haspopup="menu"]')?.click()
   await tick()
   return state
+}
+
+/** Scrolls the left side to the fold row and waits for its button. */
+async function scrollToFold(target: HTMLElement): Promise<void> {
+  const left = target.querySelectorAll('[data-compare-scroller]')[0] as HTMLElement
+  left.scrollTop = 58 * 18
+  left.dispatchEvent(new Event('scroll'))
+  await vi.waitFor(() => {
+    expect(target.querySelector('button.fold-label')?.textContent).toBe('40 unchanged lines')
+  })
 }
 
 const pressNext = (target: HTMLElement) =>
@@ -243,14 +253,14 @@ describe('CompareTextPane: view options', () => {
 
     target.querySelector<HTMLButtonElement>('button.fold-label')?.click()
     await vi.waitFor(() => {
-      expect(mocks.setView).toHaveBeenLastCalledWith('session_1', { ...DEFAULT_COMPARE_VIEW, expandedFolds: [0] })
+      expect(mocks.setView).toHaveBeenLastCalledWith('session_1', { ...DEFAULT_COMPARE_VIEW, expandedFolds: [60] })
     })
     await pick(target, 'Show all lines')
     await vi.waitFor(() => {
       expect(mocks.setView).toHaveBeenLastCalledWith('session_1', {
         ...DEFAULT_COMPARE_VIEW,
         showAll: true,
-        expandedFolds: [0],
+        expandedFolds: [60],
       })
     })
     await pick(target, 'Ignore whitespace')
@@ -259,6 +269,62 @@ describe('CompareTextPane: view options', () => {
         ...DEFAULT_COMPARE_VIEW,
         showAll: true,
         ignoreWhitespace: true,
+      })
+    })
+    await unmount(instance)
+  })
+
+  it('gives focus back to the view after a fold expands, so the change keys still work', async () => {
+    mocks.setView.mockResolvedValue(diff.layout)
+    const { target, instance } = await mountPane()
+    await scrollToFold(target)
+    const button = target.querySelector<HTMLButtonElement>('button.fold-label')
+    button?.focus()
+    expect(document.activeElement).toBe(button)
+
+    button?.click()
+
+    await vi.waitFor(() => {
+      expect(mocks.setView).toHaveBeenCalledTimes(1)
+      expect(document.activeElement).toBe(target.querySelector('.compare-scroller'))
+    })
+    await unmount(instance)
+  })
+
+  it('ignores a fold click while an ignore option re-diffs, since its id names the old diff', async () => {
+    let releaseFirst: (value: CompareLayout) => void = () => undefined
+    mocks.setView.mockImplementationOnce(
+      () =>
+        new Promise<CompareLayout>((resolve) => {
+          releaseFirst = resolve
+        }),
+    )
+    const { target, instance } = await mountPane()
+    await scrollToFold(target)
+
+    await pick(target, 'Ignore whitespace')
+    target.querySelector<HTMLButtonElement>('button.fold-label')?.click()
+    await tick()
+
+    expect(mocks.setView).toHaveBeenCalledTimes(1)
+    releaseFirst(diff.layout)
+    await unmount(instance)
+  })
+
+  it('still expands a fold while a "Show all lines" change is in flight, since the diff stays', async () => {
+    mocks.setView.mockImplementationOnce(() => new Promise<CompareLayout>(() => undefined))
+    mocks.setView.mockResolvedValue(diff.layout)
+    const { target, instance } = await mountPane()
+    await scrollToFold(target)
+
+    await pick(target, 'Show all lines')
+    target.querySelector<HTMLButtonElement>('button.fold-label')?.click()
+
+    await vi.waitFor(() => {
+      expect(mocks.setView).toHaveBeenLastCalledWith('session_1', {
+        ...DEFAULT_COMPARE_VIEW,
+        showAll: true,
+        expandedFolds: [60],
       })
     })
     await unmount(instance)
@@ -310,6 +376,47 @@ describe('CompareTextPane: view options', () => {
       expect(await checked('Ignore whitespace', target)).toBe(false)
     })
     expect(count(target)).toBe('3 differences')
+    await unmount(instance)
+  })
+})
+
+describe('CompareTextPane: reading position across a re-layout', () => {
+  it('keeps the line at the top, not the row index, when a re-layout renumbers the rows', async () => {
+    // The same diff with the fold open: left line 140 moves from row 100 to row 139.
+    const unfolded = fakeDiff([
+      { kind: 'equal', left: 3, right: 3 },
+      { kind: 'inserted', left: 0, right: 2 },
+      { kind: 'equal', left: 27, right: 27 },
+      { kind: 'modified', left: 2, right: 1 },
+      { kind: 'equal', left: 28, right: 28 },
+      { kind: 'equal', left: 40, right: 40 },
+      { kind: 'equal', left: 59, right: 59 },
+      { kind: 'deleted', left: 3, right: 0 },
+      { kind: 'equal', left: 200, right: 200 },
+    ])
+    mocks.setView.mockImplementation(() => {
+      mocks.getLines.mockImplementation((_s: string, side: CompareSide, from: number, n: number) =>
+        answerLines(unfolded, side, from, n),
+      )
+      mocks.getSegments.mockImplementation((_s: string, axis: CompareAxis, from: number, to: number) =>
+        answerSegments(unfolded, axis, from, to),
+      )
+      return Promise.resolve(unfolded.layout)
+    })
+    const { target, instance } = await mountPane()
+    const left = target.querySelectorAll('[data-compare-scroller]')[0] as HTMLElement
+    left.scrollTop = 100 * 18
+    left.dispatchEvent(new Event('scroll'))
+    await vi.waitFor(() => {
+      expect(left.querySelector('.compare-row[data-row="100"] .text')?.textContent).toBe('left 140')
+    })
+
+    await pick(target, 'Ignore whitespace')
+
+    await vi.waitFor(() => {
+      expect(left.scrollTop).toBe(139 * 18)
+      expect(left.querySelector('.compare-row[data-row="139"] .text')?.textContent).toBe('left 140')
+    })
     await unmount(instance)
   })
 })
@@ -388,6 +495,21 @@ describe('CompareTextPane: change navigation', () => {
 
     await vi.waitFor(() => {
       expect(mocks.findChange).toHaveBeenLastCalledWith('session_1', 'left', 39, true)
+    })
+    await unmount(instance)
+  })
+
+  it('hears the change keys when focus has fallen to the body', async () => {
+    const { target, instance } = await mountPane()
+    ;(document.activeElement as HTMLElement | null)?.blur()
+    expect(document.activeElement).toBe(document.body)
+
+    document.body.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'ArrowDown', altKey: true, bubbles: true, cancelable: true }),
+    )
+
+    await vi.waitFor(() => {
+      expect(position(target)).toBe('Change 1 of 3')
     })
     await unmount(instance)
   })

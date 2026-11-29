@@ -73,6 +73,15 @@ pub(crate) const DIFF_DEADLINE: Duration = Duration::from_secs(5);
 /// How long one changed pair's word diff may search, so a page of rows stays quick.
 pub(crate) const INLINE_DEADLINE: Duration = Duration::from_millis(20);
 
+/// Past this many bytes on either side, a changed pair isn't word-diffed: what lies between
+/// the texts' shared head and tail is marked instead, so one huge line (a minified bundle)
+/// can't hold up a rows answer.
+pub(crate) const INLINE_MAX_BYTES: usize = 256 * 1024;
+
+/// How long one `compare_get_lines` call may spend working out marks before it answers with
+/// the rows served so far (always at least one), well inside the host's request timeout.
+pub(crate) const MARKS_BUDGET: Duration = Duration::from_millis(300);
+
 /// How much a read or a scan asks its source for at a time.
 pub(crate) const READ_CHUNK: usize = 1024 * 1024;
 

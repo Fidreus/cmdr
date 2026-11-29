@@ -9,6 +9,9 @@
  * filled by walking on from `chunk.firstRow + chunk.rows.length`, and the cache index comes from
  * what the chunk SAYS, ❌ never from the block we asked for. An EMPTY answer ends the walk: that
  * is the end of the rows, and asking again would spin.
+ *
+ * An answer lands only while its fetch still owns the block: one for a block evicted (or reset)
+ * while in flight is dropped, so no row is cached that nothing will ever evict.
  */
 import { SvelteMap, SvelteSet } from 'svelte/reactivity'
 import { compareGetLines, type CompareLine, type CompareSide } from '#lib/tauri-commands/index.js'
@@ -38,6 +41,13 @@ export function createCompareLines(deps: CompareLinesDeps) {
   const rows = new SvelteMap<number, CompareLine>()
   /** Blocks with a request in flight or done, by block index, so a block is asked for once. */
   const settled = new SvelteSet<number>()
+  /**
+   * Each block's current fetch, by block index. An answer writes rows only while its fetch is
+   * still the block's own: eviction (or a later refetch) takes the block away from it.
+   */
+  // eslint-disable-next-line svelte/prefer-svelte-reactivity -- bookkeeping only; nothing renders from it
+  const owners = new Map<number, number>()
+  let fetchCount = 0
   let generation = 0
   let failed = $state(false)
 
@@ -45,22 +55,24 @@ export function createCompareLines(deps: CompareLinesDeps) {
     return Math.floor(row / ROW_BLOCK)
   }
 
-  /** Fills block `block` (walking past short answers), then marks it settled. */
-  async function fetchBlock(block: number, gen: number): Promise<void> {
+  /** Fills block `block` (walking past short answers) while fetch `token` still owns it. */
+  async function fetchBlock(block: number, gen: number, token: number): Promise<void> {
     const end = Math.min((block + 1) * ROW_BLOCK, deps.getTotalRows())
     let next = block * ROW_BLOCK
+    const stale = () => gen !== generation || owners.get(block) !== token
     try {
       while (next < end) {
         const chunk = await compareGetLines(deps.getSessionId(), deps.side, next, end - next)
-        if (gen !== generation) return
+        if (stale()) return
         if (chunk.rows.length === 0) break
         chunk.rows.forEach((row, i) => rows.set(chunk.firstRow + i, row))
         next = chunk.firstRow + chunk.rows.length
       }
     } catch (error) {
-      if (gen !== generation) return
+      if (stale()) return
       log.warn('Fetching compare lines failed: {error}', { error })
       settled.delete(block)
+      owners.delete(block)
       failed = true
     }
   }
@@ -73,7 +85,9 @@ export function createCompareLines(deps: CompareLinesDeps) {
   function startBlock(block: number, gen: number): Promise<void> {
     if (gen !== generation) return Promise.resolve()
     settled.add(block)
-    return fetchBlock(block, gen)
+    const token = ++fetchCount
+    owners.set(block, token)
+    return fetchBlock(block, gen, token)
   }
 
   /** Requests every block the wanted range touches that isn't loaded or loading. */
@@ -96,6 +110,7 @@ export function createCompareLines(deps: CompareLinesDeps) {
     for (const block of [...settled]) {
       if (block >= lo && block <= hi) continue
       settled.delete(block)
+      owners.delete(block)
       for (let row = block * ROW_BLOCK; row < (block + 1) * ROW_BLOCK; row++) rows.delete(row)
     }
   }
@@ -124,6 +139,7 @@ export function createCompareLines(deps: CompareLinesDeps) {
       generation++
       rows.clear()
       settled.clear()
+      owners.clear()
       failed = false
       fetchWanted()
     },

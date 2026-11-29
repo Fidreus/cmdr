@@ -2,6 +2,7 @@
 //! continuation rows, windows, change navigation, the rulers, and the summary.
 
 use std::sync::Mutex;
+use std::time::Duration;
 
 use proptest::prelude::*;
 
@@ -10,8 +11,8 @@ use super::layout::Layout;
 use super::serve::{MarksCache, Serve};
 use super::text::TextSide;
 use super::{
-    CompareAxis, CompareLine, CompareSegment, CompareSegmentKind, CompareSide, CompareView, ROWS_PER_CALL,
-    ROWS_TEXT_BUDGET, RowRange, SEGMENT_UTF16,
+    CompareAxis, CompareLine, CompareSegment, CompareSegmentKind, CompareSide, CompareView, MARKS_BUDGET,
+    ROWS_PER_CALL, ROWS_TEXT_BUDGET, RowRange, SEGMENT_UTF16,
 };
 use crate::encoding::FileEncoding;
 
@@ -37,17 +38,23 @@ pub(super) struct Laid {
 }
 
 impl Laid {
-    fn serve(&self) -> Serve<'_> {
+    fn serve(&self, marks_budget: Duration) -> Serve<'_> {
         Serve {
             sides: [&self.left, &self.right],
             layout: &self.layout,
             marks: &self.marks,
             ignore_whitespace: self.view.ignore_whitespace,
+            marks_budget,
         }
     }
 
     pub fn window(&self, side: CompareSide, from: u32, count: u32) -> Vec<CompareLine> {
-        self.serve().lines(side, from, count)
+        self.serve(MARKS_BUDGET).lines(side, from, count)
+    }
+
+    /// Like `window`, with `budget` of mark work before the answer stops short.
+    pub fn window_with_budget(&self, side: CompareSide, from: u32, count: u32, budget: Duration) -> Vec<CompareLine> {
+        self.serve(budget).lines(side, from, count)
     }
 
     /// Every row of `side`, asking again from where each call stopped, as the window does.

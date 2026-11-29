@@ -26,6 +26,7 @@ use super::text::{ReadSide, TextSide, check_size, decode_pair, read_bytes};
 use super::{
     COMPARE_BYTES_MAX, CompareAxis, CompareChangeTarget, CompareError, CompareFileInfo, CompareKind, CompareLayout,
     CompareLinesChunk, CompareMode, CompareOpenResult, CompareProgress, CompareSegmentsChunk, CompareSide, CompareView,
+    MARKS_BUDGET,
 };
 
 /// What the compare window asked to open.
@@ -261,6 +262,7 @@ impl Viewer {
                     layout: &state.layout,
                     marks: &state.marks,
                     ignore_whitespace: state.view.ignore_whitespace,
+                    marks_budget: MARKS_BUDGET,
                 }
                 .lines(side, from_row, count)
             }

@@ -11,11 +11,10 @@
 //! at proportional places (`Chunks`), and each chunk pairs on its own. That bounds the work
 //! (a chunk is at most `CHUNK_LINES²` scores of capped feature sets), and since a line's
 //! chunk is arithmetic, the left and right rows of one block, fetched apart, agree on
-//! their pairs. A chunk past [`PAIRING_DEADLINE`] falls back to pairing by index.
-
-use std::time::Duration;
-
-use cmdr_fs::rt;
+//! their pairs. A chunk whose scores would read more than [`PAIRING_WORK_BUDGET`] bigrams
+//! pairs by index instead. The budget is counted up front from the chunk's own lines, never
+//! read off a clock, so a chunk pairs the same way under any load and every time it's paired
+//! again (the marks cache may start over between a block's left and right rows).
 
 /// Lines per side in one pairing chunk.
 pub(crate) const CHUNK_LINES: u32 = 64;
@@ -23,8 +22,11 @@ pub(crate) const CHUNK_LINES: u32 = 64;
 /// Below this similarity two lines don't pair: each is marked whole instead.
 pub(crate) const PAIR_MIN_SIMILARITY: f64 = 0.3;
 
-/// How long one chunk's pairing may take before it settles for pairing by index.
-pub(crate) const PAIRING_DEADLINE: Duration = Duration::from_millis(50);
+/// The most bigram comparisons one chunk's scores may take (each score reads at most both
+/// lines' bigrams) before the chunk settles for pairing by index. 64 × 64 typical code lines
+/// read a few hundred thousand; it takes lines averaging over ~250 visible characters on both
+/// sides to pass it (about 8 ms of scoring in a release build).
+pub(crate) const PAIRING_WORK_BUDGET: u64 = 2_000_000;
 
 /// The most characters of a line its features read: a very long line is judged by its head.
 const FEATURE_CHARS: usize = 400;
@@ -85,18 +87,17 @@ impl Chunks {
 /// For each of `left`'s lines, the index of the `right` line it faces, if any. Pairs keep
 /// both sides' order.
 pub(crate) fn pair_lines(left: &[&str], right: &[&str]) -> Vec<Option<u32>> {
-    let started = rt::now();
     let left_features: Vec<Vec<u32>> = left.iter().map(|line| features(line)).collect();
     let right_features: Vec<Vec<u32>> = right.iter().map(|line| features(line)).collect();
     let (m, n) = (left.len(), right.len());
+    if scoring_work(&left_features, n) + scoring_work(&right_features, m) > PAIRING_WORK_BUDGET {
+        return by_index(m, n);
+    }
     // best[i][j]: the best total over left[..i] and right[..j]; a row-major (m+1)×(n+1) table.
     let width = n + 1;
     let mut best = vec![0.0f64; (m + 1) * width];
     let mut took = vec![Step::SkipLeft; (m + 1) * width];
     for i in 1..=m {
-        if rt::since(started) > PAIRING_DEADLINE {
-            return by_index(m, n);
-        }
         for j in 1..=n {
             let skip_left = best[(i - 1) * width + j];
             let skip_right = best[i * width + j - 1];
@@ -132,6 +133,11 @@ enum Step {
     Pair,
     SkipLeft,
     SkipRight,
+}
+
+/// The bigrams one side's lines contribute to scoring against `others` lines each.
+fn scoring_work(features: &[Vec<u32>], others: usize) -> u64 {
+    features.iter().map(|f| f.len() as u64).sum::<u64>() * others as u64
 }
 
 fn by_index(m: usize, n: usize) -> Vec<Option<u32>> {

@@ -62,11 +62,11 @@ export function fakeDiff(blocks: readonly BlockSpec[]) {
   const lineNumber = { left: 1, right: 1 }
   let aligned = 0
   let change = 0
-  let foldId = 0
   for (const block of blocks) {
     const isChange = block.kind === 'modified' || block.kind === 'inserted' || block.kind === 'deleted'
     if (isChange) change++
-    const fold = block.kind === 'fold' ? { foldId: foldId++, hiddenLines: block.hidden ?? 10 } : null
+    // A fold's id is the first left line it hides, 0-based, as Rust names it.
+    const fold = block.kind === 'fold' ? { foldId: lineNumber.left - 1, hiddenLines: block.hidden ?? 10 } : null
     const ranges = { left: { start: 0, end: 0 }, right: { start: 0, end: 0 } }
     for (const side of ['left', 'right'] as const) {
       const count = block[side]

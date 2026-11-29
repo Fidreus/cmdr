@@ -112,11 +112,18 @@ export function maxTopOf({ totalRows, viewportRows }: ScrollExtent): number {
  * The follower's top row for the leader at `leaderTop`: the leader's top row mapped across, so the
  * top rows line up (which is what lines up the two starts of a change block a jump scrolls to).
  *
- * One correction at the end: when the files end differently, the leader's last position maps short
- * of the follower's own end, and the follower's last rows could never show. Over the leader's last
- * screenful of scrolling, the follower then runs ahead by that shortfall, reaching its own end
- * exactly when the leader reaches its. It needs the segment at the leader's end; without it the
- * plain mapping stands until the segments arrive.
+ * Two corrections, one at each end:
+ * - Start: a block the leader lacks at the very top (the follower's file starts with lines the
+ *   leader's doesn't have) sits at the leader's row 0, so a plain map would put the follower past
+ *   it. The leader at its top puts the follower at its top, and over the leader's first screenful
+ *   the follower catches up by that head start, so the block shows and stays reachable. An empty
+ *   leader is one such block.
+ * - End: when the files end differently, the leader's last position maps short of the follower's
+ *   own end, and the follower's last rows could never show. Over the leader's last screenful the
+ *   follower then runs ahead by that shortfall, reaching its own end exactly when the leader
+ *   reaches its.
+ *
+ * Each needs the segment at its edge; without it the plain mapping stands until it arrives.
  */
 export function followerTop({
   segments,
@@ -133,15 +140,45 @@ export function followerTop({
   leader: ScrollExtent
   follower: ScrollExtent
 }): number {
+  if (leaderTop <= 0 || leader.totalRows === 0) return 0
   const clamp = (top: number) => Math.max(0, Math.min(top, maxTopOf(follower)))
-  const mapped = mapRow({ segments, from, to, row: leaderTop })
   const leaderMax = maxTopOf(leader)
+  return clamp(
+    mapRow({ segments, from, to, row: leaderTop }) -
+      headStart(segments, from, to, leaderTop, leader, leaderMax) +
+      tailRunAhead(segments, from, to, leaderTop, leader, follower, leaderMax),
+  )
+}
+
+/** How far behind its plain mapping the follower stays: the head start, shrinking to 0 over the leader's first screenful. */
+function headStart(
+  segments: readonly SyncSegment[],
+  from: CompareAxis,
+  to: CompareAxis,
+  leaderTop: number,
+  leader: ScrollExtent,
+  leaderMax: number,
+): number {
+  const rampEnd = Math.min(leader.viewportRows, leaderMax)
+  if (leaderTop >= rampEnd || !canMap(segments, from, 0, leader.totalRows)) return 0
+  const head = mapRow({ segments, from, to, row: 0 })
+  if (head <= 0) return 0
+  return head * (1 - leaderTop / rampEnd)
+}
+
+/** How far ahead of its plain mapping the follower runs: the end shortfall, growing from 0 over the leader's last screenful. */
+function tailRunAhead(
+  segments: readonly SyncSegment[],
+  from: CompareAxis,
+  to: CompareAxis,
+  leaderTop: number,
+  leader: ScrollExtent,
+  follower: ScrollExtent,
+  leaderMax: number,
+): number {
   const rampStart = Math.max(0, leaderMax - leader.viewportRows)
-  if (leaderTop <= rampStart || leaderMax <= rampStart || !canMap(segments, from, leaderMax, leader.totalRows)) {
-    return clamp(mapped)
-  }
+  if (leaderTop <= rampStart || leaderMax <= rampStart || !canMap(segments, from, leaderMax, leader.totalRows)) return 0
   const shortfall = maxTopOf(follower) - mapRow({ segments, from, to, row: leaderMax })
-  if (shortfall <= 0) return clamp(mapped)
-  const progress = Math.min(1, (leaderTop - rampStart) / (leaderMax - rampStart))
-  return clamp(mapped + shortfall * progress)
+  if (shortfall <= 0) return 0
+  return shortfall * Math.min(1, (leaderTop - rampStart) / (leaderMax - rampStart))
 }

@@ -10,7 +10,8 @@
      * cached line and segment. Rust installs only the NEWEST change that started (an overtaken one
      * answers `Cancelled`), so every success is what the session now holds: it's applied unless a
      * later answer already was. A failed newest change puts the switches back on the view of the
-     * layout on screen (`appliedView`), never on a view that was never laid out.
+     * layout on screen (`appliedView`), never on a view that was never laid out. A re-layout keeps
+     * the reading position by line number (`compare-reading-line.ts`), not by row index.
      *
      * Change navigation asks Rust for the next block on the layout's own axis, and the answer
      * names the block's number, so "Change 3 of 12" is always true where it's shown. A hand scroll
@@ -23,6 +24,7 @@
     import LiveAnnouncer from '#lib/ui/LiveAnnouncer.svelte'
     import {
         compareFindChange,
+        compareGetLines,
         compareSetView,
         DEFAULT_COMPARE_VIEW,
         type CompareChangeTarget,
@@ -37,6 +39,7 @@
     import { compareKeyAction } from './compare-keyboard'
     import { readAlignChanges, writeAlignChanges } from './compare-layout-pref'
     import { changeLines, rowOnAxis, totalOnAxis } from './compare-navigation'
+    import { findRowOfLine, linesOfRow, readingAnchorAt, type RowLines } from './compare-reading-line'
     import type { CompareViewApi } from './compare-view-api'
 
     interface Props {
@@ -46,6 +49,9 @@
     const { result }: Props = $props()
 
     const log = getAppLogger('compare')
+
+    /** Rows one reading-position probe asks for: enough to step past a long line's continuation rows. */
+    const READING_PROBE_ROWS = 8
 
     const initialView: CompareView = { ...DEFAULT_COMPARE_VIEW }
     let view = $state<CompareView>(initialView)
@@ -67,6 +73,8 @@
     let queuedJump: boolean | null = null
     /** Numbers the jumps, so a slow announcement never speaks over a newer one. */
     let jumpCount = 0
+    /** Counts the person's scrolls, so a reading position restored after a re-layout never overrides one. */
+    let userScrolls = 0
     let viewApi = $state<CompareViewApi>()
     let announcer = $state<{ announce: (message: string) => void }>()
 
@@ -108,22 +116,72 @@
         }
     }
 
-    async function applyView(next: CompareView): Promise<void> {
+    /** Lays out `next` in Rust; `true` once its layout is the one on screen. */
+    async function applyView(next: CompareView): Promise<boolean> {
         const request = ++viewRequest
         view = next
         try {
             const nextLayout = await compareSetView(result.sessionId, next)
-            if (request <= appliedRequest) return
+            if (request <= appliedRequest) return false
+            // The old layout's rows are still cached: read the line at the top before they go.
+            const anchor = readingAnchor()
             appliedRequest = request
             appliedView = next
             layout = nextLayout
             layoutVersion++
             cursor = null
+            if (anchor) void restoreReading(anchor, nextLayout.leftRows)
+            return true
         } catch (error) {
-            if (request !== viewRequest) return
+            if (request !== viewRequest) return false
             log.warn('compare_set_view failed: {error}', { error })
             view = appliedView
+            return false
         }
+    }
+
+    /** Where the person reads: the left row at the top (fractional) and the line it shows. */
+    function readingAnchor(): { line: number; row: number; reading: number } | null {
+        const reading = viewApi?.readingRow()
+        if (reading === undefined) return null
+        const at = readingAnchorAt(Math.floor(reading), (row) => data.left.getRow(row))
+        return at && { ...at, reading }
+    }
+
+    /**
+     * After a re-layout renumbered the rows, scrolls back to the line that was at the top. Until it
+     * lands (or when the line can't be found) the view keeps the old row index, clamped. A hand
+     * scroll or a newer layout meanwhile wins.
+     */
+    async function restoreReading(
+        anchor: { line: number; row: number; reading: number },
+        totalRows: number,
+    ): Promise<void> {
+        const version = layoutVersion
+        const scrolls = userScrolls
+        const sessionId = result.sessionId
+        const probe = async (row: number): Promise<RowLines | null> => {
+            const chunk = await compareGetLines(sessionId, 'left', row, READING_PROBE_ROWS)
+            for (const [i, line] of chunk.rows.entries()) {
+                const lines = linesOfRow(chunk.firstRow + i, line)
+                if (lines) return lines
+            }
+            return null
+        }
+        try {
+            const found = await findRowOfLine({ line: anchor.line, near: anchor.row, totalRows, probe })
+            if (!found || version !== layoutVersion || scrolls !== userScrolls) return
+            // A line keeps its offset into its rows (a long line's continuation); a fold has one row.
+            const offset = found.first === found.last ? anchor.reading - anchor.row : 0
+            viewApi?.showReadingRow(found.row + offset)
+        } catch (error) {
+            log.debug('Keeping the reading position failed: {error}', { error })
+        }
+    }
+
+    function handleUserScroll(): void {
+        userScrolls++
+        cursor = null
     }
 
     function handleToggle(option: CompareViewOption, on: boolean): void {
@@ -133,9 +191,21 @@
         void applyView({ ...view, [option]: on, expandedFolds })
     }
 
-    function handleExpandFold(foldId: number): void {
+    async function handleExpandFold(foldId: number): Promise<void> {
         if (view.expandedFolds.includes(foldId)) return
-        void applyView({ ...view, expandedFolds: [...view.expandedFolds, foldId] })
+        // The fold on screen belongs to the applied layout's diff. While an ignore change re-diffs,
+        // its id may name a different fold (or none) in the diff that will land: drop the click.
+        if (
+            view.ignoreWhitespace !== appliedView.ignoreWhitespace ||
+            view.ignoreLineEndings !== appliedView.ignoreLineEndings
+        ) {
+            return
+        }
+        const applied = await applyView({ ...view, expandedFolds: [...view.expandedFolds, foldId] })
+        // The re-layout unmounted the fold's button, which leaves focus on the body: give it to the view.
+        if (!applied) return
+        await tick()
+        viewApi?.focus()
     }
 
     // The window opens with nothing focused, so ⌥↑ / ⌥↓ and the paging keys would reach no one
@@ -241,7 +311,15 @@
         e.preventDefault()
         void goToChange(action === 'nextChange')
     }
+
+    /** With nothing focused (a control that had focus went away), the keys land on the body: still the pane's. */
+    function handleWindowKeyDown(e: KeyboardEvent): void {
+        if (e.target !== document.body || e.defaultPrevented) return
+        handleKeyDown(e)
+    }
 </script>
+
+<svelte:window onkeydown={handleWindowKeyDown} />
 
 <!-- The window's keys arrive from whichever control has focus, so the wrapper listens for them. -->
 <!-- svelte-ignore a11y_no_static_element_interactions -->
@@ -265,8 +343,8 @@
                     {layout}
                     {data}
                     {startRow}
-                    onExpandFold={handleExpandFold}
-                    onUserScroll={() => (cursor = null)}
+                    onExpandFold={(foldId: number) => void handleExpandFold(foldId)}
+                    onUserScroll={handleUserScroll}
                 />
             {:else}
                 <CompareConnectedView
@@ -275,8 +353,8 @@
                     {layout}
                     {data}
                     {startRow}
-                    onExpandFold={handleExpandFold}
-                    onUserScroll={() => (cursor = null)}
+                    onExpandFold={(foldId: number) => void handleExpandFold(foldId)}
+                    onUserScroll={handleUserScroll}
                 />
             {/if}
             {#if data.failed}

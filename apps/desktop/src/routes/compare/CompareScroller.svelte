@@ -15,7 +15,8 @@
      * is ignored, so `onScroll` says `user: true` only for the person's own scrolling, which is what
      * keeps the two sides of the connected layout from chasing each other.
      */
-    import { onMount, type Snippet } from 'svelte'
+    import { onMount, untrack, type Snippet } from 'svelte'
+    import { dependOn } from '#lib/utils/reactivity.js'
     import {
         clampRawTopRow,
         firstRawRow,
@@ -85,6 +86,21 @@
             writeScrollTop(scrollTopForRawRow(topRow, contentHeight, totalRows, rowHeight))
             onScroll({ top: topRow, user: false })
         }
+    })
+
+    // Unscaled, a shorter spacer makes the browser clamp `scrollTop` itself, and its scroll event
+    // would read as the person's. Take the clamp as this view's own move: report it `user: false`
+    // and mark it, so its echo is ignored (in the connected layout a clamp must not take the lead).
+    $effect(() => {
+        if (scaled) return
+        dependOn(spacerHeight, viewportHeight)
+        untrack(() => {
+            const actual = container.scrollTop
+            if (Math.abs(actual - scrollTop) < 1) return
+            writeScrollTop(actual)
+            topRow = Math.floor(scrollTop / rowHeight)
+            onScroll({ top, user: false })
+        })
     })
 
     onMount(() => {

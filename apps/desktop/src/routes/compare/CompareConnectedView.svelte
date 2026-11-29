@@ -108,10 +108,7 @@
     })
 
     onMount(() => {
-        if (startRow > 0) {
-            leftScroller?.setTop(startRow)
-            follow(true)
-        }
+        if (startRow > 0) showReadingRow(startRow)
     })
 
     /** Moves the follower to where the leader's position maps; waits once for segments it lacks. */
@@ -175,6 +172,12 @@
 
     export function readingRow(): number {
         return top.left
+    }
+
+    export function showReadingRow(row: number): void {
+        leader = 'left'
+        leftScroller?.setTop(row)
+        follow(true)
     }
 
     export function focus(): void {

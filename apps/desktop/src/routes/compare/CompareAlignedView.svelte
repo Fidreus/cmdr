@@ -72,10 +72,7 @@
     })
 
     onMount(() => {
-        if (startRow <= 0) return
-        void data.segments.ensure('left', Math.floor(startRow), Math.floor(startRow) + 1, layout.leftRows).then(() => {
-            scroller?.setTop(mapRow({ segments: data.segments.segments, from: 'left', to: 'aligned', row: startRow }))
-        })
+        if (startRow > 0) showReadingRow(startRow)
     })
 
     function handleScroll(position: ScrollPosition): void {
@@ -109,6 +106,12 @@
     export function readingRow(): number {
         if (canMap(segments, 'aligned', top, total)) return mapRow({ segments, from: 'aligned', to: 'left', row: top })
         return total > 0 ? (top / total) * layout.leftRows : 0
+    }
+
+    export function showReadingRow(row: number): void {
+        void data.segments.ensure('left', Math.floor(row), Math.floor(row) + 1, layout.leftRows).then(() => {
+            scroller?.setTop(mapRow({ segments: data.segments.segments, from: 'left', to: 'aligned', row }))
+        })
     }
 
     export function focus(): void {

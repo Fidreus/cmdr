@@ -11,8 +11,10 @@ export interface CompareViewApi {
   topRow: () => number
   /** Scrolls so the change's start sits near the top (both sides, in the connected layout). */
   scrollToChange: (target: CompareChangeTarget) => void
-  /** The left side's row at the top (fractional), so a layout switch keeps the reading position. */
+  /** The left side's row at the top (fractional), so a layout switch or a re-layout keeps the reading position. */
   readingRow: () => number
+  /** Scrolls so left row `row` (fractional) is at the top: `readingRow`'s inverse. */
+  showReadingRow: (row: number) => void
   focus: () => void
 }
 
