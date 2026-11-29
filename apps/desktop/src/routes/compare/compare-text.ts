@@ -69,37 +69,103 @@ export function isChangeKind(kind: CompareRowKind | undefined): boolean {
 }
 
 /**
- * The 1-based line range a change block covers, across both sides. `null` when no row in it
- * has a line number (the rows weren't fetched).
+ * The 1-based line range a change block covers on the LEFT side, or on the right for a block
+ * that only adds. Never across both: their numbers drift apart, and left 11 against right 111
+ * is one line, not "lines 11–111". `null` when no row in it has a line number (the rows
+ * weren't fetched).
  */
 export function changeLineSpan(rows: readonly (CompareRow | undefined)[]): { from: number; to: number } | null {
+  return sideLineSpan(rows, 'left') ?? sideLineSpan(rows, 'right')
+}
+
+function sideLineSpan(
+  rows: readonly (CompareRow | undefined)[],
+  side: 'left' | 'right',
+): { from: number; to: number } | null {
   let from = Infinity
   let to = -Infinity
   for (const row of rows) {
-    if (!row) continue
-    for (const cell of [row.left, row.right]) {
-      if (cell?.lineNumber == null) continue
-      from = Math.min(from, cell.lineNumber + 1)
-      to = Math.max(to, cell.lineNumber + 1)
-    }
+    const lineNumber = row?.[side]?.lineNumber
+    if (lineNumber == null) continue
+    from = Math.min(from, lineNumber + 1)
+    to = Math.max(to, lineNumber + 1)
   }
   return from === Infinity ? null : { from, to }
 }
 
-/** Whether two cells of one row differ in nothing but their line ending. */
+/** Whether a changed pair differs in nothing but its line ending (an equal row never does). */
 export function differsOnlyByEol(row: CompareRow): boolean {
   const { left, right } = row
-  return left !== null && right !== null && left.text === right.text && left.eol !== right.eol
+  return row.kind === 'changed' && left !== null && right !== null && left.text === right.text && left.eol !== right.eol
 }
 
-/** The widest cell text on each side, in characters, for the horizontal scrollbars' extent. */
+/** The cells' tab stop, in columns; the `CompareRow` rule's `tab-size` pairs with it. */
+export const COMPARE_TAB_SIZE = 4
+
+/**
+ * East Asian Wide and Fullwidth code points (the blocks that matter for text), which a
+ * monospace font draws two columns wide. Sorted `[first, last]` pairs.
+ */
+const WIDE_RANGES: readonly (readonly [number, number])[] = [
+  [0x1100, 0x115f],
+  [0x2e80, 0x303e],
+  [0x3041, 0x33ff],
+  [0x3400, 0x4dbf],
+  [0x4e00, 0x9fff],
+  [0xa000, 0xa4cf],
+  [0xa960, 0xa97f],
+  [0xac00, 0xd7a3],
+  [0xf900, 0xfaff],
+  [0xfe10, 0xfe19],
+  [0xfe30, 0xfe6f],
+  [0xff00, 0xff60],
+  [0xffe0, 0xffe6],
+  [0x1f300, 0x1f64f],
+  [0x1f900, 0x1f9ff],
+  [0x20000, 0x2fffd],
+  [0x30000, 0x3fffd],
+]
+
+function isWide(codePoint: number): boolean {
+  for (const [first, last] of WIDE_RANGES) {
+    if (codePoint < first) return false
+    if (codePoint <= last) return true
+  }
+  return false
+}
+
+/**
+ * How many columns `text` takes in a `white-space: pre` cell: a tab runs to the next stop, a
+ * wide character takes two, everything else one (a surrogate pair is one character). Cheap
+ * on plain text: below U+1100 there is nothing to look up.
+ */
+export function textColumns(text: string, tabSize: number = COMPARE_TAB_SIZE): number {
+  let columns = 0
+  for (let i = 0; i < text.length; i++) {
+    const unit = text.charCodeAt(i)
+    if (unit === 0x09) {
+      columns += tabSize - (columns % tabSize)
+      continue
+    }
+    if (unit < 0x1100) {
+      columns++
+      continue
+    }
+    const codePoint = text.codePointAt(i) ?? unit
+    if (codePoint > 0xffff) i++
+    columns += isWide(codePoint) ? 2 : 1
+  }
+  return columns
+}
+
+/** The widest cell text on each side, in columns, for the horizontal scrollbars' extent. */
 export function widestLines(rows: readonly (CompareRow | undefined)[]): { left: number; right: number } {
   let left = 0
   let right = 0
   for (const row of rows) {
     if (!row) continue
-    left = Math.max(left, row.left?.text.length ?? 0)
-    right = Math.max(right, row.right?.text.length ?? 0)
+    if (row.left) left = Math.max(left, textColumns(row.left.text))
+    if (row.right) right = Math.max(right, textColumns(row.right.text))
   }
   return { left, right }
 }

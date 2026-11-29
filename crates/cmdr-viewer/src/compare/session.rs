@@ -3,7 +3,7 @@
 //! goes through the viewer's one choke point, `close_session`.
 
 use std::collections::HashMap;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -112,6 +112,10 @@ struct TextCompare {
     right: TextSide,
     /// Swapped whole by a view change, so a rows read never waits on a re-layout.
     state: Mutex<Arc<TextState>>,
+    /// The ticket of the newest view change to START. Only that change may install its
+    /// layout: an older one still computing stops, so a slow re-diff finishing last never
+    /// overwrites the newer view the window is showing.
+    newest_view: AtomicU64,
 }
 
 struct TextState {
@@ -120,9 +124,21 @@ struct TextState {
     layout: Layout,
 }
 
+/// A view change's place in line, taken when it starts (`Viewer::compare_view_ticket`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) struct ViewTicket(u64);
+
 impl TextCompare {
     fn state(&self) -> Arc<TextState> {
         Arc::clone(&self.state.lock_ignore_poison())
+    }
+
+    fn take_ticket(&self) -> ViewTicket {
+        ViewTicket(self.newest_view.fetch_add(1, Ordering::SeqCst) + 1)
+    }
+
+    fn overtaken(&self, ticket: ViewTicket) -> bool {
+        self.newest_view.load(Ordering::SeqCst) != ticket.0
     }
 }
 
@@ -232,7 +248,9 @@ impl Viewer {
     }
 
     /// Lays a text compare out again for `view`, diffing again only when an `ignore_*`
-    /// option changed. Stops with `Cancelled` once `cancel` is set or the compare closes.
+    /// option changed. Stops with `Cancelled` once `cancel` is set, the compare closes, or a
+    /// newer view change starts: only the newest change installs its layout, so the window
+    /// (which applies only its newest answer) and the session can't disagree.
     /// A byte compare has no layout, so it answers `SessionNotFound`.
     pub fn set_compare_view(
         &self,
@@ -240,9 +258,29 @@ impl Viewer {
         view: CompareView,
         cancel: &AtomicBool,
     ) -> Result<CompareLayout, CompareError> {
+        let ticket = self.compare_view_ticket(session_id)?;
+        self.set_compare_view_as(session_id, ticket, view, cancel)
+    }
+
+    /// Takes the next view change's ticket, making every change already running stale.
+    pub(super) fn compare_view_ticket(&self, session_id: &str) -> Result<ViewTicket, CompareError> {
         let session = self.0.compares.get(session_id)?;
         let text = session.text.as_ref().ok_or_else(|| not_found(session_id))?;
-        let stopped = || cancel.load(Ordering::Relaxed) || session.closed.load(Ordering::Relaxed);
+        Ok(text.take_ticket())
+    }
+
+    /// The view change holding `ticket` (`set_compare_view`, split so a test can interleave two).
+    pub(super) fn set_compare_view_as(
+        &self,
+        session_id: &str,
+        ticket: ViewTicket,
+        view: CompareView,
+        cancel: &AtomicBool,
+    ) -> Result<CompareLayout, CompareError> {
+        let session = self.0.compares.get(session_id)?;
+        let text = session.text.as_ref().ok_or_else(|| not_found(session_id))?;
+        let stopped =
+            || cancel.load(Ordering::Relaxed) || session.closed.load(Ordering::Relaxed) || text.overtaken(ticket);
         let current = text.state();
         let ops = if keys_of(&current.view) == keys_of(&view) {
             Arc::clone(&current.ops)
@@ -254,7 +292,13 @@ impl Viewer {
         }
         let layout = Layout::build(&text.left, &text.right, &ops, &view);
         let summary = layout.summary().clone();
-        *text.state.lock_ignore_poison() = Arc::new(TextState { view, ops, layout });
+        // Checked again under the lock, so a change overtaken (or past its deadline) while it
+        // laid out can't install after the newer one did.
+        let mut state = text.state.lock_ignore_poison();
+        if stopped() {
+            return Err(CompareError::Cancelled);
+        }
+        *state = Arc::new(TextState { view, ops, layout });
         Ok(summary)
     }
 
@@ -390,6 +434,7 @@ fn text_compare(
                 ops,
                 layout,
             })),
+            newest_view: AtomicU64::new(0),
         }),
     };
     Ok((session, result))

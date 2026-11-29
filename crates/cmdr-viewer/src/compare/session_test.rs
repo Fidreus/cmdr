@@ -149,6 +149,44 @@ fn changing_the_view_relays_out_and_rediffs_only_for_the_ignore_options() {
 }
 
 #[test]
+fn an_older_view_change_finishing_after_a_newer_one_does_not_overwrite_it() {
+    let dir = TestDir::new("compare_session_view_order");
+    let body: String = (0..30).map(|n| format!("line {n}\n")).collect();
+    let left = write(&dir, "a.txt", body.as_bytes());
+    let right = write(&dir, "b.txt", body.replace("line 15", "LINE 15").as_bytes());
+    let viewer = test_viewer();
+    let opened = open_local(viewer, &request("", &left, "root", &right, "root")).expect("opens");
+    let id = &opened.session_id;
+    let never = AtomicBool::new(false);
+
+    // The slow re-diff starts first; a fold expansion starts while it runs and lands first.
+    let older = viewer.compare_view_ticket(id).expect("ticket");
+    let newer = viewer.compare_view_ticket(id).expect("ticket");
+    let shown = CompareView {
+        show_all: true,
+        ..view()
+    };
+    let installed = viewer
+        .set_compare_view_as(id, newer, shown, &never)
+        .expect("the newest change installs");
+    assert_eq!(installed.total_rows, 30);
+    let late = viewer.set_compare_view_as(
+        id,
+        older,
+        CompareView {
+            ignore_whitespace: true,
+            ..view()
+        },
+        &never,
+    );
+
+    assert!(matches!(late, Err(CompareError::Cancelled)), "got {late:?}");
+    let rows = viewer.compare_rows(id, 0, 100).expect("rows");
+    assert_eq!(rows.rows.len(), 30, "the newer view's layout stays");
+    viewer.close_session(id).expect("closes");
+}
+
+#[test]
 fn a_binary_side_makes_an_auto_compare_a_byte_scan() {
     let dir = TestDir::new("compare_session_binary");
     let left = write(&dir, "a.bin", b"\x00\x01\x02\x03rest");

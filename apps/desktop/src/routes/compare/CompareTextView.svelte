@@ -61,7 +61,7 @@
     let topRow = $state(0)
     let scrollLeftLeft = $state(0)
     let scrollLeftRight = $state(0)
-    /** The widest line seen per side since the last re-layout (monotonic, so the scrollbar doesn't jitter). */
+    /** The widest line seen per side since the last re-layout, in columns (tabs expanded, wide characters two), monotonic so the scrollbar doesn't jitter. */
     let widest = $state({ left: 0, right: 0 })
     /** The `scrollTop` this view last wrote, so its own echo event doesn't move `topRow`. */
     let ownScrollTop: number | null = null

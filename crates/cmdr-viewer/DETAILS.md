@@ -781,6 +781,16 @@ equal" (a pair that differs only in its line ending).
 **Decision**: a view change swaps the layout whole (`Mutex<Arc<TextState>>`). **Why**: a rows read never waits on a
 re-layout, and a re-layout reuses the diff unless an `ignore_*` option changed.
 
+**Decision**: only the newest view change to START installs its layout. Each takes a ticket from the session's counter
+(`newest_view`) as it starts; an older one still computing sees it was overtaken, stops, and answers `Cancelled`, and
+the check repeats under the state lock right before the swap, so an overtaken (or deadline-cancelled) change can't land
+after the newer one did. **Why**: the window applies only its newest answer, so a slow re-diff that finished last used
+to leave the session on a layout the window wasn't showing, and rows came back from the wrong layout. Every success is
+now what the session holds, which the window relies on (`apps/desktop/src/routes/compare/DETAILS.md` § "View changes").
+Residual: the ticket is taken when the blocking job starts, so two calls dispatched within the same instant could start
+in either order, and a change that installs in the instant its 30 s deadline fires still reads `TimedOut`. Neither is
+reachable at human click speed.
+
 ## Key decisions
 
 **Decision**: Three-backend architecture (FullLoad / ByteSeek / LineIndex) instead of one general-purpose backend.

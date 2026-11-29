@@ -64,6 +64,17 @@ export function createCompareRows(deps: CompareRowsDeps) {
     }
   }
 
+  /**
+   * Marks block `block` loading and fills it, unless the layout changed since `gen` was read:
+   * a block enters `settled` only under the CURRENT generation, so a stale caller can never
+   * leave one there with nothing coming to fill it (which would make `fetchWanted` skip it).
+   */
+  function startBlock(block: number, gen: number): Promise<void> {
+    if (gen !== generation) return Promise.resolve()
+    settled.add(block)
+    return fetchBlock(block, gen)
+  }
+
   /** Requests every block the wanted range touches that isn't loaded or loading. */
   function fetchWanted(): void {
     const total = deps.getTotalRows()
@@ -73,8 +84,7 @@ export function createCompareRows(deps: CompareRowsDeps) {
     const gen = generation
     for (let block = blockOf(from); block <= blockOf(to - 1); block++) {
       if (settled.has(block)) continue
-      settled.add(block)
-      void fetchBlock(block, gen)
+      void startBlock(block, gen)
     }
   }
 
@@ -122,16 +132,17 @@ export function createCompareRows(deps: CompareRowsDeps) {
     },
     /**
      * Resolves once rows `[from, from + count)` are cached (or the fetch gave up), for the
-     * caller that must read them: the change announcement.
+     * caller that must read them: the change announcement. A re-layout mid-walk ends it: the
+     * rows asked for belong to the old layout.
      */
     async ensure(from: number, count: number): Promise<void> {
       const gen = generation
       const total = deps.getTotalRows()
       const to = Math.min(total, from + count)
       for (let block = blockOf(from); block <= blockOf(Math.max(from, to - 1)); block++) {
+        if (gen !== generation) return
         if (settled.has(block) && rows.has(block * ROW_BLOCK)) continue
-        if (!settled.has(block)) settled.add(block)
-        await fetchBlock(block, gen)
+        await startBlock(block, gen)
       }
     },
   }

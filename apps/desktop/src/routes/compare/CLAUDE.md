@@ -23,8 +23,10 @@ flows: `DETAILS.md`.
   `--color-diff-*` tokens are opaque on purpose: `docs/design-system.md` § "Text diff colors".
 - **An ignore switch drops `expandedFolds`**: a fold's id is its first hidden left line, which a re-diff can move. "Show
   all lines" keeps them.
-- **`compareFindChange` answers strictly after or before `fromRow`**; the change cursor relies on it. (§ "Change
-  navigation")
+- **`compareFindChange` answers strictly after or before `fromRow`**; the change cursor relies on it, and jumps run one
+  at a time so the count can't drift. (§ "Change navigation")
+- **Rust installs only the newest view change**, so every `compareSetView` success is the session's layout: apply it
+  unless a later one was, and on failure restore `appliedView`. (§ "View changes")
 - **Keys are registry commands** in the `Compare window` scope (`compare-keyboard.ts`), ❌ never raw key matching.
 - **Each pane's top bar IS the title bar** (`data-tauri-drag-region`, `--titlebar-height` from `+layout.svelte`, a 72 px
   gutter for the window buttons under an overlay title bar); until a pane mounts, the shell's strip stands in.

@@ -6,7 +6,10 @@
      *
      * Owns the `CompareView`. A toggle or a fold expansion calls `compare_set_view`, which
      * re-lays out in Rust, and the answer (a new `CompareLayout`) bumps `layoutVersion` so the
-     * view refetches rows. Stale answers (a second toggle before the first came back) are dropped.
+     * view refetches rows. Rust installs only the NEWEST change that started (an overtaken one
+     * answers `Cancelled`), so every success is what the session now holds: it's applied unless a
+     * later answer already was. A failed newest change puts the switches back on the view of the
+     * layout on screen (`appliedView`), never on a view that was never laid out.
      *
      * The change cursor (`cursorChange`) is the count of changes stepped past, so "Change 3 of 12"
      * is only said while it's KNOWN: scrolling by hand, or a re-layout away from the top, makes it
@@ -41,7 +44,8 @@
 
     const log = getAppLogger('compare')
 
-    let view = $state<CompareView>({ ...DEFAULT_COMPARE_VIEW })
+    const initialView: CompareView = { ...DEFAULT_COMPARE_VIEW }
+    let view = $state<CompareView>(initialView)
     let layout = $state<CompareLayout | null>(result.layout)
     let layoutVersion = $state(0)
     let topRow = $state(0)
@@ -52,18 +56,27 @@
     let navTopRow: number | null = null
     /** The row the last jump went to, the next jump's starting point. */
     let cursorRow: number | null = null
-    /** Orders `compare_set_view` calls, so only the newest answer is applied. */
+    /** Numbers `compare_set_view` calls in the order they're sent. */
     let viewRequest = 0
+    /** The call whose layout is on screen, and the view it laid out. */
+    let appliedRequest = 0
+    let appliedView: CompareView = initialView
+    /** A change jump is running; a press meanwhile waits in `queuedJump` (the latest one wins). */
+    let jumping = false
+    let queuedJump: boolean | null = null
+    /** Numbers the jumps, so a slow announcement never speaks over a newer one. */
+    let jumpCount = 0
     let textView = $state<CompareTextViewApi | undefined>()
     let announcer = $state<{ announce: (message: string) => void } | undefined>()
 
     async function applyView(next: CompareView): Promise<void> {
-        const previous = view
         const request = ++viewRequest
         view = next
         try {
             const nextLayout = await compareSetView(result.sessionId, next)
-            if (request !== viewRequest) return
+            if (request <= appliedRequest) return
+            appliedRequest = request
+            appliedView = next
             layout = nextLayout
             layoutVersion++
             cursorChange = topRow === 0 ? 0 : null
@@ -71,7 +84,7 @@
         } catch (error) {
             if (request !== viewRequest) return
             log.warn('compare_set_view failed: {error}', { error })
-            view = previous
+            view = appliedView
         }
     }
 
@@ -111,8 +124,12 @@
     /** The row of the change `forward` of the cursor, or `null` at the edge (or when the lookup failed). */
     async function findChangeRow(forward: boolean): Promise<number | null> {
         try {
-            // At the very top the first change may BE row 0, which "next from row 0" would step past.
-            if (forward && cursorChange === 0 && (await textView?.startsWithChange())) return 0
+            if (forward && cursorRow === null) {
+                // With no cursor, a change starting AT the top row is the next one, which the
+                // strictly-after lookup would step past: ask from the row above, or check row 0.
+                if (topRow > 0) return await compareFindChange(result.sessionId, topRow - 1, true)
+                if (await textView?.startsWithChange()) return 0
+            }
             return await compareFindChange(result.sessionId, cursorRow ?? topRow, forward)
         } catch (error) {
             log.warn('compare_find_change failed: {error}', { error })
@@ -120,10 +137,36 @@
         }
     }
 
+    /**
+     * Steps to the next or previous change. One step at a time: each starts from where the last
+     * landed, so overlapping presses (key repeat) can't land on one change and count it twice.
+     * A press while one runs is queued, and only the latest queued press is kept.
+     */
     async function goToChange(forward: boolean): Promise<void> {
+        if (jumping) {
+            queuedJump = forward
+            return
+        }
+        jumping = true
+        try {
+            await stepToChange(forward)
+        } finally {
+            jumping = false
+        }
+        const queued = queuedJump
+        queuedJump = null
+        if (queued !== null) await goToChange(queued)
+    }
+
+    /** One change step: find, move the cursor, scroll. Its announcement runs on, outside the step. */
+    async function stepToChange(forward: boolean): Promise<void> {
         if (!layout || layout.changes === 0) return
         const total = layout.changes
+        const version = layoutVersion
         const target = await findChangeRow(forward)
+        // A re-layout meanwhile renumbered the rows, so the answer names a row of the old layout.
+        if (version !== layoutVersion) return
+        const jump = ++jumpCount
         if (target === null) {
             announcer?.announce(tString('compare.text.announce.noMoreChanges'))
             return
@@ -131,12 +174,23 @@
         cursorRow = target
         if (cursorChange !== null) cursorChange = Math.max(1, Math.min(total, cursorChange + (forward ? 1 : -1)))
         jumpToChange(target)
+        void announceChange({ target, index: cursorChange, total, jump })
+    }
+
+    /** Says where jump `jump` landed, once its lines are fetched, unless a newer jump has since run. */
+    async function announceChange(at: {
+        target: number
+        index: number | null
+        total: number
+        jump: number
+    }): Promise<void> {
+        const { target, index, total, jump } = at
         const span = await textView?.changeLines(target)
-        if (!span) return
+        if (!span || jump !== jumpCount) return
         announcer?.announce(
             tString('compare.text.announce.change', {
-                known: cursorChange === null ? 'no' : 'yes',
-                index: cursorChange ?? 0,
+                known: index === null ? 'no' : 'yes',
+                index: index ?? 0,
                 total,
                 lineCount: span.to - span.from + 1,
                 from: span.from,

@@ -81,9 +81,9 @@ describe('CompareTextPane', () => {
     const { target, instance } = await mountPane()
 
     const headers = target.querySelectorAll('.file-header')
-    expect(headers[0]?.textContent).toContain('left_file.txt')
-    expect(headers[1]?.textContent).toContain('right_file.txt')
-    expect(headers[1]?.textContent).toContain('Windows-1252')
+    expect(headers[0].textContent).toContain('left_file.txt')
+    expect(headers[1].textContent).toContain('right_file.txt')
+    expect(headers[1].textContent).toContain('Windows-1252')
     expect(target.querySelector('.compare-status-bar')?.textContent.trim()).toBe('3 changes · +3 · −1')
     await unmount(instance)
   })
@@ -204,6 +204,128 @@ describe('CompareTextPane', () => {
     await tick()
 
     expect(target.querySelector('.compare-status-bar')?.textContent).toContain('2 changes')
+    await unmount(instance)
+  })
+
+  it('keeps the switches on the shown layout when the newest change fails', async () => {
+    let rejectFirst: (error: unknown) => void = () => undefined
+    mocks.setView
+      .mockImplementationOnce(
+        () =>
+          new Promise<CompareLayout>((_resolve, reject) => {
+            rejectFirst = reject
+          }),
+      )
+      .mockRejectedValueOnce({ kind: 'timedOut' })
+    const { target, instance } = await mountPane()
+
+    switchInput(target, 'Ignore whitespace')?.click()
+    switchInput(target, 'Show all lines')?.click()
+    rejectFirst({ kind: 'cancelled' })
+
+    // Neither change was ever laid out, so neither switch may claim it was.
+    await vi.waitFor(() => {
+      expect(switchInput(target, 'Show all lines')?.checked).toBe(false)
+      expect(switchInput(target, 'Ignore whitespace')?.checked).toBe(false)
+    })
+    expect(target.querySelector('.compare-status-bar')?.textContent).toContain('3 changes')
+    await unmount(instance)
+  })
+
+  it('shows an older answer that landed before the newer change failed, which is what the session holds', async () => {
+    let releaseFirst: (value: CompareLayout) => void = () => undefined
+    let rejectSecond: (error: unknown) => void = () => undefined
+    mocks.setView
+      .mockImplementationOnce(
+        () =>
+          new Promise<CompareLayout>((resolve) => {
+            releaseFirst = resolve
+          }),
+      )
+      .mockImplementationOnce(
+        () =>
+          new Promise<CompareLayout>((_resolve, reject) => {
+            rejectSecond = reject
+          }),
+      )
+    const { target, instance } = await mountPane()
+
+    switchInput(target, 'Ignore whitespace')?.click()
+    switchInput(target, 'Show all lines')?.click()
+    releaseFirst(layout({ changes: 5 }))
+    await vi.waitFor(() => {
+      expect(target.querySelector('.compare-status-bar')?.textContent).toContain('5 changes')
+    })
+    rejectSecond({ kind: 'timedOut' })
+
+    await vi.waitFor(() => {
+      expect(switchInput(target, 'Show all lines')?.checked).toBe(false)
+    })
+    expect(switchInput(target, 'Ignore whitespace')?.checked).toBe(true)
+    expect(target.querySelector('.compare-status-bar')?.textContent).toContain('5 changes')
+    await unmount(instance)
+  })
+
+  it('takes rapid change presses one at a time, so the count never drifts', async () => {
+    let releaseFirst: (row: number) => void = () => undefined
+    mocks.findChange
+      .mockImplementationOnce(
+        () =>
+          new Promise<number>((resolve) => {
+            releaseFirst = resolve
+          }),
+      )
+      .mockResolvedValueOnce(200)
+    const { target, instance } = await mountPane()
+    const pane = target.querySelector('.compare-text-pane')
+    const press = () =>
+      pane?.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'ArrowDown', altKey: true, bubbles: true, cancelable: true }),
+      )
+
+    press()
+    press()
+    press()
+    await vi.waitFor(() => {
+      expect(mocks.findChange).toHaveBeenCalledTimes(1)
+    })
+    releaseFirst(120)
+
+    await vi.waitFor(() => {
+      expect(target.querySelector('.position')?.textContent).toBe('Change 2 of 3')
+    })
+    // The presses made while one was in flight collapse into one queued step, taken from where the first landed.
+    expect(mocks.findChange).toHaveBeenCalledTimes(2)
+    expect(mocks.findChange).toHaveBeenLastCalledWith('session_1', 120, true)
+    await unmount(instance)
+  })
+
+  it('lands on a change sitting exactly at the top row after a hand scroll', async () => {
+    mocks.findChange.mockResolvedValueOnce(120)
+    const { target, instance } = await mountPane()
+    const ruler = target.querySelector<HTMLElement>('[data-compare-ruler]')
+    vi.spyOn(ruler as HTMLElement, 'getBoundingClientRect').mockReturnValue({
+      top: 0,
+      height: 400,
+      bottom: 400,
+      left: 0,
+      right: 12,
+      width: 12,
+      x: 0,
+      y: 0,
+      toJSON: () => ({}),
+    })
+    // Row 128 centered puts row 120 at the top of a 16-row viewport.
+    ruler?.dispatchEvent(new MouseEvent('click', { clientY: 128, bubbles: true }))
+    await tick()
+
+    target
+      .querySelector('.compare-text-pane')
+      ?.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', altKey: true, bubbles: true, cancelable: true }))
+
+    await vi.waitFor(() => {
+      expect(mocks.findChange).toHaveBeenCalledWith('session_1', 119, true)
+    })
     await unmount(instance)
   })
 

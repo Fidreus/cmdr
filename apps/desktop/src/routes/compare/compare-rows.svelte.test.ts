@@ -156,4 +156,32 @@ describe('createCompareRows', () => {
     expect(store.getRow(450)?.left?.text).toBe('row-450')
     expect(store.getRow(469)).toBeDefined()
   })
+
+  it('ensure() stops at a re-layout and never leaves a later block wedged as loading', async () => {
+    let releaseFirst: (value: unknown) => void = () => undefined
+    getRows.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          releaseFirst = resolve
+        }),
+    )
+    const window = { from: 0, to: 10, total: 300 }
+    const store = makeStore(window)
+
+    // An announcement asks for blocks 1 and 2; the layout changes while block 1 is in flight.
+    const ensured = store.ensure(100, 200)
+    answerInFull()
+    store.reset()
+    releaseFirst({ firstRow: 100, rows: [equalRow('stale', 100)] })
+    await ensured
+    await settle()
+
+    window.from = 200
+    window.to = 210
+    store.runWindowEffect()
+    await settle()
+
+    expect(store.getRow(200)?.left?.text).toBe('row-200')
+    expect(store.getRow(100)).toBeUndefined()
+  })
 })

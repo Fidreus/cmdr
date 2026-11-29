@@ -192,6 +192,8 @@
 
     .text-inner {
         display: inline-block;
+        /* Pairs with `COMPARE_TAB_SIZE` in `compare-text.ts`, which sizes the horizontal scrollbars in columns. */
+        tab-size: 4;
         white-space: pre;
         color: var(--color-text-primary);
     }
