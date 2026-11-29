@@ -20,13 +20,14 @@ use zeroize::Zeroizing;
 use super::error::ArchiveError;
 use super::extract::{SubtreeMember, SubtreeTx};
 use super::raw::{MAX_TREE_NODES, RawEntry};
-use super::reader::ArchiveEntryReader;
+use super::reader::{ArchiveEntryReader, StoredTap};
 use super::source::ArchiveByteSource;
 
 mod checksum;
 mod crypto;
 mod decode;
 mod entry;
+mod packed;
 mod read;
 mod read_ahead;
 mod v4;
@@ -172,9 +173,9 @@ fn raw_entry(entry: &Entry) -> RawEntry {
         name: entry.name.clone(),
         is_dir,
         is_symlink: entry.kind == Kind::Symlink,
-        // An unknown size lists as zero until the decoder can tell; reading
-        // such an entry is refused for now (`read.rs`).
-        size: Some(if is_dir { 0 } else { entry.size.unwrap_or(0) }),
+        // An unknown size (RAR 5 file flag 0x8) lists as unknown, ❌ never a
+        // made-up `0`: its read declares no length and the copy measures it.
+        size: if is_dir { Some(0) } else { entry.size },
         compressed_size: if is_dir { 0 } else { entry.packed_size },
         modified: entry.modified,
         encrypted: entry.encryption.is_some(),
@@ -262,10 +263,15 @@ impl RarStore {
     /// `password` is `Encrypted` here. The key derivation runs in the producer,
     /// so a wrong password arrives on the stream (`WrongPassword`), as zip's and
     /// 7z's do.
+    ///
+    /// `length` is the tree's size, `None` for an entry whose header says its
+    /// size is unknown: that read declares no length, runs to the stream's end
+    /// (under `format::rar_unknown_size_limit`), and reports how far it is
+    /// through the entry's packed bytes, which a copy's progress rides on.
     pub(super) fn open_read(
         &self,
         inner: &str,
-        total: u64,
+        length: Option<u64>,
         source: Arc<dyn ArchiveByteSource>,
         password: Option<&str>,
         runtime: &Runtime,
@@ -278,13 +284,27 @@ impl RarStore {
         let entries = Arc::clone(&self.entries);
         let volumes = Arc::clone(&self.volumes);
         let password = password.map(|password| Zeroizing::new(password.to_string()));
-        Ok(ArchiveEntryReader::spawn_with(runtime, Some(total), move |tx| {
+        // The entry whose data the read streams (a hard link's target).
+        let packed_size = match &plan {
+            read::Plan::Data { run, .. } => run.last().and_then(|at| entries.get(*at)).map_or(0, |e| e.packed_size),
+            read::Plan::Nothing => 0,
+        };
+        let tap = length.is_none().then(|| StoredTap::new(packed_size));
+        let read = tap.as_ref().map(|tap| Arc::clone(&tap.read));
+        let reader = ArchiveEntryReader::spawn_with(runtime, length, move |tx| {
             let password = password.as_deref().map(String::as_str);
-            let parts = Parts::new(source.as_ref(), &volumes);
+            let mut parts = Parts::new(source.as_ref(), &volumes);
+            if let Some(read) = read {
+                parts = parts.tapped(read);
+            }
             if let Err(err) = read::serve(&parts, &entries, &plan, password, &tx) {
                 tx.send_err(err);
             }
-        }))
+        });
+        Ok(match tap {
+            Some(tap) => reader.with_stored_tap(tap),
+            None => reader,
+        })
     }
 
     /// The one-pass producer for `wanted` (sanitized path → member), matched to

@@ -243,3 +243,39 @@ async fn a_remote_listing_of_many_small_files_takes_a_handful_of_ranged_reads() 
         parent.read_range_log()
     );
 }
+
+/// An entry whose header says its size is unknown (`rar -si`) reaches the copy
+/// the way a single `.gz` does: no listed size (❌ never a made-up `0`), counted
+/// among the copy's unknown-length files, and a stream that declares `Unknown`
+/// and reports how far it is through the packed bytes, which the bar rides on.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_entry_of_unknown_size_lists_unknown_and_streams_unknown_with_stored_progress() {
+    use cmdr_fs::volume::StreamLength;
+    let (_parent, volume) = remote(&fixture("patched5_unknown_size.rar")).await;
+    let root = volume
+        .list_directory(&at(volume.root(), ""), None)
+        .await
+        .expect("list root");
+    let story = root.iter().find(|e| e.name == "story.txt").expect("story.txt");
+    assert_eq!(story.size, None);
+    let notes = root.iter().find(|e| e.name == "notes.txt").expect("notes.txt");
+    assert_eq!(notes.size, Some(51));
+    assert_eq!(volume.unknown_length_files(volume.root()).await, 1);
+    assert_eq!(volume.unknown_length_files(&at(volume.root(), "notes.txt")).await, 0);
+
+    let mut stream = volume
+        .open_read_stream(&at(volume.root(), "story.txt"))
+        .await
+        .expect("open");
+    assert_eq!(stream.total_size(), StreamLength::Unknown);
+    let mut bytes = Vec::new();
+    while let Some(chunk) = stream.next_chunk().await {
+        bytes.extend_from_slice(&chunk.expect("chunk"));
+    }
+    let progress = stream.stored_progress().expect("stored progress");
+    assert!(progress.total > 0 && progress.read == progress.total, "{progress:?}");
+    assert_eq!(
+        sha256_hex(&bytes),
+        "088d90fac452d523cfde86db9188c20dcd6b7a8a48f8156c2aac855570003b08"
+    );
+}

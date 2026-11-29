@@ -101,14 +101,6 @@ impl CompressedStore {
         })
         .with_stored_tap(tap))
     }
-
-    /// How many files a copy of `inner` can't know the length of before it reads
-    /// them: the one file, when its size isn't exact, whether `inner` names it or
-    /// the folder holding it.
-    pub(super) fn unknown_length_files(&self, inner: &str) -> usize {
-        let names_it = inner.is_empty() || self.member.as_deref() == Some(inner);
-        usize::from(names_it && self.member.is_some() && !self.size_is_exact)
-    }
 }
 
 /// Decodes the whole stream into `tx`, to its end.

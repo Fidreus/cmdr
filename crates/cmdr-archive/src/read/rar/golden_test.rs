@@ -180,8 +180,8 @@ fn check_listing(golden: &Golden) -> bool {
             }
             match want.size {
                 GoldenSize::Known(size) => assert_eq!(node.size, Some(size), "{fixture}: {path} size"),
-                // Unknown lists as zero until a decoder can tell.
-                GoldenSize::Unknown => assert_eq!(node.size, Some(0), "{fixture}: {path} size"),
+                // Unknown lists as unknown, ❌ never a made-up zero.
+                GoldenSize::Unknown => assert_eq!(node.size, None, "{fixture}: {path} size"),
                 GoldenSize::Absent => assert_eq!(node.size, None, "{fixture}: {path} size"),
             }
         }
@@ -300,11 +300,13 @@ async fn every_encrypted_entry_asks_for_its_password_and_refuses_a_wrong_one() {
 }
 
 /// Entries read byte-identical today, RAR 5 and RAR 4 together.
-const VERIFIED_FLOOR: usize = 215;
+const VERIFIED_FLOOR: usize = 216;
 
 /// The one-pass route agrees with single reads on every fixture: a whole-archive
 /// folder copy delivers each servable file byte-identical to its golden, or, when
-/// the archive holds a file it can't serve, fails typed before delivering any.
+/// the archive holds a file it can't serve (or one of unknown size, whose length
+/// a one-pass write can't declare: the copy reads that one alone), fails typed
+/// before delivering any.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn every_fixture_copies_out_one_pass_like_its_golden() {
     let mut copied = 0;
@@ -318,7 +320,7 @@ async fn every_fixture_copies_out_one_pass_like_its_golden() {
         for (path, want) in &expected {
             if !want.is_dir && !want.is_symlink && index.get(path).is_some() {
                 let read = read_all(&index, Arc::clone(&source), path, golden.password.as_deref()).await;
-                all_servable &= read.is_ok();
+                all_servable &= read.is_ok() && index.get(path).is_some_and(|node| node.size.is_some());
             }
         }
         match extract_all(&index, source, "", golden.password.as_deref()).await {

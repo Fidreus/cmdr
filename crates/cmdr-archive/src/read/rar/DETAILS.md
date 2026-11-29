@@ -11,20 +11,28 @@ The plan for the rest of RAR support (decoding, encryption, multi-volume sets): 
   and the one-pass extract alike, checksum verified: RAR 5, RAR 2.9–4.x (LZ, PPMd, and the standard VM filters), and RAR
   2.x outside solid groups (§ "Solid groups"). Header-encrypted archives list with their password (§ "Encryption").
 - **Refused typed, before a byte moves** (`read::plan`, `decode::codec_for_run`): a file split into a part the set never
-  reaches, an entry of unknown size, a solid member behind one of those in its group, a stored member or RAR 2 data in a
-  solid group, RAR 7's large-dictionary algorithm, RAR 1.5 data, an unknown algorithm version, RAR 2.0's cipher (and
-  older), and an unknown RAR 5 cipher version are `Unsupported`; a RAR 5 window, a RAR 4 member, or a KDF cost over its
-  cap is `TooLarge`; an encrypted entry with no password is `Encrypted`; a hard link with no earlier regular file to
-  point at, a solid member with no group to continue, encrypted data that isn't whole AES blocks, and a stored entry
-  whose packed and unpacked sizes differ (past an encrypted one's padding) are `Corrupt`. A decoder that refuses
-  mid-stream is `Corrupt`, or `Unsupported` for a feature compcol lacks (RAR 5's ARM filter, a custom RAR 3 VM program).
-  To the user, `Unsupported` and `TooLarge` are the generic "not supported" copy (`volume.rs::to_volume_error` collapses
-  them).
-- **Unknown size (RAR 5 file flag 0x8) refuses, deliberately**: it lists as 0, and every consumer holds a stream to its
-  listed size (`cmdr-operations`' `source_reads.rs` fails a stream that runs past it, and the one-pass extract declares
-  `StreamLength::Known(size)`), so serving the real bytes would fail every copy as "source changed". Serving them needs
-  an unknown size carried from `RawEntry` through `ArchiveNode` to `StreamLength::Unknown`. libarchive refuses these
-  entries too; they come from `rar -si` (stdin) archives, which are rare.
+  reaches, an entry of unknown size inside a longer run, a solid member behind one of those in its group, an encrypted
+  stored entry of unknown size, a stored member or RAR 2 data in a solid group, RAR 7's large-dictionary algorithm, RAR
+  1.5 data, an unknown algorithm version, RAR 2.0's cipher (and older), and an unknown RAR 5 cipher version are
+  `Unsupported`; a RAR 5 window, a RAR 4 member, or a KDF cost over its cap is `TooLarge`; an encrypted entry with no
+  password is `Encrypted`; a hard link with no earlier regular file to point at, a solid member with no group to
+  continue, encrypted data that isn't whole AES blocks, and a stored entry whose packed and unpacked sizes differ (past
+  an encrypted one's padding) are `Corrupt`. A decoder that refuses mid-stream is `Corrupt`, or `Unsupported` for a
+  feature compcol lacks (RAR 5's ARM filter, a custom RAR 3 VM program). To the user, `Unsupported` and `TooLarge` are
+  the generic "not supported" copy (`volume.rs::to_volume_error` collapses them).
+- **Unknown size (RAR 5 file flag 0x8, what `rar -si` writes) reads like a single `.gz`**: the tree lists no size
+  (`RawEntry::size` `None`, ❌ never a made-up `0`), `ArchiveIndex::unknown_length_files` counts it for the copy's scan,
+  and `open_read` declares no length and reports `stored_progress` over the entry's packed bytes (counted by
+  `Parts::tapped`), so the copy decodes it once with honest progress, or measures first for a destination that needs a
+  length (`crates/cmdr-operations/src/transfer/volume/DETAILS.md` § "A source of unknown length"). Decision: it reads
+  only ALONE (non-solid, or a solid group's first member): compcol's `rar5` with no size stops at the FIRST last-block
+  flag, and the next member's start would be unknown, so a run through one is `Unsupported`. Compressed data decodes to
+  its last-block flag under `format::rar_unknown_size_limit` (`TooLarge` past it; the only output bound such a stream
+  has, the why beside the constant), checksummed with one chunk held back so a damaged entry still never delivers its
+  end; stored data is its packed bytes, unless encrypted (the padding can't be told from the file: `Unsupported`). A
+  one-pass extract can't take one (it declares each member's length up front), so `open_members_extract` refuses a
+  request naming one `Unsupported`, and the copy engine sends such a file through its per-file leaf instead. libarchive
+  and `unar` refuse these entries; `rar` reads them.
 - **Multi-volume sets list and read whole** (§ "Multi-volume sets"): every part's headers, a file split across parts one
   entry, read across them through decryption and decoding, solid runs included. A missing part is `MissingVolume`,
   naming it. A later part opened on its own refuses `Unsupported`: RAR 5's main header carries a volume number, and a
@@ -36,7 +44,7 @@ The plan for the rest of RAR support (decoding, encryption, multi-volume sets): 
 From RARLAB's technote (<https://www.rarlab.com/technote.htm>, verified 2026-11-28) and the fixtures.
 
 - **Two different `0x8` flags**: header flag 0x8 is "data continues from the previous volume" (in the first volume,
-  `Corrupt`); file flag 0x8 is "unpacked size unknown" (the size lists as 0 and the golden says `null`).
+  `Corrupt`); file flag 0x8 is "unpacked size unknown" (the size lists as unknown and the golden says `null`).
 - **vints**: up to 10 bytes; RAR pads a reserved vint with `0x80` bytes, so non-minimal encodings are legal. An 11th
   byte, or a 10th byte with anything past bit 63, is `Corrupt`. The header-size vint is at most three bytes (2 MiB).
 - **Header CRC32** covers the header from its size field through the extra area; a mismatch is `Corrupt`.
@@ -279,7 +287,8 @@ and the fixtures, verified 2026-11-29).
 - Entries: `raw::MAX_TREE_NODES` file headers, `TooLarge` past it (`parse_capped` takes a smaller cap in tests).
 - Header size: three-byte vint, so under 2 MiB, which also bounds the read-ahead's one oversized fetch.
 - Every header advances the walk by at least seven bytes, so no header can make it spin.
-- Decoders: the RAR 5 window and RAR 3's buffered input (§ "Decoding").
+- Decoders: the RAR 5 window and RAR 3's buffered input (§ "Decoding"), and an entry of unknown size's output
+  (`format::rar_unknown_size_limit`, § "What reads today").
 - Key derivation: `format::RAR_KDF_MAX_LG2_COUNT` (2^24 iterations) and `format::RAR_KDF_MAX_DERIVATIONS` (64 distinct
   keys per operation, plus one per later part of a header-encrypted set), each `TooLarge` before deriving.
 - Parts: `volumes::MAX_VOLUMES` (10,000) per set, `TooLarge` before opening the one past it.

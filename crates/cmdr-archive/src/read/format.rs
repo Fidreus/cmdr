@@ -62,6 +62,26 @@ pub(super) const RAR5_WINDOW_LIMIT: u64 = 1 << 30;
 /// incrementally.
 pub(super) const RAR3_MAX_BUFFERED_INPUT: u64 = 256 << 20;
 
+/// The most bytes a RAR entry of UNKNOWN size (RAR 5 file flag 0x8, what `rar -si`
+/// writes) may unpack to, for `packed` bytes of data: 2,048 times its packed size,
+/// and never under 4 GiB. Past it, `TooLarge`.
+///
+/// Why: such an entry has no output bound at all. Its size field must be ignored,
+/// the window doesn't bound output, and compcol's `rar5` has no working output
+/// limit, so it runs to the stream's last-block flag, wherever a hostile stream
+/// puts it: a decompression bomb. The ratio is far past what real data reaches
+/// (text and logs pack 5–50x, a mostly-empty disk image a few hundred), while a
+/// bomb's output still stays proportional to what the user chose to copy. The
+/// floor keeps a small `rar -si` archive of something very repetitive working.
+/// The copy's free-space check can't help here (the size is unknown), so this is
+/// what stops one from filling a disk; a write that outgrows the room fails as a
+/// full disk, its temp dropped with it.
+pub(super) fn rar_unknown_size_limit(packed: u64) -> u64 {
+    const RATIO: u64 = 2048;
+    const FLOOR: u64 = 4 << 30;
+    packed.saturating_mul(RATIO).max(FLOOR)
+}
+
 /// The highest RAR 5 key-derivation exponent: 2^24 PBKDF2 iterations, already
 /// seconds of CPU per derivation (rarchive draws the same line; `rar` writes 15).
 /// A header asks for `2^lg2_count` iterations with one byte, so without a cap a

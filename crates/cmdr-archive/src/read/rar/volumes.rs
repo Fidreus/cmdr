@@ -15,6 +15,7 @@
 
 use std::cell::RefCell;
 use std::sync::Arc;
+use std::sync::atomic::{AtomicU64, Ordering};
 
 use super::super::error::ArchiveError;
 use super::super::source::ArchiveByteSource;
@@ -115,6 +116,9 @@ pub(super) struct Parts<'a> {
     first: &'a dyn ArchiveByteSource,
     names: &'a [String],
     current: RefCell<Option<(usize, Arc<dyn ArchiveByteSource>)>>,
+    /// Where a read of unknown length counts the stored bytes it has read, for
+    /// its `stored_progress` (`reader::StoredTap`).
+    tap: Option<Arc<AtomicU64>>,
 }
 
 impl<'a> Parts<'a> {
@@ -124,12 +128,27 @@ impl<'a> Parts<'a> {
             first,
             names,
             current: RefCell::new(None),
+            tap: None,
         }
+    }
+
+    /// These parts, counting every stored byte read into `read`.
+    pub(super) fn tapped(mut self, read: Arc<AtomicU64>) -> Self {
+        self.tap = Some(read);
+        self
     }
 
     /// Reads from the part at `volume`, like [`ArchiveByteSource::read_at`].
     /// `MissingVolume` when that part isn't there any more.
     pub(super) fn read_at(&self, volume: usize, offset: u64, buf: &mut [u8]) -> Result<usize, ArchiveError> {
+        let n = self.read_part(volume, offset, buf)?;
+        if let Some(tap) = &self.tap {
+            tap.fetch_add(n as u64, Ordering::Relaxed);
+        }
+        Ok(n)
+    }
+
+    fn read_part(&self, volume: usize, offset: u64, buf: &mut [u8]) -> Result<usize, ArchiveError> {
         if volume == 0 {
             return Ok(self.first.read_at(offset, buf)?);
         }

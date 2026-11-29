@@ -544,12 +544,12 @@ impl Volume for ArchiveVolume {
         self.format.is_sequential() && !matches!(self.format, ArchiveFormat::Compressed(_))
     }
 
-    /// The one file of a single compressed file whose format records no exact
-    /// size (`.gz`, `.bz2`, `.br`, `.Z`, a zstd or LZ4 frame without one), read
-    /// off the parsed index.
+    /// The files whose format records no exact size: a single compressed file's
+    /// one (`.gz`, `.bz2`, `.br`, `.Z`, a zstd or LZ4 frame without one), and a
+    /// RAR entry of unknown size (`rar -si`), read off the parsed index.
     fn unknown_length_files<'a>(&'a self, path: &'a AppPath) -> Pin<Box<dyn Future<Output = usize> + Send + 'a>> {
         Box::pin(async move {
-            if !matches!(self.format, ArchiveFormat::Compressed(_)) {
+            if !matches!(self.format, ArchiveFormat::Compressed(_) | ArchiveFormat::Rar) {
                 return 0;
             }
             match self.index().await {

@@ -168,23 +168,54 @@ async fn a_stored_entry_whose_sizes_disagree_reads_corrupt() {
     assert!(is_corrupt(read(&bytes, "notes.txt").await));
 }
 
-/// An unknown size lists as 0, so even stored bytes can't be served against it.
+/// An entry of unknown size (what `rar -si` writes) lists as unknown, ❌ never a
+/// made-up `0`, and reads its bytes through a stream that declares no length and
+/// says how far it is through the packed data, whose size IS known. A copy counts
+/// it among its unknown-length files.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn a_stored_entry_of_unknown_size_lists_as_zero_and_refuses_to_read() {
-    let mut file = File::stored("notes.txt", b"0123456789");
+async fn a_stored_entry_of_unknown_size_lists_unknown_and_reads_with_stored_progress() {
+    let content = b"0123456789".repeat(30_000);
+    let mut file = File::stored("notes.txt", &content);
+    file.unknown_size = true;
+    let bytes = Builder::new()
+        .file(&file)
+        .file(&File::stored("other.txt", b"x"))
+        .end()
+        .build();
+    let source: Arc<dyn ArchiveByteSource> = Arc::new(BytesSource::new(bytes));
+    let index = ArchiveIndex::parse(Arc::clone(&source), ArchiveFormat::Rar, None).expect("parse");
+    assert_eq!(index.get("notes.txt").and_then(|n| n.size), None);
+    assert_eq!(index.copy_size(None), None);
+    assert_eq!(index.unknown_length_files(""), 1, "the folder holds one");
+    assert_eq!(index.unknown_length_files("notes.txt"), 1);
+    assert_eq!(index.unknown_length_files("other.txt"), 0);
+
+    let mut reader = index
+        .open_read("notes.txt", source, None, &Runtime::current())
+        .expect("open");
+    assert_eq!(reader.total_size(), None, "no length declared");
+    let mut out = Vec::new();
+    while let Some(chunk) = reader.next_chunk().await {
+        out.extend_from_slice(&chunk.expect("chunk"));
+    }
+    assert_eq!(out, content);
+    let progress = reader.stored_progress().expect("stored progress");
+    assert_eq!(progress.total, content.len() as u64, "the packed size");
+    assert_eq!(progress.read, progress.total, "read to the end");
+}
+
+/// A one-pass write declares each member's length before its bytes, so a
+/// folder extract holding an entry of unknown size refuses typed, ❌ never
+/// skipping it; the copy reads that file alone instead.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_one_pass_extract_holding_an_entry_of_unknown_size_refuses_typed() {
+    let mut file = File::stored("dir/notes.txt", b"0123456789");
     file.unknown_size = true;
     let bytes = Builder::new().file(&file).end().build();
-    assert_eq!(
-        parse(bytes.clone())
-            .expect("parse")
-            .get("notes.txt")
-            .and_then(|n| n.size),
-        Some(0)
-    );
-    assert!(matches!(
-        read(&bytes, "notes.txt").await,
-        Err(ArchiveError::Unsupported(_))
-    ));
+    let source: Arc<dyn ArchiveByteSource> = Arc::new(BytesSource::new(bytes));
+    let index = ArchiveIndex::parse(Arc::clone(&source), ArchiveFormat::Rar, None).expect("parse");
+    let mut extract = index.open_subtree_extract("dir", source, None, &Runtime::current());
+    assert!(matches!(extract.next_member().await, Err(ArchiveError::Unsupported(_))));
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]

@@ -8,9 +8,9 @@ RAR 5 and RAR 4 and reads their stored and compressed entries, solid groups, enc
 - `vint.rs` + `v5.rs` (RAR 5 headers) and `v4.rs` (RAR 4 blocks): byte slices in, no I/O. `walk.rs`: the header walk
   through `ArchiveByteSource`, every part of a set, producing version-neutral `entry.rs` entries; `read_ahead.rs` its
   window. `volumes.rs`: part names, and a read's view of the parts. `read.rs`: what a read can serve, the reader, the
-  one-pass producer. `decode.rs`: the ONLY `compcol` importer (decoder choice, window sizing, caps, error mapping).
-  `crypto.rs`: the two KDFs, AES-CBC, tweaked checksums. `checksum.rs`: CRC32 and BLAKE2sp. `mod.rs`: `RarStore`, the
-  `EntryStore::Rar` arm.
+  one-pass producer; `packed.rs` an entry's packed bytes across parts, decrypted. `decode.rs`: the ONLY `compcol`
+  importer (decoder choice, window sizing, caps, error mapping). `crypto.rs`: the two KDFs, AES-CBC, tweaked checksums.
+  `checksum.rs`: CRC32 and BLAKE2sp. `mod.rs`: `RarStore`, the `EntryStore::Rar` arm.
 - Tests: `golden_test.rs` (every fixture against its golden), `hostile_test.rs` + `hostile_v4_test.rs` (caps, refusals,
   fetch counts, built by `test_builder.rs`), `decode_test.rs` (feeding, damage, decoder caps), `solid_test.rs` (solid
   runs, decode-once, cancel mid-prefix), `crypto_test.rs` + `encrypted_test.rs`, `volumes_test.rs` (a part gone,

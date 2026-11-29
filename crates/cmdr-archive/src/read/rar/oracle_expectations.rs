@@ -149,9 +149,6 @@ pub(super) const EXPECTATIONS: &[Expect] = &[
     // table empty. RARLAB's `rar` decodes it anyway; compcol, libarchive, and `unar`
     // refuse such tables, and so do we. The golden keeps `rar`'s SHA-256.
     entry("rar5_bad_tables.rar", &[("bad_tables.txt", "Corrupt")]),
-    // An unknown unpacked size lists as 0, and every reader holds a stream to its
-    // listed size, so the real bytes can't be served (libarchive refuses it too).
-    entry("patched5_unknown_size.rar", &[("story.txt", "Unsupported")]),
     // A hardlink must point at an EARLIER regular file.
     entry("patched5_hardlink_later.rar", &[("links/hard.txt", "Corrupt")]),
     entry("patched5_hardlink_to_symlink.rar", &[("links/hard.txt", "Corrupt")]),

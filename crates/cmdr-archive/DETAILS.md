@@ -158,12 +158,12 @@ are random-access and keep the per-entry path. So does a single compressed file:
 already is the one decode (`extraction_is_sequential` answers `false`).
 
 **A read of unknown length is honest about it, a copy's as much as a view's.** For a single compressed file whose format
-records no size (a `.gz`), every read stream declares `StreamLength::Unknown` and answers
-`VolumeReadStream::stored_progress` (how far the decode is through the compressed file, whose size is known), and
-`Volume::unknown_length_files` names it, off the index, for the copy's scan. The copy engine streams it in one decode
-and measures it first only for a destination that needs a length up front
-(`crates/cmdr-operations/src/transfer/volume/DETAILS.md` § "A source of unknown length"). The format side:
-`src/read/DETAILS.md` § "Single compressed files".
+records no size (a `.gz`), and a RAR entry whose header says its size is unknown (`src/read/rar/DETAILS.md` § "What
+reads today"), every read stream declares `StreamLength::Unknown` and answers `VolumeReadStream::stored_progress` (how
+far the decode is through the compressed file, whose size is known), and `Volume::unknown_length_files` names it, off
+the index, for the copy's scan. The copy engine streams it in one decode and measures it first only for a destination
+that needs a length up front (`crates/cmdr-operations/src/transfer/volume/DETAILS.md` § "A source of unknown length").
+The format side: `src/read/DETAILS.md` § "Single compressed files".
 
 ### Decision: `get_space_info` delegates to the parent volume
 

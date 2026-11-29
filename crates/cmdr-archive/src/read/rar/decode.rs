@@ -203,6 +203,10 @@ pub(super) struct Unpacker<'a> {
     /// works in whole blocks), and where the current one's stream ends.
     padded: Vec<bool>,
     frame: BlockFrame,
+    /// For a lone entry of UNKNOWN size: the most bytes it may unpack to
+    /// (`format::rar_unknown_size_limit`). Its stream runs to the last-block
+    /// flag instead of to a size.
+    ceiling: Option<u64>,
 }
 
 /// Where a RAR 5 member's compressed stream ends inside its packed data. An
@@ -321,7 +325,29 @@ impl<'a> Unpacker<'a> {
             end: 0,
             padded: padded.to_vec(),
             frame: BlockFrame::default(),
+            ceiling: None,
         })
+    }
+
+    /// A decoder over ONE entry whose header says its unpacked size is unknown
+    /// (RAR 5 file flag 0x8): it unpacks to the stream's last-block flag, and
+    /// past `ceiling` bytes it refuses `TooLarge`, since nothing else bounds what
+    /// a hostile stream unpacks to. Only RAR 5 writes such entries; RAR 2 and 3
+    /// decoders need a size, so they refuse `Unsupported`. A lone entry only:
+    /// with no size there'd be no telling where a next member starts, and
+    /// compcol's `rar5` without one stops at the FIRST last-block flag.
+    pub(super) fn of_unknown_size(
+        codec: Codec,
+        ceiling: u64,
+        padded: bool,
+        read: PackedReader<'a>,
+    ) -> Result<Self, ArchiveError> {
+        if !matches!(codec, Codec::Rar5 { .. }) {
+            return Err(unsupported("a RAR 4 entry of unknown size"));
+        }
+        let mut unpacker = Self::new(codec, vec![u64::MAX], &[padded], read)?;
+        unpacker.ceiling = Some(ceiling);
+        Ok(unpacker)
     }
 
     /// The same decoder fed `feed_size` bytes at a time, so a test can watch the
@@ -450,6 +476,14 @@ impl<'a> Unpacker<'a> {
             self.start += step.consumed;
             filled += step.written;
             produced += step.written as u64;
+            if let Some(ceiling) = self.ceiling
+                && produced > ceiling
+            {
+                return Err(ArchiveError::TooLarge(format!(
+                    "a RAR entry of unknown size unpacking past {} MiB",
+                    ceiling >> 20
+                )));
+            }
             if filled == out.len() {
                 let next = chunk_for(size - produced);
                 if !emit(std::mem::replace(&mut out, next))? {
@@ -474,6 +508,11 @@ impl<'a> Unpacker<'a> {
             if idle > MAX_IDLE_CALLS {
                 return Err(corrupt("compressed data the decoder stopped making progress on"));
             }
+        }
+        if self.ceiling.is_some() {
+            // An unsized stream ends at its last block, mid-chunk.
+            out.truncate(filled);
+            return if out.is_empty() { Ok(true) } else { emit(out) };
         }
         if produced < size {
             return Err(corrupt("compressed data that ends before its unpacked size"));

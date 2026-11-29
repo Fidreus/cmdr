@@ -186,9 +186,14 @@ async fn only_an_exact_size_is_declared_as_the_read_length() {
 async fn the_one_file_has_no_one_pass_producer() {
     // One member, so its per-entry read is already the single decode: the copy
     // engine never routes here, and the extractor yields nothing if asked.
-    let (index, source) = index_named("notes.txt.gz", compressed_fixture("notes.txt.gz"));
+    let (index, source) = index_named("notes.txt.xz", compressed_fixture("notes.txt.xz"));
     let mut reader = index.open_subtree_extract("", source, None, &Runtime::current());
     assert!(drain_subtree(&mut reader).await.is_empty());
+    // A one-pass member's length is declared up front, so a file of unknown
+    // length refuses typed before any producer would run.
+    let (index, source) = index_named("notes.txt.gz", compressed_fixture("notes.txt.gz"));
+    let mut reader = index.open_subtree_extract("", source, None, &Runtime::current());
+    assert!(matches!(reader.next_member().await, Err(ArchiveError::Unsupported(_))));
 }
 
 #[tokio::test]

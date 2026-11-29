@@ -74,11 +74,25 @@ fn a_solid_read_decodes_its_group_from_the_start_skipping_entries_with_no_data()
 fn a_solid_read_refuses_typed_what_its_prefix_holds() {
     let unsupported =
         |entries: &[Entry], index| matches!(plan(entries, index, false), Err(ArchiveError::Unsupported(_)));
-    // Unknown size: there'd be no telling where the next member starts.
+    // Unknown size: there'd be no telling where the next member starts, and a
+    // decoder with no size stops at the first member's last block. So it reads
+    // only alone: as a group's first member, never behind or through one.
     let entries = group(vec![file(Some(5)), file(None), file(Some(9))]);
     assert!(unsupported(&entries, 2));
     assert!(unsupported(&entries, 1));
     assert!(plan(&entries, 0, false).is_ok());
+    let opens_unknown = group(vec![file(None), file(Some(9))]);
+    assert!(plan(&opens_unknown, 0, false).is_ok());
+    assert!(unsupported(&opens_unknown, 1));
+    // Encrypted stored data is padded to a whole AES block, and with no size
+    // there's no telling the file's end from the padding.
+    let mut stored = file(None);
+    (stored.method, stored.packed_size, stored.group_start) = (Method::Stored, 16, Some(0));
+    stored.encryption = Some(Encryption::Rar4 {
+        salt: Some([1; 8]),
+        unp_ver: 29,
+    });
+    assert!(matches!(plan(&[stored], 0, true), Err(ArchiveError::Unsupported(_))));
     // An encrypted member before the target needs the password (the prompt),
     // or can't decrypt at all (RAR 2.0's cipher: never a prompt).
     let mut encrypted = file(Some(5));

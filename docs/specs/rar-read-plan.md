@@ -1061,7 +1061,8 @@ extractor (and `inspect_file`'s batches with it, M3b's "As built"), and compress
    and sibling volumes open through the parent for a remote parent.
 5. Every header-sized allocation is capped and fails `TooLarge` before allocating: header size, entry count
    (`MAX_TREE_NODES`), dictionary window, RAR3 buffered input, KDF iterations and distinct derivations, and volume
-   count; an unknown-size entry is refused outright (`Unsupported`). The one documented exception is compcol's
+   count; an unknown-size entry's output is capped (`rar_unknown_size_limit`, `TooLarge` past it) and it reads only
+   alone (`Unsupported` inside a longer run or a one-pass extract). The one documented exception is compcol's
    bitstream-sized PPMd model (≤ ~256 MiB).
 6. No compcol type or error escapes `rar/decode.rs`; every current `compcol::Error` variant is named there and the
    `#[non_exhaustive]` `_` arm maps to `Corrupt`.

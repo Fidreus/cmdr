@@ -121,17 +121,19 @@ pub(super) enum EntryStore {
 impl EntryStore {
     /// The length a read of a file whose tree size is `size` declares: the size
     /// itself wherever the archive records it exactly, which is every format but
-    /// a single compressed file whose header records none or only a first frame's
-    /// (`None`: read to the stream's end).
+    /// a single compressed file whose header records none or only a first frame's,
+    /// and a RAR entry whose header says its size is unknown (`None`: read to the
+    /// stream's end).
     fn declared_length(&self, size: Option<u64>) -> Option<u64> {
         match self {
             EntryStore::Compressed(store) => store.declared_length(size),
+            // The tree holds `None` only for an entry of unknown size.
+            EntryStore::Rar(_) => size,
             EntryStore::Zip(_)
             | EntryStore::Tar(_)
             | EntryStore::SevenZ(_)
             | EntryStore::Lha(_)
-            | EntryStore::Cab(_)
-            | EntryStore::Rar(_) => Some(size.unwrap_or(0)),
+            | EntryStore::Cab(_) => Some(size.unwrap_or(0)),
         }
     }
 
@@ -163,7 +165,7 @@ impl EntryStore {
             EntryStore::Compressed(store) => store.open_read(inner, length, source, runtime),
             EntryStore::Lha(store) => store.open_read(inner, length.unwrap_or(0), source, runtime),
             EntryStore::Cab(store) => store.open_read(inner, length.unwrap_or(0), source, runtime),
-            EntryStore::Rar(store) => store.open_read(inner, length.unwrap_or(0), source, password, runtime),
+            EntryStore::Rar(store) => store.open_read(inner, length, source, password, runtime),
         }
     }
 
@@ -470,15 +472,36 @@ impl ArchiveIndex {
     /// file whose format records no exact size has one. Read from the index,
     /// no I/O (`Volume::unknown_length_files`).
     pub fn unknown_length_files(&self, inner_path: &str) -> usize {
-        match &self.store {
-            EntryStore::Compressed(store) => store.unknown_length_files(normalize_lookup(inner_path)),
-            EntryStore::Zip(_)
-            | EntryStore::Tar(_)
-            | EntryStore::SevenZ(_)
-            | EntryStore::Lha(_)
-            | EntryStore::Cab(_)
-            | EntryStore::Rar(_) => 0,
+        self.files_under(normalize_lookup(inner_path))
+            .filter(|(_, node)| self.store.declared_length(node.size).is_none())
+            .count()
+    }
+
+    /// Every FILE node at or under `root` (a file root is just itself), with its
+    /// inner path. Directories carry no bytes, so they're never yielded.
+    fn files_under<'a>(&'a self, root: &'a str) -> impl Iterator<Item = (&'a str, &'a ArchiveNode)> + 'a {
+        let mut pending: Vec<&'a str> = Vec::new();
+        let mut files: Vec<(&'a str, &'a ArchiveNode)> = Vec::new();
+        match self.nodes.get_key_value(root) {
+            Some((path, node)) if !node.is_dir => files.push((path.as_str(), node)),
+            Some(_) => pending.push(root),
+            None => {}
         }
+        std::iter::from_fn(move || {
+            loop {
+                if let Some(file) = files.pop() {
+                    return Some(file);
+                }
+                let dir = pending.pop()?;
+                for child in self.children.get(dir).into_iter().flatten() {
+                    match self.nodes.get(child) {
+                        Some(node) if node.is_dir => pending.push(child.as_str()),
+                        Some(node) => files.push((child.as_str(), node)),
+                        None => {}
+                    }
+                }
+            }
+        })
     }
 
     /// Whether the item at `inner_path` carries xattrs from a sidecar or a pax
@@ -543,16 +566,8 @@ impl ArchiveIndex {
         sidecar.read_capped(reader).await
     }
 
-    /// Opens a ONE-PASS extractor over the file subtree rooted at `inner_path`,
-    /// decoding the archive stream a single time (see [`super::extract`]). Yields
-    /// each FILE member (files + symlinks) under the root in ARCHIVE order; the
-    /// directory structure is NOT yielded — the caller creates it from the tree.
-    ///
-    /// The set of wanted files (with their tree sizes, so they match the copy
-    /// scan totals, and their tree dates) is computed here from the parsed tree, then handed to the
-    /// format's producer. Meant for SEQUENTIAL formats (compressed tar, 7z); a
-    /// random-access store yields an empty stream (the planner never routes those
-    /// here).
+    /// Opens a ONE-PASS extractor over the file subtree rooted at `inner_path`:
+    /// [`open_members_extract`](Self::open_members_extract) with one root.
     pub fn open_subtree_extract(
         &self,
         inner_path: &str,
@@ -560,44 +575,57 @@ impl ArchiveIndex {
         password: Option<&str>,
         runtime: &Runtime,
     ) -> SubtreeExtractReader {
-        let root = normalize_lookup(inner_path);
-        let mut wanted: HashMap<String, SubtreeMember> = HashMap::new();
+        self.open_members_extract(&[inner_path], source, password, runtime)
+    }
 
-        // A file root extracts just itself; a directory root walks its subtree.
-        // Either way, only FILE nodes carry bytes to stream.
-        match self.nodes.get(root) {
-            Some(node) if !node.is_dir => {
-                wanted.insert(root.to_string(), self.member(root, node));
-            }
-            _ => {
-                let mut pending = vec![root.to_string()];
-                while let Some(dir) = pending.pop() {
-                    let Some(child_paths) = self.children.get(&dir) else {
-                        continue;
-                    };
-                    for child in child_paths {
-                        match self.nodes.get(child) {
-                            Some(node) if node.is_dir => pending.push(child.clone()),
-                            Some(node) => {
-                                wanted.insert(child.clone(), self.member(child, node));
-                            }
-                            None => {}
-                        }
-                    }
-                }
+    /// Opens a ONE-PASS extractor over every file at or under `roots` (any mix of
+    /// files and folders; overlaps are served once), decoding the archive stream a
+    /// single time (see [`super::extract`]): each solid group, folder, or stream
+    /// decodes once, through its last wanted member, in ARCHIVE order, and the
+    /// decode stops after the last one. Yields each FILE member (files +
+    /// symlinks); the directory structure is NOT yielded, the caller creates it
+    /// from the tree.
+    ///
+    /// The set of wanted files (with their tree sizes, so they match the copy
+    /// scan totals, and their tree dates) is computed here from the parsed tree,
+    /// then handed to the format's producer. Meant for SEQUENTIAL formats
+    /// (compressed tar, 7z, cab, RAR); a random-access store yields an empty
+    /// stream (the planner never routes those here).
+    ///
+    /// Every member has an exact length: a file the tree can't size (a RAR entry
+    /// of unknown size) refuses the whole request `Unsupported`, ❌ never skipped,
+    /// because a one-pass write declares each member's length up front. Read such
+    /// a file alone through [`open_read`](Self::open_read), which declares it
+    /// unknown.
+    pub fn open_members_extract(
+        &self,
+        roots: &[&str],
+        source: Arc<dyn ArchiveByteSource>,
+        password: Option<&str>,
+        runtime: &Runtime,
+    ) -> SubtreeExtractReader {
+        let mut wanted: HashMap<String, SubtreeMember> = HashMap::new();
+        for root in roots {
+            for (path, node) in self.files_under(normalize_lookup(root)) {
+                let Some(size) = self.store.declared_length(node.size) else {
+                    return SubtreeExtractReader::failed(ArchiveError::Unsupported(
+                        "a one-pass extract of a file whose size the archive doesn't record".to_string(),
+                    ));
+                };
+                wanted
+                    .entry(path.to_string())
+                    .or_insert_with(|| self.member(path, node, size));
             }
         }
-
         self.store.spawn_subtree_extract(source, wanted, password, runtime)
     }
 
-    /// The one-pass member for the file `node` at `path`: its tree size (so it
-    /// matches the copy scan totals), date, mode, and xattrs.
-    fn member(&self, path: &str, node: &ArchiveNode) -> SubtreeMember {
+    /// The one-pass member for the file `node` at `path`, of exact length `size`:
+    /// its tree size (so it matches the copy scan totals), date, mode, and xattrs.
+    fn member(&self, path: &str, node: &ArchiveNode, size: u64) -> SubtreeMember {
         SubtreeMember {
             inner_path: path.to_string(),
-            // Exact for every format with a one-pass producer (tar, 7z, cab, RAR).
-            size: self.store.declared_length(node.size).unwrap_or(0),
+            size,
             modified: node.modified,
             mode: node.mode,
             // A sequential format reads its sidecars during the parse, so a

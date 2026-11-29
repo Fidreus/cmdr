@@ -22,11 +22,13 @@ use zeroize::Zeroizing;
 
 use super::super::error::ArchiveError;
 use super::super::extract::{SubtreeMember, SubtreeTx};
+use super::super::format::rar_unknown_size_limit;
 use super::super::reader::{CHUNK_SIZE, ChunkTx};
 use super::checksum::Verifier;
-use super::crypto::{self, BLOCK, Cbc, CipherKey, KeyRing};
+use super::crypto::{self, BLOCK, CipherKey, KeyRing};
 use super::decode::{self, Codec, Unpacker};
-use super::entry::{Encryption, Entry, Kind, Segment};
+use super::entry::{Encryption, Entry, Kind};
+use super::packed::Packed;
 use super::v5::ENCRYPTION_TWEAKED;
 use super::vint::corrupt;
 use super::volumes::Parts;
@@ -74,24 +76,44 @@ fn data_plan(entries: &[Entry], index: usize, has_password: bool) -> Result<Plan
         .filter(|at| entries.get(*at).is_some_and(|e| e.kind == Kind::File))
         .collect();
     let mut members = Vec::with_capacity(run.len());
-    let mut total = 0u64;
+    let mut total = Some(0u64);
     for &at in &run {
         let member = &entries[at];
-        total = total
-            .checked_add(servable_size(member, at == index, has_password)?)
-            .ok_or_else(|| corrupt("a solid group whose sizes overflow"))?;
+        let size = servable_size(member, at == index, has_password)?;
+        total = match (total, size) {
+            (Some(total), Some(size)) => Some(
+                total
+                    .checked_add(size)
+                    .ok_or_else(|| corrupt("a solid group whose sizes overflow"))?,
+            ),
+            _ => None,
+        };
         members.push((member.method, member.packed_size));
     }
-    let codec = decode::codec_for_run(&members, total)?;
+    // An entry of unknown size reads only alone: its stream runs to its
+    // last-block flag, so a run through it would lose the next member's start.
+    if total.is_none() && run.len() > 1 {
+        return Err(ArchiveError::Unsupported(
+            "a RAR solid member of unknown size".to_string(),
+        ));
+    }
+    // Unknown, the window serves whatever the stream holds: the dictionary.
+    let codec = decode::codec_for_run(&members, total.unwrap_or(u64::MAX))?;
     // A stored entry's packed bytes ARE the file (plus, encrypted, the padding
     // to a whole AES block), so a size that disagrees is a lie in the header;
     // refusing it keeps a read from delivering more (or less) than the listing
-    // promised.
+    // promised. Of unknown size, plain stored data is its packed bytes;
+    // encrypted, the padding past the file can't be told apart.
     if codec.is_none() {
-        let size = entry.size.unwrap_or(0);
-        let fits = match entry.encryption {
-            None => entry.packed_size == size,
-            Some(_) => entry.packed_size >= size && entry.packed_size - size < BLOCK as u64,
+        let fits = match (entry.size, &entry.encryption) {
+            (Some(size), None) => entry.packed_size == size,
+            (Some(size), Some(_)) => entry.packed_size >= size && entry.packed_size - size < BLOCK as u64,
+            (None, None) => true,
+            (None, Some(_)) => {
+                return Err(ArchiveError::Unsupported(
+                    "an encrypted stored RAR entry of unknown size".to_string(),
+                ));
+            }
         };
         if !fits {
             return Err(corrupt("a stored entry whose packed and unpacked sizes differ"));
@@ -100,9 +122,10 @@ fn data_plan(entries: &[Entry], index: usize, has_password: bool) -> Result<Plan
     Ok(Plan::Data { run, codec })
 }
 
-/// The unpacked size of a run member, or why a decode can't pass through it
-/// (`target` says whether it's the entry being read, for the message).
-fn servable_size(entry: &Entry, target: bool, has_password: bool) -> Result<u64, ArchiveError> {
+/// The unpacked size of a run member (`None` for the entry being read when its
+/// header says the size is unknown), or why a decode can't pass through it
+/// (`target` says whether it's the entry being read).
+fn servable_size(entry: &Entry, target: bool, has_password: bool) -> Result<Option<u64>, ArchiveError> {
     let what = |what: &str| {
         ArchiveError::Unsupported(if target {
             format!("a RAR entry {what}")
@@ -133,12 +156,14 @@ fn servable_size(entry: &Entry, target: bool, has_password: bool) -> Result<u64,
             return Err(ArchiveError::Encrypted);
         }
     }
-    // An unknown size lists as 0, and every consumer holds a read to the size
-    // its listing promised (the copy engine fails a stream that runs past it),
-    // so serving the real bytes would break that promise; inside a solid group
-    // it would also leave the next member's start unknown. libarchive refuses
-    // these too.
-    entry.size.ok_or_else(|| what("of unknown size"))
+    // An unknown size reads as the target (declared unknown, run to its end);
+    // a decode can't pass THROUGH one, since the next member's start would be
+    // unknown.
+    match entry.size {
+        Some(size) => Ok(Some(size)),
+        None if target => Ok(None),
+        None => Err(what("of unknown size")),
+    }
 }
 
 /// How one encrypted member decrypts, derived before its run starts.
@@ -288,13 +313,18 @@ impl RunOut for ToSubtree<'_> {
 /// An entry's checksum, checked BEFORE its last chunk goes out, so a corrupted
 /// entry that fits one chunk delivers nothing, and a longer one never delivers
 /// its end.
+///
+/// An entry of unknown size can't be checked before its end shows, so its
+/// verdict comes after its last chunk ([`Self::end`]); a failure still fails
+/// the read, and the copy drops what it wrote.
 struct Checked {
     verifier: Option<Verifier>,
-    left: u64,
+    /// The bytes still to come, `None` when the size is unknown.
+    left: Option<u64>,
 }
 
 impl Checked {
-    fn new(entry: &Entry, size: u64, crypt: Option<&Crypt>) -> Self {
+    fn new(entry: &Entry, size: Option<u64>, crypt: Option<&Crypt>) -> Self {
         let tweak = crypt.and_then(|crypt| crypt.tweak.clone());
         Self {
             verifier: Some(Verifier::new(entry.checksums).tweaked(tweak)),
@@ -304,21 +334,23 @@ impl Checked {
 
     /// Takes `chunk` into the checksum; the verdict once the entry is complete.
     fn pass(&mut self, chunk: &[u8]) -> Result<(), ArchiveError> {
-        self.left = self
-            .left
-            .checked_sub(chunk.len() as u64)
-            .ok_or_else(|| corrupt("more data than the entry's size"))?;
+        if let Some(left) = self.left.as_mut() {
+            *left = left
+                .checked_sub(chunk.len() as u64)
+                .ok_or_else(|| corrupt("more data than the entry's size"))?;
+        }
         if let Some(verifier) = self.verifier.as_mut() {
             verifier.update(chunk);
         }
-        if self.left == 0 {
+        if self.left == Some(0) {
             self.verifier.take().map_or(Ok(()), Verifier::finish)?;
         }
         Ok(())
     }
 
-    /// The verdict on an entry with no bytes at all.
-    fn empty(mut self) -> Result<(), ArchiveError> {
+    /// The verdict at the entry's end, for one with no bytes at all or one of
+    /// unknown size (a no-op once [`Self::pass`] gave it).
+    fn end(mut self) -> Result<(), ArchiveError> {
         self.verifier.take().map_or(Ok(()), Verifier::finish)
     }
 }
@@ -355,27 +387,22 @@ fn unpack_run(
     if crypts.len() != members.len() {
         return Err(corrupt("a run whose decryption doesn't match its members"));
     }
-    // `plan` refused an unknown size.
-    let sizes = members
-        .iter()
-        .map(|entry| entry.size.ok_or_else(|| corrupt("an entry of unknown size")))
-        .collect::<Result<Vec<u64>, ArchiveError>>()?;
     let mut packed: Vec<Packed<'_>> = members
         .iter()
         .zip(crypts)
-        .map(|(entry, crypt)| Packed::new(parts, entry, crypt.as_ref()))
+        .map(|(entry, crypt)| Packed::new(parts, entry, crypt.as_ref().map(|crypt| crypt.key.decryptor())))
         .collect();
     let Some(codec) = codec else {
-        // Stored data is a run of one, and nothing to discard.
-        let (Some(&index), [entry], [size], [packed], [crypt]) =
-            (run.first(), &members[..], &sizes[..], &mut packed[..], crypts)
-        else {
+        // Stored data is a run of one, and nothing to discard. Of unknown size
+        // (`plan` let only unencrypted data through), it's its packed bytes.
+        let (Some(&index), [entry], [packed], [crypt]) = (run.first(), &members[..], &mut packed[..], crypts) else {
             return Err(corrupt("a stored entry in a solid group"));
         };
+        let size = entry.size.unwrap_or(entry.packed_size);
         return match out.begin(index) {
             None => Ok(true),
             Some(false) => Ok(false),
-            Some(true) => copy_stored(packed, *size, Checked::new(entry, *size, crypt.as_ref()), out),
+            Some(true) => copy_stored(packed, size, Checked::new(entry, Some(size), crypt.as_ref()), out),
         };
     };
     // Encrypted members are padded to whole AES blocks, which a decoder
@@ -385,18 +412,46 @@ fn unpack_run(
         Some(packed) => packed.read(buf),
         None => Ok(0),
     };
+    if let ([index], [entry], [crypt], [padded]) = (run, &members[..], crypts, &padded[..])
+        && entry.size.is_none()
+    {
+        // `plan` let an unknown size through only as a run of one.
+        let ceiling = rar_unknown_size_limit(entry.packed_size);
+        let mut unpacker = Unpacker::of_unknown_size(codec, ceiling, *padded, &mut read)?;
+        return match out.begin(*index) {
+            None => Ok(true),
+            Some(false) => Ok(false),
+            Some(true) => {
+                // One chunk held back, so the checksum's verdict still comes
+                // before the entry's end goes out, although only the stream's
+                // end says which chunk that is.
+                let mut checked = Checked::new(entry, None, crypt.as_ref());
+                let mut held: Option<Vec<u8>> = None;
+                let going = unpacker.next_member(&mut |chunk| {
+                    checked.pass(&chunk)?;
+                    Ok(held.replace(chunk).is_none_or(|ready| out.chunk(ready)))
+                })?;
+                checked.end()?;
+                Ok(going && held.is_none_or(|last| out.chunk(last)))
+            }
+        };
+    }
+    let sizes = members
+        .iter()
+        .map(|entry| entry.size.ok_or_else(|| corrupt("a solid member of unknown size")))
+        .collect::<Result<Vec<u64>, ArchiveError>>()?;
     let mut unpacker = Unpacker::new(codec, sizes.clone(), &padded, &mut read)?;
     for (((&index, entry), &size), crypt) in run.iter().zip(&members).zip(&sizes).zip(crypts) {
         let going = match out.begin(index) {
             Some(false) => return Ok(false),
             Some(true) => {
-                let mut checked = Checked::new(entry, size, crypt.as_ref());
+                let mut checked = Checked::new(entry, Some(size), crypt.as_ref());
                 let going = unpacker.next_member(&mut |chunk| {
                     checked.pass(&chunk)?;
                     Ok(out.chunk(chunk))
                 })?;
                 if size == 0 {
-                    checked.empty()?;
+                    checked.end()?;
                 }
                 going
             }
@@ -418,7 +473,7 @@ fn copy_stored(
     out: &mut dyn RunOut,
 ) -> Result<bool, ArchiveError> {
     if size == 0 {
-        checked.empty()?;
+        checked.end()?;
         return Ok(true);
     }
     let mut left = size;
@@ -438,145 +493,6 @@ fn copy_stored(
         }
     }
     Ok(true)
-}
-
-/// An entry's packed data, read front to back across its segments (one per
-/// part of a multi-volume set it's stored in) and decrypted on the way when
-/// it's encrypted. The packed bytes of every part but a split file's last
-/// are checked against that part's own checksums as they pass.
-struct Packed<'a> {
-    parts: &'a Parts<'a>,
-    segments: &'a [Segment],
-    /// The segment being read, and where in its part.
-    at: usize,
-    offset: u64,
-    left_in_segment: u64,
-    /// The packed bytes left, every segment's together.
-    remaining: u64,
-    /// The current segment's packed checksums, when it has its own.
-    segment_check: Option<Verifier>,
-    /// AES-CBC over the data, continuing block to block (and part to part).
-    /// `plan` made sure the data is whole blocks, so each read hands out whole
-    /// blocks.
-    cipher: Option<Cbc>,
-    /// Decrypted bytes of a block a short buffer couldn't take.
-    spare: Vec<u8>,
-}
-
-impl<'a> Packed<'a> {
-    fn new(parts: &'a Parts<'a>, entry: &'a Entry, crypt: Option<&Crypt>) -> Self {
-        let mut packed = Self {
-            parts,
-            segments: &entry.segments,
-            at: 0,
-            offset: 0,
-            left_in_segment: 0,
-            remaining: entry.packed_size,
-            segment_check: None,
-            cipher: crypt.map(|crypt| crypt.key.decryptor()),
-            spare: Vec::new(),
-        };
-        packed.enter(0);
-        packed
-    }
-
-    /// Starts reading the segment at `at`.
-    fn enter(&mut self, at: usize) {
-        self.at = at;
-        let segment = self.segments.get(at);
-        self.offset = segment.map_or(0, |segment| segment.offset);
-        self.left_in_segment = segment.map_or(0, |segment| segment.len);
-        // Plain checksums of the stored (for encrypted data, still encrypted)
-        // bytes, never tweaked: only the last part's header carries the
-        // tweak flag, for the whole file's.
-        self.segment_check = segment.and_then(|segment| segment.packed).map(Verifier::new);
-    }
-
-    /// Moves past a used-up segment, checking its packed bytes. `false` when
-    /// it was the last.
-    fn next_segment(&mut self) -> Result<bool, ArchiveError> {
-        if let Some(check) = self.segment_check.take() {
-            check.finish()?;
-        }
-        if self.at + 1 >= self.segments.len() {
-            return Ok(false);
-        }
-        self.enter(self.at + 1);
-        Ok(true)
-    }
-}
-
-impl Packed<'_> {
-    /// Fills up to `buf.len()` bytes; `0` only once the data is used up. A file
-    /// that ends first (a data area the header said runs past the end) is
-    /// `Corrupt`.
-    fn read(&mut self, buf: &mut [u8]) -> Result<usize, ArchiveError> {
-        if !self.spare.is_empty() {
-            let n = self.spare.len().min(buf.len());
-            buf[..n].copy_from_slice(&self.spare[..n]);
-            self.spare.drain(..n);
-            return Ok(n);
-        }
-        if self.cipher.is_none() {
-            return self.read_raw(buf);
-        }
-        let whole = (self.remaining.min(buf.len() as u64) as usize) / BLOCK * BLOCK;
-        if whole == 0 {
-            if self.remaining == 0 || buf.is_empty() {
-                return Ok(0);
-            }
-            // A buffer shorter than a block: decrypt one and keep the rest.
-            let mut block = [0u8; BLOCK];
-            self.fill(&mut block)?;
-            let n = buf.len();
-            buf.copy_from_slice(&block[..n]);
-            self.spare = block[n..].to_vec();
-            return Ok(n);
-        }
-        self.fill(&mut buf[..whole])?;
-        Ok(whole)
-    }
-
-    /// Fills `buf` (whole blocks) and decrypts it.
-    fn fill(&mut self, buf: &mut [u8]) -> Result<(), ArchiveError> {
-        let mut filled = 0;
-        while filled < buf.len() {
-            match self.read_raw(&mut buf[filled..])? {
-                0 => return Err(corrupt("encrypted data that isn't whole AES blocks")),
-                n => filled += n,
-            }
-        }
-        if let Some(cipher) = self.cipher.as_mut() {
-            cipher.decrypt(buf);
-        }
-        Ok(())
-    }
-
-    fn read_raw(&mut self, buf: &mut [u8]) -> Result<usize, ArchiveError> {
-        while self.left_in_segment == 0 {
-            if self.remaining == 0 || buf.is_empty() || !self.next_segment()? {
-                return Ok(0);
-            }
-        }
-        let want = self.left_in_segment.min(buf.len() as u64) as usize;
-        let volume = self.segments[self.at].volume;
-        let n = self.parts.read_at(volume, self.offset, &mut buf[..want])?;
-        if n == 0 {
-            return Err(corrupt("an entry's data running past the end of the file"));
-        }
-        if let Some(check) = self.segment_check.as_mut() {
-            check.update(&buf[..n]);
-        }
-        self.offset += n as u64;
-        self.left_in_segment -= n as u64;
-        self.remaining -= n as u64;
-        // The last byte of a part's run settles its checksum before any of it
-        // can decode into delivered bytes past the next read.
-        if self.left_in_segment == 0 {
-            self.next_segment()?;
-        }
-        Ok(n)
-    }
 }
 
 /// One-pass subtree extract: every member in `wanted` (each paired with the
@@ -618,6 +534,18 @@ fn plan_and_stream(
     let mut links = Vec::new();
     for (index, member) in wanted {
         let plan = plan(entries, index, has_password)?;
+        // A one-pass member's length is declared before its bytes, so one of
+        // unknown size can't ride along (the index refuses it first).
+        if let Plan::Data { run, .. } = &plan
+            && run
+                .last()
+                .and_then(|at| entries.get(*at))
+                .is_some_and(|e| e.size.is_none())
+        {
+            return Err(ArchiveError::Unsupported(
+                "a RAR entry of unknown size in a one-pass extract".to_string(),
+            ));
+        }
         if matches!(entries[index].kind, Kind::HardLink(_)) {
             links.push((index, plan, member));
             continue;

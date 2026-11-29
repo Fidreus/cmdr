@@ -122,6 +122,16 @@ impl SubtreeExtractReader {
         (reader, SubtreeTx(tx))
     }
 
+    /// A reader whose first [`next_member`](Self::next_member) fails with `err`,
+    /// for a request refused before any producer starts. Callable from async
+    /// code: the channel is empty, so the send can't block.
+    pub(super) fn failed(err: ArchiveError) -> Self {
+        let (reader, tx) = Self::channel();
+        // An empty channel with room for `CHANNEL_CAPACITY` frames takes it.
+        let _ = tx.0.try_send(Err(err));
+        reader
+    }
+
     /// Advances to the next file member (draining any unread chunks of the current
     /// one first), or `Ok(None)` at the end of the subtree.
     pub async fn next_member(&mut self) -> Result<Option<SubtreeMember>, ArchiveError> {

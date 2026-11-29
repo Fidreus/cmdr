@@ -111,6 +111,66 @@ fn rar5_is_fed_a_block_at_a_time() {
     assert_eq!(sha256_hex(&out), BIG_NOTES_SHA256);
 }
 
+/// The decoder an entry of unknown size gets: over the 8 MB, two-block member
+/// with its size ignored, `ceiling` bytes allowed.
+fn unpack_unsized(ceiling: u64) -> Result<Vec<u8>, ArchiveError> {
+    let bytes = fixture_bytes("cmdr5_two_blocks.rar");
+    let big = entry(&bytes, "big_notes.txt");
+    let packed = &bytes[packed_range(&big)];
+    let codec = codec_for_run(&[(big.method, big.packed_size)], u64::MAX)?.expect("compressed");
+    let taken = Cell::new(0);
+    let mut read = |_member: usize, buf: &mut [u8]| {
+        let at = taken.get();
+        let n = (packed.len() - at).min(buf.len());
+        buf[..n].copy_from_slice(&packed[at..at + n]);
+        taken.set(at + n);
+        Ok(n)
+    };
+    let mut unpacker = Unpacker::of_unknown_size(codec, ceiling, false, &mut read)?;
+    let mut out = Vec::new();
+    unpacker.next_member(&mut |chunk| {
+        assert!(chunk.len() <= CHUNK_SIZE, "a chunk of {}", chunk.len());
+        out.extend_from_slice(&chunk);
+        Ok(true)
+    })?;
+    Ok(out)
+}
+
+/// With no size to stop at, the decode runs to the stream's last block, across
+/// blocks and with a short last chunk, and nothing more.
+#[test]
+fn an_entry_of_unknown_size_unpacks_to_its_last_block() {
+    let out = unpack_unsized(BIG_NOTES_SIZE).expect("unpack");
+    assert_eq!(out.len() as u64, BIG_NOTES_SIZE);
+    assert_eq!(sha256_hex(&out), BIG_NOTES_SHA256);
+}
+
+/// Nothing but our ceiling bounds an unsized stream, so one that unpacks past it
+/// refuses `TooLarge` rather than run on (a decompression bomb).
+#[test]
+fn an_entry_of_unknown_size_stops_at_the_ceiling() {
+    let err = unpack_unsized(BIG_NOTES_SIZE - 1).expect_err("past the ceiling");
+    assert!(matches!(err, ArchiveError::TooLarge(_)), "{err:?}");
+}
+
+/// The ceiling scales with the packed size, with a floor for small archives.
+#[test]
+fn the_unknown_size_ceiling_is_a_ratio_with_a_floor() {
+    use super::super::format::rar_unknown_size_limit;
+    assert_eq!(rar_unknown_size_limit(0), 4 << 30);
+    assert_eq!(rar_unknown_size_limit(1 << 20), 4 << 30);
+    assert_eq!(rar_unknown_size_limit(10 << 20), 20 << 30);
+    assert_eq!(rar_unknown_size_limit(u64::MAX), u64::MAX);
+}
+
+/// A RAR 4 decoder needs a size (only RAR 5 writes entries without one).
+#[test]
+fn a_rar4_decoder_of_unknown_size_refuses() {
+    let mut read = |_member: usize, _buf: &mut [u8]| Ok(0);
+    let unpacker = Unpacker::of_unknown_size(super::decode::Codec::Rar3, 1 << 30, false, &mut read);
+    assert!(matches!(unpacker, Err(ArchiveError::Unsupported(_))));
+}
+
 /// A big member streams in full chunks through `open_read`, and reads its packed
 /// bytes once: no re-reads, nothing past its own data.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
