@@ -270,12 +270,14 @@ fn rar_continuation_parts_follow_the_shared_case_list() {
     let mut checked = 0;
     for line in cases.lines().filter(|line| !line.is_empty() && !line.starts_with('#')) {
         let (verdict, name) = line.split_once('\t').expect("`<verdict>\\t<name>`");
-        let browsable = match verdict {
-            "browsable" => true,
-            "not-an-archive" => false,
+        let (browsable, continuation) = match verdict {
+            "browsable" => (true, false),
+            "continuation" => (false, true),
+            "plain" => (false, false),
             other => panic!("unknown verdict {other:?} in line {line:?}"),
         };
         assert_eq!(has_supported_archive_extension(name), browsable, "{name}");
+        assert_eq!(is_archive_continuation_name(name), continuation, "{name}");
         checked += 1;
     }
     assert!(checked > 10, "the case list parsed to too few cases: {checked}");

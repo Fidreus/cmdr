@@ -14,6 +14,7 @@ import type { GitCountKind, GitEntryMeta, ResticSnapshotMeta } from '#lib/ipc/bi
 import { formatUnitList } from '#lib/intl/list-format.js'
 import { wordServerDetails } from '../network/server-row-words'
 import { fileExtension, nameKindOf, nameWithoutExtension, type NameKind } from '#lib/utils/file-extension.js'
+import { isArchiveContinuationName } from '../pane/archive-paths'
 
 /** Layout constants for Full mode */
 export const FULL_LIST_ROW_HEIGHT = 20
@@ -365,8 +366,10 @@ export function pickSizeDisplay(entry: FileEntry, isRestricted = false): SizeDis
  * `--color-text-quiet` tone, shared by `FullList.svelte` and
  * `BriefList.svelte` so the precedence lives in one place.
  *
- * Dims only when `entry.isHidden` is true AND none of the three exclusions
- * hold:
+ * Dims a hidden entry, and a later part of a multi-volume archive (a file
+ * named `x.part2.rar` or `x.r00`, which only its set's first part opens:
+ * `archive-paths.ts::isArchiveContinuationName`, whatever the show-hidden
+ * setting), when none of the three exclusions hold:
  * - `isSelected` / `isUnderCursor`: the row the user is standing on (or has
  *   selected) stays at full strength, never dimmed.
  * - `isRestricted`: a TCC-restricted row already carries its own italic +
@@ -374,10 +377,16 @@ export function pickSizeDisplay(entry: FileEntry, isRestricted = false): SizeDis
  *   restricted wins and the row shows only its restricted styling.
  */
 export function isHiddenRowDimmed(
-  entry: Pick<FileEntry, 'isHidden'>,
+  entry: Pick<FileEntry, 'isHidden' | 'name' | 'isDirectory'>,
   opts: { isRestricted: boolean; isSelected: boolean; isUnderCursor: boolean },
 ): boolean {
-  return entry.isHidden === true && !opts.isRestricted && !opts.isSelected && !opts.isUnderCursor
+  const quiet = entry.isHidden === true || isArchivePartRow(entry)
+  return quiet && !opts.isRestricted && !opts.isSelected && !opts.isUnderCursor
+}
+
+/** Whether a row is a FILE named as a later part of a multi-volume archive. */
+export function isArchivePartRow(entry: Pick<FileEntry, 'name' | 'isDirectory'>): boolean {
+  return !entry.isDirectory && isArchiveContinuationName(entry.name)
 }
 
 // ============================================================================

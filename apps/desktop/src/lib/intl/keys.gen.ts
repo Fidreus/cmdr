@@ -2497,6 +2497,7 @@ export type MessageKey =
   | 'fileExplorer.list.parentRowNameBackTo'
   | 'fileExplorer.list.parentRowSize'
   | 'fileExplorer.list.rowAdded'
+  | 'fileExplorer.list.rowArchivePart'
   | 'fileExplorer.list.rowCreated'
   | 'fileExplorer.list.rowGitStatus'
   | 'fileExplorer.list.rowKind.archive'

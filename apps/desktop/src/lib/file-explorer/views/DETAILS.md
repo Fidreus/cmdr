@@ -149,6 +149,13 @@ their `rowIsHiddenDimmed` const by calling it, never by re-deriving the boolean 
 three exclusions that are easy to get subtly wrong per view, so it lives in one tested function
 (`full-list-utils.test.ts`) rather than two copies that could drift.
 
+It also dims a later part of a multi-volume archive (a FILE named `x.part2.rar` or `x.r00`–`x.r99`:
+`archive-paths.ts::isArchiveContinuationName`, mirrored in Rust and held to one shared case list), whatever the
+show-hidden setting, under the same three exclusions: only the set's first part opens it, so the rest step back like
+Total Commander shows them. ❌ Not `.s00` and beyond (`.s19` is a firmware file). The row's accessible name says why, as
+the parenthesized aside "(part of a multi-part archive)" (`file-row-a11y.ts`). Name-only: a lone `notes.part2.rar` that
+belongs to no set dims too, accepted.
+
 The one answer drives two treatments, which is why the predicate is named for the ROW rather than the name: the name
 (and Ext) cell renders in the quiet `--color-text-quiet` tone (`app.css`), and `FileIcon.svelte`'s whole glyph stack
 renders at `opacity: 0.5` via its `dimmed` prop. **Why both**: the text tone alone reads too close to an ordinary row,

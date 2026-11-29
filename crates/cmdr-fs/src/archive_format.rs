@@ -301,6 +301,33 @@ fn matching_suffix(name: &str) -> Option<(usize, ArchiveFormat)> {
         .map(|(suffix, format)| (suffix.len(), *format))
 }
 
+/// Whether `name` is a LATER part of a multi-volume RAR set, by name alone:
+/// `<stem>.partN.rar` with N above one (leading zeros don't count), or an
+/// old-style `<stem>.r00`–`<stem>.r99`. Such a part is never a browsable
+/// archive (only the first part opens the set) and a listing shows it dimmed.
+///
+/// ❌ Not `.s00` and beyond: `.s19` / `.s28` / `.s37` are Motorola S-record
+/// firmware files, and a set past `.r99` (over 101 old-style parts) is rare;
+/// those parts still read fine as siblings, they just don't dim. Name-only, so
+/// a lone `notes.part2.rar` that belongs to no set dims too (accepted).
+pub fn is_archive_continuation_name(name: &str) -> bool {
+    let lower = name.to_ascii_lowercase();
+    names_a_later_rar_part(&lower) || names_an_old_style_rar_part(&lower)
+}
+
+/// Whether a lowercased `name` is `<stem>.rNN` (two digits).
+fn names_an_old_style_rar_part(lower: &str) -> bool {
+    match lower.rsplit_once('.') {
+        Some((stem, extension)) => {
+            !stem.is_empty()
+                && extension.len() == 3
+                && extension.starts_with('r')
+                && extension[1..].bytes().all(|b| b.is_ascii_digit())
+        }
+        None => false,
+    }
+}
+
 /// Whether a lowercased `name` is `<stem>.partN.rar` with N above one (leading
 /// zeros don't count): a continuation volume of a multi-volume RAR set.
 fn names_a_later_rar_part(lower: &str) -> bool {

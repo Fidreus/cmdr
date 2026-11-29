@@ -67,6 +67,17 @@ describe('fileRowName', () => {
     expect(fileRowName({ entry: entry({ name: 'a.txt' }), syncStatus: 'unknown' })).toBe('a.txt')
   })
 
+  it('says why a later part of a multi-part archive is dimmed, in parentheses after its visible name', () => {
+    expect(fileRowName({ entry: entry({ name: 'movie.part2.rar' }) })).toBe(
+      'movie.part2.rar (part of a multi-part archive)',
+    )
+    expect(fileRowName({ entry: entry({ name: 'backup.r00' }) })).toBe('backup.r00 (part of a multi-part archive)')
+    // The first part is the archive itself.
+    expect(fileRowName({ entry: entry({ name: 'movie.part1.rar', isArchive: true }) })).toBe(
+      'movie.part1.rar (archive)',
+    )
+  })
+
   it('adds the Full view’s size, modified date, and git status in that order', () => {
     const details = {
       size: '1 KB',

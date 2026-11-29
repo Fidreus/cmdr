@@ -1,5 +1,7 @@
-# Which names are browsable archives under the RAR continuation-part rule.
-# One case per line: `<verdict>\t<name>`, verdict `browsable` or `not-an-archive`.
+# Which names are browsable archives, and which are a later part of a
+# multi-volume RAR set (not an archive, and dimmed in a listing).
+# One case per line: `<verdict>\t<name>`, verdict `browsable`, `continuation`
+# (a later part: not an archive, dimmed), or `plain` (neither).
 # Read by `archive_format.rs`'s tests AND `archive-paths.test.ts`, so the Rust rule
 # and its TypeScript mirror can't drift.
 browsable	backup.rar
@@ -12,11 +14,21 @@ browsable	backup.part.rar
 browsable	backup.partx2.rar
 browsable	my.part2.notes.rar
 browsable	comic.cbr
-not-an-archive	backup.part2.rar
-not-an-archive	backup.part02.rar
-not-an-archive	backup.part10.rar
-not-an-archive	backup.part0010.rar
-not-an-archive	BACKUP.PART3.RAR
-not-an-archive	backup.part99999999999999999999.rar
-not-an-archive	backup.r00
-not-an-archive	backup.r01
+continuation	backup.part2.rar
+continuation	backup.part02.rar
+continuation	backup.part10.rar
+continuation	backup.part0010.rar
+continuation	BACKUP.PART3.RAR
+continuation	backup.part99999999999999999999.rar
+continuation	backup.r00
+continuation	backup.r01
+continuation	backup.r99
+continuation	BACKUP.R42
+plain	.r00
+plain	backup.s00
+plain	firmware.s19
+plain	firmware.s28
+plain	backup.r100
+plain	backup.r0
+plain	backup.rx1
+plain	notes.txt

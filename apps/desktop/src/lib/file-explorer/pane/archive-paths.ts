@@ -94,6 +94,18 @@ function namesALaterRarPart(name: string): boolean {
 }
 
 /**
+ * Whether `name` is a LATER part of a multi-volume RAR set, by name alone: a
+ * later `<stem>.partN.rar`, or an old-style `<stem>.r00`–`<stem>.r99`. Never an
+ * archive (only the first part opens the set), and dimmed in a listing. ❌ Not
+ * `.s00` and beyond: `.s19` is a firmware file. Mirrors the backend's
+ * `is_archive_continuation_name`; both are held to
+ * `crates/cmdr-fs/src/archive_continuation_cases.txt`.
+ */
+export function isArchiveContinuationName(name: string): boolean {
+  return namesALaterRarPart(name) || /^.+\.r\d\d$/i.test(name)
+}
+
+/**
  * True if `name`'s suffix is a supported archive format (case-insensitive).
  * Mirrors the backend's `has_supported_archive_extension`, including its rule
  * that a later RAR part (`x.part2.rar`) is a plain file, not an archive.

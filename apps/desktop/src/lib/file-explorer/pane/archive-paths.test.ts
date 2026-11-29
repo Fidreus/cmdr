@@ -13,6 +13,7 @@ import {
   isWritableArchiveName,
   archiveNameFromPath,
   hasSupportedArchiveExtension,
+  isArchiveContinuationName,
   SUPPORTED_ARCHIVE_SUFFIXES,
   WRITABLE_ARCHIVE_SUFFIXES,
 } from './archive-paths'
@@ -140,8 +141,9 @@ describe('archive suffix table ↔ the backend`s `format_for_name`', () => {
       .map((line) => line.split('\t'))
     expect(cases.length, 'failed to parse the shared case list').toBeGreaterThan(10)
     for (const [verdict, name] of cases) {
-      expect(['browsable', 'not-an-archive'], `verdict in ${name}`).toContain(verdict)
+      expect(['browsable', 'continuation', 'plain'], `verdict in ${name}`).toContain(verdict)
       expect(hasSupportedArchiveExtension(name), name).toBe(verdict === 'browsable')
+      expect(isArchiveContinuationName(name), name).toBe(verdict === 'continuation')
     }
     // A later part is an ordinary file everywhere a name decides archive-ness.
     expect(pathCrossesArchiveBoundary('/a/backup.part2.rar')).toBe(false)
