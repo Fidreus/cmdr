@@ -958,6 +958,23 @@ error-message parity tests, and (if the listing surface changed) `desktop-e2e-li
 whole `cmdr-archive` suite matters here: the cache, `load()`, and the source plumbing change for every format) plus the
 `cmdr-operations` copy-error tests.
 
+**As built** (2026-11-29; the rar `DETAILS.md` § "Multi-volume sets" is canonical):
+
+- All eight multi-volume sets list whole and refuse `MissingVolume` without any one later part; 215 entries read
+  byte-identical (197 before), 71 archives copy out whole one-pass (64 before). New sets: `cmdr5_volumes_encrypted`
+  (`-p`), `cmdr5_volumes_header_encrypted` (`-hp`), `cmdr4_volumes_header_encrypted` (`-hp`, numbered).
+  `rar5_multiarchive_solid`'s last member is ARM-filtered, so it refuses `Unsupported` by golden.
+- Reality versus the plan: **the sibling opener is the byte source itself**, two defaulted `ArchiveByteSource` methods
+  (`sibling`, `modified_nanos`), not a separate trait: the source already travels with every parse and read, so pairing
+  needed no signature change and can't be forgotten. **RAR 5 requires a later part's volume number** (every writer
+  records it). **Per-part checksums are untweaked**, and only the last part's encryption record carries the tweak flag
+  (measured on the fixtures). **`lsar` doesn't follow a header-encrypted RAR 5 set**, so the oracle lists that one with
+  `7z` and extracts it with `rar p` (`Expect::listed_by_7z`). Per-part header keys get their own bound by a per-part
+  allowance on the key ring. The watch's later-part match is unit-tested on the pure filter plus the cache's names; no
+  real-FSEvents cell (those two are capped in `.config/nextest.toml`). Ask Cmdr's live listing says a part is missing (a
+  `LiveMiss` of its own) instead of "the volume stopped answering".
+- `walk.rs`'s read-ahead moved to `read_ahead.rs` and `volume.rs`'s loading to `volume_load.rs` for the length limit.
+
 **DONE**: every multi-volume fixture lists and extracts per its golden locally and through a remote parent; missing
 parts are typed end to end; parts dim in both views; docs updated; branch pushed.
 
