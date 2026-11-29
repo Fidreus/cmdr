@@ -151,6 +151,13 @@ opt-level = 3
 # RAR 4 fixture the golden tests open cost seconds.
 [profile.dev.package.sha1]
 opt-level = 3
+# The archive decoders and the AES under encrypted RAR/7z/zip entries. Unoptimized, the RAR golden
+# tests (which decode and decrypt every fixture) ran past nextest's cap on the M1 CI runner under load
+# (2026-11-29); like the hashes above, they're leaf crates, so the flag costs little rebuild time.
+[profile.dev.package.compcol]
+opt-level = 3
+[profile.dev.package.aes]
+opt-level = 3
 
 # The scrypt key derivation under restic repo unlocks, likewise: deliberately expensive, and unoptimized
 # about 8 s per unlock, so every test that opens a repo crawled (the `cmdr-restic` suite went 24 s -> 0.6 s;

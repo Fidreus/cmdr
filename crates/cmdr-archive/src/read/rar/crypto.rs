@@ -160,6 +160,84 @@ fn write_be(words: &[u32], out: &mut [u8]) {
     }
 }
 
+/// The part of a password RAR 5 hashes: its first [`MAX_PASSWORD_CHARS`]
+/// characters, UTF-8.
+fn rar5_password(password: &str) -> String {
+    password.chars().take(MAX_PASSWORD_CHARS).collect()
+}
+
+/// RAR 5's PBKDF2 chain past U1: the block the next HMAC compresses (the
+/// current U, then its inner digest, over a fixed padding tail) and the XOR of
+/// every U so far, as SHA-256 state words.
+struct Rar5Chain {
+    block: [u8; 64],
+    acc: [u32; 8],
+    /// Scratch for one compression.
+    state: [u32; 8],
+}
+
+/// Writes SHA-256 state words big-endian over the first 32 bytes of `block`,
+/// unrolled (see [`rar5_keys`]).
+fn write_state(state: &[u32; 8], block: &mut [u8; 64]) {
+    macro_rules! word {
+        ($($i:literal)*) => {$(
+            block[$i * 4] = (state[$i] >> 24) as u8;
+            block[$i * 4 + 1] = (state[$i] >> 16) as u8;
+            block[$i * 4 + 2] = (state[$i] >> 8) as u8;
+            block[$i * 4 + 3] = state[$i] as u8;
+        )*};
+    }
+    word!(0 1 2 3 4 5 6 7);
+}
+
+impl Rar5Chain {
+    fn new(u1: &[u8; 32]) -> Self {
+        let mut block = [0u8; 64];
+        block[..32].copy_from_slice(u1);
+        block[32] = 0x80;
+        // The pad's block plus the 32-byte message, in bits.
+        block[56..].copy_from_slice(&((64u64 + 32) * 8).to_be_bytes());
+        let mut acc = [0u32; 8];
+        for (word, bytes) in acc.iter_mut().zip(u1.as_chunks::<4>().0) {
+            *word = u32::from_be_bytes(*bytes);
+        }
+        Self {
+            block,
+            acc,
+            state: [0; 8],
+        }
+    }
+
+    /// The next U: HMAC of the current one, folded into the accumulator.
+    /// The scratch state lives in the chain, so the `Zeroizing` around it wipes
+    /// it once at the end rather than every step.
+    fn step(&mut self, mac: &HmacSha256) {
+        self.state = *mac.inner;
+        compress256(&mut self.state, std::slice::from_ref(&self.block));
+        write_state(&self.state, &mut self.block);
+        self.state = *mac.outer;
+        compress256(&mut self.state, std::slice::from_ref(&self.block));
+        write_state(&self.state, &mut self.block);
+        macro_rules! fold {
+            ($($i:literal)*) => {$( self.acc[$i] ^= self.state[$i]; )*};
+        }
+        fold!(0 1 2 3 4 5 6 7);
+    }
+
+    /// The accumulator so far, as digest bytes.
+    fn write_acc(&self, out: &mut [u8; 32]) {
+        write_be(&self.acc, out);
+    }
+}
+
+impl zeroize::Zeroize for Rar5Chain {
+    fn zeroize(&mut self) {
+        zeroize::Zeroize::zeroize(&mut self.block);
+        zeroize::Zeroize::zeroize(&mut self.acc);
+        zeroize::Zeroize::zeroize(&mut self.state);
+    }
+}
+
 /// RAR 5's key chain for `password` over `salt` (at most 51 bytes; RAR's are
 /// 16), `2^lg2_count` iterations (see the module docs). `Err` with an
 /// interrupted I/O error when `cancelled` says the consumer left.
@@ -169,38 +247,40 @@ fn rar5_keys(
     lg2_count: u8,
     cancelled: &dyn Fn() -> bool,
 ) -> Result<Rar5Keys, ArchiveError> {
-    let pass: Zeroizing<String> = Zeroizing::new(password.chars().take(MAX_PASSWORD_CHARS).collect());
+    let pass: Zeroizing<String> = Zeroizing::new(rar5_password(password));
     let mac = HmacSha256::new(pass.as_bytes());
     let count = 1u32 << lg2_count;
 
     // U1 = HMAC(salt ‖ INT(1)), then each U the HMAC of the one before.
     let mut first = Zeroizing::new(salt.to_vec());
     first.extend_from_slice(&1u32.to_be_bytes());
-    let mut u = Zeroizing::new([0u8; 32]);
-    mac.mac(&first, &mut u);
-    let mut acc = u.clone();
+    let mut u1 = Zeroizing::new([0u8; 32]);
+    mac.mac(&first, &mut u1);
+
+    // Every later U is the HMAC of a 32-byte message, so both of its blocks
+    // (the message, then the inner digest) are 32 bytes plus the SAME padding:
+    // one block buffer whose tail never changes, its head rewritten in place.
+    // The chain stays in state words (the XOR folds them as words), and every
+    // step is unrolled over literal indices: the test build doesn't optimize
+    // this crate, where a byte-iterator loop cost ~1 µs a step.
+    let mut chain = Zeroizing::new(Rar5Chain::new(&u1));
     let mut key = Zeroizing::new([0u8; 32]);
     let mut hash_key = Zeroizing::new([0u8; 32]);
     let mut check = Zeroizing::new([0u8; 32]);
-    let mut next = Zeroizing::new([0u8; 32]);
-    // Iteration `i` (1-based) has just been folded into `acc`.
+    // Iteration `i` (1-based) has just been folded into the accumulator.
     for i in 1..=count + 32 {
         if i == count {
-            *key = *acc;
+            chain.write_acc(&mut key);
         } else if i == count + 16 {
-            *hash_key = *acc;
+            chain.write_acc(&mut hash_key);
         } else if i == count + 32 {
-            *check = *acc;
+            chain.write_acc(&mut check);
             break;
         }
         if i % CANCEL_EVERY == 0 && cancelled() {
             return Err(interrupted());
         }
-        mac.mac(&u[..], &mut next);
-        *u = *next;
-        for (a, b) in acc.iter_mut().zip(u.iter()) {
-            *a ^= b;
-        }
+        chain.step(&mac);
     }
     let mut folded = [0u8; 8];
     for (i, b) in check.iter().enumerate() {
@@ -265,10 +345,10 @@ impl Sha1Stream {
             self.buffered = 0;
             // Whole blocks straight from `data`.
             while at + 64 <= data.len() {
-                let block = &mut data[at..at + 64];
-                let mut whole = [0u8; 64];
-                whole.copy_from_slice(block);
-                sha1::block_api::compress(&mut self.state, &[whole]);
+                // Hashed and rewritten where it lies: no copy of key material
+                // is left on the stack.
+                let (block, _) = data[at..].split_first_chunk_mut::<64>().expect("a whole block");
+                sha1::block_api::compress(&mut self.state, std::slice::from_ref(block));
                 rewrite_block(block);
                 at += 64;
             }
@@ -298,21 +378,53 @@ impl Sha1Stream {
 
 /// Leaves in `block` what RAR 2.9's SHA-1 left after hashing it in place: the
 /// last 16 words of its message schedule, little-endian.
-fn rewrite_block(block: &mut [u8]) {
-    let mut w = Zeroizing::new([0u32; 80]);
-    for (i, word) in block.as_chunks::<4>().0.iter().enumerate() {
-        w[i] = u32::from_be_bytes([word[0], word[1], word[2], word[3]]);
+///
+/// The schedule runs in a 16-word ring (`W[t]` in slot `t % 16`, overwriting
+/// `W[t-16]`), so after word 79 the ring holds words 64–79 in order.
+///
+/// Fully unrolled over literal indices into fixed-size arrays, so no loop
+/// counter, index arithmetic, bounds check, or call is left to run: this runs
+/// three times per round of a long password's 2^18, and the test build doesn't
+/// optimize this crate (an iterator version made one 127-character derivation
+/// cost a second there; this one costs about a tenth of that).
+fn rewrite_block(block: &mut [u8; 64]) {
+    // A bare array, wiped below: a `Zeroizing` would cost a `Deref` call on
+    // every one of the ~300 accesses.
+    let mut w = [0u32; 16];
+    macro_rules! load {
+        ($($i:literal)*) => {$(
+            w[$i] = (u32::from(block[$i * 4]) << 24)
+                | (u32::from(block[$i * 4 + 1]) << 16)
+                | (u32::from(block[$i * 4 + 2]) << 8)
+                | u32::from(block[$i * 4 + 3]);
+        )*};
     }
-    for i in 16..80 {
-        w[i] = (w[i - 3] ^ w[i - 8] ^ w[i - 14] ^ w[i - 16]).rotate_left(1);
+    load!(0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15);
+    macro_rules! step {
+        ($($t:literal)*) => {$(
+            let x = w[($t + 13) & 15] ^ w[($t + 8) & 15] ^ w[($t + 2) & 15] ^ w[$t & 15];
+            w[$t & 15] = x.rotate_left(1);
+        )*};
     }
-    for (out, word) in block.as_chunks_mut::<4>().0.iter_mut().zip(&w[64..]) {
-        out.copy_from_slice(&word.to_le_bytes());
+    step!(16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31);
+    step!(32 33 34 35 36 37 38 39 40 41 42 43 44 45 46 47);
+    step!(48 49 50 51 52 53 54 55 56 57 58 59 60 61 62 63);
+    step!(64 65 66 67 68 69 70 71 72 73 74 75 76 77 78 79);
+    macro_rules! store {
+        ($($i:literal)*) => {$(
+            block[$i * 4] = w[$i] as u8;
+            block[$i * 4 + 1] = (w[$i] >> 8) as u8;
+            block[$i * 4 + 2] = (w[$i] >> 16) as u8;
+            block[$i * 4 + 3] = (w[$i] >> 24) as u8;
+        )*};
     }
+    store!(0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15);
+    zeroize::Zeroize::zeroize(&mut w);
 }
 
-/// RAR 4's AES-128 key and IV for `password` over `salt` (see the module docs).
-fn rar4_key(password: &str, salt: &[u8; 8], cancelled: &dyn Fn() -> bool) -> Result<Rar4Key, ArchiveError> {
+/// The part of a password RAR 4 hashes: its first [`MAX_PASSWORD_CHARS`]
+/// characters, UTF-16LE, with room for the salt after it.
+fn rar4_password(password: &str) -> Zeroizing<Vec<u8>> {
     let mut raw: Zeroizing<Vec<u8>> = Zeroizing::new(Vec::with_capacity(MAX_PASSWORD_CHARS * 4 + 8));
     for c in password.chars().take(MAX_PASSWORD_CHARS) {
         let mut units = [0u16; 2];
@@ -320,6 +432,12 @@ fn rar4_key(password: &str, salt: &[u8; 8], cancelled: &dyn Fn() -> bool) -> Res
             raw.extend_from_slice(&unit.to_le_bytes());
         }
     }
+    raw
+}
+
+/// RAR 4's AES-128 key and IV for `password` over `salt` (see the module docs).
+fn rar4_key(password: &str, salt: &[u8; 8], cancelled: &dyn Fn() -> bool) -> Result<Rar4Key, ArchiveError> {
+    let mut raw = rar4_password(password);
     raw.extend_from_slice(salt);
     let mut sha = Sha1Stream::new();
     let mut iv = [0u8; 16];

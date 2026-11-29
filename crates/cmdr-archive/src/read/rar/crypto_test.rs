@@ -44,6 +44,10 @@ fn a_password_check_judges_only_when_it_can() {
     assert_eq!(rar5_check_verdict(&stored, &other), Some(false));
 }
 
+/// Both KDFs hash only what `rar5_password` / `rar4_password` return, so equal
+/// inputs prove equal keys; RAR 4 is judged on its input because a 127-character
+/// derivation costs a quarter second unoptimized. The `*_password_over_127`
+/// fixtures prove a cut password opens a real archive, in both formats.
 #[test]
 fn passwords_count_their_first_127_characters() {
     let long: String = "é".repeat(140);
@@ -53,10 +57,8 @@ fn passwords_count_their_first_127_characters() {
         rar5_keys(&long, &salt, 2, NEVER).expect("derive").key[..],
         rar5_keys(&cut, &salt, 2, NEVER).expect("derive").key[..]
     );
-    assert_eq!(
-        rar4_key(&long, &[9; 8], NEVER).expect("derive").key[..],
-        rar4_key(&cut, &[9; 8], NEVER).expect("derive").key[..]
-    );
+    assert_eq!(rar5_password(&long), cut);
+    assert_eq!(rar4_password(&long)[..], rar4_password(&cut)[..]);
 }
 
 #[test]
@@ -68,9 +70,14 @@ fn a_shared_salt_derives_once_and_distinct_ones_stop_at_the_cap() {
     assert_eq!(ring.derivations(), 1, "one salt, one derivation");
     ring.rar5(&[1; 16], 3).expect("another cost is another key");
     assert_eq!(ring.derivations(), 2);
-    for salt in 0..RAR_KDF_MAX_DERIVATIONS - 2 {
-        ring.rar4(&[salt as u8; 8]).expect("under the cap");
+    // One RAR 4 key, then cheap RAR 5 ones (a RAR 4 derivation is 2^18 rounds):
+    // both formats count against the one cap.
+    ring.rar4(&[0; 8]).expect("under the cap");
+    for salt in 0..RAR_KDF_MAX_DERIVATIONS - 3 {
+        // Clear of the `[1; 16]` above and the `[2; 16]` refused below.
+        ring.rar5(&[salt as u8 + 3; 16], 2).expect("under the cap");
     }
+    assert_eq!(ring.derivations(), RAR_KDF_MAX_DERIVATIONS);
     assert!(matches!(ring.rar5(&[2; 16], 2), Err(ArchiveError::TooLarge(_))));
     assert!(matches!(ring.rar4(&[0xff; 8]), Err(ArchiveError::TooLarge(_))));
     ring.rar5(&[1; 16], 2).expect("a known key costs nothing");
@@ -149,6 +156,58 @@ fn the_sha1_stream_is_sha1_until_a_block_hashes_in_place() {
         "the block hashed in place holds its schedule"
     );
     assert_eq!(long[121..], before[121..]);
+}
+
+/// The unrolled 16-word ring leaves what the textbook 80-word schedule's last
+/// 16 words are (FIPS 180-4 § 6.1.2), little-endian.
+#[test]
+fn the_block_rewrite_is_the_schedule_tail() {
+    let mut block = [0u8; 64];
+    for (i, byte) in block.iter_mut().enumerate() {
+        *byte = (i as u8).wrapping_mul(37).wrapping_add(11);
+    }
+    let mut w = [0u32; 80];
+    for (i, word) in block.as_chunks::<4>().0.iter().enumerate() {
+        w[i] = u32::from_be_bytes(*word);
+    }
+    for t in 16..80 {
+        w[t] = (w[t - 3] ^ w[t - 8] ^ w[t - 14] ^ w[t - 16]).rotate_left(1);
+    }
+    let want: Vec<u8> = w[64..].iter().flat_map(|word| word.to_le_bytes()).collect();
+    rewrite_block(&mut block);
+    assert_eq!(block[..], want[..]);
+}
+
+/// RAR 5's chain gives the key at iteration `2^n`, then the hash key 16
+/// further and the check 32 further: each the PBKDF2 block at that count
+/// (RFC 7914 § 11's vector, the key at 2^12, as above, by a textbook PBKDF2).
+#[test]
+fn the_rar5_chain_runs_on_past_the_key() {
+    let pbkdf2 = |count: u32| {
+        let mut message = b"salt".to_vec();
+        message.extend_from_slice(&1u32.to_be_bytes());
+        let mac = HmacSha256::new(b"password");
+        let mut u = [0u8; 32];
+        mac.mac(&message, &mut u);
+        let mut acc = u;
+        for _ in 1..count {
+            let mut next = [0u8; 32];
+            mac.mac(&u, &mut next);
+            u = next;
+            for (a, b) in acc.iter_mut().zip(&u) {
+                *a ^= b;
+            }
+        }
+        acc
+    };
+    let keys = rar5_keys("password", b"salt", 4, NEVER).expect("derive");
+    assert_eq!(keys.key[..], pbkdf2(16));
+    assert_eq!(keys.hash_key[..], pbkdf2(32));
+    let mut folded = [0u8; 8];
+    for (i, b) in pbkdf2(48).iter().enumerate() {
+        folded[i % 8] ^= b;
+    }
+    assert_eq!(keys.check, folded);
 }
 
 #[test]

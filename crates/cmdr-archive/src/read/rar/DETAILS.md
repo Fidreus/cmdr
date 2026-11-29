@@ -339,6 +339,12 @@ and the fixtures, verified 2026-11-29).
   consumer leaves (`tx.is_closed()`, every 4,096 rounds). Keys aren't cached across reads: the index outlives the
   password's "remember for this archive" lifetime, so keys held there would outlive a forgotten password. A one-pass
   extract derives and checks every key before its first byte, so a wrong password writes nothing.
+- **The KDF loops are written for the unoptimized test build**: the hash crates run at `opt-level = 3` there (root
+  `Cargo.toml`), but this crate doesn't, so every iterator adapter or `Zeroizing` deref in a per-round step is a real
+  call. RAR 5's chain (`Rar5Chain`) keeps U and the accumulator as state words over one block buffer whose padding tail
+  never changes, and RAR 4's `rewrite_block` is a 16-word ring unrolled over literal indices. Measured on an idle M3 Max
+  in a test build (2026-11-29): RAR 5 at 2^15 went 35 ms to 4 ms, a 127-character RAR 4 password 1.1 s to 0.28 s (a
+  short one is ~10 ms, no rewrite). `crypto_test.rs` holds both to textbook versions.
 - **Where it shows**: a wrong password at read time arrives on the stream (the derivation runs in the producer, off the
   executor), as zip's and 7z's do; a header-encrypted listing fails at parse. Both map to `NeedsPassword` through
   `volume.rs`, so the pane, the copy dialog, and the unlock flow are 7z's unchanged (`volume_rar_password_test.rs`).
@@ -383,6 +389,14 @@ is a no-op; `every_golden_is_laid_out_the_way_the_oracle_writes_it` pins it.
   - `sha256`: the content, when an oracle could extract it; a hardlink carries its earlier target's.
   - `error`: the `ArchiveError` variant reading this entry must fail with. It can sit beside `sha256` when an oracle
     reads what Cmdr refuses by design (`rar5_arm`'s ARM filter).
+
+`golden_test.rs`'s per-entry checks (reads, password prompts, one-pass copies) decode and decrypt every fixture, so each
+is a `chunked!` module of 12 tests nextest runs in parallel, chunk `k` taking the goldens at sorted positions `k` modulo
+12: a new fixture always lands in a chunk, and `the_chunks_cover_every_residue` fails if the macro's list loses one.
+Each chunk asserts every fixture does what its golden says (a listable archive must parse, every kept file is in the
+tree), so the coverage counts are predicted from the goldens alone: `the_goldens_keep_their_coverage_floors` holds them
+to floors that only rise. Why: as three loops they ran 2–5 s each on an idle M3 Max and past nextest's 8 s cap on the M1
+CI runner under load (2026-11-29); chunked, the slowest is under 1 s.
 
 ### The oracle
 

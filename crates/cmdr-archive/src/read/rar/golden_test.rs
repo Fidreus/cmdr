@@ -212,41 +212,176 @@ fn check_listing(golden: &Golden) -> bool {
     }
 }
 
-#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn every_readable_rar_entry_matches_its_golden_and_the_rest_refuse_typed() {
-    let mut verified = 0;
-    let mut refused = 0;
-    for golden in all_goldens() {
-        let fixture = &golden.fixture;
-        let (Ok(index), source) = parse(&golden) else {
-            continue;
-        };
-        let (expected, _) = expected_tree(&golden);
-        for (path, want) in &expected {
-            if want.is_dir || want.is_symlink || index.get(path).is_none() {
-                continue;
-            }
-            match read_all(&index, Arc::clone(&source), path, golden.password.as_deref()).await {
-                Ok(bytes) => {
-                    assert_eq!(want.error, None, "{fixture}: {path} read, but the golden says it fails");
-                    let sha = want.sha256.as_deref().expect("a readable entry has content");
-                    assert_eq!(sha256_hex(&bytes), sha, "{fixture}: {path} content");
-                    verified += 1;
+// The three per-entry checks below (reads, password prompts, one-pass copies)
+// decode and decrypt every fixture, seconds of work in an unoptimized build, so
+// each runs as `CHUNKS` tests that nextest runs in parallel, chunk `k` taking
+// every golden whose sorted position is `k` modulo `CHUNKS`: a new fixture
+// always lands in some chunk, and `the_chunks_cover_every_residue` keeps the
+// macro's list complete. What the old single loops counted (entries verified,
+// prompts checked, archives copied) is now predicted from the goldens: each
+// chunk asserts every fixture behaves as its golden says, and
+// `the_goldens_keep_their_coverage_floors` holds the predictions to the floors.
+
+/// The goldens one chunk checks.
+fn goldens_in_chunk(chunk: usize) -> impl Iterator<Item = Golden> {
+    all_goldens()
+        .into_iter()
+        .enumerate()
+        .filter(move |(at, _)| at % CHUNKS == chunk)
+        .map(|(_, golden)| golden)
+}
+
+macro_rules! chunked {
+    ($($name:ident = $chunk:literal),* $(,)?) => {
+        /// How many tests each per-entry check is spread over.
+        const CHUNKS: usize = [$($chunk),*].len();
+        /// The chunk numbers the tests below run, as the macro was given them.
+        const CHUNK_IDS: &[usize] = &[$($chunk),*];
+
+        mod reads {
+            $(#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+            async fn $name() {
+                for golden in super::goldens_in_chunk($chunk) {
+                    super::check_reads(&golden).await;
                 }
-                Err(err) => {
-                    let as_golden = want.error.as_deref() == Some(error_kind(&err));
-                    assert!(as_golden, "{fixture}: {path} refused {err:?}");
-                    refused += 1;
-                }
-            }
+            })*
         }
+        mod password_prompts {
+            $(#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+            async fn $name() {
+                for golden in super::goldens_in_chunk($chunk) {
+                    super::check_password_prompts(&golden).await;
+                }
+            })*
+        }
+        mod one_pass_copies {
+            $(#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+            async fn $name() {
+                for golden in super::goldens_in_chunk($chunk) {
+                    super::check_one_pass_copy(&golden).await;
+                }
+            })*
+        }
+    };
+}
+
+chunked!(
+    chunk_0 = 0,
+    chunk_1 = 1,
+    chunk_2 = 2,
+    chunk_3 = 3,
+    chunk_4 = 4,
+    chunk_5 = 5,
+    chunk_6 = 6,
+    chunk_7 = 7,
+    chunk_8 = 8,
+    chunk_9 = 9,
+    chunk_10 = 10,
+    chunk_11 = 11,
+);
+
+/// Every residue modulo `CHUNKS` has its test, so no golden goes unchecked.
+#[test]
+fn the_chunks_cover_every_residue() {
+    let ids: BTreeSet<usize> = CHUNK_IDS.iter().copied().collect();
+    assert_eq!(
+        ids,
+        (0..CHUNKS).collect(),
+        "chunk numbers must be 0..{CHUNKS}, each once"
+    );
+    let checked: usize = (0..CHUNKS).map(|chunk| goldens_in_chunk(chunk).count()).sum();
+    assert_eq!(checked, all_goldens().len());
+}
+
+/// The golden's files a read can be asked for: what's kept in the tree, apart
+/// from directories and symlinks.
+fn served_files(golden: &Golden) -> Vec<(String, GoldenEntry)> {
+    let (expected, _) = expected_tree(golden);
+    expected
+        .into_iter()
+        .filter(|(_, want)| !want.is_dir && !want.is_symlink)
+        .collect()
+}
+
+/// A golden's fixture parsed with its password; `None` for an archive the
+/// golden says refuses whole (`every_rar_fixture_lists_exactly_like_its_golden`
+/// holds it to that refusal).
+fn parse_listable(golden: &Golden) -> Option<(ArchiveIndex, Arc<dyn ArchiveByteSource>)> {
+    if golden.error.is_some() {
+        return None;
     }
-    // A floor that only rises: every entry a later reader learns to serve
-    // moves from `refused` to `verified`.
+    let (parsed, source) = parse(golden);
+    Some((parsed.unwrap_or_else(|e| panic!("{}: {e}", golden.fixture)), source))
+}
+
+/// Whether the golden says a one-pass copy of the whole archive delivers: every
+/// file reads, and each has a known size (an unknown one's length a one-pass
+/// write can't declare).
+fn copies_whole(golden: &Golden) -> bool {
+    served_files(golden)
+        .iter()
+        .all(|(_, want)| want.error.is_none() && matches!(want.size, GoldenSize::Known(_)))
+}
+
+/// Whether the golden's archive has encrypted entries and the password to them.
+fn has_password_prompts(golden: &Golden) -> bool {
+    golden.password.is_some() && golden.entries.iter().any(|e| e.encrypted)
+}
+
+/// The coverage the per-entry checks prove, counted from the goldens. Each
+/// chunk asserts every fixture behaves as its golden says, so these are what
+/// they verify. Floors that only rise: every entry a later reader learns to
+/// serve moves from refused to verified.
+#[test]
+fn the_goldens_keep_their_coverage_floors() {
+    let listable: Vec<Golden> = all_goldens().into_iter().filter(|g| g.error.is_none()).collect();
+    let files = |golden: &Golden| served_files(golden).into_iter();
+    let verified = listable
+        .iter()
+        .flat_map(files)
+        .filter(|(_, w)| w.error.is_none())
+        .count();
+    let refused = listable
+        .iter()
+        .flat_map(files)
+        .filter(|(_, w)| w.error.is_some())
+        .count();
     assert!(
         verified >= VERIFIED_FLOOR,
         "read byte-identical: {verified} (refused typed: {refused})"
     );
+    let prompts = listable
+        .iter()
+        .filter(|g| has_password_prompts(g))
+        .flat_map(files)
+        .filter(|(_, w)| w.encrypted)
+        .count();
+    assert!(prompts >= 30, "encrypted entries checked: {prompts}");
+    let copied = listable.iter().filter(|g| copies_whole(g)).count();
+    assert!(copied >= 71, "archives copied out whole: {copied}");
+}
+
+/// Every readable entry reads byte-identical to its golden, and the rest refuse
+/// typed, as the golden names it.
+async fn check_reads(golden: &Golden) {
+    let fixture = &golden.fixture;
+    let Some((index, source)) = parse_listable(golden) else {
+        return;
+    };
+    for (path, want) in served_files(golden) {
+        assert!(index.get(&path).is_some(), "{fixture}: {path} isn't in the tree");
+        match read_all(&index, Arc::clone(&source), &path, golden.password.as_deref()).await {
+            Ok(bytes) => {
+                assert_eq!(want.error, None, "{fixture}: {path} read, but the golden says it fails");
+                let sha = want.sha256.as_deref().expect("a readable entry has content");
+                assert_eq!(sha256_hex(&bytes), sha, "{fixture}: {path} content");
+            }
+            Err(err) => {
+                let as_golden = want.error.as_deref() == Some(error_kind(&err));
+                assert!(as_golden, "{fixture}: {path} refused {err:?}");
+            }
+        }
+    }
 }
 
 /// Every encrypted entry the golden password reads asks for the password
@@ -254,52 +389,48 @@ async fn every_readable_rar_entry_matches_its_golden_and_the_rest_refuse_typed()
 /// (`WrongPassword`, the retry), through a single read and a folder copy
 /// alike. An entry the golden refuses with its own password keeps that
 /// refusal: a cap or a cipher never turns into a prompt.
-#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn every_encrypted_entry_asks_for_its_password_and_refuses_a_wrong_one() {
-    let mut checked = 0;
-    for golden in all_goldens() {
-        let fixture = &golden.fixture;
-        if golden.password.is_none() || !golden.entries.iter().any(|e| e.encrypted) {
-            continue;
-        }
-        let (Ok(index), source) = parse(&golden) else {
-            continue;
-        };
-        let (expected, _) = expected_tree(&golden);
-        for (path, want) in &expected {
-            if !want.encrypted || want.is_dir || want.is_symlink || index.get(path).is_none() {
-                continue;
-            }
-            let refusal = |err: ArchiveError, fallback: &str| match want.error.as_deref() {
-                Some(kind @ ("TooLarge" | "Unsupported")) => (error_kind(&err) == kind, err),
-                _ => (error_kind(&err) == fallback, err),
-            };
-            let none = read_all(&index, Arc::clone(&source), path, None).await.expect_err(path);
-            let (ok, err) = refusal(none, "Encrypted");
-            assert!(ok, "{fixture}: {path} with no password: {err:?}");
-            let wrong = read_all(&index, Arc::clone(&source), path, Some("not_the_password"))
-                .await
-                .expect_err(path);
-            let (ok, err) = refusal(wrong, "WrongPassword");
-            assert!(ok, "{fixture}: {path} with a wrong password: {err:?}");
-            checked += 1;
-        }
-        let none = extract_all(&index, Arc::clone(&source), "", None)
-            .await
-            .expect_err(fixture);
-        assert!(
-            matches!(none, ArchiveError::Encrypted | ArchiveError::TooLarge(_)),
-            "{fixture}: a folder copy with no password: {none:?}"
-        );
-        let wrong = extract_all(&index, source, "", Some("not_the_password"))
-            .await
-            .expect_err(fixture);
-        assert!(
-            matches!(wrong, ArchiveError::WrongPassword | ArchiveError::TooLarge(_)),
-            "{fixture}: a folder copy with a wrong password: {wrong:?}"
-        );
+async fn check_password_prompts(golden: &Golden) {
+    let fixture = &golden.fixture;
+    if !has_password_prompts(golden) {
+        return;
     }
-    assert!(checked >= 30, "encrypted entries checked: {checked}");
+    let Some((index, source)) = parse_listable(golden) else {
+        return;
+    };
+    for (path, want) in served_files(golden) {
+        if !want.encrypted {
+            continue;
+        }
+        assert!(index.get(&path).is_some(), "{fixture}: {path} isn't in the tree");
+        let refusal = |err: ArchiveError, fallback: &str| match want.error.as_deref() {
+            Some(kind @ ("TooLarge" | "Unsupported")) => (error_kind(&err) == kind, err),
+            _ => (error_kind(&err) == fallback, err),
+        };
+        let none = read_all(&index, Arc::clone(&source), &path, None)
+            .await
+            .expect_err(&path);
+        let (ok, err) = refusal(none, "Encrypted");
+        assert!(ok, "{fixture}: {path} with no password: {err:?}");
+        let wrong = read_all(&index, Arc::clone(&source), &path, Some("not_the_password"))
+            .await
+            .expect_err(&path);
+        let (ok, err) = refusal(wrong, "WrongPassword");
+        assert!(ok, "{fixture}: {path} with a wrong password: {err:?}");
+    }
+    let none = extract_all(&index, Arc::clone(&source), "", None)
+        .await
+        .expect_err(fixture);
+    assert!(
+        matches!(none, ArchiveError::Encrypted | ArchiveError::TooLarge(_)),
+        "{fixture}: a folder copy with no password: {none:?}"
+    );
+    let wrong = extract_all(&index, source, "", Some("not_the_password"))
+        .await
+        .expect_err(fixture);
+    assert!(
+        matches!(wrong, ArchiveError::WrongPassword | ArchiveError::TooLarge(_)),
+        "{fixture}: a folder copy with a wrong password: {wrong:?}"
+    );
 }
 
 /// Entries read byte-identical today, RAR 5 and RAR 4 together.
@@ -310,47 +441,45 @@ const VERIFIED_FLOOR: usize = 216;
 /// the archive holds a file it can't serve (or one of unknown size, whose length
 /// a one-pass write can't declare: the copy reads that one alone), fails typed
 /// before delivering any.
-#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn every_fixture_copies_out_one_pass_like_its_golden() {
-    let mut copied = 0;
-    for golden in all_goldens() {
-        let fixture = &golden.fixture;
-        let (Ok(index), source) = parse(&golden) else {
-            continue;
-        };
-        let (expected, _) = expected_tree(&golden);
-        let mut all_servable = true;
-        for (path, want) in &expected {
-            if !want.is_dir && !want.is_symlink && index.get(path).is_some() {
-                let read = read_all(&index, Arc::clone(&source), path, golden.password.as_deref()).await;
-                all_servable &= read.is_ok() && index.get(path).is_some_and(|node| node.size.is_some());
+async fn check_one_pass_copy(golden: &Golden) {
+    let fixture = &golden.fixture;
+    let Some((index, source)) = parse_listable(golden) else {
+        return;
+    };
+    let (expected, _) = expected_tree(golden);
+    let mut all_servable = true;
+    for (path, _) in served_files(golden) {
+        assert!(index.get(&path).is_some(), "{fixture}: {path} isn't in the tree");
+        let read = read_all(&index, Arc::clone(&source), &path, golden.password.as_deref()).await;
+        all_servable &= read.is_ok() && index.get(&path).is_some_and(|node| node.size.is_some());
+    }
+    assert_eq!(
+        all_servable,
+        copies_whole(golden),
+        "{fixture}: servable as the golden says"
+    );
+    match extract_all(&index, source, "", golden.password.as_deref()).await {
+        Ok(members) => {
+            assert!(all_servable, "{fixture}: a one-pass copy served what a read refuses");
+            for (path, bytes) in members {
+                let want = &expected[&path];
+                if !want.is_symlink {
+                    assert_eq!(
+                        want.sha256.as_deref(),
+                        Some(sha256_hex(&bytes).as_str()),
+                        "{fixture}: {path}"
+                    );
+                }
             }
         }
-        match extract_all(&index, source, "", golden.password.as_deref()).await {
-            Ok(members) => {
-                assert!(all_servable, "{fixture}: a one-pass copy served what a read refuses");
-                for (path, bytes) in members {
-                    let want = &expected[&path];
-                    if !want.is_symlink {
-                        assert_eq!(
-                            want.sha256.as_deref(),
-                            Some(sha256_hex(&bytes).as_str()),
-                            "{fixture}: {path}"
-                        );
-                    }
-                }
-                copied += 1;
-            }
-            Err(err) => {
-                assert!(!all_servable, "{fixture}: the one-pass copy refused {err:?}");
-                assert!(
-                    !matches!(err, ArchiveError::Io(_) | ArchiveError::NotFound(_)),
-                    "{fixture}: {err:?}"
-                );
-            }
+        Err(err) => {
+            assert!(!all_servable, "{fixture}: the one-pass copy refused {err:?}");
+            assert!(
+                !matches!(err, ArchiveError::Io(_) | ArchiveError::NotFound(_)),
+                "{fixture}: {err:?}"
+            );
         }
     }
-    assert!(copied >= 71, "archives copied out whole: {copied}");
 }
 
 /// The duplicate-name fixture serves the LATER entry, the one the tree keeps,
