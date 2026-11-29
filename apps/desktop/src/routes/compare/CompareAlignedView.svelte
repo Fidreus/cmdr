@@ -8,7 +8,12 @@
      */
     import { onMount } from 'svelte'
     import { tString } from '#lib/intl/messages.svelte.js'
-    import type { CompareChangeTarget, CompareLayout, CompareOpenResult } from '#lib/tauri-commands/index.js'
+    import type {
+        CompareAxis,
+        CompareChangeTarget,
+        CompareLayout,
+        CompareOpenResult,
+    } from '#lib/tauri-commands/index.js'
     import CompareFileHeaders from './CompareFileHeaders.svelte'
     import CompareHbar from './CompareHbar.svelte'
     import CompareLineCell from './CompareLineCell.svelte'
@@ -18,6 +23,7 @@
     import type { CompareData, RowWindow } from './compare-data.svelte'
     import { useLineMeasures } from './compare-line-measures.svelte'
     import { canMap, mapRow } from './compare-sync'
+    import { bucketRows, currentRowMark, rangeInView } from './compare-navigation'
     import {
         changeLead,
         type CompareHbarApi,
@@ -33,11 +39,15 @@
         /** The left row to open at (fractional): where the other layout was reading. */
         startRow: number
         onExpandFold: (foldId: number) => void
-        /** The person scrolled (not a jump): "Change 2 of 7" no longer says where they are. */
+        /** The person scrolled (not a jump); the pane asks `changeInView` whether the current change still shows. */
         onUserScroll: () => void
+        /** The current change's number (the block the last jump landed on), marked across both sides. */
+        currentChange: number | null
+        /** A scrollbar tick was pressed: the change in `rows` of `axis` becomes the current one. */
+        onTick: (axis: CompareAxis, rows: { from: number; to: number }) => void
     }
 
-    const { result, layout, data, startRow, onExpandFold, onUserScroll }: Props = $props()
+    const { result, layout, data, startRow, onExpandFold, onUserScroll, currentChange, onTick }: Props = $props()
 
     let scroller = $state<CompareScrollerApi>()
     let leftHbar = $state<CompareHbarApi>()
@@ -60,6 +70,18 @@
             right: sideWindowFor({ segments, side: 'right', alignedFrom: from, alignedTo: to }),
         }
     })
+    /** The current change's whole block (its pair and gap segments merged), while it's cached. */
+    const currentBlock = $derived(
+        currentChange === null ? undefined : data.segments.blocks.find((b) => b.change === currentChange),
+    )
+    const currentSpan = $derived(
+        currentBlock
+            ? {
+                  top: currentBlock.aligned.start / Math.max(1, total),
+                  height: (currentBlock.aligned.end - currentBlock.aligned.start) / Math.max(1, total),
+              }
+            : null,
+    )
     const measures = useLineMeasures({
         getLayout: () => layout,
         getWindow: (side) => sideWindows?.[side] ?? { from: 0, to: 0 },
@@ -117,10 +139,21 @@
     export function focus(): void {
         scroller?.focus()
     }
+
+    /** Whether change `change`'s block shows (not cached counts as not). */
+    export function changeInView(change: number): boolean {
+        const block = data.segments.blocks.find((b) => b.change === change)
+        return block !== undefined && rangeInView(block.aligned, top, viewportRows)
+    }
+
+    function pickTick(tick: { index: number; count: number }): void {
+        onTick('aligned', bucketRows(tick.index, tick.count, total))
+    }
 </script>
 
 {#snippet alignedRow(index: number)}
     {@const at = alignedRowAt(segments, index)}
+    {@const current = currentBlock ? currentRowMark(currentBlock.aligned, index) : null}
     <div class="compare-row" data-row={index}>
         {#if at === null}
             <CompareLineCell side="left" line={undefined} digits={measures.digits.left} {onExpandFold} />
@@ -133,6 +166,7 @@
                 filler={at.left === null ? at.kind : null}
                 digits={measures.digits.left}
                 {onExpandFold}
+                {current}
             />
             <div class="strip-cell" data-kind={at.kind}></div>
             <CompareLineCell
@@ -141,6 +175,7 @@
                 filler={at.right === null ? at.kind : null}
                 digits={measures.digits.right}
                 {onExpandFold}
+                {current}
             />
         {/if}
     </div>
@@ -177,6 +212,8 @@
             thumbTop={top / Math.max(1, total)}
             thumbSize={viewportRows / Math.max(1, total)}
             onSeek={seek}
+            current={currentSpan}
+            onTick={pickTick}
         />
         <CompareScroller
             bind:this={scroller}
@@ -196,6 +233,8 @@
             thumbTop={top / Math.max(1, total)}
             thumbSize={viewportRows / Math.max(1, total)}
             onSeek={seek}
+            current={currentSpan}
+            onTick={pickTick}
         />
     </div>
 </div>

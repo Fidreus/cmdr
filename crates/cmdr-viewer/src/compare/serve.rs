@@ -1,8 +1,9 @@
 //! One side's display rows as `compare_get_lines` answers them: the row's text slice, its
 //! line number and ending, and on a `Modified` row its character marks.
 //!
-//! Marks are computed for the rows asked for, never at layout, and cached per block: a
-//! block's pairing (`pairing.rs`) per chunk, then each line's marks (`inline.rs`). The cache
+//! Marks are computed for the rows asked for, never at layout, from the pairs the layout
+//! holds (`pairing.rs` paired every block once, when the diff was laid out), and cached per
+//! line (`inline.rs`). A pair's two sides are marked together, so they agree. The cache
 //! belongs to one layout and is dropped with it.
 
 use std::collections::HashMap;
@@ -14,25 +15,15 @@ use cmdr_fs::rt;
 
 use super::inline::{PairLine, pair_marks, unpaired_marks};
 use super::layout::{Layout, RowAt, side_index};
-use super::pairing::{Chunks, pair_lines};
 use super::text::{RowPiece, TextSide, row_pieces};
 use super::{CompareLine, CompareSegmentKind, CompareSide, InlineRange, ROWS_PER_CALL, ROWS_TEXT_BUDGET};
 
 /// Past this many cached lines' marks, the cache starts over.
 const MARKS_CACHE_LINES: usize = 50_000;
 
-/// Marks already worked out for this layout's modified blocks, by segment index.
+/// Marks already worked out for this layout's modified lines, by side and line.
 #[derive(Default)]
 pub(crate) struct MarksCache {
-    blocks: HashMap<usize, BlockMarks>,
-    lines: usize,
-}
-
-#[derive(Default)]
-struct BlockMarks {
-    /// Each paired chunk's partners, left offset → right offset (offsets into the block).
-    chunks: HashMap<u32, Vec<Option<u32>>>,
-    /// Each line's marks, by side and line.
     lines: HashMap<(usize, u32), Vec<InlineRange>>,
 }
 
@@ -132,68 +123,42 @@ impl Serve<'_> {
         }
     }
 
-    /// Line `line` of `side` in modified block `segment`: its marks against its partner,
-    /// or whole when it has none.
+    /// Line `line` of `side` in a modified block (its segment `segment`): its marks against
+    /// the partner the layout paired it with, or whole when it has none.
     fn marks_of(&self, segment: usize, side: CompareSide, line: u32) -> Vec<InlineRange> {
         let s = side_index(side);
         let mut cache = self.marks.lock_ignore_poison();
-        if let Some(marks) = cache.blocks.get(&segment).and_then(|block| block.lines.get(&(s, line))) {
+        if let Some(marks) = cache.lines.get(&(s, line)) {
             return marks.clone();
         }
-        if cache.lines > MARKS_CACHE_LINES {
-            *cache = MarksCache::default();
+        if cache.lines.len() > MARKS_CACHE_LINES {
+            cache.lines.clear();
         }
-        let lefts = self.layout.lines_of(segment, CompareSide::Left);
-        let rights = self.layout.lines_of(segment, CompareSide::Right);
-        let chunks = Chunks::new(lefts.end - lefts.start, rights.end - rights.start);
-        let offset = line - [lefts.start, rights.start][s];
-        let chunk = if s == 0 {
-            chunks.of_left(offset)
+        let (lefts, rights, pairs) = self.layout.block_of(segment);
+        let starts = [lefts.start, rights.start];
+        let lens = [lefts.end - lefts.start, rights.end - rights.start];
+        let partner = pairs
+            .partner(s, line - starts[s], lens[1 - s])
+            .map(|offset| starts[1 - s] + offset);
+        let Some(partner) = partner else {
+            let marks = unpaired_marks(self.sides[s].line(line as usize));
+            cache.lines.insert((s, line), marks.clone());
+            return marks;
+        };
+        let (l, r) = if s == 0 { (line, partner) } else { (partner, line) };
+        let pair_line = |s: usize, line: u32| PairLine {
+            text: self.sides[s].line(line as usize),
+            ending: self.sides[s].ending(line as usize),
+        };
+        let marks = pair_marks(pair_line(0, l), pair_line(1, r), self.ignore_whitespace);
+        let mine = if s == 0 {
+            marks.left.clone()
         } else {
-            chunks.of_right(offset)
+            marks.right.clone()
         };
-        let block = cache.blocks.entry(segment).or_default();
-        let (left_range, right_range) = chunks.lines(chunk);
-        let partners = block.chunks.entry(chunk).or_insert_with(|| {
-            fn texts(side: &TextSide, start: u32, range: std::ops::Range<u32>) -> Vec<&str> {
-                range.map(|offset| side.line((start + offset) as usize)).collect()
-            }
-            pair_lines(
-                &texts(self.sides[0], lefts.start, left_range.clone()),
-                &texts(self.sides[1], rights.start, right_range.clone()),
-            )
-        });
-        // The pair this line belongs to, as absolute lines.
-        let pair = if s == 0 {
-            partners[(offset - left_range.start) as usize].map(|r| (line, rights.start + right_range.start + r))
-        } else {
-            let right_in_chunk = offset - right_range.start;
-            partners
-                .iter()
-                .position(|&partner| partner == Some(right_in_chunk))
-                .map(|l| (lefts.start + left_range.start + l as u32, line))
-        };
-        let added = match pair {
-            Some((l, r)) => {
-                let pair_line = |s: usize, line: u32| PairLine {
-                    text: self.sides[s].line(line as usize),
-                    ending: self.sides[s].ending(line as usize),
-                };
-                let marks = pair_marks(pair_line(0, l), pair_line(1, r), self.ignore_whitespace);
-                block.lines.insert((0, l), marks.left);
-                block.lines.insert((1, r), marks.right);
-                2
-            }
-            None => {
-                block
-                    .lines
-                    .insert((s, line), unpaired_marks(self.sides[s].line(line as usize)));
-                1
-            }
-        };
-        let marks = block.lines.get(&(s, line)).cloned().unwrap_or_default();
-        cache.lines += added;
-        marks
+        cache.lines.insert((0, l), marks.left);
+        cache.lines.insert((1, r), marks.right);
+        mine
     }
 }
 

@@ -1,6 +1,7 @@
 /** The row mapping between the left, right, and aligned axes, and the connected layout's follow rule. */
 import { describe, expect, it } from 'vitest'
-import { canMap, followerTop, mapRow, segmentIndexAt, type SyncSegment } from './compare-sync'
+import type { CompareSegment } from '#lib/tauri-commands/index.js'
+import { canMap, followerTop, mapRow, mergeChangeBlocks, segmentIndexAt, type SyncSegment } from './compare-sync'
 
 const r = (start: number, end: number) => ({ start, end })
 const seg = (left: [number, number], right: [number, number], aligned: [number, number]): SyncSegment => ({
@@ -244,5 +245,48 @@ describe('followerTop', () => {
     expect(
       followerTop({ segments: SEGMENTS, from: 'right', to: 'left', leaderTop: 19, leader: follower, follower: leader }),
     ).toBe(16)
+  })
+})
+
+describe('change blocks Rust cut into pair and gap segments', () => {
+  const block = (
+    kind: CompareSegment['kind'],
+    left: [number, number],
+    right: [number, number],
+    aligned: [number, number],
+    change: number | null,
+  ): CompareSegment => ({ ...seg(left, right, aligned), kind, change, fold: null })
+  // Left line 2 is rewritten as right lines 2–5, its partner the last: a gap of three new lines, then the pair.
+  const split = [
+    block('equal', [0, 2], [0, 2], [0, 2], null),
+    block('modified', [2, 2], [2, 5], [2, 5], 1),
+    block('modified', [2, 3], [5, 6], [5, 6], 1),
+    block('equal', [3, 20], [6, 23], [6, 23], null),
+  ]
+  const whole = [
+    block('equal', [0, 2], [0, 2], [0, 2], null),
+    block('modified', [2, 3], [2, 6], [2, 6], 1),
+    block('equal', [3, 20], [6, 23], [6, 23], null),
+  ]
+  const unmarked = (blocks: CompareSegment[]) => blocks.map((b) => ({ ...b, partial: false }))
+
+  it('merges a block’s segments into one spanning them on every axis', () => {
+    expect(mergeChangeBlocks(split)).toEqual(unmarked(whole))
+  })
+
+  it('keeps the connected follow exactly as for the whole block', () => {
+    const leader = { totalRows: 20, viewportRows: 4 }
+    const follower = { totalRows: 23, viewportRows: 4 }
+    for (const leaderTop of [0, 1, 2, 2.5, 3, 7, 16]) {
+      const at = (segments: readonly SyncSegment[]) =>
+        followerTop({ segments, from: 'left', to: 'right', leaderTop, leader, follower })
+      expect(at(mergeChangeBlocks(split))).toBe(at(whole))
+    }
+  })
+
+  it('marks a block cut by the edge of what’s cached as partial', () => {
+    expect(mergeChangeBlocks(split.slice(0, 2), 23).at(-1)?.partial).toBe(true)
+    expect(mergeChangeBlocks(split.slice(2), 23)[0].partial).toBe(true)
+    expect(mergeChangeBlocks(split, 23).every((b) => !b.partial)).toBe(true)
   })
 })

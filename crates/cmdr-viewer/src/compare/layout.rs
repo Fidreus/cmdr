@@ -6,8 +6,13 @@
 //! folded unchanged stretch. Segments partition both sides' rows in file order, and each
 //! takes `max(left rows, right rows)` aligned rows (a fold, one):
 //!
-//! - a change block (a run of ops that isn't equal) is ONE segment: `Inserted` (no left
-//!   rows; its empty left range marks the insertion point), `Deleted`, or `Modified`;
+//! - a change block (a run of ops that isn't equal) is `Inserted` (no left rows; its empty
+//!   left range marks the insertion point), `Deleted`, or `Modified`. An inserted or deleted
+//!   block is one segment. A modified block whose lines pair (`pairing.rs`) is cut into
+//!   consecutive segments sharing its number: one per pair (its two lines' rows) and one per
+//!   run of unpaired lines between pairs (a gap: either side may be empty, empty gaps are
+//!   left out), so the aligned view lines each pair up on one row. With no pairs (or paired
+//!   by index, past the pairing budget) it's one segment;
 //! - an unchanged run longer than `2 * CONTEXT_LINES + 1` lines folds, keeping
 //!   [`CONTEXT_LINES`] next to each change (none at the file's ends), unless the view
 //!   shows all lines or expanded that fold (by its id, the first left line it hides);
@@ -15,13 +20,16 @@
 //!   different number of rows, so rows map 1:1 inside every equal segment.
 //!
 //! Held as one compact entry per segment (its kind and its start on every axis and side,
-//! plus a sentinel holding the totals) and the change blocks' segment indices, so every
-//! query is a binary search plus the rows or segments it answers.
+//! plus a sentinel holding the totals), each change block's segments, and its pairs, so
+//! every query is a binary search plus the rows or segments it answers. A change block, not
+//! a segment, is what's numbered, counted, stepped to, and drawn on the rulers.
 
 use std::collections::HashSet;
 use std::ops::Range;
+use std::sync::Arc;
 
 use super::diff::Op;
+use super::pairing::{BlockPairs, pair_blocks};
 use super::text::TextSide;
 use super::{
     CONTEXT_LINES, CompareAxis, CompareChangeTarget, CompareFold, CompareLayout, CompareSegment, CompareSegmentKind,
@@ -56,12 +64,62 @@ struct Seg {
     lines: [u32; 2],
 }
 
+/// A diff ready to lay out: its ops and each change block's pairs, worked out once per diff
+/// (a fold or "Show all lines" lays the same diff out again without pairing it again).
+pub(crate) struct Diff {
+    pub ops: Vec<Op>,
+    /// One entry per change block, in file order.
+    pairs: Arc<[BlockPairs]>,
+}
+
+impl Diff {
+    /// Pairs the modified blocks of `ops` (a diff of `left` against `right`).
+    pub fn new(left: &TextSide, right: &TextSide, ops: Vec<Op>) -> Self {
+        let blocks: Vec<(Range<u32>, Range<u32>)> = pieces_of(&ops)
+            .into_iter()
+            .filter_map(|piece| match piece {
+                Piece::Change {
+                    left,
+                    left_len,
+                    right,
+                    right_len,
+                } if left_len + right_len > 0 => Some((left..left + left_len, right..right + right_len)),
+                _ => None,
+            })
+            .collect();
+        let pairs = pair_blocks([left, right], &blocks).into();
+        Self { ops, pairs }
+    }
+
+    /// `ops` with every block paired by index, as past the pairing budget.
+    #[cfg(test)]
+    pub fn paired_by_index(ops: Vec<Op>) -> Self {
+        let blocks = pieces_of(&ops)
+            .iter()
+            .filter(|piece| matches!(piece, Piece::Change { left_len, right_len, .. } if left_len + right_len > 0))
+            .count();
+        Self {
+            ops,
+            pairs: vec![BlockPairs::ByIndex; blocks].into(),
+        }
+    }
+}
+
+/// A change block's segments, `first..past`.
+#[derive(Debug, Clone, Copy)]
+struct Block {
+    first: u32,
+    past: u32,
+}
+
 /// A text compare's segments.
 pub(crate) struct Layout {
     /// One entry per segment, then a sentinel whose starts are the totals.
     segs: Vec<Seg>,
-    /// Each change block's segment index; its number is its place here plus one.
-    changes: Vec<u32>,
+    /// Each change block's segments; its number is its place here plus one.
+    changes: Vec<Block>,
+    /// Each change block's pairs, as `Diff` worked them out.
+    pairs: Arc<[BlockPairs]>,
     summary: CompareLayout,
 }
 
@@ -99,14 +157,15 @@ pub(crate) enum RowAt {
 }
 
 impl Layout {
-    /// Lays out `ops` (a diff of `left` against `right`) for `view`.
-    pub fn build(left: &TextSide, right: &TextSide, ops: &[Op], view: &CompareView) -> Self {
-        let pieces = pieces_of(ops);
+    /// Lays out `diff` (of `left` against `right`) for `view`.
+    pub fn build(left: &TextSide, right: &TextSide, diff: &Diff, view: &CompareView) -> Self {
+        let pieces = pieces_of(&diff.ops);
         let expanded: HashSet<u32> = view.expanded_folds.iter().copied().collect();
         let mut builder = Builder {
             sides: [left, right],
             segs: Vec::with_capacity(pieces.len() * 2 + 1),
             changes: Vec::new(),
+            pairs: Arc::clone(&diff.pairs),
             cursor: Seg {
                 kind: CompareSegmentKind::Equal,
                 rows: [0; 3],
@@ -181,9 +240,22 @@ impl Layout {
             aligned: self.range(index, ALIGNED),
             change: kind
                 .is_change()
-                .then(|| self.changes.partition_point(|&c| (c as usize) < index) as u32 + 1),
+                .then(|| self.changes.partition_point(|block| block.first as usize <= index) as u32),
             fold: (kind == CompareSegmentKind::Fold).then(|| self.fold_of(index)),
         }
+    }
+
+    /// The change block segment `index` belongs to (a change segment), with its lines on each
+    /// side and its pairs.
+    pub fn block_of(&self, index: usize) -> (Range<u32>, Range<u32>, &BlockPairs) {
+        let block = self.changes.partition_point(|block| block.first as usize <= index) - 1;
+        let Block { first, past } = self.changes[block];
+        let (first, past) = (self.segs[first as usize], self.segs[past as usize]);
+        (
+            first.lines[LEFT]..past.lines[LEFT],
+            first.lines[RIGHT]..past.lines[RIGHT],
+            &self.pairs[block],
+        )
     }
 
     /// The first segment index in `0..segment_count()` for which `pred` holds, given that
@@ -221,14 +293,13 @@ impl Layout {
     /// insertion point. No wrapping.
     pub fn find_change(&self, axis: CompareAxis, from_row: u32, forward: bool) -> Option<CompareChangeTarget> {
         let a = axis_index(axis);
-        let start = |change: &u32| self.segs[*change as usize].rows[a];
+        let start = |change: &Block| self.segs[change.first as usize].rows[a];
         let index = if forward {
             self.changes.partition_point(|c| start(c) <= from_row)
         } else {
             self.changes.partition_point(|c| start(c) < from_row).checked_sub(1)?
         };
-        let segment = *self.changes.get(index)? as usize;
-        let rows = self.segs[segment].rows;
+        let rows = self.segs[self.changes.get(index)?.first as usize].rows;
         Some(CompareChangeTarget {
             change: index as u32 + 1,
             left_row: rows[LEFT],
@@ -372,7 +443,8 @@ struct Counts {
 struct Builder<'a> {
     sides: [&'a TextSide; 2],
     segs: Vec<Seg>,
-    changes: Vec<u32>,
+    changes: Vec<Block>,
+    pairs: Arc<[BlockPairs]>,
     /// Where the next segment starts.
     cursor: Seg,
     counts: Counts,
@@ -453,13 +525,40 @@ impl Builder<'_> {
             CompareSegmentKind::Deleted => self.counts.deleted += left_len,
             _ => self.counts.modified += left_len,
         }
-        self.changes.push(self.segs.len() as u32);
+        let first = self.segs.len() as u32;
+        // A local handle, so the pairs can be read while segments are pushed.
+        let all_pairs = Arc::clone(&self.pairs);
+        match &all_pairs[self.changes.len()] {
+            BlockPairs::Pairs(pairs) if kind == CompareSegmentKind::Modified && !pairs.is_empty() => {
+                // Each pair its own segment, the unpaired lines before, between, and after them gaps.
+                let (mut l, mut r) = (left.start, right.start);
+                for &(pl, pr) in pairs {
+                    let (pl, pr) = (left.start + pl, right.start + pr);
+                    self.block_part(kind, l..pl, r..pr);
+                    self.block_part(kind, pl..pl + 1, pr..pr + 1);
+                    (l, r) = (pl + 1, pr + 1);
+                }
+                self.block_part(kind, l..left.end, r..right.end);
+            }
+            _ => self.block_part(kind, left, right),
+        }
+        self.changes.push(Block {
+            first,
+            past: self.segs.len() as u32,
+        });
+    }
+
+    /// One segment of a change block: `left` and `right` lines; nothing when both are empty.
+    fn block_part(&mut self, kind: CompareSegmentKind, left: Range<u32>, right: Range<u32>) {
+        if left.is_empty() && right.is_empty() {
+            return;
+        }
         let rows = [
             self.sides[LEFT].rows_of(left.clone()),
             self.sides[RIGHT].rows_of(right.clone()),
         ];
         self.push(kind, [left.start, right.start], rows);
-        self.advance_lines(left_len, right_len);
+        self.advance_lines(left.end - left.start, right.end - right.start);
     }
 
     fn finish(mut self) -> Layout {
@@ -468,6 +567,7 @@ impl Builder<'_> {
         let mut layout = Layout {
             segs: self.segs,
             changes: self.changes,
+            pairs: self.pairs,
             summary: CompareLayout {
                 left_rows: totals[LEFT],
                 right_rows: totals[RIGHT],
@@ -502,10 +602,12 @@ fn ruler(layout: &Layout, axis: usize) -> Vec<Option<CompareSegmentKind>> {
         return out;
     }
     let bucket_of = |row: u32| (u64::from(row.min(total - 1)) * u64::from(buckets) / u64::from(total)) as usize;
-    for &change in &layout.changes {
-        let index = change as usize;
-        let kind = layout.segs[index].kind;
-        let range = layout.range(index, axis);
+    for block in &layout.changes {
+        let kind = layout.segs[block.first as usize].kind;
+        let range = RowRange {
+            start: layout.segs[block.first as usize].rows[axis],
+            end: layout.segs[block.past as usize].rows[axis],
+        };
         let last = if range.end > range.start {
             range.end - 1
         } else {

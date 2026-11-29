@@ -16,7 +16,9 @@ scroller, fillers). Pure math: `compare-sync.ts`, `compare-ribbons.ts`, `compare
 - **Every coordinate is a ROW on an axis** (`left`, `right`, or `aligned`), not a line: folds and long-line
   continuations are rows. Line numbers ride on the lines. ❌ Never infer one from a row index. (§ "Segments")
 - **Segments tie the axes together**; every mapping goes through `compare-sync.ts` (`mapRow`). A side row sits at the
-  top of its aligned block (fillers after it). ❌ Don't map by row count. (§ "Segments")
+  top of its aligned segment (fillers after it). ❌ Don't map by row count. (§ "Segments")
+- **A modified block can be several segments sharing one `change`** (pairs and gaps, for the aligned layout). Anything
+  that means "the block" reads `data.segments.blocks`, ❌ never one segment per change. (§ "Segments")
 - **Connected: the side the person scrolls leads**, the other follows (`followerTop`). `CompareScroller.setTop` reports
   `user: false`; ❌ never sync on a non-user scroll, or the sides chase each other. (§ "Scroll sync")
 - **A short answer is normal** from `compare_get_lines` and `compare_get_segments`: walk on from what it reached, stop
@@ -29,7 +31,10 @@ scroller, fillers). Pure math: `compare-sync.ts`, `compare-ribbons.ts`, `compare
 - **A re-layout keeps the reading position by line number** (`compare-reading-line.ts`), ❌ never by row index.
 - **Rust installs only the newest view change**: apply each `compareSetView` success unless a later one was; on failure
   restore `appliedView`. (§ "View changes")
-- **Jumps run one at a time** (latest queued press wins), from the last target or, after a hand scroll, the top row.
+- **Jumps run one at a time** (latest queued press wins), from the current change, or the top row once a hand scroll
+  took it off screen (§ "Change navigation").
+- **Inner boxes of a scroller clip with `overflow: clip`**, ❌ never `hidden` (a WKWebView wheel can latch onto one).
+  The scroller moves itself for the wheel. (§ "Scrolling details")
 - **Keys are registry commands** in the `Compare window` scope (`compare-keyboard.ts`), ❌ never raw key matching.
 - **Each pane's top bar IS the title bar** (`data-tauri-drag-region`, `--titlebar-height`, a 72 px overlay gutter).
 - **"Align changes" persists through the restricted-window allowlist** (`compare-layout-pref.ts`), ❌ never the store.

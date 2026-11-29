@@ -5,7 +5,7 @@ use std::time::Duration;
 
 use cmdr_fs::ignore_poison::IgnorePoison;
 
-use super::layout_test::{lay, view};
+use super::layout_test::{WRITE_LEFT, WRITE_RIGHT, lay, view};
 use super::serve::MarksCache;
 use super::{CompareSegmentKind, CompareSide, CompareView, InlineRange, SEGMENT_UTF16};
 
@@ -165,4 +165,34 @@ fn a_blocks_two_sides_agree_on_their_pairs_when_the_marks_cache_starts_over_betw
     let right_rows = apart.lines(CompareSide::Right);
 
     assert_eq!((left_rows, right_rows), together);
+}
+
+#[test]
+fn marks_follow_the_pairs_the_layout_holds_and_both_sides_agree() {
+    let laid = lay(WRITE_LEFT, WRITE_RIGHT, view());
+    let left = marked(WRITE_LEFT, WRITE_RIGHT, view(), CompareSide::Left);
+    let right = marked(WRITE_LEFT, WRITE_RIGHT, view(), CompareSide::Right);
+    // The left line faces its partner, the last new line: only the argument that changed is marked.
+    assert_eq!(
+        left,
+        [(
+            "      await writeFile(job.target, out)".to_string(),
+            vec!["out".to_string()]
+        )]
+    );
+    assert_eq!(right[3].1, ["payload"]);
+    // The three lines before it face nothing: each is marked whole.
+    for (text, spans) in &right[..3] {
+        assert_eq!(spans, std::slice::from_ref(text));
+    }
+    // Rows served from the right first, with the cache starting over between, mark the same.
+    *laid.marks.lock_ignore_poison() = MarksCache::default();
+    let right_first = laid.lines(CompareSide::Right);
+    *laid.marks.lock_ignore_poison() = MarksCache::default();
+    let left_after = laid.lines(CompareSide::Left);
+    let fresh = lay(WRITE_LEFT, WRITE_RIGHT, view());
+    assert_eq!(
+        (left_after, right_first),
+        (fresh.lines(CompareSide::Left), fresh.lines(CompareSide::Right))
+    );
 }

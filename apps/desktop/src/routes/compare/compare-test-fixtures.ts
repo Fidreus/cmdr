@@ -49,6 +49,8 @@ export interface BlockSpec {
   right: number
   /** For a fold: the lines it hides. */
   hidden?: number
+  /** Another segment of the change block before it (a modified block's pair or gap segment): same number. */
+  continues?: boolean
 }
 
 /**
@@ -64,7 +66,7 @@ export function fakeDiff(blocks: readonly BlockSpec[]) {
   let change = 0
   for (const block of blocks) {
     const isChange = block.kind === 'modified' || block.kind === 'inserted' || block.kind === 'deleted'
-    if (isChange) change++
+    if (isChange && block.continues !== true) change++
     // A fold's id is the first left line it hides, 0-based, as Rust names it.
     const fold = block.kind === 'fold' ? { foldId: lineNumber.left - 1, hiddenLines: block.hidden ?? 10 } : null
     const ranges = { left: { start: 0, end: 0 }, right: { start: 0, end: 0 } }
@@ -131,7 +133,10 @@ export function answerFindChange(
   fromRow: number,
   forward: boolean,
 ): Promise<CompareChangeTarget | null> {
-  const changes = diff.segments.filter((segment) => segment.change !== null)
+  // A block's first segment stands for it.
+  const changes = diff.segments.filter(
+    (segment, index) => segment.change !== null && diff.segments[index - 1]?.change !== segment.change,
+  )
   const pick = forward
     ? changes.find((segment) => segment[axis].start > fromRow)
     : [...changes].reverse().find((segment) => segment[axis].start < fromRow)

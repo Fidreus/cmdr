@@ -18,8 +18,8 @@ use crate::source::{OpenedFile, read_head};
 use crate::{Viewer, ViewerError};
 
 use super::bytes::byte_verdict;
-use super::diff::{LineKeyOptions, Op, diff_lines};
-use super::layout::Layout;
+use super::diff::{LineKeyOptions, diff_lines};
+use super::layout::{Diff, Layout};
 use super::open::{OpenedSide, open_side};
 use super::serve::{MarksCache, Serve};
 use super::text::{ReadSide, TextSide, check_size, decode_pair, read_bytes};
@@ -122,17 +122,18 @@ struct TextCompare {
 
 struct TextState {
     view: CompareView,
-    ops: Arc<Vec<Op>>,
+    /// The diff with its pairs, kept across a view change that doesn't re-diff.
+    diff: Arc<Diff>,
     layout: Layout,
     /// The character marks served so far for this layout's modified blocks.
     marks: Mutex<MarksCache>,
 }
 
 impl TextState {
-    fn new(view: CompareView, ops: Arc<Vec<Op>>, layout: Layout) -> Self {
+    fn new(view: CompareView, diff: Arc<Diff>, layout: Layout) -> Self {
         Self {
             view,
-            ops,
+            diff,
             layout,
             marks: Mutex::new(MarksCache::default()),
         }
@@ -328,15 +329,19 @@ impl Viewer {
         let stopped =
             || cancel.load(Ordering::Relaxed) || session.closed.load(Ordering::Relaxed) || text.overtaken(ticket);
         let current = text.state();
-        let ops = if keys_of(&current.view) == keys_of(&view) {
-            Arc::clone(&current.ops)
+        let diff = if keys_of(&current.view) == keys_of(&view) {
+            Arc::clone(&current.diff)
         } else {
-            Arc::new(diff_lines(&text.left, &text.right, keys_of(&view)))
+            let ops = diff_lines(&text.left, &text.right, keys_of(&view));
+            if stopped() {
+                return Err(CompareError::Cancelled);
+            }
+            Arc::new(Diff::new(&text.left, &text.right, ops))
         };
         if stopped() {
             return Err(CompareError::Cancelled);
         }
-        let layout = Layout::build(&text.left, &text.right, &ops, &view);
+        let layout = Layout::build(&text.left, &text.right, &diff, &view);
         let summary = layout.summary().clone();
         // Checked again under the lock, so a change overtaken (or past its deadline) while it
         // laid out can't install after the newer one did.
@@ -344,7 +349,7 @@ impl Viewer {
         if stopped() {
             return Err(CompareError::Cancelled);
         }
-        *state = Arc::new(TextState::new(view, ops, layout));
+        *state = Arc::new(TextState::new(view, diff, layout));
         Ok(summary)
     }
 
@@ -458,11 +463,15 @@ fn text_compare(
     let right_bytes = read_text(CompareSide::Right, &right.opened, open, watch)?;
     let (left_text, right_text) = decode_pair(left_bytes, right_bytes)?;
     watch.record(CompareProgress::Diffing);
-    let ops = Arc::new(diff_lines(&left_text, &right_text, keys_of(view)));
+    let ops = diff_lines(&left_text, &right_text, keys_of(view));
     if open.abandoned_error().is_some() {
         return Err(CompareError::Cancelled);
     }
-    let layout = Layout::build(&left_text, &right_text, &ops, view);
+    let diff = Arc::new(Diff::new(&left_text, &right_text, ops));
+    if open.abandoned_error().is_some() {
+        return Err(CompareError::Cancelled);
+    }
+    let layout = Layout::build(&left_text, &right_text, &diff, view);
     let result = CompareOpenResult {
         session_id,
         kind: CompareKind::Text,
@@ -478,7 +487,7 @@ fn text_compare(
         text: Some(TextCompare {
             left: left_text,
             right: right_text,
-            state: Mutex::new(Arc::new(TextState::new(view.clone(), ops, layout))),
+            state: Mutex::new(Arc::new(TextState::new(view.clone(), diff, layout))),
             newest_view: AtomicU64::new(0),
         }),
     };

@@ -12,12 +12,17 @@
      * (the `differentiate-without-color` class `#lib/display-accessibility` puts on `<html>`).
      *
      * `filler` is the aligned layout's padding: the other side has a row here and this one doesn't.
+     *
+     * `current` marks a row of the current change (the block the last jump landed on): an accent bar
+     * along the cell's edge at the divider, the block's top and bottom edges in its border hue at full
+     * strength, and `aria-current` for a screen reader. The bar's shape carries it, not color alone.
      */
     import { tooltip } from '#lib/tooltip/tooltip.js'
     import { tString } from '#lib/intl/messages.svelte.js'
     import type { CompareLine, CompareSegmentKind, CompareSide, LineEnding } from '#lib/tauri-commands/index.js'
     import { segmentLine } from '../viewer/line-segments'
     import { differsOnlyByEol } from './compare-text'
+    import type { CurrentRowMark } from './compare-navigation'
 
     interface Props {
         side: CompareSide
@@ -29,9 +34,11 @@
         digits: number
         /** Expands fold `foldId`. Only the left cell's fold is a control; the right one mirrors it for the pointer. */
         onExpandFold: (foldId: number) => void
+        /** Set on a row of the current change: whether it's the block's first and last row on this axis. */
+        current?: CurrentRowMark | null
     }
 
-    const { side, line, filler = null, digits, onExpandFold }: Props = $props()
+    const { side, line, filler = null, digits, onExpandFold, current = null }: Props = $props()
 
     const kind = $derived(filler ?? line?.kind ?? 'equal')
 
@@ -63,7 +70,16 @@
 </script>
 
 {#if filler !== null}
-    <div class="cell filler" data-kind={filler} data-side={side} aria-hidden="true"></div>
+    <div
+        class="cell filler"
+        data-kind={filler}
+        data-side={side}
+        aria-hidden="true"
+        aria-current={current ? 'true' : undefined}
+        data-current={current ? '' : undefined}
+        data-current-first={current?.first ? '' : undefined}
+        data-current-last={current?.last ? '' : undefined}
+    ></div>
 {:else if line?.fold}
     {@const fold = line.fold}
     <div class="cell fold" data-side={side}>
@@ -89,7 +105,15 @@
         {/if}
     </div>
 {:else}
-    <div class="cell" data-kind={kind} data-side={side}>
+    <div
+        class="cell"
+        data-kind={kind}
+        data-side={side}
+        aria-current={current ? 'true' : undefined}
+        data-current={current ? '' : undefined}
+        data-current-first={current?.first ? '' : undefined}
+        data-current-last={current?.last ? '' : undefined}
+    >
         <span class="number" style:width="{digits}ch" aria-hidden="true">{line?.lineNumber ?? ''}</span>
         <span class="mark" aria-hidden="true">{markOf(kind)}</span>
         {#if line}
@@ -127,16 +151,22 @@
     }
 
     .cell[data-kind='modified'] {
+        --color-compare-current-edge: var(--color-diff-modified-border);
+
         background: var(--color-diff-modified-bg);
         color: var(--color-text-primary);
     }
 
     .cell[data-kind='inserted'] {
+        --color-compare-current-edge: var(--color-diff-inserted-border);
+
         background: var(--color-diff-inserted-bg);
         color: var(--color-text-primary);
     }
 
     .cell[data-kind='deleted'] {
+        --color-compare-current-edge: var(--color-diff-deleted-border);
+
         background: var(--color-diff-deleted-bg);
         color: var(--color-text-primary);
     }
@@ -192,7 +222,8 @@
     .text {
         flex: 1;
         min-width: 0;
-        overflow: hidden;
+        /* Clips only (the column scrolls through a transform): no scroll container for a wheel to latch onto. */
+        overflow: clip;
         padding: 0 var(--spacing-sm);
         user-select: text;
         -webkit-user-select: text;
@@ -276,6 +307,35 @@
     .fold-label:hover {
         color: var(--color-text-primary);
         text-decoration: underline;
+    }
+
+    /* The current change: the block's edges at full strength (`--color-compare-current-edge`, set
+       with each kind's tint above), and an accent bar at the divider. */
+    .cell[data-current] {
+        position: relative;
+    }
+
+    .cell[data-current]::after {
+        position: absolute;
+        inset: 0;
+        content: '';
+        pointer-events: none;
+    }
+
+    .cell[data-current][data-side='left']::after {
+        border-right: 3px solid var(--color-accent);
+    }
+
+    .cell[data-current][data-side='right']::after {
+        border-left: 3px solid var(--color-accent);
+    }
+
+    .cell[data-current-first]::after {
+        border-top: 1px solid var(--color-compare-current-edge);
+    }
+
+    .cell[data-current-last]::after {
+        border-bottom: 1px solid var(--color-compare-current-edge);
     }
 
     .eol-tag {

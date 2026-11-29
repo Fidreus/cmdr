@@ -131,6 +131,28 @@ new columns: "slide" alone, and "first page", serving 1,000 rows of each side fr
 - **The first page is the only place marks cost anything**: 22 ms where every line is modified (pairing 64-line chunks
   by similarity), about 1 ms elsewhere.
 
+## Layout-time pairing
+
+Pairing a modified block's lines moved from the first page of rows to the layout (`crates/cmdr-viewer/DETAILS.md` §
+"Compare by content"), so the aligned view can line paired lines up. The bench gained a "pair" column (`layout::Diff`,
+once per diff). Measured on the same box, 2026-11-29, one run of five medians, against the run just before the change:
+
+| case                    | pair (ms) | end to end, before (ms) | end to end, after (ms) |
+| ----------------------- | --------: | ----------------------: | ---------------------: |
+| identical               |         0 |                     100 |                     84 |
+| 1% changed              |         1 |                     433 |                    373 |
+| 10% changed             |        35 |                     473 |                    436 |
+| 100% different          |        99 |                     513 |                    581 |
+| repetitive, 10% changed |        16 |                     796 |                    784 |
+| repetitive, 50% changed |        44 |                   5,187 |                  5,247 |
+
+- **One line for one line costs nothing**: most scattered edits are single-line blocks, which pair by index without
+  scoring (the layout can't differ). Pairing them by similarity first cost 167 ms at 10% changed.
+- **The global budget is the worst case**: 100% different runs pairing to `PAIRING_GLOBAL_BUDGET` (25,000,000 units,
+  ~100 ms here) and lays the rest out by index. At 60,000,000 it took ~290 ms; 10% changed spends ~4,000,000.
+- **End to end moved within noise** except where the budget is spent, and the first page stays ~1–5 ms (marks no longer
+  pair anything).
+
 ## What's left
 
 - **The deadline case is the deadline**: with no unique line and half the lines changed, Myers runs to the 5 s

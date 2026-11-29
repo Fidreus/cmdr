@@ -12,12 +12,61 @@
  *   last row lands at that side's end of the block.
  *
  * The connected layout scrolls each side on its own and keeps the other in step through
- * `followerTop` (the leader is whichever side the person scrolled last).
+ * `followerTop` (the leader is whichever side the person scrolled last). It maps through whole
+ * change BLOCKS (`mergeChangeBlocks`): Rust cuts a modified block into pair and gap segments for
+ * the aligned layout, and the connected one glides through the block as one, as it always did.
  */
 import type { CompareAxis, CompareSegment, RowRange } from '#lib/tauri-commands/index.js'
 
 /** What the mapping reads of a segment: its range on each axis. */
 export type SyncSegment = Pick<CompareSegment, 'left' | 'right' | 'aligned'>
+
+/** A cached change block that runs past the cached segments: its ranges are only the cached part. */
+export type BlockSegment = CompareSegment & { partial: boolean }
+
+/**
+ * The segments with each change block's consecutive segments (Rust's pair and gap segments of a
+ * modified block, which share its number) merged into one spanning them all, in file order. A
+ * block at the edge of the cached segments may go on past them: with `alignedRows` (the layout's
+ * total), such a block is marked `partial`, as is one a hole in the cache cuts.
+ */
+export function mergeChangeBlocks(segments: readonly CompareSegment[], alignedRows?: number): BlockSegment[] {
+  const out: BlockSegment[] = []
+  for (const [index, segment] of segments.entries()) {
+    const last = out.at(-1)
+    const joins =
+      last !== undefined &&
+      segment.change !== null &&
+      last.change === segment.change &&
+      last.aligned.end === segment.aligned.start
+    if (!joins) {
+      const before = segments[index - 1] as CompareSegment | undefined
+      const cutAtStart =
+        segment.change !== null &&
+        segment.aligned.start > 0 &&
+        (before === undefined || before.aligned.end !== segment.aligned.start)
+      out.push({ ...segment, partial: alignedRows !== undefined && cutAtStart })
+      continue
+    }
+    out[out.length - 1] = {
+      ...last,
+      left: { start: last.left.start, end: segment.left.end },
+      right: { start: last.right.start, end: segment.right.end },
+      aligned: { start: last.aligned.start, end: segment.aligned.end },
+    }
+  }
+  if (alignedRows !== undefined) markCutEnds(out, alignedRows)
+  return out
+}
+
+/** Marks a block `partial` when nothing cached follows it and it ends short of the last row. */
+function markCutEnds(blocks: BlockSegment[], alignedRows: number): void {
+  for (const [index, block] of blocks.entries()) {
+    if (block.change === null || block.aligned.end >= alignedRows) continue
+    const after = blocks[index + 1] as BlockSegment | undefined
+    if (after === undefined || after.aligned.start !== block.aligned.end) block.partial = true
+  }
+}
 
 export function rangeOn(segment: SyncSegment, axis: CompareAxis): RowRange {
   return segment[axis]

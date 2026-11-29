@@ -765,14 +765,18 @@ wire is `compare/types.rs`; the app's commands are `apps/desktop/src-tauri/src/c
   in turn; O(n). Ops that don't describe the sides come back unchanged.
 - `layout.rs`: ops to SEGMENTS over three row axes (below).
 - `serve.rs`: one side's display rows for `compare_get_lines` (at most 1,000 rows, 4 MiB of text, or 300 ms of mark work
-  (`MARKS_BUDGET`, read through `cmdr_fs::rt`), at least one row; empty past the end), with a `Modified` row's marks,
-  cached per block for the layout's life. The budget keeps a page of very long modified lines inside the host's 2 s
-  request timeout; the window walks on from a short answer.
-- `pairing.rs`: which lines of a modified block face each other. Lines become bigram multisets (whitespace dropped),
-  pairs score their Dice coefficient, and an order-keeping alignment takes the best total, leaving a line unpaired below
-  0.3. A block is cut into 64-line chunks, the same count per side at proportional places, each paired alone, so a
-  line's chunk is arithmetic and the two sides, fetched apart, agree. A chunk whose scores would read over 2,000,000
-  bigrams (`PAIRING_WORK_BUDGET`, counted up front from its lines) pairs by index instead.
+  (`MARKS_BUDGET`, read through `cmdr_fs::rt`), at least one row; empty past the end), with a `Modified` row's marks
+  against the partner the layout holds, cached per line for the layout's life. The budget keeps a page of very long
+  modified lines inside the host's 2 s request timeout; the window walks on from a short answer.
+- `pairing.rs`: which lines of a modified block face each other, worked out ONCE per diff, when it's laid out
+  (`layout::Diff`), and kept with it: the aligned view lines each pair up (§ "Segments"), and `serve.rs` marks a line
+  against its stored partner, so nothing pairs twice. Lines become bigram multisets (whitespace dropped), pairs score
+  their Dice coefficient, and an order-keeping alignment takes the best total, leaving a line unpaired below 0.3. A
+  block is cut into 64-line chunks, the same count per side at proportional places, each paired alone. A chunk whose
+  scores would read over 2,000,000 bigrams (`PAIRING_WORK_BUDGET`) pairs by index, and once the whole diff's pairing has
+  done 25,000,000 units of work (`PAIRING_GLOBAL_BUDGET`: feature characters, alignment cells, bigram comparisons), the
+  block it's on and every later one pair by index (`BlockPairs::ByIndex`). A one-line-for-one-line block pairs by index
+  at no cost: pairing can't move it, and word marks over two lines sharing under 30% mark both whole anyway.
 - `inline.rs`: a pair's marks, in UTF-16 units: word tokens (letter-and-digit runs, whitespace runs, every other
   character alone, CJK one character per token), a replaced word narrowed to the characters between its shared head and
   tail. Whitespace is ignored in the marks unless it's all that changed and "Ignore whitespace" is off. A pair with a
@@ -821,20 +825,27 @@ No fillers. Segments partition both sides' rows in file order, and each takes `m
 third axis, the aligned rows the "Align changes" view scrolls (a fold takes one):
 
 - A run of ops that isn't equal is ONE change block: `Inserted` (its empty left range is the insertion point),
-  `Deleted`, or `Modified` (line counts may differ). Blocks number 1, 2, … in file order.
+  `Deleted`, or `Modified` (line counts may differ). Blocks number 1, 2, … in file order. A `Modified` block whose lines
+  pair is cut into consecutive segments sharing its number and kind: one per PAIR (its two lines' rows, so `max` of the
+  two, continuation rows included) and one per GAP of unpaired lines before, between, or after pairs (top-aligned side
+  by side; either side may be empty; an empty gap is left out). With no pairs, or paired by index, it's one segment. So
+  in the aligned view a rewritten line faces its partner, with the other side's new lines above or below it as fillers.
+  The block, not the segment, is what's numbered, counted, stepped to (`find_change` answers its first segment's
+  starts), and drawn on the rulers.
 - An unchanged run longer than `2 * 3 + 1` lines folds to one row on every axis, keeping three context lines next to
   each change (none before the first line or after the last), unless the view shows all lines or expanded it (by id).
 - The rest is `Equal`, cut around any line whose two sides take different row counts ("Ignore whitespace" can match a
   one-row line with a two-row one), so rows map 1:1 inside every equal segment.
 
 Held as one 24-byte entry per segment (kind, start on all three axes, first line on each side) plus a sentinel with the
-totals, and the change blocks' segment indices. A row's segment, a window's segments, and a change step are binary
-searches, and a row's line inside a segment is one more over that side's (sparse) multi-row lines, so every query is
-O(log n + k). `segments(axis, from, to)` answers the segments overlapping the window (an empty range counts when it sits
-inside), plus one before and one after; the window caps at 10,000 rows and the answer at `2 × (to − from) + 3`, a prefix
-in file order. `find_change(axis, row, forward)` takes the first block starting strictly after (or the last strictly
-before) `row` on that axis, no wrap. Each axis has a ruler of at most 512 buckets, `Modified` over `Inserted` /
-`Deleted`; a block with no rows on an axis marks its insertion point.
+totals, each change block's segment range, and each block's pairs (shared with the `Diff`, so a fold or "Show all lines"
+re-layout reuses them). A row's segment, a window's segments, and a change step are binary searches, and a row's line
+inside a segment is one more over that side's (sparse) multi-row lines, so every query is O(log n + k).
+`segments(axis, from, to)` answers the segments overlapping the window (an empty range counts when it sits inside), plus
+one before and one after; the window caps at 10,000 rows and the answer at `2 × (to − from) + 3`, a prefix in file
+order. `find_change(axis, row, forward)` takes the first block starting strictly after (or the last strictly before)
+`row` on that axis, no wrap. Each axis has a ruler of at most 512 buckets, `Modified` over `Inserted` / `Deleted`; a
+block with no rows on an axis marks its insertion point.
 
 **Decision**: a `Modified` line's marks are EMPTY exactly when it differs from its partner in nothing but its ending.
 **Why**: the window shows the ending as a tag exactly then (`apps/desktop/src/routes/compare/DETAILS.md` § Segments). So
@@ -849,17 +860,22 @@ its units is marked whole on both sides: word marks over a mostly new line are n
 window tags it ("no line break") like CRLF against LF.
 
 **Decision**: pair by similarity in chunks, not by index. **Why**: a block replacing three lines with four usually
-inserted one in the middle; pairing by index marks every line after it as rewritten. Chunks keep a 1,000,000-line block
-cheap (a page of rows pairs at most a few 64×64 chunks, ~20 ms at the caps) and make a line's partner a function of the
-block alone.
+inserted one in the middle; pairing by index marks every line after it as rewritten, and in the aligned view would put
+the old line opposite the wrong new one. Chunks bound one chunk's work at 64×64 scores.
 
-**Decision**: a chunk's pairing is bounded by a work budget counted from its lines, never by a clock. **Why**: the left
-and right rows of one block are fetched apart, and the marks cache starts over past 50,000 lines, so a chunk can be
-paired twice; a wall-clock deadline let the two pairings differ under load, and the two sides' marks disagreed. The
-budget falls back only for chunks of very long lines on both sides (64 × 64 lines of 2,000 characters score in ~13 ms
-release, ~35 ms debug, verified on Linux x86_64, `cargo nextest`, 2026-11-29), where by-index pairs read much the same.
-Residual: a pair's word diff still has `INLINE_DEADLINE`, so a pair re-marked under load can mark more coarsely; both of
-its sides are marked together, so they agree unless the cache starts over between them.
+**Decision**: pair at layout time, once per diff, not lazily per page of rows. **Why**: the aligned view's segments
+depend on the pairs, so they must exist before any segment is served; holding them also makes a line's partner the same
+for both sides whenever they're fetched (no second pairing, no cache that can start over between them). Cost at the
+caps: `docs/notes/performance/compare-diff-speed.md` § "Layout-time pairing".
+
+**Decision**: pairing is bounded by work budgets counted from the lines (per chunk and per diff), never by a clock.
+**Why**: the same diff must always lay out the same way; a wall-clock deadline let pairings differ under load. The
+per-chunk budget falls back only for chunks of very long lines on both sides (64 × 64 lines of 2,000 characters score in
+~13 ms release, ~35 ms debug, verified on Linux x86_64, `cargo nextest`, 2026-11-29). The global budget stops a mostly
+rewritten 1,000,000-line file from pairing for seconds; past it, blocks lay out as one segment each, as before pairing
+existed. Residual: a pair's word diff still has `INLINE_DEADLINE`, so a pair re-marked under load (the marks cache
+starts over past 50,000 lines) can mark more coarsely; both of its sides are marked together, so they agree unless the
+cache starts over between them.
 
 **Decision**: slide blocks with git's indent heuristic, ported faithfully. **Why**: Myers places an ambiguous block
 anywhere it fits, so a function inserted between two others came out starting at the previous closing brace; git's

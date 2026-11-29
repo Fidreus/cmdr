@@ -34,7 +34,7 @@ beforeEach(() => {
 
 describe('createCompareSegments', () => {
   it('asks for each block once and serves the segments in file order', async () => {
-    const store = createCompareSegments({ getSessionId: () => 'session_1' })
+    const store = createCompareSegments({ getSessionId: () => 'session_1', getAlignedRows: () => 10_000 })
 
     store.want('left', 0, 1200, diff.layout.leftRows)
     store.want('left', 10, 900, diff.layout.leftRows)
@@ -46,7 +46,7 @@ describe('createCompareSegments', () => {
   })
 
   it('merges what different axes fetched into one list without duplicates', async () => {
-    const store = createCompareSegments({ getSessionId: () => 'session_1' })
+    const store = createCompareSegments({ getSessionId: () => 'session_1', getAlignedRows: () => 10_000 })
 
     await store.ensure('right', 2000, 2105, diff.layout.rightRows)
     await store.ensure('aligned', 2100, 2110, diff.layout.alignedRows)
@@ -63,7 +63,7 @@ describe('createCompareSegments', () => {
       .mockImplementation((_s: string, axis: CompareAxis, from: number, to: number) =>
         answerSegments(diff, axis, from, to),
       )
-    const store = createCompareSegments({ getSessionId: () => 'session_1' })
+    const store = createCompareSegments({ getSessionId: () => 'session_1', getAlignedRows: () => 10_000 })
 
     await store.ensure('left', 1000, 1001, diff.layout.leftRows)
 
@@ -72,7 +72,7 @@ describe('createCompareSegments', () => {
 
   it('stops on an empty answer', async () => {
     getSegments.mockResolvedValue({ axis: 'left', segments: [] })
-    const store = createCompareSegments({ getSessionId: () => 'session_1' })
+    const store = createCompareSegments({ getSessionId: () => 'session_1', getAlignedRows: () => 10_000 })
 
     await store.ensure('left', 0, 10, diff.layout.leftRows)
 
@@ -88,7 +88,7 @@ describe('createCompareSegments', () => {
           release = resolve
         }),
     )
-    const store = createCompareSegments({ getSessionId: () => 'session_1' })
+    const store = createCompareSegments({ getSessionId: () => 'session_1', getAlignedRows: () => 10_000 })
     store.want('left', 0, 10, diff.layout.leftRows)
 
     store.reset()
@@ -100,7 +100,7 @@ describe('createCompareSegments', () => {
 
   it('stops after a failure until retried', async () => {
     getSegments.mockRejectedValueOnce(new Error('timedOut'))
-    const store = createCompareSegments({ getSessionId: () => 'session_1' })
+    const store = createCompareSegments({ getSessionId: () => 'session_1', getAlignedRows: () => 10_000 })
 
     store.want('left', 0, 10, diff.layout.leftRows)
     await settle()

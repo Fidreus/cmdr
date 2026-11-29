@@ -69,3 +69,19 @@ describe('sideWindowFor', () => {
     })
   })
 })
+
+describe('a modified block cut into pair and gap segments', () => {
+  // Left line 2 rewritten as right lines 2–5, its partner the last: three fillers above the left line.
+  const split: CompareSegment[] = [
+    seg('equal', [0, 2], [0, 2], [0, 2]),
+    { ...seg('modified', [2, 2], [2, 5], [2, 5]), change: 1 },
+    { ...seg('modified', [2, 3], [5, 6], [5, 6]), change: 1 },
+    seg('equal', [3, 4], [6, 7], [6, 7]),
+  ]
+
+  it('puts the fillers above the paired line, so it faces its partner', () => {
+    const rows = [2, 3, 4, 5].map((row) => alignedRowAt(split, row))
+    expect(rows.map((row) => row?.left)).toEqual([null, null, null, 2])
+    expect(rows.map((row) => row?.right)).toEqual([2, 3, 4, 5])
+  })
+})

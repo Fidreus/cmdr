@@ -1,7 +1,7 @@
 /** Ribbon geometry: which blocks get one, and the path each draws. */
 import { describe, expect, it } from 'vitest'
 import type { CompareSegment } from '#lib/tauri-commands/index.js'
-import { ribbonGeometry } from './compare-ribbons'
+import { ribbonBlocks, ribbonGeometry } from './compare-ribbons'
 
 const r = (start: number, end: number) => ({ start, end })
 const segment = (
@@ -61,5 +61,37 @@ describe('ribbonGeometry', () => {
     ]
     const ribbons = ribbonGeometry({ ...base, leftTop: 10, rightTop: 5, segments })
     expect(ribbons.map((ribbon) => ribbon.change)).toEqual([2])
+  })
+})
+
+describe('one ribbon per change block', () => {
+  // A modified block Rust cut into a gap (three new right lines) and a pair, both numbered 1.
+  const split = [
+    segment('equal', [0, 2], [0, 2], null),
+    segment('modified', [2, 2], [2, 5], 1),
+    segment('modified', [2, 3], [5, 6], 1),
+    segment('equal', [3, 4], [6, 7], null),
+  ]
+  const whole = [
+    segment('equal', [0, 2], [0, 2], null),
+    segment('modified', [2, 3], [2, 6], 1),
+    segment('equal', [3, 4], [6, 7], null),
+  ]
+
+  it('merges a block’s segments into one spanning them', () => {
+    expect(ribbonBlocks(split)).toEqual(whole)
+  })
+
+  it('keeps two blocks apart, and unchanged segments as they are', () => {
+    const two = [
+      segment('modified', [0, 1], [0, 1], 1),
+      segment('equal', [1, 2], [1, 2], null),
+      segment('modified', [2, 3], [2, 3], 2),
+    ]
+    expect(ribbonBlocks(two)).toEqual(two)
+  })
+
+  it('draws a split block as the one ribbon the whole block draws', () => {
+    expect(ribbonGeometry({ ...base, segments: split })).toEqual(ribbonGeometry({ ...base, segments: whole }))
   })
 })

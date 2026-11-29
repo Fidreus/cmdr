@@ -16,6 +16,8 @@ export interface CompareViewApi {
   /** Scrolls so left row `row` (fractional) is at the top: `readingRow`'s inverse. */
   showReadingRow: (row: number) => void
   focus: () => void
+  /** Whether change `change`'s block is at least partly on screen. */
+  changeInView: (change: number) => boolean
 }
 
 /** How far below the top a change lands after a jump: a quarter of the view, so what led up to it shows too. */

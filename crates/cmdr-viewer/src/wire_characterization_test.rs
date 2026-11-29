@@ -458,7 +458,9 @@ fn a_text_compare_opens_and_serves_rows_in_these_shapes() {
         viewer()
             .compare_segments(id, CompareAxis::Aligned, 0, 10)
             .expect("segments"),
-        r##"{"axis":"aligned","segments":[{"kind":"modified","left":{"start":0,"end":3},"right":{"start":0,"end":2},"aligned":{"start":0,"end":3},"change":1,"fold":null},{"kind":"equal","left":{"start":3,"end":4},"right":{"start":2,"end":3},"aligned":{"start":3,"end":4},"change":null,"fold":null}]}"##,
+        // The modified block's lines pair (`same`/`same`, `old`/`new`), so it splits into two
+        // pair segments and a gap for `gone`, all numbered 1 (`compare/layout.rs`).
+        r##"{"axis":"aligned","segments":[{"kind":"modified","left":{"start":0,"end":1},"right":{"start":0,"end":1},"aligned":{"start":0,"end":1},"change":1,"fold":null},{"kind":"modified","left":{"start":1,"end":2},"right":{"start":1,"end":2},"aligned":{"start":1,"end":2},"change":1,"fold":null},{"kind":"modified","left":{"start":2,"end":3},"right":{"start":2,"end":2},"aligned":{"start":2,"end":3},"change":1,"fold":null},{"kind":"equal","left":{"start":3,"end":4},"right":{"start":2,"end":3},"aligned":{"start":3,"end":4},"change":null,"fold":null}]}"##,
     );
     pin(
         viewer()

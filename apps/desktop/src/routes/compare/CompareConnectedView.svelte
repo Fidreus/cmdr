@@ -6,13 +6,16 @@
      * in the block's hue marks the insertion point.
      *
      * The side the person scrolls leads and the other follows (`compare-sync.ts`): the leader's
-     * top row maps through the segment holding it onto the follower. A move this view makes itself
+     * top row maps through the change block (or unchanged segment) holding it onto the follower.
+     * Everything here reads whole blocks (`data.segments.blocks`): a modified block's pair and gap
+     * segments are the aligned layout's business, and here a block is one ribbon. A move this view makes itself
      * reports `user: false` (`CompareScroller`), so the follower's echo never takes the lead back.
      */
     import { onMount, untrack } from 'svelte'
     import { dependOn } from '#lib/utils/reactivity.js'
     import { tString } from '#lib/intl/messages.svelte.js'
     import type {
+        CompareAxis,
         CompareChangeTarget,
         CompareLayout,
         CompareOpenResult,
@@ -26,7 +29,7 @@
     import CompareScroller from './CompareScroller.svelte'
     import type { CompareData } from './compare-data.svelte'
     import { isRibbonKind, ribbonGeometry } from './compare-ribbons'
-    import { canMap, followerTop, type ScrollExtent } from './compare-sync'
+    import { canMap, followerTop, segmentIndexAt, type ScrollExtent } from './compare-sync'
     import { COMPARE_HBAR_HEIGHT, compareRowHeight } from './compare-text'
     import {
         changeLead,
@@ -36,6 +39,7 @@
         type SidewaysGesture,
     } from './compare-view-api'
     import { useLineMeasures } from './compare-line-measures.svelte'
+    import { bucketRows, currentRowMark, rangeInView } from './compare-navigation'
 
     interface Props {
         result: CompareOpenResult
@@ -44,11 +48,15 @@
         /** The left row to open at (fractional): where the other layout was reading. */
         startRow: number
         onExpandFold: (foldId: number) => void
-        /** The person scrolled (not a jump): "Change 2 of 7" no longer says where they are. */
+        /** The person scrolled (not a jump); the pane asks `changeInView` whether the current change still shows. */
         onUserScroll: () => void
+        /** The current change's number (the block the last jump landed on), marked on both sides. */
+        currentChange: number | null
+        /** A scrollbar tick was pressed: the change in `rows` of `axis` becomes the current one. */
+        onTick: (axis: CompareAxis, rows: { from: number; to: number }) => void
     }
 
-    const { result, layout, data, startRow, onExpandFold, onUserScroll }: Props = $props()
+    const { result, layout, data, startRow, onExpandFold, onUserScroll, currentChange, onTick }: Props = $props()
 
     let leftScroller = $state<CompareScrollerApi>()
     let rightScroller = $state<CompareScrollerApi>()
@@ -61,11 +69,13 @@
     let stripHeight = $state(0)
     /** The side the person scrolled last; the other follows it. */
     let leader: CompareSide = 'left'
+    /** Rounds of fetching one follow may wait for (each up to a block of `SEGMENT_BLOCK` rows per end). */
+    const FOLLOW_FETCH_ROUNDS = 8
     /** Numbers the follows waiting on segments, so only the latest one acts when they arrive. */
     let followWait = 0
 
     const rowHeight = $derived(compareRowHeight())
-    const segments = $derived(data.segments.segments)
+    const segments = $derived(data.segments.blocks)
     const totals = $derived({ left: layout.leftRows, right: layout.rightRows })
     const measures = useLineMeasures({
         getLayout: () => layout,
@@ -80,8 +90,19 @@
             rowHeight,
             width: stripWidth,
             height: Math.max(0, stripHeight - COMPARE_HBAR_HEIGHT),
+            currentChange,
         }),
     )
+    /** The current change's whole block, while it's cached. */
+    const currentBlock = $derived(currentChange === null ? undefined : segments.find((b) => b.change === currentChange))
+    /** The current block's span on each side's scrollbar track. */
+    const currentSpan = (side: CompareSide) => {
+        if (!currentBlock) return null
+        const range = currentBlock[side]
+        const total = Math.max(1, totals[side])
+        return { top: range.start / total, height: (range.end - range.start) / total }
+    }
+    const currentMark = (side: CompareSide, row: number) => (currentBlock ? currentRowMark(currentBlock[side], row) : null)
 
     const other = (side: CompareSide): CompareSide => (side === 'left' ? 'right' : 'left')
     const extent = (side: CompareSide): ScrollExtent => ({ totalRows: totals[side], viewportRows: viewportRows[side] })
@@ -111,37 +132,52 @@
         if (startRow > 0) showReadingRow(startRow)
     })
 
-    /** Moves the follower to where the leader's position maps; waits once for segments it lacks. */
-    function follow(retry: boolean): void {
+    /**
+     * Moves the follower to where the leader's position maps. With `retry`, it first waits for the
+     * segments it lacks: the anchor's own, or the rest of a block only partly cached (a few rounds,
+     * so a block bigger than the cached window still maps whole). Without, a partial block maps
+     * over its cached part until the rest arrives (new segments re-run the follow).
+     */
+    function follow(retry: boolean, rounds = FOLLOW_FETCH_ROUNDS): void {
         const from = leader
         const to = other(from)
         const anchor = top[from]
-        if (!canMap(segments, from, anchor, totals[from])) {
-            if (!retry) return
+        const exact = canMap(segments, from, anchor, totals[from])
+        const missing = missingRows(from, anchor, exact)
+        if (missing && retry && rounds > 0) {
             const wait = ++followWait
-            void data.segments.ensure(from, Math.floor(anchor), Math.floor(anchor) + 1, totals[from]).then(() => {
-                if (wait === followWait && leader === from) follow(false)
+            void data.segments.ensure(from, missing.from, missing.to, totals[from]).then(() => {
+                if (wait === followWait && leader === from) follow(true, rounds - 1)
             })
             return
         }
+        if (!exact) return
         followWait++
         const next = followerTop({ segments, from, to, leaderTop: top[from], leader: extent(from), follower: extent(to) })
         if (Math.abs(next - top[to]) > 0.01) scroller(to)?.setTop(next)
+    }
+
+    /** Rows of `axis` a follow from `anchor` still needs: the anchor's, or both ends of a partly cached block. */
+    function missingRows(axis: CompareSide, anchor: number, exact: boolean): { from: number; to: number } | null {
+        if (!exact) return { from: Math.floor(anchor), to: Math.floor(anchor) + 1 }
+        const block = segments[segmentIndexAt(segments, axis, anchor)] as (typeof segments)[number] | undefined
+        if (!block?.partial) return null
+        return { from: Math.max(0, block[axis].start - 1), to: block[axis].end + 1 }
     }
 
     function handleScroll(side: CompareSide, position: ScrollPosition): void {
         top[side] = position.top
         if (!position.user) return
         leader = side
-        onUserScroll()
         follow(true)
+        onUserScroll()
     }
 
     function seek(side: CompareSide, fraction: number): void {
         scroller(side)?.setTop(fraction * totals[side])
         leader = side
-        onUserScroll()
         follow(true)
+        onUserScroll()
     }
 
     /** The insertion points on `side` in view: the 1 px lines where the other side has a block. */
@@ -183,23 +219,48 @@
     export function focus(): void {
         leftScroller?.focus()
     }
+
+    /** Whether change `change`'s block shows on either side (not cached counts as not). */
+    export function changeInView(change: number): boolean {
+        const block = segments.find((b) => b.change === change)
+        if (!block) return false
+        return (['left', 'right'] as const).some((side) => rangeInView(block[side], top[side], viewportRows[side]))
+    }
 </script>
 
 {#snippet leftRow(index: number)}
     <div class="compare-row" data-row={index}>
-        <CompareLineCell side="left" line={data.left.getRow(index)} digits={measures.digits.left} {onExpandFold} />
+        <CompareLineCell
+            side="left"
+            line={data.left.getRow(index)}
+            digits={measures.digits.left}
+            {onExpandFold}
+            current={currentMark('left', index)}
+        />
     </div>
 {/snippet}
 
 {#snippet rightRow(index: number)}
     <div class="compare-row" data-row={index}>
-        <CompareLineCell side="right" line={data.right.getRow(index)} digits={measures.digits.right} {onExpandFold} />
+        <CompareLineCell
+            side="right"
+            line={data.right.getRow(index)}
+            digits={measures.digits.right}
+            {onExpandFold}
+            current={currentMark('right', index)}
+        />
     </div>
 {/snippet}
 
 {#snippet insertionLines(side: CompareSide, at: { top: number; rowHeight: number })}
     {#each insertionsOn(side, at.top) as segment (segment.change)}
-        <div class="insertion" data-kind={segment.kind} style:top="{(segment[side].start - at.top) * at.rowHeight}px"></div>
+        <div
+            class="insertion"
+            data-kind={segment.kind}
+            data-side={side}
+            data-current={segment.change === currentChange ? '' : undefined}
+            style:top="{(segment[side].start - at.top) * at.rowHeight}px"
+        ></div>
     {/each}
 {/snippet}
 
@@ -245,6 +306,10 @@
             onSeek={(fraction: number) => {
                 seek('left', fraction)
             }}
+            current={currentSpan('left')}
+            onTick={(tick: { index: number; count: number }) => {
+                onTick('left', bucketRows(tick.index, tick.count, totals.left))
+            }}
         />
         <CompareScroller
             bind:this={leftScroller}
@@ -285,6 +350,10 @@
             thumbSize={viewportRows.right / Math.max(1, totals.right)}
             onSeek={(fraction: number) => {
                 seek('right', fraction)
+            }}
+            current={currentSpan('right')}
+            onTick={(tick: { index: number; count: number }) => {
+                onTick('right', bucketRows(tick.index, tick.count, totals.right))
             }}
         />
     </div>
@@ -339,5 +408,23 @@
 
     .insertion[data-kind='modified'] {
         background: var(--color-diff-modified-border);
+    }
+
+    /* The current change, empty on this side: a short accent tick at the divider end of its line. */
+    .insertion[data-current]::before {
+        position: absolute;
+        top: -3px;
+        width: 3px;
+        height: 7px;
+        content: '';
+        background: var(--color-accent);
+    }
+
+    .insertion[data-current][data-side='left']::before {
+        right: 0;
+    }
+
+    .insertion[data-current][data-side='right']::before {
+        left: 0;
     }
 </style>

@@ -164,11 +164,25 @@
             onSideways?.({ clientX: e.clientX, delta: e.shiftKey && e.deltaX === 0 ? e.deltaY : e.deltaX })
             return
         }
-        if (!scaled || e.deltaY === 0) return
+        if (e.deltaY === 0) return
         e.preventDefault()
+        if (!scaled) {
+            // Moved here rather than left to the engine: WKWebView can latch a wheel onto a clipping box
+            // inside the scroller and drop it. Not marked as this view's write, so its scroll event is
+            // the person's (`handleScroll`), as a native wheel scroll would be.
+            container.scrollTop += wheelPixels(e)
+            return
+        }
         const step = wheelRowStep({ deltaY: e.deltaY, deltaMode: e.deltaMode, viewportRows, carry: wheelCarry, rowHeight })
         wheelCarry = step.carry
         if (step.rows !== 0) stepTo(clampRawTopRow(topRow + step.rows, viewportRows, totalRows))
+    }
+
+    /** A vertical wheel's distance in pixels, whatever unit it came in. */
+    function wheelPixels(e: WheelEvent): number {
+        if (e.deltaMode === WheelEvent.DOM_DELTA_LINE) return e.deltaY * rowHeight
+        if (e.deltaMode === WheelEvent.DOM_DELTA_PAGE) return e.deltaY * contentHeight
+        return e.deltaY
     }
 
     function handleKeyDown(e: KeyboardEvent): void {
@@ -240,18 +254,20 @@
         position: relative;
     }
 
+    /* `clip`, not `hidden`: these only clip, and a `hidden` box with overflow is a scroll container a
+       wheel can latch onto (WKWebView) instead of the scroller. */
     .layer {
         position: sticky;
         top: 0;
         display: flex;
         flex-direction: column;
-        overflow: hidden;
+        overflow: clip;
     }
 
     .rows-clip {
         position: relative;
         flex-shrink: 0;
-        overflow: hidden;
+        overflow: clip;
     }
 
     .rows {

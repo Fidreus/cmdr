@@ -14,8 +14,10 @@
      * the reading position by line number (`compare-reading-line.ts`), not by row index.
      *
      * Change navigation asks Rust for the next block on the layout's own axis, and the answer
-     * names the block's number, so "Change 3 of 12" is always true where it's shown. A hand scroll
-     * clears it (it no longer says where the person is) and the next jump starts from the top row.
+     * names the block's number, so "Change 3 of 12" is always true where it's shown. That block is
+     * the current change (`cursor`), marked in both layouts; a jump or a scrollbar tick sets it. It
+     * stays while the block is at least partly on screen; once a hand scroll takes it fully away (or
+     * a re-layout lands), it clears and the next jump starts from the top row.
      */
     import { onDestroy, onMount, tick, untrack } from 'svelte'
     import { tString } from '#lib/intl/messages.svelte.js'
@@ -27,6 +29,7 @@
         compareGetLines,
         compareSetView,
         DEFAULT_COMPARE_VIEW,
+        type CompareAxis,
         type CompareChangeTarget,
         type CompareLayout,
         type CompareOpenResult,
@@ -181,7 +184,40 @@
 
     function handleUserScroll(): void {
         userScrolls++
-        cursor = null
+        if (cursor && !viewApi?.changeInView(cursor.change)) cursor = null
+    }
+
+    /** A scrollbar tick was pressed: its change (the first starting in `rows`, else the one running into them) becomes current. */
+    async function selectChangeIn(axis: CompareAxis, rows: { from: number; to: number }): Promise<void> {
+        const version = layoutVersion
+        try {
+            const starting = await firstChangeFrom(axis, rows.from)
+            const target =
+                starting && rowOnAxis(starting, axis) < rows.to
+                    ? starting
+                    : await compareFindChange(result.sessionId, axis, rows.from + 1, false)
+            if (!target || version !== layoutVersion || !layout) return
+            const jump = ++jumpCount
+            cursor = target
+            viewApi?.scrollToChange(target)
+            void announceChange(target, layout.changes, jump)
+        } catch (error) {
+            log.warn('compare_find_change failed: {error}', { error })
+        }
+    }
+
+    /** The first change starting at or after `row` on `axis`, or `null`. */
+    async function firstChangeFrom(axis: CompareAxis, row: number): Promise<CompareChangeTarget | null> {
+        if (row > 0) return await compareFindChange(result.sessionId, axis, row - 1, true)
+        // The strictly-after lookup can't ask from row -1: a block starting at row 0 comes from the cached segments.
+        if (!layout) return null
+        await data.segments.ensure(axis, 0, 1, totalOnAxis(layout, axis))
+        const first = data.segments.segments.find((segment) => segment[axis].start === 0 && segment.change !== null)
+        if (first?.change != null) {
+            const { change, left, right, aligned: alignedRange } = first
+            return { change, leftRow: left.start, rightRow: right.start, alignedRow: alignedRange.start }
+        }
+        return await compareFindChange(result.sessionId, axis, 0, true)
     }
 
     function handleToggle(option: CompareViewOption, on: boolean): void {
@@ -232,15 +268,8 @@
             const top = api.topRow()
             if (!forward) return await compareFindChange(result.sessionId, axis, top, false)
             // With no cursor, a change starting AT the top row is the next one, which the strictly-after
-            // lookup would step past: ask from the row above, or at the very top, look at row 0 itself.
-            if (top > 0) return await compareFindChange(result.sessionId, axis, top - 1, true)
-            await data.segments.ensure(axis, 0, 1, totalOnAxis(layout, axis))
-            const first = data.segments.segments.find((segment) => segment[axis].start === 0 && segment.change !== null)
-            if (first?.change != null) {
-                const { change, left, right, aligned: alignedRange } = first
-                return { change, leftRow: left.start, rightRow: right.start, alignedRow: alignedRange.start }
-            }
-            return await compareFindChange(result.sessionId, axis, 0, true)
+            // lookup would step past.
+            return await firstChangeFrom(axis, top)
         } catch (error) {
             log.warn('compare_find_change failed: {error}', { error })
             return null
@@ -345,6 +374,8 @@
                     {startRow}
                     onExpandFold={(foldId: number) => void handleExpandFold(foldId)}
                     onUserScroll={handleUserScroll}
+                    currentChange={cursor?.change ?? null}
+                    onTick={(axis: CompareAxis, rows: { from: number; to: number }) => void selectChangeIn(axis, rows)}
                 />
             {:else}
                 <CompareConnectedView
@@ -355,6 +386,8 @@
                     {startRow}
                     onExpandFold={(foldId: number) => void handleExpandFold(foldId)}
                     onUserScroll={handleUserScroll}
+                    currentChange={cursor?.change ?? null}
+                    onTick={(axis: CompareAxis, rows: { from: number; to: number }) => void selectChangeIn(axis, rows)}
                 />
             {/if}
             {#if data.failed}

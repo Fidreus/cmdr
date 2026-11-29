@@ -2,7 +2,11 @@
 
 use proptest::prelude::*;
 
-use super::pairing::{CHUNK_LINES, Chunks, pair_lines};
+use std::ops::Range;
+
+use super::layout_test::side;
+use super::pairing::{BlockPairs, CHUNK_LINES, Chunks, pair_blocks_within, pair_lines};
+use super::text::TextSide;
 
 #[test]
 fn similar_lines_pair_and_a_dissimilar_one_stays_alone() {
@@ -41,16 +45,6 @@ fn a_big_block_cuts_into_chunks_of_at_most_the_chunk_size_on_both_sides() {
 }
 
 proptest! {
-    /// Every offset's chunk holds that offset, on both sides, whatever the sizes.
-    #[test]
-    fn an_offsets_chunk_holds_it(left in 1u32..2000, right in 1u32..2000, pick in 0.0f64..1.0) {
-        let chunks = Chunks::new(left, right);
-        let l = ((left - 1) as f64 * pick) as u32;
-        let r = ((right - 1) as f64 * pick) as u32;
-        prop_assert!(chunks.lines(chunks.of_left(l)).0.contains(&l));
-        prop_assert!(chunks.lines(chunks.of_right(r)).1.contains(&r));
-    }
-
     /// Pairs keep both sides' order and never reuse a line.
     #[test]
     fn pairs_keep_order(
@@ -120,4 +114,53 @@ fn a_chunk_under_the_budget_still_pairs_by_similarity() {
     let partners = pair_lines(&left, &right);
     assert_eq!(partners[0], Some(1), "the inserted comment shifts the pairs");
     assert_eq!(partners[10], Some(11));
+}
+
+/// One block's left and right lines.
+type BlockLines = (Range<u32>, Range<u32>);
+
+/// `blocks` modified blocks of three edited lines a side, one after another.
+fn edited_blocks(blocks: u32) -> (TextSide, TextSide, Vec<BlockLines>) {
+    let line = |i: u32, tag: &str| format!("let value_{i} = compute_{tag}(alpha, beta, {i});\n");
+    let left: String = (0..blocks * 3).map(|i| line(i, "old")).collect();
+    let right: String = (0..blocks * 3).map(|i| line(i, "new")).collect();
+    let ranges = (0..blocks).map(|b| (b * 3..b * 3 + 3, b * 3..b * 3 + 3)).collect();
+    (side(&left), side(&right), ranges)
+}
+
+#[test]
+fn the_global_budget_pairs_the_first_blocks_by_similarity_and_every_later_one_by_index() {
+    let (left, right, blocks) = edited_blocks(200);
+    let paired = pair_blocks_within([&left, &right], &blocks, 20_000);
+    let first_by_index = paired
+        .iter()
+        .position(|pairs| *pairs == BlockPairs::ByIndex)
+        .expect("the budget runs out");
+    assert!(first_by_index > 0, "the first blocks pair by similarity");
+    assert!(
+        paired[..first_by_index]
+            .iter()
+            .all(|p| *p == BlockPairs::Pairs(vec![(0, 0), (1, 1), (2, 2)]))
+    );
+    assert!(paired[first_by_index..].iter().all(|p| *p == BlockPairs::ByIndex));
+    // Counted work, not time: the same diff always runs out at the same block.
+    assert_eq!(pair_blocks_within([&left, &right], &blocks, 20_000), paired);
+}
+
+#[test]
+fn a_block_with_an_empty_side_has_no_pairs_and_costs_nothing() {
+    let (left, right, _) = edited_blocks(1);
+    let paired = pair_blocks_within([&left, &right], &[(0..0, 0..3), (0..3, 3..3)], 0);
+    assert_eq!(paired, [BlockPairs::Pairs(Vec::new()), BlockPairs::Pairs(Vec::new())]);
+}
+
+#[test]
+fn a_partner_is_found_from_either_side() {
+    let pairs = BlockPairs::Pairs(vec![(0, 3), (2, 4)]);
+    assert_eq!(pairs.partner(0, 0, 5), Some(3));
+    assert_eq!(pairs.partner(0, 1, 5), None);
+    assert_eq!(pairs.partner(1, 4, 3), Some(2));
+    assert_eq!(pairs.partner(1, 0, 3), None);
+    assert_eq!(BlockPairs::ByIndex.partner(0, 2, 2), None);
+    assert_eq!(BlockPairs::ByIndex.partner(1, 1, 2), Some(1));
 }

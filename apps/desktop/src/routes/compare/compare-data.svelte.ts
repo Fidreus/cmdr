@@ -32,7 +32,10 @@ export function createCompareData(deps: { getSessionId: () => string; getLayout:
     getWantedFrom: () => windows.right.from - margin(windows.right),
     getWantedTo: () => windows.right.to + margin(windows.right),
   })
-  const segments = createCompareSegments({ getSessionId: deps.getSessionId })
+  const segments = createCompareSegments({
+    getSessionId: deps.getSessionId,
+    getAlignedRows: () => deps.getLayout().alignedRows,
+  })
 
   return {
     left,

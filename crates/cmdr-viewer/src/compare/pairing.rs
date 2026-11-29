@@ -1,4 +1,6 @@
-//! Which lines of a modified block face each other, for the character marks.
+//! Which lines of a modified block face each other: for the aligned view, which lines up
+//! each pair on one row (`layout.rs` splits a block into pair and gap segments), and for the
+//! character marks (`serve.rs`).
 //!
 //! A block replacing three lines with four rarely pairs by index: a line was inserted in
 //! the middle, or two were merged. So pairs are chosen by similarity: each line becomes a
@@ -7,14 +9,19 @@
 //! greatest total score, leaving a line unpaired where nothing scores at least
 //! [`PAIR_MIN_SIMILARITY`].
 //!
-//! A big block is cut into [`CHUNK_LINES`]-line chunks, the same number on each side, cut
-//! at proportional places (`Chunks`), and each chunk pairs on its own. That bounds the work
-//! (a chunk is at most `CHUNK_LINES²` scores of capped feature sets), and since a line's
-//! chunk is arithmetic, the left and right rows of one block, fetched apart, agree on
-//! their pairs. A chunk whose scores would read more than [`PAIRING_WORK_BUDGET`] bigrams
-//! pairs by index instead. The budget is counted up front from the chunk's own lines, never
-//! read off a clock, so a chunk pairs the same way under any load and every time it's paired
-//! again (the marks cache may start over between a block's left and right rows).
+//! Pairing runs once per diff, when it's laid out ([`pair_blocks`]), and the layout keeps
+//! the pairs: nothing pairs a block a second time. A big block is cut into
+//! [`CHUNK_LINES`]-line chunks, the same number on each side, cut at proportional places
+//! (`Chunks`), and each chunk pairs on its own, which bounds a chunk's work (at most
+//! `CHUNK_LINES²` scores of capped feature sets). A chunk whose scores would read more than
+//! [`PAIRING_WORK_BUDGET`] bigrams pairs by index instead, and once the whole diff's pairing
+//! has done [`PAIRING_GLOBAL_BUDGET`] of work, the block it's on and every block after it
+//! pair by index ([`BlockPairs::ByIndex`]). Both budgets are counted from the lines, never
+//! read off a clock, so the same diff always pairs (and lays out) the same way.
+
+use std::ops::Range;
+
+use super::text::TextSide;
 
 /// Lines per side in one pairing chunk.
 pub(crate) const CHUNK_LINES: u32 = 64;
@@ -27,6 +34,100 @@ pub(crate) const PAIR_MIN_SIMILARITY: f64 = 0.3;
 /// read a few hundred thousand; it takes lines averaging over ~250 visible characters on both
 /// sides to pass it (about 8 ms of scoring in a release build).
 pub(crate) const PAIRING_WORK_BUDGET: u64 = 2_000_000;
+
+/// The most work one diff's pairing may do, in the units `pair_lines_counted` counts
+/// (characters read into features, alignment cells, bigram comparisons); past it, the
+/// rest pairs by index. Bounds layout-time pairing to ~120 ms at the caps, where 10% of a
+/// 1,000,000-line file changed spends ~4,000,000 (`docs/notes/performance/compare-diff-speed.md`).
+pub(crate) const PAIRING_GLOBAL_BUDGET: u64 = 25_000_000;
+
+/// The lines of one change block that face each other, as offsets into the block.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum BlockPairs {
+    /// Past the global budget: line `i` faces line `i`, as far as both sides reach.
+    ByIndex,
+    /// `(left offset, right offset)` pairs, both increasing; any line not named is unpaired.
+    Pairs(Vec<(u32, u32)>),
+}
+
+impl BlockPairs {
+    /// The partner of line `offset` on side `side` (0 left, 1 right), in a block whose other
+    /// side has `other_len` lines.
+    pub fn partner(&self, side: usize, offset: u32, other_len: u32) -> Option<u32> {
+        match self {
+            Self::ByIndex => (offset < other_len).then_some(offset),
+            Self::Pairs(pairs) => {
+                let key = |pair: &(u32, u32)| if side == 0 { pair.0 } else { pair.1 };
+                let at = pairs.partition_point(|pair| key(pair) < offset);
+                pairs
+                    .get(at)
+                    .filter(|pair| key(pair) == offset)
+                    .map(|pair| if side == 0 { pair.1 } else { pair.0 })
+            }
+        }
+    }
+}
+
+/// Pairs the lines of each block in `blocks` (left lines, right lines), in order, under
+/// [`PAIRING_GLOBAL_BUDGET`]. A block with no lines on a side has no pairs.
+pub(crate) fn pair_blocks(sides: [&TextSide; 2], blocks: &[(Range<u32>, Range<u32>)]) -> Vec<BlockPairs> {
+    pair_blocks_within(sides, blocks, PAIRING_GLOBAL_BUDGET)
+}
+
+/// [`pair_blocks`] under `budget` instead of [`PAIRING_GLOBAL_BUDGET`].
+pub(crate) fn pair_blocks_within(
+    sides: [&TextSide; 2],
+    blocks: &[(Range<u32>, Range<u32>)],
+    budget: u64,
+) -> Vec<BlockPairs> {
+    let mut spent = 0u64;
+    blocks
+        .iter()
+        .map(|(left, right)| {
+            if left.is_empty() || right.is_empty() {
+                return BlockPairs::Pairs(Vec::new());
+            }
+            // One line for one line: pairing can't move it in the layout, and if the two share
+            // little, its word marks mark both lines whole (`inline.rs`), as unpaired lines are.
+            if left.len() == 1 && right.len() == 1 {
+                return BlockPairs::ByIndex;
+            }
+            if spent > budget {
+                return BlockPairs::ByIndex;
+            }
+            pair_block(sides, left.clone(), right.clone(), &mut spent, budget)
+        })
+        .collect()
+}
+
+/// One block's pairs, chunk by chunk, adding the work to `spent`; [`BlockPairs::ByIndex`]
+/// once `spent` passes `budget` (so the whole diff does at most `budget` plus one chunk).
+fn pair_block(sides: [&TextSide; 2], left: Range<u32>, right: Range<u32>, spent: &mut u64, budget: u64) -> BlockPairs {
+    fn texts(side: &TextSide, start: u32, range: Range<u32>) -> Vec<&str> {
+        range.map(|offset| side.line((start + offset) as usize)).collect()
+    }
+    let chunks = Chunks::new(left.end - left.start, right.end - right.start);
+    let mut pairs = Vec::new();
+    for chunk in 0..chunks.count {
+        let (l, r) = chunks.lines(chunk);
+
+        let (partners, work) = pair_lines_counted(
+            &texts(sides[0], left.start, l.clone()),
+            &texts(sides[1], right.start, r.clone()),
+        );
+        *spent += work;
+        if *spent > budget {
+            return BlockPairs::ByIndex;
+        }
+        pairs.extend(
+            partners
+                .iter()
+                .enumerate()
+                .filter_map(|(i, partner)| partner.map(|p| (l.start + i as u32, r.start + p))),
+        );
+    }
+    BlockPairs::Pairs(pairs)
+}
 
 /// The most characters of a line its features read: a very long line is judged by its head.
 const FEATURE_CHARS: usize = 400;
@@ -54,45 +155,34 @@ impl Chunks {
     }
 
     /// Chunk `chunk`'s lines on each side, as offsets into the block.
-    pub fn lines(&self, chunk: u32) -> (std::ops::Range<u32>, std::ops::Range<u32>) {
+    pub fn lines(&self, chunk: u32) -> (Range<u32>, Range<u32>) {
         let at = |len, chunk| Self::bound(len, self.count, chunk);
         (
             at(self.left, chunk)..at(self.left, chunk + 1),
             at(self.right, chunk)..at(self.right, chunk + 1),
         )
     }
-
-    /// The chunk holding offset `offset` of the side with `len` lines.
-    fn of(&self, len: u32, offset: u32) -> u32 {
-        let mut chunk = ((u64::from(offset) * u64::from(self.count)) / u64::from(len.max(1))) as u32;
-        chunk = chunk.min(self.count - 1);
-        while chunk + 1 < self.count && Self::bound(len, self.count, chunk + 1) <= offset {
-            chunk += 1;
-        }
-        while chunk > 0 && Self::bound(len, self.count, chunk) > offset {
-            chunk -= 1;
-        }
-        chunk
-    }
-
-    pub fn of_left(&self, offset: u32) -> u32 {
-        self.of(self.left, offset)
-    }
-
-    pub fn of_right(&self, offset: u32) -> u32 {
-        self.of(self.right, offset)
-    }
 }
 
 /// For each of `left`'s lines, the index of the `right` line it faces, if any. Pairs keep
-/// both sides' order.
+/// both sides' order. (One chunk's pairing; `pair_blocks` is the way in.)
+#[cfg(test)]
 pub(crate) fn pair_lines(left: &[&str], right: &[&str]) -> Vec<Option<u32>> {
+    pair_lines_counted(left, right).0
+}
+
+/// [`pair_lines`], plus the work it did: characters read into features, alignment cells,
+/// and bigram comparisons (an upper bound, counted from the features, not timed).
+fn pair_lines_counted(left: &[&str], right: &[&str]) -> (Vec<Option<u32>>, u64) {
     let left_features: Vec<Vec<u32>> = left.iter().map(|line| features(line)).collect();
     let right_features: Vec<Vec<u32>> = right.iter().map(|line| features(line)).collect();
     let (m, n) = (left.len(), right.len());
-    if scoring_work(&left_features, n) + scoring_work(&right_features, m) > PAIRING_WORK_BUDGET {
-        return by_index(m, n);
+    let read = scoring_work(&left_features, 1) + scoring_work(&right_features, 1);
+    let scoring = scoring_work(&left_features, n) + scoring_work(&right_features, m);
+    if scoring > PAIRING_WORK_BUDGET {
+        return (by_index(m, n), read);
     }
+    let work = read + (m * n) as u64 + scoring;
     // best[i][j]: the best total over left[..i] and right[..j]; a row-major (m+1)×(n+1) table.
     let width = n + 1;
     let mut best = vec![0.0f64; (m + 1) * width];
@@ -125,7 +215,7 @@ pub(crate) fn pair_lines(left: &[&str], right: &[&str]) -> Vec<Option<u32>> {
             Step::SkipRight => j -= 1,
         }
     }
-    partners
+    (partners, work)
 }
 
 #[derive(Debug, Clone, Copy)]

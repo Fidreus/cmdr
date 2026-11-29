@@ -26,7 +26,7 @@
 >
     {#each ribbons as ribbon (ribbon.change)}
         <path class="fill" data-kind={ribbon.kind} d={ribbon.fill} />
-        <path class="edges" data-kind={ribbon.kind} d={ribbon.edges} />
+        <path class="edges" data-kind={ribbon.kind} data-current={ribbon.current ? '' : undefined} d={ribbon.edges} />
     {/each}
 </svg>
 
@@ -67,5 +67,11 @@
 
     .edges[data-kind='deleted'] {
         stroke: var(--color-diff-deleted-border);
+    }
+
+    /* The current change's ribbon: edged in the accent, a touch heavier. */
+    .edges[data-current] {
+        stroke: var(--color-accent);
+        stroke-width: 1.5;
     }
 </style>

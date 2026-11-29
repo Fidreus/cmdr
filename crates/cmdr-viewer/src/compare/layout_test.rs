@@ -7,7 +7,7 @@ use std::time::Duration;
 use proptest::prelude::*;
 
 use super::diff::{LineKeyOptions, diff_lines};
-use super::layout::Layout;
+use super::layout::{Diff, Layout};
 use super::serve::{MarksCache, Serve};
 use super::text::TextSide;
 use super::{
@@ -87,8 +87,8 @@ pub(super) fn lay(left: &str, right: &str, view: CompareView) -> Laid {
         ignore_whitespace: view.ignore_whitespace,
         ignore_line_endings: view.ignore_line_endings,
     };
-    let ops = diff_lines(&left, &right, keys);
-    let layout = Layout::build(&left, &right, &ops, &view);
+    let diff = Diff::new(&left, &right, diff_lines(&left, &right, keys));
+    let layout = Layout::build(&left, &right, &diff, &view);
     Laid {
         left,
         right,
@@ -97,6 +97,29 @@ pub(super) fn lay(left: &str, right: &str, view: CompareView) -> Laid {
         marks: Mutex::new(MarksCache::default()),
     }
 }
+
+/// `lay`, with every block paired by index (as past the pairing budget).
+fn lay_by_index(left: &str, right: &str, view: CompareView) -> Laid {
+    let (left, right) = (side(left), side(right));
+    let keys = LineKeyOptions {
+        ignore_whitespace: view.ignore_whitespace,
+        ignore_line_endings: view.ignore_line_endings,
+    };
+    let diff = Diff::paired_by_index(diff_lines(&left, &right, keys));
+    let layout = Layout::build(&left, &right, &diff, &view);
+    Laid {
+        left,
+        right,
+        layout,
+        view,
+        marks: Mutex::new(MarksCache::default()),
+    }
+}
+
+/// One line rewritten as four: the old line's partner is the last new one.
+pub(super) const WRITE_LEFT: &str =
+    "    try {\n      const out = transform(data)\n      await writeFile(job.target, out)\n      return true\n";
+pub(super) const WRITE_RIGHT: &str = "    try {\n      const out = transform(data)\n      const stamp = new Date().toISOString()\n      const header = `# synced ${stamp}`\n      const payload = header + '\\n' + out\n      await writeFile(job.target, payload)\n      return true\n";
 
 fn range(r: RowRange) -> String {
     format!("[{},{})", r.start, r.end)
@@ -202,6 +225,73 @@ fn a_block_replacing_one_line_by_three_takes_three_aligned_rows() {
     let laid = lay("a\nold\nz\n", "a\nx\ny\nw\nz\n", view());
     assert_eq!(laid.described()[1], "modified L[1,2) R[1,4) A[1,4) #1");
     assert_eq!(laid.layout.summary().aligned_rows, 5);
+}
+
+#[test]
+fn a_modified_block_splits_into_a_gap_and_a_pair_so_the_paired_line_faces_its_partner() {
+    let laid = lay(WRITE_LEFT, WRITE_RIGHT, view());
+    assert_eq!(
+        laid.described(),
+        [
+            "equal L[0,2) R[0,2) A[0,2)",
+            "modified L[2,2) R[2,5) A[2,5) #1",
+            "modified L[2,3) R[5,6) A[5,6) #1",
+            "equal L[3,4) R[6,7) A[6,7)",
+        ]
+    );
+    // Still one block: one change, counted once, its lines all modified.
+    let summary = laid.layout.summary();
+    assert_eq!(
+        (summary.changes, summary.modified_lines, summary.aligned_rows),
+        (1, 1, 7)
+    );
+    let target = laid
+        .layout
+        .find_change(CompareAxis::Aligned, 0, true)
+        .expect("the block");
+    assert_eq!(
+        (target.change, target.left_row, target.right_row, target.aligned_row),
+        (1, 2, 2, 2)
+    );
+    assert_eq!(laid.layout.find_change(CompareAxis::Aligned, 2, true), None);
+}
+
+#[test]
+fn pairs_and_the_gaps_between_them_take_the_longer_sides_rows_and_empty_gaps_are_left_out() {
+    // Two left lines pair with right lines 1 and 3; right line 2 is new between them. The first
+    // pair's left line is long (two rows), so that pair takes two aligned rows.
+    let left = format!(
+        "ctx\nalpha beta gamma {}\ndelta epsilon zeta\nend\n",
+        "x".repeat(SEGMENT_UTF16)
+    );
+    let right = format!(
+        "ctx\nalpha beta gamma {}\nsomething else entirely 123\ndelta epsilon zeta!\nend\n",
+        "x".repeat(500)
+    );
+    let laid = lay(&left, &right, view());
+    assert_eq!(
+        laid.described(),
+        [
+            "equal L[0,1) R[0,1) A[0,1)",
+            "modified L[1,3) R[1,2) A[1,3) #1",
+            "modified L[3,3) R[2,3) A[3,4) #1",
+            "modified L[3,4) R[3,4) A[4,5) #1",
+            "equal L[4,5) R[4,5) A[5,6)",
+        ]
+    );
+}
+
+#[test]
+fn a_block_paired_by_index_is_one_segment_as_before() {
+    let laid = lay_by_index(WRITE_LEFT, WRITE_RIGHT, view());
+    assert_eq!(laid.described()[1], "modified L[2,3) R[2,6) A[2,6) #1");
+    assert_eq!(laid.segments().len(), 3);
+}
+
+#[test]
+fn a_block_whose_lines_dont_pair_is_one_segment() {
+    let laid = lay("a\nqqqq\nz\n", "a\n1234\n5678\nz\n", view());
+    assert_eq!(laid.described()[1], "modified L[1,2) R[1,3) A[1,3) #1");
 }
 
 #[test]
@@ -593,15 +683,30 @@ proptest! {
                         CompareSegmentKind::Equal => prop_assert!(l > 0 && r > 0),
                         CompareSegmentKind::Inserted => prop_assert!(l == 0 && r > 0),
                         CompareSegmentKind::Deleted => prop_assert!(l > 0 && r == 0),
-                        _ => prop_assert!(l > 0 && r > 0),
+                        // A modified block's gap segment may be empty on one side, never on both.
+                        _ => prop_assert!(l > 0 || r > 0),
                     }
                 }
             }
+            // Two blocks always have an unchanged segment between them, so a modified segment right
+            // after another is the same block's: it shares the number, and the next block counts on.
+            let continues_block = index > 0
+                && segment.kind == CompareSegmentKind::Modified
+                && segments[index - 1].kind == CompareSegmentKind::Modified;
             if segment.kind.is_change() {
-                change += 1;
+                if !continues_block {
+                    change += 1;
+                }
                 prop_assert_eq!(segment.change, Some(change));
             } else {
                 prop_assert_eq!(segment.change, None);
+            }
+        }
+        // Every modified block has at least one segment with rows on both sides.
+        for block in 1..=change {
+            let parts: Vec<_> = segments.iter().filter(|s| s.change == Some(block)).collect();
+            if parts[0].kind == CompareSegmentKind::Modified {
+                prop_assert!(parts.iter().any(|s| !s.left.is_empty()) && parts.iter().any(|s| !s.right.is_empty()));
             }
         }
         prop_assert_eq!(change, summary.changes);

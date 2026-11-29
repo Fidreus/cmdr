@@ -56,6 +56,11 @@ export function rulerTicks(ruler: readonly (CompareSegmentKind | null)[]): Ruler
   return ticks
 }
 
+/** The tick under a press at `at` (a fraction of the track), reaching `slack` past a thin tick's edges. */
+export function tickAt(ticks: readonly RulerTick[], at: number, slack: number): RulerTick | undefined {
+  return ticks.find((tick) => at >= tick.top - slack && at < tick.top + tick.height + slack)
+}
+
 /**
  * Whether a modified line differs from its partner in nothing but its line ending: Rust leaves
  * `inline` empty exactly then (an unpaired or otherwise changed line carries a range), so the row

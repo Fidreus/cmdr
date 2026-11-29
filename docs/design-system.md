@@ -207,6 +207,10 @@ modified has an `-inline-bg`. The byte compare marks a differing byte with `--co
 | `--color-diff-inserted-border`    | `#77c077` | `#5a8f61` | `#3a8f3a` / `#74b07b`            | Ribbon edges, insertion line, scrollbar tick |
 | `--color-diff-deleted-border`     | `#ababab` | `#7a7a7a` | `#6e6e6e` / `#a0a0a0`            | Ribbon edges, insertion line, scrollbar tick |
 
+The current change (the block the last jump landed on) takes no new token: a 3 px `--color-accent` bar at each side's
+divider edge, the block's `-border` as its top and bottom edge, its ribbon edged in `--color-accent`, and an accent
+marker on the scrollbar (`apps/desktop/src/routes/compare/DETAILS.md` § "Change navigation").
+
 Color never carries the meaning alone: a screen reader hears each changed row's kind as a word, and under the OS's
 Differentiate without color the rows gain a `−` / `+` / `~` mark. Under Increase contrast the inline spans also gain a
 1px outline in the modified border hue, so they don't hang on a tint step alone.

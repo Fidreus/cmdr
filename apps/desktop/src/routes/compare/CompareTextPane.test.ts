@@ -527,6 +527,219 @@ describe('CompareTextPane: change navigation', () => {
   })
 })
 
+/** The rows of `side` (connected) marked as the current change, by row index. */
+function currentRows(target: HTMLElement, scroller: number): number[] {
+  const side = target.querySelectorAll('[data-compare-scroller]')[scroller]
+  return [...side.querySelectorAll('.compare-row')]
+    .filter((row) => row.querySelector('.cell[aria-current="true"]') !== null)
+    .map((row) => Number(row.getAttribute('data-row')))
+}
+
+async function jumpTo(target: HTMLElement, change: number): Promise<void> {
+  for (let i = 1; i <= change; i++) {
+    pressNext(target)
+    await vi.waitFor(() => {
+      expect(position(target)).toBe(`Change ${String(i)} of 3`)
+    })
+  }
+}
+
+describe('CompareTextPane: the current change', () => {
+  it('marks the block a jump lands on, on both sides, with its ribbon and scrollbar marker', async () => {
+    const { target, instance } = await mountPane()
+    await jumpTo(target, 2)
+
+    // Change 2 modifies left rows 30–31 against right row 32.
+    await vi.waitFor(() => {
+      expect(currentRows(target, 0)).toEqual([30, 31])
+      expect(currentRows(target, 1)).toEqual([32])
+    })
+    const firstRow = target.querySelector('.compare-row[data-row="30"] .cell')
+    expect(firstRow?.hasAttribute('data-current-first')).toBe(true)
+    expect(target.querySelectorAll('[data-compare-connector] path.edges[data-current]')).toHaveLength(1)
+    expect(target.querySelectorAll('.tick-current')).toHaveLength(2)
+    await unmount(instance)
+  })
+
+  it('marks an insertion point with a tick on the side the block is empty on', async () => {
+    const { target, instance } = await mountPane()
+    await jumpTo(target, 1)
+
+    await vi.waitFor(() => {
+      const left = target.querySelectorAll('[data-compare-scroller]')[0]
+      expect(left.querySelector('.insertion[data-current]')).not.toBeNull()
+      expect(currentRows(target, 1)).toEqual([3, 4])
+    })
+    await unmount(instance)
+  })
+
+  it('stays while the block is partly on screen, and clears once it’s scrolled away', async () => {
+    const { target, instance } = await mountPane()
+    await jumpTo(target, 2)
+    const left = target.querySelectorAll('[data-compare-scroller]')[0] as HTMLElement
+
+    // The jump put the block a quarter down (top row 26); scrolling to 31 still shows its last row.
+    left.scrollTop = 31 * 18
+    left.dispatchEvent(new Event('scroll'))
+    await tick()
+    expect(position(target)).toBe('Change 2 of 3')
+    expect(currentRows(target, 0)).toContain(31)
+
+    left.scrollTop = 33 * 18
+    left.dispatchEvent(new Event('scroll'))
+    await vi.waitFor(() => {
+      expect(position(target)).toBeUndefined()
+      expect(target.querySelector('.cell[aria-current="true"]')).toBeNull()
+    })
+    // With no current change the next jump starts from the top row again.
+    pressNext(target)
+    await vi.waitFor(() => {
+      expect(mocks.findChange).toHaveBeenLastCalledWith('session_1', 'left', 32, true)
+    })
+    await unmount(instance)
+  })
+
+  it('clears on a re-layout', async () => {
+    mocks.setView.mockResolvedValue(diff.layout)
+    const { target, instance } = await mountPane()
+    await jumpTo(target, 2)
+
+    await pick(target, 'Show all lines')
+
+    await vi.waitFor(() => {
+      expect(position(target)).toBeUndefined()
+      expect(target.querySelector('.cell[aria-current="true"]')).toBeNull()
+    })
+    await unmount(instance)
+  })
+
+  it('becomes the change a scrollbar tick stands for when the tick is pressed', async () => {
+    // A ruler with one bucket per left row, so the tick at row 120 is change 3's.
+    const rulerLeft = Array.from({ length: diff.layout.leftRows }, (_, row) =>
+      row === 3
+        ? ('inserted' as const)
+        : row === 30 || row === 31
+          ? ('modified' as const)
+          : row >= 120 && row < 123
+            ? ('deleted' as const)
+            : null,
+    )
+    const layout = { ...diff.layout, rulerLeft }
+    const { target, instance } = await mountPane(layout)
+    const track = target.querySelector<HTMLElement>('[data-compare-scrollbar]')
+    if (!track) throw new Error('no scrollbar')
+    track.getBoundingClientRect = () => ({
+      top: 0,
+      height: 1000,
+      bottom: 1000,
+      left: 0,
+      right: 10,
+      width: 10,
+      x: 0,
+      y: 0,
+      toJSON: () => ({}),
+    })
+    track.setPointerCapture = () => undefined
+    track.hasPointerCapture = () => false
+
+    const y = (120.5 / layout.leftRows) * 1000
+    track.dispatchEvent(new PointerEvent('pointerdown', { button: 0, clientY: y, bubbles: true, cancelable: true }))
+
+    await vi.waitFor(() => {
+      expect(position(target)).toBe('Change 3 of 3')
+      expect(currentRows(target, 0)).toEqual([120, 121, 122])
+    })
+    await unmount(instance)
+  })
+})
+
+describe('CompareTextPane: the current change, aligned', () => {
+  it('marks the block’s aligned rows on both sides, fillers included', async () => {
+    mocks.setting.aligned = true
+    const { target, instance } = await mountPane()
+    pressNext(target)
+    await vi.waitFor(() => {
+      expect(position(target)).toBe('Change 1 of 3')
+    })
+    pressNext(target)
+    await vi.waitFor(() => {
+      expect(position(target)).toBe('Change 2 of 3')
+    })
+
+    // Change 2 is aligned rows 32–33: left rows 30–31, right row 32 and a filler.
+    await vi.waitFor(() => {
+      const marked = [...target.querySelectorAll('.compare-row')]
+        .filter((row) => row.querySelectorAll('.cell[aria-current="true"]').length === 2)
+        .map((row) => Number(row.getAttribute('data-row')))
+      expect(marked).toEqual([32, 33])
+    })
+    expect(target.querySelector('.compare-row[data-row="33"] .cell.filler[aria-current="true"]')).not.toBeNull()
+    await unmount(instance)
+  })
+})
+
+describe('CompareTextPane: a modified block Rust cut into pair and gap segments', () => {
+  /** Left line 4 rewritten as right lines 4–7 (its partner the last): a gap, then a pair, both change 1. */
+  const split = fakeDiff([
+    { kind: 'equal', left: 3, right: 3 },
+    { kind: 'modified', left: 0, right: 3 },
+    { kind: 'modified', left: 1, right: 1, continues: true },
+    { kind: 'equal', left: 30, right: 30 },
+    { kind: 'inserted', left: 0, right: 2 },
+    { kind: 'equal', left: 30, right: 30 },
+  ])
+
+  beforeEach(() => {
+    mocks.getLines.mockImplementation((_s: string, side: CompareSide, from: number, n: number) =>
+      answerLines(split, side, from, n),
+    )
+    mocks.getSegments.mockImplementation((_s: string, axis: CompareAxis, from: number, to: number) =>
+      answerSegments(split, axis, from, to),
+    )
+    mocks.findChange.mockImplementation((_s: string, axis: CompareAxis, from: number, forward: boolean) =>
+      answerFindChange(split, axis, from, forward),
+    )
+  })
+
+  it('counts and walks the block once, and draws it as one ribbon with no insertion line inside', async () => {
+    const { target, instance } = await mountPane(split.layout)
+
+    expect(count(target)).toBe('2 differences')
+    await vi.waitFor(() => {
+      expect(target.querySelectorAll('[data-compare-connector] path.fill[data-kind="modified"]')).toHaveLength(1)
+    })
+    const left = target.querySelectorAll('[data-compare-scroller]')[0]
+    expect(left.querySelector('.insertion[data-kind="modified"]')).toBeNull()
+
+    pressNext(target)
+    await vi.waitFor(() => {
+      expect(position(target)).toBe('Change 1 of 2')
+    })
+    pressNext(target)
+    await vi.waitFor(() => {
+      expect(position(target)).toBe('Change 2 of 2')
+    })
+    await unmount(instance)
+  })
+
+  it('puts the aligned layout’s fillers above the paired line', async () => {
+    mocks.setting.aligned = true
+    const { target, instance } = await mountPane(split.layout)
+
+    await vi.waitFor(() => {
+      const rows = [3, 4, 5, 6].map((row) => target.querySelector(`.compare-row[data-row="${String(row)}"]`))
+      expect(rows.map((row) => row?.querySelector('.cell[data-side="left"]')?.classList.contains('filler'))).toEqual([
+        true,
+        true,
+        true,
+        false,
+      ])
+      expect(rows[3]?.querySelector('.cell[data-side="left"] .text')?.textContent).toContain('left 4')
+    })
+    await unmount(instance)
+  })
+})
+
 describe('CompareTextPane: aligned layout', () => {
   it('opens aligned when the setting says so, padding the side that lacks a block', async () => {
     mocks.setting.aligned = true

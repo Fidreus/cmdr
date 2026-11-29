@@ -4,12 +4,17 @@
  * fetched it, so the list is keyed by where it starts on both sides (no two segments share that:
  * every segment has a row on at least one side). Thrown away whenever the layout changes.
  *
+ * A modified block may come as several segments sharing its number (pair and gap segments, for the
+ * aligned layout); `blocks` is the same list with each block merged into one, for everything that
+ * treats a block as one (ribbons, the connected sync, change lines).
+ *
  * ❗ A SHORT ANSWER IS NORMAL, as for lines: `compare_get_segments` may stop early (its segment
  * cap), so a block walks on from the furthest row its answer reached on that axis, and an EMPTY
  * answer (or one that reaches no further) ends the walk.
  */
 import { compareGetSegments, type CompareAxis, type CompareSegment } from '#lib/tauri-commands/index.js'
 import { getAppLogger } from '#lib/logging/logger.js'
+import { mergeChangeBlocks, type BlockSegment } from './compare-sync'
 
 const log = getAppLogger('compare')
 
@@ -24,7 +29,7 @@ const segmentKey = (segment: CompareSegment): string => `${String(segment.left.s
 const byFileOrder = (a: CompareSegment, b: CompareSegment): number =>
   a.left.start - b.left.start || a.right.start - b.right.start
 
-export function createCompareSegments(deps: { getSessionId: () => string }) {
+export function createCompareSegments(deps: { getSessionId: () => string; getAlignedRows: () => number }) {
   // Plain on purpose: bookkeeping the views never read; `sorted` below is the reactive view of it.
   // eslint-disable-next-line svelte/prefer-svelte-reactivity -- see above
   const byKey = new Map<string, CompareSegment>()
@@ -32,6 +37,7 @@ export function createCompareSegments(deps: { getSessionId: () => string }) {
   // eslint-disable-next-line svelte/prefer-svelte-reactivity -- read inside the views' effects, so a reactive set would re-run them on every fetch it starts
   const settled = new Set<string>()
   let sorted = $state.raw<CompareSegment[]>([])
+  let blocks = $state.raw<BlockSegment[]>([])
   let generation = 0
   let failed = $state(false)
 
@@ -42,6 +48,7 @@ export function createCompareSegments(deps: { getSessionId: () => string }) {
   function absorb(segments: readonly CompareSegment[]): void {
     for (const segment of segments) byKey.set(segmentKey(segment), segment)
     sorted = [...byKey.values()].sort(byFileOrder)
+    blocks = mergeChangeBlocks(sorted, deps.getAlignedRows())
   }
 
   async function fetchBlock(axis: CompareAxis, block: number, total: number, gen: number): Promise<void> {
@@ -86,6 +93,10 @@ export function createCompareSegments(deps: { getSessionId: () => string }) {
     get segments(): readonly CompareSegment[] {
       return sorted
     },
+    /** The cached segments with each change block merged into one (`mergeChangeBlocks`). Reactive. */
+    get blocks(): readonly BlockSegment[] {
+      return blocks
+    },
     get failed(): boolean {
       return failed
     },
@@ -97,6 +108,7 @@ export function createCompareSegments(deps: { getSessionId: () => string }) {
         byKey.clear()
         settled.clear()
         sorted = []
+        blocks = []
       }
       const gen = generation
       for (const block of blocksOf(from, to, total)) {
@@ -112,9 +124,9 @@ export function createCompareSegments(deps: { getSessionId: () => string }) {
         await startBlock(axis, block, total, gen)
       }
     },
-    /** The cached segment of change number `change`, if any. */
-    changeSegment(change: number): CompareSegment | undefined {
-      return sorted.find((segment) => segment.change === change)
+    /** The cached change block numbered `change` (all its segments merged), if any. */
+    changeSegment(change: number): BlockSegment | undefined {
+      return blocks.find((segment) => segment.change === change)
     },
     /** Forgets every segment: the layout changed. In-flight answers for the old one are dropped. */
     reset(): void {
@@ -122,6 +134,7 @@ export function createCompareSegments(deps: { getSessionId: () => string }) {
       byKey.clear()
       settled.clear()
       sorted = []
+      blocks = []
       failed = false
     },
     retry(): void {
