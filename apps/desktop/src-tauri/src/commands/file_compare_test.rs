@@ -91,7 +91,11 @@ async fn a_compare_reports_a_pulling_sides_progress_and_frees_its_temp_on_close(
     // A second close is a no-op, and the closed compare is gone.
     compare_close(opened.session_id.clone()).expect("closes again");
     assert!(matches!(
-        compare_get_rows(opened.session_id, 0, 10).await,
+        compare_get_lines(opened.session_id.clone(), CompareSide::Left, 0, 10).await,
+        Err(CompareError::SessionNotFound { .. })
+    ));
+    assert!(matches!(
+        compare_get_segments(opened.session_id, CompareAxis::Aligned, 0, 10).await,
         Err(CompareError::SessionNotFound { .. })
     ));
 }
@@ -154,7 +158,7 @@ async fn reads_of_an_unknown_compare_answer_session_not_found() {
         Err(CompareError::SessionNotFound { .. })
     ));
     assert!(matches!(
-        compare_find_change(id(), 0, true),
+        compare_find_change(id(), CompareAxis::Left, 0, true),
         Err(CompareError::SessionNotFound { .. })
     ));
     let view = CompareView {

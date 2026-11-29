@@ -64,19 +64,23 @@ pub struct CompareFileInfo {
 #[derive(Debug, Clone, Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct CompareLayout {
-    /// Display rows (aligned pairs, fillers, and fold rows) the window scrolls over.
-    pub total_rows: u32,
-    /// Both sides decode to the same lines (after the `ignore_*` options).
+    pub left_rows: u32,
+    pub right_rows: u32,
+    pub aligned_rows: u32,
     pub identical: bool,
-    /// Change blocks (a run of added, removed, or changed rows counts once).
+    /// Number of change blocks.
     pub changes: u32,
-    pub added_lines: u32,
-    pub removed_lines: u32,
-    /// Lines on each side that changed (both sides of a `changed` pair).
-    pub changed_lines: u32,
-    /// The overview strip: at most 512 buckets, top to bottom, each the strongest
-    /// change kind in that slice of rows (`None` for all equal).
-    pub ruler: Vec<Option<CompareRowKind>>,
+    // Lines only on the right.
+    pub inserted_lines: u32,
+    // Lines only on the left.
+    pub deleted_lines: u32,
+    // Lines in modified blocks, counted on the left.
+    pub modified_lines: u32,
+    /// 512-bucket overview of each side's rows: the strongest kind in each bucket (Modified > Inserted/Deleted), `None` = no change.
+    pub ruler_left: Vec<Option<CompareSegmentKind>>,
+    pub ruler_right: Vec<Option<CompareSegmentKind>>,
+    /// The same overview over the aligned rows.
+    pub ruler_aligned: Vec<Option<CompareSegmentKind>>,
 }
 
 /// A byte compare's answer.
@@ -105,21 +109,6 @@ pub struct CompareOpenResult {
     pub bytes: Option<ByteVerdict>,
 }
 
-/// What one display row is.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, specta::Type)]
-#[serde(rename_all = "camelCase")]
-pub enum CompareRowKind {
-    Equal,
-    /// Only on the right; the left cell is a filler.
-    Added,
-    /// Only on the left; the right cell is a filler.
-    Removed,
-    /// A pair that differs; `inline` marks the words that changed.
-    Changed,
-    /// A folded run of unchanged lines (`fold` is set, both cells are `None`).
-    Fold,
-}
-
 /// A changed stretch within a cell's text, in UTF-16 code units.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
@@ -138,21 +127,6 @@ pub enum LineEnding {
     None,
 }
 
-/// One side of a display row. `None` on the wire is a filler.
-#[derive(Debug, Clone, Serialize, specta::Type)]
-#[serde(rename_all = "camelCase")]
-pub struct CompareCell {
-    /// 0-based source line, as `ViewerRow::line_number`; `None` on a continuation row.
-    pub line_number: Option<u32>,
-    /// The row's text, without its line break. A long line splits into rows of at
-    /// most 20,000 UTF-16 units; `continues` marks every row but the last.
-    pub text: String,
-    pub inline: Vec<InlineRange>,
-    pub continues: bool,
-    /// Set on the line's last row only.
-    pub eol: Option<LineEnding>,
-}
-
 /// A folded run of unchanged lines.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
@@ -161,22 +135,130 @@ pub struct CompareFold {
     pub hidden_lines: u32,
 }
 
-/// One aligned display row.
-#[derive(Debug, Clone, Serialize, specta::Type)]
+/// What a segment, or a row inside it, is.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
-pub struct CompareRow {
-    pub kind: CompareRowKind,
-    pub left: Option<CompareCell>,
-    pub right: Option<CompareCell>,
+pub enum CompareSegmentKind {
+    Equal,
+    Fold,
+    Inserted,
+    Deleted,
+    Modified,
+}
+
+impl CompareSegmentKind {
+    /// Whether this is a change block (`Inserted`, `Deleted`, or `Modified`).
+    pub fn is_change(self) -> bool {
+        matches!(self, Self::Inserted | Self::Deleted | Self::Modified)
+    }
+}
+
+/// Which row space a position is in: one side's rows, or the aligned view's.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub enum CompareAxis {
+    Left,
+    Right,
+    Aligned,
+}
+
+impl From<CompareSide> for CompareAxis {
+    fn from(side: CompareSide) -> Self {
+        match side {
+            CompareSide::Left => Self::Left,
+            CompareSide::Right => Self::Right,
+        }
+    }
+}
+
+/// A half-open range of one side's display rows.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct RowRange {
+    pub start: u32,
+    pub end: u32,
+}
+
+impl RowRange {
+    pub fn len(&self) -> u32 {
+        self.end - self.start
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.end == self.start
+    }
+}
+
+/// A run of rows tying the two sides together (see the module docs).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct CompareSegment {
+    pub kind: CompareSegmentKind,
+    pub left: RowRange,
+    pub right: RowRange,
+    pub aligned: RowRange,
+    /// The change's 1-based number for `Inserted` / `Deleted` / `Modified`, else `None`.
+    pub change: Option<u32>,
+    /// Set for `Fold`.
     pub fold: Option<CompareFold>,
 }
 
-/// A window of display rows.
+impl CompareSegment {
+    /// This segment's range on `axis`.
+    pub fn on(&self, axis: CompareAxis) -> RowRange {
+        match axis {
+            CompareAxis::Left => self.left,
+            CompareAxis::Right => self.right,
+            CompareAxis::Aligned => self.aligned,
+        }
+    }
+}
+
+/// The segments overlapping a window of one axis's rows, in file order.
 #[derive(Debug, Clone, Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
-pub struct CompareRowsChunk {
+pub struct CompareSegmentsChunk {
+    pub axis: CompareAxis,
+    /// Segments overlapping `[from_row, to_row)` on `axis`, plus the one just before and the one just after (when they exist), so the frontend can draw a ribbon that enters or leaves the window.
+    pub segments: Vec<CompareSegment>,
+}
+
+/// One display row of one side.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct CompareLine {
+    pub kind: CompareSegmentKind,
+    /// The file's 1-based line number; `None` on a fold row and on a continuation row after the first.
+    pub line_number: Option<u32>,
+    pub text: String,
+    /// Changed spans within `text`, UTF-16 units, only on `Modified` rows (character/word level, whitespace-insensitive).
+    pub inline: Vec<InlineRange>,
+    /// More rows of the same line follow.
+    pub continues: bool,
+    /// The line's ending, on its last row (`none` when the file ends without one); `None` on a fold row.
+    pub eol: Option<LineEnding>,
+    /// Set on a fold row.
+    pub fold: Option<CompareFold>,
+}
+
+#[derive(Debug, Clone, Serialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct CompareLinesChunk {
+    pub side: CompareSide,
     pub first_row: u32,
-    pub rows: Vec<CompareRow>,
+    /// May be shorter than asked (row and byte budgets); empty past the end.
+    pub rows: Vec<CompareLine>,
+}
+
+/// Where a change-navigation step landed.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct CompareChangeTarget {
+    /// 1-based change number.
+    pub change: u32,
+    pub left_row: u32,
+    pub right_row: u32,
+    pub aligned_row: u32,
 }
 
 /// Why a compare couldn't open or answer. The frontend branches on `kind`, ❌ never

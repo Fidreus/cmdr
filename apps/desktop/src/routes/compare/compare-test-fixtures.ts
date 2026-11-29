@@ -26,6 +26,7 @@ export function layoutOf(overrides: Partial<CompareLayout> = {}): CompareLayout 
     modifiedLines: 2,
     rulerLeft: [null, 'inserted', null, 'deleted', 'modified'],
     rulerRight: [null, 'inserted', null, 'deleted', 'modified'],
+    rulerAligned: [null, 'inserted', null, 'deleted', 'modified'],
     ...overrides,
   }
 }

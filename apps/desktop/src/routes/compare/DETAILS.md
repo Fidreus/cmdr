@@ -71,8 +71,7 @@ under the leader isn't cached, the follow waits once for it; new segments re-run
 
 One `CompareScroller` over aligned rows. `alignedRowAt` says which side row each draws, or a filler (the block's tint at
 30% with a faint hatch, `aria-hidden`). The middle strip carries the block's tint across. Both scrollbars drive the one
-scroller; their ticks come from each side's own ruler, so they sit near, not exactly at, their aligned rows (the layout
-has no aligned ruler).
+scroller, and both carry the aligned rows' ruler (`layout.rulerAligned`), so each tick sits at its block.
 
 Switching layout keeps the reading position: the old layout's top row maps to a left row (`readingRow`), and the new one
 opens there (`startRow`).
@@ -81,10 +80,10 @@ opens there (`startRow`).
 
 Each scroller follows the raw byte view's recipe (spacer, sticky layer, `translateY` remainder); past
 `MAX_RAW_SCROLL_HEIGHT` it runs `scaled` and steps whole rows. Its native vertical scrollbar is hidden in favor of
-`CompareScrollbar`, whose track carries the change ticks (`layout.rulerLeft` / `rulerRight`); a press jumps there and
-drags on. Each text column scrolls sideways on its own through a `CompareHbar` under its text, clear of its numbers;
-offsets reach the cells as `--spacing-compare-scroll-left-left` / `-right`. Widths count columns (`textColumns`: tabs to
-the next stop of 4, wide characters two) and only grow until the next layout.
+`CompareScrollbar`, whose track carries the change ticks (`layout.rulerLeft` / `rulerRight`, or `rulerAligned` in the
+aligned layout); a press jumps there and drags on. Each text column scrolls sideways on its own through a `CompareHbar`
+under its text, clear of its numbers; offsets reach the cells as `--spacing-compare-scroll-left-left` / `-right`. Widths
+count columns (`textColumns`: tabs to the next stop of 4, wide characters two) and only grow until the next layout.
 
 ## Change navigation
 

@@ -1,7 +1,7 @@
 <script lang="ts">
     /**
      * A view's vertical scrollbar, with the change markers on its track: one thin tick per ruler
-     * bucket that holds a change (`layout.rulerLeft` / `rulerRight`, at most 512), in the block's
+     * bucket that holds a change (`layout.rulerLeft` / `rulerRight` / `rulerAligned`, at most 512), in the block's
      * hue, and the thumb over them. Drag the thumb to scroll; press the track to jump there (a
      * marker, or anywhere), and keep dragging from it.
      *

@@ -2495,9 +2495,16 @@ export const commands = {
     typedError<number[], CompareError>(__TAURI_INVOKE('compare_get_bytes', { sessionId, side, offset, count })),
   // The next (or previous) change block whose start on `axis` is strictly after (or before) `fromRow`.
   compareFindChange: (sessionId: string, axis: CompareAxis, fromRow: number, forward: boolean) =>
-    typedError<CompareChangeTarget | null, CompareError>(
-      __TAURI_INVOKE('compare_find_change', { sessionId, axis, fromRow, forward }),
-    ),
+    typedError<
+      {
+        // 1-based change number.
+        change: number
+        leftRow: number
+        rightRow: number
+        alignedRow: number
+      } | null,
+      CompareError
+    >(__TAURI_INVOKE('compare_find_change', { sessionId, axis, fromRow, forward })),
   compareClose: (sessionId: string) => typedError<null, CompareError>(__TAURI_INVOKE('compare_close', { sessionId })),
   /**
    *  Reads a logical range of the file (`anchor` to `focus`) and returns the bytes as a
@@ -9159,6 +9166,8 @@ export type CompareLayout = {
   // 512-bucket overview of each side's rows: the strongest kind in each bucket (Modified > Inserted/Deleted), `None` = no change.
   rulerLeft: (CompareSegmentKind | null)[]
   rulerRight: (CompareSegmentKind | null)[]
+  // The same overview over the aligned rows.
+  rulerAligned: (CompareSegmentKind | null)[]
 }
 
 // One display row of one side.
@@ -9171,7 +9180,7 @@ export type CompareLine = {
   inline: InlineRange[]
   // More rows of the same line follow.
   continues: boolean
-  // The line's ending, on its last row; `None` on a fold row and when the file ends without one.
+  // The line's ending, on its last row (`none` when the file ends without one); `None` on a fold row.
   eol: LineEnding | null
   // Set on a fold row.
   fold: CompareFold | null
@@ -19574,19 +19583,23 @@ export type RestrictedPathsChangedPayload = {
  *  `src/lib/settings/restricted-persistable-settings.ts`, whose test parses
  *  [`Self::setting_id`] below, so keep its arms one `Self::X => "id"` each.
  *
- *  ❌ A setting belongs here ONLY when the viewer itself has a control that
- *  writes it: `W` for word wrap, the banner's "Never show this warning again"
- *  button for the binary warning. A setting the viewer only READS goes in
+ *  ❌ A setting belongs here ONLY when a restricted window itself has a control
+ *  that writes it: `W` for word wrap, the banner's "Never show this warning again"
+ *  button for the binary warning, the compare window's "Align changes" toggle. A
+ *  setting the viewer only READS goes in
  *  [`crate::settings::RestrictedWindowSettings`] and stops there, the way
  *  `viewer.showTextCursor` and every `appearance.*` one do — adding it here to
  *  "complete the pattern" hands the app's highest-risk webview a write it has no
  *  use for. See `src/routes/viewer/DETAILS.md` § "Text cursor".
  */
-export type RestrictedWindowPersistableSetting = 'viewerWordWrap' | 'fileViewerSuppressBinaryWarning'
+export type RestrictedWindowPersistableSetting =
+  | 'viewerWordWrap'
+  | 'fileViewerSuppressBinaryWarning'
+  | 'compareAlignChanges'
 
 /**
- *  The settings a restricted-capability window (the viewer) reads at startup via
- *  `get_restricted_window_settings`. The viewer has no `tauri-plugin-store`
+ *  The settings a restricted-capability window (the viewer, the compare window) reads
+ *  at startup via `get_restricted_window_settings`. The viewer has no `tauri-plugin-store`
  *  capability by security design (see `capabilities/CLAUDE.md` § viewer), so it
  *  can't load `settings.json` itself; this typed allowlist is its read surface.
  *  Field names spell out the full setting id so the FE mapping is mechanical.
@@ -19618,6 +19631,8 @@ export type RestrictedWindowSettings = {
    *  `desktopDefault`, `shown`, or `hidden`.
    */
   appearanceMenuBar: string | null
+  // Whether the compare window opens in the aligned layout ("Align changes").
+  compareAlignChanges: boolean | null
 }
 
 // What the queue window's Retry on a failed row did (`retry_failed_operation`).

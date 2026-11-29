@@ -15,8 +15,8 @@ use cmdr_fs::volume::host::VolumeHost;
 use cmdr_fs::volume::{ListingProgress, LockedContainer, RoutedKind, Volume, VolumeError, VolumeRandomReader};
 
 use super::{
-    CompareError, CompareKind, CompareMode, CompareOpenWatch, CompareProgress, CompareRequest, CompareRowKind,
-    CompareSide, CompareView,
+    CompareAxis, CompareError, CompareKind, CompareMode, CompareOpenWatch, CompareProgress, CompareRequest,
+    CompareSegmentKind, CompareSide, CompareView,
 };
 use crate::encoding::FileEncoding;
 use crate::host::ViewerHost;
@@ -71,19 +71,33 @@ fn two_text_files_open_as_a_text_compare_that_serves_rows_and_changes() {
     assert_eq!(opened.right.total_bytes, 14);
     assert_eq!(opened.left.encoding, Some(FileEncoding::Utf8));
     let layout = opened.layout.as_ref().expect("a text compare has a layout");
-    assert_eq!((layout.total_rows, layout.changes, layout.identical), (3, 1, false));
+    assert_eq!((layout.left_rows, layout.changes, layout.identical), (3, 1, false));
     assert!(opened.bytes.is_none());
 
-    let chunk = viewer.compare_rows(&opened.session_id, 1, 10).expect("rows");
-    assert_eq!(chunk.first_row, 1);
+    let chunk = viewer
+        .compare_lines(&opened.session_id, CompareSide::Right, 1, 10)
+        .expect("lines");
+    assert_eq!((chunk.side, chunk.first_row), (CompareSide::Right, 1));
     assert_eq!(chunk.rows.len(), 2);
-    assert_eq!(chunk.rows[0].kind, CompareRowKind::Changed);
+    assert_eq!(chunk.rows[0].kind, CompareSegmentKind::Modified);
+    assert_eq!(chunk.rows[0].text, "TWO");
+    let segments = viewer
+        .compare_segments(&opened.session_id, CompareAxis::Aligned, 0, 3)
+        .expect("segments");
+    assert_eq!(segments.axis, CompareAxis::Aligned);
+    assert_eq!(segments.segments.len(), 3);
+    let target = viewer
+        .find_compare_change(&opened.session_id, CompareAxis::Left, 0, true)
+        .expect("finds")
+        .expect("a change");
     assert_eq!(
-        viewer.find_compare_change(&opened.session_id, 0, true).expect("finds"),
-        Some(1)
+        (target.change, target.left_row, target.right_row, target.aligned_row),
+        (1, 1, 1, 1)
     );
     assert_eq!(
-        viewer.find_compare_change(&opened.session_id, 1, true).expect("finds"),
+        viewer
+            .find_compare_change(&opened.session_id, CompareAxis::Right, 1, true)
+            .expect("finds"),
         None
     );
 
@@ -98,7 +112,7 @@ fn two_text_files_open_as_a_text_compare_that_serves_rows_and_changes() {
 
     viewer.close_session(&opened.session_id).expect("closes");
     assert!(matches!(
-        viewer.compare_rows(&opened.session_id, 0, 1),
+        viewer.compare_lines(&opened.session_id, CompareSide::Left, 0, 1),
         Err(CompareError::SessionNotFound { .. })
     ));
 }
@@ -111,7 +125,7 @@ fn changing_the_view_relays_out_and_rediffs_only_for_the_ignore_options() {
     let right = write(&dir, "b.txt", body.replace("\r\n", "\n").as_bytes());
     let viewer = test_viewer();
     let opened = open_local(viewer, &request("", &left, "root", &right, "root")).expect("opens");
-    assert_eq!(opened.layout.as_ref().map(|l| l.changed_lines), Some(30));
+    assert_eq!(opened.layout.as_ref().map(|l| l.modified_lines), Some(30));
 
     let never = AtomicBool::new(false);
     let relaxed = viewer
@@ -125,7 +139,7 @@ fn changing_the_view_relays_out_and_rediffs_only_for_the_ignore_options() {
         )
         .expect("relays out");
     assert!(relaxed.identical);
-    assert_eq!(relaxed.total_rows, 1, "one fold");
+    assert_eq!((relaxed.left_rows, relaxed.aligned_rows), (1, 1), "one fold");
 
     let shown = viewer
         .set_compare_view(
@@ -138,10 +152,12 @@ fn changing_the_view_relays_out_and_rediffs_only_for_the_ignore_options() {
             &never,
         )
         .expect("relays out");
-    assert_eq!(shown.total_rows, 30);
-    let rows = viewer.compare_rows(&opened.session_id, 0, 100).expect("rows");
+    assert_eq!(shown.left_rows, 30);
+    let rows = viewer
+        .compare_lines(&opened.session_id, CompareSide::Left, 0, 100)
+        .expect("lines");
     assert_eq!(rows.rows.len(), 30);
-    assert!(rows.rows.iter().all(|row| row.kind == CompareRowKind::Equal));
+    assert!(rows.rows.iter().all(|row| row.kind == CompareSegmentKind::Equal));
 
     let cancelled = viewer.set_compare_view(&opened.session_id, view(), &AtomicBool::new(true));
     assert!(matches!(cancelled, Err(CompareError::Cancelled)), "got {cancelled:?}");
@@ -169,7 +185,7 @@ fn an_older_view_change_finishing_after_a_newer_one_does_not_overwrite_it() {
     let installed = viewer
         .set_compare_view_as(id, newer, shown, &never)
         .expect("the newest change installs");
-    assert_eq!(installed.total_rows, 30);
+    assert_eq!(installed.left_rows, 30);
     let late = viewer.set_compare_view_as(
         id,
         older,
@@ -181,7 +197,7 @@ fn an_older_view_change_finishing_after_a_newer_one_does_not_overwrite_it() {
     );
 
     assert!(matches!(late, Err(CompareError::Cancelled)), "got {late:?}");
-    let rows = viewer.compare_rows(id, 0, 100).expect("rows");
+    let rows = viewer.compare_lines(id, CompareSide::Left, 0, 100).expect("lines");
     assert_eq!(rows.rows.len(), 30, "the newer view's layout stays");
     viewer.close_session(id).expect("closes");
 }
@@ -204,13 +220,22 @@ fn a_binary_side_makes_an_auto_compare_a_byte_scan() {
     // A byte compare has no rows, changes, or layout to change.
     assert!(
         viewer
-            .compare_rows(&opened.session_id, 0, 10)
-            .expect("rows")
+            .compare_lines(&opened.session_id, CompareSide::Left, 0, 10)
+            .expect("lines")
             .rows
             .is_empty()
     );
+    assert!(
+        viewer
+            .compare_segments(&opened.session_id, CompareAxis::Left, 0, 10)
+            .expect("segments")
+            .segments
+            .is_empty()
+    );
     assert_eq!(
-        viewer.find_compare_change(&opened.session_id, 0, true).expect("finds"),
+        viewer
+            .find_compare_change(&opened.session_id, CompareAxis::Aligned, 0, true)
+            .expect("finds"),
         None
     );
     assert!(matches!(
@@ -447,7 +472,7 @@ fn a_side_on_a_share_reads_through_its_held_reader() {
     asked.right_path = file.to_string();
     let opened = open_local(test_viewer(), &asked).expect("opens");
     assert_eq!(opened.right.file_name, "notes.txt");
-    assert_eq!(opened.layout.expect("a layout").changed_lines, 1);
+    assert_eq!(opened.layout.expect("a layout").modified_lines, 1);
     test_viewer().close_session(&opened.session_id).expect("closes");
     test_volumes().unregister("compare-share");
 }
@@ -586,7 +611,7 @@ fn closing_the_compare_window_frees_both_pulled_temps() {
         "closing the window removed both temps"
     );
     assert!(matches!(
-        viewer.compare_rows(&opened.session_id, 0, 1),
+        viewer.compare_lines(&opened.session_id, CompareSide::Left, 0, 1),
         Err(CompareError::SessionNotFound { .. })
     ));
 }

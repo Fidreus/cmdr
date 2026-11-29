@@ -168,9 +168,9 @@
 >
     <CompareFileHeaders left={result.left} right={result.right} rightDigits={measures.digits.right} />
     <div class="body" bind:this={body}>
-        <!-- The rulers count each side's own rows, so a tick sits at its side's share of the file: near, not exact, here. -->
+        <!-- Both scrollbars drive the one scroller, so both carry the aligned rows' ruler: each tick sits at its block. -->
         <CompareScrollbar
-            ruler={layout.rulerLeft}
+            ruler={layout.rulerAligned}
             thumbTop={top / Math.max(1, total)}
             thumbSize={viewportRows / Math.max(1, total)}
             onSeek={seek}
@@ -189,7 +189,7 @@
             onSideways={scrollSideways}
         />
         <CompareScrollbar
-            ruler={layout.rulerRight}
+            ruler={layout.rulerAligned}
             thumbTop={top / Math.max(1, total)}
             thumbSize={viewportRows / Math.max(1, total)}
             onSeek={seek}

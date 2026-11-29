@@ -130,5 +130,3 @@ export function createCompareSegments(deps: { getSessionId: () => string }) {
     },
   }
 }
-
-export type CompareSegments = ReturnType<typeof createCompareSegments>

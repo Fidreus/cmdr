@@ -7,8 +7,8 @@ peak heap of a scattered-edit open dropped from ~250–310 MiB to ~170 MiB. Only
 anchor on, half the lines changed) still runs into the diff's 5 s deadline, as it did before. The mechanism lives in
 `crates/cmdr-viewer/DETAILS.md` § "Compare by content"; this note is the evidence.
 
-Scope: everything up to the op list (open, read, decode, keys, diff) and what a session keeps per side. The layout stage
-(`compare/layout.rs`, aligned rows) is timed for completeness only: the hunk-based wire model will replace it.
+Scope: everything up to the op list (open, read, decode, keys, diff) and what a session keeps per side, plus the segment
+layout, the slider, and the first page of marks that came with the v2 wire (§ "The segment layout").
 
 ## Where the time went
 
@@ -84,7 +84,8 @@ whole `open_compare_for_window`; the stages are timed apart from it, so they don
 | repetitive, 10% changed         |                 183 |    74 |           68 |   110 |          582 |   588 | 897 [863–954]       | **754** [746–784]       |
 | repetitive, 50% changed         |                 194 |    67 |           68 |   106 |        5,008 | 5,010 | 5,289 [5,281–5,305] | **5,208** [5,197–5,220] |
 
-The layout stage read 0–37 ms in every case, both builds.
+The layout stage read 0–37 ms in every case, both builds (the v1 aligned-rows layout; the segment layout below replaced
+it).
 
 Heap during the end-to-end open, MiB (identical in every round):
 
@@ -108,6 +109,28 @@ Heap during the end-to-end open, MiB (identical in every round):
 - **Earlier quiet runs** (load average ~2, same binary, not interleaved) read 239–277 ms end to end for 1% changed and
   ~326 ms for 10%.
 
+## The segment layout (v2 wire)
+
+The v2 wire (segments over each side's rows and the aligned rows, `crates/cmdr-viewer/DETAILS.md` § "Segments") replaced
+the aligned-rows layout and added two stages: the slider (git's indent heuristic, on every diff's ops) and lazy
+character marks. Measured on the same box and bench, 2026-11-29, one run of five medians at load average ~0.5, with two
+new columns: "slide" alone, and "first page", serving 1,000 rows of each side from the first change, marks included.
+
+| case                    | slide (ms) | layout (ms) | first page (ms) | end to end (ms) |
+| ----------------------- | ---------: | ----------: | --------------: | --------------: |
+| identical               |          1 |           0 |               0 |              94 |
+| 1% changed              |          8 |           1 |               1 |             385 |
+| 10% changed             |         23 |           5 |               1 |             405 |
+| 100% different          |          3 |           0 |              22 |             498 |
+| block moved             |          3 |           0 |               0 |             222 |
+| repetitive, 10% changed |         25 |           4 |               1 |             783 |
+
+- **The layout fell from 0–37 ms to 0–5 ms**: one 24-byte entry per segment instead of a run per stretch of rows, and no
+  per-line walk (a side's multi-row lines are counted once, at decode).
+- **The slider costs at most ~25 ms**, so end to end stayed where the table above has it; retained heap fell by 0–5 MiB.
+- **The first page is the only place marks cost anything**: 22 ms where every line is modified (pairing 64-line chunks
+  by similarity), about 1 ms elsewhere.
+
 ## What's left
 
 - **The deadline case is the deadline**: with no unique line and half the lines changed, Myers runs to the 5 s
@@ -118,4 +141,4 @@ Heap during the end-to-end open, MiB (identical in every round):
   with its likely partner on the other side before hashing it (most lines of a mostly-equal pair match their neighbour's
   offset), so only the changed lines touch the table.
 - **"100% different" spends ~280 ms in Myers** over one big gap (its only shared lines, blanks and braces, aren't
-  unique, so there's nothing to anchor on); its layout (~30 ms) goes away with the hunk model.
+  unique, so there's nothing to anchor on).

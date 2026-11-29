@@ -5,7 +5,9 @@ use crate::encoding::{DETECT_HEAD_BYTES, FileEncoding, decode_line, detect_from_
 use crate::source::OpenedFile;
 use crate::worker;
 
-use super::{CompareError, CompareSide, LineEnding, READ_CHUNK, TEXT_COMPARE_MAX_BYTES, TEXT_COMPARE_MAX_LINES};
+use super::{
+    CompareError, CompareSide, LineEnding, READ_CHUNK, SEGMENT_UTF16, TEXT_COMPARE_MAX_BYTES, TEXT_COMPARE_MAX_LINES,
+};
 
 // A decoded byte takes at most three UTF-8 bytes (U+FFFD, a Windows-1252 `€`, half a
 // UTF-16 unit), so a capped side's offsets always fit a `u32`.
@@ -18,6 +20,12 @@ pub(crate) struct TextSide {
     /// One `u32` a line (a line's break is read back from the text), so the 1,000,000-line
     /// cap holds 4 MB of lines, not the 12 MB of a start, an end, and an ending each.
     ends: Vec<u32>,
+    /// The lines that take more than one display row, ascending, with their rows: only a
+    /// line over [`SEGMENT_UTF16`] bytes can, so this is sparse (empty for most files).
+    multi_row: Vec<(u32, u32)>,
+    /// `multi_row`'s extra rows (its rows less one) summed before each entry, plus the
+    /// total, so the extra rows of any line range are two binary searches.
+    extra_before: Vec<u32>,
     pub encoding: FileEncoding,
 }
 
@@ -33,7 +41,64 @@ impl TextSide {
         if ends.last().map_or(0, |&end| end as usize) < bytes.len() {
             ends.push(bytes.len() as u32);
         }
-        Self { text, ends, encoding }
+        let mut side = Self {
+            text,
+            ends,
+            multi_row: Vec::new(),
+            extra_before: vec![0],
+            encoding,
+        };
+        side.count_multi_row();
+        side
+    }
+
+    /// Fills `multi_row` and `extra_before`: a walk over the line ends, and a UTF-16 count
+    /// of each line over [`SEGMENT_UTF16`] bytes (a byte is at most one unit, so no shorter
+    /// line can need a second row).
+    fn count_multi_row(&mut self) {
+        let mut start = 0u32;
+        let mut extra = 0u32;
+        for (index, &end) in self.ends.iter().enumerate() {
+            if (end - start) as usize > SEGMENT_UTF16 {
+                let rows = row_count(self.line(index));
+                if rows > 1 {
+                    self.multi_row.push((index as u32, rows));
+                    extra += rows - 1;
+                    self.extra_before.push(extra);
+                }
+            }
+            start = end;
+        }
+    }
+
+    /// The lines that take more than one display row, ascending, with their rows.
+    pub fn multi_row_lines(&self) -> &[(u32, u32)] {
+        &self.multi_row
+    }
+
+    /// Where `lines` sit in [`Self::multi_row_lines`]: the entries inside the range.
+    pub fn multi_row_within(&self, lines: std::ops::Range<u32>) -> std::ops::Range<usize> {
+        let at = |line: u32| self.multi_row.partition_point(|&(l, _)| l < line);
+        at(lines.start)..at(lines.end)
+    }
+
+    /// The display rows of `lines`.
+    pub fn rows_of(&self, lines: std::ops::Range<u32>) -> u32 {
+        let within = self.multi_row_within(lines.clone());
+        lines.end - lines.start + self.extra_before[within.end] - self.extra_before[within.start]
+    }
+
+    /// The extra rows (rows less one) of `multi_row` entries before entry `index`.
+    pub fn extra_before(&self, index: usize) -> u32 {
+        self.extra_before[index]
+    }
+
+    /// The display rows of line `line`.
+    pub fn line_rows(&self, line: u32) -> u32 {
+        match self.multi_row.binary_search_by_key(&line, |&(l, _)| l) {
+            Ok(index) => self.multi_row[index].1,
+            Err(_) => 1,
+        }
     }
 
     pub fn len(&self) -> usize {
@@ -183,4 +248,50 @@ fn read_whole(
     }
     bytes.truncate(filled);
     Ok(bytes)
+}
+
+/// One display row's slice of a line: its bytes, and its UTF-16 units.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct RowPiece {
+    pub byte_start: usize,
+    pub byte_end: usize,
+    pub utf16_start: usize,
+    pub utf16_end: usize,
+}
+
+/// How many display rows `text` takes.
+pub(crate) fn row_count(text: &str) -> u32 {
+    // A UTF-8 byte is at most one UTF-16 unit, so a short line needs no walk.
+    if text.len() <= SEGMENT_UTF16 {
+        return 1;
+    }
+    row_pieces(text).len() as u32
+}
+
+/// `text` cut into rows of at most [`SEGMENT_UTF16`] units, never inside a surrogate pair.
+/// An empty line is one empty row.
+pub(crate) fn row_pieces(text: &str) -> Vec<RowPiece> {
+    let mut out = Vec::new();
+    let mut current = RowPiece {
+        byte_start: 0,
+        byte_end: 0,
+        utf16_start: 0,
+        utf16_end: 0,
+    };
+    for (byte, ch) in text.char_indices() {
+        let units = ch.len_utf16();
+        if current.utf16_end - current.utf16_start + units > SEGMENT_UTF16 {
+            out.push(current);
+            current = RowPiece {
+                byte_start: byte,
+                byte_end: byte,
+                utf16_start: current.utf16_end,
+                utf16_end: current.utf16_end,
+            };
+        }
+        current.byte_end = byte + ch.len_utf8();
+        current.utf16_end += units;
+    }
+    out.push(current);
+    out
 }

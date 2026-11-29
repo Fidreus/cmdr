@@ -21,10 +21,11 @@ use super::bytes::byte_verdict;
 use super::diff::{LineKeyOptions, Op, diff_lines};
 use super::layout::Layout;
 use super::open::{OpenedSide, open_side};
+use super::serve::{MarksCache, Serve};
 use super::text::{ReadSide, TextSide, check_size, decode_pair, read_bytes};
 use super::{
-    COMPARE_BYTES_MAX, CompareError, CompareFileInfo, CompareKind, CompareLayout, CompareMode, CompareOpenResult,
-    CompareProgress, CompareRowsChunk, CompareSide, CompareView,
+    COMPARE_BYTES_MAX, CompareAxis, CompareChangeTarget, CompareError, CompareFileInfo, CompareKind, CompareLayout,
+    CompareLinesChunk, CompareMode, CompareOpenResult, CompareProgress, CompareSegmentsChunk, CompareSide, CompareView,
 };
 
 /// What the compare window asked to open.
@@ -122,6 +123,19 @@ struct TextState {
     view: CompareView,
     ops: Arc<Vec<Op>>,
     layout: Layout,
+    /// The character marks served so far for this layout's modified blocks.
+    marks: Mutex<MarksCache>,
+}
+
+impl TextState {
+    fn new(view: CompareView, ops: Arc<Vec<Op>>, layout: Layout) -> Self {
+        Self {
+            view,
+            ops,
+            layout,
+            marks: Mutex::new(MarksCache::default()),
+        }
+    }
 }
 
 /// A view change's place in line, taken when it starts (`Viewer::compare_view_ticket`).
@@ -229,22 +243,52 @@ impl Viewer {
         open_side(self, path, volume_id, open).map_err(|error| CompareError::Side { side, error })
     }
 
-    /// Up to `count` display rows from `from_row`. A byte compare has none.
-    pub fn compare_rows(&self, session_id: &str, from_row: u32, count: u32) -> Result<CompareRowsChunk, CompareError> {
+    /// Up to `count` of `side`'s display rows from `from_row` (fewer past the row or text
+    /// budget, none past the end). A byte compare has none.
+    pub fn compare_lines(
+        &self,
+        session_id: &str,
+        side: CompareSide,
+        from_row: u32,
+        count: u32,
+    ) -> Result<CompareLinesChunk, CompareError> {
         let session = self.0.compares.get(session_id)?;
         let rows = match &session.text {
             Some(text) => {
                 let state = text.state();
-                state
-                    .layout
-                    .rows(&text.left, &text.right, from_row, count, state.view.ignore_whitespace)
+                Serve {
+                    sides: [&text.left, &text.right],
+                    layout: &state.layout,
+                    marks: &state.marks,
+                    ignore_whitespace: state.view.ignore_whitespace,
+                }
+                .lines(side, from_row, count)
             }
             None => Vec::new(),
         };
-        Ok(CompareRowsChunk {
+        Ok(CompareLinesChunk {
+            side,
             first_row: from_row,
             rows,
         })
+    }
+
+    /// The segments overlapping rows `[from_row, to_row)` on `axis`, with one either side
+    /// (`Layout::segments`). A byte compare has none.
+    pub fn compare_segments(
+        &self,
+        session_id: &str,
+        axis: CompareAxis,
+        from_row: u32,
+        to_row: u32,
+    ) -> Result<CompareSegmentsChunk, CompareError> {
+        let session = self.0.compares.get(session_id)?;
+        let segments = session
+            .text
+            .as_ref()
+            .map(|text| text.state().layout.segments(axis, from_row, to_row))
+            .unwrap_or_default();
+        Ok(CompareSegmentsChunk { axis, segments })
     }
 
     /// Lays a text compare out again for `view`, diffing again only when an `ignore_*`
@@ -298,7 +342,7 @@ impl Viewer {
         if stopped() {
             return Err(CompareError::Cancelled);
         }
-        *state = Arc::new(TextState { view, ops, layout });
+        *state = Arc::new(TextState::new(view, ops, layout));
         Ok(summary)
     }
 
@@ -322,19 +366,20 @@ impl Viewer {
         Ok(buf)
     }
 
-    /// The first row of the next change block after `from_row` (or the nearest before it),
-    /// `None` at either end. A byte compare has none.
+    /// The next change block whose start on `axis` is strictly after `from_row` (or the
+    /// nearest strictly before it), `None` at either end. A byte compare has none.
     pub fn find_compare_change(
         &self,
         session_id: &str,
+        axis: CompareAxis,
         from_row: u32,
         forward: bool,
-    ) -> Result<Option<u32>, CompareError> {
+    ) -> Result<Option<CompareChangeTarget>, CompareError> {
         let session = self.0.compares.get(session_id)?;
         Ok(session
             .text
             .as_ref()
-            .and_then(|text| text.state().layout.find_change(from_row, forward)))
+            .and_then(|text| text.state().layout.find_change(axis, from_row, forward)))
     }
 
     /// Frees the compare `session_id`, if it is one: a re-layout still running stops, and
@@ -431,11 +476,7 @@ fn text_compare(
         text: Some(TextCompare {
             left: left_text,
             right: right_text,
-            state: Mutex::new(Arc::new(TextState {
-                view: view.clone(),
-                ops,
-                layout,
-            })),
+            state: Mutex::new(Arc::new(TextState::new(view.clone(), ops, layout))),
             newest_view: AtomicU64::new(0),
         }),
     };

@@ -253,9 +253,10 @@ pub fn get_restricted_window_shortcuts(app: AppHandle) -> std::collections::BTre
 /// `src/lib/settings/restricted-persistable-settings.ts`, whose test parses
 /// [`Self::setting_id`] below, so keep its arms one `Self::X => "id"` each.
 ///
-/// ❌ A setting belongs here ONLY when the viewer itself has a control that
-/// writes it: `W` for word wrap, the banner's "Never show this warning again"
-/// button for the binary warning. A setting the viewer only READS goes in
+/// ❌ A setting belongs here ONLY when a restricted window itself has a control
+/// that writes it: `W` for word wrap, the banner's "Never show this warning again"
+/// button for the binary warning, the compare window's "Align changes" toggle. A
+/// setting the viewer only READS goes in
 /// [`crate::settings::RestrictedWindowSettings`] and stops there, the way
 /// `viewer.showTextCursor` and every `appearance.*` one do — adding it here to
 /// "complete the pattern" hands the app's highest-risk webview a write it has no
@@ -265,6 +266,7 @@ pub fn get_restricted_window_shortcuts(app: AppHandle) -> std::collections::BTre
 pub enum RestrictedWindowPersistableSetting {
     ViewerWordWrap,
     FileViewerSuppressBinaryWarning,
+    CompareAlignChanges,
 }
 
 impl RestrictedWindowPersistableSetting {
@@ -273,6 +275,7 @@ impl RestrictedWindowPersistableSetting {
         match self {
             Self::ViewerWordWrap => "viewer.wordWrap",
             Self::FileViewerSuppressBinaryWarning => "fileViewer.suppressBinaryWarning",
+            Self::CompareAlignChanges => "compare.alignChanges",
         }
     }
 }

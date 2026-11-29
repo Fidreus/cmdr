@@ -14,8 +14,8 @@ use tokio::time::Duration;
 
 use super::file_viewer::{PULL_STALL_LIMIT, VIEWER_TIMEOUT};
 use crate::file_viewer::compare::{
-    CompareError, CompareLayout, CompareMode, CompareOpenResult, CompareOpenWatch, CompareProgress, CompareRequest,
-    CompareRowsChunk, CompareSide, CompareView,
+    CompareAxis, CompareChangeTarget, CompareError, CompareLayout, CompareLinesChunk, CompareMode, CompareOpenResult,
+    CompareOpenWatch, CompareProgress, CompareRequest, CompareSegmentsChunk, CompareSide, CompareView,
 };
 use crate::file_viewer::{self, AbandonReason, CompareOpenProgress, PendingOpen, ViewerError};
 use cmdr_fs::deadline::{StallWatch, blocking_typed_result_until_stalled, blocking_typed_result_with_timeout};
@@ -133,15 +133,40 @@ impl<F: FnMut(CompareProgress)> StallWatch<CompareError> for CompareStallWatch<F
     }
 }
 
-/// A window of aligned display rows.
+/// A window of one side's display rows.
+// At most 1,000 rows or 4 MiB of text; a short answer is normal and the window walks on.
 #[tauri::command]
 #[specta::specta]
-pub async fn compare_get_rows(session_id: String, from_row: u32, count: u32) -> Result<CompareRowsChunk, CompareError> {
+pub async fn compare_get_lines(
+    session_id: String,
+    side: CompareSide,
+    from_row: u32,
+    count: u32,
+) -> Result<CompareLinesChunk, CompareError> {
     blocking_typed_result_with_timeout(
         VIEWER_TIMEOUT,
         || CompareError::TimedOut,
         join_failed,
-        move || file_viewer::app_viewer().compare_rows(&session_id, from_row, count),
+        move || file_viewer::app_viewer().compare_lines(&session_id, side, from_row, count),
+    )
+    .await
+}
+
+/// The segments overlapping a window of rows on `axis`.
+// Binary searches over the layout; the window is capped at 10,000 rows.
+#[tauri::command]
+#[specta::specta]
+pub async fn compare_get_segments(
+    session_id: String,
+    axis: CompareAxis,
+    from_row: u32,
+    to_row: u32,
+) -> Result<CompareSegmentsChunk, CompareError> {
+    blocking_typed_result_with_timeout(
+        VIEWER_TIMEOUT,
+        || CompareError::TimedOut,
+        join_failed,
+        move || file_viewer::app_viewer().compare_segments(&session_id, axis, from_row, to_row),
     )
     .await
 }
@@ -196,12 +221,17 @@ pub async fn compare_get_bytes(
     .await
 }
 
-/// The first row of the next (or previous) change block from `fromRow`, if any.
+/// The next (or previous) change block whose start on `axis` is strictly after (or before) `fromRow`.
 // A binary search over the layout, no I/O, so it answers inline.
 #[tauri::command]
 #[specta::specta]
-pub fn compare_find_change(session_id: String, from_row: u32, forward: bool) -> Result<Option<u32>, CompareError> {
-    file_viewer::app_viewer().find_compare_change(&session_id, from_row, forward)
+pub fn compare_find_change(
+    session_id: String,
+    axis: CompareAxis,
+    from_row: u32,
+    forward: bool,
+) -> Result<Option<CompareChangeTarget>, CompareError> {
+    file_viewer::app_viewer().find_compare_change(&session_id, axis, from_row, forward)
 }
 
 // Closes a compare and frees both sides (their temps included). The window's

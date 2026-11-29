@@ -21,7 +21,7 @@ use serde_json::Value;
 
 #[cfg(not(target_family = "wasm"))]
 use super::compare::{
-    CompareError, CompareMode, CompareOpenWatch, CompareProgress, CompareRequest, CompareSide, CompareView,
+    CompareAxis, CompareError, CompareMode, CompareOpenWatch, CompareProgress, CompareRequest, CompareSide, CompareView,
 };
 use super::encoding::FileEncoding;
 use super::media_volume::{MediaLoad, MediaLoadStage};
@@ -443,13 +443,31 @@ fn a_text_compare_opens_and_serves_rows_in_these_shapes() {
         .expect("opens");
     pin(
         &opened,
-        r##"{"sessionId":"<masked>","kind":"text","left":{"fileName":"left.txt","totalBytes":28,"encoding":"utf8"},"right":{"fileName":"right.txt","totalBytes":22,"encoding":"utf8"},"layout":{"totalRows":4,"identical":false,"changes":1,"addedLines":0,"removedLines":1,"changedLines":2,"ruler":["changed","changed","removed",null]},"bytes":null}"##,
+        r##"{"sessionId":"<masked>","kind":"text","left":{"fileName":"left.txt","totalBytes":28,"encoding":"utf8"},"right":{"fileName":"right.txt","totalBytes":22,"encoding":"utf8"},"layout":{"leftRows":4,"rightRows":3,"alignedRows":4,"identical":false,"changes":1,"insertedLines":0,"deletedLines":0,"modifiedLines":3,"rulerLeft":["modified","modified","modified",null],"rulerRight":["modified","modified",null],"rulerAligned":["modified","modified","modified",null]},"bytes":null}"##,
     );
-    let rows = viewer().compare_rows(&opened.session_id, 0, 10).expect("rows");
+    let id = &opened.session_id;
     pin(
-        &rows,
-        r##"{"firstRow":0,"rows":[{"kind":"changed","left":{"lineNumber":0,"text":"same","inline":[],"continues":false,"eol":"crLf"},"right":{"lineNumber":0,"text":"same","inline":[],"continues":false,"eol":"lf"},"fold":null},{"kind":"changed","left":{"lineNumber":1,"text":"old 😀 word","inline":[{"start":0,"len":3}],"continues":false,"eol":"lf"},"right":{"lineNumber":1,"text":"new 😀 word","inline":[{"start":0,"len":3}],"continues":false,"eol":"lf"},"fold":null},{"kind":"removed","left":{"lineNumber":2,"text":"gone","inline":[],"continues":false,"eol":"lf"},"right":null,"fold":null},{"kind":"equal","left":{"lineNumber":3,"text":"end","inline":[],"continues":false,"eol":"none"},"right":{"lineNumber":2,"text":"end","inline":[],"continues":false,"eol":"none"},"fold":null}]}"##,
+        viewer().compare_lines(id, CompareSide::Left, 0, 10).expect("lines"),
+        r##"{"side":"left","firstRow":0,"rows":[{"kind":"modified","lineNumber":1,"text":"same","inline":[],"continues":false,"eol":"crLf","fold":null},{"kind":"modified","lineNumber":2,"text":"old 😀 word","inline":[{"start":0,"len":3}],"continues":false,"eol":"lf","fold":null},{"kind":"modified","lineNumber":3,"text":"gone","inline":[{"start":0,"len":4}],"continues":false,"eol":"lf","fold":null},{"kind":"equal","lineNumber":4,"text":"end","inline":[],"continues":false,"eol":"none","fold":null}]}"##,
     );
+    pin(
+        viewer().compare_lines(id, CompareSide::Right, 0, 10).expect("lines"),
+        r##"{"side":"right","firstRow":0,"rows":[{"kind":"modified","lineNumber":1,"text":"same","inline":[],"continues":false,"eol":"lf","fold":null},{"kind":"modified","lineNumber":2,"text":"new 😀 word","inline":[{"start":0,"len":3}],"continues":false,"eol":"lf","fold":null},{"kind":"equal","lineNumber":3,"text":"end","inline":[],"continues":false,"eol":"none","fold":null}]}"##,
+    );
+    pin(
+        viewer()
+            .compare_segments(id, CompareAxis::Aligned, 0, 10)
+            .expect("segments"),
+        r##"{"axis":"aligned","segments":[{"kind":"modified","left":{"start":0,"end":3},"right":{"start":0,"end":2},"aligned":{"start":0,"end":3},"change":1,"fold":null},{"kind":"equal","left":{"start":3,"end":4},"right":{"start":2,"end":3},"aligned":{"start":3,"end":4},"change":null,"fold":null}]}"##,
+    );
+    pin(
+        viewer()
+            .find_compare_change(id, CompareAxis::Aligned, 3, false)
+            .expect("finds"),
+        r##"{"change":1,"leftRow":0,"rightRow":0,"alignedRow":0}"##,
+    );
+    let axis: CompareAxis = serde_json::from_str(r#""aligned""#).expect("the window's axis deserializes");
+    assert_eq!(axis, CompareAxis::Aligned);
     let view: CompareView = serde_json::from_str(
         r#"{"ignoreWhitespace":true,"ignoreLineEndings":true,"showAll":true,"expandedFolds":[4]}"#,
     )
@@ -459,7 +477,7 @@ fn a_text_compare_opens_and_serves_rows_in_these_shapes() {
         .expect("relays out");
     pin(
         &layout,
-        r##"{"totalRows":4,"identical":false,"changes":1,"addedLines":0,"removedLines":1,"changedLines":1,"ruler":[null,"changed","removed",null]}"##,
+        r##"{"leftRows":4,"rightRows":3,"alignedRows":4,"identical":false,"changes":1,"insertedLines":0,"deletedLines":0,"modifiedLines":2,"rulerLeft":[null,"modified","modified",null],"rulerRight":[null,"modified",null],"rulerAligned":[null,"modified","modified",null]}"##,
     );
     viewer().close_session(&opened.session_id).expect("close");
 }
@@ -494,8 +512,16 @@ fn a_byte_compare_and_a_fold_cross_in_these_shapes() {
         )
         .expect("opens");
     pin(
-        viewer().compare_rows(&opened.session_id, 0, 1).expect("rows"),
-        r##"{"firstRow":0,"rows":[{"kind":"fold","left":null,"right":null,"fold":{"foldId":0,"hiddenLines":8}}]}"##,
+        viewer()
+            .compare_lines(&opened.session_id, CompareSide::Left, 0, 1)
+            .expect("lines"),
+        r##"{"side":"left","firstRow":0,"rows":[{"kind":"fold","lineNumber":null,"text":"","inline":[],"continues":false,"eol":null,"fold":{"foldId":0,"hiddenLines":8}}]}"##,
+    );
+    pin(
+        viewer()
+            .compare_segments(&opened.session_id, CompareAxis::Left, 0, 1)
+            .expect("segments"),
+        r##"{"axis":"left","segments":[{"kind":"fold","left":{"start":0,"end":1},"right":{"start":0,"end":1},"aligned":{"start":0,"end":1},"change":null,"fold":{"foldId":0,"hiddenLines":8}},{"kind":"equal","left":{"start":1,"end":4},"right":{"start":1,"end":4},"aligned":{"start":1,"end":4},"change":null,"fold":null}]}"##,
     );
     viewer().close_session(&opened.session_id).expect("close");
 }

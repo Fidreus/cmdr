@@ -1,7 +1,19 @@
-//! The changed words of one changed pair, as UTF-16 ranges into each line.
+//! The changed characters and words of one pair of lines, as UTF-16 ranges into each.
 //!
 //! Computed when rows are served, never at layout: a page of rows diffs at most a page
 //! of pairs, each under [`INLINE_DEADLINE`].
+//!
+//! [`pair_marks`] is what a `Modified` row carries, with one rule the window relies on: a
+//! line's marks are EMPTY only when it differs from its partner in nothing but its line
+//! ending (the window then shows the ending as a tag). So whitespace is ignored in the
+//! marks (a re-indented line doesn't light up), unless whitespace is ALL that changed and
+//! "Ignore whitespace" is off, when the whitespace runs are marked; and a line that still
+//! differs with nothing to mark (a pure insertion on the other side, or whitespace the view
+//! ignores) carries one empty range at its start. An unpaired line is marked whole
+//! ([`unpaired_marks`]).
+//!
+//! A replaced word whose two spellings share a head or a tail (`value1` → `value2`) marks
+//! only the characters between them.
 //!
 //! Tokens are our own: a run of letters and digits is one word, a run of whitespace is
 //! one token, and every other character stands alone. Han, kana, and the other scripts
@@ -36,6 +48,34 @@ impl Token<'_> {
     fn is_whitespace(&self) -> bool {
         self.text.chars().all(char::is_whitespace)
     }
+
+    fn is_word(&self) -> bool {
+        self.text.chars().all(|ch| class_of(ch) == Class::Word)
+    }
+}
+
+/// A `Modified` row's marks for a pair of lines (see the module docs). `ignore_whitespace`
+/// is the view's option.
+pub(crate) fn pair_marks(left: &str, right: &str, ignore_whitespace: bool) -> InlineMarks {
+    let mut marks = inline_marks(left, right, true);
+    if marks.left.is_empty() && marks.right.is_empty() && left != right && !ignore_whitespace {
+        marks = inline_marks(left, right, false);
+    }
+    if left != right {
+        for side in [&mut marks.left, &mut marks.right] {
+            if side.is_empty() {
+                side.push(InlineRange { start: 0, len: 0 });
+            }
+        }
+    }
+    marks
+}
+
+/// The marks of a `Modified` line facing no line: the whole line, or for an empty line one
+/// empty range (so it still reads as changed, not as a line-ending difference).
+pub(crate) fn unpaired_marks(text: &str) -> Vec<InlineRange> {
+    let units = text.encode_utf16().count() as u32;
+    vec![InlineRange { start: 0, len: units }]
 }
 
 /// Marks what changed between `left` and `right`. `ignore_whitespace` leaves changed
@@ -81,12 +121,44 @@ pub(crate) fn inline_marks(left: &str, right: &str, ignore_whitespace: bool) -> 
                 right,
                 right_len,
             } => {
-                marks.left(&left_tokens[left..left + left_len], ignore_whitespace);
-                marks.right(&right_tokens[right..right + right_len], ignore_whitespace);
+                let (l, r) = (
+                    &left_tokens[left..left + left_len],
+                    &right_tokens[right..right + right_len],
+                );
+                match (l, r) {
+                    ([a], [b]) if a.is_word() && b.is_word() => marks.refined(a, b),
+                    _ => {
+                        marks.left(l, ignore_whitespace);
+                        marks.right(r, ignore_whitespace);
+                    }
+                }
             }
         }
     }
     marks.0
+}
+
+/// How many UTF-16 units `a` and `b` share at their heads and then at their tails (never
+/// overlapping, never splitting a character).
+fn shared_ends(a: &str, b: &str) -> (u32, u32) {
+    let mut head = 0u32;
+    let mut head_chars = 0usize;
+    for (x, y) in a.chars().zip(b.chars()) {
+        if x != y {
+            break;
+        }
+        head += x.len_utf16() as u32;
+        head_chars += 1;
+    }
+    let (a_rest, b_rest) = (a.chars().count() - head_chars, b.chars().count() - head_chars);
+    let mut tail = 0u32;
+    for (x, y) in a.chars().rev().zip(b.chars().rev()).take(a_rest.min(b_rest)) {
+        if x != y {
+            break;
+        }
+        tail += x.len_utf16() as u32;
+    }
+    (head, tail)
 }
 
 fn units_of(tokens: &[Token<'_>]) -> u32 {
@@ -112,6 +184,24 @@ impl Marker {
     fn right(&mut self, tokens: &[Token<'_>], ignore_whitespace: bool) {
         mark(&mut self.0.right, tokens, ignore_whitespace);
     }
+
+    /// One word replaced by another: only what lies between their shared head and tail.
+    fn refined(&mut self, a: &Token<'_>, b: &Token<'_>) {
+        let (head, tail) = shared_ends(a.text, b.text);
+        push_range(&mut self.0.left, a.start + head, a.units - head - tail);
+        push_range(&mut self.0.right, b.start + head, b.units - head - tail);
+    }
+}
+
+/// Adds `[start, start + len)`, merged into the last range when they touch.
+fn push_range(ranges: &mut Vec<InlineRange>, start: u32, len: u32) {
+    if len == 0 {
+        return;
+    }
+    match ranges.last_mut() {
+        Some(last) if last.start + last.len == start => last.len += len,
+        _ => ranges.push(InlineRange { start, len }),
+    }
 }
 
 fn mark(ranges: &mut Vec<InlineRange>, tokens: &[Token<'_>], ignore_whitespace: bool) {
@@ -119,13 +209,7 @@ fn mark(ranges: &mut Vec<InlineRange>, tokens: &[Token<'_>], ignore_whitespace: 
         if ignore_whitespace && token.is_whitespace() {
             continue;
         }
-        match ranges.last_mut() {
-            Some(last) if last.start + last.len == token.start => last.len += token.units,
-            _ => ranges.push(InlineRange {
-                start: token.start,
-                len: token.units,
-            }),
-        }
+        push_range(ranges, token.start, token.units);
     }
 }
 

@@ -31,6 +31,6 @@ scroller, fillers). Pure math: `compare-sync.ts`, `compare-ribbons.ts`, `compare
 - **Jumps run one at a time** (latest queued press wins), from the last target or, after a hand scroll, the top row.
 - **Keys are registry commands** in the `Compare window` scope (`compare-keyboard.ts`), ❌ never raw key matching.
 - **Each pane's top bar IS the title bar** (`data-tauri-drag-region`, `--titlebar-height`, a 72 px overlay gutter).
-- **"Align changes" persists only once Rust allowlists it** for restricted windows (`compare-layout-pref.ts`).
+- **"Align changes" persists through the restricted-window allowlist** (`compare-layout-pref.ts`), ❌ never the store.
 - **Close the session on teardown** (`compareClose` in `onDestroy`); the backend also closes it on `Destroyed` for
   `compare-*` labels (`app_lifecycle.rs`).

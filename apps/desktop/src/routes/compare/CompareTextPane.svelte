@@ -104,6 +104,7 @@
             modifiedLines: 0,
             rulerLeft: [],
             rulerRight: [],
+            rulerAligned: [],
         }
     }
 

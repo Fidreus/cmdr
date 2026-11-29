@@ -8,7 +8,9 @@ use std::path::Path;
 use std::sync::Arc;
 
 use super::app_viewer as viewer;
-use super::compare::{CompareKind, CompareMode, CompareOpenWatch, CompareRequest, CompareRowKind, CompareView};
+use super::compare::{
+    CompareKind, CompareMode, CompareOpenWatch, CompareRequest, CompareSegmentKind, CompareSide, CompareView,
+};
 use super::materialize::init_materialize_dir;
 use super::pending_open::PendingOpen;
 
@@ -79,8 +81,10 @@ fn two_entries_of_one_zip_compare_and_closing_the_window_frees_both_temps() {
         ("old.txt", "new.txt")
     );
     assert_eq!(temps_in(&extract), 2, "each side holds its own temp");
-    let rows = viewer().compare_rows(&opened.session_id, 0, 10).expect("rows");
-    assert_eq!(rows.rows[1].kind, CompareRowKind::Changed);
+    let rows = viewer()
+        .compare_lines(&opened.session_id, CompareSide::Left, 0, 10)
+        .expect("lines");
+    assert_eq!(rows.rows[1].kind, CompareSegmentKind::Modified);
 
     // The titlebar close: the window's `Destroyed` handler frees it by label.
     viewer().close_session_for_window("compare-zip-test");

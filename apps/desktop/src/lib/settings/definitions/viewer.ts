@@ -5,13 +5,6 @@
 
 import type { SettingDefinitionSource } from '../types'
 
-/**
- * Whether the compare window opens in the aligned layout ("Align changes") rather than the
- * connected one. The single source of the default: the registry entry below and the compare
- * window's fallback both read it.
- */
-export const COMPARE_ALIGN_CHANGES_DEFAULT = false
-
 export const viewerSettings: SettingDefinitionSource[] = [
   // ========================================================================
   // Viewer
@@ -48,7 +41,8 @@ export const viewerSettings: SettingDefinitionSource[] = [
     descriptionKey: 'settings.compare.alignChanges.description',
     keywordsKey: 'settings.compare.alignChanges.keywords',
     type: 'boolean',
-    default: COMPARE_ALIGN_CHANGES_DEFAULT,
+    // Off: the compare window opens in the connected (IntelliJ-style) layout.
+    default: false,
     component: 'switch',
   },
 ]

@@ -738,9 +738,9 @@ A separate integration-test binary in the app crate made exactly that mistake an
 
 ## Compare by content
 
-Two files side by side (#1135), aligned line by line with the changed words marked, or scanned byte for byte when either
-is binary. Native only (`#[cfg(not(target_family = "wasm"))]`): a desktop window, no browser host. The wire is
-`compare/types.rs`; the app's commands are `apps/desktop/src-tauri/src/commands/file_compare.rs`.
+Two files side by side (#1135), tied together block by block with the changed characters marked, or scanned byte for
+byte when either is binary. Native only (`#[cfg(not(target_family = "wasm"))]`): a desktop window, no browser host. The
+wire is `compare/types.rs`; the app's commands are `apps/desktop/src-tauri/src/commands/file_compare.rs`.
 
 - `open.rs`: one side, opened in a text session's order minus the media and Markdown turns: the volume's held reader
   (SMB through smb2, no temp, no cap), else the host's pull into a bounded temp, else the local file. Errors are the
@@ -759,16 +759,20 @@ is binary. Native only (`#[cfg(not(target_family = "wasm"))]`): a desktop window
   Patience anchors are ids once on each side, found by counting into arrays and taking the longest increasing
   subsequence; each gap between anchors goes to `similar`'s Myers through the compacting hook its own patience uses,
   under a 5 s deadline read through `cmdr_fs::rt`. Timings at the caps: `docs/notes/performance/compare-diff-speed.md`.
-- `layout.rs`: ops to rows. A replace pairs 1:1 as `Changed`, the rest `Removed` / `Added` against a filler; adjacent
-  removed + added runs merge into a replace first. An unchanged run longer than `2 * 3 + 1` lines folds to one row,
-  keeping three context lines next to each change (none before line 0 or after the last line). A line over 20,000 UTF-16
-  units continues on more rows, never splitting a surrogate pair, and its pair takes as many rows (fillers on the
-  shorter side). Held as RUNS (single-row lines of one kind share a run; each multi-row line is its own), with each
-  run's first row, so `rows(from, count)` is a binary search, and change blocks' first rows for `find_change` (no wrap).
-  One rows call answers at most 1,000 rows or 4 MiB of text (at least one row); the window asks again from where it
-  stopped. The ruler is at most 512 buckets, `Changed` over `Removed` / `Added`.
-- `inline.rs`: a changed pair's word marks, computed when rows are served (a 20 ms deadline each). Tokens are ours:
-  letter-and-digit runs, whitespace runs, and every other character alone, CJK one character per token.
+- `slider.rs`: git's `--indent-heuristic`, ported from xdiff's `xdl_change_compact` with its constants: each block of
+  inserted or deleted lines slides as far as it can, goes opposite a change on the other side if it can, and otherwise
+  takes the place whose two edges score best (blank lines and outdented lines win). Runs on every diff's ops, each side
+  in turn; O(n). Ops that don't describe the sides come back unchanged.
+- `layout.rs`: ops to SEGMENTS over three row axes (below).
+- `serve.rs`: one side's display rows for `compare_get_lines` (at most 1,000 rows or 4 MiB of text, at least one row;
+  empty past the end), with a `Modified` row's marks, cached per block for the layout's life.
+- `pairing.rs`: which lines of a modified block face each other. Lines become bigram multisets (whitespace dropped),
+  pairs score their Dice coefficient, and an order-keeping alignment takes the best total, leaving a line unpaired below
+  0.3. A block is cut into 64-line chunks, the same count per side at proportional places, each paired alone (50 ms
+  deadline, then by index), so a line's chunk is arithmetic and the two sides, fetched apart, agree.
+- `inline.rs`: a pair's marks, in UTF-16 units: word tokens (letter-and-digit runs, whitespace runs, every other
+  character alone, CJK one character per token), a replaced word narrowed to the characters between its shared head and
+  tail. Whitespace is ignored in the marks unless it's all that changed and "Ignore whitespace" is off.
 - `bytes.rs`: `first_difference`, the reusable scan (#778, #871), and the verdict, which scans the common prefix even
   when the sizes already differ.
 - `session.rs`: `CompareSession` (both `OpenedSide`s, each holding its temp) in the viewer state's `compares`, the
@@ -791,12 +795,8 @@ only in the head or tail can then anchor in the middle, where it really is once 
 **Decision**: fold ids are the first left line a fold hides. **Why**: unique, stable while the diff is, and a fold next
 to an unchanged region keeps its id when an `ignore_*` toggle re-diffs elsewhere.
 
-**Decision**: a changed pair sharing under 30% of its UTF-16 units is marked as one range over each whole line. **Why**:
-word marks scattered over a mostly new line are noise, and an explicit range keeps "no marks" meaning "the texts are
-equal" (a pair that differs only in its line ending).
-
-**Decision**: a view change swaps the layout whole (`Mutex<Arc<TextState>>`). **Why**: a rows read never waits on a
-re-layout, and a re-layout reuses the diff unless an `ignore_*` option changed.
+**Decision**: a view change swaps the layout whole (`Mutex<Arc<TextState>>`, the marks cache with it). **Why**: a rows
+read never waits on a re-layout, and a re-layout reuses the diff unless an `ignore_*` option changed.
 
 **Decision**: only the newest view change to START installs its layout. Each takes a ticket from the session's counter
 (`newest_view`) as it starts; an older one still computing sees it was overtaken, stops, and answers `Cancelled`, and
@@ -807,6 +807,50 @@ now what the session holds, which the window relies on (`apps/desktop/src/routes
 Residual: the ticket is taken when the blocking job starts, so two calls dispatched within the same instant could start
 in either order, and a change that installs in the instant its 30 s deadline fires still reads `TimedOut`. Neither is
 reachable at human click speed.
+
+### Segments
+
+Each side is its own list of display rows: one per line, more for a line over 20,000 UTF-16 units (continuation rows,
+never splitting a surrogate pair; `TextSide` counts them once, at decode), and ONE row for a folded unchanged stretch.
+No fillers. Segments partition both sides' rows in file order, and each takes `max(left rows, right rows)` rows of the
+third axis, the aligned rows the "Align changes" view scrolls (a fold takes one):
+
+- A run of ops that isn't equal is ONE change block: `Inserted` (its empty left range is the insertion point),
+  `Deleted`, or `Modified` (line counts may differ). Blocks number 1, 2, … in file order.
+- An unchanged run longer than `2 * 3 + 1` lines folds to one row on every axis, keeping three context lines next to
+  each change (none before the first line or after the last), unless the view shows all lines or expanded it (by id).
+- The rest is `Equal`, cut around any line whose two sides take different row counts ("Ignore whitespace" can match a
+  one-row line with a two-row one), so rows map 1:1 inside every equal segment.
+
+Held as one 24-byte entry per segment (kind, start on all three axes, first line on each side) plus a sentinel with the
+totals, and the change blocks' segment indices. A row's segment, a window's segments, and a change step are binary
+searches, and a row's line inside a segment is one more over that side's (sparse) multi-row lines, so every query is
+O(log n + k). `segments(axis, from, to)` answers the segments overlapping the window (an empty range counts when it sits
+inside), plus one before and one after; the window caps at 10,000 rows and the answer at `2 × (to − from) + 3`, a prefix
+in file order. `find_change(axis, row, forward)` takes the first block starting strictly after (or the last strictly
+before) `row` on that axis, no wrap. Each axis has a ruler of at most 512 buckets, `Modified` over `Inserted` /
+`Deleted`; a block with no rows on an axis marks its insertion point.
+
+**Decision**: a `Modified` line's marks are EMPTY only when it differs from its partner in nothing but its ending.
+**Why**: the window shows the ending as a tag exactly then (`apps/desktop/src/routes/compare/DETAILS.md` § Segments). So
+an unpaired line is marked whole (an empty one gets one zero-length range), a whitespace-only pair marks its whitespace
+when the view doesn't ignore it, a line with nothing of its own to mark (a pure insertion on the other side) gets one
+zero-length range, and so does a continuation row of a marked line that holds none of its marks. A pair sharing under
+30% of its units is marked whole on both sides: word marks over a mostly new line are noise.
+
+**Decision**: a line's ending travels on its last row as `Some(LineEnding::None)` when the file ends without one, not as
+`None`. **Why**: a missing final break is a real difference (the keys keep it even when ignoring line endings), and the
+window tags it ("no line break") like CRLF against LF.
+
+**Decision**: pair by similarity in chunks, not by index. **Why**: a block replacing three lines with four usually
+inserted one in the middle; pairing by index marks every line after it as rewritten. Chunks keep a 1,000,000-line block
+cheap (a page of rows pairs at most a few 64×64 chunks, ~20 ms at the caps) and make a line's partner a function of the
+block alone.
+
+**Decision**: slide blocks with git's indent heuristic, ported faithfully. **Why**: Myers places an ambiguous block
+anywhere it fits, so a function inserted between two others came out starting at the previous closing brace; git's
+heuristic is tuned on real code and matching it means a compare reads like `git diff`. The GNU diff cross-check still
+agrees on the fixtures.
 
 ## Key decisions
 

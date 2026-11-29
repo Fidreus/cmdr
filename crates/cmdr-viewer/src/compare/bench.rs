@@ -28,8 +28,9 @@ use cmdr_fs::testing::TestDir;
 
 use super::diff::{LineKeyOptions, Op, diff_ids, line_ids};
 use super::layout::Layout;
+use super::slider::slide;
 use super::text::{ReadSide, decode_pair, read_bytes};
-use super::{CompareMode, CompareOpenWatch, CompareRequest, CompareSide, CompareView, DIFF_DEADLINE};
+use super::{CompareAxis, CompareMode, CompareOpenWatch, CompareRequest, CompareSide, CompareView, DIFF_DEADLINE};
 use crate::origin::SourceOrigin;
 use crate::pending_open::PendingOpen;
 use crate::source::OpenedFile;
@@ -267,8 +268,10 @@ struct Reading {
     read: Duration,
     keys: Duration,
     diff: Duration,
+    slide: Duration,
     layout: Duration,
     end_to_end: Duration,
+    page: Duration,
     ops: usize,
     changed_lines: usize,
     peak_mib: usize,
@@ -304,8 +307,15 @@ fn measure(case: Case, ignore_whitespace: bool) -> Reading {
         ignore_whitespace,
         ignore_line_endings: false,
     };
-    let (mut read, mut keys, mut diff, mut layout, mut end_to_end) =
-        (Vec::new(), Vec::new(), Vec::new(), Vec::new(), Vec::new());
+    let (mut read, mut keys, mut diff, mut slid, mut layout, mut end_to_end, mut page) = (
+        Vec::new(),
+        Vec::new(),
+        Vec::new(),
+        Vec::new(),
+        Vec::new(),
+        Vec::new(),
+        Vec::new(),
+    );
     // End to end first, before the stage runs leave allocator slack behind.
     let request = CompareRequest {
         window_label: String::new(),
@@ -327,6 +337,16 @@ fn measure(case: Case, ignore_whitespace: bool) -> Reading {
         end_to_end.push(rt::since(start));
         peak_mib = peak_mib.max((PEAK.load(Ordering::SeqCst) - before) / MIB);
         retained_mib = retained_mib.max(LIVE.load(Ordering::SeqCst).saturating_sub(before) / MIB);
+        // The first page the window shows at the first change: 1,000 rows of each side, marks included.
+        let id = &opened.session_id;
+        let start = rt::now();
+        let at = viewer
+            .find_compare_change(id, CompareAxis::Left, 0, true)
+            .expect("finds")
+            .map_or((0, 0), |target| (target.left_row, target.right_row));
+        viewer.compare_lines(id, CompareSide::Left, at.0, 1000).expect("lines");
+        viewer.compare_lines(id, CompareSide::Right, at.1, 1000).expect("lines");
+        page.push(rt::since(start));
         viewer.close_session(&opened.session_id).expect("closes");
     }
     let mut ops = Vec::new();
@@ -349,8 +369,12 @@ fn measure(case: Case, ignore_whitespace: bool) -> Reading {
         keys.push(rt::since(start));
 
         let start = rt::now();
-        ops = diff_ids(&ids, DIFF_DEADLINE);
+        let raw = diff_ids(&ids, DIFF_DEADLINE);
         diff.push(rt::since(start));
+
+        let start = rt::now();
+        ops = slide(raw, &left, &right, options);
+        slid.push(rt::since(start));
 
         let start = rt::now();
         let built = Layout::build(&left, &right, &ops, &view(ignore_whitespace));
@@ -363,8 +387,10 @@ fn measure(case: Case, ignore_whitespace: bool) -> Reading {
         read: median(read),
         keys: median(keys),
         diff: median(diff),
+        slide: median(slid),
         layout: median(layout),
         end_to_end: median(end_to_end),
+        page: median(page),
         changed_lines: changed_lines(&ops),
         ops: ops.len(),
         peak_mib,
@@ -389,9 +415,9 @@ fn compare_bench_at_the_caps() {
     ];
     eprintln!();
     eprintln!(
-        "| case | left (MiB) | read+decode, both (ms) | keys (ms) | diff (ms) | layout (ms) | end to end (ms) | ops | changed lines | peak heap (MiB) | retained heap (MiB) |"
+        "| case | left (MiB) | read+decode, both (ms) | keys (ms) | diff (ms) | slide (ms) | layout (ms) | end to end (ms) | first page (ms) | ops | changed lines | peak heap (MiB) | retained heap (MiB) |"
     );
-    eprintln!("| --- | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: |");
+    eprintln!("| --- | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: |");
     for (case, ignore_whitespace) in cases {
         let r = measure(case, ignore_whitespace);
         let name = if ignore_whitespace {
@@ -400,14 +426,16 @@ fn compare_bench_at_the_caps() {
             case.name()
         };
         eprintln!(
-            "| {} | {:.1} | {} | {} | {} | {} | {} | {} | {} | {} | {} |",
+            "| {} | {:.1} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} |",
             name,
             r.left_mib,
             ms(r.read),
             ms(r.keys),
             ms(r.diff),
+            ms(r.slide),
             ms(r.layout),
             ms(r.end_to_end),
+            ms(r.page),
             r.ops,
             r.changed_lines,
             r.peak_mib,

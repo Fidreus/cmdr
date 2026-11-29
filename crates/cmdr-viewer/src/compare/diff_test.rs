@@ -11,7 +11,7 @@ use super::text::TextSide;
 
 /// Checks `ops` is a complete, ordered edit script of `left` into `right` whose equal
 /// stretches really are equal.
-fn assert_valid_script(left: &TextSide, right: &TextSide, ops: &[Op]) {
+pub(super) fn assert_valid_script(left: &TextSide, right: &TextSide, ops: &[Op]) {
     let (mut l, mut r) = (0usize, 0usize);
     for op in ops {
         match *op {

@@ -22,6 +22,7 @@ use cmdr_fs::rt::{self, Instant};
 use similar::algorithms::{Capture, Compact, DiffHook, NoFinishHook, Replace, myers};
 use similar::{Algorithm, DiffOp, capture_diff_slices_deadline};
 
+use super::slider::slide;
 use super::text::TextSide;
 use super::{DIFF_DEADLINE, LineEnding};
 use crate::worker;
@@ -62,7 +63,8 @@ pub(crate) struct LineKeyOptions {
 
 /// Diffs two sides line by line (patience, which keeps unique lines such as function
 /// headers anchored), under [`DIFF_DEADLINE`]: past it the engine settles for a coarser
-/// diff that is still a valid edit script.
+/// diff that is still a valid edit script. Each ambiguous insert or delete then slides to
+/// its natural boundary (`slider.rs`).
 pub(crate) fn diff_lines(left: &TextSide, right: &TextSide, options: LineKeyOptions) -> Vec<Op> {
     diff_lines_within(left, right, options, DIFF_DEADLINE)
 }
@@ -73,7 +75,8 @@ pub(crate) fn diff_lines_within(
     options: LineKeyOptions,
     deadline: Duration,
 ) -> Vec<Op> {
-    diff_ids(&line_ids(left, right, options), deadline)
+    let ops = diff_ids(&line_ids(left, right, options), deadline);
+    slide(ops, left, right, options)
 }
 
 /// Diffs two token sequences (the inline word diff) under `deadline`.
@@ -185,6 +188,13 @@ impl<'a> Key<'a> {
             ending,
         }
     }
+}
+
+/// Whether lines `a` and `b` of one side are one key under `options` (the slider's
+/// comparison: a block may slide over a line only onto a line with its key).
+pub(super) fn same_key(side: &TextSide, a: usize, b: usize, options: LineKeyOptions) -> bool {
+    let (x, y) = (Key::of(side, a, options), Key::of(side, b, options));
+    x.ending == y.ending && same_text(x.text, y.text, options)
 }
 
 /// Whether two lines' texts are one key. Spaces and tabs are ASCII, so dropping their
