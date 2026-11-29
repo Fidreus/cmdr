@@ -85,3 +85,55 @@ fn a_shared_salt_derives_once_across_entries() {
         assert_eq!((entries.len(), ring.derivations()), (3, 1), "{fixture}");
     }
 }
+
+/// An encrypted entry with neither a data checksum nor a password check has
+/// nothing that could catch a wrong password: AES decrypts any key to bytes,
+/// and a stored entry's noise would land as the file. Such an entry refuses
+/// typed, with or without a password (❌ never a prompt for one we couldn't
+/// prove). Either check alone is enough, and an unencrypted entry with no
+/// checksum still reads: a wrong password isn't a risk there.
+#[test]
+fn an_encrypted_entry_nothing_could_check_refuses_unsupported() {
+    use super::checksum::Expected;
+    use super::entry::Encryption;
+
+    let (_, parsed) = parse(fixture_bytes("cmdr5_encrypted.rar"), None).expect("parse");
+    let entries = parsed.entries();
+    let at = entries
+        .iter()
+        .position(|e| matches!(e.encryption, Some(Encryption::Rar5(_))) && e.size.is_some_and(|s| s > 0))
+        .expect("an encrypted file");
+    let with = |checksums: Expected, keep_check: bool| {
+        let mut entries = entries.to_vec();
+        let entry = &mut entries[at];
+        entry.checksums = checksums;
+        if let Some(Encryption::Rar5(record)) = entry.encryption.as_mut()
+            && !keep_check
+        {
+            record.check = None;
+        }
+        entries
+    };
+    let unchecked = with(Expected::default(), false);
+    for has_password in [false, true] {
+        assert!(
+            matches!(plan(&unchecked, at, has_password), Err(ArchiveError::Unsupported(_))),
+            "password given: {has_password}"
+        );
+    }
+    let crc_only = with(entries[at].checksums, false);
+    assert!(
+        plan(&crc_only, at, true).is_ok(),
+        "a checksum alone catches a wrong password"
+    );
+    let check_only = with(Expected::default(), true);
+    assert!(plan(&check_only, at, true).is_ok(), "a password check alone proves it");
+    let mut plain = with(Expected::default(), false);
+    plain[at].encryption = None;
+    plain[at].packed_size = plain[at].size.expect("a size");
+    plain[at].method = super::entry::Method::Stored;
+    assert!(
+        plan(&plain, at, false).is_ok(),
+        "unencrypted, no checksum: reads as before"
+    );
+}

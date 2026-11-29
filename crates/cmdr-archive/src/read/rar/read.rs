@@ -11,7 +11,8 @@
 //! typed before a byte moves: a file split into a part the set never reaches
 //! and an entry of unknown size are `Unsupported`, and so is a solid member
 //! whose group holds one before it; so are a cipher we can't
-//! decrypt and the algorithms `decode.rs` refuses by name, and the caps are
+//! decrypt, an encrypted entry with nothing to check its password against,
+//! and the algorithms `decode.rs` refuses by name, and the caps are
 //! `TooLarge`. An encrypted entry with no password is `Encrypted`. A hard link
 //! with no earlier regular file to point at, a solid member with no group to
 //! continue, and an entry whose sizes disagree are `Corrupt`.
@@ -148,6 +149,13 @@ fn servable_size(entry: &Entry, target: bool, has_password: bool) -> Result<Opti
             Encryption::Rar4 { salt: None, .. } => return Err(what("encrypted without a salt")),
             Encryption::Rar4 { .. } => {}
         }
+        // AES decrypts any key to bytes, so with neither a checksum nor a
+        // password check nothing could tell a wrong password's noise from the
+        // file (stored data would land as it). Unencrypted, a missing checksum
+        // risks only damage, which RAR always could; here it's every typo.
+        if target && entry.size != Some(0) && !entry.checksums.any() && !has_password_check(encryption) {
+            return Err(what("encrypted with nothing to check the password against"));
+        }
         // AES-CBC data is whole blocks; anything else isn't AES output.
         if !entry.packed_size.is_multiple_of(BLOCK as u64) {
             return Err(corrupt("encrypted data that isn't whole AES blocks"));
@@ -164,6 +172,12 @@ fn servable_size(entry: &Entry, target: bool, has_password: bool) -> Result<Opti
         None if target => Ok(None),
         None => Err(what("of unknown size")),
     }
+}
+
+/// Whether the header stores a value that proves the password before a byte
+/// decrypts: RAR 5's check value (RAR 4 never stores one).
+fn has_password_check(encryption: &Encryption) -> bool {
+    matches!(encryption, Encryption::Rar5(record) if record.check.is_some())
 }
 
 /// How one encrypted member decrypts, derived before its run starts.

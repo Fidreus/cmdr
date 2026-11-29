@@ -22,6 +22,13 @@ pub(super) struct Expected {
     pub blake2sp: Option<[u8; 32]>,
 }
 
+impl Expected {
+    /// Whether the header recorded any checksum at all.
+    pub(super) fn any(&self) -> bool {
+        self.crc32.is_some() || self.blake2sp.is_some()
+    }
+}
+
 /// Hashes an entry's bytes as they stream, then compares against [`Expected`].
 pub(super) struct Verifier {
     expected: Expected,

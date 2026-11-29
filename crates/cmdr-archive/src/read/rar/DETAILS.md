@@ -162,9 +162,10 @@ re-buffer entry data and need a per-format switch in the volume layer.
 
 Every read verifies the CRC32 the header recorded and the BLAKE2sp hash record (`rar -htb` writes only the latter); a
 mismatch is `Corrupt`. The check runs before the entry's LAST chunk goes out, so a corrupted entry that fits one chunk
-delivers nothing. An entry that recorded no checksum at all has nothing to check. BLAKE2sp is written from its spec (RFC
-7693's BLAKE2s, plus the BLAKE2 paper's tree parameters), since the `blake2` crate can't set them; no code is ported,
-and the RFC's `abc` vector plus the `-htb` fixtures pin it.
+delivers nothing. An entry that recorded no checksum at all has nothing to check; encrypted too, with no password check,
+it refuses (§ "Encryption"). BLAKE2sp is written from its spec (RFC 7693's BLAKE2s, plus the BLAKE2 paper's tree
+parameters), since the `blake2` crate can't set them; no code is ported, and the RFC's `abc` vector plus the `-htb`
+fixtures pin it.
 
 ## Decoding (`decode.rs`)
 
@@ -271,6 +272,12 @@ and the fixtures, verified 2026-11-29).
   parse right after the key took over is `WrongPassword` at listing. libarchive's `rar*_encrypted` give `d.txt` a
   password of its own: with the archive's it's `WrongPassword` for that member only, and a folder copy holding it fails
   up front.
+- **Nothing to check against, refused**: an encrypted entry with neither a data checksum nor a password check (RAR 4
+  never stores one) has nothing that could catch a wrong password: AES decrypts any key to bytes, and stored noise would
+  land as the file. `read::servable_size` refuses it `Unsupported` (with or without a password, so never a prompt),
+  except an empty one; either check alone is enough. An UNENCRYPTED entry with no checksum still reads: there the only
+  risk is damage, which a checksum-less RAR always carried, and refusing would lock out archives other tools extract
+  (`encrypted_test.rs::an_encrypted_entry_nothing_could_check_refuses_unsupported`).
 - **Solid + encrypted**: each member is encrypted on its own (its own IV, padded to 16) while the decoder's dictionary
   carries across. RAR 5 decodes a run as ONE stream, so `decode::BlockFrame` follows each padded member's block sizes to
   its last block and drops the padding before the next member's blocks; RAR 3 decodes member by member anyway.
