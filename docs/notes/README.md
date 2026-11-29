@@ -36,7 +36,6 @@ Some notes here are load-bearing rather than historical. Those are grouped below
 
 - `rar-decode-throughput-2026-11-28.md`: Cmdr's RAR decode speed (compcol) against `unar` and RARLAB's `rar` on a 183 MB
   corpus, RAR 5 normal and solid and RAR 4, and how to re-measure.
-
 - `windows-port/windows-lister-2026-11.md`: the Windows lister priced on the hosted runner's NTFS, find data against a
   stat per entry, and why `FIND_FIRST_EX_LARGE_FETCH` stayed out.
 - `windows-port/real-windows-check-2026-11-19.md`: the first run of the in-page menus, WebView2's browser keys, and the

@@ -1,9 +1,9 @@
 # RAR decode throughput (2026-11-28)
 
 How fast Cmdr's RAR reader (our container parser plus compcol 0.8.0) decodes a whole archive, against `unar` and
-RARLAB's `rar`, for the three shapes users meet most: RAR 5 normal, RAR 5 solid, and RAR 4 normal. Taken for the RAR
-read plan's Risk 3 (compcol's rar5 moves bytes one at a time through `VecDeque`s), which asked for a follow-up only if
-rar5 ran under a third of `unar`'s speed.
+RARLAB's `rar`, for the three shapes users meet most: RAR 5 normal, RAR 5 solid, and RAR 4 normal. Taken because
+compcol's rar5 moves bytes one at a time through `VecDeque`s; the bar for a follow-up was rar5 running under a third of
+`unar`'s speed.
 
 ## Setup
 
@@ -28,13 +28,13 @@ rar5 ran under a third of `unar`'s speed.
 ## Reading
 
 - Against `unar`'s decoder, Cmdr is faster on RAR 5 normal (1.3x) and RAR 4 (1.3x), and slower on RAR 5 solid (0.42x of
-  `lsar -t`, 0.68x of `unar` with its writes). That's above the plan's one-third bar, so no follow-up is filed for it.
+  `lsar -t`, 0.68x of `unar` with its writes). That's above the one-third bar, so no follow-up is filed for it.
 - RARLAB's `rar` is 5–8x faster at decoding (`rar t`), most of it from running several threads; with writes to disk
   (`rar x`) the gap is about 2x on RAR 5 normal and RAR 5 solid, and Cmdr matches it on RAR 4.
 - RAR 5 solid trails RAR 5 normal by about 20% in Cmdr, while the other decoders run solid faster. Unmeasured guesses:
   the solid run's window is the whole run's (up to the dictionary), so the window and its copies are bigger, and the
   one-stream feed holds a block plus a feed across member boundaries. Worth a profile if a solid RAR copy ever feels
-  slow; compcol's per-byte queues (Risk 3) are the first suspect either way.
+  slow; compcol's per-byte queues are the first suspect either way.
 - To re-measure: rebuild the corpus as above, then
   `CMDR_RAR_THROUGHPUT=<archive> cargo nextest run --release -p cmdr-archive rar_throughput --run-ignored all --no-capture`
   per archive, and the reference tools with `/usr/bin/time -p`.

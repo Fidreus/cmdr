@@ -1365,8 +1365,8 @@ a copy cheaper, ❌ never fails one: a retry or rerun (each path is taken once),
 driver asked out of archive order), and every file after the extract refused or failed read the usual way, which reports
 their own typed errors. A lone file is its own single decode, and a folder keeps its own pass. Known limit: the driver
 asks in selection order, so a selection whose order differs from the archive's saves less (each file the stream passed
-reads alone). Pinned by `copy_sequential_batch_tests.rs` (one extract for a folder asking only the planned files, one
-for three selected files and no per-file read, a lone file's per-file read, an unknown-size member read alone) and
+reads alone; #1584). Pinned by `copy_sequential_batch_tests.rs` (one extract for a folder asking only the planned files,
+one for three selected files and no per-file read, a lone file's per-file read, an unknown-size member read alone) and
 `sequential_batch_tests.rs` (each path once, the passed-by fallback, a cancel during a solid drain stopping within a
 chunk), and `copy_sequential_batch_tests.rs::a_file_skipped_on_a_conflict_is_seeked_past_not_decoded` and
 `::a_damaged_member_between_two_selected_files_fails_only_the_file_after_it`.

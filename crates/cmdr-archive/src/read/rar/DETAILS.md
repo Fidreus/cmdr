@@ -1,6 +1,47 @@
 # RAR reading: details
 
-The plan for the rest of RAR support (decoding, encryption, multi-volume sets): `docs/specs/rar-read-plan.md`.
+Read this before any non-trivial work here: editing, planning, reorganizing, or advising. Built under issue #726 (the
+design came from `docs/specs/rar-read-plan.md`, since wiped).
+
+## Decisions and scope
+
+- **Read only, forever.** No RAR encoder or writer. `ArchiveFormat::Rar` is unwritable because it isn't `Zip`, the same
+  way `Ooxml` is, so `ensure_zip_writable` needed (and ❌ must get) no change. Comic archives route to their container:
+  `.cbr` RAR, `.cb7` 7z, `.cbt` tar, all read-only, and `.cbz` a zip, writable like one (it's a user-assembled image
+  archive; nothing breaks if a page is renamed). Enter on any of them follows the `zip` key of `archive-enter-policy.ts`
+  (default Ask, which offers Open), with no `comic` key of its own.
+- **Clean-room references only.** Allowed, with attribution: RARLAB's public technote, libarchive's
+  `archive_read_support_format_rar{,5}.c` (BSD-2), rar-codec's `read.rs` in `danalec/rgx` (Apache-2.0), and rarchive
+  (MIT, `gelenmedya/rarchive`). ❌ Never UnRAR, the `unrar` crate, or 7-Zip's `Rar*` decoders (they carry the UnRAR
+  restriction). Ported code gets an SPDX/attribution header in the file AND a credit in
+  `scripts/check/checks/third-party-vendored.json` in the same commit (that list feeds the shipped notices); today
+  that's rarchive, for the RAR 4 KDF layout.
+- **Our own container parser, sans-IO, over `ArchiveByteSource`**, so every parent (local, SMB, MTP, SFTP, restic) works
+  with no new code; compcol only decodes. **compcol is young** (first release 2026-09, 14 stars, breaking changes in
+  minors; verified 2026-11-28), which is why it sits behind `decode.rs`, the minor version is pinned, and the goldens
+  and fuzz targets watch it. If it disappoints, rarchive (MIT, broader coverage including ARM) is the obvious second
+  source, ❌ not without David's call.
+- **`is_sequential` is true for every RAR, solid or not.** The one-pass producer seeks past an unwanted non-solid entry,
+  so a non-solid archive costs O(wanted bytes) through it and a solid one O(group prefix); `open_read` of a non-solid
+  entry is direct. So the one-pass route is never worse on decode cost, and the per-archive solid flag never has to
+  reach the name-only `is_sequential`. The cost, as for every 7z: members land in archive order with no per-file retry
+  (`crates/cmdr-operations/src/transfer/DETAILS.md` § "Scope: streaming writes only").
+- **A later part is no archive by name** (`../../../DETAILS.md` § "Routing and lifecycle"). A set whose first part a
+  user renamed to look like a later one isn't browsable; accepted. Enter on a dimmed later part opens it as a plain
+  file, like Total Commander (opening the set instead: #1592).
+- **A missing later part fails the whole listing** (`MissingVolume`), never a partial one: a file's header sits in the
+  part where the file starts, so a partial list would silently omit files.
+- **Out of scope**: SFX `.exe` archives (routing would need a magic scan of every `.exe`, the signature up to ~1 MB in;
+  #1591), RAR 1.4 (its `RE~^` signature doesn't confirm, so Enter opens it with the default app), RAR 1.5 data
+  (compcol's `rar1` isn't license-clean), and the ARM filter (compcol lacks it; #1593).
+- **The user sees generic copy for named refusals**: `volume.rs::to_volume_error` collapses `Unsupported` and `TooLarge`
+  into `NotSupported`, so `Unsupported("RAR 7 large dictionary")` and the caps' names are log text. ❌ Don't promise
+  them in UI copy. `MissingVolume` is the exception, typed end to end (`MissingArchivePart` in the listing reason and
+  `WriteOperationError::ArchiveMissingPart`, ❌ never `NestedArchive`'s English `IoError` fallback).
+- **One password per archive**, like 7z. RAR allows a different password per file (rare); a member that fails with the
+  archive's is `WrongPassword` for that member only.
+- **Tests never need RARLAB tools**: fixtures and goldens are checked in, and the tools only regenerate them (§ "The
+  oracle"). The header-decryption path isn't fuzzed yet (#1594).
 
 ## What reads today
 
@@ -185,7 +226,13 @@ its source, 2026-11-28). It picks the decoder, sizes what it may allocate, drive
   refuses a bigger member `TooLarge` from its header. Its PPMd model is sized by a byte in the stream, up to 256 MiB
   (about twice that while a reset replaces it), the one allocation we can't cap: the worst case per concurrent RAR 4
   read is 256 MiB input + ~512 MiB PPMd + the 4 MiB dictionary. An upstream ask for incremental `rar3` input and a PPMd
-  memory knob is a follow-up issue.
+  memory knob: #1595. compcol's `Unsupported` also comes back when PPMd's `try_reserve` fails, so it isn't always a
+  format feature.
+- **Why 1 GiB for the RAR 5 window**: it's compcol's own maximum, so every archive up to `-md1g` opens (WinRAR users do
+  pick 1 GB dictionaries for big backups), and the sizing rule keeps the common case small. RAR 7's `-md2g` / `-md4g`
+  stay on the version-0 algorithm and refuse `TooLarge` only when the run's data is over the cap.
+- **RAR 2 rides on its CRC alone**: compcol's README says `rar2`'s audio, long-match, and long-distance paths were never
+  verified against a real RAR 2 archive, and today's `rar` can't make one.
 - **The pump** (`Unpacker::next_member`, once per member of a run): feeds ≤ 64 KiB of packed bytes, drains ≤
   `CHUNK_SIZE` outputs, and requires exactly the declared size (short is `Corrupt`; the decoders never go past it:
   `rar5`'s constructor size is its only bound, as its `set_output_limit` is a no-op; `rar3` gets `set_output_limit`,
@@ -229,9 +276,11 @@ its source, 2026-11-28). It picks the decoder, sizes what it may allocate, drive
   run stops there, so outside a solid group the next run seeks; one with a wanted member after it in the group decodes
   its rest and drops it, since the dictionary needs it.
 - **The one-pass extract** groups wanted members by run start and decodes each group ONCE, through its last wanted
-  member; non-solid entries are a seek each, and unwanted ones cost nothing. Hard links and file copies go after the
-  pass, each re-reading its target, from its group's start when that's solid (rare: only `rar -oh` makes them, and a tee
-  would have to buffer the target).
+  member; non-solid entries are a seek each, and unwanted ones cost nothing. Each wanted SANITIZED tree path resolves to
+  the entry index the tree kept for it (the later of two same-named entries), and the producer matches on that index, ❌
+  never on a name (`patched5_duplicate` pins both routes). Hard links and file copies go after the pass, each re-reading
+  its target, from its group's start when that's solid (rare: only `rar -oh` makes them, and a tee would have to buffer
+  the target).
 - **Readers that loop over members**: the only one that reads archive members without the user picking each is Ask
   Cmdr's `inspect_file` (up to 200 paths a call, each extracted alone, so O(prefix) per member of a solid group). Its
   runner bounds how many start (4 paths at once, 5 s each, 20 s a call), but an abandoned path still decodes its whole
@@ -239,7 +288,7 @@ its source, 2026-11-28). It picks the decoder, sizes what it may allocate, drive
   `cmdr-about`'s sniff, and icons read local files through `std::fs` and never reach a member (audited 2026-11-28). The
   "these members" extract exists now (`Volume::open_sequential_extract` over any set of paths, which a multi-FILE
   selection copy rides: `crates/cmdr-operations/src/transfer/volume/DETAILS.md` § "One-pass sequential extract");
-  routing `inspect_file`'s batches through it is a follow-up.
+  routing `inspect_file`'s batches through it: #1583.
 - **Cost**: a single read of a solid member is O(its group's prefix) by nature, which is why `is_sequential` is true for
   every RAR. Decoder state isn't cached across reads.
 

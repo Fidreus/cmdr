@@ -343,7 +343,10 @@ the per-entry read handle differ; the Zip Slip sanitizer (`name.rs`), the synthe
 sanitize + `build_tree` + prune over any `H`, returning a `BuiltIndex<H>` the format wraps into an `EntryStore` variant.
 `ArchiveIndex::open_read` looks the node up (dir → `IsADirectory`), then dispatches to the store. So a new format is a
 new `parse` + producer + `EntryStore` arm; the tree, safety, and caps come for free. `ArchiveVolume` holds the
-`ArchiveFormat` (decided from the path at resolve time) and threads it into every parse.
+`ArchiveFormat` (decided from the path at resolve time) and threads it into every parse. ❗ The compiler flags the
+exhaustive `ArchiveFormat` and `EntryStore` matches, but not the LISTS a new variant must join: the `archive_index` fuzz
+target's `FORMATS` (append only, `fuzz/DETAILS.md`), `every_label_round_trips_through_format_for_name`, and the FE
+suffix arrays in `archive-paths.ts` (a parity test catches those).
 
 **Layering: nothing points back at `index`.** `raw.rs` is the leaf parser contract (`RawEntry`, `MAX_TREE_NODES`) that
 the parsers and the index share. `EntryStore` (in `index.rs`) is the ONLY per-format dispatcher: it opens an entry
@@ -428,10 +431,11 @@ random access into the decoded stream.
 **One-pass subtree extract (`extract.rs`).** A per-entry `open_read` re-decodes the prefix, so extracting a whole
 subtree file-by-file would be O(n²). `ArchiveIndex::open_members_extract(roots, source)` (any mix of files and folders;
 `open_subtree_extract` is its one-root case) decodes the stream ONCE instead: a `spawn_blocking` producer
-(`tar::stream_subtree` / `sevenz::stream_subtree` / `cab::stream_subtree`, one decode per folder) drives a single
-decoder and, for each wanted FILE member in ARCHIVE order, emits a header frame, its data chunks, and an end frame
-through one bounded channel. The consumer (`SubtreeExtractReader`) pulls members with `next_member()` and drains each
-with `next_chunk()`. Details that make it correct and bounded:
+(`tar::stream_subtree` / `sevenz::stream_subtree` / `cab::stream_subtree`, one decode per folder /
+`rar/read.rs::stream_subtree`, one per solid group) drives a single decoder and, for each wanted FILE member in ARCHIVE
+order, emits a header frame, its data chunks, and an end frame through one bounded channel. The consumer
+(`SubtreeExtractReader`) pulls members with `next_member()` and drains each with `next_chunk()`. Details that make it
+correct and bounded:
 
 - **A member ends on its END frame, sent after its integrity check passed** (`SubtreeTx::send_end`; a failed check sends
   the error instead). ❌ Never on the next header, and ❌ never by stopping at the declared size: a checksum's verdict
@@ -470,7 +474,8 @@ with `next_chunk()`. Details that make it correct and bounded:
   sequential extract").
 - **Early stop.** `stream_subtree` removes each delivered path from `wanted` and returns the moment it empties, so a
   subtree near the front of a large archive doesn't decode the tail. A not-wanted entry is still read through the one
-  decoder and dropped (`reader::discard`) — the honest single-pass cost of reaching later members.
+  decoder and dropped (`reader::discard`) — the honest single-pass cost of reaching later members — except a RAR entry
+  outside a solid group, which the producer seeks past (`rar/DETAILS.md` § "Solid groups").
 - **Bounded memory + drop-cancel.** Same channel discipline as `ArchiveEntryReader`: `pump_chunks` bounds each chunk to
   `CHUNK_SIZE` and the channel to `CHANNEL_CAPACITY`, so peak memory is independent of the subtree size; dropping the
   reader closes the channel and the producer's next `send` fails, stopping the decode. While it drops unwanted data it

@@ -30,9 +30,6 @@ Read this before adding, wiping, or reorganizing a spec.
   Move the viewer's core into a Tauri-free `crates/cmdr-viewer` behind one host seam, build it into the demo's WASM
   engine, and open the real viewer window in the demo, media through `blob:` URLs. Issue:
   [#302](https://github.com/getcmdr/cmdr/issues/302).
-- `rar-read-plan.md`: **Cmdr hands `.rar` files to another app instead of browsing them like zip, tar, and 7z.** Our own
-  sans-IO RAR4/RAR5 container parser over `compcol`'s decoders, solid one-pass extract, RAR5 and RAR4 encryption, and
-  multi-volume sets with the other parts dimmed. Issue: [#726](https://github.com/getcmdr/cmdr/issues/726).
 - `saved-smb-shares.md`: **A saved SMB server holds only a host, not the user and share the person wants.** A share row
   under its server, recorded at mount time, pinnable and openable like an SFTP place. Issue:
   [cmdr-reports#7](https://github.com/getcmdr/cmdr-reports/issues/7).
