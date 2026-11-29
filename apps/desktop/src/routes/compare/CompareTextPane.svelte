@@ -16,7 +16,7 @@
      * names the block's number, so "Change 3 of 12" is always true where it's shown. A hand scroll
      * clears it (it no longer says where the person is) and the next jump starts from the top row.
      */
-    import { onDestroy, tick, untrack } from 'svelte'
+    import { onDestroy, onMount, tick, untrack } from 'svelte'
     import { tString } from '#lib/intl/messages.svelte.js'
     import { getAppLogger } from '#lib/logging/logger.js'
     import LinkButton from '#lib/ui/LinkButton.svelte'
@@ -137,6 +137,12 @@
         if (view.expandedFolds.includes(foldId)) return
         void applyView({ ...view, expandedFolds: [...view.expandedFolds, foldId] })
     }
+
+    // The window opens with nothing focused, so ⌥↑ / ⌥↓ and the paging keys would reach no one
+    // until a click. The text view takes focus quietly (no ring) once it has mounted.
+    onMount(() => {
+        void tick().then(() => viewApi?.focus())
+    })
 
     async function handleAlignChange(on: boolean): Promise<void> {
         startRow = viewApi?.readingRow() ?? 0

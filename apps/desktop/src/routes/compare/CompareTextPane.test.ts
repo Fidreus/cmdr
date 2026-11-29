@@ -144,6 +144,15 @@ describe('CompareTextPane: connected layout', () => {
     await unmount(instance)
   })
 
+  it('takes focus on open, so the change keys work before any click', async () => {
+    const { target, instance } = await mountPane()
+
+    await vi.waitFor(() => {
+      expect(target.querySelector('.compare-scroller')?.contains(document.activeElement)).toBe(true)
+    })
+    await unmount(instance)
+  })
+
   it('says there are no differences, and dims the change buttons, when nothing differs', async () => {
     const same = fakeDiff([{ kind: 'equal', left: 5, right: 5 }])
     mocks.getLines.mockImplementation((_s: string, side: CompareSide, from: number, n: number) =>
