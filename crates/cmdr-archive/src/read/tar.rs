@@ -321,6 +321,11 @@ fn stream_subtree(
             tx.send_err(err);
             return ControlFlow::Break(());
         }
+        // A tar member carries no checksum of its own; the codec's frame checks
+        // ran as its bytes decoded.
+        if !tx.send_end() {
+            return ControlFlow::Break(());
+        }
         if wanted.is_empty() {
             return ControlFlow::Break(()); // whole subtree delivered: don't decode the tail
         }

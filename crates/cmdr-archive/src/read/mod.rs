@@ -80,6 +80,9 @@ pub(crate) use rar::fuzz_headers as fuzz_rar_headers;
 // The RAR 5 test writer, for the volume layer's RAR tests.
 #[cfg(test)]
 pub(crate) use rar::test_builder as rar_test_builder;
+// Damages one RAR member's data, for the host's tests (`test_fixtures`).
+#[cfg(any(test, feature = "testing"))]
+pub(crate) use rar::damage_member as damage_rar_member;
 
 pub use cache::ArchiveIndexCache;
 pub use error::ArchiveError;

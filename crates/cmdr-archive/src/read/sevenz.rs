@@ -321,7 +321,9 @@ fn stream_subtree(
             if !tx.send_member(member) {
                 return Ok(EntryDecision::Stop); // consumer gone: stop decoding
             }
-            // The 7z entry reader yields exactly the entry's bytes (no limit).
+            // The 7z entry reader yields exactly the entry's bytes (no limit),
+            // and checks its CRC on the read that finds its end, so the end
+            // frame goes out after that verdict.
             if let Err(err) = pump_chunks(
                 entry_reader,
                 None,
@@ -329,6 +331,9 @@ fn stream_subtree(
                 |io| map_stream_err(io, had_password),
             ) {
                 caught = Some(err);
+                return Ok(EntryDecision::Stop);
+            }
+            if !tx.send_end() {
                 return Ok(EntryDecision::Stop);
             }
             // Early stop once the whole subtree is delivered (or the consumer

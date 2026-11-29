@@ -184,7 +184,7 @@ fn stream_folders(source: &Arc<dyn ArchiveByteSource>, job: SubtreeJob, tx: &Sub
         let mut pos = 0u64;
         for (member, handle) in files {
             if handle.size == 0 {
-                if !tx.send_member(member) {
+                if !(tx.send_member(member) && tx.send_end()) {
                     return Ok(());
                 }
                 continue;
@@ -210,7 +210,8 @@ fn stream_folders(source: &Arc<dyn ArchiveByteSource>, job: SubtreeJob, tx: &Sub
                 |chunk| tx.send_chunk(chunk),
                 classify_read_error,
             )?;
-            if tx.is_closed() {
+            // Each data block's checksum was checked as it decoded.
+            if !tx.send_end() {
                 return Ok(());
             }
             pos = start + u64::from(handle.size);

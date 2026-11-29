@@ -277,6 +277,12 @@ trait RunOut {
     fn begin(&mut self, index: usize) -> Option<bool>;
     /// One chunk of the member being delivered; `false` when the consumer left.
     fn chunk(&mut self, chunk: Vec<u8>) -> bool;
+    /// The delivered member is whole and its checksum passed; `false` when the
+    /// consumer left. A single read's stream ends with the producer, so only
+    /// the one-pass extract says anything here.
+    fn end(&mut self) -> bool {
+        true
+    }
     /// Whether the consumer left. Discarding sends nothing, so no failed send
     /// would tell.
     fn closed(&self) -> bool;
@@ -317,6 +323,10 @@ impl RunOut for ToSubtree<'_> {
 
     fn chunk(&mut self, chunk: Vec<u8>) -> bool {
         self.tx.send_chunk(chunk)
+    }
+
+    fn end(&mut self) -> bool {
+        self.tx.send_end()
     }
 
     fn closed(&self) -> bool {
@@ -416,7 +426,9 @@ fn unpack_run(
         return match out.begin(index) {
             None => Ok(true),
             Some(false) => Ok(false),
-            Some(true) => copy_stored(packed, size, Checked::new(entry, Some(size), crypt.as_ref()), out),
+            Some(true) => {
+                Ok(copy_stored(packed, size, Checked::new(entry, Some(size), crypt.as_ref()), out)? && out.end())
+            }
         };
     };
     // Encrypted members are padded to whole AES blocks, which a decoder
@@ -446,7 +458,7 @@ fn unpack_run(
                     Ok(held.replace(chunk).is_none_or(|ready| out.chunk(ready)))
                 })?;
                 checked.end()?;
-                Ok(going && held.is_none_or(|last| out.chunk(last)))
+                Ok(going && held.is_none_or(|last| out.chunk(last)) && out.end())
             }
         };
     }
@@ -467,7 +479,7 @@ fn unpack_run(
                 if size == 0 {
                     checked.end()?;
                 }
-                going
+                going && out.end()
             }
             None => unpacker.next_member(&mut |_| Ok(!out.closed()))?,
         };
@@ -616,7 +628,7 @@ fn plan_and_stream(
 
     for (pass, crypts) in runs {
         let going = match pass {
-            Pass::Nothing(member) => tx.send_member(member),
+            Pass::Nothing(member) => tx.send_member(member) && tx.send_end(),
             Pass::Run { run, codec, wanted } => {
                 serve_run(parts, entries, &run, codec, &crypts, &mut ToSubtree { tx, wanted })?
             }
@@ -629,15 +641,17 @@ fn plan_and_stream(
         if !tx.send_member(member) {
             return Ok(());
         }
-        let Plan::Data { run, codec } = &plan else {
-            continue;
-        };
-        let mut out = Deliver {
-            target: run[run.len() - 1],
-            send: |chunk| tx.send_chunk(chunk),
-            closed: || tx.is_closed(),
-        };
-        if !serve_run(parts, entries, run, *codec, &crypts, &mut out)? {
+        if let Plan::Data { run, codec } = &plan {
+            let mut out = Deliver {
+                target: run[run.len() - 1],
+                send: |chunk| tx.send_chunk(chunk),
+                closed: || tx.is_closed(),
+            };
+            if !serve_run(parts, entries, run, *codec, &crypts, &mut out)? {
+                return Ok(());
+            }
+        }
+        if !tx.send_end() {
             return Ok(());
         }
     }

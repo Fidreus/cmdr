@@ -144,6 +144,29 @@ impl ParsedEntries {
     }
 }
 
+/// `bytes` with the packed data of the single-part entry `name` overwritten
+/// by `0xff`, for a host test that needs a member to fail mid-decode.
+#[cfg(any(test, feature = "testing"))]
+pub(crate) fn damage_member(bytes: &[u8], name: &str) -> Vec<u8> {
+    let (_, parsed) = parse_in(
+        &super::source::BytesSource::new(bytes.to_vec()),
+        "",
+        &TimeZone::UTC,
+        None,
+    )
+    .expect("a RAR to damage");
+    let entry = parsed
+        .entries
+        .iter()
+        .find(|e| e.name == name)
+        .expect("the member to damage");
+    let segment = entry.segments.first().expect("its data");
+    let at = usize::try_from(segment.offset).expect("an offset in memory");
+    let mut out = bytes.to_vec();
+    out[at..at + usize::try_from(segment.len).expect("a length in memory")].fill(0xff);
+    out
+}
+
 fn parse_bounded(
     source: &dyn ArchiveByteSource,
     bounds: &walk::Bounds<'_>,

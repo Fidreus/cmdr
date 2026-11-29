@@ -219,6 +219,13 @@ pub fn apple_double_sidecar(xattrs: &[(&str, &[u8])]) -> Vec<u8> {
     crate::apple_double::build(&xattrs)
 }
 
+/// `rar` (a whole RAR archive) with the packed data of its single-part member
+/// `name` overwritten, so a decode through it fails: a damaged member for a
+/// host's one-pass tests, located by the crate's own parser.
+pub fn damage_rar_member(rar: &[u8], name: &str) -> Vec<u8> {
+    crate::read::damage_rar_member(rar, name)
+}
+
 /// Builds a zip archive from the given entries and returns the raw bytes. A
 /// `name` ending in `/` is written as a directory entry.
 pub fn build_zip(entries: &[FixtureFile]) -> Vec<u8> {

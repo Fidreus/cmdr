@@ -429,9 +429,20 @@ random access into the decoded stream.
 subtree file-by-file would be O(n²). `ArchiveIndex::open_members_extract(roots, source)` (any mix of files and folders;
 `open_subtree_extract` is its one-root case) decodes the stream ONCE instead: a `spawn_blocking` producer
 (`tar::stream_subtree` / `sevenz::stream_subtree` / `cab::stream_subtree`, one decode per folder) drives a single
-decoder and, for each wanted FILE member in ARCHIVE order, emits a header frame then its data chunks through one bounded
-channel. The consumer (`SubtreeExtractReader`) pulls members with `next_member()` and drains each with `next_chunk()`.
-Details that make it correct and bounded:
+decoder and, for each wanted FILE member in ARCHIVE order, emits a header frame, its data chunks, and an end frame
+through one bounded channel. The consumer (`SubtreeExtractReader`) pulls members with `next_member()` and drains each
+with `next_chunk()`. Details that make it correct and bounded:
+
+- **A member ends on its END frame, sent after its integrity check passed** (`SubtreeTx::send_end`; a failed check sends
+  the error instead). ❌ Never on the next header, and ❌ never by stopping at the declared size: a checksum's verdict
+  can come after the last byte (7z's CRC on the read that finds the end), and stopping early would drop it. Ending on
+  the next header made the last write wait for the decoder to reach the next WANTED member, and pinned an error from a
+  member dropped in between on the finished file before it (the copy reported that file failed though its bytes were
+  fine). Now that error is the extract's: the next `next_member` returns it. The reader also holds each member to its
+  declared size (a chunk past it, an end short of it, or a header or close before the end are `Corrupt`). Pinned by
+  `rar/solid_test.rs::a_damaged_member_dropped_between_two_wanted_ones_fails_the_extract_not_the_file_before_it` and
+  `cmdr-operations`'
+  `copy_sequential_batch_tests.rs::a_damaged_member_between_two_selected_files_fails_only_the_file_after_it`.
 
 - **Exact lengths only.** A one-pass write declares each member's length before its bytes, so a request naming a file
   the tree can't size (a RAR entry of unknown size, a `.gz`'s one file) fails `Unsupported` before any producer runs

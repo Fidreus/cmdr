@@ -357,3 +357,35 @@ async fn a_hard_link_into_a_solid_group_reads_its_target() {
     }
     assert_eq!(order, ["notes.txt", "story.txt", "twin/up.txt"]);
 }
+
+/// A wanted member's stream ends once its own checksum passed, ❌ never when
+/// the NEXT wanted one starts: a member decoded and dropped in between fails on
+/// the extract (the next `next_member`), never on the finished file before it,
+/// whose bytes were fine. Here `docs/guide.txt` (unwanted) is damaged between
+/// the wanted `docs/extra.txt` and `story.txt`.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_damaged_member_dropped_between_two_wanted_ones_fails_the_extract_not_the_file_before_it() {
+    let mut bytes = fixture_bytes("cmdr5_solid.rar");
+    let (_, parsed) = super::parse_in(&BytesSource::new(bytes.clone()), "", &TimeZone::UTC, None).expect("parse");
+    let guide = parsed
+        .entries()
+        .iter()
+        .find(|e| e.name == "docs/guide.txt")
+        .expect("guide");
+    let at = guide.segments[0].offset as usize;
+    bytes[at..at + guide.packed_size as usize].fill(0xff);
+    let source: Arc<dyn ArchiveByteSource> = Arc::new(BytesSource::new(bytes));
+    let index = index_over(&source);
+    let mut extract = index.open_members_extract(&["docs/extra.txt", "story.txt"], source, None, &Runtime::current());
+    let first = extract.next_member().await.expect("the first member").expect("one");
+    assert_eq!(first.inner_path, "docs/extra.txt");
+    let mut out = Vec::new();
+    while let Some(chunk) = extract.next_chunk().await.expect("the first member's bytes were fine") {
+        out.extend_from_slice(&chunk);
+    }
+    assert_eq!(sha256_hex(&out), golden_sha("cmdr5_solid.rar", "docs/extra.txt"));
+    assert!(
+        matches!(extract.next_member().await, Err(ArchiveError::Corrupt(_))),
+        "the damage fails the extract"
+    );
+}

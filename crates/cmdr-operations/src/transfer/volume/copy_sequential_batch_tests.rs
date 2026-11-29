@@ -127,6 +127,16 @@ fn fixture_over(dir: TestDir, archive: PathBuf, format: ArchiveFormat) -> Fixtur
 /// Copies `inner` paths of the fixture's archive to `/` on a fresh in-memory
 /// destination, returning it.
 async fn copy_out(fixture: &Fixture, inner: &[&str]) -> Arc<dyn Volume> {
+    let (dest, copied) = try_copy_out(fixture, inner).await;
+    copied.expect("the copy succeeds");
+    dest
+}
+
+/// [`copy_out`], handing back the copy's outcome beside the destination.
+async fn try_copy_out(
+    fixture: &Fixture,
+    inner: &[&str],
+) -> (Arc<dyn Volume>, Result<(), super::super::transfer_error::WriteFailure>) {
     let engine = TestOperations::new();
     let dest: Arc<dyn Volume> = Arc::new(InMemoryVolume::new("dest").with_space_info(10_000_000, 10_000_000));
     // `""` is the archive itself, copied as a folder.
@@ -141,7 +151,7 @@ async fn copy_out(fixture: &Fixture, inner: &[&str]) -> Arc<dyn Volume> {
         progress_interval_ms: 0,
         ..VolumeCopyConfig::default()
     };
-    copy_volumes_with_progress(
+    let copied = copy_volumes_with_progress(
         Arc::new(CollectorEventSink::new()),
         "seq-batch-op",
         &make_state(&engine),
@@ -151,9 +161,8 @@ async fn copy_out(fixture: &Fixture, inner: &[&str]) -> Arc<dyn Volume> {
         &crate::testing::app_path_of(Path::new("/")),
         &config,
     )
-    .await
-    .expect("the copy succeeds");
-    dest
+    .await;
+    (dest, copied)
 }
 
 async fn read(dest: &Arc<dyn Volume>, path: &str) -> Vec<u8> {
@@ -254,4 +263,41 @@ async fn a_folder_holding_rar_symlinks_copies_whole() {
     let fixture = fixture_over(dir, archive, ArchiveFormat::Rar);
     let dest = copy_out(&fixture, &[""]).await;
     assert_eq!(read(&dest, "/links.rar/file.txt").await.len(), 5);
+}
+
+/// F5 on two files of a solid RAR whose member BETWEEN them is damaged: the
+/// first file's bytes were fine, so it lands, and only the copy of the second
+/// (which must decode through the damage) fails. A member's stream ends on its
+/// own integrity verdict, so the dropped member's error belongs to the extract,
+/// ❌ never to the finished file before it.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_damaged_member_between_two_selected_files_fails_only_the_file_after_it() {
+    let fixtures = Path::new(env!("CARGO_MANIFEST_DIR")).join("../cmdr-archive/test-fixtures/rar");
+    let intact = std::fs::read(fixtures.join("cmdr5_solid.rar")).expect("the fixture");
+    // `docs/guide.txt`'s packed bytes, between `docs/extra.txt` and `story.txt`.
+    let damaged = cmdr_archive::test_fixtures::damage_rar_member(&intact, "docs/guide.txt");
+    let dir = TestDir::new("seq-batch-damaged");
+    let (good, bad) = (dir.join("good.rar"), dir.join("bad.rar"));
+    std::fs::write(&good, &intact).expect("write");
+    std::fs::write(&bad, damaged).expect("write");
+    let reference = fixture_over(TestDir::new("seq-batch-reference"), good, ArchiveFormat::Rar);
+    let extra = read(
+        &reference.source.inner,
+        reference.archive.join("docs/extra.txt").to_str().expect("utf-8"),
+    )
+    .await;
+
+    let fixture = fixture_over(dir, bad, ArchiveFormat::Rar);
+    let (dest, copied) = try_copy_out(&fixture, &["docs/extra.txt", "story.txt"]).await;
+    assert!(copied.is_err(), "story.txt decodes through the damage");
+    assert_eq!(
+        read(&dest, "/extra.txt").await,
+        extra,
+        "the file before the damage landed whole"
+    );
+    assert_eq!(
+        fixture.source.extracts.lock_ignore_poison().len(),
+        1,
+        "through the one pass"
+    );
 }

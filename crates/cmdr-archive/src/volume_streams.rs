@@ -191,7 +191,9 @@ impl SequentialExtract for ArchiveSequentialExtract {
 
 /// A [`VolumeReadStream`] over ONE member of the shared one-pass extractor. Pulls
 /// the current member's chunks from the shared core reader until it ends (the
-/// core's `next_chunk` returns `None` at the member boundary), then reports EOF.
+/// core's `next_chunk` returns `None` on the member's end frame, which comes
+/// only after its integrity check passed), then reports EOF. A failure past
+/// that end belongs to the next `next_file`, ❌ never to this file.
 struct MemberStream {
     reader: Arc<tokio::sync::Mutex<SubtreeExtractReader>>,
     total: u64,

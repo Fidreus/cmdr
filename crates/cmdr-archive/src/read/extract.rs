@@ -5,8 +5,8 @@
 //! a subtree file-by-file is O(n²). The one-pass path decodes the stream ONCE: a
 //! `spawn_blocking` producer (`tar::stream_subtree` / `sevenz::stream_subtree`,
 //! picked by the index's `EntryStore`) drives a single decoder over the archive
-//! and, for each wanted FILE member (in ARCHIVE order), emits a header frame
-//! followed by its data chunks through one bounded channel. This module is that
+//! and, for each wanted FILE member (in ARCHIVE order), emits a header frame,
+//! its data chunks, and an end frame through one bounded channel. This module is that
 //! channel: the producer's send side ([`SubtreeTx`]) and the consumer
 //! ([`SubtreeExtractReader`]), which pulls members one at a time and streams each
 //! member's bytes to the destination's safe-write path. It knows no format.
@@ -17,6 +17,13 @@
 //! reserves this one-pass decode for the byte-carrying entries. That also sidesteps
 //! synthetic directories (implied by a file prefix, with no archive entry) and
 //! empty explicit directories, which the tree has but the byte stream doesn't.
+//!
+//! **A member ends on its END frame**, which the producer sends only once the
+//! member's integrity check passed (a checksum's verdict can come after its
+//! last byte), ❌ never on the next header: a member decoded and dropped
+//! between two wanted ones may fail, and that failure belongs to the extract
+//! (the next [`SubtreeExtractReader::next_member`]), never to the finished file
+//! before it. A stream that moves on or closes mid-member is `Corrupt`.
 //!
 //! **Cancellation** is drop-based, like [`super::reader::ArchiveEntryReader`]:
 //! dropping the reader drops the channel receiver, so the producer's next `send`
@@ -52,11 +59,13 @@ pub struct SubtreeMember {
     pub xattrs: Vec<Xattr>,
 }
 
-/// The frames the producer sends over the single channel: a member header, then
-/// that member's data chunks, then the next member header, and so on.
+/// The frames the producer sends over the single channel: a member header, that
+/// member's data chunks, its end, then the next member header, and so on.
 pub(super) enum SubtreeFrame {
     Member(SubtreeMember),
     Chunk(Vec<u8>),
+    /// The current member's bytes are all out and its integrity check passed.
+    End,
 }
 
 /// The producer's send side. Blocking sends (used only from the `spawn_blocking`
@@ -75,6 +84,13 @@ impl SubtreeTx {
     /// `emit` contract).
     pub(super) fn send_chunk(&self, chunk: Vec<u8>) -> bool {
         self.0.blocking_send(Ok(SubtreeFrame::Chunk(chunk))).is_ok()
+    }
+
+    /// Ends the current member, sent only once its integrity check passed (a
+    /// failed one sends the error instead). Returns `false` if the consumer is
+    /// gone.
+    pub(super) fn send_end(&self) -> bool {
+        self.0.blocking_send(Ok(SubtreeFrame::End)).is_ok()
     }
 
     /// Reports a decode / byte-source failure to the consumer (best-effort).
@@ -97,11 +113,9 @@ impl SubtreeTx {
 /// [`next_chunk`](Self::next_chunk) before advancing.
 pub struct SubtreeExtractReader {
     rx: mpsc::Receiver<Result<SubtreeFrame, ArchiveError>>,
-    /// A member header read past the current member's last chunk, buffered until
-    /// the next [`next_member`](Self::next_member).
-    pending: Option<SubtreeMember>,
-    /// Whether the current member still has (possibly unread) chunks in flight.
-    current_open: bool,
+    /// The bytes the current member still owes, `None` once its end frame came
+    /// (or before the first member).
+    open: Option<u64>,
     /// Whether the producer has finished (channel closed or errored).
     done: bool,
 }
@@ -115,8 +129,7 @@ impl SubtreeExtractReader {
         let (tx, rx) = mpsc::channel(CHANNEL_CAPACITY);
         let reader = Self {
             rx,
-            pending: None,
-            current_open: false,
+            open: None,
             done: false,
         };
         (reader, SubtreeTx(tx))
@@ -135,62 +148,64 @@ impl SubtreeExtractReader {
     /// Advances to the next file member (draining any unread chunks of the current
     /// one first), or `Ok(None)` at the end of the subtree.
     pub async fn next_member(&mut self) -> Result<Option<SubtreeMember>, ArchiveError> {
-        if self.current_open {
-            // Skip the rest of the current member's chunks so the stream lines up
-            // on the next header (the caller chose not to read this member fully).
-            loop {
-                match self.recv().await? {
-                    Some(SubtreeFrame::Chunk(_)) => {}
-                    Some(SubtreeFrame::Member(next)) => {
-                        self.pending = Some(next);
-                        break;
-                    }
-                    None => break,
-                }
-            }
-            self.current_open = false;
-        }
-        if let Some(member) = self.pending.take() {
-            self.current_open = true;
-            return Ok(Some(member));
+        // Skip the rest of the current member (the caller chose not to read it
+        // fully), through its end, so the stream lines up on the next header.
+        while self.open.is_some() {
+            self.next_chunk().await?;
         }
         if self.done {
             return Ok(None);
         }
         match self.recv().await? {
             Some(SubtreeFrame::Member(member)) => {
-                self.current_open = true;
+                self.open = Some(member.size);
                 Ok(Some(member))
             }
-            // The producer always sends a member header before its chunks, so a
-            // chunk with no open member is a protocol violation, not a normal end.
-            Some(SubtreeFrame::Chunk(_)) => Err(ArchiveError::Corrupt(
-                "subtree extract: data chunk before any member header".to_string(),
-            )),
+            // The producer always sends a member header before its chunks and
+            // its end, so either with no open member is a protocol violation.
+            Some(SubtreeFrame::Chunk(_) | SubtreeFrame::End) => self.broken("member data before its header"),
             None => Ok(None),
         }
     }
 
-    /// The next decoded chunk of the CURRENT member, or `Ok(None)` at the member's
-    /// end. Call [`next_member`](Self::next_member) to advance after `None`.
+    /// The next decoded chunk of the CURRENT member, or `Ok(None)` at the
+    /// member's end, which comes only after its integrity check passed. Call
+    /// [`next_member`](Self::next_member) to advance after `None`.
+    ///
+    /// The member is held to the size its header declared: a chunk past it, or
+    /// an end short of it, is `Corrupt`.
     pub async fn next_chunk(&mut self) -> Result<Option<Vec<u8>>, ArchiveError> {
-        if !self.current_open {
+        let Some(owed) = self.open else {
             return Ok(None);
-        }
-        match self.recv().await? {
-            Some(SubtreeFrame::Chunk(chunk)) => Ok(Some(chunk)),
-            Some(SubtreeFrame::Member(next)) => {
-                // The next header means the current member's data is exhausted.
-                self.pending = Some(next);
-                self.current_open = false;
+        };
+        match self.recv().await {
+            Ok(Some(SubtreeFrame::Chunk(chunk))) => match owed.checked_sub(chunk.len() as u64) {
+                Some(left) => {
+                    self.open = Some(left);
+                    Ok(Some(chunk))
+                }
+                None => self.broken("the producer sent more bytes than the member's size"),
+            },
+            Ok(Some(SubtreeFrame::End)) if owed == 0 => {
+                self.open = None;
                 Ok(None)
             }
-            None => {
-                self.current_open = false;
-                self.done = true;
-                Ok(None)
+            Ok(Some(SubtreeFrame::End)) => self.broken("a member ended short of its size"),
+            // Without its end, nothing vouched for the member's bytes.
+            Ok(Some(SubtreeFrame::Member(_))) => self.broken("the next member began before this one ended"),
+            Ok(None) => self.broken("the stream ended mid-member"),
+            Err(err) => {
+                self.open = None;
+                Err(err)
             }
         }
+    }
+
+    /// Fails the open member on a broken protocol, and the stream with it.
+    fn broken<T>(&mut self, what: &str) -> Result<T, ArchiveError> {
+        self.open = None;
+        self.done = true;
+        Err(ArchiveError::Corrupt(format!("subtree extract: {what}")))
     }
 
     /// Receives one frame, mapping a producer error to `Err` (and marking the
@@ -202,7 +217,10 @@ impl SubtreeExtractReader {
                 self.done = true;
                 Err(err)
             }
-            None => Ok(None),
+            None => {
+                self.done = true;
+                Ok(None)
+            }
         }
     }
 }
