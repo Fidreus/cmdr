@@ -46,7 +46,8 @@ impl ArchiveVolume {
     /// The pure tree queries the callers run on the returned index don't block, so
     /// only the parse itself is off-executor.
     ///
-    /// Public because [`FileEntry`] can't carry everything an [`ArchiveNode`] knows
+    /// Public because [`FileEntry`](cmdr_fs::entry::FileEntry) can't carry everything an
+    /// [`ArchiveNode`](crate::ArchiveNode) knows
     /// (`encrypted`, and the archive-wide
     /// [`has_encrypted_entries`](ArchiveIndex::has_encrypted_entries)): a caller
     /// that must name encryption (the Ask Cmdr `inspect_file` tool) queries the
