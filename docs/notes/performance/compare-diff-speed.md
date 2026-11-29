@@ -153,6 +153,30 @@ once per diff). Measured on the same box, 2026-11-29, one run of five medians, a
 - **End to end moved within noise** except where the budget is spent, and the first page stays ~1–5 ms (marks no longer
   pair anything).
 
+## Beyond the caps
+
+What raising the caps would cost, for the product call (the shipped caps stay 50 MiB / 1M lines per side, which the
+maintainer asked to open in under a second). Measured with `LINES` in `compare/bench.rs` set to 4,000,000 and the two
+caps in `compare/mod.rs` raised locally (not committed), release, same 4-vCPU Intel Xeon @ 2.30 GHz VM, median of 5,
+2026-11-29, on top of `cb47256e18`. About 185 MiB a side.
+
+| case                            |  end to end (ms) | peak heap (MiB) | retained heap (MiB) |
+| ------------------------------- | ---------------: | --------------: | ------------------: |
+| identical                       |              365 |             409 |                 401 |
+| 1% changed                      |            1,562 |             675 |                 411 |
+| 1% changed, ignoring whitespace |            2,336 |             675 |                 411 |
+| 10% changed                     |            2,173 |             675 |                 487 |
+| 100% different                  |            2,414 |             819 |                 402 |
+| block moved                     |              863 |             538 |                 401 |
+| repetitive, 1% changed          |              906 |             661 |                 397 |
+| repetitive, 10% changed         |            3,252 |             661 |                 468 |
+| repetitive, 50% changed         | 5,709 (deadline) |             661 |                 398 |
+
+- **Time grows faster than the size**: 4× the lines costs 3.5–4.6× the time for scattered edits. Keys dominate (1.0–1.7
+  s here), as at the caps: the intern table outgrows the cache.
+- **Memory grows with the size**: ~400 MiB held per session (both texts plus a `u32` per line), up to ~820 MiB peak.
+- So ~200 MiB a side would open in ~1.5–2.5 s here; a faster Mac shortens that, but it isn't sub-second.
+
 ## What's left
 
 - **The deadline case is the deadline**: with no unique line and half the lines changed, Myers runs to the 5 s
