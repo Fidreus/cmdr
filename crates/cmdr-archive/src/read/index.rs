@@ -185,10 +185,7 @@ impl EntryStore {
     ) -> SubtreeExtractReader {
         let (reader, sink) = SubtreeExtractReader::channel();
         match self {
-            EntryStore::Tar(tar_store) => {
-                let codec = tar_store.codec();
-                drop(runtime.spawn_blocking(move || super::tar::stream_subtree(source, codec, wanted, &sink)));
-            }
+            EntryStore::Tar(store) => store.spawn_subtree_extract(source, wanted, sink, runtime),
             EntryStore::SevenZ(store) => store.spawn_subtree_extract(source, wanted, password, sink, runtime),
             EntryStore::Cab(store) => {
                 let job = store.subtree_job(wanted);

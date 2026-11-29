@@ -978,6 +978,55 @@ whole `cmdr-archive` suite matters here: the cache, `load()`, and the source plu
 **DONE**: every multi-volume fixture lists and extracts per its golden locally and through a remote parent; missing
 parts are typed end to end; parts dim in both views; docs updated; branch pushed.
 
+### M6: one-pass batch reads, tar's later duplicate, and unknown-size RAR entries
+
+Added after M5 (David approved raising `cmdr-archive`'s public-surface ceiling for the batch read, since it's a UX win).
+
+**Scope**
+
+- **Compressed tar duplicates** (own commit, red test first): its one-pass and its `open_read` serve the FIRST of two
+  same-named members while the tree keeps the later. Match the member the tree kept by its decoded-stream data offset
+  (`TarMember::data_offset`, unique per member), ❌ never by name, in both producers.
+- **Unknown-size RAR 5 entries** (file flag 0x8) read through the per-file pipe's unknown-length path: listed with no
+  size (❌ never a fake `0`), declared `StreamLength::Unknown` with `stored_progress` from the packed bytes, counted by
+  `ArchiveIndex::unknown_length_files`, and bounded by `RAR_UNKNOWN_SIZE_OUTPUT_LIMIT` (ratio-based with a floor,
+  `TooLarge` past it). Served only as a run of one (non-solid, or a solid group's first member read alone); a solid
+  group's later member behind one stays `Unsupported`. RAR 4 has no such flag. The one-pass extract keeps its "every
+  member has an exact length" contract: the copy engine's plan pass sends an unknown-size file through the per-file leaf
+  (which measures for MTP and WebDAV), and a one-pass request naming one refuses `Unsupported`, ❌ never skips it.
+- **A one-pass batch read**: `ArchiveIndex::open_members_extract(roots)`, any mix of files and folders, decoding each
+  solid group / folder / stream once in archive order through the existing producers (they already take a wanted set),
+  with their early stop and drop-cancel. `open_subtree_extract` becomes its one-root case. On the `Volume` trait,
+  `open_sequential_extract` takes the set of paths to extract.
+- **The copy engine** (characterize first: pin today's single-folder one-pass route and the per-file route for files):
+  its data pass asks the one-pass extract for exactly the files the plan kept, and a selection of several top-level
+  FILES in one sequential archive (with or without folders beside them) plans them together and decodes once, through
+  the same plan → data split (❌ no forked path). A single file keeps the per-file pipe.
+- **Ask Cmdr's `inspect_file`** batches: archive members of one sequential archive read through one pass (stretch; if
+  the budget runs out, report what's left).
+- A test for Ask Cmdr's missing-part message (M5 left it untested).
+
+**Intentions**: F5 on 20 files in a solid archive decodes the group once; a `rar -si` archive copies out with honest
+progress and an honest size; compressed tar agrees with its tree on duplicates.
+
+**Landmines**
+
+- The plan pass and the one-pass request must agree on which files go one-pass: a planned file the producer never
+  delivers fails the copy (`first_undelivered`), so the request is built FROM the plan.
+- A top-level file's conflict, skip, and rename resolution must stay the same code the per-file route runs (the plan
+  pass), or a multi-file F5 behaves differently from a one-file F5.
+- An unknown-size stream has no output bound in compcol; the ceiling is ours, checked per chunk.
+- `rar5` with `u64::MAX` stops at the FIRST last-block flag, so an unknown size inside a longer run would end the run
+  early: that's why it's a run of one only.
+
+**Test plan**: tar duplicate red → green for both routes; unknown-size RAR lists `None`, reads its bytes (stored and
+compressed), declares `Unknown` with stored progress, stops `TooLarge` past the ceiling, refuses in a one-pass and
+behind a solid group; a `CountingSource` decode count for a multi-file selection (one pass versus N) in `cmdr-archive`
+and a copy-engine test that a multi-file F5 opens one extract; characterization tests of the routes before the change;
+the missing-part message. Standard gates plus the `cmdr-operations` copy tests touched.
+
+**DONE**: the items above landed with their tests (or the stretch reported as left); docs updated; branch pushed.
+
 ### Close-out (lead, after M5)
 
 Per the guide: fresh-eyes review rounds on THIS plan before M1; after M5, an adversarial conformance review against the

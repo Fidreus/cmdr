@@ -411,8 +411,10 @@ exact bytes (no decompression); a zip or LZH member is one byte range a read see
 tar, 7z, a cabinet (§ "Cabinets"), and a single compressed file (§ "Single compressed files") are SEQUENTIAL: there's no
 random access into the decoded stream.
 
-- **tar (compressed):** `open_read` prefix-decodes the whole stream from the start, matching entries by their sanitized
-  name, and streams the target — O(prefix) per entry, bounded memory (data before the target is decoded and discarded).
+- **tar (compressed):** `open_read` prefix-decodes the whole stream from the start, matching the member by its data
+  offset in the decoded stream (`TarMember::data_offset`, unique per member, so the later of two same-named members, the
+  one the tree keeps, is served, never the first a name match would find; the one-pass producer matches the same way),
+  and streams the target — O(prefix) per entry, bounded memory (data before the target is decoded and discarded).
 - **7z:** the header (metadata, at the file end like zip's CD) builds the index with NO decompression. `open_read`
   drives `for_each_entries_with_decision`; inside a SOLID block the entries share one decode stream, so an earlier entry
   must be fully CONSUMED (read and dropped) to advance the decoder to the target — skipping without reading desyncs it

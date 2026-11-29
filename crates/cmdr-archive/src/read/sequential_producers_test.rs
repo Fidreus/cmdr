@@ -1,7 +1,7 @@
 //! The sequential producers (7z and compressed tar) against what the tree
 //! promises: a dropped reader stops the decode even while it's discarding a
-//! prefix (which sends nothing), and a 7z name stored twice serves the LATER
-//! entry, the one the tree keeps, through a single read and a folder copy alike.
+//! prefix (which sends nothing), and a name stored twice serves the LATER entry,
+//! the one the tree keeps, through a single read and a folder copy alike.
 
 use std::sync::Arc;
 
@@ -169,4 +169,49 @@ async fn a_name_stored_twice_serves_the_later_entry_through_both_routes() {
         );
         assert!(members.iter().any(|(path, _)| path == "dups/other.txt"));
     }
+}
+
+/// A gzip tar holding `files` in order.
+fn build_gzip_tar(files: &[(&str, &[u8])]) -> Vec<u8> {
+    use std::io::Write;
+    let mut builder = ::tar::Builder::new(Vec::new());
+    for (name, data) in files {
+        let mut header = ::tar::Header::new_ustar();
+        header.set_size(data.len() as u64);
+        header.set_mode(0o644);
+        header.set_cksum();
+        builder.append_data(&mut header, name, *data).expect("append");
+    }
+    let plain = builder.into_inner().expect("finish tar");
+    let mut gz = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::fast());
+    gz.write_all(&plain).expect("gzip");
+    gz.finish().expect("gzip finish")
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_compressed_tar_name_stored_twice_serves_the_later_member_through_both_routes() {
+    let later: &[u8] = b"the later member, which the tree keeps";
+    let bytes = build_gzip_tar(&[
+        ("dups/one.txt", b"the earlier member"),
+        ("dups/other.txt", b"between them"),
+        ("dups/one.txt", later),
+    ]);
+    let source: Arc<dyn ArchiveByteSource> = Arc::new(BytesSource::new(bytes));
+    let format = ArchiveFormat::Tar(super::TarCodec::Gzip);
+    let index = ArchiveIndex::parse(Arc::clone(&source), format, None).expect("parse tar");
+    assert_eq!(index.get("dups/one.txt").and_then(|n| n.size), Some(later.len() as u64));
+
+    let single = read_all(&index, Arc::clone(&source), "dups/one.txt")
+        .await
+        .expect("read");
+    assert_eq!(single, later, "a single read");
+
+    let members = copy_out(&index, source, "dups").await;
+    let ones: Vec<&[u8]> = members
+        .iter()
+        .filter(|(path, _)| path == "dups/one.txt")
+        .map(|(_, bytes)| bytes.as_slice())
+        .collect();
+    assert_eq!(ones, [later], "a folder copy serves it once, the later one");
+    assert!(members.iter().any(|(path, _)| path == "dups/other.txt"));
 }
