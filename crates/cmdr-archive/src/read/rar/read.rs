@@ -22,7 +22,7 @@ use std::collections::{BTreeMap, HashMap};
 use zeroize::Zeroizing;
 
 use super::super::error::ArchiveError;
-use super::super::extract::{SubtreeMember, SubtreeTx};
+use super::super::extract::{Delivery, SubtreeMember, SubtreeTx};
 use super::super::format::rar_unknown_size_limit;
 use super::super::reader::{CHUNK_SIZE, ChunkTx};
 use super::checksum::Verifier;
@@ -275,17 +275,28 @@ trait RunOut {
     /// wanted: `Some(true)` to deliver them, `Some(false)` when the consumer
     /// left, `None` to discard them.
     fn begin(&mut self, index: usize) -> Option<bool>;
-    /// One chunk of the member being delivered; `false` when the consumer left.
-    fn chunk(&mut self, chunk: Vec<u8>) -> bool;
+    /// One chunk of the member being delivered.
+    fn chunk(&mut self, chunk: Vec<u8>) -> Sent;
     /// The delivered member is whole and its checksum passed; `false` when the
     /// consumer left. A single read's stream ends with the producer, so only
     /// the one-pass extract says anything here.
     fn end(&mut self) -> bool {
         true
     }
-    /// Whether the consumer left. Discarding sends nothing, so no failed send
-    /// would tell.
-    fn closed(&self) -> bool;
+    /// One chunk decoded and dropped; `false` when the consumer left.
+    /// Discarding sends no data, so no failed send would tell.
+    fn dropped(&self) -> bool;
+}
+
+/// What [`RunOut::chunk`] did with a chunk.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Sent {
+    Taken,
+    /// The consumer let the member go (a one-pass extract moving past it): its
+    /// rest is skipped, decoded only where the solid run needs it.
+    Released,
+    /// The consumer left.
+    Gone,
 }
 
 /// Delivers one entry's bytes (the run's last) and discards the rest.
@@ -300,17 +311,18 @@ impl<S: FnMut(Vec<u8>) -> bool, C: Fn() -> bool> RunOut for Deliver<S, C> {
         (index == self.target).then_some(true)
     }
 
-    fn chunk(&mut self, chunk: Vec<u8>) -> bool {
-        (self.send)(chunk)
+    fn chunk(&mut self, chunk: Vec<u8>) -> Sent {
+        if (self.send)(chunk) { Sent::Taken } else { Sent::Gone }
     }
 
-    fn closed(&self) -> bool {
-        (self.closed)()
+    fn dropped(&self) -> bool {
+        !(self.closed)()
     }
 }
 
 /// Delivers every wanted member of a run to a one-pass extract, each announced
-/// with its tree member.
+/// with its tree member, pulsing per dropped chunk so the consumer can stop or
+/// park mid-drain.
 struct ToSubtree<'t> {
     tx: &'t SubtreeTx,
     wanted: HashMap<usize, SubtreeMember>,
@@ -321,16 +333,22 @@ impl RunOut for ToSubtree<'_> {
         self.wanted.remove(&index).map(|member| self.tx.send_member(member))
     }
 
-    fn chunk(&mut self, chunk: Vec<u8>) -> bool {
-        self.tx.send_chunk(chunk)
+    fn chunk(&mut self, chunk: Vec<u8>) -> Sent {
+        if self.tx.send_chunk(chunk) {
+            return Sent::Taken;
+        }
+        match self.tx.delivery() {
+            Delivery::Released => Sent::Released,
+            Delivery::Whole | Delivery::Gone => Sent::Gone,
+        }
     }
 
     fn end(&mut self) -> bool {
         self.tx.send_end()
     }
 
-    fn closed(&self) -> bool {
-        self.tx.is_closed()
+    fn dropped(&self) -> bool {
+        self.tx.pulse()
     }
 }
 
@@ -426,9 +444,14 @@ fn unpack_run(
         return match out.begin(index) {
             None => Ok(true),
             Some(false) => Ok(false),
-            Some(true) => {
-                Ok(copy_stored(packed, size, Checked::new(entry, Some(size), crypt.as_ref()), out)? && out.end())
-            }
+            Some(true) => Ok(
+                match copy_stored(packed, size, Checked::new(entry, Some(size), crypt.as_ref()), out)? {
+                    Sent::Taken => out.end(),
+                    // Let go of: reading stops here, and the next run seeks.
+                    Sent::Released => true,
+                    Sent::Gone => false,
+                },
+            ),
         };
     };
     // Encrypted members are padded to whole AES blocks, which a decoder
@@ -451,14 +474,16 @@ fn unpack_run(
                 // One chunk held back, so the checksum's verdict still comes
                 // before the entry's end goes out, although only the stream's
                 // end says which chunk that is.
+                // Only a single read gets here (a one-pass extract refuses an
+                // unknown size), so a chunk is taken or the consumer left.
                 let mut checked = Checked::new(entry, None, crypt.as_ref());
                 let mut held: Option<Vec<u8>> = None;
                 let going = unpacker.next_member(&mut |chunk| {
                     checked.pass(&chunk)?;
-                    Ok(held.replace(chunk).is_none_or(|ready| out.chunk(ready)))
+                    Ok(held.replace(chunk).is_none_or(|ready| out.chunk(ready) == Sent::Taken))
                 })?;
                 checked.end()?;
-                Ok(going && held.is_none_or(|last| out.chunk(last)) && out.end())
+                Ok(going && held.is_none_or(|last| out.chunk(last) == Sent::Taken) && out.end())
             }
         };
     }
@@ -467,21 +492,44 @@ fn unpack_run(
         .map(|entry| entry.size.ok_or_else(|| corrupt("a solid member of unknown size")))
         .collect::<Result<Vec<u64>, ArchiveError>>()?;
     let mut unpacker = Unpacker::new(codec, sizes.clone(), &padded, &mut read)?;
-    for (((&index, entry), &size), crypt) in run.iter().zip(&members).zip(&sizes).zip(crypts) {
+    for (position, (((&index, entry), &size), crypt)) in run.iter().zip(&members).zip(&sizes).zip(crypts).enumerate() {
+        // The run reaches through its last wanted member, so nothing after the
+        // last one is.
+        let last = position + 1 == run.len();
         let going = match out.begin(index) {
             Some(false) => return Ok(false),
             Some(true) => {
                 let mut checked = Checked::new(entry, Some(size), crypt.as_ref());
+                let mut sent = Sent::Taken;
                 let going = unpacker.next_member(&mut |chunk| {
+                    if sent != Sent::Taken {
+                        // Let go of mid-member: its rest still feeds the
+                        // dictionary the next wanted member decodes from.
+                        return Ok(out.dropped());
+                    }
                     checked.pass(&chunk)?;
-                    Ok(out.chunk(chunk))
+                    sent = out.chunk(chunk);
+                    Ok(match sent {
+                        Sent::Taken => true,
+                        Sent::Released => !last && out.dropped(),
+                        Sent::Gone => false,
+                    })
                 })?;
-                if size == 0 {
-                    checked.end()?;
+                match sent {
+                    Sent::Taken => {
+                        if size == 0 {
+                            checked.end()?;
+                        }
+                        going && out.end()
+                    }
+                    // Nothing after it in the run is wanted: the run ends here
+                    // (outside a solid group, the next run seeks).
+                    Sent::Released if last => return Ok(true),
+                    Sent::Released => going,
+                    Sent::Gone => false,
                 }
-                going && out.end()
             }
-            None => unpacker.next_member(&mut |_| Ok(!out.closed()))?,
+            None => unpacker.next_member(&mut |_| Ok(out.dropped()))?,
         };
         if !going {
             return Ok(false);
@@ -491,16 +539,17 @@ fn unpack_run(
 }
 
 /// Streams `size` bytes of stored data in ≤ [`CHUNK_SIZE`] chunks (encrypted
-/// data's padding past them is never read).
+/// data's padding past them is never read), stopping at the first chunk `out`
+/// didn't take.
 fn copy_stored(
     packed: &mut Packed<'_>,
     size: u64,
     mut checked: Checked,
     out: &mut dyn RunOut,
-) -> Result<bool, ArchiveError> {
+) -> Result<Sent, ArchiveError> {
     if size == 0 {
         checked.end()?;
-        return Ok(true);
+        return Ok(Sent::Taken);
     }
     let mut left = size;
     while left > 0 {
@@ -514,11 +563,12 @@ fn copy_stored(
         }
         left -= chunk.len() as u64;
         checked.pass(&chunk)?;
-        if !out.chunk(chunk) {
-            return Ok(false);
+        match out.chunk(chunk) {
+            Sent::Taken => {}
+            other => return Ok(other),
         }
     }
-    Ok(true)
+    Ok(Sent::Taken)
 }
 
 /// One-pass subtree extract: every member in `wanted` (each paired with the
@@ -638,20 +688,16 @@ fn plan_and_stream(
         }
     }
     for (plan, member, crypts) in link_runs {
-        if !tx.send_member(member) {
-            return Ok(());
-        }
-        if let Plan::Data { run, codec } = &plan {
-            let mut out = Deliver {
-                target: run[run.len() - 1],
-                send: |chunk| tx.send_chunk(chunk),
-                closed: || tx.is_closed(),
-            };
-            if !serve_run(parts, entries, run, *codec, &crypts, &mut out)? {
-                return Ok(());
+        let going = match &plan {
+            Plan::Nothing => tx.send_member(member) && tx.send_end(),
+            // The link is announced as its target's member comes up, so it's
+            // let go of, ended, and dropped like any member of a run.
+            Plan::Data { run, codec } => {
+                let wanted = HashMap::from([(run[run.len() - 1], member)]);
+                serve_run(parts, entries, run, *codec, &crypts, &mut ToSubtree { tx, wanted })?
             }
-        }
-        if !tx.send_end() {
+        };
+        if !going {
             return Ok(());
         }
     }
@@ -695,13 +741,13 @@ mod tests {
             (index == self.want).then_some(true)
         }
 
-        fn chunk(&mut self, _chunk: Vec<u8>) -> bool {
-            true
+        fn chunk(&mut self, _chunk: Vec<u8>) -> Sent {
+            Sent::Taken
         }
 
-        fn closed(&self) -> bool {
+        fn dropped(&self) -> bool {
             self.asked.set(self.asked.get() + 1);
-            self.asked.get() > self.patience
+            self.asked.get() <= self.patience
         }
     }
 

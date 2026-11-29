@@ -8,7 +8,8 @@
 //! only where its bytes come from changes. The batch opens ONE one-pass extract
 //! over every batched file, lazily on the first one asked for, and hands each
 //! file's first attempt the member stream it yields ([`SequentialBatch::take`]),
-//! draining members nobody asks for. Anything it can't hand out, the file reads
+//! letting go of members nobody asks for (the archive skips them, seeking where
+//! it can) and stopping or parking per drained chunk. Anything it can't hand out, the file reads
 //! the usual way, so the batch can only make a copy cheaper, ❌ never fail one:
 //!
 //! - a retry or an outage's rerun (each path is taken once),
@@ -25,7 +26,9 @@ use std::sync::Arc;
 
 use cmdr_fs::app_path::{AppPath, AppPathBuf};
 use cmdr_fs::log_error::LogError;
-use cmdr_fs::volume::{SequentialExtract, Volume, VolumeReadStream};
+use cmdr_fs::volume::{ExtractStep, SequentialExtract, Volume, VolumeReadStream};
+
+use super::super::super::state::WriteOperationState;
 
 use super::preflight::SourceHint;
 
@@ -79,14 +82,18 @@ impl SequentialBatch {
         })
     }
 
-    /// `path`'s bytes from the one pass, or `None` when the file should read the
-    /// usual way: it isn't batched, it was asked for before (a retry), the pass
-    /// already went by it, or the pass is spent. Drains the members before it
-    /// that nobody asked for yet; they'll read the usual way.
-    pub(super) async fn take(&self, path: &AppPath) -> Option<Box<dyn VolumeReadStream>> {
+    /// `path`'s bytes from the one pass ([`Taken::Stream`]), or
+    /// [`Taken::ReadAlone`] when the file should read the usual way: it isn't
+    /// batched, it was asked for before (a retry), the pass already went by it,
+    /// or the pass is spent. Lets go of the members before it that nobody asked
+    /// for yet (a file skipped on a conflict never is): the archive skips them,
+    /// seeking where it can, and a later ask reads alone. A drain on the way
+    /// (a solid prefix) stops or parks per chunk with `state`:
+    /// [`Taken::Stopped`] when the copy stopped meanwhile.
+    pub(super) async fn take(&self, path: &AppPath, state: &WriteOperationState) -> Taken {
         let mut pass = self.pass.lock().await;
         if !pass.unasked.remove(path) {
-            return None;
+            return Taken::ReadAlone;
         }
         if matches!(pass.extract, Extract::NotOpened) {
             pass.extract = match self.source_volume.open_sequential_extract(&self.files).await {
@@ -98,23 +105,42 @@ impl SequentialBatch {
             };
         }
         let Extract::Open(extract) = &mut pass.extract else {
-            return None;
+            return Taken::ReadAlone;
         };
         loop {
-            match extract.next_file().await {
-                Ok(Some(file)) if *file.source_path == *path => return Some(extract.current_stream()),
-                // Passed on the way: a later ask for it reads alone.
-                Ok(Some(_)) => {}
-                Ok(None) => break,
+            match extract.step().await {
+                Ok(ExtractStep::File(file)) if *file.source_path == *path => {
+                    return Taken::Stream(extract.current_stream());
+                }
+                // Passed on the way (the next step lets it go): a later ask
+                // for it reads alone.
+                Ok(ExtractStep::File(_) | ExtractStep::Draining) => {}
+                Ok(ExtractStep::Done) => break,
                 Err(e) => {
                     log::debug!(target: "transfer", "One pass over the selected files stopped, so the rest read alone: {}", LogError(&e));
                     break;
                 }
             }
+            // Between chunks of the drain, and between passed files.
+            if state.stop_or_park_async().await {
+                // Dropping the extract stops its decode.
+                pass.extract = Extract::Spent;
+                return Taken::Stopped;
+            }
         }
         pass.extract = Extract::Spent;
-        None
+        Taken::ReadAlone
     }
+}
+
+/// What [`SequentialBatch::take`] hands a file's first open.
+pub(super) enum Taken {
+    /// The file's bytes, from the one pass.
+    Stream(Box<dyn VolumeReadStream>),
+    /// Read the file the usual way.
+    ReadAlone,
+    /// The copy stopped while the pass drained on the way to it.
+    Stopped,
 }
 
 /// Through a whole copy: a folder and a multi-file selection decode in one pass.

@@ -56,7 +56,13 @@ mod oracle_expectations;
 mod oracle_test;
 #[cfg(test)]
 mod solid_test;
-#[cfg(test)]
+// Also under `testing`, for the host's tests (`test_fixtures::build_stored_rar`),
+// which use only its stored-file writer.
+#[cfg(any(test, feature = "testing"))]
+#[cfg_attr(
+    not(test),
+    allow(dead_code, reason = "the host's tests use only the stored-file writer")
+)]
 pub(crate) mod test_builder;
 #[cfg(test)]
 mod throughput_test;

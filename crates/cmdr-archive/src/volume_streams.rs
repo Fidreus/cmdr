@@ -14,12 +14,13 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use super::paths::entry_path;
 use super::to_volume_error;
+use crate::read::ExtractStep as CoreStep;
 use crate::{ArchiveByteSource, ArchiveEntryReader, LocalFileSource, SubtreeExtractReader};
 use cmdr_fs::error_detail::ErrorDetail;
 use cmdr_fs::metadata::{CarriedMetadata, MetadataClasses, Xattr};
 use cmdr_fs::rt::Runtime;
 use cmdr_fs::volume::{
-    ExtractedFile, SequentialExtract, StoredProgress, StreamLength, Volume, VolumeError, VolumeReadStream,
+    ExtractStep, ExtractedFile, SequentialExtract, StoredProgress, StreamLength, Volume, VolumeError, VolumeReadStream,
 };
 
 /// Wraps an [`ArchiveEntryReader`] as a [`VolumeReadStream`], mapping the core's
@@ -158,21 +159,22 @@ impl ArchiveSequentialExtract {
 }
 
 impl SequentialExtract for ArchiveSequentialExtract {
-    fn next_file(&mut self) -> Pin<Box<dyn Future<Output = Result<Option<ExtractedFile>, VolumeError>> + Send + '_>> {
+    fn step(&mut self) -> Pin<Box<dyn Future<Output = Result<ExtractStep, VolumeError>> + Send + '_>> {
         Box::pin(async move {
             let mut reader = self.reader.lock().await;
-            match reader.next_member().await.map_err(to_volume_error)? {
-                Some(member) => {
+            match reader.advance().await.map_err(to_volume_error)? {
+                CoreStep::Member(member) => {
                     self.current_size = member.size;
                     self.current_modified_at = recorded_date(member.modified);
                     self.current_mode = member.mode;
                     self.current_xattrs = member.xattrs;
-                    Ok(Some(ExtractedFile {
+                    Ok(ExtractStep::File(ExtractedFile {
                         source_path: entry_path(&self.archive_path, &member.inner_path).into_app(),
                         size: member.size,
                     }))
                 }
-                None => Ok(None),
+                CoreStep::Draining => Ok(ExtractStep::Draining),
+                CoreStep::Done => Ok(ExtractStep::Done),
             }
         })
     }

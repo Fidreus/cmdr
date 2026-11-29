@@ -63,7 +63,15 @@ async fn dropping_a_7z_read_mid_prefix_stops_the_decode() {
 async fn dropping_a_7z_folder_copy_mid_prefix_stops_the_decode() {
     let (index, source, gate) = gated_prefix_archive();
     let extract = index.open_subtree_extract("want", source, None, &Runtime::current());
-    gate.assert_stops_after(|| drop(extract), AFTER_DROP_BUDGET);
+    let consumer = consume(extract);
+    gate.assert_stops_after(|| consumer.abort(), AFTER_DROP_BUDGET);
+}
+
+/// A consumer advancing `extract` until it's aborted, which drops it. A
+/// discarded prefix pulses per chunk, and a producer whose pulses nobody takes
+/// parks (as it does under a paused copy), so the drain needs one to move.
+fn consume(mut extract: super::SubtreeExtractReader) -> tokio::task::JoinHandle<()> {
+    tokio::spawn(async move { while let Ok(Some(_)) = extract.next_member().await {} })
 }
 
 /// A gzip tar (stored deflate blocks, so packed tracks unpacked) whose wanted
@@ -105,7 +113,8 @@ async fn dropping_a_compressed_tar_read_mid_prefix_stops_the_decode() {
 async fn dropping_a_compressed_tar_folder_copy_mid_prefix_stops_the_decode() {
     let (index, source, gate) = gated_prefix_tar();
     let extract = index.open_subtree_extract("want", source, None, &Runtime::current());
-    gate.assert_stops_after(|| drop(extract), AFTER_DROP_BUDGET);
+    let consumer = consume(extract);
+    gate.assert_stops_after(|| consumer.abort(), AFTER_DROP_BUDGET);
 }
 
 async fn read_all(

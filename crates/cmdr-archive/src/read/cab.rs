@@ -31,10 +31,10 @@ use jiff::tz::TimeZone;
 use super::cab_codec::{self, Block, Blocks, DataFault};
 use super::cab_header::{self, ATTR_NAME_IS_UTF, CabFile, CabFolder, FolderCompression, FolderRef, HeaderError, Step};
 use super::error::ArchiveError;
-use super::extract::{SubtreeMember, SubtreeTx};
+use super::extract::{Delivery, SubtreeMember, SubtreeTx};
 use super::name_encoding::ByteEncoding;
 use super::raw::RawEntry;
-use super::reader::{ArchiveEntryReader, pump_chunks, pump_read};
+use super::reader::{ArchiveEntryReader, discard, pump_chunks, pump_read};
 use super::source::{ArchiveByteSource, ReadWindow, SourceReader};
 use super::zip_times::{dos_wall_clock, wall_clock_to_unix};
 
@@ -126,7 +126,10 @@ impl CabStore {
                 return;
             }
             let opened = open_folder(source, folder, reserve).and_then(|mut stream| {
-                skip(&mut stream, u64::from(member.offset))?;
+                // A consumer gone mid-skip ends the read with nothing sent.
+                if !skip(&mut stream, u64::from(member.offset), || tx.is_closed())? {
+                    return Ok(FileSlice::new(stream, 0));
+                }
                 Ok(FileSlice::new(stream, member.size))
             });
             match opened {
@@ -200,18 +203,24 @@ fn stream_folders(source: &Arc<dyn ArchiveByteSource>, job: SubtreeJob, tx: &Sub
                     stream.insert(opened.map_err(classify_read_error)?)
                 }
             };
-            skip(reader, start - pos).map_err(classify_read_error)?;
+            // The bytes in between are nobody's: dropped, pulsing per chunk.
+            if !skip(reader, start - pos, || !tx.pulse()).map_err(classify_read_error)? {
+                return Ok(());
+            }
             if !tx.send_member(member) {
                 return Ok(());
             }
-            pump_chunks(
-                FileSlice::new(&mut *reader, handle.size),
-                None,
-                |chunk| tx.send_chunk(chunk),
-                classify_read_error,
-            )?;
-            // Each data block's checksum was checked as it decoded.
-            if !tx.send_end() {
+            let mut file = FileSlice::new(&mut *reader, handle.size);
+            pump_chunks(&mut file, None, |chunk| tx.send_chunk(chunk), classify_read_error)?;
+            let going = match tx.delivery() {
+                Delivery::Gone => false,
+                // Let go of: a folder is one compressed stream, so its rest is
+                // decoded and dropped to reach the next file.
+                Delivery::Released => discard(&mut file, || !tx.pulse()).map_err(classify_read_error)?,
+                // Each data block's checksum was checked as it decoded.
+                Delivery::Whole => tx.send_end(),
+            };
+            if !going {
                 return Ok(());
             }
             pos = start + u64::from(handle.size);
@@ -466,13 +475,17 @@ fn read_whole(reader: &mut impl Read, buf: &mut [u8]) -> io::Result<()> {
 }
 
 /// Reads and drops the next `len` decoded bytes, or `FolderTooShort` where the
-/// folder ends first.
-fn skip(reader: &mut impl Read, len: u64) -> io::Result<()> {
-    let skipped = io::copy(&mut reader.by_ref().take(len), &mut io::sink())?;
-    if skipped < len {
+/// folder ends first, asking `closed` per chunk: `Ok(false)` once it says the
+/// consumer is gone.
+fn skip(reader: &mut impl Read, len: u64, closed: impl Fn() -> bool) -> io::Result<bool> {
+    let mut span = reader.by_ref().take(len);
+    if !discard(&mut span, closed)? {
+        return Ok(false);
+    }
+    if span.limit() > 0 {
         return Err(DataFault::FolderTooShort.into());
     }
-    Ok(())
+    Ok(true)
 }
 
 /// A file's bytes cut out of its folder's stream: exactly `size` of them, or

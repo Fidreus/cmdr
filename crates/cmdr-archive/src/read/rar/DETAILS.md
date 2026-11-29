@@ -222,8 +222,12 @@ its source, 2026-11-28). It picks the decoder, sizes what it may allocate, drive
   unknown) and not continue into a part the set never reaches (an encrypted member is fine, § "Encryption"); a stored
   member or RAR 2 data in a run is `Unsupported` (compcol's `rar2` has no solid mode, and whether stored bytes join the
   dictionary is nowhere written down; no RAR writer we know makes one).
-- **Cancel while discarding**: dropped members send nothing, so the discard asks the channel after every chunk
-  (`RunOut::closed`); closing F3 mid-prefix stops the decode within a chunk (`read::tests`, `solid_test.rs`).
+- **Cancel while discarding**: the discard reports every dropped chunk (`RunOut::dropped`): a single read asks the
+  channel, a one-pass extract pulses (`../DETAILS.md` § "One-pass subtree extract"); closing F3 mid-prefix stops the
+  decode within a chunk (`read::tests`, `solid_test.rs`).
+- **A member let go of mid-read** (a one-pass consumer moved past it, `read::Sent::Released`): the last member of its
+  run stops there, so outside a solid group the next run seeks; one with a wanted member after it in the group decodes
+  its rest and drops it, since the dictionary needs it.
 - **The one-pass extract** groups wanted members by run start and decodes each group ONCE, through its last wanted
   member; non-solid entries are a seek each, and unwanted ones cost nothing. Hard links and file copies go after the
   pass, each re-reading its target, from its group's start when that's solid (rare: only `rar -oh` makes them, and a tee

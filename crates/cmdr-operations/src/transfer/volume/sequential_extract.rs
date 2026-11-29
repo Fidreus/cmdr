@@ -35,7 +35,7 @@ use super::piped_file::landed_at_final_name;
 use super::strategy::{LandingName, Replaces, resolve_staging, staging_for};
 use super::transfer_error::{AtPath, PathedVolumeError, failed_path_text};
 use cmdr_fs::ignore_poison::IgnorePoison;
-use cmdr_fs::volume::{Volume, VolumeError};
+use cmdr_fs::volume::{ExtractStep, Volume, VolumeError};
 
 /// One resolved file write the planning pass records: where the bytes land, and
 /// what that does to a file at the name (for a file→file Overwrite
@@ -118,7 +118,8 @@ impl ExtractPlan {
 /// 2. **Data** — open the one-pass extractor and stream each file the plan kept,
 ///    in ARCHIVE order, through the destination's `write_from_stream` (safe
 ///    overwrite, downloads-watcher registration, fsync — all inherited unchanged).
-///    Files the plan skipped are drained. Cancellation is checked between members.
+///    Files the plan skipped are let go of. Cancellation is checked between
+///    members and between the chunks of a drain.
 ///
 /// Data-safety parity with the per-entry path: dirs and conflicts are resolved by
 /// the same `copy_directory_streaming` code, and each byte write goes through the
@@ -214,16 +215,23 @@ pub(super) async fn land_members(
     progress: &Arc<SourceProgress>,
 ) -> Result<u64, PathedVolumeError> {
     let mut total_bytes = 0u64;
-    while let Some(file) = extractor.next_file().await.at_source(source_path)? {
-        // The cooperative boundary, between members. One decode pass can't be
-        // re-entered, so this is the only place the extract can stop, and one
-        // iteration covers the remainder of the subtree whenever skipped members
-        // drain through it.
+    loop {
+        let step = extractor.step().await.at_source(source_path)?;
+        if step == ExtractStep::Done {
+            break;
+        }
+        // The cooperative boundary: between members, and between the chunks of
+        // a drain (a solid prefix nobody wants), so a stop or a pause lands
+        // within a chunk there too. One decode pass can't be re-entered, so
+        // this is the only place the extract can stop.
         if state.stop_or_park_async().await {
             return Err(VolumeError::Cancelled("Operation cancelled by user".into())).at_source(source_path);
         }
+        let ExtractStep::File(file) = step else {
+            continue;
+        };
         // Not in the plan ⇒ the file was skipped by conflict resolution (or isn't
-        // wanted). Drop it; the next `next_file` drains its bytes.
+        // wanted). Moving on lets it go; the next step skips its bytes.
         // The member's path as the plan and the read watch key it, crossed once.
         let member_path = file.source_path.as_std_legacy();
         let Some(planned) = plan.take(&file.source_path) else {

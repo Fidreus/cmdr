@@ -78,7 +78,7 @@ pub(crate) use cab_header::starts_a_cab_header;
 pub(crate) use rar::fuzz_headers as fuzz_rar_headers;
 
 // The RAR 5 test writer, for the volume layer's RAR tests.
-#[cfg(test)]
+#[cfg(any(test, feature = "testing"))]
 pub(crate) use rar::test_builder as rar_test_builder;
 // Damages one RAR member's data, for the host's tests (`test_fixtures`).
 #[cfg(any(test, feature = "testing"))]
@@ -86,7 +86,7 @@ pub(crate) use rar::damage_member as damage_rar_member;
 
 pub use cache::ArchiveIndexCache;
 pub use error::ArchiveError;
-pub use extract::{SubtreeExtractReader, SubtreeMember};
+pub use extract::{ExtractStep, SubtreeExtractReader, SubtreeMember};
 pub use format::{ArchiveFormat, TarCodec, format_for_name, format_for_path};
 pub use index::{ArchiveIndex, ArchiveNode};
 pub(crate) use lha_header::starts_an_lha_header;

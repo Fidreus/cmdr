@@ -226,6 +226,18 @@ pub fn damage_rar_member(rar: &[u8], name: &str) -> Vec<u8> {
     crate::read::damage_rar_member(rar, name)
 }
 
+/// A RAR 5 archive of `files`, each stored (not compressed) with its CRC32 and
+/// outside any solid group, so a reader can seek past one: the shape a host
+/// test needs to tell a skipped member seeked past from one read through.
+pub fn build_stored_rar(files: &[(&str, &[u8])]) -> Vec<u8> {
+    use crate::read::rar_test_builder::{Builder, File};
+    let mut builder = Builder::new();
+    for (name, data) in files {
+        builder.file(&File::stored(name, data));
+    }
+    builder.end().build()
+}
+
 /// Builds a zip archive from the given entries and returns the raw bytes. A
 /// `name` ending in `/` is written as a directory entry.
 pub fn build_zip(entries: &[FixtureFile]) -> Vec<u8> {

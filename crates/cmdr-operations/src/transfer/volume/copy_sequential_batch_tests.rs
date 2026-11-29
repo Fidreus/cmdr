@@ -301,3 +301,67 @@ async fn a_damaged_member_between_two_selected_files_fails_only_the_file_after_i
         "through the one pass"
     );
 }
+
+/// F5 on two files of a NON-solid RAR whose first one is skipped on a conflict:
+/// nobody asks the batch for it, so the pass lets it go and the archive seeks
+/// past it. Counted at the archive's remote parent: a few chunks of the 8 MiB
+/// file are read, ❌ never all of it.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_file_skipped_on_a_conflict_is_seeked_past_not_decoded() {
+    use crate::types::ConflictResolution;
+    use cmdr_fs::app_path;
+
+    const BIG: usize = 8 << 20;
+    let big: Vec<u8> = (0..BIG).map(|i| (i % 251) as u8).collect();
+    let rar = cmdr_archive::test_fixtures::build_stored_rar(&[("big.bin", &big), ("small.txt", b"small")]);
+    let parent = Arc::new(InMemoryVolume::new("parent"));
+    parent
+        .create_file(app_path!("/set.rar"), &rar)
+        .await
+        .expect("seed the archive");
+    let source: Arc<dyn Volume> = Arc::new(ArchiveVolume::new(
+        Arc::clone(&parent) as Arc<dyn Volume>,
+        PathBuf::from("/set.rar"),
+        ArchiveFormat::Rar,
+        VolumeHost::detached(),
+    ));
+    let dest: Arc<dyn Volume> = Arc::new(InMemoryVolume::new("dest").with_space_info(100_000_000, 100_000_000));
+    dest.create_file(app_path!("/big.bin"), b"keep me")
+        .await
+        .expect("the conflict");
+    let read_before: usize = parent.read_range_log().iter().map(|(_, len)| len).sum();
+
+    let engine = TestOperations::new();
+    let config = VolumeCopyConfig {
+        progress_interval_ms: 0,
+        conflict_resolution: ConflictResolution::Skip,
+        ..VolumeCopyConfig::default()
+    };
+    copy_volumes_with_progress(
+        Arc::new(CollectorEventSink::new()),
+        "seq-batch-skip",
+        &make_state(&engine),
+        source,
+        &[
+            app_path!("/set.rar/big.bin").to_owned(),
+            app_path!("/set.rar/small.txt").to_owned(),
+        ],
+        Arc::clone(&dest),
+        app_path!("/"),
+        &config,
+    )
+    .await
+    .expect("the copy succeeds");
+
+    assert_eq!(read(&dest, "/small.txt").await, b"small");
+    assert_eq!(
+        read(&dest, "/big.bin").await,
+        b"keep me",
+        "the skip kept the user's file"
+    );
+    let read_during: usize = parent.read_range_log().iter().map(|(_, len)| len).sum::<usize>() - read_before;
+    assert!(
+        read_during < BIG / 4,
+        "the skipped file was read through; bytes read: {read_during}"
+    );
+}

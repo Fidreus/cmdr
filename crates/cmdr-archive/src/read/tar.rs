@@ -27,7 +27,7 @@ use cmdr_fs::metadata::Xattr;
 use cmdr_fs::rt::Runtime;
 
 use super::error::ArchiveError;
-use super::extract::{SubtreeMember, SubtreeTx};
+use super::extract::{Delivery, SubtreeMember, SubtreeTx};
 use super::format::{TarCodec, open_tar_decoder};
 use super::raw::{MAX_TREE_NODES, RawEntry};
 use super::reader::{ArchiveEntryReader, ChunkTx, discard, pump_chunks, pump_read};
@@ -310,21 +310,33 @@ fn stream_subtree(
         // By offset, so a name stored twice serves the member the tree kept,
         // once. A quarantined entry is never wanted (it isn't in the tree).
         let Some(member) = wanted.remove(&entry.raw_file_position()) else {
-            // Not in the subtree: skip, still one forward pass.
-            return skip_unless_closed(entry, || tx.is_closed(), |err| tx.send_err(err));
+            // Not in the subtree: skip, still one forward pass, pulsing per
+            // dropped chunk.
+            return skip_unless_closed(entry, || !tx.pulse(), |err| tx.send_err(err));
         };
         let size = member.size;
         if !tx.send_member(member) {
             return ControlFlow::Break(()); // consumer gone: stop decoding
         }
-        if let Err(err) = pump_chunks(entry, Some(size), |chunk| tx.send_chunk(chunk), ArchiveError::from) {
+        if let Err(err) = pump_chunks(
+            &mut *entry,
+            Some(size),
+            |chunk| tx.send_chunk(chunk),
+            ArchiveError::from,
+        ) {
             tx.send_err(err);
             return ControlFlow::Break(());
         }
-        // A tar member carries no checksum of its own; the codec's frame checks
-        // ran as its bytes decoded.
-        if !tx.send_end() {
-            return ControlFlow::Break(());
+        match tx.delivery() {
+            Delivery::Gone => return ControlFlow::Break(()),
+            // Nothing past it is wanted: stop here, rather than decode its rest.
+            Delivery::Released if wanted.is_empty() => return ControlFlow::Break(()),
+            // A compressed stream can't seek: decode its rest and drop it.
+            Delivery::Released => return skip_unless_closed(entry, || !tx.pulse(), |err| tx.send_err(err)),
+            // A tar member carries no checksum of its own; the codec's frame
+            // checks ran as its bytes decoded.
+            Delivery::Whole if !tx.send_end() => return ControlFlow::Break(()),
+            Delivery::Whole => {}
         }
         if wanted.is_empty() {
             return ControlFlow::Break(()); // whole subtree delivered: don't decode the tail

@@ -27,7 +27,7 @@ use cmdr_fs::rt::Runtime;
 use sevenz_rust2::{ArchiveReader, EncoderMethod, EntryDecision, Password};
 
 use super::error::ArchiveError;
-use super::extract::{SubtreeMember, SubtreeTx};
+use super::extract::{Delivery, SubtreeMember, SubtreeTx};
 use super::raw::{MAX_TREE_NODES, RawEntry};
 use super::reader::{ArchiveEntryReader, discard, pump_chunks, pump_read};
 use super::source::{ArchiveByteSource, SourceReader};
@@ -310,9 +310,9 @@ fn stream_subtree(
             // wanted (it isn't in the tree).
             let Some(member) = wanted.remove(&entry_address(entry)) else {
                 // Not wanted, but a solid block shares one stream, so it must be
-                // consumed to advance the decoder to the next member. Nothing is
-                // sent meanwhile, so the cancel check is `discard`'s.
-                return Ok(if discard(entry_reader, || tx.is_closed())? {
+                // consumed to advance the decoder to the next member, pulsing
+                // per dropped chunk (which is also the cancel check).
+                return Ok(if discard(entry_reader, || !tx.pulse())? {
                     EntryDecision::Continue
                 } else {
                     EntryDecision::Stop
@@ -325,7 +325,7 @@ fn stream_subtree(
             // and checks its CRC on the read that finds its end, so the end
             // frame goes out after that verdict.
             if let Err(err) = pump_chunks(
-                entry_reader,
+                &mut *entry_reader,
                 None,
                 |chunk| tx.send_chunk(chunk),
                 |io| map_stream_err(io, had_password),
@@ -333,12 +333,16 @@ fn stream_subtree(
                 caught = Some(err);
                 return Ok(EntryDecision::Stop);
             }
-            if !tx.send_end() {
-                return Ok(EntryDecision::Stop);
-            }
+            let going = match tx.delivery() {
+                Delivery::Gone => false,
+                Delivery::Released if wanted.is_empty() => false,
+                // Let go of mid-member: its rest still advances the decoder.
+                Delivery::Released => discard(entry_reader, || !tx.pulse())?,
+                Delivery::Whole => tx.send_end(),
+            };
             // Early stop once the whole subtree is delivered (or the consumer
             // left mid-member, which the next send would only find out later).
-            Ok(if wanted.is_empty() || tx.is_closed() {
+            Ok(if !going || wanted.is_empty() || tx.is_closed() {
                 EntryDecision::Stop
             } else {
                 EntryDecision::Continue

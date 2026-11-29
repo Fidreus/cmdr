@@ -162,18 +162,55 @@ pub trait VolumeReadStream: Send {
 /// from the tree (cheap, no decode), so this never yields directories. Dropping
 /// the extractor stops the underlying decoder (drop-based cancellation).
 pub trait SequentialExtract: Send {
-    /// Advances to the next file member (draining any unread bytes of the current
-    /// one), or `Ok(None)` at the end of the subtree.
+    /// One step toward the next file member, at most one decoded chunk's
+    /// worth: the file, a chunk drained on the way, or the end. Moving on from
+    /// a member whose stream wasn't read to its end lets it go: the source
+    /// skips its rest (a seek where it can, else a decode it drops), so a file
+    /// skipped on a conflict costs a few chunks of it where the format allows.
+    /// A caller that can stop or park does so on each
+    /// [`ExtractStep::Draining`], which is what makes an unavoidable drain (a
+    /// solid group's prefix) interruptible within a chunk.
     #[allow(
         clippy::type_complexity,
         reason = "async trait method returns a pinned boxed future by design"
     )]
-    fn next_file(&mut self) -> Pin<Box<dyn Future<Output = Result<Option<ExtractedFile>, VolumeError>> + Send + '_>>;
+    fn step(&mut self) -> Pin<Box<dyn Future<Output = Result<ExtractStep, VolumeError>> + Send + '_>>;
+
+    /// Advances to the next file member (letting go of the current one, see
+    /// [`step`](Self::step)), or `Ok(None)` at the end of the subtree. For a
+    /// caller with no stop or park point between chunks.
+    #[allow(
+        clippy::type_complexity,
+        reason = "async trait method returns a pinned boxed future by design"
+    )]
+    fn next_file(&mut self) -> Pin<Box<dyn Future<Output = Result<Option<ExtractedFile>, VolumeError>> + Send + '_>> {
+        Box::pin(async move {
+            loop {
+                match self.step().await? {
+                    ExtractStep::File(file) => return Ok(Some(file)),
+                    ExtractStep::Draining => {}
+                    ExtractStep::Done => return Ok(None),
+                }
+            }
+        })
+    }
 
     /// An owned read stream over the CURRENT member's decoded bytes, to hand to
     /// the destination's `write_from_stream`. Valid until the next
     /// [`next_file`](Self::next_file); call exactly once per member.
     fn current_stream(&self) -> Box<dyn VolumeReadStream>;
+}
+
+/// One step of [`SequentialExtract::step`].
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ExtractStep {
+    /// The next file member; its bytes are
+    /// [`current_stream`](SequentialExtract::current_stream).
+    File(ExtractedFile),
+    /// One chunk drained on the way, no file yet: the place to stop or park.
+    Draining,
+    /// The subtree is exhausted.
+    Done,
 }
 
 /// One file a volume holds open and reads by absolute offset, `pread`-style.

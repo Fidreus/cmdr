@@ -389,3 +389,58 @@ async fn a_damaged_member_dropped_between_two_wanted_ones_fails_the_extract_not_
         "the damage fails the extract"
     );
 }
+
+/// A wanted member the consumer moves past unread (a file skipped on a
+/// conflict) is let go of: outside a solid group the producer stops reading it
+/// and seeks to the next one, so skipping 8 MiB reads a few chunks of it, ❌
+/// never all of it.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_member_passed_unread_outside_a_solid_group_is_seeked_past() {
+    use super::test_builder::{Builder, File};
+
+    let big: Vec<u8> = (0..8u32 << 20).map(|i| (i % 251) as u8).collect();
+    let bytes = Builder::new()
+        .file(&File::stored("big.bin", &big))
+        .file(&File::stored("small.txt", b"small"))
+        .end()
+        .build();
+    let recording = Arc::new(Recording::new(bytes));
+    let source: Arc<dyn ArchiveByteSource> = Arc::clone(&recording) as _;
+    let index = index_over(&source);
+    recording.clear();
+    let mut extract = index.open_members_extract(&["big.bin", "small.txt"], source, None, &Runtime::current());
+    let first = extract.next_member().await.expect("member").expect("big");
+    assert_eq!(first.inner_path, "big.bin");
+    let second = extract.next_member().await.expect("member").expect("small");
+    assert_eq!(second.inner_path, "small.txt");
+    let mut out = Vec::new();
+    while let Some(chunk) = extract.next_chunk().await.expect("chunk") {
+        out.extend_from_slice(&chunk);
+    }
+    assert_eq!(out, b"small");
+    let read: u64 = recording.ranges().iter().map(|r| r.end - r.start).sum();
+    assert!(read < 2 << 20, "the skipped member was read whole; bytes read: {read}");
+}
+
+/// Decoding a solid prefix nobody wants hands the consumer one `Draining` step
+/// per dropped chunk (8 MB of `big_notes.txt` is 62 of them), so a copy can
+/// stop or park between chunks of an unavoidable drain, ❌ never only once the
+/// next wanted member arrives.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_solid_prefix_drains_one_step_per_chunk() {
+    use super::super::extract::ExtractStep;
+
+    let source = super::golden::fixture_source("cmdr5_solid_prefix.rar");
+    let index = index_over(&source);
+    let mut extract = index.open_subtree_extract("want", source, None, &Runtime::current());
+    let mut drained = 0;
+    let member = loop {
+        match extract.advance().await.expect("a step") {
+            ExtractStep::Draining => drained += 1,
+            ExtractStep::Member(member) => break member,
+            ExtractStep::Done => panic!("the wanted member never came"),
+        }
+    };
+    assert_eq!(member.inner_path, "want/notes.txt");
+    assert_eq!(drained, 62, "one step per dropped 128 KiB chunk");
+}

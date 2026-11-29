@@ -658,13 +658,11 @@ struct DroppingExtract {
 }
 
 impl cmdr_fs::volume::SequentialExtract for DroppingExtract {
-    fn next_file(
-        &mut self,
-    ) -> Pin<Box<dyn Future<Output = Result<Option<cmdr_fs::volume::ExtractedFile>, VolumeError>> + Send + '_>> {
+    fn step(&mut self) -> Pin<Box<dyn Future<Output = Result<cmdr_fs::volume::ExtractStep, VolumeError>> + Send + '_>> {
         Box::pin(async move {
             loop {
-                match self.inner.next_file().await? {
-                    Some(file) if file.source_path.as_str().ends_with(self.dropped) => {}
+                match self.inner.step().await? {
+                    cmdr_fs::volume::ExtractStep::File(file) if file.source_path.as_str().ends_with(self.dropped) => {}
                     other => return Ok(other),
                 }
             }

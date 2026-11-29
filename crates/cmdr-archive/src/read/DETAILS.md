@@ -444,6 +444,21 @@ with `next_chunk()`. Details that make it correct and bounded:
   `cmdr-operations`'
   `copy_sequential_batch_tests.rs::a_damaged_member_between_two_selected_files_fails_only_the_file_after_it`.
 
+- **Moving past a member unread releases it; every dropped chunk pulses.** `SubtreeExtractReader::advance` (what
+  `next_member` loops, and what `cmdr_fs::volume::SequentialExtract::step` maps) stores the member's number in a shared
+  counter before it drains, so the producer's next `send_chunk` refuses and `SubtreeTx::delivery` says `Released`: a RAR
+  entry outside a solid group then stops reading (the next run seeks), and every other shape decodes its rest and drops
+  it (a compressed tar, a 7z, a cab folder, a solid RAR group with a wanted member after it). Each dropped chunk, there
+  and for members nobody asked for, sends a `Pulse` frame, which the consumer sees as `ExtractStep::Draining`: the copy
+  engine stops or parks on each (`land_members`, `SequentialBatch::take`), so a drain is interruptible within a chunk,
+  and a parked consumer parks the producer. The price: through members nobody wants the producer runs at most the
+  channel's depth ahead. Why: a file skipped on a conflict in a multi-file F5 used to be fully decoded and drained, even
+  where a seek would do, with no cancel point in the drain. Pinned by
+  `rar/solid_test.rs::a_member_passed_unread_outside_a_solid_group_is_seeked_past` and
+  `::a_solid_prefix_drains_one_step_per_chunk`,
+  `multiformat_test.rs::one_pass_7z_member_let_go_mid_read_still_serves_the_next`, and in `cmdr-operations`
+  `copy_sequential_batch_tests.rs::a_file_skipped_on_a_conflict_is_seeked_past_not_decoded` and
+  `sequential_batch_tests.rs::a_cancel_during_a_solid_drain_stops_within_a_chunk`.
 - **Exact lengths only.** A one-pass write declares each member's length before its bytes, so a request naming a file
   the tree can't size (a RAR entry of unknown size, a `.gz`'s one file) fails `Unsupported` before any producer runs
   (`SubtreeExtractReader::failed`), ❌ never skipping it; such a file reads alone through `open_read`.
@@ -459,7 +474,7 @@ with `next_chunk()`. Details that make it correct and bounded:
 - **Bounded memory + drop-cancel.** Same channel discipline as `ArchiveEntryReader`: `pump_chunks` bounds each chunk to
   `CHUNK_SIZE` and the channel to `CHANNEL_CAPACITY`, so peak memory is independent of the subtree size; dropping the
   reader closes the channel and the producer's next `send` fails, stopping the decode. While it drops unwanted data it
-  sends nothing, so `discard` checks the channel per chunk instead.
+  pulses per chunk (above), and a failed pulse is the same stop.
 - **Random-access formats yield nothing.** A zip, plain-tar, or LZH store has no producer, nor has a single compressed
   file's (the planner never routes them here: it gates on `Volume::extraction_is_sequential`), so `spawn` drops the sink
   and the stream is empty.

@@ -2752,7 +2752,7 @@ pub use patching::{
     PatchSource, patch_created, patch_created_at, patch_deleted, patch_deleted_at, patch_modified_at, patch_mutation,
     patch_mutation_at, patch_renamed, patch_renamed_at,
 };
-pub use read_stream::{SequentialExtract, StoredProgress, VolumeRandomReader, VolumeReadStream};
+pub use read_stream::{ExtractStep, SequentialExtract, StoredProgress, VolumeRandomReader, VolumeReadStream};
 pub use remote_paths::{
     RemoteRefuser, ServerPath, adb_app_root, adb_serial_of_path, nfs_app_root, refuser_of_path, s3_app_root,
     server_of_path, sftp_app_root, webdav_app_root, without_s3_key_ids,
