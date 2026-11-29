@@ -2477,18 +2477,27 @@ export const commands = {
     typedError<CompareOpenResult, CompareError>(
       __TAURI_INVOKE('compare_open', { windowLabel, leftPath, leftVolumeId, rightPath, rightVolumeId, mode, view }),
     ),
-  // A window of aligned display rows.
-  compareGetRows: (sessionId: string, fromRow: number, count: number) =>
-    typedError<CompareRowsChunk, CompareError>(__TAURI_INVOKE('compare_get_rows', { sessionId, fromRow, count })),
+  // A window of one side's display rows.
+  compareGetLines: (sessionId: string, side: CompareSide, fromRow: number, count: number) =>
+    typedError<CompareLinesChunk, CompareError>(
+      __TAURI_INVOKE('compare_get_lines', { sessionId, side, fromRow, count }),
+    ),
+  // The segments overlapping a window of rows on `axis`.
+  compareGetSegments: (sessionId: string, axis: CompareAxis, fromRow: number, toRow: number) =>
+    typedError<CompareSegmentsChunk, CompareError>(
+      __TAURI_INVOKE('compare_get_segments', { sessionId, axis, fromRow, toRow }),
+    ),
   // Re-lays out (and re-diffs when the `ignore_*` options change) with `view`.
   compareSetView: (sessionId: string, view: CompareView) =>
     typedError<CompareLayout, CompareError>(__TAURI_INVOKE('compare_set_view', { sessionId, view })),
   // Up to 64 KiB of one side's bytes, for the binary view.
   compareGetBytes: (sessionId: string, side: CompareSide, offset: number, count: number) =>
     typedError<number[], CompareError>(__TAURI_INVOKE('compare_get_bytes', { sessionId, side, offset, count })),
-  // The first row of the next (or previous) change block from `fromRow`, if any.
-  compareFindChange: (sessionId: string, fromRow: number, forward: boolean) =>
-    typedError<number | null, CompareError>(__TAURI_INVOKE('compare_find_change', { sessionId, fromRow, forward })),
+  // The next (or previous) change block whose start on `axis` is strictly after (or before) `fromRow`.
+  compareFindChange: (sessionId: string, axis: CompareAxis, fromRow: number, forward: boolean) =>
+    typedError<CompareChangeTarget | null, CompareError>(
+      __TAURI_INVOKE('compare_find_change', { sessionId, axis, fromRow, forward }),
+    ),
   compareClose: (sessionId: string) => typedError<null, CompareError>(__TAURI_INVOKE('compare_close', { sessionId })),
   /**
    *  Reads a logical range of the file (`anchor` to `focus`) and returns the bytes as a
@@ -9021,19 +9030,16 @@ export type CommitCountPass =
   // Nothing to count: the listing is gone, or every row already has its count.
   | { type: 'nothingToCount' }
 
-// One side of a display row. `None` on the wire is a filler.
-export type CompareCell = {
-  // 0-based source line, as `ViewerRow::line_number`; `None` on a continuation row.
-  lineNumber: number | null
-  /**
-   *  The row's text, without its line break. A long line splits into rows of at
-   *  most 20,000 UTF-16 units; `continues` marks every row but the last.
-   */
-  text: string
-  inline: InlineRange[]
-  continues: boolean
-  // Set on the line's last row only.
-  eol: LineEnding | null
+// Which row space a position is in: one side's rows, or the aligned view's.
+export type CompareAxis = 'left' | 'right' | 'aligned'
+
+// Where a change-navigation step landed.
+export type CompareChangeTarget = {
+  // 1-based change number.
+  change: number
+  leftRow: number
+  rightRow: number
+  alignedRow: number
 }
 
 // Why a comparison didn't answer. Typed, so the frontend never reads a message.
@@ -9141,21 +9147,41 @@ export type CompareKind = 'text' | 'bytes'
 
 // A text compare's shape after layout.
 export type CompareLayout = {
-  // Display rows (aligned pairs, fillers, and fold rows) the window scrolls over.
-  totalRows: number
-  // Both sides decode to the same lines (after the `ignore_*` options).
+  leftRows: number
+  rightRows: number
+  alignedRows: number
   identical: boolean
-  // Change blocks (a run of added, removed, or changed rows counts once).
+  // Number of change blocks.
   changes: number
-  addedLines: number
-  removedLines: number
-  // Lines on each side that changed (both sides of a `changed` pair).
-  changedLines: number
-  /**
-   *  The overview strip: at most 512 buckets, top to bottom, each the strongest
-   *  change kind in that slice of rows (`None` for all equal).
-   */
-  ruler: (CompareRowKind | null)[]
+  insertedLines: number
+  deletedLines: number
+  modifiedLines: number
+  // 512-bucket overview of each side's rows: the strongest kind in each bucket (Modified > Inserted/Deleted), `None` = no change.
+  rulerLeft: (CompareSegmentKind | null)[]
+  rulerRight: (CompareSegmentKind | null)[]
+}
+
+// One display row of one side.
+export type CompareLine = {
+  kind: CompareSegmentKind
+  // The file's 1-based line number; `None` on a fold row and on a continuation row after the first.
+  lineNumber: number | null
+  text: string
+  // Changed spans within `text`, UTF-16 units, only on `Modified` rows (character/word level, whitespace-insensitive).
+  inline: InlineRange[]
+  // More rows of the same line follow.
+  continues: boolean
+  // The line's ending, on its last row; `None` on a fold row and when the file ends without one.
+  eol: LineEnding | null
+  // Set on a fold row.
+  fold: CompareFold | null
+}
+
+export type CompareLinesChunk = {
+  side: CompareSide
+  firstRow: number
+  // May be shorter than asked (row and byte budgets); empty past the end.
+  rows: CompareLine[]
 }
 
 /**
@@ -9189,30 +9215,26 @@ export type CompareProgress =
   // Scanning both sides byte for byte.
   | { stage: 'scanning'; bytesDone: number; bytesTotal: number }
 
-// One aligned display row.
-export type CompareRow = {
-  kind: CompareRowKind
-  left: CompareCell | null
-  right: CompareCell | null
+// A run of rows tying the two sides together (see the module docs).
+export type CompareSegment = {
+  kind: CompareSegmentKind
+  left: RowRange
+  right: RowRange
+  aligned: RowRange
+  // The change's 1-based number for `Inserted` / `Deleted` / `Modified`, else `None`.
+  change: number | null
+  // Set for `Fold`.
   fold: CompareFold | null
 }
 
-// What one display row is.
-export type CompareRowKind =
-  | 'equal'
-  // Only on the right; the left cell is a filler.
-  | 'added'
-  // Only on the left; the right cell is a filler.
-  | 'removed'
-  // A pair that differs; `inline` marks the words that changed.
-  | 'changed'
-  // A folded run of unchanged lines (`fold` is set, both cells are `None`).
-  | 'fold'
+// What a segment, or a row inside it, is.
+export type CompareSegmentKind = 'equal' | 'fold' | 'inserted' | 'deleted' | 'modified'
 
-// A window of display rows.
-export type CompareRowsChunk = {
-  firstRow: number
-  rows: CompareRow[]
+// The segments overlapping a window of one axis's rows, in file order.
+export type CompareSegmentsChunk = {
+  axis: CompareAxis
+  // Segments overlapping `[from_row, to_row)` on `axis`, plus the one just before and the one just after (when they exist), so the frontend can draw a ribbon that enters or leaves the window.
+  segments: CompareSegment[]
 }
 
 // Which side of the compare a value belongs to.
@@ -20017,6 +20039,12 @@ export type RowLabel =
 
 // Which way ⇧↑ / ⇧↓ moves a row in the rename order.
 export type RowMove = 'up' | 'down'
+
+// A half-open range of one side's display rows.
+export type RowRange = {
+  start: number
+  end: number
+}
 
 /**
  *  An item row's role. `RollbackUnit` rows are the reversal

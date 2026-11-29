@@ -160,6 +160,14 @@
       "rightName": "filename of the right file (e.g. notes.txt)"
     }
   },
+  "compare.text.view.sideAriaLabel": "{side, select, left {Left file, {fileName}} other {Right file, {fileName}}}",
+  "@compare.text.view.sideAriaLabel": {
+    "description": "Accessible name of one file's scrollable text in the compare window, where each file scrolls on its own side by side with the other. Read by a screen reader when the area takes focus.",
+    "placeholders": {
+      "side": "left for the file on the left, other for the file on the right",
+      "fileName": "filename of that file (e.g. notes.txt)"
+    }
+  },
   "compare.text.side.left": "Left",
   "@compare.text.side.left": {
     "description": "One word naming the left file of the two being compared. Read out before a filename so a screen reader user knows which side it is."
@@ -170,27 +178,50 @@
   },
   "compare.text.toolbar.ariaLabel": "Comparison options",
   "@compare.text.toolbar.ariaLabel": {
-    "description": "Accessible name of the toolbar at the top of the compare window, which holds the previous and next change buttons and the switches for ignoring whitespace and line endings and showing every line."
+    "description": "Accessible name of the toolbar at the top of the compare window, which holds the previous and next change buttons, the count of differences, and the button opening the view options."
   },
   "compare.text.toolbar.prevChange": "Previous change",
   "@compare.text.toolbar.prevChange": {
-    "description": "Button in the compare window that scrolls up to the previous difference between the two files. A \"change\" is one block of lines that differ. The keyboard shortcut shows beside it."
+    "description": "Accessible name and tooltip of the up-arrow button in the compare window that scrolls up to the previous difference between the two files. A \"change\" is one block of lines that differ. The tooltip shows the keyboard shortcut beside it."
   },
   "compare.text.toolbar.nextChange": "Next change",
   "@compare.text.toolbar.nextChange": {
-    "description": "Button in the compare window that scrolls down to the next difference between the two files. A \"change\" is one block of lines that differ. The keyboard shortcut shows beside it."
+    "description": "Accessible name and tooltip of the down-arrow button in the compare window that scrolls down to the next difference between the two files. A \"change\" is one block of lines that differ. The tooltip shows the keyboard shortcut beside it."
   },
   "compare.text.toolbar.ignoreWhitespace": "Ignore whitespace",
   "@compare.text.toolbar.ignoreWhitespace": {
-    "description": "Switch label in the compare window. When on, lines that differ only in spaces and tabs count as equal and are no longer highlighted."
+    "description": "A checkable item in the compare window's view options menu (the gear button). When on, lines that differ only in spaces and tabs count as equal and are no longer highlighted."
   },
   "compare.text.toolbar.ignoreLineEndings": "Ignore line endings",
   "@compare.text.toolbar.ignoreLineEndings": {
-    "description": "Switch label in the compare window. When on, a line that ends with a Windows line break (CRLF) and the same line ending with a Unix line break (LF) count as equal and are no longer highlighted."
+    "description": "A checkable item in the compare window's view options menu (the gear button). When on, a line that ends with a Windows line break (CRLF) and the same line ending with a Unix line break (LF) count as equal and are no longer highlighted."
   },
   "compare.text.toolbar.showAll": "Show all lines",
   "@compare.text.toolbar.showAll": {
-    "description": "Switch label in the compare window. When on, every line of both files shows. When off, long runs of identical lines are folded into one row that says how many lines it hides."
+    "description": "A checkable item in the compare window's view options menu (the gear button). When on, every line of both files shows. When off, long runs of identical lines are folded into one row that says how many lines it hides."
+  },
+  "compare.text.toolbar.alignChanges": "Align changes",
+  "@compare.text.toolbar.alignChanges": {
+    "description": "A checkable item in the compare window's view options menu (the gear button). When on, the lines of each change face each other across the two files, and blank rows pad the shorter side. When off, each file shows as one continuous list, with curved bands joining each change across the middle. The same choice as the \"Align changes in Compare by content\" setting."
+  },
+  "compare.text.toolbar.viewOptions": "View options",
+  "@compare.text.toolbar.viewOptions": {
+    "description": "Accessible name and tooltip of the gear button at the right end of the compare window's toolbar, and the name of the menu it opens: switches for ignoring whitespace and line endings, showing every line, and aligning changes."
+  },
+  "compare.text.toolbar.differences": "{count, plural, =0 {No differences} one {# difference} other {# differences}}",
+  "@compare.text.toolbar.differences": {
+    "description": "How many differences the compare window found between the two files, shown in its toolbar. A \"difference\" is one block of lines that differ (lines changed, added, or removed together). Says \"No differences\" when the files match (after the ignore options).",
+    "placeholders": {
+      "count": "number of difference blocks (drives the singular/plural form)"
+    }
+  },
+  "compare.text.toolbar.position": "Change {index, number} of {total, number}",
+  "@compare.text.toolbar.position": {
+    "description": "Shown in the compare window's toolbar, beside the count of differences, after the person jumps between changes: which change block is shown now, out of how many. Also spoken when the lines of the change aren't known.",
+    "placeholders": {
+      "index": "1-based position of the change shown now",
+      "total": "number of change blocks"
+    }
   },
   "compare.text.row.removed": "Removed",
   "@compare.text.row.removed": {
@@ -206,7 +237,7 @@
   },
   "compare.text.row.fold": "{count, plural, one {# unchanged line} other {# unchanged lines}}",
   "@compare.text.row.fold": {
-    "description": "Label of a button in the compare window that stands in for a run of identical lines both files share. Pressing it shows those lines. Keep it short: it sits in a thin row between two blocks of differences.",
+    "description": "Label of a row in the compare window that stands in for a run of identical lines both files share. Clicking it shows those lines. Keep it short: it sits in a thin row between two blocks of differences.",
     "placeholders": {
       "count": "how many identical lines the button hides (drives the singular/plural form)"
     }
@@ -231,32 +262,10 @@
   "@compare.text.row.eol.none": {
     "description": "Small tag on a line in the compare window: this is the file's last line and it has no line break after it. Lowercase, a few words at most."
   },
-  "compare.text.status.summary": "{changes, plural, one {# change} other {# changes}} · +{added, number} · −{removed, number}",
-  "@compare.text.status.summary": {
-    "description": "Status bar of the compare window when the files differ: how many blocks of differing lines there are, then how many lines exist only in the right file (after +) and only in the left file (after −). Keep the middle dots and the plus and minus signs.",
+  "compare.text.announce.changeAt": "Change {index, number} of {total, number}, {lineCount, plural, one {line {from, number}} other {lines {from, number}–{to, number}}}",
+  "@compare.text.announce.changeAt": {
+    "description": "Spoken by a screen reader after the person jumps to a change in the compare window: which change of how many, then the line or lines (1-based) it covers. lineCount is how many lines, and the range uses an en dash. The lines are the left file's, or the right file's for a change that only adds lines.",
     "placeholders": {
-      "changes": "number of change blocks (drives the singular/plural form)",
-      "added": "number of lines only in the right file",
-      "removed": "number of lines only in the left file"
-    }
-  },
-  "compare.text.status.identical": "The files are identical",
-  "@compare.text.status.identical": {
-    "description": "Status bar message of the compare window when both files hold the same text."
-  },
-  "compare.text.status.position": "Change {index, number} of {total, number}",
-  "@compare.text.status.position": {
-    "description": "Status bar of the compare window after the person jumps between changes: which change block is shown now, out of how many.",
-    "placeholders": {
-      "index": "1-based position of the change shown now",
-      "total": "number of change blocks"
-    }
-  },
-  "compare.text.announce.change": "{known, select, yes {Change {index, number} of {total, number}} other {Change}}, {lineCount, plural, one {line {from, number}} other {lines {from, number}–{to, number}}}",
-  "@compare.text.announce.change": {
-    "description": "Spoken by a screen reader after the person jumps to a change in the compare window. known is yes when the position is known: then it says which change of how many, otherwise just \"Change\". Then it names the line or lines (1-based) the change covers; lineCount is how many lines, and the range uses an en dash.",
-    "placeholders": {
-      "known": "yes when the change's position is known, other otherwise",
       "index": "1-based position of the change",
       "total": "number of change blocks",
       "lineCount": "how many lines the change spans (drives the singular/plural form)",

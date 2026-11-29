@@ -115,7 +115,6 @@
                     bind:this={leftView}
                     readBytes={readLeft}
                     peerBytes={readRight}
-                    peerTone="removed"
                     fileName={result.left.fileName}
                     totalBytes={result.left.totalBytes}
                     {mode}
@@ -133,7 +132,6 @@
                     bind:this={rightView}
                     readBytes={readRight}
                     peerBytes={readLeft}
-                    peerTone="added"
                     fileName={result.right.fileName}
                     totalBytes={result.right.totalBytes}
                     {mode}

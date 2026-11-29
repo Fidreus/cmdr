@@ -1,18 +1,24 @@
 /**
- * Pure helpers for the text diff view: row geometry, the overview ruler's bucket math, and the
- * facts a change announcement needs. No Svelte, no IPC, so each is unit-tested on its own.
+ * Pure helpers for the text diff views: row geometry, the scrollbar markers' math, line facts, and
+ * column measuring. No Svelte, no IPC, so each is unit-tested on its own.
  */
 import type { FileEncoding } from '#lib/ipc/bindings.js'
-import type { CompareRow, CompareRowKind } from '#lib/tauri-commands/index.js'
+import type { CompareLine, CompareSegmentKind } from '#lib/tauri-commands/index.js'
 import { getEffectiveScale } from '#lib/text-size.svelte.js'
 
-/** The text row height at scale 1, in CSS pixels; the `CompareRow` rule's `calc(18px * var(--font-scale))` pairs with it. */
+/** The text row height at scale 1, in CSS pixels; the `.compare-row` rule's `calc(18px * var(--font-scale))` pairs with it. */
 const COMPARE_ROW_HEIGHT_BASE = 18
 
 /** The row height in CSS pixels at the current text scale. Read inside `$derived` to track a scale change. */
 export function compareRowHeight(): number {
   return COMPARE_ROW_HEIGHT_BASE * getEffectiveScale()
 }
+
+/** Height of a view's horizontal scrollbar strip under its rows, in CSS pixels. */
+export const COMPARE_HBAR_HEIGHT = 12
+
+/** Rows drawn beyond each edge of a viewport, so a fast scroll doesn't flash empty. */
+export const COMPARE_RENDER_MARGIN = 4
 
 /** Technical names, not prose: the same in every language. */
 const ENCODING_LABELS: Record<FileEncoding, string> = {
@@ -30,76 +36,54 @@ export function encodingLabel(encoding: FileEncoding): string {
   return ENCODING_LABELS[encoding]
 }
 
-/** The row a click at `fraction` (0 at the top of the ruler, 1 at the bottom) lands on. */
-export function rowForFraction(fraction: number, totalRows: number): number {
-  if (totalRows <= 0) return 0
-  return Math.max(0, Math.min(totalRows - 1, Math.floor(fraction * totalRows)))
+/** A scrollbar marker: where the bucket's tick sits and how tall it is, both as fractions of the track. */
+export interface RulerTick {
+  kind: Extract<CompareSegmentKind, 'modified' | 'inserted' | 'deleted'>
+  index: number
+  top: number
+  height: number
 }
 
-/** The top fraction of the ruler's `index`th bucket. */
-export function bucketFraction(index: number, bucketCount: number): number {
-  return bucketCount <= 0 ? 0 : index / bucketCount
-}
-
-/** The row range `[first, last]` a ruler bucket stands for, so a click on it can land on its change. */
-export function bucketRows(index: number, bucketCount: number, totalRows: number): { first: number; last: number } {
-  if (bucketCount <= 0 || totalRows <= 0) return { first: 0, last: 0 }
-  const first = Math.floor((index * totalRows) / bucketCount)
-  const last = Math.max(first, Math.ceil(((index + 1) * totalRows) / bucketCount) - 1)
-  return { first: Math.min(first, totalRows - 1), last: Math.min(last, totalRows - 1) }
-}
-
-/**
- * The rows `[first, last]` of the change block that starts at row `start`: it runs while
- * rows are added, removed, or changed. `rowAt` returns `undefined` for a row not fetched yet,
- * which ends the block (the announcement then names what's known).
- */
-export function changeBlockEnd(
-  start: number,
-  totalRows: number,
-  rowAt: (row: number) => CompareRow | undefined,
-): number {
-  let last = start
-  while (last + 1 < totalRows && isChangeKind(rowAt(last + 1)?.kind)) last++
-  return last
-}
-
-export function isChangeKind(kind: CompareRowKind | undefined): boolean {
-  return kind === 'added' || kind === 'removed' || kind === 'changed'
+/** The ticks of a 512-bucket ruler: one per bucket that holds a change. */
+export function rulerTicks(ruler: readonly (CompareSegmentKind | null)[]): RulerTick[] {
+  const count = ruler.length
+  const ticks: RulerTick[] = []
+  ruler.forEach((kind, index) => {
+    if (kind === 'modified' || kind === 'inserted' || kind === 'deleted') {
+      ticks.push({ kind, index, top: index / count, height: 1 / count })
+    }
+  })
+  return ticks
 }
 
 /**
- * The 1-based line range a change block covers on the LEFT side, or on the right for a block
- * that only adds. Never across both: their numbers drift apart, and left 11 against right 111
- * is one line, not "lines 11–111". `null` when no row in it has a line number (the rows
- * weren't fetched).
+ * Whether a modified line differs from its partner in nothing but its line ending: Rust leaves
+ * `inline` empty exactly then (an unpaired or otherwise changed line carries a range), so the row
+ * shows its ending as a tag.
  */
-export function changeLineSpan(rows: readonly (CompareRow | undefined)[]): { from: number; to: number } | null {
-  return sideLineSpan(rows, 'left') ?? sideLineSpan(rows, 'right')
+export function differsOnlyByEol(line: CompareLine): boolean {
+  return line.kind === 'modified' && line.inline.length === 0 && line.eol !== null
 }
 
-function sideLineSpan(
-  rows: readonly (CompareRow | undefined)[],
-  side: 'left' | 'right',
-): { from: number; to: number } | null {
-  let from = Infinity
-  let to = -Infinity
-  for (const row of rows) {
-    const lineNumber = row?.[side]?.lineNumber
-    if (lineNumber == null) continue
-    from = Math.min(from, lineNumber + 1)
-    to = Math.max(to, lineNumber + 1)
+/**
+ * The 1-based line row `row` belongs to: its own number, or for a continuation row the number of
+ * the row that starts its line, walking back at most `limit` rows. `null` when none is in reach
+ * (the rows weren't fetched, or it's a fold).
+ */
+export function lineNumberAt(
+  row: number,
+  rowAt: (row: number) => CompareLine | undefined,
+  limit: number,
+): number | null {
+  for (let index = row; index >= Math.max(0, row - limit); index--) {
+    const line = rowAt(index)
+    if (!line || line.kind === 'fold') return null
+    if (line.lineNumber !== null) return line.lineNumber
   }
-  return from === Infinity ? null : { from, to }
+  return null
 }
 
-/** Whether a changed pair differs in nothing but its line ending (an equal row never does). */
-export function differsOnlyByEol(row: CompareRow): boolean {
-  const { left, right } = row
-  return row.kind === 'changed' && left !== null && right !== null && left.text === right.text && left.eol !== right.eol
-}
-
-/** The cells' tab stop, in columns; the `CompareRow` rule's `tab-size` pairs with it. */
+/** The cells' tab stop, in columns; the `.text` rule's (`CompareLineCell.svelte`) `tab-size` pairs with it. */
 export const COMPARE_TAB_SIZE = 4
 
 /**
@@ -156,16 +140,4 @@ export function textColumns(text: string, tabSize: number = COMPARE_TAB_SIZE): n
     columns += isWide(codePoint) ? 2 : 1
   }
   return columns
-}
-
-/** The widest cell text on each side, in columns, for the horizontal scrollbars' extent. */
-export function widestLines(rows: readonly (CompareRow | undefined)[]): { left: number; right: number } {
-  let left = 0
-  let right = 0
-  for (const row of rows) {
-    if (!row) continue
-    if (row.left) left = Math.max(left, textColumns(row.left.text))
-    if (row.right) right = Math.max(right, textColumns(row.right.text))
-  }
-  return { left, right }
 }

@@ -364,7 +364,8 @@ export const notInDemo = {
   pickContextMenuItem: IN_PAGE_MENUS,
   // The compare window (Compare by content, ⇧F3): the demo opens no second window for it yet
   compareOpen: COMPARE_WINDOW,
-  compareGetRows: COMPARE_WINDOW,
+  compareGetLines: COMPARE_WINDOW,
+  compareGetSegments: COMPARE_WINDOW,
   compareSetView: COMPARE_WINDOW,
   compareGetBytes: COMPARE_WINDOW,
   compareFindChange: COMPARE_WINDOW,

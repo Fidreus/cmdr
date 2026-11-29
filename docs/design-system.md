@@ -187,22 +187,29 @@ file layouts `a11y-coverage` accepts (colocated per component, or one directory-
 
 ### Text diff colors
 
-The compare window's side-by-side text diff (`apps/desktop/src/routes/compare/`). All opaque, so text on them has a
-fixed contrast (`--color-text-primary` clears AA on every row; `pnpm check a11y-contrast` gates it). Removed is a muted
-rose, deliberately NOT the selection red, and added a muted green; a changed pair uses the removed tint on the left and
-the added tint on the right, with the inline pair marking the changed words. The filler is the hatch line drawn where
-the other side has no line; the marker in the gutter (`−`, `+`, `~`) and a visually-hidden word carry the meaning
-without color.
+The compare window's text diff (`apps/desktop/src/routes/compare/`), modelled on IntelliJ's: three muted hues, each with
+one meaning. Blue is a modified block, green an inserted one (lines only on the right), gray a deleted one (lines only
+on the left), ❌ never red. A block's rows (text and line number) take its `-bg` tint, which also fills the connector
+ribbon between the sides; the changed characters of a modified line take the stronger `-inline-bg`; `-border` draws the
+ribbon's edges, the 1 px line where a side has no rows for a block, and the scrollbar's change markers. The aligned
+layout's filler rows mix the block's `-bg` (30%) into the page with a faint `-border` hatch. All opaque, so text on them
+has a fixed contrast: `--color-text-primary` clears AA on every tint, and `--color-text-secondary` (the block's line
+numbers) on every `-bg` (`pnpm check a11y-contrast` gates the pairs). Only a modified line has inline marks, so only
+modified has an `-inline-bg`. The byte compare marks a differing byte with `--color-diff-modified-inline-bg`.
 
-| Token                            | Light     | Dark      | Increase contrast (light / dark) | Role                                     |
-| -------------------------------- | --------- | --------- | -------------------------------- | ---------------------------------------- |
-| `--color-diff-added-bg`          | `#e6f4ea` | `#1d3a27` | `#cdebd6` / `#1c4a2c`            | Line only on the right, or its new side  |
-| `--color-diff-removed-bg`        | `#fbe9ec` | `#3d2229` | `#f6d3da` / `#4d2630`            | Line only on the left, or its old side   |
-| `--color-diff-added-inline-bg`   | `#b7e3c3` | `#2c6140` | `#8fd6a5` / `#2a6a41`            | Changed words inside a changed line      |
-| `--color-diff-removed-inline-bg` | `#f1c0c9` | `#74303f` | `#eea5b1` / `#8a3447`            | Changed words inside a changed line      |
-| `--color-diff-filler`            | `#d0d0d0` | `#404040` | `#8a8a8a` / `#7a7a7a`            | Hatch line where the other side has none |
+| Token                             | Light     | Dark      | Increase contrast (light / dark) | Role                                         |
+| --------------------------------- | --------- | --------- | -------------------------------- | -------------------------------------------- |
+| `--color-diff-modified-bg`        | `#dfe8f8` | `#2e4560` | `#ccdbf5` / `#33507a`            | A modified block's rows and ribbon           |
+| `--color-diff-inserted-bg`        | `#d9f2d9` | `#2f4a33` | `#c3eac3` / `#34583a`            | An inserted block's rows and ribbon          |
+| `--color-diff-deleted-bg`         | `#e6e6e6` | `#464646` | `#d9d9d9` / `#525252`            | A deleted block's rows and ribbon            |
+| `--color-diff-modified-inline-bg` | `#bccff2` | `#3e5f88` | `#9cb9ec` / `#41639a`            | Changed characters inside a modified line    |
+| `--color-diff-modified-border`    | `#8aa8de` | `#5b80b2` | `#4a72bd` / `#7fa3d6`            | Ribbon edges, insertion line, scrollbar tick |
+| `--color-diff-inserted-border`    | `#77c077` | `#5a8f61` | `#3a8f3a` / `#74b07b`            | Ribbon edges, insertion line, scrollbar tick |
+| `--color-diff-deleted-border`     | `#ababab` | `#7a7a7a` | `#6e6e6e` / `#a0a0a0`            | Ribbon edges, insertion line, scrollbar tick |
 
-Under Increase contrast the inline spans also gain a 1px outline, so they don't hang on a tint step alone.
+Color never carries the meaning alone: a screen reader hears each changed row's kind as a word, and under the OS's
+Differentiate without color the rows gain a `−` / `+` / `~` mark. Under Increase contrast the inline spans also gain a
+1px outline in the modified border hue, so they don't hang on a tint step alone.
 
 ### Search highlight colors
 

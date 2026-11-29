@@ -736,6 +736,7 @@ export interface SettingsValues {
   'viewer.wordWrap': boolean
   'viewer.showTextCursor': boolean
   'fileViewer.suppressBinaryWarning': boolean
+  'compare.alignChanges': boolean
 
   // AI
   'ai.provider': AiProvider

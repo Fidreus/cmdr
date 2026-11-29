@@ -1,40 +1,43 @@
 <script lang="ts">
     /**
-     * The text-compare half of the compare window: toolbar, the aligned diff, the overview ruler,
-     * and the status bar. The window shell (`+page.svelte`) opens the session and mounts this with
-     * the result; everything after that is here.
+     * The text-compare half of the compare window: the toolbar, and the diff in one of two layouts
+     * over the same data: connected (`CompareConnectedView`, each side its own scroller, ribbons
+     * between) or aligned (`CompareAlignedView`, one scroller, padded blocks), picked by "Align
+     * changes". The window shell (`+page.svelte`) opens the session and mounts this with the result.
      *
-     * Owns the `CompareView`. A toggle or a fold expansion calls `compare_set_view`, which
-     * re-lays out in Rust, and the answer (a new `CompareLayout`) bumps `layoutVersion` so the
-     * view refetches rows. Rust installs only the NEWEST change that started (an overtaken one
+     * Owns the `CompareView`. A toggle or a fold expansion calls `compare_set_view`, which re-lays
+     * out in Rust, and the answer (a new `CompareLayout`) bumps `layoutVersion`, which drops every
+     * cached line and segment. Rust installs only the NEWEST change that started (an overtaken one
      * answers `Cancelled`), so every success is what the session now holds: it's applied unless a
      * later answer already was. A failed newest change puts the switches back on the view of the
      * layout on screen (`appliedView`), never on a view that was never laid out.
      *
-     * The change cursor (`cursorChange`) is the count of changes stepped past, so "Change 3 of 12"
-     * is only said while it's KNOWN: scrolling by hand, or a re-layout away from the top, makes it
-     * `null`, and the announcement then names the lines without a number rather than a wrong one.
+     * Change navigation asks Rust for the next block on the layout's own axis, and the answer
+     * names the block's number, so "Change 3 of 12" is always true where it's shown. A hand scroll
+     * clears it (it no longer says where the person is) and the next jump starts from the top row.
      */
+    import { onDestroy, tick, untrack } from 'svelte'
     import { tString } from '#lib/intl/messages.svelte.js'
     import { getAppLogger } from '#lib/logging/logger.js'
-    import { tooltip } from '#lib/tooltip/tooltip.js'
+    import LinkButton from '#lib/ui/LinkButton.svelte'
     import LiveAnnouncer from '#lib/ui/LiveAnnouncer.svelte'
     import {
         compareFindChange,
         compareSetView,
         DEFAULT_COMPARE_VIEW,
-        type CompareFileInfo,
+        type CompareChangeTarget,
         type CompareLayout,
         type CompareOpenResult,
         type CompareView,
     } from '#lib/tauri-commands/index.js'
-    import CompareOverviewRuler from './CompareOverviewRuler.svelte'
-    import CompareStatusBar from './CompareStatusBar.svelte'
-    import CompareTextView from './CompareTextView.svelte'
+    import CompareAlignedView from './CompareAlignedView.svelte'
+    import CompareConnectedView from './CompareConnectedView.svelte'
     import CompareToolbar, { type CompareViewOption } from './CompareToolbar.svelte'
+    import { createCompareData } from './compare-data.svelte'
     import { compareKeyAction } from './compare-keyboard'
-    import { encodingLabel } from './compare-text'
-    import type { CompareTextViewApi } from './compare-text-view-api'
+    import { readAlignChanges, writeAlignChanges } from './compare-layout-pref'
+    import { changeLines, rowOnAxis, totalOnAxis } from './compare-navigation'
+    import type { CompareViewApi } from './compare-view-api'
 
     interface Props {
         result: CompareOpenResult
@@ -46,16 +49,14 @@
 
     const initialView: CompareView = { ...DEFAULT_COMPARE_VIEW }
     let view = $state<CompareView>(initialView)
+    // svelte-ignore state_referenced_locally
     let layout = $state<CompareLayout | null>(result.layout)
     let layoutVersion = $state(0)
-    let topRow = $state(0)
-    let viewportRows = $state(1)
-    /** 0 = at the top, before the first change; `null` = unknown (see the header). */
-    let cursorChange = $state<number | null>(0)
-    /** The top row the last change jump landed on; a different top row means the person scrolled. */
-    let navTopRow: number | null = null
-    /** The row the last jump went to, the next jump's starting point. */
-    let cursorRow: number | null = null
+    let aligned = $state(readAlignChanges())
+    /** The left row the layout being mounted opens at: where the other one was reading. */
+    let startRow = $state(0)
+    /** Where the last jump landed, while the person hasn't scrolled away from it. */
+    let cursor = $state<CompareChangeTarget | null>(null)
     /** Numbers `compare_set_view` calls in the order they're sent. */
     let viewRequest = 0
     /** The call whose layout is on screen, and the view it laid out. */
@@ -66,8 +67,45 @@
     let queuedJump: boolean | null = null
     /** Numbers the jumps, so a slow announcement never speaks over a newer one. */
     let jumpCount = 0
-    let textView = $state<CompareTextViewApi | undefined>()
-    let announcer = $state<{ announce: (message: string) => void } | undefined>()
+    let viewApi = $state<CompareViewApi>()
+    let announcer = $state<{ announce: (message: string) => void }>()
+
+    const data = createCompareData({
+        getSessionId: () => result.sessionId,
+        getLayout: () => layout ?? emptyLayout(),
+    })
+
+    // The re-layout effect is created first so it runs before the window effect that refetches.
+    let appliedVersion = untrack(() => layoutVersion)
+    $effect(() => {
+        const version = layoutVersion
+        if (version === appliedVersion) return
+        appliedVersion = version
+        data.reset()
+    })
+
+    $effect(() => {
+        data.runWindowEffect()
+    })
+
+    onDestroy(() => {
+        jumpCount++
+    })
+
+    function emptyLayout(): CompareLayout {
+        return {
+            leftRows: 0,
+            rightRows: 0,
+            alignedRows: 0,
+            identical: true,
+            changes: 0,
+            insertedLines: 0,
+            deletedLines: 0,
+            modifiedLines: 0,
+            rulerLeft: [],
+            rulerRight: [],
+        }
+    }
 
     async function applyView(next: CompareView): Promise<void> {
         const request = ++viewRequest
@@ -79,8 +117,7 @@
             appliedView = next
             layout = nextLayout
             layoutVersion++
-            cursorChange = topRow === 0 ? 0 : null
-            cursorRow = null
+            cursor = null
         } catch (error) {
             if (request !== viewRequest) return
             log.warn('compare_set_view failed: {error}', { error })
@@ -100,37 +137,33 @@
         void applyView({ ...view, expandedFolds: [...view.expandedFolds, foldId] })
     }
 
-    function handleViewport(viewport: { topRow: number; viewportRows: number }): void {
-        topRow = viewport.topRow
-        viewportRows = viewport.viewportRows
-        const atTop = cursorChange === 0 && viewport.topRow === 0
-        if (cursorChange !== null && !atTop && viewport.topRow !== navTopRow) {
-            cursorChange = null
-            cursorRow = null
-        }
+    async function handleAlignChange(on: boolean): Promise<void> {
+        startRow = viewApi?.readingRow() ?? 0
+        aligned = on
+        writeAlignChanges(on)
+        await tick()
+        viewApi?.focus()
     }
 
-    /** Scrolls to a change, remembering where that put the top so a hand scroll can be told from it. */
-    function jumpToChange(row: number): void {
-        navTopRow = textView?.scrollToRow(row) ?? null
-    }
-
-    /** A click on the ruler is a hand scroll: the change count no longer says where the person is. */
-    function jumpFromRuler(row: number): void {
-        navTopRow = null
-        textView?.scrollToRow(row)
-    }
-
-    /** The row of the change `forward` of the cursor, or `null` at the edge (or when the lookup failed). */
-    async function findChangeRow(forward: boolean): Promise<number | null> {
+    /** The change `forward` of the cursor (or of the top row, without one), or `null` at the edge. */
+    async function findChange(forward: boolean): Promise<CompareChangeTarget | null> {
+        const api = viewApi
+        if (!api || !layout) return null
+        const axis = api.navAxis()
         try {
-            if (forward && cursorRow === null) {
-                // With no cursor, a change starting AT the top row is the next one, which the
-                // strictly-after lookup would step past: ask from the row above, or check row 0.
-                if (topRow > 0) return await compareFindChange(result.sessionId, topRow - 1, true)
-                if (await textView?.startsWithChange()) return 0
+            if (cursor) return await compareFindChange(result.sessionId, axis, rowOnAxis(cursor, axis), forward)
+            const top = api.topRow()
+            if (!forward) return await compareFindChange(result.sessionId, axis, top, false)
+            // With no cursor, a change starting AT the top row is the next one, which the strictly-after
+            // lookup would step past: ask from the row above, or at the very top, look at row 0 itself.
+            if (top > 0) return await compareFindChange(result.sessionId, axis, top - 1, true)
+            await data.segments.ensure(axis, 0, 1, totalOnAxis(layout, axis))
+            const first = data.segments.segments.find((segment) => segment[axis].start === 0 && segment.change !== null)
+            if (first?.change != null) {
+                const { change, left, right, aligned: alignedRange } = first
+                return { change, leftRow: left.start, rightRow: right.start, alignedRow: alignedRange.start }
             }
-            return await compareFindChange(result.sessionId, cursorRow ?? topRow, forward)
+            return await compareFindChange(result.sessionId, axis, 0, true)
         } catch (error) {
             log.warn('compare_find_change failed: {error}', { error })
             return null
@@ -139,8 +172,8 @@
 
     /**
      * Steps to the next or previous change. One step at a time: each starts from where the last
-     * landed, so overlapping presses (key repeat) can't land on one change and count it twice.
-     * A press while one runs is queued, and only the latest queued press is kept.
+     * landed, so overlapping presses (key repeat) can't land on one change twice. A press while
+     * one runs is queued, and only the latest queued press is kept.
      */
     async function goToChange(forward: boolean): Promise<void> {
         if (jumping) {
@@ -163,7 +196,7 @@
         if (!layout || layout.changes === 0) return
         const total = layout.changes
         const version = layoutVersion
-        const target = await findChangeRow(forward)
+        const target = await findChange(forward)
         // A re-layout meanwhile renumbered the rows, so the answer names a row of the old layout.
         if (version !== layoutVersion) return
         const jump = ++jumpCount
@@ -171,31 +204,27 @@
             announcer?.announce(tString('compare.text.announce.noMoreChanges'))
             return
         }
-        cursorRow = target
-        if (cursorChange !== null) cursorChange = Math.max(1, Math.min(total, cursorChange + (forward ? 1 : -1)))
-        jumpToChange(target)
-        void announceChange({ target, index: cursorChange, total, jump })
+        cursor = target
+        viewApi?.scrollToChange(target)
+        void announceChange(target, total, jump)
     }
 
     /** Says where jump `jump` landed, once its lines are fetched, unless a newer jump has since run. */
-    async function announceChange(at: {
-        target: number
-        index: number | null
-        total: number
-        jump: number
-    }): Promise<void> {
-        const { target, index, total, jump } = at
-        const span = await textView?.changeLines(target)
-        if (!span || jump !== jumpCount) return
+    async function announceChange(target: CompareChangeTarget, total: number, jump: number): Promise<void> {
+        const current = layout
+        if (!current) return
+        const span = await changeLines(data, current, target)
+        if (jump !== jumpCount) return
         announcer?.announce(
-            tString('compare.text.announce.change', {
-                known: index === null ? 'no' : 'yes',
-                index: index ?? 0,
-                total,
-                lineCount: span.to - span.from + 1,
-                from: span.from,
-                to: span.to,
-            }),
+            span
+                ? tString('compare.text.announce.changeAt', {
+                      index: target.change,
+                      total,
+                      lineCount: span.to - span.from + 1,
+                      from: span.from,
+                      to: span.to,
+                  })
+                : tString('compare.text.toolbar.position', { index: target.change, total }),
         )
     }
 
@@ -207,44 +236,53 @@
     }
 </script>
 
-{#snippet fileHeader(side: string, info: CompareFileInfo)}
-    <div class="file-header">
-        <span class="sr-only">{side}</span>
-        <span class="file-name" use:tooltip={{ text: info.fileName, overflowOnly: true }}>{info.fileName}</span>
-        {#if info.encoding !== null}<span class="encoding">{encodingLabel(info.encoding)}</span>{/if}
-    </div>
-{/snippet}
-
 <!-- The window's keys arrive from whichever control has focus, so the wrapper listens for them. -->
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <div class="compare-text-pane" onkeydown={handleKeyDown}>
     <CompareToolbar
         {view}
-        hasChanges={(layout?.changes ?? 0) > 0}
+        {aligned}
+        changes={layout?.changes ?? 0}
+        currentChange={cursor?.change ?? null}
         onToggle={handleToggle}
+        onAlignChange={(on: boolean) => void handleAlignChange(on)}
         onPrevChange={() => void goToChange(false)}
         onNextChange={() => void goToChange(true)}
     />
     {#if layout}
-        <!-- Each name heads its own column, so which side is which never needs reading twice. -->
-        <div class="file-headers">
-            {@render fileHeader(tString('compare.text.side.left'), result.left)}
-            {@render fileHeader(tString('compare.text.side.right'), result.right)}
-        </div>
         <div class="body">
-            <CompareTextView
-                bind:this={textView}
-                sessionId={result.sessionId}
-                {layout}
-                {layoutVersion}
-                leftName={result.left.fileName}
-                rightName={result.right.fileName}
-                onExpandFold={handleExpandFold}
-                onViewport={handleViewport}
-            />
-            <CompareOverviewRuler {layout} {topRow} {viewportRows} onJump={jumpFromRuler} />
+            {#if aligned}
+                <CompareAlignedView
+                    bind:this={viewApi}
+                    {result}
+                    {layout}
+                    {data}
+                    {startRow}
+                    onExpandFold={handleExpandFold}
+                    onUserScroll={() => (cursor = null)}
+                />
+            {:else}
+                <CompareConnectedView
+                    bind:this={viewApi}
+                    {result}
+                    {layout}
+                    {data}
+                    {startRow}
+                    onExpandFold={handleExpandFold}
+                    onUserScroll={() => (cursor = null)}
+                />
+            {/if}
+            {#if data.failed}
+                <div class="read-error" role="alert">
+                    {tString('viewer.error.readFailed')}
+                    <LinkButton
+                        onclick={() => {
+                            data.retry()
+                        }}>{tString('viewer.error.retry')}</LinkButton
+                    >
+                </div>
+            {/if}
         </div>
-        <CompareStatusBar {layout} currentChange={cursorChange !== null && cursorChange > 0 ? cursorChange : null} />
     {/if}
     <LiveAnnouncer bind:this={announcer} />
 </div>
@@ -259,43 +297,21 @@
         color: var(--color-text-primary);
     }
 
-    .file-headers {
-        display: grid;
-        /* The two columns of the rows below, plus the overview ruler's width. */
-        grid-template-columns: 1fr 1fr calc(12px * var(--font-scale));
-        flex-shrink: 0;
-        border-bottom: 1px solid var(--color-border-subtle);
-        font-size: var(--font-size-sm);
-    }
-
-    .file-header {
-        display: flex;
-        align-items: baseline;
-        gap: var(--spacing-xs);
-        min-width: 0;
-        padding: var(--spacing-xxs) var(--spacing-sm);
-    }
-
-    .file-header + .file-header {
-        border-left: 1px solid var(--color-border-subtle);
-    }
-
-    .file-name {
-        overflow: hidden;
-        font-weight: 600;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-    }
-
-    .encoding {
-        flex-shrink: 0;
-        color: var(--color-text-secondary);
-        font-size: var(--font-size-xs);
-    }
-
     .body {
+        position: relative;
         display: flex;
         flex: 1;
+        flex-direction: column;
         min-height: 0;
+    }
+
+    .read-error {
+        position: absolute;
+        top: 0;
+        right: 0;
+        left: 0;
+        padding: var(--spacing-sm);
+        color: var(--color-text-primary);
+        background: var(--color-bg-secondary);
     }
 </style>

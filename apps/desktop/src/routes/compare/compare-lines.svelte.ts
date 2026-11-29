@@ -1,17 +1,17 @@
 /**
- * The compare window's row store: aligned display rows fetched in fixed blocks, cached by
- * the row index they start at, and thrown away whenever the layout changes.
+ * One side's line store: that side's display rows fetched in fixed blocks, cached by the row
+ * index they start at, and thrown away whenever the layout changes. Each side has its own.
  *
  * Takes getters, never raw `$state` (a `$state` passed by value loses reactivity); the view's
  * `$effect` calls `runWindowEffect()` so the effect owns the dependencies and this owns the walk.
  *
- * ❗ A SHORT ANSWER IS NORMAL. `compare_get_rows` may return fewer rows than asked, so a block is
+ * ❗ A SHORT ANSWER IS NORMAL. `compare_get_lines` may return fewer rows than asked, so a block is
  * filled by walking on from `chunk.firstRow + chunk.rows.length`, and the cache index comes from
  * what the chunk SAYS, ❌ never from the block we asked for. An EMPTY answer ends the walk: that
  * is the end of the rows, and asking again would spin.
  */
 import { SvelteMap, SvelteSet } from 'svelte/reactivity'
-import { compareGetRows, type CompareRow } from '#lib/tauri-commands/index.js'
+import { compareGetLines, type CompareLine, type CompareSide } from '#lib/tauri-commands/index.js'
 import { getAppLogger } from '#lib/logging/logger.js'
 
 const log = getAppLogger('compare')
@@ -22,9 +22,10 @@ export const ROW_BLOCK = 100
 /** Blocks kept beyond the window's own; farther ones are evicted. */
 const KEEP_BLOCKS = 12
 
-export interface CompareRowsDeps {
+export interface CompareLinesDeps {
+  side: CompareSide
   getSessionId: () => string
-  /** Display rows the current layout has. */
+  /** Display rows this side has in the current layout. */
   getTotalRows: () => number
   /** First row to have loaded (the render window plus its prefetch margin). */
   getWantedFrom: () => number
@@ -32,9 +33,9 @@ export interface CompareRowsDeps {
   getWantedTo: () => number
 }
 
-export function createCompareRows(deps: CompareRowsDeps) {
+export function createCompareLines(deps: CompareLinesDeps) {
   /** Row index -> row. A `SvelteMap`, so reading a row subscribes the reader to just that row. */
-  const rows = new SvelteMap<number, CompareRow>()
+  const rows = new SvelteMap<number, CompareLine>()
   /** Blocks with a request in flight or done, by block index, so a block is asked for once. */
   const settled = new SvelteSet<number>()
   let generation = 0
@@ -50,7 +51,7 @@ export function createCompareRows(deps: CompareRowsDeps) {
     let next = block * ROW_BLOCK
     try {
       while (next < end) {
-        const chunk = await compareGetRows(deps.getSessionId(), next, end - next)
+        const chunk = await compareGetLines(deps.getSessionId(), deps.side, next, end - next)
         if (gen !== generation) return
         if (chunk.rows.length === 0) break
         chunk.rows.forEach((row, i) => rows.set(chunk.firstRow + i, row))
@@ -58,7 +59,7 @@ export function createCompareRows(deps: CompareRowsDeps) {
       }
     } catch (error) {
       if (gen !== generation) return
-      log.warn('Fetching compare rows failed: {error}', { error })
+      log.warn('Fetching compare lines failed: {error}', { error })
       settled.delete(block)
       failed = true
     }
@@ -101,7 +102,7 @@ export function createCompareRows(deps: CompareRowsDeps) {
 
   return {
     /** The row at `index`, or `undefined` while it hasn't arrived (a placeholder shows). */
-    getRow(index: number): CompareRow | undefined {
+    getRow(index: number): CompareLine | undefined {
       return rows.get(index)
     },
     /** Whether a fetch gave up; `retry()` clears it. */

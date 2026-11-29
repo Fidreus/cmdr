@@ -1,59 +1,77 @@
 /**
- * The text pane end to end over mocked IPC: the aligned rows reach the screen, each switch
- * re-lays out through `compareSetView` and refetches, a fold expands by id, the change keys and
- * buttons walk the changes and announce where they land, and the ruler jumps by fraction.
+ * The text pane end to end over a mocked session: both layouts draw the fake diff, the view
+ * options menu re-lays out through `compareSetView` (with the v1 rules on folds and overtaken
+ * answers), "Align changes" switches layouts in place, and the change keys and buttons walk the
+ * changes one at a time and announce where they land.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mount, tick, unmount } from 'svelte'
 
 const mocks = vi.hoisted(() => ({
-  getRows: vi.fn(),
+  getLines: vi.fn(),
+  getSegments: vi.fn(),
   setView: vi.fn(),
   findChange: vi.fn(),
+  setting: { aligned: false },
 }))
 
 vi.mock('#lib/tauri-commands/index.js', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
-  compareGetRows: mocks.getRows,
+  compareGetLines: mocks.getLines,
+  compareGetSegments: mocks.getSegments,
   compareSetView: mocks.setView,
   compareFindChange: mocks.findChange,
 }))
 
+vi.mock('./compare-layout-pref', () => ({
+  readAlignChanges: () => mocks.setting.aligned,
+  writeAlignChanges: (on: boolean) => {
+    mocks.setting.aligned = on
+  },
+}))
+
 import CompareTextPane from './CompareTextPane.svelte'
 import { _setLocaleForTests } from '#lib/intl/locale.js'
-import { DEFAULT_COMPARE_VIEW, type CompareLayout, type CompareRow } from '#lib/tauri-commands/index.js'
-import { cell, equalRow, layoutOf, openResultOf, row } from './compare-test-fixtures'
+import {
+  DEFAULT_COMPARE_VIEW,
+  type CompareAxis,
+  type CompareChangeTarget,
+  type CompareLayout,
+  type CompareSide,
+} from '#lib/tauri-commands/index.js'
+import { answerFindChange, answerLines, answerSegments, fakeDiff, openResultOf } from './compare-test-fixtures'
 
-const TOTAL = 400
-
-/** Row 5 is a fold; rows 120–122 are one change; everything else is equal. */
-function rowAt(index: number): CompareRow {
-  if (index === 5) return row('fold', null, null, { foldId: 9, hiddenLines: 40 })
-  if (index >= 120 && index <= 122)
-    return row('changed', cell(`old ${String(index)}`, index), cell(`new ${String(index)}`, index))
-  return equalRow(`line ${String(index)}`, index)
-}
-
-function answerRows(): void {
-  mocks.getRows.mockImplementation((_session: string, from: number, count: number) =>
-    Promise.resolve({
-      firstRow: from,
-      rows: Array.from({ length: Math.min(count, TOTAL - from) }, (_, i) => rowAt(from + i)),
-    }),
-  )
-}
-
-const layout = (overrides: Partial<CompareLayout> = {}) => layoutOf({ totalRows: TOTAL, changes: 3, ...overrides })
+/** Change 1 inserts at left row 3, change 2 modifies left rows 30–31, change 3 deletes left rows 120–122; a fold at left 60. */
+const diff = fakeDiff([
+  { kind: 'equal', left: 3, right: 3 },
+  { kind: 'inserted', left: 0, right: 2 },
+  { kind: 'equal', left: 27, right: 27 },
+  { kind: 'modified', left: 2, right: 1 },
+  { kind: 'equal', left: 28, right: 28 },
+  { kind: 'fold', left: 1, right: 1, hidden: 40 },
+  { kind: 'equal', left: 59, right: 59 },
+  { kind: 'deleted', left: 3, right: 0 },
+  { kind: 'equal', left: 200, right: 200 },
+])
 
 let heightSpy: { mockRestore: () => void }
 
 beforeEach(() => {
   document.body.innerHTML = ''
   _setLocaleForTests('en-US')
-  for (const mock of Object.values(mocks)) mock.mockReset()
-  answerRows()
-  // jsdom lays nothing out: give the scroller a viewport.
-  heightSpy = vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(314)
+  for (const mock of [mocks.getLines, mocks.getSegments, mocks.setView, mocks.findChange]) mock.mockReset()
+  mocks.setting.aligned = false
+  mocks.getLines.mockImplementation((_s: string, side: CompareSide, from: number, count: number) =>
+    answerLines(diff, side, from, count),
+  )
+  mocks.getSegments.mockImplementation((_s: string, axis: CompareAxis, from: number, to: number) =>
+    answerSegments(diff, axis, from, to),
+  )
+  mocks.findChange.mockImplementation((_s: string, axis: CompareAxis, from: number, forward: boolean) =>
+    answerFindChange(diff, axis, from, forward),
+  )
+  // jsdom lays nothing out: give the scrollers a viewport (17 rows of 18 px under a 12 px strip).
+  heightSpy = vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(318)
 })
 
 afterEach(() => {
@@ -61,79 +79,139 @@ afterEach(() => {
   _setLocaleForTests(null)
 })
 
-async function mountPane(initial: CompareLayout = layout()) {
+async function mountPane(layout: CompareLayout = diff.layout) {
   const target = document.createElement('div')
   document.body.appendChild(target)
-  const instance = mount(CompareTextPane, { target, props: { result: openResultOf(initial) } })
+  const instance = mount(CompareTextPane, { target, props: { result: openResultOf(layout) } })
   await vi.waitFor(() => {
-    expect(target.querySelector('.row:not(.placeholder)')).not.toBeNull()
+    expect(target.querySelector('.cell[data-kind="equal"] .text')).not.toBeNull()
   })
   return { target, instance }
 }
 
-const switchInput = (target: HTMLElement, label: string) =>
-  [...target.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')].find((input) =>
-    input.closest('label')?.textContent.includes(label),
-  )
+const count = (target: HTMLElement) => target.querySelector('[data-compare-count]')?.textContent.trim()
+const position = (target: HTMLElement) => target.querySelector('[data-compare-position]')?.textContent.trim()
+const announced = (target: HTMLElement) => target.querySelector('[data-live-announcer]')?.textContent
 
-describe('CompareTextPane', () => {
-  it('heads each column with its filename and encoding, and shows the totals', async () => {
+const MENU_VALUES: Record<string, string> = {
+  'Ignore whitespace': 'ignoreWhitespace',
+  'Ignore line endings': 'ignoreLineEndings',
+  'Show all lines': 'showAll',
+  'Align changes': 'alignChanges',
+}
+
+/** Opens the gear menu and waits for the row labelled `label`. */
+async function openRow(target: HTMLElement, label: string): Promise<HTMLElement> {
+  target.querySelector<HTMLButtonElement>('button[aria-haspopup="menu"]')?.click()
+  let found: HTMLElement | null = null
+  await vi.waitFor(() => {
+    found = document.querySelector<HTMLElement>(`[data-menu-row="${MENU_VALUES[label]}"]`)
+    expect(found?.textContent).toContain(label)
+  })
+  return found as unknown as HTMLElement
+}
+
+/** Opens the gear menu and picks the row labelled `label`. */
+async function pick(target: HTMLElement, label: string): Promise<void> {
+  ;(await openRow(target, label)).click()
+  await tick()
+}
+
+/** Whether the menu row labelled `label` reads as checked (opens the menu, then closes it). */
+async function checked(label: string, target: HTMLElement): Promise<boolean> {
+  const row = await openRow(target, label)
+  const state = row.getAttribute('aria-checked') === 'true'
+  target.querySelector<HTMLButtonElement>('button[aria-haspopup="menu"]')?.click()
+  await tick()
+  return state
+}
+
+const pressNext = (target: HTMLElement) =>
+  target
+    .querySelector('.compare-text-pane')
+    ?.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', altKey: true, bubbles: true, cancelable: true }))
+
+describe('CompareTextPane: connected layout', () => {
+  it('heads each side with its filename and encoding, and counts the differences', async () => {
     const { target, instance } = await mountPane()
 
     const headers = target.querySelectorAll('.file-header')
     expect(headers[0].textContent).toContain('left_file.txt')
     expect(headers[1].textContent).toContain('right_file.txt')
     expect(headers[1].textContent).toContain('Windows-1252')
-    expect(target.querySelector('.compare-status-bar')?.textContent.trim()).toBe('3 changes · +3 · −1')
+    expect(count(target)).toBe('3 differences')
+    expect(target.querySelectorAll('[data-compare-scroller]')).toHaveLength(2)
     await unmount(instance)
   })
 
-  it('says the files are identical, and dims the change buttons, when nothing differs', async () => {
-    const { target, instance } = await mountPane(
-      layout({ identical: true, changes: 0, addedLines: 0, removedLines: 0 }),
+  it('says there are no differences, and dims the change buttons, when nothing differs', async () => {
+    const same = fakeDiff([{ kind: 'equal', left: 5, right: 5 }])
+    mocks.getLines.mockImplementation((_s: string, side: CompareSide, from: number, n: number) =>
+      answerLines(same, side, from, n),
     )
+    mocks.getSegments.mockImplementation((_s: string, axis: CompareAxis, from: number, to: number) =>
+      answerSegments(same, axis, from, to),
+    )
+    const { target, instance } = await mountPane(same.layout)
 
-    expect(target.querySelector('.compare-status-bar')?.textContent.trim()).toBe('The files are identical')
-    const buttons = [...target.querySelectorAll<HTMLButtonElement>('.compare-toolbar button')]
-    expect(buttons.filter((button) => button.disabled)).toHaveLength(2)
+    expect(count(target)).toBe('No differences')
+    const disabled = [...target.querySelectorAll<HTMLButtonElement>('.compare-toolbar button')].filter(
+      (b) => b.disabled,
+    )
+    expect(disabled).toHaveLength(2)
+    await unmount(instance)
+  })
+
+  it('draws each side’s own rows with no fillers, and a ribbon for a change on screen', async () => {
+    const { target, instance } = await mountPane()
+
+    const [left, right] = target.querySelectorAll('[data-compare-scroller]')
+    expect(left.querySelector('.cell[data-kind="inserted"]')).toBeNull()
+    expect(right.querySelectorAll('.cell[data-kind="inserted"]')).toHaveLength(2)
+    expect(target.querySelector('.filler')).toBeNull()
+    // The left side marks where the inserted block would be with a line, not with rows.
+    expect(left.querySelector('.insertion[data-kind="inserted"]')).not.toBeNull()
+    await vi.waitFor(() => {
+      expect(target.querySelector('[data-compare-connector] path.fill[data-kind="inserted"]')).not.toBeNull()
+    })
     await unmount(instance)
   })
 
   it('renders only the rows near the viewport of a long file', async () => {
     const { target, instance } = await mountPane()
 
-    const drawn = target.querySelectorAll('.row').length
+    const drawn = target.querySelectorAll('[data-compare-scroller]')[0].querySelectorAll('.compare-row').length
     expect(drawn).toBeGreaterThan(5)
     expect(drawn).toBeLessThan(40)
     await unmount(instance)
   })
+})
 
-  it('re-lays out through compareSetView when a switch flips, then refetches the rows', async () => {
-    mocks.setView.mockResolvedValue(layout({ changes: 1 }))
+describe('CompareTextPane: view options', () => {
+  it('re-lays out through compareSetView when an option flips, then refetches', async () => {
+    mocks.setView.mockResolvedValue({ ...diff.layout, changes: 1 })
     const { target, instance } = await mountPane()
-    const fetchesBefore = mocks.getRows.mock.calls.length
+    const fetchesBefore = mocks.getLines.mock.calls.length
 
-    switchInput(target, 'Ignore whitespace')?.click()
+    await pick(target, 'Ignore whitespace')
 
     await vi.waitFor(() => {
       expect(mocks.setView).toHaveBeenCalledWith('session_1', { ...DEFAULT_COMPARE_VIEW, ignoreWhitespace: true })
-    })
-    await vi.waitFor(() => {
-      expect(mocks.getRows.mock.calls.length).toBeGreaterThan(fetchesBefore)
-      expect(target.querySelector('.compare-status-bar')?.textContent).toContain('1 change ')
+      expect(count(target)).toBe('1 difference')
+      expect(mocks.getLines.mock.calls.length).toBeGreaterThan(fetchesBefore)
     })
     await unmount(instance)
   })
 
-  it('sends the other two switches by their own field', async () => {
-    mocks.setView.mockResolvedValue(layout())
+  it('sends the other two options by their own field', async () => {
+    mocks.setView.mockResolvedValue(diff.layout)
     const { target, instance } = await mountPane()
 
-    switchInput(target, 'Ignore line endings')?.click()
+    await pick(target, 'Ignore line endings')
     await vi.waitFor(() => {
       expect(mocks.setView).toHaveBeenLastCalledWith('session_1', { ...DEFAULT_COMPARE_VIEW, ignoreLineEndings: true })
     })
-    switchInput(target, 'Show all lines')?.click()
+    await pick(target, 'Show all lines')
     await vi.waitFor(() => {
       expect(mocks.setView).toHaveBeenLastCalledWith('session_1', {
         ...DEFAULT_COMPARE_VIEW,
@@ -144,35 +222,29 @@ describe('CompareTextPane', () => {
     await unmount(instance)
   })
 
-  it('expands a fold by adding its id to expandedFolds', async () => {
-    mocks.setView.mockResolvedValue(layout())
+  it('expands a fold by id, and an ignore option forgets the expansions while "Show all lines" keeps them', async () => {
+    mocks.setView.mockResolvedValue(diff.layout)
     const { target, instance } = await mountPane()
-
-    target.querySelector<HTMLButtonElement>('.row.fold button')?.click()
-
+    const left = target.querySelectorAll('[data-compare-scroller]')[0] as HTMLElement
+    left.scrollTop = 58 * 18
+    left.dispatchEvent(new Event('scroll'))
     await vi.waitFor(() => {
-      expect(mocks.setView).toHaveBeenCalledWith('session_1', { ...DEFAULT_COMPARE_VIEW, expandedFolds: [9] })
+      expect(target.querySelector('button.fold-label')?.textContent).toBe('40 unchanged lines')
     })
-    await unmount(instance)
-  })
 
-  it('forgets expanded folds when an ignore switch re-diffs, but keeps them for "Show all lines"', async () => {
-    mocks.setView.mockResolvedValue(layout())
-    const { target, instance } = await mountPane()
-
-    target.querySelector<HTMLButtonElement>('.row.fold button')?.click()
+    target.querySelector<HTMLButtonElement>('button.fold-label')?.click()
     await vi.waitFor(() => {
-      expect(mocks.setView).toHaveBeenLastCalledWith('session_1', { ...DEFAULT_COMPARE_VIEW, expandedFolds: [9] })
+      expect(mocks.setView).toHaveBeenLastCalledWith('session_1', { ...DEFAULT_COMPARE_VIEW, expandedFolds: [0] })
     })
-    switchInput(target, 'Show all lines')?.click()
+    await pick(target, 'Show all lines')
     await vi.waitFor(() => {
       expect(mocks.setView).toHaveBeenLastCalledWith('session_1', {
         ...DEFAULT_COMPARE_VIEW,
         showAll: true,
-        expandedFolds: [9],
+        expandedFolds: [0],
       })
     })
-    switchInput(target, 'Ignore whitespace')?.click()
+    await pick(target, 'Ignore whitespace')
     await vi.waitFor(() => {
       expect(mocks.setView).toHaveBeenLastCalledWith('session_1', {
         ...DEFAULT_COMPARE_VIEW,
@@ -183,7 +255,7 @@ describe('CompareTextPane', () => {
     await unmount(instance)
   })
 
-  it('drops the answer of a toggle that a newer toggle has overtaken', async () => {
+  it('drops the answer of an option change that a newer one has overtaken', async () => {
     let releaseFirst: (value: CompareLayout) => void = () => undefined
     mocks.setView
       .mockImplementationOnce(
@@ -192,22 +264,22 @@ describe('CompareTextPane', () => {
             releaseFirst = resolve
           }),
       )
-      .mockResolvedValueOnce(layout({ changes: 2 }))
+      .mockResolvedValueOnce({ ...diff.layout, changes: 2 })
     const { target, instance } = await mountPane()
 
-    switchInput(target, 'Ignore whitespace')?.click()
-    switchInput(target, 'Show all lines')?.click()
+    await pick(target, 'Ignore whitespace')
+    await pick(target, 'Show all lines')
     await vi.waitFor(() => {
-      expect(target.querySelector('.compare-status-bar')?.textContent).toContain('2 changes')
+      expect(count(target)).toBe('2 differences')
     })
-    releaseFirst(layout({ changes: 7 }))
+    releaseFirst({ ...diff.layout, changes: 7 })
     await tick()
 
-    expect(target.querySelector('.compare-status-bar')?.textContent).toContain('2 changes')
+    expect(count(target)).toBe('2 differences')
     await unmount(instance)
   })
 
-  it('keeps the switches on the shown layout when the newest change fails', async () => {
+  it('keeps the options on the shown layout when the newest change fails', async () => {
     let rejectFirst: (error: unknown) => void = () => undefined
     mocks.setView
       .mockImplementationOnce(
@@ -219,129 +291,95 @@ describe('CompareTextPane', () => {
       .mockRejectedValueOnce({ kind: 'timedOut' })
     const { target, instance } = await mountPane()
 
-    switchInput(target, 'Ignore whitespace')?.click()
-    switchInput(target, 'Show all lines')?.click()
+    await pick(target, 'Ignore whitespace')
+    await pick(target, 'Show all lines')
     rejectFirst({ kind: 'cancelled' })
 
-    // Neither change was ever laid out, so neither switch may claim it was.
-    await vi.waitFor(() => {
-      expect(switchInput(target, 'Show all lines')?.checked).toBe(false)
-      expect(switchInput(target, 'Ignore whitespace')?.checked).toBe(false)
+    // Neither change was ever laid out, so neither option may claim it was.
+    await vi.waitFor(async () => {
+      expect(await checked('Show all lines', target)).toBe(false)
+      expect(await checked('Ignore whitespace', target)).toBe(false)
     })
-    expect(target.querySelector('.compare-status-bar')?.textContent).toContain('3 changes')
+    expect(count(target)).toBe('3 differences')
+    await unmount(instance)
+  })
+})
+
+describe('CompareTextPane: change navigation', () => {
+  it('walks to the next change on the key, announces it, and shows which one it is', async () => {
+    const { target, instance } = await mountPane()
+
+    pressNext(target)
+
+    await vi.waitFor(() => {
+      expect(announced(target)).toBe('Change 1 of 3, lines 4–5')
+    })
+    expect(mocks.findChange).toHaveBeenCalledWith('session_1', 'left', 0, true)
+    expect(position(target)).toBe('Change 1 of 3')
     await unmount(instance)
   })
 
-  it('shows an older answer that landed before the newer change failed, which is what the session holds', async () => {
-    let releaseFirst: (value: CompareLayout) => void = () => undefined
-    let rejectSecond: (error: unknown) => void = () => undefined
-    mocks.setView
-      .mockImplementationOnce(
-        () =>
-          new Promise<CompareLayout>((resolve) => {
-            releaseFirst = resolve
-          }),
-      )
-      .mockImplementationOnce(
-        () =>
-          new Promise<CompareLayout>((_resolve, reject) => {
-            rejectSecond = reject
-          }),
-      )
+  it('names the left side’s lines for a block that has rows there', async () => {
     const { target, instance } = await mountPane()
 
-    switchInput(target, 'Ignore whitespace')?.click()
-    switchInput(target, 'Show all lines')?.click()
-    releaseFirst(layout({ changes: 5 }))
+    pressNext(target)
     await vi.waitFor(() => {
-      expect(target.querySelector('.compare-status-bar')?.textContent).toContain('5 changes')
+      expect(position(target)).toBe('Change 1 of 3')
     })
-    rejectSecond({ kind: 'timedOut' })
+    pressNext(target)
 
     await vi.waitFor(() => {
-      expect(switchInput(target, 'Show all lines')?.checked).toBe(false)
+      expect(announced(target)).toBe('Change 2 of 3, lines 31–32')
     })
-    expect(switchInput(target, 'Ignore whitespace')?.checked).toBe(true)
-    expect(target.querySelector('.compare-status-bar')?.textContent).toContain('5 changes')
+    expect(mocks.findChange).toHaveBeenLastCalledWith('session_1', 'left', 3, true)
     await unmount(instance)
   })
 
-  it('takes rapid change presses one at a time, so the count never drifts', async () => {
-    let releaseFirst: (row: number) => void = () => undefined
-    mocks.findChange
-      .mockImplementationOnce(
-        () =>
-          new Promise<number>((resolve) => {
-            releaseFirst = resolve
-          }),
-      )
-      .mockResolvedValueOnce(200)
+  it('takes rapid presses one at a time, so the count never drifts', async () => {
+    let releaseFirst: (target: CompareChangeTarget | null) => void = () => undefined
+    mocks.findChange.mockImplementationOnce(
+      () =>
+        new Promise<CompareChangeTarget | null>((resolve) => {
+          releaseFirst = resolve
+        }),
+    )
     const { target, instance } = await mountPane()
-    const pane = target.querySelector('.compare-text-pane')
-    const press = () =>
-      pane?.dispatchEvent(
-        new KeyboardEvent('keydown', { key: 'ArrowDown', altKey: true, bubbles: true, cancelable: true }),
-      )
 
-    press()
-    press()
-    press()
+    pressNext(target)
+    pressNext(target)
+    pressNext(target)
     await vi.waitFor(() => {
       expect(mocks.findChange).toHaveBeenCalledTimes(1)
     })
-    releaseFirst(120)
+    releaseFirst({ change: 1, leftRow: 3, rightRow: 3, alignedRow: 3 })
 
     await vi.waitFor(() => {
-      expect(target.querySelector('.position')?.textContent).toBe('Change 2 of 3')
+      expect(position(target)).toBe('Change 2 of 3')
     })
-    // The presses made while one was in flight collapse into one queued step, taken from where the first landed.
+    // The presses made meanwhile collapse into one queued step, taken from where the first landed.
     expect(mocks.findChange).toHaveBeenCalledTimes(2)
-    expect(mocks.findChange).toHaveBeenLastCalledWith('session_1', 120, true)
+    expect(mocks.findChange).toHaveBeenLastCalledWith('session_1', 'left', 3, true)
     await unmount(instance)
   })
 
-  it('lands on a change sitting exactly at the top row after a hand scroll', async () => {
-    mocks.findChange.mockResolvedValueOnce(120)
+  it('forgets which change it is on after a hand scroll, and asks from the top row', async () => {
     const { target, instance } = await mountPane()
-    const ruler = target.querySelector<HTMLElement>('[data-compare-ruler]')
-    vi.spyOn(ruler as HTMLElement, 'getBoundingClientRect').mockReturnValue({
-      top: 0,
-      height: 400,
-      bottom: 400,
-      left: 0,
-      right: 12,
-      width: 12,
-      x: 0,
-      y: 0,
-      toJSON: () => ({}),
+    pressNext(target)
+    await vi.waitFor(() => {
+      expect(position(target)).toBe('Change 1 of 3')
     })
-    // Row 128 centered puts row 120 at the top of a 16-row viewport.
-    ruler?.dispatchEvent(new MouseEvent('click', { clientY: 128, bubbles: true }))
-    await tick()
 
-    target
-      .querySelector('.compare-text-pane')
-      ?.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', altKey: true, bubbles: true, cancelable: true }))
+    const left = target.querySelectorAll('[data-compare-scroller]')[0] as HTMLElement
+    left.scrollTop = 40 * 18
+    left.dispatchEvent(new Event('scroll'))
+    await vi.waitFor(() => {
+      expect(position(target)).toBeUndefined()
+    })
+    pressNext(target)
 
     await vi.waitFor(() => {
-      expect(mocks.findChange).toHaveBeenCalledWith('session_1', 119, true)
+      expect(mocks.findChange).toHaveBeenLastCalledWith('session_1', 'left', 39, true)
     })
-    await unmount(instance)
-  })
-
-  it('walks to the next change on the key, announces it, and shows which one it is', async () => {
-    mocks.findChange.mockResolvedValueOnce(120)
-    const { target, instance } = await mountPane()
-
-    target
-      .querySelector('.compare-text-pane')
-      ?.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', altKey: true, bubbles: true, cancelable: true }))
-
-    await vi.waitFor(() => {
-      expect(target.querySelector('[data-live-announcer]')?.textContent).toBe('Change 1 of 3, lines 121–123')
-    })
-    expect(mocks.findChange).toHaveBeenCalledWith('session_1', 0, true)
-    expect(target.querySelector('.position')?.textContent).toBe('Change 1 of 3')
     await unmount(instance)
   })
 
@@ -349,40 +387,56 @@ describe('CompareTextPane', () => {
     mocks.findChange.mockResolvedValueOnce(null)
     const { target, instance } = await mountPane()
 
-    const next = [...target.querySelectorAll<HTMLButtonElement>('.compare-toolbar button')].find((button) =>
-      button.textContent.includes('Next change'),
-    )
-    next?.click()
+    target.querySelector<HTMLButtonElement>('button[aria-label="Next change"]')?.click()
 
     await vi.waitFor(() => {
-      expect(target.querySelector('[data-live-announcer]')?.textContent).toBe('No more changes')
+      expect(announced(target)).toBe('No more changes')
     })
     await unmount(instance)
   })
+})
 
-  it('jumps to the clicked fraction of the file from the overview ruler', async () => {
+describe('CompareTextPane: aligned layout', () => {
+  it('opens aligned when the setting says so, padding the side that lacks a block', async () => {
+    mocks.setting.aligned = true
     const { target, instance } = await mountPane()
-    const ruler = target.querySelector<HTMLElement>('[data-compare-ruler]')
-    vi.spyOn(ruler as HTMLElement, 'getBoundingClientRect').mockReturnValue({
-      top: 100,
-      height: 200,
-      bottom: 300,
-      left: 0,
-      right: 12,
-      width: 12,
-      x: 0,
-      y: 100,
-      toJSON: () => ({}),
-    })
 
-    ruler?.dispatchEvent(new MouseEvent('click', { clientY: 200, bubbles: true }))
-
-    // Half way down a 400-row file: the first fetched block now covers the middle.
+    expect(target.querySelectorAll('[data-compare-scroller]')).toHaveLength(1)
     await vi.waitFor(() => {
-      expect(mocks.getRows.mock.calls.some((call) => (call[1] as number) >= 100 && (call[1] as number) <= 200)).toBe(
-        true,
-      )
+      expect(target.querySelectorAll('.filler[data-kind="inserted"]')).toHaveLength(2)
     })
+    expect(target.querySelector('[data-compare-connector]')).toBeNull()
+    await unmount(instance)
+  })
+
+  it('switches layout from the menu, keeps the reading position, and remembers the choice', async () => {
+    const { target, instance } = await mountPane()
+    const left = target.querySelectorAll('[data-compare-scroller]')[0] as HTMLElement
+    left.scrollTop = 50 * 18
+    left.dispatchEvent(new Event('scroll'))
+    await tick()
+
+    await pick(target, 'Align changes')
+
+    await vi.waitFor(() => {
+      expect(target.querySelectorAll('[data-compare-scroller]')).toHaveLength(1)
+      // Left row 50 sits two aligned rows further down (the inserted block's fillers above it).
+      expect(target.querySelector('[data-compare-scroller]')?.scrollTop).toBe(52 * 18)
+    })
+    expect(mocks.setting.aligned).toBe(true)
+    await unmount(instance)
+  })
+
+  it('navigates on the aligned axis', async () => {
+    mocks.setting.aligned = true
+    const { target, instance } = await mountPane()
+
+    pressNext(target)
+
+    await vi.waitFor(() => {
+      expect(position(target)).toBe('Change 1 of 3')
+    })
+    expect(mocks.findChange).toHaveBeenCalledWith('session_1', 'aligned', 0, true)
     await unmount(instance)
   })
 })

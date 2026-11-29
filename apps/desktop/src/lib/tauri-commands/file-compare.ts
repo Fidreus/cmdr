@@ -1,4 +1,4 @@
-// Compare window commands (open, rows, view, bytes, find change, close)
+// Compare window commands (open, lines, segments, view, bytes, find change, close)
 
 import type { UnlistenFn } from '@tauri-apps/api/event'
 import type { Window } from '@tauri-apps/api/window'
@@ -7,42 +7,50 @@ import {
   commands,
   events,
   type ByteVerdict,
-  type CompareCell,
+  type CompareAxis,
+  type CompareChangeTarget,
   type CompareError,
   type CompareFileInfo,
   type CompareFold,
   type CompareKind,
   type CompareLayout,
+  type CompareLine,
+  type CompareLinesChunk,
   type CompareMode,
   type CompareOpenResult,
   type CompareProgress,
-  type CompareRow,
-  type CompareRowKind,
-  type CompareRowsChunk,
+  type CompareSegment,
+  type CompareSegmentKind,
+  type CompareSegmentsChunk,
   type CompareSide,
   type CompareView,
   type InlineRange,
   type LineEnding,
+  type RowRange,
 } from '#lib/ipc/bindings.js'
 
 export type {
   ByteVerdict,
-  CompareCell,
+  CompareAxis,
+  CompareChangeTarget,
   CompareError,
   CompareFileInfo,
   CompareFold,
   CompareKind,
   CompareLayout,
+  CompareLine,
+  CompareLinesChunk,
   CompareMode,
   CompareOpenResult,
   CompareProgress,
-  CompareRow,
-  CompareRowKind,
-  CompareRowsChunk,
+  CompareSegment,
+  CompareSegmentKind,
+  CompareSegmentsChunk,
   CompareSide,
   CompareView,
   InlineRange,
   LineEnding,
+  RowRange,
 }
 
 /**
@@ -93,9 +101,26 @@ export async function compareOpen(
   return res.data
 }
 
-/** A window of aligned display rows. */
-export async function compareGetRows(sessionId: string, fromRow: number, count: number): Promise<CompareRowsChunk> {
-  const res = await commands.compareGetRows(sessionId, fromRow, count)
+/** A window of one side's display rows; may be shorter than asked, empty past the end. */
+export async function compareGetLines(
+  sessionId: string,
+  side: CompareSide,
+  fromRow: number,
+  count: number,
+): Promise<CompareLinesChunk> {
+  const res = await commands.compareGetLines(sessionId, side, fromRow, count)
+  if (res.status === 'error') throwCompareError(res.error)
+  return res.data
+}
+
+/** The segments overlapping rows `[fromRow, toRow)` on `axis`, plus one either side. */
+export async function compareGetSegments(
+  sessionId: string,
+  axis: CompareAxis,
+  fromRow: number,
+  toRow: number,
+): Promise<CompareSegmentsChunk> {
+  const res = await commands.compareGetSegments(sessionId, axis, fromRow, toRow)
   if (res.status === 'error') throwCompareError(res.error)
   return res.data
 }
@@ -119,9 +144,14 @@ export async function compareGetBytes(
   return res.data
 }
 
-/** The first row of the next (or previous) change from `fromRow`, or `null` at the edge. */
-export async function compareFindChange(sessionId: string, fromRow: number, forward: boolean): Promise<number | null> {
-  const res = await commands.compareFindChange(sessionId, fromRow, forward)
+/** The next (or previous) change block starting strictly after (or before) `fromRow` on `axis`, or `null` at the edge. */
+export async function compareFindChange(
+  sessionId: string,
+  axis: CompareAxis,
+  fromRow: number,
+  forward: boolean,
+): Promise<CompareChangeTarget | null> {
+  const res = await commands.compareFindChange(sessionId, axis, fromRow, forward)
   if (res.status === 'error') throwCompareError(res.error)
   return res.data
 }

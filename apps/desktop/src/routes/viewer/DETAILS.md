@@ -252,9 +252,9 @@ teardown.
 `RawByteView` props: `readBytes` (the byte source; the viewer passes `viewerGetBytes` on its session), `fileName`,
 `totalBytes`, `mode`, `initialOffset`, `onOffsetChange` (user scrolls only), and two optional compare props. `peerBytes`
 is the other file's reader: the view then fetches both over the same range and renders per-byte cells
-(`formatRawRowCells`), marking each byte the peer lacks or holds differently with the `differs` class (tinted by
-`peerTone`: `removed` for the left file, `added` for the right, plus an underline, never color alone). Without it, rows
-render as plain strings, with no per-byte cost. `scrollToOffset(offset)` is the exported programmatic jump (top row plus
+(`formatRawRowCells`), marking each byte the peer lacks or holds differently with the `differs` class (the text diff's
+modified tint, `--color-diff-modified-inline-bg`, plus an underline, never color alone). Without it, rows render as
+plain strings, with no per-byte cost. `scrollToOffset(offset)` is the exported programmatic jump (top row plus
 scrollbar, scaled-scroll aware); it deliberately skips `onOffsetChange`, so two views relaying each other can't echo.
 
 `RawByteView` reads only the visible rows plus 16 rows on either side. A request carries at most 64 KiB; a newer scroll

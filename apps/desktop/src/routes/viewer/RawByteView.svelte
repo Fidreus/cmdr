@@ -27,8 +27,6 @@
          * more than color). Left out, rows render as plain text with no per-byte cost.
          */
         peerBytes?: (range: ByteRange) => Promise<number[]>
-        /** Which diff color marks a differing byte: the left side's `removed`, the right's `added`. */
-        peerTone?: 'removed' | 'added'
         fileName: string
         totalBytes: number
         mode: RawViewMode
@@ -36,8 +34,7 @@
         onOffsetChange: (offset: number) => void
     }
 
-    const { readBytes, peerBytes, peerTone = 'removed', fileName, totalBytes, mode, initialOffset, onOffsetChange }: Props =
-        $props()
+    const { readBytes, peerBytes, fileName, totalBytes, mode, initialOffset, onOffsetChange }: Props = $props()
     let container: HTMLDivElement
     let viewportHeight = $state(600)
     let scrollTop = $state(0)
@@ -155,7 +152,6 @@
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 <div
     class="raw-byte-view"
-    class:tone-added={peerTone === 'added'}
     role="document"
     tabindex="0"
     aria-label={tString('viewer.content.ariaLabel', { fileName })}
@@ -245,16 +241,13 @@
         white-space: pre;
     }
 
-    /* A differing byte gets a tinted background AND an underline, so it never rests on color alone. */
+    /* A differing byte gets the diff's modified tint AND an underline, so it never rests on color alone. */
     .raw-cell.differs {
-        background: var(--color-diff-removed-inline-bg);
+        background: var(--color-diff-modified-inline-bg);
+        color: var(--color-text-primary);
         text-decoration: underline;
         text-decoration-thickness: 2px;
         text-underline-offset: 2px;
-    }
-
-    .tone-added .raw-cell.differs {
-        background: var(--color-diff-added-inline-bg);
     }
 
     .raw-error {
