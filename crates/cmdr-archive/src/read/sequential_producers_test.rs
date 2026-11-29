@@ -67,6 +67,36 @@ async fn dropping_a_7z_folder_copy_mid_prefix_stops_the_decode() {
     gate.assert_stops_after(|| consumer.abort(), AFTER_DROP_BUDGET);
 }
 
+/// A one-pass extract whose consumer stops reading mid-prefix parks its
+/// producer on the full channel of pulses; dropping it then (F3 closed, the
+/// copy gone) wakes the producer and stops the decode, ❌ never a blocking
+/// thread left parked or decoding on. The gate sits 8 MiB into the 16 MiB
+/// stored prefix: only a producer that kept decoding reaches it, and held
+/// there it never lets go of the source.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn dropping_a_parked_one_pass_extract_mid_prefix_stops_its_producer() {
+    use super::ExtractStep;
+
+    let prefix = incompressible(16 * MIB, 13);
+    let bytes = build_7z_stored(
+        &[("skip/prefix.bin", &prefix), ("want/last.txt", b"the last one")],
+        true,
+    );
+    let index =
+        ArchiveIndex::parse(Arc::new(BytesSource::new(bytes.clone())), ArchiveFormat::SevenZ, None).expect("parse 7z");
+    let (source, gate) = GatedSource::with_gate(bytes, 8 * MIB as u64);
+    let mut extract = index.open_subtree_extract("want", source, None, &Runtime::current());
+    for _ in 0..3 {
+        assert_eq!(extract.advance().await.expect("a step"), ExtractStep::Draining);
+    }
+    // No one reads on: the producer fills the channel and parks, far short of
+    // the gate.
+    drop(extract);
+    let released = tokio::task::block_in_place(|| gate.wait_released());
+    gate.open();
+    assert!(released, "the producer stopped and let go of the source");
+}
+
 /// A consumer advancing `extract` until it's aborted, which drops it. A
 /// discarded prefix pulses per chunk, and a producer whose pulses nobody takes
 /// parks (as it does under a paused copy), so the drain needs one to move.
