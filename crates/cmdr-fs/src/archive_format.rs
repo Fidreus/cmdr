@@ -81,22 +81,27 @@ pub enum TarCodec {
     Brotli,
     /// `.tar.Z` / `.tZ` (Unix `compress`).
     Lzw,
+    /// `.taz`: gzip to libarchive, Unix `compress` to 7-Zip, so the name means
+    /// either. The stream's own magic (`1f 8b` or `1f 9d`) picks, so both open.
+    GzipOrLzw,
 }
 
 impl TarCodec {
-    /// The whole-stream compression this tar is wrapped in, `None` for a plain
-    /// `.tar`. One decoder set serves both a compressed tar and a single
-    /// compressed file.
-    pub const fn compression(self) -> Option<Compression> {
+    /// The whole-stream compressions this tar may be wrapped in: none for a plain
+    /// `.tar`, one for most names, and for `.taz` the two its name may mean, which
+    /// the stream's magic tells apart. One decoder set serves both a compressed
+    /// tar and a single compressed file.
+    pub const fn compressions(self) -> &'static [Compression] {
         match self {
-            TarCodec::Plain => None,
-            TarCodec::Gzip => Some(Compression::Gzip),
-            TarCodec::Bzip2 => Some(Compression::Bzip2),
-            TarCodec::Xz => Some(Compression::Xz),
-            TarCodec::Zstd => Some(Compression::Zstd),
-            TarCodec::Lz4 => Some(Compression::Lz4),
-            TarCodec::Brotli => Some(Compression::Brotli),
-            TarCodec::Lzw => Some(Compression::Lzw),
+            TarCodec::Plain => &[],
+            TarCodec::Gzip => &[Compression::Gzip],
+            TarCodec::Bzip2 => &[Compression::Bzip2],
+            TarCodec::Xz => &[Compression::Xz],
+            TarCodec::Zstd => &[Compression::Zstd],
+            TarCodec::Lz4 => &[Compression::Lz4],
+            TarCodec::Brotli => &[Compression::Brotli],
+            TarCodec::Lzw => &[Compression::Lzw],
+            TarCodec::GzipOrLzw => &[Compression::Gzip, Compression::Lzw],
         }
     }
 }
@@ -123,7 +128,7 @@ pub enum Compression {
 
 impl ArchiveFormat {
     /// The format as a person (or a model) names it: `zip`, `tar`, `tar.gz`,
-    /// `tar.bz2`, `tar.xz`, `tar.zst`, `tar.lz4`, `tar.br`, `tar.Z`, `7z`, `lzh`, `cab`, and for a
+    /// `tar.bz2`, `tar.xz`, `tar.zst`, `tar.lz4`, `tar.br`, `tar.Z`, `taz`, `7z`, `lzh`, `cab`, and for a
     /// single compressed file `gz`,
     /// `bz2`, `xz`, `zst`, `lz4`, `br`, `Z`. The canonical suffix without its dot,
     /// so it round-trips through [`format_for_name`].
@@ -143,6 +148,7 @@ impl ArchiveFormat {
             ArchiveFormat::Tar(TarCodec::Lz4) => "tar.lz4",
             ArchiveFormat::Tar(TarCodec::Brotli) => "tar.br",
             ArchiveFormat::Tar(TarCodec::Lzw) => "tar.Z",
+            ArchiveFormat::Tar(TarCodec::GzipOrLzw) => "taz",
             ArchiveFormat::SevenZ => "7z",
             ArchiveFormat::Lha => "lzh",
             ArchiveFormat::Cab => "cab",
@@ -255,8 +261,8 @@ fn matching_suffix(name: &str) -> Option<(usize, ArchiveFormat)> {
         (".tar.br", ArchiveFormat::Tar(TarCodec::Brotli)),
         (".tar.z", ArchiveFormat::Tar(TarCodec::Lzw)),
         // The short aliases bsdtar (libarchive) or 7-Zip (`.tlz4` and `.tbr`
-        // from the 7-Zip-zstd fork) recognize. `.tz` is libarchive's `.tZ`. ❌ No
-        // `.taz`: libarchive reads it as gzip, 7-Zip as `compress`.
+        // from the 7-Zip-zstd fork) recognize. `.tz` is libarchive's `.tZ`.
+        // `.taz` is gzip to libarchive and `compress` to 7-Zip, so its magic picks.
         (".tgz", ArchiveFormat::Tar(TarCodec::Gzip)),
         (".tbz2", ArchiveFormat::Tar(TarCodec::Bzip2)),
         (".tbz", ArchiveFormat::Tar(TarCodec::Bzip2)),
@@ -265,6 +271,7 @@ fn matching_suffix(name: &str) -> Option<(usize, ArchiveFormat)> {
         (".tlz4", ArchiveFormat::Tar(TarCodec::Lz4)),
         (".tbr", ArchiveFormat::Tar(TarCodec::Brotli)),
         (".tz", ArchiveFormat::Tar(TarCodec::Lzw)),
+        (".taz", ArchiveFormat::Tar(TarCodec::GzipOrLzw)),
         (".tar", ArchiveFormat::Tar(TarCodec::Plain)),
         (".zip", ArchiveFormat::Zip),
         (".7z", ArchiveFormat::SevenZ),

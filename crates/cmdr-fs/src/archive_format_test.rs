@@ -53,6 +53,7 @@ fn every_label_round_trips_through_format_for_name() {
         ArchiveFormat::Tar(TarCodec::Lz4),
         ArchiveFormat::Tar(TarCodec::Brotli),
         ArchiveFormat::Tar(TarCodec::Lzw),
+        ArchiveFormat::Tar(TarCodec::GzipOrLzw),
         ArchiveFormat::SevenZ,
         ArchiveFormat::Lha,
         ArchiveFormat::Cab,
@@ -98,9 +99,15 @@ fn lz4_brotli_and_compress_tars_route_to_tar_with_their_aliases() {
         assert_eq!(format_for_name(name), Some(ArchiveFormat::Tar(codec)), "{name}");
         assert!(ArchiveFormat::Tar(codec).is_sequential(), "{name}");
     }
-    // `.taz` is gzip to libarchive but `compress` to 7-Zip, so it names no
-    // format rather than a guess.
-    assert_eq!(format_for_name("a.taz"), None);
+    // `.taz` is gzip to libarchive but `compress` to 7-Zip, so it routes to a
+    // tar whose stream's magic picks between the two.
+    assert_eq!(format_for_name("a.TAZ"), Some(ArchiveFormat::Tar(TarCodec::GzipOrLzw)));
+    assert_eq!(
+        TarCodec::GzipOrLzw.compressions(),
+        [Compression::Gzip, Compression::Lzw]
+    );
+    assert!(ArchiveFormat::Tar(TarCodec::GzipOrLzw).is_sequential());
+    assert_eq!(decompressed_name("a.taz"), None);
     // The bare suffixes stay single compressed files.
     assert_eq!(
         format_for_name("a.lz4"),

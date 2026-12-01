@@ -28,6 +28,7 @@ export const SUPPORTED_ARCHIVE_SUFFIXES: readonly string[] = [
   '.tlz4',
   '.tbr',
   '.tz',
+  '.taz',
   '.tar',
   '.zip',
   '.7z',

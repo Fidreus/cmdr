@@ -62,10 +62,11 @@ pub(crate) fn bytes_match_archive_magic(format: ArchiveFormat, header: &[u8]) ->
         // a successful parse rather than magic, but modern tars are ustar/GNU/pax.)
         ArchiveFormat::Tar(TarCodec::Plain) => matches!(header.get(257..262), Some(b"ustar")),
         // A compressed tar is confirmed as its outer stream, the same check a
-        // single file with that compression takes.
+        // single file with that compression takes (a `.taz`: either of its two).
         ArchiveFormat::Tar(codec) => codec
-            .compression()
-            .is_some_and(|compression| bytes_match_compression_magic(compression, header)),
+            .compressions()
+            .iter()
+            .any(|compression| bytes_match_compression_magic(*compression, header)),
         ArchiveFormat::SevenZ => header.starts_with(&[0x37, 0x7a, 0xbc, 0xaf, 0x27, 0x1c]),
         // A member header's method id (`-lh5-`) at offset 2, with its level's
         // size field plausible. A self-extracting `.exe` LZH isn't routed.
@@ -81,8 +82,9 @@ pub(crate) fn bytes_match_archive_magic(format: ArchiveFormat, header: &[u8]) ->
 }
 
 /// Whether `header` starts a `compression` stream: the signature at offset 0, or
-/// for brotli, which has none, a prefix that decodes.
-fn bytes_match_compression_magic(compression: Compression, header: &[u8]) -> bool {
+/// for brotli, which has none, a prefix that decodes. Also what picks a `.taz`'s
+/// decoder (`read::format::open_tar_decoder`), so the two can't disagree.
+pub(crate) fn bytes_match_compression_magic(compression: Compression, header: &[u8]) -> bool {
     match compression {
         Compression::Gzip => header.starts_with(&[0x1f, 0x8b]),
         Compression::Bzip2 => header.starts_with(b"BZh"),

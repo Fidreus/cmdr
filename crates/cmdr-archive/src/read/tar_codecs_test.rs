@@ -10,12 +10,15 @@ use crate::{ArchiveFormat, ArchiveIndex, BytesSource};
 
 /// Every fixture and the codec its name routes to. `two-frames.tar.lz4` is two
 /// LZ4 frames whose boundary falls inside `docs/readme.txt`'s data, so a decoder
-/// that stopped at the first frame would cut that member short.
-const FIXTURES: [(&str, TarCodec); 4] = [
+/// that stopped at the first frame would cut that member short. `sample.taz` is
+/// gzip, as libarchive reads the name; [`a_taz_written_by_compress_opens_too`]
+/// covers 7-Zip's reading.
+const FIXTURES: [(&str, TarCodec); 5] = [
     ("sample.tar.lz4", TarCodec::Lz4),
     ("two-frames.tar.lz4", TarCodec::Lz4),
     ("sample.tar.br", TarCodec::Brotli),
     ("sample.tar.Z", TarCodec::Lzw),
+    ("sample.taz", TarCodec::GzipOrLzw),
 ];
 
 fn parse(codec: TarCodec, bytes: &[u8]) -> Result<(ArchiveIndex, Arc<dyn ArchiveByteSource>), ArchiveError> {
@@ -82,6 +85,16 @@ async fn each_cli_written_tar_lists_its_members_and_reads_them() {
 }
 
 #[tokio::test]
+async fn a_taz_written_by_compress_opens_too() {
+    // The same bytes as `sample.tar.Z`, under the name 7-Zip reads as `compress`.
+    let (index, source) = parse(TarCodec::GzipOrLzw, compressed_tar_fixture("sample.tar.Z")).expect("parses");
+    assert_eq!(
+        read_all(&index, source, "docs/readme.txt").await.expect("reads"),
+        COMPRESSED_TAR_README
+    );
+}
+
+#[tokio::test]
 async fn each_tar_extracts_whole_in_one_pass() {
     for (name, codec) in FIXTURES {
         let (index, source) = parse(codec, compressed_tar_fixture(name)).expect(name);
@@ -133,7 +146,7 @@ async fn a_corrupt_tar_stream_fails_typed() {
 
 #[tokio::test]
 async fn non_stream_bytes_fail_typed_for_every_new_codec() {
-    for codec in [TarCodec::Lz4, TarCodec::Brotli, TarCodec::Lzw] {
+    for codec in [TarCodec::Lz4, TarCodec::Brotli, TarCodec::Lzw, TarCodec::GzipOrLzw] {
         let err = browse_and_read(codec, b"plain text, definitely not a compressed tar")
             .await
             .expect_err(&format!("{codec:?} accepted plain text"));

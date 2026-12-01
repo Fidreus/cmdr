@@ -124,6 +124,9 @@ fn compress(codec: TarCodec, plain: &[u8]) -> Vec<u8> {
         }
         TarCodec::Brotli => compcol_encode(compcol::brotli::Encoder::new(), plain),
         TarCodec::Lzw => compcol_encode(compcol::lzw::Encoder::new(), plain),
+        // A `.taz` may be either; the CLI fixtures (`tar_codecs_test.rs`) hold
+        // both, so this one writes `compress`.
+        TarCodec::GzipOrLzw => compress(TarCodec::Lzw, plain),
     }
 }
 
@@ -260,7 +263,7 @@ async fn tar_extract_streams_in_bounded_chunks() {
 
 // ---- tar: damaged streams vs. live faults ----------------------------------
 
-const EVERY_TAR_CODEC: [TarCodec; 8] = [
+const EVERY_TAR_CODEC: [TarCodec; 9] = [
     TarCodec::Plain,
     TarCodec::Gzip,
     TarCodec::Bzip2,
@@ -269,6 +272,7 @@ const EVERY_TAR_CODEC: [TarCodec; 8] = [
     TarCodec::Lz4,
     TarCodec::Brotli,
     TarCodec::Lzw,
+    TarCodec::GzipOrLzw,
 ];
 
 /// Bytes no codec shrinks much, so a cut at half the compressed stream lands

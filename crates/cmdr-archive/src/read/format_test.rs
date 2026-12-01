@@ -169,5 +169,5 @@ fn a_tar_decoder_is_the_same_decoder() {
         .read_to_end(&mut out)
         .expect("decodes");
     assert_eq!(out, b"tar bytes");
-    assert_eq!(TarCodec::Plain.compression(), None);
+    assert_eq!(TarCodec::Plain.compressions(), []);
 }

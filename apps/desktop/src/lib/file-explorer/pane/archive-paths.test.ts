@@ -168,6 +168,7 @@ describe('pathInsideArchive — tar family and 7z', () => {
       'a.tbr',
       'a.tar.Z',
       'a.tZ',
+      'a.TAZ',
       'a.7z',
     ]) {
       expect(pathInsideArchive(`/dir/${name}/inner`), name).toBe(true)

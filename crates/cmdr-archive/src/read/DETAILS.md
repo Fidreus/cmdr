@@ -369,13 +369,18 @@ these five modules sat in one `module-cycles` tangle (#421). A parser or `sideca
 `has_supported_archive_extension` and the FE mirror defer to it). It matches by NAME SUFFIX, longest-first, so `.tar.gz`
 is a gzip tar (not the `.tar` its substring suggests, nor a single compressed file named `x.tar`); a bare `.gz` is a
 single compressed file (§ "Single compressed files"). Every codec a single file has also wraps a tar (`TarCodec`: gzip,
-bzip2, xz, zstd, LZ4, brotli, `compress`), each with its short aliases.
+bzip2, xz, zstd, LZ4, brotli, `compress`), each with its short aliases, plus `.taz` (`TarCodec::GzipOrLzw`).
 
 - **Decision: an alias is in only when a mainstream tool reads it the same way.** The aliases come from bsdtar's
   `tar/creation_set.c` (`.tgz`, `.tbz`/`.tbz2`, `.txz`, `.tzst`, `.tZ`) and 7-Zip's handler registrations (`.tlz4` and
-  `.tbr` from the 7-Zip-zstd fork), verified 2026-11-28 against both sources' main branches. ❌ No `.taz`: bsdtar reads
-  it as gzip (and `.taZ` as `compress`), 7-Zip as `compress`, and the match is case-insensitive. `.tz` is `.tZ`
-  lowercased.
+  `.tbr` from the 7-Zip-zstd fork), verified 2026-11-28 against both sources' main branches. `.tz` is `.tZ` lowercased.
+- **Decision: `.taz` routes by name and its stream's magic picks gzip (`1f 8b`) or `compress` (`1f 9d`).** bsdtar reads
+  it as gzip (and `.taZ` as `compress`), 7-Zip as `compress`, and the match is case-insensitive, so either kind exists
+  in the wild. `TarCodec::compressions` lists both; the boundary confirm accepts either magic, and `open_tar_decoder`
+  peeks the same bytes with the same predicate (`boundary::bytes_match_compression_magic`) to pick the decoder. Why at
+  decode, not by threading a confirmed format out of the confirm: every route (pane routing, the copy planner, the
+  editor, inspect) asks `format_for_name`, and both kinds are the same sequential, byte-named class, so nothing upstream
+  of the decoder needs to know which.
 
 The boundary detector (`../boundary.rs`) then confirms with per-format magic (`bytes_match_archive_magic`; a compressed
 tar takes its compression's check, the same one a single file takes): zip `PK`, gzip `1f 8b`, bzip2 `BZh`, xz

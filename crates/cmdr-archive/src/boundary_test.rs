@@ -254,7 +254,10 @@ fn an_lz4_brotli_or_compress_tar_confirms_by_its_streams_magic() {
         let header = &bytes[..bytes.len().min(ARCHIVE_MAGIC_PREFIX_LEN)];
         assert!(bytes_match_archive_magic(ArchiveFormat::Tar(codec), header), "{name}");
         // The same check as the single file with that compression.
-        let single = ArchiveFormat::Compressed(codec.compression().expect("compressed"));
+        let [compression] = codec.compressions() else {
+            panic!("{name}: one compression");
+        };
+        let single = ArchiveFormat::Compressed(*compression);
         assert!(bytes_match_archive_magic(single, header), "{name}");
         assert!(
             !bytes_match_archive_magic(ArchiveFormat::Tar(codec), b"#!/bin/sh\necho not a tar\n"),
@@ -271,6 +274,25 @@ fn an_lz4_brotli_or_compress_tar_confirms_by_its_streams_magic() {
     assert!(!bytes_match_archive_magic(ArchiveFormat::Tar(TarCodec::Lzw), lz4));
     let lzw = compressed_tar_fixture("sample.tar.Z");
     assert!(!bytes_match_archive_magic(ArchiveFormat::Tar(TarCodec::Lz4), lzw));
+}
+
+#[test]
+fn a_taz_confirms_as_gzip_or_compress_and_nothing_else() {
+    use crate::test_fixtures::compressed_tar_fixture;
+    let taz = ArchiveFormat::Tar(TarCodec::GzipOrLzw);
+    for (name, fixture) in [("gzip.taz", "sample.taz"), ("compress.taz", "sample.tar.Z")] {
+        let bytes = compressed_tar_fixture(fixture);
+        assert!(bytes_match_archive_magic(taz, bytes), "{name}");
+        let (_dir, archive) = on_disk(name, bytes);
+        let (found, inner) = confirm_archive_boundary_at(&at(&archive, "top.txt")).expect(name);
+        assert_eq!(found, archive, "{name}");
+        assert_eq!(inner, relative("top.txt"), "{name}");
+    }
+    assert!(!bytes_match_archive_magic(
+        taz,
+        compressed_tar_fixture("sample.tar.lz4")
+    ));
+    assert!(!bytes_match_archive_magic(taz, b"BZh91AY&SY"));
 }
 
 #[test]

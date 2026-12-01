@@ -189,6 +189,7 @@ pub fn compressed_fixture(name: &str) -> &'static [u8] {
 /// `sample.tar.lz4`, `.br`, and `.Z`. `two-frames.tar.lz4` is `cat` of `lz4 -c` over
 /// the tar's first 1,100 bytes and over the rest, so the frame boundary falls inside
 /// `readme.txt`'s data (lz4 1.11.1, brotli 1.2.1, macOS's own `compress`).
+/// `sample.taz` is `gzip -n -9 -c` of the same tar (Apple gzip 487.0.1, 2026-12-01).
 pub const COMPRESSED_TAR_TOP: &[u8] = include_bytes!("../test-fixtures/compressed-tar/top.txt");
 
 /// `docs/readme.txt` inside every compressed tar fixture (see [`COMPRESSED_TAR_TOP`]).
@@ -202,6 +203,7 @@ pub fn compressed_tar_fixture(name: &str) -> &'static [u8] {
         "two-frames.tar.lz4" => include_bytes!("../test-fixtures/compressed-tar/two-frames.tar.lz4"),
         "sample.tar.br" => include_bytes!("../test-fixtures/compressed-tar/sample.tar.br"),
         "sample.tar.Z" => include_bytes!("../test-fixtures/compressed-tar/sample.tar.Z"),
+        "sample.taz" => include_bytes!("../test-fixtures/compressed-tar/sample.taz"),
         other => panic!("no compressed tar fixture named {other}"),
     }
 }

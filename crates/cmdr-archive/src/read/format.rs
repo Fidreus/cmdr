@@ -98,15 +98,38 @@ pub(super) const RAR_KDF_MAX_LG2_COUNT: u8 = 24;
 pub(super) const RAR_KDF_MAX_DERIVATIONS: usize = 64;
 
 /// Wraps `reader` (the raw archive bytes) in the streaming decoder for `codec`,
-/// yielding the decompressed tar byte stream. `Plain` passes through.
+/// yielding the decompressed tar byte stream. `Plain` passes through. A name that
+/// may mean two compressions (`.taz`) takes the one whose magic the stream starts
+/// with, by the boundary confirm's own check; with neither, the first, whose
+/// decoder then refuses the stream as `Corrupt`.
 pub(super) fn open_tar_decoder<'a>(
     codec: TarCodec,
-    reader: Box<dyn Read + Send + 'a>,
+    mut reader: Box<dyn Read + Send + 'a>,
 ) -> Result<Box<dyn Read + Send + 'a>, ArchiveError> {
-    match codec.compression() {
-        None => Ok(reader),
-        Some(compression) => open_decoder(compression, reader),
+    match codec.compressions() {
+        [] => Ok(reader),
+        [compression] => open_decoder(*compression, reader),
+        candidates @ [first, ..] => {
+            let head = read_head(&mut reader, MAGIC_PEEK_LEN)?;
+            let compression = candidates
+                .iter()
+                .copied()
+                .find(|candidate| crate::boundary::bytes_match_compression_magic(*candidate, &head))
+                .unwrap_or(*first);
+            open_decoder(compression, Box::new(std::io::Cursor::new(head).chain(reader)))
+        }
     }
+}
+
+/// How many leading bytes pick between a name's candidate compressions: the
+/// longest fixed signature among them (xz's six).
+const MAGIC_PEEK_LEN: usize = 6;
+
+/// Up to `len` bytes from the front of `reader`, fewer only at its end.
+fn read_head(reader: &mut impl Read, len: usize) -> Result<Vec<u8>, ArchiveError> {
+    let mut head = Vec::with_capacity(len);
+    reader.by_ref().take(len as u64).read_to_end(&mut head)?;
+    Ok(head)
 }
 
 /// Wraps `reader` (compressed bytes) in the streaming decoder for `compression`.
