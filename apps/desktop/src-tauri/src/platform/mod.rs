@@ -37,7 +37,7 @@ pub(crate) mod windows_shell_path;
 pub(crate) mod windows_assoc_rules;
 
 // Plain file reads: which app the freedesktop MIME database opens a file with.
-#[cfg(any(target_os = "linux", test))]
+#[cfg(any(target_os = "linux", all(test, unix)))]
 pub(crate) mod xdg_mime;
 
 const _: fn() -> String = os_version;
