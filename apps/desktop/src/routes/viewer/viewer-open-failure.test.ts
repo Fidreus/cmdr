@@ -7,7 +7,7 @@
 
 import { describe, expect, it, vi } from 'vitest'
 
-import { handleOpenFailure } from './viewer-open-failure'
+import { handleMediaLoadFailure, handleOpenFailure } from './viewer-open-failure'
 import { tString } from '#lib/intl/messages.svelte.js'
 import type { Logger } from '#lib/logging/logger.js'
 import type { ViewerError } from '#lib/ipc/bindings.js'
@@ -97,5 +97,34 @@ describe('handleOpenFailure copy', () => {
   // cmdr-reports#110: an SMB sharing violation read as "Couldn't read this file".
   it('says a file in use is open somewhere else, and offers Retry for once it is closed', () => {
     expect(copyFor({ kind: 'fileInUse' })).toEqual({ message: tString('errors.volume.fileInUse'), canRetry: true })
+  })
+})
+
+// getcmdr/cmdr#1138: a picture or PDF on a volume that stops arriving partway says why, with the
+// open's own message and Retry rule, where it used to say "stopped responding" whatever the cause.
+describe('handleMediaLoadFailure', () => {
+  it.each([
+    [{ kind: 'fileInUse' } as ViewerError, 'errors.volume.fileInUse', true],
+    [{ kind: 'stoppedResponding' } as ViewerError, 'viewer.error.stoppedResponding', true],
+    [{ kind: 'linkTargetUnreachable' } as ViewerError, 'viewer.error.linkTargetUnreachable', true],
+    [{ kind: 'linkNeedsConsent' } as ViewerError, 'viewer.error.linkNeedsConsent', false],
+    [{ kind: 'notFound', path: '/gone.png' } as ViewerError, 'viewer.error.notFound', false],
+    [{ kind: 'io', message: 'Permission denied' } as ViewerError, 'viewer.error.readFailed', true],
+  ] as const)('shows %o as the open would', (failure, key, canRetry) => {
+    const { log, asLogger } = fakeLog()
+
+    expect(handleMediaLoadFailure(asLogger, failure)).toEqual({ message: tString(key), canRetry })
+    expect(log.warn).toHaveBeenCalledTimes(1)
+    expect(log.error).not.toHaveBeenCalled()
+  })
+
+  it('logs a failed load with no reason at error, since the backend always gives one', () => {
+    const { log, asLogger } = fakeLog()
+
+    expect(handleMediaLoadFailure(asLogger, null)).toEqual({
+      message: tString('viewer.error.readFailed'),
+      canRetry: true,
+    })
+    expect(log.error).toHaveBeenCalledTimes(1)
   })
 })

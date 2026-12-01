@@ -270,7 +270,7 @@ pub enum ArchiveFailureKind {
 /// Variants carry the typed reason; the IPC layer maps these to user-facing strings.
 /// The frontend matches on the variant tag (via `specta::Type`-generated bindings),
 /// per the no-string-classification rule in AGENTS.md.
-#[derive(Debug, Clone, Serialize, specta::Type)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, specta::Type)]
 #[serde(tag = "kind", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum ViewerError {
     // The detail stays typed when a volume error caused it, so a log line marks the path it

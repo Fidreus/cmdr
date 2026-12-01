@@ -378,11 +378,12 @@ fn saves_and_progress_facts_cross_in_these_shapes() {
             stage,
             bytes_done: 4,
             bytes_total: 9,
+            failure: (stage == MediaLoadStage::Failed).then_some(ViewerError::FileInUse),
         })
         .collect();
     pin(
         &facts,
-        r##"[{"token":"<masked>","stage":"reading","bytesDone":4,"bytesTotal":9},{"token":"<masked>","stage":"done","bytesDone":4,"bytesTotal":9},{"token":"<masked>","stage":"failed","bytesDone":4,"bytesTotal":9}]"##,
+        r##"[{"token":"<masked>","stage":"reading","bytesDone":4,"bytesTotal":9,"failure":null},{"token":"<masked>","stage":"done","bytesDone":4,"bytesTotal":9,"failure":null},{"token":"<masked>","stage":"failed","bytesDone":4,"bytesTotal":9,"failure":{"kind":"fileInUse"}}]"##,
     );
     pin(
         [

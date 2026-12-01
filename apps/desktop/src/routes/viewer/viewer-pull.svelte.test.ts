@@ -109,6 +109,7 @@ describe('followMediaLoad', () => {
     stage,
     bytesDone: 10,
     bytesTotal: 100,
+    failure: stage === 'failed' ? ({ kind: 'fileInUse' } as const) : null,
   })
 
   beforeEach(() => {

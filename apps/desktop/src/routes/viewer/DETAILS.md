@@ -167,9 +167,11 @@ request path, so both forms carry the token (`media_protocol_test.rs`).
 page follows `viewer-media-load` with a second `createViewerPull` (`mediaLoad`, via `followMediaLoad`): after a second
 `MediaStage.svelte` covers the still-mounted view with a `PullProgressPanel`, with progress and Cancel (closing the
 window stops the read). `arriving` holds `MediaPdfView`'s spinner past its timer, since PDFKit paints nothing until
-then. A `failed` report (the volume stopped answering or refused) shows `viewer.error.stoppedResponding` with Retry,
-which reopens through `reopenNatural` so the old session and token go. Why not the `<img>` `error` alone: it reads as a
-damaged file, and an `<embed>` has no error at all.
+then. A `failed` report (the volume stopped answering or refused) carries its typed `failure`, which
+`handleMediaLoadFailure` (`viewer-open-failure.ts`) logs and renders exactly as the same `ViewerError` at open: a stall
+is `stoppedResponding`, a file in use `errors.volume.fileInUse`, each with the open's Retry rule. Retry reopens through
+`reopenNatural` so the old session and token go. Why not the `<img>` `error` alone: it reads as a damaged file, and an
+`<embed>` has no error at all.
 
 ### Formatted Markdown
 

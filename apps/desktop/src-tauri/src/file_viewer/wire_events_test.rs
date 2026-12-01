@@ -5,7 +5,7 @@
 use super::app_host::file_changed_event;
 use super::events::{ViewerMediaLoad, ViewerPullProgress};
 use super::host::events::FileChange;
-use super::{MediaLoad, MediaLoadStage, PullProgress};
+use super::{MediaLoad, MediaLoadStage, PullProgress, ViewerError};
 
 #[test]
 fn media_load_events_cross_as_their_facts_do() {
@@ -15,6 +15,7 @@ fn media_load_events_cross_as_their_facts_do() {
             stage,
             bytes_done: 4,
             bytes_total: 9,
+            failure: (stage == MediaLoadStage::Failed).then_some(ViewerError::FileInUse),
         };
         let event = serde_json::to_string(&ViewerMediaLoad::from(fact.clone())).expect("serializes");
         assert_eq!(event, serde_json::to_string(&fact).expect("serializes"));
@@ -24,10 +25,22 @@ fn media_load_events_cross_as_their_facts_do() {
         stage: MediaLoadStage::Done,
         bytes_done: 4,
         bytes_total: 9,
+        failure: None,
     });
     assert_eq!(
         serde_json::to_string(&done).expect("serializes"),
-        r#"{"token":"t","stage":"done","bytesDone":4,"bytesTotal":9}"#
+        r#"{"token":"t","stage":"done","bytesDone":4,"bytesTotal":9,"failure":null}"#
+    );
+    let failed = ViewerMediaLoad::from(MediaLoad {
+        token: "t".into(),
+        stage: MediaLoadStage::Failed,
+        bytes_done: 4,
+        bytes_total: 9,
+        failure: Some(ViewerError::FileInUse),
+    });
+    assert_eq!(
+        serde_json::to_string(&failed).expect("serializes"),
+        r#"{"token":"t","stage":"failed","bytesDone":4,"bytesTotal":9,"failure":{"kind":"fileInUse"}}"#
     );
 }
 

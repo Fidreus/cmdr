@@ -1,7 +1,8 @@
 /**
  * What an open that didn't succeed shows and logs. The viewer's three open sites (mount,
  * Retry, and the view-as-text / view-as-media reopen) all go through `handleOpenFailure`,
- * so they render one consistent, per-variant message.
+ * and a picture or PDF on a volume that stops arriving after the open goes through
+ * `handleMediaLoadFailure`, so they all render one consistent, per-variant message.
  */
 
 import { asViewerError, type ViewerError } from '#lib/tauri-commands/index.js'
@@ -18,8 +19,7 @@ export interface OpenFailure {
  * branch reads the typed `ViewerError`; anything that never reached the typed path at all
  * reads as the generic copy rather than as the backend's own English.
  */
-function openFailureCopy(e: unknown): OpenFailure {
-  const ve = asViewerError(e)
+function openFailureCopy(ve: ViewerError | null): OpenFailure {
   if (ve) {
     if (ve.kind === 'timedOut') return { message: tString('viewer.error.timeout'), canRetry: true }
     if (ve.kind === 'stoppedResponding') {
@@ -87,11 +87,24 @@ export function logLevelFor(ve: ViewerError): 'warn' | 'error' {
  * A failure that never reached the typed path at all logs at error too: that one is a defect.
  */
 export function handleOpenFailure(log: Logger, action: string, e: unknown): OpenFailure {
-  const ve = asViewerError(e)
+  return reportFailure(log, action, asViewerError(e), String(e))
+}
+
+/**
+ * Logs a picture's or PDF's load from a volume that stopped partway (`viewer-media-load`'s
+ * `failed`) and returns what the window shows: the typed `failure` reads exactly as the same
+ * refusal at open does. A `failed` with no reason never comes from the backend, so it logs at
+ * error like any untyped open failure.
+ */
+export function handleMediaLoadFailure(log: Logger, failure: ViewerError | null): OpenFailure {
+  return reportFailure(log, 'Media load', failure, failure ? JSON.stringify(failure) : 'no reason given')
+}
+
+function reportFailure(log: Logger, action: string, ve: ViewerError | null, error: string): OpenFailure {
   if (ve && logLevelFor(ve) === 'warn') {
-    log.warn('{action} failed: {error}', { action, error: String(e) })
+    log.warn('{action} failed: {error}', { action, error })
   } else {
-    log.error('{action} failed: {error}', { action, error: String(e) })
+    log.error('{action} failed: {error}', { action, error })
   }
-  return openFailureCopy(e)
+  return openFailureCopy(ve)
 }

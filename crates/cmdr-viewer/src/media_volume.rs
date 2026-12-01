@@ -40,6 +40,10 @@ pub struct MediaLoad {
     pub stage: MediaLoadStage,
     pub bytes_done: u64,
     pub bytes_total: u64,
+    /// Why the bytes stopped, on `Failed` only: the typed refusal an open of the same file
+    /// would answer (`map_volume_error`'s), or `StoppedResponding` for a stall, so the
+    /// window shows the open's message and Retry rule. `None` on every other stage.
+    pub failure: Option<ViewerError>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
@@ -53,14 +57,15 @@ pub enum MediaLoadStage {
 }
 
 /// Why a read produced no body.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum MediaReadFailure {
     /// The session closed. Nobody is waiting, so nobody hears of it.
     Closed,
     /// No bytes for the stall limit.
     Stalled,
-    /// The volume refused the read (after `VolumeSource`'s one reopen).
-    Unreadable,
+    /// The volume refused the read (after `VolumeSource`'s one reopen), for this typed
+    /// reason: the same `map_volume_error` gives an open.
+    Unreadable(ViewerError),
 }
 
 /// A token's bytes on a volume.
@@ -116,7 +121,7 @@ impl VolumeMedia {
                         "viewer media: a read from the volume failed: {}",
                         cmdr_fs::log_error::LogError(&e)
                     );
-                    MediaReadFailure::Unreadable
+                    MediaReadFailure::Unreadable(e)
                 })?;
             body.truncate(filled + read);
             if read == 0 {
@@ -182,6 +187,7 @@ impl<F: FnMut(MediaLoad)> StallWatch<MediaReadFailure> for ReadWatch<F> {
                 stage: MediaLoadStage::Reading,
                 bytes_done: done,
                 bytes_total: self.bytes_total,
+                failure: None,
             });
             self.last_emitted = Some(done);
         }

@@ -25422,6 +25422,11 @@ export type ViewerMediaLoad = {
   stage: MediaLoadStage
   bytesDone: number
   bytesTotal: number
+  /**
+   *  Why the bytes stopped, on `failed` only: the typed refusal an open of the same file
+   *  answers, so the window shows the open's message and Retry rule.
+   */
+  failure: ViewerError | null
 }
 
 // Result returned when opening a viewer session.

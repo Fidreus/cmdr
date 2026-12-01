@@ -311,9 +311,12 @@ which answers `TooLargeToPreview`.
 - **A close stops it.** `MediaTokens::drop_token` calls `VolumeMedia::close`, so a closed window costs at most the chunk
   on the wire, and a read stopped that way answers 404 and reports nothing.
 - **The window hears how it went** (`viewer-media-load`, `emit_to(webview label)`, tagged with the token): `Reading` on
-  each poll with news, then `Done` or `Failed`. Why an event: `<img>` reports only `error`, which reads as a damaged
-  file, and `<embed>` reports nothing. `ViewerOpenResult.media_from_volume` tells the window to follow it; a local path
-  neither emits nor needs it. The frontend half: `apps/desktop/src/routes/viewer/DETAILS.md` § "Media rendering".
+  each poll with news, then `Done` or `Failed`. `Failed` carries `failure`, the typed `ViewerError`: the refusal
+  `VolumeSource` already mapped through `map_volume_error` (`MediaReadFailure::Unreadable`), or `StoppedResponding` for
+  a stall, so a read that stops partway reads exactly as the same refusal at open (one mapping, every volume). Why an
+  event: `<img>` reports only `error`, which reads as a damaged file, and `<embed>` reports nothing.
+  `ViewerOpenResult.media_from_volume` tells the window to follow it; a local path neither emits nor needs it. The
+  frontend half: `apps/desktop/src/routes/viewer/DETAILS.md` § "Media rendering".
 
 Pinned by `media_volume_test.rs` with a test volume for both ways of reading (whole file and range, no stream needed, a
 hung server, a refused read, a close mid-read), and

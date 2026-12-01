@@ -12,6 +12,7 @@ use cmdr_fs::entry::FileEntry;
 
 use tauri::http::{Response, StatusCode, header};
 
+use super::ViewerError;
 use super::content_kind::ViewerContentKind;
 use super::media::MediaSource;
 use super::media_protocol::serve_volume;
@@ -46,7 +47,8 @@ struct Counters {
     ranged_reads: AtomicUsize,
     /// A read waits here until a test lets it go.
     hold_reads: AtomicBool,
-    fail_reads: AtomicBool,
+    /// Once set, every read answers this: the server refusing partway.
+    fail_reads_with: Mutex<Option<VolumeError>>,
 }
 
 struct OneFileVolume {
@@ -71,8 +73,9 @@ async fn serve(bytes: Arc<Vec<u8>>, counters: Arc<Counters>, offset: u64, len: u
         // allowed-test-sleep: a server that doesn't answer is the subject.
         tokio::time::sleep(Duration::from_millis(5)).await;
     }
-    if counters.fail_reads.load(Ordering::SeqCst) {
-        return Err(VolumeError::ConnectionTimeout("the server dropped".into()));
+    let refusal = counters.fail_reads_with.lock().unwrap().clone();
+    if let Some(refusal) = refusal {
+        return Err(refusal);
     }
     let start = (offset as usize).min(bytes.len());
     let end = start.saturating_add(len).min(bytes.len());
@@ -234,7 +237,7 @@ fn a_file_behind_a_dead_link_says_so() {
     let (path, _bytes, _counters) = a_volume(id, "photo.HEIC", a_heic(2048), Reads::DeadLink);
     assert!(matches!(
         viewer().open_session(&path, id),
-        Err(super::ViewerError::LinkTargetUnreachable)
+        Err(ViewerError::LinkTargetUnreachable)
     ));
     get_volume_manager().unregister(id);
 }
@@ -247,7 +250,7 @@ fn a_file_open_somewhere_else_says_so() {
     let id = "viewer-media-in-use";
     let (path, _bytes, _counters) = a_volume(id, "report.pdf", b"%PDF-1.7".to_vec(), Reads::InUse);
     let opened = viewer().open_session(&path, id);
-    assert!(matches!(opened, Err(super::ViewerError::FileInUse)), "got {opened:?}");
+    assert!(matches!(opened, Err(ViewerError::FileInUse)), "got {opened:?}");
     get_volume_manager().unregister(id);
 }
 
@@ -424,7 +427,13 @@ fn a_server_that_stops_answering_fails_the_request_on_the_stall_limit() {
     counters.hold_reads.store(true, Ordering::SeqCst);
     let (response, heard) = request(&token, None, Duration::from_millis(400));
     assert_eq!(response.status(), StatusCode::GATEWAY_TIMEOUT);
-    assert_eq!(heard.last().expect("told").stage, MediaLoadStage::Failed);
+    let verdict = heard.last().expect("told");
+    assert_eq!(verdict.stage, MediaLoadStage::Failed);
+    assert_eq!(
+        verdict.failure,
+        Some(ViewerError::StoppedResponding),
+        "a pull's stall reads the same"
+    );
     let reads_when_it_gave_up = counters.ranged_reads.load(Ordering::SeqCst);
 
     counters.hold_reads.store(false, Ordering::SeqCst);
@@ -436,22 +445,47 @@ fn a_server_that_stops_answering_fails_the_request_on_the_stall_limit() {
     get_volume_manager().unregister(id);
 }
 
-/// A read the volume refuses (twice: the source reopens once) reports the failure, so
-/// the window doesn't blame the file.
+/// A read the volume refuses partway (twice: the source reopens once) reports the failure
+/// with the same typed reason an open would answer, so the window says why and doesn't
+/// blame the file.
 #[test]
-fn a_read_the_server_refuses_tells_the_window() {
-    let id = "viewer-media-refused";
-    let (path, _bytes, counters) = a_volume(id, "photo.png", a_png(3 * 1024 * 1024), Reads::Held);
-    let opened = viewer().open_session(&path, id).expect("opens");
-    let token = opened.media_token.clone().expect("a token");
+fn a_read_the_server_refuses_tells_the_window_why() {
+    type IsExpected = fn(&ViewerError) -> bool;
+    let refusals: [(VolumeError, IsExpected); 4] = [
+        (VolumeError::FileInUse("/photo.png".into()), |e| {
+            matches!(e, ViewerError::FileInUse)
+        }),
+        (
+            VolumeError::PermissionDenied {
+                path: "/photo.png".into(),
+                raw_os_error: None,
+            },
+            |e| matches!(e, ViewerError::Io { .. }),
+        ),
+        (VolumeError::DeviceDisconnected("the share dropped".into()), |e| {
+            matches!(e, ViewerError::Io { .. })
+        }),
+        (VolumeError::LinkTargetUnreachable("/photo.png".into()), |e| {
+            matches!(e, ViewerError::LinkTargetUnreachable)
+        }),
+    ];
+    for (i, (refusal, is_expected)) in refusals.into_iter().enumerate() {
+        let id = format!("viewer-media-refused-{i}");
+        let (path, _bytes, counters) = a_volume(&id, "photo.png", a_png(3 * 1024 * 1024), Reads::Held);
+        let opened = viewer().open_session(&path, &id).expect("opens");
+        let token = opened.media_token.clone().expect("a token");
 
-    counters.fail_reads.store(true, Ordering::SeqCst);
-    let (response, heard) = request(&token, None, STALL_LIMIT);
-    assert_eq!(response.status(), StatusCode::NOT_FOUND);
-    assert_eq!(heard.last().expect("told").stage, MediaLoadStage::Failed);
+        *counters.fail_reads_with.lock().unwrap() = Some(refusal.clone());
+        let (response, heard) = request(&token, None, STALL_LIMIT);
+        assert_eq!(response.status(), StatusCode::NOT_FOUND);
+        let verdict = heard.last().expect("told");
+        assert_eq!(verdict.stage, MediaLoadStage::Failed);
+        let failure = verdict.failure.as_ref().expect("a failed read says why");
+        assert!(is_expected(failure), "{refusal:?} reached the window as {failure:?}");
 
-    viewer().close_session(&opened.session_id).unwrap();
-    get_volume_manager().unregister(id);
+        viewer().close_session(&opened.session_id).unwrap();
+        get_volume_manager().unregister(&id);
+    }
 }
 
 /// Closing the window stops the read between chunks, and nobody gets told: there's no

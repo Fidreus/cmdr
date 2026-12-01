@@ -8,6 +8,7 @@
 use std::io::{Read, Seek, SeekFrom};
 use std::path::Path;
 
+use super::ViewerError;
 use super::media::MediaEntry;
 use super::media_volume::{MediaLoad, MediaLoadStage, MediaReadFailure, ReadProgress, VolumeMedia};
 
@@ -195,24 +196,25 @@ pub fn serve_entry(entry: &MediaEntry, range_header: Option<&str>) -> MediaAnswe
     }
 }
 
-/// How a volume token's read ended, told to `emit` (`Done` or `Failed`, with the bytes
-/// read so far) and answered. A closed session's read answers 404 and tells nobody.
+/// How a volume token's read ended, told to `emit` (`Done`, or `Failed` with its typed
+/// reason, with the bytes read so far) and answered. A closed session's read answers 404 and tells nobody.
 pub fn finish_volume_read(
     outcome: Result<Vec<u8>, MediaReadFailure>,
     read: VolumeRead,
     mut emit: impl FnMut(MediaLoad),
 ) -> MediaAnswer {
-    let mut report = |stage| {
+    let mut report = |stage, failure| {
         emit(MediaLoad {
             token: read.token.clone(),
             stage,
             bytes_done: read.progress.done(),
             bytes_total: read.range.len(),
+            failure,
         });
     };
     match outcome {
         Ok(body) => {
-            report(MediaLoadStage::Done);
+            report(MediaLoadStage::Done, None);
             MediaAnswer::Body {
                 mime: read.mime,
                 range: read.range,
@@ -220,12 +222,13 @@ pub fn finish_volume_read(
             }
         }
         Err(MediaReadFailure::Closed) => MediaAnswer::NotFound,
+        // A stall is the pull's `StoppedResponding`: the same quiet source, the same Retry.
         Err(MediaReadFailure::Stalled) => {
-            report(MediaLoadStage::Failed);
+            report(MediaLoadStage::Failed, Some(ViewerError::StoppedResponding));
             MediaAnswer::TimedOut
         }
-        Err(MediaReadFailure::Unreadable) => {
-            report(MediaLoadStage::Failed);
+        Err(MediaReadFailure::Unreadable(why)) => {
+            report(MediaLoadStage::Failed, Some(why));
             MediaAnswer::NotFound
         }
     }

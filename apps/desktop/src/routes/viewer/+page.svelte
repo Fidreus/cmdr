@@ -43,7 +43,7 @@
     import { createViewerScroll } from './viewer-scroll.svelte'
     import { createTextWidthTracker } from './viewer-text-width.svelte'
     import { createIndexingPoll } from './viewer-indexing-poll'
-    import { handleOpenFailure } from './viewer-open-failure'
+    import { handleMediaLoadFailure, handleOpenFailure } from './viewer-open-failure'
     import { createViewerKeyboard, isSearchInputFocused } from './viewer-keyboard'
     import { editSurfaceFor, runViewerContextMenuAction, runViewerEditAction } from './viewer-menu-actions'
     import ViewerMenuBar from './ViewerMenuBar.svelte'
@@ -1137,8 +1137,9 @@
 
         unlistenMediaLoad = await onViewerMediaLoad(getCurrentWindow(), (load) => {
             if (followMediaLoad(mediaLoad, media.mediaToken, load) && viewMode === 'media') {
-                error = tString('viewer.error.stoppedResponding')
-                errorCanRetry = true
+                const failure = handleMediaLoadFailure(log, load.failure)
+                error = failure.message
+                errorCanRetry = failure.canRetry
             }
         })
 

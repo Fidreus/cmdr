@@ -128,6 +128,7 @@ fn every_event_matches_the_generated_bindings() {
         stage: cmdr_viewer::MediaLoadStage::Done,
         bytes_done: 0,
         bytes_total: 0,
+        failure: None,
     };
     assert_matches(crate::viewer::VIEWER_MEDIA_LOAD, load);
     for event in ["listing-respelled", "directory-deleted"] {
