@@ -23,9 +23,9 @@ use cmdr_fs::log_private::LogPrivate;
 use cmdr_fs::metadata::{LandedMetadata, apply_landed};
 
 use super::super::copy::{
-    JournalDestUnder, apply_created_dirs_metadata, apply_dir_remap, copy_single_item,
-    create_scanned_dirs_at_destination, dir_dest_path,
+    JournalDestUnder, apply_created_dirs_metadata, copy_single_item, create_scanned_dirs_at_destination,
 };
+use super::super::named_destination::Landings;
 use super::MoveTransaction;
 use super::merge_move_directory;
 use super::move_resolved_into_place;
@@ -153,14 +153,15 @@ pub(super) fn move_with_staging(
     let mut files_skipped = 0usize;
     let mut apply_to_all_resolution = ApplyToAll::default();
     let mut created_dirs: HashSet<PathBuf> = HashSet::new();
-    let mut dir_remap = super::super::named_destination::initial_remap(sources, &staging_dir, &config.leaves);
+    // Each source stages under the name it lands as, keyed on the source, so two
+    // sharing a name but named apart stage apart and Phase 3 finds each where it
+    // looks (`staging_dir/<leaf>`). `dir_remap` carries only the redirects
+    // decided along the way.
+    let landings = Landings::new(sources, &staging_dir, &config.leaves);
+    let mut dir_remap: HashMap<PathBuf, PathBuf> = HashMap::new();
     // A Locked item the person said to leave stays out of the copy whole, the
     // way a folder→file Skip keeps a subtree out (`copy_single_item`).
-    let mut skipped_subtrees: HashSet<PathBuf> = locked
-        .skipped()
-        .filter_map(|skipped| dir_dest_path(skipped, sources, &staging_dir))
-        .map(|staged| apply_dir_remap(&staged, &dir_remap))
-        .collect();
+    let mut skipped_subtrees: HashSet<PathBuf> = locked.skipped().filter_map(|skipped| landings.of(skipped)).collect();
     // Those files, which the walk below counts as done like any other.
     let mut locked_skipped_files = 0usize;
     // Durability bookkeeping. The Phase-2 copy records each file's STAGING dest
@@ -243,7 +244,7 @@ pub(super) fn move_with_staging(
             let row = tree.leaf(file_info.tree_node);
             let verdict = copy_single_item(
                 &file_info.path,
-                file_info.dest_path(&staging_dir),
+                landings.file(file_info, &staging_dir),
                 &staging_dir,
                 // Phase 3 renames the staging tree into place, so the journal
                 // records where each file will live, not where it's written.
@@ -342,7 +343,7 @@ pub(super) fn move_with_staging(
     };
     if let Err(e) = create_scanned_dirs_at_destination(
         &staged_dirs,
-        sources,
+        &landings,
         &staging_dir,
         state,
         &mut transaction,
@@ -363,8 +364,7 @@ pub(super) fn move_with_staging(
     // flags) joins the deferred set, keyed by staged path like the files'.
     apply_created_dirs_metadata(
         &staged_dirs,
-        sources,
-        &staging_dir,
+        &landings,
         state,
         &transaction.created_dirs,
         &dir_remap,

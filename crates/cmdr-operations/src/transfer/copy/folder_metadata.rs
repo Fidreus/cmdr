@@ -16,6 +16,7 @@ use std::path::{Path, PathBuf};
 use cmdr_fs::log_private::LogPrivate;
 use cmdr_fs::metadata::{CarriedMetadata, LandedMetadata, StagedItem, StagedTimes, apply_landed, apply_staged};
 
+use super::super::named_destination::Landings;
 use crate::state::WriteOperationState;
 
 /// Owner read, write, and search: what a folder needs while the copy fills it,
@@ -112,8 +113,7 @@ pub(super) fn narrow_like_its_source(dir: &Path, source_dir: &Path) {
 /// put each folder in its final place.
 pub(in crate::transfer) fn apply_created_dirs_metadata(
     scanned_dirs: &[PathBuf],
-    sources: &[PathBuf],
-    destination: &Path,
+    landings: &Landings,
     state: &WriteOperationState,
     created_dirs: &[PathBuf],
     dir_remap: &HashMap<PathBuf, PathBuf>,
@@ -124,7 +124,7 @@ pub(in crate::transfer) fn apply_created_dirs_metadata(
         if state.intent().is_cancelled() {
             return;
         }
-        let Some(dest) = dir_dest_path(dir, sources, destination) else {
+        let Some(dest) = landings.of(dir) else {
             continue;
         };
         let dest = super::apply_dir_remap(&dest, dir_remap);
@@ -177,18 +177,4 @@ fn folder_sets(dir: &Path, meta: &fs::Metadata) -> (CarriedMetadata, LandedMetad
         landed = landed.with_mode(mode);
     }
     (carried, landed)
-}
-
-/// Maps a scanned source directory to its destination path, mirroring
-/// `FileInfo::dest_path`: the path relative to its top-level source's parent,
-/// joined onto `destination`. `None` when the dir isn't under any source
-/// (can't happen for paths produced by the scan walker over these sources).
-pub(in crate::transfer) fn dir_dest_path(dir: &Path, sources: &[PathBuf], destination: &Path) -> Option<PathBuf> {
-    sources.iter().find_map(|source| {
-        if !dir.starts_with(source) {
-            return None;
-        }
-        let root = source.parent().unwrap_or(source);
-        dir.strip_prefix(root).ok().map(|relative| destination.join(relative))
-    })
 }

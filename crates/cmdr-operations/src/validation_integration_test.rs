@@ -142,26 +142,35 @@ fn test_validate_sources_with_broken_symlink() {
     assert!(result.is_ok());
 }
 
-/// CRITICAL: two selected items with the same name both want one destination
+/// CRITICAL: two selected items landing under one name both want one destination
 /// path. A cross-FS move stages both under that name, so the second one's
 /// children land on the first one's staged files and resolve as conflicts the
 /// user never created. Refused before anything is written.
 #[test]
-fn two_sources_sharing_a_name_are_refused() {
-    use super::validate_source_names_are_distinct;
+fn two_sources_landing_under_one_name_are_refused() {
+    let first = PathBuf::from("/a/invoices");
+    let second = PathBuf::from("/b/invoices");
+    let shared = |result: Result<(), WriteOperationError>| matches!(result, Err(WriteOperationError::DuplicateSourceNames { ref name, .. }) if name == "invoices");
 
-    let temp_dir = create_temp_dir("validate_sources_same_name");
-    let first = temp_dir.join("a/invoices");
-    let second = temp_dir.join("b/invoices");
-    fs::create_dir_all(&first).unwrap();
-    fs::create_dir_all(&second).unwrap();
+    assert!(shared(validate_landings_are_distinct(
+        &[first.clone(), second],
+        &TransferLeaves::default()
+    )));
+    // One named onto the name the other keeps.
+    let third = PathBuf::from("/c/receipts");
+    assert!(shared(validate_landings_are_distinct(
+        &[first, third.clone()],
+        &TransferLeaves::per_source([(third, "invoices".to_string())])
+    )));
+}
 
-    let result = validate_source_names_are_distinct(&[first, second]);
-    assert!(
-        matches!(result, Err(WriteOperationError::DuplicateSourceNames { ref name, .. }) if name == "invoices"),
-        "expected DuplicateSourceNames, got {:?}",
-        result
-    );
+/// Two sources sharing an original name but named apart land apart (#1380).
+#[test]
+fn sources_sharing_a_name_named_apart_are_allowed() {
+    let first = PathBuf::from("/a/invoices");
+    let second = PathBuf::from("/b/invoices");
+    let leaves = TransferLeaves::per_source([(first.clone(), "2026-01 invoices".to_string())]);
+    assert!(validate_landings_are_distinct(&[first, second], &leaves).is_ok());
 }
 
 /// Names that differ only in case are NOT refused: whether the destination
@@ -169,21 +178,14 @@ fn two_sources_sharing_a_name_are_refused() {
 /// happily. Over-refusing here would block a legitimate transfer.
 #[test]
 fn sources_differing_only_in_case_are_allowed() {
-    use super::validate_source_names_are_distinct;
-
-    let temp_dir = create_temp_dir("validate_sources_case_only");
-    let first = temp_dir.join("a/Invoices");
-    let second = temp_dir.join("b/invoices");
-    fs::create_dir_all(&first).unwrap();
-    fs::create_dir_all(&second).unwrap();
-
-    assert!(validate_source_names_are_distinct(&[first, second]).is_ok());
+    let first = PathBuf::from("/a/Invoices");
+    let second = PathBuf::from("/b/invoices");
+    assert!(validate_landings_are_distinct(&[first, second], &TransferLeaves::default()).is_ok());
 }
 
-/// A caller checking a batch ahead of its start (an AI proposal) gets the same answer the
-/// start gives: two sources sharing an original name refuse where both ends are local (the
-/// native engines key landings on `<destination>/<own name>`), and pass where a volume
-/// engine keys every landing on the source path.
+/// A caller checking a batch of sources that keep their own names ahead of its start (an AI
+/// proposal's plain paths) gets the answer the start gives: two sharing a name refuse where
+/// both ends are local (the native engines), and pass where a volume engine runs.
 #[test]
 fn a_both_local_route_refuses_sources_sharing_a_name_ahead_of_its_start() {
     use cmdr_fs::volume::{InMemoryVolume, Volume};
@@ -217,15 +219,9 @@ fn a_both_local_route_refuses_sources_sharing_a_name_ahead_of_its_start() {
 /// The ordinary selection passes untouched.
 #[test]
 fn distinct_source_names_are_allowed() {
-    use super::validate_source_names_are_distinct;
-
-    let temp_dir = create_temp_dir("validate_sources_distinct");
-    let first = temp_dir.join("invoices");
-    let second = temp_dir.join("receipts");
-    fs::create_dir_all(&first).unwrap();
-    fs::create_dir_all(&second).unwrap();
-
-    assert!(validate_source_names_are_distinct(&[first, second]).is_ok());
+    let first = PathBuf::from("/invoices");
+    let second = PathBuf::from("/receipts");
+    assert!(validate_landings_are_distinct(&[first, second], &TransferLeaves::default()).is_ok());
 }
 
 #[test]

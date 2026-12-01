@@ -456,31 +456,152 @@ async fn a_name_taken_from_another_source_that_moves_on_lands_each_where_asked()
     }
 }
 
-/// Two sources sharing an ORIGINAL name, each named apart, land apart: the
-/// volume engines key every landing on the source PATH, so nothing confuses
-/// the two (the native engines, keyed on `<destination>/<own name>`, refuse
-/// this in the started operation instead).
+/// Every route, the both-local ones too: those run on the native engines, which key
+/// each landing on the leaf its source lands as, the way the volume engines key
+/// theirs on the source path.
+const EVERY_ROUTE: [Route; 11] = [
+    Route::CopyAcross,
+    Route::MoveAcross,
+    Route::MoveWithin,
+    Route::MoveWithinByCopy,
+    Route::CopyUp,
+    Route::MoveUp,
+    Route::MoveWithinLocal,
+    Route::CopyAcrossLocal,
+    Route::MoveAcrossLocal,
+    Route::CopyOntoMountedLocal,
+    Route::MoveOntoMountedLocal,
+];
+
+/// Two files and two folders sharing ORIGINAL names, each named apart, land apart
+/// on every route, a folder's children and its empty subfolder under its own new
+/// name, and one undo takes every landing back and every original home (#1380).
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn two_sources_sharing_an_original_name_land_apart_when_named_apart() {
-    for route in ROUTES {
+    for route in EVERY_ROUTE {
         let rig = Rig::new(route).await;
         let one = rig.file("one/scan.pdf", b"one").await;
         let two = rig.file("two/scan.pdf", b"two").await;
+        rig.file("one/scans/page.png", b"page one").await;
+        rig.file("two/scans/page.png", b"page two").await;
+        for side in ["one", "two"] {
+            rig.source
+                .create_directory_all(&app(&under(&rig.src_dir, &format!("{side}/scans/empty"))))
+                .await
+                .expect("an empty subfolder");
+        }
+        let (one_scans, two_scans) = (under(&rig.src_dir, "one/scans"), under(&rig.src_dir, "two/scans"));
+        let sources = vec![one.clone(), two.clone(), one_scans.clone(), two_scans.clone()];
 
-        rig.run(
-            vec![one.clone(), two.clone()],
-            names(&[(&one, "2026-01 scan.pdf"), (&two, "2026-02 scan.pdf")]),
-        )
-        .await;
+        let op_id = rig
+            .run(
+                sources,
+                names(&[
+                    (&one, "2026-01 scan.pdf"),
+                    (&two, "2026-02 scan.pdf"),
+                    (&one_scans, "2026-01 scans"),
+                    (&two_scans, "2026-02 scans"),
+                ]),
+            )
+            .await;
 
         assert_eq!(
             rig.dest_names().await,
-            vec!["2026-01 scan.pdf", "2026-02 scan.pdf"],
+            vec!["2026-01 scan.pdf", "2026-01 scans", "2026-02 scan.pdf", "2026-02 scans"],
             "{route:?}"
         );
         assert_eq!(rig.read_dest("2026-01 scan.pdf").await, b"one", "{route:?}");
         assert_eq!(rig.read_dest("2026-02 scan.pdf").await, b"two", "{route:?}");
+        for (folder, page) in [("2026-01 scans", b"page one"), ("2026-02 scans", b"page two")] {
+            assert_eq!(rig.read_dest(&format!("{folder}/page.png")).await, page, "{route:?}");
+            assert_eq!(
+                names_on(&rig.dest, &under(&rig.dest_dir, folder)).await,
+                vec!["empty", "page.png"],
+                "{route:?}: {folder}"
+            );
+        }
+
+        // This rig's two "drives" share one filesystem, so its move renames each
+        // folder whole and journals one row naming both volumes, which the undo
+        // refuses for a folder (`cmdr-operation-log`'s `inverse.rs::restore_move`).
+        // Two real drives never share one: that move stages, and journals per file.
+        if route == Route::MoveAcrossLocal {
+            continue;
+        }
+        rig.undo(&op_id).await;
+        assert!(rig.dest_names().await.is_empty(), "{route:?}: every landing is gone");
+        assert_eq!(read_all(&rig.source, &one).await, b"one", "{route:?}");
+        assert_eq!(read_all(&rig.source, &two).await, b"two", "{route:?}");
+        assert_eq!(
+            read_all(&rig.source, &under(&one_scans, "page.png")).await,
+            b"page one",
+            "{route:?}"
+        );
+        assert_eq!(
+            read_all(&rig.source, &under(&two_scans, "page.png")).await,
+            b"page two",
+            "{route:?}"
+        );
     }
+}
+
+/// Two sources sharing an original name that NOTHING names apart still refuse on the
+/// native engines' routes, by name, before anything is written: both want one landing.
+/// One named onto the other's kept name refuses the same way.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn two_sources_landing_under_one_name_refuse_on_the_local_routes() {
+    const LOCAL: [Route; 4] = [
+        Route::CopyAcrossLocal,
+        Route::MoveAcrossLocal,
+        Route::CopyOntoMountedLocal,
+        Route::MoveOntoMountedLocal,
+    ];
+    // Keeping every own name: the started operation refuses, as it always has.
+    for route in LOCAL {
+        let rig = Rig::refusing(route).await;
+        let one = rig.file("one/scan.pdf", b"one").await;
+        let two = rig.file("two/scan.pdf", b"two").await;
+        let events = Arc::new(CollectorEventSink::new());
+        rig.start(
+            events.clone(),
+            vec![one.clone(), two.clone()],
+            TransferLeaves::default(),
+            ConflictResolution::Stop,
+        )
+        .await
+        .unwrap_or_else(|e| panic!("{route:?}: the start admits it: {e:?}"));
+        wait_until_async(WAIT, "the operation to settle", || {
+            !events.settled.lock_ignore_poison().is_empty()
+        })
+        .await;
+        let errors = events.errors.lock_ignore_poison().clone();
+        assert!(
+            matches!(
+                errors.as_slice(),
+                [event] if matches!(&event.error, WriteOperationError::DuplicateSourceNames { name, .. } if name == "scan.pdf")
+            ),
+            "{route:?}: {errors:?}"
+        );
+        assert!(rig.dest_names().await.is_empty(), "{route:?}: nothing landed");
+        assert_eq!(read_all(&rig.source, &one).await, b"one", "{route:?}");
+        assert_eq!(read_all(&rig.source, &two).await, b"two", "{route:?}");
+    }
+    refuses_on(&LOCAL, refused(NamedLeavesRefusal::SameName), |rig| async move {
+        let one = rig.file("one/scan.pdf", b"one").await;
+        let two = rig.file("two/scan.pdf", b"two").await;
+        let three = rig.file("three/scan.pdf", b"three").await;
+        (vec![one.clone(), two, three], names(&[(&one, "2026-01 scan.pdf")]))
+    })
+    .await;
+    refuses_on(&LOCAL, refused(NamedLeavesRefusal::SameName), |rig| async move {
+        let one = rig.file("one/scan.pdf", b"one").await;
+        let two = rig.file("two/scan.pdf", b"two").await;
+        (
+            vec![one.clone(), two.clone()],
+            names(&[(&one, "x.pdf"), (&two, "X.pdf")]),
+        )
+    })
+    .await;
 }
 
 /// `src/a.txt` lands as `named.txt`, where an older `named.txt` already sits,

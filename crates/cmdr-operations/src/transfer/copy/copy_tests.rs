@@ -821,9 +821,14 @@ fn a_paused_copy_stops_landing_scanned_dirs_until_it_resumes() {
     let pass = std::thread::spawn(move || {
         let mut transaction = CopyTransaction::new();
         let mut created_dirs: HashSet<PathBuf> = HashSet::new();
+        let landings = Landings::new(
+            &sources,
+            &destination_for_pass,
+            &crate::types::TransferLeaves::default(),
+        );
         let result = create_scanned_dirs_at_destination(
             &scanned_dirs,
-            &sources,
+            &landings,
             &destination_for_pass,
             &state_for_pass,
             &mut transaction,

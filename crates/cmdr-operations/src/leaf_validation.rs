@@ -72,9 +72,8 @@ pub(crate) fn validate_transfer_leaves(
 /// Folding is always [`fold_name`] (NFC, then lowercase), whatever the
 /// destination's own case rule: a refusal on a case-sensitive disk costs a
 /// retry, a collision missed on a case-insensitive one costs a file. Two
-/// sources sharing an ORIGINAL name still refuse byte-exact in the started
-/// operation (`validate_source_names_are_distinct`), because the native
-/// engines key their subtree remap on `<destination>/<own name>`.
+/// sources sharing an ORIGINAL name but named apart pass: every engine keys
+/// each landing on its source.
 fn validate_per_source_leaves(
     names: &HashMap<PathBuf, String>,
     sources: &[PathBuf],
@@ -106,7 +105,7 @@ fn validate_per_source_leaves(
         LandingClash::SameName { landing } => refused(&landing, NamedLeavesRefusal::SameName),
         LandingClash::OntoASource { landing } => refused(&landing, NamedLeavesRefusal::OntoASource),
         LandingClash::AlreadyInDestination { source } => refused(&source, NamedLeavesRefusal::AlreadyInDestination),
-        // `landing_clash` never answers this one; it's the start's own refusal.
+        // `landing_clash` never answers this one; it's `check_own_names`'.
         LandingClash::SharedOwnName { name, first, second } => WriteOperationError::DuplicateSourceNames {
             name,
             first: first.display().to_string(),
@@ -147,9 +146,9 @@ pub enum LandingClash {
         /// That item.
         source: PathBuf,
     },
-    /// Two items share an ORIGINAL name (byte-exact) on a route that keys each
-    /// landing on it, whatever names were chosen for them. Only
-    /// [`TransferLeaves::check_own_names`] answers this.
+    /// Two items keeping their own names share one (byte-exact) on a route
+    /// whose start refuses that. Only [`TransferLeaves::check_own_names`]
+    /// answers this.
     SharedOwnName {
         /// The name they share.
         name: String,
@@ -171,13 +170,14 @@ impl TransferLeaves {
         landing_clash(items, destination, LeafIdentity::Names)
     }
 
-    /// The ORIGINAL-name rule a transfer's start enforces on its route, for a
-    /// caller that checks a batch ahead of starting it (an AI proposal). Where
-    /// both ends sit on a local path the native engines run, and they key every
-    /// subtree on `<destination>/<own name>`, so two sources sharing a name
-    /// (byte-exact) refuse there whatever names were chosen for them. The
-    /// cross-volume engine keys each landing on the source path, so this passes
-    /// there and [`Self::check_landings`] speaks for the chosen names.
+    /// The rule a transfer's start enforces on sources that all KEEP their own
+    /// names, for a caller that checks a batch ahead of starting it (an AI
+    /// proposal's plain list of paths). Where both ends sit on a local path the
+    /// native engines run, and the started operation refuses two sources sharing
+    /// a name (byte-exact, `validation::validate_landings_are_distinct`). The
+    /// volume engines take them, so this passes there. A batch that names its
+    /// sources asks [`Self::check_landings`] instead, which folds, and the native
+    /// engines land two sources named apart apart whatever their own names.
     /// `transfer/DETAILS.md` § "Named destinations".
     pub fn check_own_names(
         sources: &[&Path],

@@ -33,6 +33,7 @@ use super::super::types::{
 };
 use super::super::unique_name::{create_unique_dir, next_available_name};
 use super::super::validation::{may_be_same_file, validate_file_sizes_for_filesystem};
+use super::named_destination::Landings;
 use super::transfer_driver::{DriverConfig, PostLoopIntent, TransferOutcome, drive_transfer_serial_sync};
 
 mod dest_chain;
@@ -43,7 +44,7 @@ mod settle;
 mod single_item;
 
 use cmdr_fs::log_private::LogPrivate;
-pub(super) use folder_metadata::{apply_created_dirs_metadata, dir_dest_path};
+pub(super) use folder_metadata::apply_created_dirs_metadata;
 use rollback::rollback_with_progress;
 pub(super) use scanned_dirs::create_scanned_dirs_at_destination;
 pub(super) use settle::JournalDestUnder;
@@ -174,7 +175,12 @@ pub(crate) fn copy_files_with_progress_inner(
         sources.len()
     );
 
-    let mut dir_remap = super::named_destination::initial_remap(sources, destination, &config.leaves);
+    // Where each source lands, keyed on the source, so two sharing a name but
+    // named apart never meet (`named_destination.rs`). `dir_remap` then only
+    // carries the redirects decided along the way (a duplicate's ` (N)`, a
+    // folder→file Rename), keyed on those landings.
+    let landings = Landings::new(sources, destination, &config.leaves);
+    let mut dir_remap: HashMap<PathBuf, PathBuf> = HashMap::new();
 
     // Handle dry-run mode
     if handle_dry_run(
@@ -284,8 +290,10 @@ pub(crate) fn copy_files_with_progress_inner(
     // `transfer/DETAILS.md` § "Self-collision (duplicating in place)".
     let mut duplicated_sources: HashSet<PathBuf> = HashSet::new();
     for source in sources {
-        let Some(file_name) = source.file_name() else { continue };
-        let default_dest = destination.join(file_name);
+        let Some(landing) = landings.root_of(source) else {
+            continue;
+        };
+        let default_dest = landing.to_path_buf();
         let original_dest = apply_dir_remap(&default_dest, &dir_remap);
         if !may_be_same_file(source, &original_dest) {
             continue;
@@ -504,7 +512,7 @@ pub(crate) fn copy_files_with_progress_inner(
             let row = tree.leaf(file_info.tree_node);
             let landed = copy_single_item(
                 &file_info.path,
-                file_info.dest_path(destination),
+                landings.file(file_info, destination),
                 destination,
                 // A plain copy writes where it records.
                 None,
@@ -622,7 +630,7 @@ pub(crate) fn copy_files_with_progress_inner(
             // roll it back), the way `PostLoopIntent::Failed` does.
             if let Err(e) = create_scanned_dirs_at_destination(
                 &scan_result.dirs,
-                sources,
+                &landings,
                 destination,
                 state,
                 &mut transaction,
@@ -655,8 +663,7 @@ pub(crate) fn copy_files_with_progress_inner(
             // their dates or their mode refusing a child.
             apply_created_dirs_metadata(
                 &scan_result.dirs,
-                sources,
-                destination,
+                &landings,
                 state,
                 &transaction.created_dirs,
                 &dir_remap,

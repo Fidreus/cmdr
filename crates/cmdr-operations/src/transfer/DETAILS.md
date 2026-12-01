@@ -635,22 +635,27 @@ only in Rust). The destination argument remains its parent directory. On the wir
     `leaf_validation::landing_clash`, and a caller checking a batch BEFORE its start asks the same one by name alone
     through the public `TransferLeaves::check_landings` (typed `LandingClash`): an AI proposal refuses there, while the
     model can still fix the call, rather than after the user approved. ❌ Never a second copy of the rules.
-  - Two sources sharing an ORIGINAL name still refuse byte-exact on the native engines, in the started operation
-    (`validate_source_names_are_distinct`), map or not: they key their subtree remap on `<destination>/<own name>`, so
-    two such sources can't be told apart there. The volume engines key every landing on the source PATH, so there two
-    such sources named apart land apart. A caller checking ahead asks the public `TransferLeaves::check_own_names`
-    (`LandingClash::SharedOwnName`, folded into the one public clash type rather than a new root promise) with the two
-    volumes: it takes the same fork the facades do (`transfer::volume::native_roots`, both ends on a local path) and the
-    same rule (`validation::first_shared_name`).
+  - Every engine keys each landing on the source PATH (the native ones through `named_destination::Landings`, the volume
+    ones through `leaf_of`), so two sources sharing an ORIGINAL name but named apart land apart on every route (#1380).
+    Two sources that would land under one name still refuse byte-exact on the native engines, in the started operation
+    (`validation::validate_landings_are_distinct`, on each source's `leaf_of`), which is what catches two KEEPING one
+    shared own name, a case the map check above never sees. A caller checking such a batch ahead asks the public
+    `TransferLeaves::check_own_names` (`LandingClash::SharedOwnName`) with the two volumes: it takes the same fork the
+    facades do (`transfer::volume::native_roots`, both ends on a local path) and the same rule
+    (`validation::first_shared_name`), and is only for sources keeping their own names.
 
-Native Copy seeds the shared `named_destination::initial_remap` before its identity check. The per-file loop and
-empty-directory pass use that map, so staging, journal entries, durability, and rollback refer to the requested paths.
-Native same-filesystem Move uses the leaf at its top-level rename and identity guard. A single-item Move inside its own
-folder never reaches these engines from the dialog: the frontend runs it as a rename
+Native Copy builds `named_destination::Landings` (each source → `<destination>/<leaf_of(source)>`) before its identity
+check, and every per-file and per-folder destination is that source's landing plus the path below it, so staging,
+journal entries, durability, and rollback refer to the requested paths. `dir_remap` then carries only the redirects
+decided along the way (a duplicate's ` (N)`, a folder→file Rename), keyed on those landings. ❌ Never key a native
+destination on `<destination>/<own name>`: two same-named sources named apart would share it. Native same-filesystem
+Move uses the leaf at its top-level rename and identity guard. A single-item Move inside its own folder never reaches
+these engines from the dialog: the frontend runs it as a rename
 (`apps/desktop/src/lib/file-operations/transfer/DETAILS.md` § "Single-item destinations"), so a case-only leaf, which
-identity would drop as already in place, renames on every volume. A native cross-filesystem Move seeds the remap under
-its staging directory and lands that same leaf at the destination; ordinary staging-to-final rebasing therefore journals
-and flushes the named files and directories. Original-source stamps and deletion ledgers continue naming the originals.
+identity would drop as already in place, renames on every volume. A native cross-filesystem Move builds its landings
+under its staging directory and lands that same leaf at the destination; ordinary staging-to-final rebasing therefore
+journals and flushes the named files and directories. Original-source stamps and deletion ledgers continue naming the
+originals.
 
 Both-local volume facades forward the leaves into the native engines, re-keying a per-source map with `rebased` in the
 same step they re-root the sources (`on_local_root`), so a key can't drift from the path the engine walks. Every other

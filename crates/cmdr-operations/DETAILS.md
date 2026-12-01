@@ -336,9 +336,11 @@ decisions"; the estimator in § "ETA + throughput"; `WriteSettledGuard` in § "S
   get it from `VolumeError::NotADirectory` (`create_directory_all`, every backend); the local one looks upward for the
   file only after the OS refused (`validation.rs::file_in_the_way`), since `ENOTDIR` and `EEXIST` name only the path
   that was asked about. A destination reached through a link to a folder is a folder to both.
-- **`validation.rs::validate_source_names_are_distinct` refuses a copy or move whose top-level items share a name**,
-  with the typed `WriteOperationError::DuplicateSourceNames` (carrying the name plus both paths, so the dialog can show
-  which two clashed). Two same-named sources both want `<destination>/<name>` and neither engine has an answer: the
+- **`validation.rs::validate_landings_are_distinct` refuses a copy or move two of whose top-level items would land under
+  one name** (each one's `TransferLeaves::leaf_of`: the chosen name, else its own), with the typed
+  `WriteOperationError::DuplicateSourceNames` (carrying the name plus both paths, so the dialog can show which two
+  clashed). Two sources sharing an own name but named apart pass and land apart (`transfer/DETAILS.md` § "Named
+  destinations"). Two landing under one name both want `<destination>/<name>` and neither engine has an answer: the
   cross-FS move stages both under that one name inside `.cmdr-staging-<op>/`, so the second one's children meet the
   first one's staged files instead of an empty slot and resolve as conflicts against a copy the user never put there,
   and the rename phase then hunts for a staged tree the first source already carried away. Byte-exact names only: a
@@ -347,7 +349,7 @@ decisions"; the estimator in § "ETA + throughput"; `WriteSettledGuard` in § "S
   composes new names both want the one composed name; the second one's landing refuses the occupied name with
   `DestinationExists`, never overwrites it.) Runs right after `validate_sources` in both `copy_files_start` and
   `local_move_start`. Pinned by
-  `validation_integration_test.rs::{two_sources_sharing_a_name_are_refused, sources_differing_only_in_case_are_allowed, distinct_source_names_are_allowed}`.
+  `validation_integration_test.rs::{two_sources_landing_under_one_name_are_refused, sources_sharing_a_name_named_apart_are_allowed, sources_differing_only_in_case_are_allowed, distinct_source_names_are_allowed}`.
 - **`unique_name.rs::numbered_name(stem, ext, counter)` is the ONE ` (N)` formatter** (`counter 0` = bare, `1..` =
   ` (N)`). `find_unique_name`, `next_available_name`, `create_numbered.rs`, and the volume namer
   (`transfer/volume/naming.rs::find_unique_volume_name`) all go through it, so the numbering paths can't drift.
