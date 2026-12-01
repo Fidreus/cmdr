@@ -322,6 +322,20 @@ async fn reached_node_follows_a_link_to_the_folder_it_reaches() {
     assert_eq!(volume.reached_node(&at(&volume, "/missing")).await, None);
 }
 
+/// A listed folder's row names the node `reached_node` would, so a walk's loop
+/// guard reads it off the row with no round trip per folder (#1544).
+#[tokio::test]
+async fn a_listed_folder_names_the_node_reached_node_answers() {
+    let fake = FakeNfs::start_with(seeded()).await;
+    let volume = over_tcp(&fake).await;
+
+    let rows = volume.list_directory(&at(&volume, "/"), None).await.unwrap();
+    let photos = rows.iter().find(|row| row.name == "photos").expect("photos is listed");
+    let reached = volume.reached_node(&at(&volume, "/photos")).await;
+    assert!(reached.is_some(), "NFS names its nodes");
+    assert_eq!(photos.node_id, reached.map(cmdr_fs::entry::ListedNode::Whole));
+}
+
 #[tokio::test]
 async fn a_missing_path_is_not_found_and_carries_the_path() {
     let fake = FakeNfs::start_with(seeded()).await;

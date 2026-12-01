@@ -623,6 +623,12 @@ out of it, and the wire traffic is the same as smb2's own `list_directory`, whic
   awaited: its CLOSE has to wait for the batch in flight (smb2 orders them), and the caller has already moved on.
 - **Mapped as it lands.** Each batch becomes `FileEntry` values before the next one is asked for, so the raw smb2
   entries of a big folder are never held whole.
+- **Each row names its node.** Every listing asks for index numbers (`query.rs::listing_options`, the
+  `FileIdBothDirectoryInformation` class: same round trips, 10 bytes more per row; smb2 falls back to the plain class on
+  a server that doesn't know it), and `FileEntry::node_id` carries each as `ListedNode::InFolder`: the listing names no
+  volume serial, so a walk takes the listing folder's. That's what lets the copy walk and the network index check a
+  folder against the walk's path with no round trip (`cmdr-fs/DETAILS.md` § "A walk never loops through a link it can't
+  see").
 
 Pinned by `smb_integration_a_listing_reports_progress_per_server_batch` and
 `smb_integration_a_cancelled_listing_stops_between_batches`, both seeding 600 long names so the folder spans several

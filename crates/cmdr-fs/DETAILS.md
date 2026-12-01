@@ -492,7 +492,10 @@ its own, so the kernel's 40-link limit never applies).
 - **By node, first.** `Descent` is a walk's path down as node ids; `child(node)` refuses a folder already on it
   (`Refusal::LinkLoop`), so a loop stops on its first lap, and a link to a sibling (not a loop) still counts. A folder
   learns its own id from its listing (`named`, the SMB `.` row), so a link straight back to the walk's root is caught
-  too. Free where the listing carries ids: SMB asks for index numbers (`ListOptions::index_numbers`, same round trips).
+  too. Free where the listing carries ids: a row's `FileEntry::node_id` (`ListedNode`), filled by SMB (index numbers,
+  `ListedNode::InFolder`: no volume serial in a listing, so the listing folder's device, which a folder that isn't a
+  link shares) and NFS (`fsid` + `fileid`, `ListedNode::Whole`). ❌ Never `FileEntry::inode`: that means hardlink dedup
+  to delete, copy, and the index.
 - **By depth, as the backstop.** `MAX_WALK_DEPTH` (128) levels below the root, only for a folder with no id: a folder
   whose node was checked goes in at any depth, ❌ never capped, since a real tree can run deeper than 128 levels
   (#1541). `child_seen_through` drops the cap for a walk that sees every link and bounds them itself (the copy walk's

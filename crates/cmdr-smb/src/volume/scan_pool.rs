@@ -281,7 +281,11 @@ impl ScanPool {
             Ok(target) => target,
             Err(e) => return Some(Err(e)),
         };
-        Some(sess.client.open_directory_reader(&mut tree, &path).await)
+        Some(
+            sess.client
+                .open_directory_reader_with(&mut tree, &path, super::query::listing_options())
+                .await,
+        )
     }
 
     /// A listing on member `idx` failed with a connection-lost/expired error: drop
@@ -509,7 +513,10 @@ impl SmbVolume {
                     break;
                 };
                 let runtime = self.inner.host().runtime();
-                let opened = match tree.open_directory_reader(conn, &smb_path).await {
+                let opened = match tree
+                    .open_directory_reader_with(conn, &smb_path, super::query::listing_options())
+                    .await
+                {
                     // Behind a DFS link: through this member's own client, so
                     // the walk stays off the main session (`dfs_links.rs`).
                     Err(e) if is_behind_dfs_link(&e) => match pool.open_through_link(idx, &smb_path).await {
@@ -530,7 +537,7 @@ impl SmbVolume {
                     Err(e) => Err(ListingStop::Smb(e)),
                 };
                 match listed {
-                    Ok(listing) => return Ok(listing.into_entries()),
+                    Ok(listing) => return Ok(listing.rows),
                     Err(ListingStop::Cancelled) => {
                         return Err(VolumeError::Cancelled("Listing cancelled".into()));
                     }

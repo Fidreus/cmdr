@@ -14,7 +14,7 @@ use super::paths::smb_file_name;
 use super::session::SessionLease;
 use super::{SmbVolume, slow_calls};
 use cmdr_fs::app_path::AppPath;
-use cmdr_fs::entry::FileEntry;
+use cmdr_fs::entry::{FileEntry, ListedNode};
 use cmdr_fs::log_private::LogPrivate;
 use cmdr_fs::volume::{EntryKind, ListingProgress, Presence, SpaceInfo, VolumeError};
 use log::{debug, trace};
@@ -43,20 +43,22 @@ pub(super) enum ListingStop {
     Cancelled,
 }
 
-/// A folder's rows, each with the node id (index number) the server gave it, and
-/// the folder's own id from its `.` row. The ids are `None` unless the listing
-/// asked for them (`ListOptions::index_numbers`) and the server sent them; a
-/// walk's loop guard reads them (`cmdr_fs::volume::descent`).
+/// A folder's rows, each carrying the index number the server gave it
+/// (`FileEntry::node_id`), and the folder's own number from its `.` row. Every
+/// listing asks for them ([`listing_options`]); they're `None` where the server
+/// won't send them. A walk's loop guard reads them (`cmdr_fs::volume::descent`).
 #[derive(Default)]
 pub(super) struct NodeListing {
     pub(super) own_node: Option<u64>,
-    pub(super) rows: Vec<(FileEntry, Option<u64>)>,
+    pub(super) rows: Vec<FileEntry>,
 }
 
-impl NodeListing {
-    pub(super) fn into_entries(self) -> Vec<FileEntry> {
-        self.rows.into_iter().map(|(entry, _)| entry).collect()
-    }
+/// How every listing on this backend asks: with each row's index number, which
+/// costs no round trip (10 bytes more per row), so a walk's loop guard reads the
+/// node off the row (`FileEntry::node_id`). A server that doesn't know the class
+/// is listed the default way, smb2 remembering per connection.
+pub(super) fn listing_options() -> ListOptions {
+    ListOptions::new().index_numbers(true)
 }
 
 /// Reads an open listing one server batch at a time (smb2's `DirectoryReader`),
@@ -106,14 +108,15 @@ pub(super) async fn read_listing(
                 continue;
             }
             sidecars.note_name(&raw.name);
-            let entry = directory_entry_to_file_entry(raw, display_path);
+            let mut entry = directory_entry_to_file_entry(raw, display_path);
+            entry.node_id = raw.index_number.map(ListedNode::InFolder);
             if entry.is_directory {
                 tally.dirs += 1;
             } else {
                 tally.files += 1;
                 tally.bytes += entry.size.unwrap_or(0);
             }
-            listing.rows.push((entry, raw.index_number));
+            listing.rows.push(entry);
         }
         if let Some(on_progress) = on_progress {
             on_progress(tally);
@@ -149,17 +152,15 @@ impl SmbVolume {
         on_progress: Option<&(dyn Fn(ListingProgress) + Sync)>,
         cancel: Option<&CancellationToken>,
     ) -> Result<Vec<FileEntry>, VolumeError> {
-        self.list_smb_listing(smb_path, on_progress, cancel, ListOptions::new())
+        self.list_smb_listing(smb_path, on_progress, cancel)
             .await
-            .map(NodeListing::into_entries)
+            .map(|listing| listing.rows)
     }
 
-    /// [`Self::list_smb_directory`] keeping the node id the server gives each row
-    /// and the folder itself, for a walk's loop guard. Same round trips, 10 bytes
-    /// more per row.
+    /// [`Self::list_smb_directory`] keeping the folder's own node id too (its `.`
+    /// row), for a walk's loop guard.
     pub(super) async fn list_smb_directory_with_nodes(&self, smb_path: &str) -> Result<NodeListing, VolumeError> {
-        self.list_smb_listing(smb_path, None, None, ListOptions::new().index_numbers(true))
-            .await
+        self.list_smb_listing(smb_path, None, None).await
     }
 
     async fn list_smb_listing(
@@ -167,8 +168,8 @@ impl SmbVolume {
         smb_path: &str,
         on_progress: Option<&(dyn Fn(ListingProgress) + Sync)>,
         cancel: Option<&CancellationToken>,
-        options: ListOptions,
     ) -> Result<NodeListing, VolumeError> {
+        let options = listing_options();
         let display_path = self.to_display_path(smb_path);
 
         // TRACE, not DEBUG: this fires per listing for both the live pane and the index

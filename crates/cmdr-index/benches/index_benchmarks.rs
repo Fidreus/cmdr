@@ -189,6 +189,7 @@ fn listing_entry(path: &str) -> FileEntry {
         size: None,
         physical_size: None,
         inode: None,
+        node_id: None,
         modified_at: Some(FIXED_MTIME),
         created_at: None,
         added_at: None,

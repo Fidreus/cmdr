@@ -4,6 +4,7 @@
 //! Every backend's `list_directory` returns these, and they cross the IPC
 //! boundary verbatim, so the shape here is the frontend's contract.
 
+use crate::file_identity::FileId;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::path::Path;
@@ -113,6 +114,30 @@ pub fn get_icon_id(is_dir: bool, is_symlink: bool, name: &str, path: &str) -> St
     "file".to_string()
 }
 
+/// Which node a listed row is, as its listing named it ([`FileEntry::node_id`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ListedNode {
+    /// Device and node both (NFS: the export's `fsid` and the `fileid`).
+    Whole(FileId),
+    /// The node number alone, on the device of the folder that lists it (SMB:
+    /// a listing names each row's index number but not the volume serial). A
+    /// folder that isn't a link sits on its parent's volume: on Samba the serial
+    /// is the share's, and a Windows folder on another volume is a mount point,
+    /// which lists as a link.
+    InFolder(u64),
+}
+
+impl ListedNode {
+    /// The full id, given the id of the folder that listed this row: `None` for
+    /// a bare node number when that folder's id is unknown.
+    pub fn under(self, folder: Option<FileId>) -> Option<FileId> {
+        match self {
+            Self::Whole(id) => Some(id),
+            Self::InFolder(node) => folder.map(|folder| FileId::from_parts(folder.device(), u128::from(node))),
+        }
+    }
+}
+
 /// Represents a file or directory entry with extended metadata.
 ///
 /// Carries `Deserialize` because it nests in the typed `directory-diff` event
@@ -177,6 +202,17 @@ pub struct FileEntry {
     /// hardlinks, so `None` is the safe default — the dedup loop just treats
     /// every entry as a unique inode.
     pub inode: Option<u64>,
+    /// Which node this row is on its server, as the listing named it: what a
+    /// walk's loop guard (`crate::volume::descent`) compares, so a folder link
+    /// back up its own path stops on the first lap without a round trip per
+    /// folder. Filled by the network backends whose listings name nodes (SMB's
+    /// index numbers, NFS's `fsid` + `fileid`); `None` everywhere else.
+    ///
+    /// ❌ Never read it as hardlink dedup: that's `inode`, a different promise.
+    /// For a link the listing marks (`is_symlink`) it names the link itself, ❌
+    /// never the folder it reaches. Backend-internal, so it never crosses IPC.
+    #[serde(skip)]
+    pub node_id: Option<ListedNode>,
     /// Last-modified time, Unix seconds.
     pub modified_at: Option<u64>,
     /// Creation time, Unix seconds. Filled only where the volume's
@@ -280,6 +316,7 @@ impl FileEntry {
             size: None,
             physical_size: None,
             inode: None,
+            node_id: None,
             modified_at: None,
             created_at: None,
             added_at: None,
@@ -437,6 +474,27 @@ mod icon_id_tests {
     fn off_windows_a_program_file_routes_by_its_extension() {
         assert_eq!(get_icon_id(false, false, "tool.exe", "/tmp/tool.exe"), "ext:exe");
         assert_eq!(get_icon_id(false, false, "Docs.lnk", "/tmp/Docs.lnk"), "ext:lnk");
+    }
+}
+
+#[cfg(test)]
+mod listed_node_tests {
+    use super::*;
+
+    #[test]
+    fn a_whole_node_needs_no_folder() {
+        let id = FileId::from_stored(7, 42);
+        assert_eq!(ListedNode::Whole(id).under(None), Some(id));
+    }
+
+    #[test]
+    fn a_bare_node_takes_its_folders_device() {
+        let folder = FileId::from_stored(7, 1);
+        assert_eq!(
+            ListedNode::InFolder(42).under(Some(folder)),
+            Some(FileId::from_stored(7, 42))
+        );
+        assert_eq!(ListedNode::InFolder(42).under(None), None, "no folder, no device");
     }
 }
 
