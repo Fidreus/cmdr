@@ -1,9 +1,10 @@
 /**
  * The MCP `dialog_confirm` on the inline rename editor: Enter with nobody there to ask.
  *
- * So it differs from Enter in what it can't put to a person: the extension question is skipped, and
- * a taken name refuses instead of raising the conflict dialog. It answers with how the save ended,
- * and a refused name leaves the editor open, as a person's would.
+ * So it differs from Enter in what it can't put to a person: an extension change the "ask" policy
+ * would confirm refuses instead of raising the extension dialog (the person's own Enter on the name
+ * left in the editor asks them), and a taken name refuses instead of raising the conflict dialog. It
+ * answers with how the save ended, and a refused name leaves the editor open, as a person's would.
  */
 
 import { tString } from '#lib/intl/messages.svelte.js'
@@ -41,8 +42,12 @@ export function createRenameToolCommit(deps: RenameToolCommitDeps) {
       case 'conflict':
         return { kind: 'refused', reason: tString('fileOperations.validation.conflict', { name: trimmedName }) }
       case 'extension-ask':
-        // The save skips that question, so this can't come back.
-        return { kind: 'refused', reason: 'The extension change needs a person.' }
+        // "Ask" means a person confirms it (ERR-2BWB5: extensions lost with nobody asked).
+        return {
+          kind: 'refused',
+          reason:
+            "Changing the extension needs the person's OK. The name stays in the editor: they can press Enter to confirm it.",
+        }
       case 'still-renaming':
         deps.land(result, target, trimmedName, sessionId)
         return { kind: 'stillRunning' }
@@ -67,7 +72,7 @@ export function createRenameToolCommit(deps: RenameToolCommitDeps) {
     }
     const sessionId = rename.sessionId
     const trimmedName = rename.getTrimmedName()
-    const saving = executeRenameSave(target, trimmedName, deps.extensionPolicy(), true, deps.getVolumeId()).finally(
+    const saving = executeRenameSave(target, trimmedName, deps.extensionPolicy(), false, deps.getVolumeId()).finally(
       () => {
         deps.setPendingCommit(null)
       },

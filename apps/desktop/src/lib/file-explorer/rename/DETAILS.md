@@ -417,8 +417,9 @@ editor believed it was still waiting. Now the start refuses, typed (`data.blocki
 second `rename` tool call gets `data.refusal: "alreadyEditing"` on top.
 
 **How it's answered.** `dialog close rename` is Escape, through `registerDialogClose`. `dialog_confirm rename` is Enter
-with nobody there to ask (`../pane/rename-tool-commit.ts`): the extension question is skipped, a taken name refuses
-rather than raising the conflict dialog, and an invalid or refused name leaves the editor open.
+with nobody there to ask (`../pane/rename-tool-commit.ts`): an extension change the "ask" policy would confirm refuses
+(the name stays in the editor, and the person's own Enter asks them; ERR-2BWB5), a taken name refuses rather than
+raising the conflict dialog, and an invalid or refused name leaves the editor open.
 
 **Decision: synchronous in `rename-state`, not an effect on `active`.** `closeEditor` opens a waiting Move dialog in the
 same tick, and that open passes the gate. `FilePane`'s teardown calls `dispose()`, or a pane that goes with its editor

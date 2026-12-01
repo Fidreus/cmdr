@@ -93,7 +93,7 @@ beforeEach(() => {
 })
 
 describe('a commit from the MCP `dialog_confirm`', () => {
-  it('saves the name it brought, skips the extension question, and answers once it landed', async () => {
+  it('saves the name it brought, under the extension check, and answers once it landed', async () => {
     const { flow, rename } = buildFlow()
     flow.startRename()
 
@@ -101,8 +101,30 @@ describe('a commit from the MCP `dialog_confirm`', () => {
 
     expect(end).toEqual({ kind: 'done' })
     expect(executeRenameSaveSpy.mock.calls[0]?.[1]).toBe('notes.md')
-    expect(executeRenameSaveSpy.mock.calls[0]?.[3]).toBe(true)
+    expect(executeRenameSaveSpy.mock.calls[0]?.[3]).toBeFalsy()
     expect(rename.active).toBe(false)
+  })
+
+  // DATA SAFETY (ERR-2BWB5): "ask" means a person confirms an extension change,
+  // so an agent's commit can't make it alone. The name stays in the editor for
+  // the person's Enter, which puts the question to them.
+  it('refuses an extension change the policy would ask about, editor open with the name and no dialog', async () => {
+    const { flow, rename } = buildFlow()
+    flow.startRename()
+    executeRenameSaveSpy.mockImplementation((_target, name, _policy, skipExtensionCheck) =>
+      Promise.resolve(
+        skipExtensionCheck
+          ? { type: 'success', newName: name }
+          : { type: 'extension-ask', oldExtension: 'txt', newExtension: 'pdf' },
+      ),
+    )
+
+    const end = await flow.commitFromTool('pasted.pdf')
+
+    expect(end.kind).toBe('refused')
+    expect(rename.active).toBe(true)
+    expect(rename.currentName).toBe('pasted.pdf')
+    expect(flow.extensionDialogState).toBeNull()
   })
 
   it('commits what the field holds when it brought no name', async () => {
