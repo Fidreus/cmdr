@@ -71,7 +71,7 @@ func RunCargoDeny(ctx *CheckContext) (CheckResult, error) {
 // cargoDenyVersion is the cargo-deny every run uses. It lives in this file because
 // `.github/workflows/advisories.yml` keys its tool cache on this file's hash, so a bump
 // here reinstalls there too.
-const cargoDenyVersion = "0.19.6"
+const cargoDenyVersion = "0.22.2"
 
 // ensureCargoDeny installs cargo-deny at cargoDenyVersion unless that exact version is
 // already on PATH. Any other version gets replaced: checking only for presence let a dev

@@ -159,7 +159,7 @@ func installExecutable(binary []byte, destination string) error {
 // written against this exact output, and because the contention re-run's profile
 // semantics (a per-test override beating a profile-level `slow-timeout`) were verified
 // against it.
-const NextestVersion = "0.9.136"
+const NextestVersion = "0.9.152"
 
 // EnsureCargoNextest installs `cargo-nextest` at NextestVersion unless that exact version
 // is already on PATH. Any other version gets replaced: a `~/.cargo/bin` that outlives a
