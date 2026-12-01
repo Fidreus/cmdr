@@ -67,7 +67,10 @@ const log = getAppLogger('servers')
 export interface SmbHandOff {
   /** The host the address named, injected as a manual server by `connectToServer`. */
   host: NetworkHost
-  /** The share the address named, when it named one. */
+  /**
+   * The share the address named, when it named one: its first path segment only
+   * (`smb://nas/C$/Users` hands over `C$`), since the share list mounts a share by name.
+   */
   sharePath: string | null
 }
 
@@ -336,7 +339,9 @@ async function attemptAddSmb(
     // refuses, so the places list asks again.
     forgetShareListsOfMachine(result.host)
     if (submission.intent !== 'open') return { kind: 'added', serverId: result.host.id }
-    onSmbHandOff({ host: result.host, sharePath: result.sharePath })
+    // eslint-disable-next-line cmdr/no-raw-path-arithmetic -- the `smb://` address's own path, `/`-separated on every OS
+    const share = result.sharePath?.split('/')[0] ?? ''
+    onSmbHandOff({ host: result.host, sharePath: share === '' ? null : share })
     return { kind: 'handed_off' }
   } catch (e) {
     // ❗ Two answers, and only one can be added anyway: an address that doesn't

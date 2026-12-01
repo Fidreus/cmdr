@@ -394,6 +394,31 @@ describe('add mode', () => {
     await sheet
   })
 
+  it('hands over the share an address named, without the folder inside it', async () => {
+    // A whole `C$/Users` went out as the share's name, which no share list has.
+    ipc.mock('connect_to_server', () => ({ host: { id: 'h1', name: 'testnas' }, sharePath: 'C$/Users/test_user_1' }))
+    const handOffs: unknown[] = []
+    const sheet = openAddServerSheet({
+      onSmbHandOff: (handOff) => {
+        handOffs.push(handOff)
+      },
+      onConnected: () => {},
+    })
+    const request = await parkedRequest()
+
+    await attemptOf(request)({
+      mode: 'add_smb',
+      address: 'smb://testnas/C$/Users/test_user_1',
+      name: '',
+      username: null,
+      intent: 'open',
+    })
+    expect(handOffs).toEqual([{ host: { id: 'h1', name: 'testnas' }, sharePath: 'C$' }])
+
+    closeSignInSheet({ kind: 'handed_off' })
+    await sheet
+  })
+
   it('sends the name and the account typed beside an SMB address', async () => {
     ipc.mock('connect_to_server', () => ({ host: { id: 'h1', name: '192.168.50.20' }, sharePath: null }))
     const sheet = openAddServerSheet({ onSmbHandOff: () => {}, onConnected: () => {} })
