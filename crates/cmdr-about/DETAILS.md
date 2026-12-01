@@ -160,10 +160,9 @@ rows, and the volume note.
 - **`VolumeCaps` is a set of capabilities, not a volume kind.** The host maps each volume kind (and the OS) to one, so a
   new backend changes no rule here. `everything` is a local disk; `identity_only` is a phone and the default for any
   volume whose capabilities aren't mapped yet.
-- **`OsCaps` is apart from `VolumeCaps`** so an OS limit never reads as a volume one: Linux has no Spotlight, no code
-  signing, and no default-app lookup yet (#1186), and its disk still gets no note. The host sets all three on macOS.
-  `download_records` is off on Windows, where Cmdr reads no download record: a row that could only answer `NoRecord`
-  would claim there's none.
+- **`OsCaps` is apart from `VolumeCaps`** so an OS limit never reads as a volume one: Linux has no Spotlight and no code
+  signing, and its disk still gets no note. The host sets all three on macOS. `download_records` is off on Windows,
+  where Cmdr reads no download record: a row that could only answer `NoRecord` would claim there's none.
 - **An online-only file** (`contents_local: false`, a cloud drive evicted it) plans no row that reads its bytes: the
   signature, and for an app or package the bundle and its app data (both open its `Info.plist`). Reading them would
   download it. Its xattrs are metadata and stay.

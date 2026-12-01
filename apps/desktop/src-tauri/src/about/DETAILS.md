@@ -177,7 +177,7 @@ lookup's deadline) a sub-job a worker picks up afterwards skips its work, so a c
 - **Last opened**: `MDItemCopyAttribute` for `kMDItemLastUsedDate` and `kMDItemUseCount`, through
   `cmdr_about::payload::usage_fact`, which reads a date sitting on the last save as `NoRecord` (Spotlight stamps a file
   an app writes; evidence in the crate's DETAILS).
-- **Default app**: `URLForApplicationToOpenURL:`, named through `open_with::read_app_display_name`.
+- **Default app**: `URLForApplicationToOpenURL:`, named through `open_with::read_app_display_name`. Linux: § Linux.
 - **Cmdr's own history**: one read of `operation-log.db` (§ Cmdr's own history).
 
 ## Cmdr's own history
@@ -339,9 +339,18 @@ What the card answers there, verified in the Linux E2E container (`about-this.sp
 
 - **The download record** from `user.xdg.origin.url` / `user.xdg.referrer.url` (`platform/linux.rs`).
 - **No signature row**: `OsCaps::code_signing` is off, so the plan leaves it out (❌ never drawn as "not applicable").
-- **No default-app row**: Cmdr's Linux path only launches through `xdg-open` (`file_system/default_app.rs`) and asks
-  nothing about which app that is, so `OsCaps::default_app` is off. A `xdg-mime query default` lookup would be a
-  subprocess per card under a deadline; not built.
+- **The default app** from the freedesktop MIME database, read as files, ❌ never an `xdg-mime` subprocess
+  (`platform/xdg_mime/`, `crate::platform`): the name's type from shared-mime-info's `globs2` (a name no glob knows is
+  `text/plain` if its first 4 KB read as text), then, per type from most specific to its `subclasses` parents (and
+  `text/plain`), the first runnable `[Default Applications]` app across the `mimeapps.list` files in the mime-apps
+  spec's order (`<desktop>-mimeapps.list` first at each level), else the first runnable association (added, minus
+  removed, then each data folder's `mimeinfo.cache` or `MimeType=` lines). Runnable means `Type=Application`, not
+  `Hidden`, and `TryExec`/`Exec` found on `PATH`, as GIO and `xdg-mime` require. Named by the entry's `Name[xx]` in
+  Cmdr's own UI language (`intl::active_locale`), else `Name`. Nothing found is `NoRecord`. It runs as a local row, so
+  `ROW_BUDGET` bounds it like the macOS lookup. The `[Default Applications]` step is tested against `xdg-mime query
+  default` (xdg-utils 1.2.1, generic desktop) in the `cmdr-rust-linux` image; the walk's other steps follow the spec
+  and GIO where `xdg-mime` differs (it skips parent types and removals). Aliases (`mime/aliases`) and magic sniffing
+  aren't read: a glob tie takes the first line, and a binary file no glob names gets no row answer.
 - **No last-opened or receipt rows**: no Spotlight, no receipts.
 - **The owner's Linux arms**: `~/.config`, `~/.local/share`, `~/.cache` children named after a desktop entry read as
   probably that app's; `~/.var/app/<id>` and `~/snap/<name>` by id.

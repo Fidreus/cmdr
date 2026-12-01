@@ -205,7 +205,7 @@ fn job(kind: FactKind, path: String, probe: &Probe, sources: &Sources, sub_jobs:
             AboutFact::LastOpened((os.last_opened)(&native))
         }),
         FactKind::DefaultApp => Box::new(move || {
-            note_activity("URLForApplicationToOpenURL", "defaultApp");
+            note_activity("look up the default app", "defaultApp");
             AboutFact::DefaultApp((os.default_app)(&native))
         }),
         FactKind::CmdrOperation => {

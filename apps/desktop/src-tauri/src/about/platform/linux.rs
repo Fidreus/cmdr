@@ -1,7 +1,8 @@
 //! Linux: the download record from the `user.xdg.*` xattrs Chromium writes, the
-//! installed apps from the desktop entries, and nothing that needs Spotlight,
-//! code signing, a default-app lookup, or receipts (the plan leaves those rows out
-//! here, so those answers are never asked).
+//! installed apps from the desktop entries, the default app from the freedesktop
+//! MIME database (`crate::platform::xdg_mime`), and nothing that needs Spotlight,
+//! code signing, or receipts (the plan leaves those rows out here, so those answers
+//! are never asked).
 
 use std::ffi::CString;
 use std::path::{Path, PathBuf};
@@ -16,6 +17,11 @@ use cmdr_about::card::OsCaps;
 use cmdr_about::fact::{AboutTarget, Fact, NotApplicableWhy, UnknownWhy};
 use cmdr_about::payload::{AppRef, Signature, Usage};
 use cmdr_about::provenance::{Download, MAX_XATTR_BYTES, xdg_download_fact};
+use cmdr_about::text::ItemText;
+
+use crate::platform::xdg_mime::{
+    DesktopLocale, MAX_DESKTOP_ENTRY_BYTES, XdgEnv, default_handler, desktop_entry_name, looks_like_text,
+};
 
 use super::StatExtras;
 use super::unix::{XattrSyscalls, download_with, errno, executable, hard_links, physical_size};
@@ -27,7 +33,7 @@ pub(crate) fn os_caps() -> OsCaps {
         download_records: true,
         use_history: false,
         code_signing: false,
-        default_app: false,
+        default_app: true,
         install_receipts: false,
     }
 }
@@ -76,8 +82,21 @@ pub(crate) fn last_opened(_path: &Path) -> Fact<Usage> {
     Fact::unknown(UnknownWhy::NoRecord)
 }
 
-pub(crate) fn default_app(_path: &Path) -> Fact<AppRef> {
-    Fact::unknown(UnknownWhy::NoRecord)
+/// The app `xdg-open` hands the file to, read from the files the freedesktop specs
+/// name (no `xdg-mime` subprocess), and named in Cmdr's own language when its desktop
+/// entry carries it. Nothing set for the file's type is `Unknown(NoRecord)`.
+pub(crate) fn default_app(path: &Path) -> Fact<AppRef> {
+    let Some(name) = path.file_name().map(|name| name.to_string_lossy()) else {
+        return Fact::unknown(UnknownWhy::NoRecord);
+    };
+    let locale = DesktopLocale::from_bcp47(&crate::intl::active_locale());
+    match default_handler(&XdgEnv::of_this_process(), &name, || looks_like_text(path), &locale) {
+        Some(handler) => Fact::Known(AppRef {
+            name: ItemText::new(&handler.name),
+            id: Some(ItemText::new(&handler.id)),
+        }),
+        None => Fact::unknown(UnknownWhy::NoRecord),
+    }
 }
 
 pub(crate) fn signature(_path: &Path, _target: AboutTarget, _extension: Option<&str>) -> Fact<Signature> {
@@ -87,9 +106,6 @@ pub(crate) fn signature(_path: &Path, _target: AboutTarget, _extension: Option<&
 /// How long a scan of the desktop entries stands. Linux has no app-change
 /// notification Cmdr listens to, so age alone renews it.
 const APPS_MAX_AGE: Duration = Duration::from_secs(30 * 60);
-
-/// The largest desktop entry read. A real one is a few KB.
-const MAX_DESKTOP_ENTRY_BYTES: u64 = 64 * 1024;
 
 /// The last scan, and when it ran.
 type AppScan = Option<(Instant, Vec<KnownApp>)>;
@@ -169,23 +185,6 @@ fn known_app(id: String, name: Option<String>) -> KnownApp {
     }
 }
 
-/// The unlocalized `Name=` of a desktop entry's `[Desktop Entry]` group.
-pub(crate) fn desktop_entry_name(text: &str) -> Option<String> {
-    let mut in_entry = false;
-    for line in text.lines() {
-        let line = line.trim();
-        if line.starts_with('[') {
-            in_entry = line == "[Desktop Entry]";
-            continue;
-        }
-        if in_entry && let Some(name) = line.strip_prefix("Name=") {
-            let name = name.trim();
-            return (!name.is_empty()).then(|| name.to_string());
-        }
-    }
-    None
-}
-
 /// A flatpak or snap with this id installed on this disk, by its install folder.
 /// A desktop entry is optional for both, so the scan can miss one.
 pub(crate) fn app_with_id(id: &str) -> Option<KnownApp> {
@@ -218,13 +217,6 @@ pub(crate) fn receipts(_path: &str) -> Result<Vec<String>, UnknownWhy> {
 #[cfg(test)]
 mod apps_tests {
     use super::*;
-
-    #[test]
-    fn a_desktop_entry_is_named_by_its_unlocalized_name_in_its_own_group() {
-        let entry = "[Desktop Action new]\nName=New window\n\n[Desktop Entry]\nName[de]=Feuerfuchs\nName=Firefox\n";
-        assert_eq!(desktop_entry_name(entry), Some("Firefox".to_string()));
-        assert_eq!(desktop_entry_name("[Desktop Entry]\nExec=x\n"), None);
-    }
 
     #[test]
     fn a_snaps_entry_answers_to_the_snaps_name() {
