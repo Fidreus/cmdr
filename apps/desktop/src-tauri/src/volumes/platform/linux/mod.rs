@@ -29,7 +29,7 @@ pub(crate) use cmdr_local::linux_mounts::{
     device_is_mounted as has_mount_identity, mount_device_at as mount_identity_at,
 };
 pub(crate) use cmdr_local::space::get_volume_space as live_volume_space;
-pub(crate) use fs_type::get_mount_point;
+pub(crate) use fs_type::{get_mount_point, is_network_fs_type, is_smb_fs_type};
 pub(crate) use ids::volume_id_for_mount;
 pub(crate) use mounts::{mount_rows, registrable_mount_roots};
 pub(crate) use smb::{enrich_from_volume_registry, get_smb_mount_info, parse_gvfs_smb_dirname, smb_mounts};

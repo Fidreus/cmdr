@@ -170,10 +170,8 @@ pub(crate) use imp::{
 };
 
 /// Whether a row's `fs_type` names an SMB share, and whether it names a network filesystem that
-/// can hang. macOS reads `statfs` type names; Windows tags every mapped share with
-/// [`NETWORK_FS_TYPE`]. ❗ Not on Linux yet (`tools/resources/DETAILS.md` § "`cmdr://state` lists
-/// no real volumes on Linux").
-#[cfg(any(target_os = "macos", target_os = "windows"))]
+/// can hang. macOS reads `statfs` type names, Linux `/proc/mounts` ones; Windows tags every
+/// mapped share with [`NETWORK_FS_TYPE`].
 pub(crate) use imp::{is_network_fs_type, is_smb_fs_type};
 
 #[cfg(all(test, target_os = "macos"))]

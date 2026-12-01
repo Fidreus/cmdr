@@ -8,7 +8,7 @@ The Linux arm of the `volumes` seam: location discovery, plus live mount/unmount
 Same filenames as the macOS arm. `mod.rs` holds the orchestrators (`list_locations`, `get_favorites`,
 `get_main_volume`, `resolve_path_volume_fast`) and re-exports what the seam reaches: `mounts.rs`
 (`get_mounted_volumes`, and which `/proc/mounts` rows are user-facing), `fs_type.rs` (trash support,
-`VIRTUAL_FS_TYPES`, `get_mount_point`), `ids.rs` (`volume_id_for_mount` and its `/dev/disk/by-uuid` lookup), `cloud.rs`
+`VIRTUAL_FS_TYPES`, `is_smb_fs_type` / `is_network_fs_type`, `get_mount_point`), `ids.rs` (`volume_id_for_mount` and its `/dev/disk/by-uuid` lookup), `cloud.rs`
 (cloud-sync dirs), `network_mounts.rs` (the GVFS share rows), `smb.rs` (CIFS mount-source and GVFS dirname parsing,
 plus `enrich_from_volume_registry`; keep it in step with the macOS twin, the frontend doesn't branch on platform),
 `watcher.rs` (mount-table and GVFS watchers; diffs known state, registers with `VolumeManager`, emits `volume-mounted` /
