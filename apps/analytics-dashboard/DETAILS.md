@@ -107,6 +107,9 @@ Two cache rules, both because the dashboard and the Worker deploy in parallel an
   one without settings `kind` would leak state flags into preferences.
 - **❌ Never cache a degraded answer from an older Worker** (a 404 read as null, a feature-usage response without
   `until`), or "Not available yet" outlives the Worker deploy.
+- **❌ Never cache a partial answer from a multi-side source** either: `funnel.ts` caches only when the worker, Umami
+  (per-country half included), and Paddle all answered, `funnel-countries.ts` only when Umami and the worker did, or a
+  brief outage of one side shows as "couldn't load" for the whole TTL.
 
 ### The Cloudflare source is shared by both pages
 

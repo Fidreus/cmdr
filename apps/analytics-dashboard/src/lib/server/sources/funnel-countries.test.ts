@@ -105,6 +105,26 @@ describe('fetchFunnelCountriesData', () => {
     expect(result.data.umamiAvailable).toBe(true)
   })
 
+  it("doesn't cache an answer with a side down, so that side comes back on the next load", async () => {
+    const upstreams = stubUpstreams('US')
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string) =>
+        url.includes('/admin/funnel/countries')
+          ? Promise.resolve({ ok: false, status: 503, text: () => Promise.resolve('down') })
+          : upstreams(url),
+      ),
+    )
+    const first = await fetchFunnelCountriesData(env, 7)
+    if (!first.ok) throw new Error(first.error)
+    expect(first.data.workerAvailable).toBe(false)
+
+    stubUpstreams('US')
+    const second = await fetchFunnelCountriesData(env, 7)
+    if (!second.ok) throw new Error(second.error)
+    expect(second.data.workerAvailable).toBe(true)
+  })
+
   it('fills clicks for every country from one events listing', async () => {
     const fetchMock = stubUpstreams('US')
     const result = await fetchFunnelCountriesData(env, 30)
