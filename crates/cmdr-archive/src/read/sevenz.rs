@@ -44,6 +44,12 @@ impl SevenZStore {
         Self { members }
     }
 
+    /// `inner`'s entry index: 7z hands each file with data the next substream
+    /// of its block, in entry order, so the index is the decode order.
+    pub(super) fn stream_position(&self, inner: &str) -> Option<usize> {
+        self.members.get(inner).copied()
+    }
+
     /// The one-pass producer for `wanted` (sanitized path → member), matched to
     /// the entry the tree kept for each path, run on `runtime`'s blocking pool.
     /// Detached: it ends when the consumer drops.

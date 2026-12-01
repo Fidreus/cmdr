@@ -183,6 +183,18 @@ pub(super) async fn drive_transfer_serial(ctx: SerialCopy<'_>) -> SerialOutcome 
     // Several selected FILES of one sequential archive read from one decode
     // pass (each still runs as its own source below); `None` otherwise.
     let batch = super::sequential_batch::SequentialBatch::for_sources(&source_volume, source_paths, &source_hints_arc);
+    // The batched files start in the order the pass decodes them, each in a
+    // batched file's slot (folders keep theirs), so none is one the pass already
+    // went by. Each still reports, journals, and asks its conflict as itself, in
+    // the order it runs. `volume/DETAILS.md` § "One-pass sequential extract".
+    let batch_ordered: Vec<AppPathBuf>;
+    let source_paths = match batch.as_deref() {
+        Some(batch) => {
+            batch_ordered = batch.in_stream_order(source_paths).await;
+            &batch_ordered[..]
+        }
+        None => source_paths,
+    };
 
     let outcome = drive_transfer_serial_async(
         &*events,

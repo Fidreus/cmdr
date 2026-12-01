@@ -178,8 +178,8 @@
       "reason": "the egress line's tests: `every_field_that_leaves_names_its_disclosure_item` must see every fixture card that reaches a key path, so the fixtures sit beside it; splitting the fixtures out would let a new projection field slip past the one test that files it under a consent line"
     },
     "crates/cmdr-archive/src/read/index.rs": {
-      "lines": 849,
-      "reason": "the tree's query surface plus `EntryStore`, the ONE per-format dispatcher, which grows an arm per format (a single compressed file added one). TODO: move the pure tree builder (`build_tree` and its helpers, about 170 lines) into `read/tree.rs` once the RAR branch, which also edits this file, has landed."
+      "lines": 961,
+      "reason": "the tree's query surface plus `EntryStore`, the ONE per-format dispatcher, which grows an arm per format (a single compressed file added one) and a method per question every format answers (`stream_position`, #1584). TODO: move the pure tree builder (`build_tree` and its helpers, about 170 lines) into `read/tree.rs` once the RAR branch, which also edits this file, has landed."
     },
     "crates/cmdr-archive/src/volume.rs": {
       "lines": 930,

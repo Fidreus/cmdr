@@ -71,6 +71,8 @@ mod multiformat_test;
 #[cfg(test)]
 mod sequential_producers_test;
 #[cfg(test)]
+mod stream_position_test;
+#[cfg(test)]
 mod zip_codec_test;
 
 pub(crate) use cab_header::starts_a_cab_header;

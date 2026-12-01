@@ -1225,8 +1225,9 @@ make it so:
 
 **The exception: a solid archive's member order.** `sequential_extract.rs`'s plan pass walks the tree through the same
 sorted merge, so its conflict prompts and folders follow tree order, but its data pass streams members in the archive's
-own order: decoding is one pass, so the stream decides. Each row still claims only its own state. § "One-pass sequential
-extract".
+own order: decoding is one pass, so the stream decides. Each row still claims only its own state. The serial copy's
+batched top-level files (several selected files of one such archive) start in archive order too, among their own slots,
+folders first as ever. § "One-pass sequential extract".
 
 Pinned by `copy_tree_order_tests.rs` (a reversed-listing source: the merge, both drivers, and a cross-volume move).
 
@@ -1361,14 +1362,22 @@ behave differently from a one-file one); only its first open changes. `FileRun::
 the first ask and hands out each one's member stream, letting go of members nobody asked for (a file skipped on a
 conflict is never asked: the archive seeks past it where it can, so a skipped 8 MiB stored RAR entry costs a few
 chunks), and stopping or parking per drained chunk (`Taken::Stopped` ends the file cancelled). The batch only ever makes
-a copy cheaper, ❌ never fails one: a retry or rerun (each path is taken once), a file the stream already passed (the
-driver asked out of archive order), and every file after the extract refused or failed read the usual way, which reports
-their own typed errors. A lone file is its own single decode, and a folder keeps its own pass. Known limit: the driver
-asks in selection order, so a selection whose order differs from the archive's saves less (each file the stream passed
-reads alone; #1584). Pinned by `copy_sequential_batch_tests.rs` (one extract for a folder asking only the planned files,
-one for three selected files and no per-file read, a lone file's per-file read, an unknown-size member read alone) and
-`sequential_batch_tests.rs` (each path once, the passed-by fallback, a cancel during a solid drain stopping within a
-chunk), and `copy_sequential_batch_tests.rs::a_file_skipped_on_a_conflict_is_seeked_past_not_decoded` and
+a copy cheaper, ❌ never fails one: a retry or rerun (each path is taken once), a file the stream already passed (one
+the volume couldn't place, below), and every file after the extract refused or failed read the usual way, which reports
+their own typed errors. A lone file is its own single decode, and a folder keeps its own pass. **The batched files start
+in archive order**: before the serial driver starts, `SequentialBatch::in_stream_order` asks the source volume
+(`Volume::sequential_extract_order`, off the archive's parsed index) and puts the batched files, in that order, into the
+batched files' own slots of the tree-ordered source list. Folders and unbatched files keep their places, so folders
+still come first, and a volume answer that isn't the same set of files keeps the given order. Without it, files whose
+names sort against their archive order (`z.txt` packed before `a.txt`) each read alone. The person sees the honest
+order: each file's conflict prompt, progress row, outcome event, and journal row arrive as that file runs, so they
+follow the archive order among the files. Pinned by
+`copy_sequential_batch_tests.rs::files_selected_against_their_archive_order_decode_once` and
+`::a_skip_still_applies_per_file_in_archive_order` (no per-file read, one extract, a Skip still per file), and by
+`copy_sequential_batch_tests.rs` (one extract for a folder asking only the planned files, one for three selected files
+and no per-file read, a lone file's per-file read, an unknown-size member read alone) and `sequential_batch_tests.rs`
+(each path once, the passed-by fallback, a cancel during a solid drain stopping within a chunk), and
+`copy_sequential_batch_tests.rs::a_file_skipped_on_a_conflict_is_seeked_past_not_decoded` and
 `::a_damaged_member_between_two_selected_files_fails_only_the_file_after_it`.
 
 ## Server-side copy

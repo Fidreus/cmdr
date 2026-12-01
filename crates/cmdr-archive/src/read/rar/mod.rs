@@ -278,6 +278,12 @@ pub(crate) fn fuzz_headers(data: &[u8]) {
 }
 
 impl RarStore {
+    /// `inner`'s entry index, the order its bytes come in the archive (a solid
+    /// stream decodes its entries in this order).
+    pub(super) fn stream_position(&self, inner: &str) -> Option<usize> {
+        self.files.get(inner).copied()
+    }
+
     /// The store over a parse's entries and the tree's path → entry index map.
     pub(super) fn new(parsed: ParsedEntries, files: HashMap<String, usize>) -> Self {
         Self {

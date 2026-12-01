@@ -56,6 +56,12 @@ impl TarStore {
         Self { codec, members }
     }
 
+    /// Where `inner`'s data starts in the (decompressed) stream: the order the
+    /// one-pass producer yields members in.
+    pub(super) fn stream_position(&self, inner: &str) -> Option<u64> {
+        self.members.get(inner).map(|member| member.data_offset)
+    }
+
     /// The one-pass producer for `wanted` (sanitized path → member), each matched
     /// to the member the tree kept for its path by its data offset, run on
     /// `runtime`'s blocking pool. Detached: it ends when the consumer drops.

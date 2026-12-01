@@ -86,6 +86,13 @@ impl Volume for Counting {
         self.extracts.lock_ignore_poison().push(paths.to_vec());
         self.inner.open_sequential_extract(paths)
     }
+
+    fn sequential_extract_order<'a>(
+        &'a self,
+        paths: &'a [AppPathBuf],
+    ) -> Pin<Box<dyn Future<Output = Vec<AppPathBuf>> + Send + 'a>> {
+        self.inner.sequential_extract_order(paths)
+    }
 }
 
 struct Fixture {
@@ -137,8 +144,25 @@ async fn try_copy_out(
     fixture: &Fixture,
     inner: &[&str],
 ) -> (Arc<dyn Volume>, Result<(), super::super::transfer_error::WriteFailure>) {
-    let engine = TestOperations::new();
     let dest: Arc<dyn Volume> = Arc::new(InMemoryVolume::new("dest").with_space_info(10_000_000, 10_000_000));
+    let config = VolumeCopyConfig {
+        progress_interval_ms: 0,
+        ..VolumeCopyConfig::default()
+    };
+    let copied = copy_into(fixture, inner, &dest, &config, Arc::new(CollectorEventSink::new())).await;
+    (dest, copied)
+}
+
+/// Copies `inner` paths of the fixture's archive to `/` on `dest` under
+/// `config`, reporting to `events`.
+async fn copy_into(
+    fixture: &Fixture,
+    inner: &[&str],
+    dest: &Arc<dyn Volume>,
+    config: &VolumeCopyConfig,
+    events: Arc<CollectorEventSink>,
+) -> Result<(), super::super::transfer_error::WriteFailure> {
+    let engine = TestOperations::new();
     // `""` is the archive itself, copied as a folder.
     let sources: Vec<PathBuf> = inner
         .iter()
@@ -147,22 +171,17 @@ async fn try_copy_out(
             rel => fixture.archive.join(rel),
         })
         .collect();
-    let config = VolumeCopyConfig {
-        progress_interval_ms: 0,
-        ..VolumeCopyConfig::default()
-    };
-    let copied = copy_volumes_with_progress(
-        Arc::new(CollectorEventSink::new()),
+    copy_volumes_with_progress(
+        events,
         "seq-batch-op",
         &make_state(&engine),
         Arc::clone(&fixture.source) as Arc<dyn Volume>,
         &crate::testing::app_paths_of(&sources),
-        Arc::clone(&dest),
+        Arc::clone(dest),
         &crate::testing::app_path_of(Path::new("/")),
-        &config,
+        config,
     )
-    .await;
-    (dest, copied)
+    .await
 }
 
 async fn read(dest: &Arc<dyn Volume>, path: &str) -> Vec<u8> {
@@ -211,6 +230,88 @@ async fn several_selected_files_copy_through_one_extract() {
     let extracts = fixture.source.extracts.lock_ignore_poison().clone();
     assert_eq!(extracts.len(), 1, "one decode pass for the three files");
     assert_eq!(extracts[0].len(), 3);
+}
+
+/// A `.tar.gz` whose members run against their name order (`z`, `m`, `a`),
+/// which is the order the driver takes top-level files in.
+fn reversed_fixture() -> Fixture {
+    let (dir, archive) = targz(&[("z.txt", b"zulu"), ("m.txt", b"mike"), ("a.txt", b"alpha")]);
+    fixture_over(dir, archive, ArchiveFormat::Tar(TarCodec::Gzip))
+}
+
+/// Files selected against their archive order still decode in ONE pass: the
+/// driver starts the batched files in archive order, so none is a file the
+/// stream already went by (which would read alone, re-decoding its prefix).
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn files_selected_against_their_archive_order_decode_once() {
+    let fixture = reversed_fixture();
+    let dest = copy_out(&fixture, &["a.txt", "m.txt", "z.txt"]).await;
+    assert_eq!(read(&dest, "/a.txt").await, b"alpha");
+    assert_eq!(read(&dest, "/m.txt").await, b"mike");
+    assert_eq!(read(&dest, "/z.txt").await, b"zulu");
+    assert_eq!(
+        fixture.source.streams.load(Ordering::Relaxed),
+        0,
+        "no file the pass went by read alone"
+    );
+    assert_eq!(fixture.source.extracts.lock_ignore_poison().len(), 1, "one decode pass");
+}
+
+/// The archive-order start keeps each file's own conflict answer: a Skip on the
+/// middle member keeps the user's file, its neighbors land from the one pass,
+/// and each file reports its own outcome, in the order the copy ran them.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_skip_still_applies_per_file_in_archive_order() {
+    use crate::types::{ConflictResolution, SourceItemOutcome};
+    use cmdr_fs::app_path;
+
+    let fixture = reversed_fixture();
+    let dest: Arc<dyn Volume> = Arc::new(InMemoryVolume::new("dest").with_space_info(10_000_000, 10_000_000));
+    dest.create_file(app_path!("/m.txt"), b"keep me")
+        .await
+        .expect("the conflict");
+    let config = VolumeCopyConfig {
+        progress_interval_ms: 0,
+        conflict_resolution: ConflictResolution::Skip,
+        ..VolumeCopyConfig::default()
+    };
+    let events = Arc::new(CollectorEventSink::new());
+    copy_into(
+        &fixture,
+        &["a.txt", "m.txt", "z.txt"],
+        &dest,
+        &config,
+        Arc::clone(&events),
+    )
+    .await
+    .expect("the copy succeeds");
+
+    assert_eq!(read(&dest, "/m.txt").await, b"keep me", "the skip kept the user's file");
+    assert_eq!(read(&dest, "/a.txt").await, b"alpha");
+    assert_eq!(read(&dest, "/z.txt").await, b"zulu");
+    assert_eq!(fixture.source.streams.load(Ordering::Relaxed), 0, "no per-file read");
+    assert_eq!(fixture.source.extracts.lock_ignore_poison().len(), 1, "one decode pass");
+    let outcomes: Vec<(String, SourceItemOutcome)> = events
+        .source_items_done
+        .lock_ignore_poison()
+        .iter()
+        .map(|e| {
+            let name = Path::new(&e.source_path).file_name().expect("a name");
+            (name.to_string_lossy().into_owned(), e.outcome)
+        })
+        .collect();
+    let done_names: Vec<&str> = outcomes
+        .iter()
+        .filter(|(_, o)| matches!(o, SourceItemOutcome::Done))
+        .map(|(n, _)| n.as_str())
+        .collect();
+    assert_eq!(done_names, ["z.txt", "a.txt"], "landed in archive order: {outcomes:?}");
+    assert!(
+        outcomes
+            .iter()
+            .any(|(n, o)| n == "m.txt" && matches!(o, SourceItemOutcome::Skipped)),
+        "m.txt reports its own skip: {outcomes:?}"
+    );
 }
 
 /// One selected file is its own single decode: it keeps the per-file pipe.

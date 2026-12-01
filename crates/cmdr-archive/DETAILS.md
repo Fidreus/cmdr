@@ -157,6 +157,12 @@ copy-engine dispatch (create dirs from the tree, then a single decode pass for t
 are random-access and keep the per-entry path. So does a single compressed file: it holds one file, whose per-entry read
 already is the one decode (`extraction_is_sequential` answers `false`).
 
+**The volume tells the copy which order the pass yields files in.** `Volume::sequential_extract_order` sorts paths by
+`ArchiveIndex::stream_position`, read off the parsed index with no I/O: a tar member's decompressed data offset, a 7z or
+RAR entry's index, a cab file's (folder, offset). Each is the order that format's one-pass producer sends members in,
+pinned per format by `src/read/stream_position_test.rs`. The copy starts several selected files in that order, so it
+never asks for one the pass already went by. A zip, LZH, or single compressed file has no position.
+
 **A read of unknown length is honest about it, a copy's as much as a view's.** For a single compressed file whose format
 records no size (a `.gz`), and a RAR entry whose header says its size is unknown (`src/read/rar/DETAILS.md` § "What
 reads today"), every read stream declares `StreamLength::Unknown` and answers `VolumeReadStream::stored_progress` (how

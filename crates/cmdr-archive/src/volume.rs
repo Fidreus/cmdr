@@ -624,6 +624,26 @@ impl Volume for ArchiveVolume {
         })
     }
 
+    /// The files in the order their bytes come in the archive's decode, off the
+    /// parsed index (cached by the copy's scan). An index that can't be read now
+    /// leaves the order as given: the one-pass open then fails the same way, and
+    /// each file reads alone.
+    fn sequential_extract_order<'a>(
+        &'a self,
+        paths: &'a [AppPathBuf],
+    ) -> Pin<Box<dyn Future<Output = Vec<AppPathBuf>> + Send + 'a>> {
+        Box::pin(async move {
+            let mut ordered = paths.to_vec();
+            if let Ok(index) = self.index().await {
+                ordered.sort_by_cached_key(|path| {
+                    let position = index.stream_position(&self.inner_path(path));
+                    (position.is_none(), position)
+                });
+            }
+            ordered
+        })
+    }
+
     /// A folder's xattrs, from its `__MACOSX` sidecar (read now, one entry read)
     /// or its tar pax records (held since the parse). A folder with neither
     /// costs no byte source and no read.
