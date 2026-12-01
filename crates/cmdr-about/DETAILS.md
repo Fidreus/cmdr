@@ -127,6 +127,10 @@ document or e-book is a zip; `m4a` is an MP4; a `.js` may start with an interpre
 `.so` may be Mach-O). So a `.txt`, `.md`, `.json`, or source file whose bytes are text `Matches` (the Kind row reads
 "Text, as its name says"), and a `.jpg` full of text is a `Mismatch`.
 
+- **Every suffix Cmdr browses claims an archive** (`claimed_kind`, `.lzh`, `.cbr`, `.tbr`, `.Z`, and the rest; an office
+  document may claim a document). `every_browsable_archive_suffix_claims_an_archive` parses `cmdr-fs`'s
+  `format_for_name` table from source, so a newly browsable suffix fails here until it's claimed.
+
 - **Where Cmdr reads no bytes** (a share, a phone, an archive's entry, git's history, an online-only file, a read the OS
   refused), `RealType::by_name` gives the extension's claim with `sniffed: Unknown(why)` and `CantTell`, and the card
   words it as a claim ("Zip archive, as its name says"); a read that matched says it looked ("Image, checked against its

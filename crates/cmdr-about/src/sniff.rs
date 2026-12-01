@@ -198,8 +198,11 @@ pub(crate) fn claimed_kind(extension: &str) -> Option<SniffedKind> {
         "exe" | "dll" | "msi" => SniffedKind::WindowsProgram,
         "class" | "wasm" | "dex" => SniffedKind::OtherCode,
         "sh" | "bash" | "zsh" | "command" => SniffedKind::Script,
-        "zip" | "tar" | "gz" | "tgz" | "bz2" | "xz" | "7z" | "rar" | "zst" | "lz4" | "cab" | "deb" | "rpm" | "jar"
-        | "apk" | "ipa" | "war" | "cpio" => SniffedKind::Archive,
+        // Every suffix `cmdr-fs`'s `format_for_name` browses (a test holds the two
+        // together), plus formats Cmdr knows but doesn't open.
+        "zip" | "tar" | "gz" | "tgz" | "bz2" | "tbz2" | "tbz" | "xz" | "txz" | "7z" | "rar" | "zst" | "tzst"
+        | "lz4" | "tlz4" | "br" | "tbr" | "z" | "tz" | "lzh" | "lha" | "cab" | "cbr" | "cb7" | "cbt" | "cbz"
+        | "deb" | "rpm" | "jar" | "apk" | "ipa" | "war" | "cpio" => SniffedKind::Archive,
         "pdf" => SniffedKind::Pdf,
         "jpg" | "jpeg" | "png" | "gif" | "webp" | "heic" | "heif" | "avif" | "bmp" | "tif" | "tiff" | "ico" | "psd"
         | "jxl" | "cr2" => SniffedKind::Image,
@@ -487,5 +490,37 @@ mod tests {
         assert!(claims_a_kind(Some("JPG")));
         assert!(!claims_a_kind(Some("xyz")));
         assert!(!claims_a_kind(None));
+    }
+
+    /// Every suffix Cmdr browses as an archive (`cmdr-fs`'s `format_for_name` table)
+    /// claims an archive here too, read from that table's source so the two can't
+    /// drift. A document container (`.docx`, `.jar`, ...) may claim a document instead.
+    #[test]
+    fn every_browsable_archive_suffix_claims_an_archive() {
+        let source = include_str!("../../cmdr-fs/src/archive_format.rs");
+        let start = source.find("const SUFFIXES").expect("the `SUFFIXES` table");
+        let table = &source[start..start + source[start..].find("];").expect("the table's end")];
+        let mut checked = 0;
+        for line in table.lines().map(str::trim) {
+            let Some(rest) = line.strip_prefix("(\".") else {
+                continue;
+            };
+            let (suffix, format) = rest.split_once('"').expect("a quoted suffix");
+            let extension = suffix.rsplit('.').next().expect("an extension");
+            let claim = claimed_kind(extension);
+            if format.contains("Ooxml") {
+                assert!(
+                    matches!(claim, Some(SniffedKind::Archive | SniffedKind::Document)),
+                    "the browsable .{suffix} claimed {claim:?}"
+                );
+            } else {
+                assert_eq!(claim, Some(SniffedKind::Archive), ".{suffix}");
+            }
+            checked += 1;
+        }
+        assert!(
+            checked > 30,
+            "the table parsed to too few entries ({checked}); its shape changed"
+        );
     }
 }
