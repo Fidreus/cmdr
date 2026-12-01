@@ -149,6 +149,7 @@ describe('filter and watcher row-space ordering', () => {
           hidden = value
         },
         bumpSoftRefreshTick: vi.fn(),
+        syncMcp: vi.fn(),
         scheduleColumnWidthRefetch: vi.fn(),
         fetchEntryUnderCursor: vi.fn(),
         fetchListingStats: vi.fn(),

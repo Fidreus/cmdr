@@ -119,6 +119,11 @@ export interface ListingDiffSyncDeps {
   /** Installs the column a re-read re-sorted the rows into, with the batch that lands them. */
   setEffectiveSortBy: (column: SortColumn) => void
   bumpSoftRefreshTick: () => void
+  /**
+   * Re-pushes the pane's MCP mirror (`pane-mcp-sync`). Rides the listing refresh throttle,
+   * so a streaming listing pushes at most as often as the visible rows refetch.
+   */
+  syncMcp: () => void
   scheduleColumnWidthRefetch: () => void
   fetchEntryUnderCursor: () => void
   fetchListingStats: () => void
@@ -157,6 +162,9 @@ export function initListingDiffSync(deps: ListingDiffSyncDeps): void {
       deps.bumpSoftRefreshTick()
       deps.scheduleColumnWidthRefetch()
       deps.fetchListingStats()
+      // The MCP rows too, for the same reason as the tick: a rename or a size change keeps the
+      // count, and nothing else re-pushes the mirror then (#1343).
+      deps.syncMcp()
     }, INDEX_LISTING_UPDATE_MIN_INTERVAL_MS)
 
     let scrollCursor = false

@@ -2060,6 +2060,7 @@
         bumpSoftRefreshTick: () => {
             softRefreshTick++
         },
+        syncMcp: () => { debouncedSyncMcp.call() },
         scheduleColumnWidthRefetch,
         fetchEntryUnderCursor: () => void selectionInfo.fetchEntry(),
         fetchListingStats: () => void selectionInfo.fetchStats(),

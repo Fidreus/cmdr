@@ -27,17 +27,21 @@ carry live here:
 - **`listing-diff-sync.svelte.ts` runs the `directory-diff` handler at two rates.** Cursor/selection reconciliation
   fires IMMEDIATELY (it has to stay exact; it also follows `move`d rows by identity, see `../DETAILS.md` § Operation
   lifecycle), as does the event's snapshot `totalCount`, while the visible-listing refetch (soft-refresh tick, stats,
-  brief column widths) is coalesced by a leading + trailing `createThrottle` at `INDEX_LISTING_UPDATE_MIN_INTERVAL_MS`
-  (250 ms, ≤4/sec). Under heavy churn the backend `diff_emitter` only collapses to ~50 ms (~20/sec), and each
-  unthrottled refetch re-renders the range into fresh WebKit compositor surfaces (1+ GB GPU under a storm), so the
-  throttle is the demand-side cap. The index-SIZE path (`listing-index-sizes-changed` → `FilePane.applyIndexSizes`) is a
-  separate source, paced by the backend (`src-tauri/src/listing_index_sizes/`: only rows whose shown values moved, at
-  most one per listing per 2 s, none while the window is hidden), and applied with no IPC but the status-bar totals.
+  brief column widths, and the MCP mirror push) is coalesced by a leading + trailing `createThrottle` at
+  `INDEX_LISTING_UPDATE_MIN_INTERVAL_MS` (250 ms, ≤4/sec). Under heavy churn the backend `diff_emitter` only collapses
+  to ~50 ms (~20/sec), and each unthrottled refetch re-renders the range into fresh WebKit compositor surfaces (1+ GB
+  GPU under a storm), so the throttle is the demand-side cap. The index-SIZE path (`listing-index-sizes-changed` →
+  `FilePane.applyIndexSizes`) is a separate source, paced by the backend (`src-tauri/src/listing_index_sizes/`: only
+  rows whose shown values moved, at most one per listing per 2 s, none while the window is hidden), and applied with no
+  IPC but the status-bar totals.
 - **`git-browser-sync.svelte.ts::cleanup()` has to drop the SETTING listeners too**, not just the repo subscription, or
   they leak per pane.
 - **Two independent MCP mirrors, so a change to one doesn't cover the other**: `pane-mcp-sync.svelte.ts` mirrors pane
   state for every kind whose caps say `syncsToMcp` (all of them today, the Servers list and a search snapshot included),
-  while `tab-mcp-sync.svelte.ts` debounce-mirrors each pane's tab structure via `updatePaneTabs`.
+  while `tab-mcp-sync.svelte.ts` debounce-mirrors each pane's tab structure via `updatePaneTabs`. ❌ Don't drop the pane
+  push from the diff throttle: a rename or size change keeps the row count and the visible range, so nothing else
+  re-pushes, and `cmdr://state` kept the old names until the count moved (#1343). Pinned in
+  `listing-row-safety.svelte.test.ts`.
 - **Two drags, two controllers, and they never meet**: `drag-drop-controller.svelte.ts` is the native FILE drag (Tauri's
   drop events), while a TAB drag is `../tabs/tab-drag-controller.svelte.ts` on plain pointer events. `DualPaneExplorer`
   creates both, hands each `TabBar` its `forPane()` face, and mounts `TabDragOverlay`; a tab drop lands in

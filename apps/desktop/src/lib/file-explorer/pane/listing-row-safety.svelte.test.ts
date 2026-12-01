@@ -1,6 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { flushSync } from 'svelte'
-import { initListingDiffSync, type ListingDiffSyncDeps } from './listing-diff-sync.svelte'
+import {
+  INDEX_LISTING_UPDATE_MIN_INTERVAL_MS,
+  initListingDiffSync,
+  type ListingDiffSyncDeps,
+} from './listing-diff-sync.svelte'
 import { createPaneRowState } from './pane-row-state'
 import type { DirectoryDiff, SortColumn } from '../types'
 
@@ -77,12 +81,20 @@ function harness(input: { initialized?: boolean; pendingRename?: string; operati
     scheduleColumnWidthRefetch: vi.fn(),
     fetchEntryUnderCursor: vi.fn(),
     fetchListingStats: vi.fn(),
+    syncMcp: vi.fn(),
   } as unknown as ListingDiffSyncDeps
   dispose = $effect.root(() => {
     initListingDiffSync(deps)
   })
   flushSync()
-  return { rows, renameFlow, selected: () => selected, cursor: () => cursor, effectiveSortBy: () => effectiveSortBy }
+  return {
+    rows,
+    renameFlow,
+    selected: () => selected,
+    cursor: () => cursor,
+    effectiveSortBy: () => effectiveSortBy,
+    syncMcp: deps.syncMcp as ReturnType<typeof vi.fn>,
+  }
 }
 
 function removal(fromSequence: number, sequence: number, totalCount: number): DirectoryDiff {
@@ -214,5 +226,38 @@ describe('applied listing rows', () => {
       expect(pane.rows.isReady()).toBe(true)
     })
     expect(pane.selected()).toEqual([1])
+  })
+})
+
+function modification(fromSequence: number, sequence: number, totalCount: number): DirectoryDiff {
+  const changes = [{ type: 'modify' as const, index: 0, entry: { name: 'renamed.txt', path: '/renamed.txt' } }]
+  return {
+    listingId: 'L',
+    batches: [{ fromSequence, sequence, totalCount, changes, effectiveSortBy: null }],
+  } as unknown as DirectoryDiff
+}
+
+describe('the MCP mirror follows every applied batch', () => {
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  // Regression (#1343): a rename or size change keeps the count, so nothing else re-pushed,
+  // and `cmdr://state` kept the old names until the count moved.
+  it('pushes the rows after a batch that keeps the row count', () => {
+    const pane = harness()
+    emit(modification(0, 1, 3))
+    expect(pane.syncMcp).toHaveBeenCalledTimes(1)
+  })
+
+  it('coalesces a streaming burst into the listing refresh throttle', () => {
+    vi.useFakeTimers()
+    const pane = harness()
+    for (let sequence = 1; sequence <= 20; sequence++) emit(modification(sequence - 1, sequence, 3))
+    // Leading edge only while the burst is inside one throttle window.
+    expect(pane.syncMcp).toHaveBeenCalledTimes(1)
+    vi.advanceTimersByTime(INDEX_LISTING_UPDATE_MIN_INTERVAL_MS)
+    // And one trailing push carries the burst's final rows.
+    expect(pane.syncMcp).toHaveBeenCalledTimes(2)
   })
 })
