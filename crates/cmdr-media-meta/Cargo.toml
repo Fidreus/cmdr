@@ -23,7 +23,7 @@ testing = []
 cmdr-fs = { path = "../cmdr-fs" }
 # `MediaFacts::taken` is a local wall-clock `civil::DateTime` (no zone attached),
 # as the mask's other dates are.
-jiff = "0.2.43"
+jiff = "1.0.3"
 # EXIF from JPEG, TIFF, HEIF, PNG, WebP, and TIFF-based RAW. Declared under its lib
 # name `exif` (the package is `kamadak-exif`), the same version the app pins.
 exif = { package = "kamadak-exif", version = "0.6.2" }

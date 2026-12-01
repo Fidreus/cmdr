@@ -363,7 +363,6 @@ pub(super) fn to_iso8601(time: std::time::SystemTime) -> String {
 
 /// The inverse, for a timestamp already on disk. `None` for a value that isn't ISO 8601, which
 /// callers treat as "can't place this crash in time" rather than as an error.
-#[expect(clippy::unnecessary_fallible_conversions, reason = "fallible from jiff 1.0")]
 pub(super) fn parse_timestamp(timestamp: &str) -> Option<std::time::SystemTime> {
     std::time::SystemTime::try_from(timestamps::parse_rfc3339(timestamp)?).ok()
 }

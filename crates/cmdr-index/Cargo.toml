@@ -67,7 +67,7 @@ tokio-util = { version = "0.7.18" }
 # `Stream` combinators for the watcher event loops and the network scanner.
 futures-util = "0.3"
 # Wall-clock stamps on phase records and churn windows.
-jiff = "0.2.43"
+jiff = "1.0.3"
 # Standard-location resolution for the reconciler's probe and cache paths.
 dirs = "7"
 # `f16` for the media index's on-disk + resident image embeddings (half the bytes

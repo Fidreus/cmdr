@@ -856,7 +856,6 @@ fn stamp_and_read_back(utc: (i16, i8, i8, i8, i8, i8), offset_hours: i8) -> Stam
     let (year, month, day, hour, minute, second) = utc;
     let wall = DateTime::new(year, month, day, hour, minute, second, 0).expect("a real time");
     let instant = jiff::tz::Offset::UTC.to_timestamp(wall).expect("a real instant");
-    #[expect(clippy::unnecessary_fallible_conversions, reason = "fallible from jiff 1.0")]
     let modified = std::time::SystemTime::try_from(instant).expect("a SystemTime holds it");
     stamp_instant_and_read_back(modified, offset_hours)
 }

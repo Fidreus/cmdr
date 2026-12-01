@@ -1459,7 +1459,7 @@ dependencies = [
  "getrandom 0.4.3",
  "icns",
  "image",
- "jiff 0.2.46",
+ "jiff 1.0.3",
  "kamadak-exif",
  "keyring-core",
  "libc",
@@ -1583,7 +1583,7 @@ dependencies = [
  "crc32fast",
  "encoding_rs",
  "flate2",
- "jiff 0.2.46",
+ "jiff 1.0.3",
  "log",
  "lz4rip",
  "lzma-rust2 0.26.0",
@@ -1719,7 +1719,7 @@ dependencies = [
  "futures-util",
  "half",
  "instant-clip-tokenizer",
- "jiff 0.2.46",
+ "jiff 1.0.3",
  "libc",
  "log",
  "notify",
@@ -1781,7 +1781,7 @@ dependencies = [
  "cmdr-search",
  "cmdr-viewer",
  "futures-util",
- "jiff 0.2.46",
+ "jiff 1.0.3",
  "js-sys",
  "log",
  "rusqlite",
@@ -1815,7 +1815,7 @@ name = "cmdr-media-meta"
 version = "0.0.0"
 dependencies = [
  "cmdr-fs",
- "jiff 0.2.46",
+ "jiff 1.0.3",
  "kamadak-exif",
  "lofty",
  "log",
@@ -1843,7 +1843,7 @@ dependencies = [
  "cmdr-fs",
  "cmdr-mtp",
  "futures-util",
- "jiff 0.2.46",
+ "jiff 1.0.3",
  "log",
  "mtp-rs",
  "serde",
@@ -1865,7 +1865,7 @@ dependencies = [
  "cmdr-operations",
  "cmdr-recents",
  "futures-util",
- "jiff 0.2.46",
+ "jiff 1.0.3",
  "libc",
  "log",
  "regex",
@@ -1926,7 +1926,7 @@ dependencies = [
  "dirs 7.0.0",
  "flate2",
  "futures-util",
- "jiff 0.2.46",
+ "jiff 1.0.3",
  "libc",
  "log",
  "objc2 0.6.5",
@@ -2586,7 +2586,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d045de693cb712d0b22c6a64be5b953f67b3ce00ab5ad3dd5d8b441886ab8e1a"
 dependencies = [
  "quote",
- "syn 2.0.118",
+ "syn 3.0.10",
 ]
 
 [[package]]
@@ -3412,7 +3412,7 @@ dependencies = [
  "anstream",
  "anstyle",
  "env_filter",
- "jiff 1.0.1",
+ "jiff 1.0.3",
  "log",
 ]
 
@@ -4254,7 +4254,7 @@ dependencies = [
  "gix-error",
  "gix-macros",
  "itoa",
- "jiff 1.0.1",
+ "jiff 1.0.3",
 ]
 
 [[package]]
@@ -5889,28 +5889,28 @@ dependencies = [
  "jiff-core 0.1.8",
  "jiff-static 0.2.46",
  "jiff-tzdb-platform 0.1.3",
+ "log",
+ "portable-atomic",
+ "portable-atomic-util",
+ "serde_core",
+ "windows-link 0.2.1",
+]
+
+[[package]]
+name = "jiff"
+version = "1.0.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "107f2e89536b6818514025f6787b0d94d819e54fe3b40365275fc753de485b3f"
+dependencies = [
+ "jiff-core 1.0.2",
+ "jiff-static 1.0.3",
+ "jiff-tzdb-platform 1.0.0",
  "js-sys",
  "log",
  "portable-atomic",
  "portable-atomic-util",
  "serde_core",
  "wasm-bindgen",
- "windows-link 0.2.1",
-]
-
-[[package]]
-name = "jiff"
-version = "1.0.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ed5d126d72eb017f10b302e73bdeca446bea405ee449af4d9e7866d6b082d83e"
-dependencies = [
- "jiff-core 1.0.1",
- "jiff-static 1.0.1",
- "jiff-tzdb-platform 1.0.0",
- "log",
- "portable-atomic",
- "portable-atomic-util",
- "serde_core",
  "windows-link 0.2.1",
 ]
 
@@ -5925,9 +5925,9 @@ dependencies = [
 
 [[package]]
 name = "jiff-core"
-version = "1.0.1"
+version = "1.0.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b6b46a105a9874634dd96231021526bf24ca04955a5998c59a9c7666e634b7b8"
+checksum = "d44c923edf2bf456a982253f1a9ee1f6e89e421dffd0065d9b9a581da0def58f"
 dependencies = [
  "log",
 ]
@@ -5946,11 +5946,11 @@ dependencies = [
 
 [[package]]
 name = "jiff-static"
-version = "1.0.1"
+version = "1.0.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c0127e9bde3c6130d6169e7d8d68676e4be69c4bf7573c308b6f960a5089c428"
+checksum = "4996f71e569e3a3e32b925c28ef8f0027dc30bb1d594b33eeda409eea185f5c8"
 dependencies = [
- "jiff-core 1.0.1",
+ "jiff-core 1.0.2",
  "proc-macro2",
  "quote",
  "syn 3.0.10",
@@ -9334,7 +9334,7 @@ dependencies = [
  "http-body",
  "http-body-util",
  "indexmap 2.14.0",
- "jiff 1.0.1",
+ "jiff 1.0.3",
  "libc",
  "pastey 0.2.3",
  "percent-encoding",
@@ -11886,7 +11886,7 @@ version = "5.4.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7363f9516b65bd2e855f4e6c3338b1a98efc2773c25349c958908897e1170ded"
 dependencies = [
- "jiff 1.0.1",
+ "jiff 1.0.3",
  "libc",
  "log",
  "objc2 0.6.5",
