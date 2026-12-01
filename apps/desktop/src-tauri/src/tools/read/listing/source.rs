@@ -18,6 +18,9 @@ pub enum ListSource {
     /// One readdir of the connected volume, just now: its index has no row here
     /// (or it has no index at all). `live.rs`.
     Live,
+    /// One read inside an archive, just now, through the pane's archive routing:
+    /// no drive index looks inside an archive. `live.rs`.
+    Archive,
     /// The volume isn't connected: the index its last walk left on disk, read
     /// only, dated by `asOf`.
     OfflineIndex,

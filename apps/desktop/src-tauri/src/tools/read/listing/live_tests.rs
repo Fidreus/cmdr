@@ -12,6 +12,7 @@ use tokio::sync::Notify;
 
 use super::*;
 use crate::test_support::{TestDir, wait_until_async};
+use crate::tools::read::listing::gate::{ScanSkips, gate_local};
 
 /// A place the injected privacy rule guards: any path with this component.
 const GUARDED: &str = "Guarded";
@@ -240,7 +241,7 @@ impl Stuck {
     }
 }
 
-type BoxedRead = std::pin::Pin<Box<dyn Future<Output = Result<Vec<FileEntry>, LiveMiss>> + Send>>;
+type BoxedRead = Pin<Box<dyn Future<Output = Result<Vec<FileEntry>, LiveMiss>> + Send>>;
 
 #[tokio::test]
 async fn a_read_past_its_deadline_is_abandoned_and_holds_its_slot_until_it_returns() {

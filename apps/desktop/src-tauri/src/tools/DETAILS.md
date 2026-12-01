@@ -522,7 +522,7 @@ tool-result JSON the model reads.
   once (§ The location contract), then reads THAT volume's index: its immediate children (`Index::list_children`) plus
   its own recursive size stats (`Index::dir_stats`) and a `Coverage` block naming `source: index`. The result echoes
   `location`. A folder no index lists (an unindexed share, or ground the index hasn't reached) is read live once
-  instead, `source: live` (§ The live source); a resolved volume that isn't connected answers from the index its last
+  instead, `source: live` (`source: archive` inside an archive, § The live source); a resolved volume that isn't connected answers from the index its last
   walk left on disk, `source: offlineIndex` (§ The honesty contract), or `volumeNotConnected` when that index doesn't
   list the folder, and an unplaceable one the resolver's miss. Ordered by `sortBy` (`name` / `size` / `modified`) and paged by `limit` / `offset`;
   `type` narrows to files or folders. **`sortBy: "size"` is the disk-usage answer for ONE folder's children**;
@@ -1289,7 +1289,7 @@ transcript 179, or ground the index hasn't reached), and whose share has no live
 volume's own `indexStatus` beside it, `authoritative: true` unless the cap cut it, and a note that folder sizes need an
 index: folder rows and the folder's own `size` are ABSENT, never the inode's 4 KB or a `0 B`.
 
-- **Gate first, on the target links resolve to.** For a volume whose paths are `std::fs` paths, `gate_local` resolves
+- **Gate first, on the target links resolve to.** For a volume whose paths are `std::fs` paths, `gate_local` (`read/listing/gate.rs`) resolves
   the target one component at a time and checks each place against the Full Disk Access gate BEFORE `lstat` touches it
   (`fda_gate::is_fda_pending_runtime` + `tcc_paths::is_potentially_tcc_restricted`). ❌ Never `std::fs::canonicalize`
   first: it stats a link's target to resolve it, which for a link into `~/Documents` (or the first touch of a network
@@ -1320,13 +1320,21 @@ index: folder rows and the folder's own `size` are ABSENT, never the inode's 4 K
 - **The listing is the pane's open** (`cmdr_listing::entries_as_stored`), so a typed path in another Unicode form (an NFD
   `Testföretag AB` against an NFC share) finds the stored spelling. ❗ Through the volume's plain read, ❌ never its pane
   read: a server's share list (`smb://<server>`) answers from the share cache or `NotConnected`, never a dial (#324).
+- **Inside an archive, the pane's routing serves it.** A path with an archive-named component (`release.zip`,
+  `release.zip/docs`; `archive_boundary_candidate_at`, lexical) first gates the ARCHIVE's own path on its volume, since
+  the resolve then stats and sniffs it, and only then asks the pane's resolve (`live.rs::LiveRoute`, production
+  `VolumeManager::resolve_to_list`). An archive route lists through its `ArchiveVolume` with `coverage.source: archive`
+  (no drive index looks inside one); a name that only looks like an archive (a folder `foo.zip`) resolves plain and is
+  gated and listed whole. A resolve that couldn't decide an archive (`unconfirmed`, its parent hung) answers
+  `unreachable`, ❌ never a plain read off a guess. An archive inside an archive answers `notAFolder` naming #1549.
 
 Its misses ride the same shape as the resolver's (`LocationMissResult::on`, `location` naming the volume):
 `needsDiskAccess` (the FDA question is open, or macOS privacy refused the read; the `detail` says which),
 `unreachable` (past the deadline, another read on the volume still stuck, or the volume dropping mid-read), `notFound`
 (nothing there, a link loop, or a link off the volume, whose `detail` names the volume and path to ask instead),
-`notAFolder` (a file, or an archive inside an archive; each backend words a file read as a folder its own way, macOS
-`ENOTDIR` and Windows a missing path, so `live.rs::names_a_file` asks the volume what is there after a vague failure),
+`notAFolder` (a file, or an archive inside an archive, whose `detail` names #1549; each backend words a file read as a
+folder its own way, macOS `ENOTDIR` and Windows a missing path, so `live.rs::names_a_file` asks the volume what is there
+after a vague failure),
 `excluded` (names the folder the index skips), `permissionDenied`
 (the folder's own permissions: Full Disk Access won't help), and `cancelled`.
 

@@ -58,12 +58,13 @@ use crate::tools::{ToolError, ToolResult};
 use cmdr_index::store::DirStats;
 use cmdr_index::{Freshness, IndexStatusResponse};
 
+mod gate;
 mod live;
 mod readers;
 mod rows;
 mod source;
 
-pub(crate) use live::{GatePolicy, LIVE_READ, LiveAsk, answer_live};
+pub(crate) use live::{GatePolicy, LIVE_READ, LiveAsk, answer_live, pane_route};
 pub(crate) use readers::{LiveDeps, answer_read};
 use rows::qualified_size;
 pub(crate) use rows::{ChildEntry, RowKind, SizeClaim, human_size};
@@ -560,6 +561,7 @@ pub(crate) async fn execute_list_dir_cancellable<R: Runtime>(
             cfg: LIVE_READ,
             policy: GatePolicy::now(),
             volume_for: &volume_for,
+            route: pane_route(),
         },
     )
     .await
@@ -690,3 +692,6 @@ mod tests;
 
 #[cfg(test)]
 mod live_shape_tests;
+
+#[cfg(test)]
+mod live_archive_tests;
