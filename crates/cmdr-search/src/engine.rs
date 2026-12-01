@@ -78,26 +78,12 @@ impl ScopeFilter {
     fn verdict(&self, index: &SearchIndex, entry_idx: usize, memo: &mut AncestorVerdicts) -> ScopeVerdict {
         let (entry_id, entry_parent_id) = (index.id(entry_idx), index.parent_id(entry_idx));
 
-        // Include check: walk ancestors and check if any is in include_ids
-        if let Some(ref ids) = self.include_ids {
-            let mut found = false;
-            let mut current_id = entry_id;
-            loop {
-                if ids.contains(&current_id) {
-                    found = true;
-                    break;
-                }
-                if current_id == ARENA_ROOT_ID || current_id == 0 {
-                    break;
-                }
-                match index.index_of_id(current_id) {
-                    Some(idx) => current_id = index.parent_id(idx),
-                    None => break,
-                }
-            }
-            if !found {
-                return ScopeVerdict::OutsideRoots;
-            }
+        // Include check: the entry itself, then its folder's memoized verdict.
+        if let Some(ref ids) = self.include_ids
+            && !ids.contains(&entry_id)
+            && (Self::is_terminal(entry_id) || !Self::inside_roots_at_or_above(ids, index, entry_parent_id, memo))
+        {
+            return ScopeVerdict::OutsideRoots;
         }
 
         // Exclude check: walk ancestors, check each name against exclusions
@@ -117,6 +103,49 @@ impl ScopeFilter {
         }
 
         ScopeVerdict::Inside
+    }
+
+    /// Where an ancestor walk stops: the root sentinel and the `0` above it.
+    fn is_terminal(id: i64) -> bool {
+        id == ARENA_ROOT_ID || id == 0
+    }
+
+    /// Whether `folder_id` or a folder above it is an include root.
+    ///
+    /// The walk checks a folder before it stops on it, so a root sentinel in `ids`
+    /// counts, and it stops where the chain leaves the arena, so a folder the arena
+    /// doesn't hold still counts when it's a root itself. Memoized like the name
+    /// walk below: every folder it passes shares the answer. Without the memo each
+    /// match paid a binary search per ancestor, so a scoped search cost ~10× the whole
+    /// volume (`engine/tests/scope_bench.rs`, numbers in the crate's `DETAILS.md`).
+    fn inside_roots_at_or_above(
+        ids: &HashSet<i64>,
+        index: &SearchIndex,
+        folder_id: i64,
+        memo: &mut AncestorVerdicts,
+    ) -> bool {
+        memo.walked.clear();
+        let mut current_id = folder_id;
+        let inside = loop {
+            if let Some(&known) = memo.inside_by_folder.get(&current_id) {
+                break known;
+            }
+            memo.walked.push(current_id);
+            if ids.contains(&current_id) {
+                break true;
+            }
+            if Self::is_terminal(current_id) {
+                break false;
+            }
+            match index.index_of_id(current_id) {
+                Some(idx) => current_id = index.parent_id(idx),
+                None => break false,
+            }
+        };
+        for id in memo.walked.drain(..) {
+            memo.inside_by_folder.insert(id, inside);
+        }
+        inside
     }
 
     /// Whether a name rule excludes the folder `folder_id` or any folder above it.
@@ -150,8 +179,9 @@ impl ScopeFilter {
     }
 }
 
-/// One scan chunk's memo of the name-exclusion walk: folder id → whether a name
-/// rule excludes that folder or anything above it.
+/// One scan chunk's memos of the two ancestor walks, by folder id: whether an include
+/// root is that folder or above it, and whether a name rule excludes it or anything
+/// above it.
 ///
 /// Matches cluster in folders, so without it a broad query re-walked (a binary
 /// search per ancestor) and re-judged (a non-ASCII name folds through `String`s)
@@ -160,8 +190,12 @@ impl ScopeFilter {
 /// on the hot path, the exact contention the per-chunk clones exist to avoid.
 #[derive(Default)]
 struct AncestorVerdicts {
+    /// The name-exclusion walk's verdicts.
     by_folder: HashMap<i64, bool>,
-    /// Scratch for the folders one walk passed before it found an answer.
+    /// The include walk's verdicts.
+    inside_by_folder: HashMap<i64, bool>,
+    /// Scratch for the folders one walk passed before it found an answer (either walk;
+    /// each drains it before returning).
     walked: Vec<i64>,
 }
 

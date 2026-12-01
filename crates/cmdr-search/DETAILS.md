@@ -428,6 +428,22 @@ penalty under the system allocator. Evidence and before/after numbers:
   every folder it passed, so each folder is judged once per chunk rather than once per match under it. That halved a
   one-letter query (~300 → ~175 ms on a 5.6 M-row arena). The memo is per chunk, ❌ never shared across workers: a
   shared map is a lock on the hot path.
+- **The include check rides the same memo** (`AncestorVerdicts::inside_by_folder`: folder id → "an include root is this
+  folder or above it"), so a scoped search costs about what the whole volume does. Before it, every match walked its
+  whole parent chain with a binary search per step, ~10× the unscoped cost. `src/engine/tests/scope_bench.rs` (release,
+  M1 Max, synthetic 8 M rows, 2026-12-01), the card's "largest eight files" query: with each folder's files on
+  consecutive ids (a scan's shape) 510–540 → 66–82 ms against 51–56 ms unscoped, a deep six-file folder included; with
+  files dealt round-robin over every folder (no parent repeats within a chunk, the memo's worst case) 640–760 → 230–270
+  ms against ~70 ms. It must answer exactly what the plain walk did: `src/engine/tests/scope_equivalence.rs` pins it per
+  row (orphans, a root the arena lacks, the sentinel, `0`) and per search (scoped == the whole-volume answer cut to the
+  scope's paths, with `/a/b`, `/a/bc`, and `/a/b c` side by side).
+- **Decision: no subtree seek yet.** A search that costs what the FOLDER holds needs to reach its rows without touching
+  the rest, and the arena can't: rows sit in id order, and an id is a rowid handed out in scan order, so a subtree's
+  rows are scattered across the whole range (a parallel scan interleaves folders; a catch-up appends at the end; a moved
+  folder keeps its old id). The shape it would take is a child index: the row positions sorted by `parent_id` (4 bytes a
+  row, ~32 MB on 8 M rows, plus a sort per load), kept in step by `append_created`, walked from the scope's roots and
+  sorted back into arena order so ranking ties hold. That's a resident-memory trade against the arena's byte budget (§
+  The arena row), so it waits for a real need.
 - **`ExcludeRules::excludes_dir_name` folds an ASCII name on the stack** (`with_ascii_folded`), byte-identical to `fold`
   (pinned by `the_ascii_fold_agrees_with_the_general_one`). A non-ASCII or over-long name still takes `fold`'s `String`s
   (~1% of directory names on a real boot volume), now once per folder per chunk thanks to the memo. ❌ Don't make that

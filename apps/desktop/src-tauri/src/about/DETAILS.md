@@ -316,12 +316,13 @@ fast as an empty one, and a container is never opened. Rules in `crates/cmdr-abo
   `updating` from the walked roots. The class asks the parent's listing for project files, once, only for a name that
   needs one.
 - **The two searches run on pool jobs of their own, beside the listing, under `SEARCH_BUDGET` (800 ms) inside the row's
-  1 s**: each scans the whole arena whatever the folder's size. Measured with `apps/desktop/src-tauri/src/search/bench_card.rs` (release build,
-  macOS 27.0.1, a real 8,028,071-row `index-root.db`, 2026-11-13, a loaded machine): the largest files 400–860 ms
-  (home, a projects folder, `~/Library`, `/Applications` alike), the untouched ones 50–100 ms. So on a big drive the
-  digest lands after the 100 ms grace (the card reserves the section's whole height, frontend DETAILS § Layout), and on
-  a busy machine the largest files can say `TimedOut` while the listing stands. A scoped scan that skips rows outside
-  the folder would make it instant; that's a search-engine change, not the card's.
+  1 s**: each scans the whole arena whatever the folder's size, at about the cost of an unscoped search (the include
+  check is memoized per folder: `crates/cmdr-search/DETAILS.md` § Scan cost). Measured with
+  `apps/desktop/src-tauri/src/search/bench_card.rs` (release build, macOS 27.0.1, a real 8,028,071-row `index-root.db`,
+  2026-11-13, a loaded machine) BEFORE that memo: the largest files 400–860 ms (home, a projects folder, `~/Library`,
+  `/Applications` alike), the untouched ones 50–100 ms; a synthetic 8 M-row arena put the memo at ~7× faster for the
+  largest files, so re-run the bench on a real index before tuning `SEARCH_BUDGET`. A search that costs what the folder
+  holds needs a child index on the arena (same `DETAILS.md` section).
 - **Largest files and the untouched share**: a size-sorted search of the folder's files through
   `search::run_if_loaded`, which answers ONLY when the volume's arena is already in memory (a load is seconds and
   hundreds of MB). No arena, or the folder not in it, is `NotIndexed`. System-folder excludes are off, or a

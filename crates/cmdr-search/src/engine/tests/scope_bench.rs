@@ -1,0 +1,128 @@
+//! What a folder-scoped search costs against the whole arena, on a synthetic
+//! 8 M-row one (`testing::build_synthetic_index`): the card's "largest files under
+//! this folder" query (files, size-sorted, eight rows), scoped to the whole volume,
+//! a top-level folder (~1/6 of the rows), and a deep one (a few hundred rows).
+//!
+//! `cargo nextest run --release -p cmdr-search --run-ignored only bench_scoped_search --no-capture`
+
+use std::time::Duration;
+
+use super::*;
+use crate::arena::{ARENA_ROOT_ID, ArenaBuilder};
+use crate::testing::build_synthetic_index;
+use crate::types::PatternType;
+
+/// The same tree shape as `build_synthetic_index` (fanout six, ~1/8 folders), but
+/// each folder's files take consecutive ids, the way a scan writes a listing.
+/// `build_synthetic_index` deals files round-robin over every folder instead, so a
+/// scan chunk there almost never sees one parent twice: the include memo's worst case.
+fn clustered_index(n: usize) -> SearchIndex {
+    let mut arena = ArenaBuilder::with_capacity(n + 1, n * 20);
+    arena.push(ARENA_ROOT_ID, 0, "", true, None, None);
+    let mut dirs: Vec<i64> = Vec::new();
+    let mut level = vec![ARENA_ROOT_ID];
+    let mut next_id = ARENA_ROOT_ID + 1;
+    while dirs.len() < n / 8 {
+        let mut next_level = Vec::new();
+        for &parent in &level {
+            for k in 0..6 {
+                if dirs.len() >= n / 8 {
+                    break;
+                }
+                arena.push(next_id, parent, &format!("dir-{k}-{next_id}"), true, None, Some(1));
+                dirs.push(next_id);
+                next_level.push(next_id);
+                next_id += 1;
+            }
+        }
+        level = next_level;
+    }
+    let per_dir = (n - arena.len()).div_ceil(dirs.len());
+    for &dir in &dirs {
+        for f in 0..per_dir {
+            if arena.len() >= n {
+                break;
+            }
+            let size = (next_id as u64 * 7_919) % 50_000_000;
+            arena.push(next_id, dir, &format!("file-{f}.txt"), false, Some(size), Some(1));
+            next_id += 1;
+        }
+    }
+    arena.finish(1)
+}
+
+fn largest_files(limit: u32) -> SearchQuery {
+    SearchQuery {
+        name_pattern: None,
+        pattern_type: PatternType::Glob,
+        min_size: None,
+        max_size: None,
+        modified_after: None,
+        modified_before: None,
+        is_directory: Some(false),
+        include_paths: None,
+        exclude_dir_names: None,
+        include_path_ids: None,
+        count_only: false,
+        limit,
+        case_sensitive: None,
+        exclude_system_dirs: Some(false),
+        sort_by: Some(SearchSort::Size),
+    }
+}
+
+#[test]
+#[ignore = "benchmark; run in release"]
+#[allow(
+    clippy::print_stderr,
+    reason = "an ignored measurement harness prints its table for `--no-capture`"
+)]
+fn bench_scoped_search() {
+    let rows: usize = std::env::var("CMDR_SCOPE_BENCH_ROWS")
+        .ok()
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(8_000_000);
+    let weights = ImportanceWeights::empty();
+    let ctx = SearchContext::for_test(&weights);
+    for (shape, index) in [
+        ("round-robin files", build_synthetic_index(rows)),
+        ("clustered files", clustered_index(rows)),
+    ] {
+        bench_one(shape, &index, &ctx);
+    }
+}
+
+#[allow(
+    clippy::print_stderr,
+    reason = "an ignored measurement harness prints its table for `--no-capture`"
+)]
+fn bench_one(shape: &str, index: &SearchIndex, ctx: &SearchContext<'_>) {
+    // Id 2 is the first top-level folder; the last folder pushed sits at the deepest level.
+    let deep = (0..index.len())
+        .filter(|&i| index.is_directory(i))
+        .map(|i| index.id(i))
+        .next_back()
+        .expect("a folder");
+    let query = largest_files(8);
+    eprintln!("\n  {shape}, {} rows, best and median of 7", index.len());
+    for (label, scope) in [
+        ("whole volume", ResolvedScope::Whole),
+        ("top-level folder", ResolvedScope::Ids(vec![2])),
+        ("deep folder", ResolvedScope::Ids(vec![deep])),
+    ] {
+        let mut runs: Vec<Duration> = Vec::new();
+        let mut total = 0;
+        for _ in 0..7 {
+            let started = cmdr_fs::rt::now();
+            total = search_ranked(index, &query, &scope, ctx, "", None)
+                .expect("search")
+                .total_count;
+            runs.push(cmdr_fs::rt::since(started));
+        }
+        runs.sort_unstable();
+        eprintln!(
+            "  {label:<18} {total:>10} files  min {:>9.2?}  median {:>9.2?}",
+            runs[0], runs[3]
+        );
+    }
+}

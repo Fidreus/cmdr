@@ -11,6 +11,8 @@ mod filters;
 mod matching;
 mod reconstruction;
 mod scope;
+mod scope_bench;
+mod scope_equivalence;
 
 // ── Helper: build a small in-memory index ────────────────────────
 
