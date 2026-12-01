@@ -5,7 +5,8 @@
 //! deep one (six files). Also times finishing the arena (`ArenaBuilder::finish`), the
 //! load's in-memory step.
 //!
-//! `cargo nextest run --release -p cmdr-search --run-ignored only bench_scoped_search --no-capture`
+//! `cargo test --release -p cmdr-search --lib bench_scoped_search -- --ignored --nocapture` (nextest's
+//! 8 s cap stops it: it builds two 8 M-row arenas and finishes each three more times).
 
 use std::time::Duration;
 
@@ -109,12 +110,6 @@ fn bench_one(shape: &str, index: &SearchIndex, ctx: &SearchContext<'_>) {
     let medium = medium_folder(index, ctx);
     eprintln!("\n  {shape}, {} rows, best and median of 7", index.len());
     eprintln!("  finishing the arena  {:>9.2?}", finish_time(index));
-    for root in [2, medium] {
-        let set = HashSet::from([root]);
-        let started = cmdr_fs::rt::now();
-        let n = index.subtree_rows(&set).len();
-        eprintln!("  TMP seek {root}: {n} rows in {:?}", cmdr_fs::rt::since(started));
-    }
     for (label, scope) in [
         ("whole volume", ResolvedScope::Whole),
         ("huge folder", ResolvedScope::Ids(vec![2])),

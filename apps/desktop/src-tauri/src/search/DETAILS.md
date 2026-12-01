@@ -153,7 +153,9 @@ open-ended, so a row written after `MAX(id)` was read still lands.
 
 ⚠️ **The merge is the load's memory peak.** The destination is reserved at full size while the segments still hold the
 same bytes, so a ~320 MB arena transiently costs ~640 MB, falling as each segment drops. (It also reserves 1/128 of the
-rows as spare room, which is what lets a catch-up append in place: § "Decision 12".) Removing it needs the mapped
+rows as spare room, which is what lets a catch-up append in place: § "Decision 12".) After the segments drop, the merge also builds the arena's
+child index, four bytes a row, which a scoped search walks instead of scanning: `crates/cmdr-search/DETAILS.md` § The
+arena row. Removing it needs the mapped
 arena (GitHub #114), not a different loop shape.
 
 **Decision: the row estimate comes from `dir_stats`, not `COUNT(*)`.** `SELECT COUNT(*)` looks like a cheap b-tree count

@@ -7,8 +7,8 @@ the in-memory arena it scans. Tauri-free and `cmdr-index`-free; Cmdr hosts it fr
 
 - **seam.rs** (the host's door: `SearchRows`, `DirSizeSource`, `search_covered`, typed errors), **context.rs**
   (`SearchContext`), **name_rules.rs** (`NameRules`, a leaf), **arena.rs** (`SearchIndex`, `ArenaBuilder`, `OptU64`;
-  `src/arena/paths.rs` walks an entry's path), **memory.rs** (`MemorySource`, the seam over rows in memory, ids in one
-  defined order).
+  `src/arena/paths.rs` walks an entry's path, `src/arena/children.rs` finds a scope's rows), **memory.rs**
+  (`MemorySource`, the seam over rows in memory, ids in one defined order).
 - **engine.rs** (the scan, `ResolvedScope`, scope filter, sort, result rows), **matcher.rs**, **excludes.rs**,
   **ranking.rs**, **query.rs** (scope parsing, scope paths, summaries, local dates), **local_days.rs** (`LocalDays`, the
   host's calendar), **types.rs** (wire types), **history.rs** (a recent search and its dedupe key), **translate/**
@@ -29,6 +29,8 @@ the in-memory arena it scans. Tauri-free and `cmdr-index`-free; Cmdr hosts it fr
 - **A folder's size filter applies BEFORE ranking** (`dir_sizes_for`), ❌ never after.
 - **The arena is sorted by id; `index_of_id` binary-searches it.** ❌ No id map (~143 MB), ❌ no out-of-order rows
   (`ArenaBuilder::push` debug-asserts; fixtures go through `testing::arena_of`, which sorts).
+- **The child index stays in step with the rows**: every path that makes or grows the arena updates it (`merge`,
+  `append_created`). ❌ A scoped scan never re-checks the include roots: it trusts `subtree_rows`.
 - **A `SearchEntry` is 40 bytes and stays 40.** `size` / `modified_at` are `OptU64`: ❌ never `Option<u64>`, ❌ never
   compare the sentinel, ❌ never collapse `None` into `0` (a NULL size is a hardlink-deduped row).
 - **Every live run ends through `ResultStream::finish(CoverageFacts)`**, ❌ never a hand-built `SearchRunCoverage`: the

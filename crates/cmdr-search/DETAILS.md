@@ -229,6 +229,21 @@ and the A/B method).
   `SearchResultEntry` keep plain `Option<u64>`: they're per-result or per-batch, not per-row, so the 16 bytes buy
   readability there instead of costing memory.
 
+**The child index costs four bytes a row** (`src/arena/children.rs`; ~32 MB on 8 M rows, plus the same 1/128 of spare
+room as the rows), what a scoped search walks down instead of scanning (§ Scan cost). It's built in
+`ArenaBuilder::merge` after the segments have dropped, so it never adds to the load's merge peak, and it lives and drops
+with the arena (David's call, #1183: the arena is resident only while someone searches). Positions are `u32`, like name
+offsets. ❌ Every path that makes or grows the arena keeps it in step: today `merge` and `SearchIndex::append_created`
+(in place: each new row binary-searches its slot and the runs between move with one `copy_within`; copied: the old index
+plus the same insert). The arena has no move or delete path; a moved or deleted row stays as the arena read it, and the
+seek answers that stale tree exactly as the upward walk does.
+
+The build is one parallel sort over the row positions, its key read off each row: finishing an 8 M-row arena went from
+16–20 ms to 45–61 ms in a scan's shape and ~133 ms round-robin (`scope_bench.rs`, same run). The desktop's load around
+it is 0.9 s warm to tens of seconds cold on ~5.4 M rows (`apps/desktop/src-tauri/src/search/DETAILS.md` § Loading in
+parallel), so it adds a few percent at worst. ❌ Don't cache the key beside each position to sort faster: that's 12–16
+bytes a row of transient memory on top of the load's peak.
+
 **The next lever is the names arena.** `id_to_index` is already gone (the "no `id_to_index` map" decision below); the
 measurement that ranked the two is in `docs/notes/size-only-subtrees-rejected-2026-08-06.md` § The search arena.
 
@@ -241,9 +256,9 @@ and the fixture helper (`index::arena_of`) sorts its rows first.
 
 **Decision: no `id_to_index` map.** A `HashMap<i64, usize>` over the same rows cost ~143 MB on a 5.39 M-row boot index
 (5.39 M entries round up to 8,388,608 hashbrown buckets at 17 bytes apiece) and bought a ~20 ns lookup instead of a
-~23-probe one. The callers are the four parent-chain walks in `engine.rs` and `src/arena/paths.rs`, a few hundred probes
-per search, which is microseconds either way against a 100-400 ms scan. ❌ Don't reintroduce it without measuring the
-ranking phase first.
+~23-probe one. The callers are the three parent-chain walks in `engine.rs` and `src/arena/paths.rs`, a few hundred
+probes per search, which is microseconds either way against a 100-400 ms scan. ❌ Don't reintroduce it without measuring
+the ranking phase first.
 
 **Gotcha**: this is why an out-of-order fixture is now a bug rather than a curiosity. `ranking/tests.rs` built rows in
 spec order, which the hash map tolerated and a binary search silently answers wrong on.
@@ -428,22 +443,24 @@ penalty under the system allocator. Evidence and before/after numbers:
   every folder it passed, so each folder is judged once per chunk rather than once per match under it. That halved a
   one-letter query (~300 → ~175 ms on a 5.6 M-row arena). The memo is per chunk, ❌ never shared across workers: a
   shared map is a lock on the hot path.
-- **The include check rides the same memo** (`AncestorVerdicts::inside_by_folder`: folder id → "an include root is this
-  folder or above it"), so a scoped search costs about what the whole volume does. Before it, every match walked its
-  whole parent chain with a binary search per step, ~10× the unscoped cost. `src/engine/tests/scope_bench.rs` (release,
-  M1 Max, synthetic 8 M rows, 2026-12-01), the card's "largest eight files" query: with each folder's files on
-  consecutive ids (a scan's shape) 510–540 → 66–82 ms against 51–56 ms unscoped, a deep six-file folder included; with
-  files dealt round-robin over every folder (no parent repeats within a chunk, the memo's worst case) 640–760 → 230–270
-  ms against ~70 ms. It must answer exactly what the plain walk did: `src/engine/tests/scope_equivalence.rs` pins it per
-  row (orphans, a root the arena lacks, the sentinel, `0`) and per search (scoped == the whole-volume answer cut to the
-  scope's paths, with `/a/b`, `/a/bc`, and `/a/b c` side by side).
-- **Decision: no subtree seek yet.** A search that costs what the FOLDER holds needs to reach its rows without touching
-  the rest, and the arena can't: rows sit in id order, and an id is a rowid handed out in scan order, so a subtree's
-  rows are scattered across the whole range (a parallel scan interleaves folders; a catch-up appends at the end; a moved
-  folder keeps its old id). The shape it would take is a child index: the row positions sorted by `parent_id` (4 bytes a
-  row, ~32 MB on 8 M rows, plus a sort per load), kept in step by `append_created`, walked from the scope's roots and
-  sorted back into arena order so ranking ties hold. That's a resident-memory trade against the arena's byte budget (§
-  The arena row), so it waits for a real need.
+- **A scoped search visits only its scope's rows** (`SearchIndex::subtree_rows`, `src/arena/children.rs`), so it costs
+  what the folder holds. Row ids are rowids in scan order, so a subtree's rows are scattered across the arena (a
+  parallel scan interleaves folders, a catch-up appends at the end, a moved folder keeps its old id); the arena's
+  **child index** finds them anyway: every row position sorted by its row's `parent_id`, so a folder's children are one
+  run. The seek walks it down from the roots level by level (each level ascending, so each parent's run is a gallop from
+  the last one's; a wide level splits across the workers), sorts what it found back into arena order, and the scan runs
+  over those positions in the same chunks, so ranking ties land as before. It answers row for row what the upward walk
+  answered: a root counts itself (held or not), a terminal id (the sentinel, `0`) is never descended into, and a child
+  that is itself a root is left to its own walk. `src/engine/tests/scope_equivalence.rs` pins it per row against that
+  walk (orphans, a root the arena lacks, the sentinel, `0`, nested roots, deleted rows, moved folders, catch-up appends
+  in place and copied, a cycle that must end) and per search (scoped == the whole-volume answer cut to the scope's
+  paths, with `/a/b`, `/a/bc`, and `/a/b c` side by side). Measured with `src/engine/tests/scope_bench.rs`: release, M1
+  Max, synthetic 8 M rows, the card's "largest eight files" query, best of seven (2026-12-01, before = the per-chunk
+  include memo it replaced). Files on consecutive ids per folder (a scan's shape): a six-file deep folder 59–72 ms → 8
+  µs, a 65 K-file folder 64–68 → 1.6 ms, a 2.35 M-file folder 78–94 → 41–43 ms, against 49–56 ms unscoped. Files dealt
+  round-robin over every folder (no parent repeats nearby, the worst case for both): 175–302 ms → 8 µs, 172–279 → 1.9
+  ms, 193–249 → 58 ms, against 66–75 ms unscoped. A scope a third of the volume still costs no more than the whole
+  volume, so nothing falls back to a full scan.
 - **`ExcludeRules::excludes_dir_name` folds an ASCII name on the stack** (`with_ascii_folded`), byte-identical to `fold`
   (pinned by `the_ascii_fold_agrees_with_the_general_one`). A non-ASCII or over-long name still takes `fold`'s `String`s
   (~1% of directory names on a real boot volume), now once per folder per chunk thanks to the memo. ❌ Don't make that
