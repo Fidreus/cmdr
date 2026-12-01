@@ -6,9 +6,14 @@
 //! the host's policy. An entry's full path, walked off its `parent_id` chain, is
 //! `arena/paths.rs`.
 
+mod children;
 #[cfg(test)]
 mod memory_tests;
 mod paths;
+
+use std::collections::HashSet;
+
+use children::ChildIndex;
 
 pub(crate) use paths::hash_path_from_index;
 pub use paths::reconstruct_path_from_index;
@@ -121,6 +126,9 @@ pub struct SearchEntry {
 pub struct SearchIndex {
     names: String, // arena: all filenames concatenated
     entries: Vec<SearchEntry>,
+    /// Row positions by parent, for [`Self::subtree_rows`]. Kept in step with
+    /// `entries` by every path that makes or grows the arena.
+    children: ChildIndex,
     generation: u64,
 }
 
@@ -130,6 +138,7 @@ impl SearchIndex {
         Self {
             names: String::new(),
             entries: Vec::new(),
+            children: ChildIndex::default(),
             generation: 0,
         }
     }
@@ -208,6 +217,18 @@ impl SearchIndex {
         self.entries.binary_search_by_key(&id, |entry| entry.id).ok()
     }
 
+    /// The row positions of every entry under the include roots `roots` (an entry
+    /// counts as under itself), ascending: what the scope's upward ancestor walk keeps,
+    /// found by walking down from the roots, so it costs what the scope holds.
+    pub fn subtree_rows(&self, roots: &HashSet<i64>) -> Vec<usize> {
+        self.children.subtree_rows(self, roots)
+    }
+
+    /// The bytes the child index holds (four per row of capacity), for a memory report.
+    pub fn child_index_bytes(&self) -> usize {
+        self.children.heap_bytes()
+    }
+
     /// Append the rows created since this arena was read (each past [`Self::last_id`]),
     /// returning how many.
     ///
@@ -221,7 +242,11 @@ impl SearchIndex {
             return 0;
         }
         match std::sync::Arc::get_mut(index) {
-            Some(owned) if owned.has_room(&created) => append_rows(&mut owned.names, &mut owned.entries, created),
+            Some(owned) if owned.has_room(&created) => {
+                let from = owned.entries.len();
+                append_rows(&mut owned.names, &mut owned.entries, created);
+                owned.children.insert_appended(&owned.entries, from);
+            }
             _ => *index = std::sync::Arc::new(index.copy_with_room(created)),
         }
         debug_assert!(
@@ -248,9 +273,12 @@ impl SearchIndex {
         names.push_str(&self.names);
         entries.extend_from_slice(&self.entries);
         append_rows(&mut names, &mut entries, created);
+        let mut children = self.children.copy_with_capacity(rows + spare);
+        children.insert_appended(&entries, self.entries.len());
         Self {
             names,
             entries,
+            children,
             generation: self.generation,
         }
     }
@@ -364,9 +392,12 @@ impl ArenaBuilder {
             entries.windows(2).all(|w| w[0].id < w[1].id),
             "the arena must stay strictly ascending by id: index_of_id binary-searches it"
         );
+        // After the segments dropped, so the child index never adds to the load's peak.
+        let children = ChildIndex::build(&entries, spare);
         SearchIndex {
             names,
             entries,
+            children,
             generation,
         }
     }

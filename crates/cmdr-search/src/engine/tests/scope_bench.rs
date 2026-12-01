@@ -1,7 +1,9 @@
 //! What a folder-scoped search costs against the whole arena, on a synthetic
 //! 8 M-row one (`testing::build_synthetic_index`): the card's "largest files under
 //! this folder" query (files, size-sorted, eight rows), scoped to the whole volume,
-//! a top-level folder (~1/6 of the rows), and a deep one (a few hundred rows).
+//! a huge top-level folder (~2.4 M files), a medium one (tens of thousands), and a
+//! deep one (six files). Also times finishing the arena (`ArenaBuilder::finish`), the
+//! load's in-memory step.
 //!
 //! `cargo nextest run --release -p cmdr-search --run-ignored only bench_scoped_search --no-capture`
 
@@ -104,10 +106,19 @@ fn bench_one(shape: &str, index: &SearchIndex, ctx: &SearchContext<'_>) {
         .next_back()
         .expect("a folder");
     let query = largest_files(8);
+    let medium = medium_folder(index, ctx);
     eprintln!("\n  {shape}, {} rows, best and median of 7", index.len());
+    eprintln!("  finishing the arena  {:>9.2?}", finish_time(index));
+    for root in [2, medium] {
+        let set = HashSet::from([root]);
+        let started = cmdr_fs::rt::now();
+        let n = index.subtree_rows(&set).len();
+        eprintln!("  TMP seek {root}: {n} rows in {:?}", cmdr_fs::rt::since(started));
+    }
     for (label, scope) in [
         ("whole volume", ResolvedScope::Whole),
-        ("top-level folder", ResolvedScope::Ids(vec![2])),
+        ("huge folder", ResolvedScope::Ids(vec![2])),
+        ("medium folder", ResolvedScope::Ids(vec![medium])),
         ("deep folder", ResolvedScope::Ids(vec![deep])),
     ] {
         let mut runs: Vec<Duration> = Vec::new();
@@ -125,4 +136,51 @@ fn bench_one(shape: &str, index: &SearchIndex, ctx: &SearchContext<'_>) {
             runs[0], runs[3]
         );
     }
+}
+
+/// A folder holding tens of thousands of files: down from the first top-level folder,
+/// through each one's first subfolder, until the files under it number under 150,000.
+fn medium_folder(index: &SearchIndex, ctx: &SearchContext<'_>) -> i64 {
+    let count = |id: i64| {
+        let query = SearchQuery {
+            count_only: true,
+            ..largest_files(8)
+        };
+        search_ranked(index, &query, &ResolvedScope::Ids(vec![id]), ctx, "", None)
+            .expect("count")
+            .total_count
+    };
+    let mut folder = 2;
+    while count(folder) > 150_000 {
+        folder = (0..index.len())
+            .find(|&i| index.parent_id(i) == folder && index.is_directory(i))
+            .map(|i| index.id(i))
+            .expect("a subfolder");
+    }
+    folder
+}
+
+/// The best of three `ArenaBuilder::finish` runs over a copy of `index`'s rows.
+fn finish_time(index: &SearchIndex) -> Duration {
+    (0..3)
+        .map(|_| {
+            let mut builder = ArenaBuilder::with_capacity(index.len(), index.len() * 20);
+            for i in 0..index.len() {
+                builder.push(
+                    index.id(i),
+                    index.parent_id(i),
+                    index.name(i),
+                    index.is_directory(i),
+                    index.size(i),
+                    index.modified_at(i),
+                );
+            }
+            let started = cmdr_fs::rt::now();
+            let finished = builder.finish(1);
+            let took = cmdr_fs::rt::since(started);
+            drop(finished);
+            took
+        })
+        .min()
+        .expect("three runs")
 }

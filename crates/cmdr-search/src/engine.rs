@@ -5,8 +5,9 @@
 //! The per-entry predicates (name pattern, type, size, date) are NOT here: they're a
 //! [`CompiledQuery`], so a live walk over unindexed
 //! ground evaluates the same rules this scan does. What stays here is arena-shaped:
-//! the scope filter's ancestor walk, ranking, and building result rows (the path walk
-//! itself is `arena/paths.rs`).
+//! which rows a scope covers (the arena's child index walks down from its roots), the
+//! exclusions' ancestor walk, ranking, and building result rows (the path walk itself
+//! is `arena/paths.rs`).
 
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
@@ -39,20 +40,18 @@ pub enum ResolvedScope {
 
 // ── Scope filter (pre-resolved for the hot loop) ─────────────────────
 
-/// Pre-resolved scope filter for efficient ancestor-walk filtering during search.
+/// Pre-resolved exclusion filter for the ancestor walk during search.
 ///
 /// The arena EVALUATOR for the exclusions; the rules themselves are
 /// [`ExcludeRules`], shared with the live walk so the two can't disagree
-/// (`excludes.rs`). What stays here is arena-shaped: the include roots are entry
-/// ids, and the ancestor walk is a `parent_id` chain.
+/// (`excludes.rs`). What stays here is arena-shaped: the ancestor walk is a
+/// `parent_id` chain. The include roots aren't here: the scan only visits the rows
+/// they cover ([`scope_rows`]).
 ///
 /// Cloned once per scan chunk, like the compiled query, and cheap to: everything
 /// but the exclude regexes is shared.
 #[derive(Clone)]
 struct ScopeFilter {
-    /// Entry IDs that represent the include path roots. An entry passes if
-    /// any of its ancestors (including itself) is in this set.
-    include_ids: Option<Arc<HashSet<i64>>>,
     /// The directory names and path prefixes this query excludes.
     excludes: ExcludeRules,
     /// The volume's mount root, prepended before a path-prefix comparison: the
@@ -62,29 +61,19 @@ struct ScopeFilter {
 
 impl ScopeFilter {
     fn is_active(&self) -> bool {
-        self.include_ids.is_some() || !self.excludes.is_empty()
+        !self.excludes.is_empty()
     }
 
-    /// Check if an entry at `entry_idx` passes the scope filter by walking
-    /// the ancestor chain in the in-memory index.
+    /// Whether an exclusion rule drops the entry at `entry_idx`, judged by walking
+    /// its ancestor chain in the in-memory index.
     ///
-    /// Three-way, not a bool: an entry the EXCLUDES dropped is a match the user
-    /// would have seen with different settings, and saying how many were dropped
-    /// is the difference between "no results" and "27 results, 400 more inside
-    /// caches". An entry outside the include roots was never in scope and is not
-    /// worth counting.
+    /// Counted rather than silently dropped: an excluded entry is a match the user
+    /// would have seen with different settings, and saying how many were dropped is
+    /// the difference between "no results" and "27 results, 400 more inside caches".
     ///
     /// `memo` is the calling scan chunk's own (see [`AncestorVerdicts`]).
-    fn verdict(&self, index: &SearchIndex, entry_idx: usize, memo: &mut AncestorVerdicts) -> ScopeVerdict {
+    fn excludes(&self, index: &SearchIndex, entry_idx: usize, memo: &mut AncestorVerdicts) -> bool {
         let (entry_id, entry_parent_id) = (index.id(entry_idx), index.parent_id(entry_idx));
-
-        // Include check: the entry itself, then its folder's memoized verdict.
-        if let Some(ref ids) = self.include_ids
-            && !ids.contains(&entry_id)
-            && (Self::is_terminal(entry_id) || !Self::inside_roots_at_or_above(ids, index, entry_parent_id, memo))
-        {
-            return ScopeVerdict::OutsideRoots;
-        }
 
         // Exclude check: walk ancestors, check each name against exclusions
         if self.excludes.has_path_prefixes() {
@@ -93,59 +82,12 @@ impl ScopeFilter {
             // index stores mount-relative paths.
             let path = apply_path_prefix(&self.path_prefix, &reconstruct_path_from_index(index, entry_id));
             if self.excludes.excludes_path(&path) {
-                return ScopeVerdict::Excluded;
+                return true;
             }
         }
 
         // For bare-name excludes, walk ancestors and check directory names
-        if self.excludes.has_name_rules() && self.excluded_by_name_at_or_above(index, entry_parent_id, memo) {
-            return ScopeVerdict::Excluded;
-        }
-
-        ScopeVerdict::Inside
-    }
-
-    /// Where an ancestor walk stops: the root sentinel and the `0` above it.
-    fn is_terminal(id: i64) -> bool {
-        id == ARENA_ROOT_ID || id == 0
-    }
-
-    /// Whether `folder_id` or a folder above it is an include root.
-    ///
-    /// The walk checks a folder before it stops on it, so a root sentinel in `ids`
-    /// counts, and it stops where the chain leaves the arena, so a folder the arena
-    /// doesn't hold still counts when it's a root itself. Memoized like the name
-    /// walk below: every folder it passes shares the answer. Without the memo each
-    /// match paid a binary search per ancestor, so a scoped search cost ~10× the whole
-    /// volume (`engine/tests/scope_bench.rs`, numbers in the crate's `DETAILS.md`).
-    fn inside_roots_at_or_above(
-        ids: &HashSet<i64>,
-        index: &SearchIndex,
-        folder_id: i64,
-        memo: &mut AncestorVerdicts,
-    ) -> bool {
-        memo.walked.clear();
-        let mut current_id = folder_id;
-        let inside = loop {
-            if let Some(&known) = memo.inside_by_folder.get(&current_id) {
-                break known;
-            }
-            memo.walked.push(current_id);
-            if ids.contains(&current_id) {
-                break true;
-            }
-            if Self::is_terminal(current_id) {
-                break false;
-            }
-            match index.index_of_id(current_id) {
-                Some(idx) => current_id = index.parent_id(idx),
-                None => break false,
-            }
-        };
-        for id in memo.walked.drain(..) {
-            memo.inside_by_folder.insert(id, inside);
-        }
-        inside
+        self.excludes.has_name_rules() && self.excluded_by_name_at_or_above(index, entry_parent_id, memo)
     }
 
     /// Whether a name rule excludes the folder `folder_id` or any folder above it.
@@ -179,9 +121,8 @@ impl ScopeFilter {
     }
 }
 
-/// One scan chunk's memos of the two ancestor walks, by folder id: whether an include
-/// root is that folder or above it, and whether a name rule excludes it or anything
-/// above it.
+/// One scan chunk's memo of the name-exclusion walk, by folder id: whether a name rule
+/// excludes that folder or anything above it.
 ///
 /// Matches cluster in folders, so without it a broad query re-walked (a binary
 /// search per ancestor) and re-judged (a non-ASCII name folds through `String`s)
@@ -192,47 +133,36 @@ impl ScopeFilter {
 struct AncestorVerdicts {
     /// The name-exclusion walk's verdicts.
     by_folder: HashMap<i64, bool>,
-    /// The include walk's verdicts.
-    inside_by_folder: HashMap<i64, bool>,
-    /// Scratch for the folders one walk passed before it found an answer (either walk;
-    /// each drains it before returning).
+    /// Scratch for the folders one walk passed before it found an answer.
     walked: Vec<i64>,
 }
 
-/// Why the scope filter kept or dropped an entry that already matched the query.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum ScopeVerdict {
-    /// In scope, not excluded: a result.
-    Inside,
-    /// An exclusion rule dropped it — the system/cache tier, or a `!` exclude in
-    /// the scope. Counted, because the user can turn the first one off.
-    Excluded,
-    /// Outside the include roots. The user asked about somewhere else, so this
-    /// isn't a hidden result.
-    OutsideRoots,
+/// The rows a scope covers, ascending, or `None` for the whole arena.
+///
+/// A scoped search visits only these, so it costs what the scope holds: the arena's
+/// child index walks down from the roots (`SearchIndex::subtree_rows`), answering
+/// row for row what walking up from each entry to a root would.
+fn scope_rows(index: &SearchIndex, scope: &ResolvedScope) -> Option<Vec<usize>> {
+    match scope {
+        ResolvedScope::Whole => None,
+        ResolvedScope::Ids(ids) => Some(index.subtree_rows(&ids.iter().copied().collect::<HashSet<i64>>())),
+        // No root admits no entry.
+        ResolvedScope::Nothing => Some(Vec::new()),
+    }
 }
 
-/// Pre-resolve scope filter data from the resolved scope and the query's exclusions.
+/// Pre-resolve the exclusion filter from the query.
 ///
 /// `case_insensitive` comes from the compiled query rather than being derived again:
 /// excluding under a different alphabet than the pattern matched with is the kind of
 /// silent disagreement `matcher.rs` exists to prevent.
 fn prepare_scope_filter(
     query: &SearchQuery,
-    scope: &ResolvedScope,
     case_insensitive: bool,
     ctx: &SearchContext<'_>,
     path_prefix: &str,
 ) -> Result<ScopeFilter, CompileError> {
-    let include_ids = match scope {
-        ResolvedScope::Whole => None,
-        ResolvedScope::Ids(ids) => Some(Arc::new(ids.iter().copied().collect::<HashSet<i64>>())),
-        // An include set holding no id admits no entry: every one is outside the roots.
-        ResolvedScope::Nothing => Some(Arc::new(HashSet::new())),
-    };
-
     Ok(ScopeFilter {
-        include_ids,
         excludes: ExcludeRules::from_query(query, case_insensitive, ctx.rules.fold)?,
         path_prefix: Arc::from(path_prefix),
     })
@@ -343,8 +273,9 @@ pub fn search_ranked(
     let compiled = CompiledQuery::compile(query, Evaluator::Arena { entries: index.len() }, &ctx.rules)?;
     let case_insensitive = compiled.case_insensitive();
 
-    // Pre-resolve scope filter
-    let scope_filter = prepare_scope_filter(query, scope, case_insensitive, ctx, path_prefix)?;
+    // Pre-resolve the exclusions, and the rows the scope covers.
+    let scope_filter = prepare_scope_filter(query, case_insensitive, ctx, path_prefix)?;
+    let scoped_rows = scope_rows(index, scope);
 
     // How many query-matching entries an exclusion rule dropped. Counted with a
     // relaxed atomic rather than a fold, because `collect()` preserves arena order
@@ -363,7 +294,11 @@ pub fn search_ranked(
     // allocations for a query matching nothing on a 5 M-row arena, and 30–45% of the
     // system allocator's search penalty
     // (`docs/notes/performance/search-loop-allocations-2026-09-27.md`).
-    let rows = index.len();
+    //
+    // A scoped search scans only the rows its scope covers, in the same arena order
+    // and the same chunk size, so ranking ties land the same either way.
+    let rows = scoped_rows.as_ref().map_or(index.len(), Vec::len);
+    let row_at = |k: usize| scoped_rows.as_ref().map_or(k, |positions| positions[k]);
     let matching_indices: Vec<usize> = (0..rows.div_ceil(SCAN_CHUNK_ROWS))
         .into_par_iter()
         .flat_map_iter(|chunk_no| {
@@ -371,49 +306,45 @@ pub fn search_ranked(
             let scope_filter = scope_filter.clone();
             let mut ancestor_verdicts = AncestorVerdicts::default();
             let first = chunk_no * SCAN_CHUNK_ROWS;
-            (first..(first + SCAN_CHUNK_ROWS).min(rows)).filter(move |&i| {
-                let id = index.id(i);
+            (first..(first + SCAN_CHUNK_ROWS).min(rows))
+                .map(row_at)
+                .filter(move |&i| {
+                    let id = index.id(i);
 
-                // Skip root sentinel
-                if id == ARENA_ROOT_ID {
-                    return false;
-                }
-
-                let is_directory = index.is_directory(i);
-                if !compiled.matches(&Candidate {
-                    name: index.name(i),
-                    is_directory,
-                    size: index.size(i),
-                    modified_at: index.modified_at(i),
-                }) {
-                    return false;
-                }
-
-                // A directory's size filter, applied HERE rather than after ranking:
-                // its size isn't in the arena, so `compiled` couldn't judge it, and a
-                // filter applied to the ranked top-k answers from a recency-ordered
-                // sample instead of from the drive.
-                if is_directory
-                    && let Some(sizes) = dir_sizes
-                    && !sizes.passes(id)
-                {
-                    return false;
-                }
-
-                // Scope filter (ancestor walk): only for entries passing all other filters
-                if scope_filter.is_active() {
-                    match scope_filter.verdict(index, i, &mut ancestor_verdicts) {
-                        ScopeVerdict::Inside => {}
-                        ScopeVerdict::Excluded => {
-                            hidden.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-                            return false;
-                        }
-                        ScopeVerdict::OutsideRoots => return false,
+                    // Skip root sentinel
+                    if id == ARENA_ROOT_ID {
+                        return false;
                     }
-                }
 
-                true
-            })
+                    let is_directory = index.is_directory(i);
+                    if !compiled.matches(&Candidate {
+                        name: index.name(i),
+                        is_directory,
+                        size: index.size(i),
+                        modified_at: index.modified_at(i),
+                    }) {
+                        return false;
+                    }
+
+                    // A directory's size filter, applied HERE rather than after ranking:
+                    // its size isn't in the arena, so `compiled` couldn't judge it, and a
+                    // filter applied to the ranked top-k answers from a recency-ordered
+                    // sample instead of from the drive.
+                    if is_directory
+                        && let Some(sizes) = dir_sizes
+                        && !sizes.passes(id)
+                    {
+                        return false;
+                    }
+
+                    // Exclusions (ancestor walk): only for entries passing all other filters
+                    if scope_filter.is_active() && scope_filter.excludes(index, i, &mut ancestor_verdicts) {
+                        hidden.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                        return false;
+                    }
+
+                    true
+                })
         })
         .collect();
 

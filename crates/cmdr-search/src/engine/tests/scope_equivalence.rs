@@ -1,9 +1,11 @@
 //! A scoped search answers exactly what the whole-volume search answers, filtered to
 //! the scope's paths afterward: same rows, same order, same total, same hidden count.
-//! Pins the include check's memo (`engine.rs`, `AncestorVerdicts::inside_by_folder`)
-//! to the plain ancestor walk it replaced, on a tree whose sibling folders share name
-//! prefixes (`/a/b` beside `/a/bc` and `/a/b c`) and whose ids don't follow the tree
-//! (a moved folder keeps a low id under a parent created later).
+//! Pins the subtree seek (`SearchIndex::subtree_rows`, walking the child index down
+//! from the roots) to the plain upward ancestor walk it replaced, on a tree whose
+//! sibling folders share name prefixes (`/a/b` beside `/a/bc` and `/a/b c`) and whose
+//! ids don't follow the tree (a moved folder keeps a low id under a parent created
+//! later), and across what the arena goes through: catch-up appends (in place and
+//! copied) and deleted rows (an id gap, a folder gone from under its files).
 
 use super::*;
 use crate::arena::FixtureRow;
@@ -180,8 +182,8 @@ fn a_scoped_search_matches_the_filtered_whole_volume_search() {
     assert!(checked > 500, "the sweep ran short: {checked}");
 }
 
-/// The include check before its memo: walk up from the entry, one binary search per
-/// ancestor. The reference the memoized walk must agree with on every row.
+/// The include check as the upward walk: from the entry, one binary search per
+/// ancestor, until a root or the top. The reference the seek must agree with on every row.
 fn walked_inside(ids: &HashSet<i64>, index: &SearchIndex, entry_idx: usize) -> bool {
     let mut current_id = index.id(entry_idx);
     loop {
@@ -198,59 +200,185 @@ fn walked_inside(ids: &HashSet<i64>, index: &SearchIndex, entry_idx: usize) -> b
     }
 }
 
-/// The ground a path can't describe: orphans (a parent the arena doesn't hold), an
-/// include root the arena doesn't hold, the root sentinel, and `0` above it. Every
-/// row, judged in arena order with one memo per pass (the scan's per-chunk shape).
-#[test]
-fn the_memoized_include_check_agrees_with_the_ancestor_walk_on_every_row() {
-    let (tree, folders) = prefix_tree();
-    let mut rows: Vec<(i64, i64, String, bool)> = (0..tree.len())
+/// Every row of `index` as an owned fixture row.
+fn rows_of(index: &SearchIndex) -> Vec<OwnedRow> {
+    (0..index.len())
         .map(|i| {
             (
-                tree.id(i),
-                tree.parent_id(i),
-                tree.name(i).to_string(),
-                tree.is_directory(i),
+                index.id(i),
+                index.parent_id(i),
+                index.name(i).to_string(),
+                index.is_directory(i),
+                index.size(i),
+                index.modified_at(i),
             )
         })
-        .collect();
-    let last = rows.last().expect("rows").0;
-    // An orphaned folder (parent 900,000 isn't here) with a file, and a row under `0`.
-    rows.push((last + 1, 900_000, "orphan".to_string(), true));
-    rows.push((last + 2, last + 1, "lost.txt".to_string(), false));
-    rows.push((last + 3, 0, "beside-root".to_string(), true));
-    rows.push((last + 4, last + 3, "under-zero.txt".to_string(), false));
+        .collect()
+}
+
+fn arena_from(rows: &[OwnedRow]) -> SearchIndex {
     let fixture: Vec<FixtureRow<'_>> = rows
         .iter()
-        .map(|(id, parent, name, dir)| (*id, *parent, name.as_str(), *dir, Some(1), Some(1)))
+        .map(|(id, parent, name, dir, size, modified)| (*id, *parent, name.as_str(), *dir, *size, *modified))
         .collect();
-    let index = arena_of(&fixture, 1);
+    arena_of(&fixture, 1)
+}
 
-    let q = query(None, false, 5);
-    let weights = ImportanceWeights::empty();
-    let ctx = SearchContext::for_test(&weights);
-    for ids in [
+/// The seek's rows for `ids` are exactly the rows the upward walk keeps.
+fn assert_seek_matches_walk(index: &SearchIndex, ids: &[i64]) {
+    let set: HashSet<i64> = ids.iter().copied().collect();
+    let walked: Vec<usize> = (0..index.len()).filter(|&i| walked_inside(&set, index, i)).collect();
+    assert_eq!(index.subtree_rows(&set), walked, "rows under {ids:?}");
+}
+
+/// The prefix tree plus the ground a path can't describe: orphans (a parent the arena
+/// doesn't hold) and a row under `0`.
+fn tree_with_edges() -> (Vec<OwnedRow>, Vec<i64>, i64) {
+    let (tree, folders) = prefix_tree();
+    let mut rows = rows_of(&tree);
+    let last = rows.last().expect("rows").0;
+    let row = |id: i64, parent: i64, name: &str, dir: bool| (id, parent, name.to_string(), dir, Some(1), Some(1));
+    // An orphaned folder (parent 900,000 isn't here) with a file, and a row under `0`.
+    rows.push(row(last + 1, 900_000, "orphan", true));
+    rows.push(row(last + 2, last + 1, "lost.txt", false));
+    rows.push(row(last + 3, 0, "beside-root", true));
+    rows.push(row(last + 4, last + 3, "under-zero.txt", false));
+    (rows, folders, last)
+}
+
+fn edge_scopes(folders: &[i64], last: i64) -> Vec<Vec<i64>> {
+    vec![
         vec![folders[0]],
         vec![folders[2], folders[30]],
         vec![folders[1], folders[folders.len() - 1]],
+        vec![folders[0], folders[3], folders[4]],
         vec![900_000],
         vec![last + 1],
         vec![ARENA_ROOT_ID],
         vec![0],
         vec![0, folders[4]],
+        vec![ARENA_ROOT_ID, folders[7]],
         vec![],
-    ] {
-        let filter = prepare_scope_filter(&q, &ResolvedScope::Ids(ids.clone()), true, &ctx, "").expect("filter");
-        let set: HashSet<i64> = ids.iter().copied().collect();
-        let mut memo = AncestorVerdicts::default();
-        for i in 0..index.len() {
-            let memoized = filter.verdict(&index, i, &mut memo) == ScopeVerdict::Inside;
+    ]
+}
+
+/// The ground a path can't describe: orphans, an include root the arena doesn't hold,
+/// the root sentinel, `0` above it, and nested roots. Every row.
+#[test]
+fn the_subtree_seek_agrees_with_the_ancestor_walk_on_every_row() {
+    let (rows, folders, last) = tree_with_edges();
+    let index = arena_from(&rows);
+    for ids in edge_scopes(&folders, last) {
+        assert_seek_matches_walk(&index, &ids);
+    }
+    // Every folder alone, too.
+    for &folder in &folders {
+        assert_seek_matches_walk(&index, &[folder]);
+    }
+}
+
+/// Deleted rows: the index never reuses an id, so a delete leaves a gap, and a folder
+/// deleted before its files were read (or between the load's ranges) leaves them
+/// orphaned. The seek keeps exactly what the walk keeps.
+#[test]
+fn the_subtree_seek_agrees_with_the_walk_after_deletes() {
+    let (mut rows, folders, last) = tree_with_edges();
+    let gone: HashSet<i64> = [folders[1], folders[6], folders[20], folders[folders.len() - 2]]
+        .into_iter()
+        .chain((0..rows.len() as i64).filter(|id| id % 17 == 0).map(|id| id + 1_000))
+        .collect();
+    rows.retain(|row| !gone.contains(&row.0));
+    let index = arena_from(&rows);
+    for ids in edge_scopes(&folders, last) {
+        assert_seek_matches_walk(&index, &ids);
+    }
+    for &folder in &folders {
+        assert_seek_matches_walk(&index, &[folder]);
+    }
+}
+
+/// Catch-up appends: rows created after the load land under old folders, under new
+/// folders, and under folders the batch itself creates, in two batches, both in place
+/// (the arena is owned and has room) and through a copy (someone else holds it). The
+/// grown arena answers what an arena loaded from all the rows at once answers.
+#[test]
+fn the_subtree_seek_holds_across_catch_up_appends() {
+    use std::sync::Arc;
+
+    let (rows, folders, last) = tree_with_edges();
+    let mut next_id = last + 100;
+    let mut batch = |parents: &[i64]| {
+        let mut created = Vec::new();
+        for (n, &parent) in parents.iter().enumerate() {
+            let folder = next_id;
+            created.push((folder, parent, format!("new-{n}"), true, None, Some(9)));
+            created.push((folder + 1, folder, "inner.txt".to_string(), false, Some(3), Some(9)));
+            created.push((folder + 2, parent, format!("new-{n}.txt"), false, Some(4), Some(9)));
+            next_id += 3;
+        }
+        created
+    };
+    let first = batch(&[folders[0], folders[2], folders[30], ARENA_ROOT_ID, last + 1]);
+    let second_parents = [first[0].0, folders[0], folders[folders.len() - 1], 900_000];
+    let second = batch(&second_parents);
+    let builder_of = |rows: &[OwnedRow]| {
+        let mut builder = ArenaBuilder::new();
+        for (id, parent, name, dir, size, modified) in rows {
+            builder.push(*id, *parent, name, *dir, *size, *modified);
+        }
+        builder
+    };
+
+    for shared in [false, true] {
+        let mut index = Arc::new(arena_from(&rows));
+        let held = shared.then(|| Arc::clone(&index));
+        let before = index.rows_address();
+        assert_eq!(SearchIndex::append_created(&mut index, builder_of(&first)), first.len());
+        assert_eq!(
+            index.rows_address() == before,
+            !shared,
+            "in place only when nobody else holds it"
+        );
+        assert_eq!(
+            SearchIndex::append_created(&mut index, builder_of(&second)),
+            second.len()
+        );
+        drop(held);
+
+        let all: Vec<OwnedRow> = rows.iter().chain(&first).chain(&second).cloned().collect();
+        let fresh = arena_from(&all);
+        let mut scopes = edge_scopes(&folders, last);
+        scopes.push(vec![first[0].0]);
+        scopes.push(vec![first[0].0, folders[0]]);
+        for ids in &scopes {
+            assert_seek_matches_walk(&index, ids);
+            let set: HashSet<i64> = ids.iter().copied().collect();
             assert_eq!(
-                memoized,
-                walked_inside(&set, &index, i),
-                "row id {} under {ids:?}",
-                index.id(i)
+                index.subtree_rows(&set),
+                fresh.subtree_rows(&set),
+                "{ids:?}, shared {shared}"
             );
         }
+    }
+}
+
+/// Two folders each other's parent can't come out of the index, but the seek mustn't
+/// hang if they ever did: rooted on the loop, it ends with both rows once. (The upward
+/// walk never ends there, so it can't be the reference.)
+#[test]
+fn the_subtree_seek_ends_on_a_parent_cycle() {
+    let index = arena_from(&[
+        (1, 0, String::new(), true, None, None),
+        (2, 3, "loop-a".to_string(), true, None, None),
+        (3, 2, "loop-b".to_string(), true, None, None),
+        (4, 3, "inside.txt".to_string(), false, Some(1), None),
+    ]);
+    for root in [2, 3] {
+        let rows: Vec<i64> = index
+            .subtree_rows(&HashSet::from([root]))
+            .into_iter()
+            .map(|i| index.id(i))
+            .collect();
+        assert_eq!(rows, vec![2, 3, 4], "rooted at {root}");
     }
 }
