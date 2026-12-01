@@ -425,6 +425,7 @@ impl DragWalk<'_> {
                     self.volume,
                     &source_app,
                     marked_link,
+                    None,
                     &parent,
                     root,
                     &mut self.root_links,

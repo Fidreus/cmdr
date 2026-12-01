@@ -14,6 +14,7 @@
 //! through a link it can't see".
 
 use crate::app_path::{AppPath, PathArithmetic};
+use crate::entry::ListedNode;
 use crate::file_identity::FileId;
 use crate::log_private::LogPrivate;
 use crate::os_error::OsErrorClass;
@@ -72,10 +73,11 @@ pub async fn walk_root(volume: &dyn Volume, root: &AppPath) -> WalkPath {
 }
 
 /// Whether to descend from `here` into the child folder at `child`
-/// (`marked_link`: the listing calls it a link), on a walk rooted at `root`.
+/// (`marked_link`: the listing calls it a link; `listed`: the node its row
+/// names, `FileEntry::node_id`), on a walk rooted at `root`.
 ///
 /// `LoopsBack` when the folder it reaches is one the walk is already inside,
-/// by node (`Volume::reached_node`, one call), which catches a link straight
+/// by node, which catches a link straight
 /// back up and a pair leading to each other's folders. Where the listing didn't
 /// mark the folder a link (a Samba share lists one as a plain folder), the node
 /// match is confirmed by `entry_kind` before the folder is left out: a share
@@ -87,15 +89,27 @@ pub async fn walk_root(volume: &dyn Volume, root: &AppPath) -> WalkPath {
 /// past the shared depth backstop, a folder with no node on a source whose
 /// listings hide links or a repeated node no `entry_kind` confirms as a link. The backstops for a source with no node ids (an SFTP
 /// server), whose loops the node check can't see.
+///
+/// The node is the row's where it names one for a folder the listing didn't
+/// mark (free: SMB and NFS listings carry it), else `Volume::reached_node` (one
+/// call). Both name the same node for such a folder; a marked link's row names
+/// the link itself, so a link always asks `reached_node`.
 pub async fn descend_into(
     volume: &dyn Volume,
     child: &AppPath,
     marked_link: bool,
+    listed: Option<ListedNode>,
     here: &WalkPath,
     root: &AppPath,
     root_links: &mut RootLinks,
 ) -> Result<Descending, VolumeError> {
-    let node = volume.reached_node(child).await;
+    let node = match listed
+        .filter(|_| !marked_link)
+        .and_then(|node| node.under(here.descent.node().copied()))
+    {
+        Some(node) => Some(node),
+        None => volume.reached_node(child).await,
+    };
     let listings_hide_links = !volume.backend_kind().listings_mark_links();
     let step = if listings_hide_links {
         here.descent.child(node)
