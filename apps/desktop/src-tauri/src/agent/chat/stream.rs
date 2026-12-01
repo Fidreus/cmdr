@@ -286,7 +286,12 @@ impl From<AgentErrorKind> for AgentErrorKindView {
             AgentErrorKind::NotAnAiApi => Self::NotAnAiApi,
             // Their own kinds for the wake loop's backoff and for analytics; the rail says what it
             // says about any provider problem, with the provider's sentence as the detail line.
-            AgentErrorKind::ModelNotFound | AgentErrorKind::BadRequest | AgentErrorKind::Provider => Self::Provider,
+            // `Store` too, for now: a wording of its own is a copy decision (the detail line
+            // carries the store's error).
+            AgentErrorKind::ModelNotFound
+            | AgentErrorKind::BadRequest
+            | AgentErrorKind::Provider
+            | AgentErrorKind::Store => Self::Provider,
             AgentErrorKind::ManagedByOrganization(_) => Self::ManagedByOrganization,
         }
     }

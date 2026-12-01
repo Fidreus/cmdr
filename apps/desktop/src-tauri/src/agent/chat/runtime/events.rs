@@ -195,9 +195,12 @@ pub enum AgentErrorKind {
     /// The provider rejected the request itself (any other 4xx but 408), so the same request
     /// gets the same answer.
     BadRequest,
-    /// Any other provider-side problem (a 5xx, a network drop, an unreadable answer), or our own
-    /// store failing mid-turn; detail is logged, never carried in the type.
+    /// Any other provider-side problem (a 5xx, a network drop, an unreadable answer); detail is
+    /// logged, never carried in the type.
     Provider,
+    /// Our own store (`main.db`) couldn't load or persist the thread mid-turn. Not the
+    /// provider's doing; the wake loop treats it as transient.
+    Store,
     /// The organization's managed policy refused a request mid-turn (the LLM client's backstop).
     /// The same wire kind the slot refuses with before a turn; not a failure.
     ManagedByOrganization(crate::managed_policy::ManagedAiRefusal),
@@ -225,6 +228,7 @@ impl AgentErrorKind {
             AgentErrorKind::ModelNotFound => "model_not_found",
             AgentErrorKind::BadRequest => "bad_request",
             AgentErrorKind::Provider => "provider",
+            AgentErrorKind::Store => "store",
             AgentErrorKind::ManagedByOrganization(_) => "managed_by_organization",
         }
     }

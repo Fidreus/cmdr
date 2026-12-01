@@ -293,7 +293,7 @@ Backend events fire at success chokepoints; frontend events ride `track_event`.
 - `ask_cmdr_turn` (backend, `agent/chat/runtime/analytics.rs`, at `run_turn`'s single exit AND on the pre-turn
   refusal path): `origin` (`text` / `wake` / `outcomes` / `resume`), `outcome` (`answered` / `cancelled` / `failed` /
   `refused`), `failure` (the `AgentErrorKind` / `AgentErrorKindView` token, or `none`; a 404 reads `model_not_found` and another
-  rejected 4xx `bad_request`, apart from the catch-all `provider`), `provider` (the `ProviderTag`
+  rejected 4xx `bad_request`, our own store failing mid-turn `store`, apart from the catch-all `provider`), `provider` (the `ProviderTag`
   token, or `unresolved` on a refusal), `preset` (the `ai.cloudProvider` preset id, `local`, or `unresolved`), `model`
   (a public catalog model id on a catalog preset, else `other` / `local` / `unresolved`; both since 0.60.0, so older rows
   read `null`), `tool_turns` + `proposals` +

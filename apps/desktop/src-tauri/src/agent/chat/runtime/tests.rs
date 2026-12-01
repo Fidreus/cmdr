@@ -626,6 +626,31 @@ async fn a_pre_stream_provider_error_persists_nothing_and_is_typed() {
     }));
 }
 
+/// Our own store failing is not the provider's fault, so it reads as `Store` rather than the
+/// catch-all `Provider`: analytics then counts it apart (#1090 couldn't tell the two apart).
+#[tokio::test]
+async fn a_store_that_cannot_load_the_thread_fails_the_turn_as_store() {
+    let conn = migrated_conn();
+    let id = conversation(&conn);
+    conn.execute_batch("PRAGMA foreign_keys = OFF; DROP TABLE messages;")
+        .expect("drop the messages table");
+    let llm = ProgrammableLlm::new(vec![]);
+    let (tx, _rx) = unbounded_channel();
+
+    let result = run_turn(
+        &llm,
+        &OkDispatcher,
+        &conn,
+        &[],
+        &params(id, Some("hello")),
+        &tx,
+        &CancellationToken::new(),
+    )
+    .await;
+
+    assert_eq!(result, TurnResult::Failed(AgentErrorKind::Store));
+}
+
 #[tokio::test]
 async fn a_mid_stream_provider_error_carries_its_detail() {
     let conn = migrated_conn();

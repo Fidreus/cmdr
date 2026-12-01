@@ -536,7 +536,7 @@ provider's answer reaches the scheduler. The 404 and 4xx split comes from `ai::c
 installs were retrying.
 
 ⚠️ **Transient failures must NOT fold in here.** `Unavailable`, `Timeout`, `UnfinishedReply`, `BudgetExhausted`, and
-`Provider` (5xx, a network drop, an unreadable answer, our own store) say nothing about the key, and six hours of silence
+`Provider` (5xx, a network drop, an unreadable answer), and `Store` (our own `main.db` failing mid-turn) say nothing about the key, and six hours of silence
 for one flaky request would be the agent punishing the user for their network. They end `WakeCompletion::Unanswered`,
 their own gentler tier: the first waits only the ordinary spacing, and each one in a row doubles it, up to
 `TRANSIENT_FAILURE_BACKOFF_MAX` (four hours), so a provider that times out on every wake for days isn't asked 96 times a

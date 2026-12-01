@@ -340,7 +340,8 @@ fn completion_for_failure(kind: AgentErrorKind, ordinary: WakeCompletion) -> Wak
         | AgentErrorKind::BudgetExhausted
         | AgentErrorKind::RepeatedToolCall
         | AgentErrorKind::UnfinishedReply
-        | AgentErrorKind::Provider => ordinary,
+        | AgentErrorKind::Provider
+        | AgentErrorKind::Store => ordinary,
         // A policy that arrived mid-turn: the change already refreshed the readiness, which now
         // keeps the loop quiet on its own.
         AgentErrorKind::ManagedByOrganization(_) => ordinary,
@@ -432,6 +433,7 @@ mod tests {
             AgentErrorKind::UnfinishedReply,
             AgentErrorKind::BudgetExhausted,
             AgentErrorKind::Provider,
+            AgentErrorKind::Store,
             AgentErrorKind::NotConfigured,
         ] {
             assert_eq!(
