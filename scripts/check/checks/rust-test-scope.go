@@ -298,6 +298,8 @@ var rustTestScopeRules = []rustScopeRule{
 		Why: "the app's `build.rs` generates the breadcrumb vocabulary from it, and a drift test embeds it"},
 	{Glob: "apps/desktop/src/lib/demo/engine-command-names.ts", Effect: scopeReaders, Readers: []string{"cmdr-listing-wasm"},
 		Why: "the browser engines' command drift guard reads the demo's copy of their lists (`cmdr-listing-wasm/src/engine_command_names_test.rs`)"},
+	{Glob: "apps/desktop/src/lib/file-explorer/drag/drag-drop.ts", Effect: scopeReaders, Readers: []string{"cmdr"},
+		Why: "the capability test pins the temp drag image's `fs` scope to the frontend's file prefix (`capabilities.rs`)"},
 	{Glob: "apps/desktop/src/lib/ipc/bindings.ts", Effect: scopeReaders, Readers: []string{"cmdr", "cmdr-listing-wasm"},
 		Why: "the app's IPC tests compare against the generated bindings (`ipc.rs`), and the browser listing engine's event drift guard embeds them (`cmdr-listing-wasm/src/events_test.rs`)"},
 	{Glob: "apps/desktop/src/lib/logging/bridge-redaction-cases.json", Effect: scopeReaders, Readers: []string{"cmdr"},
