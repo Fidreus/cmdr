@@ -165,11 +165,7 @@ fn through_the_rule(receiver: &str) -> Cow<'_, Path> {
 #[cfg(unix)]
 #[test]
 fn starts_with_through_the_rule_answers_what_path_answers() {
-    for (receiver, ancestor) in [
-        ("/a/../b/c", "/a"),
-        ("photos/x", "photos"),
-        ("//Users/d/Docs", "/Users"),
-    ] {
+    for (receiver, ancestor) in [("/a/../b/c", "/a"), ("photos/x", "photos")] {
         assert!(Path::new(receiver).starts_with(ancestor), "{receiver} under {ancestor}");
         assert!(
             through_the_rule(receiver).starts_with(ancestor),
@@ -183,6 +179,9 @@ fn starts_with_through_the_rule_answers_what_path_answers() {
             "{receiver}: if this flips, re-read the rule's pins"
         );
     }
+    // A leading `//` is the POSIX `/` root, so here the typed method answers as `Path` does.
+    let typed = AppPath::legacy_unchecked(Path::new("//Users/d/Docs"));
+    assert!(typed.starts_with(&AppPath::legacy_unchecked(Path::new("/Users"))));
 }
 
 /// Every method both `Path` and the app path name, through the rule, answers exactly `Path`'s;

@@ -36,6 +36,7 @@ mod lenient;
 mod native;
 mod parse;
 mod platform;
+mod reading;
 mod serde_impls;
 mod shape;
 mod text;
@@ -53,6 +54,8 @@ pub use parse::NotAnAppPath;
 pub(crate) use parse::explorer_trimmed;
 #[cfg(cmdr_host)]
 pub use platform::expand_short_names;
+#[cfg(any(test, feature = "testing"))]
+pub use reading::reading_as;
 pub use shape::is_scheme_url;
 
 use crate::volume::NotAChildName;
@@ -706,6 +709,8 @@ macro_rules! app_path {
 mod arithmetic_is_opt_in_test;
 #[cfg(test)]
 mod bridge_test;
+#[cfg(test)]
+mod double_slash_test;
 #[cfg(test)]
 mod flip_shapes_test;
 #[cfg(test)]

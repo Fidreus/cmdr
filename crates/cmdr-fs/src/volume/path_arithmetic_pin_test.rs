@@ -20,7 +20,7 @@ use serde_json::Value;
 
 #[cfg(unix)]
 use super::app_paths;
-use crate::app_path::{AppName, AppPathBuf, PathArithmetic, PathFlavor};
+use crate::app_path::{AppName, AppPathBuf, PathArithmetic, PathFlavor, reading_as};
 
 #[derive(serde::Deserialize, Debug)]
 #[serde(rename_all = "camelCase")]
@@ -86,13 +86,17 @@ fn std_answer(row: &Row) -> Value {
     }
 }
 
-/// What the typed app path answers for `row`: its value, or the name of its typed refusal.
-fn type_answer(row: &Row) -> Result<Value, String> {
-    let flavor = match row.flavor.as_str() {
+fn flavor_of(row: &Row) -> PathFlavor {
+    match row.flavor.as_str() {
         "posix" => PathFlavor::Posix,
         "windows" => PathFlavor::Windows,
         other => panic!("unknown flavor {other:?}"),
-    };
+    }
+}
+
+/// What the typed app path answers for `row`: its value, or the name of its typed refusal.
+fn type_answer(row: &Row) -> Result<Value, String> {
+    let flavor = flavor_of(row);
     let parse = |text: &str| AppPathBuf::parse(text, flavor).map_err(|refusal| format!("{refusal:?}"));
     let base = parse(&row.base)?;
     Ok(match row.op.as_str() {
@@ -133,7 +137,8 @@ fn the_typed_app_path_gives_every_rows_target_or_its_refusal() {
     let mut wrong = Vec::new();
     for row in rows() {
         let expected = row.refused.clone().map_or_else(|| Ok(row.target.clone()), Err);
-        let answer = type_answer(&row);
+        // Each row reads as its flavor's host does: on macOS and Linux `//s/sh/x` is `/s/sh/x`.
+        let answer = reading_as(flavor_of(&row), || type_answer(&row));
         if answer != expected {
             wrong.push(format!("{}: got {answer:?}, pinned {expected:?}", label(&row)));
         }

@@ -5,3 +5,5 @@
 # It is recommended to check this file in to source control so that
 # everyone who runs the test benefits from these saved cases.
 cc fe80c573f7bbaee565650657fead1a35c1c66e5d2c693c4c34302bf060e3e634 # shrinks to a = "/..", b = "/"
+cc 0f8d8cb678225bf2727b205a4389e45fcea127c97f58e68b5891e9becd2f6379 # shrinks to names = ["a"], unc = true
+cc d726817d63da928fbc399597e5115905bec5c99302735b6d37f02c8e357e02f4 # shrinks to text = "//srv/share/"

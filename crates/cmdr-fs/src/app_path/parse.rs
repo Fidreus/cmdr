@@ -418,7 +418,7 @@ impl AppPath {
     pub fn from_normalized_as(text: &str, flavor: PathFlavor) -> Result<&AppPath, NotAnAppPath> {
         validate_canonical_any(text)?;
         let path = AppPath::new_unchecked(text);
-        if flavor == PathFlavor::Posix && matches!(path.kind(), PathKind::Drive | PathKind::Unc) {
+        if flavor == PathFlavor::Posix && matches!(super::shape::root_of(text).0, PathKind::Drive | PathKind::Unc) {
             return Err(NotAnAppPath::WrongFlavor);
         }
         Ok(path)

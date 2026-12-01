@@ -146,7 +146,7 @@ impl AppPath {
     /// `NotCanonical` for a bridge value.
     pub fn to_native_posix(&self) -> Result<Cow<'_, [u8]>, NativeRefusal> {
         self.check_canonical()?;
-        match self.kind() {
+        match self.text_kind() {
             PathKind::Posix => {}
             PathKind::Scheme => return Err(NativeRefusal::NotLocal),
             PathKind::Drive | PathKind::Unc => return Err(NativeRefusal::WrongFlavor),
@@ -181,6 +181,13 @@ impl AppPath {
         self.windows_units(false)
     }
 
+    /// The root's shape as the text spells it, whatever this host is: each native crossing
+    /// names its own flavor, so `//server/share/x` crosses as UNC to Windows (and is refused
+    /// by POSIX) on every host, where [`AppPath::kind`] reads it as this host does.
+    fn text_kind(&self) -> PathKind {
+        super::shape::root_of(self.as_str()).0
+    }
+
     fn check_canonical(&self) -> Result<(), NativeRefusal> {
         super::parse::validate_canonical_any(self.as_str()).map_err(|_| NativeRefusal::NotCanonical)
     }
@@ -188,7 +195,7 @@ impl AppPath {
     fn windows_units(&self, verbatim: bool) -> Result<Vec<u16>, NativeRefusal> {
         self.check_canonical()?;
         let text = self.as_str();
-        let (prefix, after_prefix) = match self.kind() {
+        let (prefix, after_prefix) = match self.text_kind() {
             PathKind::Drive => (if verbatim { VERBATIM } else { "" }, text),
             PathKind::Unc => {
                 let after = &text[2..];
@@ -202,7 +209,7 @@ impl AppPath {
             PathKind::Scheme => return Err(NativeRefusal::NotLocal),
         };
         let mut out: Vec<u16> = prefix.encode_utf16().collect();
-        let (root_part, names) = match self.kind() {
+        let (root_part, names) = match self.text_kind() {
             // `C:` then the names.
             PathKind::Drive => (&after_prefix[..2], &after_prefix[3..]),
             // `server/share` then the names; the server keeps its characters (`[::1]`).

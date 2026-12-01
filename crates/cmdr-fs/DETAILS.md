@@ -181,6 +181,17 @@ boundaries. The design was argued in `docs/specs/app-path-plan.md` (issue #1225)
   `app_path/lenient.rs` answers slices as `Path` would, and reads `join`, `strip_prefix`, and the volume-root matches
   through the canonical twin (`to_canonical`), so typed output is canonical; a value with none (a `..`, no root) joins
   with a typed refusal and sits under nothing. `strip_prefix` answers a `Cow`: borrowed for canonical values.
+- **Canonical is per host** (`lenient::is_canonical_as`, Decision/Why): on macOS and Linux a `//`-led text is never
+  canonical, so `//Users/x/Documents` (a `format!("{dir}/{name}")` with `dir == "/"`, kept by the bridge) reads
+  leniently as `/Users/x/Documents`, the file the OS opens: root `/`, under `/Users`. Read as UNC it sat under no
+  `/Users`, and a `false` from `starts_with` is the unsafe answer for a "destination inside the source?" guard (#1309).
+  On Windows the same text is a UNC share. A UNC value on a POSIX host (only `parse(_, Windows)` makes one, test-only
+  there) reads as that POSIX path, as `Eq` already did; the explicitly flavored doors read the text's own shape on every
+  host (`to_native_windows` crosses it as UNC, `to_native_posix` and `from_normalized_as(_, Posix)` refuse it
+  `WrongFlavor`). A test of a Windows host's UNC arithmetic runs on every OS inside `app_path::reading_as(Windows, ..)`
+  (`reading.rs`, `any(test, feature = "testing")`; production reads the constant host). Rejected: collapsing `//` in
+  `legacy_unchecked` (the bridge never normalizes, `properties_test.rs` § `bridge_unix`, and loud rule 1 of
+  `docs/specs/app-path-plan.md` keeps the bytes the OS gets), and a per-value flavor bit (`AppPath` is a bare `str`).
 - **Two name worlds, one door each** (Decision/Why): `AppName::from_app_spelling(&str)` takes a BACKEND-spelled name (a
   `FileEntry.name`, its escapes live); `AppNameBuf::from_native_os(&OsStr)` (and `from_native_bytes` /
   `from_native_units`) takes a name a native API holds, escaping what isn't valid text and a literal escape code point
@@ -286,9 +297,10 @@ boundaries. The design was argued in `docs/specs/app-path-plan.md` (issue #1225)
   paths yet; ❗ the first milestone that does (a `sort()` or `BTree*` over app paths) changes that order for escaped
   names and must pin it (`docs/specs/app-path-plan.md` § "The native boundary"). A UNC value on a POSIX host (only
   `parse(_, Windows)` makes one, test-only there) compares as the POSIX path with its text, the price of
-  `//Users == /Users` for the bridge values the OS does open. Rejected: bytewise, which reorders the in-memory sorted
-  maps and splits `/a` from `/a/` while bridge values are unnormalized; one flavor-free reading, which made `//Users`
-  and `/Users` unequal on macOS and `C:\x` and `C:/x` unequal on Windows; and the host's rules for everything (N4).
+  `//Users == /Users` for the bridge values the OS does open; its arithmetic reads it the same way (§ "Canonical is per
+  host" above). Rejected: bytewise, which reorders the in-memory sorted maps and splits `/a` from `/a/` while bridge
+  values are unnormalized; one flavor-free reading, which made `//Users` and `/Users` unequal on macOS and `C:\x` and
+  `C:/x` unequal on Windows; and the host's rules for everything (N4).
 - **Volume-root matches fold a UNC root**: `same_root`, `strip_volume_prefix`, and `is_on_volume` compare the UNC server
   with ASCII case (DNS, NetBIOS) and the share with Unicode simple case folding (the Kelvin sign is `k`; `İ` isn't `i`),
   the names below the root exactly, and a scheme root exactly. `Eq` and `starts_with` stay exact.

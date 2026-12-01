@@ -128,7 +128,7 @@ pub(crate) fn redirect_text(native: &Path) -> String {
 
 #[cfg(test)]
 mod tests {
-    use cmdr_fs::app_path::{AppPathBuf, PathFlavor};
+    use cmdr_fs::app_path::{AppPathBuf, PathFlavor, reading_as};
 
     use super::RowPath;
 
@@ -161,7 +161,10 @@ mod tests {
             ),
             ("/r/.git", PathFlavor::Posix, "", "/r/.git"),
         ] {
-            let joined = row(dot_git, flavor).under(rel).expect("plain names").into_text();
+            // Each row reads as its flavor's host does: on macOS and Linux `//srv/share/r` is POSIX.
+            let joined = reading_as(flavor, || {
+                row(dot_git, flavor).under(rel).expect("plain names").into_text()
+            });
             assert_eq!(joined, expected, "{dot_git:?} + {rel:?}");
         }
         let posix = row("/r/.git/branches/main", PathFlavor::Posix).child("a\\b.txt");

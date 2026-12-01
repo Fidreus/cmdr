@@ -297,7 +297,8 @@ proptest! {
         let units: Vec<u16> = native.encode_utf16().collect();
         let path = AppPathBuf::from_native_windows(&units, PathFlavor::Windows).expect("a plain path");
         prop_assert_eq!(path.as_str(), format!("{app_root}{}", names.join("/")));
-        prop_assert_eq!(path.names().collect::<Vec<_>>(), names.iter().map(String::as_str).collect::<Vec<_>>());
+        let listed = reading_as(PathFlavor::Windows, || path.names().map(str::to_owned).collect::<Vec<_>>());
+        prop_assert_eq!(listed, names);
     }
 
     /// Typed text never carries a live escape: an escape-range code point is the literal
@@ -569,16 +570,12 @@ mod bridge_arithmetic_unix {
     use super::super::super::*;
     use super::posix_text;
 
-    fn full_unc(text: &str) -> bool {
-        text.starts_with("//") && AppPath::legacy_unchecked(Path::new(text)).is_canonical()
-    }
-
     proptest! {
         #[test]
         fn a_bridge_values_arithmetic_is_paths(
-            // A full `//server/share/x` reads as UNC here (`lenient::is_canonical` says why).
-            a in posix_text().prop_filter("not UNC-shaped", |t| !full_unc(t)),
-            b in posix_text().prop_filter("not UNC-shaped", |t| !full_unc(t)),
+            // `//`-led text included: a leading `//` is the `/` root here, as `Path` reads it.
+            a in posix_text(),
+            b in posix_text(),
         ) {
             let (typed, std_path) = (AppPath::legacy_unchecked(Path::new(&a)), Path::new(&a));
             let parent = typed.parent().map(|p| AppPath::legacy_unchecked(Path::new(p.as_str())).into_owned());

@@ -666,14 +666,17 @@ mod index_relative {
 
     #[test]
     fn a_share_or_scheme_scope_loses_its_root() {
-        let share = Some("//testnas.local/share");
-        assert_eq!(relative("//testnas.local/share/sub", share).as_deref(), Some("/sub"));
-        assert_eq!(
-            relative("//testnas.local/SHARE/sub", share).as_deref(),
-            Some("/sub"),
-            "a share name compares without case"
-        );
-        assert_eq!(relative("//testnas.local/other/sub", share), None);
+        // A share is a Windows host's: on macOS and Linux `//testnas.local/share` is a POSIX path.
+        cmdr_fs::app_path::reading_as(cmdr_fs::app_path::PathFlavor::Windows, || {
+            let share = Some("//testnas.local/share");
+            assert_eq!(relative("//testnas.local/share/sub", share).as_deref(), Some("/sub"));
+            assert_eq!(
+                relative("//testnas.local/SHARE/sub", share).as_deref(),
+                Some("/sub"),
+                "a share name compares without case"
+            );
+            assert_eq!(relative("//testnas.local/other/sub", share), None);
+        });
         let device = Some("mtp://device-1/storage");
         assert_eq!(
             relative("mtp://device-1/storage/DCIM", device).as_deref(),

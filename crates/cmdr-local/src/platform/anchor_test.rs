@@ -2,7 +2,7 @@
 //! inputs are canonical app paths, which read the same on every host.
 
 use super::anchor_under;
-use cmdr_fs::app_path::{AppPath, AppPathBuf, NotAnAppPath, PathFlavor};
+use cmdr_fs::app_path::{AppPath, AppPathBuf, NotAnAppPath, PathFlavor, reading_as};
 
 // The relative and `..` inputs only a transition-bridge value spells are Windows cells
 // (`local_windows_test.rs`): their reading is the host's.
@@ -24,10 +24,13 @@ fn a_drive_or_unc_path_names_its_own_place() {
     let root = windows("C:/data");
     assert_eq!(anchored(&root, &windows("C:/data/x")), Ok("C:/data/x".to_string()));
     assert_eq!(anchored(&root, &windows("D:/x")), Ok("D:/x".to_string()));
-    assert_eq!(
-        anchored(&root, &windows("//testnas.local/share/x")),
-        Ok("//testnas.local/share/x".to_string())
-    );
+    // A share is a Windows host's: on macOS and Linux `//testnas.local/share/x` is a POSIX path.
+    reading_as(PathFlavor::Windows, || {
+        assert_eq!(
+            anchored(&root, &windows("//testnas.local/share/x")),
+            Ok("//testnas.local/share/x".to_string())
+        );
+    });
 }
 
 #[test]
