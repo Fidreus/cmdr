@@ -226,3 +226,29 @@ fn a_recovered_mapped_page_anywhere_empties_the_repo_cache_at_the_next_lookup() 
     assert_eq!(cache.len(), 1, "the reopened handle is cached as usual");
     cleanup(&dir);
 }
+
+#[test]
+fn a_repo_nested_in_a_cached_outer_one_answers_as_itself() {
+    let outer = temp("nested_outer");
+    init_repo_with_commit(&outer);
+    let nested = outer.join("vendor").join("inner");
+    init_repo_with_commit(&nested);
+    let deep = nested.join("src").join("deeper");
+    std::fs::create_dir_all(&deep).unwrap();
+    let cache = RepoCache::new();
+    let (_, outer_root) = cache.discover(&outer).expect("open the outer repo");
+
+    let (_, root) = cache.discover(&deep).expect("open the nested repo by a deep path");
+
+    assert_eq!(
+        root,
+        nested.canonicalize().unwrap(),
+        "a nearer `.git` below the cached outer root wins over the cached handle"
+    );
+    let (_, again) = cache.discover(&outer.join("vendor")).expect("reopen the outer repo");
+    assert_eq!(
+        again, outer_root,
+        "a path above the nested repo still answers as the outer one"
+    );
+    cleanup(&outer);
+}

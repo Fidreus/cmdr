@@ -677,6 +677,15 @@ would surface the wrong repo for paths inside the child; picking the first match
 We pick the longest matching root – that's always the deepest enclosing worktree, which is the right answer for both
 submodules and linked worktrees.
 
+**Decision**: a cache hit must prove no nearer repo sits between the path and the cached root **Why**: the longest
+CACHED root is only the deepest enclosing worktree when every repo on the way was opened already. A repo nested in an
+outer worktree (a clone under an ignored folder, a worktree under `.claude/worktrees/`, a vendored repo) that nothing
+opened yet would read as the outer one: wrong branch, wrong status. So `lookup_for_path` lstats `<dir>/.git` for each
+directory from the path up to (not including) the cached root (`has_dot_git_below`), and any hit falls through to gix
+discovery, which opens and caches the nearer repo. A few lstats per lookup, none when the path is the root; they run
+where `discover` already canonicalizes and opens (off the async worker), after the leaving-volume refusal. Regression
+cell: `repo_tests::a_repo_nested_in_a_cached_outer_one_answers_as_itself`.
+
 **Decision**: `RepoCache` holds a handle until the last unsubscribe, with no idle TTL **Why**: Re-opening a
 `gix::Repository` is cheap (~10 ms on warm caches) but not free; the cache pins one handle per active subscriber so
 back-to-back chip lookups skip the open. Eviction stays simple: an idle TTL would need a timer thread for nearly no

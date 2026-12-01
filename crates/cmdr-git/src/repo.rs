@@ -328,6 +328,15 @@ pub(crate) fn count_commits_between(repo: &gix::Repository, tip: gix::ObjectId, 
 
 // ── Handle cache ────────────────────────────────────────────────────────
 
+/// Whether any directory from `path` up to, but not including, `root` holds a
+/// `.git` entry (a folder, or a gitlink file). One `lstat` per level, and none
+/// when `path` is `root` itself.
+fn has_dot_git_below(path: &Path, root: &Path) -> bool {
+    path.ancestors()
+        .take_while(|dir| *dir != root && dir.starts_with(root))
+        .any(|dir| dir.join(".git").symlink_metadata().is_ok())
+}
+
 /// Open `gix` repositories, keyed by canonical worktree root.
 ///
 /// A VALUE, ❌ never a static: the [`GitPortal`](crate::portal::GitPortal) owns
@@ -409,7 +418,15 @@ impl RepoCache {
                 _ => best = Some((root, handle)),
             }
         }
-        best.map(|(root, handle)| (handle.clone(), root.clone()))
+        let (root, handle) = best?;
+        // A repo nested in this one's worktree (a clone under an ignored folder,
+        // a worktree under `.claude/worktrees/`) that nothing opened yet isn't in
+        // the cache, so the outer root matched. A `.git` entry between `canonical`
+        // and `root` proves a nearer repo: let gix discovery find it.
+        if has_dot_git_below(&canonical, root) {
+            return None;
+        }
+        Some((handle.clone(), root.clone()))
     }
 
     fn insert(&self, root: PathBuf, handle: RepoHandle) {
