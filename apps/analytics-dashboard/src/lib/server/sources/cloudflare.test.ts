@@ -208,8 +208,6 @@ describe('fetchCloudflareData', () => {
     const urls = fetchMock.mock.calls.map((c) => c[0])
     expect(urls.find((u) => u.includes('/admin/downloads'))).toContain('range=all')
     expect(urls.find((u) => u.includes('/admin/update-activity'))).toContain('range=all')
-    // The heartbeat's actives come from `/admin/active-installs`; this source never asks the old DAU endpoint.
-    expect(urls.some((u) => u.includes('/admin/heartbeat-dau'))).toBe(false)
     expect(result.ok && result.data.downloads.map((d) => d.day)).toEqual(['2026-03-15'])
     expect(result.ok && result.data.updateActivity).toEqual([])
   })

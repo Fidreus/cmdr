@@ -239,50 +239,12 @@ admin.get('/admin/crashes', async (c) => {
 
 /**
  * The app runtime one heartbeat row accounts for, in seconds: the one app-hours expression, shared by
- * `/admin/heartbeat-dau` and `/admin/active-installs`. A beat carries its runtime (`uptime_seconds`); a
+ * `/admin/active-installs` and its reference test. A beat carries its runtime (`uptime_seconds`); a
  * beat from a client older than that field carries NULL and stands for one hour, because those clients
  * beat hourly. So old and new rows add up in one unit, and the number doesn't move when the beat
  * cadence does, which a row count would.
  */
 const beatSecondsSql = 'COALESCE(uptime_seconds, 3600)'
-
-/**
- * Per-day DAU and engagement from the raw heartbeat table, for `/admin/heartbeat-dau`. `whereClause`
- * is the range filter (or empty for all time). Exported so `heartbeat-dau-sql.test.ts` can run it
- * against a real SQLite.
- *
- * - `dau`: distinct install ids that beat that day.
- * - `appHours`: how long the app ran that day, summed over installs (`beatSecondsSql`).
- */
-function heartbeatDauSql(whereClause: string): string {
-  return `SELECT date(created_at) AS date, COUNT(DISTINCT anal_id) AS dau,
-                SUM(${beatSecondsSql}) / 3600.0 AS appHours
-         FROM heartbeat ${whereClause}
-         GROUP BY date
-         ORDER BY date ASC`
-}
-
-// Admin heartbeat DAU: true daily-active counts plus app hours per day. See `heartbeatDauSql`.
-admin.get('/admin/heartbeat-dau', async (c) => {
-  const authError = await verifyAdminAuth(c)
-  if (authError) return authError
-
-  const range = c.req.query('range') ?? '7d'
-  if (!validHeartbeatRanges.has(range)) {
-    return c.json({ error: 'Invalid range. Use 7d, 30d, 90d, or all' }, 400)
-  }
-
-  const interval = rangeToSqliteInterval[range]
-  const whereClause = interval ? `WHERE created_at >= datetime('now', '${interval}')` : ''
-
-  const { results } = await c.env.TELEMETRY_DB.prepare(heartbeatDauSql(whereClause)).all<{
-    date: string
-    dau: number
-    appHours: number
-  }>()
-
-  return c.json(results)
-})
 
 // Admin config shape: how many installs report each value of each setting, split by app version.
 //
@@ -396,4 +358,4 @@ admin.get('/admin/error-reports', async (c) => {
   return c.json(rows)
 })
 
-export { admin, beatSecondsSql, heartbeatDauSql }
+export { admin, beatSecondsSql }

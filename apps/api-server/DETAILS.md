@@ -122,7 +122,6 @@ Read this before any non-trivial work here: editing, planning, reorganizing, or 
 | GET     | `/admin/active-users`          | Bearer token  | Aggregated daily active users by version/arch                                                      |
 | GET     | `/admin/update-activity`       | Bearer token  | Per-day distinct update-enabled installs by version (retained aggregate ∪ today's raw)             |
 | GET     | `/admin/crashes`               | Bearer token  | Aggregated crash data by day/crash site/signal                                                     |
-| GET     | `/admin/heartbeat-dau`         | Bearer token  | Per-day DAU (distinct `anal_id`) + app hours (`uptime_seconds`, an hour per legacy beat)           |
 | GET     | `/admin/funnel`                | Bearer token  | Per-UTC-day acquisition funnel for the last N days (downloads, installs, DAU, D7, signups)         |
 | GET     | `/admin/funnel/countries`      | Bearer token  | The funnel window summed per country (downloads, installs, D7 cohort and retained)                 |
 | GET     | `/admin/feature-usage`         | Bearer token  | Per-feature installs + events over 7d/30d/90d vs active installs (`src/admin/` § Feature usage)    |
@@ -834,7 +833,7 @@ ever deletes earlier than promised).
 **What it corrects.** A fresh data dir mints a fresh `anal_` install id, so every instance Cmdr's own tooling launches
 (E2E shards, i18n captures, marketing shots) registered as a brand-new user, on every launch. Through the beta that put
 1,786 phantom installs in the table against 303 real ones: installs over-counted 6x, and roughly 24 phantom daily
-actives a day on `/admin/heartbeat-dau`, which is what the analytics dashboard plots. The app-side fix is the real one
+actives a day in the heartbeat DAU the analytics dashboard plots. The app-side fix is the real one
 (`apps/desktop/src-tauri/src/analytics/DETAILS.md` § "Why an isolated instance must never send"); this sweep is what
 makes the STORED history honest, since the Worker can't tell a robot from a person at intake, only across an install's
 history.

@@ -11,11 +11,11 @@ Read this before any non-trivial work here: editing, planning, reorganizing, or 
 - **`admin.ts`**: `/admin/stats` (activation + device counts), `/admin/downloads` (by day/version/arch/country/source,
   raw `count` plus deduped `uniqueCount`), `/admin/active-users`, `/admin/update-activity` (per-day distinct
   update-enabled installs, the retained aggregate ∪ today's raw), `/admin/crashes` (by day/crash site/signal),
-  `/admin/heartbeat-dau` (§ below), `/admin/config-shape` (settings values per app version, § below), `/admin/feedback`
-  (full text, reply-to email, `answeredAt`, and the linked logs' `errorReportId`, newest first; `answeredAt` is the
-  cron's copy of the board card, `../../DETAILS.md` § Feedback replies), `/admin/error-reports` (per-bundle R2 metadata
-  via `list` + custom metadata, newest first; `.amend.json` sidecars share the prefix and are skipped, since an
-  amendment is part of its report rather than a second one).
+  `/admin/config-shape` (settings values per app version, § below), `/admin/feedback` (full text, reply-to email,
+  `answeredAt`, and the linked logs' `errorReportId`, newest first; `answeredAt` is the cron's copy of the board card,
+  `../../DETAILS.md` § Feedback replies), `/admin/error-reports` (per-bundle R2 metadata via `list` + custom metadata,
+  newest first; `.amend.json` sidecars share the prefix and are skipped, since an amendment is part of its report rather
+  than a second one).
 - **`funnel.ts`**: `/admin/funnel`, its queries (`queryFunnelRows`), and the pure `buildDateList` / `shiftDate` /
   `parseDays` helpers. **`funnel-assemble.ts`**: the contract (`FunnelDay`, `CountryDay`), the row sets the queries
   return (`FunnelRows`), `normalizeCountry`, and the pure `assembleFunnel` (`funnel.ts` re-exports the public names).
@@ -25,20 +25,17 @@ Read this before any non-trivial work here: editing, planning, reorganizing, or 
   usage). Tested by `feature-usage.test.ts` (real SQLite, the mapping's invariants, the route).
 - **`active-installs.ts`**: `/admin/active-installs`, its two queries, `compareVersions`, and the pure
   `assembleActiveInstalls` (§ Active installs). Tested by `active-installs.test.ts` (the pure rules, the SQL on real
-  SQLite against `/admin/heartbeat-dau` and `/admin/funnel`, the route).
+  SQLite against a plain per-day `GROUP BY` and `/admin/funnel`, the route).
 - Tests: `admin-stats.test.ts`, `admin-endpoints.test.ts`, `funnel.test.ts` (route auth/validation plus the pure date
   math, zero-fill, channel, D7/D28-knowability, retention-so-far, and `byCountry` rules), `funnel-sql.test.ts` (both
   funnels' SQL on real SQLite, seeded through the `/heartbeat` INSERTs, including the country slices summing to the
-  day), `heartbeat-dau-sql.test.ts` (the DAU and app-hours query on real SQLite), `feedback-list.test.ts` (the feedback
-  list through the app on real SQLite).
+  day), `feedback-list.test.ts` (the feedback list through the app on real SQLite).
 
 Consumer: the private SvelteKit dashboard in `apps/analytics-dashboard/`.
 
-## Heartbeat DAU and app hours
+## DAU and app hours
 
-`/admin/heartbeat-dau?range=7d|30d|90d|all` returns one row per UTC day: `{ date, dau, appHours }`. The dashboard reads
-`dau` and `appHours` from `/admin/active-installs`; this endpoint is the reference `active-installs.test.ts` checks
-those against.
+What `/admin/active-installs`' per-day `dau` and `appHours` mean (§ Active installs).
 
 - `dau`: `COUNT(DISTINCT anal_id)` that beat that day.
 - `appHours`: `SUM(COALESCE(uptime_seconds, 3600)) / 3600.0` (`beatSecondsSql`, shared with § Active installs), how long
@@ -106,7 +103,7 @@ Per-day columns and how each is derived:
   **first-ever** beat (`install_summary.first_beat_at`) fell on that UTC day, so an install that first beat months ago
   never counts as "new" inside the window. The channel is the install's first non-NULL `install_channel`; NULL (clients
   older than the field) and any value the server doesn't know land in `unknown`.
-- `dau`: `COUNT(DISTINCT anal_id)` beating that day (true DAU, same definition as `/admin/heartbeat-dau`).
+- `dau`: `COUNT(DISTINCT anal_id)` beating that day (true DAU, same definition as § DAU and app hours).
 - `d7Retention` (0..1 fraction) + `d7Retained` (raw count): **D7 definition** — for a cohort whose first heartbeat was
   on day X, an install is "D7 retained" if it has ANY heartbeat in the half-open window `[X+7d, X+8d)` (exactly the 7th
   day after install). `d7Retained` is the distinct count of such installs; `d7Retention = d7Retained / newInstalls(X)`.
@@ -259,7 +256,7 @@ feature-status review reads it through the dashboard's `/api/report` (§ "Featur
 - **"Never stored" is not zero.** `everSeen` says whether any of the feature's events exists in the table at all
   (`seenEventsSql`, one indexed lookup per event name). The dashboard prints "no data yet" for `false`, so a mapping can
   land before the release that ships its event without reading as 0% adoption.
-- **Denominator**: `COUNT(DISTINCT anal_id)` over `heartbeat` in the window, the `/admin/heartbeat-dau` population.
+- **Denominator**: `COUNT(DISTINCT anal_id)` over `heartbeat` in the window, the `/admin/active-installs` population.
   Suppressed and tooling installs never send (`apps/desktop/src-tauri/src/analytics/DETAILS.md` § The suppression gate)
   and the synthetic sweep deletes the leftovers from both tables, so no query-side exclusion is needed, same as every
   other admin endpoint.
@@ -282,16 +279,17 @@ plain SQLite accepts.
 ## Active installs (`GET /admin/active-installs`)
 
 `?days=N` (an integer 1..400, default 181, else 400; `parseDays`). Returns `{ days, windows }`, both built from the
-heartbeat population of `/admin/heartbeat-dau`. Install ids are folded into counts in `assembleActiveInstalls` and never
+heartbeat population (§ DAU and app hours). Install ids are folded into counts in `assembleActiveInstalls` and never
 leave the Worker.
 
 - `days`: `ActiveInstallsDay[]`, the last N UTC days oldest first, **today (partial) included**, a day with no beats
   zero-filled. Per day: `dau` (distinct installs that beat), `newInstalls` (first-ever beat that day, from
-  `install_summary.first_beat_at`, so it equals `/admin/funnel`'s), `appHours` (`beatSecondsSql`, so it equals
-  `/admin/heartbeat-dau`'s), `wau` / `mau` (distinct installs with a beat in [day − 6, day] / [day − 27, day]), and
-  `byVersion` (installs by the version they ran that day; an install on two versions counts under the higher, so the
-  values sum to `dau`), and `byOs` (installs by OS, also summing to `dau`: the beat's `os`, or for a beat from a client
-  older than the field, what its `os_version` says, through `osOfRow` in `../client-os.ts`).
+  `install_summary.first_beat_at`, so it equals `/admin/funnel`'s), `appHours` (`beatSecondsSql`;
+  `active-installs.test.ts` checks both against a plain per-day `GROUP BY`), `wau` / `mau` (distinct installs with a
+  beat in [day − 6, day] / [day − 27, day]), and `byVersion` (installs by the version they ran that day; an install on
+  two versions counts under the higher, so the values sum to `dau`), and `byOs` (installs by OS, also summing to `dau`:
+  the beat's `os`, or for a beat from a client older than the field, what its `os_version` says, through `osOfRow` in
+  `../client-os.ts`).
 - `windows`: `VersionWindow[]` for 7, 30, and 90 days, each `{ days, since, until, installs, byVersion }` over complete
   days ending yesterday (`since` = today − days, `until` = yesterday, both inclusive). Here `byVersion[v]` counts the
   installs with ANY beat on `v` in the window, the "installs exposed to v" denominator an errors-per-100 rate needs, so
@@ -306,7 +304,7 @@ leave the Worker.
   `apps/analytics-dashboard/src/lib/versions.ts`; change both together.
 - **Synthetic installs**: the synthetic sweep deletes an install's beats only after seven quiet days (`../../DETAILS.md`
   § Synthetic heartbeats), so the last week's `dau` and `wau` can still hold installs that later vanish, the same as
-  `/admin/heartbeat-dau`. Not corrected here; the dashboard notes it.
+  every other heartbeat count. Not corrected here; the dashboard notes it.
 
 **Decision: one row per beat, folded in TypeScript, ❌ no SQL `GROUP BY`.** D1 bills the grouping's sorter as rows read.
 Measured with `wrangler d1 execute --remote` on production, 2026-11-17, window from 2026-04-24 (a 181-day response):

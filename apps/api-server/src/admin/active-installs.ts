@@ -26,11 +26,11 @@ const windowLengths = [7, 30, 90] as const
 export interface ActiveInstallsDay {
   /** UTC `YYYY-MM-DD`. */
   date: string
-  /** Distinct installs that beat this day (the `/admin/heartbeat-dau` population). */
+  /** Distinct installs that beat this day (`COUNT(DISTINCT anal_id)` over that day's beats). */
   dau: number
   /** Installs whose first-ever beat fell on this day (`install_summary.first_beat_at`, as `/admin/funnel`). */
   newInstalls: number
-  /** The app's runtime this day, summed over installs, in hours (`beatSecondsSql`, as `/admin/heartbeat-dau`). */
+  /** The app's runtime this day, summed over installs, in hours (`beatSecondsSql`). */
   appHours: number
   /** Distinct installs with any beat in [day − 6, day]. */
   wau: number

@@ -112,7 +112,7 @@ app spooled since its last successful one. Identity is the random `anal_<uuid>` 
 `installChannel`. The config is a single JSON blob, not per-field columns, so new settings absorb without a migration:
 DAU/engagement queries never touch it. Caps: 256 KB whole body (read through `readCappedBody`), 16 KB config blob. No
 UNIQUE/dedup constraint: every beat is kept, and DAU (`COUNT(DISTINCT anal_id)`) and app hours are computed at query
-time by `/admin/heartbeat-dau`.
+time by `/admin/active-installs`.
 
 **`uptimeSeconds`** is the app runtime this beat accounts for that no earlier successful beat reported, so summing it
 per day gives app hours regardless of how often the app beats. A non-negative integer or 400; clamped to seven days
