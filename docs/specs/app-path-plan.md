@@ -2158,7 +2158,8 @@ included; the hidden couplings it found are why waves B and C differ from round 
   `check_rename_validity_impl` still take the parent as text, so `create.rs` holds 8 tripwire sites and `validity.rs`
   2); the same-volume engine's `std::path` body (`move_same.rs`, `rename_merge.rs`); `ClaimedNames` and the placeholder
   release (`std::path` keys: on Windows `a\b (1).txt` and `a/b (1).txt` hash as one key, so a claim can shadow the
-  other; a leftover placeholder at worst); `scan_walker`'s cached walk (10f's lossless row); #1316.
+  other; a leftover placeholder at worst); `scan_walker`'s cached walk (10f's lossless row); the volume namer's lossy
+  read of a non-UTF-8 name (`AppNameCandidates`, 10f). #1316's native namer is lossless now (`NameCandidates`).
 
 ### 10b. `cmdr-index`
 

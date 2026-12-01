@@ -372,10 +372,14 @@ decisions"; the estimator in § "ETA + throughput"; `WriteSettledGuard` in § "S
   from, and the counter to try next, walked with `current()` / `advance()`. Built per item KIND, and the kind is not
   cosmetic: `for_file` keeps the extension at the end (`photo.jpg` → `photo (1).jpg`), while `for_directory` numbers the
   whole name, because a directory has none (`my.dir` → `my.dir (1)` rather than `my (1).dir`; likewise `backup.2024` and
-  `v1.2.3`). `create_unique_dir` and the volume namer's `is_directory` branch pick the second, everything else the
-  first. Every search walks the same candidates and differs only in how it TESTS one. `find_unique_name` RESERVES its
-  pick with an `O_CREAT|O_EXCL` placeholder and must keep advancing when it loses that race; `next_available_name` only
-  probes (`path_exists_or_is_symlink`, so a dangling symlink counts as taken) and creates nothing;
+  `v1.2.3`). The ` (N)` arithmetic runs on the native name's own encoded bytes (`OsStr`; the sequence is ASCII, so
+  `split_native_sequence` cuts at a boundary `OsStr::from_encoded_bytes_unchecked` documents as sound), so a Linux
+  `caf\xE9.txt` numbers as `caf\xE9 (1).txt` and `recovered_sibling` keeps the bytes too; ❌ never `to_string_lossy`
+  there (#1316). `AppNameCandidates` / `recovered_sibling_app` still read lossily until escapes go live (10f).
+  `create_unique_dir` and the volume namer's `is_directory` branch pick the second, everything else the first. Every
+  search walks the same candidates and differs only in how it TESTS one. `find_unique_name` RESERVES its pick with an
+  `O_CREAT|O_EXCL` placeholder and must keep advancing when it loses that race; `next_available_name` only probes
+  (`path_exists_or_is_symlink`, so a dangling symlink counts as taken) and creates nothing;
   `transfer/volume/naming.rs::find_unique_volume_name` reserves only when the destination volume is local-FS-backed AND
   the item is a FILE (`local_path().filter(|_| !is_directory)`), and probes otherwise — a directory takes the probe on
   every backend, for a reason `src/transfer/volume/DETAILS.md` states as load-bearing (a placeholder FILE where the copy
