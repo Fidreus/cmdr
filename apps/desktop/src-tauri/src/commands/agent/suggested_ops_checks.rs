@@ -22,8 +22,8 @@ use std::time::Duration;
 
 use cmdr_fs::deadline::{BlockingBudget, BudgetHold, io_budget, timeout_detached_typed};
 use cmdr_fs::log_error::LogError;
+use serde::Serialize;
 
-use super::suggested_ops::DestinationState;
 use crate::agent::store::proposals::ProposalGroup;
 use crate::agent::types::ProposalVerb;
 use crate::file_system::volume::VolumeError;
@@ -300,3 +300,23 @@ enum DestinationGap {
 #[cfg(test)]
 #[path = "suggested_ops_checks_test.rs"]
 mod suggested_ops_checks_test;
+
+/// Whether approving a group would create its target folder.
+///
+/// `Unknown` is a real answer, not a failure: a remote volume that isn't responding leaves the
+/// row honest instead of guessing, and the user still sees the destination path itself.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub enum DestinationState {
+    /// The verb binds no target (trash, delete), so there is nothing to create.
+    NotApplicable,
+    Exists,
+    /// Approving creates it, exactly as a user-started move into a missing folder would.
+    WillBeCreated,
+    /// The destination's volume is one Cmdr knows (a saved share or server, a listed phone) but
+    /// nothing has connected it, so there's nothing to ask. Approving refuses until it's
+    /// connected, the same as a clicked move onto it would.
+    NotConnected,
+    /// The volume didn't answer in time, refused the check, or left the registry.
+    Unknown,
+}

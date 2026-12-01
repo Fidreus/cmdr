@@ -23,6 +23,7 @@ use cmdr_fs::app_path::AppPathBuf;
 use serde::Serialize;
 use tauri::AppHandle;
 
+pub use super::suggested_ops_checks::DestinationState;
 #[cfg(test)]
 use super::suggested_ops_checks::destination_check_applies;
 use super::suggested_ops_checks::{destination_lands_on, destination_state, with_landing};
@@ -151,26 +152,6 @@ pub struct SuggestedGroupView {
     /// What a server card saves, present exactly for `addServer` and `editServer`, which have
     /// no ops: approve those with `suggested_ops_approve_server`.
     pub server: Option<ServerProposalView>,
-}
-
-/// Whether approving a group would create its target folder.
-///
-/// `Unknown` is a real answer, not a failure: a remote volume that isn't responding leaves the
-/// row honest instead of guessing, and the user still sees the destination path itself.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, specta::Type)]
-#[serde(rename_all = "camelCase")]
-pub enum DestinationState {
-    /// The verb binds no target (trash, delete), so there is nothing to create.
-    NotApplicable,
-    Exists,
-    /// Approving creates it, exactly as a user-started move into a missing folder would.
-    WillBeCreated,
-    /// The destination's volume is one Cmdr knows (a saved share or server, a listed phone) but
-    /// nothing has connected it, so there's nothing to ask. Approving refuses until it's
-    /// connected, the same as a clicked move onto it would.
-    NotConnected,
-    /// The volume didn't answer in time, refused the check, or left the registry.
-    Unknown,
 }
 
 /// One proposed op, as the review row shows it.
