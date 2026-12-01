@@ -256,3 +256,36 @@ fn an_unconfirmed_negotiation_on_a_listing_reaches_the_security_log() {
         }]
     );
 }
+
+/// ❗ **A listing that names no budget runs on the person's Settings** (#1514): `network.timeout`
+/// bounds the dial and `network.shareCacheDuration` sets how long the answer is cached. The pane's
+/// own listing (`share_list_sign_in::list_for_pane`) passes neither, so without this it ran on the
+/// 15 s / 30 s defaults whatever the person chose. A caller's explicit budget still wins.
+#[test]
+fn a_changed_network_setting_changes_the_listing_budget() {
+    use crate::network::smb_cache::{
+        list_shares_timeout_ms, set_list_shares_timeout_ms, set_share_cache_ttl_ms, share_cache_ttl_ms,
+    };
+    let (previous_timeout, previous_ttl) = (list_shares_timeout_ms(), share_cache_ttl_ms());
+
+    set_list_shares_timeout_ms(45_000);
+    set_share_cache_ttl_ms(300_000);
+    assert_eq!(
+        listing_budget(None, None),
+        ListingBudget {
+            timeout: Duration::from_millis(45_000),
+            cache_ttl_ms: 300_000,
+        }
+    );
+    assert_eq!(
+        listing_budget(Some(2_000), Some(0)),
+        ListingBudget {
+            timeout: Duration::from_millis(2_000),
+            cache_ttl_ms: 0,
+        },
+        "an explicit budget wins over the settings"
+    );
+
+    set_list_shares_timeout_ms(previous_timeout);
+    set_share_cache_ttl_ms(previous_ttl);
+}

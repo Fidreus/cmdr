@@ -22,7 +22,7 @@ of the app build.
 - **E2E testing**: `virtual_smb_hosts.rs`: Injects 14 synthetic `NetworkHost` entries for smb2's consumer Docker containers. Hosts come from `SMB_E2E_{SVC}_HOST` (default `localhost`). Ports come from `SMB_E2E_{SVC}_PORT` when set, else `smb2::testing::*_port()` (which reads `SMB_CONSUMER_*_PORT`, default 10480+). `SMB_E2E_*_PORT` is the test-suite contract (same var the frontend fixture reads), so backend and fixture agree on which port to connect to. This matters inside Docker where containers listen on `:445` internally but `SMB_CONSUMER_*_PORT` would point at the host-side mapping. Gated behind `smb-e2e` Cargo feature. Never enabled in production.
 - **Share listing**: Split across multiple files:
   - `smb_client.rs`: Top-level share-listing entry point; orchestrates guest -> stored password -> sheet auth flow; tries smb2 first, then the OS's own share-list tool (`os_mount::list_shares_cli_*`)
-  - `smb_cache.rs`: 30-second in-memory cache for share lists, keyed by server address
+  - `smb_cache.rs`: in-memory cache for share lists, keyed by server address, plus the listing budget a caller that names none gets: the person's `network.timeout` (default 15 s) and `network.shareCacheDuration` (default 30 s), read from `settings.json` at launch and pushed live by `settings-applier.ts`
   - The OS's share-list tools, one per arm of `os_mount/platform/`: `macos/smbutil.rs` (`smbutil view -G`, for older Samba/NAS servers; its output parser is `smbutil_output.rs`, compiled for the tests everywhere), `linux/smbclient.rs` (`smbclient -L`, needs the `samba-client` package; `linux/distro.rs` turns `crate::platform::LinuxDistro` into its install hint), and none on Windows yet. Only Linux's takes a password (`list_shares_cli_with_password` answers `None` on macOS)
   - The protocol layer under all of them is the `cmdr-smb` crate: the addr builder, the guest / authenticated `smb2::SmbClient` listing calls, the `classify_*` / `is_auth_error` classification, and the `ShareInfo` / `AuthMode` / `ShareListResult` / `ShareListError` vocabulary. `crates/cmdr-smb/DETAILS.md` says what belongs there and what stays here
   - `smb_upgrade.rs`: Upgrade OS-mounted SMB volumes to direct smb2 connections. Shared by four upgrade paths (startup, mount-time watcher, pane-open, manual "Connect directly"). Contains `shares_to_adopt` (the adopter pass's pick from the kernel mount table), `AdopterTries` (one try per share per run from that pass), `register_smb_volume`, `resolve_and_register_smb_volume` (the shared resolve+creds+register used by all three fire-and-forget auto-upgrade paths), `try_smb_upgrade`, the per-volume upgrade lock, and the bounded mount-identity read.
@@ -332,7 +332,7 @@ case-insensitive, the fold `smb_volume_id` keys a share by). Pinned by
 
 ### No persistent connection pool
 
-smb2 connections are lightweight (one `SmbClient` per connection) and created on-demand. Caching is at the share list level (30s TTL), not TCP connection level.
+smb2 connections are lightweight (one `SmbClient` per connection) and created on-demand. Caching is at the share list level (`network.shareCacheDuration`, default 30 s), not TCP connection level.
 
 ### In-memory credential cache
 

@@ -3398,6 +3398,16 @@ export const commands = {
    */
   setSmbConcurrencyCmd: (value: number) => __TAURI_INVOKE<void>('set_smb_concurrency_cmd', { value }),
   /**
+   *  The person's `network.timeout`, pushed live from the frontend whenever it changes: the timeout
+   *  every SMB share listing that names none gets (`network::smb_cache`).
+   */
+  setNetworkTimeout: (timeoutMs: number) => __TAURI_INVOKE<void>('set_network_timeout', { timeoutMs }),
+  /**
+   *  The person's `network.shareCacheDuration`, pushed live from the frontend whenever it changes:
+   *  how long an SMB share listing that names no TTL stays cached (`network::smb_cache`).
+   */
+  setShareCacheDuration: (durationMs: number) => __TAURI_INVOKE<void>('set_share_cache_duration', { durationMs }),
+  /**
    *  The person's "Always require SMB encryption" switch, pushed live from the frontend
    *  whenever `network.requireSmbEncryption` changes. ORed with the managed policy, it reaches
    *  every SMB session built from then on (`network::smb_encryption`).
@@ -5192,8 +5202,8 @@ export const commands = {
    *  * `password` - Password for authentication (or None for guest)
    *  * `credential_source` - Whether the credentials were typed for this attempt or read from a
    *    saved entry, for the refusal log line
-   *  * `timeout_ms` - Optional timeout in milliseconds (default: 15000)
-   *  * `cache_ttl_ms` - Optional cache TTL in milliseconds (default: 30000)
+   *  * `timeout_ms` - Optional timeout in milliseconds (default: the `network.timeout` setting)
+   *  * `cache_ttl_ms` - Optional cache TTL in milliseconds (default: the `network.shareCacheDuration` setting)
    */
   listSharesWithCredentials: (
     hostId: string,

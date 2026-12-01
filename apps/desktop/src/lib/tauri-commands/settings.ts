@@ -139,6 +139,24 @@ export async function setSmbConcurrency(value: number): Promise<void> {
 }
 
 /**
+ * Sets the timeout an SMB share listing gets when its caller names none (the pane's own
+ * listing of a server's shares). Pushed live whenever `network.timeout` changes.
+ * @param timeoutMs - The timeout in milliseconds
+ */
+export async function setNetworkTimeout(timeoutMs: number): Promise<void> {
+  await commands.setNetworkTimeout(timeoutMs)
+}
+
+/**
+ * Sets how long an SMB share listing stays cached when its caller names no TTL. Pushed live
+ * whenever `network.shareCacheDuration` changes.
+ * @param durationMs - The cache duration in milliseconds
+ */
+export async function setShareCacheDuration(durationMs: number): Promise<void> {
+  await commands.setShareCacheDuration(durationMs)
+}
+
+/**
  * Turns LLM call logging on or off. When on, every AI request and response is written to
  * `{app data dir}/llm-logs/` for debugging (local only, never transmitted). Pushed live from
  * the settings UI whenever `advanced.logLlmCalls` changes; runtime-toggleable, no restart.

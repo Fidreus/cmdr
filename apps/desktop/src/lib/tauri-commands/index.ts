@@ -865,6 +865,8 @@ export {
   setShowStagingTempFiles,
   setLogLlmCalls,
   setSmbConcurrency,
+  setNetworkTimeout,
+  setShareCacheDuration,
   setMaxLogStorageMb,
   setErrorReportsEnabled,
   setSecurityLogEnabled,

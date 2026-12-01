@@ -140,6 +140,22 @@ pub fn set_smb_concurrency_cmd(value: u16) {
     set_smb_concurrency(value as usize);
 }
 
+/// The person's `network.timeout`, pushed live from the frontend whenever it changes: the timeout
+/// every SMB share listing that names none gets (`network::smb_cache`).
+#[tauri::command]
+#[specta::specta]
+pub fn set_network_timeout(timeout_ms: u64) {
+    crate::network::smb_client::set_list_shares_timeout_ms(timeout_ms);
+}
+
+/// The person's `network.shareCacheDuration`, pushed live from the frontend whenever it changes:
+/// how long an SMB share listing that names no TTL stays cached (`network::smb_cache`).
+#[tauri::command]
+#[specta::specta]
+pub fn set_share_cache_duration(duration_ms: u64) {
+    crate::network::smb_client::set_share_cache_ttl_ms(duration_ms);
+}
+
 /// The person's "Always require SMB encryption" switch, pushed live from the frontend
 /// whenever `network.requireSmbEncryption` changes. ORed with the managed policy, it reaches
 /// every SMB session built from then on (`network::smb_encryption`).

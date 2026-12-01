@@ -397,6 +397,8 @@ macro_rules! ipc_command_manifest {
                     crate::commands::settings::set_show_safe_save_files_cmd,
                     crate::commands::settings::set_show_staging_temp_files_cmd,
                     crate::commands::settings::set_smb_concurrency_cmd,
+                    crate::commands::settings::set_network_timeout,
+                    crate::commands::settings::set_share_cache_duration,
                     crate::commands::settings::set_require_smb_encryption,
                     crate::commands::settings::set_log_llm_calls,
                     crate::commands::settings::set_image_index_enabled,

@@ -8,12 +8,12 @@ use log::{debug, warn};
 use std::time::Duration;
 
 // Re-export public types (re-exports of items used in smb_client's public API)
-pub use super::smb_cache::invalidate_cache;
+pub use super::smb_cache::{invalidate_cache, set_list_shares_timeout_ms, set_share_cache_ttl_ms};
 pub use cmdr_smb::{AuthMode, ShareListError, ShareListResult};
 
 // Internal imports
 use super::os_mount::{list_shares_cli_as_guest, list_shares_cli_on_open_session, list_shares_cli_with_password};
-use super::smb_cache::{DEFAULT_CACHE_TTL_MS, DEFAULT_LIST_SHARES_TIMEOUT_MS, cache_shares, get_cached_shares};
+use super::smb_cache::{cache_shares, get_cached_shares, list_shares_timeout_ms, share_cache_ttl_ms};
 use cmdr_smb::{classify_authenticated_error, try_list_shares_as_guest, try_list_shares_authenticated};
 use cmdr_smb::{classify_error, convert_shares, is_auth_error};
 
@@ -55,8 +55,8 @@ impl GuestAttempt {
 /// * `ip_address` - Optional resolved IP address (preferred over hostname)
 /// * `credentials` - Optional (username, password) tuple for authenticated access
 /// * `guest` - Whether guest access may be tried at all
-/// * `timeout_ms` - Timeout in milliseconds for the operation (default: 15000)
-/// * `cache_ttl_ms` - Cache TTL in milliseconds (default: 30000)
+/// * `timeout_ms` - Timeout in milliseconds for the operation (default: the `network.timeout` setting)
+/// * `cache_ttl_ms` - Cache TTL in milliseconds (default: the `network.shareCacheDuration` setting)
 #[allow(
     clippy::too_many_arguments,
     reason = "Mirrors the Tauri commands' top-level parameters, which call it one to one"
@@ -84,19 +84,29 @@ pub async fn list_shares(
     #[cfg(any(test, feature = "playwright-e2e"))]
     super::share_listing_tally::note(hostname, ip_address, true);
 
-    // Use provided timeout or default
-    let timeout = Duration::from_millis(timeout_ms.unwrap_or(DEFAULT_LIST_SHARES_TIMEOUT_MS));
-
-    // Try to list shares
-    let listed = list_shares_uncached(hostname, ip_address, port, credentials, guest, timeout).await;
+    let budget = listing_budget(timeout_ms, cache_ttl_ms);
+    let listed = list_shares_uncached(hostname, ip_address, port, credentials, guest, budget.timeout).await;
     record_security_refusal(host_id, &listed);
     let result = with_unique_share_names(listed?);
-
-    // Cache successful result with configurable TTL
-    let ttl = cache_ttl_ms.unwrap_or(DEFAULT_CACHE_TTL_MS);
-    cache_shares(host_id, &result, ttl);
+    cache_shares(host_id, &result, budget.cache_ttl_ms);
 
     Ok(result)
+}
+
+/// How long a share listing may take and how long its answer stays cached.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct ListingBudget {
+    timeout: Duration,
+    cache_ttl_ms: u64,
+}
+
+/// The caller's budget, else the person's `network.timeout` and `network.shareCacheDuration`
+/// as the settings applier last pushed them (`smb_cache`).
+fn listing_budget(timeout_ms: Option<u64>, cache_ttl_ms: Option<u64>) -> ListingBudget {
+    ListingBudget {
+        timeout: Duration::from_millis(timeout_ms.unwrap_or_else(list_shares_timeout_ms)),
+        cache_ttl_ms: cache_ttl_ms.unwrap_or_else(share_cache_ttl_ms),
+    }
 }
 
 /// What the share cache answers a listing of `host_id` that brings no credentials, ❌
@@ -453,7 +463,7 @@ mod integration_tests {
             port,
             None, // guest
             GuestAttempt::Try,
-            None,    // default timeout
+            None,    // the `network.timeout` setting
             Some(0), // no caching: force a live round-trip
         )
         .await

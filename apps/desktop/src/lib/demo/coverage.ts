@@ -120,6 +120,8 @@ export const notInDemo = {
   refreshVolumes: NETWORK,
   setDirectSmbConnection: NETWORK,
   setSmbConcurrencyCmd: NETWORK,
+  setNetworkTimeout: NETWORK,
+  setShareCacheDuration: NETWORK,
   setRequireSmbEncryption: NETWORK,
   resolveHost: NETWORK,
   connectToServer: NETWORK,

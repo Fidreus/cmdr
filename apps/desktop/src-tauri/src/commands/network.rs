@@ -204,8 +204,8 @@ pub fn is_using_credential_file_fallback() -> bool {
 /// * `password` - Password for authentication (or None for guest)
 /// * `credential_source` - Whether the credentials were typed for this attempt or read from a
 ///   saved entry, for the refusal log line
-/// * `timeout_ms` - Optional timeout in milliseconds (default: 15000)
-/// * `cache_ttl_ms` - Optional cache TTL in milliseconds (default: 30000)
+/// * `timeout_ms` - Optional timeout in milliseconds (default: the `network.timeout` setting)
+/// * `cache_ttl_ms` - Optional cache TTL in milliseconds (default: the `network.shareCacheDuration` setting)
 #[tauri::command]
 #[specta::specta]
 #[allow(

@@ -1,11 +1,13 @@
 //! SMB share listing cache.
 //!
 //! Provides caching functionality for share listing results to reduce
-//! network round-trips and improve responsiveness.
+//! network round-trips and improve responsiveness, plus the person's listing budget
+//! (`network.timeout`, `network.shareCacheDuration`) that `smb_client::list_shares` falls back to.
 
 use cmdr_smb::ShareListResult;
 use std::collections::HashMap;
 use std::sync::Mutex;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, Instant};
 
 /// Cached share list with expiration.
@@ -17,10 +19,37 @@ pub(super) struct CachedShares {
 /// Share cache with configurable TTL.
 static SHARE_CACHE: std::sync::OnceLock<Mutex<HashMap<String, CachedShares>>> = std::sync::OnceLock::new();
 
-/// Default cache TTL (30 seconds) - used when no setting is provided.
+/// Default cache TTL (30 seconds), the `network.shareCacheDuration` default.
 pub const DEFAULT_CACHE_TTL_MS: u64 = 30_000;
-/// Default list shares timeout (15 seconds) - used when no setting is provided.
+/// Default list shares timeout (15 seconds), the `network.timeout` default.
 pub const DEFAULT_LIST_SHARES_TIMEOUT_MS: u64 = 15_000;
+
+/// The person's `network.timeout`, read from `settings.json` at launch and pushed live by the
+/// frontend's settings applier.
+static LIST_SHARES_TIMEOUT_MS: AtomicU64 = AtomicU64::new(DEFAULT_LIST_SHARES_TIMEOUT_MS);
+/// The person's `network.shareCacheDuration`, kept the same way.
+static SHARE_CACHE_TTL_MS: AtomicU64 = AtomicU64::new(DEFAULT_CACHE_TTL_MS);
+
+/// Sets the timeout a share listing gets when its caller names none.
+pub fn set_list_shares_timeout_ms(ms: u64) {
+    LIST_SHARES_TIMEOUT_MS.store(ms, Ordering::Relaxed);
+}
+
+/// The timeout a share listing gets when its caller names none: the `network.timeout` setting.
+pub fn list_shares_timeout_ms() -> u64 {
+    LIST_SHARES_TIMEOUT_MS.load(Ordering::Relaxed)
+}
+
+/// Sets how long a share listing is cached when its caller names no TTL.
+pub fn set_share_cache_ttl_ms(ms: u64) {
+    SHARE_CACHE_TTL_MS.store(ms, Ordering::Relaxed);
+}
+
+/// How long a share listing is cached when its caller names no TTL: the
+/// `network.shareCacheDuration` setting.
+pub fn share_cache_ttl_ms() -> u64 {
+    SHARE_CACHE_TTL_MS.load(Ordering::Relaxed)
+}
 
 fn get_share_cache() -> &'static Mutex<HashMap<String, CachedShares>> {
     SHARE_CACHE.get_or_init(|| Mutex::new(HashMap::new()))

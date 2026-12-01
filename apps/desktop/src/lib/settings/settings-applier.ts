@@ -34,6 +34,8 @@ import {
   setShowStagingTempFiles,
   setLogLlmCalls,
   setSmbConcurrency,
+  setNetworkTimeout,
+  setShareCacheDuration,
   setMaxLogStorageMb,
   setErrorReportsEnabled,
   setSecurityLogEnabled,
@@ -259,6 +261,9 @@ const passthroughBackendHandlers: Partial<Record<string, (value: unknown) => voi
   'advanced.showStagingTempFiles': (v) => void setShowStagingTempFiles(v as boolean),
   'advanced.logLlmCalls': (v) => void setLogLlmCalls(v as boolean),
   'network.smbConcurrency': (v) => void setSmbConcurrency(v as number),
+  // The pane's share-list listing reads both from the backend (`network/smb_cache.rs`).
+  'network.timeout': (v) => void setNetworkTimeout(v as number),
+  'network.shareCacheDuration': (v) => void setShareCacheDuration(v as number),
   'network.requireSmbEncryption': (v) => void setRequireSmbEncryption(v as boolean),
   'updates.errorReports': (v) => void setErrorReportsEnabled(v as boolean),
   'securityLog.enabled': (v) => void setSecurityLogEnabled(v as boolean),
