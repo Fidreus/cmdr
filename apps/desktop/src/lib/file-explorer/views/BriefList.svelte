@@ -1378,8 +1378,17 @@
         overflow-anchor: none;
     }
 
+    /* Both keep the translated buffer columns from growing the scroll range. `clip` (no scroll
+       container) needs Safari 16, so Safari 15 (Catalina) gets `hidden`; a plain fallback
+       declaration doesn't survive minifying, hence the @supports. */
     .brief-list.is-scaled .virtual-spacer {
-        overflow-x: clip;
+        overflow-x: hidden;
+    }
+
+    @supports (overflow-x: clip) {
+        .brief-list.is-scaled .virtual-spacer {
+            overflow-x: clip;
+        }
     }
 
     /* Takes the box the name and tags had, plus the row's right padding, so the rename field laid

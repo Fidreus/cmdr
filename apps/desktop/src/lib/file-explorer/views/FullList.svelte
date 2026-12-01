@@ -1335,8 +1335,17 @@
         overflow-anchor: none;
     }
 
+    /* Both keep the translated buffer rows from growing the scroll range. `clip` (no scroll
+       container) needs Safari 16, so Safari 15 (Catalina) gets `hidden`; a plain fallback
+       declaration doesn't survive minifying, hence the @supports. */
     .full-list.is-scaled .virtual-spacer {
-        overflow-y: clip;
+        overflow-y: hidden;
+    }
+
+    @supports (overflow-y: clip) {
+        .full-list.is-scaled .virtual-spacer {
+            overflow-y: clip;
+        }
     }
 
     /* Semantic wrapper for the listbox role: no background, no stacking context. It
