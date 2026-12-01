@@ -62,7 +62,10 @@ Umbrella-level files:
   clash lookup against the listing, re-run on every `directory-diff`). The field runs the check's lifecycle; the dialog
   reads `errorMessage` / `isChecking` and hands a refused create to `showRefusal`, which sets the message AND `refusal`,
   the typed incident the field's "Send error report…" reports. Any re-validation clears both, so the offer never
-  outlives the message it's about.
+  outlives the message it's about. Enter and OK gate on `confirm(name)`, a fresh check of the text they saw, and submit
+  only if the field still holds it: ❗ the shown `errorMessage` can be about an older text (the debounce hasn't fired,
+  or its lookup is still out), so reading it at the press dropped Enter right after fixing a bad name and passed a new
+  clash (#1501, `mkdir/NewFolderDialog.enter-during-check.test.ts`).
 - `create-submission.svelte.ts` + `StillCreatingNotice.svelte`: the same two dialogs' submit, from OK to how the create
   really ended, slow volumes included (§ "Mutation refusals").
 - `cursor-entry.ts`: `getCursorEntry()`, the entry under the pane's cursor through its checked `refreshCursorEntry`

@@ -159,7 +159,10 @@
 
     async function handleConfirm() {
         const trimmed = folderName.trim()
-        if (!trimmed || check.errorMessage) return
+        // Waits for the answer about this text, so a press right after a fix isn't dropped.
+        if (!(await check.confirm(trimmed))) return
+        // Typed on while it was checked: that answer is about a name no longer in the field.
+        if (folderName.trim() !== trimmed) return
         await submission.submit(trimmed)
     }
 

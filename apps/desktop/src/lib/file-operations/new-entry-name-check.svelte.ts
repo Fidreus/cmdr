@@ -69,7 +69,11 @@ export class NewEntryNameCheck {
     this.refusal = refusal.incident
   }
 
-  async validate(name: string): Promise<void> {
+  /**
+   * Checks `name` and shows the answer. Resolves to whether `name` itself may be created
+   * (non-empty, no error), even when a newer validate took over the display meanwhile.
+   */
+  async validate(name: string): Promise<boolean> {
     // ❗ Only the latest answer counts: a validate on open and one from a directory
     // diff overlap, and the older landing last flashed "already exists" for a free name.
     const asked = ++this.#asked
@@ -80,20 +84,20 @@ export class NewEntryNameCheck {
     this.warningMessage = ''
     if (trimmed === '') {
       this.errorMessage = ''
-      return
+      return false
     }
 
     // Sync validators: the folder's name rules (characters, reserved names, length), full path length
     const nameCheck = validateName(trimmed, true, this.#rules)
     if (nameCheck.severity === 'error') {
       this.errorMessage = nameCheck.message
-      return
+      return false
     }
     if (nameCheck.severity === 'warning') this.warningMessage = nameCheck.message
     const pathLenCheck = validatePathLength(this.#options.currentPath, trimmed, this.#rules)
     if (pathLenCheck.severity === 'error') {
       this.errorMessage = pathLenCheck.message
-      return
+      return false
     }
 
     // Sync checks passed: clear any previous error, then run the async clash check
@@ -113,9 +117,22 @@ export class NewEntryNameCheck {
     } catch {
       // If the lookup fails (listing gone), clear the error and let the backend decide
     }
-    if (asked !== this.#asked) return
-    this.errorMessage = message
-    this.isChecking = false
+    if (asked === this.#asked) {
+      this.errorMessage = message
+      this.isChecking = false
+    }
+    return message === ''
+  }
+
+  /**
+   * Enter / OK: whether `name` may be created, asked fresh. ❗ The shown answer can be for an
+   * older text (the debounce hasn't fired, or its lookup is still out), so reading
+   * `errorMessage` at the press dropped a fixed name's Enter and passed a new clash (#1501).
+   */
+  async confirm(name: string): Promise<boolean> {
+    if (this.#timer) clearTimeout(this.#timer)
+    this.#timer = undefined
+    return this.validate(name)
   }
 
   /** Debounced `validate` of whatever the field holds when the timer fires. */
