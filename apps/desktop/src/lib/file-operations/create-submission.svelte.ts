@@ -75,9 +75,10 @@ export class CreateSubmission {
    * Answers when the create ended or a slow volume is still on it, for the tool's reply.
    */
   async pressFromTool(name: string, check: NewEntryNameCheck): Promise<CreatePress> {
-    await check.validate(name)
+    // Its own verdict for `name`: the shown message may already belong to a newer validate.
+    const verdict = await check.confirm(name)
     if (name === '') return { kind: 'refused', reason: 'The name is empty.' }
-    if (check.errorMessage) return { kind: 'refused', reason: check.errorMessage }
+    if (!verdict.acceptable) return { kind: 'refused', reason: verdict.reason }
     if (this.busy) return { kind: 'stillRunning' }
     return new Promise((resolve) => {
       void this.#create(name, () => {

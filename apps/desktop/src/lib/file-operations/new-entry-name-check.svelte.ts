@@ -31,6 +31,12 @@ export interface NewEntryNameCheckOptions {
 /** Long enough to coalesce keystrokes and for the listing cache to settle after a diff. */
 const DEBOUNCE_MS = 100
 
+/** One text's answer: whether it may be created, and if not, the sentence saying why (empty for an empty name). */
+export interface NameVerdict {
+  acceptable: boolean
+  reason: string
+}
+
 export class NewEntryNameCheck {
   /** Empty while the name is acceptable (or still empty). */
   errorMessage = $state('')
@@ -70,10 +76,10 @@ export class NewEntryNameCheck {
   }
 
   /**
-   * Checks `name` and shows the answer. Resolves to whether `name` itself may be created
-   * (non-empty, no error), even when a newer validate took over the display meanwhile.
+   * Checks `name` and shows the answer. Resolves to `name`'s own verdict, even when a newer
+   * validate took over the display meanwhile.
    */
-  async validate(name: string): Promise<boolean> {
+  async validate(name: string): Promise<NameVerdict> {
     // ❗ Only the latest answer counts: a validate on open and one from a directory
     // diff overlap, and the older landing last flashed "already exists" for a free name.
     const asked = ++this.#asked
@@ -84,20 +90,20 @@ export class NewEntryNameCheck {
     this.warningMessage = ''
     if (trimmed === '') {
       this.errorMessage = ''
-      return false
+      return { acceptable: false, reason: '' }
     }
 
     // Sync validators: the folder's name rules (characters, reserved names, length), full path length
     const nameCheck = validateName(trimmed, true, this.#rules)
     if (nameCheck.severity === 'error') {
       this.errorMessage = nameCheck.message
-      return false
+      return { acceptable: false, reason: nameCheck.message }
     }
     if (nameCheck.severity === 'warning') this.warningMessage = nameCheck.message
     const pathLenCheck = validatePathLength(this.#options.currentPath, trimmed, this.#rules)
     if (pathLenCheck.severity === 'error') {
       this.errorMessage = pathLenCheck.message
-      return false
+      return { acceptable: false, reason: pathLenCheck.message }
     }
 
     // Sync checks passed: clear any previous error, then run the async clash check
@@ -121,15 +127,16 @@ export class NewEntryNameCheck {
       this.errorMessage = message
       this.isChecking = false
     }
-    return message === ''
+    return { acceptable: message === '', reason: message }
   }
 
   /**
-   * Enter / OK: whether `name` may be created, asked fresh. ❗ The shown answer can be for an
-   * older text (the debounce hasn't fired, or its lookup is still out), so reading
-   * `errorMessage` at the press dropped a fixed name's Enter and passed a new clash (#1501).
+   * Enter, OK, and the MCP `dialog_confirm`: `name`'s verdict, asked fresh. ❗ The shown answer
+   * can be for an older text (the debounce hasn't fired, or its lookup is still out) or already
+   * cleared by a newer validate, so reading `errorMessage` at the press dropped a fixed name's
+   * Enter and passed a new clash (#1501).
    */
-  async confirm(name: string): Promise<boolean> {
+  async confirm(name: string): Promise<NameVerdict> {
     if (this.#timer) clearTimeout(this.#timer)
     this.#timer = undefined
     return this.validate(name)

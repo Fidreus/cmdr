@@ -49,9 +49,19 @@ function setup() {
   return { backend, onCreated, onRefused, submission }
 }
 
-/** The name check, as far as a tool's press reads it. */
+/** The name check, as far as a tool's press reads it: shows `errorMessage`, and answers the same. */
 function checkAnswering(errorMessage: string) {
-  return { errorMessage, validate: vi.fn(() => Promise.resolve()) } as unknown as NewEntryNameCheck
+  return checkShowingButAnswering(errorMessage, errorMessage)
+}
+
+/** A check whose screen already moved on (a newer validate took over) from its answer for this name. */
+function checkShowingButAnswering(shown: string, answer: string) {
+  return {
+    errorMessage: shown,
+    confirm: vi.fn((name: string) =>
+      Promise.resolve({ acceptable: name.trim() !== '' && answer === '', reason: answer }),
+    ),
+  } as unknown as NewEntryNameCheck
 }
 
 describe('a press from the MCP `dialog_confirm`', () => {
@@ -88,6 +98,18 @@ describe('a press from the MCP `dialog_confirm`', () => {
   it('refuses what the field would refuse, with its sentence, and creates nothing', async () => {
     const { backend, submission } = setup()
     const check = checkAnswering('There is already a folder by this name in this folder.')
+
+    expect(await submission.pressFromTool('photos', check)).toEqual({
+      kind: 'refused',
+      reason: 'There is already a folder by this name in this folder.',
+    })
+    expect(backend.create).not.toHaveBeenCalled()
+  })
+
+  it('refuses on its own answer for the name, even when the screen has moved on', async () => {
+    const { backend, submission } = setup()
+    // A directory diff's re-validate is still out, so the field shows no message yet.
+    const check = checkShowingButAnswering('', 'There is already a folder by this name in this folder.')
 
     expect(await submission.pressFromTool('photos', check)).toEqual({
       kind: 'refused',

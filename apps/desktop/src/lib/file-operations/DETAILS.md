@@ -62,7 +62,8 @@ Umbrella-level files:
   clash lookup against the listing, re-run on every `directory-diff`). The field runs the check's lifecycle; the dialog
   reads `errorMessage` / `isChecking` and hands a refused create to `showRefusal`, which sets the message AND `refusal`,
   the typed incident the field's "Send error report…" reports. Any re-validation clears both, so the offer never
-  outlives the message it's about. Enter and OK gate on `confirm(name)`, a fresh check of the text they saw, and submit
+  outlives the message it's about. Enter, OK, and the MCP `dialog_confirm` (`CreateSubmission.pressFromTool`) gate on
+  `confirm(name)`, a fresh check of the text they saw that resolves to that text's own `NameVerdict`; the dialogs submit
   only if the field still holds it: ❗ the shown `errorMessage` can be about an older text (the debounce hasn't fired,
   or its lookup is still out), so reading it at the press dropped Enter right after fixing a bad name and passed a new
   clash (#1501, `mkdir/NewFolderDialog.enter-during-check.test.ts`).

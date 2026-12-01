@@ -83,7 +83,7 @@
     async function handleConfirm() {
         const trimmed = fileName.trim()
         // Waits for the answer about this text, so a press right after a fix isn't dropped.
-        if (!(await check.confirm(trimmed))) return
+        if (!(await check.confirm(trimmed)).acceptable) return
         // Typed on while it was checked: that answer is about a name no longer in the field.
         if (fileName.trim() !== trimmed) return
         await submission.submit(trimmed)
