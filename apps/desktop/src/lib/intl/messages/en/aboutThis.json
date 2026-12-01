@@ -935,6 +935,10 @@
       "pkgId": { "description": "The installer package's identifier, for example \"com.apple.files.data-template\"." }
     }
   },
+  "aboutThis.owner.partOfMacOs": "Part of macOS",
+  "@aboutThis.owner.partOfMacOs": {
+    "description": "Answer on the \"Belongs to\" row of the \"Tell me about this\" card for an item inside macOS's own read-only system folders (like /System/Library, /usr/bin, or /bin), known from where it sits rather than from an installer record. No closing period."
+  },
   "aboutThis.owner.installedBy": "Installed by the package {pkgId}",
   "@aboutThis.owner.installedBy": {
     "description": "Answer on the \"Belongs to\" row of the \"Tell me about this\" card when an installer package's record lists the item. No closing period.",
@@ -1384,7 +1388,9 @@
     "description": "One line under \"What removing it means\": an installer put the item here, and the software it installed may need it. A consequence, never advice.",
     "placeholders": {
       "pkgId": { "description": "The installer package's identifier." },
-      "partOfOs": { "description": "\"yes\" when it's Apple's own installer." }
+      "partOfOs": {
+        "description": "\"yes\" when it's Apple's own installer, or the item sits in macOS's own system folders (then pkgId is empty)."
+      }
     }
   },
   "aboutThis.removal.installedByHomebrew": "Homebrew installed it as part of {name}, which may stop working.",

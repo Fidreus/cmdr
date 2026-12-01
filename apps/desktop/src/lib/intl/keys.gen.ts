@@ -176,6 +176,7 @@ export type MessageKey =
   | 'aboutThis.owner.installedBy'
   | 'aboutThis.owner.noReceipt'
   | 'aboutThis.owner.notInstalled'
+  | 'aboutThis.owner.partOfMacOs'
   | 'aboutThis.owner.partOfOs'
   | 'aboutThis.owner.standardFolder'
   | 'aboutThis.ownerPlace.applicationScripts'

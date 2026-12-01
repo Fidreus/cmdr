@@ -693,6 +693,7 @@ pub(crate) enum ModelOwner {
     InsideApp {
         app: ItemText,
     },
+    PartOfMacOs,
     StandardFolder {
         folder: StandardFolder,
     },
@@ -723,6 +724,7 @@ impl ModelOwner {
                 kind: *kind,
             },
             OwnerClaim::InsideApp { app, app_path: _ } => ModelOwner::InsideApp { app: app.clone() },
+            OwnerClaim::PartOfMacOs => ModelOwner::PartOfMacOs,
             OwnerClaim::StandardFolder { folder } => ModelOwner::StandardFolder { folder: *folder },
         }
     }
@@ -1145,6 +1147,7 @@ impl ModelRemoval {
 pub(crate) enum ModelInstaller {
     Receipt { pkg_id: ItemText, part_of_os: bool },
     Homebrew { name: ItemText, kind: HomebrewKind },
+    MacOs,
 }
 
 impl ModelInstaller {
@@ -1158,6 +1161,7 @@ impl ModelInstaller {
                 name: name.clone(),
                 kind: *kind,
             },
+            Installer::MacOs => ModelInstaller::MacOs,
         }
     }
 }

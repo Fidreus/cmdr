@@ -13101,6 +13101,8 @@ export type Installer =
       // Which of the two it is.
       kind: HomebrewKind
     }
+  // macOS itself: the item sits in its read-only system trees.
+  | { type: 'macOs' }
 
 export type InvalidNameReason =
   | { type: 'empty' }
@@ -17482,6 +17484,12 @@ export type OwnerClaim =
       // Which one.
       folder: StandardFolder
     }
+  /**
+   *  Certain: the path sits inside macOS's read-only system trees (`/System`,
+   *  `/usr` outside `/usr/local`, `/bin`, `/sbin`) on a Mac's own disk, told by
+   *  the path alone: macOS installed it, and no installer receipt lists it.
+   */
+  | { type: 'partOfMacOs' }
   // Certain: the path sits inside an app bundle.
   | {
       type: 'insideApp'

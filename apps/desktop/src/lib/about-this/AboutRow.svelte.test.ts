@@ -136,3 +136,25 @@ describe('A standard folder', () => {
     expect(whole).toContain('Cmdr hasn’t scored how much this folder matters yet')
   })
 })
+
+describe('A file inside macOS', () => {
+  // Regression (#1202): `/usr/bin/git` read "Nothing Cmdr knows of made this or could make it again".
+  it('names it as part of macOS and says parts of macOS may need it', async () => {
+    const card = fixture('standard-folder')
+    const derived = card.derived
+    if (!derived) throw new Error('the fixture has a derived row')
+    const insideMacOs: AboutCardData = {
+      ...card,
+      facts: { ...card.facts, owner: { kind: 'owner', fact: { state: 'known', value: { type: 'partOfMacOs' } } } },
+      derived: {
+        ...derived,
+        removal: { shown: [{ type: 'installedBy', installer: { type: 'macOs' } }], more: [] },
+      },
+    }
+    const target = await render(insideMacOs)
+    expect(text(rowOf(target, 'owner'))).toContain('Part of macOS')
+    const whole = text(target)
+    expect(whole).toContain('macOS installed it, and parts of macOS may need it.')
+    expect(whole).not.toContain('Nothing Cmdr knows of made this')
+  })
+})

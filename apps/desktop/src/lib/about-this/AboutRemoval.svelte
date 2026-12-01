@@ -56,6 +56,9 @@
             {#if consequence.installer.type === 'receipt'}{t('aboutThis.removal.installedByReceipt', {
                     pkgId: consequence.installer.pkgId,
                     partOfOs: consequence.installer.partOfOs ? 'yes' : 'no',
+                })}{:else if consequence.installer.type === 'macOs'}{t('aboutThis.removal.installedByReceipt', {
+                    pkgId: '',
+                    partOfOs: 'yes',
                 })}{:else}{t('aboutThis.removal.installedByHomebrew', { name: consequence.installer.name })}{/if}
         {:else if consequence.type === 'leftoverOfUninstalledApp'}{t('aboutThis.removal.leftoverOfUninstalledApp', {
                 bundleId: consequence.bundleId,

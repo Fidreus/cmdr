@@ -284,13 +284,14 @@ fn lead(card: &AboutCard) -> HeadlineLead {
         Some(OwnerClaim::ByName { app, place, .. }) => {
             return of_app(app, *place, Certainty::Probable);
         }
-        // An installer's or Homebrew's claim, a file inside an app, and a standard
-        // folder are context for their own row: they don't say why the item is
+        // An installer's or Homebrew's claim, a file inside an app or macOS, and a
+        // standard folder are context for their own row: they don't say why the item is
         // here in a few words.
         Some(
             OwnerClaim::InstalledBy { .. }
             | OwnerClaim::Homebrew { .. }
             | OwnerClaim::InsideApp { .. }
+            | OwnerClaim::PartOfMacOs
             | OwnerClaim::StandardFolder { .. },
         )
         | None => {}

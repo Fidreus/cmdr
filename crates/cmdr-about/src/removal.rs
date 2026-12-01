@@ -150,6 +150,8 @@ pub enum Installer {
         /// Which of the two it is.
         kind: HomebrewKind,
     },
+    /// macOS itself: the item sits in its read-only system trees.
+    MacOs,
 }
 
 /// What can recreate rebuildable output.
@@ -247,6 +249,9 @@ pub fn consequences(card: &AboutCard) -> Removal {
                 name: name.clone(),
                 kind: *kind,
             },
+        }),
+        Some(OwnerClaim::PartOfMacOs) => found.push(RemovalConsequence::InstalledBy {
+            installer: Installer::MacOs,
         }),
         None => {}
     }

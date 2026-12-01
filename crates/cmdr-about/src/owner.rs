@@ -59,6 +59,10 @@ pub enum OwnerClaim {
         /// Which one.
         folder: StandardFolder,
     },
+    /// Certain: the path sits inside macOS's read-only system trees (`/System`,
+    /// `/usr` outside `/usr/local`, `/bin`, `/sbin`) on a Mac's own disk, told by
+    /// the path alone: macOS installed it, and no installer receipt lists it.
+    PartOfMacOs,
     /// Certain: the path sits inside an app bundle.
     InsideApp {
         /// The app's name.
@@ -268,7 +272,7 @@ pub enum OwnerQuestion {
     /// `/opt`): the installer receipts know.
     Receipt,
     /// The path alone answers: a standard folder, a Homebrew cellar or caskroom,
-    /// or the inside of an app bundle.
+    /// the inside of an app bundle, or macOS's own read-only trees.
     Answered(OwnerClaim),
     /// Nothing about the path names an owner, so the card has no owner row.
     Nothing,
@@ -337,6 +341,24 @@ enum HomePlace {
     ById,
 }
 
+/// macOS's own read-only trees on a Mac's disk (the sealed system volume): what's
+/// inside is part of macOS. `/System` itself is a [`StandardFolder`], checked first.
+const MAC_SYSTEM_TREES: [&str; 4] = ["/System", "/usr", "/bin", "/sbin"];
+
+/// Inside [`MAC_SYSTEM_TREES`] but not macOS's own: `/usr/local` is where the
+/// person's installers write (the receipts answer), and `/System/Volumes/Data` is
+/// the firmlink to the data volume, which holds the person's own files.
+const MAC_SYSTEM_TREE_EXCEPTIONS: [&str; 2] = ["/usr/local", "/System/Volumes/Data"];
+
+/// Whether `path` sits in macOS's own read-only trees, on a disk with `layout`.
+fn part_of_macos(path: &str, layout: DiskLayout) -> bool {
+    layout == DiskLayout::Mac
+        && MAC_SYSTEM_TREES.iter().any(|root| under(path, root).is_some())
+        && !MAC_SYSTEM_TREE_EXCEPTIONS
+            .iter()
+            .any(|exception| under(path, exception).is_some())
+}
+
 /// Where installers write outside the home folder.
 const RECEIPT_ROOTS: [&str; 3] = ["/Library", "/usr/local", "/opt"];
 
@@ -365,6 +387,9 @@ impl OwnerQuestion {
         }
         if let Some(claim) = homebrew(path) {
             return OwnerQuestion::Answered(claim);
+        }
+        if part_of_macos(path, layout) {
+            return OwnerQuestion::Answered(OwnerClaim::PartOfMacOs);
         }
         if let Some(in_home) = under(path, home.trim_end_matches('/')) {
             return home_question(in_home);

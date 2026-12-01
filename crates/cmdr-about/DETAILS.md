@@ -216,7 +216,7 @@ and `rank` follows it; the card shows the top two.
   `RegeneratedCache`. Any of the three says more than "git ignores it", so it replaces the `IgnoredByGit` line.
 - **Owner**: an uninstalled app's folder is `LeftoverOfUninstalledApp` even under `Caches` (nothing regenerates it); an
   installed app's `Caches` folder is `RegeneratedCache { app }`; its other data is `AppData` with a `Certainty`; a
-  receipt or Homebrew is `InstalledBy`.
+  receipt, Homebrew, or macOS's own trees (`PartOfMacOs` → `Installer::MacOs`) is `InstalledBy`.
 - **An app bundle** always answers `RemovesApp { data_left }`, carrying the app-data fact as it stands (pending, known,
   or why Cmdr can't tell).
 - **A download** with a site → `RecordedDownload { host }`. A numeric address names no place to look again. ❌ Never for
@@ -237,8 +237,8 @@ and `rank` follows it; the card shows the top two.
 ## The owner
 
 `OwnerQuestion::of(path, home)` reads the path alone; `answer(&OwnerLookups)` settles it with what the host looked up.
-Each claim keeps how Cmdr knows (`ByBundleId`, `ByName`, `InstalledBy`, `Homebrew`, `InsideApp`) so the card and a model
-word certainty honestly. `home` is a parameter, so a fixture home never touches the real `~/Library`.
+Each claim keeps how Cmdr knows (`ByBundleId`, `ByName`, `InstalledBy`, `Homebrew`, `InsideApp`, `PartOfMacOs`) so the
+card and a model word certainty honestly. `home` is a parameter, so a fixture home never touches the real `~/Library`.
 
 - **Certain by id**:
   `~/Library/{Containers, Application Scripts, Caches, HTTPStorages, WebKit, Saved Application State, Logs, Preferences, Application Support}/<reverse-DNS id>`
@@ -255,6 +255,12 @@ word certainty honestly. `home` is a parameter, so a fixture home never touches 
   is `Ambiguous`; none is `NoRecord`.
 - **By path**: a Homebrew `Cellar/<name>` or `Caskroom/<name>` under `/opt/homebrew`, `/usr/local`, or
   `/home/linuxbrew/.linuxbrew`; anything inside an `.app` bundle is that app's (the bundle itself isn't inside one).
+- **Part of macOS, by path** (`OwnerClaim::PartOfMacOs`, a Mac's own disk only): anything inside the read-only system
+  trees `/System`, `/usr`, `/bin`, and `/sbin`, except `/usr/local` (the receipts answer) and `/System/Volumes/Data`
+  (the data volume's firmlink: the person's own files). After the app-bundle rule, so a file inside
+  `/System/Applications/Safari.app` stays Safari's. Its removal line is `Installer::MacOs`, which the card words as
+  macOS's receipt line. **Why**: no receipt lists the sealed system volume, so `/usr/bin/git` claimed nothing and its
+  removal row fell back to `UserDocument`, the person's-own-document line (#1202).
 - **Standard folders, by path alone** (`OwnerClaim::StandardFolder`, checked first): the home folder itself, its
   `Desktop`, `Documents`, `Downloads`, `Music`, `Pictures`, and `Public`, and `/`, on every disk; on a Mac's own disk
   (`DiskLayout::Mac`, which the host passes for its own disk on macOS) also `~/Movies`, `~/Library`, `~/Applications`,
@@ -264,7 +270,7 @@ word certainty honestly. `home` is a parameter, so a fixture home never touches 
   receipts). The on-disk name is English whatever Finder shows (`.localized`), so a translated name never needs
   matching. **Why**: `~/Downloads` claimed nothing, so its removal row fell back to "Nothing Cmdr knows of made this",
   underselling what the system and apps expect of it (the real app, 2026-11-14). Not covered: Linux's `Videos` and
-  `Templates` (they'd be wrong on a Mac, and the rule takes no OS), and the insides of `/System`, `/usr`, `/bin`.
+  `Templates` (they'd be wrong on a Mac, and the rule takes no OS).
 - **Not claimed**: dot-folders in home (`~/.npm`, `~/.cargo`), plain names in Library folders other than
   `Application Support`, anything else. A curated tool table is #1179.
 

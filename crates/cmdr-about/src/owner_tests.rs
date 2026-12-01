@@ -311,6 +311,73 @@ fn anything_inside_an_app_bundle_is_that_apps_and_the_bundle_itself_isnt_inside(
     );
 }
 
+/// macOS's read-only system trees are macOS's own, told by the path alone: on a
+/// Mac's own disk, anything inside `/System`, `/usr` outside `/usr/local`, `/bin`,
+/// and `/sbin`. Regression: `/usr/bin/git` claimed nothing, so its removal row
+/// fell back to the person's-own-document line (#1202).
+#[test]
+fn inside_macos_read_only_system_trees_is_part_of_macos() {
+    for path in [
+        "/System/Library/Fonts/Helvetica.ttc",
+        "/System/Library/CoreServices",
+        "/System/Volumes/Preboot",
+        "/usr",
+        "/usr/bin/git",
+        "/usr/share/man/man1/ls.1",
+        "/usr/libexec/",
+        "/bin",
+        "/bin/ls",
+        "/sbin/mount",
+    ] {
+        assert_eq!(
+            OwnerQuestion::of(path, HOME, DiskLayout::Mac),
+            OwnerQuestion::Answered(OwnerClaim::PartOfMacOs),
+            "{path}"
+        );
+    }
+    // `/System` itself stays the standard folder, an app bundle's inside stays the
+    // app's, `/usr/local` is where the person's own installers write, and the data
+    // volume's firmlink holds the person's own files.
+    assert_eq!(
+        OwnerQuestion::of("/System", HOME, DiskLayout::Mac),
+        OwnerQuestion::Answered(OwnerClaim::StandardFolder {
+            folder: StandardFolder::System
+        })
+    );
+    assert_eq!(
+        owner_of("/System/Applications/Safari.app/Contents/Info.plist"),
+        Fact::Known(OwnerClaim::InsideApp {
+            app: ItemText::new("Safari"),
+            app_path: "/System/Applications/Safari.app".to_string(),
+        })
+    );
+    assert_eq!(
+        OwnerQuestion::of("/usr/local/bin/tool", HOME, DiskLayout::Mac),
+        OwnerQuestion::Receipt
+    );
+    for path in [
+        "/System/Volumes/Data",
+        "/System/Volumes/Data/Users/jane/notes.txt",
+        "/usrx/bin",
+        "/binaries/x",
+    ] {
+        assert_eq!(
+            OwnerQuestion::of(path, HOME, DiskLayout::Mac),
+            OwnerQuestion::Nothing,
+            "{path}"
+        );
+    }
+    // Off a Mac, `/usr/bin` is a distribution's, never macOS.
+    for path in ["/usr/bin/git", "/bin/ls", "/System/x"] {
+        assert_eq!(
+            OwnerQuestion::of(path, "/home/jane", DiskLayout::Other),
+            OwnerQuestion::Nothing,
+            "{path}"
+        );
+    }
+    assert_eq!(owner_of("/usr/bin/git"), Fact::Known(OwnerClaim::PartOfMacOs));
+}
+
 /// Off a Mac's own disk, the Mac's folders are ordinary ones: a Linux `~/Applications`
 /// of AppImages isn't "your own Applications folder", and `/System` isn't macOS. The
 /// home folder, the children every desktop shares with the Mac, and the disk's top

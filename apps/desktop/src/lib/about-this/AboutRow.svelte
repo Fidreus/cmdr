@@ -416,6 +416,8 @@
                     >
                 {:else if owner.type === 'homebrew'}
                     <span class="line">{t('aboutThis.owner.homebrew', { name: owner.name, kind: owner.kind })}</span>
+                {:else if owner.type === 'partOfMacOs'}
+                    <span class="line">{t('aboutThis.owner.partOfMacOs')}</span>
                 {:else if owner.type === 'standardFolder'}
                     <span class="line"
                         >{t('aboutThis.owner.standardFolder', { folder: tString(STANDARD_FOLDER_NAME[owner.folder]) })}</span

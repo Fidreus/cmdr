@@ -338,6 +338,26 @@ fn an_installers_file_names_its_installer() {
     );
 }
 
+/// A file inside macOS's read-only system trees is macOS's, read from its path
+/// alone: never the person's own document. Regression: `/usr/bin/git` read
+/// "Nothing Cmdr knows of made this or could make it again" (#1202).
+#[test]
+fn a_file_inside_macos_is_macos_and_never_the_persons_own() {
+    use crate::owner::{DiskLayout, OwnerLookups, OwnerQuestion};
+    let owner = OwnerQuestion::of("/usr/bin/git", "/Users/jane", DiskLayout::Mac).answer(&OwnerLookups {
+        installed_apps: &Vec::new,
+        app_with_id: &|_| None,
+        receipts: &|| Ok(Vec::new()),
+    });
+    let card = settled_file(vec![identity("git", 2_000), AboutFact::Owner(owner)]);
+    assert_eq!(
+        all(&card),
+        [R::InstalledBy {
+            installer: Installer::MacOs
+        }]
+    );
+}
+
 // ── Apps ────────────────────────────────────────────────────────────────────
 
 #[test]
