@@ -148,11 +148,10 @@ pub(crate) fn request() {
 /// (found, lost, resolved) and the volume list, which every mount, unmount, saved-store
 /// write, and remembered mounted server republishes (`volume_broadcast.rs`).
 ///
-/// ❗ By the typed event's NAME with an untyped listener, ❌ never `Event::listen_any`:
-/// that one deserializes every payload, and `VolumesChanged` doesn't round-trip (a field
-/// skipped when serialized is required when read back), so it panicked on the runtime's
-/// worker and took the volume list down with it (Linux E2E, 2026-11-26). The re-list
-/// needs only "it changed".
+/// ❗ By the typed event's NAME with an untyped listener: the re-list needs only "it
+/// changed", so it never parses the payload, and a payload it can't read still re-lists.
+/// tauri-specta's typed listeners are banned in `clippy.toml` (`src-tauri/DETAILS.md`
+/// § "Typed events from Rust").
 pub(crate) fn subscribe(app: &tauri::AppHandle) {
     use tauri::Listener;
     use tauri_specta::Event;

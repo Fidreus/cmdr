@@ -1247,9 +1247,9 @@ a listing").
   account) each ask for a re-list; requests debounce for `QUIET` (150 ms, trailing edge, one per burst), and the
   quiet one hands the fresh rows to the panes as `DirectoryChange::Replaced`, which the engine diffs by path. ❗ With
   no listing open on `smb://` a request schedules nothing, and the quiet one checks again before building rows.
-  **Gotcha**: it listens by each typed event's `NAME` with an untyped listener, ❌ never `Event::listen_any`, which
-  deserializes the payload: `VolumesChanged` doesn't round-trip, and the panic on the runtime worker hung every MCP
-  call after it (Linux E2E, 2026-11-26).
+  It listens by each typed event's `NAME` with an untyped listener and never reads the payload, so a payload it can't
+  parse still re-lists (why typed listeners are banned: `apps/desktop/src-tauri/DETAILS.md` § "Typed events from
+  Rust").
   Pinned by `servers_relist_test.rs` and `the_engine_lists_the_servers_list_and_a_host_found_relists_it`.
 - **Rows on other schemes**: a one-place server's row sits at its place (`sftp://…`), outside `smb://`. The engine
   keys, finds, and diffs rows by path and never checks a row's path against the listed one (pinned in

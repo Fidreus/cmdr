@@ -127,6 +127,20 @@ set across the cargo lanes".
 The Ask Cmdr bulk-rename review commands register in the same builder and type collector as every other typed command.
 Their authority and filesystem behavior live with the agent and write-operation modules, not at this registration edge.
 
+## Typed events from Rust
+
+Rust hears a typed event (`tauri_specta::Event`) by its `NAME` through Tauri's untyped `Listener`
+(`app.listen_any(VolumesChanged::NAME, …)`), and reads the payload, when it needs one, with `serde_json::from_str`,
+logging at `warn` and dropping a payload that doesn't parse. `clippy.toml` bans `Event::listen`, `listen_any`, `once`,
+and `once_any`.
+
+**Why**: those four `expect` on deserializing every payload (the `make_handler!` macro in `tauri-specta` `=2.0.0-rc.24`, read 2026-12-01), and a
+Rust listener hears webview emits as well as Rust ones. One malformed payload from JS panics the async runtime's worker.
+It happened (Linux E2E, 2026-11-26): the E2E harness re-emitted `volumes-changed` with rows missing non-`Option` bools,
+a typed listener panicked, and every MCP command after it hung. `VolumesChanged` itself round-trips
+(`volumes_changed_round_trips_through_json` in `volume_broadcast/tests.rs`); the payload was the harness's, which now
+types its rows as `LocationInfo` (`test/e2e-playwright/synthetic-volumes.ts`).
+
 ## Every webview's native setup (`platform::prepare_webview`)
 
 The `cmdr-platform` plugin (`src/tauri_builder.rs`) reaches every webview the app creates, the config's main window and each
