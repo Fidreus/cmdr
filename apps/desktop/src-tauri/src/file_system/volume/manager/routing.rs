@@ -127,11 +127,16 @@ impl VolumeManager {
     /// ❌ never ends routing: a repo inside a real folder named `backups.zip/`
     /// still browses.
     ///
-    /// This is `async` for two confirms: a `.zip` boundary on a REMOTE parent
-    /// costs a `get_metadata` plus a four-byte `read_range`
-    /// ([`resolve_archive`](Self::resolve_archive)), and a restic repo the hub
-    /// hasn't met costs one listing of its folder, remembered either way
-    /// ([`resolve_restic`](Self::resolve_restic)).
+    /// This is `async` for its I/O, and ❌ none of it runs on the executor: a
+    /// `.zip` boundary costs a `stat` and sniff (a local parent's on the
+    /// blocking pool under the routing deadline, `routing_disk.rs`; a REMOTE
+    /// parent's through its own `get_metadata` plus `read_range`,
+    /// [`resolve_archive`](Self::resolve_archive)), a git portal's id one
+    /// `canonicalize` under the same deadline, and a restic repo the hub hasn't
+    /// met one listing of its folder, remembered either way
+    /// ([`resolve_restic`](Self::resolve_restic)). A route whose local question
+    /// outruns its deadline answers undecided (archive, restic: writes refuse)
+    /// or decides from the path's text (git: lexical id).
     ///
     /// Adopt this at every site that did `get(volume_id)` then
     /// `volume.method(path)`. The sync-only
@@ -153,10 +158,11 @@ impl VolumeManager {
     }
 
     async fn resolve_as(&self, volume_id: &str, path: &AppPath, archive_root: ArchiveRoot) -> ResolvedVolume {
-        let mut undecided = false;
+        // The leftmost route that couldn't decide, for when none confirms.
+        let mut undecided: Option<RoutedKind> = None;
         for boundary in boundaries(path) {
             let routed = match boundary {
-                Boundary::GitPortal(worktree_root) => self.resolve_git_portal(volume_id, worktree_root, path),
+                Boundary::GitPortal(worktree_root) => self.resolve_git_portal(volume_id, worktree_root, path).await,
                 Boundary::Restic(repo_root) => match self.resolve_restic(volume_id, &repo_root, path).await {
                     ResticAnswer::Routed(routed) => Some(
                         self.inside_the_snapshot(volume_id, &repo_root, routed, path, archive_root)
@@ -164,22 +170,26 @@ impl VolumeManager {
                     ),
                     ResticAnswer::PassOn => None,
                     ResticAnswer::Undecided => {
-                        undecided = true;
+                        undecided.get_or_insert(RoutedKind::Restic);
                         None
                     }
                 },
                 Boundary::Archive => {
-                    Some(self.resolve_archive(volume_id, path).await).filter(ResolvedVolume::is_routed)
+                    let answer = self.resolve_archive(volume_id, path).await;
+                    if let Some(kind) = answer.unconfirmed {
+                        undecided.get_or_insert(kind);
+                    }
+                    Some(answer).filter(ResolvedVolume::is_routed)
                 }
             };
             if let Some(routed) = routed {
                 return routed;
             }
         }
-        if undecided {
+        if let Some(kind) = undecided {
             // Reads go to the drive; a write refuses rather than write into what
-            // may be a repo's read-only view.
-            return ResolvedVolume::undecided(self.get(volume_id), path, RoutedKind::Restic);
+            // may be a repo's read-only view or an archive.
+            return ResolvedVolume::undecided(self.get(volume_id), path, kind);
         }
         ResolvedVolume::passthrough_at(self.get(volume_id), path)
     }
@@ -211,7 +221,8 @@ impl VolumeManager {
     /// I/O, and so does an archive inside a snapshot, which the view answers
     /// for), routes restic only on the hub's memo (❌ no confirm listing: a
     /// `read_dir` on a wedged OS mount would block a scan walker), and routes git
-    /// identically, since that's lexical.
+    /// identically. Its archive `stat` and git `canonicalize` run inline, on the
+    /// caller's walker thread.
     ///
     /// The ONE caller is the write-op fresh-listing oracle
     /// (`Listings::authoritative_listing`), which runs on sync recursive scan
@@ -221,7 +232,7 @@ impl VolumeManager {
     pub fn resolve_local_only(&self, volume_id: &str, path: &AppPath) -> ResolvedVolume {
         for boundary in boundaries(path) {
             let routed = match boundary {
-                Boundary::GitPortal(worktree_root) => self.resolve_git_portal(volume_id, worktree_root, path),
+                Boundary::GitPortal(worktree_root) => self.resolve_git_portal_inline(volume_id, worktree_root, path),
                 Boundary::Restic(repo_root) => self.resolve_restic_from_memo(volume_id, &repo_root, path),
                 Boundary::Archive => {
                     Some(self.resolve_local_archive(volume_id, path)).filter(ResolvedVolume::is_routed)

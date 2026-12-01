@@ -16,6 +16,9 @@ mod archive_routing;
 mod git_routing;
 mod restic_routing;
 
+/// The filesystem questions routing asks, under `resolve`'s deadline.
+mod routing_disk;
+
 /// Which volume serves a path: `resolve` and what it answers.
 mod routing;
 
@@ -75,6 +78,9 @@ pub struct VolumeManager {
     shared_ids: RwLock<HashSet<String>>,
     /// Who wants to hear that an id turned out shared. See [`Self::on_identity_conflict`].
     conflict_listeners: RwLock<Vec<VolumeArrivalListener>>,
+    /// The disk the archive and git routes ask when the path's text can't
+    /// decide, and how long `resolve` waits on it. See `routing_disk.rs`.
+    routing_disk: routing_disk::RoutingDiskAccess,
 }
 
 /// Notified with the ID of a volume the registry has just taken on.
@@ -165,6 +171,7 @@ impl VolumeManager {
             arrival_listeners: RwLock::new(Vec::new()),
             shared_ids: RwLock::new(HashSet::new()),
             conflict_listeners: RwLock::new(Vec::new()),
+            routing_disk: routing_disk::RoutingDiskAccess::default(),
         }
     }
 

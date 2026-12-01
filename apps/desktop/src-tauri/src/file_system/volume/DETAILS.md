@@ -108,8 +108,8 @@ and each is capped by an LRU of its own; `ResolvedVolume.routed` says which one 
 (`ResolvedVolume`, `RoutedKind`) are `cmdr_fs::volume` vocabulary, so a consumer reading them needs no app path.
 
 - **`RoutedKind::GitPortal`** (`manager/git_routing.rs`), when the path reaches into a repo's virtual `.git` trees:
-  a `.git/<category>/` segment for one of the six categories, or exactly one of those category directories. Purely
-  lexical, no I/O. `.git/` itself, `.git/config`, and every real entry under `.git` stay on the parent volume, which is
+  a `.git/<category>/` segment for one of the six categories, or exactly one of those category directories. Decided
+  lexically; the only I/O is the portal id's `canonicalize` (see the routing-disk bullet below). `.git/` itself, `.git/config`, and every real entry under `.git` stay on the parent volume, which is
   what keeps them editable and keeps a repo-folder delete walking them.
 - **`RoutedKind::Restic`** (`manager/restic_routing.rs`), at and below a restic repo's `Browse snapshots` row. The
   candidate is lexical (`cmdr_fs::restic_view`); the verdict is the restic hub's memo, which the listing overlay seeds
@@ -120,8 +120,17 @@ and each is capped by an LRU of its own; `ResolvedVolume.routed` says which one 
   what may be a repo. `apps/desktop/src-tauri/src/file_system/restic/DETAILS.md`.
 - **`RoutedKind::Archive`** (`manager/archive_routing.rs`), when the path crosses a `.zip` boundary. Confirming a
   boundary on a remote parent (direct SMB / MTP) costs a `get_metadata` plus a 512-byte `read_range` over the
-  network, where a local parent confirms with a zero-network `std::fs` stat and magic sniff. The confirm is
-  `cmdr-archive`'s (`confirm_archive_boundary_on_parent`); the manager keeps the registration, the LRU, and the watch.
+  network, where a local parent confirms with a `std::fs` stat and magic sniff. The detectors are `cmdr-archive`'s
+  (`confirm_archive_boundary_at`, `confirm_remote_archive_boundary`); the manager forks local vs remote, and keeps the
+  registration, the LRU, and the watch (its `statfs` and arming run on the blocking pool, fire and forget). A remote
+  parent's archive id hashes the path as written, a local one's the canonical file; `forget_archive_index` tries both.
+- **❌ `resolve` never asks the disk on the executor** (`manager/routing_disk.rs`, #1182). A "local" parent includes an
+  OS-mounted share, where the archive `stat` and sniff and the portal id's `canonicalize` can wait 30–120 s. `resolve`
+  asks them through `RoutingDisk` on the blocking pool under `ROUTING_DISK_DEADLINE` (2 s, `blocking_with_timeout`).
+  Past it, an archive answers UNDECIDED (`ResolvedVolume::unconfirmed = Archive`: reads go to the drive, writes refuse,
+  like restic's), the two archive predicates answer false (a parent can't write inside a real archive FILE anyway), and
+  git routes on the lexical root. `resolve_local_only` asks the same disk inline on its walker thread. Pinned by
+  `routing_disk_tests.rs` with a disk that never answers, on a current-thread runtime.
 
 - **The leftmost CONFIRMED boundary wins.** The routes nest both ways (a `.zip` or a `.git/branches` inside a restic
   snapshot, a restic repo inside a git snapshot), so `resolve` collects every lexical boundary, tries them left to
@@ -188,7 +197,7 @@ and each is capped by an LRU of its own; `ResolvedVolume.routed` says which one 
   covered beside their own routes.
 - **`resolve_local_only` is the sync sibling, same leftmost order, with no network or remote I/O**: it confirms LOCAL
   archive boundaries only, routes restic on the hub's memo alone (❌ no confirm listing: a `read_dir` on a wedged OS
-  mount blocks a scan walker for minutes), and routes git identically, since that's lexical. Its one caller is the
+  mount blocks a scan walker for minutes), and routes git identically, canonicalizing inline. Its one caller is the
   write-op fresh-listing oracle (`Listings::authoritative_listing`), which runs on sync recursive scan walkers and
   declines an unconfirmed remote archive path and an unrouted path under `Browse snapshots` on its own, so a
   passthrough here only costs a re-read.
