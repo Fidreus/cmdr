@@ -69,16 +69,32 @@ pub(super) fn ai_error_for_failed_response(
             .get(reqwest::header::CONTENT_TYPE)
             .and_then(|value| value.to_str().ok())
             .unwrap_or_default();
-        if let Some(answer) = crate::ai::endpoint_answer::non_json_answer(content_type, body) {
-            let summary = crate::ai::endpoint_answer::summary(status.as_u16(), content_type);
-            log::warn!(
-                "the AI endpoint doesn't answer like an AI API ({answer:?}, {summary}), detail={:?}",
-                cmdr_fs::log_detail::LogDetail(&crate::ai::connection_check::scrub_bearer_tokens(body))
-            );
-            return AiError::NotAnAiApi(summary);
+        if let Some(not_an_api) = not_an_ai_api(status, content_type, body) {
+            return not_an_api;
         }
     }
     ai_error_for_response(status.as_u16(), headers, provider_error_detail(status, body))
+}
+
+/// A successful answer to a streaming request that isn't server-sent events (`genai`'s
+/// `StreamResponseNotSse`). A web page or plain text means no AI API at this address (a gateway's
+/// sign-in page after a redirect). A JSON body is an API that ignored `stream: true`, so its body
+/// reaches the rail as the detail, the same as a JSON error body does.
+fn ai_error_for_not_sse(status: reqwest::StatusCode, content_type: &str, body: &str) -> AiError {
+    not_an_ai_api(status, content_type, body)
+        .unwrap_or_else(|| ai_error_for_status(status.as_u16(), provider_error_detail(status, body)))
+}
+
+/// [`AiError::NotAnAiApi`] when `body` isn't JSON, logging what answered. `None` for a JSON body:
+/// an API answered.
+fn not_an_ai_api(status: reqwest::StatusCode, content_type: &str, body: &str) -> Option<AiError> {
+    let answer = crate::ai::endpoint_answer::non_json_answer(content_type, body)?;
+    let summary = crate::ai::endpoint_answer::summary(status.as_u16(), content_type);
+    log::warn!(
+        "the AI endpoint doesn't answer like an AI API ({answer:?}, {summary}), detail={:?}",
+        cmdr_fs::log_detail::LogDetail(&crate::ai::connection_check::scrub_bearer_tokens(body))
+    );
+    Some(AiError::NotAnAiApi(summary))
 }
 
 /// A `Retry-After` value as a wait from `now`: whole seconds, or an HTTP date (RFC 9110 §10.2.3;
@@ -151,12 +167,27 @@ pub(crate) fn map_genai_error(e: genai::Error) -> AiError {
     // the status. Without this arm every streaming failure fell through to the catch-all below,
     // so a rejected key or an exhausted quota reached the UI as a generic server error — on the
     // path the agent and folder suggestions actually use.
-    if let G::WebStream { error, .. } = &e
-        && let Some(G::HttpError {
-            status, body, headers, ..
-        }) = error.downcast_ref::<G>()
+    // The same box holds `StreamResponseNotSse` when a 2xx answer isn't a stream at all.
+    if let G::WebStream { error, .. } = &e {
+        match error.downcast_ref::<G>() {
+            Some(G::HttpError {
+                status, body, headers, ..
+            }) => return ai_error_for_failed_response(*status, headers, body),
+            Some(G::StreamResponseNotSse {
+                status,
+                content_type,
+                body,
+            }) => return ai_error_for_not_sse(*status, content_type, body),
+            _ => {}
+        }
+    }
+    if let G::StreamResponseNotSse {
+        status,
+        content_type,
+        body,
+    } = &e
     {
-        return ai_error_for_failed_response(*status, headers, body);
+        return ai_error_for_not_sse(*status, content_type, body);
     }
 
     let webc = match &e {

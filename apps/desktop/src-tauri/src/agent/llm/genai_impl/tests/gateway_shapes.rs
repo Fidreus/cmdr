@@ -3,8 +3,9 @@
 //! model list the silent-stream check asks) with a gateway's shape.
 //!
 //! Regression anchor `ERR-V6AR3`: a custom endpoint set to a GitHub Enterprise web root ended
-//! every turn as "The reply didn't finish", with nothing in the log to say why. genai reads a 2xx
-//! answer as server-sent events whatever it is, so a page parses as zero events.
+//! every turn as "The reply didn't finish", with nothing in the log to say why. genai reports a
+//! 2xx answer that isn't server-sent events (`StreamResponseNotSse`, `map_genai_error`); the
+//! silent-stream check covers a real stream that ends having said nothing.
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -109,7 +110,8 @@ fn only_error(items: Vec<Result<AgentDelta, AgentLlmError>>) -> AgentLlmError {
 }
 
 /// The reporter's shape: the chat POST lands on a sign-in page (a 200, after a redirect), and so
-/// does the model list. The turn ends saying what answered, not "didn't finish".
+/// does the model list. The turn ends saying what answered, not "didn't finish". genai reports
+/// the page itself (`StreamResponseNotSse`), so no model-list ask.
 #[tokio::test]
 async fn a_sign_in_page_at_200_ends_the_turn_as_no_ai_api() {
     let (backend, asked) = gateway(SIGN_IN_PAGE, SIGN_IN_PAGE).await;
@@ -117,11 +119,7 @@ async fn a_sign_in_page_at_200_ends_the_turn_as_no_ai_api() {
     let error = only_error(run(backend, CancellationToken::new()).await);
 
     assert_eq!(error, AgentLlmError::NotAnAiApi("HTTP 200, text/html".into()));
-    assert_eq!(
-        asked.load(Ordering::SeqCst),
-        1,
-        "the silent stream asked the model list once"
-    );
+    assert_eq!(asked.load(Ordering::SeqCst), 0);
 }
 
 /// A website's own "Not Found" page: genai surfaces the 404 itself, and its body says no API
@@ -165,12 +163,11 @@ async fn a_json_error_body_carries_the_gateways_sentence() {
     assert_eq!(asked.load(Ordering::SeqCst), 0);
 }
 
-/// A gateway that ignores `stream: true` and answers one JSON completion. genai reads no events
-/// from it and keeps the body to itself, and the model list answers like an API, so nothing here
-/// can say more than the turn's own "didn't finish". Pinned so a genai change that surfaces the
-/// body shows up here.
+/// A gateway that ignores `stream: true` and answers one JSON completion. genai reports the body
+/// that wasn't a stream (`StreamResponseNotSse`), and since an API answered, the body reaches the
+/// rail as the detail. No model-list ask: the stream already said why.
 #[tokio::test]
-async fn a_json_body_that_isnt_a_stream_ends_with_nothing_to_add() {
+async fn a_json_body_that_isnt_a_stream_carries_the_body() {
     let not_streamed = Shape {
         status: StatusCode::OK,
         content_type: "application/json",
@@ -178,10 +175,16 @@ async fn a_json_body_that_isnt_a_stream_ends_with_nothing_to_add() {
     };
     let (backend, asked) = gateway(not_streamed, MODEL_LIST).await;
 
-    let items = run(backend, CancellationToken::new()).await;
+    let error = only_error(run(backend, CancellationToken::new()).await);
 
-    assert!(items.is_empty(), "no End and no error: {items:?}");
-    assert_eq!(asked.load(Ordering::SeqCst), 1);
+    match error {
+        AgentLlmError::Provider(detail) => assert!(
+            detail.starts_with("HTTP 200 OK: ") && detail.contains("chat.completion"),
+            "the body rides along: {detail}"
+        ),
+        other => panic!("expected Provider, got {other:?}"),
+    }
+    assert_eq!(asked.load(Ordering::SeqCst), 0);
 }
 
 /// A Stop ends the stream and the check with it: nothing more reaches the endpoint.
