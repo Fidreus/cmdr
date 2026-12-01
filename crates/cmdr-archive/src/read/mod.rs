@@ -40,6 +40,7 @@ mod cab_codec;
 mod cab_header;
 mod cache;
 mod compressed;
+mod damage;
 mod error;
 mod extract;
 mod format;

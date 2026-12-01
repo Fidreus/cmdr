@@ -104,19 +104,14 @@ async fn each_tar_extracts_whole_in_one_pass() {
 async fn a_truncated_tar_stream_fails_typed_instead_of_ending_short() {
     // Cut mid-`readme.txt`: every codec must surface the short member, `.Z`
     // included, where the tar layer catches it (LZW has no end marker, so its
-    // decoder ends quietly). LZ4 types it `Corrupt`; brotli's decoder and the
-    // `tar` crate's skip say it as a non-EOF io error, so `Io`. Both reach the user
-    // as the same `VolumeError::IoError`.
+    // decoder ends quietly). Damaged data, not a live I/O fault, so `Corrupt`.
     for (name, codec) in FIXTURES {
         let bytes = compressed_tar_fixture(name);
         let cut = &bytes[..bytes.len() / 2];
         let err = browse_and_read(codec, cut)
             .await
             .expect_err(&format!("{name} truncated read without an error"));
-        assert!(
-            matches!(err, ArchiveError::Corrupt(_) | ArchiveError::Io(_)),
-            "{name}: got {err:?}"
-        );
+        assert!(matches!(err, ArchiveError::Corrupt(_)), "{name}: got {err:?}");
     }
 }
 
@@ -132,10 +127,7 @@ async fn a_corrupt_tar_stream_fails_typed() {
         let err = browse_and_read(codec, &bytes)
             .await
             .expect_err(&format!("{name} corrupted read without an error"));
-        assert!(
-            matches!(err, ArchiveError::Corrupt(_) | ArchiveError::Io(_)),
-            "{name}: got {err:?}"
-        );
+        assert!(matches!(err, ArchiveError::Corrupt(_)), "{name}: got {err:?}");
     }
 }
 
@@ -145,18 +137,12 @@ async fn non_stream_bytes_fail_typed_for_every_new_codec() {
         let err = browse_and_read(codec, b"plain text, definitely not a compressed tar")
             .await
             .expect_err(&format!("{codec:?} accepted plain text"));
-        assert!(
-            matches!(err, ArchiveError::Corrupt(_) | ArchiveError::Io(_)),
-            "{codec:?}: got {err:?}"
-        );
+        assert!(matches!(err, ArchiveError::Corrupt(_)), "{codec:?}: got {err:?}");
         // An empty file never routes here (the boundary's magic check refuses
         // it); parsed anyway, it's an empty tar or a typed failure, never a panic.
         match parse(codec, b"") {
             Ok((index, _)) => assert!(index.list("").unwrap().is_empty(), "{codec:?}"),
-            Err(err) => assert!(
-                matches!(err, ArchiveError::Corrupt(_) | ArchiveError::Io(_)),
-                "{codec:?}: got {err:?}"
-            ),
+            Err(err) => assert!(matches!(err, ArchiveError::Corrupt(_)), "{codec:?}: got {err:?}"),
         }
     }
 }

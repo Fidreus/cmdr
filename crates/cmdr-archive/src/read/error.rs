@@ -10,6 +10,8 @@ use cmdr_fs::log_error::{ErrorLogText, ErrorText, write_plain};
 use cmdr_fs::log_private::LogPrivate;
 use rc_zip::error::{Error as RcZipError, FormatError};
 
+use super::damage::DamagedStream;
+
 /// A failure while parsing or reading an archive, in any format.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ArchiveError {
@@ -111,11 +113,15 @@ impl From<std::io::Error> for ArchiveError {
         // means a truncated archive, not a live I/O fault, so classify it as
         // Corrupt rather than Io.
         // A decoder refusing a memory limit before allocating (the xz reader's
-        // `new_mem_limit`) says so with `OutOfMemory`.
+        // `new_mem_limit`) says so with `OutOfMemory`. A decoder or the tar
+        // parser refusing bytes its source delivered fine carries the
+        // `DamagedStream` mark, whatever kind its author picked.
         if err.kind() == std::io::ErrorKind::UnexpectedEof {
             Self::Corrupt(err.to_string())
         } else if err.kind() == std::io::ErrorKind::OutOfMemory {
             Self::TooLarge(err.to_string())
+        } else if DamagedStream::marks(&err) {
+            Self::Corrupt(err.to_string())
         } else {
             Self::Io(ErrorDetail::from_io(&err))
         }

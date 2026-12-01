@@ -258,6 +258,102 @@ async fn tar_extract_streams_in_bounded_chunks() {
     );
 }
 
+// ---- tar: damaged streams vs. live faults ----------------------------------
+
+const EVERY_TAR_CODEC: [TarCodec; 8] = [
+    TarCodec::Plain,
+    TarCodec::Gzip,
+    TarCodec::Bzip2,
+    TarCodec::Xz,
+    TarCodec::Zstd,
+    TarCodec::Lz4,
+    TarCodec::Brotli,
+    TarCodec::Lzw,
+];
+
+/// Bytes no codec shrinks much, so a cut at half the compressed stream lands
+/// inside `noise.bin`'s data.
+fn noise(len: usize) -> Vec<u8> {
+    let mut state = 0x2545_f491_u32;
+    (0..len)
+        .map(|_| {
+            state ^= state << 13;
+            state ^= state >> 17;
+            state ^= state << 5;
+            state as u8
+        })
+        .collect()
+}
+
+/// Parses the tar in `src` and reads every member, returning the first failure.
+async fn browse_and_read_all(codec: TarCodec, src: Arc<dyn ArchiveByteSource>) -> Result<(), ArchiveError> {
+    let index = ArchiveIndex::parse(Arc::clone(&src), ArchiveFormat::Tar(codec), None)?;
+    for inner in ["a.txt", "noise.bin", "z.txt"] {
+        read_all(&index, Arc::clone(&src), inner).await?;
+    }
+    Ok(())
+}
+
+fn tar_with_noise(codec: TarCodec) -> Vec<u8> {
+    let noise = noise(200_000);
+    compress(
+        codec,
+        &build_tar(&[
+            TarItem::File("a.txt", b"first"),
+            TarItem::File("noise.bin", &noise),
+            TarItem::File("z.txt", b"last"),
+        ]),
+    )
+}
+
+/// A source whose bytes past `fails_from` can't be read: a live fault, like a
+/// share dropping mid-read.
+struct FaultingSource {
+    bytes: Vec<u8>,
+    fails_from: u64,
+}
+
+impl ArchiveByteSource for FaultingSource {
+    fn size(&self) -> u64 {
+        self.bytes.len() as u64
+    }
+
+    fn read_at(&self, offset: u64, buf: &mut [u8]) -> std::io::Result<usize> {
+        if offset + buf.len() as u64 > self.fails_from {
+            return Err(std::io::ErrorKind::TimedOut.into());
+        }
+        BytesSource::new(self.bytes.clone()).read_at(offset, buf)
+    }
+}
+
+#[tokio::test]
+async fn a_truncated_tar_in_every_codec_is_corrupt() {
+    // The decoder (or, for a plain tar and `.Z`, the `tar` parser) refuses bytes
+    // the source delivered fine: the data is damaged, not the I/O.
+    for codec in EVERY_TAR_CODEC {
+        let mut bytes = tar_with_noise(codec);
+        bytes.truncate(bytes.len() / 2);
+        let err = browse_and_read_all(codec, Arc::new(BytesSource::new(bytes)))
+            .await
+            .expect_err(&format!("{codec:?}: a truncated tar read without an error"));
+        assert!(matches!(err, ArchiveError::Corrupt(_)), "{codec:?}: got {err:?}");
+    }
+}
+
+#[tokio::test]
+async fn a_source_fault_mid_tar_stays_io_in_every_codec() {
+    // The other half of the seam: a source that fails is a live fault, whatever
+    // the decoder above it makes of the failure.
+    for codec in EVERY_TAR_CODEC {
+        let bytes = tar_with_noise(codec);
+        let fails_from = bytes.len() as u64 / 2;
+        let err = browse_and_read_all(codec, Arc::new(FaultingSource { bytes, fails_from }))
+            .await
+            .expect_err(&format!("{codec:?}: a failing source read without an error"));
+        assert!(matches!(err, ArchiveError::Io(_)), "{codec:?}: got {err:?}");
+    }
+}
+
 // ---- tar: Zip Slip (data-safety) -------------------------------------------
 
 #[test]

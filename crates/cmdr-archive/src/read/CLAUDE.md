@@ -20,10 +20,10 @@ the `Volume` trait, capability flags, and any write path.
 - `source.rs`: the `ArchiveByteSource` seam + `LocalFileSource` / `BytesSource` / `TailCachedSource`.
 - `reader.rs`: `ArchiveEntryReader`, chunked off-executor decompression. `extract.rs`: `SubtreeExtractReader`, the
   decode-once bulk extract for sequential formats.
-- `sidecars.rs`: which entries are AppleDouble sidecars per format, and the xattrs they carry.
+- `sidecars.rs`: each format's AppleDouble sidecars and the xattrs they carry.
 - `rar/CLAUDE.md`: RAR (our sans-IO parser, compcol).
 - `name.rs`: `sanitize_entry_name`, the Zip Slip defense, Kani-proven (`name/proofs.rs`). `cache.rs`:
-  `ArchiveIndexCache`. `error.rs`: `ArchiveError`.
+  `ArchiveIndexCache`. `error.rs`: `ArchiveError` (+ `damage.rs`).
 
 ## Must-knows
 

@@ -14,6 +14,7 @@
 
 use std::io::{BufRead, BufReader, Read};
 
+use super::damage::InputFaults;
 use super::error::ArchiveError;
 
 pub use cmdr_fs::archive_format::{
@@ -112,15 +113,24 @@ pub(super) fn open_tar_decoder<'a>(
 /// Every codec reads a whole concatenated file as ONE stream, the way its CLI
 /// does (`gzip -c a b`, `cat a.zst b.zst`, `xz` streams, LZ4 frames), so a
 /// concatenation never ends early at its first member.
+///
+/// A stream that ends early or doesn't decode fails `Corrupt`, whichever
+/// `io::ErrorKind` its decoder says it with, while a failure of `reader` itself
+/// stays the fault it is (`super::damage`).
 pub(super) fn open_decoder<'a>(
     compression: Compression,
     reader: Box<dyn Read + Send + 'a>,
 ) -> Result<Box<dyn Read + Send + 'a>, ArchiveError> {
-    Ok(match compression {
+    let faults = InputFaults::default();
+    let reader = faults.tap(reader);
+    let decoder: Box<dyn Read + Send + 'a> = match compression {
         Compression::Gzip => Box::new(flate2::read::MultiGzDecoder::new(reader)),
         Compression::Bzip2 => Box::new(bzip2::read::MultiBzDecoder::new(reader)),
         Compression::Xz => Box::new(lzma_rust2::XzReader::new_mem_limit(reader, true, XZ_MEMORY_LIMIT_KIB)),
-        Compression::Zstd => Box::new(ZstdFrames::new(BufReader::with_capacity(DECODER_INPUT_BUFFER, reader))?),
+        Compression::Zstd => Box::new(
+            ZstdFrames::new(BufReader::with_capacity(DECODER_INPUT_BUFFER, reader))
+                .map_err(|err| ArchiveError::from(faults.classify(err)))?,
+        ),
         // Frames concatenate by default; each block is at most 4 MiB by the format.
         Compression::Lz4 => Box::new(lz4rip::frame::FrameDecoder::new(reader)),
         // The format caps the window at 16 MiB (`brotli-decompressor` refuses the
@@ -128,7 +138,8 @@ pub(super) fn open_decoder<'a>(
         Compression::Brotli => Box::new(brotli_decompressor::Decompressor::new(reader, DECODER_INPUT_BUFFER)),
         // The LZW table caps at 2^16 codes, whatever the header's maxbits says.
         Compression::Lzw => Box::new(compcol::io::DecoderReader::new(reader, compcol::lzw::Decoder::new())),
-    })
+    };
+    Ok(Box::new(faults.guard(decoder)))
 }
 
 /// A zstd decoder over EVERY frame in `source`, as `zstd -d` reads a
@@ -147,10 +158,10 @@ struct ZstdFrames<R> {
 }
 
 impl<R: BufRead> ZstdFrames<R> {
-    fn new(mut source: R) -> Result<Self, ArchiveError> {
+    fn new(mut source: R) -> std::io::Result<Self> {
         let mut decoder = ruzstd::decoding::FrameDecoder::new();
-        if !start_frame(&mut decoder, &mut source).map_err(ArchiveError::from)? {
-            return Err(ArchiveError::Corrupt("zstd: no frame".to_string()));
+        if !start_frame(&mut decoder, &mut source)? {
+            return Err(std::io::Error::new(std::io::ErrorKind::InvalidData, "zstd: no frame"));
         }
         Ok(Self {
             source,

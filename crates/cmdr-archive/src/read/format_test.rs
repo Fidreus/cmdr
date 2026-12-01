@@ -86,7 +86,7 @@ fn an_empty_zstd_input_is_corrupt_not_an_empty_file() {
 }
 
 #[test]
-fn a_truncated_stream_fails_rather_than_ending_short() {
+fn a_truncated_stream_fails_as_corrupt_rather_than_ending_short() {
     for (name, compression) in [
         ("notes.txt.gz", Compression::Gzip),
         ("notes.txt.bz2", Compression::Bzip2),
@@ -95,12 +95,65 @@ fn a_truncated_stream_fails_rather_than_ending_short() {
         ("notes.txt.lz4", Compression::Lz4),
         ("notes.txt.br", Compression::Brotli),
     ] {
+        // Cut at several points (inside the header, mid-data, just before the
+        // trailer): wherever the stream ends early, the data is damaged, not the
+        // I/O, so it's `Corrupt`.
         let bytes = compressed_fixture(name);
-        let cut = &bytes[..bytes.len() - 6];
-        assert!(
-            decode(compression, cut).is_err(),
-            "{name} truncated decoded without an error"
-        );
+        for cut in [bytes.len() / 3, bytes.len() / 2, bytes.len() - 6, bytes.len() - 1] {
+            let err =
+                decode(compression, &bytes[..cut]).expect_err(&format!("{name} cut at {cut} decoded without an error"));
+            assert!(matches!(err, ArchiveError::Corrupt(_)), "{name} cut at {cut}: {err:?}");
+        }
+    }
+}
+
+/// Delivers `bytes` up to `fails_from`, then fails as a live source would (a
+/// share dropping mid-read).
+struct FailingReader {
+    bytes: std::io::Cursor<Vec<u8>>,
+    fails_from: u64,
+}
+
+impl Read for FailingReader {
+    fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
+        if self.bytes.position() >= self.fails_from {
+            return Err(std::io::ErrorKind::TimedOut.into());
+        }
+        let room = (self.fails_from - self.bytes.position()) as usize;
+        let len = buf.len().min(room);
+        self.bytes.read(&mut buf[..len])
+    }
+}
+
+#[test]
+fn a_source_failure_mid_stream_stays_an_io_fault() {
+    // The other half of the damage seam: a decoder whose input failed reports
+    // that fault, whatever kind the decoder wraps it in.
+    for (name, compression) in [
+        ("notes.txt.gz", Compression::Gzip),
+        ("notes.txt.bz2", Compression::Bzip2),
+        ("notes.txt.xz", Compression::Xz),
+        ("notes.txt.zst", Compression::Zstd),
+        ("notes.txt.lz4", Compression::Lz4),
+        ("notes.txt.br", Compression::Brotli),
+        ("notes.txt.Z", Compression::Lzw),
+    ] {
+        let bytes = compressed_fixture(name).to_vec();
+        for fails_from in [0, bytes.len() as u64 / 2] {
+            let reader = FailingReader {
+                bytes: std::io::Cursor::new(bytes.clone()),
+                fails_from,
+            };
+            let result = open_decoder(compression, Box::new(reader)).and_then(|mut decoder| {
+                let mut out = Vec::new();
+                decoder.read_to_end(&mut out)?;
+                Ok(out)
+            });
+            assert!(
+                matches!(result, Err(ArchiveError::Io(_))),
+                "{name} failing from {fails_from}: {result:?}"
+            );
+        }
     }
 }
 

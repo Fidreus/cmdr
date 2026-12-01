@@ -252,6 +252,14 @@ file — magic-byte format detection is the routing layer's job, not ours), othe
 `Unsupported → Unsupported` (a method this build can't decode, or an LZMA variant), `Decompression → Corrupt`,
 `IO(UnexpectedEof) → Corrupt` (truncated) else `Io`.
 
+**Damaged stream or live fault (`damage.rs`).** A stream decoder or the `tar` parser says "this stream ended early or
+won't decode" under whatever `io::ErrorKind` its author picked (brotli `InvalidData`, `ruzstd` its own wrapper, `tar`
+`Other` for "unexpected EOF during skip"), and passes its source's real faults up beside them. So `open_decoder` and the
+tar parser (`tar::open_archive`) tap their INPUT: an error while the input never failed is marked `DamagedStream`, which
+`From<io::Error>` types `Corrupt`; after an input failure the error passes as it is, so a dropped share stays `Io`.
+Typed by origin and downcast, never by message. Tests: `a_truncated_tar_in_every_codec_is_corrupt`,
+`a_source_fault_mid_tar_stays_io_in_every_codec`, and the single-file pair in `format_test.rs`.
+
 **Encryption** isn't in `rc_zip::Error` — we detect it ourselves from general-purpose flag bit 0 or the AE-x marker
 method. Browsing an encrypted archive always works (names live in the central directory). Extraction is covered below.
 
