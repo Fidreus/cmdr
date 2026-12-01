@@ -414,7 +414,7 @@ it rewrites the patched fixtures, then every golden, and a second run leaves the
   rar-codec's `.expected` bodies.
 - Tools run with `TZ=UTC`, no stdin, and a 10 s cap each (`bsdtar` spins forever on `rar5_dirdata`).
 - Passwords reach the tools truncated to 127 characters: `lsar`, `unar`, and `7z` don't truncate.
-- The curated part lives in `oracle_expectations.rs`: passwords, archive-level and entry-level errors (each with its
+- The curated part lives in `oracle_test_support.rs`: passwords, archive-level and entry-level errors (each with its
   reason), and `KNOWN_GAPS` (fixture, tool, why). An unlisted gap fails the run, and so does a listed one that closed.
 - `rar_goldens_cover_every_fixture` always runs: one golden per set and no orphan volumes, valid error kinds, every
   `patched*.rar` byte-equal to its recipe's output, and no expectation or gap naming a missing fixture.

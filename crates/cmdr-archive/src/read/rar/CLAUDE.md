@@ -11,7 +11,7 @@ Stored and compressed entries, solid groups, encryption, and multi-volume sets a
   across parts, decrypted. `decode.rs`: the ONLY `compcol` importer. `crypto.rs`: KDFs, AES, tweaked checksums
   (`fuzz_kdf.rs`: the fuzz-only memo and lower cost cap). `checksum.rs`: CRC32, BLAKE2sp.
 - Tests: `golden_test.rs` (every fixture against its golden), `hostile*_test.rs`, `decode_test.rs`, `solid_test.rs`,
-  `encrypted_test.rs`, `volumes_test.rs`; the oracle in `oracle_test.rs` + `oracle_expectations.rs` +
+  `encrypted_test.rs`, `volumes_test.rs`; the oracle in `oracle_test.rs` + `oracle_test_support.rs` +
   `fixture_patches.rs`.
 
 ## Must-knows

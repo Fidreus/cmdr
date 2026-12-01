@@ -2,6 +2,10 @@
 //! say it (passwords, deliberately broken fixtures, refusals by design), and the
 //! known gaps between the oracles. Everything else in a golden is mechanical oracle
 //! output (`oracle_test.rs`).
+//!
+//! The `_test_support` name keeps it out of CodeQL (`.github/codeql/codeql-config.yml`
+//! ignores test files by name, and `#[cfg(test)]` alone doesn't), where its fixture
+//! passwords read as `rust/hard-coded-cryptographic-value` alerts.
 
 /// A fixture's non-default expectation, keyed by its first volume's file name.
 pub(super) struct Expect {

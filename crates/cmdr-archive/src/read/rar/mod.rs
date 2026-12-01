@@ -53,9 +53,9 @@ mod hostile_test;
 #[cfg(test)]
 mod hostile_v4_test;
 #[cfg(test)]
-mod oracle_expectations;
-#[cfg(test)]
 mod oracle_test;
+#[cfg(test)]
+mod oracle_test_support;
 #[cfg(test)]
 mod solid_test;
 // Also under `testing`, for the host's tests (`test_fixtures::build_stored_rar`),

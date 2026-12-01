@@ -457,8 +457,7 @@ fn read_encrypted_v5(window: &mut ReadAhead<'_>, pos: u64, key: &HeaderKey) -> R
         return Err(corrupt("a RAR 4 key on a RAR 5 header"));
     };
     let head = encrypted_bytes(window, pos, 2 * BLOCK)?;
-    let mut iv = [0u8; BLOCK];
-    iv.copy_from_slice(&head[..BLOCK]);
+    let iv: [u8; BLOCK] = head[..BLOCK].try_into().map_err(|_| corrupt("a truncated header IV"))?;
     let cipher = CipherKey::Aes256 {
         key: aes_key.clone(),
         iv,
@@ -483,8 +482,9 @@ fn read_encrypted_v5(window: &mut ReadAhead<'_>, pos: u64, key: &HeaderKey) -> R
 fn read_encrypted_v4(window: &mut ReadAhead<'_>, pos: u64, ring: &mut KeyRing<'_>) -> Result<v4::Block, ArchiveError> {
     const SALT: usize = 8;
     let head = encrypted_bytes(window, pos, SALT + BLOCK)?;
-    let mut salt = [0u8; SALT];
-    salt.copy_from_slice(&head[..SALT]);
+    let salt: [u8; SALT] = head[..SALT]
+        .try_into()
+        .map_err(|_| corrupt("a truncated header salt"))?;
     let cipher = CipherKey::rar4(ring.rar4(&salt)?);
     let mut first = head[SALT..].to_vec();
     cipher.decryptor().decrypt(&mut first);

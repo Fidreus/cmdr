@@ -21,7 +21,7 @@ use serde_json::{Map, Value, json};
 use sha2::{Digest, Sha256};
 
 use super::fixture_patches::PATCHES;
-use super::oracle_expectations::{EXPECTATIONS, Expect, KNOWN_GAPS};
+use super::oracle_test_support::{EXPECTATIONS, Expect, KNOWN_GAPS};
 
 const FIXTURE_DIR: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/test-fixtures/rar");
 
