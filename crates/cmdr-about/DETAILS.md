@@ -132,6 +132,12 @@ document or e-book is a zip; `m4a` is an MP4; a `.js` may start with an interpre
 - **Every suffix Cmdr browses claims an archive** (`claimed_kind`, `.lzh`, `.cbr`, `.tbr`, `.Z`, and the rest; an office
   document may claim a document). `every_browsable_archive_suffix_claims_an_archive` parses `cmdr-fs`'s
   `format_for_name` table from source, so a newly browsable suffix fails here until it's claimed.
+- **Camera RAWs** claim `Image` from one list, `CAMERA_RAW_EXTENSIONS`, which follows the image index's own; the app's
+  `about::tests::every_format_the_image_index_reads_claims_to_be_an_image` walks every short extension so the two can't
+  drift without a copy. Most are TIFF inside, which `infer` reads as `tif` (`Matches`); `cr3`, `raf`, `orf`, and `rw2`
+  have headers `infer` doesn't know, so they're `CantTell`, never a false `Mismatch` (verified on `infer` 0.22.0 with
+  each format's header bytes, `sniff::tests`, 2026-12-01). **Why**: only `cr2` claimed a kind, so a NEF on a share had
+  no Kind row at all (#1202).
 
 - **Where Cmdr reads no bytes** (a share, a phone, an archive's entry, git's history, an online-only file, a read the OS
   refused), `RealType::by_name` gives the extension's claim with `sniffed: Unknown(why)` and `CantTell`, and the card
@@ -187,13 +193,14 @@ rows, and the volume note.
   (`PlanInput::image_format`) on a volume whose image index may hold it (`VolumeCaps::image_index`: a local disk, an SMB
   share). The host asks the index's own list (`cmdr_index::media_index::predicate::MediaKind::enriches_extension`, still
   images and camera RAWs), so the row can't drift from what the index holds; the type row's `sniff::claimed_kind` table
-  is a different question and isn't asked. By name, not bytes: the index keys its rows by path, so an online-only
-  picture and one on a share have it too, and no byte is read to decide. A RAW beside a same-stem JPEG gets the row and
-  answers `NotIndexed`: the index enriches the JPEG instead. Its answers: `Known` (tags and the start of the text, both
-  possibly empty: indexed, nothing found), `NotIndexed` (not reached yet, or in a folder left out of image search),
-  `IndexingOff` (the person turned image indexing off), `Protected` (the sensitive gate's path rule, or text holding a
-  private key). `NotIndexed` and `IndexingOff` are Routine: one quiet line each. **Tags are labels, never a
-  description**: `dog` and `beach` don't say a dog is on a beach, so nothing here or downstream joins them into a scene.
+  is a different question and isn't asked (it knows the same camera RAWs, guarded by a test; § Real type). By name, not
+  bytes: the index keys its rows by path, so an online-only picture and one on a share have it too, and no byte is read
+  to decide. A RAW beside a same-stem JPEG gets the row and answers `NotIndexed`: the index enriches the JPEG instead.
+  Its answers: `Known` (tags and the start of the text, both possibly empty: indexed, nothing found), `NotIndexed` (not
+  reached yet, or in a folder left out of image search), `IndexingOff` (the person turned image indexing off),
+  `Protected` (the sensitive gate's path rule, or text holding a private key). `NotIndexed` and `IndexingOff` are
+  Routine: one quiet line each. **Tags are labels, never a description**: `dog` and `beach` don't say a dog is on a
+  beach, so nothing here or downstream joins them into a scene.
 - **Decision: no "same content elsewhere" row.** The drive index keeps no content hash and no size index, so twins by
   content can be answered neither honestly nor fast. The card says what it can prove instead: the hard-link count
   (`OtherNamesRemain`) and the copy or move Cmdr made (the operation log).
