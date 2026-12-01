@@ -24,10 +24,10 @@
         OVERSCAN_ROWS,
         reachesEnd,
         revealScrollTop,
-        scrollMapping,
         visibleRange,
         windowPlacement,
     } from './column-list-layout'
+    import { scrollMapping } from './scaled-scroll'
     import { createColumnTracks } from './column-list-tracks.svelte'
     import { createDeferredActiveDescendant } from './deferred-active-descendant.svelte'
     import { listCursorMoveOf, nextListCursor } from './list-cursor'
@@ -95,7 +95,7 @@
     const arrayRows = $derived(isWindowed(rows) ? null : rows)
     const count = $derived(isWindowed(rows) ? rows.count : rows.length)
     // Past WebKit's layout-height cap, the scroll position is a scaled stand-in for the rows'.
-    const mapping = $derived(scrollMapping({ count, rowHeight: rowHeightPx, viewportHeight }))
+    const mapping = $derived(scrollMapping({ virtualSize: count * rowHeightPx, viewportSize: viewportHeight }))
     const range = $derived(
         virtualized
             ? visibleRange({

@@ -522,8 +522,12 @@
             containerSize: rowAreaHeight,
             scrollOffset: spacerScrollTop,
             totalItems: rowCount,
+            trailingGutter: GUTTER_PX,
         }),
     )
+    // Where the spacer scroll lands among the rows: `spacerScrollTop` itself under the
+    // browser height cap, a scaled stand-in past it (`virtual-scroll.ts`).
+    const virtualScrollTop = $derived(virtualWindow.virtualOffset)
 
     // Shrink-wrapped column widths, measured strictly from the rows currently on
     // screen so the name column keeps every spare pixel. Widths refresh smoothly
@@ -536,10 +540,10 @@
     //
     // The ".." row's (often huge) recursive size only factors in when that row is
     // actually on screen; otherwise the size column stays oversized after scrolling.
-    const firstVisibleGlobalIndex = $derived(rowHeight > 0 ? Math.floor(spacerScrollTop / rowHeight) : 0)
+    const firstVisibleGlobalIndex = $derived(rowHeight > 0 ? Math.floor(virtualScrollTop / rowHeight) : 0)
     const lastVisibleGlobalIndex = $derived(
         rowHeight > 0 && rowAreaHeight > 0
-            ? Math.min(rowCount - 1, Math.floor((spacerScrollTop + rowAreaHeight - 1) / rowHeight))
+            ? Math.min(rowCount - 1, Math.floor((virtualScrollTop + rowAreaHeight - 1) / rowHeight))
             : -1,
     )
     const isParentRowVisible = $derived(hasParent && firstVisibleGlobalIndex === 0)
@@ -790,7 +794,7 @@
         // `getScrollToPosition` returns the spacer's required scroll offset in
         // row-area coords; the container's scrollTop is that plus the gutter (see
         // `spacerScrollTop` above).
-        const spacerPos = getScrollToPosition(index, rowHeight, spacerScrollTop, rowAreaHeight)
+        const spacerPos = getScrollToPosition(index, rowHeight, spacerScrollTop, rowAreaHeight, virtualWindow.ratio)
         if (spacerPos !== undefined) {
             // Back to container coords. `0` stays `0` so scrolling to the first row shows
             // the top gutter instead of scrolling past it.
@@ -928,6 +932,7 @@
     <div
         class="full-list"
         class:is-covered={loadingOverlay !== undefined}
+        class:is-scaled={virtualWindow.ratio !== 1}
         data-file-list-surface
         bind:this={scrollContainer}
         use:useScrollBoxSize={{
@@ -1320,6 +1325,18 @@
 
     .virtual-spacer {
         position: relative;
+    }
+
+    /* Past the browser height cap the scroll is scaled (`virtual-scroll.ts`): the drawn rows
+       move within the content as it scrolls, so no scroll anchoring (an engine that anchors
+       would scroll back against them), and the spacer clips its rows so the buffer rows
+       translated past its end near the bottom can't grow the scroll range. */
+    .full-list.is-scaled {
+        overflow-anchor: none;
+    }
+
+    .full-list.is-scaled .virtual-spacer {
+        overflow-y: clip;
     }
 
     /* Semantic wrapper for the listbox role: no background, no stacking context. It

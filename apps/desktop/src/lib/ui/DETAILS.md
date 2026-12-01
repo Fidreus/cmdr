@@ -90,8 +90,9 @@ Pull-tier docs for `lib/ui/`: architecture, component APIs, and decision rationa
   `SettingNumberInput` wraps it
 - **`ColumnList.svelte`**: The house list of rows in measured columns: one shared grid template, a single cursor,
   virtual scrolling (scaled past the browser's height cap), listbox, table, grid, or treegrid semantics. Math in
-  `column-list-layout.ts`, DOM reads in `column-list-tracks.svelte.ts`, types in `column-list-types.ts`, the cursor keys
-  in `list-cursor.ts`, a tree's ← / → in `tree-cursor.ts`. See § ColumnList
+  `column-list-layout.ts` (the scaled scroll in `scaled-scroll.ts`, shared with the panes), DOM reads in
+  `column-list-tracks.svelte.ts`, types in `column-list-types.ts`, the cursor keys in `list-cursor.ts`, a tree's ← / →
+  in `tree-cursor.ts`. See § ColumnList
 - **`DateLabel.svelte`**: Canonical inline modified-date renderer: format + per-component age-tier coloring
 - **`ShortcutChip.svelte`**: Canonical keyboard-shortcut renderer: live `commandId` mode (clickable) or literal `key`
   mode
@@ -2233,21 +2234,23 @@ table or data grid, and its `Listbox` owns selection and keys itself, which is e
   on the inner box standing in for the rest, so the scrollbar spans the whole list. Before the row height or viewport is
   known (the first frame, or the test DOM) it draws the first `FALLBACK_ROWS` (100), so a short list renders whole and
   behaves exactly like an unvirtualized one.
-- **Past the browser's height cap, the scroll is scaled** (`scrollMapping`, `windowPlacement`). WebKit stores layout
-  lengths as 1/64 px in an int32, so it clamps any box past 2^25 px (33,554,432) without a word: at the default 23.6 px
-  row, rows past about 1,421,000 sat beyond the scrollbar (verified on macOS 27.0.1 WKWebView, a Swift probe padding a
-  scroller to 47.2M px read `scrollHeight` 33,554,432, 2026-11-07). Above `MAX_SCROLL_HEIGHT_PX` (32M, under the cap
-  with room) the content is the cap, and one scrolled pixel moves `ratio` virtual ones, mapped so the scroller's last
-  position shows the last row. The window computes in virtual pixels; the drawn rows sit at
+- **Past the browser's height cap, the scroll is scaled** (`scaled-scroll.ts`: `scrollMapping`, `windowStart`,
+  `revealScrollOffset`; `windowPlacement` here). The file panes' Full and Brief views use the same module. WebKit stores
+  layout lengths as 1/64 px in an int32, so it clamps any box past 2^25 px (33,554,432) without a word: at the default
+  23.6 px row, rows past about 1,421,000 sat beyond the scrollbar (verified on macOS 27.0.1 WKWebView, a Swift probe
+  padding a scroller to 47.2M px read `scrollHeight` 33,554,432, 2026-11-07). Above `MAX_SCROLL_EXTENT_PX` (32M, under
+  the cap with room) the content is the cap, and one scrolled pixel moves `ratio` virtual ones, mapped so the scroller's
+  last position shows the last row. The window computes in virtual pixels; the drawn rows sit at
   `start × rowHeight − (virtualTop − scrollTop)` in the content, a negative top margin when that's above the top (a
-  padding can't go negative), and the bottom spacer keeps the content at the cap. `revealScrollTop` takes the ratio, so
-  `scrollIndexIntoView` and End reach row 1,999,999 of 2,000,000. Below the cap the ratio is 1 and the spacers are
-  exactly `start × rowHeight` and `(count − end) × rowHeight`, as always. Costs of the scaled mode: the wheel moves
-  `ratio` rows per row's worth of scrolling (1.5 at 2M rows), and the rows move within the content while scrolling, so
-  the viewport sets `overflow-anchor: none` (an anchoring engine would scroll back against it). ❗ Scaled spacers snap
-  to the 1/64 px layout unit: a float difference a hair off zero once printed as `1.4e-8px`, which CSS rejects, so the
-  old spacer stayed and the content doubled. Pinned in `column-list-layout.test.ts` and `ColumnList.svelte.test.ts`
-  ("past the browser height cap"). The panes' `virtual-scroll.ts` has the same uncapped shape: #1039.
+  padding can't go negative), and the bottom spacer keeps the content at the cap. `revealScrollTop` takes the ratio and
+  rounds a scaled answer toward the row (WebKit keeps whole-pixel scroll positions, so the wrong rounding would clip up
+  to `ratio` px of it), so `scrollIndexIntoView` and End reach row 1,999,999 of 2,000,000. Below the cap the ratio is 1
+  and the spacers are exactly `start × rowHeight` and `(count − end) × rowHeight`, as always. Costs of the scaled mode:
+  the wheel moves `ratio` rows per row's worth of scrolling (1.5 at 2M rows), and the rows move within the content while
+  scrolling, so the viewport sets `overflow-anchor: none` (an anchoring engine would scroll back against it). ❗ Scaled
+  spacers snap to the 1/64 px layout unit: a float difference a hair off zero once printed as `1.4e-8px`, which CSS
+  rejects, so the old spacer stayed and the content doubled. Pinned in `column-list-layout.test.ts` and
+  `ColumnList.svelte.test.ts` ("past the browser height cap").
 - **Virtual rows can't grow**: content taller than the row height spills over its neighbors rather than growing the row,
   because every row's position is `index × height`. A consumer whose rows need more either raises `rowHeight` for every
   row, or, for a short list, turns virtualization off.

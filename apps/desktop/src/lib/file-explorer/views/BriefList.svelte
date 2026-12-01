@@ -750,7 +750,13 @@
         if (!scrollContainer) return
         const columnIndex = Math.floor(index / itemsPerColumn)
         if (columnIndex < 0 || columnIndex >= totalColumns) return
-        const position = getScrollToPositionVariable(prefixSums, columnIndex, scrollLeft, usableWidth)
+        const position = getScrollToPositionVariable(
+            prefixSums,
+            columnIndex,
+            scrollLeft,
+            usableWidth,
+            virtualWindow.ratio,
+        )
         if (position !== undefined) {
             scrollContainer.scrollLeft = position
             // Also update state directly to trigger reactive chain immediately
@@ -789,8 +795,9 @@
      */
     function countVisibleColumns(): number {
         if (totalColumns === 0) return 1
-        const left = scrollLeft
-        const right = scrollLeft + usableWidth
+        // Among the columns: `scrollLeft` itself under the width cap, scaled past it.
+        const left = virtualWindow.virtualOffset
+        const right = left + usableWidth
         let count = 0
         for (let c = 0; c < totalColumns; c++) {
             if (prefixSums[c] < right && prefixSums[c + 1] > left) {
@@ -1086,6 +1093,7 @@
     <div
         class="brief-list"
         class:is-covered={loadingOverlay !== undefined}
+        class:is-scaled={virtualWindow.ratio !== 1}
         data-file-list-surface
         bind:this={scrollContainer}
         use:useScrollBoxSize={{
@@ -1361,6 +1369,17 @@
     .virtual-spacer {
         position: relative;
         display: flex;
+    }
+
+    /* Past the browser width cap the scroll is scaled (`virtual-scroll.ts`): same as
+       `FullList`, no scroll anchoring, and the spacer clips the buffer columns translated past
+       its end so they can't grow the scroll range. */
+    .brief-list.is-scaled {
+        overflow-anchor: none;
+    }
+
+    .brief-list.is-scaled .virtual-spacer {
+        overflow-x: clip;
     }
 
     /* Takes the box the name and tags had, plus the row's right padding, so the rename field laid

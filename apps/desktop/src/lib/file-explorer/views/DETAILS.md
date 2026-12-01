@@ -245,11 +245,25 @@ it (`rename/DETAILS.md` § Chaining).
 Uses a configurable row height via `getRowHeight()` from `reactive-settings.svelte.ts` (varies by density setting:
 compact/comfortable/spacious). The virtual scroll uses an `itemSize` parameter from `VirtualScrollConfig`:
 
-1. Calculate visible window: `startIndex = floor(scrollTop / itemSize)`
+1. Calculate visible window: `startIndex = floor(virtualOffset / itemSize)`, where `virtualOffset = scrollTop × ratio`
 2. Add buffer above/below viewport (20 items default, configurable)
 3. Render only `visibleFiles = entries.slice(startIndex, endIndex)`
-4. Position via `transform: translateY(startIndex * itemSize)`
-5. Spacer div maintains scrollbar accuracy: `height: totalCount * itemSize`
+4. Position via `transform: translateY(offset)`: `startIndex × itemSize` while unscaled
+5. Spacer div maintains scrollbar accuracy: `height: totalCount × itemSize`, capped
+
+**Past the browser's layout cap, the scroll is scaled.** WebKit clamps any box past 2^25 px, so a Full list taller than
+`MAX_SCROLL_EXTENT_PX` (32M px, about 1.35M rows at 24 px) or a Brief list wider than it couldn't reach its last rows.
+Both views share `ColumnList`'s math (`#lib/ui/scaled-scroll.ts`, argued in `../../ui/DETAILS.md` § "Virtual
+scrolling"): the spacer stays at the cap, `ratio` virtual pixels per scrolled one, and `offset` is
+`start × itemSize − (virtualOffset − scrollOffset)` (negative near the top, which a transform takes). Every function in
+`virtual-scroll.ts` takes the REAL scroll offset and returns `virtualOffset` and `ratio`; consumers that turn a scroll
+position into rows (`firstVisibleGlobalIndex`, Brief's `countVisibleColumns`) read `virtualOffset`, and the reveal
+helpers take `ratio`, so cursor moves, Page Up/Down, go-to-file, and End stay exact at both ends. Full passes its bottom
+gutter as `trailingGutter`, so the scroller's last position shows the last row above it. Scaled only (`.is-scaled` on
+the scroller): `overflow-anchor: none`, and the spacer clips along its axis, so buffer rows translated past its end near
+the bottom can't grow the scroll range. Costs: the wheel and drag auto-scroll move `ratio` rows per row's worth of
+scrolling (2.25 at 3M rows). Below the cap `ratio` is 1 and every value is exactly what it was. Pinned in
+`virtual-scroll.test.ts` ("past the browser height cap", "width cap").
 
 **Prefetch buffer**: ~500 items around current position, cached in `cachedEntries`. Reduces IPC calls during scroll.
 
@@ -500,12 +514,12 @@ filename's text width per column in one IPC call
 text widths and DERIVES `columnWidths` from them: add CSS chrome (icon + gaps + padding), clamp to
 `[MIN_COLUMN_WIDTH, capPx]` where `capPx = min(usableWidth, the user's optional cap)`. A `prefixSums` array (`$derived`)
 drives all virtual-scroll math: `totalSize` is the final prefix sum, `calculateVirtualWindowVariable` binary-searches
-`prefixSums` for the visible range, and `getScrollToPositionVariable` looks up exact column edges. Scrollbar size and
-cursor visibility now agree with what's actually rendered. `transition: width 300ms ease` still animates width changes
-within a directory; nav resets snap via the `skipTransition` 2-rAF trick. Unmeasured columns render at
-`provisionalColumnWidth(capPx)` and the cursor is drawn regardless; see § "Cursor visibility never waits on measurement"
-below. The initial fetch after a dir change skips the 50 ms coalesce so that gap is as short as possible; re-fetches
-during resize keep the coalesce.
+`prefixSums` for the visible range, and `getScrollToPositionVariable` looks up exact column edges (all scaled past the
+width cap, § "Virtual scrolling"). Scrollbar size and cursor visibility now agree with what's actually rendered.
+`transition: width 300ms ease` still animates width changes within a directory; nav resets snap via the `skipTransition`
+2-rAF trick. Unmeasured columns render at `provisionalColumnWidth(capPx)` and the cursor is drawn regardless; see §
+"Cursor visibility never waits on measurement" below. The initial fetch after a dir change skips the 50 ms coalesce so
+that gap is as short as possible; re-fetches during resize keep the coalesce.
 
 **Decision**: A single `$effect` keeps the cursor in view, depending on `cursorIndex`, `containerWidth`,
 `containerHeight`, and `columnWidths` **Why**: With exact prefix-sum math, every input that could move the cursor's
