@@ -141,10 +141,6 @@
       "maxMs": 8000,
       "reason": "David approved (2026-09-12): 5.0s on the full Linux Docker lane; cap is that rounded up to the next whole second, plus 2s of headroom"
     },
-    "mcp-archive-password.spec.ts::MCP archive password::a transfer prompt is answerable, and unlocking still cannot start the write": {
-      "maxMs": 7000,
-      "reason": "David approved (2026-09-12): 4.4s on the full Linux Docker lane; cap is that rounded up to the next whole second, plus 2s of headroom"
-    },
     "media-index-slider.spec.ts::Image-index importance slider::persists a new level and updates its preview label": {
       "maxMs": 7000,
       "reason": "David approved (2026-09-12): 4.4s on the full Linux Docker lane; cap is that rounded up to the next whole second, plus 2s of headroom"
