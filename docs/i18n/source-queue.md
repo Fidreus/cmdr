@@ -289,6 +289,9 @@ Process feedback (a translator's homemade scripts and workarounds) goes under it
 - Same keys: "the name a Linux file manager shows" is the on-disk xdg-user-dirs name, which can differ from Nautilus's
   labels (sv `Filmer` vs `Video`) or be dated (vi `Ảnh động`, zh-Hant `模本`); name xdg-user-dirs in the description.
   (all)
+- `viewer.error.permissionDenied.phone` says Android "keeps" the file, while its sibling
+  `errors.listing.phoneRefused.explanation` says "reserves" for the same refusal; every locale followed the sibling.
+  Align the English on "reserves". (all)
 
 ## Process feedback
 
@@ -303,6 +306,10 @@ the entries (`docs/guides/multi-agent-refactors.md` § Fan-out sweeps).
   `values.json`, and a multi-locale `check-locale`, would cut this to two calls. The `es` check also only flags a needed
   `es-419` fork after the fact; the brief could pre-list which `es` forms would need one. (all, `trashRefused.*.inUse`
   batch)
+- `i18n:check-locale` now takes several locales in one call, but `i18n:apply` still needs one call per locale (13 for a
+  five-key batch), and a `--lang all` brief makes no run dir for the `es-419` fork, so its values file sat loose in
+  `_ignored/i18n-work/`. `i18n:brief --out` also resolves against the cwd, so `--out ../../brief.md` lands untracked in
+  the worktree root; defaulting it into the run dir would avoid that. (all, `viewer.error.permissionDenied.*` batch)
 - `i18n:pile` and `i18n:apply-terms` take one `--lang`, and the worktree guard refuses a `for` loop or a `$VAR` path in
   the same call, so a 13-locale batch took nine chained pile calls and 13 chained apply-terms calls plus 13 Write calls
   for the patch files. `--lang all` (or a list) on both would make it one call each. (all, multi-part RAR batch)

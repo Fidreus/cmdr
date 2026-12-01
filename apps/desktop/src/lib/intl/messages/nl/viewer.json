@@ -526,5 +526,25 @@
   "viewer.error.linkNeedsConsent": "Dit bestand ligt achter een link naar een andere server waar inloggen voor Cmdr nog niet is toegestaan. Open de map ervan in een paneel om te beslissen.",
   "@viewer.error.linkNeedsConsent": {
     "sourceHash": "b9b3e1f"
+  },
+  "viewer.error.permissionDenied.systemPrivacy": "macOS geeft Cmdr geen toegang tot dit bestand. Geef Cmdr {fullDiskAccess} in {systemSettings} → {privacyAndSecurity} → {fullDiskAccess} en open het bestand daarna opnieuw.",
+  "@viewer.error.permissionDenied.systemPrivacy": {
+    "sourceHash": "2da9601"
+  },
+  "viewer.error.permissionDenied.filePermissions": "Je hebt geen bevoegdheid om dit bestand te lezen. De eigenaar of een beheerder kan je toegang geven.",
+  "@viewer.error.permissionDenied.filePermissions": {
+    "sourceHash": "5e00a7a"
+  },
+  "viewer.error.permissionDenied.server": "De server laat het account waarmee je verbinding hebt gemaakt dit bestand niet lezen. Wie de server beheert, kan dat account toegang geven.",
+  "@viewer.error.permissionDenied.server": {
+    "sourceHash": "5fb7852"
+  },
+  "viewer.error.permissionDenied.phone": "Android reserveert dit bestand voor het systeem en zijn apps, dus Cmdr kan het niet openen.",
+  "@viewer.error.permissionDenied.phone": {
+    "sourceHash": "68c38ed"
+  },
+  "viewer.error.deviceDisconnected": "De schijf, telefoon of server waarop dit bestand staat, is losgekoppeld. Probeer het opnieuw zodra die er weer is.",
+  "@viewer.error.deviceDisconnected": {
+    "sourceHash": "7ab9d80"
   }
 }

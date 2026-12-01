@@ -525,5 +525,25 @@
   "viewer.error.linkNeedsConsent": "Tento soubor je za odkazem na jiný server a Cmdr zatím nemá povoleno se tam přihlásit. Otevřete jeho složku v panelu a rozhodněte.",
   "@viewer.error.linkNeedsConsent": {
     "sourceHash": "b9b3e1f"
+  },
+  "viewer.error.permissionDenied.systemPrivacy": "macOS nepouští Cmdr k tomuto souboru. Udělte Cmdru {fullDiskAccess} v {systemSettings} → {privacyAndSecurity} → {fullDiskAccess} a pak soubor otevřete znovu.",
+  "@viewer.error.permissionDenied.systemPrivacy": {
+    "sourceHash": "2da9601"
+  },
+  "viewer.error.permissionDenied.filePermissions": "Nemáte oprávnění číst tento soubor. Přístup vám může dát jeho vlastník nebo správce.",
+  "@viewer.error.permissionDenied.filePermissions": {
+    "sourceHash": "5e00a7a"
+  },
+  "viewer.error.permissionDenied.server": "Server nedovoluje účtu, kterým jste se připojili, číst tento soubor. Přístup tomuto účtu může dát ten, kdo server spravuje.",
+  "@viewer.error.permissionDenied.server": {
+    "sourceHash": "5fb7852"
+  },
+  "viewer.error.permissionDenied.phone": "Android tento soubor vyhrazuje systému a jeho aplikacím, takže ho Cmdr nemůže otevřít.",
+  "@viewer.error.permissionDenied.phone": {
+    "sourceHash": "68c38ed"
+  },
+  "viewer.error.deviceDisconnected": "Disk, telefon nebo server s tímto souborem se odpojil. Až se zase připojí, zkuste to znovu.",
+  "@viewer.error.deviceDisconnected": {
+    "sourceHash": "7ab9d80"
   }
 }

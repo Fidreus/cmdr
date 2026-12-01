@@ -522,5 +522,25 @@
   "viewer.error.linkNeedsConsent": "Цей файл розташовано за посиланням на інший сервер, куди Cmdr поки що не дозволено входити. Щоб вирішити, відкрийте його папку на панелі.",
   "@viewer.error.linkNeedsConsent": {
     "sourceHash": "b9b3e1f"
+  },
+  "viewer.error.permissionDenied.systemPrivacy": "macOS не пускає Cmdr до цього файлу. Надайте Cmdr дозвіл «{fullDiskAccess}»: {systemSettings} → {privacyAndSecurity} → {fullDiskAccess}, а тоді знову відкрийте файл.",
+  "@viewer.error.permissionDenied.systemPrivacy": {
+    "sourceHash": "2da9601"
+  },
+  "viewer.error.permissionDenied.filePermissions": "У вас немає привілеїв, щоб прочитати цей файл. Надати вам доступ може власник файлу або адміністратор.",
+  "@viewer.error.permissionDenied.filePermissions": {
+    "sourceHash": "5e00a7a"
+  },
+  "viewer.error.permissionDenied.server": "Сервер не дає обліковому запису, з яким ви підʼєдналися, читати цей файл. Надати цьому обліковому запису доступ може той, хто керує сервером.",
+  "@viewer.error.permissionDenied.server": {
+    "sourceHash": "5fb7852"
+  },
+  "viewer.error.permissionDenied.phone": "Android резервує цей файл для системи та її програм, тому Cmdr не може його відкрити.",
+  "@viewer.error.permissionDenied.phone": {
+    "sourceHash": "68c38ed"
+  },
+  "viewer.error.deviceDisconnected": "Диск, телефон або сервер із цим файлом відʼєднався. Щойно він знову підʼєднається, спробуйте ще раз.",
+  "@viewer.error.deviceDisconnected": {
+    "sourceHash": "7ab9d80"
   }
 }

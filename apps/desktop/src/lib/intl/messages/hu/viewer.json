@@ -523,5 +523,25 @@
   "viewer.error.linkNeedsConsent": "Ez a fájl egy másik szerverre mutató link mögött van, és a Cmdr még nem kapott engedélyt arra, hogy ott bejelentkezzen. A döntéshez nyisd meg a mappáját egy panelen.",
   "@viewer.error.linkNeedsConsent": {
     "sourceHash": "b9b3e1f"
+  },
+  "viewer.error.permissionDenied.systemPrivacy": "A macOS elzárja ezt a fájlt a Cmdr elől. Adj a Cmdrnek {fullDiskAccess} jogot itt: {systemSettings} → {privacyAndSecurity} → {fullDiskAccess}, aztán nyisd meg újra a fájlt.",
+  "@viewer.error.permissionDenied.systemPrivacy": {
+    "sourceHash": "2da9601"
+  },
+  "viewer.error.permissionDenied.filePermissions": "Nincs engedélyed olvasni ezt a fájlt. A tulajdonosa vagy egy rendszergazda adhat neked hozzáférést.",
+  "@viewer.error.permissionDenied.filePermissions": {
+    "sourceHash": "5e00a7a"
+  },
+  "viewer.error.permissionDenied.server": "A szerver nem engedi, hogy a fiók, amellyel csatlakoztál, olvassa ezt a fájlt. Aki a szervert kezeli, hozzáférést adhat ennek a fióknak.",
+  "@viewer.error.permissionDenied.server": {
+    "sourceHash": "5fb7852"
+  },
+  "viewer.error.permissionDenied.phone": "Az Android ezt a fájlt a rendszernek és az appjainak tartja fenn, ezért a Cmdr nem tudja megnyitni.",
+  "@viewer.error.permissionDenied.phone": {
+    "sourceHash": "68c38ed"
+  },
+  "viewer.error.deviceDisconnected": "Megszakadt a kapcsolat azzal a meghajtóval, telefonnal vagy szerverrel, amelyen ez a fájl van. Amint ismét elérhető, próbáld újra.",
+  "@viewer.error.deviceDisconnected": {
+    "sourceHash": "7ab9d80"
   }
 }

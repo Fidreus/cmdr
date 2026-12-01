@@ -56,7 +56,7 @@
   },
   "administrator": {
     "chosen": "administrador",
-    "accept": ["administradores"],
+    "accept": ["administradores", "administra"],
     "confidence": "high",
     "forms": "an administrator password → uma senha de administrador; administrator rights → permissões de administrador; the person who manages a Mac → quem gerencia este Mac",
     "sources": "macOS pt-BR pile (senha de administrador); MS terminology pt-BR administrador; catalog (main.cliCommand.canceled, errors.write.permissionDenied.suggestion.needsAdmin)"

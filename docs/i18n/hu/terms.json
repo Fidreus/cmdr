@@ -4671,5 +4671,15 @@
     "chosen": "Sablonok",
     "confidence": "high",
     "sources": "xdg-user-dirs 0.20 po/hu.po (Templates → Sablonok, the name on disk, 2026-12-01); Xfce Thunar (Templates → Sablonok)"
+  },
+  "grant": {
+    "chosen": "ad",
+    "confidence": "high",
+    "accept": ["adj", "adhat", "megad", "engedélyez", "kapott"],
+    "forms": "Grant Cmdr Full Disk Access → Adj a Cmdrnek {fullDiskAccess} jogot itt: …; grant access → hozzáférést ad; granted before (onboarding) → megadtad; from Cmdr's side, hasn't been granted → még nem kapott hozzáférést",
+    "sources": "macOS AppKit SavePanel (grant permissions → engedélyeket adni); Double Commander (Grant … permission → Adjon … engedélyt); catalog (`fileExplorer.restrictedFolder.tooltip`, `viewer.error.permissionDenied.systemPrivacy`)",
+    "exceptions": {
+      "onboarding.stepAi.bannerBody.granted": "A thank-you for the permission (Köszönjük a teljes lemezhozzáférést!) names the gift, not the act of granting; a grant verb there reads stiff."
+    }
   }
 }
