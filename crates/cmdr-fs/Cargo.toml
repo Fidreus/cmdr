@@ -60,7 +60,7 @@ rusqlite = { version = "0.43", features = ["bundled", "collation", "fallible_uin
 # collision (name a USB stick so it steals another volume's index and saved
 # paths) has to be out of reach, which a fast non-cryptographic hash wouldn't
 # manage. Same version the app pins.
-blake3 = "1.8.3"
+blake3 = "1.8.8"
 serde = { version = "1", features = ["derive"] }
 # `log_json` builds a log line's marked JSON beside the plain one.
 serde_json = "1"
@@ -202,12 +202,12 @@ libmimalloc-sys = { version = "0.1.49", features = ["extended"], optional = true
 # `testing` only: the disk-image harness (`testing::disk_images`) reads
 # `hdiutil ... -plist` and `diskutil info -plist` answers as typed fields rather
 # than scraping their text. Same crate and major version the app already pins.
-plist = { version = "1.10.4", optional = true }
+plist = { version = "1.10.5", optional = true }
 
 [target.'cfg(target_os = "macos")'.dev-dependencies]
 # This crate's OWN tests compile the harness with the `testing` feature off, so
 # they need `plist` the way they need the `tempfile` dev-dependency below.
-plist = "1.10.4"
+plist = "1.10.5"
 
 [dev-dependencies]
 # The app path's property tests (`src/app_path/properties_test.rs`): the escape's round

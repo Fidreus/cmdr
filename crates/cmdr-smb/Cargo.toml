@@ -66,7 +66,7 @@ unicode-normalization = "0.1"
 # The byte-integrity hashers in `volume::testing`. Optional and enabled only by the
 # `testing` feature, so this crate's own shipped build doesn't link it. (The app
 # binary carries blake3 regardless, through `cmdr-fs`'s volume IDs.)
-blake3 = { version = "1.8.3", optional = true }
+blake3 = { version = "1.8.8", optional = true }
 
 [dev-dependencies]
 # Depending on ourselves turns the `testing` feature on for every DEV target and

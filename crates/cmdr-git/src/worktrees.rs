@@ -79,16 +79,16 @@ pub fn list_worktrees(handle: &RepoHandle, repo_root: &Path) -> Result<Vec<FileE
 
 fn populate_worktree_columns(fe: &mut FileEntry, wt_repo: &gix::Repository) {
     if let Ok(head) = wt_repo.head() {
-        match &head.kind {
-            gix::head::Kind::Symbolic(reference) => {
+        match &head.detach_repo() {
+            gix::HeadOwned::Symbolic(reference) => {
                 let full = reference.name.as_bstr().to_string();
                 let branch = full.strip_prefix("refs/heads/").unwrap_or(&full).to_string();
                 fe.git_meta = Some(GitEntryMeta::WorktreeOnBranch { branch });
             }
-            gix::head::Kind::Detached { target, .. } => {
+            gix::HeadOwned::Detached { target, .. } => {
                 fe.git_meta = Some(GitEntryMeta::WorktreeDetachedAt { id: target.to_string() });
             }
-            gix::head::Kind::Unborn(_) => {
+            gix::HeadOwned::Unborn(_) => {
                 // Fresh worktree without commits, leave the cell blank.
             }
         }

@@ -71,21 +71,21 @@ fn read_repo_info(handle: &RepoHandle, repo_root: &Path, stop: &Arc<AtomicBool>)
     let repo = handle.to_thread_local();
 
     let head = repo.head().map_err(|e| FriendlyGitError::corrupt(repo_root, &e))?;
-    let kind = head.kind.clone();
+    let kind = head.detach_repo();
 
     let mut branch = None;
     let mut detached_sha = None;
     let mut unborn = false;
 
     match &kind {
-        gix::head::Kind::Symbolic(reference) => {
+        gix::HeadOwned::Symbolic(reference) => {
             branch = Some(short_branch_name(reference.name.as_bstr()));
         }
-        gix::head::Kind::Unborn(ref_name) => {
+        gix::HeadOwned::Unborn(ref_name) => {
             branch = Some(short_branch_name(ref_name.as_bstr()));
             unborn = true;
         }
-        gix::head::Kind::Detached { target, .. } => {
+        gix::HeadOwned::Detached { target, .. } => {
             detached_sha = Some(short_sha(target));
         }
     }
@@ -95,7 +95,7 @@ fn read_repo_info(handle: &RepoHandle, repo_root: &Path, stop: &Arc<AtomicBool>)
     let mut ahead = None;
     let mut behind = None;
     if !unborn
-        && let gix::head::Kind::Symbolic(reference) = &kind
+        && let gix::HeadOwned::Symbolic(reference) = &kind
         && let Some(local_id) = repo.head_id().ok().map(|id| id.detach())
     {
         let local_full_name = reference.name.as_ref();
@@ -229,12 +229,13 @@ const OBJECT_ALLOC_LIMIT: u64 = 2 * crate::tree::MAX_BLOB_BYTES;
 /// How every repository is opened: gix's defaults, plus [`OBJECT_ALLOC_LIMIT`] for a repo the
 /// user owns. ❌ Only `full`: a repo opened with reduced trust already gets gix's own 16 MiB
 /// cap, and an explicit limit would raise it.
-fn open_options() -> gix::sec::trust::Mapping<gix::open::Options> {
-    let mut trust = gix::sec::trust::Mapping::<gix::open::Options>::default();
-    trust.full = trust
-        .full
-        .config_overrides([format!("gitoxide.objects.allocLimit={OBJECT_ALLOC_LIMIT}")]);
-    trust
+fn open_options(options: gix::open::Options, trust: gix::sec::Trust) -> gix::open::Options {
+    match trust {
+        gix::sec::Trust::Full => {
+            options.config_overrides([format!("gitoxide.objects.allocLimit={OBJECT_ALLOC_LIMIT}")])
+        }
+        gix::sec::Trust::Reduced => options,
+    }
 }
 
 /// Whether `path` is on the disk the system or the user's home lives on, which can't go away
@@ -375,7 +376,7 @@ impl RepoCache {
             return Ok((handle, root));
         }
 
-        let opened = gix::ThreadSafeRepository::discover_opts(path, Default::default(), open_options())
+        let opened = gix::ThreadSafeRepository::discover_opts(path, Default::default(), open_options)
             .map_err(map_discover_err)?;
         let mut repo = without_filter_drivers(opened)?;
         if !is_on_the_startup_disk(repo.refs.common_dir_resolved()) {

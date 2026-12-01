@@ -434,6 +434,13 @@ fn map_sevenz_err(err: sevenz_rust2::Error) -> ArchiveError {
         E::MaxMemLimited { max_kb, actaul_kb } => {
             ArchiveError::TooLarge(format!("7z needs {actaul_kb} KB to decode, over the {max_kb} KB limit"))
         }
+        // The extraction limits (sevenz-rust2 0.27+): caps, not damage, same as above.
+        E::EntryLimitExceeded { max, actual } => {
+            ArchiveError::TooLarge(format!("7z declares {actual} entries, over the {max} limit"))
+        }
+        E::TotalSizeLimitExceeded { max, actual } => {
+            ArchiveError::TooLarge(format!("7z declares {actual} bytes in total, over the {max} limit"))
+        }
         // Underlying byte-source I/O: reuse the io-kind classifier (UnexpectedEof ⇒ Corrupt).
         E::Io(io, _) | E::FileOpen(io, _) => ArchiveError::from(io),
         // Everything else is a structurally broken or truncated archive. `err` is

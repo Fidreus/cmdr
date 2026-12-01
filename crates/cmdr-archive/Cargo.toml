@@ -49,7 +49,7 @@ uuid = { version = "1.29.3", features = ["v4"] }
 # `deflate64`, `ppmd`, and `xz` decrypt those methods (7-Zip writes them encrypted),
 # all pure Rust: `ppmd-rust` and `lzma-rust2`, the decoders the plain path uses too.
 # No `zstd`: it's the C libzstd, so an encrypted zstd entry reads as `Unsupported`.
-zip = { version = "9.8.0", default-features = false, features = [
+zip = { version = "9.9.0", default-features = false, features = [
   "deflate",
   "deflate64",
   "ppmd",
@@ -75,7 +75,7 @@ tar = "0.4"
 flate2 = "1"
 bzip2 = "0.6.1"
 ruzstd = "0.9.0"
-lzma-rust2 = "0.25.0"
+lzma-rust2 = "0.26.0"
 # The LZ4, brotli, and Unix `compress` codecs (`.lz4`, `.br`, `.Z`, and their
 # `.tar.*`), all pure-Rust and decode-only. `lz4rip` is the one LZ4 codec the app
 # ships (ADB and `smb2` use it too); its frame decoder reads concatenated frames as
@@ -89,7 +89,7 @@ lzma-rust2 = "0.25.0"
 # RAR 2.x). Young and breaking in minors, so RAR's use stays behind one seam
 # (`src/read/rar/decode.rs`).
 lz4rip = "0.12.10"
-brotli-decompressor = "6.0.1"
+brotli-decompressor = "6.4.0"
 compcol = { version = "0.8.0", default-features = false, features = [
   "std",
   "lzw",
@@ -114,7 +114,7 @@ oem_cp = "2.1.2"
 # (via `lzma-rust2`); `bzip2`/`deflate`/`ppmd` add the other common 7z codecs.
 # `aes256` decrypts a password-protected 7z. `compress` (the encoders) stays off
 # except under the `testing` feature, which fixtures need.
-sevenz-rust2 = { version = "0.25.0", default-features = false, features = [
+sevenz-rust2 = { version = "0.27.0", default-features = false, features = [
   "aes256",
   "bzip2",
   "deflate",
@@ -123,11 +123,11 @@ sevenz-rust2 = { version = "0.25.0", default-features = false, features = [
 ] }
 # RAR: the header CRC32 every RAR 5 header carries (RAR 4 keeps its low 16 bits), and the data CRC32 an extract
 # verifies (BLAKE2sp, the other RAR checksum, is ours: `src/read/rar/checksum.rs`).
-crc32fast = "1.5"
+crc32fast = "1.5.6"
 # RAR decryption (`src/read/rar/crypto.rs`): AES-256-CBC with a PBKDF2-HMAC-SHA256
 # key chain for RAR 5, AES-128-CBC with a SHA-1 key derivation for RAR 4, both KDFs
 # over the hashes' raw compression functions. Lines already in the graph.
-aes = "0.9.3"
+aes = "0.9.4"
 cbc = { version = "0.2.1", default-features = false }
 sha1 = { version = "0.11.0", default-features = false }
 sha2 = { version = "0.11.1", default-features = false }
@@ -153,7 +153,7 @@ xattr = "1"
 # wasm helper module only with `compress`, and its AES needs the browser's
 # randomness (`aes256_wasm`). `crates/cmdr-fs/DETAILS.md` § "The browser build".
 [target.'cfg(target_family = "wasm")'.dependencies]
-sevenz-rust2 = { version = "0.25.0", default-features = false, features = ["compress", "aes256_wasm"] }
+sevenz-rust2 = { version = "0.27.0", default-features = false, features = ["compress", "aes256_wasm"] }
 
 [dev-dependencies]
 # Depending on ourselves turns the `testing` feature on for every DEV target and
@@ -175,7 +175,7 @@ zstd = "0.14"
 # The zip writer's `zstd` feature, so a fixture can carry a method-93 (zstd) entry
 # for rc-zip's zstd decoder. C libzstd too, so test builds only; shipped builds keep
 # the `zip` line above.
-zip = { version = "9.8.0", default-features = false, features = ["zstd"] }
+zip = { version = "9.9.0", default-features = false, features = ["zstd"] }
 # The brotli ENCODER for in-memory `.tar.br` fixtures; `lzw` is the `.Z` one the
 # lib already links. Test builds only.
 compcol = { version = "0.8.0", default-features = false, features = ["std", "lzw", "lha", "lzx", "quantum", "brotli"] }

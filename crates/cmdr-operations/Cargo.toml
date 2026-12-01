@@ -87,10 +87,10 @@ tokio-util = { version = "0.7.18", features = ["rt"] }
 uuid = { version = "1.29.3", features = ["v4", "v7"] }
 # Walking a local tree for the compress estimate and a copy into a zip (the archive
 # edits compile in the browser build too, where they refuse before any walk).
-walkdir = "2"
+walkdir = "2.5.1"
 # Fresh compression's writer. The features match the app's copy, so the graph
 # links one `zip`.
-zip = { version = "9.8.0", default-features = false, features = ["deflate", "aes-crypto", "unreserved"] }
+zip = { version = "9.9.0", default-features = false, features = ["deflate", "aes-crypto", "unreserved"] }
 
 # Everything that needs the host's own disk, which the browser build (the demo's
 # `wasm32-unknown-unknown` engine) doesn't have. The local-engine modules that use

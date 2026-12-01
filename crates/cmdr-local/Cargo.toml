@@ -37,7 +37,7 @@ log = "0.4"
 # disk never stalls the async executor. `rt` only: the backend builds no runtime.
 tokio = { version = "1", features = ["rt"] }
 # The copy scan's subtree walk (`copy_scan.rs`), both local volumes'.
-walkdir = "2"
+walkdir = "2.5.1"
 
 # The POSIX half: this backend is a Unix one (`LocalPosixVolume`), and neither
 # builds for Windows the way it's used here (`xattr` imports `std::os::unix`

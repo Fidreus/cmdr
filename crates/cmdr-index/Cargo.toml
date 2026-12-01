@@ -83,7 +83,7 @@ usearch = "=2.26.6"
 # macOS-gated: the query path tokenizes everywhere, only inference is Core ML.
 instant-clip-tokenizer = "0.1.0"
 # The CLIP model package ships as a zip; `install.rs` unpacks it. Decode only.
-zip = { version = "9.8.0", default-features = false, features = ["deflate"] }
+zip = { version = "9.9.0", default-features = false, features = ["deflate"] }
 # Checksum for the downloaded CLIP model package.
 sha2 = "0.11"
 # Optional, and switched on ONLY by the `testing` feature: the index's
@@ -193,7 +193,7 @@ proptest = "1.12.0"
 criterion = { version = "0.8.1", features = ["html_reports"] }
 # Dev-only env-driven logger, for the wire traces a concurrency stress test can
 # switch on with `RUST_LOG` when it's being debugged.
-env_logger = "0.11.10"
+env_logger = "0.11.12"
 # `#[tokio::test]` and the paused-clock runtime the scheduler tests drive.
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "time", "test-util"] }
 
