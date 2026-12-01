@@ -19,6 +19,7 @@
  */
 
 import manifestJson from './settings-defaults.gen.json'
+import { compareVersions } from '../versions.js'
 
 /** A setting value as it survives the JSON round trip. */
 export type SettingValue = boolean | number | string
@@ -94,17 +95,6 @@ export interface SettingsAdoption {
   unresolvedInstalls: number
 }
 
-/** Oldest first. Every Cmdr version is `MAJOR.MINOR.PATCH`. */
-function compareVersionsAsc(a: string, b: string): number {
-  const pa = a.split('.').map(Number)
-  const pb = b.split('.').map(Number)
-  for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
-    const diff = (pa[i] ?? 0) - (pb[i] ?? 0)
-    if (diff !== 0) return diff
-  }
-  return 0
-}
-
 /**
  * The defaults that applied to `version`: the newest manifest entry at or below it, or null when
  * the manifest starts after that version.
@@ -115,8 +105,8 @@ export function defaultsForVersion(
 ): Record<string, SettingValue> | null {
   let best: string | null = null
   for (const candidate of Object.keys(versions)) {
-    if (compareVersionsAsc(candidate, version) > 0) continue
-    if (best === null || compareVersionsAsc(candidate, best) > 0) best = candidate
+    if (compareVersions(candidate, version) > 0) continue
+    if (best === null || compareVersions(candidate, best) > 0) best = candidate
   }
   return best === null ? null : versions[best]
 }
@@ -222,7 +212,7 @@ function accumulateVersion(
     }
     seen.add(JSON.stringify(defaultValue))
     const newest = tally.newestVersion.get(key)
-    if (newest === undefined || compareVersionsAsc(appVersion, newest) > 0) tally.newestVersion.set(key, appVersion)
+    if (newest === undefined || compareVersions(appVersion, newest) > 0) tally.newestVersion.set(key, appVersion)
 
     const defaultKey = JSON.stringify(defaultValue)
     let explicit = 0
@@ -250,8 +240,8 @@ function latestDefault(
   versions: Record<string, Record<string, SettingValue>>,
 ): { value: SettingValue; movedIn: string | null } | null {
   const entries = Object.keys(versions)
-    .filter((candidate) => compareVersionsAsc(candidate, version) <= 0)
-    .sort(compareVersionsAsc)
+    .filter((candidate) => compareVersions(candidate, version) <= 0)
+    .sort(compareVersions)
   const current = entries.length > 0 ? versions[entries[entries.length - 1]][key] : undefined
   if (current === undefined) return null
   const currentKey = JSON.stringify(current)

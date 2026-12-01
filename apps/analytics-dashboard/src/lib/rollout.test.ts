@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import type { ActiveInstallsDay } from './server/sources/active-installs.js'
 import type { GitHubRelease } from './server/sources/github.js'
-import { compareVersions, latestRelease, rolloutHeadline, rolloutSentence, versionStack } from './rollout.js'
+import { latestRelease, rolloutHeadline, rolloutSentence, versionStack } from './rollout.js'
 
 function day(date: string, byVersion: Record<string, number>): ActiveInstallsDay {
   const dau = Object.values(byVersion).reduce((a, b) => a + b, 0)
@@ -13,16 +13,6 @@ function release(tagName: string, publishedAt: string, flags: Partial<GitHubRele
 }
 
 const today = '2026-08-10'
-
-describe('compareVersions', () => {
-  it('compares numerically, never as strings', () => {
-    expect(['0.10.0', '0.9.0', '0.9.1'].sort(compareVersions)).toEqual(['0.9.0', '0.9.1', '0.10.0'])
-  })
-
-  it('sorts a pre-release below its release without breaking the order', () => {
-    expect(['0.62.0', '0.62.0-beta.1', '0.61.0'].sort(compareVersions)).toEqual(['0.61.0', '0.62.0-beta.1', '0.62.0'])
-  })
-})
 
 describe('latestRelease', () => {
   it('picks the newest stable release, skipping drafts and prereleases, without the tag v', () => {

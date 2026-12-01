@@ -219,8 +219,8 @@ it.
   `SectionDescription` (the "what + how reliable" blurb) and `Methodology` (the "how this is measured" note), both only
   on `/`'s Awareness, Interest, and Download sections and the ledger pages, `ErrorState` / `EmptyState` /
   `BetaEmptyState`, `ExternalLinks`.
-- Pure data shaping lives in `#lib/chart-helpers.ts` (stacking, `aggregateBy`, `buildTimeline`, semver compare, etc.),
-  formatting in `#lib/format.ts`, and color tokens in `#lib/colors.ts`. These are client-safe modules.
+- Pure data shaping lives in `#lib/chart-helpers.ts` (stacking, `aggregateBy`, `buildTimeline`, etc.), formatting in
+  `#lib/format.ts`, and color tokens in `#lib/colors.ts`. These are client-safe modules.
 
 ## Client/server boundary gotcha
 
@@ -268,9 +268,9 @@ runtime values live in the `#lib/*.ts` modules outside `server/` (`#lib/funnel.t
   `WorldMap.svelte`.
 - The Product page's client-safe math, each with its Vitest file, all shared with the report (§ "Product page"):
   `product-stats.ts` (the six tiles), `active-installs.ts` (the reach line, new vs returning, installs by OS),
-  `rollout.ts` (latest release, rollout headline, version stack, `compareVersions`), `version-colors.ts`, `money.ts`,
-  `onboarding-funnel.ts`, `settings-adoption.ts` (preferences only, top moved), `feature-usage.ts` (share and its
-  change), `trend-row.ts`.
+  `rollout.ts` (latest release, rollout headline, version stack), `versions.ts` (`compareVersions`, the one version
+  order, mirroring the Worker's), `version-colors.ts`, `money.ts`, `onboarding-funnel.ts`, `settings-adoption.ts`
+  (preferences only, top moved), `feature-usage.ts` (share and its change), `trend-row.ts`.
 - `DailyChart.svelte` (SVG day columns or rate dots + rolling line), `StatsGrid.svelte`, `TrendRow.svelte`, and
   `InfoPopover.svelte` (the (i): hover, focus, or tap; Escape closes).
 - `src/lib/link-codes.ts`: client-safe `?r=` helpers (validation mirroring the api-server, row flattening, example
@@ -460,7 +460,9 @@ event count, and a breakdown.
   could never see it (the * and the (i) say so). The row labels are drafts awaiting David's review.
 - **Inbox**: errors per 100 installs by version over the range's complete days (reports ÷ `windows[N].byVersion[v]`, an
   install that upgraded counts under both versions; under five installs, no rate). "N new error reports since vX" counts
-  from the release's publish time, whatever the range.
+  from the release's publish time, whatever the range. In `/api/report`, the "Error reports: N" count, by kind, and the
+  by-version fallback (no heartbeat window) count complete days only; the by-day list keeps today, marked partial. The
+  page's own "Error reports" tile still counts today.
 
 ## Product page layout
 

@@ -4,7 +4,7 @@
  * the server-only fetching lives in `#lib/server/sources/feedback-and-errors.ts`.
  */
 import type { VersionWindow } from './server/sources/active-installs.js'
-import { compareVersions } from './rollout.js'
+import { compareVersions } from './versions.js'
 
 /**
  * One in-app "Send feedback" submission. `email` is the optional reply-to the sender attached.

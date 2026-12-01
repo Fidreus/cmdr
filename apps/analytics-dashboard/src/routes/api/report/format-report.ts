@@ -15,7 +15,7 @@ import type { GitHubData, GitHubRelease, GitHubStarsData } from '../../../lib/se
 import type { PostHogData } from '../../../lib/server/sources/posthog.js'
 import type { FunnelData, FunnelRow } from '../../../lib/server/sources/funnel.js'
 import { aggregateChannels, aggregateReferers, aggregateUaFamilies } from '../../../lib/funnel.js'
-import { compareVersions } from '../../../lib/rollout.js'
+import { compareVersions } from '../../../lib/versions.js'
 import { formatCountry, formatNumber as num } from '../../../lib/format.js'
 import { ReportWriter, writeList } from './report-writer.js'
 import { writeProductSections } from './product-report.js'

@@ -244,7 +244,7 @@ Settings people change (most-moved first; the other 1 setting sits at its defaul
 - Feedback messages: 3
 - Awaiting reply (a reply-to email, card still open with needs-reply, however old; follows the board up to 3h behind): 2
 - Error reports: 3
-- Error reports since v1.10.0 came out: 2
+- Error reports since v1.10.0 came out: 3
 
 Error reports by kind:
   auto: 2
@@ -258,6 +258,7 @@ Error reports per 100 installs, by version (2026-05-04 – 2026-08-01, complete 
 Error reports by day:
   2026-07-31: 1
   2026-08-01: 2
+  2026-08-02 (today, partial): 1
 
 Recent feedback, and every message awaiting a reply:
   2026-08-01 (v1.10.0) [reply-to: someone@example.com]: Love it, especially the preview pane.
@@ -498,7 +499,7 @@ Couldn't load: Settings adoption: offline
 - Feedback messages: 0
 - Awaiting reply (a reply-to email, card still open with needs-reply, however old; follows the board up to 3h behind): 0
 - Error reports: 3
-- Error reports since v1.10.0 came out: 2
+- Error reports since v1.10.0 came out: 3
 
 Error reports by kind:
   auto: 2
@@ -510,7 +511,8 @@ Error reports by version:
 
 Error reports by day:
   2026-07-31: 1
-  2026-08-01: 2`
+  2026-08-01: 2
+  2026-08-02 (today, partial): 1`
 
 describe('formatReport', () => {
   // The GitHub-stars block measures its 7- and 30-day windows against the wall clock.

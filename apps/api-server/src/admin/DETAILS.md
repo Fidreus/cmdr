@@ -302,8 +302,8 @@ leave the Worker.
   (`readSinceFor`), so the first day's MAU and the 90-day window are whole even when N is short.
 - **Version order is `compareVersions`**: numeric per dot-separated part; a part that isn't all digits (`0-beta` in
   `0.62.0-beta.1`) sorts below any number, so a pre-release sits below its release; then a string compare, so it's a
-  total order. ❌ Never SQL `MAX(app_version)` (string order puts `0.9.0` above `0.10.0`), and not the dashboard's
-  `compareSemverDesc`, which returns `NaN` for a non-numeric part and breaks a sort.
+  total order. ❌ Never SQL `MAX(app_version)` (string order puts `0.9.0` above `0.10.0`). The dashboard mirrors it in
+  `apps/analytics-dashboard/src/lib/versions.ts`; change both together.
 - **Synthetic installs**: the synthetic sweep deletes an install's beats only after seven quiet days (`../../DETAILS.md`
   § Synthetic heartbeats), so the last week's `dau` and `wau` can still hold installs that later vanish, the same as
   `/admin/heartbeat-dau`. Not corrected here; the dashboard notes it.

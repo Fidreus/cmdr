@@ -288,6 +288,16 @@ const richErrorReports: ErrorReportRow[] = [
     date: '2026-08-01',
     generatedAt: '2026-08-01T13:00:00Z',
   },
+  {
+    // Today, partial: listed by day, left out of every count.
+    id: 'er_5',
+    kind: 'user',
+    appVersion: '1.10.0',
+    osVersion: '15.5',
+    arch: 'aarch64',
+    date: '2026-08-02',
+    generatedAt: '2026-08-02T01:00:00Z',
+  },
 ]
 
 export const richData: DashboardData = {
