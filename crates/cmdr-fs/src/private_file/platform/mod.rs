@@ -1,5 +1,5 @@
 //! Picks this OS's way to make a file private to the current user at creation: a create mode on
-//! Unix, a security descriptor on Windows.
+//! Unix (with an empty, non-inheriting ACL on macOS), a security descriptor on Windows.
 
 use std::fs::File;
 use std::io;

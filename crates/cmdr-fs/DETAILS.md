@@ -935,11 +935,19 @@ landing errors must keep a refused name typed (`NameTooLong` / `InvalidName`), n
 `private_file` is the one way Cmdr creates a file only the current user can open. Its callers, and what each holds:
 `docs/security.md` § "Files only the user can open".
 
-- **Private at creation.** Unix passes mode `0600` to an `O_CREAT | O_EXCL` open (the umask can only remove bits).
-  Windows calls `CreateFileW` with `CREATE_NEW` and a `SECURITY_ATTRIBUTES` built from the SDDL
-  `O:<me>D:P(A;;FA;;;<me>)`, where `<me>` is the process token's user SID (`TokenUser`). `std`'s `OpenOptions` can't
-  carry a descriptor, so a create-then-`SetSecurityInfo` would leave a window with the folder's inherited ACL; this has
-  none.
+- **Private at creation.** Linux passes mode `0600` to an `O_CREAT | O_EXCL` open (the umask can only remove bits).
+  macOS hands mode `0600` AND an empty ACL flagged `ACL_FLAG_NO_INHERIT` to `openx_np` (a `filesec_t`), because mode
+  bits don't override an ACE and a plain `open` copies the folder's inheritable entries onto the file: one
+  `allow read,file_inherit` on the data dir would reach the MCP token. The flag makes XNU's `kauth_acl_inherit` skip
+  inheritance for that create, so the file never holds a foreign entry; stripping them after an ordinary create would
+  leave a window in which another account opens the file and keeps the descriptor (verified on macOS 27.0, a folder with
+  `chmod +a "group:everyone allow read,file_inherit"`, `ls -le`, 2026-12-01; the macOS tests reproduce it). A POSIX
+  default ACL on Linux does land on the file, but `0600` makes its mask `---`, so every named entry is inert
+  (`platform/linux.rs` has the evidence; a Linux test asserts the mask). `is_private_to_current_user` also demands an
+  empty ACL on macOS; on Linux the mode's group bits ARE the mask, so the mode check covers it. Windows calls
+  `CreateFileW` with `CREATE_NEW` and a `SECURITY_ATTRIBUTES` built from the SDDL `O:<me>D:P(A;;FA;;;<me>)`, where
+  `<me>` is the process token's user SID (`TokenUser`). `std`'s `OpenOptions` can't carry a descriptor, so a
+  create-then-`SetSecurityInfo` would leave a window with the folder's inherited ACL; this has none.
 - **Only a NEW file.** On both OSes a create that opens an existing file keeps that file's access and ignores the one
   asked for (`CREATE_ALWAYS` / `O_TRUNC` on a leftover with a loose ACL or mode would reuse it), so `create_new` refuses
   anything at the name, and `write_atomically` writes a fresh `.cmdr-tmp-<uuid>` sibling (`staging::temp_sibling_path`)
@@ -972,10 +980,9 @@ landing errors must keep a refused name typed (`NameTooLong` / `InvalidName`), n
   that file's temps (`staging::temp_sibling_prefix`). Every caller rewrites its file on the next start or save. The
   cost: two writers of the same file at once would remove each other's temp and one rename fails, which no caller does.
 - **What it doesn't cover.** The folder: a principal with delete-child or write on the folder can still replace or
-  delete the file (Administrators can on a profile folder). An administrator (above). macOS ACLs: mode `0600` doesn't
-  stop an inheritable ACE on the parent folder, and `is_private_to_current_user` reads mode bits only (tracked
-  separately). And the path length: `CreateFileW` gets the path as given, without `std`'s `\\?\` long-path handling,
-  which is fine for the data and cache dirs these files live in.
+  delete the file (Administrators can on a profile folder). An administrator (above). And the path length: `CreateFileW`
+  gets the path as given, without `std`'s `\\?\` long-path handling, which is fine for the data and cache dirs these
+  files live in.
 
 ## `volume::ids`: why an ID is a digest and not a rendering
 
