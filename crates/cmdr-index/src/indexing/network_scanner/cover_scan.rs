@@ -42,7 +42,7 @@ use super::{
     BATCH_SIZE, CONSECUTIVE_FAILURE_ABORT, SCAN_COMMIT_INTERVAL, VolumeScanError, begin_scan_tx, commit_scan_tx,
     flush_batch, is_typed_disconnect, list_one_directory, log_scan_progress, restart_scan_tx, summary,
 };
-use super::{row_path, walk_descends};
+use super::{WalkPath, descent_of, volume_walks_into, walk_root};
 use crate::indexing::IndexPathSpace;
 use crate::indexing::reconcile::reconciler;
 use crate::indexing::scanner::{CoveredEntry, EmitPacer, EntrySender, ScanSummary, WalkHeartbeat};
@@ -95,7 +95,7 @@ pub(crate) async fn cover_volume_subtree(
     // 10 TB volume), so the walk says "won't read" instead of "haven't read".
     if root
         .file_name()
-        .is_some_and(|name| !walk_descends(volume.as_ref(), &root, name, false))
+        .is_some_and(|name| !volume_walks_into(volume.as_ref(), &root, name, false))
     {
         log::debug!(
             "network_scanner: not covering {} (a NAS system dir or a tree the volume keeps out of its walks); marking it as ground we won't read",
@@ -115,8 +115,11 @@ pub(crate) async fn cover_volume_subtree(
     // scan root is a frontier node rather than the volume root, so ids are carried
     // rather than looked up by path. Only the network I/O overlaps — results are
     // processed serially on this task, so id allocation stays single-owner.
-    let mut queue: VecDeque<(AppPathBuf, i64)> = VecDeque::new();
-    queue.push_back((root.clone(), root_id));
+    // Each dir carries its place on the walk's path by node too (`WalkPath`), from
+    // the frontier node down: a loop to a folder above it still meets the depth
+    // backstop, as it would with no node at all.
+    let mut queue: VecDeque<(AppPathBuf, i64, WalkPath)> = VecDeque::new();
+    queue.push_back((root.clone(), root_id, walk_root(volume.as_ref(), &root).await));
     let mut inflight = FuturesUnordered::new();
     let mut last_progress_log = Instant::now();
 
@@ -148,7 +151,9 @@ pub(crate) async fn cover_volume_subtree(
         // is foreground work, but it's the same shared session the pane navigates
         // through, so the same yield applies.
         while inflight.len() < pacer.listing_budget() {
-            let Some((dir, id)) = queue.pop_front() else { break };
+            let Some((dir, id, here)) = queue.pop_front() else {
+                break;
+            };
             // Counted (and named) as the listing goes OUT, not as it comes back: a
             // round trip that never returns is exactly the one a watcher wants to
             // see named.
@@ -157,11 +162,11 @@ pub(crate) async fn cover_volume_subtree(
             let cancel = cancel.clone();
             inflight.push(async move {
                 let r = list_one_directory(vol, dir.clone(), cancel).await;
-                ((dir, id), r)
+                ((dir, id, here), r)
             });
         }
 
-        let Some(((dir_path, dir_id), result)) = inflight.next().await else {
+        let Some(((dir_path, dir_id, here), result)) = inflight.next().await else {
             break;
         };
 
@@ -265,10 +270,8 @@ pub(crate) async fn cover_volume_subtree(
                 // too; nothing is rewritten either way.
                 Some(Slot::InTheIndex(child)) => {
                     if let Some(child_id) = child {
-                        match row_path(&entry)
-                            .filter(|child| walk_descends(volume.as_ref(), child, &entry.name, entry.is_symlink))
-                        {
-                            Some(child_path) => queue.push_back((child_path, child_id)),
+                        match descent_of(volume.as_ref(), &here, &entry) {
+                            Some((child_path, path)) => queue.push_back((child_path, child_id, path)),
                             None => writes.mark_unreadable(child_id),
                         }
                     }
@@ -301,11 +304,11 @@ pub(crate) async fn cover_volume_subtree(
                 // we won't read, so the frontier stops offering it — see the root
                 // case above for why that matters more here than on a full scan.
                 // The path is made for a folder alone, the one row the walk lists next.
-                match row_path(&entry).filter(|child| walk_descends(volume.as_ref(), child, &entry.name, is_symlink)) {
-                    Some(child_path) => queue.push_back((child_path, id)),
+                match descent_of(volume.as_ref(), &here, &entry) {
+                    Some((child_path, path)) => queue.push_back((child_path, id, path)),
                     None => {
                         log::debug!(
-                            "network_scanner: not descending into {} (a NAS system dir, a link, a tree the volume keeps out of its walks, or a row naming no place)",
+                            "network_scanner: not descending into {} (a NAS system dir, a link, a folder the walk is inside, a tree the volume keeps out of its walks, or a row naming no place)",
                             LogPrivate::dir_path(&entry.path)
                         );
                         writes.mark_unreadable(id);

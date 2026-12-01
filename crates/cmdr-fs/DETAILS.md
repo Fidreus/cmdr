@@ -515,11 +515,11 @@ its own, so the kernel's 40-link limit never applies).
   levels deep under a repeated id is far rarer. Pinned by `link_walk_test.rs`. Each walk decides what a `LoopsBack`
   costs it (the copy counts a skip; drag-out leaves the folder out).
 
-Users: `cmdr-smb`'s `scan_recursive` (ids, depth where none), the network index's `walk_descends` (depth only, since its
-`FileEntry` rows carry no node id; `FileEntry::inode` means hardlink dedup to its consumers, so it isn't borrowed), and
-through `link_walk.rs` the cross-volume copy walk (`cmdr-operations` `transfer/volume/link_cycle.rs`, every folder it
-descends, `transfer/volume/DETAILS.md` § "A followed link never leads back up its own path") and drag-out's folder
-fulfillment (`apps/desktop/src-tauri/src/native_drag/fulfillment.rs`).
+Users: `cmdr-smb`'s `scan_recursive` (ids, depth where none), the network index's `walk_descends` (each row's `node_id`,
+depth from the volume's root where a row names none), and through `link_walk.rs` the cross-volume copy walk
+(`cmdr-operations` `transfer/volume/link_cycle.rs`, every folder it descends, `transfer/volume/DETAILS.md` § "A followed
+link never leads back up its own path") and drag-out's folder fulfillment
+(`apps/desktop/src-tauri/src/native_drag/fulfillment.rs`).
 
 ## File identity
 

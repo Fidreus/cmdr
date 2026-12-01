@@ -25,11 +25,13 @@ use super::scan_pace::ScanPacer;
 use super::{
     CONSECUTIVE_FAILURE_ABORT, VolumeScanError, is_typed_disconnect, list_one_directory, log_scan_progress, summary,
 };
-use super::{child_of, walk_descends};
+use super::{WalkPath, child_of, walk_descends, walk_root};
 use crate::indexing::reconcile::reconciler;
 use crate::indexing::scanner::{ScanProgress, ScanSummary};
 use crate::indexing::store::IndexStore;
 use crate::indexing::writer::{IndexWriter, WriteMessage};
+use cmdr_fs::entry::ListedNode;
+use std::collections::HashMap;
 
 /// Non-destructively RECONCILE a network volume against an already-populated
 /// index, instead of truncating and rebuilding.
@@ -88,8 +90,9 @@ pub(crate) async fn reconcile_volume_via_trait(
     // BFS by (absolute dir path, its DB id). The scan root maps to ROOT_ID in this
     // index (same as the fresh scan). New dirs discovered this pass are resolved to
     // ids after a writer flush before we recurse into them.
-    let mut queue: VecDeque<(AppPathBuf, i64)> = VecDeque::new();
-    queue.push_back((root.clone(), ROOT_ID));
+    // Each dir carries its place on the walk's path by node too (`WalkPath`).
+    let mut queue: VecDeque<(AppPathBuf, i64, WalkPath)> = VecDeque::new();
+    queue.push_back((root.clone(), ROOT_ID, walk_root(volume.as_ref(), &root).await));
     let mut last_progress_log = Instant::now();
     let mut inflight = FuturesUnordered::new();
     // New child dirs discovered this pass, drained after a WAVE's flush (when nothing
@@ -100,7 +103,7 @@ pub(crate) async fn reconcile_volume_via_trait(
     // `/Volumes/testshare`), which is exactly the SMB/MTP case — that bug left a post-Forget
     // enable resolving zero new dirs, so the reconcile stopped at the root and falsely
     // completed. See `indexing/DETAILS.md` § "Non-destructive rescan".
-    let mut new_dirs: Vec<(AppPathBuf, i64, String)> = Vec::new();
+    let mut new_dirs: Vec<(AppPathBuf, i64, String, WalkPath)> = Vec::new();
 
     // Suppress per-entry ancestor propagation for the bulk walk; the guard restores
     // it on EVERY exit (clean finish, cancel, empty-root, disconnect, error). The
@@ -127,7 +130,9 @@ pub(crate) async fn reconcile_volume_via_trait(
         // fresh scan, and the same throttle while the user browses this share;
         // processing (diff, writes) stays serial on this task and the DB read conn.
         while inflight.len() < pacer.listing_budget() {
-            let Some((dir, id)) = queue.pop_front() else { break };
+            let Some((dir, id, here)) = queue.pop_front() else {
+                break;
+            };
             // The rows BEFORE the listing, ❌ never after: the share's live watch
             // writes while this waits on the wire, and diffing an older listing
             // against newer rows reaps a file that's there (`reconcile_subtree`).
@@ -137,7 +142,7 @@ pub(crate) async fn reconcile_volume_via_trait(
             let cancel = cancel.clone();
             inflight.push(async move {
                 let r = list_one_directory(vol, dir.clone(), cancel).await;
-                ((dir, id, db_children), r)
+                ((dir, id, here, db_children), r)
             });
         }
 
@@ -152,13 +157,13 @@ pub(crate) async fn reconcile_volume_via_trait(
                 .flush()
                 .await
                 .map_err(|e| VolumeScanError::WriterSend(e.to_string()))?;
-            for (child_path, parent_id, child_name) in new_dirs.drain(..) {
+            for (child_path, parent_id, child_name, path) in new_dirs.drain(..) {
                 // Resolve by (parent_id, name), NOT by absolute path: the index root is
                 // the volume root (ROOT_ID), so an absolute-path walk from ROOT_ID only
                 // works when the root is `/`. We hold the parent's DB id, so a
                 // single-component lookup is both correct for any root AND cheaper.
                 match IndexStore::resolve_component(&conn, parent_id, &child_name) {
-                    Ok(Some(id)) => queue.push_back((child_path, id)),
+                    Ok(Some(id)) => queue.push_back((child_path, id, path)),
                     Ok(None) => log::debug!(
                         "network_scanner: reconcile couldn't resolve new dir after flush: {}",
                         LogPrivate::dir_path(child_path.as_str())
@@ -172,7 +177,7 @@ pub(crate) async fn reconcile_volume_via_trait(
             continue;
         }
 
-        let ((dir_path, dir_id, db_children), result) = match inflight.next().await {
+        let ((dir_path, dir_id, here, db_children), result) = match inflight.next().await {
             Some(v) => v,
             None => break,
         };
@@ -254,6 +259,14 @@ pub(crate) async fn reconcile_volume_via_trait(
             total_entries,
         );
 
+        // Each folder row's node, for the walk's loop guard: the diff hands the
+        // folders back by name.
+        let folder_nodes: HashMap<&str, Option<ListedNode>> = entries
+            .iter()
+            .filter(|entry| entry.is_directory)
+            .map(|entry| (entry.name.as_str(), entry.node_id))
+            .collect();
+
         // Normalize the live listing into source-agnostic `LiveChild`s.
         let mut live_children: Vec<LiveChild> = Vec::with_capacity(entries.len());
         for entry in &entries {
@@ -306,29 +319,28 @@ pub(crate) async fn reconcile_volume_via_trait(
         // (like the fresh-scan branch) so an error report visibly confirms the skip.
         // The diff already leaves links out of both sets, so what's left is a real
         // directory, or a link the listing turned into one because the volume walks it.
-        for (child_id, child_name) in diff.matched_child_dirs {
-            let Some(child_path) = child_of(&dir_path, &child_name)
-                .filter(|child| walk_descends(volume.as_ref(), child, &child_name, false))
-            else {
+        let descend = |child_name: &str| {
+            let node = folder_nodes.get(child_name).copied().flatten();
+            let descent = child_of(&dir_path, child_name).and_then(|child| {
+                walk_descends(volume.as_ref(), &here, &child, child_name, false, node).map(|path| (child, path))
+            });
+            if descent.is_none() {
                 log::debug!(
-                    "network_scanner: not descending into {} (a NAS system dir, a tree the volume keeps out of its walks, or no plain name)",
-                    LogPrivate::dir_name(&child_name)
+                    "network_scanner: not descending into {} (a NAS system dir, a folder the walk is inside, a tree the volume keeps out of its walks, or no plain name)",
+                    LogPrivate::dir_name(child_name)
                 );
-                continue;
-            };
-            queue.push_back((child_path, child_id));
+            }
+            descent
+        };
+        for (child_id, child_name) in diff.matched_child_dirs {
+            if let Some((child_path, path)) = descend(&child_name) {
+                queue.push_back((child_path, child_id, path));
+            }
         }
         for child_name in diff.new_child_dir_names {
-            let Some(child_path) = child_of(&dir_path, &child_name)
-                .filter(|child| walk_descends(volume.as_ref(), child, &child_name, false))
-            else {
-                log::debug!(
-                    "network_scanner: not descending into {} (a NAS system dir, a tree the volume keeps out of its walks, or no plain name)",
-                    LogPrivate::dir_name(&child_name)
-                );
-                continue;
-            };
-            new_dirs.push((child_path, dir_id, child_name));
+            if let Some((child_path, path)) = descend(&child_name) {
+                new_dirs.push((child_path, dir_id, child_name, path));
+            }
         }
     }
 

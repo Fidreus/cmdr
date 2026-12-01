@@ -74,6 +74,13 @@ impl<N: PartialEq> Descent<N> {
         self.depth
     }
 
+    /// This folder's own node id, when the walk knows it: the device a bare
+    /// node number on one of its listed rows sits on
+    /// ([`ListedNode::under`](crate::entry::ListedNode::under)).
+    pub fn node(&self) -> Option<&N> {
+        self.tip.as_deref().and_then(|step| step.node.as_ref())
+    }
+
     /// Tell this folder its own node id once its listing names it (an SMB
     /// listing's `.` row), when the step that reached it had none.
     pub fn named(self, node: Option<N>) -> Self {

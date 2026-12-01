@@ -65,8 +65,11 @@ pub(crate) use reconcile_scan::reconcile_volume_via_trait;
 
 pub(crate) use system_dirs::{exclusion_stamp_message, index_predates_exclusion_list, is_recursion_excluded_dir};
 
+use cmdr_fs::entry::ListedNode;
+use cmdr_fs::file_identity::FileId;
 use cmdr_fs::log_error::{ErrorLogText, ErrorText, LogError, write_plain};
 use cmdr_fs::log_private::LogPrivate;
+use cmdr_fs::volume::descent::Descent;
 use cmdr_fs::volume::{ScanListingClock, Volume};
 
 use super::scanner::ScanSummary;
@@ -415,21 +418,81 @@ fn walked_links_as_directories(
     entries
 }
 
-/// Whether a walk descends into the directory at `dir`: never a NAS system dir
-/// (`system_dirs.rs`), and otherwise wherever the volume's `index_walk` says, which
-/// by default is every real directory and never a link.
+/// A queued folder's place on the walk's path down, by node: the loop guard every
+/// walk here shares with "Calculate size" and the copy walk
+/// (`cmdr_fs::volume::descent`).
+pub(crate) type WalkPath = Descent<FileId>;
+
+/// The path at the walk's root: its own node, one `Volume::reached_node` per walk
+/// (free on a backend that names none). An SMB row names a bare index number, and
+/// its device is the listing folder's, so without the root's the guard starts
+/// blind one level down.
+pub(crate) async fn walk_root(volume: &dyn Volume, root: &AppPath) -> WalkPath {
+    Descent::root(volume.reached_node(root).await)
+}
+
+/// Whether the volume lets a walk into the directory at `dir` at all: never a NAS
+/// system dir (`system_dirs.rs`), and otherwise wherever the volume's `index_walk`
+/// says, which by default is every real directory and never a link.
+pub(crate) fn volume_walks_into(volume: &dyn Volume, dir: &AppPath, name: &str, is_symlink: bool) -> bool {
+    !is_recursion_excluded_dir(name) && volume.index_walk(dir, is_symlink) == cmdr_fs::volume::IndexWalk::Descend
+}
+
+/// Whether a walk descends into the directory at `dir`, listed in the folder at
+/// `here` with the row's `node`: its place on the path when it does. `None` for
+/// what [`volume_walks_into`] refuses, a folder the walk is already inside (Samba
+/// lists `loop -> ..` as a plain folder, caught on the first lap by node), and,
+/// for a folder with no node, one past the depth backstop.
 ///
 /// All three walks ask this; the cover walk marks a "no" as ground it won't read.
-pub(crate) fn walk_descends(volume: &dyn Volume, dir: &AppPath, name: &str, is_symlink: bool) -> bool {
-    !is_recursion_excluded_dir(name)
-        && !past_the_depth_backstop(volume, dir)
-        && volume.index_walk(dir, is_symlink) == cmdr_fs::volume::IndexWalk::Descend
+pub(crate) fn walk_descends(
+    volume: &dyn Volume,
+    here: &WalkPath,
+    dir: &AppPath,
+    name: &str,
+    is_symlink: bool,
+    node: Option<ListedNode>,
+) -> Option<WalkPath> {
+    if !volume_walks_into(volume, dir, name, is_symlink) {
+        return None;
+    }
+    // A link's row names the link itself, ❌ never the folder it reaches.
+    let node = node
+        .filter(|_| !is_symlink)
+        .and_then(|node| node.under(here.node().copied()));
+    if node.is_none() && past_the_depth_backstop(volume, dir) {
+        return None;
+    }
+    // The node check alone: a folder whose node was checked goes in at any depth,
+    // and one with none was bounded just above, from the VOLUME's root.
+    match here.child_seen_through(node) {
+        Ok(child) => Some(child),
+        Err(_) => {
+            log::debug!(
+                "network_scanner: not walking {}, a folder this walk is already inside (a link back up its own path)",
+                LogPrivate::dir_path(dir.as_str())
+            );
+            None
+        }
+    }
+}
+
+/// [`walk_descends`] for a listed folder row: the app path the walk lists it by
+/// next ([`row_path`]) and its place on the walk's path.
+pub(crate) fn descent_of(
+    volume: &dyn Volume,
+    here: &WalkPath,
+    entry: &cmdr_fs::entry::FileEntry,
+) -> Option<(AppPathBuf, WalkPath)> {
+    let child = row_path(entry)?;
+    let path = walk_descends(volume, here, &child, &entry.name, entry.is_symlink, entry.node_id)?;
+    Some((child, path))
 }
 
 /// Whether `dir` sits past `cmdr_fs::volume::descent::MAX_WALK_DEPTH` below the
-/// volume's root. Samba lists a folder link as a plain folder, so a `loop -> ..`
-/// on a share is queued again one level deeper each lap, and these listings
-/// carry no node id to catch it by: depth ends it, at the folder past the line.
+/// volume's root: the backstop for a folder whose row names no node, where a
+/// `loop -> ..` the listing shows as a plain folder is queued again one level
+/// deeper each lap. Depth ends it, at the folder past the line.
 fn past_the_depth_backstop(volume: &dyn Volume, dir: &AppPath) -> bool {
     let depth = dir.names().count().saturating_sub(volume.root().names().count());
     let past = cmdr_fs::volume::descent::too_deep(depth);

@@ -209,10 +209,22 @@ to one. Pinned by `pace_tests::a_volume_ceiling_caps_the_scan_below_the_full_bud
 ## Where a walk descends (`Volume::index_walk`)
 
 All three walks ask `walk_descends` (`mod.rs`) before queueing a child directory: never a NAS system dir (below), never
-past `MAX_WALK_DEPTH` levels below the volume's root (a Samba `loop -> ..` lists as a plain folder; `cmdr-fs/DETAILS.md`
-§ "A walk never loops through a link it can't see"), and otherwise wherever the volume's `index_walk(dir, is_symlink)`
-answers `Descend`. A `RowOnly` directory keeps its row and is never listed, so its size reads as unknown; the cover walk
-stamps it `Declined`, as it does a NAS system dir.
+a folder the walk is already inside, and otherwise wherever the volume's `index_walk(dir, is_symlink)` answers
+`Descend`. A `RowOnly` directory keeps its row and is never listed, so its size reads as unknown; the cover walk stamps
+it `Declined`, as it does a NAS system dir.
+
+- **A link back up its own path stops on the first lap, by node.** A Samba `loop -> ..` lists as a plain folder
+  (`cmdr-fs/DETAILS.md` § "A walk never loops through a link it can't see"), so each queued folder carries its place on
+  the walk's path (`WalkPath`, a `cmdr_fs::volume::descent::Descent<FileId>`) and a row whose `FileEntry::node_id` is
+  already on it isn't walked. The same guard "Calculate size" and the copy walk use. The root's own node comes from one
+  `Volume::reached_node` per walk: an SMB row names a bare index number, whose device is the listing folder's
+  (`ListedNode::InFolder`). The cover walk's path starts at its frontier node, so a loop to a folder above it falls to
+  the depth backstop. A refused folder keeps its row like a link; there's no `entry_kind` confirm (that's the copy
+  walk's, which must never drop a real folder's data): a size cache missing one subtree is the lesser harm, the same
+  call "Calculate size" makes.
+- **Depth is the backstop for a row with no node** (SFTP, MTP, an SMB server that won't send index numbers): past
+  `MAX_WALK_DEPTH` levels below the VOLUME's root, never walked. A folder whose node was checked goes in at any depth.
+- Pinned by `walk_loops.rs` (whole and bare nodes, a fresh walk and a rescan in place) and `walk_depth.rs`.
 
 - **Default: descend a real directory, never a link** (`IndexWalk::unless_link`). A link is the one row it is, as in the
   local walker and the reconcile diff: walking one counts its target once per alias (a phone's `/sdcard`,
