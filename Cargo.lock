@@ -2048,6 +2048,7 @@ name = "cmdr-smb"
 version = "0.0.0"
 dependencies = [
  "blake3",
+ "cmdr-about",
  "cmdr-fs",
  "cmdr-smb",
  "futures-util",

@@ -69,33 +69,45 @@ fn sign_in(server: &str, target: &str) -> DfsSignIn {
 /// Whether a person could read this host name and know what they're allowing.
 ///
 /// A referral names its target in whatever characters the server likes, so one
-/// could carry a bidi override or a line break to make the prompt read as another
-/// host. ❌ Such a target is refused outright, with no prompt
+/// could carry a bidi override, a line break, a tag character, or a Hangul filler
+/// to make the prompt read as another host. ❌ Such a target is refused outright, with no prompt
 /// (`mapping::map_smb_error`).
 pub(crate) fn is_presentable_host(host: &str) -> bool {
-    !host.is_empty()
-        && host.len() <= MAX_HOST_LEN
-        && !host
-            .chars()
-            .any(|c| c.is_control() || c.is_whitespace() || is_invisible_format(c))
+    !host.is_empty() && host.len() <= MAX_HOST_LEN && !host.chars().any(|c| c.is_whitespace() || hides_text(c))
 }
 
-/// Unicode's format characters that reorder or hide text: bidi controls, zero-width
-/// characters, and the byte order mark.
-fn is_invisible_format(c: char) -> bool {
-    matches!(
-        c,
-        '\u{00AD}'
-            | '\u{034F}'
-            | '\u{061C}'
-            | '\u{180E}'
-            | '\u{200B}'..='\u{200F}'
-            | '\u{202A}'..='\u{202E}'
-            | '\u{2060}'..='\u{206F}'
-            | '\u{FE00}'..='\u{FE0F}'
-            | '\u{FEFF}'
-            | '\u{FFF9}'..='\u{FFFB}'
-    )
+/// Whether `c` shows as nothing or makes text read as something it isn't: a control
+/// character, a line or paragraph separator, a bidirectional mark or override, the
+/// interlinear annotation marks, or a `Default_Ignorable_Code_Point` (Unicode 16),
+/// which holds the tag characters, the Hangul fillers, the zero-width marks, and the
+/// variation selectors.
+///
+/// The same set as `cmdr_about::text`'s `is_hidden`, the one Cmdr drops before a
+/// person or a model reads a name, pinned by a parity test below. Copied, not
+/// shared: `cmdr-about` depends on no Cmdr crate, and a host name has no emoji
+/// whose glue it would need to keep.
+fn hides_text(c: char) -> bool {
+    c.is_control()
+        || matches!(
+            c,
+            '\u{00AD}'
+                | '\u{034F}'
+                | '\u{061C}'
+                | '\u{115F}'..='\u{1160}'
+                | '\u{17B4}'..='\u{17B5}'
+                | '\u{180B}'..='\u{180F}'
+                | '\u{200B}'..='\u{200F}'
+                | '\u{2028}'..='\u{202E}'
+                | '\u{2060}'..='\u{206F}'
+                | '\u{3164}'
+                | '\u{FE00}'..='\u{FE0F}'
+                | '\u{FEFF}'
+                | '\u{FFA0}'
+                | '\u{FFF0}'..='\u{FFFB}'
+                | '\u{1BCA0}'..='\u{1BCA3}'
+                | '\u{1D173}'..='\u{1D17A}'
+                | '\u{E0000}'..='\u{E0FFF}'
+        )
 }
 
 #[cfg(test)]
@@ -136,5 +148,55 @@ mod tests {
         assert!(is_presentable_host("fs01.example.com"));
         assert!(is_presentable_host("192.168.1.5"));
         assert!(is_presentable_host("szerver-ű"));
+    }
+
+    /// The characters that hide text without being control or whitespace: a referral
+    /// to `fs01` plus any of them would read as `fs01` in the prompt (#1195).
+    #[test]
+    fn a_host_with_characters_that_hide_text_is_never_allowed() {
+        let hiding = [
+            ("tag character", '\u{E0041}'),
+            ("tag character, top of the block", '\u{E0FFF}'),
+            ("Hangul choseong filler", '\u{115F}'),
+            ("Hangul jungseong filler", '\u{1160}'),
+            ("Hangul filler", '\u{3164}'),
+            ("halfwidth Hangul filler", '\u{FFA0}'),
+            ("Khmer inherent vowel", '\u{17B4}'),
+            ("Khmer inherent vowel", '\u{17B5}'),
+            ("Mongolian free variation selector", '\u{180B}'),
+            ("Mongolian free variation selector", '\u{180D}'),
+            ("Mongolian free variation selector four", '\u{180F}'),
+            ("unassigned specials", '\u{FFF0}'),
+            ("unassigned specials", '\u{FFF8}'),
+            ("shorthand format control", '\u{1BCA0}'),
+            ("shorthand format control", '\u{1BCA3}'),
+            ("musical format control", '\u{1D173}'),
+            ("musical format control", '\u{1D17A}'),
+        ];
+        for (class, c) in hiding {
+            for host in [format!("fs01{c}"), format!("{c}fs01"), format!("fs{c}01.example.com")] {
+                assert!(!is_presentable_host(&host), "{class} U+{:04X} in {host:?}", c as u32);
+                assert!(
+                    !LinkConsents::allow("sneaky.server.test", &host),
+                    "{class} U+{:04X}",
+                    c as u32
+                );
+            }
+        }
+        assert!(is_presentable_host("fs01"));
+        assert!(is_presentable_host("fs01.example.com"));
+    }
+
+    /// One set with the one `cmdr-about` drops before a person or a model reads a
+    /// name. A single character on its own has no neighbor to be glue for, so
+    /// `model_text` drops it exactly when it's hidden.
+    #[test]
+    fn hides_text_is_the_same_set_cmdr_about_drops() {
+        let disagree: Vec<String> = (0..=u32::from(char::MAX))
+            .filter_map(char::from_u32)
+            .filter(|c| hides_text(*c) != cmdr_about::text::model_text(&c.to_string()).is_empty())
+            .map(|c| format!("U+{:04X}", c as u32))
+            .collect();
+        assert!(disagree.is_empty(), "the two sets differ at {disagree:?}");
     }
 }

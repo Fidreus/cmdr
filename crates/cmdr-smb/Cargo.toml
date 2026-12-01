@@ -76,6 +76,9 @@ cmdr-smb = { path = ".", features = ["testing"] }
 # `InMemoryVolume` and the recording / scripted host-seam fakes this crate's
 # tests assert against.
 cmdr-fs = { path = "../cmdr-fs", features = ["testing"] }
+# The parity test in `link_consent.rs`: a referral host is refused for exactly the
+# characters `cmdr_about::text` drops before a person or a model reads a name.
+cmdr-about = { path = "../cmdr-about" }
 # The Docker-backed suites drive real concurrency, so their tests need a
 # multi-threaded runtime the lib deliberately can't build for itself. `net` and
 # `io-util` are the credit-cap proxy's (`volume/credit_cap_proxy.rs`). `test-util`

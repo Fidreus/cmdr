@@ -925,8 +925,11 @@ different host until a person allows that (share's server, target host) pair**: 
 - **A refusal is that path's alone.** smb2's `DfsTargetNotAllowed` isn't in `ends_the_session`, and `resolve_link` lets
   it through, unlike a referral that couldn't be had. `map_smb_error` makes it
   `VolumeError::LinkNeedsConsent { path, server, target }`, which `transport_fault` doesn't count, so nothing waits on
-  it either. A target name no person could read (control, bidi, or zero-width characters; `is_presentable_host`) is
-  plain `PermissionDenied` with no prompt, because it could make the prompt read as another host.
+  it either. A target name no person could read (whitespace, or a character `link_consent::hides_text` names: controls,
+  bidi marks, and every default-ignorable, tag characters and Hangul fillers included; `is_presentable_host`) is plain
+  `PermissionDenied` with no prompt, because it could make the prompt read as another host. `hides_text` is a copy of
+  `cmdr_about::text`'s `is_hidden`, kept equal by a parity test over every `char` (`cmdr-about` is a dev-dependency for
+  it): `cmdr-about` depends on no Cmdr crate, so neither has a lower crate to share one from.
 - **Only a pane asks**, and only when a person presses something. A listing's refusal renders the `linkNeedsConsent`
   error screen, whose "Review sign-in" button opens `SmbLinkConsentDialog`; Allow calls `allow_smb_link_target` and
   re-lists. It's a button, ❌ not a dialog raised by the failure: a restored tab, a refresh, and an agent's
