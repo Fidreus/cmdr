@@ -117,8 +117,9 @@ pub(crate) struct OutageVolume {
     /// The next delete of this path answers a dropped session's error after
     /// someone else reconnected it, once.
     stale_error_at_delete_of: Mutex<Option<(PathBuf, RenameDrop)>>,
-    /// Drop the session as the next stat of this path starts, once.
-    drop_at_stat_of: Mutex<Option<PathBuf>>,
+    /// Drop the session as a stat of this path starts, once, after skipping
+    /// the given number of earlier ones.
+    drop_at_stat_of: Mutex<Option<(PathBuf, usize)>>,
     /// Drop the session as the next listing of this path starts, once.
     drop_at_listing_of: Mutex<Option<PathBuf>>,
     /// Refuse every listing of this path, with the session up.
@@ -366,7 +367,14 @@ impl OutageVolume {
     /// The session drops (and the server goes away) as the next stat of `path`
     /// starts (`get_metadata`, and every probe built on it, `entry_kind` too).
     pub(crate) fn drop_at_stat_of(&self, path: &Path) {
-        *self.drop_at_stat_of.lock_ignore_poison() = Some(path.to_path_buf());
+        self.drop_at_nth_stat_of(path, 0);
+    }
+
+    /// [`drop_at_stat_of`](Self::drop_at_stat_of), at the stat of `path` that
+    /// comes after `skip` others: a probe that runs after earlier looks at the
+    /// same path (a pre-check's) is reached on its own.
+    pub(crate) fn drop_at_nth_stat_of(&self, path: &Path, skip: usize) {
+        *self.drop_at_stat_of.lock_ignore_poison() = Some((path.to_path_buf(), skip));
     }
 
     /// The session drops (and the server goes away) as the next metadata apply

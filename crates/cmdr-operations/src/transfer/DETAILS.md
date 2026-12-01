@@ -2414,11 +2414,14 @@ again:
   `through_outages`: every run re-lists and re-stamps before it deletes), and each folder's date stamp
   (`volume/folder_metadata.rs`, through `wait_after_shortfall`, since a backend reports a drop under `apply_metadata` as
   a refused class rather than an error). Both: `volume/DETAILS.md`.
+- A same-volume move's other per-item reads, all re-runnable: the destination folder's create, each item's type probes
+  (`volume/preflight.rs::entry_kind_through_outages`: the source's when no hint reached it, the destination name's, a
+  merged folder's "is the source gone?"), and each rename-merge level's listing (`volume/rename_merge.rs::volume_list`).
+  Pinned by `volume/move_same_outage_tests.rs`.
 
-**Not covered, deliberately.** Trash, the local engines, the instant ops (rename, new folder, new file), and a
-same-volume move's per-item type probes (`volume/move_same.rs`, `volume/rename_merge.rs`). Each fails on an outage as it
-always did. A volume delete has its own wait, which re-checks each entry against its walk before deleting again
-(`../delete/DETAILS.md` § "Waiting out a dropped share"), and a compress's planning walk waits per read
+**Not covered, deliberately.** Trash, the local engines, and the instant ops (rename, new folder, new file). Each fails
+on an outage as it always did. A volume delete has its own wait, which re-checks each entry against its walk before
+deleting again (`../delete/DETAILS.md` § "Waiting out a dropped share"), and a compress's planning walk waits per read
 (`../archive_edit/DETAILS.md` § "The driver, op by op", its compress bullet).
 
 **A landing the drop cut off (`interrupted_landing.rs`, `staged_write_landing_cut_off.rs`).** A rename or a delete whose

@@ -36,16 +36,16 @@ use super::super::transfer_driver::{
     ConflictDecision, ConflictDecisionInput, DriverConfig, PostLoopIntent, ResolveFut, TransferContext, TransferFut,
     TransferOutcome, build_pre_skip_set, drive_transfer_serial_async, emit_source_outcome,
 };
-use super::super::volume_outage::through_outages;
+use super::super::volume_outage::{OutageFailure, through_outages};
 use super::conflict::resolve_volume_conflict;
 use super::cut_off_rename::{moved_source_is_a_folder, name_an_item_already_moved, rename_riding_out_drops};
 use super::displaced_destination::{DisplacedDestination, displace_destination};
 use super::item_identity::is_the_same_volume_path;
 use super::listed_name::{TopLevel, on_volume, std_of, top_level};
-use super::preflight::{SourceHint, std_sources_in_tree_order, top_level_move_hints};
+use super::preflight::{SourceHint, entry_kind_through_outages, std_sources_in_tree_order, top_level_move_hints};
 use super::rename_merge::{RenameMergeCtx, rename_merge_directory};
 use super::strategy::Replaces;
-use super::transfer_error::{PathRole, PathedVolumeError, WriteFailure, map_volume_error};
+use super::transfer_error::{PathRole, PathedVolumeError, WriteFailure};
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::log_private::LogPrivate;
 use cmdr_fs::volume::{EntryKind, RenameWork, Volume, VolumeError};
@@ -367,10 +367,16 @@ pub async fn move_within_same_volume_with_progress(
     if let Some(refusal) = super::copy::destination_refusal(&*volume, &dest_app).await {
         return Err(refusal);
     }
-    volume
-        .create_directory_all(&dest_app)
-        .await
-        .map_err(|e| map_volume_error(&dest_path.display().to_string(), PathRole::Destination, e))?;
+    // Safe to run twice (a folder already there is an answer), so a dropped
+    // share is waited for like the reads around it.
+    through_outages(state, &[&volume], || async {
+        volume
+            .create_directory_all(&dest_app)
+            .await
+            .map_err(|e| PathedVolumeError::new(PathRole::Destination, &*dest_app, e))
+    })
+    .await
+    .map_err(|failure| WriteFailure::from(failure).error)?;
 
     // An item asked to move into the folder it already lives in is already where
     // it was asked to go: nothing to rename, and it reports itself done. Dropped
@@ -569,6 +575,7 @@ pub async fn move_within_same_volume_with_progress(
                     // it as the type clash it is.
                     let source_is_directory_hint = Some(
                         moved_source_is_a_folder(
+                            &state,
                             &volume,
                             (&source_app, &source_path_owned),
                             &initial_dest_app,
@@ -726,7 +733,8 @@ pub async fn move_within_same_volume_with_progress(
                     // link on some backends, and a link here moves as the link.
                     let hint = source_hints.get(&source_path).copied();
                     let source_is_dir =
-                        moved_source_is_a_folder(&volume, (&source_app, &source_path), &dest_item_app, hint).await?;
+                        moved_source_is_a_folder(&state, &volume, (&source_app, &source_path), &dest_item_app, hint)
+                            .await?;
 
                     // Operation-log: a same-volume move is a same-FS-style move, so
                     // the top-level item is the `rollback_unit` row and the subtree's
@@ -766,16 +774,17 @@ pub async fn move_within_same_volume_with_progress(
                     // rename); anything else fails the item. A LINK at the
                     // destination is a leaf like any other, ❌ never merged
                     // through: the files would land in its target.
-                    let dest_item_is_dir = match volume.entry_kind(&dest_item_app).await {
+                    let dest_item_is_dir = match entry_kind_through_outages(
+                        &state,
+                        &volume,
+                        &dest_item_app,
+                        PathRole::Destination,
+                    )
+                    .await
+                    {
                         Ok(kind) => kind == EntryKind::Directory,
-                        Err(VolumeError::NotFound(_)) => false,
-                        Err(e) => {
-                            return Err(map_volume_error(
-                                &dest_item_path.display().to_string(),
-                                PathRole::Destination,
-                                e,
-                            ));
-                        }
+                        Err(e) if matches!(e.volume_error(), VolumeError::NotFound(_)) => false,
+                        Err(e) => return Err(e.into_write_error()),
                     };
                     if source_is_dir && dest_item_is_dir {
                         let merge_ctx = RenameMergeCtx {
@@ -822,8 +831,10 @@ pub async fn move_within_same_volume_with_progress(
                         // failure as "gone" on most backends, and "we couldn't
                         // look" is no evidence (`../../DETAILS.md` §
                         // "Per-source outcomes").
-                        let source_removed =
-                            matches!(volume.get_metadata(&source_app).await, Err(VolumeError::NotFound(_)));
+                        let source_removed = matches!(
+                            entry_kind_through_outages(&state, &volume, &source_app, PathRole::Source).await,
+                            Err(e) if matches!(e.volume_error(), VolumeError::NotFound(_))
+                        );
                         landed_whole(&state, &*events, &operation_id, &source_path, source_removed);
                         // A rename moves no bytes: the item counts 1 (driver's
                         // milestone), the byte axis stays at 0.

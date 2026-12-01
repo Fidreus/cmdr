@@ -337,3 +337,60 @@ async fn a_source_gone_from_both_ends_stays_not_found() {
         "{error:?}"
     );
 }
+
+/// The share drops as the move asks what's at the folder's destination name.
+/// That look is a read, safe to run twice, so the move waits for the share,
+/// looks again, and renames.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_destination_probe_the_share_drops_under_waits_and_the_move_completes() {
+    let engine = TestOperations::new();
+    let (inner, share) = share_with_a_folder("outage-same-move-dest-probe").await;
+    // The first look is the driver's pre-check (already waited); the second is
+    // the item's own probe.
+    share.drop_at_nth_stat_of(Path::new("/dest/photos"), 1);
+    let state = outage_state(&engine, Duration::from_secs(30));
+    reachable_once_waited_for(&state, &share);
+
+    move_photos(&engine, "outage-same-move-dest-probe", &state, &share)
+        .await
+        .expect("a probe the share dropped under runs again once it's back");
+
+    assert!(
+        share.reconnect_attempts() >= 1,
+        "the share really dropped under the probe"
+    );
+    assert!(!inner.exists(app_path!("/batch/photos")).await, "the source moved away");
+    assert!(
+        inner.exists(app_path!("/dest/photos/p0.jpg")).await,
+        "and arrived whole"
+    );
+}
+
+/// The share drops as a folder merge lists the source level it's about to
+/// move child by child: the merge waits, lists it again, and finishes.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_merge_level_listing_the_share_drops_under_waits_and_the_merge_completes() {
+    let engine = TestOperations::new();
+    let (inner, share) = share_with_a_folder("outage-same-move-merge-listing").await;
+    inner.create_directory(app_path!("/dest/photos")).await.unwrap();
+    share.drop_at_listing_of(Path::new("/batch/photos"));
+    let state = outage_state(&engine, Duration::from_secs(30));
+    reachable_once_waited_for(&state, &share);
+
+    move_photos(&engine, "outage-same-move-merge-listing", &state, &share)
+        .await
+        .expect("a level listing the share dropped under runs again once it's back");
+
+    assert!(
+        share.reconnect_attempts() >= 1,
+        "the share really dropped under the listing"
+    );
+    assert!(
+        inner.exists(app_path!("/dest/photos/p0.jpg")).await,
+        "the child arrived"
+    );
+    assert!(
+        !inner.exists(app_path!("/batch/photos")).await,
+        "and the emptied source folder went"
+    );
+}
