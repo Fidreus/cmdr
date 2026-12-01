@@ -146,7 +146,8 @@ pub(super) fn pacing_after(control: &WakeControl, pacing: Pacing, now: u64) -> P
         // on anything).
         WakeControl::WakeFinished(WakeCompletion::Cancelled | WakeCompletion::FollowUp)
         | WakeControl::ForceWake(_)
-        | WakeControl::SweepRejected { .. } => pacing,
+        | WakeControl::SweepRejected { .. }
+        | WakeControl::WakeUnreported => pacing,
     };
     Pacing { not_before, ..streaks }
 }
@@ -180,6 +181,8 @@ fn wait_after(control: &WakeControl, pacing: Pacing) -> ControlWait {
         // lifts the one a wake left: clearing here would let a rejection the user clicked
         // through pull an unrelated wake in ahead of its turn.
         WakeControl::WakeFinished(WakeCompletion::FollowUp) => ControlWait::Keep,
+        // The rows coming back say nothing about pacing; the `WakeFinished` right behind it does.
+        WakeControl::WakeUnreported => ControlWait::Keep,
         // ❌ Never `WakeFinished(_)` with a wildcard: a completion added later would silently
         // inherit the ordinary spacing, which is the whole thing this file exists to prevent.
         WakeControl::SettingsChanged

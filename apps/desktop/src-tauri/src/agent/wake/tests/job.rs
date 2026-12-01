@@ -697,6 +697,46 @@ async fn a_noop_wake_leaves_no_thread_but_keeps_what_it_spent() {
     assert_eq!(kept, 1, "what the quiet wake spent moved onto the reserved thread");
 }
 
+/// ⚠️ **A wake whose first call fails leaves nothing behind and loses nothing** (#1090). It
+/// used to keep an empty thread in the session list (up to 96 a day while a provider kept
+/// failing) and throw away the digest it was about to report. Now the empty thread goes, and the
+/// rows wait in the inbox for the next try, still due.
+#[tokio::test]
+async fn a_wake_that_fails_before_any_answer_leaves_no_thread_and_keeps_its_rows() {
+    let conn = migrated_conn();
+    let mut inbox = Inbox::default();
+    inbox.admit(
+        arrivals("/Users/someone/Downloads", 4, 100),
+        FolderImportance::Scored(0.9),
+        DEFAULT_HOT_DELAY,
+        1_000,
+    );
+    let waiting = inbox.rows().to_vec();
+    let due_at = inbox.next_deadline().expect("something waits");
+
+    let (sink, _events) = tokio::sync::mpsc::unbounded_channel();
+    let env = envelope(due_at as i64);
+    // An empty script: the first call fails, as a provider refusing every request does.
+    let failing = |_: i64| -> Box<dyn AgentLlm> { Box::new(FakeAgentLlm::script(Vec::new())) };
+
+    let outcome = run_wake(
+        &failing,
+        &no_tools,
+        &conn,
+        &mut inbox,
+        params(WakeReadiness::Ready, due_at as i64, &env),
+        &sink,
+        &CancellationToken::new(),
+    )
+    .await;
+
+    assert!(matches!(outcome, WakeOutcome::Unreported), "got {outcome:?}");
+    assert_eq!(visible_threads(&conn), 0, "no empty thread in the session list");
+    assert_eq!(inbox.rows(), waiting.as_slice(), "the rows wait for the next try");
+    assert!(inbox.due_at(due_at), "and are still due");
+    assert_eq!(load(&conn).expect("load").rows(), waiting.as_slice(), "on disk too");
+}
+
 /// ⚠️ **There is one `agent_tool_declarations()`, so the RAIL sees this tool too**, and there it must
 /// be completely inert. A user's own thread that somehow calls `nothing_to_suggest` keeps its
 /// thread, its messages, and its place in the session list: only a wake wraps its dispatcher

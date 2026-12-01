@@ -119,6 +119,10 @@ pub enum WakeControl {
     /// which a provider's answer reaches the scheduler, so a new outcome that forgets to carry
     /// itself here reads as an ordinary finish and the backoff never happens.
     WakeFinished(WakeCompletion),
+    /// The running wake failed before writing anything and its empty thread is gone: put the rows
+    /// it drained back in the inbox. Always sent BEFORE that wake's `WakeFinished`, on this same
+    /// ordered channel, so the next prepare sees them.
+    WakeUnreported,
     /// Act on the inbox NOW, ignoring the timer and the proactive toggle, and on the one
     /// folder the request names if it names one.
     ///

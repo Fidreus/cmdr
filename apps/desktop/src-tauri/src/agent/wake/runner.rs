@@ -297,6 +297,20 @@ async fn run(app: AppHandle, slot: ResolvedSlot, turn: &BackgroundTurn) -> WakeC
                 log::warn!(target: LOG_TARGET, "the background turn ended without an answer: {kind:?}");
             }
             record_outcome(turn.token("failed"), tier, folders, proposals);
+            // A wake that failed before writing anything leaves no empty thread behind, and its
+            // digest goes back to the inbox for the next try (`job::restore_unreported` is the
+            // same pair on one thread). Sent before `WakeFinished`, on the same channel, so the
+            // rows are back before the loop may prepare again.
+            if matches!(turn, BackgroundTurn::Wake(_)) {
+                match runtime.discard_unreported_wake(conversation_id).await {
+                    Ok(true) => {
+                        emit_turn_event(conversation_id, Some(run_id), AskCmdrStreamEvent::Discarded);
+                        send_control(WakeControl::WakeUnreported);
+                    }
+                    Ok(false) => {}
+                    Err(e) => log::warn!(target: LOG_TARGET, "a failed wake's empty thread stayed behind: {e}"),
+                }
+            }
             completion_for_failure(kind, turn.unanswered())
         }
         Err(e) => {

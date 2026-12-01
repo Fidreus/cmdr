@@ -711,6 +711,23 @@ process that dies mid-turn loses that digest rather than re-delivering it on res
 Re-delivery would mean the user hears about the same activity twice, and the folder is still
 there to be looked at again.
 
+## A wake that fails before writing anything leaves no thread and loses nothing
+
+A wake whose first model call fails (a dead key, a timeout) wrote nothing: the user row persists only on the first
+`End` (`../chat/DETAILS.md`). It used to leave a titled empty thread in the session list, up to 96 a day while a
+provider kept failing, and throw away the digest it had drained (#1090). Now, on `TurnResult::Failed` for a WAKE, the
+turn thread calls `ChatRuntime::discard_unreported_wake` (under the single-flight guard, like the quiet delete), which
+deletes the thread only if it holds no row at all (`store::discard_conversation_if_empty`). If it did, it emits
+`Discarded` and sends `WakeControl::WakeUnreported` BEFORE `WakeFinished`, on the same ordered channel. The writer put
+`PreparedWake::waiting` (the rows as they waited, deadlines included) aside when it spawned the turn, and on
+`WakeUnreported` merges them back with `Inbox::restore` (the admit rules: counts add, the earlier deadline wins) and
+writes the table. When the next try comes is the pacing's call (`schedule.rs`), never the restored deadline's.
+
+⚠️ **Only an EMPTY thread.** A turn that got partway wrote rows the user can read and may have staged proposals from
+this digest; re-reporting it would tell the user twice. A cancel keeps its thread too: the user stopped it.
+`run_wake` (the single-thread test driver) does the same pair through `job::restore_unreported`;
+`a_wake_that_fails_before_any_answer_leaves_no_thread_and_keeps_its_rows` pins it.
+
 ## A wake that finds nothing leaves no thread
 
 The agent is allowed to look and decide none of it is worth a person's attention, and when it does

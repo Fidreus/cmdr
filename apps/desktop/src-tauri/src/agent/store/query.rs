@@ -266,6 +266,23 @@ pub fn discard_conversation_keeping_cost(conn: &Connection, id: i64) -> Result<(
     Ok(())
 }
 
+/// Delete a conversation only if it holds no messages at all, answering whether it did. What a
+/// wake whose first call failed leaves behind: a titled thread nobody wrote in. A thread with
+/// even one row (a turn that got partway) stays, since that is work the user can read. Any cost
+/// still folds onto the reserved row, as [`discard_conversation_keeping_cost`] does.
+pub fn discard_conversation_if_empty(conn: &Connection, id: i64) -> Result<bool, AgentStoreError> {
+    let messages: i64 = conn.query_row(
+        "SELECT COUNT(*) FROM messages WHERE conversation_id = ?1",
+        rusqlite::params![id],
+        |row| row.get(0),
+    )?;
+    if messages > 0 {
+        return Ok(false);
+    }
+    discard_conversation_keeping_cost(conn, id)?;
+    Ok(true)
+}
+
 /// Rename a conversation. Does not touch `updated_at` (that tracks message activity, not
 /// a metadata edit, so a rename doesn't reorder the thread list).
 pub fn rename_conversation(conn: &Connection, id: i64, title: &str) -> Result<(), AgentStoreError> {

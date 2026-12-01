@@ -29,7 +29,7 @@ use super::schedule;
 use super::settings::{self, WakeSettings};
 use super::snapshot::readiness_snapshot;
 use super::spend;
-use super::{Inbox, InboxSummary, PrepareOutcome, PrepareParams, persist, prepare_wake};
+use super::{Inbox, InboxRow, InboxSummary, PrepareOutcome, PrepareParams, persist, prepare_wake};
 use crate::agent::chat::budget;
 use crate::agent::chat::runtime::day_for;
 use crate::agent::chat::session::{
@@ -83,6 +83,7 @@ fn run(app: AppHandle, db_path: PathBuf, data_dir: PathBuf, receiver: Receiver<W
         importance: ImportanceCache::new(data_dir),
         settings: settings::load(&app),
         wake_in_flight: false,
+        in_flight_rows: None,
         pacing: schedule::Pacing::default(),
         forced: None,
         follow_ups: FollowUpQueue::default(),
@@ -150,6 +151,9 @@ struct WakeLoop {
     settings: WakeSettings,
     /// Whether a wake thread is running right now. See [`WakeLoop::try_wake`].
     wake_in_flight: bool,
+    /// The rows the running wake drained, as they waited, until it finishes: put back on
+    /// [`WakeControl::WakeUnreported`], dropped on `WakeFinished`.
+    in_flight_rows: Option<Vec<InboxRow>>,
     /// When a wake may next be attempted, however overdue the inbox looks (`not_before`), and the
     /// busy streak the busy backoff doubles by. See `schedule.rs`.
     pacing: schedule::Pacing,
@@ -246,7 +250,11 @@ impl WakeLoop {
             WakeControl::ReadinessChanged => self.purge_inbox_if_ask_cmdr_off(),
             // Only the pacing moves: the slot is resolved fresh at the next wake anyway.
             WakeControl::ProviderChanged => {}
-            WakeControl::WakeFinished(_) => self.wake_in_flight = false,
+            WakeControl::WakeFinished(_) => {
+                self.wake_in_flight = false;
+                self.in_flight_rows = None;
+            }
+            WakeControl::WakeUnreported => self.restore_unreported(),
             WakeControl::ForceWake(request) => self.forced = Some(request),
             WakeControl::SweepRejected { set_id } => self.note_rejection(set_id),
         }
@@ -392,6 +400,7 @@ impl WakeLoop {
         match outcome {
             PrepareOutcome::Ready(prepared) => {
                 self.wake_in_flight = true;
+                self.in_flight_rows = Some(prepared.waiting.clone());
                 runner::spawn(
                     self.app.clone(),
                     slot.into_resolved(prepared.conversation_id),
@@ -405,6 +414,24 @@ impl WakeLoop {
             PrepareOutcome::NothingDue => runner::record_outcome("nothing_due", None, self.inbox.len(), 0),
             PrepareOutcome::Unavailable => runner::record_outcome("unavailable", None, self.inbox.len(), 0),
         }
+    }
+
+    /// Put back what the running wake drained: its turn failed before writing anything, and the
+    /// turn thread already deleted the empty thread. Merged into whatever arrived meanwhile
+    /// (`Inbox::restore`), so the next try reports all of it.
+    fn restore_unreported(&mut self) {
+        let Some(rows) = self.in_flight_rows.take() else {
+            return;
+        };
+        let Some(mut inbox) = self.load_inbox("restore") else {
+            return;
+        };
+        inbox.restore(rows);
+        if let Err(e) = persist::save_all(&self.conn, &inbox) {
+            log::warn!(target: LOG_TARGET, "a failed wake's rows didn't go back in the inbox: {e}");
+            return;
+        }
+        self.inbox = InboxSummary::of(&inbox);
     }
 
     /// Report the daily ceiling ONCE per day, the first time it refuses a wake.

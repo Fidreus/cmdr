@@ -709,3 +709,42 @@ fn a_closable_gap_or_a_flipped_switch_keeps_the_backlog() {
         assert_eq!(inbox.len(), 1, "{readiness:?} keeps the row");
     }
 }
+
+/// What a failed wake puts back merges into what arrived for the same folder-window while it
+/// ran, by the admit rules: the counts add up and the earlier deadline wins, so the next try
+/// reports everything and is due as soon as the restored row was.
+#[test]
+fn restored_rows_merge_into_what_arrived_meanwhile() {
+    let mut drained = Inbox::default();
+    drained.admit(
+        arrivals("/Users/someone/Downloads", 3, 100),
+        IMPORTANT,
+        DEFAULT_HOT_DELAY,
+        1_000,
+    );
+    drained.admit(
+        arrivals("/Users/someone/Desktop", 1, 100),
+        IMPORTANT,
+        DEFAULT_HOT_DELAY,
+        1_000,
+    );
+    let waiting = drained.rows().to_vec();
+
+    let mut inbox = Inbox::default();
+    inbox.admit(
+        arrivals("/Users/someone/Downloads", 2, 100),
+        IMPORTANT,
+        DEFAULT_HOT_DELAY,
+        5_000,
+    );
+    inbox.restore(waiting);
+
+    assert_eq!(inbox.len(), 2);
+    let downloads = inbox
+        .rows()
+        .iter()
+        .find(|row| row.bundle.folder == "/Users/someone/Downloads")
+        .expect("the merged row");
+    assert_eq!(downloads.bundle.counters.created, 5);
+    assert_eq!(downloads.deliver_by, Some(1_000 + DEFAULT_HOT_DELAY.as_secs()));
+}
