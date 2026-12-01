@@ -8,3 +8,11 @@
 pub fn rar_headers(data: &[u8]) {
     crate::read::fuzz_rar_headers(data);
 }
+
+/// Makes RAR key derivation cheap for the rest of the process, so a target that
+/// passes a password fuzzes header decryption at a useful rate: real keys,
+/// memoized across operations, and a RAR 5 cost past 2^15 refused `TooLarge`.
+/// What a derivation answers doesn't change. `read/rar/fuzz_kdf.rs`.
+pub fn cheap_rar_kdf() {
+    crate::read::enable_fuzz_rar_kdf();
+}

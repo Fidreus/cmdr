@@ -27,6 +27,8 @@ mod checksum;
 mod crypto;
 mod decode;
 mod entry;
+#[cfg(feature = "fuzzing")]
+pub(crate) mod fuzz_kdf;
 mod packed;
 mod read;
 mod read_ahead;

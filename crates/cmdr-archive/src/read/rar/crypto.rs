@@ -61,6 +61,7 @@ const SHA256_H0: [u32; 8] = [
 const SHA1_H0: [u32; 5] = [0x6745_2301, 0xefcd_ab89, 0x98ba_dcfe, 0x1032_5476, 0xc3d2_e1f0];
 
 /// What RAR 5's key chain gives for one `(salt, lg2_count)`.
+#[cfg_attr(feature = "fuzzing", derive(Clone))]
 pub(super) struct Rar5Keys {
     /// The AES-256 key.
     pub key: Zeroizing<[u8; 32]>,
@@ -71,6 +72,7 @@ pub(super) struct Rar5Keys {
 }
 
 /// RAR 4's AES-128 key and CBC start value for one salt.
+#[cfg_attr(feature = "fuzzing", derive(Clone))]
 pub(super) struct Rar4Key {
     pub key: Zeroizing<[u8; 16]>,
     pub iv: [u8; 16],
@@ -241,7 +243,7 @@ impl zeroize::Zeroize for Rar5Chain {
 /// RAR 5's key chain for `password` over `salt` (at most 51 bytes; RAR's are
 /// 16), `2^lg2_count` iterations (see the module docs). `Err` with an
 /// interrupted I/O error when `cancelled` says the consumer left.
-fn rar5_keys(
+pub(super) fn rar5_keys(
     password: &str,
     salt: &[u8],
     lg2_count: u8,
@@ -436,7 +438,7 @@ fn rar4_password(password: &str) -> Zeroizing<Vec<u8>> {
 }
 
 /// RAR 4's AES-128 key and IV for `password` over `salt` (see the module docs).
-fn rar4_key(password: &str, salt: &[u8; 8], cancelled: &dyn Fn() -> bool) -> Result<Rar4Key, ArchiveError> {
+pub(super) fn rar4_key(password: &str, salt: &[u8; 8], cancelled: &dyn Fn() -> bool) -> Result<Rar4Key, ArchiveError> {
     let mut raw = rar4_password(password);
     raw.extend_from_slice(salt);
     let mut sha = Sha1Stream::new();
@@ -521,7 +523,7 @@ impl<'a> KeyRing<'a> {
             Some(at) => at,
             None => {
                 self.room()?;
-                let keys = rar5_keys(self.password, salt, lg2_count, self.cancelled)?;
+                let keys = derive_rar5(self.password, salt, lg2_count, self.cancelled)?;
                 self.rar5.push(((*salt, lg2_count), keys));
                 self.rar5.len() - 1
             }
@@ -535,7 +537,7 @@ impl<'a> KeyRing<'a> {
             Some(at) => at,
             None => {
                 self.room()?;
-                let key = rar4_key(self.password, salt, self.cancelled)?;
+                let key = derive_rar4(self.password, salt, self.cancelled)?;
                 self.rar4.push((*salt, key));
                 self.rar4.len() - 1
             }
@@ -544,11 +546,38 @@ impl<'a> KeyRing<'a> {
     }
 }
 
+/// RAR 5's keys, through the fuzz-only memo while a fuzz target has it on.
+fn derive_rar5(
+    password: &str,
+    salt: &[u8; 16],
+    lg2_count: u8,
+    cancelled: &dyn Fn() -> bool,
+) -> Result<Rar5Keys, ArchiveError> {
+    #[cfg(feature = "fuzzing")]
+    if let Some(keys) = super::fuzz_kdf::rar5(password, salt, lg2_count, cancelled) {
+        return keys;
+    }
+    rar5_keys(password, salt, lg2_count, cancelled)
+}
+
+/// RAR 4's key, through the fuzz-only memo while a fuzz target has it on.
+fn derive_rar4(password: &str, salt: &[u8; 8], cancelled: &dyn Fn() -> bool) -> Result<Rar4Key, ArchiveError> {
+    #[cfg(feature = "fuzzing")]
+    if let Some(key) = super::fuzz_kdf::rar4(password, salt, cancelled) {
+        return key;
+    }
+    rar4_key(password, salt, cancelled)
+}
+
 /// Refuses a RAR 5 KDF exponent over the cap, before anything derives.
 pub(super) fn check_rar5_cost(lg2_count: u8) -> Result<(), ArchiveError> {
-    if lg2_count > RAR_KDF_MAX_LG2_COUNT {
+    #[cfg(feature = "fuzzing")]
+    let cap = super::fuzz_kdf::max_lg2_count(RAR_KDF_MAX_LG2_COUNT);
+    #[cfg(not(feature = "fuzzing"))]
+    let cap = RAR_KDF_MAX_LG2_COUNT;
+    if lg2_count > cap {
         return Err(ArchiveError::TooLarge(format!(
-            "a RAR key derivation past the 2^{RAR_KDF_MAX_LG2_COUNT}-iteration cap"
+            "a RAR key derivation past the 2^{cap}-iteration cap"
         )));
     }
     Ok(())

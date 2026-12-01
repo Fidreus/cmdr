@@ -3,7 +3,9 @@
 //! compressed file under every codec), the synthetic-tree walk,
 //! and a bounded read of the first few files (every decoder, RAR's compcol ones
 //! included, which the compressed and solid RAR seeds reach). Checks the index-level Zip Slip
-//! guarantee on every node the tree lists.
+//! guarantee on every node the tree lists. A RAR whose selector carries
+//! [`PASSWORD_BIT`] parses and reads with a password, through the crate's cheap
+//! fuzz KDF (`cmdr_archive::fuzzing::cheap_rar_kdf`).
 #![no_main]
 
 use std::sync::Arc;
@@ -47,11 +49,22 @@ const COMPRESSED_NAMES: [&str; 7] = [
     "fuzzed.bin.Z",
 ];
 
-libfuzzer_sys::fuzz_target!(|data: &[u8]| {
+/// The selector's high bit hands a RAR [`PASSWORD`], so header decryption, the
+/// KDF caps, and the wrong-password blame path get fuzzed; the low seven bits
+/// pick the format. Every committed seed before this bit had its high bit clear,
+/// so none of them moved. Other formats ignore the bit: 7z's KDF (2^19 SHA-256
+/// rounds) would cost each input tens of milliseconds.
+const PASSWORD_BIT: u8 = 0x80;
+/// The password every `cmdr*` RAR fixture is encrypted with.
+const PASSWORD: &str = "test_password_1";
+
+libfuzzer_sys::fuzz_target!(
+    init: cmdr_archive::fuzzing::cheap_rar_kdf(),
+    |data: &[u8]| {
     let Some((&selector, archive)) = data.split_first() else {
         return;
     };
-    let choice = usize::from(selector) % (FORMATS.len() + COMPRESSED_NAMES.len());
+    let choice = usize::from(selector & !PASSWORD_BIT) % (FORMATS.len() + COMPRESSED_NAMES.len());
     let (format, name) = match FORMATS.get(choice) {
         Some(format) => (*format, "fuzzed.archive"),
         None => {
@@ -59,6 +72,7 @@ libfuzzer_sys::fuzz_target!(|data: &[u8]| {
             (format_for_name(name).expect("a compressed suffix"), name)
         }
     };
+    let password = (selector & PASSWORD_BIT != 0 && format == ArchiveFormat::Rar).then_some(PASSWORD);
     let source: Arc<dyn ArchiveByteSource> = Arc::new(BytesSource::new(archive.to_vec()));
     let runtime = tokio::runtime::Builder::new_current_thread()
         .build()
@@ -66,7 +80,7 @@ libfuzzer_sys::fuzz_target!(|data: &[u8]| {
     // The parse reads through the source synchronously, but the tar and 7z stores
     // hand decoding to `spawn_blocking`, so everything runs inside the runtime.
     runtime.block_on(async {
-        let Ok(index) = ArchiveIndex::parse_named(Arc::clone(&source), format, None, name, None) else {
+        let Ok(index) = ArchiveIndex::parse_named(Arc::clone(&source), format, password, name, None) else {
             return;
         };
         let mut files = Vec::new();
@@ -92,7 +106,7 @@ libfuzzer_sys::fuzz_target!(|data: &[u8]| {
             }
         }
         for path in files.into_iter().take(FILES_READ) {
-            let Ok(mut reader) = index.open_read(&path, Arc::clone(&source), None, runtime.handle()) else {
+            let Ok(mut reader) = index.open_read(&path, Arc::clone(&source), password, runtime.handle()) else {
                 continue;
             };
             while reader.bytes_read() < BYTES_PER_FILE {
@@ -103,4 +117,5 @@ libfuzzer_sys::fuzz_target!(|data: &[u8]| {
             }
         }
     });
-});
+    }
+);

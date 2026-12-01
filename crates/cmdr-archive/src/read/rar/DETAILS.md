@@ -357,7 +357,9 @@ and the fixtures, verified 2026-11-29).
 - Decoders: the RAR 5 window and RAR 3's buffered input (§ "Decoding"), and an entry of unknown size's output
   (`format::rar_unknown_size_limit`, § "What reads today").
 - Key derivation: `format::RAR_KDF_MAX_LG2_COUNT` (2^24 iterations) and `format::RAR_KDF_MAX_DERIVATIONS` (64 distinct
-  keys per operation, plus one per later part of a header-encrypted set), each `TooLarge` before deriving.
+  keys per operation, plus one per later part of a header-encrypted set), each `TooLarge` before deriving. The
+  `archive_index` fuzz target lowers the first to 2^15 and memoizes keys across inputs through `fuzz_kdf.rs` (`fuzzing`
+  feature, off until a target calls `crate::fuzzing::cheap_rar_kdf`, so this crate's tests derive the production way).
 - Parts: `volumes::MAX_VOLUMES` (10,000) per set, `TooLarge` before opening the one past it.
 
 ## Fixtures

@@ -74,9 +74,12 @@ mod sequential_producers_test;
 mod zip_codec_test;
 
 pub(crate) use cab_header::starts_a_cab_header;
-// The RAR header fuzzing body, for the crate-root `fuzzing` seam.
+// The RAR header fuzzing body and the cheap KDF's switch, for the crate-root
+// `fuzzing` seam.
 #[cfg(feature = "fuzzing")]
 pub(crate) use rar::fuzz_headers as fuzz_rar_headers;
+#[cfg(feature = "fuzzing")]
+pub(crate) use rar::fuzz_kdf::enable as enable_fuzz_rar_kdf;
 
 // The RAR 5 test writer, for the volume layer's RAR tests.
 #[cfg(any(test, feature = "testing"))]
