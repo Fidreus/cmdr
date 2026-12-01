@@ -1209,6 +1209,18 @@
   "@errors.write.sourceNotFound.suggestion": {
     "sourceHash": "1a6cd17"
   },
+  "errors.write.sourceAlreadyAtDestination.title": "已經移動過了",
+  "@errors.write.sourceAlreadyAtDestination.title": {
+    "sourceHash": "4c7fd36"
+  },
+  "errors.write.sourceAlreadyAtDestination.message": "「{name}」已經不在原來的資料夾裡了，而「{destination}」已經存在。之前的一次移動很可能已經完成，只是 Cmdr 當時沒能確認。",
+  "@errors.write.sourceAlreadyAtDestination.message": {
+    "sourceHash": "b5e6455"
+  },
+  "errors.write.sourceAlreadyAtDestination.suggestion": "開啟目標位置看一下，確認那裡的內容符合你的預期。這次 Cmdr 什麼都沒有改動。",
+  "@errors.write.sourceAlreadyAtDestination.suggestion": {
+    "sourceHash": "17409e6"
+  },
   "errors.write.destinationNotFound.title": "找不到目標資料夾",
   "@errors.write.destinationNotFound.title": {
     "sourceHash": "ae77ee8"

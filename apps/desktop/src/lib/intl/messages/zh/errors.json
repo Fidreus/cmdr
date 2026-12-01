@@ -1208,6 +1208,18 @@
   "@errors.write.sourceNotFound.suggestion": {
     "sourceHash": "1a6cd17"
   },
+  "errors.write.sourceAlreadyAtDestination.title": "已经移动过了",
+  "@errors.write.sourceAlreadyAtDestination.title": {
+    "sourceHash": "4c7fd36"
+  },
+  "errors.write.sourceAlreadyAtDestination.message": "“{name}”已经不在原来的文件夹里了，而“{destination}”已经存在。之前的一次移动很可能已经完成，只是 Cmdr 当时没能确认。",
+  "@errors.write.sourceAlreadyAtDestination.message": {
+    "sourceHash": "b5e6455"
+  },
+  "errors.write.sourceAlreadyAtDestination.suggestion": "打开目标位置看一下，确认那里的内容符合你的预期。这次 Cmdr 什么都没改动。",
+  "@errors.write.sourceAlreadyAtDestination.suggestion": {
+    "sourceHash": "17409e6"
+  },
   "errors.write.destinationNotFound.title": "找不到目标文件夹",
   "@errors.write.destinationNotFound.title": {
     "sourceHash": "ae77ee8"

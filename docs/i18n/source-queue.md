@@ -289,9 +289,6 @@ Process feedback (a translator's homemade scripts and workarounds) goes under it
 - Same keys: "the name a Linux file manager shows" is the on-disk xdg-user-dirs name, which can differ from Nautilus's
   labels (sv `Filmer` vs `Video`) or be dated (vi `Ảnh động`, zh-Hant `模本`); name xdg-user-dirs in the description.
   (all)
-- `viewer.error.permissionDenied.phone` says Android "keeps" the file, while its sibling
-  `errors.listing.phoneRefused.explanation` says "reserves" for the same refusal; every locale followed the sibling.
-  Align the English on "reserves". (all)
 
 ## Process feedback
 
@@ -600,3 +597,6 @@ the entries (`docs/guides/multi-agent-refactors.md` § Fan-out sweeps).
   sources.debian.org into the scratchpad (gitlab.freedesktop.org serves a bot check, and a URL holding `git` trips the
   worktree guard). Add it to `i18n:pile-fetch`. A one-off `node -e` wrote the 13 `apply-terms` patch files. (all, Linux
   Videos/Templates batch)
+- Again 13 Write calls plus 13 chained `i18n:apply` calls (a heredoc batch was refused by the worktree guard, and
+  `--lang a,b` is refused); `check-locale` did take all 14 tags in one call. The es-419 fork's values file had to sit in
+  the `es` run dir, since the brief makes none for overlays. (all, `sourceAlreadyAtDestination` batch)

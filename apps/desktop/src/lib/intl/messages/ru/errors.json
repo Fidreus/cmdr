@@ -1209,6 +1209,18 @@
   "@errors.write.sourceNotFound.suggestion": {
     "sourceHash": "1a6cd17"
   },
+  "errors.write.sourceAlreadyAtDestination.title": "Уже перемещено",
+  "@errors.write.sourceAlreadyAtDestination.title": {
+    "sourceHash": "4c7fd36"
+  },
+  "errors.write.sourceAlreadyAtDestination.message": "Объекта «{name}» больше нет в прежней папке, а «{destination}» уже существует. Скорее всего, предыдущее перемещение завершилось, хотя тогда Cmdr не удалось это подтвердить.",
+  "@errors.write.sourceAlreadyAtDestination.message": {
+    "sourceHash": "b5e6455"
+  },
+  "errors.write.sourceAlreadyAtDestination.suggestion": "Откройте место назначения и убедитесь, что там именно то, что вы ожидаете. В этот раз Cmdr ничего не изменил.",
+  "@errors.write.sourceAlreadyAtDestination.suggestion": {
+    "sourceHash": "17409e6"
+  },
   "errors.write.destinationNotFound.title": "Не удалось найти целевую папку",
   "@errors.write.destinationNotFound.title": {
     "sourceHash": "ae77ee8"

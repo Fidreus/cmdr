@@ -355,6 +355,10 @@
   "@errors.write.sourceNotFound.message.trash": {
     "sourceHash": "b9a26b1"
   },
+  "errors.write.sourceAlreadyAtDestination.suggestion": "Abre el destino para comprobar que lo que hay ahí es lo que esperas. Esta vez Cmdr no cambió nada.",
+  "@errors.write.sourceAlreadyAtDestination.suggestion": {
+    "sourceHash": "a8ebf3d"
+  },
   "errors.write.noLongerConnected.message": "El teléfono o servidor que contiene estos archivos ya no está conectado, así que no cambió nada.",
   "@errors.write.noLongerConnected.message": {
     "sourceHash": "61e1555"

@@ -1209,6 +1209,18 @@
   "@errors.write.sourceNotFound.suggestion": {
     "sourceHash": "1a6cd17"
   },
+  "errors.write.sourceAlreadyAtDestination.title": "Déjà déplacé",
+  "@errors.write.sourceAlreadyAtDestination.title": {
+    "sourceHash": "4c7fd36"
+  },
+  "errors.write.sourceAlreadyAtDestination.message": "« {name} » n’est plus dans son ancien dossier et « {destination} » existe déjà. Un déplacement précédent s’est très probablement terminé, même si Cmdr n’a pas pu le confirmer sur le moment.",
+  "@errors.write.sourceAlreadyAtDestination.message": {
+    "sourceHash": "b5e6455"
+  },
+  "errors.write.sourceAlreadyAtDestination.suggestion": "Ouvrez la destination pour vérifier que vous y trouvez bien ce que vous attendez. Cmdr n’a rien modifié cette fois-ci.",
+  "@errors.write.sourceAlreadyAtDestination.suggestion": {
+    "sourceHash": "17409e6"
+  },
   "errors.write.destinationNotFound.title": "Dossier de destination introuvable",
   "@errors.write.destinationNotFound.title": {
     "sourceHash": "ae77ee8"

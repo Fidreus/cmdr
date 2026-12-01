@@ -1209,6 +1209,18 @@
   "@errors.write.sourceNotFound.suggestion": {
     "sourceHash": "1a6cd17"
   },
+  "errors.write.sourceAlreadyAtDestination.title": "Al verplaatst",
+  "@errors.write.sourceAlreadyAtDestination.title": {
+    "sourceHash": "4c7fd36"
+  },
+  "errors.write.sourceAlreadyAtDestination.message": "‘{name}’ staat niet meer in de oude map en ‘{destination}’ bestaat al. Waarschijnlijk is het eerdere verplaatsen voltooid, ook al kon Cmdr dat toen niet bevestigen.",
+  "@errors.write.sourceAlreadyAtDestination.message": {
+    "sourceHash": "b5e6455"
+  },
+  "errors.write.sourceAlreadyAtDestination.suggestion": "Open de bestemming en controleer of daar staat wat je verwacht. Cmdr heeft deze keer niets veranderd.",
+  "@errors.write.sourceAlreadyAtDestination.suggestion": {
+    "sourceHash": "17409e6"
+  },
   "errors.write.destinationNotFound.title": "Kon de doelmap niet vinden",
   "@errors.write.destinationNotFound.title": {
     "sourceHash": "ae77ee8"

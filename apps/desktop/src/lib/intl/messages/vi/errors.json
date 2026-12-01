@@ -1209,6 +1209,18 @@
   "@errors.write.sourceNotFound.suggestion": {
     "sourceHash": "1a6cd17"
   },
+  "errors.write.sourceAlreadyAtDestination.title": "Đã di chuyển rồi",
+  "@errors.write.sourceAlreadyAtDestination.title": {
+    "sourceHash": "4c7fd36"
+  },
+  "errors.write.sourceAlreadyAtDestination.message": "“{name}” không còn ở thư mục cũ nữa và “{destination}” đã có sẵn. Nhiều khả năng một lần di chuyển trước đó đã hoàn tất, dù lúc ấy Cmdr chưa xác nhận được.",
+  "@errors.write.sourceAlreadyAtDestination.message": {
+    "sourceHash": "b5e6455"
+  },
+  "errors.write.sourceAlreadyAtDestination.suggestion": "Hãy mở đích để kiểm tra xem có đúng như bạn mong đợi không. Lần này Cmdr không thay đổi gì cả.",
+  "@errors.write.sourceAlreadyAtDestination.suggestion": {
+    "sourceHash": "17409e6"
+  },
   "errors.write.destinationNotFound.title": "Không tìm thấy thư mục đích",
   "@errors.write.destinationNotFound.title": {
     "sourceHash": "ae77ee8"

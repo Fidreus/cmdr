@@ -1209,6 +1209,18 @@
   "@errors.write.sourceNotFound.suggestion": {
     "sourceHash": "1a6cd17"
   },
+  "errors.write.sourceAlreadyAtDestination.title": "Már áthelyezve",
+  "@errors.write.sourceAlreadyAtDestination.title": {
+    "sourceHash": "4c7fd36"
+  },
+  "errors.write.sourceAlreadyAtDestination.message": "„{name}” már nincs a régi mappájában, „{destination}” pedig már létezik. Egy korábbi áthelyezés valószínűleg befejeződött, csak a Cmdr akkor nem tudta ellenőrizni.",
+  "@errors.write.sourceAlreadyAtDestination.message": {
+    "sourceHash": "b5e6455"
+  },
+  "errors.write.sourceAlreadyAtDestination.suggestion": "Nyisd meg a célhelyet, és nézd meg, hogy az van-e ott, amire számítasz. A Cmdr ezúttal semmit nem módosított.",
+  "@errors.write.sourceAlreadyAtDestination.suggestion": {
+    "sourceHash": "17409e6"
+  },
   "errors.write.destinationNotFound.title": "Nem sikerült megtalálni a célmappát",
   "@errors.write.destinationNotFound.title": {
     "sourceHash": "ae77ee8"
