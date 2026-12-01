@@ -1,20 +1,23 @@
 //! How a volume's refusal reads to the viewer: the one mapping from `VolumeError` to
 //! `ViewerError`, shared by the viewer's own positioned reads and the host's pulls.
 
+use std::path::Path;
+
+use cmdr_fs::app_path::AppPath;
 use cmdr_fs::error_detail::ErrorDetail;
-use cmdr_fs::volume::{RoutedKind, VolumeError};
+use cmdr_fs::volume::{RemoteRefuser, RoutedKind, VolumeError};
 
-use super::{ArchiveFailureKind, ViewerError};
+use super::{ArchiveFailureKind, ReadRefusal, ViewerError};
 
-/// Maps a `VolumeError` from a materializing read into a typed `ViewerError`.
+/// Maps a `VolumeError` from a read of `path` into a typed `ViewerError`.
 /// Path-shaped errors keep their twins whatever the source; the rest depend on it.
 ///
 /// The archive family has its own frontend copy under `ViewerError::Archive`, which
 /// the FE renders without inspecting the typed failure or message string. The typed
 /// failure preserves `NotSupported` for non-UI consumers. A portal read and a plain
-/// pull have no such family — a repository (git or restic) that can't be opened
-/// or a phone that dropped mid-read is a fault, not a kind of file — so they stay a plain `Io`.
-pub fn map_volume_error(err: VolumeError, routed: Option<RoutedKind>) -> ViewerError {
+/// pull have no such family (a repository, git or restic, that can't be opened is a
+/// fault, not a kind of file), so they stay a plain `Io`.
+pub fn map_volume_error(err: VolumeError, routed: Option<RoutedKind>, path: &AppPath) -> ViewerError {
     match err {
         VolumeError::NotFound(path) => ViewerError::NotFound { path },
         VolumeError::IsADirectory(_) => ViewerError::IsDirectory,
@@ -26,6 +29,12 @@ pub fn map_volume_error(err: VolumeError, routed: Option<RoutedKind>) -> ViewerE
         VolumeError::FileInUse(_) => ViewerError::FileInUse,
         VolumeError::LinkTargetUnreachable(_) => ViewerError::LinkTargetUnreachable,
         VolumeError::LinkNeedsConsent(_) => ViewerError::LinkNeedsConsent,
+        // On any route too: a zip nobody may read, or on a share that dropped, has the
+        // same way out as a file there.
+        VolumeError::PermissionDenied { .. } => ViewerError::PermissionDenied {
+            refusal: read_refusal(path.as_str(), path.native_if_any().as_deref()),
+        },
+        VolumeError::DeviceDisconnected(_) => ViewerError::DeviceDisconnected,
         other => match routed {
             Some(RoutedKind::Archive | RoutedKind::ArchiveInSnapshot) => ViewerError::Archive {
                 failure: match other {
@@ -41,3 +50,24 @@ pub fn map_volume_error(err: VolumeError, routed: Option<RoutedKind>) -> ViewerE
         },
     }
 }
+
+/// Who can lift a refusal to read `app_path` (`native`, its OS spelling, if it has one).
+/// The far side first, by the path's scheme; then this Mac's privacy gate and a mounted
+/// share, the same probes the pane's listing error asks
+/// (`cmdr_fs::volume::friendly_error::volume_error`). Costs a directory read and a
+/// `statfs` at most, so call it on a refusal only.
+pub(crate) fn read_refusal(app_path: &str, native: Option<&Path>) -> ReadRefusal {
+    match cmdr_fs::volume::refuser_of_path(app_path) {
+        Some(RemoteRefuser::Phone) => ReadRefusal::Phone,
+        Some(RemoteRefuser::Server | RemoteRefuser::ObjectStore) => ReadRefusal::Server,
+        None => match native {
+            Some(path) if cmdr_fs::tcc_paths::tcc_denial_is_plausible(path) => ReadRefusal::SystemPrivacy,
+            Some(path) if cmdr_fs::tcc_paths::is_network_volume_path(path) => ReadRefusal::Server,
+            _ => ReadRefusal::FilePermissions,
+        },
+    }
+}
+
+#[cfg(test)]
+#[path = "volume_error_test.rs"]
+mod tests;

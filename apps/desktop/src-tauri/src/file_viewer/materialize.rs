@@ -480,7 +480,7 @@ async fn pull_to_temp(
     let meta = volume
         .get_metadata(&entry_path)
         .await
-        .map_err(|e| map_volume_error(e, routed))?;
+        .map_err(|e| map_volume_error(e, routed, &entry_path))?;
     if let Some(stopped) = stopped_error(open, cancel) {
         return Err(stopped);
     }
@@ -552,11 +552,11 @@ async fn stream_to_file(
     let mut stream = volume
         .open_read_stream(entry_path)
         .await
-        .map_err(|e| map_volume_error(e, routed))?;
+        .map_err(|e| map_volume_error(e, routed, entry_path))?;
     let mut file = std::fs::File::create(temp_file)?;
     let mut written: u64 = 0;
     while let Some(chunk) = stream.next_chunk().await {
-        let chunk = chunk.map_err(|e| map_volume_error(e, routed))?;
+        let chunk = chunk.map_err(|e| map_volume_error(e, routed, entry_path))?;
         written = written.saturating_add(chunk.len() as u64);
         if written > cap {
             return Err(ViewerError::TooLargeToPreview { size: written, cap });

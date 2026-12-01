@@ -863,5 +863,40 @@
     "description": "Shown in the file viewer when a file is behind a link (a DFS link in an SMB share) to another server the person hasn’t allowed Cmdr to sign in to. \"pane\" is one of the main window’s two file lists.",
     "screenshot": "viewer-search.png",
     "screenshotNote": "The file viewer window, pictured here with its find bar open. Your string is part of its chrome (title, toolbar, status bar), one of the file-kind or media labels it shows there, or one of the messages it shows in place of content when a file can’t be loaded."
+  },
+  "viewer.error.permissionDenied.systemPrivacy": "macOS keeps Cmdr out of this file. Grant Cmdr {fullDiskAccess} in {systemSettings} → {privacyAndSecurity} → {fullDiskAccess}, then open the file again.",
+  "@viewer.error.permissionDenied.systemPrivacy": {
+    "description": "Shown in the file viewer window, in place of the file’s content, when macOS’s privacy protection won’t let Cmdr read the file (it sits in a folder like Desktop, Documents, or Mail that apps need permission for). There’s no Retry button: granting the permission in System Settings is the way out. Every placeholder is a macOS pane or permission name that the OS itself hands us already translated, so ❌ don’t translate them and don’t reorder the steps of the path, which the user is about to follow click by click. You may restructure the sentences around the path freely. \"Cmdr\" is the product name. The arrows are → (U+2192) and separate the steps of the path. Do not use the words \"error\" or \"failed\".",
+    "placeholders": {
+      "fullDiskAccess": "the localized OS name of the Full Disk Access permission (comes from the OS; do not translate)",
+      "systemSettings": "the localized OS name of the System Settings app (comes from the OS; do not translate)",
+      "privacyAndSecurity": "the localized OS name of the Privacy & Security pane in System Settings (comes from the OS; do not translate)"
+    },
+    "screenshot": "viewer-search.png",
+    "screenshotNote": "The file viewer window, pictured here with its find bar open. Your string is part of its chrome (title, toolbar, status bar), one of the file-kind or media labels it shows there, or one of the messages it shows in place of content when a file can’t be loaded."
+  },
+  "viewer.error.permissionDenied.filePermissions": "You don’t have permission to read this file. Its owner or an administrator can give you access.",
+  "@viewer.error.permissionDenied.filePermissions": {
+    "description": "Shown in the file viewer window, in place of the file’s content, when the file’s own permissions on this computer don’t let the person’s user account read it. There’s no Retry button: someone has to change the permissions first. \"Owner\" is the user account the file belongs to; \"administrator\" is a user with admin rights on this computer. Do not use the words \"error\" or \"failed\".",
+    "screenshot": "viewer-search.png",
+    "screenshotNote": "The file viewer window, pictured here with its find bar open. Your string is part of its chrome (title, toolbar, status bar), one of the file-kind or media labels it shows there, or one of the messages it shows in place of content when a file can’t be loaded."
+  },
+  "viewer.error.permissionDenied.server": "The server won’t let the account you connected with read this file. Whoever manages the server can give that account access.",
+  "@viewer.error.permissionDenied.server": {
+    "description": "Shown in the file viewer window, in place of the file’s content, when the file lives on a server (a network share, an SFTP or WebDAV server, or cloud storage like Amazon S3) and the server refuses to let the account Cmdr signed in with read it. Nothing on this computer can change that, so there’s no Retry button. \"Account you connected with\" is the username, or for cloud storage the access key, entered when connecting. Do not use the words \"error\" or \"failed\".",
+    "screenshot": "viewer-search.png",
+    "screenshotNote": "The file viewer window, pictured here with its find bar open. Your string is part of its chrome (title, toolbar, status bar), one of the file-kind or media labels it shows there, or one of the messages it shows in place of content when a file can’t be loaded."
+  },
+  "viewer.error.permissionDenied.phone": "Android keeps this file for the system and its apps, so Cmdr can’t open it.",
+  "@viewer.error.permissionDenied.phone": {
+    "description": "Shown in the file viewer window, in place of the file’s content, when the file is on an Android phone connected over USB and Android refuses to hand it over, because the location belongs to the system or to an app. There’s no Retry button, and nothing the person can change on the phone opens it. \"Android\" and \"Cmdr\" are product names. Do not use the words \"error\" or \"failed\".",
+    "screenshot": "viewer-search.png",
+    "screenshotNote": "The file viewer window, pictured here with its find bar open. Your string is part of its chrome (title, toolbar, status bar), one of the file-kind or media labels it shows there, or one of the messages it shows in place of content when a file can’t be loaded."
+  },
+  "viewer.error.deviceDisconnected": "The drive, phone, or server holding this file disconnected. Once it’s back, try again.",
+  "@viewer.error.deviceDisconnected": {
+    "description": "Shown in the file viewer window, in place of the file’s content, when the drive, phone, or network server holding the file disconnects while Cmdr opens or loads it (a cable comes loose, a phone goes to sleep, a network share drops). A Retry button sits below it, which opens the file again once the device is reachable. \"Back\" means connected again. Do not use the words \"error\" or \"failed\".",
+    "screenshot": "viewer-search.png",
+    "screenshotNote": "The file viewer window, pictured here with its find bar open. Your string is part of its chrome (title, toolbar, status bar), one of the file-kind or media labels it shows there, or one of the messages it shows in place of content when a file can’t be loaded."
   }
 }

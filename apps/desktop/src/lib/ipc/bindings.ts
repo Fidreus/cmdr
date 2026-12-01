@@ -18726,6 +18726,24 @@ export type ReadOnlySide =
   // The DESTINATION takes no writes, so nothing can land there.
   | 'destination'
 
+/**
+ *  Who can let the viewer read a file it was refused, which is what the window's advice
+ *  turns on. Decided where the refusal is mapped (`volume_error::read_refusal`), from the
+ *  path's scheme and the local privacy and mount probes, ❌ never from a message.
+ */
+export type ReadRefusal =
+  // macOS privacy protection (TCC) keeps Cmdr out: Full Disk Access lets it in.
+  | 'systemPrivacy'
+  // This computer's file permissions: the file's owner or an administrator can grant access.
+  | 'filePermissions'
+  /**
+   *  A server, a mounted share, or a cloud storage account turned down the account Cmdr
+   *  connected with: whoever manages it can grant access.
+   */
+  | 'server'
+  // A phone (ADB, MTP): Android keeps the path for the system and its apps.
+  | 'phone'
+
 // What a file really is, and whether its extension agrees.
 export type RealType = {
   /**
@@ -25405,6 +25423,18 @@ export type ViewerError =
    *  has allowed signing in there. Opening its folder in a pane is where a person can.
    */
   | { kind: 'linkNeedsConsent' }
+  /**
+   *  The file's permissions, the OS, or the far side refused the read
+   *  (`VolumeError::PermissionDenied`, or a local open's permission refusal). A Retry
+   *  can't change that, so the FE offers none and says who can grant access.
+   */
+  | { kind: 'permissionDenied'; refusal: ReadRefusal }
+  /**
+   *  The drive, phone, or server holding the file went away mid-open or mid-read
+   *  (`VolumeError::DeviceDisconnected`). Once it's back, the same open works, so the FE
+   *  offers Retry.
+   */
+  | { kind: 'deviceDisconnected' }
   | { kind: 'notEnoughSpace'; needed: number; available: number }
 
 /**

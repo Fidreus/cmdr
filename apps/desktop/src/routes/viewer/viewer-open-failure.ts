@@ -6,7 +6,9 @@
  */
 
 import { asViewerError, type ViewerError } from '#lib/tauri-commands/index.js'
+import type { ReadRefusal } from '#lib/ipc/bindings.js'
 import { tString } from '#lib/intl/messages.svelte.js'
+import { systemStrings } from '#lib/system-strings.svelte.js'
 import type { Logger } from '#lib/logging/logger.js'
 
 export interface OpenFailure {
@@ -38,8 +40,36 @@ function openFailureCopy(ve: ViewerError | null): OpenFailure {
     if (ve.kind === 'linkTargetUnreachable') {
       return { message: tString('viewer.error.linkTargetUnreachable'), canRetry: true }
     }
+    // A Retry can't grant access, so the message says who can instead.
+    if (ve.kind === 'permissionDenied') return { message: permissionDeniedMessage(ve.refusal), canRetry: false }
+    // The share or drive comes back (Cmdr reconnects a share on its own), and then the same open works.
+    if (ve.kind === 'deviceDisconnected') {
+      return { message: tString('viewer.error.deviceDisconnected'), canRetry: true }
+    }
   }
   return { message: tString('viewer.error.readFailed'), canRetry: true }
+}
+
+/** Who can lift a read refusal, as the backend decided it (`ReadRefusal`): ❌ never re-derived here. */
+function permissionDeniedMessage(refusal: ReadRefusal): string {
+  switch (refusal) {
+    case 'systemPrivacy':
+      return tString('viewer.error.permissionDenied.systemPrivacy', {
+        systemSettings: systemStrings.systemSettings,
+        privacyAndSecurity: systemStrings.privacyAndSecurity,
+        fullDiskAccess: systemStrings.fullDiskAccess,
+      })
+    case 'filePermissions':
+      return tString('viewer.error.permissionDenied.filePermissions')
+    case 'server':
+      return tString('viewer.error.permissionDenied.server')
+    case 'phone':
+      return tString('viewer.error.permissionDenied.phone')
+    default: {
+      const unhandled: never = refusal
+      return unhandled
+    }
+  }
 }
 
 /**
@@ -67,6 +97,8 @@ export function logLevelFor(ve: ViewerError): 'warn' | 'error' {
     case 'fileInUse':
     case 'linkTargetUnreachable':
     case 'linkNeedsConsent':
+    case 'permissionDenied':
+    case 'deviceDisconnected':
     case 'notEnoughSpace': // only an "Open with" pull checks for room, so a viewer open never meets it
     case 'cancelled':
     case 'io':

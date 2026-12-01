@@ -304,7 +304,9 @@ impl From<&ViewerError> for OpenWithCopyRefusal {
             // Open somewhere else: the row can't be read until it's closed there.
             | ViewerError::FileInUse
             | ViewerError::LinkTargetUnreachable
-            | ViewerError::LinkNeedsConsent => Self::Unreadable,
+            | ViewerError::LinkNeedsConsent
+            | ViewerError::PermissionDenied { .. }
+            | ViewerError::DeviceDisconnected => Self::Unreadable,
         }
     }
 }

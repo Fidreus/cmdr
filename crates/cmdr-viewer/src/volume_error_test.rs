@@ -1,0 +1,102 @@
+use cmdr_fs::app_path::AppPath;
+use cmdr_fs::volume::{RoutedKind, VolumeError};
+
+use super::{map_volume_error, read_refusal};
+use crate::{ReadRefusal, ViewerError};
+
+const ROUTES: [Option<RoutedKind>; 4] = [
+    None,
+    Some(RoutedKind::Archive),
+    Some(RoutedKind::GitPortal),
+    Some(RoutedKind::Restic),
+];
+
+fn refused() -> VolumeError {
+    VolumeError::PermissionDenied {
+        path: "/refused".into(),
+        raw_os_error: Some(13),
+    }
+}
+
+fn app(path: &str) -> &AppPath {
+    AppPath::from_normalized(path).expect("a canonical app path")
+}
+
+/// A refusal names who can lift it, whatever route read it: a zip nobody may read is as
+/// closed as a file, and a Retry changes neither.
+#[test]
+fn a_refused_read_says_who_can_grant_access_on_every_route() {
+    let cases = [
+        ("adb://R58M/sdcard/DCIM/a.jpg", ReadRefusal::Phone),
+        ("sftp://test_user_1@testnas.local:22/home/a.pdf", ReadRefusal::Server),
+        (
+            "s3://test_user_1@s3.testnas.local:443/bucket/a.pdf",
+            ReadRefusal::Server,
+        ),
+        ("/tmp/cmdr-viewer-test/a.pdf", ReadRefusal::FilePermissions),
+    ];
+    for (path, refusal) in cases {
+        for routed in ROUTES {
+            assert_eq!(
+                map_volume_error(refused(), routed, app(path)),
+                ViewerError::PermissionDenied { refusal },
+                "{path}, routed: {routed:?}"
+            );
+        }
+    }
+}
+
+/// A share or drive that went away is a Retry once it's back, so it never reads as the
+/// generic "couldn't read" or an archive that's damaged.
+#[test]
+fn a_disconnected_device_says_so_on_every_route() {
+    for routed in ROUTES {
+        assert_eq!(
+            map_volume_error(
+                VolumeError::DeviceDisconnected("session lost".into()),
+                routed,
+                app("/Volumes/share/a.pdf")
+            ),
+            ViewerError::DeviceDisconnected,
+            "routed: {routed:?}"
+        );
+    }
+}
+
+#[test]
+fn a_local_path_outside_every_privacy_gate_is_the_files_own_permissions() {
+    assert_eq!(
+        read_refusal(
+            "/tmp/cmdr-viewer-test/a.pdf",
+            Some(std::path::Path::new("/tmp/cmdr-viewer-test/a.pdf"))
+        ),
+        ReadRefusal::FilePermissions
+    );
+    assert_eq!(read_refusal("mtp://dev-1/65537/DCIM/a.jpg", None), ReadRefusal::Phone);
+}
+
+/// A local file this account can't read opens with the typed refusal, never the generic
+/// read failure.
+#[cfg(unix)]
+#[test]
+fn a_local_file_without_read_permission_opens_as_a_permission_refusal() {
+    use std::os::unix::fs::PermissionsExt as _;
+
+    let dir = cmdr_fs::testing::TestDir::new("viewer-refused-read");
+    let file = dir.as_ref().join("locked.txt");
+    std::fs::write(&file, "secret").expect("write the file");
+    std::fs::set_permissions(&file, std::fs::Permissions::from_mode(0o000)).expect("lock it");
+    // Root reads through any mode, so there's nothing to test as root.
+    let readable_anyway = std::fs::File::open(&file).is_ok();
+    let opened = crate::source::open_local(&file);
+    std::fs::set_permissions(&file, std::fs::Permissions::from_mode(0o600)).expect("unlock it");
+    if readable_anyway {
+        return;
+    }
+    assert_eq!(
+        opened.err(),
+        Some(ViewerError::PermissionDenied {
+            refusal: ReadRefusal::FilePermissions
+        })
+    );
+}

@@ -34,7 +34,9 @@ describe('handleOpenFailure log level', () => {
     { kind: 'tooLargeToPreview', size: 2_000_000_000, cap: 1_000_000_000 },
     { kind: 'archive', failure: 'unreadable', message: 'encrypted entry' },
     { kind: 'cancelled' },
-    { kind: 'io', message: 'Permission denied (os error 13)' },
+    { kind: 'io', message: 'Input/output error (os error 5)' },
+    { kind: 'permissionDenied', refusal: 'filePermissions' },
+    { kind: 'deviceDisconnected' },
     // cmdr-reports#110: a file someone has open on a share.
     { kind: 'fileInUse' },
   ]
@@ -98,6 +100,36 @@ describe('handleOpenFailure copy', () => {
   it('says a file in use is open somewhere else, and offers Retry for once it is closed', () => {
     expect(copyFor({ kind: 'fileInUse' })).toEqual({ message: tString('errors.volume.fileInUse'), canRetry: true })
   })
+
+  // A Retry can't grant access, so a refusal offers none and names who can.
+  it.each([
+    ['filePermissions', 'viewer.error.permissionDenied.filePermissions'],
+    ['server', 'viewer.error.permissionDenied.server'],
+    ['phone', 'viewer.error.permissionDenied.phone'],
+  ] as const)('says who can grant access for a %s refusal, with no Retry', (refusal, key) => {
+    expect(copyFor({ kind: 'permissionDenied', refusal })).toEqual({ message: tString(key), canRetry: false })
+  })
+
+  it('points a macOS privacy refusal at Full Disk Access, in the pane names the Mac shows', () => {
+    const failure = copyFor({ kind: 'permissionDenied', refusal: 'systemPrivacy' })
+
+    expect(failure.canRetry).toBe(false)
+    expect(failure.message).toBe(
+      tString('viewer.error.permissionDenied.systemPrivacy', {
+        systemSettings: 'System Settings',
+        privacyAndSecurity: 'Privacy & Security',
+        fullDiskAccess: 'Full Disk Access',
+      }),
+    )
+    expect(failure.message).toContain('Full Disk Access')
+  })
+
+  it('says a share or drive that went away can be retried once it is back', () => {
+    expect(copyFor({ kind: 'deviceDisconnected' })).toEqual({
+      message: tString('viewer.error.deviceDisconnected'),
+      canRetry: true,
+    })
+  })
 })
 
 // getcmdr/cmdr#1138: a picture or PDF on a volume that stops arriving partway says why, with the
@@ -109,7 +141,9 @@ describe('handleMediaLoadFailure', () => {
     [{ kind: 'linkTargetUnreachable' }, 'viewer.error.linkTargetUnreachable', true],
     [{ kind: 'linkNeedsConsent' }, 'viewer.error.linkNeedsConsent', false],
     [{ kind: 'notFound', path: '/gone.png' }, 'viewer.error.notFound', false],
-    [{ kind: 'io', message: 'Permission denied' }, 'viewer.error.readFailed', true],
+    [{ kind: 'permissionDenied', refusal: 'server' }, 'viewer.error.permissionDenied.server', false],
+    [{ kind: 'deviceDisconnected' }, 'viewer.error.deviceDisconnected', true],
+    [{ kind: 'io', message: 'Input/output error' }, 'viewer.error.readFailed', true],
   ] as const)('shows %o as the open would', (failure, key, canRetry) => {
     const { log, asLogger } = fakeLog()
 

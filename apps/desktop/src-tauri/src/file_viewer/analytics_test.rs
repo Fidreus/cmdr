@@ -34,7 +34,14 @@ fn content_tokens_cover_every_kind() {
 fn failure_tokens_carry_no_payload() {
     // Every variant that holds a string holds one the user typed or the OS wrote;
     // the token must survive the trip without any of it.
-    let cases: [(ViewerError, &str); 4] = [
+    let cases: [(ViewerError, &str); 6] = [
+        (
+            ViewerError::PermissionDenied {
+                refusal: cmdr_viewer::ReadRefusal::FilePermissions,
+            },
+            "permission_denied",
+        ),
+        (ViewerError::DeviceDisconnected, "device_disconnected"),
         (
             ViewerError::NotFound {
                 path: "/Users/someone/taxes 2025.pdf".to_string(),

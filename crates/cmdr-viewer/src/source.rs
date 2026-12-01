@@ -34,7 +34,7 @@ pub struct LocalFileSource {
 impl LocalFileSource {
     pub fn open(path: &Path) -> Result<Self, ViewerError> {
         Ok(Self {
-            file: File::open(path)?,
+            file: File::open(path).map_err(|e| local_open_error(path, e))?,
         })
     }
 
@@ -79,7 +79,7 @@ pub fn open_local(path: &Path) -> Result<OpenedFile, ViewerError> {
         std::io::ErrorKind::NotFound => ViewerError::NotFound {
             path: path.display().to_string(),
         },
-        _ => ViewerError::from(e),
+        _ => local_open_error(path, e),
     })?;
     if metadata.is_dir() {
         return Err(ViewerError::IsDirectory);
@@ -89,6 +89,17 @@ pub fn open_local(path: &Path) -> Result<OpenedFile, ViewerError> {
         total_bytes: metadata.len(),
         file_name: file_name_of(path),
     })
+}
+
+/// An `std::fs` refusal to open `path`: a permission refusal names who can lift it, the
+/// same way a volume's does (`volume_error::read_refusal`); the rest read as `From` says.
+fn local_open_error(path: &Path, e: std::io::Error) -> ViewerError {
+    if e.kind() == std::io::ErrorKind::PermissionDenied {
+        return ViewerError::PermissionDenied {
+            refusal: super::volume_error::read_refusal(&path.to_string_lossy(), Some(path)),
+        };
+    }
+    ViewerError::from(e)
 }
 
 /// The name a session shows for `path`: its last component, or the whole path when it

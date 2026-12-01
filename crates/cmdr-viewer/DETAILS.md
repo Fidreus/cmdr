@@ -287,6 +287,14 @@ meets the same holder, and a pull's answer was the generic `Io`. `volume_error.r
 on every route (a zip someone holds open reads the same), and a local `io::Error` of class `InUseByAnotherApp` (Windows
 only) becomes it too (`From<io::Error>`).
 
+A refused read (`VolumeError::PermissionDenied`, or a local open's `ErrorKind::PermissionDenied` in
+`source.rs::local_open_error`) answers `ViewerError::PermissionDenied { refusal }` on every route, with no Retry.
+`ReadRefusal` says who can lift it, so the window can say so: `volume_error.rs::read_refusal` reads the path's scheme
+first (`refuser_of_path`: a phone, a server, or an object store), then asks the same local probes the pane's listing
+error does (`tcc_denial_is_plausible` for macOS privacy, `is_network_volume_path` for a mounted share), and otherwise
+calls it the file's own permissions. That's why `map_volume_error` takes the read's app path. A device that went away
+(`VolumeError::DeviceDisconnected`) answers `ViewerError::DeviceDisconnected` on every route, with Retry.
+
 `try_open_media` reads through the session's `OpenedFile` in all three, and through `LocalFileSource` for a local path
 too, so there is one classifier call and one place for dimensions.
 

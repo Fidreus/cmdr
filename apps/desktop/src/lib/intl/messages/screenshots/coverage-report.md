@@ -19,12 +19,12 @@ Per catalog area, each renderable key is one of these:
 
 Coverage is PARTIAL by design. Uncoupled keys are expected, not bugs.
 
-**Total: 4272 / 6231 keys have a screenshot (69%):** 2106 direct (34%), 1949 representative (31%), and 217 not shown
-(3%). 1762 remain uncoupled, and 197 are native surfaces a webview capture cannot reach.
+**Total: 4277 / 6239 keys have a screenshot (69%):** 2106 direct (34%), 1954 representative (31%), and 217 not shown
+(3%). 1765 remain uncoupled, and 197 are native surfaces a webview capture cannot reach.
 
 | Area            | Direct | Representative | Not shown | Uncoupled | Native | Total | Any % |
 | --------------- | -----: | -------------: | --------: | --------: | -----: | ----: | ----: |
-| aboutThis       |    167 |              0 |        10 |       144 |      0 |   321 |   55% |
+| aboutThis       |    167 |              0 |        10 |       147 |      0 |   324 |   55% |
 | adb             |      3 |              0 |         0 |        19 |      0 |    22 |   14% |
 | ai              |      1 |            161 |         0 |         0 |      0 |   162 |  100% |
 | askCmdr         |    176 |            321 |         3 |        47 |      0 |   547 |   91% |
@@ -62,7 +62,7 @@ Coverage is PARTIAL by design. Uncoupled keys are expected, not bugs.
 | transfer        |      2 |             22 |         0 |         0 |      0 |    24 |  100% |
 | ui              |     38 |              0 |         2 |        35 |      0 |    75 |   53% |
 | updates         |      6 |             29 |         0 |         0 |      0 |    35 |  100% |
-| viewer          |     25 |            105 |         0 |         0 |      0 |   130 |  100% |
+| viewer          |     25 |            110 |         0 |         0 |      0 |   135 |  100% |
 | whatsNew        |      7 |              1 |         1 |         2 |      0 |    11 |   82% |
 
 ## Surfaces to review

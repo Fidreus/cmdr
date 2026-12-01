@@ -460,10 +460,10 @@ fn a_read_the_server_refuses_tells_the_window_why() {
                 path: "/photo.png".into(),
                 raw_os_error: None,
             },
-            |e| matches!(e, ViewerError::Io { .. }),
+            |e| matches!(e, ViewerError::PermissionDenied { .. }),
         ),
         (VolumeError::DeviceDisconnected("the share dropped".into()), |e| {
-            matches!(e, ViewerError::Io { .. })
+            matches!(e, ViewerError::DeviceDisconnected)
         }),
         (VolumeError::LinkTargetUnreachable("/photo.png".into()), |e| {
             matches!(e, ViewerError::LinkTargetUnreachable)

@@ -44,6 +44,7 @@
     import { createTextWidthTracker } from './viewer-text-width.svelte'
     import { createIndexingPoll } from './viewer-indexing-poll'
     import { handleMediaLoadFailure, handleOpenFailure } from './viewer-open-failure'
+    import { initSystemStrings } from '#lib/system-strings.svelte.js'
     import { createViewerKeyboard, isSearchInputFocused } from './viewer-keyboard'
     import { editSurfaceFor, runViewerContextMenuAction, runViewerEditAction } from './viewer-menu-actions'
     import ViewerMenuBar from './ViewerMenuBar.svelte'
@@ -1099,6 +1100,9 @@
         unsubscribeLanguage = initWindowLanguageSync({
             title: () => (fileName ? tString('viewer.window.titleSuffix', { fileName }) : null),
         })
+        // The macOS pane names a privacy refusal quotes (`viewer-open-failure.ts`), as the Mac
+        // shows them. Not awaited: it never blocks the open, and English names hold until it lands.
+        void initSystemStrings()
         scroll.wordWrap = getSetting('viewer.wordWrap')
         warningSuppressed = getSetting('fileViewer.suppressBinaryWarning')
         // The viewer's single keys are remappable (`Viewer window` in the shortcuts registry),

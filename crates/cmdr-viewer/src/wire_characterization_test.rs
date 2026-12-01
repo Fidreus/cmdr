@@ -24,7 +24,9 @@ use super::media_volume::{MediaLoad, MediaLoadStage};
 use super::pending_open::PullProgress;
 use super::session::{self, SavedAs};
 use super::session_test_support::{create_test_dir, viewer, write_test_file};
-use super::{ArchiveFailureKind, PendingOpen, RowText, SearchMode, SeekTarget, ViewerError, ViewerOpenResult};
+use super::{
+    ArchiveFailureKind, PendingOpen, ReadRefusal, RowText, SearchMode, SeekTarget, ViewerError, ViewerOpenResult,
+};
 use cmdr_fs::app_path::AppPathBuf;
 use cmdr_fs::testing::wait_until;
 
@@ -334,6 +336,19 @@ fn every_viewer_error_crosses_in_this_shape() {
         ViewerError::FileInUse,
         ViewerError::LinkTargetUnreachable,
         ViewerError::LinkNeedsConsent,
+        ViewerError::PermissionDenied {
+            refusal: ReadRefusal::SystemPrivacy,
+        },
+        ViewerError::PermissionDenied {
+            refusal: ReadRefusal::FilePermissions,
+        },
+        ViewerError::PermissionDenied {
+            refusal: ReadRefusal::Server,
+        },
+        ViewerError::PermissionDenied {
+            refusal: ReadRefusal::Phone,
+        },
+        ViewerError::DeviceDisconnected,
         ViewerError::NotEnoughSpace {
             needed: 7,
             available: 3,
@@ -344,7 +359,7 @@ fn every_viewer_error_crosses_in_this_shape() {
     assert_eq!(raw, r##"{"kind":"sessionNotFound","sessionId":"abc"}"##);
     pin(
         &errors,
-        r##"[{"kind":"io","message":"disk said no"},{"kind":"notFound","path":"/a/b.txt"},{"kind":"isDirectory"},{"kind":"sessionNotFound","sessionId":"<masked>"},{"kind":"cancelled"},{"kind":"outOfRange"},{"kind":"timedOut"},{"kind":"stoppedResponding"},{"kind":"tooLargeToPreview","size":10,"cap":5},{"kind":"destinationIsReadOnly"},{"kind":"archive","failure":"needsPassword","message":"locked"},{"kind":"coldStorage"},{"kind":"fileInUse"},{"kind":"linkTargetUnreachable"},{"kind":"linkNeedsConsent"},{"kind":"notEnoughSpace","needed":7,"available":3}]"##,
+        r##"[{"kind":"io","message":"disk said no"},{"kind":"notFound","path":"/a/b.txt"},{"kind":"isDirectory"},{"kind":"sessionNotFound","sessionId":"<masked>"},{"kind":"cancelled"},{"kind":"outOfRange"},{"kind":"timedOut"},{"kind":"stoppedResponding"},{"kind":"tooLargeToPreview","size":10,"cap":5},{"kind":"destinationIsReadOnly"},{"kind":"archive","failure":"needsPassword","message":"locked"},{"kind":"coldStorage"},{"kind":"fileInUse"},{"kind":"linkTargetUnreachable"},{"kind":"linkNeedsConsent"},{"kind":"permissionDenied","refusal":"systemPrivacy"},{"kind":"permissionDenied","refusal":"filePermissions"},{"kind":"permissionDenied","refusal":"server"},{"kind":"permissionDenied","refusal":"phone"},{"kind":"deviceDisconnected"},{"kind":"notEnoughSpace","needed":7,"available":3}]"##,
     );
 }
 

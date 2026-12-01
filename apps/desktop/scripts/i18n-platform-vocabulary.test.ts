@@ -156,6 +156,8 @@ const MAC_ONLY_PLAIN_VALUES: Readonly<Record<string, string>> = {
   'settings.ai.tooltipLocalDisabled': '`localAi`: the bundled model runtime is the macOS ARM64 build only',
   'onboarding.stepAi.localTooltip': '`localAi`: the bundled model runtime is the macOS ARM64 build only',
   'askCmdr.tool.outcome.miss.needsDiskAccess': 'a macOS privacy gate (TCC) is the only source of this miss',
+  'viewer.error.permissionDenied.systemPrivacy':
+    'a macOS privacy gate (TCC) is the only source of this refusal: `read_refusal` probes it on macOS alone',
   'askCmdr.tool.tag.': '`colorTags`: the tag tool refuses off macOS',
   'commands.tagsToggle*': '`colorTags`: the tag commands exist only on macOS',
   'fileExplorer.tags.skipped': '`colorTags`: only macOS tags files',

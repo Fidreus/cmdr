@@ -773,6 +773,10 @@ fn the_too_large_display_string_names_no_particular_routed_source() {
     );
 }
 
+fn at(path: &str) -> &AppPath {
+    AppPath::from_normalized(path).expect("a canonical app path")
+}
+
 #[test]
 fn an_archived_file_says_so_whatever_route_it_came_through() {
     // An S3 object in Glacier, opened directly or as the zip a route reads
@@ -781,7 +785,7 @@ fn an_archived_file_says_so_whatever_route_it_came_through() {
     for routed in [None, Some(RoutedKind::Archive)] {
         assert!(
             matches!(
-                map_volume_error(VolumeError::ColdStorage("/b/old.zip".into()), routed),
+                map_volume_error(VolumeError::ColdStorage("/b/old.zip".into()), routed, at("/b/old.zip")),
                 ViewerError::ColdStorage
             ),
             "routed: {routed:?}"
@@ -797,7 +801,11 @@ fn a_file_in_use_says_so_whatever_route_it_came_through() {
     for routed in [None, Some(RoutedKind::Archive)] {
         assert!(
             matches!(
-                map_volume_error(VolumeError::FileInUse("/Volumes/share/report.pdf".into()), routed),
+                map_volume_error(
+                    VolumeError::FileInUse("/Volumes/share/report.pdf".into()),
+                    routed,
+                    at("/Volumes/share/report.pdf")
+                ),
                 ViewerError::FileInUse
             ),
             "routed: {routed:?}"
@@ -808,7 +816,11 @@ fn a_file_in_use_says_so_whatever_route_it_came_through() {
 #[test]
 fn a_dead_link_target_says_so_rather_than_a_bare_read_failure() {
     assert!(matches!(
-        map_volume_error(VolumeError::LinkTargetUnreachable("/smb/nas/data/a.jpg".into()), None),
+        map_volume_error(
+            VolumeError::LinkTargetUnreachable("/smb/nas/data/a.jpg".into()),
+            None,
+            at("/smb/nas/data/a.jpg")
+        ),
         ViewerError::LinkTargetUnreachable
     ));
     assert!(matches!(
@@ -818,7 +830,8 @@ fn a_dead_link_target_says_so_rather_than_a_bare_read_failure() {
                 server: "nas".into(),
                 target: "fs01".into(),
             })),
-            None
+            None,
+            at("/smb/nas/data/a.jpg")
         ),
         ViewerError::LinkNeedsConsent
     ));
@@ -834,11 +847,8 @@ fn a_read_failure_marks_the_path_its_volume_error_names() {
     let path = "Trips/Summer (Lake House) 2026/IMG 0001.jpg";
     let span = LogPrivate::path(path).to_string();
     for routed in [None, Some(RoutedKind::Archive), Some(RoutedKind::GitPortal)] {
-        let cause = VolumeError::PermissionDenied {
-            path: path.to_string(),
-            raw_os_error: Some(13),
-        };
-        let error = map_volume_error(cause.clone(), routed);
+        let cause = VolumeError::DeletePending(path.to_string());
+        let error = map_volume_error(cause.clone(), routed, at("/Trips/a.jpg"));
         let logged = LogError(&error).to_string();
         assert!(logged.contains(&span), "routed: {routed:?}: {logged:?}");
         assert_eq!(error.to_string(), cause.to_string(), "routed: {routed:?}");
