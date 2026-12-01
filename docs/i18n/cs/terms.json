@@ -4855,5 +4855,15 @@
     "forms": "a split archive → archiv rozdělený na části; the row aside → část vícedílného archivu",
     "confidence": "high",
     "sources": "Double Commander cs (Next volume will be unpacked → Další část bude rozbalena)"
+  },
+  "videos-folder": {
+    "chosen": "Videa",
+    "confidence": "high",
+    "sources": "xdg-user-dirs 0.20 po/cs.po (Videos → Videa, the name on disk, 2026-12-01); GNOME Nautilus (_Videos → _Videa)"
+  },
+  "templates-folder": {
+    "chosen": "Šablony",
+    "confidence": "high",
+    "sources": "xdg-user-dirs 0.20 po/cs.po (Templates → Šablony, the name on disk, 2026-12-01); Xfce Thunar (Templates → Šablony)"
   }
 }

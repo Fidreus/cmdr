@@ -283,6 +283,12 @@ Process feedback (a translator's homemade scripts and workarounds) goes under it
   `huvudenhet`, `主驱动器`, `主要磁碟`); Apple says "startup disk". Propose a concept, or say "startup disk". (all)
 - `fileOperations.transferProgress.outgrewCount`: "keep it short" gives no width budget, and no screenshot shows the
   slot under the progress bars; several locales run 30–40 chars. (all)
+- `aboutThis.standardFolder.videos` / `.templates`: Cmdr matches only a literal `~/Videos` / `~/Templates`, yet the
+  locales name the localized XDG folder (`Dein Ordner „Vorlagen“` on a folder named `Templates`). Read `user-dirs.dirs`,
+  or say which name to show. (all)
+- Same keys: "the name a Linux file manager shows" is the on-disk xdg-user-dirs name, which can differ from Nautilus's
+  labels (sv `Filmer` vs `Video`) or be dated (vi `Ảnh động`, zh-Hant `模本`); name xdg-user-dirs in the description.
+  (all)
 
 ## Process feedback
 
@@ -583,3 +589,7 @@ the entries (`docs/guides/multi-agent-refactors.md` § Fan-out sweeps).
   `i18n:apply` still lacks multi-locale input. `i18n:pile` silently honors only the LAST `--lang` when given several. A
   one-off Node script (scratchpad, never a catalog) wrote the 13 `values.json` files from one table; an
   `i18n:apply --values` that takes one `{ tag: { key: value } }` file would replace it. (all, compressed-size batch)
+- xdg-user-dirs, the source of Linux's on-disk folder names, isn't in the pile: I curled its `po/*.po` from
+  sources.debian.org into the scratchpad (gitlab.freedesktop.org serves a bot check, and a URL holding `git` trips the
+  worktree guard). Add it to `i18n:pile-fetch`. A one-off `node -e` wrote the 13 `apply-terms` patch files. (all, Linux
+  Videos/Templates batch)

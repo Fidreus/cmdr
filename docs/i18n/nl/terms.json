@@ -4516,5 +4516,16 @@
     ],
     "confidence": "tentative",
     "sources": "English source wording; Double Commander nl says volgende schijf (rejected, collides with drive)"
+  },
+  "videos-folder": {
+    "chosen": "Video's",
+    "confidence": "high",
+    "sources": "xdg-user-dirs 0.20 po/nl.po (Videos → Video's, the name on disk, 2026-12-01); GNOME Nautilus (_Videos → _Video’s)",
+    "forms": "written Video''s in ICU (doubled apostrophe), as in Je map ‘Video''s’"
+  },
+  "templates-folder": {
+    "chosen": "Sjablonen",
+    "confidence": "high",
+    "sources": "xdg-user-dirs 0.20 po/nl.po (Templates → Sjablonen, the name on disk, 2026-12-01); Xfce Thunar (Templates → Sjablonen)"
   }
 }

@@ -4692,5 +4692,15 @@
     "forms": "a split archive → in mehrere Teile aufgeteilt; the row aside → Teil eines mehrteiligen Archivs",
     "confidence": "high",
     "sources": "Double Commander de (Next volume will be unpacked → Nächster Teil wird entpackt)"
+  },
+  "videos-folder": {
+    "chosen": "Videos",
+    "confidence": "high",
+    "sources": "xdg-user-dirs 0.20 po/de.po (Videos → Videos, the name on disk, 2026-12-01); GNOME Nautilus (_Videos → _Videos)"
+  },
+  "templates-folder": {
+    "chosen": "Vorlagen",
+    "confidence": "high",
+    "sources": "xdg-user-dirs 0.20 po/de.po (Templates → Vorlagen, the name on disk, 2026-12-01); Xfce Thunar (Templates → Vorlagen)"
   }
 }

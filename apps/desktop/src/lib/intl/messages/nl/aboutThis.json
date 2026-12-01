@@ -684,6 +684,10 @@
   "@aboutThis.owner.partOfOs": {
     "sourceHash": "627aa11"
   },
+  "aboutThis.owner.partOfMacOs": "Deel van macOS",
+  "@aboutThis.owner.partOfMacOs": {
+    "sourceHash": "f8ddec4"
+  },
   "aboutThis.owner.installedBy": "Geïnstalleerd door het pakket {pkgId}",
   "@aboutThis.owner.installedBy": {
     "sourceHash": "c3271fd"
@@ -727,6 +731,14 @@
   "aboutThis.standardFolder.public": "Je map ‘Publiek’",
   "@aboutThis.standardFolder.public": {
     "sourceHash": "c4d7b03"
+  },
+  "aboutThis.standardFolder.videos": "Je map ‘Video''s’",
+  "@aboutThis.standardFolder.videos": {
+    "sourceHash": "8a56d72"
+  },
+  "aboutThis.standardFolder.templates": "Je map ‘Sjablonen’",
+  "@aboutThis.standardFolder.templates": {
+    "sourceHash": "56f682b"
   },
   "aboutThis.standardFolder.homeLibrary": "Je map ‘Bibliotheek’",
   "@aboutThis.standardFolder.homeLibrary": {

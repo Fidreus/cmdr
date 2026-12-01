@@ -4661,5 +4661,15 @@
     ],
     "confidence": "tentative",
     "sources": "English source wording; Double Commander hu says következő kötet (rejected, collides with volume)"
+  },
+  "videos-folder": {
+    "chosen": "Videók",
+    "confidence": "high",
+    "sources": "xdg-user-dirs 0.20 po/hu.po (Videos → Videók, the name on disk, 2026-12-01); GNOME Nautilus (_Videos → _Videók)"
+  },
+  "templates-folder": {
+    "chosen": "Sablonok",
+    "confidence": "high",
+    "sources": "xdg-user-dirs 0.20 po/hu.po (Templates → Sablonok, the name on disk, 2026-12-01); Xfce Thunar (Templates → Sablonok)"
   }
 }

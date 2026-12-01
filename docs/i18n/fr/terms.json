@@ -4485,5 +4485,15 @@
     ],
     "confidence": "tentative",
     "sources": "English source wording; Double Commander fr says volume suivant (rejected, collides with volume)"
+  },
+  "videos-folder": {
+    "chosen": "Vidéos",
+    "confidence": "high",
+    "sources": "xdg-user-dirs 0.20 po/fr.po (Videos → Vidéos, the name on disk, 2026-12-01); GNOME Nautilus (_Videos → _Vidéos)"
+  },
+  "templates-folder": {
+    "chosen": "Modèles",
+    "confidence": "high",
+    "sources": "xdg-user-dirs 0.20 po/fr.po (Templates → Modèles, the name on disk, 2026-12-01); Xfce Thunar (Templates → Modèles)"
   }
 }

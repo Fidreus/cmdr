@@ -5146,5 +5146,15 @@
     ],
     "confidence": "tentative",
     "sources": "English source wording; Double Commander uk (Наступний том буде розпаковано) for багатотомний"
+  },
+  "videos-folder": {
+    "chosen": "Відео",
+    "confidence": "high",
+    "sources": "xdg-user-dirs 0.20 po/uk.po (Videos → Відео, the name on disk, 2026-12-01); GNOME Nautilus (_Videos → _Відео)"
+  },
+  "templates-folder": {
+    "chosen": "Шаблони",
+    "confidence": "high",
+    "sources": "xdg-user-dirs 0.20 po/uk.po (Templates → Шаблони, the name on disk, 2026-12-01); Xfce Thunar (Templates → Шаблони)"
   }
 }

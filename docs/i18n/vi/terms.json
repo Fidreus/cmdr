@@ -4090,5 +4090,21 @@
     "forms": "a split archive → được chia thành nhiều phần; the row aside → một phần của tệp nén nhiều phần",
     "confidence": "tentative",
     "sources": "English source wording; no hit in the vi pile"
+  },
+  "videos-folder": {
+    "chosen": "Video",
+    "confidence": "tentative",
+    "sources": "vi.po is from 2010 and names it Ảnh động; the video ruling and macOS keep video",
+    "avoid": [
+      {
+        "form": "Ảnh động",
+        "why": "xdg-user-dirs 0.20 vi.po (2010) names the folder so, but today it reads as an animated image (GIF)"
+      }
+    ]
+  },
+  "templates-folder": {
+    "chosen": "Mẫu",
+    "confidence": "high",
+    "sources": "xdg-user-dirs 0.20 po/vi.po (Templates → Mẫu, the name on disk, 2026-12-01); Xfce Thunar (Templates → Mẫu)"
   }
 }

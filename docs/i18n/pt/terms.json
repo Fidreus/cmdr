@@ -4185,5 +4185,15 @@
     ],
     "confidence": "tentative",
     "sources": "English source wording; Double Commander pt-BR says próximo volume (rejected, collides with volume)"
+  },
+  "videos-folder": {
+    "chosen": "Vídeos",
+    "confidence": "high",
+    "sources": "xdg-user-dirs 0.20 po/pt_BR.po and pt.po (Videos → Vídeos, the name on disk, 2026-12-01); GNOME Nautilus pt-BR (_Videos → _Vídeos)"
+  },
+  "templates-folder": {
+    "chosen": "Modelos",
+    "confidence": "high",
+    "sources": "xdg-user-dirs 0.20 po/pt_BR.po and pt.po (Templates → Modelos, the name on disk, 2026-12-01); Xfce Thunar pt-BR (Templates → Modelos)"
   }
 }

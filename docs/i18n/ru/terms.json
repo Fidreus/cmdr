@@ -6548,5 +6548,15 @@
     ],
     "confidence": "tentative",
     "sources": "English source wording; Double Commander ru (Следующий том будет распакован) for многотомный"
+  },
+  "videos-folder": {
+    "chosen": "Видео",
+    "confidence": "high",
+    "sources": "xdg-user-dirs 0.20 po/ru.po (Videos → Видео, the name on disk, 2026-12-01); GNOME Nautilus (_Videos → _Видео)"
+  },
+  "templates-folder": {
+    "chosen": "Шаблоны",
+    "confidence": "high",
+    "sources": "xdg-user-dirs 0.20 po/ru.po (Templates → Шаблоны, the name on disk, 2026-12-01); Xfce Thunar (Templates → Шаблоны)"
   }
 }

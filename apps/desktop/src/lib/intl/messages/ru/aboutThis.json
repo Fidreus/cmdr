@@ -678,6 +678,10 @@
   "@aboutThis.owner.partOfOs": {
     "sourceHash": "627aa11"
   },
+  "aboutThis.owner.partOfMacOs": "Часть macOS",
+  "@aboutThis.owner.partOfMacOs": {
+    "sourceHash": "f8ddec4"
+  },
   "aboutThis.owner.installedBy": "Установщик: пакет {pkgId}",
   "@aboutThis.owner.installedBy": {
     "sourceHash": "c3271fd"
@@ -721,6 +725,14 @@
   "aboutThis.standardFolder.public": "Ваша папка «Общие»",
   "@aboutThis.standardFolder.public": {
     "sourceHash": "c4d7b03"
+  },
+  "aboutThis.standardFolder.videos": "Ваша папка «Видео»",
+  "@aboutThis.standardFolder.videos": {
+    "sourceHash": "8a56d72"
+  },
+  "aboutThis.standardFolder.templates": "Ваша папка «Шаблоны»",
+  "@aboutThis.standardFolder.templates": {
+    "sourceHash": "56f682b"
   },
   "aboutThis.standardFolder.homeLibrary": "Ваша папка «Библиотека»",
   "@aboutThis.standardFolder.homeLibrary": {

@@ -4425,5 +4425,15 @@
     "forms": "a split archive → 分成了多个分卷; the row aside → 分卷压缩文件的一部分",
     "confidence": "high",
     "sources": "Double Commander zh (Next volume will be unpacked → 将解压缩下一卷); 分卷 is the common archiver word and doesn't collide with Apple's 宗卷"
+  },
+  "videos-folder": {
+    "chosen": "视频",
+    "confidence": "high",
+    "sources": "xdg-user-dirs 0.20 po/zh_CN.po (Videos → 视频, the name on disk, 2026-12-01); GNOME Nautilus (_Videos → 视频)"
+  },
+  "templates-folder": {
+    "chosen": "模板",
+    "confidence": "high",
+    "sources": "xdg-user-dirs 0.20 po/zh_CN.po (Templates → 模板, the name on disk, 2026-12-01); Xfce Thunar (Templates → 模板)"
   }
 }

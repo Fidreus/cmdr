@@ -4257,5 +4257,21 @@
     "forms": "a split archive → uppdelat i flera delar; the row aside → del av ett flerdelat arkiv",
     "confidence": "tentative",
     "sources": "English source wording; no hit in the sv pile"
+  },
+  "videos-folder": {
+    "chosen": "Video",
+    "confidence": "high",
+    "sources": "xdg-user-dirs 0.20 po/sv.po (Videos → Video, the name on disk, 2026-12-01); GNOME Nautilus sidebar says Filmer",
+    "avoid": [
+      {
+        "form": "Filmer",
+        "why": "Nautilus labels it so, but xdg-user-dirs names the folder Video on disk, and Filmer is the Mac Movies folder"
+      }
+    ]
+  },
+  "templates-folder": {
+    "chosen": "Mallar",
+    "confidence": "high",
+    "sources": "xdg-user-dirs 0.20 po/sv.po (Templates → Mallar, the name on disk, 2026-12-01); Xfce Thunar (Templates → Mallar)"
   }
 }

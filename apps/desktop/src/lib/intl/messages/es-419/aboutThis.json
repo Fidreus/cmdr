@@ -59,6 +59,10 @@
   "@aboutThis.standardFolder.public": {
     "sourceHash": "7aab975"
   },
+  "aboutThis.standardFolder.videos": "Tu carpeta Videos",
+  "@aboutThis.standardFolder.videos": {
+    "sourceHash": "d498db6"
+  },
   "aboutThis.standardFolder.applications": "La carpeta Aplicaciones de la computadora",
   "@aboutThis.standardFolder.applications": {
     "sourceHash": "c6a27b5"

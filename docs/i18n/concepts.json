@@ -4549,5 +4549,19 @@
     "en": "part (of a multi-part archive)",
     "match": ["multi-part archive", "split into parts", "part of this archive", "the other parts"],
     "sense": "One file of an archive split across several files (backup.part1.rar, backup.part2.rar, backup.r00). Not a drive volume, even where the orthodox file managers call these volumes."
+  },
+  "videos-folder": {
+    "distinct": ["folder", "video"],
+    "en": "Videos folder",
+    "match": ["videos folder"],
+    "note": "Name it the way xdg-user-dirs names the folder on disk for the language (po/<lang>.po, msgid \"Videos\"), which is what a Linux file manager shows. The Mac's Movies folder is a separate name.",
+    "sense": "The Videos folder Linux desktops set up in the home folder (XDG_VIDEOS_DIR)."
+  },
+  "templates-folder": {
+    "distinct": ["folder"],
+    "en": "Templates folder",
+    "match": ["templates folder"],
+    "note": "Name it the way xdg-user-dirs names the folder on disk for the language (po/<lang>.po, msgid \"Templates\"), which is what a Linux file manager shows.",
+    "sense": "The Templates folder Linux desktops set up in the home folder (XDG_TEMPLATES_DIR), whose files fill a file manager's New document menu."
   }
 }

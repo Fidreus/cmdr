@@ -686,6 +686,10 @@
   "@aboutThis.owner.partOfOs": {
     "sourceHash": "627aa11"
   },
+  "aboutThis.owner.partOfMacOs": "Fait partie de macOS",
+  "@aboutThis.owner.partOfMacOs": {
+    "sourceHash": "f8ddec4"
+  },
   "aboutThis.owner.installedBy": "Installation par le paquet {pkgId}",
   "@aboutThis.owner.installedBy": {
     "sourceHash": "c3271fd"
@@ -729,6 +733,14 @@
   "aboutThis.standardFolder.public": "Votre dossier Public",
   "@aboutThis.standardFolder.public": {
     "sourceHash": "c4d7b03"
+  },
+  "aboutThis.standardFolder.videos": "Votre dossier Vidéos",
+  "@aboutThis.standardFolder.videos": {
+    "sourceHash": "8a56d72"
+  },
+  "aboutThis.standardFolder.templates": "Votre dossier Modèles",
+  "@aboutThis.standardFolder.templates": {
+    "sourceHash": "56f682b"
   },
   "aboutThis.standardFolder.homeLibrary": "Votre dossier Bibliothèque",
   "@aboutThis.standardFolder.homeLibrary": {

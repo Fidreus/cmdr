@@ -4372,5 +4372,15 @@
     ],
     "confidence": "tentative",
     "sources": "English source wording; Double Commander es says volumen siguiente (rejected, collides with volume)"
+  },
+  "videos-folder": {
+    "chosen": "Vídeos",
+    "confidence": "high",
+    "sources": "xdg-user-dirs 0.20 po/es.po (Videos → Vídeos, the name on disk, 2026-12-01); GNOME Nautilus (_Videos → _Vídeos)"
+  },
+  "templates-folder": {
+    "chosen": "Plantillas",
+    "confidence": "high",
+    "sources": "xdg-user-dirs 0.20 po/es.po (Templates → Plantillas, the name on disk, 2026-12-01); Xfce Thunar (Templates → Plantillas)"
   }
 }
