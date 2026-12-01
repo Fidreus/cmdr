@@ -147,10 +147,14 @@ pub enum WakeCompletion {
     /// waits out the spacing (`schedule.rs`), and every backoff streak ends: the provider works.
     Wake,
     /// A wake ran and ended without an answer for a reason that says nothing settled about the
-    /// provider: a timeout, a 5xx, a dropped stream, a cancel, our own store. The next one waits
-    /// out the ordinary spacing, and the backoff streaks stay where they were, so a flaky
-    /// request between two refusals can't restart the refusal's doubling.
+    /// provider: a timeout, a 5xx, a dropped stream, our own store. The first in a row waits out
+    /// the ordinary spacing, each next one twice the last (`schedule.rs`); the refusal and busy
+    /// streaks stay where they were, so a flaky request between two refusals can't restart the
+    /// refusal's doubling.
     Unanswered,
+    /// The user stopped a wake. It waits out the spacing and moves no streak: a cancel says
+    /// nothing about the provider.
+    Cancelled,
     /// A follow-up ran. It answers something the user just did, so it imposes no spacing of its
     /// own and does not lift a spacing a wake left behind.
     FollowUp,

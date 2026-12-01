@@ -537,9 +537,13 @@ installs were retrying.
 
 ⚠️ **Transient failures must NOT fold in here.** `Unavailable`, `Timeout`, `UnfinishedReply`, `BudgetExhausted`, and
 `Provider` (5xx, a network drop, an unreadable answer, our own store) say nothing about the key, and six hours of silence
-for one flaky request would be the agent punishing the user for their network. They end `WakeCompletion::Unanswered`:
-the ordinary spacing, with both streaks left as they were, so a timeout between two refusals can't restart the doubling
-at six hours. Only `WakeCompletion::Wake` (the provider ANSWERED, quiet or not) ends a streak. `NotConfigured` is a gate
+for one flaky request would be the agent punishing the user for their network. They end `WakeCompletion::Unanswered`,
+their own gentler tier: the first waits only the ordinary spacing, and each one in a row doubles it, up to
+`TRANSIENT_FAILURE_BACKOFF_MAX` (four hours), so a provider that times out on every wake for days isn't asked 96 times a
+day either. It leaves the refusal and busy streaks as they were, so a timeout between two refusals can't restart the
+refusal's doubling at six hours. Only `WakeCompletion::Wake` (the provider ANSWERED, quiet or not) ends every streak; a
+refusal or a busy reply ends the transient one (the provider was reachable). A cancel (`WakeCompletion::Cancelled`)
+waits the spacing and moves no streak: it is the user, not the provider. `NotConfigured` is a gate
 `resolve_slot` refuses ahead of the turn, so reaching it again costs nothing. `ManagedByOrganization` (a policy that
 landed mid-turn) also keeps the ordinary pace and logs at info: the change already refreshed the readiness, which keeps
 the loop quiet on its own.

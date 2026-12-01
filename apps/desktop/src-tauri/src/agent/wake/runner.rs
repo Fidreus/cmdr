@@ -285,7 +285,10 @@ async fn run(app: AppHandle, slot: ResolvedSlot, turn: &BackgroundTurn) -> WakeC
         }
         Ok(TurnResult::Cancelled) => {
             record_outcome(turn.token("cancelled"), tier, folders, proposals);
-            turn.unanswered()
+            match turn {
+                BackgroundTurn::Wake(_) => WakeCompletion::Cancelled,
+                BackgroundTurn::FollowUp(_) => WakeCompletion::FollowUp,
+            }
         }
         Ok(TurnResult::Failed(kind)) => {
             if matches!(kind, AgentErrorKind::ManagedByOrganization(_)) {
