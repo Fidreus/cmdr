@@ -1252,6 +1252,18 @@ full suite (verified on the Linux Docker lane, the pair alone reproduces it, 202
 re-centers it. **What a spec owes**: moved the divider? Re-center it in its own `afterEach`
 (`dispatchMenuCommand(tauriPage, 'pane.resetDivider')`, then poll for `50%`).
 
+## The pending-suggestion leak guard
+
+A staged AI suggestion stays pending until someone approves or rejects it, and `ensureAppReady` doesn't touch it. While
+one waits, the status corner shows its badge, and off macOS with the menu bar hidden that badge sits over the main-menu
+button at the end of the tab row (Linux lane, 2026-12-01: `elementFromPoint` at the button's center hits the badge). So
+a later spec's real click on the button opened "AI suggestions" (`.modal-overlay#suggested-ops`) instead of the menu:
+`ask-cmdr-wake.spec.ts`'s staging test failed both main-menu-button specs in `menu-bar.spec.ts` and
+`menu-bar-text-field.spec.ts` every time, and only in a run that held both (#1596). The leak guard's fourth probe
+(`suggestion-leak.ts`) lists the pending groups after every test (`suggested_ops_list`), fails the test that left any,
+and rejects them (`suggested_ops_reject`). It runs after the overlay clean, so a leaked review dialog closes first.
+**What a spec owes**: staged a suggestion and didn't approve it? Call `rejectPendingSuggestions` in its own `afterEach`.
+
 ## Gotchas
 
 **Gotcha**: a raw `window.__TAURI_INTERNALS__.invoke('<command>', {...})` inside an `evaluate()` string is invisible to
