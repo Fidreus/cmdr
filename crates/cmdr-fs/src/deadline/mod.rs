@@ -283,6 +283,25 @@ impl BlockingBudget {
         drop(permit);
         result
     }
+
+    /// A permit NOW, or `None` when the budget is spent: for work whose blocking thread
+    /// something deeper spawns (a volume's own `spawn_blocking`), so [`Self::run`] can't
+    /// wrap it, and whose caller would rather answer "couldn't check" than wait.
+    ///
+    /// Move the hold INTO the detached work, so it lives as long as the thread does: dropped
+    /// when the caller stops waiting, it would free the slot while the thread stays stuck.
+    pub fn try_hold(&'static self) -> Option<BudgetHold> {
+        self.permits
+            .try_acquire()
+            .ok()
+            .map(|permit| BudgetHold { _permit: permit })
+    }
+}
+
+/// One permit of a [`BlockingBudget`], given back when dropped ([`BlockingBudget::try_hold`]).
+#[must_use = "the permit goes back the moment this is dropped"]
+pub struct BudgetHold {
+    _permit: tokio::sync::SemaphorePermit<'static>,
 }
 
 /// One wall-clock budget shared by a command's several legs.

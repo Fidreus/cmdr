@@ -668,6 +668,12 @@ new folder that "timed out" and then appeared, ERR-AREUV). Those commands use `d
 The `blocking_*` helpers already have this property for free: they wrap `spawn_blocking`, so their timeout races a join
 handle too, and the blocking closure is never interrupted.
 
+**Detached work a read re-issues needs a bound on what it leaves behind.** Each detached task stuck on a hung mount
+holds a blocking-pool thread until the kernel answers, so a read the frontend repeats piles them up. Where the thread
+is spawned deeper down (a volume's `get_metadata`, a link walk), `BlockingBudget::run` can't wrap it: take a
+`BlockingBudget::try_hold` slot, move it INTO the detached work, and answer "couldn't check" when none is left. The
+Suggested ops list adds a single-flight per destination on top (`agent/suggested_ops_checks.rs`).
+
 **The one deliberate drop: an unlock.** `unlock_container` (`file_system/unlock.rs`) drops the container's unlock
 future on its 30 s budget or its cancel token, because detaching would be the bug here: a detached repo
 unlock finishes behind the reply and keeps the password after the person was told it didn't. It's safe because

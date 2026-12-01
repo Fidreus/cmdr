@@ -2,9 +2,12 @@
 
 use super::*;
 use crate::agent::store::proposals::ProposalGroup;
+use crate::file_system::volume::VolumeError;
+use crate::tools::agent_path::Landing;
 use cmdr_fs::app_path;
 use cmdr_fs::app_path::AppPath;
 use std::path::Path;
+use std::time::Duration;
 
 /// Every refusal sends the user somewhere different, so the mapping is the thing worth
 /// pinning: "somebody already answered" closes the group, "the list changed" sends them back
@@ -503,6 +506,68 @@ async fn a_destination_whose_volume_refuses_the_check_is_unknown() {
         destination_state(&move_to(volume_id, "/Volumes/refusing-test/Invoices")).await,
         DestinationState::Unknown
     );
+}
+
+/// A destination volume whose `stat` never answers, counting how many were asked of it: a hung
+/// kernel mount, as the list's destination check meets it.
+struct NeverAnswers {
+    inner: cmdr_fs::volume::InMemoryVolume,
+    asked: std::sync::Arc<std::sync::atomic::AtomicUsize>,
+}
+
+impl Volume for NeverAnswers {
+    fn name(&self) -> &str {
+        self.inner.name()
+    }
+    fn root(&self) -> &AppPath {
+        self.inner.root()
+    }
+    fn as_any(&self) -> &dyn std::any::Any {
+        self
+    }
+    fn list_directory<'a>(
+        &'a self,
+        path: &'a AppPath,
+        on_progress: Option<&'a (dyn Fn(cmdr_fs::volume::ListingProgress) + Sync)>,
+    ) -> std::pin::Pin<Box<dyn Future<Output = Result<Vec<cmdr_fs::entry::FileEntry>, VolumeError>> + Send + 'a>> {
+        self.inner.list_directory(path, on_progress)
+    }
+    fn get_metadata<'a>(
+        &'a self,
+        _path: &'a AppPath,
+    ) -> std::pin::Pin<Box<dyn Future<Output = Result<cmdr_fs::entry::FileEntry, VolumeError>> + Send + 'a>> {
+        self.asked.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        Box::pin(std::future::pending())
+    }
+}
+
+/// #1366: every list read used to start a fresh check of a destination on a hung mount, each
+/// leaving a blocking thread stuck behind it. Now the first read's check is the only one: the
+/// reads after it find it still running and say "couldn't check" at once.
+#[tokio::test(start_paused = true)]
+async fn repeated_reads_of_a_hung_destination_start_one_check() {
+    use crate::file_system::volume::manager::test_support::TestVolumeRegistration;
+    let volume_id = "suggested-ops-destination-hung-test";
+    let asked = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    let volume = NeverAnswers {
+        inner: cmdr_fs::volume::InMemoryVolume::new("Hung").with_root("/Volumes/hung-test"),
+        asked: std::sync::Arc::clone(&asked),
+    };
+    let _registration = TestVolumeRegistration::install(volume_id, std::sync::Arc::new(volume));
+    let group = move_to(volume_id, "/Volumes/hung-test/Invoices");
+
+    assert_eq!(destination_state(&group).await, DestinationState::Unknown);
+    for _ in 0..5 {
+        let started = tokio::time::Instant::now();
+        assert_eq!(destination_state(&group).await, DestinationState::Unknown);
+        assert_eq!(
+            started.elapsed(),
+            Duration::ZERO,
+            "a read behind a stuck check doesn't wait"
+        );
+    }
+
+    assert_eq!(asked.load(std::sync::atomic::Ordering::SeqCst), 1);
 }
 
 /// A sweep is how the user sees one thing the agent noticed, so its groups arrive under one

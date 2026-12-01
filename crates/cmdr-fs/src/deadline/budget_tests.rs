@@ -132,6 +132,22 @@ async fn a_panicking_task_frees_its_permit() {
     );
 }
 
+#[test]
+fn a_held_permit_refuses_the_next_caller_at_once_and_comes_back_when_dropped() {
+    // A check whose blocking thread a volume spawns deeper down can't go through `run`, so it
+    // holds a permit across its own detached work instead; past the budget it must answer
+    // now, ❌ never queue behind a mount that may not answer for minutes.
+    static ONE_AT_A_TIME: BlockingBudget = BlockingBudget::new(1);
+
+    let held = ONE_AT_A_TIME.try_hold().expect("the first caller gets the permit");
+    assert!(ONE_AT_A_TIME.try_hold().is_none(), "past the budget, nobody waits");
+    drop(held);
+    assert!(
+        ONE_AT_A_TIME.try_hold().is_some(),
+        "a dropped hold gives its permit back"
+    );
+}
+
 /// `DeadlineError` is distinguishable BY VARIANT once it crosses the wire: one
 /// `type` tag, camelCase fields, and no free-form text carrying the
 /// classification. The app's command families pin the same shape for their own

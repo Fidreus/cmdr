@@ -19,14 +19,13 @@
 //! Ops are read a PAGE at a time and counted with `COUNT(*)`: a group of 60 000 is legitimate,
 //! so nothing here loads a group to describe it.
 
-use std::time::Duration;
-
 use cmdr_fs::app_path::AppPathBuf;
-use cmdr_fs::deadline::{io_budget, timeout_detached_typed};
-use cmdr_fs::log_error::LogError;
 use serde::Serialize;
 use tauri::AppHandle;
 
+#[cfg(test)]
+use super::suggested_ops_checks::destination_check_applies;
+use super::suggested_ops_checks::{destination_lands_on, destination_state, with_landing};
 use super::{now_secs, with_read_connection};
 use crate::agent::store::proposals::{AcceptanceOutcome, ClaimRefusal, OpSelection};
 use crate::agent::store::proposals::{
@@ -36,8 +35,7 @@ use crate::agent::suggested_ops::bridge::{ApprovalOutcome, ApprovalRefusal, Noth
 use crate::agent::suggested_ops::facts::{RunsAs, runs_as};
 use crate::agent::suggested_ops::server::{SavedServers, ServerProposalView, server_card};
 use crate::agent::types::{OpStatus, ProposalStatus, ProposalVerb, Reversibility};
-use crate::file_system::volume::{Volume, VolumeError};
-use crate::tools::agent_path::Landing;
+use crate::file_system::volume::Volume;
 use cmdr_operations::{RenameStartError, WriteOperationError};
 /// Why a suggested-ops read or answer didn't happen.
 ///
@@ -78,11 +76,6 @@ impl std::fmt::Display for SuggestedOpsError {
 }
 
 impl std::error::Error for SuggestedOpsError {}
-
-/// How long the destination check may take on a local disk or a kernel mount before the row
-/// says it doesn't know; a volume with a live session gets `io_budget`'s longer wait. A dead
-/// mount must leave the dialog usable rather than hanging the whole list.
-const DESTINATION_CHECK_TIMEOUT: Duration = Duration::from_secs(2);
 
 /// One sweep, with the groups still waiting on the user.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, specta::Type)]
@@ -431,12 +424,6 @@ fn group_into_sweeps(rows: Vec<(SuggestedGroupView, Option<ProposalSweep>)>) -> 
     sweeps
 }
 
-/// Whether the "target folder will be created" marker means anything for this verb. Pure, so
-/// the verbs it deliberately stays silent about are pinned by a test rather than by a comment.
-fn destination_check_applies(verb: ProposalVerb) -> bool {
-    matches!(verb, ProposalVerb::Move | ProposalVerb::Copy | ProposalVerb::Extract)
-}
-
 fn to_group_view(
     summary: GroupSummary,
     facts: GroupReadFacts,
@@ -492,142 +479,6 @@ fn orphan_sweep(sweep_id: i64) -> ProposalSweep {
         created_by_model: None,
         rationale: None,
     }
-}
-
-/// Whether approving this group would create its target folder.
-///
-/// Only the verbs binding a shared destination FOLDER answer here. A rename binds the parent
-/// its sources already live in, and a compress binds an archive path whose overwrite risk is
-/// already carried by `reversible`; a second marker there would look the same while meaning
-/// something else.
-///
-/// The check goes through the volume manager for EVERY volume, root included, so there is no
-/// second copy of "is this path local" to drift against the one the rename preflight owns.
-///
-/// It asks for the entry rather than `exists`, because `exists` folds "the volume refused" into
-/// "not there", and that would read as "will be created" on a share that merely didn't answer.
-/// Every answer short of a real one is logged with its reason.
-async fn destination_state(group: &ProposalGroup) -> DestinationState {
-    if !destination_check_applies(group.verb) {
-        return DestinationState::NotApplicable;
-    }
-    let Some(destination) = group.destination.clone() else {
-        return DestinationState::NotApplicable;
-    };
-    let volume_id = group
-        .destination_volume_id
-        .as_deref()
-        .unwrap_or(group.source_volume_id.as_str());
-    let Some(volume) = crate::file_system::volume::manager::get_volume_manager().get(volume_id) else {
-        // A `saved` share or server row is published only while its volume ISN'T registered, so
-        // this is the branch every such destination lands in. Asking never dials.
-        return match crate::unregistered_volumes::why_unregistered(volume_id).await {
-            crate::unregistered_volumes::Unregistered::NotConnected => {
-                log::debug!(
-                    target: "agent::suggested_ops",
-                    "group {}: the destination's volume {volume_id} isn't connected",
-                    group.id
-                );
-                DestinationState::NotConnected
-            }
-            crate::unregistered_volumes::Unregistered::Gone => {
-                log::warn!(
-                    target: "agent::suggested_ops",
-                    "group {}: no volume is registered as {volume_id}, so its destination can't be checked",
-                    group.id
-                );
-                DestinationState::Unknown
-            }
-        };
-    };
-    // Already the app path the store typed (`typed_place`), its `..`s answered by the MCP
-    // path door when the proposal was made, so it goes to the volume as is.
-    let budget = io_budget(volume.connection_state(), DESTINATION_CHECK_TIMEOUT);
-    let answer = timeout_detached_typed(
-        budget,
-        || DestinationGap::TimedOut,
-        DestinationGap::Panicked,
-        async move { Ok(volume.get_metadata(&destination).await) },
-    )
-    .await;
-    match answer {
-        Ok(Ok(_)) => DestinationState::Exists,
-        Ok(Err(VolumeError::NotFound(_))) => DestinationState::WillBeCreated,
-        Ok(Err(e)) => {
-            log::debug!(
-                target: "agent::suggested_ops",
-                "group {}: the destination check was refused: {:?}",
-                group.id,
-                LogError(&e)
-            );
-            DestinationState::Unknown
-        }
-        Err(DestinationGap::TimedOut) => {
-            log::debug!(
-                target: "agent::suggested_ops",
-                "group {}: the destination's volume {volume_id} didn't answer within {budget:?}",
-                group.id
-            );
-            DestinationState::Unknown
-        }
-        Err(DestinationGap::Panicked(detail)) => {
-            log::warn!(
-                target: "agent::suggested_ops",
-                "group {}: the destination check panicked: {detail}",
-                group.id
-            );
-            DestinationState::Unknown
-        }
-    }
-}
-
-/// The place a write into the group's destination really lands, when a link leads it off the
-/// volume its text names (`tools/agent_path.rs::write_lands_off_volume`), for every verb whose
-/// card shows a destination. A rename's parent is where its rows already are, so it's not asked.
-/// Bounded by the registry host's own resolve deadline, its blocking walk off the async threads.
-async fn destination_lands_on(group: &ProposalGroup) -> Landing {
-    if matches!(
-        group.verb,
-        ProposalVerb::Rename | ProposalVerb::Trash | ProposalVerb::Delete
-    ) {
-        return Landing::AsNamed;
-    }
-    let Some(destination) = group.destination.as_ref() else {
-        return Landing::AsNamed;
-    };
-    let landing =
-        crate::tools::agent_path::write_lands_off_volume(destination, &crate::go_to_path::AppHost::registry()).await;
-    match &landing {
-        Landing::AsNamed => {}
-        Landing::OffVolume(_) => log::info!(
-            target: "agent::suggested_ops",
-            "group {}: its destination leads through a link onto another volume",
-            group.id
-        ),
-        Landing::Unchecked => log::debug!(
-            target: "agent::suggested_ops",
-            "group {}: the link walk under its destination didn't finish in time",
-            group.id
-        ),
-    }
-    landing
-}
-
-/// The destination's state and where it really lands, from both checks. A link walk that didn't
-/// finish leaves where the files land unknown, as a destination check past its deadline does:
-/// the card says it couldn't check, ❌ never the drive its text names.
-fn with_landing(destination_state: DestinationState, landing: Landing) -> (DestinationState, Option<String>) {
-    match landing {
-        Landing::AsNamed => (destination_state, None),
-        Landing::OffVolume(physical) => (destination_state, Some(physical.into_string())),
-        Landing::Unchecked => (DestinationState::Unknown, None),
-    }
-}
-
-/// Why the destination check gave no answer. Only ever logged.
-enum DestinationGap {
-    TimedOut,
-    Panicked(String),
 }
 
 #[cfg(test)]

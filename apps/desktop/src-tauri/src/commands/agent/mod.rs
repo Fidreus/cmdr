@@ -15,6 +15,7 @@
 //! - [`cost`]: the per-thread footer total and the per-day rollup.
 //! - [`memory`]: the settings section's two memory controls (where the notes are, wipe them).
 //! - [`suggested_ops`]: what the Suggested ops dialog reads, and the rejection it records.
+//! - [`suggested_ops_checks`]: the list's two destination checks, behind a single-flight gate and a ceiling.
 //! - [`suggested_ops_live`]: the dialog's live per-file facts, a window at a time.
 //! - [`suggested_ops_server`]: a server card's approve.
 //! - [`wake`]: the status corner's seed read of the wake indicator (settings moves reach the loop
@@ -32,6 +33,7 @@ mod cost;
 mod legacy_opt_in;
 mod memory;
 mod suggested_ops;
+mod suggested_ops_checks;
 mod suggested_ops_live;
 mod suggested_ops_server;
 mod views;

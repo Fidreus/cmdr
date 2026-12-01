@@ -29,7 +29,9 @@ must-knows.
   ❌ Not for `OsMount` or MTP: nothing under them can tell, and a wedged kernel mount blocks for minutes. Callers:
   `rename.rs`'s validity check and rename, `path_exists` / `destination_exists`.
 - **`BlockingBudget`**: a semaphore capping one command family's share of the blocking pool. Callers past the cap wait
-  as futures, not threads.
+  as futures, not threads. `try_hold` is the non-waiting door, for work whose thread a volume spawns deeper down: the
+  caller moves the `BudgetHold` into its detached work and answers "couldn't check" when none is left (the Suggested ops
+  destination checks, `apps/desktop/src-tauri/src/commands/agent/suggested_ops_checks.rs`).
 - **`blocking_typed_result_until_stalled`** + **`StallWatch`**: no total deadline; it gives up once the watch reports
   the work idle for the stall limit, and detaches like the deadline helpers. Its callers are the two viewer operations
   whose honest duration has no ceiling but whose silence does: a pulling open

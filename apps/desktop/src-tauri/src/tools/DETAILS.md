@@ -263,11 +263,12 @@ or a handler reads it. Handlers keep reading strings; the strings are the resolv
   `subst` drive or a mapped share on Windows, still holds its own folders). A non-Unicode physical name compares by
   its nearest Unicode ancestor, and a walk that can't finish refuses `pathUnanswered`.
 - **A review re-checks a stored destination** (#1354): a link can appear under it while the group waits, so the review
-  read (`commands/agent/suggested_ops.rs::destination_lands_on`, every render) re-runs the `WriteTarget` walk through
+  read (`commands/agent/suggested_ops_checks.rs::destination_lands_on`, every render) re-runs the `WriteTarget` walk through
   `write_lands_off_volume` and the card names `destinationLandsOn`, where the files really go. Disclosed, ❌ never
   refused at approval: an approved group runs as if the person started it (`agent/suggested_ops/CLAUDE.md`). A walk
   past the host's 2 s deadline (a hung mount) is `Landing::Unchecked`, which the card shows as `destinationState:
-  unknown` ("couldn't check"), ❌ never as landing where its text says.
+  unknown` ("couldn't check"), ❌ never as landing where its text says. The walk takes a slot of the list's
+  destination-check gate (`held`), freed when the walk's thread ends (`agent/suggested_ops/DETAILS.md`).
 - **Which fields** is `fields(tool)`: JSON pointers with `*` over arrays, plus a scope string (split and re-spelled by the search parser's own rules,
   `cmdr_search::query::split_scope_segments` and `escape_scope_value`, so a quoted or `\,`-escaped part can't hide a
   `..`; `!` excludes; only absolute parts resolved, a `~name` staying a pattern) and `await`'s `value` under `condition: "path"`.
