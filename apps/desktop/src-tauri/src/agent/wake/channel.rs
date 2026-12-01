@@ -106,6 +106,11 @@ pub enum WakeControl {
     ReadinessChanged,
     /// The user's cadence or the proactive toggle moved. Re-read the settings and re-arm.
     SettingsChanged,
+    /// The AI provider settings were pushed (`ai::manager::configure_ai`: provider, key, base URL,
+    /// model) or Ask Cmdr's own model moved. Readiness only announces a gate MOVING, and a bad
+    /// key swapped for a good one, or a retired model for a served one, leaves it `Ready` both
+    /// times, so this is how fixing the provider lifts a backoff the old one earned.
+    ProviderChanged,
     /// The background turn thread finished, so another may be prepared. A wake and a
     /// rejection's follow-up share one in-flight flag, so they share this message too: at most
     /// one background turn at a time, whichever kind.
@@ -138,14 +143,21 @@ pub enum WakeControl {
 /// wording changes under us.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum WakeCompletion {
-    /// A wake ran and spoke uninvited, whatever it ended as. The next one waits out the
-    /// spacing (`schedule.rs`).
+    /// A wake ran and the provider answered (with something to say or without). The next one
+    /// waits out the spacing (`schedule.rs`), and every backoff streak ends: the provider works.
     Wake,
+    /// A wake ran and ended without an answer for a reason that says nothing settled about the
+    /// provider: a timeout, a 5xx, a dropped stream, a cancel, our own store. The next one waits
+    /// out the ordinary spacing, and the backoff streaks stay where they were, so a flaky
+    /// request between two refusals can't restart the refusal's doubling.
+    Unanswered,
     /// A follow-up ran. It answers something the user just did, so it imposes no spacing of its
     /// own and does not lift a spacing a wake left behind.
     FollowUp,
     /// The provider refused for a reason it would refuse the next turn with identically: a
-    /// rejected key, or an exhausted quota. Either kind of turn can learn this.
+    /// rejected key, an exhausted quota, a model it doesn't serve, a request it rejects as
+    /// malformed. Either kind of turn can learn this. Six hours, doubling while it keeps
+    /// refusing (`schedule.rs`).
     ProviderRefused,
     /// The provider stayed overloaded through the turn's own retries. Transient, so neither the
     /// ordinary spacing (it would ask again into the same overload) nor the six-hour refusal (the

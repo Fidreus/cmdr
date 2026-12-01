@@ -128,8 +128,12 @@ fn every_key_the_backend_reads_fresh_is_watched() {
     for key in ["askCmdr.proactive", "askCmdr.wakeDelay"] {
         assert_eq!(fresh_key_move(key), Some(FreshKeyMove::WakeCadence), "{key}");
     }
+    // The rail's and a wake's model: a wake may be backing off a model the provider doesn't serve.
+    assert_eq!(
+        fresh_key_move("askCmdr.interactiveModel"),
+        Some(FreshKeyMove::AgentModel)
+    );
     for key in [
-        "askCmdr.interactiveModel",
         "askCmdr.chatMemorySize",
         "askCmdr.spendPause",
         "ai.reasoningEfforts",

@@ -555,7 +555,16 @@ pub enum AgentLlmError {
     /// URL points at a website or a sign-in page. The string is the technical line
     /// (`HTTP 200, text/html`), for display only.
     NotAnAiApi(String),
-    /// Any other provider-side failure; the string is for display only.
+    /// The provider has no such model, or the base URL points at a path it doesn't serve (an
+    /// API's HTTP 404). Every call gets it until the model or the endpoint changes. The string is
+    /// for display only.
+    ModelNotFound(String),
+    /// The provider rejected the request itself (any other 4xx but 408): Gemini's answer to an
+    /// invalid key, a model without tool support. The same request gets the same answer. The
+    /// string is for display only.
+    BadRequest(String),
+    /// Any other provider-side failure (a 5xx, a network drop, an unreadable or empty answer);
+    /// the string is for display only.
     Provider(String),
     /// The organization's managed policy refused the request: the LLM client's per-request
     /// backstop, when a policy arrives after the slot resolved. Not a provider failure.
@@ -574,6 +583,8 @@ impl AgentLlmError {
             | Self::RequestTooLarge(detail)
             | Self::Overloaded { detail, .. }
             | Self::NotAnAiApi(detail)
+            | Self::ModelNotFound(detail)
+            | Self::BadRequest(detail)
             | Self::Provider(detail) => Some(detail),
             _ => None,
         }
@@ -594,6 +605,8 @@ impl std::fmt::Display for AgentLlmError {
             Self::Overloaded { detail, .. } => write!(f, "the AI provider is overloaded right now: {detail}"),
             Self::BudgetExhausted => write!(f, "the message budget was exhausted"),
             Self::NotAnAiApi(detail) => write!(f, "the AI endpoint doesn't answer like an AI API: {detail}"),
+            Self::ModelNotFound(detail) => write!(f, "the AI provider has no such model or endpoint: {detail}"),
+            Self::BadRequest(detail) => write!(f, "the AI provider rejected the request: {detail}"),
             Self::Provider(detail) => write!(f, "the AI provider returned a problem: {detail}"),
             Self::Managed(refusal) => write!(f, "the organization's policy refuses this AI request ({refusal:?})"),
         }

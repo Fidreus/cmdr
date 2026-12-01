@@ -17,6 +17,7 @@ use super::AiError;
 /// plan) takes in one go; 401/403 is a rejected key; 404 is a model id the provider
 /// doesn't serve (a typo, or one it decommissioned) or a base URL with the wrong path; 503 (and
 /// Anthropic's 529) is a provider overloaded right now, the one server-side status worth a retry.
+/// Every other 4xx but 408 is the provider rejecting this request, which it will do again.
 pub(super) fn ai_error_for_status(status: u16, detail: String) -> AiError {
     match status {
         401 | 403 => AiError::AuthFailed(detail),
@@ -27,6 +28,8 @@ pub(super) fn ai_error_for_status(status: u16, detail: String) -> AiError {
             detail,
             retry_after: None,
         },
+        408 => AiError::ServerError(detail),
+        400..=499 => AiError::BadRequest(detail),
         _ => AiError::ServerError(detail),
     }
 }

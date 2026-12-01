@@ -414,7 +414,12 @@ pub enum AiError {
     /// The call succeeded but the model produced no visible text. Common on reasoning models
     /// when `max_tokens` is fully consumed by reasoning before any answer is emitted.
     EmptyResponse,
-    /// Server returned some other HTTP error or otherwise misbehaved.
+    /// The provider rejected this request as one it won't serve: any 4xx without a variant of its
+    /// own, apart from 408 (Gemini answers an invalid key with a 400; a model without tool support
+    /// answers 400 or 422). Sending the same request again gets the same answer.
+    BadRequest(String),
+    /// Server returned some other HTTP error (5xx, a 408) or otherwise misbehaved, network
+    /// errors included.
     ServerError(String),
     /// Couldn't parse the response body.
     ParseError(String),
@@ -436,6 +441,7 @@ impl Display for AiError {
             Self::NotFound(msg) => write!(f, "AI provider has no such model or endpoint: {msg}"),
             Self::NotAnAiApi(msg) => write!(f, "the AI endpoint doesn't answer like an AI API: {msg}"),
             Self::EmptyResponse => write!(f, "AI returned no text"),
+            Self::BadRequest(msg) => write!(f, "AI provider rejected the request: {msg}"),
             Self::ServerError(msg) => write!(f, "AI server error: {msg}"),
             Self::ParseError(msg) => write!(f, "AI response parse error: {msg}"),
             Self::Managed(refusal) => write!(f, "AI request refused by the organization's policy ({refusal:?})"),

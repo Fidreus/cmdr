@@ -284,7 +284,9 @@ impl From<AgentErrorKind> for AgentErrorKindView {
             AgentErrorKind::RepeatedToolCall => Self::RepeatedToolCall,
             AgentErrorKind::UnfinishedReply => Self::UnfinishedReply,
             AgentErrorKind::NotAnAiApi => Self::NotAnAiApi,
-            AgentErrorKind::Provider => Self::Provider,
+            // Their own kinds for the wake loop's backoff and for analytics; the rail says what it
+            // says about any provider problem, with the provider's sentence as the detail line.
+            AgentErrorKind::ModelNotFound | AgentErrorKind::BadRequest | AgentErrorKind::Provider => Self::Provider,
             AgentErrorKind::ManagedByOrganization(_) => Self::ManagedByOrganization,
         }
     }

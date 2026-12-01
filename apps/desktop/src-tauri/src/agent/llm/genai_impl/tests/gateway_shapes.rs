@@ -142,7 +142,8 @@ async fn a_404_page_ends_the_turn_as_no_ai_api() {
 }
 
 /// A gateway that refuses the request with a JSON error body (here, one that won't take tools):
-/// an API answered, so its own sentence reaches the rail as the detail.
+/// an API answered, so its own sentence reaches the rail as the detail. Typed as a rejected
+/// request, which the wake loop backs off on: the next one would be refused the same way.
 #[tokio::test]
 async fn a_json_error_body_carries_the_gateways_sentence() {
     let refused = Shape {
@@ -155,11 +156,11 @@ async fn a_json_error_body_carries_the_gateways_sentence() {
     let error = only_error(run(backend, CancellationToken::new()).await);
 
     match error {
-        AgentLlmError::Provider(detail) => assert!(
+        AgentLlmError::BadRequest(detail) => assert!(
             detail.contains("tools are not supported on this deployment"),
             "the gateway's sentence rides along: {detail}"
         ),
-        other => panic!("expected Provider, got {other:?}"),
+        other => panic!("expected BadRequest, got {other:?}"),
     }
     assert_eq!(asked.load(Ordering::SeqCst), 0);
 }

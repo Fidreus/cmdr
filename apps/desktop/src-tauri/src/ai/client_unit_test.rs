@@ -222,6 +222,22 @@ fn ai_error_for_status_classifies_by_code() {
     assert!(matches!(ai_error_for_status(502, "x".into()), AiError::ServerError(_)));
 }
 
+/// Any other 4xx is the provider rejecting THIS request (Gemini answers a bad key with a 400, a
+/// model without tool support answers 400 or 422), so the same request gets the same answer:
+/// the wake loop backs off on it (#1090). A 408 is the one 4xx that says "try again", so it
+/// stays with the server errors.
+#[test]
+fn ai_error_for_status_types_a_rejected_request_apart_from_a_server_error() {
+    for status in [400, 405, 409, 422] {
+        assert!(
+            matches!(ai_error_for_status(status, "x".into()), AiError::BadRequest(_)),
+            "{status}"
+        );
+    }
+    assert!(matches!(ai_error_for_status(408, "x".into()), AiError::ServerError(_)));
+    assert!(matches!(ai_error_for_status(500, "x".into()), AiError::ServerError(_)));
+}
+
 /// An overloaded provider's 503 reaches us on BOTH shapes genai uses, and its `Retry-After`
 /// rides along, so the agent's retry waits as long as the provider asked. Classified from the
 /// status and the header, never from the body's "high demand" wording.

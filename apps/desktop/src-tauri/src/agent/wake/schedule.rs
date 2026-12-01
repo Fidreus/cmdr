@@ -41,14 +41,23 @@ pub(super) fn may_attempt(forced: bool, inbox_due: bool, not_before: u64, now: u
 /// earns: that one answers something the user just did.
 pub(super) const MIN_WAKE_SPACING: Duration = Duration::from_secs(15 * 60);
 
-/// How long the loop stays quiet after the provider refused in a way it will refuse again.
+/// How long the loop stays quiet the first time the provider refused in a way it will refuse
+/// again; each refusal in a row doubles it, up to [`PROVIDER_REFUSAL_BACKOFF_MAX`].
 ///
-/// A rejected key and an exhausted quota are settled facts about the rest of the day, not
-/// transient failures worth retrying at the ordinary pace. After the 2026-09-03 quota died at
-/// 09:06 local, the app sent 261 further requests over roughly six hours and every one came back
-/// 403. Six hours turns that into four attempts, and a settings or readiness change (which is
-/// what fixing the key sends) lifts it at once rather than making the user wait it out.
+/// A rejected key, an exhausted quota, or a model the provider doesn't serve are settled facts
+/// about the rest of the day, not transient failures worth retrying at the ordinary pace. After
+/// the 2026-09-03 quota died at 09:06 local, the app sent 261 further requests over roughly six
+/// hours and every one came back 403. Six hours turns that into four attempts, and a settings,
+/// readiness, or provider change (which is what fixing the key sends) lifts it at once rather
+/// than making the user wait it out.
 pub(super) const PROVIDER_REFUSAL_BACKOFF: Duration = Duration::from_secs(6 * 60 * 60);
+
+/// The longest the refusal tier holds the loop, however many refusals in a row.
+///
+/// A day: two installs kept a refusing provider for ten days (#1090), and a flat six hours would
+/// still ask it 40 times over that stretch. A day apart keeps one attempt a day, so a quota that
+/// refills on its own (nothing the app hears about) is noticed by the next day at the latest.
+pub(super) const PROVIDER_REFUSAL_BACKOFF_MAX: Duration = Duration::from_secs(24 * 60 * 60);
 
 /// How long the loop stays quiet the first time a wake finds the provider overloaded through all
 /// of its turn's retries; each busy wake in a row doubles it, up to [`PROVIDER_BUSY_BACKOFF_MAX`].
@@ -61,16 +70,18 @@ pub(super) const PROVIDER_BUSY_BACKOFF: Duration = Duration::from_secs(30 * 60);
 /// The longest the busy tier holds the loop, however many busy wakes in a row.
 pub(super) const PROVIDER_BUSY_BACKOFF_MAX: Duration = Duration::from_secs(2 * 60 * 60);
 
-/// The loop's whole "may it speak yet" state: the `not_before` stamp, and how many wakes in a row
-/// found the provider busy (what the busy tier doubles by). `writer.rs` holds it; only
-/// [`pacing_after`] moves it.
+/// The loop's whole "may it speak yet" state: the `not_before` stamp, and the two streaks its
+/// doubling backoffs grow by. `writer.rs` holds it; only [`pacing_after`] moves it.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub(super) struct Pacing {
     /// Unix seconds before which no wake is attempted.
     pub(super) not_before: u64,
-    /// Busy wakes in a row, reset by any wake that got past the overload and by a settings or
-    /// readiness change (which can mean another provider).
+    /// Busy wakes in a row, reset by any wake that got past the overload and by a settings,
+    /// readiness, or provider change (which can mean another provider).
     pub(super) busy_streak: u32,
+    /// Refused wakes in a row, reset by the first answer and by a settings, readiness, or
+    /// provider change. ❌ Not by a transient failure: that proves nothing about the key.
+    pub(super) refused_streak: u32,
 }
 
 /// What a control message does to the `not_before` stamp.
@@ -86,44 +97,58 @@ enum ControlWait {
 /// The pacing a control message leaves behind, given the one the loop holds now.
 ///
 /// The whole of the loop's "may it speak yet" policy, in one pure place: a gate moving clears
-/// the wait, a wake that spoke imposes one, a busy provider a doubling one, and a provider that
-/// refused a long one.
+/// the wait, a wake that spoke or failed transiently imposes the spacing, a busy provider a
+/// doubling wait, and a provider that refused a long doubling one.
 pub(super) fn pacing_after(control: &WakeControl, pacing: Pacing, now: u64) -> Pacing {
-    let not_before = match wait_after(control, pacing.busy_streak) {
+    let not_before = match wait_after(control, pacing) {
         ControlWait::Clear => 0,
         ControlWait::Keep => pacing.not_before,
         ControlWait::For(wait) => now.saturating_add(wait.as_secs()),
     };
-    let busy_streak = match control {
-        WakeControl::WakeFinished(WakeCompletion::ProviderBusy) => pacing.busy_streak.saturating_add(1),
-        WakeControl::WakeFinished(WakeCompletion::Wake | WakeCompletion::ProviderRefused)
+    let (busy_streak, refused_streak) = match control {
+        WakeControl::WakeFinished(WakeCompletion::ProviderBusy) => {
+            (pacing.busy_streak.saturating_add(1), pacing.refused_streak)
+        }
+        // A refusal got past any overload, so the busy streak ends.
+        WakeControl::WakeFinished(WakeCompletion::ProviderRefused) => (0, pacing.refused_streak.saturating_add(1)),
+        WakeControl::WakeFinished(WakeCompletion::Wake)
         | WakeControl::SettingsChanged
-        | WakeControl::ReadinessChanged => 0,
-        // A follow-up that wasn't busy says nothing about the next wake's provider (it may have
-        // ended on anything), and a force or a rejection is the user, not the provider.
-        WakeControl::WakeFinished(WakeCompletion::FollowUp)
+        | WakeControl::ReadinessChanged
+        | WakeControl::ProviderChanged => (0, 0),
+        // A transient failure proves nothing about the provider either way. A follow-up that
+        // wasn't busy or refused says nothing about the next wake's provider (it may have ended
+        // on anything), and a force or a rejection is the user, not the provider.
+        WakeControl::WakeFinished(WakeCompletion::Unanswered | WakeCompletion::FollowUp)
         | WakeControl::ForceWake(_)
-        | WakeControl::SweepRejected { .. } => pacing.busy_streak,
+        | WakeControl::SweepRejected { .. } => (pacing.busy_streak, pacing.refused_streak),
     };
     Pacing {
         not_before,
         busy_streak,
+        refused_streak,
     }
 }
 
-/// The busy tier's wait after `streak` busy wakes in a row before this one: 30 minutes, then 60,
-/// then two hours from there on.
-fn busy_backoff(streak: u32) -> Duration {
-    PROVIDER_BUSY_BACKOFF
-        .saturating_mul(1 << streak.min(8))
-        .min(PROVIDER_BUSY_BACKOFF_MAX)
+/// `base` after `streak` of its kind in a row before this one, doubled each time, never past `max`.
+fn doubling(base: Duration, max: Duration, streak: u32) -> Duration {
+    base.saturating_mul(1 << streak.min(8)).min(max)
 }
 
-fn wait_after(control: &WakeControl, busy_streak: u32) -> ControlWait {
+fn wait_after(control: &WakeControl, pacing: Pacing) -> ControlWait {
     match control {
-        WakeControl::WakeFinished(WakeCompletion::Wake) => ControlWait::For(MIN_WAKE_SPACING),
-        WakeControl::WakeFinished(WakeCompletion::ProviderRefused) => ControlWait::For(PROVIDER_REFUSAL_BACKOFF),
-        WakeControl::WakeFinished(WakeCompletion::ProviderBusy) => ControlWait::For(busy_backoff(busy_streak)),
+        WakeControl::WakeFinished(WakeCompletion::Wake | WakeCompletion::Unanswered) => {
+            ControlWait::For(MIN_WAKE_SPACING)
+        }
+        WakeControl::WakeFinished(WakeCompletion::ProviderRefused) => ControlWait::For(doubling(
+            PROVIDER_REFUSAL_BACKOFF,
+            PROVIDER_REFUSAL_BACKOFF_MAX,
+            pacing.refused_streak,
+        )),
+        WakeControl::WakeFinished(WakeCompletion::ProviderBusy) => ControlWait::For(doubling(
+            PROVIDER_BUSY_BACKOFF,
+            PROVIDER_BUSY_BACKOFF_MAX,
+            pacing.busy_streak,
+        )),
         // A follow-up answers something the user just did, so it neither earns a spacing nor
         // lifts the one a wake left: clearing here would let a rejection the user clicked
         // through pull an unrelated wake in ahead of its turn.
@@ -132,6 +157,7 @@ fn wait_after(control: &WakeControl, busy_streak: u32) -> ControlWait {
         // inherit the ordinary spacing, which is the whole thing this file exists to prevent.
         WakeControl::SettingsChanged
         | WakeControl::ReadinessChanged
+        | WakeControl::ProviderChanged
         | WakeControl::ForceWake(_)
         | WakeControl::SweepRejected { .. } => ControlWait::Clear,
     }
@@ -171,8 +197,9 @@ mod tests {
 
     /// The policy the tests pin, in seconds: a wake may speak once a quarter of an hour.
     const SPACING_SECS: u64 = 15 * 60;
-    /// And a provider that refused is left alone for six hours.
+    /// And a provider that refused is left alone for six hours, doubling to a day.
     const REFUSAL_SECS: u64 = 6 * 60 * 60;
+    const REFUSAL_MAX_SECS: u64 = 24 * 60 * 60;
     /// A busy provider: half an hour, doubling to two hours.
     const BUSY_SECS: u64 = 30 * 60;
     const BUSY_MAX_SECS: u64 = 2 * 60 * 60;
@@ -183,7 +210,7 @@ mod tests {
             control,
             Pacing {
                 not_before,
-                busy_streak: 0,
+                ..Pacing::default()
             },
             now,
         )
@@ -227,6 +254,7 @@ mod tests {
             WakeControl::WakeFinished(WakeCompletion::ProviderRefused),
             WakeControl::SettingsChanged,
             WakeControl::ReadinessChanged,
+            WakeControl::ProviderChanged,
         ] {
             let after = pacing_after(&control, streaked, now);
             assert_eq!(after.busy_streak, 0, "{control:?} ends the streak");
@@ -248,7 +276,11 @@ mod tests {
         let now = 1_780_000_000;
         let held = stamp_of(&WakeControl::WakeFinished(WakeCompletion::ProviderBusy), 0, now);
         assert_eq!(held, now + BUSY_SECS);
-        for control in [WakeControl::ReadinessChanged, WakeControl::SettingsChanged] {
+        for control in [
+            WakeControl::ReadinessChanged,
+            WakeControl::SettingsChanged,
+            WakeControl::ProviderChanged,
+        ] {
             assert_eq!(stamp_of(&control, held, now), 0, "{control:?} lifts it");
         }
     }
@@ -394,17 +426,112 @@ mod tests {
         );
     }
 
-    /// ⚠️ **Fixing the key is felt at once.** A readiness change is what setting a working key
-    /// sends, and waiting out six hours after the user has already fixed the thing would read as
-    /// the agent having given up on them.
+    /// ⚠️ **Fixing the key is felt at once.** Swapping a bad key for a good one leaves readiness
+    /// `Ready` both times, so `ProviderChanged` (what `configure_ai` sends on every AI settings
+    /// push) is what carries the fix; waiting out hours after the user has already fixed the
+    /// thing would read as the agent having given up on them.
     #[test]
-    fn a_settings_or_readiness_change_lifts_a_dead_keys_backoff() {
+    fn a_settings_readiness_or_provider_change_lifts_a_dead_keys_backoff() {
         let now = 1_780_000_000;
         let held = stamp_of(&WakeControl::WakeFinished(WakeCompletion::ProviderRefused), 0, now);
 
-        for control in [WakeControl::ReadinessChanged, WakeControl::SettingsChanged] {
+        for control in [
+            WakeControl::ReadinessChanged,
+            WakeControl::SettingsChanged,
+            WakeControl::ProviderChanged,
+        ] {
             assert_eq!(stamp_of(&control, held, now), 0, "{control:?} lifts it");
         }
+    }
+
+    /// ⚠️ **A provider that keeps refusing is asked less and less often** (#1090). Two installs
+    /// retried a provider that failed identically on every first call, 96 times a day for ten
+    /// days. A settled refusal now waits six hours, then 12, then a day at most: a dead key left
+    /// alone for a week costs about ten requests rather than 900.
+    #[test]
+    fn repeated_refusals_space_out_to_a_day() {
+        let refused = WakeControl::WakeFinished(WakeCompletion::ProviderRefused);
+        // A scripted clock: each wake runs the moment the previous backoff ends.
+        let mut now = 1_780_000_000;
+        let mut pacing = Pacing::default();
+        let mut waits = Vec::new();
+        for _ in 0..5 {
+            assert!(
+                may_attempt(false, true, pacing.not_before, now),
+                "the backoff has ended"
+            );
+            pacing = pacing_after(&refused, pacing, now);
+            let wait = pacing.not_before - now;
+            assert!(
+                !may_attempt(false, true, pacing.not_before, now + wait - 1),
+                "and holds to the second"
+            );
+            waits.push(wait);
+            now += wait;
+        }
+
+        assert_eq!(
+            waits,
+            vec![
+                REFUSAL_SECS,
+                2 * REFUSAL_SECS,
+                REFUSAL_MAX_SECS,
+                REFUSAL_MAX_SECS,
+                REFUSAL_MAX_SECS
+            ]
+        );
+    }
+
+    /// The first answer ends the refusal streak, and so does any change to what the wake talks
+    /// to: the next refusal starts again at six hours.
+    #[test]
+    fn an_answer_or_a_provider_change_resets_the_refusal_streak() {
+        let now = 1_780_000_000;
+        let refused = WakeControl::WakeFinished(WakeCompletion::ProviderRefused);
+        let streaked = pacing_after(&refused, pacing_after(&refused, Pacing::default(), now), now);
+        assert_eq!(streaked.refused_streak, 2);
+
+        for control in [
+            WakeControl::WakeFinished(WakeCompletion::Wake),
+            WakeControl::SettingsChanged,
+            WakeControl::ReadinessChanged,
+            WakeControl::ProviderChanged,
+        ] {
+            let after = pacing_after(&control, streaked, now);
+            assert_eq!(after.refused_streak, 0, "{control:?} ends the streak");
+            assert_eq!(
+                pacing_after(&refused, after, now).not_before - now,
+                REFUSAL_SECS,
+                "after {control:?} the next refusal waits six hours again"
+            );
+        }
+    }
+
+    /// ⚠️ **A transient failure doesn't back off.** A timeout, a 5xx, or a dropped stream says
+    /// nothing about the key, so the next wake comes after the ordinary spacing. It doesn't end a
+    /// refusal or busy streak either: only an ANSWER proves the provider works, so one flaky
+    /// request between two refusals can't restart the doubling at six hours.
+    #[test]
+    fn a_transient_failure_keeps_the_ordinary_spacing_and_the_streaks() {
+        let now = 1_780_000_000;
+        let unanswered = WakeControl::WakeFinished(WakeCompletion::Unanswered);
+
+        let mut pacing = Pacing::default();
+        for _ in 0..5 {
+            pacing = pacing_after(&unanswered, pacing, now);
+            assert_eq!(
+                pacing.not_before - now,
+                SPACING_SECS,
+                "every one waits the spacing, no more"
+            );
+        }
+
+        let refused = WakeControl::WakeFinished(WakeCompletion::ProviderRefused);
+        let busy = WakeControl::WakeFinished(WakeCompletion::ProviderBusy);
+        let streaked = pacing_after(&busy, pacing_after(&refused, Pacing::default(), now), now);
+        let after = pacing_after(&unanswered, streaked, now);
+        assert_eq!((after.refused_streak, after.busy_streak), (1, 1));
+        assert_eq!(pacing_after(&refused, after, now).not_before - now, 2 * REFUSAL_SECS);
     }
 
     /// The two clocks a wake waits on, and the one thing that skips them. A force replaces the

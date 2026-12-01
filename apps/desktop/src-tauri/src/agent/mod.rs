@@ -70,6 +70,8 @@ impl AgentDb {
 /// - The proactive cadence: it drives a timer parked on the wake loop's own thread, so the loop
 ///   has to hear it to re-read and re-arm (turning proactive on wakes a parked scheduler; a
 ///   lengthened delay reaches the folders already queued, since the inbox merge is min-only).
+/// - Ask Cmdr's model: read fresh at use, but it lifts a backoff the wake loop holds against the
+///   old model (`wake/schedule.rs`).
 pub fn follow_settings_move(app: &AppHandle, moved: crate::settings::store_watch::FreshKeyMove) {
     use crate::settings::store_watch::FreshKeyMove;
     match moved {
@@ -78,6 +80,7 @@ pub fn follow_settings_move(app: &AppHandle, moved: crate::settings::store_watch
             wake::refresh_readiness(app);
         }
         FreshKeyMove::WakeCadence => wake::send_control(wake::WakeControl::SettingsChanged),
+        FreshKeyMove::AgentModel => wake::send_control(wake::WakeControl::ProviderChanged),
         FreshKeyMove::ReadAtUse => {}
     }
 }

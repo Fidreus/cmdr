@@ -244,6 +244,8 @@ impl WakeLoop {
         match control {
             WakeControl::SettingsChanged => self.reload_settings(),
             WakeControl::ReadinessChanged => self.purge_inbox_if_ask_cmdr_off(),
+            // Only the pacing moves: the slot is resolved fresh at the next wake anyway.
+            WakeControl::ProviderChanged => {}
             WakeControl::WakeFinished(_) => self.wake_in_flight = false,
             WakeControl::ForceWake(request) => self.forced = Some(request),
             WakeControl::SweepRejected { set_id } => self.note_rejection(set_id),

@@ -535,6 +535,9 @@ pub fn configure_ai<R: Runtime>(
     // The wake loop gates on whether a provider can answer, and it caches that rather than
     // asking per live batch. This is the one place the answer can move.
     crate::agent::wake::refresh_readiness(&app);
+    // Readiness only speaks when a gate MOVES, and a bad key swapped for a good one (or a retired
+    // model for a served one) is `Ready` both times. This lifts the backoff the old provider earned.
+    crate::agent::wake::send_control(crate::agent::wake::WakeControl::ProviderChanged);
 
     // The endpoint Cmdr starts with is committed (read from `settings.json`), so its windows are
     // fetched in the background; a later one (maybe a base URL mid-typing) waits for a connection

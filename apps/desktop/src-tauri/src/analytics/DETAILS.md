@@ -292,9 +292,11 @@ Backend events fire at success chokepoints; frontend events ride `track_event`.
   The session-length signal, and the reason there is no `app_quit`. See below.
 - `ask_cmdr_turn` (backend, `agent/chat/runtime/analytics.rs`, at `run_turn`'s single exit AND on the pre-turn
   refusal path): `origin` (`text` / `wake` / `outcomes` / `resume`), `outcome` (`answered` / `cancelled` / `failed` /
-  `refused`), `failure` (the `AgentErrorKind` / `AgentErrorKindView` token, or `none`), `provider` (the `ProviderTag`
+  `refused`), `failure` (the `AgentErrorKind` / `AgentErrorKindView` token, or `none`; a 404 reads `model_not_found` and another
+  rejected 4xx `bad_request`, apart from the catch-all `provider`), `provider` (the `ProviderTag`
   token, or `unresolved` on a refusal), `preset` (the `ai.cloudProvider` preset id, `local`, or `unresolved`), `model`
-  (a public catalog model id on a catalog preset, else `other` / `local` / `unresolved`), `tool_turns` + `proposals` +
+  (a public catalog model id on a catalog preset, else `other` / `local` / `unresolved`; both since 0.60.0, so older rows
+  read `null`), `tool_turns` + `proposals` +
   `busy_retries` buckets, and `stalled` (bool); never a prompt, a reply, or anything a tool read. Why `model` is
   allowlisted by preset and shape: `agent/chat/DETAILS.md` § The turn event. `refused` covers the five gates that answer before a turn exists (no store, Ask Cmdr off (`ask_cmdr_off`), no cloud consent
   (`no_cloud_consent`), no resolvable provider,

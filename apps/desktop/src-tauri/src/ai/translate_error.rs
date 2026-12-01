@@ -114,7 +114,9 @@ impl From<AiError> for AiTranslateError {
             // The rate-limit toast's "busy" half is exactly this; a translation isn't retried.
             AiError::Overloaded { .. } => K::RateLimited,
             AiError::EmptyResponse => K::EmptyResponse,
-            AiError::ServerError(_) => K::ServerError,
+            // A rejected request reads like "the provider misbehaved" too; the detail line
+            // carries the provider's own sentence.
+            AiError::BadRequest(_) | AiError::ServerError(_) => K::ServerError,
             AiError::ParseError(_) => K::ParseError,
             AiError::Managed(_) => K::Managed,
         };
