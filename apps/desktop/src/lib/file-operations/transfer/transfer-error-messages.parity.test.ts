@@ -83,7 +83,7 @@ const cases: Case[] = [
     expected: {
       title: 'Already moved',
       message:
-        '“inbox” isn’t in its old folder anymore, and “/nas/photos/2026/inbox” is already there. An earlier move most likely finished, even though Cmdr couldn’t confirm it at the time.',
+        '“inbox” isn’t in its old folder anymore, and “/nas/photos/2026/inbox” already exists. An earlier move most likely finished, even though Cmdr couldn’t confirm it at the time.',
       suggestion: 'Open the destination to check it’s what you expect. Cmdr didn’t change anything this time.',
     },
   },
