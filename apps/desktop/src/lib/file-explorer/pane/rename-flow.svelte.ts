@@ -1,4 +1,4 @@
-import { validateFilename } from '#lib/utils/filename-validation.js'
+import { extensionChangeNeedsConfirmation, validateFilename } from '#lib/utils/filename-validation.js'
 import { nameKindOf } from '#lib/utils/file-extension.js'
 import { cancelClickToRename } from '../rename/rename-activation'
 import { executeRenameSave, checkPermission, type RenameResult } from '../rename/rename-operations'
@@ -331,49 +331,48 @@ export function createRenameFlow(deps: RenameFlowDeps) {
   })
 
   /**
-   * Decides what becomes of the edit the user is stepping away from.
+   * Decides what becomes of the edit the user is stepping away from, and whether the chain hops on.
    *
-   * A name the frontend already grades as unusable is dropped here instead of
-   * sent, so a chain doesn't spend a round trip to be told what it knew. That
-   * covers the extension-change policy on its own: under "no" a changed
-   * extension IS a validation error, so skipping the dialog (which a chain must)
-   * never turns into overriding the setting. Under "ask" it grades as fine and
-   * commits, and the operation log is the way back from a fumbled extension.
+   * A name the frontend already grades as unusable (a changed extension under "no" included) is
+   * dropped here instead of sent: no round trip to be told what it knew. Under "ask", a change the
+   * dialog would confirm stops the chain on this file and saves the way Enter does, so the question
+   * is put about the file it's about. Committing it silently stripped extensions (ERR-2BWB5).
    *
-   * A CONFLICT is deliberately not decided here. The frontend's conflict signal
-   * is only a warning, computed against the directory names the chain read when
-   * it started, and a chain rewrites the directory as it runs: those names can
-   * call a name taken that is perfectly free, and dropping the edit on that
-   * would throw away what the user typed. The backend has the authoritative
-   * answer, and `reportSupersededResult` acts on that one.
+   * A CONFLICT is deliberately not decided here. The frontend's conflict signal is only a warning,
+   * computed against the names the chain read when it started, and a chain rewrites the directory
+   * as it runs: dropping the edit on that would throw away a name that's perfectly free. The
+   * backend has the authoritative answer, and `reportSupersededResult` acts on that one.
    *
-   * Nothing has to actively discard: the activation that follows resets the
-   * editor, so an edit that isn't sent is simply gone.
+   * Nothing has to actively discard: the activation that follows resets the editor.
    */
-  function decideStepFate(): void {
+  function decideStepFate(): 'hop' | 'stay' {
     const target = rename.target
-    if (!target || !rename.hasChanged()) return
+    if (!target || !rename.hasChanged()) return 'hop'
     if (rename.severity === 'error') {
       chainReports.keptName(target.originalName, rename.validation.message)
-      return
+      return 'hop'
     }
-    void executeFlow(true)
+    const name = rename.getTrimmedName()
+    if (
+      effectiveExtensionPolicy() === 'ask' &&
+      extensionChangeNeedsConfirmation(target.originalName, name, target.nameKind)
+    ) {
+      submitEditor()
+      return 'stay'
+    }
+    void executeFlow()
+    return 'hop'
   }
 
   /**
-   * Settles the current edit and reopens the editor on `entry`.
+   * Settles the current edit and reopens the editor on `entry`, unless the edit asks first.
    *
-   * The save goes FIRST, and unawaited: `executeFlow` reads the target, the
-   * typed name, and the session id synchronously before it awaits anything, so
-   * firing it here is what tags it with the session that typed it. Activating
-   * first would hand the in-flight save the NEW session's id and blind every
-   * supersession guard at once.
-   *
-   * It skips the extension check because a dialog can't stop a chain: it would
-   * ask about a file the user has already moved past.
+   * The save goes FIRST, and unawaited: `executeFlow` reads the target, the typed name, and the
+   * session id synchronously before it awaits anything, so firing it here is what tags it with the
+   * session that typed it. Activating first would hand the in-flight save the NEW session's id.
    */
   function stepTo(index: number, entry: FileEntry): void {
-    decideStepFate()
+    if (decideStepFate() === 'stay') return
     deps.moveCursorTo(index)
     startRenameOnEntry(entry)
   }
@@ -438,8 +437,9 @@ export function createRenameFlow(deps: RenameFlowDeps) {
         break
       case 'noop':
       case 'extension-ask':
-        // Nothing happened on disk, and the extension question can't be put to a
-        // user who has moved on: the edit is dropped.
+        // Nothing happened on disk. A chain asks before it hops (`decideStepFate`),
+        // so this only comes back to a session the user ended themselves: nobody
+        // is left to ask, and the edit is dropped.
         break
     }
   }

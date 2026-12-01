@@ -42,7 +42,11 @@ const {
 vi.mock('#lib/tauri-commands/index.js', () => ({
   notifyDialogOpened: vi.fn(() => Promise.resolve()),
   notifyDialogClosed: vi.fn(() => Promise.resolve()),
-  getNameRules: vi.fn(() => Promise.resolve('posix')),
+  // The real shape: a test grading names with the real validator outlives this answer.
+  getNameRules: vi.fn(
+    async () =>
+      (await vi.importActual<typeof import('#lib/utils/name-rules.js')>('#lib/utils/name-rules.js')).POSIX_RULES,
+  ),
   getFileBeside: vi.fn(),
   getFileRange: vi.fn(),
   refreshListing: vi.fn(),
@@ -649,13 +653,13 @@ describe('what becomes of the name in the editor when the arrow moves on', () =>
   })
 
   it('holds a rename that needs the Move dialog until the editor closes, then opens it', async () => {
-    const confirmMove = { type: 'confirm-move', newName: 'big-renamed' }
+    const confirmMove = { type: 'confirm-move', newName: 'big-renamed.txt' }
     executeRenameSaveSpy.mockResolvedValueOnce(confirmMove)
     const listing = chainListing(['a.txt', 'b.txt'])
     const { rename, flow, onConfirmRenameAsMove } = buildFlow(listing.staleEntryUnderCursor, true, listing.deps)
 
     flow.startRename()
-    flow.handleRenameInput('big-renamed')
+    flow.handleRenameInput('big-renamed.txt')
     flow.handleRenameStep('down', rename.sessionId)
     await vi.waitFor(() => {
       expect(executeRenameSaveSpy).toHaveBeenCalledTimes(1)
@@ -669,7 +673,7 @@ describe('what becomes of the name in the editor when the arrow moves on', () =>
     flow.cancelRename()
     await vi.waitFor(() => {
       expect(onConfirmRenameAsMove).toHaveBeenCalledWith(
-        expect.objectContaining({ sourcePath: '/dir/a.txt', newName: 'big-renamed' }),
+        expect.objectContaining({ sourcePath: '/dir/a.txt', newName: 'big-renamed.txt' }),
       )
     })
     expect(toastedKeys().map(([key]) => key)).not.toContain('fileExplorer.rename.chainKeptOriginalName')
@@ -682,29 +686,29 @@ describe('what becomes of the name in the editor when the arrow moves on', () =>
     const { rename, flow, onConfirmRenameAsMove } = buildFlow(listing.staleEntryUnderCursor, true, listing.deps)
 
     flow.startRename()
-    flow.handleRenameInput('big-renamed')
+    flow.handleRenameInput('big-renamed.txt')
     flow.handleRenameStep('down', rename.sessionId)
     flow.cancelRename()
-    save.resolve({ type: 'confirm-move', newName: 'big-renamed' })
+    save.resolve({ type: 'confirm-move', newName: 'big-renamed.txt' })
 
     await vi.waitFor(() => {
       expect(onConfirmRenameAsMove).toHaveBeenCalledWith(
-        expect.objectContaining({ sourcePath: '/dir/a.txt', newName: 'big-renamed' }),
+        expect.objectContaining({ sourcePath: '/dir/a.txt', newName: 'big-renamed.txt' }),
       )
     })
   })
 
   it('opens one Move dialog per chain, and names the other renames that needed one', async () => {
     executeRenameSaveSpy
-      .mockResolvedValueOnce({ type: 'confirm-move', newName: 'a-renamed' })
-      .mockResolvedValueOnce({ type: 'confirm-move', newName: 'b-renamed' })
+      .mockResolvedValueOnce({ type: 'confirm-move', newName: 'a-renamed.txt' })
+      .mockResolvedValueOnce({ type: 'confirm-move', newName: 'b-renamed.txt' })
     const listing = chainListing(['a.txt', 'b.txt', 'c.txt'])
     const { rename, flow, onConfirmRenameAsMove } = buildFlow(listing.staleEntryUnderCursor, true, listing.deps)
 
     flow.startRename()
-    flow.handleRenameInput('a-renamed')
+    flow.handleRenameInput('a-renamed.txt')
     flow.handleRenameStep('down', rename.sessionId)
-    flow.handleRenameInput('b-renamed')
+    flow.handleRenameInput('b-renamed.txt')
     flow.handleRenameStep('down', rename.sessionId)
     await vi.waitFor(() => {
       expect(toastedKeys()).toContainEqual([
@@ -716,10 +720,43 @@ describe('what becomes of the name in the editor when the arrow moves on', () =>
     await vi.waitFor(() => {
       expect(onConfirmRenameAsMove).toHaveBeenCalledTimes(1)
     })
-    expect(onConfirmRenameAsMove).toHaveBeenCalledWith(expect.objectContaining({ newName: 'a-renamed' }))
+    expect(onConfirmRenameAsMove).toHaveBeenCalledWith(expect.objectContaining({ newName: 'a-renamed.txt' }))
   })
 
-  it('commits an extension change with no dialog while the policy asks', () => {
+  // DATA SAFETY (ERR-2BWB5): a chain once committed a removed or changed extension
+  // with no dialog under "ask", so selecting the whole name, typing over it, and
+  // pressing ↓ silently stripped `.pdf`. A step must ask exactly like Enter does.
+  it.each([
+    ['removes the extension', 'a'],
+    ['changes the extension', 'a.png'],
+  ])('stops the chain on the file and asks, like Enter, when the edit %s while the policy asks', async (_, typed) => {
+    validateFilenameSpy.mockImplementation(gradeName)
+    executeRenameSaveSpy.mockImplementation((_target, _name, policy, skipExtensionCheck) =>
+      Promise.resolve(
+        policy === 'ask' && !skipExtensionCheck
+          ? { type: 'extension-ask', oldExtension: 'txt', newExtension: typed === 'a' ? '' : 'png' }
+          : { type: 'success', newName: typed },
+      ),
+    )
+    const listing = chainListing(['a.txt', 'b.txt'])
+    const { rename, flow } = buildFlow(listing.staleEntryUnderCursor, true, listing.deps)
+
+    flow.startRename()
+    flow.handleRenameInput(typed)
+    flow.handleRenameStep('down', rename.sessionId)
+
+    // No hop: the question is about this file, so the editor stays on it.
+    expect(listing.moves).toEqual([])
+    expect(rename.target?.originalName).toBe('a.txt')
+    expect(savedPairs()).toEqual([['a.txt', typed]])
+    expect(executeRenameSaveSpy.mock.calls[0][3]).toBeFalsy() // the extension check runs
+    await vi.waitFor(() => {
+      expect(flow.extensionDialogState).not.toBeNull()
+    })
+  })
+
+  it('commits an extension change and hops while the policy allows every change', () => {
+    getSettingSpy.mockImplementation((id) => (id === 'fileOperations.allowFileExtensionChanges' ? 'yes' : undefined))
     validateFilenameSpy.mockImplementation(gradeName)
     const listing = chainListing(['a.txt', 'b.txt'])
     const { rename, flow } = buildFlow(listing.staleEntryUnderCursor, true, listing.deps)
@@ -729,7 +766,22 @@ describe('what becomes of the name in the editor when the arrow moves on', () =>
     flow.handleRenameStep('down', rename.sessionId)
 
     expect(savedPairs()).toEqual([['a.txt', 'a.png']])
-    expect(executeRenameSaveSpy.mock.calls[0][3]).toBe(true) // the dialog is skipped
+    expect(rename.target?.originalName).toBe('b.txt')
+    expect(listing.moves).toEqual([2])
+    expect(flow.extensionDialogState).toBeNull()
+  })
+
+  it('hops without asking while the policy asks but the edit keeps the extension', () => {
+    validateFilenameSpy.mockImplementation(gradeName)
+    const listing = chainListing(['a.txt', 'b.txt'])
+    const { rename, flow } = buildFlow(listing.staleEntryUnderCursor, true, listing.deps)
+
+    flow.startRename()
+    flow.handleRenameInput('renamed.txt')
+    flow.handleRenameStep('down', rename.sessionId)
+
+    expect(savedPairs()).toEqual([['a.txt', 'renamed.txt']])
+    expect(rename.target?.originalName).toBe('b.txt')
     expect(flow.extensionDialogState).toBeNull()
   })
 

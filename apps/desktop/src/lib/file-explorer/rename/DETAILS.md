@@ -317,17 +317,20 @@ key events for `key code 115` / `119`, 2026-08-18).
 
 ### What becomes of the edit being stepped away from
 
-Whatever the answer, the hop happens: the user is moving, and only the name they typed is at stake. Nothing actively
+The hop happens in every case but one: the user is moving, and only the name they typed is at stake. Nothing actively
 discards either, because the activation that follows resets the editor; an edit that isn't sent is simply gone.
 
 - **Unchanged name**: nothing at all. No save, no toast.
 - **`rename.severity === 'error'`**: dropped without a round trip, with a `chainKeptOriginalName` toast naming the file
-  that kept its own name. This is also where the extension-change policy is honored. A chain has to pass
-  `skipExtensionCheck`, since a dialog would ask about a file the user has moved past; under policy "no" the changed
-  extension is already a validation ERROR, so it lands here and never reaches the backend. Skipping the dialog therefore
-  never becomes overriding the setting, and no second policy read is needed to get that. Under "ask" it grades as fine
-  and commits, with the operation log as the way back from a fumbled extension.
-- **Anything else**: `executeFlow(skipExtensionCheck: true)`, unawaited.
+  that kept its own name. Under extension policy "no", a changed extension is such an error, so it never reaches the
+  backend.
+- **An extension change that needs confirming, under policy "ask"** (`extensionChangeNeedsConfirmation`, the same rule
+  `executeRenameSave` applies): the chain STOPS on this file. No hop; the step saves the way Enter does
+  (`submitEditor`), so `ExtensionChangeDialog` asks about the file it's about, and its answer ends the session like any
+  Enter. Gotcha/Why: a chain once committed these with no dialog, so typing over a whole name (second F2 press) and
+  pressing ↓ silently stripped the extension (ERR-2BWB5).
+- **Anything else**: `executeFlow()`, unawaited. The save keeps its extension check; with the case above handled first,
+  it never answers `extension-ask`.
 
 **A conflict is decided by the BACKEND, never at keypress time.** The frontend's conflict signal is a
 `severity: 'warning'` computed against the directory names the chain read when it started (`sibling-names.ts`), and a

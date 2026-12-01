@@ -33,9 +33,10 @@ Full details (save flow, validation tiers, cursor tracking, decisions): `DETAILS
   or open a dialog over the live editor (a `confirm-move` Move dialog waits for it to close). `DETAILS.md` § Rename
   sessions.
 - **A bare arrow chains the rename to the next row, and five orderings inside that step fail silently**: the save fires
-  BEFORE the next activation; the editor opens on the entry captured at keypress time, which is the row BESIDE it, ❌
-  never one at an index; a conflict is dropped on the BACKEND's answer, ❌ never on cached sibling names; and kept vs
-  still-renaming names pool into two running toasts. Each one's why: `DETAILS.md` § Chaining.
+  BEFORE the next activation; the editor opens on the entry captured at keypress, the row BESIDE it, ❌ never at an
+  index; a conflict is dropped on the BACKEND's answer, ❌ never on cached sibling names; kept vs still-renaming names
+  pool into two running toasts. An "ask" extension change stops the chain and asks (ERR-2BWB5). Why: `DETAILS.md` §
+  Chaining.
 - **Clicking outside the editor SAVES (a tool's editor: CANCELS); losing focus any other way discards.** The commit
   hangs off a document `mousedown`, never off blur, which can't tell a click from the row scrolling away. Enter saves
   too. `DETAILS.md` § Ending a rename session.
