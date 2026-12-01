@@ -220,6 +220,20 @@ describe('a door’s arrival', () => {
     expect(h.mountNetworkShare).not.toHaveBeenCalled()
   })
 
+  /** cmdr-reports#134: a server never lists a hidden share (`C$`), so the list can't say it's missing. */
+  it('mounts a hidden share the list doesn’t show, and says nothing about it missing', async () => {
+    h.findFileIndex.mockResolvedValue(null)
+    const { pane } = create()
+    queueShareListArrival('left', { path: 'smb://testnas', origin: 'smb://', mount: 'C$' })
+    pane.landed('smb://testnas')
+    await vi.waitFor(() => {
+      expect(h.mountNetworkShare).toHaveBeenCalledOnce()
+    })
+    const [, share] = h.mountNetworkShare.mock.calls[0] as unknown[]
+    expect(share).toBe('C$')
+    expect(h.addToast).not.toHaveBeenCalled()
+  })
+
   it('keeps the share through an error screen, for the re-list a sign-in runs', async () => {
     const { pane, state } = create()
     queueShareListArrival('left', { path: 'smb://testnas', origin: 'smb://', mount: 'public' })

@@ -187,6 +187,13 @@ export function createShareListPane(deps: ShareListPaneDeps): ShareListPane {
       void mount.mount(row.share, null)
       return
     }
+    // ❗ A hidden share (`C$`, `ADMIN$`) is never on the list, so its absence says nothing:
+    // the server answers for it, and a typo comes back as the mount's own "no share called"
+    // (cmdr-reports#134).
+    if (isHiddenShareName(shareName)) {
+      void mount.mount({ name: shareName, isDisk: true, comment: null }, null)
+      return
+    }
     addToast(
       tString('fileExplorer.network.share.notFound', {
         shareName,
@@ -234,6 +241,15 @@ export function createShareListPane(deps: ShareListPaneDeps): ShareListPane {
       void arrive(path)
     },
   }
+}
+
+/**
+ * Whether `name` is a hidden share: Windows' trailing-`$` convention, which every share
+ * listing Cmdr reads leaves out (smb2's `filter_disk_shares`, and the `smbutil` and
+ * `smbclient` fallbacks), as Finder does.
+ */
+function isHiddenShareName(name: string): boolean {
+  return name.endsWith('$')
 }
 
 /** A share row as the mount takes it: its name, and the description the server set. */

@@ -37,6 +37,8 @@ fn mount_url_percent_encodes_reserved_characters_in_share_names() {
     assert_eq!(build_smb_mount_url("nas", "100%", 445), "smb://nas/100%25");
     assert_eq!(build_smb_mount_url("nas", "Q&A #1", 445), "smb://nas/Q%26A%20%231");
     assert_eq!(build_smb_mount_url("nas", "who?", 445), "smb://nas/who%3F");
+    // A hidden admin share, typed by name since no listing shows it (cmdr-reports#134).
+    assert_eq!(build_smb_mount_url("nas", "C$", 445), "smb://nas/C%24");
     // A share name can't contain a slash, but if one ever reached us it must not
     // be able to graft an extra path segment onto the URL.
     assert_eq!(build_smb_mount_url("nas", "a/b", 445), "smb://nas/a%2Fb");

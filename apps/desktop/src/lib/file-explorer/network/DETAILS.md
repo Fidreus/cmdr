@@ -189,11 +189,18 @@ hosted by `ShareListAccountChip`) adds Pin to switcher / Unpin and Forget share,
 
 ❗ **A queued share is a one-shot for the visit it was queued with.** The pane's arrival
 (`../pane/share-list-arrival.svelte.ts`) holds it per pane, spends it once the list lands (and toasts "not found" when
-the list lacks it), and drops it the moment the pane is anywhere but where it was queued from or for. Opening a server
-from the Servers list only ever lists its shares. The bugs this closes: cmdr-reports#7 ("Cmdr tried to open the share on
-that server"), where the value outlived its visit and fired again each time the list came back, so a host row the person
-meant to browse mounted a share they never picked. Pinned by `../pane/share-list-arrival.svelte.test.ts`,
-`../pane/share-list-pane.svelte.test.ts`, and the SMB E2E.
+the list lacks it, except for a hidden share), and drops it the moment the pane is anywhere but where it was queued from
+or for. Opening a server from the Servers list only ever lists its shares. The bugs this closes: cmdr-reports#7 ("Cmdr
+tried to open the share on that server"), where the value outlived its visit and fired again each time the list came
+back, so a host row the person meant to browse mounted a share they never picked. Pinned by
+`../pane/share-list-arrival.svelte.test.ts`, `../pane/share-list-pane.svelte.test.ts`, and the SMB E2E.
+
+❗ **A hidden share (a trailing `$`: `C$`, `ADMIN$`) mounts by name, listed or not.** Every share listing leaves them
+out, as Finder does (smb2's `filter_disk_shares`, the `smbutil` and `smbclient` parsers), so the list can't say one is
+missing: an arrival naming one mounts it straight away, and a typo comes back as the mount's own `share_not_found`
+(cmdr-reports#134). The add sheet hands over only an address's FIRST path segment as the share (`smb://nas/C$/Users`
+mounts `C$`; `open-sign-in.ts`). Showing hidden shares as rows when hidden files are shown needs smb2 to list them
+first.
 
 ## The Servers list as a listing
 
@@ -384,7 +391,7 @@ User presses F7, ⌘K, or "Add server…" → the sign-in sheet opens in add mod
        └─ SMB → connectToServer(address, name) → TCP check → save + inject host
             │   ("Add anyway": no check, saved without contact, nothing injected)
             └─ the sheet answers `handed_off`
-                 └─ the pane opens the host's share list, its arrival mounting sharePath once it lands
+                 └─ the pane opens the host's share list, its arrival mounting the share once it lands
             ("Add" with nothing to open: the new row is selected once the re-list lists it)
 ```
 
