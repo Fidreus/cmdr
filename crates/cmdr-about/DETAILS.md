@@ -264,13 +264,14 @@ card and a model word certainty honestly. `home` is a parameter, so a fixture ho
 - **Standard folders, by path alone** (`OwnerClaim::StandardFolder`, checked first): the home folder itself, its
   `Desktop`, `Documents`, `Downloads`, `Music`, `Pictures`, and `Public`, and `/`, on every disk; on a Mac's own disk
   (`DiskLayout::Mac`, which the host passes for its own disk on macOS) also `~/Movies`, `~/Library`, `~/Applications`,
-  `/Applications`, `/Library`, `/System`, and `/Users`. **Why**: a Linux `~/Applications` of AppImages read as "Your own
-  Applications folder", and `/System` as macOS. XDG's `Videos` has no variant, so it says nothing. Only the folder
-  itself, exact case: what's inside is the person's own or another rule's (a folder in `/Library` still asks the
-  receipts). The on-disk name is English whatever Finder shows (`.localized`), so a translated name never needs
-  matching. **Why**: `~/Downloads` claimed nothing, so its removal row fell back to "Nothing Cmdr knows of made this",
-  underselling what the system and apps expect of it (the real app, 2026-11-14). Not covered: Linux's `Videos` and
-  `Templates` (they'd be wrong on a Mac, and the rule takes no OS).
+  `/Applications`, `/Library`, `/System`, and `/Users`; on a Linux computer's own disk (`DiskLayout::Linux`) also XDG's
+  `~/Videos` and `~/Templates`. **Why**: a Linux `~/Applications` of AppImages read as "Your own Applications folder",
+  and `/System` as macOS; and a Mac has no `Videos` or `Templates` of its own. Only the folder itself, exact case:
+  what's inside is the person's own or another rule's (a folder in `/Library` still asks the receipts). The on-disk name
+  is English whatever Finder shows (`.localized`), so a translated name never needs matching. **Why**: `~/Downloads`
+  claimed nothing, so its removal row fell back to "Nothing Cmdr knows of made this", underselling what the system and
+  apps expect of it (the real app, 2026-11-14). Not covered: XDG folders under a translated name (a German `~/Bilder`,
+  set in `~/.config/user-dirs.dirs`), which only that file names.
 - **Not claimed**: dot-folders in home (`~/.npm`, `~/.cargo`), plain names in Library folders other than
   `Application Support`, anything else. A curated tool table is #1179.
 

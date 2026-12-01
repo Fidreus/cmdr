@@ -995,6 +995,14 @@
   "@aboutThis.standardFolder.public": {
     "description": "One of the folders the operating system creates, as the \"Tell me about this\" card names it: the Public folder in the home folder, which others on the network can see. Starts a sentence and is followed by a comma, as in \"Your Downloads folder, set up by the system\". Use the name Finder shows for this folder in your language."
   },
+  "aboutThis.standardFolder.videos": "Your Videos folder",
+  "@aboutThis.standardFolder.videos": {
+    "description": "One of the folders the operating system creates, as the \"Tell me about this\" card names it: the Videos folder in the home folder, which Linux desktops set up. Starts a sentence and is followed by a comma, as in \"Your Downloads folder, set up by the system\". Use the name a Linux file manager shows for this folder in your language."
+  },
+  "aboutThis.standardFolder.templates": "Your Templates folder",
+  "@aboutThis.standardFolder.templates": {
+    "description": "One of the folders the operating system creates, as the \"Tell me about this\" card names it: the Templates folder in the home folder, which Linux desktops set up to hold starting files for \"New document\" menus. Starts a sentence and is followed by a comma, as in \"Your Downloads folder, set up by the system\". Use the name a Linux file manager shows for this folder in your language."
+  },
   "aboutThis.standardFolder.homeLibrary": "Your Library folder",
   "@aboutThis.standardFolder.homeLibrary": {
     "description": "One of the folders the operating system creates, as the \"Tell me about this\" card names it: the Library folder in the home folder, where apps keep the person's settings and data. Starts a sentence and is followed by a comma, as in \"Your Downloads folder, set up by the system\". Use the name Finder shows for this folder in your language."
@@ -1311,7 +1319,7 @@
   },
   "aboutThis.removal.standardFolder.personal": "It’s one of your standard folders: the system and your apps expect to find it, and everything inside it goes with it.",
   "@aboutThis.removal.standardFolder.personal": {
-    "description": "One consequence under \"What removing it means\" on the \"Tell me about this\" card, for a standard folder in the home folder (Desktop, Documents, Downloads, Movies, Music, Pictures, or Public), a folder the operating system creates and expects. Never reassuring: it says what the folder holds and what expects it.",
+    "description": "One consequence under \"What removing it means\" on the \"Tell me about this\" card, for a standard folder in the home folder (Desktop, Documents, Downloads, Movies, Music, Pictures, Public, Videos, or Templates), a folder the operating system creates and expects. Never reassuring: it says what the folder holds and what expects it.",
     "screenshot": "tell-me-about-this-standard-folder.png"
   },
   "aboutThis.removal.standardFolder.homeLibrary": "It holds the settings and data your apps keep for you, and they can stop working or start over without it.",

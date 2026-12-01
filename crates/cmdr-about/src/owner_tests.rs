@@ -370,12 +370,52 @@ fn inside_macos_read_only_system_trees_is_part_of_macos() {
     // Off a Mac, `/usr/bin` is a distribution's, never macOS.
     for path in ["/usr/bin/git", "/bin/ls", "/System/x"] {
         assert_eq!(
-            OwnerQuestion::of(path, "/home/jane", DiskLayout::Other),
+            OwnerQuestion::of(path, "/home/jane", DiskLayout::Linux),
             OwnerQuestion::Nothing,
             "{path}"
         );
     }
     assert_eq!(owner_of("/usr/bin/git"), Fact::Known(OwnerClaim::PartOfMacOs));
+}
+
+/// A Linux disk's home also has XDG's `Videos` and `Templates`, which a Mac's
+/// and any other disk's don't. Regression: their removal row fell back to the
+/// generic line on Linux (#1202).
+#[test]
+fn linux_adds_its_videos_and_templates_folders() {
+    let home = "/home/jane";
+    let standard = |path: &str, layout| match OwnerQuestion::of(path, home, layout) {
+        OwnerQuestion::Answered(OwnerClaim::StandardFolder { folder }) => Some(folder),
+        _ => None,
+    };
+    for (path, folder) in [
+        (home.to_string(), StandardFolder::Home),
+        (format!("{home}/Downloads"), StandardFolder::Downloads),
+        (format!("{home}/Videos"), StandardFolder::Videos),
+        (format!("{home}/Templates"), StandardFolder::Templates),
+        ("/".to_string(), StandardFolder::StartupDisk),
+    ] {
+        assert_eq!(standard(&path, DiskLayout::Linux), Some(folder), "{path}");
+    }
+    // Only the folders themselves, and only on Linux: a Mac's `~/Movies` and
+    // `/System` stay ordinary there, and `~/Videos` is ordinary elsewhere.
+    for path in [
+        format!("{home}/Videos/holiday.mp4"),
+        format!("{home}/Movies"),
+        format!("{home}/Library"),
+        "/System".to_string(),
+    ] {
+        assert_eq!(standard(&path, DiskLayout::Linux), None, "{path}");
+    }
+    for layout in [DiskLayout::Mac, DiskLayout::Other] {
+        assert_eq!(standard(&format!("{home}/Videos"), layout), None);
+        assert_eq!(standard(&format!("{home}/Templates"), layout), None);
+    }
+    // `/usr/bin` on Linux is the distribution's, never macOS.
+    assert_eq!(
+        OwnerQuestion::of("/usr/bin/git", home, DiskLayout::Linux),
+        OwnerQuestion::Nothing
+    );
 }
 
 /// Off a Mac's own disk, the Mac's folders are ordinary ones: a Linux `~/Applications`
@@ -418,7 +458,7 @@ fn off_a_mac_only_the_shared_folders_are_the_oss() {
 fn linux_names_its_app_folders_by_name_and_its_sandboxes_by_id() {
     let home = "/home/jane";
     assert_eq!(
-        OwnerQuestion::of("/home/jane/.config/google-chrome/Default", home, DiskLayout::Other),
+        OwnerQuestion::of("/home/jane/.config/google-chrome/Default", home, DiskLayout::Linux),
         OwnerQuestion::Name {
             name: "google-chrome".to_string(),
             place: OwnerPlace::Preferences,
@@ -426,7 +466,7 @@ fn linux_names_its_app_folders_by_name_and_its_sandboxes_by_id() {
         }
     );
     assert_eq!(
-        OwnerQuestion::of("/home/jane/.local/share/Steam", home, DiskLayout::Other),
+        OwnerQuestion::of("/home/jane/.local/share/Steam", home, DiskLayout::Linux),
         OwnerQuestion::Name {
             name: "Steam".to_string(),
             place: OwnerPlace::ApplicationSupport,
@@ -434,14 +474,14 @@ fn linux_names_its_app_folders_by_name_and_its_sandboxes_by_id() {
         }
     );
     assert_eq!(
-        OwnerQuestion::of("/home/jane/.var/app/org.mozilla.firefox/cache", home, DiskLayout::Other),
+        OwnerQuestion::of("/home/jane/.var/app/org.mozilla.firefox/cache", home, DiskLayout::Linux),
         OwnerQuestion::BundleId {
             id: "org.mozilla.firefox".to_string(),
             place: OwnerPlace::SandboxHome
         }
     );
     assert_eq!(
-        OwnerQuestion::of("/home/jane/snap/firefox/common", home, DiskLayout::Other),
+        OwnerQuestion::of("/home/jane/snap/firefox/common", home, DiskLayout::Linux),
         OwnerQuestion::BundleId {
             id: "firefox".to_string(),
             place: OwnerPlace::SandboxHome

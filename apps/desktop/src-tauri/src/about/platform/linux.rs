@@ -20,7 +20,7 @@ use cmdr_about::provenance::{Download, MAX_XATTR_BYTES, xdg_download_fact};
 use super::StatExtras;
 use super::unix::{XattrSyscalls, download_with, errno, executable, hard_links, physical_size};
 
-pub(crate) const DISK_LAYOUT: DiskLayout = DiskLayout::Other;
+pub(crate) const DISK_LAYOUT: DiskLayout = DiskLayout::Linux;
 
 pub(crate) fn os_caps() -> OsCaps {
     OsCaps {

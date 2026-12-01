@@ -23002,6 +23002,10 @@ export type StandardFolder =
   | 'pictures'
   // `~/Public`.
   | 'public'
+  // `~/Videos`: Linux's (XDG's) home for videos.
+  | 'videos'
+  // `~/Templates`: Linux's (XDG's) folder of new-document templates.
+  | 'templates'
   // `~/Library`: the person's settings and app data.
   | 'homeLibrary'
   // `~/Applications`: apps installed for this person alone.

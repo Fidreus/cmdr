@@ -146,6 +146,10 @@ pub enum StandardFolder {
     Pictures,
     /// `~/Public`.
     Public,
+    /// `~/Videos`: Linux's (XDG's) home for videos.
+    Videos,
+    /// `~/Templates`: Linux's (XDG's) folder of new-document templates.
+    Templates,
     /// `~/Library`: the person's settings and app data.
     HomeLibrary,
     /// `~/Applications`: apps installed for this person alone.
@@ -170,15 +174,17 @@ pub enum DiskLayout {
     /// A Mac's own disk: `/Applications`, `/System`, `~/Library`, and `~/Movies`
     /// are the OS's too.
     Mac,
-    /// Any other disk (Linux, Windows): only the home folder, the children every
-    /// desktop shares with the Mac, and the disk's top. A Linux `~/Applications` of
-    /// AppImages is an ordinary folder.
+    /// A Linux computer's own disk: the shared set plus XDG's `~/Videos` and
+    /// `~/Templates`. A Linux `~/Applications` of AppImages is an ordinary folder.
+    Linux,
+    /// Any other disk (Windows): only the home folder, the children every desktop
+    /// shares with the Mac, and the disk's top.
     Other,
 }
 
 /// The home folder's standard children every desktop sets up, by their name ON
 /// DISK: Finder may show a translated name (`.localized`), and the path stays
-/// English. (XDG's `Videos` has no [`StandardFolder`], so it says nothing.)
+/// English.
 const HOME_STANDARD_FOLDERS: [(&str, StandardFolder); 6] = [
     ("Desktop", StandardFolder::Desktop),
     ("Documents", StandardFolder::Documents),
@@ -195,6 +201,13 @@ const MAC_HOME_STANDARD_FOLDERS: [(&str, StandardFolder); 3] = [
     ("Applications", StandardFolder::HomeApplications),
 ];
 
+/// The home folder's standard children only Linux sets up (XDG's English
+/// defaults; a translated name, like a German `Bilder`, isn't matched).
+const LINUX_HOME_STANDARD_FOLDERS: [(&str, StandardFolder); 2] = [
+    ("Videos", StandardFolder::Videos),
+    ("Templates", StandardFolder::Templates),
+];
+
 /// The startup disk's standard folders only a Mac has. Its top, `/`, is every
 /// disk's.
 const MAC_ROOT_STANDARD_FOLDERS: [(&str, StandardFolder); 4] = [
@@ -208,6 +221,11 @@ const MAC_ROOT_STANDARD_FOLDERS: [(&str, StandardFolder); 4] = [
 /// the person's home folder, on a disk with `layout`.
 fn standard_folder(path: &str, home: &str, layout: DiskLayout) -> Option<StandardFolder> {
     let on_a_mac = layout == DiskLayout::Mac;
+    let os_home_folders: &[(&str, StandardFolder)] = match layout {
+        DiskLayout::Mac => &MAC_HOME_STANDARD_FOLDERS,
+        DiskLayout::Linux => &LINUX_HOME_STANDARD_FOLDERS,
+        DiskLayout::Other => &[],
+    };
     let named = |table: &[(&str, StandardFolder)], name: &str| {
         table
             .iter()
@@ -218,8 +236,7 @@ fn standard_folder(path: &str, home: &str, layout: DiskLayout) -> Option<Standar
         match under(path, home) {
             Some("") => return Some(StandardFolder::Home),
             Some(in_home) => {
-                let folder = named(&HOME_STANDARD_FOLDERS, in_home)
-                    .or_else(|| on_a_mac.then(|| named(&MAC_HOME_STANDARD_FOLDERS, in_home)).flatten());
+                let folder = named(&HOME_STANDARD_FOLDERS, in_home).or_else(|| named(os_home_folders, in_home));
                 if folder.is_some() {
                     return folder;
                 }
