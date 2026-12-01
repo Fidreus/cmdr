@@ -51,20 +51,21 @@ pub fn get_smb_mount_info(mount_path: &str) -> Option<SmbMountInfo> {
     let mounts = linux_mounts::parse_proc_mounts()?;
     let entry = mounts
         .iter()
-        .filter(|e| e.fstype == "cifs")
+        .filter(|e| super::fs_type::is_smb_fs_type(Some(&e.fstype)))
         .find(|e| e.mountpoint == mount_path)?;
     parse_smb_mount_source(&entry.device)
 }
 
-/// Every CIFS mount `/proc/mounts` lists, as `(mount point, what the mount source
-/// says)`. The twin of macOS `volumes::smb_mounts`, and read for the same reason: the
-/// SMB upgrade paths ask the kernel's table, ❌ never the volume registry, which lags
-/// it at launch. `None` when the table couldn't be read.
+/// Every SMB mount `/proc/mounts` lists (`is_smb_fs_type`: `cifs`, its `smb3` alias,
+/// legacy `smbfs`), as `(mount point, what the mount source says)`. The twin of macOS
+/// `volumes::smb_mounts`, and read for the same reason: the SMB upgrade paths ask the
+/// kernel's table, ❌ never the volume registry, which lags it at launch. `None` when
+/// the table couldn't be read.
 pub(crate) fn smb_mounts() -> Option<Vec<(String, SmbMountInfo)>> {
     Some(
         linux_mounts::parse_proc_mounts()?
             .into_iter()
-            .filter(|e| e.fstype == "cifs")
+            .filter(|e| super::fs_type::is_smb_fs_type(Some(&e.fstype)))
             .filter_map(|e| {
                 let info = parse_smb_mount_source(&e.device)?;
                 Some((e.mountpoint, info))

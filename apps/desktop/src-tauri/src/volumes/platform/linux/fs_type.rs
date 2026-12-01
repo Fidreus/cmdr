@@ -49,7 +49,7 @@ pub(crate) fn is_smb_fs_type(fs_type: Option<&str>) -> bool {
 
 /// Whether a row's `fs_type` names a network filesystem whose calls can hang: the copy engine's
 /// own answer (`cmdr_local::linux_mounts::is_network_fs_type`: NFS, CIFS, every FUSE network
-/// client), plus the names that list misses (`smb3`, a bare `sshfs`, `davfs`, `afpfs`).
+/// client), plus the names that list misses (a bare `sshfs`, `davfs`, `afpfs`).
 pub(crate) fn is_network_fs_type(fs_type: Option<&str>) -> bool {
     fs_type.is_some_and(|fs| {
         linux_mounts::is_network_fs_type(fs) || is_smb_fs_type(Some(fs)) || matches!(fs, "sshfs" | "davfs" | "afpfs")
