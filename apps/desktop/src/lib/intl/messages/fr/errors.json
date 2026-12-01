@@ -1215,7 +1215,7 @@
   },
   "errors.write.sourceAlreadyAtDestination.message": "« {name} » n’est plus dans son ancien dossier et « {destination} » existe déjà. Un déplacement précédent s’est très probablement terminé, même si Cmdr n’a pas pu le confirmer sur le moment.",
   "@errors.write.sourceAlreadyAtDestination.message": {
-    "sourceHash": "b5e6455"
+    "sourceHash": "522f55f"
   },
   "errors.write.sourceAlreadyAtDestination.suggestion": "Ouvrez la destination pour vérifier que vous y trouvez bien ce que vous attendez. Cmdr n’a rien modifié cette fois-ci.",
   "@errors.write.sourceAlreadyAtDestination.suggestion": {

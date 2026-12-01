@@ -1215,7 +1215,7 @@
   },
   "errors.write.sourceAlreadyAtDestination.message": "“{name}” không còn ở thư mục cũ nữa và “{destination}” đã có sẵn. Nhiều khả năng một lần di chuyển trước đó đã hoàn tất, dù lúc ấy Cmdr chưa xác nhận được.",
   "@errors.write.sourceAlreadyAtDestination.message": {
-    "sourceHash": "b5e6455"
+    "sourceHash": "522f55f"
   },
   "errors.write.sourceAlreadyAtDestination.suggestion": "Hãy mở đích để kiểm tra xem có đúng như bạn mong đợi không. Lần này Cmdr không thay đổi gì cả.",
   "@errors.write.sourceAlreadyAtDestination.suggestion": {

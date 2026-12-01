@@ -542,7 +542,7 @@
   },
   "viewer.error.permissionDenied.phone": "Android reserverar den här filen för systemet och dess appar, så Cmdr kan inte öppna den.",
   "@viewer.error.permissionDenied.phone": {
-    "sourceHash": "68c38ed"
+    "sourceHash": "4ae1f15"
   },
   "viewer.error.deviceDisconnected": "Enheten, telefonen eller servern med den här filen har kopplats från. Försök igen så fort den är tillbaka.",
   "@viewer.error.deviceDisconnected": {

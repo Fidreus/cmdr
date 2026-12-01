@@ -887,7 +887,7 @@
     "screenshot": "viewer-search.png",
     "screenshotNote": "The file viewer window, pictured here with its find bar open. Your string is part of its chrome (title, toolbar, status bar), one of the file-kind or media labels it shows there, or one of the messages it shows in place of content when a file can’t be loaded."
   },
-  "viewer.error.permissionDenied.phone": "Android keeps this file for the system and its apps, so Cmdr can’t open it.",
+  "viewer.error.permissionDenied.phone": "Android reserves this file for the system and its apps, so Cmdr can’t open it.",
   "@viewer.error.permissionDenied.phone": {
     "description": "Shown in the file viewer window, in place of the file’s content, when the file is on an Android phone connected over USB and Android refuses to hand it over, because the location belongs to the system or to an app. There’s no Retry button, and nothing the person can change on the phone opens it. \"Android\" and \"Cmdr\" are product names. Do not use the words \"error\" or \"failed\".",
     "screenshot": "viewer-search.png",

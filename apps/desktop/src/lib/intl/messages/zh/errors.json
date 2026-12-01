@@ -1214,7 +1214,7 @@
   },
   "errors.write.sourceAlreadyAtDestination.message": "“{name}”已经不在原来的文件夹里了，而“{destination}”已经存在。之前的一次移动很可能已经完成，只是 Cmdr 当时没能确认。",
   "@errors.write.sourceAlreadyAtDestination.message": {
-    "sourceHash": "b5e6455"
+    "sourceHash": "522f55f"
   },
   "errors.write.sourceAlreadyAtDestination.suggestion": "打开目标位置看一下，确认那里的内容符合你的预期。这次 Cmdr 什么都没改动。",
   "@errors.write.sourceAlreadyAtDestination.suggestion": {

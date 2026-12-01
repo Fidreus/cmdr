@@ -1215,7 +1215,7 @@
   },
   "errors.write.sourceAlreadyAtDestination.message": "Объекта «{name}» больше нет в прежней папке, а «{destination}» уже существует. Скорее всего, предыдущее перемещение завершилось, хотя тогда Cmdr не удалось это подтвердить.",
   "@errors.write.sourceAlreadyAtDestination.message": {
-    "sourceHash": "b5e6455"
+    "sourceHash": "522f55f"
   },
   "errors.write.sourceAlreadyAtDestination.suggestion": "Откройте место назначения и убедитесь, что там именно то, что вы ожидаете. В этот раз Cmdr ничего не изменил.",
   "@errors.write.sourceAlreadyAtDestination.suggestion": {

@@ -537,7 +537,7 @@
   },
   "viewer.error.permissionDenied.phone": "Android 把這個檔案留給系統和系統的 App，所以 Cmdr 打不開。",
   "@viewer.error.permissionDenied.phone": {
-    "sourceHash": "68c38ed"
+    "sourceHash": "4ae1f15"
   },
   "viewer.error.deviceDisconnected": "存放這個檔案的磁碟機、手機或伺服器已經斷線。等它重新連上後，再試一次。",
   "@viewer.error.deviceDisconnected": {

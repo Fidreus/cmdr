@@ -1215,7 +1215,7 @@
   },
   "errors.write.sourceAlreadyAtDestination.message": "Елемента «{name}» більше немає в старій папці, а «{destination}» уже існує. Найімовірніше, попереднє переміщення завершилося, хоча тоді Cmdr не вдалося цього підтвердити.",
   "@errors.write.sourceAlreadyAtDestination.message": {
-    "sourceHash": "b5e6455"
+    "sourceHash": "522f55f"
   },
   "errors.write.sourceAlreadyAtDestination.suggestion": "Відкрийте місце призначення й перевірте, чи там те, що ви очікуєте. Цього разу Cmdr нічого не змінив.",
   "@errors.write.sourceAlreadyAtDestination.suggestion": {

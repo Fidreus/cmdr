@@ -541,7 +541,7 @@
   },
   "viewer.error.permissionDenied.phone": "Android reserveert dit bestand voor het systeem en zijn apps, dus Cmdr kan het niet openen.",
   "@viewer.error.permissionDenied.phone": {
-    "sourceHash": "68c38ed"
+    "sourceHash": "4ae1f15"
   },
   "viewer.error.deviceDisconnected": "De schijf, telefoon of server waarop dit bestand staat, is losgekoppeld. Probeer het opnieuw zodra die er weer is.",
   "@viewer.error.deviceDisconnected": {

@@ -540,7 +540,7 @@
   },
   "viewer.error.permissionDenied.phone": "Android tento soubor vyhrazuje systému a jeho aplikacím, takže ho Cmdr nemůže otevřít.",
   "@viewer.error.permissionDenied.phone": {
-    "sourceHash": "68c38ed"
+    "sourceHash": "4ae1f15"
   },
   "viewer.error.deviceDisconnected": "Disk, telefon nebo server s tímto souborem se odpojil. Až se zase připojí, zkuste to znovu.",
   "@viewer.error.deviceDisconnected": {

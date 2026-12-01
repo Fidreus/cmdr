@@ -1784,7 +1784,7 @@
     "screenshot": "transfer-error-source_not_found.png"
   },
   "errors.write.sourceAlreadyAtDestination.title": "Already moved",
-  "errors.write.sourceAlreadyAtDestination.message": "“{name}” isn’t in its old folder anymore, and “{destination}” is already there. An earlier move most likely finished, even though Cmdr couldn’t confirm it at the time.",
+  "errors.write.sourceAlreadyAtDestination.message": "“{name}” isn’t in its old folder anymore, and “{destination}” already exists. An earlier move most likely finished, even though Cmdr couldn’t confirm it at the time.",
   "errors.write.sourceAlreadyAtDestination.suggestion": "Open the destination to check it’s what you expect. Cmdr didn’t change anything this time.",
   "@errors.write.sourceAlreadyAtDestination.title": {
     "description": "Title of the move error dialog when the item to move is gone from where it was, and an item with the same name is already in the destination folder: typically a retry of a move whose earlier attempt really finished while the connection to a server dropped. Short. Plain text.",

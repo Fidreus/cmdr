@@ -1215,7 +1215,7 @@
   },
   "errors.write.sourceAlreadyAtDestination.message": "“{name}” ya no está en su carpeta de antes y “{destination}” ya existe. Lo más probable es que un movimiento anterior haya terminado, aunque Cmdr no pudo confirmarlo en su momento.",
   "@errors.write.sourceAlreadyAtDestination.message": {
-    "sourceHash": "b5e6455"
+    "sourceHash": "522f55f"
   },
   "errors.write.sourceAlreadyAtDestination.suggestion": "Abre el destino para comprobar que lo que hay ahí es lo que esperas. Esta vez Cmdr no ha cambiado nada.",
   "@errors.write.sourceAlreadyAtDestination.suggestion": {

@@ -1215,7 +1215,7 @@
   },
   "errors.write.sourceAlreadyAtDestination.message": "“{name}” não está mais na pasta de antes, e “{destination}” já existe. Provavelmente uma movimentação anterior foi concluída, mesmo que o Cmdr não tenha conseguido confirmar isso na hora.",
   "@errors.write.sourceAlreadyAtDestination.message": {
-    "sourceHash": "b5e6455"
+    "sourceHash": "522f55f"
   },
   "errors.write.sourceAlreadyAtDestination.suggestion": "Abra o destino para conferir se o que está lá é o que você espera. O Cmdr não mudou nada desta vez.",
   "@errors.write.sourceAlreadyAtDestination.suggestion": {

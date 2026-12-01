@@ -541,7 +541,7 @@
   },
   "viewer.error.permissionDenied.phone": "Android reserviert diese Datei für das System und seine Apps, deshalb kann Cmdr sie nicht öffnen.",
   "@viewer.error.permissionDenied.phone": {
-    "sourceHash": "68c38ed"
+    "sourceHash": "4ae1f15"
   },
   "viewer.error.deviceDisconnected": "Die Verbindung zum Laufwerk, Telefon oder Server mit dieser Datei wurde getrennt. Sobald sie wieder steht, versuche es erneut.",
   "@viewer.error.deviceDisconnected": {

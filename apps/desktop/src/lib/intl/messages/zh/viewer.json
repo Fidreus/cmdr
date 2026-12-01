@@ -538,7 +538,7 @@
   },
   "viewer.error.permissionDenied.phone": "Android 把这个文件留给系统和系统的 App，所以 Cmdr 打不开它。",
   "@viewer.error.permissionDenied.phone": {
-    "sourceHash": "68c38ed"
+    "sourceHash": "4ae1f15"
   },
   "viewer.error.deviceDisconnected": "存放这个文件的驱动器、手机或服务器已断开连接。等它重新连上后再试一次。",
   "@viewer.error.deviceDisconnected": {

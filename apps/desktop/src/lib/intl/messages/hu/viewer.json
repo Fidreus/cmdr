@@ -538,7 +538,7 @@
   },
   "viewer.error.permissionDenied.phone": "Az Android ezt a fájlt a rendszernek és az appjainak tartja fenn, ezért a Cmdr nem tudja megnyitni.",
   "@viewer.error.permissionDenied.phone": {
-    "sourceHash": "68c38ed"
+    "sourceHash": "4ae1f15"
   },
   "viewer.error.deviceDisconnected": "Megszakadt a kapcsolat azzal a meghajtóval, telefonnal vagy szerverrel, amelyen ez a fájl van. Amint ismét elérhető, próbáld újra.",
   "@viewer.error.deviceDisconnected": {

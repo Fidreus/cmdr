@@ -538,7 +538,7 @@
   },
   "viewer.error.permissionDenied.phone": "Android reserva este archivo para el sistema y sus apps, así que Cmdr no puede abrirlo.",
   "@viewer.error.permissionDenied.phone": {
-    "sourceHash": "68c38ed"
+    "sourceHash": "4ae1f15"
   },
   "viewer.error.deviceDisconnected": "Se ha desconectado la unidad, el teléfono o el servidor que contiene este archivo. Cuando vuelva a estar disponible, inténtalo de nuevo.",
   "@viewer.error.deviceDisconnected": {
