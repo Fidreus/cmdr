@@ -40,7 +40,7 @@ describe('rejectPendingSuggestions', () => {
         )
       },
     }
-    const pending = await rejectPendingSuggestions(page as Parameters<typeof rejectPendingSuggestions>[0])
+    const pending = await rejectPendingSuggestions(page)
     expect(pending?.map((g) => g.groupId)).toEqual([3, 4])
     expect(calls.slice(1)).toEqual([
       `window.__TAURI_INTERNALS__.invoke('suggested_ops_reject', { groupId: 3 })`,
@@ -56,7 +56,7 @@ describe('rejectPendingSuggestions', () => {
         return Promise.resolve(null)
       },
     }
-    expect(await rejectPendingSuggestions(page as Parameters<typeof rejectPendingSuggestions>[0])).toBeNull()
+    expect(await rejectPendingSuggestions(page)).toBeNull()
     expect(calls).toHaveLength(1)
   })
 })

@@ -104,12 +104,12 @@ describe('handleOpenFailure copy', () => {
 // open's own message and Retry rule, where it used to say "stopped responding" whatever the cause.
 describe('handleMediaLoadFailure', () => {
   it.each([
-    [{ kind: 'fileInUse' } as ViewerError, 'errors.volume.fileInUse', true],
-    [{ kind: 'stoppedResponding' } as ViewerError, 'viewer.error.stoppedResponding', true],
-    [{ kind: 'linkTargetUnreachable' } as ViewerError, 'viewer.error.linkTargetUnreachable', true],
-    [{ kind: 'linkNeedsConsent' } as ViewerError, 'viewer.error.linkNeedsConsent', false],
-    [{ kind: 'notFound', path: '/gone.png' } as ViewerError, 'viewer.error.notFound', false],
-    [{ kind: 'io', message: 'Permission denied' } as ViewerError, 'viewer.error.readFailed', true],
+    [{ kind: 'fileInUse' }, 'errors.volume.fileInUse', true],
+    [{ kind: 'stoppedResponding' }, 'viewer.error.stoppedResponding', true],
+    [{ kind: 'linkTargetUnreachable' }, 'viewer.error.linkTargetUnreachable', true],
+    [{ kind: 'linkNeedsConsent' }, 'viewer.error.linkNeedsConsent', false],
+    [{ kind: 'notFound', path: '/gone.png' }, 'viewer.error.notFound', false],
+    [{ kind: 'io', message: 'Permission denied' }, 'viewer.error.readFailed', true],
   ] as const)('shows %o as the open would', (failure, key, canRetry) => {
     const { log, asLogger } = fakeLog()
 
