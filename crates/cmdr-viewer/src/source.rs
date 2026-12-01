@@ -74,7 +74,7 @@ pub struct OpenedFile {
 }
 
 /// Opens a local (or OS-mounted) file for a session: stat once, then hold the handle.
-pub fn open_local(path: &Path) -> Result<OpenedFile, ViewerError> {
+pub(crate) fn open_local(path: &Path) -> Result<OpenedFile, ViewerError> {
     let metadata = std::fs::metadata(path).map_err(|e| match e.kind() {
         std::io::ErrorKind::NotFound => ViewerError::NotFound {
             path: path.display().to_string(),

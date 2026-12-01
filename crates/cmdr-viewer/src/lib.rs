@@ -265,23 +265,6 @@ pub enum ArchiveFailureKind {
     NeedsPassword,
 }
 
-/// Who can let the viewer read a file it was refused, which is what the window's advice
-/// turns on. Decided where the refusal is mapped (`volume_error::read_refusal`), from the
-/// path's scheme and the local privacy and mount probes, ❌ never from a message.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, specta::Type)]
-#[serde(rename_all = "camelCase")]
-pub enum ReadRefusal {
-    /// macOS privacy protection (TCC) keeps Cmdr out: Full Disk Access lets it in.
-    SystemPrivacy,
-    /// This computer's file permissions: the file's owner or an administrator can grant access.
-    FilePermissions,
-    /// A server, a mounted share, or a cloud storage account turned down the account Cmdr
-    /// connected with: whoever manages it can grant access.
-    Server,
-    /// A phone (ADB, MTP): Android keeps the path for the system and its apps.
-    Phone,
-}
-
 /// Errors from the viewer backends.
 ///
 /// Variants carry the typed reason; the IPC layer maps these to user-facing strings.
@@ -353,7 +336,7 @@ pub enum ViewerError {
     /// (`VolumeError::PermissionDenied`, or a local open's permission refusal). A Retry
     /// can't change that, so the FE offers none and says who can grant access.
     PermissionDenied {
-        refusal: ReadRefusal,
+        refusal: volume_error::ReadRefusal,
     },
     /// The drive, phone, or server holding the file went away mid-open or mid-read
     /// (`VolumeError::DeviceDisconnected`). Once it's back, the same open works, so the FE

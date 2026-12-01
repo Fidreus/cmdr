@@ -6,8 +6,26 @@ use std::path::Path;
 use cmdr_fs::app_path::AppPath;
 use cmdr_fs::error_detail::ErrorDetail;
 use cmdr_fs::volume::{RemoteRefuser, RoutedKind, VolumeError};
+use serde::Serialize;
 
-use super::{ArchiveFailureKind, ReadRefusal, ViewerError};
+use super::{ArchiveFailureKind, ViewerError};
+
+/// Who can let the viewer read a file it was refused, which is what the window's advice
+/// turns on: the payload of `ViewerError::PermissionDenied`. Decided by [`read_refusal`],
+/// from the path's scheme and the local privacy and mount probes, ❌ never from a message.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub enum ReadRefusal {
+    /// macOS privacy protection (TCC) keeps Cmdr out: Full Disk Access lets it in.
+    SystemPrivacy,
+    /// This computer's file permissions: the file's owner or an administrator can grant access.
+    FilePermissions,
+    /// A server, a mounted share, or a cloud storage account turned down the account Cmdr
+    /// connected with: whoever manages it can grant access.
+    Server,
+    /// A phone (ADB, MTP): Android keeps the path for the system and its apps.
+    Phone,
+}
 
 /// Maps a `VolumeError` from a read of `path` into a typed `ViewerError`.
 /// Path-shaped errors keep their twins whatever the source; the rest depend on it.

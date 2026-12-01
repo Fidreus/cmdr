@@ -18728,8 +18728,8 @@ export type ReadOnlySide =
 
 /**
  *  Who can let the viewer read a file it was refused, which is what the window's advice
- *  turns on. Decided where the refusal is mapped (`volume_error::read_refusal`), from the
- *  path's scheme and the local privacy and mount probes, ❌ never from a message.
+ *  turns on: the payload of `ViewerError::PermissionDenied`. Decided by [`read_refusal`],
+ *  from the path's scheme and the local privacy and mount probes, ❌ never from a message.
  */
 export type ReadRefusal =
   // macOS privacy protection (TCC) keeps Cmdr out: Full Disk Access lets it in.

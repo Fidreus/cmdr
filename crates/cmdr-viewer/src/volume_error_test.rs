@@ -1,8 +1,9 @@
 use cmdr_fs::app_path::AppPath;
 use cmdr_fs::volume::{RoutedKind, VolumeError};
 
+use super::ReadRefusal;
 use super::{map_volume_error, read_refusal};
-use crate::{ReadRefusal, ViewerError};
+use crate::ViewerError;
 
 const ROUTES: [Option<RoutedKind>; 4] = [
     None,

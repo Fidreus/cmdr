@@ -37,7 +37,7 @@ fn failure_tokens_carry_no_payload() {
     let cases: [(ViewerError, &str); 6] = [
         (
             ViewerError::PermissionDenied {
-                refusal: cmdr_viewer::ReadRefusal::FilePermissions,
+                refusal: cmdr_viewer::volume_error::ReadRefusal::FilePermissions,
             },
             "permission_denied",
         ),

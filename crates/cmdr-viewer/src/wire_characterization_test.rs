@@ -24,9 +24,8 @@ use super::media_volume::{MediaLoad, MediaLoadStage};
 use super::pending_open::PullProgress;
 use super::session::{self, SavedAs};
 use super::session_test_support::{create_test_dir, viewer, write_test_file};
-use super::{
-    ArchiveFailureKind, PendingOpen, ReadRefusal, RowText, SearchMode, SeekTarget, ViewerError, ViewerOpenResult,
-};
+use super::volume_error::ReadRefusal;
+use super::{ArchiveFailureKind, PendingOpen, RowText, SearchMode, SeekTarget, ViewerError, ViewerOpenResult};
 use cmdr_fs::app_path::AppPathBuf;
 use cmdr_fs::testing::wait_until;
 

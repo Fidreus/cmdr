@@ -453,13 +453,10 @@ var surfaceGuardedCrates = []struct {
 		//   and the native-only `watcher`.
 		//
 		// Trimming the modules to facades is open work, ❌ not a reason to raise these.
-		// Raised to 56 root promises on 2026-12-01 for `ReadRefusal`, the payload of
-		// `ViewerError::PermissionDenied`: a wire type `bindings.ts` exports, so the
-		// window can say who can grant access without reading a message.
 		Name:       "cmdr-viewer",
 		HandleType: "Viewer",
 		Ceilings: surfaceCeilings{
-			RootPromises:   56,
+			RootPromises:   55,
 			HandleMethods:  28,
 			PublicModules:  21,
 			SubsystemItems: 135,
