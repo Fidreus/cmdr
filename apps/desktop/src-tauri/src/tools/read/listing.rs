@@ -60,6 +60,7 @@ use cmdr_index::{Freshness, IndexStatusResponse};
 
 mod gate;
 mod live;
+mod live_miss;
 mod readers;
 mod rows;
 mod source;

@@ -12,7 +12,7 @@ use std::sync::Arc;
 
 use cmdr_fs::volume::app_paths::{path_is_under, path_under, rebase};
 
-use super::live::{LiveMiss, OtherVolume, PrivacyGate, Stall};
+use super::live_miss::{LiveMiss, OtherVolume, PrivacyGate, Stall};
 
 /// Links followed before a target counts as a loop (the kernel's `MAXSYMLINKS`).
 const MAX_LINK_HOPS: usize = 32;
