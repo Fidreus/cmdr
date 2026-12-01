@@ -19,7 +19,7 @@ Per catalog area, each renderable key is one of these:
 
 Coverage is PARTIAL by design. Uncoupled keys are expected, not bugs.
 
-**Total: 4277 / 6239 keys have a screenshot (69%):** 2106 direct (34%), 1954 representative (31%), and 217 not shown
+**Total: 4275 / 6237 keys have a screenshot (69%):** 2106 direct (34%), 1952 representative (31%), and 217 not shown
 (3%). 1765 remain uncoupled, and 197 are native surfaces a webview capture cannot reach.
 
 | Area            | Direct | Representative | Not shown | Uncoupled | Native | Total | Any % |
@@ -34,7 +34,7 @@ Coverage is PARTIAL by design. Uncoupled keys are expected, not bugs.
 | crashReporter   |     12 |             11 |         0 |         0 |      0 |    23 |  100% |
 | downloads       |      9 |              6 |         0 |        21 |      0 |    36 |   42% |
 | errorReporter   |     12 |              0 |         4 |        43 |      0 |    59 |   27% |
-| errors          |    189 |            516 |         0 |         0 |      0 |   705 |  100% |
+| errors          |    189 |            519 |         0 |         0 |      0 |   708 |  100% |
 | feedback        |      8 |              6 |         0 |         2 |      0 |    16 |   88% |
 | fileExplorer    |    146 |             69 |        11 |       384 |      0 |   610 |   37% |
 | fileOperations  |    129 |            108 |         7 |       130 |      0 |   374 |   65% |
@@ -62,7 +62,7 @@ Coverage is PARTIAL by design. Uncoupled keys are expected, not bugs.
 | transfer        |      2 |             22 |         0 |         0 |      0 |    24 |  100% |
 | ui              |     38 |              0 |         2 |        35 |      0 |    75 |   53% |
 | updates         |      6 |             29 |         0 |         0 |      0 |    35 |  100% |
-| viewer          |     25 |            110 |         0 |         0 |      0 |   135 |  100% |
+| viewer          |     25 |            105 |         0 |         0 |      0 |   130 |  100% |
 | whatsNew        |      7 |              1 |         1 |         2 |      0 |    11 |   82% |
 
 ## Surfaces to review

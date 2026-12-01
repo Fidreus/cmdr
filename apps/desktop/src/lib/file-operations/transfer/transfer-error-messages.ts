@@ -238,6 +238,8 @@ const errorDisplayMetaMap: Record<WriteOperationError['type'], ErrorDisplayMeta>
   // destination, or leaving the link out.
   links_not_supported: { category: 'needs_action', retryHint: false },
   source_not_found: { category: 'needs_action', retryHint: false },
+  // No Retry: there's nothing left to move, and the identical request meets the same.
+  source_already_at_destination: { category: 'needs_action', retryHint: false },
   // No Retry: the folder is missing, so the identical request can only fail
   // again. The way out is picking another destination or restoring the folder.
   destination_not_found: { category: 'needs_action', retryHint: false },

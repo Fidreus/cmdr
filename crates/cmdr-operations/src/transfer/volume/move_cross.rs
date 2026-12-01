@@ -860,8 +860,8 @@ mod probe_row_tests;
 #[cfg(test)]
 #[path = "move_progress_tests.rs"]
 mod progress_tests;
-/// A same-volume move whose share drops during its preflight listing waits for
-/// it (cmdr-reports#112).
+/// A same-volume move whose share drops during its preflight listing or under a
+/// rename waits for it (cmdr-reports#112, #131).
 #[cfg(test)]
 #[path = "move_same_outage_tests.rs"]
 mod same_outage_tests;

@@ -65,7 +65,9 @@ use super::super::super::event_sinks::OperationEventSink;
 use super::super::super::state::WriteOperationState;
 use super::super::super::types::{RecoveredOriginal, VolumeCopyConfig, WriteOperationError};
 use super::super::dest_name_index::{DestLookup, DestNameIndex};
+use super::super::volume_outage::OutageFailure;
 use super::conflict::{ResolvedConflict, resolve_volume_conflict};
+use super::cut_off_rename::rename_riding_out_drops;
 use super::displaced_destination::{DisplacedDestination, displace_destination};
 use super::listed_name::{ListedName, into_std, listed_path, on_volume, std_of};
 use super::strategy::Replaces;
@@ -308,16 +310,14 @@ impl MergeLevel {
                 // No exact-match hit: try a plain rename. A whole subtree (or symlink, or
                 // file) rides along on this one server-side call — never descended.
                 note_both_halves(&child_source, child_dest);
-                match ctx
-                    .volume
-                    .rename(&on_volume(&child_source), &child_dest_app, false)
-                    .await
-                {
+                // A dropped session's lost reply settles from both ends
+                // (`cut_off_rename.rs`).
+                match rename_riding_out_drops(ctx.state, ctx.volume, &on_volume(&child_source), &child_dest_app).await {
                     Ok(()) => None,
                     // The exact-match map missed it, but the backend rejects the
                     // name — a case-folded (SMB/APFS) or TOCTOU collision. Treat it
                     // as a late-detected conflict; the backend is the authority.
-                    Err(VolumeError::AlreadyExists(_)) => {
+                    Err(e) if matches!(e.volume_error(), VolumeError::AlreadyExists(_)) => {
                         late_detected_collision(
                             ctx,
                             &child_source,
@@ -328,7 +328,7 @@ impl MergeLevel {
                         )
                         .await?
                     }
-                    Err(e) => return Err(map_rename_error(&child_source, e)),
+                    Err(e) => return Err(e.into_write_error()),
                 }
             };
             if merges_into.is_some() {
@@ -620,14 +620,13 @@ async fn rename_replacing(
     target: &Path,
     displaced: Option<DisplacedDestination>,
 ) -> Result<(), WriteOperationError> {
-    match ctx
-        .volume
-        .rename(
-            &AppPath::legacy_unchecked(child_source),
-            &AppPath::legacy_unchecked(target),
-            false,
-        )
-        .await
+    match rename_riding_out_drops(
+        ctx.state,
+        ctx.volume,
+        &AppPath::legacy_unchecked(child_source),
+        &AppPath::legacy_unchecked(target),
+    )
+    .await
     {
         Ok(()) => {
             if let Some(displaced) = displaced {
@@ -636,7 +635,7 @@ async fn rename_replacing(
             Ok(())
         }
         Err(e) => {
-            let cause = map_rename_error(child_source, e);
+            let cause = e.into_write_error();
             let Some(displaced) = displaced else { return Err(cause) };
             Err(match displaced.restore(ctx.volume).await {
                 None => cause,

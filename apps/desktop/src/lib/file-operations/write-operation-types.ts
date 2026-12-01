@@ -195,6 +195,9 @@ export type PermissionRefusal =
 /** Error types for write operations (discriminated union). */
 export type WriteOperationError =
   | { type: 'source_not_found'; path: string }
+  // A same-volume move whose source is gone while `destination` (the item's would-be
+  // path) already holds an entry: most likely an earlier move that landed unconfirmed.
+  | { type: 'source_already_at_destination'; path: string; destination: string }
   | { type: 'destination_not_found'; path: string }
   // `path` is the FILE in the way, often a level above the folder the user picked.
   | { type: 'destination_not_a_folder'; path: string }

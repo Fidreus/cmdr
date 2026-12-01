@@ -18,6 +18,7 @@ mod copy_concurrent;
 mod copy_concurrent_source;
 mod copy_concurrent_task;
 mod copy_serial;
+mod cut_off_rename;
 mod displaced_destination;
 mod extract_quarantine;
 // It carries its own `//!` header. ❌ No outer `///` here: rustdoc

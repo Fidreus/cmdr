@@ -2,7 +2,8 @@
  * What the transfer error dialog says when a volume went away mid-transfer: a drive
  * or device that left (`device_disconnected`), and a server whose connection was
  * lost (`server_connection_lost`), plus what a delete that waited one out left alone
- * (`changed_while_disconnected`). All are about where the person's files are and
+ * (`changed_while_disconnected`), and a move whose item an earlier, cut-off move
+ * already landed (`source_already_at_destination`). All are about where the person's files are and
  * what to check, so they live together, split out of `transfer-error-messages.ts`.
  * DETAILS § "What the error dialog says when a drive was pulled" and § "What it says
  * when a server's connection was lost".
@@ -39,6 +40,18 @@ export function volumeGoneMessage(
           fileName: escapeHtml(lastPathSegment(error.path)),
         }),
         suggestion: w('changedWhileDisconnected.suggestion'),
+      }
+    // A Retry of a move whose earlier rename landed while the connection dropped
+    // (ERR-QYM6X). Worded nothing like `source_not_found`, which sent the person
+    // hunting for data that's right where they asked.
+    case 'source_already_at_destination':
+      return {
+        title: w('sourceAlreadyAtDestination.title'),
+        message: w('sourceAlreadyAtDestination.message', {
+          name: escapeHtml(lastPathSegment(error.path)),
+          destination: escapeHtml(error.destination),
+        }),
+        suggestion: w('sourceAlreadyAtDestination.suggestion'),
       }
     default:
       return null

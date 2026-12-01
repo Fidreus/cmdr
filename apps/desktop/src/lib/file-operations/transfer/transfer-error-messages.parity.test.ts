@@ -73,6 +73,21 @@ const cases: Case[] = [
     },
   },
   {
+    name: 'source_already_at_destination (move)',
+    error: {
+      type: 'source_already_at_destination',
+      path: '/nas/photos/inbox',
+      destination: '/nas/photos/2026/inbox',
+    },
+    op: 'move',
+    expected: {
+      title: 'Already moved',
+      message:
+        '“inbox” isn’t in its old folder anymore, and “/nas/photos/2026/inbox” is already there. An earlier move most likely finished, even though Cmdr couldn’t confirm it at the time.',
+      suggestion: 'Open the destination to check it’s what you expect. Cmdr didn’t change anything this time.',
+    },
+  },
+  {
     name: 'source_not_found (trash)',
     error: { type: 'source_not_found', path: '/p' },
     op: 'trash',

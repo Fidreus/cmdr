@@ -221,6 +221,7 @@ impl WriteOperationError {
             | Self::SourceNotRemoved { cause, .. }
             | Self::NewFilesKept { cause, .. } => cause.is_expected_refusal(),
             Self::SourceNotFound { .. }
+            | Self::SourceAlreadyAtDestination { .. }
             | Self::DestinationNotFound { .. }
             | Self::DestinationNotAFolder { .. }
             | Self::SourceNotConnected { .. }

@@ -38,10 +38,11 @@ use super::super::transfer_driver::{
 };
 use super::super::volume_outage::through_outages;
 use super::conflict::resolve_volume_conflict;
+use super::cut_off_rename::{moved_source_is_a_folder, name_an_item_already_moved, rename_riding_out_drops};
 use super::displaced_destination::{DisplacedDestination, displace_destination};
 use super::item_identity::is_the_same_volume_path;
 use super::listed_name::{TopLevel, on_volume, std_of, top_level};
-use super::preflight::{SourceHint, source_merges_as_a_directory, std_sources_in_tree_order, top_level_move_hints};
+use super::preflight::{SourceHint, std_sources_in_tree_order, top_level_move_hints};
 use super::rename_merge::{RenameMergeCtx, rename_merge_directory};
 use super::strategy::Replaces;
 use super::transfer_error::{PathRole, PathedVolumeError, WriteFailure, map_volume_error};
@@ -566,8 +567,15 @@ pub async fn move_within_same_volume_with_progress(
                     // `Volume::is_directory`, which some backends answer by
                     // following a link, and a link meeting a folder must reach
                     // it as the type clash it is.
-                    let source_is_directory_hint =
-                        Some(source_merges_as_a_directory(&volume, &source_path_owned, source_hint).await?);
+                    let source_is_directory_hint = Some(
+                        moved_source_is_a_folder(
+                            &volume,
+                            (&source_app, &source_path_owned),
+                            &initial_dest_app,
+                            source_hint,
+                        )
+                        .await?,
+                    );
                     // Same volume on both sides; pass `&volume` twice.
                     let resolved = resolve_volume_conflict(
                         &volume,
@@ -717,7 +725,8 @@ pub async fn move_within_same_volume_with_progress(
                     // `resolve_source_is_directory` either: its probe follows a
                     // link on some backends, and a link here moves as the link.
                     let hint = source_hints.get(&source_path).copied();
-                    let source_is_dir = source_merges_as_a_directory(&volume, &source_path, hint).await?;
+                    let source_is_dir =
+                        moved_source_is_a_folder(&volume, (&source_app, &source_path), &dest_item_app, hint).await?;
 
                     // Operation-log: a same-volume move is a same-FS-style move, so
                     // the top-level item is the `rollback_unit` row and the subtree's
@@ -832,8 +841,13 @@ pub async fn move_within_same_volume_with_progress(
                     // under its `.cmdr-temp-<uuid>` aside waiting to hear whether
                     // the rename landed.
                     let displaced = displaced_dests.lock_ignore_poison().remove(&source_path);
-                    if let Err(e) = volume.rename(&source_app, &dest_item_app, false).await {
-                        let cause = map_volume_error(&source_path.display().to_string(), PathRole::Source, e);
+                    // A rename whose reply a dropped session swallowed is
+                    // settled from both ends once the share is back
+                    // (`cut_off_rename.rs`, ERR-QYM6X), ❌ never failed blind.
+                    if let Err(e) = rename_riding_out_drops(&state, &volume, &source_app, &dest_item_app).await {
+                        let cause =
+                            name_an_item_already_moved(&*volume, &source_app, &dest_item_app, e.into_write_error())
+                                .await;
                         let Some(displaced) = displaced else { return Err(cause) };
                         return Err(match displaced.restore(&volume).await {
                             // Home, and the move simply failed.

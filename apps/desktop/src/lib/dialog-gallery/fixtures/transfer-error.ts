@@ -43,6 +43,15 @@ const perVariant: Record<WriteOperationError['type'], TransferErrorFixture> = {
     operationType: 'copy',
     error: { type: 'source_not_found', path: LONG_PATH },
   },
+  // A Retry of a move whose first attempt landed while the NAS's connection dropped.
+  source_already_at_destination: {
+    operationType: 'move',
+    error: {
+      type: 'source_already_at_destination',
+      path: '/Volumes/Testnas/media/photos/inbox',
+      destination: '/Volumes/Testnas/media/photos/2026/inbox',
+    },
+  },
   destination_not_found: {
     operationType: 'copy',
     // A share subfolder, the shape this actually shows up in: the destination

@@ -459,6 +459,14 @@
     {
       "level": "warn",
       "error": {
+        "type": "source_already_at_destination",
+        "path": "/Volumes/Testnas/media/photos/2026/inbox",
+        "destination": "/Volumes/Testnas/media/photos/2026/sorted/inbox"
+      }
+    },
+    {
+      "level": "warn",
+      "error": {
         "type": "source_not_removed",
         "path": "/Users/test_user_11/Pictures/gate-measurements.jpg",
         "landedAt": "/Volumes/archive/projects-archive/2023/gate-measurements.jpg",

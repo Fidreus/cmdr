@@ -2400,6 +2400,13 @@ again:
 - Every rename aside (`volume/displaced_destination.rs::displace_destination`, a cross-type Overwrite's and a fresh
   compress's displaced publish): the rename the transport cut off is settled by one stat of the aside after the wait
   (`volume/DETAILS.md`, the aside bullets).
+- A same-volume move's renames, top-level (`volume/move_same.rs`) and each merged child (`volume/rename_merge.rs`),
+  through `volume/cut_off_rename.rs::rename_riding_out_drops`: a rename the transport cut off waits, then looks at both
+  ends. Source gone and something at the destination is the rename landing (the name was free, and a rename is atomic);
+  anything else runs it again, which a `force = false` rename makes safe. A look the share refuses ends the item with
+  that answer, and a give-up reads as "Lost the connection". A NAS stalling 30 s on a folder rename used to report a
+  move that had landed as `device_disconnected` (ERR-QYM6X, cmdr-reports#131). Pinned by
+  `volume/move_same_outage_tests.rs`.
 - Outside the transfer engine, the archive edits take the same wait and settle: a remote zip edit's pull, upload, and
   swap (a `StageOverOriginal` landing), and a fresh compress's production, upload, validation, and publish
   (`../archive_edit/DETAILS.md` § "Remote edit: the data-safety contract" and § Compress).
@@ -2409,9 +2416,8 @@ again:
   a refused class rather than an error). Both: `volume/DETAILS.md`.
 
 **Not covered, deliberately.** Trash, the local engines, the instant ops (rename, new folder, new file), and a
-same-volume move's per-item steps: its type probes and renames (`volume/move_same.rs`, `volume/rename_merge.rs`: a
-rename the drop cut off can't be told from one the server refused without a settle of its own). Each fails on an outage
-as it always did. A volume delete has its own wait, which re-checks each entry against its walk before deleting again
+same-volume move's per-item type probes (`volume/move_same.rs`, `volume/rename_merge.rs`). Each fails on an outage as it
+always did. A volume delete has its own wait, which re-checks each entry against its walk before deleting again
 (`../delete/DETAILS.md` § "Waiting out a dropped share"), and a compress's planning walk waits per read
 (`../archive_edit/DETAILS.md` § "The driver, op by op", its compress bullet).
 
