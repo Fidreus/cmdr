@@ -16,7 +16,6 @@ mod archive_routing;
 mod git_routing;
 mod restic_routing;
 
-/// The filesystem questions routing asks, under `resolve`'s deadline.
 mod routing_disk;
 
 /// Which volume serves a path: `resolve` and what it answers.
