@@ -16,3 +16,8 @@ allowBuilds:
 # Remotion pins zod 4.5.4 exactly, below GHSA-mrhx-c7xc-m3w5's fix (4.6.6). Zod 4.6 is a minor, so Remotion's schemas run unchanged; drop this once Remotion's own pin passes 4.6.6.
 overrides:
   zod@4: ^4.6.6
+  # Dependabot alerts #207–#209 (2026-12-01): Remotion's bundler and CLI still resolve
+  # `cross-spawn` 7.0.6, `ws` 8.21.0, and `terser` 5.51.2. All three fixes are in-major.
+  cross-spawn@7: ^7.1.0
+  terser@5: ^5.51.3
+  ws@8: ^8.23.0

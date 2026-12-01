@@ -102,6 +102,14 @@ overrides:
   # At least 6.2.4: earlier 6.x crash on a hostile listing or a CR/LF in a password
   # (GHSA-5pm8-86m8-9m6r, GHSA-r4jh-29pc-gfqr).
   basic-ftp@5: ^6.2.4
+  # Dependabot alerts #201–#206 (2026-12-01). `eslint` 10.15.0 still asks for
+  # `cross-spawn` 7.0.x; `miniflare`, `happy-dom`, `puppeteer-core`, and others
+  # pin `ws` below 8.23.0; `@typescript-eslint/*` and `eslint` resolve `minimatch`
+  # 11.0.5 and `glob` 14.0.4.
+  cross-spawn@7: ^7.1.0
+  glob@14: ^14.0.6
+  minimatch@11: ^11.0.8
+  ws@8: ^8.23.0
 
 # pnpm 11 requires explicit per-package build-script approval. The legacy
 # `pnpm.onlyBuiltDependencies` field in package.json is ignored.
@@ -126,5 +134,10 @@ peerDependencyRules:
     # installed Chrome through chrome-launcher, so it never downloads one
     # (checked 2026-11-11 by grepping the installed package).
     '@puppeteer/browsers>proxy-agent': '6'
+    # typescript-eslint 8.74.0 added `@typescript/native` (TS 7.1+) as an optional
+    # peer for its experimental `tsgo` backend, which we don't enable; our 7.0.2
+    # alias exists for `svelte-check --tsgo` only (checked 2026-12-01). Drop this
+    # once `@typescript/native` moves to 7.1 (guide § "The TypeScript migration").
+    '@typescript-eslint/typescript-estree>@typescript/native': '7'
 patchedDependencies:
   '@srsholmes/tauri-playwright@0.4.1': patches/@srsholmes__tauri-playwright@0.4.1.patch
