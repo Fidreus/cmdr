@@ -390,8 +390,19 @@ Key files:
 
 - **Gotcha**: `startDrag()` resolves before macOS delivers drag events
   - **Why**: Self-drag state (rich image path, active flag) must NOT be cleared from async JS after `startDrag`. Only
-    cleared on drop/leave via `endSelfDragSession()`. Temp PNG files survive entire drag session (cleanup deferred to
-    `pendingImageCleanup`).
+    cleared on drop/leave via `endSelfDragSession()`. Temp PNG files survive entire drag session (cleanup deferred via
+    `pendingImagePath`).
+- **Gotcha**: Each drag owns a uniquely named temp image (`$TEMP/cmdr-drag-<time>-<n>-<random>.png`)
+  - **Why**: The drop handler ends a session with `void endSelfDragSession()`, whose remove runs after an overlay IPC.
+    With one shared file name, a drag started right after a drop wrote the file, then the old session's late remove
+    deleted it, and the backend refused the start with "Drag icon missing" (ERR-R53YX). A session now removes only its
+    own path. A session that never reached a drop (it ended outside the window) gets its file removed when the next drag
+    claims its own (`claimTempDragImage`); the OS runs one drag at a time, so that drag is over. The random part keeps a
+    dev and a prod instance, which share `$TEMP`, apart.
+- **Gotcha**: The threshold handler fires `perform*Drag` with `void`, so each runs through `endDragOnFailure`
+  - **Why**: Any step can reject (the selection snapshot, an overlay IPC, the backend refusing the start). Uncaught, it
+    became an `FE:uncaught` that auto-sent an error report for a drag the user simply retries. The wrapper logs WARN and
+    runs `endNativeDrag`, so a refused start leaves no self-drag flag, identity, or temp image behind.
 - **Gotcha**: Swizzle must catch panics across FFI boundary
   - **Why**: All native calls wrapped in `catch_unwind` + `warn_once` to prevent crashes mid-drag. Gracefully degrades
     if wry renames `WryWebView` or Apple removes deprecated APIs.

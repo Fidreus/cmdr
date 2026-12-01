@@ -100,6 +100,40 @@ mod tests {
         );
     }
 
+    /// The main window's `fs` write and remove grants cover the per-drag temp images and nothing
+    /// else, and the frontend names its images to match. A broader scope lets a compromised
+    /// webview delete any file; a name the scope misses rejects silently, and every drag loses
+    /// its image (a "Drag icon missing" start).
+    #[test]
+    fn the_fs_scope_covers_exactly_the_drag_temp_images() {
+        let manifest_dir = Path::new(env!("CARGO_MANIFEST_DIR"));
+        let text =
+            fs::read_to_string(manifest_dir.join("capabilities/default.json")).expect("default.json is readable");
+        let json: serde_json::Value = serde_json::from_str(&text).expect("default.json is valid JSON");
+        let scope_of = |identifier: &str| -> Vec<String> {
+            json["permissions"]
+                .as_array()
+                .expect("a permissions array")
+                .iter()
+                .find(|p| p["identifier"] == identifier)
+                .unwrap_or_else(|| panic!("default.json grants {identifier}"))["allow"]
+                .as_array()
+                .expect("a scoped grant")
+                .iter()
+                .map(|a| a["path"].as_str().expect("a path scope").to_owned())
+                .collect()
+        };
+        assert_eq!(scope_of("fs:allow-write-file"), ["$TEMP/cmdr-drag-*.png"]);
+        assert_eq!(scope_of("fs:allow-remove"), ["$TEMP/cmdr-drag-*.png"]);
+
+        let drag_drop = fs::read_to_string(manifest_dir.join("../src/lib/file-explorer/drag/drag-drop.ts"))
+            .expect("drag-drop.ts is readable");
+        assert!(
+            drag_drop.contains("const TEMP_DRAG_IMAGE_PREFIX = 'cmdr-drag-'"),
+            "drag-drop.ts must name its temp images `cmdr-drag-*.png`, the only names the fs scope allows"
+        );
+    }
+
     /// The plugin and `core:` APIs the Settings window's own code calls, each with its caller.
     /// A missing one rejects silently, so the control just looks dead: the AI provider's
     /// "Sign up" / "Create an API key" links, License's "Buy", and Advanced's log-folder and

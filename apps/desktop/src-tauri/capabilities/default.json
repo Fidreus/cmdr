@@ -38,10 +38,7 @@
             "identifier": "fs:allow-write-file",
             "allow": [
                 {
-                    "path": "$TEMP/drag-icon.png"
-                },
-                {
-                    "path": "$TEMP/drag-image.png"
+                    "path": "$TEMP/cmdr-drag-*.png"
                 }
             ]
         },
@@ -49,10 +46,7 @@
             "identifier": "fs:allow-remove",
             "allow": [
                 {
-                    "path": "$TEMP/drag-icon.png"
-                },
-                {
-                    "path": "$TEMP/drag-image.png"
+                    "path": "$TEMP/cmdr-drag-*.png"
                 }
             ]
         },
