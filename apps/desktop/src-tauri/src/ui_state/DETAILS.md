@@ -23,6 +23,8 @@ Frontend syncs state to these stores via Tauri commands (`update_left_pane_state
 
 `SoftDialogTracker` implementation: tracks which dialogs MCP believes are open. Updated by MCP tool calls; not always in sync with actual Tauri window state (see gotchas).
 
+`frontend_registered` is a one-way latch set by the first `register_known_dialogs`: whether the main window's frontend has mounted since launch. `tools/ask.rs` reads it so a question never goes up in a window nothing listens in yet. One-way because a reload registers again, and reading "not mounted" mid-reload would refuse questions the reload handling already covers.
+
 ## Archive-password prompt (`archive_password.rs`)
 
 `ArchivePasswordPromptStore`: one slot holding what the password prompt is ASKING (the container kind, its name, the

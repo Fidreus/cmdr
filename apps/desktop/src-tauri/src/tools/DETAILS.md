@@ -365,6 +365,9 @@ gate and before the handler, only when `admit` answers Ask, so direct mode never
   `noWindow`, each in `data.refusal`; another dialog in the way is `data.blockingDialog`. One question at a time, in
   `ToolAskRegistry`: a second is `blockingDialog: "tool-ask"`. A reload wakes the wait (`register_known_dialogs`), and
   the drop guard takes the question down however the wait ends, a dropped future included.
+- **Before the main window's frontend first registers its dialogs, the answer is `noWindow` at once**
+  (`SoftDialogTracker::frontend_registered`, a one-way latch). The window exists about 30–40 s before a cold dev
+  frontend mounts, so a call there used to put up a question nothing listened for, and wait until the mount woke it.
 - **Decision: raw `emit_to` for the two events**, with the specta structs naming the wire and the types. The specta
   helper panics when events aren't mounted, and one of these sends runs in a destructor.
 - **Decision: `open_under_cursor`'s last check is in the frontend**, in `entry-activation.ts::openForTool`, at the moment
@@ -407,6 +410,19 @@ driving a dev build can reach everything. The agent never gets it, and ❌ no pr
   `cmdr://` resources stays allowed.
 - **On**, an outside client's successful content read lands in the security log, by tool and never by path
   (`McpContentRead`).
+- **Off, a `Sensitive` call waits for a person**, and the reply can't say so until it ends: the transport answers in
+  plain JSON (`../mcp/DETAILS.md`), so no progress note can go out mid-call. What a caller sees instead: the MCP
+  `initialize` instructions (`mcp/handler.rs`'s `INSTRUCTIONS`), `tool-ask` under `cmdr://state` dialogs, and a
+  `tools::ask` INFO line when the question goes up. A client timeout under `ASK_EXPIRY` ends as `cancelled` and takes
+  the question down, which reads like a hang (#1204).
+
+**How a QA agent quits a dev app.** Launch it in direct mode (`CMDR_MCP_DIRECT_MODE=1 pnpm dev --worktree <slug>`, from
+the worktree); then `quit {}` answers at once: `quitting` with nothing running, the process and its `pnpm dev` wrapper
+gone a moment later, or `held` with the copy that holds it, answered by `dialog_confirm {"type": "quit-confirmation"}`
+or `dialog {"action": "close", "type": "quit-confirmation"}`, or quitting by itself when the 15 s countdown runs out
+(verified on a debug worktree build, `./scripts/mcp-call.sh`, 2026-12-02). Off direct mode, `quit {}` puts the
+question in front of a person and waits up to five minutes; with nobody there, stop the app by its pid instead
+(`pgrep -fl '<worktree>/target/debug/Cmdr'`, then `kill <pid>`; `apps/desktop/DETAILS.md` § Running).
 
 ## The `Session` tier
 

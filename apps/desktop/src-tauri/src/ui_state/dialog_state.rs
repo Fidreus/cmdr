@@ -11,6 +11,7 @@
 use crate::ignore_poison::RwLockIgnorePoison;
 use serde::Deserialize;
 use std::sync::RwLock;
+use std::sync::atomic::{AtomicBool, Ordering};
 use tauri::{AppHandle, Manager};
 
 /// A dialog type registered by the frontend at startup.
@@ -37,14 +38,14 @@ pub struct KnownDialog {
 pub struct SoftDialogTracker {
     open: RwLock<Vec<String>>,
     known: RwLock<Vec<KnownDialog>>,
+    /// Whether the main window's frontend has registered since launch: a one-way latch, so a
+    /// reload (which registers again) never reads as "not mounted".
+    registered: AtomicBool,
 }
 
 impl SoftDialogTracker {
     pub fn new() -> Self {
-        Self {
-            open: RwLock::new(Vec::new()),
-            known: RwLock::new(Vec::new()),
-        }
+        Self::default()
     }
 
     pub fn open(&self, dialog_type: String) {
@@ -88,6 +89,13 @@ impl SoftDialogTracker {
 
     pub fn register_known(&self, dialogs: Vec<KnownDialog>) {
         *self.known.write_ignore_poison() = dialogs;
+        self.registered.store(true, Ordering::SeqCst);
+    }
+
+    /// Whether the main window's frontend has mounted at least once. Until it has, a window exists
+    /// but nothing in it listens, so a question put to a person there would go unseen.
+    pub fn frontend_registered(&self) -> bool {
+        self.registered.load(Ordering::SeqCst)
     }
 
     pub fn get_known_dialogs(&self) -> Vec<KnownDialog> {
