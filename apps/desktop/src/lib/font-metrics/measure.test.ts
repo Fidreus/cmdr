@@ -22,6 +22,11 @@ describe('parseFontId', () => {
     })
   })
 
+  it('resolves the system family to the stack the caller passes (the active look)', () => {
+    expect(parseFontId('system-400-12', "'Segoe UI', sans-serif").fontFamily).toBe("'Segoe UI', sans-serif")
+    expect(parseFontId('Menlo-400-12', "'Segoe UI', sans-serif").fontFamily).toBe('Menlo')
+  })
+
   it('keeps a non-system family verbatim', () => {
     expect(parseFontId('Menlo-600-15').fontFamily).toBe('Menlo')
   })

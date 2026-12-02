@@ -8,7 +8,7 @@ import { storeFontMetrics, extendFontMetrics, hasFontMetrics } from '#lib/tauri-
 import { parseFontId } from './measure'
 import { eagerCodePoints, isMeasurable } from './ranges'
 import { measureOffMainThread } from './worker-client'
-import { paneFontPx } from './pane-font-size'
+import { paneFontFamily, paneFontPx } from './pane-font-size'
 import { getAppLogger } from '#lib/logging/logger.js'
 
 const log = getAppLogger('fontMetrics')
@@ -143,7 +143,7 @@ async function measureAndStore(fontId: string): Promise<void> {
 
   try {
     const measureStart = performance.now()
-    const { widths, via } = await measureOffMainThread(parseFontId(fontId), codePoints)
+    const { widths, via } = await measureOffMainThread(parseFontId(fontId, paneFontFamily()), codePoints)
     const measureMs = performance.now() - measureStart
 
     const storeStart = performance.now()
@@ -189,7 +189,7 @@ export async function fillMissingFontMetrics(fontId: string, codePoints: readonl
 
   try {
     const measureStart = performance.now()
-    const { widths, via } = await measureOffMainThread(parseFontId(fontId), todo)
+    const { widths, via } = await measureOffMainThread(parseFontId(fontId, paneFontFamily()), todo)
     const measureMs = performance.now() - measureStart
 
     await extendFontMetrics(fontId, Array.from(todo), Array.from(widths))
