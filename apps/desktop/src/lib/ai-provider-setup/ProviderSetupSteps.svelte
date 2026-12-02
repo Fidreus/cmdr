@@ -81,7 +81,7 @@
 <ol class="setup-steps">
     {#each steps as step (step.id)}
         <li class="setup-step" class:done={isDone(step.id)}>
-            <span class="step-marker" aria-hidden="true">
+            <span class="step-marker type-group-heading" aria-hidden="true">
                 {#if isDone(step.id)}
                     <Icon name="check" size={14} />
                 {/if}
@@ -136,7 +136,7 @@
                     />
                     {@const endpointHintKey = step.hintKey}
                     {#if endpointHintKey}
-                        <p class="step-hint">{tString(endpointHintKey)}</p>
+                        <p class="step-hint type-caption">{tString(endpointHintKey)}</p>
                     {/if}
                 {:else if step.kind === 'apiKey'}
                     <!-- A span, not a label: `SettingPasswordInput` owns its input's id, so a
@@ -172,7 +172,7 @@
                     />
                     {@const modelHintKey = step.hintKey}
                     {#if modelHintKey}
-                        <p class="step-hint">{tString(modelHintKey)}</p>
+                        <p class="step-hint type-caption">{tString(modelHintKey)}</p>
                     {/if}
                 {/if}
             </div>
@@ -207,9 +207,6 @@
         height: 22px;
         border-radius: var(--radius-full);
         background: var(--color-bg-tertiary);
-        color: var(--color-text-tertiary);
-        font-size: var(--font-size-xs);
-        font-weight: 600;
         line-height: var(--font-line-height-flat);
     }
 
@@ -237,10 +234,6 @@
         min-width: 0;
     }
 
-    .step-label {
-        font-size: var(--font-size-md);
-        color: var(--color-text-primary);
-    }
 
     .step-actions {
         display: flex;
@@ -248,7 +241,5 @@
 
     .step-hint {
         margin: 0;
-        font-size: var(--font-size-sm);
-        color: var(--color-text-secondary);
     }
 </style>
