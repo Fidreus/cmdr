@@ -5368,7 +5368,7 @@ export const commands = {
   listSharesWithSystemSavedPassword: (host: NetworkHost) =>
     typedError<
       {
-        // Already filtered to disk shares only.
+        // Disk shares only, hidden ones included (each says so in `is_hidden`).
         shares: ShareInfo[]
         // What the listing attempt learned about the server's auth stance.
         authMode: AuthMode
@@ -22118,6 +22118,13 @@ export type ShareInfo = {
   isDisk: boolean
   // The server's own description of the share, when it set one.
   comment: string | null
+  /**
+   *  A hidden disk share: its name ends in `$` (`C$`, `ADMIN$`, a share someone hid), or
+   *  the server flags it `STYPE_SPECIAL`. Its share-list row is hidden
+   *  (`FileEntry::is_hidden`), so a pane shows it, dimmed, only while hidden files are
+   *  shown.
+   */
+  isHidden: boolean
 }
 
 /**
@@ -22258,7 +22265,7 @@ export type ShareListRefusal = {
 
 // Result of a share listing operation.
 export type ShareListResult = {
-  // Already filtered to disk shares only.
+  // Disk shares only, hidden ones included (each says so in `is_hidden`).
   shares: ShareInfo[]
   // What the listing attempt learned about the server's auth stance.
   authMode: AuthMode

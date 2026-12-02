@@ -195,12 +195,16 @@ tried to open the share on that server"), where the value outlived its visit and
 back, so a host row the person meant to browse mounted a share they never picked. Pinned by
 `../pane/share-list-arrival.svelte.test.ts`, `../pane/share-list-pane.svelte.test.ts`, and the SMB E2E.
 
-❗ **A hidden share (a trailing `$`: `C$`, `ADMIN$`) mounts by name, listed or not.** Every share listing leaves them
-out, as Finder does (smb2's `filter_disk_shares`, the `smbutil` and `smbclient` parsers), so the list can't say one is
-missing: an arrival naming one mounts it straight away, and a typo comes back as the mount's own `share_not_found`
-(cmdr-reports#134). The add sheet hands over only an address's FIRST path segment as the share (`smb://nas/C$/Users`
-mounts `C$`; `open-sign-in.ts`). Showing hidden shares as rows when hidden files are shown needs smb2 to list them
-first.
+**A hidden share (a trailing `$`: `C$`, `ADMIN$`, or one the server flags `STYPE_SPECIAL`) is a hidden row.** Every
+share listing asks for them (smb2's `include_hidden`; the `smbutil` and `smbclient` parsers keep `$` disk shares) and
+marks each `ShareInfo.is_hidden`, which `share_list_volume.rs::share_entry` turns into `FileEntry::is_hidden`. So the
+pane's show-hidden setting does the rest, as for a dotfile: shown and dimmed while hidden files are shown, off the rows
+otherwise, and a toggle re-filters the open list with no dial. `IPC$` and printers never list.
+
+❗ **A hidden share mounts by name, listed or not.** With hidden files hidden it's off the rows, and a server can hold
+one its listing never names, so the list can't say one is missing: an arrival naming one mounts it straight away, and a
+typo comes back as the mount's own `share_not_found` (cmdr-reports#134). The add sheet hands over only an address's
+FIRST path segment as the share (`smb://nas/C$/Users` mounts `C$`; `open-sign-in.ts`).
 
 A signed-in account refused at TreeConnect on a `$` share (`permission_denied`) gets a second sentence on Windows'
 default: admin shares are closed to local accounts over the network (remote UAC), so a domain account or a change on the

@@ -98,15 +98,13 @@ pub(crate) fn parse_smbutil_output(output: &str) -> Vec<ShareInfo> {
             continue;
         }
 
-        // Skip hidden shares (ending with $) and non-disk shares
-        if name.ends_with('$') {
-            continue;
-        }
+        // Disk shares only; a hidden one (`ADMIN$`) stays, marked, as smb2's listing does.
         if share_type != "disk" {
             continue;
         }
 
         shares.push(ShareInfo {
+            is_hidden: name.ends_with('$'),
             name,
             is_disk: true,
             comment,
@@ -136,15 +134,17 @@ ADMIN$                                          Disk    Admin share
 ";
         let shares = parse_smbutil_output(output);
 
-        assert_eq!(shares.len(), 4);
+        assert_eq!(shares.len(), 5);
         let names: Vec<&str> = shares.iter().map(|s| s.name.as_str()).collect();
         assert!(names.contains(&"Public"));
         assert!(names.contains(&"Web"));
         assert!(names.contains(&"Multimedia"));
         assert!(names.contains(&"home"));
         assert!(!names.contains(&"IPC$"));
-        assert!(!names.contains(&"ADMIN$"));
         assert!(shares.iter().all(|s| s.is_disk));
+        // A hidden disk share stays, marked: the share list shows it only with hidden files.
+        let hidden: Vec<&str> = shares.iter().filter(|s| s.is_hidden).map(|s| s.name.as_str()).collect();
+        assert_eq!(hidden, vec!["ADMIN$"]);
 
         let public = shares.iter().find(|s| s.name == "Public").unwrap();
         assert_eq!(public.comment.as_deref(), Some("System default share"));

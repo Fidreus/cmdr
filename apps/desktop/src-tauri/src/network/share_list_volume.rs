@@ -362,10 +362,13 @@ pub(crate) const SHARE_ICON_ID: &str = "network:share";
 
 /// A share's folder row on its server's share list at `share_list` (either spelling,
 /// with or without the scheme root's trailing `/`): `smb://<key>/<share>`.
-/// `saved` is the person's saved place for it, when they saved one.
+/// `saved` is the person's saved place for it, when they saved one. A hidden share (`C$`)
+/// is a hidden row, so the pane's show-hidden setting shows (dimmed) or hides it like a
+/// dotfile, with no dial on a toggle.
 fn share_entry(share_list: &str, share: &cmdr_smb::ShareInfo, saved: Option<SavedShareMeta>) -> FileEntry {
     FileEntry {
         icon_id: SHARE_ICON_ID.to_string(),
+        is_hidden: share.is_hidden,
         share_meta: Some(ShareMeta {
             description: share.comment.clone().filter(|comment| !comment.trim().is_empty()),
             saved,

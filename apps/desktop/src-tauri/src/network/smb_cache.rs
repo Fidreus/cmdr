@@ -116,6 +116,7 @@ mod tests {
                 name: "TestShare".to_string(),
                 is_disk: true,
                 comment: None,
+                is_hidden: false,
             }],
             auth_mode: AuthMode::GuestAllowed,
             from_cache: false,

@@ -46,7 +46,7 @@ export type AuthMode = 'guest_allowed' | 'creds_required' | 'unknown'
 
 /** Result of a share listing operation. */
 export interface ShareListResult {
-  /** Shares found on the host (already filtered to disk shares only) */
+  /** Disk shares found on the host, hidden ones (`C$`) included */
   shares: ShareInfo[]
   /** Authentication mode detected */
   authMode: AuthMode

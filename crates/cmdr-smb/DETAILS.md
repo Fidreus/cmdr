@@ -83,8 +83,10 @@ The full app-side story stays in `apps/desktop/src-tauri/src/network/DETAILS.md`
 It builds `ShareInfo` out of `smb2::ShareInfo`, so it belongs with the type it produces. `errors.rs` answers one
 question — what went wrong, and would credentials help — and keeping a successful-path mapper there blurred it.
 
-`smb2::list_shares()` already filters to disk shares and strips `$` shares, which is why `is_disk` is unconditionally
-true: the field exists for the frontend's benefit, not as a filter this crate applies.
+smb2's listing already filters to disk shares, which is why `is_disk` is unconditionally true: the field exists for the
+frontend's benefit, not as a filter this crate applies. Both `try_list_shares_*` ask with `include_hidden(true)`, and
+`convert_shares` marks a hidden share (`is_hidden`: a trailing `$` or `STYPE_SPECIAL`, smb2's own rule) so the app's
+share list can show it only while hidden files are shown (`apps/desktop/src/lib/file-explorer/network/DETAILS.md`).
 
 ## What the `testing` feature does, and the cargo rule behind it
 

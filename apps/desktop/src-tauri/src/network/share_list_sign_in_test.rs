@@ -26,6 +26,7 @@ fn listed(from_cache: bool) -> ShareListResult {
             name: "public".to_string(),
             is_disk: true,
             comment: None,
+            is_hidden: false,
         }],
         auth_mode: AuthMode::GuestAllowed,
         from_cache,

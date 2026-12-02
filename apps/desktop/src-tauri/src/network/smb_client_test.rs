@@ -84,6 +84,7 @@ fn share(name: &str, comment: &str) -> cmdr_smb::ShareInfo {
         name: name.to_string(),
         is_disk: true,
         comment: Some(comment.to_string()),
+        is_hidden: false,
     }
 }
 
