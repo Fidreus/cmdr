@@ -1212,7 +1212,7 @@
   "@errors.write.sourceAlreadyAtDestination.title": {
     "sourceHash": "4c7fd36"
   },
-  "errors.write.sourceAlreadyAtDestination.message": "“{name}”已经不在原来的文件夹里了，而“{destination}”已经存在。之前的一次移动很可能已经完成，只是 Cmdr 当时没能确认。",
+  "errors.write.sourceAlreadyAtDestination.message": "“{name}”已经不在原来的文件夹里了，而“{destination}”已存在。之前的一次移动很可能已经完成，只是 Cmdr 当时没能确认。",
   "@errors.write.sourceAlreadyAtDestination.message": {
     "sourceHash": "522f55f"
   },
