@@ -176,9 +176,9 @@ tooltips, `ModalDialog`'s chrome, focus rings, and scrollbars. Same shape as the
   twins on itself (`Checkbox`, `Switch`, `RadioGroup`, `Slider`), so the hover and press rules paint the disabled look
   with no specificity contest. The house twins equal the live values, because the house look dims with `opacity`
   instead.
-- **Gotcha: `opacity` and `font-weight` can't be tokens.** Stylelint's allowlists for both take no `var()`, so the house
-  dim (and the button weight) is keyed on the look in the selector, `:where(:root:not([data-look='windows'])) …`, which
-  keeps the rule's specificity.
+- **Gotcha: `opacity` can't be a token.** Its stylelint allowlist takes no `var()` (`font-weight`'s takes only the
+  `--font-weight-*` tokens, never a look-specific one), so the house dim (and the button weight) is keyed on the look in
+  the selector, `:where(:root:not([data-look='windows'])) …`, which keeps the rule's specificity.
 - **Gotcha: a house look with no border or edge** (the select trigger, the switch track) gets its Windows edge from an
   inset shadow or a whole `border` shorthand token (`none` in the house look), so the house computed style doesn't
   change at all.
@@ -308,8 +308,8 @@ on stdin must report `declaration-no-important`), so the gap fails the lane inst
 - The rules apply here as in components; `app.css` alone may write hex and `rgb()` (the `**/app.css` override), since
   it's where the tokens are defined.
 - `--pane-tint-*-pct` sits in the `pane-` custom-property namespace: mix percentages, no color or spacing token.
-- `app-reset.css` keeps the UA's `font-weight: bolder` / `700` (outside the 400/500/600 ladder) with a disable each:
-  it's a reset, not a design decision.
+- `font-weight` takes only the three `--font-weight-*` tokens (and `inherit`). `app-reset.css` keeps the UA's
+  `font-weight: bolder` / `700` with a disable each: it's a reset, not a design decision.
 - Gotcha: `stylelint --fix` escapes a literal `<style` inside a plain `.css` comment to `\3c style`. Write "style block"
   in comments.
 

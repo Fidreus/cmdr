@@ -232,8 +232,10 @@ The Windows look swaps the font, the 16px step, and the transitions for WinUI's 
 Typography and motion).
 
 **Type scale.** Fixed `px`, not `rem`: the app scales with macOS display settings, not browser font preferences.
-`html { font-size: 16px }` is hardcoded to establish `1rem = 16px`. The body inherits this. The tokens below are for
-explicit use on specific elements, not as a global cascade.
+`html { font-size: 16px }` is hardcoded to establish `1rem = 16px`. Every text surface (dialogs, wizard panels, the
+settings / shortcuts / queue / debug window roots: the same list as leading below) sets body, `--font-size-md` (14px),
+and its text inherits it. Toasts and popovers set their own 12px base. The main window sets neither: its panes and
+chrome size their own text.
 
 | Token              | Size | Role                                 | Why this step exists                                                           |
 | ------------------ | ---- | ------------------------------------ | ------------------------------------------------------------------------------ |
@@ -280,11 +282,32 @@ regression. Dialogs opened from the main window are on the list, so they still r
 `.file-content` is the one documented exception: its `1.5` is a measured contract shared with
 `viewer-line-heights.svelte.ts` and `.line`'s pixel height, carrying a `stylelint-disable` that says so.
 
-**Weight:**
+**Weight.** Three tokens, and stylelint allows nothing else (plus `inherit`): `--font-weight-regular` (400: body,
+filenames), `--font-weight-medium` (500: labels, button text), `--font-weight-semibold` (600: headings, emphasis).
 
-- **Body text, filenames**: 400 (regular)
-- **Labels, button text**: 500 (medium)
-- **Headings, emphasis**: 600 (semibold)
+### Named text styles (app)
+
+A component says what its text IS with one class from `app-utilities.css`, which sets size, weight, and colour together.
+Body has no class: it's the surface default. `pnpm check typography` fails on a component's own `font-size`, or a weight
+or text colour in a rule that also sets a size, and names the matching class; a rule with no size (a `strong`, the
+active tab's colour) is emphasis and stays. A real one-off (display sizes, monospace, glyph sizing, control internals
+that follow control tokens, state colours) keeps its declaration with `/* allowed-typography: <reason> */`.
+
+- `.type-title`: 16px semibold primary. A dialog's or a settings section's title.
+- `.type-panel-title`: 14px semibold primary. A rail's or panel's header.
+- `.type-field-label`: 14px medium primary. A control's label.
+- `.type-description`: 14px regular secondary. Dialog messages and explanations under a title.
+- `.type-small-heading`: 12px semibold primary. A card's or toast's title, a small heading in a dialog.
+- `.type-section-label`: 12px medium secondary. A section's name above its content ("From", "Options").
+- `.type-caption`: 12px regular secondary. Hints, slider captions, estimates.
+- `.type-hint`: 12px regular tertiary. Quieter supporting text.
+- `.type-small`: 12px regular, keeps its parent's colour. Toast and card bodies, dense rows.
+- `.type-fine-print`: 10px regular tertiary. Footnotes, cost lines, timestamps.
+- `.type-small-note`: 10px regular secondary. Tool lines and previews in the Ask Cmdr rail, toast detail lines.
+- `.type-group-heading`: 10px semibold tertiary. A list's group name.
+
+**Specificity.** A scoped rule (`.x.svelte-abc`) beats a `.type-*` class, so once an element takes a class, no scoped
+rule on it may still set its size, weight, or colour; a state colour (`.active`, an error) layered on top is fine.
 
 ### Website
 
@@ -449,8 +472,8 @@ Every interactive element needs a visible focus indicator. This is a keyboard-dr
 - **Buttons and links**: the global `button` / `a` / `[role='button']` `:focus-visible` rule draws the shared ring
   (automatic, no per-component work needed)
 - **Any other focusable element** (a `tabindex="0"` card, row, or chip): add the `.focus-ring` class. Don't write an
-  `outline` in a component: `pnpm check focus-ring` flags it, and an `outline: none` with no replacement indicator
-  (warn-only until the #1665 sweep; opt out with `/* allowed-focus-ring: <reason> */`)
+  `outline` in a component: `pnpm check focus-ring` fails on it, and on an `outline: none` with no replacement indicator
+  (opt out with `/* allowed-focus-ring: <reason> */`)
 - **Inputs, selects, textareas**: Each component provides its own `:focus` rule:
   `border-color: var(--color-accent); box-shadow: var(--shadow-focus);`
 - **File list containers (BriefList, FullList)**: Cursor/selection highlight serves as the focus indicator.
