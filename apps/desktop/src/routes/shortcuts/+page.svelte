@@ -84,7 +84,7 @@
 
     <header class="shortcuts-header">
         <div class="title-row">
-            <span class="title">{tString('shortcuts.window.title')}</span>
+            <span class="title type-title">{tString('shortcuts.window.title')}</span>
             <LinkButton onclick={editShortcuts}>{tString('shortcuts.window.edit')}</LinkButton>
         </div>
         <div class="hide-empty">
@@ -108,7 +108,7 @@
         height: 100vh;
         background: var(--color-bg-primary);
         font-family: var(--font-system) sans-serif;
-        font-size: var(--font-size-sm);
+        font-size: var(--font-size-sm); /* allowed-typography: 12px text keeping the inherited colour; named styles set the colour too */
         overflow: hidden;
         display: flex;
         flex-direction: column;
@@ -145,21 +145,17 @@
         gap: var(--spacing-md);
     }
 
-    .title {
-        font-size: var(--font-size-lg);
-        font-weight: 600;
-    }
 
     .hide-empty :global(.checkbox-label) {
-        font-size: var(--font-size-sm);
-        color: var(--color-text-secondary);
+        font-size: var(--font-size-sm); /* allowed-typography: restyles the Checkbox primitive's inner label via :global, so there's no element of ours to give .type-caption */
+        color: var(--color-text-secondary); /* allowed-typography: same :global label restyle as the size above */
     }
 
     .shortcuts-scroll {
         flex: 1;
         overflow-y: auto;
         padding: var(--spacing-lg);
-        outline: none;
+        outline: none; /* allowed-focus-ring: a tabindex=-1 scroll container for programmatic scrolling, never a keyboard stop */
         scrollbar-gutter: stable;
     }
 

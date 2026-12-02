@@ -55,7 +55,7 @@
                 <span class="name">{command.name}</span>
                 <div class="chips">
                     {#if chips.length === 0}
-                        <span class="none">{tString('shortcuts.list.noShortcut')}</span>
+                        <span class="type-fine-print">{tString('shortcuts.list.noShortcut')}</span>
                     {:else}
                         {#each chips as chip (chip.key + chip.status)}
                             {#if chip.status === 'added'}
@@ -108,8 +108,7 @@
         border: 1px solid var(--color-border);
         border-radius: var(--radius-sm);
         font-family: var(--font-system) sans-serif;
-        font-size: var(--font-size-xs);
-        color: var(--color-text-primary);
+        font-size: var(--font-size-xs); /* allowed-typography: 10px primary text; no named style pairs them */
         white-space: nowrap;
     }
 
@@ -119,7 +118,7 @@
         color: var(--color-shortcut-added);
         border-color: color-mix(in srgb, var(--color-shortcut-added) 45%, var(--color-border));
         background: color-mix(in srgb, var(--color-shortcut-added) 12%, transparent);
-        font-weight: 600;
+        font-weight: var(--font-weight-semibold); /* allowed-typography: inherited size text in shortcut-added: no named style carries it */
     }
 
     /* Shipped default the user turned off: shown struck-through and dimmed so
@@ -131,8 +130,4 @@
         text-decoration: line-through;
     }
 
-    .none {
-        font-size: var(--font-size-xs);
-        color: var(--color-text-tertiary);
-    }
 </style>
