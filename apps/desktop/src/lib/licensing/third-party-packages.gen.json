@@ -815,7 +815,7 @@
     },
     {
       "name": "curve25519-dalek",
-      "version": "5.0.0",
+      "version": "5.1.0",
       "license": "BSD-3-Clause",
       "url": "https://github.com/dalek-cryptography/curve25519-dalek/tree/main/curve25519-dalek"
     },
