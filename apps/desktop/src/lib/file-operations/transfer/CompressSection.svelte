@@ -1,8 +1,9 @@
 <script lang="ts">
     /**
-     * The Compress mode's own controls. Always shown: the size estimate (zip only: it
-     * models deflate) and an "Options" disclosure with a one-line summary of what is
-     * chosen. Folded out: format (zip / 7z), level, and "Protect with a password".
+     * The Compress mode's own controls. Always shown: the size estimate (it models
+     * deflate, so for a 7z it reads as an upper limit: LZMA2 nearly always packs
+     * smaller) and an "Options" disclosure with a one-line summary of what is chosen.
+     * Folded out: format (zip / 7z), level, and "Protect with a password".
      * `TransferDialog` owns the state (`CompressOptions`), the path box a format
      * change rewrites, and every confirm gate; this only lays them out.
      *
@@ -13,7 +14,6 @@
      */
     import { onMount } from 'svelte'
     import ToggleGroup from '#lib/ui/ToggleGroup.svelte'
-    import LinkButton from '#lib/ui/LinkButton.svelte'
     import Icon from '#lib/ui/Icon.svelte'
     import { tooltip } from '#lib/tooltip/tooltip.js'
     import { t, tString } from '#lib/intl/messages.svelte.js'
@@ -62,21 +62,22 @@
     const heldOpenReason = $derived(tString('fileOperations.transferDialog.compressOptions.heldOpen'))
 </script>
 
-{#if compress.format === 'zip'}
-    <CompressEstimateLine {estimate} {isScanning} {sourceIsLocal} />
-{/if}
+<CompressEstimateLine {estimate} {isScanning} {sourceIsLocal} upperBound={compress.format === '7z'} />
 <div class="options-row">
     <span class="options-toggle" use:tooltip={heldOpen ? heldOpenReason : undefined}>
-        <LinkButton
+        <!-- A section header that folds, worded and sized like the dialog's "From" and "To"
+             labels: it's a disclosure, not a link, so no underline and no link colour. -->
+        <button
+            type="button"
+            class="disclosure"
             onclick={() => (compress.expanded = !compress.expanded)}
             disabled={heldOpen}
             aria-expanded={open}
             aria-controls={OPTIONS_ID}
         >
-            <!-- No whitespace between the chevron and the word: the link's underline would run under it. -->
-            <span class="chevron" class:open aria-hidden="true"><Icon name="chevron-right" size={14} /></span
-            >{tString('fileOperations.transferDialog.compressOptions.toggle')}
-        </LinkButton>
+            <span class="chevron" class:open aria-hidden="true"><Icon name="chevron-right" size={12} /></span>
+            {tString('fileOperations.transferDialog.compressOptions.toggle')}
+        </button>
     </span>
     {#if !open}
         <span class="options-summary">{summary}</span>
@@ -125,10 +126,32 @@
         flex: none;
     }
 
+    /* The dialog's section-label look (`SectionCard`'s `.section-card-label`). */
+    .disclosure {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--spacing-xs);
+        padding: 0;
+        border: none;
+        background: none;
+        color: var(--color-text-secondary);
+        font: inherit;
+        font-size: var(--font-size-sm);
+        font-weight: 500;
+    }
+
+    .disclosure:hover:not(:disabled) {
+        color: var(--color-text-primary);
+    }
+
+    .disclosure:focus-visible {
+        outline: 2px solid var(--color-accent);
+        outline-offset: 2px;
+        border-radius: var(--radius-sm);
+    }
+
     .chevron {
         display: inline-flex;
-        margin-right: var(--spacing-xs);
-        vertical-align: -2px;
         transition: transform var(--transition-fast);
     }
 
@@ -166,8 +189,9 @@
         gap: var(--spacing-md);
     }
 
-    /* The same weight as the level's title below it, so the two read as one set. */
+    /* Body size, like the level's title below it, so the two read as one set. */
     .format-label {
+        font-size: var(--font-size-md);
         font-weight: 500;
         color: var(--color-text-primary);
     }

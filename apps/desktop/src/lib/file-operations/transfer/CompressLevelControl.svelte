@@ -36,6 +36,7 @@
     }
 
     .level-title {
+        font-size: var(--font-size-md);
         font-weight: 500;
         color: var(--color-text-primary);
     }

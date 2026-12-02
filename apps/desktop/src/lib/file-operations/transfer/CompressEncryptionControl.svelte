@@ -7,7 +7,7 @@
      * setting, a store, the MCP dialog mirror, or a log line. Off by default;
      * unticking clears both fields and "Encrypt filenames". That second box
      * (a 7z's header encryption) shows only for a 7z that is being protected,
-     * at the end of the checkbox row. Showing the password drops the
+     * under the password fields, as a sub-option. Showing the password drops the
      * confirmation field: a visible typo needs no second typing.
      */
     import { tick } from 'svelte'
@@ -97,13 +97,6 @@
                     : 'fileOperations.transferDialog.compressPassword.info',
             )}
         />
-        {#if enabled && format === '7z'}
-            <span class="toggle-row-end">
-                <Checkbox bind:checked={encryptFilenames} {disabled}
-                    >{tString('fileOperations.transferDialog.compressPassword.encryptFilenames')}</Checkbox
-                >
-            </span>
-        {/if}
     </div>
 
     {#if enabled}
@@ -154,6 +147,14 @@
                     </p>
                 {/if}
             </div>
+            <!-- A sub-option of the password, under its fields: it only exists with one. -->
+            {#if format === '7z'}
+                <span class="sub-option">
+                    <Checkbox bind:checked={encryptFilenames} {disabled}
+                        >{tString('fileOperations.transferDialog.compressPassword.encryptFilenames')}</Checkbox
+                    >
+                </span>
+            {/if}
         </div>
     {/if}
 </div>
@@ -185,14 +186,10 @@
         gap: var(--spacing-xs) var(--spacing-md);
     }
 
-    /* "Encrypt filenames" sits at the row's far end, and wraps under it in a narrow dialog.
-       The padding makes room for the checkbox's pointer band, with a little air to spare:
-       a labeled `Checkbox` grows its clickable area by `--spacing-xs` all round and cancels
-       it with a negative margin, so flush against the right edge it would stick out that
-       far and scroll the dialog sideways once a classic scrollbar eats the body's inset. */
-    .toggle-row-end {
-        margin-left: auto;
-        padding-right: var(--spacing-sm);
+    /* "Encrypt filenames" under the fields. The block has no gap (its usually empty status
+       region mustn't add height), so the option brings its own top margin. */
+    .sub-option {
+        margin-top: var(--spacing-sm);
     }
 
     /* Password and confirmation side by side; revealed, the password alone takes the row. */

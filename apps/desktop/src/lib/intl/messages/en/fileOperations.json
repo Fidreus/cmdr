@@ -538,6 +538,15 @@
   "@fileOperations.transferDialog.estimatedSize": {
     "description": "Label next to an approximate compressed-size figure shown in the Compress mode of the transfer dialog, e.g. \"Estimated size ~ 42 MB\". Keep it short. \"zip\" is a file format; do not translate it."
   },
+  "fileOperations.transferDialog.estimatedSizeUpTo": "Estimated size, up to",
+  "@fileOperations.transferDialog.estimatedSizeUpTo": {
+    "description": "Label next to a compressed-size figure in the Compress mode of the transfer dialog when the 7z format is chosen, for example \"Estimated size, up to 42 MB\". The figure is the estimate for a zip; a 7z almost always comes out smaller, so the figure is an upper limit. Replaces fileOperations.transferDialog.estimatedSize for 7z. Keep it short."
+  },
+  "fileOperations.transferDialog.estimatedSizeUpToTooltip": "A rough guess at the packed size as a zip. A 7z almost always comes out smaller.",
+  "@fileOperations.transferDialog.estimatedSizeUpToTooltip": {
+    "description": "Tooltip on the \"Estimated size, up to\" label (fileOperations.transferDialog.estimatedSizeUpTo) in the Compress dialog when the 7z format is chosen. Explains that the number is a quick approximation of the zip size, and that the 7z will most likely be smaller. \"zip\" and \"7z\" are file formats; do not translate them.",
+    "visibility": "tooltip"
+  },
   "fileOperations.transferDialog.estimatedSizeTooltip": "A rough guess at the packed zip. The real size may differ.",
   "@fileOperations.transferDialog.estimatedSizeTooltip": {
     "description": "Tooltip on the \"Estimated size\" label in the Compress dialog, clarifying the number is a quick approximation and the real packed size may differ. \"zip\" is a file format; do not translate it.",
