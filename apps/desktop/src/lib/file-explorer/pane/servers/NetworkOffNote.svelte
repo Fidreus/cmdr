@@ -46,7 +46,7 @@
     >{/snippet}
 
 {#if visible}
-    <div class="network-off-note" data-network-off-note>
+    <div class="network-off-note type-small-note" data-network-off-note>
         <span class="note-icon"><Icon name="info" size={13} aria-hidden="true" /></span>
         <span class="note-text">
             <Trans key="fileExplorer.network.servers.networkOffNote" snippets={{ settingsLink }} />
@@ -61,8 +61,6 @@
         align-items: center;
         gap: var(--spacing-xs);
         padding: var(--spacing-xs) var(--spacing-sm);
-        font-size: var(--font-size-xs);
-        color: var(--color-text-secondary);
         background-color: var(--color-bg-secondary);
         border-bottom: 1px solid var(--color-border);
     }
