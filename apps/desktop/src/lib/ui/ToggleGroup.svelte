@@ -307,6 +307,22 @@
         justify-content: center;
     }
 
+    /* Squeezed below its labels' width (a container capping it, like a Settings card too narrow
+       for the text size), a stretch group shrinks its cells and truncates their labels rather
+       than overflowing the container. At natural width or wider, none of this kicks in. */
+    :global(.tg-root.is-stretch),
+    :global(.tg-root.is-stretch .tg-item),
+    :global(.tg-root.is-stretch .tg-item-inner),
+    :global(.tg-root.is-stretch .tg-label) {
+        min-width: 0;
+    }
+
+    :global(.tg-root.is-stretch .tg-item-inner),
+    :global(.tg-root.is-stretch .tg-label) {
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
     /* A full-width group is a standalone row rather than an inline control, so it
        gets room to breathe: `em`-based so the cell height tracks the label's font
        size instead of drifting when that changes. */

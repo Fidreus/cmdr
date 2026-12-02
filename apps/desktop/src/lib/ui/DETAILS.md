@@ -2493,7 +2493,8 @@ Props:
 `stretch` adds `.is-stretch`: `display: flex; width: 100%` and `flex: 1 1 auto` on every cell, so each keeps its label's
 width plus an equal share of the extra, at the normal height. In a container that hugs its content it renders at its
 natural size. Settings' `SettingToggleGroup` turns it on so a card can size its groups to the widest one
-(`lib/settings/components/DETAILS.md` § Toggle groups share a width).
+(`lib/settings/components/DETAILS.md` § Toggle groups share a width). Squeezed below its natural width by a capping
+container, a stretch group shrinks its cells and truncates their labels with an ellipsis rather than overflowing.
 
 `fullWidth` adds `.is-full-width` to the root: `display: flex; width: 100%` plus `flex: 1 1 0` on every cell, so cells
 share the width evenly regardless of label length, and `padding-block: 0.5em` so a standalone row reads lighter than an

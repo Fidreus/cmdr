@@ -416,7 +416,7 @@ async function readFontScale(page: TauriPage): Promise<number> {
  * `minWidth`/`minHeight` (requesting 1x1 actually shrinks to ~1px), so we set the
  * EXACT minimum rather than a tiny value. Values mirror the window creators (keep
  * in sync): `tauri.conf.json` (main, fixed 950x550), `settings-window.ts`
- * (`SETTINGS_CHROME_WIDTH + SETTINGS_CONTENT_BASE_MIN_WIDTH*scale` by
+ * (`settingsMinWidth(scale)` by
  * `SETTINGS_BASE_MIN_HEIGHT*scale`), `open-viewer.ts` (viewer, fixed 400x300),
  * `shortcuts-window.ts` (`MIN_WIDTH*scale` by `MIN_HEIGHT`), and `queue-window.ts`
  * (`MIN_WIDTH*scale` by `MIN_HEIGHT*scale`, both scaled). The scaled ones use the
@@ -424,7 +424,7 @@ async function readFontScale(page: TauriPage): Promise<number> {
  */
 function minSizeFor(label: string): { width: number; height: number } {
   const scale = MAX_UI_ZOOM / 100
-  if (label === 'settings') return { width: 252 + 348 * scale, height: 400 * scale }
+  if (label === 'settings') return { width: Math.round(319 + 125 + 356 * scale), height: 400 * scale }
   if (label === 'shortcuts') return { width: 300 * scale, height: 420 }
   if (label === 'queue') return { width: 540 * scale, height: 280 * scale }
   if (label.startsWith('viewer')) return { width: 400, height: 300 }

@@ -295,10 +295,14 @@
        rows carrying a shared-width control join it as subgrids, putting that control in the
        `auto` track. Spanning items cross the `1fr` track, so they never size the `auto` one: it's
        exactly as wide as the widest shared-width control, and nothing else in the card moves.
-       Per card only: a rule on the page would make one wide group stretch every other. */
+       Per card only: a rule on the page would make one wide group stretch every other.
+       Both tracks have a floor and a cap, so a card too narrow for its widest group (a big
+       text size in a window not yet resized, or a long translation) squeezes the groups rather
+       than spilling past the card: the label column keeps a readable floor, and the control
+       track takes the rest, never more. Squeezed groups truncate their labels (`ToggleGroup`). */
     :global(.section-card:has(> .setting-row [data-shared-width])) {
         display: grid;
-        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-columns: minmax(min(7rem, 35%), 1fr) minmax(0, auto);
         column-gap: var(--spacing-md);
     }
 
@@ -320,8 +324,11 @@
         grid-template-columns: subgrid;
     }
 
+    /* `min-width: 0`: a control is exactly its track, ❌ never its content's min width, or a
+       squeezed group (or a slider pinned mid-drag) pushes the row's right edge past the card. */
     .setting-row:has(> .setting-header > .setting-control > :global([data-shared-width])) .setting-control {
         margin-left: 0;
+        min-width: 0;
     }
 
     /* A slider in such a card follows the toggle groups' width, so its edges line up with
@@ -345,6 +352,7 @@
     :global(.section-card:has(> .setting-row [data-shared-width])) > .setting-row:has(> .setting-header > .setting-control :global([role='slider'])) .setting-control {
         width: auto;
         margin-left: 0;
+        min-width: 0;
     }
 
     .setting-disabled-note {

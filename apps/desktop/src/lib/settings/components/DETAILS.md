@@ -88,8 +88,15 @@ Every `SettingToggleGroup` in one card takes the width of the widest, so their l
 ones; the segments share the extra space (`ui/ToggleGroup`'s `stretch`). Pure CSS in `SettingRow.svelte`, no measuring:
 
 - `SettingToggleGroup` wraps its group in a `data-shared-width` element: the marker `SettingRow` looks for.
-- A `SectionCard` holding such a row becomes a `minmax(0, 1fr) auto` grid, and every child spans both tracks. Rows with
-  a shared-width control turn into subgrids (row, then header), which puts their control in the `auto` track.
+- A `SectionCard` holding such a row becomes a `minmax(min(7rem, 35%), 1fr) minmax(0, auto)` grid, and every child spans
+  both tracks. Rows with a shared-width control turn into subgrids (row, then header), which puts their control in the
+  `auto` track.
+- **Too narrow, the groups squeeze; they never spill.** The label column keeps its floor, the control track takes the
+  rest and no more, controls carry `min-width: 0`, and a squeezed group truncates its labels (`ui/ToggleGroup`'s
+  `stretch`). Why: a card narrower than its widest group (a big text size mid-drag before the window resizes, a long
+  translation) overlapped the labels, spilled past the card, and toggled a horizontal scrollbar that moved the text-size
+  slider under the cursor (#1603). The window's min width (`settingsMinWidth` in `../settings-window.ts`) is what keeps
+  English at natural width at rest.
 - The grid spec keeps any item spanning a flexible track out of the content-sized tracks' sizing, so the `auto` track is
   exactly as wide as the widest toggle group, and the other rows lay out as before.
 - A row only joins when it's a DIRECT child of the card's box. A section that wraps rows in its own element opts those
