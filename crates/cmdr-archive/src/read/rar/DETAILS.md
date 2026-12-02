@@ -282,13 +282,13 @@ its source, 2026-11-28). It picks the decoder, sizes what it may allocate, drive
   its target, from its group's start when that's solid (rare: only `rar -oh` makes them, and a tee would have to buffer
   the target).
 - **Readers that loop over members**: the only one that reads archive members without the user picking each is Ask
-  Cmdr's `inspect_file` (up to 200 paths a call, each extracted alone, so O(prefix) per member of a solid group). Its
-  runner bounds how many start (4 paths at once, 5 s each, 20 s a call), but an abandoned path still decodes its whole
-  prefix: `file_viewer/materialize.rs` checks its cancel flag between chunks, and a prefix sends none. Media tags,
-  `cmdr-about`'s sniff, and icons read local files through `std::fs` and never reach a member (audited 2026-11-28). The
-  "these members" extract exists now (`Volume::open_sequential_extract` over any set of paths, which a multi-FILE
-  selection copy rides: `crates/cmdr-operations/src/transfer/volume/DETAILS.md` § "One-pass sequential extract");
-  routing `inspect_file`'s batches through it: #1583.
+  Cmdr's `inspect_file` (up to 200 paths a call). Two or more members of one sequential archive in a call share ONE
+  `Volume::open_sequential_extract` (`apps/desktop/src-tauri/src/tools/read/inspect/one_pass.rs`), the same "these
+  members" extract a multi-FILE selection copy rides (`crates/cmdr-operations/src/transfer/volume/DETAILS.md` §
+  "One-pass sequential extract"). A lone member, and any member that pass leaves out, still extracts alone, O(prefix)
+  each. Its runner bounds how many start (4 at once, 5 s each, 20 s a call), but an abandoned read still decodes its
+  whole prefix: `file_viewer/materialize.rs` checks its cancel flag between chunks, and a prefix sends none. Media tags,
+  `cmdr-about`'s sniff, and icons read local files through `std::fs` and never reach a member (audited 2026-11-28).
 - **Cost**: a single read of a solid member is O(its group's prefix) by nature, which is why `is_sequential` is true for
   every RAR. Decoder state isn't cached across reads.
 

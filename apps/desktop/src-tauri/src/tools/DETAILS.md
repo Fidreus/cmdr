@@ -918,6 +918,19 @@ holding a blocking-pool thread until the syscall returns (the same posture as `c
 it no new path starts, and each unlaunched path is an empty slot. The policy is a `RunnerConfig` value and the per-path
 work an injected `InspectFn`, so the tests drive both phases with millisecond budgets and no hung mount.
 
+**Shared passes (`one_pass.rs`).** Two or more paths inside one archive whose name says sequential access (a 7z, a
+RAR, a compressed tar, a cab; `one_pass::groups`, pure) run as ONE unit of concurrency: a blocking thread opens one
+`Volume::open_sequential_extract` over every member the per-path read would extract (it passed the sensitive gate,
+routes into that archive, and the index calls it a plain, unencrypted file under the 256 MiB cap), streams each into
+its own viewer temp, and hands it to the runner as a ready read, which then runs under that member's own
+`PATH_TIMEOUT`. The pass gets `PATH_TIMEOUT` to hand over each next member (counted from when the runner asks) and the
+call deadline over all; past either, its cancel flips and it's abandoned like a wedged path. Decision/Why: a per-member
+read of a solid archive re-decodes the prefix in front of it, so a 200-path batch was O(n²). Every member the pass
+didn't hand over (left out by the plan, or everything after a failure, a stall, or an unexpected yield) reads alone
+afterwards in the same slot, and the handed-over read is the per-path read's own tail
+(`archive::row_from_extracted`), so a pass changes how fast rows come, never what they say. Pinned by
+`one_pass_tests.rs` (one open for a solid 7z batch, rows equal to reading alone).
+
 **The `unanswered` contract.** `shape_ok` runs `fit_to_result_budget` over the rows that exist, then names every
 requested path with no row in the kept prefix: cut by the size ceiling, never launched, or abandoned without a row.
 `total` is the paths asked, `returned` the rows carried, `truncated` is `returned < total`. The model joins rows back

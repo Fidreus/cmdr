@@ -523,6 +523,19 @@ fn zipcrypto_zip(entries: &[CryptoFixtureFile], password: &str, streamed: bool) 
     body
 }
 
+/// A SOLID 7z of `files`: every file in one LZMA2 block, so reaching a member decodes
+/// every member before it. The shape a host's one-pass tests need.
+pub fn build_solid_7z(files: &[(&str, &[u8])]) -> Vec<u8> {
+    let mut writer = sevenz_rust2::ArchiveWriter::new(Cursor::new(Vec::new())).expect("7z writer");
+    let entries: Vec<_> = files
+        .iter()
+        .map(|(name, _)| sevenz_rust2::ArchiveEntry::new_file(name))
+        .collect();
+    let readers: Vec<sevenz_rust2::SourceReader<&[u8]>> = files.iter().map(|(_, data)| (*data).into()).collect();
+    writer.push_archive_entries(entries, readers).expect("push solid");
+    writer.finish().expect("finish 7z").into_inner()
+}
+
 // ── AES-encrypted 7z fixtures ────────────────────────────────────────────────
 //
 // Built with `sevenz-rust2`'s writer (dev-only `compress` + `aes256` features);
