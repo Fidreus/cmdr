@@ -31,12 +31,14 @@ Lead's guardrails, learned the hard way:
   helper names, and `CLAUDE.md` text; `rg -n '\b(M[0-9][a-z]?|Milestone\s*[0-9]|Phase\s*[0-9])\b' <touched paths>` finds
   them, and each becomes a descriptive name ("the watcher", "the hook contract"). The plan file keeps its own.
 - **Only the lead lands** (`scripts/land/CLAUDE.md`): a subagent can't wait out CI.
-- **Land ready branches as one batch, not one by one.** Cherry-pick every branch that's ready onto one fresh worktree
-  from `origin/main`, resolve conflicts once, run the checks the merge touched, and `pnpm land` that. Why: each land run
-  holds the macOS runner (mostly the M1's four slots, `docs/tooling/ci.md`) and many Linux ones for its whole run
-  (`pnpm land eta` prints how long that is now), and each separate land moves `main` under the others, so they rebase
-  and rerun CI (one branch ran CI three times on 2026-10-28). Close the batched PRs, and remove their worktrees with
-  `remove-worktree.sh --force` once the batch is on `main`.
+- **A branch with a green land run lands as it is, one by one.** `pnpm land` on it skips the rebase and has GitHub merge
+  it onto whatever `main` is now, with no new CI run (`scripts/land/DETAILS.md` § Decision: land a pushed head as it
+  is). Batching it would throw that green away.
+- **Batch only branches that haven't had a land run yet** (a `-no-wait` light run doesn't count). Cherry-pick them onto
+  one fresh worktree from `origin/main`, resolve conflicts once, run the checks the merge touched, and `pnpm land` that.
+  Why: each land run holds the macOS runner (mostly the M1's four slots, `docs/tooling/ci.md`) and many Linux ones for
+  its whole run (`pnpm land eta` prints how long that is now), so one land run for the batch beats one per branch. Close
+  the batched PRs, and remove their worktrees with `remove-worktree.sh --force` once the batch is on `main`.
 - **Parallel agents that edit code each get their own worktree** with `isolation: "worktree"`: the harness's
   `WorktreeCreate` hook makes it warm through `new-worktree.sh`, and the agent is pinned there. It can't join an
   existing worktree, and nothing removes it for you: the lead does, once its branch has landed.

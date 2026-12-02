@@ -221,7 +221,7 @@ func land(r runner, cfg config) error {
 }
 
 func landOnce(r runner, cfg config) error {
-	state, err := readState(r, cfg.squash)
+	state, err := readState(r, cfg)
 	if err != nil {
 		return err
 	}
@@ -313,7 +313,7 @@ func start(r runner, state branchState, merge bool) (bool, error) {
 	return true, nil
 }
 
-func readState(r runner, squash bool) (branchState, error) {
+func readState(r runner, cfg config) (branchState, error) {
 	branch, err := r.git("branch", "--show-current")
 	if err != nil {
 		return branchState{}, err
@@ -332,34 +332,55 @@ func readState(r runner, squash bool) (branchState, error) {
 		return branchState{}, err
 	}
 	based := r.isAncestor("origin/main", "HEAD")
-	return branchState{
-		branch:          branch,
-		dirty:           status != "",
-		landed:          r.isAncestor("HEAD", "origin/main") || r.allUpstream(),
-		based:           based,
-		hasMerges:       merges != "",
-		tagged:          r.tagged("origin/main..HEAD"),
-		pushedMergeable: !based && !squash && branch != "" && pushedAndMergeable(r, branch),
-	}, nil
+	state := branchState{
+		branch:    branch,
+		dirty:     status != "",
+		landed:    r.isAncestor("HEAD", "origin/main") || r.allUpstream(),
+		based:     based,
+		hasMerges: merges != "",
+		tagged:    r.tagged("origin/main..HEAD"),
+	}
+	if based || state.landed || branch == "" || cfg.merge {
+		return state, nil
+	}
+	if cfg.squash {
+		commits, err := r.commits("origin/main..HEAD")
+		if err != nil {
+			return branchState{}, err
+		}
+		state.squashing = needsSquash(commits, cfg.message)
+	}
+	if !state.squashing {
+		state.pushed = readPushedHead(r, branch, cfg)
+	}
+	return state, nil
 }
 
-// pushedAndMergeable reports whether HEAD is already origin's branch and GitHub can merge the
-// branch's open PR into `main`. Any error, or GitHub still working it out, reads as false: the
-// land then rebases, as it would without this.
-func pushedAndMergeable(r runner, branch string) bool {
+// readPushedHead reads GitHub's view of HEAD when it's already origin's branch with an open PR
+// (`keepsPushedHead`). Any failed read leaves what it read zero: the land then rebases, as it
+// would without this.
+func readPushedHead(r runner, branch string, cfg config) pushedHead {
 	head, err := r.git("rev-parse", "HEAD")
 	if err != nil {
-		return false
+		return pushedHead{}
 	}
 	if remote, err := r.remoteSHA(branch); err != nil || remote != head {
-		return false
+		return pushedHead{}
 	}
 	pr, ok, err := findOpenPR(r, branch)
 	if err != nil || !ok {
-		return false
+		return pushedHead{}
 	}
 	mergeable, err := prMergeable(r, pr.Number)
-	return err == nil && mergeable != nil && *mergeable
+	if err != nil {
+		return pushedHead{}
+	}
+	pushed := pushedHead{open: true, mergeable: mergeable}
+	if runs, checks, err := readCI(r, head, cfg); err == nil {
+		v, _ := ciVerdict(runs, checks)
+		pushed.green = v == verdictGreen
+	}
+	return pushed
 }
 
 func squash(r runner, commits []commit, message string) error {
