@@ -416,6 +416,8 @@ export function styleDumpRuntime() {
   function redundancy(args: RedundancyArgs): RedundancyResult {
     const startedAt = Date.now()
     const skip = new Set(args.skip)
+    // Motion stops first: a toast still sliding in reads as opacity 0, so `recordedElements()` would skip its text.
+    const killMotion = stopMotion()
     const recorded = recordedElements()
     // The recorded elements and every ancestor: a rule matching any of these can reach visible text.
     const reach = new Set<Element>()
@@ -426,8 +428,6 @@ export function styleDumpRuntime() {
         node = node.parentElement
       }
     }
-
-    const killMotion = stopMotion()
 
     // A declaration is identified by media + selector + property, NOT by sheet: Vite can
     // ship one component's CSS in two chunks, and removing one copy while the other
