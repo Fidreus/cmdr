@@ -107,48 +107,54 @@
     </div>
 
     {#if enabled}
-        <div class="fields">
-            <span class="field">
-                <TextInput
-                    bind:inputElement={passwordInputRef}
-                    bind:value={password}
-                    type={fieldType}
-                    ariaLabel={tString('fileOperations.transferDialog.compressPassword.label')}
-                    placeholder={tString('fileOperations.transferDialog.compressPassword.label')}
-                    autocomplete="new-password"
-                    autocapitalize="off"
-                    autocorrect="off"
-                    spellcheck={false}
-                    {disabled}
-                    onkeydown={handleKeydown}
-                >
-                    {#snippet trailing()}{@render revealToggle()}{/snippet}
-                </TextInput>
-            </span>
-            {#if !revealed}
+        <div class="password-block">
+            <div class="fields">
                 <span class="field">
                     <TextInput
-                        bind:value={confirm}
-                        type="password"
-                        invalid={mismatch}
-                        aria-describedby={mismatch ? 'compress-password-mismatch' : undefined}
-                        ariaLabel={tString('fileOperations.transferDialog.compressPassword.confirmLabel')}
-                        placeholder={tString('fileOperations.transferDialog.compressPassword.confirmLabel')}
+                        bind:inputElement={passwordInputRef}
+                        bind:value={password}
+                        type={fieldType}
+                        ariaLabel={tString('fileOperations.transferDialog.compressPassword.label')}
+                        placeholder={tString('fileOperations.transferDialog.compressPassword.label')}
                         autocomplete="new-password"
                         autocapitalize="off"
                         autocorrect="off"
                         spellcheck={false}
                         {disabled}
                         onkeydown={handleKeydown}
-                    />
+                    >
+                        {#snippet trailing()}{@render revealToggle()}{/snippet}
+                    </TextInput>
                 </span>
-            {/if}
+                {#if !revealed}
+                    <span class="field">
+                        <TextInput
+                            bind:value={confirm}
+                            type="password"
+                            invalid={mismatch}
+                            aria-describedby={mismatch ? 'compress-password-mismatch' : undefined}
+                            ariaLabel={tString('fileOperations.transferDialog.compressPassword.confirmLabel')}
+                            placeholder={tString('fileOperations.transferDialog.compressPassword.confirmLabel')}
+                            autocomplete="new-password"
+                            autocapitalize="off"
+                            autocorrect="off"
+                            spellcheck={false}
+                            {disabled}
+                            onkeydown={handleKeydown}
+                        />
+                    </span>
+                {/if}
+            </div>
+            <!-- The live region stays mounted (empty, zero height) for as long as the fields
+                 are: one that appears WITH its text often goes unannounced. -->
+            <div role="status">
+                {#if mismatch}
+                    <p id="compress-password-mismatch" class="mismatch">
+                        {tString('fileOperations.transferDialog.compressPassword.mismatch')}
+                    </p>
+                {/if}
+            </div>
         </div>
-        {#if mismatch}
-            <p id="compress-password-mismatch" class="mismatch" role="status">
-                {tString('fileOperations.transferDialog.compressPassword.mismatch')}
-            </p>
-        {/if}
     {/if}
 </div>
 
@@ -203,8 +209,14 @@
         min-width: 0;
     }
 
+    /* No gap of its own: the always-mounted, usually empty status adds no height. */
+    .password-block {
+        display: flex;
+        flex-direction: column;
+    }
+
     .mismatch {
-        margin: 0;
+        margin: var(--spacing-sm) 0 0;
         color: var(--color-error);
         font-size: var(--font-size-sm);
     }

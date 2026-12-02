@@ -117,11 +117,17 @@ describe('CompressEncryptionControl', () => {
     await tick()
     const [password, confirm] = fields(target)
 
+    // The live region exists BEFORE the hint does, so a screen reader announces it.
+    const status = target.querySelector('.password-block > [role="status"]')
+    expect(status).not.toBeNull()
+
     await type(password, 'one-secret')
     expect(target.querySelector('.mismatch')).toBeNull()
 
     await type(confirm, 'one-secre')
+    expect(target.querySelector('.password-block > [role="status"]')).toBe(status)
     const hint = target.querySelector('.mismatch')
+    expect(hint?.parentElement).toBe(status)
     expect(hint?.textContent.trim()).toBe('The passwords don’t match yet.')
     expect(confirm.getAttribute('aria-invalid')).toBe('true')
     expect(confirm.getAttribute('aria-describedby')).toBe(hint?.id)
