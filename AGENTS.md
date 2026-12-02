@@ -11,7 +11,7 @@ Monorepo of four apps:
 - **`apps/desktop/`**: the app itself (Rust + Tauri 2 backend, Svelte 5 + TypeScript frontend).
 - **`apps/website/`**: getcmdr.com marketing site (Astro + Tailwind v4).
 - **`apps/api-server/`**: Cloudflare Worker + Hono (licensing, telemetry, crash/error reports, downloads, admin).
-- **`apps/analytics-dashboard/`**: private SvelteKit metrics dashboard on CF Pages.
+- **`apps/analytics-dashboard/`**: private SvelteKit metrics dashboard, a Cloudflare Worker with static assets.
 
 Shared tooling: the Go check runner (`scripts/check/CLAUDE.md`).
 

@@ -38,8 +38,10 @@ jobs:
         run: pnpm build
         working-directory: ./apps/analytics-dashboard
 
-      - name: Deploy to Cloudflare Pages
-        run: pnpm exec wrangler pages deploy .svelte-kit/cloudflare --project-name=cmdr-analytics-dashboard
+      # The build points `.wrangler/deploy/config.json` at the adapter's generated
+      # `.svelte-kit/cloudflare/worker/wrangler.json` (from `wrangler.jsonc`), so this ships the build.
+      - name: Deploy to Cloudflare Workers
+        run: pnpm exec wrangler deploy
         working-directory: ./apps/analytics-dashboard
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

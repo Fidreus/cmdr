@@ -1,0 +1,39 @@
+// The dashboard is a Worker with static assets, built by `@sveltejs/adapter-cloudflare`.
+// `pnpm build` writes the deploy config (this file plus the Worker entry and assets directory the
+// adapter fills in) to `.svelte-kit/cloudflare/worker/wrangler.json`, and points
+// `.wrangler/deploy/config.json` at it, so `wrangler deploy` from this directory ships the build.
+// No `main` here: the adapter sets the entry itself and warns when one is given.
+// Secrets (`wrangler secret put`) and the runbook: `DETAILS.md` § Deployment and env vars.
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "cmdr-analytics-dashboard",
+  "compatibility_date": "2026-11-18",
+  // The sources fetch `api.getcmdr.com`, another Worker's route on this same zone. Without this flag,
+  // such a subrequest skips that route and goes to the record's origin, answering 522 (verified on
+  // the first deploy, 2026-12-02); with it, `fetch` routes as if from the public internet.
+  "compatibility_flags": ["global_fetch_strictly_public"],
+  "assets": { "binding": "ASSETS" },
+
+  // The only way in is the Access-protected custom domain. No `*.workers.dev` alias and no preview
+  // URLs, since neither passes through Access (the in-app JWT gate in `hooks.server.ts` stays as
+  // defense in depth).
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [{ "pattern": "analdash.getcmdr.com", "custom_domain": true }],
+
+  // `console.error` in `handleError` and the sources lands here.
+  "observability": { "enabled": true },
+
+  // Non-secret config, public already (the website IDs ship in each site's tracking snippet). The
+  // secrets live on the Worker: UMAMI_PASSWORD, PADDLE_API_KEY_LIVE, POSTHOG_API_KEY,
+  // LICENSE_SERVER_ADMIN_TOKEN, and GITHUB_TOKEN. Declared in `src/env.ts`.
+  "vars": {
+    "UMAMI_API_URL": "https://anal.veszelovszki.com",
+    "UMAMI_USERNAME": "admin",
+    "UMAMI_WEBSITE_ID": "5ea041ae-b99d-4c31-b031-89c4a0005456",
+    "UMAMI_BLOG_WEBSITE_ID": "3ee5c901-70bf-4dc4-bd79-bca403db6aca",
+    "UMAMI_PRVW_WEBSITE_ID": "a963eeab-7c38-49cb-a968-83a3c82b31d1",
+    "POSTHOG_PROJECT_ID": "136072",
+    "POSTHOG_API_URL": "https://eu.posthog.com",
+  },
+}

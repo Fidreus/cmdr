@@ -14,7 +14,7 @@ How the GitHub workflows fit together, and the invariants that keep them honest.
 | `slow-checks.yml`             | Nightly (3 AM UTC), manual              | osv-scanner, cargo-deny/udeps, govulncheck, website Docker build, 30-min SMB soak                    |
 | `advisories.yml`              | Daily (4:17 AM UTC), manual             | osv-scanner (every lockfile) and cargo-deny (no compile): new advisories surface in a day            |
 | `deploy-api-server.yml`       | Push to main touching `apps/api-server` | Deploys the Cloudflare Worker.                                                                       |
-| `deploy-dashboard.yml`        | Push to main touching the dashboard     | Builds and deploys the analytics dashboard to Cloudflare Pages.                                      |
+| `deploy-dashboard.yml`        | Push to main touching the dashboard     | Builds and deploys the analytics dashboard to Cloudflare Workers.                                    |
 | `release.yml`                 | `v*` tags                               | Only calls `release-pipeline.yml` (so attestations name the reusable workflow as signer).            |
 | `release-pipeline.yml`        | Called by `release.yml`                 | Builds, signs, and publishes the app, and the site's browser demo. `docs/guides/releasing.md`        |
 | `windows-store-package.yml`   | MSIX packaging PRs, weekly, manual      | Builds the Store's MSIX as an artifact, publishes nothing. `docs/guides/releasing.md`                |
