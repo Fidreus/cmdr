@@ -78,7 +78,11 @@ export function wakeIndicatorMode(state: WakeIndicatorState): WakeIndicatorMode 
 /** The name the refusal notice gives the provider, as Ask Cmdr's settings name it. Read at render:
  * any AI settings move clears the notice, so the name can't go stale while it shows. */
 export function wakeProviderName(): string {
-  return askCmdrProviderName(getSetting('ai.provider'), getSetting('ai.cloudProvider'))
+  return askCmdrProviderName(
+    getSetting('ai.provider'),
+    getSetting('ai.cloudProvider'),
+    getSetting('ai.cloudProviderConfigs'),
+  )
 }
 
 let unlisten: UnlistenFn | null = null

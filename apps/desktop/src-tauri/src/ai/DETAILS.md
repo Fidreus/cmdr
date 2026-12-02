@@ -243,7 +243,7 @@ The frontend (`AiSection.svelte`) tracks `installStep` state and displays "Step 
   reports its own download.
 - Server logs written to `llama-server.log` in the AI dir for debugging.
 - Cloud config (api_key, base_url, model, requires_api_key) stored in `ManagerState` so suggestions.rs can read without settings files. The api_key originates from the OS secret store (`api_keys.rs`), pushed in via `configure_ai`; `requires_api_key` mirrors the provider preset's `requiresApiKey` and drives the `resolve_backend` empty-key gate.
-- `configure_ai` is idempotent -- frontend calls it on startup and whenever any AI setting changes.
+- `configure_ai` is idempotent -- frontend calls it on startup and whenever any AI setting changes. Each push tells the wake loop: the run's first sends `WakeControl::ProviderConfigured` (the launch, which keeps the stored refusal streak), every later one `ProviderChanged` (lifts the backoff). `../agent/wake/DETAILS.md` § Three.
 - `ModelInfo` includes `kv_bytes_per_token` and `base_overhead_bytes` for frontend memory estimation.
 - **Adding a local model**: add the GGUF to `AVAILABLE_MODELS` in `mod.rs` with those two fields, and set `DEFAULT_MODEL_ID` if it should be the default. Get the exact file size the entry needs with `curl -sIL "<url>" | grep -i content-length` — the download is only marked complete after that size verifies, so a wrong number means a truncated model never launches llama-server.
 

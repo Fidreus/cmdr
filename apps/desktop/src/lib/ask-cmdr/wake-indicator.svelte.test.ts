@@ -16,6 +16,7 @@ import {
   stopWakeIndicator,
   wakeIndicator,
   wakeIndicatorMode,
+  wakeProviderName,
 } from './wake-indicator.svelte'
 
 const { commands } = vi.hoisted(() => ({
@@ -34,8 +35,11 @@ const { rail } = vi.hoisted(() => ({
 
 vi.mock('#lib/tauri-commands/index.js', () => commands)
 vi.mock('./ask-cmdr-trigger.svelte', () => rail)
-vi.mock('#lib/settings/index.js', () => ({
-  getSetting: () => true,
+// Every setting reads `true` (the proactive toggle) unless a test names it here.
+const settingValues: Record<string, unknown> = vi.hoisted(() => ({}))
+vi.mock('#lib/settings/index.js', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  getSetting: (key: string) => (key in settingValues ? settingValues[key] : true),
   onSpecificSettingChange: () => () => {},
 }))
 
@@ -264,5 +268,20 @@ describe('the two actions', () => {
 
     expect(rail.switchToThread).not.toHaveBeenCalled()
     expect(commands.cancelAskCmdr).not.toHaveBeenCalled()
+  })
+})
+
+describe('the provider the refusal notice names', () => {
+  it('is a custom endpoint’s host, the way Ask Cmdr’s settings name it', () => {
+    settingValues['ai.provider'] = 'cloud'
+    settingValues['ai.cloudProvider'] = 'custom'
+    settingValues['ai.cloudProviderConfigs'] = JSON.stringify({
+      custom: { baseUrl: 'https://litellm.example.com/v1', model: 'gpt-oss-20b' },
+    })
+    try {
+      expect(wakeProviderName()).toBe('litellm.example.com')
+    } finally {
+      for (const key of Object.keys(settingValues)) delete settingValues[key]
+    }
   })
 })

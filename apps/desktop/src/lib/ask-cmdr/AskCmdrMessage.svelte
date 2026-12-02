@@ -173,6 +173,13 @@
         <div class="error-stack">
             <span>{errorMessage(message.errorKind, message.managed, message.provider)}</span>
             {#if message.detail}
+                {#if message.errorKind === 'store'}
+                    <!-- Cmdr's own store's words (SQLite's, in English), not a sentence for the
+                         person: labeled the way the crash screen labels its technical text, so it
+                         reads as detail. A provider's wording below stays unlabeled: it says what
+                         to fix. -->
+                    <span class="error-detail">{tString('errorReporter.pageCrash.detailsLabel')}</span>
+                {/if}
                 <!-- The provider's own wording, so the user sees what to fix. Plain {text}
                      (Svelte auto-escapes) — never {@html}; this string is untrusted. -->
                 <span class="error-detail">{message.detail}</span>

@@ -102,7 +102,9 @@ stays simple:
 - `failed` → attach `turn` as `stats`, finalize, push a typed `{ kind: 'error' }` item, `streaming = false`. The item
   carries the source error's own wording (`detail`, when the backend has one — a retired model slug, a quota reset time)
   under the friendly headline, rendered as escaped plain text (never `{@html}`), so the user sees what to fix. Display
-  only: the UI branches on `errorKind`, never on `detail`. `managedByOrganization` (the organization's MDM policy
+  only: the UI branches on `errorKind`, never on `detail`. A `store` failure's detail is Cmdr's own (SQLite's words), so
+  a quiet "Technical details" line (`errorReporter.pageCrash.detailsLabel`, the crash screen's label for the same kind
+  of text) sits above it; a provider's wording stays unlabeled. `managedByOrganization` (the organization's MDM policy
   refused the turn, nothing sent) words the rule that refused through `managedAiRefusalMessage`: the send refusal and
   the `failed` event carry it as `managed` beside the unit kind. `askCmdr.error.managedByOrganization` is the fallback
   when none came. `requestTooLarge` (HTTP 413: the plan's limit is under one request, Groq's free tier) names the
@@ -467,8 +469,9 @@ The resolution: a gap is reported to somebody who opted IN and hit a wall, and t
 - `providerRefusing` — every gate is open, but the provider settled-refused the last few wakes in a row (a key, quota,
   or model problem; the threshold and what clears it: `src-tauri/src/agent/wake/DETAILS.md` § Three), so the loop is
   checking in less often. Same glyph and tint, and the same AI > Provider click as `needsApiKey`, with its own sentence
-  naming the provider (`askCmdrProviderName`, shared with the Ask Cmdr settings section). It ranks below every gap: a
-  missing key names the truer fix. The backend's `providerRefusing` flag rides `agent-wake-status`.
+  naming the provider (`askCmdrProviderName`, shared with the Ask Cmdr settings section: a preset's brand, a custom
+  endpoint's base URL host, else the provider option's label). It ranks below every gap: a missing key names the truer
+  fix. The backend's `providerRefusing` flag rides `agent-wake-status`.
 
 Every state renders as a bare tinted glyph with no chip around it. The corner overlays the titlebar, where a bordered
 box on a lone icon reads as a blob; the hourglass beside it presents itself the same way. The `thinking` state is two

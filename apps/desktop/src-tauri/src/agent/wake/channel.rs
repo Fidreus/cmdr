@@ -111,6 +111,11 @@ pub enum WakeControl {
     /// key swapped for a good one, or a retired model for a served one, leaves it `Ready` both
     /// times, so this is how fixing the provider lifts a backoff the old one earned.
     ProviderChanged,
+    /// The app's FIRST AI configuration of this run landed (`ai::manager::configure_ai`). Nothing
+    /// changed: the settings are the ones the app quit with. It lifts the wait like
+    /// [`ProviderChanged`](Self::ProviderChanged) but keeps the refusal streak read back from the
+    /// store, and it ends the launch (`schedule::pacing_while_launching`).
+    ProviderConfigured,
     /// The background turn thread finished, so another may be prepared. A wake and a
     /// rejection's follow-up share one in-flight flag, so they share this message too: at most
     /// one background turn at a time, whichever kind.
