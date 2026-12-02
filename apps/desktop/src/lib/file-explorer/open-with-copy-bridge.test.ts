@@ -14,7 +14,7 @@ import type {
   OpenWithNotOnThisMac,
   OpenWithUnlock,
 } from '#lib/ipc/bindings.js'
-import type { BrowseUnlockRequest } from './pane/dialog-props'
+import type { BrowseUnlockRequest } from './pane/dialogs/dialog-props'
 import type { ExplorerAPI } from '../../routes/(main)/explorer-api'
 
 /** Only the fields these cells assert on; the real options type is wider. */

@@ -22,7 +22,7 @@
 import { cancelContainerUnlock, unlockContainer, UnlockFailure, type UnlockOutcome } from '#lib/tauri-commands/index.js'
 import { failureOf } from '#lib/ipc/typed-failure.js'
 import { getAppLogger } from '#lib/logging/logger.js'
-import { containerName } from '#lib/file-explorer/pane/unlock-flow.svelte.js'
+import { containerName } from '#lib/file-explorer/pane/dialogs/unlock-flow.svelte.js'
 import type { LockedContainer } from '#lib/ipc/bindings.js'
 import type { UnlockRequest } from './viewer-open-failure'
 

@@ -993,6 +993,7 @@ fn a_locked_container_keeps_what_it_is_and_whether_a_password_was_refused_whatev
                     wrong_attempt,
                 },
                 routed,
+                at("/tmp/cmdr-viewer-test/locked.zip/a.txt"),
             );
             assert!(
                 matches!(mapped, ViewerError::NeedsPassword { container: c, wrong_attempt: w } if c == container && w == wrong_attempt),
