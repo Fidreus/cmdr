@@ -129,17 +129,17 @@
 
 <div class="markdown-stage">
     {#if loadState === 'loading'}
-        <div class="markdown-status" role="status">
+        <div class="markdown-status type-caption" role="status">
             <Spinner size="lg" />
             <span class="sr-only">{tString('viewer.markdown.loading')}</span>
         </div>
     {:else if loadState === 'error'}
-        <div class="markdown-status markdown-error" role="alert">
+        <div class="markdown-status markdown-error type-caption" role="alert">
             <p>{tString('viewer.markdown.error')}</p>
         </div>
     {:else}
         {#if hasRemoteImages && !remoteImagesLoaded}
-            <div class="remote-bar">
+            <div class="remote-bar type-caption">
                 <span>{tString('viewer.markdown.remoteImages.notice')}</span>
                 <Button size="mini" variant="secondary" onclick={() => void loadRemote()}>
                     {tString('viewer.markdown.remoteImages.load')}
@@ -177,8 +177,6 @@
         justify-content: center;
         gap: var(--spacing-sm);
         padding: var(--spacing-lg);
-        color: var(--color-text-secondary);
-        font-size: var(--font-size-sm);
         text-align: center;
     }
 
@@ -199,8 +197,6 @@
         padding: var(--spacing-xs) var(--spacing-lg);
         border-bottom: 1px solid var(--color-border-subtle);
         background-color: var(--color-bg-secondary);
-        color: var(--color-text-secondary);
-        font-size: var(--font-size-sm);
     }
 
     .markdown-scroll {
@@ -211,6 +207,7 @@
     }
 
     .markdown-scroll:focus-visible:not([data-quiet-focus]) {
+        /* allowed-focus-ring: inset ring; the scroll container fills the window, so the outside offset would be clipped, and quiet focus must suppress it */
         outline: 2px solid var(--color-accent);
         outline-offset: -2px;
     }
@@ -223,9 +220,8 @@
         max-width: 48rem;
         margin: 0 auto;
         padding: var(--spacing-2xl) var(--spacing-xl);
-        color: var(--color-text-primary);
         font-family: var(--font-system);
-        font-size: var(--font-size-lg);
+        font-size: var(--font-size-lg); /* allowed-typography: rendered markdown, relative sizing */
         line-height: var(--font-line-height-prose);
         overflow-wrap: break-word;
         user-select: text;
@@ -253,7 +249,7 @@
 
     .markdown-body :global(:is(h1, h2, h3, h4, h5, h6)) {
         margin: 1.5em 0 0.6em;
-        font-weight: 600;
+        font-weight: var(--font-weight-semibold); /* allowed-typography: rendered markdown, relative sizing */
         line-height: var(--font-line-height-tight);
     }
 
@@ -262,30 +258,30 @@
     .markdown-body :global(h1) {
         padding-bottom: 0.3em;
         border-bottom: 1px solid var(--color-border-subtle);
-        font-size: 2em;
+        font-size: 2em; /* allowed-typography: rendered markdown, relative sizing */
     }
 
     .markdown-body :global(h2) {
         padding-bottom: 0.3em;
         border-bottom: 1px solid var(--color-border-subtle);
-        font-size: 1.5em;
+        font-size: 1.5em; /* allowed-typography: rendered markdown, relative sizing */
     }
 
     .markdown-body :global(h3) {
-        font-size: 1.25em;
+        font-size: 1.25em; /* allowed-typography: rendered markdown, relative sizing */
     }
 
     .markdown-body :global(h4) {
-        font-size: 1em;
+        font-size: 1em; /* allowed-typography: rendered markdown, relative sizing */
     }
 
     .markdown-body :global(h5) {
-        font-size: 0.875em;
+        font-size: 0.875em; /* allowed-typography: rendered markdown, relative sizing */
     }
 
     .markdown-body :global(h6) {
-        color: var(--color-text-secondary);
-        font-size: 0.85em;
+        color: var(--color-text-secondary); /* allowed-typography: rendered markdown, relative sizing */
+        font-size: 0.85em; /* allowed-typography: rendered markdown, relative sizing */
     }
 
     .markdown-body :global(a) {
@@ -344,7 +340,7 @@
 
     .markdown-body :global(:is(code, kbd, samp)) {
         font-family: var(--font-mono);
-        font-size: 0.875em;
+        font-size: 0.875em; /* allowed-typography: rendered markdown, relative sizing */
     }
 
     .markdown-body :global(:not(pre) > code) {
@@ -369,7 +365,7 @@
     }
 
     .markdown-body :global(pre > code) {
-        font-size: 0.85em;
+        font-size: 0.85em; /* allowed-typography: rendered markdown, relative sizing */
         white-space: pre;
     }
 
@@ -388,7 +384,7 @@
 
     .markdown-body :global(th) {
         background-color: var(--color-bg-secondary);
-        font-weight: 600;
+        font-weight: var(--font-weight-semibold); /* allowed-typography: rendered markdown, relative sizing */
     }
 
     .markdown-body :global(tbody tr:nth-child(2n)) {
@@ -407,8 +403,8 @@
     }
 
     .markdown-body :global([class~='footnote-definition']) {
-        color: var(--color-text-secondary);
-        font-size: 0.875em;
+        color: var(--color-text-secondary); /* allowed-typography: rendered markdown, relative sizing */
+        font-size: 0.875em; /* allowed-typography: rendered markdown, relative sizing */
     }
 
     .markdown-body :global([class~='footnote-definition'] > p) {
@@ -422,7 +418,7 @@
         padding: 0.15em 0.6em;
         border: 1px dashed var(--color-border-strong);
         border-radius: var(--radius-sm);
-        color: var(--color-text-secondary);
-        font-size: 0.8em;
+        color: var(--color-text-secondary); /* allowed-typography: rendered markdown, relative sizing */
+        font-size: 0.8em; /* allowed-typography: rendered markdown, relative sizing */
     }
 </style>

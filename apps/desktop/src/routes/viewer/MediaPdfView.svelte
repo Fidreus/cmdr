@@ -66,7 +66,7 @@
 
 <div class="media-pdf-stage">
   {#if !loaded || arriving}
-    <div class="media-status" role="status">
+    <div class="media-status type-caption" role="status">
       <Spinner size="lg" />
       <span class="sr-only">{tString('viewer.pdf.loading')}</span>
     </div>
@@ -99,8 +99,6 @@
     justify-content: center;
     gap: var(--spacing-sm);
     padding: var(--spacing-lg);
-    color: var(--color-text-secondary);
-    font-size: var(--font-size-sm);
     text-align: center;
   }
 </style>

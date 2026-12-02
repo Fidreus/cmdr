@@ -166,14 +166,14 @@
         overflow: auto;
         background: var(--color-bg-primary);
         font-family: var(--font-mono), monospace;
-        font-size: var(--font-size-sm);
-        color: var(--color-text-primary);
+        font-size: var(--font-size-sm); /* allowed-typography: monospace byte dump, measured like .file-content */
         user-select: text;
         -webkit-user-select: text;
         outline: none;
     }
 
     .raw-byte-view:focus-visible:not([data-quiet-focus]) {
+        /* allowed-focus-ring: inset ring; the view fills the window, so the outside offset would be clipped, and quiet focus must suppress it */
         outline: 2px solid var(--color-accent);
         outline-offset: -2px;
     }

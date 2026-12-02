@@ -186,13 +186,13 @@
   onclick={handleClick}
 >
   {#if loadState === 'loading'}
-    <div class="media-status" role="status">
+    <div class="media-status type-caption" role="status">
       <Spinner size="lg" />
       <span class="sr-only">{tString('viewer.image.loading')}</span>
     </div>
   {/if}
   {#if loadState === 'error'}
-    <div class="media-status media-error" role="alert">
+    <div class="media-status media-error type-caption" role="alert">
       <p>{tString('viewer.image.error')}</p>
     </div>
   {/if}
@@ -250,6 +250,7 @@
   }
 
   .media-image-stage:focus-visible {
+    /* allowed-focus-ring: inset ring; the stage fills the window and clips its overflow */
     outline: 2px solid var(--color-accent);
     outline-offset: -2px;
   }
@@ -296,8 +297,6 @@
     justify-content: center;
     gap: var(--spacing-sm);
     padding: var(--spacing-lg);
-    color: var(--color-text-secondary);
-    font-size: var(--font-size-sm);
     text-align: center;
   }
 
