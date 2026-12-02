@@ -16,7 +16,7 @@ import { frontendSbom } from './scripts/vite-frontend-sbom.ts'
 import { localeCatalogs } from './scripts/vite-locale-catalogs.ts'
 import { demoVoidCommands } from './scripts/vite-demo-void-commands.ts'
 import { webkitFloor } from './scripts/vite-webkit-floor.ts'
-import { refuseLegacyOptOut, runesForOwnSource } from './scripts/svelte-runes-mode.ts'
+import { refuseLegacyComponents, runesForOwnSource } from './scripts/svelte-runes-mode.ts'
 
 // Compiler warnings suppressed app-wide. The ONE list: `svelte-check` (the `svelte-check`
 // lane, which fails on any warning) and the Vite build both read this filter.
@@ -31,7 +31,9 @@ const suppressedWarnings = [
   // axe's `scrollable-region-focusable` wants focusable so arrow keys can scroll it.
   'a11y_no_noninteractive_tabindex',
   'state_referenced_locally',
-  'non_reactive_update',
+  // ❌ Never `non_reactive_update`: every component compiles in runes mode, where a plain `let`
+  // isn't reactive, and this warning is what catches one the template reads after a write
+  // (`src/DETAILS.md` § Runes mode everywhere).
 ]
 
 // Our own components: every one compiles in runes mode, and none may opt out
@@ -45,12 +47,14 @@ const ownSourceDir = fileURLToPath(new URL('./src/', import.meta.url))
  */
 export const svelteOptions = {
   preprocess: vitePreprocess(),
-  dynamicCompileOptions: refuseLegacyOptOut(ownSourceDir),
   compilerOptions: {
     runes: runesForOwnSource(ownSourceDir),
     warningFilter: (/** @type {{ code: string }} */ warning) => !suppressedWarnings.includes(warning.code),
   },
 }
+
+/** Fails the build on any of our components compiled as legacy. Shared with `vitest.config.ts`, like `svelteOptions`. */
+export const refuseLegacy = refuseLegacyComponents(ownSourceDir)
 
 // Where adapter-static writes the site. Default `build` matches tauri.conf.json's
 // `frontendDist: "../build"`. The Linux-E2E Docker build overrides this (paired with a
@@ -153,6 +157,7 @@ export default defineConfig(async () => ({
     // The demo's void commands (`virtual:cmdr-demo-void-commands`), read off `bindings.ts`.
     ...(demoBuild ? [demoVoidCommands()] : []),
     Icons({ compiler: 'svelte' }),
+    refuseLegacy,
     sveltekit({
       ...svelteOptions,
       adapter: adapter({

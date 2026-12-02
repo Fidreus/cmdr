@@ -1,17 +1,33 @@
 import { describe, expect, it } from 'vitest'
 import { compile } from 'svelte/compiler'
-import { refuseLegacyOptOut, runesForOwnSource } from './svelte-runes-mode.ts'
+import { LEGACY_FLAG_MODULE, refuseLegacyComponents, runesForOwnSource } from './svelte-runes-mode.ts'
 
 const ownSourceDir = '/repo/apps/desktop/src/'
+const ownFile = '/repo/apps/desktop/src/lib/A.svelte'
+const libraryFile = '/repo/node_modules/lib/A.svelte'
 const runes = runesForOwnSource(ownSourceDir)
-const refuse = refuseLegacyOptOut(ownSourceDir)
 
 /** A component with no rune in it: Svelte would infer legacy mode for it on its own. */
 const runeLessComponent = '<p>Hello</p>'
 
-/** Svelte's compiled output imports this flag module only for a legacy component. */
-function compilesAsLegacy(filename: string, source: string): boolean {
-  return compile(source, { filename, runes, generate: 'client' }).js.code.includes('svelte/internal/flags/legacy')
+/** What the Svelte plugin hands later plugins: the component compiled with our compiler options. */
+function compiled(filename: string, source: string): string {
+  return compile(source, { filename, runes, generate: 'client' }).js.code
+}
+
+/** Runs the plugin's `transform` the way Vite does, with `this.error` throwing. */
+function transform(code: string, id: string): unknown {
+  const plugin = refuseLegacyComponents(ownSourceDir)
+  const hook = plugin.transform as (this: { error: (message: string) => never }, code: string, id: string) => unknown
+  return hook.call(
+    {
+      error: (message: string) => {
+        throw new Error(message)
+      },
+    },
+    code,
+    id,
+  )
 }
 
 describe('runesForOwnSource', () => {
@@ -32,32 +48,27 @@ describe('runesForOwnSource', () => {
   })
 
   it('compiles a rune-less component of ours in runes mode, and a library one as legacy', () => {
-    expect(compilesAsLegacy('/repo/apps/desktop/src/lib/A.svelte', runeLessComponent)).toBe(false)
-    expect(compilesAsLegacy('/repo/node_modules/lib/A.svelte', runeLessComponent)).toBe(true)
+    expect(compiled(ownFile, runeLessComponent)).not.toContain(LEGACY_FLAG_MODULE)
+    expect(compiled(libraryFile, runeLessComponent)).toContain(LEGACY_FLAG_MODULE)
   })
 })
 
-describe('refuseLegacyOptOut', () => {
-  it('fails the compile of our component that opts out of runes mode', () => {
-    const file = '/repo/apps/desktop/src/lib/A.svelte'
-    const code = '<svelte:options runes={ false } />\n<p>Hi</p>'
-    expect(() => {
-      refuse({ filename: file, code })
-    }).toThrow(/runes=\{false\}/)
-    const withOtherOptions = '<svelte:options namespace="svg" runes={false}/>'
-    expect(() => {
-      refuse({ filename: file, code: withOtherOptions })
-    }).toThrow()
+describe('refuseLegacyComponents', () => {
+  it.each([
+    ['plainly', '<svelte:options runes={false} />\n<p>Hi</p>'],
+    ['with spaces', '<svelte:options runes={ false } />\n<p>Hi</p>'],
+    ['beside other options', '<svelte:options namespace="html" runes={false}/>\n<p>Hi</p>'],
+    ['across lines', '<svelte:options\n  runes={\n    false\n  }\n/>\n<p>Hi</p>'],
+  ])('fails the build of our component that opts out of runes mode %s', (_label, source) => {
+    expect(() => transform(compiled(ownFile, source), ownFile)).toThrow(/compiled as a legacy component/)
   })
 
   it.each([
-    ['runes mode', '/repo/apps/desktop/src/lib/A.svelte', '<svelte:options runes />'],
-    ['explicit runes mode', '/repo/apps/desktop/src/lib/A.svelte', '<svelte:options runes={true} />'],
-    ['no options', '/repo/apps/desktop/src/lib/A.svelte', '<p>No options</p>'],
-    ['a library opt-out', '/repo/node_modules/lib/A.svelte', '<svelte:options runes={false} />'],
-  ])('lets %s through', (_label, filename, code) => {
-    expect(() => {
-      refuse({ filename, code })
-    }).not.toThrow()
+    ['a rune-less component', ownFile, compiled(ownFile, runeLessComponent)],
+    ['an explicit runes component', ownFile, compiled(ownFile, '<svelte:options runes />\n<p>Hi</p>')],
+    ['a legacy library component', libraryFile, compiled(libraryFile, runeLessComponent)],
+    ['a CSS twin module', `${ownFile}?svelte&type=style&lang.css`, `/* ${LEGACY_FLAG_MODULE} */`],
+  ])('lets %s through', (_label, id, code) => {
+    expect(transform(code, id)).toBeNull()
   })
 })

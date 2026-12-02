@@ -34,7 +34,7 @@
     const SOFT_WARN_AT = 50_000
 
     let feedbackText = $state('')
-    let textareaRef: HTMLTextAreaElement | undefined
+    let textareaRef = $state<HTMLTextAreaElement>()
     const attachEmail = createAttachEmail()
     // Unticked every time the dialog opens: logs are a per-message choice, never a sticky one.
     let includeLogs = $state(false)

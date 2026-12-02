@@ -48,7 +48,7 @@
 
     const log = getAppLogger('errorReportDialog')
 
-    let noteTextareaRef: HTMLTextAreaElement | undefined
+    let noteTextareaRef = $state<HTMLTextAreaElement>()
 
     onMount(async () => {
         // Focus the note textarea so the user can type immediately (keyboard-first). After a

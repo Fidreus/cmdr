@@ -2,14 +2,14 @@ import { defineConfig } from 'vitest/config'
 import { svelte } from '@sveltejs/vite-plugin-svelte'
 import Icons from 'unplugin-icons/vite'
 import path from 'path'
-import { svelteOptions } from './vite.config.js'
+import { refuseLegacy, svelteOptions } from './vite.config.js'
 import { localeCatalogs } from './scripts/vite-locale-catalogs.ts'
 import { demoVoidCommands } from './scripts/vite-demo-void-commands.ts'
 
 export default defineConfig({
   // `localeCatalogs`: the app's message catalogs (`virtual:cmdr-catalog/*`, the manifest).
   // `demoVoidCommands`: the browser demo's void commands, for its unanswered-command tests.
-  plugins: [localeCatalogs(), demoVoidCommands(), Icons({ compiler: 'svelte' }), svelte(svelteOptions)],
+  plugins: [localeCatalogs(), demoVoidCommands(), Icons({ compiler: 'svelte' }), svelte(svelteOptions), refuseLegacy],
   // Bake the E2E build's instruments in (TRUE) so the capture-mode unit tests in
   // `messages.svelte.test.ts` can exercise `window.__cmdrI18nCapture`. In a real
   // build this constant comes from `vite.config.js`'s `define` (TRUE only in E2E
