@@ -48,6 +48,7 @@ import { DIALOG_GALLERY_ENTRIES } from '../../src/lib/dialog-gallery/gallery-reg
 import {
   measureScript,
   redundancyScript,
+  structuralKey,
   type RedundancyResult,
   type StyleDumpRow,
   type TextElementReading,
@@ -72,7 +73,7 @@ async function measureSurface(page: TauriPage, surface: string, windowLabel: str
     const rows = readings.map((reading): StyleDumpRow => {
       const component = index.hashToFile.get(reading.svelteHash) ?? ''
       if (reading.svelteHash !== '' && component === '') sweep.unmappedHashes.add(reading.svelteHash)
-      return { surface, window: windowLabel, key: `${reading.path}|${reading.text}`, component, ...reading }
+      return { surface, window: windowLabel, key: structuralKey(reading.path, reading.text), component, ...reading }
     })
     if (rows.length > 0) appendFileSync(dumpPath, rows.map((row) => JSON.stringify(row)).join('\n') + '\n')
     sweep.surfaces++

@@ -40,10 +40,28 @@ describe('diffDumps', () => {
     expect(changes?.map((c) => c.surfaces)).toEqual([['a@main', 'b@main']])
   })
 
+  it('matches across launches despite fresh UUIDs, timestamps, and window labels', () => {
+    const path = (id: string): string => `div:nth-of-type(2)[data-listing-id="${id}"] > span:nth-of-type(1)`
+    const before = row({
+      window: 'viewer-1796246902957',
+      path: path('2182a9bc-4aab-47f1-a5a8-ccab91bf4c21'),
+      text: 'cmdr-e2e-1796246876179',
+    })
+    const after = row({
+      window: 'viewer-1796247148999',
+      path: path('9f3c0b1e-0000-4000-8000-123456789abc'),
+      text: 'cmdr-e2e-1796247148941',
+      color: 'blue',
+    })
+    const diff = diffDumps([before], [after])
+    expect(diff.matched).toBe(1)
+    expect(diff.onlyInOld).toHaveLength(0)
+  })
+
   it('reports elements present on one side only, and nothing for identical dumps', () => {
     const same = diffDumps([row({})], [row({})])
     expect(same.changed.size).toBe(0)
-    const moved = diffDumps([row({})], [row({ key: 'other|Options' })])
+    const moved = diffDumps([row({})], [row({ path: 'div:nth-of-type(2) > span:nth-of-type(1)' })])
     expect(moved.onlyInOld).toHaveLength(1)
     expect(moved.onlyInNew).toHaveLength(1)
   })

@@ -542,7 +542,12 @@ The dump (JSONL, one row per visible text element per surface):
 - **Text element**: a VISIBLE element with its own non-whitespace text node. Visible = `checkVisibility` (opacity and
   `visibility` on), a text box bigger than 1×1, and no 1×1 overflow-clipped box on it or above (`.sr-only`).
 - **Key**: `surface@window` plus a tag path from `<body>` with `:nth-of-type` and any `data-*id` attribute, plus the
-  text. The compare matches on that, so a DOM change shows as an unmatched pair rather than a style diff.
+  text. The compare matches on that, so a DOM change shows as an unmatched pair rather than a style diff. UUIDs and
+  digit runs in the id values, the text, and the window label are blanked (`structuralKey`): a pane's `data-listing-id`
+  is a fresh UUID per launch and a viewer window's label carries a timestamp, which once left 36k of 58k rows unmatched
+  between two sweeps of one build. The compare recomputes keys from `path` and `text`, so older dumps match too.
+  Residual run-to-run noise between two clean sweeps: under 100 unmatched rows, mostly async content (2026-12-02). Reuse
+  one fixture dir across the sweeps you compare: its name shows up, truncated, in location bars.
 - **Component**: the element's own `svelte-<hash>` class, else the nearest ancestor's (`svelteHashVia`). With no
   `cssHash` option, Svelte hashes the FILENAME relative to the Vite root, not the CSS (verified on svelte 5.58,
   `validate-options.js` default plus a production bundle, 2026-12-02), so `svelteHashFor` compiles a one-rule component

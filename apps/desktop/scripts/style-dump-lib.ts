@@ -5,7 +5,7 @@
  * `test/e2e-playwright/DETAILS.md` § "The style dump".
  */
 
-import type { StyleDumpRow } from '../test/e2e-playwright/style-dump-probe.ts'
+import { stableToken, structuralKey, type StyleDumpRow } from '../test/e2e-playwright/style-dump-probe.ts'
 import { indexSourceDeclarations, type SourceDeclaration } from '../test/e2e-playwright/style-dump-source.ts'
 
 /** The properties a dump records, in report order. */
@@ -18,8 +18,13 @@ export function parseDump(jsonl: string): StyleDumpRow[] {
     .map((line) => JSON.parse(line) as StyleDumpRow)
 }
 
+/** Recomputed from `path` and `text` rather than read from `key`, so dumps from older runs still match. */
+function rowKey(row: StyleDumpRow): string {
+  return structuralKey(row.path, row.text)
+}
+
 function rowId(row: StyleDumpRow): string {
-  return `${row.surface}@${row.window}|${row.key}`
+  return `${row.surface}@${stableToken(row.window)}|${rowKey(row)}`
 }
 
 /** One element whose computed type moved, wherever it was seen. */
@@ -64,7 +69,7 @@ export function diffDumps(oldRows: StyleDumpRow[], newRows: StyleDumpRow[]): Dum
     const changes = DIFFED.filter((p) => before[p] !== after[p]).map((p) => `${p}: ${before[p]} → ${after[p]}`)
     if (changes.length === 0) continue
     const component = after.component || before.component
-    const foldKey = `${component}|${before.key}|${changes.join(';')}`
+    const foldKey = `${component}|${rowKey(before)}|${changes.join(';')}`
     const surface = `${before.surface}@${before.window}`
     const existing = folded.get(foldKey)
     if (existing) {
@@ -133,7 +138,7 @@ export function defaultSizeHits(rows: StyleDumpRow[]): DefaultSizeHit[] {
   const folded = new Map<string, DefaultSizeHit>()
   for (const row of rows) {
     if (row.fontSize !== '16px' || row.isTitle) continue
-    const key = `${row.component}|${row.key}`
+    const key = `${row.component}|${rowKey(row)}`
     const surface = `${row.surface}@${row.window}`
     const hit = folded.get(key)
     if (hit) hit.surfaces.push(surface)

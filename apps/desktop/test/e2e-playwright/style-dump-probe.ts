@@ -48,11 +48,28 @@ export interface TextElementReading {
   authorFontSize: boolean
 }
 
+/** Run-specific parts of an id or a text: UUIDs, then digit runs (times, sizes, the fixture dir's timestamp). */
+export function stableToken(value: string): string {
+  return value.replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi, '*').replace(/\d+/g, '#')
+}
+
+/**
+ * What two dumps match rows by, within a surface and window: the tag path with its
+ * `data-*id` VALUES and the text made run-independent. Two sweeps of one build
+ * otherwise disagree on most of the main window, because a pane's
+ * `data-listing-id` is a fresh UUID per launch (measured: 36k of 58k rows unmatched,
+ * 2026-12-02). The `:nth-of-type` indices stay exact, so the path alone still
+ * pins the element.
+ */
+export function structuralKey(path: string, text: string): string {
+  return `${path.replace(/="((?:[^"\\]|\\.)*)"/g, (_m, v: string) => `="${stableToken(v)}"`)}|${stableToken(text)}`
+}
+
 /** One JSONL row of the dump: a reading plus where it was seen and which component owns it. */
 export interface StyleDumpRow extends TextElementReading {
   surface: string
   window: string
-  /** `path|text`: what `style-dump-compare.ts` matches rows by, within a surface and window. */
+  /** `structuralKey(path, text)`: what `style-dump-compare.ts` matches rows by, within a surface and window. */
   key: string
   /** The owning component, relative to `apps/desktop`; empty when unscoped or unmapped. */
   component: string
