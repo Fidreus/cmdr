@@ -118,20 +118,22 @@ markers let the land run on the same tree skip them.
 
 - **Asking** (`askToLand`, `nextLandAsk`): no label adds it, which starts a `labeled` land run on the head. With the
   label on, a push already started one, so it waits; but when every run on the head is light (the label went on before
-  this head, or its run never started), it takes the label off and on again. A PR this land opens carries only
-  `claude-created` (`prCreateArgs`), so it gets the label here like any other: one `gh pr edit --add-label`, one
-  `labeled` land run (§ Gotcha: never two labels on `gh pr create`).
+  this head, or its run never started), it takes the label off and on again, unless the label's last ask still has its
+  land run on the way (§ Gotcha: GitHub lists a land run late). A PR this land opens carries only `claude-created`
+  (`prCreateArgs`), so it gets the label here like any other: one `gh pr edit --add-label`, one `labeled` land run (§
+  Gotcha: never two labels on `gh pr create`).
 - **The label goes on after the runs this land started are listed** (`runsToAwait`, `nextAwait`, `awaitStartedRuns`), so
   the label's land run is the newest run on the head (§ Gotcha: GitHub reads only the newest run on a commit). A push to
   an open PR starts one run (`synchronize`), a new PR two (`opened`, and `labeled` for `claude-created`); a head origin
-  already had starts none, so nothing waits. The first run gets `appearWithin` (none means a conflict, and the label
-  would start none either), a new PR's second `burstWithin` (30 s). A push while the label is already on needs no wait:
-  its payload carries the label.
+  already had starts none, so nothing waits. The first run gets `appearWithin` (none: the label would start none either,
+  and `noRunMessage` says whether GitHub calls the PR conflicting), a new PR's second `burstWithin` (30 s). A push while
+  the label is already on needs no wait: its payload carries the label.
 - **`-no-wait` drops the label before it pushes** (`dropLandLabel`), so a milestone push after an earlier land stays
   light. A failed removal stops before the push, which would otherwise run every lane.
 - **Waiting reads land runs only** (`landRuns`): a run titled `Light: ` (`ci.yml`'s `run-name`) never reports `CI OK`,
-  so it's neither green nor red; with no land run listed yet the head reads as missing, and `appearWithin` bounds it. A
-  title that lies only makes the wait follow the wrong run: a light run finished without `CI OK` reads red, never green.
+  so it's neither green nor red; with no land run listed yet the head reads as missing, and `appearWithin` bounds it
+  unless one is on its way (§ Gotcha: GitHub lists a land run late). A title that lies only makes the wait follow the
+  wrong run: a light run finished without `CI OK` reads red, never green.
 - **Re-runs keep their mode** (a re-run keeps its event payload), so `gh run rerun --failed` on a land run is a land
   run. A newer push while the label is on is a land run too, which is what the conflict rebase needs.
 - **A land run with a newer run beside it gets a fresh one** (`needsFreshRun`, `slotRetaker`, `freshLandRun`): § Gotcha:
@@ -141,6 +143,39 @@ markers let the land run on the same tree skip them.
 - Unit-tested (`TestNextLandAsk`, `TestCIVerdictIgnoresLightRuns`, `TestNeedsFreshRun`,
   `TestSlotRetakerAsksOncePerHidingRun`, `TestRunsToAwait`, `TestNextAwait`, `TestPRCreateArgsCarryOnlyTheAgentLabel`);
   the GitHub side on throwaway PR #978 (`docs/notes/ci-light-runs-2026-11-05.md`).
+
+## Gotcha: GitHub lists a land run late
+
+Gotcha: during GitHub's "Incident with Webhooks and Actions" (2026-12-02), PR #1660 (head `a04372220069`) got the `land`
+label at 16:13:27Z; GitHub made the label's run (46924176538, suite 126901145707, `github-actions`, `queued`) at
+16:17:25Z, and `actions/workflows/ci.yml/runs?head_sha=` didn't list it for many minutes. `land` gave up at
+`appearWithin` asking "Does the PR conflict with main?" (it didn't), and each re-run saw only light runs and took the
+label off and on again (16:25:08Z, 16:30:34Z, plus a manual toggle). The land runs turned up late (16:17, 16:31,
+16:48Z), each cancelling the one before in `pr-1660`, and the ruleset reads only the newest (§ Gotcha: GitHub reads only
+the newest run on a commit), so every earlier green was wasted: about 2 h and three `gh run rerun`s to land. Read back
+with `gh api` (check suites, runs, and the GraphQL label timeline) the same day.
+
+Decision: before asking again, and before giving up on a missing land run, `land` checks whether the last ask still has
+its run coming (`landRunOnItsWay`, `askWatch`):
+
+- **The ask** is the PR's newest `land` `LabeledEvent` (GraphQL `timelineItems(last: 50)`, read once per wait: REST
+  lists events oldest first). A listed land run made since answers it; a listed light run made since (other labels'
+  do-nothing runs aside) means the label came off, so neither waits.
+- **On its way** when GitHub Actions (`app_id=15368`) has an unfinished check suite on the head, made since the ask,
+  that no listed run owns: made, not listed yet. Or the ask is younger than `askGrace` (15 min): not made yet (#1660's
+  took four). Only `ci.yml` runs on `labeled`, so another workflow's suite after the ask is rare (a review's run), and
+  can only hold the wait, never land anything.
+- **Asking** (`nextLandAsk`): on its way means wait, no relabel. Past the grace with no suite, the ask counts as lost,
+  and a relabel is right.
+- **Waiting** (`nextMissingStep`, `whyMissing`): past `appearWithin` with no land run listed, GitHub's `mergeable`
+  `false` stops with a plain conflict message; on its way keeps waiting at `slowPoll`, bounded by `-timeout`, and says
+  once that it's GitHub, not the PR; anything else stops with `noRunMessage`, which blames a conflict only when GitHub
+  reports one. `mergeable` is a typed field, never wording.
+- **Cost**: past `appearWithin` only, one GraphQL call per wait, plus the PR and suites (REST, ETag'd, mostly free 304s)
+  per poll every 30 s.
+- Unit-tested on #1660's data (`TestLandRunOnItsWay`, `TestNextLandAsk`, `TestNextMissingStep`, `TestNoRunMessage`,
+  `TestNewestLandAsk`). Not covered: `slotRetaker`'s own fresh-run ask still gives up after `successorWithin` without
+  this check.
 
 ## Gotcha: GitHub reads only the newest run on a commit
 
@@ -318,7 +353,8 @@ answered 403 after CI was green, and that land was lost. So:
 - **Three REST calls per poll at most**: the runs (`repos/{repo}/actions/workflows/ci.yml/runs?head_sha=`), the `CI OK`
   check runs once a run exists (§ Decision: `CI OK` decides, not the run status), and the run's jobs while it runs (§
   Decision: stop waiting at the first required failure). `gh run list --workflow` cost two calls (it resolves the
-  workflow first).
+  workflow first). A land run missing past `appearWithin` swaps the jobs read for the PR and its check suites, at 30 s
+  (§ Gotcha: GitHub lists a land run late).
 - **Poll fast early, then back off** (`pollDelay`): every 5 s until the run shows up and through its attempt's first 50
   s, then a tenth of the attempt's age (a re-run restarts the clock), capped at 30 s from minute five, each plus up to
   25% jitter. No guess about the diff: a CI that skips every lane (about a minute) is seen within seconds, a 30-min one
@@ -342,12 +378,13 @@ answered 403 after CI was green, and that land was lost. So:
   writes (`gh pr create`, ruleset apply) get none, since they may have gone through.
 - **Gotcha: a PR that conflicts with `main` gets no CI run at all.** GitHub runs no `pull_request` workflow while the PR
   has a merge conflict (GitHub docs, "Events that trigger workflows" § `pull_request`), so the wait sees nothing and
-  stops at `appearWithin`, and the message asks about a conflict first. It has cost us time hunting for a CI problem
-  that was a conflict. `land` rebases before its first push, so this bites when `main` moves between pushes, or on a
+  stops at `appearWithin`, and when GitHub's `mergeable` is `false` the message says it's a conflict. It has cost us
+  time hunting for a CI problem that was a conflict, and the reverse too (§ Gotcha: GitHub can make a land run long
+  before it lists it). `land` rebases before its first push, so this bites when `main` moves between pushes, or on a
   `-no-wait` push.
-- **A run that showed up never makes the wait give up** (`missingRunGivesUp`): on 2026-10-20 a queued run printed
-  "Waiting for CI OK", then dropped out of the `head_sha` list, and the land quit with "no CI run after 5m0s". Only a
-  push that started no run at all stops at `appearWithin`; a seen run waits out the usual timeout.
+- **A run that showed up never makes the wait give up** (`nextMissingStep`): on 2026-10-20 a queued run printed "Waiting
+  for CI OK", then dropped out of the `head_sha` list, and the land quit with "no CI run after 5m0s". Only a push that
+  started no run at all stops at `appearWithin`; a seen run waits out the usual timeout.
 - **A newer push cancels the PR's running CI**, so the wait follows the newest land run (`newestLandRun`).
 - **A cancelled newest run waits `successorWithin` (2 min) for its successor** (`cancelledRunGivesUp`): on 2026-11-05
   (PR #999) the push's run and the `land` label's run started in the same second, the later cancelled the earlier, and

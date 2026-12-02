@@ -323,14 +323,6 @@ const (
 	slowPoll     = 30 * time.Second
 )
 
-// missingRunGivesUp says whether a poll that found no CI run on the head ends the wait. Only a
-// run that never showed up does: one that was seen and then dropped out of the list (it
-// happened 2026-10-20, with the run still queued) is still on its way, and the wait's own
-// timeout bounds it.
-func missingRunGivesUp(seen bool, waited time.Duration) bool {
-	return !seen && waited > appearWithin
-}
-
 // cancelledRunGivesUp says whether a newest run that was cancelled ends the wait, given how long
 // polls have seen it cancelled with nothing newer listed. A run a newer one replaced (a push and
 // the `land` label's run start together, and the later cancels the earlier) has a successor that

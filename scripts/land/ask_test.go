@@ -1,6 +1,7 @@
 package main
 
 import (
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -142,21 +143,163 @@ func TestNextLandAsk(t *testing.T) {
 	light := workflowRun{ID: 1, DisplayTitle: "Light: fix: x"}
 	landing := workflowRun{ID: 2, DisplayTitle: "fix: x"}
 	cases := []struct {
-		name    string
-		labeled bool
-		runs    []workflowRun
-		want    landAsk
+		name     string
+		labeled  bool
+		runs     []workflowRun
+		onItsWay bool
+		want     landAsk
 	}{
-		{"no label: add it", false, nil, askAddLabel},
-		{"no label, a light run on head: add it", false, []workflowRun{light}, askAddLabel},
+		{"no label: add it", false, nil, false, askAddLabel},
+		{"no label, a light run on head: add it", false, []workflowRun{light}, false, askAddLabel},
 		// A push while the label is on starts a land run; it may not be listed yet.
-		{"label on, no run yet: wait for the push's land run", true, nil, askNothing},
-		{"label on, a land run on head: wait for it", true, []workflowRun{light, landing}, askNothing},
-		{"label on, only light runs on head: off and on again", true, []workflowRun{light}, askRelabel},
+		{"label on, no run yet: wait for the push's land run", true, nil, false, askNothing},
+		{"label on, a land run on head: wait for it", true, []workflowRun{light, landing}, false, askNothing},
+		{"label on, only light runs on head: off and on again", true, []workflowRun{light}, false, askRelabel},
+		// PR #1660 (2026-12-02): the label's run was made but not listed; asking again ordered
+		// another land run, and each one that turned up cancelled the one before.
+		{"label on, only light runs listed, the label's run on its way: wait", true, []workflowRun{light}, true, askNothing},
 	}
 	for _, c := range cases {
-		if got := nextLandAsk(c.labeled, c.runs); got != c.want {
+		if got := nextLandAsk(c.labeled, c.runs, c.onItsWay); got != c.want {
 			t.Errorf("%s: got %d, want %d", c.name, got, c.want)
 		}
+	}
+}
+
+// A run that showed up once and then dropped out of GitHub's list (2026-10-20: "no CI run after
+// 5m0s" right after "Waiting for CI OK: …/runs/39442510363") is still on its way, so only a run
+// that never appeared ends the wait.
+//
+// Past `appearWithin`, a conflict stops it (GitHub runs no CI on one), a land run on its way keeps
+// it waiting (PR #1660, 2026-12-02: GitHub listed the label's run minutes after it made it), and
+// anything else stops it without blaming the PR.
+func TestNextMissingStep(t *testing.T) {
+	yes, no := true, false
+	late := appearWithin + time.Second
+	cases := []struct {
+		name      string
+		seen      bool
+		waited    time.Duration
+		mergeable *bool
+		onItsWay  bool
+		want      missingStep
+	}{
+		{"just pushed", false, time.Minute, nil, false, missingWait},
+		{"seen, then missing", true, appearWithin + time.Hour, &no, false, missingWait},
+		{"never appeared, and the PR conflicts", false, late, &no, false, missingConflict},
+		{"a conflict wins over a suite: GitHub runs no CI on it", false, late, &no, true, missingConflict},
+		{"never listed, but GitHub has it on its way", false, late, &yes, true, missingGitHubSlow},
+		{"on its way while GitHub still works out mergeability", false, late, nil, true, missingGitHubSlow},
+		{"no conflict and no sign of a run", false, late, &yes, false, missingGiveUp},
+		{"mergeability unknown and no sign of a run", false, late, nil, false, missingGiveUp},
+	}
+	for _, c := range cases {
+		if got := nextMissingStep(c.seen, c.waited, c.mergeable, c.onItsWay); got != c.want {
+			t.Errorf("%s: got %d, want %d", c.name, got, c.want)
+		}
+	}
+}
+
+// The no-run message blames the PR only when GitHub says it conflicts (PR #1660 had no conflict,
+// yet the old message asked about one).
+func TestNoRunMessage(t *testing.T) {
+	head := "a04372220069bd86013e2e392144f6c805005195"
+	yes, no := true, false
+	conflict := noRunMessage(head, "pnpm land", &no)
+	if !strings.Contains(conflict, "conflicts with main") || strings.Contains(conflict, "githubstatus") {
+		t.Errorf("a conflict says so, and only that:\n%s", conflict)
+	}
+	clean := noRunMessage(head, "pnpm land", &yes)
+	for _, want := range []string{"a04372220069", "doesn't conflict", "githubstatus.com", "pnpm land"} {
+		if !strings.Contains(clean, want) {
+			t.Errorf("a clean PR's message misses %q:\n%s", want, clean)
+		}
+	}
+	if strings.Contains(clean, "Does the PR conflict") {
+		t.Errorf("a clean PR's message still asks about a conflict:\n%s", clean)
+	}
+	unknown := noRunMessage(head, "pnpm land", nil)
+	for _, want := range []string{"githubstatus.com", "conflict"} {
+		if !strings.Contains(unknown, want) {
+			t.Errorf("an unknown PR's message misses %q:\n%s", want, unknown)
+		}
+	}
+}
+
+// PR #1660 (2026-12-02, GitHub's "Incident with Webhooks and Actions"): `land` labelled it at
+// 16:13:27Z, GitHub made the label's run (suite 126901145707, queued) at 16:17:25Z, and the runs
+// list didn't show it for many minutes. Each re-run of `land` saw only light runs and took the
+// label off and on again, ordering land runs that cancelled each other as they turned up.
+func TestLandRunOnItsWay(t *testing.T) {
+	at := func(hms string) time.Time {
+		ts, err := time.Parse(time.RFC3339, "2026-12-02T"+hms+"Z")
+		if err != nil {
+			t.Fatal(err)
+		}
+		return ts
+	}
+	ask := at("16:13:27")
+	pushRun := workflowRun{ID: 46922917311, CreatedAt: at("16:09:24"), CheckSuiteID: 126897681195, DisplayTitle: "Light: feat(selection): x"}
+	agentLabelRun := workflowRun{ID: 46923086822, CreatedAt: at("16:10:30"), CheckSuiteID: 126898149894, DisplayTitle: "Light: checks nothing (the claude-created label): feat(selection): x"}
+	runs := []workflowRun{pushRun, agentLabelRun}
+	labelSuite := checkSuite{ID: 126901145707, Status: "queued", CreatedAt: at("16:17:25")}
+	codeqlSuite := checkSuite{ID: 126897679875, Status: "in_progress", CreatedAt: at("16:09:24")}
+	suites := []checkSuite{codeqlSuite, labelSuite}
+	pastGrace := ask.Add(askGrace + time.Minute)
+	cases := []struct {
+		name   string
+		ask    time.Time
+		runs   []workflowRun
+		suites []checkSuite
+		now    time.Time
+		want   bool
+	}{
+		{"never asked", time.Time{}, runs, suites, pastGrace, false},
+		{"asked a minute ago, nothing made yet", ask, runs, []checkSuite{codeqlSuite}, ask.Add(time.Minute), true},
+		{"the label's suite is queued, its run not listed (16:25Z re-run)", ask, runs, suites, at("16:25:06"), true},
+		{"a queued, unlisted suite keeps it on its way past the grace", ask, runs, suites, pastGrace, true},
+		{"past the grace with no suite: the ask is lost", ask, runs, []checkSuite{codeqlSuite}, pastGrace, false},
+		{"a land run made after the ask answers it", ask,
+			append(slices.Clone(runs), workflowRun{ID: 46924176538, CreatedAt: at("16:17:25"), CheckSuiteID: labelSuite.ID, DisplayTitle: "feat(selection): x"}),
+			suites, ask.Add(time.Minute), false},
+		{"a listed light run's suite is no unlisted run", ask,
+			append(slices.Clone(runs), workflowRun{ID: 9, CreatedAt: at("16:17:25"), CheckSuiteID: labelSuite.ID, DisplayTitle: "Light: feat(selection): x"}),
+			suites, pastGrace, false},
+		{"a light push run after the ask: the label came off since", ask,
+			append(slices.Clone(runs), workflowRun{ID: 10, CreatedAt: at("16:14:00"), DisplayTitle: "Light: feat(selection): x"}),
+			suites, ask.Add(time.Minute), false},
+		{"another label's run after the ask doesn't answer it", ask,
+			append(slices.Clone(runs), workflowRun{ID: 11, CreatedAt: at("16:14:00"), DisplayTitle: "Light: checks nothing (the bug label): feat(selection): x"}),
+			[]checkSuite{codeqlSuite}, ask.Add(time.Minute), true},
+		{"a finished unlisted suite isn't a run on its way", ask, runs,
+			[]checkSuite{{ID: 12, Status: "completed", CreatedAt: at("16:20:00")}}, pastGrace, false},
+		{"a suite from before the ask isn't its run", ask, runs, []checkSuite{{ID: 13, Status: "queued", CreatedAt: at("16:12:00")}}, pastGrace, false},
+	}
+	for _, c := range cases {
+		if got := landRunOnItsWay(c.ask, c.runs, c.suites, c.now); got != c.want {
+			t.Errorf("%s: got %v, want %v", c.name, got, c.want)
+		}
+	}
+}
+
+// The newest `land` label event is the ask; another label's events and removals aren't.
+func TestNewestLandAsk(t *testing.T) {
+	at := func(hms string) time.Time {
+		ts, _ := time.Parse(time.RFC3339, "2026-12-02T"+hms+"Z")
+		return ts
+	}
+	var events []labelEvent
+	if got := newestLandAsk(events); !got.IsZero() {
+		t.Errorf("no events: got %v", got)
+	}
+	events = []labelEvent{
+		{Type: "LabeledEvent", CreatedAt: at("16:08:04"), Label: prLabel{Name: agentLabel}},
+		{Type: "LabeledEvent", CreatedAt: at("16:13:27"), Label: prLabel{Name: landLabel}},
+		{Type: "UnlabeledEvent", CreatedAt: at("16:25:06"), Label: prLabel{Name: landLabel}},
+		{Type: "LabeledEvent", CreatedAt: at("16:25:08"), Label: prLabel{Name: landLabel}},
+		{Type: "LabeledEvent", CreatedAt: at("16:26:00"), Label: prLabel{Name: "bug"}},
+	}
+	if got := newestLandAsk(events); !got.Equal(at("16:25:08")) {
+		t.Errorf("got %v, want 16:25:08", got)
 	}
 }

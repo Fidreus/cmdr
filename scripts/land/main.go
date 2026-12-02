@@ -405,12 +405,6 @@ func ensurePR(r runner, branch string, commits []commit) (pullRequest, bool, err
 	return pullRequest{Number: number, State: "OPEN", URL: url, Labels: []prLabel{{Name: agentLabel}}}, true, nil
 }
 
-// errNoRun: nothing started a CI run on head. GitHub runs no `pull_request` workflow on a PR that
-// conflicts with its base.
-func errNoRun(head, again string) error {
-	return fmt.Errorf("no CI run on %s after %s. Does the PR conflict with main? GitHub runs no CI on one that does. Check the PR page, then land again: %s", head[:12], appearWithin, again)
-}
-
 // readCI lists the CI runs on head, then the `CI OK` check runs once a run exists: `CI OK`
 // decides even while GitHub still calls the run in progress. An unchanged answer is a free 304.
 func readCI(r runner, head string, cfg config) ([]workflowRun, []checkRun, error) {
@@ -439,6 +433,8 @@ func waitForCI(r runner, pr pullRequest, head string, cfg config) error {
 	// Whether a run on head showed up yet. Once one has, a poll that lists none is GitHub's
 	// list lagging, never a push that started nothing.
 	seen := false
+	// Past `appearWithin` with no land run listed: whether GitHub has one on its way.
+	var watch askWatch
 	var cancelled cancelWait
 	var retaker slotRetaker
 	var eta etaTracker
@@ -458,6 +454,7 @@ func waitForCI(r runner, pr pullRequest, head string, cfg config) error {
 			continue
 		}
 		v = cancelled.verdict(v, run, time.Now())
+		delay := pollDelay(v, time.Since(run.attemptStart()))
 		switch v {
 		case verdictGreen:
 			say("%s is green.", ciCheck)
@@ -467,8 +464,8 @@ func waitForCI(r runner, pr pullRequest, head string, cfg config) error {
 			// `CI OK` can be red while GitHub still calls the run in progress.
 			return ciFailure(run, jobs, jobLogSummaries(r, jobs), run.Status != "completed", cfg.command())
 		case verdictMissing:
-			if missingRunGivesUp(seen, time.Since(start)) {
-				return errNoRun(head, cfg.command())
+			if delay, err = watch.missing(r, pr, head, runs, seen, time.Since(start), delay, cfg); err != nil {
+				return err
 			}
 		case verdictPending:
 			seen = true
@@ -486,9 +483,40 @@ func waitForCI(r runner, pr pullRequest, head string, cfg config) error {
 		if time.Since(start) > cfg.timeout {
 			return fmt.Errorf("CI is still running after %s; land again to keep waiting: %s", cfg.timeout, cfg.command())
 		}
-		delay := pollDelay(v, time.Since(run.attemptStart()))
 		time.Sleep(delay + jitter(delay/4))
 	}
+}
+
+// missing acts on a poll that lists no land run on head (`nextMissingStep`), and returns the delay
+// before the next poll: `slowPoll` while GitHub has one on its way (nothing to catch early in a
+// lagging list), else delay. It ends the wait with why there's none. It reads GitHub only past
+// `appearWithin`, and every read but the ask's is a REST GET whose unchanged answer is a free 304.
+func (w *askWatch) missing(r runner, pr pullRequest, head string, runs []workflowRun, seen bool, waited, delay time.Duration, cfg config) (time.Duration, error) {
+	if nextMissingStep(seen, waited, nil, false) == missingWait {
+		return delay, nil
+	}
+	pull, err := r.readPull(pr.Number)
+	if err != nil {
+		return delay, err
+	}
+	onItsWay := false
+	if pull.Mergeable == nil || *pull.Mergeable {
+		if onItsWay, err = w.onItsWay(r, pr, head, runs); err != nil {
+			return delay, err
+		}
+	}
+	switch nextMissingStep(seen, waited, pull.Mergeable, onItsWay) {
+	case missingGitHubSlow:
+		if !w.said {
+			say("No land run listed on %s after %s, but GitHub has the one the %q label asked for on its way (an Actions slowdown? https://www.githubstatus.com), so waiting for it rather than asking again.", head[:12], appearWithin, landLabel)
+			w.said = true
+		}
+		return slowPoll, nil
+	case missingConflict, missingGiveUp:
+		return delay, errors.New(noRunMessage(head, cfg.command(), pull.Mergeable))
+	case missingWait:
+	}
+	return delay, nil
 }
 
 // ciRunsPath lists the CI runs on head. With `-merge` only the PR's: a release commit also has its
