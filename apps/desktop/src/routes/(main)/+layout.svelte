@@ -63,6 +63,7 @@
         aboutThisState,
         actFromCard,
         aiHintDismissed,
+        expectedTakePlace,
         closeAboutThis,
         dismissAiHint,
         goToFromCard,
@@ -385,6 +386,7 @@
             onAct={actFromCard}
             onStopVerdict={stopAboutVerdict}
             aiHintDismissed={aiHintDismissed()}
+            expectedTakePlace={expectedTakePlace()}
             onDismissAiHint={dismissAiHint}
         />
     {/if}

@@ -6,6 +6,8 @@
 import { describe, expect, it } from 'vitest'
 import type { VerdictUnavailable } from '#lib/ipc/bindings.js'
 import {
+  drawnVerdictPlace,
+  expectedVerdictPlace,
   applyVerdictUpdate,
   hintWhy,
   verdictPhase,
@@ -146,5 +148,27 @@ describe('verdictPlace', () => {
     expect(verdictPlace(unavailable({ kind: 'turnedOff' }))).toBe('none')
     expect(hintWhy(unavailable({ kind: 'turnedOff' }))).toBeNull()
     expect(verdictPlace(null)).toBe('none')
+  })
+})
+
+describe('expectedVerdictPlace', () => {
+  it('mirrors the gate’s first two steps: AI off is the hint line, the take turned off is nothing, else the column', () => {
+    expect(expectedVerdictPlace({ provider: 'off', verdictOn: true })).toBe('hint')
+    expect(expectedVerdictPlace({ provider: 'off', verdictOn: false })).toBe('hint')
+    expect(expectedVerdictPlace({ provider: 'cloud', verdictOn: false })).toBe('none')
+    expect(expectedVerdictPlace({ provider: 'cloud', verdictOn: true })).toBe('column')
+    expect(expectedVerdictPlace({ provider: 'local', verdictOn: true })).toBe('column')
+  })
+})
+
+describe('drawnVerdictPlace', () => {
+  const hint: VerdictUnavailable = { kind: 'noCloudConsent' }
+  it('holds the first frame’s place until the settle, then takes the answer’s', () => {
+    expect(drawnVerdictPlace('column', null, false)).toBe('column')
+    expect(drawnVerdictPlace('column', { status: 'unavailable', why: hint }, false)).toBe('column')
+    expect(drawnVerdictPlace('column', { status: 'unavailable', why: hint }, true)).toBe('hint')
+  })
+  it('keeps the first frame’s place past the settle while no answer is in', () => {
+    expect(drawnVerdictPlace('column', null, true)).toBe('column')
   })
 })

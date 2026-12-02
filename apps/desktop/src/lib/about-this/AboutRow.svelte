@@ -41,8 +41,10 @@
         row: RowView
         target: AboutTarget
         /**
-         * The facts have settled. Until then a row keeps the height its answer usually takes, so a late answer
-         * lands into space already there; at the settle the reservations go, with the section collapse.
+         * The facts have settled. Until then a row is exactly the height its answer usually takes: a late answer
+         * lands into space already there, and one longer than that is clipped at it (still read whole by a screen
+         * reader, and scrolled into view when Tab reaches a button in it), so nothing below moves. At the settle the
+         * reservations go, with the section collapse.
          */
         settled: boolean
         /** The card's item, so What's inside can say where under it a deep file sits. */
@@ -67,7 +69,18 @@
         // settle with every other reservation. What's inside reserves its whole section (`AboutThisDialog`).
         appData: 3,
     }
-    const reserved = $derived(settled ? 1 : (RESERVED_LINES[row.kind] ?? 1))
+    /**
+     * Rows whose answer carries a Copy button, whose lines are the button's height (18 px, `CopyButton`), a touch
+     * taller than a line of text: reserving text lines would clip the usual answer's last line.
+     */
+    const WITH_COPY: ReadonlySet<RowView['kind']> = new Set(['download', 'gitSnapshot', 'cmdrOperation', 'git'])
+    /** The row's held height until the settle, else `null` (its own height). */
+    const reservedHeight = $derived.by(() => {
+        if (settled) return null
+        const lines = String(RESERVED_LINES[row.kind] ?? 1)
+        const line = WITH_COPY.has(row.kind) ? 'max(var(--font-line-height-normal) * 1em, 18px)' : 'var(--font-line-height-normal) * 1em'
+        return `calc(${lines} * ${line})`
+    })
     const state = $derived(row.fact?.fact ?? ({ state: 'pending' } as const))
     const pending = $derived(state.state === 'pending')
 
@@ -176,11 +189,11 @@
     <div
         class="row"
         aria-busy={pending}
-        style:min-height={reserved > 1 ? `calc(${String(reserved)} * var(--font-line-height-normal) * 1em)` : null}
+        style:min-height={reservedHeight}
         data-row-kind={row.kind}
     >
         <dt>{t(ROW_LABEL[row.kind])}</dt>
-        <dd>
+        <dd class:held={reservedHeight !== null} style:max-height={reservedHeight}>
             {#if pending}
                 {@render bar()}
             {:else if state.state !== 'known'}
@@ -519,6 +532,12 @@
         margin: 0;
         min-width: 0;
         overflow-wrap: break-word;
+    }
+
+    /* Until the settle, an answer longer than its reservation is cut at it. `hidden`, not `clip`: a button past the
+       cut still scrolls into view inside the row when focus reaches it. */
+    .held {
+        overflow: hidden;
     }
 
     .line {
