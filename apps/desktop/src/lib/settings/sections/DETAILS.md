@@ -55,8 +55,10 @@ sections compose).
   things Cmdr browses into; App bundles holds `.app`/`.bundle`/`.framework`, which are folders rather than files. The
   format list, the matcher behind each id, and the defaults live in
   `file-explorer/pane/opening/archive-enter-policy.ts`, pinned to these registry entries by the parity test there. Cards
-  gated via `anyVisible(shouldShow, ...)` over their own member ids. The Archives card ALSO holds a "Compression level"
-  row: a registry-backed `behavior.archiveCompressionLevel` slider (1–9, default 6) with "Faster"/"Smaller" `endLabels`,
+  gated via `anyVisible(shouldShow, ...)` over their own member ids. The Archives card ALSO holds an "Archive format"
+  row (`behavior.archiveCompressFormat`, a zip / 7z toggle, default zip: the format the Compress dialog starts on, which
+  its own format toggle writes back, `file-operations/transfer/DETAILS.md`), then a "Compression level" row: a
+  registry-backed `behavior.archiveCompressionLevel` slider (1–9, default 6) with "Faster"/"Smaller" `endLabels`,
   hand-rendered here like the rest. It's the SAME setting the Compress dialog's `CompressLevelControl.svelte` binds by
   id, and it governs every user-driven zip write; the effect on the archive is single-sourced in the backend mutation
   `DETAILS.md` (via `crates/cmdr-operations/DETAILS.md` § "Archive edits").
