@@ -245,7 +245,7 @@ describe('DownloadToastContent', () => {
     mount(DownloadToastContent, { target, props: makeProps() })
     await tick()
 
-    const root = target.querySelector('.toast-body')
+    const root = target.querySelector('[data-toast="download"]')
     if (!root) throw new Error('Toast body root not found')
     // No `tabindex` makes the div skipped by Tab; the two buttons inside take
     // the keyboard-activation path independently.

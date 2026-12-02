@@ -51,7 +51,7 @@
     }
 </script>
 
-<div>
+<div data-toast="wake-staged">
     <span class="title">
         <span class="glyph" aria-hidden="true"><Icon name="bot" size={15} /></span>
         {title}

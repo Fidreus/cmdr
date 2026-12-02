@@ -35,7 +35,7 @@
     }
 </script>
 
-<div class="toast-body">
+<div data-toast="operation-failure">
     <span class="title type-small-heading">{title}</span>
     {@render children?.()}
     <ToastActions>

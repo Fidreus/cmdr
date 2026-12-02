@@ -103,7 +103,7 @@ async function watchForStagedToast(page: TauriPage): Promise<void> {
   await page.evaluate(`(() => {
     window.__wakeToast = null
     const check = () => {
-      const body = document.querySelector('.toast-container .toast-body')
+      const body = document.querySelector('.toast-container [data-toast="wake-staged"]')
       if (body !== null && window.__wakeToast === null) window.__wakeToast = body.textContent || ''
     }
     check()
