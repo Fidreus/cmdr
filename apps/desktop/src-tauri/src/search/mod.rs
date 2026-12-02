@@ -12,6 +12,8 @@ mod bench;
 #[cfg(test)]
 mod bench_card;
 #[cfg(test)]
+mod bench_load;
+#[cfg(test)]
 mod diagnostics_tests;
 pub(crate) mod execute;
 pub mod history;

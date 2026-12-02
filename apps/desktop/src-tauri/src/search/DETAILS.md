@@ -143,13 +143,19 @@ The arena load is I/O-latency bound, not compute bound. `ERR-S76V3` (2026-09-19,
 ~200,000 serial 4 KiB `pread`s never builds enough queue depth to reach what the drive can do (~14-26 MB/s effective
 against a drive that does GB/s).
 
-So `load_search_index` splits `[MIN(id), MAX(id)]` into up to `MAX_LOAD_WORKERS` (8) rowid ranges, reads each on its own
-thread-local connection, and concatenates the segments in range order. Both bounds are O(1) on a rowid table. An index
-under `PARALLEL_LOAD_THRESHOLD` (50,000 rows) stays single-threaded, where splitting costs more than the scan.
+So `load_search_index` runs up to `MAX_LOAD_WORKERS` (8) workers, each on its own connection, which share out
+`CHUNKS_PER_WORKER` rowid chunks of `[MIN(id), MAX(id)]` as they free up, and concatenates the segments in chunk order.
+An index under `PARALLEL_LOAD_THRESHOLD` (50,000 rows) stays single-threaded, where splitting costs more than the scan.
 
-**Gotcha**: ranges are by id, not by row count, so a churned index (deletions never reuse rowids) gives uneven segments.
-That costs parallelism and nothing else, because the merge is ordered by range either way. The last range is deliberately
-open-ended, so a row written after `MAX(id)` was read still lands.
+**Gotcha: the bounds are two scalar subqueries** (`ID_BOUNDS_SQL`), ❌ never `SELECT MIN(id), MAX(id)`. SQLite's min/max
+shortcut takes only a single-aggregate query, so the pair scanned all of `idx_inode`: 5–6 s of every cold 8 M-row load
+(`the_id_bounds_never_scan_the_table`).
+
+**Gotcha: chunks, not one range a worker.** Chunks are by id, and a churned index (deletions never reuse rowids) is
+lumpy: on David's 8 M-row boot index the first of eight equal id spans held 56% of the rows, so its one worker WAS the
+load. Many chunks a worker, handed out from a shared counter, spread a dense stretch over every worker; the merge is
+ordered by chunk start either way. The last chunk is deliberately open-ended, so a row written after `MAX(id)` was read
+still lands. Numbers: `docs/notes/search-cold-load-2026-12-02.md`.
 
 ⚠️ **The merge is the load's memory peak.** The destination is reserved at full size while the segments still hold the
 same bytes, so a ~320 MB arena transiently costs ~640 MB, falling as each segment drops. (It also reserves 1/128 of the
@@ -164,6 +170,36 @@ which cold is seconds of I/O spent solely to size a `Vec`. The aggregator has al
 `dir_stats` for the scan root, so `get_dir_stats_by_id(ROOT_ID)` answers in one indexed row read. `COUNT(*)` stays as the
 fallback for an index whose root rollup hasn't been written yet (a first scan still running). Either way the estimate
 only sizes an allocation, so a wrong one costs a realloc, never a wrong answer.
+
+### One moment, eight readers
+
+The indexer keeps writing while an arena loads, so ranges read a few milliseconds apart would each see a different
+moment. A file deleted and created again in that gap (it comes back under a fresh, higher id) then sat in an early range
+under its old id and in the last range under its new one: the arena held it twice, or, with the starts the other way
+round, not at all. The double is harmless since the engine folds it (ERR-XVTB2); the missing file was a search silently
+leaving out a file that exists.
+
+So `start_readers` opens one owned connection per range (`ReadPool::open_connection`, since the thread-local cache can't
+hold eight open read transactions across rayon tasks that may share a thread), then starts a read transaction on each
+(`BEGIN` plus one read, which is what pins a WAL snapshot), and proves no commit landed in between: a probe
+connection's `PRAGMA data_version` moves exactly when another connection commits, so the same value before and after
+the starts means all of them read one moment. A commit in the window rolls the starts back and tries again, up to
+`MAX_READER_TRIES`; one try is microseconds, so a retry is rare even at the ~5.7 commits/s of an idle boot disk.
+Pinned by `a_file_recreated_while_the_readers_start_lands_exactly_once`.
+
+**Decision: a `data_version` proof, not SQLite's snapshot handle or a writer hold.** `sqlite3_snapshot_open` needs
+SQLite built with `SQLITE_ENABLE_SNAPSHOT`, which `libsqlite3-sys`'s bundled build leaves off (a repo-wide
+`LIBSQLITE3_FLAGS` plus raw FFI to get it). Holding the writer needs a new `Index` call per volume, and a non-root
+arena's pool doesn't go through the index at all. The probe needs neither and pauses nothing. The bounds query stays
+outside the moment on purpose: ids only climb, so a row created after it lands in the open-ended last range.
+
+### Where a load's time goes
+
+Every load logs its phases on its own `Search index loaded` line (`LoadTimings`): the bounds query, the readers' start
+(and how many tries), the chunk count, each worker's rows and wall time, and the merge. On a 1.33 GB, 8 M-row clone of
+David's boot index a load is ~2.2 s cold and ~0.5 s warm, nearly all of it the chunk reads (was 8–9 s and 1.7 s). The
+measurements, and why `mmap_size`, a bigger page size, and a longer idle drop stayed out:
+`docs/notes/search-cold-load-2026-12-02.md`. Re-measure with `bench_load.rs`.
 
 ### Finding a row by id
 
