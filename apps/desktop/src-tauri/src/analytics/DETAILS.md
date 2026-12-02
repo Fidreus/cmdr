@@ -99,7 +99,7 @@ the app being open, never the person at the keyboard (same caveat as the session
 ## Heartbeat payload
 
 `HeartbeatPayload` (camelCase on the wire, `Option::None` → `null`) matches the Worker's validator. Contract:
-`docs/specs/network-chatter-plan.md` § Wire contract; `payload_field_names_match_the_wire_contract` pins the names.
+`apps/api-server/src/telemetry/DETAILS.md` § Heartbeat; `payload_field_names_match_the_wire_contract` pins the names.
 
 - `analId` (required): `anal_` + lowercase hyphenated v4 UUID, `^anal_[0-9a-f-]{36}$`.
 - `appVersion` (required): semver from `CARGO_PKG_VERSION`.

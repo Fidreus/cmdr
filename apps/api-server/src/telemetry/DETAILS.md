@@ -38,7 +38,7 @@ Error report: POST /error-report → rate-limit by IP (ERROR_REPORT_LIMITER, 429
 
 Error report amendment: POST /error-report/:id/amend → rate-limit by IP (ERROR_REPORT_AMEND_LIMITER, 429 if over) → validate :id shape (400) → read the JSON body under 512 KB (400/413) → validate amendKey + note/email, at least one of the two (400) → read report:{id} from KV (404 if gone) → SHA-256 the presented key, constantTimeEqual against amendKeyHash (401) → read-modify-write the {bundle}.amend.json sidecar in R2 → in waitUntil: an amendment email on the shared DAILY_ERROR_REPORT_EMAIL_CAP allowance → 200 {id, amendments}
 
-Heartbeat: POST /heartbeat → rate-limit by IP (HEARTBEAT_LIMITER, 429 if over) → read the body under 256 KB (400) → validate the beat (required fields + analId/version shape + config-size cap + uptimeSeconds + events is an array; 400) → keep the first 500 events, drop malformed ones (counted, logged) → AWAITED: ONE D1 batch writing the heartbeat row + the events (failure → soft 502), no IP stored → in waitUntil: forward the events to PostHog (skipped without POSTHOG_PROJECT_KEY; failure logged, never surfaced) → 204
+Heartbeat: POST /heartbeat → rate-limit by IP (HEARTBEAT_LIMITER, 429 if over) → read the body under 256 KB (400) → validate the beat (required fields + analId/version shape + config-size cap + uptimeSeconds + events is an array; 400) → keep the first 500 events, drop malformed ones (counted, logged) → AWAITED: ONE D1 batch writing the heartbeat row + the events (failure → soft 502), no IP stored → 204 (D1 is the only destination: nothing is forwarded to a third party)
 
 Feedback: POST /feedback → rate-limit by IP (FEEDBACK_LIMITER, 429 if over) → validate shape (required feedback text ≤ 100k code points + appVersion/osVersion, optional email/buildMode/errorReportId) → AWAITED D1 write to `feedback` (failure → soft 502 so the app offers a retry) → 204 → the 3-hourly cron files its card and mails it in the report digest (`../../DETAILS.md` § Cron handler)
 
@@ -114,8 +114,10 @@ columns are cut at a byte budget, so `parseOsFrames` keeps every frame that arri
 D1 tables `heartbeat` and `analytics_event`. The desktop app beats at most once every three hours (throttled and
 persisted client-side; clients older than that beat at launch and hourly), and each beat carries the feature events the
 app spooled since its last successful one. Identity is the random `anal_<uuid>` analytics id (regex
-`^anal_[0-9a-f-]{36}$`); the IP keys the rate limiter and is never stored. The wire contract is
-`docs/specs/network-chatter-plan.md` § Wire contract.
+`^anal_[0-9a-f-]{36}$`); the IP keys the rate limiter and is never stored. **This section is the wire contract of
+`POST /heartbeat`**, the one the app's `HeartbeatPayload` matches (`apps/desktop/src-tauri/src/analytics/DETAILS.md` §
+Heartbeat payload is the client's side). Every field past the required four is optional, so an old client (hourly, no
+events, no uptime) keeps working for as long as one exists.
 
 **The beat.** Required: `analId`, `appVersion` (semver), `osVersion`, `arch`. Optional: `os` (§ The OS field),
 `buildMode`, `config` (an arbitrary object stored verbatim as `config_json`), `uptimeSeconds`, `events`, and
