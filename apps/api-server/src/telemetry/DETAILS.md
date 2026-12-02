@@ -96,8 +96,18 @@ application code. Frames belonging to the panic machinery are skipped first (`cr
 the skip list every panic grouped under `cmdr_lib::crash_reporter::install_panic_hook::{{closure}}` (the hook is itself
 app code and always the first `cmdr` frame), which collapsed 15 of 17 real reports into one bucket and made the nightly
 email useless. Non-app frames are never the key even when they are the immediate cause, since
-`tokio::task::spawn::spawn` or `core::str::slice_error_fail` would group unrelated bugs by a shared library call; a
-backtrace with no app frame stays `'unknown'`.
+`tokio::task::spawn::spawn` or `core::str::slice_error_fail` would group unrelated bugs by a shared library call.
+
+A native crash's `backtraceFrames` are raw addresses with no `cmdr::` in them, so every signal crash used to read
+`unknown` (CRASH-XVVCA, CRASH-VWZHC). With no app frame in the backtrace, the key falls back to the first `osFrames`
+frame in our own image, same skip list: `Cmdr+0x…` (the client's own fault record), `cmdr.exe+0x…` (Windows), or
+`Cmdr <symbol> + <n>` (a macOS `.ips`). An offset is stable per build, so it groups. Neither list naming our code stays
+`'unknown'`.
+
+**The crash card's raw stack** (`report-cards.ts::buildCrashIssue`): when a row has no `os_frames` and no panic message,
+the card shows the stored `backtrace` addresses with the `atos` line that resolves our frames against that release's
+binary. Before, those rows' cards showed only the image base and triage concluded there were no frames at all. The
+columns are cut at a byte budget, so `parseOsFrames` keeps every frame that arrived whole from a partial array.
 
 ## Heartbeat
 

@@ -524,6 +524,29 @@ describe('top_function derivation', () => {
   it('falls back to unknown when the panic machinery is all there is', async () => {
     expect(await topFunctionFor(panicPrelude)).toBe('unknown')
   })
+
+  async function topFunctionForSignal(osFrames: string[]): Promise<unknown> {
+    const { db, bindMock } = createMockD1()
+    const bindings = createBindings({ TELEMETRY_DB: db })
+    await postCrashReport(
+      { ...validCrashReport, backtraceFrames: ['0x00000001085630b3', '0x00007fff72e4a5fd'], osFrames },
+      bindings,
+    )
+    return bindMock.mock.calls[0][5]
+  }
+
+  // A signal crash's backtrace is raw addresses, so every one used to read `unknown` (CRASH-XVVCA).
+  it('names a signal crash by its first frame in our own image', async () => {
+    expect(await topFunctionForSignal(['0x00007fff71aa1f00', 'Cmdr+0x579f4da', 'Cmdr+0x1c3c'])).toBe('Cmdr+0x579f4da')
+    expect(await topFunctionForSignal(['ntdll.dll+0x5000', 'cmdr.exe+0x1a2b'])).toBe('cmdr.exe+0x1a2b')
+    expect(
+      await topFunctionForSignal(['AppKit -[NSView frame] + 12', 'Cmdr cmdr_lib::run + 8238', 'Cmdr main + 44']),
+    ).toBe('Cmdr cmdr_lib::run + 8238')
+  })
+
+  it('keeps a signal crash with none of our frames at unknown', async () => {
+    expect(await topFunctionForSignal(['0x00007fff71aa1f00', 'AppKit -[NSView frame] + 12'])).toBe('unknown')
+  })
 })
 
 /**

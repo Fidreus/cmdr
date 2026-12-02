@@ -138,6 +138,9 @@ const panicMachineryMarkers = [
 /** App-code frames: the `cmdr` binary crate and the `cmdr_lib` library crate. */
 const appFramePattern = /\bcmdr(_lib)?::/
 
+/** An OS-named frame in our own executable: `Cmdr+0x1a2b`, `cmdr.exe+0x1a2b`, `Cmdr main + 44`. */
+const ownImageFramePattern = /^cmdr(\.exe)?(\+0x|\s)/i
+
 function isPanicMachinery(frame: string): boolean {
   return panicMachineryMarkers.some((marker) => frame.includes(marker))
 }
@@ -149,12 +152,21 @@ function isPanicMachinery(frame: string): boolean {
  * group unrelated bugs by their shared library call. A backtrace with no app frame at all
  * stays `'unknown'` rather than grouping under some library internals.
  */
-function extractTopFunction(frames: string[] | undefined): string {
-  if (!frames || !Array.isArray(frames)) return 'unknown'
-  for (const frame of frames) {
-    if (typeof frame !== 'string') continue
+function extractTopFunction(frames: string[] | undefined, osFrames: string[]): string {
+  if (frames && Array.isArray(frames)) {
+    for (const frame of frames) {
+      if (typeof frame !== 'string') continue
+      if (isPanicMachinery(frame)) continue
+      if (appFramePattern.test(frame)) return frame
+    }
+  }
+  // A native crash's `backtraceFrames` are raw addresses, so the key comes from the OS-named stack:
+  // its first frame in our own image (`Cmdr+0x…` from the client's own record, `cmdr.exe+0x…` on
+  // Windows, `Cmdr <symbol> + <n>` from a macOS `.ips`). An offset is stable per build, which is
+  // what grouping needs.
+  for (const frame of osFrames) {
     if (isPanicMachinery(frame)) continue
-    if (appFramePattern.test(frame)) return frame
+    if (ownImageFramePattern.test(frame)) return frame
   }
   return 'unknown'
 }
@@ -261,11 +273,11 @@ telemetry.post('/crash-report', async (c) => {
   }
   const report = rawReport as CrashReport
 
-  const topFunction = extractTopFunction(report.backtraceFrames)
-  const backtraceTruncated = JSON.stringify(report.backtraceFrames ?? []).slice(0, maxBacktraceBytes)
   // NULL rather than `'[]'` when macOS wrote no report for this crash, so "we have the OS stack"
   // and "the OS stack was empty" stay distinguishable in the column.
   const osFrames = Array.isArray(report.osFrames) ? report.osFrames.filter((f) => typeof f === 'string') : []
+  const topFunction = extractTopFunction(report.backtraceFrames, osFrames)
+  const backtraceTruncated = JSON.stringify(report.backtraceFrames ?? []).slice(0, maxBacktraceBytes)
   const osFramesTruncated = osFrames.length > 0 ? JSON.stringify(osFrames).slice(0, maxBacktraceBytes) : null
 
   const dbWrite = writeCrashReportToD1(c.env.TELEMETRY_DB, report, {

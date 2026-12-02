@@ -694,8 +694,9 @@ The stamp travels with the comment, so one mechanism serves every promise: an er
 crash's reply-to carry 90 days, a feedback reply-to carries two years. ❗ Each counts from when the person SENT it
 (`expiryAfter(created_at, days)`), never from when the cron filed the card, which can be days later. Feedback's MESSAGE
 is the exception that proves the split, and it lives in the issue body, because the policy keeps feedback text so it can
-be acted on; only the address expires. A crash's technical facts (panic message, macOS exception, top frames) also go in
-the body: the client redacts them and the policy keeps them indefinitely.
+be acted on; only the address expires. A crash's technical facts (panic message, macOS exception, top frames, or the raw
+stack when no OS-named frames came: `src/telemetry/DETAILS.md` § Crash reports) also go in the body: the client redacts
+them and the policy keeps them indefinitely.
 
 **Feedback with logs is ONE card.** A feedback row's `error_report_id` names the logs the sender included, which the app
 uploads as an ordinary error report right after the feedback (`src/telemetry/DETAILS.md` § In-app feedback).
