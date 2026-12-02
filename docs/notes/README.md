@@ -73,16 +73,8 @@ Some notes here are load-bearing rather than historical. Those are grouped below
 
 **Runbooks for a one-off operation**, deleted once it's done:
 
-- `eu-data-moves-2026-11.md`: keeping Cmdr's data in the EU (#805): what's live, the email, R2, and D1 cutovers with
-  their rollbacks, the local-only copy tool, and the public passages that changed. The bindings already point at the EU
-  resources; it goes (with `apps/api-server/scripts/eu-move/`) once the old US D1 and R2 resources are confirmed gone.
-
 **Load-bearing for a decision that hasn't been made yet:**
 
-- `ipc-dead-code-audit.md`: every frontend wrapper and Tauri command nothing called, as of 2026-10-03, with why. **Three
-  are missing features, not leftovers** (no way to remove a saved AI key, MCP's "focus settings" does nothing, and
-  indexing stops for memory without telling anyone), and three more are product calls. Read it before deleting an unused
-  IPC entry point: some of them are the only trace of a feature that lost its UI.
 - `self-move-to-applications-2026-08-25.md` — whether Cmdr could move itself to Applications instead of only telling the
   user to, measured on macOS 26.5.2 rather than reasoned. **The FDA worry is answered: nothing in TCC records a path**,
   so a moved bundle keeps its grant, and the note carries the four measurements plus the one 30-second check that closes
