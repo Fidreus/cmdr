@@ -11,7 +11,9 @@
  *   the default-app open says and refuses is `default-app-open.test.ts`'s),
  * - every search-results row leaves the snapshot volume first, and an
  *   unresolvable path navigates nowhere,
- * - going up remembers the folder we came from so it lands selected.
+ * - going up remembers the folder we came from so it lands selected,
+ * - a later part of a multi-volume RAR opens its set from the first part when
+ *   the folder holds it, and otherwise opens as a plain file.
  */
 import { describe, it, expect, vi, beforeEach, type Mock } from 'vitest'
 import { toCanonical, type CanonicalPath } from '#lib/path/canonical.js'
@@ -58,9 +60,11 @@ vi.mock('./archive-enter-policy', () => ({
   resolveEnterPolicy: policy.resolveEnterPolicy,
   enterBehaviorFromSettings: policy.enterBehaviorFromSettings,
 }))
-vi.mock('../volume/archive-paths', () => ({
+vi.mock('../volume/archive-paths', async (importActual) => ({
   pathInsideArchive: policy.pathInsideArchive,
   pathCrossesArchiveBoundary: policy.pathCrossesArchiveBoundary,
+  // The real name rule: which rows are worth asking the backend about.
+  isArchiveContinuationName: (await importActual<typeof import('../volume/archive-paths')>()).isArchiveContinuationName,
 }))
 vi.mock('#lib/file-viewer/open-viewer.js', () => ({ openFileViewer: viewer.openFileViewer }))
 vi.mock('../../navigation/navigate-and-select', () => ({ resolveLocationOrToast: navigate.resolveLocationOrToast }))
@@ -90,6 +94,7 @@ describe('createEntryActivation', () => {
     loadDirectory: Mock
     openEnterMenu: Mock
     onGoToLocation: Mock
+    findArchiveSetFirstPart: Mock<(name: string) => Promise<FileEntry | null>>
   }
   let paneState: { currentPath: string; isSearchResultsView: boolean }
 
@@ -109,6 +114,7 @@ describe('createEntryActivation', () => {
       loadDirectory: vi.fn().mockResolvedValue(undefined),
       openEnterMenu: vi.fn(),
       onGoToLocation: vi.fn(),
+      findArchiveSetFirstPart: vi.fn().mockResolvedValue(null),
     }
     deps = {
       getCurrentPath: () => paneState.currentPath,
@@ -119,7 +125,53 @@ describe('createEntryActivation', () => {
       loadDirectory: calls.loadDirectory,
       openEnterMenu: calls.openEnterMenu,
       onGoToLocation: calls.onGoToLocation,
+      findArchiveSetFirstPart: calls.findArchiveSetFirstPart,
     }
+  })
+
+  describe('a later part of a multi-volume RAR', () => {
+    const laterPart = entryOf({ name: 'movie.part2.rar', path: '/dir/movie.part2.rar' })
+    const firstPart = entryOf({ name: 'movie.part1.rar', path: '/dir/movie.part1.rar', isArchive: true })
+
+    it('opens the set from its first part, under the first part`s own Enter policy', async () => {
+      calls.findArchiveSetFirstPart.mockResolvedValue(firstPart)
+      policy.resolveEnterPolicy.mockImplementation((entry: FileEntry) => (entry.isArchive ? 'ask' : null))
+      await createEntryActivation(deps).handleNavigate(laterPart)
+      expect(calls.findArchiveSetFirstPart).toHaveBeenCalledWith('movie.part2.rar')
+      expect(calls.openEnterMenu).toHaveBeenCalledWith(firstPart)
+      expect(launcher.open).not.toHaveBeenCalled()
+    })
+
+    it('browses into the first part when its policy says browse', async () => {
+      calls.findArchiveSetFirstPart.mockResolvedValue(firstPart)
+      await createEntryActivation(deps).handleNavigate(entryOf({ name: 'backup.r00', path: '/dir/backup.r00' }))
+      expect(calls.loadDirectory).toHaveBeenCalledWith({ path: '/dir/movie.part1.rar', selectName: undefined })
+      expect(launcher.open).not.toHaveBeenCalled()
+    })
+
+    it('opens the part itself with the default app when its first part isn`t there', async () => {
+      await createEntryActivation(deps).handleNavigate(laterPart)
+      expect(launcher.open).toHaveBeenCalledWith('/dir/movie.part2.rar')
+    })
+
+    it('opens the part itself when the lookup throws (the listing went away)', async () => {
+      calls.findArchiveSetFirstPart.mockRejectedValue(new Error('listing gone'))
+      await createEntryActivation(deps).handleNavigate(laterPart)
+      expect(launcher.open).toHaveBeenCalledWith('/dir/movie.part2.rar')
+    })
+
+    it('asks nothing for an ordinary file', async () => {
+      await createEntryActivation(deps).handleNavigate(entryOf())
+      expect(calls.findArchiveSetFirstPart).not.toHaveBeenCalled()
+      expect(launcher.open).toHaveBeenCalledWith('/dir/a.txt')
+    })
+
+    it('asks nothing on a search-results pane, whose rows come from many folders', async () => {
+      paneState.isSearchResultsView = true
+      await createEntryActivation(deps).handleNavigate(laterPart)
+      expect(calls.findArchiveSetFirstPart).not.toHaveBeenCalled()
+      expect(launcher.open).toHaveBeenCalledWith('/dir/movie.part2.rar')
+    })
   })
 
   describe('the redirect entries the backend marks', () => {
@@ -280,6 +332,7 @@ describe('what a tool has to ask about', () => {
       loadDirectory: vi.fn().mockResolvedValue(undefined),
       openEnterMenu: vi.fn(),
       onGoToLocation: vi.fn(),
+      findArchiveSetFirstPart: vi.fn().mockResolvedValue(null),
     }
     return { deps, activation: createEntryActivation(deps) }
   }

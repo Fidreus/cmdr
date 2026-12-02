@@ -56,6 +56,7 @@ pub const COMMANDS: &[&str] = &[
     "find_first_fuzzy_match",
     "get_file_at",
     "get_file_beside",
+    "get_archive_set_first_part",
     "list_directory_end",
     "keep_listings_alive",
     "set_listing_include_hidden",
@@ -372,6 +373,12 @@ impl Demo {
             "get_file_beside" => {
                 let a: BesideArgs = parse(command, args)?;
                 answer(l.file_beside(&ListingId::new(a.listing_id), &a.name, a.side, a.include_hidden))
+            }
+            "get_archive_set_first_part" => {
+                let a: NameArgs = parse(command, args)?;
+                answer(l.with_rows(&ListingId::new(a.listing_id), a.include_hidden, |rows| {
+                    rows.archive_set_first_part(&a.name).cloned()
+                }))
             }
             "list_directory_end" => {
                 let a: IdArgs = parse(command, args)?;

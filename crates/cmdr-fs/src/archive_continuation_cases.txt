@@ -1,7 +1,9 @@
 # Which names are browsable archives, and which are a later part of a
 # multi-volume RAR set (not an archive, and dimmed in a listing).
 # One case per line: `<verdict>\t<name>`, verdict `browsable`, `continuation`
-# (a later part: not an archive, dimmed), or `plain` (neither).
+# (a later part: not an archive, dimmed), or `plain` (neither). A continuation
+# carries a third column, `\t<first part>`: the set's first part, which Enter
+# on the later part opens when the folder holds it (`archive_set_first_part_name`).
 # Read by `archive_format.rs`'s tests AND `archive-paths.test.ts`, so the Rust rule
 # and its TypeScript mirror can't drift.
 browsable	backup.rar
@@ -14,16 +16,19 @@ browsable	backup.part.rar
 browsable	backup.partx2.rar
 browsable	my.part2.notes.rar
 browsable	comic.cbr
-continuation	backup.part2.rar
-continuation	backup.part02.rar
-continuation	backup.part10.rar
-continuation	backup.part0010.rar
-continuation	BACKUP.PART3.RAR
-continuation	backup.part99999999999999999999.rar
-continuation	backup.r00
-continuation	backup.r01
-continuation	backup.r99
-continuation	BACKUP.R42
+continuation	backup.part2.rar	backup.part1.rar
+continuation	backup.part02.rar	backup.part01.rar
+continuation	backup.part10.rar	backup.part01.rar
+continuation	backup.part0010.rar	backup.part0001.rar
+continuation	BACKUP.PART3.RAR	BACKUP.PART1.RAR
+continuation	backup.part99999999999999999999.rar	backup.part00000000000000000001.rar
+continuation	backup.r00	backup.rar
+continuation	backup.r01	backup.rar
+continuation	backup.r99	backup.rar
+continuation	BACKUP.R42	BACKUP.RAR
+continuation	my.movie.part2.rar	my.movie.part1.rar
+continuation	Movie.Part2.Rar	Movie.Part1.Rar
+continuation	my.backup.R07	my.backup.RAR
 plain	.r00
 plain	backup.s00
 plain	firmware.s19

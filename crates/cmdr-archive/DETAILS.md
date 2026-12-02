@@ -318,10 +318,13 @@ An `ArchiveVolume` is never constructed here directly in production — it's min
   signature (a mislabeled file isn't routed). Extension-only feeds `FileEntry.is_archive` at listing time (no per-entry
   byte read — that's a round-trip-per-file on a remote backend); confirm runs once at navigation time.
 - **A later RAR part is no archive, by name.** `format_for_name("x.part2.rar")` is `None` (a guard before the suffix
-  table, so reshaping the table can't drop it), so its row isn't `is_archive`, Enter opens it as a plain file, and no
-  route ever mints a volume for it; only the set's first part (`x.part1.rar`, `x.part01.rar`, `x.rar`) browses. The
-  cases live in `crates/cmdr-fs/src/archive_continuation_cases.txt`, which the Rust test and the FE mirror's Vitest both
-  read. Comic suffixes route to their container: `.cbr` RAR, `.cb7` 7z, `.cbt` tar, `.cbz` zip (so writable).
+  table, so reshaping the table can't drop it), so its row isn't `is_archive` and no route ever mints a volume for it;
+  only the set's first part (`x.part1.rar`, `x.part01.rar`, `x.rar`) browses. Enter on a later part opens the set from
+  its first part when the pane's listing holds it (`archive_set_first_part_name` maps the name, `cmdr-listing`'s
+  `VisibleRows::archive_set_first_part` looks the row up, `entry-activation.ts` re-enters with it), else opens the part
+  as a plain file. The cases, first parts included, live in `crates/cmdr-fs/src/archive_continuation_cases.txt`, which
+  the Rust test and the FE mirror's Vitest both read. Comic suffixes route to their container: `.cbr` RAR, `.cb7` 7z,
+  `.cbt` tar, `.cbz` zip (so writable).
 - **Confirm is parent-aware, so `resolve` is `async`, and this crate owns both halves.** `confirm_archive_boundary` is
   `std::fs`-only, so it can confirm only a LOCAL parent. For a REMOTE parent (direct SMB / MTP, a restic snapshot), the
   `.zip` isn't reachable through the local filesystem, so `confirm_remote_archive_boundary`

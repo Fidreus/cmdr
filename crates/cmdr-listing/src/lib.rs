@@ -284,6 +284,8 @@ mod caching_update_test;
 // Name order itself, split from `sorting_test` because it reads each test's
 // own fixed language.
 #[cfg(test)]
+mod archive_set_first_part_test;
+#[cfg(test)]
 mod collation_test;
 #[cfg(test)]
 mod compare_test;

@@ -27,8 +27,8 @@ design came from `docs/specs/rar-read-plan.md`, since wiped).
   reach the name-only `is_sequential`. The cost, as for every 7z: members land in archive order with no per-file retry
   (`crates/cmdr-operations/src/transfer/DETAILS.md` § "Scope: streaming writes only").
 - **A later part is no archive by name** (`../../../DETAILS.md` § "Routing and lifecycle"). A set whose first part a
-  user renamed to look like a later one isn't browsable; accepted. Enter on a dimmed later part opens it as a plain
-  file, like Total Commander (opening the set instead: #1592).
+  user renamed to look like a later one isn't browsable; accepted. Enter on a dimmed later part opens the set from its
+  first part when the folder holds it, else the part as a plain file.
 - **A missing later part fails the whole listing** (`MissingVolume`), never a partial one: a file's header sits in the
   part where the file starts, so a partial list would silently omit files.
 - **Out of scope**: SFX `.exe` archives (routing would need a magic scan of every `.exe`, the signature up to ~1 MB in;

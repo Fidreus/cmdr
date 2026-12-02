@@ -154,7 +154,8 @@ It also dims a later part of a multi-volume archive (a FILE named `x.part2.rar` 
 show-hidden setting, under the same three exclusions: only the set's first part opens it, so the rest step back like
 Total Commander shows them. ❌ Not `.s00` and beyond (`.s19` is a firmware file). The row's accessible name says why, as
 the parenthesized aside "(part of a multi-part archive)" (`file-row-a11y.ts`). Name-only: a lone `notes.part2.rar` that
-belongs to no set dims too, accepted.
+belongs to no set dims too, accepted. Enter on one opens the set from its first part when the folder holds it
+(`pane/entry-activation.ts`).
 
 The one answer drives two treatments, which is why the predicate is named for the ROW rather than the name: the name
 (and Ext) cell renders in the quiet `--color-text-quiet` tone (`app.css`), and `FileIcon.svelte`'s whole glyph stack

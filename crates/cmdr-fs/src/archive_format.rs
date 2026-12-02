@@ -322,6 +322,35 @@ pub fn is_archive_continuation_name(name: &str) -> bool {
     names_a_later_rar_part(&lower) || names_an_old_style_rar_part(&lower)
 }
 
+/// The name of the FIRST part of the multi-volume RAR set `name` is a later part
+/// of ([`is_archive_continuation_name`]), or `None` when it's no later part:
+/// `<stem>.partN.rar` → `<stem>.part1.rar` with N's zero padding kept
+/// (`.part07.rar` → `.part01.rar`), and `<stem>.rNN` → `<stem>.rar`. Spelled in
+/// the part's own case (`BACKUP.R00` → `BACKUP.RAR`), since a set's parts share
+/// one spelling. Name-only: whether that part is THERE is the caller's lookup.
+pub fn archive_set_first_part_name(name: &str) -> Option<String> {
+    let lower = name.to_ascii_lowercase();
+    // ASCII lowercasing keeps every byte offset, so offsets into `lower` slice `name`.
+    if names_a_later_rar_part(&lower) {
+        let digits_start = lower.rfind(".part")? + ".part".len();
+        let digits_end = lower.len() - ".rar".len();
+        let width = digits_end - digits_start;
+        return Some(format!(
+            "{}{:0>width$}{}",
+            &name[..digits_start],
+            1,
+            &name[digits_end..]
+        ));
+    }
+    if names_an_old_style_rar_part(&lower) {
+        let dot = lower.rfind('.')?;
+        let r = &name[dot + 1..dot + 2];
+        let rest = if r == "R" { "AR" } else { "ar" };
+        return Some(format!("{}{r}{rest}", &name[..=dot]));
+    }
+    None
+}
+
 /// Whether a lowercased `name` is `<stem>.rNN` (two digits).
 fn names_an_old_style_rar_part(lower: &str) -> bool {
     match lower.rsplit_once('.') {

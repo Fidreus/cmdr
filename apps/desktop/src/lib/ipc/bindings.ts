@@ -507,6 +507,190 @@ export const commands = {
       ListingLookupError
     >(__TAURI_INVOKE('get_file_beside', { listingId, name, side, includeHidden })),
   /**
+   *  The first part of the multi-volume RAR set the row named `name` is a later
+   *  part of (`movie.part2.rar` → `movie.part1.rar`, `backup.r00` → `backup.rar`),
+   *  when this listing shows it, else `None`: what Enter on a dimmed later part
+   *  opens instead of handing it to the default app. The naming rule and the
+   *  lookup are the backend's (`cmdr_listing::VisibleRows::archive_set_first_part`); the
+   *  frontend asks only for a name its `isArchiveContinuationName` mirror flags.
+   */
+  getArchiveSetFirstPart: (listingId: string, name: string, includeHidden: boolean) =>
+    typedError<
+      {
+        // The entry's own filename (the last path component).
+        name: string
+        // The entry's full path, in the namespace its volume reports.
+        path: string
+        // `true` for a directory (and for a symlink the backend resolved to one).
+        isDirectory: boolean
+        // `true` when the entry itself is a symlink.
+        isSymlink: boolean
+        /**
+         *  `true` when a pane that isn't showing hidden files should leave this entry
+         *  out.
+         *
+         *  [`FileEntry::new`] defaults this to [`is_hidden_by_name`] (a leading dot),
+         *  which is the whole answer for every backend except local POSIX.
+         *  `LocalPosixVolume` additionally ORs in `UF_HIDDEN` (`st_flags`, what
+         *  `chflags hidden` sets; macOS only, always `false` on Linux) and, at a
+         *  volume root only, membership in that root's `/.hidden` file (Finder's
+         *  legacy per-volume hide list, which is why `~/Library`, `/usr`, `/bin`,
+         *  `/private`, and `/Volumes` are invisible in Finder despite carrying no
+         *  dot). Both cost no extra I/O: the flag rides on the `stat`/`lstat` the
+         *  listing already does, and `/.hidden` is read at most once per
+         *  root-directory listing. The `com.apple.FinderInfo` `kIsInvisible` bit is
+         *  deliberately excluded: it needs a `getxattr` per entry, too costly to run
+         *  inline over a 100k-entry directory.
+         */
+        isHidden: boolean
+        /**
+         *  `true` when this entry is a file whose extension is a supported browsable
+         *  archive (zip today). Computed extension-only at listing time — no per-file
+         *  byte read, which would be a round-trip-per-file on a remote backend. It
+         *  drives the frontend's Enter fork (navigate INTO the archive); the actual
+         *  magic-byte confirmation happens once at navigation time in the routing
+         *  layer. A directory named `foo.zip` is NOT an archive (its `is_directory`
+         *  wins), so this is always `false` for directories.
+         */
+        isArchive: boolean
+        /**
+         *  `true` for a macOS package (`Safari.app`, `Foo.bundle`, …): a directory
+         *  Finder presents as one item. The listing sets it from the name
+         *  ([`crate::file_extension::is_listed_package`], no I/O); for a dotted folder
+         *  the list doesn't know, the app asks macOS once the row is visible and
+         *  patches it in ([`FileEntry::set_package`]). It decides the row's extension
+         *  (`file_extension::NameKind`), its `pkg:` icon, and its accessible kind. The
+         *  frontend names the row a "package" for screen readers from this, ❌ never
+         *  from the `pkg:` prefix of `icon_id`. Always `false` for a file or a symlink.
+         */
+        isPackage: boolean
+        // Logical size in bytes. `None` when the backend didn't stat it.
+        size: number | null
+        // Physical size on disk in bytes (st_blocks * 512 on Unix, same as size on other platforms)
+        physicalSize: number | null
+        /**
+         *  Inode number, when known. Populated by `LocalPosixVolume` from
+         *  `MetadataExt::ino()`; left `None` by MTP, SMB, and InMemory backends
+         *  because their protocols have no inode concept. Consumed by the
+         *  volume-aware delete / copy walkers to dedupe hardlinks the same way
+         *  the local-FS walker does (see `seen_inodes` in
+         *  `crates/cmdr-operations/src/scan.rs`). Non-local backends never produce
+         *  hardlinks, so `None` is the safe default — the dedup loop just treats
+         *  every entry as a unique inode.
+         */
+        inode: number | null
+        // Last-modified time, Unix seconds.
+        modifiedAt: number | null
+        /**
+         *  Creation time, Unix seconds. Filled only where the volume's
+         *  `Volume::supported_dates` claims it.
+         */
+        createdAt: number | null
+        /**
+         *  When the entry was added to its current folder, Unix seconds (macOS
+         *  APFS and HFS+ only). Filled only where the volume's
+         *  `Volume::supported_dates` claims it.
+         */
+        addedAt: number | null
+        // POSIX mode bits. `0` when the backend has no permission concept.
+        permissions: number
+        // Owning user name, resolved from the uid. Empty when unknown.
+        owner: string
+        // Owning group name, resolved from the gid. Empty when unknown.
+        group: string
+        // The icon key the frontend resolves to a real image. See [`get_icon_id`].
+        iconId: string
+        /**
+         *  macOS Finder tags (`com.apple.metadata:_kMDItemUserTags`). Empty in the
+         *  core listing; filled by the deferred, visible-range-first `enrich_tags`
+         *  pass (a `getxattr` per path, too costly to run inline over a 100k-dir).
+         *  Survives unrelated watcher re-stats via carry-forward (see `caching.rs`).
+         */
+        tags: TagRef[]
+        // Recursive size in bytes (from drive index, None if not indexed)
+        recursiveSize: number | null
+        // Recursive physical size on disk in bytes (from drive index, None if not indexed)
+        recursivePhysicalSize: number | null
+        // Recursive file count (from drive index, None if not indexed)
+        recursiveFileCount: number | null
+        // Recursive dir count (from drive index, None if not indexed)
+        recursiveDirCount: number | null
+        /**
+         *  True when the subtree contains symlinks (whose content is omitted from the
+         *  recursive size). Drives the "size omits symlinked content" hint in the UI.
+         *  `None` when the directory isn't indexed yet.
+         */
+        recursiveHasSymlinks: boolean | null
+        /**
+         *  Whether `recursive_size` is an exact total (`true`) or a lower bound
+         *  (`false`). Derived backend-side from the subtree's `min_subtree_epoch`
+         *  (`> 0` ⇒ fully covered ⇒ exact). The frontend never sees raw epochs: it
+         *  renders an exact size when `true`, a `≥` lower bound (or `—` when the
+         *  size is 0) when `false`. `None` when the directory isn't indexed yet. See
+         *  the "Honest sizes" model in `indexing/DETAILS.md`.
+         */
+        recursiveSizeComplete: boolean | null
+        /**
+         *  Whether the (exact) `recursive_size` was computed at an older volume epoch
+         *  than the current one, so it's accurate-but-stale (the subtree hasn't been
+         *  re-listed since a continuity break). Only meaningful when
+         *  `recursive_size_complete` is `true`; drives the muted "stale" treatment.
+         *  `None` when the directory isn't indexed yet.
+         */
+        recursiveSizeStale: boolean | null
+        /**
+         *  When set on a virtual entry, the frontend navigates to this path instead
+         *  of treating the entry as a normal directory listing. Currently set on
+         *  `worktrees/` and `submodules/` entries inside the git portal so they
+         *  open their working dir directly. The field lives on the base
+         *  `FileEntry` schema so every consumer (frontend list views, MCP
+         *  `cmdr://state`, drag-drop, copy preview, Brief/Full renderers) carries
+         *  it for free.
+         */
+        redirectToPath: string | null
+        /**
+         *  What a virtual git entry's Size cell states, as a fact rather than a
+         *  sentence: an ahead/behind pair, a count, a pinned commit. The frontend
+         *  words it from the message catalog (cell text plus the tooltip that
+         *  doubles as the aria-label), so it reads in the user's own language.
+         *  `size` keeps the within-category numeric sort key (ahead-count for
+         *  branches, files-changed for commits, item count for category roots);
+         *  cross-category Size sorting is meaningless, and that's an honest
+         *  tradeoff. `None` on every non-portal entry.
+         */
+        gitMeta: GitEntryMeta | null
+        /**
+         *  What a restic snapshot's folder row (a dated one, or `latest`) says about
+         *  its backup: the host it ran on, its tags, and the paths it saved. Facts
+         *  only; the frontend words them. `None` on every other entry.
+         */
+        resticMeta: ResticSnapshotMeta | null
+        /**
+         *  What a share row on a server's share list (`smb://<server>`) says about its
+         *  share: the server's description of it, shown as the server set it. `None` on
+         *  every other entry.
+         */
+        shareMeta: ShareMeta | null
+        /**
+         *  What a server's row on the Servers list (`smb://` on the `network` volume)
+         *  says about its server: protocol, address, status, account, and the row's own
+         *  id. Facts only; the frontend words them. `None` on every other entry.
+         */
+        serverMeta: ServerMeta | null
+        /**
+         *  `true` for a file whose bytes sit in a cold storage class and can't be
+         *  read until someone restores them: S3 Glacier Flexible Retrieval or Deep
+         *  Archive, from the listing's `StorageClass`. The pane shows it as
+         *  "archived" (the internals say "cold storage" because `is_archive`
+         *  already means a zip), and a read answers `VolumeError::ColdStorage`.
+         *  A restored object still lists as archived: the listing can't tell.
+         *  `false` on every other backend.
+         */
+        inColdStorage: boolean
+      } | null,
+      ListingLookupError
+    >(__TAURI_INVOKE('get_archive_set_first_part', { listingId, name, includeHidden })),
+  /**
    *  The full entries on the selected rows, only while they still name the
    *  committed backend rows: the delete dialog's input.
    */
@@ -3039,8 +3223,9 @@ export const commands = {
        *  offset. Attached at next-launch assembly from `~/Library/Logs/DiagnosticReports/`; see
        *  `os_crash_report.rs` for the allowlist and why it's an allowlist.
        *
-       *  `None` when no matching report was found, which is a normal outcome (see § macOS crash
-       *  reports in `DETAILS.md`), and on every platform but macOS.
+       *  When no report matched (normal, and always on macOS 10.15–11: see § macOS crash reports in
+       *  `DETAILS.md`), a signal crash fills it from the handler's own record instead (§ Our own
+       *  fault record); `None` for a panic with no report.
        */
       osException?: string | null
       /**
@@ -3050,7 +3235,8 @@ export const commands = {
        *  Distinct from [`Self::backtrace_frames`], which on the signal path holds the raw addresses
        *  our async-signal-safe handler could capture. These carry names, including for the system
        *  frames (WebKit, AppKit) where a native crash usually actually is and where our own symbols
-       *  would never have helped. Empty when no report matched.
+       *  would never have helped. With no report, a signal crash fills it from its own record: the
+       *  faulting pc, then the walk, our frames as `Cmdr+0x<offset>`.
        */
       osFrames?: string[]
     } | null>('check_pending_crash_report'),
@@ -9745,8 +9931,9 @@ export type CrashReport = {
    *  offset. Attached at next-launch assembly from `~/Library/Logs/DiagnosticReports/`; see
    *  `os_crash_report.rs` for the allowlist and why it's an allowlist.
    *
-   *  `None` when no matching report was found, which is a normal outcome (see § macOS crash
-   *  reports in `DETAILS.md`), and on every platform but macOS.
+   *  When no report matched (normal, and always on macOS 10.15–11: see § macOS crash reports in
+   *  `DETAILS.md`), a signal crash fills it from the handler's own record instead (§ Our own
+   *  fault record); `None` for a panic with no report.
    */
   osException?: string | null
   /**
@@ -9756,7 +9943,8 @@ export type CrashReport = {
    *  Distinct from [`Self::backtrace_frames`], which on the signal path holds the raw addresses
    *  our async-signal-safe handler could capture. These carry names, including for the system
    *  frames (WebKit, AppKit) where a native crash usually actually is and where our own symbols
-   *  would never have helped. Empty when no report matched.
+   *  would never have helped. With no report, a signal crash fills it from its own record: the
+   *  faulting pc, then the walk, our frames as `Cmdr+0x<offset>`.
    */
   osFrames?: string[]
 }
