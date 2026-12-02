@@ -115,6 +115,38 @@ func TestTypographyOptOut(t *testing.T) {
 	}
 }
 
+// A rule that sets no size is emphasis or a colour tweak (a `strong`, the active tab), not a
+// text style, so neither its weight nor its colour is flagged.
+func TestTypographyAllowsEmphasisWithoutASize(t *testing.T) {
+	svelte := `<style>
+    strong { font-weight: var(--font-weight-semibold); }
+    .tab.active { font-weight: var(--font-weight-medium); color: var(--color-text-primary); }
+</style>`
+	fs, _ := scanTypographyFile("x/Foo.svelte", svelte)
+	if len(fs) != 0 {
+		t.Fatalf("want no findings for size-less emphasis, got %v", typographyDecls(fs))
+	}
+}
+
+// `.type-small` keeps its parent's colour, so a 12px rule with no colour suggests it outright,
+// while `.type-small-note` is the 10px secondary note.
+func TestTypographySuggestsTheSmallStyles(t *testing.T) {
+	svelte := `<style>
+    .body { font-size: var(--font-size-sm); }
+    .note { font-size: var(--font-size-xs); color: var(--color-text-secondary); }
+</style>`
+	fs, _ := scanTypographyFile("x/Foo.svelte", svelte)
+	if len(fs) != 3 {
+		t.Fatalf("want 3 findings, got %v", typographyDecls(fs))
+	}
+	if fs[0].Suggestion != ".type-small" || fs[0].Assumptions != "if it inherits regular weight" {
+		t.Errorf("12px, no colour: got %q (%q), want .type-small with only the weight assumed", fs[0].Suggestion, fs[0].Assumptions)
+	}
+	if fs[1].Suggestion != ".type-small-note" {
+		t.Errorf("10px secondary: got %q, want .type-small-note", fs[1].Suggestion)
+	}
+}
+
 // A reason may name a class family with a `*` (".type-*"): the parser must not stop at it.
 // Regression anchor: the first parser read `[^*]*`, so such a comment silently excused nothing.
 func TestTypographyOptOutReasonMayContainAStar(t *testing.T) {
@@ -134,7 +166,7 @@ func TestTypographyScansGlobalAndNestedRules(t *testing.T) {
 	svelte := `<style>
     :global(.ni-input) { font-size: var(--font-size-sm); }
     .card {
-        & .title { font-weight: 600; }
+        & .title { font-size: var(--font-size-xs); }
     }
 </style>`
 	fs, _ := scanTypographyFile("x/Foo.svelte", svelte)
@@ -173,11 +205,18 @@ func TestTypographyNamedStylesMatchUtilitiesCSS(t *testing.T) {
 		for _, want := range []string{
 			"var(--font-size-" + triple.size + ")",
 			"var(--font-weight-" + triple.weight + ")",
-			"var(--color-text-" + triple.color + ")",
 		} {
 			if !strings.Contains(body, want) {
 				t.Errorf("%s: app-utilities.css doesn't set %s", class, want)
 			}
+		}
+		// The `inherit` style keeps its parent's colour, so it must set none.
+		if triple.color == "inherit" {
+			if strings.Contains(body, "color:") {
+				t.Errorf("%s keeps its parent's colour, but app-utilities.css sets one", class)
+			}
+		} else if want := "var(--color-text-" + triple.color + ")"; !strings.Contains(body, want) {
+			t.Errorf("%s: app-utilities.css doesn't set %s", class, want)
 		}
 	}
 }

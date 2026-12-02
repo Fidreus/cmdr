@@ -67,6 +67,13 @@
   color: var(--color-text-secondary);
 }
 
+/* Body one step smaller: toast and card bodies, dense rows. The one style that keeps
+   its parent's colour, because it sits under primary, secondary, and button text alike. */
+.type-small {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-regular);
+}
+
 /* Quieter supporting text than a caption. */
 .type-hint {
   font-size: var(--font-size-sm);
@@ -93,6 +100,13 @@
   font-size: var(--font-size-xs);
   font-weight: var(--font-weight-regular);
   color: var(--color-text-tertiary);
+}
+
+/* Small secondary notes: tool lines and previews in the Ask Cmdr rail, toast detail lines. */
+.type-small-note {
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-regular);
+  color: var(--color-text-secondary);
 }
 
 /* A list's group name (the command palette's groups). */

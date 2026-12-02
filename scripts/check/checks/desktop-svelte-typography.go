@@ -22,8 +22,11 @@ const AllowTypographyComment = "/* allowed-typography:"
 var typographyDirectiveRE = regexp.MustCompile(`/\*\s*allowed-typography:\s*((?:[^*]|\*[^/])*?)\s*\*/`)
 
 // typographyNamedStyles mirrors the `.type-*` classes in
-// `apps/desktop/src/app-utilities.css`: (size, weight, colour) → class.
+// `apps/desktop/src/app-utilities.css`: (size, weight, colour) → class. The colour
+// `inherit` marks the one style that sets none and keeps its parent's (`.type-small`).
 var typographyNamedStyles = map[typographyTriple]string{
+	{"sm", "regular", "inherit"}:   ".type-small",
+	{"xs", "regular", "secondary"}: ".type-small-note",
 	{"md", "regular", "secondary"}: ".type-description",
 	{"md", "medium", "primary"}:    ".type-field-label",
 	{"md", "semibold", "primary"}:  ".type-panel-title",
@@ -56,8 +59,9 @@ type typographyFinding struct {
 // inherit the surface's body text instead. Global `app*.css` files are where
 // the styles live, so they're never scanned.
 //
-// Exempt: `inherit` and `0` values, and a colour token alone in a rule that
-// sets no size or weight (a colour tweak isn't a text style). `:global(...)`
+// Exempt: `inherit` and `0` values, and every rule that sets no size: a weight
+// or colour on its own is emphasis (a `strong`, the active tab) or a colour
+// tweak, not a text style. `:global(...)`
 // rules are scanned like any other: they style markup the component owns
 // (Ark parts), so the same choice applies.
 func RunTypography(ctx *CheckContext) (CheckResult, error) {
@@ -171,8 +175,8 @@ func scanTypographyFile(relPath, content string) ([]typographyFinding, []orphanD
 				colorDecls = append(colorDecls, d)
 			}
 		}
-		if len(sizeDecls) == 0 && len(weightDecls) == 0 {
-			continue // a colour-only rule isn't a text style
+		if len(sizeDecls) == 0 {
+			continue // size-less emphasis or a colour tweak isn't a text style
 		}
 		suggestion, assumptions := typographySuggest(sizeDecls, weightDecls, colorDecls)
 		flagged := append(append(append([]styleDecl{}, sizeDecls...), weightDecls...), colorDecls...)
@@ -261,8 +265,9 @@ func typographyColorName(v string) string {
 
 // typographySuggest names the `.type-*` class whose (size, weight, colour)
 // matches the rule. The size must be explicit; a missing weight is taken as
-// inherited regular and a missing colour as inherited primary (the surface
-// default), and the second return says which were assumed. A rule that sets
+// inherited regular. A missing colour first matches the style that keeps its
+// parent's colour (`.type-small`), else is taken as inherited primary (the
+// surface default); the second return says which were assumed. A rule that sets
 // one property twice (a media query override, say) gets no suggestion.
 func typographySuggest(sizes, weights, colors []styleDecl) (string, string) {
 	if len(sizes) != 1 || len(weights) > 1 || len(colors) > 1 || sizes[0].Prop != "font-size" {
@@ -277,6 +282,8 @@ func typographySuggest(sizes, weights, colors []styleDecl) (string, string) {
 	}
 	if len(colors) == 1 {
 		t.color = typographyColorName(colors[0].Value)
+	} else if keeps := (typographyTriple{t.size, t.weight, "inherit"}); typographyNamedStyles[keeps] != "" {
+		t = keeps
 	} else {
 		assumed = append(assumed, "primary colour")
 	}
