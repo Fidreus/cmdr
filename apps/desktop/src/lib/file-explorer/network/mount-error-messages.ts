@@ -17,6 +17,7 @@
  */
 import type { MountError } from '#lib/ipc/bindings.js'
 import { getMessage } from '#lib/intl/messages.svelte.js'
+import { joinSentences } from '#lib/intl/sentence-join.js'
 import type { MessageKey } from '#lib/intl/keys.gen.js'
 
 /**
@@ -48,7 +49,7 @@ const MOUNT_MESSAGE: {
     // ❗ Decided by the share's NAME, ❌ never the server's message: a trailing `$` is a
     // Windows admin share (`C$`, `ADMIN$`), which Windows refuses local accounts by default.
     return isAdminShareName(e.share)
-      ? `${refused} ${raw('errors.mount.adminShareBlocked', { share: e.share })}`
+      ? joinSentences([refused, raw('errors.mount.adminShareBlocked', { share: e.share })])
       : refused
   },
   cancelled: (e) => raw('errors.mount.cancelled', { share: e.share }),
