@@ -95,7 +95,7 @@
             getCloudProvider(cloudProviderId)?.defaultModel ??
             '').trim(),
     )
-    const providerName = $derived(askCmdrProviderName(provider, cloudProviderId))
+    const providerName = $derived(askCmdrProviderName(provider, cloudProviderId, cloudProviderConfigs))
 
     // Whether a provider is set up, from the same backend answer the rail reads. Not known yet
     // counts as ready (`providerGap`), so the picker doesn't flash disabled on every open.

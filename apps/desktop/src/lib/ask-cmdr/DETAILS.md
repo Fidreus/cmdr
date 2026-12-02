@@ -467,8 +467,9 @@ The resolution: a gap is reported to somebody who opted IN and hit a wall, and t
 - `providerRefusing` — every gate is open, but the provider settled-refused the last few wakes in a row (a key, quota,
   or model problem; the threshold and what clears it: `src-tauri/src/agent/wake/DETAILS.md` § Three), so the loop is
   checking in less often. Same glyph and tint, and the same AI > Provider click as `needsApiKey`, with its own sentence
-  naming the provider (`askCmdrProviderName`, shared with the Ask Cmdr settings section). It ranks below every gap: a
-  missing key names the truer fix. The backend's `providerRefusing` flag rides `agent-wake-status`.
+  naming the provider (`askCmdrProviderName`, shared with the Ask Cmdr settings section: a preset's brand, a custom
+  endpoint's base URL host, else the provider option's label). It ranks below every gap: a missing key names the truer
+  fix. The backend's `providerRefusing` flag rides `agent-wake-status`.
 
 Every state renders as a bare tinted glyph with no chip around it. The corner overlays the titlebar, where a bordered
 box on a lone icon reads as a blob; the hourglass beside it presents itself the same way. The `thinking` state is two
