@@ -150,10 +150,21 @@ The volume redials through the whole `mount` (§ "The volume").
   anyway, with no groups and the DNS host name (`GetComputerNameExW`) as the machine name; a place that needs another
   identity sets its own uid and gid.
 
-- **The split**: the longest listed export the typed path is at or under; a listing with none that fits is
-  `ExportNotFound`. Only when `EXPORT` is refused does `MNT` walk ever-shorter prefixes, and a refusal on the walk moves
-  on, deciding the answer only when no prefix mounts. Why: knfsd mounts a SUBFOLDER of an export, and answers
-  `MNT3ERR_ACCES` for a path it doesn't export (verified against the fixture, 2026-10-20).
+- **The split**: the longest listed export the typed path is at or under. Only when `EXPORT` is refused does `MNT` walk
+  ever-shorter prefixes, and a refusal on the walk moves on, deciding the answer only when no prefix mounts. Why: knfsd
+  mounts a SUBFOLDER of an export, and answers `MNT3ERR_ACCES` for a path it doesn't export (verified against the
+  fixture, 2026-10-20).
+- **A listed server's other spellings** (#1646): QTS lists `/naspi` while its `/etc/exports` and `MNT` take
+  `/share/ZFS18_DATA/naspi`, and knfsd's `rpc.mountd` resolves a symlink before matching. So a typed path no listed
+  export holds by its text goes by ROOT HANDLE (`resolve_by_root_handle`): the longest prefix whose `MNT` answers a
+  listed export's root handle is that export, under its LISTED spelling, the rest the folder. Decision: handles over a
+  QTS-only rule or a message listing the exports, since it's exact (a handle names one object), costs nothing on a match
+  by text, and keeps one place per export. A prefix that mounts but is no listed root never becomes a place (it'd mint a
+  second id for the same files), so no match is still `ExportNotFound`; the listed exports are `MNT`ed (16 at a time)
+  only once some prefix mounts, so a typo costs the walk alone; every probe not kept is `UMNT`ed. Pinned by
+  `src/volume/split_test.rs` (fake) and `a_path_through_a_symlink_to_an_export_lands_on_the_listed_export` (knfsd,
+  verified 2026-12-02). Not verified on QTS itself (the NAS wasn't reachable); a QTS whose handles differ per spelling
+  falls back to `ExportNotFound`, today's answer.
 - **Refusals by number**: knfsd refuses a non-reserved port with `MNT3ERR_ACCES` on `MNT` and `NFS3ERR_PERM` on later
   calls (`apps/desktop/test/nfs-servers/README.md` § "Reaching /secure"), others with `AUTH_TOOWEAK` / `AUTH_BADCRED`.
   Each is `ReservedPortRequired` when the connection's port was `Unavailable`, else `ExportRefused`. `PROG_UNAVAIL` /
@@ -309,8 +320,9 @@ folder edited on a connected place moves the live params (`NfsVolume::set_start_
   (`writes_test.rs`, `mutation_test.rs`), the poller (`poll_test.rs`), and the reconnect policy (`reconnect_test.rs`).
   Its knobs (`fake_nfs/knobs.rs`): `rotate_verifier` and `rotate_verifier_on(procedure, nth)`, `answer_writes_short`,
   `set_write_max`, `refuse_next(procedure, status)`, `touch`, `drop_one_reply`, `go_silent`, `reset_mid_reply`,
-  `refuse_dials`, `require_reserved_port`, `refuse_readdirplus`; and what a cell reads back: `calls(procedure)`,
-  `call_log`, `last_create`, `largest_write`.
+  `refuse_dials`, `require_reserved_port`, `refuse_readdirplus`, and for the split `export_also`, `mount_alias`,
+  `list_nothing` (its `MNT` mounts a subfolder, knfsd's way); and what a cell reads back: `calls(procedure)`,
+  `call_log`, `mount_calls`, `last_create`, `largest_write`.
 - `conformance_test.rs` (`#[ignore]`d, `/insecure`): every applicable `cmdr_fs::volume::conformance` cell, plus a 9 MiB
   `UNSTABLE` round trip. The link cells don't run: this backend makes no links.
 - `fixture_test.rs` (`#[ignore]`d, the knfsd fixture): the seeded tree byte-exact, 200 MiB streamed, `read_range`,

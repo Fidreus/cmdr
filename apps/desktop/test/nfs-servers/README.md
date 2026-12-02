@@ -70,6 +70,10 @@ not 0 from the root.
 answers UNSTABLE and the COMMIT verifier path is real; under `async` knfsd answers every write as stable without making
 it so. Both live on named volumes, ❌ never the image layer: knfsd refuses to export an overlayfs directory.
 
+`/srv/insecure-by-another-name` is a symlink to `/insecure` that `EXPORT` never lists: `rpc.mountd` resolves it, so its
+`MNT` answers `/insecure`'s own root handle. It stands in for QTS's real share path behind the alias it lists (the
+dial's split, `crates/cmdr-nfs/DETAILS.md` § "The dial").
+
 ## Why knfsd
 
 unfs3, a user-space server that needs no privilege, was the other candidate. It's a partial stand-in for a NAS (read in

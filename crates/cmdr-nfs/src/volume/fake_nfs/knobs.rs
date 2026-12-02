@@ -127,6 +127,31 @@ impl FakeNfs {
             .unwrap_or(0)
     }
 
+    /// Lists `name` beside the fake's own export, rooted at the tree folder
+    /// `folder` (which must exist).
+    pub(in crate::volume) fn export_also(&self, name: &str, folder: &str) {
+        let entry = (name.to_string(), folder.to_string());
+        self.knobs.more_exports.lock_ignore_poison().push(entry);
+    }
+
+    /// `MNT` takes `spelling` (and paths under it) as the tree folder `folder`,
+    /// but `EXPORT` never lists it: QTS's real path behind its listed alias
+    /// (`/share/ZFS18_DATA/naspi` for `/naspi`), or a knfsd symlink.
+    pub(in crate::volume) fn mount_alias(&self, spelling: &str, folder: &str) {
+        let entry = (spelling.to_string(), folder.to_string());
+        self.knobs.mount_aliases.lock_ignore_poison().push(entry);
+    }
+
+    /// `EXPORT` answers an empty list.
+    pub(in crate::volume) fn list_nothing(&self, nothing: bool) {
+        self.knobs.list_nothing.store(nothing, Ordering::SeqCst);
+    }
+
+    /// Every `MNT` (1) and `UMNT` (3) that arrived, with its path, in order.
+    pub(in crate::volume) fn mount_calls(&self) -> Vec<(u32, String)> {
+        self.knobs.mount_log.lock_ignore_poison().clone()
+    }
+
     /// Every NFS call that arrived, `NULL` included.
     pub(in crate::volume) fn total_calls(&self) -> usize {
         self.knobs.calls.lock_ignore_poison().values().sum()

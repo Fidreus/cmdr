@@ -246,6 +246,8 @@ mod fake_volume_test;
 mod fixture_test;
 #[cfg(test)]
 mod reconnect_test;
+#[cfg(test)]
+mod split_test;
 // The cross-backend promises, against the fixture's `/insecure` export.
 #[cfg(test)]
 mod conformance_test;

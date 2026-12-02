@@ -322,6 +322,15 @@ struct Knobs {
     largest_write: AtomicU32,
     /// What the last CREATE asked for.
     last_create: Mutex<Option<CreateSeen>>,
+    /// Exports listed beside [`FAKE_EXPORT`], each `(name, tree folder)`.
+    more_exports: Mutex<Vec<(String, String)>>,
+    /// Spellings `MNT` takes but `EXPORT` doesn't list, each `(spelling, tree
+    /// folder)`: QTS's real path behind its listed alias, a knfsd symlink.
+    mount_aliases: Mutex<Vec<(String, String)>>,
+    /// `EXPORT` answers an empty list.
+    list_nothing: AtomicBool,
+    /// Every `MNT` (1) and `UMNT` (3), with its path, in arrival order.
+    mount_log: Mutex<Vec<(u32, String)>>,
 }
 
 /// The shape of one CREATE call, as the fake decoded it.
@@ -605,33 +614,76 @@ impl FakeNfs {
                 };
                 success_reply(xid, |enc| enc.u32(port))
             }
-            (MOUNT, 1) => {
+            (MOUNT, procedure @ (1 | 3)) => {
                 let path = call.args.opaque(1024).unwrap_or_default();
-                let tree = self.tree.lock_ignore_poison();
-                success_reply(xid, |enc| {
-                    if !reserved {
-                        enc.u32(status::ACCES);
-                    } else if &path[..] == FAKE_EXPORT.as_bytes() {
+                let path = String::from_utf8_lossy(&path).into_owned();
+                self.knobs
+                    .mount_log
+                    .lock_ignore_poison()
+                    .push((procedure, path.clone()));
+                if procedure == 3 {
+                    return success_reply(xid, |_| {});
+                }
+                let target = if reserved {
+                    self.mount_target(&path)
+                } else {
+                    Err(status::ACCES)
+                };
+                success_reply(xid, |enc| match target {
+                    Ok(root) => {
                         enc.u32(0);
-                        nfs3_wire::handle(enc, &tree.handle(ROOT));
+                        nfs3_wire::handle(enc, &root);
                         enc.u32(1);
                         enc.u32(1);
-                    } else {
-                        enc.u32(2);
                     }
+                    Err(stat) => enc.u32(stat),
                 })
             }
-            (MOUNT, 3) => success_reply(xid, |_| {}),
-            (MOUNT, 5) => success_reply(xid, |enc| {
-                enc.bool(true);
-                enc.opaque(FAKE_EXPORT.as_bytes());
-                enc.bool(false);
-                enc.bool(false);
-            }),
+            (MOUNT, 5) => {
+                let listed = if self.knobs.list_nothing.load(Ordering::SeqCst) {
+                    Vec::new()
+                } else {
+                    self.listed_exports()
+                };
+                success_reply(xid, |enc| {
+                    for (export, _) in &listed {
+                        enc.bool(true);
+                        enc.opaque(export.as_bytes());
+                        enc.bool(false);
+                    }
+                    enc.bool(false);
+                })
+            }
             (NFS, _) if !reserved => success_reply(xid, |enc| enc.u32(status::PERM)),
             (NFS, procedure) => self.answer_nfs(xid, procedure, &mut call.args),
             _ => crate::proto::server::not_accepted_reply(xid, 1, None),
         }
+    }
+
+    /// Every listed export as `(name, tree folder)`, [`FAKE_EXPORT`] first.
+    fn listed_exports(&self) -> Vec<(String, String)> {
+        let mut listed = vec![(FAKE_EXPORT.to_string(), "/".to_string())];
+        listed.extend(self.knobs.more_exports.lock_ignore_poison().iter().cloned());
+        listed
+    }
+
+    /// What `MNT path` answers, knfsd's way: the handle of the folder `path`
+    /// names under the longest export or alias it's at or under (a subfolder
+    /// mounts too), `NOTDIR` for a file, and `NOENT` for anything else.
+    fn mount_target(&self, path: &str) -> Result<FileHandle, u32> {
+        let mut spellings = self.listed_exports();
+        spellings.extend(self.knobs.mount_aliases.lock_ignore_poison().iter().cloned());
+        let (spelling, folder) = spellings
+            .iter()
+            .filter(|(spelling, _)| crate::dial::is_at_or_under(path, spelling))
+            .max_by_key(|(spelling, _)| spelling.len())
+            .ok_or(status::NOENT)?;
+        let tree = self.tree.lock_ignore_poison();
+        let id = tree
+            .by_path(&format!("{folder}{}", &path[spelling.len()..]))
+            .ok_or(status::NOENT)?;
+        tree.children(id).ok_or(status::NOTDIR)?;
+        Ok(tree.handle(id))
     }
 }
 
