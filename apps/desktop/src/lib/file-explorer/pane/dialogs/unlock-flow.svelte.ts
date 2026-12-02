@@ -127,8 +127,21 @@ export function createUnlockFlow(deps: UnlockFlowDeps) {
     })
   }
 
-  /** Raises the prompt and mirrors it. */
+  /** Cancels the check in flight, if any: its backend work stops, and its late answer finds a
+   *  different (or no) id and changes nothing. */
+  function dropPendingCheck(): void {
+    if (!pendingUnlockId) return
+    const unlockId = pendingUnlockId
+    pendingUnlockId = null
+    void cancelContainerUnlock(unlockId).catch((err: unknown) => {
+      log.warn('Failed to drop a password check: {error}', { error: err })
+    })
+  }
+
+  /** Raises the prompt and mirrors it. A check the old prompt started is dropped: its answer
+   *  belongs to that prompt, never this one. */
   function showPrompt(props: UnlockPromptPropsData, operationId: string | null): void {
+    dropPendingCheck()
     promptProps = props
     promptOperationId = operationId
     showDialog = true
@@ -364,11 +377,7 @@ export function createUnlockFlow(deps: UnlockFlowDeps) {
      *  A check in flight is dropped, and the mirror still goes: a prompt
      *  nothing will ever answer must not be left advertised in `cmdr://state`. */
     forget(): void {
-      if (pendingUnlockId) {
-        void cancelContainerUnlock(pendingUnlockId).catch((err: unknown) => {
-          log.warn('Failed to drop a password check: {error}', { error: err })
-        })
-      }
+      dropPendingCheck()
       hidePrompt()
     },
   }

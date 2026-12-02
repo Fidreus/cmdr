@@ -507,6 +507,27 @@ describe('restic repo browse unlock', () => {
     expect(unlockContainer).toHaveBeenCalledOnce()
   })
 
+  // Regression anchor: `showPrompt` left the old check's id in place, so its late answer
+  // acted on the NEW prompt (re-listing with the new prompt's retry).
+  it('a fresh prompt mid-check drops the old check by its id and ignores what it answers later', async () => {
+    const { dialogs } = makeState()
+    const firstRetry = vi.fn()
+    const secondRetry = vi.fn()
+    dialogs.showUnlockForBrowse(repoBrowse(firstRetry))
+    const check = pendingUnlock()
+    dialogs.handleUnlockSubmit({ password: 'hunter2', remember: true })
+
+    dialogs.showUnlockForBrowse(repoBrowse(secondRetry))
+    check.resolve('unlocked')
+    await flush()
+
+    expect(cancelContainerUnlock).toHaveBeenCalledWith(unlockIdOf())
+    expect(firstRetry).not.toHaveBeenCalled()
+    expect(secondRetry).not.toHaveBeenCalled()
+    expect(dialogs.showUnlockDialog).toBe(true)
+    expect(dialogs.unlockProps?.checking).toBe(false)
+  })
+
   it('Cancel mid-check closes at once, drops the check by its id, and ignores what it answers later', async () => {
     const { dialogs, rightPane } = makeState()
     const retry = vi.fn()
