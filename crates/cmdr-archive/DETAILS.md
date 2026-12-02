@@ -301,11 +301,11 @@ This surfaces on:
   `ListingErrorReason::ArchiveNeedsPassword { container, wrong_attempt }` (NOT the unreadable-archive reason), and
   `crates/cmdr-listing/src/streaming.rs` surfaces it without provider enrichment. The frontend's listing-loader
   intercepts that reason and raises the SAME `UnlockDialog` at browse time; on unlock it re-lists the directory.
-- The VIEW path (Enter, double-click, or F3 on an entry, which the viewer pulls into a temp) for any encrypted archive —
+- The VIEW path (Enter, double-click, or F3 on an entry, which the viewer pulls into a temp) for any encrypted archive,
   riding `ViewerError::NeedsPassword { container, wrong_attempt }`, so the viewer window raises the SAME `UnlockDialog`
   and, after `unlock_container`, retries the open (`apps/desktop/src/routes/viewer/DETAILS.md` § "A file in a locked
   archive").
-- The "Open with" path (an app picked for a file inside the archive, which needs a copy first) — the pull's
+- The "Open with" path (an app picked for a file inside the archive, which needs a copy first): the pull's
   `VolumeError::NeedsPassword` becomes `ViewerError::NeedsPassword { container, wrong_attempt }`
   (`crates/cmdr-viewer/src/volume_error.rs`), then the refusal event's `needsPassword`. The main window raises the same
   `UnlockDialog` and, on unlock, retries the parked launch. Mechanism:
