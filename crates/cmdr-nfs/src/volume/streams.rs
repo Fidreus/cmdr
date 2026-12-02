@@ -170,7 +170,7 @@ impl NfsVolume {
 
     /// [`Self::open_read_stream_impl`] from 0 at `depth` READs in flight, for
     /// the live-NAS cell that measures which depth to ship (`live_nas_test.rs`).
-    #[cfg(test)]
+    #[cfg(all(test, feature = "live-nas"))]
     pub(super) async fn open_read_stream_at_depth(
         &self,
         path: &AppPath,

@@ -30,6 +30,11 @@ playwright-e2e = []
 # root) drives: every reply decoder over one record. Never enable in a
 # production build.
 fuzzing = []
+# Compiles `volume::live_nas_test`, the manual pass against a real NAS
+# (DETAILS.md § "Live NAS pass"). Off by default because the fixture lane runs
+# EVERY `#[ignore]`d test in this crate as a Docker cell, and those cells need a
+# NAS no CI box has.
+live-nas = []
 
 [dependencies]
 # The `Volume` trait, every type it exchanges, the id funnel and app-path

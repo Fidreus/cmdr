@@ -231,13 +231,15 @@ the length and date the caller wants.
 
 ### Live NAS pass
 
-`live_nas_test.rs` (`#[ignore]`d, env-gated) runs the backend against a real server: `NFS_LIVE_HOST`, `NFS_LIVE_EXPORT`
-(as `EXPORT` lists it), optional `NFS_LIVE_UID`/`NFS_LIVE_GID` (default 1000/100), `NFS_LIVE_BIG_DIR`, `NFS_LIVE_READ`
-(an existing file to stream), `NFS_LIVE_DEPTHS`, `NFS_LIVE_ROUNDS`, `NFS_LIVE_WRITE_MIB`, `NFS_LIVE_SCRATCH`,
-`NFS_LIVE_OUTAGE_SECS`. Run it with `cargo test -p cmdr-nfs --release --lib live_nas -- --ignored --nocapture`, ❌ not
-nextest (its 30 s cap ends the depth and outage cells). It writes only inside a scratch folder it creates fresh and
-removes. What the QNAP pass found (verified on QuTS hero h6.0.1, Wi-Fi 6, macOS 27, release build, this file,
-2026-12-02):
+`live_nas_test.rs` (`live-nas` feature, `#[ignore]`d, env-gated) runs the backend against a real server:
+`NFS_LIVE_HOST`, `NFS_LIVE_EXPORT` (as `EXPORT` lists it), optional `NFS_LIVE_UID`/`NFS_LIVE_GID` (default 1000/100),
+`NFS_LIVE_BIG_DIR`, `NFS_LIVE_READ` (an existing file to stream), `NFS_LIVE_DEPTHS`, `NFS_LIVE_ROUNDS`,
+`NFS_LIVE_WRITE_MIB`, `NFS_LIVE_SCRATCH`, `NFS_LIVE_OUTAGE_SECS`. Run it with
+`cargo test -p cmdr-nfs --release --features live-nas --lib live_nas -- --ignored --nocapture`, ❌ not nextest (its 30 s
+cap ends the depth and outage cells). It compiles only under the `live-nas` feature: the fixture lane runs every
+`#[ignore]`d test in this crate as a Docker cell, so an ignored live cell failed there on `NFS_LIVE_HOST is unset`. It
+writes only inside a scratch folder it creates fresh and removes. What the QNAP pass found (verified on QuTS hero
+h6.0.1, Wi-Fi 6, macOS 27, release build, this file, 2026-12-02):
 
 - **Connect and list**: the dial took 36–242 ms; a 6,309-entry folder listed in 250–1,230 ms; the root in about 10 ms.
 - **The export is named by its alias.** QTS's `EXPORT` lists `/naspi`, while its `/etc/exports` (and a `mount_nfs`) say
@@ -346,7 +348,7 @@ folder edited on a connected place moves the live params (`NfsVolume::set_start_
   `list_exports`, `guess_identity` answering 1000.
 - `connection_drop_test.rs` (`#[ignore]`d, the knfsd fixture through a `TcpProxy` on its NFS port): refused and silent
   drops, recovery on its own, and the switch off.
-- `live_nas_test.rs` (`#[ignore]`d, env-gated): a real NAS over the LAN, § "Live NAS pass".
+- `live_nas_test.rs` (`live-nas` feature, `#[ignore]`d, env-gated): a real NAS over the LAN, § "Live NAS pass".
 - **The fixture** is real knfsd in Docker (`apps/desktop/test/nfs-servers/README.md`). Its `rpc.nfsd` and `rpc.mountd`
   listen on the very numbers the host publishes, so a `GETPORT` answer means something on the host and a cell only moves
   `portmap_port` (§ "The portmap port trick" there). `/secure` can only be refused from macOS, since every path OrbStack
