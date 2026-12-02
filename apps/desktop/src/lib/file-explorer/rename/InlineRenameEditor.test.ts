@@ -327,14 +327,40 @@ describe('InlineRenameEditor selection keys', () => {
     document.body.removeEventListener('keydown', seenByThePane)
   })
 
-  it('leaves Home and End with ⌘, ⌃, or ⌥ to the system', async () => {
+  // Same default as Home / End: the list behind the editor scrolled, and could take the editor's
+  // row out of the virtual window, which unmounts it and discards the edit.
+  it('PageUp and PageDown act as Home and End, and ⇧ extends', async () => {
+    const { input } = setup({ value: 'report.pdf', onInput: noop })
+    await tick()
+    await tick()
+    const seenByThePane = vi.fn()
+    document.body.addEventListener('keydown', seenByThePane)
+
+    expect(press(input, { key: 'PageDown' }).defaultPrevented).toBe(true)
+    expect([input.selectionStart, input.selectionEnd]).toEqual([10, 10])
+    expect(press(input, { key: 'PageUp' }).defaultPrevented).toBe(true)
+    expect([input.selectionStart, input.selectionEnd]).toEqual([0, 0])
+
+    input.setSelectionRange(6, 6)
+    press(input, { key: 'PageDown', shiftKey: true })
+    expect([input.selectionStart, input.selectionEnd]).toEqual([6, 10])
+    input.setSelectionRange(6, 6)
+    press(input, { key: 'PageUp', shiftKey: true })
+    expect([input.selectionStart, input.selectionEnd]).toEqual([0, 6])
+
+    expect(seenByThePane).not.toHaveBeenCalled()
+    document.body.removeEventListener('keydown', seenByThePane)
+  })
+
+  it('leaves Home, End, PageUp, and PageDown with ⌘, ⌃, or ⌥ to the system', async () => {
     const { input } = setup({ value: 'report.pdf', onInput: noop })
     await tick()
     await tick()
 
     for (const modifier of ['metaKey', 'ctrlKey', 'altKey'] as const) {
-      expect(press(input, { key: 'Home', [modifier]: true }).defaultPrevented).toBe(false)
-      expect(press(input, { key: 'End', [modifier]: true }).defaultPrevented).toBe(false)
+      for (const key of ['Home', 'End', 'PageUp', 'PageDown']) {
+        expect(press(input, { key, [modifier]: true }).defaultPrevented).toBe(false)
+      }
     }
   })
 

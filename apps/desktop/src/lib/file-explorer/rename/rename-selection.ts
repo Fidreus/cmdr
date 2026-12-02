@@ -93,7 +93,8 @@ export interface LineEdgeInput {
  * Where Home / End (and ⇧Home / ⇧End) put the selection. WebKit moves no caret for
  * them in a text field: macOS binds them to "scroll to start / end of document",
  * which scrolled the file list behind the rename editor (#1630). So the editor
- * answers them itself, the way a text field does on Windows and Linux.
+ * answers them itself, the way a text field does on Windows and Linux. The editor
+ * maps PageUp / PageDown here too, for the same reason.
  */
 export function lineEdgeSelection(input: LineEdgeInput): DirectedRange {
   const { value, selectionStart, selectionEnd, selectionDirection, edge, extend } = input

@@ -315,7 +315,8 @@ what still do it. Home and End don't chain either; the editor answers them itsel
 `rename-selection.ts`): caret to the name's start or end, ⇧ extending from the anchor, ⌘/⌃/⌥ left to the system. Left to
 the webview they move the caret nowhere (verified on macOS 26.5.2 / WKWebView, real OS key events for `key code 115` /
 `119`, 2026-08-18): macOS binds them to "scroll to start / end of document", which scrolled the file list behind the
-editor (#1630).
+editor (#1630). PageUp and PageDown get the same answer as Home and End: their default scrolls the list a page, which
+can take the editor's row out of the virtual window, unmount the field, and discard the edit.
 
 ### What becomes of the edit being stepped away from
 

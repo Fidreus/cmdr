@@ -128,21 +128,31 @@
         return true
     }
 
+    /** Which edge of the name each key moves to: PageUp / PageDown act as Home / End. */
+    const LINE_EDGE_KEYS: Readonly<Record<string, 'start' | 'end'>> = {
+        Home: 'start',
+        PageUp: 'start',
+        End: 'end',
+        PageDown: 'end',
+    }
+
     /**
-     * Home / End (and with ⇧) move the caret to the name's start or end. WebKit moves
-     * none for them here, and its default scrolled the file list behind the editor
-     * (#1630), so the editor answers them itself. With ⌘, ⌃, or ⌥ held they're left to
-     * the system. True when it took the key.
+     * Home / End and PageUp / PageDown (and with ⇧) move the caret to the name's start
+     * or end. WebKit moves none for them here, and its default scrolled the file list
+     * behind the editor (#1630), which could take the editor's row out of the virtual
+     * window and discard the edit. So the editor answers them itself. With ⌘, ⌃, or ⌥
+     * held they're left to the system. True when it took the key.
      */
     function applyLineEdge(e: KeyboardEvent, input: HTMLInputElement): boolean {
         if (e.isComposing || e.metaKey || e.ctrlKey || e.altKey) return false
-        if (e.key !== 'Home' && e.key !== 'End') return false
+        const edge = Object.hasOwn(LINE_EDGE_KEYS, e.key) ? LINE_EDGE_KEYS[e.key] : undefined
+        if (!edge) return false
         const next = lineEdgeSelection({
             value: input.value,
             selectionStart: input.selectionStart ?? 0,
             selectionEnd: input.selectionEnd ?? 0,
             selectionDirection: input.selectionDirection ?? 'none',
-            edge: e.key === 'Home' ? 'start' : 'end',
+            edge,
             extend: e.shiftKey,
         })
         input.setSelectionRange(next.start, next.end, next.direction)
