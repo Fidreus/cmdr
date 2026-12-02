@@ -80,20 +80,7 @@ pub(super) async fn produce_into(
         Err(error) => Err(error),
     };
     let produced = completion.finish(runtime).await;
-    if produced.is_err() {
-        // A producer that ended early leaves the feed nothing to feed; stop a
-        // source read that may never answer instead of awaiting it.
-        cancellation.request();
-    }
-    let (feed_result, source_fault) = match feed_task.await {
-        Ok(Ok(())) => (Ok(()), None),
-        Ok(Err(stop)) => (Err(stop.error), stop.source_fault),
-        Err(_) => (Err(FreshZipError::ProducerPanicked), None),
-    };
-    let produced = match (produced, feed_result) {
-        (Ok(bytes), Ok(())) => Ok(bytes),
-        (Err(error), _) | (_, Err(error)) => Err(error),
-    };
+    let (produced, source_fault) = join_feed(produced, feed_task, &cancellation).await;
     PipelineEnd {
         written,
         produced,
@@ -131,8 +118,30 @@ pub(super) async fn produce_7z_into(
         })
         .await
         .unwrap_or(Err(FreshZipError::ProducerPanicked));
+    let (produced, source_fault) = join_feed(produced, feed_task, &cancellation).await;
+    PipelineEnd {
+        // The producer IS the writer here, so a stop is never the destination's:
+        // derivative, the way a cancelled write is, leaving `produced` the cause.
+        written: produced
+            .as_ref()
+            .map(|bytes| *bytes)
+            .map_err(|_| VolumeError::Cancelled("the 7z producer stopped".into())),
+        produced,
+        source_fault,
+    }
+}
+
+/// Joins the remote feed after its producer: what the run made, and the source
+/// volume's own fault when that's what stopped the feed. A producer error wins over
+/// the feed's. Shared by the zip and 7z runs.
+async fn join_feed<JoinError>(
+    produced: Result<u64, FreshZipError>,
+    feed_task: impl Future<Output = Result<Result<(), FeedStop>, JoinError>>,
+    cancellation: &FreshZipCancellation,
+) -> (Result<u64, FreshZipError>, Option<VolumeError>) {
     if produced.is_err() {
-        // A producer that ended early leaves the feed nothing to feed.
+        // A producer that ended early leaves the feed nothing to feed; stop a
+        // source read that may never answer instead of awaiting it.
         cancellation.request();
     }
     let (feed_result, source_fault) = match feed_task.await {
@@ -144,16 +153,7 @@ pub(super) async fn produce_7z_into(
         (Ok(bytes), Ok(())) => Ok(bytes),
         (Err(error), _) | (_, Err(error)) => Err(error),
     };
-    PipelineEnd {
-        // The producer IS the writer here, so a stop is never the destination's:
-        // derivative, the way a cancelled write is, leaving `produced` the cause.
-        written: produced
-            .as_ref()
-            .map(|bytes| *bytes)
-            .map_err(|_| VolumeError::Cancelled("the 7z producer stopped".into())),
-        produced,
-        source_fault,
-    }
+    (produced, source_fault)
 }
 
 /// Why the remote feed stopped: the producer's error, and the source volume's
