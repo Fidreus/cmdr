@@ -22,7 +22,7 @@ import { eventMatchesCommand } from '#lib/shortcuts/index.js'
 
 /** Each action the search-pane key dispatch can request from the caller. */
 export type SearchPaneKeyAction =
-  | { kind: 'move-cursor'; index: number; overflow: boolean; shiftKey: boolean }
+  | { kind: 'move-cursor'; index: number; overflow: boolean; shiftKey: boolean; direction: 1 | -1 }
   | { kind: 'open-cursor' }
   | { kind: 'reveal-cursor' }
   | { kind: 'toggle-selection-at-cursor' }
@@ -89,30 +89,36 @@ function moveAction(
 
   if (altKey && (key === 'ArrowUp' || key === 'ArrowDown')) {
     const target = key === 'ArrowUp' ? 0 : Math.max(0, count - 1)
-    return { kind: 'move-cursor', index: clamp(target, count), overflow: true, shiftKey }
+    return {
+      kind: 'move-cursor',
+      index: clamp(target, count),
+      overflow: true,
+      shiftKey,
+      direction: key === 'ArrowUp' ? -1 : 1,
+    }
   }
   if (key === 'ArrowDown') {
     const target = cursorIndex + 1
-    return { kind: 'move-cursor', index: clamp(target, count), overflow: target >= count, shiftKey }
+    return { kind: 'move-cursor', index: clamp(target, count), overflow: target >= count, shiftKey, direction: 1 }
   }
   if (key === 'ArrowUp') {
     const target = cursorIndex - 1
-    return { kind: 'move-cursor', index: clamp(target, count), overflow: target < 0, shiftKey }
+    return { kind: 'move-cursor', index: clamp(target, count), overflow: target < 0, shiftKey, direction: -1 }
   }
   if (key === 'PageDown') {
     const raw = cursorIndex + pageStep(visibleItems)
-    return { kind: 'move-cursor', index: clamp(raw, count), overflow: raw >= count, shiftKey }
+    return { kind: 'move-cursor', index: clamp(raw, count), overflow: raw >= count, shiftKey, direction: 1 }
   }
   if (key === 'PageUp') {
     const raw = cursorIndex - pageStep(visibleItems)
-    return { kind: 'move-cursor', index: clamp(raw, count), overflow: raw < 0, shiftKey }
+    return { kind: 'move-cursor', index: clamp(raw, count), overflow: raw < 0, shiftKey, direction: -1 }
   }
   // Left / Right jump to the first / last row, the same as Home / End and as Full view.
   if (key === 'Home' || key === 'ArrowLeft') {
-    return { kind: 'move-cursor', index: 0, overflow: true, shiftKey }
+    return { kind: 'move-cursor', index: 0, overflow: true, shiftKey, direction: -1 }
   }
   if (key === 'End' || key === 'ArrowRight') {
-    return { kind: 'move-cursor', index: Math.max(0, count - 1), overflow: true, shiftKey }
+    return { kind: 'move-cursor', index: Math.max(0, count - 1), overflow: true, shiftKey, direction: 1 }
   }
   return null
 }

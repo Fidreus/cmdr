@@ -1671,8 +1671,7 @@
         applyCursor: (index: number) => {
             cursorIndex = index
         },
-        extendSelection: ({ fromIndex, toIndex, overflow, hasParent: parent }) =>
-            { selection.handleShiftKeyboardNavigation(fromIndex, toIndex, overflow, parent); },
+        extendSelection: (move) => selection.handleShiftKeyboardNavigation(move),
         getHasParent: () => hasParent,
         getEffectiveTotalCount: () => trailing.cursorRows(),
         getBriefListRef: () => briefListRef,
@@ -1749,8 +1748,7 @@
         getVisibleItemsCount: () => fullListRef?.getVisibleItemsCount?.() ?? 20,
         getSnapshotEntryAt: (index: number) => searchSnapshot?.entries[index],
         getSnapshotVolumeId: () => searchSnapshot?.volumeId,
-        extendSelection: ({ fromIndex, toIndex, overflow }) =>
-            { selection.handleShiftKeyboardNavigation(fromIndex, toIndex, overflow, false); },
+        extendSelection: (move) => selection.handleShiftKeyboardNavigation({ ...move, hasParent: false }),
         toggleSelectionAt: (index: number) => selection.toggleAt(index, false),
         openCursorItem: () => void openCursorItem(),
         revealCursorItem: () => {

@@ -221,7 +221,7 @@ export function createPaneKeyRouter(deps: PaneKeyRouterDeps): PaneKeyRouter {
   }
 
   // Terminates the mouse Shift+click anchor gesture so the next gesture starts
-  // fresh. Keyboard Shift+nav is stateless and doesn't need this.
+  // fresh. A keyboard Shift run survives it, so ⇧↓, let go, ⇧↑ still steps back.
   function handleKeyUp(e: KeyboardEvent): void {
     if (e.key === 'Shift') {
       deps.clearRangeState()
