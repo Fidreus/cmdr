@@ -12,6 +12,7 @@ use std::collections::HashMap;
 use super::arena::SearchIndex;
 use super::context::SearchContext;
 use super::engine::{self, DirSizes, Ranked, ResolvedScope};
+use super::excludes::HiddenMatches;
 use super::matcher::CompileError;
 use super::query::to_index_relative;
 use super::types::{SearchQuery, SearchResultEntry, SearchSort};
@@ -167,8 +168,9 @@ pub struct CoveredHalf {
     pub total: u32,
     /// Scope paths that named nothing on this volume ([`ScopeResolution::unresolved`]).
     pub unresolved_scopes: Vec<String>,
-    /// Matches the exclusion rules kept out of `total`.
-    pub hidden_by_excludes: u32,
+    /// Matches the exclusion rules kept out of `total`, and how many only the
+    /// system tier did.
+    pub hidden: HiddenMatches,
 }
 
 /// One search over one volume's rows: resolve the scope, read the folder sizes the
@@ -188,7 +190,7 @@ pub fn search_covered(
     let Ranked {
         mut entries,
         total_count: total,
-        hidden_by_excludes,
+        hidden,
     } = engine::search_ranked(
         rows.arena(),
         query,
@@ -212,7 +214,7 @@ pub fn search_covered(
         entries,
         total,
         unresolved_scopes: resolution.unresolved,
-        hidden_by_excludes,
+        hidden,
     })
 }
 

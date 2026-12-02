@@ -57,6 +57,9 @@ Desktop behavior moved on purpose in exactly these places, each a red-first comm
    writer used, so an NFC `café-terrace.jpg` was invisible to every typed pattern once the pattern was forced to NFD;
    the macOS goldens moved: `accented_folder` from zero rows to the folder and its file, and `accented_nfc_pattern` /
    `accented_nfd_pattern` gained the NFC `Photos/résumé.txt`.
+6. **A live run's terminal coverage carries `hiddenInSystemDirs`** (getcmdr/cmdr-reports#132), the matches only the
+   system tier hid, so the dialog can offer them back. Additive: every live-trace golden gained the field, at `0`, and
+   no answer moved.
 
 ## Performance across the crate edge
 
@@ -442,7 +445,10 @@ penalty under the system allocator. Evidence and before/after numbers:
   folder or one above it"). A match walks up only until a folder the chunk already judged, then records the answer for
   every folder it passed, so each folder is judged once per chunk rather than once per match under it. That halved a
   one-letter query (~300 → ~175 ms on a 5.6 M-row arena). The memo is per chunk, ❌ never shared across workers: a
-  shared map is a lock on the hot path.
+  shared map is a lock on the hot path. A chunk keeps TWO (`ChunkMemos`): one under every rule, and one under the user's
+  rules alone (`ExcludeRules::user_only`), asked only of a match the first already dropped, to tell a match only the
+  system tier hid (`HiddenBy::SystemTierOnly`, counted into `hidden_in_system_dirs`) from one a `!` exclude hides too. A
+  kept match pays nothing for it, and with no `!` excludes the second ask returns before walking.
 - **A scoped search visits only its scope's rows** (`SearchIndex::subtree_rows`, `src/arena/children.rs`), so it costs
   what the folder holds. Row ids are rowids in scan order, so a subtree's rows are scattered across the arena (a
   parallel scan interleaves folders, a catch-up appends at the end, a moved folder keeps its old id); the arena's

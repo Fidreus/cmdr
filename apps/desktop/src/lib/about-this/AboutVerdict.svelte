@@ -11,6 +11,10 @@
   ❗ The text is untrusted (a hostile filename can steer it): it renders as ONE text node, ❌ never Markdown, `{@html}`,
   or a link. Nothing else on the card reads it.
 
+  Drawn with no verdict (`null`), it's the take's place before the backend has said whether one runs: the block in its
+  waiting look, without Stop (the head holds Stop's height either way), so a card shown before the answer has the
+  column it'll fill.
+
   ❗ Nothing moves: the block reserves three lines for the text and one for the line saying what it was given, from its
   first frame. The text may grow past three lines while it streams, downward only. Its end marks ("Stopped", a
   provider's answer) sit inline after the text. Nothing animates.
@@ -28,7 +32,8 @@
     import { VERDICT_GIVEN, VERDICT_PROBLEM } from './about-words'
 
     interface Props {
-        verdict: AboutVerdict
+        /** The take, or `null` while its answer isn't in (the waiting look, no Stop). */
+        verdict: AboutVerdict | null
         /** The Stop button: stops the verdict alone; the card stays. */
         onStop: () => void
     }
@@ -47,7 +52,16 @@
     }
 </script>
 
-{#if verdict.status === 'planned'}
+{#if verdict === null}
+    <section class="verdict" aria-labelledby="about-verdict-label" data-verdict="pending">
+        <div class="head">
+            <span class="glyph" aria-hidden="true"><Icon name="sparkles" size={14} /></span>
+            <h3 id="about-verdict-label">{tString('aboutThis.verdict.label')}</h3>
+        </div>
+        <p class="given"></p>
+        <p class="text"><span class="quiet">{tString('aboutThis.verdict.writing')}</span></p>
+    </section>
+{:else if verdict.status === 'planned'}
     {@const phase = verdictPhase(verdict)}
     {@const problem = verdictProblem(verdict)}
     <section class="verdict" aria-labelledby="about-verdict-label" data-verdict={phase}>

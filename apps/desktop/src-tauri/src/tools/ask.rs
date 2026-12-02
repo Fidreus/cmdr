@@ -262,10 +262,19 @@ async fn ask_within<R: Runtime>(
     cancel: &CancellationToken,
     expiry: Duration,
 ) -> AskAnswer {
-    let (Some(_), Some(registry)) = (app.get_webview_window("main"), app.try_state::<ToolAskRegistry>()) else {
+    let (Some(_), Some(registry), Some(dialogs)) = (
+        app.get_webview_window("main"),
+        app.try_state::<ToolAskRegistry>(),
+        app.try_state::<SoftDialogTracker>(),
+    ) else {
         return AskAnswer::NoWindow;
     };
-    if let Some(blocking) = app.try_state::<SoftDialogTracker>().and_then(|t| t.blocking_dialog()) {
+    // Right after launch the window is there before its frontend is, and nothing would show the
+    // question until it mounted (#1204).
+    if !dialogs.frontend_registered() {
+        return AskAnswer::NoWindow;
+    }
+    if let Some(blocking) = dialogs.blocking_dialog() {
         return AskAnswer::Blocked(blocking);
     }
     let request_id = uuid::Uuid::new_v4().to_string();
@@ -285,6 +294,13 @@ async fn ask_within<R: Runtime>(
     if app.emit_to("main", ToolAskRequested::NAME, requested).is_err() {
         return AskAnswer::NoWindow;
     }
+    // The caller's reply can't say this until the wait ends, so the log does, for whoever is
+    // wondering whether a long call hung.
+    log::info!(
+        target: "tools::ask",
+        "A question is up in the main window, waiting up to {}s for a person to answer",
+        expiry.as_secs()
+    );
     tokio::select! {
         biased;
         answer = answer => match answer {

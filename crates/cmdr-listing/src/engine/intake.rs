@@ -6,7 +6,7 @@ use std::path::Path;
 use crate::cached_listing::from_host_seam;
 
 use cmdr_fs::entry::TagRef;
-use cmdr_fs::volume::DirectoryChange;
+use cmdr_fs::volume::{DirectoryChange, DirectoryRead};
 
 use crate::ListingLookupError;
 use crate::index_sizes::IndexSizes;
@@ -34,6 +34,13 @@ impl Listings {
     pub fn directory_changed(&self, volume_id: &str, parent_path: &Path, change: DirectoryChange) {
         self.inner
             .notify_directory_changed(volume_id, &from_host_seam(parent_path), change);
+    }
+
+    /// Dates a backend's own re-read of `parent_path` on `volume_id`, begun right
+    /// before it reads, for the [`DirectoryChange::Replaced`] it hands back: the
+    /// host's answer to `ListingHost::begin_directory_read`.
+    pub fn begin_directory_read(&self, volume_id: &str, parent_path: &Path) -> DirectoryRead {
+        self.inner.begin_directory_read(volume_id, &from_host_seam(parent_path))
     }
 
     /// Writes what a deferred, visible-row pass read for `id`'s rows, by path,

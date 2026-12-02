@@ -15,7 +15,7 @@ use std::path::{Path, PathBuf};
 use std::pin::Pin;
 
 use crate::entry::FileEntry;
-use crate::volume::{DirectoryChange, WatchCoverage};
+use crate::volume::{DirectoryChange, DirectoryRead, WatchCoverage};
 
 /// The pane listings, from a backend's point of view.
 ///
@@ -34,6 +34,18 @@ pub trait ListingHost: Send + Sync {
     /// network and device protocols are lossy under load, so a pane that waited
     /// for the watcher event would show a stale directory after a copy.
     fn directory_changed(&self, volume_id: &str, parent_path: &Path, change: DirectoryChange);
+
+    /// The backend is about to re-read `parent_path` on `volume_id` itself, to
+    /// report it as [`DirectoryChange::Replaced`]: call right before the read,
+    /// and hand the answer back with the entries.
+    ///
+    /// It dates the read, so a pane patch that lands while the backend reads
+    /// isn't undone by the older entries. One call per re-read, ❌ never per
+    /// entry. The default dates nothing ([`DirectoryRead::undated`]), the right
+    /// answer for a host with no panes.
+    fn begin_directory_read(&self, _volume_id: &str, _parent_path: &Path) -> DirectoryRead {
+        DirectoryRead::undated()
+    }
 
     /// The entries of `path`, but ONLY if a pane is showing it and a live watch
     /// is reporting every writer's changes to that view.

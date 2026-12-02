@@ -37,6 +37,12 @@ closure, so async task migration can't break thread affinity — enforced by the
 pool, root included, lives in the `READ_POOLS` table (above); `get_read_pool_for(vid)` is a lookup in it, and
 `get_read_pool()` is that lookup for `ROOT_VOLUME_ID`, kept for the callers that are root-scoped by construction.
 
+`ReadPool::open_connection` is the one way out of the thread-local model: an owned connection of the pool's kind, for a
+reader that has to hold several open at once. The search arena load is the caller: it starts eight read transactions at
+one moment and keeps them open across rayon tasks that may share a thread, which a per-thread slot can't do
+(`apps/desktop/src-tauri/src/search/DETAILS.md` § "One moment, eight readers"). ❌ Not for a hot path: each call opens
+the file and pays the setup `with_conn` amortizes.
+
 `test_install_root_read_pool` / `test_uninstall_root_read_pool` / `test_read_pool_lock` are gated on
 `any(test, feature = "testing")` rather than plain `cfg(test)`, and are `pub` under it, because
 `crates/cmdr-index/benches/index_benchmarks.rs` compiles as an external crate: without them the enrichment bench would

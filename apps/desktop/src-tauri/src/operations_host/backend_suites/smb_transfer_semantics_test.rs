@@ -474,3 +474,8 @@ async fn smb_integration_a_same_share_move_naming_each_item_lands_named_and_undo
     let (remote, dir) = fixture().await;
     items_move_named_within_the_server_and_undo_restores_them(remote, dir).await;
 }
+
+// A move between two shares of one server (#1550), in its own file to keep
+// this one short.
+#[path = "smb_cross_share_test.rs"]
+mod smb_cross_share_test;

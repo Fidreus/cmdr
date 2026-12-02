@@ -127,11 +127,11 @@ suite:
   top folder came from on another volume (§ "`..` out of a server's top folder"). `servers-list-pane.svelte.ts`: the
   Servers list's discovery hold and a just-added server's selection.
 - `pane-key-router.ts` / `pane-pointer.ts`: keyboard routing and mouse handling for a focused pane.
-- `entry-activation.ts`: what opening an entry does (redirect, archive Enter policy, browse, viewer, OS default app).
-  `opening-toast.ts`: the two-second "{file} is opening in {app}…" toast beside every OS-default-app launch. The app
-  name is a LaunchServices lookup by EXTENSION (`default_app_name`), never by the file's URL, so a slow share can't
-  delay it; the price is that a per-file Get Info "Open with" override isn't seen. `default-app-open.ts`: the
-  default-app open itself (§ "Opening a file in its default app").
+- `entry-activation.ts`: what opening an entry does (redirect, archive Enter policy, browse, viewer, a later RAR part's
+  first part, OS default app). `opening-toast.ts`: the two-second "{file} is opening in {app}…" toast beside every
+  OS-default-app launch. The app name is a LaunchServices lookup by EXTENSION (`default_app_name`), never by the file's
+  URL, so a slow share can't delay it; the price is that a per-file Get Info "Open with" override isn't seen.
+  `default-app-open.ts`: the default-app open itself (§ "Opening a file in its default app").
 - `breadcrumb-bar.ts`: the displayed path plus the segment-click, context-menu, and volume-switch handlers. A Windows
   drive or share reads like Explorer's address bar, its whole path from the root (`C:\Windows`, the root alone as
   `C:\`), with the root as the first, clickable segment; every other volume reads relative to its mount point.

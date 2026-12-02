@@ -276,7 +276,10 @@ fn rar_continuation_parts_follow_the_shared_case_list() {
     let cases = include_str!("archive_continuation_cases.txt");
     let mut checked = 0;
     for line in cases.lines().filter(|line| !line.is_empty() && !line.starts_with('#')) {
-        let (verdict, name) = line.split_once('\t').expect("`<verdict>\\t<name>`");
+        let mut columns = line.split('\t');
+        let verdict = columns.next().expect("`<verdict>\\t<name>`");
+        let name = columns.next().expect("`<verdict>\\t<name>`");
+        let first_part = columns.next();
         let (browsable, continuation) = match verdict {
             "browsable" => (true, false),
             "continuation" => (false, true),
@@ -285,6 +288,17 @@ fn rar_continuation_parts_follow_the_shared_case_list() {
         };
         assert_eq!(has_supported_archive_extension(name), browsable, "{name}");
         assert_eq!(is_archive_continuation_name(name), continuation, "{name}");
+        // Every continuation names its set's first part, which is itself browsable.
+        assert_eq!(
+            continuation,
+            first_part.is_some(),
+            "only a continuation has a first part: {line:?}"
+        );
+        assert_eq!(archive_set_first_part_name(name).as_deref(), first_part, "{name}");
+        if let Some(first_part) = first_part {
+            assert!(has_supported_archive_extension(first_part), "{first_part}");
+            assert!(!is_archive_continuation_name(first_part), "{first_part}");
+        }
         checked += 1;
     }
     assert!(checked > 10, "the case list parsed to too few cases: {checked}");

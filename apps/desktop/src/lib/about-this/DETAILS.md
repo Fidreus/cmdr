@@ -91,14 +91,24 @@ wide with one column, 60 rem with two.
   folder's digest). At the settle the reservations go and an all-routine section collapses to its heading plus "Nothing
   on record", in the same frame. **Decision**: the headline's second line goes too, since a one-line headline over a
   blank line read as a gap on every plain card. Pending rows are a static bar (no shimmer at all, so
-  `prefers-reduced-motion` has nothing to stop). ⚠️ A reservation is a `min-height`, so a late answer longer than it (a
-  download row with its page and copy, an app with four or more Library folders, a wrapping owner line) still pushes the
-  rows below it before the settle, and when `SHOW_ANYWAY_MS` fires before the take answers, its block or the AI hint
-  appears later (#1203).
+  `prefers-reduced-motion` has nothing to stop). **A reservation is a box, not a minimum**: until the settle every row
+  (and What's inside) is exactly its reserved height, and a late answer longer than that (a download row with its page
+  and copy, an app with four or more Library folders, a wrapping owner line) is cut at it, `overflow: hidden`, so no row
+  below moves (#1203). Cut, never dropped: a screen reader reads it whole, and Tab reaching a button past the cut
+  scrolls it into view inside the row. A row with a Copy button reserves its lines at the button's 18 px, else the usual
+  answer's last line would be cut.
+- **The take's place is fixed by the first frame** (`drawnVerdictPlace`): the gate's answer when it's in, else the
+  settings' guess (`expectedVerdictPlace`, read at open: AI off is the hint line, the take turned off is nothing, else
+  the column). So a card shown by `SHOW_ANYWAY_MS` before the answer is already 60 rem with the take's block waiting
+  ("Writing a short take…", no Stop), or carries the hint line's height (hidden, `aria-hidden`). A guess the answer
+  contradicts (AI on, but no cloud consent or no key) keeps its column empty until the settle, then takes the answer's
+  layout there. **Why**: the gate stays off the facts' path on purpose (host DETAILS § The order), so the width can't
+  wait for it. ⚠️ An answer arriving after the settle still changes the layout, and a late `verdictPlanned` with a trust
+  warning adds its line inside the take's block (nothing of Cmdr's moves for it).
 - **Prominence is the wire's**: `AboutAbsence` draws a Routine unknown (or a not-applicable) as one muted line and a
   Notable one as a sentence with a quiet mark. A row-specific absence word (`ROW_UNKNOWN`) wins over the generic one.
-- **The take's column** (`[data-take-column]`) exists only when the take has a place there (§ The AI take), so a card
-  without one is exactly the card without AI, one column wide.
+- **The take's column** (`[data-take-column]`) exists only when the take has a place there (§ The AI take, and the
+  first-frame hold above), so a card without one is exactly the card without AI, one column wide.
 - **Focus**: the facts' scroller (`.card`, `tabindex=0`) takes focus on mount so the arrow keys and Page Up/Down scroll
   it; Tab then reaches each copy button, the removal row's "N more", the take (Stop, a link), and the footer. The take's
   column is a Tab stop of its own only while its text overflows it, so the keys can scroll it. `ModalDialog` restores
@@ -227,6 +237,9 @@ is `ImageContents::of`'s rule in `cmdr-about`.
   reason, the picture's own text rendering literally).
 - `AboutDigest.svelte.test.ts`: What's inside on a big folder, `node_modules`, an empty and an unlisted folder, an app's
   Library data, and that each place row hands `onGoTo` the right target.
+- `AboutThisDialog.no-movement.svelte.test.ts`: a long download record landing after the first frame is cut at its row's
+  reservation until the settle (whole in the DOM), and a take answering late keeps the card's width and footer (the
+  waiting column, the hint line's reserved height, a contradicted guess held until the settle).
 - `AboutThisDialog.a11y.test.ts`: axe over the gallery's cards and each part, the `<dl>`, `aria-busy`, body focus, and
   the single announcement.
 - `about-verdict.test.ts`: the verdict's reducer (each phase, the given-line before any text, what's dropped out of

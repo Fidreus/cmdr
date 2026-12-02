@@ -592,12 +592,12 @@ at `i` GOES. Applying the un-inverted permutation scrambles the whole listing wi
 
 ## The public surface is capped
 
-`index-crate-isolation` holds this crate to 41 root promises, 47 `Listings` methods, one public module (`host`), and 20
+`index-crate-isolation` holds this crate to 41 root promises, 48 `Listings` methods, one public module (`host`), and 20
 public items inside it. The numbers are exactly what the crate exposes, with no headroom, so an addition has to be
 argued for. Everything counted exists for a named caller:
 
 - **The handle and its vocabulary** (root): `Listings`, `ListingsBuilder` (the constructors, `builder` and `detached`,
-  are two of the 47 methods), `ListingId`, `ListingRequest`, and the `host` module.
+  are two of the 48 methods), `ListingId`, `ListingRequest`, and the `host` module.
 - **Named arguments** (root): `PaneMarks` (a pane's cursor and selection, for `resort`, `set_include_hidden`, and
   `set_name_filter_guarded`), `RowSpan` (`file_range`'s start and count), and `OnNoMatch` (the quick filter's refusal).
   Each replaces a confusable positional `usize` or `bool` pair; the IPC commands keep their wire params and build them
@@ -614,7 +614,9 @@ argued for. Everything counted exists for a named caller:
   `refresh_index_sizes` with `IndexSizes`, and the diff vocabulary the events seam carries (`DirectoryDiffBatch`,
   `DiffChange`, `DiffChangeType`). `RowFacts` (the 38th root promise) folds the deferred visible-row passes into one
   method: Finder tags and the packages macOS reports share `apply_row_facts` instead of a method each, so the next such
-  pass is a variant, not a 48th method.
+  pass is a variant, not another method. `begin_directory_read` (the 48th method) is a backend's re-read's start, the
+  host's answer to `ListingHost::begin_directory_read` (§ "Read generations", #1415); `begin_read` can't fold it in,
+  since it takes one listing id and a backend knows only a volume and a directory.
 - **Lookups and the fresh-listing oracle** (write-operation walkers, MCP, multi-rename, the index-size worker, the NFS
   poller): the ten oracle methods (`authoritative_listing` through `summaries`) and `ListingSummary`.
   `open_listing_paths` is the NFS poller's: the directories one volume's panes show, a typed question rather than a read
@@ -905,9 +907,10 @@ anyone listening: the events seam drops what nobody hears. `DirectoryChange` var
 - `Removed(String)`: single remove by name, patches via `remove_entry_by_name` (name match, not full path — see above).
 - `Modified(FileEntry)`: single modify, patches via `update_entry_sorted`.
 - `Renamed { old_name, new_entry }`: same-dir rename (remove old + insert new).
-- `Replaced(Vec<FileEntry>)`: the backend already re-read the directory and hands the contents over; the host sorts them
-  the listing's way, diffs, stores, and publishes (`publish_replacement`). Where an overlay applies, it re-reads like
-  `FullRefresh` instead (§ "The overlay step").
+- `Replaced { entries, read }`: the backend already re-read the directory and hands the contents over, with the
+  `DirectoryRead` it took from `ListingHost::begin_directory_read` right before reading (§ "Read generations"); the host
+  sorts them the listing's way, diffs, stores, and publishes (`publish_replacement`). Where an overlay applies, it
+  re-reads like `FullRefresh` instead (§ "The overlay step").
 - `FullRefresh`: re-reads via the Volume trait, computes a diff against the cache.
 
 `Replaced` and `FullRefresh` differ only in who does the read, and both end in the same `publish_replacement`. Report
@@ -1224,8 +1227,13 @@ When each one takes it, because a generation taken too early drops a FRESHER rea
 - A `FullRefresh` after acquiring its turn, right before `list_directory`, never while queued.
 - `refresh` and the respell after resolving the volume, right before the read.
 - `begin_read` when the ticket is issued, before the app's own read, so it dates the read rather than the hand-over.
-- `Replaced` on arrival. The backend's read predates that a little; accepted, since dating it needs a `cmdr_fs` change
-  and the backend serializes its own re-reads.
+- `Replaced` when the backend calls `ListingHost::begin_directory_read`, right before its own read (MTP's
+  `publish_directory`, before it even clears its listing cache). The engine answers `Inner::begin_directory_read`: a
+  `ReadInFlight` on every listing showing the directory, wrapped in the opaque `cmdr_fs::volume::DirectoryRead` the
+  `Replaced` carries back. Each listing it covers lands at that generation; a listing opened since, or an undated read
+  (`DirectoryRead::undated`, the seam's default, and the Servers list's re-list from memory), lands at one taken on
+  arrival, which the arm always starts too. The token is `Clone` (an `Arc`, since `DirectoryChange` is), so a clone kept
+  elsewhere keeps its listings noting patches until it drops.
 - The streaming read's insert publishes `ReadGeneration::INSERT` (0), so any later re-read wins.
 
 Equal generations both land: the respell writes one read twice when the spelling changed.
@@ -1263,15 +1271,14 @@ carried the older state, and nothing corrected it: a 3,000-file `cmd` loop on Wi
   own observation stands, with no re-read. So does every owed name when nothing serves the volume (the host's `std::fs`
   read): a change after the patch sends its own event. Only a landing that owed a re-read answers `NoVolume` there, and
   the watcher reads again at most three times.
-- **Known gap.** A backend's `Replaced` is dated on arrival (above), so a patch that landed while the backend itself was
-  reading isn't owed a check: #1415.
 - **Module shape.** `read_generation.rs` and `patch_log.rs` are pure-data leaves; the listing holds a `PatchLog`, and
   `settle.rs` acts on what a landing owes. Keep it that way: `CachedListing` methods in `patch_log.rs` closed a
   `cached_listing` / `patch_log` / `reread` cycle that `module-cycles` rejects.
 - **Pinned by** `reread_patch_race_test.rs`: add, remove (held and unheld), modify, a name the read also saw, the check
   racing a newer patch both ways, overlapping reads in both landing orders, the `FullRefresh`, respell, and `Replaced`
-  paths, the overflow, unnamed, case-only, and stat-lists-the-parent fallbacks, a stat that can't tell, stats that never
-  answer, a failed read and a dropped ticket, the host read, and the quiet cases.
+  paths (a dated backend read with a patch during it, #1415, and an undated one), the overflow, unnamed, case-only, and
+  stat-lists-the-parent fallbacks, a stat that can't tell, stats that never answer, a failed read and a dropped ticket,
+  the host read, and the quiet cases.
 
 **Why not put `refresh` through the turnstile.** Three breaks: `notify_full_refresh` returns early when the waiting
 berth is taken, so an awaited ⌘R would return before its read landed and E2E's `flush_file_watcher` would go flaky; a

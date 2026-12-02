@@ -364,6 +364,29 @@ fn a_file_inside_macos_is_macos_and_never_the_persons_own() {
     );
 }
 
+/// A tool's folder in home says what removing each kind of thing it keeps there
+/// means, most painful first: never only "a cache" when it also holds sign-ins,
+/// and never the generic lines. Regression: `~/.cargo` read "Cmdr can't tell
+/// what depends on this" (#1179).
+#[test]
+fn a_tool_folder_says_what_the_tool_keeps_there() {
+    use crate::owner::HomeTool;
+    let tool_folder = |tool| settled_folder(vec![AboutFact::Owner(Fact::Known(OwnerClaim::Tool { tool }))]);
+    let cargo = consequences(&tool_folder(HomeTool::Cargo));
+    let tool = HomeTool::Cargo;
+    assert_eq!(cargo.shown, [R::ToolKeys { tool }, R::ToolSettings { tool }]);
+    assert_eq!(cargo.more, [R::ToolInstalls { tool }, R::ToolCache { tool }]);
+    assert_eq!(all(&tool_folder(HomeTool::Npm)), [R::ToolCache { tool: HomeTool::Npm }]);
+    let docker = all(&tool_folder(HomeTool::Docker));
+    assert_eq!(
+        docker,
+        [
+            R::ToolKeys { tool: HomeTool::Docker },
+            R::ToolSettings { tool: HomeTool::Docker }
+        ]
+    );
+}
+
 // ── Apps ────────────────────────────────────────────────────────────────────
 
 #[test]
@@ -513,6 +536,7 @@ fn no_consequence_is_a_green_light() {
         R::UntrackedNotInGit,
         R::IgnoredByGit,
         R::UserDocument,
+        R::ToolKeys { tool: HomeTool::Ssh },
         R::RemovesApp {
             data_left: Fact::Pending,
         },
@@ -520,12 +544,14 @@ fn no_consequence_is_a_green_light() {
             app: text("Tool"),
             certainty: Certainty::Certain,
         },
+        R::ToolSettings { tool: HomeTool::Ssh },
         R::InstalledBy {
             installer: Installer::Homebrew {
                 name: text("ripgrep"),
                 kind: HomebrewKind::Formula,
             },
         },
+        R::ToolInstalls { tool: HomeTool::Rustup },
         R::LeftoverOfUninstalledApp {
             bundle_id: text("com.example.tool"),
         },
@@ -536,6 +562,7 @@ fn no_consequence_is_a_green_light() {
         R::RebuildableOutput {
             by: Rebuilder::BuildTool,
         },
+        R::ToolCache { tool: HomeTool::Npm },
         R::RegeneratedCache { app: None },
         R::OtherNamesRemain { others: 1 },
         R::LinkOnly,

@@ -31,7 +31,12 @@ const INSTRUCTIONS: &str = concat!(
     "(nav_to_path, nav_to_parent, nav_back, nav_forward) and view tools (sort, set_view_mode, ",
     "toggle_hidden) affect one pane at a time. File operations like copy work on the current ",
     "selection and target the opposite pane. The dialog tool manages modal dialogs (settings, ",
-    "file viewer, about); only one instance of each type can be open.",
+    "file viewer, about); only one instance of each type can be open.\n\n",
+    "A tool whose description says a person confirms first doesn't reply until that person ",
+    "answers the question in Cmdr's window, for up to five minutes, so a long wait there is ",
+    "the question, not a hang: cmdr://state lists it under dialogs as tool-ask while it's up. ",
+    "Give such a call a timeout past five minutes, or it ends as cancelled and the question ",
+    "comes down.",
 );
 
 /// One request's server. `rmcp` builds a fresh one per request, since the transport is stateless.

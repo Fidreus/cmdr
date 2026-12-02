@@ -369,6 +369,24 @@ pub async fn get_file_beside(
     listings().file_beside(&ListingId::new(listing_id), &name, side, include_hidden)
 }
 
+/// The first part of the multi-volume RAR set the row named `name` is a later
+/// part of (`movie.part2.rar` → `movie.part1.rar`, `backup.r00` → `backup.rar`),
+/// when this listing shows it, else `None`: what Enter on a dimmed later part
+/// opens instead of handing it to the default app. The naming rule and the
+/// lookup are the backend's (`cmdr_listing::VisibleRows::archive_set_first_part`); the
+/// frontend asks only for a name its `isArchiveContinuationName` mirror flags.
+#[tauri::command]
+#[specta::specta]
+pub async fn get_archive_set_first_part(
+    listing_id: String,
+    name: String,
+    include_hidden: bool,
+) -> Result<Option<FileEntry>, ListingLookupError> {
+    listings().with_rows(&ListingId::new(listing_id), include_hidden, |rows| {
+        rows.archive_set_first_part(&name).cloned()
+    })
+}
+
 #[tauri::command]
 #[specta::specta]
 pub async fn list_directory_end(listing_id: String) {

@@ -11,7 +11,7 @@
     import { formatInteger } from '#lib/intl/number-format.js'
     import Size from '#lib/ui/Size.svelte'
     import LinkButton from '#lib/ui/LinkButton.svelte'
-    import { STANDARD_FOLDER_REMOVAL } from './about-words'
+    import { HOME_TOOL_NAME, STANDARD_FOLDER_REMOVAL } from './about-words'
 
     interface Props {
         removal: Removal | null
@@ -35,6 +35,14 @@
         {:else if consequence.type === 'untrackedNotInGit'}{t('aboutThis.removal.untrackedNotInGit')}
         {:else if consequence.type === 'ignoredByGit'}{t('aboutThis.removal.ignoredByGit')}
         {:else if consequence.type === 'userDocument'}{t('aboutThis.removal.userDocument')}
+        {:else if consequence.type === 'toolKeys'}{t('aboutThis.removal.toolKeys', { tool: HOME_TOOL_NAME[consequence.tool] })}
+        {:else if consequence.type === 'toolSettings'}{t('aboutThis.removal.toolSettings', {
+                tool: HOME_TOOL_NAME[consequence.tool],
+            })}
+        {:else if consequence.type === 'toolInstalls'}{t('aboutThis.removal.toolInstalls', {
+                tool: HOME_TOOL_NAME[consequence.tool],
+            })}
+        {:else if consequence.type === 'toolCache'}{t('aboutThis.removal.toolCache', { tool: HOME_TOOL_NAME[consequence.tool] })}
         {:else if consequence.type === 'removesApp'}
             {#if consequence.dataLeft.state === 'known'}
                 {@const data = consequence.dataLeft.value}

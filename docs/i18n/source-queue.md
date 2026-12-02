@@ -293,6 +293,13 @@ Process feedback (a translator's homemade scripts and workarounds) goes under it
   so the brief lists "key" as "No concept yet". Add a key-scoped `match` or write "API key". (all)
 - `errors.mount.adminShareBlocked`: the pile has no "admin share" or "domain account" in any language (the TBX lacks
   both), so every locale's term is unsourced. Mine Microsoft Learn's localized remote-UAC page. (all)
+- `aboutThis.homeTool.gnuPg` "for encryption and signing keys" reads two ways (keys for encrypting and signing, or
+  encryption plus signing keys); every locale went with "keys for encryption and signing". Confirm or reword. (all)
+- `ai-tool` (`match: tool`) hits the developer-tool keys (`aboutThis.owner.toolHow`, `aboutThis.homeTool.docker`,
+  `.kubectl`, `.awsCli`, `.gradle`, `.maven`, `.dotNet`), which its own note excludes; propose a `dev-tool` concept so
+  de's `Tool` avoid and the AI status-line forms stop applying there. (all)
+- `SDKMAN!` (`aboutThis.homeTool.sdkman`) tripped es's `¡` and fr's no-break-space-before-`!` rules; both patterns now
+  carry a `(?<!SDKMAN!)` lookbehind. A brand-word exemption in the `mechanics` check would scale better. (es, fr)
 
 ## Process feedback
 
@@ -612,3 +619,9 @@ the entries (`docs/guides/multi-agent-refactors.md` § Fan-out sweeps).
 - The `extract` accept lists missed the imperative (de `Entpacke`, fr `Extrayez`, hu `csomagold ki`), so a hint saying
   "Unpack the file" drifted; added via `apply-terms`. Same 13 Write + chained `i18n:apply` pattern as above, plus an
   es-419 values file in the `es` run dir. (de, fr, hu, all; Quick Look size-limit batch)
+- The batch's keys weren't synced into the locales yet, so every `i18n:apply` refused until `sync-locale-keys.ts` ran;
+  `i18n:brief` could warn (or sync) when a batch key is missing from a catalog. The 262 KB brief again needed ranged
+  reads, and 13 sequential `check-locale` calls outran the 2-minute foreground limit (one call takes all tags). Termbase
+  patches went through 11 heredoc files plus a loop of `apply-terms`, since it takes one `--lang` per call. The es-419
+  overlay test failed only after apply (13 Spain-only hits); listing them in the brief up front would save a round.
+  (all, home dot-folder tools + boring-folders batch)

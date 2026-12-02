@@ -365,6 +365,9 @@ gate and before the handler, only when `admit` answers Ask, so direct mode never
   `noWindow`, each in `data.refusal`; another dialog in the way is `data.blockingDialog`. One question at a time, in
   `ToolAskRegistry`: a second is `blockingDialog: "tool-ask"`. A reload wakes the wait (`register_known_dialogs`), and
   the drop guard takes the question down however the wait ends, a dropped future included.
+- **Before the main window's frontend first registers its dialogs, the answer is `noWindow` at once**
+  (`SoftDialogTracker::frontend_registered`, a one-way latch). The window exists about 30–40 s before a cold dev
+  frontend mounts, so a call there used to put up a question nothing listened for, and wait until the mount woke it.
 - **Decision: raw `emit_to` for the two events**, with the specta structs naming the wire and the types. The specta
   helper panics when events aren't mounted, and one of these sends runs in a destructor.
 - **Decision: `open_under_cursor`'s last check is in the frontend**, in `entry-activation.ts::openForTool`, at the moment
@@ -407,6 +410,19 @@ driving a dev build can reach everything. The agent never gets it, and ❌ no pr
   `cmdr://` resources stays allowed.
 - **On**, an outside client's successful content read lands in the security log, by tool and never by path
   (`McpContentRead`).
+- **Off, a `Sensitive` call waits for a person**, and the reply can't say so until it ends: the transport answers in
+  plain JSON (`../mcp/DETAILS.md`), so no progress note can go out mid-call. What a caller sees instead: the MCP
+  `initialize` instructions (`mcp/handler.rs`'s `INSTRUCTIONS`), `tool-ask` under `cmdr://state` dialogs, and a
+  `tools::ask` INFO line when the question goes up. A client timeout under `ASK_EXPIRY` ends as `cancelled` and takes
+  the question down, which reads like a hang (#1204).
+
+**How a QA agent quits a dev app.** Launch it in direct mode (`CMDR_MCP_DIRECT_MODE=1 pnpm dev --worktree <slug>`, from
+the worktree); then `quit {}` answers at once: `quitting` with nothing running, the process and its `pnpm dev` wrapper
+gone a moment later, or `held` with the copy that holds it, answered by `dialog_confirm {"type": "quit-confirmation"}`
+or `dialog {"action": "close", "type": "quit-confirmation"}`, or quitting by itself when the 15 s countdown runs out
+(verified on a debug worktree build, `./scripts/mcp-call.sh`, 2026-12-02). Off direct mode, `quit {}` puts the
+question in front of a person and waits up to five minutes; with nobody there, stop the app by its pid instead
+(`pgrep -fl '<worktree>/target/debug/Cmdr'`, then `kill <pid>`; `apps/desktop/DETAILS.md` § Running).
 
 ## The `Session` tier
 
@@ -917,6 +933,19 @@ holding a blocking-pool thread until the syscall returns (the same posture as `c
 `blocking_viewer_op`), so `unreachable` never means "we stopped reading". `CALL_TIMEOUT` (20 s) bounds the call: past
 it no new path starts, and each unlaunched path is an empty slot. The policy is a `RunnerConfig` value and the per-path
 work an injected `InspectFn`, so the tests drive both phases with millisecond budgets and no hung mount.
+
+**Shared passes (`one_pass.rs`).** Two or more paths inside one archive whose name says sequential access (a 7z, a
+RAR, a compressed tar, a cab; `one_pass::groups`, pure) run as ONE unit of concurrency: a blocking thread opens one
+`Volume::open_sequential_extract` over every member the per-path read would extract (it passed the sensitive gate,
+routes into that archive, and the index calls it a plain, unencrypted file under the 256 MiB cap), streams each into
+its own viewer temp, and hands it to the runner as a ready read, which then runs under that member's own
+`PATH_TIMEOUT`. The pass gets `PATH_TIMEOUT` to hand over each next member (counted from when the runner asks) and the
+call deadline over all; past either, its cancel flips and it's abandoned like a wedged path. Decision/Why: a per-member
+read of a solid archive re-decodes the prefix in front of it, so a 200-path batch was O(n²). Every member the pass
+didn't hand over (left out by the plan, or everything after a failure, a stall, or an unexpected yield) reads alone
+afterwards in the same slot, and the handed-over read is the per-path read's own tail
+(`archive::row_from_extracted`), so a pass changes how fast rows come, never what they say. Pinned by
+`one_pass_tests.rs` (one open for a solid 7z batch, rows equal to reading alone).
 
 **The `unanswered` contract.** `shape_ok` runs `fit_to_result_budget` over the rows that exist, then names every
 requested path with no row in the kept prefix: cut by the size ceiling, never launched, or abandoned without a row.

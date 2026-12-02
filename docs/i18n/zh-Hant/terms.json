@@ -4977,5 +4977,10 @@
     "confidence": "tentative",
     "sources": "xdg-user-dirs 0.20 po/zh_TW.po (Templates → 模本, the name on disk, 2026-12-01); Xfce Thunar zh-TW says 模板, Nautilus prose 範本",
     "note": "模本 is the on-disk name (xdg-user-dirs zh_TW.po, revised 2018); Thunar says 模板 and GNOME prose 範本, so a native reviewer may prefer 範本"
+  },
+  "runtime": {
+    "chosen": "執行環境",
+    "confidence": "tentative",
+    "sources": "the catalog's ai.local.installStepExtracting (正在解壓縮執行環境); ms TBX's 執行階段 names the CLR sense"
   }
 }

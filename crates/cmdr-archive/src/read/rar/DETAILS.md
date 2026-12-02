@@ -27,8 +27,8 @@ design came from `docs/specs/rar-read-plan.md`, since wiped).
   reach the name-only `is_sequential`. The cost, as for every 7z: members land in archive order with no per-file retry
   (`crates/cmdr-operations/src/transfer/DETAILS.md` § "Scope: streaming writes only").
 - **A later part is no archive by name** (`../../../DETAILS.md` § "Routing and lifecycle"). A set whose first part a
-  user renamed to look like a later one isn't browsable; accepted. Enter on a dimmed later part opens it as a plain
-  file, like Total Commander (opening the set instead: #1592).
+  user renamed to look like a later one isn't browsable; accepted. Enter on a dimmed later part opens the set from its
+  first part when the folder holds it, else the part as a plain file.
 - **A missing later part fails the whole listing** (`MissingVolume`), never a partial one: a file's header sits in the
   part where the file starts, so a partial list would silently omit files.
 - **Out of scope**: SFX `.exe` archives (routing would need a magic scan of every `.exe`, the signature up to ~1 MB in;
@@ -282,13 +282,13 @@ its source, 2026-11-28). It picks the decoder, sizes what it may allocate, drive
   its target, from its group's start when that's solid (rare: only `rar -oh` makes them, and a tee would have to buffer
   the target).
 - **Readers that loop over members**: the only one that reads archive members without the user picking each is Ask
-  Cmdr's `inspect_file` (up to 200 paths a call, each extracted alone, so O(prefix) per member of a solid group). Its
-  runner bounds how many start (4 paths at once, 5 s each, 20 s a call), but an abandoned path still decodes its whole
-  prefix: `file_viewer/materialize.rs` checks its cancel flag between chunks, and a prefix sends none. Media tags,
-  `cmdr-about`'s sniff, and icons read local files through `std::fs` and never reach a member (audited 2026-11-28). The
-  "these members" extract exists now (`Volume::open_sequential_extract` over any set of paths, which a multi-FILE
-  selection copy rides: `crates/cmdr-operations/src/transfer/volume/DETAILS.md` § "One-pass sequential extract");
-  routing `inspect_file`'s batches through it: #1583.
+  Cmdr's `inspect_file` (up to 200 paths a call). Two or more members of one sequential archive in a call share ONE
+  `Volume::open_sequential_extract` (`apps/desktop/src-tauri/src/tools/read/inspect/one_pass.rs`), the same "these
+  members" extract a multi-FILE selection copy rides (`crates/cmdr-operations/src/transfer/volume/DETAILS.md` §
+  "One-pass sequential extract"). A lone member, and any member that pass leaves out, still extracts alone, O(prefix)
+  each. Its runner bounds how many start (4 at once, 5 s each, 20 s a call), but an abandoned read still decodes its
+  whole prefix: `file_viewer/materialize.rs` checks its cancel flag between chunks, and a prefix sends none. Media tags,
+  `cmdr-about`'s sniff, and icons read local files through `std::fs` and never reach a member (audited 2026-11-28).
 - **Cost**: a single read of a solid member is O(its group's prefix) by nature, which is why `is_sequential` is true for
   every RAR. Decoder state isn't cached across reads.
 

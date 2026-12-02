@@ -905,8 +905,10 @@ pair (sync status). On a network share each is a round trip. A sample of the run
 1.0 s in the tag reads, and 0.2 s in "Open with": about 1.3 s per menu, once 10 s, with the whole app frozen meanwhile,
 since `show_file_context_menu` is a sync command and runs on the main thread.
 
-- **Gather** (`context_menu_facts.rs`): `start` submits one job per fact the menu can use (`FactsRequest::kinds`) to its
-  own `framework_pool` instance, so a wedged provider can't starve sync status or the reverse. The command does its
+- **Gather** (`context_menu_facts.rs`, on the engine "Tell me about this" shares, `cmdr_about::gather`, whose
+  `crates/cmdr-about/DETAILS.md` § The gathering engine has the routing rules): `start` submits one job per fact the
+  menu can use (`FactsRequest::kinds`), keyed by its `FactKind`, to its own `framework_pool` instance (`menu_facts`), so
+  a wedged provider can't starve sync status or the reverse. The command does its
   cheap work meanwhile, then `collect` waits until every fact answered or `GRACE` (100 ms from the command's start)
   passed, whichever is first. The job-side routing flips under one lock, so each answer lands in exactly one place:
   the build, or the late route.

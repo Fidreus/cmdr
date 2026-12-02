@@ -32,8 +32,8 @@ calendar and the home folder.
 - **A source read error is `IndexUnreadable`** in a live run (`covered_half_for_run`), ❌ never `Query` with SQL text.
 - **`prepare_search_index`'s `loading` says whether an event is COMING**; `loading: false, ready: false` is the terminal
   "no index here", or a machine that declined indexing waits forever.
-- **Memory is the design constraint**: an idle arena drops 30 s after its dialog or MCP call; the load splits across
-  eight rowid ranges and its merge is the memory peak (DETAILS § Loading in parallel).
+- **Memory is the design constraint**: an idle arena drops 30 s after its dialog or MCP call; the load's eight workers
+  share rowid chunks, all reading ONE moment, and its merge is the memory peak (DETAILS § Loading in parallel).
 - **The goldens** (`execute/tests/goldens.rs`) pin today's answers: a moved golden is a bug, ❌ never a re-record.
 
 Rationale, flows, and decisions: `DETAILS.md`. Read it before any non-trivial work here: editing, planning,

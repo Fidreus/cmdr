@@ -20,11 +20,18 @@ fn app_without_window() -> App<MockRuntime> {
     app
 }
 
-fn app_with_window() -> App<MockRuntime> {
+/// A main window whose frontend hasn't mounted yet: nothing listens for a question.
+fn app_before_the_frontend_mounts() -> App<MockRuntime> {
     let app = app_without_window();
     WebviewWindowBuilder::new(&app, "main", WebviewUrl::default())
         .build()
         .expect("a mock window");
+    app
+}
+
+fn app_with_window() -> App<MockRuntime> {
+    let app = app_before_the_frontend_mounts();
+    app.state::<SoftDialogTracker>().register_known(Vec::new());
     app
 }
 
@@ -112,6 +119,20 @@ async fn no_main_window_fails_closed() {
     let app = app_without_window();
     let answer = ask_quit(&app, &CancellationToken::new(), LONG).await;
     assert_eq!(answer, AskAnswer::NoWindow);
+}
+
+/// Right after launch the window exists but its frontend doesn't, so a question would go up where
+/// nobody can see it, and the wait would last until the frontend mounted or the expiry (#1204).
+#[tokio::test]
+async fn a_question_before_the_frontend_mounts_fails_closed_at_once() {
+    let app = app_before_the_frontend_mounts();
+    let asked = person_answering(&app, ToolAskResponse::Allowed);
+    let answer = ask_quit(&app, &CancellationToken::new(), LONG).await;
+    assert_eq!(answer, AskAnswer::NoWindow);
+    assert!(
+        asked.lock().expect("no poison in a test").is_empty(),
+        "no question went up"
+    );
 }
 
 #[tokio::test]

@@ -1585,9 +1585,9 @@ and `UploadPartCopy`, SMB's `FSCTL_SRV_COPYCHUNK` within one share). Contract po
 - ❗ **`may_copy_on_server_from(source)` is the same test as a pure predicate**, asked before the engine stages anything
   (ERR-PTRGY: asking every pair cost a stage and a delete per file). `false` means `copy_on_server` would certainly say
   `NotSupported`; `true` only means "ask". Default: the same instance, on a backend that `supports_copy_within` (SFTP,
-  WebDAV, ADB, SMB); S3 overrides both from one helper (`same_account_peer`). A backend that overrides `copy_on_server`
-  overrides this too, or the engine never asks it; `conformance::assert_copy_within_matches_what_is_offered` catches the
-  `copy_within` half of that.
+  WebDAV, ADB); S3 and SMB override both from one helper each (`same_account_peer`; `server_copy_peer`, a sibling share
+  of one server and account). A backend that overrides `copy_on_server` overrides this too, or the engine never asks it;
+  `conformance::assert_copy_within_matches_what_is_offered` catches the `copy_within` half of that.
 - **`NotSupported` means "stream it"**, never a failure: a backend with no such operation, a server lacking the
   extension, or a source it doesn't recognize.
 - **`to` is written under `mode`, as `write_from_stream` writes it.** A whole-publishing backend

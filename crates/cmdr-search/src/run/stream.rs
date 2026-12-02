@@ -9,6 +9,7 @@ use cmdr_fs::rt::{self, Instant};
 use super::registry::LiveRun;
 use super::report::CoverageFacts;
 use super::state::{SearchPhase, SearchRunCoverage, SearchRunError, WalkEnding};
+use crate::excludes::HiddenMatches;
 use crate::types::{SearchQuery, SearchResultEntry};
 
 /// The most rows one progress fact carries.
@@ -96,7 +97,7 @@ pub struct ResultStream<'a> {
     /// count arrives with the covered half, the walk's is counted here as batches
     /// are judged. Stamped onto the coverage in [`finish`](Self::finish), the one
     /// place that has seen both.
-    hidden_by_excludes: u32,
+    hidden: HiddenMatches,
     current_path: Option<String>,
     last_emit: Instant,
     /// The phase of the last fact that went out, so the terminal fact can say the
@@ -118,7 +119,7 @@ impl<'a> ResultStream<'a> {
             match_count: 0,
             seen: HashSet::with_capacity(limit.min(BATCH_ROWS)),
             dirs_found: 0,
-            hidden_by_excludes: 0,
+            hidden: HiddenMatches::default(),
             current_path: None,
             last_emit: rt::now(),
             // Every run starts here (the host announces it first), so a run that
@@ -163,9 +164,9 @@ impl<'a> ResultStream<'a> {
 
     /// Take the covered half: the engine's ranked rows, its exact total, and how
     /// many matches its exclusion rules dropped.
-    pub fn add_indexed(&mut self, entries: Vec<SearchResultEntry>, total: u32, hidden_by_excludes: u32) {
+    pub fn add_indexed(&mut self, entries: Vec<SearchResultEntry>, total: u32, hidden: HiddenMatches) {
         self.match_count = total;
-        self.hidden_by_excludes = self.hidden_by_excludes.saturating_add(hidden_by_excludes);
+        self.hidden.merge(hidden);
         for entry in entries {
             self.seen.insert(hash_path(&entry.path));
             if self.emitted < self.limit {
@@ -181,8 +182,8 @@ impl<'a> ResultStream<'a> {
 
     /// Note one walked match an exclusion rule dropped, so the walked half of a
     /// live run reports its hidden matches the way the arena half does.
-    pub fn note_excluded(&mut self) {
-        self.hidden_by_excludes = self.hidden_by_excludes.saturating_add(1);
+    pub fn note_excluded(&mut self, one: HiddenMatches) {
+        self.hidden.merge(one);
     }
 
     /// Take one match the walk found. Counted always; shown while there's room.
@@ -276,7 +277,7 @@ impl<'a> ResultStream<'a> {
     /// stopped, including a run stopped before its walk ever started. Deciding
     /// that HERE is what keeps every terminal path from having to remember it.
     pub fn finish(mut self, facts: CoverageFacts) {
-        let mut coverage = facts.report(self.capped(), self.hidden_by_excludes);
+        let mut coverage = facts.report(self.capped(), self.hidden);
         if self.run.is_cancelled() {
             coverage.walk = WalkEnding::Cancelled;
         }

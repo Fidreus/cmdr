@@ -35,6 +35,14 @@
   "@search.systemDirExclude.heading": {
     "sourceHash": "5ee8d52"
   },
+  "search.hiddenInBoringFolders.message": "{count, plural, one {En träff till är dold i en tråkig mapp.} other {{countText} träffar till är dolda i tråkiga mappar.}}",
+  "@search.hiddenInBoringFolders.message": {
+    "sourceHash": "2621ce0"
+  },
+  "search.hiddenInBoringFolders.show": "Visa dem",
+  "@search.hiddenInBoringFolders.show": {
+    "sourceHash": "cab88e2"
+  },
   "search.notAFolderToast": "Sökresultat är inte en mapp. Klistra in i en riktig mapp i stället.",
   "@search.notAFolderToast": {
     "sourceHash": "a801255"

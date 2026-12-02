@@ -36,7 +36,7 @@ use tauri::menu::MenuItem;
 use tauri::{AppHandle, Manager, Runtime};
 
 use super::MenuState;
-use super::context_menu_facts::{CancelGathering, Fact};
+use super::context_menu_facts::{CancelGathering, Fact, FactKind};
 use super::context_menu_icons::{land_open_with_icons, land_provider_logos, land_share_icons, land_tag_circles};
 use super::context_menu_slots::{Placeheld, SlotGroup};
 use super::file_provider_items::group_entries;
@@ -197,8 +197,8 @@ pub fn next_generation() -> u64 {
 
 /// Where the gathering sends each fact that missed the grace period: onto the main queue,
 /// tagged with its menu's generation.
-pub fn late_sink(generation: u64) -> impl Fn(Fact) + Send + Sync + 'static {
-    move |fact| DispatchQueue::main().exec_async(move || deliver(generation, fact))
+pub fn late_sink(generation: u64) -> impl Fn(FactKind, Fact) + Send + Sync + 'static {
+    move |_, fact| DispatchQueue::main().exec_async(move || deliver(generation, fact))
 }
 
 /// The live menu, armed for the next context menu to open.

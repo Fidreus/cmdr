@@ -2,12 +2,16 @@
 //!
 //! The cost here is I/O latency, not compute, so the read is split across rowid
 //! ranges rather than made a tighter loop. Why, and what the split costs in transient
-//! memory: `search/DETAILS.md` § "Loading in parallel".
+//! memory: `search/DETAILS.md` § "Loading in parallel". How the ranges all read one
+//! moment of a database the indexer keeps writing: § "One moment, eight readers".
 
+use std::fmt;
 use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::time::{Duration, Instant};
 
 use rayon::prelude::*;
+use rusqlite::Connection;
 
 use super::{ArenaBuilder, SearchIndex};
 use crate::index_host::index;
@@ -31,6 +35,18 @@ const CANCEL_CHECK_INTERVAL: usize = 100_000;
 /// limit; more would only multiply the transient merge cost below.
 const MAX_LOAD_WORKERS: usize = 8;
 
+/// Rowid chunks a parallel load splits into per worker, shared out as workers free up.
+///
+/// Ids are sparse after churn (deletes never give a rowid back), and the live ones
+/// bunch up: on a real 8 M-row boot index the first of eight equal id spans held 56%
+/// of the rows, so its one worker was the whole load. The bunches are nearly solid
+/// runs of ids, so a chunk's rows scale with its span: at 64 a worker (512 chunks
+/// there) the biggest chunk is 418 K rows, under half a worker's even share, which
+/// is what lets the last chunks even out. 8 a worker left 1.9 M-row chunks and a
+/// 1.5x slower warm load; each chunk costs a statement and a seek, microseconds.
+/// Numbers: `docs/notes/search-cold-load-2026-12-02.md`.
+const CHUNKS_PER_WORKER: usize = 64;
+
 /// Below this many rows a load stays single-threaded: splitting a small index costs
 /// more in connections and segment merging than the scan itself takes.
 const PARALLEL_LOAD_THRESHOLD: usize = 50_000;
@@ -39,7 +55,26 @@ const PARALLEL_LOAD_THRESHOLD: usize = 50_000;
 /// that a test asserting a parallel load matches a serial one proves nothing if the
 /// fixture quietly took the single-worker path.
 #[cfg(test)]
-static LAST_LOAD_WORKERS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+static LAST_LOAD_WORKERS: AtomicUsize = AtomicUsize::new(0);
+
+/// A test's callback for [`AFTER_READER_STARTED`], given the reader's index.
+#[cfg(test)]
+type ReaderStartedHook = Box<dyn FnMut(usize)>;
+
+#[cfg(test)]
+thread_local! {
+    /// Runs after each reader starts its read transaction, with the reader's index:
+    /// the seam a test writes through to land a commit between two readers' starts.
+    static AFTER_READER_STARTED: std::cell::RefCell<Option<ReaderStartedHook>> =
+        const { std::cell::RefCell::new(None) };
+
+    /// SQL each reader runs right after it opens: the load bench's knob for trying a
+    /// pragma (`mmap_size`, say) against a real database without a build per value.
+    pub(crate) static READER_SETUP_SQL: std::cell::RefCell<Option<String>> = const { std::cell::RefCell::new(None) };
+
+    /// The load bench's override of [`CHUNKS_PER_WORKER`], to sweep it on one build.
+    pub(crate) static CHUNKS_PER_WORKER_OVERRIDE: std::cell::Cell<Option<usize>> = const { std::cell::Cell::new(None) };
+}
 
 // ── Index loading ────────────────────────────────────────────────────
 
@@ -51,7 +86,7 @@ static LAST_LOAD_WORKERS: std::sync::atomic::AtomicUsize = std::sync::atomic::At
 /// already counted the same rows into `dir_stats` for the scan root, so one indexed
 /// row read answers it. `COUNT(*)` stays as the fallback for an index whose root
 /// rollup hasn't been written yet (a first scan still running).
-fn row_count_estimate(conn: &rusqlite::Connection) -> usize {
+fn row_count_estimate(conn: &Connection) -> usize {
     if let Ok(Some(stats)) = IndexStore::get_dir_stats_by_id(conn, ROOT_ID) {
         let total = stats.recursive_file_count.saturating_add(stats.recursive_dir_count);
         if total > 0 {
@@ -63,63 +98,76 @@ fn row_count_estimate(conn: &rusqlite::Connection) -> usize {
         .unwrap_or(0)
 }
 
+/// The lowest and highest id in `entries`, each one descent of the rowid b-tree.
+///
+/// **Gotcha**: two scalar subqueries, ❌ never `SELECT MIN(id), MAX(id)`. SQLite's
+/// min/max shortcut applies only to a query with a single aggregate, so the pair
+/// scans a whole index instead: 5-6 s of a cold 8 M-row load (#1155).
+const ID_BOUNDS_SQL: &str = "SELECT (SELECT MIN(id) FROM entries), (SELECT MAX(id) FROM entries)";
+
+/// The table's id bounds, `(1, 0)` when it's empty.
+fn id_bounds(conn: &Connection) -> (i64, i64) {
+    let bounds: (Option<i64>, Option<i64>) = conn
+        .query_row(ID_BOUNDS_SQL, [], |r| Ok((r.get(0)?, r.get(1)?)))
+        .unwrap_or((None, None));
+    (bounds.0.unwrap_or(1), bounds.1.unwrap_or(0))
+}
+
 /// Read the rows with `lo <= id < hi` into a segment.
 ///
 /// `ORDER BY id` is free (`id` is the rowid, so this is the table's own scan order)
 /// and says out loud that [`SearchIndex::index_of_id`]'s binary search depends on it.
 fn load_range(
-    pool: &ReadPool,
+    conn: &Connection,
     lo: i64,
     hi: Option<i64>,
     reserve_rows: usize,
     cancel: &AtomicBool,
 ) -> Result<ArenaBuilder, String> {
-    pool.with_conn(|conn: &rusqlite::Connection| {
-        const AVG_NAME_BYTES: usize = 20;
-        const NAMES_ARENA_CEILING: usize = 512 * 1024 * 1024; // 512 MiB
+    const AVG_NAME_BYTES: usize = 20;
+    const NAMES_ARENA_CEILING: usize = 512 * 1024 * 1024; // 512 MiB
 
-        let mut segment = ArenaBuilder::with_capacity(
-            reserve_rows,
-            reserve_rows.saturating_mul(AVG_NAME_BYTES).min(NAMES_ARENA_CEILING),
-        );
+    let mut segment = ArenaBuilder::with_capacity(
+        reserve_rows,
+        reserve_rows.saturating_mul(AVG_NAME_BYTES).min(NAMES_ARENA_CEILING),
+    );
 
-        let sql = match hi {
-            Some(_) => {
-                "SELECT id, parent_id, name, is_directory, logical_size, modified_at \
-                 FROM entries WHERE id >= ?1 AND id < ?2 ORDER BY id"
-            }
-            None => {
-                "SELECT id, parent_id, name, is_directory, logical_size, modified_at \
-                 FROM entries WHERE id >= ?1 ORDER BY id"
-            }
-        };
-        let mut stmt = conn.prepare(sql).map_err(|e| format!("Prepare failed: {e}"))?;
-        let mut rows = match hi {
-            Some(hi) => stmt.query(rusqlite::params![lo, hi]),
-            None => stmt.query(rusqlite::params![lo]),
+    let sql = match hi {
+        Some(_) => {
+            "SELECT id, parent_id, name, is_directory, logical_size, modified_at \
+             FROM entries WHERE id >= ?1 AND id < ?2 ORDER BY id"
         }
-        .map_err(|e| format!("Query failed: {e}"))?;
+        None => {
+            "SELECT id, parent_id, name, is_directory, logical_size, modified_at \
+             FROM entries WHERE id >= ?1 ORDER BY id"
+        }
+    };
+    let mut stmt = conn.prepare(sql).map_err(|e| format!("Prepare failed: {e}"))?;
+    let mut rows = match hi {
+        Some(hi) => stmt.query(rusqlite::params![lo, hi]),
+        None => stmt.query(rusqlite::params![lo]),
+    }
+    .map_err(|e| format!("Query failed: {e}"))?;
 
-        let mut row_count = 0usize;
-        while let Some(row) = rows.next().map_err(|e| format!("Row read failed: {e}"))? {
-            if row_count.is_multiple_of(CANCEL_CHECK_INTERVAL) && cancel.load(Ordering::Relaxed) {
-                return Err("Load cancelled".to_string());
-            }
-
-            let id: i64 = row.get(0).map_err(|e| format!("{e}"))?;
-            let parent_id: i64 = row.get(1).map_err(|e| format!("{e}"))?;
-            // Borrow directly from SQLite's internal buffer via ValueRef: zero heap allocations.
-            let name_ref = row.get_ref(2).map_err(|e| format!("{e}"))?;
-            let name_str = name_ref.as_str().map_err(|e| format!("{e}"))?;
-            let is_directory: bool = row.get(3).map_err(|e| format!("{e}"))?;
-            let logical_size: Option<u64> = row.get(4).map_err(|e| format!("{e}"))?;
-            let modified_at: Option<u64> = row.get(5).map_err(|e| format!("{e}"))?;
-            segment.push(id, parent_id, name_str, is_directory, logical_size, modified_at);
-            row_count += 1;
+    let mut row_count = 0usize;
+    while let Some(row) = rows.next().map_err(|e| format!("Row read failed: {e}"))? {
+        if row_count.is_multiple_of(CANCEL_CHECK_INTERVAL) && cancel.load(Ordering::Relaxed) {
+            return Err("Load cancelled".to_string());
         }
 
-        Ok(segment)
-    })?
+        let id: i64 = row.get(0).map_err(|e| format!("{e}"))?;
+        let parent_id: i64 = row.get(1).map_err(|e| format!("{e}"))?;
+        // Borrow directly from SQLite's internal buffer via ValueRef: zero heap allocations.
+        let name_ref = row.get_ref(2).map_err(|e| format!("{e}"))?;
+        let name_str = name_ref.as_str().map_err(|e| format!("{e}"))?;
+        let is_directory: bool = row.get(3).map_err(|e| format!("{e}"))?;
+        let logical_size: Option<u64> = row.get(4).map_err(|e| format!("{e}"))?;
+        let modified_at: Option<u64> = row.get(5).map_err(|e| format!("{e}"))?;
+        segment.push(id, parent_id, name_str, is_directory, logical_size, modified_at);
+        row_count += 1;
+    }
+
+    Ok(segment)
 }
 
 /// Append every row created since `index` was read: the rows with an id past its
@@ -141,24 +189,25 @@ fn load_range(
 /// answer.
 pub(crate) fn catch_up_search_index(index: &mut Arc<SearchIndex>, pool: &ReadPool) -> Result<usize, String> {
     let after = index.last_id().unwrap_or(0);
-    let created = load_range(pool, after + 1, None, 0, &AtomicBool::new(false))?;
+    let created = pool.with_conn(|conn| load_range(conn, after + 1, None, 0, &AtomicBool::new(false)))??;
     Ok(SearchIndex::append_created(index, created))
 }
 
 /// Split `[min_id, max_id]` into at most `workers` contiguous rowid ranges.
 ///
 /// Ranges are by id, not by row, so a sparse id space (heavy churn deletes rows and
-/// never reuses their rowids) gives uneven segments. That costs some parallelism and
-/// nothing else: the merge is ordered by range, so the result is identical either way.
-fn rowid_ranges(min_id: i64, max_id: i64, workers: usize) -> Vec<(i64, Option<i64>)> {
-    if workers <= 1 || max_id <= min_id {
+/// never reuses their rowids) gives uneven segments. The merge is ordered by range,
+/// so the result is identical either way; the parallelism is what
+/// [`CHUNKS_PER_WORKER`] protects.
+fn rowid_ranges(min_id: i64, max_id: i64, count: usize) -> Vec<(i64, Option<i64>)> {
+    if count <= 1 || max_id <= min_id {
         return vec![(min_id, None)];
     }
     let span = (max_id - min_id + 1) as u128;
-    let step = (span / workers as u128).max(1) as i64;
-    let mut ranges = Vec::with_capacity(workers);
+    let step = (span / count as u128).max(1) as i64;
+    let mut ranges = Vec::with_capacity(count);
     let mut lo = min_id;
-    for _ in 0..workers - 1 {
+    for _ in 0..count - 1 {
         let hi = lo.saturating_add(step);
         if hi > max_id {
             break;
@@ -170,28 +219,155 @@ fn rowid_ranges(min_id: i64, max_id: i64, workers: usize) -> Vec<(i64, Option<i6
     ranges
 }
 
+/// Open `count` connections and start a read transaction on each, all at one moment
+/// of the database. Returns the readers and how many tries that took.
+///
+/// Why one moment matters, and how it's proved: `search/DETAILS.md` § "One moment,
+/// eight readers".
+fn start_readers(pool: &ReadPool, count: usize) -> Result<(Vec<Connection>, u32), String> {
+    // Opened before the moment, so the window a commit could land in is only the
+    // starts: microseconds a reader, not a file open each.
+    let readers = (0..count)
+        .map(|_| pool.open_connection())
+        .collect::<Result<Vec<_>, _>>()?;
+    #[cfg(test)]
+    if let Some(sql) = READER_SETUP_SQL.with(|setup| setup.borrow().clone()) {
+        for reader in &readers {
+            reader
+                .execute_batch(&sql)
+                .map_err(|e| format!("Reader setup failed: {e}"))?;
+        }
+    }
+    if count == 1 {
+        // One reader is one moment by definition.
+        start_read(&readers[0], 0)?;
+        return Ok((readers, 1));
+    }
+    let mut tries = 0;
+    loop {
+        tries += 1;
+        let before = pool.with_conn(data_version)??;
+        for (i, reader) in readers.iter().enumerate() {
+            start_read(reader, i)?;
+        }
+        if pool.with_conn(data_version)?? == before {
+            return Ok((readers, tries));
+        }
+        if tries == MAX_READER_TRIES {
+            log::warn!(
+                "Search index load: the indexer committed during each of {tries} reader starts, so the ranges \
+                 read slightly different moments"
+            );
+            return Ok((readers, tries));
+        }
+        for reader in &readers {
+            reader
+                .execute_batch("ROLLBACK")
+                .map_err(|e| format!("End read failed: {e}"))?;
+        }
+    }
+}
+
+/// Tries [`start_readers`] gives a busy writer before it settles for readers a
+/// commit apart. One try is microseconds, and the indexer commits at most a few
+/// times a second, so a second try is already rare.
+const MAX_READER_TRIES: u32 = 8;
+
+/// The probe connection's `PRAGMA data_version`: it moves whenever ANOTHER
+/// connection commits, and only then. The same value on both sides of the readers'
+/// starts proves no commit landed between them.
+fn data_version(probe: &Connection) -> Result<i64, String> {
+    probe
+        .pragma_query_value(None, "data_version", |r| r.get(0))
+        .map_err(|e| format!("Read data_version failed: {e}"))
+}
+
+/// Open a read transaction and pin its snapshot. A deferred `BEGIN` takes no
+/// snapshot until the first read, so the read is what fixes the moment; page 1 is
+/// the one page every open has already read.
+fn start_read(reader: &Connection, index: usize) -> Result<(), String> {
+    reader
+        .execute_batch("BEGIN")
+        .and_then(|()| reader.query_row("SELECT COUNT(*) FROM sqlite_schema", [], |r| r.get::<_, i64>(0)))
+        .map_err(|e| format!("Start read failed: {e}"))?;
+    #[cfg(test)]
+    AFTER_READER_STARTED.with(|hook| {
+        if let Some(hook) = hook.borrow_mut().as_mut() {
+            hook(index);
+        }
+    });
+    #[cfg(not(test))]
+    let _ = index;
+    Ok(())
+}
+
+/// Where one load's time went. It rides the load's own log line, so a user's
+/// report says which phase a slow load spent it in.
+#[derive(Debug, Default)]
+pub(crate) struct LoadTimings {
+    /// The row estimate and the id bounds.
+    pub(crate) bounds: Duration,
+    /// Opening the readers and starting them at one moment.
+    pub(crate) readers: Duration,
+    /// Tries the readers took to start at one moment.
+    pub(crate) reader_tries: u32,
+    /// How many rowid chunks the workers shared out.
+    pub(crate) chunks: usize,
+    /// Rows read and wall time per worker.
+    pub(crate) workers: Vec<(usize, Duration)>,
+    /// Concatenating the segments and building the child index.
+    pub(crate) merge: Duration,
+}
+
+impl fmt::Display for LoadTimings {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(
+            f,
+            "bounds {:.0?}, readers {:.0?} ({}), {} read as [",
+            self.bounds,
+            self.readers,
+            pluralize_with(u64::from(self.reader_tries), "try", "tries"),
+            pluralize_with(self.chunks as u64, "chunk", "chunks"),
+        )?;
+        for (i, (rows, took)) in self.workers.iter().enumerate() {
+            let sep = if i == 0 { "" } else { ", " };
+            write!(f, "{sep}{rows} in {took:.2?}")?;
+        }
+        write!(f, "], merge {:.0?}", self.merge)
+    }
+}
+
 /// Load all entries from the index DB into an in-memory `SearchIndex`.
 ///
 /// `name_folded` is NOT loaded: the search pattern is normalized instead
 /// (NFD on macOS) to avoid ~5.1M extra String allocations and ~300 MB of memory.
 ///
-/// The read is split across [`MAX_LOAD_WORKERS`] rowid ranges, each on its own
-/// thread-local connection, because the cost is I/O latency rather than compute and
-/// one thread cannot give the drive enough queue depth to answer faster.
+/// The read is split across up to [`MAX_LOAD_WORKERS`] workers, each on its own
+/// connection, because the cost is I/O latency rather than compute and one thread
+/// cannot give the drive enough queue depth to answer faster. They share out rowid
+/// chunks ([`CHUNKS_PER_WORKER`]), and their connections all read the same moment
+/// ([`start_readers`]).
 pub(crate) fn load_search_index(pool: &ReadPool, cancel: &AtomicBool) -> Result<SearchIndex, String> {
-    let t = std::time::Instant::now();
-    let generation = index().search_generation();
+    load_search_index_timed(pool, cancel).map(|(index, _)| index)
+}
 
-    let (estimate, min_id, max_id) = pool.with_conn(|conn: &rusqlite::Connection| {
-        let estimate = row_count_estimate(conn);
-        // Both are O(1) on a rowid table: SQLite walks to the leftmost/rightmost leaf.
-        let bounds: (Option<i64>, Option<i64>) = conn
-            .query_row("SELECT MIN(id), MAX(id) FROM entries", [], |r| {
-                Ok((r.get(0)?, r.get(1)?))
-            })
-            .unwrap_or((None, None));
-        (estimate, bounds.0.unwrap_or(1), bounds.1.unwrap_or(0))
+/// [`load_search_index`], also handing back where the time went: the load bench
+/// reads the phases rather than parsing its log line.
+pub(crate) fn load_search_index_timed(
+    pool: &ReadPool,
+    cancel: &AtomicBool,
+) -> Result<(SearchIndex, LoadTimings), String> {
+    let started = Instant::now();
+    let generation = index().search_generation();
+    let mut timings = LoadTimings::default();
+
+    // Outside the readers' moment, and safe to be: ids only climb, so a row created
+    // after this read lands past `max_id`, in the open-ended last range.
+    let (estimate, min_id, max_id) = pool.with_conn(|conn: &Connection| {
+        let (min_id, max_id) = id_bounds(conn);
+        (row_count_estimate(conn), min_id, max_id)
     })?;
+    timings.bounds = started.elapsed();
 
     let workers = if estimate < PARALLEL_LOAD_THRESHOLD {
         1
@@ -200,33 +376,67 @@ pub(crate) fn load_search_index(pool: &ReadPool, cancel: &AtomicBool) -> Result<
             .map_or(1, |n| n.get())
             .min(MAX_LOAD_WORKERS)
     };
-    let ranges = rowid_ranges(min_id, max_id, workers);
-    let reserve_per_worker = estimate.div_ceil(ranges.len().max(1));
+    #[cfg(test)]
+    let chunks_per_worker = CHUNKS_PER_WORKER_OVERRIDE.get().unwrap_or(CHUNKS_PER_WORKER);
+    #[cfg(not(test))]
+    let chunks_per_worker = CHUNKS_PER_WORKER;
+    let chunk_count = if workers == 1 { 1 } else { workers * chunks_per_worker };
+    let chunks = rowid_ranges(min_id, max_id, chunk_count);
+    let reserve_per_chunk = estimate.div_ceil(chunks.len());
 
-    // `collect` on an indexed parallel iterator preserves order, which the merge
-    // depends on: segment k holds a strictly lower rowid range than segment k+1, so
-    // concatenating them in order keeps `entries` sorted by id.
-    let segments: Vec<ArenaBuilder> = if ranges.len() == 1 {
-        vec![load_range(pool, ranges[0].0, ranges[0].1, estimate, cancel)?]
+    let readers_started = Instant::now();
+    let (readers, tries) = start_readers(pool, workers)?;
+    timings.readers = readers_started.elapsed();
+    timings.reader_tries = tries;
+    timings.chunks = chunks.len();
+
+    // Each worker owns one reader (closed, ending its read, when the worker is done)
+    // and takes the next unread chunk until none is left, so a dense stretch of ids
+    // spreads over every worker instead of landing on one.
+    let next_chunk = AtomicUsize::new(0);
+    let read_chunks = |reader: Connection| {
+        let worker_started = Instant::now();
+        let mut read = Vec::new();
+        while let Some(&(lo, hi)) = chunks.get(next_chunk.fetch_add(1, Ordering::Relaxed)) {
+            read.push((lo, load_range(&reader, lo, hi, reserve_per_chunk, cancel)?));
+        }
+        Ok::<_, String>((read, worker_started.elapsed()))
+    };
+    let per_worker: Vec<(Vec<(i64, ArenaBuilder)>, Duration)> = if workers == 1 {
+        readers.into_iter().map(read_chunks).collect::<Result<_, _>>()?
     } else {
-        ranges
-            .par_iter()
-            .map(|&(lo, hi)| load_range(pool, lo, hi, reserve_per_worker, cancel))
-            .collect::<Result<Vec<_>, String>>()?
+        readers
+            .into_par_iter()
+            .map(read_chunks)
+            .collect::<Result<_, String>>()?
     };
 
-    #[cfg(test)]
-    LAST_LOAD_WORKERS.store(ranges.len(), Ordering::Relaxed);
+    let mut segments = Vec::with_capacity(chunks.len());
+    for (read, took) in per_worker {
+        timings
+            .workers
+            .push((read.iter().map(|(_, segment)| segment.len()).sum(), took));
+        segments.extend(read);
+    }
+    // The merge concatenates in order, and chunk k holds strictly lower ids than chunk
+    // k+1, so sorting the chunks by where they start keeps `entries` sorted by id.
+    segments.sort_unstable_by_key(|&(lo, _)| lo);
+    let segments: Vec<ArenaBuilder> = segments.into_iter().map(|(_, segment)| segment).collect();
 
+    #[cfg(test)]
+    LAST_LOAD_WORKERS.store(workers, Ordering::Relaxed);
+
+    let merge_started = Instant::now();
     let index = ArenaBuilder::merge(segments, generation);
+    timings.merge = merge_started.elapsed();
 
     log::debug!(
-        "Search index loaded: {}, generation {generation}, {} worker(s), took {:?}",
+        "Search index loaded: {}, generation {generation}, {} worker(s), took {:?} ({timings})",
         pluralize_with(index.len() as u64, "entry", "entries"),
-        ranges.len(),
-        t.elapsed()
+        workers,
+        started.elapsed()
     );
-    Ok(index)
+    Ok((index, timings))
 }
 
 #[cfg(test)]
@@ -335,11 +545,11 @@ mod tests {
 
         let parallel = load_search_index(&pool, &AtomicBool::new(false)).unwrap();
         // The same read, forced onto one range, is the reference.
-        let reference = {
-            load_range(&pool, 1, None, 0, &AtomicBool::new(false))
-                .unwrap()
-                .finish(0)
-        };
+        let reference = pool
+            .with_conn(|conn| load_range(conn, 1, None, 0, &AtomicBool::new(false)))
+            .unwrap()
+            .unwrap()
+            .finish(0);
 
         assert!(
             LAST_LOAD_WORKERS.load(Ordering::Relaxed) > 1,
@@ -464,6 +674,56 @@ mod tests {
         );
     }
 
+    // ── One moment ───────────────────────────────────────────────────
+
+    /// Delete `name`'s row and create it again, the way the indexer writes a file
+    /// that was replaced on disk: the new row takes a fresh id, past every other.
+    fn recreate(db_path: &std::path::Path, name: &str) {
+        let conn = IndexStore::open_write_connection(db_path).unwrap();
+        let deleted = conn
+            .execute(
+                "DELETE FROM entries WHERE parent_id = ?1 AND name = ?2",
+                rusqlite::params![ROOT_ID, name],
+            )
+            .unwrap();
+        assert_eq!(deleted, 1, "the fixture holds {name} once");
+        IndexStore::insert_entry_v2(&conn, ROOT_ID, name, false, false, Some(1), Some(1), None, None).unwrap();
+    }
+
+    /// The readers start a few milliseconds apart while the indexer keeps writing. A
+    /// file deleted and created again in that gap sat in the first range's moment
+    /// under its old id and in the last range's under its new one, so the arena held
+    /// it twice (or, the other way round, not at all). Every range has to read the
+    /// same moment.
+    #[test]
+    fn a_file_recreated_while_the_readers_start_lands_exactly_once() {
+        let dir = tempfile::tempdir().expect("failed to create temp dir");
+        let db_path = store_with_rows(dir.path(), PARALLEL_LOAD_THRESHOLD + 5_000);
+        let pool = ReadPool::new(db_path.clone()).unwrap();
+        // Among the lowest ids, so its old row is the first range's.
+        let name = "file-0000001.txt";
+
+        let mut written = false;
+        AFTER_READER_STARTED.with(|hook| {
+            *hook.borrow_mut() = Some(Box::new(move |reader| {
+                if reader == 0 && !written {
+                    written = true;
+                    recreate(&db_path, name);
+                }
+            }));
+        });
+        let index = load_search_index(&pool, &AtomicBool::new(false));
+        AFTER_READER_STARTED.with(|hook| hook.borrow_mut().take());
+        let index = index.unwrap();
+
+        assert!(
+            LAST_LOAD_WORKERS.load(Ordering::Relaxed) > 1,
+            "the load must take the parallel path, or there's no second reader to differ"
+        );
+        let copies = (0..index.len()).filter(|&i| index.name(i) == name).count();
+        assert_eq!(copies, 1, "the arena must hold {name} exactly once");
+    }
+
     /// Ranges must tile the id space with no gap and no overlap, or the merge either
     /// loses rows or double-counts them. The last one is open-ended on purpose: a row
     /// written after `MAX(id)` was read still has to land.
@@ -496,6 +756,28 @@ mod tests {
         let cancelled = AtomicBool::new(true);
         let result = load_search_index(&pool, &cancelled);
         assert!(result.is_err(), "a pre-cancelled load must not build an arena");
+    }
+
+    /// The id bounds have to be two b-tree descents, not a pass over the table.
+    /// `SELECT MIN(id), MAX(id)` reads like that and isn't: SQLite's min/max shortcut
+    /// takes only a query with ONE aggregate, so the pair scanned a whole index, the
+    /// 5-6 s that led every cold load on a 8 M-row index.
+    #[test]
+    fn the_id_bounds_never_scan_the_table() {
+        let dir = tempfile::tempdir().expect("failed to create temp dir");
+        let db_path = store_with_rows(dir.path(), 5_000);
+        let conn = IndexStore::open_read_connection(&db_path).unwrap();
+
+        let mut stmt = conn.prepare(ID_BOUNDS_SQL).unwrap();
+        let bounds: (i64, i64) = stmt.query_row([], |r| Ok((r.get(0)?, r.get(1)?))).unwrap();
+
+        assert_eq!(bounds, (ROOT_ID, 5_001), "the root sentinel up to the last row");
+        assert_eq!(
+            stmt.get_status(rusqlite::StatementStatus::FullscanStep),
+            0,
+            "the bounds must seek, not scan"
+        );
+        assert_eq!(id_bounds(&conn), bounds);
     }
 
     /// The row estimate has to come off `dir_stats` rather than a full `COUNT(*)`

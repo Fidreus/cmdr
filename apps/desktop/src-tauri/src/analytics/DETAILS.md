@@ -158,6 +158,10 @@ blocking worker, so no call site waits on disk. It makes no request.
   written), so the shape carries deviation, never adoption. Reading it as adoption needs the per-version defaults
   manifest the dashboard resolves against: `apps/analytics-dashboard/DETAILS.md` § Settings adoption.
   `CATEGORICAL_STRING_KEYS` is an input to that manifest, so adding a key here widens what the dashboard can answer.
+- **`fdaGranted` is the OS's grant, read fresh per beat** (`permissions::check_full_disk_access_quiet`, one file
+  probe, no TCC side effects), and `true` off macOS. ❌ Never the FDA gate (`fda_gate::is_fda_pending_runtime`): it
+  opens for a declined grant and on every launch past the wizard, so up to 0.62.0 nearly every install read as granted.
+  The dashboard's onboarding funnel counts it from 0.62.1 only (`apps/analytics-dashboard/DETAILS.md` § Product page).
 - **Cloud AI consent ships as settings only.** `askCmdr.enabled` and `ai.cloudConsentRevokePending` are booleans, so
   they ride the shape with no allowlist change. The "Allow cloud AI" record itself lives in `main.db`'s `meta` table
   (`ai/DETAILS.md` § Cloud AI consent), is no setting, and doesn't ship.

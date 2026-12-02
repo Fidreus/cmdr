@@ -55,6 +55,8 @@ const CATEGORICAL_STRING_KEYS: &[&str] = &[
 /// The runtime state the snapshot carries beside the settings.
 #[derive(Debug, Clone, Copy, Default)]
 pub struct RuntimeState {
+    /// Whether macOS grants Full Disk Access right now (the heartbeat's quiet probe); `true` off
+    /// macOS, where there's nothing to grant. `analytics/DETAILS.md` has why it's never the FDA gate.
     pub fda_granted: bool,
     /// Whether an organization's managed policy restricts anything on this Mac.
     pub managed_by_organization: bool,

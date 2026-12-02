@@ -21,6 +21,7 @@ fn covered(volume: &str) -> SearchRunCoverage {
         capped: false,
         target_volume_id: volume.to_string(),
         hidden_by_excludes: 0,
+        hidden_in_system_dirs: 0,
     }
 }
 

@@ -116,6 +116,8 @@ impl FakeFrontend {
         WebviewWindowBuilder::new(&app, "main", WebviewUrl::default())
             .build()
             .expect("a mock window");
+        // The frontend has mounted, so a question can go up.
+        app.state::<SoftDialogTracker>().register_known(Vec::new());
         app.state::<PaneStateStore>()
             .set_left(pane_holding("/test", &["a.txt"]));
         app.state::<PaneStateStore>()

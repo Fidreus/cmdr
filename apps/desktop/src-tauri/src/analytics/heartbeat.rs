@@ -238,7 +238,10 @@ fn build_payload(
     events: Vec<SpooledEvent>,
     install_channel: Option<InstallChannel>,
 ) -> HeartbeatPayload {
-    let fda_granted = !crate::fda_gate::is_fda_pending_runtime();
+    // The OS's answer, read fresh: one side-effect-free file probe. ❌ Never the FDA gate
+    // (`fda_gate::is_fda_pending_runtime`): it opens for a declined grant and on every launch past
+    // the wizard, so it would report nearly every install as granted.
+    let fda_granted = crate::permissions::check_full_disk_access_quiet();
     let config = config_for(
         &crate::managed_policy::current(),
         super::read_raw_settings(),

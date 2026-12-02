@@ -55,6 +55,12 @@ Naming the cask in full is your okay for Homebrew to tap Cmdr's third-party tap 
 or fork on [the repo](https://github.com/getcmdr/cmdr) helps Cmdr reach Homebrew's notability bar (225 stars), which
 unlocks a tap-free `brew install --cask cmdr`.
 
+### System requirements
+
+- **macOS 12 or newer**, on Apple silicon and Intel Macs. There's a DMG for each, plus a universal one.
+- **macOS 10.15 and 11** run on a best-effort basis: everything works, but a few colors and layout details can look off,
+  and fixes for them are a lower priority.
+
 Windows and Linux users: sorry, you'll need to wait. The Rust+Tauri stack allows for cross-platform deployment, but the
 app uses OS-specific features by nature, so I've only had time to write and test it on macOS for now.
 

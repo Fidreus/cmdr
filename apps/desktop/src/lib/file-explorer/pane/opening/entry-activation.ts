@@ -9,7 +9,9 @@
  * 3. a directory or archive file browses in place;
  * 4. a file inside an archive goes to the viewer (its inner path doesn't exist
  *    on disk, so the OS open would be a silent no-op);
- * 5. anything else goes to its default app, with a short "Opening…" toast, or a
+ * 5. a later part of a multi-volume RAR (`movie.part2.rar`, `backup.r00`) whose
+ *    first part this folder holds opens as that first part would, through step 2;
+ * 6. anything else goes to its default app, with a short "Opening…" toast, or a
  *    toast saying why it didn't (`default-app-open.ts`: a row with no file another
  *    app can open, or macOS saying no).
  *
@@ -24,7 +26,7 @@ import type { FileEntry } from '../../types'
 import type { Location } from '#lib/tauri-commands/index.js'
 import { getSetting } from '#lib/settings/index.js'
 import { basenameOf, type CanonicalPath } from '#lib/path/canonical.js'
-import { pathCrossesArchiveBoundary, pathInsideArchive } from '../volume/archive-paths'
+import { isArchiveContinuationName, pathCrossesArchiveBoundary, pathInsideArchive } from '../volume/archive-paths'
 import { resolveEnterPolicy, enterBehaviorFromSettings, type EnterBehaviorByFormat } from './archive-enter-policy'
 import { openFileViewer } from '#lib/file-viewer/open-viewer.js'
 import { resolveLocationOrToast } from '../../navigation/navigate-and-select'
@@ -98,6 +100,11 @@ export interface EntryActivationDeps {
   openEnterMenu: (entry: FileEntry) => void
   /** Bubble a resolved location so the parent's `navigate()` switches volumes. */
   onGoToLocation: (location: Location) => void
+  /**
+   * The row of the multi-volume RAR set's first part, when the pane's listing holds it
+   * (`getArchiveSetFirstPart`: the backend owns the naming rule and the lookup).
+   */
+  findArchiveSetFirstPart: (name: string) => Promise<FileEntry | null>
 }
 
 export interface EntryActivation {
@@ -164,14 +171,36 @@ export function createEntryActivation(deps: EntryActivationDeps): EntryActivatio
     })
   }
 
+  /**
+   * The first part of the RAR set `entry` is a later part of, when the pane's folder holds it. Not
+   * on a search-results pane: its rows come from many folders, so a name match there could be
+   * another folder's set. A lookup that throws (the listing went away) reads as "not there".
+   */
+  async function archiveSetFirstPartOf(entry: FileEntry): Promise<FileEntry | null> {
+    if (deps.getIsSearchResultsView() || entry.isDirectory || !isArchiveContinuationName(entry.name)) return null
+    try {
+      return await deps.findArchiveSetFirstPart(entry.name)
+    } catch {
+      return null
+    }
+  }
+
   async function handleNavigate(entry: FileEntry): Promise<void> {
     switch (activationOf(entry)) {
       case 'choose':
         deps.openEnterMenu(entry)
         return
-      case 'launch':
+      case 'launch': {
+        // A dimmed later part opens its set from the first part, under the first part's own Enter
+        // policy. The first part is no continuation, so this recurses at most once.
+        const firstPart = await archiveSetFirstPartOf(entry)
+        if (firstPart) {
+          await handleNavigate(firstPart)
+          return
+        }
         await openEntryExternally(entry)
         return
+      }
       case 'viewer':
         // Pass the pane's DRIVE volume id (an archive pane keeps its parent
         // drive's id) so a remote-hosted zip previews through that volume.

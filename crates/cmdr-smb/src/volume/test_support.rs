@@ -60,19 +60,39 @@ fn make_test_volume_full(volume_id: &str, host: VolumeHost, share_root: &str, mo
         username: "Guest".to_string(),
         password: String::new(),
     };
+    make_test_volume_from(params, volume_id, host, share_root, mount_path)
+}
+
+/// A disconnected test volume for `params`' share, mounted at
+/// `/Volumes/{share}`: a sibling share, another server, or another account,
+/// for the tests that ask whether two volumes can copy on the server.
+pub(super) fn make_test_volume_for(params: SmbConnectionParams) -> SmbVolume {
+    let mount_path = format!("/Volumes/{}", params.share_name);
+    let volume_id = format!("{}:{}/{}", params.server, params.port, params.share_name);
+    make_test_volume_from(params, &volume_id, VolumeHost::detached(), "", &mount_path)
+}
+
+fn make_test_volume_from(
+    params: SmbConnectionParams,
+    volume_id: &str,
+    host: VolumeHost,
+    share_root: &str,
+    mount_path: &str,
+) -> SmbVolume {
+    let share_name = params.share_name.clone();
     let mount_path = PathBuf::from(mount_path);
     let share_root = share_root.to_string();
     let volume_id = volume_id.to_string();
     let params = Arc::new(tokio::sync::RwLock::new(params));
     let transfer = transfer_session::TransferSession::new(Arc::clone(&params), volume_id.clone(), host.runtime());
     SmbVolume {
-        name: "TestShare".to_string(),
+        name: share_name.clone(),
         mount_path: BridgedPath::new(mount_path.clone()),
         share_root: share_root.clone(),
         mount_root_gone: AtomicBool::new(false),
         inner: Arc::new_cyclic(|me| SmbVolumeInner {
             share_root_by_mount: StdRwLock::new(std::collections::HashMap::from([(mount_path.clone(), share_root)])),
-            share_name: "TestShare".to_string(),
+            share_name,
             volume_id,
             params,
             session: Arc::new(tokio::sync::Mutex::new(None)),

@@ -663,7 +663,8 @@
       "látod",
       "megnézni",
       "nézd át",
-      "átvizsgál"
+      "átvizsgál",
+      "ellenőrz"
     ],
     "forms": "progress Ellenőrzés…; Checking for changes → Változások ellenőrzése; Checking for conflicts → Ütközések keresése; Re-check button → Újraellenőrzés; I've checked the key / the certificate → Ellenőriztem a kulcsot / Ellenőriztem a tanúsítványt",
     "confidence": "high",
@@ -4681,5 +4682,22 @@
     "exceptions": {
       "onboarding.stepAi.bannerBody.granted": "A thank-you for the permission (Köszönjük a teljes lemezhozzáférést!) names the gift, not the act of granting; a grant verb there reads stiff."
     }
+  },
+  "command-line": {
+    "chosen": "parancssor",
+    "accept": ["parancssori"],
+    "confidence": "high",
+    "sources": "ms TBX command line → parancssor, command-line tool → parancssori eszköz; Double Commander Command line: → Parancssor:"
+  },
+  "internet": {
+    "chosen": "internet",
+    "accept": ["internetkapcsolat"],
+    "confidence": "high",
+    "sources": "GNOME Settings Internet → Internet; the catalog's lowercase internetkapcsolat (errors.*) and Gépház > Hálózat és internet"
+  },
+  "runtime": {
+    "chosen": "futtatókörnyezet",
+    "confidence": "high",
+    "sources": "ms TBX runtime → (közös nyelvi) futtatókörnyezet; the catalog's ai.local.installStepExtracting (Futtatókörnyezet kicsomagolása)"
   }
 }

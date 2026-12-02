@@ -92,7 +92,7 @@ fn held_report(operations: Vec<OperationSnapshot>, countdown_ms: u32) -> ToolRes
         "truncated": truncated,
         "message": format!(
             "Cmdr asked before quitting: it would interrupt {}, still moving data, and the quit confirmation is up with about {}s on the clock. \
-             Quit now and stop them with `dialog {{\"action\": \"confirm\", \"type\": \"quit-confirmation\"}}`, \
+             Quit now and stop them with `dialog_confirm {{\"type\": \"quit-confirmation\"}}`, \
              or leave them running with `dialog {{\"action\": \"close\", \"type\": \"quit-confirmation\"}}`. \
              Answer one way or the other: if the countdown runs out, Cmdr quits anyway and these operations stop.",
             crate::pluralize::pluralize(total as u64, "operation"),
@@ -189,7 +189,12 @@ mod tests {
         // confirmation exists and how to answer it either way.
         let report = held_report(vec![operation(WriteOperationType::Copy)], 15_000).expect("a held quit reports");
         let sentence = report["message"].as_str().expect("the report carries a message");
-        assert!(sentence.contains("\"action\": \"confirm\""), "{sentence}");
+        // `dialog` has no `confirm` action (its schema refuses one), so the yes is `dialog_confirm`.
+        assert!(
+            sentence.contains("`dialog_confirm {\"type\": \"quit-confirmation\"}`"),
+            "{sentence}"
+        );
+        assert!(!sentence.contains("\"action\": \"confirm\""), "{sentence}");
         assert!(sentence.contains("\"action\": \"close\""), "{sentence}");
         assert!(sentence.contains("quit-confirmation"), "{sentence}");
         // And it says what silence costs, which is the whole risk of the flow.

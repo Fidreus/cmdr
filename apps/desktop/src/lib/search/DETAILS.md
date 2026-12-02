@@ -423,6 +423,13 @@ Search-only contracts (cross-consumer ones live in `../query-ui/CLAUDE.md`):
   Don't invert these (label in the volume slot, empty path).
 - "Hide boring folders" (label, with that wording specifically — not "Hide system folders"). The tooltip lists ALL
   excluded directory names (one per line, mono font), no "+30 more" truncation.
+- **The toggle speaks up when it bites** (`HiddenMatchesNotice.svelte`, under the coverage note): "N more matches are
+  hidden in boring folders" plus "Show them", which turns the toggle off and re-runs through
+  `ResultsNoticeContext.rerun` (the ⏎ button's path). Hovering the sentence shows the same folder list as the toggle's
+  tooltip. The count is the backend's `hiddenInSystemDirs` (both run paths write it in `search-runners.ts`, cleared
+  before the ask like the note), ❌ never `hiddenByExcludes`: that one also counts matches the user's own `!` excludes
+  hide, which "Show them" can't bring back. Why it exists: the toggle is on by default and used to drop every match
+  under a `dist` or `build` folder silently; a user found it only by renaming the folder (getcmdr/cmdr-reports#132).
 - `+page.svelte::handleOpenSearchInPane` calls `explorerRef.refocus()` after opening the snapshot so the user can
   immediately navigate/select in the pane without an extra click.
 - `pane/listing/has-parent.ts` owns the `hasParent` derivation; `pane/listing/has-parent.test.ts` pins that `selectAll`

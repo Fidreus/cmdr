@@ -35,6 +35,14 @@
   "@search.systemDirExclude.heading": {
     "sourceHash": "5ee8d52"
   },
+  "search.hiddenInBoringFolders.message": "{count, plural, =1 {Ще один збіг приховано в нудній папці.} one {Ще {countText} збіг приховано в нудних папках.} few {Ще {countText} збіги приховано в нудних папках.} many {Ще {countText} збігів приховано в нудних папках.} other {Ще {countText} збігу приховано в нудних папках.}}",
+  "@search.hiddenInBoringFolders.message": {
+    "sourceHash": "2621ce0"
+  },
+  "search.hiddenInBoringFolders.show": "Показати їх",
+  "@search.hiddenInBoringFolders.show": {
+    "sourceHash": "cab88e2"
+  },
   "search.notAFolderToast": "Результати пошуку — це не папка. Вставте у справжню папку.",
   "@search.notAFolderToast": {
     "sourceHash": "a801255"

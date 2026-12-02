@@ -461,7 +461,9 @@ impl RecordedPhone {
                     DirectoryChange::Renamed { old_name, new_entry } => {
                         format!("renamed {parent}/{old_name} to {}", new_entry.name)
                     }
-                    DirectoryChange::Replaced(entries) => format!("replaced {parent} ({} entries)", entries.len()),
+                    DirectoryChange::Replaced { entries, .. } => {
+                        format!("replaced {parent} ({} entries)", entries.len())
+                    }
                     DirectoryChange::FullRefresh => format!("full refresh of {parent}"),
                 }
             })

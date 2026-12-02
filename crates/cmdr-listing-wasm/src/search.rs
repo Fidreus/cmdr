@@ -203,7 +203,8 @@ impl DemoSearch {
             uncovered_scopes: Vec::new(),
             unresolved_scopes: half.unresolved_scopes,
             target_volume_id: self.volume_id.clone(),
-            hidden_by_excludes: half.hidden_by_excludes,
+            hidden_by_excludes: half.hidden.by_excludes,
+            hidden_in_system_dirs: half.hidden.in_system_dirs,
         })
     }
 
@@ -220,7 +221,7 @@ impl DemoSearch {
         stream.announce(SearchPhase::ResolvingCoverage);
         match self.covered_half(query) {
             Ok(half) => {
-                stream.add_indexed(half.entries, half.total, half.hidden_by_excludes);
+                stream.add_indexed(half.entries, half.total, half.hidden);
                 stream.finish(CoverageFacts {
                     unresolved_scopes: half
                         .unresolved_scopes

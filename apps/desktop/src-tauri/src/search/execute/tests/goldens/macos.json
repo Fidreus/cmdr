@@ -2830,7 +2830,8 @@
           "failedRoots": [],
           "capped": true,
           "targetVolumeId": "root",
-          "hiddenByExcludes": 0
+          "hiddenByExcludes": 0,
+          "hiddenInSystemDirs": 0
         }
       }
     ],
@@ -2908,7 +2909,8 @@
           "failedRoots": [],
           "capped": false,
           "targetVolumeId": "root",
-          "hiddenByExcludes": 0
+          "hiddenByExcludes": 0,
+          "hiddenInSystemDirs": 0
         }
       }
     ],
@@ -2996,7 +2998,8 @@
           "failedRoots": [],
           "capped": false,
           "targetVolumeId": "root",
-          "hiddenByExcludes": 0
+          "hiddenByExcludes": 0,
+          "hiddenInSystemDirs": 0
         }
       }
     ],
@@ -3108,7 +3111,8 @@
           "failedRoots": [],
           "capped": false,
           "targetVolumeId": "root",
-          "hiddenByExcludes": 0
+          "hiddenByExcludes": 0,
+          "hiddenInSystemDirs": 0
         }
       }
     ],

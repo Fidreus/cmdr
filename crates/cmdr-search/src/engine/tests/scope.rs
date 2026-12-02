@@ -125,6 +125,47 @@ fn an_excluded_match_is_counted_not_just_dropped() {
 }
 
 #[test]
+fn only_matches_the_system_tier_alone_hides_count_as_hidden_in_system_dirs() {
+    // The dialog's "N matches hidden in boring folders, show them" turns the tier
+    // off. `config` (in `.git`) comes back then; `pkg.json` (in `node_modules`, but
+    // also under the user's `!projects`) and `app.rs` don't, so they're hidden but
+    // not the tier's to reveal.
+    let index = make_scope_test_index();
+    let query = SearchQuery {
+        name_pattern: None,
+        pattern_type: PatternType::Glob,
+        min_size: None,
+        max_size: None,
+        modified_after: None,
+        modified_before: None,
+        is_directory: Some(false),
+        include_paths: None,
+        exclude_dir_names: Some(vec!["projects".to_string()]),
+        include_path_ids: None,
+        count_only: false,
+        limit: 30,
+        case_sensitive: None,
+        exclude_system_dirs: None,
+        sort_by: None,
+    };
+    let result = search(&index, &query, &ImportanceWeights::empty()).unwrap();
+    assert_eq!(result.total_count, 0);
+    assert_eq!(result.hidden_by_excludes, 3);
+    assert_eq!(result.hidden_in_system_dirs, 1);
+
+    // With no user rules, every hidden match is the tier's, count-only included.
+    let tier_only = SearchQuery {
+        exclude_dir_names: None,
+        count_only: true,
+        ..query
+    };
+    let result = search(&index, &tier_only, &ImportanceWeights::empty()).unwrap();
+    assert_eq!(result.total_count, 1, "app.rs");
+    assert_eq!(result.hidden_by_excludes, 2);
+    assert_eq!(result.hidden_in_system_dirs, 2);
+}
+
+#[test]
 fn a_match_outside_the_include_roots_is_not_counted_as_hidden() {
     // Scope is the question, not a filter over the answer: the user asked about
     // `projects`, so files elsewhere aren't "hidden matches" they could reveal by

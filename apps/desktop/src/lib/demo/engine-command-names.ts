@@ -20,6 +20,7 @@ export const LISTING_ENGINE_COMMANDS = [
   'find_first_fuzzy_match',
   'get_file_at',
   'get_file_beside',
+  'get_archive_set_first_part',
   'list_directory_end',
   'keep_listings_alive',
   'set_listing_include_hidden',

@@ -281,6 +281,23 @@ impl SmbVolume {
         ran_on: impl Into<RanOn>,
         result: Result<T, smb2::Error>,
     ) -> Result<T, VolumeError> {
+        self.handle_smb_result_about(self, level, op_name, smb_path, ran_on, result)
+    }
+
+    /// [`handle_smb_result_logging_at`](Self::handle_smb_result_logging_at) for
+    /// a call on THIS share's session about a path in `owner`'s share: a
+    /// server-side copy's source on a sibling share (`copy.rs`). A loss is this
+    /// session's; the payload is `owner`'s display path. ❌ Never `owner`'s
+    /// funnel: its generations count another session.
+    pub(super) fn handle_smb_result_about<T>(
+        &self,
+        owner: &SmbVolume,
+        level: log::Level,
+        op_name: &str,
+        smb_path: &str,
+        ran_on: impl Into<RanOn>,
+        result: Result<T, smb2::Error>,
+    ) -> Result<T, VolumeError> {
         let e = match result {
             Ok(val) => return Ok(val),
             Err(e) => e,
@@ -318,7 +335,7 @@ impl SmbVolume {
             debug!(
                 "SmbVolume::{}(share={:?}): backend=smb2, error_kind={:?}, nt_status={:?}, detail={:?}",
                 op_name, // allowed-log-private: the volume method's name, not a user value
-                LogPrivate::volume(&self.inner.share_name),
+                LogPrivate::volume(&owner.inner.share_name),
                 kind,
                 e.status(),
                 cmdr_fs::log_detail::LogDetail(&e.to_string()).marking(&[LogPrivate::path(smb_path)])
@@ -328,14 +345,14 @@ impl SmbVolume {
                 level,
                 "SmbVolume::{}(share={:?}): backend=smb2, error_kind={:?}, nt_status={:?}, detail={:?}",
                 op_name, // allowed-log-private: the volume method's name, not a user value
-                LogPrivate::volume(&self.inner.share_name),
+                LogPrivate::volume(&owner.inner.share_name),
                 kind,
                 e.status(),
                 cmdr_fs::log_detail::LogDetail(&e.to_string()).marking(&[LogPrivate::path(smb_path)])
             );
         }
 
-        Err(map_smb_error(e, &self.to_display_path(smb_path)))
+        Err(map_smb_error(e, &owner.to_display_path(smb_path)))
     }
 }
 

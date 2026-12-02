@@ -5,7 +5,10 @@ import {
   discoveredFlags,
   dismissedFlags,
   flagReach,
+  fdaReportedFrom,
   frictionFlags,
+  fullDiskAccessCounts,
+  fullDiskAccessStep,
   onboardingFunnel,
   onboardingStep,
   upgradeNudgeFlag,
@@ -68,12 +71,15 @@ describe('flagReach', () => {
 
 describe('onboardingFunnel', () => {
   it('sorts discovered hints by share, too-few-eligible ones last, and carries the capability caveat', () => {
-    const funnel = onboardingFunnel([
-      setting('fileExplorer.quickFilterIntroSeen', 10, 8),
-      setting('behavior.textEditorHintSeen', 10, 2),
-      setting('network.firstTriggerDone', 3, 0),
-      setting('behavior.adbHintDismissed', 10, 9),
-    ])
+    const funnel = onboardingFunnel(
+      [
+        setting('fileExplorer.quickFilterIntroSeen', 10, 8),
+        setting('behavior.textEditorHintSeen', 10, 2),
+        setting('network.firstTriggerDone', 3, 0),
+        setting('behavior.adbHintDismissed', 10, 9),
+      ],
+      null,
+    )
     expect(funnel.discovered.map((f) => [f.key, f.capabilityGated])).toEqual([
       ['behavior.textEditorHintSeen', true],
       ['fileExplorer.quickFilterIntroSeen', false],
@@ -81,6 +87,56 @@ describe('onboardingFunnel', () => {
     ])
     expect(funnel.dismissed.map((f) => f.key)).toEqual(['behavior.adbHintDismissed'])
     expect(funnel.friction).toEqual([])
-    expect(funnel.step).toBeNull()
+    expect(funnel.steps).toEqual([])
+  })
+
+  it('orders the steps the way onboarding runs: Full Disk Access first, then finishing', () => {
+    const funnel = onboardingFunnel([setting('onboarding.completed', 20, 5)], { eligible: 10, granted: 6 })
+    expect(funnel.steps.map((s) => [s.key, s.reached, s.eligible, s.share])).toEqual([
+      ['fdaGranted', 6, 10, 0.6],
+      ['onboarding.completed', 15, 20, 0.75],
+    ])
+  })
+
+  it('drops the Full Disk Access step when no reporting build is out, or the Worker predates the read', () => {
+    const settings = [setting('onboarding.completed', 20, 5)]
+    expect(onboardingFunnel(settings, { eligible: 0, granted: 0 }).steps.map((s) => s.key)).toEqual([
+      'onboarding.completed',
+    ])
+    expect(onboardingFunnel(settings, null).steps.map((s) => s.key)).toEqual(['onboarding.completed'])
+  })
+
+  it('has no Full Disk Access share below five eligible installs', () => {
+    expect(onboardingFunnel([], { eligible: 4, granted: 4 }).steps).toMatchObject([
+      { key: 'fdaGranted', reached: 4, eligible: 4, share: null },
+    ])
+  })
+})
+
+describe('fullDiskAccessCounts', () => {
+  it('sums granted and eligible installs over the builds that report the real grant', () => {
+    expect(
+      fullDiskAccessCounts([
+        { appVersion: '0.62.1', granted: true, installs: 3 },
+        { appVersion: '0.62.1', granted: false, installs: 1 },
+        { appVersion: '0.63.0', granted: true, installs: 2 },
+      ]),
+    ).toEqual({ eligible: 6, granted: 5 })
+  })
+
+  it('leaves out builds that sent the FDA gate state, which reads true for a declined grant', () => {
+    expect(fdaReportedFrom).toBe('0.62.1')
+    expect(
+      fullDiskAccessCounts([
+        { appVersion: '0.62.0', granted: true, installs: 50 },
+        { appVersion: '0.9.0', granted: true, installs: 50 },
+        { appVersion: '0.62.1-beta.1', granted: true, installs: 50 },
+        { appVersion: '0.62.1', granted: false, installs: 2 },
+      ]),
+    ).toEqual({ eligible: 2, granted: 0 })
+  })
+
+  it('has a readable label of its own', () => {
+    expect(fullDiskAccessStep).toMatchObject({ key: 'fdaGranted', label: 'Granted Full Disk Access' })
   })
 })

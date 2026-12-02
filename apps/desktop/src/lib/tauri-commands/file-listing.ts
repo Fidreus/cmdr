@@ -254,6 +254,24 @@ export async function getFileBeside(
 }
 
 /**
+ * The first part of the multi-volume RAR set the row named `name` is a later part
+ * of (`movie.part2.rar` → `movie.part1.rar`, `backup.r00` → `backup.rar`), when the
+ * listing shows it, else `null`. The backend owns the naming rule and the lookup.
+ * @param listingId - The listing ID from listDirectoryStart.
+ * @param name - Name of the later part's row.
+ * @param includeHidden - Whether hidden files count as rows.
+ */
+export async function getArchiveSetFirstPart(
+  listingId: string,
+  name: string,
+  includeHidden: boolean,
+): Promise<FileEntry | null> {
+  const res = await commands.getArchiveSetFirstPart(listingId, name, includeHidden)
+  if (res.status === 'error') throwListingLookupError(res.error)
+  return res.data as FileEntry | null
+}
+
+/**
  * Ends a directory listing and cleans up the cache.
  * @param listingId - The listing ID to clean up.
  */

@@ -210,14 +210,21 @@ fn a_replaced_directory_is_one_change_however_many_entries_it_carries() {
         })
         .collect();
 
-    listings.directory_changed("share", dir, DirectoryChange::Replaced(entries));
+    listings.directory_changed(
+        "share",
+        dir,
+        DirectoryChange::Replaced {
+            entries,
+            read: crate::volume::DirectoryRead::undated(),
+        },
+    );
 
     assert_eq!(listings.change_count(), 1, "250 entries, one change");
     let (volume_id, path, change) = listings.changes().remove(0);
     assert_eq!(volume_id, "share");
     assert_eq!(path, dir);
     match change {
-        DirectoryChange::Replaced(entries) => assert_eq!(entries.len(), 250),
+        DirectoryChange::Replaced { entries, .. } => assert_eq!(entries.len(), 250),
         _ => panic!("the recorder has to keep the contents, or a backend test can't assert on them"),
     }
 }

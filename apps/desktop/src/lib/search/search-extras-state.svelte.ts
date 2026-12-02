@@ -44,6 +44,14 @@ export interface SearchExtrasState {
   setCoverageNote(value: CoverageNote | null): void
 
   /**
+   * How many matches of the last run ONLY "Hide boring folders" kept out: what its
+   * "Show them" brings back (the backend's `hiddenInSystemDirs`). 0 before a run answers,
+   * and whenever the toggle is off.
+   */
+  getHiddenInSystemDirs(): number
+  setHiddenInSystemDirs(value: number): void
+
+  /**
    * The volume the results on screen live on, as the backend routed the run that
    * produced them: `SearchResult.targetVolumeId` for the index-only answer, the batch's
    * own `targetVolumeId` for a live run. `null` until a run has answered with rows. A
@@ -91,6 +99,7 @@ export function createSearchExtrasState(): SearchExtrasState {
   let pendingVolumeId = $state<string | null>(null)
   let isIndexAvailable = $state(true)
   let coverageNote = $state<CoverageNote | null>(null)
+  let hiddenInSystemDirs = $state(0)
   let resultsVolumeId = $state<string | null>(null)
   let lastAiLabel = $state<string | null>(null)
   let lastAiPattern = $state<string | null>(null)
@@ -129,6 +138,11 @@ export function createSearchExtrasState(): SearchExtrasState {
       coverageNote = v
     },
 
+    getHiddenInSystemDirs: () => hiddenInSystemDirs,
+    setHiddenInSystemDirs: (v) => {
+      hiddenInSystemDirs = v
+    },
+
     getResultsVolumeId: () => resultsVolumeId,
     setResultsVolumeId: (v) => {
       resultsVolumeId = v
@@ -154,6 +168,7 @@ export function createSearchExtrasState(): SearchExtrasState {
       excludeSystemDirs = true
       countOnly = false
       coverageNote = null
+      hiddenInSystemDirs = 0
       // The results go with ⌘N (`clearCore`), so the volume they lived on goes too.
       resultsVolumeId = null
       lastAiLabel = null

@@ -32,9 +32,11 @@ set -euo pipefail
 #      bound yet (or crashed) — we want a clear error, not a connection to whatever
 #      happens to be listening on an old default.
 HOST="127.0.0.1"
-# A search that walks an unindexed drive can hold its reply for up to
-# `maxWaitSeconds` (120 max), so the client has to outlast the server's own wait.
-TIMEOUT="${CMDR_MCP_TIMEOUT:-150}"
+# The client has to outlast the server's own longest wait, so a call ends with
+# Cmdr's typed answer instead of a curl timeout: a tool that a person confirms
+# first holds its reply for up to five minutes (`ASK_EXPIRY` in
+# `tools/ask.rs`), and a search up to its `maxWaitSeconds` (120 max).
+TIMEOUT="${CMDR_MCP_TIMEOUT:-310}"
 
 resolve_data_dir() {
     # Mirrors computeAppDataDir() in apps/desktop/scripts/instance-id.ts.
@@ -112,7 +114,7 @@ case "${1:-}" in
         echo "  CMDR_INSTANCE_ID  Which instance's <data_dir> to discover from (default: dev)."
         echo "                    Worktree sessions ('pnpm dev --worktree foo') use dev-foo."
         echo "  CMDR_DATA_DIR     Overrides the data-dir derivation entirely."
-        echo "  CMDR_MCP_TIMEOUT  Seconds to wait for a reply (default 150; search can hold one for 120)."
+        echo "  CMDR_MCP_TIMEOUT  Seconds to wait for a reply (default 310: a person-confirmed tool can hold one for 300)."
         echo ""
         echo "Examples:"
         echo "  ./scripts/mcp-call.sh search '{\"pattern\":\"*.pdf\",\"limit\":5}'"
@@ -201,8 +203,11 @@ explain_unreachable() {
         echo "    pgrep -fl Cmdr    and    cat '${DATA_DIR}/mcp.port'" >&2
         echo "  For a worktree session, start it with: pnpm dev --worktree <slug>" >&2
     elif [[ $curl_status -eq 28 ]]; then
-        echo "  The request timed out after ${TIMEOUT}s. A search that walks an unindexed drive can take longer;" >&2
-        echo "  raise it with CMDR_MCP_TIMEOUT, or pass a smaller maxWaitSeconds." >&2
+        echo "  The request timed out after ${TIMEOUT}s, and giving up took down whatever the call was waiting on." >&2
+        echo "  A tool whose description says a person confirms first waits up to five minutes for their answer" >&2
+        echo "  in Cmdr's window; a dev app launched with CMDR_MCP_DIRECT_MODE=1 skips that question. A search that" >&2
+        echo "  walks an unindexed drive can take long too. Raise the wait with CMDR_MCP_TIMEOUT, or pass a smaller" >&2
+        echo "  maxWaitSeconds." >&2
     fi
 }
 

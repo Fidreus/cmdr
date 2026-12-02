@@ -572,6 +572,7 @@ export const richData: DashboardData = {
     data: {
       totalInstalls: 30,
       unresolvedInstalls: 4,
+      fullDiskAccess: { eligible: 24, granted: 18 },
       settings: [
         {
           key: 'ai.provider',
@@ -704,7 +705,7 @@ export const emptyData: DashboardData = {
   posthog: { ok: true, data: { totalPageviews: 0, dailyPageviews: [] } },
   license: { ok: true, data: { totalActivations: 0, activeDevices: null } },
   feedbackAndErrors: { ok: true, data: { feedback: [], errorReports: [], awaitingReply: [], allErrorReports: [] } },
-  settingsAdoption: { ok: true, data: { settings: [], totalInstalls: 0, unresolvedInstalls: 0 } },
+  settingsAdoption: { ok: true, data: { settings: [], totalInstalls: 0, unresolvedInstalls: 0, fullDiskAccess: null } },
   // An api-server that predates complete-day windows: no `until`, no previous window.
   featureUsage: {
     ok: true,

@@ -173,6 +173,10 @@
       "lines": 1125,
       "reason": "the one egress projection: each output type sits beside the no-`..` destructuring that stops a new fact field from leaving unread, so splitting types from `for_model` would spread the egress line over files a reviewer has to hold together; its tests already live in `model_tests.rs`"
     },
+    "crates/cmdr-about/src/owner.rs": {
+      "lines": 810,
+      "reason": "TODO: move the standard-folder rules (`StandardFolder`, `DiskLayout`, `HomeFolders`, `standard_folder`, about 170 lines) into their own module beside `owner.rs`; they're one concern `OwnerQuestion::of` asks first"
+    },
     "crates/cmdr-about/src/model_tests.rs": {
       "lines": 1236,
       "reason": "the egress line's tests: `every_field_that_leaves_names_its_disclosure_item` must see every fixture card that reaches a key path, so the fixtures sit beside it; splitting the fixtures out would let a new projection field slip past the one test that files it under a consent line"

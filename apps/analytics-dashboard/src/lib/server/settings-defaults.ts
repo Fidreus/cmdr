@@ -20,6 +20,7 @@
 
 import manifestJson from './settings-defaults.gen.json'
 import { compareVersions } from '../versions.js'
+import type { FullDiskAccessCounts } from '../onboarding-funnel.js'
 
 /** A setting value as it survives the JSON round trip. */
 export type SettingValue = boolean | number | string
@@ -93,6 +94,11 @@ export interface SettingsAdoption {
    * about their settings. Surfaced rather than folded in: a silent drop is how a denominator lies.
    */
   unresolvedInstalls: number
+  /**
+   * The onboarding funnel's raw Full Disk Access read (runtime state, not a setting, so the manifest can't
+   * resolve it), or null when the Worker predates it. `#lib/onboarding-funnel.ts`.
+   */
+  fullDiskAccess: FullDiskAccessCounts | null
 }
 
 /**
@@ -301,7 +307,7 @@ export function resolveAdoption(
   valueRows: ConfigShapeValueRow[],
   versions: Record<string, Record<string, SettingValue>> = manifest.versions,
   stateKeys: readonly string[] = manifest.stateKeys,
-): SettingsAdoption {
+): Omit<SettingsAdoption, 'fullDiskAccess'> {
   const overridesByVersion = indexOverrides(valueRows)
   const state = new Set(stateKeys)
   const tally: AdoptionTally = {

@@ -388,6 +388,23 @@ impl<'a> VisibleRows<'a> {
         let row = look_alikes.next()?;
         look_alikes.next().is_none().then_some(row)
     }
+
+    /// The file row of the first part of the multi-volume RAR set the row named
+    /// `name` is a later part of: what Enter on a dimmed later part opens. `None`
+    /// when `name` is no later part
+    /// (`cmdr_fs::archive_format::archive_set_first_part_name`) or the pane shows
+    /// no FILE of that exact name.
+    ///
+    /// Asked of the rows, ❌ never a stat: "in the same folder" means what the
+    /// pane shows, which costs no I/O on a slow share. Exact spelling only, since
+    /// a set's parts share one and this picks a row to ACT on
+    /// ([`row_of_any_spelling`](Self::row_of_any_spelling) is placement-only).
+    pub fn archive_set_first_part(&self, name: &str) -> Option<&'a FileEntry> {
+        let first_part = cmdr_fs::archive_format::archive_set_first_part_name(name)?;
+        self.iter()
+            .find(|entry| entry.name == first_part)
+            .filter(|entry| !entry.is_directory)
+    }
 }
 
 #[cfg(test)]

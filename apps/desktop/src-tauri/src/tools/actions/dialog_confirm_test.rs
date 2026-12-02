@@ -643,6 +643,8 @@ async fn a_direct_client_answers_a_tools_question_and_the_ack_waits_for_it_to_co
     WebviewWindowBuilder::new(&app, "main", WebviewUrl::default())
         .build()
         .expect("a mock window");
+    // The frontend has mounted, so a question can go up.
+    app.state::<SoftDialogTracker>().register_known(Vec::new());
     let handle = app.handle().clone();
     let cancel = tokio_util::sync::CancellationToken::new();
     let waiting = ask(

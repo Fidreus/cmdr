@@ -19,7 +19,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, OnceLock};
 use std::time::Duration;
 
-use cmdr_fs::volume::DirectoryChange;
+use cmdr_fs::volume::{DirectoryChange, DirectoryRead};
 
 use crate::network::share_list_path::NetworkPath;
 use crate::network::share_list_volume::{NETWORK_VOLUME_ID, SmbServerVolume};
@@ -122,7 +122,12 @@ impl ServersList for AppServersList {
                     None => continue,
                 },
             };
-            crate::listing_host::directory_changed(&self.volume_id, &path, DirectoryChange::Replaced(entries));
+            // Read from memory just now, so it can't race a patch: dated on arrival.
+            let change = DirectoryChange::Replaced {
+                entries,
+                read: DirectoryRead::undated(),
+            };
+            crate::listing_host::directory_changed(&self.volume_id, &path, change);
         }
     }
 }

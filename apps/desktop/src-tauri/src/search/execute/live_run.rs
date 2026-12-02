@@ -263,7 +263,7 @@ pub(super) fn run_live_blocking(query: SearchQuery, target: Target, run: &LiveRu
     let mut unresolved_scopes = Vec::new();
     if let Some(half) = half {
         unresolved_scopes = half.unresolved_scopes;
-        stream.add_indexed(half.entries, half.total, half.hidden_by_excludes);
+        stream.add_indexed(half.entries, half.total, half.hidden);
     }
 
     // 6. The rest, walked live. What every ending reports is built by the crate's

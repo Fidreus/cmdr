@@ -686,6 +686,94 @@
   "@aboutThis.owner.partOfMacOs": {
     "sourceHash": "f8ddec4"
   },
+  "aboutThis.owner.toolHow": "Am Ordnernamen erkannt. Cmdr prüft nicht, ob das Werkzeug installiert ist.",
+  "@aboutThis.owner.toolHow": {
+    "sourceHash": "e6f4a55"
+  },
+  "aboutThis.homeTool.cargo": "Cargo, der Paketmanager von Rust",
+  "@aboutThis.homeTool.cargo": {
+    "sourceHash": "f0f13ae"
+  },
+  "aboutThis.homeTool.rustup": "rustup, der Toolchain-Installer für Rust",
+  "@aboutThis.homeTool.rustup": {
+    "sourceHash": "58f4f40"
+  },
+  "aboutThis.homeTool.npm": "npm, der Paketmanager von Node.js",
+  "@aboutThis.homeTool.npm": {
+    "sourceHash": "bff0e21"
+  },
+  "aboutThis.homeTool.nvm": "nvm, ein Versionsmanager für Node.js",
+  "@aboutThis.homeTool.nvm": {
+    "sourceHash": "4915465"
+  },
+  "aboutThis.homeTool.bun": "Bun, eine Runtime und ein Paketmanager für JavaScript",
+  "@aboutThis.homeTool.bun": {
+    "sourceHash": "019a54a"
+  },
+  "aboutThis.homeTool.docker": "Das Befehlszeilen-Werkzeug von Docker",
+  "@aboutThis.homeTool.docker": {
+    "sourceHash": "92ed114"
+  },
+  "aboutThis.homeTool.kubectl": "kubectl, das Befehlszeilen-Werkzeug für Kubernetes",
+  "@aboutThis.homeTool.kubectl": {
+    "sourceHash": "e086c96"
+  },
+  "aboutThis.homeTool.awsCli": "Das Befehlszeilen-Werkzeug für AWS",
+  "@aboutThis.homeTool.awsCli": {
+    "sourceHash": "1dc7427"
+  },
+  "aboutThis.homeTool.ssh": "SSH, zum Anmelden bei anderen Computern",
+  "@aboutThis.homeTool.ssh": {
+    "sourceHash": "45b1d3f"
+  },
+  "aboutThis.homeTool.gnuPg": "GnuPG, für Schlüssel zum Verschlüsseln und Signieren",
+  "@aboutThis.homeTool.gnuPg": {
+    "sourceHash": "2bfadbc"
+  },
+  "aboutThis.homeTool.gradle": "Gradle, ein Build-Werkzeug",
+  "@aboutThis.homeTool.gradle": {
+    "sourceHash": "35a1340"
+  },
+  "aboutThis.homeTool.maven": "Maven, ein Build-Werkzeug",
+  "@aboutThis.homeTool.maven": {
+    "sourceHash": "91ab49c"
+  },
+  "aboutThis.homeTool.sdkman": "SDKMAN!, ein Manager für Java und andere Entwicklungskits",
+  "@aboutThis.homeTool.sdkman": {
+    "sourceHash": "70d85b6"
+  },
+  "aboutThis.homeTool.pyenv": "pyenv, ein Versionsmanager für Python",
+  "@aboutThis.homeTool.pyenv": {
+    "sourceHash": "931ea3a"
+  },
+  "aboutThis.homeTool.rbenv": "rbenv, ein Versionsmanager für Ruby",
+  "@aboutThis.homeTool.rbenv": {
+    "sourceHash": "b68171a"
+  },
+  "aboutThis.homeTool.nuGet": "NuGet, der Paketmanager für .NET",
+  "@aboutThis.homeTool.nuGet": {
+    "sourceHash": "ef8efdf"
+  },
+  "aboutThis.homeTool.dotNet": "Die Befehlszeilen-Werkzeuge von .NET",
+  "@aboutThis.homeTool.dotNet": {
+    "sourceHash": "c3d8d6d"
+  },
+  "aboutThis.homeTool.pub": "pub, der Paketmanager von Dart",
+  "@aboutThis.homeTool.pub": {
+    "sourceHash": "e704dc5"
+  },
+  "aboutThis.homeTool.vsCode": "Die Erweiterungen von Visual Studio Code",
+  "@aboutThis.homeTool.vsCode": {
+    "sourceHash": "4a93a8e"
+  },
+  "aboutThis.homeTool.ohMyZsh": "Oh My Zsh, eine Konfiguration für die Zsh-Shell",
+  "@aboutThis.homeTool.ohMyZsh": {
+    "sourceHash": "011906b"
+  },
+  "aboutThis.homeTool.ollama": "Ollama, um KI-Modelle auf diesem Computer auszuführen",
+  "@aboutThis.homeTool.ollama": {
+    "sourceHash": "7959bf4"
+  },
   "aboutThis.owner.installedBy": "Installiert durch das Paket {pkgId}",
   "@aboutThis.owner.installedBy": {
     "sourceHash": "c3271fd"
@@ -1055,6 +1143,22 @@
   "aboutThis.removal.regeneratedCache": "{hasApp, select, yes {Das ist der Cache von {app}: {app} schreibt ihn neu und ist langsamer, bis das erledigt ist.} other {Das ist ein Cache: Was ihn geschrieben hat, schreibt ihn neu und ist langsamer, bis das erledigt ist.}}",
   "@aboutThis.removal.regeneratedCache": {
     "sourceHash": "9e428d5"
+  },
+  "aboutThis.removal.toolKeys": "Hier liegen Schlüssel oder Anmeldungen von {tool}: Du müsstest dich erneut anmelden oder den Zugriff neu einrichten, und ein Schlüssel, den es nirgendwo sonst gibt, ist endgültig weg.",
+  "@aboutThis.removal.toolKeys": {
+    "sourceHash": "0bbb85a"
+  },
+  "aboutThis.removal.toolSettings": "Hier liegen die Einstellungen von {tool}, und sie würden auf die Standardwerte zurückgesetzt.",
+  "@aboutThis.removal.toolSettings": {
+    "sourceHash": "43f67e3"
+  },
+  "aboutThis.removal.toolInstalls": "Hier liegt, was {tool} installiert hat, und alles, was darauf aufbaut, funktioniert erst nach einer erneuten Installation wieder.",
+  "@aboutThis.removal.toolInstalls": {
+    "sourceHash": "d048a65"
+  },
+  "aboutThis.removal.toolCache": "Hier liegt ein Cache von {tool}, der bei Bedarf neu heruntergeladen oder erstellt wird. Das dauert und braucht vielleicht eine Internetverbindung.",
+  "@aboutThis.removal.toolCache": {
+    "sourceHash": "25775ab"
   },
   "aboutThis.removal.otherNamesRemain": "{count, plural, one {Ein weiterer Name verweist auf denselben Inhalt, und der bleibt.} other {{countText} weitere Namen verweisen auf denselben Inhalt, und der bleibt.}}",
   "@aboutThis.removal.otherNamesRemain": {

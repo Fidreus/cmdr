@@ -217,6 +217,9 @@ config shape.
 
 - `installs`: `[{ appVersion, installs }]`, the per-version denominator.
 - `values`: `[{ appVersion, key, type, value, installs }]`, one row per distinct value of each key.
+- `fullDiskAccess`: `[{ appVersion, granted, installs }]`, the raw read of the `fdaGranted` runtime flag (not a setting,
+  so the dashboard's manifest can't resolve it) over macOS installs only: off macOS the app reports true, with nothing
+  to grant. Zero-install rows are dropped. Two `SUM`s folded into the `installs` query, so it costs no extra rows read.
 
 `type` is SQLite's `json_each.type` (`true` / `false` / `integer` / `real` / `text`) and travels beside `value` because
 D1 flattens a JSON boolean to `1` / `0`; the dashboard rebuilds the real type from the pair.

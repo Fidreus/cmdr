@@ -5,7 +5,7 @@ use serde_json::{Value, json};
 use super::*;
 use crate::digest::{AppData, ByteShare, ChildKind, FolderClass, FolderDigest, KindCount, LibraryFolder, SizedChild};
 use crate::fact::{AboutTarget, Fact, UnknownWhy};
-use crate::owner::{InstalledApp, OwnerClaim, OwnerPlace, StandardFolder};
+use crate::owner::{HomeTool, InstalledApp, OwnerClaim, OwnerPlace, StandardFolder};
 use crate::payload::{
     AppRef, Bundle, ExecutableCheck, GitContext, GitSnapshot, GitStatus, Identity, ImageContents, Importance,
     ImportanceBand, NotCheckedWhy, RecursiveSize, Signature, Signer, SizeCoverage, SnapshotKind, StapledTicket,
@@ -199,6 +199,15 @@ fn downloads_folder() -> AboutCard {
             folder: StandardFolder::Downloads,
             name: None,
         })),
+        ..empty(AboutTarget::Folder)
+    }
+}
+
+/// `~/.ssh`: a tool's folder in home, its owner a token and its removal lines too.
+fn ssh_folder() -> AboutCard {
+    AboutCard {
+        identity: Some(identity(".ssh")),
+        owner: Some(Fact::Known(OwnerClaim::Tool { tool: HomeTool::Ssh })),
         ..empty(AboutTarget::Folder)
     }
 }
@@ -602,6 +611,17 @@ fn a_pending_or_unplanned_row_says_so() {
     assert_eq!(leaving["removal"], json!([{ "type": "inGitHistory" }]));
 }
 
+/// A tool's folder in home leaves as tokens: which tool, and each removal line.
+#[test]
+fn a_tool_folder_leaves_as_tokens() {
+    let leaving = json_of(&ssh_folder(), "/Users/jane/.ssh", None);
+    assert_eq!(leaving["owner"]["value"], json!({ "type": "tool", "tool": "ssh" }));
+    assert_eq!(
+        leaving["removal"],
+        json!([{ "type": "toolKeys", "tool": "ssh" }, { "type": "toolSettings", "tool": "ssh" }])
+    );
+}
+
 /// Every field the projection can emit names the consent item that discloses it.
 /// `ModelCard` is destructured with no `..`, so a new field fails to compile here
 /// until someone picks its item, and every item must be some field's, so a stale
@@ -883,6 +903,7 @@ fn every_field_that_leaves_names_its_disclosure_item() {
                 "owner.value",
                 "owner.value.app",
                 "owner.value.folder",
+                "owner.value.tool",
                 "owner.value.type",
             ],
         ),
@@ -951,6 +972,7 @@ fn every_field_that_leaves_names_its_disclosure_item() {
                 "removal[].dataLeft.value.totalIsLowerBound",
                 "removal[].folder",
                 "removal[].host",
+                "removal[].tool",
                 "removal[].type",
             ],
         ),
@@ -991,6 +1013,7 @@ fn every_field_that_leaves_names_its_disclosure_item() {
         project_folder(),
         downloads_folder(),
         zip_on_a_share(),
+        ssh_folder(),
     ] {
         key_paths(&json_of(&card, "/Applications/Tool.app", None), "", &mut sent);
     }

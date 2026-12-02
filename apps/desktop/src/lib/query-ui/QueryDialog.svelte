@@ -734,7 +734,7 @@
         />
 
         {#if config.resultsNotice}
-            {@render config.resultsNotice({ hasSearched: runner.hasSearched })}
+            {@render config.resultsNotice({ hasSearched: runner.hasSearched, rerun: runner.runFromButton })}
         {/if}
 
         <!-- Zone 3: the results. `.results-container` inside is the only `flex: 1 1 auto`

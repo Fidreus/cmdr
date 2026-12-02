@@ -17,6 +17,7 @@ export {
   findFirstFuzzyMatch,
   getFileAt,
   getFileBeside,
+  getArchiveSetFirstPart,
   getSelectionSnapshot,
   getSelectionEntries,
   listDirectoryEnd,

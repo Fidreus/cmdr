@@ -144,6 +144,7 @@ macro_rules! ipc_command_manifest {
                     crate::commands::file_system::get_file_range,
                     crate::commands::file_system::get_file_at,
                     crate::commands::file_system::get_file_beside,
+                    crate::commands::file_system::get_archive_set_first_part,
                     crate::commands::file_system::get_selection_entries,
                     crate::commands::file_system::get_selection_snapshot,
                     crate::commands::file_system::get_brief_column_text_widths,

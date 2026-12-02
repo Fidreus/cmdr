@@ -6,7 +6,10 @@
     { "pattern": "[¿¡“‘]\\s", "why": "an opening ¿, ¡, or quote hugs the next word" },
     { "pattern": "\\s[”’]", "why": "a closing quote hugs the previous word" },
     { "pattern": "^[^¿]*\\p{L}[”’)]?\\?", "why": "a question opens with ¿" },
-    { "pattern": "^[^¡]*\\p{L}[”’)]?!", "why": "an exclamation opens with ¡" },
+    {
+      "pattern": "^[^¡]*\\p{L}[”’)]?!(?<!SDKMAN!)",
+      "why": "an exclamation opens with ¡ (the product name SDKMAN! carries its own mark and stays out)"
+    },
     { "pattern": "\\b\\d+x\\b", "why": "a multiplier spells out veces (4 veces), never 4x" }
   ],
   "hedges": [

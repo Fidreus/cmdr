@@ -644,8 +644,9 @@ pane's way, diffs, and patches. ❌ Never one seam call per entry — one per ch
 back (`crates/cmdr-fs/src/volume/host/DETAILS.md` § "The dispatch rule").
 
 `emit_change_for_handle` resolves the handle, derives the **affected directory** (the object's parent — the folder whose
-listing shows it), re-reads it once, and reports the contents as one `DirectoryChange::Replaced`. PTP handles are
-device-wide but storages are separate namespaces and resolving one costs a device round trip per storage, so
+listing shows it), re-reads it once, and reports the contents as one `DirectoryChange::Replaced`, dated by
+`begin_directory_read` before `publish_directory` clears the listing cache. PTP handles are device-wide but storages are
+separate namespaces and resolving one costs a device round trip per storage, so
 `ListingHost::volumes_with_open_listings(device_id)` narrows the search to the storages a pane is actually showing.
 
 **"Is a pane showing this directory?" is the fresh-listing oracle.** `authoritative_listing` answers only for a listing

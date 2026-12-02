@@ -52,7 +52,7 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{LazyLock, RwLock};
 
-use crate::file_system::volume::Volume;
+use crate::file_system::volume::{Volume, VolumeReadStream};
 use cmdr_fs::ignore_poison::RwLockIgnorePoison;
 
 use super::ViewerError;
@@ -138,7 +138,7 @@ pub fn init_materialize_dir(dir: PathBuf) {
 }
 
 /// The extract dir: the initialized per-instance dir, or an OS-temp fallback.
-fn materialize_dir() -> PathBuf {
+pub(crate) fn materialize_dir() -> PathBuf {
     MATERIALIZE_DIR
         .read_ignore_poison()
         .clone()
@@ -574,29 +574,103 @@ async fn stream_to_file(
     open: &PendingOpen,
     cancel: Option<&AtomicBool>,
 ) -> Result<(), ViewerError> {
-    use std::io::Write as _;
-
     open.record_pull(0, declared_size);
-    let mut stream = volume
+    let stream = volume
         .open_read_stream(entry_path)
         .await
         .map_err(|e| map_volume_error(e, routed, entry_path))?;
+    let pull = StreamPull {
+        entry_path,
+        cap,
+        declared_size,
+        routed,
+        open,
+        cancel,
+    };
+    write_stream(stream, temp_file, &pull).await
+}
+
+/// What one pull's chunk loop checks against: the cap, the progress it records, and the
+/// two ways it stops.
+struct StreamPull<'a> {
+    entry_path: &'a AppPath,
+    cap: u64,
+    declared_size: Option<u64>,
+    routed: Option<RoutedKind>,
+    open: &'a PendingOpen,
+    cancel: Option<&'a AtomicBool>,
+}
+
+/// The chunk loop of [`stream_to_file`]: drains `stream` into `temp_file` under the cap,
+/// stopping between chunks.
+async fn write_stream(
+    mut stream: Box<dyn VolumeReadStream>,
+    temp_file: &Path,
+    pull: &StreamPull<'_>,
+) -> Result<(), ViewerError> {
+    use std::io::Write as _;
+
     let mut file = std::fs::File::create(temp_file)?;
     let mut written: u64 = 0;
     while let Some(chunk) = stream.next_chunk().await {
-        let chunk = chunk.map_err(|e| map_volume_error(e, routed, entry_path))?;
+        let chunk = chunk.map_err(|e| map_volume_error(e, pull.routed, pull.entry_path))?;
         written = written.saturating_add(chunk.len() as u64);
-        if written > cap {
-            return Err(ViewerError::TooLargeToPreview { size: written, cap });
+        if written > pull.cap {
+            return Err(ViewerError::TooLargeToPreview {
+                size: written,
+                cap: pull.cap,
+            });
         }
         file.write_all(&chunk)?;
-        open.record_pull(written, declared_size);
-        if let Some(stopped) = stopped_error(open, cancel) {
+        pull.open.record_pull(written, pull.declared_size);
+        if let Some(stopped) = stopped_error(pull.open, pull.cancel) {
             return Err(stopped);
         }
     }
     file.flush()?;
     Ok(())
+}
+
+/// One member of `inspect_file`'s one-pass read of a sequential archive
+/// (`tools/read/inspect/one_pass.rs`): `stream` (the member's bytes, already open on the
+/// shared decode) written to a fresh viewer temp named after `name`, at most `cap`, stopped
+/// at its next chunk when `cancel` flips. The same temp family, cap, and cleanup contract as
+/// a single routed pull; the caller checked the size against `cap` before asking.
+pub(crate) async fn stream_member_to_temp_in(
+    stream: Box<dyn VolumeReadStream>,
+    member: StreamedMember<'_>,
+    dir: &Path,
+    cap: u64,
+    cancel: &AtomicBool,
+) -> Result<MaterializedFile, ViewerError> {
+    let cleanup_dir = dir.join(format!("{TEMP_SUBDIR_PREFIX}{}", uuid::Uuid::new_v4()));
+    std::fs::create_dir_all(&cleanup_dir)?;
+    let temp_file = cleanup_dir.join(temp_basename(member.name));
+    let open = PendingOpen::new();
+    let pull = StreamPull {
+        entry_path: member.entry_path,
+        cap,
+        declared_size: Some(member.size),
+        routed: Some(RoutedKind::Archive),
+        open: &open,
+        cancel: Some(cancel),
+    };
+    match write_stream(stream, &temp_file, &pull).await {
+        Ok(()) => Ok(MaterializedFile { temp_file, cleanup_dir }),
+        Err(e) => {
+            let _ = std::fs::remove_dir_all(&cleanup_dir);
+            Err(e)
+        }
+    }
+}
+
+/// Which member a [`stream_member_to_temp_in`] stream carries: its path on the archive volume
+/// (for the error mapping), its listed name (the temp's), and its declared size.
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct StreamedMember<'a> {
+    pub(crate) entry_path: &'a AppPath,
+    pub(crate) name: &'a str,
+    pub(crate) size: u64,
 }
 
 /// The refusal for a pull of `needed` bytes onto a disk with `available` free, if it

@@ -7,6 +7,7 @@ use std::sync::Mutex;
 use cmdr_fs::ignore_poison::IgnorePoison;
 
 use super::*;
+use crate::excludes::{HiddenBy, HiddenMatches};
 use crate::types::{PatternType, SearchQuery, SearchResultEntry};
 
 // ── Fixtures ─────────────────────────────────────────────────────────
@@ -78,8 +79,13 @@ fn unresolved(path: &str, walked: bool) -> UnresolvedScope {
 
 #[test]
 fn a_fully_covered_run_is_the_same_report_with_nothing_walked() {
-    let report =
-        CoverageFacts::new(WalkEnding::NothingToWalk, CoverageKind::Covered, "root".to_string()).report(false, 3);
+    let report = CoverageFacts::new(WalkEnding::NothingToWalk, CoverageKind::Covered, "root".to_string()).report(
+        false,
+        HiddenMatches {
+            by_excludes: 3,
+            in_system_dirs: 2,
+        },
+    );
     assert_eq!(
         report,
         SearchRunCoverage {
@@ -97,6 +103,7 @@ fn a_fully_covered_run_is_the_same_report_with_nothing_walked() {
             capped: false,
             target_volume_id: "root".to_string(),
             hidden_by_excludes: 3,
+            hidden_in_system_dirs: 2,
         }
     );
 }
@@ -110,7 +117,9 @@ fn only_a_completed_walk_clears_an_unresolved_scope_it_took() {
         ..CoverageFacts::new(walk, CoverageKind::Mixed, "v".to_string())
     };
     assert_eq!(
-        facts(WalkEnding::Completed).report(false, 0).unresolved_scopes,
+        facts(WalkEnding::Completed)
+            .report(false, HiddenMatches::default())
+            .unresolved_scopes,
         ["/typo"]
     );
     for short in [
@@ -119,7 +128,7 @@ fn only_a_completed_walk_clears_an_unresolved_scope_it_took() {
         WalkEnding::NothingToWalk,
     ] {
         assert_eq!(
-            facts(short).report(false, 0).unresolved_scopes,
+            facts(short).report(false, HiddenMatches::default()).unresolved_scopes,
             ["/new", "/typo"],
             "{short:?} proves nothing about the scope"
         );
@@ -135,7 +144,7 @@ fn ground_given_up_on_counts_whether_this_walk_or_an_earlier_one_gave_up() {
         },
         ..CoverageFacts::new(WalkEnding::Completed, CoverageKind::Live, "v".to_string())
     }
-    .report(false, 0);
+    .report(false, HiddenMatches::default());
     assert!(
         durable.abandoned_ground,
         "an earlier walk's give-up is why this one never went there"
@@ -149,7 +158,7 @@ fn ground_given_up_on_counts_whether_this_walk_or_an_earlier_one_gave_up() {
         walk_abandoned_ground: true,
         ..CoverageFacts::new(WalkEnding::Completed, CoverageKind::Live, "v".to_string())
     }
-    .report(false, 0);
+    .report(false, HiddenMatches::default());
     assert!(this_walk.abandoned_ground);
     assert_eq!(
         this_walk.abandoned_locations, 0,
@@ -171,7 +180,7 @@ fn the_unreadable_lists_reach_the_report_apart() {
         uncovered_scopes: vec!["/server".to_string()],
         ..CoverageFacts::new(WalkEnding::Completed, CoverageKind::Mixed, "v".to_string())
     }
-    .report(true, 0);
+    .report(true, HiddenMatches::default());
     assert_eq!(report.permission_denied, ["/denied"]);
     assert_eq!(report.off_limits, ["/root-only"]);
     assert_eq!(report.declined, ["/snapshots"]);
@@ -206,8 +215,16 @@ fn the_report_carries_the_streams_cap_and_both_halves_exclusions() {
     let mut q = query("report");
     q.limit = 1;
     let mut stream = ResultStream::new(&run, &heard, &q);
-    stream.add_indexed(vec![row("/a/report.pdf"), row("/b/report.pdf")], 2, 4);
-    stream.note_excluded();
+    stream.add_indexed(
+        vec![row("/a/report.pdf"), row("/b/report.pdf")],
+        2,
+        HiddenMatches {
+            by_excludes: 4,
+            in_system_dirs: 1,
+        },
+    );
+    stream.note_excluded(HiddenMatches::one(HiddenBy::SystemTierOnly));
+    stream.note_excluded(HiddenMatches::one(HiddenBy::UserRule));
     stream.finish(CoverageFacts::new(
         WalkEnding::NothingToWalk,
         CoverageKind::Covered,
@@ -216,7 +233,11 @@ fn the_report_carries_the_streams_cap_and_both_halves_exclusions() {
     let complete = heard.complete.lock_ignore_poison();
     assert_eq!(complete[0].match_count, 2);
     assert!(complete[0].coverage.capped);
-    assert_eq!(complete[0].coverage.hidden_by_excludes, 5);
+    assert_eq!(complete[0].coverage.hidden_by_excludes, 6);
+    assert_eq!(
+        complete[0].coverage.hidden_in_system_dirs, 2,
+        "only the matches the system tier alone hid, from both halves"
+    );
     // A run that never walked signs off reading the index, never walking.
     assert_eq!(
         heard.progress.lock_ignore_poison().last().map(|fact| fact.phase),

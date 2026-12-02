@@ -35,6 +35,14 @@
   "@search.systemDirExclude.heading": {
     "sourceHash": "5ee8d52"
   },
+  "search.hiddenInBoringFolders.message": "{count, plural, one {Nog één resultaat is verborgen in een saaie map.} other {Nog {countText} resultaten zijn verborgen in saaie mappen.}}",
+  "@search.hiddenInBoringFolders.message": {
+    "sourceHash": "2621ce0"
+  },
+  "search.hiddenInBoringFolders.show": "Toon ze",
+  "@search.hiddenInBoringFolders.show": {
+    "sourceHash": "cab88e2"
+  },
   "search.notAFolderToast": "Zoekresultaten zijn geen map. Plak liever in een echte map.",
   "@search.notAFolderToast": {
     "sourceHash": "a801255"
