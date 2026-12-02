@@ -69,7 +69,7 @@
              labels: it's a disclosure, not a link, so no underline and no link colour. -->
         <button
             type="button"
-            class="disclosure"
+            class="disclosure type-section-label"
             onclick={() => (compress.expanded = !compress.expanded)}
             disabled={heldOpen}
             aria-expanded={open}
@@ -80,7 +80,7 @@
         </button>
     </span>
     {#if !open}
-        <span class="options-summary">{summary}</span>
+        <span class="options-summary type-caption">{summary}</span>
     {/if}
 </div>
 {#if open}
@@ -88,7 +88,7 @@
          mid-slide would cancel its animation. The chevron carries the motion. -->
     <div id={OPTIONS_ID} class="options">
         <div class="format-row">
-            <span class="format-label" aria-hidden="true"
+            <span class="type-field-label" aria-hidden="true"
                 >{tString('fileOperations.transferDialog.compressFormatLabel')}</span
             >
             <ToggleGroup
@@ -134,20 +134,10 @@
         padding: 0;
         border: none;
         background: none;
-        color: var(--color-text-secondary);
-        font: inherit;
-        font-size: var(--font-size-sm);
-        font-weight: 500;
     }
 
     .disclosure:hover:not(:disabled) {
         color: var(--color-text-primary);
-    }
-
-    .disclosure:focus-visible {
-        outline: 2px solid var(--color-accent);
-        outline-offset: 2px;
-        border-radius: var(--radius-sm);
     }
 
     .chevron {
@@ -169,8 +159,6 @@
     .options-summary {
         min-width: 0;
         overflow: hidden;
-        color: var(--color-text-secondary);
-        font-size: var(--font-size-sm);
         text-overflow: ellipsis;
         white-space: nowrap;
     }
@@ -190,9 +178,4 @@
     }
 
     /* Body size, like the level's title below it, so the two read as one set. */
-    .format-label {
-        font-size: var(--font-size-md);
-        font-weight: 500;
-        color: var(--color-text-primary);
-    }
 </style>

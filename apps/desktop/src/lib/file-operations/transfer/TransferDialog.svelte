@@ -851,7 +851,7 @@
              same column as the fields below it. Rename mode is a move and nothing
              else, so it shows why instead. -->
         {#if isRenameMode}
-            <p class="rename-hint">{tString('fileOperations.transferDialog.renameByMoveHint')}</p>
+            <p class="rename-hint type-caption">{tString('fileOperations.transferDialog.renameByMoveHint')}</p>
         {:else}
             <ToggleGroup
                 semantics="toggles"
@@ -891,7 +891,7 @@
                         />
                     </div>
                     {#if volumeSpace}
-                        <span class="space-info">{spaceInfoText}</span>
+                        <span class="space-info type-hint">{spaceInfoText}</span>
                     {/if}
                 </div>
 
@@ -1072,7 +1072,7 @@
          headline size doesn't look wrong against Finder's number. Copy-only:
          a same-filesystem move renames in place and writes nothing. -->
         {#if showHardlinkNote}
-            <p class="hardlink-note">
+            <p class="hardlink-note type-caption">
                 <Trans key="fileOperations.transferDialog.hardlinkNote" snippets={{ written, ondisk }} />
             </p>
         {/if}
@@ -1178,8 +1178,6 @@
        with the right edge of the path box below it. */
     .space-info {
         margin-left: auto;
-        font-size: var(--font-size-sm);
-        color: var(--color-text-tertiary);
     }
 
     .path-input-group {
@@ -1189,7 +1187,7 @@
 
     .path-error {
         margin: var(--spacing-sm) 0 0;
-        font-size: var(--font-size-sm);
+        font-size: var(--font-size-sm); /* allowed-typography: error-coloured message: no named style */
         color: var(--color-error);
     }
 
@@ -1199,7 +1197,7 @@
        token (the brand `--color-warning` is reserved for borders and fills). */
     .path-warning {
         margin: var(--spacing-sm) 0 0;
-        font-size: var(--font-size-sm);
+        font-size: var(--font-size-sm); /* allowed-typography: warning-coloured message: no named style */
         color: var(--color-warning-text);
     }
 
@@ -1222,13 +1220,13 @@
         align-items: center;
         column-gap: var(--spacing-sm);
         row-gap: var(--spacing-xs);
-        font-size: var(--font-size-sm);
+        font-size: var(--font-size-sm); /* allowed-typography: toggle row, sm primary: no named style */
     }
 
     .smb-native-note {
         margin: 0;
         padding: var(--spacing-xs) var(--spacing-sm);
-        font-size: var(--font-size-xs);
+        font-size: var(--font-size-xs); /* allowed-typography: warning-toned chip: no named style */
         color: var(--color-warning-text);
         background: var(--color-warning-bg);
         border-radius: var(--radius-sm);
@@ -1242,7 +1240,7 @@
         align-items: center;
         justify-content: flex-end;
         gap: var(--spacing-sm);
-        font-size: var(--font-size-sm);
+        font-size: var(--font-size-sm); /* allowed-typography: live tally line, sm primary: no named style */
     }
 
     .scan-stat {
@@ -1253,7 +1251,7 @@
 
     .scan-value {
         font-variant-numeric: tabular-nums;
-        font-weight: 500;
+        font-weight: var(--font-weight-medium); /* allowed-typography: emphasised tally number: no named style */
     }
 
     .scan-label {
@@ -1262,14 +1260,10 @@
 
     .rename-hint {
         margin: 0;
-        font-size: var(--font-size-sm);
-        color: var(--color-text-secondary);
     }
 
     .hardlink-note {
         margin: var(--spacing-xs) 0 0;
-        font-size: var(--font-size-sm);
-        color: var(--color-text-secondary);
     }
 
     .scan-divider {
@@ -1288,7 +1282,7 @@
         align-items: center;
         gap: var(--spacing-sm);
         margin: 0;
-        font-size: var(--font-size-sm);
+        font-size: var(--font-size-sm); /* allowed-typography: warning-toned caveat: no named style */
         color: var(--color-warning-text);
     }
 

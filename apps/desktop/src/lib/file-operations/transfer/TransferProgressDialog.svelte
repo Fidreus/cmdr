@@ -721,7 +721,7 @@
              own words. Off the operation's registry row, so an adopted dialog
              says it too and a mid-run "… all" answer changes it. -->
         {#if (isCopy || isMove) && conflictPolicy !== null}
-            <p class="conflict-policy-caption">{conflictPolicyCaption(conflictPolicy)}</p>
+            <p class="conflict-policy-caption type-fine-print">{conflictPolicyCaption(conflictPolicy)}</p>
         {/if}
 
         {#if done !== null}
@@ -804,7 +804,7 @@
             <!-- Current file (active phase only; scanning shows it inside scanPhaseBody).
                  The tree names every file at work, so it takes this line's place. -->
             {#if currentFile && treeOperationId === null}
-                <div class="current-file" use:useShortenMiddle={{ text: currentFile, preferBreakAt: '/' }}>
+                <div class="current-file type-hint" use:useShortenMiddle={{ text: currentFile, preferBreakAt: '/' }}>
                 </div>
             {/if}
         {/if}
@@ -905,8 +905,6 @@
        that moves. */
     .conflict-policy-caption {
         margin: var(--spacing-xs) 0 0;
-        font-size: var(--font-size-xs);
-        color: var(--color-text-tertiary);
     }
 
     /* Says what the dialog is busy with while it's something other than the
@@ -918,7 +916,7 @@
         gap: var(--spacing-xs);
         padding: var(--spacing-md) 0;
         color: var(--color-accent-text);
-        font-size: var(--font-size-sm);
+        font-size: var(--font-size-sm); /* allowed-typography: accent-coloured status line: no named style */
     }
 
     /* Gutter around the shared dual-bar readout; the readout owns its own
@@ -930,8 +928,6 @@
     /* Current file */
     .current-file {
         padding: var(--spacing-sm) var(--spacing-md);
-        font-size: var(--font-size-sm);
-        color: var(--color-text-tertiary);
         overflow: hidden;
         white-space: nowrap;
         background: var(--color-bg-tertiary);
@@ -941,7 +937,7 @@
     /* A turned-down Undo: said where the button is, never silently. */
     .undo-refusal {
         margin: 0 0 var(--spacing-md);
-        font-size: var(--font-size-sm);
+        font-size: var(--font-size-sm); /* allowed-typography: warning-coloured note: no named style */
         color: var(--color-warning-text);
     }
 
@@ -949,7 +945,7 @@
     .smb-native-note {
         margin: 0;
         padding: var(--spacing-xs) var(--spacing-sm);
-        font-size: var(--font-size-xs);
+        font-size: var(--font-size-xs); /* allowed-typography: warning-toned chip: no named style */
         color: var(--color-warning-text);
         background: var(--color-warning-bg);
         border-radius: var(--radius-sm);

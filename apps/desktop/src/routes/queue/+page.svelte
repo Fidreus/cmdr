@@ -576,7 +576,7 @@
         {#if isEmpty}
             <div class="empty-state">
                 <span class="empty-icon" aria-hidden="true"><Icon name="hourglass" size={28} /></span>
-                <p class="empty-title">{tString('queue.empty.title')}</p>
+                <p class="empty-title type-panel-title">{tString('queue.empty.title')}</p>
                 <p class="empty-body">{tString('queue.empty.body')}</p>
             </div>
         {:else}
@@ -632,7 +632,7 @@
         height: 100vh;
         background: var(--color-bg-glass);
         font-family: var(--font-system) sans-serif;
-        font-size: var(--font-size-sm);
+        font-size: var(--font-size-sm); /* allowed-typography: dense queue window: 13px base instead of the surface's body size */
         overflow: hidden;
         display: flex;
         flex-direction: column;
@@ -661,9 +661,9 @@
     .title {
         /* Capped like the main window's title, so a large text size can't
            outgrow the fixed-height bar. */
-        font-size: min(var(--font-size-sm), 18px);
-        font-weight: 500;
-        color: var(--color-text-secondary);
+        font-size: min(var(--font-size-sm), 18px); /* allowed-typography: deliberate cap at large text sizes so the fixed-height title bar holds */
+        font-weight: var(--font-weight-medium); /* allowed-typography: deliberate cap at large text sizes so the fixed-height title bar holds */
+        color: var(--color-text-secondary); /* allowed-typography: deliberate cap at large text sizes so the fixed-height title bar holds */
         user-select: none;
     }
 
@@ -683,8 +683,8 @@
     }
 
     .selected-count {
-        font-size: var(--font-size-xs);
-        color: var(--color-text-secondary);
+        font-size: var(--font-size-xs); /* allowed-typography: xs secondary toolbar count: no named style */
+        color: var(--color-text-secondary); /* allowed-typography: xs secondary toolbar count: no named style */
         white-space: nowrap;
     }
 
@@ -722,8 +722,6 @@
     }
 
     .empty-title {
-        font-size: var(--font-size-md);
-        font-weight: 600;
         margin: 0;
     }
 

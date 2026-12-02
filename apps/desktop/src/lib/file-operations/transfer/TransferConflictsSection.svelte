@@ -92,7 +92,7 @@
      known clash can overwrite something; merges alone are a neutral heads-up. -->
     <SectionCard tone={totalConflictCount > 0 ? 'warning' : 'neutral'}>
         {#if namedFolderHint}
-            <p class="named-folder-hint">
+            <p class="named-folder-hint type-caption">
                 {tString('fileOperations.transferDialog.namedFolderHint', namedFolderHint)}
             </p>
         {/if}
@@ -100,7 +100,7 @@
          folders always merge silently. Surfaced so a user who didn't
          expect a same-named folder at the dest gets a visible cue. -->
         {#if mergeFolderCount > 0}
-            <p class="merge-info">
+            <p class="merge-info type-caption">
                 {mergeFolderCount === 1
                     ? tString('fileOperations.transferDialog.mergeInfoSingle')
                     : tString('fileOperations.transferDialog.mergeInfoMany', {
@@ -110,7 +110,7 @@
             </p>
         {/if}
         {#if totalConflictCount > 0}
-            <p class="conflicts-summary">
+            <p class="conflicts-summary type-field-label">
                 {t('fileOperations.transferDialog.conflictsSummary', {
                     countText: String(totalConflictCount),
                     count: totalConflictCount,
@@ -119,7 +119,7 @@
         {:else}
             <!-- Merges alone: say the radios are about files INSIDE the merged
              folders, or "Skip" reads as skipping the folders. -->
-            <p class="merge-question">
+            <p class="merge-question type-field-label">
                 {t('fileOperations.transferDialog.mergeQuestion', { count: mergeFolderCount })}
             </p>
         {/if}
@@ -196,7 +196,7 @@
         align-items: center;
         gap: var(--spacing-sm);
         margin: 0;
-        font-size: var(--font-size-sm);
+        font-size: var(--font-size-sm); /* allowed-typography: warning-toned caveat: no named style */
         color: var(--color-warning-text);
     }
 
@@ -212,9 +212,6 @@
     .conflicts-summary,
     .merge-question {
         margin: 0 0 var(--spacing-md);
-        font-size: var(--font-size-md);
-        color: var(--color-text-primary);
-        font-weight: 500;
     }
 
     /* Folder-merge info line: neutral, not a warning. Folders always merge, so
@@ -222,8 +219,6 @@
     .named-folder-hint,
     .merge-info {
         margin: 0 0 var(--spacing-md);
-        font-size: var(--font-size-sm);
-        color: var(--color-text-secondary);
     }
 
     /* Cross-type "Overwrite all" guardrail. Mirrors the per-file dialog's red
@@ -239,7 +234,7 @@
         color: var(--color-error-text);
         border: 1px solid var(--color-error-border);
         border-radius: var(--radius-md);
-        font-size: var(--font-size-sm);
+        font-size: var(--font-size-sm); /* allowed-typography: error-toned callout: no named style */
     }
 
     .conflict-warning-icon {
@@ -263,8 +258,8 @@
         color: var(--color-warning-text);
         border: 1px solid var(--color-warning);
         border-radius: var(--radius-md);
-        font-size: var(--font-size-sm);
-        font-weight: 500;
+        font-size: var(--font-size-sm); /* allowed-typography: warning-toned note: no named style */
+        font-weight: var(--font-weight-medium); /* allowed-typography: warning-toned note: no named style */
     }
 
     .remembered-overwrite-icon {
@@ -293,6 +288,6 @@
         align-self: flex-start;
         gap: var(--spacing-xs);
         margin-top: var(--spacing-sm);
-        font-size: var(--font-size-sm);
+        font-size: var(--font-size-sm); /* allowed-typography: checkbox row, sm primary: no named style */
     }
 </style>

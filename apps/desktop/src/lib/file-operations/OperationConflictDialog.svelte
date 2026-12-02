@@ -90,7 +90,7 @@
         {#snippet title()}{conflictTitle(prompt.event)}{/snippet}
 
         {#if context !== null}
-            <p id="operation-conflict-context" class="context">{context}</p>
+            <p id="operation-conflict-context" class="context type-caption">{context}</p>
         {/if}
 
         <TransferConflictDialog
@@ -114,7 +114,7 @@
         />
 
         {#if prompt.pausedOthers}
-            <p class="paused-note">{tString('fileOperations.operationConflict.pausedNote')}</p>
+            <p class="paused-note type-hint">{tString('fileOperations.operationConflict.pausedNote')}</p>
         {/if}
     </ModalDialog>
 
@@ -145,8 +145,6 @@
         contain: inline-size;
         padding: var(--spacing-md) var(--spacing-xl) 0;
         text-align: center;
-        font-size: var(--font-size-sm);
-        color: var(--color-text-secondary);
     }
 
     /* Before Safari 16 (Catalina), no `contain: inline-size`: zero width adds nothing to the
@@ -163,7 +161,5 @@
         margin: 0;
         padding: 0 var(--spacing-xl) var(--spacing-lg);
         text-align: center;
-        font-size: var(--font-size-sm);
-        color: var(--color-text-tertiary);
     }
 </style>

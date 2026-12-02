@@ -254,7 +254,7 @@
         </p>
         {#if destinationFolder !== null}
             <p
-                class="conflict-folder"
+                class="conflict-folder type-hint"
                 use:useShortenMiddle={{ text: destinationFolder, preferBreakAt: '/', startRatio: 0.3 }}
             ></p>
         {/if}
@@ -262,12 +262,12 @@
             <!-- The name above is the destination entry's own spelling, the
                  one Overwrite replaces and keeps. The incoming name prints
                  identically, so this line is the only sign the two differ. -->
-            <p class="conflict-look-alike">{tString('fileOperations.transferProgress.lookAlikeHint')}</p>
+            <p class="conflict-look-alike type-caption">{tString('fileOperations.transferProgress.lookAlikeHint')}</p>
         {/if}
         {#if refusedName !== null}
             <!-- Why the destination won't take it. Secondary, not a warning:
                  nothing is at risk, the prompt only says why it asks. -->
-            <p class="conflict-refused">{refusedBody}</p>
+            <p class="conflict-refused type-caption">{refusedBody}</p>
         {/if}
     </div>
 
@@ -487,7 +487,7 @@
        lost (see the script); a ring around the whole body would read as a
        control. */
     .conflict-section:focus {
-        outline: none;
+        outline: none; /* allowed-focus-ring: focused only to catch answer keys; a ring around the whole body would read as a control */
     }
 
     /* Name and folder read as one subject, so the gap to the comparison rows
@@ -498,7 +498,7 @@
 
     .conflict-filename {
         margin: 0;
-        font-weight: 600;
+        font-weight: var(--font-weight-semibold); /* allowed-typography: filename heading: no named style */
         text-align: center;
         overflow: hidden;
         text-overflow: ellipsis;
@@ -510,8 +510,6 @@
        truncation and the hover, so no ellipsis rules here. */
     .conflict-folder {
         margin: var(--spacing-xxs) 0 0;
-        font-size: var(--font-size-sm);
-        color: var(--color-text-tertiary);
         text-align: center;
     }
 
@@ -521,8 +519,6 @@
     .conflict-look-alike {
         margin: var(--spacing-sm) auto 0;
         max-width: 36em;
-        font-size: var(--font-size-sm);
-        color: var(--color-text-secondary);
         text-align: center;
     }
 
@@ -531,8 +527,6 @@
     .conflict-refused {
         margin: var(--spacing-sm) auto var(--spacing-lg);
         max-width: 36em;
-        font-size: var(--font-size-sm);
-        color: var(--color-text-secondary);
         text-align: center;
     }
 
@@ -541,7 +535,7 @@
         flex-direction: column;
         gap: var(--spacing-xs);
         margin-bottom: var(--spacing-lg);
-        font-size: var(--font-size-sm);
+        font-size: var(--font-size-sm); /* allowed-typography: comparison rows, sm primary: no named style */
     }
 
     /* Red warning block for file↔folder clashes. Sits below the title and
@@ -559,11 +553,11 @@
         color: var(--color-error-text);
         border: 1px solid var(--color-error-border);
         border-radius: var(--radius-md);
-        font-size: var(--font-size-sm);
+        font-size: var(--font-size-sm); /* allowed-typography: error-toned callout: no named style */
     }
 
     .conflict-warning strong {
-        font-weight: 600;
+        font-weight: var(--font-weight-semibold); /* allowed-typography: emphasis in callout: no named style */
     }
 
     .conflict-warning-icon {
@@ -616,7 +610,7 @@
     }
 
     .conflict-file-size {
-        font-weight: 500;
+        font-weight: var(--font-weight-medium); /* allowed-typography: emphasised size in comparison row: no named style */
         min-width: 70px;
     }
 
@@ -625,7 +619,7 @@
     }
 
     .conflict-annotation {
-        font-weight: 500;
+        font-weight: var(--font-weight-medium); /* allowed-typography: emphasised annotation in comparison row: no named style */
     }
 
     .conflict-annotation.newer {

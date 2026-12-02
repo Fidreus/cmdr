@@ -27,7 +27,7 @@
     const destinationName = $derived(destinationLabel ?? getFolderName(destinationPath))
 </script>
 
-<div class="direction-indicator" {id}>
+<div class="direction-indicator type-caption" {id}>
     {#if direction !== 'left'}
         <span class="folder-name source" use:tooltip={{ text: sourcePath, overflowOnly: true }}>{sourceName}</span>
         <span class="arrow">&#x2192;</span>
@@ -49,8 +49,6 @@
         align-items: center;
         justify-content: flex-start;
         gap: var(--spacing-md);
-        font-size: var(--font-size-sm);
-        color: var(--color-text-secondary);
     }
 
     /* Content-width so the source → destination group reads left-aligned; each name
@@ -61,7 +59,7 @@
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
-        font-weight: 500;
+        font-weight: var(--font-weight-medium); /* allowed-typography: folder name emphasis inside a caption line: no named style */
     }
 
     /* Color based on source/destination */
@@ -75,7 +73,7 @@
 
     .arrow {
         flex-shrink: 0;
-        font-size: var(--font-size-md);
-        color: var(--color-text-tertiary);
+        font-size: var(--font-size-md); /* allowed-typography: arrow glyph, resets size and colour inside a caption line */
+        color: var(--color-text-tertiary); /* allowed-typography: arrow glyph, resets size and colour inside a caption line */
     }
 </style>

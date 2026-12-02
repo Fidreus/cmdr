@@ -28,7 +28,7 @@
 </script>
 
 {#if figures !== null || skipped !== null || refused !== null}
-    <div class="done-summary" role="status">
+    <div class="done-summary type-caption" role="status">
         {#if figures?.kind === 'rate'}
             <p>
                 <Trans
@@ -69,8 +69,6 @@
         flex-direction: column;
         gap: var(--spacing-xs);
         margin-bottom: var(--spacing-md);
-        font-size: var(--font-size-sm);
-        color: var(--color-text-secondary);
     }
 
     .done-summary p {

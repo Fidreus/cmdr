@@ -61,7 +61,7 @@
 </script>
 
 {#if scaledBytes !== null}
-    <p class="estimate">
+    <p class="estimate type-caption">
         <span
             class="estimate-label"
             use:tooltip={{ text: labelTooltip }}
@@ -71,7 +71,7 @@
         <span class="estimate-value">{#if !upperBound}~ {/if}<Size bytes={scaledBytes} /></span>
     </p>
 {:else if showLoading}
-    <p class="estimate">
+    <p class="estimate type-caption">
         <span class="estimate-label">{label}</span>
         <Spinner size="sm" />
     </p>
@@ -83,8 +83,6 @@
         align-items: center;
         gap: var(--spacing-sm);
         margin: 0;
-        font-size: var(--font-size-sm);
-        color: var(--color-text-secondary);
     }
 
     .estimate-label {

@@ -490,7 +490,7 @@
     <span
         id="{domId}-status"
         role="gridcell"
-        class="status-cell"
+        class="status-cell type-fine-print"
         class:running={isRunning && !awaitingAnswer}
         class:paused={isPaused}
         class:queued={isQueued}
@@ -666,7 +666,7 @@
         <div class="reason-cell" role="gridcell" id="{domId}-reason">
             <!-- eslint-disable-next-line svelte/no-at-html-tags -- markup from the typed error via `failureReasonFor`: escaped names/paths plus size tiers, no user input. Same boundary as `FallbackErrorContent`. -->
             <p class="reason-message selectable">{@html reason.message}</p>
-            <p class="reason-suggestion selectable">{reason.suggestion}</p>
+            <p class="reason-suggestion selectable type-fine-print">{reason.suggestion}</p>
         </div>
     {/if}
 
@@ -864,7 +864,7 @@
     /* The cursor IS the focus indicator for a focused row, so the browser's ring
        would draw a second, competing box. A focused BUTTON keeps the global ring. */
     .queue-row:focus-visible {
-        outline: none;
+        outline: none; /* allowed-focus-ring: the pane-style cursor row is the focus indicator */
     }
 
     /* Under the cursor's tint the muted tones read at full contrast, as in
@@ -914,14 +914,12 @@
 
     .reason-message {
         margin: 0;
-        font-size: var(--font-size-xs);
-        color: var(--color-text-secondary);
+        font-size: var(--font-size-xs); /* allowed-typography: failure reason prose, xs secondary: no named style */
+        color: var(--color-text-secondary); /* allowed-typography: failure reason prose, xs secondary: no named style */
     }
 
     .reason-suggestion {
         margin: var(--spacing-xxs) 0 0;
-        font-size: var(--font-size-xs);
-        color: var(--color-text-tertiary);
     }
 
     /* The reason is the one thing on a row worth copying out of it. */
@@ -935,8 +933,6 @@
         display: flex;
         align-items: center;
         gap: var(--spacing-xs);
-        font-size: var(--font-size-xs);
-        color: var(--color-text-tertiary);
         white-space: nowrap;
     }
 

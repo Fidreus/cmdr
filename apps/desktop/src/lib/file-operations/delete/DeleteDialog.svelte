@@ -393,7 +393,7 @@
                 <span class="warning-icon" aria-hidden="true">
                     <Icon name="triangle-alert" size={18} />
                 </span>
-                <p id="delete-warning-text">
+                <p id="delete-warning-text" class="type-caption">
                     <strong>{tString('fileOperations.delete.archiveWarningStrong')}</strong>
                     {tString('fileOperations.delete.archiveWarningRest')}
                 </p>
@@ -403,7 +403,7 @@
                 <span class="warning-icon" aria-hidden="true">
                     <Icon name="triangle-alert" size={18} />
                 </span>
-                <p id="delete-warning-text">
+                <p id="delete-warning-text" class="type-caption">
                     <!-- Two whole sentences, not a shared stem plus a fork: they differ
                          mid-paragraph and in which remedies they can offer, and only one
                          of them can say "deselect the online-only files". -->
@@ -419,7 +419,7 @@
                 <span class="warning-icon" aria-hidden="true">
                     <Icon name="triangle-alert" size={18} />
                 </span>
-                <p id="delete-warning-text">
+                <p id="delete-warning-text" class="type-caption">
                     <strong>{tString('fileOperations.delete.noTrashWarningStrong')}</strong>
                     {tString('fileOperations.delete.noTrashWarningRest')}
                 </p>
@@ -431,7 +431,7 @@
              home directory for `~`, since then the line is short AND incomplete; otherwise
              it only steps in once the line runs out of room. -->
         <div
-            class="source-path"
+            class="source-path type-hint"
             use:tooltip={{ text: displayPath(sourceFolderPath), overflowOnly: abbreviatedPath === sourceFolderPath }}
         >
             {tString('fileOperations.delete.fromPath', { path: pathParam(abbreviatedPath) })}
@@ -464,7 +464,7 @@
                     </div>
                 {/each}
                 {#if overflowCount > 0}
-                    <div class="file-list-overflow" role="listitem">
+                    <div class="file-list-overflow type-hint" role="listitem">
                         {t('fileOperations.delete.overflowMore', {
                             countText: formatNumber(overflowCount),
                             count: overflowCount,
@@ -515,7 +515,7 @@
 
         <!-- Throughput -->
         {#if scan.isScanning && scan.scanRate !== null}
-            <div class="scan-throughput">
+            <div class="scan-throughput type-fine-print">
                 <span class="scan-throughput-value"
                     >{tString('fileOperations.shared.fileRate', {
                         count: scan.scanRate.value,
@@ -533,7 +533,7 @@
 
         <!-- Current directory being scanned -->
         {#if scan.isScanning && scan.currentDir}
-            <div class="scan-current-dir" use:useShortenMiddle={{ text: scan.currentDir, preferBreakAt: '/' }}></div>
+            <div class="scan-current-dir type-fine-print" use:useShortenMiddle={{ text: scan.currentDir, preferBreakAt: '/' }}></div>
         {/if}
 
         <!-- The press that didn't take. Sits last in the body so it's the line
@@ -590,11 +590,6 @@
         gap: var(--spacing-md);
     }
 
-    .source-path {
-        font-size: var(--font-size-sm);
-        color: var(--color-text-tertiary);
-    }
-
     .warning-banner {
         display: flex;
         align-items: flex-start;
@@ -613,8 +608,6 @@
 
     .warning-banner p {
         margin: 0;
-        font-size: var(--font-size-sm);
-        color: var(--color-text-secondary);
     }
 
     /* The home-folder refusal, in place of the confirm UI. */
@@ -658,7 +651,7 @@
         align-items: center;
         gap: var(--spacing-sm);
         padding: var(--spacing-xs) var(--spacing-md);
-        font-size: var(--font-size-sm);
+        font-size: var(--font-size-sm); /* allowed-typography: 13px file rows, regular primary: no named style */
         border-bottom: 1px solid var(--color-border);
     }
 
@@ -698,8 +691,6 @@
 
     .file-list-overflow {
         padding: var(--spacing-xs) var(--spacing-md);
-        font-size: var(--font-size-sm);
-        color: var(--color-text-tertiary);
         font-style: italic;
     }
 
@@ -708,7 +699,7 @@
         display: flex;
         align-items: flex-start;
         gap: var(--spacing-sm);
-        font-size: var(--font-size-sm);
+        font-size: var(--font-size-sm); /* allowed-typography: warning-coloured notice: no named style */
         color: var(--color-warning);
     }
 
@@ -724,7 +715,7 @@
         align-items: center;
         justify-content: flex-end;
         gap: var(--spacing-sm);
-        font-size: var(--font-size-sm);
+        font-size: var(--font-size-sm); /* allowed-typography: live tally line, primary sm: no named style */
     }
 
     .scan-stat {
@@ -735,7 +726,7 @@
 
     .scan-value {
         font-variant-numeric: tabular-nums;
-        font-weight: 500;
+        font-weight: var(--font-weight-medium); /* allowed-typography: emphasised tally number, medium sm: no named style */
     }
 
     .scan-label {
@@ -755,7 +746,7 @@
        Warning-colored, since it's the same news the banner above carries. */
     .handed-back {
         margin: 0;
-        font-size: var(--font-size-sm);
+        font-size: var(--font-size-sm); /* allowed-typography: warning-coloured note: no named style */
         color: var(--color-warning);
     }
 
@@ -772,8 +763,6 @@
         display: flex;
         justify-content: flex-end;
         gap: var(--spacing-xs);
-        font-size: var(--font-size-xs);
-        color: var(--color-text-tertiary);
     }
 
     .scan-throughput-value {
@@ -786,8 +775,6 @@
 
     .scan-current-dir {
         padding: var(--spacing-xs) var(--spacing-md);
-        font-size: var(--font-size-xs);
-        color: var(--color-text-tertiary);
         overflow: hidden;
         white-space: nowrap;
         background: var(--color-bg-tertiary);

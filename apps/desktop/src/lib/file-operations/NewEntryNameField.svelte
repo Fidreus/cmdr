@@ -133,8 +133,8 @@
     }
 
     .dir-name {
-        color: var(--color-text-primary);
-        font-weight: 500;
+        color: var(--color-text-primary); /* allowed-typography: inline emphasis inside secondary subtitle; no named style */
+        font-weight: var(--font-weight-medium); /* allowed-typography: inline emphasis inside secondary subtitle; no named style */
     }
 
     .input-group {
@@ -144,7 +144,7 @@
     .error-message,
     .warning-message {
         margin: var(--spacing-sm) 0 0;
-        font-size: var(--font-size-sm);
+        font-size: var(--font-size-sm); /* allowed-typography: error and warning coloured message: no named style */
         color: var(--color-error);
     }
 

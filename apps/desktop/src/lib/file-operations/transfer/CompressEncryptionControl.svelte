@@ -215,7 +215,7 @@
     .mismatch {
         margin: var(--spacing-sm) 0 0;
         color: var(--color-error);
-        font-size: var(--font-size-sm);
+        font-size: var(--font-size-sm); /* allowed-typography: error-coloured message: no named style */
     }
 
     .reveal-toggle {
@@ -235,8 +235,4 @@
         background: var(--color-bg-tertiary);
     }
 
-    .reveal-toggle:focus-visible {
-        outline: 2px solid var(--color-accent);
-        outline-offset: 1px;
-    }
 </style>

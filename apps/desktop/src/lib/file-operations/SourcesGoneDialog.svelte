@@ -69,12 +69,12 @@
     {#snippet title()}{tString('fileOperations.sourcesGone.title')}{/snippet}
 
     {#if context !== null}
-        <p class="context">{context}</p>
+        <p class="context type-caption">{context}</p>
     {/if}
 
     <p id="sources-gone-message" class="message">{message}</p>
 
-    <ul class="gone-list">
+    <ul class="gone-list type-caption">
         {#each event.goneSample as path (path)}
             <li class="gone-name" use:tooltip={{ text: path, overflowOnly: true }}>{getFolderName(path)}</li>
         {/each}
@@ -109,8 +109,6 @@
 <style>
     .context {
         margin: 0 0 var(--spacing-xs);
-        font-size: var(--font-size-sm);
-        color: var(--color-text-secondary);
     }
 
     .message {
@@ -121,8 +119,6 @@
         margin: 0;
         padding: 0;
         list-style: none;
-        font-size: var(--font-size-sm);
-        color: var(--color-text-secondary);
     }
 
     .gone-name {

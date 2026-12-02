@@ -84,7 +84,7 @@
 
 <style>
     .toast-body {
-        font-size: var(--font-size-sm);
+        font-size: var(--font-size-sm); /* allowed-typography: toast body, sm primary: no named style */
     }
 
     .message {

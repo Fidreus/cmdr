@@ -49,7 +49,7 @@
 </script>
 
 {#if noteKey}
-    <p class="s3-versions-note" role="status" data-test="delete-s3-versions-note">
+    <p class="s3-versions-note type-caption" role="status" data-test="delete-s3-versions-note">
         <span class="s3-versions-icon" aria-hidden="true"><Icon name="history" size={14} /></span>
         <span>{tString(noteKey)}</span>
     </p>
@@ -61,8 +61,6 @@
         align-items: flex-start;
         gap: var(--spacing-sm);
         margin: 0;
-        font-size: var(--font-size-sm);
-        color: var(--color-text-secondary);
     }
 
     .s3-versions-icon {

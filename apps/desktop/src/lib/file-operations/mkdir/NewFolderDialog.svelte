@@ -204,14 +204,14 @@
 
         {#if aiAvailable !== false}
             <div class="ai-suggestions" aria-label={tString('fileOperations.mkdir.aiSuggestionsAria')}>
-                <span class="ai-suggestions-header">{tString('fileOperations.mkdir.aiSuggestionsHeader')}</span>
+                <span class="ai-suggestions-header type-section-label">{tString('fileOperations.mkdir.aiSuggestionsHeader')}</span>
                 {#if aiSuggestions.length > 0}
                     <ul role="list" aria-live="polite" aria-relevant="additions">
                         {#each aiSuggestions as suggestion (suggestion)}
                             <li role="listitem">
                                 <button
                                     type="button"
-                                    class="suggestion-item"
+                                    class="suggestion-item type-section-label"
                                     use:tooltip={{ text: suggestion, overflowOnly: true }}
                                     onclick={() => {
                                         selectSuggestion(suggestion)
@@ -227,12 +227,12 @@
                                  span repeats the marker so its own `.suggestion-pending` rule stays
                                  exempt from the opacity check without leaning on the ancestor. -->
                             <li role="listitem" aria-hidden="true">
-                                <span class="suggestion-item suggestion-pending" aria-hidden="true">…</span>
+                                <span class="suggestion-item type-section-label suggestion-pending" aria-hidden="true">…</span>
                             </li>
                         {/if}
                     </ul>
                 {:else if aiStreaming}
-                    <span class="suggestion-item suggestion-pending" aria-hidden="true">…</span>
+                    <span class="suggestion-item type-section-label suggestion-pending" aria-hidden="true">…</span>
                 {/if}
             </div>
         {/if}
@@ -260,9 +260,6 @@
 
     .ai-suggestions-header {
         display: block;
-        font-size: var(--font-size-sm);
-        font-weight: 500;
-        color: var(--color-text-secondary);
         margin-bottom: var(--spacing-sm);
     }
 
@@ -278,9 +275,6 @@
 
     .suggestion-item {
         padding: var(--spacing-xs) var(--spacing-md);
-        font-size: var(--font-size-sm);
-        font-weight: 500;
-        color: var(--color-text-secondary);
         background: var(--color-bg-tertiary);
         border: 1px solid var(--color-border-strong);
         border-radius: var(--radius-sm);
@@ -295,12 +289,6 @@
         color: var(--color-text-primary);
         background: var(--color-bg-primary);
         border-color: var(--color-accent);
-    }
-
-    .suggestion-item:focus-visible {
-        outline: 2px solid var(--color-accent);
-        outline-offset: 1px;
-        box-shadow: var(--shadow-focus-contrast);
     }
 
     /* Trailing pulsing chip while suggestions are still streaming. Matches the regular

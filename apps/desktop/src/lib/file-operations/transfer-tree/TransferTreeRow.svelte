@@ -144,7 +144,7 @@
 
     /* The cursor IS the focus indicator, so the browser's ring would draw a second box. */
     .tree-row:focus-visible {
-        outline: none;
+        outline: none; /* allowed-focus-ring: the cursor row is the focus indicator */
     }
 
     .chevron,

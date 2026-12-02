@@ -167,7 +167,7 @@
         {/if}
 
         {#if unreachable && !checking}
-            <p id="unlock-unreachable" class="note">{tString('fileOperations.resticPassword.unreachable')}</p>
+            <p id="unlock-unreachable" class="note type-caption">{tString('fileOperations.resticPassword.unreachable')}</p>
         {/if}
     </div>
 
@@ -194,8 +194,8 @@
     }
 
     .container-name {
-        color: var(--color-text-primary);
-        font-weight: 500;
+        color: var(--color-text-primary); /* allowed-typography: emphasised name inside secondary subtitle: no named style */
+        font-weight: var(--font-weight-medium); /* allowed-typography: emphasised name inside secondary subtitle: no named style */
     }
 
     .input-group {
@@ -204,7 +204,7 @@
 
     .wrong-note {
         margin: var(--spacing-sm) 0 0;
-        font-size: var(--font-size-sm);
+        font-size: var(--font-size-sm); /* allowed-typography: error-coloured note: no named style */
         color: var(--color-error);
     }
 
@@ -250,8 +250,6 @@
 
     .note {
         margin: 0 0 var(--spacing-lg);
-        font-size: var(--font-size-sm);
-        color: var(--color-text-secondary);
     }
 
     .checking {
