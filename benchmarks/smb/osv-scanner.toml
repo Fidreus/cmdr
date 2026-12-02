@@ -19,3 +19,7 @@ reason = "rsa (Marvin attack, no patched version): only in this benchmark harnes
 [[IgnoredVulns]]
 id = "RUSTSEC-2026-0441"
 reason = "pin-utils 0.1.0 (unmaintained, no fixed version): only in this benchmark harness, through smb 0.11.1 -> async-dnssd 0.5.1, whose latest release still uses it. The harness never ships, and the app's own lockfile has no pin-utils."
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2026-0620"
+reason = "curve25519-dalek 5.0.0-pre.1 (wrong scalar multiplication on the AVX-512 backend): only in this benchmark harness, which never ships and runs against local test servers. Its `sspi = \"=0.18.7\"` pin requires `curve25519-dalek = \"=5.0.0-pre.1\"`, so it can't take 5.1.0 until `smb` moves past `sspi` 0.18. The app's own lockfile is on 5.1.0."
