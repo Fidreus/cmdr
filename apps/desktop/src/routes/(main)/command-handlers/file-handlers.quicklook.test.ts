@@ -26,9 +26,6 @@ vi.mock('#lib/file-explorer/pane/focused-pane-reads.js', () => ({
   getFocusedPanePath: vi.fn(() => '/x'),
   getFocusedPaneVolumeId: vi.fn(() => 'root'),
 }))
-vi.mock('#lib/file-explorer/quick-look/quick-look-state.svelte.js', () => ({
-  quickLookState: { isOpen: false },
-}))
 vi.mock('#lib/file-explorer/quick-look/quick-look-too-large.js', () => ({ showQuickLookTooLarge: vi.fn() }))
 // `file-handlers.ts` imports `capabilitiesFor`, which pulls in the volume store, so it's
 // stubbed here to keep that import light; it needs no data for this test.
@@ -87,10 +84,12 @@ describe('file.quickLook on a volume the panel cannot preview', () => {
     expect(showQuickLookTooLarge).not.toHaveBeenCalled()
   })
 
-  it('drops it too when a newer request took over', async () => {
+  it('keeps it when a cursor move took the slow open over, so the panel opens on the new row', async () => {
+    // Follow mode answers for the panel now (`quick-look-follow.svelte.ts`); a close would
+    // have dropped `isOpen` itself. Pre-fix this dropped it, and the panel never appeared.
     vi.mocked(quickLookOpen).mockResolvedValueOnce({ kind: 'superseded' })
-    await fileHandlers['file.quickLook'](ctxAt('/x/normal.txt'))
-    expect(quickLookState.isOpen).toBe(false)
+    await fileHandlers['file.quickLook'](ctxAt('/x/photos.zip/a.jpg'))
+    expect(quickLookState.isOpen).toBe(true)
   })
 })
 

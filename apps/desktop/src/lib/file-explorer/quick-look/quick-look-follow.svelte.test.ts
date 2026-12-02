@@ -8,11 +8,12 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { flushSync } from 'svelte'
 
-const { quickLookSetPath, showQuickLookTooLarge } = vi.hoisted(() => ({
+const { quickLookSetPath, quickLookOpen, showQuickLookTooLarge } = vi.hoisted(() => ({
   quickLookSetPath: vi.fn(),
+  quickLookOpen: vi.fn(),
   showQuickLookTooLarge: vi.fn(),
 }))
-vi.mock('#lib/tauri-commands/index.js', () => ({ quickLookSetPath, quickLookClose: vi.fn() }))
+vi.mock('#lib/tauri-commands/index.js', () => ({ quickLookSetPath, quickLookOpen, quickLookClose: vi.fn() }))
 vi.mock('#lib/file-explorer/quick-look/quick-look-too-large.js', () => ({ showQuickLookTooLarge }))
 vi.mock('#lib/logging/logger.js', () => ({
   getAppLogger: () => ({ debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() }),
@@ -21,7 +22,7 @@ vi.mock('#lib/logging/logger.js', () => ({
 vi.mock('#lib/stores/volume-store.svelte.js', () => ({ getVolumes: () => [] }))
 vi.mock('#lib/settings/reactive-settings.svelte.js', () => ({ getShowVirtualGitPortal: () => true }))
 
-import { quickLookState } from '#lib/file-explorer/quick-look/quick-look-state.svelte.js'
+import { quickLookState, beginQuickLookOpen } from '#lib/file-explorer/quick-look/quick-look-state.svelte.js'
 import { initQuickLookFollow } from './quick-look-follow.svelte'
 import type { FilePaneAPI } from '../pane/types'
 
@@ -137,5 +138,61 @@ describe('Quick Look follow', () => {
     await drain()
 
     expect(showQuickLookTooLarge).not.toHaveBeenCalled()
+  })
+})
+
+describe('Quick Look follow while the first open is still copying', () => {
+  /** ⇧Space on `path`: the panel isn't up yet, the copy-out is on its way. */
+  function pressQuickLookOn(path: string): void {
+    quickLookState.isOpen = false
+    flushSync()
+    cursor.path = path
+    beginQuickLookOpen(path)
+    flushSync()
+  }
+
+  it("doesn't ask again for the row the open is already pulling", async () => {
+    start()
+    pressQuickLookOn('/x/photos.zip/a.jpg')
+    vi.advanceTimersByTime(350)
+    await drain()
+
+    expect(quickLookSetPath).not.toHaveBeenCalled()
+    expect(quickLookOpen).not.toHaveBeenCalled()
+  })
+
+  it('opens the panel on the row the cursor rests on, not the one ⇧Space was pressed on', async () => {
+    quickLookOpen.mockResolvedValue({ kind: 'shown' })
+    start()
+    pressQuickLookOn('/x/photos.zip/a.jpg')
+
+    moveTo('/x/photos.zip/b.jpg')
+    vi.advanceTimersByTime(150)
+    moveTo('/x/photos.zip/c.jpg')
+    vi.advanceTimersByTime(350)
+    await drain()
+
+    // An open, since a re-target of a panel that isn't up yet shows nothing.
+    expect(quickLookSetPath).not.toHaveBeenCalled()
+    expect(quickLookOpen).toHaveBeenCalledExactlyOnceWith('/x/photos.zip/c.jpg', 'root')
+    expect(quickLookState.isOpen).toBe(true)
+
+    // Once it showed, the next move re-targets the panel as usual.
+    moveTo('/x/photos.zip/d.jpg')
+    vi.advanceTimersByTime(350)
+    expect(quickLookSetPath).toHaveBeenCalledWith('/x/photos.zip/d.jpg', 'root')
+  })
+
+  it('opens nothing when the row it lands on is too big, like a first open on it', async () => {
+    quickLookOpen.mockResolvedValue({ kind: 'tooLarge', size: 2, limit: 1 })
+    start()
+    pressQuickLookOn('/x/photos.zip/a.jpg')
+
+    moveTo('/x/videos.zip/huge.mov')
+    vi.advanceTimersByTime(350)
+    await drain()
+
+    expect(showQuickLookTooLarge).toHaveBeenCalledWith(2, 1, '/x/videos.zip/huge.mov')
+    expect(quickLookState.isOpen).toBe(false)
   })
 })

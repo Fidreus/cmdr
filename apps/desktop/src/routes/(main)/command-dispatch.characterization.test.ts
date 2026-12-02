@@ -211,6 +211,11 @@ vi.mock('#lib/tauri-commands/index.js', () => ({
 // QuickLook's `$state` singleton (reconfigurable per branch).
 vi.mock('#lib/file-explorer/quick-look/quick-look-state.svelte.js', () => ({
   quickLookState: m.quickLookState,
+  beginQuickLookOpen: () => {
+    m.quickLookState.isOpen = true
+  },
+  settleQuickLookOutcome: () => {},
+  forgetQuickLookRequest: () => {},
 }))
 
 import { handleCommandExecute, type CommandDispatchContext } from './command-dispatch'
