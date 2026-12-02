@@ -69,28 +69,35 @@ func TestNeedsFreshRun(t *testing.T) {
 }
 
 // One ask per hiding run: the fresh run takes a poll or two to be listed, and asking again would
-// start another. A fresh run that never shows up ends the wait with what to do, never a push.
+// start another. A fresh run that never shows up ends the wait with what to do, never a push; one
+// GitHub has on its way (`landRunOnItsWay`) keeps it waiting, since asking again would order a
+// second fresh run that cancels the first when both turn up (PR #1660, 2026-12-02).
 func TestSlotRetakerAsksOncePerHidingRun(t *testing.T) {
 	t0 := time.Date(2026, 11, 12, 5, 20, 0, 0, time.UTC)
 	light, another := workflowRun{ID: 11}, workflowRun{ID: 15}
+	late := time.Minute + successorWithin + time.Second
 	var s slotRetaker
 	steps := []struct {
-		name   string
-		hiding workflowRun
-		hidden bool
-		at     time.Duration
-		want   slotStep
+		name     string
+		hiding   workflowRun
+		hidden   bool
+		onItsWay bool
+		at       time.Duration
+		want     slotStep
 	}{
-		{"nothing hides the land run", workflowRun{}, false, 0, slotHeld},
-		{"a newer run does: ask", light, true, 0, slotAsk},
-		{"the fresh run isn't listed yet", light, true, 10 * time.Second, slotAwait},
-		{"it's listed, and is the newest now", workflowRun{}, false, 20 * time.Second, slotHeld},
-		{"another run hides that one: ask again", another, true, time.Minute, slotAsk},
-		{"still not listed just inside the grace", another, true, time.Minute + successorWithin, slotAwait},
-		{"no fresh run after the grace", another, true, time.Minute + successorWithin + time.Second, slotLost},
+		{"nothing hides the land run", workflowRun{}, false, false, 0, slotHeld},
+		{"a newer run does: ask", light, true, false, 0, slotAsk},
+		{"the fresh run isn't listed yet", light, true, false, 10 * time.Second, slotAwait},
+		{"it's listed, and is the newest now", workflowRun{}, false, false, 20 * time.Second, slotHeld},
+		{"another run hides that one: ask again", another, true, false, time.Minute, slotAsk},
+		{"still not listed just inside the grace", another, true, false, time.Minute + successorWithin, slotAwait},
+		{"on its way inside the grace changes nothing", another, true, true, time.Minute + successorWithin, slotAwait},
+		{"past the grace, but GitHub has it on its way: wait, no second ask", another, true, true, late, slotGitHubSlow},
+		{"still on its way later on", another, true, true, late + 10*time.Minute, slotGitHubSlow},
+		{"no fresh run after the grace, and none on its way", another, true, false, late, slotLost},
 	}
 	for _, c := range steps {
-		if got := s.next(c.hiding, c.hidden, t0.Add(c.at)); got != c.want {
+		if got := s.next(c.hiding, c.hidden, c.onItsWay, t0.Add(c.at)); got != c.want {
 			t.Errorf("%s: got %d, want %d", c.name, got, c.want)
 		}
 	}

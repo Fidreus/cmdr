@@ -446,11 +446,15 @@ func waitForCI(r runner, pr pullRequest, head string, cfg config) error {
 		v, run := ciVerdict(runs, checks)
 		// A land run with a newer run beside it can't land the head: ask for a fresh one, never
 		// push on its green (`needsFreshRun`).
-		if again, err := retaker.retake(r, pr, head, v, run, runs, cfg); err != nil {
+		if again, delay, err := retaker.retake(r, &watch, pr, head, v, run, runs, cfg); err != nil {
 			return err
 		} else if again {
 			cancelled = cancelWait{}
-			time.Sleep(fastPoll)
+			// GitHub can keep the fresh run on its way for minutes, so the wait's bounds still apply.
+			if err := waitBounds(start, eta.printed, cfg); err != nil {
+				return err
+			}
+			time.Sleep(delay)
 			continue
 		}
 		v = cancelled.verdict(v, run, time.Now())
@@ -477,14 +481,22 @@ func waitForCI(r runner, pr pullRequest, head string, cfg config) error {
 				return ciFailure(run, jobs, jobLogSummaries(r, jobs), true, cfg.command())
 			}
 		}
-		if shouldYield(cfg.yieldAfter, time.Since(processStart)) {
-			return stillWaiting{yieldMessage(eta.printed, time.Now(), cfg.command())}
-		}
-		if time.Since(start) > cfg.timeout {
-			return fmt.Errorf("CI is still running after %s; land again to keep waiting: %s", cfg.timeout, cfg.command())
+		if err := waitBounds(start, eta.printed, cfg); err != nil {
+			return err
 		}
 		time.Sleep(delay + jitter(delay/4))
 	}
+}
+
+// waitBounds ends the CI wait when it's due to yield to Claude Code or has run past `-timeout`.
+func waitBounds(start time.Time, printed ciEstimate, cfg config) error {
+	if shouldYield(cfg.yieldAfter, time.Since(processStart)) {
+		return stillWaiting{yieldMessage(printed, time.Now(), cfg.command())}
+	}
+	if time.Since(start) > cfg.timeout {
+		return fmt.Errorf("CI is still running after %s; land again to keep waiting: %s", cfg.timeout, cfg.command())
+	}
+	return nil
 }
 
 // missing acts on a poll that lists no land run on head (`nextMissingStep`), and returns the delay

@@ -130,7 +130,10 @@ const (
 	slotAsk
 	// slotAwait: asked, and the fresh run isn't listed yet.
 	slotAwait
-	// slotLost: asked, and no fresh run showed up within `successorWithin`.
+	// slotGitHubSlow: asked, past `successorWithin`, and GitHub has the fresh run on its way
+	// (`landRunOnItsWay`) but doesn't list it yet. Keep waiting, bounded by the wait's own timeout.
+	slotGitHubSlow
+	// slotLost: asked, and no fresh run showed up within `successorWithin`, nor is one on its way.
 	slotLost
 )
 
@@ -138,8 +141,9 @@ const (
 // show the fresh run, and a second ask would start another.
 type slotRetaker struct{ asked map[int64]time.Time }
 
-// next decides the step for this poll. hiding is the run in the land run's way, when hidden.
-func (s *slotRetaker) next(hiding workflowRun, hidden bool, now time.Time) slotStep {
+// next decides the step for this poll. hiding is the run in the land run's way, when hidden, and
+// onItsWay is `landRunOnItsWay` for the fresh run's ask, which only counts past `successorWithin`.
+func (s *slotRetaker) next(hiding workflowRun, hidden, onItsWay bool, now time.Time) slotStep {
 	if !hidden {
 		return slotHeld
 	}
@@ -151,33 +155,53 @@ func (s *slotRetaker) next(hiding workflowRun, hidden bool, now time.Time) slotS
 		}
 		s.asked[hiding.ID] = now
 		return slotAsk
-	case now.Sub(since) > successorWithin:
-		return slotLost
-	default:
+	case now.Sub(since) <= successorWithin:
 		return slotAwait
+	case onItsWay:
+		return slotGitHubSlow
+	default:
+		return slotLost
 	}
 }
 
 // retake acts on this poll's verdict when the land run needs replacing: it asks for the fresh run
-// (once), and reports whether the wait should poll again instead of reading the verdict, which
-// must never reach a push while a newer run hides the green.
-func (s *slotRetaker) retake(r runner, pr pullRequest, head string, v verdict, run workflowRun, runs []workflowRun, cfg config) (bool, error) {
+// (once), and returns whether the wait should poll again instead of reading the verdict (which
+// must never reach a push while a newer run hides the green) and the delay before that poll. It
+// reads whether the fresh run is on its way (watch) only once `successorWithin` has passed.
+func (s *slotRetaker) retake(r runner, watch *askWatch, pr pullRequest, head string, v verdict, run workflowRun, runs []workflowRun, cfg config) (bool, time.Duration, error) {
 	hiding, hidden := needsFreshRun(v, run, runs)
-	switch s.next(hiding, hidden, time.Now()) {
+	now := time.Now()
+	step := s.next(hiding, hidden, false, now)
+	if step == slotLost {
+		onItsWay, err := watch.onItsWay(r, pr, head, runs)
+		if err != nil {
+			return false, 0, err
+		}
+		step = s.next(hiding, hidden, onItsWay, now)
+	}
+	switch step {
 	case slotAsk:
 		if run.cancelled() {
 			say("A light run took the land run's slot (GitHub started the push's run after the label's), so asking CI for a fresh land run.")
 		} else {
 			say("%s is green, but a newer CI run on the commit hides it from GitHub's ruleset, which reads only the newest (https://github.com/%s/actions/runs/%d). Asking CI for a fresh land run: the lanes that passed skip.", ciCheck, repo, hiding.ID)
 		}
-		return true, freshLandRun(r, pr)
+		// This ask is now the newest: the watch reads it afresh.
+		watch.read = false
+		return true, fastPoll, freshLandRun(r, pr)
 	case slotAwait:
-		return true, nil
+		return true, fastPoll, nil
+	case slotGitHubSlow:
+		if !watch.said {
+			say("The fresh land run isn't listed on %s after %s, but GitHub has it on its way (an Actions slowdown? https://www.githubstatus.com), so waiting for it rather than asking again.", head[:12], successorWithin)
+			watch.said = true
+		}
+		return true, slowPoll, nil
 	case slotLost:
-		return false, errSlotLost(head, hiding, cfg)
+		return false, 0, errSlotLost(head, hiding, cfg)
 	case slotHeld:
 	}
-	return false, nil
+	return false, 0, nil
 }
 
 // errSlotLost: the fresh land run `land` asked for never showed up, so nothing on the head can
@@ -311,12 +335,13 @@ func awaitStartedRuns(r runner, pr pullRequest, head string, want int, cfg confi
 const actionsAppID = 15368
 
 // askWatch reads what `landRunOnItsWay` needs. The ask (the PR's newest `land` label event) is read
-// once per wait, through GraphQL: REST lists a PR's events oldest first, so the newest could sit
-// on any page. The suites are a REST list, so an unchanged one is a free 304.
+// once per wait, and again after `slotRetaker` asks, through GraphQL: REST lists a PR's events
+// oldest first, so the newest could sit on any page. The suites are a REST list, so an unchanged
+// one is a free 304.
 type askWatch struct {
 	ask  time.Time
 	read bool
-	// said: the wait told the user GitHub is slow (`missing`), once.
+	// said: the wait told the user GitHub is slow (`missing`, `retake`), once.
 	said bool
 }
 

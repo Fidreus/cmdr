@@ -171,11 +171,15 @@ its run coming (`landRunOnItsWay`, `askWatch`):
   `false` stops with a plain conflict message; on its way keeps waiting at `slowPoll`, bounded by `-timeout`, and says
   once that it's GitHub, not the PR; anything else stops with `noRunMessage`, which blames a conflict only when GitHub
   reports one. `mergeable` is a typed field, never wording.
-- **Cost**: past `appearWithin` only, one GraphQL call per wait, plus the PR and suites (REST, ETag'd, mostly free 304s)
-  per poll every 30 s.
+- **A fresh run for a hidden land run** (`slotRetaker.next`, § Gotcha: GitHub reads only the newest run on a commit):
+  its ask is a relabel too, so past `successorWithin` with no fresh run listed, on its way keeps waiting at `slowPoll`
+  (`slotGitHubSlow`, bounded by `-timeout` and the yield) and says once that it's GitHub; anything else ends with
+  `errSlotLost`. The relabel resets `askWatch`, so it reads that ask, not an older one. A label timeline that lags the
+  relabel reads as not on its way (the hiding run is newer than the old ask): `errSlotLost`, as before this check.
+- **Cost**: only past `appearWithin` (or `successorWithin` after a fresh-run ask), one GraphQL call per ask, plus the PR
+  and suites (REST, ETag'd, mostly free 304s) per poll every 30 s.
 - Unit-tested on #1660's data (`TestLandRunOnItsWay`, `TestNextLandAsk`, `TestNextMissingStep`, `TestNoRunMessage`,
-  `TestNewestLandAsk`). Not covered: `slotRetaker`'s own fresh-run ask still gives up after `successorWithin` without
-  this check.
+  `TestNewestLandAsk`, `TestSlotRetakerAsksOncePerHidingRun`).
 
 ## Gotcha: GitHub reads only the newest run on a commit
 
@@ -220,8 +224,9 @@ So `land`:
   and on again: one `labeled` event, one new land run, the newest. Its lanes skip on the tree that already passed
   (`verified` in `ci.yml`) or on their markers, so a hidden green costs about a minute. A land run still going isn't
   replaced until it's green, so its lanes aren't thrown away. One ask per hiding run (`slotRetaker`); a fresh run that
-  isn't listed within `successorWithin` ends the wait (`errSlotLost`) with what to run. A cancelled run with nothing
-  newer was stopped by a person: red, as before.
+  isn't listed within `successorWithin`, and that GitHub doesn't have on its way (§ Gotcha: GitHub lists a land run
+  late), ends the wait (`errSlotLost`) with what to run. A cancelled run with nothing newer was stopped by a person:
+  red, as before.
 - **Says so when origin refuses anyway** (`errMainRefused`, `landRefused`): the `main` push reads `--porcelain` like the
   branch push, and an origin-side refusal of a green head prints origin's words, the fresh-run command, and (when the
   commit's ID may change: no `-merge`, no `-record`) `git commit --amend --no-edit`, which is what got #1116 in.
