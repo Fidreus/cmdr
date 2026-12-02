@@ -148,8 +148,8 @@
         gap: var(--spacing-xs);
         min-height: 28px;
         padding: var(--spacing-xxs) var(--spacing-xs);
-        font-size: var(--font-size-xs);
-        color: var(--color-text-secondary);
+        font-size: var(--font-size-xs); /* allowed-typography: xs secondary has no named style (main window) */
+        color: var(--color-text-secondary); /* allowed-typography: see font-size */
     }
 
     .glyph {

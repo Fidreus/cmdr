@@ -35,7 +35,7 @@ async function readyDescription(): Promise<string | null | undefined> {
   document.body.appendChild(target)
   mount(AiToastContent, { target, props: {} })
   await tick()
-  return target.querySelector('.ai-description')?.textContent.trim()
+  return target.querySelector('[data-test="ai-description"]')?.textContent.trim()
 }
 
 describe('the AI ready toast', () => {
@@ -48,7 +48,9 @@ describe('the AI ready toast', () => {
     expect(await readyDescription()).toBe(
       'Try creating a new folder (Ctrl+Shift+N) to see AI-powered name suggestions.',
     )
-    expect(document.body.querySelector('.ai-description kbd, .ai-description .shortcut-chip')).not.toBeNull()
+    expect(
+      document.body.querySelector('[data-test="ai-description"] kbd, [data-test="ai-description"] .shortcut-chip'),
+    ).not.toBeNull()
   })
 
   it('says the same without a key once no key runs New folder', async () => {

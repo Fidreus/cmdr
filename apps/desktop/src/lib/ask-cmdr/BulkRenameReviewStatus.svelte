@@ -44,7 +44,7 @@
             ariaLabel={tString('askCmdr.renameReview.checkingLabel')}
             ariaValuetext={progressLabel}
         />
-        <span class="check-count">{progressLabel}</span>
+        <span class="type-caption">{progressLabel}</span>
         <Button size="mini" onclick={onStopChecking}>
             {tString('askCmdr.renameReview.stopChecking')}
         </Button>
@@ -74,11 +74,6 @@
         display: flex;
         align-items: center;
         gap: var(--spacing-sm);
-    }
-
-    .check-count {
-        font-size: var(--font-size-sm);
-        color: var(--color-text-secondary);
     }
 
     .unchecked-words {

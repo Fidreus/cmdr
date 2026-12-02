@@ -38,8 +38,8 @@
         gap: var(--spacing-xxs);
         max-width: 100%;
         padding: var(--spacing-xxs) var(--spacing-xs);
-        font-size: var(--font-size-xs);
-        color: var(--color-text-secondary);
+        font-size: var(--font-size-xs); /* allowed-typography: xs secondary has no named style (main window) */
+        color: var(--color-text-secondary); /* allowed-typography: see font-size */
         background: var(--color-bg-tertiary);
         border: 1px solid var(--color-border-subtle);
         border-radius: var(--radius-sm);

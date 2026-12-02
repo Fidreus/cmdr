@@ -168,7 +168,7 @@
         <span class="sr-only" role="status">{groupAnnouncement}</span>
     </div>
 {:else if message.kind === 'error'}
-    <div class="msg error" role="status">
+    <div class="msg error type-caption" role="status">
         <Icon name="triangle-alert" size={14} aria-hidden="true" />
         <div class="error-stack">
             <span>{errorMessage(message.errorKind, message.managed, message.provider)}</span>
@@ -178,30 +178,30 @@
                          person: labeled the way the crash screen labels its technical text, so it
                          reads as detail. A provider's wording below stays unlabeled: it says what
                          to fix. -->
-                    <span class="error-detail">{tString('errorReporter.pageCrash.detailsLabel')}</span>
+                    <span class="error-detail type-fine-print">{tString('errorReporter.pageCrash.detailsLabel')}</span>
                 {/if}
                 <!-- The provider's own wording, so the user sees what to fix. Plain {text}
                      (Svelte auto-escapes) — never {@html}; this string is untrusted. -->
-                <span class="error-detail">{message.detail}</span>
+                <span class="error-detail type-fine-print">{message.detail}</span>
             {/if}
         </div>
     </div>
 {:else if message.kind === 'modelChange'}
     <!-- A timeline line, not a bubble: the thread switched models here. The model name
          renders as plain {text} (Svelte auto-escapes), never {@html}. -->
-    <div class="msg model-change" role="status">
+    <div class="msg model-change type-fine-print" role="status">
         {tString('askCmdr.event.modelChanged', { model: message.model })}
     </div>
 {:else if message.kind === 'chatMemoryChange'}
     <!-- A timeline line beside the model one: from here on, each message carries a
          different amount of the chat. The backend sends a number; the sentence is ours. -->
-    <div class="msg model-change" role="status">
+    <div class="msg model-change type-fine-print" role="status">
         {tString('askCmdr.event.chatMemoryChanged', { tokens: message.chatMemoryTokens })}
     </div>
 {:else if message.kind === 'contextTrimmed'}
     <!-- A timeline line: older lookups left the model's context so this turn fit its budget,
          so the reply that follows saw less than the whole chat. -->
-    <div class="msg model-change" role="status">
+    <div class="msg model-change type-fine-print" role="status">
         {tString('askCmdr.event.contextTrimmed', { count: message.count })}
     </div>
 {:else}
@@ -300,7 +300,7 @@
         padding: var(--spacing-xs) var(--spacing-sm);
         background: var(--color-accent-subtle);
         border-radius: var(--radius-md);
-        font-size: var(--font-size-sm);
+        font-size: var(--font-size-sm); /* allowed-typography: chat message prose has its own reading size */
         white-space: pre-wrap;
         word-break: break-word;
     }
@@ -319,8 +319,8 @@
         min-height: 28px;
         padding: var(--spacing-xxs) var(--spacing-xs);
         margin-bottom: var(--spacing-xs);
-        font-size: var(--font-size-xs);
-        color: var(--color-text-secondary);
+        font-size: var(--font-size-xs); /* allowed-typography: xs secondary has no named style (main window) */
+        color: var(--color-text-secondary); /* allowed-typography: see font-size */
     }
 
     .status-glyph {
@@ -336,8 +336,8 @@
         align-items: baseline;
         gap: var(--spacing-xs);
         padding: var(--spacing-xs) var(--spacing-sm);
-        font-size: var(--font-size-xs);
-        color: var(--color-text-secondary);
+        font-size: var(--font-size-xs); /* allowed-typography: xs secondary has no named style (main window) */
+        color: var(--color-text-secondary); /* allowed-typography: see font-size */
         background: var(--color-bg-tertiary);
         border-radius: var(--radius-md);
     }
@@ -375,7 +375,7 @@
 
 
     .prose {
-        font-size: var(--font-size-sm);
+        font-size: var(--font-size-sm); /* allowed-typography: chat message prose has its own reading size */
         line-height: var(--font-line-height-prose);
         word-break: break-word;
     }
@@ -403,7 +403,7 @@
     .prose :global(code) {
         padding: 0.1em 0.3em;
         font-family: var(--font-mono);
-        font-size: 0.9em;
+        font-size: 0.9em; /* allowed-typography: inline code is relative to the prose size */
         background: var(--color-bg-tertiary);
         border-radius: var(--radius-xs);
     }
@@ -436,8 +436,6 @@
         align-items: center;
         gap: var(--spacing-xs);
         padding: var(--spacing-xs) var(--spacing-sm);
-        font-size: var(--font-size-sm);
-        color: var(--color-text-secondary);
         background: var(--color-bg-tertiary);
         border-radius: var(--radius-md);
     }
@@ -450,15 +448,11 @@
     }
 
     .error-detail {
-        font-size: var(--font-size-xs);
-        color: var(--color-text-tertiary);
         overflow-wrap: anywhere;
     }
 
     .msg.model-change {
         text-align: center;
-        font-size: var(--font-size-xs);
-        color: var(--color-text-tertiary);
         overflow-wrap: anywhere;
     }
 </style>

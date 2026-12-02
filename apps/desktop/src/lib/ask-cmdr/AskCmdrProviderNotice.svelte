@@ -75,7 +75,7 @@
 
     .notice-text {
         margin: 0;
-        font-size: var(--font-size-sm);
+        font-size: var(--font-size-sm); /* allowed-typography: sm body text has no named style (main window) */
         line-height: var(--font-line-height-prose);
     }
 </style>

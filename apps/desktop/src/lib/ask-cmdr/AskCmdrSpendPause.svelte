@@ -21,11 +21,11 @@
     const question = $derived(tString('askCmdr.spendPause.question', { cost: formatUsdMicros(costMicros) }))
 </script>
 
-<div class="spend-pause" role="group" aria-label={question}>
+<div class="spend-pause type-caption" role="group" aria-label={question}>
     <Icon name="circle-pause" size={14} aria-hidden="true" />
     <div class="stack">
         <span role="status">{question}</span>
-        <span class="note">{tString('askCmdr.spendPause.estimateNote')}</span>
+        <span class="note type-fine-print">{tString('askCmdr.spendPause.estimateNote')}</span>
         <div class="actions">
             <Button size="mini" variant="primary" onclick={onKeepGoing}>{tString('askCmdr.spendPause.keepGoing')}</Button>
             <Button size="mini" variant="secondary" onclick={onStop}>{tString('askCmdr.spendPause.stop')}</Button>
@@ -39,8 +39,6 @@
         align-items: flex-start;
         gap: var(--spacing-xs);
         padding: var(--spacing-xs) var(--spacing-sm);
-        font-size: var(--font-size-sm);
-        color: var(--color-text-secondary);
         background: var(--color-bg-tertiary);
         border-radius: var(--radius-md);
     }
@@ -55,11 +53,6 @@
         flex-direction: column;
         gap: var(--spacing-xxs);
         min-width: 0;
-    }
-
-    .note {
-        font-size: var(--font-size-xs);
-        color: var(--color-text-tertiary);
     }
 
     .actions {

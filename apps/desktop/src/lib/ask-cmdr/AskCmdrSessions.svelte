@@ -185,7 +185,7 @@
         <button type="button" class="icon-button" onclick={closeSessions} aria-label={tString('askCmdr.sessions.back')}>
             <Icon name="arrow-left" size={16} aria-hidden="true" />
         </button>
-        <span class="sessions-title">{tString('askCmdr.sessions.title')}</span>
+        <span class="sessions-title type-panel-title">{tString('askCmdr.sessions.title')}</span>
         <button
             type="button"
             class="icon-button"
@@ -249,9 +249,9 @@
     <div class="sessions-body">
         {#if isSearching()}
             {#if sessionsState.searching && sessionsState.hits.length === 0}
-                <div class="notice"><Spinner size="sm" /><span>{tString('askCmdr.sessions.searching')}</span></div>
+                <div class="notice type-caption"><Spinner size="sm" /><span>{tString('askCmdr.sessions.searching')}</span></div>
             {:else if sessionsState.hits.length === 0}
-                <p class="notice">{tString('askCmdr.sessions.noResults')}</p>
+                <p class="notice type-caption">{tString('askCmdr.sessions.noResults')}</p>
             {:else}
                 <!-- Keys live on the search field (↑ / ↓ / Enter over `aria-activedescendant`); a
                      result focused by Tab answers the same keys. -->
@@ -265,7 +265,7 @@
                     {#each sessionsState.hits as hit, index (hit.conversationId)}
                         <li
                             id={optionId(index)}
-                            class="row hit"
+                            class="row hit focus-ring"
                             class:is-under-cursor={index === cursorIndex}
                             role="option"
                             aria-selected={index === cursorIndex}
@@ -285,9 +285,9 @@
                 </ul>
             {/if}
         {:else if sessionsState.loading && sessionsState.conversations.length === 0}
-            <div class="notice"><Spinner size="sm" /></div>
+            <div class="notice type-caption"><Spinner size="sm" /></div>
         {:else if sessionsState.conversations.length === 0}
-            <p class="notice">
+            <p class="notice type-caption">
                 {sessionsState.showArchived
                     ? tString('askCmdr.sessions.emptyArchived')
                     : tString('askCmdr.sessions.empty')}
@@ -399,8 +399,6 @@
 
     .sessions-title {
         flex: 1;
-        font-size: var(--font-size-md);
-        font-weight: 600;
     }
 
     .icon-button {
@@ -445,8 +443,8 @@
         margin: 0 var(--spacing-sm) var(--spacing-xs);
         padding: var(--spacing-xxs) var(--spacing-xs);
         font: inherit;
-        font-size: var(--font-size-xs);
-        color: var(--color-text-secondary);
+        font-size: var(--font-size-xs); /* allowed-typography: xs secondary has no named style (main window) */
+        color: var(--color-text-secondary); /* allowed-typography: see font-size */
         background: none;
         border: none;
         border-radius: var(--radius-sm);
@@ -471,8 +469,6 @@
         justify-content: center;
         gap: var(--spacing-xs);
         margin-top: var(--spacing-lg);
-        font-size: var(--font-size-sm);
-        color: var(--color-text-secondary);
     }
 
     .list {
@@ -521,8 +517,8 @@
     }
 
     .row-title {
-        font-size: var(--font-size-sm);
-        color: var(--color-text-primary);
+        font-size: var(--font-size-sm); /* allowed-typography: sm primary regular row title has no named style (main window) */
+        color: var(--color-text-primary); /* allowed-typography: main window: no surface default */
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
@@ -540,7 +536,6 @@
     }
 
     .hit:focus-visible {
-        outline: 2px solid var(--color-accent);
         outline-offset: -2px;
     }
 
@@ -548,8 +543,8 @@
         align-self: flex-start;
         margin-top: var(--spacing-xxs);
         padding: 0 var(--spacing-xxs);
-        font-size: var(--font-size-xs);
-        color: var(--color-text-secondary);
+        font-size: var(--font-size-xs); /* allowed-typography: xs secondary has no named style (main window) */
+        color: var(--color-text-secondary); /* allowed-typography: see font-size */
         background: var(--color-bg-tertiary);
         border-radius: var(--radius-xs);
     }
@@ -566,7 +561,7 @@
         margin-top: var(--spacing-xs);
         padding: var(--spacing-xs);
         font: inherit;
-        font-size: var(--font-size-sm);
+        font-size: var(--font-size-sm); /* allowed-typography: button text, sm accent has no named style */
         color: var(--color-accent-text);
         background: none;
         border: 1px solid var(--color-border);

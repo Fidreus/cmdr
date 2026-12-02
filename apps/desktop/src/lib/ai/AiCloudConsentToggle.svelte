@@ -83,10 +83,10 @@
 <div class="cloud-consent" id={anchor ? CLOUD_CONSENT_ANCHOR : undefined}>
     <div class="consent-row">
         <div class="consent-text">
-            <span class="consent-label">{tString('ai.cloudConsent.label')}</span>
-            <span class="consent-description">{tString('ai.cloudConsent.description')}</span>
+            <span class="type-field-label">{tString('ai.cloudConsent.label')}</span>
+            <span class="type-caption">{tString('ai.cloudConsent.description')}</span>
             {#if accepted && cloudConsentState.acceptedAt}
-                <span class="consent-since">
+                <span class="type-fine-print">
                     {tString('settings.ai.cloudConsent.onSince', { date: localIsoDate(cloudConsentState.acceptedAt) })}
                 </span>
             {/if}
@@ -101,15 +101,15 @@
         />
     </div>
     {#if managed}
-        <p class="consent-managed" id={managedNoteId}>{managedAiRefusalMessage(managed)}</p>
+        <p class="consent-managed type-caption" id={managedNoteId}>{managedAiRefusalMessage(managed)}</p>
     {/if}
     {#if notSaved}
-        <p class="consent-not-saved" role="status">{tString('ai.cloudConsent.notSaved')}</p>
+        <p class="consent-not-saved type-caption" role="status">{tString('ai.cloudConsent.notSaved')}</p>
     {/if}
 
     <!-- Open while off: this is what the person is agreeing to, so it's in view before the
          click. Turning it on folds it away; it stays one click from reach. -->
-    <details class="disclosure" bind:open={disclosureOpen}>
+    <details class="disclosure type-caption" bind:open={disclosureOpen}>
         <summary>{tString('ai.cloudConsent.disclosureTitle')}</summary>
         <div class="disclosure-body">
             <p>{tString('ai.cloudConsent.intro')}</p>
@@ -150,7 +150,7 @@
                     <p>{tString('ai.cloudConsent.askCmdr.chatsStayLocal')}</p>
                 </li>
             </ul>
-            <p class="fine">{tString('ai.cloudConsent.logsNote')}</p>
+            <p class="type-fine-print">{tString('ai.cloudConsent.logsNote')}</p>
             <p>{tString('ai.cloudConsent.turnOffAnyTime')}</p>
         </div>
     </details>
@@ -175,44 +175,24 @@
         min-width: 0;
     }
 
-    .consent-label {
-        font-weight: 500;
-        color: var(--color-text-primary);
-    }
-
-    .consent-description {
-        font-size: var(--font-size-sm);
-        color: var(--color-text-secondary);
-    }
-
-    .consent-since {
-        font-size: var(--font-size-xs);
-        color: var(--color-text-tertiary);
-    }
-
     .consent-managed {
         margin: var(--spacing-xs) 0 0;
-        font-size: var(--font-size-sm);
-        color: var(--color-text-secondary);
     }
 
     .consent-not-saved {
         margin: var(--spacing-xs) 0 0;
-        font-size: var(--font-size-sm);
         color: var(--color-warning-text);
     }
 
     .disclosure {
         margin-top: var(--spacing-sm);
-        font-size: var(--font-size-sm);
         line-height: var(--font-line-height-prose);
-        color: var(--color-text-secondary);
     }
 
     .disclosure summary {
         cursor: default;
-        font-weight: 500;
-        color: var(--color-text-primary);
+        font-weight: var(--font-weight-medium); /* allowed-typography: see color */
+        color: var(--color-text-primary); /* allowed-typography: resets the disclosure caption colour for its title */
     }
 
     .disclosure-body {
@@ -237,12 +217,7 @@
     }
 
     .disclosure-body strong {
-        font-weight: 600;
-        color: var(--color-text-primary);
-    }
-
-    .fine {
-        font-size: var(--font-size-xs);
-        color: var(--color-text-tertiary);
+        font-weight: var(--font-weight-semibold); /* allowed-typography: see color */
+        color: var(--color-text-primary); /* allowed-typography: emphasis inside secondary caption text resets to primary */
     }
 </style>

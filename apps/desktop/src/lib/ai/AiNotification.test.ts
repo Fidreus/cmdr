@@ -63,7 +63,7 @@ describe('AiToastContent', () => {
 
     const target = mountToast()
 
-    const title = target.querySelector('.ai-title')
+    const title = target.querySelector('[data-test="ai-title"]')
     expect(title?.textContent).toBe('Downloading AI model…')
 
     const progressText = target.querySelector('.ai-progress-text')
@@ -98,10 +98,10 @@ describe('AiToastContent', () => {
 
     const target = mountToast()
 
-    const title = target.querySelector('.ai-title')
+    const title = target.querySelector('[data-test="ai-title"]')
     expect(title?.textContent).toBe('Setting up AI…')
 
-    const description = target.querySelector('.ai-description')
+    const description = target.querySelector('[data-test="ai-description"]')
     expect(description?.textContent).toBe('Starting server')
 
     // No buttons in installing state
@@ -113,7 +113,7 @@ describe('AiToastContent', () => {
 
     const target = mountToast()
 
-    const title = target.querySelector('.ai-title')
+    const title = target.querySelector('[data-test="ai-title"]')
     expect(title?.textContent).toBe('AI ready')
 
     const button = target.querySelector('.btn-primary') as HTMLButtonElement

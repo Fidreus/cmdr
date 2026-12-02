@@ -38,7 +38,7 @@
         </span>
     {/if}
     <span class="row-title">{title}</span>
-    <span class="hit-age" use:tooltip={exactDate}>{age}</span>
+    <span class="hit-age type-fine-print" use:tooltip={exactDate}>{age}</span>
 </span>
 {#if hit.snippet.length > 0}
     <span class="hit-snippet"
@@ -68,9 +68,9 @@
     .row-title {
         flex: 1;
         min-width: 0;
-        font-size: var(--font-size-sm);
-        font-weight: 500;
-        color: var(--color-text-primary);
+        font-size: var(--font-size-sm); /* allowed-typography: sm medium primary row title has no named style */
+        font-weight: var(--font-weight-medium); /* allowed-typography: see font-size */
+        color: var(--color-text-primary); /* allowed-typography: main window: no surface default */
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
@@ -78,8 +78,6 @@
 
     .hit-age {
         flex: none;
-        font-size: var(--font-size-xs);
-        color: var(--color-text-tertiary);
         white-space: nowrap;
     }
 
@@ -90,15 +88,15 @@
         -webkit-line-clamp: 2;
         line-clamp: 2;
         overflow: hidden;
-        font-size: var(--font-size-xs);
-        color: var(--color-text-secondary);
+        font-size: var(--font-size-xs); /* allowed-typography: xs secondary has no named style (main window) */
+        color: var(--color-text-secondary); /* allowed-typography: see font-size */
         overflow-wrap: break-word;
     }
 
     /* The palette's match mark: an accent underline, so the text keeps its contrast. */
     mark {
-        color: var(--color-text-primary);
-        font-weight: 600;
+        color: var(--color-text-primary); /* allowed-typography: the match mark resets the snippet's secondary colour */
+        font-weight: var(--font-weight-semibold); /* allowed-typography: the match mark emphasises within the snippet */
         background: none;
         text-decoration: underline;
         text-decoration-color: var(--color-accent);
@@ -109,8 +107,8 @@
     .archived-badge {
         align-self: flex-start;
         padding: 0 var(--spacing-xxs);
-        font-size: var(--font-size-xs);
-        color: var(--color-text-secondary);
+        font-size: var(--font-size-xs); /* allowed-typography: xs secondary has no named style (main window) */
+        color: var(--color-text-secondary); /* allowed-typography: see font-size */
         background: var(--color-bg-tertiary);
         border-radius: var(--radius-xs);
     }

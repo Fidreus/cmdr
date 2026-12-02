@@ -83,7 +83,7 @@
     .thread-link {
         padding: 0;
         font: inherit;
-        font-size: var(--font-size-xs);
+        font-size: var(--font-size-xs); /* allowed-typography: link-shaped button, xs accent has no named style */
         color: var(--color-accent-text);
         background: none;
         border: none;

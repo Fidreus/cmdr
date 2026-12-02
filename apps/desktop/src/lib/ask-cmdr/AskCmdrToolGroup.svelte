@@ -89,9 +89,9 @@
         border: none;
         border-radius: var(--radius-xs);
         background: none;
-        color: var(--color-text-secondary);
+        color: var(--color-text-secondary); /* allowed-typography: button text, see font-size */
         font: inherit;
-        font-size: var(--font-size-xs);
+        font-size: var(--font-size-xs); /* allowed-typography: button text, xs secondary has no named style */
         text-align: left;
     }
 

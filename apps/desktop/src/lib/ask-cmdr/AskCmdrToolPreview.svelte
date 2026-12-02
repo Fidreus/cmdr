@@ -135,8 +135,8 @@
         flex-direction: column;
         gap: var(--spacing-xxs);
         padding: var(--spacing-xxs) var(--spacing-xs) var(--spacing-xs) calc(var(--spacing-xs) + 20px);
-        font-size: var(--font-size-xs);
-        color: var(--color-text-secondary);
+        font-size: var(--font-size-xs); /* allowed-typography: xs secondary has no named style (main window) */
+        color: var(--color-text-secondary); /* allowed-typography: see font-size */
     }
 
     .rows {

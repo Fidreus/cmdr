@@ -78,7 +78,7 @@
     const exactTokens = $derived(tokensTooltip(reading.tokens, reading.cacheReadTokens))
 </script>
 
-<div class="cost-footer">
+<div class="cost-footer type-fine-print">
     <span class="cost" aria-label={tString('askCmdr.cost.label')}>
         <span use:tooltip={exactTokens}>{tokensText}</span>
         {#if priceText}
@@ -98,8 +98,6 @@
         justify-content: space-between;
         gap: var(--spacing-xxs);
         padding: var(--spacing-xxs) var(--spacing-md);
-        font-size: var(--font-size-xs);
-        color: var(--color-text-tertiary);
         border-top: 1px solid var(--color-border-subtle);
     }
 

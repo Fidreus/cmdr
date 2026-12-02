@@ -19,7 +19,7 @@
 </script>
 
 {#if text !== null}
-    <div class="turn-stats" use:tooltip={exactTokens}>{text}</div>
+    <div class="turn-stats type-fine-print" use:tooltip={exactTokens}>{text}</div>
 {/if}
 
 <style>
@@ -27,7 +27,5 @@
         /* Hugs its text, so the exact-tokens tooltip anchors on the line, not the bubble's width. */
         width: fit-content;
         padding: 0 var(--spacing-xs);
-        font-size: var(--font-size-xs);
-        color: var(--color-text-tertiary);
     }
 </style>
