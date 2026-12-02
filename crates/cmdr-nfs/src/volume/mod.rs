@@ -250,6 +250,8 @@ mod fixture_test;
 mod live_nas_test;
 #[cfg(test)]
 mod reconnect_test;
+#[cfg(test)]
+mod split_test;
 // The cross-backend promises, against the fixture's `/insecure` export.
 #[cfg(test)]
 mod conformance_test;

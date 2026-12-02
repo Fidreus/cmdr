@@ -156,6 +156,16 @@ async fn a_typed_folder_under_the_export_becomes_the_start_folder() {
 
 #[tokio::test]
 #[ignore = "needs the NFS fixture stack: nfs-servers/start.sh (nfs-fixture)"]
+async fn a_path_through_a_symlink_to_an_export_lands_on_the_listed_export() {
+    // `/srv/insecure-by-another-name` → `/insecure` (the fixture's entrypoint),
+    // unlisted: knfsd's MNT answers it with `/insecure`'s own root handle.
+    let mounted = mount_insecure("/srv/insecure-by-another-name/photos/2024 summer").await;
+    assert_eq!(mounted.export, "/insecure");
+    assert_eq!(mounted.folder.as_deref(), Some("/photos/2024 summer"));
+}
+
+#[tokio::test]
+#[ignore = "needs the NFS fixture stack: nfs-servers/start.sh (nfs-fixture)"]
 async fn a_missing_export_is_export_not_found() {
     let err = mount(
         &fixture_server(),
