@@ -19886,7 +19886,7 @@ export type RestrictedWindowSettings = {
   appearanceMenuBar: string | null
 }
 
-// Why `retry_open_with` launched nothing. Only the command's platforms answer it.
+// Why `retry_open_with` launched nothing.
 export type RetryOpenWithError =
   /**
    *  No launch is parked under that id: it was retried already, or newer refusals
