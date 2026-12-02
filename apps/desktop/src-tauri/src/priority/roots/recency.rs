@@ -6,7 +6,7 @@
 //! this knows nothing about Spotlight's API.
 //!
 //! **Why it exists.** On a true first run there are no tabs and no favorites, so the
-//! ranking falls back to [`super::STANDARD_HOME_FOLDERS`], a static list that is the
+//! ranking falls back to [`super::platform::standard_home_folders`], a static list that is the
 //! same for everybody. This is what makes that first run personal: the folder somebody
 //! actually lives in gets walked before `~/Movies`, and it gets walked before the
 //! index knows anything, which is the one moment nothing else can answer.
