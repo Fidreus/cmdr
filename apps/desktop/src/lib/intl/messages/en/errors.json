@@ -4052,6 +4052,15 @@
     "screenshot": "servers-hub.png",
     "screenshotNote": "This one is NOT the error panel. Your string is the one sentence under the \"Couldn't mount share\" title that replaces a server's list of shares when a share doesn't open. That list opens from the servers list pictured here."
   },
+  "errors.mount.adminShareBlocked": "Windows blocks admin shares like “{share}” for local accounts by default. Sign in with a domain account, or allow it on the Windows PC.",
+  "@errors.mount.adminShareBlocked": {
+    "description": "Added right after the errors.mount.permissionDenied sentence (with a space between them) when the share the account couldn't open is a Windows admin share: a hidden share whose name ends in $, like C$, D$, or ADMIN$. Windows turns local accounts away from these over the network by default (a security setting called remote UAC), even when the password is right, so this tells the person why and what helps: a domain account, or changing that setting on the Windows computer. Don't explain the setting's technical name. Surface: the network pane, after someone opens a shared folder on a network server (SMB) and it doesn't open. The pane replaces the server's list of shares with a \"Couldn't mount share\" title, the permissionDenied sentence and then this one under it, and Try again and Back buttons. Plain text, two short sentences, no markdown. Cmdr never uses the words \"error\" or \"failed\" in messages people read.",
+    "placeholders": {
+      "share": "the name of the admin share, as the server spells it, always ending in $ (like C$ or ADMIN$)"
+    },
+    "screenshot": "servers-hub.png",
+    "screenshotNote": "This one is NOT the error panel. Your string is the one sentence under the \"Couldn't mount share\" title that replaces a server's list of shares when a share doesn't open. That list opens from the servers list pictured here."
+  },
   "errors.mount.cancelled": "Connecting to “{share}” stopped before it finished. Try again when you’re ready.",
   "@errors.mount.cancelled": {
     "description": "Shown when the connection was canceled partway through, usually by the system rather than by Cmdr. Nothing is broken. Surface: the network pane, after someone opens a shared folder on a network server (SMB) and it doesn't open. The pane replaces the server's list of shares with a \"Couldn't mount share\" title, this sentence under it, and Try again and Back buttons. Plain text, one or two short sentences, no markdown. Cmdr never uses the words \"error\" or \"failed\" in messages people read.",

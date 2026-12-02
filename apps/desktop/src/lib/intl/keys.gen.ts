@@ -1811,6 +1811,7 @@ export type MessageKey =
   | 'errors.listing.unexpectedSystemResponse.explanation'
   | 'errors.listing.unexpectedSystemResponse.suggestion'
   | 'errors.listing.unexpectedSystemResponse.title'
+  | 'errors.mount.adminShareBlocked'
   | 'errors.mount.authFailed'
   | 'errors.mount.authRequired'
   | 'errors.mount.cancelled'

@@ -19,7 +19,7 @@ Per catalog area, each renderable key is one of these:
 
 Coverage is PARTIAL by design. Uncoupled keys are expected, not bugs.
 
-**Total: 4280 / 6242 keys have a screenshot (69%):** 2106 direct (34%), 1957 representative (31%), and 217 not shown
+**Total: 4281 / 6243 keys have a screenshot (69%):** 2106 direct (34%), 1958 representative (31%), and 217 not shown
 (3%). 1765 remain uncoupled, and 197 are native surfaces a webview capture cannot reach.
 
 | Area            | Direct | Representative | Not shown | Uncoupled | Native | Total | Any % |
@@ -34,7 +34,7 @@ Coverage is PARTIAL by design. Uncoupled keys are expected, not bugs.
 | crashReporter   |     12 |             11 |         0 |         0 |      0 |    23 |  100% |
 | downloads       |      9 |              6 |         0 |        21 |      0 |    36 |   42% |
 | errorReporter   |     12 |              0 |         4 |        43 |      0 |    59 |   27% |
-| errors          |    189 |            519 |         0 |         0 |      0 |   708 |  100% |
+| errors          |    189 |            520 |         0 |         0 |      0 |   709 |  100% |
 | feedback        |      8 |              6 |         0 |         2 |      0 |    16 |   88% |
 | fileExplorer    |    146 |             69 |        11 |       384 |      0 |   610 |   37% |
 | fileOperations  |    129 |            108 |         7 |       130 |      0 |   374 |   65% |

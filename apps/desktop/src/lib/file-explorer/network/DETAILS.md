@@ -202,6 +202,11 @@ missing: an arrival naming one mounts it straight away, and a typo comes back as
 mounts `C$`; `open-sign-in.ts`). Showing hidden shares as rows when hidden files are shown needs smb2 to list them
 first.
 
+A signed-in account refused at TreeConnect on a `$` share (`permission_denied`) gets a second sentence on Windows'
+default: admin shares are closed to local accounts over the network (remote UAC), so a domain account or a change on the
+PC is the way in (`mount-error-messages.ts`, `errors.mount.adminShareBlocked`). ❗ Picked by the share's name, ❌ never
+the server's message text.
+
 ❗ **A typed address's share is percent-decoded, with the spelling as typed as a fallback.** Finder writes `C$` as
 `smb://nas/C%24`, and URL rules say the path reads decoded, so the backend's `manual_servers::parse_smb_url` decodes
 each segment (`share_list_path::decode_segment`; an escape that doesn't read, like `%ZZ`, stays raw) and hands back the
