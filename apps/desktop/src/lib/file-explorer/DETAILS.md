@@ -40,9 +40,19 @@ close keys.
   at the cursor's _old_ position, then sets (not toggles) every item the cursor jumps over to that toggled state. The
   landing item is included only when the jump **overflowed** (intended distance > actual distance because of a list
   boundary clamp). Home/End always overflow; arrows overflow when pressed at a boundary (no movement);
-  PageUp/PageDown/Brief Left/Right overflow when clamped. Full-mode Shift+Left/Right behave like Shift+Home/End. The
-  model is intentionally asymmetric: Shift+Down 3× then Shift+Up 3× does NOT restore the start state — each press
-  independently toggles the cursor's item.
+  PageUp/PageDown/Brief Left/Right overflow when clamped. Full-mode Shift+Left/Right behave like Shift+Home/End. Going
+  forward, that's Total Commander's model exactly.
+- **Stepping back**: a Shift press against the direction of the current run puts the rows it crosses back the way they
+  were before the run (nearest first) and never touches the row the cursor leaves. So an overshoot (⇧↓ ⇧↓ ⇧↓, one too
+  far) is undone by one ⇧↑, and every press still changes one row. After an overflow the cursor sits ON the run's last
+  row, so the first step back unselects that row in place. Stepping onto the run's start ends the run; travel past it
+  starts a new run there. A run ends when the cursor moves without Shift (the next press starts from elsewhere) or the
+  selection changes any other way (Space, a click, ⌘A, a listing refresh); releasing Shift keeps it. The key's direction
+  comes from its command (`cursor-nav-keys.ts::cursorDirection`), since a press clamped at a list end doesn't move.
+  **Decision/Why**: Total Commander toggles the row the cursor leaves on the way back too, so an overshoot selected the
+  cursor row AND kept the overshot one (a user's report, 2026-12). A mouse-style anchored range was rejected: one ⇧↓
+  would select two rows. Lives in `selection/selection-state.svelte.ts::stepBack`; pinned by
+  `selection/selection-state.step-back.test.ts`.
 - **Cmd+A / Cmd+Shift+A**: select all / deselect all
 - **`+` / `-`**: open the Selection dialog ("Select files…" / "Deselect files…", Total Commander parity). Whichever key
   types the character on the user's layout, main row or numpad: a Shift-typed symbol is named by its character
@@ -118,7 +128,8 @@ fallback contract, and the snapshot-pane note.
 
 - **Parent offset**: when `hasParent`, frontend indices = backend indices + 1
 - **Range shrinking (mouse Shift+click only)**: moving cursor back toward anchor removes items no longer in range. The
-  keyboard path is stateless (toggle-and-fill) and doesn't shrink.
+  keyboard path steps back instead (§ User interaction). `clearRangeState` ends only the mouse gesture (releasing Shift
+  calls it); wholesale selection changes end the keyboard run too.
 - **Optimization flag**: `allSelected: true` avoids sending 500k indices over IPC
 - **`allSelected` + cancel**: calls `selectAll()` for move/delete/trash (source listing changed), leaves untouched for
   copy (source listing unchanged)

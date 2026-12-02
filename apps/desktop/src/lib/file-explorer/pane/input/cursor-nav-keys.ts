@@ -20,6 +20,7 @@ import { comboMatchesCommand, resolveKeyCombo } from '#lib/shortcuts/index.js'
 import { claimKey } from '#lib/shortcuts/claim-key.js'
 import type { CommandId } from '#lib/commands/index.js'
 import type { ListViewAPI } from '../types'
+import type { ShiftKeyMove } from '../../selection/selection-state.svelte'
 
 /**
  * Every command whose key moves the file-list cursor, across both view modes. The
@@ -53,25 +54,39 @@ function isCursorKey(event: KeyboardEvent): boolean {
   return cursorCommands.some((commandId) => comboMatchesCommand(combo, commandId, { allowShift: true }))
 }
 
+/** The cursor commands that point down the list (Brief: right is further down too). */
+const forwardCommands = [
+  'nav.down',
+  'nav.right',
+  'nav.lastInFull',
+  'nav.end',
+  'nav.pageDown',
+] as const satisfies readonly CommandId[]
+
+/**
+ * Which way a cursor key points, from its command: a press clamped at a list end leaves
+ * the index where it was, so the jump alone can't say. By command, so a rebound Page key
+ * keeps its direction.
+ */
+function cursorDirection(event: KeyboardEvent): 1 | -1 {
+  const combo = resolveKeyCombo(event)
+  return forwardCommands.some((commandId) => comboMatchesCommand(combo, commandId, { allowShift: true })) ? 1 : -1
+}
+
 /** The minimal scroll target `applyNavigation` needs (a list view or any scrollable). */
 export interface ScrollTarget {
   scrollToIndex: (index: number) => void
 }
 
-/** Toggle-and-fill keyboard selection args, across a jump from `fromIndex` to `toIndex`. */
-export interface ExtendSelectionArgs {
-  fromIndex: number
-  toIndex: number
-  overflow: boolean
-  hasParent: boolean
-}
+/** Shift-extend keyboard selection args, across a jump from `fromIndex` to `toIndex`. */
+export type ExtendSelectionArgs = ShiftKeyMove
 
 export interface CursorNavKeysDeps {
   getCursorIndex: () => number
   /** Commit a new cursor index (the component owns the `cursorIndex` $state). */
   applyCursor: (index: number) => void
-  /** Toggle-and-fill keyboard selection across a jump. */
-  extendSelection: (args: ExtendSelectionArgs) => void
+  /** Shift-extend the keyboard selection across a jump; returns where the cursor lands. */
+  extendSelection: (args: ExtendSelectionArgs) => number
   getHasParent: () => boolean
   /** Total cursor-addressable rows: the `..` row, the entries, and a kind's trailing action row. */
   getEffectiveTotalCount: () => number
@@ -89,6 +104,8 @@ export interface ApplyNavigationArgs {
   listRef: ScrollTarget | undefined
   shiftKey?: boolean
   overflow?: boolean
+  /** Which way the key points; with Shift, a press against the run steps back. */
+  direction?: 1 | -1
 }
 
 export interface CursorNavKeys {
@@ -104,17 +121,26 @@ export interface CursorNavKeys {
 }
 
 export function createCursorNavKeys(deps: CursorNavKeysDeps): CursorNavKeys {
-  function applyNavigation({ newIndex, listRef, shiftKey = false, overflow = false }: ApplyNavigationArgs): void {
-    if (shiftKey) {
-      deps.extendSelection({
-        fromIndex: deps.getCursorIndex(),
-        toIndex: newIndex,
-        overflow,
-        hasParent: deps.getHasParent(),
-      })
-    }
-    deps.applyCursor(newIndex)
-    listRef?.scrollToIndex(newIndex)
+  function applyNavigation({
+    newIndex,
+    listRef,
+    shiftKey = false,
+    overflow = false,
+    direction,
+  }: ApplyNavigationArgs): void {
+    const fromIndex = deps.getCursorIndex()
+    // A step back from a list end unselects that row in place, so the selection decides where the cursor lands.
+    const landed = shiftKey
+      ? deps.extendSelection({
+          fromIndex,
+          toIndex: newIndex,
+          overflow,
+          direction: direction ?? (newIndex < fromIndex ? -1 : 1),
+          hasParent: deps.getHasParent(),
+        })
+      : newIndex
+    deps.applyCursor(landed)
+    listRef?.scrollToIndex(landed)
     // fetchEntryUnderCursor is handled by the $effect tracking cursorIndex
   }
 
@@ -129,6 +155,7 @@ export function createCursorNavKeys(deps: CursorNavKeysDeps): CursorNavKeys {
         listRef: briefListRef,
         shiftKey: e.shiftKey,
         overflow: result.overflow,
+        direction: cursorDirection(e),
       })
       return true
     }
@@ -153,6 +180,7 @@ export function createCursorNavKeys(deps: CursorNavKeysDeps): CursorNavKeys {
         listRef: fullListRef,
         shiftKey: e.shiftKey,
         overflow: shortcutResult.overflow,
+        direction: cursorDirection(e),
       })
       return true
     }
@@ -161,25 +189,49 @@ export function createCursorNavKeys(deps: CursorNavKeysDeps): CursorNavKeys {
     if (e.key === 'ArrowDown') {
       claimKey(e)
       const newIndex = Math.min(cursorIndex + 1, effectiveTotalCount - 1)
-      applyNavigation({ newIndex, listRef: fullListRef, shiftKey: e.shiftKey, overflow: newIndex === cursorIndex })
+      applyNavigation({
+        newIndex,
+        listRef: fullListRef,
+        shiftKey: e.shiftKey,
+        overflow: newIndex === cursorIndex,
+        direction: cursorDirection(e),
+      })
       return true
     }
     if (e.key === 'ArrowUp') {
       claimKey(e)
       const newIndex = Math.max(cursorIndex - 1, 0)
-      applyNavigation({ newIndex, listRef: fullListRef, shiftKey: e.shiftKey, overflow: newIndex === cursorIndex })
+      applyNavigation({
+        newIndex,
+        listRef: fullListRef,
+        shiftKey: e.shiftKey,
+        overflow: newIndex === cursorIndex,
+        direction: cursorDirection(e),
+      })
       return true
     }
     // Left/Right arrows jump to first/last (same as Brief mode at boundaries).
     // These always overflow: intended distance = infinity.
     if (e.key === 'ArrowLeft') {
       claimKey(e)
-      applyNavigation({ newIndex: 0, listRef: fullListRef, shiftKey: e.shiftKey, overflow: true })
+      applyNavigation({
+        newIndex: 0,
+        listRef: fullListRef,
+        shiftKey: e.shiftKey,
+        overflow: true,
+        direction: cursorDirection(e),
+      })
       return true
     }
     if (e.key === 'ArrowRight') {
       claimKey(e)
-      applyNavigation({ newIndex: effectiveTotalCount - 1, listRef: fullListRef, shiftKey: e.shiftKey, overflow: true })
+      applyNavigation({
+        newIndex: effectiveTotalCount - 1,
+        listRef: fullListRef,
+        shiftKey: e.shiftKey,
+        overflow: true,
+        direction: cursorDirection(e),
+      })
       return true
     }
     return false

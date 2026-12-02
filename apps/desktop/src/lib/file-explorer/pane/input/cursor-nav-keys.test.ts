@@ -19,7 +19,7 @@ import { createCursorNavKeys, type CursorNavKeysDeps } from './cursor-nav-keys'
 function setup(over: Partial<CursorNavKeysDeps> = {}) {
   const spies = {
     applyCursor: vi.fn(),
-    extendSelection: vi.fn(),
+    extendSelection: vi.fn((args: { toIndex: number }) => args.toIndex),
     briefScroll: vi.fn(),
     fullScroll: vi.fn(),
     briefNav: vi.fn(),
@@ -77,7 +77,61 @@ describe('createCursorNavKeys', () => {
 
     nav.applyNavigation({ newIndex: 3, listRef, shiftKey: true, overflow: true })
     // from cursor 5, hasParent true
-    expect(spies.extendSelection).toHaveBeenCalledWith({ fromIndex: 5, toIndex: 3, overflow: true, hasParent: true })
+    expect(spies.extendSelection).toHaveBeenCalledWith({
+      fromIndex: 5,
+      toIndex: 3,
+      overflow: true,
+      direction: -1,
+      hasParent: true,
+    })
+  })
+
+  it('Shift lands the cursor where the selection says (a step back from a list end stays put)', () => {
+    const { nav, spies } = setup({ getCursorIndex: () => 9 })
+    spies.extendSelection.mockReturnValueOnce(9)
+    nav.handleFullModeKeys(key('ArrowUp', { shiftKey: true }).e)
+    expect(spies.extendSelection).toHaveBeenCalledWith({
+      fromIndex: 9,
+      toIndex: 8,
+      overflow: false,
+      direction: -1,
+      hasParent: true,
+    })
+    expect(spies.applyCursor).toHaveBeenCalledWith(9)
+  })
+
+  it('a Shift press clamped at a list end still knows its direction', () => {
+    const down = setup({ getCursorIndex: () => 9, getEffectiveTotalCount: () => 10 })
+    down.nav.handleFullModeKeys(key('ArrowDown', { shiftKey: true }).e)
+    expect(down.spies.extendSelection).toHaveBeenCalledWith({
+      fromIndex: 9,
+      toIndex: 9,
+      overflow: true,
+      direction: 1,
+      hasParent: true,
+    })
+
+    const up = setup({ getCursorIndex: () => 0 })
+    up.nav.handleFullModeKeys(key('ArrowUp', { shiftKey: true }).e)
+    expect(up.spies.extendSelection).toHaveBeenCalledWith({
+      fromIndex: 0,
+      toIndex: 0,
+      overflow: true,
+      direction: -1,
+      hasParent: true,
+    })
+
+    // Brief: the list's own navigation clamps, and the key still says which way.
+    const brief = setup({ getCursorIndex: () => 9 })
+    brief.spies.briefNav.mockReturnValue({ newIndex: 9, overflow: true })
+    brief.nav.handleBriefModeKeys(key('PageDown', { shiftKey: true }).e)
+    expect(brief.spies.extendSelection).toHaveBeenCalledWith({
+      fromIndex: 9,
+      toIndex: 9,
+      overflow: true,
+      direction: 1,
+      hasParent: true,
+    })
   })
 
   it('Full mode ArrowDown moves down one, clamped at the last row (overflow)', () => {

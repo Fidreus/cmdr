@@ -37,7 +37,7 @@ const PHONE_VOLUME_ID = 'adb-r58m-1a2b3c'
 function setup(over: Partial<SearchPaneKeysDeps> = {}) {
   const spies = {
     setCursorIndex: vi.fn(),
-    extendSelection: vi.fn(),
+    extendSelection: vi.fn((args: { toIndex: number }) => args.toIndex),
     toggleSelectionAt: vi.fn(),
     openCursorItem: vi.fn(),
     revealCursorItem: vi.fn(),
@@ -153,15 +153,15 @@ describe('createSearchPaneKeys', () => {
   })
 
   it('move-cursor with shift extends the selection then moves', () => {
-    computeSpy.mockReturnValue({ kind: 'move-cursor', index: 7, overflow: false, shiftKey: true })
+    computeSpy.mockReturnValue({ kind: 'move-cursor', index: 7, overflow: false, shiftKey: true, direction: 1 })
     const { keys, spies } = setup({ getCursorIndex: () => 3 })
     keys.handleSearchResultsKeyDown(fakeEvent().e)
-    expect(spies.extendSelection).toHaveBeenCalledWith({ fromIndex: 3, toIndex: 7, overflow: false })
+    expect(spies.extendSelection).toHaveBeenCalledWith({ fromIndex: 3, toIndex: 7, overflow: false, direction: 1 })
     expect(spies.setCursorIndex).toHaveBeenCalledWith(7)
   })
 
   it('move-cursor without shift only moves the cursor', () => {
-    computeSpy.mockReturnValue({ kind: 'move-cursor', index: 7, overflow: false, shiftKey: false })
+    computeSpy.mockReturnValue({ kind: 'move-cursor', index: 7, overflow: false, shiftKey: false, direction: 1 })
     const { keys, spies } = setup()
     keys.handleSearchResultsKeyDown(fakeEvent().e)
     expect(spies.extendSelection).not.toHaveBeenCalled()

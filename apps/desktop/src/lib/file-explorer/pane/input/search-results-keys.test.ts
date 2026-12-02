@@ -106,6 +106,7 @@ describe('computeSearchPaneKeyAction', () => {
         index: 0,
         overflow: true,
         shiftKey: false,
+        direction: -1,
       })
     })
 
@@ -115,6 +116,7 @@ describe('computeSearchPaneKeyAction', () => {
         index: 49,
         overflow: true,
         shiftKey: false,
+        direction: 1,
       })
     })
 
@@ -122,6 +124,7 @@ describe('computeSearchPaneKeyAction', () => {
       const a = asMove(computeSearchPaneKeyAction(key('ArrowRight', { shift: true }), ctx))
       expect(a.index).toBe(49)
       expect(a.shiftKey).toBe(true)
+      expect(a.direction).toBe(1)
     })
 
     it('ArrowRight on an empty snapshot returns index 0', () => {

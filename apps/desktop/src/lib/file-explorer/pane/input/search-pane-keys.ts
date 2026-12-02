@@ -13,14 +13,13 @@
 import { openFileViewer } from '#lib/file-viewer/open-viewer.js'
 import { claimKey } from '#lib/shortcuts/claim-key.js'
 import { openInEditorOrExplain } from '../opening/editor-open'
-import { computeSearchPaneKeyAction } from './search-results-keys'
+import type { ShiftKeyMove } from '../../selection/selection-state.svelte'
+import { computeSearchPaneKeyAction, type SearchPaneKeyAction } from './search-results-keys'
 
-/** Toggle-and-fill keyboard selection args, snapshot-pane semantics (no `hasParent`: no `..` row). */
-export interface SearchPaneExtendSelectionArgs {
-  fromIndex: number
-  toIndex: number
-  overflow: boolean
-}
+type MoveCursorAction = Extract<SearchPaneKeyAction, { kind: 'move-cursor' }>
+
+/** Shift-extend keyboard selection args, snapshot-pane semantics (no `hasParent`: no `..` row). */
+export type SearchPaneExtendSelectionArgs = Omit<ShiftKeyMove, 'hasParent'>
 
 export interface SearchPaneKeysDeps {
   getCursorIndex: () => number
@@ -38,8 +37,8 @@ export interface SearchPaneKeysDeps {
    * or share's file opened against `root` answers "not found".
    */
   getSnapshotVolumeId: () => string | undefined
-  /** Extend selection across a keyboard jump (toggle-and-fill), snapshot-pane semantics. */
-  extendSelection: (args: SearchPaneExtendSelectionArgs) => void
+  /** Extend selection across a keyboard jump, snapshot-pane semantics; returns where the cursor lands. */
+  extendSelection: (args: SearchPaneExtendSelectionArgs) => number
   /** Toggle selection at an index, snapshot-pane semantics. */
   toggleSelectionAt: (index: number) => void
   /** Open the entry under the cursor (Enter). */
@@ -70,13 +69,13 @@ export function createSearchPaneKeys(deps: SearchPaneKeysDeps): SearchPaneKeys {
     }
   }
 
-  function applySearchPaneMove(index: number, overflow: boolean, shiftKey: boolean): void {
-    if (shiftKey) {
-      // Extend selection across the jump via the same toggle-and-fill helper the
-      // regular pane uses. Snapshot panes carry no `..` row (hasParent = false).
-      deps.extendSelection({ fromIndex: deps.getCursorIndex(), toIndex: index, overflow })
-    }
-    deps.setCursorIndex(index)
+  function applySearchPaneMove({ index, overflow, shiftKey, direction }: MoveCursorAction): void {
+    // Extend selection across the jump via the same helper the regular pane uses, which
+    // decides where the cursor lands. Snapshot panes carry no `..` row (hasParent = false).
+    const landed = shiftKey
+      ? deps.extendSelection({ fromIndex: deps.getCursorIndex(), toIndex: index, overflow, direction })
+      : index
+    deps.setCursorIndex(landed)
   }
 
   function handleSearchResultsKeyDown(e: KeyboardEvent): void {
@@ -116,7 +115,7 @@ export function createSearchPaneKeys(deps: SearchPaneKeysDeps): SearchPaneKeys {
         }
         return
       case 'move-cursor':
-        applySearchPaneMove(action.index, action.overflow, action.shiftKey)
+        applySearchPaneMove(action)
         return
     }
   }

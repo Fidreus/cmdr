@@ -17,16 +17,16 @@ describe('createSelectionState with a trailing row', () => {
 
   it('⇧↓ from the last entry onto it marks the entry, never the row', () => {
     const state = withTrailingRow()
-    state.handleShiftKeyboardNavigation(3, 4, false, true)
+    state.handleShiftKeyboardNavigation({ fromIndex: 3, toIndex: 4, overflow: false, direction: 1, hasParent: true })
     expect(state.getSelectedIndices()).toEqual([3])
     // ⇧↓ again, clamped on the row itself (overflow): still nothing past the entries.
-    state.handleShiftKeyboardNavigation(4, 4, true, true)
+    state.handleShiftKeyboardNavigation({ fromIndex: 4, toIndex: 4, overflow: true, direction: 1, hasParent: true })
     expect(state.getSelectedIndices()).toEqual([3])
   })
 
   it('⇧End from `..` marks every entry and stops short of it', () => {
     const state = withTrailingRow()
-    state.handleShiftKeyboardNavigation(0, 4, true, true)
+    state.handleShiftKeyboardNavigation({ fromIndex: 0, toIndex: 4, overflow: true, direction: 1, hasParent: true })
     expect(state.getSelectedIndices()).toEqual([1, 2, 3])
   })
 
