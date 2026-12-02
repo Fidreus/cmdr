@@ -667,7 +667,8 @@ tests 154 s, module cycles 174 s). Hosted, the same lane took 29–50 min, media
   Xcode 27.2, both slices built, 2026-11-05).
 - **What the M1 path changes** (`self-hosted` input): no rust-cache and no mise Actions cache (the box keeps both); the
   pinned toolchain installs under a `shlock` (four slots share one rustup home, and rustup has no lock of its own);
-  `timeout-minutes` is 30 instead of 90, so a box dying mid-job fails the run instead of hanging it.
+  `timeout-minutes` is 60 instead of 90, so a box dying mid-job fails the run instead of hanging it (30 cancelled
+  healthy runs when all four slots were busy; `macos-lane.yml` has the numbers).
 - **The race**: two runs can see the same idle slot; the loser queues for the next free one. A box that goes offline
   between `changes` and the lane's start leaves the job queued until it's back (GitHub doesn't time out a queued job for
   24 h); cancel and re-run, and it routes hosted.
