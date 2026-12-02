@@ -19,7 +19,7 @@ const typographyEnforce = false
 // above it, with a non-empty reason.
 const AllowTypographyComment = "/* allowed-typography:"
 
-var typographyDirectiveRE = regexp.MustCompile(`/\*\s*allowed-typography:\s*([^*]*?)\s*\*/`)
+var typographyDirectiveRE = regexp.MustCompile(`/\*\s*allowed-typography:\s*((?:[^*]|\*[^/])*?)\s*\*/`)
 
 // typographyNamedStyles mirrors the `.type-*` classes in
 // `apps/desktop/src/app-utilities.css`: (size, weight, colour) → class.

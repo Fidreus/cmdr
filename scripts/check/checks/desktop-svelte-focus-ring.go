@@ -21,7 +21,7 @@ const focusRingEnforce = false
 // that's focusable only programmatically and shows no ring by design).
 const AllowFocusRingComment = "/* allowed-focus-ring:"
 
-var focusRingDirectiveRE = regexp.MustCompile(`/\*\s*allowed-focus-ring:\s*([^*]*?)\s*\*/`)
+var focusRingDirectiveRE = regexp.MustCompile(`/\*\s*allowed-focus-ring:\s*((?:[^*]|\*[^/])*?)\s*\*/`)
 
 // focusPseudoRE matches the focus pseudo-classes a ring hangs off.
 var focusPseudoRE = regexp.MustCompile(`:focus(?:-visible|-within)?\b`)

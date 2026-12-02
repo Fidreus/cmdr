@@ -115,6 +115,21 @@ func TestTypographyOptOut(t *testing.T) {
 	}
 }
 
+// A reason may name a class family with a `*` (".type-*"): the parser must not stop at it.
+// Regression anchor: the first parser read `[^*]*`, so such a comment silently excused nothing.
+func TestTypographyOptOutReasonMayContainAStar(t *testing.T) {
+	svelte := `<style>
+    .a {
+        /* allowed-typography: no .type-* style pairs xs with the accent colour */
+        font-size: var(--font-size-xs);
+    }
+</style>`
+	fs, orphans := scanTypographyFile("x/Foo.svelte", svelte)
+	if len(fs) != 0 || len(orphans) != 0 {
+		t.Fatalf("want the starred reason to excuse the declaration, got findings %v and orphans %#v", typographyDecls(fs), orphans)
+	}
+}
+
 func TestTypographyScansGlobalAndNestedRules(t *testing.T) {
 	svelte := `<style>
     :global(.ni-input) { font-size: var(--font-size-sm); }
