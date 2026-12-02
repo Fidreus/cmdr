@@ -21196,6 +21196,13 @@ export type SearchResult = {
    *  nothing was hidden.
    */
   hiddenByExcludes?: number
+  /**
+   *  How many of `hidden_by_excludes` ONLY the system/build/cache tier hid: the
+   *  matches turning `exclude_system_dirs` off would bring back, which is what the
+   *  dialog's "N matches hidden in boring folders" counts. A match a `!` exclude
+   *  hides too isn't one of them. Zero when the tier is off.
+   */
+  hiddenInSystemDirs?: number
 }
 
 export type SearchResultEntry = {
@@ -21337,6 +21344,13 @@ export type SearchRunCoverage = {
    *  — so a live run doesn't under-report it.
    */
   hiddenByExcludes?: number
+  /**
+   *  How many of `hidden_by_excludes` ONLY the system/build/cache tier hid: the
+   *  matches turning `exclude_system_dirs` off would bring back, which is what the
+   *  dialog's "N matches hidden in boring folders" counts. A match a `!` exclude
+   *  hides too isn't one of them. Zero when the tier is off.
+   */
+  hiddenInSystemDirs?: number
 }
 
 /**

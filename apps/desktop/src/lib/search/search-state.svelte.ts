@@ -156,6 +156,13 @@ export const setCoverageNote = (v: CoverageNote | null): void => {
   extras.setCoverageNote(v)
 }
 
+// Matches only "Hide boring folders" kept out of the last run (extras), for the notice
+// that offers them back.
+export const getHiddenInSystemDirs = (): number => extras.getHiddenInSystemDirs()
+export const setHiddenInSystemDirs = (v: number): void => {
+  extras.setHiddenInSystemDirs(v)
+}
+
 // The volume the results on screen live on (extras): what a promoted snapshot's rows
 // dispatch against. Cleared wherever the results are.
 export const getResultsVolumeId = (): string | null => extras.getResultsVolumeId()

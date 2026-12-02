@@ -52,6 +52,50 @@ pub struct ExcludeRules {
     case_insensitive: bool,
     /// The volume's name fold, under which a case-insensitive name is keyed.
     name_fold: NameFold,
+    /// The query's own rules alone, without the system tier, when the tier is on:
+    /// what tells a match only the tier hides (one turning the tier off reveals)
+    /// from one the user's `!` excludes hide too. `None` when the tier is off,
+    /// since then every hidden match is the user's.
+    user_only: Option<Box<ExcludeRules>>,
+}
+
+/// Why an exclusion hid a match, as far as turning the system tier off is concerned.
+/// Crate-private: the host only ever sees the counts ([`HiddenMatches`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum HiddenBy {
+    /// A user's `!` exclude hides it, with or without the tier, or the tier is off.
+    UserRule,
+    /// Only the system/build/cache tier hides it: turning the tier off shows it.
+    SystemTierOnly,
+}
+
+/// How many matches the exclusions hid, and how many of those only the system tier did.
+///
+/// The second number is what the dialog's "N matches hidden in boring folders" says: the
+/// matches its "Show them" (turning the tier off) would bring back. ❌ Never show
+/// `by_excludes` there: a match a `!` exclude hides stays hidden after the flip.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct HiddenMatches {
+    /// Every match an exclusion rule hid: the system tier plus the user's `!` excludes.
+    pub by_excludes: u32,
+    /// The matches only the system tier hid, a subset of `by_excludes`.
+    pub in_system_dirs: u32,
+}
+
+impl HiddenMatches {
+    /// One hidden match, counted.
+    pub(crate) fn one(by: HiddenBy) -> Self {
+        Self {
+            by_excludes: 1,
+            in_system_dirs: u32::from(by == HiddenBy::SystemTierOnly),
+        }
+    }
+
+    /// Add another count to this one (the other half of a live run).
+    pub fn merge(&mut self, other: Self) {
+        self.by_excludes = self.by_excludes.saturating_add(other.by_excludes);
+        self.in_system_dirs = self.in_system_dirs.saturating_add(other.in_system_dirs);
+    }
 }
 
 impl ExcludeRules {
@@ -87,12 +131,25 @@ impl ExcludeRules {
             }
         }
 
-        // The system/build/cache tier, on unless the query turns it off.
-        if query.exclude_system_dirs != Some(false) {
+        // The system/build/cache tier, on unless the query turns it off. With it on,
+        // the user's rules are also kept alone, to tell which hidden matches only the
+        // tier hid.
+        let user_only = if query.exclude_system_dirs != Some(false) {
+            let user_only = Self {
+                exact_names: Arc::new(exact_names.clone()),
+                name_patterns: name_patterns.clone(),
+                path_prefixes: path_prefixes.clone().into(),
+                case_insensitive,
+                name_fold,
+                user_only: None,
+            };
             for &name in SYSTEM_DIR_EXCLUDES {
                 exact_names.insert(fold(name, case_insensitive, name_fold));
             }
-        }
+            Some(Box::new(user_only))
+        } else {
+            None
+        };
 
         Ok(Self {
             exact_names: Arc::new(exact_names),
@@ -100,7 +157,26 @@ impl ExcludeRules {
             path_prefixes: path_prefixes.into(),
             case_insensitive,
             name_fold,
+            user_only,
         })
+    }
+
+    /// The user's rules alone, when the system tier is on (see [`Self::user_only`]).
+    pub(crate) fn user_only(&self) -> Option<&ExcludeRules> {
+        self.user_only.as_deref()
+    }
+
+    /// A walked entry an exclusion hides, as a one-match count (whether only the system
+    /// tier hid it rides in `in_system_dirs`), or `None` when nothing does. The live
+    /// evaluator's verdict; same judgment as [`excludes_walked`](Self::excludes_walked).
+    pub fn hidden_walked(&self, path: &str, volume_root: Option<&str>) -> Option<HiddenMatches> {
+        if !self.excludes_walked(path, volume_root) {
+            return None;
+        }
+        Some(HiddenMatches::one(match self.user_only() {
+            Some(user) if !user.excludes_walked(path, volume_root) => HiddenBy::SystemTierOnly,
+            _ => HiddenBy::UserRule,
+        }))
     }
 
     /// Whether anything is excluded at all, so a caller can skip the walk.

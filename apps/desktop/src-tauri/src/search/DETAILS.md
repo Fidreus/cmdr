@@ -340,7 +340,14 @@ counts in `engine::search_ranked` (via `ScopeVerdict::Excluded`) and rides back 
 asked about somewhere else, so those aren't results they could reveal by flipping a flag. That's why
 `ScopeFilter::verdict` is three-way (`Inside` / `Excluded` / `OutsideRoots`) rather than a bool.
 
-The counter is a relaxed `AtomicU32` rather than a rayon fold, because rayon's `collect()` preserves arena order and
+**`hidden_in_system_dirs` is the subset only the system tier hid**: the matches turning `exclude_system_dirs` off
+brings back, so a match a `!` exclude also hides isn't one. The dialog shows THIS number ("N more matches are hidden in
+boring folders", with "Show them"), because offering a flip that reveals fewer than it promised is the same
+confident-wrong shape as the filtered count. Both evaluators ask `ExcludeRules::user_only` (the query's rules without
+the tier) only of a match the full set dropped (`hidden_walked` for the walk, `ScopeFilter::hidden_by` for the
+arena), and the two counts travel together as `excludes::HiddenMatches`.
+
+The counters are relaxed `AtomicU32`s rather than a rayon fold, because rayon's `collect()` preserves arena order and
 the ranking's tie-break rides on it; a fold/reduce would make equal-ranked results
 non-deterministic to save an increment that only fires on an excluded match.
 

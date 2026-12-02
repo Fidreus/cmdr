@@ -55,6 +55,23 @@
     "screenshot": "search-dialog.png",
     "visibility": "tooltip"
   },
+  "search.hiddenInBoringFolders.message": "{count, plural, one {One more match is hidden in a boring folder.} other {{countText} more matches are hidden in boring folders.}}",
+  "@search.hiddenInBoringFolders.message": {
+    "description": "Note above the search results saying how many matches the 'Hide boring folders' option (queryUi.scope.toggle.hideBoring, on by default) kept out of the results: matches inside folders like node_modules, build, dist, or .git that usually hold generated or downloaded files. 'Boring folders' must use the same casual wording as that option, so people connect the two. A 'Show them' button (search.hiddenInBoringFolders.show) follows, and hovering the note lists every hidden folder name. The English singular branch reads 'One more match'; in languages whose 'one' category also covers other numbers, put that wording in an =1 branch. The note only appears when at least one match is hidden, so 0 never reaches it. Avoid the words 'error' and 'failed'.",
+    "placeholders": {
+      "count": "how many matches are hidden, driving the singular/plural choice",
+      "countText": "the same number, already formatted with thousands separators (for example 1,497)"
+    },
+    "screenshot": "search-dialog.png",
+    "screenshotNote": "Search results and the messages around them (image-text matches, index coverage, and the toasts search raises). This shows the search dialog where the query is typed and the results appear."
+  },
+  "search.hiddenInBoringFolders.show": "Show them",
+  "@search.hiddenInBoringFolders.show": {
+    "description": "Small button after the note about matches hidden in boring folders (search.hiddenInBoringFolders.message). Clicking it turns 'Hide boring folders' off and runs the search again, so the hidden matches appear in the results. 'Them' refers to those hidden matches. Keep it short: it renders as a small button.",
+    "placeholders": {},
+    "screenshot": "search-dialog.png",
+    "screenshotNote": "Search results and the messages around them (image-text matches, index coverage, and the toasts search raises). This shows the search dialog where the query is typed and the results appear."
+  },
   "search.notAFolderToast": "Search results aren’t a folder. Paste into a real folder instead.",
   "@search.notAFolderToast": {
     "description": "Toast shown when the user tries a paste, new-folder, or rename action while a pane is showing search results. Search results are a read-only view, not a real folder, so those actions can't apply there.",

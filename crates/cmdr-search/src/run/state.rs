@@ -170,6 +170,12 @@ pub struct SearchRunCoverage {
     /// — so a live run doesn't under-report it.
     #[serde(default)]
     pub hidden_by_excludes: u32,
+    /// How many of `hidden_by_excludes` ONLY the system/build/cache tier hid: the
+    /// matches turning `exclude_system_dirs` off would bring back, which is what the
+    /// dialog's "N matches hidden in boring folders" counts. A match a `!` exclude
+    /// hides too isn't one of them. Zero when the tier is off.
+    #[serde(default)]
+    pub hidden_in_system_dirs: u32,
 }
 
 /// Why a run couldn't answer at all. Typed for the branch, with the sentence

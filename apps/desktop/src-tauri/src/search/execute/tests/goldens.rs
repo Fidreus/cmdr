@@ -311,7 +311,7 @@ pub(super) fn half_json(half: &CoveredHalf) -> Value {
         "entries": half.entries.iter().map(row_json).collect::<Vec<_>>(),
         "totalCount": half.total,
         "unresolvedScopes": half.unresolved_scopes,
-        "hiddenByExcludes": half.hidden_by_excludes,
+        "hiddenByExcludes": half.hidden.by_excludes,
     })
 }
 
@@ -336,7 +336,7 @@ fn golden_live_trace(
     stream.announce(SearchPhase::ResolvingCoverage);
     match covered_half_for_run(query, target, loaded, &ctx) {
         Ok(half) => {
-            stream.add_indexed(half.entries, half.total, half.hidden_by_excludes);
+            stream.add_indexed(half.entries, half.total, half.hidden);
             // The same report a desktop run with nothing to walk ends on.
             stream.finish(CoverageFacts {
                 unresolved_scopes: half

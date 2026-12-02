@@ -16,7 +16,7 @@ use rayon::prelude::*;
 
 use super::arena::{ARENA_ROOT_ID, SearchIndex, reconstruct_path_from_index};
 use super::context::SearchContext;
-use super::excludes::ExcludeRules;
+use super::excludes::{ExcludeRules, HiddenBy, HiddenMatches};
 use super::matcher::{Candidate, CompileError, CompiledQuery, Evaluator};
 use super::query::summarize_query_for_diagnostics;
 use super::ranking;
@@ -64,61 +64,95 @@ impl ScopeFilter {
         !self.excludes.is_empty()
     }
 
-    /// Whether an exclusion rule drops the entry at `entry_idx`, judged by walking
-    /// its ancestor chain in the in-memory index.
+    /// Why an exclusion rule drops the entry at `entry_idx`, or `None` when none
+    /// does, judged by walking its ancestor chain in the in-memory index.
     ///
     /// Counted rather than silently dropped: an excluded entry is a match the user
     /// would have seen with different settings, and saying how many were dropped is
     /// the difference between "no results" and "27 results, 400 more inside caches".
+    /// The user's rules are asked again only for an entry the full set drops, so a
+    /// kept match pays nothing extra.
     ///
-    /// `memo` is the calling scan chunk's own (see [`AncestorVerdicts`]).
-    fn excludes(&self, index: &SearchIndex, entry_idx: usize, memo: &mut AncestorVerdicts) -> bool {
+    /// `memos` are the calling scan chunk's own (see [`AncestorVerdicts`]).
+    fn hidden_by(&self, index: &SearchIndex, entry_idx: usize, memos: &mut ChunkMemos) -> Option<HiddenBy> {
+        if !self.excluded_by(&self.excludes, index, entry_idx, &mut memos.all) {
+            return None;
+        }
+        Some(match self.excludes.user_only() {
+            Some(user) if !self.excluded_by(user, index, entry_idx, &mut memos.user_only) => HiddenBy::SystemTierOnly,
+            _ => HiddenBy::UserRule,
+        })
+    }
+
+    /// Whether `rules` drop the entry at `entry_idx`. `memo` must be the one kept for
+    /// these same `rules`: a verdict cached under one rule set is wrong for the other.
+    fn excluded_by(
+        &self,
+        rules: &ExcludeRules,
+        index: &SearchIndex,
+        entry_idx: usize,
+        memo: &mut AncestorVerdicts,
+    ) -> bool {
         let (entry_id, entry_parent_id) = (index.id(entry_idx), index.parent_id(entry_idx));
 
         // Exclude check: walk ancestors, check each name against exclusions
-        if self.excludes.has_path_prefixes() {
+        if rules.has_path_prefixes() {
             // For path-prefix excludes, reconstruct the path lazily — and in the
             // MOUNT space, because a user's path exclude is absolute while the
             // index stores mount-relative paths.
             let path = apply_path_prefix(&self.path_prefix, &reconstruct_path_from_index(index, entry_id));
-            if self.excludes.excludes_path(&path) {
+            if rules.excludes_path(&path) {
                 return true;
             }
         }
 
         // For bare-name excludes, walk ancestors and check directory names
-        self.excludes.has_name_rules() && self.excluded_by_name_at_or_above(index, entry_parent_id, memo)
+        rules.has_name_rules() && excluded_by_name_at_or_above(rules, index, entry_parent_id, memo)
     }
+}
 
-    /// Whether a name rule excludes the folder `folder_id` or any folder above it.
-    ///
-    /// Walks up until the root or a folder `memo` already judged, then records the
-    /// answer for every folder it passed: they all share it, since each one's
-    /// verdict is its own name OR its parent's verdict.
-    fn excluded_by_name_at_or_above(&self, index: &SearchIndex, folder_id: i64, memo: &mut AncestorVerdicts) -> bool {
-        memo.walked.clear();
-        let mut current_id = folder_id;
-        let excluded = loop {
-            if current_id == ARENA_ROOT_ID || current_id == 0 {
-                break false;
-            }
-            if let Some(&known) = memo.by_folder.get(&current_id) {
-                break known;
-            }
-            let Some(idx) = index.index_of_id(current_id) else {
-                break false;
-            };
-            memo.walked.push(current_id);
-            if index.is_directory(idx) && self.excludes.excludes_dir_name(index.name(idx)) {
-                break true;
-            }
-            current_id = index.parent_id(idx);
-        };
-        for id in memo.walked.drain(..) {
-            memo.by_folder.insert(id, excluded);
+/// Whether a name rule in `rules` excludes the folder `folder_id` or any folder above it.
+///
+/// Walks up until the root or a folder `memo` already judged, then records the
+/// answer for every folder it passed: they all share it, since each one's
+/// verdict is its own name OR its parent's verdict.
+fn excluded_by_name_at_or_above(
+    rules: &ExcludeRules,
+    index: &SearchIndex,
+    folder_id: i64,
+    memo: &mut AncestorVerdicts,
+) -> bool {
+    memo.walked.clear();
+    let mut current_id = folder_id;
+    let excluded = loop {
+        if current_id == ARENA_ROOT_ID || current_id == 0 {
+            break false;
         }
-        excluded
+        if let Some(&known) = memo.by_folder.get(&current_id) {
+            break known;
+        }
+        let Some(idx) = index.index_of_id(current_id) else {
+            break false;
+        };
+        memo.walked.push(current_id);
+        if index.is_directory(idx) && rules.excludes_dir_name(index.name(idx)) {
+            break true;
+        }
+        current_id = index.parent_id(idx);
+    };
+    for id in memo.walked.drain(..) {
+        memo.by_folder.insert(id, excluded);
     }
+    excluded
+}
+
+/// One scan chunk's two exclusion memos: one per rule set it asks.
+#[derive(Default)]
+struct ChunkMemos {
+    /// Verdicts under every rule (the system tier included).
+    all: AncestorVerdicts,
+    /// Verdicts under the user's rules alone, asked only of a dropped match.
+    user_only: AncestorVerdicts,
 }
 
 /// One scan chunk's memo of the name-exclusion walk, by folder id: whether a name rule
@@ -199,7 +233,8 @@ pub fn search(
         uncovered_scopes: Vec::new(),
         unresolved_scopes: Vec::new(),
         target_volume_id: String::new(),
-        hidden_by_excludes: ranked.hidden_by_excludes,
+        hidden_by_excludes: ranked.hidden.by_excludes,
+        hidden_in_system_dirs: ranked.hidden.in_system_dirs,
     })
 }
 
@@ -243,10 +278,11 @@ pub struct Ranked {
     /// Every entry that matched and survived the filters.
     pub total_count: u32,
     /// Matches an exclusion rule dropped: the system/build/cache tier (on unless
-    /// the query turns it off) plus any `!` excludes in the scope. Reported rather
-    /// than swallowed — a disk-usage question asked with the default exclusions is
-    /// answered mostly by the folders they hide.
-    pub hidden_by_excludes: u32,
+    /// the query turns it off) plus any `!` excludes in the scope, and how many of
+    /// those only the tier dropped. Reported rather than swallowed — a disk-usage
+    /// question asked with the default exclusions is answered mostly by the folders
+    /// they hide.
+    pub hidden: HiddenMatches,
 }
 
 /// Execute a search against ONE volume's index and return the ranked, path-built
@@ -283,7 +319,8 @@ pub fn search_ranked(
     // equal-ranked results non-deterministic. The increment only fires on an
     // excluded match.
     let hidden_by_excludes = std::sync::atomic::AtomicU32::new(0);
-    let hidden = &hidden_by_excludes;
+    let hidden_in_system_dirs = std::sync::atomic::AtomicU32::new(0);
+    let (hidden, hidden_system) = (&hidden_by_excludes, &hidden_in_system_dirs);
 
     // Parallel scan in fixed chunks, each with its OWN clones of the compiled query
     // and the scope filter. A cloned `Regex` gets a cache pool of its own, and the
@@ -304,7 +341,7 @@ pub fn search_ranked(
         .flat_map_iter(|chunk_no| {
             let compiled = compiled.clone();
             let scope_filter = scope_filter.clone();
-            let mut ancestor_verdicts = AncestorVerdicts::default();
+            let mut memos = ChunkMemos::default();
             let first = chunk_no * SCAN_CHUNK_ROWS;
             (first..(first + SCAN_CHUNK_ROWS).min(rows))
                 .map(row_at)
@@ -338,8 +375,13 @@ pub fn search_ranked(
                     }
 
                     // Exclusions (ancestor walk): only for entries passing all other filters
-                    if scope_filter.is_active() && scope_filter.excludes(index, i, &mut ancestor_verdicts) {
+                    if scope_filter.is_active()
+                        && let Some(by) = scope_filter.hidden_by(index, i, &mut memos)
+                    {
                         hidden.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                        if by == HiddenBy::SystemTierOnly {
+                            hidden_system.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                        }
                         return false;
                     }
 
@@ -349,7 +391,10 @@ pub fn search_ranked(
         .collect();
 
     let total_count = matching_indices.len() as u32;
-    let hidden_by_excludes = hidden_by_excludes.into_inner();
+    let hidden = HiddenMatches {
+        by_excludes: hidden_by_excludes.into_inner(),
+        in_system_dirs: hidden_in_system_dirs.into_inner(),
+    };
 
     // Count-only: skip ranking, truncation, and per-entry path materialization —
     // the expensive parts — and return just the total. It's exact including
@@ -360,13 +405,13 @@ pub fn search_ranked(
             // allowed-log-private: the summary logs the query's shape, never its words
             summarize_query_for_diagnostics(query),
             total_count,
-            hidden_by_excludes,
+            hidden.by_excludes,
             cmdr_fs::rt::since(t)
         );
         return Ok(Ranked {
             entries: Vec::new(),
             total_count,
-            hidden_by_excludes,
+            hidden,
         });
     }
 
@@ -406,13 +451,13 @@ pub fn search_ranked(
         summarize_query_for_diagnostics(query),
         total_count,
         entries.len(),
-        hidden_by_excludes,
+        hidden.by_excludes,
         cmdr_fs::rt::since(t)
     );
     Ok(Ranked {
         entries,
         total_count,
-        hidden_by_excludes,
+        hidden,
     })
 }
 

@@ -140,8 +140,8 @@ impl WalkJudge<'_> {
                 continue;
             }
             let path = entry.path.to_string_lossy();
-            if self.excludes.excludes_walked(&path, self.volume_root) {
-                stream.note_excluded();
+            if let Some(hidden) = self.excludes.hidden_walked(&path, self.volume_root) {
+                stream.note_excluded(hidden);
                 continue;
             }
             stream.add_walked(live_result_entry(&entry, &path, self.home_dir));

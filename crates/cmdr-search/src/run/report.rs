@@ -9,6 +9,7 @@
 //! run over a fully indexed drive says.
 
 use super::state::{CoverageKind, SearchRunCoverage, WalkEnding};
+use crate::excludes::HiddenMatches;
 
 /// Directories nothing is going to walk, split by WHOSE refusal it was: the four
 /// are different sentences on screen, and only the first is one the user can act
@@ -97,9 +98,9 @@ impl CoverageFacts {
         }
     }
 
-    /// The report. `capped` and `hidden_by_excludes` are the stream's, the one
-    /// place that has seen both halves.
-    pub(crate) fn report(self, capped: bool, hidden_by_excludes: u32) -> SearchRunCoverage {
+    /// The report. `capped` and `hidden` are the stream's, the one place that has
+    /// seen both halves.
+    pub(crate) fn report(self, capped: bool, hidden: HiddenMatches) -> SearchRunCoverage {
         let walk_completed = self.walk == WalkEnding::Completed;
         SearchRunCoverage {
             // Ground a walk gave up on reaches this two ways and BOTH have to
@@ -135,7 +136,8 @@ impl CoverageFacts {
             still_covering: self.still_covering,
             capped,
             target_volume_id: self.target_volume_id,
-            hidden_by_excludes,
+            hidden_by_excludes: hidden.by_excludes,
+            hidden_in_system_dirs: hidden.in_system_dirs,
         }
     }
 }

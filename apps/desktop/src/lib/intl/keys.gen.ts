@@ -4514,6 +4514,8 @@ export type MessageKey =
   | 'search.coverage.walk.cancelled'
   | 'search.coverage.walk.interrupted'
   | 'search.dialog.title'
+  | 'search.hiddenInBoringFolders.message'
+  | 'search.hiddenInBoringFolders.show'
   | 'search.imageResults.backToResults'
   | 'search.imageResults.count'
   | 'search.imageResults.countCapped'

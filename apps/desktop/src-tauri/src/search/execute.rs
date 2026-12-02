@@ -208,7 +208,8 @@ pub(crate) fn run_blocking(query: SearchQuery) -> Result<SearchResult, String> {
         uncovered_scopes: Vec::new(),
         unresolved_scopes: half.unresolved_scopes,
         target_volume_id: target.volume_id,
-        hidden_by_excludes: half.hidden_by_excludes,
+        hidden_by_excludes: half.hidden.by_excludes,
+        hidden_in_system_dirs: half.hidden.in_system_dirs,
     })
 }
 
@@ -235,7 +236,8 @@ pub(crate) fn run_if_loaded(query: &SearchQuery, volume_id: &str) -> Option<Resu
         uncovered_scopes: Vec::new(),
         unresolved_scopes: half.unresolved_scopes,
         target_volume_id: target.volume_id,
-        hidden_by_excludes: half.hidden_by_excludes,
+        hidden_by_excludes: half.hidden.by_excludes,
+        hidden_in_system_dirs: half.hidden.in_system_dirs,
     }))
 }
 
@@ -279,6 +281,7 @@ fn uncovered_result(target: Target) -> SearchResult {
         unresolved_scopes: Vec::new(),
         target_volume_id: target.volume_id,
         hidden_by_excludes: 0,
+        hidden_in_system_dirs: 0,
     }
 }
 

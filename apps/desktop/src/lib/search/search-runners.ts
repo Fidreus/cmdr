@@ -7,7 +7,8 @@
  * payload with `buildRunQuery`, or an auto-applied answer and an Enter-run one could differ
  * for reasons nobody could see.
  *
- * Both also write the coverage note, and the note always belongs to the run on screen:
+ * Both also write the coverage note and the hidden-in-boring-folders count, and both
+ * always belong to the run on screen:
  * cleared before the ask, filled from the answer. Analytics rides along the same edges
  * (`search-run-tracking.ts`).
  */
@@ -29,6 +30,7 @@ import {
   getQuery,
   getScope,
   setCoverageNote,
+  setHiddenInSystemDirs,
   setResultsVolumeId,
 } from './search-state.svelte'
 
@@ -112,6 +114,7 @@ export function createSearchRunners(deps: SearchRunnersDeps): SearchRunners {
     // only on the way out) means a run that throws can't leave the previous run's
     // caveat sitting under a fresh answer.
     setCoverageNote(null)
+    setHiddenInSystemDirs(0)
     const query = { ...(await buildRunQuery(deps.getDefaultScopePath())), limit: page.limit }
     lastRunPayload = query
     const result = await searchFiles(query)
@@ -120,6 +123,7 @@ export function createSearchRunners(deps: SearchRunnersDeps): SearchRunners {
     // Coverage honesty: an empty answer with a structural reason says so, instead of
     // reading as "nothing matched" (`search/DETAILS.md` § Honesty).
     setCoverageNote(coverageNoteFrom(result))
+    setHiddenInSystemDirs(result.hiddenInSystemDirs ?? 0)
     tracker.autoAppliedRun(result)
     return { entries: result.entries, totalCount: result.totalCount }
   }
@@ -134,6 +138,7 @@ export function createSearchRunners(deps: SearchRunnersDeps): SearchRunners {
     onRowsVolume: setResultsVolumeId,
     onCoverage: (coverage) => {
       setCoverageNote(coverage === null ? null : coverageNoteFromRun(coverage))
+      setHiddenInSystemDirs(coverage?.hiddenInSystemDirs ?? 0)
       // `null` is a run STARTING, and it's the run's clock edge as well as the note's:
       // a small folder's whole run can be emitted before the invoke returns.
       if (coverage === null) tracker.liveRunStarting()
