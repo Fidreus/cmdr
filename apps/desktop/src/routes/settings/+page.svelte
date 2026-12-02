@@ -429,13 +429,13 @@
 </script>
 
 <svelte:window
-    on:keydown={handleKeydown}
-    on:focusout={handleFocusOut}
-    on:beforeunload={handleBeforeUnload}
-    on:pointerdown|capture={() => (pointerHeld = true)}
-    on:pointerup={() => (pointerHeld = false)}
-    on:pointercancel={() => (pointerHeld = false)}
-    on:blur={() => (pointerHeld = false)}
+    onkeydown={handleKeydown}
+    onfocusout={handleFocusOut}
+    onbeforeunload={handleBeforeUnload}
+    onpointerdowncapture={() => (pointerHeld = true)}
+    onpointerup={() => (pointerHeld = false)}
+    onpointercancel={() => (pointerHeld = false)}
+    onblur={() => (pointerHeld = false)}
 />
 
 <!-- Prevent body from being a tab stop by keeping focus within the settings window -->
