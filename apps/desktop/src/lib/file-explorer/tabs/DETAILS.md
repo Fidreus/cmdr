@@ -200,7 +200,8 @@ after flushing both panes' tab lists past the mirror's debounce (`tab-mcp-sync`'
 
 `TabBar.svelte`'s `ondblclick` routes to `onNewTab` when the target isn't inside `.tab`, `.close-btn`, or
 `.new-tab-btn`, so the bar's right padding strip and the trailing flex space of `.tab-list` both count as "new tab"
-surfaces.
+surfaces. The `trailing` slot (the window's status corner and main-menu button, on the right pane's bar) stops a click
+and a double-click from reaching the bar, so a press there neither focuses the pane nor opens a tab.
 
 ## Narrow tabs drop their close button
 

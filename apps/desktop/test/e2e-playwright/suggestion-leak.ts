@@ -3,14 +3,13 @@
  *
  * A pending suggestion is app state no `ensureAppReady` touches, and it shows: the status
  * corner's suggestions badge (`#lib/suggested-ops/SuggestedOpsIndicator.svelte`) appears and
- * stays for every later spec on the shard. Off macOS, with the menu bar hidden, that badge sits
- * right over the main-menu button at the end of the tab row (Linux lane, 2026-12-01: button at
- * x 1058–1078, badge at x 1040–1072, `elementFromPoint` at the button's center hits the badge),
- * so a later spec's real click on the button opens "AI suggestions" instead. That's how
- * `ask-cmdr-wake.spec.ts`'s staging test failed both main-menu-button specs and stole focus
- * from the menu-bar specs after it, and only in the full suite (#1596). The global leak guard
- * (`fixtures.ts`) lists what's pending after every test, names the test that left it, and
- * rejects it.
+ * stays for every later spec on the shard. It once sat right over the main-menu button off
+ * macOS with the menu bar hidden, so a later spec's real click on the button opened "AI
+ * suggestions" instead: that's how `ask-cmdr-wake.spec.ts`'s staging test failed both
+ * main-menu-button specs, and only in the full suite (#1596). The corner now sits before the
+ * button (#1608), but a leaked badge still changes what every later spec's corner shows. The
+ * global leak guard (`fixtures.ts`) lists what's pending after every test, names the test that
+ * left it, and rejects it.
  */
 
 import type { EvaluatablePage } from './app-death.js'
@@ -37,8 +36,7 @@ export function suggestionLeakReport(pending: unknown): string | null {
   const names = pending.map((group: Partial<PendingGroup>) => JSON.stringify(group.displayName ?? '?')).join(', ')
   return (
     `Test left ${String(pending.length)} AI suggestion group(s) pending: ${names}. The status corner's ` +
-    `suggestions badge then stays up for every later spec on the shard, over the main-menu button off ` +
-    `macOS, where a real click opens "AI suggestions" instead of the menu. Approve or reject what the ` +
+    `suggestions badge then stays up for every later spec on the shard. Approve or reject what the ` +
     `test staged before it ends (\`rejectPendingSuggestions\`). The guard has rejected them for the next test.`
   )
 }

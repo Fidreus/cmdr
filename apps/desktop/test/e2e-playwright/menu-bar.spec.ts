@@ -16,6 +16,7 @@ import os from 'node:os'
 import { test, expect } from './fixtures.js'
 import {
   dispatchMenuCommand,
+  emitBackendEvent,
   ensureAppReady,
   escapeOverlayUntilGone,
   fileExistsInFocusedPane,
@@ -38,6 +39,7 @@ import {
 import { closeScopedWindow, openQueueWindow, openSettingsWindowViaProd, QUEUE_WINDOW_LABEL } from './helpers/windows.js'
 import type { TauriPage } from '@srsholmes/tauri-playwright'
 import { defaultKey } from './helpers/registry-keys.js'
+import { rejectPendingSuggestions } from './suggestion-leak.js'
 import { closeSearchDialog, getActiveMode, openSearchDialog, pollActiveMode, SEARCH_INPUT } from './search-helpers.js'
 import { waitBudget } from './wait-budget.js'
 
@@ -286,6 +288,79 @@ test.describe('The in-page menu bar (Linux)', () => {
         await tauriPage.evaluate<boolean>(`document.querySelector(${JSON.stringify(MAIN_MENU_BUTTON)}) === null`),
       ).toBe(true)
     } finally {
+      // One app serves the shard, so the bar goes back as found.
+      if (!(await barShown())) await dispatchMenuCommand(tauriPage, 'view.toggleMenuBar')
+      await expect.poll(barShown, { timeout: waitBudget(3000) }).toBe(true)
+    }
+  })
+
+  // #1608: off macOS with the bar hidden, the status corner used to float over the window's corner,
+  // right on top of the main-menu button, so a click with a corner member showing opened that member
+  // ("AI suggestions") instead of the menu. The corner now sits in the tab row, before the button.
+  test('with corner members showing, a click on the main-menu button opens the menu', async ({ tauriPage }) => {
+    await ensureAppReady(tauriPage)
+    await focusPane(tauriPage, 0)
+    const barShown = () => tauriPage.evaluate<boolean>(`document.querySelector('[role="menubar"]') !== null`)
+    /** A drive id nothing real can claim, so the hourglass lights for this test alone. */
+    const syntheticVolume = 'e2e-synthetic-drive-menu-button'
+    try {
+      await dispatchMenuCommand(tauriPage, 'view.toggleMenuBar')
+      await expect.poll(barShown, { timeout: waitBudget(3000) }).toBe(false)
+      await tauriPage.waitForSelector(MAIN_MENU_BUTTON, waitBudget(3000))
+
+      // Two members up: the hourglass (a synthetic index run) and the AI suggestions badge (a staged
+      // server proposal, the member #1608 was measured with).
+      await emitBackendEvent(tauriPage, 'index-scan-started', {
+        volumeId: syntheticVolume,
+        scanRunKind: 'first_scan',
+        priorTotalEntries: null,
+        priorScanDurationMs: null,
+        volumeUsedBytes: null,
+        coveredInPhases: false,
+      })
+      await emitBackendEvent(tauriPage, 'index-phase-changed', { volumeId: syntheticVolume, phase: 'scanning' })
+      const staged = await tauriPage.evaluate<{ readyForReview: boolean }>(
+        `window.__TAURI_INTERNALS__.invoke('e2e_propose_server', { params: ${JSON.stringify({
+          protocol: 'sftp',
+          host: 'testnas.local',
+          username: 'test_user_1',
+          path: '/srv/builds',
+          name: 'Menu button test box',
+          rationale: 'Stages the suggestions badge for the main-menu button test.',
+        })} })`,
+      )
+      expect(staged.readyForReview).toBe(true)
+      const membersUp = () =>
+        tauriPage.evaluate<boolean>(
+          `document.querySelector('.status-corner .indicator') !== null && document.querySelector('.status-corner .indexing-status') !== null`,
+        )
+      await expect.poll(membersUp, { timeout: waitBudget(10000) }).toBe(true)
+
+      // Every member ends before the button starts, and the button's center is the button's own.
+      const layout = await tauriPage.evaluate<{ buttonLeft: number; membersRight: number; hitsButton: boolean }>(
+        `(function(){
+          var button = document.querySelector(${JSON.stringify(MAIN_MENU_BUTTON)});
+          var b = button.getBoundingClientRect();
+          var members = Array.prototype.slice.call(document.querySelectorAll('.status-corner > *'));
+          var right = Math.max.apply(null, members.map(function(m){ return m.getBoundingClientRect().right; }));
+          var hit = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
+          return { buttonLeft: b.left, membersRight: right, hitsButton: !!hit && button.contains(hit) };
+        })()`,
+      )
+      expect(layout.hitsButton).toBe(true)
+      expect(layout.membersRight).toBeLessThanOrEqual(layout.buttonLeft)
+
+      // A real click on the button opens the main menu, and no suggestions review.
+      const button = await centerOf(tauriPage, MAIN_MENU_BUTTON)
+      clickRealAt(mainWindowId(), button.x, button.y)
+      await expect.poll(() => mainMenuState(tauriPage), { timeout: waitBudget(3000) }).toMatchObject({ open: true })
+      expect(await tauriPage.evaluate<boolean>(`document.querySelector('[role="dialog"]') === null`)).toBe(true)
+      focusMainWindow()
+      pressRealKey('Escape')
+      await expect.poll(() => mainMenuState(tauriPage), { timeout: waitBudget(3000) }).toMatchObject({ open: false })
+    } finally {
+      await rejectPendingSuggestions(tauriPage)
+      await emitBackendEvent(tauriPage, 'index-phase-changed', { volumeId: syntheticVolume, phase: 'live' })
       // One app serves the shard, so the bar goes back as found.
       if (!(await barShown())) await dispatchMenuCommand(tauriPage, 'view.toggleMenuBar')
       await expect.poll(barShown, { timeout: waitBudget(3000) }).toBe(true)

@@ -207,6 +207,11 @@
     /** The bar's rows off macOS, which the bar and the main-menu button both draw. */
     const mainMenus = pageDrawsMenuBar() ? createMainMenus() : null
 
+    /** The status corner's FDA badge opens onboarding at its Full Disk Access step. */
+    function openOnboardingFromCorner(): void {
+        void openOnboardingFromMenuOrPalette(startupGatesCtx, 'menu')
+    }
+
     /**
      * Every teardown `onMount` starts, disposed by `onDestroy`. `onMount` is async, so the page
      * can unmount while it's parked on an await (a route change mid-startup); anything it starts
@@ -854,9 +859,12 @@
         <MainMenuBar menus={mainMenus.menus} inert={menuBarInert()} revealOnly={menuChrome === 'barOnAlt'} />
     {/if}
 
-    <!-- The main-menu button, at the end of the tab row: GNOME's main menu, or the stand-in for a
-         bar the user hid. No rows, no button: the browser demo answers none. -->
-    {#snippet mainMenuButton()}
+    <!-- The end of the right pane's tab row, where the main-menu button shows: the status corner,
+         then the button (GNOME's main menu, or the stand-in for a bar the user hid). The corner
+         joins the row's flow here, because floating over the window's corner it would cover the
+         button (#1608). No rows, no button: the browser demo answers none. -->
+    {#snippet tabRowEnd()}
+        <StatusCorner placement="tabRow" onOpenOnboarding={openOnboardingFromCorner} />
         {#if mainMenus && mainMenus.menus.length > 0}
             <MainMenuButton
                 menus={mainMenus.menus}
@@ -1012,7 +1020,7 @@
                 <DualPaneExplorer
                     bind:this={explorerRef}
                     onCommand={dispatchers.explorer}
-                    tabRowEnd={showsMainMenuButton(menuChrome) ? mainMenuButton : undefined}
+                    tabRowEnd={showsMainMenuButton(menuChrome) ? tabRowEnd : undefined}
                 />
                 <!-- A broken rail closes with its own toast and reopens fine; the panes stay. -->
                 <DialogBoundary
@@ -1030,7 +1038,9 @@
                     <BulkRenameReviewDialog />
                 {/if}
             </DialogBoundary>
-            <StatusCorner onOpenOnboarding={() => void openOnboardingFromMenuOrPalette(startupGatesCtx, 'menu')} />
+            {#if !showsMainMenuButton(menuChrome)}
+                <StatusCorner onOpenOnboarding={openOnboardingFromCorner} />
+            {/if}
             <!-- These four own their visibility. A remount starts the stale-drive one closed; the
                  other three hold a paused operation's question that nothing can answer once its
                  dialog breaks, so closing one cancels that operation (without rolling back). -->

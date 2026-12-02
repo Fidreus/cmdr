@@ -33,4 +33,20 @@ describe('publishCornerBottom', () => {
     stop()
     expect(published()).toBe('')
   })
+
+  // The corner moves between the window's corner and the tab row as the main-menu button comes
+  // and goes, and the outgoing corner's stop may run after the incoming one has published.
+  it('leaves the variable alone when a corner that has since been replaced stops', () => {
+    const cornerAt = (bottom: number) => {
+      const corner = document.createElement('div')
+      corner.getBoundingClientRect = () => ({ bottom }) as DOMRect
+      return corner
+    }
+    const stopOld = publishCornerBottom(cornerAt(20))
+    const stopNew = publishCornerBottom(cornerAt(40))
+    stopOld()
+    expect(published()).toBe('40px')
+    stopNew()
+    expect(published()).toBe('')
+  })
 })

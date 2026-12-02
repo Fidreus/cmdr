@@ -8,10 +8,21 @@
 
 export const STATUS_CORNER_BOTTOM_VAR = '--titlebar-status-corner-bottom'
 
-/** Publishes `corner`'s bottom edge while it lives, following its size. Returns the stop, which clears the variable. */
+/**
+ * The corner whose edge the variable holds. The page swaps one corner for another as the main-menu button comes and
+ * goes (`StatusCorner.svelte`'s `placement`), and the outgoing one's stop may run after the incoming one published.
+ */
+let owner: HTMLElement | null = null
+
+/**
+ * Publishes `corner`'s bottom edge while it lives, following its size. Returns the stop, which clears the variable
+ * unless a newer corner has taken it over.
+ */
 export function publishCornerBottom(corner: HTMLElement): () => void {
   const root = corner.ownerDocument.documentElement
+  owner = corner
   const publish = () => {
+    if (owner !== corner) return
     root.style.setProperty(STATUS_CORNER_BOTTOM_VAR, `${String(corner.getBoundingClientRect().bottom)}px`)
   }
   publish()
@@ -20,6 +31,8 @@ export function publishCornerBottom(corner: HTMLElement): () => void {
   observer?.observe(corner)
   return () => {
     observer?.disconnect()
+    if (owner !== corner) return
+    owner = null
     root.style.removeProperty(STATUS_CORNER_BOTTOM_VAR)
   }
 }

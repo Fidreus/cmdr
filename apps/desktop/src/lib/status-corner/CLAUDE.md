@@ -8,11 +8,11 @@ holds the chip's pure pick-and-measure rules; `operation-failure-watch.svelte.ts
 
 ## Must-knows
 
-- **The corner owns placement AND order, its members don't**: it carries the `position: absolute`, the offsets, and
-  `--z-sticky`, and each member is a plain inline box. The hourglass stays last. ⚠️ The more TRANSIENT a member, the
-  further LEFT (wake indicator, suggestions badge, then the FDA badge right before the hourglass): the row grows
-  leftward, so the other order shoves the persistent one sideways whenever the transient one shows up. ❌ No `order`
-  prop; render order here says it.
+- **The corner owns placement AND order, its members don't**: members are plain inline boxes. It floats top-right, or
+  sits in the tab row before the main-menu button wherever that shows (`placement`, #1608). The hourglass stays last. ⚠️
+  The more TRANSIENT a member, the further LEFT (wake indicator, suggestions badge, then the FDA badge right before the
+  hourglass): the row grows leftward, so the other order shoves the persistent one sideways whenever the transient one
+  shows up. ❌ No `order` prop; render order here says it.
 - **An ambient top-right indicator belongs HERE, ❌ never in the title-bar header**, which the corner overlays: a
   header-placed one draws over the hourglass. `onOpenOnboarding` is the one prop the corner forwards (only
   `+page.svelte` can mount the wizard); the FDA badge asks `#lib/onboarding/` for the rest.

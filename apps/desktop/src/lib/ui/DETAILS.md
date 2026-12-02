@@ -1516,13 +1516,14 @@ for all of them; the look is `app-menu.css`'s tokens (`../../DETAILS.md` § Menu
   `<MenuBar revealOnly>` draws nothing until a lone Alt, F10, or Alt+letter hands it the keyboard, and hides again as it
   lets go, plus the button); `mainMenu` (GNOME by default, any Linux desktop with the setting off: the button alone, and
   F10 opens it). The button (`MainMenuButton.svelte`) sits last in the right pane's tab row (`DualPaneExplorer`'s
-  `tabRowEnd` into `TabBar`'s `trailing`) and the viewer's toolbar. Its rows are `primaryMenuRows`: every bar menu as a
-  submenu, and on `primaryMenu` (GNOME) GNOME's standard group copied from the bar's own rows (Settings, Keyboard
-  shortcuts, About) with File's Quit dropped. It runs on the context-menu controller (`opener` keeps a press on the
-  button its own, so a second press closes); like the bar, it leaves focus in a text field being edited (`focusHolder`),
-  goes inert under a dialog but not over the inline rename, and stops its click from reaching the tab row (which would
-  focus a pane or open a tab). The viewer's View menu carries Show menu bar too, so a viewer whose bar is hidden gets it
-  back from its own button.
+  `tabRowEnd` into `TabBar`'s `trailing`, after the status corner, which moves there while the button shows:
+  `#lib/status-corner/DETAILS.md` § Layout model) and the viewer's toolbar. Its rows are `primaryMenuRows`: every bar
+  menu as a submenu, and on `primaryMenu` (GNOME) GNOME's standard group copied from the bar's own rows (Settings,
+  Keyboard shortcuts, About) with File's Quit dropped. It runs on the context-menu controller (`opener` keeps a press on
+  the button its own, so a second press closes); like the bar, it leaves focus in a text field being edited
+  (`focusHolder`), goes inert under a dialog but not over the inline rename, and stops its click from reaching the tab
+  row (which would focus a pane or open a tab). The viewer's View menu carries Show menu bar too, so a viewer whose bar
+  is hidden gets it back from its own button.
   - Gotcha/Why: a hidden bar's titles have no layout until Svelte draws them, so Alt+letter opening a menu in the same
     keydown placed it at 0,0; `openMenu` flushes first when `revealOnly`.
 - **A shown chord fires** (`command-menu/bar-keys.ts`): no native bar registers anything off macOS, so the page runs

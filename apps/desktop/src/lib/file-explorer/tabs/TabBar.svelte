@@ -26,7 +26,11 @@
         onNewTab: () => void
         onContextMenu: (tabId: TabId, event: MouseEvent) => void
         onPaneFocus: () => void
-        /** Drawn at the bar's trailing end: the window's main-menu button, on the right pane's bar. */
+        /**
+         * Drawn at the bar's trailing end, on the right pane's bar: the window's status corner and
+         * main-menu button, when that button shows. A press in it is theirs: it never focuses the
+         * pane, and a double-click never opens a tab.
+         */
         trailing?: Snippet
     }
 
@@ -111,6 +115,11 @@
     function handleContextMenu(event: MouseEvent, tabId: TabId) {
         event.preventDefault()
         onContextMenu(tabId, event)
+    }
+
+    /** A press on the window's own controls in the trailing slot stays theirs (see `trailing`). */
+    function stopAtTrailing(event: MouseEvent) {
+        event.stopPropagation()
     }
 
     /** Double-click on an empty area of the tab bar opens a new tab.
@@ -228,7 +237,8 @@
         <Icon name="plus" size={14} aria-hidden="true" />
     </button>
     {#if trailing}
-        <div class="tab-bar-trailing">{@render trailing()}</div>
+        <!-- svelte-ignore a11y_no_static_element_interactions, a11y_click_events_have_key_events -->
+        <div class="tab-bar-trailing" onclick={stopAtTrailing} ondblclick={stopAtTrailing}>{@render trailing()}</div>
     {/if}
 </div>
 
@@ -601,10 +611,13 @@
         color: var(--color-text-primary);
     }
 
-    /* The window's main-menu button, last in the right pane's bar (GNOME's HIG: the end of the header). */
+    /* The window's status corner, then its main-menu button, last in the right pane's bar
+       (GNOME's HIG: the end of the header). */
     .tab-bar-trailing {
         display: flex;
         flex: none;
+        align-items: center;
+        gap: var(--spacing-xs);
         align-self: center;
         margin-inline-start: var(--spacing-xxs);
     }
