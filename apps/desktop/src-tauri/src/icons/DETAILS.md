@@ -114,6 +114,19 @@ seen in the temp root forever. A directory keeps them namespaced and removable a
 deliberate: re-creating an empty file every launch buys nothing. Pinned by
 `extension_samples_live_in_a_cmdr_owned_directory`.
 
+## Tier A: the default app's icons (macOS, `fresh_extension_icon`)
+
+Before the sample, macOS asks the extension's default app directly (`crate::macos_icons`: extension → UTI → default
+app → its `Info.plist`), past Launch Services' icon cache, so a "Change All" in Finder's Get Info shows at once. The
+document type's own `CFBundleTypeIconFile` `.icns` wins; with "Use app icons for documents" on, a type with none takes
+the app's main icon; with it off, the sample's Finder-style document icon does.
+
+**Decision/Why: the app's main icon is rendered by `NSWorkspace` on the app bundle, ❌ never read from
+`CFBundleIconFile`.** A modern app keeps its real icon in `Assets.car`, which no `.icns` read sees, and Books ships a
+fully transparent `AppIcon.icns` placeholder: every `.epub` row drew blank (verified on macOS 27.2, extracting the
+placeholder's PNG frames, 2026-12-02). Every answer must also show a pixel (`has_visible_pixels`), so the next
+placeholder falls through to the sample. Pinned by `an_epub_opened_by_books_gets_a_visible_app_icon`.
+
 ## Tier B: special system folders (`special_folders.rs`)
 
 The finite set: Downloads, Desktop, Documents, Movies, Music, Pictures, Public, the home folder, plus (macOS only)

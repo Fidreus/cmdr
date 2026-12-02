@@ -52,10 +52,30 @@ pub(crate) fn icon_for_id(icon_id: &str, use_app_icons_for_documents: bool) -> O
     super::super::fetch_fresh_extension_icon(ext, true)
 }
 
-/// Gets the icon directly from the default app's bundle, which bypasses the Launch Services
-/// icon cache.
+/// The icon `ext`'s default app declares for its documents, read from its bundle past the
+/// Launch Services icon cache. With app icons for documents on, a type with no icon of its
+/// own takes the app's main icon instead. `None` sends the caller to the sample path (the
+/// Finder-style document icon).
+///
+/// Gotcha/Why: the app's main icon is rendered by `NSWorkspace`, ❌ never read from its
+/// `CFBundleIconFile`: a modern app keeps the real icon in `Assets.car`, and Books ships a
+/// fully transparent `AppIcon.icns` placeholder, which drew every `.epub` row blank
+/// (verified on macOS 27.2, 2026-12-02). Every answer must also show a pixel, so the next
+/// placeholder falls through to the document icon.
 pub(crate) fn fresh_extension_icon(ext: &str, use_app_icons_for_documents: bool) -> Option<DynamicImage> {
-    crate::macos_icons::fetch_fresh_icon_for_extension(ext, use_app_icons_for_documents)
+    use crate::macos_icons::{default_app_icons_for_extension, has_visible_pixels, load_icns_icon};
+    let icons = default_app_icons_for_extension(ext)?;
+    let document = icons
+        .document_icns
+        .as_deref()
+        .and_then(load_icns_icon)
+        .filter(has_visible_pixels);
+    if document.is_some() || !use_app_icons_for_documents {
+        return document;
+    }
+    workspace::render_file_icon(&icons.app, ICON_SIZE as u16)
+        .map(DynamicImage::ImageRgba8)
+        .filter(has_visible_pixels)
 }
 
 /// Drains autoreleased ObjC objects per call (UTType, Launch Services, and NSWorkspace calls
@@ -78,4 +98,47 @@ pub(crate) fn tag_tinting_disabled() -> bool {
     // SAFETY: `key` and `application` are live `CFString`s for the whole call, and a null
     // out-pointer is documented as "don't report validity".
     unsafe { CFPreferencesGetAppBooleanValue(&key, application, std::ptr::null_mut()) }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Regression anchor: Books (the default epub app) ships a fully transparent
+    /// `AppIcon.icns` placeholder and keeps its real icon in `Assets.car`, so reading the
+    /// `.icns` drew every `.epub` row with no icon at all (verified on macOS 27.2,
+    /// 2026-12-02). Only meaningful where Books opens epubs, which is the macOS default.
+    #[test]
+    fn an_epub_opened_by_books_gets_a_visible_app_icon() {
+        if !epubs_open_in_books() {
+            return;
+        }
+        let icon = fresh_extension_icon("epub", true).expect("Books has an app icon");
+        assert!(
+            icon.to_rgba8().pixels().any(|pixel| pixel[3] > 0),
+            "the epub icon is fully transparent"
+        );
+    }
+
+    /// Books names no icon for epubs, so with app icons off the Finder-style document
+    /// icon (the caller's sample path) must take over.
+    #[test]
+    fn with_app_icons_off_an_epub_opened_by_books_falls_back_to_the_document_icon() {
+        if !epubs_open_in_books() {
+            return;
+        }
+        assert!(fresh_extension_icon("epub", false).is_none());
+    }
+
+    /// Any default app has an icon, whatever it is: `.txt` is always claimed.
+    #[test]
+    fn a_txt_file_gets_a_visible_icon_with_app_icons_on() {
+        let icon = fresh_extension_icon("txt", true).expect("the .txt app has an icon");
+        assert!(crate::macos_icons::has_visible_pixels(&icon));
+    }
+
+    fn epubs_open_in_books() -> bool {
+        crate::macos_icons::default_app_path_for_extension("epub")
+            .is_some_and(|app| app.file_name().is_some_and(|name| name == "Books.app"))
+    }
 }
