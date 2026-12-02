@@ -32,7 +32,7 @@
 
 <div class="hidden-matches" class:is-empty={count === 0} role="status">
     {#if count > 0}
-        <span class="message" use:tooltip={{ html: folderListTooltip }}>
+        <span class="message type-caption" use:tooltip={{ html: folderListTooltip }}>
             {tString('search.hiddenInBoringFolders.message', { count, countText: formatNumber(count) })}
         </span>
         <Button variant="secondary" size="mini" onclick={onShow}>
@@ -58,10 +58,5 @@
         padding: 0;
         border-bottom: none;
         gap: 0;
-    }
-
-    .message {
-        color: var(--color-text-secondary);
-        font-size: var(--font-size-sm);
     }
 </style>

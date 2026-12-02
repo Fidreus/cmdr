@@ -38,7 +38,7 @@
     <div id="tool-ask-body" class="tool-ask-text">
         <p class="tool-ask-body" class:setting-name={sentence.values !== undefined}>{sentence.body}</p>
         {#if sentence.detail}
-            <p class="tool-ask-detail">{sentence.detail}</p>
+            <p class="tool-ask-detail type-hint">{sentence.detail}</p>
         {/if}
         {#if sentence.values}
             <dl class="tool-ask-values">
@@ -81,13 +81,11 @@
 
     .tool-ask-detail {
         margin-top: var(--spacing-sm);
-        font-size: var(--font-size-sm);
-        color: var(--color-text-tertiary);
     }
 
     .setting-name {
-        font-weight: 600;
-        color: var(--color-text-primary);
+        font-weight: var(--font-weight-semibold); /* allowed-typography: emphasis inside a secondary paragraph */
+        color: var(--color-text-primary); /* allowed-typography: resets the paragraph's secondary colour */
     }
 
     /* Captions in their own column, so both values start at the same edge and a long one wraps
@@ -115,8 +113,8 @@
     .value-code {
         padding: 0.1em 0.35em;
         font-family: var(--font-mono);
-        font-size: 0.85em;
-        color: var(--color-text-secondary);
+        font-size: 0.85em; /* allowed-typography: inline code is relative to its text */
+        color: var(--color-text-secondary); /* allowed-typography: see font-size */
         background: color-mix(in srgb, var(--color-text-primary), transparent 91%);
         border-radius: var(--radius-xs);
         -webkit-box-decoration-break: clone;

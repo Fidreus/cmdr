@@ -12,9 +12,9 @@
     const { text }: Props = $props()
 </script>
 
-<p class="agent-reason selectable">
+<p class="agent-reason selectable type-caption">
     <!-- Screen readers get the label that names the AI; the eye gets the short "Why:" and its tooltip. -->
-    <strong class="agent-label" aria-hidden="true" use:tooltip={tString('suggestedOps.agentReasonTooltip')}
+    <strong class="type-small-heading" aria-hidden="true" use:tooltip={tString('suggestedOps.agentReasonTooltip')}
         >{tString('suggestedOps.agentReason')}</strong
     >
     <span class="sr-only">{tString('suggestedOps.agentReasonSpoken')}</span>
@@ -24,12 +24,5 @@
 <style>
     .agent-reason {
         margin: 0;
-        color: var(--color-text-secondary);
-        font-size: var(--font-size-sm);
-    }
-
-    .agent-label {
-        color: var(--color-text-primary);
-        font-weight: 600;
     }
 </style>

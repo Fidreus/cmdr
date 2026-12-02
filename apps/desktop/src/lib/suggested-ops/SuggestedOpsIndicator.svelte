@@ -57,7 +57,7 @@
     }
 
     .count {
-        font-size: var(--font-size-xs);
+        font-size: var(--font-size-xs); /* allowed-typography: count badge text has no named style */
         font-variant-numeric: tabular-nums;
     }
 </style>

@@ -54,20 +54,16 @@
 
 <style>
     .content {
-        font-size: var(--font-size-sm);
+        font-size: var(--font-size-sm); /* allowed-typography: sm primary regular body has no named style */
     }
 
     /* Plain text with the spinner inline, so a long label wraps around the toast's corner. */
-    .headline {
-        color: var(--color-text-primary);
-    }
-
     .headline :global(.spinner) {
         vertical-align: middle;
     }
 
     .counts {
-        color: var(--color-text-secondary);
-        font-size: var(--font-size-xs);
+        color: var(--color-text-secondary); /* allowed-typography: see font-size */
+        font-size: var(--font-size-xs); /* allowed-typography: xs secondary has no named style */
     }
 </style>

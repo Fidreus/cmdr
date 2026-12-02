@@ -30,7 +30,7 @@
     const folders = $derived(tooltipFolders(line.paths))
 </script>
 
-<div class="coverage-line" data-kind={line.kind}>
+<div class="coverage-line type-caption" data-kind={line.kind}>
     <InfoTip label={tString('search.coverage.list.show')} tone={line.actionable ? 'warning' : 'info'} size={12}>
         <ol class="folders">
             {#each folders.shown as path (path)}
@@ -52,8 +52,6 @@
         display: flex;
         align-items: center;
         gap: var(--spacing-xs);
-        color: var(--color-text-secondary);
-        font-size: var(--font-size-sm);
     }
 
     /* The glyph leads here, so its "follows a word" margin would only push it off the edge. */
@@ -73,7 +71,7 @@
 
     .folders code {
         font-family: var(--font-mono);
-        font-size: var(--font-size-xs);
+        font-size: var(--font-size-xs); /* allowed-typography: inline code in a tooltip list */
         background: none;
         padding: 0;
         overflow-wrap: break-word;
@@ -81,6 +79,6 @@
 
     .more {
         margin: var(--spacing-xxs) 0 0;
-        font-size: var(--font-size-xs);
+        font-size: var(--font-size-xs); /* allowed-typography: tooltip footnote inherits its colour from the tooltip */
     }
 </style>

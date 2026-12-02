@@ -247,7 +247,7 @@
                     </span>
                 {/if}
                 <span
-                    class="shortened new-name"
+                    class="shortened"
                     use:useShortenMiddle={{
                         text: row.newName,
                         preferBreakAt: '.',
@@ -354,7 +354,7 @@
 {/if}
 
 {#if review?.sourceUnreachable}
-    <p class="source-note" role="status">
+    <p class="source-note type-caption" role="status">
         {tString(
             review.sourceUnreachable === 'notConnected' ? 'suggestedOps.sourceNotConnected' : 'suggestedOps.sourceGone',
         )}
@@ -406,8 +406,6 @@
 
     .source-note {
         margin: 0 0 var(--spacing-xs);
-        color: var(--color-text-secondary);
-        font-size: var(--font-size-sm);
     }
 
     .list-footer {
@@ -422,7 +420,7 @@
     .more {
         display: flex;
         gap: var(--spacing-md);
-        font-size: var(--font-size-sm);
+        font-size: var(--font-size-sm); /* allowed-typography: sm body text has no named style */
     }
 
     .files-problem {
@@ -431,7 +429,7 @@
         gap: var(--spacing-sm);
         margin-bottom: var(--spacing-xs);
         color: var(--color-error-text);
-        font-size: var(--font-size-sm);
+        font-size: var(--font-size-sm); /* allowed-typography: sm error text has no named style */
     }
 
     .include,
@@ -484,10 +482,6 @@
         color: var(--color-text-tertiary);
     }
 
-    .new-name {
-        font-weight: 400;
-    }
-
     /* Says why the row is off, in at most half the cell so the name stays readable. */
     .taken-over {
         flex: 0 1 auto;
@@ -495,7 +489,6 @@
         max-width: 50%;
         overflow: hidden;
         color: var(--color-text-tertiary);
-        font-weight: 400;
         text-overflow: ellipsis;
         white-space: nowrap;
     }

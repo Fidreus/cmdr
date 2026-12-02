@@ -151,7 +151,7 @@
 <div class="coverage-note" class:is-empty={!note} role="status">
     {#if note}
         {#if walkMessage}
-            <p class="message">{walkMessage}</p>
+            <p class="message type-caption">{walkMessage}</p>
         {/if}
         <!-- Ground nothing will read, in order of what it asks of you: the folder the walk
              set out to read (usually the scope, so the whole reason the list is empty),
@@ -161,7 +161,7 @@
             {#if line.kind === 'denied' && onGrantFullDiskAccess}
                 <!-- The only line with a way out of its own, so its offer stays visible
                      outside the tooltip. -->
-                <p class="message secondary">{tString('search.coverage.deniedFullDiskAccess')}</p>
+                <p class="message type-fine-print">{tString('search.coverage.deniedFullDiskAccess')}</p>
                 <div class="actions">
                     <Button variant="primary" size="mini" onclick={onGrantFullDiskAccess}>
                         {tString('search.coverage.setUpFullDiskAccess')}
@@ -177,7 +177,7 @@
                  disconnect rather than instead of one, and unlike its neighbours it
                  asks nothing of the reader — Cmdr comes back to this ground on its
                  own. -->
-            <p class="message secondary">{abandonedMessage}</p>
+            <p class="message type-fine-print">{abandonedMessage}</p>
         {/if}
         {#each lines.unsearched as line (line.kind)}
             <CoverageLine {line} message={messageFor(line)} />
@@ -186,7 +186,7 @@
             <!-- An index-only answer: this run was the DEBOUNCE's, which never walks
                  (Decision 7). So the gap it reports has a way out that costs one key,
                  except on a drive no index can serve, which Enter doesn't walk either. -->
-            <p class="message secondary">{tString('search.coverage.pressEnter')}</p>
+            <p class="message type-fine-print">{tString('search.coverage.pressEnter')}</p>
         {/if}
         {#if onIndexDrive}
             <div class="actions">
@@ -222,16 +222,9 @@
 
     .message {
         margin: 0;
-        color: var(--color-text-secondary);
-        font-size: var(--font-size-sm);
     }
 
     /* The follow-up under a refused folder: what would open it, and not the headline. */
-    .message.secondary {
-        color: var(--color-text-tertiary);
-        font-size: var(--font-size-xs);
-    }
-
     .actions {
         display: flex;
         flex-wrap: wrap;
