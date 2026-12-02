@@ -106,6 +106,15 @@ func TestParseCIFiltersExpandsAnchors(t *testing.T) {
 	}
 }
 
+// Regression: a quoted pattern starting with `*` (the light lane's `'**'`) read as a YAML alias
+// placeholder and expanded to nothing, so the filter matched no path at all.
+func TestParseCIFiltersKeepsAQuotedStarPattern(t *testing.T) {
+	yml := "        with:\n          filters: |\n            all:\n              - '**'\n              - '**/x.md'\n"
+	if got, want := parseCIFilters(yml)["all"], []string{"**", "**/x.md"}; !reflect.DeepEqual(got, want) {
+		t.Errorf("all = %v, want %v", got, want)
+	}
+}
+
 func TestLaneFiltersAcceptTheFixture(t *testing.T) {
 	root := writeLaneFixtureRepo(t)
 	if got := validateLaneFilters(root, ciLaneFilesFixture); len(got) != 0 {
