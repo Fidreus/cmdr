@@ -671,7 +671,7 @@
     }
 
     .column-list-cell.is-emphasis {
-        font-weight: var(--font-weight-medium); /* allowed-typography: no named style fits */
+        font-weight: var(--font-weight-medium);
     }
 
     .column-list-cell.is-end {
@@ -699,7 +699,7 @@
         min-width: 0;
         overflow: hidden;
         white-space: nowrap;
-        color: var(--color-text-secondary); /* allowed-typography: no named style fits */
-        font-weight: var(--font-weight-medium); /* allowed-typography: no named style fits */
+        color: var(--color-text-secondary);
+        font-weight: var(--font-weight-medium);
     }
 </style>

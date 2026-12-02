@@ -339,7 +339,7 @@
 
     /* Matches the corner row's drive-name title above the checklist. */
     .drive-heading {
-        font-weight: var(--font-weight-semibold); /* allowed-typography: dev gallery sample: not an app text style */
+        font-weight: var(--font-weight-semibold);
     }
 
     figcaption {

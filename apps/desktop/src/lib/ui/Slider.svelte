@@ -314,8 +314,8 @@
 
     .sl-value-above {
         margin-bottom: var(--spacing-xs);
-        font-weight: var(--font-weight-semibold); /* allowed-typography: no named style fits */
-        color: var(--color-text-primary); /* allowed-typography: resets the colour inside quieter text */
+        font-weight: var(--font-weight-semibold);
+        color: var(--color-text-primary);
     }
 
     /* `min-width` keeps the track from twitching as the readout's width changes

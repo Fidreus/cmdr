@@ -155,21 +155,21 @@
 
         <div class="filters">
             <button
-                class="filter-chip"
+                class="filter-chip type-small-note"
                 class:active={controller.activeFilter === 'all'}
                 onclick={() => (controller.activeFilter = 'all')}
             >
                 {tString('shortcuts.section.filterAll')}
             </button>
             <button
-                class="filter-chip"
+                class="filter-chip type-small-note"
                 class:active={controller.activeFilter === 'modified'}
                 onclick={() => (controller.activeFilter = 'modified')}
             >
                 {tString('shortcuts.section.filterModified')}
             </button>
             <button
-                class="filter-chip"
+                class="filter-chip type-small-note"
                 class:active={controller.activeFilter === 'conflicts'}
                 onclick={() => (controller.activeFilter = 'conflicts')}
             >
@@ -191,7 +191,7 @@
             {#if conflict.kind === 'native'}
                 <!-- macOS owns this combo: it can never reach Cmdr, so we don't offer
                      "Remove from other" or "Keep both" (both would be a lie). -->
-                <span class="warning-text">
+                <span class="warning-text type-small">
                     {reservedByMacOsMessage(toDisplayShortcut(conflictWarning.shortcut), conflict.command)}
                 </span>
                 <div class="warning-actions">
@@ -202,7 +202,7 @@
             {:else if conflict.kind === 'system'}
                 <!-- The OS (or a Linux desktop) usually intercepts this combo before Cmdr sees it,
                      but the user may have freed it — warn and let them decide. -->
-                <span class="warning-text">
+                <span class="warning-text type-small">
                     {systemShortcutMessage(toDisplayShortcut(conflictWarning.shortcut), conflict.reservation)}
                 </span>
                 <div class="warning-actions">
@@ -215,7 +215,7 @@
                 </div>
             {:else if conflict.kind === 'shiftLetter' || conflict.kind === 'bareKey'}
                 <!-- Typing takes this key first, so Cancel or another key are the only ways on. -->
-                <span class="warning-text">
+                <span class="warning-text type-small">
                     {typingConflictMessage(toDisplayShortcut(conflictWarning.shortcut), conflict.kind)}
                 </span>
                 <div class="warning-actions">
@@ -226,7 +226,7 @@
             {:else if conflict.kind === 'fixed'}
                 <!-- The combo is hardcoded in a component: it can't be removed there and
                      would keep firing, so we don't offer "Remove from other" or "Keep both". -->
-                <span class="warning-text">
+                <span class="warning-text type-small">
                     {fixedKeyMessage(toDisplayShortcut(conflictWarning.shortcut), conflict.command)}
                 </span>
                 <div class="warning-actions">
@@ -238,7 +238,7 @@
                 {#snippet comboStrong(children: Snippet)}
                     <strong>{@render children()}</strong>
                 {/snippet}
-                <span class="warning-text">
+                <span class="warning-text type-small">
                     <Trans
                         key="shortcuts.section.alreadyBound"
                         snippets={{ b: comboStrong }}
@@ -448,8 +448,6 @@
         border: 1px solid var(--color-border);
         border-radius: var(--radius-full);
         background: var(--color-bg-primary);
-        color: var(--color-text-secondary); /* allowed-typography: 10px secondary text; fine-print is tertiary, so no named style fits */
-        font-size: var(--font-size-xs); /* allowed-typography: 10px secondary text; fine-print is tertiary, so no named style fits */
         cursor: default;
         display: flex;
         align-items: center;
@@ -496,7 +494,6 @@
 
     .warning-text {
         flex: 1;
-        font-size: var(--font-size-sm); /* allowed-typography: 12px text keeping the inherited colour; named styles set the colour too */
     }
 
     .warning-actions {

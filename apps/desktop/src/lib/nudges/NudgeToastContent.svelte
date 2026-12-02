@@ -39,10 +39,6 @@
 </div>
 
 <style>
-    .content {
-        font-size: var(--font-size-sm); /* allowed-typography: toast body is small text: no named style for small primary */
-    }
-
     .body {
         color: var(--color-text-primary);
     }

@@ -143,8 +143,8 @@
 
     .closed-tabs-list li.top {
         background: var(--color-bg-tertiary);
-        color: var(--color-text-primary); /* allowed-typography: debug window panel: dense dev one-off */
-        font-weight: var(--font-weight-semibold); /* allowed-typography: debug window panel: dense dev one-off */
+        color: var(--color-text-primary);
+        font-weight: var(--font-weight-semibold);
     }
 
     .closed-tab-path {

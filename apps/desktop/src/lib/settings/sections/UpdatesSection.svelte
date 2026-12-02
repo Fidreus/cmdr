@@ -168,15 +168,15 @@
                     />
                 </SettingRow>
                 {#if emailSignup.signupFeedback?.kind === 'success'}
-                    <p class="signup-feedback success" role="status">
+                    <p class="type-small signup-feedback success" role="status">
                         {tString('settings.updates.emailConfirmHint')}
                     </p>
                 {:else if emailSignup.signupFeedback?.kind === 'failure'}
-                    <p class="signup-feedback failure" role="status">
+                    <p class="type-small signup-feedback failure" role="status">
                         {tString('settings.updates.emailSignupError')}
                     </p>
                 {/if}
-                <p class="email-note">
+                <p class="email-note type-small-note">
                     {tString('settings.updates.emailPrivacyNote')}
                 </p>
             {/if}
@@ -277,7 +277,6 @@
 
     .signup-feedback {
         margin: var(--spacing-xs) 0 0;
-        font-size: var(--font-size-sm); /* allowed-typography: 12px text keeping the inherited colour; named styles set the colour too */
     }
 
     .signup-feedback.success {
@@ -306,7 +305,5 @@
 
     .email-note {
         margin: var(--spacing-xs) 0 var(--spacing-md);
-        font-size: var(--font-size-xs); /* allowed-typography: 10px secondary text; fine-print is tertiary, so no named style fits */
-        color: var(--color-text-secondary); /* allowed-typography: 10px secondary text; fine-print is tertiary, so no named style fits */
     }
 </style>

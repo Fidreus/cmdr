@@ -149,7 +149,7 @@
     }
 
     .oplog-kind {
-        font-weight: var(--font-weight-semibold); /* allowed-typography: debug window panel: dense dev one-off */
+        font-weight: var(--font-weight-semibold);
         font-family: var(--font-mono);
     }
 

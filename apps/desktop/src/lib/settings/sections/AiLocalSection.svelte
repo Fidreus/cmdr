@@ -367,7 +367,7 @@
                 <div class="progress-bar-fill" style="width: {String(downloadPercent)}%"></div>
             </div>
             <!-- eslint-disable-next-line svelte/no-at-html-tags -- Markup built from formatByteSize + tier classes; no user input. -->
-            <span class="progress-text">{@html downloadProgressText}</span>
+            <span class="progress-text type-small-note">{@html downloadProgressText}</span>
         {/if}
     {:else if modelInstalled}
         <div class="status-row">
@@ -574,8 +574,8 @@
     }
 
     .status-detail {
-        color: var(--color-text-secondary); /* allowed-typography: pairs with the weight reset below */
-        font-weight: var(--font-weight-regular); /* allowed-typography: resets the medium weight of the .status-value it sits in */
+        color: var(--color-text-secondary);
+        font-weight: var(--font-weight-regular);
     }
 
     .status-running {
@@ -613,8 +613,6 @@
     }
 
     .progress-text {
-        font-size: var(--font-size-xs); /* allowed-typography: 10px secondary text; fine-print is tertiary, so no named style fits */
-        color: var(--color-text-secondary); /* allowed-typography: 10px secondary text; fine-print is tertiary, so no named style fits */
         font-variant-numeric: tabular-nums;
     }
 

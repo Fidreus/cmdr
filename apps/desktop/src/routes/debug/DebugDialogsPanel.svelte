@@ -231,8 +231,8 @@
         padding: 1px var(--spacing-sm);
         border-radius: var(--radius-sm);
         background: var(--color-bg-tertiary);
-        color: var(--color-text-secondary); /* allowed-typography: debug window panel: dense dev one-off */
-        font-weight: var(--font-weight-semibold); /* allowed-typography: debug window panel: dense dev one-off */
+        color: var(--color-text-secondary);
+        font-weight: var(--font-weight-semibold);
     }
 
     /* The row has no buttons, so the heading carries the "why not" flag. */

@@ -150,7 +150,7 @@
     .btn {
         white-space: nowrap;
         overflow-wrap: normal;
-        font-weight: var(--font-weight-medium); /* allowed-typography: house label weight; the Windows look overrides it below */
+        font-weight: var(--font-weight-medium);
         line-height: var(--font-line-height-normal);
         border-radius: var(--radius-button);
         transition: all var(--transition-base);
@@ -182,7 +182,7 @@
     /* WinUI's Button is FontWeight Normal; the house label is medium. Keyed on the look in the
        selector, like the dim below, because stylelint's `font-weight` allowlist takes no `var()`. */
     :global(:where(:root[data-look='windows'])) .btn {
-        font-weight: var(--font-weight-regular); /* allowed-typography: WinUI weight: the Windows look */
+        font-weight: var(--font-weight-regular);
     }
 
     :global(:where(:root:not([data-look='windows']))) .btn:disabled,

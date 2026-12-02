@@ -322,7 +322,7 @@
     }
 
     .row-query strong {
-        font-weight: var(--font-weight-semibold); /* allowed-typography: bold match highlight inside a row */
+        font-weight: var(--font-weight-semibold);
         background: var(--color-accent-subtle);
         border-radius: var(--radius-xs);
     }

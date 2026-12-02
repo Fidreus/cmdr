@@ -523,8 +523,8 @@
     }
 
     .phase-timeline-row.phase-current {
-        font-weight: var(--font-weight-semibold); /* allowed-typography: debug window panel: dense dev one-off */
-        color: var(--color-text-primary); /* allowed-typography: debug window panel: dense dev one-off */
+        font-weight: var(--font-weight-semibold);
+        color: var(--color-text-primary);
     }
 
     .phase-time {

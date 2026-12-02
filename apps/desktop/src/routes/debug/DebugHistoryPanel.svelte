@@ -140,8 +140,8 @@
 
     .history-list li.current {
         background: var(--color-bg-tertiary);
-        color: var(--color-text-primary); /* allowed-typography: debug window panel: dense dev one-off */
-        font-weight: var(--font-weight-semibold); /* allowed-typography: debug window panel: dense dev one-off */
+        color: var(--color-text-primary);
+        font-weight: var(--font-weight-semibold);
     }
 
     .history-list li.future {

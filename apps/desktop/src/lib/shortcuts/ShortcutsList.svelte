@@ -118,7 +118,7 @@
         color: var(--color-shortcut-added);
         border-color: color-mix(in srgb, var(--color-shortcut-added) 45%, var(--color-border));
         background: color-mix(in srgb, var(--color-shortcut-added) 12%, transparent);
-        font-weight: var(--font-weight-semibold); /* allowed-typography: inherited size text in shortcut-added: no named style carries it */
+        font-weight: var(--font-weight-semibold);
     }
 
     /* Shipped default the user turned off: shown struck-through and dimmed so

@@ -210,9 +210,9 @@
         display: inline-flex;
         align-items: center;
         gap: var(--spacing-xs);
-        font-weight: var(--font-weight-medium); /* allowed-typography: no named style fits */
+        font-weight: var(--font-weight-medium);
         line-height: var(--font-line-height-flat);
-        color: var(--color-text-secondary); /* allowed-typography: no named style fits */
+        color: var(--color-text-secondary);
         background: transparent;
         border: 1px solid var(--color-border);
         border-radius: var(--radius-sm);

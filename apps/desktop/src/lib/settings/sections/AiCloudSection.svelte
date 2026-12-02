@@ -347,7 +347,7 @@
 
     <!-- Connection status -->
     {#if controller.secretError}
-        <div class="secret-error" role="alert">
+        <div class="secret-error type-small" role="alert">
             <span class="connection-status-icon connection-status-error">&#x2717;</span>
             <span class="secret-error-text">
                 <span class="secret-error-title">{controller.secretError.title}</span>
@@ -359,40 +359,40 @@
     {/if}
 
     {#if controller.status === 'managed' && controller.managedRefusal}
-        <p class="connection-status managed-status" role="status">
+        <p class="connection-status managed-status type-small" role="status">
             {managedAiRefusalMessage(controller.managedRefusal)}
         </p>
     {:else if controller.status === 'checking'}
-        <div class="connection-status">
+        <div class="connection-status type-small">
             <Spinner size="sm" />
             <span class="connection-status-text">{tString('ai.cloud.checking')}</span>
         </div>
     {:else if controller.status === 'connected'}
-        <div class="connection-status">
+        <div class="connection-status type-small">
             <span class="connection-status-icon connection-status-ok">&#x2713;</span>
             <span class="connection-status-text">{tString('ai.cloud.connected')}</span>
             <Button size="mini" onclick={() => { controller.checkNow(); }}>{tString('ai.cloud.recheck')}</Button>
         </div>
     {:else if controller.status === 'connected-no-models'}
-        <div class="connection-status">
+        <div class="connection-status type-small">
             <span class="connection-status-icon connection-status-ok">&#x2713;</span>
             <span class="connection-status-text">{tString('ai.cloud.connectedNoModels')}</span>
             <Button size="mini" onclick={() => { controller.checkNow(); }}>{tString('ai.cloud.recheck')}</Button>
         </div>
     {:else if controller.problem}
-        <div class="connection-status connection-problem">
+        <div class="connection-status connection-problem type-small">
             <span class="connection-status-icon connection-status-error">&#x2717;</span>
             <span class="problem-text">
                 <span class="connection-status-error-text">{problemMessage(controller.problem)}</span>
                 {#if (controller.problem.kind === 'providerRefused' || controller.problem.kind === 'notAnAiApi') && controller.problem.detail}
                     <!-- The provider's own sentence, or the technical "HTTP 200, text/html" line, untranslated: worth seeing, but secondary. -->
-                    <span class="problem-detail">{controller.problem.detail}</span>
+                    <span class="problem-detail type-small-note">{controller.problem.detail}</span>
                 {/if}
             </span>
             <Button size="mini" onclick={() => { controller.checkNow(); }}>{tString('ai.cloud.recheck')}</Button>
         </div>
     {:else if controller.status === 'idle' && controller.hasCheckableConfig}
-        <div class="connection-status">
+        <div class="connection-status type-small">
             <Button size="mini" onclick={() => { controller.checkNow(); }}>{tString('ai.cloud.testConnection')}</Button>
         </div>
     {/if}
@@ -439,7 +439,6 @@
         align-items: center;
         gap: var(--spacing-sm);
         padding: var(--spacing-xs) 0;
-        font-size: var(--font-size-sm); /* allowed-typography: 12px text keeping the inherited colour; named styles set the colour too */
     }
 
     .managed-status {
@@ -448,7 +447,7 @@
     }
 
     .connection-status-icon {
-        font-weight: var(--font-weight-semibold); /* allowed-typography: weight-only tweak that keeps the inherited size and colour */
+        font-weight: var(--font-weight-semibold);
     }
 
     .connection-status-ok {
@@ -481,8 +480,6 @@
     }
 
     .problem-detail {
-        color: var(--color-text-secondary); /* allowed-typography: 10px secondary text; fine-print is tertiary, so no named style fits */
-        font-size: var(--font-size-xs); /* allowed-typography: 10px secondary text; fine-print is tertiary, so no named style fits */
         overflow-wrap: anywhere;
     }
 
@@ -491,7 +488,6 @@
         align-items: flex-start;
         gap: var(--spacing-sm);
         padding: var(--spacing-sm) 0;
-        font-size: var(--font-size-sm); /* allowed-typography: 12px text keeping the inherited colour; named styles set the colour too */
     }
 
     .secret-error-text {
@@ -502,7 +498,7 @@
 
     .secret-error-title {
         color: var(--color-error);
-        font-weight: var(--font-weight-semibold); /* allowed-typography: inherited size text in error: no named style carries it */
+        font-weight: var(--font-weight-semibold);
     }
 
     .secret-error-body {
