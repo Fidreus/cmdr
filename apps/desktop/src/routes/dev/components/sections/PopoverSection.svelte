@@ -10,7 +10,7 @@
 
 <SectionCard id="components-popover" label="Popover">
     <div class="cell">
-        <p class="caption">
+        <p class="caption type-fine-print">
             Generic positioned floater: frosted glass, auto-flip, focus trap, Esc closes. Click the anchor to toggle.
         </p>
         <DemoAnchor
@@ -42,8 +42,6 @@
 <style>
     .caption {
         margin: 0 0 var(--spacing-sm);
-        font-size: var(--font-size-xs);
-        color: var(--color-text-tertiary);
     }
 
     .demo-content {

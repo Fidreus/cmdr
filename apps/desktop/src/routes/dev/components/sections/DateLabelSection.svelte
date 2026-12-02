@@ -38,14 +38,14 @@
 </script>
 
 <SectionCard id="components-date-label" label="Date label">
-    <p class="hint">
+    <p class="hint type-fine-print">
         Colors track the active <code>appearance.dateColors</code> palette and per-component age tiers (year / month /
         day / time). Switch palettes in Settings &rarr; Appearance to compare; this catalog re-renders live.
     </p>
     <div class="rows">
         {#each rows as row, i (i)}
             <div class="row">
-                <p class="caption">{row.caption}</p>
+                <p class="caption type-fine-print">{row.caption}</p>
                 <DateLabel modifiedAt={row.ts} />
             </div>
         {/each}
@@ -55,14 +55,12 @@
 <style>
     .hint {
         margin: 0 0 var(--spacing-md);
-        font-size: var(--font-size-xs);
-        color: var(--color-text-tertiary);
     }
 
     .hint code {
         font-family: var(--font-mono);
-        font-size: var(--font-size-xs);
-        color: var(--color-text-secondary);
+        font-size: var(--font-size-xs); /* allowed-typography: dev gallery sample: not an app text style */
+        color: var(--color-text-secondary); /* allowed-typography: dev gallery sample: not an app text style */
     }
 
     .rows {
@@ -74,8 +72,6 @@
 
     .caption {
         margin: 0;
-        font-size: var(--font-size-xs);
-        color: var(--color-text-tertiary);
     }
 
     .row {

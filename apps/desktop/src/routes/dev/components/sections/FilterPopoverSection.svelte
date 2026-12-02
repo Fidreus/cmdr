@@ -9,7 +9,7 @@
 
 <SectionCard id="components-filter-popover" label="Filter popover">
     <div class="cell">
-        <p class="caption">
+        <p class="caption type-fine-print">
             The labelled-grid filter surface: a `Popover` with an uppercase section header. Used by the query dialogs'
             Size / Modified / Search-in popovers. Click the anchor to toggle.
         </p>
@@ -44,8 +44,6 @@
 <style>
     .caption {
         margin: 0 0 var(--spacing-sm);
-        font-size: var(--font-size-xs);
-        color: var(--color-text-tertiary);
     }
 
     .demo-grid {
@@ -57,11 +55,11 @@
     .demo-cell {
         text-align: left;
         padding: var(--spacing-xxs) var(--spacing-sm);
-        font-size: var(--font-size-sm);
+        font-size: var(--font-size-sm); /* allowed-typography: dev gallery sample: not an app text style */
         background: transparent;
         border: 1px solid transparent;
         border-radius: var(--radius-sm);
-        color: var(--color-text-primary);
+        color: var(--color-text-primary); /* allowed-typography: dev gallery sample: not an app text style */
     }
 
     .demo-cell.is-selected {

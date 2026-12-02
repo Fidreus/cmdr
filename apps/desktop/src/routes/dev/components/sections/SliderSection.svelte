@@ -16,7 +16,7 @@
 <SectionCard id="components-slider" label="Slider">
     <div class="grid">
         <div class="cell">
-            <p class="caption">Bare track, no readout</p>
+            <p class="caption type-fine-print">Bare track, no readout</p>
             <Slider
                 value={plain}
                 onChange={(v: number) => {
@@ -29,7 +29,7 @@
         </div>
 
         <div class="cell">
-            <p class="caption">Ticks + magnetic snapping + trailing readout (double-click to reset)</p>
+            <p class="caption type-fine-print">Ticks + magnetic snapping + trailing readout (double-click to reset)</p>
             <Slider
                 value={zoom}
                 onChange={(v: number) => {
@@ -50,7 +50,7 @@
         </div>
 
         <div class="cell">
-            <p class="caption">End labels</p>
+            <p class="caption type-fine-print">End labels</p>
             <Slider
                 value={level}
                 onChange={(v: number) => {
@@ -67,7 +67,7 @@
         </div>
 
         <div class="cell">
-            <p class="caption">Named steps: readout above, and the value announced as a name</p>
+            <p class="caption type-fine-print">Named steps: readout above, and the value announced as a name</p>
             <Slider
                 value={bucket}
                 onChange={(v: number) => {
@@ -85,7 +85,7 @@
         </div>
 
         <div class="cell">
-            <p class="caption">Disabled</p>
+            <p class="caption type-fine-print">Disabled</p>
             <Slider
                 value={disabledValue}
                 onChange={(v: number) => {
@@ -111,7 +111,5 @@
 
     .caption {
         margin: 0 0 var(--spacing-sm);
-        font-size: var(--font-size-xs);
-        color: var(--color-text-tertiary);
     }
 </style>

@@ -91,7 +91,7 @@
                         <span class="oplog-badge">{row.executionStatus}</span>
                         <span class="oplog-badge oplog-rollback">{row.rollbackState}</span>
                         {#if row.notRollbackableReason}
-                            <span class="oplog-reason">{row.notRollbackableReason}</span>
+                            <span class="oplog-reason type-fine-print">{row.notRollbackableReason}</span>
                         {/if}
                     </div>
                     <div class="oplog-meta">
@@ -122,7 +122,7 @@
 
     .oplog-error {
         margin: 0;
-        font-size: var(--font-size-sm);
+        font-size: var(--font-size-sm); /* allowed-typography: debug window panel: dense dev one-off */
         color: var(--color-error-text);
     }
 
@@ -149,16 +149,16 @@
     }
 
     .oplog-kind {
-        font-weight: 600;
+        font-weight: var(--font-weight-semibold); /* allowed-typography: debug window panel: dense dev one-off */
         font-family: var(--font-mono);
     }
 
     .oplog-badge {
-        font-size: var(--font-size-xs);
+        font-size: var(--font-size-xs); /* allowed-typography: debug window panel: dense dev one-off */
         padding: 1px var(--spacing-xs);
         border-radius: var(--radius-sm);
         background: var(--color-bg-tertiary);
-        color: var(--color-text-secondary);
+        color: var(--color-text-secondary); /* allowed-typography: debug window panel: dense dev one-off */
     }
 
     .oplog-rollback {
@@ -167,16 +167,14 @@
     }
 
     .oplog-reason {
-        font-size: var(--font-size-xs);
-        color: var(--color-text-tertiary);
         font-style: italic;
     }
 
     .oplog-meta {
         display: flex;
         gap: var(--spacing-md);
-        font-size: var(--font-size-xs);
-        color: var(--color-text-secondary);
+        font-size: var(--font-size-xs); /* allowed-typography: debug window panel: dense dev one-off */
+        color: var(--color-text-secondary); /* allowed-typography: debug window panel: dense dev one-off */
         flex-wrap: wrap;
     }
 

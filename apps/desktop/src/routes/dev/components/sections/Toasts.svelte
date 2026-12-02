@@ -65,7 +65,7 @@
 </script>
 
 <SectionCard id="components-toasts" label="Toasts">
-    <p class="caption">
+    <p class="caption type-fine-print">
         The real toast frame at each level (default, info, success, warn, error), backdated so the older ones show
         their age label.
     </p>
@@ -84,7 +84,7 @@
         {/each}
     </div>
 
-    <p class="caption">Trigger a real toast:</p>
+    <p class="caption type-fine-print">Trigger a real toast:</p>
     <div class="trigger-row">
         {#each previews as p (p.level)}
             <Button
@@ -99,33 +99,29 @@
         <Button size="mini" onclick={triggerPersistent}>persistent</Button>
     </div>
 
-    <p class="caption">
+    <p class="caption type-fine-print">
         Group cap: fire 6 toasts of group <code>'demo'</code> with cap 5; the oldest in the group is evicted instantly.
     </p>
     <div class="trigger-row">
         <Button size="mini" onclick={triggerGroupBurst}>Burst of 6 grouped toasts</Button>
     </div>
 
-    <p class="caption">
+    <p class="caption type-fine-print">
         Hover behavior: hovering never pauses a transient toast's clock, but a toast never hides under the pointer.
         Past its natural deadline, it hides one second after the pointer leaves.
     </p>
     <div class="trigger-row">
         <Button size="mini" onclick={triggerHoverDemo}>Show a 6-second toast</Button>
-        <span class="hint">Hover the toast top-right; move away to see it keep or lose its remaining time.</span>
+        <span class="hint type-fine-print">Hover the toast top-right; move away to see it keep or lose its remaining time.</span>
     </div>
 </SectionCard>
 
 <style>
     .caption {
         margin: 0 0 var(--spacing-sm);
-        font-size: var(--font-size-xs);
-        color: var(--color-text-tertiary);
     }
 
     .hint {
-        font-size: var(--font-size-xs);
-        color: var(--color-text-tertiary);
         align-self: center;
     }
 

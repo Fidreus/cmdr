@@ -127,7 +127,7 @@
 
 <SectionCard id="components-menu" label="Menu">
     <div class="cell">
-        <p class="caption">
+        <p class="caption type-fine-print">
             The house menu: sections with headings, a checkmark column, disabled rows, an empty section, a submenu,
             and a reorderable section (drag a place, or ⌥↑/⌥↓). Hover or right-click "Team share", or press → on it:
             its submenu holds a greyed action with a tooltip, a "Pin" that keeps the menu open when picked, a plain
@@ -141,7 +141,7 @@
                 if (anchorEl) menu.toggleUnder(anchorEl)
             }}>Open menu</DemoAnchor
         >
-        {#if lastChoice}<p class="caption">Last choice: {lastChoice}</p>{/if}
+        {#if lastChoice}<p class="caption type-fine-print">Last choice: {lastChoice}</p>{/if}
 
         <Menu {menu} ariaLabel="Demo menu" minWidth={260}>
             {#snippet label(context: MenuRowContext)}
@@ -174,7 +174,7 @@
                         }}>Rename</button
                     >
                 {:else if context.item.value === 'macintosh-hd'}
-                    <span class="row-badge">APFS</span>
+                    <span class="row-badge type-fine-print">APFS</span>
                 {/if}
             {/snippet}
 
@@ -182,7 +182,7 @@
                 {#if context.item.value === 'macintosh-hd'}
                     <div class="space-line">
                         <div class="space-bar"><div class="space-fill"></div></div>
-                        <span class="space-text">312 GB free</span>
+                        <span class="space-text type-fine-print">312 GB free</span>
                     </div>
                 {/if}
             {/snippet}
@@ -194,7 +194,7 @@
     </div>
 
     <div class="cell">
-        <p class="caption">
+        <p class="caption type-fine-print">
             The accelerator column. A row with <code>accelerator</code> shows its digit in a leading column and opens
             when that digit is typed (number row or numpad, Shift allowed, no ⌘/⌃/⌥). The column appears only where
             something uses it, and rows without one reserve a blank so the labels stay aligned. A disabled row's digit
@@ -206,7 +206,7 @@
                 if (acceleratorAnchorEl) acceleratorMenu.toggleUnder(acceleratorAnchorEl)
             }}>Open numbered menu</DemoAnchor
         >
-        {#if lastAccelerated}<p class="caption">Last choice: {lastAccelerated}</p>{/if}
+        {#if lastAccelerated}<p class="caption type-fine-print">Last choice: {lastAccelerated}</p>{/if}
 
         <Menu menu={acceleratorMenu} ariaLabel="Numbered demo menu" minWidth={260} />
     </div>
@@ -215,8 +215,6 @@
 <style>
     .caption {
         margin: 0 0 var(--spacing-sm);
-        font-size: var(--font-size-xs);
-        color: var(--color-text-tertiary);
     }
 
     .row-label {
@@ -239,7 +237,7 @@
     }
 
     .rename-input:focus {
-        outline: none;
+        outline: none; /* allowed-focus-ring: the accent border is always on, so the input needs no extra ring */
     }
 
     .row-button {
@@ -247,8 +245,8 @@
         background: none;
         border: none;
         padding: 0 var(--spacing-xs);
-        color: var(--color-text-secondary);
-        font-size: var(--font-size-xs);
+        color: var(--color-text-secondary); /* allowed-typography: dev gallery sample: not an app text style */
+        font-size: var(--font-size-xs); /* allowed-typography: dev gallery sample: not an app text style */
         border-radius: var(--radius-sm);
     }
 
@@ -260,8 +258,6 @@
     .row-badge {
         flex-shrink: 0;
         margin-left: auto;
-        font-size: var(--font-size-xs);
-        color: var(--color-text-tertiary);
     }
 
     .space-line {
@@ -288,14 +284,12 @@
 
     .space-text {
         flex-shrink: 0;
-        font-size: var(--font-size-xs);
-        color: var(--color-text-tertiary);
         white-space: nowrap;
     }
 
     .menu-footer {
         padding: var(--spacing-xs) var(--spacing-md);
-        font-size: var(--font-size-xs);
+        font-size: var(--font-size-xs); /* allowed-typography: dev gallery sample: not an app text style */
         color: var(--color-warning);
     }
 </style>

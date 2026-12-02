@@ -22,7 +22,7 @@
     <div class="fixtures">
         {#each players as { fixture, player } (fixture.id)}
             <div class="fixture">
-                <span class="fixture-label">{fixture.title} · {fixture.operation}</span>
+                <span class="type-fine-print">{fixture.title} · {fixture.operation}</span>
                 <!-- A fresh tree per run: a tree's source is fixed for its life. -->
                 {#key player.props.source}
                     <TransferTree
@@ -49,8 +49,4 @@
         gap: var(--spacing-sm);
     }
 
-    .fixture-label {
-        font-size: var(--font-size-xs);
-        color: var(--color-text-tertiary);
-    }
 </style>

@@ -11,7 +11,7 @@
 <SectionCard id="components-chip" label="Chip">
     <div class="grid">
         <div class="cell">
-            <p class="caption">Filter variant &mdash; default, configured (with × clear), open, disabled</p>
+            <p class="caption type-fine-print">Filter variant &mdash; default, configured (with × clear), open, disabled</p>
             <div class="row">
                 <Chip label="Modified" configured={false} isOpen={false} onActivate={() => {}} />
                 <Chip
@@ -32,14 +32,14 @@
         </div>
 
         <div class="cell">
-            <p class="caption">Filter variant &mdash; highlighted (AI just populated it)</p>
+            <p class="caption type-fine-print">Filter variant &mdash; highlighted (AI just populated it)</p>
             <div class="row">
                 <Chip label="Size" value="≥ 1 MB" configured={true} isOpen={false} highlighted onActivate={() => {}} onClear={() => {}} />
             </div>
         </div>
 
         <div class="cell">
-            <p class="caption">Toggle variant &mdash; mono glyphs, one on; strip size, then field size</p>
+            <p class="caption type-fine-print">Toggle variant &mdash; mono glyphs, one on; strip size, then field size</p>
             <div class="row">
                 <Chip variant="toggle" mono glyph label="Aa" ariaLabel="Match case" pressed={matchCase} onActivate={() => { matchCase = !matchCase }} />
                 <Chip variant="toggle" mono glyph label=".*" ariaLabel="Regular expression" pressed={regex} onActivate={() => { regex = !regex }} />
@@ -49,7 +49,7 @@
         </div>
 
         <div class="cell">
-            <p class="caption">Insert variant &mdash; momentary, never "on"</p>
+            <p class="caption type-fine-print">Insert variant &mdash; momentary, never "on"</p>
             <div class="row">
                 <Chip variant="insert" mono label="[N]" onActivate={() => {}} />
                 <Chip variant="insert" mono label="[YMD]" onActivate={() => {}} />
@@ -58,7 +58,7 @@
         </div>
 
         <div class="cell">
-            <p class="caption">Recent variant &mdash; mode badge + truncating label</p>
+            <p class="caption type-fine-print">Recent variant &mdash; mode badge + truncating label</p>
             <div class="row">
                 <Chip variant="recent" label="*.jpg" onActivate={() => {}} onContextMenu={() => {}}>
                     {#snippet leading()}<span class="demo-badge" data-glyph="Aa"></span>{/snippet}
@@ -86,8 +86,6 @@
 
     .caption {
         margin: 0 0 var(--spacing-sm);
-        font-size: var(--font-size-xs);
-        color: var(--color-text-tertiary);
     }
 
     .row {
@@ -98,13 +96,13 @@
     }
 
     .demo-badge {
-        font-size: var(--font-size-xs);
+        font-size: var(--font-size-xs); /* allowed-typography: dev gallery sample: not an app text style */
         font-family: var(--font-mono);
-        font-weight: 600;
+        font-weight: var(--font-weight-semibold); /* allowed-typography: dev gallery sample: not an app text style */
         letter-spacing: 0.04em;
         padding: var(--spacing-xxs) var(--spacing-xs);
         background: var(--color-accent-subtle);
-        color: var(--color-text-primary);
+        color: var(--color-text-primary); /* allowed-typography: dev gallery sample: not an app text style */
         border-radius: var(--radius-xs);
         line-height: var(--font-line-height-flat);
     }

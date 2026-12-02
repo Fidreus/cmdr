@@ -189,7 +189,7 @@
         </div>
 
         {#each errorGroups as group (group.label)}
-            <div class="error-group-header">{group.label}</div>
+            <div class="error-group-header type-group-heading">{group.label}</div>
             {#each group.states as state (state.name)}
                 <div class="error-row">
                     <span class="error-label" use:tooltip={{ text: state.title }}>
@@ -243,11 +243,8 @@
     }
 
     .error-group-header {
-        font-size: var(--font-size-xs);
-        font-weight: 600;
         text-transform: uppercase;
         letter-spacing: 0.5px;
-        color: var(--color-text-tertiary);
         margin-top: var(--spacing-sm);
     }
 
@@ -260,7 +257,7 @@
         align-items: center;
         gap: 6px;
         padding: 2px 0;
-        font-size: var(--font-size-xs);
+        font-size: var(--font-size-xs); /* allowed-typography: debug window panel: dense dev one-off */
     }
 
     .error-label {
@@ -284,11 +281,11 @@
         width: 24px;
         height: 22px;
         padding: 0;
-        font-size: var(--font-size-xs);
-        font-weight: 600;
+        font-size: var(--font-size-xs); /* allowed-typography: debug window panel: dense dev one-off */
+        font-weight: var(--font-weight-semibold); /* allowed-typography: debug window panel: dense dev one-off */
         font-family: var(--font-system), sans-serif;
         background: var(--color-bg-tertiary);
-        color: var(--color-text-primary);
+        color: var(--color-text-primary); /* allowed-typography: debug window panel: dense dev one-off */
         border: 1px solid var(--color-border);
         border-radius: var(--radius-sm);
         display: inline-flex;

@@ -11,7 +11,7 @@
 </script>
 
 <div class="row">
-    <span class="row-label">{label}</span>
+    <span class="row-label type-fine-print">{label}</span>
     {@render children()}
 </div>
 
@@ -25,7 +25,5 @@
 
     .row-label {
         min-width: 140px;
-        font-size: var(--font-size-xs);
-        color: var(--color-text-tertiary);
     }
 </style>

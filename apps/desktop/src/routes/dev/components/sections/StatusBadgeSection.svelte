@@ -17,7 +17,7 @@
         </LabeledRow>
 
         <LabeledRow label="Next to a title">
-            <span class="title-sample">Search <StatusBadge status="alpha" /></span>
+            <span class="title-sample type-panel-title">Search <StatusBadge status="alpha" /></span>
         </LabeledRow>
     </div>
 </SectionCard>
@@ -39,8 +39,5 @@
         display: inline-flex;
         align-items: center;
         gap: var(--spacing-xs);
-        font-size: var(--font-size-md);
-        font-weight: 600;
-        color: var(--color-text-primary);
     }
 </style>

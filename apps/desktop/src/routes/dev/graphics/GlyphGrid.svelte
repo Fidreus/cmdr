@@ -18,14 +18,14 @@
     const { items, intro, glyph }: Props = $props()
 </script>
 
-<p class="intro">{@render intro()}</p>
+<p class="intro type-fine-print">{@render intro()}</p>
 <div class="grid">
     {#each items as item (item.id)}
         <div class="cell" use:tooltip={item.usage}>
             <div class="glyph-host">
                 {@render glyph(item)}
             </div>
-            <p class="caption">{item.caption}</p>
+            <p class="caption type-fine-print">{item.caption}</p>
         </div>
     {/each}
 </div>
@@ -33,8 +33,6 @@
 <style>
     .intro {
         margin: 0 0 var(--spacing-lg);
-        font-size: var(--font-size-xs);
-        color: var(--color-text-tertiary);
     }
 
     .grid {
@@ -58,9 +56,7 @@
 
     .caption {
         margin: var(--spacing-sm) 0 0;
-        font-size: var(--font-size-xs);
         font-family: var(--font-mono);
-        color: var(--color-text-tertiary);
         text-align: center;
     }
 </style>

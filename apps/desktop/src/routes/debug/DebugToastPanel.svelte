@@ -9,7 +9,7 @@
     <h2>Toast notifications</h2>
     <div class="toast-debug-panel">
         <div class="toast-debug-row">
-            <span class="toast-debug-label">Transient</span>
+            <span class="toast-debug-label type-hint">Transient</span>
             <button
                 class="index-button"
                 onclick={() => {
@@ -47,7 +47,7 @@
             >
         </div>
         <div class="toast-debug-row">
-            <span class="toast-debug-label">Persistent</span>
+            <span class="toast-debug-label type-hint">Persistent</span>
             <button
                 class="index-button"
                 onclick={() => {
@@ -97,7 +97,7 @@
             >
         </div>
         <div class="toast-debug-row">
-            <span class="toast-debug-label">Dedup</span>
+            <span class="toast-debug-label type-hint">Dedup</span>
             <button
                 class="index-button"
                 onclick={() => {
@@ -107,7 +107,7 @@
             >
         </div>
         <div class="toast-debug-row">
-            <span class="toast-debug-label">Custom timeout</span>
+            <span class="toast-debug-label type-hint">Custom timeout</span>
             <button
                 class="index-button"
                 onclick={() => {
@@ -117,13 +117,13 @@
             >
         </div>
         <div class="toast-debug-row">
-            <span class="toast-debug-label">Bulk actions</span>
+            <span class="toast-debug-label type-hint">Bulk actions</span>
             <button class="index-button" onclick={dismissTransientToasts}>Dismiss transient</button>
             <button class="index-button" onclick={clearAllToasts}>Clear all</button>
         </div>
         <div class="toast-debug-row">
-            <span class="toast-debug-label">Active</span>
-            <span class="toast-debug-count">{getToasts().length} {pluralize(getToasts().length, 'toast')}</span>
+            <span class="toast-debug-label type-hint">Active</span>
+            <span class="toast-debug-count type-caption">{getToasts().length} {pluralize(getToasts().length, 'toast')}</span>
         </div>
     </div>
 </section>
@@ -145,14 +145,10 @@
     }
 
     .toast-debug-label {
-        font-size: var(--font-size-sm);
-        color: var(--color-text-tertiary);
         min-width: 110px;
     }
 
     .toast-debug-count {
-        font-size: var(--font-size-sm);
-        color: var(--color-text-secondary);
         font-family: var(--font-mono);
     }
 </style>

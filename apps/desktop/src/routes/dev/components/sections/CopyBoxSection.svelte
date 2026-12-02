@@ -20,7 +20,7 @@
         <CopyBox text={path} displayText={shortenedPath} />
         <!-- The quiet one: for text the line beside it only summarizes (the search
              coverage note's folder lists). Press it for the check. -->
-        <p class="quiet">
+        <p class="quiet type-caption">
             Two folders nothing can open
             <CopyButton text={`${path}\n${shortCommand}`} label="Copy the full list of folders" />
         </p>
@@ -39,7 +39,5 @@
         align-items: center;
         gap: var(--spacing-xs);
         margin: 0;
-        font-size: var(--font-size-sm);
-        color: var(--color-text-secondary);
     }
 </style>

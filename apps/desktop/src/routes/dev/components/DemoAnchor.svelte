@@ -21,10 +21,10 @@
 <style>
     .demo-anchor {
         padding: var(--spacing-xs) var(--spacing-md);
-        font-size: var(--font-size-sm);
+        font-size: var(--font-size-sm); /* allowed-typography: dev gallery sample: not an app text style */
         background: transparent;
         border: 1px solid var(--color-border);
         border-radius: var(--radius-sm);
-        color: var(--color-text-primary);
+        color: var(--color-text-primary); /* allowed-typography: dev gallery sample: not an app text style */
     }
 </style>

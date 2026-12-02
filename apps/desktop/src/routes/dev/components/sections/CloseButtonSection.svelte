@@ -8,13 +8,13 @@
 <SectionCard id="components-close-button" label="Close button">
     <div class="rows">
         <div class="row">
-            <span class="row-label">Normal</span>
+            <span class="row-label type-fine-print">Normal</span>
             <CloseButton ariaLabel="Dismiss" onclick={ignore} />
-            <span class="row-note">Hover for the tint; toasts and inline notices (the Ask Cmdr nudge) use it</span>
+            <span class="row-note type-fine-print">Hover for the tint; toasts and inline notices (the Ask Cmdr nudge) use it</span>
         </div>
         <div class="row">
-            <span class="row-label">Pinned in a notice</span>
-            <div class="notice">
+            <span class="row-label type-fine-print">Pinned in a notice</span>
+            <div class="notice type-caption">
                 <CloseButton class="notice-close" ariaLabel="Dismiss" onclick={ignore} />
                 <span>The caller places it with a <code>class</code> and a <code>:global(...)</code> rule.</span>
             </div>
@@ -38,21 +38,12 @@
 
     .row-label {
         min-width: 200px;
-        font-size: var(--font-size-xs);
-        color: var(--color-text-tertiary);
-    }
-
-    .row-note {
-        font-size: var(--font-size-xs);
-        color: var(--color-text-tertiary);
     }
 
     .notice {
         position: relative;
         max-width: 320px;
         padding: var(--spacing-sm) var(--spacing-xl) var(--spacing-sm) var(--spacing-sm);
-        font-size: var(--font-size-sm);
-        color: var(--color-text-secondary);
         background: var(--color-bg-tertiary);
         border-radius: var(--radius-md);
     }

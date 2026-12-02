@@ -247,7 +247,7 @@
 {/snippet}
 
 <SectionCard id="components-column-list" label="Column list">
-    <p class="hint">
+    <p class="hint type-fine-print">
         Measured listbox: Name and Kind share the width by max-min fairness, Size is fixed. Hover moves the cursor;
         click the list and the cursor keys move it too.
     </p>
@@ -267,7 +267,7 @@
             })}
         />
     </div>
-    <p class="hint">
+    <p class="hint type-fine-print">
         Windowed grid: 100,000 rows paged in after 300 ms, a folder heading every 50 rows. Tab to it: the cursor keys
         and clicks move its cursor, hover doesn't.
     </p>
@@ -285,7 +285,7 @@
             })}
         />
     </div>
-    <p class="hint">
+    <p class="hint type-fine-print">
         Treegrid: 20 folders of 100,000 files; open them all for 2,000,020 rows, past the browser's height cap (End
         still reaches the last row). → opens or steps in, ← shuts or steps out, and a checkbox press keeps focus on the
         grid. Every seventh file is described by its status.
@@ -316,8 +316,6 @@
 <style>
     .hint {
         margin: 0 0 var(--spacing-md);
-        font-size: var(--font-size-xs);
-        color: var(--color-text-tertiary);
     }
 
     .frame {

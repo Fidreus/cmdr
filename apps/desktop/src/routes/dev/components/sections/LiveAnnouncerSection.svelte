@@ -24,7 +24,7 @@
             <Button size="mini" onclick={() => { count++; say(`${String(count)} selected`) }}>Counter</Button>
         </LabeledRow>
         <LabeledRow label="last said">
-            <span class="last">{last || '(nothing yet)'}</span>
+            <span class="last type-caption">{last || '(nothing yet)'}</span>
         </LabeledRow>
     </div>
 </SectionCard>
@@ -36,8 +36,4 @@
         gap: var(--spacing-md);
     }
 
-    .last {
-        font-size: var(--font-size-sm);
-        color: var(--color-text-secondary);
-    }
 </style>

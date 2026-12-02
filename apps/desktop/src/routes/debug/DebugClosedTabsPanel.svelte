@@ -70,7 +70,7 @@
                     {/each}
                 </ul>
             {:else}
-                <p class="no-closed-tabs">No recently closed tabs</p>
+                <p class="no-closed-tabs type-hint">No recently closed tabs</p>
             {/if}
         </div>
         <div class="closed-tabs-pane" class:focused={focusedPane === 'right'}>
@@ -89,7 +89,7 @@
                     {/each}
                 </ul>
             {:else}
-                <p class="no-closed-tabs">No recently closed tabs</p>
+                <p class="no-closed-tabs type-hint">No recently closed tabs</p>
             {/if}
         </div>
     </div>
@@ -117,9 +117,9 @@
 
     .closed-tabs-pane h3 {
         margin: 0 0 var(--spacing-sm);
-        font-size: var(--font-size-sm);
-        font-weight: 600;
-        color: var(--color-text-secondary);
+        font-size: var(--font-size-sm); /* allowed-typography: debug window panel: dense dev one-off */
+        font-weight: var(--font-weight-semibold); /* allowed-typography: debug window panel: dense dev one-off */
+        color: var(--color-text-secondary); /* allowed-typography: debug window panel: dense dev one-off */
         text-transform: uppercase;
     }
 
@@ -127,7 +127,7 @@
         list-style: none;
         margin: 0;
         padding: 0;
-        font-size: var(--font-size-sm);
+        font-size: var(--font-size-sm); /* allowed-typography: debug window panel: dense dev one-off */
         font-family: var(--font-mono);
     }
 
@@ -143,8 +143,8 @@
 
     .closed-tabs-list li.top {
         background: var(--color-bg-tertiary);
-        color: var(--color-text-primary);
-        font-weight: 600;
+        color: var(--color-text-primary); /* allowed-typography: debug window panel: dense dev one-off */
+        font-weight: var(--font-weight-semibold); /* allowed-typography: debug window panel: dense dev one-off */
     }
 
     .closed-tab-path {
@@ -163,8 +163,6 @@
 
     .no-closed-tabs {
         margin: 0;
-        font-size: var(--font-size-sm);
-        color: var(--color-text-tertiary);
         font-style: italic;
     }
 </style>

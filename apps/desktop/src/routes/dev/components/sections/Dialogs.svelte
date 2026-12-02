@@ -12,30 +12,30 @@
 <SectionCard id="components-dialogs" label="Dialogs">
     <div class="rows">
         <div>
-            <p class="example-caption">Modal dialog (default and blurred overlay)</p>
+            <p class="example-caption type-fine-print">Modal dialog (default and blurred overlay)</p>
             <div class="preview-row">
                 <div class="dialog-preview" role="presentation">
                     <div class="dp-titlebar">
-                        <h4 class="dp-title">Confirm rename</h4>
+                        <h4 class="dp-title type-title">Confirm rename</h4>
                     </div>
                     <div class="dp-body">
-                        <p class="dp-message">Rename "draft.md" to "final.md"?</p>
+                        <p class="dp-message type-description">Rename "draft.md" to "final.md"?</p>
                         <div class="dp-button-row">
-                            <span class="dp-stub-btn dp-stub-secondary">Cancel</span>
-                            <span class="dp-stub-btn dp-stub-primary">Rename</span>
+                            <span class="dp-stub-btn dp-stub-secondary type-field-label">Cancel</span>
+                            <span class="dp-stub-btn dp-stub-primary type-field-label">Rename</span>
                         </div>
                     </div>
                 </div>
 
                 <div class="dialog-preview" role="presentation">
                     <div class="dp-titlebar">
-                        <h4 class="dp-title">Confirm rename</h4>
+                        <h4 class="dp-title type-title">Confirm rename</h4>
                     </div>
                     <div class="dp-body">
-                        <p class="dp-message">With blur overlay (real overlay is portal-mounted).</p>
+                        <p class="dp-message type-description">With blur overlay (real overlay is portal-mounted).</p>
                         <div class="dp-button-row">
-                            <span class="dp-stub-btn dp-stub-secondary">Cancel</span>
-                            <span class="dp-stub-btn dp-stub-primary">Rename</span>
+                            <span class="dp-stub-btn dp-stub-secondary type-field-label">Cancel</span>
+                            <span class="dp-stub-btn dp-stub-primary type-field-label">Rename</span>
                         </div>
                     </div>
                 </div>
@@ -59,16 +59,16 @@
         </div>
 
         <div>
-            <p class="example-caption">Alert dialog (single action)</p>
+            <p class="example-caption type-fine-print">Alert dialog (single action)</p>
             <div class="preview-row">
                 <div class="dialog-preview dp-alert" role="presentation">
                     <div class="dp-titlebar">
-                        <h4 class="dp-title">Couldn't save settings</h4>
+                        <h4 class="dp-title type-title">Couldn't save settings</h4>
                     </div>
                     <div class="dp-body">
-                        <p class="dp-message">The settings file is read-only. Check folder permissions.</p>
+                        <p class="dp-message type-description">The settings file is read-only. Check folder permissions.</p>
                         <div class="dp-button-row">
-                            <span class="dp-stub-btn dp-stub-primary">OK</span>
+                            <span class="dp-stub-btn dp-stub-primary type-field-label">OK</span>
                         </div>
                     </div>
                 </div>
@@ -156,8 +156,6 @@
 
     .example-caption {
         margin: 0 0 var(--spacing-sm);
-        font-size: var(--font-size-xs);
-        color: var(--color-text-tertiary);
     }
 
     .preview-row {
@@ -192,9 +190,6 @@
 
     .dp-title {
         margin: 0;
-        font-size: var(--font-size-lg);
-        font-weight: 600;
-        color: var(--color-text-primary);
         text-align: left;
     }
 
@@ -204,8 +199,6 @@
 
     .dp-message {
         margin: 0 0 var(--spacing-lg);
-        font-size: var(--font-size-md);
-        color: var(--color-text-secondary);
     }
 
     .dp-button-row {
@@ -218,8 +211,6 @@
        so they don't trip the btn-restyle guard). */
     .dp-stub-btn {
         display: inline-block;
-        font-size: var(--font-size-md);
-        font-weight: 500;
         padding: 7px 20px;
         border-radius: var(--radius-md);
     }
@@ -237,7 +228,7 @@
 
     .real-body p {
         margin: 0;
-        font-size: var(--font-size-md);
-        color: var(--color-text-secondary);
+        font-size: var(--font-size-md); /* allowed-typography: dev gallery sample: not an app text style */
+        color: var(--color-text-secondary); /* allowed-typography: dev gallery sample: not an app text style */
     }
 </style>

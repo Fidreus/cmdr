@@ -11,14 +11,14 @@
 <SectionCard id="components-number-input" label="Number input">
     <div class="grid">
         <div class="cell">
-            <p class="caption">Basic, 0–10</p>
+            <p class="caption type-fine-print">Basic, 0–10</p>
             <NumberInput value={plain} onChange={(v: number) => {
                     plain = v
                 }} min={0} max={10} ariaLabel="Parallel workers" />
         </div>
 
         <div class="cell">
-            <p class="caption">With a unit, clamped to 250–1000 (typing out of range snaps back on blur)</p>
+            <p class="caption type-fine-print">With a unit, clamped to 250–1000 (typing out of range snaps back on blur)</p>
             <NumberInput
                 value={width}
                 onChange={(v: number) => {
@@ -33,7 +33,7 @@
         </div>
 
         <div class="cell">
-            <p class="caption">Coarse step (15)</p>
+            <p class="caption type-fine-print">Coarse step (15)</p>
             <NumberInput
                 value={stepped}
                 onChange={(v: number) => {
@@ -48,7 +48,7 @@
         </div>
 
         <div class="cell">
-            <p class="caption">Disabled</p>
+            <p class="caption type-fine-print">Disabled</p>
             <NumberInput
                 value={disabledValue}
                 onChange={(v: number) => {
@@ -72,7 +72,5 @@
 
     .caption {
         margin: 0 0 var(--spacing-sm);
-        font-size: var(--font-size-xs);
-        color: var(--color-text-tertiary);
     }
 </style>

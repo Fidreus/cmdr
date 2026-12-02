@@ -30,43 +30,43 @@
 <SectionCard id="components-loading" label="Loading">
     <div class="grid">
         <div class="cell">
-            <p class="caption">Default</p>
+            <p class="caption type-fine-print">Default</p>
             <div class="icon-host">
                 <LoadingIcon />
             </div>
         </div>
         <div class="cell">
-            <p class="caption">Opening folder</p>
+            <p class="caption type-fine-print">Opening folder</p>
             <div class="icon-host">
                 <LoadingIcon openingFolder />
             </div>
         </div>
         <div class="cell">
-            <p class="caption">Loaded count</p>
+            <p class="caption type-fine-print">Loaded count</p>
             <div class="icon-host">
                 <LoadingIcon loadedCount={1243} />
             </div>
         </div>
         <div class="cell">
-            <p class="caption">Finalizing count</p>
+            <p class="caption type-fine-print">Finalizing count</p>
             <div class="icon-host">
                 <LoadingIcon finalizingCount={5000} />
             </div>
         </div>
         <div class="cell">
-            <p class="caption">With cancel hint</p>
+            <p class="caption type-fine-print">With cancel hint</p>
             <div class="icon-host">
                 <LoadingIcon showCancelHint />
             </div>
         </div>
         <div class="cell wide">
-            <p class="caption">Backup index, 48 of 312 MB</p>
+            <p class="caption type-fine-print">Backup index, 48 of 312 MB</p>
             <div class="icon-host">
                 <LoadingIcon phase={staticPhase} showCancelHint />
             </div>
         </div>
         <div class="cell wide">
-            <p class="caption">Backup index, scripted 20 s load</p>
+            <p class="caption type-fine-print">Backup index, scripted 20 s load</p>
             <div class="icon-host">
                 <LoadingIcon phase={scriptedPhase} showCancelHint />
             </div>
@@ -88,8 +88,6 @@
 
     .caption {
         margin: 0 0 var(--spacing-sm);
-        font-size: var(--font-size-xs);
-        color: var(--color-text-tertiary);
         text-align: center;
     }
 

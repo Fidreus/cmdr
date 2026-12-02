@@ -44,7 +44,7 @@
 <SectionCard id="components-select" label="Select">
     <div class="grid">
         <div class="cell">
-            <p class="caption">Flat list with a per-item description. Picks one of a fixed set.</p>
+            <p class="caption type-fine-print">Flat list with a per-item description. Picks one of a fixed set.</p>
             <div class="control">
                 <Select
                     items={sizeItems}
@@ -58,7 +58,7 @@
         </div>
 
         <div class="cell">
-            <p class="caption">Grouped items (Ark item groups), for example the viewer encoding picker.</p>
+            <p class="caption type-fine-print">Grouped items (Ark item groups), for example the viewer encoding picker.</p>
             <div class="control">
                 <Select
                     items={encodingItems}
@@ -72,7 +72,7 @@
         </div>
 
         <div class="cell">
-            <p class="caption">
+            <p class="caption type-fine-print">
                 Items with an <code>iconUrl</code>, for example the terminal-app picker. One icon makes every row
                 reserve the slot, and the trigger shows the selected item's.
             </p>
@@ -89,7 +89,7 @@
         </div>
 
         <div class="cell">
-            <p class="caption">
+            <p class="caption type-fine-print">
                 An item that stays listed but can't be picked (<code>disabled</code>), its reason in
                 <code>description</code>, for example a cloud AI service the organization doesn't allow.
             </p>
@@ -106,14 +106,14 @@
         </div>
 
         <div class="cell">
-            <p class="caption">Disabled.</p>
+            <p class="caption type-fine-print">Disabled.</p>
             <div class="control">
                 <Select items={sizeItems} value={sizeValue} onChange={() => {}} ariaLabel="Disabled select" disabled />
             </div>
         </div>
 
         <div class="cell">
-            <p class="caption">Empty value, showing the placeholder.</p>
+            <p class="caption type-fine-print">Empty value, showing the placeholder.</p>
             <div class="control">
                 <Select
                     items={sizeItems}
@@ -136,8 +136,6 @@
 
     .caption {
         margin: 0 0 var(--spacing-sm);
-        font-size: var(--font-size-xs);
-        color: var(--color-text-tertiary);
     }
 
     .control {

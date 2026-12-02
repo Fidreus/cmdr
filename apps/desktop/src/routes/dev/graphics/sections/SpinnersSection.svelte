@@ -11,7 +11,7 @@
 </script>
 
 <SectionCard id="graphics-spinners" label="Spinners">
-    <p class="intro">
+    <p class="intro type-fine-print">
         The one loading spinner (<code>Spinner</code>), sized via the <code>size</code> prop. The accent-colored ring
         freezes static under <code>prefers-reduced-motion</code>.
     </p>
@@ -20,19 +20,19 @@
             <div class="spinner-host">
                 <Spinner size="sm" />
             </div>
-            <p class="caption">sm (12px)</p>
+            <p class="caption type-fine-print">sm (12px)</p>
         </div>
         <div class="cell" use:tooltip={MD_USAGE}>
             <div class="spinner-host">
                 <Spinner size="md" />
             </div>
-            <p class="caption">md (24px)</p>
+            <p class="caption type-fine-print">md (24px)</p>
         </div>
         <div class="cell" use:tooltip={LG_USAGE}>
             <div class="spinner-host">
                 <Spinner size="lg" />
             </div>
-            <p class="caption">lg (32px)</p>
+            <p class="caption type-fine-print">lg (32px)</p>
         </div>
     </div>
 </SectionCard>
@@ -40,8 +40,6 @@
 <style>
     .intro {
         margin: 0 0 var(--spacing-lg);
-        font-size: var(--font-size-xs);
-        color: var(--color-text-tertiary);
     }
 
     .intro code {
@@ -68,8 +66,6 @@
 
     .caption {
         margin: var(--spacing-sm) 0 0;
-        font-size: var(--font-size-xs);
-        color: var(--color-text-tertiary);
         text-align: center;
     }
 </style>

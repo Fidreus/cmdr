@@ -148,7 +148,7 @@
 
 <SectionCard id="components-command-menus" label="Menu bar and context menus">
     <div class="cell">
-        <p class="caption">
+        <p class="caption type-fine-print">
             Fixed rows (picks are only logged). Click a title, or press Alt or F10 and walk with the arrows; Alt plus
             an underlined letter opens a menu.
         </p>
@@ -161,11 +161,11 @@
                 }}
             />
         </div>
-        {#if lastPick}<p class="caption">Last pick: {lastPick}</p>{/if}
+        {#if lastPick}<p class="caption type-fine-print">Last pick: {lastPick}</p>{/if}
     </div>
 
     <div class="cell">
-        <p class="caption">
+        <p class="caption type-fine-print">
             The app's own bar, as the backend answers it and keeps it live. A pick runs its command in the main window.
         </p>
         <div class="bar-frame">
@@ -180,7 +180,7 @@
     </div>
 
     <div class="cell">
-        <p class="caption">
+        <p class="caption type-fine-print">
             The viewer's bar, from its own state (picks are only logged). The last two bars take no Alt or F10, so the
             first one answers those; click a title to walk these.
         </p>
@@ -208,7 +208,7 @@
     </div>
 
     <div class="cell">
-        <p class="caption">
+        <p class="caption type-fine-print">
             The main-menu button: every menu of the fixture bar as a submenu (picks are only logged), plus GNOME's
             standard group under `CMDR_MOCK_CONVENTIONS=gnome`.
         </p>
@@ -224,7 +224,7 @@
     </div>
 
     <div class="cell">
-        <p class="caption">
+        <p class="caption type-fine-print">
             Right-click menus. The live one is the function key bar's, from the backend; its pick runs.
         </p>
         <div class="anchors">
@@ -251,8 +251,6 @@
 <style>
     .caption {
         margin: 0 0 var(--spacing-sm);
-        font-size: var(--font-size-xs);
-        color: var(--color-text-tertiary);
     }
 
     /* A strip of window behind the bar, so its transparent background reads as a window's. */

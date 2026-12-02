@@ -44,7 +44,7 @@
 <SectionCard id="components-toggle-group" label="Toggle group">
     <div class="grid">
         <div class="cell">
-            <p class="caption">Tabs semantics &mdash; badge, hint, disabled with tooltip</p>
+            <p class="caption type-fine-print">Tabs semantics &mdash; badge, hint, disabled with tooltip</p>
             <ToggleGroup
                 semantics="tabs"
                 value={tabsValue}
@@ -57,7 +57,7 @@
         </div>
 
         <div class="cell">
-            <p class="caption">Toggles semantics &mdash; plain labels</p>
+            <p class="caption type-fine-print">Toggles semantics &mdash; plain labels</p>
             <ToggleGroup
                 semantics="toggles"
                 value={togglesValue}
@@ -70,7 +70,7 @@
         </div>
 
         <div class="cell">
-            <p class="caption">Toggles semantics &mdash; with badge and hint</p>
+            <p class="caption type-fine-print">Toggles semantics &mdash; with badge and hint</p>
             <ToggleGroup
                 semantics="toggles"
                 value={withFeaturesValue}
@@ -83,7 +83,7 @@
         </div>
 
         <div class="cell">
-            <p class="caption">Full width &mdash; spans the container, equal-width cells</p>
+            <p class="caption type-fine-print">Full width &mdash; spans the container, equal-width cells</p>
             <ToggleGroup
                 semantics="tabs"
                 value={fullWidthValue}
@@ -97,7 +97,7 @@
         </div>
 
         <div class="cell">
-            <p class="caption">Toggles semantics &mdash; disabled root</p>
+            <p class="caption type-fine-print">Toggles semantics &mdash; disabled root</p>
             <ToggleGroup
                 semantics="toggles"
                 value={disabledValue}
@@ -121,7 +121,5 @@
 
     .caption {
         margin: 0 0 var(--spacing-sm);
-        font-size: var(--font-size-xs);
-        color: var(--color-text-tertiary);
     }
 </style>
