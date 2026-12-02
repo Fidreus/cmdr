@@ -11,6 +11,24 @@
  */
 export const HOUSE_PANE_FONT_SIZE_PX = 13
 
+/**
+ * The house look's `--font-system` stack: the family when no stylesheet resolves the token.
+ * `pane-font-size.test.ts` pins it to `app.css`.
+ */
+export const HOUSE_FONT_SYSTEM = '-apple-system, BlinkMacSystemFont, system-ui, sans-serif'
+
+/**
+ * The family the pane rows render in: the `--font-system` stack `root` resolves, so the measurers
+ * measure Segoe UI under the Windows look and the Apple system font elsewhere, as the rows draw.
+ */
+export function paneFontFamily(root?: Element): string {
+  if (typeof document === 'undefined') return HOUSE_FONT_SYSTEM
+  const value = getComputedStyle(root ?? document.documentElement)
+    .getPropertyValue('--font-system')
+    .trim()
+  return value === '' ? HOUSE_FONT_SYSTEM : value
+}
+
 /** `1rem` at scale 1: the tokens are rem so they follow `--font-scale`, which the measurers apply. */
 const REM_PX = 16
 

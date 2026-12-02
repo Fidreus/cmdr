@@ -1,7 +1,13 @@
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
-import { HOUSE_PANE_FONT_SIZE_PX, paneFontPx, parsePaneFontSize } from './pane-font-size'
+import {
+  HOUSE_FONT_SYSTEM,
+  HOUSE_PANE_FONT_SIZE_PX,
+  paneFontFamily,
+  paneFontPx,
+  parsePaneFontSize,
+} from './pane-font-size'
 
 /** The `--font-size-pane` value a stylesheet declares (the first one, comments stripped). */
 function declaredPaneSize(file: string): number | undefined {
@@ -49,6 +55,28 @@ describe('parsePaneFontSize', () => {
     expect(parsePaneFontSize(' 0.8125rem')).toBe(13)
     expect(parsePaneFontSize('12px')).toBe(12)
     expect(parsePaneFontSize('')).toBeUndefined()
+  })
+})
+
+describe('paneFontFamily', () => {
+  afterEach(() => {
+    document.documentElement.style.removeProperty('--font-system')
+  })
+
+  it('is the house stack when no stylesheet resolves the token', () => {
+    expect(paneFontFamily()).toBe(HOUSE_FONT_SYSTEM)
+  })
+
+  it('follows the stack the active look resolves', () => {
+    // Regression anchor: every measurer hardcoded `-apple-system`, so under the Windows look it
+    // measured a fallback font while the rows drew Segoe UI.
+    document.documentElement.style.setProperty('--font-system', "'Segoe UI Variable Text', 'Segoe UI', sans-serif")
+    expect(paneFontFamily()).toBe("'Segoe UI Variable Text', 'Segoe UI', sans-serif")
+  })
+
+  it('mirrors the house `--font-system` in `app.css`', () => {
+    const css = readFileSync(path.join(import.meta.dirname, '../../app.css'), 'utf8')
+    expect(/--font-system:\s*([^;]+);/.exec(css)?.[1].trim()).toBe(HOUSE_FONT_SYSTEM)
   })
 })
 
