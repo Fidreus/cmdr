@@ -812,8 +812,12 @@ impl Volume for MtpVolume {
                 .to_string();
 
             let modified = stream.modified_at();
-            let chunk_stream = volume_read_stream_to_chunk_stream(stream, size, &report_progress);
+            // Progress and the cancel go through mtp-rs's callback, not the stream: it
+            // also asks while the device stores the file after the last byte.
+            let report_nothing = |_, _| std::ops::ControlFlow::Continue(());
+            let chunk_stream = volume_read_stream_to_chunk_stream(stream, size, &report_nothing);
             let chunk_stream = Box::pin(chunk_stream);
+            let report_read = |bytes_read| report_progress(bytes_read, size);
 
             let bytes_written = self
                 .manager
@@ -827,6 +831,7 @@ impl Volume for MtpVolume {
                         modified,
                     },
                     chunk_stream,
+                    &report_read,
                 )
                 .await
                 .map_err(map_mtp_error)?;

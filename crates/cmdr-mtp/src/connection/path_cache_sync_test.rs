@@ -156,6 +156,7 @@ async fn upload_records_the_new_object_in_both_directions() {
                 modified: None,
             },
             Box::pin(stream),
+            &|_| std::ops::ControlFlow::Continue(()),
         )
         .await
         .expect("upload_from_stream should succeed");

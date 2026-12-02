@@ -260,6 +260,22 @@ The delete needs a live device/session. If the device just disconnected, the del
 cleanup never masks the original upload error. Pinned by `upload_failure_deletes_partial_object_on_device` and
 `upload_cancel_deletes_partial_and_surfaces_cancelled` (both in `connection/upload_test.rs`).
 
+A stale-handle answer to that delete (`is_stale_handle_rejection`) logs at debug, not warn: the device already dropped
+the object, or (Android) re-keyed it, and the copy engine's own cleanup deletes the `.cmdr-tmp-*` temp by name either
+way. Seen on a Garmin Edge 850 after every timed-out upload: the delete's recovery cancelled the transaction, the device
+dropped the file, and a root listing showed no temp left (ERR-K5BBD, 2026-12-01). The old warn read like a leak.
+
+### Waiting for the device to store the file
+
+`upload_from_stream` uploads through `upload_with_progress`, and the volume hands its `on_progress` (the copy's tier-1
+cancel) to it rather than to the chunk stream. mtp-rs waits for the device's answer after the last byte for its bulk
+timeout plus 1 s per 4 MiB, and asks that callback about once a second meanwhile, so a cancel ends the wait in about two
+seconds. Why: a Garmin GPS unit took longer than 30 s to answer a 3.6 GB file, mtp-rs (0.38) gave up, and the copy
+resent the whole file twice more while the bar sat at 100% (ERR-K5BBD, ERR-2QTNG). The wait and its evidence are
+mtp-rs's (the "Streaming uploads" section of its own `AGENTS.md`). ❌ Don't go back to `Storage::upload` without a
+callback: the wait (up to ~15 minutes for a 3.6 GB file) would then ignore a cancel. Pinned by
+`a_cancel_while_the_device_stores_the_file_ends_the_wait`.
+
 ## Path → handle resolution heals a miss (`resolve_path_to_handle`)
 
 The path cache holds only what a listing put there, and a path reaches an op by routes that never listed its parent: a

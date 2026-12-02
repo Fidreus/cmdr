@@ -472,6 +472,10 @@ impl MtpConnectionManager {
     /// * `data_stream` - Chunk stream that mtp-rs consumes lazily as the USB
     ///   transfer drains it. Don't pre-collect the source into a `Vec`; the
     ///   point of the stream is to keep the working set bounded for huge files.
+    /// * `on_progress` - The bytes read so far; `Break` cancels. mtp-rs calls it
+    ///   per chunk, and then about once a second with the full count while the
+    ///   device stores the file before answering, which a GPS unit can make
+    ///   take minutes (ERR-K5BBD). So a cancel reaches that wait too.
     pub(crate) async fn upload_from_stream<S>(
         &self,
         device_id: &str,
@@ -479,6 +483,7 @@ impl MtpConnectionManager {
         dest_folder: &str,
         file: UploadedFile<'_>,
         data_stream: S,
+        on_progress: &(dyn Fn(u64) -> std::ops::ControlFlow<()> + Sync),
     ) -> Result<u64, MtpConnectionError>
     where
         S: futures_util::Stream<Item = Result<bytes::Bytes, std::io::Error>> + Unpin + Send,
@@ -533,7 +538,11 @@ impl MtpConnectionManager {
             Some(parent_handle)
         };
 
-        let upload_result = storage.upload(parent_opt, object_info, data_stream).await;
+        let upload_result = storage
+            .upload_with_progress(parent_opt, object_info, data_stream, |p| {
+                on_progress(p.bytes_transferred)
+            })
+            .await;
 
         let new_handle = match upload_result {
             Ok(handle) => handle,
@@ -556,18 +565,26 @@ impl MtpConnectionManager {
                     // lingers (recognizable, nothing we can do with a dead
                     // device) — we log and move on.
                     let dest = &dest_text;
-                    if let Err(delete_err) = storage.delete(partial).await {
-                        log::warn!(
+                    match storage.delete(partial).await {
+                        // The device already dropped it: a GPS unit does when the
+                        // transaction it was waiting to answer is cancelled
+                        // (ERR-K5BBD). Android may have re-keyed it instead; the
+                        // copy's own cleanup deletes the temp by name either way.
+                        Err(delete_err) if is_stale_handle_rejection(&delete_err) => log::debug!(
+                            target: "mtp_upload",
+                            "Partial object already gone or re-keyed after upload error (device={device_id}, dest={})",
+                            LogPrivate::file_path(dest)
+                        ),
+                        Err(delete_err) => log::warn!(
                             target: "mtp_upload",
                             "Failed to delete partial object after upload error (device={device_id}, dest={}): {delete_err}",
                             LogPrivate::file_path(dest)
-                        );
-                    } else {
-                        log::debug!(
+                        ),
+                        Ok(()) => log::debug!(
                             target: "mtp_upload",
                             "Deleted partial object after upload error (device={device_id}, dest={})",
                             LogPrivate::file_path(dest)
-                        );
+                        ),
                     }
                 }
                 // A stale cached parent handle (the device re-keyed its handles

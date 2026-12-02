@@ -66,6 +66,7 @@ async fn upload_failure_deletes_partial_object_on_device() {
                 modified: None,
             },
             stream,
+            &|_| std::ops::ControlFlow::Continue(()),
         )
         .await;
 
@@ -134,6 +135,7 @@ async fn upload_cancel_deletes_partial_and_surfaces_cancelled() {
                 modified: None,
             },
             stream,
+            &|_| std::ops::ControlFlow::Continue(()),
         )
         .await;
 
@@ -153,6 +155,71 @@ async fn upload_cancel_deletes_partial_and_surfaces_cancelled() {
         !entries.iter().any(|e| e.name == filename),
         "partial object {filename} must not linger on the device after a cancelled upload; \
          found entries: {:?}",
+        entries.iter().map(|e| &e.name).collect::<Vec<_>>()
+    );
+
+    device.teardown(test_connection_manager()).await;
+}
+
+/// A cancel while the device is still storing the file after the last byte
+/// (a GPS unit sat on a 3.6 GB file for minutes, ERR-K5BBD) must stop the wait,
+/// not sit it out. mtp-rs asks the progress callback about once a second
+/// during that wait; a `Break` ends it as a cancel, and the partial goes.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_cancel_while_the_device_stores_the_file_ends_the_wait() {
+    let _guard = device_lock().await;
+    let fixture =
+        crate::virtual_device::setup_virtual_mtp_device_answering_uploads_after(std::time::Duration::from_secs(20));
+    let device = crate::testing::connect_fixture(test_connection_manager(), fixture).await;
+
+    let filename = "stored-slowly.img";
+    let payload = bytes::Bytes::from_static(b"all of the file's bytes");
+    let size = payload.len() as u64;
+    let calls_at_the_end = std::sync::atomic::AtomicU32::new(0);
+    // The first call at the full count comes with the last chunk; the next one
+    // is mtp-rs asking from inside the wait for the device's answer.
+    let cancel_once_waiting = |bytes_read: u64| {
+        if bytes_read == size && calls_at_the_end.fetch_add(1, std::sync::atomic::Ordering::Relaxed) >= 1 {
+            std::ops::ControlFlow::Break(())
+        } else {
+            std::ops::ControlFlow::Continue(())
+        }
+    };
+
+    let started = std::time::Instant::now();
+    let result = test_connection_manager()
+        .upload_from_stream(
+            &device.id,
+            device.storage_id,
+            "Documents",
+            UploadedFile {
+                name: filename,
+                size,
+                // Dated, so the upload is held open (one `SendObject`), the
+                // shape a device without windowed uploads always gets.
+                modified: Some(std::time::UNIX_EPOCH + std::time::Duration::from_secs(1_560_000_000)),
+            },
+            Box::pin(OneShotStream { chunk: Some(payload) }),
+            &cancel_once_waiting,
+        )
+        .await;
+
+    assert!(
+        matches!(result, Err(MtpConnectionError::Cancelled { .. })),
+        "a cancel during the wait must surface as Cancelled, got: {result:?}"
+    );
+    let waited = started.elapsed();
+    assert!(
+        waited < std::time::Duration::from_secs(5),
+        "the cancel sat out the device's wait: {waited:?}"
+    );
+    let entries = test_connection_manager()
+        .list_directory(&device.id, device.storage_id, "/Documents")
+        .await
+        .expect("the device answers after the cancel");
+    assert!(
+        !entries.iter().any(|e| e.name == filename),
+        "the cancelled upload's object must not linger: {:?}",
         entries.iter().map(|e| &e.name).collect::<Vec<_>>()
     );
 
@@ -215,6 +282,7 @@ async fn upload_into_stale_parent_handle_heals_and_retry_succeeds() {
             Box::pin(OneShotStream {
                 chunk: Some(payload.clone()),
             }),
+            &|_| std::ops::ControlFlow::Continue(()),
         )
         .await;
     assert!(
@@ -235,6 +303,7 @@ async fn upload_into_stale_parent_handle_heals_and_retry_succeeds() {
                 modified: None,
             },
             Box::pin(OneShotStream { chunk: Some(payload) }),
+            &|_| std::ops::ControlFlow::Continue(()),
         )
         .await;
     assert!(
