@@ -155,10 +155,10 @@
 </script>
 
 <div class="media-editor">
-    <p class="field-name">{tString(MEDIA_FIELD_LABELS[value.field])}</p>
+    <p class="type-small-heading">{tString(MEDIA_FIELD_LABELS[value.field])}</p>
     <!-- The format box first: the editor's first stop, where ArrowUp leaves for the mask. -->
     <label class="format">
-        <span class="label">{formatLabel}</span>
+        <span class="label type-caption">{formatLabel}</span>
         <TextInput
             value={draft ?? formatText}
             mono
@@ -170,7 +170,7 @@
             onkeydown={(e: KeyboardEvent) => { onKeydown(e, true) }}
         />
     </label>
-    <p class="hint" id={hintId}>{formatHint}</p>
+    <p class="hint type-caption" id={hintId}>{formatHint}</p>
     {#if kind === 'date'}
         <ToggleGroup
             semantics="toggles"
@@ -186,14 +186,14 @@
         </span>
     {/if}
     {#if usageLine || readingLine}
-        <p class="usage" aria-live="polite">
+        <p class="usage type-caption" aria-live="polite">
             {#if usageLine}<span>{usageLine}</span>{/if}
             {#if readingLine}<span>{readingLine}</span>{/if}
         </p>
     {/if}
     {#if answer && answer.samples.samples.length > 0}
         <div class="samples">
-            <span class="label">{tString('multiRename.rangeEditor.onYourFiles')}</span>
+            <span class="label type-caption">{tString('multiRename.rangeEditor.onYourFiles')}</span>
             <ul>
                 {#each answer.samples.samples as sample (sample.row)}
                     <li aria-current={sample.row === answer.cursor ? 'true' : undefined}>
@@ -221,21 +221,10 @@
         margin: 0;
     }
 
-    .field-name {
-        font-weight: 600;
-    }
-
     .format {
         display: flex;
         flex-direction: column;
         gap: var(--spacing-xxs);
-    }
-
-    .label,
-    .hint,
-    .usage {
-        color: var(--color-text-secondary);
-        font-size: var(--font-size-sm);
     }
 
     .usage {

@@ -259,9 +259,9 @@
                 />
             </label>
             {#if clash !== undefined && confirmedClash === clash.id}
-                <p class="note" role="alert">{tString('multiRename.presets.clash', { preset: clash.name })}</p>
+                <p class="note type-caption" role="alert">{tString('multiRename.presets.clash', { preset: clash.name })}</p>
             {:else if saveRefusal?.type === 'listFull'}
-                <p class="note" role="alert">{tString('multiRename.presets.listFull', { max: saveRefusal.max })}</p>
+                <p class="note type-caption" role="alert">{tString('multiRename.presets.listFull', { max: saveRefusal.max })}</p>
             {/if}
             <div class="actions">
                 <Button variant="primary" size="mini" disabled={name.trim() === ''} onclick={() => { void submitName() }}>
@@ -315,8 +315,6 @@
 
     .note {
         margin: 0;
-        font-size: var(--font-size-sm);
-        color: var(--color-text-secondary);
     }
 
     .actions {

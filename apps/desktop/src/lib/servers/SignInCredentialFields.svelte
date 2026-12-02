@@ -107,7 +107,7 @@
          editable branch keeps the real `<label>`, and the read-only one pairs an
          `aria-labelledby` with a plain heading. -->
     {#if usernameIsEditable}
-        <label for="sign-in-username" class="field-label">{tString('servers.sheet.username')}</label>
+        <label for="sign-in-username" class="field-label type-section-label">{tString('servers.sheet.username')}</label>
         <TextInput
             id="sign-in-username"
             value={username}
@@ -123,13 +123,13 @@
     {:else}
         <!-- Read-only because the volume id IS this account: a changed username
              would name a different server, and the backend refuses one. -->
-        <p id="sign-in-username-label" class="field-label">{accountFieldLabel}</p>
+        <p id="sign-in-username-label" class="field-label type-section-label">{accountFieldLabel}</p>
         <p id="sign-in-username" class="account-header" aria-labelledby="sign-in-username-label">{accountLabel}</p>
     {/if}
 </div>
 
 <div class="field">
-    <label for="sign-in-secret" class="field-label">{secretLabel}</label>
+    <label for="sign-in-secret" class="field-label type-section-label">{secretLabel}</label>
     <TextInput
         id="sign-in-secret"
         bind:inputElement={secretInput}
@@ -144,7 +144,7 @@
         autocomplete={secretAutocomplete}
     />
     {#if secretRefusal}
-        <p id="sign-in-secret-refusal" class="field-refusal" role="alert">{secretRefusal}</p>
+        <p id="sign-in-secret-refusal" class="field-refusal type-caption" role="alert">{secretRefusal}</p>
     {/if}
 </div>
 
@@ -168,9 +168,6 @@
     .field-label {
         display: block;
         margin-bottom: var(--spacing-xs);
-        font-size: var(--font-size-sm);
-        font-weight: 500;
-        color: var(--color-text-secondary);
     }
 
     .account-header {
@@ -180,7 +177,6 @@
 
     .field-refusal {
         margin: var(--spacing-xs) 0 0;
-        font-size: var(--font-size-sm);
         color: var(--color-error-text);
     }
 </style>

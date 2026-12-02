@@ -983,11 +983,11 @@
         {#if step === 'trust' && trustPrompt}
             <HostKeyStep trust={trustPrompt} onTrust={() => void trustServer()} {busy} />
         {:else if step === 'revoked'}
-            <p class="form-refusal" role="alert">{refusalText}</p>
+            <p class="form-refusal type-caption" role="alert">{refusalText}</p>
         {:else if request.mode === 'sign-in' && shape}
             <p class="endpoint-header">{request.endpoint.address}</p>
             {#if signInCleartextWarning}
-                <p class="cleartext-warning" role="status">{tString('servers.sheet.webdavCleartext')}</p>
+                <p class="cleartext-warning type-caption" role="status">{tString('servers.sheet.webdavCleartext')}</p>
             {/if}
             <SignInCredentialFields
                 {shape}
@@ -1006,7 +1006,7 @@
             <!-- ❗ Sign-in mode renders no address or folder field, so every refusal that
                  isn't about the password reads here rather than vanishing. -->
             {#if refusalWhere !== 'secret' && refusalText}
-                <p class="form-refusal" role="alert">{refusalText}</p>
+                <p class="form-refusal type-caption" role="alert">{refusalText}</p>
             {/if}
         {:else}
             <ServerFormFields
@@ -1079,7 +1079,7 @@
                 }}
             />
             {#if refusalWhere === 'form' && refusalText}
-                <p class="form-refusal" role="alert">{refusalText}</p>
+                <p class="form-refusal type-caption" role="alert">{refusalText}</p>
             {/if}
         {/if}
     </div>
@@ -1133,13 +1133,11 @@
     /* `ServerFormFields`' `.field-warning` look, between the address and the fields. */
     .cleartext-warning {
         margin: calc(-1 * var(--spacing-md)) 0 var(--spacing-lg);
-        font-size: var(--font-size-sm);
         color: var(--color-warning-text);
     }
 
     .form-refusal {
         margin: var(--spacing-md) 0 0;
-        font-size: var(--font-size-sm);
         color: var(--color-error-text);
     }
 

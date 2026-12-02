@@ -114,7 +114,7 @@
     }
 
     .name {
-        font-weight: 600;
+        font-weight: var(--font-weight-semibold); /* allowed-typography: tooltip content, not a text surface: emphasis inside tip text that takes its size and colour from the tooltip */
     }
 
     .setup {
@@ -151,7 +151,7 @@
     }
 
     .example .marked {
-        color: var(--color-text-primary);
-        font-weight: 600;
+        color: var(--color-text-primary); /* allowed-typography: tooltip content, not a text surface: emphasis inside tip text that takes its size and colour from the tooltip */
+        font-weight: var(--font-weight-semibold); /* allowed-typography: tooltip content, not a text surface: emphasis inside tip text that takes its size and colour from the tooltip */
     }
 </style>

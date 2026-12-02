@@ -272,7 +272,7 @@
     />
 {:else}
 <div class="field">
-    <label for="server-address" class="field-label">{tString('servers.sheet.address')}</label>
+    <label for="server-address" class="field-label type-section-label">{tString('servers.sheet.address')}</label>
     <TextInput
         id="server-address"
         bind:inputElement={addressInput}
@@ -289,9 +289,9 @@
         spellcheck={false}
     />
     {#if addressRefusal}
-        <p id="server-address-refusal" class="field-refusal" role="alert">{addressRefusal}</p>
+        <p id="server-address-refusal" class="field-refusal type-caption" role="alert">{addressRefusal}</p>
         {#if addressRefusalHint}
-            <p id="server-address-hint" class="field-help">{addressRefusalHint}</p>
+            <p id="server-address-hint" class="field-help type-hint">{addressRefusalHint}</p>
         {/if}
         {#if onTryNextcloudAddress}
             <div class="remedy-row">
@@ -305,7 +305,7 @@
                 <Button size="mini" onclick={onAddAnyway} {disabled} aria-describedby="server-add-anyway-help">
                     {tString('servers.sheet.addAnyway')}
                 </Button>
-                <p id="server-add-anyway-help" class="field-help">{tString('servers.sheet.addAnywayHelp')}</p>
+                <p id="server-add-anyway-help" class="field-help type-hint">{tString('servers.sheet.addAnywayHelp')}</p>
             </div>
         {/if}
         {#if onEjectAndSave}
@@ -328,15 +328,15 @@
                         {tString('servers.sheet.ejectAndSave')}
                     {/if}
                 </Button>
-                <p id="server-eject-and-save-help" class="field-help">{tString('servers.sheet.ejectAndSaveHelp')}</p>
+                <p id="server-eject-and-save-help" class="field-help type-hint">{tString('servers.sheet.ejectAndSaveHelp')}</p>
             </div>
         {/if}
     {:else if addressWarning}
         <!-- `status`, ❌ not `alert`: it arrives while someone is typing, and it
              asks for a look, not an interruption. -->
-        <p id="server-address-warning" class="field-warning" role="status">{addressWarning}</p>
+        <p id="server-address-warning" class="field-warning type-caption" role="status">{addressWarning}</p>
     {:else if addressEditable && form.protocol !== 's3'}
-        <p id="server-address-help" class="field-help">{addressHelp ?? tString(ADDRESS_HELP_KEY[form.protocol])}</p>
+        <p id="server-address-help" class="field-help type-hint">{addressHelp ?? tString(ADDRESS_HELP_KEY[form.protocol])}</p>
     {/if}
     <!-- ❗ No "paste whatever you have" line under a field nobody can type in. In edit
          mode SFTP's and WebDAV's address says what typing a new one does (`addressHelp`),
@@ -349,7 +349,7 @@
      has none of its own: the account carries it, and a bucket reads as itself. -->
 {#if s3EditScope !== 'place'}
     <div class="field">
-        <label for="server-name" class="field-label">{tString('servers.sheet.name')}</label>
+        <label for="server-name" class="field-label type-section-label">{tString('servers.sheet.name')}</label>
         <TextInput
             id="server-name"
             value={form.displayName}
@@ -368,7 +368,7 @@
          answering as guest), not the server's identity. No password here: the
          share listing or the mount asks when one is needed. -->
     <div class="field">
-        <label for="server-username" class="field-label">{tString('servers.sheet.username')}</label>
+        <label for="server-username" class="field-label type-section-label">{tString('servers.sheet.username')}</label>
         <TextInput
             id="server-username"
             value={form.username}
@@ -382,7 +382,7 @@
             autocapitalize="off"
             spellcheck={false}
         />
-        <p id="server-smb-username-help" class="field-help">{tString('servers.sheet.smbUsernameHelp')}</p>
+        <p id="server-smb-username-help" class="field-help type-hint">{tString('servers.sheet.smbUsernameHelp')}</p>
     </div>
 {/if}
 
@@ -405,7 +405,7 @@
     <!-- S3's account is its access key ID, and its secret the secret access key: the same two
          fields, so the identity lock and the secret plumbing are the ones every account uses. -->
     <div class="field">
-        <label for="server-username" class="field-label"
+        <label for="server-username" class="field-label type-section-label"
             >{isS3 ? tString('servers.sheet.accessKeyId') : tString('servers.sheet.username')}</label
         >
         <TextInput
@@ -424,12 +424,12 @@
             spellcheck={false}
         />
         {#if identityHint}
-            <p id="server-identity-hint" class="field-help">{identityHint}</p>
+            <p id="server-identity-hint" class="field-help type-hint">{identityHint}</p>
         {/if}
     </div>
 
     <div class="field">
-        <label for="server-secret" class="field-label"
+        <label for="server-secret" class="field-label type-section-label"
             >{isS3 ? tString('servers.sheet.secretAccessKey') : tString('servers.sheet.password')}</label
         >
         <TextInput
@@ -447,7 +447,7 @@
             autocomplete={isS3 ? 'off' : 'current-password'}
         />
         {#if secretRefusal}
-            <p id="server-secret-refusal" class="field-refusal" role="alert">{secretRefusal}</p>
+            <p id="server-secret-refusal" class="field-refusal type-caption" role="alert">{secretRefusal}</p>
         {/if}
     </div>
 
@@ -464,7 +464,7 @@
     </div>
 
     {#if storedSecretWarning}
-        <p class="stored-secret-warning" role="status">{storedSecretWarning}</p>
+        <p class="stored-secret-warning type-caption" role="status">{storedSecretWarning}</p>
     {/if}
 {/if}
 
@@ -479,7 +479,7 @@
             {#if !isS3}
             {#if !isNfs}
             <div class="field">
-                <label for="server-remote-root" class="field-label">{tString('servers.sheet.rootFolder')}</label>
+                <label for="server-remote-root" class="field-label type-section-label">{tString('servers.sheet.rootFolder')}</label>
                 <TextInput
                     id="server-remote-root"
                     bind:inputElement={rootInput}
@@ -495,15 +495,15 @@
                     spellcheck={false}
                 />
                 {#if rootRefusal}
-                    <p id="server-remote-root-refusal" class="field-refusal" role="alert">{rootRefusal}</p>
+                    <p id="server-remote-root-refusal" class="field-refusal type-caption" role="alert">{rootRefusal}</p>
                 {:else}
-                    <p id="server-remote-root-help" class="field-help">{tString('servers.sheet.rootFolderHelp')}</p>
+                    <p id="server-remote-root-help" class="field-help type-hint">{tString('servers.sheet.rootFolderHelp')}</p>
                 {/if}
             </div>
             {/if}
 
             <div class="field">
-                <label for="server-start-folder" class="field-label">{tString('servers.sheet.startFolder')}</label>
+                <label for="server-start-folder" class="field-label type-section-label">{tString('servers.sheet.startFolder')}</label>
                 <TextInput
                     id="server-start-folder"
                     bind:inputElement={startFolderInput}
@@ -520,9 +520,9 @@
                     spellcheck={false}
                 />
                 {#if startFolderRefusal}
-                    <p id="server-start-folder-refusal" class="field-refusal" role="alert">{startFolderRefusal}</p>
+                    <p id="server-start-folder-refusal" class="field-refusal type-caption" role="alert">{startFolderRefusal}</p>
                 {:else}
-                    <p id="server-start-folder-help" class="field-help">
+                    <p id="server-start-folder-help" class="field-help type-hint">
                         {isNfs ? tString('servers.sheet.nfsStartFolderHelp') : tString('servers.sheet.startFolderHelp')}
                     </p>
                 {/if}
@@ -531,7 +531,7 @@
 
             {#if isSftp}
                 <div class="field">
-                    <label for="server-key-file" class="field-label">{tString('servers.sheet.keyFile')}</label>
+                    <label for="server-key-file" class="field-label type-section-label">{tString('servers.sheet.keyFile')}</label>
                     <div class="path-row">
                         <TextInput
                             id="server-key-file"
@@ -591,26 +591,19 @@
     .field-label {
         display: block;
         margin-bottom: var(--spacing-xs);
-        font-size: var(--font-size-sm);
-        font-weight: 500;
-        color: var(--color-text-secondary);
     }
 
     .field-help {
         margin: var(--spacing-xs) 0 0;
-        font-size: var(--font-size-sm);
-        color: var(--color-text-tertiary);
     }
 
     .field-refusal {
         margin: var(--spacing-xs) 0 0;
-        font-size: var(--font-size-sm);
         color: var(--color-error-text);
     }
 
     .field-warning {
         margin: var(--spacing-xs) 0 0;
-        font-size: var(--font-size-sm);
         color: var(--color-warning-text);
     }
 
@@ -630,8 +623,6 @@
         background-color: color-mix(in srgb, var(--color-warning) 15%, transparent);
         border: 1px solid var(--color-warning);
         border-radius: var(--radius-md);
-        font-size: var(--font-size-sm);
-        color: var(--color-text-secondary);
     }
 
     /* No `cursor: pointer`: Cmdr sets `cursor: default` globally for native feel,

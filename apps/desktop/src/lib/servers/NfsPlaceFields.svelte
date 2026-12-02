@@ -172,7 +172,7 @@
 </script>
 
 <div class="field">
-    <span id="server-nfs-export-label" class="field-label">{tString('servers.sheet.nfsExport')}</span>
+    <span id="server-nfs-export-label" class="field-label type-section-label">{tString('servers.sheet.nfsExport')}</span>
     <div class="export-box" class:invalid={exportRefusal !== undefined} bind:this={exportBox}>
         <Combobox
             items={exportItems}
@@ -189,7 +189,7 @@
     </div>
     {#if exportLine.text !== ''}
         {#if exportLine.tone === 'refusal'}
-            <p id="server-nfs-export-refusal" class="field-refusal" role="alert">{exportLine.text}</p>
+            <p id="server-nfs-export-refusal" class="field-refusal type-caption" role="alert">{exportLine.text}</p>
         {:else}
             <!-- `status`: it arrives on its own once the server answers, and asks for a look. -->
             <p
@@ -205,7 +205,7 @@
 
 <div class="identity-row">
     <div class="field">
-        <label for="server-nfs-uid" class="field-label">{tString('servers.sheet.nfsUid')}</label>
+        <label for="server-nfs-uid" class="field-label type-section-label">{tString('servers.sheet.nfsUid')}</label>
         <TextInput
             id="server-nfs-uid"
             value={fields.uid}
@@ -221,7 +221,7 @@
         />
     </div>
     <div class="field">
-        <label for="server-nfs-gid" class="field-label">{tString('servers.sheet.nfsGid')}</label>
+        <label for="server-nfs-gid" class="field-label type-section-label">{tString('servers.sheet.nfsGid')}</label>
         <TextInput
             id="server-nfs-gid"
             value={fields.gid}
@@ -237,7 +237,7 @@
     </div>
 </div>
 <div class="field other-gids">
-    <label for="server-nfs-other-gids" class="field-label">{tString('servers.sheet.nfsOtherGids')}</label>
+    <label for="server-nfs-other-gids" class="field-label type-section-label">{tString('servers.sheet.nfsOtherGids')}</label>
     <TextInput
         id="server-nfs-other-gids"
         value={fields.otherGids}
@@ -253,13 +253,13 @@
     />
     {#if otherGidsProblem !== undefined}
         <!-- `status`: it changes as the person types, and asks for a look. -->
-        <p id="server-nfs-other-gids-problem" class="field-refusal" role="status">{otherGidsProblem}</p>
+        <p id="server-nfs-other-gids-problem" class="field-refusal type-caption" role="status">{otherGidsProblem}</p>
     {/if}
 </div>
-<p id="server-nfs-identity-help" class="field-help identity-help">{identityLine}</p>
+<p id="server-nfs-identity-help" class="field-help type-hint identity-help">{identityLine}</p>
 {#if nfsIdentityWarns(fields)}
     <!-- A warning, ❌ never a block: on a `no_root_squash` export, 0 is exactly what's meant. -->
-    <p class="field-warning identity-help" role="status">{tString('servers.sheet.nfsUidZeroWarning')}</p>
+    <p class="field-warning type-caption identity-help" role="status">{tString('servers.sheet.nfsUidZeroWarning')}</p>
 {/if}
 
 <style>
@@ -270,20 +270,12 @@
     .field-label {
         display: block;
         margin-bottom: var(--spacing-xs);
-        font-size: var(--font-size-sm);
-        font-weight: 500;
-        color: var(--color-text-secondary);
     }
 
     .field-help,
     .field-refusal,
     .field-warning {
         margin: var(--spacing-xs) 0 0;
-        font-size: var(--font-size-sm);
-    }
-
-    .field-help {
-        color: var(--color-text-tertiary);
     }
 
     .field-refusal {

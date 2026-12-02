@@ -177,9 +177,9 @@
 
     .heading {
         padding: 0 var(--spacing-sm) var(--spacing-xxs);
-        color: var(--color-text-secondary);
-        font-size: var(--font-size-sm);
-        font-weight: 600;
+        color: var(--color-text-secondary); /* allowed-typography: group heading: sm secondary semibold, between section label (medium) and small heading (primary) */
+        font-size: var(--font-size-sm); /* allowed-typography: group heading: sm secondary semibold, between section label (medium) and small heading (primary) */
+        font-weight: var(--font-weight-semibold); /* allowed-typography: group heading: sm secondary semibold, between section label (medium) and small heading (primary) */
     }
 
     /* Name, value, and the ✓: three columns, so the values line up down the list. */
