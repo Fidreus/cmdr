@@ -34,6 +34,8 @@ launch boundary and the llama-server fetch.
   `capture-countdown.ts`: pre-capture countdown (DETAILS § "The pre-capture countdown"). `screenshot-store.ts`,
   `-ocr.ts`, `-text-match.ts`, `-placement.ts`: translator PNG store + OCR check
 - **`e2e-linux.sh`** + `e2e-linux-fixtures.sh`: Linux Docker E2E
+- **`style-dump-compare.ts`** / **`style-dump-codemod.ts`** (+ `-lib.ts`): diff two style dumps, report 16px text,
+  delete proven-redundant type declarations (`test/e2e-playwright/DETAILS.md` § "The style dump")
 
 Wrapper architecture, decisions, instance-isolation reference: `DETAILS.md`, `docs/tooling/instance-isolation.md`.
 

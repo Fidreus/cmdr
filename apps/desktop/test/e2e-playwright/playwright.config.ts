@@ -30,7 +30,10 @@ const marketingShotsSpecMatch = /marketing-shots\.spec\.ts$/
 // The marketing clips (`pnpm marketing:clips`): same shape, a recorder driver on its own
 // staged demo tree, macOS only.
 const marketingClipsSpecMatch = /marketing-clips\.spec\.ts$/
-const captureSpecMatches = [i18nCaptureSpecMatch, marketingShotsSpecMatch, marketingClipsSpecMatch]
+// The style dump (#1665): a measuring sweep over every stageable surface, run by hand with
+// `CMDR_E2E_SHARD_KIND=style-dump` (DETAILS.md § "The style dump"), never in a lane.
+const styleDumpSpecMatch = /style-dump\.spec\.ts$/
+const captureSpecMatches = [i18nCaptureSpecMatch, marketingShotsSpecMatch, marketingClipsSpecMatch, styleDumpSpecMatch]
 const testMatch =
   shardKind === 'mtp'
     ? mtpSpecMatch
@@ -40,9 +43,14 @@ const testMatch =
         ? marketingShotsSpecMatch
         : shardKind === 'marketing-clips'
           ? marketingClipsSpecMatch
-          : '*.spec.ts'
+          : shardKind === 'style-dump'
+            ? styleDumpSpecMatch
+            : '*.spec.ts'
 const testIgnore =
-  shardKind === 'i18n-capture' || shardKind === 'marketing-shots' || shardKind === 'marketing-clips'
+  shardKind === 'i18n-capture' ||
+  shardKind === 'marketing-shots' ||
+  shardKind === 'marketing-clips' ||
+  shardKind === 'style-dump'
     ? undefined
     : shardKind === 'non-mtp'
       ? [mtpSpecMatch, ...captureSpecMatches]

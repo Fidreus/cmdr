@@ -296,12 +296,13 @@ Only the layout facts that none of those carry live here:
   non-MTP spec that way needlessly serializes it). `i18n-capture.spec.ts` is excluded from every normal lane (`all` /
   `mtp` / `non-mtp`) and runs only under its own `i18n-capture` shard kind via `pnpm i18n:shots`: it's a screenshot
   driver, not a pass/fail suite. Its staging still runs in the lanes, with no camera (§ "The i18n capture's staging in
-  the lane"). `marketing-shots.spec.ts` is the same shape (`marketing-shots` kind, `pnpm marketing:shots`) with two
-  extra reasons for its own lane: it is macOS-only, so it must stay out of `all` (what the Linux Docker lane runs), and
-  it is the only spec that runs with NO fixture tree, photographing the developer's real folders. Both halves of that
-  protection matter: the orchestrator leaves `CMDR_E2E_START_PATH` unset, AND `global-setup.ts` returns early for the
-  shard, because otherwise it would create a tree and SET the variable, arming the guard that deletes anything not in
-  the manifest. It also runs on `captureTest` (`fixtures.ts`), the bare `test` with no auto fixture: the leak guard's
+  the lane"). `style-dump.spec.ts` is the same (`style-dump` kind, by hand, § "The style dump").
+  `marketing-shots.spec.ts` is the same shape (`marketing-shots` kind, `pnpm marketing:shots`) with two extra reasons
+  for its own lane: it is macOS-only, so it must stay out of `all` (what the Linux Docker lane runs), and it is the only
+  spec that runs with NO fixture tree, photographing the developer's real folders. Both halves of that protection
+  matter: the orchestrator leaves `CMDR_E2E_START_PATH` unset, AND `global-setup.ts` returns early for the shard,
+  because otherwise it would create a tree and SET the variable, arming the guard that deletes anything not in the
+  manifest. It also runs on `captureTest` (`fixtures.ts`), the bare `test` with no auto fixture: the leak guard's
   fixture diff is meaningless with no fixtures, and its overlay check is wrong for a master that is deliberately a
   picture of an open dialog.
 - **Splitting a spec buys readability, never parallelism, and each half has to state its own preconditions.**
@@ -495,6 +496,112 @@ the capture walks, one test per step.
   out a 3 s poll), and `queue-failed` drains the throttled copies before starting its doomed ones. ❌ Don't regroup
   steps to shorten the list; split one that grows past the budget. The spec costs about 25 s for 45 tests (two runs,
   2026-10-31).
+
+## The style dump
+
+A measuring sweep for the typography model (#1665): what every visible piece of text computes to, on every surface we
+can stage, and which `font-size` / `font-weight` / `color` declarations change nothing anywhere. Not a pass/fail suite:
+`style-dump.spec.ts` runs only under its own `style-dump` shard kind, by hand, like `i18n-capture.spec.ts`.
+
+Pieces:
+
+- **`style-dump.spec.ts`**: the walker. Every `MAIN_PASS_STEPS` step in stage-only mode (the staging spec's surfaces),
+  measured through `setStagedSurfaceObserver` (`i18n-capture-helpers.ts`), which every stage-only engine calls from
+  `recordStagedSurface` with the surface still up; then every ready `DIALOG_GALLERY_ENTRIES` state (all states, not only
+  the first) through `dialog-gallery-helpers.ts`. A surface is measured in the window it shows in (`main`, `settings`, a
+  viewer, `shortcuts`, `queue`).
+- **`style-dump-probe.ts`**: the in-page code (`styleDumpRuntime`, serialized with `toString`, so self-contained).
+- **`style-dump-source.ts`**: from the live page back to source (component hashes, declaration offsets, selector
+  matching). **`style-dump-redundancy.ts`**: the cross-surface verdict and the hold-back rules.
+- **`../../scripts/style-dump-compare.ts`** (diff and 16px report) and **`../../scripts/style-dump-codemod.ts`** (the
+  deletion), over `../../scripts/style-dump-lib.ts`.
+
+Run (macOS): build once with `pnpm test:e2e:playwright:build`, hand-launch the app as in § "Running on macOS", with the
+lane's app env (`scripts/check/checks/e2e-playwright-app.go`: `CMDR_MOCK_FDA=granted`, `CMDR_SECRET_STORE=file`,
+`CMDR_E2E_ASK_CMDR_FAKE=1`, `CMDR_E2E_SKIP_VIRTUAL_MTP_SETUP=1`, the locale and scrollbar args, a data dir pinned with
+`pinUiLanguage`), a unique `CMDR_DATA_DIR`, MCP port, and `CMDR_PLAYWRIGHT_SOCKET`. Then, from `apps/desktop`:
+
+```bash
+CMDR_E2E_SHARD_KIND=style-dump CMDR_E2E_START_PATH=<fixtures> CMDR_MCP_PORT=<port> \
+  CMDR_PLAYWRIGHT_SOCKET=<socket> CMDR_DATA_DIR=<data> CMDR_MANAGED_PREFS_FILE=<data>/managed-prefs.plist \
+  CMDR_E2E_SKIP_MTP_FIXTURES=1 CMDR_E2E_ASK_CMDR_FAKE=1 \
+  CMDR_STYLE_DUMP_OUT=<dir>/dump.jsonl CMDR_STYLE_DUMP_REDUNDANCY=<dir>/redundancy.json \
+  npx playwright test --config test/e2e-playwright/playwright.config.ts --project=tauri --retries=0 \
+  ; kill "$(cat <pid file>)"
+node scripts/style-dump-compare.ts --defaults <dir>/dump.jsonl     # non-title text at 16px
+node scripts/style-dump-compare.ts <old>.jsonl <new>.jsonl          # the diff, by component file
+node scripts/style-dump-codemod.ts <dir>/redundancy.json --dry-run  # then without --dry-run
+```
+
+`--retries=0` matters: a retried step re-measures its surfaces and appends duplicate rows. Leave out
+`CMDR_STYLE_DUMP_REDUNDANCY` for a dump-only run (about a minute); the redundancy pass adds a few minutes. One app
+launch per sweep: steps assume the fresh state the capture assumes (the Ask Cmdr off gate shows only once).
+
+The dump (JSONL, one row per visible text element per surface):
+
+- **Text element**: a VISIBLE element with its own non-whitespace text node. Visible = `checkVisibility` (opacity and
+  `visibility` on), a text box bigger than 1×1, and no 1×1 overflow-clipped box on it or above (`.sr-only`).
+- **Key**: `surface@window` plus a tag path from `<body>` with `:nth-of-type` and any `data-*id` attribute, plus the
+  text. The compare matches on that, so a DOM change shows as an unmatched pair rather than a style diff.
+- **Component**: the element's own `svelte-<hash>` class, else the nearest ancestor's (`svelteHashVia`). With no
+  `cssHash` option, Svelte hashes the FILENAME relative to the Vite root, not the CSS (verified on svelte 5.58,
+  `validate-options.js` default plus a production bundle, 2026-12-02), so `svelteHashFor` compiles a one-rule component
+  under each path and reads the class back: a change to Svelte's default shows up as "svelte hashes with no component"
+  at the end of the run rather than as wrong files.
+- **Computed** `font-size`, `font-weight`, `color`, `line-height`, read with transitions and animations stopped, plus
+  `isTitle` and `authorFontSize` (whether any author rule or inline style sizes it or an ancestor below `<html>`).
+- **A title** is text inside `h1`–`h6`, `[role="heading"]`, `legend`, or `.dialog-title-bar`, or inside the element a
+  `dialog` / `[role="dialog"]` / `[role="alertdialog"]` / `[role="region"]` / `section` / `article` names with
+  `aria-labelledby`. Field labels are deliberately not titles: a 16px "Format" label is the bug this hunts.
+
+The redundancy pass (per surface, per window, in the page):
+
+- Every style rule declaring one of the three properties is grouped by media path + selector + property + value, so
+  copies of one component's CSS in two Vite chunks are removed together (removing one copy while the other applies reads
+  as "no change").
+- **Matched** = a selector matches a recorded text element or an ancestor of one. A declaration is tested on a surface
+  only when one of its selectors matched there.
+- **Removals are cumulative**, each judged against the untouched page: two rules giving one element the same value can't
+  both pass. Each is judged at the page's text size and again at `--font-scale: 1.25`, since at scale 1
+  `calc(16px * var(--font-scale))` equals the browser default. The judged values are the property on every element the
+  rule matches plus on all recorded text: an element whose own value holds can't move anything that inherits from it.
+- **Gotcha**: the app's CSP silently drops a new inline `<style>` element, so motion is stopped by `insertRule` into an
+  existing sheet. A first draft appended a `<style>` and every `transition: color` masked its own removal.
+- The CSSOM restores by putting back only the removed longhands; any drift is listed in `restoreFailures`.
+
+The verdict (`style-dump-redundancy.ts`): REDUNDANT when every selector in the rule's list matched on some surface, it
+was tested, and no surface saw a change. A source declaration is listed only when every live declaration mapping to it
+is redundant, and it is held back (`heldBack`, kept) when its rule also has a non-`inherit` `font` shorthand (the live
+test removed the merged longhand, the source deletion wouldn't), or when it's the base of a state variant in the same
+file (`.tab` beside `.tab.active` or `.pane.is-focused .tab`): the plain state may not have been on screen. Live
+declarations that pass but don't map to one source declaration go to `unmapped`, not to the codemod.
+
+Mapping to source: Svelte's own CSS parser reads every `<style>` block and `src/**/*.css`; both sides' selectors go
+through `canonicalSelector` (no `.svelte-<hash>` / `:where(.svelte-<hash>)`, `:global(...)` unwrapped, css-tree's
+generator); media must match; a minifier `:is(a, b)` fold maps when every inner selector lands on the same declaration.
+Against the 2026-12-02 production CSS, 2,386 of 2,386 type declarations mapped.
+
+Limits:
+
+- **States the sweep never stages aren't seen**: hover, focus, pressed, disabled, a selected row, an inactive tab, error
+  and empty variants the capture doesn't stage. "Redundant" means "on every surface we looked at". The state variant
+  hold-back covers the common pattern, not all of them; the safety net is the issue's own step 6 (codemod, rebuild,
+  re-dump, compare).
+- **One colour scheme per sweep.** A value that equals the inherited one only in dark mode passes. Run a second sweep in
+  the other scheme with `CMDR_STYLE_DUMP_REDUNDANCY_PRIOR=<first redundancy.json>`: the ledger folds the first run in,
+  so the second report covers both. `-NSRequiresAquaSystemAppearance YES` among the launch args forces light on a dark
+  Mac for that process alone (verified on macOS 27, text colours flip, 2026-12-02); `-AppleInterfaceStyle Light` does
+  NOT. Forcing dark on a light Mac has no such per-process switch that we've verified.
+- **Settings-driven styles look like their default.** `.size-bytes` / `.age-fresh` colour only with
+  `appearance.sizeColors` / `dateColors` on, so with the defaults they pass as redundant. Read the list before running
+  the codemod.
+- Outputs go anywhere `CMDR_STYLE_DUMP_OUT` points; `style-dump-results/` here is gitignored for them (a full dump is
+  ~60 MB).
+- **Cumulative removal is order-dependent across surfaces** (ids sorted, so deterministic): a removal accepted on one
+  surface alongside one disproven later is a rare composition gap the re-dump catches.
+- Pseudo-element selectors and unlowered nested rules are untestable (kept); the `mtp-browse` step needs the virtual MTP
+  device (`CMDR_STYLE_DUMP_ALL_STEPS=1` with an app launched with `CMDR_VIRTUAL_MTP`); gallery rows opened by a real
+  operation are skipped like in `dialog-inset.spec.ts`; the license and FDA mock passes need their own launches.
 
 ## Real SFTP and WebDAV servers
 

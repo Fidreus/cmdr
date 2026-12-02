@@ -50,6 +50,8 @@ coverage/
 # ...but not Rust source dirs that happen to be named `coverage` (the `media_index::coverage` module).
 !crates/**/src/**/coverage/
 .vitest-localstorage*
+# Style-dump sweeps (`apps/desktop/test/e2e-playwright/style-dump.spec.ts`): tens of MB of JSONL per run.
+apps/desktop/test/e2e-playwright/style-dump-results/
 
 # Rust build artifacts
 target/
