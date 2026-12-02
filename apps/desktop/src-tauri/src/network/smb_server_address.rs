@@ -126,7 +126,22 @@ pub(crate) enum ServerAddress {
 /// The last kind is the only one that can come back
 /// [`UndiscoveredService`](ServerAddress::UndiscoveredService), and only until
 /// discovery finds it.
+///
+/// A bare single-label name (`DS718`, how a NAS is often mounted by its NetBIOS name)
+/// dials what discovery found for it, when it found it: `getaddrinfo` can't resolve
+/// one on its own (ERR-BMDSB). [`dialable_name`] covers the rest.
 pub(crate) fn resolve_server_address(server: &str) -> ServerAddress {
+    if is_single_label_name(server) {
+        let address = single_label_address_in(server, &fresh_discovered_hosts());
+        if let Some(address) = &address {
+            log::debug!(
+                "Resolved single-label server={server:?} to host={address:?} by discovery",
+                server = LogPrivate::host(server),
+                address = LogPrivate::host(address)
+            );
+        }
+        return ServerAddress::Connectable(address.unwrap_or_else(|| server.to_string()));
+    }
     if !is_service_name(server) {
         return ServerAddress::Connectable(server.to_string());
     }
@@ -159,6 +174,96 @@ fn service_address(server: &str) -> Option<String> {
         .into_iter()
         .filter(|host| host.name.eq_ignore_ascii_case(service_name))
         .find_map(|host| host.ip_address.or(host.hostname))
+}
+
+/// A host name with no domain part (`DS718`, `fileserver`): no dots, no colons (so no
+/// IP literal either), and not an mDNS service name.
+pub(crate) fn is_single_label_name(server: &str) -> bool {
+    !server.is_empty() && !server.contains('.') && !server.contains(':')
+}
+
+/// The address discovery found for the single-label name `server`: a host advertised
+/// under that name, or whose `.local` hostname starts with it, compared ignoring case
+/// (NetBIOS names are uppercase, mDNS names usually aren't). Its IP, else its hostname,
+/// like [`service_address`]. Pass fresh hosts only, for the same reason.
+fn single_label_address_in(server: &str, hosts: &[NetworkHost]) -> Option<String> {
+    let names_it = |host: &&NetworkHost| {
+        host.name.eq_ignore_ascii_case(server)
+            || host
+                .hostname
+                .as_deref()
+                .and_then(|hostname| hostname.split('.').next())
+                .is_some_and(|label| label.eq_ignore_ascii_case(server))
+    };
+    hosts
+        .iter()
+        .filter(names_it)
+        .find_map(|host| host.ip_address.clone().or_else(|| host.hostname.clone()))
+}
+
+/// What one name lookup said.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum NameLookup {
+    Resolves,
+    /// The resolver answered: no such name.
+    DoesNotResolve,
+    /// The resolver didn't answer within [`NAME_LOOKUP_LIMIT`]: no verdict.
+    NoAnswer,
+}
+
+/// Nothing resolves the server's name, so there's no address to dial. A typed answer,
+/// read as [`UpgradeFailure::Unreachable`](crate::network::smb_connect_failure::UpgradeFailure::Unreachable)
+/// (we can't find this server on the network): smb2 reports a lookup failure as an
+/// uncategorized io error, which classifies as nothing better than `Unexpected`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct NameNotFound;
+
+/// How long one name lookup may take before it counts as no verdict.
+const NAME_LOOKUP_LIMIT: Duration = Duration::from_secs(3);
+
+/// The name to dial `server` by, checked with the system resolver before smb2 gets it:
+/// the name as it is when it resolves, a single-label name as its mDNS `<name>.local`
+/// hostname when only that resolves, and [`NameNotFound`] when nothing does. A lookup
+/// that doesn't answer in time leaves the name to the dialer, which bounds its own wait.
+/// IP literals pass through untouched.
+pub(crate) async fn dialable_name(server: &str) -> Result<String, NameNotFound> {
+    dialable_name_with(server, async |name: &str| {
+        match tokio::time::timeout(NAME_LOOKUP_LIMIT, tokio::net::lookup_host((name, 445))).await {
+            Ok(Ok(_)) => NameLookup::Resolves,
+            Ok(Err(_)) => NameLookup::DoesNotResolve,
+            Err(_) => NameLookup::NoAnswer,
+        }
+    })
+    .await
+}
+
+/// [`dialable_name`] over any `lookup`, for tests.
+async fn dialable_name_with(server: &str, lookup: impl AsyncFn(&str) -> NameLookup) -> Result<String, NameNotFound> {
+    if server.parse::<std::net::IpAddr>().is_ok() {
+        return Ok(server.to_string());
+    }
+    match lookup(server).await {
+        NameLookup::Resolves | NameLookup::NoAnswer => return Ok(server.to_string()),
+        NameLookup::DoesNotResolve => {}
+    }
+    if is_single_label_name(server) {
+        let local = format!("{server}.local");
+        match lookup(&local).await {
+            NameLookup::Resolves | NameLookup::NoAnswer => {
+                log::debug!(
+                    "Dialing single-label server={:?} as its mDNS hostname, since DNS doesn't know it",
+                    LogPrivate::host(server)
+                );
+                return Ok(local);
+            }
+            NameLookup::DoesNotResolve => {}
+        }
+    }
+    log::debug!(
+        "Nothing resolves server={:?}, so there's no address to dial",
+        LogPrivate::host(server)
+    );
+    Err(NameNotFound)
 }
 
 /// Extracts the friendly display name from a server address.

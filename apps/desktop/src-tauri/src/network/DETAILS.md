@@ -695,6 +695,15 @@ The two upgrade paths answer it differently, because they owe different things:
   means: we can't find this server on the network right now. Spending the resolver timeout first would reach the same
   answer, slower.
 
+A bare single-label server (`DS718`, a NAS kernel-mounted by its NetBIOS name) is a host name, but `getaddrinfo` can't
+resolve one on its own (ERR-BMDSB: five instant dials in 13 s while discovery had the address). So
+`resolve_server_address` matches it against fresh discovered hosts (by name, or by its `.local` hostname's first label,
+ignoring case) and dials what discovery found, like a service name. Undiscovered, both upgrade paths then run
+`dialable_name`, a system-resolver check before smb2 dials: the name as it is when it resolves (a corporate search
+domain), else `<name>.local`, else `NameNotFound`, which both paths read as `UpgradeFailure::Unreachable`. The check is
+what makes the failure typed: smb2 reports a failed lookup as an uncategorized io error, which classifies only as
+`Unexpected`. A lookup that doesn't answer within 3 s is no verdict, and the name goes to smb2 as it is.
+
 ## An auth rejection says what was actually rejected
 
 A refused smb2 connect has two coordinates, and each changes what the refusal means:

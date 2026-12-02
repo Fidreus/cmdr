@@ -208,6 +208,128 @@ fn an_undiscovered_mdns_service_name_has_nothing_to_dial() {
     );
 }
 
+// ── A bare single-label server name (ERR-BMDSB) ───────────────────────────────
+
+fn discovered_nas(name: &str, hostname: Option<&str>, ip: Option<&str>) -> NetworkHost {
+    NetworkHost {
+        id: name.to_lowercase(),
+        name: name.into(),
+        hostname: hostname.map(Into::into),
+        ip_address: ip.map(Into::into),
+        port: 445,
+        source: crate::network::HostSource::Discovered,
+    }
+}
+
+#[test]
+fn only_a_name_without_dots_colons_or_service_parts_is_single_label() {
+    assert!(is_single_label_name("DS718"));
+    assert!(is_single_label_name("testnas"));
+    assert!(!is_single_label_name("testnas.local"));
+    assert!(!is_single_label_name("192.168.50.10"));
+    assert!(!is_single_label_name("fd00::7"));
+    assert!(!is_single_label_name("Testnas._smb._tcp.local"));
+    assert!(!is_single_label_name(""));
+}
+
+/// ❗ **A share kernel-mounted under a bare NetBIOS-style name dials what discovery
+/// found for that name.** `getaddrinfo` can't resolve `DS718` on its own, so dialing it
+/// failed in milliseconds every time while discovery had the server's address in the
+/// same second, and the user got the generic "stuck on the system connection" notice
+/// (ERR-BMDSB).
+#[test]
+fn a_single_label_name_dials_the_address_discovery_found_for_it() {
+    let hosts = [discovered_nas("DS718", Some("DS718.local"), Some("192.168.50.20"))];
+    assert_eq!(
+        single_label_address_in("ds718", &hosts),
+        Some("192.168.50.20".to_string()),
+        "matched case-insensitively, IP first"
+    );
+    let unresolved_ip = [discovered_nas("DS718", Some("DS718.local"), None)];
+    assert_eq!(
+        single_label_address_in("DS718", &unresolved_ip),
+        Some("DS718.local".to_string())
+    );
+}
+
+/// A Bonjour name that isn't the host's own still finds it by its `.local` hostname.
+#[test]
+fn a_single_label_name_matches_a_discovered_hostname_too() {
+    let hosts = [discovered_nas("Test NAS", Some("testnas.local"), Some("192.168.50.21"))];
+    assert_eq!(
+        single_label_address_in("TESTNAS", &hosts),
+        Some("192.168.50.21".to_string())
+    );
+    assert_eq!(single_label_address_in("othernas", &hosts), None);
+}
+
+/// A lookup answer per name, for `dialable_name_with`.
+fn lookup_by(table: &'static [(&'static str, NameLookup)]) -> impl AsyncFn(&str) -> NameLookup {
+    async move |name: &str| {
+        table
+            .iter()
+            .find(|(known, _)| *known == name)
+            .map_or(NameLookup::DoesNotResolve, |(_, answer)| *answer)
+    }
+}
+
+/// A single-label name DNS doesn't know is tried as its mDNS `.local` hostname.
+#[tokio::test]
+async fn a_single_label_name_dns_doesnt_know_is_dialed_as_its_local_hostname() {
+    let lookup = lookup_by(&[("DS718.local", NameLookup::Resolves)]);
+    assert_eq!(dialable_name_with("DS718", lookup).await, Ok("DS718.local".to_string()));
+}
+
+/// A single-label name the DNS search domains resolve (`fileserver` on a corporate
+/// network) stays as it is: `.local` would be another host, or none.
+#[tokio::test]
+async fn a_single_label_name_dns_resolves_is_dialed_as_it_is() {
+    let lookup = lookup_by(&[
+        ("fileserver", NameLookup::Resolves),
+        ("fileserver.local", NameLookup::Resolves),
+    ]);
+    assert_eq!(
+        dialable_name_with("fileserver", lookup).await,
+        Ok("fileserver".to_string())
+    );
+}
+
+/// A name nothing resolves is a typed answer: the caller reads it as "can't find
+/// this server on the network", ❌ not as an unexpected failure.
+#[tokio::test]
+async fn a_name_nothing_resolves_is_its_own_answer() {
+    assert_eq!(dialable_name_with("DS718", lookup_by(&[])).await, Err(NameNotFound));
+    assert_eq!(
+        dialable_name_with("nas.corp.example.com", lookup_by(&[])).await,
+        Err(NameNotFound)
+    );
+}
+
+/// A lookup that doesn't answer in time isn't a verdict: the name goes to the dialer
+/// as it is, which bounds the wait itself.
+#[tokio::test]
+async fn a_lookup_that_doesnt_answer_leaves_the_name_to_the_dialer() {
+    let lookup = lookup_by(&[("nas.corp.example.com", NameLookup::NoAnswer)]);
+    assert_eq!(
+        dialable_name_with("nas.corp.example.com", lookup).await,
+        Ok("nas.corp.example.com".to_string())
+    );
+}
+
+/// An IP literal has nothing to look up.
+#[tokio::test]
+async fn an_ip_is_dialable_without_a_lookup() {
+    let lookup = async |_: &str| -> NameLookup { panic!("an IP needs no lookup") };
+    assert_eq!(
+        dialable_name_with("192.168.50.10", lookup).await,
+        Ok("192.168.50.10".to_string())
+    );
+    assert_eq!(
+        dialable_name_with("fd00::7", async |_: &str| NameLookup::DoesNotResolve).await,
+        Ok("fd00::7".to_string())
+    );
+}
+
 /// ❗ **A password the sign-in sheet saved for a server off port 445 is the one the
 /// direct-connection upgrade finds.** The sheet saves under the host's discovery name
 /// (`localhost:11482`) and the upgrade knows the host and port apart; keyed without the
