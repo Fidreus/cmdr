@@ -9,11 +9,6 @@ import (
 	"strings"
 )
 
-// typographyEnforce flips the `typography` check from warn to fail. It warns
-// until the #1665 sweep has replaced the hand-rolled text styles; flip it to
-// `true` then, and the same findings fail the run.
-const typographyEnforce = false
-
 // AllowTypographyComment is the per-declaration opt-out:
 // `/* allowed-typography: <reason> */` trailing the declaration or on the line
 // above it, with a non-empty reason.
@@ -81,18 +76,7 @@ func RunTypography(ctx *CheckContext) (CheckResult, error) {
 		}
 		details += formatOrphanDirectives(AllowTypographyComment, orphans)
 	}
-	summary := typographySummary(findings, orphans)
-	if typographyEnforce {
-		return CheckResult{}, fmt.Errorf("%s\n%s", summary, indentOutput(details))
-	}
-	return CheckResult{
-		Code:    ResultWarning,
-		Message: summary,
-		Details: details,
-		Total:   scanned,
-		Issues:  len(findings) + len(orphans),
-		Changes: -1,
-	}, nil
+	return CheckResult{}, fmt.Errorf("%s\n%s", typographySummary(findings, orphans), indentOutput(details))
 }
 
 func typographySummary(findings []typographyFinding, orphans []orphanDirective) string {

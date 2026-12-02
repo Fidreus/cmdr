@@ -9,12 +9,6 @@ import (
 	"strings"
 )
 
-// focusRingEnforce flips the `focus-ring` check from warn to fail. It warns
-// until the #1665 sweep has moved components onto the shared focus ring
-// (`.focus-ring` and the `--spacing-focus-ring-*` tokens, `app.css` § Global Focus Styles); flip it to
-// `true` then, and the same findings fail the run.
-const focusRingEnforce = false
-
 // AllowFocusRingComment is the per-declaration opt-out:
 // `/* allowed-focus-ring: <reason> */` trailing the `outline` declaration or
 // on the line above it, with a non-empty reason (for example, a container
@@ -76,18 +70,7 @@ func RunFocusRing(ctx *CheckContext) (CheckResult, error) {
 		}
 		details += formatOrphanDirectives(AllowFocusRingComment, orphans)
 	}
-	summary := focusRingSummary(findings, orphans)
-	if focusRingEnforce {
-		return CheckResult{}, fmt.Errorf("%s\n%s", summary, indentOutput(details))
-	}
-	return CheckResult{
-		Code:    ResultWarning,
-		Message: summary,
-		Details: details,
-		Total:   scanned,
-		Issues:  len(findings) + len(orphans),
-		Changes: -1,
-	}, nil
+	return CheckResult{}, fmt.Errorf("%s\n%s", focusRingSummary(findings, orphans), indentOutput(details))
 }
 
 func focusRingSummary(findings []focusRingFinding, orphans []orphanDirective) string {
