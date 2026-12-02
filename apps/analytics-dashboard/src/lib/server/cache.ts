@@ -12,7 +12,7 @@ function getTtl(range: CacheRange): number {
   return range === '30d' || range === '90d' ? 3600 : 300
 }
 
-// In-memory fallback for local dev (CF Cache API isn't available in wrangler pages dev)
+// In-memory fallback wherever the CF Cache API is absent (`vite dev` under Node, unit tests)
 const memoryCache = new Map<string, { value: string; expiresAt: number }>()
 
 function buildCacheUrl(source: string, range: CacheRange, extra?: string): string {

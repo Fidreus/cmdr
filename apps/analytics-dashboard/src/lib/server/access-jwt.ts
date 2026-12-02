@@ -1,9 +1,9 @@
 /**
  * Cloudflare Access JWT validation: the dashboard's own authentication gate.
  *
- * Access binds to a *hostname*, not to a Pages project, so the project's default
- * `cmdr-analytics-dashboard.pages.dev` alias serves the very same deployment with nothing in front
- * of it. Edge config alone therefore can't be the only gate. Every request here must carry an
+ * Access binds to a *hostname*, not to a Worker, so any alias of the Worker (a `*.workers.dev`
+ * subdomain or a preview URL, both off in `wrangler.jsonc` today) would serve the very same code
+ * with nothing in front of it. Edge config alone therefore can't be the only gate. Every request here must carry an
  * Access JWT that we verify cryptographically; a request that didn't pass through Access has no
  * token and is refused, whichever hostname it arrived on.
  *
