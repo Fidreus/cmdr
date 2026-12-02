@@ -123,7 +123,7 @@ export type Bindings = {
   R2_ACCOUNT_ID?: string
   R2_ACCESS_KEY_ID?: string
   R2_SECRET_ACCESS_KEY?: string
-  // R2 bucket name (used in the presigned URL path). Defaults to "cmdr-error-reports".
+  // R2 bucket name (used in the presigned URL path). Unset means no presigned link, like missing R2 credentials.
   R2_ERROR_REPORTS_BUCKET_NAME?: string
   // The bucket's jurisdiction (`eu`), which picks the presigned URL's host. Unset for a bucket
   // outside any jurisdiction. Must match the ERROR_REPORTS_BUCKET binding in wrangler.toml.
