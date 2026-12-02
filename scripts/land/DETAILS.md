@@ -77,12 +77,10 @@ and a branch already on `origin/main` skips to syncing `main` and deleting the r
 branch gets there after the start check (`landedMeanwhile`): a land of the same branch from another clone (one clone's
 lock stops a second there), started while the first was about to push, shares its `origin/main` ref and so finds no
 commits left. It tidies up; without the guard it asked GitHub for a PR with a blank title (PR #1133, 2026-11-12). A
-re-run whose HEAD is already origin's branch skips the rebase while GitHub can merge its PR (`pushedAndMergeable`):
-rebasing would push a new head and throw away a land run already going (PR #992, 2026-11-05). The land then makes a
-merge commit; `-squash` always rebases, since its soft reset onto a moved `main` would revert `main`'s new commits. The
-pre-push hook may commit a formatting fix and stop that push; `pushBranch` then pushes once more with the fix on top.
-Untracked files don't count as dirty: they can't change what lands, and the main clone, where `release.sh` lands its
-release commit from, often has some.
+re-run whose HEAD is already origin's branch skips the rebase while GitHub can merge its PR (§ Decision: land a pushed
+head as it is). The pre-push hook may commit a formatting fix and stop that push; `pushBranch` then pushes once more
+with the fix on top. Untracked files don't count as dirty: they can't change what lands, and the main clone, where
+`release.sh` lands its release commit from, often has some.
 
 The remote branch goes once `origin/main` holds all of it (`deleteLandedBranch`), whether it landed by fast-forward or
 as a merge commit's parent. It asks `main`, never the local HEAD: an agent that keeps committing in its worktree while
@@ -92,6 +90,30 @@ with commits `main` lacks (pushed from another machine) stays.
 `scripts/release.sh` depends on this interface: `pnpm land -merge` from the main clone on the release branch, exit 0
 only when the release commit is on `origin/main`'s history, and local `main` synced by `fetch origin main:main`. Change
 it with the release flow (`docs/guides/releasing.md`).
+
+## Decision: land a pushed head as it is
+
+Decision: when `main` moved but HEAD is already origin's branch with an open PR, the start rebase is skipped
+(`keepsPushedHead`, `readPushedHead`) while GitHub reports the PR mergeable. A green head (its newest land run's
+`CI OK`, `ciVerdict`) then lands at once through GitHub's REST merge (§ Decision: merge a green PR onto a moved `main`:
+same `sha` pin, same 409 handling, same rulesets); a head whose land run is still going keeps that run. It rebases only
+when the PR conflicts, when the head isn't green and GitHub is still working out `mergeable` (a conflicting PR gets no
+run at all), or when `-squash` would rewrite the branch (its soft reset onto a moved `main` would revert `main`'s new
+commits; a `-squash` re-run on one commit squashes nothing and keeps its head). `-merge` never rebases anyway, and a
+branch carrying a merge commit lands as before.
+
+Why: a rebase pushes a head with no `CI OK`, so every lane its changes select runs again, though the green run already
+tested the PR merged into a `main` only minutes older. That's the same trade as merging a green PR onto a moved `main`,
+which David took on 2026-10-21. Evidence it's safe at our volume: the six red nightly full runs from 2026-11-08 to
+2026-12-01 had no semantic clash between two separately green PRs (one runner download outage, three test flakes, and
+one real break the PR runs' scope missed, the demo suite on 2026-11-12 and 11-13, fixed by `664c11c01b`). A clash would
+surface on the next PR's run, the nightly, and the release gate.
+
+- **Rebasing a pushed head threw away a land run already going** (PR #992, 2026-11-05), which is why a mergeable head
+  that isn't green yet is kept too.
+- **Cost**: when `main` moved and HEAD is origin's, one PR read, the `mergeable` poll (up to `mergeableWithin`), and the
+  CI runs and `CI OK` reads. Any failed read means "rebase", as before.
+- Unit-tested in `TestNextStartStepKeepsAPushedMergeableHead`.
 
 ## Decision: one land per branch
 

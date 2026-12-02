@@ -519,6 +519,10 @@
   "@fileExplorer.network.servers.serverCountDiscoveryOff": {
     "sourceHash": "cfaccb6"
   },
+  "fileExplorer.network.servers.networkOffNote": "{platform, select, windows {Сетевые функции выключены, поэтому добавьте серверы вручную, чтобы их увидеть. Включить сетевые функции можно в любой момент в <settingsLink>параметрах</settingsLink>.} linuxGnome {Сетевые функции выключены, поэтому добавьте серверы вручную, чтобы их увидеть. Включить сетевые функции можно в любой момент в <settingsLink>параметрах</settingsLink>.} linuxKde {Сетевые функции выключены, поэтому добавьте серверы вручную, чтобы их увидеть. Включить сетевые функции можно в любой момент в окне <settingsLink>«Настроить Cmdr»</settingsLink>.} other {Сетевые функции выключены, поэтому добавьте серверы вручную, чтобы их увидеть. Включить сетевые функции можно в любой момент в <settingsLink>настройках</settingsLink>.}}",
+  "@fileExplorer.network.servers.networkOffNote": {
+    "sourceHash": "4ece119"
+  },
   "fileExplorer.network.servers.emptyList": "Серверов пока нет. Нажмите F7, чтобы добавить сервер.",
   "@fileExplorer.network.servers.emptyList": {
     "sourceHash": "2036046"

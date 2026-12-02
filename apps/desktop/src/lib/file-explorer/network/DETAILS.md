@@ -296,8 +296,13 @@ decisions (David, 2026-11-26):
 - **No prefetch** (§ "`network-store.svelte.ts`" has the numbers that decided it).
 - **The count line says the discovery state** ("5 servers, looking for more nearby…" / "…, networking is off", naming
   the "Enable networking" switch), on an empty list too (`countsEmptyList`: nothing saved and networking off is exactly
-  when the reason matters), and the Settings switch is where discovery goes back on. Rejected: a clickable line, a
+  when the reason matters), and the Settings switch is where discovery goes back on. Rejected: a clickable footer, a
   non-row element in the views.
+- **With networking off, one line tops the Servers list** in both views (`../pane/servers/NetworkOffNote.svelte`):
+  "Networking is off, so Cmdr isn’t looking for servers nearby. Turn it on in Settings.", the link deep-linking to the
+  "Enable networking" switch. **Why**: the footer says THAT it's off, nothing said how to turn it back on. It's pane
+  chrome above the list (beside `AdbHint`, sharing its look), ❌ not a view row, and it has no ×: it's state, gone once
+  networking is on. No command toggles networking, so it links to Settings rather than showing a shortcut.
 - **Order is the pane's sort** (Name by default; Last used for recency). The old fixed order (connected, then asking,
   then by use, nearby last) went.
 - **⌘R on a share list that lists shows nothing extra** when nothing changed, like a folder; ⌘R on its refused or

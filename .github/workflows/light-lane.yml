@@ -13,6 +13,10 @@ name: Light lane
 on:
   workflow_call:
     inputs:
+      marker-key:
+        description: The lane's marker key from `ci.yml`'s lane plan, saved by the `marker` job once every job passed
+        type: string
+        required: true
       full:
         description: A `run_all` dispatch, which runs every section
         type: boolean
@@ -257,3 +261,25 @@ jobs:
       - name: Check OpenSSF Scorecard's file-based checks
         if: ${{ !cancelled() && steps.ready.outcome == 'success' && env.SCORECARD == 'true' }}
         run: ./scripts/check/check --check scorecard-local --ci
+
+  # The lane's marker, once every job passed (`scripts/lane-markers/DETAILS.md`). `go-tools` may
+  # skip, but only when none of its sections was asked for.
+  marker:
+    name: Lane marker
+    needs: [checks, go-tools]
+    if: >-
+      !cancelled() && needs.checks.result == 'success' && (needs.go-tools.result == 'success' || (needs.go-tools.result
+      == 'skipped' && !(inputs.full || inputs.scripts || inputs.scorecard)))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read # check out the marker action
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Save the lane marker
+        uses: ./.github/actions/lane-marker
+        with:
+          key: ${{ inputs.marker-key }}

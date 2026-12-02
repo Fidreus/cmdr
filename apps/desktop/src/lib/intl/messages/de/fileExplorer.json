@@ -521,6 +521,10 @@
   "@fileExplorer.network.servers.serverCountDiscoveryOff": {
     "sourceHash": "cfaccb6"
   },
+  "fileExplorer.network.servers.networkOffNote": "{platform, select, windows {Das Netzwerk ist deaktiviert. Damit du deine Server siehst, füge sie manuell hinzu. Du kannst das Netzwerk jederzeit in den <settingsLink>Einstellungen</settingsLink> aktivieren.} linuxGnome {Das Netzwerk ist deaktiviert. Damit du deine Server siehst, füge sie manuell hinzu. Du kannst das Netzwerk jederzeit in den <settingsLink>Einstellungen</settingsLink> aktivieren.} linuxKde {Das Netzwerk ist deaktiviert. Damit du deine Server siehst, füge sie manuell hinzu. Du kannst das Netzwerk jederzeit unter <settingsLink>„Cmdr einrichten“</settingsLink> aktivieren.} other {Das Netzwerk ist deaktiviert. Damit du deine Server siehst, füge sie manuell hinzu. Du kannst das Netzwerk jederzeit in den <settingsLink>Einstellungen</settingsLink> aktivieren.}}",
+  "@fileExplorer.network.servers.networkOffNote": {
+    "sourceHash": "4ece119"
+  },
   "fileExplorer.network.servers.emptyList": "Noch keine Server. Drücke F7, um einen hinzuzufügen.",
   "@fileExplorer.network.servers.emptyList": {
     "sourceHash": "2036046"

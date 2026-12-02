@@ -121,8 +121,12 @@ Four `$derived displayMode` values, each with its condition:
 - `selection-summary`: `selectedCount > 0` (any view mode). Directory recursive sizes are included when available (from
   the drive index). The `hasOnlyDirs` branch shows size triads when `totalSize > 0`; when sizes are unavailable
   (indexing off), it falls back to dir count and percentage.
-- `no-selection`: Full mode, no selection: total file/dir counts.
-- `file-info`: Brief mode, no selection: name, size triads, date.
+- `no-selection`: no selection, and Full mode OR no entry under the cursor: total file/dir counts. The second arm is
+  Brief on a row with no item behind it (the Servers list's "Add server…" trailing row): with no name, size, or date to
+  show, it says the count line rather than going blank. It keys on `entry === null`, ❌ never the list kind, so any kind
+  with such a row gets it; the feed answers `null` there without an IPC (`selection-info-feed.svelte.ts`, a cursor past
+  the entries). Pinned by `SelectionInfo.no-item-row.test.ts`.
+- `file-info`: Brief mode, no selection, an entry under the cursor (`..` included): name, size triads, date.
 
 Stale-size hourglass detail: it flags possibly incomplete DIRECTORY sizes only (a file's size is always exact). In
 `selection-summary` mode it keys on `isVolumeScanning(volumeId)` plus a selected directory. In `file-info` mode the

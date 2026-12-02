@@ -19,7 +19,8 @@ type verifyInput struct {
 	needs   map[string]jobNeed
 	ctx     runContext
 	markers []marker
-	listErr error // a failed marker lookup: every verified skip then counts as red
+	trusted map[string]bool // the scopes whose markers count (`resolveTrust`)
+	listErr error           // a failed marker lookup: every verified skip then counts as red
 }
 
 // verifyLanes is `CI OK`'s lane rule, on top of its existing "every job passed or skipped" one.
@@ -72,14 +73,14 @@ func verifiedSkipProblem(laneID string, plan map[string]decision, in verifyInput
 	switch {
 	case !ok || !d.Verified:
 		return "the plan didn't verify it"
-	case in.ctx.trustedRefs() == nil:
+	case !in.ctx.readsMarkers():
 		return "this run doesn't trust markers"
 	case d.Key != markerKey(laneID, in.hashes[laneID]):
 		return fmt.Sprintf("the plan's key %s isn't the %s this job computes", d.Key, markerKey(laneID, in.hashes[laneID]))
 	case in.listErr != nil:
 		return fmt.Sprintf("the marker lookup failed (%v); re-run the whole workflow", in.listErr)
 	}
-	if !decide(laneID, in.hashes[laneID], in.ctx, in.markers).Verified {
+	if !decide(laneID, in.hashes[laneID], in.ctx, in.markers, in.trusted).Verified {
 		return "its marker isn't in a trusted scope (evicted? re-run the whole workflow)"
 	}
 	return ""

@@ -23,6 +23,10 @@
   "@fileExplorer.reveal.noPath": {
     "sourceHash": "b27a9fa"
   },
+  "fileExplorer.network.servers.networkOffNote": "{platform, select, windows {La red está desactivada, así que agrega tus servidores manualmente para verlos. Puedes activar la red cuando quieras en <settingsLink>Configuración</settingsLink>.} linuxGnome {La red está desactivada, así que agrega tus servidores manualmente para verlos. Puedes activar la red cuando quieras en <settingsLink>Preferencias</settingsLink>.} linuxKde {La red está desactivada, así que agrega tus servidores manualmente para verlos. Puedes activar la red cuando quieras en <settingsLink>Configurar Cmdr</settingsLink>.} other {La red está desactivada, así que agrega tus servidores manualmente para verlos. Puedes activar la red cuando quieras en <settingsLink>Configuración</settingsLink>.}}",
+  "@fileExplorer.network.servers.networkOffNote": {
+    "sourceHash": "15bfcf1"
+  },
   "fileExplorer.network.servers.emptyList": "Aún no hay servidores. Presiona F7 para agregar uno.",
   "@fileExplorer.network.servers.emptyList": {
     "sourceHash": "dcbf054"

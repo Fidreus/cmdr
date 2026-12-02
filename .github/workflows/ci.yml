@@ -97,7 +97,6 @@ jobs:
     # `verified` the same way (the `verified` step). `ci-coverage` keeps every lane on this gate.
     outputs:
       verified: ${{ steps.verified.outputs.verified }}
-      same-tree: ${{ steps.same-tree.outputs.same-tree }}
       # A land run: every event but a pull request, and a pull request that `pnpm land` asked to
       # land (the `land` label) or a bot opened (Renovate automerges on green `CI OK`). Only a land
       # run runs the macOS and E2E lanes and names its gate `CI OK`; a light run's gate is `CI light`,
@@ -130,6 +129,7 @@ jobs:
         ${{ steps.verified.outputs.verified != 'true' && steps.filter.outputs.finder-extension || 'false' }}
       i18n: ${{ steps.verified.outputs.verified != 'true' && steps.filter.outputs.i18n || 'false' }}
       changelog: ${{ steps.verified.outputs.verified != 'true' && steps.filter.outputs.changelog || 'false' }}
+      light: ${{ steps.verified.outputs.verified != 'true' && steps.filter.outputs.light || 'false' }}
       # A pull request runs Scorecard on the path filter or the content scan (`scorecard-scan`);
       # a push or dispatch that runs the light lane always runs it.
       scorecard:
@@ -275,36 +275,6 @@ jobs:
             fi
           fi
           echo "No green CI OK on $SHA or on the head of a PR it merged; running the lanes."
-
-      # Pull requests only. A PR whose head tree is byte-identical to its base's changes no file:
-      # a `pnpm land -record N` record, an `ours` merge that only makes a contributor's PR head an
-      # ancestor of `main` (`docs/guides/handling-prs.md`). Then `hygiene` has nothing to check
-      # and skips, while the path-filtered lanes already skip on a PR with no files, so `CI OK`
-      # reports in about a minute. It compares tree SHAs, which match only when every byte does,
-      # never a file list. The base side is the branch's tip now: the event's `base.sha` can
-      # trail it on a re-push, which would only cost a needless hygiene run. A failed lookup
-      # falls back to running hygiene, never to a skip.
-      - name: Check whether the PR changes any file at all
-        id: same-tree
-        if: github.event_name == 'pull_request'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          REPO: ${{ github.repository }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-          BASE_REF: ${{ github.event.pull_request.base.ref }}
-        run: |
-          if ! head_tree=$(gh api "repos/$REPO/git/commits/$HEAD_SHA" --jq .tree.sha) ||
-            ! base_tree=$(gh api "repos/$REPO/branches/$BASE_REF" --jq .commit.commit.tree.sha) ||
-            [[ -z "$head_tree" || -z "$base_tree" ]]; then
-            echo "::warning::Couldn't read the trees of $HEAD_SHA and $BASE_REF; running hygiene."
-            exit 0
-          fi
-          if [[ "$head_tree" == "$base_tree" ]]; then
-            echo "same-tree=true" >>"$GITHUB_OUTPUT"
-            echo "The PR head $HEAD_SHA has $BASE_REF's exact tree ($head_tree), so hygiene skips."
-          else
-            echo "The PR changes the tree ($base_tree to $head_tree), so hygiene runs."
-          fi
 
       # Filter design rules (`ci-coverage` validates the non-glob paths exist and enforces the
       # lane-file and gated-check rules below; `docs/tooling/ci.md` § Change detection):
@@ -607,6 +577,7 @@ jobs:
               - '.github/workflows/ci.yml'
               - '.github/workflows/light-lane.yml'
               - '.github/actions/light-cache/**'
+              - '.github/actions/lane-marker/**'
             dashboard:
               - 'apps/analytics-dashboard/**'
               - 'eslint-plugins/**'
@@ -619,6 +590,7 @@ jobs:
               - '.github/workflows/ci.yml'
               - '.github/workflows/light-lane.yml'
               - '.github/actions/light-cache/**'
+              - '.github/actions/lane-marker/**'
             scripts:
               # `apps/desktop/scripts/` holds Go files the scripts-go-* checks scan
               # (see GetGoDirectories in scripts/check/checks/common.go).
@@ -629,6 +601,7 @@ jobs:
               - '.github/workflows/ci.yml'
               - '.github/workflows/light-lane.yml'
               - '.github/actions/light-cache/**'
+              - '.github/actions/lane-marker/**'
               # The release pipeline dry run (`scripts/release-assets/pipeline_test.go`) runs its jobs.
               - '.github/workflows/release-pipeline.yml'
               - '!**/CLAUDE.md'
@@ -675,6 +648,7 @@ jobs:
               - '.github/workflows/ci.yml'
               - '.github/workflows/light-lane.yml'
               - '.github/actions/light-cache/**'
+              - '.github/actions/lane-marker/**'
             changelog:
               - 'CHANGELOG.md'
               - 'scripts/check/checks/changelog-commit-links.go'
@@ -704,6 +678,11 @@ jobs:
               - '.github/workflows/ci.yml'
               - '.github/workflows/light-lane.yml'
               - '.github/actions/light-cache/**'
+              - '.github/actions/lane-marker/**'
+            # The light lane's gate: its repo hygiene reads the whole tree (docs, formatting, file
+            # lengths), so any change runs it, and its lane marker hashes every tracked file.
+            light:
+              - '**'
             # The paths OpenSSF Scorecard's file-based checks read (scorecard v5.5.0, `checks/raw/`),
             # minus the content-based half the light lane looks for itself:
             # - `.github/**`: Dangerous-Workflow, SAST, and Token-Permissions read
@@ -828,8 +807,9 @@ jobs:
       # Every lane's input hash, and whether a trusted run already passed exactly those inputs
       # (`scripts/lane-markers/DETAILS.md`). Every event, since the lanes' `if:` reads this output;
       # only a pull request trusts markers, so a push, a dispatch, and `run_all` plan "run" for
-      # every lane and still hand each its key to save. A failed marker lookup warns and verifies
-      # nothing.
+      # every lane and still hand each its key to save. A verified land push (`ATTEST`) also
+      # lists the markers for its lane hashes, to copy them into `main`'s scope (next steps). A
+      # failed marker lookup warns, verifies nothing, and copies nothing.
       - name: Plan the lanes from their markers
         id: lanes
         env:
@@ -841,16 +821,28 @@ jobs:
           AUTHOR_TYPE: ${{ github.event.pull_request.user.type }}
           AUTHOR: ${{ github.event.pull_request.user.login }}
           RUN_ALL: ${{ inputs.run_all == true || github.event_name == 'schedule' }}
+          ATTEST:
+            ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.verified.outputs.verified ==
+            'true' }}
         run: >-
           ./scripts/lane-markers/lane-markers plan -event "$EVENT" -ref "$REF" -repo "$REPO" -head-repo "$HEAD_REPO"
-          -run-all="$RUN_ALL" -author-type "$AUTHOR_TYPE" -author "$AUTHOR"
+          -run-all="$RUN_ALL" -author-type "$AUTHOR_TYPE" -author "$AUTHOR" -attest="$ATTEST"
 
-      # Marks each marker the plan trusted as used, so LRU eviction takes it last before `CI OK`
-      # looks it up again (#1368; the action says why).
+      # Marks each marker the plan trusted in `main`'s scope or this PR's own as used, so LRU
+      # eviction takes it last before `CI OK` looks it up again (#1368; the action says why).
       - name: Touch the trusted lane markers
         uses: ./.github/actions/touch-lane-markers
         with:
           keys: ${{ steps.lanes.outputs.verified-keys }}
+
+      # Copies into this run's scope the trusted markers the plan found elsewhere for this
+      # commit's exact lane inputs: a verified land push seeds `main`'s scope with the landed PR's
+      # markers, and a same-repo PR keeps a copy of one it verified from another PR (the action
+      # says why).
+      - name: Copy trusted lane markers into this run's scope
+        uses: ./.github/actions/attest-lane-markers
+        with:
+          keys: ${{ steps.lanes.outputs.attest-keys }}
 
       # The Website job runs inside this image. Its visual baselines
       # (`apps/website/e2e/visual.spec.ts`) are pixel comparisons, so the renderer that verifies
@@ -1136,18 +1128,23 @@ jobs:
     secrets:
       LHCI_GITHUB_APP_TOKEN: ${{ secrets.LHCI_GITHUB_APP_TOKEN }}
 
-  # Everything without Rust or a browser, on one runner: repo hygiene on every change (no path
-  # gate), and the Go checks, the API server, the dashboard, and the three slow hygiene checks per
-  # filter. It skips only on an already-verified push or PR and on a PR that changes no file (a
-  # record-only commit; see `changes`). `docs/tooling/ci.md` § The light lane.
+  # Everything without Rust or a browser, on one runner: repo hygiene on every change (the `light`
+  # filter matches every path), and the Go checks, the API server, the dashboard, and the three
+  # slow hygiene checks per filter. It skips on an already-verified push or PR, on a PR that
+  # changes no file (a `-record` commit: its file list is empty, so `light` is off), and when a
+  # trusted run already passed this exact tree (its lane marker, so a land run after a green light
+  # run on the same tree skips it). `docs/tooling/ci.md` § The light lane.
   light:
     name: Light lane (hygiene, Go, API server, dashboard)
     needs: changes
-    if: needs.changes.outputs.verified != 'true' && needs.changes.outputs.same-tree != 'true'
+    if: >-
+      needs.changes.outputs.full == 'true' || (needs.changes.outputs.light == 'true' &&
+      !fromJSON(needs.changes.outputs.lanes)['light'].verified)
     permissions:
       contents: read # check out the code
     uses: ./.github/workflows/light-lane.yml
     with:
+      marker-key: ${{ fromJSON(needs.changes.outputs.lanes)['light'].key }}
       full: ${{ needs.changes.outputs.full == 'true' }}
       scripts: ${{ needs.changes.outputs.scripts == 'true' }}
       api-server: ${{ needs.changes.outputs.api-server == 'true' }}

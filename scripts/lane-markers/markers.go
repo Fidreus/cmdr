@@ -1,9 +1,10 @@
 package main
 
 import (
-	"bytes"
 	"fmt"
-	"os/exec"
+	"regexp"
+	"slices"
+	"strconv"
 	"strings"
 )
 
@@ -17,35 +18,114 @@ type runContext struct {
 	runAll   bool   // a `run_all` dispatch
 	// The PR author: github.event.pull_request.user.type and .login. A bot's PR (Renovate,
 	// Dependabot) brings third-party code that its own lanes execute, and any process in a job
-	// can save a cache entry in the PR's scope, so a bot PR trusts `main`'s markers only.
+	// can save a cache entry in the PR's scope, so a bot PR's scope is never trusted.
 	authorType, author string
+	// attest: a push to `main` that skipped its lanes because it landed a green head (`ci.yml`'s
+	// `verified` step). Its plan copies into `main`'s scope every marker whose key matches this
+	// commit's lane hash in a trusted scope (`attestKeys`).
+	attest bool
 }
 
-// botAuthored reports whether the PR's author is a bot, by type or by the `[bot]` login suffix.
-func (c runContext) botAuthored() bool {
-	return c.authorType == "Bot" || strings.HasSuffix(c.author, "[bot]")
+// readsMarkers: only `pull_request` runs skip lanes on markers. A push to `main`, a dispatch (the
+// release gate's `run_all`), or a schedule always runs its lanes on their filters alone, so a
+// filter that misses an input gets caught there rather than skipped forever.
+func (c runContext) readsMarkers() bool {
+	return c.event == "pull_request" && !c.runAll && c.mainRef != ""
 }
 
-// trustedRefs are the cache scopes whose markers this run may trust, or nil when it must ignore
-// markers:
-//   - Only `pull_request` runs trust markers. A push to `main`, a dispatch (the release gate's
-//     `run_all`), or a schedule always runs its lanes on their filters alone, so a filter that
-//     misses an input gets caught there rather than skipped forever.
-//   - `main`'s markers count everywhere: only post-land runs on `main` write them.
-//   - The PR's own markers count only when its head lives in this repo and a human wrote it. A
-//     fork's run executes the fork's workflow, which could save a marker for a tree its next push
-//     brings, and an Actions cache saved in a PR's scope is readable by that PR's later runs. A
-//     bot's PR runs third-party code (an npm install script, a new crate's build script) that can
-//     reach the job's cache token and do the same (the CI gate review of 2026-11-05, F3).
-func (c runContext) trustedRefs() []string {
-	if c.event != "pull_request" || c.runAll || c.mainRef == "" {
+// attests: a verified land push to `main`, which re-saves trusted markers into `main`'s scope.
+func (c runContext) attests() bool {
+	return c.attest && c.event == "push" && c.ref != "" && c.ref == c.mainRef
+}
+
+// prAuthor is what makes a PR's cache scope trustworthy: where its head lives and who opened it.
+// Both are fixed for a PR's lifetime (GitHub can't move a PR's head to another repository).
+type prAuthor struct {
+	headRepo, authorType, author string
+}
+
+func (a prAuthor) bot() bool {
+	return a.authorType == "Bot" || strings.HasSuffix(a.author, "[bot]")
+}
+
+// trustedIn: a PR whose head is a branch of this repo (so someone with write access pushed it,
+// and its runs execute this repo's workflows as that person wrote them) and whose author is a
+// person. A fork's PR runs the fork's own workflow, which can save a marker for any key it likes;
+// a bot's PR runs third-party code (an npm install script, a crate's build script) that can reach
+// the job's cache token and do the same (the CI gate review of 2026-11-05, F3).
+func (a prAuthor) trustedIn(repo string) bool {
+	return a.headRepo != "" && a.headRepo == repo && !a.bot()
+}
+
+// ownScopeTrusted: this run's own PR scope is one a marker may come from.
+func (c runContext) ownScopeTrusted() bool {
+	return c.readsMarkers() && strings.HasPrefix(c.ref, "refs/pull/") &&
+		prAuthor{headRepo: c.headRepo, authorType: c.authorType, author: c.author}.trustedIn(c.repo)
+}
+
+var prMergeRef = regexp.MustCompile(`^refs/pull/([0-9]+)/merge$`)
+
+// prLookup reads what makes a scope trustworthy: a PR's head repository and author, and a
+// release branch's tag and runs (`release.go`).
+type prLookup interface {
+	pr(number int) (prAuthor, error)
+	release(tag string) (releaseFacts, error)
+}
+
+// resolveTrust picks the scopes whose markers count, among those holding one of the wanted keys:
+//   - `main`'s: only runs on `main` (landed code) save there. Workflows that run in `main`'s scope
+//     on other events (`workflow_run`, `schedule`, a dispatch) run `main`'s own code; never add a
+//     `pull_request_target` or `workflow_run` job that executes a PR's code, since it would save
+//     into `main`'s scope.
+//   - A PR's `refs/pull/<n>/merge`, when PR n is `trustedIn` this repo (`prAuthor`). Only that
+//     PR's `pull_request` runs save there: GitHub sets a cache's scope from the run that saved it,
+//     never from the run's own say. This run's own PR is judged from the event payload; any other
+//     PR by one lookup. A failed lookup leaves that scope untrusted, so it means "run".
+//   - A release branch's `refs/heads/release/vX.Y.Z`, only while `releaseScopeTrusted`: its tag
+//     exists and every run that could have saved there was the owner's dispatch (`release.go`).
+//   - Nothing else: any other branch's scope (a dispatch or a push there), even though the cache
+//     API lists them all.
+//
+// nil when the run neither reads nor attests markers.
+func resolveTrust(ctx runContext, markers []marker, wanted map[string]bool, prs prLookup) map[string]bool {
+	if !ctx.readsMarkers() && !ctx.attests() {
 		return nil
 	}
-	refs := []string{c.mainRef}
-	if c.ref != "" && c.ref != c.mainRef && c.headRepo != "" && c.headRepo == c.repo && !c.botAuthored() {
-		refs = append(refs, c.ref)
+	trusted := map[string]bool{ctx.mainRef: true}
+	if ctx.ownScopeTrusted() {
+		trusted[ctx.ref] = true
 	}
-	return refs
+	looked := map[string]bool{}
+	for _, m := range markers {
+		if !wanted[m.key] || trusted[m.ref] || looked[m.ref] || m.ref == ctx.ref {
+			continue
+		}
+		looked[m.ref] = true
+		if otherScopeTrusted(m.ref, ctx.repo, prs) {
+			trusted[m.ref] = true
+		}
+	}
+	return trusted
+}
+
+// otherScopeTrusted judges a scope that's neither `main`'s nor this run's own: a release branch's
+// (`releaseScopeTrusted`) or another PR's merge ref (`prAuthor.trustedIn`). Anything else, and
+// any failed lookup, is untrusted.
+func otherScopeTrusted(ref, repo string, prs prLookup) bool {
+	if rel := releaseBranchRef.FindStringSubmatch(ref); rel != nil {
+		f, err := prs.release(rel[1])
+		return err == nil && releaseScopeTrusted(f, repo)
+	}
+	sub := prMergeRef.FindStringSubmatch(ref)
+	if sub == nil {
+		return false
+	}
+	n, err := strconv.Atoi(sub[1])
+	if err != nil {
+		return false
+	}
+	a, err := prs.pr(n)
+	return err == nil && a.trustedIn(repo)
 }
 
 // marker is one Actions cache entry: its key and the ref (scope) GitHub saved it under. The ref
@@ -64,57 +144,126 @@ type decision struct {
 }
 
 // decide says whether a lane's exact inputs already passed: true only when a marker with exactly
-// this key sits in a scope this run trusts. A lookup that failed reaches here as no markers, so
-// every uncertainty means "run".
-func decide(laneID, hash string, ctx runContext, markers []marker) decision {
+// this key sits in a trusted scope (`resolveTrust`). It prefers `main`'s scope, then this run's
+// own, whose markers `changes` can keep alive (`touch-lane-markers`). A lookup that failed reaches
+// here as no markers, so every uncertainty means "run".
+func decide(laneID, hash string, ctx runContext, markers []marker, trusted map[string]bool) decision {
 	d := decision{Hash: hash, Key: markerKey(laneID, hash)}
-	trusted := ctx.trustedRefs()
-	if trusted == nil {
+	if !ctx.readsMarkers() {
 		d.reason = "this run ignores markers (not a pull request, or a full run)"
 		return d
 	}
-	for _, ref := range trusted {
-		for _, m := range markers {
-			if m.key == d.Key && m.ref == ref {
-				d.Verified, d.Ref = true, ref
-				d.reason = "these exact inputs already passed (marker on " + ref + ")"
-				return d
-			}
-		}
+	if ref, ok := trustedScopeOf(d.Key, ctx, markers, trusted); ok {
+		d.Verified, d.Ref = true, ref
+		d.reason = "these exact inputs already passed (marker on " + ref + ")"
+		return d
 	}
 	d.reason = "no trusted marker for these inputs"
 	return d
 }
 
-// markerLister lists the lane markers saved under one ref.
-type markerLister interface {
-	list(ref string) ([]marker, error)
+// trustedScopeOf finds a trusted scope holding key: `main`'s first, then this run's own, then the
+// first other in name order, so a plan is reproducible.
+func trustedScopeOf(key string, ctx runContext, markers []marker, trusted map[string]bool) (string, bool) {
+	var refs []string
+	for _, m := range markers {
+		if m.key == key && trusted[m.ref] {
+			refs = append(refs, m.ref)
+		}
+	}
+	for _, pref := range []string{ctx.mainRef, ctx.ref} {
+		if slices.Contains(refs, pref) {
+			return pref, true
+		}
+	}
+	if len(refs) == 0 {
+		return "", false
+	}
+	slices.Sort(refs)
+	return refs[0], true
 }
 
-// ghLister reads the repo's Actions caches through `gh api` (needs `actions: read`).
+// keysToSave are the trusted markers this run copies into its own scope (`attest-keys`, saved by
+// `.github/actions/attest-lane-markers`). A copy makes the same claim as its source: these exact
+// inputs passed in a trusted run.
+//   - A PR run copies each marker it verified from another PR's scope into its own (when its own
+//     is trusted): `changes` can't keep another PR's marker alive (a restore never reaches a
+//     sibling's scope), and LRU could evict it before `CI OK` looks again (#1368).
+//   - A verified land push copies into `main`'s scope each marker matching this commit's lane
+//     hash from a trusted PR's scope, so the land's results seed every later PR, and a land onto
+//     a moved `main` does too wherever the merge left a lane's inputs as the PR run tested them.
+func keysToSave(ctx runContext, plan map[string]decision, markers []marker, trusted map[string]bool) []string {
+	var keys []string
+	switch {
+	case ctx.attests():
+		for _, d := range plan {
+			if ref, ok := trustedScopeOf(d.Key, ctx, markers, trusted); ok && ref != ctx.mainRef {
+				keys = append(keys, d.Key)
+			}
+		}
+	case ctx.ownScopeTrusted():
+		for _, d := range plan {
+			if d.Verified && d.Ref != ctx.mainRef && d.Ref != ctx.ref {
+				keys = append(keys, d.Key)
+			}
+		}
+	}
+	slices.Sort(keys)
+	return keys
+}
+
+// touchKeys are the verified markers `changes` can restore (lookup only) to keep alive: those in
+// `main`'s scope or this run's own. A copied one (`keysToSave`) is fresh already.
+func touchKeys(ctx runContext, plan map[string]decision) []string {
+	keys := []string{}
+	for _, d := range plan {
+		if d.Verified && (d.Ref == ctx.mainRef || d.Ref == ctx.ref) {
+			keys = append(keys, d.Key)
+		}
+	}
+	slices.Sort(keys)
+	return keys
+}
+
+// markerLister lists every lane marker in the repo, whatever its scope.
+type markerLister interface {
+	list() ([]marker, error)
+}
+
+// ghLister reads the repo's Actions caches through `gh api` (needs `actions: read`), and PRs
+// (needs `pull-requests: read`, or a public repo).
 type ghLister struct{ repo string }
 
-func (g ghLister) list(ref string) ([]marker, error) {
-	cmd := exec.Command("gh", "api", "-X", "GET", "repos/"+g.repo+"/actions/caches",
-		"-f", "key="+markerPrefix, "-f", "ref="+ref, "-F", "per_page=100", "--paginate",
+func (g ghLister) list() ([]marker, error) {
+	out, err := ghAPI("GET", "repos/"+g.repo+"/actions/caches",
+		"-f", "key="+markerPrefix, "-F", "per_page=100", "--paginate",
 		"--jq", `.actions_caches[] | "\(.ref)\t\(.key)"`)
-	var stderr bytes.Buffer
-	cmd.Stderr = &stderr
-	out, err := cmd.Output()
 	if err != nil {
-		return nil, fmt.Errorf("list caches for %s: %v: %s", ref, err, strings.TrimSpace(stderr.String()))
+		return nil, fmt.Errorf("list lane markers: %w", err)
 	}
-	return parseMarkerList(string(out), ref), nil
+	return parseMarkerList(out), nil
 }
 
-// parseMarkerList keeps only entries whose ref is exactly the one asked for: `key` is a prefix
-// filter and `ref` should already narrow it, but the trust rests on this equality, not on the
-// API's query semantics.
-func parseMarkerList(out, ref string) []marker {
+func (g ghLister) pr(number int) (prAuthor, error) {
+	out, err := ghAPI("GET", fmt.Sprintf("repos/%s/pulls/%d", g.repo, number),
+		"--jq", `"\(.head.repo.full_name // "")\t\(.user.type // "")\t\(.user.login // "")"`)
+	if err != nil {
+		return prAuthor{}, err
+	}
+	parts := strings.Split(strings.TrimSpace(out), "\t")
+	if len(parts) != 3 {
+		return prAuthor{}, fmt.Errorf("PR #%d: unexpected answer %q", number, out)
+	}
+	return prAuthor{headRepo: parts[0], authorType: parts[1], author: parts[2]}, nil
+}
+
+// parseMarkerList keeps every lane marker with its scope. Which scopes count is
+// `resolveTrust`'s call, by exact ref equality, never the API's query semantics.
+func parseMarkerList(out string) []marker {
 	var ms []marker
 	for line := range strings.SplitSeq(out, "\n") {
 		r, key, ok := strings.Cut(strings.TrimSpace(line), "\t")
-		if !ok || r != ref || !strings.HasPrefix(key, markerPrefix) {
+		if !ok || r == "" || !strings.HasPrefix(key, markerPrefix) {
 			continue
 		}
 		ms = append(ms, marker{key: key, ref: r})
@@ -122,15 +271,15 @@ func parseMarkerList(out, ref string) []marker {
 	return ms
 }
 
-// listTrusted gathers the markers of every scope this run trusts.
-func listTrusted(l markerLister, ctx runContext) ([]marker, error) {
-	var all []marker
-	for _, ref := range ctx.trustedRefs() {
-		ms, err := l.list(ref)
-		if err != nil {
-			return nil, err
-		}
-		all = append(all, ms...)
+// trustedMarkers lists every marker and resolves which scopes count, for the lanes' keys
+// (`resolveTrust`). nil, nil when the run neither reads nor attests markers.
+func trustedMarkers(l markerLister, prs prLookup, ctx runContext, keys map[string]bool) ([]marker, map[string]bool, error) {
+	if !ctx.readsMarkers() && !ctx.attests() {
+		return nil, nil, nil
 	}
-	return all, nil
+	ms, err := l.list()
+	if err != nil {
+		return nil, nil, err
+	}
+	return ms, resolveTrust(ctx, ms, keys, prs), nil
 }

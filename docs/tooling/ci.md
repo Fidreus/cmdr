@@ -81,17 +81,19 @@ can't silently rot a filter again (this happened: the filter watched `vite.confi
 A filter compares the PR's whole delta against `main`, so a docs fix pushed onto a green Rust branch reruns every Rust
 lane. `scripts/lane-markers/` hashes each lane's exact inputs (its filters' matches at the commit, its workflow and
 local actions, the toolchain pins, the check runner); a lane that passes saves a `lane-green-<lane>-<hash>` Actions
-cache entry, a later PR run that finds it in a trusted scope skips the lane, and `CI OK` re-proves every such skip.
-Pushes, dispatches, and `run_all` ignore markers. A light run saves markers for the lanes it runs (the hosted Rust lanes
-included), so a land run on the same inputs skips them; it doesn't run macOS or E2E, so the first land run pays those
-two (§ Light runs and land runs). Trust argument, store choice, the one risk (a filter missing an input) and its guards,
-and the per-lane wiring: `scripts/lane-markers/DETAILS.md`.
+cache entry, a later PR run that finds it in a trusted scope (`main`'s, any same-repo, human-authored PR's, or a tagged
+release branch's that only David's dispatches ran on; never a fork's or a bot's) skips the lane, and `CI OK` re-proves
+every such skip. Pushes, dispatches, and `run_all` ignore markers; a verified land push copies the landed PR's markers
+for its own lane hashes into `main`'s scope. A light run saves markers for the lanes it runs (the hosted Rust lanes and
+the light lane included), so a land run on the same inputs skips them; it doesn't run macOS or E2E, so the first land
+run pays those two (§ Light runs and land runs). Trust argument, store choice, the one risk (a filter missing an input)
+and its guards, and the per-lane wiring: `scripts/lane-markers/DETAILS.md`.
 
-The seven path-filtered lanes are wired (`desktop-rust`, `desktop-rust-fixtures`, `desktop-rust-macos`,
-`desktop-rust-windows`, `desktop-svelte`, `desktop-e2e-linux`, `website`); the light lane isn't, since it gates on no
-filter. In `ci.yml`: `changes` plans (`lanes` output) and touches each marker it trusted
-(`.github/actions/touch-lane-markers`, so LRU eviction doesn't take it before `CI OK` looks again, #1368), each lane's
-`if:` adds `!fromJSON(needs.changes.outputs.lanes)['<id>'].verified` and passes its `.key` as `marker-key`,
+All eight lanes are wired (`desktop-rust`, `desktop-rust-fixtures`, `desktop-rust-macos`, `desktop-rust-windows`,
+`desktop-svelte`, `desktop-e2e-linux`, `website`, `light`). In `ci.yml`: `changes` plans (`lanes` output), touches each
+marker it trusted in `main`'s or its own scope (`.github/actions/touch-lane-markers`, so LRU eviction doesn't take it
+before `CI OK` looks again, #1368), and copies the rest into its own scope (`.github/actions/attest-lane-markers`), each
+lane's `if:` adds `!fromJSON(needs.changes.outputs.lanes)['<id>'].verified` and passes its `.key` as `marker-key`,
 `e2e-base-image` follows the E2E lane's verdict, and `CI OK` runs `lane-markers verify` after its jq gate. In each lane
 file, the `lane-marker` action saves the key in a `marker` job that `needs` every other job of the lane, so one green
 job can't vouch for another. macOS's `finder-extension` and the website lane's `demo-suite` run only on demand, so their
@@ -245,17 +247,13 @@ three PRs pushed together queued behind each other. Hosted runners run them in p
   `.github/` path, a shebang, or a NUL in its first 1,024 bytes. 3,000+ files (the API's cap) or a failed lookup runs
   it. A push or dispatch always runs it.
 
-**A PR whose head tree equals its base branch's skips it** (`changes`' `same-tree` step, pull requests only). That's a
-`pnpm land -record N` record (`docs/guides/handling-prs.md`): an `ours` merge that changes no file, only ancestry, so
-hygiene has nothing to check. The path-filtered lanes skip too (the PR lists no files), `CI OK` passes on all-skipped
-lanes, and the record lands in about a minute instead of waiting out a busy queue.
+**It's gated like the other lanes, on a filter matching every path** (`light: ['**']`), so it runs on any change and
+skips when nothing changed. That's a `pnpm land -record N` record (`docs/guides/handling-prs.md`): an `ours` merge that
+changes no file, only ancestry, so the PR lists no files, every lane skips, `CI OK` passes on all-skipped lanes, and the
+record lands in about a minute instead of waiting out a busy queue.
 
-- It compares tree SHAs (the head commit's, and the base branch tip's as the step runs), which match only when every
-  byte does; a file-list diff would be a weaker proxy. The live base tip, because the event's `base.sha` can trail it on
-  a re-push.
-- A failed lookup leaves `same-tree` unset, so hygiene runs: the fallback is never a skip.
-- Verified offline only (2026-10-21, the step's script against the live API: `main`'s tip read same, PR #393's head
-  differed, a missing SHA warned and ran hygiene). The first real record PR is its live test.
+**It has a lane marker**, which hashes every tracked file (§ Lane markers): a land run on the tree a light run already
+passed skips it.
 
 **Its caches** (`.github/actions/light-cache`, shared with `warm-light-cache` so keys and paths match): `node_modules`
 (every workspace's, keyed on the lockfile, `pnpm-workspace.yaml`, and `.mise.toml`; a hit skips `pnpm install`), the

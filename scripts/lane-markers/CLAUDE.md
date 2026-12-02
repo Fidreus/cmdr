@@ -7,9 +7,9 @@ cache lookup.
 ## Module map
 
 - `match.go`: dorny/paths-filter's matching (picomatch subset, all three quantifiers). `workflow.go`: finds the filters
-  and the lanes in the workflows. `hash.go`: a lane's input set and hash. `markers.go`: the trust rules and `decide`.
-  `verify.go`: `CI OK`'s lane rule. `prune.go`: upkeep's cache prune. `main.go`: the `hash`, `plan`, `verify`, and
-  `prune` subcommands.
+  and the lanes in the workflows. `hash.go`: a lane's input set and hash. `markers.go`: the trust rules and `decide`;
+  `release.go`: a release branch's scope. `verify.go`: `CI OK`'s lane rule. `prune.go`: upkeep's cache prune. `main.go`:
+  the `hash`, `plan`, `verify`, and `prune` subcommands.
 
 ## Must-knows
 
@@ -17,9 +17,12 @@ cache lookup.
   inputs: the files its filters match at the commit, its workflow file, every local `uses:` it reaches (jobs it `needs`
   included), the toolchain pins, and `scripts/check/**`. Over-inclusion costs a rerun; under-inclusion is the one way to
   report green for untested code.
-- **Only `pull_request` runs trust markers**, from `main`'s scope and (same-repo, human-authored heads only) the PR's
-  own. Pushes, dispatches, and `run_all` ignore them.
-- **Only a lane's last step saves its marker**, on success. ❌ Never save a `lane-green-*` key anywhere else.
+- **Only `pull_request` runs skip on markers**, from `main`'s scope, any same-repo human PR's, or a tagged release
+  branch whose every run was David's dispatch (`resolveTrust`, `release.go`; ❌ never a fork's, a bot's, or another
+  branch's). Pushes, dispatches, and `run_all` ignore them.
+- **Only a lane's last step saves its marker**, on success; `attest-lane-markers` only copies a trusted marker under its
+  own key. ❌ Never save a `lane-green-*` key anywhere else, and ❌ never add a `pull_request_target` job that runs PR
+  code (it saves into `main`'s scope).
 - **`CI OK` runs `verify`**: a lane skipped while its `if:` filter is on is red unless the plan verified it AND this job
   recomputes the same key AND finds the marker in a trusted scope.
 - **Unsupported glob syntax fails loudly** (braces, extglobs, escapes, class ranges or negation). Extend `match.go`

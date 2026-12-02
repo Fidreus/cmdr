@@ -517,6 +517,10 @@
   "@fileExplorer.network.servers.serverCountDiscoveryOff": {
     "sourceHash": "cfaccb6"
   },
+  "fileExplorer.network.servers.networkOffNote": "{platform, select, windows {网络已关闭，手动添加服务器后才能看到它们。你随时可以在 <settingsLink>设置</settingsLink> 中开启网络。} linuxGnome {网络已关闭，手动添加服务器后才能看到它们。你随时可以在 <settingsLink>首选项</settingsLink> 中开启网络。} linuxKde {网络已关闭，手动添加服务器后才能看到它们。你随时可以在 <settingsLink>配置 Cmdr</settingsLink> 中开启网络。} other {网络已关闭，手动添加服务器后才能看到它们。你随时可以在 <settingsLink>设置</settingsLink> 中开启网络。}}",
+  "@fileExplorer.network.servers.networkOffNote": {
+    "sourceHash": "4ece119"
+  },
   "fileExplorer.network.servers.emptyList": "还没有服务器。按 F7 键添加一台。",
   "@fileExplorer.network.servers.emptyList": {
     "sourceHash": "2036046"

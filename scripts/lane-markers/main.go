@@ -16,7 +16,7 @@
 //	lane-markers verify <context flags> -needs JSON   the `CI OK` job: fail on any unproven skip
 //	lane-markers prune -repo OWNER/NAME [-dry-run]   `ci-upkeep.yml`: delete superseded and closed-PR caches
 //
-// Context flags: -event, -ref, -repo, -head-repo, -run-all, -main-ref, -author-type, -author.
+// Context flags: -event, -ref, -repo, -head-repo, -run-all, -main-ref, -author-type, -author, -attest.
 package main
 
 import (
@@ -72,6 +72,7 @@ func addCommon(fs *flag.FlagSet, withContext bool) *commonFlags {
 		fs.StringVar(&c.ctx.mainRef, "main-ref", "refs/heads/main", "the default branch's ref")
 		fs.StringVar(&c.ctx.authorType, "author-type", "", "github.event.pull_request.user.type (empty off PRs)")
 		fs.StringVar(&c.ctx.author, "author", "", "github.event.pull_request.user.login (empty off PRs)")
+		fs.BoolVar(&c.ctx.attest, "attest", false, "a push to main that skipped its lanes on a landed green head (`verified`): copy trusted markers for its lane hashes into main's scope")
 	}
 	return c
 }
@@ -129,24 +130,25 @@ func runPlan(args []string) error {
 	if err != nil {
 		return err
 	}
-	markers, err := listTrusted(ghLister{repo: c.ctx.repo}, c.ctx)
-	if err != nil {
-		// Fail toward running: no markers means no lane skips on one.
-		fmt.Printf("::warning::Couldn't list lane markers, so every lane runs on its filters: %v\n", err)
-		markers = nil
-	}
 	if len(cfg.lanes) > touchSlots {
-		return fmt.Errorf("%d lanes, but `.github/actions/touch-lane-markers` restores at most %d markers; add slots there and raise `touchSlots`", len(cfg.lanes), touchSlots)
+		return fmt.Errorf("%d lanes, but `.github/actions/touch-lane-markers` and `.github/actions/attest-lane-markers` handle at most %d markers; add slots to both and raise `touchSlots`", len(cfg.lanes), touchSlots)
+	}
+	gh := ghLister{repo: c.ctx.repo}
+	markers, trusted, err := trustedMarkers(gh, gh, c.ctx, laneKeys(cfg, hashes))
+	if err != nil {
+		// Fail toward running: no markers means no lane skips on one, and nothing is copied.
+		fmt.Printf("::warning::Couldn't list lane markers, so every lane runs on its filters: %v\n", err)
+		markers, trusted = nil, nil
 	}
 	plan := map[string]decision{}
-	verified := []string{}
 	for _, l := range cfg.lanes {
-		d := decide(l.id, hashes[l.id], c.ctx, markers)
+		d := decide(l.id, hashes[l.id], c.ctx, markers, trusted)
 		plan[l.id] = d
-		if d.Verified {
-			verified = append(verified, d.Key)
-		}
 		fmt.Printf("%s: %s (%s)\n", l.id, d.reason, d.Key)
+	}
+	saves := keysToSave(c.ctx, plan, markers, trusted)
+	for _, k := range saves {
+		fmt.Printf("Copying %s into this run's scope (%s): a trusted run passed these exact inputs.\n", k, c.ctx.ref)
 	}
 	out, err := json.Marshal(plan)
 	if err != nil {
@@ -155,12 +157,33 @@ func runPlan(args []string) error {
 	if err := writeOutput(laneOutput, string(out)); err != nil {
 		return err
 	}
-	keys, err := json.Marshal(verified)
-	if err != nil {
-		return err
+	for name, keys := range map[string][]string{verifiedKeysOutput: touchKeys(c.ctx, plan), attestKeysOutput: saves} {
+		if keys == nil {
+			keys = []string{}
+		}
+		raw, err := json.Marshal(keys)
+		if err != nil {
+			return err
+		}
+		if err := writeOutput(name, string(raw)); err != nil {
+			return err
+		}
 	}
-	return writeOutput(verifiedKeysOutput, string(keys))
+	return nil
 }
+
+// laneKeys is every lane's marker key at this commit: the keys whose scopes `resolveTrust` judges.
+func laneKeys(cfg *config, hashes map[string]string) map[string]bool {
+	keys := map[string]bool{}
+	for _, l := range cfg.lanes {
+		keys[markerKey(l.id, hashes[l.id])] = true
+	}
+	return keys
+}
+
+// attestKeysOutput is the plan step's output listing the trusted markers this run copies into its
+// own scope (`keysToSave`), as a JSON array. `.github/actions/attest-lane-markers` saves each.
+const attestKeysOutput = "attest-keys"
 
 // verifiedKeysOutput is the plan step's output listing the marker keys the plan trusted, as a
 // JSON array. `.github/actions/touch-lane-markers` restores each one right away, so the marker
@@ -226,9 +249,8 @@ func runVerify(args []string) error {
 		return err
 	}
 	in := verifyInput{lanes: cfg.lanes, hashes: hashes, needs: needs, ctx: c.ctx}
-	if c.ctx.trustedRefs() != nil {
-		in.markers, in.listErr = listTrusted(ghLister{repo: c.ctx.repo}, c.ctx)
-	}
+	gh := ghLister{repo: c.ctx.repo}
+	in.markers, in.trusted, in.listErr = trustedMarkers(gh, gh, c.ctx, laneKeys(cfg, hashes))
 	if bad := verifyLanes(in); len(bad) > 0 {
 		fmt.Println("These lanes skipped without proof that their inputs passed:")
 		for _, b := range bad {

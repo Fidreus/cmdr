@@ -139,15 +139,16 @@ export function createSelectionInfoFeed(deps: SelectionInfoFeedDeps): SelectionI
       return
     }
 
-    // Empty listing at a volume root (no ".." synthetic entry, no real entries):
-    // calling getFileAt(0) here would log a spurious FE/BE index-mismatch error.
-    if (deps.getTotalCount() === 0) {
+    // Adjust index for ".." entry
+    const backendIndex = hasParent ? cursorIndex - 1 : cursorIndex
+
+    // No item behind the cursor: an empty listing, or a row past the entries (a kind's
+    // trailing action row, "Add server…"). Null without an IPC, so the footer shows the
+    // count line and getFileAt never logs a spurious FE/BE index-mismatch.
+    if (backendIndex >= deps.getTotalCount()) {
       entry = null
       return
     }
-
-    // Adjust index for ".." entry
-    const backendIndex = hasParent ? cursorIndex - 1 : cursorIndex
 
     let read: FileEntry | null
     try {

@@ -31,9 +31,9 @@ The pane's selection set, its readers, and the status-bar and header components 
   `contextMenuSizeText`): Rust picks the shape, but every number in it needs a locale's separator, plural, and size
   unit, which `menu_t` hasn't got. ❌ `undefined` over a stand-in size (a folder, an unknown size, a selection holding a
   folder). `DETAILS.md`.
-- **`SelectionInfo` derives its display mode from props** (`viewMode`, `selectedCount`, `stats`), never an explicit
-  `mode` prop. The four modes: `empty`, `selection-summary`, `no-selection` (Full, no selection), `file-info` (Brief, no
-  selection).
+- **`SelectionInfo` derives its display mode from props**, never a `mode` prop: `empty`, `selection-summary`,
+  `no-selection` (Full, or Brief with no item under the cursor, ❌ never decided by list kind), `file-info` (Brief, an
+  item under the cursor, `..` included).
 - **Middle truncation in `file-info` mode uses the `useShortenMiddle` action** (`#lib/utils/`) with `preferBreakAt: '.'`
   and `startRatio: 0.7`, NOT CSS `text-overflow: ellipsis`: CSS truncates from the right and loses the file extension.
 - **Counts, size decimals, and triad separators follow the active locale via `#lib/intl`**; ❌ never a hardcoded locale
@@ -54,5 +54,5 @@ The pane's selection set, its readers, and the status-bar and header components 
 The MTP free-space hint, the stale-size hourglass (keyed like Full's size column, `getDirSizeDisplayState`), and the
 symlink info glyph by a folder's size: `DETAILS.md`.
 
-Full details (the full `selection-info-utils` export catalog, per-mode conditions, `recursiveSizePending` overlay flow,
-size-unit decision rationale, and component props): `DETAILS.md`.
+Full details (the `selection-info-utils` exports, per-mode conditions, the `recursiveSizePending` overlay, size-unit
+rationale, props): `DETAILS.md`.

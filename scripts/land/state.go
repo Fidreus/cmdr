@@ -30,10 +30,40 @@ type branchState struct {
 	// tagged: a tag points at one of the branch's commits (a release commit), so a rebase would
 	// leave the tag off `main`'s history. `-merge` lands it as it is.
 	tagged bool
-	// pushedMergeable: `main` moved, but HEAD is already origin's branch and GitHub can merge its
-	// open PR, so a re-run keeps that PR's CI (and lands with a merge commit) rather than
-	// rebasing, which would push a new head and restart CI. Never set under `-squash`.
-	pushedMergeable bool
+	// pushed is what GitHub says about HEAD when it's already origin's branch with an open PR,
+	// read only when `main` moved (`keepsPushedHead`).
+	pushed pushedHead
+	// squashing: `-squash` would rewrite the branch (`needsSquash`). Its soft reset onto a moved
+	// `main` would revert `main`'s new commits, so a squashing land always rebases first.
+	squashing bool
+}
+
+// pushedHead is GitHub's view of a HEAD that's already origin's branch.
+type pushedHead struct {
+	// open: HEAD is origin's branch and the branch has an open PR.
+	open bool
+	// mergeable: GitHub's `mergeable` on that PR, nil while GitHub is still working it out.
+	mergeable *bool
+	// green: the head's newest land run has a green `CI OK` (`ciVerdict`).
+	green bool
+}
+
+// keepsPushedHead: `main` moved, but the head origin already has lands as it is, so the land
+// skips the start rebase, which would push a new head with no `CI OK` and run CI again. A green
+// head lands at once through GitHub's merge (`nextLandPath`); a head whose land run is still
+// going keeps that run (PR #992). Only when GitHub can merge the PR: a conflicting PR gets no CI
+// run at all, so it rebases. A green head GitHub is still working out lands too, since the merge
+// call itself refuses a conflict and `land` then rebases (`conflictError`); a head that isn't
+// green yet would wait on a run GitHub may never start, so it rebases.
+func (s branchState) keepsPushedHead() bool {
+	switch {
+	case !s.pushed.open || s.squashing:
+		return false
+	case s.pushed.mergeable != nil:
+		return *s.pushed.mergeable
+	default:
+		return s.pushed.green
+	}
 }
 
 type startStep int
@@ -64,7 +94,7 @@ func nextStartStep(s branchState, merge bool) startStep {
 		return stepRefuseDirty
 	case s.landed:
 		return stepFinish
-	case merge || s.based || s.pushedMergeable:
+	case merge || s.based || s.keepsPushedHead():
 		return stepProceed
 	case s.tagged:
 		return stepRefuseTaggedRebase

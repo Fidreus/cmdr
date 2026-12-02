@@ -524,6 +524,10 @@
   "@fileExplorer.network.servers.serverCountDiscoveryOff": {
     "sourceHash": "cfaccb6"
   },
+  "fileExplorer.network.servers.networkOffNote": "{platform, select, windows {Het netwerk staat uit, dus voeg je servers handmatig toe om ze te zien. Je kunt het netwerk op elk moment aanzetten in <settingsLink>Instellingen</settingsLink>.} linuxGnome {Het netwerk staat uit, dus voeg je servers handmatig toe om ze te zien. Je kunt het netwerk op elk moment aanzetten in <settingsLink>Voorkeuren</settingsLink>.} linuxKde {Het netwerk staat uit, dus voeg je servers handmatig toe om ze te zien. Je kunt het netwerk op elk moment aanzetten in <settingsLink>‘Cmdr configureren’</settingsLink>.} other {Het netwerk staat uit, dus voeg je servers handmatig toe om ze te zien. Je kunt het netwerk op elk moment aanzetten in <settingsLink>Instellingen</settingsLink>.}}",
+  "@fileExplorer.network.servers.networkOffNote": {
+    "sourceHash": "4ece119"
+  },
   "fileExplorer.network.servers.emptyList": "Nog geen servers. Druk op F7 om er een toe te voegen.",
   "@fileExplorer.network.servers.emptyList": {
     "sourceHash": "2036046"

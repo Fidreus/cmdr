@@ -124,18 +124,30 @@ func TestParseOpenPRs(t *testing.T) {
 // The touch action restores the plan's verified keys from fixed slots; one slot too few would
 // leave a verified marker untouched, so evictable again.
 func TestTouchActionHasOneSlotPerPossibleLane(t *testing.T) {
-	src, err := os.ReadFile("../../.github/actions/touch-lane-markers/action.yml")
+	assertSlots(t, "../../.github/actions/touch-lane-markers/action.yml", 0)
+}
+
+// The attest action saves the plan's `attest-keys` from fixed slots the same way; its extra guard
+// is the step writing the marker file, on slot 0's condition.
+func TestAttestActionHasOneSlotPerPossibleLane(t *testing.T) {
+	assertSlots(t, "../../.github/actions/attest-lane-markers/action.yml", 1)
+}
+
+func assertSlots(t *testing.T, path string, extraGuards int) {
+	t.Helper()
+	src, err := os.ReadFile(path)
 	if err != nil {
 		t.Fatal(err)
 	}
 	slots := regexp.MustCompile(`key: \$\{\{ fromJSON\(inputs\.keys\)\[(\d+)\] \}\}`).FindAllStringSubmatch(string(src), -1)
 	conds := regexp.MustCompile(`if: fromJSON\(inputs\.keys\)\[(\d+)\] != null`).FindAllStringSubmatch(string(src), -1)
-	if len(slots) != touchSlots || len(conds) != touchSlots {
-		t.Fatalf("%d key slots and %d guards, want %d each (`touchSlots`)", len(slots), len(conds), touchSlots)
+	if len(slots) != touchSlots || len(conds) != touchSlots+extraGuards {
+		t.Fatalf("%s: %d key slots and %d guards, want %d and %d (`touchSlots`)", path, len(slots), len(conds), touchSlots, touchSlots+extraGuards)
 	}
+	conds = conds[extraGuards:]
 	for i := range touchSlots {
 		if slots[i][1] != conds[i][1] || slots[i][1] != strconv.Itoa(i) {
-			t.Errorf("slot %d reads index %s with guard %s; want %d for both", i, slots[i][1], conds[i][1], i)
+			t.Errorf("%s: slot %d reads index %s with guard %s; want %d for both", path, i, slots[i][1], conds[i][1], i)
 		}
 	}
 }
