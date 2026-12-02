@@ -946,10 +946,10 @@ fn a_stalled_writer_heartbeat_always_logs() {
     );
 }
 
-/// The heartbeat's field names are scraped by external log parsers (`volume_id`
-/// and the cumulative `writer_cpu_ms_total`) to attribute CPU to the writer
-/// THREAD, which macOS won't do from outside the process. Renaming a field here
-/// would silently break downstream log analysis, so the exact text is pinned.
+/// The heartbeat's field names are what the retired churn-baseline harness
+/// (`scripts/churn-baseline` at `ba7f52fda2`) scrapes (`volume_id` and the
+/// cumulative `writer_cpu_ms_total`) to attribute CPU to the writer THREAD, which
+/// macOS won't do from outside the process, so the exact text is pinned.
 #[test]
 fn the_heartbeat_line_carries_the_fields_the_churn_harness_scrapes() {
     let mut probe = ProbeStats::new("root");

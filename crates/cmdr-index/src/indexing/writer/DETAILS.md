@@ -897,9 +897,10 @@ refuted at 3.4%. It's also the only way to get this quantity at all, since macOS
 CPU but no thread names, so the writer thread can't be picked out from outside the process. Note it is CPU BURNED, where
 the `time_in_*` numbers are wall-clock time spent in a region, waiting included.
 
-**❌ Don't reword `ProbeStats::heartbeat_line` casually.** Log analysis scripts scrape `volume_id` and
-`writer_cpu_ms_total` off it, so the field names are an external contract and a silent rename breaks downstream parsers.
-A Rust unit test pins the exact string.
+**Keep `ProbeStats::heartbeat_line`'s field names stable.** It's the only way to read the writer THREAD's CPU from
+outside the process, and the retired churn-baseline harness (its `parse.go`, recoverable from `ba7f52fda2`) scrapes
+`volume_id` and `writer_cpu_ms_total` off it. Restore that harness and a rename silently zeroes its CPU column. A Rust
+unit test pins the exact string.
 
 **The busy handler logs per episode.** The writer's SQLite busy handler (`mod.rs::spawn`) emits ONE
 `stall_probe::sqlite_busy` line per contention episode, not per retry: "writer waited 340 ms over 27 attempts…", or
