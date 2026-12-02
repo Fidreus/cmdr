@@ -29,6 +29,9 @@ func TestTypographyFlagsSizeWeightAndTextColour(t *testing.T) {
 	if len(orphans) != 0 {
 		t.Fatalf("unexpected orphans: %#v", orphans)
 	}
+	if len(fs) != 3 {
+		t.Fatalf("want 3 findings, got %v", typographyDecls(fs))
+	}
 	got := strings.Join(typographyDecls(fs), " | ")
 	want := "font-size: var(--font-size-sm) | font-weight: 500 | color: var(--color-text-secondary)"
 	if got != want {
