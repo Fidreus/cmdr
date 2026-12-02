@@ -17,6 +17,10 @@ import (
 // Pinned, like every other tool install here. `cargo-about`'s binary sits
 // behind the `cli` feature, so the plain `cargo install` silently builds a
 // library and installs nothing.
+// ❗ Held at 0.9.1 (decided 2026-12-02): 0.9.2 keeps every detected license text
+// (EmbarkStudios/cargo-about#312), so it also harvests source files whose top
+// comment is a full license (+33 `src/...` entries in `THIRD-PARTY-NOTICES.md`),
+// tracked upstream as open #316 (and #327). Re-check once #316 closes.
 const cargoAboutVersion = "0.9.1"
 
 // cargoAboutAsset is one host's prebuilt release tarball, plus the sha256 of
