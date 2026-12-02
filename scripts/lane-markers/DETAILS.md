@@ -58,9 +58,26 @@ The claim a verified skip makes: "this lane passed, in a run we trust, on exactl
   - Never a bot PR's scope (`user.type` `Bot`, or a `[bot]` login: Renovate, Dependabot, the M1 agents App): it brings
     third-party code (an npm install script, a crate's build script) that its own lanes execute, and any process in a
     job can reach the cache token and save a marker for any key. `plan` and `verify` take `-author-type` and `-author`.
-  - Never a branch scope (`refs/heads/<x>` but `main`): a dispatch there (the release gate's `run_all` on
-    `release/vX.Y.Z`) or any future branch push trigger could run code nobody reviewed, as anyone with write access, the
-    M1 agents App included.
+  - A release branch's `refs/heads/release/vX.Y.Z`, only while `releaseScopeTrusted` (`release.go`) holds:
+    - Its tag `vX.Y.Z` exists (`git/ref/tags/vX.Y.Z`, exact). Only the repository admin creates a `v*` tag
+      (`.github/rulesets/release-tags.json`), so the branch is a real release's.
+    - Every workflow run on the branch (`actions/runs?branch=release/vX.Y.Z`, any workflow, since any job can save any
+      key) that saves into its scope is a `workflow_dispatch` of this repo whose `actor` and `triggering_actor` are the
+      owner, by user id (`ownerID`, `vdavid`, 2552265; a login can be renamed and taken), on EVERY attempt (each earlier
+      attempt read from `runs/{id}/attempts/{n}`, since the listing shows only the latest). A push, any other event, any
+      other actor (the M1 agents App, Renovate, another collaborator), or no such run at all makes it untrusted.
+    - `pull_request` runs whose head is the branch (the merge-back PR, or a fork's branch of that name) are skipped:
+      GitHub saves their caches under their PR's merge ref, which is judged as any PR's.
+    - That matches the release flow (`docs/guides/releasing.md` § The CI gate): `scripts/release.sh` creates the branch,
+      tags R, and dispatches `ci.yml` (`run_all`) and `codeql.yml` there as David; nothing else runs on it, and no
+      workflow has a `push` trigger outside `main` and `v*` tags (tag runs save under `refs/tags/...`). Read live on
+      `release/v0.62.0`, 2026-12-02: two dispatches by `vdavid` plus the merge-back PR's four `pull_request` runs.
+    - Why: the merge-back PR (head R, `pnpm land -merge`) tests R merged with a `main` that moved during the release.
+      Each lane whose inputs `main` didn't change since R's parent hashes the same as in the release's full run, so it
+      skips on that run's marker; only lanes `main` changed rerun (#1645).
+    - Every uncertainty (a failed read, an unreadable line, a missing actor) means untrusted, so the lane runs.
+  - Never any other branch's scope (`refs/heads/<x>`): a dispatch there or any future branch push trigger could run code
+    nobody reviewed, as anyone with write access, the M1 agents App included.
   - A failed listing or PR read trusts nothing more: the lane runs, and `verify` fails closed.
 - **Residual**: trust follows the PR's author, not each pusher. Anyone with write access (the M1 agents App too) who
   pushes onto a human's same-repo PR runs as trusted. That was already true of a PR's own scope; sharing scopes across

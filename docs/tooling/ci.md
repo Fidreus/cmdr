@@ -81,13 +81,13 @@ can't silently rot a filter again (this happened: the filter watched `vite.confi
 A filter compares the PR's whole delta against `main`, so a docs fix pushed onto a green Rust branch reruns every Rust
 lane. `scripts/lane-markers/` hashes each lane's exact inputs (its filters' matches at the commit, its workflow and
 local actions, the toolchain pins, the check runner); a lane that passes saves a `lane-green-<lane>-<hash>` Actions
-cache entry, a later PR run that finds it in a trusted scope (`main`'s, or any same-repo, human-authored PR's; never a
-fork's or a bot's) skips the lane, and `CI OK` re-proves every such skip. Pushes, dispatches, and `run_all` ignore
-markers; a verified land push copies the landed PR's markers for its own lane hashes into `main`'s scope. A light run
-saves markers for the lanes it runs (the hosted Rust lanes and the light lane included), so a land run on the same
-inputs skips them; it doesn't run macOS or E2E, so the first land run pays those two (§ Light runs and land runs). Trust
-argument, store choice, the one risk (a filter missing an input) and its guards, and the per-lane wiring:
-`scripts/lane-markers/DETAILS.md`.
+cache entry, a later PR run that finds it in a trusted scope (`main`'s, any same-repo, human-authored PR's, or a tagged
+release branch's that only David's dispatches ran on; never a fork's or a bot's) skips the lane, and `CI OK` re-proves
+every such skip. Pushes, dispatches, and `run_all` ignore markers; a verified land push copies the landed PR's markers
+for its own lane hashes into `main`'s scope. A light run saves markers for the lanes it runs (the hosted Rust lanes and
+the light lane included), so a land run on the same inputs skips them; it doesn't run macOS or E2E, so the first land
+run pays those two (§ Light runs and land runs). Trust argument, store choice, the one risk (a filter missing an input)
+and its guards, and the per-lane wiring: `scripts/lane-markers/DETAILS.md`.
 
 All eight lanes are wired (`desktop-rust`, `desktop-rust-fixtures`, `desktop-rust-macos`, `desktop-rust-windows`,
 `desktop-svelte`, `desktop-e2e-linux`, `website`, `light`). In `ci.yml`: `changes` plans (`lanes` output), touches each

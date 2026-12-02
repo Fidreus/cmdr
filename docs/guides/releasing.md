@@ -816,9 +816,11 @@ commit.
   release-prep files): `land` stops. Merge by hand as in § Security-only patch release, step 7.
 - **Its PR's CI reports green in about a minute when `main` hasn't moved since R's parent**: the run tests R's exact
   tree, which the release's `run_all` run already passed, so `changes`' `verified` step skips every lane
-  (`docs/tooling/ci.md` § Landing doesn't re-run the suite). If `main` moved, the merged tree is new and the lanes run
-  (a full land run). Nothing users get waits for either. Skipping that run too, on R's green dispatch run, is #1645 (it
-  loosens the `CI OK` gate, so it waits on David's design call).
+  (`docs/tooling/ci.md` § Landing doesn't re-run the suite). If `main` moved, the merged tree is new, and only the lanes
+  whose inputs `main` changed since R's parent run: the rest skip on the release's own `run_all` markers, which count
+  while the tag exists and every run on the release branch was David's dispatch (`scripts/lane-markers/DETAILS.md` §
+  Trust argument). ❗ So never run anything else on a `release/v*` branch: one push or another account's dispatch there
+  makes the merge-back rerun every lane R touches.
 
 ## Release prep checks that abort before tagging
 

@@ -25,10 +25,19 @@ func pushCtx() runContext {
 	return runContext{event: "push", ref: main_, mainRef: main_, repo: repo}
 }
 
-// fakePRs answers PR lookups; a missing number fails like an API hiccup.
+// fakePRs answers PR and release lookups; a missing number or tag fails like an API hiccup.
 type fakePRs struct {
 	byNumber map[int]prAuthor
+	byTag    map[string]releaseFacts
 	asked    []int
+}
+
+func (f *fakePRs) release(tag string) (releaseFacts, error) {
+	r, ok := f.byTag[tag]
+	if !ok {
+		return releaseFacts{}, errors.New("502")
+	}
+	return r, nil
 }
 
 func (f *fakePRs) pr(n int) (prAuthor, error) {
@@ -92,6 +101,59 @@ func TestResolveTrust(t *testing.T) {
 		if got := resolveTrust(tc.ctx, tc.markers, wanted, prs); !reflect.DeepEqual(got, tc.want) {
 			t.Errorf("%s: %v, want %v", tc.name, got, tc.want)
 		}
+	}
+}
+
+func TestReleaseScopeTrust(t *testing.T) {
+	key := markerKey(laneID, hashA)
+	const relRef = "refs/heads/release/v1.2.3"
+	dispatch := branchRun{id: 1, event: "workflow_dispatch", headRepo: repo, actorIDs: []int64{ownerID, ownerID}}
+	mergeBack := branchRun{id: 2, event: "pull_request", headRepo: repo, actorIDs: []int64{ownerID, ownerID}}
+	forkPR := branchRun{id: 3, event: "pull_request", headRepo: "someone/cmdr", actorIDs: []int64{42, 42}}
+	cases := []struct {
+		name  string
+		facts *releaseFacts // nil: the lookup fails
+		want  bool
+	}{
+		{"the owner's dispatches, tag pushed", &releaseFacts{tagExists: true, runs: []branchRun{dispatch, {id: 4, event: "workflow_dispatch", headRepo: repo, actorIDs: []int64{ownerID, ownerID}}}}, true},
+		{"PR runs from the branch save elsewhere, so they don't count", &releaseFacts{tagExists: true, runs: []branchRun{dispatch, mergeBack, forkPR}}, true},
+		{"no tag", &releaseFacts{runs: []branchRun{dispatch}}, false},
+		{"a dispatch by someone else", &releaseFacts{tagExists: true, runs: []branchRun{dispatch, {id: 5, event: "workflow_dispatch", headRepo: repo, actorIDs: []int64{354849018, 354849018}}}}, false},
+		{"the owner's run re-run by someone else", &releaseFacts{tagExists: true, runs: []branchRun{{id: 6, event: "workflow_dispatch", headRepo: repo, actorIDs: []int64{ownerID, ownerID, ownerID, 42}}}}, false},
+		{"a push to the branch", &releaseFacts{tagExists: true, runs: []branchRun{dispatch, {id: 7, event: "push", headRepo: repo, actorIDs: []int64{ownerID, ownerID}}}}, false},
+		{"a run with no actor", &releaseFacts{tagExists: true, runs: []branchRun{{id: 8, event: "workflow_dispatch", headRepo: repo, actorIDs: []int64{0, ownerID}}}}, false},
+		{"another repo's dispatch", &releaseFacts{tagExists: true, runs: []branchRun{{id: 9, event: "workflow_dispatch", headRepo: "someone/cmdr", actorIDs: []int64{ownerID, ownerID}}}}, false},
+		{"no run could have saved there", &releaseFacts{tagExists: true, runs: []branchRun{mergeBack}}, false},
+		{"the lookup failed", nil, false},
+	}
+	for _, tc := range cases {
+		prs := &fakePRs{byTag: map[string]releaseFacts{}}
+		if tc.facts != nil {
+			prs.byTag["v1.2.3"] = *tc.facts
+		}
+		got := resolveTrust(prCtx(), []marker{{key, relRef}}, map[string]bool{key: true}, prs)[relRef]
+		if got != tc.want {
+			t.Errorf("%s: trusted=%v, want %v", tc.name, got, tc.want)
+		}
+	}
+	// Only `release/v*` branches: another branch's scope is never trusted, whatever its runs say.
+	prs := &fakePRs{byTag: map[string]releaseFacts{"v1.2.3": {tagExists: true, runs: []branchRun{dispatch}}}}
+	if resolveTrust(prCtx(), []marker{{key, "refs/heads/v1.2.3"}}, map[string]bool{key: true}, prs)["refs/heads/v1.2.3"] {
+		t.Error("a non-release branch's scope was trusted")
+	}
+}
+
+func TestParseBranchRuns(t *testing.T) {
+	out := "11\tworkflow_dispatch\tgetcmdr/cmdr\t2\t2552265\t2552265\n12\tpull_request\tsomeone/cmdr\t1\t0\t0\n"
+	runs, err := parseBranchRuns(out)
+	if err != nil || len(runs) != 2 || runs[0].attempts != 2 || runs[0].actorIDs[1] != ownerID || runs[1].headRepo != "someone/cmdr" {
+		t.Fatalf("runs=%+v err=%v", runs, err)
+	}
+	if _, err := parseBranchRuns("11\tworkflow_dispatch\tgetcmdr/cmdr\t1\tnope\t2552265\n"); err == nil {
+		t.Error("an unreadable actor must be an error (untrusted)")
+	}
+	if _, err := parseBranchRuns("11\tworkflow_dispatch\n"); err == nil {
+		t.Error("a short line must be an error (untrusted)")
 	}
 }
 

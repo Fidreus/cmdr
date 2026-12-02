@@ -65,9 +65,11 @@ func (c runContext) ownScopeTrusted() bool {
 
 var prMergeRef = regexp.MustCompile(`^refs/pull/([0-9]+)/merge$`)
 
-// prLookup reads a PR's head repository and author.
+// prLookup reads what makes a scope trustworthy: a PR's head repository and author, and a
+// release branch's tag and runs (`release.go`).
 type prLookup interface {
 	pr(number int) (prAuthor, error)
+	release(tag string) (releaseFacts, error)
 }
 
 // resolveTrust picks the scopes whose markers count, among those holding one of the wanted keys:
@@ -79,8 +81,10 @@ type prLookup interface {
 //     PR's `pull_request` runs save there: GitHub sets a cache's scope from the run that saved it,
 //     never from the run's own say. This run's own PR is judged from the event payload; any other
 //     PR by one lookup. A failed lookup leaves that scope untrusted, so it means "run".
-//   - Nothing else: a release or feature branch's scope (a dispatch or a push there), even though
-//     the cache API lists them all.
+//   - A release branch's `refs/heads/release/vX.Y.Z`, only while `releaseScopeTrusted`: its tag
+//     exists and every run that could have saved there was the owner's dispatch (`release.go`).
+//   - Nothing else: any other branch's scope (a dispatch or a push there), even though the cache
+//     API lists them all.
 //
 // nil when the run neither reads nor attests markers.
 func resolveTrust(ctx runContext, markers []marker, wanted map[string]bool, prs prLookup) map[string]bool {
@@ -97,19 +101,31 @@ func resolveTrust(ctx runContext, markers []marker, wanted map[string]bool, prs 
 			continue
 		}
 		looked[m.ref] = true
-		sub := prMergeRef.FindStringSubmatch(m.ref)
-		if sub == nil {
-			continue
-		}
-		n, err := strconv.Atoi(sub[1])
-		if err != nil {
-			continue
-		}
-		if a, err := prs.pr(n); err == nil && a.trustedIn(ctx.repo) {
+		if otherScopeTrusted(m.ref, ctx.repo, prs) {
 			trusted[m.ref] = true
 		}
 	}
 	return trusted
+}
+
+// otherScopeTrusted judges a scope that's neither `main`'s nor this run's own: a release branch's
+// (`releaseScopeTrusted`) or another PR's merge ref (`prAuthor.trustedIn`). Anything else, and
+// any failed lookup, is untrusted.
+func otherScopeTrusted(ref, repo string, prs prLookup) bool {
+	if rel := releaseBranchRef.FindStringSubmatch(ref); rel != nil {
+		f, err := prs.release(rel[1])
+		return err == nil && releaseScopeTrusted(f, repo)
+	}
+	sub := prMergeRef.FindStringSubmatch(ref)
+	if sub == nil {
+		return false
+	}
+	n, err := strconv.Atoi(sub[1])
+	if err != nil {
+		return false
+	}
+	a, err := prs.pr(n)
+	return err == nil && a.trustedIn(repo)
 }
 
 // marker is one Actions cache entry: its key and the ref (scope) GitHub saved it under. The ref
