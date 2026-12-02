@@ -328,7 +328,7 @@ Some notes here are load-bearing rather than historical. Those are grouped below
 - `linux-gaps-2026-08-10.md` — what a Linux user actually hits: the inotify watcher that never starts because one
   unreadable directory aborts the recursive watch, the `Cmd+` menu accelerators that bind to Super rather than Ctrl, and
   the 504 macOS-specific strings in the English catalog. Each now has an issue (#151 open, #284 fixed, #285 open); the
-  note stays as the evidence `docs/specs/linux-builds-plan.md` rests on.
+  note stays as the evidence the Linux release issues (#286, #287) rest on.
 
 **An incident diagnosis kept for the lever it rules out:**
 

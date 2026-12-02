@@ -34,11 +34,6 @@ Read this before adding, wiping, or reorganizing a spec.
 - `db-first-listings-plan.md`: **Serve directory listings from the SQLite index instead of `readdir` + `stat`**, so
   first paint is a query. Blocked on a measurement first. Issues: [#244](https://github.com/getcmdr/cmdr/issues/244),
   [#245](https://github.com/getcmdr/cmdr/issues/245).
-- `linux-builds-plan.md`: **A Linux release build (AppImage + .deb) and a website that offers it.** Three known Linux
-  gaps gate the download button. Most of the website, manifest, and updater parts shipped with the Windows port's
-  N-platform release (`scripts/release-assets/DETAILS.md`); what's left is the CI build and the gate. It goes once #286
-  and #287 are refreshed against that release design. Issues: [#151](https://github.com/getcmdr/cmdr/issues/151),
-  [#284](https://github.com/getcmdr/cmdr/issues/284)–[#287](https://github.com/getcmdr/cmdr/issues/287).
 - `windows-port-plan.md`: **Cmdr on Windows, starting from platform code scattered across ad hoc `cfg` patterns.**
   Platform seams, typed OS errors, file identity, backend-reported capabilities, and an N-platform release, each a win
   on its own, then the Windows arms behind them, then native feel. Phases 0–5 are done (a one-line index each); the plan
