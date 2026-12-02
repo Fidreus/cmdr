@@ -837,7 +837,7 @@
     "distinct": ["command-palette"],
     "en": "command",
     "match": ["command", "commands"],
-    "notMatch": ["git command", "mount command", "command prompt"],
+    "notMatch": ["git command", "mount command", "command prompt", "command-line tool", "command-line tools"],
     "sense": "An action the user can run from the command palette or a menu, or a terminal command."
   },
   "command-line": {
@@ -1383,7 +1383,16 @@
     "en": "extension",
     "match": ["extension", "extensions", "file extension", "file extensions"],
     "note": "Not a browser or system extension (\"Login Items & Extensions\" is a pane name).",
-    "notMatch": ["login items & extensions", "system extension", "edit extensions", "finder extension"],
+    "notMatch": [
+      "login items & extensions",
+      "system extension",
+      "edit extensions",
+      "finder extension",
+      {
+        "key": "aboutThis.homeTool.vsCode",
+        "why": "a code editor's add-on extensions, not a filename suffix"
+      }
+    ],
     "sense": "The part of a filename after the last dot."
   },
   "extract": {
@@ -1733,7 +1742,15 @@
     "distinct": ["back", "previous-next"],
     "en": "Go back",
     "match": ["go back", "go forward"],
-    "notMatch": ["go back far", "left to go back to", "go back to the original"],
+    "notMatch": [
+      "go back far",
+      "left to go back to",
+      "go back to the original",
+      {
+        "key": "aboutThis.removal.toolSettings",
+        "why": "settings returning to their defaults, not pane-history navigation"
+      }
+    ],
     "sense": "Navigating backward or forward in a pane's history."
   },
   "go-to-path": {
@@ -1825,7 +1842,11 @@
         "key": "settings.appearance.menuBar.description",
         "why": "\"Hidden\" is the menu bar kept out of view (the hide sense), not a hidden file"
       },
-      "fuse_hidden"
+      "fuse_hidden",
+      {
+        "key": "search.hiddenInBoringFolders.message",
+        "why": "matches the 'Hide boring folders' option keeps out of the results: the hide concept, not a hidden-file attribute"
+      }
     ],
     "sense": "A file or folder macOS doesn't show by default (dotfiles, the hidden flag)."
   },
@@ -2171,7 +2192,7 @@
     "distinct": ["character", "row"],
     "en": "line",
     "match": ["line", "lines"],
-    "notMatch": ["one-time line", "line break*", "in line"],
+    "notMatch": ["one-time line", "line break*", "in line", "command-line tool", "command-line tools"],
     "sense": "A line of text in the viewer, or a line in a config file."
   },
   "link": {

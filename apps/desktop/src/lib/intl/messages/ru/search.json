@@ -35,6 +35,14 @@
   "@search.systemDirExclude.heading": {
     "sourceHash": "5ee8d52"
   },
+  "search.hiddenInBoringFolders.message": "{count, plural, =1 {Еще одно совпадение скрыто в скучной папке.} one {Еще {countText} совпадение скрыто в скучных папках.} few {Еще {countText} совпадения скрыты в скучных папках.} many {Еще {countText} совпадений скрыто в скучных папках.} other {Еще {countText} совпадения скрыто в скучных папках.}}",
+  "@search.hiddenInBoringFolders.message": {
+    "sourceHash": "2621ce0"
+  },
+  "search.hiddenInBoringFolders.show": "Показать их",
+  "@search.hiddenInBoringFolders.show": {
+    "sourceHash": "cab88e2"
+  },
   "search.notAFolderToast": "Результаты поиска не являются папкой. Вставьте в настоящую папку.",
   "@search.notAFolderToast": {
     "sourceHash": "a801255"

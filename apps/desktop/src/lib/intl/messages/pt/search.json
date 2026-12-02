@@ -35,6 +35,14 @@
   "@search.systemDirExclude.heading": {
     "sourceHash": "5ee8d52"
   },
+  "search.hiddenInBoringFolders.message": "{count, plural, one {Mais um resultado está oculto em uma pasta chata.} many {Mais {countText} resultados estão ocultos em pastas chatas.} other {Mais {countText} resultados estão ocultos em pastas chatas.}}",
+  "@search.hiddenInBoringFolders.message": {
+    "sourceHash": "2621ce0"
+  },
+  "search.hiddenInBoringFolders.show": "Mostrá-los",
+  "@search.hiddenInBoringFolders.show": {
+    "sourceHash": "cab88e2"
+  },
   "search.notAFolderToast": "Os resultados da busca não são uma pasta. Cole em uma pasta de verdade.",
   "@search.notAFolderToast": {
     "sourceHash": "a801255"

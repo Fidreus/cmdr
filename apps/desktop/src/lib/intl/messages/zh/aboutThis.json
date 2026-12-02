@@ -682,6 +682,94 @@
   "@aboutThis.owner.partOfMacOs": {
     "sourceHash": "f8ddec4"
   },
+  "aboutThis.owner.toolHow": "根据文件夹名称识别。Cmdr 不会检查这个工具是否已安装。",
+  "@aboutThis.owner.toolHow": {
+    "sourceHash": "e6f4a55"
+  },
+  "aboutThis.homeTool.cargo": "Cargo，Rust 的软件包管理器",
+  "@aboutThis.homeTool.cargo": {
+    "sourceHash": "f0f13ae"
+  },
+  "aboutThis.homeTool.rustup": "rustup，Rust 的工具链安装程序",
+  "@aboutThis.homeTool.rustup": {
+    "sourceHash": "58f4f40"
+  },
+  "aboutThis.homeTool.npm": "npm，Node.js 的软件包管理器",
+  "@aboutThis.homeTool.npm": {
+    "sourceHash": "bff0e21"
+  },
+  "aboutThis.homeTool.nvm": "nvm，一个 Node.js 版本管理器",
+  "@aboutThis.homeTool.nvm": {
+    "sourceHash": "4915465"
+  },
+  "aboutThis.homeTool.bun": "Bun，一个 JavaScript 运行时和软件包管理器",
+  "@aboutThis.homeTool.bun": {
+    "sourceHash": "019a54a"
+  },
+  "aboutThis.homeTool.docker": "Docker 的命令行工具",
+  "@aboutThis.homeTool.docker": {
+    "sourceHash": "92ed114"
+  },
+  "aboutThis.homeTool.kubectl": "kubectl，Kubernetes 的命令行工具",
+  "@aboutThis.homeTool.kubectl": {
+    "sourceHash": "e086c96"
+  },
+  "aboutThis.homeTool.awsCli": "AWS 的命令行工具",
+  "@aboutThis.homeTool.awsCli": {
+    "sourceHash": "1dc7427"
+  },
+  "aboutThis.homeTool.ssh": "SSH，用于登录其他电脑",
+  "@aboutThis.homeTool.ssh": {
+    "sourceHash": "45b1d3f"
+  },
+  "aboutThis.homeTool.gnuPg": "GnuPG，用于加密和签名密钥",
+  "@aboutThis.homeTool.gnuPg": {
+    "sourceHash": "2bfadbc"
+  },
+  "aboutThis.homeTool.gradle": "Gradle，一种构建工具",
+  "@aboutThis.homeTool.gradle": {
+    "sourceHash": "35a1340"
+  },
+  "aboutThis.homeTool.maven": "Maven，一种构建工具",
+  "@aboutThis.homeTool.maven": {
+    "sourceHash": "91ab49c"
+  },
+  "aboutThis.homeTool.sdkman": "SDKMAN!，Java 及其他开发工具包的管理器",
+  "@aboutThis.homeTool.sdkman": {
+    "sourceHash": "70d85b6"
+  },
+  "aboutThis.homeTool.pyenv": "pyenv，一个 Python 版本管理器",
+  "@aboutThis.homeTool.pyenv": {
+    "sourceHash": "931ea3a"
+  },
+  "aboutThis.homeTool.rbenv": "rbenv，一个 Ruby 版本管理器",
+  "@aboutThis.homeTool.rbenv": {
+    "sourceHash": "b68171a"
+  },
+  "aboutThis.homeTool.nuGet": "NuGet，.NET 的软件包管理器",
+  "@aboutThis.homeTool.nuGet": {
+    "sourceHash": "ef8efdf"
+  },
+  "aboutThis.homeTool.dotNet": ".NET 的命令行工具",
+  "@aboutThis.homeTool.dotNet": {
+    "sourceHash": "c3d8d6d"
+  },
+  "aboutThis.homeTool.pub": "pub，Dart 的软件包管理器",
+  "@aboutThis.homeTool.pub": {
+    "sourceHash": "e704dc5"
+  },
+  "aboutThis.homeTool.vsCode": "Visual Studio Code 的扩展",
+  "@aboutThis.homeTool.vsCode": {
+    "sourceHash": "4a93a8e"
+  },
+  "aboutThis.homeTool.ohMyZsh": "Oh My Zsh，一套 Zsh shell 配置",
+  "@aboutThis.homeTool.ohMyZsh": {
+    "sourceHash": "011906b"
+  },
+  "aboutThis.homeTool.ollama": "Ollama，用于在这台电脑上运行 AI 模型",
+  "@aboutThis.homeTool.ollama": {
+    "sourceHash": "7959bf4"
+  },
   "aboutThis.owner.installedBy": "由软件包 {pkgId} 安装",
   "@aboutThis.owner.installedBy": {
     "sourceHash": "c3271fd"
@@ -1050,6 +1138,22 @@
   "aboutThis.removal.regeneratedCache": "{hasApp, select, yes {这是 {app} 的缓存：{app} 会重新写入它，写好之前会慢一些。} other {这是缓存：写入它的程序会重新写入，写好之前会慢一些。}}",
   "@aboutThis.removal.regeneratedCache": {
     "sourceHash": "9e428d5"
+  },
+  "aboutThis.removal.toolKeys": "{tool} 在这里保存密钥或登录信息：你需要重新登录或重新设置访问权限，而且没有在别处保存的密钥会永久丢失。",
+  "@aboutThis.removal.toolKeys": {
+    "sourceHash": "0bbb85a"
+  },
+  "aboutThis.removal.toolSettings": "{tool} 在这里保存它的设置，这些设置会恢复为默认值。",
+  "@aboutThis.removal.toolSettings": {
+    "sourceHash": "43f67e3"
+  },
+  "aboutThis.removal.toolInstalls": "{tool} 在这里保存它安装的内容，用到这些内容的东西都会停止工作，直到重新安装。",
+  "@aboutThis.removal.toolInstalls": {
+    "sourceHash": "d048a65"
+  },
+  "aboutThis.removal.toolCache": "{tool} 在这里保存缓存，需要时会重新下载或构建，这需要时间，还可能需要联网。",
+  "@aboutThis.removal.toolCache": {
+    "sourceHash": "25775ab"
   },
   "aboutThis.removal.otherNamesRemain": "{count, plural, other {还有 {countText} 个其他名称指向同样的内容，这些内容会保留。}}",
   "@aboutThis.removal.otherNamesRemain": {

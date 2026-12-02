@@ -4106,5 +4106,15 @@
     "chosen": "Mẫu",
     "confidence": "high",
     "sources": "xdg-user-dirs 0.20 po/vi.po (Templates → Mẫu, the name on disk, 2026-12-01); Xfce Thunar (Templates → Mẫu)"
+  },
+  "command-line": {
+    "chosen": "dòng lệnh",
+    "confidence": "high",
+    "sources": "ms TBX command line → dòng lệnh; the catalog's terminal keywords"
+  },
+  "runtime": {
+    "chosen": "môi trường chạy",
+    "confidence": "tentative",
+    "sources": "the catalog's ai.local.installStepExtracting (Đang giải nén môi trường chạy); ms TBX has only the CLR sense"
   }
 }

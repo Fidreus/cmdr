@@ -1680,7 +1680,7 @@
   },
   "sign-in": {
     "chosen": "přihlásit se",
-    "accept": ["přihlá", "přihláš", "přihlas"],
+    "accept": ["přihlá", "přihláš", "přihlas", "přihlaš"],
     "forms": "button → Přihlásit se; noun → přihlášení; status about the user → Přihlášení proběhlo (never jste přihlášen/a)",
     "confidence": "high",
     "sources": "macOS SystemSettings (Přihlásit se, 13 hits); MS (přihlásit se)",

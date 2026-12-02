@@ -35,6 +35,14 @@
   "@search.systemDirExclude.heading": {
     "sourceHash": "5ee8d52"
   },
+  "search.hiddenInBoringFolders.message": "{count, plural, one {Ein weiterer Treffer ist in einem langweiligen Ordner ausgeblendet.} other {{countText} weitere Treffer sind in langweiligen Ordnern ausgeblendet.}}",
+  "@search.hiddenInBoringFolders.message": {
+    "sourceHash": "2621ce0"
+  },
+  "search.hiddenInBoringFolders.show": "Einblenden",
+  "@search.hiddenInBoringFolders.show": {
+    "sourceHash": "cab88e2"
+  },
   "search.notAFolderToast": "Suchergebnisse sind kein Ordner. Setze stattdessen in einen echten Ordner ein.",
   "@search.notAFolderToast": {
     "sourceHash": "a801255"

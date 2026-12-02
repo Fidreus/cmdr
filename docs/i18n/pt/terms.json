@@ -4195,5 +4195,15 @@
     "chosen": "Modelos",
     "confidence": "high",
     "sources": "xdg-user-dirs 0.20 po/pt_BR.po and pt.po (Templates → Modelos, the name on disk, 2026-12-01); Xfce Thunar pt-BR (Templates → Modelos)"
+  },
+  "command-line": {
+    "chosen": "linha de comando",
+    "confidence": "high",
+    "sources": "ms pt-BR TBX command line → linha de comando, command-line tool → ferramenta de linha de comando; the catalog's terminal keywords"
+  },
+  "runtime": {
+    "chosen": "runtime",
+    "confidence": "high",
+    "sources": "ms pt-BR TBX runtime → runtime; the catalog's ai.local.installStepExtracting (Extraindo o runtime)"
   }
 }

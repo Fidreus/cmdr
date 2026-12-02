@@ -35,6 +35,14 @@
   "@search.systemDirExclude.heading": {
     "sourceHash": "5ee8d52"
   },
+  "search.hiddenInBoringFolders.message": "{count, plural, one {Hay una coincidencia más oculta en una carpeta aburrida.} many {Hay {countText} coincidencias más ocultas en carpetas aburridas.} other {Hay {countText} coincidencias más ocultas en carpetas aburridas.}}",
+  "@search.hiddenInBoringFolders.message": {
+    "sourceHash": "2621ce0"
+  },
+  "search.hiddenInBoringFolders.show": "Mostrarlas",
+  "@search.hiddenInBoringFolders.show": {
+    "sourceHash": "cab88e2"
+  },
   "search.notAFolderToast": "Los resultados de búsqueda no son una carpeta. Pega en una carpeta real.",
   "@search.notAFolderToast": {
     "sourceHash": "a801255"

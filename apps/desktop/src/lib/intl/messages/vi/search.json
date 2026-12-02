@@ -35,6 +35,14 @@
   "@search.systemDirExclude.heading": {
     "sourceHash": "5ee8d52"
   },
+  "search.hiddenInBoringFolders.message": "{count, plural, other {Còn {countText} kết quả nữa bị ẩn trong thư mục nhàm chán.}}",
+  "@search.hiddenInBoringFolders.message": {
+    "sourceHash": "2621ce0"
+  },
+  "search.hiddenInBoringFolders.show": "Hiển thị",
+  "@search.hiddenInBoringFolders.show": {
+    "sourceHash": "cab88e2"
+  },
   "search.notAFolderToast": "Kết quả tìm kiếm không phải là một thư mục. Hãy dán vào một thư mục thật sự.",
   "@search.notAFolderToast": {
     "sourceHash": "a801255"

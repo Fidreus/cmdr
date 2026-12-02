@@ -4495,5 +4495,11 @@
     "chosen": "Modèles",
     "confidence": "high",
     "sources": "xdg-user-dirs 0.20 po/fr.po (Templates → Modèles, the name on disk, 2026-12-01); Xfce Thunar (Templates → Modèles)"
+  },
+  "internet": {
+    "chosen": "internet",
+    "accept": ["Internet"],
+    "confidence": "high",
+    "sources": "ms TBX and GNOME Settings Internet → Internet; the catalog's prose writes connexion internet (errors.*), the Windows path keeps Réseau et Internet"
   }
 }

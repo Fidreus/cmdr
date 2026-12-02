@@ -4702,5 +4702,22 @@
     "chosen": "Vorlagen",
     "confidence": "high",
     "sources": "xdg-user-dirs 0.20 po/de.po (Templates → Vorlagen, the name on disk, 2026-12-01); Xfce Thunar (Templates → Vorlagen)"
+  },
+  "command-line": {
+    "chosen": "Befehlszeile",
+    "accept": ["Befehlszeilen", "Kommandozeile"],
+    "confidence": "high",
+    "sources": "ms TBX command line → Befehlszeile; Double Commander Command line: → Befehlszeile:; the catalog's terminal keywords (Befehlszeile, Kommandozeile)"
+  },
+  "internet": {
+    "chosen": "Internet",
+    "accept": ["Internetverbindung"],
+    "confidence": "high",
+    "sources": "ms TBX Internet → Internet; GNOME Settings Internet → Internet; the catalog's Internetverbindung (errors.*)"
+  },
+  "runtime": {
+    "chosen": "Runtime",
+    "confidence": "high",
+    "sources": "ms TBX runtime → Runtime; the catalog's ai.local.installStepExtracting (Runtime wird entpackt)"
   }
 }

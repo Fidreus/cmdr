@@ -4382,5 +4382,15 @@
     "chosen": "Plantillas",
     "confidence": "high",
     "sources": "xdg-user-dirs 0.20 po/es.po (Templates → Plantillas, the name on disk, 2026-12-01); Xfce Thunar (Templates → Plantillas)"
+  },
+  "command-line": {
+    "chosen": "línea de comandos",
+    "confidence": "high",
+    "sources": "ms TBX command line → línea de comandos (ESP); command-line tool → herramienta de línea de comandos"
+  },
+  "runtime": {
+    "chosen": "entorno de ejecución",
+    "confidence": "high",
+    "sources": "the catalog's ai.local.installStepExtracting (Extrayendo el entorno de ejecución); ms TBX's runtime keeps the loanword, which macOS es avoids"
   }
 }

@@ -688,6 +688,94 @@
   "@aboutThis.owner.partOfMacOs": {
     "sourceHash": "f8ddec4"
   },
+  "aboutThis.owner.toolHow": "Herkend aan de naam van de map. Cmdr controleert niet of de tool is geïnstalleerd.",
+  "@aboutThis.owner.toolHow": {
+    "sourceHash": "e6f4a55"
+  },
+  "aboutThis.homeTool.cargo": "Cargo, de pakketbeheerder van Rust",
+  "@aboutThis.homeTool.cargo": {
+    "sourceHash": "f0f13ae"
+  },
+  "aboutThis.homeTool.rustup": "rustup, de installer voor Rust-toolchains",
+  "@aboutThis.homeTool.rustup": {
+    "sourceHash": "58f4f40"
+  },
+  "aboutThis.homeTool.npm": "npm, de pakketbeheerder van Node.js",
+  "@aboutThis.homeTool.npm": {
+    "sourceHash": "bff0e21"
+  },
+  "aboutThis.homeTool.nvm": "nvm, een versiebeheerder voor Node.js",
+  "@aboutThis.homeTool.nvm": {
+    "sourceHash": "4915465"
+  },
+  "aboutThis.homeTool.bun": "Bun, een runtime en pakketbeheerder voor JavaScript",
+  "@aboutThis.homeTool.bun": {
+    "sourceHash": "019a54a"
+  },
+  "aboutThis.homeTool.docker": "De opdrachtregeltool van Docker",
+  "@aboutThis.homeTool.docker": {
+    "sourceHash": "92ed114"
+  },
+  "aboutThis.homeTool.kubectl": "kubectl, de opdrachtregeltool van Kubernetes",
+  "@aboutThis.homeTool.kubectl": {
+    "sourceHash": "e086c96"
+  },
+  "aboutThis.homeTool.awsCli": "De opdrachtregeltool van AWS",
+  "@aboutThis.homeTool.awsCli": {
+    "sourceHash": "1dc7427"
+  },
+  "aboutThis.homeTool.ssh": "SSH, om in te loggen op andere computers",
+  "@aboutThis.homeTool.ssh": {
+    "sourceHash": "45b1d3f"
+  },
+  "aboutThis.homeTool.gnuPg": "GnuPG, voor sleutels voor versleuteling en ondertekening",
+  "@aboutThis.homeTool.gnuPg": {
+    "sourceHash": "2bfadbc"
+  },
+  "aboutThis.homeTool.gradle": "Gradle, een buildtool",
+  "@aboutThis.homeTool.gradle": {
+    "sourceHash": "35a1340"
+  },
+  "aboutThis.homeTool.maven": "Maven, een buildtool",
+  "@aboutThis.homeTool.maven": {
+    "sourceHash": "91ab49c"
+  },
+  "aboutThis.homeTool.sdkman": "SDKMAN!, een beheerder voor Java en andere ontwikkelkits",
+  "@aboutThis.homeTool.sdkman": {
+    "sourceHash": "70d85b6"
+  },
+  "aboutThis.homeTool.pyenv": "pyenv, een versiebeheerder voor Python",
+  "@aboutThis.homeTool.pyenv": {
+    "sourceHash": "931ea3a"
+  },
+  "aboutThis.homeTool.rbenv": "rbenv, een versiebeheerder voor Ruby",
+  "@aboutThis.homeTool.rbenv": {
+    "sourceHash": "b68171a"
+  },
+  "aboutThis.homeTool.nuGet": "NuGet, de pakketbeheerder van .NET",
+  "@aboutThis.homeTool.nuGet": {
+    "sourceHash": "ef8efdf"
+  },
+  "aboutThis.homeTool.dotNet": "De opdrachtregeltools van .NET",
+  "@aboutThis.homeTool.dotNet": {
+    "sourceHash": "c3d8d6d"
+  },
+  "aboutThis.homeTool.pub": "pub, de pakketbeheerder van Dart",
+  "@aboutThis.homeTool.pub": {
+    "sourceHash": "e704dc5"
+  },
+  "aboutThis.homeTool.vsCode": "De extensies van Visual Studio Code",
+  "@aboutThis.homeTool.vsCode": {
+    "sourceHash": "4a93a8e"
+  },
+  "aboutThis.homeTool.ohMyZsh": "Oh My Zsh, een configuratie voor de Zsh-shell",
+  "@aboutThis.homeTool.ohMyZsh": {
+    "sourceHash": "011906b"
+  },
+  "aboutThis.homeTool.ollama": "Ollama, om AI-modellen op deze computer te draaien",
+  "@aboutThis.homeTool.ollama": {
+    "sourceHash": "7959bf4"
+  },
   "aboutThis.owner.installedBy": "Geïnstalleerd door het pakket {pkgId}",
   "@aboutThis.owner.installedBy": {
     "sourceHash": "c3271fd"
@@ -1057,6 +1145,22 @@
   "aboutThis.removal.regeneratedCache": "{hasApp, select, yes {Het is de cache van {app}: {app} schrijft hem opnieuw en is trager tot dat klaar is.} other {Het is een cache: wat hem schreef, schrijft hem opnieuw en is trager tot dat klaar is.}}",
   "@aboutThis.removal.regeneratedCache": {
     "sourceHash": "9e428d5"
+  },
+  "aboutThis.removal.toolKeys": "{tool} bewaart hier sleutels of inloggegevens: je zou opnieuw moeten inloggen of de toegang opnieuw moeten instellen, en een sleutel die nergens anders staat, is voorgoed weg.",
+  "@aboutThis.removal.toolKeys": {
+    "sourceHash": "0bbb85a"
+  },
+  "aboutThis.removal.toolSettings": "{tool} bewaart hier instellingen, en die zouden teruggaan naar de standaardwaarden.",
+  "@aboutThis.removal.toolSettings": {
+    "sourceHash": "43f67e3"
+  },
+  "aboutThis.removal.toolInstalls": "{tool} bewaart hier wat er geïnstalleerd is, en alles wat dat gebruikt, werkt niet meer tot dat opnieuw is geïnstalleerd.",
+  "@aboutThis.removal.toolInstalls": {
+    "sourceHash": "d048a65"
+  },
+  "aboutThis.removal.toolCache": "{tool} bewaart hier een cache die opnieuw wordt gedownload of gebouwd als dat nodig is, en dat kost tijd en vraagt misschien om internet.",
+  "@aboutThis.removal.toolCache": {
+    "sourceHash": "25775ab"
   },
   "aboutThis.removal.otherNamesRemain": "{count, plural, one {Eén andere naam verwijst naar dezelfde inhoud, en die blijft.} other {{countText} andere namen verwijzen naar dezelfde inhoud, en die blijft.}}",
   "@aboutThis.removal.otherNamesRemain": {

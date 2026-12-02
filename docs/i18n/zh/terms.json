@@ -4435,5 +4435,15 @@
     "chosen": "模板",
     "confidence": "high",
     "sources": "xdg-user-dirs 0.20 po/zh_CN.po (Templates → 模板, the name on disk, 2026-12-01); Xfce Thunar (Templates → 模板)"
+  },
+  "command-line": {
+    "chosen": "命令行",
+    "confidence": "high",
+    "sources": "ms TBX command line → 命令行, command-line tool → 命令行工具; Double Commander Command line: → 命令行"
+  },
+  "runtime": {
+    "chosen": "运行时",
+    "confidence": "high",
+    "sources": "ms TBX runtime → 运行时; the catalog's ai.local.installStepExtracting (正在解压运行时)"
   }
 }

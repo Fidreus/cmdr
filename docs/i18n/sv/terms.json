@@ -4273,5 +4273,10 @@
     "chosen": "Mallar",
     "confidence": "high",
     "sources": "xdg-user-dirs 0.20 po/sv.po (Templates → Mallar, the name on disk, 2026-12-01); Xfce Thunar (Templates → Mallar)"
+  },
+  "command-line": {
+    "chosen": "kommandorad",
+    "confidence": "high",
+    "sources": "ms TBX command line → kommandorad, command-line tool → kommandoradsverktyg; the catalog's terminal keywords"
   }
 }

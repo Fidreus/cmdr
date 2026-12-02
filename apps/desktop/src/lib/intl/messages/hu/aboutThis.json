@@ -683,6 +683,94 @@
   "@aboutThis.owner.partOfMacOs": {
     "sourceHash": "f8ddec4"
   },
+  "aboutThis.owner.toolHow": "A mappa nevéből derül ki. A Cmdr nem ellenőrzi, hogy az eszköz telepítve van-e.",
+  "@aboutThis.owner.toolHow": {
+    "sourceHash": "e6f4a55"
+  },
+  "aboutThis.homeTool.cargo": "Cargo, a Rust csomagkezelője",
+  "@aboutThis.homeTool.cargo": {
+    "sourceHash": "f0f13ae"
+  },
+  "aboutThis.homeTool.rustup": "rustup, a Rust eszközlánc-telepítője",
+  "@aboutThis.homeTool.rustup": {
+    "sourceHash": "58f4f40"
+  },
+  "aboutThis.homeTool.npm": "npm, a Node.js csomagkezelője",
+  "@aboutThis.homeTool.npm": {
+    "sourceHash": "bff0e21"
+  },
+  "aboutThis.homeTool.nvm": "nvm, egy Node.js-verziókezelő",
+  "@aboutThis.homeTool.nvm": {
+    "sourceHash": "4915465"
+  },
+  "aboutThis.homeTool.bun": "Bun, egy JavaScript-futtatókörnyezet és csomagkezelő",
+  "@aboutThis.homeTool.bun": {
+    "sourceHash": "019a54a"
+  },
+  "aboutThis.homeTool.docker": "A Docker parancssori eszköze",
+  "@aboutThis.homeTool.docker": {
+    "sourceHash": "92ed114"
+  },
+  "aboutThis.homeTool.kubectl": "kubectl, a Kubernetes parancssori eszköze",
+  "@aboutThis.homeTool.kubectl": {
+    "sourceHash": "e086c96"
+  },
+  "aboutThis.homeTool.awsCli": "Az AWS parancssori eszköze",
+  "@aboutThis.homeTool.awsCli": {
+    "sourceHash": "1dc7427"
+  },
+  "aboutThis.homeTool.ssh": "SSH, más számítógépekre való bejelentkezéshez",
+  "@aboutThis.homeTool.ssh": {
+    "sourceHash": "45b1d3f"
+  },
+  "aboutThis.homeTool.gnuPg": "GnuPG, titkosító és aláíró kulcsokhoz",
+  "@aboutThis.homeTool.gnuPg": {
+    "sourceHash": "2bfadbc"
+  },
+  "aboutThis.homeTool.gradle": "Gradle, egy buildeszköz",
+  "@aboutThis.homeTool.gradle": {
+    "sourceHash": "35a1340"
+  },
+  "aboutThis.homeTool.maven": "Maven, egy buildeszköz",
+  "@aboutThis.homeTool.maven": {
+    "sourceHash": "91ab49c"
+  },
+  "aboutThis.homeTool.sdkman": "SDKMAN!, egy kezelő a Javához és más fejlesztői készletekhez",
+  "@aboutThis.homeTool.sdkman": {
+    "sourceHash": "70d85b6"
+  },
+  "aboutThis.homeTool.pyenv": "pyenv, egy Python-verziókezelő",
+  "@aboutThis.homeTool.pyenv": {
+    "sourceHash": "931ea3a"
+  },
+  "aboutThis.homeTool.rbenv": "rbenv, egy Ruby-verziókezelő",
+  "@aboutThis.homeTool.rbenv": {
+    "sourceHash": "b68171a"
+  },
+  "aboutThis.homeTool.nuGet": "NuGet, a .NET csomagkezelője",
+  "@aboutThis.homeTool.nuGet": {
+    "sourceHash": "ef8efdf"
+  },
+  "aboutThis.homeTool.dotNet": "A .NET parancssori eszközei",
+  "@aboutThis.homeTool.dotNet": {
+    "sourceHash": "c3d8d6d"
+  },
+  "aboutThis.homeTool.pub": "pub, a Dart csomagkezelője",
+  "@aboutThis.homeTool.pub": {
+    "sourceHash": "e704dc5"
+  },
+  "aboutThis.homeTool.vsCode": "A Visual Studio Code bővítményei",
+  "@aboutThis.homeTool.vsCode": {
+    "sourceHash": "4a93a8e"
+  },
+  "aboutThis.homeTool.ohMyZsh": "Oh My Zsh, egy beállításkészlet a Zsh parancsértelmezőhöz",
+  "@aboutThis.homeTool.ohMyZsh": {
+    "sourceHash": "011906b"
+  },
+  "aboutThis.homeTool.ollama": "Ollama, AI-modellek futtatásához ezen a számítógépen",
+  "@aboutThis.homeTool.ollama": {
+    "sourceHash": "7959bf4"
+  },
   "aboutThis.owner.installedBy": "Ez a csomag telepítette: {pkgId}",
   "@aboutThis.owner.installedBy": {
     "sourceHash": "c3271fd"
@@ -1051,6 +1139,22 @@
   "aboutThis.removal.regeneratedCache": "{hasApp, select, yes {Ez ennek az appnak a gyorsítótára: {app}. Az app újra megírja, és addig lassabb lesz.} other {Ez egy gyorsítótár: ami megírta, újra megírja, és addig lassabb lesz.}}",
   "@aboutThis.removal.regeneratedCache": {
     "sourceHash": "9e428d5"
+  },
+  "aboutThis.removal.toolKeys": "{tool} kulcsokat vagy bejelentkezési adatokat tárol itt: újra be kellene jelentkezned, vagy újra be kellene állítanod a hozzáférést, és az a kulcs, amely máshol nincs meg, végleg elveszne.",
+  "@aboutThis.removal.toolKeys": {
+    "sourceHash": "0bbb85a"
+  },
+  "aboutThis.removal.toolSettings": "{tool} itt tárolja a beállításait, és ezek visszaállnának az alapértékekre.",
+  "@aboutThis.removal.toolSettings": {
+    "sourceHash": "43f67e3"
+  },
+  "aboutThis.removal.toolInstalls": "{tool} itt tárolja, amit telepített, és minden, ami ezt használja, leáll, amíg újra telepítve nem lesz.",
+  "@aboutThis.removal.toolInstalls": {
+    "sourceHash": "d048a65"
+  },
+  "aboutThis.removal.toolCache": "{tool} itt tárol egy gyorsítótárat, amelyet szükség esetén újra letölt vagy elkészít, ami időbe telik, és internetkapcsolatot is igényelhet.",
+  "@aboutThis.removal.toolCache": {
+    "sourceHash": "25775ab"
   },
   "aboutThis.removal.otherNamesRemain": "{count, plural, one {Még egy név mutat ugyanerre a tartalomra, így a tartalom megmarad.} other {{countText} további név mutat ugyanerre a tartalomra, így a tartalom megmarad.}}",
   "@aboutThis.removal.otherNamesRemain": {

@@ -4527,5 +4527,15 @@
     "chosen": "Sjablonen",
     "confidence": "high",
     "sources": "xdg-user-dirs 0.20 po/nl.po (Templates → Sjablonen, the name on disk, 2026-12-01); Xfce Thunar (Templates → Sjablonen)"
+  },
+  "command-line": {
+    "chosen": "opdrachtregel",
+    "confidence": "high",
+    "sources": "ms TBX command line → opdrachtregel, command-line tool → opdrachtregelprogramma; Double Commander Command line: → Opdrachtregel:; the catalog's terminal keywords"
+  },
+  "runtime": {
+    "chosen": "runtime",
+    "confidence": "high",
+    "sources": "the catalog's ai.local.installStepExtracting (Runtime uitpakken); ms TBX keeps Common Language Runtime"
   }
 }

@@ -35,6 +35,14 @@
   "@search.systemDirExclude.heading": {
     "sourceHash": "5ee8d52"
   },
+  "search.hiddenInBoringFolders.message": "{count, plural, one {Un autre résultat est masqué dans un dossier sans intérêt.} many {{countText} autres résultats sont masqués dans des dossiers sans intérêt.} other {{countText} autres résultats sont masqués dans des dossiers sans intérêt.}}",
+  "@search.hiddenInBoringFolders.message": {
+    "sourceHash": "2621ce0"
+  },
+  "search.hiddenInBoringFolders.show": "Les afficher",
+  "@search.hiddenInBoringFolders.show": {
+    "sourceHash": "cab88e2"
+  },
   "search.notAFolderToast": "Les résultats de recherche ne sont pas un dossier. Collez plutôt dans un vrai dossier.",
   "@search.notAFolderToast": {
     "sourceHash": "a801255"

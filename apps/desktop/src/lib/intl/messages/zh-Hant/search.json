@@ -35,6 +35,14 @@
   "@search.systemDirExclude.heading": {
     "sourceHash": "5ee8d52"
   },
+  "search.hiddenInBoringFolders.message": "{count, plural, other {還有 {countText} 個結果隱藏在無聊的資料夾裡。}}",
+  "@search.hiddenInBoringFolders.message": {
+    "sourceHash": "2621ce0"
+  },
+  "search.hiddenInBoringFolders.show": "顯示",
+  "@search.hiddenInBoringFolders.show": {
+    "sourceHash": "cab88e2"
+  },
   "search.notAFolderToast": "搜尋結果不是資料夾。請貼到真正的資料夾裡。",
   "@search.notAFolderToast": {
     "sourceHash": "a801255"
