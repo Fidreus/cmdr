@@ -311,9 +311,11 @@ index into it would strand it in a listing nothing will ever shift it through ag
 
 Only a bare ArrowUp / ArrowDown chains, matched on the whole combo through the file list's own `nav.up` / `nav.down`
 commands. The caret-to-start/end that a bare arrow used to do inside the input is given up for this, and `⌘←` / `⌘→` are
-what still do it. Home and End are not: they reach the input un-prevented and the webview moves the caret nowhere for
-them, in the rename input and in every other text field in the app alike (verified on macOS 26.5.2 / WKWebView, real OS
-key events for `key code 115` / `119`, 2026-08-18).
+what still do it. Home and End don't chain either; the editor answers them itself (`lineEdgeSelection` in
+`rename-selection.ts`): caret to the name's start or end, ⇧ extending from the anchor, ⌘/⌃/⌥ left to the system. Left to
+the webview they move the caret nowhere (verified on macOS 26.5.2 / WKWebView, real OS key events for `key code 115` /
+`119`, 2026-08-18): macOS binds them to "scroll to start / end of document", which scrolled the file list behind the
+editor (#1630).
 
 ### What becomes of the edit being stepped away from
 
