@@ -502,3 +502,14 @@ export interface RowMenuHostAPI {
   /** Opens the row's menu at `anchor` (⌃⏎'s), or where the last right-click landed. */
   openRowMenu(entry: FileEntry, anchor: { x: number; y: number } | null | undefined): void | Promise<void>
 }
+
+/**
+ * Exported API of `chrome/LocationBar.svelte`, the pane's location bar: the volume chip's menus,
+ * the row menu beside the path (on a share list or the Servers list), and its focus entry.
+ */
+export interface LocationBarAPI extends Omit<VolumeBreadcrumbAPI, 'noteAccountMenu'> {
+  /** Opens a share list's or the Servers list's row menu; a no-op on any other kind. */
+  openRowMenu(entry: FileEntry, anchor: { x: number; y: number } | null | undefined): void
+  /** Focuses the bar's first control (the volume button); false before it mounts. */
+  focusControls(): boolean
+}

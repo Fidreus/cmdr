@@ -10,7 +10,7 @@ import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import selectionInfoSource from '../../selection/SelectionInfo.svelte?raw'
-import filePaneSource from '../FilePane.svelte?raw'
+import diskUsageBarSource from './DiskUsageBar.svelte?raw'
 
 // Read from disk: the test setup turns a `.css?raw` import into an empty string.
 const appCss = readFileSync(path.resolve(process.cwd(), 'src/app.css'), 'utf8')
@@ -50,7 +50,7 @@ describe('pane footer band', () => {
     const body = ruleBody(fileListCss, '.pane-footer-edge')
     expect(body).toContain('height: var(--pane-footer-edge-height)')
     // The usage bar fills the edge rather than carrying a height of its own.
-    expect(ruleBody(filePaneSource, '.disk-usage-bar')).toContain('height: 100%')
-    expect(filePaneSource).toContain('class="pane-footer-edge"')
+    expect(ruleBody(diskUsageBarSource, '.disk-usage-bar')).toContain('height: 100%')
+    expect(diskUsageBarSource).toContain('class="pane-footer-edge"')
   })
 })
