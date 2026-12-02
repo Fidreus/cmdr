@@ -39,16 +39,7 @@ function openFailureCopy(ve: ViewerError | null): OpenFailure {
     if (ve.kind === 'isDirectory') return { message: tString('viewer.error.isDirectory'), canRetry: false }
     if (ve.kind === 'tooLargeToPreview') return { message: tString('viewer.error.tooLargeToPreview'), canRetry: false }
     if (ve.kind === 'archive') return { message: tString('viewer.error.archiveUnreadable'), canRetry: false }
-    // A password opens it: the page prompts, and Retry after a cancel re-runs the open, which prompts again.
-    if (ve.kind === 'needsPassword') {
-      return {
-        message: tString(
-          ve.container === 'resticRepo' ? 'errors.volume.backupNeedsPassword' : 'errors.volume.needsPassword',
-        ),
-        canRetry: true,
-        unlock: { container: ve.container, wrongAttempt: ve.wrongAttempt },
-      }
-    }
+    if (ve.kind === 'needsPassword') return needsPasswordFailure(ve)
     if (ve.kind === 'coldStorage') return { message: tString('viewer.error.coldStorage'), canRetry: false }
     // Open somewhere else: once it's closed there, the same open is the way out (cmdr-reports#110).
     if (ve.kind === 'fileInUse') return { message: tString('errors.volume.fileInUse'), canRetry: true }
@@ -66,6 +57,17 @@ function openFailureCopy(ve: ViewerError | null): OpenFailure {
     }
   }
   return { message: tString('viewer.error.readFailed'), canRetry: true }
+}
+
+/** A password opens it: the page prompts, and Retry after a cancel re-runs the open, which prompts again. */
+function needsPasswordFailure(ve: Extract<ViewerError, { kind: 'needsPassword' }>): OpenFailure {
+  return {
+    message: tString(
+      ve.container === 'resticRepo' ? 'errors.volume.backupNeedsPassword' : 'errors.volume.needsPassword',
+    ),
+    canRetry: true,
+    unlock: { container: ve.container, wrongAttempt: ve.wrongAttempt },
+  }
 }
 
 /** Who can lift a read refusal, as the backend decided it (`ReadRefusal`): ❌ never re-derived here. */
