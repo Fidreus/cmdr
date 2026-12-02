@@ -519,6 +519,10 @@
   "@fileExplorer.network.servers.serverCountDiscoveryOff": {
     "sourceHash": "cfaccb6"
   },
+  "fileExplorer.network.servers.networkOffNote": "{platform, select, windows {Роботу з мережею вимкнено, тож додайте сервери вручну, щоб їх бачити. Увімкнути роботу з мережею можна будь-коли в <settingsLink>Параметрах</settingsLink>.} linuxGnome {Роботу з мережею вимкнено, тож додайте сервери вручну, щоб їх бачити. Увімкнути роботу з мережею можна будь-коли в <settingsLink>Налаштуваннях</settingsLink>.} linuxKde {Роботу з мережею вимкнено, тож додайте сервери вручну, щоб їх бачити. Увімкнути роботу з мережею можна будь-коли у вікні <settingsLink>«Налаштувати Cmdr»</settingsLink>.} other {Роботу з мережею вимкнено, тож додайте сервери вручну, щоб їх бачити. Увімкнути роботу з мережею можна будь-коли в <settingsLink>Параметрах</settingsLink>.}}",
+  "@fileExplorer.network.servers.networkOffNote": {
+    "sourceHash": "4ece119"
+  },
   "fileExplorer.network.servers.emptyList": "Серверів ще немає. Натисніть F7, щоб додати сервер.",
   "@fileExplorer.network.servers.emptyList": {
     "sourceHash": "2036046"

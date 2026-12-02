@@ -517,6 +517,10 @@
   "@fileExplorer.network.servers.serverCountDiscoveryOff": {
     "sourceHash": "cfaccb6"
   },
+  "fileExplorer.network.servers.networkOffNote": "{platform, select, windows {網路功能已停用，手動加入伺服器後才能看到它們。你隨時可以到<settingsLink>設定</settingsLink>開啟網路功能。} linuxGnome {網路功能已停用，手動加入伺服器後才能看到它們。你隨時可以到<settingsLink>偏好設定</settingsLink>開啟網路功能。} linuxKde {網路功能已停用，手動加入伺服器後才能看到它們。你隨時可以到<settingsLink>設定 Cmdr</settingsLink> 開啟網路功能。} other {網路功能已停用，手動加入伺服器後才能看到它們。你隨時可以到<settingsLink>設定</settingsLink>開啟網路功能。}}",
+  "@fileExplorer.network.servers.networkOffNote": {
+    "sourceHash": "4ece119"
+  },
   "fileExplorer.network.servers.emptyList": "還沒有伺服器。按 F7 就能加入一部伺服器。",
   "@fileExplorer.network.servers.emptyList": {
     "sourceHash": "2036046"

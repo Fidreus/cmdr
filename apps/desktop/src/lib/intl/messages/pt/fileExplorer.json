@@ -520,6 +520,10 @@
   "@fileExplorer.network.servers.serverCountDiscoveryOff": {
     "sourceHash": "cfaccb6"
   },
+  "fileExplorer.network.servers.networkOffNote": "{platform, select, windows {A rede está desativada, então adicione seus servidores manualmente para vê-los. Você pode ativar a rede a qualquer momento nas <settingsLink>Configurações</settingsLink>.} linuxGnome {A rede está desativada, então adicione seus servidores manualmente para vê-los. Você pode ativar a rede a qualquer momento nas <settingsLink>Preferências</settingsLink>.} linuxKde {A rede está desativada, então adicione seus servidores manualmente para vê-los. Você pode ativar a rede a qualquer momento em <settingsLink>Configurar Cmdr</settingsLink>.} other {A rede está desativada, então adicione seus servidores manualmente para vê-los. Você pode ativar a rede a qualquer momento nos <settingsLink>Ajustes</settingsLink>.}}",
+  "@fileExplorer.network.servers.networkOffNote": {
+    "sourceHash": "4ece119"
+  },
   "fileExplorer.network.servers.emptyList": "Nenhum servidor ainda. Pressione F7 para adicionar um.",
   "@fileExplorer.network.servers.emptyList": {
     "sourceHash": "2036046"

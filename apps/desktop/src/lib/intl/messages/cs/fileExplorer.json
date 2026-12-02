@@ -519,6 +519,10 @@
   "@fileExplorer.network.servers.serverCountDiscoveryOff": {
     "sourceHash": "cfaccb6"
   },
+  "fileExplorer.network.servers.networkOffNote": "{platform, select, windows {Síťové funkce jsou vypnuté, takže servery, které chcete vidět, přidejte ručně. Síťové funkce můžete kdykoli zapnout v <settingsLink>Nastavení</settingsLink>.} linuxGnome {Síťové funkce jsou vypnuté, takže servery, které chcete vidět, přidejte ručně. Síťové funkce můžete kdykoli zapnout v <settingsLink>Předvolbách</settingsLink>.} linuxKde {Síťové funkce jsou vypnuté, takže servery, které chcete vidět, přidejte ručně. Síťové funkce můžete kdykoli zapnout v okně <settingsLink>Nastavit Cmdr</settingsLink>.} other {Síťové funkce jsou vypnuté, takže servery, které chcete vidět, přidejte ručně. Síťové funkce můžete kdykoli zapnout v <settingsLink>Nastavení</settingsLink>.}}",
+  "@fileExplorer.network.servers.networkOffNote": {
+    "sourceHash": "4ece119"
+  },
   "fileExplorer.network.servers.emptyList": "Zatím žádné servery. Stiskněte F7 a přidejte nějaký.",
   "@fileExplorer.network.servers.emptyList": {
     "sourceHash": "2036046"

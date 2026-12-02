@@ -520,6 +520,10 @@
   "@fileExplorer.network.servers.serverCountDiscoveryOff": {
     "sourceHash": "cfaccb6"
   },
+  "fileExplorer.network.servers.networkOffNote": "{platform, select, windows {Nätverket är avstängt, så lägg till dina servrar manuellt för att se dem. Du kan slå på nätverket när som helst i <settingsLink>Inställningar</settingsLink>.} linuxGnome {Nätverket är avstängt, så lägg till dina servrar manuellt för att se dem. Du kan slå på nätverket när som helst i <settingsLink>Inställningar</settingsLink>.} linuxKde {Nätverket är avstängt, så lägg till dina servrar manuellt för att se dem. Du kan slå på nätverket när som helst i <settingsLink>”Anpassa Cmdr”</settingsLink>.} other {Nätverket är avstängt, så lägg till dina servrar manuellt för att se dem. Du kan slå på nätverket när som helst i <settingsLink>Inställningar</settingsLink>.}}",
+  "@fileExplorer.network.servers.networkOffNote": {
+    "sourceHash": "4ece119"
+  },
   "fileExplorer.network.servers.emptyList": "Inga servrar än. Tryck på F7 för att lägga till en.",
   "@fileExplorer.network.servers.emptyList": {
     "sourceHash": "2036046"

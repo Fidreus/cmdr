@@ -519,6 +519,10 @@
   "@fileExplorer.network.servers.serverCountDiscoveryOff": {
     "sourceHash": "cfaccb6"
   },
+  "fileExplorer.network.servers.networkOffNote": "{platform, select, windows {A hálózatkezelés ki van kapcsolva, ezért add hozzá kézzel a szervereidet, hogy lásd őket. A hálózatkezelést bármikor bekapcsolhatod a <settingsLink>Beállításokban</settingsLink>.} linuxGnome {A hálózatkezelés ki van kapcsolva, ezért add hozzá kézzel a szervereidet, hogy lásd őket. A hálózatkezelést bármikor bekapcsolhatod a <settingsLink>Beállításokban</settingsLink>.} linuxKde {A hálózatkezelés ki van kapcsolva, ezért add hozzá kézzel a szervereidet, hogy lásd őket. A hálózatkezelést bármikor bekapcsolhatod a <settingsLink>Cmdr beállításaiban</settingsLink>.} other {A hálózatkezelés ki van kapcsolva, ezért add hozzá kézzel a szervereidet, hogy lásd őket. A hálózatkezelést bármikor bekapcsolhatod a <settingsLink>Beállításokban</settingsLink>.}}",
+  "@fileExplorer.network.servers.networkOffNote": {
+    "sourceHash": "4ece119"
+  },
   "fileExplorer.network.servers.emptyList": "Még nincs szerver. Nyomd meg az F7-et egy szerver hozzáadásához.",
   "@fileExplorer.network.servers.emptyList": {
     "sourceHash": "2036046"

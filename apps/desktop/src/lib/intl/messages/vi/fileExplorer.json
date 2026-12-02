@@ -520,6 +520,10 @@
   "@fileExplorer.network.servers.serverCountDiscoveryOff": {
     "sourceHash": "cfaccb6"
   },
+  "fileExplorer.network.servers.networkOffNote": "{platform, select, windows {Kết nối mạng đang tắt, vì vậy hãy tự thêm máy chủ để thấy chúng. Bạn có thể bật kết nối mạng bất cứ lúc nào trong <settingsLink>Cài đặt</settingsLink>.} linuxGnome {Kết nối mạng đang tắt, vì vậy hãy tự thêm máy chủ để thấy chúng. Bạn có thể bật kết nối mạng bất cứ lúc nào trong <settingsLink>Tùy thích</settingsLink>.} linuxKde {Kết nối mạng đang tắt, vì vậy hãy tự thêm máy chủ để thấy chúng. Bạn có thể bật kết nối mạng bất cứ lúc nào trong <settingsLink>Cấu hình Cmdr</settingsLink>.} other {Kết nối mạng đang tắt, vì vậy hãy tự thêm máy chủ để thấy chúng. Bạn có thể bật kết nối mạng bất cứ lúc nào trong <settingsLink>Cài đặt</settingsLink>.}}",
+  "@fileExplorer.network.servers.networkOffNote": {
+    "sourceHash": "4ece119"
+  },
   "fileExplorer.network.servers.emptyList": "Chưa có máy chủ nào. Nhấn F7 để thêm.",
   "@fileExplorer.network.servers.emptyList": {
     "sourceHash": "2036046"
