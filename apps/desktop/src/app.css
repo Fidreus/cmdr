@@ -521,6 +521,14 @@
   --font-size-lg: 1rem; /* 16px */
   --font-size-xl: 1.25rem; /* 20px */
 
+  /* === Weight ===
+     Three steps. A component reaches for a named text style (`.type-*`, `app-utilities.css`)
+     before a weight; these are what those styles, and the rare one-off, are made of.
+     `docs/design-system.md` § Typography. */
+  --font-weight-regular: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+
   /* === Leading (line height) ===
      Four values, and only one of them is ever a judgment call. Leading is a
      property of the type style, not a per-component decision, so components
@@ -1269,7 +1277,11 @@ html.increase-contrast :is(button, a, [role='button']):focus-visible {
   }
 }
 
-/* Leading, set once per text surface and inherited from there.
+/* Body type, set once per text surface and inherited from there: the size and the
+ * leading. Text a component doesn't style reads as body (14px), never as the
+ * browser's 16px default, which is our title size. A component that needs
+ * something else uses a named text style (`.type-*`, `app-utilities.css`).
+ * The colour needs no rule here: `body` already sets the primary text colour.
  *
  * A unitless line height inherits as a RATIO, so one declaration per surface
  * gives every descendant the right leading for its own font size, and a
@@ -1288,6 +1300,7 @@ html.increase-contrast :is(button, a, [role='button']):focus-visible {
 .shortcuts-window,
 .queue-window,
 .debug-window {
+  font-size: var(--font-size-md);
   line-height: var(--font-line-height-normal);
 }
 

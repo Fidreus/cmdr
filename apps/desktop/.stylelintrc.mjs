@@ -67,7 +67,16 @@ export default {
     'property-disallowed-list': ['container', 'container-type', 'container-name'],
     'declaration-no-important': true,
     'declaration-property-value-allowed-list': {
-      'font-weight': ['400', '500', '600', 'normal', 'inherit'],
+      'font-weight': [
+        'var(--font-weight-regular)',
+        'var(--font-weight-medium)',
+        'var(--font-weight-semibold)',
+        '400',
+        '500',
+        '600',
+        'normal',
+        'inherit',
+      ],
       opacity: ['/^(0|0\\.3|0\\.4|0\\.5|0\\.6|0\\.7|0\\.8|1|inherit)$/'],
     },
     // `pane-` holds the pane-tint mix shares (`--pane-tint-*-pct`): percentages, so no other namespace fits.
