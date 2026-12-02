@@ -852,6 +852,10 @@
   "@askCmdr.error.provider": {
     "sourceHash": "d536cce"
   },
+  "askCmdr.error.store": "{platform, select, macos {Cmdr 無法在你的 Mac 上儲存或載入這段對話。請再試一次。如果持續發生，請重新啟動 Cmdr。} windows {Cmdr 無法在你的電腦上儲存或載入這段對話。請再試一次。如果持續發生，請重新啟動 Cmdr。} other {Cmdr 無法在你的電腦上儲存或載入這段對話。請再試一次。如果持續發生，請重新啟動 Cmdr。}}",
+  "@askCmdr.error.store": {
+    "sourceHash": "9ad56fb"
+  },
   "askCmdr.event.chatMemoryChanged": "聊天記憶現在可容納 {tokens, plural, other {# 個 token}}",
   "@askCmdr.event.chatMemoryChanged": {
     "sourceHash": "6ba7124"
@@ -1420,6 +1424,10 @@
   "askCmdr.wake.needsApiKey": "{platform, select, windows {AI 功能已開啟，但還需要一個提供者才能運作。按一下就能到設定裡選一個。} linuxGnome {AI 功能已開啟，但還需要一個提供者才能運作。按一下就能到偏好設定裡選一個。} linuxKde {AI 功能已開啟，但還需要一個提供者才能運作。按一下就能到「設定 Cmdr」裡選一個。} other {AI 功能已開啟，但還需要一個提供者才能運作。按一下就能到設定裡選一個。}}",
   "@askCmdr.wake.needsApiKey": {
     "sourceHash": "c8908e4"
+  },
+  "askCmdr.wake.providerRefusing": "{platform, select, windows {Ask Cmdr 在背景連不上提供者 {provider}，所以會隔久一點再查看變化。請到設定裡檢查金鑰或模型。} linuxGnome {Ask Cmdr 在背景連不上提供者 {provider}，所以會隔久一點再查看變化。請到偏好設定裡檢查金鑰或模型。} linuxKde {Ask Cmdr 在背景連不上提供者 {provider}，所以會隔久一點再查看變化。請到「設定 Cmdr」裡檢查金鑰或模型。} other {Ask Cmdr 在背景連不上提供者 {provider}，所以會隔久一點再查看變化。請到設定裡檢查金鑰或模型。}}",
+  "@askCmdr.wake.providerRefusing": {
+    "sourceHash": "c8f7efd"
   },
   "askCmdr.wakeDigest.summary": "{foldersText} 個{folders, plural, other {資料夾}}裡有什麼變化",
   "@askCmdr.wakeDigest.summary": {

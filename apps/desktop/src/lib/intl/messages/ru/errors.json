@@ -2589,6 +2589,10 @@
   "@errors.mount.permissionDenied": {
     "sourceHash": "05611b7"
   },
+  "errors.mount.adminShareBlocked": "По умолчанию Windows не пускает локальные учетные записи к административным общим папкам, таким как «{share}». Войдите с учетной записью домена или разрешите доступ на компьютере с Windows.",
+  "@errors.mount.adminShareBlocked": {
+    "sourceHash": "dffefac"
+  },
   "errors.mount.cancelled": "Подключение к «{share}» остановилось до завершения. Повторите попытку, когда будете готовы.",
   "@errors.mount.cancelled": {
     "sourceHash": "bc771b3"

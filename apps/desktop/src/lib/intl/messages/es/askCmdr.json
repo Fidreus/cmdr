@@ -853,6 +853,10 @@
   "@askCmdr.error.provider": {
     "sourceHash": "d536cce"
   },
+  "askCmdr.error.store": "{platform, select, macos {Cmdr no ha podido guardar ni cargar este chat en tu Mac. Inténtalo de nuevo y, si sigue pasando, reinicia Cmdr.} windows {Cmdr no ha podido guardar ni cargar este chat en tu PC. Inténtalo de nuevo y, si sigue pasando, reinicia Cmdr.} other {Cmdr no ha podido guardar ni cargar este chat en tu ordenador. Inténtalo de nuevo y, si sigue pasando, reinicia Cmdr.}}",
+  "@askCmdr.error.store": {
+    "sourceHash": "9ad56fb"
+  },
   "askCmdr.event.chatMemoryChanged": "La memoria del chat ahora guarda {tokens, plural, one {# token} many {# tokens} other {# tokens}}",
   "@askCmdr.event.chatMemoryChanged": {
     "sourceHash": "6ba7124"
@@ -1425,6 +1429,10 @@
   "askCmdr.wake.needsApiKey": "{platform, select, windows {Las funciones de IA están activadas, pero necesitan un proveedor para funcionar. Haz clic para configurar uno en Configuración.} linuxGnome {Las funciones de IA están activadas, pero necesitan un proveedor para funcionar. Haz clic para configurar uno en Preferencias.} linuxKde {Las funciones de IA están activadas, pero necesitan un proveedor para funcionar. Haz clic para elegir uno en Configurar Cmdr.} other {Las funciones de IA están activadas, pero necesitan un proveedor para funcionar. Haz clic para configurar uno en Ajustes.}}",
   "@askCmdr.wake.needsApiKey": {
     "sourceHash": "c8908e4"
+  },
+  "askCmdr.wake.providerRefusing": "{platform, select, windows {Ask Cmdr no ha podido conectar con el proveedor {provider} en segundo plano, así que ahora busca cambios con menos frecuencia. Revisa la clave o el modelo en Configuración.} linuxGnome {Ask Cmdr no ha podido conectar con el proveedor {provider} en segundo plano, así que ahora busca cambios con menos frecuencia. Revisa la clave o el modelo en Preferencias.} linuxKde {Ask Cmdr no ha podido conectar con el proveedor {provider} en segundo plano, así que ahora busca cambios con menos frecuencia. Revisa la clave o el modelo en Configurar Cmdr.} other {Ask Cmdr no ha podido conectar con el proveedor {provider} en segundo plano, así que ahora busca cambios con menos frecuencia. Revisa la clave o el modelo en Ajustes.}}",
+  "@askCmdr.wake.providerRefusing": {
+    "sourceHash": "c8f7efd"
   },
   "askCmdr.wakeDigest.summary": "Qué ha cambiado en {foldersText} {folders, plural, one {carpeta} many {carpetas} other {carpetas}}",
   "@askCmdr.wakeDigest.summary": {

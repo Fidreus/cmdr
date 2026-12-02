@@ -253,6 +253,10 @@
   "@multiRename.notPortableSummary": {
     "sourceHash": "4eb996d"
   },
+  "multiRename.losingExtensionsSummary": "{scope, select, all {Alla filer tappar sina filtillägg med det här namnbytet.} other {Vissa filer tappar sina filtillägg med det här namnbytet.}}",
+  "@multiRename.losingExtensionsSummary": {
+    "sourceHash": "ee4fb20"
+  },
   "multiRename.error.unclosed": "En platshållare saknar avslutande ”]”",
   "@multiRename.error.unclosed": {
     "sourceHash": "aa4efba"

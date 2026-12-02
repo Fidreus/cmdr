@@ -855,6 +855,10 @@
   "@askCmdr.error.provider": {
     "sourceHash": "d536cce"
   },
+  "askCmdr.error.store": "{platform, select, macos {Cmdr n’a pas pu enregistrer ni charger cette conversation sur votre Mac. Réessayez, et si cela se reproduit, redémarrez Cmdr.} windows {Cmdr n’a pas pu enregistrer ni charger cette conversation sur votre PC. Réessayez, et si cela se reproduit, redémarrez Cmdr.} other {Cmdr n’a pas pu enregistrer ni charger cette conversation sur votre ordinateur. Réessayez, et si cela se reproduit, redémarrez Cmdr.}}",
+  "@askCmdr.error.store": {
+    "sourceHash": "9ad56fb"
+  },
   "askCmdr.event.chatMemoryChanged": "La mémoire de conversation contient maintenant {tokens, plural, one {# jeton} many {# jetons} other {# jetons}}",
   "@askCmdr.event.chatMemoryChanged": {
     "sourceHash": "6ba7124"
@@ -1425,6 +1429,10 @@
   "askCmdr.wake.needsApiKey": "{platform, select, windows {Les fonctionnalités d’IA sont activées, mais il leur faut un fournisseur pour fonctionner. Cliquez pour en configurer un dans les paramètres.} linuxGnome {Les fonctionnalités d’IA sont activées, mais il leur faut un fournisseur pour fonctionner. Cliquez pour en configurer un dans les préférences.} linuxKde {Les fonctionnalités d’IA sont activées, mais il leur faut un fournisseur pour fonctionner. Cliquez pour en configurer un dans « Configurer Cmdr ».} other {Les fonctionnalités d’IA sont activées, mais il leur faut un fournisseur pour fonctionner. Cliquez pour en configurer un dans les réglages.}}",
   "@askCmdr.wake.needsApiKey": {
     "sourceHash": "c8908e4"
+  },
+  "askCmdr.wake.providerRefusing": "{platform, select, windows {Ask Cmdr n’a pas pu joindre le fournisseur {provider} en arrière-plan, et vérifie donc moins souvent les changements. Vérifiez la clé ou le modèle dans Paramètres.} linuxGnome {Ask Cmdr n’a pas pu joindre le fournisseur {provider} en arrière-plan, et vérifie donc moins souvent les changements. Vérifiez la clé ou le modèle dans Préférences.} linuxKde {Ask Cmdr n’a pas pu joindre le fournisseur {provider} en arrière-plan, et vérifie donc moins souvent les changements. Vérifiez la clé ou le modèle dans « Configurer Cmdr ».} other {Ask Cmdr n’a pas pu joindre le fournisseur {provider} en arrière-plan, et vérifie donc moins souvent les changements. Vérifiez la clé ou le modèle dans Réglages.}}",
+  "@askCmdr.wake.providerRefusing": {
+    "sourceHash": "c8f7efd"
   },
   "askCmdr.wakeDigest.summary": "Ce qui a changé dans {foldersText} {folders, plural, one {dossier} many {dossiers} other {dossiers}}",
   "@askCmdr.wakeDigest.summary": {

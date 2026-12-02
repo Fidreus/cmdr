@@ -289,6 +289,10 @@ Process feedback (a translator's homemade scripts and workarounds) goes under it
 - Same keys: "the name a Linux file manager shows" is the on-disk xdg-user-dirs name, which can differ from Nautilus's
   labels (sv `Filmer` vs `Video`) or be dated (vi `Ảnh động`, zh-Hant `模本`); name xdg-user-dirs in the description.
   (all)
+- `askCmdr.wake.providerRefusing` says "the key" for the API key, which the `api-key` concept (`match: api key`) misses,
+  so the brief lists "key" as "No concept yet". Add a key-scoped `match` or write "API key". (all)
+- `errors.mount.adminShareBlocked`: the pile has no "admin share" or "domain account" in any language (the TBX lacks
+  both), so every locale's term is unsourced. Mine Microsoft Learn's localized remote-UAC page. (all)
 
 ## Process feedback
 
@@ -600,3 +604,8 @@ the entries (`docs/guides/multi-agent-refactors.md` § Fan-out sweeps).
 - Again 13 Write calls plus 13 chained `i18n:apply` calls (a heredoc batch was refused by the worktree guard, and
   `--lang a,b` is refused); `check-locale` did take all 14 tags in one call. The es-419 fork's values file had to sit in
   the `es` run dir, since the brief makes none for overlays. (all, `sourceAlreadyAtDestination` batch)
+- A five-key `--lang all` brief ran 286 KB (about 70k tokens), past `Read`'s 25k-token cap, so it took ranged reads plus
+  an `awk` filter over "Terms in play". The guard refused chained `i18n:values` calls sharing a `$K` key list, so
+  sibling values came from a plain `grep` over the catalogs; `sed -i` fixed termbase drift in my own `values.json`
+  files. "No concept yet: lose" names a generic verb (lost connection, lose data), so it went unmined. (all, admin-share
+  / wake-refusing batch)

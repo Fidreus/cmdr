@@ -2589,6 +2589,10 @@
   "@errors.mount.permissionDenied": {
     "sourceHash": "05611b7"
   },
+  "errors.mount.adminShareBlocked": "Windows 預設不讓本機帳號存取「{share}」這類系統管理共享資料夾。請改用網域帳號登入，或在那台 Windows 電腦上允許存取。",
+  "@errors.mount.adminShareBlocked": {
+    "sourceHash": "dffefac"
+  },
   "errors.mount.cancelled": "連線到「{share}」的過程在完成前就停止了。準備好之後再試一次。",
   "@errors.mount.cancelled": {
     "sourceHash": "bc771b3"

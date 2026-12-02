@@ -2589,6 +2589,10 @@
   "@errors.mount.permissionDenied": {
     "sourceHash": "05611b7"
   },
+  "errors.mount.adminShareBlocked": "Windows ve výchozím nastavení nepouští místní účty ke sdíleným složkám pro správu, jako je „{share}“. Přihlaste se doménovým účtem, nebo přístup povolte na počítači s Windows.",
+  "@errors.mount.adminShareBlocked": {
+    "sourceHash": "dffefac"
+  },
   "errors.mount.cancelled": "Připojování ke sdílené složce „{share}“ se zastavilo před dokončením. Až budete chtít, zkuste to znovu.",
   "@errors.mount.cancelled": {
     "sourceHash": "bc771b3"

@@ -855,6 +855,10 @@
   "@askCmdr.error.provider": {
     "sourceHash": "d536cce"
   },
+  "askCmdr.error.store": "{platform, select, macos {Cmdr kon deze chat niet bewaren of laden op je Mac. Probeer het opnieuw, en als het blijft gebeuren, start Cmdr opnieuw op.} windows {Cmdr kon deze chat niet bewaren of laden op je pc. Probeer het opnieuw, en als het blijft gebeuren, start Cmdr opnieuw op.} other {Cmdr kon deze chat niet bewaren of laden op je computer. Probeer het opnieuw, en als het blijft gebeuren, start Cmdr opnieuw op.}}",
+  "@askCmdr.error.store": {
+    "sourceHash": "9ad56fb"
+  },
   "askCmdr.event.chatMemoryChanged": "Het chatgeheugen bevat nu {tokens, plural, one {# token} other {# tokens}}",
   "@askCmdr.event.chatMemoryChanged": {
     "sourceHash": "6ba7124"
@@ -1427,6 +1431,10 @@
   "askCmdr.wake.needsApiKey": "{platform, select, windows {AI-functies staan aan, maar ze hebben een aanbieder nodig om te werken. Klik om er een te kiezen in instellingen.} linuxGnome {AI-functies staan aan, maar ze hebben een aanbieder nodig om te werken. Klik om er een te kiezen in voorkeuren.} linuxKde {AI-functies staan aan, maar ze hebben een aanbieder nodig om te werken. Klik om er een te kiezen in ‘Cmdr configureren’.} other {AI-functies staan aan, maar ze hebben een aanbieder nodig om te werken. Klik om er een te kiezen in instellingen.}}",
   "@askCmdr.wake.needsApiKey": {
     "sourceHash": "c8908e4"
+  },
+  "askCmdr.wake.providerRefusing": "{platform, select, windows {Ask Cmdr kon aanbieder {provider} op de achtergrond niet bereiken en kijkt daarom minder vaak naar wijzigingen. Controleer de sleutel of het model bij Instellingen.} linuxGnome {Ask Cmdr kon aanbieder {provider} op de achtergrond niet bereiken en kijkt daarom minder vaak naar wijzigingen. Controleer de sleutel of het model bij Voorkeuren.} linuxKde {Ask Cmdr kon aanbieder {provider} op de achtergrond niet bereiken en kijkt daarom minder vaak naar wijzigingen. Controleer de sleutel of het model bij ‘Cmdr configureren’.} other {Ask Cmdr kon aanbieder {provider} op de achtergrond niet bereiken en kijkt daarom minder vaak naar wijzigingen. Controleer de sleutel of het model bij Instellingen.}}",
+  "@askCmdr.wake.providerRefusing": {
+    "sourceHash": "c8f7efd"
   },
   "askCmdr.wakeDigest.summary": "Wat er is veranderd in {foldersText} {folders, plural, one {map} other {mappen}}",
   "@askCmdr.wakeDigest.summary": {

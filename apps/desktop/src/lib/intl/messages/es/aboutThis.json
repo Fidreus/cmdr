@@ -735,6 +735,10 @@
   "@aboutThis.standardFolder.templates": {
     "sourceHash": "56f682b"
   },
+  "aboutThis.standardFolder.named": "Tu carpeta {name}",
+  "@aboutThis.standardFolder.named": {
+    "sourceHash": "48ae5d8"
+  },
   "aboutThis.standardFolder.homeLibrary": "Tu carpeta Biblioteca",
   "@aboutThis.standardFolder.homeLibrary": {
     "sourceHash": "bbce73c"

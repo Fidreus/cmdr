@@ -251,6 +251,10 @@
   "@multiRename.notPortableSummary": {
     "sourceHash": "4eb996d"
   },
+  "multiRename.losingExtensionsSummary": "{scope, select, all {Todos los archivos perderán su extensión al renombrarlos.} other {Algunos archivos perderán su extensión al renombrarlos.}}",
+  "@multiRename.losingExtensionsSummary": {
+    "sourceHash": "ee4fb20"
+  },
   "multiRename.error.unclosed": "A un marcador le falta el “]” de cierre",
   "@multiRename.error.unclosed": {
     "sourceHash": "aa4efba"

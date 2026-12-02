@@ -853,6 +853,10 @@
   "@askCmdr.error.provider": {
     "sourceHash": "d536cce"
   },
+  "askCmdr.error.store": "{platform, select, macos {Cmdr kunde inte spara eller läsa in den här chatten på din Mac. Försök igen, och om det fortsätter, starta om Cmdr.} windows {Cmdr kunde inte spara eller läsa in den här chatten på din dator. Försök igen, och om det fortsätter, starta om Cmdr.} other {Cmdr kunde inte spara eller läsa in den här chatten på din dator. Försök igen, och om det fortsätter, starta om Cmdr.}}",
+  "@askCmdr.error.store": {
+    "sourceHash": "9ad56fb"
+  },
   "askCmdr.event.chatMemoryChanged": "Chattens minne rymmer nu {tokens, plural, one {# token} other {# tokens}}",
   "@askCmdr.event.chatMemoryChanged": {
     "sourceHash": "6ba7124"
@@ -1423,6 +1427,10 @@
   "askCmdr.wake.needsApiKey": "{platform, select, windows {AI-funktioner är på, men de behöver en leverantör för att fungera. Klicka för att ställa in en i inställningarna.} linuxGnome {AI-funktioner är på, men de behöver en leverantör för att fungera. Klicka för att ställa in en i inställningarna.} linuxKde {AI-funktioner är på, men de behöver en leverantör för att fungera. Klicka för att ställa in en i ”Anpassa Cmdr”.} other {AI-funktioner är på, men de behöver en leverantör för att fungera. Klicka för att ställa in en i inställningarna.}}",
   "@askCmdr.wake.needsApiKey": {
     "sourceHash": "c8908e4"
+  },
+  "askCmdr.wake.providerRefusing": "{platform, select, windows {Ask Cmdr kunde inte nå leverantören {provider} i bakgrunden, så den tittar efter ändringar mer sällan. Kontrollera nyckeln eller modellen i inställningarna.} linuxGnome {Ask Cmdr kunde inte nå leverantören {provider} i bakgrunden, så den tittar efter ändringar mer sällan. Kontrollera nyckeln eller modellen i inställningarna.} linuxKde {Ask Cmdr kunde inte nå leverantören {provider} i bakgrunden, så den tittar efter ändringar mer sällan. Kontrollera nyckeln eller modellen i ”Anpassa Cmdr”.} other {Ask Cmdr kunde inte nå leverantören {provider} i bakgrunden, så den tittar efter ändringar mer sällan. Kontrollera nyckeln eller modellen i inställningarna.}}",
+  "@askCmdr.wake.providerRefusing": {
+    "sourceHash": "c8f7efd"
   },
   "askCmdr.wakeDigest.summary": "Det här har ändrats i {foldersText} {folders, plural, one {mapp} other {mappar}}",
   "@askCmdr.wakeDigest.summary": {

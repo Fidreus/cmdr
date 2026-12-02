@@ -2589,6 +2589,10 @@
   "@errors.mount.permissionDenied": {
     "sourceHash": "05611b7"
   },
+  "errors.mount.adminShareBlocked": "Theo mặc định, Windows chặn tài khoản cục bộ truy cập các mục chia sẻ quản trị như “{share}”. Hãy đăng nhập bằng tài khoản miền, hoặc cho phép truy cập trên máy tính Windows.",
+  "@errors.mount.adminShareBlocked": {
+    "sourceHash": "dffefac"
+  },
   "errors.mount.cancelled": "Việc kết nối tới “{share}” đã dừng trước khi hoàn tất. Hãy thử lại khi bạn sẵn sàng.",
   "@errors.mount.cancelled": {
     "sourceHash": "bc771b3"

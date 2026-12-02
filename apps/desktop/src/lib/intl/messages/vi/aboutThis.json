@@ -735,6 +735,10 @@
   "@aboutThis.standardFolder.templates": {
     "sourceHash": "56f682b"
   },
+  "aboutThis.standardFolder.named": "Thư mục {name} của bạn",
+  "@aboutThis.standardFolder.named": {
+    "sourceHash": "48ae5d8"
+  },
   "aboutThis.standardFolder.homeLibrary": "Thư mục Thư viện của bạn",
   "@aboutThis.standardFolder.homeLibrary": {
     "sourceHash": "bbce73c"

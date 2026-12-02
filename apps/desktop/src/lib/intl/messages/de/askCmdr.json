@@ -853,6 +853,10 @@
   "@askCmdr.error.provider": {
     "sourceHash": "d536cce"
   },
+  "askCmdr.error.store": "{platform, select, macos {Cmdr konnte diesen Chat auf deinem Mac nicht speichern oder laden. Versuche es noch einmal, und wenn es wieder passiert, starte Cmdr neu.} windows {Cmdr konnte diesen Chat auf deinem PC nicht speichern oder laden. Versuche es noch einmal, und wenn es wieder passiert, starte Cmdr neu.} other {Cmdr konnte diesen Chat auf deinem Computer nicht speichern oder laden. Versuche es noch einmal, und wenn es wieder passiert, starte Cmdr neu.}}",
+  "@askCmdr.error.store": {
+    "sourceHash": "9ad56fb"
+  },
   "askCmdr.event.chatMemoryChanged": "Chat-Speicher fasst jetzt {tokens, plural, one {# Token} other {# Tokens}}",
   "@askCmdr.event.chatMemoryChanged": {
     "sourceHash": "6ba7124"
@@ -1423,6 +1427,10 @@
   "askCmdr.wake.needsApiKey": "{platform, select, windows {KI-Funktionen sind eingeschaltet, brauchen zum Arbeiten aber einen Anbieter. Klicken, um in den Einstellungen einen einzurichten.} linuxGnome {KI-Funktionen sind eingeschaltet, brauchen zum Arbeiten aber einen Anbieter. Klicken, um in den Einstellungen einen einzurichten.} linuxKde {KI-Funktionen sind eingeschaltet, brauchen zum Arbeiten aber einen Anbieter. Klicken, um unter „Cmdr einrichten“ einen einzurichten.} other {KI-Funktionen sind eingeschaltet, brauchen zum Arbeiten aber einen Anbieter. Klicken, um in den Einstellungen einen einzurichten.}}",
   "@askCmdr.wake.needsApiKey": {
     "sourceHash": "c8908e4"
+  },
+  "askCmdr.wake.providerRefusing": "{platform, select, windows {Ask Cmdr konnte den Anbieter {provider} im Hintergrund nicht erreichen und schaut deshalb seltener nach. Prüfe den Schlüssel oder das Modell in den Einstellungen.} linuxGnome {Ask Cmdr konnte den Anbieter {provider} im Hintergrund nicht erreichen und schaut deshalb seltener nach. Prüfe den Schlüssel oder das Modell in den Einstellungen.} linuxKde {Ask Cmdr konnte den Anbieter {provider} im Hintergrund nicht erreichen und schaut deshalb seltener nach. Prüfe den Schlüssel oder das Modell unter „Cmdr einrichten“.} other {Ask Cmdr konnte den Anbieter {provider} im Hintergrund nicht erreichen und schaut deshalb seltener nach. Prüfe den Schlüssel oder das Modell in den Einstellungen.}}",
+  "@askCmdr.wake.providerRefusing": {
+    "sourceHash": "c8f7efd"
   },
   "askCmdr.wakeDigest.summary": "Was sich in {foldersText} {folders, plural, one {Ordner} other {Ordnern}} getan hat",
   "@askCmdr.wakeDigest.summary": {

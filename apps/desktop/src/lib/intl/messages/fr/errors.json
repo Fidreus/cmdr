@@ -2589,6 +2589,10 @@
   "@errors.mount.permissionDenied": {
     "sourceHash": "05611b7"
   },
+  "errors.mount.adminShareBlocked": "Par défaut, Windows bloque les partages administratifs comme « {share} » pour les comptes locaux. Identifiez-vous avec un compte de domaine, ou autorisez l’accès sur le PC Windows.",
+  "@errors.mount.adminShareBlocked": {
+    "sourceHash": "dffefac"
+  },
   "errors.mount.cancelled": "La connexion à « {share} » s’est arrêtée avant la fin. Réessayez quand vous le souhaitez.",
   "@errors.mount.cancelled": {
     "sourceHash": "bc771b3"

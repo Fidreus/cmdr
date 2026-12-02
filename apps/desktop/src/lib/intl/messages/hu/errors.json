@@ -2589,6 +2589,10 @@
   "@errors.mount.permissionDenied": {
     "sourceHash": "05611b7"
   },
+  "errors.mount.adminShareBlocked": "A Windows alapból nem engedi a helyi fiókokat a rendszergazdai megosztásokhoz, például ehhez: „{share}”. Jelentkezz be tartományi fiókkal, vagy engedélyezd a hozzáférést a windowsos gépen.",
+  "@errors.mount.adminShareBlocked": {
+    "sourceHash": "dffefac"
+  },
   "errors.mount.cancelled": "Félbeszakadt a csatlakozás ehhez a megosztáshoz: „{share}”. Próbáld újra, amikor készen állsz.",
   "@errors.mount.cancelled": {
     "sourceHash": "bc771b3"

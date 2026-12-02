@@ -2589,6 +2589,10 @@
   "@errors.mount.permissionDenied": {
     "sourceHash": "05611b7"
   },
+  "errors.mount.adminShareBlocked": "Типово Windows не пускає локальні облікові записи до адміністративних спільних папок, як-от «{share}». Увійдіть з обліковим записом домену або дозвольте доступ на компʼютері з Windows.",
+  "@errors.mount.adminShareBlocked": {
+    "sourceHash": "dffefac"
+  },
   "errors.mount.cancelled": "Підʼєднання до спільної папки «{share}» зупинилося до завершення. Спробуйте ще раз, коли будете готові.",
   "@errors.mount.cancelled": {
     "sourceHash": "bc771b3"

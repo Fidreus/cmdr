@@ -2588,6 +2588,10 @@
   "@errors.mount.permissionDenied": {
     "sourceHash": "05611b7"
   },
+  "errors.mount.adminShareBlocked": "Windows 默认不允许本地账户访问“{share}”这类管理共享。请用域账户登录，或在那台 Windows 电脑上允许访问。",
+  "@errors.mount.adminShareBlocked": {
+    "sourceHash": "dffefac"
+  },
   "errors.mount.cancelled": "连接“{share}”的过程在完成前停止了。准备好后请重试。",
   "@errors.mount.cancelled": {
     "sourceHash": "bc771b3"

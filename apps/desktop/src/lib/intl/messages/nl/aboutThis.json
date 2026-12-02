@@ -740,6 +740,10 @@
   "@aboutThis.standardFolder.templates": {
     "sourceHash": "56f682b"
   },
+  "aboutThis.standardFolder.named": "Je map ‘{name}’",
+  "@aboutThis.standardFolder.named": {
+    "sourceHash": "48ae5d8"
+  },
   "aboutThis.standardFolder.homeLibrary": "Je map ‘Bibliotheek’",
   "@aboutThis.standardFolder.homeLibrary": {
     "sourceHash": "bbce73c"

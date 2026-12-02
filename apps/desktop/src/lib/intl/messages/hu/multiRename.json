@@ -251,6 +251,10 @@
   "@multiRename.notPortableSummary": {
     "sourceHash": "4eb996d"
   },
+  "multiRename.losingExtensionsSummary": "{scope, select, all {Ezzel az átnevezéssel minden fájl elveszíti a kiterjesztését.} other {Ezzel az átnevezéssel néhány fájl elveszíti a kiterjesztését.}}",
+  "@multiRename.losingExtensionsSummary": {
+    "sourceHash": "ee4fb20"
+  },
   "multiRename.error.unclosed": "Egy helyőrzőből hiányzik a záró „]”",
   "@multiRename.error.unclosed": {
     "sourceHash": "aa4efba"

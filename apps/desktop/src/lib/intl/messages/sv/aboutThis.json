@@ -738,6 +738,10 @@
   "@aboutThis.standardFolder.templates": {
     "sourceHash": "56f682b"
   },
+  "aboutThis.standardFolder.named": "Mappen {name}",
+  "@aboutThis.standardFolder.named": {
+    "sourceHash": "48ae5d8"
+  },
   "aboutThis.standardFolder.homeLibrary": "Mappen Bibliotek i din hemmapp",
   "@aboutThis.standardFolder.homeLibrary": {
     "sourceHash": "bbce73c"

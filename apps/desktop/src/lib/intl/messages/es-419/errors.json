@@ -831,6 +831,10 @@
   "@errors.eject.unmountRefusedBySystem": {
     "sourceHash": "2588fa8"
   },
+  "errors.mount.adminShareBlocked": "Windows bloquea de forma predeterminada los recursos compartidos administrativos como “{share}” para las cuentas locales. Inicia sesión con una cuenta de dominio o permite el acceso en el PC con Windows.",
+  "@errors.mount.adminShareBlocked": {
+    "sourceHash": "e326a0c"
+  },
   "errors.write.sourcesSpanVolumes.title": "Parte de tu selección está dentro de un respaldo, un archivo comprimido o un historial de git",
   "@errors.write.sourcesSpanVolumes.title": {
     "sourceHash": "4232f0c"

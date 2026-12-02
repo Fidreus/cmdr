@@ -251,6 +251,10 @@
   "@multiRename.notPortableSummary": {
     "sourceHash": "4eb996d"
   },
+  "multiRename.losingExtensionsSummary": "{scope, select, all {這次重新命名會讓所有檔案失去副檔名。} other {這次重新命名會讓部分檔案失去副檔名。}}",
+  "@multiRename.losingExtensionsSummary": {
+    "sourceHash": "ee4fb20"
+  },
   "multiRename.error.unclosed": "有個預留位置缺少結尾的「]」",
   "@multiRename.error.unclosed": {
     "sourceHash": "aa4efba"

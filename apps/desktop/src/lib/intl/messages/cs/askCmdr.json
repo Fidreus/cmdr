@@ -853,6 +853,10 @@
   "@askCmdr.error.provider": {
     "sourceHash": "d536cce"
   },
+  "askCmdr.error.store": "{platform, select, macos {Cmdr nemohl uložit ani načíst tento chat na vašem Macu. Zkuste to znovu, a pokud se to bude opakovat, znovu spusťte Cmdr.} windows {Cmdr nemohl uložit ani načíst tento chat na vašem počítači. Zkuste to znovu, a pokud se to bude opakovat, znovu spusťte Cmdr.} other {Cmdr nemohl uložit ani načíst tento chat na vašem počítači. Zkuste to znovu, a pokud se to bude opakovat, znovu spusťte Cmdr.}}",
+  "@askCmdr.error.store": {
+    "sourceHash": "9ad56fb"
+  },
   "askCmdr.event.chatMemoryChanged": "Paměť chatu teď pojme {tokens, plural, one {# token} few {# tokeny} many {# tokenu} other {# tokenů}}",
   "@askCmdr.event.chatMemoryChanged": {
     "sourceHash": "6ba7124"
@@ -1421,6 +1425,10 @@
   "askCmdr.wake.needsApiKey": "{platform, select, windows {Funkce AI jsou zapnuté, ale aby fungovaly, potřebují poskytovatele. Klikněte a přidejte ho v Nastavení.} linuxGnome {Funkce AI jsou zapnuté, ale aby fungovaly, potřebují poskytovatele. Klikněte a přidejte ho v Předvolbách.} linuxKde {Funkce AI jsou zapnuté, ale aby fungovaly, potřebují poskytovatele. Klikněte a přidejte ho v okně Nastavit Cmdr.} other {Funkce AI jsou zapnuté, ale aby fungovaly, potřebují poskytovatele. Klikněte a přidejte ho v Nastavení.}}",
   "@askCmdr.wake.needsApiKey": {
     "sourceHash": "c8908e4"
+  },
+  "askCmdr.wake.providerRefusing": "{platform, select, windows {Poskytovatel {provider} byl pro Ask Cmdr na pozadí nedostupný, a tak teď Ask Cmdr kontroluje změny méně často. Zkontrolujte klíč nebo model v Nastavení.} linuxGnome {Poskytovatel {provider} byl pro Ask Cmdr na pozadí nedostupný, a tak teď Ask Cmdr kontroluje změny méně často. Zkontrolujte klíč nebo model v Předvolbách.} linuxKde {Poskytovatel {provider} byl pro Ask Cmdr na pozadí nedostupný, a tak teď Ask Cmdr kontroluje změny méně často. Zkontrolujte klíč nebo model v okně Nastavit Cmdr.} other {Poskytovatel {provider} byl pro Ask Cmdr na pozadí nedostupný, a tak teď Ask Cmdr kontroluje změny méně často. Zkontrolujte klíč nebo model v Nastavení.}}",
+  "@askCmdr.wake.providerRefusing": {
+    "sourceHash": "c8f7efd"
   },
   "askCmdr.wakeDigest.summary": "Co se změnilo: {foldersText} {folders, plural, one {složka} few {složky} many {složky} other {složek}}",
   "@askCmdr.wakeDigest.summary": {

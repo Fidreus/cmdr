@@ -252,6 +252,10 @@
   "@multiRename.notPortableSummary": {
     "sourceHash": "4eb996d"
   },
+  "multiRename.losingExtensionsSummary": "{scope, select, all {Alle Dateien verlieren mit dieser Umbenennung ihre Dateiendung.} other {Einige Dateien verlieren mit dieser Umbenennung ihre Dateiendung.}}",
+  "@multiRename.losingExtensionsSummary": {
+    "sourceHash": "ee4fb20"
+  },
   "multiRename.error.unclosed": "Bei einem Platzhalter fehlt das schließende „]“",
   "@multiRename.error.unclosed": {
     "sourceHash": "aa4efba"

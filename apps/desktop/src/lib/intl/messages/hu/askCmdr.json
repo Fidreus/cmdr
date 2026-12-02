@@ -853,6 +853,10 @@
   "@askCmdr.error.provider": {
     "sourceHash": "d536cce"
   },
+  "askCmdr.error.store": "{platform, select, macos {A Cmdr nem tudta menteni vagy betölteni ezt a csevegést a Mac-eden. Próbáld újra, és ha ismét előfordul, indítsd újra a Cmdrt.} windows {A Cmdr nem tudta menteni vagy betölteni ezt a csevegést a gépeden. Próbáld újra, és ha ismét előfordul, indítsd újra a Cmdrt.} other {A Cmdr nem tudta menteni vagy betölteni ezt a csevegést a számítógépeden. Próbáld újra, és ha ismét előfordul, indítsd újra a Cmdrt.}}",
+  "@askCmdr.error.store": {
+    "sourceHash": "9ad56fb"
+  },
   "askCmdr.event.chatMemoryChanged": "A csevegés memóriája mostantól {tokens, plural, one {# tokent} other {# tokent}} tart meg",
   "@askCmdr.event.chatMemoryChanged": {
     "sourceHash": "6ba7124"
@@ -1422,6 +1426,10 @@
   "askCmdr.wake.needsApiKey": "{platform, select, windows {Az AI-funkciók be vannak kapcsolva, de szolgáltató kell hozzájuk. Kattints, és állíts be egyet a beállításokban.} linuxGnome {Az AI-funkciók be vannak kapcsolva, de szolgáltató kell hozzájuk. Kattints, és állíts be egyet a beállításokban.} linuxKde {Az AI-funkciók be vannak kapcsolva, de szolgáltató kell hozzájuk. Kattints, és állíts be egyet a Cmdr beállításaiban.} other {Az AI-funkciók be vannak kapcsolva, de szolgáltató kell hozzájuk. Kattints, és állíts be egyet a beállításokban.}}",
   "@askCmdr.wake.needsApiKey": {
     "sourceHash": "c8908e4"
+  },
+  "askCmdr.wake.providerRefusing": "{platform, select, windows {Az Ask Cmdr a háttérben nem érte el a szolgáltatót ({provider}), ezért ritkábban nézi meg a változásokat. Ellenőrizd a kulcsot vagy a modellt a beállításokban.} linuxGnome {Az Ask Cmdr a háttérben nem érte el a szolgáltatót ({provider}), ezért ritkábban nézi meg a változásokat. Ellenőrizd a kulcsot vagy a modellt a beállításokban.} linuxKde {Az Ask Cmdr a háttérben nem érte el a szolgáltatót ({provider}), ezért ritkábban nézi meg a változásokat. Ellenőrizd a kulcsot vagy a modellt a Cmdr beállításaiban.} other {Az Ask Cmdr a háttérben nem érte el a szolgáltatót ({provider}), ezért ritkábban nézi meg a változásokat. Ellenőrizd a kulcsot vagy a modellt a beállításokban.}}",
+  "@askCmdr.wake.providerRefusing": {
+    "sourceHash": "c8f7efd"
   },
   "askCmdr.wakeDigest.summary": "Ez változott {foldersText} {folders, plural, one {mappában} other {mappában}}",
   "@askCmdr.wakeDigest.summary": {

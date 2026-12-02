@@ -734,6 +734,10 @@
   "@aboutThis.standardFolder.templates": {
     "sourceHash": "56f682b"
   },
+  "aboutThis.standardFolder.named": "你的「{name}」資料夾",
+  "@aboutThis.standardFolder.named": {
+    "sourceHash": "48ae5d8"
+  },
   "aboutThis.standardFolder.homeLibrary": "你的「資源庫」資料夾",
   "@aboutThis.standardFolder.homeLibrary": {
     "sourceHash": "bbce73c"

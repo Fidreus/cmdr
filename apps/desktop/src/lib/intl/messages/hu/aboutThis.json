@@ -735,6 +735,10 @@
   "@aboutThis.standardFolder.templates": {
     "sourceHash": "56f682b"
   },
+  "aboutThis.standardFolder.named": "{name} mappád",
+  "@aboutThis.standardFolder.named": {
+    "sourceHash": "48ae5d8"
+  },
   "aboutThis.standardFolder.homeLibrary": "A Könyvtár mappád",
   "@aboutThis.standardFolder.homeLibrary": {
     "sourceHash": "bbce73c"

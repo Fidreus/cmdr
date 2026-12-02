@@ -2589,6 +2589,10 @@
   "@errors.mount.permissionDenied": {
     "sourceHash": "05611b7"
   },
+  "errors.mount.adminShareBlocked": "Windows blokkeert administratieve shares zoals ‘{share}’ standaard voor lokale accounts. Log in met een domeinaccount, of sta de toegang toe op de Windows-pc.",
+  "@errors.mount.adminShareBlocked": {
+    "sourceHash": "dffefac"
+  },
   "errors.mount.cancelled": "Het verbinden met ‘{share}’ stopte voordat het klaar was. Probeer het opnieuw wanneer je wilt.",
   "@errors.mount.cancelled": {
     "sourceHash": "bc771b3"

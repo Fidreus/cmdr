@@ -736,6 +736,10 @@
   "@aboutThis.standardFolder.templates": {
     "sourceHash": "56f682b"
   },
+  "aboutThis.standardFolder.named": "Vaše složka {name}",
+  "@aboutThis.standardFolder.named": {
+    "sourceHash": "48ae5d8"
+  },
   "aboutThis.standardFolder.homeLibrary": "Vaše složka Knihovna",
   "@aboutThis.standardFolder.homeLibrary": {
     "sourceHash": "bbce73c"
