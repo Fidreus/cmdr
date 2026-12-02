@@ -404,12 +404,15 @@ impl Inner {
         // an archive this is the `.zip` path, so the FE breadcrumb renders
         // `…/foo.zip/inner` and treats the archive root as the volume root.
         let volume_root = volume.root().to_owned();
+        // The PANE's volume's top, which a routed container's root never is: it's a
+        // file or folder on that volume, so its `..` is the folder holding it.
+        let at_volume_top = !is_routed && *volume_root == *path;
         // An empty listing AT the volume root is what macOS TCC makes of a hidden
         // volume (iCloud Drive without Full Disk Access); the host decides whether
         // that reads as a hint instead of a blank pane. "Empty" means the READ found
         // nothing: a root holding only hidden items shows no rows, but those items
         // prove the read saw the folder (`hidden_count` is counted exactly then).
-        let empty_at_volume_root = total_count == 0 && hidden_count == 0 && *volume_root == *path;
+        let empty_at_volume_root = total_count == 0 && hidden_count == 0 && at_volume_top;
 
         // Emit completion event
         let emit_t = crate::rt::now();
@@ -421,6 +424,7 @@ impl Inner {
                 total_count,
                 hidden_count,
                 volume_root,
+                at_volume_top,
                 stored_path,
                 empty_at_volume_root,
                 effective_sort_by,

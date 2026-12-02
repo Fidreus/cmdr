@@ -1371,6 +1371,10 @@ saved (else the account's row, where Enter saves the root). The frontend's one s
   (`s3://k@h:443` beside `s3://k@h:443/` made `..` on the bucket list land on `s3:/`, David's QA 2026-11-26). A failed
   listing carries it too (`ListingErrorEvent::top_folder_parent`): a refused top folder's error screen has no listing to
   carry its way up.
+- **`at_volume_top` is the engine's (`ListingEnd::Complete::at_volume_top`), ❌ never `listed_path == volume_root`**: a
+  routed read's `volume_root` is its container (a `.zip`, a `.git` portal), which sits inside the pane's volume. Treating
+  an archive's root as the share's top sent its `..` to the server's share list instead of the folder holding the `.zip`
+  (cmdr-reports#130; `listing_host`'s `an_archive_root_on_a_share_is_not_the_shares_top_folder`).
 - **`switch` says which setting shows it** (`ParentRowSwitch`): a share list always, a share by its own switch over
   `network.showShareParentRow`, everything else `network.showServerParentRow`. The frontend reads the settings.
 - ❗ Memory, the stores, and the mount table only, like `smb_share_parent`: it runs on a listing's way out.

@@ -193,12 +193,12 @@ impl ListingEvents for DemoEvents {
                 total_count,
                 hidden_count,
                 volume_root,
+                at_volume_top,
                 stored_path,
                 empty_at_volume_root,
                 effective_sort_by,
             } => {
                 let listed_path = stored_path.as_deref().unwrap_or(&path);
-                let at_volume_top = *listed_path == *volume_root;
                 if empty_at_volume_root
                     && let Some(listing_error) = listing_error_for_restricted_empty_root_at(&volume_id, listed_path)
                 {

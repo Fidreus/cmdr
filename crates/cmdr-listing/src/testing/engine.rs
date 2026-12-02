@@ -18,8 +18,9 @@ use std::pin::Pin;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, RwLock};
 
+use cmdr_fs::app_path::PathArithmetic;
 use cmdr_fs::ignore_poison::{IgnorePoison, RwLockIgnorePoison};
-use cmdr_fs::volume::{ResolvedVolume, Volume, VolumeError};
+use cmdr_fs::volume::{ResolvedVolume, RoutedKind, Volume, VolumeError};
 
 use super::events::RecordingEvents;
 use crate::host::{
@@ -250,6 +251,13 @@ impl TestEngineBuilder {
         self
     }
 
+    /// Serves `boundary` and below on `volume_id` from `volume`, as a `kind` route
+    /// (an archive on a drive): [`FakeVolumes::route`].
+    pub fn routed(self, volume_id: &str, boundary: &AppPath, volume: Arc<dyn Volume>, kind: RoutedKind) -> Self {
+        self.volumes.route(volume_id, boundary, volume, kind);
+        self
+    }
+
     /// Sends the engine's reports to `events` instead of the recorder.
     pub fn events(mut self, events: Arc<dyn ListingEvents>) -> Self {
         self.events = Some(events);
@@ -321,9 +329,9 @@ impl TestEngineBuilder {
     }
 }
 
-/// A volume registry a test fills: every id it registered serves, unrouted;
-/// any other id answers [`Unregistered::Gone`], or `NotConnected` when the test
-/// said so.
+/// A volume registry a test fills: every id it registered serves, unrouted,
+/// except under a route the test added; any other id answers
+/// [`Unregistered::Gone`], or `NotConnected` when the test said so.
 // DEFAULT-OK: an empty registry serves nothing, which is what a fresh one does.
 #[derive(Default)]
 pub struct FakeVolumes {
@@ -331,12 +339,34 @@ pub struct FakeVolumes {
     /// Ids nobody registered that answer `NotConnected`: a saved server or a
     /// listed phone nobody connected yet.
     not_connected: Mutex<HashSet<String>>,
+    /// Containers a route swaps a volume in for, as the app's registry does for a
+    /// `.zip` or a `.git` portal on a drive.
+    routes: RwLock<Vec<FakeRoute>>,
+}
+
+/// A container on a registered volume that another volume serves.
+struct FakeRoute {
+    volume_id: String,
+    boundary: AppPathBuf,
+    volume: Arc<dyn Volume>,
+    kind: RoutedKind,
 }
 
 impl FakeVolumes {
     /// Serves `volume` under `volume_id`.
     pub fn register(&self, volume_id: &str, volume: Arc<dyn Volume>) {
         self.volumes.write_ignore_poison().insert(volume_id.to_string(), volume);
+    }
+
+    /// Routes `boundary` and everything under it on `volume_id` to `volume`, as a
+    /// `kind` route: what the app's registry does for an archive on a drive.
+    pub fn route(&self, volume_id: &str, boundary: &AppPath, volume: Arc<dyn Volume>, kind: RoutedKind) {
+        self.routes.write_ignore_poison().push(FakeRoute {
+            volume_id: volume_id.to_string(),
+            boundary: boundary.to_owned(),
+            volume,
+            kind,
+        });
     }
 
     /// Makes `volume_id`, while nobody registered it, answer `NotConnected`.
@@ -359,7 +389,19 @@ impl ListingVolumes for FakeVolumes {
     }
 
     fn resolve_local_only(&self, volume_id: &str, path: &AppPath) -> ResolvedVolume {
-        ResolvedVolume::passthrough_at(self.get(volume_id), path)
+        let routes = self.routes.read_ignore_poison();
+        let route = routes
+            .iter()
+            .find(|route| route.volume_id == volume_id && path.starts_with(&route.boundary));
+        match route {
+            Some(route) => ResolvedVolume {
+                volume: Some(Arc::clone(&route.volume)),
+                path: path.to_owned(),
+                routed: Some(route.kind),
+                unconfirmed: None,
+            },
+            None => ResolvedVolume::passthrough_at(self.get(volume_id), path),
+        }
     }
 
     fn unregistered<'a>(

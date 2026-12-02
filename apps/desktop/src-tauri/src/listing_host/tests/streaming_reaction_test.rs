@@ -29,9 +29,13 @@ use cmdr_fs::entry::FileEntry;
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::testing::unique_test_id;
 use cmdr_fs::volume::friendly_error::{ListingError, ListingErrorReason, Provider};
-use cmdr_fs::volume::{InMemoryVolume, ListingPhase, ListingProgress, LockedContainer, Volume, VolumeError};
+use cmdr_fs::volume::{
+    InMemoryVolume, ListingPhase, ListingProgress, LockedContainer, RoutedKind, Volume, VolumeError,
+};
 use cmdr_listing::host::{ListingEnd, ListingEvents, ListingOverlay};
-use cmdr_listing::testing::{SpelledVolume, StreamingListingState, TestEngine, TestListingGuard, request};
+use cmdr_listing::testing::{
+    SpelledVolume, StreamingListingState, TestEngine, TestEngineBuilder, TestListingGuard, request,
+};
 use cmdr_listing::{DirectoryDiffBatch, ListingId, StalledOn};
 
 /// One bookkeeping call, as the app's reaction made it.
@@ -166,13 +170,21 @@ impl App {
 
     /// An engine serving `volume`, its bookkeeping answering as `effects` says.
     fn with_effects(volume: &Registered, effects: RecordingEffects) -> Self {
+        Self::with_effects_and(volume, effects, |builder| builder)
+    }
+
+    /// As [`Self::with_effects`], the engine's builder passed through `more` first.
+    fn with_effects_and(
+        volume: &Registered,
+        effects: RecordingEffects,
+        more: impl FnOnce(TestEngineBuilder) -> TestEngineBuilder,
+    ) -> Self {
         let wire = Arc::new(WireCollector::default());
         let effects = Arc::new(effects);
         let reaction: Arc<dyn ListingEvents> =
             Arc::new(TauriListingEvents::with(Arc::clone(&wire), Arc::clone(&effects)));
         Self {
-            engine: TestEngine::builder()
-                .volume(&volume.0, Arc::clone(&volume.1))
+            engine: more(TestEngine::builder().volume(&volume.0, Arc::clone(&volume.1)))
                 .events(reaction)
                 .build(),
             wire,
@@ -363,6 +375,45 @@ async fn a_listing_below_a_shares_top_folder_carries_no_share_parent() {
     assert_eq!(completes.len(), 1);
     assert!(completes[0].share_parent.is_none());
     assert!(app.effects.share_parent_asks.lock_ignore_poison().is_empty());
+}
+
+/// Regression anchor (getcmdr/cmdr-reports#130): a `.zip` opened as a folder in a share's
+/// subfolder. The archive's root is its ROUTED volume's root, never the share's top, so its
+/// `..` is the folder holding the `.zip`. When the listing called it the volume's top, the
+/// share's `..` rode along and took the person to the server's share list instead. Direct
+/// and OS-mounted shares alike: `share_parent` answers by volume id, whichever backend
+/// serves it.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_archive_root_on_a_share_is_not_the_shares_top_folder() {
+    let volume = share_with_a_folder("reaction-share-archive");
+    let boundary = app_path!("/photos/a.zip");
+    let inner = FileEntry::new("x.txt".to_string(), "/photos/a.zip/x.txt".to_string(), false, false);
+    let archive: Arc<dyn Volume> =
+        Arc::new(InMemoryVolume::with_entries("a.zip", vec![inner]).with_root("/photos/a.zip"));
+    let app = App::with_effects_and(
+        &volume,
+        RecordingEffects {
+            share_parent: Some(testnas_media()),
+            top_folder_parent: Some(servers_list_on("smb://testnas")),
+            ..RecordingEffects::default()
+        },
+        |builder| builder.routed(&volume.0, boundary, archive, RoutedKind::Archive),
+    );
+    let ended = app.run(&volume.0, boundary, app.state()).await;
+
+    assert_eq!(ended.events, ["opening", "read_complete", "complete"]);
+    let completes = app.wire.completes.lock_ignore_poison();
+    assert_eq!(
+        completes[0].volume_root, "/photos/a.zip",
+        "the breadcrumb still roots at the archive"
+    );
+    assert!(!completes[0].at_volume_top);
+    assert!(completes[0].share_parent.is_none());
+    assert!(app.effects.share_parent_asks.lock_ignore_poison().is_empty());
+    assert_eq!(
+        *app.effects.top_folder_parent_asks.lock_ignore_poison(),
+        [(boundary.to_owned(), false)]
+    );
 }
 
 fn servers_list_on(row: &str) -> TopFolderParent {

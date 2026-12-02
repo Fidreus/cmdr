@@ -32,13 +32,18 @@ pub enum ListingEnd {
         hidden_count: usize,
         /// The serving volume's root. For a path inside an archive, the archive file.
         volume_root: AppPathBuf,
+        /// The directory is the root of the volume the pane asked for: `volume_id`'s top
+        /// folder. ❗ Never true on a routed read: a container's root (a `.zip`, a `.git`
+        /// portal) is `volume_root` but sits INSIDE the pane's volume, so its `..` is the
+        /// folder holding it, ❌ never a server's top-folder way out (cmdr-reports#130).
+        at_volume_top: bool,
         /// The volume's own spelling of the directory, when it differs from what the
         /// pane asked for; `None` for a path that listed as given. The real bytes:
         /// how the pane is told is the host's.
         stored_path: Option<AppPathBuf>,
-        /// The read found nothing at all AT its volume's root (no rows and no hidden
-        /// items), which on some volumes means the OS hid the contents (iCloud Drive
-        /// without Full Disk Access).
+        /// The read found nothing at all AT its volume's root (`at_volume_top`; no rows
+        /// and no hidden items), which on some volumes means the OS hid the contents
+        /// (iCloud Drive without Full Disk Access). An empty archive's root is no hint.
         empty_at_volume_root: bool,
         /// The column the rows are ordered by: the requested one, or Modified when
         /// it's a date this volume doesn't record (`EffectiveSort`).
