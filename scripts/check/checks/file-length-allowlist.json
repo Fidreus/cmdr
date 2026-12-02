@@ -352,6 +352,10 @@
     "scripts/check/checks/lock-poison.go": {
       "lines": 890,
       "reason": "TODO: split off the Rust lexer, which carries no lock-poison vocabulary at all. `findBraceBlock`, `nextMeaningful`, `blankLineComment`, `lineCommentStart`, `skipLiteral`, `opensCharLiteral`, `matchArm`, `lockMatchErrArm`, `splitMatchArms`, and the `matchArmSplitter` state machine are roughly 205 lines of generic brace, comment, literal, and match-arm scanning, and `DETAILS.md` already records another scanner modeled on this one and reusing its `#[cfg(test)]`-mod skip, so a sibling `rust-lex.go` gives that reuse a home. Moving the report builders (`appendNonEmpty`, `formatLockPoisonViolations`, `formatLockSwallows`, `formatLockPoisonStaleness`, roughly 90 lines) to `lock-poison-report.go` leaves the two lanes, their patterns, the classifier, and the allowlist at roughly 595 lines."
+    },
+    "apps/desktop/src-tauri/src/network/share_list_volume_test.rs": {
+      "lines": 1216,
+      "reason": "TODO: split by concern: the hidden-share listing cells (smb2 0.43.3 `include_hidden`) can move to a sibling `share_list_volume_hidden_test.rs` beside the existing listing, sign-in, and refresh cells"
     }
   }
 }
