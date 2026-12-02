@@ -68,6 +68,10 @@ control sits flush against the card's right edge. There's no layout prop; all of
   of their own. A slider's readout aligns to its end, so a short value still ends on the card's edge. The row matches
   them by the house `.text-field` frame class and the slider thumb's `role="slider"`. A radio list carrying a field on
   one option's line (the custom date format) is excluded: it sizes by its options.
+- **A slider in a card with toggle groups takes their shared width instead**, so its edges line up with theirs (text
+  size above UI density). It joins the card's subgrid without sizing the track: its natural width stays under any toggle
+  group's. Every slider control is `flex-end`, so a slider pinned mid-drag (`../../ui/DETAILS.md` § Slider) keeps its
+  right edge on the card's while the toggle track grows or shrinks around it.
 - **One-line controls center** on the label column, so a short control beside a multi-line description sits in its
   middle.
 - **A radio list top-aligns**, with the label line given one radio option's line height (`RadioGroup`'s item padding
@@ -126,8 +130,8 @@ Practical fallout worth knowing:
 
 - The registry's `sliderStops` feed the slider's ticks AND its magnetic snap targets, so a stop is both visible and
   sticky. A `number-input` row ignores `sliderStops`; it clamps to `min`/`max` and steps by `step`.
-- Double-clicking the thumb resets to the registry default. There's no equivalent gesture on the number input; the row's
-  reset pip (`SettingRow`) covers it.
+- Double-clicking the thumb or track resets to the registry default. There's no equivalent gesture on the number input;
+  the row's reset pip (`SettingRow`) covers it.
 - `maxOverride` exists for a ceiling that isn't known until runtime (image-index parallelism, capped at this machine's
   CPU count). The registry keeps a static fallback so search and off-runtime rendering still work.
 - A slider's readout joins the value and `unit` with NO space (`125%`), and `ariaValueText` carries the same string so

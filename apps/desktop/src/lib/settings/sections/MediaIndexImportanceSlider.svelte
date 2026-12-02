@@ -24,7 +24,7 @@
      */
     import { onMount } from 'svelte'
     import Slider from '#lib/ui/Slider.svelte'
-    import { getSetting, setSetting, onSpecificSettingChange } from '#lib/settings/index.js'
+    import { getDefaultValue, getSetting, setSetting, onSpecificSettingChange } from '#lib/settings/index.js'
     import { tString } from '#lib/intl/messages.svelte.js'
     import { formatInteger } from '#lib/intl/number-format.js'
     import { getEnabledMediaIndexVolumeIds } from '#lib/media-index/enabled-volumes.js'
@@ -294,6 +294,9 @@
         ]}
         valueLabel={currentLabel}
         valueLabelPlacement="above"
+        onDoubleClick={() => {
+            handleChange(bucketFromThreshold(getDefaultValue('mediaIndex.importanceThreshold')))
+        }}
         thumbProps={{ 'data-test': 'media-importance-threshold' }}
     />
 

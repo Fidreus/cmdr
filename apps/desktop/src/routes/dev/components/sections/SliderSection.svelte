@@ -29,7 +29,7 @@
         </div>
 
         <div class="cell">
-            <p class="caption">Ticks + magnetic snapping + trailing readout (double-click the thumb to reset)</p>
+            <p class="caption">Ticks + magnetic snapping + trailing readout (double-click to reset)</p>
             <Slider
                 value={zoom}
                 onChange={(v: number) => {
@@ -43,7 +43,7 @@
                 ticks={ZOOM_STOPS}
                 snapTargets={ZOOM_STOPS}
                 valueLabel={`${String(zoom)}%`}
-                onThumbDoubleClick={() => {
+                onDoubleClick={() => {
                     zoom = 100
                 }}
             />

@@ -283,6 +283,13 @@
         min-width: 0;
     }
 
+    /* A slider pins its px width while dragged (`Slider.svelte`); right-aligning it keeps the
+       track under the cursor even when the value resizes the page around it (text size, #1603). */
+    .setting-control:has(:global([role='slider'])) {
+        display: flex;
+        justify-content: flex-end;
+    }
+
     /* Toggle groups share one width per card, the widest one's, so their left edges line up too.
        A card holding one turns into a two-track grid: every child spans both tracks, and only the
        rows carrying a shared-width control join it as subgrids, putting that control in the
@@ -314,6 +321,29 @@
     }
 
     .setting-row:has(> .setting-header > .setting-control > :global([data-shared-width])) .setting-control {
+        margin-left: 0;
+    }
+
+    /* A slider in such a card follows the toggle groups' width, so its edges line up with
+       theirs. It joins the same subgrid but never sizes the track at rest: its natural width
+       (a minimal track plus the readout) stays under any toggle group's. While dragged, its
+       pinned width may hold the track wider until release, which keeps the right edge put. */
+    :global(.section-card:has(> .setting-row [data-shared-width])) > .setting-row:has(> .setting-header > .setting-control :global([role='slider'])) {
+        display: grid;
+        grid-template-columns: subgrid;
+    }
+
+    :global(.section-card:has(> .setting-row [data-shared-width])) > .setting-row:has(> .setting-header > .setting-control :global([role='slider'])) > * {
+        grid-column: 1 / -1;
+    }
+
+    :global(.section-card:has(> .setting-row [data-shared-width])) > .setting-row:has(> .setting-header > .setting-control :global([role='slider'])) .setting-header {
+        display: grid;
+        grid-template-columns: subgrid;
+    }
+
+    :global(.section-card:has(> .setting-row [data-shared-width])) > .setting-row:has(> .setting-header > .setting-control :global([role='slider'])) .setting-control {
+        width: auto;
         margin-left: 0;
     }
 
