@@ -550,6 +550,28 @@ is the source of truth for each; the Worker holds copies, so a rotation updates 
 - `LICENSE_SERVER_ADMIN_TOKEN`: `secret CMDR_ADMIN_API_TOKEN`, the api-server's `ADMIN_API_TOKEN`.
 - `GITHUB_TOKEN`: optional, avoids public-repo API rate limits. Not in sops (see the runbook below).
 
+### Runbook: the move from Pages to a Worker (2026-12-02)
+
+Kept as the recipe for recreating the Worker or moving a hostname onto one. Steps 1–4 are done; 5 and 6 are open (the
+live dashboard is still the Pages project until then).
+
+1. Adapter 9 plus `wrangler.jsonc`, workflow on `wrangler deploy` (this commit range).
+2. Read the Pages project's env names, read-only: `GET /accounts/<id>/pages/projects/cmdr-analytics-dashboard`,
+   `.deployment_configs.production.env_vars`. Dropped `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` (no code reads
+   them); moved the plain values to `vars`.
+3. Checked each sops value against its API before copying it (admin token on `/admin/active-installs`, Paddle
+   `/products`, PostHog `/api/projects/136072/`, Umami `/api/auth/login`), then `wrangler secret put` from stdin.
+   `GITHUB_TOKEN` had no sops copy, so the Worker runs without it until one is added.
+4. First deploy with no route and a temporary `workers.dev` alias (edit the generated
+   `.svelte-kit/cloudflare/worker/wrangler.json`: drop `routes`, set `workers_dev: true`; then `wrangler deploy`).
+   Verified: every page and `/api/report` answer 403 (the JWT gate, also with a spoofed email header and a bogus JWT),
+   static assets 200. Then turned the alias off (`POST /accounts/<id>/workers/scripts/<name>/subdomain`,
+   `{"enabled":false,"previews_enabled":false}`).
+5. Cutover: remove the `analdash` CNAME (to `pages.dev`) from infra `cloudflare/getcmdr.com.tf` and apply, then deploy
+   with the route so wrangler creates the custom domain and its DNS record. Verify an unauthenticated request gets the
+   Access login and a service-token `/api/report` request gets data.
+6. Delete the Pages project `cmdr-analytics-dashboard`.
+
 ## Color coding
 
 One color means one property everywhere it appears (metric dots, chart strokes and fills), so a reader can carry the
