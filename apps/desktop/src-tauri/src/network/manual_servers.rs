@@ -50,39 +50,21 @@ pub struct ParsedAddress {
 }
 
 /// Error from parsing a server address.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum ParseError {
+    #[error("Enter a server address")]
     Empty,
+    // ❗ This parser adds SMB hosts only (the add sheet's SMB hand-off and the MCP
+    // `connect_to_server` tool). Every other protocol, NFS included, is dialed
+    // through `connect_server` from the add sheet, which Go to path and ⌘K open.
+    #[error("This adds SMB servers only (got {0}://). Add other servers from the Add server sheet.")]
     UnsupportedProtocol(String),
+    #[error("IPv6 addresses aren't supported yet. Use an IPv4 address or hostname.")]
     Ipv6NotSupported,
+    #[error("{0}")]
     InvalidPort(String),
+    #[error("{0}")]
     Malformed(String),
-}
-
-impl std::fmt::Display for ParseError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            ParseError::Empty => write!(f, "Enter a server address"),
-            // ❗ This parser adds SMB hosts only (the add sheet's SMB hand-off and the MCP
-            // `connect_to_server` tool). Every other protocol, NFS included, is dialed
-            // through `connect_server` from the add sheet, which Go to path and ⌘K open.
-            ParseError::UnsupportedProtocol(proto) => {
-                write!(
-                    f,
-                    "This adds SMB servers only (got {}://). Add other servers from the Add server sheet.",
-                    proto
-                )
-            }
-            ParseError::Ipv6NotSupported => {
-                write!(
-                    f,
-                    "IPv6 addresses aren't supported yet. Use an IPv4 address or hostname."
-                )
-            }
-            ParseError::InvalidPort(msg) => write!(f, "{}", msg),
-            ParseError::Malformed(msg) => write!(f, "{}", msg),
-        }
-    }
 }
 
 /// A persisted manual server entry.
@@ -171,26 +153,20 @@ struct ManualServersStore {
 /// ❗ Two answers, because only one of them can be added anyway: a server that
 /// didn't answer may be asleep or off-network right now, while an address that
 /// doesn't parse is a typo, and saving it on purpose helps nobody.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, specta::Type)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, specta::Type, thiserror::Error)]
 #[serde(tag = "type", rename_all = "snake_case", rename_all_fields = "camelCase")]
 pub enum AddServerError {
     /// The address isn't one this reads (`ParseError`), with why, for the log.
+    #[error("{message}")]
     InvalidAddress { message: String },
     /// Nothing answered on the address's SMB port within the probe's budget.
+    #[error("{message}")]
     Unreachable {
         message: String,
         /// Something besides the server worth checking, when the way the probe
         /// failed points at one.
         hint: Option<UnreachableHint>,
     },
-}
-
-impl std::fmt::Display for AddServerError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::InvalidAddress { message } | Self::Unreachable { message, .. } => f.write_str(message),
-        }
-    }
 }
 
 /// Whether an add probes the server before saving it.

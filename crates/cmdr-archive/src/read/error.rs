@@ -105,6 +105,7 @@ impl ErrorLogText for ArchiveError {
     }
 }
 
+// Manual: `Display` is `write_plain` over the `ErrorLogText` text, which `#[error]` can't express.
 impl std::error::Error for ArchiveError {}
 
 impl From<std::io::Error> for ArchiveError {

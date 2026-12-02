@@ -37,8 +37,8 @@ Order: source, waves 1 to 4, deferred variants, then exclusions. Formality and s
 | cs      | Czech                     | wave 2, shipped   | Apple macOS + MS ship Czech; mainstream                                                        |
 | da      | Danish                    | wave 2            | Apple macOS + MS + Google ship Danish                                                          |
 | el      | Greek                     | wave 2            | Apple macOS + MS + Google ship Greek                                                           |
-| en-AU   | English (Australia)       | wave 2, shipped   | Overlay of `en`, 155 keys: `en-GB`'s forks plus `Deselect`->`Unselect`                         |
-| en-GB   | English (UK)              | wave 2, shipped   | Overlay of `en`, 149 keys: Trash->Bin, -our/-ise spelling, `licence`; serves all of `en-001`   |
+| en-AU   | English (Australia)       | wave 2, shipped   | Overlay of `en`: `en-GB`'s forks plus `Deselect`->`Unselect`                                   |
+| en-GB   | English (UK)              | wave 2, shipped   | Overlay of `en`: Trash->Bin, -our/-ise spelling, `licence`; serves all of `en-001`             |
 | es-419  | Spanish (Latin America)   | wave 2, shipped   | Overlay of `es`: preterite, computadora, agregar; serves every region CLDR parents to `419`    |
 | fi      | Finnish                   | wave 2            | Apple macOS + MS + Google ship Finnish                                                         |
 | hi      | Hindi                     | wave 2            | Tier-1: Apple, MS, Google, Spotify, Netflix all ship Hindi                                     |

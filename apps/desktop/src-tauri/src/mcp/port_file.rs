@@ -29,29 +29,19 @@ use std::path::{Path, PathBuf};
 /// IPC, and external readers (`scripts/mcp-call.sh`, E2E fixtures) parse the file in
 /// shell. The Rust reader (`read_port_file`) and its `InvalidContent` variant are
 /// `#[cfg(test)]` — they verify the write path in unit tests, not in the shipping binary.
-#[derive(Debug)]
+#[derive(Debug, thiserror::Error)]
 pub enum PortDiscoveryError {
     /// The port file doesn't exist yet (or anymore).
+    #[error("port file not found")]
     NotFound,
     /// Filesystem error reading or writing the file.
+    #[error("port file IO error: {0}")]
     Io(std::io::Error),
     /// The file exists but its contents don't parse as `u16` + optional newline.
     #[cfg(test)]
+    #[error("port file content not a valid u16: {0:?}")]
     InvalidContent(String),
 }
-
-impl std::fmt::Display for PortDiscoveryError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::NotFound => write!(f, "port file not found"),
-            Self::Io(err) => write!(f, "port file IO error: {err}"),
-            #[cfg(test)]
-            Self::InvalidContent(s) => write!(f, "port file content not a valid u16: {s:?}"),
-        }
-    }
-}
-
-impl std::error::Error for PortDiscoveryError {}
 
 impl From<std::io::Error> for PortDiscoveryError {
     fn from(err: std::io::Error) -> Self {

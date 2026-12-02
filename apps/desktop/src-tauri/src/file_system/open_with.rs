@@ -33,9 +33,10 @@ pub struct AppCandidate {
 
 /// Why an "Open with" launch didn't go ahead. Typed so nothing reads a sentence; a caller
 /// that tells the user words the variant.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
 pub enum OpenWithLaunchError {
     /// No row has a file an app can open (no native path at all).
+    #[error("no row has a path an app can open")]
     NoPath,
     /// Windows: a row's path has no plain spelling another app reads as this same file (past
     /// 259 characters, a name ending in a dot or space, a device name like `CON`). Nothing
@@ -44,20 +45,11 @@ pub enum OpenWithLaunchError {
         not(target_os = "windows"),
         allow(dead_code, reason = "only Windows apps need the plain spelling")
     )]
+    #[error("a row's path has no plain spelling")]
     NoPlainPath,
     /// The OS was asked and took nothing (macOS: the app's path isn't a URL).
+    #[error("the OS took nothing")]
     NotLaunched,
-}
-
-impl std::fmt::Display for OpenWithLaunchError {
-    /// ❗ For logs only.
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str(match self {
-            Self::NoPath => "no row has a path an app can open",
-            Self::NoPlainPath => "a row's path has no plain spelling",
-            Self::NotLaunched => "the OS took nothing",
-        })
-    }
 }
 
 /// The name a toast calls the app at `app_path` (an "Open with" row's launch target) by: the

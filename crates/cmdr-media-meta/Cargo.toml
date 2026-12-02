@@ -37,6 +37,7 @@ log = "0.4"
 # `Type` impls stop satisfying `tauri-specta`.
 serde = { version = "1", features = ["derive"] }
 specta = { version = "=2.0.0-rc.24", features = ["derive"] }
+thiserror.workspace = true
 # `Handle::block_on` for the byte source's bridge from a blocking thread to the
 # async `Volume::read_range`.
 tokio = { version = "1", features = ["rt"] }

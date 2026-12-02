@@ -17,37 +17,17 @@ use super::map_transport_error;
 pub(crate) const MAX_ANSWER_BODY: usize = 16 * 1024 * 1024;
 
 /// Why an exchange didn't produce an [`Answer`].
-#[derive(Debug)]
+#[derive(Debug, thiserror::Error)]
 pub(crate) enum ExchangeError {
     /// The request or the body read failed on the wire.
-    Transport(reqwest::Error),
+    // `{0}` plus `#[from]`, ❌ not `#[error(transparent)]`: the chain keeps `reqwest::Error` itself as
+    // the source, where transparent would skip to its cause.
+    #[error("{0}")]
+    Transport(#[from] reqwest::Error),
     /// The answer's body ran past `limit` bytes; the rest was never read.
+    // allowed-pluralize-noun: `limit` is a cap in mebibytes, never 1.
+    #[error("the server's answer ran past {limit} bytes")]
     BodyTooLarge { limit: usize },
-}
-
-impl From<reqwest::Error> for ExchangeError {
-    fn from(err: reqwest::Error) -> Self {
-        Self::Transport(err)
-    }
-}
-
-impl std::fmt::Display for ExchangeError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::Transport(err) => err.fmt(f),
-            // allowed-pluralize-noun: `limit` is a cap in mebibytes, never 1.
-            Self::BodyTooLarge { limit } => write!(f, "the server's answer ran past {limit} bytes"),
-        }
-    }
-}
-
-impl std::error::Error for ExchangeError {
-    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-        match self {
-            Self::Transport(err) => Some(err),
-            Self::BodyTooLarge { .. } => None,
-        }
-    }
 }
 
 /// `response`'s whole body, noting every chunk as heard, or `BodyTooLarge` once

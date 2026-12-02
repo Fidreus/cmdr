@@ -73,37 +73,27 @@ pub enum Evaluator {
 /// than the sentence; [`std::fmt::Display`]
 /// is what reaches the user, through the bare-message IPC contract search results
 /// already have.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum CompileError {
     /// The name pattern isn't a valid regex (either as typed, or after glob
     /// conversion). Carries the regex crate's own explanation.
+    #[error("Invalid pattern: {0}")]
     InvalidPattern(String),
     /// A `!` exclusion the user typed isn't a valid glob. Fails the query rather than
     /// being dropped: a dropped exclude answers with the very folders it was asked to
     /// hide.
+    // `reason` stays out of the sentence: `glob_to_regex` escapes everything but
+    // `*` and `?`, so the regex crate's complaint is a size limit in bytes, which
+    // tells the user nothing they can act on. It rides in `Debug` for logs.
+    #[error(
+        "Cmdr can’t use the exclusion “{}”. Try a shorter or simpler pattern, or remove it.",
+        shorten_for_message(pattern)
+    )]
     InvalidExclude { pattern: String, reason: String },
     /// Nothing in the query narrows the candidate set — no name pattern, no size
     /// bound, no date bound, no type filter — and the evaluator can't afford that.
+    #[error("Query too broad. Add a filename pattern, size, date, or type filter to narrow results.")]
     TooBroad,
-}
-
-impl std::fmt::Display for CompileError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::InvalidPattern(reason) => write!(f, "Invalid pattern: {reason}"),
-            // `reason` stays out of the sentence: `glob_to_regex` escapes everything but
-            // `*` and `?`, so the regex crate's complaint is a size limit in bytes, which
-            // tells the user nothing they can act on. It rides in `Debug` for logs.
-            Self::InvalidExclude { pattern, .. } => write!(
-                f,
-                "Cmdr can’t use the exclusion “{}”. Try a shorter or simpler pattern, or remove it.",
-                shorten_for_message(pattern)
-            ),
-            Self::TooBroad => {
-                f.write_str("Query too broad. Add a filename pattern, size, date, or type filter to narrow results.")
-            }
-        }
-    }
 }
 
 /// How many characters of a user's pattern a message quotes before it trails off.

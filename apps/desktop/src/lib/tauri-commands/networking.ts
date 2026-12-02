@@ -12,14 +12,10 @@ import type {
   MountResult,
   ShareParent as ShareParentWire,
   SignInShape,
-  SignedInReply,
-  SmbFellBackToOsMount,
-  SmbLinkConsent,
-  SmbOsMountNoticeWithdrawn,
   SystemSavedAccount,
   UpgradeResult,
 } from '#lib/ipc/bindings.js'
-import { throwIpcError } from './ipc-types'
+import { forwardIpc, listenEvent, unwrapIpc, unwrapVoidIpc } from './ipc-types'
 import { throwAddServerError } from '#lib/servers/add-server-error.js'
 import type {
   AuthOptions,
@@ -188,19 +184,13 @@ export async function getUsernameHint(host: NetworkHost): Promise<string | null>
  * Lets links on `server` sign in to `target`. Call only on a person's yes.
  * `false` when Cmdr refuses to ask about that name.
  */
-export async function allowSmbLinkTarget(server: string, target: string): Promise<boolean> {
-  return await commands.allowSmbLinkTarget(server, target)
-}
+export const allowSmbLinkTarget = forwardIpc(() => commands.allowSmbLinkTarget)
 
 /** Takes a pair back, so links on `server` ask again on their next call. */
-export async function forgetSmbLinkTarget(server: string, target: string): Promise<boolean> {
-  return await commands.forgetSmbLinkTarget(server, target)
-}
+export const forgetSmbLinkTarget = forwardIpc(() => commands.forgetSmbLinkTarget)
 
 /** Every pair a person allowed, for the settings screen. */
-export async function listSmbLinkConsents(): Promise<SmbLinkConsent[]> {
-  return await commands.listSmbLinkConsents()
-}
+export const listSmbLinkConsents = forwardIpc(() => commands.listSmbLinkConsents)
 
 /**
  * Saves SMB credentials to the Keychain.
@@ -210,38 +200,23 @@ export async function listSmbLinkConsents(): Promise<SmbLinkConsent[]> {
  * @param username Username for authentication
  * @param password Password for authentication
  */
-export async function saveSmbCredentials(
-  server: string,
-  share: string | null,
-  username: string,
-  password: string,
-): Promise<void> {
-  const res = await commands.saveSmbCredentials(server, share, username, password)
-  if (res.status === 'error') throwIpcError(res.error)
-}
+export const saveSmbCredentials = unwrapVoidIpc(() => commands.saveSmbCredentials)
 
 /** Returns whether credential storage is using an encrypted file fallback instead of the system keyring. */
-export async function isUsingCredentialFileFallback(): Promise<boolean> {
-  return commands.isUsingCredentialFileFallback()
-}
+export const isUsingCredentialFileFallback = forwardIpc(() => commands.isUsingCredentialFileFallback)
 
 /**
  * Whether a server-level password was already read this session (a listing or a
  * mount found it). ❗ Cache only: never touches the Keychain, so it costs no prompt.
  */
-export async function hasCachedSmbCredentials(server: string): Promise<boolean> {
-  return commands.hasCachedSmbCredentials(server)
-}
+export const hasCachedSmbCredentials = forwardIpc(() => commands.hasCachedSmbCredentials)
 
 /**
  * Deletes SMB credentials from the Keychain.
  * @param server Server hostname or IP
  * @param share Optional share name
  */
-export async function deleteSmbCredentials(server: string, share: string | null): Promise<void> {
-  const res = await commands.deleteSmbCredentials(server, share)
-  if (res.status === 'error') throwIpcError(res.error)
-}
+export const deleteSmbCredentials = unwrapVoidIpc(() => commands.deleteSmbCredentials)
 
 /**
  * Lists shares on a host using provided credentials.
@@ -337,9 +312,7 @@ export type { UpgradeResult }
  * should ask for a password, `networkError` for a server that didn't cooperate,
  * and `volumeGone` / `notSmbMount` when there's no OS-mounted share to upgrade.
  */
-export async function upgradeToSmbVolume(volumeId: string): Promise<UpgradeResult> {
-  return commands.upgradeToSmbVolume(volumeId)
-}
+export const upgradeToSmbVolume = forwardIpc(() => commands.upgradeToSmbVolume)
 
 /**
  * Whether the system (login) keychain holds a password another app (Finder) saved for
@@ -360,9 +333,7 @@ export async function systemHasSavedSmbPassword(volumeId: string): Promise<boole
  * reconnects are silent; if nothing is saved or the user denies, the result is
  * `credentialsNeeded` so the caller falls back to the login form.
  */
-export async function upgradeToSmbVolumeUsingSavedPassword(volumeId: string): Promise<UpgradeResult> {
-  return commands.upgradeToSmbVolumeUsingSavedPassword(volumeId)
-}
+export const upgradeToSmbVolumeUsingSavedPassword = forwardIpc(() => commands.upgradeToSmbVolumeUsingSavedPassword)
 
 /**
  * The account macOS saved a password under for `host`'s server, and whether that password may
@@ -397,21 +368,14 @@ export type { DirectConnectionSwitch }
  * Whether the SMB share behind `volumeId` may use Cmdr's fast direct connection (the
  * per-share switch), or `null` when there's no SMB share behind it to ask about.
  */
-export async function getSmbDirectConnectionEnabled(volumeId: string): Promise<boolean | null> {
-  return commands.getSmbDirectConnectionEnabled(volumeId)
-}
+export const getSmbDirectConnectionEnabled = forwardIpc(() => commands.getSmbDirectConnectionEnabled)
 
 /**
  * Switches the SMB share behind `volumeId` onto or off Cmdr's fast direct connection.
  * Off on a direct share hands it back to the macOS mount right away
  * (`returnedToOsMount`); on only saves, and the caller runs "Connect directly".
  */
-export async function setSmbDirectConnectionEnabled(
-  volumeId: string,
-  enabled: boolean,
-): Promise<DirectConnectionSwitch> {
-  return commands.setSmbDirectConnectionEnabled(volumeId, enabled)
-}
+export const setSmbDirectConnectionEnabled = forwardIpc(() => commands.setSmbDirectConnectionEnabled)
 
 /** Where `..` in an SMB share's top folder leads, and the share's own switch. */
 export type ShareParent = Omit<ShareParentWire, 'host'> & { host: NetworkHost }
@@ -444,21 +408,12 @@ export function shareParentFromWire(parent: ShareParentWire): ShareParent {
  * matches the default clears the share's override. `false` when no SMB share is behind
  * `volumeId`, and nothing was saved.
  */
-export async function setSmbShareParentRow(volumeId: string, show: boolean, defaultShow: boolean): Promise<boolean> {
-  return commands.setSmbShareParentRow(volumeId, show, defaultShow)
-}
+export const setSmbShareParentRow = forwardIpc(() => commands.setSmbShareParentRow)
 
 /**
  * Upgrades an SMB volume using explicit credentials from the login form.
  */
-export async function upgradeToSmbVolumeWithCredentials(
-  volumeId: string,
-  username: string | null,
-  password: string | null,
-  rememberInKeychain: boolean,
-): Promise<UpgradeResult> {
-  return commands.upgradeToSmbVolumeWithCredentials(volumeId, username, password, rememberInKeychain)
-}
+export const upgradeToSmbVolumeWithCredentials = forwardIpc(() => commands.upgradeToSmbVolumeWithCredentials)
 
 /**
  * Tries to rebuild a Disconnected volume's session in place.
@@ -469,10 +424,7 @@ export async function upgradeToSmbVolumeWithCredentials(
  * concurrent calls. Resolves on success; a refusal throws a `ReconnectFailure`
  * carrying the typed `ReconnectError`, which `asReconnectError` gets back.
  */
-export async function reconnectVolume(volumeId: string): Promise<void> {
-  const res = await commands.reconnectVolume(volumeId)
-  if (res.status === 'error') throwReconnectError(res.error)
-}
+export const reconnectVolume = unwrapVoidIpc(() => commands.reconnectVolume, throwReconnectError)
 
 /**
  * Reconnects a volume with freshly-entered credentials. Used by the "Sign in"
@@ -490,16 +442,10 @@ export async function reconnectVolume(volumeId: string): Promise<void> {
  * refusal throws a `ReconnectFailure` carrying the typed `ReconnectError`, which
  * `asReconnectError` gets back.
  */
-export async function reconnectVolumeWithCredentials(
-  volumeId: string,
-  username: string,
-  password: string,
-  remember: boolean,
-): Promise<SignedInReply> {
-  const res = await commands.reconnectVolumeWithCredentials(volumeId, username, password, remember)
-  if (res.status === 'error') throwReconnectError(res.error)
-  return res.data
-}
+export const reconnectVolumeWithCredentials = unwrapIpc(
+  () => commands.reconnectVolumeWithCredentials,
+  throwReconnectError,
+)
 
 /**
  * Files the credentials of a sign-in that ALREADY connected this volume, without
@@ -509,16 +455,7 @@ export async function reconnectVolumeWithCredentials(
  * ❗ Only for the secret that round connected with. Same reply and refusals as
  * `reconnectVolumeWithCredentials`.
  */
-export async function rememberVolumeSignIn(
-  volumeId: string,
-  username: string,
-  password: string,
-  remember: boolean,
-): Promise<SignedInReply> {
-  const res = await commands.rememberVolumeSignIn(volumeId, username, password, remember)
-  if (res.status === 'error') throwReconnectError(res.error)
-  return res.data
-}
+export const rememberVolumeSignIn = unwrapIpc(() => commands.rememberVolumeSignIn, throwReconnectError)
 
 /**
  * What a "Sign in" affordance on this volume may ask the user for, right now.
@@ -533,9 +470,7 @@ export async function rememberVolumeSignIn(
  * wrong: a needless password box is recoverable, a wrong `'nothing'` is a volume
  * the user can't sign in to at all.
  */
-export async function getVolumeSignInState(volumeId: string): Promise<SignInShape> {
-  return await commands.getVolumeSignInState(volumeId)
-}
+export const getVolumeSignInState = forwardIpc(() => commands.getVolumeSignInState)
 
 /**
  * Disconnects an SMB volume by unmounting it at the OS level (macOS) or by
@@ -546,10 +481,7 @@ export async function getVolumeSignInState(volumeId: string): Promise<SignInShap
  * `EjectError` (`unmountRefused` when a Finder window still has the share
  * open). `asEjectError` gets it back, and `renderEjectError` words it.
  */
-export async function disconnectSmbVolume(volumeId: string): Promise<void> {
-  const res = await commands.disconnectSmbVolume(volumeId)
-  if (res.status === 'error') throwEjectError(res.error)
-}
+export const disconnectSmbVolume = unwrapVoidIpc(() => commands.disconnectSmbVolume, throwEjectError)
 
 // ============================================================================
 // Manual server management (macOS only)
@@ -645,11 +577,7 @@ export async function setNetworkEnabled(enabled: boolean): Promise<void> {
  * the one-call-per-mounted-share fallback into one message. Call the returned
  * `UnlistenFn` on destroy.
  */
-export function onSmbFellBackToOsMount(handler: (payload: SmbFellBackToOsMount) => void): Promise<UnlistenFn> {
-  return events.smbFellBackToOsMount.listen((event) => {
-    handler(event.payload)
-  })
-}
+export const onSmbFellBackToOsMount = listenEvent(() => events.smbFellBackToOsMount)
 
 /**
  * Subscribes to the backend taking back a slow-connection notice it raised with
@@ -657,13 +585,7 @@ export function onSmbFellBackToOsMount(handler: (payload: SmbFellBackToOsMount) 
  * the notice's retry has nothing left to offer. Call the returned `UnlistenFn` on
  * destroy.
  */
-export function onSmbOsMountNoticeWithdrawn(
-  handler: (payload: SmbOsMountNoticeWithdrawn) => void,
-): Promise<UnlistenFn> {
-  return events.smbOsMountNoticeWithdrawn.listen((event) => {
-    handler(event.payload)
-  })
-}
+export const onSmbOsMountNoticeWithdrawn = listenEvent(() => events.smbOsMountNoticeWithdrawn)
 
 /** A `NetworkHost` as the IPC commands take it. */
 function wireHost(host: NetworkHost) {

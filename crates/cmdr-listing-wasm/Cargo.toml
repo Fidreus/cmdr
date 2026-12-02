@@ -53,6 +53,7 @@ log = "0.4"
 # The wire shapes: every answer and event crosses as the same JSON Tauri sends.
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+thiserror.workspace = true
 
 [target.'cfg(target_family = "wasm")'.dependencies]
 # The JS API (`src/bindings.rs`) and its `Promise`s.

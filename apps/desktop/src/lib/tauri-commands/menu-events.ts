@@ -5,20 +5,8 @@
 // files" CheckMenuItem) is wrapped in `settings.ts` as `onSettingsChanged`,
 // alongside the rest of the settings IPC.
 
-import { type UnlistenFn } from '@tauri-apps/api/event'
-import {
-  events,
-  type MediaIndexFolderChoice,
-  type MediaIndexFolderExclusion,
-  type MenuBarRebuilt,
-  type MenuSort,
-  type OpenWithCopyLaunched,
-  type OpenWithCopyRefused,
-  type OpenWithNoPlainPath,
-  type OpenWithNotOnThisMac,
-  type ShowSearchResultInFolder,
-  type ViewModeChanged,
-} from '#lib/ipc/bindings.js'
+import { events } from '#lib/ipc/bindings.js'
+import { listenEvent } from './ipc-types'
 
 /**
  * The native menu bar was thrown away and rebuilt in a new language, so every
@@ -28,40 +16,24 @@ import {
  * context. The listener's job is to push all of it back. Checked states and the
  * per-pane view modes survive the rebuild (Rust restores those itself).
  */
-export function onMenuBarRebuilt(handler: (payload: MenuBarRebuilt) => void): Promise<UnlistenFn> {
-  return events.menuBarRebuilt.listen((event) => {
-    handler(event.payload)
-  })
-}
+export const onMenuBarRebuilt = listenEvent(() => events.menuBarRebuilt)
 
 /**
  * A per-pane view-mode CheckMenuItem (Full / Brief) flipped from the native
  * menu. The payload carries the target `pane` and the new `mode` so the FE
  * updates that pane without changing focus.
  */
-export function onViewModeChanged(handler: (payload: ViewModeChanged) => void): Promise<UnlistenFn> {
-  return events.viewModeChanged.listen((event) => {
-    handler(event.payload)
-  })
-}
+export const onViewModeChanged = listenEvent(() => events.viewModeChanged)
 
 /**
  * A Sort-by menu item clicked. The payload's `action` is `'sortBy'` (then
  * `value` is a column name) or `'sortOrder'` (then `value` is `'asc'` /
  * `'desc'`).
  */
-export function onMenuSort(handler: (payload: MenuSort) => void): Promise<UnlistenFn> {
-  return events.menuSort.listen((event) => {
-    handler(event.payload)
-  })
-}
+export const onMenuSort = listenEvent(() => events.menuSort)
 
 /** A search-result context menu asks the focused pane to reveal its primary clicked row. */
-export function onShowSearchResultInFolder(handler: (payload: ShowSearchResultInFolder) => void): Promise<UnlistenFn> {
-  return events.showSearchResultInFolder.listen((event) => {
-    handler(event.payload)
-  })
-}
+export const onShowSearchResultInFolder = listenEvent(() => events.showSearchResultInFolder)
 
 /**
  * A folder's "Don't index images in this folder" / "Index images here again"
@@ -70,13 +42,7 @@ export function onShowSearchResultInFolder(handler: (payload: ShowSearchResultIn
  * `mediaIndex.excludedFolders` and live-applies it via
  * `media_index_set_excluded_folder`.
  */
-export function onMediaIndexFolderExclusion(
-  handler: (payload: MediaIndexFolderExclusion) => void,
-): Promise<UnlistenFn> {
-  return events.mediaIndexFolderExclusion.listen((event) => {
-    handler(event.payload)
-  })
-}
+export const onMediaIndexFolderExclusion = listenEvent(() => events.mediaIndexFolderExclusion)
 
 /**
  * A folder's "Add to indexed folders" / "Remove from indexed folders" context-menu
@@ -84,52 +50,32 @@ export function onMediaIndexFolderExclusion(
  * target `chosen` state; the FE persists `mediaIndex.alwaysIndexFolders` and
  * live-applies it via `media_index_set_always_index_folder` (adding kicks a pass).
  */
-export function onMediaIndexFolderChoice(handler: (payload: MediaIndexFolderChoice) => void): Promise<UnlistenFn> {
-  return events.mediaIndexFolderChoice.listen((event) => {
-    handler(event.payload)
-  })
-}
+export const onMediaIndexFolderChoice = listenEvent(() => events.mediaIndexFolderChoice)
 
 /**
  * An "Open with" click on a file inside an archive (or a repo's `.git` snapshot)
  * couldn't copy the file out, so no app launched. The payload names the file, the
  * app, and the typed reason the toast words.
  */
-export function onOpenWithCopyRefused(handler: (payload: OpenWithCopyRefused) => void): Promise<UnlistenFn> {
-  return events.openWithCopyRefused.listen((event) => {
-    handler(event.payload)
-  })
-}
+export const onOpenWithCopyRefused = listenEvent(() => events.openWithCopyRefused)
 
 /**
  * An "Open with" click on a file whose volume hands out paths no other app can open
  * right now (a direct SMB share whose macOS mount is gone, a phone, a server), so no
  * app launched. The payload names the app.
  */
-export function onOpenWithNotOnThisMac(handler: (payload: OpenWithNotOnThisMac) => void): Promise<UnlistenFn> {
-  return events.openWithNotOnThisMac.listen((event) => {
-    handler(event.payload)
-  })
-}
+export const onOpenWithNotOnThisMac = listenEvent(() => events.openWithNotOnThisMac)
 
 /**
  * Windows: an "Open with" click on a file whose path has no plain spelling another app reads
  * as this same file (too long, a name ending in a dot or space, a device name like `CON`), so
  * no app launched. The payload names the file.
  */
-export function onOpenWithNoPlainPath(handler: (payload: OpenWithNoPlainPath) => void): Promise<UnlistenFn> {
-  return events.openWithNoPlainPath.listen((event) => {
-    handler(event.payload)
-  })
-}
+export const onOpenWithNoPlainPath = listenEvent(() => events.openWithNoPlainPath)
 
 /**
  * An "Open with" click on a file inside an archive (or a repo's `.git` snapshot) did
  * launch the app, on a read-only copy. The payload names the first copy, how many rows
  * were copies, and the app, for the toast that says changes stay in the copy.
  */
-export function onOpenWithCopyLaunched(handler: (payload: OpenWithCopyLaunched) => void): Promise<UnlistenFn> {
-  return events.openWithCopyLaunched.listen((event) => {
-    handler(event.payload)
-  })
-}
+export const onOpenWithCopyLaunched = listenEvent(() => events.openWithCopyLaunched)

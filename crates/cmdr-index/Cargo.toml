@@ -45,6 +45,7 @@ cmdr-fs = { path = "../cmdr-fs" }
 # silently take whatever the other consumer asked for.
 rusqlite = { version = "0.43", features = ["bundled", "collation", "fallible_uint"] }
 serde = { version = "1", features = ["derive"] }
+thiserror.workspace = true
 # The importance evals corpus and the media index's ANN sidecar metadata are JSON
 # on disk.
 serde_json = "1"

@@ -11,48 +11,39 @@ use serde::{Deserialize, Serialize};
 ///
 /// Serialized with `tag = "code"` so the frontend receives `{ code: "badSignature", ... }` and
 /// can switch on the code instead of pattern-matching English error strings.
-#[derive(Debug, Clone, Serialize, specta::Type)]
+#[derive(Debug, Clone, Serialize, specta::Type, thiserror::Error)]
 #[serde(tag = "code", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum LicenseActivationError {
     /// Key doesn't have the expected format (no dot separator, wrong structure).
+    #[error("Invalid license key format")]
     InvalidFormat,
     /// Base64 decoding failed for payload or signature.
+    #[error("Invalid license key: bad encoding")]
     BadEncoding,
     /// Ed25519 signature verification failed (typo, tampered key).
+    #[error("Invalid license key: signature verification failed")]
     BadSignature,
     /// JSON payload couldn't be parsed.
+    #[error("Invalid license key: bad payload data")]
     BadPayload,
     /// Short code not found on the license server.
+    #[error("License code not found")]
     ShortCodeNotFound,
     /// Couldn't reach the license server (network error, timeout).
+    #[error("Failed to connect to license server: {detail}")]
     NetworkError { detail: String },
     /// License server returned an unexpected response.
+    #[error("Invalid response from license server: {detail}")]
     ServerError { detail: String },
     /// The license server can't answer right now (its limiter's 429, or a 5xx from it or the
     /// proxy in front of it). Nothing is wrong with the code; trying again later is the fix.
+    #[error("License server busy (HTTP {status})")]
     ServerBusy { status: u16 },
     /// Couldn't store the key (the Keychain refused the write, or `license.json` didn't open).
     /// Nothing was stored, so trying again is safe.
+    #[error("Couldn't store the license key: {detail}")]
     StorageError { detail: String },
 }
-
-impl std::fmt::Display for LicenseActivationError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::InvalidFormat => write!(f, "Invalid license key format"),
-            Self::BadEncoding => write!(f, "Invalid license key: bad encoding"),
-            Self::BadSignature => write!(f, "Invalid license key: signature verification failed"),
-            Self::BadPayload => write!(f, "Invalid license key: bad payload data"),
-            Self::ShortCodeNotFound => write!(f, "License code not found"),
-            Self::NetworkError { detail } => write!(f, "Failed to connect to license server: {detail}"),
-            Self::ServerError { detail } => write!(f, "Invalid response from license server: {detail}"),
-            Self::ServerBusy { status } => write!(f, "License server busy (HTTP {status})"),
-            Self::StorageError { detail } => write!(f, "Couldn't store the license key: {detail}"),
-        }
-    }
-}
-
-impl std::error::Error for LicenseActivationError {}
 
 // The Ed25519 public key licenses are verified against (32 bytes, hex-encoded).
 //

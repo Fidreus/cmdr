@@ -31,22 +31,15 @@ pub struct ReportPreviewFile {
 }
 
 /// Why a preview file couldn't be made. `detail` is for the log, never the UI.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, specta::Type)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, specta::Type, thiserror::Error)]
 #[serde(tag = "type", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum ReportPreviewError {
     /// The bundle couldn't be built from the logs, or didn't read back as a zip.
+    #[error("couldn't build the bundle: {detail}")]
     BundleUnavailable { detail: String },
     /// The app data dir is unknown, or the file couldn't be written there.
+    #[error("couldn't write the preview: {detail}")]
     NotWritten { detail: String },
-}
-
-impl std::fmt::Display for ReportPreviewError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::BundleUnavailable { detail } => write!(f, "couldn't build the bundle: {detail}"),
-            Self::NotWritten { detail } => write!(f, "couldn't write the preview: {detail}"),
-        }
-    }
 }
 
 /// Records the per-instance dir and clears what an earlier run left in it. Called once at

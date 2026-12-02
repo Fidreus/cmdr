@@ -24,7 +24,6 @@
 //! trust it.
 
 use std::error::Error as StdError;
-use std::fmt;
 use std::sync::Arc;
 
 use cmdr_fs::volume::tls::causes;
@@ -149,7 +148,8 @@ fn approvable(refusal: &rustls::Error) -> bool {
 }
 
 /// A certificate the OS refused on trust, which a person may pin.
-#[derive(Debug)]
+#[derive(Debug, thiserror::Error)]
+#[error("the certificate isn't trusted ({platform}) and isn't the pinned one")]
 pub(crate) struct ApprovableRefusal {
     /// The leaf's [`fingerprint`].
     pub(crate) fingerprint: String,
@@ -158,18 +158,6 @@ pub(crate) struct ApprovableRefusal {
     /// What the OS said, for the log.
     platform: rustls::Error,
 }
-
-impl fmt::Display for ApprovableRefusal {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(
-            f,
-            "the certificate isn't trusted ({}) and isn't the pinned one",
-            self.platform
-        )
-    }
-}
-
-impl StdError for ApprovableRefusal {}
 
 /// What a TLS failure under a connect error was.
 #[derive(Debug)]

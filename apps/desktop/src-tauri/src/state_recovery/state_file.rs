@@ -5,7 +5,6 @@
 
 use std::cell::Cell;
 use std::collections::HashMap;
-use std::fmt;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
@@ -44,27 +43,14 @@ impl<T> StateRead<T> {
 }
 
 /// Why [`write_state_file`] didn't write.
-#[derive(Debug)]
+#[derive(Debug, thiserror::Error)]
 pub enum StateWriteError {
     /// The file is there but didn't load this session, so a write would replace it with what's
     /// only in memory.
+    #[error("the file didn't load this session, so it isn't written over")]
     NotLoaded,
-    Io(std::io::Error),
-}
-
-impl fmt::Display for StateWriteError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::NotLoaded => write!(f, "the file didn't load this session, so it isn't written over"),
-            Self::Io(e) => write!(f, "{e}"),
-        }
-    }
-}
-
-impl From<std::io::Error> for StateWriteError {
-    fn from(e: std::io::Error) -> Self {
-        Self::Io(e)
-    }
+    #[error("{0}")]
+    Io(#[from] std::io::Error),
 }
 
 /// What this session already did about a path that didn't fully read, so a store that reads its

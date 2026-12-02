@@ -32,6 +32,7 @@ rusqlite = { version = "0.43", features = ["bundled", "collation", "fallible_uin
 # The read API's rows and the typed tokens derive the IPC wire form; the host
 # decides what crosses to a UI.
 serde = { version = "1", features = ["derive"] }
+thiserror.workspace = true
 # Type export for the Rust↔TS bindings. Pinned to the EXACT same version the app
 # uses: two `specta` crates in one graph would make these `Type` impls stop
 # satisfying `tauri-specta`, and the app's command signatures collect them

@@ -3,7 +3,6 @@
 // search-results grid uses to reuse the EXISTING viewer preview path (media_index Decision 5).
 // Every wrapper delegates to the typed `commands.*` bindings.
 
-import { type UnlistenFn } from '@tauri-apps/api/event'
 import {
   commands,
   events,
@@ -22,7 +21,7 @@ import {
   type SemanticHit,
   type SimilarImage,
 } from '#lib/ipc/bindings.js'
-import { throwIpcError } from './ipc-types'
+import { forwardIpc, listenEvent, throwIpcError, unwrapIpc, unwrapVoidIpc } from './ipc-types'
 
 export type {
   ClipModelStatus,
@@ -47,22 +46,14 @@ export type {
  * walked set), plus the bytes double-bar. Drives the "Image indexing" row in the
  * top-right indexing indicator. Call the returned `UnlistenFn` on teardown.
  */
-export function onMediaEnrichProgress(callback: (payload: MediaEnrichProgressEvent) => void): Promise<UnlistenFn> {
-  return events.mediaEnrichProgress.listen((event) => {
-    callback(event.payload)
-  })
-}
+export const onMediaEnrichProgress = listenEvent(() => events.mediaEnrichProgress)
 
 /**
  * Fires exactly once when a volume's enrichment pass ends (any exit path). Its typed
  * `reason` tells the indicator to clear the row (completion / cancel / failure) or
  * re-voice it paused (the two pause reasons), so the row never sticks at "enriching".
  */
-export function onMediaEnrichTerminal(callback: (payload: MediaEnrichTerminalEvent) => void): Promise<UnlistenFn> {
-  return events.mediaEnrichTerminal.listen((event) => {
-    callback(event.payload)
-  })
-}
+export const onMediaEnrichTerminal = listenEvent(() => events.mediaEnrichTerminal)
 
 /**
  * Search a volume's image OCR text for `query`, returning up to `limit` hits (backend
@@ -86,11 +77,7 @@ export async function mediaIndexSearchOcr(
  * how many images are already enriched). The grid reads this to voice its own coverage
  * rather than showing a confident-looking empty result that's really "not indexed yet".
  */
-export async function mediaIndexVolumeState(volumeId: string): Promise<MediaIndexVolumeState> {
-  const res = await commands.mediaIndexVolumeState(volumeId)
-  if (res.status === 'error') throwIpcError(res.error)
-  return res.data
-}
+export const mediaIndexVolumeState = unwrapIpc(() => commands.mediaIndexVolumeState)
 
 /**
  * The index status of each file in `paths` on `volumeId`, one per input path in request
@@ -128,11 +115,7 @@ export async function mediaIndexFolderCoverage(volumeId: string, folderPaths: st
  * the backend token map leaks path mappings (unlike a viewer session, the grid has no
  * window-close choke point).
  */
-export async function mediaIndexThumbnailToken(path: string): Promise<string | null> {
-  const res = await commands.mediaIndexThumbnailToken(path)
-  if (res.status === 'error') throwIpcError(res.error)
-  return res.data
-}
+export const mediaIndexThumbnailToken = unwrapIpc(() => commands.mediaIndexThumbnailToken)
 
 /** Drop `cmdr-media://` thumbnail tokens once the grid no longer shows them. Best-effort. */
 export async function mediaIndexDropThumbnailTokens(tokens: string[]): Promise<void> {
@@ -146,9 +129,7 @@ export async function mediaIndexDropThumbnailTokens(tokens: string[]): Promise<v
  * an immediate pass so the user sees progress without waiting for the next scan. The FE also
  * persists `mediaIndex.networkVolumes`; both happen together in `network-volume-prefs.ts`.
  */
-export async function mediaIndexSetNetworkVolumeEnabled(volumeId: string, enabled: boolean): Promise<void> {
-  await commands.mediaIndexSetNetworkVolumeEnabled(volumeId, enabled)
-}
+export const mediaIndexSetNetworkVolumeEnabled = forwardIpc(() => commands.mediaIndexSetNetworkVolumeEnabled)
 
 /**
  * Set (or clear) a whole-volume "always index" override: enrich regardless of the importance
@@ -156,9 +137,7 @@ export async function mediaIndexSetNetworkVolumeEnabled(volumeId: string, enable
  * Decision 6). Enabling kicks an immediate pass. The FE also persists
  * `mediaIndex.alwaysIndexVolumes`.
  */
-export async function mediaIndexSetAlwaysIndexVolume(volumeId: string, always: boolean): Promise<void> {
-  await commands.mediaIndexSetAlwaysIndexVolume(volumeId, always)
-}
+export const mediaIndexSetAlwaysIndexVolume = forwardIpc(() => commands.mediaIndexSetAlwaysIndexVolume)
 
 /**
  * Set (or clear) a per-folder "always index" override — a CHOSEN folder. Every image at or
@@ -167,9 +146,7 @@ export async function mediaIndexSetAlwaysIndexVolume(volumeId: string, always: b
  * so the folder starts indexing right away rather than at the next scan. The FE also persists
  * `mediaIndex.alwaysIndexFolders`; both happen together in `always-index-folders.ts`.
  */
-export async function mediaIndexSetAlwaysIndexFolder(folder: string, always: boolean): Promise<void> {
-  await commands.mediaIndexSetAlwaysIndexFolder(folder, always)
-}
+export const mediaIndexSetAlwaysIndexFolder = forwardIpc(() => commands.mediaIndexSetAlwaysIndexFolder)
 
 /**
  * Set which folders image indexing may cover: `chosen` (only the folders and drives the user
@@ -178,9 +155,7 @@ export async function mediaIndexSetAlwaysIndexFolder(folder: string, always: boo
  * offer. Live-applied via the `settings-applier.ts` passthrough after the FE persists
  * `mediaIndex.scope`.
  */
-export async function mediaIndexSetScope(scope: string): Promise<void> {
-  await commands.mediaIndexSetScope(scope)
-}
+export const mediaIndexSetScope = forwardIpc(() => commands.mediaIndexSetScope)
 
 /**
  * Set (or clear) a per-folder image-search EXCLUSION (the privacy veto): no image at or under
@@ -190,9 +165,7 @@ export async function mediaIndexSetScope(scope: string): Promise<void> {
  * `mediaIndex.excludedFolders`; both happen together in `excluded-folders.ts`. The command has
  * no error of its own, so a rejection only means the call never arrived.
  */
-export async function mediaIndexSetExcludedFolder(folder: string, excluded: boolean): Promise<void> {
-  await commands.mediaIndexSetExcludedFolder(folder, excluded)
-}
+export const mediaIndexSetExcludedFolder = forwardIpc(() => commands.mediaIndexSetExcludedFolder)
 
 /**
  * Set the folder-importance threshold the image scheduler enriches by (the importance slider's
@@ -202,9 +175,7 @@ export async function mediaIndexSetExcludedFolder(folder: string, excluded: bool
  * (the `mediaIndex.enabled` precedent). Fire-and-forget: a failed push only leaves the
  * running scheduler one threshold behind until the next change or restart re-seeds it.
  */
-export async function setImageImportanceThreshold(threshold: number): Promise<void> {
-  await commands.mediaIndexSetImportanceThreshold(threshold)
-}
+export const setImageImportanceThreshold = forwardIpc(() => commands.mediaIndexSetImportanceThreshold)
 
 /**
  * Set how many parallel workers image indexing runs (the `mediaIndex.parallelism` slider).
@@ -214,17 +185,13 @@ export async function setImageImportanceThreshold(threshold: number): Promise<vo
  * Fire-and-forget: a failed push only leaves the scheduler one value behind until the next
  * change or restart re-seeds it.
  */
-export async function setImageParallelism(parallelism: number): Promise<void> {
-  await commands.mediaIndexSetParallelism(parallelism)
-}
+export const setImageParallelism = forwardIpc(() => commands.mediaIndexSetParallelism)
 
 /**
  * This machine's CPU count, the ceiling for the parallelism slider's max. Read once when the
  * slider mounts (the backend clamps independently, so a stale value can't over-provision).
  */
-export async function getMediaIndexMaxParallelism(): Promise<number> {
-  return commands.mediaIndexMaxParallelism()
-}
+export const getMediaIndexMaxParallelism = forwardIpc(() => commands.mediaIndexMaxParallelism)
 
 /**
  * The live preview behind the importance slider: across the ENABLED volumes in `volumeIds` (master
@@ -234,11 +201,7 @@ export async function getMediaIndexMaxParallelism(): Promise<number> {
  * the UI voices "still scanning" rather than a confident wrong number. Debounce-friendly:
  * the per-folder image counts are cached, so a drag only re-runs the cheap importance filter.
  */
-export async function mediaIndexCoveredCount(threshold: number, volumeIds: string[]): Promise<CoveredCount> {
-  const res = await commands.mediaIndexCoveredCount(threshold, volumeIds)
-  if (res.status === 'error') throwIpcError(res.error)
-  return res.data
-}
+export const mediaIndexCoveredCount = unwrapIpc(() => commands.mediaIndexCoveredCount)
 
 /**
  * Preview the reclaim-space split across `volumeIds` at the CURRENT `threshold` (the
@@ -249,11 +212,7 @@ export async function mediaIndexCoveredCount(threshold: number, volumeIds: strin
  * ready (scanning / not yet scored), so the UI hides the reclaim line rather than acting
  * on a lower bound. Answers offline from `media.db`.
  */
-export async function mediaIndexReclaimPreview(threshold: number, volumeIds: string[]): Promise<ReclaimPreview> {
-  const res = await commands.mediaIndexReclaimPreview(threshold, volumeIds)
-  if (res.status === 'error') throwIpcError(res.error)
-  return res.data
-}
+export const mediaIndexReclaimPreview = unwrapIpc(() => commands.mediaIndexReclaimPreview)
 
 /**
  * Delete the stored image rows OUTSIDE the current `threshold` across `volumeIds` (the
@@ -262,11 +221,7 @@ export async function mediaIndexReclaimPreview(threshold: number, volumeIds: str
  * disk, and drops the derived caches. Returns the rows deleted and bytes freed for the
  * honest "Freed X" toast. Recoverable: a later pass re-indexes anything still covered.
  */
-export async function mediaIndexPruneBelowThreshold(threshold: number, volumeIds: string[]): Promise<ReclaimResult> {
-  const res = await commands.mediaIndexPruneBelowThreshold(threshold, volumeIds)
-  if (res.status === 'error') throwIpcError(res.error)
-  return res.data
-}
+export const mediaIndexPruneBelowThreshold = unwrapIpc(() => commands.mediaIndexPruneBelowThreshold)
 
 /**
  * Find the images most similar to the one at `sourcePath` on `volumeId` (feature-print
@@ -308,9 +263,7 @@ export async function mediaIndexSearchSemantic(
  * while a model is installed kicks a pass to embed already-indexed images. Live-applied
  * after the FE persists `mediaIndex.semanticSearch.enabled`.
  */
-export async function mediaIndexSetSemanticSearchEnabled(enabled: boolean): Promise<void> {
-  await commands.mediaIndexSetSemanticSearchEnabled(enabled)
-}
+export const mediaIndexSetSemanticSearchEnabled = forwardIpc(() => commands.mediaIndexSetSemanticSearchEnabled)
 
 /**
  * Delete the installed CLIP model and reclaim its disk: removes the on-disk model artifacts
@@ -320,28 +273,18 @@ export async function mediaIndexSetSemanticSearchEnabled(enabled: boolean): Prom
  * the UI. The reclaimable size to show in the button comes from `ClipModelStatus.downloadBytes`
  * (the model's own size) plus, if surfaced elsewhere, the embedding bytes.
  */
-export async function mediaIndexDeleteClipModel(): Promise<void> {
-  const res = await commands.mediaIndexDeleteClipModel()
-  if (res.status === 'error') throwIpcError(res.error)
-}
+export const mediaIndexDeleteClipModel = unwrapVoidIpc(() => commands.mediaIndexDeleteClipModel)
 
 /**
  * The CLIP semantic-search model's install state for the settings download affordance:
  * whether the device supports it (Apple Silicon), whether it's installed, whether a real
  * artifact is published yet, and the total download size in bytes.
  */
-export async function mediaIndexClipModelStatus(): Promise<ClipModelStatus> {
-  const res = await commands.mediaIndexClipModelStatus()
-  if (res.status === 'error') throwIpcError(res.error)
-  return res.data
-}
+export const mediaIndexClipModelStatus = unwrapIpc(() => commands.mediaIndexClipModelStatus)
 
 /**
  * Download, checksum-verify, and install the on-device CLIP model, then kick a pass so
  * already-indexed images gain semantic embeddings. Rejects (so the UI can show a retry) if
  * the hardware is unsupported, the model isn't published, or the download/verify fails.
  */
-export async function mediaIndexDownloadClipModel(): Promise<void> {
-  const res = await commands.mediaIndexDownloadClipModel()
-  if (res.status === 'error') throwIpcError(res.error)
-}
+export const mediaIndexDownloadClipModel = unwrapVoidIpc(() => commands.mediaIndexDownloadClipModel)

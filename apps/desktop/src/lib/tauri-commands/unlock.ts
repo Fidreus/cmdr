@@ -10,16 +10,11 @@
 // Backend: the container-neutral unlock seam,
 // `apps/desktop/src-tauri/src/commands/file_system/unlock.rs`.
 
-import {
-  commands,
-  type ArchivePasswordPrompt,
-  type PasswordForgotten,
-  type UnlockError,
-  type UnlockOutcome,
-} from '#lib/ipc/bindings.js'
+import { commands, type UnlockError, type UnlockOutcome } from '#lib/ipc/bindings.js'
 import { TypedFailure } from '#lib/ipc/typed-failure.js'
+import { forwardIpc, unwrapIpc, unwrapVoidIpc } from './ipc-types'
 
-export type { ArchivePasswordPrompt, PasswordForgotten, UnlockError, UnlockOutcome }
+export type { ArchivePasswordPrompt, PasswordForgotten, UnlockError, UnlockOutcome } from '#lib/ipc/bindings.js'
 
 /** An unlock or a forget that didn't reach a container, with the backend's typed reason. */
 export class UnlockFailure extends TypedFailure<UnlockError> {
@@ -27,6 +22,10 @@ export class UnlockFailure extends TypedFailure<UnlockError> {
     super(failure, failure.type)
     this.name = 'UnlockFailure'
   }
+}
+
+function throwUnlockError(error: UnlockError): never {
+  throw new UnlockFailure(error)
 }
 
 /**
@@ -54,9 +53,7 @@ export async function unlockContainer(request: {
  * Drops the check named `unlockId`: it keeps nothing and saves nothing. Safe to
  * send before the check registers, or after it answered.
  */
-export async function cancelContainerUnlock(unlockId: string): Promise<void> {
-  await commands.cancelContainerUnlock(unlockId)
-}
+export const cancelContainerUnlock = forwardIpc(() => commands.cancelContainerUnlock)
 
 /**
  * Stores `password` for the archive at `archivePath` on `parentVolumeId`,
@@ -83,10 +80,7 @@ export async function setArchivePassword(parentVolumeId: string, archivePath: st
  * Forgets the password the container holds in memory (the user cancelled the
  * prompt, or the frontend is resetting state). A no-op when it holds none.
  */
-export async function forgetContainerPassword(parentVolumeId: string, path: string): Promise<void> {
-  const res = await commands.forgetContainerPassword(parentVolumeId, path)
-  if (res.status === 'error') throw new UnlockFailure(res.error)
-}
+export const forgetContainerPassword = unwrapVoidIpc(() => commands.forgetContainerPassword, throwUnlockError)
 
 /**
  * Forgets the container's password everywhere it's kept, as the person asked:
@@ -94,11 +88,7 @@ export async function forgetContainerPassword(parentVolumeId: string, path: stri
  * asks again. Answers whether the Keychain let go of its copy; the container
  * is locked for this session either way.
  */
-export async function forgetSavedContainerPassword(parentVolumeId: string, path: string): Promise<PasswordForgotten> {
-  const res = await commands.forgetSavedContainerPassword(parentVolumeId, path)
-  if (res.status === 'error') throw new UnlockFailure(res.error)
-  return res.data
-}
+export const forgetSavedContainerPassword = unwrapIpc(() => commands.forgetSavedContainerPassword, throwUnlockError)
 
 /**
  * Mirrors what the password prompt is ASKING to the backend, so `cmdr://state`
@@ -108,11 +98,7 @@ export async function forgetSavedContainerPassword(parentVolumeId: string, path:
  * ❌ The password never rides this call: it carries the question, never the
  * answer.
  */
-export async function notifyArchivePasswordPrompt(prompt: ArchivePasswordPrompt): Promise<void> {
-  await commands.notifyArchivePasswordPrompt(prompt)
-}
+export const notifyArchivePasswordPrompt = forwardIpc(() => commands.notifyArchivePasswordPrompt)
 
 /** The prompt is gone (answered, cancelled, or swept). */
-export async function notifyArchivePasswordDismissed(): Promise<void> {
-  await commands.notifyArchivePasswordDismissed()
-}
+export const notifyArchivePasswordDismissed = forwardIpc(() => commands.notifyArchivePasswordDismissed)

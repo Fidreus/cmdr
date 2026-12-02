@@ -5,7 +5,8 @@
 
 import { type UnlistenFn } from '@tauri-apps/api/event'
 import { events } from '#lib/ipc/bindings.js'
-import type { DirectoryDeletedEvent, DirectoryDiff } from '#lib/file-explorer/types.js'
+import type { DirectoryDiff } from '#lib/file-explorer/types.js'
+import { listenEvent } from './ipc-types'
 
 /**
  * A batched set of add/remove/modify/move changes for one watched listing.
@@ -22,8 +23,4 @@ export function onDirectoryDiff(handler: (payload: DirectoryDiff) => void): Prom
 }
 
 /** The watched directory itself was deleted. */
-export function onDirectoryDeleted(handler: (payload: DirectoryDeletedEvent) => void): Promise<UnlistenFn> {
-  return events.directoryDeleted.listen((event) => {
-    handler(event.payload)
-  })
-}
+export const onDirectoryDeleted = listenEvent(() => events.directoryDeleted)

@@ -94,19 +94,22 @@ impl LengthLimit {
 /// Validation error types for filename and path checks: what a destination
 /// REFUSES. A name it takes but won't keep portable is a
 /// [`PortabilityWarning`] instead.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, specta::Type)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, specta::Type, thiserror::Error)]
 #[serde(rename_all = "camelCase", rename_all_fields = "camelCase", tag = "kind")]
 pub enum ValidationError {
     /// Name is empty, or renders as nothing: only whitespace and invisible
     /// characters ([`renders_blank`]).
+    #[error("Name can't be empty")]
     Empty,
     /// Name is `.` or `..`, which name a folder, not an entry in one.
+    #[error("Name is . or ..")]
     DotName,
     /// Name contains a disallowed character.
     #[allow(
         missing_docs,
         reason = "a field doc would change `bindings.ts`; the variant doc says what it holds"
     )]
+    #[error("Name contains a disallowed character: {character}")]
     DisallowedCharacter { character: String },
     /// Name is longer than the destination's [`NameRules::name_limit`], counted
     /// in its unit.
@@ -114,6 +117,7 @@ pub enum ValidationError {
         missing_docs,
         reason = "a field doc would change `bindings.ts`; the variant doc says what it holds"
     )]
+    #[error("Name is {length} {unit:?}, past the {max} limit")]
     NameTooLong {
         length: usize,
         max: usize,
@@ -124,6 +128,7 @@ pub enum ValidationError {
         missing_docs,
         reason = "a field doc would change `bindings.ts`; the variant doc says what it holds"
     )]
+    #[error("Path is {length} {unit:?}, past the {max} limit")]
     PathTooLong {
         length: usize,
         max: usize,
@@ -135,34 +140,13 @@ pub enum ValidationError {
         missing_docs,
         reason = "a field doc would change `bindings.ts`; the variant doc says what it holds"
     )]
+    #[error("Name is the reserved device name {name}")]
     ReservedName { name: String },
     /// Name ends in a space or a period, on a Windows-format destination whose
     /// driver refuses or strips one.
+    #[error("Name ends in a space or a period")]
     EndsWithSpaceOrPeriod,
 }
-
-impl std::fmt::Display for ValidationError {
-    /// ❗ For logs and debugging only: the frontend words each variant from its own catalog.
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::Empty => write!(f, "Name can't be empty"),
-            Self::DotName => write!(f, "Name is . or .."),
-            Self::DisallowedCharacter { character } => {
-                write!(f, "Name contains a disallowed character: {}", character)
-            }
-            Self::NameTooLong { length, max, unit } => {
-                write!(f, "Name is {length} {unit:?}, past the {max} limit")
-            }
-            Self::PathTooLong { length, max, unit } => {
-                write!(f, "Path is {length} {unit:?}, past the {max} limit")
-            }
-            Self::ReservedName { name } => write!(f, "Name is the reserved device name {name}"),
-            Self::EndsWithSpaceOrPeriod => write!(f, "Name ends in a space or a period"),
-        }
-    }
-}
-
-impl std::error::Error for ValidationError {}
 
 /// A name the destination TAKES but won't keep portable: Windows (and, for a
 /// stand-in on a stick, Linux) shows or opens it as something else. The

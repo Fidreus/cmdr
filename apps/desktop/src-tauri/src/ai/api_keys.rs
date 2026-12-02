@@ -21,25 +21,16 @@ fn store_key(provider_id: &str) -> String {
 }
 
 /// Error types surfaced over IPC for AI API key operations.
-#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type, thiserror::Error)]
 #[serde(rename_all = "snake_case", tag = "type", content = "message")]
 pub enum AiApiKeyError {
+    #[error("AI API key not found: {0}")]
     NotFound(String),
+    #[error("AI API key access denied: {0}")]
     AccessDenied(String),
+    #[error("AI API key error: {0}")]
     Other(String),
 }
-
-impl std::fmt::Display for AiApiKeyError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::NotFound(msg) => write!(f, "AI API key not found: {msg}"),
-            Self::AccessDenied(msg) => write!(f, "AI API key access denied: {msg}"),
-            Self::Other(msg) => write!(f, "AI API key error: {msg}"),
-        }
-    }
-}
-
-impl std::error::Error for AiApiKeyError {}
 
 impl From<SecretStoreError> for AiApiKeyError {
     fn from(e: SecretStoreError) -> Self {

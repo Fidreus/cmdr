@@ -8,16 +8,9 @@
 // `crates/cmdr-s3/DETAILS.md`.
 
 import { commands } from '#lib/ipc/bindings.js'
-import type {
-  ClashPlan,
-  CostEstimate,
-  CostEstimateRequest,
-  KnownClash,
-  S3ProviderChoice,
-  S3UnattendedReconnect,
-  SavedS3Place,
-} from '#lib/ipc/bindings.js'
+import type { SavedS3Place } from '#lib/ipc/bindings.js'
 import { throwKeychainError } from '#lib/servers/keychain-failure.js'
+import { forwardIpc, unwrapVoidIpc } from './ipc-types'
 
 export type {
   ClashPlan,
@@ -27,7 +20,7 @@ export type {
   S3ProviderChoice,
   S3UnattendedReconnect,
   SavedS3Place,
-}
+} from '#lib/ipc/bindings.js'
 
 /**
  * The saved S3 place a volume id names, or `null` when none does. A saved place
@@ -52,14 +45,7 @@ export async function knownS3PlaceOf(volumeId: string): Promise<SavedS3Place | n
  * Throws a `KeychainFailure` if the store refused, or if the provider's fields
  * make no endpoint.
  */
-export async function saveS3Credentials(
-  provider: S3ProviderChoice,
-  accessKeyId: string,
-  secret: string,
-): Promise<void> {
-  const res = await commands.saveS3Credentials(provider, accessKeyId, secret)
-  if (res.status === 'error') throwKeychainError(res.error)
-}
+export const saveS3Credentials = unwrapVoidIpc(() => commands.saveS3Credentials, throwKeychainError)
 
 /**
  * Whether a registered S3 place can come back on its own as it stands, the
@@ -67,9 +53,7 @@ export async function saveS3Credentials(
  * is on and nothing is stored. `null` when nothing S3 is registered under that id.
  * Ask when a banner renders rather than polling; it can reach the Keychain.
  */
-export async function getS3UnattendedReconnect(volumeId: string): Promise<S3UnattendedReconnect | null> {
-  return await commands.getS3UnattendedReconnect(volumeId)
-}
+export const getS3UnattendedReconnect = forwardIpc(() => commands.getS3UnattendedReconnect)
 
 /**
  * What a planned copy, move, or delete costs at each involved provider's list
@@ -78,6 +62,4 @@ export async function getS3UnattendedReconnect(volumeId: string): Promise<S3Unat
  * settles: it answers `[]` when neither end is a priced S3 place or the preview
  * isn't settled. Pricing model: `apps/desktop/src-tauri/src/s3_costs/DETAILS.md`.
  */
-export async function estimateOperationCost(request: CostEstimateRequest): Promise<CostEstimate[]> {
-  return await commands.estimateOperationCost(request)
-}
+export const estimateOperationCost = forwardIpc(() => commands.estimateOperationCost)

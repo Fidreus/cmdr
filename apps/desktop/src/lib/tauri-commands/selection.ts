@@ -1,7 +1,7 @@
 // Selection dialog IPC commands: typed wrappers around the Rust backend.
 
 import { commands } from '#lib/ipc/bindings.js'
-import { throwIpcError } from './ipc-types'
+import { throwIpcError, unwrapVoidIpc } from './ipc-types'
 import type { SelectionHistoryEntry, SelectionTranslateResult } from '#lib/ipc/bindings.js'
 
 /**
@@ -36,19 +36,10 @@ export async function addRecentSelection(entry: SelectionHistoryEntry, maxCount:
 }
 
 /** Removes a single recent-selection entry by id. No-op if the id isn't present. */
-export async function removeRecentSelection(id: string): Promise<void> {
-  const res = await commands.removeRecentSelection(id)
-  if (res.status === 'error') throwIpcError(res.error)
-}
+export const removeRecentSelection = unwrapVoidIpc(() => commands.removeRecentSelection)
 
 /** Clears every recent-selection entry. */
-export async function clearRecentSelections(): Promise<void> {
-  const res = await commands.clearRecentSelections()
-  if (res.status === 'error') throwIpcError(res.error)
-}
+export const clearRecentSelections = unwrapVoidIpc(() => commands.clearRecentSelections)
 
 /** Live-applies a new `selection.recentSelections.maxCount` cap. */
-export async function applyRecentSelectionsMaxCount(maxCount: number): Promise<void> {
-  const res = await commands.applyRecentSelectionsMaxCount(maxCount)
-  if (res.status === 'error') throwIpcError(res.error)
-}
+export const applyRecentSelectionsMaxCount = unwrapVoidIpc(() => commands.applyRecentSelectionsMaxCount)

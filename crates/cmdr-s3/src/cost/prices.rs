@@ -97,33 +97,21 @@ pub struct PriceTable {
 /// Why a table can't be used. The caller keeps the copy it already has and logs
 /// this; nothing downstream branches on which problem it was, so the problem
 /// stays inside the crate.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, thiserror::Error)]
+#[error(transparent)]
 pub struct PriceTableError(pub(crate) TableProblem);
 
-impl std::fmt::Display for PriceTableError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match &self.0 {
-            TableProblem::Malformed(detail) => write!(f, "the price table isn't valid JSON of its schema: {detail}"),
-            TableProblem::UnsupportedVersion(version) => {
-                write!(f, "price table schema {version} is newer than this build")
-            }
-            TableProblem::InvalidProvider { provider, problem } => {
-                write!(f, "the price table's `{provider}` entry is unusable: {problem:?}")
-            }
-        }
-    }
-}
-
-impl std::error::Error for PriceTableError {}
-
 /// What's wrong with a table.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, thiserror::Error)]
 pub(crate) enum TableProblem {
     /// Not JSON, or not this schema's shape. The detail is serde's, for the log.
+    #[error("the price table isn't valid JSON of its schema: {0}")]
     Malformed(String),
     /// A schema version this build doesn't read.
+    #[error("price table schema {0} is newer than this build")]
     UnsupportedVersion(u32),
     /// One provider's entry can't price every operation honestly.
+    #[error("the price table's `{provider}` entry is unusable: {problem:?}")]
     InvalidProvider { provider: String, problem: ProviderProblem },
 }
 

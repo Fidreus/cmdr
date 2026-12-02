@@ -129,33 +129,26 @@ pub(super) enum Step {
 
 /// Why a header didn't parse. Typed so the walk can tell "this isn't an LHA at
 /// all" (the first header) from a damaged one.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
 pub(super) enum HeaderError {
     /// No `-lh?-` / `-lz?-` method id where one belongs.
+    #[error("no LHA method id")]
     NotLha,
     /// A header level past 3.
+    #[error("LHA header level {0}")]
     UnsupportedLevel(u8),
     /// A size or length that contradicts the header around it.
+    #[error("invalid LHA header: {0}")]
     Invalid(&'static str),
     /// A header longer than [`MAX_HEADER_LEN`].
+    #[error("LHA header past the {max}-byte cap", max = MAX_HEADER_LEN)]
     TooLong,
     /// A level 0 or 1 header whose 8-bit checksum doesn't add up.
+    #[error("LHA header checksum mismatch")]
     BadChecksum,
     /// A level 2 or 3 header whose CRC16 doesn't match.
+    #[error("LHA header CRC mismatch")]
     BadCrc,
-}
-
-impl std::fmt::Display for HeaderError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            HeaderError::NotLha => f.write_str("no LHA method id"),
-            HeaderError::UnsupportedLevel(level) => write!(f, "LHA header level {level}"),
-            HeaderError::Invalid(what) => write!(f, "invalid LHA header: {what}"),
-            HeaderError::TooLong => write!(f, "LHA header past the {MAX_HEADER_LEN}-byte cap"),
-            HeaderError::BadChecksum => f.write_str("LHA header checksum mismatch"),
-            HeaderError::BadCrc => f.write_str("LHA header CRC mismatch"),
-        }
-    }
 }
 
 /// Whether `bytes` (a file's first bytes) start an LHA member header: a method

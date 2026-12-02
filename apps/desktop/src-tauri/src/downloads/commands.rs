@@ -25,27 +25,20 @@ pub struct LatestDownload {
 /// Typed errors returned by [`go_to_latest_download`].
 ///
 /// Tagged enum — `kind` discriminator, no string matching at the call site.
-#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type, thiserror::Error)]
 #[serde(tag = "kind", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum GoToLatestError {
     /// The watcher hasn't started yet (FDA gate closed, or startup not done).
     /// Frontend should show the "Cmdr needs FDA" toast.
+    #[error("Downloads watcher isn't running")]
     WatcherUnavailable,
     /// No eligible download exists. Frontend shows the empty-Downloads INFO
     /// toast offering navigation to the Downloads dir.
+    #[error("No eligible downloads found")]
     Empty,
     /// Downloads dir couldn't be resolved (no `HOME`, no `dirs::download_dir`).
+    #[error("Couldn't resolve the Downloads directory")]
     DownloadsDirUnresolved,
-}
-
-impl std::fmt::Display for GoToLatestError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::WatcherUnavailable => write!(f, "Downloads watcher isn't running"),
-            Self::Empty => write!(f, "No eligible downloads found"),
-            Self::DownloadsDirUnresolved => write!(f, "Couldn't resolve the Downloads directory"),
-        }
-    }
 }
 
 /// Status snapshot for the FE / debug surface.
@@ -129,20 +122,13 @@ pub async fn downloads_watcher_status() -> Result<DownloadsWatcherStatus, String
 /// variant today: starting the underlying `notify` watcher failed (missing
 /// Downloads dir, permission denied, OS-level limits). The FE logs and moves
 /// on — the next focus event retries.
-#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type, thiserror::Error)]
 #[serde(tag = "kind", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum WatcherGateError {
     /// `notify-debouncer-full` couldn't attach to the resolved Downloads dir.
     /// `message` carries the underlying error for the log line.
+    #[error("Watcher start failed: {message}")]
     WatcherStartFailed { message: String },
-}
-
-impl std::fmt::Display for WatcherGateError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::WatcherStartFailed { message } => write!(f, "Watcher start failed: {message}"),
-        }
-    }
 }
 
 /// Settings-pane belt-and-braces hook. Re-evaluates the FDA gate and

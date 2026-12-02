@@ -40,19 +40,23 @@ const PERSIST_TIMEOUT: Duration = Duration::from_secs(5);
 /// Its own vocabulary rather than [`DeadlineError`], which is for commands whose work can't refuse
 /// at all: this one can, and a refusal the frontend has to recognize by its wording is a refusal
 /// that breaks on the next copy edit.
-#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type, thiserror::Error)]
 #[serde(tag = "type", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum AddFavoriteError {
     /// `path` isn't a folder on a disk, a share, a server, or a phone: an archive-inner or
     /// `.git`-portal path, a search-results snapshot, the Servers list, or a path no volume
     /// contains. See [`favorite_volume_for`].
+    #[error("not a folder a favorite can point at")]
     NotAPlace,
     /// `path` is on a saved place (a server, a phone) that isn't connected right now. Cmdr only
     /// favorites a folder it has seen live, so the caller connects first.
+    #[error("on a place that isn't connected")]
     PlaceNotConnected,
     /// The work didn't finish inside the command's wait. ❗ It was NOT cancelled.
+    #[error("timed out")]
     TimedOut,
     /// The task panicked, so no answer is coming.
+    #[error("unexpected: {detail}")]
     Unexpected {
         /// What the runtime reported, for the log.
         detail: String,
@@ -67,20 +71,6 @@ impl From<DeadlineError> for AddFavoriteError {
         }
     }
 }
-
-impl std::fmt::Display for AddFavoriteError {
-    /// ❗ For logs and debugging only.
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::NotAPlace => f.write_str("not a folder a favorite can point at"),
-            Self::PlaceNotConnected => f.write_str("on a place that isn't connected"),
-            Self::TimedOut => f.write_str("timed out"),
-            Self::Unexpected { detail } => write!(f, "unexpected: {detail}"),
-        }
-    }
-}
-
-impl std::error::Error for AddFavoriteError {}
 
 /// Adds a favorite for `path`, on the volume the add gate names. When `name` is omitted, the label
 /// defaults to the path's filename. A re-add of the same folder on the same volume moves the

@@ -9,26 +9,8 @@
 // callback; the rest hand the typed payload through.
 
 import { type UnlistenFn } from '@tauri-apps/api/event'
-import {
-  commands,
-  events,
-  type CloseFileViewer,
-  type ExecuteCommand,
-  type FocusFileViewer,
-  type ForegroundOperation,
-  type MouseNavDirection,
-  type OpenFavorite,
-  type OpenFileViewer,
-  type OpenSettings,
-  type PersistRestrictedSetting,
-  type RevealPath,
-  type ToolAskDismissed,
-  type ToolAskRequested,
-  type ToolAskResponse,
-  type ViewerContextMenuAction,
-  type ViewerEditAction,
-  type ViewerHistoryAction,
-} from '#lib/ipc/bindings.js'
+import { commands, events, type MouseNavDirection, type OpenSettings } from '#lib/ipc/bindings.js'
+import { forwardIpc, listenEvent, listenVoidEvent } from './ipc-types'
 
 /**
  * The unified menu / cross-window command relay. Rust's `on_menu_event` and the
@@ -37,11 +19,7 @@ import {
  * string across IPC; the main-window listener narrows it to a registry
  * `CommandId` before dispatching.
  */
-export function onExecuteCommand(handler: (payload: ExecuteCommand) => void): Promise<UnlistenFn> {
-  return events.executeCommand.listen((event) => {
-    handler(event.payload)
-  })
-}
+export const onExecuteCommand = listenEvent(() => events.executeCommand)
 
 /**
  * Emits an `execute-command` cross-window relay. Used by the settings window's
@@ -84,80 +62,40 @@ export function onOpenSettings(handler: (payload: Partial<OpenSettings>) => void
 }
 
 /** MCP `dialog open file-viewer`: `path` present → open that file; absent → cursor file. */
-export function onOpenFileViewer(handler: (payload: OpenFileViewer) => void): Promise<UnlistenFn> {
-  return events.openFileViewer.listen((event) => {
-    handler(event.payload)
-  })
-}
+export const onOpenFileViewer = listenEvent(() => events.openFileViewer)
 
 /** MCP `dialog focus file-viewer`: `path` present → that file's viewer; absent → the most recent. */
-export function onFocusFileViewer(handler: (payload: FocusFileViewer) => void): Promise<UnlistenFn> {
-  return events.focusFileViewer.listen((event) => {
-    handler(event.payload)
-  })
-}
+export const onFocusFileViewer = listenEvent(() => events.focusFileViewer)
 
 /** MCP `dialog focus about`: ensure the (soft, overlay) about dialog is visible. */
-export function onFocusAbout(handler: () => void): Promise<UnlistenFn> {
-  return events.focusAbout.listen(() => {
-    handler()
-  })
-}
+export const onFocusAbout = listenVoidEvent(() => events.focusAbout)
 
 /** MCP `dialog focus <confirmation>`: focus the main window so the overlay is visible. */
-export function onFocusConfirmation(handler: () => void): Promise<UnlistenFn> {
-  return events.focusConfirmation.listen(() => {
-    handler()
-  })
-}
+export const onFocusConfirmation = listenVoidEvent(() => events.focusConfirmation)
 
 /** MCP `dialog close file-viewer` (with path): close that file's viewer. */
-export function onCloseFileViewer(handler: (payload: CloseFileViewer) => void): Promise<UnlistenFn> {
-  return events.closeFileViewer.listen((event) => {
-    handler(event.payload)
-  })
-}
+export const onCloseFileViewer = listenEvent(() => events.closeFileViewer)
 
 /** MCP `dialog close file-viewer` (no path): close every open viewer. */
-export function onCloseAllFileViewers(handler: () => void): Promise<UnlistenFn> {
-  return events.closeAllFileViewers.listen(() => {
-    handler()
-  })
-}
+export const onCloseAllFileViewers = listenVoidEvent(() => events.closeAllFileViewers)
 
 /** MCP `dialog close about`: dismiss the about overlay. */
-export function onCloseAbout(handler: () => void): Promise<UnlistenFn> {
-  return events.closeAbout.listen(() => {
-    handler()
-  })
-}
+export const onCloseAbout = listenVoidEvent(() => events.closeAbout)
 
 /** MCP `dialog close <confirmation>`: cancel the open confirmation overlay. */
-export function onCloseConfirmation(handler: () => void): Promise<UnlistenFn> {
-  return events.closeConfirmation.listen(() => {
-    handler()
-  })
-}
+export const onCloseConfirmation = listenVoidEvent(() => events.closeConfirmation)
 
 /**
  * MCP `dialog close settings`: the settings window listens for this and closes
  * itself. Lives in the settings window's `+page.svelte`.
  */
-export function onMcpSettingsClose(handler: () => void): Promise<UnlistenFn> {
-  return events.mcpSettingsClose.listen(() => {
-    handler()
-  })
-}
+export const onMcpSettingsClose = listenVoidEvent(() => events.mcpSettingsClose)
 
 /**
  * The View > Word wrap menu item was clicked while a viewer window had focus.
  * Emitted to that specific viewer's label; the viewer window listens.
  */
-export function onViewerWordWrapToggled(handler: () => void): Promise<UnlistenFn> {
-  return events.viewerWordWrapToggled.listen(() => {
-    handler()
-  })
-}
+export const onViewerWordWrapToggled = listenVoidEvent(() => events.viewerWordWrapToggled)
 
 /**
  * The viewer bar's Edit > Copy or Edit > Select all was picked while a viewer window
@@ -165,32 +103,20 @@ export function onViewerWordWrapToggled(handler: () => void): Promise<UnlistenFn
  * selection model isn't in the DOM the native selectors reach
  * (`routes/viewer/viewer-menu-actions.ts`).
  */
-export function onViewerEditAction(handler: (payload: ViewerEditAction) => void): Promise<UnlistenFn> {
-  return events.viewerEditAction.listen((event) => {
-    handler(event.payload)
-  })
-}
+export const onViewerEditAction = listenEvent(() => events.viewerEditAction)
 
 /**
  * The viewer bar's Go > Back or Go > Forward was picked while a viewer window had focus.
  * Emitted to that viewer's label, which steps its own document history.
  */
-export function onViewerHistoryAction(handler: (payload: ViewerHistoryAction) => void): Promise<UnlistenFn> {
-  return events.viewerHistoryAction.listen((event) => {
-    handler(event.payload)
-  })
-}
+export const onViewerHistoryAction = listenEvent(() => events.viewerHistoryAction)
 
 /**
  * Copy or Select all was picked from the viewer's native right-click menu
  * (`showViewerContextMenu`). Emitted to that viewer's label; unlike the bar's pair, it
  * always acts on the file, never the search box.
  */
-export function onViewerContextMenuAction(handler: (payload: ViewerContextMenuAction) => void): Promise<UnlistenFn> {
-  return events.viewerContextMenuAction.listen((event) => {
-    handler(event.payload)
-  })
-}
+export const onViewerContextMenuAction = listenEvent(() => events.viewerContextMenuAction)
 
 /**
  * A queue row asks the main window to show its operation in the progress dialog
@@ -205,11 +131,7 @@ export function requestForegroundOperation(operationId: string): Promise<void> {
   return events.foregroundOperation.emit({ operationId })
 }
 
-export function onForegroundOperationRequested(handler: (payload: ForegroundOperation) => void): Promise<UnlistenFn> {
-  return events.foregroundOperation.listen((event) => {
-    handler(event.payload)
-  })
-}
+export const onForegroundOperationRequested = listenEvent(() => events.foregroundOperation)
 
 /**
  * Ask the main window to show a folder in its focused pane. Only the main window
@@ -225,33 +147,21 @@ export function requestRevealPath(path: string): Promise<void> {
   return events.revealPath.emit({ path })
 }
 
-export function onRevealPath(handler: (payload: RevealPath) => void): Promise<UnlistenFn> {
-  return events.revealPath.listen((event) => {
-    handler(event.payload)
-  })
-}
+export const onRevealPath = listenEvent(() => events.revealPath)
 
 /**
  * Rust's Dock tile menu asks the main window to open a favorite (by its bare store
  * id) in the focused pane, the way picking it in the favorites menu does. By id,
  * never by path: an unmounted share's path would resolve onto the boot disk.
  */
-export function onOpenFavorite(handler: (payload: OpenFavorite) => void): Promise<UnlistenFn> {
-  return events.openFavorite.listen((event) => {
-    handler(event.payload)
-  })
-}
+export const onOpenFavorite = listenEvent(() => events.openFavorite)
 
 /**
  * The viewer (a restricted-capability window with no store access) forwarded an
  * allowlisted setting write; the main window persists it. Consumed by
  * `restricted-settings-bridge.ts`.
  */
-export function onPersistRestrictedSetting(handler: (payload: PersistRestrictedSetting) => void): Promise<UnlistenFn> {
-  return events.persistRestrictedSetting.listen((event) => {
-    handler(event.payload)
-  })
-}
+export const onPersistRestrictedSetting = listenEvent(() => events.persistRestrictedSetting)
 
 /**
  * A back / forward navigation gesture (a mouse's X1/X2 side button, or the swipe
@@ -267,20 +177,10 @@ export function onMouseNav(handler: (direction: MouseNavDirection) => void): Pro
 }
 
 /** A question a tool wants put to a person (`tools/ask.rs`). */
-export function onToolAskRequested(handler: (payload: ToolAskRequested) => void): Promise<UnlistenFn> {
-  return events.toolAskRequested.listen((event) => {
-    handler(event.payload)
-  })
-}
+export const onToolAskRequested = listenEvent(() => events.toolAskRequested)
 
 /** Nobody's waiting on that question any more, so it comes down. */
-export function onToolAskDismissed(handler: (payload: ToolAskDismissed) => void): Promise<UnlistenFn> {
-  return events.toolAskDismissed.listen((event) => {
-    handler(event.payload)
-  })
-}
+export const onToolAskDismissed = listenEvent(() => events.toolAskDismissed)
 
 /** The person's answer to a question. A stale request id lands nowhere. */
-export function answerToolAsk(requestId: string, response: ToolAskResponse): Promise<void> {
-  return commands.answerToolAsk(requestId, response)
-}
+export const answerToolAsk = forwardIpc(() => commands.answerToolAsk)

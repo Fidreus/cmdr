@@ -16,39 +16,30 @@ use cmdr_fs::volume::VolumeError;
 /// Typed on the SHAPE of the failure, never on the server's wording: the one
 /// variant that carries the server's text ([`AdbError::Refused`]) is a log
 /// diagnostic, and ❌ branching on it is what `error-string-match` forbids.
-#[derive(Debug)]
+#[derive(Debug, thiserror::Error)]
 pub enum AdbError {
     /// The socket itself broke in a way that isn't one of the shapes below.
+    #[error("adb socket: {0}")]
     Io(std::io::Error),
     /// The server answered `FAIL`. The payload is its message, verbatim, for
     /// the log.
+    #[error("adb refused: {0}")]
     Refused(String),
     /// The server said something the protocol doesn't allow here (a status
     /// that's neither `OKAY` nor `FAIL`, a non-hex length, an unknown sync id).
+    #[error("adb protocol: {0}")]
     Protocol(String),
     /// The socket closed under us: the device unplugged, `adbd` restarted, or
     /// the server went away.
+    #[error("adb device gone")]
     DeviceGone,
     /// A read or connect ran past its budget.
+    #[error("adb timed out")]
     Timeout,
     /// The caller called the operation off.
+    #[error("adb cancelled")]
     Cancelled,
 }
-
-impl std::fmt::Display for AdbError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::Io(err) => write!(f, "adb socket: {err}"),
-            Self::Refused(msg) => write!(f, "adb refused: {msg}"),
-            Self::Protocol(msg) => write!(f, "adb protocol: {msg}"),
-            Self::DeviceGone => f.write_str("adb device gone"),
-            Self::Timeout => f.write_str("adb timed out"),
-            Self::Cancelled => f.write_str("adb cancelled"),
-        }
-    }
-}
-
-impl std::error::Error for AdbError {}
 
 impl From<std::io::Error> for AdbError {
     /// Sorts the socket's own failure shapes into the typed variants: a peer
@@ -72,49 +63,40 @@ impl From<std::io::Error> for AdbError {
 /// absent binary, an unauthorized phone, and a device too old for `shell_v2`
 /// each put a different thing in front of the user. `Clone` because one dial
 /// answers every caller that joined it.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, thiserror::Error)]
 pub enum AdbConnectError {
     /// No `adb` binary anywhere [`crate::server::locate_adb_binary`] looks, so
     /// an absent server can't be started.
+    #[error("adb binary not found")]
     AdbNotInstalled,
     /// The server socket couldn't be reached, even after a start attempt.
+    #[error("adb server unreachable: {0}")]
     ServerUnreachable(String),
     /// The device with this serial isn't attached (or vanished mid-connect).
+    #[error("adb device gone: {0}")]
     DeviceGone(String),
     /// The device is attached but hasn't accepted this computer's RSA key. The
     /// user has to tap "Allow" on the phone.
+    #[error("adb device unauthorized: {0}")]
     Unauthorized(String),
     /// The device's ADB predates `shell_v2` (Android 7, 2016). The legacy
     /// `shell:` service carries no exit code, so nothing above can be honest
     /// about whether a mutation happened; refused up front.
+    #[error("adb device too old (no shell_v2): {serial}")]
     DeviceTooOld {
         /// The device's serial.
         serial: String,
     },
     /// The connect ran past its budget.
+    #[error("adb connect timed out")]
     TimedOut,
     /// The user called the connect off.
+    #[error("adb connect cancelled")]
     Cancelled,
     /// The transport refused or broke in a way none of the above names.
+    #[error("adb transport: {0}")]
     Transport(String),
 }
-
-impl std::fmt::Display for AdbConnectError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::AdbNotInstalled => f.write_str("adb binary not found"),
-            Self::ServerUnreachable(msg) => write!(f, "adb server unreachable: {msg}"),
-            Self::DeviceGone(serial) => write!(f, "adb device gone: {serial}"),
-            Self::Unauthorized(serial) => write!(f, "adb device unauthorized: {serial}"),
-            Self::DeviceTooOld { serial } => write!(f, "adb device too old (no shell_v2): {serial}"),
-            Self::TimedOut => f.write_str("adb connect timed out"),
-            Self::Cancelled => f.write_str("adb connect cancelled"),
-            Self::Transport(msg) => write!(f, "adb transport: {msg}"),
-        }
-    }
-}
-
-impl std::error::Error for AdbConnectError {}
 
 impl From<AdbError> for AdbConnectError {
     /// The transport's failure, seen from a connect that didn't finish.

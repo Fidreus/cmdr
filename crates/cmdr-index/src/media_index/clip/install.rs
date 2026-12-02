@@ -198,10 +198,11 @@ pub fn remove(data_dir: &Path) -> std::io::Result<()> {
 }
 
 /// A typed install failure. Never string-matched.
-#[derive(Debug)]
+#[derive(Debug, thiserror::Error)]
 pub enum InstallError {
     /// The downloaded bytes' SHA-256 didn't match the pinned hash — refuse to install
     /// (a truncated or tampered download). Carries the expected + actual for logging.
+    #[error("CLIP model checksum mismatch (expected {expected}, got {actual})")]
     ChecksumMismatch {
         /// The pinned hash from [`CLIP_TOWERS`].
         expected: String,
@@ -209,32 +210,14 @@ pub enum InstallError {
         actual: String,
     },
     /// The tower's pinned hash is still the placeholder (no real artifact uploaded yet).
+    #[error("CLIP model artifact is not configured yet")]
     NotConfigured,
     /// A filesystem or zip-extraction error.
-    Io(std::io::Error),
+    #[error("CLIP model install io error: {0}")]
+    Io(#[from] std::io::Error),
     /// The zip was structurally invalid.
+    #[error("CLIP model archive invalid: {0}")]
     Zip(String),
-}
-
-impl std::fmt::Display for InstallError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            InstallError::ChecksumMismatch { expected, actual } => {
-                write!(f, "CLIP model checksum mismatch (expected {expected}, got {actual})")
-            }
-            InstallError::NotConfigured => write!(f, "CLIP model artifact is not configured yet"),
-            InstallError::Io(e) => write!(f, "CLIP model install io error: {e}"),
-            InstallError::Zip(m) => write!(f, "CLIP model archive invalid: {m}"),
-        }
-    }
-}
-
-impl std::error::Error for InstallError {}
-
-impl From<std::io::Error> for InstallError {
-    fn from(e: std::io::Error) -> Self {
-        InstallError::Io(e)
-    }
 }
 
 /// The directory a volume-agnostic CLIP model install lives in, beside the app's other

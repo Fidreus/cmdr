@@ -40,27 +40,20 @@ pub struct MemoryRow {
 }
 
 /// Why rows couldn't become a source. Each names the row's path.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum MemorySourceError {
     /// A path that isn't `/`-led, is the root itself, or has an empty component.
+    #[error("not a `/`-led path below the root: {0:?}")]
     MalformedPath(String),
     /// Two rows with the same path.
+    #[error("listed twice: {0:?}")]
     DuplicatePath(String),
     /// A row whose parent folder isn't among the rows.
+    #[error("its parent folder isn't listed: {0:?}")]
     MissingParent(String),
     /// A row whose parent is a file.
+    #[error("its parent is a file: {0:?}")]
     ParentIsAFile(String),
-}
-
-impl std::fmt::Display for MemorySourceError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::MalformedPath(path) => write!(f, "not a `/`-led path below the root: {path:?}"),
-            Self::DuplicatePath(path) => write!(f, "listed twice: {path:?}"),
-            Self::MissingParent(path) => write!(f, "its parent folder isn't listed: {path:?}"),
-            Self::ParentIsAFile(path) => write!(f, "its parent is a file: {path:?}"),
-        }
-    }
 }
 
 /// A volume's rows held in memory: the arena, its mount prefix, and the

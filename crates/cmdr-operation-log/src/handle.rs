@@ -48,27 +48,18 @@ struct Published {
 }
 
 /// Why [`OperationLog::open`] left the handle without a journal.
-#[derive(Debug)]
+#[derive(Debug, thiserror::Error)]
 pub enum OpenError {
     /// This handle already ran `open`; there's one writer per handle.
+    #[error("the operation log is already open")]
     AlreadyOpen,
     /// The store couldn't open the DB (migrate, recreate, or a refused downgrade).
+    #[error("the operation log store didn't open: {0}")]
     Store(OperationLogStoreError),
     /// The writer thread couldn't open its connection or start.
+    #[error("the operation log writer didn't start: {0}")]
     Writer(OperationLogStoreError),
 }
-
-impl std::fmt::Display for OpenError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            OpenError::AlreadyOpen => write!(f, "the operation log is already open"),
-            OpenError::Store(e) => write!(f, "the operation log store didn't open: {e}"),
-            OpenError::Writer(e) => write!(f, "the operation log writer didn't start: {e}"),
-        }
-    }
-}
-
-impl std::error::Error for OpenError {}
 
 impl OperationLog {
     /// An empty handle: recording on, no journal. It journals nothing until

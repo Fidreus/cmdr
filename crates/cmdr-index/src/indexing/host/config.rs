@@ -173,14 +173,9 @@ pub(crate) fn drive_index_dir() -> Result<PathBuf, DataDirUnset> {
 }
 
 /// No data directory has been configured, so nothing can be opened on disk.
-#[derive(Debug)]
+#[derive(Debug, thiserror::Error)]
+#[error("no index data directory configured")]
 pub struct DataDirUnset;
-
-impl std::fmt::Display for DataDirUnset {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str("no index data directory configured")
-    }
-}
 
 /// Point the index at `dir` for the duration of one test, restoring the previous
 /// config when the guard drops. Every store lives in `dir`, the drive index

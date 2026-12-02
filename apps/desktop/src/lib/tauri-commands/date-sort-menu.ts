@@ -1,8 +1,7 @@
-import { type UnlistenFn } from '@tauri-apps/api/event'
-import { commands, events, type DateSortMenuPick } from '#lib/ipc/bindings.js'
+import { commands, events } from '#lib/ipc/bindings.js'
 import type { SortColumn } from '#lib/file-explorer/types.js'
 import type { MenuAnchor } from './file-actions'
-import { throwIpcError } from './ipc-types'
+import { listenEvent, throwIpcError } from './ipc-types'
 import { popContextMenu } from './in-page-menus'
 
 /**
@@ -27,8 +26,4 @@ export async function showDateSortMenu(
  * A date picked from a header's Sort by popup, with the pane the menu opened over. Emitted
  * by `on_menu_event` after `popup()` returns, since muda queues the `MenuEvent`.
  */
-export function onDateSortMenuPick(handler: (pick: DateSortMenuPick) => void): Promise<UnlistenFn> {
-  return events.dateSortMenuPick.listen((event) => {
-    handler(event.payload)
-  })
-}
+export const onDateSortMenuPick = listenEvent(() => events.dateSortMenuPick)

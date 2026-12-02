@@ -57,21 +57,14 @@ fn eligible_bundle() -> Option<PathBuf> {
 }
 
 /// Why LaunchServices didn't take the re-registration.
-#[derive(Debug)]
+#[derive(Debug, thiserror::Error)]
 enum RegisterRefusal {
     /// The bundle path doesn't make a file URL.
+    #[error("its path doesn't make a file URL")]
     NoUrl,
     /// `LSRegisterURL` answered this `OSStatus`.
+    #[error("LSRegisterURL answered OSStatus {0}")]
     Status(i32),
-}
-
-impl std::fmt::Display for RegisterRefusal {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::NoUrl => f.write_str("its path doesn't make a file URL"),
-            Self::Status(status) => write!(f, "LSRegisterURL answered OSStatus {status}"),
-        }
-    }
 }
 
 fn reannounce(bundle: &Path) {

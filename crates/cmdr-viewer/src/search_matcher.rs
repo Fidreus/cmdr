@@ -64,29 +64,17 @@ pub struct SearchMode {
 }
 
 /// Why `Matcher::build` rejected a query.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, thiserror::Error)]
 pub enum MatcherBuildError {
     /// The regex failed to compile or exceeded the size limits.
+    #[error("Invalid regex: {0}")]
     InvalidRegex(String),
     /// The pattern would need to cross a newline boundary to match. Our search
     /// engine streams line by line, so we reject these patterns explicitly rather
     /// than letting the user wonder why nothing matches.
+    #[error("Multiline patterns aren't supported. The viewer searches line by line.")]
     MultilineNotSupported,
 }
-
-impl std::fmt::Display for MatcherBuildError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::InvalidRegex(msg) => write!(f, "Invalid regex: {}", msg),
-            Self::MultilineNotSupported => write!(
-                f,
-                "Multiline patterns aren't supported. The viewer searches line by line."
-            ),
-        }
-    }
-}
-
-impl std::error::Error for MatcherBuildError {}
 
 /// One built matcher, shared across every line of a single search.
 #[derive(Debug)]

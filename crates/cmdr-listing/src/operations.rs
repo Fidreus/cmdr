@@ -211,15 +211,17 @@ impl Inner {
 /// Typed so the frontend can tell a pane whose listing went away (and re-list it)
 /// from stale row indices, without reading a message. The cache lock recovers
 /// from poison rather than refusing.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type, thiserror::Error)]
 #[serde(tag = "type", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum ListingLookupError {
     /// Ended by its pane, never started, or reclaimed by the orphan reaper.
+    #[error("listing {listing_id} isn't cached")]
     Gone {
         /// The listing the caller asked for.
         listing_id: String,
     },
     /// The supplied row space is not the committed listing state.
+    #[error("listing {listing_id} changed")]
     Changed {
         /// The listing whose rows changed.
         listing_id: String,
@@ -236,15 +238,6 @@ impl ListingLookupError {
     pub(crate) fn gone(listing_id: &str) -> Self {
         Self::Gone {
             listing_id: listing_id.to_string(),
-        }
-    }
-}
-
-impl std::fmt::Display for ListingLookupError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::Gone { listing_id } => write!(f, "listing {listing_id} isn't cached"),
-            Self::Changed { listing_id } => write!(f, "listing {listing_id} changed"),
         }
     }
 }

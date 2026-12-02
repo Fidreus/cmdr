@@ -103,8 +103,8 @@ fallback.
 **A regional catalog can also exist and win.** `en-GB` and `en-AU` ship as OVERLAYS: each carries only the keys it
 forks ("Bin" for "Trash", `-ise` for `-ize`), wins on the ancestor chain above, and resolves every other key up to `en`
 through exactly the regional fallback here. So the fallback isn't the regional reader's consolation prize; it's what
-lets a 151-key overlay stand in for a 3,263-key catalog. `docs/i18n/language-selection-decisions.md` is the roster of
-which variants ship a catalog and which still fall back to their base, and `docs/guides/i18n.md` § Overlay catalogs (regional variants) is
+lets an overlay of a few hundred keys stand in for the full catalog. `docs/i18n/language-selection-decisions.md` is
+the roster of which variants ship a catalog and which still fall back to their base, and `docs/guides/i18n.md` § Overlay catalogs (regional variants) is
 how an overlay is built and checked.
 
 **Which regions reach one is CLDR's answer, not a list we keep.** An overlay serves far more than the region in its

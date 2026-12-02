@@ -1,24 +1,9 @@
 // Settings commands and AI-related commands
 
 import { Channel, invoke } from '@tauri-apps/api/core'
-import { type UnlistenFn } from '@tauri-apps/api/event'
-import type {
-  AiApiKeyError,
-  AiConnectionCheckResult,
-  AiModelLimits,
-  ManagedAiRefusal,
-  RevealSecurityLogError,
-} from '#lib/ipc/bindings.js'
-import {
-  commands,
-  events,
-  type AutomatedRun,
-  type RestrictedWindowPersistableSetting,
-  type RestrictedWindowSettings,
-  type SettingsChanged,
-  type SettingValue,
-} from '#lib/ipc/bindings.js'
-import { throwIpcError } from './ipc-types'
+import type { AiApiKeyError, RevealSecurityLogError } from '#lib/ipc/bindings.js'
+import { commands, events, type AutomatedRun } from '#lib/ipc/bindings.js'
+import { forwardIpc, listenEvent, listenVoidEvent, throwIpcError, unwrapIpc, unwrapVoidIpc } from './ipc-types'
 import { throwAiSecretError } from '#lib/settings/sections/ai-secret-error.js'
 
 // ============================================================================
@@ -26,50 +11,36 @@ import { throwAiSecretError } from '#lib/settings/sections/ai-secret-error.js'
 // ============================================================================
 
 /** Returns the persisted restricted-window settings (the settings synced to the pared-down MCP/E2E window). */
-export function getRestrictedWindowSettings(): Promise<RestrictedWindowSettings> {
-  return commands.getRestrictedWindowSettings()
-}
+export const getRestrictedWindowSettings = forwardIpc(() => commands.getRestrictedWindowSettings)
 
 /**
  * The persisted custom shortcuts (command id → shortcuts), for a window with no store access
  * (the viewer). Read-only; live rebinds arrive through `shortcuts:changed`.
  */
-export function getRestrictedWindowShortcuts(): Promise<Partial<Record<string, string[]>>> {
-  return commands.getRestrictedWindowShortcuts()
-}
+export const getRestrictedWindowShortcuts = forwardIpc(() => commands.getRestrictedWindowShortcuts)
 
 /**
  * Pushes the FE settings-registry default map to the backend, so error-report
  * manifests don't duplicate defaults between TypeScript and Rust.
  */
-export function recordSettingsDefaults(defaults: { [key in string]: SettingValue }): Promise<void> {
-  return commands.recordSettingsDefaults(defaults)
-}
+export const recordSettingsDefaults = forwardIpc(() => commands.recordSettingsDefaults)
 
 /** Subscribes to live settings changes pushed from another window (currently just `showHiddenFiles`). */
-export function onSettingsChanged(handler: (payload: SettingsChanged) => void): Promise<UnlistenFn> {
-  return events.settingsChanged.listen((event) => {
-    handler(event.payload)
-  })
-}
+export const onSettingsChanged = listenEvent(() => events.settingsChanged)
 
 /**
  * Forwards a restricted window's (the viewer's) setting change to the main
  * window, whose `restricted-settings-bridge` persists it. Passthrough: the
  * caller checks the typed `Result` before logging.
  */
-export function persistRestrictedWindowSetting(setting: RestrictedWindowPersistableSetting, value: boolean) {
-  return commands.persistRestrictedWindowSetting(setting, value)
-}
+export const persistRestrictedWindowSetting = forwardIpc(() => commands.persistRestrictedWindowSetting)
 
 /**
  * Checks if a port is available for binding.
  * @param port - The port number to check
  * @returns True if the port is available
  */
-export async function checkPortAvailable(port: number): Promise<boolean> {
-  return commands.checkPortAvailable(port)
-}
+export const checkPortAvailable = forwardIpc(() => commands.checkPortAvailable)
 
 /**
  * Finds an available port starting from the given port.
@@ -77,45 +48,35 @@ export async function checkPortAvailable(port: number): Promise<boolean> {
  * @param startPort - The port to start scanning from
  * @returns Available port number, or null if none found
  */
-export async function findAvailablePort(startPort: number): Promise<number | null> {
-  return commands.findAvailablePort(startPort)
-}
+export const findAvailablePort = forwardIpc(() => commands.findAvailablePort)
 
 /**
  * Updates the file watcher debounce duration in the Rust backend.
  * This affects newly created watchers; existing watchers keep their original duration.
  * @param debounceMs - Debounce duration in milliseconds
  */
-export async function updateFileWatcherDebounce(debounceMs: number): Promise<void> {
-  await commands.updateFileWatcherDebounce(debounceMs)
-}
+export const updateFileWatcherDebounce = forwardIpc(() => commands.updateFileWatcherDebounce)
 
 /**
  * Updates the Bonjour service resolve timeout in the Rust backend.
  * This affects future service resolutions; ongoing resolutions keep their original timeout.
  * @param timeoutMs - Timeout duration in milliseconds
  */
-export async function updateServiceResolveTimeout(timeoutMs: number): Promise<void> {
-  await commands.updateServiceResolveTimeout(timeoutMs)
-}
+export const updateServiceResolveTimeout = forwardIpc(() => commands.updateServiceResolveTimeout)
 
 /**
  * Enables or disables automatic upgrade of SMB mounts to direct smb2 connections.
  * Pushed live from the settings UI whenever `network.directSmbConnection` changes.
  * @param enabled - True to enable direct SMB connections
  */
-export async function setDirectSmbConnection(enabled: boolean): Promise<void> {
-  await commands.setDirectSmbConnection(enabled)
-}
+export const setDirectSmbConnection = forwardIpc(() => commands.setDirectSmbConnection)
 
 /**
  * Shows or hides other apps' macOS safe-save scratch (`*.sb-*`) on every drive.
  * Pushed live from the settings UI whenever `advanced.showSafeSaveFiles` changes.
  * @param show - True to show safe-save files
  */
-export async function setShowSafeSaveFiles(show: boolean): Promise<void> {
-  await commands.setShowSafeSaveFilesCmd(show)
-}
+export const setShowSafeSaveFiles = forwardIpc(() => commands.setShowSafeSaveFilesCmd)
 
 /**
  * Shows or hides the temporary files Cmdr writes while copying.
@@ -124,9 +85,7 @@ export async function setShowSafeSaveFiles(show: boolean): Promise<void> {
  * interrupted transfer stay visible either way.
  * @param show - True to show Cmdr's temporary files
  */
-export async function setShowStagingTempFiles(show: boolean): Promise<void> {
-  await commands.setShowStagingTempFilesCmd(show)
-}
+export const setShowStagingTempFiles = forwardIpc(() => commands.setShowStagingTempFilesCmd)
 
 /**
  * Updates the SMB concurrency limit used by the batch copy engine.
@@ -134,27 +93,21 @@ export async function setShowStagingTempFiles(show: boolean): Promise<void> {
  * whenever `network.smbConcurrency` changes.
  * @param value - Desired concurrency (will be clamped)
  */
-export async function setSmbConcurrency(value: number): Promise<void> {
-  await commands.setSmbConcurrencyCmd(value)
-}
+export const setSmbConcurrency = forwardIpc(() => commands.setSmbConcurrencyCmd)
 
 /**
  * Sets the timeout an SMB share listing gets when its caller names none (the pane's own
  * listing of a server's shares). Pushed live whenever `network.timeout` changes.
  * @param timeoutMs - The timeout in milliseconds
  */
-export async function setNetworkTimeout(timeoutMs: number): Promise<void> {
-  await commands.setNetworkTimeout(timeoutMs)
-}
+export const setNetworkTimeout = forwardIpc(() => commands.setNetworkTimeout)
 
 /**
  * Sets how long an SMB share listing stays cached when its caller names no TTL. Pushed live
  * whenever `network.shareCacheDuration` changes.
  * @param durationMs - The cache duration in milliseconds
  */
-export async function setShareCacheDuration(durationMs: number): Promise<void> {
-  await commands.setShareCacheDuration(durationMs)
-}
+export const setShareCacheDuration = forwardIpc(() => commands.setShareCacheDuration)
 
 /**
  * Turns LLM call logging on or off. When on, every AI request and response is written to
@@ -162,9 +115,7 @@ export async function setShareCacheDuration(durationMs: number): Promise<void> {
  * the settings UI whenever `advanced.logLlmCalls` changes; runtime-toggleable, no restart.
  * @param enabled - True to log LLM calls
  */
-export async function setLogLlmCalls(enabled: boolean): Promise<void> {
-  await commands.setLogLlmCalls(enabled)
-}
+export const setLogLlmCalls = forwardIpc(() => commands.setLogLlmCalls)
 
 /**
  * Updates the in-RAM log-storage cap and eagerly prunes excess archived log files.
@@ -176,10 +127,7 @@ export async function setLogLlmCalls(enabled: boolean): Promise<void> {
  *
  * @param value - Cap in MB. `0` disables log storage entirely.
  */
-export async function setMaxLogStorageMb(value: number): Promise<void> {
-  const res = await commands.setMaxLogStorageMb(value)
-  if (res.status === 'error') throwIpcError(res.error)
-}
+export const setMaxLogStorageMb = unwrapVoidIpc(() => commands.setMaxLogStorageMb)
 
 /**
  * Enables or disables the Flow B error-report auto-dispatcher.
@@ -191,27 +139,21 @@ export async function setMaxLogStorageMb(value: number): Promise<void> {
  *
  * @param value - True to enable auto-send.
  */
-export async function setErrorReportsEnabled(value: boolean): Promise<void> {
-  await commands.setErrorReportsEnabled(value)
-}
+export const setErrorReportsEnabled = forwardIpc(() => commands.setErrorReportsEnabled)
 
 /**
  * Turns the security event log on or off. Pushed live whenever `securityLog.enabled` changes;
  * the backend writes the "turned off" line itself and ignores this while the organization
  * requires the log.
  */
-export async function setSecurityLogEnabled(value: boolean): Promise<void> {
-  await commands.setSecurityLogEnabled(value)
-}
+export const setSecurityLogEnabled = forwardIpc(() => commands.setSecurityLogEnabled)
 
 /**
  * The person's "Always require SMB encryption" switch. Pushed live whenever
  * `network.requireSmbEncryption` changes; the backend ORs it with the organization's policy and
  * applies it to every SMB session built from then on.
  */
-export async function setRequireSmbEncryption(value: boolean): Promise<void> {
-  await commands.setRequireSmbEncryption(value)
-}
+export const setRequireSmbEncryption = forwardIpc(() => commands.setRequireSmbEncryption)
 
 /** Shows the security event log in Finder (its folder while there's no file yet). `null` when it worked. */
 export async function revealSecurityLog(): Promise<RevealSecurityLogError | null> {
@@ -227,9 +169,7 @@ export async function revealSecurityLog(): Promise<RevealSecurityLogError | null
  *
  * @param enabled - True to keep the portal active, false to fall back to raw `.git` listings.
  */
-export async function setShowVirtualGitPortal(enabled: boolean): Promise<void> {
-  await commands.setShowVirtualGitPortal(enabled)
-}
+export const setShowVirtualGitPortal = forwardIpc(() => commands.setShowVirtualGitPortal)
 
 // ============================================================================
 // MCP server commands
@@ -268,14 +208,10 @@ export async function setMcpPort(port: number): Promise<McpServerOutcome> {
 }
 
 /** Returns whether the MCP server is currently running. */
-export async function getMcpRunning(): Promise<boolean> {
-  return commands.getMcpRunning()
-}
+export const getMcpRunning = forwardIpc(() => commands.getMcpRunning)
 
 /** Returns the port the MCP server is actually listening on, or null if not running. */
-export async function getMcpPort(): Promise<number | null> {
-  return commands.getMcpPort()
-}
+export const getMcpPort = forwardIpc(() => commands.getMcpPort)
 
 // ============================================================================
 // Indexing commands
@@ -286,10 +222,7 @@ export async function getMcpPort(): Promise<number | null> {
  * When enabled: starts scanning (resumes from existing DB if available).
  * When disabled: stops all scans and watchers; DB stays on disk.
  */
-export async function setIndexingEnabled(enabled: boolean): Promise<void> {
-  const res = await commands.setIndexingEnabled(enabled)
-  if (res.status === 'error') throwIpcError(res.error)
-}
+export const setIndexingEnabled = unwrapVoidIpc(() => commands.setIndexingEnabled)
 
 /**
  * Live-applies the master "Index image contents" toggle (`mediaIndex.enabled`) to the
@@ -297,18 +230,14 @@ export async function setIndexingEnabled(enabled: boolean): Promise<void> {
  * stop so enrichment resumes on the next scan completion; disabling makes the scheduler
  * no-op. No restart needed.
  */
-export async function setImageIndexEnabled(enabled: boolean): Promise<void> {
-  await commands.setImageIndexEnabled(enabled)
-}
+export const setImageIndexEnabled = forwardIpc(() => commands.setImageIndexEnabled)
 
 /**
  * Live-applies the operation log's recording switch (`operationLog.enabled`). Off stops the
  * backend journaling NEW operations, so they can't be undone; one already running keeps the
  * decision it started with. No restart needed.
  */
-export async function setOperationLogEnabled(enabled: boolean): Promise<void> {
-  await commands.setOperationLogEnabled(enabled)
-}
+export const setOperationLogEnabled = forwardIpc(() => commands.setOperationLogEnabled)
 
 /**
  * Opens the backend FDA gate: clears the pending flag, starts the MTP watcher, and starts
@@ -326,10 +255,7 @@ export async function setOperationLogEnabled(enabled: boolean): Promise<void> {
  *
  * Idempotent: a no-op when indexing is already running or initializing.
  */
-export async function startIndexingAfterFdaDecision(): Promise<void> {
-  const res = await commands.startIndexingAfterFdaDecision()
-  if (res.status === 'error') throwIpcError(res.error)
-}
+export const startIndexingAfterFdaDecision = unwrapVoidIpc(() => commands.startIndexingAfterFdaDecision)
 
 /** Index directory stats returned by the batch lookup. */
 export interface DirStats {
@@ -391,9 +317,7 @@ export interface SystemMemoryInfo {
 }
 
 /** Returns system RAM breakdown for the RAM gauge. */
-export async function getSystemMemoryInfo(): Promise<SystemMemoryInfo> {
-  return commands.getSystemMemoryInfo()
-}
+export const getSystemMemoryInfo = forwardIpc(() => commands.getSystemMemoryInfo)
 
 // ============================================================================
 // AI commands
@@ -433,14 +357,10 @@ export interface AiRuntimeStatus {
 }
 
 /** Returns the current AI subsystem status. */
-export async function getAiStatus(): Promise<AiStatus> {
-  return commands.getAiStatus()
-}
+export const getAiStatus = forwardIpc(() => commands.getAiStatus)
 
 /** Returns information about the current AI model. */
-export async function getAiModelInfo(): Promise<AiModelInfo> {
-  return commands.getAiModelInfo()
-}
+export const getAiModelInfo = forwardIpc(() => commands.getAiModelInfo)
 
 /** Starts downloading the AI model and inference runtime. */
 export async function startAiDownload(): Promise<void> {
@@ -449,19 +369,13 @@ export async function startAiDownload(): Promise<void> {
 }
 
 /** Cancels an in-progress AI download. */
-export async function cancelAiDownload(): Promise<void> {
-  await commands.cancelAiDownload()
-}
+export const cancelAiDownload = forwardIpc(() => commands.cancelAiDownload)
 
 /** Uninstalls the AI model and binary, resets state. */
-export async function uninstallAi(): Promise<void> {
-  await commands.uninstallAi()
-}
+export const uninstallAi = forwardIpc(() => commands.uninstallAi)
 
 /** Returns the full runtime status of the AI subsystem. */
-export async function getAiRuntimeStatus(): Promise<AiRuntimeStatus> {
-  return commands.getAiRuntimeStatus()
-}
+export const getAiRuntimeStatus = forwardIpc(() => commands.getAiRuntimeStatus)
 
 /** Outcome of a `configureAi` push. */
 export interface ConfigureAiOutcome {
@@ -499,9 +413,7 @@ export async function configureAi(
 }
 
 /** Stops the local llama-server without uninstalling. */
-export async function stopAiServer(): Promise<void> {
-  await commands.stopAiServer()
-}
+export const stopAiServer = forwardIpc(() => commands.stopAiServer)
 
 /** Starts the local llama-server with the given context size. */
 export async function startAiServer(ctxSize: number): Promise<void> {
@@ -518,9 +430,7 @@ export type { AiConnectionCheckResult } from '#lib/ipc/bindings.js'
  * Takes the provider's ID, NOT its API key: the backend reads the stored key itself. A key the
  * user has typed but not yet saved isn't visible to this check, so flush the pending save first.
  */
-export async function checkAiConnection(baseUrl: string, providerId: string): Promise<AiConnectionCheckResult> {
-  return commands.checkAiConnection(baseUrl, providerId)
-}
+export const checkAiConnection = forwardIpc(() => commands.checkAiConnection)
 
 export type { AiModelLimits } from '#lib/ipc/bindings.js'
 
@@ -530,35 +440,24 @@ export type { AiModelLimits } from '#lib/ipc/bindings.js'
  * says which), else nothing. Reads a cache, never waits on the network; a missing catalog
  * starts a background fetch, and `onAiModelCapabilitiesChanged` says when to ask again.
  */
-export async function getAiModelLimits(providerId: string, baseUrl: string, model: string): Promise<AiModelLimits> {
-  return commands.getAiModelLimits(providerId, baseUrl, model)
-}
+export const getAiModelLimits = forwardIpc(() => commands.getAiModelLimits)
 
 /** A provider's model list arrived with new windows: re-read `getAiModelLimits`. No payload. */
-export function onAiModelCapabilitiesChanged(handler: () => void): Promise<UnlistenFn> {
-  return events.aiModelCapabilitiesChanged.listen(() => {
-    handler()
-  })
-}
+export const onAiModelCapabilitiesChanged = listenVoidEvent(() => events.aiModelCapabilitiesChanged)
 
 /**
  * For each base URL, the organization's refusal of cloud AI sending there, or `null` when it may:
  * the provider picker renders a refused preset disabled, and a typed endpoint is judged once
  * entered. Local and instant (no request); a URL, never a key, crosses IPC.
  */
-export async function cloudAiHostVerdicts(baseUrls: string[]): Promise<(ManagedAiRefusal | null)[]> {
-  return commands.cloudAiHostVerdicts(baseUrls)
-}
+export const cloudAiHostVerdicts = forwardIpc(() => commands.cloudAiHostVerdicts)
 
 // ============================================================================
 // AI API key storage (OS secret store, not settings.json)
 // ============================================================================
 
 /** Stores the API key for a cloud provider in the OS secret store (macOS Keychain etc.). */
-export async function saveAiApiKey(providerId: string, apiKey: string): Promise<void> {
-  const res = await commands.saveAiApiKey(providerId, apiKey)
-  if (res.status === 'error') throwAiSecretError(res.error)
-}
+export const saveAiApiKey = unwrapVoidIpc(() => commands.saveAiApiKey, throwAiSecretError)
 
 /** What a window may know about a stored key: that there is one, and an opaque fingerprint. */
 export interface AiApiKeyStatus {
@@ -573,17 +472,10 @@ export interface AiApiKeyStatus {
  * ❌ There is deliberately no way to read the key back. If you need it, you need it in the Rust
  * backend, which reads the secret store directly. See `docs/security.md` § "AI API keys".
  */
-export async function getAiApiKeyStatus(providerId: string): Promise<AiApiKeyStatus> {
-  const res = await commands.getAiApiKeyStatus(providerId)
-  if (res.status === 'error') throwAiSecretError(res.error)
-  return res.data
-}
+export const getAiApiKeyStatus = unwrapIpc(() => commands.getAiApiKeyStatus, throwAiSecretError)
 
 /** Removes the stored API key for a cloud provider. Idempotent. */
-export async function deleteAiApiKey(providerId: string): Promise<void> {
-  const res = await commands.deleteAiApiKey(providerId)
-  if (res.status === 'error') throwAiSecretError(res.error)
-}
+export const deleteAiApiKey = unwrapVoidIpc(() => commands.deleteAiApiKey, throwAiSecretError)
 
 // ============================================================================
 // E2E test support

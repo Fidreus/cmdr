@@ -519,55 +519,70 @@ pub enum AgentDelta {
 /// classified by HTTP status upstream (`crate::ai`'s `ai_error_for_status`), never
 /// by message-string matching; the `String` payloads carry the
 /// provider's own wording for display only, never for control flow.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum AgentLlmError {
     /// No API key configured for the selected provider.
+    #[error("no API key configured")]
     NoKey,
     /// The provider/model slot is not configured.
+    #[error("the AI provider is not configured")]
     NotConfigured,
     /// The provider is unreachable (DNS / connect refused / no route).
+    #[error("the AI provider is unavailable")]
     Unavailable,
     /// The request timed out.
+    #[error("the AI request timed out")]
     Timeout,
     /// The provider rejected the API key (HTTP 401 / 403); the string is for display only.
+    #[error("the AI provider rejected the API key: {0}")]
     AuthFailed(String),
     /// The provider is rate-limiting or the account is out of quota (HTTP 429); the
     /// string is for display only.
+    #[error("the AI provider is rate-limiting or out of quota: {0}")]
     RateLimited(String),
     /// The account's plan doesn't include this model (a 429 with a zero request limit, as a
     /// free Mistral workspace gets on `mistral-small-latest`). Retrying won't help; another
     /// model or plan does. The string is for display only.
+    #[error("the AI provider's plan doesn't include this model: {0}")]
     ModelNotInPlan(String),
     /// The provider won't take a request this big (HTTP 413), typically an account plan
     /// whose per-minute token cap is below one prompt (Groq's free tier). Retrying won't help.
     /// The string is for display only.
+    #[error("the AI provider won't take a request this big: {0}")]
     RequestTooLarge(String),
     /// The provider is overloaded right now (HTTP 503, or Anthropic's 529). Transient: the
     /// runtime retries it while nothing has streamed (`chat::runtime::retry`). `retry_after` is
     /// the provider's own `Retry-After`, uncapped; `detail` is for display only.
+    #[error("the AI provider is overloaded right now: {detail}")]
     Overloaded {
         detail: String,
         retry_after: Option<std::time::Duration>,
     },
     /// A per-message budget (tool turns / wall time / tokens) was exhausted.
+    #[error("the message budget was exhausted")]
     BudgetExhausted,
     /// Something at the endpoint answered, but not an AI API (a web page, plain text): the base
     /// URL points at a website or a sign-in page. The string is the technical line
     /// (`HTTP 200, text/html`), for display only.
+    #[error("the AI endpoint doesn't answer like an AI API: {0}")]
     NotAnAiApi(String),
     /// The provider has no such model, or the base URL points at a path it doesn't serve (an
     /// API's HTTP 404). Every call gets it until the model or the endpoint changes. The string is
     /// for display only.
+    #[error("the AI provider has no such model or endpoint: {0}")]
     ModelNotFound(String),
     /// The provider rejected the request itself (any other 4xx but 408): Gemini's answer to an
     /// invalid key, a model without tool support. The same request gets the same answer. The
     /// string is for display only.
+    #[error("the AI provider rejected the request: {0}")]
     BadRequest(String),
     /// Any other provider-side failure (a 5xx, a network drop, an unreadable or empty answer);
     /// the string is for display only.
+    #[error("the AI provider returned a problem: {0}")]
     Provider(String),
     /// The organization's managed policy refused the request: the LLM client's per-request
     /// backstop, when a policy arrives after the slot resolved. Not a provider failure.
+    #[error("the organization's policy refuses this AI request ({0:?})")]
     Managed(crate::managed_policy::ManagedAiRefusal),
 }
 
@@ -590,30 +605,6 @@ impl AgentLlmError {
         }
     }
 }
-
-impl std::fmt::Display for AgentLlmError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::NoKey => write!(f, "no API key configured"),
-            Self::NotConfigured => write!(f, "the AI provider is not configured"),
-            Self::Unavailable => write!(f, "the AI provider is unavailable"),
-            Self::Timeout => write!(f, "the AI request timed out"),
-            Self::AuthFailed(detail) => write!(f, "the AI provider rejected the API key: {detail}"),
-            Self::RateLimited(detail) => write!(f, "the AI provider is rate-limiting or out of quota: {detail}"),
-            Self::ModelNotInPlan(detail) => write!(f, "the AI provider's plan doesn't include this model: {detail}"),
-            Self::RequestTooLarge(detail) => write!(f, "the AI provider won't take a request this big: {detail}"),
-            Self::Overloaded { detail, .. } => write!(f, "the AI provider is overloaded right now: {detail}"),
-            Self::BudgetExhausted => write!(f, "the message budget was exhausted"),
-            Self::NotAnAiApi(detail) => write!(f, "the AI endpoint doesn't answer like an AI API: {detail}"),
-            Self::ModelNotFound(detail) => write!(f, "the AI provider has no such model or endpoint: {detail}"),
-            Self::BadRequest(detail) => write!(f, "the AI provider rejected the request: {detail}"),
-            Self::Provider(detail) => write!(f, "the AI provider returned a problem: {detail}"),
-            Self::Managed(refusal) => write!(f, "the organization's policy refuses this AI request ({refusal:?})"),
-        }
-    }
-}
-
-impl std::error::Error for AgentLlmError {}
 
 #[cfg(test)]
 mod tests {

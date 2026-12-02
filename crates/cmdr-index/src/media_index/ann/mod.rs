@@ -134,52 +134,33 @@ impl AnnSpace {
 /// Errors from the ANN layer. Typed so callers and tests classify by variant, never
 /// by message; `Engine` wraps usearch's opaque exception text
 /// and is never matched on.
-#[derive(Debug)]
+#[derive(Debug, thiserror::Error)]
 pub(crate) enum AnnError {
     /// The index or sidecar file doesn't exist.
+    #[error("ann index missing")]
     Missing,
     /// The sidecar exists but disagrees on format version, model id, or dims — the
     /// index was built for a different world and must be rebuilt.
+    #[error("ann index meta incompatible")]
     MetaIncompatible,
     /// The index file's bytes don't match the sidecar's checksum. usearch mmap-views
     /// TRUST the file (a corrupt body segfaults at search time — observed with a
     /// garbage file in tests), so corruption must be caught HERE, before any
     /// load/view ever touches the bytes.
+    #[error("ann index checksum mismatch")]
     Corrupt,
     /// Filesystem trouble around the index/sidecar files.
-    Io(std::io::Error),
+    #[error("ann index io: {0}")]
+    Io(#[from] std::io::Error),
     /// A media-store read failed (the rebuild's source).
-    Store(MediaStoreError),
+    #[error("ann index store read: {0}")]
+    Store(#[from] MediaStoreError),
     /// usearch reported an engine-level failure (corrupt file, bad add). Opaque.
+    #[error("ann engine: {0}")]
     Engine(String),
     /// A rebuild aborted because `gate::should_stop` went true (watchdog/toggle).
+    #[error("ann rebuild stopped")]
     Stopped,
-}
-
-impl std::fmt::Display for AnnError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            AnnError::Missing => write!(f, "ann index missing"),
-            AnnError::MetaIncompatible => write!(f, "ann index meta incompatible"),
-            AnnError::Corrupt => write!(f, "ann index checksum mismatch"),
-            AnnError::Io(e) => write!(f, "ann index io: {e}"),
-            AnnError::Store(e) => write!(f, "ann index store read: {e}"),
-            AnnError::Engine(e) => write!(f, "ann engine: {e}"),
-            AnnError::Stopped => write!(f, "ann rebuild stopped"),
-        }
-    }
-}
-
-impl From<std::io::Error> for AnnError {
-    fn from(e: std::io::Error) -> Self {
-        AnnError::Io(e)
-    }
-}
-
-impl From<MediaStoreError> for AnnError {
-    fn from(e: MediaStoreError) -> Self {
-        AnnError::Store(e)
-    }
 }
 
 /// Map a usearch engine failure (a `cxx::Exception`, not a type we name — the crate

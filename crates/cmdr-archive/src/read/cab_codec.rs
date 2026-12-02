@@ -25,7 +25,6 @@
 //! MSZIP) and checked against those bounds by the header parser before a
 //! decoder exists, and a block's stored bytes by its 16-bit length.
 
-use std::fmt;
 use std::io::{self, Read};
 
 use miniz_oxide::inflate::TINFLStatus;
@@ -53,36 +52,27 @@ pub(super) trait Blocks: Send {
 
 /// Damage in a folder's data, carried in an `io::Error` and typed back by
 /// [`classify`].
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
 pub(super) enum DataFault {
     /// A block (or its header) runs past the file's end.
+    #[error("cabinet data block cut off by the end of the file")]
     Truncated,
     /// A block's checksum doesn't match its bytes.
+    #[error("cabinet data block checksum doesn't match")]
     Checksum,
     /// A block decoded to more or fewer bytes than its header says.
+    #[error("cabinet data block decodes to a length its header doesn't say")]
     BlockLength,
     /// An MSZIP block without its `CK` signature.
+    #[error("MSZIP block without its signature")]
     MszipSignature,
     /// An MSZIP block's deflate stream doesn't decode.
+    #[error("MSZIP block doesn't decode")]
     Inflate,
     /// The folder's data ends before a file's bytes do.
+    #[error("cabinet folder ends before a file's data does")]
     FolderTooShort,
 }
-
-impl fmt::Display for DataFault {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(match self {
-            DataFault::Truncated => "cabinet data block cut off by the end of the file",
-            DataFault::Checksum => "cabinet data block checksum doesn't match",
-            DataFault::BlockLength => "cabinet data block decodes to a length its header doesn't say",
-            DataFault::MszipSignature => "MSZIP block without its signature",
-            DataFault::Inflate => "MSZIP block doesn't decode",
-            DataFault::FolderTooShort => "cabinet folder ends before a file's data does",
-        })
-    }
-}
-
-impl std::error::Error for DataFault {}
 
 impl From<DataFault> for io::Error {
     fn from(fault: DataFault) -> Self {
@@ -118,16 +108,9 @@ pub(super) fn open(compression: FolderCompression, mut blocks: Box<dyn Blocks>) 
 }
 
 /// A folder compression this build doesn't decode, as recorded.
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy, thiserror::Error)]
+#[error("cabinet compression type 0x{0:04x}")]
 struct UnsupportedMethod(u16);
-
-impl fmt::Display for UnsupportedMethod {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "cabinet compression type 0x{:04x}", self.0)
-    }
-}
-
-impl std::error::Error for UnsupportedMethod {}
 
 /// Types a folder read failure carried in an `io::Error`, by its error value
 /// (never its message): damage in the data or a decoder fault is `Corrupt`, a

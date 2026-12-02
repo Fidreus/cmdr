@@ -43,13 +43,14 @@ pub struct GlobalShortcutFired;
 
 /// Typed errors from a registration attempt. The FE branches on `kind`;
 /// never match on the message string.
-#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type, thiserror::Error)]
 #[serde(tag = "kind", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum RegistrationError {
     /// The accelerator string couldn't be parsed. Detected pre-plugin via
     /// `Shortcut::from_str` so we never reach the plugin's stringly error
     /// surface for the one failure mode the user can act on directly
     /// ("typo in the combo").
+    #[error("Invalid global shortcut binding: {binding}")]
     InvalidBinding {
         /// The rejected binding so the FE can surface it (for debugging only;
         /// the row already shows the binding the user picked).
@@ -60,20 +61,12 @@ pub enum RegistrationError {
     /// `global_hotkey`'s typed `AlreadyRegistered` / `FailedToRegister` into a
     /// string, so the arm is the typed signal and the reason isn't knowable.
     /// The row says "Another app may be using that combo".
+    #[error("The OS refused the global shortcut: {message}")]
     Unavailable { message: String },
     /// Any other plugin failure (its internal channel, the Tauri runtime).
     /// Nothing the user can act on; the message is for the log only.
+    #[error("Global shortcut plugin error: {message}")]
     PluginError { message: String },
-}
-
-impl std::fmt::Display for RegistrationError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::InvalidBinding { binding } => write!(f, "Invalid global shortcut binding: {binding}"),
-            Self::Unavailable { message } => write!(f, "The OS refused the global shortcut: {message}"),
-            Self::PluginError { message } => write!(f, "Global shortcut plugin error: {message}"),
-        }
-    }
 }
 
 impl From<tauri_plugin_global_shortcut::Error> for RegistrationError {

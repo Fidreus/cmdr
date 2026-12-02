@@ -27,10 +27,11 @@ DETAILS.md has the per-file contents and the "where to put a new command" routin
 - **Always import from the `#lib/tauri-commands` barrel, never a sub-file directly.** Sub-file layout is internal and
   shifts; the barrel is the stable contract.
 - **Prefer the typed-bindings path for new commands.** Every wrapper delegates to `#lib/ipc/bindings`
-  (`commands.commandName(args)`), unwrapping the `Result<T, E>`. A few commands aren't yet in the typed bindings (see
+  (`commands.commandName(args)`), unwrapping the `Result<T, E>`. Mechanical pass-throughs use the five `ipc-types.ts`
+  helpers with lazy `() => commands.x` getters, so partial Vitest mocks and `vi.spyOn` keep working; JSDoc stays above
+  the `const` (hover docs don't flow through generics). A few commands aren't yet in the typed bindings (see
   `lib/ipc/CLAUDE.md` § Excluded commands); those still call `invoke<T>(commandName, args)` with camelCase args matching
-  Rust's `serde(rename_all = "camelCase")` and carry an `// eslint-disable-next-line cmdr/no-raw-tauri-invoke -- …`
-  comment naming the conversion blocker. Only fall back to raw `invoke` if the signature hits a documented specta
+  Rust's `serde(rename_all = "camelCase")` and carry a `cmdr/no-raw-tauri-invoke` disable comment naming the specta
   blocker.
 - **A wrapper or command needs a production caller, or an allowlist entry with a reason.** Tests and mocks don't count.
   `desktop-ipc-unused` enforces it; `DETAILS.md` § "Unused wrappers and commands".

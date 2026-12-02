@@ -31,48 +31,38 @@
 const OPEN_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(15);
 
 /// Why a file didn't go to its default app. The frontend words every variant.
-#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize, specta::Type)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize, specta::Type, thiserror::Error)]
 #[serde(tag = "type", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum OpenPathError {
     /// The file's volume hands out paths no other app can open right now (a direct
     /// SMB share whose macOS mount is gone). Nothing was launched.
+    #[error("its volume's paths aren't visible to other apps")]
     NotOnThisMac,
     /// The opener ran and refused: the file isn't there, or no app takes it.
     /// `exit_code` is `None` when a signal ended it.
+    #[error("the opener refused (exit code {exit_code:?})")]
     NotOpened { exit_code: Option<i32> },
     /// The opener couldn't be started. Carries the OS errno where there is one.
+    #[error("the opener couldn't start (errno {errno:?})")]
     LaunchRefused { errno: Option<i32> },
     /// The opener didn't answer inside the deadline and was stopped. The app may
     /// still open the file.
+    #[error("the opener didn't answer in time")]
     TimedOut,
     /// Windows: the path has no plain spelling another app reads as this same file (past 259
     /// characters, a name ending in a dot or space, or a device name like `CON`), so nothing
     /// was launched (`platform::windows_shell_path`).
+    #[error("the path has no plain form other apps read")]
     NoPlainPath,
     /// Windows: the person said no on the way (a cancelled UAC prompt, a dismissed "How do you
     /// want to open this file?" picker). They know; nothing to say.
+    #[error("the person cancelled on the way")]
     Cancelled,
     /// There's no opener on this platform. No desktop build answers it any more; the browser
     /// demo does (`lib/demo/answers.ts`), so the shape stays shared.
+    #[error("no opener on this platform")]
     Unsupported,
 }
-
-impl std::fmt::Display for OpenPathError {
-    /// ❗ For logs only; the frontend words the variant.
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::NotOnThisMac => f.write_str("its volume's paths aren't visible to other apps"),
-            Self::NotOpened { exit_code } => write!(f, "the opener refused (exit code {exit_code:?})"),
-            Self::LaunchRefused { errno } => write!(f, "the opener couldn't start (errno {errno:?})"),
-            Self::TimedOut => f.write_str("the opener didn't answer in time"),
-            Self::NoPlainPath => f.write_str("the path has no plain form other apps read"),
-            Self::Cancelled => f.write_str("the person cancelled on the way"),
-            Self::Unsupported => f.write_str("no opener on this platform"),
-        }
-    }
-}
-
-impl std::error::Error for OpenPathError {}
 
 /// Opens `path` with its default app, unless `volume_id` names a registered volume
 /// whose paths other apps can't open.

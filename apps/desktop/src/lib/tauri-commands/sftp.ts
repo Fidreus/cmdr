@@ -6,16 +6,11 @@
 // `crates/cmdr-sftp/DETAILS.md` § "Connecting from the frontend".
 
 import { commands } from '#lib/ipc/bindings.js'
-import type {
-  HostKeyPrompt,
-  KnownSftpServer,
-  SftpHostKeyApprovalResult,
-  SftpUnattendedReconnect,
-  TrustedHostKey,
-} from '#lib/ipc/bindings.js'
+import type { KnownSftpServer, SftpHostKeyApprovalResult } from '#lib/ipc/bindings.js'
 import { throwKeychainError } from '#lib/servers/keychain-failure.js'
+import { forwardIpc, unwrapVoidIpc } from './ipc-types'
 
-export type { HostKeyPrompt, KnownSftpServer, SftpHostKeyApprovalResult, TrustedHostKey }
+export type { HostKeyPrompt, KnownSftpServer, SftpHostKeyApprovalResult } from '#lib/ipc/bindings.js'
 export type { SftpHostKeyIdentity, SftpUnattendedReconnect } from '#lib/ipc/bindings.js'
 
 /**
@@ -39,14 +34,10 @@ export async function approveSftpHostKey(prompt: {
  * Drops the approval for one host key, so the next connection to that server is
  * first contact again. Returns whether anything was there.
  */
-export async function forgetSftpHostKey(host: string, port: number, algorithm: string): Promise<boolean> {
-  return await commands.forgetSftpHostKey(host, port, algorithm)
-}
+export const forgetSftpHostKey = forwardIpc(() => commands.forgetSftpHostKey)
 
 /** Every SSH host key this machine has approved, for a settings screen. */
-export async function listTrustedSftpHostKeys(): Promise<TrustedHostKey[]> {
-  return await commands.listTrustedSftpHostKeys()
-}
+export const listTrustedSftpHostKeys = forwardIpc(() => commands.listTrustedSftpHostKeys)
 
 /**
  * Saves the secret for one account on one server, so the next connection is silent.
@@ -63,10 +54,7 @@ export async function listTrustedSftpHostKeys(): Promise<TrustedHostKey[]> {
  *
  * Throws a `KeychainFailure` if the store refused.
  */
-export async function saveSftpCredentials(host: string, port: number, username: string, secret: string): Promise<void> {
-  const res = await commands.saveSftpCredentials(host, port, username, secret)
-  if (res.status === 'error') throwKeychainError(res.error)
-}
+export const saveSftpCredentials = unwrapVoidIpc(() => commands.saveSftpCredentials, throwKeychainError)
 
 /** A saved server with every switch spelled out, which is what a picker or an edit form needs. */
 export type SavedSftpServer = KnownSftpServer & { autoReconnect: boolean; pinned: boolean }
@@ -105,6 +93,4 @@ export async function getKnownSftpServers(): Promise<SavedSftpServer[]> {
  * credential proved the live session, and there isn't one. Ask when a banner
  * renders rather than polling; it can reach the Keychain.
  */
-export async function getSftpUnattendedReconnect(volumeId: string): Promise<SftpUnattendedReconnect | null> {
-  return await commands.getSftpUnattendedReconnect(volumeId)
-}
+export const getSftpUnattendedReconnect = forwardIpc(() => commands.getSftpUnattendedReconnect)

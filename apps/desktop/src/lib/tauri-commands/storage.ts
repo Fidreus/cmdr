@@ -8,24 +8,13 @@ import { throwEjectError } from '#lib/file-explorer/navigation/eject-error.js'
 import {
   commands,
   events,
-  type EjectOutcome,
-  type FileSizeFormat,
   type Location,
-  type LowDiskSpacePayload,
   type ResolveLocationResult,
   type RestoredTabPath,
-  type ServerPlaceMoved,
   type SpaceInfo,
-  type VolumeConnectionChanged,
   type VolumeContextAction,
-  type VolumeReconnectRequested,
-  type VolumeRootChanged,
-  type VolumesBusyChanged,
-  type VolumesEjectingChanged,
-  type VolumeSpaceChanged,
-  type VolumeUnmounted,
 } from '#lib/ipc/bindings.js'
-import { throwIpcError } from './ipc-types'
+import { forwardIpc, listenEvent, throwIpcError, unwrapIpc, unwrapVoidIpc } from './ipc-types'
 import { withTimeout } from '#lib/utils/timing.js'
 
 export type { Location, ResolveLocationResult, VolumeContextAction }
@@ -57,9 +46,7 @@ export async function listVolumes(): Promise<TimedOut<VolumeInfo[]>> {
  * broke. It reaches the caller, since no `volumes-changed` follows one and the
  * caller is what knows a retry is waiting on it.
  */
-export async function refreshVolumes(): Promise<void> {
-  await commands.refreshVolumes()
-}
+export const refreshVolumes = forwardIpc(() => commands.refreshVolumes)
 
 /**
  * Gets the default volume ID (root filesystem).
@@ -171,18 +158,10 @@ export async function getVolumeSpace(path: string): Promise<TimedOut<SpaceInfo |
  * `EjectFailure` carrying the typed `EjectError`; `asEjectError` gets it back,
  * and `renderEjectError` words it.
  */
-export async function ejectVolume(volumeId: string): Promise<EjectOutcome> {
-  const res = await commands.ejectVolume(volumeId)
-  if (res.status === 'error') throwEjectError(res.error)
-  return res.data
-}
+export const ejectVolume = unwrapIpc(() => commands.ejectVolume, throwEjectError)
 
 /** Ejects every volume on `volumeId`'s physical disk, and the disk: the volume menu's "Eject all". */
-export async function ejectAllOnDisk(volumeId: string): Promise<EjectOutcome> {
-  const res = await commands.ejectAllOnDisk(volumeId)
-  if (res.status === 'error') throwEjectError(res.error)
-  return res.data
-}
+export const ejectAllOnDisk = unwrapIpc(() => commands.ejectAllOnDisk, throwEjectError)
 
 /**
  * Returns the IDs of volumes that currently have a copy / move / delete
@@ -190,18 +169,14 @@ export async function ejectAllOnDisk(volumeId: string): Promise<EjectOutcome> {
  * busy set from this, then keeps it live via the `volumes-busy-changed` event,
  * to disable Eject for a device while a transfer touches it.
  */
-export async function getBusyVolumeIds(): Promise<string[]> {
-  return commands.getBusyVolumeIds()
-}
+export const getBusyVolumeIds = forwardIpc(() => commands.getBusyVolumeIds)
 
 /**
  * Returns the IDs of volumes whose eject is still running. The volume picker
  * bootstraps its ejecting set from this, then keeps it live via the
  * `volumes-ejecting-changed` event, to show those Eject controls in progress.
  */
-export async function getEjectingVolumeIds(): Promise<string[]> {
-  return commands.getEjectingVolumeIds()
-}
+export const getEjectingVolumeIds = forwardIpc(() => commands.getEjectingVolumeIds)
 
 /** Volume-list-changed payload, with `data` exposed as the FE-wide `VolumeInfo` type. */
 export interface VolumesChangedPayload {
@@ -231,11 +206,7 @@ export function onVolumesChanged(handler: (payload: VolumesChangedPayload) => vo
  * path so panes can redirect off it.
  * Call the returned `UnlistenFn` on component destroy to avoid leaks.
  */
-export function onVolumeUnmounted(handler: (payload: VolumeUnmounted) => void): Promise<UnlistenFn> {
-  return events.volumeUnmounted.listen((event) => {
-    handler(event.payload)
-  })
-}
+export const onVolumeUnmounted = listenEvent(() => events.volumeUnmounted)
 
 /**
  * Subscribes to `volume-root-changed`: saving an edit to a connected place moved
@@ -243,22 +214,14 @@ export function onVolumeUnmounted(handler: (payload: VolumeUnmounted) => void): 
  * root. Every path in the payload is an app path. Call the returned `UnlistenFn`
  * on destroy.
  */
-export function onVolumeRootChanged(handler: (payload: VolumeRootChanged) => void): Promise<UnlistenFn> {
-  return events.volumeRootChanged.listen((event) => {
-    handler(event.payload)
-  })
-}
+export const onVolumeRootChanged = listenEvent(() => events.volumeRootChanged)
 
 /**
  * Subscribes to a saved server moving to a new address: its places have new
  * volume ids, and every app path on them a new prefix. Call the returned
  * `UnlistenFn` on destroy.
  */
-export function onServerPlaceMoved(handler: (payload: ServerPlaceMoved) => void): Promise<UnlistenFn> {
-  return events.serverPlaceMoved.listen((event) => {
-    handler(event.payload)
-  })
-}
+export const onServerPlaceMoved = listenEvent(() => events.serverPlaceMoved)
 
 /**
  * Subscribes to session-health changes on a connecting volume: it went `connected`,
@@ -267,55 +230,35 @@ export function onServerPlaceMoved(handler: (payload: ServerPlaceMoved) => void)
  * Backend-neutral: direct-SMB volumes emit it today, and the next connecting backend
  * (FTP, S3, SFTP) reuses the same channel. Call the returned `UnlistenFn` on destroy.
  */
-export function onVolumeConnectionChanged(handler: (payload: VolumeConnectionChanged) => void): Promise<UnlistenFn> {
-  return events.volumeConnectionChanged.listen((event) => {
-    handler(event.payload)
-  })
-}
+export const onVolumeConnectionChanged = listenEvent(() => events.volumeConnectionChanged)
 
 /**
  * Subscribes to the backend asking the reconnect manager to take a registered volume whose
  * session dropped (Ask Cmdr's `connect_volume`). The same move a pane landing on that volume
  * makes, so recovery keeps its one owner. Call the returned `UnlistenFn` on destroy.
  */
-export function onVolumeReconnectRequested(handler: (payload: VolumeReconnectRequested) => void): Promise<UnlistenFn> {
-  return events.volumeReconnectRequested.listen((event) => {
-    handler(event.payload)
-  })
-}
+export const onVolumeReconnectRequested = listenEvent(() => events.volumeReconnectRequested)
 
 /**
  * Subscribes to busy-volume-set changes. The handler receives the sorted list of
  * volume IDs with an in-flight copy / move / delete operation.
  * Call the returned `UnlistenFn` on component destroy to avoid leaks.
  */
-export function onVolumesBusyChanged(handler: (payload: VolumesBusyChanged) => void): Promise<UnlistenFn> {
-  return events.volumesBusyChanged.listen((event) => {
-    handler(event.payload)
-  })
-}
+export const onVolumesBusyChanged = listenEvent(() => events.volumesBusyChanged)
 
 /**
  * Subscribes to ejecting-volume-set changes. The handler receives the sorted list
  * of volume IDs whose eject is still running.
  * Call the returned `UnlistenFn` on component destroy to avoid leaks.
  */
-export function onVolumesEjectingChanged(handler: (payload: VolumesEjectingChanged) => void): Promise<UnlistenFn> {
-  return events.volumesEjectingChanged.listen((event) => {
-    handler(event.payload)
-  })
-}
+export const onVolumesEjectingChanged = listenEvent(() => events.volumesEjectingChanged)
 
 /**
  * Subscribes to volume-context-menu actions (currently just "eject") emitted by the
  * native breadcrumb context menu. The handler receives `{ action, volumeId, volumeName }`.
  * Returns an `UnlistenFn` — call it on component destroy to avoid leaks.
  */
-export function onVolumeContextAction(handler: (payload: VolumeContextAction) => void): Promise<UnlistenFn> {
-  return events.volumeContextAction.listen((event) => {
-    handler(event.payload)
-  })
-}
+export const onVolumeContextAction = listenEvent(() => events.volumeContextAction)
 
 // ============================================================================
 // Disk space polling
@@ -329,17 +272,13 @@ export function onVolumeContextAction(handler: (payload: VolumeContextAction) =>
  * @param watcherId - Unique ID for this watcher (typically the pane ID).
  *   Multiple watchers can watch the same volume independently.
  */
-export async function watchVolumeSpace(watcherId: string, volumeId: string, path: string): Promise<void> {
-  await commands.watchVolumeSpace(watcherId, volumeId, path)
-}
+export const watchVolumeSpace = forwardIpc(() => commands.watchVolumeSpace)
 
 /**
  * Stops live disk-space monitoring for this watcher. Other watchers on the
  * same volume are unaffected.
  */
-export async function unwatchVolumeSpace(watcherId: string): Promise<void> {
-  await commands.unwatchVolumeSpace(watcherId)
-}
+export const unwatchVolumeSpace = forwardIpc(() => commands.unwatchVolumeSpace)
 
 /**
  * Subscribes to live disk-space updates from the backend poller. The payload is
@@ -347,11 +286,7 @@ export async function unwatchVolumeSpace(watcherId: string): Promise<void> {
  * are checked at compile time against the Rust `VolumeSpaceChanged` struct.
  * Call the returned `UnlistenFn` in `onDestroy` to avoid leaks.
  */
-export async function onVolumeSpaceChanged(callback: (payload: VolumeSpaceChanged) => void): Promise<UnlistenFn> {
-  return events.volumeSpaceChanged.listen((event) => {
-    callback(event.payload)
-  })
-}
+export const onVolumeSpaceChanged = listenEvent(() => events.volumeSpaceChanged)
 
 /**
  * Subscribes to the backend low-disk-space warning. The payload is the typed
@@ -359,11 +294,7 @@ export async function onVolumeSpaceChanged(callback: (payload: VolumeSpaceChange
  * the byte fields) are checked at compile time against the Rust `LowDiskSpacePayload`.
  * Call the returned `UnlistenFn` on component destroy to avoid leaks.
  */
-export async function onLowDiskSpace(callback: (payload: LowDiskSpacePayload) => void): Promise<UnlistenFn> {
-  return events.lowDiskSpace.listen((event) => {
-    callback(event.payload)
-  })
-}
+export const onLowDiskSpace = listenEvent(() => events.lowDiskSpace)
 
 /**
  * Updates the disk space change threshold at runtime (in MB).
@@ -376,9 +307,7 @@ export async function setDiskSpaceThreshold(mb: number): Promise<void> {
  * Tells the disk-space poller which base the readout rounds in (`appearance.fileSizeFormat`), so it
  * emits only when the displayed figures would change.
  */
-export async function setDiskSpaceSizeFormat(format: FileSizeFormat): Promise<void> {
-  await commands.setDiskSpaceSizeFormat(format)
-}
+export const setDiskSpaceSizeFormat = forwardIpc(() => commands.setDiskSpaceSizeFormat)
 
 /**
  * Updates the low-disk-space warning config at runtime. `enabled` registers or
@@ -409,9 +338,7 @@ export async function setIndexPauseFreeSpacePercent(percent: number): Promise<vo
  * bridge itself broke. It reaches the caller rather than reading as "granted".
  * @returns True if the app has FDA, false otherwise
  */
-export async function checkFullDiskAccess(): Promise<boolean> {
-  return commands.checkFullDiskAccess()
-}
+export const checkFullDiskAccess = forwardIpc(() => commands.checkFullDiskAccess)
 
 /**
  * Polls full disk access status without TCC-registration side effects.
@@ -424,26 +351,20 @@ export async function checkFullDiskAccess(): Promise<boolean> {
  * caller, like `checkFullDiskAccess`'s.
  * @returns True if the app has FDA, false otherwise
  */
-export async function checkFullDiskAccessQuiet(): Promise<boolean> {
-  return commands.checkFullDiskAccessQuiet()
-}
+export const checkFullDiskAccessQuiet = forwardIpc(() => commands.checkFullDiskAccessQuiet)
 
 /**
  * Returns the current set of TCC-restricted paths (sorted, absolute). Used by
  * `#lib/stores/restricted-paths-store.svelte.ts` to hydrate the in-memory set
  * before the first `restricted-paths-changed` event arrives.
  */
-export async function getRestrictedPaths(): Promise<string[]> {
-  return commands.getRestrictedPaths()
-}
+export const getRestrictedPaths = forwardIpc(() => commands.getRestrictedPaths)
 
 /**
  * Returns the macOS major version (e.g. 14 for Sonoma), or 0 on Linux, which registers the command too.
  * A rejection means the IPC bridge broke, and reaches the caller rather than reading as 0.
  */
-export async function getMacosMajorVersion(): Promise<number> {
-  return commands.getOsMajorVersion()
-}
+export const getMacosMajorVersion = forwardIpc(() => commands.getOsMajorVersion)
 
 /**
  * Opens System Settings on the Full Disk Access pane (macOS). Linux has no such pane and refuses.
@@ -452,10 +373,7 @@ export async function getMacosMajorVersion(): Promise<number> {
  * caller can show the way there instead: a surface that swallows it tells the person Settings is
  * open when it isn't.
  */
-export async function openPrivacySettings(): Promise<void> {
-  const res = await commands.openPrivacySettings()
-  if (res.status === 'error') throwIpcError(res.error)
-}
+export const openPrivacySettings = unwrapVoidIpc(() => commands.openPrivacySettings)
 
 /**
  * Opens an `x-apple.systempreferences:` deep link via `open(1)` on macOS.

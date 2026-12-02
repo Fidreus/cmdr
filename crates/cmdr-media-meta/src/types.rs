@@ -308,16 +308,9 @@ fn clean(text: Option<&str>) -> Option<&str> {
 }
 
 /// The `io::Error` payload that carries a [`ReadError`] through `Read`.
-#[derive(Debug)]
+#[derive(Debug, thiserror::Error)]
+#[error("{0:?}")]
 struct Carried(ReadError);
-
-impl std::fmt::Display for Carried {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "{:?}", self.0)
-    }
-}
-
-impl std::error::Error for Carried {}
 
 impl ReadError {
     /// As an `io::Error`, for a [`ByteSource`](crate::ByteSource) or reader that

@@ -43,40 +43,30 @@ use cmdr_operations::{RenameStartError, WriteOperationError};
 /// ❌ Not prose: the review dialog shows its own translated notice
 /// (`suggestedOps.loadFailed`) and the badge quietly stays at zero; the variant
 /// is what the log records.
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, specta::Type)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, specta::Type, thiserror::Error)]
 #[serde(tag = "type", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum SuggestedOpsError {
     /// The suggestion store isn't open: agent features are off, or the app is
     /// still starting.
+    #[error("the suggestion store isn't open")]
     StoreNotOpen,
     /// The store refused the read or the write.
+    #[error("store: {detail}")]
     Store {
         /// What SQLite reported, for the log.
         detail: String,
     },
     /// The approval ran on its own thread and never answered, so what happened
     /// is genuinely unknown; the dialog re-reads rather than guessing.
+    #[error("the approval never answered")]
     ApprovalDidntFinish,
     /// Nothing above classifies it (a panicked task).
+    #[error("unexpected: {detail}")]
     Unexpected {
         /// What the runtime reported, for the log.
         detail: String,
     },
 }
-
-impl std::fmt::Display for SuggestedOpsError {
-    /// ❗ For logs and debugging only.
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::StoreNotOpen => f.write_str("the suggestion store isn't open"),
-            Self::Store { detail } => write!(f, "store: {detail}"),
-            Self::ApprovalDidntFinish => f.write_str("the approval never answered"),
-            Self::Unexpected { detail } => write!(f, "unexpected: {detail}"),
-        }
-    }
-}
-
-impl std::error::Error for SuggestedOpsError {}
 
 /// One sweep, with the groups still waiting on the user.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, specta::Type)]

@@ -51,7 +51,8 @@ pub enum AiTranslateErrorKind {
 ///
 /// `message` is a human-readable detail string for logs and the toast's secondary line; the
 /// frontend chooses the headline + tone from `kind`, never by parsing `message`.
-#[derive(Debug, Clone, Serialize, specta::Type)]
+#[derive(Debug, Clone, Serialize, specta::Type, thiserror::Error)]
+#[error("{kind:?}: {message}")]
 #[serde(rename_all = "camelCase")]
 pub struct AiTranslateError {
     pub kind: AiTranslateErrorKind,
@@ -78,14 +79,6 @@ impl AiTranslateError {
         }
     }
 }
-
-impl std::fmt::Display for AiTranslateError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "{:?}: {}", self.kind, self.message)
-    }
-}
-
-impl std::error::Error for AiTranslateError {}
 
 impl From<AiError> for AiTranslateError {
     fn from(e: AiError) -> Self {

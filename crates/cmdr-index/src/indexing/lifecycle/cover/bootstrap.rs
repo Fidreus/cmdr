@@ -31,40 +31,33 @@ use crate::indexing::writer::WriteMessage;
 ///
 /// Separate from [`NotWalkable`], which is about one path: these are about the
 /// volume, and the walk never starts.
-#[derive(Debug)]
+#[derive(Debug, thiserror::Error)]
 pub(crate) enum NoCoverContext {
     /// Nothing is mounted under this id, so there's no drive to walk and no root
     /// to index it against. Also what a platform with no external transport
     /// compiled in reports for every non-boot volume, which is the same thing from
     /// the caller's side: nothing here can reach it.
+    #[error("nothing is mounted under that id")]
     NotMounted,
     /// The volume's own scan owns the writer right now. Nothing to do: that scan
     /// already covers everything a search would want walked, and a second writer
     /// on one database races the id counter.
+    #[error("the volume's own scan is running")]
     ScanInProgress,
     /// A BACKGROUND walk found no running index to write into: the volume was
     /// stopped (or is between a stop and a start), so the machine that asked has
     /// nothing left to cover for. Only [`WalkFor::TheIndex`] gets this.
+    #[error("the volume isn't indexing any more")]
     NotIndexing,
     /// The volume's index is paused because the disk it lives on is still low, and
     /// only its waiter restarts it (`state::stays_paused_for_space`). A walk would
     /// only stand a writer up to pause it again on its first write, once per
     /// keystroke of a search (cmdr-reports#118).
+    #[error("the index is paused while its disk is low")]
     PausedForSpace,
     /// Standing the index up failed. Log-only.
+    #[error("the index wouldn't start: {0}")]
     Failed(String),
-}
-
-impl std::fmt::Display for NoCoverContext {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::NotMounted => f.write_str("nothing is mounted under that id"),
-            Self::ScanInProgress => f.write_str("the volume's own scan is running"),
-            Self::NotIndexing => f.write_str("the volume isn't indexing any more"),
-            Self::PausedForSpace => f.write_str("the index is paused while its disk is low"),
-            Self::Failed(e) => write!(f, "the index wouldn't start: {e}"),
-        }
-    }
 }
 
 /// The context a walk on `volume_id` runs in, standing the index up first when

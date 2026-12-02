@@ -17,25 +17,17 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 /// Marks an `io::Error` as the stream being damaged: the layer that raised it
 /// refused bytes its input delivered without fault. Found by downcast.
-#[derive(Debug)]
-pub(super) struct DamagedStream(io::Error);
+///
+/// ❗ `{0}` plus `#[source]`, ❌ not `#[error(transparent)]`: transparent would answer the inner
+/// error's own source, skipping the `io::Error` this mark wraps.
+#[derive(Debug, thiserror::Error)]
+#[error("{0}")]
+pub(super) struct DamagedStream(#[source] io::Error);
 
 impl DamagedStream {
     /// Whether `err` carries the mark.
     pub(super) fn marks(err: &io::Error) -> bool {
         err.get_ref().is_some_and(|inner| inner.is::<DamagedStream>())
-    }
-}
-
-impl std::fmt::Display for DamagedStream {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        self.0.fmt(f)
-    }
-}
-
-impl std::error::Error for DamagedStream {
-    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-        Some(&self.0)
     }
 }
 
