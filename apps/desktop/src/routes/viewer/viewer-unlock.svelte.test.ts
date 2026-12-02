@@ -133,6 +133,24 @@ describe('createViewerUnlock', () => {
     expect(retryOpen).not.toHaveBeenCalled()
   })
 
+  // Regression anchor: a re-raise used to drop the check's id without cancelling it, so the
+  // superseded check ran to the end in Rust (reading the entry for nothing).
+  it('cancels a check in flight when the prompt is raised again, and ignores its late answer', async () => {
+    const { unlock, retryOpen } = setup()
+    const answer = deferredOutcome()
+    unlock.raise({ container: 'archive', wrongAttempt: false })
+
+    const submitting = unlock.submit({ password: 'open sesame', remember: false })
+    const unlockId = (unlockContainer.mock.calls[0]?.[0] as { unlockId: string }).unlockId
+    unlock.raise({ container: 'archive', wrongAttempt: false })
+    answer('stored')
+    await submitting
+
+    expect(cancelContainerUnlock).toHaveBeenCalledExactlyOnceWith(unlockId)
+    expect(unlock.prompt).toMatchObject({ checking: false, wrongAttempt: false })
+    expect(retryOpen).not.toHaveBeenCalled()
+  })
+
   it('leaves the container’s password alone on cancel, so the panes stay unlocked', () => {
     const { unlock } = setup()
     unlock.raise({ container: 'archive', wrongAttempt: false })

@@ -911,6 +911,8 @@ main window's own `UnlockDialog` inside a `DialogBoundary`.
 - **Cancel closes the prompt and nothing else.** ❌ It never forgets the container's password, unlike the transfer
   prompt's cancel: the viewer stored nothing new, and wiping a password the panes stored would lock them again. The
   inline message stays with Retry, which re-runs the open, which prompts again.
+- **A check in flight is cancelled, never orphaned**: cancel and a fresh raise both call `cancel_container_unlock` on it
+  (`dropPendingCheck`), so its backend work stops and its late answer is ignored.
 - **Not mirrored into MCP's prompt state** (`notifyArchivePasswordPrompt`): that describes the main window's prompt,
   which an agent may answer.
 - A header-encrypted 7z prompts at browse time instead (its names are encrypted), so its viewer open finds the password

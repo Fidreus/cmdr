@@ -53,9 +53,18 @@ export function createViewerUnlock(deps: ViewerUnlockDeps) {
   /** The unlock in flight, so a cancel can drop it and a late answer is ignored. */
   let pendingUnlockId: string | null = null
 
-  /** Shows the prompt for what the open met. A re-raise after a refused archive password arrives in its retry state. */
-  function raise(request: UnlockRequest): void {
+  /** Cancels the check in flight, if any, so its backend work stops and its late answer is ignored. */
+  function dropPendingCheck(): void {
+    if (pendingUnlockId === null) return
+    const unlockId = pendingUnlockId
     pendingUnlockId = null
+    void cancelContainerUnlock(unlockId)
+  }
+
+  /** Shows the prompt for what the open met, dropping a check a fresh prompt supersedes. A re-raise after a refused
+   *  archive password arrives in its retry state. */
+  function raise(request: UnlockRequest): void {
+    dropPendingCheck()
     prompt = {
       container: request.container,
       name: containerName(request.container, deps.getPath()),
@@ -110,11 +119,7 @@ export function createViewerUnlock(deps: ViewerUnlockDeps) {
 
   /** Closes the prompt, dropping a check in flight. Leaves the container's password alone. */
   function cancel(): void {
-    if (pendingUnlockId !== null) {
-      const unlockId = pendingUnlockId
-      pendingUnlockId = null
-      void cancelContainerUnlock(unlockId)
-    }
+    dropPendingCheck()
     prompt = null
   }
 
