@@ -5,6 +5,7 @@ exports[`Windows typography and motion (\`app-type-motion-windows.css\`) > keeps
   "--font-size-input": "var(--font-size-md)",
   "--font-size-lg": "1rem",
   "--font-size-md": "0.875rem",
+  "--font-size-pane": "0.8125rem",
   "--font-size-sm": "0.75rem",
   "--font-size-xl": "1.25rem",
   "--font-size-xs": "0.625rem",
