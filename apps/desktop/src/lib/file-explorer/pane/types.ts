@@ -4,6 +4,7 @@ import type { Initiator, ListingIndexSizesChanged, Location } from '#lib/tauri-c
 import type { FavoritesMenuOpenTrigger } from '../navigation/favorites-analytics'
 import type { HistoryCursor } from '../navigation/navigation-history'
 import type { PaneRowState } from './pane-row-state'
+import type { ShareToMount } from './share-list-arrival.svelte'
 import type { CursorReadOptions } from './pressed-rows'
 import type { CreatePress } from './dialog-props'
 import type { CursorItemDescription, ToolOpenAnswer, ToolOpenGate } from './entry-activation'
@@ -270,7 +271,7 @@ export interface FilePaneAPI {
    * Opens `host`'s share list in this pane, mounting `arrival.mount` once it lands when
    * named (`share-list-arrival.svelte.ts`).
    */
-  openShareList(host: NetworkHost, arrival?: { mount?: string }): void
+  openShareList(host: NetworkHost, arrival?: ShareToMount): void
   /** On the Servers list: lands the cursor on the row whose id is `rowId`, now or once a re-list brings it. */
   selectServerRowWhenListed(rowId: string): void
 

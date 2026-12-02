@@ -114,6 +114,7 @@ fn a_network_path_says_what_it_points_at() {
             server: address("testnas", 445),
             share_list: "smb://TestNAS".to_string(),
             share: "archive".to_string(),
+            share_as_typed: "archive".to_string(),
             inside: false,
         })
     );
@@ -123,10 +124,25 @@ fn a_network_path_says_what_it_points_at() {
             server: address("testnas", 445),
             share_list: "smb://testnas".to_string(),
             share: "archive".to_string(),
+            share_as_typed: "archive".to_string(),
             inside: true,
         })
     );
     assert_eq!(NetworkPath::of("/Volumes/archive"), NetworkPath::Elsewhere);
+}
+
+/// A share's `%XX` escapes decode (a Finder-style `C%24` is `C$`), the spelling as
+/// typed rides along for a share whose real name holds a `%`, and an escape that
+/// doesn't read stays raw.
+#[test]
+fn a_share_reads_decoded_and_keeps_its_typed_spelling() {
+    let at = |path: &str| match NetworkPath::of(path) {
+        NetworkPath::InShare(at) => (at.share, at.share_as_typed),
+        other => panic!("{path} read as {other:?}"),
+    };
+    assert_eq!(at("smb://testnas/C%24"), ("C$".to_string(), "C%24".to_string()));
+    assert_eq!(at("smb://testnas/C%24/Users"), ("C$".to_string(), "C%24".to_string()));
+    assert_eq!(at("smb://testnas/50%ZZ"), ("50%ZZ".to_string(), "50%ZZ".to_string()));
 }
 
 /// An accented name arrives composed from mDNS and maybe decomposed in a typed path:

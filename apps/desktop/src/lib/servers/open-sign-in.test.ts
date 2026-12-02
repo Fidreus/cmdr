@@ -394,6 +394,35 @@ describe('add mode', () => {
     await sheet
   })
 
+  /** The backend decodes `C%24` to `C$`; the spelling as typed rides along for a share whose real name holds a `%`. */
+  it('hands over the decoded share and its spelling as typed, when the address escaped it', async () => {
+    ipc.mock('connect_to_server', () => ({
+      host: { id: 'h1', name: 'testnas' },
+      sharePath: 'C$/Users',
+      sharePathAsTyped: 'C%24/Users',
+    }))
+    const handOffs: unknown[] = []
+    const sheet = openAddServerSheet({
+      onSmbHandOff: (handOff) => {
+        handOffs.push(handOff)
+      },
+      onConnected: () => {},
+    })
+    const request = await parkedRequest()
+
+    await attemptOf(request)({
+      mode: 'add_smb',
+      address: 'smb://testnas/C%24/Users',
+      name: '',
+      username: null,
+      intent: 'open',
+    })
+    expect(handOffs).toEqual([{ host: { id: 'h1', name: 'testnas' }, sharePath: 'C$', shareAsTyped: 'C%24' }])
+
+    closeSignInSheet({ kind: 'handed_off' })
+    await sheet
+  })
+
   it('hands over the share an address named, without the folder inside it', async () => {
     // A whole `C$/Users` went out as the share's name, which no share list has.
     ipc.mock('connect_to_server', () => ({ host: { id: 'h1', name: 'testnas' }, sharePath: 'C$/Users/test_user_1' }))

@@ -234,6 +234,49 @@ describe('a door’s arrival', () => {
     expect(h.addToast).not.toHaveBeenCalled()
   })
 
+  /** A typed `smb://testnas/a%41` names `aA`, but a share really called `a%41` keeps working. */
+  it('mounts the share as typed when the decoded name isn’t on the list but the typed one is', async () => {
+    h.findFileIndex.mockImplementation((_listingId: string, name: string) =>
+      Promise.resolve(name === 'a%41' ? 3 : null),
+    )
+    h.getFileAt.mockResolvedValue(shareRow('a%41'))
+    const { pane } = create()
+    queueShareListArrival('left', { path: 'smb://testnas', origin: 'smb://', mount: 'aA', mountAsTyped: 'a%41' })
+    pane.landed('smb://testnas')
+    await vi.waitFor(() => {
+      expect(h.mountNetworkShare).toHaveBeenCalledOnce()
+    })
+    const [, share] = h.mountNetworkShare.mock.calls[0] as unknown[]
+    expect(share).toBe('a%41')
+    expect(h.addToast).not.toHaveBeenCalled()
+  })
+
+  it('mounts the decoded name when the list has it, ❌ never the typed spelling', async () => {
+    h.findFileIndex.mockImplementation((_listingId: string, name: string) => Promise.resolve(name === 'aA' ? 2 : null))
+    h.getFileAt.mockResolvedValue(shareRow('aA'))
+    const { pane } = create()
+    queueShareListArrival('left', { path: 'smb://testnas', origin: 'smb://', mount: 'aA', mountAsTyped: 'a%41' })
+    pane.landed('smb://testnas')
+    await vi.waitFor(() => {
+      expect(h.mountNetworkShare).toHaveBeenCalledOnce()
+    })
+    const [, share] = h.mountNetworkShare.mock.calls[0] as unknown[]
+    expect(share).toBe('aA')
+  })
+
+  /** A Finder-style `smb://nas/C%24` decodes to `C$`, a hidden share the list never shows. */
+  it('mounts a decoded hidden share the list doesn’t show', async () => {
+    h.findFileIndex.mockResolvedValue(null)
+    const { pane } = create()
+    queueShareListArrival('left', { path: 'smb://testnas', origin: 'smb://', mount: 'C$', mountAsTyped: 'C%24' })
+    pane.landed('smb://testnas')
+    await vi.waitFor(() => {
+      expect(h.mountNetworkShare).toHaveBeenCalledOnce()
+    })
+    const [, share] = h.mountNetworkShare.mock.calls[0] as unknown[]
+    expect(share).toBe('C$')
+  })
+
   it('keeps the share through an error screen, for the re-list a sign-in runs', async () => {
     const { pane, state } = create()
     queueShareListArrival('left', { path: 'smb://testnas', origin: 'smb://', mount: 'public' })

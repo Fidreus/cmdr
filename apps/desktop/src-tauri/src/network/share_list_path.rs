@@ -89,8 +89,11 @@ pub(crate) struct SharePath {
     pub server: ShareListAddress,
     /// Its share list's path, as this path spells it.
     pub share_list: String,
-    /// The share's name, as the path spells it.
+    /// The share's name, its `%XX` escapes decoded ([`decode_segment`]).
     pub share: String,
+    /// The share's name exactly as the path spells it, escapes and all: the name to try
+    /// when `share` isn't on the server, since a share's real name may hold a `%`.
+    pub share_as_typed: String,
     /// Whether the path goes past the share itself.
     pub inside: bool,
 }
@@ -126,10 +129,30 @@ impl NetworkPath {
         Self::InShare(SharePath {
             server,
             share_list: format!("{SCHEME}{authority}"),
-            share: share.to_string(),
+            share: decode_segment(share),
+            share_as_typed: share.to_string(),
             inside: rest.is_some(),
         })
     }
+}
+
+/// One `/`-separated segment of an `smb://` path with its `%XX` escapes decoded, as URL
+/// rules say: Finder spells the `C$` share `smb://nas/C%24`. An escape that doesn't read
+/// (`%ZZ`) stays as typed, and so does a segment whose escapes decode to no UTF-8 text:
+/// either is a literal `%` in a name. ❗ A literal `%` that DOES read as an escape can't
+/// be told apart here, so a reader that knows the server's shares tries the spelling as
+/// typed when the decoded name isn't there.
+pub(crate) fn decode_segment(segment: &str) -> String {
+    match urlencoding::decode(segment) {
+        Ok(decoded) => decoded.into_owned(),
+        Err(_) => segment.to_string(),
+    }
+}
+
+/// A `/`-separated path under an `smb://` authority, each segment decoded
+/// ([`decode_segment`]) after the split, so an escaped `/` never becomes a separator.
+pub(crate) fn decode_path(path: &str) -> String {
+    path.split('/').map(decode_segment).collect::<Vec<_>>().join("/")
 }
 
 /// The server `path` names, when it's a share list's path.

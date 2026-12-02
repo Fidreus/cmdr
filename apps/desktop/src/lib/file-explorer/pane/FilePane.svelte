@@ -139,6 +139,7 @@
     import { countFolderOnSpace as countFolderOnSpaceAt } from './folder-size-count'
     import { createTopFolderParentPane } from './top-folder-parent-pane.svelte'
     import { createShareListPane } from './share-list-pane.svelte'
+    import type { ShareToMount } from './share-list-arrival.svelte'
     import { createServersListPane } from './servers-list-pane.svelte'
     import { queueLanding, takeLanding } from './restored-landing.svelte'
     import { createMtpDisconnectWatch } from './mtp-disconnect-watch.svelte'
@@ -1450,7 +1451,7 @@
     }
 
     // noinspection JSUnusedGlobalSymbols -- used by DualPaneExplorer's pane mirror and SMB hand-off
-    export function openShareList(host: NetworkHost, arrival?: { mount?: string }): void {
+    export function openShareList(host: NetworkHost, arrival?: ShareToMount): void {
         shareList.openServer(host, arrival)
     }
 

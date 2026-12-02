@@ -22,14 +22,24 @@ import { sameShareList, shareListPath } from '#lib/servers/share-list-path.js'
 import type { ShareParentLanding } from '../network/share-parent-row.svelte'
 import type { NetworkHost } from '../types'
 
+/** A share a door asks the pane to mount once the share list lands. */
+export interface ShareToMount {
+  /** The share's name (a typed address's `%XX` escapes already decoded). */
+  mount?: string
+  /**
+   * The share as a typed address spelled it, escapes and all, when decoding changed it:
+   * mounted when `mount` isn't on the list but this is, since a share's real name may
+   * hold a `%` (`smb://nas/a%41` names `aA`, unless the server has only `a%41`).
+   */
+  mountAsTyped?: string
+}
+
 /** What a door asked for, for the one share list it sent the pane to. */
-export interface ShareListArrival {
+export interface ShareListArrival extends ShareToMount {
   /** The share-list path the door sent the pane to. */
   path: string
   /** Where the pane was when the door queued it: the one other place it may still be. */
   origin: string
-  /** A share to mount once the list lands. */
-  mount?: string
   /** The share `..` came out of: the cursor lands on it, and the hint explains where `..` went. */
   land?: ShareParentLanding
   /**
@@ -54,7 +64,7 @@ export function queueShareListArrival(pane: 'left' | 'right', arrival: ShareList
 export function openShareListArrival(
   pane: 'left' | 'right',
   host: NetworkHost,
-  arrival: { origin: string; mount?: string; land?: ShareParentLanding },
+  arrival: ShareToMount & { origin: string; land?: ShareParentLanding },
 ): string {
   const path = shareListPath(host)
   queueShareListArrival(pane, { path, ...arrival })

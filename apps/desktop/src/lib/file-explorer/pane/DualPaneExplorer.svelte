@@ -1251,7 +1251,10 @@
      * list there showed no mount, no share list, and no selection.
      */
     export function openSmbHandOffInFocusedPane(handOff: SmbHandOff): void {
-        paneMirror.openShareList(explorerState.getFocusedPane(), handOff.host, handOff.sharePath ?? undefined)
+        paneMirror.openShareList(explorerState.getFocusedPane(), handOff.host, {
+            ...(handOff.sharePath === null ? {} : { mount: handOff.sharePath }),
+            ...(handOff.shareAsTyped === undefined ? {} : { mountAsTyped: handOff.shareAsTyped }),
+        })
     }
 
     /**

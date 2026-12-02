@@ -833,6 +833,28 @@ async fn metadata_never_dials() {
     assert!(shares.dials().is_empty());
 }
 
+/// A typed `smb://testnas/C%24` names the `C$` share; a share whose real name holds a
+/// `%` (`a%41`, with no `aA` beside it) still answers by its name as written, and an
+/// escape that doesn't read (`50%ZZ`) stays raw.
+#[tokio::test]
+async fn a_share_answers_by_its_decoded_name_else_as_typed() {
+    let mut shares = testnas();
+    shares.cache.insert(
+        "id-testnas".to_string(),
+        listed(vec![share("C$", None), share("a%41", None), share("50%ZZ", None)]),
+    );
+    let (volume, _) = volume(shares);
+
+    for (path, name) in [
+        ("smb://testnas/C%24", "C$"),
+        ("smb://testnas/a%41", "a%41"),
+        ("smb://testnas/50%ZZ", "50%ZZ"),
+    ] {
+        let entry = volume.get_metadata(&app(path)).await.expect(path);
+        assert_eq!(entry.name, name, "{path}");
+    }
+}
+
 /// ❗ Every answer a read-only, unwatched, unindexed, non-exporting volume owes. The
 /// trait's defaults aren't all "no": `supports_local_fs_access` defaults to `true`,
 /// which would hand `smb://<server>/<share>` to Quick Look and `std::fs` as a local path.

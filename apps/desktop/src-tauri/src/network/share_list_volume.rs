@@ -338,10 +338,11 @@ impl SmbServerVolume {
                 }
                 let host = self.server_named(path, &at.server)?;
                 let listed = self.shares.cached(&host).ok_or_else(not_connected)?;
-                let share = listed
-                    .shares
-                    .iter()
-                    .find(|listed| listed.name == at.share)
+                // The decoded name first (`C%24` is `C$`), then the name as written, for a
+                // share whose real name holds a `%`.
+                let named = |name: &str| listed.shares.iter().find(|listed| listed.name == name);
+                let share = named(&at.share)
+                    .or_else(|| named(&at.share_as_typed))
                     .ok_or_else(not_connected)?;
                 let saved = self.saved_shares(&at.server).remove(&share.name.to_lowercase());
                 Ok(share_entry(&at.share_list, share, saved))

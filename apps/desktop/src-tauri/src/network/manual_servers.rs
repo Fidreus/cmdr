@@ -37,7 +37,13 @@ fn get_store_lock() -> &'static Mutex<()> {
 pub struct ParsedAddress {
     pub host: String,
     pub port: u16,
+    /// The share and the path under it, `%XX` escapes decoded
+    /// (`share_list_path::decode_path`): `smb://nas/C%24` names the `C$` share.
     pub share_path: Option<String>,
+    /// `share_path` exactly as typed, when decoding changed it: a share whose real name
+    /// holds a `%` goes by this when the decoded name isn't on the server. `None` when
+    /// the two read the same.
+    pub share_path_as_typed: Option<String>,
     /// The account an `smb://user@host` address names. ❗ Never its password: a
     /// `user:password@` spelling keeps only the user.
     pub username: Option<String>,
@@ -207,7 +213,11 @@ pub enum Reachability {
 #[serde(rename_all = "camelCase")]
 pub struct ManualConnectResult {
     pub host: NetworkHost,
+    /// The share and the path under it, escapes decoded ([`ParsedAddress::share_path`]).
     pub share_path: Option<String>,
+    /// [`ParsedAddress::share_path_as_typed`]: the frontend mounts this when the decoded
+    /// share isn't on the server but this one is.
+    pub share_path_as_typed: Option<String>,
 }
 
 // ---------------------------------------------------------------------------
@@ -259,6 +269,7 @@ pub fn parse_server_address(input: &str) -> Result<ParsedAddress, ParseError> {
             host,
             port,
             share_path: None,
+            share_path_as_typed: None,
             username: None,
         })
     } else {
@@ -268,6 +279,7 @@ pub fn parse_server_address(input: &str) -> Result<ParsedAddress, ParseError> {
             host,
             port: DEFAULT_SMB_PORT,
             share_path: None,
+            share_path_as_typed: None,
             username: None,
         })
     }
@@ -350,10 +362,15 @@ fn parse_smb_url(input: &str) -> Result<ParsedAddress, ParseError> {
 
     validate_host(&host)?;
 
+    // Decoded per segment, as URL rules say; the spelling as typed rides along only when
+    // decoding changed it.
+    let share_path = path.as_deref().map(crate::network::share_list_path::decode_path);
+    let share_path_as_typed = path.filter(|typed| share_path.as_deref() != Some(typed.as_str()));
     Ok(ParsedAddress {
         host,
         port,
-        share_path: path,
+        share_path,
+        share_path_as_typed,
         username,
     })
 }
@@ -617,6 +634,7 @@ fn save_parsed_at(
     ManualConnectResult {
         host,
         share_path: parsed.share_path,
+        share_path_as_typed: parsed.share_path_as_typed,
     }
 }
 

@@ -14795,7 +14795,13 @@ export type ManagedPolicyView = {
  */
 export type ManualConnectResult = {
   host: NetworkHost
+  // The share and the path under it, escapes decoded ([`ParsedAddress::share_path`]).
   sharePath: string | null
+  /**
+   *  [`ParsedAddress::share_path_as_typed`]: the frontend mounts this when the decoded
+   *  share isn't on the server but this one is.
+   */
+  sharePathAsTyped: string | null
 }
 
 // What following one link in a rendered Markdown document means.

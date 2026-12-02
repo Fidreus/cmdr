@@ -16,6 +16,7 @@
  */
 
 import type { NetworkHost } from '../types'
+import type { ShareToMount } from './share-list-arrival.svelte'
 import type { NavigateIntent, NavigateResult } from './navigate'
 import type { CopyPathBetweenPanesArgs, FilePaneAPI } from './types'
 import { capabilitiesForPane } from './volume-capabilities'
@@ -33,8 +34,8 @@ export interface PaneMirrorDeps {
 
 export interface PaneMirror {
   copyPathBetweenPanes: (args: CopyPathBetweenPanesArgs) => void
-  /** Takes `target` to `host`'s share list, mounting `mount` once it lands when named, keeping focus where it is. */
-  openShareList: (target: 'left' | 'right', host: NetworkHost, mount: string | undefined) => void
+  /** Takes `target` to `host`'s share list, mounting `share` once it lands when named, keeping focus where it is. */
+  openShareList: (target: 'left' | 'right', host: NetworkHost, share: ShareToMount) => void
 }
 
 export function createPaneMirror(deps: PaneMirrorDeps): PaneMirror {
@@ -73,10 +74,10 @@ export function createPaneMirror(deps: PaneMirrorDeps): PaneMirror {
     restoreFocus(originalFocused)
   }
 
-  /** Opens `host`'s share list in `target` without shifting focus, mounting `mount` once it lands. */
-  function openShareList(target: 'left' | 'right', host: NetworkHost, mount: string | undefined): void {
+  /** Opens `host`'s share list in `target` without shifting focus, mounting `share` once it lands. */
+  function openShareList(target: 'left' | 'right', host: NetworkHost, share: ShareToMount): void {
     const originalFocused = deps.getFocusedPane()
-    deps.getPaneRef(target)?.openShareList(host, { mount })
+    deps.getPaneRef(target)?.openShareList(host, share)
     restoreFocus(originalFocused)
   }
 
@@ -118,7 +119,7 @@ export function createPaneMirror(deps: PaneMirrorDeps): PaneMirror {
       }
       const read = sourceFocused ? sourcePaneRef.refreshCursorEntry() : Promise.resolve(null)
       void read.then((entry) => {
-        openShareList(target, host, entry && entry.name !== '..' ? entry.name : undefined)
+        openShareList(target, host, entry && entry.name !== '..' ? { mount: entry.name } : {})
       })
       return
     }

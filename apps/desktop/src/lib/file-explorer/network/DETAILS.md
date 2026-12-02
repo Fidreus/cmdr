@@ -202,6 +202,16 @@ missing: an arrival naming one mounts it straight away, and a typo comes back as
 mounts `C$`; `open-sign-in.ts`). Showing hidden shares as rows when hidden files are shown needs smb2 to list them
 first.
 
+❗ **A typed address's share is percent-decoded, with the spelling as typed as a fallback.** Finder writes `C$` as
+`smb://nas/C%24`, and URL rules say the path reads decoded, so the backend's `manual_servers::parse_smb_url` decodes
+each segment (`share_list_path::decode_segment`; an escape that doesn't read, like `%ZZ`, stays raw) and hands back the
+typed spelling too (`sharePathAsTyped`) when decoding changed it. A share's real name may hold a `%`, so the arrival
+mounts the decoded name when the list has it, else the typed one when the list has that (`mountAsTyped`), and only then
+falls to the hidden-share rule on the decoded name. Rust's `NetworkPath::of` reads a share-list path's share the same
+way (decoded first, then as written). The frontend's `address-parser.ts` leaves an address's path raw: the backend's
+parse is the one that names the share. Pinned by `../pane/share-list-pane.svelte.test.ts`,
+`../../servers/open-sign-in.test.ts`, and the Rust `manual_servers`, `share_list_path`, and `share_list_volume` tests.
+
 ## The Servers list as a listing
 
 `smb://` lists one folder per server (`src-tauri/src/network/servers_listing.rs`, live through `servers_relist.rs`), and

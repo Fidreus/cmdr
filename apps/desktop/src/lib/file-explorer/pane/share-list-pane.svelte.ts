@@ -36,6 +36,7 @@ import {
   queueShareListArrival,
   shareListArrivalFor,
   takeShareListArrival,
+  type ShareToMount,
 } from './share-list-arrival.svelte'
 import type { VolumeChangePayload } from './types'
 import { capabilitiesForPane, type VolumeKind } from './volume-capabilities'
@@ -85,7 +86,7 @@ export interface ShareListPane {
    */
   openShare: (entry: FileEntry) => boolean
   /** A door in this pane opening `host`'s share list (a Servers row, `..` out of a share). */
-  openServer: (host: NetworkHost, arrival?: { mount?: string; land?: ShareParentLanding }) => void
+  openServer: (host: NetworkHost, arrival?: ShareToMount & { land?: ShareParentLanding }) => void
   /** The pane was asked to list `path` (a navigation, Retry, an account door): a share list's refusal may ask. */
   noteListingStarted: (path: string) => void
   /**
@@ -168,21 +169,40 @@ export function createShareListPane(deps: ShareListPaneDeps): ShareListPane {
     return { index, share: shareOf(entry) }
   }
 
-  async function arrive(path: string): Promise<void> {
-    const arrival = takeShareListArrival(deps.getPaneId(), path)
-    const shareName = arrival?.mount ?? arrival?.land?.shareName
-    if (!arrival || shareName === undefined) return
-    const row = await shareRow(shareName).catch((error: unknown) => {
-      log.warn('Finding {share} in the share list did not go through: {error}', { share: shareName, error })
+  /** {@link shareRow}, with a lookup that didn't go through logged and read as no row. */
+  function findShareRow(name: string): Promise<{ index: number; share: ShareInfo } | null> {
+    return shareRow(name).catch((error: unknown) => {
+      log.warn('Finding {share} in the share list did not go through: {error}', { share: name, error })
       return null
     })
-    if (!sameShareList(deps.getCurrentPath(), path)) return
-    if (arrival.land) {
+  }
+
+  /**
+   * The row a mount arrival names: the share's name, else the name as a typed address
+   * spelled it, for a share whose real name holds a `%` (`smb://nas/a%41` decodes to `aA`).
+   */
+  async function rowToMount(arrival: ShareToMount & { mount: string }) {
+    const row = await findShareRow(arrival.mount)
+    if (row || arrival.mountAsTyped === undefined || arrival.mountAsTyped === arrival.mount) return row
+    return findShareRow(arrival.mountAsTyped)
+  }
+
+  async function arrive(path: string): Promise<void> {
+    const arrival = takeShareListArrival(deps.getPaneId(), path)
+    if (!arrival) return
+    const { land } = arrival
+    if (land) {
+      const row = await findShareRow(land.shareName)
+      if (!sameShareList(deps.getCurrentPath(), path)) return
       // `..` is row 0, so a share's row is one below its index in the listing.
       if (row) deps.moveCursorTo(row.index + 1)
-      showShareParentHintOnce(arrival.land)
+      showShareParentHintOnce(land)
       return
     }
+    const shareName = arrival.mount
+    if (shareName === undefined) return
+    const row = await rowToMount({ ...arrival, mount: shareName })
+    if (!sameShareList(deps.getCurrentPath(), path)) return
     if (row) {
       void mount.mount(row.share, null)
       return

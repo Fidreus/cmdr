@@ -36,8 +36,10 @@ export type { SignInShape }
 export interface ManualConnectResult {
   /** The injected network host */
   host: NetworkHost
-  /** Optional share path (when user typed smb://host/share) */
+  /** The share and the path under it, when the address named one (`smb://host/share`), `%XX` escapes decoded */
   sharePath: string | null
+  /** `sharePath` exactly as typed, when decoding changed it: mounted when the decoded share isn't on the server */
+  sharePathAsTyped: string | null
 }
 
 // ============================================================================
