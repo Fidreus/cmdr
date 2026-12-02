@@ -219,3 +219,21 @@ fn a_new_ticket_stops_the_one_before_and_takes_its_place() {
     assert!(tickets.is_current(&second));
     assert!(!second.cancel.load(std::sync::atomic::Ordering::Relaxed));
 }
+
+/// A row the panel can't preview shows its own name with its type's generic icon, so the
+/// stand-in keeps the row's file name and must never exist (an existing file would preview).
+#[test]
+fn a_refused_row_stands_in_by_its_name_at_a_path_that_never_exists() {
+    for (row, name) in [
+        ("/x/videos.zip/huge.mov", "huge.mov"),
+        ("mtp://phone-1/DCIM/IMG_0001.jpg", "IMG_0001.jpg"),
+    ] {
+        let stand_in = super::no_preview_stand_in(row);
+        assert_eq!(stand_in.file_name().and_then(|n| n.to_str()), Some(name));
+        assert!(!stand_in.exists(), "{} must not exist", stand_in.display());
+        assert!(
+            !stand_in.parent().is_some_and(Path::exists),
+            "nothing creates the stand-ins' folder"
+        );
+    }
+}
