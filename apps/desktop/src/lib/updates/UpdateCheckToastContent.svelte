@@ -22,9 +22,3 @@
         <span class="message">{statusText}</span>
     {/if}
 </div>
-
-<style>
-    .content {
-        font-size: var(--font-size-sm); /* allowed-typography: toast body text, small primary regular has no named text style */
-    }
-</style>

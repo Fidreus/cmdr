@@ -497,7 +497,7 @@
 
     <p>{tString('onboarding.stepAi.comparisonIntro')}</p>
 
-    <table class="comparison">
+    <table class="comparison type-small">
         <thead>
             <tr>
                 <!-- The row labels say what each row is, so a visible "Feature" heading over
@@ -560,7 +560,7 @@
     </table>
 
     {#if showResumeCue}
-        <p class="resume-cue">{tString('onboarding.stepAi.resumeCue')}</p>
+        <p class="resume-cue type-small">{tString('onboarding.stepAi.resumeCue')}</p>
     {/if}
 
     <!-- Order runs off → local → cloud, cheapest commitment first, so all three options fit
@@ -739,7 +739,6 @@
         width: 100%;
         margin: 0 0 var(--spacing-lg);
         border-collapse: collapse;
-        font-size: var(--font-size-sm); /* allowed-typography: table text, small primary regular has no named text style */
     }
 
     .comparison th,
@@ -751,13 +750,13 @@
     }
 
     .comparison thead th {
-        font-weight: var(--font-weight-semibold); /* allowed-typography: table header, no named text style fits */
-        color: var(--color-text-secondary); /* allowed-typography: table header, no named text style fits */
+        font-weight: var(--font-weight-semibold);
+        color: var(--color-text-secondary);
         border-bottom: 1px solid var(--color-border);
     }
 
     .comparison tbody th {
-        font-weight: var(--font-weight-medium); /* allowed-typography: table row header, no named text style fits */
+        font-weight: var(--font-weight-medium);
         white-space: nowrap;
     }
 
@@ -806,7 +805,6 @@
         padding: var(--spacing-sm) var(--spacing-md);
         border-radius: var(--radius-sm);
         background: var(--color-accent-subtle);
-        font-size: var(--font-size-sm); /* allowed-typography: callout, small primary regular has no named text style */
     }
 
     /* The trade-off runs on the option's own line in quieter text, so the three choices

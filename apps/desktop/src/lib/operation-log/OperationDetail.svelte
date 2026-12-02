@@ -66,8 +66,8 @@
                 <span>{formatDateTime(op.endedAt ?? op.startedAt)}</span>
             </span>
             <span class="op-badges">
-                <span class="op-badge">{executionStatusLabel(op.executionStatus)}</span>
-                <span class="op-badge op-badge-rollback" data-state={op.rollbackState}
+                <span class="op-badge type-small-note">{executionStatusLabel(op.executionStatus)}</span>
+                <span class="op-badge op-badge-rollback type-small-note" data-state={op.rollbackState}
                     >{rollbackStateLabel(op.rollbackState)}</span
                 >
             </span>
@@ -130,11 +130,9 @@
     }
 
     .op-badge {
-        font-size: var(--font-size-xs); /* allowed-typography: badge text: xs in secondary colour; no named style pairs those */
         padding: 1px var(--spacing-xs);
         border-radius: var(--radius-sm);
         background: var(--color-bg-tertiary);
-        color: var(--color-text-secondary); /* allowed-typography: badge text: xs in secondary colour; no named style pairs those */
         white-space: nowrap;
     }
 

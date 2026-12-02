@@ -54,7 +54,6 @@
 
 <style>
     .unwritable-detail {
-        font-size: var(--font-size-sm); /* allowed-typography: toast body text, small primary regular has no named text style */
         /* A bundle path is one long unbreakable token; let it wrap rather than widen the toast. */
         overflow-wrap: anywhere;
     }

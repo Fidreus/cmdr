@@ -136,12 +136,6 @@
 </div>
 
 <style>
-    /* The security notices' look (`SecurityNoticeToastContent.svelte`), so the family reads alike. */
-    .notice-detail {
-        /* allowed-typography: toast body is 12px; no named style for primary small text */
-        font-size: var(--font-size-sm);
-    }
-
     /* A long path breaks anywhere instead of widening the toast. */
     .notice-path {
         overflow-wrap: anywhere;

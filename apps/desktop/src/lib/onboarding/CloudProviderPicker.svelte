@@ -156,7 +156,7 @@
         <!-- svelte-ignore a11y_click_events_have_key_events -->
         <li
             id={optionId(preset.id)}
-            class="provider-option"
+            class="provider-option type-small"
             class:active={preset.id === value}
             class:refused={isRefused(preset.id)}
             role="option"
@@ -199,7 +199,6 @@
     .provider-option {
         padding: var(--spacing-xxs) var(--spacing-sm);
         border-radius: var(--radius-sm);
-        font-size: var(--font-size-sm); /* allowed-typography: list row, small primary regular has no named text style */
         line-height: var(--font-line-height-prose);
         transition: background var(--transition-base), color var(--transition-base);
     }
@@ -210,7 +209,7 @@
 
     .provider-option.active {
         background: var(--color-accent-subtle);
-        font-weight: var(--font-weight-medium); /* allowed-typography: active list row, no named text style fits */
+        font-weight: var(--font-weight-medium);
     }
 
     /* The list is the focus owner, so the active option shows the focus ring while the

@@ -120,7 +120,7 @@
     /* Matches the expanded row's heading so primary and secondary drives read as
        one family (the corner indicator scopes `.drive-heading`'s weight/color). */
     .drive-heading {
-        font-weight: var(--font-weight-semibold); /* allowed-typography: no size or colour on purpose: inherits the corner tooltip text, only the weight differs */
+        font-weight: var(--font-weight-semibold);
     }
 
     .summary-line {

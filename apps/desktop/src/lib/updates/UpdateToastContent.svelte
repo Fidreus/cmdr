@@ -50,10 +50,10 @@
 <div>
     {#if notice !== null}
         <span class="type-small-heading">{tString('updates.toast.securityFix', { count: notice.count })}</span>
-        <span class="update-detail">{tString('updates.toast.securityFixDetail')}</span>
+        <span>{tString('updates.toast.securityFixDetail')}</span>
         {#if notice.url !== null}
             {@const url = notice.url}
-            <span class="update-advisory">
+            <span>
                 <LinkButton
                     href={url}
                     onclick={(e: MouseEvent) => {
@@ -65,12 +65,12 @@
         {/if}
     {:else}
         <span class="type-small-heading">{tString('updates.toast.ready')}</span>
-        <span class="update-detail">{tString('updates.toast.readyDetail')}</span>
+        <span>{tString('updates.toast.readyDetail')}</span>
     {/if}
     {#if versions !== null}
         <!-- `role="img"` so the arrow is announced as the sentence in `versionChangeAria` rather
              than read out as a bare symbol, in whatever language the screen reader names it. -->
-        <span class="update-versions" role="img" aria-label={tString('updates.toast.versionChangeAria', versions)}>
+        <span class="update-versions type-small-note" role="img" aria-label={tString('updates.toast.versionChangeAria', versions)}>
             {tString('updates.toast.versionChange', versions)}
         </span>
     {/if}
@@ -81,17 +81,7 @@
 </div>
 
 <style>
-    .update-detail {
-        font-size: var(--font-size-sm); /* allowed-typography: toast body text, small primary regular has no named text style */
-    }
-
-    .update-advisory {
-        font-size: var(--font-size-sm); /* allowed-typography: toast body text, small primary regular has no named text style */
-    }
-
     .update-versions {
-        font-size: var(--font-size-xs); /* allowed-typography: extra-small secondary text, no named text style (fine print is tertiary) */
-        color: var(--color-text-secondary); /* allowed-typography: see size */
         /* Version numbers line up under each other across re-renders instead of jittering. */
         font-variant-numeric: tabular-nums;
     }

@@ -41,7 +41,7 @@
 <div>
     <p class="title type-small-heading">{tString('mtp.connectedToast.title', { deviceName: shownName })}</p>
     {#if body}
-        <p class="body">{body}</p>
+        <p class="body type-small-note">{body}</p>
     {/if}
     <div class="dont-show-again">
         <Checkbox bind:checked={dontShowAgain}>{tString('mtp.connectedToast.dontShowAgain')}</Checkbox>
@@ -53,11 +53,6 @@
 </div>
 
 <style>
-    .body {
-        font-size: var(--font-size-xs); /* allowed-typography: xs in secondary colour; no named style pairs those (fine print is tertiary) */
-        color: var(--color-text-secondary); /* allowed-typography: xs in secondary colour; no named style pairs those (fine print is tertiary) */
-    }
-
     .dont-show-again {
         margin-top: var(--spacing-sm);
     }

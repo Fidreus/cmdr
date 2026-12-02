@@ -120,7 +120,7 @@
                  still says "Rolling back" (journal truth: it is), so this is the word
                  that says it isn't moving — the same status word the queue row shows for
                  the same operation, off the same lifecycle status. -->
-            <span class="paused-badge">{tString('queue.row.status', { status: 'paused' })}</span>
+            <span class="paused-badge type-small-note">{tString('queue.row.status', { status: 'paused' })}</span>
         {/if}
         {#if isRunning || isPaused}
             <!-- One button, two words, steered by the snapshot the session already
@@ -170,11 +170,9 @@
     /* Matches the row's own badges (`OperationLogDialog.svelte`), which are scoped
        to that component and can't reach in here. */
     .paused-badge {
-        font-size: var(--font-size-xs); /* allowed-typography: badge text: xs in secondary colour; no named style pairs those */
         padding: 1px var(--spacing-xs);
         border-radius: var(--radius-sm);
         background: var(--color-bg-tertiary);
-        color: var(--color-text-secondary); /* allowed-typography: badge text: xs in secondary colour; no named style pairs those */
         white-space: nowrap;
         flex-shrink: 0;
     }

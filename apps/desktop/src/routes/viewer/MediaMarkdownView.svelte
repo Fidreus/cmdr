@@ -249,7 +249,7 @@
 
     .markdown-body :global(:is(h1, h2, h3, h4, h5, h6)) {
         margin: 1.5em 0 0.6em;
-        font-weight: var(--font-weight-semibold); /* allowed-typography: rendered markdown, relative sizing */
+        font-weight: var(--font-weight-semibold);
         line-height: var(--font-line-height-tight);
     }
 
@@ -384,7 +384,7 @@
 
     .markdown-body :global(th) {
         background-color: var(--color-bg-secondary);
-        font-weight: var(--font-weight-semibold); /* allowed-typography: rendered markdown, relative sizing */
+        font-weight: var(--font-weight-semibold);
     }
 
     .markdown-body :global(tbody tr:nth-child(2n)) {

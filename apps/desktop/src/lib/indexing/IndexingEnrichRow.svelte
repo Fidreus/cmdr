@@ -136,8 +136,8 @@
 
     /* Reads as a real title above the status line, matching IndexingDriveRow's heading. */
     .enrich-heading {
-        font-weight: var(--font-weight-semibold); /* allowed-typography: no size on purpose: inherits the host (12px in the corner tooltip, 14px in Settings) */
-        color: var(--color-text-primary); /* allowed-typography: primary colour above the tooltip text colour; no size here, so a named style would force one */
+        font-weight: var(--font-weight-semibold);
+        color: var(--color-text-primary);
     }
 
     /* The row's own name ("Image indexing"), full strength so it reads as the active

@@ -220,7 +220,7 @@
         DOM order is the reading and Tab order: facts, removal, then the take.
     -->
     <div
-        class="layout"
+        class="layout type-small"
         class:two-columns={withTake && !stacked}
         class:stacked
         data-layout={withTake ? (stacked ? 'stacked' : 'twoColumns') : 'oneColumn'}
@@ -320,8 +320,6 @@
         flex: 1 1 auto;
         gap: var(--spacing-xl);
         min-height: 0;
-        /* allowed-typography: the card's dense 12px body, inherited by every column; no named style for primary small text */
-        font-size: var(--font-size-sm);
     }
 
     .layout.stacked {

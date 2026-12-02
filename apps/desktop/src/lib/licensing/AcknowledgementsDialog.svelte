@@ -102,7 +102,7 @@
                 <div class="packages">
                     {#each sections as section (section.key)}
                         <h3 bind:this={headings[section.key]} class="type-panel-title">{section.heading}</h3>
-                        <ul class="package-list">
+                        <ul class="package-list type-small">
                             {#each section.packages as pkg (pkg.name + pkg.version)}
                                 <li>
                                     {#if pkg.url}
@@ -245,8 +245,6 @@
         align-items: baseline;
         padding: var(--spacing-xxs) var(--spacing-sm);
         border-radius: var(--radius-sm);
-        /* allowed-typography: the package rows' dense 12px body; no named style for primary small text */
-        font-size: var(--font-size-sm);
     }
 
     /* Zebra striping, to keep the eye on one row across three columns.

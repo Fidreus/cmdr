@@ -102,7 +102,7 @@
                 <p class="status-line">{problemMessage(controller.problem)}</p>
                 {#if (controller.problem.kind === 'providerRefused' || controller.problem.kind === 'notAnAiApi') && controller.problem.detail}
                     <!-- The provider's own sentence, or the technical "HTTP 200, text/html" line, untranslated: worth seeing, but secondary. -->
-                    <p class="status-detail">{controller.problem.detail}</p>
+                    <p class="status-detail type-small-note">{controller.problem.detail}</p>
                 {/if}
             </div>
         {:else if controller.isConnected}
@@ -171,8 +171,6 @@
 
     .status-detail {
         margin: var(--spacing-xxs) 0 0;
-        color: var(--color-text-secondary); /* allowed-typography: see size */
-        font-size: var(--font-size-xs); /* allowed-typography: extra-small secondary detail, no named text style (fine print is tertiary) */
         overflow-wrap: anywhere;
     }
 </style>

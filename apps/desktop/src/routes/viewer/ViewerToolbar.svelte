@@ -109,7 +109,7 @@
             {tString('viewer.toolbar.tail.label')}
         </button>
         {#if isIndexing}
-            <span class="viewer-toolbar-indexing" role="status" aria-live="polite">{tString('viewer.toolbar.reindexing')}</span>
+            <span class="viewer-toolbar-indexing type-small-note" role="status" aria-live="polite">{tString('viewer.toolbar.reindexing')}</span>
         {/if}
     </div>
     {#if trailing}{@render trailing()}{/if}
@@ -161,8 +161,6 @@
     }
 
     .viewer-toolbar-indexing {
-        font-size: var(--font-size-xs); /* allowed-typography: extra-small secondary text, no named text style (fine print is tertiary) */
-        color: var(--color-text-secondary); /* allowed-typography: see size */
         font-style: italic;
     }
 

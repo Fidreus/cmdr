@@ -39,11 +39,6 @@
 </div>
 
 <style>
-    .content {
-        /* allowed-typography: toast body is 12px; no named style for primary small text */
-        font-size: var(--font-size-sm);
-    }
-
     .message {
         color: var(--color-text-primary);
     }

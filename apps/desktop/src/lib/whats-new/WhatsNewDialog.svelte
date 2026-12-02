@@ -301,8 +301,8 @@
     /* Heading and body set the same size: color carries the hierarchy, not scale. */
     .dot,
     .date {
-        font-weight: var(--font-weight-regular); /* allowed-typography: resets the h3's bold; body weight inherits otherwise */
-        color: var(--color-text-tertiary); /* allowed-typography: pairs with the weight reset above */
+        font-weight: var(--font-weight-regular);
+        color: var(--color-text-tertiary);
     }
 
     .lead {
@@ -314,8 +314,8 @@
     /* The lead's bold headline (the part most people read): lift it to the primary
        text color so it reads as the summary, above the secondary-toned detail. */
     .lead :global(strong) {
-        color: var(--color-text-primary); /* allowed-typography: bold lead headline lifts to primary inside the secondary lead */
-        font-weight: var(--font-weight-semibold); /* allowed-typography: bold lead headline, inline emphasis */
+        color: var(--color-text-primary);
+        font-weight: var(--font-weight-semibold);
     }
 
     /* The lead is CommonMark block HTML: its top-level paragraphs and lists stack with one

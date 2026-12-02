@@ -238,7 +238,7 @@
         </span>
     {:else}
         {#if subdirLabel}
-            <span class="subdir">{tString('downloads.toast.inSubdir', { subdir: subdirLabel })}</span>
+            <span class="type-small-note">{tString('downloads.toast.inSubdir', { subdir: subdirLabel })}</span>
         {/if}
         {#if inAppBound || globalBinding}
             <div class="learn">
@@ -297,11 +297,6 @@
     .size {
         margin-left: var(--spacing-xs);
         font-size: var(--font-size-xs); /* allowed-typography: xs with no colour of its own; fine print would force one */
-    }
-
-    .subdir {
-        color: var(--color-text-secondary); /* allowed-typography: xs in secondary colour; no named style pairs those (fine print is tertiary) */
-        font-size: var(--font-size-xs); /* allowed-typography: xs in secondary colour; no named style pairs those (fine print is tertiary) */
     }
 
     /* The teaching block: a relaxed vertical rhythm between the intro line, the

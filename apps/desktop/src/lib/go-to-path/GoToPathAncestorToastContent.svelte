@@ -46,11 +46,6 @@
 </div>
 
 <style>
-    .content {
-        /* allowed-typography: toast body is 12px; no named style for primary small text */
-        font-size: var(--font-size-sm);
-    }
-
     .message {
         color: var(--color-text-primary);
         word-break: break-all;
@@ -58,8 +53,6 @@
 
     .path {
         font-family: var(--font-mono);
-        /* allowed-typography: monospace path in the toast's 12px body */
-        font-size: var(--font-size-sm);
         background: none;
         padding: 0;
     }
