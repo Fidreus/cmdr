@@ -214,6 +214,7 @@ pub(super) fn is_worth_retrying(error: &MtpConnectionError) -> bool {
         | MtpConnectionError::HoldsUnlistedItems { .. }
         | MtpConnectionError::StaleParentHandle { .. }
         | MtpConnectionError::NameTooLong { .. }
+        | MtpConnectionError::WriteNotConfirmed { .. }
         | MtpConnectionError::Other { .. } => false,
     }
 }

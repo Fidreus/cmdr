@@ -126,6 +126,8 @@ fn refusals_and_data_facts_are_not_transport_faults() {
         VolumeError::SignatureInvalid("refused".into()),
         VolumeError::ColdStorage("/x".into()),
         VolumeError::SourceChanged("/x".into()),
+        // The bytes arrived and the device sat on them: a resend ends the same way.
+        VolumeError::WriteNotConfirmed("no answer".into()),
         VolumeError::NeedsPassword {
             container: LockedContainer::Archive,
             wrong_attempt: true,

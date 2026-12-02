@@ -20,6 +20,7 @@ const pathOnlyTypes = new Set<WriteOperationError['type']>([
   'file_locked',
   'trash_not_supported',
   'connection_interrupted',
+  'write_not_confirmed',
   'link_needs_consent',
   'name_too_long',
   'delete_pending',

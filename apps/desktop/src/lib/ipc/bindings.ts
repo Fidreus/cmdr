@@ -1436,6 +1436,14 @@ export const commands = {
       // Network connection was interrupted or timed out.
       | { type: 'connection_interrupted'; path: string }
       /**
+       *  The destination took every byte of the file and never confirmed it stored
+       *  it, even after a wait that grows with the file (an MTP GPS unit,
+       *  ERR-K5BBD). Not retried: a resend meets the same stuck device. Whether the
+       *  file is there is unknown, so the copy asks the person to look. `path` is
+       *  the file being written.
+       */
+      | { type: 'write_not_confirmed'; path: string }
+      /**
        *  The file sits behind a link to another server (a DFS link in an SMB share),
        *  and nobody has allowed signing in there, so nothing went to it. Opening the
        *  folder in a pane is where a person can.
@@ -16212,6 +16220,17 @@ export type MtpConnectionError =
       // The device this is about.
       device_id: string
     }
+  /**
+   *  The device took every byte of an upload, then didn't answer within
+   *  mtp-rs's wait, which already grows with the file (mtp-rs
+   *  `NoAnswerAfterData`; a GPS unit storing a big file, ERR-K5BBD). ❌ Never
+   *  `Timeout`: a resend sends the whole file to the same stuck device.
+   */
+  | {
+      type: 'writeNotConfirmed'
+      // The device this is about.
+      device_id: string
+    }
   // Anything the classifier couldn't place. A caller can only report it.
   | {
       type: 'other'
@@ -26584,6 +26603,18 @@ export type VolumeError =
    */
   | { type: 'encryptionUnavailable'; data: string }
   /**
+   *  The destination took every byte of a write, then never confirmed it stored
+   *  them. Carries what the backend reported, for the technical-details panel.
+   *
+   *  MTP raises it when a device doesn't answer an upload's `SendObject` within
+   *  mtp-rs's wait, which already grows with the file (the bulk timeout plus 1 s
+   *  per 4 MiB): a Garmin GPS unit sat on a 3.6 GB file that way (ERR-K5BBD).
+   *  ❌ Never a transport fault: as `ConnectionTimeout` the copy engine resent the
+   *  whole file, three times, to a device that was stuck. Whether the device kept
+   *  it is unknown, so the person is told to look. MTP-only today.
+   */
+  | { type: 'writeNotConfirmed'; data: string }
+  /**
    *  Anything the backend couldn't classify further. The classifiers
    *  re-dispatch on its [`os_class`](Self::os_class) when it carries a code.
    */
@@ -27720,6 +27751,14 @@ export type WriteOperationError =
   | { type: 'trash_not_supported'; path: string }
   // Network connection was interrupted or timed out.
   | { type: 'connection_interrupted'; path: string }
+  /**
+   *  The destination took every byte of the file and never confirmed it stored
+   *  it, even after a wait that grows with the file (an MTP GPS unit,
+   *  ERR-K5BBD). Not retried: a resend meets the same stuck device. Whether the
+   *  file is there is unknown, so the copy asks the person to look. `path` is
+   *  the file being written.
+   */
+  | { type: 'write_not_confirmed'; path: string }
   /**
    *  The file sits behind a link to another server (a DFS link in an SMB share),
    *  and nobody has allowed signing in there, so nothing went to it. Opening the

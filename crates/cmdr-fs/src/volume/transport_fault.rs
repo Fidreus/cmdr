@@ -93,6 +93,9 @@ impl VolumeError {
             | Self::EncryptionRequired(_) // the same server can't encrypt until it or the setting changes
             | Self::NegotiationInvalid(_) // an unconfirmed negotiation, and a possible sign of tampering
             | Self::EncryptionUnavailable(_) // the share's own requirement, until its settings change
+            // The bytes arrived and the device sat on them: a resend of the whole
+            // file ends the same way (ERR-K5BBD).
+            | Self::WriteNotConfirmed(_)
             | Self::IoError { raw_os_error: None, .. } // nothing to classify on
             | Self::NeedsPassword { .. }
             | Self::FriendlyGit(_) => None,

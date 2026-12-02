@@ -250,6 +250,8 @@ impl WriteOperationError {
             | Self::FileLocked { .. }
             | Self::TrashNotSupported { .. }
             | Self::ConnectionInterrupted { .. }
+            // The device's own doing, after every byte arrived, like an interruption.
+            | Self::WriteNotConfirmed { .. }
             | Self::LinkNeedsConsent { .. }
             | Self::ServerConnectionLost { .. }
             | Self::ChangedWhileDisconnected { .. }

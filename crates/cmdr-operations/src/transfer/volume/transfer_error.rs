@@ -573,6 +573,12 @@ pub(crate) fn map_volume_error(context_path: &str, role: PathRole, e: VolumeErro
         VolumeError::DeviceSessionReset(_) => WriteOperationError::ConnectionInterrupted {
             path: context_path.to_string(),
         },
+        // Every byte arrived and the device never confirmed it stored them.
+        // ❌ Never `ConnectionInterrupted`, whose "try again" sends the whole file
+        // to the same stuck device (ERR-K5BBD).
+        VolumeError::WriteNotConfirmed(_) => WriteOperationError::WriteNotConfirmed {
+            path: context_path.to_string(),
+        },
         // A link's other server is out of reach, so this file's copy stopped and
         // trying again is the fix. The share itself is fine.
         VolumeError::LinkTargetUnreachable(_) => WriteOperationError::ConnectionInterrupted {

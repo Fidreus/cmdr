@@ -275,6 +275,13 @@ mtp-rs's (the "Streaming uploads" section of its own `AGENTS.md`). ❌ Don't go 
 callback: the wait (up to ~15 minutes for a 3.6 GB file) would then ignore a cancel. Pinned by
 `a_cancel_while_the_device_stores_the_file_ends_the_wait`.
 
+A device still silent at that deadline gets mtp-rs's `Error::NoAnswerAfterData`, which maps to
+`MtpConnectionError::WriteNotConfirmed`, then `VolumeError::WriteNotConfirmed` (`volume/mapping.rs`), which is no
+transport fault, so the copy engine reports it at once as `WriteOperationError::WriteNotConfirmed` and never resends. ❌
+Never fold it into `Timeout` / `ConnectionTimeout`: those are retried, and a resend sends the whole file to the same
+stuck device. The partial is deleted as for any failed upload. Pinned by `an_upload_the_device_never_answered_*` and
+`a_write_the_destination_never_confirmed_is_reported_at_once_and_never_resent`.
+
 ## Path → handle resolution heals a miss (`resolve_path_to_handle`)
 
 The path cache holds only what a listing put there, and a path reaches an op by routes that never listed its parent: a

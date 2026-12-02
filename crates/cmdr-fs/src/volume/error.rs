@@ -304,6 +304,16 @@ pub enum VolumeError {
     /// [`EncryptionRequired`](Self::EncryptionRequired) is Cmdr's: the same server answers the
     /// same until its settings change, so it's ❌ never retried. SMB-only.
     EncryptionUnavailable(String),
+    /// The destination took every byte of a write, then never confirmed it stored
+    /// them. Carries what the backend reported, for the technical-details panel.
+    ///
+    /// MTP raises it when a device doesn't answer an upload's `SendObject` within
+    /// mtp-rs's wait, which already grows with the file (the bulk timeout plus 1 s
+    /// per 4 MiB): a Garmin GPS unit sat on a 3.6 GB file that way (ERR-K5BBD).
+    /// ❌ Never a transport fault: as `ConnectionTimeout` the copy engine resent the
+    /// whole file, three times, to a device that was stuck. Whether the device kept
+    /// it is unknown, so the person is told to look. MTP-only today.
+    WriteNotConfirmed(ErrorDetail),
     /// Anything the backend couldn't classify further. The classifiers
     /// re-dispatch on its [`os_class`](Self::os_class) when it carries a code.
     IoError {
@@ -413,6 +423,9 @@ impl ErrorLogText for VolumeError {
             Self::InvalidName(msg) => return detail_line(out, "Name not usable at the destination: ", msg),
             Self::SignatureInvalid(msg) => return detail_line(out, "Reply refused, its signature didn't hold: ", msg),
             Self::NegotiationInvalid(msg) => return detail_line(out, "Negotiation not confirmed: ", msg),
+            Self::WriteNotConfirmed(msg) => {
+                return detail_line(out, "The destination took the data but never confirmed it: ", msg);
+            }
             Self::IoError { message, .. } => return detail_line(out, "I/O error: ", message),
             Self::NeedsPassword {
                 container,

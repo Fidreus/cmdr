@@ -199,6 +199,9 @@ fn classify(err: &VolumeError, path_display: String, native: &dyn Fn() -> Option
         // Copy-only too (a server-side copy's source changed under it); mapped
         // defensively to the generic serious I/O reason.
         VolumeError::SourceChanged(_) => kinds::io_serious(&path_display, &raw, raw.clone()),
+        // Upload-only (an MTP device that never answered `SendObject`); a listing
+        // never writes. Mapped defensively to the generic serious I/O reason.
+        VolumeError::WriteNotConfirmed(_) => kinds::io_serious(&path_display, &raw, raw.clone()),
         // Read-only too (a copy skips the item); a listing never reads bytes.
         VolumeError::NoContent(_) => kinds::not_supported(raw),
         // Delete-only (an S3 folder whose keys can't list); a listing never deletes.
