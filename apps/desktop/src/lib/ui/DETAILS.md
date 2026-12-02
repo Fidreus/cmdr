@@ -2645,7 +2645,9 @@ width and the readout's font size go inline until the pointer lets go (`pointeru
 window). Why: the text-size slider changes `--font-scale`, which resized its own `rem` width and readout mid-drag; the
 track slid under the cursor, Ark read a new value from the moved track, and the size jumped in a loop (#1603). Pinning
 alone isn't enough: the container must right-align the wrapper, since its own width may still change (`SettingRow` does,
-as `flex-end`, which overflows to the left when the container shrinks). Keyboard steps don't pin.
+as `flex-end`, which overflows to the left when the container shrinks). Nor is the page enough: the settings page's
+scale-driven min/max window size made macOS resize the window mid-drag, so `routes/settings/+page.svelte` holds it while
+a pointer button is down. Keyboard steps don't pin.
 
 ❌ Never render `Slider.HiddenInput`: nothing here posts a form, and a focusable input inside the thumb trips axe's
 nested-interactive and unlabeled-input rules. The readout, ticks, and end labels are all `aria-hidden` too, since the

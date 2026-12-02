@@ -104,9 +104,16 @@
      *
      * Reading `getEffectiveScale()` inside `$effect` makes this re-run on
      * every scale change (system Accessibility settle or user slider move).
+     *
+     * ❗ Held while a pointer button is down, and applied on release: a new
+     * min/max makes macOS resize the window, which moves the text-size slider
+     * under the cursor mid-drag and feeds a new value back (#1603).
      */
+    let pointerHeld = $state(false)
+
     $effect(() => {
         const scale = getEffectiveScale()
+        if (pointerHeld) return
         const win = getCurrentWindow()
         const minSize = new LogicalSize(settingsMinWidth(scale), SETTINGS_BASE_MIN_HEIGHT * scale)
         const maxSize = new LogicalSize(settingsMaxWidth(scale), 50_000)
@@ -421,7 +428,15 @@
     }
 </script>
 
-<svelte:window on:keydown={handleKeydown} on:focusout={handleFocusOut} on:beforeunload={handleBeforeUnload} />
+<svelte:window
+    on:keydown={handleKeydown}
+    on:focusout={handleFocusOut}
+    on:beforeunload={handleBeforeUnload}
+    on:pointerdown|capture={() => (pointerHeld = true)}
+    on:pointerup={() => (pointerHeld = false)}
+    on:pointercancel={() => (pointerHeld = false)}
+    on:blur={() => (pointerHeld = false)}
+/>
 
 <!-- Prevent body from being a tab stop by keeping focus within the settings window -->
 <main class="settings-window" tabindex="-1">
