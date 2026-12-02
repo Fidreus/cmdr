@@ -9,7 +9,7 @@ consumer is a sibling subsystem at `src-tauri/src/font_metrics/mod.rs` (not nest
 - **`measure.ts`**: the pure measuring core plus font-ID parsing. Takes a context, so it's testable without Canvas.
 - **`measure-worker.ts`**: the worker shell that owns an `OffscreenCanvas`. Thin by design.
 - **`worker-client.ts`**: runs jobs in the worker, with a chunked main-thread fallback.
-- **`pane-font-size.ts`**: `PANE_FONT_SIZE_PX` (mirrors `--font-size-pane`) and `paneFontPx(scale)`.
+- **`pane-font-size.ts`**: `paneFontPx(scale)`, from the resolved `--font-size-pane`.
 - **`index.ts`**: lifecycle and IPC. Exports `ensureFontMetricsLoaded()`, `fillMissingFontMetrics()`,
   `setMeasuresFontMetrics()`, and `getCurrentFontId()`.
 

@@ -17,6 +17,9 @@
      The house's 16px heading step isn't on the ramp, so it takes BodyLarge 18. xs (10px badges)
      has no ramp step and stays. */
   --font-size-lg: 1.125rem; /* 18px */
+  /* File pane rows: Explorer's list is Caption 12, so Windows keeps the 12px pane text the house
+     look raised to Finder's 13. The width measurers read this token (`paneFontPx`). */
+  --font-size-pane: 0.75rem; /* 12px */
 
   /* Motion. A control's state change (hover, press, focus) is WinUI's BrushTransition, 83 ms with
      no easing; fades and size changes take ControlNormalAnimationDuration 250 ms on

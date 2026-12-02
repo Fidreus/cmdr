@@ -85,7 +85,7 @@ The app and website use different color temperatures by design:
 | `--color-bg-secondary`   | `#2a2a2a` | Headers, sidebars                        |
 | `--color-bg-tertiary`    | `#333333` | Hover fills, grouped sections            |
 | `--color-bg-dialog`      | `#232323` | Every `ModalDialog` panel                |
-| `--color-text-primary`   | `#d9d9d9` | Body text (macOS `labelColor` on black)  |
+| `--color-text-primary`   | `#dddddd` | Body text (macOS `labelColor` on canvas) |
 | `--color-text-secondary` | `#c4c4c4` | Labels, descriptions                     |
 | `--color-text-tertiary`  | `#aaaaaa` | Timestamps, metadata                     |
 | `--color-border`         | `#444444` | Default borders                          |
@@ -97,11 +97,12 @@ The app and website use different color temperatures by design:
 **App under Increase contrast:** macOS Accessibility > Display > Increase contrast (or `prefers-contrast: more`) puts
 `increase-contrast` on `<html>`, and `app.css` § Increase contrast redefines tokens under that class: pane tints step up
 to 15% (light) / 25% (dark); `--color-border` goes to `#8a8a8a` / `#808080`, control and field edges to `#6b6b6b` /
-`#a0a0a0`; secondary text to `#4f4f4f` / `#d9d9d9`; the cursor hairline to the full `--color-accent-pop`; the light
-marked-file reds deepen to `#a80000` / `#8a0000` (the default reds fall under AA on a 15% brown, teal, indigo, or pink
-tint); dark quiet text lifts to `#c2c2c2`; and focus rings gain an ink layer (§ Focus ring accessibility). The contrast
-checker sweeps this tier too, so every value here is gated. Style off the class, never the media query: WKWebView's
-media queries don't track every macOS display option (`apps/desktop/src/DETAILS.md` § Display accessibility classes).
+`#a0a0a0`; secondary text to `#4f4f4f` / `#d9d9d9`, and dark primary text to `#e8e8e8` to stay a step above it; the
+cursor hairline to the full `--color-accent-pop`; the light marked-file reds deepen to `#a80000` / `#8a0000` (the
+default reds fall under AA on a 15% brown, teal, indigo, or pink tint); dark quiet text lifts to `#c2c2c2`; and focus
+rings gain an ink layer (§ Focus ring accessibility). The contrast checker sweeps this tier too, so every value here is
+gated. Style off the class, never the media query: WKWebView's media queries don't track every macOS display option
+(`apps/desktop/src/DETAILS.md` § Display accessibility classes).
 
 **Website (dark):**
 
@@ -234,14 +235,14 @@ Typography and motion).
 `html { font-size: 16px }` is hardcoded to establish `1rem = 16px`. The body inherits this. The tokens below are for
 explicit use on specific elements, not as a global cascade.
 
-| Token              | Size | Role                                 | Why this step exists                               |
-| ------------------ | ---- | ------------------------------------ | -------------------------------------------------- |
-| `--font-size-xs`   | 10px | Tiny badges, shortcut hints          | Minimum legible size for auxiliary info            |
-| `--font-size-sm`   | 12px | Most UI text                         | Workhorse size for dense information display       |
-| `--font-size-pane` | 13px | File pane rows (Full and Brief)      | Finder's list size; `PANE_FONT_SIZE_PX` mirrors it |
-| `--font-size-md`   | 14px | Dialog body, button labels, settings | Comfortable reading size for focused content       |
-| `--font-size-lg`   | 16px | Dialog/section titles                | Clear heading that separates from body             |
-| `--font-size-xl`   | 20px | Page-level titles (settings, about)  | Large enough to anchor a full screen               |
+| Token              | Size | Role                                 | Why this step exists                                                           |
+| ------------------ | ---- | ------------------------------------ | ------------------------------------------------------------------------------ |
+| `--font-size-xs`   | 10px | Tiny badges, shortcut hints          | Minimum legible size for auxiliary info                                        |
+| `--font-size-sm`   | 12px | Most UI text                         | Workhorse size for dense information display                                   |
+| `--font-size-pane` | 13px | File pane rows (Full and Brief)      | Finder's list size; Windows keeps Explorer's 12px; the width measurers read it |
+| `--font-size-md`   | 14px | Dialog body, button labels, settings | Comfortable reading size for focused content                                   |
+| `--font-size-lg`   | 16px | Dialog/section titles                | Clear heading that separates from body                                         |
+| `--font-size-xl`   | 20px | Page-level titles (settings, about)  | Large enough to anchor a full screen                                           |
 
 Five steps, each perceptibly different from its neighbors. The 11px step from the existing code should be consolidated
 to 12px. The 18px step to 16px or 20px.
@@ -693,7 +694,7 @@ Two conventions the fields establish app-wide, both global rules in `app.css`:
 - **Accent caret**: `caret-color: var(--color-accent)` on every `input` / `textarea`, including the Ark-rendered ones.
 - **Accent selection**: `::selection` fills with `--color-accent-selection`, an opaque accent shade at 3:1 on
   `--color-bg-primary` and 4.5:1 under `--color-text-on-selection` (`#1a1a1a` / `#e8e8e8`), the selected text's ink.
-  That ink is a step stronger than `--color-text-primary`: at the primary's `#d9d9d9` no dark shade clears both ratios.
+  That ink is a step stronger than `--color-text-primary`: at the primary's `#dddddd` no dark shade clears both ratios.
   `accent-color.ts` derives the fill per accent (`srgb-mix.ts:textSelectionFill`), and the contrast check gates both
   ratios for every accent. In dark mode the light text leaves almost no room, so the fill sits right at those minimums.
   A selection a field must show while unfocused (WebKit paints none there) is drawn in

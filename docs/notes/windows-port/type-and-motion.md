@@ -53,6 +53,9 @@ Control look tokens.
 - **Decision**: `--font-size-lg` (the house's 16px dialog and section titles) becomes BodyLarge 18 under the Windows
   look: the ramp has no 16, and 18 is its step between Body and Subtitle. The dialog title already takes Subtitle 20
   (`--font-dialog-title-size`, task 60).
+- **Decision**: `--font-size-pane` (the house's 13px file rows, Finder's list size) stays Caption 12 under the Windows
+  look, Explorer's list size. The width measurers read the resolved token (`lib/font-metrics/pane-font-size.ts`), so
+  they follow it with no Windows branch of their own.
 - `--font-size-xs` 10 (badges, shortcut hints) has no ramp step and stays: Caption 12 would break the dense rows it sits
   in.
 - **Not carried: weights**. WinUI's headings are SemiBold (600); stylelint's `font-weight` allowlist takes no `var()`,

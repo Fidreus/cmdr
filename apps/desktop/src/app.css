@@ -513,8 +513,9 @@
   --font-scale: 1;
   --font-size-xs: 0.625rem; /* 10px */
   --font-size-sm: 0.75rem; /* 12px */
-  /* File pane rows (Full and Brief), Finder's list size. Mirrored by `PANE_FONT_SIZE_PX`
-     (`lib/font-metrics/pane-font-size.ts`), which every pane width measurer reads. */
+  /* File pane rows (Full and Brief), Finder's list size (the Windows look keeps 12px). Every pane
+     width measurer reads this token (`lib/font-metrics/pane-font-size.ts`), so keep it a plain
+     rem or px value it can parse. */
   --font-size-pane: 0.8125rem; /* 13px */
   --font-size-md: 0.875rem; /* 14px */
   --font-size-lg: 1rem; /* 16px */
@@ -894,9 +895,9 @@
     --shadow-dialog: 0 32px 64px rgba(0, 0, 0, 0.6), 0 12px 24px rgba(0, 0, 0, 0.45), 0 2px 6px rgba(0, 0, 0, 0.35);
 
     /* === Text === */
-    /* macOS dark `labelColor` (white at 85%) over black. Over our `#1e1e1e` canvas the
-       native alpha composites to about `#dddddd`, so this sits a hair dimmer than Finder. */
-    --color-text-primary: #d9d9d9;
+    /* macOS dark `labelColor` (white at alpha 0.847) composited over our `#1e1e1e` canvas,
+       which is also native `windowBackgroundColor`: the ink Finder's dark rows show. */
+    --color-text-primary: #dddddd;
     --color-text-secondary: #c4c4c4;
     --color-text-tertiary: #aaaaaa;
     /* See the light-mode twin for why this is its own token. Dark is the
@@ -1157,8 +1158,8 @@ html.increase-contrast {
     --color-border: #808080;
     --color-border-subtle: #5c5c5c;
     --color-control-border: #a0a0a0;
-    /* Brighter than the default `#d9d9d9`, which this block's secondary text matches,
-       so names keep their step above sizes and dates. */
+    /* Brighter than the default `#dddddd`, which this block's `#d9d9d9` secondary text
+       nearly matches, so names keep their step above sizes and dates. */
     --color-text-primary: #e8e8e8;
     --color-text-secondary: #d9d9d9;
     --color-text-tertiary: #c8c8c8;
