@@ -114,6 +114,9 @@ export type ScanPreviewStart = ScanPreviewStartResult | { refusal: ScanPreviewRe
 
 export const cancelScanPreview = forwardIpc(() => commands.cancelScanPreview)
 
+/** Returns the cached scan-preview totals if the scan has completed; `null` otherwise.
+ * Used to recover FE display state when scan events fire before listeners attach
+ * (the watcher-backed oracle can finish in ~5 ms, beating the FE round-trip). */
 export const checkScanPreviewStatus = forwardIpc(() => commands.checkScanPreviewStatus)
 
 export const onScanPreviewProgress = listenEvent(() => events.scanPreviewProgress)
@@ -164,6 +167,10 @@ export async function trashFiles(
   return res.data
 }
 
+/** What an F8 over these paths should actually run: the OS trash, or the permanent
+ *  delete that online-only content in a cloud-storage folder forces. Also says
+ *  whether a selected folder could still change that answer once its walk runs.
+ *  The backend decides; see `crates/cmdr-operations/src/delete/cloud_trash.rs`. */
 export const trashRoutingForPaths = forwardIpc(() => commands.trashRoutingForPaths)
 
 /** The typed refusal a delete, move, or rename of `sources` would meet for the
@@ -192,6 +199,21 @@ export const cancelWriteOperation = forwardIpc(() => commands.cancelWriteOperati
 // backgrounded transfers; pinned by `lib/quit/no-teardown-cancel.test.ts`,
 // which is also why this note doesn't spell the name out.
 
+/**
+ * In Stop mode, the operation pauses on conflict and waits for this call to
+ * proceed.
+ *
+ * `write-conflict` reaches every webview, so more than one surface can be
+ * showing the same prompt. The returned outcome says whether THIS answer is the
+ * one the operation acted on, so a surface that lost the race takes its own
+ * prompt down instead of leaving the user looking at a question that's already
+ * been answered.
+ *
+ * `conflictId` names the clash being answered; it arrives on the event. An
+ * operation raises its clashes one at a time, so an answer sent for one that has
+ * since been settled would otherwise decide the NEXT one, silently. Naming it
+ * gets a `stale_answer` verdict instead.
+ */
 export const resolveWriteConflict = forwardIpc(() => commands.resolveWriteConflict)
 
 // ============================================================================
@@ -206,13 +228,33 @@ export const onWriteError = listenEvent(() => events.writeError)
 
 export const onWriteCancelled = listenEvent(() => events.writeCancelled)
 
+/** Emitted once per op after the spawned background task has fully torn
+ *  down. See `WriteSettledEvent` for the ordering contract relative to the
+ *  terminal outcome event. */
 export const onWriteSettled = listenEvent(() => events.writeSettled)
 
+/**
+ * A drive or server came back carrying something an unfinished transfer left,
+ * and Cmdr kept it: a move's staging folder, or a file that wasn't the size it
+ * should be, under a ` (recovered)` name.
+ *
+ * Belongs to no operation: the transfer that left it ended in an earlier
+ * session, or before the drive was unplugged. See `LeftoversKeptEvent`.
+ */
 export const onLeftoversKept = listenEvent(() => events.leftoversKept)
 
 /** Only emitted in Stop conflict resolution mode. */
 export const onWriteConflict = listenEvent(() => events.writeConflict)
 
+/**
+ * A Stop-mode clash is over: the operation took an answer for it and carried on.
+ *
+ * Every surface showing that clash drops it, including the ones that answered
+ * nothing — another window won the race, or an agent answered over MCP. The
+ * event NAMES the clash, because by the time it lands the operation may already
+ * be parked on the next one.
+ */
 export const onWriteConflictResolved = listenEvent(() => events.writeConflictResolved)
 
+/** Emitted as each top-level source item finishes, for gradual deselection. */
 export const onWriteSourceItemDone = listenEvent(() => events.writeSourceItemDone)

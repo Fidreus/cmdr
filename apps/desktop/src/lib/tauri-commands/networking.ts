@@ -180,19 +180,42 @@ export async function getUsernameHint(host: NetworkHost): Promise<string | null>
 // Keychain operations (macOS only)
 // ============================================================================
 
+/**
+ * Lets links on `server` sign in to `target`. Call only on a person's yes.
+ * `false` when Cmdr refuses to ask about that name.
+ */
 export const allowSmbLinkTarget = forwardIpc(() => commands.allowSmbLinkTarget)
 
+/** Takes a pair back, so links on `server` ask again on their next call. */
 export const forgetSmbLinkTarget = forwardIpc(() => commands.forgetSmbLinkTarget)
 
+/** Every pair a person allowed, for the settings screen. */
 export const listSmbLinkConsents = forwardIpc(() => commands.listSmbLinkConsents)
 
+/**
+ * Saves SMB credentials to the Keychain.
+ * Credentials are stored under "Cmdr" service name in Keychain Access.
+ * @param server Server hostname or IP
+ * @param share Optional share name (null for server-level credentials)
+ * @param username Username for authentication
+ * @param password Password for authentication
+ */
 export const saveSmbCredentials = unwrapVoidIpc(() => commands.saveSmbCredentials)
 
+/** Returns whether credential storage is using an encrypted file fallback instead of the system keyring. */
 export const isUsingCredentialFileFallback = forwardIpc(() => commands.isUsingCredentialFileFallback)
 
-/** ❗ Cache only: never touches the Keychain, so it costs no prompt. */
+/**
+ * Whether a server-level password was already read this session (a listing or a
+ * mount found it). ❗ Cache only: never touches the Keychain, so it costs no prompt.
+ */
 export const hasCachedSmbCredentials = forwardIpc(() => commands.hasCachedSmbCredentials)
 
+/**
+ * Deletes SMB credentials from the Keychain.
+ * @param server Server hostname or IP
+ * @param share Optional share name
+ */
 export const deleteSmbCredentials = unwrapVoidIpc(() => commands.deleteSmbCredentials)
 
 /**
@@ -282,6 +305,13 @@ export async function mountNetworkShare(
 /** Where a "Connect directly" left the volume. Every outcome is an answer, never a throw. */
 export type { UpgradeResult }
 
+/**
+ * Upgrades an existing OS-mounted SMB volume to use a direct smb2 connection.
+ *
+ * Tries stored credentials first. Answers `credentialsNeeded` when the frontend
+ * should ask for a password, `networkError` for a server that didn't cooperate,
+ * and `volumeGone` / `notSmbMount` when there's no OS-mounted share to upgrade.
+ */
 export const upgradeToSmbVolume = forwardIpc(() => commands.upgradeToSmbVolume)
 
 /**
@@ -296,7 +326,13 @@ export async function systemHasSavedSmbPassword(volumeId: string): Promise<boole
   return res.status === 'ok' ? res.data : false
 }
 
-/** Reading the saved password triggers the macOS consent dialog (prime the user first). */
+/**
+ * Upgrades an OS-mounted SMB volume to direct smb2 using the password Finder already
+ * saved in the login keychain. Reading it triggers the macOS consent dialog (prime the
+ * user first). On success the password is copied into Cmdr's own store so future
+ * reconnects are silent; if nothing is saved or the user denies, the result is
+ * `credentialsNeeded` so the caller falls back to the login form.
+ */
 export const upgradeToSmbVolumeUsingSavedPassword = forwardIpc(() => commands.upgradeToSmbVolumeUsingSavedPassword)
 
 /**
@@ -328,8 +364,17 @@ export async function listSharesWithSystemSavedPassword(host: NetworkHost): Prom
 /** What switching a share's direct connection did. */
 export type { DirectConnectionSwitch }
 
+/**
+ * Whether the SMB share behind `volumeId` may use Cmdr's fast direct connection (the
+ * per-share switch), or `null` when there's no SMB share behind it to ask about.
+ */
 export const getSmbDirectConnectionEnabled = forwardIpc(() => commands.getSmbDirectConnectionEnabled)
 
+/**
+ * Switches the SMB share behind `volumeId` onto or off Cmdr's fast direct connection.
+ * Off on a direct share hands it back to the macOS mount right away
+ * (`returnedToOsMount`); on only saves, and the caller runs "Connect directly".
+ */
 export const setSmbDirectConnectionEnabled = forwardIpc(() => commands.setSmbDirectConnectionEnabled)
 
 /** Where `..` in an SMB share's top folder leads, and the share's own switch. */
@@ -358,25 +403,84 @@ export function shareParentFromWire(parent: ShareParentWire): ShareParent {
   }
 }
 
+/**
+ * Saves the share's "Show “..”" choice against `defaultShow` (the setting): a choice that
+ * matches the default clears the share's override. `false` when no SMB share is behind
+ * `volumeId`, and nothing was saved.
+ */
 export const setSmbShareParentRow = forwardIpc(() => commands.setSmbShareParentRow)
 
+/**
+ * Upgrades an SMB volume using explicit credentials from the login form.
+ */
 export const upgradeToSmbVolumeWithCredentials = forwardIpc(() => commands.upgradeToSmbVolumeWithCredentials)
 
+/**
+ * Tries to rebuild a Disconnected volume's session in place.
+ *
+ * Backend-neutral: every remote backend implements this, and the per-volume
+ * reconnect manager drives SMB, SFTP, and WebDAV through it on each backoff tick
+ * (and on "Retry now" / lazy nav-time retry). The backend single-flights
+ * concurrent calls. Resolves on success; a refusal throws a `ReconnectFailure`
+ * carrying the typed `ReconnectError`, which `asReconnectError` gets back.
+ */
 export const reconnectVolume = unwrapVoidIpc(() => commands.reconnectVolume, throwReconnectError)
 
+/**
+ * Reconnects a volume with freshly-entered credentials. Used by the "Sign in"
+ * affordance shown when an in-place reconnect gave up on an auth failure (the
+ * saved password went stale). The backend reconnects and, only once that
+ * connected, files the credentials the way `remember` (the Remember box) asks:
+ * on saves them, off only refreshes an entry still there. On success a
+ * `volume-connection-changed { state: "connected" }` event follows.
+ *
+ * Whether the USERNAME may change is the backend's call, not this wrapper's:
+ * `getVolumeSignInState` is what tells the sheet which shape to render.
+ *
+ * Resolves on success with `rememberRefused` set when the box was on and the
+ * Keychain wouldn't keep the password (the connection stands either way); a
+ * refusal throws a `ReconnectFailure` carrying the typed `ReconnectError`, which
+ * `asReconnectError` gets back.
+ */
 export const reconnectVolumeWithCredentials = unwrapIpc(
   () => commands.reconnectVolumeWithCredentials,
   throwReconnectError,
 )
 
 /**
- * ❗ Only for the secret that round already connected with (for "Try again" after `rememberRefused`, #603).
+ * Files the credentials of a sign-in that ALREADY connected this volume, without
+ * dialing: the sheet's "Try again" after `rememberRefused` (#603). A second
+ * `reconnectVolumeWithCredentials` would find the session live and save nothing.
+ *
+ * ❗ Only for the secret that round connected with. Same reply and refusals as
+ * `reconnectVolumeWithCredentials`.
  */
 export const rememberVolumeSignIn = unwrapIpc(() => commands.rememberVolumeSignIn, throwReconnectError)
 
-/** Ask when the affordance renders; never hold on to the answer. */
+/**
+ * What a "Sign in" affordance on this volume may ask the user for, right now.
+ *
+ * Ask when the affordance renders, and never hold on to the answer: a backend
+ * that authenticates per connection can prove itself with a different credential
+ * each time it dials, so a value kept from earlier describes a session that may
+ * already be gone.
+ *
+ * Backend-neutral. A volume with no sign-in story of its own, and an id nothing
+ * is registered under, both answer `'password'`, which is the safe way to be
+ * wrong: a needless password box is recoverable, a wrong `'nothing'` is a volume
+ * the user can't sign in to at all.
+ */
 export const getVolumeSignInState = forwardIpc(() => commands.getVolumeSignInState)
 
+/**
+ * Disconnects an SMB volume by unmounting it at the OS level (macOS) or by
+ * dropping the smb2 session (Linux, until GVFS unmount is wired up). The
+ * `volumes-changed` event removes the volume from the picker shortly after.
+ *
+ * Resolves on success; a refusal throws an `EjectFailure` carrying the typed
+ * `EjectError` (`unmountRefused` when a Finder window still has the share
+ * open). `asEjectError` gets it back, and `renderEjectError` words it.
+ */
 export const disconnectSmbVolume = unwrapVoidIpc(() => commands.disconnectSmbVolume, throwEjectError)
 
 // ============================================================================
@@ -465,8 +569,22 @@ export async function setNetworkEnabled(enabled: boolean): Promise<void> {
 // Network host context menu
 // ============================================================================
 
+/**
+ * Subscribes to the notice that a share Cmdr tried to take over is staying on the
+ * macOS kernel mount (slower, and outside Cmdr's control).
+ *
+ * Fires at most once per server per app run: the backend's notice ledger collapses
+ * the one-call-per-mounted-share fallback into one message. Call the returned
+ * `UnlistenFn` on destroy.
+ */
 export const onSmbFellBackToOsMount = listenEvent(() => events.smbFellBackToOsMount)
 
+/**
+ * Subscribes to the backend taking back a slow-connection notice it raised with
+ * `smb-fell-back-to-os-mount`: the share's direct connection was switched off, so
+ * the notice's retry has nothing left to offer. Call the returned `UnlistenFn` on
+ * destroy.
+ */
 export const onSmbOsMountNoticeWithdrawn = listenEvent(() => events.smbOsMountNoticeWithdrawn)
 
 /** A `NetworkHost` as the IPC commands take it. */

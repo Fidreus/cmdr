@@ -27,17 +27,22 @@ export function favoriteLocationId(favoriteId: string): string {
   return FAVORITE_ID_PREFIX + favoriteId
 }
 
-/** Throws `AddFavoriteFailure` on refusal (`asAddFavoriteError` recovers it). */
+/**
+ * Favorites `path`. When `name` is null the backend defaults the label to the path's filename.
+ * Deduping by normalized path: re-adding an existing path moves it to the end and keeps its id.
+ * A refusal throws an `AddFavoriteFailure` carrying the typed `AddFavoriteError`; `asAddFavoriteError`
+ * gets it back.
+ */
 export const addFavorite = unwrapVoidIpc(() => commands.addFavorite, throwAddFavoriteError)
 
-/** Strip the `fav-` prefix first via `stripFavoritePrefix`. */
+/** Removes a favorite by its bare id (strip the `fav-` prefix first via `stripFavoritePrefix`). */
 export const removeFavorite = unwrapVoidIpc(() => commands.removeFavorite)
 
-/** Strip the `fav-` prefix first via `stripFavoritePrefix`. */
+/** Renames a favorite by its bare id. */
 export const renameFavorite = unwrapVoidIpc(() => commands.renameFavorite)
 
-/** Strip the `fav-` prefix first via `stripFavoritePrefix`. */
+/** Sets or clears a favorite's unmodified A–Z menu shortcut. */
 export const setFavoriteShortcut = unwrapVoidIpc(() => commands.setFavoriteShortcut)
 
-/** Pass bare ids in the desired display order. */
+/** Persists the full favorites order. Pass bare ids in the desired display order. */
 export const reorderFavorites = unwrapVoidIpc(() => commands.reorderFavorites)

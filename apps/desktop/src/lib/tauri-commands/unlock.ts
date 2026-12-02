@@ -49,11 +49,20 @@ export async function unlockContainer(request: {
   return res.data
 }
 
+/**
+ * Drops the check named `unlockId`: it keeps nothing and saves nothing. Safe to
+ * send before the check registers, or after it answered.
+ */
 export const cancelContainerUnlock = forwardIpc(() => commands.cancelContainerUnlock)
 
 /**
  * Stores `password` for the archive at `archivePath` on `parentVolumeId`,
- * overwriting any previous one. `archivePath` may be the `.zip` itself or any inner path.
+ * overwriting any previous one (so a fresh attempt replaces a rejected password).
+ *
+ * `archivePath` may be the archive file itself OR any path inside it — both
+ * resolve to the same archive on the backend, so pass whichever is in hand (the
+ * `.zip` path when prompting on a browse, an inner source path when prompting on
+ * an extract).
  */
 export async function setArchivePassword(parentVolumeId: string, archivePath: string, password: string): Promise<void> {
   // An archive answers at once and keeps nothing outside this session, so
@@ -67,11 +76,29 @@ export async function setArchivePassword(parentVolumeId: string, archivePath: st
   })
 }
 
+/**
+ * Forgets the password the container holds in memory (the user cancelled the
+ * prompt, or the frontend is resetting state). A no-op when it holds none.
+ */
 export const forgetContainerPassword = unwrapVoidIpc(() => commands.forgetContainerPassword, throwUnlockError)
 
+/**
+ * Forgets the container's password everywhere it's kept, as the person asked:
+ * in memory, in the Keychain, and in anything opened with it, so the next read
+ * asks again. Answers whether the Keychain let go of its copy; the container
+ * is locked for this session either way.
+ */
 export const forgetSavedContainerPassword = unwrapIpc(() => commands.forgetSavedContainerPassword, throwUnlockError)
 
-/** ❌ The password never rides this call: it carries the question, never the answer. */
+/**
+ * Mirrors what the password prompt is ASKING to the backend, so `cmdr://state`
+ * can name the container and the `unlock` tool can answer it. Without this
+ * an agent reads a bare `- type: archive-password` and has nothing to act on.
+ *
+ * ❌ The password never rides this call: it carries the question, never the
+ * answer.
+ */
 export const notifyArchivePasswordPrompt = forwardIpc(() => commands.notifyArchivePasswordPrompt)
 
+/** The prompt is gone (answered, cancelled, or swept). */
 export const notifyArchivePasswordDismissed = forwardIpc(() => commands.notifyArchivePasswordDismissed)

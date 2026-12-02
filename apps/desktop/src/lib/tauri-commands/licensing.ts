@@ -91,28 +91,56 @@ export function parseActivationError(e: unknown): LicenseActivationError | null 
   return null
 }
 
+/**
+ * Gets the current application license status.
+ * @returns Current license status (personal, commercial, or expired)
+ */
 export const getLicenseStatus = forwardIpc(() => commands.getLicenseStatus)
 
+/** Verifies a license key offline without writing anything to disk. */
 export const verifyLicense = unwrapIpc(() => commands.verifyLicense)
 
+/** Persists a verified license key to disk and updates caches. */
 export const commitLicense = unwrapIpc(() => commands.commitLicense)
 
+/**
+ * Gets information about the current stored license.
+ * @returns License info if a valid license is stored, null otherwise
+ */
 export const getLicenseInfo = forwardIpc(() => commands.getLicenseInfo)
 
+/**
+ * Marks the expiration modal as shown to prevent showing it again.
+ */
 export const markExpirationModalShown = forwardIpc(() => commands.markExpirationModalShown)
 
+/**
+ * Marks the commercial reminder as dismissed (resets the 30-day timer).
+ */
 export const markCommercialReminderDismissed = forwardIpc(() => commands.markCommercialReminderDismissed)
 
-/** Resets all license data (debug builds only). */
+/**
+ * Resets all license data (debug builds only).
+ */
 export const resetLicense = forwardIpc(() => commands.resetLicense)
 
+/**
+ * Checks if the license needs re-validation with the server.
+ * Should be called on app startup to determine if validateLicenseWithServer should be invoked.
+ * @returns True if validation is needed (7+ days since last validation)
+ */
 export const needsLicenseValidation = forwardIpc(() => commands.needsLicenseValidation)
 
+/**
+ * Checks if a server validation has ever completed for the current license.
+ * Returns false if the license was committed locally but never verified with the server.
+ */
 export const hasLicenseBeenValidated = forwardIpc(() => commands.hasLicenseBeenValidated)
 
 /**
- * Validates the license with the license server (explicit `transactionId` for pre-commit,
- * or stored license when omitted).
+ * Validates the license with the license server.
+ * If transactionId is provided, uses it directly (for pre-commit validation).
+ * If omitted, reads from the stored license (for periodic re-validation).
  */
 export async function validateLicenseWithServer(transactionId?: string): Promise<LicenseStatus> {
   const res = await commands.validateLicenseWithServer(transactionId ?? null)

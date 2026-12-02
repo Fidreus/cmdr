@@ -21,5 +21,9 @@ export async function getNotificationPermission(): Promise<NotificationPermissio
   }
 }
 
-/** Feature code calls `sendMacosNotification` in `#lib/notifications`. */
+/**
+ * Sends a native notification. Passes the typed `Result` through; the `Err`
+ * string is the plugin's message, for the log only. Feature code goes through
+ * `sendMacosNotification` in `#lib/notifications`, which handles both.
+ */
 export const showNotification = forwardIpc(() => commands.showNotification)

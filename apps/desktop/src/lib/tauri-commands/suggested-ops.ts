@@ -10,8 +10,12 @@ import { commands, events, type SuggestedOpLiveFact, type SuggestedOpsLiveFactsE
 import { throwSuggestedOpsError } from '#lib/suggested-ops/suggested-ops-failure.js'
 import { listenEvent, unwrapIpc } from './ipc-types'
 
+/** Every sweep with at least one group still waiting on the user, newest first. Counts only:
+ *  not one op row is read, because a group of 60,000 ops is legitimate. */
 export const listSuggestedOps = unwrapIpc(() => commands.suggestedOpsList, throwSuggestedOpsError)
 
+/** One window of a group's ops, in the order they were proposed, plus the group's total so the
+ *  list can size itself without loading the rest. */
 export const pageSuggestedOps = unwrapIpc(() => commands.suggestedOpsPage, throwSuggestedOpsError)
 
 /** What one window of a group's ops is like on disk NOW, beside the creation snapshot the page
@@ -30,12 +34,29 @@ export async function liveSuggestedOpFacts(
   return res.status === 'error' ? { kind: 'refused', reason: res.error } : { kind: 'facts', facts: res.data }
 }
 
+/** The user said no to a group. Answers what actually happened: a group somebody already
+ *  decided keeps its answer, and the dialog re-reads rather than insisting. */
 export const rejectSuggestedGroup = unwrapIpc(() => commands.suggestedOpsReject, throwSuggestedOpsError)
 
+/** Approve a group: claim it and hand its ops to the queue. Send whichever ids are fewer: the ones
+ *  the user turned off (`allExcept`) or the ones they kept (`only`), so neither approving a
+ *  60,000-op group whole nor ticking three of them carries 60,000 ids. An `only` that keeps
+ *  nothing answers `nothingSelected` and runs nothing. `revision` is the group's `revision` the
+ *  review showed: if the agent amended the group since, the approval answers `listChanged` and
+ *  nothing runs. `runsAs` is the fallback the review showed (the group's `runsAs`): a trash group on
+ *  a drive with no Trash deletes for good only when the user approved that delete. */
 export const approveSuggestedGroup = unwrapIpc(() => commands.suggestedOpsApprove, throwSuggestedOpsError)
 
+/** Approve a server card (`addServer` / `editServer`, which have no ops): save it through the
+ *  same code the sign-in sheet saves with (`saved_servers/`), with no password and no contact
+ *  with the server. `revision` is the one the review showed, as for a file group. Every refusal
+ *  but `alreadyAnswered` and `unknown` gives the card back; a save that never answered throws
+ *  `approvalDidntFinish`, and the card stays approved because it may have saved. */
 export const approveSuggestedServer = unwrapIpc(() => commands.suggestedOpsApproveServer, throwSuggestedOpsError)
 
+/** Fires whenever the pending suggestion set changes: a sweep landed, a group was amended, or
+ *  somebody approved or rejected one. Carries the counts an indicator renders from, so nothing
+ *  has to query after being told. */
 export const onSuggestionsChanged = listenEvent(() => events.suggestionsChanged)
 
 export type {

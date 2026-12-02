@@ -24,8 +24,10 @@ function throwDataWipeError(error: DataWipeError): never {
   throw new DataWipeFailure(error)
 }
 
+/** How much would go, and whether a license is activated on this Mac. */
 export const getDataWipeSummary = unwrapIpc(() => commands.dataWipeSummary, throwDataWipeError)
 
+/** Delete everything Cmdr keeps on this Mac, and say what couldn't go. Nothing to undo. */
 export const deleteAllAppData = unwrapIpc(() => commands.deleteAllAppData, throwDataWipeError)
 
 /**

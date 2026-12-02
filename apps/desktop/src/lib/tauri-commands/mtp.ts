@@ -1,4 +1,4 @@
-// MTP (Android device) support (macOS and Linux) and unified volume copy/move operations
+// MTP (Android device) support (macOS and Linux)
 
 import {
   commands,
@@ -16,6 +16,10 @@ import {
 import type { ConflictResolution, WriteOperationStartResult } from '../file-explorer/types'
 import { forwardIpc, listenEvent, throwIpcError } from './ipc-types'
 
+/**
+ * Enables or disables MTP (Android device) support at runtime.
+ * When disabled, stops USB device detection and disconnects all MTP devices.
+ */
 export const setMtpEnabled = forwardIpc(() => commands.setMtpEnabled)
 
 /** Information about a connected MTP device. */
@@ -100,12 +104,26 @@ export type MtpPermissionErrorEvent = MtpPermissionError
 export type MtpDeviceConnectedEvent = MtpDeviceConnected
 export type MtpDeviceDisconnectedEvent = MtpDeviceDisconnected
 
+/**
+ * Subscribes to MTP exclusive access error events.
+ * Emitted when connecting fails because another process (like ptpcamerad) has the device.
+ */
 export const onMtpExclusiveAccessError = listenEvent(() => events.mtpExclusiveAccessError)
 
+/**
+ * Subscribes to MTP permission error events (Linux only).
+ * Emitted when USB device access fails due to missing udev rules.
+ */
 export const onMtpPermissionError = listenEvent(() => events.mtpPermissionError)
 
+/**
+ * Subscribes to MTP device connected events.
+ */
 export const onMtpDeviceConnected = listenEvent(() => events.mtpDeviceConnected)
 
+/**
+ * Subscribes to MTP device disconnected events.
+ */
 export const onMtpDeviceDisconnected = listenEvent(() => events.mtpDeviceDisconnected)
 
 // ============================================================================
@@ -281,8 +299,20 @@ export async function compressFiles(
   return res.data
 }
 
+/**
+ * Whether the destination folder takes writes, for the transfer dialog's notice
+ * under its path box. `unknown` when the volume can't tell, isn't connected, or
+ * didn't answer in time, which shows nothing: the transfer asks again before it
+ * writes, and that answer is the one that refuses.
+ */
 export const destinationWriteAccess = forwardIpc(() => commands.destinationWriteAccess)
 
+/**
+ * Both readings of a destination that starts with the place's own root folder
+ * (`/srv/data/photos` on a place rooted at `/srv/data`), for the transfer
+ * dialog's warning, or `null` when the path reads only one way. Never rewrites
+ * anything: the transfer goes where the box says.
+ */
 export const destinationRootEcho = forwardIpc(() => commands.destinationRootEcho)
 
 /**

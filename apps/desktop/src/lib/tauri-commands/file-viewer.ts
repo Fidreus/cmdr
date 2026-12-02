@@ -185,29 +185,57 @@ export async function viewerOpenAsText(path: string, volumeId = 'root', windowLa
   return res.data
 }
 
+/**
+ * Fetches lines from a viewer session.
+ *
+ * A refusal throws the backend's typed `ViewerError`; `asViewerError` gets it
+ * back, so the deadline is a variant (`timedOut`) rather than a flag beside a
+ * sentence.
+ */
 export const viewerGetLines = unwrapIpc(() => commands.viewerGetLines, throwViewerError)
 
+/** Bounded raw bytes for the binary and hex viewer modes. */
 export const viewerGetBytes = unwrapIpc(() => commands.viewerGetBytes, throwViewerError)
 
+/**
+ * A Markdown session's document as sanitized HTML. Its images carry `data-md-image`
+ * markers (`local:<token>`, `remote:<token>`, `blocked`) instead of a `src`.
+ */
 export const viewerRenderMarkdown = unwrapIpc(() => commands.viewerRenderMarkdown, throwViewerError)
 
+/** The user's "Load remote images" for one Markdown session. */
 export const viewerAllowRemoteImages = unwrapVoidIpc(() => commands.viewerAllowRemoteImages, throwViewerError)
 
+/**
+ * Follows a link clicked in a Markdown session's rendered view. A web or mail link has
+ * already opened in the user's browser or mail app when this returns; the rest says what
+ * the viewer does: scroll to an anchor, open a file in this window, or nothing.
+ */
 export const viewerFollowMarkdownLink = unwrapIpc(() => commands.viewerFollowMarkdownLink, throwViewerError)
 
+/** Starts a background search in the viewer session. */
 export const viewerSearchStart = unwrapVoidIpc(() => commands.viewerSearchStart)
 
+/** Polls search progress and new matches since `sinceIndex`. */
 export const viewerSearchPoll = unwrapIpc(() => commands.viewerSearchPoll)
 
+/** Cancels an ongoing search. */
 export const viewerSearchCancel = unwrapVoidIpc(() => commands.viewerSearchCancel)
 
+/** Gets the current status of a viewer session (backend type, indexing state). */
 export const viewerGetStatus = unwrapIpc(() => commands.viewerGetStatus)
 
+/** Closes a viewer session and frees resources. */
 export const viewerClose = unwrapVoidIpc(() => commands.viewerClose)
 
+/** Syncs the viewer menu "Word wrap" check state (called when toggled via keyboard). */
 export const viewerSetWordWrap = unwrapVoidIpc(() => commands.viewerSetWordWrap)
 
-/** Pops the viewer's right-click menu (Copy, Select all) at the pointer (`popContextMenu`). */
+/**
+ * Pops the viewer's right-click menu (Copy, Select all) at the pointer, native or in-page by the
+ * platform (`popContextMenu`). Copy is greyed unless `hasSelection`; the pick comes back through
+ * `onViewerContextMenuAction`.
+ */
 export async function showViewerContextMenu(hasSelection: boolean): Promise<void> {
   await popContextMenu({ menu: 'viewer', hasSelection }, async () => {
     const res = await commands.showViewerContextMenu(hasSelection)
@@ -215,8 +243,19 @@ export async function showViewerContextMenu(hasSelection: boolean): Promise<void
   })
 }
 
+/**
+ * Tells the viewer menu bar whether this viewer's search box holds keyboard focus, which is what
+ * decides whether its Edit > Cut and Edit > Paste look live: that box is the only editable field
+ * in the window. Push it on the input's focus and blur, when the search bar closes, and on the
+ * window's focus-gain, so a switch between two viewers can't leave the shared bar stale.
+ */
 export const viewerSetSearchInputFocused = unwrapVoidIpc(() => commands.viewerSetSearchInputFocused)
 
+/**
+ * Tells the viewer menu bar whether this viewer can step back or forward through the
+ * documents its links led to, which greys Go > Back and Go > Forward. Push it when the
+ * history changes while this window has focus, and on the window's focus-gain.
+ */
 export const viewerSetHistoryState = unwrapVoidIpc(() => commands.viewerSetHistoryState)
 
 /**
@@ -273,13 +312,20 @@ export async function viewerWriteRangeToFile(
 
 // Passthroughs: callers branch on the typed `Result`/error discriminant directly.
 
+/** Switches the active encoding for a session. */
 export const viewerSetEncoding = forwardIpc(() => commands.viewerSetEncoding)
 
+/** Toggles tail mode for a viewer session (auto-follow new bytes as the file grows). */
 export const viewerSetTailMode = forwardIpc(() => commands.viewerSetTailMode)
 
-/** Hands Edit > Copy or Select all to the native responder chain (for the PDF embed). */
+/**
+ * Hands Edit > Copy or Select all to the native responder chain, for the one view whose
+ * selection only that chain reaches: the PDF embed.
+ */
 export const viewerForwardEditActionToPage = forwardIpc(() => commands.viewerForwardEditActionToPage)
 
+/** Reopens the viewer's backend against the file on disk under the session's current encoding. */
 export const viewerReload = forwardIpc(() => commands.viewerReload)
 
+/** Fetches the encoding-picker options (all, detected, current) for a text session. */
 export const viewerGetEncodingOptions = forwardIpc(() => commands.viewerGetEncodingOptions)

@@ -1,7 +1,7 @@
 // "Reveal in Cmdr": another app's "Show in Finder" landing in our pane.
 //
-// macOS only, mechanism and all (`src-tauri/src/reveal/`), so each command wrapper swallows
-// the missing-command rejection other platforms give and does nothing there.
+// macOS only, mechanism and all (`src-tauri/src/reveal/`), so each wrapper swallows the
+// missing-command rejection other platforms give and does nothing there.
 
 import { commands, events } from '#lib/ipc/bindings.js'
 import type { FinderExtensionStatus, RevealHandlerStatus } from '#lib/ipc/bindings.js'
@@ -87,8 +87,17 @@ export async function setFinderExtensionEnabled(enabled: boolean): Promise<Finde
   }
 }
 
+/**
+ * Fires each time a reveal from another app actually moves a pane.
+ *
+ * ❗ "It landed", ❌ never "one arrived": the backend emits only after the pane move
+ * succeeds, so a reveal onto a dead mount doesn't announce anything. Payloadless — the
+ * paths reach this window over `mcp-nav-to-path` and a second copy could disagree.
+ */
 export const onRevealDelivered = listenVoidEvent(() => events.revealDelivered)
 
+/** Fires when a reveal brought the window up but couldn't show what it was asked for. */
 export const onRevealNotShown = listenEvent(() => events.revealNotShown)
 
+/** Fires when a pane's tab limit turned away some of what the person asked to open. */
 export const onRevealTabsDropped = listenEvent(() => events.revealTabsDropped)

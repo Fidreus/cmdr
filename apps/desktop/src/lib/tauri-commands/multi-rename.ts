@@ -158,10 +158,16 @@ export async function getMultiRenameFieldSamples(
   return result(await commands.getMultiRenameFieldSamples(sessionId, token, rows))
 }
 
+/** Reads the files at `rows` (the ones the list shows) next. Fire-and-forget. */
 export const prioritizeMultiRenameMedia = forwardIpc(() => commands.prioritizeMultiRenameMedia)
 
+/** A session's read of its files' EXIF and tags moved on: at most every 250 ms, plus a last one with `done`. */
 export const onMultiRenameMediaProgress = listenEvent(() => events.multiRenameMediaProgress)
 
+/**
+ * Each example's new name, rendered by the rename engine on a made-up file, for the
+ * sheet's tooltips; `null` for a spec that doesn't run.
+ */
 export const renderMultiRenameExamples = forwardIpc(() => commands.renderMultiRenameExamples)
 
 /**
@@ -190,27 +196,42 @@ export async function clearMultiRenameNames(sessionId: string): Promise<MultiRen
   return result(await commands.clearMultiRenameNames(sessionId))
 }
 
+/** Ends the session (the sheet closed). */
 export const closeMultiRename = forwardIpc(() => commands.closeMultiRename)
 
+/**
+ * The saved presets, top to bottom. A list that never took the seeds (a new install, or one from before
+ * seeding) gets `seeds` after its presets first, once; the backend decides.
+ */
 export const getMultiRenamePresets = forwardIpc(() => commands.getMultiRenamePresets)
 
 function throwPresetSaveError(error: PresetSaveRefusal): never {
   throw new PresetSaveFailure(error)
 }
 
-/** Throws {@link PresetSaveFailure} (`listFull`) past the cap. */
+/**
+ * Saves a preset at the end of the list, or over the one with its name where that stands. Answers the list after.
+ * A new one past the cap throws a {@link PresetSaveFailure} (`listFull`), which the name popover words.
+ */
 export const saveMultiRenamePreset = unwrapIpc(() => commands.saveMultiRenamePreset, throwPresetSaveError)
 
+/** Deletes a preset. Answers the list after. */
 export const deleteMultiRenamePreset = forwardIpc(() => commands.deleteMultiRenamePreset)
 
+/** Renames a preset in place; a preset already called `name` is replaced. Answers the list after. */
 export const renameMultiRenamePreset = forwardIpc(() => commands.renameMultiRenamePreset)
 
+/** Move up / Move down: swaps a preset with its neighbor. Answers the list after. */
 export const moveMultiRenamePreset = forwardIpc(() => commands.moveMultiRenamePreset)
 
+/** Gives a preset new settings in place. Answers the list after. */
 export const updateMultiRenamePreset = forwardIpc(() => commands.updateMultiRenamePreset)
 
+/** The settings the sheet last closed with, and the preset they came from; `null` before the first close. */
 export const getMultiRenameLastSettings = forwardIpc(() => commands.getMultiRenameLastSettings)
 
+/** Remembers the settings the sheet closes with, and the preset they came from, for the next ⌃M. */
 export const saveMultiRenameLastSettings = forwardIpc(() => commands.saveMultiRenameLastSettings)
 
+/** What the text fields held when earlier renames ran, newest first, every field together. */
 export const getMultiRenameHistory = forwardIpc(() => commands.getMultiRenameHistory)

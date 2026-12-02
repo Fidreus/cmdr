@@ -7,8 +7,10 @@ import { forwardIpc } from './ipc-types'
 
 export type { CrashReport }
 
+/** Checks for a pending crash report from a previous session. */
 export const checkPendingCrashReport = forwardIpc(() => commands.checkPendingCrashReport)
 
+/** Deletes the crash report without sending. */
 export const dismissCrashReport = forwardIpc(() => commands.dismissCrashReport)
 
 /**

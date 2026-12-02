@@ -11,9 +11,16 @@ import { forwardIpc } from './ipc-types'
 
 export type { GuessedNfsIdentity, NfsExportList, NfsIdentitySourceWire, SavedNfsPlace } from '#lib/ipc/bindings.js'
 
-/** `listing_refused` is not a dead end: a hand-typed export may still mount. */
+/**
+ * The exports the server at `host` lists. ❗ `listing_refused` is not a dead end: an
+ * export typed by hand may still mount, so the form keeps the field editable.
+ */
 export const listNfsExports = forwardIpc(() => commands.listNfsExports)
 
+/**
+ * The uid and groups to act as on `exportPath`, with where they came from. Always
+ * answers: an export that can't be read falls back to this Mac's own ids.
+ */
 export const guessNfsIdentity = forwardIpc(() => commands.guessNfsIdentity)
 
 /**

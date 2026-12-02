@@ -21,10 +21,19 @@ export type { PaneFileEntry, PaneState, RequestedSort, SelectedRows, ServicesSel
 // MCP pane state
 // ============================================================================
 
+/**
+ * Update left pane state for MCP context tools.
+ */
 export const updateLeftPaneState = forwardIpc(() => commands.updateLeftPaneState)
 
+/**
+ * Update right pane state for MCP context tools.
+ */
 export const updateRightPaneState = forwardIpc(() => commands.updateRightPaneState)
 
+/**
+ * Update focused pane for MCP context tools.
+ */
 export const updateFocusedPane = forwardIpc(() => commands.updateFocusedPane)
 
 /** Tab info for MCP state sync. */
@@ -35,6 +44,9 @@ export interface McpTabInfo {
   active: boolean
 }
 
+/**
+ * Update tab list for a pane (for MCP state reporting).
+ */
 export const updatePaneTabs = forwardIpc(() => commands.updatePaneTabs)
 
 /** Updates the File menu "Pin tab" / "Unpin tab" label based on active tab state. */
@@ -110,9 +122,16 @@ export async function setOpenTerminalHereEnabled(enabled: boolean): Promise<void
 // Dialog tracking
 // ============================================================================
 
-/** `SoftDialogId`, not `string`, so MCP's available-dialogs resource stays typed. */
+/**
+ * Notify backend that a soft (overlay) dialog opened.
+ *
+ * `SoftDialogId`, not `string`: this is the seam a dialog can slip through
+ * untyped (`OnboardingWizard` calls it directly, never via `ModalDialog`), and an
+ * unregistered id would leave MCP's "available dialogs" resource blind to it.
+ */
 export const notifyDialogOpened = forwardIpc(() => commands.notifyDialogOpened)
 
+/** Notify backend that a soft (overlay) dialog closed. */
 export const notifyDialogClosed = forwardIpc(() => commands.notifyDialogClosed)
 
 /**
@@ -223,7 +242,10 @@ export async function updateViewModeMenu(
   await invoke('update_view_mode_menu', { activePane, leftMode, rightMode })
 }
 
-/** Only caller: `pane/sort-menu-sync.svelte.ts`. */
+/**
+ * Checks View > Sort by's column and order for the sort the focused pane ASKED for, or nothing for
+ * `null` (a search pane in its ranked order). The only caller is `pane/sort-menu-sync.svelte.ts`.
+ */
 export const updateSortMenu = forwardIpc(() => commands.updateSortMenu)
 
 // ============================================================================
@@ -250,6 +272,11 @@ export async function showMainWindow(reason: MainWindowShowReason): Promise<void
   await invoke('show_main_window', { reason })
 }
 
+/**
+ * Tells the backend whether the main window can be seen (`document.visibilityState`), so the idle
+ * work that exists only to redraw it (the disk-space stream, listing size refreshes) can hold while
+ * it can't. See `src-tauri/src/main_window_visibility.rs`.
+ */
 export const setMainWindowVisible = forwardIpc(() => commands.setMainWindowVisible)
 
 /**
@@ -263,18 +290,33 @@ export async function orderWindowToBack(label: string): Promise<void> {
   await invoke('order_window_to_back', { label })
 }
 
+/** Returns the saved rect for a child window label, or `null` if no entry exists. */
 export const getChildWindowRect = forwardIpc(() => commands.getChildWindowRect)
 
+/** Saves the rect for a child window label. Called from the child windows' move/resize listeners. */
 export const setChildWindowRect = forwardIpc(() => commands.setChildWindowRect)
 
-/** Call through `closeSelfWindow` (`#lib/child-window-close`) rather than directly. */
+/**
+ * Slides a child window out, hides it, then destroys it a moment later. Call it through
+ * `closeSelfWindow` (`#lib/child-window-close`) rather than directly; that module says why the
+ * wait is in Rust.
+ */
 export const closeChildWindow = forwardIpc(() => commands.closeChildWindow)
 
-/** Call through `#lib/child-window-show`. */
+/**
+ * Shows a child window that was created hidden, sliding it in on macOS. Call it through
+ * `#lib/child-window-show`; a no-op on a window that's already up.
+ */
 export const showChildWindow = forwardIpc(() => commands.showChildWindow)
 
+/**
+ * Brings an already-open child window to the front, restoring it if it's minimized or hidden.
+ * The Settings, Keyboard shortcuts, and queue openers call it when their window exists. It runs in
+ * Rust because `setFocus()` silently does nothing on a minimized or hidden window.
+ */
 export const raiseChildWindow = forwardIpc(() => commands.raiseChildWindow)
 
+/** Updates the menu accelerator for a command, called when a keyboard shortcut is changed. */
 export const updateMenuAccelerator = unwrapVoidIpc(() => commands.updateMenuAccelerator)
 
 /**

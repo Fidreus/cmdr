@@ -30,10 +30,30 @@ export async function approveSftpHostKey(prompt: {
   return await commands.approveSftpHostKey(prompt.host, prompt.port, prompt.algorithm, prompt.fingerprint)
 }
 
+/**
+ * Drops the approval for one host key, so the next connection to that server is
+ * first contact again. Returns whether anything was there.
+ */
 export const forgetSftpHostKey = forwardIpc(() => commands.forgetSftpHostKey)
 
+/** Every SSH host key this machine has approved, for a settings screen. */
 export const listTrustedSftpHostKeys = forwardIpc(() => commands.listTrustedSftpHostKeys)
 
+/**
+ * Saves the secret for one account on one server, so the next connection is silent.
+ *
+ * This call is the "remember the secret" switch: its meaning is exactly "put this in
+ * the Keychain". `hasServerSecret` reads the switch back, `forgetServerSecret` turns
+ * it off (both in `servers.ts`), and there's no second flag that could disagree with
+ * the store.
+ *
+ * One entry per account, whatever the rung uses it for: the backend offers it as the
+ * password on the password and keyboard-interactive rungs, and as the key file's
+ * passphrase on the key-file rung. Remembering it makes an unattended reconnect
+ * possible on those rungs; turning one on is the other switch (`autoReconnect`).
+ *
+ * Throws a `KeychainFailure` if the store refused.
+ */
 export const saveSftpCredentials = unwrapVoidIpc(() => commands.saveSftpCredentials, throwKeychainError)
 
 /** A saved server with every switch spelled out, which is what a picker or an edit form needs. */
@@ -60,4 +80,17 @@ export async function getKnownSftpServers(): Promise<SavedSftpServer[]> {
   }))
 }
 
+/**
+ * Whether a mounted SFTP volume can actually come back on its own as it stands.
+ *
+ * The backend's own answer to "auto-reconnect is on and nothing happens", so no UI
+ * has to derive it from a rung plus a credential check. `needs_stored_secret` is the
+ * one to warn about: the switch is on, this volume signs in from the secret store,
+ * and nothing is stored. `rung_cannot` means the server asks its own questions every
+ * time, so remembering a secret wouldn't help.
+ *
+ * `null` when nothing SFTP is mounted under that id: the answer depends on which
+ * credential proved the live session, and there isn't one. Ask when a banner
+ * renders rather than polling; it can reach the Keychain.
+ */
 export const getSftpUnattendedReconnect = forwardIpc(() => commands.getSftpUnattendedReconnect)

@@ -51,10 +51,16 @@ export async function pickMenuBarItem(
   return outcome
 }
 
+/** The viewer window's bar from its own state; asked again whenever one of `inputs` moves (no event). */
 export const getViewerMenuBar = forwardIpc(() => commands.getViewerMenuBar)
 
+/**
+ * One right-click menu's rows for the page to draw, with the facts its picks need stashed first,
+ * as the native `show_*` command does. Ask where `convention('contextMenus')` is `inPage`.
+ */
 export const openContextMenuInPage = forwardIpc(() => commands.openContextMenuInPage)
 
+/** A pick from the in-page right-click menu `token` names: `stale` when another menu opened since. */
 export const pickContextMenuItem = forwardIpc(() => commands.pickContextMenuItem)
 
 /**

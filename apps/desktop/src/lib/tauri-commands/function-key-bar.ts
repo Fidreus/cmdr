@@ -10,4 +10,9 @@ export async function showFunctionKeyBarContextMenu(): Promise<void> {
   })
 }
 
+/**
+ * Listens for the "Hide function key bar" context-menu item click, emitted by
+ * `on_menu_event` in Rust. No payload: the frontend owns both the setting write
+ * and the confirmation toast.
+ */
 export const onFunctionKeyBarHideRequested = listenVoidEvent(() => events.functionKeyBarHideRequested)

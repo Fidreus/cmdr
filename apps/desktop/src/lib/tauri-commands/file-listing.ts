@@ -85,6 +85,11 @@ export async function listDirectoryStart(
   return res.data
 }
 
+/**
+ * Cancels an in-progress streaming directory listing.
+ * The task will emit a listing-cancelled event when it stops.
+ * @param listingId - The listing ID to cancel.
+ */
 export const cancelListing = forwardIpc(() => commands.cancelListing)
 
 /**
@@ -171,17 +176,45 @@ export async function compareDirectories(
   return res.data
 }
 
+/**
+ * Calculates folder sizes in a pane (⌥⇧⏎; `paths` for Space on a folder). Each
+ * reading arrives as `listing-index-sizes-changed`; this resolves when the count
+ * ends. Throws with `type` `gone` or `notConnected` when it can't start.
+ */
 export const countFolderSizes = unwrapIpc(() => commands.countFolderSizes)
 
+/** Stops the folder-size count running in a pane. Reports whether one was running. */
 export const cancelFolderSizeCount = forwardIpc(() => commands.cancelFolderSizeCount)
 
+/**
+ * Finds the index of a file by name in a cached listing.
+ * @param listingId - The listing ID from listDirectoryStart.
+ * @param name - Filename to find.
+ * @param includeHidden - Whether to include hidden files when calculating index.
+ */
 export const findFileIndex = unwrapIpc(() => commands.findFileIndex, throwListingLookupError)
 
+/**
+ * Finds the row whose entry's path is exactly `path` in a cached listing: where the cursor
+ * lands on a list whose row names aren't the key a pane left by (the Servers list).
+ */
 export const findPathIndex = unwrapIpc(() => commands.findPathIndex, throwListingLookupError)
 
+/**
+ * Finds the indices of multiple files by name in a cached listing (batch version of `findFileIndex`).
+ * Returns only found names as keys; removed files are absent from the map.
+ */
 export const findFileIndices = unwrapIpc(() => commands.findFileIndices, throwListingLookupError)
 
-/** Backend index (caller adds 1 when the listing has a synthetic `".."` parent). */
+/**
+ * Returns the backend index of the highest-scoring fuzzy match for `query`,
+ * or `null` if nothing matches or the listing is empty. Powers the type-to-jump
+ * feature. The result is a BACKEND index; the caller must add 1 when the
+ * listing has a synthetic ".." parent.
+ * @param listingId - The listing ID from listDirectoryStart.
+ * @param query - The buffer the user has typed. Lowercased before scoring.
+ * @param includeHidden - Whether dotfiles count as candidates.
+ */
 export const findFirstFuzzyMatch = unwrapIpc(() => commands.findFirstFuzzyMatch)
 
 /**
@@ -220,14 +253,34 @@ export async function getFileBeside(
   return res.data as FileEntry | null
 }
 
+/**
+ * Ends a directory listing and cleans up the cache.
+ * @param listingId - The listing ID to clean up.
+ */
 export const listDirectoryEnd = forwardIpc(() => commands.listDirectoryEnd)
 
-/** Driven by `file-explorer/pane/listing-liveness.ts`. */
+/**
+ * The panes' heartbeat: keeps the named listings safe from the backend's orphan
+ * reaper and returns the ids it no longer holds. Driven by `file-explorer/pane/listing-liveness.ts`.
+ * @param listingIds - Every listing a pane currently shows.
+ */
 export const keepListingsAlive = forwardIpc(() => commands.keepListingsAlive)
 
+/**
+ * Tells the backend whether the pane showing this listing shows hidden files. Its
+ * `directory-diff` events number the pane's rows and skip rows it doesn't show.
+ * @param listingId - The listing ID from listDirectoryStart.
+ * @param includeHidden - The pane's hidden-files setting.
+ */
 export const setListingIncludeHidden = unwrapIpc(() => commands.setListingIncludeHidden, throwListingLookupError)
 
-/** Every read of a selection goes through here or `getSelectionEntries`. */
+/**
+ * Paths and counts resolved under one lock, only for the caller's exact row state:
+ * the pane's applied `expectedSequence` and its own hidden-files setting. A typed
+ * `changed` refusal means the rows moved since the pane applied them, so the old
+ * row numbers would name other files. Every read of a selection goes through here
+ * or `getSelectionEntries`.
+ */
 export const getSelectionSnapshot = unwrapIpc(() => commands.getSelectionSnapshot, throwListingLookupError)
 
 /**
@@ -277,9 +330,29 @@ export async function setListingNameFilter(
   return res.data
 }
 
-/** `force` is required: `true` for user/agent refresh (bypasses SMB cache), `false` for post-write top-up. */
+/**
+ * Re-reads a listing, emitting any diff.
+ *
+ * `force` is required rather than defaulted, because the two callers mean
+ * different things and the difference is expensive. Pass `true` only for an
+ * explicit "re-read this now" from the user (⌘R) or an agent (the MCP `refresh`
+ * tool): it bypasses the backend short-circuit that answers out of the cache on
+ * a volume whose watcher claims to see every writer, which is a lie on SMB.
+ * Pass `false` for a top-up after a write op, where the short-circuit is what
+ * keeps a 1k-entry MTP folder from costing ~17 s. Rationale lives with
+ * `refresh_listing` in `commands/file_system/listing.rs`.
+ */
 export const refreshListing = forwardIpc(() => commands.refreshListing)
 
+/**
+ * Gets statistics about a cached listing.
+ * Returns total file/dir counts and sizes. If selectedIndices is provided,
+ * also returns statistics for the selected items.
+ * @param listingId - The listing ID from listDirectoryStart.
+ * @param includeHidden - Whether to include hidden files in calculations.
+ * @param selectedIndices - Optional indices of selected files to calculate selection stats.
+ */
+/** Re-enriches cached listing entries with fresh drive index data (recursive_size). */
 export const refreshListingIndexSizes = unwrapVoidIpc(() => commands.refreshListingIndexSizes)
 
 export async function getListingStats(
@@ -292,17 +365,45 @@ export async function getListingStats(
   return res.data
 }
 
+/**
+ * Begins a native drag with explicit file paths, for every drag: a single row
+ * the frontend holds, a pane selection resolved through the revision-checked
+ * `getSelectionSnapshot`, and the search-results snapshot's paths. The source
+ * volume id decides the pasteboard layout for the whole session (file URLs for
+ * a local one, file promises for a virtual one; `native_drag/type_plan.rs`);
+ * `null` defaults to a local session.
+ */
 export const startDragPaths = unwrapVoidIpc(() => commands.startDragPaths)
 
+/**
+ * Marks a self-drag as active and stores the rich image path. The native swizzle will:
+ * - Hide the OS drag image over our window (swap to transparent in `draggingEntered:`)
+ * - Show the rich image outside the window (swap back in `draggingExited:`)
+ * @param richImagePath - Path to the rich canvas-rendered drag image.
+ */
 export const prepareSelfDragOverlay = forwardIpc(() => commands.prepareSelfDragOverlay)
 
+/**
+ * Clears self-drag state after drop or cancellation.
+ */
 export const clearSelfDragOverlay = forwardIpc(() => commands.clearSelfDragOverlay)
 
-/** No-op on Linux. */
+/**
+ * Pushes the frontend's resolved drop operation (`none` where nothing can be dropped) down to
+ * the native side so the OS-drawn feedback tracks reality. macOS: a self-drag's "+" copy badge
+ * (Copy → +, Move → no badge; wry's `draggingEntered:` would answer `Copy` unconditionally).
+ * Windows: Cmdr's drop target's cursor, for every drag. No-op on Linux.
+ */
 export const setSelfDragResolvedOperation = forwardIpc(() => commands.setSelfDragResolvedOp)
 
+/** The host's own name and path limits, each in its unit, for a path typed before any destination answers. */
 export const getPathLimits = forwardIpc(() => commands.getPathLimits)
 
+/**
+ * Which names the filesystem holding `dir` on `volumeId` takes, for a name field's keystroke
+ * check. Asked once per editor; the backend answers `posix` when it can't tell in time, and the
+ * create or rename itself checks again.
+ */
 export const getNameRules = forwardIpc(() => commands.getNameRules)
 
 /**
@@ -447,27 +548,52 @@ export async function extendFontMetrics(fontId: string, codePoints: number[], wi
   await invoke('extend_font_metrics', { fontId, codePoints, widths })
 }
 
+/**
+ * Checks if font metrics are available for a font ID.
+ * @param fontId - Font identifier to check
+ * @returns True if metrics are cached
+ */
 export const hasFontMetrics = forwardIpc(() => commands.hasFontMetrics)
 
 // ============================================================================
 // Streaming-listing event helpers
 // ============================================================================
 
+/** Emitted just before `read_dir` starts (the slow part for network folders). */
 export const onListingOpening = listenEvent(() => events.listingOpening)
 
+/**
+ * Emitted when a read goes several seconds without a new entry: the folder's volume
+ * stopped answering. The listing keeps waiting and retrying; any later event for the
+ * same id supersedes it.
+ */
 export const onListingStalled = listenEvent(() => events.listingStalled)
 
+/** Emitted every ~200 ms with the running loaded-entry count. */
 export const onListingProgress = listenEvent(() => events.listingProgress)
 
+/** Emitted when `read_dir` finishes, before sorting and caching. */
 export const onListingReadComplete = listenEvent(() => events.listingReadComplete)
 
+/** Emitted when the listing is sorted, cached, and ready to render. */
 export const onListingComplete = listenEvent(() => events.listingComplete)
 
+/**
+ * Emitted when an open listing now shows its directory under the volume's own
+ * spelling of the same path (after the kernel mount hands a share to a direct
+ * SMB connection). The pane adopts `path` and refetches its rows.
+ */
 export const onListingRespelled = listenEvent(() => events.listingRespelled)
 
+/** Emitted when the listing fails (carries an optional `FriendlyError`). */
 export const onListingError = listenEvent(() => events.listingError)
 
+/** Emitted when the listing is cancelled (ESC, navigation away). */
 export const onListingCancelled = listenEvent(() => events.listingCancelled)
 
-/** Passthrough: caller branches on `error.kind` (`BriefColumnsErrorKind`). */
+/**
+ * Measures per-column text widths for Brief view, given the current font metrics.
+ * Passthrough: on failure the caller branches on `error.kind`
+ * (`BriefColumnsErrorKind`), never on `error.message`, which is log text.
+ */
 export const getBriefColumnTextWidths = forwardIpc(() => commands.getBriefColumnTextWidths)

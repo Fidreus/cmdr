@@ -31,11 +31,17 @@ function throwClipboardFilesError(error: ClipboardFilesError): never {
   throw new ClipboardFilesFailure(error)
 }
 
-/** Resolve selection via `getSelectionSnapshot` first — never pass row numbers. */
+/**
+ * Writes the given paths to the system clipboard as a copy. Paths by value: a
+ * pane's selection is resolved through the revision-checked
+ * `getSelectionSnapshot` first, never sent as row numbers.
+ */
 export const copyPathsToClipboard = unwrapIpc(() => commands.copyPathsToClipboard, throwClipboardFilesError)
 
+/** Writes the given paths to the system clipboard and marks them as cut. */
 export const cutPathsToClipboard = unwrapIpc(() => commands.cutPathsToClipboard, throwClipboardFilesError)
 
+/** The files on the clipboard, and whether they were cut (in Cmdr, or in Explorer on Windows). */
 export const readClipboardFiles = unwrapIpc(() => commands.readClipboardFiles, throwClipboardFilesError)
 
 export const readClipboardText = unwrapIpc(() => commands.readClipboardText)

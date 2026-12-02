@@ -5,6 +5,7 @@ import { type UnlistenFn } from '@tauri-apps/api/event'
 import { commands, events, type ManagedPolicyView } from '#lib/ipc/bindings.js'
 import { forwardIpc } from './ipc-types'
 
+/** The policy now: per-setting locks plus the feature-level states. Reads the backend's cache. */
 export const getManagedPolicy = forwardIpc(() => commands.getManagedPolicy)
 
 /** The policy changed while Cmdr runs (a profile arrived, changed, or went away). */

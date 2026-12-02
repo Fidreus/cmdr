@@ -47,7 +47,19 @@ export function asOpenPathError(error: unknown): OpenPathError | null {
   return error instanceof OpenPathFailure ? error.failure : null
 }
 
-/** Routes through Rust `openPath` so `playwright-e2e` records opens instead of launching apps. */
+/**
+ * Opens a file with the system's default application, and resolves once the OS
+ * opener has answered.
+ *
+ * Routes through the backend `openPath` command (not the opener plugin) so the
+ * `playwright-e2e` build can record the open instead of launching an external
+ * app. Otherwise the E2E suite floods the desktop with orphan TextEdit/Preview
+ * windows it can't close. See `src-tauri/src/file_system/default_app.rs`.
+ * @param path - Path to the file to open.
+ * @param volumeId - The volume the row lives on, which refuses when its paths aren't ones
+ *   another app can open right now (a direct SMB share whose macOS mount is gone).
+ * @throws OpenPathFailure carrying the typed `OpenPathError`; `asOpenPathError` gets it back.
+ */
 export const openFile = unwrapVoidIpc(
   () => commands.openPath,
   (err) => {
@@ -226,6 +238,13 @@ export async function showFileContextMenu(
   })
 }
 
+/**
+ * The Google Drive web URLs for an item, or `null` when the path isn't one we can
+ * identify. Backs "Open in Google Drive", "Copy Google Drive link", and "Ask Gemini";
+ * a `null` simply means those actions have nothing to act on. One call resolves the
+ * Drive item once, and each caller picks the URL it needs — `geminiUrl` is absent for
+ * folders, which Gemini can't take as a subject.
+ */
 export const googleDriveLinks = unwrapIpc(() => commands.googleDriveLinks)
 
 /**
@@ -242,9 +261,16 @@ export async function copyShareLink(
   return res.status === 'ok' ? { ok: true } : { ok: false, error: res.error }
 }
 
-/** **iCloud Drive only** — routes through macOS ubiquity APIs, rejecting third-party providers. */
+/**
+ * Make a cloud-managed file available offline (download it). **iCloud Drive only** —
+ * it routes through the macOS ubiquity APIs, which reject third-party providers.
+ */
 export const cloudMakeAvailableOffline = unwrapVoidIpc(() => commands.cloudMakeAvailableOffline)
 
+/**
+ * Evict a cloud-managed file's local copy, leaving a placeholder. Counterpart to
+ * `cloudMakeAvailableOffline`.
+ */
 export const cloudRemoveDownload = unwrapVoidIpc(() => commands.cloudRemoveDownload)
 
 /**
@@ -317,10 +343,25 @@ export async function copyToClipboard(text: string): Promise<void> {
   await invoke('copy_to_clipboard', { text: withoutPicks(text) })
 }
 
+/**
+ * Open the native Quick Look panel on the given path (macOS only).
+ * Resolves to whether the panel opened: `false` on volumes without OS-visible paths (MTP etc.) and on non-macOS.
+ * @param path - Absolute path to the file under the cursor.
+ * @param volumeId - Volume id of the path. Backend uses this to gate non-local volumes.
+ */
 export const quickLookOpen = unwrapIpc(() => commands.quickLookOpen)
 
+/**
+ * Retarget an open Quick Look panel to a new path (macOS only). No-op when the panel isn't
+ * currently open. Used by the cursor-follow `$effect` in the file pane.
+ */
 export const quickLookSetPath = unwrapVoidIpc(() => commands.quickLookSetPath)
 
+/**
+ * Close the Quick Look panel (macOS only). No-op when not open.
+ * The backend also emits `quick-look-closed` when the panel is dismissed by ✕ or Esc;
+ * the frontend listens for that event in `quick-look-state.svelte.ts`.
+ */
 export const quickLookClose = unwrapVoidIpc(() => commands.quickLookClose)
 
 /** A Get Info ask that never reached Finder, still carrying the backend's typed reason. */
@@ -336,7 +377,12 @@ export function asGetInfoError(error: unknown): GetInfoError | null {
   return error instanceof GetInfoFailure ? error.failure : null
 }
 
-/** Opens Finder's Get Info window (macOS only). Throws {@link GetInfoFailure} on refusal. */
+/**
+ * Opens Finder's Get Info window for a file (macOS only, no-op on other platforms).
+ * Throws {@link GetInfoFailure} when the ask couldn't reach Finder, most notably
+ * when the user turned off Cmdr's control of Finder in System Settings.
+ * @param path - Absolute path to the file.
+ */
 export const getInfo = unwrapVoidIpc(
   () => commands.getInfo,
   (err) => {
@@ -357,7 +403,18 @@ export function asOpenInEditorError(error: unknown): OpenInEditorError | null {
   return error instanceof OpenInEditorFailure ? error.failure : null
 }
 
-/** Linux runs `xdg-open` and ignores the last two arguments. */
+/**
+ * Opens a file in the text editor `appChoice` names.
+ *
+ * Resolves to a REPORT, not a bare success: the chosen app may be gone (the system
+ * default opened the file instead), and `openedInName` names the app that got it.
+ * Throws {@link OpenInEditorFailure} only when the launch couldn't be attempted.
+ * Linux runs `xdg-open` and ignores the last two arguments.
+ *
+ * @param path - Absolute path to the file.
+ * @param appChoice - The stored `behavior.textEditorApp`: `system`, a bundle id, or an `.app` path.
+ * @param askAboutOtherEditors - Whether to also answer `otherEditorsInstalled`, for the one-time hint.
+ */
 export const openInEditor = unwrapIpc(
   () => commands.openInEditor,
   (err) => {
@@ -365,13 +422,35 @@ export const openInEditor = unwrapIpc(
   },
 )
 
+/**
+ * The text editors macOS lists on this Mac, the system default, and which one
+ * `appChoice` names (macOS only).
+ *
+ * `chosenId` is the choice in the form to store: pass a "Choose an app…" pick's path
+ * and store what comes back. It's `null` when that app is gone. Asked fresh on every
+ * render; nothing caches it.
+ * @param appChoice - The stored choice, or a freshly picked `.app` path.
+ */
 export const listTextEditors = forwardIpc(() => commands.listTextEditors)
 
+/**
+ * The terminal apps installed on this Mac, plus which one `appChoice` names.
+ *
+ * `appChoice` is the stored `behavior.openTerminalHereApp` value: the frontend
+ * owns the settings store, so it hands the choice down rather than having Rust
+ * read it back. `chosenId` comes back `null` when that app has been uninstalled.
+ *
+ * Cheap enough to ask on every render (one LaunchServices lookup per known app),
+ * so nothing caches it and there's no refresh button.
+ * @param appChoice - The stored choice: a bundle id, or an absolute `.app` path.
+ */
 export const listTerminalApps = forwardIpc(() => commands.listTerminalApps)
 
 /**
- * The name of the app `path` opens in by default, looked up by extension alone.
- * `null` when unclaimed, off macOS, or when it overran.
+ * The name of the app `path` opens in by default, looked up by extension alone, so
+ * it answers as fast for a file on a slow share as for a local one. `null` when no
+ * app claims it, on a platform with no lookup (macOS only), or when it overran.
+ * @param path - The file about to be opened.
  */
 export async function defaultAppName(path: string): Promise<string | null> {
   try {
@@ -394,6 +473,18 @@ export function asOpenTerminalError(error: unknown): OpenTerminalError | null {
   return error instanceof OpenTerminalFailure ? error.failure : null
 }
 
+/**
+ * Opens `path` in the terminal app `appChoice` names.
+ *
+ * Resolves to an OUTCOME, not a bare success: the chosen app may have been
+ * uninstalled (Terminal opened instead), and the volume may hand out no path a
+ * shell can reach (nothing opened). Throws {@link OpenTerminalFailure} only when
+ * the launch itself couldn't be attempted.
+ *
+ * @param path - The folder the pane resolved (the cursor's folder, or its own).
+ * @param volumeId - The volume that path came from; the path-less refusal keys on it.
+ * @param appChoice - The stored choice: a bundle id, or an absolute `.app` path.
+ */
 export const openTerminalHere = unwrapIpc(
   () => commands.openTerminalHere,
   (err) => {
@@ -401,4 +492,10 @@ export const openTerminalHere = unwrapIpc(
   },
 )
 
+/**
+ * What to call the app `appChoice` names, or `null` when Cmdr carries no name for
+ * it. A table lookup, which is all that's left once the app is uninstalled: the
+ * "that app is gone" toast needs the name at exactly the moment there's no bundle
+ * to read one from.
+ */
 export const terminalAppDisplayName = forwardIpc(() => commands.terminalAppDisplayName)

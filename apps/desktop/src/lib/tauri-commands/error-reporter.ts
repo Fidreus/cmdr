@@ -94,8 +94,13 @@ export async function sendErrorReport(userNote?: string, email?: string, id?: st
 
 /**
  * Send the log from the session a crash report describes, as its own error report.
- * Only called from the "crash report sent" toast's action (the consent).
- * Throws `ErrorReportSendFailure` on failure.
+ *
+ * Reached only from the "crash report sent" toast's action, which IS the consent: crash reports are
+ * on by default and carry no log, while `updates.errorReports` is opt-in, so nothing here may be
+ * called without a person pressing the button. The bundle is scoped around `crashTimestamp` rather
+ * than around now, because the lines worth reading are in the previous session.
+ *
+ * A send that doesn't land throws an `ErrorReportSendFailure` carrying the typed reason.
  */
 export const sendCrashLogReport = unwrapIpc(() => commands.sendCrashLogReport, throwErrorReportSendError)
 
@@ -154,6 +159,11 @@ export async function writeErrorReportPreviewFile(
   return res.data
 }
 
+/**
+ * Flow B: subscribes to `error-report-auto-sent`, emitted after a successful
+ * opt-in auto-send. The payload's `id` is the server-issued `ERR-XXXXX` report
+ * id; the FE shows a confirmation toast.
+ */
 export const onErrorReportAutoSent = listenEvent(() => events.errorReportAutoSent)
 
 /**
@@ -165,4 +175,5 @@ export function requestErrorReportInMainWindow(request: OpenErrorReport): Promis
   return events.openErrorReport.emit(request)
 }
 
+/** The main window's half of {@link requestErrorReportInMainWindow}. */
 export const onErrorReportRequested = listenEvent(() => events.openErrorReport)

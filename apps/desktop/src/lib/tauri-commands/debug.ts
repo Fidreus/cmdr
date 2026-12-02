@@ -4,4 +4,5 @@
 import { commands } from '#lib/ipc/bindings.js'
 import { forwardIpc } from './ipc-types'
 
+/** Logs a frontend benchmark event to stderr, joining Rust's benchmark timeline. */
 export const benchmarkLog = forwardIpc(() => commands.benchmarkLog)

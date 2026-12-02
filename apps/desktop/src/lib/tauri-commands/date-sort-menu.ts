@@ -5,8 +5,11 @@ import { listenEvent, throwIpcError } from './ipc-types'
 import { popContextMenu } from './in-page-menus'
 
 /**
- * Shows a file list header's native Sort by popup over `pane`. `anchor` is viewport CSS px
- * (`null` opens at the pointer). The pick arrives later as `onDateSortMenuPick`.
+ * Shows a file list header's native Sort by popup over `pane`: Date modified, Date created,
+ * and Date added, `requested` checked. `anchor` is where the chevron opens it (viewport CSS
+ * px); `null` opens it at the pointer, for a right-click. Native or in-page by the platform
+ * (`popContextMenu`). Resolves once the menu closes (`popup()` blocks in Rust until then); the
+ * pick arrives later as `onDateSortMenuPick`.
  */
 export async function showDateSortMenu(
   pane: 'left' | 'right',
@@ -19,4 +22,8 @@ export async function showDateSortMenu(
   })
 }
 
+/**
+ * A date picked from a header's Sort by popup, with the pane the menu opened over. Emitted
+ * by `on_menu_event` after `popup()` returns, since muda queues the `MenuEvent`.
+ */
 export const onDateSortMenuPick = listenEvent(() => events.dateSortMenuPick)

@@ -20,7 +20,12 @@ export function asAdbConnectError(error: unknown): AdbConnectOutcomeError | null
   return error instanceof AdbConnectFailure ? error.failure : null
 }
 
-/** `binaryPath` is `null` for "look for `adb` the usual way". */
+/**
+ * Applies both ADB settings without a restart: the device tracker comes back
+ * under `binaryPath`, or stops and takes its device rows with it.
+ *
+ * `binaryPath` is `null` for "look for `adb` the usual way".
+ */
 export const setAdbSettings = forwardIpc(() => commands.setAdbSettings)
 
 /**
@@ -37,8 +42,12 @@ export function newAdbAttemptId(): string {
 }
 
 /**
- * Connects a device and registers it as a volume (`attemptId` from `newAdbAttemptId`).
- * Throws {@link AdbConnectFailure} on refusal.
+ * Connects a device and registers it as a volume. Resolves to the volume id
+ * (`adb-…`); throws {@link AdbConnectFailure} with the typed reason otherwise.
+ *
+ * `attemptId` is the caller's own name for this dial, minted BEFORE the call so
+ * a cancel button is armed while the phone still shows its "Allow USB
+ * debugging?" prompt. {@link cancelAdbConnect} takes the same id.
  */
 export const connectAdbDevice = unwrapIpc(
   () => commands.connectAdbDevice,
@@ -47,11 +56,20 @@ export const connectAdbDevice = unwrapIpc(
   },
 )
 
+/**
+ * Calls off the dial running under `attemptId`, resolving to whether one was.
+ * A `false` is ordinary: a cancel racing a dial that just finished finds
+ * nothing filed.
+ */
 export const cancelAdbConnect = forwardIpc(() => commands.cancelAdbConnect)
 
+/** Where Cmdr found `adb` and whether the device list is live. Reads what is already known. */
 export const getAdbInstallStatus = forwardIpc(() => commands.getAdbInstallStatus)
 
 /**
+ * Looks for `adb` again and revives the device tracker if it turns up: what a
+ * "Re-check" button in Settings calls after someone installs platform-tools.
+ *
  * ❗ One call per click. This is the only path allowed to retry `adb
  * start-server`, so ❌ never poll it or call it on mount.
  */
