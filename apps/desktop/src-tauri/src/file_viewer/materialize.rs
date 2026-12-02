@@ -383,6 +383,7 @@ pub(crate) fn extract_if_routed_for_inspect(
 /// Look's size limit as `cap`, and `cancel` flipped by the next cursor move so a stale
 /// pull stops at its next chunk. `Ok(None)` for a path with a file of its own. The
 /// caller wraps the result in [`preview_temp`] so the copy goes when it's let go.
+#[cfg_attr(not(target_os = "macos"), allow(dead_code, reason = "only macOS has Quick Look"))]
 pub(crate) fn extract_routed_for_quick_look(
     requested: &Path,
     volume_id: &str,
@@ -393,6 +394,7 @@ pub(crate) fn extract_routed_for_quick_look(
 }
 
 /// [`extract_routed_for_quick_look`] with an explicit dir, for tests.
+#[cfg_attr(not(target_os = "macos"), allow(dead_code, reason = "only macOS has Quick Look"))]
 pub(crate) fn extract_routed_for_quick_look_with(
     requested: &Path,
     volume_id: &str,

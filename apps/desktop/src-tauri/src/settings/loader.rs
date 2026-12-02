@@ -117,6 +117,7 @@ pub struct Settings {
     /// The biggest archive entry Quick Look copies out to preview, in decimal MB
     /// (`apps/desktop/src-tauri/src/quick_look/platform/macos/size_limit.rs`).
     #[serde(alias = "advanced.quickLookSizeLimitMb", default)]
+    #[cfg_attr(not(target_os = "macos"), allow(dead_code, reason = "only macOS has Quick Look"))]
     pub quick_look_size_limit_mb: Option<u64>,
     #[serde(alias = "network.smbConcurrency", default)]
     pub smb_concurrency: Option<u16>,
