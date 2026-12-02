@@ -358,7 +358,7 @@ fn a_body_that_isnt_an_error_document_yields_none() {
 
 #[test]
 fn bucket_versioning_reads_enabled_suspended_and_never_turned_on() {
-    use crate::volume::BucketVersioning;
+    use super::BucketVersioning;
     let config = |inner: &str| {
         format!(
             r#"<?xml version="1.0" encoding="UTF-8"?><VersioningConfiguration {NS}>{inner}</VersioningConfiguration>"#

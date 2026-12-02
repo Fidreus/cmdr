@@ -280,8 +280,9 @@ saved entry onto, the refusal for a preset that can't make an endpoint, the cost
 `PriceTableError`, `Workload`, `Estimate`, `LineItem`, `S3Volume::cost_workload`, `S3Volume::copies_on_server_from`),
 and `volume::follow_account_move` (§ "Unfinished uploads": only the app knows two addresses are one server). Also
 public, though the check doesn't count them (it counts only items written in a publicly reachable FILE, and these live
-in the private `src/volume/versioning.rs`): `volume::BucketVersioning` and `S3Volume::bucket_versioning` (§ "Buckets
-that keep versions").
+in private files): `volume::BucketVersioning` and `S3Volume::bucket_versioning` (§ "Buckets that keep versions"). The
+enum is defined in `src/xml/parse.rs`, beside its parser, and re-exported from `volume`: defined in `volume`, it made
+`xml` and `volume` depend on each other (`module-cycles`). The method lives in `src/volume/versioning.rs`.
 
 **Decision**: the estimator lives here, not in the app. **Why**: how many requests a write sends (a verifying HEAD, the
 part plan, the no-overwrite HEAD) is this crate's knowledge, and counting it beside the write paths keeps the two from

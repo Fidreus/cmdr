@@ -18,18 +18,7 @@ use super::S3Volume;
 use super::paths::{Target, target_of};
 use crate::ops;
 use crate::transport::QUERY_BUDGET;
-use crate::xml::parse_bucket_versioning;
-
-/// A bucket's versioning state, as `GetBucketVersioning` names it.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum BucketVersioning {
-    /// Every delete or overwrite keeps the old bytes as a noncurrent version.
-    Enabled,
-    /// Versioning was on and is paused: versions made while it was on stay.
-    Suspended,
-    /// Never turned on: a delete frees the bytes.
-    Off,
-}
+use crate::xml::{BucketVersioning, parse_bucket_versioning};
 
 /// The per-bucket answers this volume has had. `None` is a server that
 /// refused or answered something unreadable: unknown, and not asked again.

@@ -51,8 +51,8 @@ mod versioning;
 mod volume_impl;
 mod writes;
 
+pub use crate::xml::BucketVersioning;
 pub use cmdr_fs::volume::http_session::UnattendedReconnect;
-pub use versioning::BucketVersioning;
 
 #[cfg(any(test, feature = "testing"))]
 pub mod testing;

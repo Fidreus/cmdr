@@ -13,7 +13,6 @@ use time::format_description::well_known::Rfc3339;
 
 use super::{Element, Malformed, parse_tree};
 use crate::error::{S3Error, S3ErrorCode};
-use crate::volume::BucketVersioning;
 
 /// Why a 2xx body didn't yield its result.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -270,6 +269,20 @@ pub(crate) fn parse_delete_result(body: &str) -> Result<DeleteOutcome, BodyError
         });
     }
     Ok(DeleteOutcome { deleted, failed })
+}
+
+/// A bucket's versioning state, as `GetBucketVersioning` names it. Defined here,
+/// beside the parser that produces it, and re-exported as
+/// `cmdr_s3::volume::BucketVersioning`: a `volume` home made `xml` and `volume`
+/// depend on each other (`module-cycles`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum BucketVersioning {
+    /// Every delete or overwrite keeps the old bytes as a noncurrent version.
+    Enabled,
+    /// Versioning was on and is paused: versions made while it was on stay.
+    Suspended,
+    /// Never turned on: a delete frees the bytes.
+    Off,
 }
 
 /// `GetBucketVersioning`'s `<VersioningConfiguration>`. No `<Status>` (or an
