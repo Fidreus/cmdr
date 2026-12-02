@@ -114,7 +114,8 @@
   --color-field-border: var(--color-control-border);
 
   /* === Text === */
-  --color-text-primary: #1a1a1a;
+  /* macOS `labelColor` (black at 85%) over white: the ink Finder draws its rows in. */
+  --color-text-primary: #262626;
   --color-text-secondary: #666666;
   --color-text-tertiary: #666666;
   /* Quiet, de-emphasized text: hidden-entry names (dotfiles, `UF_HIDDEN`, root
@@ -160,11 +161,15 @@
   --color-accent-subtle: color-mix(in oklch, var(--color-accent), transparent 85%);
   /* Text-selection fill inside text fields (the global `::selection` rule in
      `app-field.css`): an opaque accent shade at 3:1 on `--color-bg-primary` and
-     4.5:1 under `--color-text-primary`. First paint only: `accent-color.ts`
+     4.5:1 under `--color-text-on-selection`. First paint only: `accent-color.ts`
      writes the active accent's shade (`textSelectionFill`), and the contrast
      check gates both ratios for every accent. This is Cmdr gold's (dark
      override in the prefers-color-scheme block below). */
   --color-accent-selection: #b08505;
+  /* The ink of text selected in a field, over `--color-accent-selection`. A step stronger than
+     `--color-text-primary`: the fill needs 3:1 on the field AND 4.5:1 under this, and at the
+     primary's `labelColor` strength no dark-mode shade clears both. */
+  --color-text-on-selection: #1a1a1a;
   /* A text selection drawn while its field is unfocused: macOS's quiet inactive-selection gray,
      under `--color-text-primary` (dark override in the prefers-color-scheme block below). Used by
      the range editor's text box, whose selection matters with the box unfocused. */
@@ -508,6 +513,9 @@
   --font-scale: 1;
   --font-size-xs: 0.625rem; /* 10px */
   --font-size-sm: 0.75rem; /* 12px */
+  /* File pane rows (Full and Brief), Finder's list size. Mirrored by `PANE_FONT_SIZE_PX`
+     (`lib/font-metrics/pane-font-size.ts`), which every pane width measurer reads. */
+  --font-size-pane: 0.8125rem; /* 13px */
   --font-size-md: 0.875rem; /* 14px */
   --font-size-lg: 1rem; /* 16px */
   --font-size-xl: 1.25rem; /* 20px */
@@ -832,6 +840,7 @@
     /* Text-selection fill (see `:root`): Cmdr gold's dark shade. Light text on a dark field
        leaves a narrow window, so it sits right at 3:1 and 4.5:1. */
     --color-accent-selection: #836403;
+    --color-text-on-selection: #e8e8e8;
     /* Checkerboard pair for dark mode: lifted off `--color-bg-primary` so the stage
        reads as a distinct surface, tile ~1.7:1 against base. */
     --color-checkerboard-base: #262626;
@@ -885,7 +894,9 @@
     --shadow-dialog: 0 32px 64px rgba(0, 0, 0, 0.6), 0 12px 24px rgba(0, 0, 0, 0.45), 0 2px 6px rgba(0, 0, 0, 0.35);
 
     /* === Text === */
-    --color-text-primary: #e8e8e8;
+    /* macOS dark `labelColor` (white at 85%) over black. Over our `#1e1e1e` canvas the
+       native alpha composites to about `#dddddd`, so this sits a hair dimmer than Finder. */
+    --color-text-primary: #d9d9d9;
     --color-text-secondary: #c4c4c4;
     --color-text-tertiary: #aaaaaa;
     /* See the light-mode twin for why this is its own token. Dark is the
@@ -1146,6 +1157,9 @@ html.increase-contrast {
     --color-border: #808080;
     --color-border-subtle: #5c5c5c;
     --color-control-border: #a0a0a0;
+    /* Brighter than the default `#d9d9d9`, which this block's secondary text matches,
+       so names keep their step above sizes and dates. */
+    --color-text-primary: #e8e8e8;
     --color-text-secondary: #d9d9d9;
     --color-text-tertiary: #c8c8c8;
     /* The default `#aaaaaa` falls under AA on a striped 25% warm or green tint. */

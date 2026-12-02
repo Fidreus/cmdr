@@ -1317,7 +1317,7 @@
         overflow-y: auto;
         overflow-x: hidden;
         font-family: var(--font-system), sans-serif;
-        font-size: var(--font-size-sm);
+        font-size: var(--font-size-pane);
         line-height: var(--font-line-height-flat);
         flex: 1;
         outline: none;
@@ -1552,7 +1552,7 @@
 
     .col-git {
         font-family: var(--font-mono);
-        font-size: var(--font-size-sm);
+        font-size: var(--font-size-pane);
         text-align: center;
         color: var(--color-git-portal);
         white-space: nowrap;
@@ -1575,7 +1575,7 @@
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
-        font-size: var(--font-size-sm);
+        font-size: var(--font-size-pane);
         color: var(--color-text-secondary);
     }
 
@@ -1584,7 +1584,7 @@
         justify-content: flex-end;
         align-items: center;
         gap: var(--spacing-xxs);
-        font-size: var(--font-size-sm);
+        font-size: var(--font-size-pane);
         /* Equal-width digits so right-aligned sizes line up into columns even in
            our proportional system font. The measurer mirrors this by sizing the
            column to the widest digit (see `measure-column-widths.ts`). */
@@ -1638,7 +1638,7 @@
     .col-date {
         overflow: hidden;
         text-overflow: ellipsis;
-        font-size: var(--font-size-sm);
+        font-size: var(--font-size-pane);
         color: var(--color-text-secondary);
         white-space: nowrap;
         /* Equal-width digits so every row's date lines up into vertical columns

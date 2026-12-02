@@ -163,7 +163,7 @@ func withAccentOverride(v *VarTable, variant AccentVariant) *VarTable {
 			bucket["color-accent-text"] = mixSrgbHex(accentHex, "#000000", 0.65)
 		}
 		field, okField := resolveVar(out, mode, "color-bg-primary")
-		text, okText := resolveVar(out, mode, "color-text-primary")
+		text, okText := resolveVar(out, mode, "color-text-on-selection")
 		if okField && okText {
 			bucket["color-accent-selection"] = textSelectionFillHex(accentHex, field, text)
 		}

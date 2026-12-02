@@ -8,12 +8,10 @@ import { storeFontMetrics, extendFontMetrics, hasFontMetrics } from '#lib/tauri-
 import { parseFontId } from './measure'
 import { eagerCodePoints, isMeasurable } from './ranges'
 import { measureOffMainThread } from './worker-client'
+import { PANE_FONT_SIZE_PX } from './pane-font-size'
 import { getAppLogger } from '#lib/logging/logger.js'
 
 const log = getAppLogger('fontMetrics')
-
-/** Base font size that the file list (Brief mode) renders text at, at scale 1. */
-const BASE_FONT_SIZE_PX = 12
 
 /**
  * Whether this window measures font metrics at all.
@@ -78,11 +76,12 @@ function readEffectiveScale(): number {
  * side keeps multiple sizes in memory side-by-side (no eviction needed).
  *
  * ❗ The size keeps its fraction (to 0.01 px): the list renders at exactly
- * `12 px × scale`, so 14.4 px at 120%. Rounding to a whole pixel measured at
- * 14 px, every Brief column came out ~3% narrow, and long names got an ellipsis.
+ * `PANE_FONT_SIZE_PX × scale`, so 15.6 px at 120%. Rounding to a whole pixel
+ * (back when the list was 12 px: 14.4 measured as 14), every Brief column came out
+ * ~3% narrow, and long names got an ellipsis.
  */
 export function getCurrentFontId(): string {
-  const size = Math.max(1, Math.round(BASE_FONT_SIZE_PX * readEffectiveScale() * 100) / 100)
+  const size = Math.max(1, Math.round(PANE_FONT_SIZE_PX * readEffectiveScale() * 100) / 100)
   return `system-400-${String(size)}`
 }
 

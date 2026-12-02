@@ -131,7 +131,7 @@ function applyDerivedAccentTokens(): void {
   root.setProperty('--color-accent-selection', textSelectionFill(accent, fieldColors(dark)))
 }
 
-/** `--color-bg-primary` / `--color-text-primary` per scheme. Must mirror `app.css`. */
+/** `--color-bg-primary` / `--color-text-on-selection` per scheme. Must mirror `app.css`. */
 const FIELD_COLORS = {
   light: { field: '#ffffff', text: '#1a1a1a' },
   dark: { field: '#1e1e1e', text: '#e8e8e8' },
@@ -142,7 +142,7 @@ function fieldColors(dark: boolean): { field: string; text: string } {
   const fallback = dark ? FIELD_COLORS.dark : FIELD_COLORS.light
   const css = getComputedStyle(document.documentElement)
   const field = css.getPropertyValue('--color-bg-primary').trim()
-  const text = css.getPropertyValue('--color-text-primary').trim()
+  const text = css.getPropertyValue('--color-text-on-selection').trim()
   const isHex = (v: string) => /^#[0-9a-f]{6}$/i.test(v)
   return { field: isHex(field) ? field : fallback.field, text: isHex(text) ? text : fallback.text }
 }

@@ -15,6 +15,7 @@ import type { FileSizeFormat, FileSizeUnit } from '#lib/settings/types.js'
 import { joinSegments, type FormattedDate } from '#lib/settings/format-utils.js'
 import { createPretextMeasure } from '#lib/utils/shorten-middle.js'
 import { getEffectiveScale, onDebouncedScaleChange } from '#lib/text-size.svelte.js'
+import { PANE_FONT_SIZE_PX } from '#lib/font-metrics/pane-font-size.js'
 
 import type { DirStats } from './file-list-utils'
 import {
@@ -35,9 +36,6 @@ export interface ColumnWidths {
   date: number
 }
 
-/** Base font size of the file-list columns at scale 1, in CSS pixels. */
-const BASE_FONT_PX = 12
-
 /**
  * Builds the CSS `font` shorthand for `.col-date`, `.col-size`, `.col-ext`
  * scaled by the current effective text size. Pretext's README warns
@@ -45,7 +43,7 @@ const BASE_FONT_PX = 12
  * which resolves on macOS.
  */
 function buildFont(scale: number): string {
-  const px = Math.max(1, Math.round(BASE_FONT_PX * scale))
+  const px = Math.max(1, Math.round(PANE_FONT_SIZE_PX * scale))
   return `${String(px)}px -apple-system, BlinkMacSystemFont, sans-serif`
 }
 

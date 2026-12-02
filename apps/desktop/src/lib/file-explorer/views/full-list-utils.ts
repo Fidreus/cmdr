@@ -5,6 +5,7 @@
 
 import { getSetting } from '#lib/settings/settings-store.js'
 import { getEffectiveScale, onDebouncedScaleChange } from '#lib/text-size.svelte.js'
+import { PANE_FONT_SIZE_PX } from '#lib/font-metrics/pane-font-size.js'
 import type { FileEntry } from '../types'
 import { colorizeSize, formatNumber, formatSizeTriads } from '../selection/selection-info-utils'
 import { bytesLabel, type TieredSize } from '#lib/units/byte-size.js'
@@ -113,13 +114,6 @@ export function wordResticSnapshot(meta: ResticSnapshotMeta): string {
 // Date Column Width Measurement
 // ============================================================================
 
-/**
- * Base font size of the date column at scale 1, in CSS pixels. Mirrors
- * `--font-size-sm` and is multiplied by the current effective text scale
- * before being handed to canvas text measurement.
- */
-const DATE_COLUMN_BASE_FONT_PX = 12
-
 /** Extra padding for the date column width (accounts for rounding and breathing room) at scale 1 */
 const DATE_COLUMN_PADDING = 8
 
@@ -157,7 +151,8 @@ function getMeasureContext(): CanvasRenderingContext2D | null {
   const canvas = document.createElement('canvas')
   measureCanvas = canvas.getContext('2d')
   if (measureCanvas) {
-    const px = Math.max(1, Math.round(DATE_COLUMN_BASE_FONT_PX * scale))
+    // The date column renders at the pane size (`PANE_FONT_SIZE_PX`, mirroring `--font-size-pane`).
+    const px = Math.max(1, Math.round(PANE_FONT_SIZE_PX * scale))
     measureCanvas.font = `${String(px)}px -apple-system, BlinkMacSystemFont, system-ui, sans-serif`
     measureCanvasScale = scale
   }

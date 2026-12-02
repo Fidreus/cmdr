@@ -465,6 +465,13 @@ Virtual scroll fetches only visible ~50 items on demand. Backend-driven caching 
 **Decision**: Uniform row height per density setting (no variable height) **Why**: Variable height requires measuring
 every row, defeating performance gains. Uniform height allows pure math: `scrollTop / itemSize = startIndex`.
 
+**Decision**: Row text is 13 px (`--font-size-pane`, Finder's list size), its own token apart from the UI's 12 px
+`--font-size-sm`; the row heights stay density's (16 / 20 / 28 px) **Why**: at the flat line height a 13 px line box
+fits all three (compact's padded content box is 12 px, so the line spills 1 px into the bottom padding, unseen), and the
+cells' 0.2em descender padding keeps glyphs unclipped. `PANE_FONT_SIZE_PX` (`#lib/font-metrics/pane-font-size.ts`)
+mirrors the token for every width measurer (Brief's font ID, Full's Ext / Size / date columns); change the two together
+or columns measure at the wrong size.
+
 **Decision**: Prefetch buffer (~500 items) **Why**: Smooth scrolling requires data ready before user sees blank space.
 Buffer balances memory (small) vs. IPC latency (reduces fetches).
 

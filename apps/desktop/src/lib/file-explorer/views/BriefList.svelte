@@ -1355,7 +1355,7 @@
         overflow-x: auto;
         overflow-y: hidden;
         font-family: var(--font-system), sans-serif;
-        font-size: var(--font-size-sm);
+        font-size: var(--font-size-pane);
         line-height: var(--font-line-height-flat);
         flex: 1;
         outline: none;
