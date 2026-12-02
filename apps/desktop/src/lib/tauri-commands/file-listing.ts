@@ -261,7 +261,7 @@ export const listDirectoryEnd = forwardIpc(() => commands.listDirectoryEnd)
 
 /**
  * The panes' heartbeat: keeps the named listings safe from the backend's orphan
- * reaper and returns the ids it no longer holds. Driven by `file-explorer/pane/listing-liveness.ts`.
+ * reaper and returns the ids it no longer holds. Driven by `file-explorer/pane/listing/listing-liveness.ts`.
  * @param listingIds - Every listing a pane currently shows.
  */
 export const keepListingsAlive = forwardIpc(() => commands.keepListingsAlive)

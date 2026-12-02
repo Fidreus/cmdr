@@ -6,7 +6,7 @@
 import type { CommandSource } from '../types'
 import { cmdOrCtrl, sameOnAll } from '../platform-shortcuts'
 import { getBadgeStatus } from '#lib/feature-status.js'
-import { sameKindCommandLabel } from '#lib/file-explorer/pane/same-kind-target.svelte.js'
+import { sameKindCommandLabel } from '#lib/file-explorer/selection/same-kind-target.svelte.js'
 import { trashUndoCommandLabel } from '#lib/file-operations/delete/trash-undo.js'
 import { BLOCKED_BY_DIALOGS, IN_TEXT_INPUTS_ONLY } from '../while-dialog-open'
 

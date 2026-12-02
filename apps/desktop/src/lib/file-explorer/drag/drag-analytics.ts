@@ -39,7 +39,7 @@ export type DropOutcome =
   /**
    * Another app dropped file promises or image bytes (a browser image, a Mail
    * attachment): the Copy dialog opens once the backend has the files
-   * (`pane/promise-drop.ts`). Counted at the drop, like `transfer`.
+   * (`drag/promise-drop.ts`). Counted at the drop, like `transfer`.
    */
   | 'promise'
   /** Another app dropped nothing Cmdr can make a file from (text, a bare link). */

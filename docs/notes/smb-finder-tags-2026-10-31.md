@@ -10,8 +10,8 @@ this costs: `~/projects-git/vdavid/smb2/docs/notes/named-streams-and-xattrs.md`.
   0.39.0, macOS 27.0.1, 2026-10-31.
 - 2,000 one-byte files, every 20th tagged (`crates/cmdr-smb/examples/tag_sweep_bench.rs`, release build), in a scratch
   folder removed afterward.
-- The real sweep's shape: 500-path chunks, one after another (`pane/tag-sweep.ts`). "Mount" is what Cmdr did before: a
-  serial `getxattr` through the macOS mount.
+- The real sweep's shape: 500-path chunks, one after another (`pane/file-operations/tag-sweep.ts`). "Mount" is what Cmdr
+  did before: a serial `getxattr` through the macOS mount.
 
 ## Numbers
 

@@ -40,7 +40,7 @@ use crate::tools::resources::volumes::VolumeKind;
 
 /// The id a search-results pane gives its rows' volume. Its rows are real files on
 /// whatever drive holds them, so the card places the bare path instead (the
-/// frontend's `volumeKindOf`, `pane/volume-capabilities.ts`).
+/// frontend's `volumeKindOf`, `pane/volume/volume-capabilities.ts`).
 pub(crate) const SEARCH_RESULTS_VOLUME: &str = "search-results";
 
 /// How long a volume has to describe one item before the card says it stopped

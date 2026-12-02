@@ -6478,7 +6478,7 @@
     "routes/(main)/global-keydown.ts:88 text-input exemption compares \"⌘←\"/\"⌘→\"",
     "routes/(main)/global-keydown.ts:71-75 suppress list tests metaKey",
     "lib/query-ui/query-shortcuts.ts ⌘N/⌘H/⌘1-9 require metaKey (Super off mac)",
-    "lib/file-explorer/pane/pane-key-router.ts:153 and routes/viewer/viewer-keyboard.ts:91,99 test metaKey",
+    "lib/file-explorer/pane/input/pane-key-router.ts:153 and routes/viewer/viewer-keyboard.ts:91,99 test metaKey",
     "Row toggle on click uses metaKey (Super+click off mac)",
     "lib/multi-rename/option-keys.ts: Ctrl+Alt letters + physical fallback in text fields vs AltGr on Windows (unverified)"
   ],

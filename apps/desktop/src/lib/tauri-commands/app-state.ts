@@ -9,7 +9,7 @@ import {
   type SelectedRows,
   type ServicesSelection,
 } from '#lib/ipc/bindings.js'
-import type { SameKindTarget } from '#lib/file-explorer/pane/select-same-kind.js'
+import type { SameKindTarget } from '#lib/file-explorer/selection/select-same-kind.js'
 import type { TrashUndoTarget } from '#lib/file-operations/delete/trash-undo.js'
 import type { OperationGate } from '#lib/ui/dialog-registry.js'
 import { hasCapability } from '#lib/platform/index.js'
@@ -58,7 +58,7 @@ export async function updatePinTabMenu(isPinned: boolean): Promise<void> {
 /**
  * Makes the Select menu's "Select all of the same kind" item say what it would select right now.
  *
- * `target` is the focused pane's cursor row, from `#lib/file-explorer/pane/same-kind-target.svelte`
+ * `target` is the focused pane's cursor row, from `#lib/file-explorer/selection/same-kind-target.svelte`
  * (which is also the only caller: it debounces the pushes). `null` is a row with no kind, and
  * restores the neutral label. Rust renders the words from `menu_t`, so ❌ never pass a composed
  * string here.
@@ -244,7 +244,7 @@ export async function updateViewModeMenu(
 
 /**
  * Checks View > Sort by's column and order for the sort the focused pane ASKED for, or nothing for
- * `null` (a search pane in its ranked order). The only caller is `pane/sort-menu-sync.svelte.ts`.
+ * `null` (a search pane in its ranked order). The only caller is `pane/sorting/sort-menu-sync.svelte.ts`.
  */
 export const updateSortMenu = forwardIpc(() => commands.updateSortMenu)
 

@@ -336,7 +336,7 @@ export const mainWindowCommands: CommandSource[] = [
     descriptionKey: 'commands.paneClone.description',
   },
   {
-    // The keyboard way into pane chrome (`pane/pane-chrome.ts`) without giving up `Tab`,
+    // The keyboard way into pane chrome (`pane/chrome/pane-chrome.ts`) without giving up `Tab`,
     // which stays the pane switch. ⌃F5 mirrors macOS's "Move focus to the window toolbar".
     // Off macOS, ⌃F5 would be Ctrl+F5, which is ⌘F5's key there (sort by modified): Ctrl+Shift+F5.
     id: 'pane.focusControls',

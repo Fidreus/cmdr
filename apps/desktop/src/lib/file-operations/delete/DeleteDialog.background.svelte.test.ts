@@ -19,7 +19,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mount, tick, unmount } from 'svelte'
 import type { OperationSnapshot } from '#lib/ipc/bindings.js'
-import type { DeleteConfirmer } from '#lib/file-explorer/pane/dialog-props.js'
+import type { DeleteConfirmer } from '#lib/file-explorer/pane/dialogs/dialog-props.js'
 import { startScanPreview } from '#lib/tauri-commands/index.js'
 import DeleteDialog from './DeleteDialog.svelte'
 

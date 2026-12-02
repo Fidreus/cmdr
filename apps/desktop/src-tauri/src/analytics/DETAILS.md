@@ -216,7 +216,7 @@ against every emitter in the tree, in both directions (`scripts/check/checks/DET
 Backend events fire at success chokepoints; frontend events ride `track_event`.
 
 - `app_launched` (backend, `lib.rs` setup): no props.
-- `pane_navigated` (frontend, `file-explorer/pane/listing-loader.ts`, at the end of a successful load): `volume_kind`,
+- `pane_navigated` (frontend, `file-explorer/pane/listing/listing-loader.ts`, at the end of a successful load): `volume_kind`,
   the pane's `VolumeKind`; never the path. In practice it's `local` / `smb` / `mtp` / `archive`. The union has two more
   members, `network` (the SMB-browser virtual volume) and `search-results` (the snapshot virtual volume), and this
   event can NEVER carry either: `FilePane.svelte` skips `loader.loadDirectory` for both, so a virtual pane never
@@ -319,7 +319,7 @@ Backend events fire at success chokepoints; frontend events ride `track_event`.
   step 2: a non-trivial share of `matches_total` means models claim the whole folder from one page, and that plan
   shape should be refused. Never the folder or a name.
 - `tab_opened` / `tab_closed` / `tab_switched` / `tab_pin_toggled` / `tab_moved` (frontend,
-  `file-explorer/tabs/tab-analytics.ts`, called from `file-explorer/pane/tab-operations.ts`): `source` (`new` /
+  `file-explorer/tabs/tab-analytics.ts`, called from `file-explorer/tabs/tab-operations.ts`): `source` (`new` /
   `reopened`, or `single` / `others` on a close), `outcome` (`opened` / `atCap` / `nothingToReopen`; `closed` /
   `cancelled` / `lastTab`), `open_tabs`, a `pinned` bool on the close and the pin toggle, and `method` (`cycle` /
   `pick`) on the switch. A move (a tab drag, or the MCP `tab` tool) carries `scope` (`samePane` / `otherPane`),
@@ -341,7 +341,7 @@ Backend events fire at success chokepoints; frontend events ride `track_event`.
   webview keydown — is swallowed by the dispatch guard BEFORE the emit, so it can't double every number here.
 - `editor_opened` (frontend, same file, `file.edit`): no props. F4 hands the file to the OS's text editor (`open -t`),
   so nothing downstream can count it, and the file's name and extension are exactly what must never cross.
-- `drop_received` (frontend, `file-explorer/drag/drag-analytics.ts`, from `pane/drag-drop-controller.svelte.ts`
+- `drop_received` (frontend, `file-explorer/drag/drag-analytics.ts`, from `drag/drag-drop-controller.svelte.ts`
   `handleDrop`): `origin` (`self` / `external`), `outcome` (`transfer` / `noTarget` / `samePane` / `selfDescendant` / `promise`, another app's file promises whose Copy dialog opens once they land / `nothingUsable`, an external drop with nothing to make a file from),
   `op` (`move` / `copy`), `item_count` bucket. **This is what makes drag readable as an INPUT PATH**:
   `file_transfer_completed` can't say how an operation was started, because by the time it settles nothing remembers,

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import type { NavigateResult } from '#lib/file-explorer/pane/navigate.js'
+import type { NavigateResult } from '#lib/file-explorer/pane/navigate/navigate.js'
 
 // Hoisted mocks: vi.mock factories cannot reference top-level bindings, so we
 // declare the spy fns inside vi.hoisted() and reuse them from the mock factories

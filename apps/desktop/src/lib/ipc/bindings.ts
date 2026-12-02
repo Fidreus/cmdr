@@ -4887,7 +4887,7 @@ export const commands = {
   /**
    *  Checks View > Sort by's column and order for the sort the focused pane ASKED for, or nothing for
    *  `None` (a search pane in its ranked order). ❗ The requested sort, never a fallback's effective
-   *  column. The only writer is `pane/sort-menu-sync.svelte.ts`, which pushes on every change of
+   *  column. The only writer is `pane/sorting/sort-menu-sync.svelte.ts`, which pushes on every change of
    *  focus, tab, or sort, deduped. Not generic over the runtime, so specta types it.
    */
   updateSortMenu: (
@@ -20160,7 +20160,7 @@ export type S3UnattendedReconnect =
 
 /**
  *  What "Select all of the same kind" would select right now, as the focused pane's cursor row
- *  decides it (`pane/select-same-kind.ts`'s `SameKindTarget`, wire-identical).
+ *  decides it (`selection/select-same-kind.ts`'s `SameKindTarget`, wire-identical).
  *
  *  `None` rather than a fourth variant covers the row that implies no kind at all: the `..` row,
  *  an empty listing, a cursor entry still resolving. The item then falls back to its neutral
@@ -21741,7 +21741,7 @@ export type ServerNameSource =
  *  Emitted once the stores, the secret, and the favorites already name the new
  *  address, and BEFORE the old session is dropped, so a pane standing on the old
  *  id follows to the new one instead of being sent home. What the panes do with
- *  it: `apps/desktop/src/lib/file-explorer/pane/server-move-follow.ts`. Why it's
+ *  it: `apps/desktop/src/lib/file-explorer/pane/navigate/server-move-follow.ts`. Why it's
  *  not a `volume-root-changed`: that event keeps the id, and a move is exactly an
  *  id change. The move itself: `server_move.rs`.
  */
@@ -25655,7 +25655,7 @@ export type ViewerWordWrapToggled = null
  *  Only `backend_can_write` spells the subject out, because it's the one that
  *  has near-namesakes to be told apart from: the location's
  *  `mount_is_read_only` above it, and the frontend's own folded `canWrite`
- *  below it (`pane/volume-capabilities.ts`, the per-kind default laid under
+ *  below it (`pane/volume/volume-capabilities.ts`, the per-kind default laid under
  *  this answer). `can_export` has neither, so a qualifier would only add
  *  length.
  *

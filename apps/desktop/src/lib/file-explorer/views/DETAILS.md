@@ -219,7 +219,7 @@ device mode, 2026-11-04; same report at github.com/Leaflet/Leaflet/issues/6777),
 one. The pointer type comes from `pointerdown`, not the `click`, because older WebKit delivers `click` as a plain
 `MouseEvent`. A click-timing detector that also ran for the mouse would open the row twice per double-click (`dblclick`
 follows the second click). The same core (`createDoublePress`) drives the pane background's go-up gesture
-(`pane/pane-pointer.ts`). Pinned by `row-activation.views.test.ts`, `pane/pane-pointer.test.ts`, and
+(`pane/input/pane-pointer.ts`). Pinned by `row-activation.views.test.ts`, `pane/input/pane-pointer.test.ts`, and
 `apps/website/e2e/demo.spec.ts`.
 
 The double-tap detector keys its previous tap by both `listingId` and row index. A navigation can keep the component and
@@ -667,12 +667,12 @@ negative horizontal margin is what makes the LABEL, not the button box, land on 
 while "fixing" a 4px offset.
 
 **Gotcha**: Both scroll containers carry a `data-file-list-surface` attribute (`.brief-list` and `.full-list`) — don't
-drop it. **Why**: the pane's double-click-to-parent gesture (`pane/pane-background-dblclick.ts`, gated by
+drop it. **Why**: the pane's double-click-to-parent gesture (`pane/input/pane-background-dblclick.ts`, gated by
 `behavior.doubleClickPaneNavigatesToParent`) hit-tests on it to tell "empty list background" from a row or the Full-view
 sort header. It can't key off `[role="listbox"]`: in Full view the listbox spans only the rows, so the empty space below
 a short listing falls outside it and the gesture silently no-ops there (the original bug). The surface fills the pane in
 both views, so it covers that gap. Remove the attribute and double-click-to-parent quietly dies with no view-level test
-catching it (the contract is covered in `pane/pane-background-dblclick.test.ts`).
+catching it (the contract is covered in `pane/input/pane-background-dblclick.test.ts`).
 
 **Gotcha**: `$state()` cannot live in `.ts` files **Why**: `virtual-scroll.ts` is pure functions. Reactive state must be
 in `.svelte` or `.svelte.ts`. Math functions return plain objects consumed by `$derived` in components.
@@ -727,8 +727,8 @@ header in DOM order, so pane chrome's ←/→ walk the row left to right, and it
 `pane/DETAILS.md` § Pane chrome). Its Enter / Space open the menu in `keydown` with `preventDefault`, ❌ never a
 synthesized click, which would bubble to the pane and pull focus back to the list. `aria-expanded` holds while the show
 command is in flight (`popup()` blocks in Rust until the menu closes). Opening and picking go through
-`pane/sort-operations.ts` (`openDateSortMenu`, `pickSortColumn`): the menu checks the pane's REQUESTED column, and
-picking it does nothing. **Why native**: like every row, tab, and breadcrumb menu, a muda popup is OS-native,
+`pane/sorting/sort-operations.ts` (`openDateSortMenu`, `pickSortColumn`): the menu checks the pane's REQUESTED column,
+and picking it does nothing. **Why native**: like every row, tab, and breadcrumb menu, a muda popup is OS-native,
 VoiceOver-ready, and keyboard-anchored through `MenuAnchor`. **Why the chevron is Full's only**: Brief already shows a
 button per date, so it gets the right-click alone, which keeps the two views' header gestures alike.
 
@@ -742,11 +742,12 @@ VoiceOver hears from the date header, a fallback's reason included, is `Sortable
 (`../selection/DETAILS.md` § "`SortableHeader.svelte`"); the chevron is a "menu button" by its `aria-haspopup`.
 
 **Decision**: Brief's header has a button per sort column (Name, Ext, Size, Modified, Created, Added), and in a date
-fallback the REQUESTED date's button carries the `fallbackNote` glyph (`pane/sort-fallback.ts::sortFallbackNote`, the
-same sentence Full's date header uses). Brief rows show no date, and their accessible name stays the bare name: the date
-reaches sight and VoiceOver through `SelectionInfo`'s visible date line, which reads `displayedDateColumn` of the same
-`effectiveSortBy` the list gets (`listing-presentation.svelte.ts`). Six `flex: 1` buttons ellipsize their `.label` in a
-narrow pane; the glyph is `flex-shrink: 0` so it never does. Pinned in `BriefList.date-headers.test.ts`.
+fallback the REQUESTED date's button carries the `fallbackNote` glyph
+(`pane/sorting/sort-fallback.ts::sortFallbackNote`, the same sentence Full's date header uses). Brief rows show no date,
+and their accessible name stays the bare name: the date reaches sight and VoiceOver through `SelectionInfo`'s visible
+date line, which reads `displayedDateColumn` of the same `effectiveSortBy` the list gets
+(`listing-presentation.svelte.ts`). Six `flex: 1` buttons ellipsize their `.label` in a narrow pane; the glyph is
+`flex-shrink: 0` so it never does. Pinned in `BriefList.date-headers.test.ts`.
 
 **Gotcha**: Width transitions would "slide" on dir switches, because the header (FullList) and columns (BriefList)
 persist across navs **Why**: When `shouldResetCache` fires, both lists set a `skipTransition` flag and clear it after
@@ -841,8 +842,8 @@ facts on `FileEntry.resticMeta` (`ResticSnapshotMeta`), on the dated rows and `l
 ## The trailing action row
 
 A pane's kind may end its list in one action row, the `..` row's mirror image: the Servers list's "Add server…"
-(`../pane/list-kind-words.ts::trailingRowFor`). Both views take it as the generic `trailingRow` prop (label, command id,
-MCP name; `trailing-row.ts`) and draw it as `TrailingActionRow.svelte`; ❌ no view knows which kind asked.
+(`../pane/servers/list-kind-words.ts::trailingRowFor`). Both views take it as the generic `trailingRow` prop (label,
+command id, MCP name; `trailing-row.ts`) and draw it as `TrailingActionRow.svelte`; ❌ no view knows which kind asked.
 
 - **Decision**: it lives in the views, ❌ never as a listing entry. **Why**: an entry would be sorted, filtered, and
   type-to-jump-matched by the engine's one comparator and filter point, so pinning it last would need a special case
@@ -857,7 +858,7 @@ MCP name; `trailing-row.ts`) and draw it as `TrailingActionRow.svelte`; ❌ no v
   ⌘-click selects nothing), and `row-activation.ts`'s activate calls `onActivateTrailingRow` for it, ❌ never
   `onNavigate`. It carries no `data-drop-target-path` and starts no drag. `renderedCursorRow` names it as the active
   descendant (key `''`: no entry's path is empty).
-- **The pane's side** is `../pane/trailing-row-pane.ts`: the cursor's row count, selection's end
+- **The pane's side** is `../pane/servers/trailing-row-pane.ts`: the cursor's row count, selection's end
   (`selection-state.svelte.ts`'s `getSelectableEnd`, so Space, Insert, ⇧-ranges, ⌘A, invert, and the Selection dialog
   never take it), Enter and MCP `open_under_cursor` running its command through the pane's `onCommand`, `move_cursor` by
   its MCP name, and the cursor across a re-sort (`clampCursorAcrossRebuild`: a cursor on it stays on it, a vanished row
@@ -867,5 +868,6 @@ MCP name; `trailing-row.ts`) and draw it as `TrailingActionRow.svelte`; ❌ no v
   `kind=action command=…`, and `PaneFileEntry::is_action` keeps every MCP file tool off it, by cursor and by name.
 - **Brief's widths** come from the entries only, so in a column of its own it takes the provisional width, and in the
   last entries' column its words may clip to that column's width.
-- Pinned by `trailing-row.views.test.ts`, `TrailingActionRow.a11y.test.ts`, `../pane/trailing-row-pane.test.ts`,
-  `../pane/selection-state.trailing-row.test.ts`, and `../pane/file-pane-trailing-row.svelte.test.ts` (a stub kind).
+- Pinned by `trailing-row.views.test.ts`, `TrailingActionRow.a11y.test.ts`, `../pane/servers/trailing-row-pane.test.ts`,
+  `../selection/selection-state.trailing-row.test.ts`, and `../pane/file-pane-trailing-row.svelte.test.ts` (a stub
+  kind).

@@ -188,7 +188,7 @@ background indexing, not user/FS activity, so touching there could keep a truly-
 **The pane heartbeat is what proves a listing live**, not access. A pane left on a quiet folder overnight makes no reads
 and gets no FS events, so access alone let the reaper take an on-screen `~/Downloads` listing after six idle hours: the
 pane kept stale rows, its watcher was gone (new downloads never appeared), and every F3–F6 failed on the missing
-listing. Every 30 min the frontend's `file-explorer/pane/listing-liveness.ts` names each LANDED listing through
+listing. Every 30 min the frontend's `file-explorer/pane/listing/listing-liveness.ts` names each LANDED listing through
 `keep_listings_alive`, which touches the ones cached and returns the ones it no longer holds. A leaked listing stops
 being named and is reaped as before.
 

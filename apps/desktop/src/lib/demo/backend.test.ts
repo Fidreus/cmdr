@@ -80,7 +80,7 @@ vi.mock('./menu-engine.js', () => ({
 import { createDemoBackend, type DemoWebview, type EventTarget } from './backend.js'
 import type { AppTheme } from './color-scheme.js'
 import { DEMO_HOME, DEMO_VOLUME_ID } from './demo-tree.js'
-import { OPENING_TOAST_ID } from '#lib/file-explorer/pane/opening-toast.js'
+import { OPENING_TOAST_ID } from '#lib/file-explorer/pane/opening/opening-toast.js'
 import { tString } from '#lib/intl/messages.svelte.js'
 import { clearAllToasts, getToasts } from '#lib/ui/toast/index.js'
 

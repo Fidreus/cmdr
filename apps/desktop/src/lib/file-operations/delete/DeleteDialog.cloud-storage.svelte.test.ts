@@ -16,7 +16,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { mount, tick } from 'svelte'
 import DeleteDialog from './DeleteDialog.svelte'
 import type { ScanPreviewCompleteEvent, ScanPreviewProgressEvent } from '#lib/ipc/bindings.js'
-import type { DeleteConfirmer } from '#lib/file-explorer/pane/dialog-props.js'
+import type { DeleteConfirmer } from '#lib/file-explorer/pane/dialogs/dialog-props.js'
 
 /** Scan-event listeners the mounted dialog registered, so a test can drive the walk. */
 const listeners = {

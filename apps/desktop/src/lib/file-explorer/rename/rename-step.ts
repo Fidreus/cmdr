@@ -2,7 +2,7 @@
  * The keypress and the index math behind a chained rename: ArrowDown saves the
  * name being edited and reopens the editor on the row below, ArrowUp on the row
  * above. Both sides are pure, so the flow that performs the step
- * (`pane/rename-flow.svelte.ts`) is the only place with moving parts.
+ * (`rename/rename-flow.svelte.ts`) is the only place with moving parts.
  */
 
 import { eventMatchesCommand } from '#lib/shortcuts/index.js'

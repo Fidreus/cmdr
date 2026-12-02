@@ -9,7 +9,7 @@
  * prompt, runs while a pane shows the Servers list (`holdDiscoveryForServersView`) or an
  * upgrade needs it.
  *
- * Callers: a pane showing the Servers list (`../pane/servers-list-pane.svelte.ts`) and the
+ * Callers: a pane showing the Servers list (`../pane/servers/servers-list-pane.svelte.ts`) and the
  * OS-mount → direct-smb2 upgrade click in `VolumeBreadcrumb`.
  *
  * No-op when `network.enabled === false`. The caller doesn't need to gate; this is the

@@ -14,7 +14,7 @@ import {
   type PaneMoveBy,
 } from './active-pane-focus'
 import { moveCursorToTarget } from './move-cursor'
-import { createSwapPanes } from './swap-panes'
+import { createSwapPanes } from './layout/swap-panes'
 import { paneHandlers } from '../../../routes/(main)/command-handlers/pane-handlers'
 import type { FilePaneAPI } from './types'
 

@@ -118,13 +118,13 @@ Edges that behave as they did before the setting existed, on purpose:
   failure suites stay about their own subject.
 - `text-editor-setting.test.ts`: the choice and flag readers, and the deep link.
 - `text-editor-toasts.a11y.test.ts` runs axe over the toast body with and without Dismiss.
-- `apps/desktop/src/lib/file-explorer/pane/editor-open.test.ts` pins the guard and the press outcome, with this module
-  mocked.
+- `apps/desktop/src/lib/file-explorer/pane/opening/editor-open.test.ts` pins the guard and the press outcome, with this
+  module mocked.
 - `apps/desktop/src/routes/(main)/command-dispatch.characterization.test.ts` and
-  `apps/desktop/src/lib/file-explorer/pane/search-pane-keys.test.ts` assert `openInEditor(path, 'system', false)` right
-  after the key, synchronously, which is why `openFileInEditor` reads its settings before its first `await`. The first
-  mocks every setting as `100`, which reads as a spent hint; the second mocks the hint spent. Both `openInEditor` mocks
-  resolve an `opened` report, because this module reads it.
+  `apps/desktop/src/lib/file-explorer/pane/input/search-pane-keys.test.ts` assert `openInEditor(path, 'system', false)`
+  right after the key, synchronously, which is why `openFileInEditor` reads its settings before its first `await`. The
+  first mocks every setting as `100`, which reads as a spent hint; the second mocks the hint spent. Both `openInEditor`
+  mocks resolve an `opened` report, because this module reads it.
 - No Playwright spec of its own: the `playwright-e2e` build records only the file path into `open_mock`, so which app
   would have launched is a Rust unit test (`text_editor/`). The "New file round-trip" test in
   `apps/desktop/test/e2e-playwright/file-operations.spec.ts` spends `behavior.textEditorHintSeen` before its ⇧F4:

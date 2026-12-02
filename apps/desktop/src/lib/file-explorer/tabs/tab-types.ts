@@ -28,7 +28,7 @@ export interface TabState extends Location {
   /**
    * The row (by its path) the tab's next listing of `path` puts its cursor on, once: a
    * restored share-list tab's server row on the Servers list, or the row `..` out of a
-   * server's top folder came from. Never persisted. `pane/restored-landing.svelte.ts`.
+   * server's top folder came from. Never persisted. `pane/navigate/restored-landing.svelte.ts`.
    */
   landOn?: { path: string; selectPath: string }
 }

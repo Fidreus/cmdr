@@ -3,7 +3,7 @@
  *
  * The per-kind capability table is the single source of truth, keyed by
  * `VolumeKind` in
- * [`lib/file-explorer/pane/volume-capabilities.ts`](../file-explorer/pane/volume-capabilities.ts).
+ * [`lib/file-explorer/pane/volume/volume-capabilities.ts`](../file-explorer/pane/volume/volume-capabilities.ts).
  * Consumers that need the `search-results` row read it directly via
  * `capabilitiesForKind('search-results')` / `capabilitiesFor(volumeId)`; there's
  * no Search-specific capabilities shim anymore.

@@ -47,8 +47,8 @@ primary; `⌘F3` is the parity alt. Users who hit the collision can either disab
 ### Same-key-press toggles order
 
 Pressing the active sort column's shortcut a second time flips ascending ↔ descending. This already works for column
-header clicks (via `getNewSortOrder` in `pane/sorting-handlers.ts`); the same code path runs for shortcut-driven sorts,
-so no extra logic was needed.
+header clicks (via `getNewSortOrder` in `pane/sorting/sorting-handlers.ts`); the same code path runs for shortcut-driven
+sorts, so no extra logic was needed.
 
 ### Menu reorder
 

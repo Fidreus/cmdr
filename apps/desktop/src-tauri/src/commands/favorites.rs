@@ -248,7 +248,7 @@ fn favorite_volume_from(
 /// than being waved through. An archive and a `.git` portal are views inside a drive, with no
 /// folder of their own a favorite could reopen.
 ///
-/// ❗ The frontend's `kindCanBeFavorited` (`src/lib/file-explorer/pane/volume-capabilities.ts`)
+/// ❗ The frontend's `kindCanBeFavorited` (`src/lib/file-explorer/pane/volume/volume-capabilities.ts`)
 /// gives the same answer set from a different reading (the pane's kind), so a change to one is a
 /// prompt to check the other.
 fn backend_holds_favorites(kind: BackendKind) -> bool {

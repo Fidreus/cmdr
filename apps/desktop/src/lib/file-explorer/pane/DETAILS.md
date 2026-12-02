@@ -8,14 +8,43 @@ lifecycle, drag handling, volume tinting, and navigation primitives.
 
 `DualPaneExplorer.svelte` is the root: it owns both panes, the unified key/command dispatch, the dialog manager, and the
 MCP-exposed surface. `FilePane.svelte` is one pane: it owns its listing, cursor, selection, view mode, type-to-jump
-buffer, rename flow, breadcrumb, and the alt-view rendering ({#if/elseif} between `RemoteConnectView`,
-`SearchResultsView`, `ListingStalledView`, `ErrorPane`, `VolumeUnreachableBanner`, and the regular list).
+buffer, rename flow, and the alt-view rendering ({#if/elseif} between `RemoteConnectView`, `SearchResultsView`,
+`ListingStalledView`, `ErrorPane`, `VolumeUnreachableBanner`, and the regular list).
 
 ## File map
 
-Where a symbol lives and who calls it: `codegraph_search` / `codegraph_explore`. The area's shape: `CLAUDE.md` § Module
-map. What the mechanisms DO is in § Conventions and § Gotchas below: the focus contract, type-to-jump, the snapshot
-pane, volume capabilities, `PaneAccess` and the command-body factories, the explorer store, `FunctionKeyBar`, self-drag
+Where a symbol lives and who calls it: `codegraph_search` / `codegraph_explore`. The folders, one feature each, named
+after the UI or the backend they talk to:
+
+- `pane/` itself: the two components, `PaneBoundary`, the explorer store, `PaneAccess` and the accessors,
+  initialization, nav-state persistence, the pane command bodies, the announcers, and the FilePane-level suites
+  (`file-pane-*.test.ts`).
+- `listing/`: the listing loader, the diff sync, row state, liveness, the "what I'm showing is gone" recoveries, the row
+  badges (mirrors `crates/cmdr-listing/`).
+- `navigate/`: the `navigate()` transaction, its commit / refusal / return-point halves, history cursor sync, and the
+  edge flows that follow a moved root, place, or server.
+- `alt-views/`: the views that stand in for a listing (`ErrorPane`, `ListingStalledView`, `RemoteConnectView`,
+  `VolumeUnreachableBanner`). `SearchResultsView` lives in `search-results/` with the snapshot pane's other parts.
+- `connect/`: the dialers behind a remote wait (saved place, phone, SMB reconnect, share mount, live retry) and the one
+  typed state `RemoteConnectView` renders.
+- `chrome/`: the location bar (`LocationBar.svelte` + `breadcrumb-bar.ts`), pane chrome keys, the status footer's rules
+  and its disk-usage edge, the function key bar.
+- `dialogs/`: `DialogManager` and the dialog state machine (`dialog-state*.ts`), the unlock prompt.
+- `file-operations/`: the copy / move / delete / paste / duplicate / trash entry points and the operation-start gate
+  (mirrors `crates/cmdr-operations/`).
+- `input/`: key dispatch and the per-pane key router, the pane's mouse handling.
+- `layout/`: the divider, the pane split, first-run layout, swap.
+- `mcp/`: the pane and tab mirrors behind `cmdr://state`.
+- `opening/`: what opening a row does (activation, the archive Enter policy, default app, editor, Get Info).
+- `search-results/`, `servers/` (the Servers list and a share list), `sorting/`, `type-to-jump/` (with the quick
+  filter), `volume/` (capabilities, archive paths, disk space, tint).
+- Pane-side controllers of a feature with its own sibling folder live in that folder, so its `CLAUDE.md` autoloads with
+  them: the rename flow in `../rename/`, the drag-drop and promise-drop controllers in `../drag/`, the selection state
+  and its readers in `../selection/`, `tab-operations` in `../tabs/`, the repo sync in the git folder, and the Quick
+  Look follow in `../quick-look/`.
+
+What the mechanisms DO is in § Conventions and § Gotchas below: the focus contract, type-to-jump, the snapshot pane,
+volume capabilities, `PaneAccess` and the command-body factories, the explorer store, `FunctionKeyBar`, self-drag
 identity, dialog lifecycle, live disk space, the `navigate()` transaction and `Location`, the listing loader's token
 model, nav-state persistence, the five edge flows, and the `..` parent offset. Only the layout facts that none of those
 carry live here:
@@ -172,9 +201,8 @@ suite:
   (`../rename/DETAILS.md` § Chaining).
 - `rename-flow.svelte.ts`: the whole inline-rename flow (activation, save, the arrow-key chain). Its two siblings take
   what came out whole: `rename-dialog-answers.svelte.ts` (the extension and conflict dialogs' state and answers) and
-  `rename-tool-commit.ts` (the MCP `dialog_confirm`). They live here because they hang off the pane, but everything they
-  do is documented next to the rest of rename in `../rename/DETAILS.md`, whose `CLAUDE.md` you won't get autoloaded
-  while editing this directory.
+  `rename-tool-commit.ts` (the MCP `dialog_confirm`). All three live in `../rename/`, documented in
+  `../rename/DETAILS.md`.
 - `rename-in-place.ts`: a single-item Move confirmed inside its own folder goes to the SOURCE pane's
   `startRename({ commitTarget })` instead of a transfer. Why: `../../file-operations/transfer/DETAILS.md` § "Single-item
   destinations".
@@ -263,13 +291,8 @@ simultaneous error panes don't both toggle. Its `Main window/Error screen` scope
 ### Tests
 
 Colocated with the code they pin (a directory listing shows them; every alt-view component carries an `*.a11y.test.ts`
-axe sweep). Five splits the layout doesn't explain for itself:
+axe sweep). Four splits the layout doesn't explain for itself:
 
-- **The drag-drop controller suite is split in two on purpose**: `drag-drop-controller.svelte.test.ts` (handler
-  contracts, including the self-drag-identity scenarios) and `drag-drop-controller.listeners.svelte.test.ts` (Tauri
-  listener registration + the enter→over→drop cycle), sharing volume constants and builders from
-  `drag-drop-controller.test-fixtures.ts`. The `vi.mock` blocks stay DUPLICATED per file: vitest hoists them per module,
-  so they can't move into the shared fixtures.
 - **The `navigate()` headless seam suite is split by WHAT it's pinning**, sharing the fake per-pane harness from
   `navigate.test-fixtures.ts`: `navigate.commit.test.ts` (WHEN a commit lands — the P4 optimistic-vs-not ordering, the
   background-correction token/generation bookkeeping, `commitPathFromListing`'s stale-listing drop policy, and the
@@ -282,17 +305,13 @@ axe sweep). Five splits the layout doesn't explain for itself:
   unguarded async-tail lock), `listing-loader.outcomes.test.ts` (a listing error, an MTP failure, a cancel, and the
   pending-load promise), `listing-loader.navigation.test.ts` (the walk-up fallback, a cancelled load, the parent step),
   and `listing-loader.teardown.test.ts` (swap adoption, cleanup, abandoned listings). The `vi.mock` blocks stay
-  DUPLICATED per file, as in the drag-drop split.
+  DUPLICATED per file: vitest hoists them per module, so they can't move into the shared fixtures.
 - **`volume-tint.svelte.fallback.test.ts` sits beside `volume-tint.svelte.test.ts`** because the two force opposite
   `hasColorMix` branches: the main file pins it `true` to assert the `color-mix(...)` string, the fallback file forces
   the JS sRGB-mix branch and asserts hex (stubbing `getComputedStyle`, since jsdom doesn't resolve CSS custom
   properties).
-- **`integration-test-utils.ts`, `drag-drop-controller.test-fixtures.ts`, `navigate.test-fixtures.ts`, and
-  `listing-loader.test-fixtures.ts` are scaffolding, not suites** — they carry no tests of their own.
-
-The drag-drop controller owns native drag auto-scroll lifecycle because it sees every terminal drag path (`drop`,
-`leave`, `cleanup`). `FilePane.autoScrollDuringDrag` forwards one animation-frame scroll request to the active list; the
-list owns whether that means vertical Full-mode scroll or horizontal Brief-mode scroll.
+- **`integration-test-utils.ts`, `navigate.test-fixtures.ts`, and `listing-loader.test-fixtures.ts` are scaffolding, not
+  suites** — they carry no tests of their own.
 
 ## Conventions
 
@@ -648,10 +667,11 @@ volume-id string. The record has two halves, and which half answers is the whole
   the listing's volume) and announced through `open-with-copy-bridge.ts`.
 - **❗ Nothing switches exhaustively over `VolumeKind`.** Every consumer is a positive-list comparison, so a new member
   compiles clean everywhere and silently falls out of each list. The five to walk when you add one:
-  `pane/clipboard-operations.ts` (the system-clipboard refusal — a missed kind puts an unusable scheme path on the OS
-  clipboard), `volume-tint.svelte.ts::tintForKind` (falls through to `'none'`), `search/search-target-volume.ts` (a
-  missed remote kind gets the LOCAL coverage voice), `open-terminal/terminal-target.ts::canOpenTerminalIn`, and
-  `rowIsOsVisible` (a missed kind offers `Share` on a row with no file behind it).
+  `pane/file-operations/clipboard-operations.ts` (the system-clipboard refusal — a missed kind puts an unusable scheme
+  path on the OS clipboard), `volume-tint.svelte.ts::tintForKind` (falls through to `'none'`),
+  `search/search-target-volume.ts` (a missed remote kind gets the LOCAL coverage voice),
+  `open-terminal/terminal-target.ts::canOpenTerminalIn`, and `rowIsOsVisible` (a missed kind offers `Share` on a row
+  with no file behind it).
 - **To add virtual volume #3:** add a `VolumeKind` member, a table row, and a `volumeKindOf` branch, then walk those
   five.
 - **To add a real backend:** override `is_writable` and answer `BackendKind::can_be_indexed` in Rust, then give its
@@ -1936,19 +1956,22 @@ survive the rebuild on the Rust side, so they aren't in that list.
   `prefers-color-scheme` flips or the `<html>` class list changes (Increase contrast); without it, dark-mode swaps
   wouldn't repaint the tint. The branch is picked once at module load via `hasColorMix` from
   `#lib/utils/webkit-compat.ts`.
-- **`DualPaneExplorer.svelte` (~1450 lines) and `FilePane.svelte` (~2815) are flagged by `file-length`.** Don't add to
-  them without extracting first. New cross-cutting state goes into a `*.svelte.ts` factory; new pure logic goes into a
-  `*.ts` helper with a colocated test. `DualPaneExplorer` has been drained to mostly its `ExplorerAPI` delegate facade +
-  factory wiring + markup: its command bodies and coordinator handlers live in the factories above (`sort-operations`,
-  `edge-flow-handlers`, `pane-mirror`, `key-dispatch`, `mcp-tab-action`, `swap-panes`, `volume-selection`, …). The
-  `dialog-state` / `rename-flow` / `type-to-jump-state` extractions are the pattern to follow.
+- **`DualPaneExplorer.svelte` and `FilePane.svelte` are on the `file-length` allowlist.** Extract before adding. Three
+  ways out, each for its own kind of code: cross-cutting state goes into a `*.svelte.ts` factory, pure logic into a
+  `*.ts` helper with a colocated test, and a visual part into a child component. `DualPaneExplorer` is mostly its
+  `ExplorerAPI` delegate facade + factory wiring + markup: its command bodies and coordinator handlers live in the
+  factories (`sort-operations`, `edge-flow-handlers`, `pane-mirror`, `key-dispatch`, `mcp-tab-action`, `swap-panes`,
+  `volume-selection`, …).
 
-  **Why not child components.** The seam that works here is **state-ownership vs command-logic**, not feature-carved
-  child components. A `<DialogCoordinator>` child-component split was rejected as "a boundary without a real
-  responsibility seam": dialogs read and write pane state heavily, and a child-component boundary severs that. Every
-  closure/factory/module extraction instead landed and stuck (`dialog-state`, `tab-operations`, `initialization`,
-  `index-events`, `listing-diff-sync`, `pane-mcp-sync`, and the explorer store). So when a "clean up the 3000-line
-  component" pass tempts you, reach for a store/factory/helper, never a child component to shrink the line count.
+  **When a child component is the right cut.** It owns a real DOM subtree and its styles, derives what it shows from
+  props, and writes no pane state: every action leaves through a callback, and the pane reaches it through a typed API
+  (`LocationBarAPI`). `chrome/LocationBar.svelte` and `chrome/DiskUsageBar.svelte` are that shape. A boundary that would
+  only forward state it can't own is the wrong cut: a `<DialogCoordinator>` was rejected because dialogs read and write
+  pane state on every path, and the same holds for FilePane's alt-view `{#if}` chain and its two list views (listing,
+  cursor, selection, and rename state on nearly every prop) and for `DualPaneExplorer`'s per-pane block (`TabBar` +
+  `PaneBoundary` + `FilePane`, about 30 callbacks closing over the explorer's factories and `bind:this` pane refs).
+  What's left in both files is that wiring and the instance APIs (`FilePaneAPI`, `ExplorerAPI`), which can't live
+  anywhere but the component's `<script>`.
 
 ## Archive browsing and editing (kind-from-path)
 

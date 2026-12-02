@@ -1,10 +1,11 @@
-# Selection display components
+# Selection
 
-Renders selection state and file metadata in the status bar and list headers. Does NOT manage the selection set (that
-lives in `FilePane.svelte` as a `Set<number>`).
+The pane's selection set, its readers, and the status-bar and header components that show it.
 
 ## Key files
 
+- **`selection-state.svelte.ts`** and its readers (`selection-info-feed`, `compare-directories`, …): the pane's
+  selection set. Contracts: `../pane/DETAILS.md`.
 - **`selection-info-utils.ts`**: pure utilities (size/date formatting, display deciders), no DOM deps, fully tested.
 - **`context-menu-target.ts`**: the words and digits the NATIVE context menu's header line shows.
 - **`SelectionInfo.svelte`**: status bar below each pane. Four display modes derived from props.

@@ -4,7 +4,7 @@ import { mount, unmount, tick } from 'svelte'
 import TransferDialog from './TransferDialog.svelte'
 import * as commands from '#lib/tauri-commands/index.js'
 import type { VolumeConflictInfo } from '#lib/tauri-commands/index.js'
-import type { TransferConfirmPayload, TransferConfirmer } from '#lib/file-explorer/pane/dialog-props.js'
+import type { TransferConfirmPayload, TransferConfirmer } from '#lib/file-explorer/pane/dialogs/dialog-props.js'
 
 export const startScanPreviewMock = vi.mocked(commands.startScanPreview)
 export const cancelScanPreviewMock = vi.mocked(commands.cancelScanPreview)

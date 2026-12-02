@@ -14,7 +14,7 @@
  * The caller hands over data and gets callbacks back: the controller keeps no copy of the
  * sections and persists nothing. Keys arrive through a document-level CAPTURE listener that
  * lives only while the menu is open, which is what makes them deterministic regardless of
- * where focus landed — the model `file-explorer/pane/enter-menu.svelte.ts` proved.
+ * where focus landed — the model `file-explorer/pane/opening/enter-menu.svelte.ts` proved.
  */
 
 import type {

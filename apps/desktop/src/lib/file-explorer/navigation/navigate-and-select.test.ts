@@ -14,7 +14,7 @@ import {
   revealSearchResultInPane,
 } from './navigate-and-select'
 import type { ExplorerAPI } from '../../../routes/(main)/explorer-api'
-import type { NavigateResult } from '../pane/navigate'
+import type { NavigateResult } from '../pane/navigate/navigate'
 import type { Location } from '#lib/tauri-commands/index.js'
 
 /** A `Location` (volume id + path) — the resolved input these helpers now take. */

@@ -79,7 +79,7 @@ lines on this path name the host and ❌ never the path.
 
 **Matching is by whole components, never a string prefix.** `/srv/data-1` is a legal sibling of `/srv/data`, and a
 string-prefix containment test would strip the root off it and ask the server for `-1/photos`.
-`../file-explorer/pane/navigate.ts`'s `isUnderServerRoot` appends the separator for exactly that reason, and
+`../file-explorer/pane/navigate/navigate.ts`'s `isUnderServerRoot` appends the separator for exactly that reason, and
 `RemoteRoot::to_remote_path` refuses the same three shapes (a bare server path, another server's prefix, a `..` escape)
 on the Rust side.
 
@@ -89,8 +89,8 @@ bare `/` for its root, which is why the Rust side keeps them too.
 ## The three arms
 
 `connectPlace({ volumeId, connectionState, onAttemptStarted, openSignIn })` picks by standing. Three production callers,
-one per arm: `../file-explorer/pane/place-connect.svelte.ts` for a `saved` row, and
-`../file-explorer/pane/smb-view-state.svelte.ts` for both the lazy-nav `disconnected` landing and the signed-out
+one per arm: `../file-explorer/pane/connect/place-connect.svelte.ts` for a `saved` row, and
+`../file-explorer/pane/connect/smb-view-state.svelte.ts` for both the lazy-nav `disconnected` landing and the signed-out
 banner's Sign in.
 
 - **`direct`, `os_mount` → nothing** (`already_live`). There is a session serving right now.
@@ -167,10 +167,10 @@ requests, so the endpoint header, the remembered username, and the refusal vocab
 - **A share listing** (`../file-explorer/network/share-list-sign-in.ts`) → `listSharesWithCredentials`. Server-level, so
   the header is `smb://<host>` and guest is offered where the host allows one. Cancelling leaves the pane on the share
   list's in-pane sign-in state, focus on its Sign in (the share list's call; "Sign in as…" stays on the list).
-- **A share mount** (`../file-explorer/pane/share-mount.svelte.ts`) → `mountNetworkShare`, then `saveSmbCredentials` ❗
-  only once it went through. Cancelling leaves the pane on the mount's in-pane sign-in state ("Sign in to open …", the
-  one it opened over, even after a wrong password), focus on its Sign in, as the listing does; only a first refusal with
-  no such state (a rejected account) goes back to the share list.
+- **A share mount** (`../file-explorer/pane/connect/share-mount.svelte.ts`) → `mountNetworkShare`, then
+  `saveSmbCredentials` ❗ only once it went through. Cancelling leaves the pane on the mount's in-pane sign-in state
+  ("Sign in to open …", the one it opened over, even after a wrong password), focus on its Sign in, as the listing does;
+  only a first refusal with no such state (a rejected account) goes back to the share list.
 - **A "Connect directly" upgrade** (`../file-explorer/network/direct-connect.ts`) → `upgradeToSmbVolumeWithCredentials`,
   which stores the credential backend-side when the box is checked.
 
@@ -310,10 +310,10 @@ ever happen.
 
 **"Reconnect automatically" carries an `InfoTip` saying what it does NOT do** (`servers.sheet.autoReconnectHelp`). The
 switch only redials a session that DROPPED (`crates/cmdr-sftp/DETAILS.md` § "The two switches"); a saved place is dialed
-when a pane lands on it (`../file-explorer/pane/place-connect.svelte.ts`), and Cmdr holds no session for a server nobody
-opened. The bare label reads as "connect at startup", which is the misreading the tip corrects. It sits BESIDE the
-checkbox, ❌ never inside its `<label>`, where a click on the glyph would flip the box. A saved place's row menu carries
-the same switch, with the same two keys as its label and tooltip, so the two doors can't drift in meaning
+when a pane lands on it (`../file-explorer/pane/connect/place-connect.svelte.ts`), and Cmdr holds no session for a
+server nobody opened. The bare label reads as "connect at startup", which is the misreading the tip corrects. It sits
+BESIDE the checkbox, ❌ never inside its `<label>`, where a click on the glyph would flip the box. A saved place's row
+menu carries the same switch, with the same two keys as its label and tooltip, so the two doors can't drift in meaning
 (`../file-explorer/navigation/DETAILS.md` § "Row actions: the → submenu").
 
 **The trust step replaces the body, ❌ never a second dialog.** It asks about a `TrustPrompt` (`sign-in-contract.ts`):
@@ -537,10 +537,10 @@ somewhere else. Only "Add and open" moves a pane:
   through `ExplorerAPI.openSmbHandOffInFocusedPane` (one destination, ❌ never a bare Servers list).
 - **"Add" closes as `added`** with the server's saved id, and `onAdded` shows it: a focused pane on the Servers list
   selects the new row by its id once the re-list lists it (`ExplorerAPI.selectAddedServerInFocusedPane`,
-  `../file-explorer/pane/servers-list-pane.svelte.ts`), and anywhere else a toast says where it went. ❗ "Add" only
-  saves: an SFTP or WebDAV "Add" drops the session its check opened (`disconnectPlace`), so the row reads Saved, and a
-  password Remember filed stays filed. A place that was already live before the Add keeps its session, since a pane may
-  be standing on it.
+  `../file-explorer/pane/servers/servers-list-pane.svelte.ts`), and anywhere else a toast says where it went. ❗ "Add"
+  only saves: an SFTP or WebDAV "Add" drops the session its check opened (`disconnectPlace`), so the row reads Saved,
+  and a password Remember filed stays filed. A place that was already live before the Add keeps its session, since a
+  pane may be standing on it.
 - **"Add anyway"** appears under the address only after `unreachable` or `timed_out`, beside a line saying nothing was
   checked. It saves as typed, contacting nothing until the user connects: `connect_to_server` with
   `check_reachability: false` for SMB (saved `awaitingFirstConnect`, out of discovery and share listing, and its Servers
@@ -649,8 +649,8 @@ A phone is dialed by the same seam and rendered by the same `RemoteConnectView`,
 (subscribe to a running backoff, mend a registered volume's credentials, or dial an absent one) and to loop a sign-in
 sheet through as many rounds as the user retries. A phone has none of that: there is no credential, no backoff loop, no
 sheet, and no registered-versus-absent question, since `connect_adb_device` answers an already-dialed device without a
-second dial. So `../file-explorer/pane/device-connect.svelte.ts` calls `connectAdbDevice` directly, and what the two
-share is the typed `RemoteConnectState`, the pane-not-dialog rule, and the attempt-id-before-the-dial rule.
+second dial. So `../file-explorer/pane/connect/device-connect.svelte.ts` calls `connectAdbDevice` directly, and what the
+two share is the typed `RemoteConnectState`, the pane-not-dialog rule, and the attempt-id-before-the-dial rule.
 
 ❗ The attempt-id prefixes are separate on purpose (`server-connect-…` vs `adb-connect-…`): ADB files attempts in its
 own table (`src-tauri/src/adb/volume_wiring.rs`), so a cancel aimed across the two answers a silent `false`. The words

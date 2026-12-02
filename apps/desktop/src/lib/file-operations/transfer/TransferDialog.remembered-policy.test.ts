@@ -12,7 +12,7 @@ import { mount, tick } from 'svelte'
 import TransferDialog from './TransferDialog.svelte'
 import type { VolumeConflictInfo } from '#lib/tauri-commands/index.js'
 import type { ConflictResolution } from '#lib/file-explorer/types.js'
-import type { TransferConfirmPayload, TransferConfirmer } from '#lib/file-explorer/pane/dialog-props.js'
+import type { TransferConfirmPayload, TransferConfirmer } from '#lib/file-explorer/pane/dialogs/dialog-props.js'
 
 const POLICY_SETTING = 'fileOperations.defaultConflictPolicy'
 

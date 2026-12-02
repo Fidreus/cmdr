@@ -56,8 +56,8 @@ Verified on macOS 26.5 / WKWebView, via `vmmap -summary` region breakdowns, 2026
 ### Two independent frontend update paths (know which one you're hitting)
 
 - **Index-size updates** (`index-dir-updated` → `refresh_listing_index_sizes`): recursive sizes filling in during a
-  scan. **Already leading-throttled to 2 s/pane** (`pane/index-events.ts`). A background scan of static content updates
-  the list at most ~0.5/sec — this path is NOT the frequency problem.
+  scan. **Already leading-throttled to 2 s/pane** (`pane/listing/index-events.ts`). A background scan of static content
+  updates the list at most ~0.5/sec — this path is NOT the frequency problem.
 - **`directory-diff`** (a viewed directory's own files being created/deleted — downloads, copies, builds writing into
   the open folder): backend coalesces at 50 ms (`crates/cmdr-listing/src/diff_emitter.rs`, up to ~20/sec) → frontend
   `softRefreshTick` → `fetchVisibleRange`. This was the **unthrottled** path.
@@ -73,10 +73,10 @@ Verified on macOS 26.5 / WKWebView, via `vmmap -summary` region breakdowns, 2026
   permanent GPU layer WebKit kept re-backing on every scroll/content change. Fresh-scan GPU peak ~670 → ~490 MB (~25%),
   and it restored healthy oscillation (reclaim) instead of a monotonic climb. `translateY` scroll still composites on
   demand. A guardrail comment in the CSS says not to re-add it.
-- **Throttle the `directory-diff` refetch to ≤4/sec** (`file-explorer/pane/listing-diff-sync.svelte.ts`). Leading +
-  trailing `createThrottle` (250 ms) behind one named knob `INDEX_LISTING_UPDATE_MIN_INTERVAL_MS`; first update instant,
-  rest capped. Cursor/selection reconciliation stays UNthrottled (must be exact); nav/sort/view-mode/initial-load (the
-  `cacheGeneration` cold-reset path) untouched and instant.
+- **Throttle the `directory-diff` refetch to ≤4/sec** (`file-explorer/pane/listing/listing-diff-sync.svelte.ts`).
+  Leading + trailing `createThrottle` (250 ms) behind one named knob `INDEX_LISTING_UPDATE_MIN_INTERVAL_MS`; first
+  update instant, rest capped. Cursor/selection reconciliation stays UNthrottled (must be exact);
+  nav/sort/view-mode/initial-load (the `cacheGeneration` cold-reset path) untouched and instant.
 
 ### Rejected: paint-containment on rows
 

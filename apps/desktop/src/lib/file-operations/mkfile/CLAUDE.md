@@ -15,7 +15,7 @@ rationale: `DETAILS.md`.
 
 - **The dialog only validates and creates; it does NOT open the editor or move the cursor.** It calls `onCreated(name)`
   and stops. Opening the new file in the editor and landing the cursor on it happen in the parent's
-  `handleNewFileCreated` (`file-explorer/pane/dialog-state.svelte.ts`, via `moveCursorToNewFolder` and
+  `handleNewFileCreated` (`file-explorer/pane/dialogs/dialog-state.svelte.ts`, via `moveCursorToNewFolder` and
   `onOpenInEditor`). Editor-launch / cursor logic edits go there, not here.
 - **The pre-fill cursor offset is shared with `mkdir`.** Both `getInitialFileName` and `getInitialFolderName` read the
   cursor entry through `getCursorEntry()` (`../cursor-entry.ts`), the pane's revision-checked cursor read with `..` as

@@ -61,9 +61,9 @@ fills.
   ICU plural) with `formatInteger` supplying the grouped digits. `undefined` below two, mirroring Rust's own rule that
   one row shows its filename instead.
 
-Callers, and what each can answer: `pane/pane-pointer.ts` (this row's size, or the pane's selection total through the
-`getSelectedFilesTotalSize` dep), `pane/SearchResultsView.svelte` (its snapshot holds its own rows, so
-`snapshotContextMenuRows` feeds `contextMenuSizeBytes` for both the one-row and the multi-row case), and
+Callers, and what each can answer: `pane/input/pane-pointer.ts` (this row's size, or the pane's selection total through
+the `getSelectedFilesTotalSize` dep), `pane/search-results/SearchResultsView.svelte` (its snapshot holds its own rows,
+so `snapshotContextMenuRows` feeds `contextMenuSizeBytes` for both the one-row and the multi-row case), and
 `search/SearchDialog.svelte` (always one row, so it sends no count text).
 
 **Decision**: every number in the header crosses IPC ALREADY RENDERED — the count as well as the size — and Rust formats
@@ -142,9 +142,9 @@ matches `du` and Finder and doesn't count a link's target twice.
 The `file-info` date line and its tooltip show the date `displayedDateColumn(effectiveSortBy)` picks
 (`../displayed-date.ts`), the one Full's date column would show, ❌ never a derivation of their own. `FilePane` passes
 `listingPresentation.effectiveSortBy` (a search pane: its snapshot's), the column paired with the listing on screen, and
-the feed drops a cursor read that lands after the pane left its listing (`../pane/selection-info-feed.svelte.ts`), so
-the footer never shows the old folder's file in the new folder's date kind. `..` carries no dates, so it shows none.
-Pinned in `SelectionInfo.displayed-date.test.ts`.
+the feed drops a cursor read that lands after the pane left its listing (`selection-info-feed.svelte.ts`), so the footer
+never shows the old folder's file in the new folder's date kind. `..` carries no dates, so it shows none. Pinned in
+`SelectionInfo.displayed-date.test.ts`.
 
 Other layout: filename truncation uses `useShortenMiddle` with `preferBreakAt: '.'`. Date column width is computed via
 `measureDateColumnWidth(formatDateTime)` to stay in sync with FullList; `formatDateTime` comes from
@@ -153,11 +153,12 @@ Other layout: filename truncation uses `useShortenMiddle` with `preferBreakAt: '
 Three props exist for the search-results pane, which shows the same footer over a snapshot instead of a folder:
 
 - `showVolumeSpace` (default `true`) switches the free-space text off. It's a separate prop rather than "pass no
-  `volumeSpace`", because `null` there already means "not fetched yet". Who passes what: `../pane/pane-footer.ts`.
+  `volumeSpace`", because `null` there already means "not fetched yet". Who passes what:
+  `../pane/chrome/pane-footer.ts`.
 - `totalMatches` turns the `no-selection` line into "No selection, 10,000 of 34,512 matches." whenever the search found
   more than the pane holds (the row cap, or a walk still filling it). Equal or absent, the line counts files and dirs as
-  usual. The numbers themselves come from `../pane/snapshot-stats.ts`, a fold over the snapshot's rows that stands in
-  for the stats IPC.
+  usual. The numbers themselves come from `../pane/search-results/snapshot-stats.ts`, a fold over the snapshot's rows
+  that stands in for the stats IPC.
 - `showInFolderHint` adds the compact localized “Show in folder” clue with a live `nav.parent` `ShortcutChip`, so a
   Settings rebind updates it in place; with `nav.parent` unbound the clue goes away (`commandHasShortcut`).
 

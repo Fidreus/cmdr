@@ -6,7 +6,7 @@
      * look, sized to the header row.
      *
      * A plain button, ❌ no `tabindex`: pane chrome's ←/→ walk finds it on its own
-     * (`pane/pane-chrome.ts`), and an explicit one makes WebKit focus it on a mouse click.
+     * (`pane/chrome/pane-chrome.ts`), and an explicit one makes WebKit focus it on a mouse click.
      * The measurer mirrors its width (`HEADER_DATE_SORT_CHEVRON`); change them together.
      */
     import Icon from '#lib/ui/Icon.svelte'

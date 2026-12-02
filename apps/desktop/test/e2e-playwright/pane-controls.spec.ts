@@ -2,7 +2,7 @@
  * Pane chrome from the keyboard: "Move focus to the pane controls" puts focus on the focused
  * pane's volume button, the arrows walk and hop between the pane's controls, activating a
  * path segment navigates and lands back in the list, Escape returns to the list, and `Tab`
- * stays the pane switch. `pane/pane-chrome.ts` is the mechanism.
+ * stays the pane switch. `pane/chrome/pane-chrome.ts` is the mechanism.
  *
  * Every press here is synthetic (`DETAILS.md` § "Keyboard: no press in this suite is a real
  * one"): it lands on `document.activeElement`, so the keys reach the control focus sits on,

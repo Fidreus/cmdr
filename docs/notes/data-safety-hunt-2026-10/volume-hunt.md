@@ -18,7 +18,8 @@ that only the rename path doesn't refuse.
   `crates/cmdr-git/src/virtual_listing.rs:40`, `list_categories` (the overlay row's path IS the real dir's path);
   `apps/desktop/src-tauri/src/commands/file_system/write_ops.rs:109`, `reject_if_routed_over_a_parent` (the guard
   copy/move/delete/trash get and rename doesn't);
-  `apps/desktop/src/lib/file-explorer/pane/file-operation-commands.ts:137` (`readOnlyRefusal` judges the PANE's kind)
+  `apps/desktop/src/lib/file-explorer/pane/file-operations/file-operation-commands.ts:137` (`readOnlyRefusal` judges the
+  PANE's kind)
 - **Excerpt:**
 
 ```rust

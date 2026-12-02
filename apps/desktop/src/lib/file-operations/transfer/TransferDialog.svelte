@@ -3,7 +3,7 @@
     import { slide } from 'svelte/transition'
     import { getHomeFolder, getVolumeSpace, DEFAULT_VOLUME_ID, type SpaceInfo } from '#lib/tauri-commands/index.js'
     import type { ConflictResolution, TransferOperationType } from '#lib/file-explorer/types.js'
-    import type { ConfirmOptions, TransferConfirmPayload, TransferConfirmer } from '#lib/file-explorer/pane/dialog-props.js'
+    import type { ConfirmOptions, TransferConfirmPayload, TransferConfirmer } from '#lib/file-explorer/pane/dialogs/dialog-props.js'
     import { isStillConnecting } from '#lib/adb/device-readiness.js'
     import StartInBackgroundButton from '../StartInBackgroundButton.svelte'
     import { isStartInBackgroundKey, swallowHeldKeyRepeat } from '../start-in-background-key'
@@ -64,7 +64,7 @@
     import { createTransferScanState } from './transfer-scan-state.svelte'
     import { createTransferConflictCheck } from './transfer-conflict-check.svelte'
     import { getVolumes } from '#lib/stores/volume-store.svelte.js'
-    import { capabilitiesFor } from '#lib/file-explorer/pane/volume-capabilities.js'
+    import { capabilitiesFor } from '#lib/file-explorer/pane/volume/volume-capabilities.js'
     import { formatNumber } from '#lib/file-explorer/selection/selection-info-utils.js'
     import Size from '#lib/ui/Size.svelte'
     import { formatByteSize } from '#lib/units/index.js'
@@ -101,7 +101,7 @@
         startedBy?: ToolInitiator
         /**
          * Rename mode: the ONE source moves to this name in place (F2 on a big S3
-         * folder, `pane/rename-as-move.ts`). The path box holds folder + name, the
+         * folder, `pane/file-operations/rename-as-move.ts`). The path box holds folder + name, the
          * Copy/Move/Compress toggle is gone, and confirm splits the box back.
          */
         newName?: string

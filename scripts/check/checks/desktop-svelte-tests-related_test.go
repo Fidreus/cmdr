@@ -101,14 +101,14 @@ func TestDiskReaderTargetsPicksTheTestsThatNameAChangedFile(t *testing.T) {
 	repo := t.TempDir()
 	desktop := filepath.Join(repo, "apps", "desktop")
 	files := map[string]string{
-		"src/app-controls.test.ts":                            "const read = (f) => readFileSync(path.join(import.meta.dirname, f)); read('app.css')",
-		"src/lib/file-explorer/pane/pane-footer-band.test.ts": "readFileSync(path.resolve(process.cwd(), 'src/app.css'), 'utf8')",
-		"src/lib/ui/wait-reveal.test.ts":                      "readFileSync(path.join(here, '../../app-utilities.css'), 'utf8')",
-		"src/lib/commands/rust-command-id-drift.test.ts":      "readFileSync(path.join(desktopRoot, '../../crates/cmdr-menu/src/ids.rs'))",
-		"src/lib/other/elsewhere.test.ts":                     "readFileSync('vendor/theme/app.css')",
-		"src/lib/other/templated.test.ts":                     "readFileSync(`${dir}/app.css`)",
-		"src/lib/other/unrelated.test.ts":                     "import { x } from './app'",
-		"src/lib/other/not-a-test.ts":                         "readFileSync('src/app.css')",
+		"src/app-controls.test.ts":                                   "const read = (f) => readFileSync(path.join(import.meta.dirname, f)); read('app.css')",
+		"src/lib/file-explorer/pane/chrome/pane-footer-band.test.ts": "readFileSync(path.resolve(process.cwd(), 'src/app.css'), 'utf8')",
+		"src/lib/ui/wait-reveal.test.ts":                             "readFileSync(path.join(here, '../../app-utilities.css'), 'utf8')",
+		"src/lib/commands/rust-command-id-drift.test.ts":             "readFileSync(path.join(desktopRoot, '../../crates/cmdr-menu/src/ids.rs'))",
+		"src/lib/other/elsewhere.test.ts":                            "readFileSync('vendor/theme/app.css')",
+		"src/lib/other/templated.test.ts":                            "readFileSync(`${dir}/app.css`)",
+		"src/lib/other/unrelated.test.ts":                            "import { x } from './app'",
+		"src/lib/other/not-a-test.ts":                                "readFileSync('src/app.css')",
 	}
 	writeTree(t, desktop, files)
 	changed := []string{"apps/desktop/src/app.css", "crates/cmdr-menu/src/ids.rs", ""}
@@ -119,7 +119,7 @@ func TestDiskReaderTargetsPicksTheTestsThatNameAChangedFile(t *testing.T) {
 	want := []string{
 		"src/app-controls.test.ts",
 		"src/lib/commands/rust-command-id-drift.test.ts",
-		"src/lib/file-explorer/pane/pane-footer-band.test.ts",
+		"src/lib/file-explorer/pane/chrome/pane-footer-band.test.ts",
 	}
 	if !slices.Equal(got, want) {
 		t.Errorf("got  %v\nwant %v", got, want)

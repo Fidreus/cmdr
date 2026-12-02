@@ -26,7 +26,7 @@ import {
 import { emit } from '@tauri-apps/api/event'
 import type { ConflictResolution, TransferOperationType, WriteOperationError } from '#lib/file-explorer/types.js'
 import { getSetting } from '#lib/settings/index.js'
-import { pathCrossesArchiveBoundary, pathInsideArchive } from '#lib/file-explorer/pane/archive-paths.js'
+import { pathCrossesArchiveBoundary, pathInsideArchive } from '#lib/file-explorer/pane/volume/archive-paths.js'
 import type { ItemKinds, OsJunkFiles, SpaceShortfall } from '#lib/ipc/bindings.js'
 import { getAppLogger } from '#lib/logging/logger.js'
 import { pluralize } from '#lib/utils/pluralize.js'
@@ -145,7 +145,7 @@ export type TransferStartResult =
  * Birth, as every route takes it: dispatch, answer the MCP round-trip, and hand
  * back either the operation's id or ONE typed error. The progress dialog wraps
  * this in its foreground claim; a start sent straight to the background calls it
- * bare (`../../file-explorer/pane/background-operations.svelte.ts`). Never
+ * bare (`../../file-explorer/pane/file-operations/background-operations.svelte.ts`). Never
  * rejects.
  */
 export async function startTransferOperation(config: TransferStartConfig): Promise<TransferStartResult> {

@@ -35,7 +35,7 @@ pub const fn pin_tab_label(is_pinned: bool) -> LabelText {
 }
 
 /// What "Select all of the same kind" would select right now, as the focused pane's cursor row
-/// decides it (`pane/select-same-kind.ts`'s `SameKindTarget`, wire-identical).
+/// decides it (`selection/select-same-kind.ts`'s `SameKindTarget`, wire-identical).
 ///
 /// `None` rather than a fourth variant covers the row that implies no kind at all: the `..` row,
 /// an empty listing, a cursor entry still resolving. The item then falls back to its neutral

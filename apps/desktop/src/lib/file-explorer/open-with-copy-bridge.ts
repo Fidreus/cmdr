@@ -45,7 +45,7 @@ import type {
   OpenWithNoPlainPath,
   OpenWithNotOnThisMac,
 } from '#lib/ipc/bindings.js'
-import { viewShortcut } from './pane/default-app-open'
+import { viewShortcut } from './pane/opening/default-app-open'
 import type { MessageKey } from '#lib/intl/keys.gen.js'
 
 const log = getAppLogger('fileExplorer')

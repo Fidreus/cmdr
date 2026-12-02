@@ -8,23 +8,26 @@ import {
 import { addToast } from '#lib/ui/toast/index.js'
 import { tString } from '#lib/intl/messages.svelte.js'
 import type { McpSelectMode, ConfirmDialogType } from '#lib/commands/index.js'
-import type { CursorItemDescription, ToolOpenAnswer, ToolOpenGate } from './entry-activation'
-import { routeTypingKey } from './type-to-jump-keys'
-import { readPressedRows } from './pressed-rows'
-import { capabilitiesForPane } from './volume-capabilities'
-import { readSelectedPathsForCopy as readSelectedPathsForCopyFrom, type SelectedPathsRead } from './selected-paths-read'
+import type { CursorItemDescription, ToolOpenAnswer, ToolOpenGate } from './opening/entry-activation'
+import { routeTypingKey } from './type-to-jump/type-to-jump-keys'
+import { readPressedRows } from './listing/pressed-rows'
+import { capabilitiesForPane } from './volume/volume-capabilities'
+import {
+  readSelectedPathsForCopy as readSelectedPathsForCopyFrom,
+  type SelectedPathsRead,
+} from '../selection/selected-paths-read'
 import {
   readSelectionAttachments as readSelectionAttachmentsFrom,
   type SelectionAttachmentsRead,
-} from './selection-attachments-read'
+} from '../selection/selection-attachments-read'
 import type { SelectionActionArgs } from '../../../routes/(main)/explorer-api'
 import type { FilePaneAPI } from './types'
 import type { FileEntry, FriendlyError } from '../types'
-import type { createDialogState } from './dialog-state.svelte'
-import type { ConfirmOptions } from './dialog-props'
-import { verdictForNamePress, type ProgrammaticConfirmVerdict } from './programmatic-confirm'
+import type { createDialogState } from './dialogs/dialog-state.svelte'
+import type { ConfirmOptions } from './dialogs/dialog-props'
+import { verdictForNamePress, type ProgrammaticConfirmVerdict } from './dialogs/programmatic-confirm'
 import type { PaneAccess } from './pane-access'
-import { announceRowsStillSettling } from './operation-start-gate'
+import { announceRowsStillSettling } from './file-operations/operation-start-gate'
 import { toBackendSelectionOrCursor } from '#lib/file-operations/transfer/transfer-dialog-utils.js'
 
 type DialogState = ReturnType<typeof createDialogState>

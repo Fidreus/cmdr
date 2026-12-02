@@ -22,7 +22,7 @@ import { describe, it, expect, beforeEach } from 'vitest'
 import { flushSync } from 'svelte'
 import { createExplorerState, explorerState, _resetForTesting } from './explorer-state.svelte'
 import { createTabManager, getActiveTab, type TabManager } from '../tabs/tab-state-manager.svelte'
-import { createInitialTabState } from './tab-operations'
+import { createInitialTabState } from '../tabs/tab-operations'
 
 /** A throwaway tab manager rooted at `path` on the default volume. */
 function mgrAt(path: string): TabManager {

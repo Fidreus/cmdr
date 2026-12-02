@@ -14,7 +14,7 @@ import FullListHeader from './FullListHeader.svelte'
 import type { SortColumn } from '../types'
 import type { DateColumn } from '../displayed-date'
 import type { MenuAnchor } from '#lib/tauri-commands/index.js'
-import { movePaneChromeFocus } from '../pane/pane-chrome'
+import { movePaneChromeFocus } from '../pane/chrome/pane-chrome'
 
 function mountHeader(props: Partial<Parameters<typeof mountHeaderRaw>[0]> = {}) {
   return mountHeaderRaw({

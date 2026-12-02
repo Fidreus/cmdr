@@ -21,8 +21,8 @@ Copy (F5), move (F6), compress (⌥F5): setup, conflict scan, progress, errors. 
   instead), and unmount; the SETUP dialog's F2 is Enter plus `startInBackground`, ❌ no modal ever (DETAILS § "Starting
   in the background"). ❌ `backgrounded` and `destroyed` stay plain `let`s: teardown reads them mid-disposal, where a
   rune goes stale (a just-queued transfer once got cancelled).
-- **One transfer entry seam**: F5/F6, drag-and-drop, and paste all prepare through `pane/transfer-entry.ts`. Paste's
-  scheme-path refusal stays SEPARATE and BEFORE the shared guard.
+- **One transfer entry seam**: F5/F6, drag-and-drop, and paste all prepare through
+  `pane/file-operations/transfer-entry.ts`. Paste's scheme-path refusal stays SEPARATE and BEFORE the shared guard.
 - **Single Copy/Move names its leaf; a trailing slash means "into"**. Forward `destinationName`. DETAILS § "Single-item
   destinations".
 - **Batch, revision-checked selection reads** (`get_selection_snapshot` / `get_selection_entries`), ❌ never per index.
@@ -42,7 +42,7 @@ Copy (F5), move (F6), compress (⌥F5): setup, conflict scan, progress, errors. 
 - **The progress dialog does NOT wait for the scan; the BACKEND does.** It dispatches on mount. ❌ Never cancel the
   preview on teardown; confirm ALWAYS awaits `scan.scanStarted`. DETAILS § Scan.
 - **"Skip confirmation" confirms copy/move unmounted**, into the FOLDER with no leaf. A new must-see notice needs a case
-  in `../../file-explorer/pane/confirmation-skip.ts`.
+  in `../../file-explorer/pane/dialogs/confirmation-skip.ts`.
 - **Only a confirm saves the remembered policy, per "Remember this choice"**; ❌ never MCP, whose `onConflict` is a
   `preset`. DETAILS § "The remembered conflict policy".
 - **ONE map from an MCP `onConflict` name to a policy** (`conflict-policy.ts`), and ONE confirm path: `dialog_confirm`

@@ -64,7 +64,7 @@ import {
 } from '#lib/indexing/index.js'
 import { startLowDiskSpaceEventBridge } from '#lib/low-disk-space/event-bridge.svelte.js'
 import { startOpenTerminalMenuGate } from '#lib/open-terminal/menu-gate.svelte.js'
-import { startSortMenuSync } from '#lib/file-explorer/pane/sort-menu-sync.svelte.js'
+import { startSortMenuSync } from '#lib/file-explorer/pane/sorting/sort-menu-sync.svelte.js'
 import { initSnapshotPurge, destroySnapshotPurge } from '#lib/search/snapshot-purge.js'
 import { getSetting } from '#lib/settings/index.js'
 import { drainPendingReveals } from '#lib/tauri-commands/index.js'

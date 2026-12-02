@@ -8,7 +8,7 @@
         ConflictResolution,
     } from '#lib/file-explorer/types.js'
     import type { OsJunkFiles, OpKind, RollbackSupport, SpaceShortfall } from '#lib/ipc/bindings.js'
-    import type { CompletionView, TransferCompletePayload } from '#lib/file-explorer/pane/dialog-props.js'
+    import type { CompletionView, TransferCompletePayload } from '#lib/file-explorer/pane/dialogs/dialog-props.js'
     import { getSetting } from '#lib/settings/index.js'
     import { isOperationLogRecording } from '#lib/operation-log/recording.js'
     import { createDoneUndo } from './transfer-done-undo.svelte'

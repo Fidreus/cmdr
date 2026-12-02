@@ -8,7 +8,7 @@
     import { handleNavigationShortcut } from '../navigation/keyboard-shortcuts'
     import { blocksClickToRename, rowSelectPayload } from './row-click'
     import { startSelectionDragTracking, type DragFileInfo } from '../drag/drag-drop'
-    import type { PressedPane } from '../pane/pressed-rows'
+    import type { PressedPane } from '../pane/listing/pressed-rows'
     import {
         computeDragAutoScrollStep,
         type DragAutoScrollFrameResult,
@@ -92,7 +92,7 @@
     import { cursorRowCount, trailingRowIndex, trailingRowWithin, widenTrailingColumn, type TrailingRow } from './trailing-row'
     import TrailingActionRow from './TrailingActionRow.svelte'
     import { createRowActivation } from './row-activation'
-    import { sortFallbackNote } from '../pane/sort-fallback'
+    import { sortFallbackNote } from '../pane/sorting/sort-fallback'
 
     interface Props {
         listingId: string
@@ -1017,7 +1017,7 @@
 
 <div class="brief-list-container" class:is-focused={isFocused}>
     <!-- Header row with sort options -->
-    <!-- Pane chrome: ←/→ walk the sort buttons, ↑ goes to the location bar (`pane/pane-chrome.ts`).
+    <!-- Pane chrome: ←/→ walk the sort buttons, ↑ goes to the location bar (`pane/chrome/pane-chrome.ts`).
          A right-click anywhere on it opens the date Sort by popup at the pointer, as in Full view. -->
     <!-- svelte-ignore a11y_interactive_supports_focus -->
     <div

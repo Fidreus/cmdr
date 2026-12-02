@@ -41,7 +41,7 @@ const NEW_FILE: &str = "new-file-confirmation";
 pub(super) const ROLLBACK_CONFIRMATION: &str = "rollback-confirmation";
 
 /// What a confirm led to, as the frontend answers it. The refusals mirror
-/// `ProgrammaticConfirmVerdict` in `src/lib/file-explorer/pane/programmatic-confirm.ts`.
+/// `ProgrammaticConfirmVerdict` in `src/lib/file-explorer/pane/dialogs/programmatic-confirm.ts`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum ConfirmAck {
     /// The press reached a start, which answered: with the spawned `operationId`

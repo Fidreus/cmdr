@@ -14,7 +14,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mount, tick, unmount } from 'svelte'
 import * as commands from '#lib/tauri-commands/index.js'
-import type { DeleteDialogPropsData } from '#lib/file-explorer/pane/dialog-props.js'
+import type { DeleteDialogPropsData } from '#lib/file-explorer/pane/dialogs/dialog-props.js'
 import DeleteDialog from './DeleteDialog.svelte'
 
 vi.mock('#lib/tauri-commands/index.js', () => ({

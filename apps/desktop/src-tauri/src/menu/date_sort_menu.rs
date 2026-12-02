@@ -5,7 +5,7 @@
 //!
 //! A pick comes back as [`DateSortMenuPick`], carrying the PANE: a right-click on the unfocused
 //! pane's header sorts that pane, which `menu-sort` (the focused pane's lane) can't say. The
-//! frontend applies it (`pane/sort-operations.ts`, `pickSortColumn`), so picking the checked
+//! frontend applies it (`pane/sorting/sort-operations.ts`, `pickSortColumn`), so picking the checked
 //! date does nothing there.
 
 use cmdr_listing::SortColumn;

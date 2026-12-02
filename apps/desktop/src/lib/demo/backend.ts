@@ -25,8 +25,8 @@ import { tString } from '#lib/intl/messages.svelte.js'
 import { formatInteger } from '#lib/intl/number-format.js'
 import { formatRoundSize } from '#lib/units/byte-size.js'
 import { createWindowHost, type WindowHost } from './windows.js'
-import { enterFormatOf } from '#lib/file-explorer/pane/archive-enter-policy.js'
-import { OPENING_TOAST_ID } from '#lib/file-explorer/pane/opening-toast.js'
+import { enterFormatOf } from '#lib/file-explorer/pane/opening/archive-enter-policy.js'
+import { OPENING_TOAST_ID } from '#lib/file-explorer/pane/opening/opening-toast.js'
 import { lastName } from '#lib/path/grammar.js'
 
 /** Long enough to read the two-sentence archive notice. */

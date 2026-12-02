@@ -28,7 +28,7 @@ import { isSmbShareVolume, toggleShareParentRow } from '#lib/file-explorer/netwo
 import { serverCommandTarget, type ServerCommandTarget } from '#lib/servers/server-command-target.js'
 import { getFocusedPanePath, getFocusedPaneVolumeId } from '#lib/file-explorer/pane/focused-pane-reads.js'
 import { shareListHostAt } from '#lib/file-explorer/network/share-list-label.js'
-import { capabilitiesForPane } from '#lib/file-explorer/pane/volume-capabilities.js'
+import { capabilitiesForPane } from '#lib/file-explorer/pane/volume/volume-capabilities.js'
 import { getVolumes } from '#lib/stores/volume-store.svelte.js'
 import { listSavedServers } from '#lib/tauri-commands/index.js'
 import { getAppLogger } from '#lib/logging/logger.js'

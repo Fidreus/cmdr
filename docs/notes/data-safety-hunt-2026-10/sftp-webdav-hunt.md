@@ -67,7 +67,7 @@ or run. Ranked by severity, then confidence.
 - **Severity:** high
 - **Confidence:** confirmed (traced end to end; server behavior per RFC 4918 § 9.9.3, not run)
 - **Where:** `crates/cmdr-webdav/src/volume/mutation.rs:149`, `rename_impl`;
-  `apps/desktop/src/lib/file-explorer/pane/rename-flow.svelte.ts:697`, `handleConflictResolve`;
+  `apps/desktop/src/lib/file-explorer/rename/rename-flow.svelte.ts:697`, `handleConflictResolve`;
   `apps/desktop/src/lib/file-explorer/rename/RenameConflictDialog.svelte:30`;
   `crates/cmdr-operations/src/rename.rs:405`, `rename_target`
 - **Excerpt:**

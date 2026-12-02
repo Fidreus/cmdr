@@ -16,12 +16,13 @@ All under `apps/desktop/src/lib/`.
 - `file-explorer/drag/`: Native drag-and-drop (drag-out, drop-in, pane-to-pane, macOS image swizzle)
 - `file-explorer/rename/`: Inline rename with validation, conflict resolution, extension change, and arrow-key chaining
   across a run of files
-- `file-explorer/selection/`: Space/Shift/Cmd selection, range operations
+- `file-explorer/selection/`: The pane's selection set (`selection-state.svelte.ts`) and its readers, Space/Shift/Cmd
+  selection, range operations
 - `file-explorer/navigation/`: Back/forward history, breadcrumb, path utilities
 - `file-explorer/network/`: the Servers list's words and row actions (a file listing at `smb://` whose rows Rust builds
   in `src-tauri/src/network/servers_listing.rs`: `server-row-words.ts`, `servers-list-actions.ts`), a server's share
-  list (a file listing at `smb://<server>`, the pane's side `pane/share-list-pane.svelte.ts`, its sign-in
-  `share-list-sign-in.ts`, mounting a share `pane/share-mount.svelte.ts`), SMB's side of the sign-in sheet
+  list (a file listing at `smb://<server>`, the pane's side `pane/servers/share-list-pane.svelte.ts`, its sign-in
+  `share-list-sign-in.ts`, mounting a share `pane/connect/share-mount.svelte.ts`), SMB's side of the sign-in sheet
   (`smb-sign-in.ts`), the "Connect directly" upgrade, the per-volume reconnect cycle, and the mDNS discovery store
 - `security-notices/`: the toast that tells the person Cmdr turned an access attempt away (a web page at the MCP server,
   a refused server reply, an update that isn't genuine), one per source, quiet once closed. See
@@ -34,8 +35,9 @@ All under `apps/desktop/src/lib/`.
   stopped, and which server the palette's server commands act on. See `apps/desktop/src/lib/servers/CLAUDE.md`
 - `file-explorer/git/`: Git browser frontend: breadcrumb chip, status columns, reactive `RepoInfo` store, git portal
   icons. Git settings in `settings/sections/GitSection.svelte`
-- `file-explorer/pane/`: Per-pane orchestration: cursor, scroll, dual-pane coordination. Owns the single `navigate.ts`
-  transaction, the persistence subscriber, and the `volume-capabilities.ts` table
+- `file-explorer/pane/`: Per-pane orchestration: cursor, scroll, dual-pane coordination, in one folder per feature
+  (`listing/`, `navigate/` with the single `navigate()` transaction, `volume/` with the `volume-capabilities.ts` table,
+  `dialogs/`, `file-operations/`, …). Map: `apps/desktop/src/lib/file-explorer/pane/DETAILS.md` § File map
 - `file-explorer/tabs/`: Tab bar and per-pane tab state
 - `file-explorer/operations/`: Pane-scoped operation hooks (delete, refresh, swap) wired into the command registry
 - `file-explorer/quick-look/`: Frontend Quick Look (Shift+Space) trigger and keyboard plumbing
@@ -125,7 +127,7 @@ All under `apps/desktop/src/lib/`.
 - `adb/`: Everything the app SHOWS about a phone reached over ADB (`crates/cmdr-adb/` is the wire): the
   `adb://<serial>/path` spelling, a row's device readiness, the words for a dial that stopped, the two settings, and the
   line offering USB debugging on an MTP pane. The pane's side of a dial is a sibling
-  (`file-explorer/pane/device-connect.svelte.ts`). See `apps/desktop/src/lib/adb/CLAUDE.md`
+  (`file-explorer/pane/connect/device-connect.svelte.ts`). See `apps/desktop/src/lib/adb/CLAUDE.md`
 - `onboarding/`: Soft-sheet onboarding wizard: Full Disk Access, AI provider, open-beta analytics disclosure, optional
   settings
 - `nudges/`: The rule every once-per-install offer obeys: the dated ledger of what's been asked, the three-day cooldown

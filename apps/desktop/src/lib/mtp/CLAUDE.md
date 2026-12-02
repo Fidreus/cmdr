@@ -22,8 +22,8 @@ auto-connects devices on USB hotplug and owns all connection orchestration.
   SD card) is a separate volume with its own ID.
 - **There's no frontend device store.** The volume list is the one source of which storages exist (each is a
   `{device}:{storage}` volume); the root layout listens for connect (toast) and the two access errors (fix dialogs), and
-  `pane/mtp-disconnect-watch.svelte.ts` for disconnect. There's no directory-changed listener. Don't reintroduce one
-  without the backend emitting it.
+  `pane/listing/mtp-disconnect-watch.svelte.ts` for disconnect. There's no directory-changed listener. Don't reintroduce
+  one without the backend emitting it.
 - **The connect toast is gated by `fileOperations.mtpConnectionWarning`** (default `true`) and takes the device name as
   a prop, falling back to the translated `mtp.deviceFallbackName` when the backend sends none.
 - **MTP can be disabled entirely** via the `fileOperations.mtpEnabled` setting (Settings > General > MTP). When off,

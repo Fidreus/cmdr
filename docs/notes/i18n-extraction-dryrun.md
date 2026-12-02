@@ -67,11 +67,14 @@ Count: 28
 - `dev` routes/dev/graphics/sections/SpinnersSection.svelte:35 (text): lg (32px)
 - `file-explorer` lib/file-explorer/network/ConnectToServerDialog.svelte:85 (text): Examples: mynas.local,
   192.168.1.100, smb://server/share
-- `file-explorer` lib/file-explorer/pane/FunctionKeyBar.svelte:109 (attr:aria-label): {fnKey} (no shift action)
-- `file-explorer` lib/file-explorer/pane/TypeToJumpIndicator.svelte:27 (attr:aria-label): Jump to {buffer}
-- `file-explorer` lib/file-explorer/pane/clipboard-operations.ts:134 (addToast): Use F5 to copy files from MTP devices
-- `file-explorer` lib/file-explorer/pane/clipboard-operations.ts:171 (addToast): Use F6 to move files from MTP devices
-- `file-explorer` lib/file-explorer/pane/clipboard-operations.ts:201 (addToast): Use F5 to copy files to MTP devices
+- `file-explorer` lib/file-explorer/pane/chrome/FunctionKeyBar.svelte:109 (attr:aria-label): {fnKey} (no shift action)
+- `file-explorer` lib/file-explorer/pane/type-to-jump/TypeToJumpIndicator.svelte:27 (attr:aria-label): Jump to {buffer}
+- `file-explorer` lib/file-explorer/pane/file-operations/clipboard-operations.ts:134 (addToast): Use F5 to copy files
+  from MTP devices
+- `file-explorer` lib/file-explorer/pane/file-operations/clipboard-operations.ts:171 (addToast): Use F6 to move files
+  from MTP devices
+- `file-explorer` lib/file-explorer/pane/file-operations/clipboard-operations.ts:201 (addToast): Use F5 to copy files to
+  MTP devices
 - `file-explorer` lib/file-explorer/tabs/TabBar.svelte:91 (attr:aria-label): {paneId} pane tabs
 - `licensing` lib/licensing/AboutWindow.svelte:118 (text): AI powered by Falcon-H1R-7B by Technology Innovation
   Institute (TII)
@@ -515,34 +518,35 @@ Count: 28
 - lib/file-explorer/network/ShareBrowser.svelte:555 (text): Sign in
 - lib/file-explorer/network/ShareBrowser.svelte:556 (text): Back
 - lib/file-explorer/pane/DualPaneExplorer.svelte:1911 (attr:aria-label): File explorer
-- lib/file-explorer/pane/ErrorPane.svelte:111 (text): Try again
-- lib/file-explorer/pane/ErrorPane.svelte:122 (text): Technical details
+- lib/file-explorer/pane/alt-views/ErrorPane.svelte:111 (text): Try again
+- lib/file-explorer/pane/alt-views/ErrorPane.svelte:122 (text): Technical details
 - lib/file-explorer/pane/FilePane.svelte:2258 (addToast): Connected directly for faster access
 - lib/file-explorer/pane/FilePane.svelte:2895 (attr:aria-label): Disk usage
-- lib/file-explorer/pane/FunctionKeyBar.svelte:109 (attr:aria-label): {fnKey} (no shift action)
-- lib/file-explorer/pane/FunctionKeyBar.svelte:118 (attr:aria-label): Function keys
+- lib/file-explorer/pane/chrome/FunctionKeyBar.svelte:109 (attr:aria-label): {fnKey} (no shift action)
+- lib/file-explorer/pane/chrome/FunctionKeyBar.svelte:118 (attr:aria-label): Function keys
 - lib/file-explorer/pane/MtpConnectionView.svelte:165 (text): Connecting to device...
 - lib/file-explorer/pane/MtpConnectionView.svelte:171 (text): Try again
 - lib/file-explorer/pane/NetworkMountView.svelte:304 (text): Couldn't mount share
 - lib/file-explorer/pane/NetworkMountView.svelte:307 (text): Try again
 - lib/file-explorer/pane/NetworkMountView.svelte:308 (text): Back
-- lib/file-explorer/pane/PaneResizer.svelte:51 (attr:aria-label): Resize panes
-- lib/file-explorer/pane/SearchResultsView.svelte:231 (text): Search results no longer available
-- lib/file-explorer/pane/SearchResultsView.svelte:232 (text): The result set for this search was cleared. Open a new
-  search to start again.
+- lib/file-explorer/pane/layout/PaneResizer.svelte:51 (attr:aria-label): Resize panes
+- lib/file-explorer/pane/search-results/SearchResultsView.svelte:231 (text): Search results no longer available
+- lib/file-explorer/pane/search-results/SearchResultsView.svelte:232 (text): The result set for this search was cleared.
+  Open a new search to start again.
 - lib/file-explorer/pane/SmbReconnectingView.svelte:89 (text): Reconnecting to server…
 - lib/file-explorer/pane/SmbReconnectingView.svelte:116 (text): Cancel
 - lib/file-explorer/pane/SmbReconnectingView.svelte:119 (text): Disconnect
-- lib/file-explorer/pane/TypeToJumpIndicator.svelte:27 (attr:aria-label): Jump to {buffer}
-- lib/file-explorer/pane/VolumeUnreachableBanner.svelte:50 (text): Disconnect
-- lib/file-explorer/pane/VolumeUnreachableBanner.svelte:53 (text): Open home folder
-- lib/file-explorer/pane/clipboard-operations.ts:134 (addToast): Use F5 to copy files from MTP devices
-- lib/file-explorer/pane/clipboard-operations.ts:171 (addToast): Use F6 to move files from MTP devices
-- lib/file-explorer/pane/clipboard-operations.ts:201 (addToast): Use F5 to copy files to MTP devices
-- lib/file-explorer/pane/clipboard-operations.ts:219 (addToast): No files on the clipboard. Copy files first with ⌘C.
-- lib/file-explorer/pane/navigate.ts:383 (addToast): Tab limit reached
-- lib/file-explorer/pane/navigate.ts:719 (addToast): Tab limit reached
-- lib/file-explorer/pane/tab-operations.ts:370 (addToast): Tab limit reached
+- lib/file-explorer/pane/type-to-jump/TypeToJumpIndicator.svelte:27 (attr:aria-label): Jump to {buffer}
+- lib/file-explorer/pane/alt-views/VolumeUnreachableBanner.svelte:50 (text): Disconnect
+- lib/file-explorer/pane/alt-views/VolumeUnreachableBanner.svelte:53 (text): Open home folder
+- lib/file-explorer/pane/file-operations/clipboard-operations.ts:134 (addToast): Use F5 to copy files from MTP devices
+- lib/file-explorer/pane/file-operations/clipboard-operations.ts:171 (addToast): Use F6 to move files from MTP devices
+- lib/file-explorer/pane/file-operations/clipboard-operations.ts:201 (addToast): Use F5 to copy files to MTP devices
+- lib/file-explorer/pane/file-operations/clipboard-operations.ts:219 (addToast): No files on the clipboard. Copy files
+  first with ⌘C.
+- lib/file-explorer/pane/navigate/navigate.ts:383 (addToast): Tab limit reached
+- lib/file-explorer/pane/navigate/navigate.ts:719 (addToast): Tab limit reached
+- lib/file-explorer/tabs/tab-operations.ts:370 (addToast): Tab limit reached
 - lib/file-explorer/quick-look/QuickLookHintToastContent.svelte:64 (text): Settings &gt; Keyboard shortcuts
 - lib/file-explorer/quick-look/QuickLookHintToastContent.svelte:67 (text): Don't show again
 - lib/file-explorer/rename/ExtensionChangeDialog.svelte:50 (text): Always allow extension changes

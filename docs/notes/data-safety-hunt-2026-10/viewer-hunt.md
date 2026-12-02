@@ -217,7 +217,7 @@ is in the "Open with" copy lifecycle and two low-severity save quirks.
 - **Viewer reload/tail on a half-written file leading to a truncating save**: tail mode and reload never write; a save
   reads the session's backend (a held handle), and the source is never written back.
 - **Preview temp deleted while a backend still reads it**: unlink keeps the open fd valid on POSIX.
-- **F4 editor launch on a routed or device path**: the FE pane guard (`file-explorer/pane/editor-open.ts`, per
+- **F4 editor launch on a routed or device path**: the FE pane guard (`file-explorer/pane/opening/editor-open.ts`, per
   `open-file-in-editor.ts`'s header) admits only real local files, and the argv's file is an absolute path, so no `open`
   option injection.
 - **Quick Look**: read-only, gated on `paths_are_os_visible()`.

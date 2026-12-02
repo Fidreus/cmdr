@@ -3,7 +3,7 @@ import type { IconName } from './icons/icon-map'
 /**
  * The vocabulary of the house `Menu` (`lib/ui/Menu.svelte`). Lives in a `.ts` (not the
  * component's module script like `SelectItem`) because non-Svelte glue — menu controllers
- * such as `file-explorer/pane/enter-menu.ts` — consumes it, and a type imported from a
+ * such as `file-explorer/pane/opening/enter-menu.ts` — consumes it, and a type imported from a
  * `.svelte` file resolves to `any` under the plain-TypeScript lint service.
  *
  * `T` is the caller's own payload, carried on `MenuItem.data` and handed back untouched on

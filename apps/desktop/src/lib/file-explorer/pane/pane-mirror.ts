@@ -16,12 +16,12 @@
  */
 
 import type { NetworkHost } from '../types'
-import type { ShareToMount } from './share-list-arrival.svelte'
-import type { NavigateIntent, NavigateResult } from './navigate'
+import type { ShareToMount } from './servers/share-list-arrival.svelte'
+import type { NavigateIntent, NavigateResult } from './navigate/navigate'
 import type { CopyPathBetweenPanesArgs, FilePaneAPI } from './types'
-import { capabilitiesForPane } from './volume-capabilities'
+import { capabilitiesForPane } from './volume/volume-capabilities'
 import { shareListHostAt } from '../network/share-list-label'
-import { NETWORK_VOLUME_PATH } from './navigate-refusals'
+import { NETWORK_VOLUME_PATH } from './navigate/navigate-refusals'
 
 export interface PaneMirrorDeps {
   navigate: (intent: NavigateIntent) => NavigateResult

@@ -25,7 +25,7 @@
     import LiveAnnouncer from '#lib/ui/LiveAnnouncer.svelte'
     import type { PaletteCondition } from '#lib/commands/index.js'
     import { getFocusedPanePath, getFocusedPaneVolumeId } from '#lib/file-explorer/pane/focused-pane-reads.js'
-    import { capabilitiesForPane } from '#lib/file-explorer/pane/volume-capabilities.js'
+    import { capabilitiesForPane } from '#lib/file-explorer/pane/volume/volume-capabilities.js'
     import { isTrashUndoAvailable } from '#lib/file-operations/delete/trash-undo.js'
     import { isSmbShareVolume } from '#lib/file-explorer/network/share-parent-row.svelte.js'
     import { getVolumes } from '#lib/stores/volume-store.svelte.js'

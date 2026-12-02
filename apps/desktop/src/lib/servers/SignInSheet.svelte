@@ -5,7 +5,7 @@
      *
      * ❗ **Dialogs are for entering data; panes are for waiting.** Connecting, a
      * refusal with a retry, and "signed out" all render in the PANE
-     * (`file-explorer/pane/RemoteConnectView.svelte`). This sheet exists for the
+     * (`file-explorer/pane/alt-views/RemoteConnectView.svelte`). This sheet exists for the
      * moment someone types.
      *
      * ❗ **It never dials.** The caller hands it an `attempt`

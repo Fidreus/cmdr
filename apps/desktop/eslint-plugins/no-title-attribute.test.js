@@ -24,7 +24,7 @@ ruleTester.run('no-title-attribute', rule, {
     },
     {
       code: `<AlertDialog title={props.title} message={props.message} onClose={close} />`,
-      filename: 'src/lib/file-explorer/pane/DialogManager.svelte',
+      filename: 'src/lib/file-explorer/pane/dialogs/DialogManager.svelte',
     },
     // A namespaced component prop is still a component prop.
     {

@@ -16,7 +16,8 @@ Dual-pane file explorer with keyboard-driven navigation, file selection, sorting
 ## Must-knows
 
 - **Selection's `SvelteSet` needs mutation, not reassignment.** `selectedIndices.add(i)` works;
-  `selectedIndices = new SvelteSet([i])` breaks reactivity. Selection state is a `SvelteSet<number>` in `FilePane`.
+  `selectedIndices = new SvelteSet([i])` breaks reactivity. Selection state is a `SvelteSet<number>` in
+  `selection/selection-state.svelte.ts`.
 - **Parent offset**: when `hasParent`, frontend indices = backend indices + 1 (index 0 is the synthetic `..`). Selection
   diff/cursor/type-to-jump code all apply this; forgetting it lands the cursor or selection one row off.
 - **The selection snapshot for an operation happens at CONFIRM, not when the progress dialog opens.** Same-FS moves are
@@ -36,9 +37,9 @@ Dual-pane file explorer with keyboard-driven navigation, file selection, sorting
   until the upstream bug is fixed.
 - **The drop-foreign-listings policy is what keeps navigation state uncorruptible** when a pane flips volume between
   `listing-start` and `listing-complete`: a landed listing whose path isn't on the pane's current volume is dropped. It
-  lives in `pane/navigate.ts::commitPathFromListing`; if you add a virtual-volume namespace with a non-filesystem
-  prefix, extend the explicit prefix branch there. (The per-pane token is a separate, narrower mechanism — the
-  same-token self-re-entry rule.) Full contract in `DETAILS.md` § Gotchas and `pane/CLAUDE.md`.
+  lives in `pane/navigate/navigate.ts::commitPathFromListing`; if you add a virtual-volume namespace with a
+  non-filesystem prefix, extend the explicit prefix branch there. (The per-pane token is a separate, narrower mechanism
+  — the same-token self-re-entry rule.) Full contract in `DETAILS.md` § Gotchas and `pane/CLAUDE.md`.
 - **Error/provider WORDS live on the FE** (`#lib/error-messages/`), error CLASSIFICATION in Rust. Rust ships a typed,
   word-free `ListingError` (reason + params + category + provider); the FE factories render the copy. To change wording,
   edit `#lib/error-messages/` (and keep the parity test green); to add a reason/provider, change both sides. See

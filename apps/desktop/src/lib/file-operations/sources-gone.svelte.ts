@@ -13,7 +13,7 @@
  *
  * - **Some gone**: queues the question and asks once nothing else is on screen,
  *   one question at a time. A queued job is a background job by nature, so it
- *   follows the late-dialog rule (`#lib/file-explorer/pane/when-dialogs-clear`):
+ *   follows the late-dialog rule (`#lib/file-explorer/pane/dialogs/when-dialogs-clear`):
  *   a prompt stacked over the dialog the person is typing in would steal their
  *   keys. While held, a quiet toast says a question is waiting.
  * - **All gone**: an info toast saying so plainly. ❌ No error tone: nothing went

@@ -13,7 +13,7 @@
 import { describe, it, expect, beforeEach } from 'vitest'
 import { explorerState, _resetForTesting } from './explorer-state.svelte'
 import { createTabManager, getActiveTab, type TabManager } from '../tabs/tab-state-manager.svelte'
-import { createInitialTabState } from './tab-operations'
+import { createInitialTabState } from '../tabs/tab-operations'
 import { pushPath } from '../navigation/navigation-history'
 import { getFocusedPanePath, getFocusedPaneVolumeId, getFocusedPaneSearchScope } from './focused-pane-reads'
 

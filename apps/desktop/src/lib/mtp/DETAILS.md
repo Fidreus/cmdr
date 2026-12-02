@@ -29,7 +29,7 @@ device-only volume id never reaches a pane. The events each have one consumer:
   catalog value with a branch per OS: macOS says Cmdr paused `ptpcamerad`, Linux says how to hand the device to another
   app, and the Windows branch is empty, because Windows' own MTP stack shares the device (File Explorer keeps using it).
   The toast renders the line only for a non-empty text.
-- `onMtpDeviceDisconnected`: `pane/mtp-disconnect-watch.svelte.ts`, which moves a pane off a storage that left.
+- `onMtpDeviceDisconnected`: `pane/listing/mtp-disconnect-watch.svelte.ts`, which moves a pane off a storage that left.
 - `onMtpExclusiveAccessError` / `onMtpPermissionError`: the root layout, which opens the matching manual-fix dialog
   (device in use on any OS, udev rules on Linux) and retries the connect after it.
 

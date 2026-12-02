@@ -135,7 +135,7 @@ async fn resolve_path_to_volume(path: String, fs_timeout: Duration) -> (Option<V
     // frontend retry, so a dial here turns a loop on a failing listing into
     // hundreds of failed dials a second. An ADB phone is listed before it's
     // dialed, and the pane standing on it is the one dialer
-    // (`src/lib/file-explorer/pane/device-connect.svelte.ts`).
+    // (`src/lib/file-explorer/pane/connect/device-connect.svelte.ts`).
     if path.starts_with("mtp://") || path.starts_with("adb://") {
         return (crate::device_volumes::device_volume_for_path(&path).await, false);
     }

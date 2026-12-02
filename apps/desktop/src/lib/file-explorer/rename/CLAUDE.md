@@ -1,12 +1,13 @@
 # Rename
 
 Inline rename with validation, conflict resolution, and extension-change confirmation. Activated by F2, Shift+F6, the
-context menu, or click-to-rename. Operates on the cursor item only; selection is untouched.
+context menu, or click-to-rename, on the cursor item only.
 
 ## Module map
 
 - **InlineRenameEditor.svelte** in **RenameOverlay.svelte**: the inline input, laid over its row.
 - **RenameConflictDialog.svelte** / **ExtensionChangeDialog.svelte**: the mid-flow confirmation dialogs.
+- **rename-flow.svelte.ts** (+ siblings): the pane's side.
 - **rename-state.svelte.ts**: reactive state, and the session ids.
 - **rename-operations.ts**: pure save flow, returns the `RenameResult` union.
 - **rename-activation.ts**: click-to-rename timer. **rename-step.ts**: the pure halves of a chained rename.

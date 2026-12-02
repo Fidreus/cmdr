@@ -6,7 +6,7 @@
 import type { CompareDirectoriesMode } from '#lib/tauri-commands/index.js'
 import type { ViewMode } from '#lib/app-status-store.js'
 import type { McpSelectMode, McpTabAction, ConfirmDialogType } from '#lib/commands/index.js'
-import type { ActiveTabMove, TabMoveRequest } from '#lib/file-explorer/pane/tab-operations.js'
+import type { ActiveTabMove, TabMoveRequest } from '#lib/file-explorer/tabs/tab-operations.js'
 import type { MoveTabResult } from '#lib/file-explorer/tabs/tab-state-manager.svelte.js'
 import type { QuickLookKeyEventPayload } from '#lib/file-explorer/quick-look/quick-look-state.svelte.js'
 import type { FileEntry, FriendlyError, TransferOperationType } from '#lib/file-explorer/types.js'
@@ -14,17 +14,21 @@ import type {
   AdoptedOperationData,
   ConfirmOptions,
   ForegroundOperationVerdict,
-} from '#lib/file-explorer/pane/dialog-props.js'
-import type { ProgrammaticConfirmVerdict } from '#lib/file-explorer/pane/programmatic-confirm.js'
-import type { NavigateIntent, NavigateResult } from '#lib/file-explorer/pane/navigate.js'
-import type { VolumeSelectOutcome } from '#lib/file-explorer/pane/volume-selection.js'
+} from '#lib/file-explorer/pane/dialogs/dialog-props.js'
+import type { ProgrammaticConfirmVerdict } from '#lib/file-explorer/pane/dialogs/programmatic-confirm.js'
+import type { NavigateIntent, NavigateResult } from '#lib/file-explorer/pane/navigate/navigate.js'
+import type { VolumeSelectOutcome } from '#lib/file-explorer/pane/navigate/volume-selection.js'
 import type { FavoriteOpenedEvent } from '#lib/file-explorer/navigation/favorites-analytics.js'
 import type { MultiRenameSelection } from '#lib/file-explorer/pane/pane-commands.js'
-import type { SelectedPathsRead } from '#lib/file-explorer/pane/selected-paths-read.js'
-import type { SelectionAttachmentsRead } from '#lib/file-explorer/pane/selection-attachments-read.js'
-import type { SplitDirection } from '#lib/file-explorer/pane/pane-split.js'
+import type { SelectedPathsRead } from '#lib/file-explorer/selection/selected-paths-read.js'
+import type { SelectionAttachmentsRead } from '#lib/file-explorer/selection/selection-attachments-read.js'
+import type { SplitDirection } from '#lib/file-explorer/pane/layout/pane-split.js'
 import type { PaneMoveBy } from '#lib/file-explorer/pane/active-pane-focus.js'
-import type { CursorItemDescription, ToolOpenAnswer, ToolOpenGate } from '#lib/file-explorer/pane/entry-activation.js'
+import type {
+  CursorItemDescription,
+  ToolOpenAnswer,
+  ToolOpenGate,
+} from '#lib/file-explorer/pane/opening/entry-activation.js'
 import type {
   CopyPathBetweenPanesArgs,
   OpenDeleteDialogArgs,
@@ -135,13 +139,13 @@ export interface ExplorerAPI {
    * selected indices synchronously at call time and resolves them against the
    * pane's last-seen listing revision; `changed` when the listing moved on.
    * `noSelection` sends the caller back to its cursor-row read.
-   * `#lib/file-explorer/pane/selected-paths-read.ts`.
+   * `#lib/file-explorer/selection/selected-paths-read.ts`.
    */
   readSelectedPathsForCopy: () => Promise<SelectedPathsRead>
   /**
    * "Ask about selection": the focused pane's WHOLE selection (or its cursor row) as
    * Ask Cmdr attachment refs, read from the backend listing, capped with a count of
-   * what it left out. `#lib/file-explorer/pane/selection-attachments-read.ts`.
+   * what it left out. `#lib/file-explorer/selection/selection-attachments-read.ts`.
    */
   readSelectionAttachments: () => Promise<SelectionAttachmentsRead>
   /**

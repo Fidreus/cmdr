@@ -334,7 +334,7 @@ its "Add current folder to favorites" row out on the pane's own capability readi
 AFFORDANCE: it tells someone up front that this pane can't be favorited. This one is the
 ENFORCEMENT, and it's authoritative — the MCP tool and the native menus never go near the frontend.
 The frontend's half is `kindCanBeFavorited` / `paneFolderCanBeFavorited` in
-`src/lib/file-explorer/pane/volume-capabilities.ts`, reading the pane's ROUTED kind. The two give
+`src/lib/file-explorer/pane/volume/volume-capabilities.ts`, reading the pane's ROUTED kind. The two give
 the same answer set from different readings (pane kind vs backend kind: `local`, `smb`, `sftp`,
 `webdav`, `s3`, `mtp`, `adb` yes; the Servers list, search results, an archive, and the `.git`
 portal no, each switch exhaustive), so a change to one is a prompt to check the other.

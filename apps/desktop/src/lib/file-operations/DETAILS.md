@@ -265,12 +265,13 @@ skip the one the user is already looking at in full.
   `TransferErrorDialog` is showing. It exists because of ordering, not taste: the progress dialog releases the first
   slot as it unmounts, and the backend's retained failure row only reaches the snapshot after that, so a single slot is
   already empty when the ambient surfaces get their chance to double-report.
-  `pane/dialog-state.svelte.ts::handleTransferError` reads the first slot while the dialog still holds it and claims the
-  second; `handleTransferErrorClose` releases it and calls `dismissFailedOperation(id)`, so a failure the user has read
-  and closed leaves nothing behind in the queue. Full reasoning: `apps/desktop/src/lib/status-corner/DETAILS.md` § "Why
-  the foreground handover needs two slots". The slots themselves are pinned by `foreground-operation.svelte.test.ts`,
-  the handover across them by `../file-explorer/pane/dialog-state.failure-handover.svelte.test.ts` (which simulates the
-  progress dialog's unmount, so a claim made too late fails there).
+  `pane/dialogs/dialog-state.svelte.ts::handleTransferError` reads the first slot while the dialog still holds it and
+  claims the second; `handleTransferErrorClose` releases it and calls `dismissFailedOperation(id)`, so a failure the
+  user has read and closed leaves nothing behind in the queue. Full reasoning:
+  `apps/desktop/src/lib/status-corner/DETAILS.md` § "Why the foreground handover needs two slots". The slots themselves
+  are pinned by `foreground-operation.svelte.test.ts`, the handover across them by
+  `../file-explorer/pane/dialogs/dialog-state.failure-handover.svelte.test.ts` (which simulates the progress dialog's
+  unmount, so a claim made too late fails there).
 
 Decisions:
 
@@ -399,8 +400,8 @@ left while an operation queued".
 - **All gone (`nothing_left`)**: an info toast saying there was nothing left to do and why. The operation already
   completed; ❌ no error tone, nothing is retained as a failure.
 - **It waits for the window to be free**, the late-dialog rule a background job's password prompt follows
-  (`#lib/file-explorer/pane/when-dialogs-clear.svelte.ts`): a queued job is a background job by nature, and a prompt
-  stacked over the dialog the person is typing in steals their keys. Busy means any OTHER soft dialog is open
+  (`#lib/file-explorer/pane/dialogs/when-dialogs-clear.svelte.ts`): a queued job is a background job by nature, and a
+  prompt stacked over the dialog the person is typing in steals their keys. Busy means any OTHER soft dialog is open
   (`isAnySoftDialogOpenBesides('sources-gone')`), so the next question replaces the answered one without a toast. While
   held, a quiet toast says a question is waiting.
 - **Unlike the conflict host it pauses nothing.** Only the asking operation is parked (holding its own lanes), and the
@@ -678,12 +679,12 @@ four listener registrations, then the `startScanPreview` IPC. A quick Escape, an
 unmounts the dialog partway through, and the async function keeps running.
 
 - **Why a prop read then throws.** A Svelte 5 prop without a fallback compiles to a direct `$$props.x` read, which calls
-  the parent's getter every time. `pane/DialogManager.svelte` passes `sourcePaths={deleteDialogProps.sourcePaths}`,
-  `dialog-gallery/DialogGallery.svelte` spreads `{...plan.props}`, and both null that object on close, so the read
-  throws `null is not an object (evaluating 't.deleteDialogProps.sourcePaths')` as an unhandled rejection. Svelte's own
-  "last value once destroyed" fallback only covers props compiled through `$.prop()`, meaning ones with a fallback value
-  or `$bindable` (verified on svelte 5.56.8, `internal/client/reactivity/props.js` plus the compiled output,
-  2026-09-12).
+  the parent's getter every time. `pane/dialogs/DialogManager.svelte` passes
+  `sourcePaths={deleteDialogProps.sourcePaths}`, `dialog-gallery/DialogGallery.svelte` spreads `{...plan.props}`, and
+  both null that object on close, so the read throws
+  `null is not an object (evaluating 't.deleteDialogProps.sourcePaths')` as an unhandled rejection. Svelte's own "last
+  value once destroyed" fallback only covers props compiled through `$.prop()`, meaning ones with a fallback value or
+  `$bindable` (verified on svelte 5.56.8, `internal/client/reactivity/props.js` plus the compiled output, 2026-09-12).
 - **The rule both starts follow.** Read the props the start needs BEFORE the first await. After each await, check the
   plain-`let` `destroyed` flag: a listener that registered after teardown goes straight back, no scan starts, and a
   preview whose id lands after teardown is cancelled right there, since teardown had no id to free. `TransferDialog`'s
@@ -693,8 +694,8 @@ unmounts the dialog partway through, and the async function keeps running.
   destroyed, OR overtaken by a newer start generation. The backend leaves a preview an operation already claimed alone,
   so that cancel can't hurt a confirmed operation. Pinned by `delete/DeleteDialog.early-close.test.ts`,
   `transfer/transfer-scan-state.svelte.test.ts`, and
-  `../file-explorer/pane/dialog-state.transfer-confirm.svelte.test.ts` (a confirm at each point in the transfer dialog's
-  startup, through the real `DialogManager`).
+  `../file-explorer/pane/dialogs/dialog-state.transfer-confirm.svelte.test.ts` (a confirm at each point in the transfer
+  dialog's startup, through the real `DialogManager`).
 - **Why the fix lives in the dialogs, not the parents.** The reads come an IPC round trip after the close, so no
   deferred null can outrun them; both parents null the props object in the same tick as a close, confirms included
   (`handleTransferConfirm` and `handleDeleteConfirm` alike). Keeping the object alive would pin a possibly 50k-path

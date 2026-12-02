@@ -40,7 +40,7 @@ here:
   the dev-only debug window (⌘⇧D, `Ctrl+Shift+D`), each exact, on the platform's primary modifier.
 - **A focused pane-chrome control keeps bare Enter, Space, the arrows, and Home/End** (`paneChromeOwnsKey`, beside the
   text-input bails in `commandForCombo`): a path segment's Enter clicks it rather than opening the cursor row. `Tab` and
-  every modifier combo still dispatch. `#lib/file-explorer/pane/pane-chrome.ts`.
+  every modifier combo still dispatch. `#lib/file-explorer/pane/chrome/pane-chrome.ts`.
 - **An unclaimed scroll key from a file list is `suppress`** (`isUnclaimedListScrollKey`): DOM focus sits on the focused
   pane's list, and WebKit would scroll it natively on an arrow, Page, Home/End, or Space nobody cancelled, yanking the
   virtual view off the cursor. Decided here, after dispatch, ❌ not by an early `preventDefault` in the pane's key
@@ -512,10 +512,10 @@ the command palette (its own overlay, never a `ModalDialog`) and the explorer's 
 chooser, a confirmation). `#lib/dialog-gallery/gallery-registry.ts`'s `UNREGISTERED_OVERLAY_ENTRIES` is the standing
 list of modal-looking things outside the registry, and it holds exactly those two.
 
-**No same-tick guard is needed**, unlike `anyDialogOpen()` in `#lib/file-explorer/pane/dialog-state.svelte.ts`, which
-keeps local flags for the window between `show* = true` and the mount that registers it. Every dispatch starts in an
-event handler (a keydown, a menu event, a click), so any flip that opened a dialog happened in an earlier turn and has
-long since mounted.
+**No same-tick guard is needed**, unlike `anyDialogOpen()` in `#lib/file-explorer/pane/dialogs/dialog-state.svelte.ts`,
+which keeps local flags for the window between `show* = true` and the mount that registers it. Every dispatch starts in
+an event handler (a keydown, a menu event, a click), so any flip that opened a dialog happened in an earlier turn and
+has long since mounted.
 
 ## Right-click ownership
 
@@ -608,10 +608,11 @@ dispatch path can't rely on the keydown bail.
   user must click each time, so it's avoided.
 - **`edit.paste` into a PANE (file-scope).** Routes `clipboard-handlers.ts` → `explorerRef.pasteFromClipboard`, which
   reads file URLs off the clipboard. When there are file URLs it runs the transfer path as before. When there are NONE,
-  it falls back to "paste clipboard content as a file" (`pane/paste-clipboard-as-file.ts::pasteClipboardContentAsFile`),
-  gated by the `fileOperations.pasteClipboardAsFile` setting: `doNothing` → today's "No files on the clipboard" warn
-  toast, no command; else it calls the `paste_clipboard_as_file` command — a `null` result (nothing pasteable) shows the
-  same warn toast, a created file shows the info toast (and, for `createFileAndRename`, starts an inline rename with the
+  it falls back to "paste clipboard content as a file"
+  (`pane/file-operations/paste-clipboard-as-file.ts::pasteClipboardContentAsFile`), gated by the
+  `fileOperations.pasteClipboardAsFile` setting: `doNothing` → today's "No files on the clipboard" warn toast, no
+  command; else it calls the `paste_clipboard_as_file` command — a `null` result (nothing pasteable) shows the same warn
+  toast, a created file shows the info toast (and, for `createFileAndRename`, starts an inline rename with the
   extension-change warning suppressed for that one auto-started rename). The auto-rename passes
   `startRename({ expectedName })`: the optimistic cursor move can resolve before the FE row array applies the new file's
   synthetic diff, so **the rename refuses to activate unless the entry under the cursor is exactly the created file** —

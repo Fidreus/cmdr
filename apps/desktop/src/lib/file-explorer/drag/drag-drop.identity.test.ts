@@ -4,7 +4,7 @@
  * build a transfer request from app state instead of the lossy pasteboard
  * round-trip. The actual `perform*Drag` recording (and the controller's
  * consumption of the record) is covered end-to-end in
- * `pane/drag-drop-controller.svelte.test.ts`; this file pins the record/get/clear
+ * `drag/drag-drop-controller.svelte.test.ts`; this file pins the record/get/clear
  * primitives and the `cancelDragTracking` clear so the lifecycle can't silently
  * regress.
  *

@@ -16,7 +16,7 @@
 
 import { setOpenTerminalHereEnabled } from '#lib/tauri-commands/index.js'
 import { getFocusedPaneVolumeId } from '#lib/file-explorer/pane/focused-pane-reads.js'
-import { capabilitiesFor } from '#lib/file-explorer/pane/volume-capabilities.js'
+import { capabilitiesFor } from '#lib/file-explorer/pane/volume/volume-capabilities.js'
 import { getAppLogger } from '#lib/logging/logger.js'
 import { canOpenTerminalIn } from './terminal-target'
 

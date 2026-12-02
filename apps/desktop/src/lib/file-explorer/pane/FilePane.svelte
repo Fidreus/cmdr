@@ -21,41 +21,32 @@
         updateMenuContext,
         updateServicesSelection,
     } from '#lib/tauri-commands/index.js'
-    import { createTypeToJumpController } from './type-to-jump-controller.svelte'
-    import TypeToJumpIndicator from './TypeToJumpIndicator.svelte'
-    import { createQuickFilterController } from './quick-filter-controller.svelte'
-    import { createListingUpdateQueue } from './listing-update-queue'
-    import { maybeShowQuickFilterIntro } from './quick-filter-intro'
-    import { createQuickFilterSession } from './quick-filter-session.svelte'
-    import { createQuickFilterTyping } from './quick-filter-typing'
-    import { maybeShowQuickFilterTypingHint } from './quick-filter-typing-hint'
+    import { createTypeToJumpController } from './type-to-jump/type-to-jump-controller.svelte'
+    import TypeToJumpIndicator from './type-to-jump/TypeToJumpIndicator.svelte'
+    import { createQuickFilterController } from './type-to-jump/quick-filter-controller.svelte'
+    import { createListingUpdateQueue } from './listing/listing-update-queue'
+    import { maybeShowQuickFilterIntro } from './type-to-jump/quick-filter-intro'
+    import { createQuickFilterSession } from './type-to-jump/quick-filter-session.svelte'
+    import { createQuickFilterTyping } from './type-to-jump/quick-filter-typing'
+    import { maybeShowQuickFilterTypingHint } from './type-to-jump/quick-filter-typing-hint'
     import type { ViewMode } from '#lib/app-status-store.js'
     import type { CommandId } from '#lib/commands/index.js'
-    import { tooltip } from '#lib/tooltip/tooltip.js'
 
     import FullList from '../views/FullList.svelte'
     import BriefList from '../views/BriefList.svelte'
     import SelectionInfo from '../selection/SelectionInfo.svelte'
     import LoadingIcon from '#lib/ui/LoadingIcon.svelte'
-    import VolumeBreadcrumb from '../navigation/VolumeBreadcrumb.svelte'
-    import { splitPathSegments } from '../navigation/path-segments'
-    import { hasSeparatorBefore } from '../navigation/breadcrumb-fit'
-    import { createBreadcrumbFit } from '../navigation/breadcrumb-fit-observer.svelte'
-    import { enrichBreadcrumbSegments } from '../navigation/breadcrumb-navigation'
-    import RepoChip from '../git/RepoChip.svelte'
-    import ShareListAccountChip from '../network/ShareListAccountChip.svelte'
-    import ServersListRowMenu from '../network/ServersListRowMenu.svelte'
-    import { createGitBrowserSync } from './git-browser-sync.svelte'
-    import { createListingLoader } from './listing-loader'
-    import { createListingPresentation } from './listing-presentation.svelte'
-    import { createSmbViewState } from './smb-view-state.svelte'
-    import { createVolumeSpace } from './volume-space.svelte'
+    import { createGitBrowserSync } from '../git/git-browser-sync.svelte'
+    import { createListingLoader } from './listing/listing-loader'
+    import { createListingPresentation } from './listing/listing-presentation.svelte'
+    import { createSmbViewState } from './connect/smb-view-state.svelte'
+    import { createVolumeSpace } from './volume/volume-space.svelte'
     import SmbLinkConsentDialog from '../network/SmbLinkConsentDialog.svelte'
-    import ErrorPane from './ErrorPane.svelte'
-    import ListingStalledView from './ListingStalledView.svelte'
+    import ErrorPane from './alt-views/ErrorPane.svelte'
+    import ListingStalledView from './alt-views/ListingStalledView.svelte'
     import type { ListingPhase, StalledOn } from '#lib/ipc/bindings.js'
-    import VolumeUnreachableBanner from './VolumeUnreachableBanner.svelte'
-    import SearchResultsView from './SearchResultsView.svelte'
+    import VolumeUnreachableBanner from './alt-views/VolumeUnreachableBanner.svelte'
+    import SearchResultsView from './search-results/SearchResultsView.svelte'
     import type {
         CancelLoadingPayload,
         HistoryCursorTarget,
@@ -64,90 +55,88 @@
         SwapState,
         VolumeChangePayload,
     } from './types'
-    import { paneFooterVisibility } from './pane-footer'
-    import { listWordsFor, trailingRowFor } from './list-kind-words'
-    import { createTrailingRowPane } from './trailing-row-pane'
+    import { paneFooterVisibility } from './chrome/pane-footer'
+    import { listWordsFor, trailingRowFor } from './servers/list-kind-words'
+    import { createTrailingRowPane } from './servers/trailing-row-pane'
     import { getMutationTick, getSnapshot, snapshotIdFromPanePath } from '#lib/search/snapshot-store.svelte.js'
-    import RemoteConnectView from './RemoteConnectView.svelte'
-    import { createPlaceConnect } from './place-connect.svelte'
-    import { createLiveRetry } from './live-retry.svelte'
+    import RemoteConnectView from './alt-views/RemoteConnectView.svelte'
+    import { createPlaceConnect } from './connect/place-connect.svelte'
+    import { createLiveRetry } from './connect/live-retry.svelte'
     import { createPaneVolumeState } from '../navigation/pane-volume-state.svelte'
     import { answersNow } from '../navigation/connection-state'
     import { placeRootOf } from '#lib/servers/open-sign-in.js'
     import { serverAddressOf } from '#lib/servers/server-path-utils.js'
-    import { createDeviceConnect } from './device-connect.svelte'
+    import { createDeviceConnect } from './connect/device-connect.svelte'
     import AdbHint from '#lib/adb/AdbHint.svelte'
-    import { createSelectionState } from './selection-state.svelte'
-    import { createPaneMcpSync, paneListingOf } from './pane-mcp-sync.svelte'
-    import { initListingDiffSync } from './listing-diff-sync.svelte'
-    import { createPaneRowState } from './pane-row-state'
-    import { toBackendIndices, toFrontendIndices } from './sorting-handlers'
+    import { createSelectionState } from '../selection/selection-state.svelte'
+    import { createPaneMcpSync, paneListingOf } from './mcp/pane-mcp-sync.svelte'
+    import { initListingDiffSync } from './listing/listing-diff-sync.svelte'
+    import { createPaneRowState } from './listing/pane-row-state'
+    import { toBackendIndices, toFrontendIndices } from './sorting/sorting-handlers'
     import { createRenameState } from '../rename/rename-state.svelte'
     import { type ListingDirectorySortMode } from '#lib/settings/index.js'
     import { tString } from '#lib/intl/messages.svelte.js'
-    import { createRenameFlow, type RenameAsMoveRequest } from './rename-flow.svelte'
+    import { createRenameFlow, type RenameAsMoveRequest } from '../rename/rename-flow.svelte'
     import ExtensionChangeDialog from '../rename/ExtensionChangeDialog.svelte'
     import RenameConflictDialog from '../rename/RenameConflictDialog.svelte'
     import { getAppLogger } from '#lib/logging/logger.js'
     import { createDebounce, createThrottle } from '#lib/utils/timing.js'
-    import { servicesSelectionForPane } from './services-selection'
+    import { servicesSelectionForPane } from '../selection/services-selection'
 
     const log = getAppLogger('fileExplorer')
     import { volumeScheme } from '#lib/volume-scheme.js'
-    import { getPaneTintBg, getPaneTintName } from './volume-tint.svelte'
-    import { createCursorNavKeys } from './cursor-nav-keys'
-    import { typingFilters } from './type-to-jump-keys'
-    import { createSearchPaneKeys } from './search-pane-keys'
-    import { computeHasParent, effectiveVolumeRootFor, isRoutedKind } from './has-parent'
-    import { overlayRowsToSkip } from './overlay-rows'
-    import { firstSelectedIndex } from './first-selected-index'
-    import { sameKindIndices, sameKindTargetFor } from './select-same-kind'
-    import { cursorRowAnchor } from './context-menu-anchor'
-    import { publishSameKindTarget } from './same-kind-target.svelte'
-    import { capabilitiesForPane, paneFolderIsPolledForDeletion, paneRowsAreOsVisible } from './volume-capabilities'
-    import { createEnterMenu } from './enter-menu.svelte'
+    import { getPaneTintBg, getPaneTintName } from './volume/volume-tint.svelte'
+    import { createCursorNavKeys } from './input/cursor-nav-keys'
+    import { typingFilters } from './type-to-jump/type-to-jump-keys'
+    import { createSearchPaneKeys } from './input/search-pane-keys'
+    import { computeHasParent, effectiveVolumeRootFor, isRoutedKind } from './listing/has-parent'
+    import { overlayRowsToSkip } from './listing/overlay-rows'
+    import { firstSelectedIndex } from '../selection/first-selected-index'
+    import { sameKindIndices, sameKindTargetFor } from '../selection/select-same-kind'
+    import { cursorRowAnchor } from './input/context-menu-anchor'
+    import { publishSameKindTarget } from '../selection/same-kind-target.svelte'
+    import { capabilitiesForPane, paneFolderIsPolledForDeletion, paneRowsAreOsVisible } from './volume/volume-capabilities'
+    import { createEnterMenu } from './opening/enter-menu.svelte'
     import Menu from '#lib/ui/Menu.svelte'
     import { type CanonicalPath, parentOf, toCanonical } from '#lib/path/canonical.js'
-    import { shownSeparator } from '#lib/path/grammar.js'
     import { getVolumes as getStoreVolumes } from '#lib/stores/volume-store.svelte.js'
     import type { UnreachableState } from '../tabs/tab-types'
-    import { getUsageBar, formatBarTooltip, formatDiskSpaceStatus } from '../disk-space-utils'
     import {
-        getFileSizeFormat,
         getSpaceCalculatesFolderSize,
         getTypeToJumpMode,
         getTypeToJumpResetDelay,
         getQuickFilterTypingWindow,
     } from '#lib/settings/reactive-settings.svelte.js'
-    import { createRowOverlays } from './row-overlays.svelte'
-    import { createSelectionInfoFeed } from './selection-info-feed.svelte'
-    import type { CursorReadOptions } from './pressed-rows'
-    import { createPaneKeyRouter } from './pane-key-router'
+    import { createRowOverlays } from './listing/row-overlays.svelte'
+    import { createSelectionInfoFeed } from '../selection/selection-info-feed.svelte'
+    import type { CursorReadOptions } from './listing/pressed-rows'
+    import { createPaneKeyRouter } from './input/pane-key-router'
     import {
         createEntryActivation,
         type CursorItemDescription,
         type ToolOpenAnswer,
         type ToolOpenGate,
-    } from './entry-activation'
-    import { createPanePointer } from './pane-pointer'
+    } from './opening/entry-activation'
+    import { createPanePointer } from './input/pane-pointer'
     import { contextMenuSelectionSizeBytes } from '../selection/context-menu-target'
-    import { breadcrumbDisplayPath, createBreadcrumbHandlers } from './breadcrumb-bar'
-    import { createDeletedDirPoll } from './deleted-dir-poll'
-    import { fetchEntriesSnapshot, fetchSelectedNames } from './entries-snapshot'
-    import { resolveInitialPathAction, shouldReloadAfterReachable } from './path-sync'
-    import { createHiddenFilesResync } from './hidden-files-resync'
-    import { countFolderOnSpace as countFolderOnSpaceAt } from './folder-size-count'
-    import { createTopFolderParentPane } from './top-folder-parent-pane.svelte'
-    import { createShareListPane } from './share-list-pane.svelte'
-    import type { ShareToMount } from './share-list-arrival.svelte'
-    import { createServersListPane } from './servers-list-pane.svelte'
-    import { queueLanding, takeLanding } from './restored-landing.svelte'
-    import { createMtpDisconnectWatch } from './mtp-disconnect-watch.svelte'
-    import { createSnapshotSelectionSync } from './snapshot-selection-sync.svelte'
-    import { createHistoryCursorSync } from './history-cursor-sync.svelte'
+    import { createBreadcrumbHandlers } from './chrome/breadcrumb-bar'
+    import LocationBar from './chrome/LocationBar.svelte'
+    import DiskUsageBar from './chrome/DiskUsageBar.svelte'
+    import { createDeletedDirPoll } from './listing/deleted-dir-poll'
+    import { fetchEntriesSnapshot, fetchSelectedNames } from '../selection/entries-snapshot'
+    import { resolveInitialPathAction, shouldReloadAfterReachable } from './listing/path-sync'
+    import { createHiddenFilesResync } from './listing/hidden-files-resync'
+    import { countFolderOnSpace as countFolderOnSpaceAt } from './listing/folder-size-count'
+    import { createTopFolderParentPane } from './navigate/top-folder-parent-pane.svelte'
+    import { createShareListPane } from './servers/share-list-pane.svelte'
+    import type { ShareToMount } from './servers/share-list-arrival.svelte'
+    import { createServersListPane } from './servers/servers-list-pane.svelte'
+    import { queueLanding, takeLanding } from './navigate/restored-landing.svelte'
+    import { createMtpDisconnectWatch } from './listing/mtp-disconnect-watch.svelte'
+    import { createSnapshotSelectionSync } from './search-results/snapshot-selection-sync.svelte'
+    import { createHistoryCursorSync } from './navigate/history-cursor-sync.svelte'
     import type { CursorReading } from '../navigation/history-cursor'
     import LiveAnnouncer from '#lib/ui/LiveAnnouncer.svelte'
-    import { focusPaneChrome } from './pane-chrome'
     import { createPaneLocationAnnouncer, paneArrivalMessage, paneLocationLabel } from './pane-location-announcer.svelte'
     import { createPaneStatusAnnouncer } from './pane-status-announcer.svelte'
 
@@ -520,9 +509,9 @@
     let volumeRootFromEvent = $state<string | undefined>(undefined)
 
 
-    import type { ErrorPaneAPI, RemoteConnectViewAPI, ListViewAPI, VolumeBreadcrumbAPI, RowMenuHostAPI } from './types'
+    import type { ErrorPaneAPI, RemoteConnectViewAPI, ListViewAPI, LocationBarAPI } from './types'
     import type { PaneErrorState, StartRenameOptions } from './types'
-    import type { BrowseUnlockRequest, CreatePress } from './dialog-props'
+    import type { BrowseUnlockRequest, CreatePress } from './dialogs/dialog-props'
     import type { DragAutoScrollFrameResult, DragAutoScrollPointer } from '../drag/drag-auto-scroll'
 
     // Component refs for keyboard navigation
@@ -531,12 +520,10 @@
     // The share list's two in-pane sign-in states, never both on screen: a refused listing's, a refused mount's.
     let errorPaneRef: ErrorPaneAPI | undefined = $state()
     let shareMountViewRef: RemoteConnectViewAPI | undefined = $state()
-    let volumeBreadcrumbRef: VolumeBreadcrumbAPI | undefined = $state()
-    let rowMenuHostRef: RowMenuHostAPI | undefined = $state()
+    let locationBar: LocationBarAPI | undefined = $state()
     let searchResultsViewRef: SearchResultsViewAPI | undefined = $state()
     // The pane's root element, so the Enter-behavior popup can anchor at the cursor row.
     let paneEl: HTMLElement | undefined = $state()
-    let headerEl: HTMLElement | undefined = $state()
     let announcer: { announce: (message: string) => void } | undefined = $state()
 
     // The Browse | Open | Configure popup shown when an archive/bundle set to Ask is
@@ -649,54 +636,6 @@
         getCanonicalPath: () => canonicalPath,
         goToLocation: (location) => onGoToLocation?.(location),
     })
-
-    // The path shown after the volume name (`~`-folded, volume-relative, MTP
-    // form, or the snapshot label). Pure derivation in `breadcrumb-bar.ts`.
-    const breadcrumbDisplayPathValue = $derived(
-        breadcrumbDisplayPath({
-            currentPath,
-            volumeId,
-            volumePath,
-            userHomePath,
-            isSearchResultsView,
-            searchLabel: searchSnapshot?.label,
-        }),
-    )
-
-    // Segmented form of the breadcrumb path so we can color anything inside
-    // a `.git/...` portal with the git-portal token. Pure derivation; the
-    // helper is unit-tested in `path-segments.test.ts`.
-    //
-    // R3 B6: for search-results panes the displayPath is the snapshot label
-    // (e.g. `*.pdf` or `/some/regex/`), not a real filesystem path. We render
-    // it as a single segment so a regex label containing `/` doesn't get
-    // broken up into path-style segments with separator glyphs.
-    const breadcrumbSegments = $derived(
-        isSearchResultsView
-            ? [{ text: breadcrumbDisplayPathValue, gitPortal: false }]
-            : splitPathSegments(breadcrumbDisplayPathValue),
-    )
-
-    // Each segment enriched with a navigation `target` (null when not clickable)
-    // and a friendly `displayPath` for the tooltip. Clicking a clickable segment
-    // navigates to that ancestor via the normal pane nav (history + errors).
-    // Pure logic lives in `breadcrumb-navigation.ts` (unit-tested).
-    const clickableBreadcrumbSegments = $derived(
-        enrichBreadcrumbSegments(breadcrumbSegments, {
-            volumeId,
-            volumePath,
-            currentPath,
-            userHomePath,
-            isSearchResults: isSearchResultsView,
-        }),
-    )
-
-    // What sits between the names: `\` for a Windows local path, `/` everywhere else.
-    const breadcrumbSeparator = $derived(shownSeparator(currentPath))
-
-    // The path fitted into the bar's width: a segment that doesn't fit shows its start and end
-    // around a middle `…` (`breadcrumb-fit.ts`, unit-tested), so no segment drops off the end.
-    const breadcrumbFit = createBreadcrumbFit(() => clickableBreadcrumbSegments.map((seg) => seg.text))
 
     // Check if we're viewing an MTP device
     const isMtpView = $derived(volumeScheme(volumeId) === 'mtp')
@@ -819,9 +758,6 @@
         },
     })
 
-    /** What to draw the disk-usage bar with, or `null` when there is no bar to draw. */
-    const usageBar = $derived(diskSpace.volumeSpace ? getUsageBar(diskSpace.volumeSpace) : null)
-
     // A server's share list: Enter mounts, a door's arrival lands, a sign-in refusal asks (`share-list-pane.svelte.ts`).
     const shareList = createShareListPane({
         getPaneId: () => paneId, getVolumeId: () => volumeId, getCurrentPath: () => currentPath,
@@ -872,27 +808,27 @@
 
     // noinspection JSUnusedGlobalSymbols -- Used dynamically
     export function toggleVolumeChooser() {
-        volumeBreadcrumbRef?.toggleVolumeChooser()
+        locationBar?.toggleVolumeChooser()
     }
 
     // noinspection JSUnusedGlobalSymbols -- Used dynamically
     export function openVolumeChooser() {
-        volumeBreadcrumbRef?.openVolumeChooser()
+        locationBar?.openVolumeChooser()
     }
 
     // noinspection JSUnusedGlobalSymbols -- Used dynamically
     export function toggleFavoritesMenu() {
-        volumeBreadcrumbRef?.toggleFavoritesMenu()
+        locationBar?.toggleFavoritesMenu()
     }
 
     // noinspection JSUnusedGlobalSymbols -- Used dynamically
     export function isHeaderMenuOpen(): boolean {
-        return volumeBreadcrumbRef?.isHeaderMenuOpen() ?? false
+        return locationBar?.isHeaderMenuOpen() ?? false
     }
 
     // noinspection JSUnusedGlobalSymbols -- Used dynamically
     export function closeHeaderMenu() {
-        volumeBreadcrumbRef?.closeHeaderMenu()
+        locationBar?.closeHeaderMenu()
     }
 
     export function getListingId(): string {
@@ -1678,7 +1614,7 @@
     // A `..` out of an SMB share's top folder is no folder to favorite, so it has no menu; a
     // share list's rows and the Servers list's get their own menu (the `RowMenuHostAPI` beside the path), ❌ never the file menu.
     const handleContextMenu: typeof pointer.handleContextMenu = (entry, anchor) => {
-        if (caps.kind === 'share-list' || caps.kind === 'network') { void rowMenuHostRef?.openRowMenu(entry, anchor); return Promise.resolve() }
+        if (caps.kind === 'share-list' || caps.kind === 'network') { locationBar?.openRowMenu(entry, anchor); return Promise.resolve() }
         return entry.name === '..' && topParent.leadsOutHere ? Promise.resolve() : pointer.handleContextMenu(entry, anchor)
     }
 
@@ -1861,7 +1797,7 @@
 
     /** Focuses the location bar's first control (the volume button); false before it mounts. */
     export function focusControls(): boolean {
-        return headerEl ? focusPaneChrome(headerEl) : false
+        return locationBar?.focusControls() ?? false
     }
 
     /** Focuses whichever file list this pane shows; false when it shows none. */
@@ -2201,43 +2137,24 @@
     data-listing-id={listingId || undefined}
 >
     <LiveAnnouncer bind:this={announcer} data-pane-announcer />
-    <!-- Pane chrome: ←/→ walk its controls, Escape goes back to the list (`pane-chrome.ts`). The
-         toolbar itself takes no focus; its controls do. -->
-    <!-- svelte-ignore a11y_interactive_supports_focus -->
-    <div
-        class="header"
-        bind:this={headerEl}
-        oncontextmenu={breadcrumb.handleContextMenu}
-        role="toolbar"
-        aria-label={tString('fileExplorer.pane.locationBarAriaLabel')}
-        data-pane-chrome
-    >
-        <VolumeBreadcrumb
-            bind:this={volumeBreadcrumbRef}
-            {paneId}
-            {volumeId}
-            {currentPath}
-            containingVolumeId={paneVolume.containingVolumeId}
-            onVolumeChange={breadcrumb.handleVolumeChange}
-            onSwitchPane={() => onSwitchVolumeChooserPane?.()}
-        />
-        <!-- A middle-truncated segment shows its short form and speaks its full name. -->
-        <span class="path" use:breadcrumbFit.observe>{#each clickableBreadcrumbSegments as seg, i (i)}{@const shown = breadcrumbFit.shown[i] ?? seg.text}{#if hasSeparatorBefore(i, seg.text)}<span class="path-sep">{breadcrumbSeparator}</span>{/if}{#if seg.target !== null}<button
-                    type="button"
-                    class="path-segment"
-                    class:git-portal={seg.gitPortal}
-                    use:tooltip={tString('fileExplorer.breadcrumb.navigateTooltip', { path: seg.displayPath })}
-                    onclick={() => { breadcrumb.handleSegmentClick(seg.target as string); }}
-                >{#if shown === seg.text}{seg.text}{:else}<span aria-hidden="true">{shown}</span><span class="sr-only">{seg.text}</span>{/if}</button>{:else}<span class:git-portal={seg.gitPortal} use:tooltip={shown === seg.text ? '' : seg.text}>{#if shown === seg.text}{seg.text}{:else}<span aria-hidden="true">{shown}</span><span class="sr-only">{seg.text}</span>{/if}</span>{/if}{/each}</span>
-        {#if caps.kind === 'share-list'}
-            <ShareListAccountChip bind:this={rowMenuHostRef} path={currentPath} onListed={() => void navigateToPath(currentPath)} onOpenChange={(change: { open: boolean; close: () => void }) => { volumeBreadcrumbRef?.noteAccountMenu(change) }} onOpenShare={(entry: FileEntry) => void handleNavigate(entry)} />
-        {:else if caps.kind === 'network'}
-            <ServersListRowMenu bind:this={rowMenuHostRef} onOpenChange={(change: { open: boolean; close: () => void }) => { volumeBreadcrumbRef?.noteAccountMenu(change) }} onOpenRow={(entry: FileEntry) => void handleNavigate(entry)} />
-        {/if}
-        {#if gitBrowser.showRepoChip && gitBrowser.gitRepoInfo}
-            <RepoChip info={gitBrowser.gitRepoInfo} />
-        {/if}
-    </div>
+    <LocationBar
+        bind:this={locationBar}
+        {paneId}
+        {volumeId}
+        {volumePath}
+        {currentPath}
+        {userHomePath}
+        containingVolumeId={paneVolume.containingVolumeId}
+        kind={caps.kind}
+        searchLabel={searchSnapshot?.label}
+        repoChipInfo={gitBrowser.showRepoChip ? gitBrowser.gitRepoInfo : null}
+        onVolumeChange={breadcrumb.handleVolumeChange}
+        onSwitchPane={() => onSwitchVolumeChooserPane?.()}
+        onContextMenu={breadcrumb.handleContextMenu}
+        onSegmentClick={breadcrumb.handleSegmentClick}
+        onListed={() => void navigateToPath(currentPath)}
+        onOpenRow={(entry: FileEntry) => void handleNavigate(entry)}
+    />
     <!-- A phone reached over MTP: one quiet line offering the fuller way in.
          Self-gating (its own settings and volume-list reads), so the pane
          renders it unconditionally and it decides. -->
@@ -2478,41 +2395,7 @@
          space, is `pane-footer.ts`. A search-results pane counts its hits here but
          has no free space to report. -->
     {#if footer.selectionInfo}
-        <!-- ❗ The bar is a fill against a total, so it renders only where a total
-             exists. Storage with no ceiling (`usageBar === null`) shows the used
-             figure in `SelectionInfo` below and no bar at all: an empty track
-             would read as "0% full", which is a claim nothing supports. A `null`
-             `volumeSpace` is the not-yet-fetched state and keeps the empty track.
-             Where no bar renders, the edge stays as a plain rule (decoration, no
-             role), so every pane's footer is one height (`app.css` `--pane-footer-*`). -->
-        {@const showsUsageBar = footer.volumeSpace && !isDiskImageVolume && (!diskSpace.volumeSpace || usageBar)}
-        <div
-            class="pane-footer-edge"
-            data-pane-footer
-            use:tooltip={showsUsageBar && diskSpace.volumeSpace
-                ? { text: formatBarTooltip(diskSpace.volumeSpace, getFileSizeFormat(), mtpSpaceHint) }
-                : ''}
-        >
-            {#if showsUsageBar}
-            <div
-                class="disk-usage-bar"
-                role="meter"
-                aria-label={tString('fileExplorer.pane.diskUsageAriaLabel')}
-                aria-valuenow={usageBar?.usedPercent ?? 0}
-                aria-valuetext={diskSpace.volumeSpace ? formatDiskSpaceStatus(diskSpace.volumeSpace, getFileSizeFormat()) : undefined}
-                aria-valuemin={0}
-                aria-valuemax={100}
-            >
-                {#if usageBar}
-                    <div
-                        class="disk-usage-fill"
-                        style:width="{usageBar.usedPercent}%"
-                        style:background-color="var({usageBar.cssVar})"
-                    ></div>
-                {/if}
-            </div>
-            {/if}
-        </div>
+        <DiskUsageBar showsSpace={footer.volumeSpace && !isDiskImageVolume} volumeSpace={diskSpace.volumeSpace} {mtpSpaceHint} />
         <SelectionInfo
             viewMode={isSearchResultsView ? 'full' : viewMode}
             volumeId={searchSnapshot?.volumeId ?? volumeId}
@@ -2581,117 +2464,6 @@
            invisible). Striped rows use a translucent overlay, so the
            tint shows through them too. */
         --color-pane-bg: var(--color-bg-primary);
-    }
-
-    .header {
-        /* Generous above, tighter below: the strip reads as its own band without
-           drifting away from the column header it sits on. Horizontal stays
-           `--spacing-sm`, matching the list gutter. */
-        padding: var(--spacing-sm) var(--spacing-sm) var(--spacing-xs);
-        background-color: var(--color-bg-secondary);
-        font-size: var(--font-size-sm);
-        white-space: nowrap;
-        display: flex;
-        align-items: center;
-    }
-
-    /* The bar fills the footer's top edge (`.pane-footer-edge`, `app-file-list.css`), its
-       track color over the edge's plain rule. */
-    .disk-usage-bar {
-        height: 100%;
-        background-color: var(--color-disk-track);
-    }
-
-    .disk-usage-fill {
-        height: 100%;
-        transition: none;
-        pointer-events: none;
-        border-radius: 0 var(--radius-xs) var(--radius-xs) 0;
-    }
-
-    /* The header's vertical padding, moved inside `.path` (padding in, equal negative margin
-       out, so nothing moves): `overflow: hidden` clips at the padding box, and the segments'
-       hit areas below need that room to reach the header's full height. */
-    .path {
-        font-family: var(--font-system) sans-serif;
-        color: var(--color-text-secondary);
-        overflow: hidden;
-        text-overflow: ellipsis;
-        flex: 1;
-        min-width: 0;
-        padding: var(--spacing-sm) 0 var(--spacing-xs);
-        margin: calc(-1 * var(--spacing-sm)) 0 calc(-1 * var(--spacing-xs));
-    }
-
-    /* Clickable ancestor segments: bare inline buttons (no chrome), inheriting
-       the breadcrumb's color, brightening to the primary text color on hover so
-       the click affordance is visible. Cursor stays the app-wide default (only
-       `LinkButton` opts into a pointer).
-       The click target is bigger than the text (WCAG 2.5.8): padding grows it to the header's
-       full height and 3px into the `/` on each side, and the equal negative margin keeps the
-       layout byte-identical. The floor only reaches names up to about three letters, whose
-       text it centers; `SEGMENT_MIN_HIT_WIDTH_PX` in `breadcrumb-fit.ts` has the number's why,
-       and the fit reserves its room. */
-    .path :global(.path-segment) {
-        font: inherit;
-        color: inherit;
-        background: none;
-        border: none;
-        padding: var(--spacing-sm) 3px var(--spacing-xs);
-        margin: calc(-1 * var(--spacing-sm)) -3px calc(-1 * var(--spacing-xs));
-        min-width: 26px;
-        cursor: default;
-        /* Every segment positioned, so a later one paints (and takes clicks) over the first
-           segment's floor overlay below, which only claims the separator's dead space. */
-        position: relative;
-    }
-
-    /* The focus ring sits inside the segment: `.path` clips at the edges the segment's hit area
-       reaches, so the global ring (outside, offset 2px) lost its top and bottom. A flush-left
-       segment (`~`) drops the 3px overhang that would put its left edge past the clip too. */
-    .path :global(.path-segment:focus-visible) {
-        outline-offset: -2px;
-    }
-
-    :global(html.increase-contrast) .path :global(.path-segment:focus-visible) {
-        box-shadow: inset 0 0 0 4px var(--color-focus-ink);
-    }
-
-    /* A flush-left first segment can't center its text in the floor: a short one (`C:`, `~`)
-       would sit indented with a gap before its separator. So its floor is an overlay that grows
-       the hit area rightward, over the separator, and takes no layout room. */
-    .path :global(.path-segment:first-child) {
-        padding-inline-start: 0;
-        margin-inline-start: 0;
-        min-width: 0;
-    }
-
-    .path :global(.path-segment:first-child::after) {
-        content: '';
-        position: absolute;
-        inset-block: 0;
-        inset-inline-start: 0;
-        width: max(100%, 26px);
-    }
-
-    .path :global(.path-segment:hover) {
-        color: var(--color-text-primary);
-    }
-
-    /* Segments inside a `.git/...` portal pick up the dedicated git-portal
-       token so the user can see at a glance they're "in history-land." */
-    .path :global(.git-portal) {
-        color: var(--color-git-portal-text);
-    }
-
-    /* Git-portal segments brighten to the bolder git-portal token on hover,
-       keeping the "history-land" hue instead of jumping to the primary color. */
-    .path :global(.path-segment.git-portal:hover) {
-        color: var(--color-git-portal);
-    }
-
-    .path :global(.path-sep) {
-        color: var(--color-text-tertiary);
     }
 
     .content {

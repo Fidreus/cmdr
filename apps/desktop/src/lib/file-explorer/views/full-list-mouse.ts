@@ -15,7 +15,7 @@
 
 import type { FileEntry } from '../types'
 import { blocksClickToRename } from './row-click'
-import type { PressedPane } from '../pane/pressed-rows'
+import type { PressedPane } from '../pane/listing/pressed-rows'
 // Type-only: keeping the drag module out of this one's runtime graph is what lets
 // the planner be unit-tested without a Tauri environment.
 import type { startSelectionDragTracking, DragFileInfo } from '../drag/drag-drop'

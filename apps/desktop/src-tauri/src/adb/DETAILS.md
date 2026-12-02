@@ -19,7 +19,7 @@ whose module doc is canonical for the trait.
 - **`commands/volumes.rs::resolve_path_to_volume`** answers an `adb://` path with the cached row
   (`device_volume_for_path`) and ❗ never dials: resolution runs for a restored tab, Go to path, a drag, and every lap
   of a frontend retry, so a dial there turns a loop on a failing listing into hundreds of failed dials a second. The
-  one dialer is the pane standing on the phone (`src/lib/file-explorer/pane/device-connect.svelte.ts` →
+  one dialer is the pane standing on the phone (`src/lib/file-explorer/pane/connect/device-connect.svelte.ts` →
   `connect_adb_device`).
 
 ## Flows
@@ -160,7 +160,7 @@ registered volume), and a pane standing on it holds its listing and dials again 
   `adb-connect-errors.ts`, `device-readiness.ts`, `adb-settings.ts`, and the `AdbHint` pair) and
   `tauri-commands/adb.ts`. The frontend is a passive consumer of `volumes-changed`, the posture `src/lib/mtp/CLAUDE.md`
   describes for MTP; its one active step is the dial a pane standing on a phone makes
-  (`src/lib/file-explorer/pane/device-connect.svelte.ts`).
+  (`src/lib/file-explorer/pane/connect/device-connect.svelte.ts`).
 
 ## Testing
 

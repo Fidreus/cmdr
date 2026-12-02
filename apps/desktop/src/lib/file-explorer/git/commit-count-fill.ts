@@ -11,7 +11,7 @@
  * and scrolling back keeps them.
  *
  * The `tooMany` answer is also what `commitSizeSortLimit` reports, so the pane can
- * refuse Size sort with a reason (`pane/sort-operations.ts`).
+ * refuse Size sort with a reason (`pane/sorting/sort-operations.ts`).
  */
 
 import { countAllGitCommits, fillGitCommitCounts } from '#lib/tauri-commands/index.js'
