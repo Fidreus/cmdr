@@ -118,10 +118,10 @@
 </script>
 
 <div class="notice">
-    <span class="notice-headline">{title}</span>
+    <span class="type-small-heading">{title}</span>
     <span class="notice-detail">{body}</span>
     {#if count > 1}
-        <span class="notice-count">
+        <span class="notice-count type-fine-print">
             {tString('securityNotices.count', { count, countText: formatInteger(count) })}
         </span>
     {/if}
@@ -181,19 +181,12 @@
 
 <style>
     /* The update toasts' look (`UpdateToastContent.svelte`), so the family reads alike. */
-    .notice-headline {
-        font-size: var(--font-size-sm);
-        font-weight: 600;
-        color: var(--color-text-primary);
-    }
-
     .notice-detail {
+        /* allowed-typography: toast body is 12px; no named style for primary small text */
         font-size: var(--font-size-sm);
-        color: var(--color-text-primary);
     }
 
     .notice-count {
-        font-size: var(--font-size-xs);
         color: var(--color-text-secondary);
         font-variant-numeric: tabular-nums;
     }

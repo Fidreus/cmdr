@@ -44,7 +44,7 @@
     <p class="body">{tString('errorReporter.pageCrash.body')}</p>
     {#if detail}
         <section class="details" aria-labelledby="page-crash-details-label">
-            <h2 id="page-crash-details-label">{tString('errorReporter.pageCrash.detailsLabel')}</h2>
+            <h2 id="page-crash-details-label" class="type-caption">{tString('errorReporter.pageCrash.detailsLabel')}</h2>
             <pre>{detail}</pre>
         </section>
     {/if}
@@ -74,8 +74,9 @@
 
     h1 {
         margin: 0;
+        /* allowed-typography: display heading on the crash fallback page, bigger than any named style */
         font-size: var(--font-size-xl);
-        outline: none;
+        outline: none; /* allowed-focus-ring: focus lands here programmatically so a screen reader announces the crash; the heading isn't a control */
     }
 
     .body {
@@ -85,9 +86,6 @@
 
     h2 {
         margin: 0 0 var(--spacing-xs);
-        font-size: var(--font-size-sm);
-        font-weight: normal;
-        color: var(--color-text-secondary);
     }
 
     pre {
@@ -96,6 +94,7 @@
         border-radius: var(--radius-md);
         background: var(--color-bg-secondary);
         font-family: var(--font-mono);
+        /* allowed-typography: monospace error detail */
         font-size: var(--font-size-sm);
         white-space: pre-wrap;
         overflow-wrap: anywhere;

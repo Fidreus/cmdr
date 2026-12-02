@@ -241,7 +241,7 @@
 
                     {#each sections as view (view.section)}
                         <section class="section" aria-labelledby="about-section-{view.section}" data-section={view.section}>
-                            <h3 id="about-section-{view.section}">{t(SECTION_TITLE[view.section])}</h3>
+                            <h3 id="about-section-{view.section}" class="type-small-heading">{t(SECTION_TITLE[view.section])}</h3>
                             {#if view.collapsed}
                                 <p class="quiet">{t(collapsedLine(view))}</p>
                             {:else}
@@ -259,7 +259,7 @@
 
             {#if card.plan && !card.unavailable}
                 <section class="section removal" aria-labelledby="about-section-removal" data-removal>
-                    <h3 id="about-section-removal">{t(SECTION_TITLE.removal)}</h3>
+                    <h3 id="about-section-removal" class="type-small-heading">{t(SECTION_TITLE.removal)}</h3>
                     <AboutRemoval removal={card.derived?.removal ?? null} settled={card.settled} />
                 </section>
             {/if}
@@ -268,7 +268,7 @@
         {#if withTake && (takeInPlace !== null || card.verdict === null)}
             <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
             <div
-                class="take-column"
+                class="take-column focus-ring"
                 bind:this={takeColumn}
                 data-take-column
                 role="region"
@@ -320,6 +320,7 @@
         flex: 1 1 auto;
         gap: var(--spacing-xl);
         min-height: 0;
+        /* allowed-typography: the card's dense 12px body, inherited by every column; no named style for primary small text */
         font-size: var(--font-size-sm);
     }
 
@@ -353,7 +354,7 @@
         overflow-y: auto;
         scrollbar-gutter: stable;
         margin-right: calc(var(--spacing-scrollbar-width) * -1);
-        outline: none;
+        outline: none; /* allowed-focus-ring: the card takes focus programmatically so keys scroll it; it's a reading surface, not a control */
     }
 
     .layout.two-columns .card {
@@ -377,7 +378,6 @@
         overflow-y: auto;
         scrollbar-gutter: stable;
         margin-right: calc(var(--spacing-scrollbar-width) * -1);
-        outline: none;
     }
 
     /* Below the facts on a narrow card: its own height, up to a share of the window, and it doesn't give way; the facts'
@@ -389,11 +389,6 @@
 
     .hint-reserved {
         visibility: hidden;
-    }
-
-    .take-column:focus-visible {
-        outline: 2px solid var(--color-accent);
-        outline-offset: 2px;
     }
 
     .volume-note,
@@ -410,8 +405,6 @@
 
     h3 {
         margin: 0;
-        font-size: var(--font-size-sm);
-        font-weight: 600;
     }
 
     dl {

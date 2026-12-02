@@ -123,7 +123,6 @@
 <style>
     .headline {
         margin: 0;
-        font-size: var(--font-size-md);
     }
 
     .headline.reserving {

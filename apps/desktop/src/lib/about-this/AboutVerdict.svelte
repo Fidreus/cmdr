@@ -56,9 +56,9 @@
     <section class="verdict" aria-labelledby="about-verdict-label" data-verdict="pending">
         <div class="head">
             <span class="glyph" aria-hidden="true"><Icon name="sparkles" size={14} /></span>
-            <h3 id="about-verdict-label">{tString('aboutThis.verdict.label')}</h3>
+            <h3 id="about-verdict-label" class="type-small-heading">{tString('aboutThis.verdict.label')}</h3>
         </div>
-        <p class="given"></p>
+        <p class="given type-fine-print"></p>
         <p class="text"><span class="quiet">{tString('aboutThis.verdict.writing')}</span></p>
     </section>
 {:else if verdict.status === 'planned'}
@@ -67,7 +67,7 @@
     <section class="verdict" aria-labelledby="about-verdict-label" data-verdict={phase}>
         <div class="head">
             <span class="glyph" aria-hidden="true"><Icon name="sparkles" size={14} /></span>
-            <h3 id="about-verdict-label">{tString('aboutThis.verdict.label')}</h3>
+            <h3 id="about-verdict-label" class="type-small-heading">{tString('aboutThis.verdict.label')}</h3>
             {#if phase === 'fromEarlier'}
                 <span class="tag">{tString('aboutThis.verdict.fromEarlier')}</span>
             {/if}
@@ -83,7 +83,7 @@
             {/if}
         </div>
         {#if verdict.trust === 'oftenWrong'}
-            <p class="trust often-wrong" data-verdict-trust="oftenWrong">
+            <p class="trust type-fine-print often-wrong" data-verdict-trust="oftenWrong">
                 <span class="trust-glyph" aria-hidden="true"><Icon name="triangle-alert" size={14} /></span>
                 <span>
                     {tString('aboutThis.verdict.trust.oftenWrong')}
@@ -91,12 +91,12 @@
                 </span>
             </p>
         {:else if verdict.trust === 'untested'}
-            <p class="trust untested" data-verdict-trust="untested">
+            <p class="trust type-fine-print untested" data-verdict-trust="untested">
                 <span class="trust-glyph" aria-hidden="true"><Icon name="circle-alert" size={14} /></span>
                 <span>{tString('aboutThis.verdict.trust.untested')}</span>
             </p>
         {/if}
-        <p class="given">{verdict.given === null ? '' : tString(VERDICT_GIVEN[verdict.given])}</p>
+        <p class="given type-fine-print">{verdict.given === null ? '' : tString(VERDICT_GIVEN[verdict.given])}</p>
         <!-- One line on purpose: under `pre-wrap`, any whitespace between these tags would show. -->
         <p class="text">{#if phase === 'waiting'}<span class="quiet">{tString('aboutThis.verdict.writing')}</span>{:else if verdict.text !== ''}<span data-verdict-text>{verdict.text}</span>{/if}{#if phase === 'stopped'}<span class="mark">{tString('aboutThis.verdict.stopped')}</span>{:else if problem !== null}<span class="mark">{tString(VERDICT_PROBLEM[problem])}</span>{/if}</p>
     </section>
@@ -135,8 +135,6 @@
 
     h3 {
         margin: 0;
-        font-size: var(--font-size-sm);
-        font-weight: 600;
     }
 
     .tag {
@@ -153,7 +151,6 @@
         gap: var(--spacing-xs);
         align-items: flex-start;
         margin: 0;
-        font-size: var(--font-size-xs);
     }
 
     .trust-glyph {
@@ -173,7 +170,6 @@
     .given {
         margin: 0;
         min-height: calc(var(--font-line-height-normal) * 1em);
-        font-size: var(--font-size-xs);
         color: var(--color-text-secondary);
     }
 

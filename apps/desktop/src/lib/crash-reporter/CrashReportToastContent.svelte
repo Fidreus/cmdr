@@ -74,10 +74,10 @@
         {/if}
     </span>
     {#if offerOpen}
-        <p class="hint">{t('crashReporter.sentToast.sendLogHint')}</p>
+        <p class="hint type-fine-print">{t('crashReporter.sentToast.sendLogHint')}</p>
     {/if}
     {#if logNotSentReason}
-        <p class="not-sent" role="alert">
+        <p class="not-sent type-fine-print" role="alert">
             {tString('crashReporter.sentToast.logNotSent', { reason: logNotSentReason })}
         </p>
     {/if}
@@ -97,6 +97,7 @@
 
 <style>
     .content {
+        /* allowed-typography: toast body is 12px; no named style for primary small text */
         font-size: var(--font-size-sm);
     }
 
@@ -107,12 +108,10 @@
     .hint {
         margin: var(--spacing-sm) 0 0;
         color: var(--color-text-secondary);
-        font-size: var(--font-size-xs);
     }
 
     .not-sent {
         margin: var(--spacing-sm) 0 0;
         color: var(--color-error);
-        font-size: var(--font-size-xs);
     }
 </style>

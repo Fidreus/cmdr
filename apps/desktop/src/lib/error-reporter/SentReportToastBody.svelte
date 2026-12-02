@@ -24,7 +24,7 @@
 
 <div class="content">
     {#if title}
-        <div class="title">{title}</div>
+        <div class="title type-small-heading">{title}</div>
     {/if}
     <div class="body">
         {message}
@@ -37,12 +37,8 @@
 
 <style>
     .content {
+        /* allowed-typography: toast body is 12px; no named style for primary small text */
         font-size: var(--font-size-sm);
-    }
-
-    .title {
-        color: var(--color-text-primary);
-        font-weight: 600;
     }
 
     .body {
@@ -51,8 +47,6 @@
 
     .id-badge {
         font-family: var(--font-mono);
-        font-size: var(--font-size-sm);
-        color: var(--color-text-primary);
         background: var(--color-bg-tertiary);
         padding: 0 var(--spacing-xs);
         border-radius: var(--radius-sm);

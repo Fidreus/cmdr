@@ -43,15 +43,9 @@
 </script>
 
 {#if incident.kind === 'slow'}
-    <span class="link-offer"><LinkButton onclick={offer}>{tString('errorReporter.offer.slow')}</LinkButton></span>
+    <span class="type-caption"><LinkButton onclick={offer}>{tString('errorReporter.offer.slow')}</LinkButton></span>
 {:else if look === 'link'}
-    <span class="link-offer"><LinkButton onclick={offer}>{tString('errorReporter.offer.send')}</LinkButton></span>
+    <span class="type-caption"><LinkButton onclick={offer}>{tString('errorReporter.offer.send')}</LinkButton></span>
 {:else}
     <Button variant="secondary" {size} onclick={offer}>{tString('errorReporter.offer.send')}</Button>
 {/if}
-
-<style>
-    .link-offer {
-        font-size: var(--font-size-sm);
-    }
-</style>

@@ -65,12 +65,12 @@
 >
     {#snippet title()}{titleText}{/snippet}
 
-    <p id="quit-confirmation-body" class="body">{tString('main.quit.body')}</p>
+    <p id="quit-confirmation-body" class="body type-description">{tString('main.quit.body')}</p>
 
-    <h3 class="operations-heading">{tString('main.quit.operationsHeading')}</h3>
+    <h3 class="operations-heading type-group-heading">{tString('main.quit.operationsHeading')}</h3>
     <ul class="operations" aria-label={tString('queue.list.aria')}>
         {#each operations as operation (operation.operationId)}
-            <li class="operation">
+            <li class="operation type-caption">
                 <span class="type" aria-hidden="true">
                     <Icon name={operationTypeIcon(operation.operationType)} size={14} />
                 </span>
@@ -92,7 +92,7 @@
 
     <!-- `polite`, not `assertive`: a screen reader shouldn't interrupt the user
          once a second. The label names what the number measures. -->
-    <p class="countdown" aria-live="polite" aria-label={tString('main.quit.countdownAria')}>{countdown}</p>
+    <p class="countdown type-hint" aria-live="polite" aria-label={tString('main.quit.countdownAria')}>{countdown}</p>
 
     {#snippet footer()}
         <!-- No default button: a reflex Return quits nothing. Where Return presses the focused
@@ -108,17 +108,13 @@
 <style>
     .body {
         margin: 0;
-        color: var(--color-text-secondary);
         line-height: var(--font-line-height-prose);
     }
 
     .operations-heading {
         margin: var(--spacing-lg) 0 var(--spacing-xs);
-        font-size: var(--font-size-xs);
-        font-weight: 600;
         text-transform: uppercase;
         letter-spacing: 0.04em;
-        color: var(--color-text-tertiary);
     }
 
     /* Capped and scrollable: a batch session can have a dozen operations, and the
@@ -137,8 +133,6 @@
         gap: var(--spacing-xs);
         min-width: 0;
         padding: var(--spacing-xxs) 0;
-        font-size: var(--font-size-sm);
-        color: var(--color-text-secondary);
     }
 
     .type {
@@ -166,8 +160,6 @@
 
     .countdown {
         margin: var(--spacing-lg) 0 0;
-        font-size: var(--font-size-sm);
-        color: var(--color-text-tertiary);
         line-height: var(--font-line-height-prose);
     }
 </style>

@@ -105,7 +105,7 @@
 </script>
 
 <div class="notice">
-    <span class="notice-headline">{title}</span>
+    <span class="type-small-heading">{title}</span>
     {#if body}
         <span class="notice-detail">{body}</span>
     {/if}
@@ -137,15 +137,9 @@
 
 <style>
     /* The security notices' look (`SecurityNoticeToastContent.svelte`), so the family reads alike. */
-    .notice-headline {
-        font-size: var(--font-size-sm);
-        font-weight: 600;
-        color: var(--color-text-primary);
-    }
-
     .notice-detail {
+        /* allowed-typography: toast body is 12px; no named style for primary small text */
         font-size: var(--font-size-sm);
-        color: var(--color-text-primary);
     }
 
     /* A long path breaks anywhere instead of widening the toast. */

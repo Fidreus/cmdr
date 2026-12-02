@@ -103,33 +103,33 @@
     {#snippet title()}{tString(titleKey)}{/snippet}
 
     <div>
-        <p id="crash-report-body" class="description">
+        <p id="crash-report-body" class="description type-description">
             {tString(bodyKey)}
         </p>
-        <p class="description privacy-note">
+        <p class="description type-description privacy-note">
             {tString('crashReporter.dialog.privacyNote')}
         </p>
 
         {#if report.shortId}
-            <p class="description short-id-line">
+            <p class="description type-description short-id-line">
                 {tString('crashReporter.dialog.reportIdLabel')}
                 <code class="short-id">{report.shortId}</code>
-                <span class="short-id-help">{tString('crashReporter.dialog.reportIdHelp')}</span>
+                <span class="short-id-help type-hint">{tString('crashReporter.dialog.reportIdHelp')}</span>
             </p>
         {/if}
 
         <!-- Expandable details -->
-        <button class="details-toggle" onclick={() => (detailsExpanded = !detailsExpanded)}>
+        <button class="details-toggle type-caption" onclick={() => (detailsExpanded = !detailsExpanded)}>
             <span class="toggle-arrow" class:expanded={detailsExpanded}>&#x25B8;</span>
             {tString('crashReporter.dialog.showDetails')}
         </button>
 
         {#if detailsExpanded}
             <div class="details-container">
-                <button class="copy-button" onclick={() => void handleCopy()}>
+                <button class="copy-button type-fine-print" onclick={() => void handleCopy()}>
                     {copied ? tString('crashReporter.dialog.copied') : tString('crashReporter.dialog.copy')}
                 </button>
-                <pre class="details-json" style="user-select: text">{reportJson}</pre>
+                <pre class="details-json type-fine-print" style="user-select: text">{reportJson}</pre>
             </div>
         {/if}
 
@@ -142,7 +142,7 @@
         <AttachEmailCheckbox email={attachEmail} containerStyle="margin-bottom: var(--spacing-lg)" />
 
         {#if notSentReason !== null}
-            <p class="not-sent" role="alert">
+            <p class="not-sent type-caption" role="alert">
                 {tString('crashReporter.dialog.notSent', { reason: notSentReason })}
             </p>
         {/if}
@@ -161,7 +161,6 @@
 <style>
     .description {
         margin: 0 0 var(--spacing-sm);
-        color: var(--color-text-secondary);
     }
 
     .privacy-note {
@@ -183,8 +182,6 @@
     .short-id-help {
         display: block;
         margin-top: var(--spacing-xs);
-        font-size: var(--font-size-sm);
-        color: var(--color-text-tertiary);
     }
 
     .details-toggle {
@@ -195,8 +192,6 @@
         border: none;
         padding: 0;
         margin-bottom: var(--spacing-md);
-        font-size: var(--font-size-sm);
-        color: var(--color-text-secondary);
         cursor: default;
     }
 
@@ -233,7 +228,6 @@
         float: right;
         margin: var(--spacing-xs) var(--spacing-xs) 0 0;
         padding: var(--spacing-xxs) var(--spacing-sm);
-        font-size: var(--font-size-xs);
         color: var(--color-text-secondary);
         border: 1px solid var(--color-border);
         border-radius: var(--radius-sm);
@@ -249,7 +243,6 @@
         margin: 0;
         padding: var(--spacing-sm) var(--spacing-md);
         font-family: var(--font-mono);
-        font-size: var(--font-size-xs);
         color: var(--color-text-secondary);
         white-space: pre-wrap;
         word-break: break-all;
@@ -262,7 +255,6 @@
 
     .not-sent {
         margin: 0 0 var(--spacing-md);
-        font-size: var(--font-size-sm);
         color: var(--color-error);
     }
 </style>
