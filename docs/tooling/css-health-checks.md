@@ -74,3 +74,10 @@ var cssUnusedAllowedUndefinedClasses = map[string]bool{
 - `scripts/check/checks/desktop-svelte-css-unused-allowlist.go`: allowlists for dynamic classes and custom properties
 - `scripts/check/checks/desktop-svelte-btn-restyle.go`: companion in-process check (`desktop-svelte-btn-restyle` /
   `btn-restyle`) forbidding scoped `.btn-*` color/background overrides outside `Button.svelte`
+- `scripts/check/checks/desktop-svelte-typography.go` (`typography`) and `desktop-svelte-focus-ring.go` (`focus-ring`):
+  per-declaration scanners over the same `<style>` blocks, sharing the rule parser in `svelte-style-rules.go`.
+  `typography` flags hand-rolled text styles (a component uses a `.type-*` class from `app-utilities.css` instead) and
+  prints a per-file worklist with the matching class; `focus-ring` flags a component's own `outline` ring and an
+  `outline: none` with no replacement indicator. Both warn until the #1665 sweep lands; flip `typographyEnforce` /
+  `focusRingEnforce` to `true` to make them fail. Opt-outs: `/* allowed-typography: <reason> */` and
+  `/* allowed-focus-ring: <reason> */`, trailing the declaration or on the line above

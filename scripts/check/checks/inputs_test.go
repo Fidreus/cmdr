@@ -430,6 +430,7 @@ var realTreeReadingTests = map[string][]string{
 	"TestModuleCyclesAllowlistMatchesPinnedVersion":            {"scripts/check/checks/module-cycles-allowlist.json"},
 	"TestModuleCyclesPackagesAreTheLibraryMembers":             {"Cargo.toml", "crates/cmdr-fs/Cargo.toml"},
 	"TestNoFrontendSourceLoadsAgentDocs":                       {"apps/desktop/src", "apps/desktop/test", "apps/desktop/scripts", "apps/desktop/eslint-plugins", "eslint-plugins"},
+	"TestTypographyNamedStylesMatchUtilitiesCSS":               {"apps/desktop/src/app-utilities.css"},
 	"TestRunnerCoreCoversWhatTheExecutorReaches":               {"scripts/check", "scripts/check/checks"},
 	"TestRunnerSourcesReachSharedHelpers":                      {"scripts/check/checks/common.go"},
 	"TestRunnerSourcesStayInTheirLane":                         {"scripts/check/checks/lock-poison.go"},

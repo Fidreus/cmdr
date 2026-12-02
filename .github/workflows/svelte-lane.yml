@@ -82,6 +82,12 @@ jobs:
       - name: Check btn-restyle
         run: ./scripts/check/check --check desktop-svelte-btn-restyle --ci
 
+      - name: Check typography
+        run: ./scripts/check/check --check desktop-svelte-typography --ci
+
+      - name: Check focus rings
+        run: ./scripts/check/check --check desktop-svelte-focus-ring --ci
+
       - name: Check bare polls
         run: ./scripts/check/check --check desktop-svelte-bare-poll --ci
 
