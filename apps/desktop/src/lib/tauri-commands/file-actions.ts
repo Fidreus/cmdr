@@ -344,18 +344,21 @@ export async function copyToClipboard(text: string): Promise<void> {
 }
 
 /**
- * Open the native Quick Look panel on the given path (macOS only).
- * Resolves to whether the panel opened: `false` on volumes without OS-visible paths (MTP etc.) and on non-macOS.
+ * Open the native Quick Look panel on the given path (macOS only). A file inside an archive
+ * is copied out to a temp first, up to the Quick Look size limit.
+ * Resolves to what came of it: `shown`, or why not (`notPreviewable` on volumes without
+ * OS-visible paths and on non-macOS, `tooLarge` for an archive entry over the limit,
+ * `superseded` when a newer request took over).
  * @param path - Absolute path to the file under the cursor.
  * @param volumeId - Volume id of the path. Backend uses this to gate non-local volumes.
  */
 export const quickLookOpen = unwrapIpc(() => commands.quickLookOpen)
 
 /**
- * Retarget an open Quick Look panel to a new path (macOS only). No-op when the panel isn't
- * currently open. Used by the cursor-follow `$effect` in the file pane.
+ * Retarget an open Quick Look panel to a new path (macOS only), with the same answers as
+ * `quickLookOpen` (`notPreviewable` when the panel isn't open). Used by cursor-follow.
  */
-export const quickLookSetPath = unwrapVoidIpc(() => commands.quickLookSetPath)
+export const quickLookSetPath = unwrapIpc(() => commands.quickLookSetPath)
 
 /**
  * Close the Quick Look panel (macOS only). No-op when not open.

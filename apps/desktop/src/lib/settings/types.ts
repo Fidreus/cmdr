@@ -808,6 +808,8 @@ export interface SettingsValues {
   'advanced.logLlmCalls': boolean
   'advanced.diskSpaceChangeThreshold': number
   'advanced.indexPauseFreeSpacePercent': number
+  /** The biggest file inside an archive Quick Look copies out to preview, in decimal MB. */
+  'advanced.quickLookSizeLimitMb': number
   'advanced.maxLogStorageMb': number
   /**
    * Whether the one-time "this Mac is below the supported floor" notice has been

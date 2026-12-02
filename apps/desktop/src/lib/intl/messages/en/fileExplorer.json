@@ -2726,6 +2726,29 @@
     "description": "Button on the Finder-convert toast that permanently dismisses this hint (until re-enabled in Settings).",
     "screenshot": "quick-look-hint.png"
   },
+  "fileExplorer.quickLookTooLarge.message": "This file is too big ({sizeText}) to use Quick Look on (current limit: {limitText}).",
+  "@fileExplorer.quickLookTooLarge.message": {
+    "description": "First line of a toast shown when the user presses Quick Look (the macOS preview feature; use the name your language’s macOS shows) on a file inside an archive (a zip opened like a folder) that's bigger than the Quick Look size limit. Cmdr would have to unpack a temporary copy to preview it, and refuses above the limit. The toast hides by itself after a few seconds.",
+    "placeholders": {
+      "sizeText": "the file’s size with its unit, already formatted, for example “120 MB”",
+      "limitText": "the current size limit with its unit, already formatted, for example “50 MB”"
+    }
+  },
+  "fileExplorer.quickLookTooLarge.hint": "Unpack the file first to look into it, or raise the {limitText} limit in Settings.",
+  "@fileExplorer.quickLookTooLarge.hint": {
+    "description": "Second line of the Quick Look too-big toast (see fileExplorer.quickLookTooLarge.message). Suggests unpacking (extracting) the file out of the archive, or raising the size limit in Settings. The toast's buttons below it open that setting or close the toast.",
+    "placeholders": {
+      "limitText": "the current size limit with its unit, already formatted, for example “50 MB”"
+    }
+  },
+  "fileExplorer.quickLookTooLarge.editLimit": "Edit the limit",
+  "@fileExplorer.quickLookTooLarge.editLimit": {
+    "description": "Button on the Quick Look too-big toast that opens Settings > Advanced at the Quick Look size limit row. A verb phrase."
+  },
+  "fileExplorer.quickLookTooLarge.dismiss": "Dismiss",
+  "@fileExplorer.quickLookTooLarge.dismiss": {
+    "description": "Button on the Quick Look too-big toast that closes the toast. A verb."
+  },
   "fileExplorer.navigation.groupFavorites": "Favorites",
   "@fileExplorer.navigation.groupFavorites": {
     "description": "Section heading at the top of the favorites menu, above the folders the user saved.",

@@ -46,6 +46,7 @@ use objc2_quick_look_ui::{QLPreviewItem, QLPreviewPanel, QLPreviewPanelDataSourc
 use tauri::{AppHandle, Manager, Wry};
 use tauri_specta::Event as _;
 
+use crate::file_viewer::host::pulls::PreviewTemp;
 use crate::ignore_poison::IgnorePoison;
 use crate::quick_look::{QuickLookClosed, QuickLookKeyEvent};
 use cmdr_fs::log_private::LogPrivate;
@@ -76,6 +77,9 @@ pub struct QuickLookController {
     is_open: bool,
     /// The process-wide local close-key monitor is installed on the first open.
     close_key_monitor_installed: bool,
+    /// The temp copy `current_url` points at when the panel previews an archive entry
+    /// (`platform/macos/preview_target.rs`). Replaced on every show and dropped on close, which removes it.
+    held_copy: Option<PreviewTemp>,
 }
 
 impl QuickLookController {
@@ -84,7 +88,20 @@ impl QuickLookController {
             current_url: None,
             is_open: false,
             close_key_monitor_installed: false,
+            held_copy: None,
         }
+    }
+
+    /// Keeps `copy` (the file the panel now shows, if it's a temp copy) alive while the
+    /// panel is open, removing the copy it showed before. Dropped at once when closed.
+    pub(crate) fn hold_copy(&mut self, copy: Option<PreviewTemp>) {
+        self.held_copy = if self.is_open { copy } else { None };
+    }
+
+    /// Whether the panel holds a temp copy. Test-only.
+    #[cfg(test)]
+    fn holds_copy(&self) -> bool {
+        self.held_copy.is_some()
     }
 
     /// Whether the panel is currently considered open. Test-only observer of the
@@ -173,15 +190,16 @@ impl QuickLookController {
         true
     }
 
-    /// Re-target the panel to a new path. No-op if not currently open.
-    pub fn set_path_on_main(&mut self, path: std::path::PathBuf) {
+    /// Re-target the panel to a new path. No-op if not currently open. Returns whether the
+    /// panel now shows `path`.
+    pub fn set_path_on_main(&mut self, path: std::path::PathBuf) -> bool {
         let mtm = MainThreadMarker::new().expect("set_path_on_main requires the AppKit main thread");
         if !self.is_open {
             log::debug!(target: "quick_look", "set_path called while closed; ignoring");
-            return;
+            return false;
         }
 
-        let Some(panel) = shared_panel(mtm) else { return };
+        let Some(panel) = shared_panel(mtm) else { return false };
 
         // Only update if the delegate is still ours. If something else stole
         // the panel, our `current_url` is stale — bail rather than corrupt
@@ -191,17 +209,20 @@ impl QuickLookController {
             None => {
                 log::debug!(target: "quick_look", "panel's delegate is no longer ours; treating as closed");
                 self.is_open = false;
-                return;
+                self.held_copy = None;
+                return false;
             }
         };
 
         set_delegate_url(&our_delegate, Some(&path));
-        if self.apply_set_path(path) {
+        let retargeted = self.apply_set_path(path);
+        if retargeted {
             // SAFETY: `panel` is the live `sharedPreviewPanel` and our delegate is still installed
             // (checked above); `reloadData` re-reads the URL we just set. Main thread (marker asserted
             // at fn entry), as `QLPreviewPanel` requires.
             unsafe { panel.reloadData() };
         }
+        retargeted
     }
 
     /// Hide the panel. Release the controller lock before `orderOut:` because
@@ -220,10 +241,11 @@ impl QuickLookController {
         // the panel has left the screen, causing reopens to fail.
     }
 
-    /// Called by the close-notification observer.
+    /// Called by the close-notification observer. Drops the temp copy the panel showed.
     pub(crate) fn mark_closed(&mut self) {
         self.is_open = false;
         self.current_url = None;
+        self.held_copy = None;
     }
 }
 
@@ -640,6 +662,54 @@ mod tests {
         c.apply_open(p("/tmp/d.png"));
         assert!(c.is_open());
         assert_eq!(c.current_url(), Some(p("/tmp/d.png").as_path()));
+    }
+
+    /// A temp copy whose removal flips `removed`.
+    fn copy_that_flags(removed: &std::sync::Arc<std::sync::atomic::AtomicBool>) -> PreviewTemp {
+        #[derive(Debug)]
+        struct FlagOnDrop(std::sync::Arc<std::sync::atomic::AtomicBool>);
+        impl crate::file_viewer::host::pulls::TempRemoval for FlagOnDrop {}
+        impl Drop for FlagOnDrop {
+            fn drop(&mut self) {
+                self.0.store(true, std::sync::atomic::Ordering::Relaxed);
+            }
+        }
+        PreviewTemp::new(
+            p("/tmp/copy/a.png"),
+            p("/tmp/a.zip/a.png"),
+            "root",
+            Box::new(FlagOnDrop(std::sync::Arc::clone(removed))),
+        )
+    }
+
+    #[test]
+    fn the_shown_copy_lives_until_the_next_show_or_the_close() {
+        use std::sync::atomic::{AtomicBool, Ordering};
+        let mut c = QuickLookController::new();
+        c.apply_open(p("/tmp/copy/a.png"));
+        let first = std::sync::Arc::new(AtomicBool::new(false));
+        c.hold_copy(Some(copy_that_flags(&first)));
+        assert!(c.holds_copy());
+        assert!(!first.load(Ordering::Relaxed), "kept while the panel shows it");
+
+        // Cursoring to a plain file lets go of the copy.
+        c.hold_copy(None);
+        assert!(first.load(Ordering::Relaxed), "removed once the panel moves on");
+
+        let second = std::sync::Arc::new(AtomicBool::new(false));
+        c.hold_copy(Some(copy_that_flags(&second)));
+        c.mark_closed();
+        assert!(second.load(Ordering::Relaxed), "removed when the panel closes");
+        assert!(!c.holds_copy());
+    }
+
+    #[test]
+    fn a_copy_for_a_closed_panel_is_removed_at_once() {
+        let mut c = QuickLookController::new();
+        let removed = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+        c.hold_copy(Some(copy_that_flags(&removed)));
+        assert!(removed.load(std::sync::atomic::Ordering::Relaxed));
+        assert!(!c.holds_copy());
     }
 
     #[test]

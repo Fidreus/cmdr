@@ -8,23 +8,25 @@
 //!
 //! Each OS's half is `quick_look/platform/`; on macOS all three wrap their main-thread hop in
 //! `blocking_with_timeout` (2 s) so a wedged AppKit pump never freezes the IPC blocking pool.
+//! An archive entry is copied out first, on the blocking pool under the Quick Look size limit.
 
 use tauri::AppHandle;
 
-use crate::quick_look::platform;
+use crate::quick_look::{QuickLookOutcome, platform};
 
-/// Open (or re-open) Quick Look on the given path. Answers whether the panel opened: `false`
-/// for a volume whose paths macOS can't preview, so the frontend drops its optimistic
-/// open state (no close event will ever follow a panel that never showed).
+/// Open (or re-open) Quick Look on the given path. Answers what came of it, so the frontend
+/// drops its optimistic open state when nothing showed (no close event follows a panel that
+/// never showed) and says so when an archive entry is over the size limit.
 #[tauri::command]
 #[specta::specta]
-pub async fn quick_look_open(app: AppHandle, path: String, volume_id: String) -> Result<bool, String> {
+pub async fn quick_look_open(app: AppHandle, path: String, volume_id: String) -> Result<QuickLookOutcome, String> {
     platform::open(app, path, volume_id).await
 }
 
+/// Point the open panel at the given path, with the same answers as `quick_look_open`.
 #[tauri::command]
 #[specta::specta]
-pub async fn quick_look_set_path(app: AppHandle, path: String, volume_id: String) -> Result<(), String> {
+pub async fn quick_look_set_path(app: AppHandle, path: String, volume_id: String) -> Result<QuickLookOutcome, String> {
     platform::set_path(app, path, volume_id).await
 }
 

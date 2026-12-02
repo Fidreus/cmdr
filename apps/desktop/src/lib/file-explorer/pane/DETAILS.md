@@ -1963,8 +1963,9 @@ routing happens backend-side in `VolumeManager::resolve(volume_id, path)`.
     ENTER-IT question, for sites reading a PANE path: capability rows, the git-repo lookup, disk space, the terminal
     target, the Enter policy's already-inside check.
   - `pathInsideArchive(path)` — strictly inside (a non-empty inner path). The OPERATE-ON question, for sites acting on a
-    path: Quick Look and its cursor-follow, `isVolumeMove`, the rename permission pre-flight. The archive FILE itself is
-    an ordinary file that must be previewed, copied, moved, and renamed like any other, which is the backend's rule too.
+    path: Quick Look cursor-follow's longer debounce (an inner entry is copied out to preview), `isVolumeMove`, the
+    rename permission pre-flight. The archive FILE itself is an ordinary file that must be previewed, copied, moved, and
+    renamed like any other, which is the backend's rule too.
 
   **Why it matters, and why the frontend once got it wrong**: a single wide predicate refused Quick Look on a plain
   `.zip` and pulled its same-drive move off the local fast path. Harmless-looking until `.docx` became a browsable

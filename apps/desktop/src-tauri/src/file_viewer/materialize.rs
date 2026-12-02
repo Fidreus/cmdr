@@ -22,7 +22,9 @@
 //!
 //! [`materialize_for_viewer`] is the viewer's entry and [`materialize_for_inspect`]
 //! is the agent's; both cover both kinds. [`extract_if_routed_for_inspect`] gives the
-//! inspector's route-first pipeline the same cancellable pull.
+//! inspector's route-first pipeline the same cancellable pull, and
+//! [`extract_routed_for_quick_look`] gives Quick Look a routed entry under its own size
+//! limit (`apps/desktop/src-tauri/src/quick_look/platform/macos/preview_target.rs`).
 //!
 //! Discipline this module owns:
 //!
@@ -371,6 +373,38 @@ pub(crate) fn extract_if_routed_for_inspect(
         volume_id,
         TempSpot::viewer(&materialize_dir()),
         PREVIEW_CAP_BYTES,
+        &PendingOpen::new(),
+        Some(cancel),
+    )
+}
+
+/// What Quick Look previews for `requested` when a route serves it (a file inside an
+/// archive, a blob in a repo's `.git` trees): the viewer's own bounded temp, with Quick
+/// Look's size limit as `cap`, and `cancel` flipped by the next cursor move so a stale
+/// pull stops at its next chunk. `Ok(None)` for a path with a file of its own. The
+/// caller wraps the result in [`preview_temp`] so the copy goes when it's let go.
+pub(crate) fn extract_routed_for_quick_look(
+    requested: &Path,
+    volume_id: &str,
+    cap: u64,
+    cancel: &AtomicBool,
+) -> Result<Option<MaterializedFile>, ViewerError> {
+    extract_routed_for_quick_look_with(requested, volume_id, &materialize_dir(), cap, cancel)
+}
+
+/// [`extract_routed_for_quick_look`] with an explicit dir, for tests.
+pub(crate) fn extract_routed_for_quick_look_with(
+    requested: &Path,
+    volume_id: &str,
+    dir: &Path,
+    cap: u64,
+    cancel: &AtomicBool,
+) -> Result<Option<MaterializedFile>, ViewerError> {
+    extract_routed(
+        requested,
+        volume_id,
+        TempSpot::viewer(dir),
+        cap,
         &PendingOpen::new(),
         Some(cancel),
     )

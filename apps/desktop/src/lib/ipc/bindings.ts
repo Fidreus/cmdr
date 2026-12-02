@@ -2720,14 +2720,15 @@ export const commands = {
   revealInFileManager: (path: string) =>
     typedError<null, RevealError>(__TAURI_INVOKE('reveal_in_file_manager', { path })),
   /**
-   *  Open (or re-open) Quick Look on the given path. Answers whether the panel opened: `false`
-   *  for a volume whose paths macOS can't preview, so the frontend drops its optimistic
-   *  open state (no close event will ever follow a panel that never showed).
+   *  Open (or re-open) Quick Look on the given path. Answers what came of it, so the frontend
+   *  drops its optimistic open state when nothing showed (no close event follows a panel that
+   *  never showed) and says so when an archive entry is over the size limit.
    */
   quickLookOpen: (path: string, volumeId: string) =>
-    typedError<boolean, string>(__TAURI_INVOKE('quick_look_open', { path, volumeId })),
+    typedError<QuickLookOutcome, string>(__TAURI_INVOKE('quick_look_open', { path, volumeId })),
+  // Point the open panel at the given path, with the same answers as `quick_look_open`.
   quickLookSetPath: (path: string, volumeId: string) =>
-    typedError<null, string>(__TAURI_INVOKE('quick_look_set_path', { path, volumeId })),
+    typedError<QuickLookOutcome, string>(__TAURI_INVOKE('quick_look_set_path', { path, volumeId })),
   quickLookClose: () => typedError<null, string>(__TAURI_INVOKE('quick_look_close')),
   /**
    *  Opens the OS's Get Info window for a file, or says why it won't (`file_system::get_info`).
@@ -3390,6 +3391,12 @@ export const commands = {
    *  Pushed live from the frontend whenever `network.directSmbConnection` changes.
    */
   setDirectSmbConnection: (enabled: boolean) => __TAURI_INVOKE<void>('set_direct_smb_connection', { enabled }),
+  /**
+   *  The person's Quick Look size limit (`advanced.quickLookSizeLimitMb`, decimal MB), pushed live
+   *  from the frontend whenever it changes: the biggest archive entry Quick Look copies out to
+   *  preview (`apps/desktop/src-tauri/src/quick_look/platform/macos/size_limit.rs`; a no-op where there's no panel).
+   */
+  setQuickLookSizeLimitMb: (mb: number) => __TAURI_INVOKE<void>('set_quick_look_size_limit_mb', { mb }),
   /**
    *  Show or hide other apps' macOS safe-save scratch (`*.sb-*`) on every drive
    *  (`advanced.showSafeSaveFiles`). Pushed live from the frontend on change.
@@ -18673,6 +18680,26 @@ export type QuickLookKeyEvent = {
   altKey: boolean
   ctrlKey: boolean
 }
+
+/**
+ *  What a `quick_look_open` or `quick_look_set_path` came to, so the frontend can keep its
+ *  `isOpen` honest and say why nothing showed.
+ */
+export type QuickLookOutcome =
+  // The panel shows the path (or, for an archive entry, a temp copy of it).
+  | { kind: 'shown' }
+  /**
+   *  Nothing to show: a volume macOS can't preview (an MTP phone), an entry that couldn't
+   *  be read, a closed panel to re-target, or an OS with no panel.
+   */
+  | { kind: 'notPreviewable' }
+  /**
+   *  An archive entry over the Quick Look size limit (`limit` bytes), refused before a
+   *  byte was copied. `size` is the entry's declared size.
+   */
+  | { kind: 'tooLarge'; size: number; limit: number }
+  // A newer request (the next cursor move, or a close) took over before this one showed.
+  | { kind: 'superseded' }
 
 /**
  *  What [`QuitGate::confirm`] / [`QuitGate::cancel`] did with the answer.

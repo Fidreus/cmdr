@@ -7,8 +7,11 @@ keys keep navigating the file list while the panel tracks the cursor.
 
 - **`mod.rs`**: module root, `init_state()`, and the `QuickLookKeyEvent` serde payload. **`platform/`**: each OS's
   three command bodies and `QuickLookState` (`Mutex<QuickLookController>` on macOS, `Mutex<()>` elsewhere).
-- **`controller.rs`**: macOS-only. `QuickLookController` (bookkeeping), `QuickLookDelegate` (data source + delegate +
-  close observer), `define_class!` glue, key-event translation, and state-machine unit tests.
+- **`controller.rs`**: macOS-only. `QuickLookController` (bookkeeping, plus the temp copy it shows), `QuickLookDelegate`
+  (data source + delegate + close observer), `define_class!` glue, key-event translation, and state-machine unit tests.
+- **`platform/macos/`**: the panel's arm. `preview_target.rs` decides what the panel shows for a path (itself, or a
+  temp copy of an archive entry) and holds `PULLS`, the tickets that let a newer request stop an older pull;
+  `size_limit.rs` holds the copy-out limit (`advanced.quickLookSizeLimitMb`).
 
 The three Tauri commands (`quick_look_open`, `quick_look_set_path`, `quick_look_close`) live in `commands/quick_look.rs`, one
 each, over `platform/`. Two events flow out: `quick-look-key` (keyboard events the panel didn't want, payload
@@ -26,6 +29,9 @@ Full details (decisions, NSOpenPanel coexistence, the testing gap, multi-selecti
   `NSURL` to a local file. Non-FS volumes no-op (debug log). The volume kind is the correct signal; Finder doesn't
   preview MTP either. Direct SMB reads over smb2 (`supports_local_fs_access() == false`) but stays OS-mounted, so its
   paths ARE previewable; keying on the other flag silently killed Quick Look on an SMB pane.
+- **An archive entry is copied out first**, under the size limit. A request shows only while its `PULLS` ticket is
+  current, checked ON the main thread; ❌ drop that and a late pull overwrites the newer preview. `DETAILS.md` § Archive
+  entries.
 - **All three commands hop to the AppKit main thread** via `app.run_on_main_thread()` + a one-shot `mpsc`, wrapped in
   `blocking_with_timeout` (2 s) so a wedged AppKit pump can't freeze the IPC pool. Keep new entry points on this
   pattern.

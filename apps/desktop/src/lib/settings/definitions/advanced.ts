@@ -707,6 +707,28 @@ export const advancedSettings: SettingDefinitionSource[] = [
     },
   },
   {
+    // The biggest file inside an archive that Quick Look copies out to a temp to preview
+    // (`apps/desktop/src-tauri/src/quick_look/platform/macos/size_limit.rs`). Decimal MB like the other "(MB)" rows. Live-applied via
+    // `settings-applier.ts` → `setQuickLookSizeLimitMb`; the over-limit toast deep-links here.
+    id: 'advanced.quickLookSizeLimitMb',
+    section: ['Advanced'],
+    cardKey: 'settings.advanced.card.historyAndLimits',
+    labelKey: 'settings.advanced.quickLookSizeLimitMb.label',
+    descriptionKey: 'settings.advanced.quickLookSizeLimitMb.description',
+    descriptionInTip: true,
+    keywordsKey: 'settings.advanced.quickLookSizeLimitMb.keywords',
+    terms: ['zip'],
+    needsCapability: 'quickLook',
+    type: 'number',
+    default: 50,
+    component: 'number-input',
+    constraints: {
+      min: 1,
+      max: 10000,
+      step: 10,
+    },
+  },
+  {
     id: 'selection.recentSelections.maxCount',
     section: ['Advanced'],
     cardKey: 'settings.advanced.card.historyAndLimits',

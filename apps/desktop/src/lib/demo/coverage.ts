@@ -356,6 +356,7 @@ export const notInDemo = {
   getMemoryDiagnostics: DEV,
   // Settings for subsystems the demo doesn't run
   setDiskSpaceThreshold: SUBSYSTEM_SETTING,
+  setQuickLookSizeLimitMb: SUBSYSTEM_SETTING,
   setLowDiskSpaceConfig: SUBSYSTEM_SETTING,
   setShowSafeSaveFilesCmd: SUBSYSTEM_SETTING,
   setShowStagingTempFilesCmd: SUBSYSTEM_SETTING,

@@ -13,6 +13,7 @@
 
 import { quickLookSetPath } from '#lib/tauri-commands/index.js'
 import { closeFromPaneError, quickLookState } from '#lib/file-explorer/quick-look/quick-look-state.svelte.js'
+import { showQuickLookTooLarge } from '#lib/file-explorer/quick-look/quick-look-too-large.js'
 import { getAppLogger } from '#lib/logging/logger.js'
 import { pathInsideArchive } from './archive-paths'
 import type { FilePaneAPI } from './types'
@@ -20,6 +21,14 @@ import type { FilePaneAPI } from './types'
 const log = getAppLogger('fileExplorer')
 
 const QUICK_LOOK_FOLLOW_DEBOUNCE_MS = 100
+
+/**
+ * A file inside an archive costs a copy-out (up to the Quick Look size limit) before the
+ * panel can show it, so the cursor has to rest a little longer before we ask: stepping
+ * through a zip shouldn't unpack every entry on the way. The backend also stops a pull the
+ * next request overtakes.
+ */
+const QUICK_LOOK_FOLLOW_ARCHIVE_DEBOUNCE_MS = 300
 
 export interface QuickLookFollowDeps {
   getFocusedPane: () => 'left' | 'right'
@@ -42,11 +51,12 @@ export function initQuickLookFollow(deps: QuickLookFollowDeps): QuickLookFollow 
 
   // Quick Look cursor-follow: while the panel is open, push the path under the
   // focused pane's cursor to the backend on every cursor move, pane switch, or
-  // directory navigation. The backend silently no-ops for volumes without local-fs
-  // access (MTP, virtual git portal), so no skip logic is needed here.
+  // directory navigation. The backend silently no-ops for volumes without OS-visible
+  // paths (MTP), and copies a file inside an archive out to a temp first, so no skip
+  // logic is needed here.
   //
-  // Trailing-edge debounce ~100 ms: holding ArrowDown shouldn't fire `reloadData`
-  // 60×/s.
+  // Trailing-edge debounce ~100 ms (300 ms inside an archive): holding ArrowDown
+  // shouldn't fire `reloadData` 60×/s, nor unpack every entry it passes.
   $effect(() => {
     if (!quickLookState.isOpen) {
       // Panel closed → cancel any pending dispatch and forget the last-sent path
@@ -66,14 +76,8 @@ export function initQuickLookFollow(deps: QuickLookFollowDeps): QuickLookFollow 
     // No path → don't reloadData with stale state; wait for the next $effect fire
     // once the entry resolves (FilePane fetches it on every cursorIndex change).
     if (!path || !volId) return
-    // A file inside an archive has no real on-disk path, so Quick Look would blank
-    // (the pane's `volId` is the writable parent drive, so the backend's non-local
-    // no-op doesn't catch it). Skip it — the panel keeps its last valid preview,
-    // matching the initial-open gate in the `file.quickLook` handler.
-    //
-    // NARROW, for the same reason as that gate: cursoring onto a `.zip` or a
-    // `.docx` row must update the preview, since both are real files on disk.
-    if (pathInsideArchive(path)) return
+    // NARROW: a `.zip` or `.docx` row is a real file, so only an entry inside one waits longer.
+    const debounceMs = pathInsideArchive(path) ? QUICK_LOOK_FOLLOW_ARCHIVE_DEBOUNCE_MS : QUICK_LOOK_FOLLOW_DEBOUNCE_MS
     const generation = ++quickLookFollowGeneration
     if (quickLookFollowTimer !== null) clearTimeout(quickLookFollowTimer)
     quickLookFollowTimer = setTimeout(() => {
@@ -90,10 +94,16 @@ export function initQuickLookFollow(deps: QuickLookFollowDeps): QuickLookFollow 
       // dedupe; backend's `reloadData` is fine but the round-trip isn't free.
       if (path === quickLookLastSentPath) return
       quickLookLastSentPath = path
-      void quickLookSetPath(path, volId).catch((e: unknown) => {
-        log.warn('quickLookSetPath failed: {error}', { error: e })
-      })
-    }, QUICK_LOOK_FOLLOW_DEBOUNCE_MS)
+      quickLookSetPath(path, volId)
+        .then((outcome) => {
+          // The panel keeps its last preview; the toast says why it didn't move. One toast,
+          // replaced in place, however many big entries the cursor passes.
+          if (outcome.kind === 'tooLarge' && quickLookState.isOpen) showQuickLookTooLarge(outcome.size, outcome.limit)
+        })
+        .catch((e: unknown) => {
+          log.warn('quickLookSetPath failed: {error}', { error: e })
+        })
+    }, debounceMs)
   })
 
   // Quick Look error-state close: when the focused pane transitions into

@@ -199,6 +199,8 @@ const MAC_ONLY_PLAIN_VALUES: Readonly<Record<string, string>> = {
     'offered only when the macOS Keychain holds a saved password (`system_saved_smb_account` answers nothing elsewhere)',
   'fileExplorer.quickLookHint.': '`quickLook`: the hint shows only where Quick Look exists',
   'settings.fileExplorer.suppressQuickLookHint.': '`quickLook`: the setting needs the capability',
+  'settings.advanced.quickLookSizeLimitMb.': '`quickLook`: the setting needs the capability',
+  'fileExplorer.quickLookTooLarge.': '`quickLook`: raised only by the macOS panel',
   'viewer.binaryWarning.bodyWithKeys': '`quickLook`: picked only while `file.quickLook` has a key',
   'viewer.binaryWarning.bodyWithQuickLookKey': '`quickLook`: picked only while `file.quickLook` has a key',
   'menu.file.quickLook': '`quickLook`: a macOS-only row in the bar and the right-click menu',

@@ -33,6 +33,7 @@ import {
   setShowSafeSaveFiles,
   setShowStagingTempFiles,
   setLogLlmCalls,
+  setQuickLookSizeLimitMb,
   setSmbConcurrency,
   setNetworkTimeout,
   setShareCacheDuration,
@@ -246,6 +247,8 @@ const passthroughBackendHandlers: Partial<Record<string, (value: unknown) => voi
   'behavior.fileSystemWatching.lowDiskSpaceThresholdPercent': () => void pushLowDiskSpaceConfigToBackend(),
   // The drive index's own pause threshold, independent of the warning above.
   'advanced.indexPauseFreeSpacePercent': (v) => void setIndexPauseFreeSpacePercent(v as number),
+  // The biggest archive entry Quick Look copies out to preview (`apps/desktop/src-tauri/src/quick_look/platform/macos/size_limit.rs`).
+  'advanced.quickLookSizeLimitMb': (v) => void setQuickLookSizeLimitMb(v as number),
   // The native View menu's "Show hidden files" CheckMenuItem mirrors this setting
   // no matter who changed it: the shortcut, the command palette, the Settings
   // window (cross-window event), or the menu item itself. `sync_menu_show_hidden`

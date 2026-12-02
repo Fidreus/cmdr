@@ -1,9 +1,11 @@
-//! The answers of an OS with no Quick Look panel: opening answers `false`, and the rest are
+//! The answers of an OS with no Quick Look panel: nothing to preview in, and the rest are
 //! no-ops. Shared by the Linux and Windows arms.
 
 use std::sync::Mutex;
 
 use tauri::AppHandle;
+
+use crate::quick_look::QuickLookOutcome;
 
 /// Nothing to keep.
 pub(crate) type QuickLookState = Mutex<()>;
@@ -14,16 +16,22 @@ pub(crate) fn init_state() -> QuickLookState {
 }
 
 /// No panel opened.
-pub(crate) async fn open(_app: AppHandle, _path: String, _volume_id: String) -> Result<bool, String> {
-    Ok(false)
+pub(crate) async fn open(_app: AppHandle, _path: String, _volume_id: String) -> Result<QuickLookOutcome, String> {
+    Ok(QuickLookOutcome::NotPreviewable)
 }
 
 /// No panel to re-target.
-pub(crate) async fn set_path(_app: AppHandle, _path: String, _volume_id: String) -> Result<(), String> {
-    Ok(())
+pub(crate) async fn set_path(_app: AppHandle, _path: String, _volume_id: String) -> Result<QuickLookOutcome, String> {
+    Ok(QuickLookOutcome::NotPreviewable)
 }
 
 /// No panel to close.
 pub(crate) async fn close(_app: AppHandle) -> Result<(), String> {
     Ok(())
 }
+
+/// Nothing is copied out to preview.
+pub(crate) fn set_size_limit_mb(_mb: u64) {}
+
+/// Nothing is copied out to preview.
+pub(crate) fn apply_saved_settings(_settings: &crate::settings::loader::Settings) {}

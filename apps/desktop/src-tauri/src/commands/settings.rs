@@ -165,6 +165,15 @@ pub fn set_require_smb_encryption(value: bool) {
     crate::network::smb_encryption::set_user_choice(value);
 }
 
+/// The person's Quick Look size limit (`advanced.quickLookSizeLimitMb`, decimal MB), pushed live
+/// from the frontend whenever it changes: the biggest archive entry Quick Look copies out to
+/// preview (`apps/desktop/src-tauri/src/quick_look/platform/macos/size_limit.rs`; a no-op where there's no panel).
+#[tauri::command]
+#[specta::specta]
+pub fn set_quick_look_size_limit_mb(mb: u64) {
+    crate::quick_look::platform::set_size_limit_mb(mb);
+}
+
 /// Turn LLM call logging on or off. When on, every AI model request and response is written
 /// to `{app data dir}/llm-logs/` for debugging (local only, never transmitted). Pushed live
 /// from the frontend whenever `advanced.logLlmCalls` changes; runtime-toggleable, no restart.

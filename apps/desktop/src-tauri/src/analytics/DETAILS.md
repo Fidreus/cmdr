@@ -333,9 +333,11 @@ Backend events fire at success chokepoints; frontend events ride `track_event`.
   left alone, since it's exercised directly by unit tests. The refusals are counted for the same reason
   `search_cta_offered` is: a success-only count can't tell "nobody reopens tabs" from "everybody hits the cap trying".
 - `quick_look_used` (frontend, `command-handlers/file-handlers.ts` `file.quickLook`): `outcome` (`opened` / `closed` /
-  `noTarget` / `insideArchive`). One event for the whole toggle, with its gate counted: a preview inside a `.zip` is
-  refused (the inner path isn't a real file), and without that arm a low `opened` number can't be told from people
-  reaching for it where it can't work. The duplicate fire of one Shift+Space — AppKit's menu accelerator plus the
+  `noTarget` / `tooLarge` / `notPreviewable`), sent once the backend answers. One event for the whole toggle, with its
+  refusals counted: a file inside an archive over the Quick Look size limit (`tooLarge`) and a volume macOS can't
+  preview (`notPreviewable`). Without those arms a low `opened` number can't be told from people reaching for it where
+  it can't work. Builds through 0.62 sent `insideArchive` (every preview inside an archive, refused then) and counted
+  `opened` before the answer. The duplicate fire of one Shift+Space — AppKit's menu accelerator plus the
   webview keydown — is swallowed by the dispatch guard BEFORE the emit, so it can't double every number here.
 - `editor_opened` (frontend, same file, `file.edit`): no props. F4 hands the file to the OS's text editor (`open -t`),
   so nothing downstream can count it, and the file's name and extension are exactly what must never cross.

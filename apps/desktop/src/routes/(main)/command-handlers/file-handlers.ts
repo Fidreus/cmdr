@@ -23,7 +23,8 @@ import { addToast } from '#lib/ui/toast/index.js'
 import CopiedPathToastContent from '#lib/file-explorer/CopiedPathToastContent.svelte'
 import { getFocusedPanePath, getFocusedPaneVolumeId } from '#lib/file-explorer/pane/focused-pane-reads.js'
 import { capabilitiesFor, capabilitiesForPane } from '#lib/file-explorer/pane/volume-capabilities.js'
-import { pathInsideArchive } from '#lib/file-explorer/pane/archive-paths.js'
+import { showQuickLookTooLarge } from '#lib/file-explorer/quick-look/quick-look-too-large.js'
+import type { QuickLookOutcome } from '#lib/ipc/bindings.js'
 import { openInEditorOrExplain } from '#lib/file-explorer/pane/editor-open.js'
 import { openGetInfoOrExplain } from '#lib/file-explorer/pane/get-info-open.js'
 import { openAboutThisFor } from './about-this-opener'
@@ -50,6 +51,19 @@ import type { CommandHandlerContext, CommandHandlerRecord } from './types'
  * unnamed and fails closed at `confirmation-skip.ts`.
  */
 const PRESSED_BY_A_PERSON = { initiator: 'user' } as const
+
+/** `quick_look_used`'s `outcome` for what an open came to. */
+function quickLookOutcomeForAnalytics(outcome: QuickLookOutcome): 'opened' | 'tooLarge' | 'notPreviewable' {
+  switch (outcome.kind) {
+    case 'shown':
+      return 'opened'
+    case 'tooLarge':
+      return 'tooLarge'
+    case 'notPreviewable':
+    case 'superseded':
+      return 'notPreviewable'
+  }
+}
 
 /** The file entry the focused pane's cursor sits on (path + filename). */
 type EntryUnderCursor = { path: string; filename: string; iconId: string; isDirectory: boolean }
@@ -381,22 +395,10 @@ export const fileHandlers = {
       detached(trackEvent('quick_look_used', { outcome: 'noTarget' }))
       return
     }
-    // Quick Look can't preview a file INSIDE an archive: the inner path isn't a
-    // real file on disk, so the panel would open blank. No-op — consistent with
-    // how Quick Look already skips non-local volumes; F3 (viewer temp-extract) is
-    // the preview path inside a zip. Return BEFORE flipping `isOpen` so state stays
-    // consistent (no panel opened).
+    // A file INSIDE an archive goes to the backend like any other: it copies the
+    // entry out to a temp under the Quick Look size limit, and answers `tooLarge`
+    // past it (`apps/desktop/src-tauri/src/quick_look/platform/macos/preview_target.rs`).
     //
-    // The NARROW check, deliberately: an archive FILE is an ordinary file macOS
-    // previews fine, so a `.zip` — and a `.docx`, now that it's a browsable
-    // container — must still Quick Look. The wide check here refused both.
-    if (pathInsideArchive(entryUnderCursor.path)) {
-      // The one gate in front of Quick Look. Counted so a low `opened` number can
-      // be told apart from people reaching for it where it can't work; without
-      // the refusal, a zero is unreadable (`analytics/DETAILS.md` § Reading a zero).
-      detached(trackEvent('quick_look_used', { outcome: 'insideArchive' }))
-      return
-    }
     // A Servers row is a server, ❌ never a file to preview: its path (`smb://<server>`, a
     // place's `sftp://…`) would reach macOS as one. Said, like Get info's.
     if (onServersList()) {
@@ -412,9 +414,14 @@ export const fileHandlers = {
     // the IPC resolves, but the optimistic flip means a second Shift+Space
     // press immediately after the first reads the right state.
     quickLookState.isOpen = true
-    detached(trackEvent('quick_look_used', { outcome: 'opened' }))
-    // A volume macOS can't preview (an MTP phone) opens nothing, and no close event follows.
-    if (!(await quickLookOpen(entryUnderCursor.path, volumeId))) quickLookState.isOpen = false
+    const outcome = await quickLookOpen(entryUnderCursor.path, volumeId)
+    // Anything but `shown` opened nothing (a volume macOS can't preview, an archive entry
+    // over the limit), and no close event follows, so drop the optimistic flip.
+    if (outcome.kind !== 'shown') quickLookState.isOpen = false
+    if (outcome.kind === 'tooLarge') showQuickLookTooLarge(outcome.size, outcome.limit)
+    // Every outcome is counted, so a low `opened` number can be told apart from people
+    // reaching for it where it can't work (`analytics/DETAILS.md` § Reading a zero).
+    detached(trackEvent('quick_look_used', { outcome: quickLookOutcomeForAnalytics(outcome) }))
   },
 
   'file.contextMenu': async ({ explorerRef }) => {

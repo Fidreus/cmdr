@@ -99,6 +99,8 @@ export type SettingsSurface =
   | 'shortcut-chip'
   /** The Quick Look hint toast, deep-linking to the Quick Look shortcut row. */
   | 'quick-look-toast'
+  /** The Quick Look too-big toast (a file inside an archive past the limit), deep-linking to the limit row. */
+  | 'quick-look-limit-toast'
   /** The report dialogs' "Attach my email" label, deep-linking to the contact-email row. */
   | 'attach-email'
   /** The copy, move, and compress dialog's "skip system clutter files" link, deep-linking to that row. */

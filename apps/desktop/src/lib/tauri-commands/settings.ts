@@ -118,6 +118,15 @@ export const setShareCacheDuration = forwardIpc(() => commands.setShareCacheDura
 export const setLogLlmCalls = forwardIpc(() => commands.setLogLlmCalls)
 
 /**
+ * Sets the Quick Look size limit: the biggest archive entry Quick Look copies out to preview.
+ * Pushed live whenever `advanced.quickLookSizeLimitMb` changes.
+ * @param mb - The limit in decimal megabytes
+ */
+export async function setQuickLookSizeLimitMb(mb: number): Promise<void> {
+  await commands.setQuickLookSizeLimitMb(Math.round(mb))
+}
+
+/**
  * Updates the in-RAM log-storage cap and eagerly prunes excess archived log files.
  *
  * `tauri-plugin-log` has no runtime reconfigure API, so the rotation strategy the plugin

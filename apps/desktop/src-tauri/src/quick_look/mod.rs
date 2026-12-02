@@ -31,6 +31,23 @@ use serde::{Deserialize, Serialize};
 /// Initialize the empty controller. Call from `lib.rs::setup` after `MenuState`.
 pub(crate) use platform::init_state;
 
+/// What a `quick_look_open` or `quick_look_set_path` came to, so the frontend can keep its
+/// `isOpen` honest and say why nothing showed.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+#[serde(tag = "kind", rename_all = "camelCase", rename_all_fields = "camelCase")]
+pub enum QuickLookOutcome {
+    /// The panel shows the path (or, for an archive entry, a temp copy of it).
+    Shown,
+    /// Nothing to show: a volume macOS can't preview (an MTP phone), an entry that couldn't
+    /// be read, a closed panel to re-target, or an OS with no panel.
+    NotPreviewable,
+    /// An archive entry over the Quick Look size limit (`limit` bytes), refused before a
+    /// byte was copied. `size` is the entry's declared size.
+    TooLarge { size: u64, limit: u64 },
+    /// A newer request (the next cursor move, or a close) took over before this one showed.
+    Superseded,
+}
+
 /// Payload for the `quick-look-key` event emitted by the panel delegate.
 /// Mirrors the relevant fields of a DOM `KeyboardEvent` so the frontend can
 /// re-dispatch through the same primitives FilePane already uses.

@@ -1972,6 +1972,18 @@
   "@settings.advanced.maxLogStorageMb.keywords": {
     "sourceHash": "328d0cc"
   },
+  "settings.advanced.quickLookSizeLimitMb.label": "Quick Look size limit inside archives (MB)",
+  "@settings.advanced.quickLookSizeLimitMb.label": {
+    "sourceHash": "210657a"
+  },
+  "settings.advanced.quickLookSizeLimitMb.description": "To preview a file inside an archive, Cmdr unpacks a temporary copy of it first. Bigger files than this aren’t previewed, so cursoring through an archive stays quick.",
+  "@settings.advanced.quickLookSizeLimitMb.description": {
+    "sourceHash": "8de9098"
+  },
+  "settings.advanced.quickLookSizeLimitMb.keywords": "preview, archive, compressed, unpack, extract, size, limit, big",
+  "@settings.advanced.quickLookSizeLimitMb.keywords": {
+    "sourceHash": "6553bf4"
+  },
   "settings.advanced.mountTimeout.label": "Csatolási időtúllépés",
   "@settings.advanced.mountTimeout.label": {
     "sourceHash": "b5bce4f"

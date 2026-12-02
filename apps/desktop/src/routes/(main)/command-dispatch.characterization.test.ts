@@ -48,7 +48,7 @@ const m = vi.hoisted(() => ({
   openExternalUrl: vi.fn<(...a: unknown[]) => Promise<void>>(() => Promise.resolve()),
   showInFinder: vi.fn<(...a: unknown[]) => Promise<null>>(() => Promise.resolve(null)),
   copyToClipboard: vi.fn<(...a: unknown[]) => Promise<void>>(() => Promise.resolve()),
-  quickLookOpen: vi.fn<(...a: unknown[]) => Promise<boolean>>(() => Promise.resolve(true)),
+  quickLookOpen: vi.fn<(...a: unknown[]) => Promise<{ kind: 'shown' }>>(() => Promise.resolve({ kind: 'shown' })),
   quickLookClose: vi.fn<(...a: unknown[]) => Promise<void>>(() => Promise.resolve()),
   getInfo: vi.fn<(...a: unknown[]) => Promise<void>>(() => Promise.resolve()),
   startAbout: vi.fn<(...a: unknown[]) => { requestId: string; cancel: () => Promise<void> }>(() => ({

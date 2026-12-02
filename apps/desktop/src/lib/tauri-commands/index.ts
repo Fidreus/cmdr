@@ -864,6 +864,7 @@ export {
   setShowSafeSaveFiles,
   setShowStagingTempFiles,
   setLogLlmCalls,
+  setQuickLookSizeLimitMb,
   setSmbConcurrency,
   setNetworkTimeout,
   setShareCacheDuration,
