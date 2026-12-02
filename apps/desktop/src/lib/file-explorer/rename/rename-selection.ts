@@ -69,9 +69,40 @@ export interface WordStopInput {
   extend: boolean
 }
 
-/** Where a word move lands instead of the system's, as `setSelectionRange` takes it. */
-export interface WordStopResult extends TextRange {
+/** A selection with its moving end, as `setSelectionRange` takes it. */
+export interface DirectedRange extends TextRange {
   direction: 'forward' | 'backward' | 'none'
+}
+
+/** Where a word move lands instead of the system's. */
+export type WordStopResult = DirectedRange
+
+/** The selection a Home / End press reads: the input's own three fields, plus the key. */
+export interface LineEdgeInput {
+  value: string
+  selectionStart: number
+  selectionEnd: number
+  selectionDirection: 'forward' | 'backward' | 'none'
+  /** Home is `start`, End is `end`. */
+  edge: 'start' | 'end'
+  /** Shift held: extend the selection from its anchor instead of moving the caret. */
+  extend: boolean
+}
+
+/**
+ * Where Home / End (and ⇧Home / ⇧End) put the selection. WebKit moves no caret for
+ * them in a text field: macOS binds them to "scroll to start / end of document",
+ * which scrolled the file list behind the rename editor (#1630). So the editor
+ * answers them itself, the way a text field does on Windows and Linux.
+ */
+export function lineEdgeSelection(input: LineEdgeInput): DirectedRange {
+  const { value, selectionStart, selectionEnd, selectionDirection, edge, extend } = input
+  const target = edge === 'start' ? 0 : value.length
+  if (!extend) return { start: target, end: target, direction: 'none' }
+  const anchor = selectionDirection === 'backward' ? selectionEnd : selectionStart
+  return edge === 'start'
+    ? { start: target, end: anchor, direction: 'backward' }
+    : { start: anchor, end: target, direction: 'forward' }
 }
 
 /** Text the system's word move crosses in one hop: a word, with any whitespace before it. */

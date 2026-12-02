@@ -4,7 +4,13 @@
     import { dependOn } from '#lib/utils/reactivity.js'
     import type { RenameSessionId } from './rename-state.svelte'
     import { renameStepDirection, type RenameStepDirection } from './rename-step'
-    import { nextRenameSelection, renameSelectionStages, stageDirection, wordStopSelection } from './rename-selection'
+    import {
+        lineEdgeSelection,
+        nextRenameSelection,
+        renameSelectionStages,
+        stageDirection,
+        wordStopSelection,
+    } from './rename-selection'
     import type { NameKind } from '#lib/utils/file-extension.js'
     import {
         attachStartedElsewhereGuard,
@@ -122,6 +128,27 @@
         return true
     }
 
+    /**
+     * Home / End (and with ⇧) move the caret to the name's start or end. WebKit moves
+     * none for them here, and its default scrolled the file list behind the editor
+     * (#1630), so the editor answers them itself. With ⌘, ⌃, or ⌥ held they're left to
+     * the system. True when it took the key.
+     */
+    function applyLineEdge(e: KeyboardEvent, input: HTMLInputElement): boolean {
+        if (e.isComposing || e.metaKey || e.ctrlKey || e.altKey) return false
+        if (e.key !== 'Home' && e.key !== 'End') return false
+        const next = lineEdgeSelection({
+            value: input.value,
+            selectionStart: input.selectionStart ?? 0,
+            selectionEnd: input.selectionEnd ?? 0,
+            selectionDirection: input.selectionDirection ?? 'none',
+            edge: e.key === 'Home' ? 'start' : 'end',
+            extend: e.shiftKey,
+        })
+        input.setSelectionRange(next.start, next.end, next.direction)
+        return true
+    }
+
     function getSeverityColor(): string {
         if (severity === 'error') return 'var(--color-error)'
         if (severity === 'warning') return 'var(--color-warning)'
@@ -174,7 +201,7 @@
             cycleSelection(inputElement)
             return
         }
-        if (inputElement && applyWordStop(e, inputElement)) {
+        if (inputElement && (applyWordStop(e, inputElement) || applyLineEdge(e, inputElement))) {
             e.preventDefault()
             e.stopPropagation()
             return
