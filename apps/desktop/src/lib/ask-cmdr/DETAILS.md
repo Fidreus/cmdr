@@ -102,7 +102,9 @@ stays simple:
 - `failed` → attach `turn` as `stats`, finalize, push a typed `{ kind: 'error' }` item, `streaming = false`. The item
   carries the source error's own wording (`detail`, when the backend has one — a retired model slug, a quota reset time)
   under the friendly headline, rendered as escaped plain text (never `{@html}`), so the user sees what to fix. Display
-  only: the UI branches on `errorKind`, never on `detail`. `managedByOrganization` (the organization's MDM policy
+  only: the UI branches on `errorKind`, never on `detail`. A `store` failure's detail is Cmdr's own (SQLite's words), so
+  a quiet "Technical details" line (`errorReporter.pageCrash.detailsLabel`, the crash screen's label for the same kind
+  of text) sits above it; a provider's wording stays unlabeled. `managedByOrganization` (the organization's MDM policy
   refused the turn, nothing sent) words the rule that refused through `managedAiRefusalMessage`: the send refusal and
   the `failed` event carry it as `managed` beside the unit kind. `askCmdr.error.managedByOrganization` is the fallback
   when none came. `requestTooLarge` (HTTP 413: the plan's limit is under one request, Groq's free tier) names the
