@@ -215,6 +215,13 @@ describe('createSelectionInfoFeed', () => {
       expect(feed.entry).toBeNull()
     })
 
+    it('clears without an IPC on a row past the entries (a trailing action row, no item behind it)', async () => {
+      const { feed } = create({ totalCount: 5, hasParent: true, cursorIndex: 6 })
+      await feed.fetchEntry()
+      expect(ipc.getFileAt).not.toHaveBeenCalled()
+      expect(feed.entry).toBeNull()
+    })
+
     it('reports the row it read, with the index it read it at', async () => {
       ipc.getFileAt.mockResolvedValue(fileEntry('b.txt'))
       const { feed, onCursorRow } = create({ hasParent: true, cursorIndex: 3 })

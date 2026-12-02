@@ -141,12 +141,14 @@
             return 'selection-summary'
         }
 
-        // Full mode without selection → show totals
-        if (viewMode === 'full') {
+        // Full mode without selection → show totals. So does Brief on a row with no item
+        // behind it (the Servers list's "Add server…" row): no name, size, or date to show,
+        // and a blank footer says nothing. `..` is an item, so it keeps its line.
+        if (viewMode === 'full' || entry === null) {
             return 'no-selection'
         }
 
-        // Brief mode without selection → show file info (existing behavior)
+        // Brief mode without selection, an item under the cursor → show its info
         return 'file-info'
     })
 
