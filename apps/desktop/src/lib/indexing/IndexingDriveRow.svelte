@@ -210,7 +210,7 @@
 
 <div class="drive-row">
     {#if showHeading}
-        <span class="drive-heading">{tString('indexing.drive.heading', { name: driveName })}</span>
+        <span class="drive-heading type-small-heading">{tString('indexing.drive.heading', { name: driveName })}</span>
     {/if}
     <IndexingStatusBody
         {activity}
@@ -232,13 +232,5 @@
         display: flex;
         flex-direction: column;
         gap: var(--spacing-xxs);
-    }
-
-    /* The drive-name heading, shown so each block names its drive. Reads as a
-       real title above the status line: full-strength primary text, bolder than
-       the secondary/tertiary status and detail lines under it. */
-    .drive-heading {
-        font-weight: 600;
-        color: var(--color-text-primary);
     }
 </style>

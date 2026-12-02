@@ -59,8 +59,8 @@
 <section class="detail" aria-labelledby="op-head-{op.opId}">
     <header class="detail-head">
         <div class="head-line">
-            <h3 class="op-title" id="op-head-{op.opId}">{operationSummary(op)}</h3>
-            <span class="op-meta">
+            <h3 class="op-title type-title" id="op-head-{op.opId}">{operationSummary(op)}</h3>
+            <span class="op-meta type-caption">
                 <span>{initiatorLabel(op.initiator)}</span>
                 <span aria-hidden="true">·</span>
                 <span>{formatDateTime(op.endedAt ?? op.startedAt)}</span>
@@ -72,15 +72,15 @@
                 >
             </span>
         </div>
-        {#if route !== null}<p class="op-route">{route}</p>{/if}
+        {#if route !== null}<p class="op-route type-caption">{route}</p>{/if}
         {#if refusal !== null}
-            <p class="op-refusal" role="status">{tString(refusal)}</p>
+            <p class="op-refusal type-caption" role="status">{tString(refusal)}</p>
         {:else if notice !== null}
             <!-- The badge names the state; this says what it means for the person's files.
                  Which states speak, and when they stay quiet: `rowStandingNotice`. -->
-            <p class="op-reason" id="op-reason-{op.opId}">{notice}</p>
+            <p class="op-reason type-caption" id="op-reason-{op.opId}">{notice}</p>
         {/if}
-        {#if coverage !== null}<p class="op-coverage">{tString(coverage)}</p>{/if}
+        {#if coverage !== null}<p class="op-coverage type-caption">{tString(coverage)}</p>{/if}
     </header>
     <OperationTree {source} kind={op.kind} onLeave={onLeaveTree} />
 </section>
@@ -111,8 +111,6 @@
 
     .op-title {
         margin: 0;
-        font-size: var(--font-size-lg);
-        font-weight: 600;
     }
 
     /* Wraps between its parts (who, the dot, when), never inside one. */
@@ -121,8 +119,6 @@
         flex-wrap: wrap;
         align-items: center;
         gap: var(--spacing-xs);
-        color: var(--color-text-secondary);
-        font-size: var(--font-size-sm);
     }
 
     .op-badges {
@@ -134,11 +130,11 @@
     }
 
     .op-badge {
-        font-size: var(--font-size-xs);
+        font-size: var(--font-size-xs); /* allowed-typography: badge text: xs in secondary colour; no named style pairs those */
         padding: 1px var(--spacing-xs);
         border-radius: var(--radius-sm);
         background: var(--color-bg-tertiary);
-        color: var(--color-text-secondary);
+        color: var(--color-text-secondary); /* allowed-typography: badge text: xs in secondary colour; no named style pairs those */
         white-space: nowrap;
     }
 
@@ -162,8 +158,6 @@
     .op-reason,
     .op-refusal {
         margin: 0;
-        font-size: var(--font-size-sm);
-        color: var(--color-text-secondary);
     }
 
     .op-reason,

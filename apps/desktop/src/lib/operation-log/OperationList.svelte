@@ -69,7 +69,7 @@
 {#snippet operationCell({ row }: { row: OperationRow })}
     {@const glyph = statusGlyph(row.executionStatus)}
     <span class="op-item" data-op-id={row.opId}>
-        <span class="op-summary">{operationSummary(row)}</span>
+        <span class="op-summary type-small-heading">{operationSummary(row)}</span>
         <span class="op-line">
             <span class="op-meta">
                 <span>{initiatorLabel(row.initiator)}</span>
@@ -124,8 +124,6 @@
     }
 
     .op-summary {
-        font-size: var(--font-size-sm);
-        font-weight: 600;
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
@@ -135,8 +133,8 @@
         display: flex;
         align-items: center;
         gap: var(--spacing-xs);
-        font-size: var(--font-size-xs);
-        color: var(--color-text-secondary);
+        font-size: var(--font-size-xs); /* allowed-typography: xs in secondary colour; no named style pairs those (fine print is tertiary) */
+        color: var(--color-text-secondary); /* allowed-typography: xs in secondary colour; no named style pairs those (fine print is tertiary) */
         min-width: 0;
     }
 

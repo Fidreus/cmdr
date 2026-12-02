@@ -207,7 +207,7 @@
     </span>
 
     {#if collapsed}
-        <span class="hint summary">
+        <span class="hint summary type-fine-print">
             {#if summary.inApp && summary.global}
                 <Trans
                     key="downloads.toast.summaryBoth"
@@ -242,9 +242,9 @@
         {/if}
         {#if inAppBound || globalBinding}
             <div class="learn">
-                <strong class="learn-intro">{tString('downloads.toast.learnIntro')}</strong>
+                <strong class="type-small-heading">{tString('downloads.toast.learnIntro')}</strong>
                 {#if inAppBound}
-                    <span class="hint"
+                    <span class="hint type-fine-print"
                         ><Trans
                             key="downloads.toast.inAppHint"
                             snippets={{ chip: inAppChip }}
@@ -252,7 +252,7 @@
                     >
                 {/if}
                 {#if globalBinding}
-                    <span class="hint"
+                    <span class="hint type-fine-print"
                         ><Trans
                             key="downloads.toast.globalHint"
                             snippets={{ em: emphasis, chip: globalChip }}
@@ -296,12 +296,12 @@
 
     .size {
         margin-left: var(--spacing-xs);
-        font-size: var(--font-size-xs);
+        font-size: var(--font-size-xs); /* allowed-typography: xs with no colour of its own; fine print would force one */
     }
 
     .subdir {
-        color: var(--color-text-secondary);
-        font-size: var(--font-size-xs);
+        color: var(--color-text-secondary); /* allowed-typography: xs in secondary colour; no named style pairs those (fine print is tertiary) */
+        font-size: var(--font-size-xs); /* allowed-typography: xs in secondary colour; no named style pairs those (fine print is tertiary) */
     }
 
     /* The teaching block: a relaxed vertical rhythm between the intro line, the
@@ -314,13 +314,7 @@
         margin-top: var(--spacing-sm);
     }
 
-    .learn-intro {
-        font-weight: 600;
-    }
-
     .hint {
-        color: var(--color-text-tertiary);
-        font-size: var(--font-size-xs);
         display: flex;
         align-items: center;
         gap: var(--spacing-xxs);

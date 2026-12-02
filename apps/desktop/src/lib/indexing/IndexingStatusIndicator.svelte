@@ -110,7 +110,7 @@
 
 {#if visible}
     <span
-        class="indexing-status"
+        class="indexing-status focus-ring"
         tabindex="0"
         role="img"
         aria-label={tString('indexing.status.ariaLabel')}
@@ -166,8 +166,6 @@
     }
 
     .indexing-status:focus-visible {
-        outline: 2px solid var(--color-accent);
-        outline-offset: 2px;
         border-radius: var(--radius-xs);
     }
 

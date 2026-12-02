@@ -170,11 +170,11 @@
     /* Matches the row's own badges (`OperationLogDialog.svelte`), which are scoped
        to that component and can't reach in here. */
     .paused-badge {
-        font-size: var(--font-size-xs);
+        font-size: var(--font-size-xs); /* allowed-typography: badge text: xs in secondary colour; no named style pairs those */
         padding: 1px var(--spacing-xs);
         border-radius: var(--radius-sm);
         background: var(--color-bg-tertiary);
-        color: var(--color-text-secondary);
+        color: var(--color-text-secondary); /* allowed-typography: badge text: xs in secondary colour; no named style pairs those */
         white-space: nowrap;
         flex-shrink: 0;
     }

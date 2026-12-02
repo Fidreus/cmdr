@@ -106,24 +106,24 @@
 
     .key-label {
         /* stylelint-disable-next-line declaration-property-value-disallowed-list -- SVG user-space geometry (viewBox units), not UI rem text; the --font-size-* tokens would mis-scale inside the fixed 585×199 coordinate space */
-        font-size: 16px;
-        font-weight: 500;
+        font-size: 16px; /* allowed-typography: SVG user-space units, drawn at SVG scale, not UI text */
+        font-weight: var(--font-weight-medium); /* allowed-typography: SVG user-space units, drawn at SVG scale, not UI text */
         fill: var(--color-text-primary);
         user-select: none;
     }
 
     .key-label-sm {
         /* stylelint-disable-next-line declaration-property-value-disallowed-list -- SVG user-space geometry (viewBox units), not UI rem text */
-        font-size: 10px;
-        font-weight: 500;
+        font-size: 10px; /* allowed-typography: SVG user-space units, drawn at SVG scale, not UI text */
+        font-weight: var(--font-weight-medium); /* allowed-typography: SVG user-space units, drawn at SVG scale, not UI text */
         fill: var(--color-text-tertiary);
         user-select: none;
     }
 
     .key-label-sym {
         /* stylelint-disable-next-line declaration-property-value-disallowed-list -- SVG user-space geometry (viewBox units), not UI rem text */
-        font-size: 14px;
-        font-weight: 600;
+        font-size: 14px; /* allowed-typography: SVG user-space units, drawn at SVG scale, not UI text */
+        font-weight: var(--font-weight-semibold); /* allowed-typography: SVG user-space units, drawn at SVG scale, not UI text */
         fill: var(--color-text-secondary);
         user-select: none;
     }

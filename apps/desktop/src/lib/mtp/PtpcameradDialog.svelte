@@ -27,7 +27,7 @@
     })
 </script>
 
-{#snippet processName(children: Snippet)}<strong>{@render children()}</strong>{/snippet}
+{#snippet processName(children: Snippet)}<strong class="type-field-label">{@render children()}</strong>{/snippet}
 {#snippet codeTag(children: Snippet)}<code>{@render children()}</code>{/snippet}
 {#snippet ctrlCChip(children: Snippet)}<ShortcutChip key="Ctrl+C" />{@render children()}{/snippet}
 
@@ -64,7 +64,7 @@
             </div>
         {/if}
 
-        <p class="help-text">
+        <p class="help-text type-hint">
             <Trans key="mtp.ptpcameradDialog.helpText" snippets={{ key: ctrlCChip }} />
         </p>
     </div>
@@ -82,11 +82,6 @@
         line-height: var(--font-line-height-prose);
     }
 
-    .description strong {
-        color: var(--color-text-primary);
-        font-weight: 500;
-    }
-
     .explanation {
         margin: 0 0 var(--spacing-lg);
         color: var(--color-text-tertiary);
@@ -98,7 +93,7 @@
         padding: var(--spacing-xxs) var(--spacing-xs);
         border-radius: var(--radius-sm);
         font-family: var(--font-mono);
-        font-size: var(--font-size-sm);
+        font-size: var(--font-size-sm); /* allowed-typography: inline monospace code, a deliberate sm one-off */
     }
 
     .command-wrapper {
@@ -107,8 +102,6 @@
 
     .help-text {
         margin: 0 0 var(--spacing-xl);
-        font-size: var(--font-size-sm);
-        color: var(--color-text-tertiary);
         line-height: var(--font-line-height-prose);
     }
 </style>
