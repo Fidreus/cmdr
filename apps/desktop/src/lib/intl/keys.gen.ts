@@ -3776,6 +3776,7 @@ export type MessageKey =
   | 'multiRename.history'
   | 'multiRename.includeExtension'
   | 'multiRename.insertPlaceholder'
+  | 'multiRename.losingExtensionsSummary'
   | 'multiRename.mediaButton'
   | 'multiRename.mediaButtonName'
   | 'multiRename.mediaEditor.characters'

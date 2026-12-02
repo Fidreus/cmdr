@@ -217,6 +217,46 @@ describe('MultiRenameDialog', () => {
     )
   })
 
+  describe('extension loss warning', () => {
+    const counts = (withExtension: number, losingExtension: number): typeof READY => ({
+      ...READY,
+      counts: { ...READY.counts, withExtension, losingExtension } as typeof READY.counts,
+    })
+    const note = (root: HTMLElement): HTMLElement | null => root.querySelector('[data-note="extension"]')
+
+    it.each([
+      ['every file keeps its extension', counts(3, 0)],
+      ['no file had one', counts(0, 0)],
+    ])('stays away when %s', async (_, value) => {
+      ipc.previewMultiRename.mockResolvedValue({ ok: true, value })
+      expect(note(await mountSheet())).toBeNull()
+    })
+
+    it('says some files lose their extensions, politely, under the list', async () => {
+      ipc.previewMultiRename.mockResolvedValue({ ok: true, value: counts(3, 2) })
+      const shown = note(await mountSheet())
+      expect(shown?.textContent.trim()).toBe('Some files will lose their extensions with this rename.')
+      expect(shown?.getAttribute('role')).toBe('status')
+    })
+
+    it('says all files do when every one that had an extension loses it, and follows the mask live', async () => {
+      ipc.previewMultiRename.mockResolvedValueOnce({ ok: true, value: counts(2, 2) })
+      ipc.previewMultiRename.mockResolvedValueOnce({ ok: true, value: { ...counts(2, 0), previewId: 2 } })
+      const root = await mountSheet()
+      expect(note(root)?.textContent.trim()).toBe('All files will lose their extensions with this rename.')
+
+      const mask = inputs(root)[1]
+      mask.value = '[E]'
+      mask.dispatchEvent(new Event('input', { bubbles: true }))
+      await vi.waitFor(
+        () => {
+          expect(note(root)).toBeNull()
+        },
+        { timeout: 4000 },
+      )
+    })
+  })
+
   it('an error takes the label’s place in the same slot, through the live region that was already there', async () => {
     ipc.previewMultiRename.mockResolvedValue({
       ok: false,

@@ -113,6 +113,10 @@ it today), "next step" chaining, and editing names in an editor.
   Windows won't read it as typed (`12:30` on a Mac's exFAT stick, `CON` on a share). It stays `Ready` and renames;
   `settle` clears the warning off any row it blocks. `PreviewCounts::not_portable` / `not_portable_on_linux` count them
   over every row, and the preview carries the folder's `name_format` for the words.
+- **`PreviewCounts::with_extension` / `losing_extension`**: ready rows whose old name has an extension, and of those the
+  ones whose new name has none, for the sheet's "will lose their extensions" line. Both go through `mask.rs`'s
+  `split_name`, the rule `[N]` and `[E]` use (a dotfile, a trailing dot, and a folder have none), so a changed extension
+  doesn't count and a name `[E]` sees no extension in never warns.
 - **Decision: a backend session holds the files, by name.**
   `open_multi_rename(listing, includeHidden, rows | null, sequence)` reads the pane's rows (`null`: every row the pane
   shows, which is what "all selected" and "nothing selected" both mean) through `Listings::selection_names`, refuses

@@ -95,15 +95,19 @@ impl<'a> RowFacts<'a> {
     /// `(name, extension)`. A leading dot belongs to the name (`.bashrc` has no
     /// extension), a trailing one too (`a.` stays `a.`), and a folder has none.
     pub fn split_name(&self) -> (&'a str, &'a str) {
-        if self.is_directory {
-            return (self.file_name, "");
-        }
-        match self.file_name.rfind('.') {
-            Some(dot) if dot > 0 && dot + 1 < self.file_name.len() => {
-                (&self.file_name[..dot], &self.file_name[dot + 1..])
-            }
-            _ => (self.file_name, ""),
-        }
+        split_name(self.file_name, self.is_directory)
+    }
+}
+
+/// [`RowFacts::split_name`] over a bare name: `(name, extension)`, the extension
+/// empty for a dotfile, a trailing dot, and a folder.
+pub(crate) fn split_name(file_name: &str, is_directory: bool) -> (&str, &str) {
+    if is_directory {
+        return (file_name, "");
+    }
+    match file_name.rfind('.') {
+        Some(dot) if dot > 0 && dot + 1 < file_name.len() => (&file_name[..dot], &file_name[dot + 1..]),
+        _ => (file_name, ""),
     }
 }
 

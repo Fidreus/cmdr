@@ -4,6 +4,7 @@ use serde::{Deserialize, Serialize};
 
 use cmdr_fs::validation::NameRules;
 
+use crate::mask::split_name;
 use crate::plan::{PreviewRow, RowStatus};
 
 /// How a preview's rows add up, for the footer and the Rename button.
@@ -22,6 +23,11 @@ pub struct PreviewCounts {
     pub not_portable: usize,
     /// Of those, the ones Linux misreads too (`PortabilityWarning::reaches_linux`).
     pub not_portable_on_linux: usize,
+    /// Ready files whose old name has an extension (`RowFacts::split_name`'s rule:
+    /// a dotfile and a folder have none).
+    pub with_extension: usize,
+    /// Of those, the ones whose new name has none: the sheet warns they lose it.
+    pub losing_extension: usize,
 }
 
 impl PreviewCounts {
@@ -29,7 +35,13 @@ impl PreviewCounts {
         let mut counts = Self::default();
         for row in rows {
             match row.status {
-                RowStatus::Ready => counts.ready += 1,
+                RowStatus::Ready => {
+                    counts.ready += 1;
+                    if has_extension(&row.old_name, row.is_directory) {
+                        counts.with_extension += 1;
+                        counts.losing_extension += usize::from(!has_extension(&row.new_name, row.is_directory));
+                    }
+                }
                 RowStatus::Unchanged => counts.unchanged += 1,
                 RowStatus::Reading => counts.reading += 1,
                 _ => counts.problems += 1,
@@ -41,6 +53,10 @@ impl PreviewCounts {
         }
         counts
     }
+}
+
+fn has_extension(name: &str, is_directory: bool) -> bool {
+    !split_name(name, is_directory).1.is_empty()
 }
 
 #[cfg(test)]

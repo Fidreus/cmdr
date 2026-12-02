@@ -71,6 +71,12 @@
   worded per the preview's `nameFormat`), and a line under the list counts every such row across the batch
   (`counts.notPortable`, `multiRename.notPortableSummary`; "or Linux" when `counts.notPortableOnLinux`), since the list
   only holds the rows in view.
+- **Files losing their extension**: a quiet line under the list (`data-note="extension"`, the same warning tone and
+  polite `role="status"` as the portability line) says some, or all, renamed files will lose their extensions
+  (`multiRename.losingExtensionsSummary`, `scope` `all` when `counts.losingExtension === counts.withExtension`). It
+  shows whenever `counts.losingExtension > 0`, whatever `fileOperations.allowFileExtensionChanges` says (that setting is
+  the single-file rename's), and isn't dismissible: it goes when the settings stop dropping extensions. The engine
+  counts it (crate `DETAILS.md`), so it covers every row, not only the ones in view.
 - **Problems only**: the "N problems" in the footer's summary (`multiRename.summary`, a `Trans` `<problemsToggle>` tag)
   is a `LinkButton` with `aria-pressed`: pressed, the state lists the problem rows alone, paged by the backend
   (`get_multi_rename_preview_rows` with `PreviewFilter::Problems`, offsets counted among the problems), so a 200k-row

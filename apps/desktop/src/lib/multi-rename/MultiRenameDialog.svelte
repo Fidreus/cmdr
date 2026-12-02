@@ -504,9 +504,17 @@
             onMoveRow={tool.moveCursorRow}
             nameFormat={tool.nameFormat}
         />
+        {#if tool.counts.losingExtension > 0}
+            <!-- Over every ready file, whatever the extension-change setting says: these still rename. -->
+            <p class="preview-note" data-note="extension" class:is-unavailable={previewStale} role="status">
+                {tString('multiRename.losingExtensionsSummary', {
+                    scope: tool.counts.losingExtension === tool.counts.withExtension ? 'all' : 'some',
+                })}
+            </p>
+        {/if}
         {#if tool.counts.notPortable > 0}
             <!-- Under the list, over every row (not only the ones in view): these still rename. -->
-            <p class="portability-note" class:is-unavailable={previewStale} role="status">
+            <p class="preview-note" data-note="portability" class:is-unavailable={previewStale} role="status">
                 {tString('multiRename.notPortableSummary', {
                     count: tool.counts.notPortable,
                     countText: formatInteger(tool.counts.notPortable),
@@ -752,12 +760,12 @@
 
     /* Dims with the stale preview it summarizes (`PreviewList`'s `.is-unavailable`). */
     .counts.is-unavailable,
-    .portability-note.is-unavailable {
+    .preview-note.is-unavailable {
         opacity: 0.5;
     }
 
     /* The rows' warning glyph's tone: these still rename, so it's a warning, not an error. */
-    .portability-note {
+    .preview-note {
         margin: 0;
         font-size: var(--font-size-sm);
         color: var(--color-warning-text);

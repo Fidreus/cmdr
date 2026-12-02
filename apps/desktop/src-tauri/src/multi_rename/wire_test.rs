@@ -86,6 +86,8 @@ fn a_preview_and_its_row() {
             reading: 4,
             not_portable: 5,
             not_portable_on_linux: 6,
+            with_extension: 8,
+            losing_extension: 7,
         },
         name_format: cmdr_fs::validation::NameFormat::SmbShare,
         rows: vec![row(RowStatus::Ready)],
@@ -101,6 +103,8 @@ fn a_preview_and_its_row() {
                 "reading": 4,
                 "notPortable": 5,
                 "notPortableOnLinux": 6,
+                "withExtension": 8,
+                "losingExtension": 7,
             },
             "nameFormat": "smbShare",
             "rows": [{

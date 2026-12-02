@@ -18207,6 +18207,13 @@ export type PreviewCounts = {
   notPortable: number
   // Of those, the ones Linux misreads too (`PortabilityWarning::reaches_linux`).
   notPortableOnLinux: number
+  /**
+   *  Ready files whose old name has an extension (`RowFacts::split_name`'s rule:
+   *  a dotfile and a folder have none).
+   */
+  withExtension: number
+  // Of those, the ones whose new name has none: the sheet warns they lose it.
+  losingExtension: number
 }
 
 /**
