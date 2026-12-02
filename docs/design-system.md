@@ -235,14 +235,14 @@ Typography and motion).
 `html { font-size: 16px }` is hardcoded to establish `1rem = 16px`. The body inherits this. The tokens below are for
 explicit use on specific elements, not as a global cascade.
 
-| Token              | Size | Role                                 | Why this step exists                               |
-| ------------------ | ---- | ------------------------------------ | -------------------------------------------------- |
-| `--font-size-xs`   | 10px | Tiny badges, shortcut hints          | Minimum legible size for auxiliary info            |
-| `--font-size-sm`   | 12px | Most UI text                         | Workhorse size for dense information display       |
-| `--font-size-pane` | 13px | File pane rows (Full and Brief)      | Finder's list size; `PANE_FONT_SIZE_PX` mirrors it |
-| `--font-size-md`   | 14px | Dialog body, button labels, settings | Comfortable reading size for focused content       |
-| `--font-size-lg`   | 16px | Dialog/section titles                | Clear heading that separates from body             |
-| `--font-size-xl`   | 20px | Page-level titles (settings, about)  | Large enough to anchor a full screen               |
+| Token              | Size | Role                                 | Why this step exists                                                           |
+| ------------------ | ---- | ------------------------------------ | ------------------------------------------------------------------------------ |
+| `--font-size-xs`   | 10px | Tiny badges, shortcut hints          | Minimum legible size for auxiliary info                                        |
+| `--font-size-sm`   | 12px | Most UI text                         | Workhorse size for dense information display                                   |
+| `--font-size-pane` | 13px | File pane rows (Full and Brief)      | Finder's list size; Windows keeps Explorer's 12px; the width measurers read it |
+| `--font-size-md`   | 14px | Dialog body, button labels, settings | Comfortable reading size for focused content                                   |
+| `--font-size-lg`   | 16px | Dialog/section titles                | Clear heading that separates from body                                         |
+| `--font-size-xl`   | 20px | Page-level titles (settings, about)  | Large enough to anchor a full screen                                           |
 
 Five steps, each perceptibly different from its neighbors. The 11px step from the existing code should be consolidated
 to 12px. The 18px step to 16px or 20px.
