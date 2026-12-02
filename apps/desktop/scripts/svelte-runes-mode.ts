@@ -5,17 +5,24 @@
  * component, and loading even one flips Svelte's global legacy flag, which changes effect
  * scheduling for the whole app. See `src/DETAILS.md` § "Runes mode everywhere".
  *
- * Two halves, both wired into `svelteOptions` in `vite.config.js` (so the app build, `pnpm dev`, and
- * the Vitest suite all get them):
+ * Two halves, both wired into `vite.config.js` and `vitest.config.ts` (so the app build, `pnpm dev`,
+ * and the Vitest suite all get them):
  *
  * - `runesForOwnSource` is Svelte's `compilerOptions.runes` (it takes a function of the filename):
  *   `true` under `src/`, `undefined` (Svelte's per-file inference) everywhere else, so third-party
  *   components in `node_modules` and `unplugin-icons`' virtual `~icons/*` ones compile as their
  *   authors intended.
- * - `refuseLegacyOptOut` is vite-plugin-svelte's `dynamicCompileOptions` hook. A component's own
- *   `<svelte:options runes={false} />` beats the compiler option, so this fails the compile of any
- *   of ours that carries one.
+ * - `refuseLegacyComponents` is a Vite plugin that reads the COMPILED output of each of our
+ *   components and fails the build if it imports `svelte/internal/flags/legacy`, the module that
+ *   flips the flag. It judges the result, ❌ not the source, so every route into legacy mode trips
+ *   it: a `<svelte:options runes={false} />` (which beats the compiler option), however it's
+ *   spelled, and any future one.
  */
+
+import type { Plugin } from 'vite'
+
+/** The module Svelte's compiled output imports only for a legacy component. */
+export const LEGACY_FLAG_MODULE = 'svelte/internal/flags/legacy'
 
 /** Forward slashes, so the prefix check also holds on Windows. */
 function toPosix(path: string): string {
@@ -34,18 +41,23 @@ export function runesForOwnSource(ownSourceDir: string): (options: { filename: s
   return ({ filename }) => (isOwnSource(filename, ownSourceDir) ? true : undefined)
 }
 
-/** `<svelte:options ... runes={false} ... />`, the one way a component opts back into legacy mode. */
-const legacyOptOut = /<svelte:options\b[^>]*\brunes\s*=\s*\{\s*false\s*\}/
-
-/** Builds the `dynamicCompileOptions` hook that refuses a legacy opt-out in `ownSourceDir`. */
-export function refuseLegacyOptOut(ownSourceDir: string): (data: { filename: string; code: string }) => void {
-  return ({ filename, code }) => {
-    if (isOwnSource(filename, ownSourceDir) && legacyOptOut.test(code)) {
-      throw new Error(
-        `${filename} opts out of runes mode with \`<svelte:options runes={false} />\`. ` +
-          'Every Cmdr component compiles in runes mode: one legacy component flips Svelte into legacy ' +
-          'effect scheduling for the whole app. Port it to runes instead (src/DETAILS.md § "Runes mode everywhere").',
+/**
+ * Builds the plugin that fails the build on any of our components compiled as legacy. Runs after
+ * the Svelte plugin (`enforce: 'post'`), on the component's JS module itself: a bare `.svelte` id,
+ * not its `?svelte&type=style` CSS twin.
+ */
+export function refuseLegacyComponents(ownSourceDir: string): Plugin {
+  return {
+    name: 'cmdr-refuse-legacy-components',
+    enforce: 'post',
+    transform(code, id) {
+      if (!id.endsWith('.svelte') || !isOwnSource(id, ownSourceDir) || !code.includes(LEGACY_FLAG_MODULE)) return null
+      this.error(
+        `${id} compiled as a legacy component (it imports ${LEGACY_FLAG_MODULE}), most likely through ` +
+          '`<svelte:options runes={false} />`. Every Cmdr component compiles in runes mode: one legacy component ' +
+          'flips Svelte into legacy effect scheduling for the whole app. Port it to runes instead ' +
+          '(src/DETAILS.md § "Runes mode everywhere").',
       )
-    }
+    },
   }
 }

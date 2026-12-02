@@ -12,15 +12,19 @@ deliberately inherit no ratio: their rows size from the density tiers, and a rat
 
 ## Runes mode everywhere
 
-Every `.svelte` file under `src/` compiles in runes mode, including one with no rune in it. `svelteOptions` in
-`vite.config.js` (which the app build, `pnpm dev`, and `vitest.config.ts` all share) wires the two halves from
-`apps/desktop/scripts/svelte-runes-mode.ts`:
+Every `.svelte` file under `src/` compiles in runes mode, including one with no rune in it. `vite.config.js` wires the
+two halves from `apps/desktop/scripts/svelte-runes-mode.ts` into the app build and `pnpm dev`, and `vitest.config.ts`
+reuses both:
 
-- `compilerOptions.runes` is a function of the filename: `true` under `src/`, `undefined` elsewhere, so third-party
-  components in `node_modules` (`@ark-ui/svelte`) and `unplugin-icons`' virtual `~icons/*` ones keep Svelte's own
-  per-file inference and compile as their authors intended.
-- `dynamicCompileOptions` fails the compile of any of ours carrying `<svelte:options runes={false} />`, the one way a
-  file could still opt back into legacy mode (a component's own `svelte:options` beats the compiler option).
+- `compilerOptions.runes` (in `svelteOptions`) is a function of the filename: `true` under `src/`, `undefined`
+  elsewhere, so third-party components in `node_modules` (`@ark-ui/svelte`) and `unplugin-icons`' virtual `~icons/*`
+  ones keep Svelte's own per-file inference and compile as their authors intended.
+- The `refuseLegacy` Vite plugin reads each of our components' COMPILED output and fails the build if it imports
+  `svelte/internal/flags/legacy`. **Decision: judge the output, ❌ not the source.** A component's own
+  `<svelte:options runes={false} />` beats the compiler option, and a source pattern misses an odd spelling of it; the
+  import is what flips the flag, so checking for it catches every route into legacy mode, present and future. Cost: one
+  substring search per compiled component. `svelte-check` doesn't run Vite plugins, so the build and Vitest are where it
+  trips.
 
 Why: left to inference, a component with no rune compiles as a LEGACY component, and loading even one imports
 `svelte/internal/flags/legacy`, which flips a global flag and changes effect scheduling for the WHOLE app. Adding a
@@ -29,11 +33,12 @@ mount finished anyway" fail deterministically: the `$effect` in `place-connect.s
 `$state` write made during its own run (Svelte 5.58.0, 2026-12-02). About 33 rune-less components (toast contents, the
 `/dev` catalog sections, two route layouts) meant the shipped app ran with that flag on until this was forced.
 
-The consequence for authors: a rune-less component's top-level `let` is NOT reactive (and `non_reactive_update` is in
-the suppressed-warnings list, so nothing says so). `export let`, `$:`, and `$$props` are compile errors; `<slot>` and
-`on:event` compile with a deprecation warning, which `svelte-check` (it loads `vite.config.js`, so it sees the same
-runes setting) turns into a failing lane. Use `{@render children?.()}` and `onevent` (verified on svelte 5.58.0 and
-svelte-check 4.7, by compiling each form, 2026-12-02).
+The consequence for authors: a rune-less component's top-level `let` is NOT reactive. Svelte's `non_reactive_update`
+warning catches one the template reads after a write, and `svelte-check` fails on it, so it must stay OFF
+`vite.config.js`'s `suppressedWarnings` (turning it back on found two `bind:` element refs, now `$state`). `export let`,
+`$:`, and `$$props` are compile errors; `<slot>` and `on:event` compile with a deprecation warning, which `svelte-check`
+(it loads `vite.config.js`, so it sees the same runes setting) turns into a failing lane. Use `{@render children?.()}`
+and `onevent` (verified on svelte 5.58.0 and svelte-check 4.7, by compiling each form, 2026-12-02).
 
 ## Dev gates
 

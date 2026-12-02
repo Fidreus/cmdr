@@ -5,8 +5,7 @@ colocated `CLAUDE.md`s; the map is `docs/architecture.md`.
 
 ## Frontend rules
 
-- Every component here compiles in runes mode, even a rune-less one (a plain `let` isn't reactive); `runes={false}`
-  fails the compile. `DETAILS.md` § Runes mode everywhere.
+- Every component compiles in runes mode, even one with no rune in it. `DETAILS.md` § Runes mode everywhere.
 - Use the CSS variables in `app.css` (stylelint rejects undefined ones). Don't hardcode a `px` value that has a matching
   `--spacing-*` / `--font-size-*` / `--radius-*` token, a `z-index` ≥ 10, or a non-token `font-family`:
   `declaration-property-value-disallowed-list` flags exactly those. Token-less values (1px borders, negative nudges,
