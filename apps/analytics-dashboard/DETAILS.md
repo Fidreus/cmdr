@@ -548,12 +548,12 @@ is the source of truth for each; the Worker holds copies, so a rotation updates 
 - `PADDLE_API_KEY_LIVE`: `secret PADDLE_LIVE_API_KEY` (live, not sandbox).
 - `POSTHOG_API_KEY`: `secret POSTHOG_API_KEY`, the personal `phx_...` key (not the public `phc_...`).
 - `LICENSE_SERVER_ADMIN_TOKEN`: `secret CMDR_ADMIN_API_TOKEN`, the api-server's `ADMIN_API_TOKEN`.
-- `GITHUB_TOKEN`: optional, avoids public-repo API rate limits. Not in sops (see the runbook below).
+- `GITHUB_TOKEN`: `secret DASHBOARD_GITHUB_TOKEN`, a fine-grained read-only token (public repos, no permissions).
+  Optional: it only lifts the public-repo API rate limit.
 
 ### Runbook: the move from Pages to a Worker (2026-12-02)
 
-Kept as the recipe for recreating the Worker or moving a hostname onto one. Steps 1–4 are done; 5 and 6 are open (the
-live dashboard is still the Pages project until then).
+Kept as the recipe for recreating the Worker or moving a hostname onto one. All six steps are done.
 
 1. Adapter 9 plus `wrangler.jsonc`, workflow on `wrangler deploy` (this commit range).
 2. Read the Pages project's env names, read-only: `GET /accounts/<id>/pages/projects/cmdr-analytics-dashboard`,
@@ -561,16 +561,22 @@ live dashboard is still the Pages project until then).
    them); moved the plain values to `vars`.
 3. Checked each sops value against its API before copying it (admin token on `/admin/active-installs`, Paddle
    `/products`, PostHog `/api/projects/136072/`, Umami `/api/auth/login`), then `wrangler secret put` from stdin.
-   `GITHUB_TOKEN` had no sops copy, so the Worker runs without it until one is added.
+   `GITHUB_TOKEN` had no sops copy, so a new fine-grained token went into sops as `DASHBOARD_GITHUB_TOKEN`.
 4. First deploy with no route and a temporary `workers.dev` alias (edit the generated
    `.svelte-kit/cloudflare/worker/wrangler.json`: drop `routes`, set `workers_dev: true`; then `wrangler deploy`).
    Verified: every page and `/api/report` answer 403 (the JWT gate, also with a spoofed email header and a bogus JWT),
    static assets 200. Then turned the alias off (`POST /accounts/<id>/workers/scripts/<name>/subdomain`,
    `{"enabled":false,"previews_enabled":false}`).
-5. Cutover: remove the `analdash` CNAME (to `pages.dev`) from infra `cloudflare/getcmdr.com.tf` and apply, then deploy
-   with the route so wrangler creates the custom domain and its DNS record. Verify an unauthenticated request gets the
-   Access login and a service-token `/api/report` request gets data.
-6. Delete the Pages project `cmdr-analytics-dashboard`.
+5. Cutover: removed the `analdash` CNAME (to `pages.dev`) from infra `cloudflare/getcmdr.com.tf` and applied (infra
+   commit `0861255`), removed the Pages project's custom domain (`DELETE .../pages/projects/<name>/domains/<host>`),
+   then deployed with the route so wrangler created the custom domain and its DNS record. Verified: every path, static
+   assets included, answers an unauthenticated request with a 302 to the Access login; the agent service token
+   (`CF_ACCESS_CLIENT_ID_*` in sops) gets a full `/api/report`; `workers.dev` answers 404.
+   - Gotcha: the first deploy's worker-backed sources all answered 522. A Worker's `fetch` to another Worker's route on
+     the same zone (`api.getcmdr.com`) skips that route; `compatibility_flags: ["global_fetch_strictly_public"]` fixed
+     it.
+6. Deleted the Pages project. Cloudflare refuses to delete a project with many deployments (error 8000076), so first
+   `DELETE .../deployments/<id>?force=true` for each (157 here).
 
 ## Color coding
 

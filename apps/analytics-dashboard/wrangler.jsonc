@@ -8,6 +8,10 @@
   "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "cmdr-analytics-dashboard",
   "compatibility_date": "2026-11-18",
+  // The sources fetch `api.getcmdr.com`, another Worker's route on this same zone. Without this flag,
+  // such a subrequest skips that route and goes to the record's origin, answering 522 (verified on
+  // the first deploy, 2026-12-02); with it, `fetch` routes as if from the public internet.
+  "compatibility_flags": ["global_fetch_strictly_public"],
   "assets": { "binding": "ASSETS" },
 
   // The only way in is the Access-protected custom domain. No `*.workers.dev` alias and no preview
