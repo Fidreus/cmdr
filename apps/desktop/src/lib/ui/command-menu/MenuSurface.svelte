@@ -270,7 +270,7 @@
         box-shadow: var(--shadow-menu-surface);
         color: var(--color-menu-row-fg);
         font-family: var(--font-menu-family);
-        font-size: var(--font-menu-size);
+        font-size: var(--font-menu-size); /* allowed-typography: size follows a control token the Windows look overrides */
         line-height: var(--font-menu-line-height);
         user-select: none;
         -webkit-user-select: none;
@@ -297,7 +297,7 @@
             var(--spacing-menu-row-padding-bottom) var(--spacing-menu-row-padding-start);
         border-radius: var(--radius-menu-row);
         white-space: nowrap;
-        outline: none;
+        outline: none; /* allowed-focus-ring: the highlighted row is the indicator */
     }
 
     /* The check and radio column: reserved in a menu that holds one (and always in the house
@@ -357,7 +357,7 @@
         flex: none;
         margin-inline-start: var(--spacing-menu-shortcut-gap);
         color: var(--color-menu-shortcut-fg);
-        font-size: var(--font-menu-shortcut-size);
+        font-size: var(--font-menu-shortcut-size); /* allowed-typography: size follows a control token the Windows look overrides */
         font-variant-numeric: tabular-nums;
     }
 
@@ -396,7 +396,7 @@
             calc(var(--spacing-menu-row-padding-start) + var(--spacing-menu-glyph-column-empty));
         overflow: hidden;
         color: var(--color-menu-header-fg);
-        font-size: var(--font-menu-header-size);
+        font-size: var(--font-menu-header-size); /* allowed-typography: size follows a control token the Windows look overrides */
         white-space: nowrap;
         text-overflow: ellipsis;
     }

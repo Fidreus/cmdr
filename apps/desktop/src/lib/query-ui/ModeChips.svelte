@@ -107,11 +107,11 @@
        Scoped to `.mode-chips-wrap` so Settings' segmented controls keep their own sizing.
        `:global` because `ToggleGroup` prints `.tg-*` via `:global` (see ToggleGroup.svelte). */
     .mode-chips-wrap :global(.tg-root .tg-item) {
-        font-size: var(--font-size-md);
+        font-size: var(--font-size-md); /* allowed-typography: raises the control's own size one step in the dialog */
     }
 
     .mode-chips-wrap :global(.tg-root .tg-badge),
     .mode-chips-wrap :global(.tg-root .tg-hint) {
-        font-size: var(--font-size-sm);
+        font-size: var(--font-size-sm); /* allowed-typography: raises the control's own size one step in the dialog */
     }
 </style>

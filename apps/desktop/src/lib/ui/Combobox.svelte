@@ -135,7 +135,7 @@
                         <!-- A non-actionable `option` so the `role="listbox"` content satisfies axe's
                              `aria-required-children` on a cold-start / no-match empty list, instead of an
                              empty listbox (axe flags that even when hidden). Reads as a "no matches" row. -->
-                        <div class="combobox-empty" role="option" aria-disabled="true" aria-selected="false">
+                        <div class="combobox-empty type-hint" role="option" aria-disabled="true" aria-selected="false">
                             {resolvedEmptyText}
                         </div>
                     {/if}
@@ -183,13 +183,13 @@
         padding: var(--spacing-field-padding);
         border: none;
         background: transparent;
-        color: var(--color-text-primary);
-        font-size: var(--font-size-input);
+        color: var(--color-text-primary); /* allowed-typography: field text follows the control tokens */
+        font-size: var(--font-size-input); /* allowed-typography: field text follows the control tokens */
         line-height: var(--font-line-height-tight);
     }
 
     :global(.combobox-input:focus) {
-        outline: none;
+        outline: none; /* allowed-focus-ring: the field border or the highlighted row is the indicator */
     }
 
     :global(.combobox-input[data-disabled]) {
@@ -253,7 +253,7 @@
 
     :global(.combobox-content:focus),
     :global(.combobox-content:focus-visible) {
-        outline: none;
+        outline: none; /* allowed-focus-ring: the field border or the highlighted row is the indicator */
     }
 
     :global(.combobox-item) {
@@ -265,8 +265,8 @@
         padding: var(--spacing-combobox-item-padding);
         border-radius: var(--radius-combobox-item);
         cursor: default;
-        font-size: var(--font-combobox-item-size);
-        outline: none;
+        font-size: var(--font-combobox-item-size); /* allowed-typography: size follows a control token the Windows look overrides */
+        outline: none; /* allowed-focus-ring: the field border or the highlighted row is the indicator */
     }
 
     :global(.combobox-item[data-highlighted]) {
@@ -300,7 +300,5 @@
 
     :global(.combobox-empty) {
         padding: var(--spacing-xs) var(--spacing-sm);
-        font-size: var(--font-size-sm);
-        color: var(--color-text-tertiary);
     }
 </style>

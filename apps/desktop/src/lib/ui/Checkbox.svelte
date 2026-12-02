@@ -256,7 +256,7 @@
     }
 
     :global(.checkbox-label) {
-        font-size: var(--font-size-md);
+        font-size: var(--font-size-md); /* allowed-typography: primitive may render outside a text surface (main window): no surface default */
         cursor: default;
     }
 

@@ -36,7 +36,7 @@
 </script>
 
 <div class="toast-body">
-    <span class="title">{title}</span>
+    <span class="title type-small-heading">{title}</span>
     {@render children?.()}
     <ToastActions>
         {#if report}
@@ -51,10 +51,3 @@
         <Button size="mini" variant="secondary" onclick={showInQueue}>{tString('queue.failureToast.action')}</Button>
     </ToastActions>
 </div>
-
-<style>
-
-    .title {
-        font-weight: 600;
-    }
-</style>

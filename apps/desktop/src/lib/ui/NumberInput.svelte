@@ -102,10 +102,10 @@
         justify-content: center;
         background: var(--color-bg-secondary);
         border: none;
-        color: var(--color-text-primary);
+        color: var(--color-text-primary); /* allowed-typography: button: UA styles do not inherit the surface text */
         cursor: default;
-        font-size: var(--font-size-md);
-        font-weight: 500;
+        font-size: var(--font-size-md); /* allowed-typography: button: UA styles do not inherit the surface text */
+        font-weight: var(--font-weight-medium); /* allowed-typography: button: UA styles do not inherit the surface text */
     }
 
     :global(.ni-btn[data-disabled]) {
@@ -120,14 +120,14 @@
         border-left: 1px solid var(--color-border);
         border-right: 1px solid var(--color-border);
         background: var(--color-field-bg);
-        color: var(--color-text-primary);
-        font-size: var(--font-size-input);
+        color: var(--color-text-primary); /* allowed-typography: input follows the field tokens */
+        font-size: var(--font-size-input); /* allowed-typography: input follows the field tokens */
         line-height: var(--font-line-height-tight);
         text-align: center;
     }
 
     :global(.ni-input:focus) {
-        outline: none;
+        outline: none; /* allowed-focus-ring: the wrapper shows the focus indicator */
     }
 
     :global(.ni-control:focus-within) {
@@ -137,7 +137,6 @@
     }
 
     :global(.ni-btn:focus-visible) {
-        outline: 2px solid var(--color-accent);
         outline-offset: -2px;
         box-shadow: var(--shadow-focus);
         z-index: 1;
@@ -158,13 +157,13 @@
 
     .ni-wrapper.compact :global(.ni-btn) {
         width: 20px;
-        font-size: var(--font-size-sm);
+        font-size: var(--font-size-sm); /* allowed-typography: compact variant size */
     }
 
     .ni-wrapper.compact :global(.ni-input) {
         width: 48px;
         padding: var(--spacing-xxs) var(--spacing-xs);
-        font-size: var(--font-size-sm);
+        font-size: var(--font-size-sm); /* allowed-typography: compact variant size */
     }
 
     .ni-unit {

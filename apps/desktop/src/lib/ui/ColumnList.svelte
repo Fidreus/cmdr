@@ -387,7 +387,7 @@
 <!-- A grid is the focused element itself, so its keys and its `aria-activedescendant` live
      on this root; a listbox or table never takes focus here. -->
 <div
-    class="column-list"
+    class="column-list focus-ring"
     class:is-content-sized={!virtualized}
     bind:this={rootEl}
     role={isTree ? 'treegrid' : isGrid ? 'grid' : isTable ? 'table' : undefined}
@@ -590,7 +590,7 @@
            resolve against the element that owns the grid. A header left at the inherited
            root size resolved every `ch` track ~14% wider than the rows' and pushed its
            right-hand side out of line. Keep it in lockstep with `.column-list-row`. */
-        font-size: var(--font-size-md);
+        font-size: var(--font-size-md); /* allowed-typography: primitive may render outside a text surface (main window): no surface default */
         border-bottom: 1px solid var(--color-border-subtle);
         user-select: none;
     }
@@ -625,8 +625,8 @@
         box-sizing: border-box;
         height: calc(var(--font-size-md) * var(--font-line-height-normal) + 2 * var(--spacing-xxs));
         padding: var(--spacing-xxs) var(--spacing-md);
-        font-size: var(--font-size-md);
-        color: var(--color-text-primary);
+        font-size: var(--font-size-md); /* allowed-typography: primitive may render outside a text surface (main window): no surface default */
+        color: var(--color-text-primary); /* allowed-typography: primitive may render outside a text surface (main window): no surface default */
     }
 
     /* Content-sized rows (`virtualized={false}`): the row height is a floor, and a row grows
@@ -649,14 +649,8 @@
 
     /* A grid holds focus itself. The ring sits inside its edge: a consumer's well around the
        list clips what overhangs (Multi-rename's rounded preview). */
-    .column-list[role='grid'],
-    .column-list[role='treegrid'] {
-        outline: none;
-    }
-
     .column-list[role='grid']:focus-visible,
     .column-list[role='treegrid']:focus-visible {
-        outline: 2px solid var(--color-accent);
         outline-offset: -2px;
     }
 
@@ -677,7 +671,7 @@
     }
 
     .column-list-cell.is-emphasis {
-        font-weight: 500;
+        font-weight: var(--font-weight-medium); /* allowed-typography: no named style fits */
     }
 
     .column-list-cell.is-end {
@@ -705,7 +699,7 @@
         min-width: 0;
         overflow: hidden;
         white-space: nowrap;
-        color: var(--color-text-secondary);
-        font-weight: 500;
+        color: var(--color-text-secondary); /* allowed-typography: no named style fits */
+        font-weight: var(--font-weight-medium); /* allowed-typography: no named style fits */
     }
 </style>

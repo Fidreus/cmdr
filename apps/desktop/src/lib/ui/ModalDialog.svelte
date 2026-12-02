@@ -796,9 +796,9 @@
                 {@render children()}
             </div>
             {#if guardedFor}
-                <p class="started-elsewhere" role="status">{startedElsewhereLine(guardedFor, armed)}</p>
+                <p class="started-elsewhere type-caption" role="status">{startedElsewhereLine(guardedFor, armed)}</p>
             {:else if guarded && !armed}
-                <p class="started-elsewhere" role="status">{tString('ui.startedElsewhere.keysWait')}</p>
+                <p class="started-elsewhere type-caption" role="status">{tString('ui.startedElsewhere.keysWait')}</p>
             {/if}
             {#if footer}
                 <div class="modal-footer">
@@ -856,7 +856,7 @@
        the user's "App color" choice: a green line in a gold app. `aria-modal` plus
        `use:trapFocus` carry the a11y here. */
     .modal-overlay:focus {
-        outline: none;
+        outline: none; /* allowed-focus-ring: the overlay takes programmatic focus; the dialog panel is the indicator */
     }
 
     /* One rung above every other modal, so the panel AND its scrim cover a
@@ -1075,8 +1075,8 @@
         padding: 0;
         background: none;
         border: none;
-        color: var(--color-text-secondary);
-        font-size: var(--font-size-xl);
+        color: var(--color-text-secondary); /* allowed-typography: close glyph: icon sizing */
+        font-size: var(--font-size-xl); /* allowed-typography: close glyph: icon sizing */
         line-height: var(--font-line-height-flat);
         border-radius: var(--radius-full);
     }
@@ -1112,8 +1112,8 @@
         align-items: center;
         gap: var(--spacing-sm);
         margin: 0;
-        font-size: var(--font-dialog-title-size);
-        font-weight: 600;
+        font-size: var(--font-dialog-title-size); /* allowed-typography: size follows a control token the Windows look overrides */
+        font-weight: var(--font-weight-semibold); /* allowed-typography: size follows a control token the Windows look overrides */
         text-align: left;
     }
 
@@ -1153,8 +1153,6 @@
 
     .started-elsewhere {
         margin: var(--spacing-md) var(--spacing-dialog) 0;
-        font-size: var(--font-size-sm);
-        color: var(--color-text-secondary);
     }
 
     /* The action a person is about to take reads as not ready yet while the keyboard can't reach it.
@@ -1231,9 +1229,9 @@
         background: var(--color-bg-tertiary);
         border: 1px solid var(--color-border-strong);
         border-radius: var(--radius-xs);
-        color: var(--color-text-primary);
-        font-size: var(--font-size-xs);
-        font-weight: 600;
+        color: var(--color-text-primary); /* allowed-typography: resets the colour inside quieter text */
+        font-size: var(--font-size-xs); /* allowed-typography: badge glyph sizing */
+        font-weight: var(--font-weight-semibold); /* allowed-typography: badge glyph sizing */
         line-height: var(--font-line-height-flat);
         pointer-events: none;
     }

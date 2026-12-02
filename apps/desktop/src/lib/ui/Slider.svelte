@@ -275,7 +275,7 @@
     }
 
     :global(.sl-thumb:focus-visible) {
-        outline: 2px solid var(--color-focus-ring);
+        outline: 2px solid var(--color-focus-ring); /* allowed-focus-ring: platform focus shadow replaces the shared ring */
         outline-offset: var(--spacing-focus-ring-control-offset);
         box-shadow: var(--shadow-slider-thumb-focus);
     }
@@ -314,8 +314,8 @@
 
     .sl-value-above {
         margin-bottom: var(--spacing-xs);
-        font-weight: 600;
-        color: var(--color-text-primary);
+        font-weight: var(--font-weight-semibold); /* allowed-typography: no named style fits */
+        color: var(--color-text-primary); /* allowed-typography: resets the colour inside quieter text */
     }
 
     /* `min-width` keeps the track from twitching as the readout's width changes

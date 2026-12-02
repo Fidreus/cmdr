@@ -29,7 +29,7 @@
 </script>
 
 <div class="content">
-    <strong class="title">{title}</strong>
+    <strong class="title type-small-heading">{title}</strong>
     <span class="body">{body}</span>
     <span class="body">{note}</span>
     <ToastActions>
@@ -40,12 +40,7 @@
 
 <style>
     .content {
-        font-size: var(--font-size-sm);
-    }
-
-    .title {
-        color: var(--color-text-primary);
-        font-weight: 600;
+        font-size: var(--font-size-sm); /* allowed-typography: toast body is small text: no named style for small primary */
     }
 
     .body {

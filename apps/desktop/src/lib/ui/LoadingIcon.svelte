@@ -54,11 +54,11 @@
 <div class="loading-container wait-reveal" style={waitRevealStyle(mountedAfterMs)}>
     <Spinner size="lg" />
     {#if finalizingCount !== undefined}
-        <div class="loading-text">
+        <div class="loading-text type-description">
             {tString('ui.loadingIcon.finalizing', { countText: formatNumber(finalizingCount), count: finalizingCount })}
         </div>
     {:else if phase}
-        <div class="loading-text">{tString('ui.loadingIcon.loadingBackupIndex', { amountText: phaseAmountText })}</div>
+        <div class="loading-text type-description">{tString('ui.loadingIcon.loadingBackupIndex', { amountText: phaseAmountText })}</div>
         <div class="phase-bar">
             <ProgressBar
                 value={phaseFraction}
@@ -67,16 +67,16 @@
             />
         </div>
     {:else if loadedCount !== undefined}
-        <div class="loading-text">
+        <div class="loading-text type-description">
             {tString('ui.loadingIcon.loaded', { countText: formatNumber(loadedCount), count: loadedCount })}
         </div>
     {:else if openingFolder}
-        <div class="loading-text">{tString('ui.loadingIcon.openingFolder')}</div>
+        <div class="loading-text type-description">{tString('ui.loadingIcon.openingFolder')}</div>
     {:else}
-        <div class="loading-text">{tString('ui.loadingIcon.loading')}</div>
+        <div class="loading-text type-description">{tString('ui.loadingIcon.loading')}</div>
     {/if}
     {#if showCancelHint}
-        <div class="cancel-hint">
+        <div class="cancel-hint type-hint">
             <Trans key="ui.loadingIcon.cancelHint" snippets={{ key: escKeyChip }} />
         </div>
     {/if}
@@ -93,11 +93,6 @@
         height: 100%;
     }
 
-    .loading-text {
-        color: var(--color-text-secondary);
-        font-size: var(--font-size-md);
-    }
-
     /* The bar is `flex: 1` inside a row; this row gives it a readable width under the text. */
     .phase-bar {
         display: flex;
@@ -108,7 +103,5 @@
         display: inline-flex;
         align-items: center;
         gap: var(--spacing-xxs);
-        color: var(--color-text-tertiary);
-        font-size: var(--font-size-sm);
     }
 </style>

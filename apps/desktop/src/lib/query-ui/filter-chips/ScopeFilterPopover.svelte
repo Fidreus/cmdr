@@ -99,7 +99,7 @@
             autocapitalize="off"
             rows={3}
         />
-        <div class="scope-hint">
+        <div class="scope-hint type-fine-print">
             <Trans
                 key="queryUi.scope.hint"
                 snippets={{ bang: bangCode, star: starCode, question: questionCode }}
@@ -175,14 +175,12 @@
        the wrapper element is rendered by `FilterPopover`, not by this component's own markup. */
 
     .scope-hint {
-        font-size: var(--font-size-xs);
-        color: var(--color-text-tertiary);
         line-height: var(--font-line-height-normal);
     }
 
     .scope-hint code {
         font-family: var(--font-mono);
-        font-size: var(--font-size-xs);
+        font-size: var(--font-size-xs); /* allowed-typography: inline code is monospace */
         background: var(--color-bg-tertiary);
         padding: 1px 3px;
         border-radius: var(--radius-xs);

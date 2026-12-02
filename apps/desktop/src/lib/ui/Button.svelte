@@ -150,7 +150,7 @@
     .btn {
         white-space: nowrap;
         overflow-wrap: normal;
-        font-weight: 500;
+        font-weight: var(--font-weight-medium); /* allowed-typography: house label weight; the Windows look overrides it below */
         line-height: var(--font-line-height-normal);
         border-radius: var(--radius-button);
         transition: all var(--transition-base);
@@ -182,7 +182,7 @@
     /* WinUI's Button is FontWeight Normal; the house label is medium. Keyed on the look in the
        selector, like the dim below, because stylelint's `font-weight` allowlist takes no `var()`. */
     :global(:where(:root[data-look='windows'])) .btn {
-        font-weight: 400;
+        font-weight: var(--font-weight-regular); /* allowed-typography: WinUI weight: the Windows look */
     }
 
     :global(:where(:root:not([data-look='windows']))) .btn:disabled,
@@ -191,7 +191,7 @@
     }
 
     .btn:focus-visible {
-        outline: 2px solid var(--color-focus-ring);
+        outline: 2px solid var(--color-focus-ring); /* allowed-focus-ring: platform focus shadow replaces the shared ring */
         outline-offset: 1px;
         box-shadow: var(--shadow-focus-ring-button);
     }
@@ -220,14 +220,14 @@
     /* === Size: regular === */
     .btn-regular {
         padding: var(--spacing-button-padding);
-        font-size: var(--font-size-md);
+        font-size: var(--font-size-md); /* allowed-typography: button: UA styles do not inherit the surface text */
     }
 
     /* === Size: mini === */
     .btn-mini {
         /* stylelint-disable-next-line declaration-property-value-disallowed-list -- Mini button height target: 22px */
         padding: 3px 12px;
-        font-size: var(--font-size-sm);
+        font-size: var(--font-size-sm); /* allowed-typography: button: UA styles do not inherit the surface text */
     }
 
     /* === Variant: primary === */

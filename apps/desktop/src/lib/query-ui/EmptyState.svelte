@@ -92,14 +92,14 @@
 
 <div class="empty-state">
     {#if aiBlocked}
-        <div class="cloud-off" role="note">
+        <div class="cloud-off type-caption" role="note">
             <p>{tString('queryUi.ai.cloudOff.body')}</p>
             <Button size="mini" variant="secondary" onclick={() => { openCloudConsentSettings('query-ai-cloud-off'); }}>
                 {tString('queryUi.ai.openSettings')}
             </Button>
         </div>
     {/if}
-    <p class="try-line">{tString('queryUi.empty.tryLine')}</p>
+    <p class="try-line type-hint">{tString('queryUi.empty.tryLine')}</p>
     <div class="example-row">
         {#each examples as chip (chip.label)}
             <button
@@ -117,11 +117,11 @@
         {/each}
     </div>
     {#if indexEntryCount > 0}
-        <p class="index-status">
+        <p class="index-status type-hint">
             {tString('queryUi.empty.indexReady', { countText: formattedCount, count: indexEntryCount })}
         </p>
     {/if}
-    <p class="tip">
+    <p class="tip type-fine-print">
         <Trans key="queryUi.empty.keysTip" snippets={{ newChip, historyChip }} />
     </p>
 </div>
@@ -144,8 +144,6 @@
         flex-direction: column;
         align-items: center;
         gap: var(--spacing-xs);
-        font-size: var(--font-size-sm);
-        color: var(--color-text-secondary);
     }
 
     .cloud-off p {
@@ -153,8 +151,6 @@
     }
 
     .try-line {
-        color: var(--color-text-tertiary);
-        font-size: var(--font-size-sm);
         margin: 0;
     }
 
@@ -171,10 +167,10 @@
         align-items: center;
         gap: var(--spacing-xs);
         padding: var(--spacing-xs) var(--spacing-md);
-        font-size: var(--font-size-sm);
-        font-weight: 500;
+        font-size: var(--font-size-sm); /* allowed-typography: button: UA styles do not inherit the surface text */
+        font-weight: var(--font-weight-medium); /* allowed-typography: button: UA styles do not inherit the surface text */
         line-height: var(--font-line-height-flat);
-        color: var(--color-text-primary);
+        color: var(--color-text-primary); /* allowed-typography: button: UA styles do not inherit the surface text */
         background: var(--color-bg-tertiary);
         border: 1px solid var(--color-border);
         border-radius: var(--radius-sm);
@@ -191,9 +187,9 @@
     }
 
     .chip-badge {
-        font-size: var(--font-size-xs);
+        font-size: var(--font-size-xs); /* allowed-typography: monospace badge: no named style */
         font-family: var(--font-mono);
-        font-weight: 600;
+        font-weight: var(--font-weight-semibold); /* allowed-typography: monospace badge: no named style */
         letter-spacing: 0.04em;
         padding: var(--spacing-xxs) var(--spacing-xs);
         background: var(--color-accent-subtle);
@@ -206,15 +202,11 @@
     }
 
     .index-status {
-        color: var(--color-text-tertiary);
-        font-size: var(--font-size-sm);
         margin: 0;
         margin-top: var(--spacing-sm);
     }
 
     .tip {
-        color: var(--color-text-tertiary);
-        font-size: var(--font-size-xs);
         margin: 0;
         display: inline-flex;
         flex-wrap: wrap;

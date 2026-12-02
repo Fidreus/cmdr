@@ -329,7 +329,7 @@
 
     .radio-label {
         color: var(--color-radio-label);
-        font-size: var(--font-radio-label-size);
+        font-size: var(--font-radio-label-size); /* allowed-typography: size follows a control token the Windows look overrides */
     }
 
     .radio-description {

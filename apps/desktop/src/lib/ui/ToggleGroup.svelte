@@ -343,9 +343,9 @@
         border: none;
         border-right: 1px solid var(--color-border);
         background: var(--color-bg-primary);
-        color: var(--color-text-primary);
-        font-size: var(--font-size-sm);
-        font-weight: 500;
+        color: var(--color-text-primary); /* allowed-typography: button: UA styles do not inherit the surface text */
+        font-size: var(--font-size-sm); /* allowed-typography: button: UA styles do not inherit the surface text */
+        font-weight: var(--font-weight-medium); /* allowed-typography: button: UA styles do not inherit the surface text */
         line-height: var(--font-line-height-flat);
         white-space: nowrap;
         transition:
@@ -378,7 +378,6 @@
     }
 
     :global(.tg-root .tg-item:focus-visible) {
-        outline: 2px solid var(--color-accent);
         outline-offset: -2px;
         box-shadow: var(--shadow-focus);
         z-index: 1;
@@ -390,7 +389,7 @@
        `scripts/check-a11y-contrast/non_text_states.go`. */
     :global(.tg-root .tg-item.is-active:focus-visible),
     :global(.tg-root .tg-item[data-state='on']:focus-visible) {
-        outline-color: var(--color-accent-fg);
+        outline-color: var(--color-accent-fg); /* allowed-focus-ring: recolors the shared ring on the accent fill */
         outline-offset: -4px;
     }
 
@@ -404,13 +403,13 @@
     }
 
     :global(.tg-root .tg-badge) {
-        font-size: var(--font-size-xs);
+        font-size: var(--font-size-xs); /* allowed-typography: monospace badge: no named style */
         font-family: var(--font-mono);
-        font-weight: 600;
+        font-weight: var(--font-weight-semibold); /* allowed-typography: monospace badge: no named style */
         letter-spacing: 0.04em;
         padding: var(--spacing-xxs) var(--spacing-xs);
         background: var(--color-accent-subtle);
-        color: var(--color-text-primary);
+        color: var(--color-text-primary); /* allowed-typography: monospace badge: no named style */
         border-radius: var(--radius-xs);
         line-height: var(--font-line-height-flat);
     }

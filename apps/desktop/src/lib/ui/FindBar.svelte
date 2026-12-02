@@ -115,7 +115,7 @@
         onblur={() => onblur?.()}
     />
     {@render options?.()}
-    <span class="match-count" aria-live="polite">
+    <span class="match-count type-caption" aria-live="polite">
         {#if status}
             {@render status()}
         {:else if total > 0}
@@ -144,7 +144,7 @@
     >
     <!-- Last, on a line of its own under the controls: a narrow bar (the rail) has no room beside them. -->
     {#if note}
-        <span class="note">{note}</span>
+        <span class="note type-hint">{note}</span>
     {/if}
     {@render footer?.()}
 </div>
@@ -163,16 +163,12 @@
     }
 
     .match-count {
-        font-size: var(--font-size-sm);
-        color: var(--color-text-secondary);
         min-width: 70px;
         white-space: nowrap;
     }
 
     .note {
         flex-basis: 100%;
-        font-size: var(--font-size-sm);
-        color: var(--color-text-tertiary);
     }
 
     /* `:global` reaches the owner's snippet buttons (the viewer's toggles and Stop) too, so
@@ -181,18 +177,14 @@
         background: var(--color-bg-tertiary);
         border: 1px solid var(--color-border-subtle);
         border-radius: var(--radius-sm);
-        color: var(--color-text-primary);
-        font-size: var(--font-size-sm);
-        font-weight: 500;
+        color: var(--color-text-primary); /* allowed-typography: button: UA styles do not inherit the surface text */
+        font-size: var(--font-size-sm); /* allowed-typography: button: UA styles do not inherit the surface text */
+        font-weight: var(--font-weight-medium); /* allowed-typography: button: UA styles do not inherit the surface text */
         padding: var(--spacing-xxs) var(--spacing-xs);
         line-height: var(--font-line-height-flat);
         transition: all var(--transition-base);
     }
 
-    .search-bar :global(button:focus-visible) {
-        outline: 2px solid var(--color-accent);
-        outline-offset: 1px;
-    }
 
     .search-bar :global(button:hover:not(:disabled)) {
         background: var(--color-bg-secondary);

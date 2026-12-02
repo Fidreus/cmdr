@@ -48,7 +48,7 @@
 
 <div class="ai-transparency-strip" aria-label={tString('queryUi.ai.stripAria')}>
     <div class="strip-text">
-        <p class="ai-prompt" use:tooltip={{ text: aiPrompt, overflowOnly: true }}>{aiPrompt}</p>
+        <p class="ai-prompt type-description" use:tooltip={{ text: aiPrompt, overflowOnly: true }}>{aiPrompt}</p>
         {#if summary !== null}
         <div class="ai-summary">
             <span class="ai-summary-lead">{tString('queryUi.ai.lead')}</span>
@@ -110,8 +110,6 @@
 
     .ai-prompt {
         margin: 0;
-        color: var(--color-text-secondary);
-        font-size: var(--font-size-md);
         line-height: var(--font-line-height-normal);
         overflow: hidden;
         white-space: nowrap;
@@ -122,7 +120,6 @@
         display: flex;
         flex-direction: column;
         gap: var(--spacing-xxs);
-        font-size: var(--font-size-md);
         line-height: var(--font-line-height-normal);
     }
 
@@ -171,7 +168,6 @@
     .ai-caveat {
         margin: 0;
         color: var(--color-text-tertiary);
-        font-size: var(--font-size-md);
         font-style: italic;
         line-height: var(--font-line-height-normal);
         overflow: hidden;
@@ -182,10 +178,10 @@
     .refine-button {
         flex-shrink: 0;
         padding: var(--spacing-xxs) var(--spacing-sm);
-        font-size: var(--font-size-md);
-        font-weight: 500;
+        font-size: var(--font-size-md); /* allowed-typography: button: UA styles do not inherit the surface text */
+        font-weight: var(--font-weight-medium); /* allowed-typography: button: UA styles do not inherit the surface text */
         line-height: var(--font-line-height-flat);
-        color: var(--color-text-secondary);
+        color: var(--color-text-secondary); /* allowed-typography: button: UA styles do not inherit the surface text */
         background: transparent;
         border: 1px solid var(--color-border);
         border-radius: var(--radius-sm);

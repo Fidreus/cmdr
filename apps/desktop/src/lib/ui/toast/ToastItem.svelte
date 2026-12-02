@@ -413,7 +413,7 @@
         border: 1px solid var(--color-toast-default-border);
         border-radius: var(--radius-toast);
         box-shadow: var(--shadow-toast), var(--shadow-glass-rim);
-        font-size: var(--font-size-sm);
+        font-size: var(--font-size-sm); /* allowed-typography: the toast surface sets its own base size */
     }
 
     .toast.info {
