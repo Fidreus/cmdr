@@ -1046,6 +1046,7 @@ export type MessageKey =
   | 'askCmdr.turnStats.summaryNoDuration'
   | 'askCmdr.wake.needsApiKey'
   | 'askCmdr.wake.needsFullDiskAccess'
+  | 'askCmdr.wake.providerRefusing'
   | 'askCmdr.wake.stop'
   | 'askCmdr.wake.thinking'
   | 'askCmdr.wakeDigest.created'

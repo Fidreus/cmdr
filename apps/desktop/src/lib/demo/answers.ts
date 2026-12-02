@@ -227,7 +227,7 @@ export const appAnswers = {
   listNetworkHosts: empty,
   getNetworkDiscoveryState: () => 'idle',
   suggestedOpsList: empty,
-  agentWakeStatus: () => ({ phase: { phase: 'idle' }, readiness: 'askCmdrOff' }),
+  agentWakeStatus: () => ({ phase: { phase: 'idle' }, readiness: 'askCmdrOff', providerRefusing: false }),
   // The AI features need the app's local model or a provider key; a page has neither.
   getAiStatus: () => 'unavailable',
   getAiRuntimeStatus: () => ({

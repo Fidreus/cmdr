@@ -45,6 +45,7 @@ beforeEach(() => {
   wakeIndicator.thinkingIn = null
   wakeIndicator.readiness = 'askCmdrOff'
   wakeIndicator.proactive = false
+  wakeIndicator.providerRefusing = false
 })
 
 describe('what the corner shows', () => {
@@ -107,6 +108,35 @@ describe('what the corner shows', () => {
     wakeIndicator.readiness = 'askCmdrOff'
     wakeIndicator.thinkingIn = 42
 
+    expect(wakeIndicatorMode(wakeIndicator)).toBe('thinking')
+  })
+
+  it('tells somebody who opted in that the provider keeps refusing the background checks', () => {
+    wakeIndicator.proactive = true
+    wakeIndicator.readiness = 'ready'
+    wakeIndicator.providerRefusing = true
+
+    expect(wakeIndicatorMode(wakeIndicator)).toBe('providerRefusing')
+  })
+
+  it('keeps the refusal notice behind every gate and behind a running wake', () => {
+    wakeIndicator.providerRefusing = true
+
+    // Proactive off: no wakes run, so there is nothing to be refused.
+    wakeIndicator.readiness = 'ready'
+    expect(wakeIndicatorMode(wakeIndicator)).toBe('silent')
+
+    wakeIndicator.proactive = true
+    for (const readiness of ['askCmdrOff', 'off', 'needsCloudConsent'] as const) {
+      wakeIndicator.readiness = readiness
+      expect(wakeIndicatorMode(wakeIndicator)).toBe('silent')
+    }
+    // A missing key is the truer sentence: its own gap names the fix.
+    wakeIndicator.readiness = 'needsApiKey'
+    expect(wakeIndicatorMode(wakeIndicator)).toBe('needsApiKey')
+
+    wakeIndicator.readiness = 'ready'
+    wakeIndicator.thinkingIn = 3
     expect(wakeIndicatorMode(wakeIndicator)).toBe('thinking')
   })
 
@@ -173,6 +203,20 @@ describe('the subscription', () => {
 
     expect(wakeIndicator.thinkingIn).toBe(8)
     expect(wakeIndicator.readiness).toBe('ready')
+  })
+
+  it('follows the refusal notice up and down, from the seed and from every event', async () => {
+    let emit: ((payload: unknown) => void) | undefined
+    commands.agentWakeStatus.mockResolvedValue({ phase: { phase: 'idle' }, readiness: 'ready', providerRefusing: true })
+    commands.onAgentWakeStatus.mockImplementation((cb: (payload: unknown) => void) => {
+      emit = cb
+      return Promise.resolve(() => {})
+    })
+    await startWakeIndicator()
+    expect(wakeIndicator.providerRefusing).toBe(true)
+
+    emit?.({ phase: { phase: 'idle' }, readiness: 'ready', providerRefusing: false })
+    expect(wakeIndicator.providerRefusing).toBe(false)
   })
 
   it('stays silent rather than guessing when the seed read throws', async () => {

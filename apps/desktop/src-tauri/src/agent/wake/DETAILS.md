@@ -554,8 +554,16 @@ for a served one, is `Ready` both times, so `ProviderChanged` is what carries th
 it on every AI settings push (provider, key, base URL, model), and `agent::follow_settings_move` on
 `askCmdr.interactiveModel` (`FreshKeyMove::AgentModel`).
 
-Nothing tells the user that wakes are failing or backing off: no toast, no corner state. A repeated settled refusal is
-logged at warn per wake and counted in `ask_cmdr_turn` (`failure`) and `agent_wake` (`failed`).
+**A run of refusals tells the person, once, in the status corner.** At `REFUSALS_BEFORE_NOTICE` (three) settled
+refusals in a row, `Pacing::tells_the_person` turns true and `WakeLoop::handle_control` hands it to
+`indicator::note_provider_refusing`, which sets `providerRefusing` on `agent-wake-status` (emitting only on a move).
+Three because one refusal can be a quota that refills by itself, and the third comes six plus 12 hours after the first:
+a day and a half of nothing from the agent is a key or a model only the person can fix. It moves exactly with
+`refused_streak`, so the first answer or any settings, readiness, or provider change takes it down, and a transient or
+busy failure neither raises nor clears it. ⚠️ The streak lives in memory, so a restart drops the notice along with the
+backoff, and the next three refusals raise it again. What the corner renders: `apps/desktop/src/lib/ask-cmdr/DETAILS.md`
+§ What renders, and what does not. Each refusal is also logged at warn and counted in `ask_cmdr_turn` (`failure`) and
+`agent_wake` (`failed`).
 
 **The busy tier sits between the ordinary pace and the refusal.** A turn the provider kept turning away as
 overloaded, through its own retries (`../chat/DETAILS.md` § A busy provider), ends `AgentErrorKind::ProviderBusy`,

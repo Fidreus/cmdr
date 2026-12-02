@@ -23,6 +23,7 @@ const { indicator } = vi.hoisted(() => ({
 vi.mock('./wake-indicator.svelte', () => ({
   wakeIndicator: indicator.state,
   wakeIndicatorMode: () => indicator.mode,
+  wakeProviderName: () => 'Test Provider',
   openWakeThread: indicator.openWakeThread,
   stopWake: indicator.stopWake,
 }))
@@ -50,6 +51,12 @@ describe('WakeIndicator a11y', () => {
 
   it('has no violations while it reports a missing key', async () => {
     const host = mountIndicator('needsApiKey')
+
+    await expectNoA11yViolations(host)
+  })
+
+  it('has no violations while it reports a provider that keeps refusing', async () => {
+    const host = mountIndicator('providerRefusing')
 
     await expectNoA11yViolations(host)
   })

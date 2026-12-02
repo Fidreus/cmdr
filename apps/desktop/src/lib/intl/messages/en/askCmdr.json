@@ -2379,6 +2379,17 @@
     },
     "visibility": "tooltip"
   },
+  "askCmdr.wake.providerRefusing": "{platform, select, windows {Ask Cmdr couldn’t reach {provider} in the background, so it’s checking in less often. Check the key or model in Settings.} linuxGnome {Ask Cmdr couldn’t reach {provider} in the background, so it’s checking in less often. Check the key or model in Preferences.} linuxKde {Ask Cmdr couldn’t reach {provider} in the background, so it’s checking in less often. Check the key or model in Configure Cmdr.} other {Ask Cmdr couldn’t reach {provider} in the background, so it’s checking in less often. Check the key or model in Settings.}}",
+  "@askCmdr.wake.providerRefusing": {
+    "description": "Tooltip and spoken label on the status-corner warning glyph shown when Ask Cmdr's background checks (the conversations it starts on its own to look at what changed in your folders) were turned away by the AI provider several times in a row, for a reason that won't fix itself: a rejected API key, a used-up quota, or a model the provider doesn't offer. Cmdr then waits longer and longer between tries. Pressing it opens Cmdr's AI provider settings, where the key and the model are set, which is what the last sentence points to. It goes away once a check gets through or the AI settings change. Calm, not alarming: nothing is lost. \"Check in\" means look again for changes, not log in. Sentence case. The `linuxGnome` and `linuxKde` branches name Cmdr’s settings window the way that desktop titles it (settings.window.title): “Preferences” on GNOME, “Configure Cmdr” on KDE. The `windows` branch repeats the English on purpose: give it the word Windows uses for an app’s settings in your language, the same word settings.window.title’s `windows` branch uses.",
+    "identicalBranches": {
+      "windows": "Microsoft’s word for an app’s settings can differ from Apple’s in a translation (French Paramètres, Réglages), so Windows needs its own branch to translate."
+    },
+    "placeholders": {
+      "provider": "The AI provider's name, never translated: a brand (for example Anthropic or Google Gemini) or the provider option's own label (Local LLM). Its grammatical gender is unknown, so don't make words agree with it: name the type first (“the provider {provider}”) where your language needs that."
+    },
+    "visibility": "tooltip"
+  },
   "askCmdr.wakeDigest.summary": "What changed in {foldersText} {folders, plural, one {folder} other {folders}}",
   "@askCmdr.wakeDigest.summary": {
     "description": "The always-visible label on the collapsed block that opens a chat Ask Cmdr started by itself: it says how many folders the agent looked at before it spoke. Pressing the label expands the per-folder breakdown. A folder counted here may be named outright inside or only be part of a rollup line, so the number covers both. Sentence case, no full stop: it is a label on a disclosure control, not a sentence.",

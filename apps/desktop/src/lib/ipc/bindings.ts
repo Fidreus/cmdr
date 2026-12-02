@@ -7290,6 +7290,12 @@ export type AgentWakeStaged = {
 export type AgentWakeStatus = {
   phase: WakePhase
   readiness: WakeReadinessView
+  /**
+   *  The provider settled-refused `schedule::REFUSALS_BEFORE_NOTICE` wakes in a row (a key,
+   *  quota, or model problem), so the loop is backing off. Cleared by the first answer and by
+   *  any AI settings, readiness, or provider change. ❌ Transient failures never set it.
+   */
+  providerRefusing: boolean
 }
 
 // A writer's aggregation pass moved through one of its phases.

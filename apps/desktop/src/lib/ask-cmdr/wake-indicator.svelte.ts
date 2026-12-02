@@ -20,6 +20,7 @@ import { getAppLogger } from '#lib/logging/logger.js'
 import { getSetting, onSpecificSettingChange } from '#lib/settings/index.js'
 import { agentWakeStatus, cancelAskCmdr, onAgentWakeStatus, type WakeReadinessView } from '#lib/tauri-commands/index.js'
 import { openRail, switchToThread } from './ask-cmdr-trigger.svelte'
+import { askCmdrProviderName } from './provider-name'
 
 const log = getAppLogger('askCmdr')
 
@@ -30,12 +31,16 @@ interface WakeIndicatorState {
   readiness: WakeReadinessView
   /** Whether the user asked the agent to watch at all. The corner is silent when they didn't. */
   proactive: boolean
+  /** The provider settled-refused enough wakes in a row that the loop is checking in less often
+   * (`schedule::REFUSALS_BEFORE_NOTICE`). The backend clears it on an answer or an AI settings move. */
+  providerRefusing: boolean
 }
 
 export const wakeIndicator = $state<WakeIndicatorState>({
   thinkingIn: null,
   readiness: 'askCmdrOff',
   proactive: false,
+  providerRefusing: false,
 })
 
 /**
@@ -54,16 +59,26 @@ export const wakeIndicator = $state<WakeIndicatorState>({
  * A running wake shows REGARDLESS of the setting: it is spending the user's money right now and
  * has to be visible and stoppable, however it was started (a forced wake, or a setting turned off
  * mid-turn).
+ *
+ * `'providerRefusing'` comes last: the provider keeps refusing the wakes that do run (a key, quota,
+ * or model problem), so it only means something once every gate is open. A gap outranks it,
+ * because the gap names the truer fix.
  */
-export type WakeIndicatorMode = 'silent' | 'thinking' | 'needsFullDiskAccess' | 'needsApiKey'
+export type WakeIndicatorMode = 'silent' | 'thinking' | 'needsFullDiskAccess' | 'needsApiKey' | 'providerRefusing'
 
 export function wakeIndicatorMode(state: WakeIndicatorState): WakeIndicatorMode {
   if (state.thinkingIn !== null) return 'thinking'
   if (!state.proactive) return 'silent'
   const { readiness } = state
-  if (readiness === 'ready' || readiness === 'askCmdrOff' || readiness === 'off' || readiness === 'needsCloudConsent')
-    return 'silent'
+  if (readiness === 'ready') return state.providerRefusing ? 'providerRefusing' : 'silent'
+  if (readiness === 'askCmdrOff' || readiness === 'off' || readiness === 'needsCloudConsent') return 'silent'
   return readiness
+}
+
+/** The name the refusal notice gives the provider, as Ask Cmdr's settings name it. Read at render:
+ * any AI settings move clears the notice, so the name can't go stale while it shows. */
+export function wakeProviderName(): string {
+  return askCmdrProviderName(getSetting('ai.provider'), getSetting('ai.cloudProvider'))
 }
 
 let unlisten: UnlistenFn | null = null
@@ -82,6 +97,7 @@ export async function startWakeIndicator(): Promise<void> {
     eventsSeen++
     wakeIndicator.thinkingIn = status.phase.phase === 'thinking' ? status.phase.conversationId : null
     wakeIndicator.readiness = status.readiness
+    wakeIndicator.providerRefusing = status.providerRefusing
   })
   await seedFromBackend()
 }
@@ -99,6 +115,7 @@ async function seedFromBackend(): Promise<void> {
     if (eventsSeen !== eventsBefore) return
     wakeIndicator.thinkingIn = status.phase.phase === 'thinking' ? status.phase.conversationId : null
     wakeIndicator.readiness = status.readiness
+    wakeIndicator.providerRefusing = status.providerRefusing
   } catch (e) {
     // An indicator that can't be seeded stays silent rather than guessing. The next event
     // corrects it, and nothing the user does depends on this being right to the second.

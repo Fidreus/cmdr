@@ -1,10 +1,11 @@
 //! What the status corner says about the proactive agent, and the one event that moves it.
 //!
-//! Two facts, one shape, because they answer the same question ("is the corner showing
-//! anything, and what?"): whether a wake is thinking right now, and which of the three gates is
-//! in the way if it can't. They move on different triggers — a wake starting and finishing, a
-//! consent or key or disk-access change — but a subscriber that had to reconcile two events
-//! would render a state neither of them meant.
+//! Three facts, one shape, because they answer the same question ("is the corner showing
+//! anything, and what?"): whether a wake is thinking right now, which of the gates is in the way
+//! if it can't, and whether the provider keeps refusing the wakes that do run. They move on
+//! different triggers (a wake starting and finishing, a consent or key or disk-access change, a
+//! refusal streak crossing `schedule::REFUSALS_BEFORE_NOTICE`), but a subscriber that had to
+//! reconcile several events would render a state none of them meant.
 //!
 //! ⚠️ **A separate event from the turn stream** (`agent/chat/stream.rs`). That one carries a
 //! turn's PROGRESS to whoever is showing that thread; this one carries the indicator's phase to
@@ -15,7 +16,7 @@
 //! `agent::chat::cancel` like any other turn, so the frontend calls `askCmdrCancel` with the
 //! conversation id this event carries.
 
-use std::sync::atomic::{AtomicI64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicI64, Ordering};
 
 use serde::Serialize;
 use tauri_specta::Event;
@@ -35,6 +36,11 @@ static THINKING_IN: AtomicI64 = AtomicI64::new(NO_WAKE);
 /// they are always positive and 0 can never collide with one.
 const NO_WAKE: i64 = 0;
 
+/// Whether the provider has refused enough wakes in a row that the corner says so. Written by
+/// the writer thread after every control message, read by the IPC command; an atomic for the
+/// same reason as [`THINKING_IN`].
+static PROVIDER_REFUSING: AtomicBool = AtomicBool::new(false);
+
 // ── The wire shapes ────────────────────────────────────────────────────────────
 
 /// What the status corner's wake indicator shows right now.
@@ -48,6 +54,10 @@ const NO_WAKE: i64 = 0;
 pub struct AgentWakeStatus {
     pub phase: WakePhase,
     pub readiness: WakeReadinessView,
+    /// The provider settled-refused `schedule::REFUSALS_BEFORE_NOTICE` wakes in a row (a key,
+    /// quota, or model problem), so the loop is backing off. Cleared by the first answer and by
+    /// any AI settings, readiness, or provider change. ❌ Transient failures never set it.
+    pub provider_refusing: bool,
 }
 
 /// Whether a wake is thinking, and in which thread.
@@ -106,6 +116,7 @@ pub fn wake_status() -> AgentWakeStatus {
             WakePhase::Thinking { conversation_id: id }
         },
         readiness: readiness_snapshot().into(),
+        provider_refusing: PROVIDER_REFUSING.load(Ordering::Relaxed),
     }
 }
 
@@ -120,6 +131,14 @@ pub(super) fn note_wake_started(conversation_id: i64) {
 pub(super) fn note_wake_finished() {
     THINKING_IN.store(NO_WAKE, Ordering::Relaxed);
     emit_status();
+}
+
+/// Say whether the provider keeps refusing wakes. Emits only on a real move, so the writer can
+/// call it after every control message without the corner hearing about each one.
+pub(super) fn note_provider_refusing(refusing: bool) {
+    if PROVIDER_REFUSING.swap(refusing, Ordering::Relaxed) != refusing {
+        emit_status();
+    }
 }
 
 /// Announce the current status to every window. Called on both moves and by
@@ -158,6 +177,17 @@ mod tests {
 
         note_wake_finished();
         assert!(matches!(wake_status().phase, WakePhase::Idle));
+    }
+
+    /// The refusal notice rides the same status the corner seeds from, so a window opened
+    /// mid-backoff shows it too, and taking it down reaches that seed as well.
+    #[test]
+    fn a_refusing_provider_reaches_the_corner_and_leaves_it() {
+        note_provider_refusing(true);
+        assert!(wake_status().provider_refusing);
+
+        note_provider_refusing(false);
+        assert!(!wake_status().provider_refusing);
     }
 
     /// Every gate has to survive the mapping onto the wire: a collapsed arm would have the

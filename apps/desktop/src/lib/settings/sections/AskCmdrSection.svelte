@@ -47,8 +47,8 @@
     import { cloudAiBlocked, openCloudConsentSettings, refreshCloudConsent } from '#lib/ai/cloud-consent.svelte.js'
     import { getManagedPolicyView } from '#lib/managed-policy/managed-policy.svelte.js'
     import { costEstimateText, exactTokensText } from '#lib/ask-cmdr/ask-cmdr-cost.js'
+    import { askCmdrProviderName } from '#lib/ask-cmdr/provider-name.js'
     import ForgetMemoryDialog from './ForgetMemoryDialog.svelte'
-    import type { MessageKey } from '#lib/intl/keys.gen.js'
     import { dependOn } from '#lib/utils/reactivity.js'
 
     interface Props {
@@ -72,11 +72,6 @@
 
     // Which AI provider Ask Cmdr shares (Off / Cloud AI / Local LLM), reactive to the AI
     // settings section.
-    const providerLabelKey: Record<AiProvider, MessageKey> = {
-        off: 'settings.ai.provider.opt.off',
-        cloud: 'settings.ai.provider.opt.cloud',
-        local: 'settings.ai.provider.opt.local',
-    }
     let provider = $state<AiProvider>(getSetting('ai.provider'))
     $effect(() => onSpecificSettingChange('ai.provider', (v) => { provider = v }))
 
@@ -100,11 +95,7 @@
             getCloudProvider(cloudProviderId)?.defaultModel ??
             '').trim(),
     )
-    const providerName = $derived(
-        provider === 'cloud'
-            ? (getCloudProvider(cloudProviderId)?.name ?? tString(providerLabelKey.cloud))
-            : tString(providerLabelKey[provider]),
-    )
+    const providerName = $derived(askCmdrProviderName(provider, cloudProviderId))
 
     // Whether a provider is set up, from the same backend answer the rail reads. Not known yet
     // counts as ready (`providerGap`), so the picker doesn't flash disabled on every open.

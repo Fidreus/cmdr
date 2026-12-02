@@ -96,6 +96,23 @@ pub(super) struct Pacing {
     pub(super) failed_streak: u32,
 }
 
+/// How many settled refusals in a row it takes before the status corner tells the person.
+///
+/// Three: one refusal can be a quota that refills by itself and two can be a bad hour, but a
+/// third in a row (six, then 12 hours apart, so about a day and a half of nothing from the agent)
+/// is a key or a model only the person can fix. Below it the backoff stays silent, as the rest
+/// of the loop does. ❌ Never counts a transient failure or a busy reply: those pass on their own.
+pub(super) const REFUSALS_BEFORE_NOTICE: u32 = 3;
+
+impl Pacing {
+    /// Whether the refusal streak is long enough that the corner should say so
+    /// ([`REFUSALS_BEFORE_NOTICE`]). Moves exactly with `refused_streak`, so whatever ends the
+    /// streak (an answer, a settings, readiness, or provider change) takes the notice down.
+    pub(super) fn tells_the_person(&self) -> bool {
+        self.refused_streak >= REFUSALS_BEFORE_NOTICE
+    }
+}
+
 /// What a control message does to the `not_before` stamp.
 enum ControlWait {
     /// Drop the stamp: whatever the loop last decided may no longer hold, so act now.
@@ -635,5 +652,50 @@ mod tests {
         );
         assert!(may_attempt(false, true, now, now), "the stamp expires to the second");
         assert!(may_attempt(true, false, now + 9_999, now), "a force skips both clocks");
+    }
+
+    /// ⚠️ **The corner speaks up only once refusals are a pattern** (`REFUSALS_BEFORE_NOTICE`).
+    /// One refused wake can be a quota that refills by itself; three in a row is a key or a
+    /// model the person has to fix. Transient failures and busy replies never count toward it,
+    /// and an answer or any change to the provider takes it down again.
+    #[test]
+    fn only_a_run_of_settled_refusals_tells_the_person() {
+        let now = 1_780_000_000;
+        let refused = WakeControl::WakeFinished(WakeCompletion::ProviderRefused);
+        let mut pacing = Pacing::default();
+        for _ in 1..REFUSALS_BEFORE_NOTICE {
+            pacing = pacing_after(&refused, pacing, now);
+            assert!(
+                !pacing.tells_the_person(),
+                "{} refusal(s) stay quiet",
+                pacing.refused_streak
+            );
+        }
+        pacing = pacing_after(&refused, pacing, now);
+        assert!(pacing.tells_the_person());
+
+        // A timeout or a busy reply after that neither raises nor clears it: neither says
+        // anything new about the key.
+        let after_timeout = pacing_after(&WakeControl::WakeFinished(WakeCompletion::Unanswered), pacing, now);
+        assert!(after_timeout.tells_the_person());
+
+        for control in [
+            WakeControl::WakeFinished(WakeCompletion::Wake),
+            WakeControl::SettingsChanged,
+            WakeControl::ReadinessChanged,
+            WakeControl::ProviderChanged,
+        ] {
+            assert!(
+                !pacing_after(&control, pacing, now).tells_the_person(),
+                "{control:?} takes the notice down"
+            );
+        }
+
+        let mut flaky = Pacing::default();
+        for _ in 0..10 {
+            flaky = pacing_after(&WakeControl::WakeFinished(WakeCompletion::Unanswered), flaky, now);
+            flaky = pacing_after(&WakeControl::WakeFinished(WakeCompletion::ProviderBusy), flaky, now);
+        }
+        assert!(!flaky.tells_the_person(), "transient and busy failures never raise it");
     }
 }

@@ -24,6 +24,7 @@ use tauri::AppHandle;
 use super::channel::{self, FolderActivity, ForcedWake, WakeControl, WakeMessage};
 use super::followup::{self, FollowUpQueue};
 use super::importance::ImportanceCache;
+use super::indicator;
 use super::runner::{self, BackgroundTurn, ResolvedSlot};
 use super::schedule;
 use super::settings::{self, WakeSettings};
@@ -259,6 +260,9 @@ impl WakeLoop {
             WakeControl::SweepRejected { set_id } => self.note_rejection(set_id),
         }
         self.pacing = paced;
+        // Every streak move goes through here, so the corner's refusal notice can't drift from
+        // the backoff it describes.
+        indicator::note_provider_refusing(self.pacing.tells_the_person());
     }
 
     /// Throw the backlog away, on disk as well as in memory, when Ask Cmdr was switched off.

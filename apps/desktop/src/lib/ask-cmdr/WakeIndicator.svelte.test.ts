@@ -19,13 +19,18 @@ const { indicator } = vi.hoisted(() => ({
     stopWake: vi.fn<() => Promise<void>>(() => Promise.resolve()),
   },
 }))
+const { settingsWindow } = vi.hoisted(() => ({
+  settingsWindow: { openSettingsWindow: vi.fn<(...args: unknown[]) => Promise<void>>(() => Promise.resolve()) },
+}))
 
 vi.mock('./wake-indicator.svelte', () => ({
   wakeIndicator: indicator.state,
   wakeIndicatorMode: () => indicator.mode,
   openWakeThread: indicator.openWakeThread,
   stopWake: indicator.stopWake,
+  wakeProviderName: () => 'Test Provider',
 }))
+vi.mock('#lib/settings/settings-window.js', () => settingsWindow)
 
 function mountIndicator(mode: WakeIndicatorMode): HTMLElement {
   indicator.mode = mode
@@ -88,5 +93,24 @@ describe('the wake indicator', () => {
     // ❌ The two gaps must not share a label: they send the user to different screens, and a
     // shared sentence would send half of them to the wrong one.
     expect(fdaLabel).not.toBe(keyLabel)
+  })
+
+  it('names the refusing provider and sends the person to the AI provider settings', async () => {
+    const host = mountIndicator('providerRefusing')
+    const buttons = host.querySelectorAll('button')
+
+    expect(buttons).toHaveLength(1)
+    const label = buttons[0].getAttribute('aria-label') ?? ''
+    expect(label).toContain('Test Provider')
+    // Its own sentence: the key is there, the provider keeps saying no, so the missing-key copy
+    // would send the person looking for something they already did.
+    document.body.innerHTML = ''
+    const key = mountIndicator('needsApiKey')
+    expect(key.querySelector('button')?.getAttribute('aria-label')).not.toBe(label)
+
+    buttons[0].click()
+    await vi.waitFor(() => {
+      expect(settingsWindow.openSettingsWindow).toHaveBeenCalledWith('wake-indicator', ['AI', 'Provider'])
+    })
   })
 })

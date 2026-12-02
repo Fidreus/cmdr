@@ -437,13 +437,13 @@ The status corner's word on the proactive half: `wake-indicator.svelte.ts` holds
 reaches every window, and only this one has a corner).
 
 **Its own event, not the turn stream.** `agent-wake-status` carries a `WakePhase` (`idle`, or `thinking` with the
-conversation id) plus the readiness gap. The turn stream carries a turn's PROGRESS to whoever is showing that thread;
-this carries a phase to a corner showing no thread at all, so folding them would subscribe the corner to every text
-delta of every rail send. The one read at startup is not redundant with the subscription: a wake already running when
-the window opened announced itself before anyone was listening, and so did a gate that closed before then. The
-subscription goes up first and the seed loses to any event that lands while its read is in flight (an event counter
-compared across the `await`): that event is newer, and applying the seed after it would put a just-started wake back to
-idle.
+conversation id), the readiness gap, and whether the provider keeps refusing wakes. The turn stream carries a turn's
+PROGRESS to whoever is showing that thread; this carries a phase to a corner showing no thread at all, so folding them
+would subscribe the corner to every text delta of every rail send. The one read at startup is not redundant with the
+subscription: a wake already running when the window opened announced itself before anyone was listening, and so did a
+gate that closed before then. The subscription goes up first and the seed loses to any event that lands while its read
+is in flight (an event counter compared across the `await`): that event is newer, and applying the seed after it would
+put a just-started wake back to idle.
 
 ### What renders, and what does not
 
@@ -464,6 +464,11 @@ The resolution: a gap is reported to somebody who opted IN and hit a wall, and t
   pane, and AI > Provider). Both wear the same `triangle-alert` glyph in `--color-warning-text`; the TOOLTIP is what
   separates them, so each gap's sentence has to name its own screen. Warning tint, never error: the gap is a step left
   to finish.
+- `providerRefusing` — every gate is open, but the provider settled-refused the last few wakes in a row (a key, quota,
+  or model problem; the threshold and what clears it: `src-tauri/src/agent/wake/DETAILS.md` § Three), so the loop is
+  checking in less often. Same glyph and tint, and the same AI > Provider click as `needsApiKey`, with its own sentence
+  naming the provider (`askCmdrProviderName`, shared with the Ask Cmdr settings section). It ranks below every gap: a
+  missing key names the truer fix. The backend's `providerRefusing` flag rides `agent-wake-status`.
 
 Every state renders as a bare tinted glyph with no chip around it. The corner overlays the titlebar, where a bordered
 box on a lone icon reads as a blob; the hourglass beside it presents itself the same way. The `thinking` state is two
