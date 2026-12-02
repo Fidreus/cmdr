@@ -17,9 +17,11 @@ cache lookup.
   inputs: the files its filters match at the commit, its workflow file, every local `uses:` it reaches (jobs it `needs`
   included), the toolchain pins, and `scripts/check/**`. Over-inclusion costs a rerun; under-inclusion is the one way to
   report green for untested code.
-- **Only `pull_request` runs trust markers**, from `main`'s scope and (same-repo, human-authored heads only) the PR's
-  own. Pushes, dispatches, and `run_all` ignore them.
-- **Only a lane's last step saves its marker**, on success. ❌ Never save a `lane-green-*` key anywhere else.
+- **Only `pull_request` runs skip on markers**, from `main`'s scope or any same-repo, human-authored PR's
+  (`resolveTrust`; ❌ never a fork's, a bot's, or a branch's). Pushes, dispatches, and `run_all` ignore them.
+- **Only a lane's last step saves its marker**, on success; `attest-lane-markers` only copies a trusted marker under its
+  own key. ❌ Never save a `lane-green-*` key anywhere else, and ❌ never add a `pull_request_target` job that runs PR
+  code (it saves into `main`'s scope).
 - **`CI OK` runs `verify`**: a lane skipped while its `if:` filter is on is red unless the plan verified it AND this job
   recomputes the same key AND finds the marker in a trusted scope.
 - **Unsupported glob syntax fails loudly** (braces, extglobs, escapes, class ranges or negation). Extend `match.go`

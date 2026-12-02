@@ -1,0 +1,85 @@
+name: Attest lane markers
+description: >-
+  Copies into this run's own cache scope each lane marker the lane plan found in another trusted scope for this commit's
+  exact lane inputs (`attest-keys`). A copy claims what its source does: a trusted run passed these exact inputs.
+
+# Called by `changes` in `ci.yml`, right after the plan. A verified land push copies the landed PR's markers into
+# `main`'s scope, so they seed every later PR. A same-repo PR copies a marker it verified from another PR's scope, which
+# `touch-lane-markers` can't reach (a restore never searches a sibling's scope), so LRU can't evict it before `CI OK`'s
+# `verify` looks again (#1368). The plan picks the keys (`keysToSave` in `scripts/lane-markers/markers.go`), and only for
+# a run whose own scope is trusted. `path` must be the one `.github/actions/lane-marker` saves, since an entry's version
+# hashes it. Keys are immutable, so saving a key the scope already holds only warns.
+#
+# One step per slot, since a step can't loop: `touchSlots` in `scripts/lane-markers/main.go` is the count, its tests
+# hold the two together, and `plan` refuses more lanes than slots. A slot past the array's end reads as null and skips.
+inputs:
+  keys:
+    description: The plan's `attest-keys` output, a JSON array of marker keys
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: Write the marker
+      if: fromJSON(inputs.keys)[0] != null
+      shell: bash
+      run: echo "$GITHUB_RUN_ID" >"$RUNNER_TEMP/lane-green"
+    - name: Copy marker 0
+      if: fromJSON(inputs.keys)[0] != null
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ runner.temp }}/lane-green
+        key: ${{ fromJSON(inputs.keys)[0] }}
+    - name: Copy marker 1
+      if: fromJSON(inputs.keys)[1] != null
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ runner.temp }}/lane-green
+        key: ${{ fromJSON(inputs.keys)[1] }}
+    - name: Copy marker 2
+      if: fromJSON(inputs.keys)[2] != null
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ runner.temp }}/lane-green
+        key: ${{ fromJSON(inputs.keys)[2] }}
+    - name: Copy marker 3
+      if: fromJSON(inputs.keys)[3] != null
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ runner.temp }}/lane-green
+        key: ${{ fromJSON(inputs.keys)[3] }}
+    - name: Copy marker 4
+      if: fromJSON(inputs.keys)[4] != null
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ runner.temp }}/lane-green
+        key: ${{ fromJSON(inputs.keys)[4] }}
+    - name: Copy marker 5
+      if: fromJSON(inputs.keys)[5] != null
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ runner.temp }}/lane-green
+        key: ${{ fromJSON(inputs.keys)[5] }}
+    - name: Copy marker 6
+      if: fromJSON(inputs.keys)[6] != null
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ runner.temp }}/lane-green
+        key: ${{ fromJSON(inputs.keys)[6] }}
+    - name: Copy marker 7
+      if: fromJSON(inputs.keys)[7] != null
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ runner.temp }}/lane-green
+        key: ${{ fromJSON(inputs.keys)[7] }}
+    - name: Copy marker 8
+      if: fromJSON(inputs.keys)[8] != null
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ runner.temp }}/lane-green
+        key: ${{ fromJSON(inputs.keys)[8] }}
+    - name: Copy marker 9
+      if: fromJSON(inputs.keys)[9] != null
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ runner.temp }}/lane-green
+        key: ${{ fromJSON(inputs.keys)[9] }}
