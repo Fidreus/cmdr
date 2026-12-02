@@ -10,7 +10,7 @@
 
 import { describe, it, expect, vi } from 'vitest'
 import { tick } from 'svelte'
-import type { TransferConfirmer } from '#lib/file-explorer/pane/dialog-props.js'
+import type { TransferConfirmer } from '#lib/file-explorer/pane/dialogs/dialog-props.js'
 import {
   confirmButton,
   clickToggle,

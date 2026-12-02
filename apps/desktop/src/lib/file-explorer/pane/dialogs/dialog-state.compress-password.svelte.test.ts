@@ -11,14 +11,14 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { createDialogState, retryPropsFrom } from './dialog-state.svelte'
 import type { TransferProgressPropsData, TransferConfirmPayload } from './dialog-props'
-import type { TransferDialogPropsData } from './transfer-operations'
+import type { TransferDialogPropsData } from '../file-operations/transfer-operations'
 import {
   clearForegroundOperation,
   setForegroundFailureId,
   setForegroundOperationId,
 } from '#lib/file-operations/foreground-operation.svelte.js'
-import type { WriteOperationError } from '../types'
-import type { FilePaneAPI } from './types'
+import type { WriteOperationError } from '../../types'
+import type { FilePaneAPI } from '../types'
 
 const SECRET = 'correct horse battery staple'
 
