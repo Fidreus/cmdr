@@ -604,6 +604,13 @@ Limits:
   ~60 MB).
 - **Cumulative removal is order-dependent across surfaces** (ids sorted, so deterministic): a removal accepted on one
   surface alongside one disproven later is a rare composition gap the re-dump catches.
+- **A hold-back or a hand skip happens AFTER the page judged its neighbors with it removed.** The page took
+  `NumberInput`'s base `.ni-btn { font-size }` out, then judged `.ni-wrapper.compact .ni-btn` against that; the report
+  then held the base back, and deleting only the compact rule grew the buttons from 12px to 14px (caught by the re-dump,
+  2026-12-02). So after the codemod: rebuild, re-dump, `style-dump-compare.ts` against the pre-codemod dump, and revert
+  whatever moved.
+- **The codemod can leave a class with no rule** (a whole rule emptied while the markup still names the class):
+  `css-unused` then flags it. Drop the class from the markup, or keep the rule when a test or a `:global` reaches it.
 - Pseudo-element selectors and unlowered nested rules are untestable (kept); the `mtp-browse` step needs the virtual MTP
   device (`CMDR_STYLE_DUMP_ALL_STEPS=1` with an app launched with `CMDR_VIRTUAL_MTP`); gallery rows opened by a real
   operation are skipped like in `dialog-inset.spec.ts`; the license and FDA mock passes need their own launches.

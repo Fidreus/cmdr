@@ -118,6 +118,13 @@ describe('deleteDeclarations', () => {
     )
   })
 
+  it('drops a <style> block the deletions left empty', () => {
+    const file = 'src/lib/test_component.svelte'
+    const source = '<p class="a"></p>\n\n<style>\n    .a {\n        color: red;\n    }\n</style>\n'
+    const targets = targetsFor(source, file, [{ selector: '.a', property: 'color' }])
+    expect(deleteDeclarations(file, source, targets).output).toBe('<p class="a"></p>\n')
+  })
+
   it('takes one of the two blank lines around a rule it removes whole', () => {
     const file = 'src/test-sheet.css'
     const css = '.a { color: red; }\n\n.b { color: red; }\n\n.c { color: red; }\n'

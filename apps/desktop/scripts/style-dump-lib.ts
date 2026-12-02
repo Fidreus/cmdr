@@ -284,5 +284,7 @@ export function deleteDeclarations(file: string, source: string, targets: Deleti
   ranges.sort((a, b) => b.start - a.start)
   let output = source
   for (const range of ranges) output = output.slice(0, range.start) + output.slice(range.end)
+  // A component whose every rule went loses its `<style>` block too: stylelint refuses an empty one.
+  if (file.endsWith('.svelte')) output = output.replace(/\n*<style>\s*<\/style>\n?/, '\n')
   return { output, removed: found.length, missing, emptiedRules, commentWarnings }
 }
