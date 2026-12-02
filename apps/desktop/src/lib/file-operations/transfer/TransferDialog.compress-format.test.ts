@@ -16,6 +16,8 @@ import {
   settleExistsCheck,
   type ConfirmFn,
   openCompressOptions,
+  settingOverrides,
+  setSettingSpy,
 } from './test-transfer-dialog-harness'
 
 const SECRET = 'test-password-1'
@@ -142,16 +144,37 @@ describe('TransferDialog: compress format', () => {
     expect(selectedFormat(target)).toBe('7z')
   })
 
-  it('hides the zip-deflate estimate for a 7z', async () => {
+  it('keeps the estimate for a 7z, worded as an upper limit', async () => {
     const target = await mountCompress()
+    const label = (): string | undefined =>
+      target.querySelector('.compress-extras .estimate .estimate-label')?.textContent.trim()
     // Mid-scan with no estimate yet, the line shows its loading affordance.
-    expect(target.querySelector('.compress-extras .estimate')).not.toBeNull()
+    expect(label()).toBe('Estimated size')
 
+    // The deflate figure is a 7z's ceiling (LZMA2 nearly always packs smaller): the line stays.
     await pickFormat(target, '7z')
-    expect(target.querySelector('.compress-extras .estimate')).toBeNull()
+    expect(label()).toBe('Estimated size, up to')
 
     await pickFormat(target, 'zip')
-    expect(target.querySelector('.compress-extras .estimate')).not.toBeNull()
+    expect(label()).toBe('Estimated size')
+  })
+
+  it('starts on the remembered format, and a pick is remembered for next time', async () => {
+    settingOverrides.set('behavior.archiveCompressFormat', '7z')
+    const target = await mountCompress()
+    expect(selectedFormat(target)).toBe('7z')
+    expect(pathInput(target).value.endsWith('.7z')).toBe(true)
+    // Opening on the remembered format writes nothing.
+    expect(setSettingSpy).not.toHaveBeenCalledWith('behavior.archiveCompressFormat', expect.anything())
+
+    await pickFormat(target, 'zip')
+    expect(setSettingSpy).toHaveBeenCalledWith('behavior.archiveCompressFormat', 'zip')
+  })
+
+  it('remembers a format the person typed as the suffix', async () => {
+    const target = await mountCompress()
+    await typePath(target, '/Users/test/photos.7z')
+    expect(setSettingSpy).toHaveBeenCalledWith('behavior.archiveCompressFormat', '7z')
   })
 })
 

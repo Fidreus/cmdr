@@ -664,6 +664,18 @@
   "@settings.archives.compressionLevel.smaller": {
     "sourceHash": "0041719"
   },
+  "settings.archives.compressFormat.label": "Archive format",
+  "@settings.archives.compressFormat.label": {
+    "sourceHash": "711c856"
+  },
+  "settings.archives.compressFormat.description": "What Compress makes. A zip opens almost anywhere; a 7z is usually smaller. Choosing a format in the Compress dialog changes this too.",
+  "@settings.archives.compressFormat.description": {
+    "sourceHash": "609913a"
+  },
+  "settings.behavior.archiveCompressFormat.keywords": "archive, format, compress, pack, default",
+  "@settings.behavior.archiveCompressFormat.keywords": {
+    "sourceHash": "04728b4"
+  },
   "settings.indexing.enabled.label": "驱动器索引",
   "@settings.indexing.enabled.label": {
     "sourceHash": "38d916b"

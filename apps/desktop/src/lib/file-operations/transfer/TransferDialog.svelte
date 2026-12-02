@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { onMount, onDestroy, tick } from 'svelte'
+    import { onMount, onDestroy, tick, untrack } from 'svelte'
     import { slide } from 'svelte/transition'
     import { getHomeFolder, getVolumeSpace, DEFAULT_VOLUME_ID, type SpaceInfo } from '#lib/tauri-commands/index.js'
     import type { ConflictResolution, TransferOperationType } from '#lib/file-explorer/types.js'
@@ -161,6 +161,10 @@
         { value: 'compress', label: tString('fileOperations.transferDialog.toggleCompress') },
     ])
 
+    // The format and password choices, held ONLY here (`compress-options.svelte.ts`). Made before
+    // the initial path, which names the archive with the remembered format's suffix.
+    const compress = new CompressOptions()
+
     // Compute initial volume-relative path. Can't use $derived selectedVolume here (not yet available),
     // so look up the volume path directly from the props.
     const initialVolumePath = volumes.find((v) => v.id === currentVolumeId)?.path ?? '/'
@@ -170,6 +174,7 @@
         initialVolumePath,
         sourcePaths,
         sourceFolderPath,
+        compress.format,
     )
     // A destination with no place on its volume stays an empty box (`toVolumeRelativePath`).
     const initialFolder = toVolumeRelativePath(destinationPath, initialVolumePath)
@@ -300,20 +305,18 @@
         if (nextOperationType !== 'compress') compress.resetPassword()
     }
 
-    // The format and password choices, held ONLY here (`compress-options.svelte.ts`).
-    const compress = new CompressOptions()
     const compressPasswordBlocksConfirm = $derived(activeOperationType === 'compress' && compress.blocksConfirm)
     function changeCompressFormat(next: string) {
         const format = COMPRESS_FORMATS.find((candidate) => candidate === next)
         // A confirm on its way already owns the destination: its suffix can't change under it.
         if (!format || format === compress.format || confirmPending) return
-        compress.setFormat(format)
+        compress.rememberFormat(format)
         editedPath = withArchiveExtension(editedPath, format)
     }
     // A typed `.7z` / `.zip` ending flips the toggle, so the box and the control never disagree.
     $effect(() => {
         const typed = activeOperationType === 'compress' ? compressFormatFromPath(editedPath) : null
-        if (typed !== null) compress.setFormat(typed)
+        if (typed !== null && typed !== untrack(() => compress.format)) compress.rememberFormat(typed)
     })
 
     // Deep scan-preview orchestration (Size bar + file/dir tallies). The factory

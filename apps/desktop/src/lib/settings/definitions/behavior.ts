@@ -490,6 +490,27 @@ export const behaviorSettings: SettingDefinitionSource[] = [
     component: 'slider',
     constraints: { min: 1, max: 9, step: 1, sliderStops: [1, 2, 3, 4, 5, 6, 7, 8, 9] },
   },
+  {
+    // The format the Compress dialog starts on. Its zip / 7z toggle writes it, the way
+    // its level slider writes the level above, so the last pick sticks.
+    id: 'behavior.archiveCompressFormat',
+    section: ['Behavior', 'Archives'],
+    cardKey: 'settings.archives.card.archives',
+    labelKey: 'settings.archives.compressFormat.label',
+    descriptionKey: 'settings.archives.compressFormat.description',
+    keywordsKey: 'settings.behavior.archiveCompressFormat.keywords',
+    terms: ['zip', '7z', '7-zip'],
+    type: 'enum',
+    default: 'zip',
+    component: 'toggle-group',
+    constraints: {
+      // File-format names, the same in every language: literal labels, not catalog keys.
+      options: [
+        { value: 'zip', label: 'zip' },
+        { value: '7z', label: '7z' },
+      ],
+    },
+  },
 
   // ========================================================================
   // Behavior › Notifications

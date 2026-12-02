@@ -3,15 +3,27 @@
  * (password, confirmation, and a 7z's "Encrypt filenames").
  *
  * Held by `TransferDialog` ONLY: never a setting, a store, the MCP dialog mirror, or a log
- * line. The pure rules are `compress-format.ts` and `compress-password.ts`.
+ * line. The one exception is the FORMAT, which isn't a secret: it starts on
+ * `behavior.archiveCompressFormat`, and a person's pick writes it back (`rememberFormat`),
+ * the way the level slider writes the level. The pure rules are `compress-format.ts` and
+ * `compress-password.ts`.
  */
 
 import { compressEncryptionForConfirm, compressPasswordProblem } from './compress-password'
-import type { CompressFormat } from './compress-format'
+import { COMPRESS_FORMATS, type CompressFormat } from './compress-format'
+import { getSetting, setSetting } from '#lib/settings/index.js'
+
+const FORMAT_SETTING = 'behavior.archiveCompressFormat'
+
+/** The format Compress starts on: the remembered one, or zip when the store holds anything else. */
+function rememberedFormat(): CompressFormat {
+  const stored: unknown = getSetting(FORMAT_SETTING)
+  return COMPRESS_FORMATS.find((format) => format === stored) ?? 'zip'
+}
 
 export class CompressOptions {
-  /** The archive format, zip by default. The path box's suffix is the truth the backend reads. */
-  format = $state<CompressFormat>('zip')
+  /** The archive format, the remembered one at first. The path box's suffix is the truth the backend reads. */
+  format = $state<CompressFormat>(rememberedFormat())
   /** The "Protect with a password" box. */
   protect = $state(false)
   password = $state('')
@@ -39,6 +51,12 @@ export class CompressOptions {
   setFormat(format: CompressFormat): void {
     this.format = format
     if (format !== '7z') this.encryptFilenames = false
+  }
+
+  /** A person picked `format` (the toggle, or a typed suffix): Compress starts on it next time. */
+  rememberFormat(format: CompressFormat): void {
+    this.setFormat(format)
+    if (getSetting(FORMAT_SETTING) !== format) setSetting(FORMAT_SETTING, format)
   }
 
   /** Drops the password section with its secret, so it never lingers behind a Copy or Move. */

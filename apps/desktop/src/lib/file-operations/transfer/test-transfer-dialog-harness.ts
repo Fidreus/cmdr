@@ -113,11 +113,29 @@ vi.mock('#lib/tauri-commands/index.js', () => ({
   DEFAULT_VOLUME_ID: 'root',
 }))
 
+/** Per-test setting values (`settingOverrides.set(id, value)`) and the spy every write goes
+ *  through. Reset before each test. A test file can't re-mock the settings barrel itself:
+ *  this module's mock wins once it's imported. */
+const hoistedSettings = vi.hoisted(() => ({
+  settingOverrides: new Map<string, unknown>(),
+  setSettingSpy: vi.fn(),
+}))
+export const settingOverrides = hoistedSettings.settingOverrides
+export const setSettingSpy = hoistedSettings.setSettingSpy
+
 vi.mock('#lib/settings/index.js', () => ({
-  getSetting: vi.fn((key: string) => (key === 'behavior.archiveCompressionLevel' ? 6 : 500)),
+  getSetting: vi.fn((key: string) =>
+    hoistedSettings.settingOverrides.has(key)
+      ? hoistedSettings.settingOverrides.get(key)
+      : key === 'behavior.archiveCompressionLevel'
+        ? 6
+        : 500,
+  ),
   // Compress mode renders `CompressLevelControl` → `SettingSlider`, which reads
   // its metadata and default through the barrel and writes via `setSetting`.
-  setSetting: vi.fn(),
+  setSetting: (key: string, value: unknown) => {
+    hoistedSettings.setSettingSpy(key, value)
+  },
   getDefaultValue: vi.fn(() => 6),
   onSpecificSettingChange: vi.fn(() => () => {}),
   getSettingDefinition: vi.fn(() => ({
@@ -262,6 +280,8 @@ export function scanState(target: HTMLElement): string | null {
 }
 
 beforeEach(() => {
+  settingOverrides.clear()
+  setSettingSpy.mockClear()
   scanCompleteCb = null
   scanVolumeForConflictsMock.mockReset()
   scanVolumeForConflictsMock.mockResolvedValue([])

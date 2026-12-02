@@ -812,6 +812,21 @@
     "description": "End label on the RIGHT (high) end of the compression-level slider, at level 9. It marks the tradeoff end where the resulting zip file is smaller but packing takes longer. It describes the output file size, not the size of the app. Keep it very short (one or two words).",
     "screenshot": "settings-behavior-archives.png"
   },
+  "settings.archives.compressFormat.label": "Archive format",
+  "@settings.archives.compressFormat.label": {
+    "description": "Row label in Settings > Behavior > Archives for a zip / 7z toggle: which kind of archive the Compress dialog makes by default. The dialog's own format toggle changes this setting too, so it remembers the last pick.",
+    "screenshot": "settings-behavior-archives.png"
+  },
+  "settings.archives.compressFormat.description": "What Compress makes. A zip opens almost anywhere; a 7z is usually smaller. Choosing a format in the Compress dialog changes this too.",
+  "@settings.archives.compressFormat.description": {
+    "description": "Help text for the archive-format toggle in Settings > Behavior > Archives. \"Compress\" is the name of a command in the app. \"zip\" and \"7z\" are file formats; do not translate them.",
+    "screenshot": "settings-behavior-archives.png",
+    "screenshotNote": "Your string isn’t visible in this screenshot. It shows up in another state of this screen, like an open menu or tooltip, a running step, or further down a list. Use the description for the meaning and this image for the context."
+  },
+  "settings.behavior.archiveCompressFormat.keywords": "archive, format, compress, pack, default",
+  "@settings.behavior.archiveCompressFormat.keywords": {
+    "description": "Search keywords for the “Archive format” setting (settings.archives.compressFormat.label) in Settings > Behavior > Archives. What it does: picks whether Compress makes a zip or a 7z by default. Never shown. Search already matches its label and description, so add OTHER words people might type: synonyms, everyday words, any count, not a 1:1 translation. Comma-separated; no brand names, protocols, or file formats (those match in every language). Chinese, Japanese, Korean: short, common words, since a query must appear unbroken in one keyword, with no typo tolerance."
+  },
   "settings.indexing.enabled.label": "Drive indexing",
   "@settings.indexing.enabled.label": {
     "description": "Label for the background drive-indexing toggle. In Settings > Behavior > File system watching.",

@@ -554,6 +554,8 @@ export interface SettingsValues {
   'behavior.archiveEnter.bundle': EnterAction
   // Deflate level (1..=9, default 6) for user-driven zip writes; read at dispatch and passed in the operation config
   'behavior.archiveCompressionLevel': number
+  // The format the Compress dialog starts on; its zip / 7z toggle writes it
+  'behavior.archiveCompressFormat': 'zip' | '7z'
 
   // File operations
   'fileOperations.mtpEnabled': boolean

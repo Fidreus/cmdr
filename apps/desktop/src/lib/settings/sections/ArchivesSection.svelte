@@ -40,16 +40,18 @@
     const OOXML_ID = 'behavior.archiveEnter.ooxml'
     const BUNDLE_ID = 'behavior.archiveEnter.bundle'
     const COMPRESSION_LEVEL_ID = 'behavior.archiveCompressionLevel'
+    const COMPRESS_FORMAT_ID = 'behavior.archiveCompressFormat'
 
     const emptyDef = { label: '', description: '' }
     const zipDef = getSettingDefinition(ZIP_ID) ?? emptyDef
     const ooxmlDef = getSettingDefinition(OOXML_ID) ?? emptyDef
     const bundleDef = getSettingDefinition(BUNDLE_ID) ?? emptyDef
     const compressionLevelDef = getSettingDefinition(COMPRESSION_LEVEL_ID) ?? emptyDef
+    const compressFormatDef = getSettingDefinition(COMPRESS_FORMAT_ID) ?? emptyDef
 </script>
 
 <SettingsSection title={tString('settings.section.archives')}>
-    {#if anyVisible(shouldShow, ZIP_ID, OOXML_ID, COMPRESSION_LEVEL_ID)}
+    {#if anyVisible(shouldShow, ZIP_ID, OOXML_ID, COMPRESSION_LEVEL_ID, COMPRESS_FORMAT_ID)}
         <SectionCard label={tString('settings.archives.card.archives')}>
             {#if shouldShow(ZIP_ID)}
                 <SettingRow id={ZIP_ID} label={zipDef.label} description={zipDef.description} {searchQuery}>
@@ -60,6 +62,17 @@
             {#if shouldShow(OOXML_ID)}
                 <SettingRow id={OOXML_ID} label={ooxmlDef.label} description={ooxmlDef.description} {searchQuery}>
                     <SettingToggleGroup id={OOXML_ID} />
+                </SettingRow>
+            {/if}
+
+            {#if shouldShow(COMPRESS_FORMAT_ID)}
+                <SettingRow
+                    id={COMPRESS_FORMAT_ID}
+                    label={compressFormatDef.label}
+                    description={compressFormatDef.description}
+                    {searchQuery}
+                >
+                    <SettingToggleGroup id={COMPRESS_FORMAT_ID} />
                 </SettingRow>
             {/if}
 
