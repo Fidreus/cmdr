@@ -1490,7 +1490,7 @@
   },
   "extract": {
     "chosen": "kicsomagolás",
-    "accept": ["kicsomagol", "csomagolta ki"],
+    "accept": ["kicsomagol", "csomagolta ki", "csomagold ki"],
     "forms": "Extracted an archive → Archívum kicsomagolása",
     "confidence": "high",
     "sources": "Total Commander (Fájl kicsomagolása, Kicsomagolás:)"

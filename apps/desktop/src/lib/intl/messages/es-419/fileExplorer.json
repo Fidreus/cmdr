@@ -283,6 +283,10 @@
   "@fileExplorer.quickLookHint.configurable": {
     "sourceHash": "fa25f4c"
   },
+  "fileExplorer.quickLookTooLarge.hint": "Extrae primero el archivo para verlo, o sube el límite de {limitText} en Configuración.",
+  "@fileExplorer.quickLookTooLarge.hint": {
+    "sourceHash": "b2aff38"
+  },
   "fileExplorer.navigation.favoritesAddCurrent": "Agregar la carpeta actual a favoritos",
   "@fileExplorer.navigation.favoritesAddCurrent": {
     "sourceHash": "5dc6365"

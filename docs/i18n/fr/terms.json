@@ -1354,7 +1354,7 @@
     "sources": "macOS Finder (Afficher toutes les extensions de fichiers)"
   },
   "extract": {
-    "accept": ["extraction", "extrait"],
+    "accept": ["extraction", "extrait", "extray"],
     "chosen": "extraire",
     "confidence": "high",
     "sources": "Nautilus; Total Commander; MS terminology FRA"

@@ -1396,7 +1396,7 @@
     "sources": "standard German; catalog (Das Ändern der Dateiendung ist nicht erlaubt)"
   },
   "extract": {
-    "accept": ["entpackt"],
+    "accept": ["entpackt", "entpacke"],
     "avoid": [
       {
         "form": "extrahieren",

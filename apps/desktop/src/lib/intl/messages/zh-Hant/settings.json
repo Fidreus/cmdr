@@ -1971,15 +1971,15 @@
   "@settings.advanced.maxLogStorageMb.keywords": {
     "sourceHash": "328d0cc"
   },
-  "settings.advanced.quickLookSizeLimitMb.label": "Quick Look size limit inside archives (MB)",
+  "settings.advanced.quickLookSizeLimitMb.label": "封存檔內快速查看的大小上限（MB）",
   "@settings.advanced.quickLookSizeLimitMb.label": {
     "sourceHash": "210657a"
   },
-  "settings.advanced.quickLookSizeLimitMb.description": "To preview a file inside an archive, Cmdr unpacks a temporary copy of it first. Bigger files than this aren’t previewed, so cursoring through an archive stays quick.",
+  "settings.advanced.quickLookSizeLimitMb.description": "要預覽封存檔裡的檔案，Cmdr 會先解壓縮出一份暫存副本。超過這個上限的檔案不會預覽，這樣在封存檔裡移動游標時才能保持快速。",
   "@settings.advanced.quickLookSizeLimitMb.description": {
     "sourceHash": "8de9098"
   },
-  "settings.advanced.quickLookSizeLimitMb.keywords": "preview, archive, compressed, unpack, extract, size, limit, big",
+  "settings.advanced.quickLookSizeLimitMb.keywords": "預覽, 壓縮檔, 解壓縮, 大小, 限制, 大檔案",
   "@settings.advanced.quickLookSizeLimitMb.keywords": {
     "sourceHash": "6553bf4"
   },

@@ -1738,19 +1738,19 @@
   "@fileExplorer.quickLookHint.dontShowAgain": {
     "sourceHash": "f6f62e0"
   },
-  "fileExplorer.quickLookTooLarge.message": "This file is too big ({sizeText}) to use Quick Look on (current limit: {limitText}).",
+  "fileExplorer.quickLookTooLarge.message": "Este archivo es demasiado grande ({sizeText}) para verlo con Vista rápida (límite actual: {limitText}).",
   "@fileExplorer.quickLookTooLarge.message": {
     "sourceHash": "82ca6c0"
   },
-  "fileExplorer.quickLookTooLarge.hint": "Unpack the file first to look into it, or raise the {limitText} limit in Settings.",
+  "fileExplorer.quickLookTooLarge.hint": "Extrae primero el archivo para verlo, o sube el límite de {limitText} en Ajustes.",
   "@fileExplorer.quickLookTooLarge.hint": {
     "sourceHash": "463d8c9"
   },
-  "fileExplorer.quickLookTooLarge.editLimit": "Edit the limit",
+  "fileExplorer.quickLookTooLarge.editLimit": "Editar el límite",
   "@fileExplorer.quickLookTooLarge.editLimit": {
     "sourceHash": "027d292"
   },
-  "fileExplorer.quickLookTooLarge.dismiss": "Dismiss",
+  "fileExplorer.quickLookTooLarge.dismiss": "Descartar",
   "@fileExplorer.quickLookTooLarge.dismiss": {
     "sourceHash": "48845bf"
   },

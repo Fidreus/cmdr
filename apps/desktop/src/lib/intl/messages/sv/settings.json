@@ -1974,15 +1974,15 @@
   "@settings.advanced.maxLogStorageMb.keywords": {
     "sourceHash": "328d0cc"
   },
-  "settings.advanced.quickLookSizeLimitMb.label": "Quick Look size limit inside archives (MB)",
+  "settings.advanced.quickLookSizeLimitMb.label": "Storleksgräns för Överblick i arkiv (MB)",
   "@settings.advanced.quickLookSizeLimitMb.label": {
     "sourceHash": "210657a"
   },
-  "settings.advanced.quickLookSizeLimitMb.description": "To preview a file inside an archive, Cmdr unpacks a temporary copy of it first. Bigger files than this aren’t previewed, so cursoring through an archive stays quick.",
+  "settings.advanced.quickLookSizeLimitMb.description": "För att förhandsvisa en fil i ett arkiv extraherar Cmdr först en tillfällig kopia av den. Filer över gränsen förhandsvisas inte, så att det går snabbt att flytta markören genom ett arkiv.",
   "@settings.advanced.quickLookSizeLimitMb.description": {
     "sourceHash": "8de9098"
   },
-  "settings.advanced.quickLookSizeLimitMb.keywords": "preview, archive, compressed, unpack, extract, size, limit, big",
+  "settings.advanced.quickLookSizeLimitMb.keywords": "förhandsvisning, komprimerad, packa upp, extrahera, filstorlek, maxstorlek, stor",
   "@settings.advanced.quickLookSizeLimitMb.keywords": {
     "sourceHash": "6553bf4"
   },

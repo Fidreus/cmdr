@@ -1731,19 +1731,19 @@
   "@fileExplorer.quickLookHint.dontShowAgain": {
     "sourceHash": "f6f62e0"
   },
-  "fileExplorer.quickLookTooLarge.message": "This file is too big ({sizeText}) to use Quick Look on (current limit: {limitText}).",
+  "fileExplorer.quickLookTooLarge.message": "這個檔案太大（{sizeText}），無法使用快速查看（目前上限：{limitText}）。",
   "@fileExplorer.quickLookTooLarge.message": {
     "sourceHash": "82ca6c0"
   },
-  "fileExplorer.quickLookTooLarge.hint": "Unpack the file first to look into it, or raise the {limitText} limit in Settings.",
+  "fileExplorer.quickLookTooLarge.hint": "先把檔案解壓縮出來再查看，或到「設定」調高 {limitText} 的上限。",
   "@fileExplorer.quickLookTooLarge.hint": {
     "sourceHash": "463d8c9"
   },
-  "fileExplorer.quickLookTooLarge.editLimit": "Edit the limit",
+  "fileExplorer.quickLookTooLarge.editLimit": "編輯上限",
   "@fileExplorer.quickLookTooLarge.editLimit": {
     "sourceHash": "027d292"
   },
-  "fileExplorer.quickLookTooLarge.dismiss": "Dismiss",
+  "fileExplorer.quickLookTooLarge.dismiss": "關閉",
   "@fileExplorer.quickLookTooLarge.dismiss": {
     "sourceHash": "48845bf"
   },

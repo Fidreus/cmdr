@@ -1977,15 +1977,15 @@
   "@settings.advanced.maxLogStorageMb.keywords": {
     "sourceHash": "328d0cc"
   },
-  "settings.advanced.quickLookSizeLimitMb.label": "Quick Look size limit inside archives (MB)",
+  "settings.advanced.quickLookSizeLimitMb.label": "Limite de taille de Coup d’œil dans les archives (Mo)",
   "@settings.advanced.quickLookSizeLimitMb.label": {
     "sourceHash": "210657a"
   },
-  "settings.advanced.quickLookSizeLimitMb.description": "To preview a file inside an archive, Cmdr unpacks a temporary copy of it first. Bigger files than this aren’t previewed, so cursoring through an archive stays quick.",
+  "settings.advanced.quickLookSizeLimitMb.description": "Pour afficher l’aperçu d’un fichier situé dans une archive, Cmdr en extrait d’abord une copie temporaire. Au-delà de cette limite, les fichiers ne sont pas prévisualisés, pour que le déplacement du curseur dans une archive reste rapide.",
   "@settings.advanced.quickLookSizeLimitMb.description": {
     "sourceHash": "8de9098"
   },
-  "settings.advanced.quickLookSizeLimitMb.keywords": "preview, archive, compressed, unpack, extract, size, limit, big",
+  "settings.advanced.quickLookSizeLimitMb.keywords": "aperçu, prévisualisation, compressé, décompresser, extraire, taille, gros, volumineux",
   "@settings.advanced.quickLookSizeLimitMb.keywords": {
     "sourceHash": "6553bf4"
   },

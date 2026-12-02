@@ -1736,19 +1736,19 @@
   "@fileExplorer.quickLookHint.dontShowAgain": {
     "sourceHash": "f6f62e0"
   },
-  "fileExplorer.quickLookTooLarge.message": "This file is too big ({sizeText}) to use Quick Look on (current limit: {limitText}).",
+  "fileExplorer.quickLookTooLarge.message": "Tento soubor je příliš velký ({sizeText}) pro Rychlý náhled (aktuální limit: {limitText}).",
   "@fileExplorer.quickLookTooLarge.message": {
     "sourceHash": "82ca6c0"
   },
-  "fileExplorer.quickLookTooLarge.hint": "Unpack the file first to look into it, or raise the {limitText} limit in Settings.",
+  "fileExplorer.quickLookTooLarge.hint": "Soubor nejdřív rozbalte a pak si ho prohlédněte, nebo v Nastavení zvyšte limit {limitText}.",
   "@fileExplorer.quickLookTooLarge.hint": {
     "sourceHash": "463d8c9"
   },
-  "fileExplorer.quickLookTooLarge.editLimit": "Edit the limit",
+  "fileExplorer.quickLookTooLarge.editLimit": "Upravit limit",
   "@fileExplorer.quickLookTooLarge.editLimit": {
     "sourceHash": "027d292"
   },
-  "fileExplorer.quickLookTooLarge.dismiss": "Dismiss",
+  "fileExplorer.quickLookTooLarge.dismiss": "Zavřít",
   "@fileExplorer.quickLookTooLarge.dismiss": {
     "sourceHash": "48845bf"
   },

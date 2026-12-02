@@ -293,6 +293,9 @@ Process feedback (a translator's homemade scripts and workarounds) goes under it
   so the brief lists "key" as "No concept yet". Add a key-scoped `match` or write "API key". (all)
 - `errors.mount.adminShareBlocked`: the pile has no "admin share" or "domain account" in any language (the TBX lacks
   both), so every locale's term is unsourced. Mine Microsoft Learn's localized remote-UAC page. (all)
+- `fileExplorer.quickLookTooLarge.hint` says "in Settings" as a plain value, but es, fr, pt, and ru name Cmdr's window
+  differently on Windows (and on KDE/GNOME); locales kept the macOS word. Make it a per-OS value if the toast can show
+  off macOS, or say in the `@key` that it's macOS-only. (all, Quick Look size-limit batch)
 
 ## Process feedback
 
@@ -609,3 +612,6 @@ the entries (`docs/guides/multi-agent-refactors.md` § Fan-out sweeps).
   sibling values came from a plain `grep` over the catalogs; `sed -i` fixed termbase drift in my own `values.json`
   files. "No concept yet: lose" names a generic verb (lost connection, lose data), so it went unmined. (all, admin-share
   / wake-refusing batch)
+- The `extract` accept lists missed the imperative (de `Entpacke`, fr `Extrayez`, hu `csomagold ki`), so a hint saying
+  "Unpack the file" drifted; added via `apply-terms`. Same 13 Write + chained `i18n:apply` pattern as above, plus an
+  es-419 values file in the `es` run dir. (de, fr, hu, all; Quick Look size-limit batch)
