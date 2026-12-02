@@ -85,6 +85,13 @@
     {
       "level": "warn",
       "error": {
+        "type": "write_not_confirmed",
+        "path": "mtp://test-device-1/Music/route.img"
+      }
+    },
+    {
+      "level": "warn",
+      "error": {
         "type": "delete_pending",
         "path": "/Users/test_user_11/Downloads/ubuntu-26.04-desktop-amd64.iso"
       }

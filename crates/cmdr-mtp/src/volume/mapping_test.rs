@@ -32,6 +32,18 @@ fn a_dropped_session_maps_to_device_disconnected() {
     assert!(matches!(mapped, VolumeError::DeviceDisconnected(_)), "got {mapped:?}");
 }
 
+/// A device that took every byte of an upload and never answered (ERR-K5BBD) is
+/// the unconfirmed write, ❌ never the retryable `ConnectionTimeout`: the copy
+/// engine would resend the whole file to a device that's stuck.
+#[test]
+fn an_upload_the_device_never_answered_maps_to_an_unconfirmed_write() {
+    let mapped = map_mtp_error(MtpConnectionError::WriteNotConfirmed {
+        device_id: "mtp-1".to_string(),
+    });
+    assert!(matches!(mapped, VolumeError::WriteNotConfirmed(_)), "got {mapped:?}");
+    assert_eq!(mapped.transport_fault(), None);
+}
+
 /// A name past what a PTP string holds can only fail again under the same name, so
 /// it's the destination's name refusal (ADB's `ENAMETOOLONG` lands on the same
 /// variant), ❌ never the retryable `IoError`.

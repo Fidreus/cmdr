@@ -1445,6 +1445,18 @@
   "@errors.write.connectionInterrupted.suggestion": {
     "sourceHash": "d8d3c79"
   },
+  "errors.write.writeNotConfirmed.title": "Пристрій не підтвердив збереження файлу",
+  "@errors.write.writeNotConfirmed.title": {
+    "sourceHash": "1f35f22"
+  },
+  "errors.write.writeNotConfirmed.message": "Пристрій отримав увесь цей файл, але навіть після довгого очікування не підтвердив, що зберіг його.",
+  "@errors.write.writeNotConfirmed.message": {
+    "sourceHash": "f07298d"
+  },
+  "errors.write.writeNotConfirmed.suggestion": "Перевірте, чи є файл на пристрої. Якщо його немає, перезапустіть пристрій і спробуйте ще раз.",
+  "@errors.write.writeNotConfirmed.suggestion": {
+    "sourceHash": "a75d311"
+  },
   "errors.write.serverConnectionLost.title": "Втрачено підʼєднання до сервера «{volumeName}»",
   "@errors.write.serverConnectionLost.title": {
     "sourceHash": "6e49126"
@@ -2360,6 +2372,10 @@
   "errors.volume.storageFull": "На цьому томі не залишилося вільного місця.",
   "@errors.volume.storageFull": {
     "sourceHash": "1fcdb67"
+  },
+  "errors.volume.writeNotConfirmed": "Пристрій отримав увесь файл, але не підтвердив, що зберіг його.",
+  "@errors.volume.writeNotConfirmed": {
+    "sourceHash": "98dad32"
   },
   "errors.volume.connectionTimeout": "Сервер або пристрій не відповів вчасно.",
   "@errors.volume.connectionTimeout": {

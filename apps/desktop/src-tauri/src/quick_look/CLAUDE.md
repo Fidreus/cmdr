@@ -32,15 +32,15 @@ Full details (decisions, NSOpenPanel coexistence, the testing gap, multi-selecti
   viewer's `materialize_cancellable` makes that call; don't re-derive it here.
 - **An archive entry, or a file on a phone or server, is copied out first**, under the size limit. A request shows
   only while its `PULLS` ticket is current, checked ON the main thread; ❌ drop that and a late pull overwrites the newer
-  preview. `DETAILS.md` § Copied-out files.
+  preview. A refused re-target shows the row's no-preview stand-in, ❌ never the previous file. `DETAILS.md` §
+  Copied-out files.
 - **All three commands hop to the AppKit main thread** via `app.run_on_main_thread()` + a one-shot `mpsc`, wrapped in
   `blocking_with_timeout` (2 s) so a wedged AppKit pump can't freeze the IPC pool. Keep new entry points on this
   pattern.
 - **The close keys (Escape, Space, ⇧Space) have two owners.** The main webview's capture listener catches them before
   Quick Look takes key focus; a local AppKit monitor catches them once addressed to our panel, before the panel's
   routing and the menu's ⇧Space accelerator (which would otherwise reopen the panel). Keep the monitor scoped to the
-  panel's window number and our delegate so other windows keep their keys. See `DETAILS.md` § Opening and the close
-  keys.
+  panel's window number and our delegate. `DETAILS.md` § Opening and the close keys.
 - **The close observer is the single source of truth for `is_open`; don't add a parallel flip.** `panel.orderOut(nil)`
   makes `QLPreviewPanel` post its close notification. A second flip in `close_on_main` would race the observer's and
   break a quick reopen.

@@ -1445,6 +1445,18 @@
   "@errors.write.connectionInterrupted.suggestion": {
     "sourceHash": "d8d3c79"
   },
+  "errors.write.writeNotConfirmed.title": "Az eszköz nem erősítette meg a fájl mentését",
+  "@errors.write.writeNotConfirmed.title": {
+    "sourceHash": "1f35f22"
+  },
+  "errors.write.writeNotConfirmed.message": "Az eszköz a teljes fájlt megkapta, de hosszú várakozás után sem erősítette meg, hogy el is mentette.",
+  "@errors.write.writeNotConfirmed.message": {
+    "sourceHash": "f07298d"
+  },
+  "errors.write.writeNotConfirmed.suggestion": "Nézd meg, hogy ott van-e a fájl az eszközön. Ha nincs, indítsd újra az eszközt, aztán próbáld újra.",
+  "@errors.write.writeNotConfirmed.suggestion": {
+    "sourceHash": "a75d311"
+  },
   "errors.write.serverConnectionLost.title": "Megszakadt a kapcsolat ezzel a szerverrel: {volumeName}",
   "@errors.write.serverConnectionLost.title": {
     "sourceHash": "6e49126"
@@ -2360,6 +2372,10 @@
   "errors.volume.storageFull": "Nincs több szabad hely ezen a köteten.",
   "@errors.volume.storageFull": {
     "sourceHash": "1fcdb67"
+  },
+  "errors.volume.writeNotConfirmed": "Az eszköz megkapta a teljes fájlt, de nem erősítette meg, hogy el is mentette.",
+  "@errors.volume.writeNotConfirmed": {
+    "sourceHash": "98dad32"
   },
   "errors.volume.connectionTimeout": "A szerver vagy az eszköz nem válaszolt időben.",
   "@errors.volume.connectionTimeout": {

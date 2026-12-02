@@ -56,9 +56,23 @@ the one sign of a held key: the typing intercept needs it to keep a held Backspa
 into "go to parent" (`apps/desktop/src/lib/file-explorer/pane/DETAILS.md` § type-to-jump).
 
 `quick_look_open` and `quick_look_set_path` answer a `QuickLookOutcome`: `shown`, `notPreviewable`, `tooLarge { size,
-limit }`, or `superseded`. Anything but `shown` (a file that couldn't be copied out, one over the limit) opens nothing and no close event follows, so
-the frontend drops its optimistic `isOpen` on anything but `shown`; a stale `true` would make the next Space close a
-panel that isn't there.
+limit }`, or `superseded`. A refused open (a file that couldn't be copied out, one over the limit) opens nothing and no close event
+follows, so the frontend drops its optimistic `isOpen` on it; a stale `true` would make the next Space close a panel
+that isn't there. `superseded` keeps it: the newer request answers for the panel (`quick-look-state.svelte.ts`,
+`settleQuickLookOutcome`).
+
+- **A refused re-target shows the row's no-preview state**, so the panel never keeps showing the previous file. The
+  URL is a stand-in that never exists, `$TMPDIR/.cmdr-quick-look-no-preview/<row name>`
+  (`preview_target::no_preview_stand_in`), and the panel shows the name with its type's generic icon, as Finder does for
+  a file it can't preview. The answer stays the refusal, so the too-big toast still says why. (Verified on macOS 27.2.1
+  with a Swift `QLPreviewPanel` harness, 2026-12-02: no crash, the panel stays open and key, the next real file
+  previews; the panel shrinks to the icon card and grows back. A nil `previewItemURL` spins forever instead, zero items
+  reads "No items selected", and QuickLook logs a private `getattrlist() … No such file` line for the missing stand-in.
+  Its share button stays, with nothing to share.)
+- **A slow first open follows the cursor.** Until something shows, the frontend's follow asks `quick_look_open` for the
+  row the cursor rests on (same debounce), whose ticket stops the first open's pull; that one answers `superseded`. A
+  re-target of a panel that isn't up yet shows nothing, which is why it's an open. Follow never re-asks for the row the
+  open is already pulling (that would restart the pull).
 
 ## Copied-out files
 

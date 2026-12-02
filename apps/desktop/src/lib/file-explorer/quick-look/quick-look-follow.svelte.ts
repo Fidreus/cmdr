@@ -11,9 +11,15 @@
  * timer from `onDestroy`.
  */
 
-import { quickLookSetPath } from '#lib/tauri-commands/index.js'
-import { closeFromPaneError, quickLookState } from '#lib/file-explorer/quick-look/quick-look-state.svelte.js'
-import { showQuickLookTooLarge } from '#lib/file-explorer/quick-look/quick-look-too-large.js'
+import { quickLookOpen, quickLookSetPath } from '#lib/tauri-commands/index.js'
+import {
+  closeFromPaneError,
+  isLatestQuickLookRequest,
+  isQuickLookOpening,
+  noteQuickLookRequest,
+  quickLookState,
+  settleQuickLookOutcome,
+} from '#lib/file-explorer/quick-look/quick-look-state.svelte.js'
 import { getAppLogger } from '#lib/logging/logger.js'
 import { rowHasFileOnThisMac } from '../pane/volume/volume-capabilities'
 import type { FilePaneAPI } from '../pane/types'
@@ -48,7 +54,6 @@ export function initQuickLookFollow(deps: QuickLookFollowDeps): QuickLookFollow 
   // each scheduled call captures its generation and bails on a stale fire.
   let quickLookFollowGeneration = 0
   let quickLookFollowTimer: ReturnType<typeof setTimeout> | null = null
-  let quickLookLastSentPath: string | undefined
 
   // Quick Look cursor-follow: while the panel is open, push the path under the
   // focused pane's cursor to the backend on every cursor move, pane switch, or
@@ -60,13 +65,12 @@ export function initQuickLookFollow(deps: QuickLookFollowDeps): QuickLookFollow 
   // shouldn't fire `reloadData` 60×/s, nor pull every file it passes.
   $effect(() => {
     if (!quickLookState.isOpen) {
-      // Panel closed → cancel any pending dispatch and forget the last-sent path
-      // so re-opening on the same entry doesn't get suppressed by the dedupe.
+      // Panel closed → cancel any pending dispatch. Every close path forgets the last
+      // request (`forgetQuickLookRequest`), so re-opening on the same entry isn't deduped.
       if (quickLookFollowTimer !== null) {
         clearTimeout(quickLookFollowTimer)
         quickLookFollowTimer = null
       }
-      quickLookLastSentPath = undefined
       return
     }
     const pane = deps.getFocusedPane()
@@ -92,21 +96,25 @@ export function initQuickLookFollow(deps: QuickLookFollowDeps): QuickLookFollow 
       if (generation !== quickLookFollowGeneration) return
       // Panel could have closed during the debounce window. Skip the IPC.
       if (!quickLookState.isOpen) return
-      // Skip if the path hasn't actually changed since the last dispatch:
-      // a focused-pane setCursorIndex during nav can fire the $effect with
-      // the same entry resolved (debounced re-fetch lands later). Cheap to
-      // dedupe; backend's `reloadData` is fine but the round-trip isn't free.
-      if (path === quickLookLastSentPath) return
-      quickLookLastSentPath = path
-      quickLookSetPath(path, volId)
+      // Skip if the path hasn't changed since the last ask (this one's, or the ⇧Space
+      // open's): a focused-pane setCursorIndex during nav can fire the $effect with the same
+      // entry resolved, and the panel opening fires it on the row the open is already
+      // pulling. Asking again would stop that pull and start it over.
+      if (isLatestQuickLookRequest(path)) return
+      noteQuickLookRequest(path)
+      // While the first open is still copying out, nothing is on screen to re-target, so the
+      // open follows the cursor: it opens on the row the cursor rests on. The new request's
+      // ticket stops the old pull, which answers `superseded`.
+      const ask = isQuickLookOpening() ? quickLookOpen : quickLookSetPath
+      ask(path, volId)
         .then((outcome) => {
-          // The panel keeps its last preview; the toast says why it didn't move. One toast,
-          // replaced in place, however many big entries the cursor passes.
-          if (outcome.kind === 'tooLarge' && quickLookState.isOpen)
-            showQuickLookTooLarge(outcome.size, outcome.limit, path)
+          // On a refusal the backend shows the row's no-preview state (or, while opening,
+          // opens nothing); the one toast says why, replaced in place however many big
+          // entries the cursor passes.
+          settleQuickLookOutcome(outcome, path)
         })
         .catch((e: unknown) => {
-          log.warn('quickLookSetPath failed: {error}', { error: e })
+          log.warn('Quick Look follow failed: {error}', { error: e })
         })
     }, debounceMs)
   })

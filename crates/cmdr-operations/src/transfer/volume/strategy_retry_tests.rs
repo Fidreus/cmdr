@@ -195,6 +195,29 @@ async fn a_refusal_is_reported_at_once_and_never_retried() {
     assert_eq!(flaky.write_calls(), 1, "a refusal must be reported on the first try");
 }
 
+/// A destination that took every byte and never confirmed it stored them (an MTP
+/// GPS unit that didn't answer `SendObject` within mtp-rs's size-scaled wait,
+/// ERR-K5BBD) is final. Resending meant the whole multi-GB file again, up to
+/// three times, with the bar sitting at 100%, to a device that was stuck.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_write_the_destination_never_confirmed_is_reported_at_once_and_never_resent() {
+    let engine = TestOperations::new();
+    let guard = engine.register_state("retry-unconfirmed", make_state(&engine));
+    let source = source_with_payload().await;
+    let flaky = FlakyDest::new(
+        usize::MAX,
+        VolumeError::WriteNotConfirmed("no answer after the data phase".into()),
+    );
+    let dest: Arc<dyn Volume> = Arc::clone(&flaky) as Arc<dyn Volume>;
+
+    let err = copy_one(&source, &dest, guard.state(), WriteStaging::Stage, "/a.txt")
+        .await
+        .expect_err("an unconfirmed write must surface");
+
+    assert!(matches!(err, VolumeError::WriteNotConfirmed(_)), "got {err:?}");
+    assert_eq!(flaky.write_calls(), 1, "the file must not be sent again");
+}
+
 /// Cancel wins. A cancelled operation schedules no further attempt, and the error
 /// it reports is the cancel — so the post-loop emits `write-cancelled` rather than
 /// logging the user's own click as a transport failure.

@@ -323,6 +323,15 @@ const cases: Case[] = [
     },
   },
   {
+    name: 'write_not_confirmed',
+    error: { type: 'write_not_confirmed', path: '/p' },
+    expected: {
+      title: 'The device didn’t confirm it saved the file',
+      message: 'The device received all of this file but didn’t confirm it saved it, even after a long wait.',
+      suggestion: 'Check whether the file is on the device. If it isn’t, restart the device and try again.',
+    },
+  },
+  {
     name: 'read_error (move)',
     error: { type: 'read_error', path: '/p', message: 'm' },
     op: 'move',

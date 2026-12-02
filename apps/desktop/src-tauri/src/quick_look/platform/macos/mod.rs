@@ -24,7 +24,7 @@ use crate::file_viewer::pull_watch::{PULL_STALL_LIMIT, PullWatch};
 use crate::file_viewer::{PendingOpen, ViewerError};
 use crate::ignore_poison::IgnorePoison;
 use crate::quick_look::{QuickLookController, QuickLookOutcome};
-use preview_target::{PULLS, PullTicket, resolve_preview_target};
+use preview_target::{PULLS, PullTicket, no_preview_stand_in, resolve_preview_target};
 
 pub(crate) use size_limit::{apply_saved_limit, set_size_limit_mb};
 
@@ -38,18 +38,38 @@ pub(crate) fn init_state() -> QuickLookState {
 
 /// Opens the panel on `path`, or answers why it didn't.
 pub(crate) async fn open(app: AppHandle, path: String, volume_id: String) -> Result<QuickLookOutcome, String> {
-    show(app, path, volume_id, |controller, app, shown| {
-        controller.open_on_main(app, shown)
-    })
+    show(
+        app,
+        path,
+        volume_id,
+        OnRefusal::OpenNothing,
+        |controller, app, shown| controller.open_on_main(app, shown),
+    )
     .await
 }
 
 /// Re-targets the open panel, or answers why it didn't.
 pub(crate) async fn set_path(app: AppHandle, path: String, volume_id: String) -> Result<QuickLookOutcome, String> {
-    show(app, path, volume_id, |controller, _app, shown| {
-        controller.set_path_on_main(shown)
-    })
+    show(
+        app,
+        path,
+        volume_id,
+        OnRefusal::ShowNoPreview,
+        |controller, _app, shown| controller.set_path_on_main(shown),
+    )
     .await
+}
+
+/// What a request does with the panel when its file previews nothing (over the size limit,
+/// not readable, a stalled pull). A newer request taking over is never a refusal.
+#[derive(Clone, Copy)]
+enum OnRefusal {
+    /// A first open: no panel at all, as before the press.
+    OpenNothing,
+    /// A re-target of the open panel: it shows the row's generic icon and name, the way
+    /// Finder shows a file it can't preview, so it never keeps showing the previous file
+    /// (`preview_target::no_preview_stand_in`).
+    ShowNoPreview,
 }
 
 /// Resolves what to show for `path`, then hops to the main thread to `apply` it, but only
@@ -58,14 +78,21 @@ async fn show(
     app: AppHandle,
     path: String,
     volume_id: String,
+    on_refusal: OnRefusal,
     apply: fn(&mut QuickLookController, &AppHandle, PathBuf) -> bool,
 ) -> Result<QuickLookOutcome, String> {
     use cmdr_fs::deadline::blocking_with_timeout;
     use std::sync::mpsc::channel;
 
-    let Resolved { shown, copy, ticket } = match resolve(path, volume_id, PULLS.begin()).await? {
-        Ok(resolved) => resolved,
-        Err(outcome) => return Ok(outcome),
+    let ticket = PULLS.begin();
+    // `refusal` is what to answer once a refused row's stand-in shows.
+    let (shown, copy, refusal) = match resolve(path.clone(), volume_id, ticket.clone()).await? {
+        Ok(Resolved { shown, copy }) => (shown, copy, None),
+        Err(QuickLookOutcome::Superseded) => return Ok(QuickLookOutcome::Superseded),
+        Err(outcome) => match on_refusal {
+            OnRefusal::OpenNothing => return Ok(outcome),
+            OnRefusal::ShowNoPreview => (no_preview_stand_in(&path), None, Some(outcome)),
+        },
     };
 
     let app_inner = app.clone();
@@ -79,11 +106,14 @@ async fn show(
                 let outcome = if PULLS.is_current(&ticket) {
                     let state = app_for_closure.state::<QuickLookState>();
                     let mut controller = state.lock_ignore_poison();
-                    if apply(&mut controller, &app_for_closure, shown) {
+                    let applied = apply(&mut controller, &app_for_closure, shown);
+                    if applied {
                         controller.hold_copy(copy);
-                        QuickLookOutcome::Shown
-                    } else {
-                        QuickLookOutcome::NotPreviewable
+                    }
+                    match refusal {
+                        Some(refusal) => refusal,
+                        None if applied => QuickLookOutcome::Shown,
+                        None => QuickLookOutcome::NotPreviewable,
                     }
                 } else {
                     QuickLookOutcome::Superseded
@@ -96,12 +126,10 @@ async fn show(
     .await
 }
 
-/// A request ready for the panel: the file to show, the copy to keep while it shows, and
-/// the ticket it shows under.
+/// A request ready for the panel: the file to show, and the copy to keep while it shows.
 struct Resolved {
     shown: PathBuf,
     copy: Option<PreviewTemp>,
-    ticket: PullTicket,
 }
 
 /// What the panel shows for `path`, or the refusal.
@@ -171,9 +199,7 @@ fn resolve_now(
         .to_native()
         .unwrap_or_else(|_| crate::app_text::as_std_path_text(path));
     let target = resolve_preview_target(&requested, volume_id, limit, open, &ticket);
-    target
-        .into_shown()
-        .map(|(shown, copy)| Resolved { shown, copy, ticket })
+    target.into_shown().map(|(shown, copy)| Resolved { shown, copy })
 }
 
 /// Cursor-follow re-issues `set_path` faster than a slow archive (a zip on a busy share) or

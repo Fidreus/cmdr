@@ -121,6 +121,28 @@ fn decide(
     }
 }
 
+/// The folder the no-preview stand-ins live in, which nothing ever creates.
+const NO_PREVIEW_DIR: &str = ".cmdr-quick-look-no-preview";
+
+/// What the open panel shows for a row it can't preview (over the size limit, unreadable, a
+/// stalled pull): a path with the row's name that never exists. `QLPreviewPanel` then shows
+/// the name and the generic icon for its type, as Finder does for a file it can't preview,
+/// instead of keeping the previous file on screen. (Verified on macOS 27.2.1 with a Swift
+/// `QLPreviewPanel` harness, 2026-12-02: no crash, the panel stays open and key, and the next
+/// real file previews. A nil `previewItemURL` spins forever instead, and zero items reads
+/// "No items selected".) The name comes from the wire path, so a phone's or an archive's row
+/// keeps its own.
+pub(crate) fn no_preview_stand_in(path: &str) -> PathBuf {
+    use cmdr_fs::app_path::{AppPathBuf, PathArithmetic};
+    // A row's name is a name, not a path: it only ever names the stand-in's last component.
+    let name = match AppPathBuf::from_wire(path) {
+        Ok(app_path) => app_path.file_name().map(str::to_owned),
+        Err(_) => None,
+    }
+    .unwrap_or_else(|| path.rsplit('/').next().unwrap_or(path).to_owned());
+    std::env::temp_dir().join(NO_PREVIEW_DIR).join(name)
+}
+
 /// Whether `volume_id`'s paths are OS-visible (local POSIX, OS-mounted shares, direct SMB
 /// while its share is mounted): false for MTP and other protocol-only volumes, and for a
 /// direct SMB share whose mount went away, none of which has an NSURL to preview.
@@ -147,7 +169,8 @@ pub(crate) struct PullTickets {
 }
 
 /// One request's claim on the panel: its place in line, and the flag the next request flips.
-#[derive(Debug)]
+/// A clone holds the same place, so a request can keep one while its resolve takes the other.
+#[derive(Debug, Clone)]
 pub(crate) struct PullTicket {
     generation: u64,
     cancel: Arc<AtomicBool>,

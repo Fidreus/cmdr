@@ -45,8 +45,10 @@ cmdr-fs = { path = "../cmdr-fs" }
 # floor for reads: `FileDownload::holds_session`, which the read session's
 # device-lock ownership is built on (`connection/file_ops.rs`). 0.39 is the floor
 # for uploads: the size-scaled wait for the device's answer after the last byte,
-# which asks the progress callback so a cancel still reaches it (ERR-K5BBD).
-mtp-rs = "0.39.0"
+# which asks the progress callback so a cancel still reaches it (ERR-K5BBD). 0.40
+# for `Error::NoAnswerAfterData`, the device that never answered it, which a copy
+# must not resend.
+mtp-rs = "0.40.0"
 # The Mac's time zone, with its DST rules, for reading a phone's zoneless dates
 # (`connection/dates.rs`). Already in the app's graph through `gix-date`, at the
 # same version and default features, so this adds no crate.

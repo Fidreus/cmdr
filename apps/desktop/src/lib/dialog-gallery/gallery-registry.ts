@@ -343,6 +343,7 @@ export const DIALOG_GALLERY_ENTRIES: DialogGalleryEntry[] = [
       { id: 'file_locked', label: 'File locked' },
       { id: 'trash_not_supported', label: 'Trash not supported' },
       { id: 'connection_interrupted', label: 'Connection interrupted' },
+      { id: 'write_not_confirmed', label: 'Device didn’t confirm the file' },
       { id: 'link_needs_consent', label: 'Link to a server nobody allowed' },
       { id: 'server_connection_lost', label: 'Lost the connection to a server' },
       { id: 'server_connection_lost-delete', label: 'Lost the connection to a server (delete)' },

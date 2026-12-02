@@ -323,6 +323,14 @@ pub enum WriteOperationError {
     ConnectionInterrupted {
         path: String,
     },
+    /// The destination took every byte of the file and never confirmed it stored
+    /// it, even after a wait that grows with the file (an MTP GPS unit,
+    /// ERR-K5BBD). Not retried: a resend meets the same stuck device. Whether the
+    /// file is there is unknown, so the copy asks the person to look. `path` is
+    /// the file being written.
+    WriteNotConfirmed {
+        path: String,
+    },
     /// The file sits behind a link to another server (a DFS link in an SMB share),
     /// and nobody has allowed signing in there, so nothing went to it. Opening the
     /// folder in a pane is where a person can.

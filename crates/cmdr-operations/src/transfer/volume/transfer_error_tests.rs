@@ -396,6 +396,22 @@ fn test_map_volume_error_source_changed() {
 }
 
 #[test]
+fn a_write_the_device_never_confirmed_stays_typed_to_the_dialog() {
+    // A device that took every byte and never answered (ERR-K5BBD). As
+    // `ConnectionInterrupted` the dialog would tell the person to try again, which
+    // sends the whole file to the same stuck device.
+    let err = map_volume_error(
+        "/mtp/garmin/Music/route.img",
+        PathRole::Destination,
+        VolumeError::WriteNotConfirmed("no answer after the data phase".into()),
+    );
+    assert!(
+        matches!(&err, WriteOperationError::WriteNotConfirmed { path } if path == "/mtp/garmin/Music/route.img"),
+        "got {err:?}"
+    );
+}
+
+#[test]
 fn test_map_volume_error_invalid_name() {
     // A name the destination can't store (an SMB server answering
     // STATUS_OBJECT_NAME_INVALID) MUST become the typed

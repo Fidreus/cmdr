@@ -45,6 +45,9 @@ pub(super) fn map_mtp_error(e: MtpConnectionError) -> VolumeError {
         // retryable variant rather than a dead-end `IoError`.
         MtpConnectionError::SessionReset { .. } => VolumeError::DeviceSessionReset(ErrorDetail::of(e)),
         MtpConnectionError::Timeout { .. } => VolumeError::ConnectionTimeout(ErrorDetail::of(e)),
+        // ❌ NOT `ConnectionTimeout`: the copy engine retries that, and a resend
+        // sends the whole file to a device that already sat on it (ERR-K5BBD).
+        MtpConnectionError::WriteNotConfirmed { .. } => VolumeError::WriteNotConfirmed(ErrorDetail::of(e)),
         MtpConnectionError::StorageFull { .. } => VolumeError::StorageFull {
             message: ErrorDetail::of(e),
         },

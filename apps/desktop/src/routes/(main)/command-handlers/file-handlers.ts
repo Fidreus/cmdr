@@ -17,13 +17,17 @@ import {
   googleDriveLinks,
   openExternalUrl,
 } from '#lib/tauri-commands/index.js'
-import { quickLookState } from '#lib/file-explorer/quick-look/quick-look-state.svelte.js'
+import {
+  beginQuickLookOpen,
+  forgetQuickLookRequest,
+  quickLookState,
+  settleQuickLookOutcome,
+} from '#lib/file-explorer/quick-look/quick-look-state.svelte.js'
 import { showInFileManagerOrExplain } from '#lib/file-explorer/file-manager-reveal.js'
 import { addToast } from '#lib/ui/toast/index.js'
 import CopiedPathToastContent from '#lib/file-explorer/CopiedPathToastContent.svelte'
 import { getFocusedPanePath, getFocusedPaneVolumeId } from '#lib/file-explorer/pane/focused-pane-reads.js'
 import { capabilitiesFor, capabilitiesForPane } from '#lib/file-explorer/pane/volume/volume-capabilities.js'
-import { showQuickLookTooLarge } from '#lib/file-explorer/quick-look/quick-look-too-large.js'
 import type { QuickLookOutcome } from '#lib/ipc/bindings.js'
 import { openInEditorOrExplain } from '#lib/file-explorer/pane/opening/editor-open.js'
 import { openGetInfoOrExplain } from '#lib/file-explorer/pane/opening/get-info-open.js'
@@ -386,6 +390,7 @@ export const fileHandlers = {
     // here (`dispatch-dedup.ts`).
     if (quickLookState.isOpen) {
       quickLookState.isOpen = false
+      forgetQuickLookRequest()
       await quickLookClose()
       detached(trackEvent('quick_look_used', { outcome: 'closed' }))
       return
@@ -409,16 +414,13 @@ export const fileHandlers = {
       return
     }
     const volumeId = getFocusedPaneVolumeId()
-    // Optimistically flip `isOpen` before the IPC: AppKit returns from
-    // `makeKeyAndOrderFront:` synchronously and the panel is up by the time
-    // the IPC resolves, but the optimistic flip means a second Shift+Space
-    // press immediately after the first reads the right state.
-    quickLookState.isOpen = true
+    // Optimistically open before the IPC, so a second ⇧Space right after reads the right
+    // state, and a cursor move during a slow copy-out carries the open to the new row
+    // (`quick-look-follow.svelte.ts`), which answers this one `superseded`.
+    beginQuickLookOpen(entryUnderCursor.path)
     const outcome = await quickLookOpen(entryUnderCursor.path, volumeId)
-    // Anything but `shown` opened nothing (a file that couldn't be copied out, one over the
-    // limit), and no close event follows, so drop the optimistic flip.
-    if (outcome.kind !== 'shown') quickLookState.isOpen = false
-    if (outcome.kind === 'tooLarge') showQuickLookTooLarge(outcome.size, outcome.limit, entryUnderCursor.path)
+    // A refusal opened nothing and no close event follows, so this drops the optimistic flip.
+    settleQuickLookOutcome(outcome, entryUnderCursor.path)
     // Every outcome is counted, so a low `opened` number can be told apart from people
     // reaching for it where it can't work (`analytics/DETAILS.md` § Reading a zero).
     detached(trackEvent('quick_look_used', { outcome: quickLookOutcomeForAnalytics(outcome) }))

@@ -1445,6 +1445,18 @@
   "@errors.write.connectionInterrupted.suggestion": {
     "sourceHash": "d8d3c79"
   },
+  "errors.write.writeNotConfirmed.title": "Zařízení nepotvrdilo uložení souboru",
+  "@errors.write.writeNotConfirmed.title": {
+    "sourceHash": "1f35f22"
+  },
+  "errors.write.writeNotConfirmed.message": "Zařízení přijalo celý tento soubor, ale ani po dlouhém čekání nepotvrdilo, že ho uložilo.",
+  "@errors.write.writeNotConfirmed.message": {
+    "sourceHash": "f07298d"
+  },
+  "errors.write.writeNotConfirmed.suggestion": "Zkontrolujte, jestli je soubor v zařízení. Pokud tam není, restartujte zařízení a zkuste to znovu.",
+  "@errors.write.writeNotConfirmed.suggestion": {
+    "sourceHash": "a75d311"
+  },
   "errors.write.serverConnectionLost.title": "Připojení k serveru {volumeName} se přerušilo",
   "@errors.write.serverConnectionLost.title": {
     "sourceHash": "6e49126"
@@ -2360,6 +2372,10 @@
   "errors.volume.storageFull": "Na tomto svazku už není žádné volné místo.",
   "@errors.volume.storageFull": {
     "sourceHash": "1fcdb67"
+  },
+  "errors.volume.writeNotConfirmed": "Zařízení přijalo celý soubor, ale nepotvrdilo, že ho uložilo.",
+  "@errors.volume.writeNotConfirmed": {
+    "sourceHash": "98dad32"
   },
   "errors.volume.connectionTimeout": "Odpověď ze serveru nebo zařízení nepřišla včas.",
   "@errors.volume.connectionTimeout": {

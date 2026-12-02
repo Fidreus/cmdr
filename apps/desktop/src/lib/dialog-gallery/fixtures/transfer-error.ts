@@ -284,6 +284,11 @@ const perVariant: Record<WriteOperationError['type'], TransferErrorFixture> = {
     operationType: 'copy',
     error: { type: 'connection_interrupted', path: 'smb://testnas.local/media/photos/2026' },
   },
+  // A GPS unit took the whole map file and never confirmed it stored it (ERR-K5BBD).
+  write_not_confirmed: {
+    operationType: 'copy',
+    error: { type: 'write_not_confirmed', path: 'mtp://test-device-1/Garmin/Maps/region-2026.img' },
+  },
   link_needs_consent: {
     operationType: 'copy',
     error: {
