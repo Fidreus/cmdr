@@ -1,4 +1,4 @@
-//! Persisting the wake inbox (`agent_inbox`, migration v6).
+//! Persisting the wake inbox (`agent_inbox`, migration v6) and the refusal streak beside it (a `meta` row).
 //!
 //! The pure inbox in `agent/wake/` is the only thing that decides anything; this table is
 //! where its rows live between wakes. The wake loop pages them in on demand (one row per
@@ -101,6 +101,33 @@ pub fn replace_inbox(conn: &Connection, rows: &[StoredInboxRow]) -> Result<(), A
 /// Empty the inbox, which is what a wake does once it has drained the rows.
 pub fn clear_inbox(conn: &Connection) -> Result<(), AgentStoreError> {
     conn.execute("DELETE FROM agent_inbox", [])?;
+    Ok(())
+}
+
+/// The `meta` key holding how many wakes in a row the provider refused (as text). Absent ⇒ 0.
+const REFUSAL_STREAK_KEY: &str = "wake_refused_streak";
+
+/// How many wakes in a row the provider refused, as the last run left it. Absent or unreadable
+/// reads as none, so a garbled row can only ever hide the notice, never raise it.
+pub fn load_wake_refusal_streak(conn: &Connection) -> Result<u32, AgentStoreError> {
+    let mut stmt = conn.prepare_cached("SELECT value FROM meta WHERE key = ?1")?;
+    let mut rows = stmt.query(params![REFUSAL_STREAK_KEY])?;
+    match rows.next()? {
+        Some(row) => Ok(row.get::<_, String>(0)?.parse().unwrap_or(0)),
+        None => Ok(0),
+    }
+}
+
+/// Store the refusal streak; zero removes the row, so an ended streak leaves nothing behind.
+pub fn save_wake_refusal_streak(conn: &Connection, streak: u32) -> Result<(), AgentStoreError> {
+    if streak == 0 {
+        conn.execute("DELETE FROM meta WHERE key = ?1", params![REFUSAL_STREAK_KEY])?;
+    } else {
+        conn.execute(
+            "INSERT OR REPLACE INTO meta (key, value) VALUES (?1, ?2)",
+            params![REFUSAL_STREAK_KEY, streak.to_string()],
+        )?;
+    }
     Ok(())
 }
 

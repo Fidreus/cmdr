@@ -98,11 +98,12 @@ pub(super) struct Pacing {
 
 /// How many settled refusals in a row it takes before the status corner tells the person.
 ///
-/// Three: one refusal can be a quota that refills by itself and two can be a bad hour, but a
-/// third in a row (six, then 12 hours apart, so about a day and a half of nothing from the agent)
-/// is a key or a model only the person can fix. Below it the backoff stays silent, as the rest
-/// of the loop does. ❌ Never counts a transient failure or a busy reply: those pass on their own.
-pub(super) const REFUSALS_BEFORE_NOTICE: u32 = 3;
+/// Two: one refusal can be a quota that refills by itself, but a second in a row (six hours
+/// after the first) is most likely a key or a model only the person can fix, and the next try
+/// is 12 hours further out. Below it the backoff stays silent, as the rest of the loop does.
+/// The streak is stored (`persist::save_refusals`), so a restart doesn't start the count over.
+/// ❌ Never counts a transient failure or a busy reply: those pass on their own.
+pub(super) const REFUSALS_BEFORE_NOTICE: u32 = 2;
 
 impl Pacing {
     /// Whether the refusal streak is long enough that the corner should say so
@@ -158,6 +159,11 @@ pub(super) fn pacing_after(control: &WakeControl, pacing: Pacing, now: u64) -> P
         | WakeControl::SettingsChanged
         | WakeControl::ReadinessChanged
         | WakeControl::ProviderChanged => Pacing::default(),
+        // The settings the app quit with, configured again: the refusals they earned still stand.
+        WakeControl::ProviderConfigured => Pacing {
+            refused_streak: pacing.refused_streak,
+            ..Pacing::default()
+        },
         // A cancel, a force, or a rejection is the user, not the provider. A follow-up that
         // wasn't busy or refused says nothing about the next wake's provider (it may have ended
         // on anything).
@@ -167,6 +173,24 @@ pub(super) fn pacing_after(control: &WakeControl, pacing: Pacing, now: u64) -> P
         | WakeControl::WakeUnreported => pacing,
     };
     Pacing { not_before, ..streaks }
+}
+
+/// [`pacing_after`] while the app is still launching: until the launch's first AI configuration
+/// lands ([`WakeControl::ProviderConfigured`]), a readiness move is the app coming up (its first
+/// reading, then the provider becoming known), not the person changing anything, so it keeps the
+/// refusal streak the store read back. Every other message counts as it always does.
+///
+/// ⚠️ Without this, every launch would clear a stored streak, and someone who quits Cmdr daily
+/// would never see the notice the streak raises.
+pub(super) fn pacing_while_launching(control: &WakeControl, pacing: Pacing, now: u64) -> Pacing {
+    let paced = pacing_after(control, pacing, now);
+    match control {
+        WakeControl::ReadinessChanged => Pacing {
+            refused_streak: pacing.refused_streak,
+            ..paced
+        },
+        _ => paced,
+    }
 }
 
 /// `base` after `streak` of its kind in a row before this one, doubled each time, never past `max`.
@@ -205,6 +229,7 @@ fn wait_after(control: &WakeControl, pacing: Pacing) -> ControlWait {
         WakeControl::SettingsChanged
         | WakeControl::ReadinessChanged
         | WakeControl::ProviderChanged
+        | WakeControl::ProviderConfigured
         | WakeControl::ForceWake(_)
         | WakeControl::SweepRejected { .. } => ControlWait::Clear,
     }
@@ -655,7 +680,7 @@ mod tests {
     }
 
     /// ⚠️ **The corner speaks up only once refusals are a pattern** (`REFUSALS_BEFORE_NOTICE`).
-    /// One refused wake can be a quota that refills by itself; three in a row is a key or a
+    /// One refused wake can be a quota that refills by itself; two in a row is a key or a
     /// model the person has to fix. Transient failures and busy replies never count toward it,
     /// and an answer or any change to the provider takes it down again.
     #[test]
@@ -697,5 +722,51 @@ mod tests {
             flaky = pacing_after(&WakeControl::WakeFinished(WakeCompletion::ProviderBusy), flaky, now);
         }
         assert!(!flaky.tells_the_person(), "transient and busy failures never raise it");
+    }
+
+    /// The second refusal in a row raises the notice, about six hours after the first: one can
+    /// be a quota that refills, two is a key or a model.
+    #[test]
+    fn the_second_refusal_in_a_row_tells_the_person() {
+        let now = 1_780_000_000;
+        let refused = WakeControl::WakeFinished(WakeCompletion::ProviderRefused);
+        let once = pacing_after(&refused, Pacing::default(), now);
+        assert!(!once.tells_the_person(), "one refusal stays quiet");
+        assert_eq!(
+            once.not_before,
+            now + REFUSAL_SECS,
+            "and the second comes six hours later"
+        );
+        assert!(pacing_after(&refused, once, once.not_before).tells_the_person());
+    }
+
+    /// ⚠️ **A launch is not the person changing anything.** The app's first readiness reading and
+    /// its first AI configuration both arrive as control messages at every launch, and letting
+    /// them reset the stored refusal streak would hide the notice from anyone who quits Cmdr
+    /// daily. Everything else still resets it, launch or not.
+    #[test]
+    fn a_launch_keeps_the_stored_refusal_streak_and_a_real_change_still_clears_it() {
+        let now = 1_780_000_000;
+        let restored = Pacing {
+            refused_streak: REFUSALS_BEFORE_NOTICE,
+            ..Pacing::default()
+        };
+        for control in [WakeControl::ReadinessChanged, WakeControl::ProviderConfigured] {
+            let after = pacing_while_launching(&control, restored, now);
+            assert!(after.tells_the_person(), "{control:?} at launch keeps the notice");
+            assert_eq!(after.not_before, 0, "{control:?} still lifts the wait");
+        }
+        for control in [
+            WakeControl::WakeFinished(WakeCompletion::Wake),
+            WakeControl::SettingsChanged,
+            WakeControl::ProviderChanged,
+        ] {
+            assert!(
+                !pacing_while_launching(&control, restored, now).tells_the_person(),
+                "{control:?} clears the notice even at launch"
+            );
+        }
+        // Once the launch has settled, readiness moving is a change like any other.
+        assert!(!pacing_after(&WakeControl::ReadinessChanged, restored, now).tells_the_person());
     }
 }

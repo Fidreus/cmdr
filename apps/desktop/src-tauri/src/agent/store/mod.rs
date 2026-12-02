@@ -38,7 +38,10 @@ pub use consent::{ConsentRecord, ConsentRecordView, clear_cloud_ai_consent, get_
 #[cfg(test)]
 pub use events::append_raw_event_row;
 pub use events::{ConversationEvent, TurnLimit, TurnLimitKind, TurnStats, append_event};
-pub use inbox::{StoredInboxRow, clear_inbox, load_inbox, load_inbox_row, replace_inbox, upsert_inbox_row};
+pub use inbox::{
+    StoredInboxRow, clear_inbox, load_inbox, load_inbox_row, load_wake_refusal_streak, replace_inbox,
+    save_wake_refusal_streak, upsert_inbox_row,
+};
 pub use migrations::{MIGRATIONS, Migration, run_migrations};
 pub use query::{
     ConversationCost, ConversationDetail, ConversationRow, CostDay, CostRecord, CostSummary, StoredContent,

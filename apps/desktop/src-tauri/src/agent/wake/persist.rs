@@ -10,9 +10,11 @@
 
 use rusqlite::Connection;
 
+use super::schedule::Pacing;
 use super::{ChangeCounters, EventBundle, FolderImportance, Inbox, InboxRow, Interest, WakeReadiness};
 use crate::agent::store::{
-    AgentStoreError, StoredInboxRow, clear_inbox, load_inbox, load_inbox_row, replace_inbox, upsert_inbox_row,
+    AgentStoreError, StoredInboxRow, clear_inbox, load_inbox, load_inbox_row, load_wake_refusal_streak, replace_inbox,
+    save_wake_refusal_streak, upsert_inbox_row,
 };
 
 /// Read the whole inbox back, for a launch to reconcile.
@@ -70,6 +72,21 @@ pub fn clear(conn: &Connection) -> Result<(), AgentStoreError> {
 /// Times are unsigned seconds here and signed in SQLite, so each crossing saturates rather
 /// than wrapping: a clock that produced something absurd must not turn a waiting row into one
 /// that is overdue by an epoch.
+/// The pacing a launch starts from: the refusal streak the last run stored, everything else from
+/// zero. Only the streak is kept, because only it outlives a restart on purpose: it raises the
+/// corner's notice, which someone who quits Cmdr daily would otherwise never see.
+pub(super) fn load_refusals(conn: &Connection) -> Result<Pacing, AgentStoreError> {
+    Ok(Pacing {
+        refused_streak: load_wake_refusal_streak(conn)?,
+        ..Pacing::default()
+    })
+}
+
+/// Store the refusal streak `pacing` carries, for the next launch to read back.
+pub(super) fn save_refusals(conn: &Connection, pacing: &Pacing) -> Result<(), AgentStoreError> {
+    save_wake_refusal_streak(conn, pacing.refused_streak)
+}
+
 fn to_stored(row: &InboxRow) -> StoredInboxRow {
     StoredInboxRow {
         folder: row.bundle.folder.clone(),
@@ -312,5 +329,66 @@ mod tests {
         clear(&conn).expect("clear");
 
         assert!(load(&conn).expect("read").is_empty());
+    }
+
+    /// ⚠️ **The refusal streak, and so the corner's notice, outlives a restart.** A run that ends
+    /// on two refusals launches with the notice up, the launch's own readiness reading and AI
+    /// configuration keep it there, and an answered wake or an AI settings change clears it on
+    /// disk as well.
+    #[test]
+    fn the_refusal_streak_survives_a_restart_until_an_answer_or_a_settings_change() {
+        use crate::agent::wake::channel::{WakeCompletion, WakeControl};
+        use crate::agent::wake::schedule::{pacing_after, pacing_while_launching};
+
+        let dir = crate::test_support::TestDir::new("wake-refusal-streak");
+        let db = dir.join("main.db");
+        let now = 1_780_000_000;
+        let refused = WakeControl::WakeFinished(WakeCompletion::ProviderRefused);
+
+        // One run: two refusals in a row, each stored as the writer stores it.
+        {
+            let conn = crate::agent::store::open_write_connection(&db).expect("open");
+            let mut pacing = load_refusals(&conn).expect("read");
+            assert!(!pacing.tells_the_person(), "a fresh store holds no streak");
+            for _ in 0..2 {
+                pacing = pacing_after(&refused, pacing, now);
+                save_refusals(&conn, &pacing).expect("write");
+            }
+            assert!(pacing.tells_the_person());
+        }
+
+        for (reset, label) in [
+            (WakeControl::WakeFinished(WakeCompletion::Wake), "an answered wake"),
+            (WakeControl::ProviderChanged, "an AI settings change"),
+        ] {
+            // The restart: a new connection, and the messages every launch sends.
+            let conn = crate::agent::store::open_write_connection(&db).expect("reopen");
+            let mut pacing = load_refusals(&conn).expect("read back");
+            for launch in [
+                WakeControl::ReadinessChanged,
+                WakeControl::ReadinessChanged,
+                WakeControl::ProviderConfigured,
+            ] {
+                pacing = pacing_while_launching(&launch, pacing, now);
+            }
+            assert!(pacing.tells_the_person(), "the notice is up after the restart");
+
+            let cleared = pacing_after(&reset, pacing, now);
+            assert!(!cleared.tells_the_person(), "the notice clears on {label}");
+            save_refusals(&conn, &cleared).expect("write");
+            drop(conn);
+            let conn = crate::agent::store::open_write_connection(&db).expect("reopen again");
+            assert_eq!(
+                load_refusals(&conn).expect("read").refused_streak,
+                0,
+                "and {label} ends it on disk too"
+            );
+            // Back to two refusals for the next reset.
+            let mut again = Pacing::default();
+            for _ in 0..2 {
+                again = pacing_after(&refused, again, now);
+            }
+            save_refusals(&conn, &again).expect("write");
+        }
     }
 }

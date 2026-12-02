@@ -554,14 +554,24 @@ for a served one, is `Ready` both times, so `ProviderChanged` is what carries th
 it on every AI settings push (provider, key, base URL, model), and `agent::follow_settings_move` on
 `askCmdr.interactiveModel` (`FreshKeyMove::AgentModel`).
 
-**A run of refusals tells the person, once, in the status corner.** At `REFUSALS_BEFORE_NOTICE` (three) settled
+**A run of refusals tells the person, once, in the status corner.** At `REFUSALS_BEFORE_NOTICE` (two) settled
 refusals in a row, `Pacing::tells_the_person` turns true and `WakeLoop::handle_control` hands it to
 `indicator::note_provider_refusing`, which sets `providerRefusing` on `agent-wake-status` (emitting only on a move).
-Three because one refusal can be a quota that refills by itself, and the third comes six plus 12 hours after the first:
-a day and a half of nothing from the agent is a key or a model only the person can fix. It moves exactly with
+Two because one refusal can be a quota that refills by itself, and the second comes six hours after the first: by then
+it's most likely a key or a model only the person can fix (decided 2026-12-02). It moves exactly with
 `refused_streak`, so the first answer or any settings, readiness, or provider change takes it down, and a transient or
-busy failure neither raises nor clears it. ⚠️ The streak lives in memory, so a restart drops the notice along with the
-backoff, and the next three refusals raise it again. What the corner renders: `apps/desktop/src/lib/ask-cmdr/DETAILS.md`
+busy failure neither raises nor clears it.
+
+**The refusal streak survives a restart** (decided 2026-12-02), so someone who quits Cmdr daily still sees the notice.
+It's a `meta` row in `main.db` (`wake_refused_streak`, `store::save_wake_refusal_streak`), written by `handle_control`
+whenever the streak moves (zero deletes the row) and read back by the writer thread at launch, which raises the notice
+right away. Only the streak persists: the wait stamp and the busy and transient streaks start from zero. ⚠️ **A launch
+is not a settings change**, yet it sends two kinds of control message that would otherwise clear the streak: the first
+readiness readings (the cache starts at `AskCmdrOff`, and the provider gate reads `Off` until the frontend's first
+`configure_ai`) and that first `configure_ai` itself. So `configure_ai`'s first call of the run sends
+`WakeControl::ProviderConfigured` (lifts the wait, keeps the refusal streak), and until it arrives the writer paces with
+`schedule::pacing_while_launching`, where `ReadinessChanged` keeps the streak too. Every later push is
+`ProviderChanged` and clears it, as do `SettingsChanged` and an answered wake, launch or not. What the corner renders: `apps/desktop/src/lib/ask-cmdr/DETAILS.md`
 § What renders, and what does not. Each refusal is also logged at warn and counted in `ask_cmdr_turn` (`failure`) and
 `agent_wake` (`failed`).
 
