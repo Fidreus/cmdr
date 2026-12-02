@@ -17,7 +17,7 @@ mod unsupported;
 
 const _: fn() -> QuickLookState = init_state;
 const _: fn(u64) = set_size_limit_mb;
-const _: fn(&crate::settings::loader::Settings) = apply_saved_settings;
+const _: fn(Option<u64>) = apply_saved_limit;
 // An `async fn` doesn't coerce to a fn pointer, so these pins name each one's arguments and the
 // output its future resolves to.
 const _: fn(AppHandle) = |app| {
@@ -49,5 +49,6 @@ pub(crate) use imp::close;
 /// (`advanced.quickLookSizeLimitMb`). A no-op where there's no panel.
 pub(crate) use imp::set_size_limit_mb;
 
-/// Seeds the size limit from `settings.json` at startup.
-pub(crate) use imp::apply_saved_settings;
+/// Seeds the size limit from `settings.json` at startup (`advanced.quickLookSizeLimitMb`, `None` when
+/// unset). Read on every OS, so the setting's field is never dead where there's no panel.
+pub(crate) use imp::apply_saved_limit;

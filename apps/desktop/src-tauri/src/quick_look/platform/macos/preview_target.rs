@@ -50,8 +50,7 @@ impl PreviewTarget {
 /// What the panel previews for `path` on `volume_id`, copying a routed entry of at most
 /// `limit` bytes out first. Blocking (a copy streams the entry): run it off the IPC thread.
 pub(crate) fn resolve_preview_target(path: &Path, volume_id: &str, limit: u64, ticket: &PullTicket) -> PreviewTarget {
-    let extracted =
-        crate::file_viewer::materialize::extract_routed_for_quick_look(path, volume_id, limit, &ticket.cancel);
+    let extracted = crate::file_viewer::materialize::extract_routed_cancellable(path, volume_id, limit, &ticket.cancel);
     decide(path, volume_id, extracted, || paths_are_os_visible(volume_id))
 }
 
@@ -64,13 +63,8 @@ fn resolve_preview_target_in(
     limit: u64,
     ticket: &PullTicket,
 ) -> PreviewTarget {
-    let extracted = crate::file_viewer::materialize::extract_routed_for_quick_look_with(
-        path,
-        volume_id,
-        dir,
-        limit,
-        &ticket.cancel,
-    );
+    let extracted =
+        crate::file_viewer::materialize::extract_routed_cancellable_in(path, volume_id, dir, limit, &ticket.cancel);
     decide(path, volume_id, extracted, || paths_are_os_visible(volume_id))
 }
 

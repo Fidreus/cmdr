@@ -23,7 +23,7 @@ use crate::ignore_poison::IgnorePoison;
 use crate::quick_look::{QuickLookController, QuickLookOutcome};
 use preview_target::{PULLS, PullTicket, resolve_preview_target};
 
-pub(crate) use size_limit::{apply_saved_settings, set_size_limit_mb};
+pub(crate) use size_limit::{apply_saved_limit, set_size_limit_mb};
 
 /// The controller, behind the mutex `tauri::State` holds.
 pub(crate) type QuickLookState = Mutex<QuickLookController>;

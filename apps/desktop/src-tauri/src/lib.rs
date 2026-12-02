@@ -666,7 +666,7 @@ pub fn run() {
             space_poller::init(app.handle());
             space_poller::apply_saved_settings(&saved_settings);
             space_poller::start();
-            quick_look::platform::apply_saved_settings(&saved_settings);
+            quick_look::platform::apply_saved_limit(saved_settings.quick_look_size_limit_mb);
 
             // Start the anonymous beta-analytics heartbeat (launch beat + hourly). Consent-gated
             // and suppressed in dev/CI; see `analytics/CLAUDE.md`.

@@ -34,4 +34,4 @@ pub(crate) async fn close(_app: AppHandle) -> Result<(), String> {
 pub(crate) fn set_size_limit_mb(_mb: u64) {}
 
 /// Nothing is copied out to preview.
-pub(crate) fn apply_saved_settings(_settings: &crate::settings::loader::Settings) {}
+pub(crate) fn apply_saved_limit(_saved_mb: Option<u64>) {}

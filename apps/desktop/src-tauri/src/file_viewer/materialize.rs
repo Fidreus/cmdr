@@ -21,10 +21,10 @@
 //! archive family has its own frontend copy and nothing else does.
 //!
 //! [`materialize_for_viewer`] is the viewer's entry and [`materialize_for_inspect`]
-//! is the agent's; both cover both kinds. [`extract_if_routed_for_inspect`] gives the
-//! inspector's route-first pipeline the same cancellable pull, and
-//! [`extract_routed_for_quick_look`] gives Quick Look a routed entry under its own size
-//! limit (`apps/desktop/src-tauri/src/quick_look/platform/macos/preview_target.rs`).
+//! is the agent's; both cover both kinds. [`extract_routed_cancellable`] is the cancellable
+//! routed pull: the inspector's route-first pipeline takes it at the preview cap
+//! ([`extract_if_routed_for_inspect`]), and Quick Look under its own size limit
+//! (`apps/desktop/src-tauri/src/quick_look/platform/macos/preview_target.rs`).
 //!
 //! Discipline this module owns:
 //!
@@ -368,34 +368,26 @@ pub(crate) fn extract_if_routed_for_inspect(
     volume_id: &str,
     cancel: &AtomicBool,
 ) -> Result<Option<MaterializedFile>, ViewerError> {
-    extract_routed(
-        requested,
-        volume_id,
-        TempSpot::viewer(&materialize_dir()),
-        PREVIEW_CAP_BYTES,
-        &PendingOpen::new(),
-        Some(cancel),
-    )
+    extract_routed_cancellable(requested, volume_id, PREVIEW_CAP_BYTES, cancel)
 }
 
-/// What Quick Look previews for `requested` when a route serves it (a file inside an
-/// archive, a blob in a repo's `.git` trees): the viewer's own bounded temp, with Quick
-/// Look's size limit as `cap`, and `cancel` flipped by the next cursor move so a stale
-/// pull stops at its next chunk. `Ok(None)` for a path with a file of its own. The
-/// caller wraps the result in [`preview_temp`] so the copy goes when it's let go.
-#[cfg_attr(not(target_os = "macos"), allow(dead_code, reason = "only macOS has Quick Look"))]
-pub(crate) fn extract_routed_for_quick_look(
+/// A routed pull (a file inside an archive, a blob in a repo's `.git` trees) into the
+/// viewer's own bounded temp, at most `cap` bytes, stopped at its next chunk when `cancel`
+/// flips: `inspect_file`'s look inside, and Quick Look's copy-out
+/// (`quick_look/platform/macos/preview_target.rs`, with its size limit as `cap` and the
+/// next cursor move as `cancel`). `Ok(None)` for a path with a file of its own. Quick Look
+/// wraps the result in [`preview_temp`] so the copy goes when it's let go.
+pub(crate) fn extract_routed_cancellable(
     requested: &Path,
     volume_id: &str,
     cap: u64,
     cancel: &AtomicBool,
 ) -> Result<Option<MaterializedFile>, ViewerError> {
-    extract_routed_for_quick_look_with(requested, volume_id, &materialize_dir(), cap, cancel)
+    extract_routed_cancellable_in(requested, volume_id, &materialize_dir(), cap, cancel)
 }
 
-/// [`extract_routed_for_quick_look`] with an explicit dir, for tests.
-#[cfg_attr(not(target_os = "macos"), allow(dead_code, reason = "only macOS has Quick Look"))]
-pub(crate) fn extract_routed_for_quick_look_with(
+/// [`extract_routed_cancellable`] into `dir`, for tests.
+pub(crate) fn extract_routed_cancellable_in(
     requested: &Path,
     volume_id: &str,
     dir: &Path,

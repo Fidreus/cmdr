@@ -59,7 +59,7 @@ panel that isn't there.
 ## Archive entries
 
 A file inside a zip opened as a folder (or a blob in a repo's `.git` trees) has no file of its own, so
-`apps/desktop/src-tauri/src/quick_look/platform/macos/preview_target.rs` copies it out through the viewer's `extract_routed_for_quick_look` (`file_viewer/materialize.rs`)
+`apps/desktop/src-tauri/src/quick_look/platform/macos/preview_target.rs` copies it out through the viewer's `extract_routed_cancellable` (`file_viewer/materialize.rs`)
 and hands the panel the copy. Decisions:
 
 - **The viewer's temp family, reaper, and cleanup**: the copy is a `PreviewTemp` in `.cmdr-viewer-*`, held by the
