@@ -650,9 +650,9 @@
   "@settings.behavior.archiveCompressionLevel.keywords": {
     "sourceHash": "4597a15"
   },
-  "settings.archives.compressionLevel.description": "Mức độ nén khi Cmdr tạo một tệp zip. Mức cao hơn tạo ra tệp nhỏ hơn nhưng nén lâu hơn. Áp dụng cho lệnh Nén và khi sao chép hoặc di chuyển tệp vào một tệp zip.",
+  "settings.archives.compressionLevel.description": "Mức độ nén khi Cmdr tạo một tệp lưu trữ zip hoặc 7z. Mức cao hơn tạo ra tệp nhỏ hơn nhưng nén lâu hơn. Áp dụng cho lệnh Nén và khi sao chép hoặc di chuyển tệp vào một tệp zip.",
   "@settings.archives.compressionLevel.description": {
-    "sourceHash": "0ebedaf"
+    "sourceHash": "fc5fe8b"
   },
   "settings.archives.compressionLevel.faster": "Nhanh hơn",
   "@settings.archives.compressionLevel.faster": {
@@ -662,15 +662,15 @@
   "@settings.archives.compressionLevel.smaller": {
     "sourceHash": "0041719"
   },
-  "settings.archives.compressFormat.label": "Archive format",
+  "settings.archives.compressFormat.label": "Định dạng nén",
   "@settings.archives.compressFormat.label": {
     "sourceHash": "711c856"
   },
-  "settings.archives.compressFormat.description": "What Compress makes. A zip opens almost anywhere; a 7z is usually smaller. Choosing a format in the Compress dialog changes this too.",
+  "settings.archives.compressFormat.description": "Loại tệp mà lệnh Nén tạo ra. Tệp zip mở được ở hầu hết mọi nơi; tệp 7z thường nhỏ hơn. Chọn định dạng trong hộp thoại Nén cũng sẽ thay đổi cài đặt này.",
   "@settings.archives.compressFormat.description": {
     "sourceHash": "609913a"
   },
-  "settings.behavior.archiveCompressFormat.keywords": "archive, format, compress, pack, default",
+  "settings.behavior.archiveCompressFormat.keywords": "tệp nén, tệp lưu trữ, đóng gói, mặc định, kiểu tệp, loại tệp, nhỏ gọn, thu nhỏ",
   "@settings.behavior.archiveCompressFormat.keywords": {
     "sourceHash": "04728b4"
   },

@@ -653,9 +653,9 @@
   "@settings.behavior.archiveCompressionLevel.keywords": {
     "sourceHash": "4597a15"
   },
-  "settings.archives.compressionLevel.description": "Cuánto comprime Cmdr al crear un zip. Los niveles más altos generan un archivo más pequeño, pero tardan más en comprimir. Se aplica al comando Comprimir y a copiar o mover archivos a un zip.",
+  "settings.archives.compressionLevel.description": "Cuánto comprime Cmdr al crear un zip o un 7z. Los niveles más altos generan un archivo más pequeño, pero tardan más en comprimir. Se aplica al comando Comprimir y a copiar o mover archivos a un zip.",
   "@settings.archives.compressionLevel.description": {
-    "sourceHash": "0ebedaf"
+    "sourceHash": "fc5fe8b"
   },
   "settings.archives.compressionLevel.faster": "Más rápido",
   "@settings.archives.compressionLevel.faster": {
@@ -665,15 +665,15 @@
   "@settings.archives.compressionLevel.smaller": {
     "sourceHash": "0041719"
   },
-  "settings.archives.compressFormat.label": "Archive format",
+  "settings.archives.compressFormat.label": "Formato de archivo comprimido",
   "@settings.archives.compressFormat.label": {
     "sourceHash": "711c856"
   },
-  "settings.archives.compressFormat.description": "What Compress makes. A zip opens almost anywhere; a 7z is usually smaller. Choosing a format in the Compress dialog changes this too.",
+  "settings.archives.compressFormat.description": "Lo que crea el comando Comprimir. Un zip se abre casi en cualquier sitio; un 7z suele ser más pequeño. Elegir un formato en el diálogo Comprimir también lo cambia.",
   "@settings.archives.compressFormat.description": {
     "sourceHash": "609913a"
   },
-  "settings.behavior.archiveCompressFormat.keywords": "archive, format, compress, pack, default",
+  "settings.behavior.archiveCompressFormat.keywords": "tipo, extensión, empaquetar, compactar, compresión, por defecto, predeterminado",
   "@settings.behavior.archiveCompressFormat.keywords": {
     "sourceHash": "04728b4"
   },

@@ -654,9 +654,9 @@
   "@settings.behavior.archiveCompressionLevel.keywords": {
     "sourceHash": "4597a15"
   },
-  "settings.archives.compressionLevel.description": "Intensité de compression lorsque Cmdr crée un zip. Les niveaux plus élevés produisent un fichier plus petit, mais la compression prend plus de temps. Concerne la commande Compresser ainsi que la copie ou le déplacement de fichiers vers un zip.",
+  "settings.archives.compressionLevel.description": "Intensité de compression lorsque Cmdr crée une archive zip ou 7z. Les niveaux plus élevés produisent un fichier plus petit, mais la compression prend plus de temps. Concerne la commande Compresser ainsi que la copie ou le déplacement de fichiers vers un zip.",
   "@settings.archives.compressionLevel.description": {
-    "sourceHash": "0ebedaf"
+    "sourceHash": "fc5fe8b"
   },
   "settings.archives.compressionLevel.faster": "Plus rapide",
   "@settings.archives.compressionLevel.faster": {
@@ -666,15 +666,15 @@
   "@settings.archives.compressionLevel.smaller": {
     "sourceHash": "0041719"
   },
-  "settings.archives.compressFormat.label": "Archive format",
+  "settings.archives.compressFormat.label": "Format d’archive",
   "@settings.archives.compressFormat.label": {
     "sourceHash": "711c856"
   },
-  "settings.archives.compressFormat.description": "What Compress makes. A zip opens almost anywhere; a 7z is usually smaller. Choosing a format in the Compress dialog changes this too.",
+  "settings.archives.compressFormat.description": "Ce que crée la commande Compresser. Un zip s’ouvre presque partout ; un 7z est généralement plus petit. Choisir un format dans la boîte de dialogue Compresser modifie aussi ce réglage.",
   "@settings.archives.compressFormat.description": {
     "sourceHash": "609913a"
   },
-  "settings.behavior.archiveCompressFormat.keywords": "archive, format, compress, pack, default",
+  "settings.behavior.archiveCompressFormat.keywords": "compresser, compression, type d’archive, par défaut, préféré, archivage, empaqueter",
   "@settings.behavior.archiveCompressFormat.keywords": {
     "sourceHash": "04728b4"
   },

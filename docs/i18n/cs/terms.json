@@ -3183,8 +3183,8 @@
   },
   "encrypted": {
     "chosen": "zašifrovaný",
-    "accept": ["šifrovan", "šifrov"],
-    "forms": "adj.: encrypted backup → zašifrovaná záloha",
+    "accept": ["šifrovan", "šifrov", "šifruj"],
+    "forms": "adj.: encrypted backup → zašifrovaná záloha; verb: zašifrovat, pokud je nezašifrujete; label Encrypt filenames → Šifrovat názvy souborů",
     "confidence": "high",
     "sources": "macOS TimeMachine (zašifrovanou zálohu, nezašifrovanou zálohu)"
   },
@@ -4865,5 +4865,12 @@
     "chosen": "Šablony",
     "confidence": "high",
     "sources": "xdg-user-dirs 0.20 po/cs.po (Templates → Šablony, the name on disk, 2026-12-01); Xfce Thunar (Templates → Šablony)"
+  },
+  "zip": {
+    "chosen": "zip",
+    "accept": ["zip", "ZIP"],
+    "forms": "m. inanimate, lowercase in prose: gen. zipu, v zipu, pl. zipy; formal name of the format → archiv ZIP (Archivy ZIP)",
+    "confidence": "high",
+    "sources": "macOS Finder (ZIP archiv, Formát ZIP archivu); MS TBX (zip, .zip); Nautilus (Šifrovaný ZIP); catalog: zip/zipu 35×, ZIP (archiv ZIP) 10×"
   }
 }

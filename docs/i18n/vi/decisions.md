@@ -49,8 +49,8 @@ GNOME / Thunar / Dolphin / Total Commander; catalog consistency over a pile-idea
 
 ## Nén (`commands.fileCompress.*`, `fileOperations.transferDialog.toggleCompress`, `fileOperations.transferDialog.confirmCompress`, `fileOperations.transferDialog.pathErrorNotArchive`, `settings.archives.compressionLevel.*`)
 
-- The NEW archive Compress writes is `tệp lưu trữ` (Finder `Tệp lưu trữ Zip`); a browsed archive stays `tệp nén`. Two
-  objects, not drift.
+- The NEW archive Compress writes is `tệp lưu trữ` (Finder `Tệp lưu trữ Zip`); a browsed archive stays `tệp nén`: two
+  objects.
 
 ## Dán thành tệp (`settings.fileOperations.pasteClipboardAsFile.*`, `fileExplorer.clipboard.pastedAsFile*`)
 

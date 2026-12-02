@@ -85,7 +85,7 @@ Index entry `条目` (`个`); replay `重放`; hotkey `注册`; report bundle `�
 ## Archive-password dialog and Compress (`fileOperations.archivePassword.*`, `commands.fileCompress.*`, `settings.archives.compressionLevel.*`)
 
 `受密码保护`, `解锁`, aria `压缩文件密码`. Slider ends `更快` / `更小` (Total Commander's poles as comparatives), label
-`压缩级别`. `pathErrorNotZip` says `压缩文件名`, `“.zip”` hugging Han.
+`压缩级别`. `pathErrorNotArchive`: `压缩文件名`, `“.zip”` hugging Han.
 
 ## Operation log catalog (`operationLog.*` + `commands.logOperationLog.*`)
 

@@ -1196,7 +1196,7 @@
   },
   "encrypted": {
     "chosen": "cifrado",
-    "accept": ["cifrad", "cifra", "cifrar"],
+    "accept": ["cifrad", "cifra", "cifrar", "cifre"],
     "avoid": [
       {
         "form": "encriptado",
@@ -2388,7 +2388,7 @@
   },
   "password-protected": {
     "chosen": "protegido con contraseña",
-    "accept": ["protegida con contraseña"],
+    "accept": ["protegida con contraseña", "protegidos con contraseña", "protegidas con contraseña"],
     "confidence": "high",
     "sources": "Total Commander, Double Commander",
     "decision": "Comprimir y su contraseña"

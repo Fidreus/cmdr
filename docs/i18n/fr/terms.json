@@ -2502,7 +2502,7 @@
     "sources": "macOS, pervasive"
   },
   "password-protected": {
-    "accept": ["protégée par un mot de passe"],
+    "accept": ["protégée par un mot de passe", "protégées par un mot de passe", "protégés par un mot de passe"],
     "chosen": "protégé par un mot de passe",
     "confidence": "high",
     "decision": "Archives, paquets et compression",

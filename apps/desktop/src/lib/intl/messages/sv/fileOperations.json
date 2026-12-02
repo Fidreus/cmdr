@@ -317,55 +317,56 @@
   "@fileOperations.transferDialog.hardlinkNote": {
     "sourceHash": "acac507"
   },
-  "fileOperations.transferDialog.compressLevelCaption": "Högre nivåer ger en mindre zip men tar längre tid att packa.",
+  "fileOperations.transferDialog.compressLevelCaption": "Högre nivåer ger ett mindre arkiv men tar längre tid att packa.",
   "@fileOperations.transferDialog.compressLevelCaption": {
-    "sourceHash": "58924a1"
+    "sourceHash": "fe2e981"
   },
-  "fileOperations.transferDialog.compressPassword.toggle": "Protect with a password",
+  "fileOperations.transferDialog.compressPassword.toggle": "Skydda med lösenord",
   "@fileOperations.transferDialog.compressPassword.toggle": {
     "sourceHash": "9bb8dcd"
   },
-  "fileOperations.transferDialog.compressPassword.label": "Password",
+  "fileOperations.transferDialog.compressPassword.label": "Lösenord",
   "@fileOperations.transferDialog.compressPassword.label": {
     "sourceHash": "e7cf3ef"
   },
-  "fileOperations.transferDialog.compressPassword.confirmLabel": "Confirm password",
+  "fileOperations.transferDialog.compressPassword.confirmLabel": "Bekräfta lösenord",
   "@fileOperations.transferDialog.compressPassword.confirmLabel": {
     "sourceHash": "5ac265f"
   },
-  "fileOperations.transferDialog.compressPassword.mismatch": "The passwords don’t match yet.",
+  "fileOperations.transferDialog.compressPassword.mismatch": "Lösenorden stämmer inte överens än.",
   "@fileOperations.transferDialog.compressPassword.mismatch": {
     "sourceHash": "3172160"
   },
-  "fileOperations.transferDialog.compressPassword.info": "{platform, select, macos {Filenames stay visible; only the contents are locked. Finder can’t open these zips, but 7-Zip, Keka, The Unarchiver, and Cmdr can.} windows {Filenames stay visible; only the contents are locked. File Explorer can’t open these zips, but 7-Zip and Cmdr can.} other {Filenames stay visible; only the contents are locked. Your file manager may not open these zips, but 7-Zip and Cmdr can.}}",
+  "fileOperations.transferDialog.compressPassword.info": "{platform, select, macos {Filnamnen syns fortfarande, det är bara innehållet som är låst. Finder kan inte öppna de här zip-filerna, men 7-Zip, Keka, The Unarchiver och Cmdr kan.} windows {Filnamnen syns fortfarande, det är bara innehållet som är låst. Utforskaren kan inte öppna de här zip-filerna, men 7-Zip och Cmdr kan.} other {Filnamnen syns fortfarande, det är bara innehållet som är låst. Din filhanterare kanske inte kan öppna de här zip-filerna, men 7-Zip och Cmdr kan.}}",
   "@fileOperations.transferDialog.compressPassword.info": {
     "sourceHash": "5f36f37"
   },
-  "fileOperations.transferDialog.compressPassword.info7z": "{platform, select, macos {Filenames stay visible unless you encrypt them too. Finder can’t open 7z archives, but 7-Zip, Keka, The Unarchiver, and Cmdr can.} windows {Filenames stay visible unless you encrypt them too. File Explorer can’t open password-protected 7z archives, but 7-Zip and Cmdr can.} other {Filenames stay visible unless you encrypt them too. Your file manager may not open these 7z archives, but 7-Zip and Cmdr can.}}",
+  "fileOperations.transferDialog.compressPassword.info7z": "{platform, select, macos {Filnamnen syns fortfarande om du inte krypterar dem också. Finder kan inte öppna 7z-arkiv, men 7-Zip, Keka, The Unarchiver och Cmdr kan.} windows {Filnamnen syns fortfarande om du inte krypterar dem också. Utforskaren kan inte öppna lösenordsskyddade 7z-arkiv, men 7-Zip och Cmdr kan.} other {Filnamnen syns fortfarande om du inte krypterar dem också. Din filhanterare kanske inte kan öppna de här 7z-arkiven, men 7-Zip och Cmdr kan.}}",
   "@fileOperations.transferDialog.compressPassword.info7z": {
     "sourceHash": "8462fa9"
   },
-  "fileOperations.transferDialog.compressPassword.encryptFilenames": "Encrypt filenames",
+  "fileOperations.transferDialog.compressPassword.encryptFilenames": "Kryptera filnamn",
   "@fileOperations.transferDialog.compressPassword.encryptFilenames": {
     "sourceHash": "5406bb7"
   },
-  "fileOperations.transferDialog.compressOptions.toggle": "Options",
+  "fileOperations.transferDialog.compressOptions.toggle": "Alternativ",
   "@fileOperations.transferDialog.compressOptions.toggle": {
     "sourceHash": "d0db8b5"
   },
-  "fileOperations.transferDialog.compressOptions.summary": "{format} · level {level}{protected, select, yes { · password protected} other {}}",
+  "fileOperations.transferDialog.compressOptions.summary": "{format} · nivå {level}{protected, select, yes { · lösenordsskyddat} other {}}",
   "@fileOperations.transferDialog.compressOptions.summary": {
     "sourceHash": "43b5210"
   },
-  "fileOperations.transferDialog.compressOptions.heldOpen": "Finish the password first, or untick “Protect with a password”.",
+  "fileOperations.transferDialog.compressOptions.heldOpen": "Gör klart lösenordet först eller avmarkera ”Skydda med lösenord”.",
   "@fileOperations.transferDialog.compressOptions.heldOpen": {
     "sourceHash": "b81e8ea"
   },
   "fileOperations.transferDialog.compressFormatLabel": "Format",
   "@fileOperations.transferDialog.compressFormatLabel": {
-    "sourceHash": "2f34366"
+    "sourceHash": "2f34366",
+    "sameAsSourceJustification": "Swedish uses the same word: the sv ruling for the format concept is format (terms.json), and the catalog already ships multiRename.mediaEditor.format as Format."
   },
-  "fileOperations.transferDialog.compressPassword.infoLabel": "About password-protected archives",
+  "fileOperations.transferDialog.compressPassword.infoLabel": "Om lösenordsskyddade arkiv",
   "@fileOperations.transferDialog.compressPassword.infoLabel": {
     "sourceHash": "1e4708d"
   },
@@ -373,11 +374,11 @@
   "@fileOperations.transferDialog.estimatedSize": {
     "sourceHash": "d5f39d7"
   },
-  "fileOperations.transferDialog.estimatedSizeUpTo": "Estimated size, up to",
+  "fileOperations.transferDialog.estimatedSizeUpTo": "Uppskattad storlek, högst",
   "@fileOperations.transferDialog.estimatedSizeUpTo": {
     "sourceHash": "7d1e565"
   },
-  "fileOperations.transferDialog.estimatedSizeUpToTooltip": "A rough guess at the packed size as a zip. A 7z almost always comes out smaller.",
+  "fileOperations.transferDialog.estimatedSizeUpToTooltip": "En grov uppskattning av storleken som packad zip. Ett 7z-arkiv blir nästan alltid mindre.",
   "@fileOperations.transferDialog.estimatedSizeUpToTooltip": {
     "sourceHash": "bff3e0f"
   },
@@ -529,7 +530,7 @@
   "@fileOperations.transferDialog.pathErrorAlreadyThere": {
     "sourceHash": "1bf762e"
   },
-  "fileOperations.transferDialog.pathErrorNotArchive": "The archive name must end in “.zip” or “.7z”.",
+  "fileOperations.transferDialog.pathErrorNotArchive": "Arkivnamnet måste sluta på ”.zip” eller ”.7z”.",
   "@fileOperations.transferDialog.pathErrorNotArchive": {
     "sourceHash": "359e659"
   },

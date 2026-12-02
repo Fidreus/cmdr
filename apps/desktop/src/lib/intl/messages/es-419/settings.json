@@ -51,6 +51,10 @@
   "@settings.archives.bundle.description": {
     "sourceHash": "c69721a"
   },
+  "settings.archives.compressFormat.description": "Lo que crea el comando Comprimir. Un zip se abre casi en cualquier lugar; un 7z suele ser más pequeño. Elegir un formato en el diálogo Comprimir también lo cambia.",
+  "@settings.archives.compressFormat.description": {
+    "sourceHash": "538191a"
+  },
   "settings.mediaIndex.privacyNote": "Esto se ejecuta por completo en tu Mac usando el framework Vision integrado de Apple. Tus imágenes nunca salen de tu computadora y no interviene ningún proveedor de IA ni clave de API.",
   "@settings.mediaIndex.privacyNote": {
     "sourceHash": "98b937a"

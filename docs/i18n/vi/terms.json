@@ -227,7 +227,7 @@
     "sources": "standard; macOS Finder AirDrop pair Chấp nhận/Từ chối is another sense"
   },
   "archive": {
-    "accept": ["tệp lưu trữ", "zip"],
+    "accept": ["tệp lưu trữ", "zip", "định dạng nén"],
     "avoid": [
       {
         "form": "kho lưu trữ",

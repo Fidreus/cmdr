@@ -8,6 +8,12 @@ Process feedback (a translator's homemade scripts and workarounds) goes under it
 
 ## Open
 
+- "Format" is two senses with one English: the archive format (`fileOperations.transferDialog.compressFormatLabel`, zip
+  / 7z) and a date field's display pattern (`multiRename.mediaEditor.format`). Locales that split them (nl `Structuur`
+  after Finder's `Zip-archiefstructuur` vs `Notatie`) tripped `term-consistency`; I added a key-scoped `notMatch` for
+  the multiRename key to the `format` concept so every locale may split. Please confirm, or give the media-editor key
+  its own concept. (nl)
+
 - "AI take" (`aboutThis.verdict.*`, `commands.aboutThisStopVerdict.label`, `settings.aboutThis.aiVerdict.*`) has no
   concept, so each language coins its own word and nothing keeps the card, the setting, and the shortcut list aligned.
   Propose an `ai-take` concept. Also, `{kind}` / `{what}` in `aboutThis.realType.*` and `aboutThis.headline.*` render
@@ -300,6 +306,12 @@ Process feedback (a translator's homemade scripts and workarounds) goes under it
   de's `Tool` avoid and the AI status-line forms stop applying there. (all)
 - `SDKMAN!` (`aboutThis.homeTool.sdkman`) tripped es's `¡` and fr's no-break-space-before-`!` rules; both patterns now
   carry a `(?<!SDKMAN!)` lookbehind. A brand-word exemption in the `mechanics` check would scale better. (es, fr)
+- The `locked` concept (the Finder Locked flag) matches `fileOperations.transferDialog.compressPassword.info` via "only
+  the contents are locked", which means encrypted; add a key-scoped `notMatch` so locales don't take the Finder flag
+  word there. (de, fr: kept `verrouillé`, which reads right for an encrypted archive too; sv: kept `låst`, same reason;
+  pt: kept `bloqueado`, same reason)
+- `fileOperations.transferDialog.compressOptions.heldOpen` says "untick", which the pile has no entry for; the catalog's
+  own `desmarcar` (selection) carried it. A `tick` / `untick` checkbox concept would keep the verb aligned. (pt)
 
 ## Process feedback
 
@@ -631,3 +643,53 @@ the entries (`docs/guides/multi-agent-refactors.md` § Fan-out sweeps).
   forked (`Configuración`), so the new key needed a fork too, found only by grepping `es-419/`; the brief could flag
   forked siblings of a new key. "No concept yet: raise, inside, bigger, quick" went unmined: the sibling `.hint` and the
   old description already carried each word. (all; Quick Look phones-and-servers batch)
+- The fr `password-protected` accept list had only the feminine singular, so a plural
+  (`archives protégées par un mot de passe`) drifted; added the plurals via `apply-terms`. A ruling `forms` note on
+  agreement could let the termbase check accept inflections without listing each. No scripts written. (fr,
+  encrypted-archive batch)
+- The `password-protected` ruling accepted only the singular, so plural `arquivos … protegidos por senha` drifted in
+  `termbase`; added the plural and feminine forms via `apply-terms`. No scripts written. (pt, encrypted-archive batch)
+- The cs `encrypted` accept list (`šifrovan`, `šifrov`) missed the present-tense verb stem (`nezašifrujete`), so a
+  "unless you encrypt them" tooltip drifted; added `šifruj` via `apply-terms`. The brief says a new concept or
+  `notMatch` goes in with `--concepts`, which reads as an extra flag beside `--lang`; the tool refuses that ("Pass
+  exactly one of --lang or --concepts"), so the brief could say "instead of `--lang`". The `locked` false hit on
+  `compressPassword.info` was already fixed by a parallel translator by the time I patched it. The brief’s 62 KB size
+  needed a persisted-output read. No scripts written. (cs, encrypted-archive batch)
+- The `locked` concept (macOS Locked flag) matched “only the contents are locked” in
+  `fileOperations.transferDialog.compressPassword.info` (encryption sense). My `apply-terms --concepts` patch was
+  overwritten by parallel translators' writes to `concepts.json`, which now holds two near-identical key-scoped
+  `notMatch` entries for that key; dedupe them. Parallel runs need the `--parallel` routing in the brief, which this one
+  lacked. (hu, compress-password batch)
+- The first `check-locale` run flagged `locked` drift on `compressPassword.info`, but the key-scoped `notMatch` was
+  already in `concepts.json` (another translator added it mid-run), so a re-run passed. The 613-line brief needed two
+  ranged reads. No scripts written. (uk, encrypted-archive batch)
+- The es `encrypted` accept list missed the subjunctive stem (`cifres`) and `password-protected` the plurals
+  (`protegidos con contraseña`), so the info tooltips drifted; added both via `apply-terms`. The `locked` false hit on
+  `compressPassword.info` needed the key-scoped `notMatch` (one entry in `concepts.json` after my write, no duplicate).
+  `--concepts` beside `--lang` is refused, as the cs note says. The es-419 overlay test (`gestor`, `sitio`) failed only
+  after apply, so it took a second `i18n:apply --lang es-419` round. The 622-line brief needed two ranged reads. No
+  scripts written. (es, encrypted-archive batch)
+- No scripts written. The termbase drift on `compressLevelCaption` / `settings.archives.compressionLevel.description`
+  came from the old zh text naming the format (`zip`) where English now says "archive"; both now say `压缩文件`. The
+  pile has no hit for "Encrypt filenames" (7-Zip's own zh-CN catalog isn't in it) or "Protect with a password"; adding
+  7-Zip's `Lang/*.txt` to `i18n:pile-fetch` would cover archiver-dialog terms for every language. The 608-line brief
+  needed two ranged reads. (zh, encrypted-archive batch)
+- No scripts written. The termbase drift on `compressLevelCaption` / `settings.archives.compressionLevel.description`
+  came from the old text naming `zip` where English now says "archive"; both now say `封存檔`, per the ruling (no
+  termbase change). macOS Finder's `Zip封存檔格式` settled "Archive format" as `封存檔格式`. The pile has no hit for
+  "Encrypt filenames" or "Protect with a password" (the zh note about adding 7-Zip's `Lang/*.txt` applies here too). The
+  596-line brief needed two ranged reads. (zh-Hant, encrypted-archive batch)
+- My `apply-terms --concepts` patch for the `locked` false hit on `compressPassword.info` landed beside a parallel
+  translator's near-identical entry, so `concepts.json` briefly held two `notMatch` entries for one key; I removed mine
+  with a `{ "remove": [...] }` patch. `apply-terms` could refuse (or merge) a second key-scoped `notMatch` for a key
+  already listed. The `encrypted` accept list lacked the verb (`versleutelen`, `versleutelt`); added. The 612-line brief
+  needed two ranged reads. No scripts written. (nl, encrypted-archive batch)
+- The termbase check flagged `settings.archives.compressFormat.label` (`Định dạng nén`) although the vi `archive`
+  ruling's `forms` field already prescribes exactly "archive format → định dạng nén"; added it to `accept` via
+  `apply-terms`. The check could read `forms` targets as accepted, so a ruled form never drifts. `vi/decisions.md` was
+  already 4 bytes over its budget at HEAD, so the scoped check failed before I wrote a decision; I trimmed one line in
+  the `Nén` entry. The pile has no hit for "Protect with a password" or "Encrypt filenames" (the 7-Zip `Lang/*.txt` idea
+  above applies). The 622-line brief needed two ranged reads. No scripts written. (vi, encrypted-archive batch)
+- zh `decisions.md` sat 4 bytes under its budget, so fixing a stale key name (`pathErrorNotZip` → `pathErrorNotArchive`)
+  tripped it and I dropped a one-line ruling (`预计大小不超过`) to fit; a budget with a little headroom, or a check that
+  names stale key references in decisions, would help. (zh, encrypted-archive batch)

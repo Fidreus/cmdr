@@ -318,55 +318,57 @@
   "@fileOperations.transferDialog.hardlinkNote": {
     "sourceHash": "acac507"
   },
-  "fileOperations.transferDialog.compressLevelCaption": "Les niveaux plus élevés produisent un zip plus petit, mais la compression prend plus de temps.",
+  "fileOperations.transferDialog.compressLevelCaption": "Les niveaux plus élevés produisent une archive plus petite, mais la compression prend plus de temps.",
   "@fileOperations.transferDialog.compressLevelCaption": {
-    "sourceHash": "58924a1"
+    "sourceHash": "fe2e981"
   },
-  "fileOperations.transferDialog.compressPassword.toggle": "Protect with a password",
+  "fileOperations.transferDialog.compressPassword.toggle": "Protéger par un mot de passe",
   "@fileOperations.transferDialog.compressPassword.toggle": {
     "sourceHash": "9bb8dcd"
   },
-  "fileOperations.transferDialog.compressPassword.label": "Password",
+  "fileOperations.transferDialog.compressPassword.label": "Mot de passe",
   "@fileOperations.transferDialog.compressPassword.label": {
     "sourceHash": "e7cf3ef"
   },
-  "fileOperations.transferDialog.compressPassword.confirmLabel": "Confirm password",
+  "fileOperations.transferDialog.compressPassword.confirmLabel": "Confirmer le mot de passe",
   "@fileOperations.transferDialog.compressPassword.confirmLabel": {
     "sourceHash": "5ac265f"
   },
-  "fileOperations.transferDialog.compressPassword.mismatch": "The passwords don’t match yet.",
+  "fileOperations.transferDialog.compressPassword.mismatch": "Les mots de passe ne correspondent pas encore.",
   "@fileOperations.transferDialog.compressPassword.mismatch": {
     "sourceHash": "3172160"
   },
-  "fileOperations.transferDialog.compressPassword.info": "{platform, select, macos {Filenames stay visible; only the contents are locked. Finder can’t open these zips, but 7-Zip, Keka, The Unarchiver, and Cmdr can.} windows {Filenames stay visible; only the contents are locked. File Explorer can’t open these zips, but 7-Zip and Cmdr can.} other {Filenames stay visible; only the contents are locked. Your file manager may not open these zips, but 7-Zip and Cmdr can.}}",
+  "fileOperations.transferDialog.compressPassword.info": "{platform, select, macos {Les noms des fichiers restent visibles ; seul le contenu est verrouillé. Le Finder ne sait pas ouvrir ces archives zip, mais 7-Zip, Keka, The Unarchiver et Cmdr savent le faire.} windows {Les noms des fichiers restent visibles ; seul le contenu est verrouillé. L’Explorateur de fichiers ne sait pas ouvrir ces archives zip, mais 7-Zip et Cmdr savent le faire.} other {Les noms des fichiers restent visibles ; seul le contenu est verrouillé. Votre gestionnaire de fichiers ne saura peut-être pas ouvrir ces archives zip, mais 7-Zip et Cmdr savent le faire.}}",
   "@fileOperations.transferDialog.compressPassword.info": {
     "sourceHash": "5f36f37"
   },
-  "fileOperations.transferDialog.compressPassword.info7z": "{platform, select, macos {Filenames stay visible unless you encrypt them too. Finder can’t open 7z archives, but 7-Zip, Keka, The Unarchiver, and Cmdr can.} windows {Filenames stay visible unless you encrypt them too. File Explorer can’t open password-protected 7z archives, but 7-Zip and Cmdr can.} other {Filenames stay visible unless you encrypt them too. Your file manager may not open these 7z archives, but 7-Zip and Cmdr can.}}",
+  "fileOperations.transferDialog.compressPassword.info7z": "{platform, select, macos {Les noms des fichiers restent visibles, sauf si vous les chiffrez aussi. Le Finder ne sait pas ouvrir les archives 7z, mais 7-Zip, Keka, The Unarchiver et Cmdr savent le faire.} windows {Les noms des fichiers restent visibles, sauf si vous les chiffrez aussi. L’Explorateur de fichiers ne sait pas ouvrir les archives 7z protégées par un mot de passe, mais 7-Zip et Cmdr savent le faire.} other {Les noms des fichiers restent visibles, sauf si vous les chiffrez aussi. Votre gestionnaire de fichiers ne saura peut-être pas ouvrir ces archives 7z, mais 7-Zip et Cmdr savent le faire.}}",
   "@fileOperations.transferDialog.compressPassword.info7z": {
     "sourceHash": "8462fa9"
   },
-  "fileOperations.transferDialog.compressPassword.encryptFilenames": "Encrypt filenames",
+  "fileOperations.transferDialog.compressPassword.encryptFilenames": "Chiffrer les noms de fichiers",
   "@fileOperations.transferDialog.compressPassword.encryptFilenames": {
     "sourceHash": "5406bb7"
   },
   "fileOperations.transferDialog.compressOptions.toggle": "Options",
   "@fileOperations.transferDialog.compressOptions.toggle": {
-    "sourceHash": "d0db8b5"
+    "sourceHash": "d0db8b5",
+    "sameAsSourceJustification": "French writes the plural noun Options the same way; the fr ruling for the options concept says it’s identical (ui.popover.defaultAriaLabel ships Options)."
   },
-  "fileOperations.transferDialog.compressOptions.summary": "{format} · level {level}{protected, select, yes { · password protected} other {}}",
+  "fileOperations.transferDialog.compressOptions.summary": "{format} · niveau {level}{protected, select, yes { · protégée par un mot de passe} other {}}",
   "@fileOperations.transferDialog.compressOptions.summary": {
     "sourceHash": "43b5210"
   },
-  "fileOperations.transferDialog.compressOptions.heldOpen": "Finish the password first, or untick “Protect with a password”.",
+  "fileOperations.transferDialog.compressOptions.heldOpen": "Finissez d’abord de saisir le mot de passe ou décochez « Protéger par un mot de passe ».",
   "@fileOperations.transferDialog.compressOptions.heldOpen": {
     "sourceHash": "b81e8ea"
   },
   "fileOperations.transferDialog.compressFormatLabel": "Format",
   "@fileOperations.transferDialog.compressFormatLabel": {
-    "sourceHash": "2f34366"
+    "sourceHash": "2f34366",
+    "sameAsSourceJustification": "French format is the same word (fr ruling for the format concept; multiRename.mediaEditor.format ships Format; macOS Finder: Format d’archive ZIP)."
   },
-  "fileOperations.transferDialog.compressPassword.infoLabel": "About password-protected archives",
+  "fileOperations.transferDialog.compressPassword.infoLabel": "À propos des archives protégées par un mot de passe",
   "@fileOperations.transferDialog.compressPassword.infoLabel": {
     "sourceHash": "1e4708d"
   },
@@ -374,11 +376,11 @@
   "@fileOperations.transferDialog.estimatedSize": {
     "sourceHash": "d5f39d7"
   },
-  "fileOperations.transferDialog.estimatedSizeUpTo": "Estimated size, up to",
+  "fileOperations.transferDialog.estimatedSizeUpTo": "Taille estimée, jusqu’à",
   "@fileOperations.transferDialog.estimatedSizeUpTo": {
     "sourceHash": "7d1e565"
   },
-  "fileOperations.transferDialog.estimatedSizeUpToTooltip": "A rough guess at the packed size as a zip. A 7z almost always comes out smaller.",
+  "fileOperations.transferDialog.estimatedSizeUpToTooltip": "Une estimation approximative de la taille du zip compressé. Une archive 7z est presque toujours plus petite.",
   "@fileOperations.transferDialog.estimatedSizeUpToTooltip": {
     "sourceHash": "bff3e0f"
   },
@@ -530,7 +532,7 @@
   "@fileOperations.transferDialog.pathErrorAlreadyThere": {
     "sourceHash": "1bf762e"
   },
-  "fileOperations.transferDialog.pathErrorNotArchive": "The archive name must end in “.zip” or “.7z”.",
+  "fileOperations.transferDialog.pathErrorNotArchive": "Le nom de l’archive doit se terminer par « .zip » ou « .7z ».",
   "@fileOperations.transferDialog.pathErrorNotArchive": {
     "sourceHash": "359e659"
   },

@@ -650,9 +650,9 @@
   "@settings.behavior.archiveCompressionLevel.keywords": {
     "sourceHash": "4597a15"
   },
-  "settings.archives.compressionLevel.description": "Степень сжатия при создании zip в Cmdr. Более высокий уровень дает меньший файл, но упаковка занимает больше времени. Применяется к команде «Сжать» и копированию или перемещению файлов в zip.",
+  "settings.archives.compressionLevel.description": "Насколько сильно Cmdr сжимает файлы, когда создает архив zip или 7z. Более высокий уровень дает меньший файл, но упаковка занимает больше времени. Применяется к команде «Сжать» и к копированию или перемещению файлов в zip.",
   "@settings.archives.compressionLevel.description": {
-    "sourceHash": "0ebedaf"
+    "sourceHash": "fc5fe8b"
   },
   "settings.archives.compressionLevel.faster": "Быстрее",
   "@settings.archives.compressionLevel.faster": {
@@ -662,15 +662,15 @@
   "@settings.archives.compressionLevel.smaller": {
     "sourceHash": "0041719"
   },
-  "settings.archives.compressFormat.label": "Archive format",
+  "settings.archives.compressFormat.label": "Формат архива",
   "@settings.archives.compressFormat.label": {
     "sourceHash": "711c856"
   },
-  "settings.archives.compressFormat.description": "What Compress makes. A zip opens almost anywhere; a 7z is usually smaller. Choosing a format in the Compress dialog changes this too.",
+  "settings.archives.compressFormat.description": "Какой архив создает команда «Сжать». Zip открывается почти везде, а 7z обычно меньше. Если выбрать формат в окне сжатия, этот параметр тоже изменится.",
   "@settings.archives.compressFormat.description": {
     "sourceHash": "609913a"
   },
-  "settings.behavior.archiveCompressFormat.keywords": "archive, format, compress, pack, default",
+  "settings.behavior.archiveCompressFormat.keywords": "упаковать, упаковка, сжатие, архивировать, тип архива, по умолчанию, расширение",
   "@settings.behavior.archiveCompressFormat.keywords": {
     "sourceHash": "04728b4"
   },

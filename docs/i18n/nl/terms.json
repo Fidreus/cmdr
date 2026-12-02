@@ -1235,7 +1235,7 @@
     "sources": "MS (encoding → codering)"
   },
   "encrypted": {
-    "accept": ["versleuteling"],
+    "accept": ["versleuteling", "versleutelen", "versleutelt"],
     "chosen": "versleuteld",
     "confidence": "high",
     "sources": "macOS (Encrypted → Versleuteld)"

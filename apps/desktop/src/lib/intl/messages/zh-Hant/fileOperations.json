@@ -315,55 +315,55 @@
   "@fileOperations.transferDialog.hardlinkNote": {
     "sourceHash": "acac507"
   },
-  "fileOperations.transferDialog.compressLevelCaption": "層級越高，做出來的 zip 越小，但打包也越久。",
+  "fileOperations.transferDialog.compressLevelCaption": "層級越高，做出來的封存檔越小，但打包也越久。",
   "@fileOperations.transferDialog.compressLevelCaption": {
-    "sourceHash": "58924a1"
+    "sourceHash": "fe2e981"
   },
-  "fileOperations.transferDialog.compressPassword.toggle": "Protect with a password",
+  "fileOperations.transferDialog.compressPassword.toggle": "用密碼保護",
   "@fileOperations.transferDialog.compressPassword.toggle": {
     "sourceHash": "9bb8dcd"
   },
-  "fileOperations.transferDialog.compressPassword.label": "Password",
+  "fileOperations.transferDialog.compressPassword.label": "密碼",
   "@fileOperations.transferDialog.compressPassword.label": {
     "sourceHash": "e7cf3ef"
   },
-  "fileOperations.transferDialog.compressPassword.confirmLabel": "Confirm password",
+  "fileOperations.transferDialog.compressPassword.confirmLabel": "確認密碼",
   "@fileOperations.transferDialog.compressPassword.confirmLabel": {
     "sourceHash": "5ac265f"
   },
-  "fileOperations.transferDialog.compressPassword.mismatch": "The passwords don’t match yet.",
+  "fileOperations.transferDialog.compressPassword.mismatch": "兩次輸入的密碼還不一樣。",
   "@fileOperations.transferDialog.compressPassword.mismatch": {
     "sourceHash": "3172160"
   },
-  "fileOperations.transferDialog.compressPassword.info": "{platform, select, macos {Filenames stay visible; only the contents are locked. Finder can’t open these zips, but 7-Zip, Keka, The Unarchiver, and Cmdr can.} windows {Filenames stay visible; only the contents are locked. File Explorer can’t open these zips, but 7-Zip and Cmdr can.} other {Filenames stay visible; only the contents are locked. Your file manager may not open these zips, but 7-Zip and Cmdr can.}}",
+  "fileOperations.transferDialog.compressPassword.info": "{platform, select, macos {檔名仍然看得到，只有內容會鎖上。Finder 無法開啟這些 zip，但 7-Zip、Keka、The Unarchiver 和 Cmdr 可以。} windows {檔名仍然看得到，只有內容會鎖上。檔案總管無法開啟這些 zip，但 7-Zip 和 Cmdr 可以。} other {檔名仍然看得到，只有內容會鎖上。你的檔案管理程式可能無法開啟這些 zip，但 7-Zip 和 Cmdr 可以。}}",
   "@fileOperations.transferDialog.compressPassword.info": {
     "sourceHash": "5f36f37"
   },
-  "fileOperations.transferDialog.compressPassword.info7z": "{platform, select, macos {Filenames stay visible unless you encrypt them too. Finder can’t open 7z archives, but 7-Zip, Keka, The Unarchiver, and Cmdr can.} windows {Filenames stay visible unless you encrypt them too. File Explorer can’t open password-protected 7z archives, but 7-Zip and Cmdr can.} other {Filenames stay visible unless you encrypt them too. Your file manager may not open these 7z archives, but 7-Zip and Cmdr can.}}",
+  "fileOperations.transferDialog.compressPassword.info7z": "{platform, select, macos {除非你連檔名也加密，否則檔名仍然看得到。Finder 無法開啟 7z 封存檔，但 7-Zip、Keka、The Unarchiver 和 Cmdr 可以。} windows {除非你連檔名也加密，否則檔名仍然看得到。檔案總管無法開啟有密碼保護的 7z 封存檔，但 7-Zip 和 Cmdr 可以。} other {除非你連檔名也加密，否則檔名仍然看得到。你的檔案管理程式可能無法開啟這些 7z 封存檔，但 7-Zip 和 Cmdr 可以。}}",
   "@fileOperations.transferDialog.compressPassword.info7z": {
     "sourceHash": "8462fa9"
   },
-  "fileOperations.transferDialog.compressPassword.encryptFilenames": "Encrypt filenames",
+  "fileOperations.transferDialog.compressPassword.encryptFilenames": "加密檔名",
   "@fileOperations.transferDialog.compressPassword.encryptFilenames": {
     "sourceHash": "5406bb7"
   },
-  "fileOperations.transferDialog.compressOptions.toggle": "Options",
+  "fileOperations.transferDialog.compressOptions.toggle": "選項",
   "@fileOperations.transferDialog.compressOptions.toggle": {
     "sourceHash": "d0db8b5"
   },
-  "fileOperations.transferDialog.compressOptions.summary": "{format} · level {level}{protected, select, yes { · password protected} other {}}",
+  "fileOperations.transferDialog.compressOptions.summary": "{format} · 層級 {level}{protected, select, yes { · 有密碼保護} other {}}",
   "@fileOperations.transferDialog.compressOptions.summary": {
     "sourceHash": "43b5210"
   },
-  "fileOperations.transferDialog.compressOptions.heldOpen": "Finish the password first, or untick “Protect with a password”.",
+  "fileOperations.transferDialog.compressOptions.heldOpen": "先把密碼填好，或取消勾選「用密碼保護」。",
   "@fileOperations.transferDialog.compressOptions.heldOpen": {
     "sourceHash": "b81e8ea"
   },
-  "fileOperations.transferDialog.compressFormatLabel": "Format",
+  "fileOperations.transferDialog.compressFormatLabel": "格式",
   "@fileOperations.transferDialog.compressFormatLabel": {
     "sourceHash": "2f34366"
   },
-  "fileOperations.transferDialog.compressPassword.infoLabel": "About password-protected archives",
+  "fileOperations.transferDialog.compressPassword.infoLabel": "關於有密碼保護的封存檔",
   "@fileOperations.transferDialog.compressPassword.infoLabel": {
     "sourceHash": "1e4708d"
   },
@@ -371,11 +371,11 @@
   "@fileOperations.transferDialog.estimatedSize": {
     "sourceHash": "d5f39d7"
   },
-  "fileOperations.transferDialog.estimatedSizeUpTo": "Estimated size, up to",
+  "fileOperations.transferDialog.estimatedSizeUpTo": "預估大小上限",
   "@fileOperations.transferDialog.estimatedSizeUpTo": {
     "sourceHash": "7d1e565"
   },
-  "fileOperations.transferDialog.estimatedSizeUpToTooltip": "A rough guess at the packed size as a zip. A 7z almost always comes out smaller.",
+  "fileOperations.transferDialog.estimatedSizeUpToTooltip": "對打包成 zip 後大小的粗略估算。7z 幾乎都會比這個小。",
   "@fileOperations.transferDialog.estimatedSizeUpToTooltip": {
     "sourceHash": "bff3e0f"
   },
@@ -527,7 +527,7 @@
   "@fileOperations.transferDialog.pathErrorAlreadyThere": {
     "sourceHash": "1bf762e"
   },
-  "fileOperations.transferDialog.pathErrorNotArchive": "The archive name must end in “.zip” or “.7z”.",
+  "fileOperations.transferDialog.pathErrorNotArchive": "封存檔名稱必須以「.zip」或「.7z」結尾。",
   "@fileOperations.transferDialog.pathErrorNotArchive": {
     "sourceHash": "359e659"
   },

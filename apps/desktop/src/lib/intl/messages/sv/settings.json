@@ -654,9 +654,9 @@
   "@settings.behavior.archiveCompressionLevel.keywords": {
     "sourceHash": "4597a15"
   },
-  "settings.archives.compressionLevel.description": "Hur hårt Cmdr komprimerar när en zip skapas. Högre nivåer ger en mindre fil men tar längre tid att packa. Gäller för kommandot Komprimera och för att kopiera eller flytta filer till en zip.",
+  "settings.archives.compressionLevel.description": "Hur hårt Cmdr komprimerar när ett zip- eller 7z-arkiv skapas. Högre nivåer ger en mindre fil men tar längre tid att packa. Gäller för kommandot Komprimera och för att kopiera eller flytta filer till en zip.",
   "@settings.archives.compressionLevel.description": {
-    "sourceHash": "0ebedaf"
+    "sourceHash": "fc5fe8b"
   },
   "settings.archives.compressionLevel.faster": "Snabbare",
   "@settings.archives.compressionLevel.faster": {
@@ -666,15 +666,15 @@
   "@settings.archives.compressionLevel.smaller": {
     "sourceHash": "0041719"
   },
-  "settings.archives.compressFormat.label": "Archive format",
+  "settings.archives.compressFormat.label": "Arkivformat",
   "@settings.archives.compressFormat.label": {
     "sourceHash": "711c856"
   },
-  "settings.archives.compressFormat.description": "What Compress makes. A zip opens almost anywhere; a 7z is usually smaller. Choosing a format in the Compress dialog changes this too.",
+  "settings.archives.compressFormat.description": "Vilket slags arkiv Komprimera skapar. En zip går att öppna nästan överallt; ett 7z-arkiv blir oftast mindre. Väljer du ett format i Komprimera-dialogen ändras även den här inställningen.",
   "@settings.archives.compressFormat.description": {
     "sourceHash": "609913a"
   },
-  "settings.behavior.archiveCompressFormat.keywords": "archive, format, compress, pack, default",
+  "settings.behavior.archiveCompressFormat.keywords": "packa, zippa, komprimera, standard, förval, filtyp, arkivtyp",
   "@settings.behavior.archiveCompressFormat.keywords": {
     "sourceHash": "04728b4"
   },

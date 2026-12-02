@@ -655,9 +655,9 @@
   "@settings.behavior.archiveCompressionLevel.keywords": {
     "sourceHash": "4597a15"
   },
-  "settings.archives.compressionLevel.description": "Hoe sterk Cmdr comprimeert bij het maken van een zip. Hogere niveaus geven een kleiner bestand, maar het comprimeren duurt langer. Dit geldt voor de opdracht Comprimeer en voor het kopiëren of verplaatsen van bestanden naar een zip.",
+  "settings.archives.compressionLevel.description": "Hoe sterk Cmdr comprimeert bij het maken van een zip- of 7z-archief. Hogere niveaus geven een kleiner bestand, maar het comprimeren duurt langer. Dit geldt voor de opdracht Comprimeer en voor het kopiëren of verplaatsen van bestanden naar een zip.",
   "@settings.archives.compressionLevel.description": {
-    "sourceHash": "0ebedaf"
+    "sourceHash": "fc5fe8b"
   },
   "settings.archives.compressionLevel.faster": "Sneller",
   "@settings.archives.compressionLevel.faster": {
@@ -667,15 +667,15 @@
   "@settings.archives.compressionLevel.smaller": {
     "sourceHash": "0041719"
   },
-  "settings.archives.compressFormat.label": "Archive format",
+  "settings.archives.compressFormat.label": "Archiefstructuur",
   "@settings.archives.compressFormat.label": {
     "sourceHash": "711c856"
   },
-  "settings.archives.compressFormat.description": "What Compress makes. A zip opens almost anywhere; a 7z is usually smaller. Choosing a format in the Compress dialog changes this too.",
+  "settings.archives.compressFormat.description": "Wat de opdracht Comprimeer maakt. Een zip gaat bijna overal open; een 7z is meestal kleiner. Kies je in het venster ‘Comprimeer’ een structuur, dan verandert deze instelling mee.",
   "@settings.archives.compressFormat.description": {
     "sourceHash": "609913a"
   },
-  "settings.behavior.archiveCompressFormat.keywords": "archive, format, compress, pack, default",
+  "settings.behavior.archiveCompressFormat.keywords": "formaat, bestandstype, soort, inpakken, comprimeren, zippen, standaard, voorkeur, kleiner",
   "@settings.behavior.archiveCompressFormat.keywords": {
     "sourceHash": "04728b4"
   },

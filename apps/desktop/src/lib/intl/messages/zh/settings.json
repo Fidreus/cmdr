@@ -652,9 +652,9 @@
   "@settings.behavior.archiveCompressionLevel.keywords": {
     "sourceHash": "4597a15"
   },
-  "settings.archives.compressionLevel.description": "Cmdr 创建 zip 时的压缩强度。级别越高，文件越小，但打包耗时越长。这个设置适用于压缩命令，以及把文件拷贝或移动到 zip 中。",
+  "settings.archives.compressionLevel.description": "Cmdr 创建 zip 或 7z 压缩文件时的压缩强度。级别越高，文件越小，但打包耗时越长。这个设置适用于压缩命令，以及把文件拷贝或移动到 zip 中。",
   "@settings.archives.compressionLevel.description": {
-    "sourceHash": "0ebedaf"
+    "sourceHash": "fc5fe8b"
   },
   "settings.archives.compressionLevel.faster": "更快",
   "@settings.archives.compressionLevel.faster": {
@@ -664,15 +664,15 @@
   "@settings.archives.compressionLevel.smaller": {
     "sourceHash": "0041719"
   },
-  "settings.archives.compressFormat.label": "Archive format",
+  "settings.archives.compressFormat.label": "压缩文件格式",
   "@settings.archives.compressFormat.label": {
     "sourceHash": "711c856"
   },
-  "settings.archives.compressFormat.description": "What Compress makes. A zip opens almost anywhere; a 7z is usually smaller. Choosing a format in the Compress dialog changes this too.",
+  "settings.archives.compressFormat.description": "“压缩”命令生成哪种压缩文件。zip 几乎在哪儿都能打开；7z 通常更小。在“压缩”对话框里选择格式，也会同时更改这个设置。",
   "@settings.archives.compressFormat.description": {
     "sourceHash": "609913a"
   },
-  "settings.behavior.archiveCompressFormat.keywords": "archive, format, compress, pack, default",
+  "settings.behavior.archiveCompressFormat.keywords": "压缩包、打包、归档、类型、默认、压缩格式",
   "@settings.behavior.archiveCompressFormat.keywords": {
     "sourceHash": "04728b4"
   },

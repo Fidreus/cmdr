@@ -71,6 +71,14 @@
   "@fileOperations.transferDialog.destinationNoPermission": {
     "sourceHash": "d160d62"
   },
+  "fileOperations.transferDialog.compressPassword.info": "{platform, select, macos {Los nombres de archivo siguen visibles; solo se protege el contenido. El Finder no puede abrir estos zips, pero 7-Zip, Keka, The Unarchiver y Cmdr sí.} windows {Los nombres de archivo siguen visibles; solo se protege el contenido. El Explorador de archivos no puede abrir estos zips, pero 7-Zip y Cmdr sí.} other {Los nombres de archivo siguen visibles; solo se protege el contenido. Puede que tu administrador de archivos no abra estos zips, pero 7-Zip y Cmdr sí.}}",
+  "@fileOperations.transferDialog.compressPassword.info": {
+    "sourceHash": "b768ada"
+  },
+  "fileOperations.transferDialog.compressPassword.info7z": "{platform, select, macos {Los nombres de archivo siguen visibles, salvo que también los cifres. El Finder no puede abrir archivos comprimidos 7z, pero 7-Zip, Keka, The Unarchiver y Cmdr sí.} windows {Los nombres de archivo siguen visibles, salvo que también los cifres. El Explorador de archivos no puede abrir archivos comprimidos 7z protegidos con contraseña, pero 7-Zip y Cmdr sí.} other {Los nombres de archivo siguen visibles, salvo que también los cifres. Puede que tu administrador de archivos no abra estos archivos comprimidos 7z, pero 7-Zip y Cmdr sí.}}",
+  "@fileOperations.transferDialog.compressPassword.info7z": {
+    "sourceHash": "eaf60df"
+  },
   "fileOperations.transferDialog.scanUnresponsive": "El origen no responde, así que este tamaño es todo lo que pudimos contar.",
   "@fileOperations.transferDialog.scanUnresponsive": {
     "sourceHash": "627d31b"

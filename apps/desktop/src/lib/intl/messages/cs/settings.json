@@ -650,9 +650,9 @@
   "@settings.behavior.archiveCompressionLevel.keywords": {
     "sourceHash": "4597a15"
   },
-  "settings.archives.compressionLevel.description": "Jak silně Cmdr komprimuje, když vytváří archiv ZIP. Vyšší úroveň dá menší soubor, ale balení trvá déle. Platí pro příkaz Komprimovat a pro kopírování nebo přesouvání souborů do archivu ZIP.",
+  "settings.archives.compressionLevel.description": "Jak silně Cmdr komprimuje, když vytváří archiv ZIP nebo 7z. Vyšší úroveň dá menší soubor, ale balení trvá déle. Platí pro příkaz Komprimovat a pro kopírování nebo přesouvání souborů do archivu ZIP.",
   "@settings.archives.compressionLevel.description": {
-    "sourceHash": "0ebedaf"
+    "sourceHash": "fc5fe8b"
   },
   "settings.archives.compressionLevel.faster": "Rychleji",
   "@settings.archives.compressionLevel.faster": {
@@ -662,15 +662,15 @@
   "@settings.archives.compressionLevel.smaller": {
     "sourceHash": "0041719"
   },
-  "settings.archives.compressFormat.label": "Archive format",
+  "settings.archives.compressFormat.label": "Formát archivu",
   "@settings.archives.compressFormat.label": {
     "sourceHash": "711c856"
   },
-  "settings.archives.compressFormat.description": "What Compress makes. A zip opens almost anywhere; a 7z is usually smaller. Choosing a format in the Compress dialog changes this too.",
+  "settings.archives.compressFormat.description": "Co vytvoří příkaz Komprimovat. Archiv ZIP otevřete skoro všude, archiv 7z bývá menší. Volba formátu v dialogovém okně komprimování změní i toto nastavení.",
   "@settings.archives.compressFormat.description": {
     "sourceHash": "609913a"
   },
-  "settings.behavior.archiveCompressFormat.keywords": "archive, format, compress, pack, default",
+  "settings.behavior.archiveCompressFormat.keywords": "typ, přípona, zabalit, balení, komprese, výchozí, zazipovat, sbalit",
   "@settings.behavior.archiveCompressFormat.keywords": {
     "sourceHash": "04728b4"
   },

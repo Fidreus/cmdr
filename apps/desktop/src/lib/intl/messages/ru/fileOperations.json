@@ -316,55 +316,55 @@
   "@fileOperations.transferDialog.hardlinkNote": {
     "sourceHash": "acac507"
   },
-  "fileOperations.transferDialog.compressLevelCaption": "Высокий уровень уменьшает размер zip, но требует больше времени на упаковку.",
+  "fileOperations.transferDialog.compressLevelCaption": "Более высокий уровень дает меньший архив, но упаковка занимает больше времени.",
   "@fileOperations.transferDialog.compressLevelCaption": {
-    "sourceHash": "58924a1"
+    "sourceHash": "fe2e981"
   },
-  "fileOperations.transferDialog.compressPassword.toggle": "Protect with a password",
+  "fileOperations.transferDialog.compressPassword.toggle": "Защита паролем",
   "@fileOperations.transferDialog.compressPassword.toggle": {
     "sourceHash": "9bb8dcd"
   },
-  "fileOperations.transferDialog.compressPassword.label": "Password",
+  "fileOperations.transferDialog.compressPassword.label": "Пароль",
   "@fileOperations.transferDialog.compressPassword.label": {
     "sourceHash": "e7cf3ef"
   },
-  "fileOperations.transferDialog.compressPassword.confirmLabel": "Confirm password",
+  "fileOperations.transferDialog.compressPassword.confirmLabel": "Подтвердите пароль",
   "@fileOperations.transferDialog.compressPassword.confirmLabel": {
     "sourceHash": "5ac265f"
   },
-  "fileOperations.transferDialog.compressPassword.mismatch": "The passwords don’t match yet.",
+  "fileOperations.transferDialog.compressPassword.mismatch": "Пароли пока не совпадают.",
   "@fileOperations.transferDialog.compressPassword.mismatch": {
     "sourceHash": "3172160"
   },
-  "fileOperations.transferDialog.compressPassword.info": "{platform, select, macos {Filenames stay visible; only the contents are locked. Finder can’t open these zips, but 7-Zip, Keka, The Unarchiver, and Cmdr can.} windows {Filenames stay visible; only the contents are locked. File Explorer can’t open these zips, but 7-Zip and Cmdr can.} other {Filenames stay visible; only the contents are locked. Your file manager may not open these zips, but 7-Zip and Cmdr can.}}",
+  "fileOperations.transferDialog.compressPassword.info": "{platform, select, macos {Имена файлов остаются видны, защищено только содержимое. Finder не может открыть такие zip-архивы, но их открывают 7-Zip, Keka, The Unarchiver и Cmdr.} windows {Имена файлов остаются видны, защищено только содержимое. Проводник не может открыть такие zip-архивы, но их открывают 7-Zip и Cmdr.} other {Имена файлов остаются видны, защищено только содержимое. Файловый менеджер, возможно, не откроет такие zip-архивы, но их открывают 7-Zip и Cmdr.}}",
   "@fileOperations.transferDialog.compressPassword.info": {
     "sourceHash": "5f36f37"
   },
-  "fileOperations.transferDialog.compressPassword.info7z": "{platform, select, macos {Filenames stay visible unless you encrypt them too. Finder can’t open 7z archives, but 7-Zip, Keka, The Unarchiver, and Cmdr can.} windows {Filenames stay visible unless you encrypt them too. File Explorer can’t open password-protected 7z archives, but 7-Zip and Cmdr can.} other {Filenames stay visible unless you encrypt them too. Your file manager may not open these 7z archives, but 7-Zip and Cmdr can.}}",
+  "fileOperations.transferDialog.compressPassword.info7z": "{platform, select, macos {Имена файлов остаются видны, если не зашифровать и их. Finder не может открыть архивы 7z, но их открывают 7-Zip, Keka, The Unarchiver и Cmdr.} windows {Имена файлов остаются видны, если не зашифровать и их. Проводник не может открыть архивы 7z, защищенные паролем, но их открывают 7-Zip и Cmdr.} other {Имена файлов остаются видны, если не зашифровать и их. Файловый менеджер, возможно, не откроет такие архивы 7z, но их открывают 7-Zip и Cmdr.}}",
   "@fileOperations.transferDialog.compressPassword.info7z": {
     "sourceHash": "8462fa9"
   },
-  "fileOperations.transferDialog.compressPassword.encryptFilenames": "Encrypt filenames",
+  "fileOperations.transferDialog.compressPassword.encryptFilenames": "Шифровать имена файлов",
   "@fileOperations.transferDialog.compressPassword.encryptFilenames": {
     "sourceHash": "5406bb7"
   },
-  "fileOperations.transferDialog.compressOptions.toggle": "Options",
+  "fileOperations.transferDialog.compressOptions.toggle": "Параметры",
   "@fileOperations.transferDialog.compressOptions.toggle": {
     "sourceHash": "d0db8b5"
   },
-  "fileOperations.transferDialog.compressOptions.summary": "{format} · level {level}{protected, select, yes { · password protected} other {}}",
+  "fileOperations.transferDialog.compressOptions.summary": "{format} · уровень {level}{protected, select, yes { · защищен паролем} other {}}",
   "@fileOperations.transferDialog.compressOptions.summary": {
     "sourceHash": "43b5210"
   },
-  "fileOperations.transferDialog.compressOptions.heldOpen": "Finish the password first, or untick “Protect with a password”.",
+  "fileOperations.transferDialog.compressOptions.heldOpen": "Сначала задайте пароль или снимите флажок «Защита паролем».",
   "@fileOperations.transferDialog.compressOptions.heldOpen": {
     "sourceHash": "b81e8ea"
   },
-  "fileOperations.transferDialog.compressFormatLabel": "Format",
+  "fileOperations.transferDialog.compressFormatLabel": "Формат",
   "@fileOperations.transferDialog.compressFormatLabel": {
     "sourceHash": "2f34366"
   },
-  "fileOperations.transferDialog.compressPassword.infoLabel": "About password-protected archives",
+  "fileOperations.transferDialog.compressPassword.infoLabel": "Об архивах, защищенных паролем",
   "@fileOperations.transferDialog.compressPassword.infoLabel": {
     "sourceHash": "1e4708d"
   },
@@ -372,11 +372,11 @@
   "@fileOperations.transferDialog.estimatedSize": {
     "sourceHash": "d5f39d7"
   },
-  "fileOperations.transferDialog.estimatedSizeUpTo": "Estimated size, up to",
+  "fileOperations.transferDialog.estimatedSizeUpTo": "Примерный размер, до",
   "@fileOperations.transferDialog.estimatedSizeUpTo": {
     "sourceHash": "7d1e565"
   },
-  "fileOperations.transferDialog.estimatedSizeUpToTooltip": "A rough guess at the packed size as a zip. A 7z almost always comes out smaller.",
+  "fileOperations.transferDialog.estimatedSizeUpToTooltip": "Приблизительный размер, если упаковать в zip. Архив 7z почти всегда получается меньше.",
   "@fileOperations.transferDialog.estimatedSizeUpToTooltip": {
     "sourceHash": "bff3e0f"
   },
@@ -528,7 +528,7 @@
   "@fileOperations.transferDialog.pathErrorAlreadyThere": {
     "sourceHash": "1bf762e"
   },
-  "fileOperations.transferDialog.pathErrorNotArchive": "The archive name must end in “.zip” or “.7z”.",
+  "fileOperations.transferDialog.pathErrorNotArchive": "Имя архива должно заканчиваться на «.zip» или «.7z».",
   "@fileOperations.transferDialog.pathErrorNotArchive": {
     "sourceHash": "359e659"
   },

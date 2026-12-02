@@ -652,9 +652,9 @@
   "@settings.behavior.archiveCompressionLevel.keywords": {
     "sourceHash": "4597a15"
   },
-  "settings.archives.compressionLevel.description": "Mennyire tömörít a Cmdr egy zip létrehozásakor. A magasabb szint kisebb fájlt eredményez, de tovább tart a tömörítés. A Tömörítés parancsra, valamint a fájlok zip archívumba másolására vagy áthelyezésére vonatkozik.",
+  "settings.archives.compressionLevel.description": "Mennyire tömörít a Cmdr egy zip- vagy 7z-archívum létrehozásakor. A magasabb szint kisebb fájlt eredményez, de tovább tart a tömörítés. A Tömörítés parancsra, valamint a fájlok zip archívumba másolására vagy áthelyezésére vonatkozik.",
   "@settings.archives.compressionLevel.description": {
-    "sourceHash": "0ebedaf"
+    "sourceHash": "fc5fe8b"
   },
   "settings.archives.compressionLevel.faster": "Gyorsabb",
   "@settings.archives.compressionLevel.faster": {
@@ -664,15 +664,15 @@
   "@settings.archives.compressionLevel.smaller": {
     "sourceHash": "0041719"
   },
-  "settings.archives.compressFormat.label": "Archive format",
+  "settings.archives.compressFormat.label": "Archívumformátum",
   "@settings.archives.compressFormat.label": {
     "sourceHash": "711c856"
   },
-  "settings.archives.compressFormat.description": "What Compress makes. A zip opens almost anywhere; a 7z is usually smaller. Choosing a format in the Compress dialog changes this too.",
+  "settings.archives.compressFormat.description": "Ilyen archívumot készít a Tömörítés. A zip szinte bárhol megnyílik, a 7z általában kisebb. Ha a Tömörítés párbeszédablakban választasz formátumot, ez is megváltozik.",
   "@settings.archives.compressFormat.description": {
     "sourceHash": "609913a"
   },
-  "settings.behavior.archiveCompressFormat.keywords": "archive, format, compress, pack, default",
+  "settings.behavior.archiveCompressFormat.keywords": "tömörítés, becsomagolás, csomagolás, archiválás, alapértelmezett, típus, kiterjesztés",
   "@settings.behavior.archiveCompressFormat.keywords": {
     "sourceHash": "04728b4"
   },

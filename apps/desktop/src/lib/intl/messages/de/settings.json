@@ -654,9 +654,9 @@
   "@settings.behavior.archiveCompressionLevel.keywords": {
     "sourceHash": "4597a15"
   },
-  "settings.archives.compressionLevel.description": "Wie stark komprimiert wird, wenn Cmdr ein Zip erstellt. Höhere Stufen ergeben eine kleinere Datei, brauchen aber länger zum Packen. Gilt für den Befehl Komprimieren und für das Kopieren oder Bewegen von Dateien in ein Zip.",
+  "settings.archives.compressionLevel.description": "Wie stark komprimiert wird, wenn Cmdr ein Zip- oder 7z-Archiv erstellt. Höhere Stufen ergeben eine kleinere Datei, brauchen aber länger zum Packen. Gilt für den Befehl „Komprimieren“ und für das Kopieren oder Bewegen von Dateien in ein Zip.",
   "@settings.archives.compressionLevel.description": {
-    "sourceHash": "0ebedaf"
+    "sourceHash": "fc5fe8b"
   },
   "settings.archives.compressionLevel.faster": "Schneller",
   "@settings.archives.compressionLevel.faster": {
@@ -666,15 +666,15 @@
   "@settings.archives.compressionLevel.smaller": {
     "sourceHash": "0041719"
   },
-  "settings.archives.compressFormat.label": "Archive format",
+  "settings.archives.compressFormat.label": "Archivformat",
   "@settings.archives.compressFormat.label": {
     "sourceHash": "711c856"
   },
-  "settings.archives.compressFormat.description": "What Compress makes. A zip opens almost anywhere; a 7z is usually smaller. Choosing a format in the Compress dialog changes this too.",
+  "settings.archives.compressFormat.description": "Was „Komprimieren“ erstellt. Ein Zip lässt sich fast überall öffnen, ein 7z-Archiv ist meist kleiner. Wenn du im Dialog zum Komprimieren ein Format wählst, ändert sich auch diese Einstellung.",
   "@settings.archives.compressFormat.description": {
     "sourceHash": "609913a"
   },
-  "settings.behavior.archiveCompressFormat.keywords": "archive, format, compress, pack, default",
+  "settings.behavior.archiveCompressFormat.keywords": "Archivtyp, Dateityp, Packformat, packen, einpacken, Kompression, Komprimierung, Standard, Vorgabe, Voreinstellung",
   "@settings.behavior.archiveCompressFormat.keywords": {
     "sourceHash": "04728b4"
   },

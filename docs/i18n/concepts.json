@@ -1567,7 +1567,14 @@
     "distinct": ["file-system"],
     "en": "format",
     "match": ["format", "formats", "formatted"],
-    "notMatch": ["view formatted", "format this document"],
+    "notMatch": [
+      "view formatted",
+      "format this document",
+      {
+        "key": "multiRename.mediaEditor.format",
+        "why": "a date field's display pattern (Y-M-D), not a disk's or an archive's format; many locales split the senses"
+      }
+    ],
     "note": "Several senses: a drive's format, an archive's compression method, and a date or number display format; many locales split them.",
     "sense": "A disk's file-system format (formatted as exFAT), an archive's compression format, or a display format (dates, sizes)."
   },
@@ -2290,7 +2297,15 @@
     "en": "locked",
     "match": ["locked", "unlock the file"],
     "note": "Apple localizes the checkbox label; quote it the way the user's Finder shows it.",
-    "notMatch": ["index is locked", "stay locked until", "cmdr locked"],
+    "notMatch": [
+      "index is locked",
+      "stay locked until",
+      "cmdr locked",
+      {
+        "key": "fileOperations.transferDialog.compressPassword.info",
+        "why": "“only the contents are locked” means encrypted by the archive password, not the Finder Locked flag"
+      }
+    ],
     "sense": "The macOS Locked flag on a file (the Get Info checkbox), and unlocking it, in Finder or by Cmdr just for a move."
   },
   "log": {
