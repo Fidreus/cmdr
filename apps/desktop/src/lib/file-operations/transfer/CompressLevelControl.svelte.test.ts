@@ -57,6 +57,8 @@ vi.mock('#lib/tauri-commands/index.js', () => ({
   destinationExists: vi.fn(() => Promise.resolve({ data: true, timedOut: false })),
   destinationWriteAccess: vi.fn(() => Promise.resolve({ kind: 'unknown' })),
   destinationRootEcho: vi.fn(() => Promise.resolve(null)),
+  // The destination's name rules, looked up on a timer: an answer that never comes keeps it from landing after a test.
+  getNameRules: vi.fn(() => new Promise(() => {})),
   DEFAULT_VOLUME_ID: 'root',
 }))
 
