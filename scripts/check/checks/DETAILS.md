@@ -3404,6 +3404,17 @@ that graph decide most of its cost:
   catalogs: every test under `src/lib/intl/`, plus any test whose source names the catalog dir, the plugin's virtual
   modules, or the two catalog loaders (46 spec files today). ❌ Never pass a loader itself: it's a config dependency. A
   component test asserting English copy isn't selected; CI's full suite covers it.
+- **A file a test reads from disk is invisible to the walk too** (`readFileSync(path.join(…, 'app.css'))`; about 58 spec
+  files read CSS, Rust sources, capability JSON, or the HTML shell). So `diskReaderTargets` adds every test whose source
+  names a changed path in a quoted literal: with leading `./` / `../` dropped, the literal equals the path or a
+  whole-segment tail of it (`'src/app.css'` and `read('app.css')` name `apps/desktop/src/app.css`; `'vendor/app.css'`
+  doesn't). No declaration to keep in sync: a test that spells its file is selected. It over-selects a little (any
+  literal naming the file), and misses only a path built wholly from interpolation (`` `${dir}/app.css` ``), which CI's
+  full suite still covers. Regression: a branch changing only `app.css` selected nothing, and CI was first to fail the
+  `app-controls.test.ts` token snapshot. Proven end to end on 2026-12-02: a branch off `origin/main` changing only
+  `app.css` selected four test files, `app-controls.test.ts` among them. The lane's cache stays correct because
+  `svelteInputs` already lists the cross-tree files those tests read (`crates/cmdr-menu/src/ids.rs` and others); a new
+  test that reads a file outside `frontendSourceRoots` must add it there too.
 - **The base is part of the cache key.** The lane diffs against `BranchBase` (`fingerprint.go`), and its fingerprint
   carries the same base (`KeyedOnBranchBase`), so a named run can be a cache hit (`CachedWhenNamed`) without ever
   replaying a pass from a different selection. `--fresh` forces a run.
