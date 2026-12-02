@@ -372,6 +372,12 @@ impl MtpConnectionManager {
             return;
         };
 
+        let volume_id = cmdr_fs::volume::mtp_ids::mtp_volume_id(device_id, storage_id);
+        let host_path = std_path_for_host(&listing_path);
+        // Dated before anything this read waits on, so a pane patch that lands
+        // while the device answers isn't undone by the older entries (#1415).
+        let read = self.host().listings().begin_directory_read(&volume_id, &host_path);
+
         // ❗ Before the re-read, or the 5-second listing cache answers with
         // exactly the entries the event says are out of date. It keys on the
         // storage path (`/Documents`), not the pane's URL.
@@ -385,11 +391,9 @@ impl MtpConnectionManager {
             }
         };
 
-        self.host().listings().directory_changed(
-            &cmdr_fs::volume::mtp_ids::mtp_volume_id(device_id, storage_id),
-            &std_path_for_host(&listing_path),
-            DirectoryChange::Replaced(entries),
-        );
+        self.host()
+            .listings()
+            .directory_changed(&volume_id, &host_path, DirectoryChange::Replaced { entries, read });
     }
 
     /// The device says something changed and can't say where, so every pane on
@@ -722,7 +726,7 @@ mod device_tests {
         // message rather than being killed without one. The happy path is ~1.5 s.
         wait_until_async(Duration::from_secs(5), "the pane to be handed the new contents", || {
             listings.changes().iter().any(|(_, path, change)| {
-                path == &documents && matches!(change, DirectoryChange::Replaced(entries) if entries.iter().any(|e| e.name == "arrived.txt"))
+                path == &documents && matches!(change, DirectoryChange::Replaced { entries, .. } if entries.iter().any(|e| e.name == "arrived.txt"))
             })
         })
         .await;
@@ -730,7 +734,7 @@ mod device_tests {
         let replacements: Vec<_> = listings
             .changes()
             .into_iter()
-            .filter(|(_, _, change)| matches!(change, DirectoryChange::Replaced(_)))
+            .filter(|(_, _, change)| matches!(change, DirectoryChange::Replaced { .. }))
             .collect();
         assert_eq!(
             replacements.len(),

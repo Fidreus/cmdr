@@ -105,10 +105,13 @@ fn a_change_to_the_servers_root_reaches_the_listing_showing_it() {
     listing.engine().directory_changed(
         "network-intake",
         &root[0],
-        DirectoryChange::Replaced(vec![
-            row("Testhost", "sftp://test_user_1@testhost:22"),
-            row("Testnas", "smb://testnas"),
-        ]),
+        DirectoryChange::Replaced {
+            entries: vec![
+                row("Testhost", "sftp://test_user_1@testhost:22"),
+                row("Testnas", "smb://testnas"),
+            ],
+            read: cmdr_fs::volume::DirectoryRead::undated(),
+        },
     );
 
     assert_eq!(listing.entry_names(), ["Testhost", "Testnas"]);

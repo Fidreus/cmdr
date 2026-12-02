@@ -180,7 +180,10 @@ fn a_replaced_hand_over_records_zero_overlay_rows() {
     engine.inner.notify_directory_changed(
         &volume_id,
         cmdr_fs::app_path!("/"),
-        DirectoryChange::Replaced(vec![entry("a.txt"), entry("b.txt")]),
+        DirectoryChange::Replaced {
+            entries: vec![entry("a.txt"), entry("b.txt")],
+            read: cmdr_fs::volume::DirectoryRead::undated(),
+        },
     );
 
     assert_eq!(listing.entry_names(), ["a.txt", "b.txt"]);
@@ -202,7 +205,10 @@ async fn a_replaced_hand_over_on_a_decorated_volume_re_reads_with_the_overlays()
     volume.engine.inner.notify_directory_changed(
         &volume.id,
         cmdr_fs::app_path!("/"),
-        DirectoryChange::Replaced(vec![entry("a.txt"), entry("from-the-backend.txt")]),
+        DirectoryChange::Replaced {
+            entries: vec![entry("a.txt"), entry("from-the-backend.txt")],
+            read: cmdr_fs::volume::DirectoryRead::undated(),
+        },
     );
 
     wait_until_async(Duration::from_secs(5), "the escalated re-read to land", || {

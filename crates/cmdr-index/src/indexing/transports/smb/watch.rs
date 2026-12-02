@@ -477,7 +477,7 @@ fn resolve_change(conn: &rusqlite::Connection, parent_rel: &str, change: &Direct
                 Some(ResolvedWrite::DeleteFile(entry_id))
             }
         }
-        DirectoryChange::FullRefresh | DirectoryChange::Replaced(_) => {
+        DirectoryChange::FullRefresh | DirectoryChange::Replaced { .. } => {
             // Overflow / bulk change. The index can't translate this to a targeted
             // write here; the watcher-lifetime layer handles overflow policy
             // (targeted subtree rescan, see `transports/smb/index`/`manager`). No-op here.

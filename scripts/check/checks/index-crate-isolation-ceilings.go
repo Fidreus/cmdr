@@ -372,6 +372,12 @@ var surfaceGuardedCrates = []struct {
 		// GETATTR per shown directory). A typed question, ❌ not a fold into
 		// `summaries`, whose triage snapshot isn't a contract to poll against.
 		//
+		// 48th method, 2026-12-02: `begin_directory_read`, the host's answer to
+		// `ListingHost::begin_directory_read`, which dates a backend's own re-read
+		// (MTP) before it reads so its `Replaced` can't undo a patch that landed
+		// meanwhile (#1415). ❌ Not a fold into `begin_read`: that takes one
+		// listing id, and a backend knows only a volume and a directory.
+		//
 		// 36th root promise, 2026-10-23: `EffectiveSort`, the only thing
 		// `entry_comparator` and `sort_entries` take, built only by `resolve`, so a
 		// sort outside a listing (search results) can't skip the date fallback.
@@ -394,7 +400,7 @@ var surfaceGuardedCrates = []struct {
 		HandleType: "Listings",
 		Ceilings: surfaceCeilings{
 			RootPromises:   41,
-			HandleMethods:  47,
+			HandleMethods:  48,
 			PublicModules:  1,
 			SubsystemItems: 20,
 		},

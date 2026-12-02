@@ -17,7 +17,7 @@ use std::time::Duration;
 use cmdr_fs::entry::FileEntry;
 use cmdr_fs::rt::{Runtime, time};
 use cmdr_fs::volume::host::listings::ListingHost;
-use cmdr_fs::volume::{DirectoryChange, SupportedDates};
+use cmdr_fs::volume::{DirectoryChange, DirectoryRead, SupportedDates};
 
 use cmdr_listing::{DirectorySortMode, EffectiveSort, Listings, SortColumn, SortOrder, sort_entries};
 
@@ -66,6 +66,13 @@ impl BackendListings {
 }
 
 impl ListingHost for BackendListings {
+    fn begin_directory_read(&self, volume_id: &str, parent_path: &Path) -> DirectoryRead {
+        match self.listings.get() {
+            Some(listings) => listings.begin_directory_read(volume_id, parent_path),
+            None => DirectoryRead::undated(),
+        }
+    }
+
     fn directory_changed(&self, volume_id: &str, parent_path: &Path, change: DirectoryChange) {
         let feed = self.sizes.get();
         if let Some(feed) = feed {

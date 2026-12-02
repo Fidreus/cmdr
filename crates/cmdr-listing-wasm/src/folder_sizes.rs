@@ -97,7 +97,7 @@ impl FolderSizes {
                 forget_subtree(&child_of(parent, old_name));
                 forget_subtree(Path::new(&new_entry.path));
             }
-            DirectoryChange::Replaced(_) | DirectoryChange::FullRefresh => forget_subtree(parent),
+            DirectoryChange::Replaced { .. } | DirectoryChange::FullRefresh => forget_subtree(parent),
         }
         for ancestor in parent.ancestors() {
             memo.remove(ancestor);
