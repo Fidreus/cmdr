@@ -58,6 +58,7 @@
     } from './types'
     import { paneFooterVisibility } from './chrome/pane-footer'
     import { listWordsFor, trailingRowFor } from './servers/list-kind-words'
+    import NetworkOffNote from './servers/NetworkOffNote.svelte'
     import { createTrailingRowPane } from './servers/trailing-row-pane'
     import { getMutationTick, getSnapshot, snapshotIdFromPanePath } from '#lib/search/snapshot-store.svelte.js'
     import RemoteConnectView from './alt-views/RemoteConnectView.svelte'
@@ -2171,6 +2172,9 @@
          Self-gating (its own settings and volume-list reads), so the pane
          renders it unconditionally and it decides. -->
     <AdbHint {volumeId} />
+    <!-- The Servers list with networking off: why no nearby server shows, and the way to
+         turn it on. Self-gating on the kind and the setting, like `AdbHint`. -->
+    <NetworkOffNote kind={caps.kind} />
     <div class="content">
         {#snippet listLoadingView()}
             <LoadingIcon

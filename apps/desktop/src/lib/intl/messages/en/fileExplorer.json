@@ -854,6 +854,15 @@
     "screenshot": "servers-hub.png",
     "screenshotNote": "Network (SMB) browsing and connection flow. This shows the servers list it starts from; your string appears here or on the closely related browsing, sign-in, or reconnect states reached from it."
   },
+  "fileExplorer.network.servers.networkOffNote": "{platform, select, windows {Networking is off, so Cmdr isn’t looking for servers nearby. Turn it on in <settingsLink>Settings</settingsLink>.} linuxGnome {Networking is off, so Cmdr isn’t looking for servers nearby. Turn it on in <settingsLink>Preferences</settingsLink>.} linuxKde {Networking is off, so Cmdr isn’t looking for servers nearby. Turn it on in <settingsLink>Configure Cmdr</settingsLink>.} other {Networking is off, so Cmdr isn’t looking for servers nearby. Turn it on in <settingsLink>Settings</settingsLink>.}}",
+  "@fileExplorer.network.servers.networkOffNote": {
+    "description": "One line at the top of the Servers list while the person has turned off the networking switch in Settings (“Enable networking”, settings.network.enabled.label; “Turn on networking” on Windows). With it off, Cmdr doesn’t look for servers on the local network, and only the servers the person added show. “Networking” names that switch, so use the same word its label uses, and the same “turn on” verb Windows uses for it. The <settingsLink>…</settingsLink> tag wraps the clickable link text, which names Cmdr’s settings window and opens it at that switch. The `windows` branch reads the same in English; it exists so a translation can use Microsoft’s word for the settings window there. The `linuxGnome` and `linuxKde` branches name that window the way that desktop titles it (settings.window.title): “Preferences” on GNOME, “Configure Cmdr” on KDE. Keep it to one short line: the pane can be narrow.",
+    "identicalBranches": {
+      "windows": "Microsoft’s word for an app’s settings can differ from Apple’s in a translation (French Paramètres, Réglages), so Windows needs its own branch to translate."
+    },
+    "screenshot": "servers-hub.png",
+    "screenshotNote": "Network (SMB) browsing and connection flow. This shows the servers list it starts from; your string appears here or on the closely related browsing, sign-in, or reconnect states reached from it."
+  },
   "fileExplorer.network.servers.emptyList": "No servers yet. Press F7 to add one.",
   "@fileExplorer.network.servers.emptyList": {
     "description": "Shown in the middle of the Servers list when it lists no servers: nothing saved, nothing mounted, and nothing found on the local network. F7 is the key that opens the Add server sheet; keep it as is.",

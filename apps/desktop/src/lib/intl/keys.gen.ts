@@ -2705,6 +2705,7 @@ export type MessageKey =
   | 'fileExplorer.network.servers.detailsWithAccount'
   | 'fileExplorer.network.servers.emptyList'
   | 'fileExplorer.network.servers.forgetKey'
+  | 'fileExplorer.network.servers.networkOffNote'
   | 'fileExplorer.network.servers.notAFile'
   | 'fileExplorer.network.servers.serverCount'
   | 'fileExplorer.network.servers.serverCountDiscoveryOff'
