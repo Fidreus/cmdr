@@ -523,7 +523,7 @@
                 <span class="badges">
                     {#if row.warnings.includes('extensionChanged')}
                         <span
-                            class="warning-badge"
+                            class="warning-badge type-small"
                             data-rename-warning="extensionChanged"
                             tabindex="0"
                             aria-label={tString('askCmdr.renameReview.extensionTooltip')}
@@ -533,7 +533,7 @@
                     {/if}
                     {#if row.warnings.includes('cycle')}
                         <span
-                            class="warning-badge"
+                            class="warning-badge type-small"
                             data-rename-warning="cycle"
                             tabindex="0"
                             aria-label={tString('askCmdr.renameReview.cycleTooltip')}
@@ -543,7 +543,7 @@
                     {/if}
                     {#if row.warnings.includes('notPortable')}
                         <span
-                            class="warning-badge"
+                            class="warning-badge type-small"
                             data-rename-warning="notPortable"
                             tabindex="0"
                             aria-label={tString('askCmdr.renameReview.notPortableTooltip')}
@@ -553,7 +553,7 @@
                     {/if}
                     {#if row.blockedReason === 'nameNotAllowed'}
                         <span
-                            class="danger-badge"
+                            class="danger-badge type-small"
                             data-warning="name-not-allowed"
                             tabindex="0"
                             aria-label={tString('askCmdr.renameReview.nameNotAllowedTooltip')}
@@ -563,7 +563,7 @@
                     {/if}
                     {#if row.blockedReason === 'targetExists'}
                         <span
-                            class="danger-badge"
+                            class="danger-badge type-small"
                             data-warning="overwrite"
                             tabindex="0"
                             aria-label={tString('askCmdr.renameReview.overwriteTooltip')}
@@ -573,7 +573,7 @@
                     {/if}
                     {#if row.blockedReason === 'sourceMissing'}
                         <span
-                            class="danger-badge"
+                            class="danger-badge type-small"
                             data-warning="source-missing"
                             tabindex="0"
                             aria-label={tString('askCmdr.renameReview.sourceMissingTooltip')}

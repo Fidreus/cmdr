@@ -123,6 +123,8 @@
 <style>
     .headline {
         margin: 0;
+        /* allowed-typography: body size inside the card's 12px layout (.type-small); no named style for body text under a smaller parent */
+        font-size: var(--font-size-md);
     }
 
     .headline.reserving {

@@ -296,6 +296,8 @@
         align-items: baseline;
         gap: var(--spacing-sm);
         margin: 0 0 var(--spacing-sm);
+        /* allowed-typography: sizes the heading itself so the date and dot spans inherit body size, not the UA's h3 1.17em */
+        font-size: var(--font-size-md);
     }
 
     /* Heading and body set the same size: color carries the hierarchy, not scale. */

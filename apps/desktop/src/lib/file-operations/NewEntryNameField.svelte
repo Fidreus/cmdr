@@ -110,7 +110,7 @@
         }}
     />
     {#if check.errorMessage}
-        <p id={copy.errorId} class="error-message" role="alert">{check.errorMessage}</p>
+        <p id={copy.errorId} class="error-message type-small" role="alert">{check.errorMessage}</p>
     {:else if check.warningMessage}
         <!-- Not an error: OK still creates it. A status, so it's read without interrupting. -->
         <p id={copy.warningId} class="warning-message type-small" role="status">{check.warningMessage}</p>

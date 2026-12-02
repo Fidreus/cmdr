@@ -468,6 +468,10 @@
         min-width: 0;
     }
 
+    .new-name-side .shortened {
+        font-weight: var(--font-weight-regular);
+    }
+
     .new-name-side {
         display: flex;
         align-items: center;

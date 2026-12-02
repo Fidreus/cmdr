@@ -259,6 +259,7 @@
     .name-text.unchanged,
     .name-text.reading {
         color: var(--color-text-quiet);
+        font-weight: var(--font-weight-regular);
     }
 
     .arrow {

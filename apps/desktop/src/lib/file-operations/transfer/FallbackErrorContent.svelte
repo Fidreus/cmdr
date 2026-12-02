@@ -81,7 +81,6 @@
     }
 
     .oversized-files .file-name {
-        color: var(--color-text-secondary);
         min-width: 0;
     }
 
