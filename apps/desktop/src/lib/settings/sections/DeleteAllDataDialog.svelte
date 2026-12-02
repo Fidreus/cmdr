@@ -65,13 +65,13 @@
         {/if}
     {:else}
         <p class="message" id={messageId}>{introText(summary)}</p>
-        <h3 class="list-heading">{tString('settings.dataWipe.goesHeading')}</h3>
+        <h3 class="list-heading type-small-heading">{tString('settings.dataWipe.goesHeading')}</h3>
         <ul class="goes">
             {#each goesItems(summary) as item (item)}
                 <li>{item}</li>
             {/each}
         </ul>
-        <h3 class="list-heading">{tString('settings.dataWipe.staysHeading')}</h3>
+        <h3 class="list-heading type-small-heading">{tString('settings.dataWipe.staysHeading')}</h3>
         <p class="stays">{tString('settings.dataWipe.stays')}</p>
         {#if refusal}
             <p class="refusal" role="alert">{refusalText(refusal)}</p>
@@ -109,8 +109,6 @@
 
     .list-heading {
         margin: var(--spacing-lg) 0 var(--spacing-xs);
-        font-size: var(--font-size-sm);
-        font-weight: 600;
     }
 
     .goes,
@@ -129,7 +127,7 @@
        the person needs all of it to find the folder. */
     .leftovers .path {
         font-family: var(--font-mono);
-        font-size: var(--font-size-sm);
+        font-size: var(--font-size-sm); /* allowed-typography: 12px text keeping the inherited colour; named styles set the colour too */
     }
 
     .refusal {

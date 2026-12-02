@@ -59,20 +59,20 @@
                         onNavigate(subsection.path)
                     }}
                 >
-                    <h3 class="subsection-name">{sectionTitle(subsection.name)}</h3>
+                    <h3 class="subsection-name type-panel-title">{sectionTitle(subsection.name)}</h3>
                     <p class="subsection-description">{getSubsectionDescription(subsection)}</p>
                 </button>
             {/each}
         </div>
     {:else}
-        <p class="no-subsections">{tString('settings.summary.noSubsections')}</p>
+        <p class="type-hint">{tString('settings.summary.noSubsections')}</p>
     {/if}
 </div>
 
 <style>
     .summary-title {
-        font-size: var(--font-size-xl);
-        font-weight: 600;
+        font-size: var(--font-size-xl); /* allowed-typography: 20px section-summary title; no named style has this display size */
+        font-weight: var(--font-weight-semibold); /* allowed-typography: 20px section-summary title; no named style has this display size */
         margin: 0 0 var(--spacing-lg);
     }
 
@@ -97,15 +97,7 @@
             border-color var(--transition-base);
     }
 
-    .subsection-card:focus-visible {
-        outline: 2px solid var(--color-accent);
-        outline-offset: 2px;
-    }
-
     .subsection-name {
-        font-size: var(--font-size-md);
-        font-weight: 600;
-        color: var(--color-text-primary);
         margin: 0 0 var(--spacing-xs);
     }
 
@@ -114,8 +106,4 @@
         margin: 0;
     }
 
-    .no-subsections {
-        color: var(--color-text-tertiary);
-        font-size: var(--font-size-sm);
-    }
 </style>

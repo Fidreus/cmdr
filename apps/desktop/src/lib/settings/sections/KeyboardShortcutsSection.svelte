@@ -147,7 +147,7 @@
                     autocapitalize="off"
                     spellcheck={false}
                 />
-                <span class="key-search-hint" class:visible={!!controller.keySearchQuery}
+                <span class="key-search-hint type-fine-print" class:visible={!!controller.keySearchQuery}
                     >{tString('shortcuts.section.pressEscToClear')}</span
                 >
             </div>
@@ -307,11 +307,11 @@
                                     <span class="no-shortcut">{tString('shortcuts.section.noneShortcut')}</span>
                                 {/if}
                                 {#if isNative}
-                                    <span class="readonly-badge" use:tooltip={tString('shortcuts.section.macOsTooltip')}
+                                    <span class="readonly-badge type-fine-print" use:tooltip={tString('shortcuts.section.macOsTooltip')}
                                         >{tString('shortcuts.section.macOsBadge')}</span
                                     >
                                 {:else}
-                                    <span class="readonly-badge" use:tooltip={tString('shortcuts.section.fixedTooltip')}
+                                    <span class="readonly-badge type-fine-print" use:tooltip={tString('shortcuts.section.fixedTooltip')}
                                         >{tString('shortcuts.section.fixedBadge')}</span
                                     >
                                 {/if}
@@ -430,8 +430,6 @@
         top: 100%;
         left: 0;
         margin-top: var(--spacing-xxs);
-        font-size: var(--font-size-xs);
-        color: var(--color-text-tertiary);
         opacity: 0;
         transition: opacity 0.15s;
     }
@@ -450,8 +448,8 @@
         border: 1px solid var(--color-border);
         border-radius: var(--radius-full);
         background: var(--color-bg-primary);
-        color: var(--color-text-secondary);
-        font-size: var(--font-size-xs);
+        color: var(--color-text-secondary); /* allowed-typography: 10px secondary text; fine-print is tertiary, so no named style fits */
+        font-size: var(--font-size-xs); /* allowed-typography: 10px secondary text; fine-print is tertiary, so no named style fits */
         cursor: default;
         display: flex;
         align-items: center;
@@ -472,10 +470,10 @@
     .conflict-badge {
         background: var(--color-warning-bg-solid);
         color: var(--color-warning-text);
-        font-size: var(--font-size-xs);
+        font-size: var(--font-size-xs); /* allowed-typography: 10px text in warning-text: no named style carries it */
         padding: 1px 5px;
         border-radius: var(--radius-lg);
-        font-weight: 600;
+        font-weight: var(--font-weight-semibold); /* allowed-typography: 10px text in warning-text: no named style carries it */
     }
 
     .conflict-warning {
@@ -498,7 +496,7 @@
 
     .warning-text {
         flex: 1;
-        font-size: var(--font-size-sm);
+        font-size: var(--font-size-sm); /* allowed-typography: 12px text keeping the inherited colour; named styles set the colour too */
     }
 
     .warning-actions {
@@ -597,8 +595,6 @@
         border: 1px solid var(--color-border);
         border-radius: var(--radius-sm);
         background: var(--color-bg-secondary);
-        color: var(--color-text-tertiary);
-        font-size: var(--font-size-xs);
         cursor: default;
     }
 
@@ -614,8 +610,8 @@
         border: 1px dashed var(--color-border);
         border-radius: var(--radius-sm);
         background: transparent;
-        color: var(--color-text-tertiary);
-        font-size: var(--font-size-md);
+        color: var(--color-text-tertiary); /* allowed-typography: button: browsers don't inherit text colour into buttons, and tertiary isn't the surface default */
+        font-size: var(--font-size-md); /* allowed-typography: button: browsers don't inherit font size into buttons */
         cursor: default;
         display: flex;
         align-items: center;
@@ -623,7 +619,7 @@
     }
 
     .reset-shortcut {
-        font-size: var(--font-size-sm);
+        font-size: var(--font-size-sm); /* allowed-typography: 12px text keeping the inherited colour; named styles set the colour too */
     }
 
     .reset-shortcut:hover {

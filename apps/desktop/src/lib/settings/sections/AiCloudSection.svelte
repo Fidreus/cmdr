@@ -275,7 +275,7 @@
 
 <SectionCard>
     {#if locked}
-        <p class="locked-hint">{tString('settings.ai.cloudConsent.lockedHint')}</p>
+        <p class="locked-hint type-caption">{tString('settings.ai.cloudConsent.lockedHint')}</p>
     {/if}
     <div class="cloud-setup" inert={locked}>
     {#if shouldShow('ai.cloudProvider')}
@@ -293,7 +293,7 @@
             />
         </SettingRow>
         {#if controller.preset?.description}
-            <p class="provider-description">{controller.preset.description}</p>
+            <p class="provider-description type-caption">{controller.preset.description}</p>
         {/if}
     {/if}
 
@@ -307,7 +307,7 @@
     {/if}
 
     {#if contextWindowText}
-        <p class="model-limits" role="note">
+        <p class="model-limits type-caption" role="note">
             <span>{contextWindowText}</span>
             {#if maxOutputText}
                 <span>{maxOutputText}</span>
@@ -330,17 +330,17 @@
             />
         </SettingRow>
         {#if askCmdrModelOverride}
-            <p class="model-limits" role="note">
+            <p class="model-limits type-caption" role="note">
                 {tString('ai.cloud.effort.forAskCmdrModel', { model: askCmdrModelOverride })}
             </p>
         {/if}
         {#if effortOptions && effortOptions.levels.length === 0}
-            <p class="model-limits" role="note">{tString('ai.cloud.effort.levelsUnknown')}</p>
+            <p class="model-limits type-caption" role="note">{tString('ai.cloud.effort.levelsUnknown')}</p>
         {/if}
     {/if}
 
     {#if askCmdrModelOverride}
-        <p class="askcmdr-override-hint" role="note">
+        <p class="askcmdr-override-hint type-caption" role="note">
             {tString('ai.cloud.askCmdrOverrideHint', { model: askCmdrModelOverride })}
         </p>
     {/if}
@@ -402,8 +402,6 @@
 <style>
     .locked-hint {
         margin: 0 0 var(--spacing-sm);
-        font-size: var(--font-size-sm);
-        color: var(--color-text-secondary);
     }
 
     /* Dimmed while `inert` (no focus, no clicks, hidden from assistive tech), which it is
@@ -414,8 +412,6 @@
     }
 
     .provider-description {
-        font-size: var(--font-size-sm);
-        color: var(--color-text-secondary);
         margin: calc(-1 * var(--spacing-sm)) 0 var(--spacing-md);
     }
 
@@ -429,14 +425,10 @@
         display: flex;
         flex-wrap: wrap;
         gap: var(--spacing-xxs) var(--spacing-md);
-        font-size: var(--font-size-sm);
-        color: var(--color-text-secondary);
         margin: calc(-1 * var(--spacing-sm)) 0 var(--spacing-md);
     }
 
     .askcmdr-override-hint {
-        font-size: var(--font-size-sm);
-        color: var(--color-text-secondary);
         margin: calc(-1 * var(--spacing-sm)) 0 var(--spacing-md);
         overflow-wrap: anywhere;
     }
@@ -447,7 +439,7 @@
         align-items: center;
         gap: var(--spacing-sm);
         padding: var(--spacing-xs) 0;
-        font-size: var(--font-size-sm);
+        font-size: var(--font-size-sm); /* allowed-typography: 12px text keeping the inherited colour; named styles set the colour too */
     }
 
     .managed-status {
@@ -456,7 +448,7 @@
     }
 
     .connection-status-icon {
-        font-weight: 600;
+        font-weight: var(--font-weight-semibold); /* allowed-typography: weight-only tweak that keeps the inherited size and colour */
     }
 
     .connection-status-ok {
@@ -489,8 +481,8 @@
     }
 
     .problem-detail {
-        color: var(--color-text-secondary);
-        font-size: var(--font-size-xs);
+        color: var(--color-text-secondary); /* allowed-typography: 10px secondary text; fine-print is tertiary, so no named style fits */
+        font-size: var(--font-size-xs); /* allowed-typography: 10px secondary text; fine-print is tertiary, so no named style fits */
         overflow-wrap: anywhere;
     }
 
@@ -499,7 +491,7 @@
         align-items: flex-start;
         gap: var(--spacing-sm);
         padding: var(--spacing-sm) 0;
-        font-size: var(--font-size-sm);
+        font-size: var(--font-size-sm); /* allowed-typography: 12px text keeping the inherited colour; named styles set the colour too */
     }
 
     .secret-error-text {
@@ -510,7 +502,7 @@
 
     .secret-error-title {
         color: var(--color-error);
-        font-weight: 600;
+        font-weight: var(--font-weight-semibold); /* allowed-typography: inherited size text in error: no named style carries it */
     }
 
     .secret-error-body {

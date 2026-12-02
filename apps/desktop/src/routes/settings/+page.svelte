@@ -490,7 +490,7 @@
            `settings-window.ts`. */
         background: var(--color-bg-settings-primary);
         font-family: var(--font-system) sans-serif;
-        font-size: var(--font-size-sm);
+        font-size: var(--font-size-sm); /* allowed-typography: 12px text keeping the inherited colour; named styles set the colour too */
         /* `clip`, not `hidden`: `hidden` makes this a scroll CONTAINER, so a
            stray absolutely-positioned descendant that overflows the fold (e.g.
            an Ark hidden input, though those are now contained at the control)
@@ -537,7 +537,7 @@
         flex: 1;
         overflow-y: auto;
         padding: var(--spacing-lg);
-        outline: none;
+        outline: none; /* allowed-focus-ring: a tabindex=-1 scroll container for programmatic scrolling, never a keyboard stop */
         /* `mask-image` is set inline via `style:mask-image={contentMaskImage}`
            — the gradient depends on scrollTop, and stylelint's allowed-
            values list rejects calc-with-custom-property forms for mask-image.

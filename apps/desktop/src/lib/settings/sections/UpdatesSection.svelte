@@ -277,7 +277,7 @@
 
     .signup-feedback {
         margin: var(--spacing-xs) 0 0;
-        font-size: var(--font-size-sm);
+        font-size: var(--font-size-sm); /* allowed-typography: 12px text keeping the inherited colour; named styles set the colour too */
     }
 
     .signup-feedback.success {
@@ -306,7 +306,7 @@
 
     .email-note {
         margin: var(--spacing-xs) 0 var(--spacing-md);
-        font-size: var(--font-size-xs);
-        color: var(--color-text-secondary);
+        font-size: var(--font-size-xs); /* allowed-typography: 10px secondary text; fine-print is tertiary, so no named style fits */
+        color: var(--color-text-secondary); /* allowed-typography: 10px secondary text; fine-print is tertiary, so no named style fits */
     }
 </style>

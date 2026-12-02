@@ -117,17 +117,17 @@
 </SettingRow>
 
 {#if unsupported}
-    <p class="cm-note">{tString('settings.mediaIndex.clip.notSupported')}</p>
+    <p class="cm-note type-caption">{tString('settings.mediaIndex.clip.notSupported')}</p>
 {:else if status?.supported}
     <div class="clip-model">
         {#if installed}
             {#if enabled}
-                <p class="cm-ready">
+                <p class="cm-ready type-caption">
                     <Icon name="check" size={14} aria-hidden="true" />
                     <span>{tString('settings.mediaIndex.clip.ready')}</span>
                 </p>
             {:else}
-                <p class="cm-note">{tString('settings.mediaIndex.clip.offButInstalled')}</p>
+                <p class="cm-note type-caption">{tString('settings.mediaIndex.clip.offButInstalled')}</p>
             {/if}
             <Button size="mini" variant="danger" disabled={deleting} onclick={() => void remove()}>
                 {#if deleting}
@@ -137,11 +137,11 @@
                 {/if}
             </Button>
             {#if deleteFailed}
-                <p class="cm-note">{tString('settings.mediaIndex.clip.deleteFailed')}</p>
+                <p class="cm-note type-caption">{tString('settings.mediaIndex.clip.deleteFailed')}</p>
             {/if}
         {:else if enabled}
             {#if !status.configured}
-                <p class="cm-note">{tString('settings.mediaIndex.clip.comingSoon')}</p>
+                <p class="cm-note type-caption">{tString('settings.mediaIndex.clip.comingSoon')}</p>
             {:else}
                 <Button size="mini" disabled={downloading} onclick={() => void download()}>
                     {#if downloading}
@@ -156,7 +156,7 @@
                     {/if}
                 </Button>
                 {#if downloadFailed}
-                    <p class="cm-note">{tString('settings.mediaIndex.clip.failed')}</p>
+                    <p class="cm-note type-caption">{tString('settings.mediaIndex.clip.failed')}</p>
                 {/if}
             {/if}
         {/if}
@@ -174,8 +174,6 @@
 
     .cm-note {
         margin: var(--spacing-xs) 0 0;
-        color: var(--color-text-secondary);
-        font-size: var(--font-size-sm);
     }
 
     .cm-ready {
@@ -183,8 +181,6 @@
         align-items: center;
         gap: var(--spacing-xs);
         margin: 0;
-        font-size: var(--font-size-sm);
-        color: var(--color-text-secondary);
     }
 
     .cm-btn-inner {

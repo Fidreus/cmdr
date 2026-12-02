@@ -300,7 +300,7 @@
         thumbProps={{ 'data-test': 'media-importance-threshold' }}
     />
 
-    <p class="mi-preview" aria-live="polite">
+    <p class="mi-preview type-caption" aria-live="polite">
         {#if waitingForDriveIndex}
             <!-- The drive scan hasn't finished: one honest line about the wait,
                  replacing the generic counting spinner (same single-line rule as
@@ -347,17 +347,17 @@
         </p>
     {/if}
 
-    <p class="mi-floor">{tString('settings.mediaIndex.importanceThreshold.floor')}</p>
+    <p class="mi-floor type-hint">{tString('settings.mediaIndex.importanceThreshold.floor')}</p>
 
     {#if localProgress}
         <div class="mi-progress">
             <span class="mi-progress-name">{tString('settings.mediaIndex.progress.local')}</span>
-            <span class="mi-progress-line">{localProgress}</span>
+            <span class="mi-progress-line type-hint">{localProgress}</span>
         </div>
     {/if}
 
     {#if keptLine}
-        <p class="mi-kept">{keptLine}</p>
+        <p class="mi-kept type-hint">{keptLine}</p>
     {/if}
 
     <!-- Reclaim space: lowering the slider never deletes rows, so a drive indexed at a
@@ -376,8 +376,6 @@
 
     .mi-preview {
         margin: var(--spacing-sm) 0 0;
-        color: var(--color-text-secondary);
-        font-size: var(--font-size-sm);
     }
 
     .mi-preview-pending {
@@ -387,13 +385,11 @@
     .mi-delta {
         margin: var(--spacing-xxs) 0 0;
         color: var(--color-accent-text);
-        font-size: var(--font-size-sm);
+        font-size: var(--font-size-sm); /* allowed-typography: 12px text in accent-text: no named style carries it */
     }
 
     .mi-floor {
         margin: var(--spacing-xs) 0 0;
-        color: var(--color-text-tertiary);
-        font-size: var(--font-size-sm);
     }
 
     .mi-progress {
@@ -406,23 +402,21 @@
         border-top: 1px solid var(--color-border-subtle);
     }
 
-    .mi-progress-name {
-        font-weight: 500;
-        color: var(--color-text-primary);
-        font-size: var(--font-size-sm);
+    /* The class is a test hook; the text style comes from `.type-hint`. */
+    .mi-progress-line {
+        cursor: default;
     }
 
-    .mi-progress-line {
-        color: var(--color-text-tertiary);
-        font-size: var(--font-size-sm);
+    .mi-progress-name {
+        font-weight: var(--font-weight-medium); /* allowed-typography: 12px medium primary; small-heading is semibold, so no named style fits */
+        font-size: var(--font-size-sm); /* allowed-typography: 12px medium primary; small-heading is semibold, so no named style fits */
     }
+
 
     /* The quiet kept-rows line: still-searchable images from a broader past setting.
        Tertiary + small so it reads as a reassuring aside, not a call to action. */
     .mi-kept {
         margin: var(--spacing-xxs) 0 0;
-        color: var(--color-text-tertiary);
-        font-size: var(--font-size-sm);
     }
 
 </style>

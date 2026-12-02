@@ -23,7 +23,7 @@
 
 <div class="section">
     <div class="section-header">
-        <h2 class="section-title">{title}</h2>
+        <h2 class="section-title type-title">{title}</h2>
         {#if badge}{@render badge()}{/if}
     </div>
     {#if anyManaged}
@@ -50,8 +50,6 @@
     }
 
     .section-title {
-        font-size: var(--font-size-lg);
-        font-weight: 600;
         margin: 0;
     }
 

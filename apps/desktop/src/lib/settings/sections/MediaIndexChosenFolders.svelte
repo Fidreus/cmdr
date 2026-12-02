@@ -111,11 +111,11 @@
 </script>
 
 <div class="mi-folders">
-    <h4 class="mi-folders-title">{tString('settings.mediaIndex.chosenFolders.title')}</h4>
-    <p class="mi-folders-help">{tString('settings.mediaIndex.chosenFolders.help')}</p>
+    <h4 class="mi-folders-title type-panel-title">{tString('settings.mediaIndex.chosenFolders.title')}</h4>
+    <p class="mi-folders-help type-caption">{tString('settings.mediaIndex.chosenFolders.help')}</p>
 
     {#if folders.length === 0}
-        <p class="mi-folders-empty">{tString('settings.mediaIndex.chosenFolders.empty')}</p>
+        <p class="mi-folders-empty type-hint">{tString('settings.mediaIndex.chosenFolders.empty')}</p>
     {:else}
         <ul class="mi-folders-list">
             {#each folders as folder (folder)}
@@ -126,9 +126,9 @@
                         <span class="mi-folders-name" use:tooltip={{ text: folder, overflowOnly: true }}
                             >{folderName(folder)}</span
                         >
-                        <span class="mi-folders-full" use:tooltip={{ text: folder, overflowOnly: true }}>{folder}</span>
+                        <span class="mi-folders-full type-hint" use:tooltip={{ text: folder, overflowOnly: true }}>{folder}</span>
                         {#if badge}
-                            <span class="mi-folders-coverage">
+                            <span class="mi-folders-coverage type-hint">
                                 <Icon name={badge.icon} size={12} aria-hidden="true" />
                                 <span>{badge.tooltip}</span>
                             </span>
@@ -160,21 +160,14 @@
 
     .mi-folders-title {
         margin: 0;
-        font-size: var(--font-size-md);
-        font-weight: 600;
-        color: var(--color-text-primary);
     }
 
     .mi-folders-help {
         margin: var(--spacing-xxs) 0 var(--spacing-sm);
-        color: var(--color-text-secondary);
-        font-size: var(--font-size-sm);
     }
 
     .mi-folders-empty {
         margin: 0 0 var(--spacing-sm);
-        color: var(--color-text-tertiary);
-        font-size: var(--font-size-sm);
     }
 
     .mi-folders-list {
@@ -208,14 +201,11 @@
     }
 
     .mi-folders-name {
-        color: var(--color-text-primary);
-        font-size: var(--font-size-sm);
-        font-weight: 500;
+        font-size: var(--font-size-sm); /* allowed-typography: 12px medium primary; small-heading is semibold, so no named style fits */
+        font-weight: var(--font-weight-medium); /* allowed-typography: 12px medium primary; small-heading is semibold, so no named style fits */
     }
 
     .mi-folders-full {
-        color: var(--color-text-tertiary);
-        font-size: var(--font-size-sm);
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
@@ -226,8 +216,6 @@
         align-items: center;
         gap: var(--spacing-xxs);
         margin-top: var(--spacing-xxs);
-        color: var(--color-text-tertiary);
-        font-size: var(--font-size-sm);
     }
 
     .mi-folders-actions {

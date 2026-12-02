@@ -133,6 +133,7 @@
                     <!-- eslint-disable-next-line cmdr/prefer-ui-primitive -- Bespoke color-swatch picker: each option is a visual swatch (with the system one a click-through to System Settings), which a plain RadioGroup option list can't express; already keyboard-accessible via the labelled radios. -->
                     <input
                         type="radio"
+                        class="focus-ring"
                         name="appColor"
                         value="system"
                         checked={appColorValue === 'system'}
@@ -165,6 +166,7 @@
                     <!-- eslint-disable-next-line cmdr/prefer-ui-primitive -- Bespoke color-swatch picker: each option is a visual swatch, which a plain RadioGroup option list can't express; already keyboard-accessible via the labelled radios. -->
                     <input
                         type="radio"
+                        class="focus-ring"
                         name="appColor"
                         value="cmdr-gold"
                         checked={appColorValue === 'cmdr-gold'}
@@ -255,7 +257,7 @@
                                 </span>
                                 {#if showFormatHelp}
                                     <div class="format-help">
-                                        <h4>{tString('settings.appearance.formatPlaceholdersTitle')}</h4>
+                                        <h4 class="type-panel-title">{tString('settings.appearance.formatPlaceholdersTitle')}</h4>
                                         <ul>
                                             {#each FORMAT_HELP_ROWS as row (row.token)}
                                                 <li><code>{row.token}</code>: {tString(row.descKey)}</li>
@@ -346,8 +348,6 @@
     }
 
     .app-color-option input[type='radio']:focus-visible {
-        outline: 2px solid var(--color-accent);
-        outline-offset: 2px;
         box-shadow: var(--shadow-focus);
     }
 
@@ -394,7 +394,6 @@
 
     .format-help h4 {
         margin: 0 0 var(--spacing-xs);
-        font-weight: 600;
     }
 
     .format-help ul {

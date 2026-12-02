@@ -182,11 +182,6 @@
         transform: scale(1.1);
     }
 
-    .trigger:focus-visible {
-        outline: 2px solid var(--color-accent);
-        outline-offset: 2px;
-    }
-
     .popover {
         position: absolute;
         top: calc(100% + var(--spacing-xs));
@@ -225,11 +220,6 @@
         .swatch {
             transition: transform var(--transition-fast);
         }
-    }
-
-    .swatch:focus-visible {
-        outline: 2px solid var(--color-accent);
-        outline-offset: 2px;
     }
 
     .swatch[aria-selected='true'] {

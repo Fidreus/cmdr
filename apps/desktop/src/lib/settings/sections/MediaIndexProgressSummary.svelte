@@ -29,7 +29,7 @@
 
 {#if enrichVolumes.length > 0}
     <div class="mi-progress">
-        <h4 class="mi-progress-title">{tString('settings.mediaIndex.progressSummary.title')}</h4>
+        <h4 class="mi-progress-title type-panel-title">{tString('settings.mediaIndex.progressSummary.title')}</h4>
         <div class="mi-progress-rows">
             {#each enrichVolumes as enrich (enrich.volumeId)}
                 <IndexingEnrichRow activity={enrich} driveName={driveName(enrich.volumeId)} showHeading={true} />
@@ -47,9 +47,6 @@
 
     .mi-progress-title {
         margin: 0 0 var(--spacing-sm);
-        font-size: var(--font-size-md);
-        font-weight: 600;
-        color: var(--color-text-primary);
     }
 
     /* A larger gap between drive blocks than within a block (the row's own internal gap is

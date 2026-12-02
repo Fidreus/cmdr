@@ -211,7 +211,7 @@
     {/if}
 
     {#if downloadsGated && anyVisible(shouldShow, DOWNLOADS_NOTIFICATIONS_SETTING_KEY, GLOBAL_GO_TO_LATEST_ENABLED_KEY)}
-        <p class="fda-hint">
+        <p class="fda-hint type-caption">
             <Trans key="common.downloadsFdaHint" snippets={{ settingsLink }} />
         </p>
     {/if}
@@ -293,8 +293,6 @@
         padding: var(--spacing-sm) var(--spacing-md);
         border-radius: var(--radius-md);
         background: var(--color-bg-tertiary);
-        color: var(--color-text-secondary);
-        font-size: var(--font-size-sm);
         display: flex;
         flex-wrap: wrap;
         align-items: center;

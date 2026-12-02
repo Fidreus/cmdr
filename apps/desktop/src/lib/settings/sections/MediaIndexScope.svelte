@@ -49,8 +49,8 @@
 </script>
 
 <div class="mi-scope">
-    <h4 class="mi-scope-title">{tString('settings.mediaIndex.scope.label')}</h4>
-    <p class="mi-scope-help">{tString('settings.mediaIndex.scope.description')}</p>
+    <h4 class="mi-scope-title type-panel-title">{tString('settings.mediaIndex.scope.label')}</h4>
+    <p class="mi-scope-help type-caption">{tString('settings.mediaIndex.scope.description')}</p>
     <SettingRadioGroup id="mediaIndex.scope" />
 
     <!-- The importance slider belongs to the automatic scope alone: in the narrow one it
@@ -73,14 +73,9 @@
 
     .mi-scope-title {
         margin: 0;
-        font-size: var(--font-size-md);
-        font-weight: 600;
-        color: var(--color-text-primary);
     }
 
     .mi-scope-help {
         margin: var(--spacing-xxs) 0 var(--spacing-sm);
-        color: var(--color-text-secondary);
-        font-size: var(--font-size-sm);
     }
 </style>

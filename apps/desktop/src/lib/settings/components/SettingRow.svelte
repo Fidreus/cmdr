@@ -120,7 +120,7 @@
     <div class="setting-header">
         <div class="setting-label-column">
             <div class="setting-label-wrapper">
-                <label class="setting-label" for={id}
+                <label class="setting-label type-field-label" for={id}
                     >{#each labelSegments as segment, i (i)}{#if segment.matched}<mark class="search-highlight"
                                 >{segment.text}</mark
                             >{:else}{segment.text}{/if}{/each}</label
@@ -147,10 +147,10 @@
                 {/if}
             </div>
             {#each placed.underLabel as line, i (i)}
-                <p class="setting-description">{line}</p>
+                <p class="setting-description type-caption">{line}</p>
             {/each}
             {#if descriptionContent}
-                <p class="setting-description">{@render descriptionContent()}</p>
+                <p class="setting-description type-caption">{@render descriptionContent()}</p>
             {/if}
         </div>
         <div class="setting-control">
@@ -216,14 +216,17 @@
 
     .setting-description {
         margin: var(--spacing-xxs) 0 0;
-        color: var(--color-text-secondary);
-        font-size: var(--font-size-sm);
     }
 
     .setting-label-wrapper {
         display: flex;
         align-items: center;
         gap: var(--spacing-xs);
+    }
+
+    /* The class is a test and search hook; the text style comes from `.type-field-label`. */
+    .setting-label {
+        cursor: default;
     }
 
     .reset-button {
@@ -245,16 +248,13 @@
         text-decoration: underline;
     }
 
-    .setting-label {
-        font-weight: 500;
-    }
 
     .disabled-badge,
     .restart-badge {
-        font-size: var(--font-size-xs);
+        font-size: var(--font-size-xs); /* allowed-typography: 10px medium badge text; no named style pairs them */
         padding: var(--spacing-xxs) var(--spacing-xs);
         border-radius: var(--radius-sm);
-        font-weight: 500;
+        font-weight: var(--font-weight-medium); /* allowed-typography: 10px medium badge text; no named style pairs them */
     }
 
     .disabled-badge {

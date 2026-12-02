@@ -299,7 +299,7 @@
             <SettingSwitch id="askCmdr.enabled" />
         </SettingRow>
         {#if enabled && cloudAiBlocked(provider)}
-            <div class="cloud-off-hint" role="note">
+            <div class="cloud-off-hint type-caption" role="note">
                 <p>{tString('settings.askCmdr.cloudOffHint')}</p>
                 <Button variant="secondary" onclick={() => { openCloudConsentSettings('ask-cmdr-settings-hint'); }}>
                     {tString('settings.askCmdr.openAiSettings')}
@@ -309,7 +309,7 @@
     {/if}
 
     <!-- Provider + model (the interactive slot over the shared ai/ config) -->
-    <h3 class="group-title">{tString('settings.askCmdr.provider.title')}</h3>
+    <h3 class="group-title type-panel-title">{tString('settings.askCmdr.provider.title')}</h3>
     <!-- Under the organization's "no AI", the way back isn't in AI settings, so say who decided. -->
     {#if aiManagedOff}
         <p class="provider-hint">{tString('ai.managed.aiOff')}</p>
@@ -372,7 +372,7 @@
     {/if}
 
     <!-- On its own: the proactive loop's three knobs -->
-    <h3 class="group-title">{tString('settings.askCmdr.proactive.title')}</h3>
+    <h3 class="group-title type-panel-title">{tString('settings.askCmdr.proactive.title')}</h3>
     {#if shouldShow('askCmdr.proactive')}
         <SettingRow
             id="askCmdr.proactive"
@@ -410,7 +410,7 @@
          to throw them away. Neither button is a setting; both are searchable rows
          (`AskCmdrSection.rows.ts`), and the heading follows whichever one a search kept. -->
     {#if anyVisible(shouldShow, 'row:askCmdr.openMemoryFolder', 'row:askCmdr.forgetMemory')}
-        <h3 class="group-title">{tString('settings.askCmdr.memory.title')}</h3>
+        <h3 class="group-title type-panel-title">{tString('settings.askCmdr.memory.title')}</h3>
         <p class="provider-hint">{tString('settings.askCmdr.memory.description')}</p>
         <div class="memory-actions">
             {#if shouldShow('row:askCmdr.openMemoryFolder')}
@@ -425,7 +425,7 @@
             {/if}
         </div>
         {#if forgotten}
-            <p class="memory-forgotten" role="status">{tString('settings.askCmdr.memory.forgotten')}</p>
+            <p class="memory-forgotten type-caption" role="status">{tString('settings.askCmdr.memory.forgotten')}</p>
         {/if}
         {#if notAllForgotten}
             <p class="memory-not-forgotten" role="status">{tString('settings.askCmdr.memory.notAllForgotten')}</p>
@@ -433,7 +433,7 @@
     {/if}
 
     <!-- Spend -->
-    <h3 class="group-title">{tString('settings.askCmdr.spend.title')}</h3>
+    <h3 class="group-title type-panel-title">{tString('settings.askCmdr.spend.title')}</h3>
     {#if spend && spend.days.length > 0}
         <ul class="spend-list">
             {#each spend.days as day (day.day)}
@@ -446,7 +446,7 @@
                 </li>
             {/each}
         </ul>
-        <p class="fine">{tString('settings.askCmdr.spend.disclaimer')}</p>
+        <p class="type-fine-print">{tString('settings.askCmdr.spend.disclaimer')}</p>
     {:else}
         <p class="provider-hint">{tString('settings.askCmdr.spend.empty')}</p>
     {/if}
@@ -472,8 +472,6 @@
         align-items: center;
         gap: var(--spacing-sm);
         margin: var(--spacing-xs) 0 var(--spacing-sm);
-        font-size: var(--font-size-sm);
-        color: var(--color-text-secondary);
     }
 
     .cloud-off-hint p {
@@ -497,25 +495,17 @@
 
     .memory-forgotten {
         margin: var(--spacing-xs) 0 0;
-        font-size: var(--font-size-sm);
-        color: var(--color-text-secondary);
     }
 
     .memory-not-forgotten {
         margin: var(--spacing-xs) 0 0;
-        font-size: var(--font-size-sm);
+        font-size: var(--font-size-sm); /* allowed-typography: 12px text in warning-text: no named style carries it */
         color: var(--color-warning-text);
     }
 
-    .fine {
-        font-size: var(--font-size-xs);
-        color: var(--color-text-tertiary);
-    }
 
     .group-title {
         margin: var(--spacing-lg) 0 var(--spacing-xs);
-        font-size: var(--font-size-md);
-        font-weight: 600;
     }
 
     .provider-hint {
@@ -525,7 +515,7 @@
 
     .memory-warning {
         margin: var(--spacing-xs) 0 0;
-        font-size: var(--font-size-sm);
+        font-size: var(--font-size-sm); /* allowed-typography: 12px text in warning-text: no named style carries it */
         color: var(--color-warning-text);
     }
 

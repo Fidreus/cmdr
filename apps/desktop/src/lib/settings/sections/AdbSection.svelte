@@ -122,10 +122,10 @@
                  switch above filtered out. -->
             {#if shouldShow('row:adb.status')}
                 <div class="status-row">
-                    <span class="status-label">{tString('settings.adb.status.label')}</span>
+                    <span class="status-label type-field-label">{tString('settings.adb.status.label')}</span>
                     <div class="status-body">
                         <!-- One line: a long path truncates, and the tooltip carries all of it. -->
-                        <span class="status-value" use:tooltip={status?.binaryPath ?? ''}>
+                        <span class="status-value type-caption" use:tooltip={status?.binaryPath ?? ''}>
                             {#if status?.binaryPath}
                                 {tString('settings.adb.status.foundAt', { path: pathParam(status.binaryPath) })}
                             {:else}
@@ -138,7 +138,7 @@
                     </div>
                 </div>
                 {#if status !== null}
-                    <p class="status-note">
+                    <p class="status-note type-caption">
                         {status.tracking
                             ? tString('settings.adb.status.watching')
                             : tString('settings.adb.status.notWatching')}
@@ -147,7 +147,7 @@
 
                 {#if status !== null && !status.binaryPath}
                     <div class="install">
-                        <p class="install-intro">{tString('settings.adb.install.intro')}</p>
+                        <p class="install-intro type-caption">{tString('settings.adb.install.intro')}</p>
                         <CopyBox text={INSTALL_COMMAND} />
                     </div>
                 {/if}
@@ -189,8 +189,6 @@
     /* Same weight as a `SettingRow` label, so "Status" reads as one of the rows. */
     .status-label {
         flex-shrink: 0;
-        font-weight: 500;
-        color: var(--color-text-primary);
     }
 
     .status-body {
@@ -203,8 +201,6 @@
     .status-value {
         min-width: 0;
         overflow: hidden;
-        color: var(--color-text-secondary);
-        font-size: var(--font-size-sm);
         text-overflow: ellipsis;
         white-space: nowrap;
     }
@@ -215,8 +211,6 @@
 
     .status-note {
         margin: var(--spacing-xs) 0 0;
-        color: var(--color-text-secondary);
-        font-size: var(--font-size-sm);
     }
 
     .install {
@@ -225,8 +219,6 @@
 
     .install-intro {
         margin: 0 0 var(--spacing-xs);
-        color: var(--color-text-secondary);
-        font-size: var(--font-size-sm);
     }
 
     /* The field takes what the row's shared field width leaves after Browse, so the button
