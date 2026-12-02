@@ -536,6 +536,18 @@ Finder's (Option copies, Cmd or Shift moves) on macOS, Explorer's (Ctrl copies, 
 Ctrl+Shift copies (Cmdr makes no links; Ctrl wins as Option does), and Alt or the Windows key force nothing.
 `isForcedCopyDrag` follows it, so a background drop in its own pane duplicates with Ctrl on Windows.
 
+## Tests
+
+- **The drag-drop controller suite is split in two on purpose**: `drag-drop-controller.svelte.test.ts` (handler
+  contracts, including the self-drag-identity scenarios) and `drag-drop-controller.listeners.svelte.test.ts` (Tauri
+  listener registration + the enter→over→drop cycle), sharing volume constants and builders from
+  `drag-drop-controller.test-fixtures.ts` (scaffolding, no tests of its own). The `vi.mock` blocks stay DUPLICATED per
+  file: vitest hoists them per module, so they can't move into the shared fixtures.
+
+The drag-drop controller owns native drag auto-scroll lifecycle because it sees every terminal drag path (`drop`,
+`leave`, `cleanup`). `FilePane.autoScrollDuringDrag` forwards one animation-frame scroll request to the active list; the
+list owns whether that means vertical Full-mode scroll or horizontal Brief-mode scroll.
+
 ## Platform support
 
 macOS and Windows as above. Linux takes drops through wry with no drag out (`platform/linux.rs`), untested.
