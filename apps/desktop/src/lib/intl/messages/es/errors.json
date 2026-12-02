@@ -1445,6 +1445,18 @@
   "@errors.write.connectionInterrupted.suggestion": {
     "sourceHash": "d8d3c79"
   },
+  "errors.write.writeNotConfirmed.title": "El dispositivo no ha confirmado que haya guardado el archivo",
+  "@errors.write.writeNotConfirmed.title": {
+    "sourceHash": "6aabe54"
+  },
+  "errors.write.writeNotConfirmed.message": "El dispositivo ha recibido todo el archivo, pero no ha confirmado que lo haya guardado, ni siquiera después de una larga espera.",
+  "@errors.write.writeNotConfirmed.message": {
+    "sourceHash": "f07298d"
+  },
+  "errors.write.writeNotConfirmed.suggestion": "Comprueba si el archivo está en el dispositivo. Si no está, reinicia el dispositivo y vuelve a intentarlo.",
+  "@errors.write.writeNotConfirmed.suggestion": {
+    "sourceHash": "a75d311"
+  },
   "errors.write.serverConnectionLost.title": "Se ha perdido la conexión con {volumeName}",
   "@errors.write.serverConnectionLost.title": {
     "sourceHash": "6e49126"
@@ -2360,6 +2372,10 @@
   "errors.volume.storageFull": "No queda espacio en este volumen.",
   "@errors.volume.storageFull": {
     "sourceHash": "1fcdb67"
+  },
+  "errors.volume.writeNotConfirmed": "El dispositivo ha recibido el archivo completo, pero no ha confirmado que lo haya guardado.",
+  "@errors.volume.writeNotConfirmed": {
+    "sourceHash": "98dad32"
   },
   "errors.volume.connectionTimeout": "El servidor o el dispositivo no ha respondido a tiempo.",
   "@errors.volume.connectionTimeout": {

@@ -1445,6 +1445,18 @@
   "@errors.write.connectionInterrupted.suggestion": {
     "sourceHash": "d8d3c79"
   },
+  "errors.write.writeNotConfirmed.title": "Thiết bị chưa xác nhận đã lưu tệp",
+  "@errors.write.writeNotConfirmed.title": {
+    "sourceHash": "6aabe54"
+  },
+  "errors.write.writeNotConfirmed.message": "Thiết bị đã nhận toàn bộ tệp này nhưng vẫn chưa xác nhận đã lưu tệp, kể cả sau khi chờ rất lâu.",
+  "@errors.write.writeNotConfirmed.message": {
+    "sourceHash": "f07298d"
+  },
+  "errors.write.writeNotConfirmed.suggestion": "Hãy kiểm tra xem tệp có trên thiết bị không. Nếu không có, hãy khởi động lại thiết bị rồi thử lại.",
+  "@errors.write.writeNotConfirmed.suggestion": {
+    "sourceHash": "a75d311"
+  },
   "errors.write.serverConnectionLost.title": "Đã mất kết nối tới {volumeName}",
   "@errors.write.serverConnectionLost.title": {
     "sourceHash": "6e49126"
@@ -2360,6 +2372,10 @@
   "errors.volume.storageFull": "Ổ đĩa này không còn dung lượng trống.",
   "@errors.volume.storageFull": {
     "sourceHash": "1fcdb67"
+  },
+  "errors.volume.writeNotConfirmed": "Thiết bị đã nhận toàn bộ tệp nhưng chưa xác nhận đã lưu tệp.",
+  "@errors.volume.writeNotConfirmed": {
+    "sourceHash": "98dad32"
   },
   "errors.volume.connectionTimeout": "Máy chủ hoặc thiết bị đã không phản hồi kịp.",
   "@errors.volume.connectionTimeout": {

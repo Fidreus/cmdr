@@ -312,6 +312,8 @@ Process feedback (a translator's homemade scripts and workarounds) goes under it
   pt: kept `bloqueado`, same reason)
 - `fileOperations.transferDialog.compressOptions.heldOpen` says "untick", which the pile has no entry for; the catalog's
   own `desmarcar` (selection) carried it. A `tick` / `untick` checkbox concept would keep the verb aligned. (pt)
+- `errors.write.writeNotConfirmed.title` "didn’t confirm the file" has no natural literal form (you confirm an act, not
+  a file); every locale wrote "didn’t confirm it saved the file". "The device didn’t confirm it saved the file"? (all)
 
 ## Process feedback
 
@@ -693,3 +695,7 @@ the entries (`docs/guides/multi-agent-refactors.md` § Fan-out sweeps).
 - zh `decisions.md` sat 4 bytes under its budget, so fixing a stale key name (`pathErrorNotZip` → `pathErrorNotArchive`)
   tripped it and I dropped a one-line ruling (`预计大小不超过`) to fit; a budget with a little headroom, or a check that
   names stale key references in decisions, would help. (zh, encrypted-archive batch)
+- No scripts written. `i18n:pile` takes one `--lang`, so the mandatory "received" lookup ran for de, ru, hu, and zh only
+  (the TBX's "Received Files" gave each language's everyday verb); the rest used their everyday verb unmined. Per-locale
+  sync, apply, and check ran as shell `for` loops over `node scripts/…` (not refused). fr's `waiting` accept lacked the
+  noun `attente`; added. (all, `writeNotConfirmed` batch)

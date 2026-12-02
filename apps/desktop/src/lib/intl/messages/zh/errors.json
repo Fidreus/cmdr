@@ -1444,6 +1444,18 @@
   "@errors.write.connectionInterrupted.suggestion": {
     "sourceHash": "d8d3c79"
   },
+  "errors.write.writeNotConfirmed.title": "设备没有确认文件已保存",
+  "@errors.write.writeNotConfirmed.title": {
+    "sourceHash": "6aabe54"
+  },
+  "errors.write.writeNotConfirmed.message": "设备已经收到了这个文件的全部内容，但等待了很久也没有确认已经保存。",
+  "@errors.write.writeNotConfirmed.message": {
+    "sourceHash": "f07298d"
+  },
+  "errors.write.writeNotConfirmed.suggestion": "先看看设备上有没有这个文件。如果没有，请重新启动设备，然后再试一次。",
+  "@errors.write.writeNotConfirmed.suggestion": {
+    "sourceHash": "a75d311"
+  },
   "errors.write.serverConnectionLost.title": "与 {volumeName} 的连接已断开",
   "@errors.write.serverConnectionLost.title": {
     "sourceHash": "6e49126"
@@ -2359,6 +2371,10 @@
   "errors.volume.storageFull": "这个宗卷上已经没有空间了。",
   "@errors.volume.storageFull": {
     "sourceHash": "1fcdb67"
+  },
+  "errors.volume.writeNotConfirmed": "设备已经收到了整个文件，但没有确认已经保存。",
+  "@errors.volume.writeNotConfirmed": {
+    "sourceHash": "98dad32"
   },
   "errors.volume.connectionTimeout": "服务器或设备没能及时响应。",
   "@errors.volume.connectionTimeout": {

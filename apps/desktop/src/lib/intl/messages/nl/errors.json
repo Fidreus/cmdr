@@ -1445,6 +1445,18 @@
   "@errors.write.connectionInterrupted.suggestion": {
     "sourceHash": "d8d3c79"
   },
+  "errors.write.writeNotConfirmed.title": "Het apparaat bevestigde niet dat het bestand is bewaard",
+  "@errors.write.writeNotConfirmed.title": {
+    "sourceHash": "6aabe54"
+  },
+  "errors.write.writeNotConfirmed.message": "Het apparaat heeft dit hele bestand ontvangen, maar heeft ook na lang wachten niet bevestigd dat het bestand is bewaard.",
+  "@errors.write.writeNotConfirmed.message": {
+    "sourceHash": "f07298d"
+  },
+  "errors.write.writeNotConfirmed.suggestion": "Controleer of het bestand op het apparaat staat. Staat het er niet, herstart het apparaat dan en probeer het opnieuw.",
+  "@errors.write.writeNotConfirmed.suggestion": {
+    "sourceHash": "a75d311"
+  },
   "errors.write.serverConnectionLost.title": "Verbinding met {volumeName} verbroken",
   "@errors.write.serverConnectionLost.title": {
     "sourceHash": "6e49126"
@@ -2360,6 +2372,10 @@
   "errors.volume.storageFull": "Er is geen ruimte meer op dit volume.",
   "@errors.volume.storageFull": {
     "sourceHash": "1fcdb67"
+  },
+  "errors.volume.writeNotConfirmed": "Het apparaat heeft het hele bestand ontvangen, maar niet bevestigd dat het bestand is bewaard.",
+  "@errors.volume.writeNotConfirmed": {
+    "sourceHash": "98dad32"
   },
   "errors.volume.connectionTimeout": "De server of het apparaat reageerde niet op tijd.",
   "@errors.volume.connectionTimeout": {

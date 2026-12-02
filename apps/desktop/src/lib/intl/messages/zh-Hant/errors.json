@@ -1445,6 +1445,18 @@
   "@errors.write.connectionInterrupted.suggestion": {
     "sourceHash": "d8d3c79"
   },
+  "errors.write.writeNotConfirmed.title": "裝置沒有確認檔案已儲存",
+  "@errors.write.writeNotConfirmed.title": {
+    "sourceHash": "6aabe54"
+  },
+  "errors.write.writeNotConfirmed.message": "裝置已經收到這個檔案的全部內容，但等了很久還是沒有確認已經儲存。",
+  "@errors.write.writeNotConfirmed.message": {
+    "sourceHash": "f07298d"
+  },
+  "errors.write.writeNotConfirmed.suggestion": "先看看裝置上有沒有這個檔案。如果沒有，請將裝置重新開機，然後再試一次。",
+  "@errors.write.writeNotConfirmed.suggestion": {
+    "sourceHash": "a75d311"
+  },
   "errors.write.serverConnectionLost.title": "與 {volumeName} 的連線中斷",
   "@errors.write.serverConnectionLost.title": {
     "sourceHash": "6e49126"
@@ -2360,6 +2372,10 @@
   "errors.volume.storageFull": "這個卷宗上已經沒有空間了。",
   "@errors.volume.storageFull": {
     "sourceHash": "1fcdb67"
+  },
+  "errors.volume.writeNotConfirmed": "裝置已經收到整個檔案，但沒有確認已經儲存。",
+  "@errors.volume.writeNotConfirmed": {
+    "sourceHash": "98dad32"
   },
   "errors.volume.connectionTimeout": "伺服器或裝置沒有及時回應。",
   "@errors.volume.connectionTimeout": {

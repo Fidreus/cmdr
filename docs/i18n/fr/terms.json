@@ -3926,7 +3926,7 @@
     "sources": "catalog (commands.paneLeftVolumeChooser.label, shortcuts.scope.volumeChooser)"
   },
   "waiting": {
-    "accept": ["attend", "patientez"],
+    "accept": ["attend", "patientez", "attente"],
     "chosen": "En attente",
     "confidence": "high",
     "decision": "Transferts à l'arrêt et déplacements incomplets",
