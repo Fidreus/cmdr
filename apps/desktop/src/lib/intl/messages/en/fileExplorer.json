@@ -2736,7 +2736,7 @@
   },
   "fileExplorer.quickLookTooLarge.hint": "Unpack the file first to look into it, or raise the {limitText} limit in Settings.",
   "@fileExplorer.quickLookTooLarge.hint": {
-    "description": "Second line of the Quick Look too-big toast (see fileExplorer.quickLookTooLarge.message). Suggests unpacking (extracting) the file out of the archive, or raising the size limit in Settings. The toast's buttons below it open that setting or close the toast.",
+    "description": "Second line of the Quick Look too-big toast (see fileExplorer.quickLookTooLarge.message). Suggests unpacking (extracting) the file out of the archive, or raising the size limit in Settings. The toast's buttons below it open that setting or close the toast. macOS only (Quick Look is a macOS feature), so \"Settings\" is the macOS name of Cmdr's settings window.",
     "placeholders": {
       "limitText": "the current size limit with its unit, already formatted, for example “50 MB”"
     }
