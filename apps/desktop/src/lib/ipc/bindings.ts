@@ -12598,6 +12598,54 @@ export type HomeFolderRelation =
   // The source is a folder that holds the home folder: `/Users`, `/`.
   | 'holdsHome'
 
+/**
+ *  A tool known by the folder it keeps directly in the home folder. A token: the
+ *  card words its name and what it is.
+ */
+export type HomeTool =
+  // Cargo, Rust's package manager: `~/.cargo`.
+  | 'cargo'
+  // rustup, Rust's toolchain installer: `~/.rustup`.
+  | 'rustup'
+  // npm, Node.js's package manager: `~/.npm`.
+  | 'npm'
+  // nvm, a Node.js version manager: `~/.nvm`.
+  | 'nvm'
+  // Bun, a JavaScript runtime and package manager: `~/.bun`.
+  | 'bun'
+  // Docker's command-line tool: `~/.docker`.
+  | 'docker'
+  // kubectl, Kubernetes' command-line tool: `~/.kube`.
+  | 'kubectl'
+  // The AWS command-line tool: `~/.aws`.
+  | 'awsCli'
+  // SSH: `~/.ssh`.
+  | 'ssh'
+  // GnuPG: `~/.gnupg`.
+  | 'gnuPg'
+  // Gradle, a build tool: `~/.gradle`.
+  | 'gradle'
+  // Maven, a build tool: `~/.m2`.
+  | 'maven'
+  // SDKMAN!, a manager for Java and other SDKs: `~/.sdkman`.
+  | 'sdkman'
+  // pyenv, a Python version manager: `~/.pyenv`.
+  | 'pyenv'
+  // rbenv, a Ruby version manager: `~/.rbenv`.
+  | 'rbenv'
+  // NuGet, .NET's package manager: `~/.nuget`.
+  | 'nuGet'
+  // .NET's command-line tools: `~/.dotnet`.
+  | 'dotNet'
+  // pub, Dart's package manager: `~/.pub-cache`.
+  | 'pub'
+  // Visual Studio Code's extensions: `~/.vscode`.
+  | 'vsCode'
+  // Oh My Zsh, a Zsh setup: `~/.oh-my-zsh`.
+  | 'ohMyZsh'
+  // Ollama, for running AI models on this computer: `~/.ollama`.
+  | 'ollama'
+
 // Which kind of Homebrew package a path belongs to.
 export type HomebrewKind =
   // A formula, under `Cellar`.
@@ -17721,6 +17769,16 @@ export type OwnerClaim =
    *  the path alone: macOS installed it, and no installer receipt lists it.
    */
   | { type: 'partOfMacOs' }
+  /**
+   *  By name: the path IS a well-known folder a tool keeps directly in the home
+   *  folder (`~/.cargo`, `~/.ssh`), told by its exact name alone. Cmdr doesn't
+   *  check that the tool is installed.
+   */
+  | {
+      type: 'tool'
+      // Which tool.
+      tool: HomeTool
+    }
   // Certain: the path sits inside an app bundle.
   | {
       type: 'insideApp'
@@ -19273,6 +19331,16 @@ export type RemovalConsequence =
   | { type: 'ignoredByGit' }
   // Nothing Cmdr knows of made it or can recreate it.
   | { type: 'userDocument' }
+  /**
+   *  It's where a tool keeps its keys or sign-ins (`~/.ssh`, `~/.aws`): the
+   *  person signs in or sets up access again, and a key kept nowhere else is
+   *  gone for good.
+   */
+  | {
+      type: 'toolKeys'
+      // Which tool.
+      tool: HomeTool
+    }
   // It's an app; removing it leaves its data in the Library.
   | {
       type: 'removesApp'
@@ -19287,11 +19355,29 @@ export type RemovalConsequence =
       // How sure the match is.
       certainty: Certainty
     }
+  /**
+   *  It's where a tool keeps its settings, which go back to the tool's
+   *  defaults.
+   */
+  | {
+      type: 'toolSettings'
+      // Which tool.
+      tool: HomeTool
+    }
   // An installer put it here, and something installed may need it.
   | {
       type: 'installedBy'
       // What installed it.
       installer: Installer
+    }
+  /**
+   *  It's where a tool keeps what it installed (toolchains, packages, models):
+   *  whatever uses them stops working until they're installed again.
+   */
+  | {
+      type: 'toolInstalls'
+      // Which tool.
+      tool: HomeTool
     }
   // It's data of an app that isn't installed.
   | {
@@ -19318,6 +19404,15 @@ export type RemovalConsequence =
       type: 'rebuildableOutput'
       // What recreates it.
       by: Rebuilder
+    }
+  /**
+   *  It's where a tool keeps a cache: the tool downloads or builds it again
+   *  when it needs it, which takes time and may need a network.
+   */
+  | {
+      type: 'toolCache'
+      // Which tool.
+      tool: HomeTool
     }
   /**
    *  It's a cache: whatever wrote it writes it again, and is slower until it

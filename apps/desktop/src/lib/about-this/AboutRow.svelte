@@ -28,6 +28,7 @@
     import { tooltip } from '#lib/tooltip/tooltip.js'
     import { showsOnDisk, type RowView } from './about-card-view'
     import {
+        HOME_TOOL_OWNER,
         KIND_LABEL,
         NAME_HID,
         ROW_LABEL,
@@ -431,6 +432,9 @@
                     <span class="line">{t('aboutThis.owner.homebrew', { name: owner.name, kind: owner.kind })}</span>
                 {:else if owner.type === 'partOfMacOs'}
                     <span class="line">{t('aboutThis.owner.partOfMacOs')}</span>
+                {:else if owner.type === 'tool'}
+                    <span class="line">{t(HOME_TOOL_OWNER[owner.tool])}</span>
+                    <span class="line quiet">{t('aboutThis.owner.toolHow')}</span>
                 {:else if owner.type === 'standardFolder'}
                     <!-- A Linux file manager shows the folder's real name (`~/Videók`), so the card says it too. -->
                     {@const folder = owner.name

@@ -226,7 +226,7 @@ fn a_library_folder_itself_or_a_plain_name_outside_application_support_claims_no
         "Library/Preferences/ByHost",
         "Library/Mail",
         "Documents/notes.txt",
-        ".npm",
+        // A tool folder's inside, which the tool table doesn't describe.
         ".cargo/bin/rg",
     ] {
         assert_eq!(
@@ -388,6 +388,43 @@ fn inside_macos_read_only_system_trees_is_part_of_macos() {
         );
     }
     assert_eq!(owner_of("/usr/bin/git"), Fact::Known(OwnerClaim::PartOfMacOs));
+}
+
+/// A well-known tool folder directly in home names its tool, by exact name, on
+/// every disk layout. Regression: `~/.cargo` read as a hidden folder with no
+/// owner row (#1179).
+#[test]
+fn a_tool_folder_in_home_names_its_tool() {
+    let tool = |tool| Fact::Known(OwnerClaim::Tool { tool });
+    assert_eq!(owner_of("/Users/jane/.cargo"), tool(HomeTool::Cargo));
+    assert_eq!(owner_of("/Users/jane/.ssh/"), tool(HomeTool::Ssh));
+    assert_eq!(owner_of("/Users/jane/.pub-cache"), tool(HomeTool::Pub));
+    assert_eq!(
+        answer(&OwnerQuestion::of(
+            "/home/jane/.npm",
+            &HomeFolders::english("/home/jane", DiskLayout::Linux)
+        )),
+        tool(HomeTool::Npm)
+    );
+    // Only the folder itself, only directly in home, only its exact name: what's
+    // inside is a part the table doesn't describe, a project's `.cargo` is its own
+    // config, and nothing else is a guess.
+    for path in [
+        "/Users/jane/.cargo/registry",
+        "/Users/jane/.ssh/id_ed25519",
+        "/Users/jane/code/tool/.cargo",
+        "/Users/jane/.Cargo",
+        "/Users/jane/.cargo-old",
+        "/Users/jane/.cache",
+        "/Users/jane/cargo",
+        "/Users/someone/.ssh",
+    ] {
+        assert_eq!(
+            OwnerQuestion::of(path, &HomeFolders::english(HOME, DiskLayout::Mac)),
+            OwnerQuestion::Nothing,
+            "{path}"
+        );
+    }
 }
 
 /// A Linux disk's home also has XDG's `Videos` and `Templates`, which a Mac's

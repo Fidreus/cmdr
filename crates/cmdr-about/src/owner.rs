@@ -12,6 +12,8 @@
 use serde::Serialize;
 
 use crate::fact::{Fact, UnknownWhy};
+pub use crate::home_tools::HomeTool;
+use crate::home_tools::tool_folder;
 use crate::text::ItemText;
 
 /// The app or installer an item belongs to.
@@ -69,6 +71,12 @@ pub enum OwnerClaim {
     /// `/usr` outside `/usr/local`, `/bin`, `/sbin`) on a Mac's own disk, told by
     /// the path alone: macOS installed it, and no installer receipt lists it.
     PartOfMacOs,
+    /// By name: the path IS a tool's well-known folder directly in home (`~/.cargo`),
+    /// matched by its exact name. Cmdr doesn't check that the tool is installed.
+    Tool {
+        /// Which tool.
+        tool: HomeTool,
+    },
     /// Certain: the path sits inside an app bundle.
     InsideApp {
         /// The app's name.
@@ -344,7 +352,7 @@ pub enum OwnerQuestion {
     /// `/opt`): the installer receipts know.
     Receipt,
     /// The path alone answers: a standard folder, a Homebrew cellar or caskroom,
-    /// the inside of an app bundle, or macOS's own read-only trees.
+    /// the inside of an app bundle, macOS's own trees, or a tool's folder in home.
     Answered(OwnerClaim),
     /// Nothing about the path names an owner, so the card has no owner row.
     Nothing,
@@ -595,6 +603,10 @@ fn home_question(in_home: &str) -> OwnerQuestion {
             };
         }
         return OwnerQuestion::Nothing;
+    }
+    // The folder itself only: `~/.cargo/registry` is a cache, `~/.cargo` also sign-ins.
+    if let Some(tool) = tool_folder(in_home) {
+        return OwnerQuestion::Answered(OwnerClaim::Tool { tool });
     }
     for (folder, place) in HOME_PLACES {
         let Some(name) = child_of(in_home, folder) else {

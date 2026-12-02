@@ -222,7 +222,10 @@ and `rank` follows it; the card shows the top two.
   `RegeneratedCache`. Any of the three says more than "git ignores it", so it replaces the `IgnoredByGit` line.
 - **Owner**: an uninstalled app's folder is `LeftoverOfUninstalledApp` even under `Caches` (nothing regenerates it); an
   installed app's `Caches` folder is `RegeneratedCache { app }`; its other data is `AppData` with a `Certainty`; a
-  receipt, Homebrew, or macOS's own trees (`PartOfMacOs` → `Installer::MacOs`) is `InstalledBy`.
+  receipt, Homebrew, or macOS's own trees (`PartOfMacOs` → `Installer::MacOs`) is `InstalledBy`. A tool's folder in home
+  is one line per kind it holds: `ToolKeys` (ranked right after `UserDocument`: a key kept nowhere else is gone),
+  `ToolSettings` (beside `AppData`), `ToolInstalls` (beside `InstalledBy`), `ToolCache` (beside `RegeneratedCache`).
+  `Holds` is declared in that same order, so a row's list reads most painful first.
 - **An app bundle** always answers `RemovesApp { data_left }`, carrying the app-data fact as it stands (pending, known,
   or why Cmdr can't tell).
 - **A download** with a site → `RecordedDownload { host }`. A numeric address names no place to look again. ❌ Never for
@@ -285,8 +288,16 @@ card and a model word certainty honestly. `home` is a parameter, so a fixture ho
   manager shows that name: the card says "Your Videók folder". A folder the file points at home is home. **Why**: a
   Hungarian desktop's `~/Videók` was an ordinary folder, and a Hungarian Cmdr on an English desktop called `~/Videos` "A
   Videók mappád", a folder that isn't there (2026-12-02).
-- **Not claimed**: dot-folders in home (`~/.npm`, `~/.cargo`), plain names in Library folders other than
-  `Application Support`, anything else. A curated tool table is #1179.
+- **A tool's folder in home, by exact name** (`OwnerClaim::Tool`, `home_tools.rs`): 21 well-known dot-folders directly
+  in home (`~/.cargo`, `~/.npm`, `~/.ssh`, `~/.docker`, `~/.vscode`, …), each naming its `HomeTool` and what it holds
+  (`Holds`: keys, settings, installs, cache, most painful first). **Every row is a claim, so each cites the tool's own
+  docs beside it** (read 2026-12-02); add a row only with a source. Only the folder itself: `~/.cargo/registry` is a
+  cache while `~/.cargo` also holds sign-ins, so the inside gets no claim, and a project's own `.cargo` is its config.
+  Exact case, on every disk layout; Cmdr doesn't check the tool is installed (the card's how line says so). ❌ A folder
+  with keys or settings never reads as only a cache (`~/.docker`, `~/.aws`, `~/.ssh`): removal gives one line per kind
+  it holds. **Why**: `~/.cargo` read as a hidden folder, its removal row "Cmdr can't tell what depends on this" (#1179).
+- **Not claimed**: other dot-folders in home, anything inside a tool's folder, plain names in Library folders other than
+  `Application Support`, anything else.
 
 Resolving an id, in order:
 
@@ -398,8 +409,10 @@ the JSON is the cheapest nudge there is; the agent tool's description asks for i
   link's target; the real type (Cmdr's tokens plus the extension); bundle id, name, version; signer with team, ticket,
   and whether the executable was checked; a Kind from the name alone as `bytesNotRead` (the why) in place of `bytesAre`,
   two keys rather than a nested fact so a read file's projection keeps the shape the verdict eval measured; a standard
-  folder's token as the owner (`standardFolder`) and the removal line; download time and app, and the archive a record
-  is from; Cmdr's operation with its source path and volume name; last opened and use count; the default app; importance
+  folder's token as the owner (`standardFolder`) and the removal line; a tool's folder as its `HomeTool` token
+  (`owner.value.tool`, `removal[].tool`), which rides the owner and removal consent lines (a token naming the tool that
+  keeps the folder, no new text from the item), so no consent bump; download time and app, and the archive a record is
+  from; Cmdr's operation with its source path and volume name; last opened and use count; the default app; importance
   band, staleness, the scorer's reasons, and visits; the owner claim and its how; git root, branch, status; a folder's
   size, class, children and largest files by name and size, kind mix, unchanged share; an app's Library folders by name,
   place, and size; a portal entry's snapshot; a picture's index tags as `taggedAs` and its recognized text's first lines
@@ -599,3 +612,10 @@ Raised 154 → 157 by Linux's standard folders under the desktop's own names (20
   home is home, stay this crate's rules. Fold doesn’t fit: `DiskLayout` is a `Copy` enum of three layouts and can’t
   carry paths read at run time; delete would put the matching in the host; a gate has nothing to gate. Folding
   `DiskLayout` into it kept `of` at two arguments rather than adding an `of_in`.
+
+Raised 157 → 158 by a tool's folder in home (2026-12-02, #1179):
+
+- **`owner::HomeTool`**: a wire token, the tool an `OwnerClaim::Tool` and the `Tool*` removal lines name, so the card
+  words each tool and a model reads `"tool": "cargo"`, never text. The table (name, tool, what it holds, its source) and
+  `Holds` stay private in `home_tools.rs`: the host never asks, the path does. Fold doesn't fit (no existing enum names
+  tools), and an `ItemText` name would put English in the crate.

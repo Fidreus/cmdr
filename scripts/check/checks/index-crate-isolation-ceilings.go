@@ -846,11 +846,14 @@ var surfaceGuardedCrates = []struct {
 		// 154 → 157 (2026-12-02, Linux's `user-dirs.dirs` folders): `owner::HomeFolders`
 		// and its `english` and `linux` constructors, where the home folder's standard
 		// children are, argued in that section.
+		//
+		// 157 → 158 (2026-12-02, a tool's folder in home, #1179): `owner::HomeTool`,
+		// the wire token naming the tool, argued in that section.
 		Name: "cmdr-about",
 		Ceilings: surfaceCeilings{
 			RootPromises:   13,
 			PublicModules:  13,
-			SubsystemItems: 157,
+			SubsystemItems: 158,
 		},
 	},
 }

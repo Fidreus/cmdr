@@ -939,6 +939,94 @@
   "@aboutThis.owner.partOfMacOs": {
     "description": "Answer on the \"Belongs to\" row of the \"Tell me about this\" card for an item inside macOS's own read-only system folders (like /System/Library, /usr/bin, or /bin), known from where it sits rather than from an installer record. No closing period."
   },
+  "aboutThis.owner.toolHow": "Known by the folder’s name. Cmdr doesn’t check that the tool is installed.",
+  "@aboutThis.owner.toolHow": {
+    "description": "Muted second line on the \"Belongs to\" row of the \"Tell me about this\" card, under a developer tool's or app's name (like \"Cargo, Rust’s package manager\"), for a well-known hidden folder in the home folder (like .cargo or .ssh). It says how Cmdr knows: from the folder's exact name alone, without checking that the tool is on this computer."
+  },
+  "aboutThis.homeTool.cargo": "Cargo, Rust’s package manager",
+  "@aboutThis.homeTool.cargo": {
+    "description": "Answer on the \"Belongs to\" row of the \"Tell me about this\" card for the hidden .cargo folder in the home folder. \"Cargo\" and \"Rust\" are product names; keep them. No closing period."
+  },
+  "aboutThis.homeTool.rustup": "rustup, Rust’s toolchain installer",
+  "@aboutThis.homeTool.rustup": {
+    "description": "Answer on the \"Belongs to\" row of the \"Tell me about this\" card for the hidden .rustup folder in the home folder. \"rustup\" (lowercase) and \"Rust\" are product names; keep them. A toolchain is the set of compiler and tools for one Rust version. No closing period."
+  },
+  "aboutThis.homeTool.npm": "npm, the Node.js package manager",
+  "@aboutThis.homeTool.npm": {
+    "description": "Answer on the \"Belongs to\" row of the \"Tell me about this\" card for the hidden .npm folder in the home folder. \"npm\" (lowercase) and \"Node.js\" are product names; keep them. No closing period."
+  },
+  "aboutThis.homeTool.nvm": "nvm, a Node.js version manager",
+  "@aboutThis.homeTool.nvm": {
+    "description": "Answer on the \"Belongs to\" row of the \"Tell me about this\" card for the hidden .nvm folder in the home folder. \"nvm\" (lowercase) and \"Node.js\" are product names; keep them. It installs and switches between several Node.js versions. No closing period."
+  },
+  "aboutThis.homeTool.bun": "Bun, a JavaScript runtime and package manager",
+  "@aboutThis.homeTool.bun": {
+    "description": "Answer on the \"Belongs to\" row of the \"Tell me about this\" card for the hidden .bun folder in the home folder. \"Bun\" is a product name; keep it. No closing period."
+  },
+  "aboutThis.homeTool.docker": "Docker’s command-line tool",
+  "@aboutThis.homeTool.docker": {
+    "description": "Answer on the \"Belongs to\" row of the \"Tell me about this\" card for the hidden .docker folder in the home folder, where the docker command keeps its settings and sign-ins. \"Docker\" is a product name; keep it. No closing period."
+  },
+  "aboutThis.homeTool.kubectl": "kubectl, the Kubernetes command-line tool",
+  "@aboutThis.homeTool.kubectl": {
+    "description": "Answer on the \"Belongs to\" row of the \"Tell me about this\" card for the hidden .kube folder in the home folder. \"kubectl\" (lowercase) and \"Kubernetes\" are product names; keep them. No closing period."
+  },
+  "aboutThis.homeTool.awsCli": "The AWS command-line tool",
+  "@aboutThis.homeTool.awsCli": {
+    "description": "Answer on the \"Belongs to\" row of the \"Tell me about this\" card for the hidden .aws folder in the home folder. \"AWS\" (Amazon Web Services) is a product name; keep it. No closing period."
+  },
+  "aboutThis.homeTool.ssh": "SSH, for signing in to other computers",
+  "@aboutThis.homeTool.ssh": {
+    "description": "Answer on the \"Belongs to\" row of the \"Tell me about this\" card for the hidden .ssh folder in the home folder. \"SSH\" is a protocol and tool name; keep it. No closing period."
+  },
+  "aboutThis.homeTool.gnuPg": "GnuPG, for encryption and signing keys",
+  "@aboutThis.homeTool.gnuPg": {
+    "description": "Answer on the \"Belongs to\" row of the \"Tell me about this\" card for the hidden .gnupg folder in the home folder. \"GnuPG\" is a product name; keep it. No closing period."
+  },
+  "aboutThis.homeTool.gradle": "Gradle, a build tool",
+  "@aboutThis.homeTool.gradle": {
+    "description": "Answer on the \"Belongs to\" row of the \"Tell me about this\" card for the hidden .gradle folder in the home folder. \"Gradle\" is a product name; keep it. A build tool turns source code into a program. No closing period."
+  },
+  "aboutThis.homeTool.maven": "Maven, a build tool",
+  "@aboutThis.homeTool.maven": {
+    "description": "Answer on the \"Belongs to\" row of the \"Tell me about this\" card for the hidden .m2 folder in the home folder. \"Maven\" is a product name; keep it. A build tool turns source code into a program. No closing period."
+  },
+  "aboutThis.homeTool.sdkman": "SDKMAN!, a manager for Java and other development kits",
+  "@aboutThis.homeTool.sdkman": {
+    "description": "Answer on the \"Belongs to\" row of the \"Tell me about this\" card for the hidden .sdkman folder in the home folder. \"SDKMAN!\" (with the exclamation mark) and \"Java\" are product names; keep them. No closing period."
+  },
+  "aboutThis.homeTool.pyenv": "pyenv, a Python version manager",
+  "@aboutThis.homeTool.pyenv": {
+    "description": "Answer on the \"Belongs to\" row of the \"Tell me about this\" card for the hidden .pyenv folder in the home folder. \"pyenv\" (lowercase) and \"Python\" are product names; keep them. It installs and switches between several Python versions. No closing period."
+  },
+  "aboutThis.homeTool.rbenv": "rbenv, a Ruby version manager",
+  "@aboutThis.homeTool.rbenv": {
+    "description": "Answer on the \"Belongs to\" row of the \"Tell me about this\" card for the hidden .rbenv folder in the home folder. \"rbenv\" (lowercase) and \"Ruby\" are product names; keep them. It installs and switches between several Ruby versions. No closing period."
+  },
+  "aboutThis.homeTool.nuGet": "NuGet, the .NET package manager",
+  "@aboutThis.homeTool.nuGet": {
+    "description": "Answer on the \"Belongs to\" row of the \"Tell me about this\" card for the hidden .nuget folder in the home folder. \"NuGet\" and \".NET\" are product names; keep them. No closing period."
+  },
+  "aboutThis.homeTool.dotNet": ".NET’s command-line tools",
+  "@aboutThis.homeTool.dotNet": {
+    "description": "Answer on the \"Belongs to\" row of the \"Tell me about this\" card for the hidden .dotnet folder in the home folder. \".NET\" is a product name; keep it. No closing period."
+  },
+  "aboutThis.homeTool.pub": "pub, Dart’s package manager",
+  "@aboutThis.homeTool.pub": {
+    "description": "Answer on the \"Belongs to\" row of the \"Tell me about this\" card for the hidden .pub-cache folder in the home folder. \"pub\" (lowercase) and \"Dart\" are product names; keep them. No closing period."
+  },
+  "aboutThis.homeTool.vsCode": "Visual Studio Code’s extensions",
+  "@aboutThis.homeTool.vsCode": {
+    "description": "Answer on the \"Belongs to\" row of the \"Tell me about this\" card for the hidden .vscode folder in the home folder, which holds the code editor's installed extensions. \"Visual Studio Code\" is a product name; keep it. No closing period."
+  },
+  "aboutThis.homeTool.ohMyZsh": "Oh My Zsh, a setup for the Zsh shell",
+  "@aboutThis.homeTool.ohMyZsh": {
+    "description": "Answer on the \"Belongs to\" row of the \"Tell me about this\" card for the hidden .oh-my-zsh folder in the home folder. \"Oh My Zsh\" and \"Zsh\" are product names; keep them. A shell is the program that runs commands in Terminal. No closing period."
+  },
+  "aboutThis.homeTool.ollama": "Ollama, for running AI models on this computer",
+  "@aboutThis.homeTool.ollama": {
+    "description": "Answer on the \"Belongs to\" row of the \"Tell me about this\" card for the hidden .ollama folder in the home folder. \"Ollama\" is a product name; keep it. No closing period."
+  },
   "aboutThis.owner.installedBy": "Installed by the package {pkgId}",
   "@aboutThis.owner.installedBy": {
     "description": "Answer on the \"Belongs to\" row of the \"Tell me about this\" card when an installer package's record lists the item. No closing period.",
@@ -1443,6 +1531,36 @@
     "placeholders": {
       "app": { "description": "The app whose cache it is, for example \"Slack\"." },
       "hasApp": { "description": "\"yes\" when Cmdr knows whose cache it is." }
+    }
+  },
+  "aboutThis.removal.toolKeys": "{tool} keeps keys or sign-ins here: you’d sign in or set up access again, and a key kept nowhere else is gone for good.",
+  "@aboutThis.removal.toolKeys": {
+    "description": "One line under \"What removing it means\" for a well-known hidden folder in the home folder (like .ssh, .aws, or .docker) where a developer tool keeps passwords, access tokens, or private keys. A consequence, never advice.",
+    "placeholders": {
+      "tool": {
+        "description": "The tool's product name, for example \"SSH\" or \"Docker\"; kept as is in every language."
+      }
+    }
+  },
+  "aboutThis.removal.toolSettings": "{tool} keeps its settings here, and they’d go back to the defaults.",
+  "@aboutThis.removal.toolSettings": {
+    "description": "One line under \"What removing it means\" for a well-known hidden folder in the home folder where a developer tool keeps its settings, which the person may have written by hand. A consequence, never advice.",
+    "placeholders": {
+      "tool": { "description": "The tool's product name, for example \"Cargo\"; kept as is in every language." }
+    }
+  },
+  "aboutThis.removal.toolInstalls": "{tool} keeps what it installed here, and anything that uses it stops working until it’s installed again.",
+  "@aboutThis.removal.toolInstalls": {
+    "description": "One line under \"What removing it means\" for a well-known hidden folder in the home folder where a developer tool keeps what it installed (language versions, packages, extensions, AI models). A consequence, never advice.",
+    "placeholders": {
+      "tool": { "description": "The tool's product name, for example \"nvm\"; kept as is in every language." }
+    }
+  },
+  "aboutThis.removal.toolCache": "{tool} keeps a cache here, which it downloads or builds again when it needs it, and that takes time and may need the internet.",
+  "@aboutThis.removal.toolCache": {
+    "description": "One line under \"What removing it means\" for a well-known hidden folder in the home folder where a developer tool keeps downloaded or built files it can fetch again. A consequence, never advice: never say removing it is safe.",
+    "placeholders": {
+      "tool": { "description": "The tool's product name, for example \"npm\"; kept as is in every language." }
     }
   },
   "aboutThis.removal.otherNamesRemain": "{count, plural, one {One other name points to the same contents, which stays.} other {{countText} other names point to the same contents, which stays.}}",

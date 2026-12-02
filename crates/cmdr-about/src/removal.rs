@@ -10,7 +10,8 @@ use serde::Serialize;
 use crate::card::AboutCard;
 use crate::digest::{AppData, FolderClass};
 use crate::fact::{AboutTarget, Fact, Prominence, UnknownWhy};
-use crate::owner::{Certainty, HomebrewKind, InstalledApp, OwnerClaim, OwnerPlace, StandardFolder};
+use crate::home_tools::Holds;
+use crate::owner::{Certainty, HomeTool, HomebrewKind, InstalledApp, OwnerClaim, OwnerPlace, StandardFolder};
 use crate::payload::{GitStatus, TrackedState};
 use crate::provenance::{WebSite, WhereFrom};
 use crate::text::ItemText;
@@ -46,6 +47,13 @@ pub enum RemovalConsequence {
     IgnoredByGit,
     /// Nothing Cmdr knows of made it or can recreate it.
     UserDocument,
+    /// It's where a tool keeps its keys or sign-ins (`~/.ssh`, `~/.aws`): the
+    /// person signs in or sets up access again, and a key kept nowhere else is
+    /// gone for good.
+    ToolKeys {
+        /// Which tool.
+        tool: HomeTool,
+    },
     /// It's an app; removing it leaves its data in the Library.
     RemovesApp {
         /// The app's Library folders, or why Cmdr can't tell.
@@ -58,10 +66,22 @@ pub enum RemovalConsequence {
         /// How sure the match is.
         certainty: Certainty,
     },
+    /// It's where a tool keeps its settings, which go back to the tool's
+    /// defaults.
+    ToolSettings {
+        /// Which tool.
+        tool: HomeTool,
+    },
     /// An installer put it here, and something installed may need it.
     InstalledBy {
         /// What installed it.
         installer: Installer,
+    },
+    /// It's where a tool keeps what it installed (toolchains, packages, models):
+    /// whatever uses them stops working until they're installed again.
+    ToolInstalls {
+        /// Which tool.
+        tool: HomeTool,
     },
     /// It's data of an app that isn't installed.
     LeftoverOfUninstalledApp {
@@ -81,6 +101,12 @@ pub enum RemovalConsequence {
     RebuildableOutput {
         /// What recreates it.
         by: Rebuilder,
+    },
+    /// It's where a tool keeps a cache: the tool downloads or builds it again
+    /// when it needs it, which takes time and may need a network.
+    ToolCache {
+        /// Which tool.
+        tool: HomeTool,
     },
     /// It's a cache: whatever wrote it writes it again, and is slower until it
     /// has.
@@ -116,18 +142,22 @@ impl RemovalConsequence {
             RemovalConsequence::UntrackedNotInGit => 3,
             RemovalConsequence::IgnoredByGit => 4,
             RemovalConsequence::UserDocument => 5,
-            RemovalConsequence::RemovesApp { .. } => 6,
-            RemovalConsequence::AppData { .. } => 7,
-            RemovalConsequence::InstalledBy { .. } => 8,
-            RemovalConsequence::LeftoverOfUninstalledApp { .. } => 9,
-            RemovalConsequence::RecordedDownload { .. } => 10,
-            RemovalConsequence::GitCanRestore => 11,
-            RemovalConsequence::RebuildableOutput { .. } => 12,
-            RemovalConsequence::RegeneratedCache { .. } => 13,
-            RemovalConsequence::OtherNamesRemain { .. } => 14,
-            RemovalConsequence::LinkOnly => 15,
-            RemovalConsequence::InGitHistory => 16,
-            RemovalConsequence::CantTell => 17,
+            RemovalConsequence::ToolKeys { .. } => 6,
+            RemovalConsequence::RemovesApp { .. } => 7,
+            RemovalConsequence::AppData { .. } => 8,
+            RemovalConsequence::ToolSettings { .. } => 9,
+            RemovalConsequence::InstalledBy { .. } => 10,
+            RemovalConsequence::ToolInstalls { .. } => 11,
+            RemovalConsequence::LeftoverOfUninstalledApp { .. } => 12,
+            RemovalConsequence::RecordedDownload { .. } => 13,
+            RemovalConsequence::GitCanRestore => 14,
+            RemovalConsequence::RebuildableOutput { .. } => 15,
+            RemovalConsequence::ToolCache { .. } => 16,
+            RemovalConsequence::RegeneratedCache { .. } => 17,
+            RemovalConsequence::OtherNamesRemain { .. } => 18,
+            RemovalConsequence::LinkOnly => 19,
+            RemovalConsequence::InGitHistory => 20,
+            RemovalConsequence::CantTell => 21,
         }
     }
 }
@@ -253,6 +283,17 @@ pub fn consequences(card: &AboutCard) -> Removal {
         Some(OwnerClaim::PartOfMacOs) => found.push(RemovalConsequence::InstalledBy {
             installer: Installer::MacOs,
         }),
+        // One line per kind of thing the tool keeps there, so a folder that mixes
+        // sign-ins with a cache never reads as only a cache.
+        Some(OwnerClaim::Tool { tool }) => found.extend(tool.holds().iter().map(|holds| {
+            let tool = *tool;
+            match holds {
+                Holds::Keys => RemovalConsequence::ToolKeys { tool },
+                Holds::Installs => RemovalConsequence::ToolInstalls { tool },
+                Holds::Settings => RemovalConsequence::ToolSettings { tool },
+                Holds::Cache => RemovalConsequence::ToolCache { tool },
+            }
+        })),
         None => {}
     }
 
