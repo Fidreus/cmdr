@@ -9,7 +9,7 @@ consumer is a sibling subsystem at `src-tauri/src/font_metrics/mod.rs` (not nest
 - **`measure.ts`**: the pure measuring core plus font-ID parsing. Takes a context, so it's testable without Canvas.
 - **`measure-worker.ts`**: the worker shell that owns an `OffscreenCanvas`. Thin by design.
 - **`worker-client.ts`**: runs jobs in the worker, with a chunked main-thread fallback.
-- **`pane-font-size.ts`**: `PANE_FONT_SIZE_PX`, mirrors `--font-size-pane`.
+- **`pane-font-size.ts`**: `PANE_FONT_SIZE_PX` (mirrors `--font-size-pane`) and `paneFontPx(scale)`.
 - **`index.ts`**: lifecycle and IPC. Exports `ensureFontMetricsLoaded()`, `fillMissingFontMetrics()`,
   `setMeasuresFontMetrics()`, and `getCurrentFontId()`.
 
@@ -36,10 +36,10 @@ consumer is a sibling subsystem at `src-tauri/src/font_metrics/mod.rs` (not nest
 - **Widths cross IPC as two parallel arrays**, never a `Record<codePoint, width>`: the object form spends a quoted key
   per entry. `store_font_metrics` replaces a font's entry; `extend_font_metrics` merges the fill-in.
 - **Font ID is `family-weight-size`** (for example `system-400-13`): the size component tracks the effective text scale
-  (`PANE_FONT_SIZE_PX * scale` to 0.01 px, so `system-400-15.6` at 120%; ❌ never whole pixels, which cut Brief names
-  short). A new size is a fresh cache miss → re-measure → IPC → new `{font_id}.bin` on disk. Multiple sizes coexist; the
-  Rust side never evicts and preloads all on startup via `load_all_metrics_from_disk`. Don't change the ID format
-  without keeping it a stable, size-varying cache key, or the Rust cache silently serves stale widths.
+  (`paneFontPx`, to 0.01 px, so `system-400-15.6` at 120%; ❌ never whole pixels, which cut Brief names short). A new
+  size is a fresh cache miss → re-measure → IPC → new `{font_id}.bin` on disk. Multiple sizes coexist; the Rust side
+  never evicts and preloads all on startup via `load_all_metrics_from_disk`. Don't change the ID format without keeping
+  it a stable, size-varying cache key, or the Rust cache silently serves stale widths.
 - **Measure on the frontend, not in Rust**: Canvas `measureText()` uses the same shaping engine (CoreText on macOS) that
   renders the UI, so widths match exactly. Rust has no access to rendered font metrics.
 - For measurement, `'system'` resolves to `'-apple-system, BlinkMacSystemFont, system-ui, sans-serif'`.

@@ -15,7 +15,7 @@ import type { FileSizeFormat, FileSizeUnit } from '#lib/settings/types.js'
 import { joinSegments, type FormattedDate } from '#lib/settings/format-utils.js'
 import { createPretextMeasure } from '#lib/utils/shorten-middle.js'
 import { getEffectiveScale, onDebouncedScaleChange } from '#lib/text-size.svelte.js'
-import { PANE_FONT_SIZE_PX } from '#lib/font-metrics/pane-font-size.js'
+import { paneFontPx } from '#lib/font-metrics/pane-font-size.js'
 
 import type { DirStats } from './file-list-utils'
 import {
@@ -43,8 +43,7 @@ export interface ColumnWidths {
  * which resolves on macOS.
  */
 function buildFont(scale: number): string {
-  const px = Math.max(1, Math.round(PANE_FONT_SIZE_PX * scale))
-  return `${String(px)}px -apple-system, BlinkMacSystemFont, sans-serif`
+  return `${String(paneFontPx(scale))}px -apple-system, BlinkMacSystemFont, sans-serif`
 }
 
 /**

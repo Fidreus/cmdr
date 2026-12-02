@@ -5,7 +5,7 @@
 
 import { getSetting } from '#lib/settings/settings-store.js'
 import { getEffectiveScale, onDebouncedScaleChange } from '#lib/text-size.svelte.js'
-import { PANE_FONT_SIZE_PX } from '#lib/font-metrics/pane-font-size.js'
+import { paneFontPx } from '#lib/font-metrics/pane-font-size.js'
 import type { FileEntry } from '../types'
 import { colorizeSize, formatNumber, formatSizeTriads } from '../selection/selection-info-utils'
 import { bytesLabel, type TieredSize } from '#lib/units/byte-size.js'
@@ -151,9 +151,8 @@ function getMeasureContext(): CanvasRenderingContext2D | null {
   const canvas = document.createElement('canvas')
   measureCanvas = canvas.getContext('2d')
   if (measureCanvas) {
-    // The date column renders at the pane size (`PANE_FONT_SIZE_PX`, mirroring `--font-size-pane`).
-    const px = Math.max(1, Math.round(PANE_FONT_SIZE_PX * scale))
-    measureCanvas.font = `${String(px)}px -apple-system, BlinkMacSystemFont, system-ui, sans-serif`
+    // The date column renders at the pane size, fraction included (`paneFontPx`).
+    measureCanvas.font = `${String(paneFontPx(scale))}px -apple-system, BlinkMacSystemFont, system-ui, sans-serif`
     measureCanvasScale = scale
   }
   return measureCanvas

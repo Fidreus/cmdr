@@ -417,7 +417,7 @@
     })
 
     /**
-     * Single-glyph cell width. The header reads "Git" (3 chars at 12px ≈ 18px);
+     * Single-glyph cell width. The header reads "Git" (3 chars at the header's 10px ≈ 15px);
      * floor at 24px so the column doesn't collapse below the glyph + a hair
      * of breathing room.
      */

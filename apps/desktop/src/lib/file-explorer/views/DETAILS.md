@@ -469,8 +469,8 @@ every row, defeating performance gains. Uniform height allows pure math: `scroll
 `--font-size-sm`; the row heights stay density's (16 / 20 / 28 px) **Why**: at the flat line height a 13 px line box
 fits all three (compact's padded content box is 12 px, so the line spills 1 px into the bottom padding, unseen), and the
 cells' 0.2em descender padding keeps glyphs unclipped. `PANE_FONT_SIZE_PX` (`#lib/font-metrics/pane-font-size.ts`)
-mirrors the token for every width measurer (Brief's font ID, Full's Ext / Size / date columns); change the two together
-or columns measure at the wrong size.
+mirrors the token for every width measurer (Brief's font ID, Full's Ext / Size / date columns), each measuring at
+`paneFontPx(scale)` with its fraction kept; change the two together or columns measure at the wrong size.
 
 **Decision**: Prefetch buffer (~500 items) **Why**: Smooth scrolling requires data ready before user sees blank space.
 Buffer balances memory (small) vs. IPC latency (reduces fetches).
