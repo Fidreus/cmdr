@@ -22,6 +22,7 @@ import { mount, flushSync, tick } from 'svelte'
 import { writable } from 'svelte/store'
 import CoverageLine from './CoverageLine.svelte'
 import CoverageNote from './CoverageNote.svelte'
+import HiddenMatchesNotice from './HiddenMatchesNotice.svelte'
 import IndexLoadHint from './IndexLoadHint.svelte'
 import SearchDialog from './SearchDialog.svelte'
 import WalkHandoffToastContent from './WalkHandoffToastContent.svelte'
@@ -143,6 +144,32 @@ describe('CoverageLine a11y', () => {
 
   it('a warning line with a capped list has no violations', async () => {
     await expectNoA11yViolations(mountLine(true, 20))
+  })
+})
+
+/**
+ * Tier 3 a11y tests for `HiddenMatchesNotice.svelte`: the strip that says "Hide boring
+ * folders" kept matches out, with its "Show them" button. The empty shape stays mounted as
+ * a live region, so it's audited too.
+ */
+describe('HiddenMatchesNotice a11y', () => {
+  function mountNotice(count: number) {
+    const target = document.createElement('div')
+    document.body.appendChild(target)
+    mount(HiddenMatchesNotice, {
+      target,
+      props: { count, folderListTooltip: 'node_modules, target, .git', onShow: () => {} },
+    })
+    flushSync()
+    return target
+  }
+
+  it('the notice with its button has no violations', async () => {
+    await expectNoA11yViolations(mountNotice(3))
+  })
+
+  it('the empty live region has no violations', async () => {
+    await expectNoA11yViolations(mountNotice(0))
   })
 })
 
