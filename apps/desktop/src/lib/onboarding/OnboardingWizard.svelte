@@ -393,6 +393,7 @@
     }
 
     .wizard-panel:focus-visible {
+        /* allowed-focus-ring: inset ring; the panel clips its overflow, so the shared outside offset would be cut off */
         outline: 2px solid var(--color-accent);
         outline-offset: -2px;
     }
@@ -492,11 +493,5 @@
     .back-button:hover {
         background: var(--color-bg-tertiary);
         color: var(--color-text-primary);
-    }
-
-    .back-button:focus-visible {
-        outline: 2px solid var(--color-accent);
-        outline-offset: 1px;
-        box-shadow: var(--shadow-focus-contrast);
     }
 </style>

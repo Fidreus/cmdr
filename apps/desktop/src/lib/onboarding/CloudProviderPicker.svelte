@@ -199,8 +199,7 @@
     .provider-option {
         padding: var(--spacing-xxs) var(--spacing-sm);
         border-radius: var(--radius-sm);
-        color: var(--color-text-primary);
-        font-size: var(--font-size-sm);
+        font-size: var(--font-size-sm); /* allowed-typography: list row, small primary regular has no named text style */
         line-height: var(--font-line-height-prose);
         transition: background var(--transition-base), color var(--transition-base);
     }
@@ -211,13 +210,13 @@
 
     .provider-option.active {
         background: var(--color-accent-subtle);
-        color: var(--color-text-primary);
-        font-weight: 500;
+        font-weight: var(--font-weight-medium); /* allowed-typography: active list row, no named text style fits */
     }
 
     /* The list is the focus owner, so the active option shows the focus ring while the
        `<ul>` has focus (mirrors a native listbox's highlighted row). */
     .provider-list:focus-visible .provider-option.active {
+        /* allowed-focus-ring: the active row (not itself focusable) is the list's focus indicator */
         outline: 2px solid var(--color-accent);
         outline-offset: -2px;
     }
@@ -235,6 +234,6 @@
     }
 
     .provider-note {
-        font-size: var(--font-size-xs);
+        font-size: var(--font-size-xs); /* allowed-typography: inline note inside a primary-weight label, color follows the row */
     }
 </style>

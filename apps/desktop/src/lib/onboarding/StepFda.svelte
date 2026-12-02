@@ -256,9 +256,9 @@
                                  own, so a wrapped upside never runs under "Pro:" and the two read
                                  as headers rather than list markers. -->
                             <dl class="pro-con">
-                                <dt>{tString('onboarding.stepFda.pro.label')}</dt>
+                                <dt class="type-panel-title">{tString('onboarding.stepFda.pro.label')}</dt>
                                 <dd>{tString('onboarding.stepFda.pro.body')}</dd>
-                                <dt>{tString('onboarding.stepFda.con.label')}</dt>
+                                <dt class="type-panel-title">{tString('onboarding.stepFda.con.label')}</dt>
                                 <dd><Trans key="onboarding.stepFda.con.body" snippets={{ sourceLink }} /></dd>
                             </dl>
                         </SectionCard>
@@ -335,8 +335,8 @@
            (16px) over body 14px is only ~14%; `--font-size-xl` (20px) reads as
            a hero. The `calc()` matches the other step titles (StepAi, StepOptional)
            so all three onboarding steps share one heading size. */
-        font-size: calc(var(--font-size-md) * 1.2);
-        font-weight: 600;
+        font-size: calc(var(--font-size-md) * 1.2); /* allowed-typography: display step heading, no named text style */
+        font-weight: var(--font-weight-semibold); /* allowed-typography: display step heading */
     }
 
     p {
@@ -362,10 +362,6 @@
         grid-template-columns: auto 1fr;
         gap: var(--spacing-sm) var(--spacing-md);
         margin: 0;
-    }
-
-    .pro-con dt {
-        font-weight: 600;
     }
 
     .pro-con dd {

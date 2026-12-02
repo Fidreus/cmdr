@@ -29,7 +29,7 @@
 </script>
 
 <div class="content">
-    <strong class="title">{tString('onboarding.localDownloadFailed.title')}</strong>
+    <strong class="title type-small-heading">{tString('onboarding.localDownloadFailed.title')}</strong>
     <span class="body">{tString('onboarding.localDownloadFailed.body')}</span>
     <ToastActions>
         <Button size="mini" variant="primary" onclick={handleOpenSettings}>
@@ -40,14 +40,12 @@
 
 <style>
     .content {
-        font-size: var(--font-size-sm);
+        font-size: var(--font-size-sm); /* allowed-typography: toast body text, small primary regular has no named text style */
     }
 
     /* Its own line, while the root stays block flow so the body wraps around the toast's corner. */
     .title {
         display: block;
-        color: var(--color-text-primary);
-        font-weight: 600;
     }
 
     .body {

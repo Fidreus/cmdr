@@ -50,7 +50,7 @@
 
 <style>
     .content {
-        font-size: var(--font-size-sm);
+        font-size: var(--font-size-sm); /* allowed-typography: toast body text, small primary regular has no named text style */
     }
 
     .message {

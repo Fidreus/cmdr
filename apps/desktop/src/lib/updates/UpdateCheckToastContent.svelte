@@ -25,7 +25,6 @@
 
 <style>
     .content {
-        font-size: var(--font-size-sm);
-        color: var(--color-text-primary);
+        font-size: var(--font-size-sm); /* allowed-typography: toast body text, small primary regular has no named text style */
     }
 </style>

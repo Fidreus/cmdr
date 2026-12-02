@@ -42,26 +42,19 @@
 
 <div>
     {#if blocker === 'notWritableAdminUser'}
-        <span class="unwritable-headline">{tString('updates.unwritable.adminHeadline', { version })}</span>
+        <span class="type-small-heading">{tString('updates.unwritable.adminHeadline', { version })}</span>
         <span class="unwritable-detail">
             <Trans key="updates.unwritable.adminDetail" params={{ path: pathParam(bundlePath) }} snippets={{ website: websiteLink }} />
         </span>
     {:else}
-        <span class="unwritable-headline">{tString('updates.unwritable.standardHeadline', { version })}</span>
+        <span class="type-small-heading">{tString('updates.unwritable.standardHeadline', { version })}</span>
         <span class="unwritable-detail">{tString('updates.unwritable.standardDetail')}</span>
     {/if}
 </div>
 
 <style>
-    .unwritable-headline {
-        font-size: var(--font-size-sm);
-        font-weight: 600;
-        color: var(--color-text-primary);
-    }
-
     .unwritable-detail {
-        font-size: var(--font-size-sm);
-        color: var(--color-text-primary);
+        font-size: var(--font-size-sm); /* allowed-typography: toast body text, small primary regular has no named text style */
         /* A bundle path is one long unbreakable token; let it wrap rather than widen the toast. */
         overflow-wrap: anywhere;
     }

@@ -109,7 +109,7 @@
             <!-- Above the scroll area, so it stays in view however long the slice is, and
                  outside its markdown click delegate, so a link here opens exactly once. -->
             <section class="security-notice" aria-labelledby="whats-new-security-notice">
-                <p class="security-notice-title" id="whats-new-security-notice">
+                <p class="security-notice-title type-panel-title" id="whats-new-security-notice">
                     {tString('whatsNew.securityNotice.title', { count: advisories.length })}
                 </p>
                 {#if linkedAdvisories.length > 0}
@@ -141,12 +141,12 @@
         <!-- svelte-ignore a11y_no_static_element_interactions, a11y_click_events_have_key_events -->
         <div class="scroll-area" onclick={handleMarkdownLinkClick}>
             {#if isEmpty}
-                <p class="empty">{tString('whatsNew.dialog.empty')}</p>
+                <p class="empty type-description">{tString('whatsNew.dialog.empty')}</p>
             {:else}
                 {#each releases as release (release.version)}
                     <section class="release">
                         <h3 class="release-heading">
-                            <span class="version">{release.version}</span>
+                            <span class="version type-panel-title">{release.version}</span>
                             <span class="dot" aria-hidden="true">·</span>
                             <span class="date">{release.date}</span>
                         </h3>
@@ -189,11 +189,11 @@
                                 <div class="details-inner">
                                     <SectionCard>
                                         {#each release.sections as section (section.title)}
-                                            <h4 class="section-title">{section.title}</h4>
+                                            <h4 class="section-title type-panel-title">{section.title}</h4>
                                             <ul class="entries">
                                                 {#each section.entriesHtml as entryHtml, i (i)}
                                                     <!-- eslint-disable-next-line svelte/no-at-html-tags -- trusted: our committed CHANGELOG, rendered to HTML by the backend, not user input -->
-                                                    <li>{@html entryHtml}</li>
+                                                    <li class="type-description">{@html entryHtml}</li>
                                                 {/each}
                                             </ul>
                                         {/each}
@@ -267,7 +267,6 @@
 
     .security-notice-title {
         margin: 0;
-        font-weight: 600;
     }
 
     .security-notice-links {
@@ -282,8 +281,6 @@
 
     .empty {
         margin: var(--spacing-md) 0;
-        font-size: var(--font-size-md);
-        color: var(--color-text-secondary);
     }
 
     .release {
@@ -302,16 +299,10 @@
     }
 
     /* Heading and body set the same size: color carries the hierarchy, not scale. */
-    .version {
-        font-size: var(--font-size-md);
-        font-weight: 600;
-    }
-
     .dot,
     .date {
-        font-size: var(--font-size-md);
-        font-weight: 400;
-        color: var(--color-text-tertiary);
+        font-weight: var(--font-weight-regular); /* allowed-typography: resets the h3's bold; body weight inherits otherwise */
+        color: var(--color-text-tertiary); /* allowed-typography: pairs with the weight reset above */
     }
 
     .lead {
@@ -323,8 +314,8 @@
     /* The lead's bold headline (the part most people read): lift it to the primary
        text color so it reads as the summary, above the secondary-toned detail. */
     .lead :global(strong) {
-        color: var(--color-text-primary);
-        font-weight: 600;
+        color: var(--color-text-primary); /* allowed-typography: bold lead headline lifts to primary inside the secondary lead */
+        font-weight: var(--font-weight-semibold); /* allowed-typography: bold lead headline, inline emphasis */
     }
 
     /* The lead is CommonMark block HTML: its top-level paragraphs and lists stack with one
@@ -432,15 +423,10 @@
         padding: var(--spacing-xs) 0;
         background: none;
         border: none;
+        border-radius: var(--radius-sm); /* shapes the shared focus ring */
         text-align: left;
         /* The AA-safe accent every interactive text in the app uses (see `LinkButton`). */
         color: var(--color-accent-text);
-    }
-
-    .details-toggle:focus-visible {
-        outline: 2px solid var(--color-accent);
-        outline-offset: 1px;
-        border-radius: var(--radius-sm);
     }
 
     /* Bullets and the disclosure triangle are oversized on purpose: at text size a "•" or a
@@ -449,7 +435,7 @@
     .toggle-marker,
     .lead :global(ul) > :global(li)::before,
     .entries li::before {
-        font-size: calc(1em * var(--font-whats-new-marker-scale));
+        font-size: calc(1em * var(--font-whats-new-marker-scale)); /* allowed-typography: oversized bullet glyphs */
         line-height: var(--font-line-height-flat);
     }
 
@@ -482,9 +468,6 @@
 
     .section-title {
         margin: var(--spacing-md) 0 var(--spacing-xs);
-        font-size: var(--font-size-md);
-        font-weight: 600;
-        color: var(--color-text-primary);
         line-height: var(--font-line-height-prose);
     }
 
@@ -495,8 +478,6 @@
     /* Same size and rhythm as the lead: the entries are the same kind of prose, only
        secondary in importance, which the color already says. */
     .entries li {
-        font-size: var(--font-size-md);
-        color: var(--color-text-secondary);
         line-height: var(--font-line-height-prose);
     }
 
@@ -504,7 +485,7 @@
     .entries li :global(code),
     .lead :global(code) {
         font-family: var(--font-mono);
-        font-size: 0.92em;
+        font-size: 0.92em; /* allowed-typography: monospace code, relative to the surrounding text */
         background: var(--color-bg-tertiary);
         border-radius: var(--radius-sm);
         padding: 0 var(--spacing-xxs);

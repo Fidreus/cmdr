@@ -49,7 +49,7 @@
 
 <div>
     {#if notice !== null}
-        <span class="update-headline">{tString('updates.toast.securityFix', { count: notice.count })}</span>
+        <span class="type-small-heading">{tString('updates.toast.securityFix', { count: notice.count })}</span>
         <span class="update-detail">{tString('updates.toast.securityFixDetail')}</span>
         {#if notice.url !== null}
             {@const url = notice.url}
@@ -64,7 +64,7 @@
             </span>
         {/if}
     {:else}
-        <span class="update-headline">{tString('updates.toast.ready')}</span>
+        <span class="type-small-heading">{tString('updates.toast.ready')}</span>
         <span class="update-detail">{tString('updates.toast.readyDetail')}</span>
     {/if}
     {#if versions !== null}
@@ -81,24 +81,17 @@
 </div>
 
 <style>
-    .update-headline {
-        font-size: var(--font-size-sm);
-        font-weight: 600;
-        color: var(--color-text-primary);
-    }
-
     .update-detail {
-        font-size: var(--font-size-sm);
-        color: var(--color-text-primary);
+        font-size: var(--font-size-sm); /* allowed-typography: toast body text, small primary regular has no named text style */
     }
 
     .update-advisory {
-        font-size: var(--font-size-sm);
+        font-size: var(--font-size-sm); /* allowed-typography: toast body text, small primary regular has no named text style */
     }
 
     .update-versions {
-        font-size: var(--font-size-xs);
-        color: var(--color-text-secondary);
+        font-size: var(--font-size-xs); /* allowed-typography: extra-small secondary text, no named text style (fine print is tertiary) */
+        color: var(--color-text-secondary); /* allowed-typography: see size */
         /* Version numbers line up under each other across re-renders instead of jittering. */
         font-variant-numeric: tabular-nums;
     }
