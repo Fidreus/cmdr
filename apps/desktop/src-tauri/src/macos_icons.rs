@@ -1,12 +1,12 @@
-//! macOS-specific icon fetching that bypasses the Launch Services icon cache.
+//! macOS: which app opens an extension, and where its icons live, asked past the Launch
+//! Services icon cache.
 //!
-//! This module provides fresh icons by:
-//! 1. Getting the UTI for a file extension
-//! 2. Finding the default app for that UTI
-//! 3. Extracting the document icon directly from the app's bundle
-//!
-//! This ensures we always show the current file association, even if the user
-//! just changed it in Finder's "Get Info" → "Open with" → "Change All".
+//! The lookup goes extension → UTI → default app → that app's `Info.plist`, so the icon
+//! follows the current file association even right after Finder's "Get Info" → "Open
+//! with" → "Change All". Drawing the pixels is `icons/platform/macos`' job: a document
+//! type's own `.icns` is read here ([`load_icns_icon`]), but the app's main icon is
+//! rendered by `NSWorkspace`, because a modern app keeps it in `Assets.car`, which no
+//! `.icns` read sees.
 
 use core_foundation::array::CFArray;
 use core_foundation::base::TCFType;
@@ -105,58 +105,40 @@ pub(crate) fn default_app_path_for_extension(ext: &str) -> Option<PathBuf> {
     get_app_url_for_bundle_id(&bundle_id)
 }
 
-/// Reads the app's Info.plist and finds the document icon for the given UTI.
-fn get_document_icon_name_from_bundle(app_path: &Path, uti: &str, use_app_icons_for_documents: bool) -> Option<String> {
-    let plist_path = app_path.join("Contents/Info.plist");
-    let plist_data = std::fs::read(&plist_path).ok()?;
+/// The `CFBundleTypeIconFile` the app's `Info.plist` names for documents of `uti`, as a
+/// path inside the bundle, or `None` when the app declares no icon of its own for them.
+fn document_icon_file(app_path: &Path, uti: &str) -> Option<PathBuf> {
+    let plist_data = std::fs::read(app_path.join("Contents/Info.plist")).ok()?;
     let plist: Value = plist::from_bytes(&plist_data).ok()?;
-
-    // Look in CFBundleDocumentTypes for a matching UTI
-    if let Some(doc_types) = plist.as_dictionary()?.get("CFBundleDocumentTypes")
-        && let Some(doc_types_arr) = doc_types.as_array()
-    {
-        for doc_type in doc_types_arr {
-            if let Some(doc_dict) = doc_type.as_dictionary() {
-                // Check if this document type handles our UTI
-                if let Some(content_types) = doc_dict.get("LSItemContentTypes")
-                    && let Some(types_arr) = content_types.as_array()
-                {
-                    for t in types_arr {
-                        if let Some(type_str) = t.as_string()
-                            && type_str.eq_ignore_ascii_case(uti)
-                        {
-                            // Found matching document type, get its icon
-                            if let Some(icon) = doc_dict.get("CFBundleTypeIconFile") {
-                                return icon.as_string().map(String::from);
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    // No document-specific icon found.
-    // Check if we should fall back to the app's main icon (configurable).
-    if !use_app_icons_for_documents {
-        // Return None to fall back to temp file approach → Finder-style document icons
-        return None;
-    }
-
-    // Fallback to the app's main icon - this is desirable because:
-    // 1. It clearly shows which app will open this file type
-    // 2. It updates immediately when the user changes file associations
-    // 3. It's more informative than a generic document icon
-    plist
-        .as_dictionary()?
-        .get("CFBundleIconFile")
-        .and_then(|v| v.as_string())
-        .map(String::from)
+    let doc_types = plist.as_dictionary()?.get("CFBundleDocumentTypes")?.as_array()?;
+    let icon_name = doc_types
+        .iter()
+        .filter_map(Value::as_dictionary)
+        .find(|doc_type| {
+            doc_type
+                .get("LSItemContentTypes")
+                .and_then(Value::as_array)
+                .is_some_and(|types| {
+                    types
+                        .iter()
+                        .filter_map(Value::as_string)
+                        .any(|t| t.eq_ignore_ascii_case(uti))
+                })
+        })?
+        .get("CFBundleTypeIconFile")?
+        .as_string()?;
+    // The name may or may not carry its `.icns` suffix.
+    let file_name = if icon_name.ends_with(".icns") {
+        icon_name.to_string()
+    } else {
+        format!("{icon_name}.icns")
+    };
+    Some(app_path.join("Contents/Resources").join(file_name))
 }
 
 /// Loads an ICNS icon file and converts it to a DynamicImage.
 /// Uses the `icns` crate which properly parses macOS icon format.
-fn load_icns_icon(icon_path: &Path) -> Option<DynamicImage> {
+pub(crate) fn load_icns_icon(icon_path: &Path) -> Option<DynamicImage> {
     let file = std::fs::File::open(icon_path).ok()?;
     let icon_family = icns::IconFamily::read(file).ok()?;
 
@@ -185,61 +167,70 @@ fn load_icns_icon(icon_path: &Path) -> Option<DynamicImage> {
     None
 }
 
-/// Fetches the icon for a file extension directly from the default app's bundle.
-/// This bypasses the Launch Services icon cache.
-///
-/// When `use_app_icons_for_documents` is true, falls back to the app's main icon
-/// if no document-specific icon is found. When false, returns None to use
-/// Finder-style document icons instead.
-pub fn fetch_fresh_icon_for_extension(ext: &str, use_app_icons_for_documents: bool) -> Option<DynamicImage> {
-    // 1. Get UTI for extension
+/// Where the default app for an extension keeps the icons Cmdr may draw for its files.
+#[derive(Debug, PartialEq, Eq)]
+pub(crate) struct DefaultAppIcons {
+    /// The app bundle, whose own icon stands in when its documents have none.
+    pub app: PathBuf,
+    /// The `.icns` the app declares for this type's documents, if it declares one.
+    pub document_icns: Option<PathBuf>,
+}
+
+/// The default app for `ext` and its document icon file, read from its bundle past the
+/// Launch Services icon cache, or `None` when nothing claims the extension.
+pub(crate) fn default_app_icons_for_extension(ext: &str) -> Option<DefaultAppIcons> {
     let uti = get_uti_for_extension(ext)?;
-    let uti_str = uti.to_string();
+    let app = get_app_url_for_bundle_id(&get_default_app_bundle_id(&uti)?)?;
+    let document_icns = document_icon_file(&app, &uti.to_string());
+    Some(DefaultAppIcons { app, document_icns })
+}
 
-    // 2. Get default app bundle ID for this UTI
-    let bundle_id = get_default_app_bundle_id(&uti)?;
-
-    // 3. Get app URL from bundle ID
-    let app_path = get_app_url_for_bundle_id(&bundle_id)?;
-
-    // 4. Find the document icon name in the app's Info.plist
-    let icon_name = get_document_icon_name_from_bundle(&app_path, &uti_str, use_app_icons_for_documents)?;
-
-    // 5. Build the icon path (in Resources folder)
-    // Icon name might or might not have .icns extension
-    let icon_filename = if icon_name.ends_with(".icns") {
-        icon_name
-    } else {
-        format!("{}.icns", icon_name)
-    };
-    let icon_path = app_path.join("Contents/Resources").join(&icon_filename);
-
-    // 6. Load and return the icon
-    load_icns_icon(&icon_path)
+/// Whether any pixel of `image` shows. A bundle can ship a fully transparent placeholder
+/// (Books' `AppIcon.icns`, its real icon in `Assets.car`), which decodes fine and would
+/// otherwise get cached as the type's icon, drawing every such row blank.
+pub(crate) fn has_visible_pixels(image: &DynamicImage) -> bool {
+    image.to_rgba8().pixels().any(|pixel| pixel[3] > 0)
 }
 
 #[cfg(test)]
-#[allow(clippy::print_stdout, reason = "Test output is fine")]
 mod tests {
     use super::*;
+    use crate::test_support::TestDir;
+    use image::{Rgba, RgbaImage};
 
-    #[test]
-    fn test_get_uti_for_extension() {
-        let uti = get_uti_for_extension("txt");
-        assert!(uti.is_some());
-        let uti_str = uti.unwrap().to_string();
-        assert!(uti_str.contains("text") || uti_str.contains("txt") || !uti_str.is_empty());
+    /// A minimal app bundle whose `Info.plist` declares `doc_types`, each a UTI list
+    /// and an optional `CFBundleTypeIconFile`.
+    fn fake_bundle(dir: &TestDir, doc_types: &[(&[&str], Option<&str>)]) -> PathBuf {
+        let app = dir.join("Fake.app");
+        std::fs::create_dir_all(app.join("Contents/Resources")).expect("create the bundle");
+        let entries: Vec<Value> = doc_types
+            .iter()
+            .map(|(utis, icon)| {
+                let mut entry = plist::Dictionary::new();
+                entry.insert(
+                    "LSItemContentTypes".into(),
+                    Value::Array(utis.iter().map(|u| Value::String((*u).into())).collect()),
+                );
+                if let Some(icon) = icon {
+                    entry.insert("CFBundleTypeIconFile".into(), Value::String((*icon).into()));
+                }
+                Value::Dictionary(entry)
+            })
+            .collect();
+        let mut root = plist::Dictionary::new();
+        root.insert("CFBundleDocumentTypes".into(), Value::Array(entries));
+        Value::Dictionary(root)
+            .to_file_xml(app.join("Contents/Info.plist"))
+            .expect("write Info.plist");
+        app
     }
 
     #[test]
-    fn test_get_default_app_for_txt() {
-        if let Some(uti) = get_uti_for_extension("txt") {
-            let bundle_id = get_default_app_bundle_id(&uti);
-            // Most systems have a default text editor, but this test shouldn't fail if not
-            if let Some(bid) = bundle_id {
-                println!("Default app for .txt: {bid}");
-            }
-        }
+    fn extensions_map_to_their_system_utis() {
+        let uti = |ext: &str| get_uti_for_extension(ext).map(|u| u.to_string());
+        assert_eq!(uti("txt").as_deref(), Some("public.plain-text"));
+        assert_eq!(uti("mp4").as_deref(), Some("public.mpeg-4"));
+        assert_eq!(uti("epub").as_deref(), Some("org.idpf.epub-container"));
     }
 
     #[test]
@@ -256,40 +247,67 @@ mod tests {
     #[test]
     fn no_default_app_for_an_extension_nothing_claims() {
         assert_eq!(default_app_path_for_extension("cmdr-no-such-extension-xyz"), None);
+        assert_eq!(default_app_icons_for_extension("cmdr-no-such-extension-xyz"), None);
     }
 
     #[test]
-    fn test_fetch_fresh_icon() {
-        // Try a common extension with app icons enabled
-        let icon = fetch_fresh_icon_for_extension("pdf", true);
-        // This might fail if no PDF reader is installed, which is fine
-        if let Some(img) = icon {
-            println!("Got PDF icon: {}x{}", img.width(), img.height());
-        }
+    fn default_app_icons_name_the_same_app_as_the_default_app_lookup() {
+        let icons = default_app_icons_for_extension("txt").expect("some app opens .txt");
+        assert_eq!(Some(icons.app), default_app_path_for_extension("txt"));
     }
 
     #[test]
-    fn test_mp4_debug() {
-        // Debug: Check what UTI we get for mp4
-        let uti = get_uti_for_extension("mp4");
-        println!("UTI for mp4: {:?}", uti.as_ref().map(|u| u.to_string()));
+    fn a_declared_document_icon_resolves_inside_the_bundles_resources() {
+        let dir = TestDir::new("macos-icons-doc-icon");
+        let app = fake_bundle(
+            &dir,
+            &[
+                (&["com.example.other"], Some("OtherIcon")),
+                (&["com.example.doc", "com.example.alt"], Some("DocIcon")),
+            ],
+        );
+        assert_eq!(
+            document_icon_file(&app, "com.example.doc"),
+            Some(app.join("Contents/Resources/DocIcon.icns"))
+        );
+        // UTIs compare case-insensitively, as Launch Services does.
+        assert_eq!(
+            document_icon_file(&app, "COM.EXAMPLE.ALT"),
+            Some(app.join("Contents/Resources/DocIcon.icns"))
+        );
+    }
 
-        if let Some(uti) = uti {
-            let bundle_id = get_default_app_bundle_id(&uti);
-            println!(
-                "Default app bundle ID for mp4: {:?}",
-                bundle_id.as_ref().map(|b| b.to_string())
-            );
+    #[test]
+    fn a_document_icon_named_with_its_suffix_keeps_one_suffix() {
+        let dir = TestDir::new("macos-icons-suffix");
+        let app = fake_bundle(&dir, &[(&["com.example.doc"], Some("DocIcon.icns"))]);
+        assert_eq!(
+            document_icon_file(&app, "com.example.doc"),
+            Some(app.join("Contents/Resources/DocIcon.icns"))
+        );
+    }
 
-            if let Some(bid) = bundle_id {
-                let app_url = get_app_url_for_bundle_id(&bid);
-                println!("App URL for bundle ID: {:?}", app_url);
+    /// Books' shape: it claims epubs but names no icon for them, so the app's own icon
+    /// has to stand in.
+    #[test]
+    fn a_claimed_type_without_its_own_icon_has_no_document_icon() {
+        let dir = TestDir::new("macos-icons-no-doc-icon");
+        let app = fake_bundle(&dir, &[(&["com.example.doc"], None)]);
+        assert_eq!(document_icon_file(&app, "com.example.doc"), None);
+        assert_eq!(document_icon_file(&app, "com.example.unclaimed"), None);
+    }
 
-                if let Some(app_path) = app_url {
-                    let icon_name = get_document_icon_name_from_bundle(&app_path, &uti.to_string(), true);
-                    println!("Document icon name: {:?}", icon_name);
-                }
-            }
-        }
+    #[test]
+    fn a_bundle_without_a_readable_info_plist_has_no_document_icon() {
+        let dir = TestDir::new("macos-icons-no-plist");
+        assert_eq!(document_icon_file(&dir.join("Missing.app"), "com.example.doc"), None);
+    }
+
+    #[test]
+    fn only_an_image_with_a_showing_pixel_is_visible() {
+        let mut image = RgbaImage::from_pixel(4, 4, Rgba([255, 255, 255, 0]));
+        assert!(!has_visible_pixels(&DynamicImage::ImageRgba8(image.clone())));
+        image.put_pixel(2, 3, Rgba([0, 0, 0, 1]));
+        assert!(has_visible_pixels(&DynamicImage::ImageRgba8(image)));
     }
 }
