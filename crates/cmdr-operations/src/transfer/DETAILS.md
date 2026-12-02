@@ -2839,6 +2839,9 @@ leave it recorded as a landing, ❌ never cleaned).
 - Only the concurrent driver drains its window: the serial path and `move_cross.rs` run one source at a time, and a
   directory's own walker already waits out its leaves on an error (`volume/DETAILS.md` § "One window for the whole
   operation").
+- **Naming: it's the failure drain, ❌ never a "wind-down".** That word already means the cancel's drain and the
+  reversal's `WindDown` (`state/wind_down.rs`), so code, logs, and docs keep the two apart (`FailureDrainAbandoned` vs
+  `WindDownAbandoned`).
 
 **The deadline belongs to whoever asked for the stop** (`copy.rs::drain_deadline(aborting)`): 15 s for a cooperative
 cancel or a failure, because a task that hasn't answered yet might still come back with its own cleanup done; 1 s once

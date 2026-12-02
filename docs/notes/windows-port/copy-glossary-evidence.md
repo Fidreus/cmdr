@@ -1,11 +1,10 @@
 # Platform-variant copy: glossary evidence (task 27)
 
-Evidence check of the glossary in `copy-survey.md` and the `windows`, `linux`, and `linuxDesktops` texts in
-`copy-proposal.json` (deleted with the macOS-copy guard;
-`git log --diff-filter=D -- docs/notes/windows-port/copy-proposal.json` finds it), against the localization reference
-pile and the web. `copy-decisions.md` still wins where it speaks; this file adds evidence and lists the proposal rows
-that need new wording. Checked 2026-11-11. Kept as the evidence behind `docs/style-guide.md` § "Platform vocabulary";
-the rewordings it asks for are resolved in `copy-final.json`, which wins over the texts here.
+Evidence check of the task 27 survey's glossary and its proposed `windows`, `linux`, and `linuxDesktops` texts (the
+survey and its proposal are in git history: `git log --diff-filter=D -- '*/copy-survey.md'`), against the localization
+reference pile and the web. `copy-decisions.md` still wins where it speaks; this file adds evidence and lists the
+proposal rows that need new wording. Checked 2026-11-11. Kept as the evidence behind `docs/style-guide.md` § "Platform
+vocabulary"; the rewordings it asks for are resolved in the `en` catalogs, which win over the texts here.
 
 Sources and how they were read:
 

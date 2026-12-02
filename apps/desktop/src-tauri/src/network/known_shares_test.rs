@@ -835,7 +835,7 @@ fn a_row_saved_before_share_places_reads_as_the_hosts_history() {
 }
 
 /// ❗ **Favoriting a folder on a share Cmdr didn't mount saves the share, unpinned**
-/// (`docs/specs/saved-smb-shares.md` writer 4): a Finder-mounted share has no row,
+/// (`network/DETAILS.md` § "Saved SMB shares", `remember_favorited_share`): a Finder-mounted share has no row,
 /// so once it unmounts nothing could dial the favorite. Unpinned, because a
 /// favorite is no request to crowd the switcher.
 #[test]

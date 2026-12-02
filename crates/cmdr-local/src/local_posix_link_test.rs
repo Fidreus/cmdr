@@ -43,7 +43,7 @@ async fn test_read_link_target_of_something_missing_is_not_found() {
     ));
 }
 
-/// What `<path>/..` names: the cells of `docs/specs/app-path-plan.md` § "Typed and pasted `..`"
+/// What `<path>/..` names: the cells of `crates/cmdr-fs/DETAILS.md` § "Typed `..`: the volume answers it"
 /// on a real disk. `x/link -> ../real/dir`, `x/abs -> <dir>/real/dir`, and a plain folder `x/plain`.
 mod dot_dot {
     use super::*;

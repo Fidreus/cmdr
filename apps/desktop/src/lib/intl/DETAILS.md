@@ -140,7 +140,7 @@ less WebContent footprint once settled, against loading all 15; one more catalog
   file is reachable from a setup file. Importing the logger or `#lib/settings` here, even lazily, pulled 173 modules
   (`ipc/bindings.ts`, all of `tauri-commands/`) into that closure, so three `svelte-tests-related` runs in four were the
   full suite. `apps/desktop/src/test-setup-closure.test.ts` keeps the closure out of those hubs
-  (`docs/notes/performance/local-check-lanes-2026-11-05.md`).
+  (`docs/notes/local-check-lanes-2026-11-05.md`).
 
 ### Adding a regional overlay: the plumbing checklist
 
@@ -361,13 +361,11 @@ only a Mac ever shows it (its surface needs a macOS-only capability), list the k
   (`*i18n-parity.test.ts`, `*.parity.test.ts`) run under `withPlatform('macos')`, so an `en` edit that moves what a Mac
   shows fails there.
 
-The record of the per-OS copy pass sits in `docs/notes/windows-port/`: `copy-final.json` (the English settled per OS,
-one row per key, as David reviewed it on 2026-11-12; a record, never read by code, and the catalogs win wherever they
-differ), `copy-decisions.md` (David's answers, and § Open rows: what each OS still reads in macOS words and why),
-`copy-glossary-evidence.md` (the words, checked against the reference pile),
-`docs/notes/windows-port/copy-row-verdicts.md` (rows settled by reading the code), and the original `copy-survey.md`.
-`macos-copy-accepted-review.md` there lists every macOS text that moved on purpose during the pass, which David approved
-on 2026-11-18.
+What's left of the per-OS copy pass sits in `docs/notes/windows-port/`: `copy-decisions.md` (David's answers, and § Open
+rows: what each OS still reads in macOS words and why) and `copy-glossary-evidence.md` (the words, checked against the
+reference pile). The catalogs are the truth; the pass's survey, row verdicts, per-key record (David's review of
+2026-11-12), and the list of macOS texts that moved on purpose (approved 2026-11-18) are in git history under the same
+folder.
 
 ## The locale-aware formatting layer
 

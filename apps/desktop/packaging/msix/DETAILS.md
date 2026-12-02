@@ -1,5 +1,23 @@
 # Microsoft Store package: details
 
+## Decision/Why: the Store first
+
+David's call (2026-11-04, Store chosen for the first alpha 2026-11-24). Three channels, in order:
+
+1. **The Microsoft Store, as an MSIX, is the primary Windows channel.** Microsoft signs it for free (the company
+   developer account is free too), so there's no SmartScreen warning and Smart App Control runs it from day one. The
+   Store delivers updates, so the Store build turns Cmdr's own updater off; slower hotfixes (certification per release,
+   hours to days) are accepted. MSIX also gives the package identity Windows 11's top-level context menu needs.
+2. **An unsigned "Run anyway" NSIS installer on the website**, built from the same release binaries, for people who
+   avoid the Store. Its updates travel the Tauri updater, trusted by the minisign signature plus the Rust-side checks.
+3. **Later, once Windows sales cover it**: Azure Artifact Signing through Rymdskottkärra AB ($9.99/month) signs the
+   direct download and retires the "Run anyway" step.
+
+Why: the Store gives the highest OS trust at zero cost, while a signed direct download buys less for $119.88/year
+(SmartScreen still warns until reputation builds, and since 2024 an EV certificate no longer buys instant reputation).
+Total Commander's route, a Sectigo OV certificate for its company, costs more for the same trust as Azure. What the
+Store accepts and asks of us: `docs/notes/windows-port/store-distribution.md`.
+
 ## What's in the package
 
 `scripts/windows-package msix` stages, then packs:

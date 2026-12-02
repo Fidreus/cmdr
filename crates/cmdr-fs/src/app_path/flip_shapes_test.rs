@@ -1,6 +1,5 @@
 //! The trait flip's two bridge rules (its codemod applied them), proven on shapes of
-//! the real implementors (`docs/specs/app-path-plan.md` § "4. Flip the trait", review 3's 3a
-//! and 3b).
+//! the real implementors (`crates/cmdr-fs/DETAILS.md` § "App paths", the transition bridge).
 //!
 //! - **3a, a borrowed return**: `fn root(&self) -> &AppPath` can't return
 //!   `&AppPath::legacy_unchecked(&self.root)` (a temporary `Cow`, E0515). The rule retypes the

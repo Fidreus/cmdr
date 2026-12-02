@@ -296,8 +296,8 @@ SMB share the way its switcher row does ("testshare on testnas.local", `volumes/
 so a pick after the share is forgotten says which server it means; a bare share name couldn't. An OS-mounted SMB share
 served by `LocalPosixVolume` reports `BackendKind::Local`, which is admitted like any drive.
 
-**A folder on a share nothing saved saves the share** (D2, `docs/specs/saved-smb-shares.md` writer
-4). A Finder-mounted share has no `known-shares.json` row, so once it unmounts nothing could dial the
+**A folder on a share nothing saved saves the share** (D2; the writers: `network/DETAILS.md` § "Saved SMB shares").
+A Finder-mounted share has no `known-shares.json` row, so once it unmounts nothing could dial the
 favorite. For an SMB-scheme volume, `add_favorite` calls
 `network::smb_saved_shares::remember_favorited_share` before persisting: the server, port, share, and
 account from the live mount's source, the gate's volume id, `pinned: false`, and ❗ an existing row

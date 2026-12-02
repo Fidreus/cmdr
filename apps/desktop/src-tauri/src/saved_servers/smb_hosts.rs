@@ -1,5 +1,5 @@
 //! The SMB half of the saved-server listing: one row per host, carrying its saved
-//! shares as places. Model: `docs/specs/saved-smb-shares.md`.
+//! shares as places. Model: `network/DETAILS.md` § "Saved SMB shares".
 //!
 //! ❗ **A host's identity is where it dials: address and port.** Never the name a
 //! person gave it (that's a label they can change), and never the address alone

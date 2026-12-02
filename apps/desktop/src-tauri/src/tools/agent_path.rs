@@ -18,7 +18,7 @@
 //! - **Which fields are paths** is [`fields`], per tool; `tests.rs` walks every schema so a
 //!   new path-shaped property can't slip past it.
 //!
-//! Design: `docs/specs/app-path-plan.md` § "Typed and pasted `..`"; the rules: `DETAILS.md`
+//! Design: `crates/cmdr-fs/DETAILS.md` § "Typed `..`: the volume answers it"; the rules: `DETAILS.md`
 //! § "An agent's path".
 
 use std::borrow::Cow;

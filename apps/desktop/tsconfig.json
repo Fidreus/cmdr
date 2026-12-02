@@ -13,7 +13,7 @@
     // No enums, namespaces with values, or parameter properties: Node runs `scripts/*.ts` by
     // stripping types, which can't erase those, and with no enum anywhere ESLint can skip
     // `no-unsafe-enum-assignment`, which cost ~17 s per Svelte lint pass guarding one enum
-    // (`docs/notes/performance/local-check-lanes-2026-11-05.md`). Use an `as const` object.
+    // (`docs/notes/local-check-lanes-2026-11-05.md`). Use an `as const` object.
     "erasableSyntaxOnly": true,
     // Mirrors package.json `imports` for `svelte-check --tsgo`, whose write-to-disk mode rebases
     // tsconfig `paths` onto its emitted components but ignores subpath `imports`: without this,

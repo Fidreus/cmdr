@@ -15,6 +15,31 @@ server, makes folders, deletes one node or a batch, and renames one small file. 
 
 Every dependency was already in `Cargo.lock` when the crate was built. Check `cargo tree -d` before adding one.
 
+## Product decisions
+
+What an S3 volume deliberately does and doesn't do, beside the protocol rules below. These are David's calls; one tier,
+nothing gated.
+
+- **An access key id and secret, signed SigV4, for every provider.** ❌ No OAuth, no `~/.aws` profiles or SSO, no
+  session token (temporary credentials). Why: every supported provider issues static keys, and one sign-in shape serves
+  them all (`apps/desktop/src/lib/servers/DETAILS.md` § "The renderer table", `access_keys`).
+- **No indexing and no thumbnails on an S3 volume.** Why: every request is billed, so a background walk or a preview per
+  row would charge the person for browsing (the `CLAUDE.md` rule "no HEAD per child, no watcher, no space poll, no
+  index").
+- **A listing shows `LastModified`; only a stat shows the stored mtime** (§ "Metadata"). Why: `ListObjectsV2` carries no
+  user metadata, and a HEAD per row is a billed request per file.
+- **Delete is permanent**: S3 has no trash. A bucket with versioning on (AWS or R2 by choice, B2 by default) keeps the
+  deleted bytes billed as old versions; the delete dialog doesn't say so yet, which waits on its own issue.
+- **A cost estimate before an operation that costs money** (§ "Cost estimates"), at list prices, with an (i) for free
+  tiers, discounts, and minimums; hidden when it rounds to zero (`s3_costs::rounds_to_zero`), and ❌ never on a rollback
+  or undo. The price table is served by `apps/api-server`, so a price change needs no release.
+- **When a no-overwrite write races and loses**, the person is told plainly what happened and what survived (§
+  "No-overwrite writes").
+
+**Not built, on purpose for now**: a versions view (show or restore an old version of an object), restoring an archived
+object out of Glacier Flexible Retrieval or Deep Archive (§ "Responses": it lists as archived and reads as a typed
+`ColdStorage` refusal), and `~/.aws` profile import.
+
 ## The model: one volume per place
 
 The ACCOUNT is the endpoint plus the access key id; it owns the secret (store service `s3+<scheme>://<host>:<port>`,
@@ -110,7 +135,7 @@ keys and the rights. `integration_test.rs` pins both servers' answers.
   listing; a page that stops short stays a plain `NotEmpty`), which the dialog words as "looks empty, but the storage
   keeps items in it under names Cmdr can't show". ❗ Those keys are real objects: ❌ never deleted for the person. The
   listing itself says nothing yet: telling the pane "N items can't be shown" needs a count on the listing result, which
-  no backend carries (`docs/specs/app-path-plan.md` milestone 6). Pinned by `key_collision_test.rs` over `fake_s3.rs`.
+  no backend carries. Pinned by `key_collision_test.rs` over `fake_s3.rs`.
 - **A file beside a folder of its name lists as `<name> (file)`.** S3 allows `notes` beside `notes/…`, but a pane row is
   one path: the frontend keys rows, selection, the listing cache, and every operation by `path`, and Svelte throws on a
   duplicate key. Showing both under one name would need a row whose name isn't its path's last segment, which the app

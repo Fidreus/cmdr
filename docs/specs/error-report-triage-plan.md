@@ -4,7 +4,8 @@
 a card on the private reports board (`apps/api-server/DETAILS.md` § The reports repo), one three-hour digest replaces
 Discord, a 06:30 morning brief carries the numbers, and `scripts/report-triage/CLAUDE.md` is the agent. What's still
 open is the signature half below: stable signatures, the registry, regressions, flood dedup, and fix trailers. Build it
-on that pipeline; ignore the Discord and email design here.
+on that pipeline. The M1 job, the triage API, and the daily email sections are gone (git has them); where the text below
+still mentions the email, the M1 box, or Discord, read the reports board, its agent, and the digest instead.
 
 **The quest**: Auto-sent error reports land in `#error-reports` one by one, and nothing says whether a report is a bug
 we already fixed, a bug we know about, or something new. The 2026-09-12 pass over 94 Discord-only reports found about 25
@@ -137,102 +138,6 @@ Details:
 - **Idempotent**: running the step twice writes the same rows. When it fails, the release is already out; the run shows
   a warning and `docs/guides/releasing.md` gets a one-line recovery note (re-run the job).
 
-## 5. Laptop `main` on the M1
-
-The M1 clones from GitHub, and `origin/main` usually trails the laptop's local `main` by days of unpushed commits. An
-agent reading `origin/main` would re-diagnose bugs David already fixed.
-
-- **A `reference-transaction` hook** in the laptop's Cmdr clone watches `refs/heads/main`. On each committed update, it
-  pushes in the background with `git push --quiet m1 +main:refs/remotes/laptop/main` (`ssh -o ConnectTimeout=5`) and
-  stays silent when the box is unreachable. The tailnet lets David's devices reach the M1.
-- **A remote-tracking ref** is never checked out, so it can't collide with a worktree any agent on the box is using, and
-  every future job there can read `laptop/main` too.
-- **Freshness is visible**: the job records the ref's commit and date, and the email says how old the snapshot is.
-- **Home**: `.git/hooks` isn't versioned and this is machine setup, so the hook and its install script live in the infra
-  repo (`laptop/`). The push goes only to David's own box, and approving this plan is the consent for it.
-
-## 6. The daily job (M1)
-
-### The generic runner (infra repo, `m1mbp/agent-loops/`)
-
-- **One launchd user agent per job**, with `StartCalendarInterval` in local time. Verify the box's timezone is
-  `Europe/Stockholm` first; SSH to the M1 timed out on 2026-09-15, so it's unchecked.
-- **A shared `run-agent-job <job>` wrapper**: a lock so runs never overlap, a hard timeout, logs under
-  `~/Library/Logs/agent-jobs/<job>/` with 30-day pruning, a healthchecks.io check per job (`/start`, success, `/fail`),
-  and only that job's secrets exported. `CLAUDE_CODE_OAUTH_TOKEN` goes to the one command, per `m1mbp/CLAUDE.md`.
-- **After a reboot**, user agents wait for a console login (FileVault), so the job stays down until David logs in on
-  site. The Worker's email is what notices (§ 7).
-
-### Cmdr's `error-triage` job (05:00 Stockholm, 55-minute timeout)
-
-1. Fetch `origin --tags`, then add a detached worktree at `laptop/main` in the job's scratch directory.
-2. **Pre-check**: `GET /triage/pending?limit=10`. When it's empty, record a `nothing-pending` run and exit without
-   starting Claude.
-3. Run `claude -p "/error-triage <run id>"` in the worktree.
-4. Remove the worktree.
-
-### The `/error-triage` command (`.claude/commands/error-triage.md`)
-
-Versioned with the code it reads, so the snapshot and the instructions always match.
-
-- **Scope**: up to 10 pending signatures per run, most installs first. The rest stay pending and count as carried over.
-- **One read-only subagent per signature**, in parallel. Each one:
-  - Downloads up to two bundles from the presigned URLs the pending endpoint returns (different installs when possible),
-    then reads the manifest's breadcrumbs and `logs/cmdr.log`.
-  - Finds the log site from `target` and `template` at `laptop/main`.
-  - Checks for a fix already on `laptop/main` (a trailer or an obvious code change) and whether any tag contains it.
-  - For `regressed`, reads the earlier notes and the fixing commit first.
-  - Returns the diagnosis JSON below.
-- **The lead** posts each diagnosis, which moves the signature to `open`, then finishes the run with its outcome and
-  `code_ref`.
-- **Never blocks on a question** (the M1 box rule): open questions go into the diagnosis summary.
-
-Diagnosis JSON, validated by the endpoint:
-
-- `verdict`: `bug`, `noise` (the UI already handles it, so it should log at warn), or `needs-data`.
-- `confidence`: `high`, `medium`, or `low`.
-- `summary`: one sentence.
-- `cause`: `path:line` at `code_ref`, plus the mechanism in two to four sentences.
-- `piss`: `{ problem, impact, solution, size, clearWin }`.
-- `fixPrompt`: a self-contained prompt that opens with "Pls fix `e_…`" and names the trailer to add.
-- `aliasOf`: set when this is an existing signature after a wording edit or a move.
-- `alreadyFixed`: `{ commit, released }` when a fix exists on `laptop/main`.
-
-### The triage API (Worker)
-
-All behind `TRIAGE_API_TOKEN` (bearer, `constantTimeEqual`), separate from the dashboard's read-only `ADMIN_API_TOKEN`:
-
-- `GET /triage/pending?limit=N`: pending signatures with counts, versions, installs, earlier notes, and up to two
-  presigned bundle URLs each (the existing `createPresigner`), so the M1 needs no Cloudflare credential.
-- `POST /triage/runs` and `POST /triage/runs/:id/finish`.
-- `POST /triage/signatures/:sig/diagnosis`.
-- `POST /triage/signatures/:sig/status`: David's `ignored`, reopen, or alias, through any session.
-- `POST /triage/fixes`: release CI.
-
-Token holders: the M1's sops store, the GitHub repo secrets, and David's shared store.
-
-## 7. The daily email (Worker)
-
-- **Timing**: a second cron expression, `0 4,5 * * *`, beside `0 */3 * * *`. The digest runs when `event.cron` is the
-  new expression and the hour in `Europe/Stockholm` (via `Intl.DateTimeFormat`) is 6, so daylight saving picks the right
-  UTC hour. The "every invocation" jobs gain a check on the three-hourly expression, or they'd run twice as often.
-  Everything goes through `runCronJob`, so a failure alarms like the rest.
-- **Recipient**: `ERROR_TRIAGE_EMAIL`, falling back to `CRASH_NOTIFICATION_EMAIL`.
-- **Stamping**: `notified_at` on the day's run row, after the send (the feedback digest pattern). With no run row for
-  the day, the job inserts one with outcome `missing` and sends anyway.
-- **Subject** carries the numbers, for example: "Cmdr errors 2026-09-14: 2 new, 0 regressed, 14 reports from 4
-  installs".
-- **Body**, in order:
-  1. **Yesterday's numbers** (the Stockholm day), each beside its 7-day average: reports (auto and hand-written),
-     installs, new, regressed, open in total, tail hits, and unsigned reports.
-  2. **A card per diagnosed signature**: class, template and target, hits and installs, versions, verdict and
-     confidence, summary, cause, PISS, the fix prompt in a monospace block, and the report ids.
-  3. **Carried over**: signatures still waiting, one line each.
-  4. **Top five open signatures** by installs over seven days, one line each.
-  5. **Health**: when the agent ran and how old its `laptop/main` snapshot was, or a line saying the triage agent didn't
-     report today.
-- **Rendering**: `src/email/error-triage.ts`, beside the crash and feedback emails.
-
 ## 8. Older builds
 
 - **Unsigned reports** are counted by version only. They're never grouped by message, and auto ones don't ping. Silent
@@ -256,18 +161,10 @@ Token holders: the M1's sops store, the GitHub repo secrets, and David's shared 
    server side works without them.
 2. **Registry and intake** (§ 2, § 3, § 9): migration, hit recording, classification, version compare, Discord gating,
    the flood cap, the retention sweep, the privacy page draft, and docs. About 800–1,000 lines.
-3. **Triage API and fix marking** (§ 4, § 6 API): routes and token, the `release.yml` step, and the trailer convention.
-   About 500–650 lines.
-4. **Daily email** (§ 7): the cron expression and gating, the number queries, the renderer, and tests. About 600–800
-   lines.
-5. **The `/error-triage` command** (§ 6): the command and a dry run on the laptop against real pending data with posting
-   disabled. About 150–250 lines.
-6. **Infra, in the infra repo** (§ 5, § 6 runner): the laptop hook and its install script, the runner and the
-   `error-triage` launchd job, `TRIAGE_API_TOKEN` in the M1's store and GitHub, and a healthchecks.io check. About
-   200–300 lines, plus David for the secrets and the playbook run.
+3. **Fix marking** (§ 4): the `release.yml` step and the trailer convention, then the reports-board agent
+   (`scripts/report-triage/CLAUDE.md`) reads a signature's status instead of re-diagnosing it. About 300–450 lines.
 
-Milestones 5 and 6 can run in parallel once 3 lands. The first real email needs 2 through 6, deployed: the Worker deploy
-and the remote D1 migration go out when David pushes.
+The Worker deploy and the remote D1 migration go out when David pushes.
 
 ## Open questions
 

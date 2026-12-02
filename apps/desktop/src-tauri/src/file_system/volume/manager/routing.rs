@@ -84,7 +84,7 @@ pub fn app_path_routes_over_its_parent(path: &AppPath) -> bool {
 /// `std::path`: the one crossing on the routing seam. The roots those candidates
 /// answer are what the portal and the snapshot view are built over, as before.
 /// Goes when both candidates take an app path (`cmdr-git`'s surface is capped,
-/// so that's David's call; `docs/specs/app-path-plan.md` § 10c's record).
+/// so that's David's call; #1225).
 pub(crate) fn lexical_spelling(path: &AppPath) -> Cow<'_, Path> {
     path.as_std_legacy()
 }

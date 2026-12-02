@@ -239,7 +239,7 @@ Right after the schema gate, at both dispatch entries (`execute_tool`, and `agen
 or a handler reads it. Handlers keep reading strings; the strings are the resolved app paths.
 
 - **Each path through `AppHost::registry().resolve_typed(text, None, TypedBy::Agent)`** (`go_to_path/mod.rs`,
-  `docs/specs/app-path-plan.md` § "Typed and pasted `..`"): `~` expands, names are literal, `.` names and a trailing
+  `crates/cmdr-fs/DETAILS.md` § "Typed `..`: the volume answers it"): `~` expands, names are literal, `.` names and a trailing
   `/` drop (so `x/link/` names the link), and each `..` after a name asks the volume holding it, so `x/link/../y` is
   the link target's sibling on POSIX and `x/y` on Windows, where `ls` and Explorer put it. A path with no `..` asks no
   volume. Refusals are typed tool errors with `data: { reason, field, path }`: `pathRelative` (no pane to read it

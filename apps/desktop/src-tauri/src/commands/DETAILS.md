@@ -504,7 +504,18 @@ from the message catalog: `docs/guides/error-handling.md`.
 ### Sent paths
 
 A path the frontend sends is read as an app path at the command edge, `wire_path.rs`, through
-`AppPathBuf::from_wire` (`docs/specs/app-path-plan.md` § "Normalization"):
+`AppPathBuf::from_wire` (its canonical form, trailing dots and spaces, and case: `crates/cmdr-fs/DETAILS.md` § "App
+paths"). Why each rule, so it can't change which file a path names, or changes it toward the safe answer:
+
+- **A repeated `/` collapses** (POSIX and every backend read `a//b` as `a/b`; a leading `//` is the UNC root only under
+  the Windows flavor). S3 keys never go through `parse`: there `a//b` and `a/b` are two objects
+  (`crates/cmdr-s3/DETAILS.md`).
+- **The Unicode form is never touched**: NFC and NFD `café` are two values (one file on APFS, two on ext4); a folded
+  compare is the volume's `NameRules`.
+- **A trailing dot or space on Windows stays** for every sent path: only text a person types into the address bar or a
+  go-to dialog reads as Explorer reads it (`from_person_typed`), so `dup` and `dup.` stay two files.
+
+The rules at this edge:
 
 - **A trailing `/`, a repeated `/`, and a `.` name go.** POSIX resolves `x/link/` THROUGH a symlink, so a stat named
   the target and a delete emptied it. Rows never carry one (`join` builds them), so only odd senders see a change.

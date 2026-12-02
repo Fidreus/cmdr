@@ -346,7 +346,7 @@ SFTP.
   passphrase is not the account's password and autofill must not offer one.
 - `access_keys` (S3): the access key ID as the read-only header (labelled "Access key ID"), one "Secret access key"
   field with `autocomplete="off"`. S3's `reconnect_with_credentials` refuses another key id: another key is another
-  account. No session token: temporary credentials are out of scope (`docs/specs/s3-support-plan.md`).
+  account. No session token: temporary credentials are out of scope (`crates/cmdr-s3/DETAILS.md` § "Product decisions").
 - `username_password { guestAllowed }`: username editable, plus a guest `RadioGroup` where the share allows one. SMB's
   reconnect accepts a new username and rewrites its params, which is how re-auth-as-someone-else works. The field
   carries the "Example: barry" placeholder, so an empty box says what kind of thing goes in it; the remembered username
@@ -629,8 +629,8 @@ asks for the export and the identity to act as instead (`NfsPlaceFields.svelte`,
 
 A share Cmdr mounts is saved as a place under its host, with the account it signed in as (cmdr-reports#7): a row on its
 server's share list, pinnable like an SFTP place, and brought back to life in the pane through the same `connect-flow`
-arm 3. Model, store, writers, and what Forget does: `docs/specs/saved-smb-shares.md`. What differs from an SFTP place on
-this side:
+arm 3. Model, store, writers, and what Forget does: `src-tauri/src/network/DETAILS.md` § "Saved SMB shares". What
+differs from an SFTP place on this side:
 
 - **The sign-in sheet asks for the account too** (`SignInShape::UsernamePassword`, no guest), prefilled with the account
   the share was saved with: for SMB the share is the place and the account a field on it. The attempt sends the typed

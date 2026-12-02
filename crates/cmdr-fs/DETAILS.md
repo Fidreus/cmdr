@@ -129,22 +129,21 @@ the next section.
   `error_detail`, the message field that keeps its cause typed for it, and `log_json`, a value's JSON with its fields
   marked; § "Marked log values"), `tcc_paths`, `ignore_poison`, `pluralize`, `typed_path` (`resolve_typed_with`: text a
   person or an agent typed, turned into an app path with each `..` answered by the volume through `TypedPathHost`; a
-  relative input's leading `..`s go up by text; docs/specs/app-path-plan.md § "Typed and pasted `..`"), `go_to_path`
-  (the "Go to path" dialog's classification over a `GoToHost`'s stat, shared by the desktop and the browser demo's
-  engine), `volume::dot_dot` (`Volume::parent_for_dot_dot`'s lexical default and `parent_across_links`, the
-  link-following body the local POSIX disk and SFTP override it with), `tilde` (`expand_tilde`, for a path a person
-  typed on THIS machine; on Windows it answers an app path through the path grammar and takes `~\` too,
-  `expand_tilde_with` tests each flavor everywhere), `twin_path` (a same-named twin's row path: `folder_of` past its
-  pick, and `shown`, the one rule that takes a pick out of anything a person reads;
-  `crates/cmdr-mtp/src/connection/DETAILS.md` § "Same-named siblings"), `byte_size` (`format_size`, the IEC byte count
-  log lines and model-facing answers read), `thread_qos/` (macOS's `QOS_CLASS_UTILITY`, Windows' below-normal priority
-  under EcoQoS, nothing on Linux; why each, and the rule that no thread a UI-facing thread waits on is lowered (Windows
-  has no priority inheritance for user-mode locks), in its module docs), `thread_cpu/`, `process_cpu/`,
-  `process_memory`, `open_file_limit/` (the app's first startup step raises the soft `RLIMIT_NOFILE` to the lowest of
-  the hard limit, macOS's `kern.maxfilesperproc`, and 10,240, ❌ never lowering it; a Dock-launched macOS app starts at
-  256; the why of the target and the macOS clamp in its module docs), `utility_pool.rs` (`UtilityPool`, a keep-alive
-  pool of `Utility`-QoS threads, so background work that comes in streams, like index walks, reuses threads instead of
-  creating one per job).
+  relative input's leading `..`s go up by text; § "Typed `..`: the volume answers it"), `go_to_path` (the "Go to path"
+  dialog's classification over a `GoToHost`'s stat, shared by the desktop and the browser demo's engine),
+  `volume::dot_dot` (`Volume::parent_for_dot_dot`'s lexical default and `parent_across_links`, the link-following body
+  the local POSIX disk and SFTP override it with), `tilde` (`expand_tilde`, for a path a person typed on THIS machine;
+  on Windows it answers an app path through the path grammar and takes `~\` too, `expand_tilde_with` tests each flavor
+  everywhere), `twin_path` (a same-named twin's row path: `folder_of` past its pick, and `shown`, the one rule that
+  takes a pick out of anything a person reads; `crates/cmdr-mtp/src/connection/DETAILS.md` § "Same-named siblings"),
+  `byte_size` (`format_size`, the IEC byte count log lines and model-facing answers read), `thread_qos/` (macOS's
+  `QOS_CLASS_UTILITY`, Windows' below-normal priority under EcoQoS, nothing on Linux; why each, and the rule that no
+  thread a UI-facing thread waits on is lowered (Windows has no priority inheritance for user-mode locks), in its module
+  docs), `thread_cpu/`, `process_cpu/`, `process_memory`, `open_file_limit/` (the app's first startup step raises the
+  soft `RLIMIT_NOFILE` to the lowest of the hard limit, macOS's `kern.maxfilesperproc`, and 10,240, ❌ never lowering
+  it; a Dock-launched macOS app starts at 256; the why of the target and the macOS clamp in its module docs),
+  `utility_pool.rs` (`UtilityPool`, a keep-alive pool of `Utility`-QoS threads, so background work that comes in
+  streams, like index walks, reuses threads instead of creating one per job).
 - `attr_buf.rs` (macOS): the packed record decoder every `getattrlist` / `getattrlistbulk` caller shares. § "`attr_buf`:
   the packed attribute layout".
 - `mapped_file_faults/`: the SIGBUS recovery that turns a read of a mapped file whose disk went away into zeros, and the
@@ -295,12 +294,11 @@ boundaries. The design was argued in `docs/specs/app-path-plan.md` (issue #1225)
   it here). The bridge escapes already, so this holds for bridge values today (`properties_test.rs` § `bridge_unix`:
   `Eq` and `Hash` match `PathBuf` on any bytes, `Ord` only while neither side holds an escape). Nothing sorts typed
   paths yet; ❗ the first milestone that does (a `sort()` or `BTree*` over app paths) changes that order for escaped
-  names and must pin it (`docs/specs/app-path-plan.md` § "The native boundary"). A UNC value on a POSIX host (only
-  `parse(_, Windows)` makes one, test-only there) compares as the POSIX path with its text, the price of
-  `//Users == /Users` for the bridge values the OS does open; its arithmetic reads it the same way (§ "Canonical is per
-  host" above). Rejected: bytewise, which reorders the in-memory sorted maps and splits `/a` from `/a/` while bridge
-  values are unnormalized; one flavor-free reading, which made `//Users` and `/Users` unequal on macOS and `C:\x` and
-  `C:/x` unequal on Windows; and the host's rules for everything (N4).
+  names and must pin it. A UNC value on a POSIX host (only `parse(_, Windows)` makes one, test-only there) compares as
+  the POSIX path with its text, the price of `//Users == /Users` for the bridge values the OS does open; its arithmetic
+  reads it the same way (§ "Canonical is per host" above). Rejected: bytewise, which reorders the in-memory sorted maps
+  and splits `/a` from `/a/` while bridge values are unnormalized; one flavor-free reading, which made `//Users` and
+  `/Users` unequal on macOS and `C:\x` and `C:/x` unequal on Windows; and the host's rules for everything (N4).
 - **Volume-root matches fold a UNC root**: `same_root`, `strip_volume_prefix`, and `is_on_volume` compare the UNC server
   with ASCII case (DNS, NetBIOS) and the share with Unicode simple case folding (the Kelvin sign is `k`; `İ` isn't `i`),
   the names below the root exactly, and a scheme root exactly. `Eq` and `starts_with` stay exact.
@@ -390,6 +388,88 @@ boundaries. The design was argued in `docs/specs/app-path-plan.md` (issue #1225)
   in any test binary linking `testing` reads long as well. Why: CI's `TEMP` is `C:\Users\RUNNER~1\…` while a Windows
   volume answers long, so a fixture path built from `TEMP` failed on the spelling alone. `std::env::temp_dir()` keeps
   the OS's spelling, so production code under test still meets a short `TEMP`.
+
+### Typed `..`: the volume answers it
+
+People type and paste `..` all the time (`../foo`, a build log's `/opt/app/lib/../share`), and agents do too. Refusing
+it is wrong UX; resolving it by text alone is wrong across a POSIX symlink, where the OS resolves `/a/link/..` to the
+link TARGET's parent. The rule: `..` means what the volume holding the path means, answered once at the input boundary,
+before the text becomes an `AppPathBuf` (`typed_path::resolve_typed_with`, behind the app's `TypedPathHost`).
+
+- **One resolver** for every typed or machine-handed input: go-to-path, the CLI's path arguments, deep links, and the
+  MCP tools. It expands `~`, parses with `from_external_text`'s rules (`from_person_typed`'s for the address bar and the
+  go-to dialogs) but keeps `.` and `..` as tokens, picks the volume, then walks the names left to right holding a
+  normalized prefix.
+- **A relative input's leading `..`s** step up from the pane's folder by text, as the pane's `..` row, Backspace, and a
+  shell's `cd ..` do, clamped at the volume root.
+- **Every other `..`** asks `Volume::parent_for_dot_dot` (`volume::dot_dot`). The default is the lexical parent. The
+  POSIX local disk and SFTP override it: when the prefix's last name is a symlink (`lstat`, SFTP `LSTAT`), resolve that
+  ONE link and take the target's parent (`parent_across_links`).
+- **Windows keeps the lexical default on purpose**: Win32 resolves `..` lexically before the filesystem sees it
+  (`GetFullPathNameW`), so lexical IS what Windows means, and the verbatim form `to_native` emits refuses `..` outright
+  (`ERROR_INVALID_NAME` on a drive, `ERROR_BAD_PATHNAME` over UNC). (Verified on Windows 10 22H2, the builder, by hand,
+  2026-11-18: through a junction and a directory symlink, `lk\j\..\marker` opened `lk\marker`, and `del lk\j\..\victim`
+  removed `lk\victim` and left `real\victim`; Explorer and `cmd` read it the same way, so lexical is also the safe
+  answer for a delete there.) SMB stays lexical too (the protocol has no `..`; a Windows client resolves it before
+  sending). S3, MTP, ADB, archives, and the virtual volumes have no links, so lexical is exact.
+- **Faithful by default**: only a `..` that crosses a symlink changes the text; everything else stays as typed. That's
+  why go-to-path refuses `canonicalize` (it needs the whole path to exist and rewrites every link in the shown path); a
+  prefix that doesn't exist is no link, so the nearest-ancestor case keeps working.
+- **What a person sees vs an agent**: a `..` above a volume's root clamps there for a person (go-to-path, the CLI) and
+  refuses typed for an agent (`OffRoot`). A volume that times out answering (a hung mount) refuses with the two-layer
+  timeout's answer, ❌ never a lexical guess. The UX half: `apps/desktop/src-tauri/src/go_to_path/DETAILS.md`.
+- Pinned by `typed_path_test.rs` (every OS), `cmdr-local`'s `local_posix_link_test.rs`, and `cmdr-sftp`'s
+  `dot_dot_test.rs`.
+
+### Design decisions the type rests on
+
+- **Our own type, ❌ not a crate.** Rejected: `camino::Utf8Path` (UTF-8, but std's Windows rules on Windows, the very
+  bug) and `typed_path`'s Unix paths (POSIX rules everywhere, but `C:/x`, `//server/share`, and `sftp://h/x` read as
+  relative, so `parent` and `starts_with` don't clamp at the root). Neither knows our roots or MTP pick segments.
+- **An owned and borrowed pair over a `str`** (`AppPathBuf` / `&AppPath`). Rejected: a root plus `Vec<String>` (an
+  allocation per name, no borrowed form, can't borrow a `FileEntry.path`), and one owned type (every `Volume` call would
+  clone, and `parent` couldn't be a slice).
+- **`Path`'s method semantics are NOT mimicked.** `Path::join` with an absolute argument replaces the base and keeps
+  `..`; an app path that silently did otherwise would change macOS behavior in bodies nobody reread. So the flip kept
+  every body on the bridge, and each crate converted its arithmetic deliberately, under its pins (`PathArithmetic` is
+  opt-in for the same reason).
+- **Typed native refusals, ❌ never `Option`**: a `None` becomes "not found" upstream, hiding an ADS-shaped name or a
+  wrong-flavor path.
+- **Case is the volume's.** Rejected: a case-folding flag on the path (two equal-looking paths would hash apart by where
+  they were made); folding takes the volume's `NameRules`.
+- **A link's target stays raw** (`read_link_target`, `create_symlink`'s `target`): its text is whatever the link holds
+  (relative, or native on Windows), ❌ never an app path to do arithmetic on.
+- **A `Volume` method gets an absolute path**: callers that passed `""`, `.`, `/`, or a relative tail pass
+  `volume.root()` or a `join_relative` from it; `root_anchored` is for wire input only.
+- **The POSIX `/` root stays a valid value on Windows**, fenced at both edges (see above). Rejected: a `mem://` root and
+  rewriting about 4,800 test literals, which buys nothing the two fences don't.
+- **Once the bridge is gone, `Eq` and `Hash` may go bytewise**: every value is normalized then, so the answers are
+  identical (the hybrid-comparison property test proves the equivalence); `Ord` stays component-wise for the sorted
+  stores.
+- **One file can have several app paths on Windows** (`D:/x`, `//localhost/D$/x`, a `subst` drive, a junction, an 8.3
+  spelling), and `Eq` keeps them apart on purpose: equality is exact, and the root fold only picks a volume. ❌ Nothing
+  decides "same file" or "inside" by app path; that's canonical native paths or `file_identity`.
+
+### Invariants
+
+- macOS and Linux listings, wire paths, store rows, and sort orders don't change by spelling; `bindings.ts` carries
+  every app path as `string`.
+- No `From` / `AsRef` / `Deref` exists between `Path` and an app-path type (compile-asserted in `app_path/tests.rs`).
+- `to_native` and `from_native` refuse typed, never with a bare `None`; `from_native` then `to_native` is the identity
+  on every byte or unit, and no path is ever built from a lossy spelling.
+- Every native name has exactly one app spelling (the canonical form), and `FileEntry.name == path.file_name()`.
+- No surface a person or an agent reads shows a raw escape code point; typed text never carries a live one.
+- A typed `..` is resolved by the volume that holds the path, never by text alone across a link; `from_wire` never
+  resolves `..`.
+- The bridge never normalizes: `legacy_unchecked(p).as_std_legacy()` has `p`'s exact bytes.
+- A walk never drops a child silently; a skip is counted and reported on the op.
+- Equality and hashing are exact (no case or Unicode folding); `Eq`, `Hash`, and `Ord` match `PathBuf`'s component
+  reading on POSIX-shaped UTF-8 paths.
+- `to_native` never yields a drive-relative or rooted-without-drive Windows path, nor a name holding `:`; no path
+  reaches a Windows API without `\\?\` unless `to_native_plain` made it, and that form never names a different file.
+- The operation log reconstructs every root shape it interned; `RemoteRoot` refuses a path off its root, by whole
+  components after `..`, both ways.
+- A listed entry costs at most the allocations `tests/app_path_allocations.rs` pins.
 
 ## The browser build
 
@@ -1346,8 +1426,9 @@ both sides read (`LogKind`, `CLOSER`, `RESERVED`, and `markers`, the lexer).
   control char, or an NFD accent escaped in the raw file (`Cafe\u{301}`). The terminal and Help > View debug log decode
   each span back. A value marked inside `LogDetail` is escaped once more there (`\\\"`).
 - **❌ A marked string is never data.** No `From`/`to_string` helper, `#[must_use]`; `ToString` comes free with
-  `Display`, so the `log-private-values` check catches a `.to_string()` or `format!` of one outside a log macro, and
-  fails on any unmarked value inside one (`scripts/check/checks/DETAILS.md` § "The log-private-values check").
+  `Display` (and clippy's `disallowed-methods` can't target that blanket impl for one type), so the `log-private-values`
+  check catches a `.to_string()` or `format!` of one outside a log macro, and fails on any unmarked value inside one
+  (`scripts/check/checks/DETAILS.md` § "The log-private-values check").
 - **`LogDetail`** quotes foreign text and replaces every reserved char in it with U+FFFD: an OS message echoing a
   hostile name would otherwise quote a raw closer into a depth-1 one, the depth its own spans sit at. Its 1 KiB cap
   stays.
@@ -1840,12 +1921,14 @@ unless set, so a test that only cares about bytes sees the store it always did:
   generated. A file built from a listing alone (no content) still reads as empty.
 - **Bandwidth** (`with_bandwidth`): ONE budget the whole volume shares: each chunk books the next slot on the device's
   timeline, so three concurrent readers each get a third of the rate, as on one disk (a per-stream rate would show three
-  times the device's speed, since the copy runs `max_concurrent_ops()` streams). A reader back within `DEVICE_BURST` (50
-  ms) continues the timeline, so timer lateness and the copy's per-chunk work don't accrue; an idle device banks at most
-  that window. Five milliseconds of slack was too tight for a page, whose gaps ran near 10 ms per 64 KiB chunk and cost
-  the demo nearly half its 5 MiB/s (about 2.9 MB/s measured). A chunk whose slot already ended goes at once, with no
-  timer: in a page even a past deadline costs a macrotask (4 ms or more), which held one stream on the 40 MB/s device
-  near 5 MB/s.
+  times the device's speed, since the copy runs `max_concurrent_ops()` streams). Decision/Why not
+  `max_concurrent_ops = 1`: simpler, and the browser `JoinSet` would go, but it models the device by changing which copy
+  driver runs, while a shared budget keeps the demo on the concurrent driver a desktop volume copy of three or more
+  files takes. A reader back within `DEVICE_BURST` (50 ms) continues the timeline, so timer lateness and the copy's
+  per-chunk work don't accrue; an idle device banks at most that window. Five milliseconds of slack was too tight for a
+  page, whose gaps ran near 10 ms per 64 KiB chunk and cost the demo nearly half its 5 MiB/s (about 2.9 MB/s measured).
+  A chunk whose slot already ended goes at once, with no timer: in a page even a past deadline costs a macrotask (4 ms
+  or more), which held one stream on the 40 MB/s device near 5 MB/s.
 - **Yielding** (`with_yielding`): every call and streamed chunk hands the thread back once a slice has passed since the
   last time (`rt::task::yield_now`, a macrotask in the browser), like a device waiting on I/O. That's what keeps the
   page painting and Cancel clickable during a 1,200-file delete.

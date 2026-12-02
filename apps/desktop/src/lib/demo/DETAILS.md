@@ -604,7 +604,10 @@ What a visitor reaches that the desktop hands to the OS, answered the way a page
   as `invoke` does. `listing.ts` expands `~` in `path` / `paths` first (`demoPath`): the engine has no home folder.
 - Engine events (`onEvent(name, payload)`, Tauri names) go to the backend's fan-out a task late, in order. Why the
   delay: the in-memory read can finish inside `list_directory_start_streaming`, but the pane expects that command's
-  answer before the listing's first event, as Rust's spawned read guarantees.
+  answer before the listing's first event, as Rust's spawned read guarantees. The viewer leans on it too: a media body
+  read sends `viewer-media-load` `Done` from inside the call, and delivered synchronously it would land while the
+  viewer's `$derived` `mediaSrc` (`routes/viewer/viewer-media.svelte.ts`) is evaluating, which Svelte 5 refuses
+  (`state_unsafe_mutation`). ❌ So never make the `setTimeout` in `listing.ts` synchronous.
 - A failed engine load logs once (`[demo] the listing engine did not load`) and every listing command then lands in
   `unanswered`.
 - The engine answers `path_exists`, `destination_exists`, and `stat_paths_kinds` from the live volume; `volumes.ts`

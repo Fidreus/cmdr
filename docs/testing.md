@@ -1014,5 +1014,4 @@ E2E test hooks split along two axes:
 - Tools inventory: `tooling/testing.md`
 - E2E suite docs: `apps/desktop/test/e2e-playwright/CLAUDE.md`
 - IPC test helpers: `apps/desktop/src/lib/ipc/CLAUDE.md`
-- Notes from the speedup + coverage push: `notes/speed-up-e2e-tests.md`, `notes/extend-e2e-tests.md`
 - Pre-release manual verification (native menus, drag-and-drop, real file system): `guides/testing/manual-checklist.md`

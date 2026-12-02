@@ -28,7 +28,7 @@
   sign-in history and shares are filed under its discovery name (`localhost:11482`), so the listing matches store rows
   by that name, or by the address and port a mount dialed. Matching by the typed name once split a named host in two,
   and the made-up second row then took edits meant for the first. Its `address` carries the port off 445. Its saved
-  shares are its places (`docs/specs/saved-smb-shares.md`).
+  shares are its places (`network/DETAILS.md` § "Saved SMB shares").
 - **Manual entries go first**, because only a manual entry can carry a name a person typed; a share-history row for the
   same host then only lends it the time it was last used.
 - **The listing is also what Edit and Forget act on.** They look a host up by the id the listing gave it

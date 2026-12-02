@@ -12,7 +12,8 @@
  * Its two siblings pin what Windows and Linux read for the same matrix
  * (`friendly_error_golden.windows.json`, `.linux.json`). They were generated once
  * from these factories, right after the errors gained their per-OS branches, and
- * checked by hand against `docs/notes/windows-port/copy-final.json`.
+ * checked by hand against the per-OS copy pass's record (David's review of 2026-11-12, in git
+ * history as `copy-final.json` in the Windows port notes).
  *
  * All three are FROZEN. If this test and a golden disagree, the copy drifted:
  * fix the factory or the catalog, do NOT regenerate the golden. A deliberate

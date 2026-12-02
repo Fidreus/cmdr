@@ -1,6 +1,6 @@
 //! The command edge's door for a path the frontend sends: wire text is read as an app path
 //! through `AppPathBuf::from_wire`, so a trailing `/` (and a repeated `/`, a `.` name) is
-//! dropped and a `..` name is refused (`docs/specs/app-path-plan.md` § "Normalization").
+//! dropped and a `..` name is refused (`apps/desktop/src-tauri/src/commands/DETAILS.md` § "Sent paths").
 //!
 //! - **Why the trailing `/`**: POSIX resolves `x/link/` THROUGH a symlink, so a stat or a
 //!   delete of it named the link's target. Without it, the path names what its last name
@@ -200,7 +200,7 @@ pub(crate) fn read_on_volume(text: &str) -> Result<AppPathBuf, NotAnAppPath> {
 ///
 /// `None`, with no bug report, for text holding a `..`, text that names another volume, and
 /// text that's no app path: a person typed it, and the typed-path resolver is what answers a
-/// `..` ([`destination`], `docs/specs/app-path-plan.md` § "Typed and pasted `..`").
+/// `..` ([`destination`], `crates/cmdr-fs/DETAILS.md` § "Typed `..`: the volume answers it").
 pub(crate) fn anchored(root: &AppPath, text: &str) -> Option<AppPathBuf> {
     if has_dot_dot_name(text) {
         return None;

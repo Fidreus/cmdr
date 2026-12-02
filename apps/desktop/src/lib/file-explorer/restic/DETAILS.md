@@ -18,9 +18,12 @@ Copy command once no key runs it). The repo folder and its real files keep the d
 - **Open terminal here** opens the repo folder (`#lib/open-terminal/terminal-target.ts`), the nearest folder on disk,
   and never the `Browse snapshots` row under the cursor.
 - **Select all and invert leave the `Browse snapshots` row out**, like `..` and the git portal's category rows
-  (`../pane/listing/overlay-rows.ts`, one predicate: a reserved view icon id in a pane that isn't inside a view).
-  "Select all, copy" in a repo folder means the repo's real files; picking the row on its own still restores through the
-  view.
+  (`../pane/listing/overlay-rows.ts`, one predicate: a reserved view icon id in a pane that isn't inside a view). "Select all,
+  copy" in a repo folder means the repo's real files; picking the row on its own still restores through the view. Why: a
+  batch's first source picks the volume every source reads through, so the row beside real files read them all through
+  the view (each `NotFound`) while its own scan walked every snapshot, and a move moved only part. A batch built by hand
+  or by an agent still can't straddle: copy, move, and compress refuse sources that one volume doesn't all serve with
+  `WriteOperationError::SourcesSpanVolumes { path }` before anything is read (`crates/cmdr-operations/src/routing.rs`).
 - **A session restored inside a view with no saved password** raises the unlock prompt at launch. Accepted, with no
   special case: Cancel leaves the pane on the listing error that names the backup.
 - **The `Browse snapshots` row's icon** is Lucide `history`, drawn by `../selection/FileIcon.svelte` for the reserved

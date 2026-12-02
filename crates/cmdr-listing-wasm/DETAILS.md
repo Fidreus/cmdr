@@ -193,11 +193,11 @@ tree lists as a folder (as on disk).
   with the fixture the native engine blesses (`crates/cmdr-operations/tests/golden/`, embedded via `VOLUME_GOLDENS`). It
   runs natively under `cargo nextest`, and the script builds the crate's wasm TEST target (dev profile) and runs it
   under Node with `wasm-bindgen-test-runner` (from the same lock-matched `wasm-bindgen-cli`), so the browser runtime's
-  `JoinSet` ordering, inline op-log writer, and inline `spawn_blocking` must produce the native traces (plan invariant
-  13). Why a test build: the shipped `.wasm` carries no scenarios (`golden` is a dev-dependency feature). The other test
-  modules are `not(target_family = "wasm")`, with their dev-deps under a native-only target table: threaded tokio,
-  `tempfile`, and `tokio/net` don't build for wasm32. Cost: about 33 s for the first wasm test build, about 1 s warm
-  (the whole check ran 4 s warm, 2026-11-04). Shown red by perturbing one fixture's size (2026-11-04).
+  `JoinSet` ordering, inline op-log writer, and inline `spawn_blocking` must produce the native traces. Why a test
+  build: the shipped `.wasm` carries no scenarios (`golden` is a dev-dependency feature). The other test modules are
+  `not(target_family = "wasm")`, with their dev-deps under a native-only target table: threaded tokio, `tempfile`, and
+  `tokio/net` don't build for wasm32. Cost: about 33 s for the first wasm test build, about 1 s warm (the whole check
+  ran 4 s warm, 2026-11-04). Shown red by perturbing one fixture's size (2026-11-04).
 
 ## Writes
 
@@ -227,7 +227,8 @@ transfer's summary reads `~/Documents` as the desktop's does. `Demo` routes a co
   task, not a clamped timer (it was 7.2 MB/s, 16.7 s, on `setTimeout(0)` yields; why and how measured:
   `crates/cmdr-fs/DETAILS.md` § "The browser build"), `with_yielding(8 ms)` (the page never waits long on engine work),
   and `with_capacity` at the disk size the volume list shows, so free space is live. `Pacing` stays the engine's default
-  `None`.
+  `None`. Decision/Why the volume models speed, not `Pacing`: nothing on the volume copy path reads `Pacing`, and a new
+  site there would also slow the desktop's E2E volume copies (`operations_host::pacing` over `test_mode`).
 - **The home folder stays**: the tree's `home` is also the engine's `home_folder`, so deleting `~`, `/Users`, or `/`
   refuses exactly as on the desktop (`crates/cmdr-operations/src/delete/DETAILS.md` § "The home folder stays"), with no
   demo branch. Pinned by `commands_test.rs`'s home-folder cell.
@@ -433,6 +434,11 @@ here crosses at `to_native`.
   component is a file on the volume (one metadata read, only for a path with such a component); a folder that merely has
   an archive's name lists as a folder. What the page does with the notice: `apps/desktop/src/lib/demo/DETAILS.md` §
   Archives. Why no route: `cmdr-archive`'s reader blocks on threads a page doesn't have.
+- **No archive edits**: the write host answers that no path is inside an archive or crosses one
+  (`operations_host/volumes.rs`), so a copy into a zip, a compress, or a move out of one never starts an archive edit.
+  ❗ Keep it that way: an archive edit's working copy needs a local disk (the browser build's remote pull is a typed
+  refusal, `archive_edit/remote.rs`), and `ScratchDir`'s `std::env::temp_dir()` panics on `wasm32-unknown-unknown`, so a
+  browser path must refuse before it reaches one.
 - **`refresh_listing` awaits the re-read in place**: the desktop's two-second cap guards hung mounts, which an in-memory
   read can't be.
 - **Font metrics live in memory only**: the desktop persists each size to `font-metrics/{font_id}.bin`, so a reload of

@@ -590,7 +590,7 @@ fn save_parsed_at(
 
     // A share the address named (`smb://test_user_6@host/Container`) is the place the
     // person meant to save, so it becomes a row under the host now, before any
-    // mount: `docs/specs/saved-smb-shares.md`.
+    // mount: `network/DETAILS.md` § "Saved SMB shares".
     if let Some(share) = parsed.share_path.as_deref().and_then(|path| path.split('/').next()) {
         crate::network::smb_saved_shares::remember_named_share(&host.name, share, username.as_deref());
     }

@@ -1,7 +1,8 @@
 # What's missing on Linux
 
-Cmdr builds, bundles, and runs on Linux, but Linux isn't advertised or supported, and nothing here is on a roadmap. This
-is the ledger of what a Linux user actually hits, so the next person to look doesn't rediscover it.
+Cmdr builds, bundles, and runs on Linux, but Linux isn't advertised or supported. This is the ledger of what a Linux
+user actually hits, so the next person to look doesn't rediscover it. The work itself is tracked in issues: the watcher
+is #151, the menu accelerators #284 (fixed), and the macOS-specific copy #285.
 
 Found by @symunona on Ubuntu 24.04 (GNOME, both X11 and Wayland), 2026-08-08, running a locally built `.deb`. Build and
 install steps live in `CONTRIBUTING.md` § Linux testing.

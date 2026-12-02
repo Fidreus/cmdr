@@ -2,7 +2,8 @@
 
 Read this before any non-trivial work here: editing, planning, reorganizing, or advising. Must-knows and the module map:
 `CLAUDE.md`. Where the design came from: `docs/specs/nfs-support-plan.md` (issue
-[#304](https://github.com/getcmdr/cmdr/issues/304)).
+[#304](https://github.com/getcmdr/cmdr/issues/304)). The pass against a real QNAP NAS is
+[#1635](https://github.com/getcmdr/cmdr/issues/1635).
 
 ## The model
 
@@ -112,6 +113,11 @@ Our own ONC RPC client, no dependency (§ "The dependency decision").
   with the verifier echoed and the next cookie taken from the page's LAST entry (even a dropped `..`), the READDIR +
   LOOKUP fallback on a first-page `NOTSUPP`, missing handles and attributes filled (16 in flight), an entry gone by its
   LOOKUP left out, `BAD_COOKIE` restarting (signalled as `ListingEvent::Restarted`) up to three times.
+- **Statuses map by number, with the path carried** (`errors.rs`): `NOENT` / `STALE` / `BADHANDLE` → `NotFound`, `ACCES`
+  / `PERM` → `PermissionDenied`, `EXIST` → `AlreadyExists`, `NOTDIR` / `ISDIR` → `NotADirectory` / `IsADirectory`,
+  `NOTEMPTY` → `IoError` (`NotEmpty`), `NOSPC` / `DQUOT` → `StorageFull`, `ROFS` → `ReadOnly`, `NAMETOOLONG` →
+  `InvalidName`, `NOTSUPP` → `NotSupported`, and the rest an `IoError` of its errno class. A path-bearing refusal names
+  the path, ❌ never server text.
 - **Why 20 s**: it sits well inside the 60 s metadata budget, so a GETATTR, LOOKUP, or READDIRPLUS whose reply was
   dropped is resent and answered instead of timing out (`transport_test.rs` pins it on a paused clock).
 - **`AUTH_SYS`** carries a stamp, this Mac's host name (at most 255 bytes), the uid, the gid, and `gids` from

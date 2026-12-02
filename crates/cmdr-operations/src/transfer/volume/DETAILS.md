@@ -463,6 +463,18 @@ scoped to the same-volume branch and uses a path-prefix check (no `std::fs::cano
 MTP/SMB/InMemory paths). Pinned by
 `copy_rollback_tests.rs::{same_volume_copy_into_own_descendant_is_rejected, same_volume_copy_into_sibling_dir_is_allowed}`.
 
+❗ **On Windows one folder has several app paths, and the guard can't see all of them.** `D:/x`, `//localhost/D$/x`,
+`//127.0.0.1/D$/x`, a `subst` drive, a junction or directory symlink to it, and an 8.3 short spelling all open one
+folder, and app-path `Eq` keeps them apart on purpose (`crates/cmdr-fs/DETAILS.md` § "Design decisions the type rests
+on"). So "inside the source?" is never an app-path question: the local guard compares native `canonicalize` results on
+both sides (`to_native`, then `canonicalize`; ❌ never one canonical native path against an app path). `canonicalize`
+folds `subst`, junctions, symlinks, and 8.3 into the drive path, but leaves a loopback or mapped share as
+`\\?\UNC\localhost\D$\x` (verified on Windows 10 22H2, the builder, by hand, 2026-11-18), so copying `D:/x` into
+`//localhost/D$/x/sub` passes the guard and recurses until the disk fills. The fix is `file_identity` (volume serial
+plus 128-bit file id, an ancestor walk by identity); until then a move asks `same_device` (copy then delete when it
+can't tell), and a selection deduped by app path keeps two aliases as two items, whose second op meets an already-gone
+source, never a different file. Open: [#1639](https://github.com/getcmdr/cmdr/issues/1639).
+
 **Self-collision: a source that would land on ITSELF duplicates, and never prompts.** The rule, why it isn't a conflict,
 and why no policy answer is acceptable for it: `../DETAILS.md` § "Self-collision (duplicating in place)". What's
 specific to volumes:
@@ -842,7 +854,7 @@ refusal is the typed `VolumeError::InvalidName`, which fails that item the way a
   bridge spells it inside a joined `Path`), and `ListedFolder` joins it. A bridge folder folds to its canonical place
   (`//`, `/./`, a leading `//` on macOS and Linux), the same file. The walk's crossings back to `std::path` for the
   bodies that still take it are `listed_name.rs`'s `on_volume`, `std_of`, and `into_std` (the join's own buffer, no
-  copy, when the two spellings are one). Evidence: `docs/specs/app-path-plan.md` § 10a, third pass.
+  copy, when the two spellings are one).
 - **A walk reads a listed child's own path through `listed_name.rs::listed_path`** (`AppPath::from_listed_row`), ❌
   never `Path::new(&entry.path)` and the bridge back, which re-escapes a live escape as literal text once escapes are
   live: the merge walk's source side (each level holds its source folder typed too, `LevelAt`), the rename-merge, the

@@ -271,7 +271,7 @@ export async function listSharesWithCredentials(
  * @param password Optional password for authentication
  * @param timeoutMs Optional timeout in milliseconds (default: 20000)
  * @param hostName The name the person knows the server by; a mount that goes through is
- *   saved as a share place under it (`docs/specs/saved-smb-shares.md`)
+ *   saved as a share place under it (`src-tauri/src/network/DETAILS.md` § "Saved SMB shares")
  * @param attemptId Mint with `newServerAttemptId()`; `cancelServerConnect(attemptId)` calls the
  *   mount off, answering `cancelled` (or `sign_in_helper_stuck` after a long wait on a server that answers)
  * @returns MountResult with mount path on success

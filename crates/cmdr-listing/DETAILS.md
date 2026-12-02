@@ -800,10 +800,19 @@ The `Listings` methods the backends' `cmdr_fs` `ListingHost` and the write engin
 `std::path` at their edge and cross once, in `cached_listing.rs` (`from_host_seam` / `to_host_seam`, the bridge).
 **Why:** typing them moves the crossing into `cmdr-operations`' engine (its scan walkers, pre-flights, and
 `name_rules_at` hold `PathBuf`s) and into every backend's `ListingHost` call, which grows the bridge total; they go
-typed with the write engine's starts (the plan's milestone 10d, `docs/specs/app-path-plan.md`). Nothing in the engine
-does `std::path` arithmetic on a listed name: a removal matches by name (`mutate::last_name`), never by
-`parent.join(name)`. Tests build volume paths with `testing::app` / `app_child` / `app_text` (the app path's own join),
-never `Path::join`, which adds `\` on Windows.
+typed with the write engine's starts (#1225, `docs/specs/app-path-plan.md` § "What's left"). Nothing in the engine does
+`std::path` arithmetic on a listed name: a removal matches by name (`mutate::last_name`), never by `parent.join(name)`.
+Tests build volume paths with `testing::app` / `app_child` / `app_text` (the app path's own join), never `Path::join`,
+which adds `\` on Windows.
+
+**A row's name is an address, so it's lossless** (Decision/Why, #1236): the engine and the frontend address rows by
+`FileEntry.name`, not only by path. `resort_listing` maps the selection back by name after a sort (`names_to_rows`),
+`set_listing_include_hidden` and `set_listing_name_filter` map the cursor by name, `find_file_index` finds a row by name
+(with a look-alike fallback), and a transfer's `preKnownConflicts` and `destinationName` are source names. With a lossy
+name, `caf\xe9.txt` and `caf\xe8.txt` both read `caf\u{FFFD}.txt`, and a resort could move the selection to the other
+row, so a Delete hits a file the person didn't pick. That's why `FileEntry.name` carries the same spelling as the path's
+last name, escaped losslessly once escapes go live (`ESCAPES_LIVE`; until then a non-UTF-8 local name keeps its lossy
+row), and only shown text is lossy (`shownName`; `crates/cmdr-fs/DETAILS.md` § "App paths").
 
 ## One spelling per directory (`ListingPath`)
 

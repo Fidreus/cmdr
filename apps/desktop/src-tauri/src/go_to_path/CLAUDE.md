@@ -29,8 +29,8 @@ Decision rationale and v1 limitations: `DETAILS.md`.
   input's leading `..`s go up from the pane by text (the `..` row's way); every other `..` asks the volume
   (`Volume::parent_for_dot_dot`), so `/x/link/../y` lands beside the link's TARGET, where `ls` lands, and
   `crossedLink` makes the preview say so. `canonicalize` needs the whole path to exist (breaking nearest-ancestor) and
-  rewrites every link in the path. A missing name is no link. Spec: `docs/specs/app-path-plan.md` § "Typed and pasted
-  `..`".
+  rewrites every link in the path. A missing name is no link. Rule: `crates/cmdr-fs/DETAILS.md` § "Typed `..`: the
+  volume answers it".
 - **A volume that can't answer refuses, ❌ never a lexical guess**: a hung mount or an unregistered server is
   `Invalid` (go-to), a dropped path (CLI), or a typed `TypedPathRefusal::Unanswered` (agent). An agent's `..` above a
   root is `OffRoot`; a person's clamps.

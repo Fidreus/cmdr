@@ -8,7 +8,7 @@ Depth and rationale. `CLAUDE.md` holds the must-knows; the decision rationale an
   the live as-you-type warning, the actual jump, and the clipboard-prefill check. A single resolution path means the
   preview and the action can never drift (AGENTS.md principle 3, "smart backend, thin frontend").
 - **`..` means what the volume holding the path means** (decided in the app-path plan's review round 2, landed in 10c,
-  #1225; David's OK 2026-11-21). The rule and its cells: `docs/specs/app-path-plan.md` § "Typed and pasted `..`".
+  #1225; David's OK 2026-11-21). The rule and its cells: `crates/cmdr-fs/DETAILS.md` § "Typed `..`: the volume answers it".
   - A relative input's LEADING `..`s step up from the pane's folder by text, clamped at the root, as the pane's own
     `..` row and a shell's `cd ..` do: "up from where I am". From a pane inside `/x/link`, `../y` is `/x/y`.
   - Every other `..` asks the volume through `Volume::parent_for_dot_dot`. The local POSIX disk and SFTP answer the

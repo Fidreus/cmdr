@@ -6,7 +6,7 @@
  * surface every multi-variable / rich-text case that needs ICU or `<Trans>`.
  *
  * Run: `node scripts/extract-user-facing-strings.ts` (from `apps/desktop/`).
- * Writes a Markdown report to `docs/notes/i18n-extraction-dryrun.md` and prints
+ * Writes a Markdown report to `$TMPDIR/i18n-extraction-dryrun.md` (never into the repo) and prints
  * a summary. Re-run any time to refresh the migration planning numbers; the output is a
  * working artifact, NOT a shipped catalog.
  *
@@ -22,13 +22,13 @@
 
 import { readFileSync, readdirSync, writeFileSync, statSync } from 'node:fs'
 import { dirname, join, relative, extname } from 'node:path'
+import { tmpdir } from 'node:os'
 import { fileURLToPath } from 'node:url'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const desktopDir = join(here, '..')
 const srcDir = join(desktopDir, 'src')
-const repoRoot = join(desktopDir, '..', '..')
-const outFile = join(repoRoot, 'docs', 'notes', 'i18n-extraction-dryrun.md')
+const outFile = join(tmpdir(), 'i18n-extraction-dryrun.md')
 
 const SCANNED_EXTS = new Set(['.ts', '.svelte'])
 const SKIP_DIRS = new Set(['node_modules', 'target', '.svelte-kit'])
@@ -168,7 +168,7 @@ for (const [area, list] of entries) {
 writeFileSync(outFile, md)
 console.log(`Extraction dry-run: ${String(total)} candidate strings across ${String(entries.length)} areas.`)
 console.log(`  Multi-variable/rich-text candidates: ${String(richCases.length)}.`)
-console.log(`  Report written to ${relative(repoRoot, outFile)}`)
+console.log(`  Report written to ${outFile}`)
 console.log(`  (Lower bound: dynamic/concatenated strings are NOT captured — see the report.)`)
 for (const [area, list] of entries) {
   console.log(`    ${area.padEnd(28)} ${String(list.length).padStart(4)}`)

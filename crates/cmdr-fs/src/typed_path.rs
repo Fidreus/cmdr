@@ -1,7 +1,7 @@
 //! Text a person or an agent typed or pasted, turned into an app path, with every
 //! `..` answered as the volume holding the path answers it.
 //!
-//! The rule (`docs/specs/app-path-plan.md` § "Typed and pasted `..`"): `..` means what
+//! The rule (`crates/cmdr-fs/DETAILS.md` § "Typed `..`: the volume answers it"): `..` means what
 //! the volume means. A relative input's LEADING `..`s step up from the base folder by
 //! text, the way the pane's own `..` row and a shell's `cd ..` do. Every other `..`
 //! (in an absolute input, or after a name) asks the volume, through

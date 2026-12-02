@@ -1,9 +1,9 @@
 # Platform-variant copy: decisions (task 27)
 
-David's answers to the open questions in `copy-survey.md` (2026-11-11). Where this file and `copy-proposal.json`
-(deleted with the macOS-copy guard; `git log --diff-filter=D -- docs/notes/windows-port/copy-proposal.json` finds it)
-disagree, this file wins. The governing principle is `docs/design-principles.md` § "Platform-native, not generic":
-Windows, Linux, and macOS are each first-class, and a few extra lines of per-OS text beat one watered-down string.
+David's answers to the open questions in the task 27 copy survey (2026-11-11; the survey and its proposal are in git
+history: `git log --diff-filter=D -- '*/copy-survey.md'`). Where this file and the proposal disagree, this file wins.
+The governing principle is `docs/design-principles.md` § "Platform-native, not generic": Windows, Linux, and macOS are
+each first-class, and a few extra lines of per-OS text beat one watered-down string.
 
 ## Glossary
 

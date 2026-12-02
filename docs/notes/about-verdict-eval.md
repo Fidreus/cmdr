@@ -12,10 +12,8 @@ to be often wrong, yellow for one nobody tested. Only Sonnet 5.5 and Opus 5.5 we
 - Harness: `apps/desktop/src-tauri/src/ai/about_verdict_eval_test.rs` (how to run it, every knob), corpus in
   `apps/desktop/src-tauri/src/ai/about_verdict_eval/` (`cards_*_test.rs`), the judge's rubric in
   `apps/desktop/src-tauri/src/ai/about_verdict_eval/rubric.md`.
-- Each round's full results, with every flagged take verbatim: `about-verdict-eval/round-1-2026-11-13.md`,
-  `about-verdict-eval/round-2-2026-11-13.md`, `about-verdict-eval/round-3-2026-11-13.md`, and the shipping setup's
-  `about-verdict-eval/round-4-2026-11-14.md` and `about-verdict-eval/round-5-2026-11-14.md`, and the picture cards'
-  `about-verdict-eval/pictures-2026-11-14.md`.
+- Round five's full results, the baseline for what ships (per class, card group, and language, plus every flagged take
+  verbatim): `about-verdict-eval/round-5-2026-11-14.md`. Earlier rounds keep their counts in § Results per round below.
 - Rerun the whole corpus after any change to either prompt file, the projection (`for_model`), the fence, the call
   settings, or a default model.
 

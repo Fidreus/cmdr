@@ -83,7 +83,7 @@ pub struct SavedPlace {
 /// An endpoint plus an identity, as the Servers list reads it.
 ///
 /// ❗ **An SMB host's places are its SAVED shares** (`known_shares.rs` share rows,
-/// `docs/specs/saved-smb-shares.md`): each carries the volume id its last mount
+/// `network/DETAILS.md` § "Saved SMB shares"): each carries the volume id its last mount
 /// had, read off `statfs`, so a pin points at the id the mounted volume really
 /// has. The host row itself is never pinned; its shares are.
 #[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]

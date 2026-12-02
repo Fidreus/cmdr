@@ -2524,7 +2524,10 @@ Checks by app and tech:
   (`PathBuf::from(format!("{dir}/{name}"))`), a `components()` rebuild, a `.push(` onto a `PathBuf` with another name
   (`path`, `p`), a join split from its `Result` handler by a `let`, or an `extend` of names; plus two text budgets,
   `appTextToPath` and `pathFromBareText`, counted per line, a tripwire that refuses a production escape producer while
-  either is above zero, ❗ not a sound gate, and a zero-tolerance refusal of OS text handed to an app-spelling door;
+  either is above zero, ❗ not a sound gate (no lexical rule sees app text arrive through a `let`, a closure, `.into()`,
+  an `impl AsRef<Path>` parameter, or a `format!` join, so a zero proves nothing; the sound gate is the type's: no
+  app-path type converts to `std::path` or its text, compile-asserted, plus a type-resolved `clippy.toml` ban on the
+  text exits before escapes go live), and a zero-tolerance refusal of OS text handed to an app-spelling door;
   `crates/cmdr-fs/DETAILS.md` § "App paths"), platform-cfg-placement (negated OS cfgs, and OS cfgs outside a `platform/`
   seam, on a per-file ratchet; § "Platform cfg placement"), os-test-gate-reason (an OS-gated test file or test module
   with no reason comment, on a shrink-only allowlist; § "OS-gated tests say why"), log-private-values (an unmarked path,
@@ -3098,6 +3101,12 @@ drops a file that reaches zero, so the number only goes down; raising one needs 
 falls to the regex redactor's guess at where a name ends, which is the leak class behind #491. It keeps every site
 exact: the migration drove it to zero, and it now fails on any new unmarked value.
 
+**Considered and rejected: a clippy ban on `Path::display`.** About 576 non-log `.display()` calls (UI text, errors,
+IPC) would all need opt-outs for nothing, and a log macro is the only sink that reaches a report. So the check guards
+log macros alone. Clippy can't police the other direction either: `disallowed-methods` can't target `ToString` for one
+type (it comes from the blanket `Display` impl), and crates with their own `clippy.toml` wouldn't inherit the rule.
+That's why this check also flags a `.to_string()` or `format!` of a `LogPrivate` outside a log macro.
+
 What it reads: every `trace!` / `debug!` / `info!` / `warn!` / `error!` / `log!` / `log_error!` invocation, bare or
 path-qualified, with any delimiter, parsed over `rust-source.go`'s masked copy so a `(` or `,` inside a string, a char
 literal, or a comment can't move an argument boundary. Its format string is the first argument that is a bare string
@@ -3224,9 +3233,9 @@ and components, no tests, no `scripts/`) through legacy `parserOptions.project`;
 from disk, so every component rebuilds a type checker over the whole program, and half of `tsconfig.json`'s program is
 tests no component imports. `projectService` can't take a tsconfig per block. A planted cross-file
 `no-floating-promises` in a component is caught either way, and the whole tree's findings match
-(`docs/notes/performance/local-check-lanes-2026-11-05.md`). The cost: legacy `project` mode, which typescript-eslint
-still supports but no longer recommends. A `.svelte` file outside `src/` or `test/fixtures/` must join that `include`,
-or the pass fails on it.
+(`docs/notes/local-check-lanes-2026-11-05.md`). The cost: legacy `project` mode, which typescript-eslint still supports
+but no longer recommends. A `.svelte` file outside `src/` or `test/fixtures/` must join that `include`, or the pass
+fails on it.
 
 **Decision**: Clippy runs the enforcing pass (`-D warnings`) first, and only invokes `cargo clippy --fix` if that fails
 (and we're not in CI). **Why**: Running `--fix` speculatively before every check doubled wall time on the happy path (no
@@ -3387,8 +3396,8 @@ automatic fix").
 **Decision**: gate on cargo's typed `suggestion_applicability` field. **Why**: nearly every red run was a compile error
 or a lint with no machine fix, yet each paid `--fix` (167 s: cargo fix re-lints every member through its own wrapper), a
 forced re-verdict (61 s), and full-workspace rebuilds in the next Rust lanes (the touched crate roots).
-`docs/notes/performance/local-check-lanes-2026-11-05.md`. The message format isn't part of cargo's fingerprint, so the
-JSON verdict shares the warm cache with a plain one.
+`docs/notes/local-check-lanes-2026-11-05.md`. The message format isn't part of cargo's fingerprint, so the JSON verdict
+shares the warm cache with a plain one.
 
 ## What `svelte-tests-related` selects
 

@@ -185,7 +185,7 @@ const projectServiceConfig = noTypecheck ? {} : { projectService: true, tsconfig
 // so EVERY component rebuilds a type checker over the whole program, and half of `tsconfig.json`'s
 // program is tests no component imports. Legacy `project` because `projectService` can't take a
 // tsconfig per block. Measured −40% on the pass, same findings:
-// `docs/notes/performance/local-check-lanes-2026-11-05.md`.
+// `docs/notes/local-check-lanes-2026-11-05.md`.
 const svelteProgramConfig = noTypecheck
   ? {}
   : { project: './tsconfig.lint-svelte.json', tsconfigRootDir: import.meta.dirname }
@@ -224,7 +224,7 @@ export default tseslint.config(
   {
     // Off: it guards enums, and `tsconfig.json`'s `erasableSyntaxOnly` bans them, so it had
     // nothing to check yet cost 62% of the Svelte pass's rule time (~19 s, the pass −17%).
-    // `docs/notes/performance/local-check-lanes-2026-11-05.md`.
+    // `docs/notes/local-check-lanes-2026-11-05.md`.
     files: ['**/*.{ts,tsx,svelte.ts,svelte}'],
     rules: { '@typescript-eslint/no-unsafe-enum-assignment': 'off' },
   },

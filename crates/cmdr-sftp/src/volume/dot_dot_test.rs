@@ -1,6 +1,6 @@
 //! What `<path>/..` names on an SFTP server: the link target's parent when the
 //! last name is a symlink, as the server's own `..` reads it
-//! (`docs/specs/app-path-plan.md` § "Typed and pasted `..`"). The Docker cells run
+//! (`crates/cmdr-fs/DETAILS.md` § "Typed `..`: the volume answers it"). The Docker cells run
 //! against stock OpenSSH; the offline one needs no server.
 
 use std::path::Path;

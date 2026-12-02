@@ -877,8 +877,21 @@ which addresses it dialed.
 
 ## Saved SMB shares
 
-`known-shares.json` rows with a share name are saved share PLACES (`docs/specs/saved-smb-shares.md` holds the model,
-the migration, and what Forget does). What the code has to defend:
+An SMB host is an account and each share is a place under it (`apps/desktop/src/lib/servers/DETAILS.md` § "The
+model"), so a share is stored: a `known-shares.json` row with a share name is a saved share PLACE, and a row with an
+empty `shareName` stays the host's sign-in history (`known_shares::KnownNetworkShare`). Every field below is
+`serde(default)`, so no store is rewritten: a share mounted before rows existed becomes one on its next Cmdr mount. A
+share row carries:
+
+- `serverName`, the name the person knows the host by (the Keychain's key), and `address`, what the mount dialed (an
+  IP or a hostname). They differ for a host reached by IP under a Bonjour name.
+- `port` (absent means 445), `volumeId` (the id the last mount reported; absent for a share an Add named and nothing
+  mounted yet, which opens through the host's share list and gets its id there), `mountPath` (where the last mount
+  sat), `pinned`, and the account the share was last opened with.
+- `serverGuid` and `serverGuidProof` (§ "Which server a share is on"), which every upsert keeps and only their own two
+  writers set.
+
+What the code has to defend:
 
 - **❗ Only Cmdr's own mounts write one**: `mount_network_share` and `connect_saved_place`'s SMB arm, both through
   `smb_saved_shares::remember_mount`, plus Add naming a share (`remember_named_share`, no place yet), plus favoriting a
@@ -925,13 +938,22 @@ the migration, and what Forget does). What the code has to defend:
 - **A restored tab on an unmounted saved share keeps its folder**: launch leaves the path unprobed and keeps the
   share's id (`pane/initialization.ts::restoreShareTab`), the `saved` row dials, and the pane enters that folder or the
   nearest one still there (`pane/DETAILS.md` § "A pane on a saved place").
+- **What a Forget takes**: Forget share drops the row and its pin, and leaves the mount and every password alone.
+  Forget server drops the manual entry, the host's sign-in history, and every share row under it, unmounts nothing, and
+  deletes the host's stored passwords only when its "Also forget the saved password" box is checked (the box and its
+  gating: `apps/desktop/src/lib/file-explorer/network/DETAILS.md` § "Acting on a Servers row"; the passwords it
+  reaches: § "Gotchas", "Every SMB secret Forget reads one scope").
+- **Known limits.** One stored password per host (`keychain` keys SMB credentials by server), so a host holds one
+  account's password at a time even though each share row remembers its own account. A share whose next mount lands on
+  another mount path is re-read at the new path; one whose server spelling changed (by IP, then by Bonjour name) gets a
+  new volume id, and a pane standing on the old id lands home.
 
 ## Which server a share is on
 
 One NAS reached by its LAN IP and by Tailscale mounts as two volumes with two ids. The only proof they're one share is
 the GUID the server answers NEGOTIATE with, paired with the share name (the GUID names the BOX, so it never groups
 alone), and only when the server MINTED that GUID. `server_guid.rs` holds it as `ServerGuid`, which can't be all zeros
-(smb2 fills `Guid::ZERO` before a negotiate lands); `smb_server_guid.rs` records it, as a saved row's `serverGuid` (`docs/specs/saved-smb-shares.md` § The store),
+(smb2 fills `Guid::ZERO` before a negotiate lands); `smb_server_guid.rs` records it, as a saved row's `serverGuid` (§ "Saved SMB shares"),
 with how it was learned beside it as `serverGuidProof` (`GuidProof`: `authenticated` or `unauthenticated`). Ask Cmdr's
 tools read both to treat the two ids as one (`../location/same_share.rs`): any GUID makes a `sameShareAs` hint, and only
 an `authenticated` one on BOTH rows lets one id answer for the other.

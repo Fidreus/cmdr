@@ -837,15 +837,31 @@ later PR happened to fix it.
     filled GitHub's log limit on the first run, and the JUnit report (the `windows-test-report` artifact) holds each one
     whole.
 - **What's next**: retire the break report (`windowsPending` is empty, so it has nothing left to report), and shrink the
-  known-failures list as the app path milestones (#1225) and tasks 34 and 35 land. The frontend half is in
-  `docs/notes/windows-port/frontend-build-audit.md` § "3. CI, check runner, release".
+  known-failures list as the app path milestones (#1225) and tasks 34 and 35 land.
 - **Windows 10 on real hardware: `ssh mami`**, a 2-core laptop on Windows 10 22H2 with MSVC. Read
   `~/projects-git/vdavid/infra/mami-laptop/CLAUDE.md` first: the `D:` build drive needs unlocking, and the toolchain and
   the checkout (`D:\src\cmdr`) live on it. To run Cmdr's GUI on its desktop from the Mac, use
   `~/projects-git/vdavid/infra/mami-laptop/run-on-desktop.sh --unlock-d -- 'D:\src\cmdr\target\debug\cmdr.exe'`: it
   returns the program's logs and a screenshot (`--help` lists the options, like `--wait`, `--keys`, and `--close`).
-  Before building there, read `docs/notes/windows-port/build-progress.md` § "Builder hygiene" (one agent at a time,
-  `CARGO_BUILD_JOBS=2`, keep one warm checkout and target pair).
+  Before building there, follow the builder hygiene below. The builder's own milestone log:
+  `docs/notes/windows-port/build-progress.md`.
+- **Builder hygiene** (why: mami got too slow for David to use after about 24 hours of agent builds, 2026-11-19: 11
+  leftover checkouts and five target dirs, about 170 GB on `D:`, plus idle `cmd` windows on the desktop):
+  - **One agent at a time, and ask David before heavy use** (a cold workspace build, a whole-workspace nextest, a
+    bundle). Check first: `Get-Process cargo,rustc,link,node,cargo-nextest,cmdr -EA SilentlyContinue` must come back
+    empty.
+  - **`CARGO_BUILD_JOBS=2`** for every build: 2 cores, 8 GB of RAM, and more jobs run out of page file
+    (`os error 1455`).
+  - **Keep one warm pair, delete the rest**: one checkout `D:\src\cmdr-<slug>` with one `D:\targets\<slug>`, the most
+    recent. When you're done, delete your checkout and target dir unless you're the newest pair, and check first that
+    the checkout has nothing unlanded (`git status`, and its `HEAD` is on `origin/main` from the Mac, since the box
+    can't push). `D:\src\cmdr` (the main checkout), `D:\src\mtp-rs`, `D:\src\menu-spike`, and `D:\tools\winapp-0.8.0`
+    stay.
+  - **Clean up after a desktop run**: a `start ... cmd /K` job leaves its window open, holding its folder; close it.
+  - **Defender skips the build drive**: real-time scanning excludes `D:\` (set by the infra repo's
+    `mami-laptop/setup-builder.ps1`), so `D:\src` and `D:\targets` are covered; on Windows, scanning every fresh `rlib`
+    and object is the biggest cost in a Rust build. Real-time protection stays on for everything else (verified
+    2026-11-19, `Get-MpPreference`, `Get-MpComputerStatus`). No process exclusions.
 
 ## OpenSSF Scorecard
 

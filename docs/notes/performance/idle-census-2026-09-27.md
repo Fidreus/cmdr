@@ -149,9 +149,9 @@ pool (#1), per-entry search allocations (#3), mDNS gating (#5), and indexing bui
    backing, charged to WebContent, where a window this size costs ~49 MiB against a bare `WKWebView`'s 120
    (`main-process-iosurface-2026-09-27.md`).
 5. **WebContent costs 0.73% with indexing on against 0.11% with it off**, with a pane on `~`: index-driven size updates
-   reaching the frontend. Above the 0.36% median in `webcontent-idle-fixes-2026-09-23.md`, which ran with less churn.
-   Worth a look from the frontend side (coalescing size updates for rows whose readout doesn't change). Estimate: up to
-   −0.5% of a core in WebContent on a churning machine.
+   reaching the frontend. Above the 0.36% median after the frontend idle fixes (`docs/notes/performance/README.md` §
+   "Current measured state"), which ran with less churn. Worth a look from the frontend side (coalescing size updates
+   for rows whose readout doesn't change). Estimate: up to −0.5% of a core in WebContent on a churning machine.
 6. **Small**: every subtree reconcile calls `VolumeWork::drive_is_listed`, which runs `getfsstat` through
    `volumes/mounts.rs::has_mount_identity`. One call is 4.5 µs (14 mounts), but it showed ~470 samples in the churn
    window, so it may be contending on the mount-list lock. The boot volume can't be unlisted, so root could skip it.

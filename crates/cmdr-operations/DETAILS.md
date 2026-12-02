@@ -2991,8 +2991,8 @@ dependency on every target: the archive edits compile in the browser too, and re
 ## Testing bar
 
 This crate's state machine (`state.rs`) is the spine of the cancel UX. Past investigations found one real production bug
-here ([commit `1de4255d`](../../docs/notes/speed-up-e2e-tests.md), lost-rollback on `Ok(())` arm) plus 30+
-mutation-testing gaps that have since been pinned. New transitions or new cancel paths must:
+here (commit `1de4255d`, lost-rollback on `Ok(())` arm) plus 30+ mutation-testing gaps that have since been pinned. New
+transitions or new cancel paths must:
 
 1. **Drive the state machine through the public interface in tests.** A direct `state.intent().set_for_test(...)`
    bypasses the validation guard and effectively dead-tests it. Pattern to copy:

@@ -637,12 +637,12 @@ entry. Warns aren't cached because warn-only checks are cheap and their messages
   Group/app selectors stay cache-aware.
 - **`CachedWhenNamed`** is for lanes agents name as a ritual: `svelte-tests-related` (named before every commit) and
   both `eslint-typecheck-*` lanes (named after a CI failure). Before it, 94 of 403 `svelte-tests-related` passes in two
-  weeks (2.6 h) repeated the previous run's result within the hour
-  (`docs/notes/performance/local-check-lanes-2026-11-05.md`). Opt a lane in only when its fingerprint covers everything
-  its verdict depends on: `svelte-tests-related` picks its tests by diffing against the branch base, so it also carries
-  `KeyedOnBranchBase`, which adds `BranchBase` (the merge base with `origin/main`, else HEAD) to its fingerprint; a
-  rebase or a fetch that moves the base is a miss. An unresolvable base keys the fingerprint uniquely, so nothing hits
-  or records. `TestPlanNamedCheckCachedWhenNamedHitsCache` pins the behavior.
+  weeks (2.6 h) repeated the previous run's result within the hour (`docs/notes/local-check-lanes-2026-11-05.md`). Opt a
+  lane in only when its fingerprint covers everything its verdict depends on: `svelte-tests-related` picks its tests by
+  diffing against the branch base, so it also carries `KeyedOnBranchBase`, which adds `BranchBase` (the merge base with
+  `origin/main`, else HEAD) to its fingerprint; a rebase or a fetch that moves the base is a miss. An unresolvable base
+  keys the fingerprint uniquely, so nothing hits or records. `TestPlanNamedCheckCachedWhenNamedHitsCache` pins the
+  behavior.
 
 **Ordering (load-bearing):** planning happens BEFORE pnpm install and SMB/Docker bring-up, so a run whose node/SMB
 checks are all cache hits never installs deps or starts a container. A cached dependency is absent from the run set, so

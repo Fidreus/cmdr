@@ -6,7 +6,7 @@ overlay, the unlock UI, and copy-out live in the app.
 
 Written against `rustic_core` 0.14.0 (default features off). The issue was researched on 0.12.0; what that source says
 and what moved is in § "rustic_core 0.14.0 facts". The guardrails the whole feature keeps, app side included: §
-"Invariants". An adversarial review against them, and each finding's fix: `docs/notes/restic/conformance-review.md`.
+"Invariants".
 
 ## Decisions
 
@@ -417,9 +417,9 @@ tests' `/Volumes/…` fixtures root the same on every OS.
 - **Typed forms beside the `std::path` ones the app calls**: `ResticVolume::new_at`,
   `ResticRepos::{confirm_repo_at, serves_confirmed_at, overlay_row_at}`, `FixtureRepo::{write_into_at, sync_into_at}`.
   The old forms cross once each through `hub::bridged`, the crate's one `legacy_unchecked`, and go with it when the
-  app's route, overlay, snapshot watch, and tests switch (`docs/specs/app-path-plan.md` § "10c" and § "10d").
-  `test_fixtures::std_path_of`, the tests' one `as_std_legacy`, feeds `cmdr_fs::volume::conformance` and
-  `InMemoryVolume::set_stat_failing`, which still take `std::path` (§ "11").
+  app's route, overlay, snapshot watch, and tests switch (#1225). `test_fixtures::std_path_of`, the tests' one
+  `as_std_legacy`, feeds `cmdr_fs::volume::conformance` and `InMemoryVolume::set_stat_failing`, which still take
+  `std::path` (§ "11").
 - **❗ A repo on a `scheme://` parent (SFTP, WebDAV, S3, NFS, MTP) can't be browsed yet**, as before:
   `restic_route_candidates` reads `Path` components, which collapse `sftp://h/x` to `sftp:/h/x`, and no canonical pane
   path sits under that root, so every path in the view is `NotFound` (`Path::strip_prefix` read the canonical path as
@@ -520,8 +520,8 @@ crate-private: the volume that needs them lives here.
 
 ## Invariants
 
-The feature's guardrails, crate and app together, numbered so reviews can cite them
-(`docs/notes/restic/conformance-review.md`). Each line points at where its mechanism is described.
+The feature's guardrails, crate and app together, numbered so reviews can cite them. Each line points at where its
+mechanism is described.
 
 1. Browsing never writes to the repo: zero `WriteBackend` calls, no lock files, pinned by the adapter's write counter (§
    "The storage adapter").

@@ -297,7 +297,7 @@ use crate::network::os_mount::{self, MountError, MountResult};
 ///   off by. `None` can't be called off.
 ///
 /// ❗ A mount that went through is SAVED as a share place, with the account it
-/// signed in as (`network::smb_saved_shares`, `docs/specs/saved-smb-shares.md`):
+/// signed in as (`network::smb_saved_shares`, `network/DETAILS.md` § "Saved SMB shares"):
 /// this is Cmdr's own mount, which is someone's intent, unlike the mounts the
 /// watcher and the upgrade paths see.
 ///

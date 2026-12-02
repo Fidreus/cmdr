@@ -2,7 +2,7 @@
 //! one back to life.
 //!
 //! The store is `known_shares.rs` (its share rows); this is the wiring around it.
-//! Model, writers, and what may and may not write: `docs/specs/saved-smb-shares.md`.
+//! Model, writers, and what may and may not write: `network/DETAILS.md` § "Saved SMB shares".
 //!
 //! ❗ **Only Cmdr's own mounts write here.** The mount watcher, the startup adopter,
 //! the pane-open upgrade, and "Connect directly" see mounts nobody asked Cmdr to
@@ -155,7 +155,7 @@ pub fn remember_named_share(host_name: &str, share: &str, username: Option<&str>
 
 /// Saves the share mounted at `mount_path` when nothing has saved it yet, because a folder on it
 /// was just favorited: a Finder-mounted share has no row, so once it unmounts nothing could dial
-/// the favorite. Writer 4 of `docs/specs/saved-smb-shares.md`.
+/// the favorite, an explicit "remember this place" (`network/DETAILS.md` § "Saved SMB shares").
 ///
 /// ❗ Unpinned (a favorite is no request to crowd the switcher), and a share that's already saved
 /// is left exactly as it is. The server goes by the address the mount dialed, spelled the way a

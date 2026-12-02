@@ -1,8 +1,7 @@
 # cmdr-s3
 
 The S3 backend for AWS and every S3-compatible server (DETAILS § Providers): the protocol plus a `Volume` per place (a
-bucket, or an account root listing them). Plan: `docs/specs/s3-support-plan.md`. Fixtures:
-`apps/desktop/test/s3-servers/`.
+bucket, or an account root listing them). Fixtures: `apps/desktop/test/s3-servers/`.
 
 ## Module map
 

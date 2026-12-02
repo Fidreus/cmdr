@@ -5277,7 +5277,7 @@ export const commands = {
    *    off by. `None` can't be called off.
    *
    *  ❗ A mount that went through is SAVED as a share place, with the account it
-   *  signed in as (`network::smb_saved_shares`, `docs/specs/saved-smb-shares.md`):
+   *  signed in as (`network::smb_saved_shares`, `network/DETAILS.md` § "Saved SMB shares"):
    *  this is Cmdr's own mount, which is someone's intent, unlike the mounts the
    *  watcher and the upgrade paths see.
    *
@@ -13250,7 +13250,7 @@ export type KnownDialog = {
  *
  *  Two kinds of row share this type. An empty `share_name` is the HOST's sign-in
  *  history (what the share list last signed in as). A non-empty one is a saved
- *  SHARE place (`docs/specs/saved-smb-shares.md`): one row per share, keyed by
+ *  SHARE place (`network/DETAILS.md` § "Saved SMB shares"): one row per share, keyed by
  *  server identity + share name, never by account, since an SMB volume id carries
  *  no username. The place fields below are only ever set on share rows.
  */
@@ -20326,7 +20326,7 @@ export type SavedS3Place = {
  *  An endpoint plus an identity, as the Servers list reads it.
  *
  *  ❗ **An SMB host's places are its SAVED shares** (`known_shares.rs` share rows,
- *  `docs/specs/saved-smb-shares.md`): each carries the volume id its last mount
+ *  `network/DETAILS.md` § "Saved SMB shares"): each carries the volume id its last mount
  *  had, read off `statfs`, so a pin points at the id the mounted volume really
  *  has. The host row itself is never pinned; its shares are.
  */

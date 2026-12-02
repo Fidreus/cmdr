@@ -464,7 +464,13 @@ views), and `../file-explorer/pane/connect/share-mount.svelte.ts` (`share.back`,
 
 A handler that needs "the platform's primary modifier" (a row's toggle click, the viewer's copy, select all, and search)
 asks `holdsPrimaryModifier(event)` (`primary-modifier.ts`: ⌘ on macOS, Ctrl elsewhere), ❌ never `metaKey` alone or
-`metaKey || ctrlKey` as "either": Ctrl+click is the context menu on macOS, and Super is the desktop's key off it.
+`metaKey || ctrlKey` as "either": Ctrl+click is the context menu on macOS, and Super is the desktop's key off it. The
+other `metaKey` reads in `src/` are fine as they are (swept off macOS for #1102): "no modifier held" guards, macOS-only
+code (Quick Look's forwarded keys, the viewer's ⌘-arrow edges), and the matcher's own vocabulary (`key-capture.ts`,
+`primary-modifier.ts`). The known exception is the browser demo, whose drawn bar is always the macOS one: `lib/demo/`'s
+`os-drop.ts` and `drag-session.ts` read `metaKey` as the copy-drag modifier for every visitor, and its
+`context-menu.ts`, `menu-bar.svelte.ts`, and `windows.ts` read ⌘ / ⌃ macOS-style. They follow the visitor's OS once the
+demo answers the in-page bar (`docs/specs/windows-port-plan.md`, task 63 step 11).
 
 One file-list matcher stays hand-rolled ON PURPOSE, because it matches a CLASS of keys rather than a combo:
 `../file-explorer/pane/type-to-jump/type-to-jump-keys.ts` (any printable character). It rejects every command modifier,

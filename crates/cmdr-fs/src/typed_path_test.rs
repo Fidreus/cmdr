@@ -1,5 +1,5 @@
 //! The resolver over a made-up host: a link table instead of a disk, so every cell of
-//! `docs/specs/app-path-plan.md` § "Typed and pasted `..`" runs on every OS. The real
+//! `crates/cmdr-fs/DETAILS.md` § "Typed `..`: the volume answers it" runs on every OS. The real
 //! disks' answers are `cmdr-local`'s and `cmdr-sftp`'s cells, and the app's go-to cells.
 
 use std::collections::HashMap;

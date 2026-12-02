@@ -7,7 +7,7 @@
 //! backend caller can, and the engine must be safe whatever it's sent. Lexical
 //! only, ❌ never a `..` fold (the OS reads `link/..` as the target's parent, and
 //! a lexical fold would retarget the op). The typed app path's `from_wire` takes
-//! this over (#1225, `docs/specs/app-path-plan.md` § "Normalization").
+//! this over (#1225, `apps/desktop/src-tauri/src/commands/DETAILS.md` § "Sent paths").
 
 use std::borrow::Cow;
 use std::path::{Path, PathBuf};

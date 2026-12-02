@@ -1,7 +1,7 @@
 //! Names a local volume must answer for exactly: a source name that names no child, refused
 //! alone on every OS, then each OS's own hard names. On macOS and Linux, names the app path
 //! spells with an escape (`posix_tests`); on Windows, names NTFS holds that Win32's plain
-//! paths misread (`win32_tests`, `docs/specs/app-path-plan.md` § "The native boundary").
+//! paths misread (`win32_tests`, `crates/cmdr-fs/DETAILS.md` § "App paths", the native boundary).
 
 use crate::test_support::volume_at;
 use cmdr_fs::testing::AppTestDir;

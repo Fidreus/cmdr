@@ -7,7 +7,7 @@
  * folder means the repo's real files. Copying the whole view too would be a
  * restore of every snapshot (tens of TB logical), and one batch spanning the
  * folder and the view reads through one source volume and fails
- * (`docs/notes/restic/conformance-review.md` § 2). A person can still pick the
+ * (`../restic/DETAILS.md`, the select-all bullet). A person can still pick the
  * row on its own.
  */
 

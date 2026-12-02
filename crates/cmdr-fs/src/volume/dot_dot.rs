@@ -12,7 +12,7 @@
 //! reaches its nearest existing ancestor). Every other part of the path stays as
 //! given: only a `..` that crosses a link changes the text.
 //!
-//! Design and the cells: `docs/specs/app-path-plan.md` § "Typed and pasted `..`".
+//! Design and the cells: `crates/cmdr-fs/DETAILS.md` § "Typed `..`: the volume answers it".
 
 use std::ffi::OsStr;
 use std::future::Future;

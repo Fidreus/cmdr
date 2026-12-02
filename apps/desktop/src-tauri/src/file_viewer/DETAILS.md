@@ -12,6 +12,10 @@ Must-knows: `CLAUDE.md`.
   (`AppPulls`), the Markdown image fetches (`AppImages`), analytics, and the Tauri events and opener, which reach a
   window through the app handle `init_app_handle` stores at startup (until then, in the app's unit tests, they answer
   nothing). Builds the `viewer:file-changed:<sid>` payload.
+- `markdown_image_fetch.rs`: a document's picture on its own volume is served in place when the OS can open it, else
+  pulled into a temp through the materializer. Decision/Why no positioned reads here (`MediaSource::Volume`, what the
+  browser demo's host answers): moving SMB, MTP, and the rest onto them is a behavior change on real devices, kept for
+  David's call; the core's `images` seam already allows it.
 - `events.rs`: the `tauri_specta::Event` structs for the core's facts, `ViewerMediaLoad` and `ViewerPullProgress`,
   same JSON as the facts (`wire_events_test.rs` pins it).
 - `media_protocol.rs`: the `cmdr-media://` scheme handler, a Tauri shell over the core's `media_serve.rs` (§ "Media

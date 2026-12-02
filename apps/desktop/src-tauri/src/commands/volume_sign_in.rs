@@ -33,7 +33,7 @@ pub async fn get_volume_sign_in_state(volume_id: String) -> cmdr_fs::volume::Sig
     match get_volume_manager().get(&volume_id) {
         Some(volume) => volume.sign_in_prompt(),
         // ❗ A saved SMB share not mounted right now: the share is the place, and
-        // the account is a field on it (`docs/specs/saved-smb-shares.md`). No
+        // the account is a field on it (`network/DETAILS.md` § "Saved SMB shares"). No
         // guest, since an unauthenticated mount is what asking follows from.
         None if known_shares::share_by_volume_id(&volume_id).is_some() => {
             cmdr_fs::volume::SignInShape::UsernamePassword { guest_allowed: false }

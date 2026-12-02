@@ -6,8 +6,7 @@ burst PEAK, not the settled footprint.** Every search after a walk re-read all ~
 held, which cost 1.2–2.1 s per search and ~700 MiB of peak. The catch-up that replaced it removes both. The footprint
 the heap settles at afterwards is the same with the reload, with the fix, and with no reload at all; most of it comes
 from listing the two big folders. The mechanism lives in `apps/desktop/src-tauri/src/search/DETAILS.md` § "Decision 12";
-this note is the evidence. Raw census rows: `search-arena-reload-2026-09-27.csv` (one row per round, condition, and
-sample point; MiB).
+this note is the evidence.
 
 ## What the reload was
 

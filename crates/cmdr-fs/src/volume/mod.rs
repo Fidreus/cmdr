@@ -2620,7 +2620,7 @@ pub fn root_anchored(root: &Path, path: &Path) -> PathBuf {
 ///
 /// Where the `std::path` form passes a `..` through for the OS to resolve (off the volume,
 /// past a symlink), this one refuses it, typed: a `..` is the volume's to answer
-/// (`docs/specs/app-path-plan.md` § "Typed and pasted `..`").
+/// (`crates/cmdr-fs/DETAILS.md` § "Typed `..`: the volume answers it").
 ///
 /// # Errors
 ///

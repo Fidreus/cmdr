@@ -9,13 +9,18 @@ Depth behind `CLAUDE.md`. The durable journal, its schema, and the rollback engi
   (`$state` needs a `.svelte.ts` file, and `routes/(main)/+page.svelte` mounts the dialog against
   `operationLogState.open`). Reads the newest 50 on open, appends 50 per "Load more", and exposes
   `markOperationRollingBack` and `refreshOperation` (one header, re-read in place). A failed append keeps `hasMore`, so
-  Load more stays up as the retry rather than making the list read as the whole history.
+  Load more stays up as the retry rather than making the list read as the whole history. Decision/Why an array plus
+  offset paging and not a windowed source: the journal has no cheap total, and windowing over offset pages buys nothing
+  at 50 per page.
 - `OperationLogDialog.svelte`: the shell. Holds the list cursor (by `opId`, so the list can refresh under it), one tree
   source, the action bar (`ModalDialog`'s footer: "N of M selected", `RollbackControls`, Close, the rollback button),
   the pending rollback question, and per-operation refusals.
 - `OperationList.svelte`: the left pane, a one-column `ColumnList` `grid` whose cursor is the selection. Each row
   carries `data-op-id` (the E2E hook), the summary, who and when, a `StatusGlyph` when the operation didn't run to its
-  end, and the rollback state in its color. "Load more" sits under it.
+  end, and the rollback state in its color. "Load more" sits under it. Decision/Why a `grid` and not a `listbox`: a
+  `listbox` puts its role on the viewport and gives options `tabindex=-1`, so a click focuses an option, and a second
+  focus model for one list isn't worth it; the grid already owns focus and its active descendant, with the same keys and
+  announcements.
 - `OperationDetail.svelte`: the right pane's header (`#op-head-<id>`, badges, the route line, the standing notice or
   refusal as `#op-reason-<id>` / `.op-refusal`) over `OperationTree.svelte`.
 - `OperationTree.svelte`: a `ColumnList` `treegrid` (name with indent, disclosure, checkbox; size; status), the header's

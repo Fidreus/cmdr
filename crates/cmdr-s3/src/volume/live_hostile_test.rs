@@ -61,8 +61,8 @@ fn names() -> Vec<String> {
 /// untyped callers handed it: a typed app path refuses such a name, so it
 /// reaches the volume only through the bridge. ❗ Goes with the bridge: once no
 /// caller can hand a volume a `..`, these cells pin the typed refusal instead
-/// (the app resolves `..` before a path exists, `docs/specs/app-path-plan.md`
-/// § "Typed and pasted `..`").
+/// (the app resolves `..` before a path exists, `crates/cmdr-fs/DETAILS.md`
+/// § "Typed `..`: the volume answers it").
 fn dotted(volume: &S3Volume, rel: &str) -> AppPathBuf {
     AppPath::legacy_unchecked(std::path::Path::new(&format!("{}/{rel}", volume.root().as_str()))).into_owned()
 }

@@ -234,7 +234,7 @@ impl BackendKind {
         match self {
             Self::Local | Self::Smb | Self::Mtp | Self::Adb => true,
             // S3 too: every request costs money, so no index walks it
-            // (`docs/specs/s3-support-plan.md` § Product decisions). NFS
+            // (`crates/cmdr-s3/DETAILS.md` § "Product decisions"). NFS
             // isn't indexed in the background either, like WebDAV.
             Self::Sftp
             | Self::Webdav

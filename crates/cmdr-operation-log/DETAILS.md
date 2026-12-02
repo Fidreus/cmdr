@@ -1442,8 +1442,10 @@ with `deny_unknown_fields` on its args and on the request). Anything but a built
   volume root: its descended folder is `root_path` and its listing is the top. Several: a forest, one top row per
   volume, labelled with its full path, and no `root_path`.
 - **A listing**: child folders first (off the summary's child index), then files (off the item index of the op's axis),
-  each by folded name in byte order, ties by id. A dest-axis folder also lists the rows that fell back to their source
-  side: its file query is a `UNION ALL` of the two index ranges that SQLite merges in order, never sorts.
+  each by folded name in byte order, ties by id. Decision/Why byte order and not the panes' natural sort: it's the order
+  the indexes hold, so a folder of 1M files windows straight off the index and never sorts. A dest-axis folder also
+  lists the rows that fell back to their source side: its file query is a `UNION ALL` of the two index ranges that
+  SQLite merges in order, never sorts.
 - **Compaction**: a folder with no files and one child folder shares the child's row (`a/b/c`), unless either is a
   folder an item row names: a trashed `A` holding only folder `B` is two rows, since `A` is what comes back.
 - **The window**: rows under an open folder = its listing + its open children's rows, summed over the expansion only;
@@ -1468,7 +1470,9 @@ with `deny_unknown_fields` on its args and on the request). Anything but a built
 `RollbackSelection { base: Everything | Nothing, toggles: [Folder { dir_id, on } | Item { seq, on }] }`, `null` meaning
 everything. A row's decision is its own item toggle, else the nearest folder toggle up its folder chain (a folder unit's
 chain starts at its own dir, any other row's at its axis folder), else the base. `Selection` is THE resolver: the view's
-counts and checkboxes and the engine's per-row decision (`includes`) both go through it.
+counts and checkboxes and the engine's per-row decision (`includes`) both go through it. Decision/Why the base is
+`Everything | Nothing` and not `All | None`: the wire's `null` already means everything, so a `None` variant beside it
+is one collapsed wrapper away from turning "roll back nothing" into "roll back everything".
 
 - **Normalized on every read, never trusted from the wire**, in order: a toggle naming no summary row or no `Selectable`
   row of THIS op goes (a foreign dir id, since `dirs` is global; a `search_only`, housekeeping, settled, or unknown

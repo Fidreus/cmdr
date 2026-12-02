@@ -598,9 +598,8 @@ is an ordinary member.
   as moves"). The app keeps the place list and the connect wiring (`apps/desktop/src-tauri/src/network/s3_*.rs`), the
   IPC surface (`commands/s3.rs` plus the S3 arm of `commands/servers.rs`), and `s3://` redaction. Cost estimates: the
   price table and estimator in `cost/` (its server copy at `apps/api-server/src/s3-prices/`), wired to the dialogs by
-  `apps/desktop/src-tauri/src/s3_costs/CLAUDE.md`. The plan: `docs/specs/s3-support-plan.md`. Decisions:
-  `crates/cmdr-s3/DETAILS.md`; guardrails: `crates/cmdr-s3/CLAUDE.md`. Its Docker servers:
-  `apps/desktop/test/s3-servers/README.md`.
+  `apps/desktop/src-tauri/src/s3_costs/CLAUDE.md`. Decisions: `crates/cmdr-s3/DETAILS.md`; guardrails:
+  `crates/cmdr-s3/CLAUDE.md`. Its Docker servers: `apps/desktop/test/s3-servers/README.md`.
 - `crates/cmdr-nfs/`: everything Cmdr says to an NFSv3 server (QNAP, Synology, TrueNAS, any Linux `knfsd`), through our
   own user-space client, so a `secure` export opens without root or an OS mount. Our own XDR codec and ONC RPC transport
   (pipelined calls, a reserved source port, the silence ladder), MOUNT and portmap, and an `NfsVolume` per export:
