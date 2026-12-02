@@ -500,7 +500,7 @@ On desktop, `start_drag_paths` hands the files to AppKit, which owns the mouse f
 through wry's drag-drop events (`tauri://drag-enter`, `-over`, `-drop`, `-leave`) plus the swizzle's `drag-modifiers`.
 `drag-session.ts` is that OS session for a page: its answer to `start_drag_paths` follows the pointer that's still down
 and sends the same events to the main window. So the app's drag controller
-(`file-explorer/pane/drag-drop-controller.svelte.ts`) runs unchanged: the hit test, the cursor label, auto-scroll, the
+(`file-explorer/drag/drag-drop-controller.svelte.ts`) runs unchanged: the hit test, the cursor label, auto-scroll, the
 self-drag identity, and the real transfer dialog on the in-browser write engine.
 
 - Events: `drag-modifiers` then `tauri://drag-enter` on the first move (or the release), `-over` per move, `-drop` where

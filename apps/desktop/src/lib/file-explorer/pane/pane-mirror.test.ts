@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import type { NavigateIntent, NavigateResult } from './navigate'
+import type { NavigateIntent, NavigateResult } from './navigate/navigate'
 import type { FilePaneAPI } from './types'
 import type { NetworkHost } from '../types'
 

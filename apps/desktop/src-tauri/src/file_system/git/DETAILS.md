@@ -57,7 +57,7 @@ subscriber on `wiring::portal()`. Two listing shapes arm: a path inside one of t
 `.git/` (its category rows carry live counts). The refcount is the watcher registry's own, so a working-tree pane and a
 `.git/` pane on one repo cost one watcher between them.
 
-**Why the backend owns it.** `src/lib/file-explorer/pane/git-browser-sync.svelte.ts` calls `subscribeGitState` only
+**Why the backend owns it.** `src/lib/file-explorer/git/git-browser-sync.svelte.ts` calls `subscribeGitState` only
 while the breadcrumb chip or the status column is switched on, and only for the repo it looked up from the pane's path.
 So three cases had nothing arming the watcher and sat on the refs as they were when the pane opened: a lone `branches/`
 pane, a pane the MCP server drove, and any window with both git features off. Backend arming holds for all three and for

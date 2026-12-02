@@ -19,7 +19,7 @@ modules (several also carry a few commands): `indexing.ts`, `ai.ts`, `appearance
 `directory-watcher.ts`, `native-drag.ts`, `quick-look.ts`, `downloads.ts`, `reveal.ts`, `restricted-paths.ts`,
 `dialog-events.ts`, `security-notices.ts`, `state-recovery.ts`. `ipc-types.ts` holds `TimedOut<T>` and the last-resort
 `throwIpcError`. `listing-gone.ts` is the listing reads' typed `gone` / `changed` refusal (`asListingLookupError` reads
-it back); `onListingGone` lets the pane showing that listing re-list (`file-explorer/pane/listing-liveness.ts`).
+it back); `onListingGone` lets the pane showing that listing re-list (`file-explorer/pane/listing/listing-liveness.ts`).
 DETAILS.md has the per-file contents and the "where to put a new command" routing map.
 
 ## Must-knows (invariants and guardrails)

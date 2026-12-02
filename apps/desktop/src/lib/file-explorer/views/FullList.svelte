@@ -36,7 +36,7 @@
     import { planRowMouseDown } from './full-list-mouse'
     import { rowSelectPayload } from './row-click'
     import { createRowActivation } from './row-activation'
-    import type { PressedPane } from '../pane/pressed-rows'
+    import type { PressedPane } from '../pane/listing/pressed-rows'
     import { formatSizeForDisplay, formatNumber } from '../selection/selection-info-utils'
     import { isVolumeAggregating, getWalkedGround } from '#lib/indexing/index-state.svelte.js'
     import { getSpacePause, pausedSizeTooltipKey } from '#lib/indexing/space-pause.svelte.js'
@@ -74,7 +74,7 @@
     import { nameKindOf } from '#lib/utils/file-extension.js'
     import { dateOf, displayedDateColumn } from '../displayed-date'
     import { buildDateTooltip } from '../selection/selection-info-utils'
-    import { sortFallbackNote } from '../pane/sort-fallback'
+    import { sortFallbackNote } from '../pane/sorting/sort-fallback'
     import { untrack } from 'svelte'
     import {
         getRowHeight,

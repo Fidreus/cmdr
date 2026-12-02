@@ -15,7 +15,7 @@ import { failureOf } from '#lib/ipc/typed-failure.js'
 import { addToast } from '#lib/ui/toast/index.js'
 import { tString } from '#lib/intl/messages.svelte.js'
 import { getAppLogger } from '#lib/logging/logger.js'
-import type { NavigateIntent, NavigateResult } from '../pane/navigate'
+import type { NavigateIntent, NavigateResult } from '../pane/navigate/navigate'
 import { RESTIC_VIEW_FOLDER_NAME, resticRepoRoot } from './path-detection'
 
 const log = getAppLogger('fileExplorer')

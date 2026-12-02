@@ -67,7 +67,7 @@ destroyIndexState(): void            // call at app teardown
 
 Index size updates don't pass through here: the backend works out which open listing a batch touches
 (`src-tauri/src/listing_index_sizes/`) and emits `listing-index-sizes-changed`, which the pane layer handles
-(`file-explorer/pane/index-events.ts`).
+(`file-explorer/pane/listing/index-events.ts`).
 
 ## Scan-state events (`index-state.svelte.ts`)
 

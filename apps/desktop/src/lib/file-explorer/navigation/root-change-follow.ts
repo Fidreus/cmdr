@@ -2,7 +2,7 @@
  * Where a path on a volume goes when its root or its start folder moves
  * (`volume-root-changed`): an edit to a connected place, or a renamed drive. The
  * one rule every pane, tab, and remembered path follows. Applying it is
- * `../pane/volume-root-follow.ts`.
+ * `../pane/navigate/volume-root-follow.ts`.
  *
  * ❗ By whole components, ❌ never a string prefix: `/srv/data-1` is a sibling of
  * `/srv/data`. The Rust twin of the containment test is

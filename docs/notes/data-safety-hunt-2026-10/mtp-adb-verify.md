@@ -85,7 +85,7 @@ tree and matches verbatim.
     `-T`, so `mv` treats an existing directory `Backup` (or a link to one) as the target directory and lands
     `Backup/notes.txt`, `-f` replacing what's there.
   - The path reaches it: `handleConflictResolve` `'overwrite-delete'` calls `performRename(…, true, …)`
-    (`apps/desktop/src/lib/file-explorer/pane/rename-flow.svelte.ts:697-700`); the conflict dialog opens for any taken
+    (`apps/desktop/src/lib/file-explorer/rename/rename-flow.svelte.ts:697-700`); the conflict dialog opens for any taken
     name with no kind check (`rename-flow.svelte.ts:414-423`, `RenameValidityResult` carries no kind refusal,
     `crates/cmdr-operations/src/rename/validity.rs:23-38`); `rename_target` lets `Taken` through with `force`
     (`crates/cmdr-operations/src/rename.rs:405`) and the volume branch calls `volume.rename(&from, &to, force)`

@@ -53,7 +53,7 @@ const allowedPathFragments = [
   '/lib/mtp/mtp-path-utils.ts',
   '/lib/adb/adb-path-utils.ts',
   '/lib/servers/server-path-utils.ts',
-  '/file-explorer/pane/archive-paths.ts',
+  '/file-explorer/pane/volume/archive-paths.ts',
   '/lib/utils/display-path.ts',
 ]
 

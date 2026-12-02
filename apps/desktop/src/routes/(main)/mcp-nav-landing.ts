@@ -1,7 +1,7 @@
 /**
  * Where an MCP `nav_to_path` actually left the pane.
  *
- * `navigate()`'s two arms settle at different moments (`pane/navigate.ts` § "`settled`
+ * `navigate()`'s two arms settle at different moments (`pane/navigate/navigate.ts` § "`settled`
  * resolve point, PER INTENT ARM"). The in-place arm's `settled` IS the listing promise,
  * so awaiting it is enough. The SWITCH arm commits the destination optimistically and
  * resolves `settled` immediately, before the new volume has listed anything: the pane

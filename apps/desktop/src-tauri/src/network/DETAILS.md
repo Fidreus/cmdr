@@ -315,7 +315,7 @@ What changes in this module while it's on:
     panes re-list. Unlike a direct session, the mount's own session can't be rebuilt by Cmdr, so waiting for "the next
     session" would never come. The gate also reads the switch per call, so a lifted requirement lists at once.
   - **The pane heals when the direct session lands**: live retry starts a new spell on `os_mount` → `direct`
-    (`apps/desktop/src/lib/file-explorer/pane/live-retry.svelte.ts`).
+    (`apps/desktop/src/lib/file-explorer/pane/connect/live-retry.svelte.ts`).
   - **No slow-connection notice for a refused mount**: `register_smb_volume` skips it when the direct connection was
     refused for encryption and `smb_mount_gate::refuses` the mount, since "you're still connected through macOS" would
     be untrue; the pane's refusal says why. An encrypted mount still gets the notice.

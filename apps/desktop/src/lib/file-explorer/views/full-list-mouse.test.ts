@@ -9,7 +9,7 @@ import { beforeEach, describe, it, expect } from 'vitest'
 import { withPlatform } from '#lib/platform/test-platform.js'
 import { planRowMouseDown, type RowMouseDownInput } from './full-list-mouse'
 import type { FileEntry } from '../types'
-import type { PressedPane } from '../pane/pressed-rows'
+import type { PressedPane } from '../pane/listing/pressed-rows'
 
 function entry(name: string, overrides: Partial<FileEntry> = {}): FileEntry {
   return {

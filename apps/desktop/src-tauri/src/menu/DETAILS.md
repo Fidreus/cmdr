@@ -205,7 +205,7 @@ Exceptions that do NOT use `"execute-command"`. Every context-menu lane among th
 - **Function key bar context menu**: one item (`FUNCTION_KEY_BAR_HIDE_ID`), emitting the payload-less
   `FunctionKeyBarHideRequested` to the main window. Nothing is stashed in `MenuState.context`, because there's no
   right-clicked target to remember: the frontend owns both the setting write and the toast that offers the way back
-  (`src/lib/file-explorer/pane/function-key-bar-hide.ts`)
+  (`src/lib/file-explorer/pane/chrome/function-key-bar-hide.ts`)
 - **Viewer right-click menu**: Copy (enabled from the frontend's `has_selection`) and Select all, on their own
   `VIEWER_CONTEXT_*` ids, emitting `ViewerContextMenuAction` to the focused viewer (the popup focused it). ❗ Not the
   bar's `VIEWER_EDIT_COPY_ID` / `VIEWER_SELECT_ALL_ID`: those defer to the search box, this pair always acts on the file
@@ -554,7 +554,7 @@ build, from data only the frontend has:
   right for every such number.
 
 **The words are rendered in Rust**, by `menu_items::same_kind_menu_label` / `undo_trash_menu_label` from a typed
-`SameKindTarget` / `TrashUndoTarget` (wire-identical to the frontend's `pane/select-same-kind.ts` and
+`SameKindTarget` / `TrashUndoTarget` (wire-identical to the frontend's `selection/select-same-kind.ts` and
 `delete/trash-undo.ts` types, each pinned by a deserialization test). ❌ Never a string the frontend composes: the bar
 speaks the language `crate::intl` resolves, which is not necessarily the webview's. A count arrives preformatted
 (`countText`): number formatting is the frontend's.
@@ -574,7 +574,7 @@ that, and the pass is cheap
 enough to re-run per push (it walks the spec, finds only the Select menu wants glyphs, and re-measures one tab stop).
 
 **The push is debounced 200 ms and skipped when the words wouldn't change**, since holding an arrow key is a burst whose
-only interesting value is the last one. The store behind it (`pane/same-kind-target.svelte.ts`) is the single source
+only interesting value is the last one. The store behind it (`selection/same-kind-target.svelte.ts`) is the single source
 every surface's label comes from: who publishes into it, who pulls versus who is pushed to, and why there may be only
 one publisher are all in `src/lib/file-explorer/pane/DETAILS.md` § Select all of the same kind.
 
@@ -653,7 +653,7 @@ and MCP's `sort`. `sort_checks.rs` holds all of it:
 
 - **One state**: `MenuState.requested_sort` (`Option<RequestedSort>`; `None` is a search pane in its ranked order, and
   checks nothing). Its only writer is the typed `update_sort_menu` command, pushed by the frontend's ONE `$effect` in
-  `apps/desktop/src/lib/file-explorer/pane/sort-menu-sync.svelte.ts`, deduped, so focus, tab switch, pane swap, and every sort path
+  `apps/desktop/src/lib/file-explorer/pane/sorting/sort-menu-sync.svelte.ts`, deduped, so focus, tab switch, pane swap, and every sort path
   reach it through one derivation.
 - **One predicate**: `SortCheck::is_on`, which both the build (seeding the checks from `build_menu`'s `requested_sort`)
   and `sort_check_states` use. The ids come off `MENU_BAR`'s Sort by rows, so a new row can't be missed.

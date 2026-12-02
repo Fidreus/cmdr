@@ -1,6 +1,6 @@
 /**
  * Double presses in a file list: opening a row (Brief and Full) and going up from the empty background
- * (`pane/pane-pointer.ts`) share one core, `createDoublePress`.
+ * (`pane/input/pane-pointer.ts`) share one core, `createDoublePress`.
  *
  * A mouse acts on `dblclick`, so the OS's double-click speed and slop decide, as everywhere else on the system.
  * A touch or pen can't lean on `dblclick`: Chrome's DevTools device mode and other touch browsers turn a double

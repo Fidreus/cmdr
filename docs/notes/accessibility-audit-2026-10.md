@@ -148,7 +148,7 @@ video, flashing, or time limits beyond toasts; native menu bar and context menus
   file operations, settings. "Move focus to the notifications" (⌃F6) reaches every toast's buttons, and Undo trash is
   also Edit > Undo move to trash (#439, 2026-10-15). Tabs reorder with `tab.moveLeft` / `tab.moveRight` (⌘⌃⇧← / →) and
   cross with `tab.moveToOtherPane` (palette), the drag's rules through `moveTabToPane` (#441, 2026-10-15). Evidence:
-  `lib/commands/sources/*.ts`, `pane/tab-operations.ts` (`moveActiveTab`), `ui/toast/toast-focus.ts`,
+  `lib/commands/sources/*.ts`, `tabs/tab-operations.ts` (`moveActiveTab`), `ui/toast/toast-focus.ts`,
   `delete/trash-undo.ts` (`undoLastTrash`). Since 0.53.0: Tab and ⇧Tab walk the notifications after ⌃F6 and wrap until
   Escape (`16d818a36f`), Escape cancels a running transfer and focus opens on Pause (`bf6a0f3bcd`), the queue reorders
   with ⌥↑ / ⌥↓ beside its new drag (`67edbd06ac`), and every date sort is in the header's Sort by menu (`98ab349179`).
@@ -158,7 +158,7 @@ video, flashing, or time limits beyond toasts; native menu bar and context menus
   list focus; type-to-jump only acts with pane focus. The viewer's single-key shortcuts (`W`, `F`, `0`–`3`, `+`/`=`/`-`,
   Enter / Space on an image) work window-wide and, since #441 (2026-10-15), are registry commands (scope
   `Viewer window`) the user can remap or turn off in Settings; the viewer reads rebinds through the read-only
-  `get_restricted_window_shortcuts`. Evidence: `shortcuts/shortcuts-store.ts`, `pane/type-to-jump-keys.ts`,
+  `get_restricted_window_shortcuts`. Evidence: `shortcuts/shortcuts-store.ts`, `pane/type-to-jump/type-to-jump-keys.ts`,
   `commands/sources/viewer-window.ts`, `routes/viewer/viewer-keyboard.ts`, `viewer-view-mode.ts`,
   `MediaImageView.svelte`, `viewer-keys.remap.test.ts`. Decision prompts' letter keys (S Skip, O Overwrite, and so on)
   act only while their dialog holds focus, after an arming delay, and the queue window's row letters are registry
@@ -239,7 +239,7 @@ video, flashing, or time limits beyond toasts; native menu bar and context menus
   (`query-ui/filter-chips/`), and Search result path pills are `aria-hidden` spans (`query-ui/PathPills.svelte`). The
   Servers view's host and share rows also gained their missing `role="list"` parent (an uncounted
   `aria-required-parent`, skipped audits in `network.a11y.test.ts`). None of it is heard yet (§ Re-hear). Evidence:
-  `pane/active-pane-focus.ts` (`focusActivePane`), `pane/key-dispatch.ts` `handleFocusGuard`,
+  `pane/active-pane-focus.ts` (`focusActivePane`), `pane/input/key-dispatch.ts` `handleFocusGuard`,
   `views/list-focus.svelte.ts`, `views/file-row-a11y.ts`, `ui/Menu.svelte`, `ui/deferred-active-descendant.svelte.ts`,
   `navigation/VolumeBreadcrumb.svelte`, `query-ui/QueryBar.svelte`, `SettingsSidebar.svelte`; virtual-screen-reader
   tests `file-list.vsr.svelte.test.ts`, `Menu.vsr.test.ts`, `QueryBar.vsr.svelte.test.ts`,
@@ -316,7 +316,7 @@ video, flashing, or time limits beyond toasts; native menu bar and context menus
   (F5/F6, context menu, copy and paste), and tab reordering and moving (`tab.move*`, #441, 2026-10-15) have
   alternatives. The queue window's drag-to-reorder (0.57.0, `67edbd06ac`) has ⌥↑ / ⌥↓ and the row's right-click menu
   (Move up, Move down). Moving a dialog by its title bar has no alternative, and needs none: its position does nothing.
-  Evidence: `PaneResizer.svelte`, `commands/sources/main-window.ts`, `pane/tab-operations.ts`,
+  Evidence: `PaneResizer.svelte`, `commands/sources/main-window.ts`, `tabs/tab-operations.ts`,
   `file-operations/queue/DETAILS.md` § Dragging to reorder.
 - **2.5.8 Target size (minimum)**: Supports (#817, 2026-10-31). Sort headers, function-key bar, the new-tab button, and
   the tab close button (an unpainted 24×24 `::before`) meet 24×24 px. Breadcrumb segments span the header's full height
@@ -364,7 +364,7 @@ video, flashing, or time limits beyond toasts; native menu bar and context menus
   pane's one live region also says an empty folder, a slow load, the selection count, and the quick filter's match count
   (debounced, so a burst says its end state), and the command palette and the Settings search say their result counts.
   EN and 508 don't apply this to software. Evidence: `ToastContainer.svelte` (`ToastContainer.vsr.svelte.test.ts`),
-  `ui/toast/toast-speech.ts`, `TransferProgressDialog.svelte`, `QueryResults.svelte`, `pane/ErrorPane.svelte`,
+  `ui/toast/toast-speech.ts`, `TransferProgressDialog.svelte`, `QueryResults.svelte`, `pane/alt-views/ErrorPane.svelte`,
   `pane/pane-status-announcer.svelte.ts`, `ui/LiveAnnouncer.svelte`, `CommandPalette.svelte`, `SettingsSidebar.svelte`.
   V4, V6, and V9 heard.
 
@@ -406,8 +406,8 @@ video, flashing, or time limits beyond toasts; native menu bar and context menus
 - **502.2.2 No disruption of accessibility features**: Supports. VoiceOver's ⌃⌥ chords pass through (type-to-jump bails
   on ⌃/⌥), system zoom isn't blocked, menus are native. Main-window `Tab` is a rebindable pane switch, which keeps Full
   Keyboard Access off the pane chrome; `pane.focusControls` (⌃F5, remappable; `⌘⇧F5` off macOS) moves focus into it, and
-  the arrows walk it (#437, 2026-10-15). Evidence: `pane/type-to-jump-keys.ts`, `commands/sources/main-window.ts`,
-  `pane/pane-chrome.ts`.
+  the arrows walk it (#437, 2026-10-15). Evidence: `pane/type-to-jump/type-to-jump-keys.ts`,
+  `commands/sources/main-window.ts`, `pane/chrome/pane-chrome.ts`.
 - **502.3.1 Object information**: Supports. Standard controls expose name, role, and state through WebKit; file rows
   expose name, kind, position, and marked state (#437, 2026-10-15), the inline rename field sits beside the listbox as a
   real text field (#449 closed), and no control sits inside another (#824, see 4.1.2). V1 and V3 heard on 0.53.0-era

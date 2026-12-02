@@ -93,7 +93,7 @@ date rides inside `read_entries` (the bulk lister's record carries it), so it ha
 - `crates/cmdr-fs/src/benchmark.rs`: the Rust emitter (`log_event`, `log_event_value`, `reset_epoch`).
 - `apps/desktop/src/lib/benchmark.ts`: the frontend emitter, forwarding through `benchmarkLog`.
 - `crates/cmdr-listing/src/streaming.rs` and `crates/cmdr-local/src/reading.rs`: the instrumented backend paths.
-- `apps/desktop/src/lib/file-explorer/pane/listing-loader.ts`: the instrumented frontend path.
+- `apps/desktop/src/lib/file-explorer/pane/listing/listing-loader.ts`: the instrumented frontend path.
 
 ## Recording a result
 

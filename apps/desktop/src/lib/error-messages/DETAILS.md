@@ -31,7 +31,7 @@ not by our golden fixture. The two paths share the `FriendlyErrorMessage` shape 
    `t()`; see the catalog boundary below), substitutes its escaped runtime params (`{path}` / `{osMessage}` tokens), and
    substitutes localized macOS pane labels via `expandSystemStrings(...)`.
 4. `ErrorPane` renders the result. The explanation / suggestion go through the single `renderErrorMarkdown` → snarkdown
-   → `{@html}` site (`../file-explorer/pane/error-pane-utils.ts`); the title and `raw_detail` are plain text.
+   → `{@html}` site (`../file-explorer/pane/alt-views/error-pane-utils.ts`); the title and `raw_detail` are plain text.
 
 ## Markdown escaping (the XSS-load-bearing contract)
 

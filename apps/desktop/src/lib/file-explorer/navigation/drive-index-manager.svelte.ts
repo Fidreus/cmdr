@@ -22,7 +22,7 @@ import {
 } from '#lib/tauri-commands/indexing.js'
 import { isStillConnecting } from '#lib/adb/device-readiness.js'
 import type { VolumeInfo } from '../types'
-import { capabilitiesForInfo } from '../pane/volume-capabilities'
+import { capabilitiesForInfo } from '../pane/volume/volume-capabilities'
 
 /**
  * Whether a switcher entry is a real DRIVE row that can carry an index badge.

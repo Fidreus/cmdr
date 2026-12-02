@@ -35,7 +35,7 @@ close keys.
   no-op. Shift wins when both modifiers are held. With nothing selected, the cursor row counts as selected (Finder), so
   the first Cmd+click on another row selects both. The cursor row stays out when it's `..` or the row the last Cmd+click
   acted on (⌘-click A off, then ⌘-click B, selects only B). Mouse only: Space, Insert, and MCP toggles keep acting on
-  one row. Rule lives in `pane/pane-pointer.ts::handleSelect`.
+  one row. Rule lives in `pane/input/pane-pointer.ts::handleSelect`.
 - **Shift+arrow / Shift+Page / Shift+Home/End / Shift+Left/Right (Brief)**: keyboard toggle-and-fill. Toggles the item
   at the cursor's _old_ position, then sets (not toggles) every item the cursor jumps over to that toggled state. The
   landing item is included only when the jump **overflowed** (intended distance > actual distance because of a list
@@ -47,7 +47,7 @@ close keys.
 - **`+` / `-`**: open the Selection dialog ("Select files…" / "Deselect files…", Total Commander parity). Whichever key
   types the character on the user's layout, main row or numpad: a Shift-typed symbol is named by its character
   (`#lib/shortcuts/DETAILS.md` § Key capture). See [`#lib/selection-dialog/CLAUDE.md`](../selection-dialog/CLAUDE.md)
-  for the dialog itself; the pane-side classifier lives in `pane/selection-dialog-keys.ts`.
+  for the dialog itself; the pane-side classifier lives in `pane/input/selection-dialog-keys.ts`.
 - **".." entry can't be selected**: keyboard fills from `..` default to "select" (so Shift+End from `..` selects).
 - **Cleared on navigation**: selection is per-directory
 
@@ -107,9 +107,9 @@ fallback contract, and the snapshot-pane note.
   progress dialog owns (`getForegroundOperationId()`), the only operation a pane snapshot exists for. **Why**: the queue
   runs operations on other lanes at once, and one finishing a same-named file deselected this pane's row. An event that
   beats the start command's answer (`isForegroundClaimPending()`) waits for the name, then is kept or dropped
-  (`pane/listing-diff-sync.svelte.ts`). A ⌘A operation (`'all'` sentinel) deselects the same way: each event finds its
-  own row by filename, so the snapshot only has to exist. The selection stays an explicit `SvelteSet`, so leaving "all"
-  costs one O(1) delete per finished item.
+  (`pane/listing/listing-diff-sync.svelte.ts`). A ⌘A operation (`'all'` sentinel) deselects the same way: each event
+  finds its own row by filename, so the snapshot only has to exist. The selection stays an explicit `SvelteSet`, so
+  leaving "all" costs one O(1) delete per finished item.
 - **Clear on complete/error**: safety net clears all selection on the source pane
 - **Cancel behavior**: selection reflects survivors. For `'all'` sentinel: calls `selectAll()` (move/delete/trash) or
   leaves untouched (copy), so a cancelled ⌘A copy keeps its unfinished items selected, same as a hand selection
@@ -178,12 +178,12 @@ Full history-stack contract and the volume-breadcrumb detail live in `navigation
     one fetch AFTER `listing-complete` (`views/DETAILS.md`). The date the rows show is `displayed-date.ts`'s
     `displayedDateColumn`, the one derivation every date surface reads.
   - A snapshot pane's lives on its `AppliedSnapshotSort` (`search/DETAILS.md` § "The snapshot pane's row order").
-  - A user-picked sort COLUMN that lands in a fallback raises an info toast (`pane/sort-fallback.ts`, from
+  - A user-picked sort COLUMN that lands in a fallback raises an info toast (`pane/sorting/sort-fallback.ts`, from
     `sort-operations.ts`); an order flip of the column already requested, a re-sort the user didn't start, and a
     navigation stay quiet (the header glyph says it). The toast stack's live region speaks it, so no `announce` beside
     it.
   - View > Sort by checks the focused pane's REQUESTED column and order, pushed by the one `$effect` in
-    `pane/sort-menu-sync.svelte.ts` (the tab's sort, or the snapshot's for a search pane). The Rust side:
+    `pane/sorting/sort-menu-sync.svelte.ts` (the tab's sort, or the snapshot's for a search pane). The Rust side:
     `src-tauri/src/menu/DETAILS.md` § "View > Sort by checkmarks".
 
 ### Implementation
@@ -238,7 +238,7 @@ For the full module map, decisions, and gotchas, see `git/CLAUDE.md`.
 
 - **The Servers list**: a file listing at `smb://`, one folder per server (`network/DETAILS.md` § "The Servers list as a
   listing")
-- **A server's share list**: a file listing at `smb://<server>` (`pane/share-list-pane.svelte.ts`)
+- **A server's share list**: a file listing at `smb://<server>` (`pane/servers/share-list-pane.svelte.ts`)
 - **smb-sign-in.ts**: SMB's side of the one sign-in sheet (`#lib/servers`), shared by its three credential sites
 - **network-store.svelte.ts**: Reactive state for discovered servers and what this session's listings said
 - **`network/types.ts`** (the network vocabulary: hosts, shares, known shares, mount refusals) is re-exported from
@@ -246,7 +246,7 @@ For the full module map, decisions, and gotchas, see `git/CLAUDE.md`.
   `#lib/ipc/bindings` rather than restating them: a hand-written copy had drifted to a `message` field the backend no
   longer sends
 
-## Search-results virtual volume (`pane/SearchResultsView.svelte`)
+## Search-results virtual volume (`pane/search-results/SearchResultsView.svelte`)
 
 Second virtual-volume namespace alongside `network`. `volumeId === 'search-results'` and the pane path is
 `search-results://<snapshot-id>` (opaque to filesystem APIs). The view selection runs off the pane's
@@ -280,7 +280,7 @@ routed through `navigate({ to: { goTo } })`, whose switch arm changes volume (a 
 pane ends up with `volumeId === 'search-results'` while `path` points at a real filesystem location, and
 `SearchResultsView` shows "Search results no longer available" (the snapshot-id extractor returns null because the path
 doesn't start with `search-results://`). The `navigate()` destination shapes and the four edge resolvers are documented
-canonically in `pane/navigate.ts`.
+canonically in `pane/navigate/navigate.ts`.
 
 Navigation routing:
 
@@ -302,22 +302,22 @@ Cmd+click toggle, Cmd+A / Cmd+Shift+A). `effectiveTotalCount` returns the snapsh
 spans the result set.
 
 Keyboard contract: `FilePane.handleSearchResultsKeyDown` routes through the pure
-`pane/search-results-keys.ts::computeSearchPaneKeyAction` helper, which translates each keypress into an action enum
-(`move-cursor`, `open-cursor`, `toggle-selection-at-cursor`, `toggle-selection-and-advance`, `view-file`, `edit-file`,
-`noop`). Splitting dispatch from side effects keeps the keyboard contract unit-testable without spinning up the whole
-pane. Covered: PgUp / PgDn (visible-page step), Home / End, Shift+Up / Shift+Down (extends selection via the same
-toggle-and-fill helper the regular pane uses), Space (toggle), Insert (toggle + advance), F3 (view), F4 (edit). Left /
-Right return `noop` (no parent-folder semantics in a flat snapshot; the caller still calls `preventDefault` so the
-regular full-pane handler can't jump to first / last row underneath). Cmd+A flows through the unified command dispatch
-in `command-dispatch.ts`.
+`pane/input/search-results-keys.ts::computeSearchPaneKeyAction` helper, which translates each keypress into an action
+enum (`move-cursor`, `open-cursor`, `toggle-selection-at-cursor`, `toggle-selection-and-advance`, `view-file`,
+`edit-file`, `noop`). Splitting dispatch from side effects keeps the keyboard contract unit-testable without spinning up
+the whole pane. Covered: PgUp / PgDn (visible-page step), Home / End, Shift+Up / Shift+Down (extends selection via the
+same toggle-and-fill helper the regular pane uses), Space (toggle), Insert (toggle + advance), F3 (view), F4 (edit).
+Left / Right return `noop` (no parent-folder semantics in a flat snapshot; the caller still calls `preventDefault` so
+the regular full-pane handler can't jump to first / last row underneath). Cmd+A flows through the unified command
+dispatch in `command-dispatch.ts`.
 
 `hasParent` is `false` for `search-results` panes. The path comparison `currentPath !== effectiveVolumeRoot` would
 otherwise be true (a `search-results://sr-N` URL never matches a real volume root), so
 `selection.selectAll(hasParent=true, ...)` would skip index 0. Setting `hasParent = false` for snapshot panes keeps the
-synthetic-`..` skip rule applied only to real panes. The derivation lives in `pane/has-parent.ts` as
+synthetic-`..` skip rule applied only to real panes. The derivation lives in `pane/listing/has-parent.ts` as
 `computeHasParent({ isSearchResultsView, currentPath, effectiveVolumeRoot })` and is pinned by
-`pane/has-parent.test.ts`, which also covers the integration with `selection.selectAll` (snapshot pane → all 5 indices
-selected; non-snapshot pane with hasParent → indices 1..4, skipping the `..` row at 0).
+`pane/listing/has-parent.test.ts`, which also covers the integration with `selection.selectAll` (snapshot pane → all 5
+indices selected; non-snapshot pane with hasParent → indices 1..4, skipping the `..` row at 0).
 
 Search-results breadcrumb shape: the volume selector reads the static "Search results" label (set by
 `VolumeBreadcrumb.svelte::currentVolume`) and `FilePane.svelte::breadcrumbDisplayPath` renders the snapshot's friendly
@@ -335,21 +335,22 @@ Context-menu wiring on the snapshot pane:
   `Copy ~/Library/.../test.md` instead of `Copy test.md`. The action itself is correct either way because
   `entryUnderCursor.name` on a snapshot pane mirrors the raw `SearchResultEntry.name` (a basename). It also hands over
   the whole SELECTION's paths when the right-clicked row is part of it, and that row alone otherwise, which is Finder's
-  rule and `pane-pointer::handleContextMenu`'s. Both live in `pane/snapshot-context-menu.ts` rather than in the pointer
-  module, because that one resolves a selection through `getSelectionSnapshot` against a backend listing and a snapshot
-  has none. Cmd+C / Cmd+X call the paths-by-value clipboard IPCs (`copy_paths_to_clipboard` / `cut_paths_to_clipboard`)
-  every pane uses, with the snapshot's paths. Which rows every source-side op acts on, F5 / F6 / F8 included, and where
-  post-operation snapshot cleanup happens: `../search/DETAILS.md` § "Source-side ops from the snapshot pane". Drag-out
-  uses the `'paths'` drag context (see `drag/CLAUDE.md`) which routes through `start_drag_paths`.
+  rule and `pane-pointer::handleContextMenu`'s. Both live in `pane/search-results/snapshot-context-menu.ts` rather than
+  in the pointer module, because that one resolves a selection through `getSelectionSnapshot` against a backend listing
+  and a snapshot has none. Cmd+C / Cmd+X call the paths-by-value clipboard IPCs (`copy_paths_to_clipboard` /
+  `cut_paths_to_clipboard`) every pane uses, with the snapshot's paths. Which rows every source-side op acts on, F5 / F6
+  / F8 included, and where post-operation snapshot cleanup happens: `../search/DETAILS.md` § "Source-side ops from the
+  snapshot pane". Drag-out uses the `'paths'` drag context (see `drag/CLAUDE.md`) which routes through
+  `start_drag_paths`.
 
 For the dialog-side wiring see `../search/CLAUDE.md`.
 
 ## Operations (`operations/`)
 
 - **adjust-selection-indices.ts**: pure function that maps selected indices from an old listing to their positions in a
-  new listing, given removed and added indices. `pane/listing-diff-sync.svelte.ts` wraps it for both the selection and
-  the cursor, feeding each `move` in as a removal from where the row left plus an insertion where it arrived, and
-  landing the row's own tracker on the new position by identity.
+  new listing, given removed and added indices. `pane/listing/listing-diff-sync.svelte.ts` wraps it for both the
+  selection and the cursor, feeding each `move` in as a removal from where the row left plus an insertion where it
+  arrived, and landing the row's own tracker on the new position by identity.
 
 ## "Show in Finder" refusals (`file-manager-reveal.ts`)
 
@@ -446,8 +447,8 @@ stores.
 
 The status bar and usage bar below each pane show live disk space for the volume the pane is ON: the pane's ONE
 `navigation/pane-volume-state.svelte.ts` answer (`paneVolumeOf`), which the header, the switcher checkmark, and the
-index prompt read too. `pane/volume-space.svelte.ts` follows that volume by ANY route (a switcher pick, a walk-up after
-an eject, a navigation into another drive): on a change it clears the readout at once, moves the watch
+index prompt read too. `pane/volume/volume-space.svelte.ts` follows that volume by ANY route (a switcher pick, a walk-up
+after an eject, a navigation into another drive): on a change it clears the readout at once, moves the watch
 (`watchVolumeSpace(paneId, volumeId, volumePath)`), and fetches for the volume's OWN path, dropping an answer for a
 volume the pane has since left. The key includes whether the volume answers now (`connection-state.ts::answersNow`): a
 saved share and the live share it becomes are one id at one path, and keyed on those alone the change from placeholder
@@ -588,7 +589,7 @@ layout component re-evaluation). If sveltejs/kit#15287 gets fixed, the workaroun
 `FilePane.onPathChange` fires on `listing-complete` for whatever path the pane was loading. If the user (or a command
 like "Copy path between panes") flips the pane to a different volume between `listing-start` and `listing-complete`, the
 stale callback lands on a pane whose `volumeId` no longer matches the path it carries. Two mechanisms keep navigation
-state uncorruptible, both inside `pane/navigate.ts`:
+state uncorruptible, both inside `pane/navigate/navigate.ts`:
 
 - **Drop-foreign-listings policy (the path landing).** `commitPathFromListing` drops a landed path that doesn't belong
   on the pane's current volume: `smb://`-prefixed for the virtual `network` volume, `search-results://`-prefixed for the

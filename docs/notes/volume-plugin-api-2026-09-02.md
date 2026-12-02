@@ -63,8 +63,8 @@ useful part of the finding.
    `plugin_volume_id(plugin_id, parts)` with the plugin id inside the digest, so two plugins can't collide into each
    other's index.
 4. **Frontend surfaces that aren't closed unions.** `VolumeKind`
-   (`apps/desktop/src/lib/file-explorer/pane/volume-capabilities.ts`) and `LocationCategory` are frozen sets that grow a
-   member per backend; tint, icons, and the connect dialog branch on them. A plugin volume needs a `plugin` kind
+   (`apps/desktop/src/lib/file-explorer/pane/volume/volume-capabilities.ts`) and `LocationCategory` are frozen sets that
+   grow a member per backend; tint, icons, and the connect dialog branch on them. A plugin volume needs a `plugin` kind
    carrying display identity as DATA (name, icon, tint) rather than as a compile-time branch.
 5. **A published, permissively licensed API crate.** `cmdr-fs` is `publish = false` and `LicenseRef-BSL-1.1`, and it
    drags bundled `rusqlite`, `uzers`, and `xattr`. Nobody outside this repo can build against it. A lean

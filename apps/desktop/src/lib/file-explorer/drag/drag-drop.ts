@@ -27,11 +27,11 @@ import {
 } from '#lib/tauri-commands/index.js'
 import { getAppLogger } from '#lib/logging/logger.js'
 import { getSetting } from '#lib/settings/settings-store.js'
-import { readPressedRows, type PressedPane } from '../pane/pressed-rows'
+import { readPressedRows, type PressedPane } from '../pane/listing/pressed-rows'
 import { cancelClickToRename } from '../rename/rename-activation'
 import { renderDragImage } from './drag-image-renderer'
 import { isTouchPress } from './touch-hold'
-import { checkTransferSourceGuard } from '../pane/transfer-entry'
+import { checkTransferSourceGuard } from '../pane/file-operations/transfer-entry'
 import { addToast } from '#lib/ui/toast/index.js'
 
 /** Gets the drag threshold from settings (minimum distance in pixels to trigger drag) */

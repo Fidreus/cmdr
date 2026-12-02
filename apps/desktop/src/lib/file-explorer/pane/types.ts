@@ -3,11 +3,11 @@ import type { DragAutoScrollFrameResult, DragAutoScrollPointer } from '../drag/d
 import type { Initiator, ListingIndexSizesChanged, Location } from '#lib/tauri-commands/index.js'
 import type { FavoritesMenuOpenTrigger } from '../navigation/favorites-analytics'
 import type { HistoryCursor } from '../navigation/navigation-history'
-import type { PaneRowState } from './pane-row-state'
-import type { ShareToMount } from './share-list-arrival.svelte'
-import type { CursorReadOptions } from './pressed-rows'
-import type { CreatePress } from './dialog-props'
-import type { CursorItemDescription, ToolOpenAnswer, ToolOpenGate } from './entry-activation'
+import type { PaneRowState } from './listing/pane-row-state'
+import type { ShareToMount } from './servers/share-list-arrival.svelte'
+import type { CursorReadOptions } from './listing/pressed-rows'
+import type { CreatePress } from './dialogs/dialog-props'
+import type { CursorItemDescription, ToolOpenAnswer, ToolOpenGate } from './opening/entry-activation'
 import type { ResortResult, SortColumn } from '../types'
 
 /** Options for `startRename`. */
@@ -239,7 +239,7 @@ export interface FilePaneAPI {
   setPendingCursorName(name: string | null): void
   /**
    * A Back / Forward landing: put the cursor where it last sat in the destination
-   * history entry once that entry's rows are on screen (`pane/history-cursor-sync.svelte.ts`).
+   * history entry once that entry's rows are on screen (`pane/navigate/history-cursor-sync.svelte.ts`).
    */
   restoreHistoryCursor(target: HistoryCursorTarget): void
   hasParentEntry(): boolean

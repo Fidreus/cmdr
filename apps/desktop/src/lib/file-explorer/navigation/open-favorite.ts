@@ -11,8 +11,8 @@
  *
  * - **`ready`, `connects`**: switch the pane onto the target at the favorite's path,
  *   `exact` (a favorite at a volume ROOT opens at the root). For `connects` the pane
- *   lands on a saved place, and its own connect view (`pane/place-connect.svelte.ts`,
- *   `pane/device-connect.svelte.ts` for a phone) dials, shows Cancel, words a refusal,
+ *   lands on a saved place, and its own connect view (`pane/connect/place-connect.svelte.ts`,
+ *   `pane/connect/device-connect.svelte.ts` for a phone) dials, shows Cancel, words a refusal,
  *   and enters the folder. Nothing favorite-specific.
  * - **Every other reach**: the pane STAYS PUT (moving it onto an id with no row puts
  *   it on a volume the app says doesn't exist), and one info toast for that pane says
@@ -32,7 +32,7 @@ import { tString } from '#lib/intl/messages.svelte.js'
 import { openSettingsWindow } from '#lib/settings/settings-window.js'
 import { addToast, addToastForPane } from '#lib/ui/toast/index.js'
 import type { FavoriteReach } from '#lib/ipc/bindings.js'
-import { NETWORK_VOLUME_PATH } from '../pane/navigate-refusals'
+import { NETWORK_VOLUME_PATH } from '../pane/navigate/navigate-refusals'
 import type { VolumeChangePayload } from '../pane/types'
 import type { VolumeInfo } from '../types'
 import { refusalOf, wordFavoriteRefusal, type FavoriteRefusal, type FavoriteRefusalAction } from './favorite-reach'

@@ -428,7 +428,7 @@ the system.
 **Which rows may be shared at all is the FRONTEND's answer**, arriving as `PaneContextMenuFacts.canShare`. A service
 needs a real file behind the URL, which rules out phones, the SMB host list, an archive's insides, and the virtual
 `.git` portal, while the search-results snapshot (real files, no folder of its own) is fine. That mix isn't a single
-volume-kind lookup, so it lives in `src/lib/file-explorer/pane/volume-capabilities.ts::rowIsOsVisible`. `Share` needs one
+volume-kind lookup, so it lives in `src/lib/file-explorer/pane/volume/volume-capabilities.ts::rowIsOsVisible`. `Share` needs one
 more yes on top of it: a non-empty enumeration.
 
 ## Open terminal here (`terminal/`)
@@ -631,7 +631,7 @@ read-modify-write that took "couldn't read" for "untagged" replaced every tag on
 write (`tags_io::toggle_color`, the MCP `set` and `toggle`) goes through it and SKIPS a file it refuses, listing it
 in `TagToggleOutcome.skipped`; a skipped file also stays out of the all-have decision. `report_skips` logs each one and
 emits `tags-skipped { count }` to the main window, which raises the `fileExplorer.tags.skipped` warning toast
-(`apps/desktop/src/lib/file-explorer/pane/tags-skipped-toast.ts`). Pinned in `tags_write_test.rs` (malformed, non-string element, mode
+(`apps/desktop/src/lib/file-explorer/pane/file-operations/tags-skipped-toast.ts`). Pinned in `tags_write_test.rs` (malformed, non-string element, mode
 `0200`, mixed selection).
 
 `tags_io::toggle_color(volume_id, paths, color)` is the higher-level op behind both triggers: it reads each path's current tags,

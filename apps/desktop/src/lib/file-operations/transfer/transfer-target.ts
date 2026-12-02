@@ -1,7 +1,7 @@
 /** Resolve the complete single-item Copy/Move target before preflight or dispatch. */
 import type { VolumeInfo } from '#lib/file-explorer/types.js'
-import { capabilitiesForPane } from '#lib/file-explorer/pane/volume-capabilities.js'
-import { listedOsVolumeHolding } from '#lib/file-explorer/pane/volume-holding.js'
+import { capabilitiesForPane } from '#lib/file-explorer/pane/volume/volume-capabilities.js'
+import { listedOsVolumeHolding } from '#lib/file-explorer/pane/volume/volume-holding.js'
 import { isPathOnVolume } from '#lib/path/canonical.js'
 import { isLocalPath, parsePath, typedSeparators } from '#lib/path/grammar.js'
 import { DEFAULT_VOLUME_ID } from '#lib/tauri-commands/index.js'

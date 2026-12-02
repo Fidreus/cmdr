@@ -64,7 +64,7 @@
 </script>
 
 <!-- A labeled status pill, not a control. `tabindex="-1"` makes it a stop on the location bar's
-     arrow-key walk (`pane/pane-chrome.ts`), so keyboard users can read it too. -->
+     arrow-key walk (`pane/chrome/pane-chrome.ts`), so keyboard users can read it too. -->
 <span class="repo-chip" class:dirty={state === 'dirty'} class:ahead={state === 'ahead'} class:behind={state === 'behind'} class:detached={state === 'detached'} class:unborn={state === 'unborn'} use:tooltip={tooltipText} role="img" tabindex="-1" aria-label={tooltipText} data-state={state}>
   <span class="icon"><Icon name="git-branch" size={12} /></span>
   <span class="label">{label}</span>

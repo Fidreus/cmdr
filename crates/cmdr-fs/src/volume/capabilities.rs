@@ -25,7 +25,7 @@ use serde::{Deserialize, Serialize};
 /// Only `backend_can_write` spells the subject out, because it's the one that
 /// has near-namesakes to be told apart from: the location's
 /// `mount_is_read_only` above it, and the frontend's own folded `canWrite`
-/// below it (`pane/volume-capabilities.ts`, the per-kind default laid under
+/// below it (`pane/volume/volume-capabilities.ts`, the per-kind default laid under
 /// this answer). `can_export` has neither, so a qualifier would only add
 /// length.
 ///

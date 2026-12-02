@@ -1,9 +1,9 @@
 import { getFolderName } from '#lib/file-operations/transfer/transfer-dialog-utils.js'
 import { getDeviceDisplayPath, isDeviceScheme } from '#lib/adb/adb-path-utils.js'
-import { NETWORK_VOLUME_PATH } from '../pane/navigate-refusals'
+import { NETWORK_VOLUME_PATH } from '../pane/navigate/navigate-refusals'
 import { tString } from '#lib/intl/messages.svelte.js'
 import type { Location } from '#lib/tauri-commands/index.js'
-import { capabilitiesForPane } from '../pane/volume-capabilities'
+import { capabilitiesForPane } from '../pane/volume/volume-capabilities'
 import { shareListServerLabel } from '../network/share-list-label'
 
 /**

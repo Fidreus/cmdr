@@ -12,7 +12,7 @@
      *
      * Every row is a registry setting rendered through the house primitives, so this
      * file holds no reading, writing, defaulting, or validating of its own. The format
-     * list and the matcher behind each id live in `pane/archive-enter-policy.ts`; the
+     * list and the matcher behind each id live in `pane/opening/archive-enter-policy.ts`; the
      * `settingId` there and the entry here are pinned to each other by the parity test
      * in `archive-enter-policy.test.ts`.
      *

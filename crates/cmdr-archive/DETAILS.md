@@ -451,9 +451,9 @@ list, so `enrich_from_volume_registry` never sees it and no `VolumeInfo.capabili
 declaration exists for the conformance assertion and for backend-side callers. That is NOT a claim that a zip can't be
 edited: a zip CAN, through the app's managed archive-edit flow, which rewrites the whole archive through a staged temp
 and never mutates through this volume. ❌ Never flip the predicate to track editability — the frontend resolves an
-in-archive pane's write capability from the PATH (`pane/volume-capabilities.ts`, `capabilitiesForPane`), precisely
-because the volume can't answer it. `conformance::assert_writability_matches_the_mutations_offered` pins the declaration
-against the refusals.
+in-archive pane's write capability from the PATH (`pane/volume/volume-capabilities.ts`, `capabilitiesForPane`),
+precisely because the volume can't answer it. `conformance::assert_writability_matches_the_mutations_offered` pins the
+declaration against the refusals.
 
 ## Why a document container is its own format
 
@@ -476,7 +476,7 @@ it to the guard.
 `every_label_round_trips_through_format_for_name`: one variant covers five suffixes, so no single label can round-trip
 to it. It is not a Compress target.
 
-The frontend mirrors the same split with two suffix lists in `pane/volume-capabilities.ts` (browsable vs writable), and
-a test there parses this crate's `SUFFIXES` table and asserts set equality, since drift between the two is silent and
-the dangerous direction — a suffix the backend browses but the FE doesn't know — leaves a pane writable inside a
-read-only container.
+The frontend mirrors the same split with two suffix lists in `pane/volume/volume-capabilities.ts` (browsable vs
+writable), and a test there parses this crate's `SUFFIXES` table and asserts set equality, since drift between the two
+is silent and the dangerous direction — a suffix the backend browses but the FE doesn't know — leaves a pane writable
+inside a read-only container.

@@ -13,7 +13,7 @@ import {
   type RevealError,
 } from '#lib/ipc/bindings.js'
 import { TypedFailure } from '#lib/ipc/typed-failure.js'
-import type { SameKindTarget } from '#lib/file-explorer/pane/select-same-kind.js'
+import type { SameKindTarget } from '#lib/file-explorer/selection/select-same-kind.js'
 import { forwardIpc, unwrapIpc, unwrapVoidIpc } from './ipc-types'
 import { popContextMenu } from './in-page-menus'
 import { withoutPicks } from '#lib/utils/display-path.js'

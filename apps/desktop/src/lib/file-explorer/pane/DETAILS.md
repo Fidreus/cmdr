@@ -648,10 +648,11 @@ volume-id string. The record has two halves, and which half answers is the whole
   the listing's volume) and announced through `open-with-copy-bridge.ts`.
 - **❗ Nothing switches exhaustively over `VolumeKind`.** Every consumer is a positive-list comparison, so a new member
   compiles clean everywhere and silently falls out of each list. The five to walk when you add one:
-  `pane/clipboard-operations.ts` (the system-clipboard refusal — a missed kind puts an unusable scheme path on the OS
-  clipboard), `volume-tint.svelte.ts::tintForKind` (falls through to `'none'`), `search/search-target-volume.ts` (a
-  missed remote kind gets the LOCAL coverage voice), `open-terminal/terminal-target.ts::canOpenTerminalIn`, and
-  `rowIsOsVisible` (a missed kind offers `Share` on a row with no file behind it).
+  `pane/file-operations/clipboard-operations.ts` (the system-clipboard refusal — a missed kind puts an unusable scheme
+  path on the OS clipboard), `volume-tint.svelte.ts::tintForKind` (falls through to `'none'`),
+  `search/search-target-volume.ts` (a missed remote kind gets the LOCAL coverage voice),
+  `open-terminal/terminal-target.ts::canOpenTerminalIn`, and `rowIsOsVisible` (a missed kind offers `Share` on a row
+  with no file behind it).
 - **To add virtual volume #3:** add a `VolumeKind` member, a table row, and a `volumeKindOf` branch, then walk those
   five.
 - **To add a real backend:** override `is_writable` and answer `BackendKind::can_be_indexed` in Rust, then give its

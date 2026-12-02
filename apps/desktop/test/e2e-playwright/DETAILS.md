@@ -1458,13 +1458,13 @@ focus here:
    focus-guard can't reclaim it: the overlay sits outside `.dual-pane-explorer`, so the bubbling event never reaches the
    guard.
 2. **Navigating a pane shifts the focused pane to it.** A direct `source: 'mcp'` `navigate()` shifts the focused pane to
-   whichever pane it navigated (`pane/navigate.ts`, `shiftFocus`). `ensureAppReady` emits `mcp-nav-to-path` for both
-   panes (left then RIGHT), and each pane's focus-shift fires on its async listing-complete, so the right pane's shift
-   can land _after_ the helper's one-shot `entry.click()`, leaving the RIGHT (empty) pane focused. A prior test that
-   ended on the right pane (e.g. Copy's `Tab`) makes that the default. macOS timing usually lets the click win; Linux
-   Xvfb + WebKitGTK consistently lets the late right-pane shift win, which silently pointed every cursor-driven op at
-   the wrong pane (the file-operations Move/Rename/Create/Hidden/Empty regression). The right-pane shift isn't wrong —
-   it's the same focus-follows-navigation behavior production uses — so the fix lives in the test reset, not the app.
+   whichever pane it navigated (`pane/navigate/navigate.ts`, `shiftFocus`). `ensureAppReady` emits `mcp-nav-to-path` for
+   both panes (left then RIGHT), and each pane's focus-shift fires on its async listing-complete, so the right pane's
+   shift can land _after_ the helper's one-shot `entry.click()`, leaving the RIGHT (empty) pane focused. A prior test
+   that ended on the right pane (e.g. Copy's `Tab`) makes that the default. macOS timing usually lets the click win;
+   Linux Xvfb + WebKitGTK consistently lets the late right-pane shift win, which silently pointed every cursor-driven op
+   at the wrong pane (the file-operations Move/Rename/Create/Hidden/Empty regression). The right-pane shift isn't wrong
+   — it's the same focus-follows-navigation behavior production uses — so the fix lives in the test reset, not the app.
 
 On each poll iteration the helper dismisses any visible `.modal-overlay` via synthetic Escape, re-clicks the left
 `.file-pane` (its `onclick` → `handleFocus('left')`) when it isn't already focused, re-issues `explorer.focus()` (the
@@ -1542,7 +1542,7 @@ probe for readiness, and ❌ don't answer a recurrence with a longer deadline: u
 `docs/notes/e2e-readiness-and-state-leaks-2026-09-09.md`.
 
 A recurrence shows up two ways, not one. Rows that readiness confirmed go missing and never come back; and an open
-inline rename editor VANISHES, because `pane/listing-diff-sync.svelte.ts` cancels a rename when a diff carries a
+inline rename editor VANISHES, because `pane/listing/listing-diff-sync.svelte.ts` cancels a rename when a diff carries a
 `remove` for the path under the editor, so a spurious removal reads to it as "the user's file just disappeared". A
 `rename-chaining` step that polls `renameEditorValue` and gets `''` for its whole budget is that second face. ❌ Don't
 paper over either one with a longer wait or a retry inside `selectItemsByName` — the pane never self-corrects, so no

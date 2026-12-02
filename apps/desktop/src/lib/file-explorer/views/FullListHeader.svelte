@@ -81,7 +81,7 @@
 </script>
 
 <!-- The same sort toolbar as Brief view's: a row of sort buttons that ←/→ walk, with ↑ to
-     the location bar (`pane/pane-chrome.ts`). The Git label between them is plain text. A
+     the location bar (`pane/chrome/pane-chrome.ts`). The Git label between them is plain text. A
      right-click anywhere on it opens the date Sort by popup at the pointer. -->
 <!-- svelte-ignore a11y_interactive_supports_focus -->
 <div

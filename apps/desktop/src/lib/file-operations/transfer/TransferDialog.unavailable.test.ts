@@ -14,7 +14,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { mount, tick } from 'svelte'
 import TransferDialog from './TransferDialog.svelte'
 import * as commands from '#lib/tauri-commands/index.js'
-import type { TransferConfirmPayload } from '#lib/file-explorer/pane/dialog-props.js'
+import type { TransferConfirmPayload } from '#lib/file-explorer/pane/dialogs/dialog-props.js'
 
 const startScanPreviewMock = vi.mocked(commands.startScanPreview)
 

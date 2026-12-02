@@ -6,7 +6,7 @@
  * `forPane()` face, and mounts `TabDragOverlay.svelte`, which draws `view`.
  *
  * Pointer events on `window`, ❌ never HTML5 drag and drop: Tauri's native file-drop
- * handler owns that channel (`../pane/drag-drop-controller.svelte.ts`, which is for FILE
+ * handler owns that channel (`../drag/drag-drop-controller.svelte.ts`, which is for FILE
  * drags and stays free of tab logic).
  *
  * The controller decides nothing about what a move means. It turns a pointer into a slot

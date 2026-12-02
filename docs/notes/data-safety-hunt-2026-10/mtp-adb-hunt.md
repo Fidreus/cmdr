@@ -182,7 +182,7 @@ pub(super) fn with_link_target(mut entry: FileEntry, target: &SyncStat) -> FileE
 - **Confidence:** confirmed (traced end to end; toybox `mv` into-directory semantics from its POSIX contract, not run on
   a device)
 - **Where:** `crates/cmdr-adb/src/volume/writes.rs:160`, `rename_impl`; reached from
-  `apps/desktop/src/lib/file-explorer/pane/rename-flow.svelte.ts` `handleConflictResolve` (`overwrite-delete`) through
+  `apps/desktop/src/lib/file-explorer/rename/rename-flow.svelte.ts` `handleConflictResolve` (`overwrite-delete`) through
   `crates/cmdr-operations/src/rename.rs:405`
 - **Excerpt:**
 

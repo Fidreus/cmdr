@@ -78,7 +78,7 @@
     import { getAppLogger } from '#lib/logging/logger.js'
     import { untrack } from 'svelte'
     import TransferProgressDialog from '#lib/file-operations/transfer/TransferProgressDialog.svelte'
-    import type { CompletionView, TransferCompletePayload } from '#lib/file-explorer/pane/dialog-props.js'
+    import type { CompletionView, TransferCompletePayload } from '#lib/file-explorer/pane/dialogs/dialog-props.js'
     import { DEFAULT_VOLUME_ID } from '#lib/tauri-commands/index.js'
     import {
         closeGalleryDialog,

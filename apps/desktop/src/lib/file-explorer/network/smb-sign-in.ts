@@ -3,8 +3,8 @@
  *
  * Three places ask an SMB server for a username and password: a share LISTING
  * that came back needing one (`share-list-sign-in.ts`), a share MOUNT that was
- * refused (`../pane/share-mount.svelte.ts`), and the "Connect directly" upgrade of a share the OS
- * already mounted (`pane/smb-view-state.svelte.ts`). Each owns its own command;
+ * refused (`../pane/connect/share-mount.svelte.ts`), and the "Connect directly" upgrade of a share the OS
+ * already mounted (`pane/connect/smb-view-state.svelte.ts`). Each owns its own command;
  * all three ask the same question, so they ask it through here.
  *
  * ❗ **The sheet owns the form; the caller owns the protocol**

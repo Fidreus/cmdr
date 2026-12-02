@@ -17,7 +17,7 @@
     import { addToast } from '#lib/ui/toast/index.js'
     import { formatInteger } from '#lib/intl/number-format.js'
     import { dependOn } from '#lib/utils/reactivity.js'
-    import type { SelectionAttachmentsRead } from '#lib/file-explorer/pane/selection-attachments-read.js'
+    import type { SelectionAttachmentsRead } from '#lib/file-explorer/selection/selection-attachments-read.js'
     import AskCmdrAttachmentChip from './AskCmdrAttachmentChip.svelte'
     import { installComposerDrop } from './ask-cmdr-drop'
     import { providerGap, slotStatusState } from './ask-cmdr-slot-status.svelte'

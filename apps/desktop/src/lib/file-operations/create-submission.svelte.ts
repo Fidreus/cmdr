@@ -24,7 +24,7 @@ import { getAppLogger } from '#lib/logging/logger.js'
 import { asMutationError } from './mutation-error'
 import { renderMutationError } from './mutation-error-messages'
 import type { ReportIncident } from '#lib/error-reporter/report-incident.js'
-import type { CreatePress } from '#lib/file-explorer/pane/dialog-props.js'
+import type { CreatePress } from '#lib/file-explorer/pane/dialogs/dialog-props.js'
 import type { NewEntryNameCheck } from './new-entry-name-check.svelte'
 
 const log = getAppLogger('fileOperations')

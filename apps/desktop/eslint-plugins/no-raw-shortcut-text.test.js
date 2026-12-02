@@ -39,7 +39,7 @@ ruleTester.run('no-raw-shortcut-text', rule, {
     },
     {
       code: `import { getFirstShiftShortcutReactive } from '#lib/shortcuts/reactive-shortcuts.svelte.js'`,
-      filename: 'src/lib/file-explorer/pane/FunctionKeyBar.svelte',
+      filename: 'src/lib/file-explorer/pane/chrome/FunctionKeyBar.svelte',
     },
     // Keys no command owns: the global hotkey's helper text, and the search dialog's key table.
     {
@@ -66,13 +66,13 @@ ruleTester.run('no-raw-shortcut-text', rule, {
     // A one-off read plus display formatting, both flagged.
     {
       code: `import { getEffectiveShortcuts, toDisplayShortcut } from '#lib/shortcuts/index.js'`,
-      filename: 'src/lib/file-explorer/pane/clipboard-operations.ts',
+      filename: 'src/lib/file-explorer/pane/file-operations/clipboard-operations.ts',
       errors: [{ messageId: 'rawShortcutText' }, { messageId: 'rawShortcutText' }],
     },
     // The live-key reader is still a raw reader: it hands back text.
     {
       code: `import { getLiveShortcuts } from '#lib/shortcuts/index.js'`,
-      filename: 'src/lib/file-explorer/pane/default-app-open.ts',
+      filename: 'src/lib/file-explorer/pane/opening/default-app-open.ts',
       errors: [{ messageId: 'rawShortcutText' }],
     },
     // Any import path counts: the leaf module too.

@@ -20,8 +20,8 @@ import {
 import { isAtOrUnder } from '#lib/servers/server-path-utils.js'
 import { volumeScheme } from '#lib/volume-scheme.js'
 import { getAppLogger } from '#lib/logging/logger.js'
-import { applyFirstRunLayout, resolveFirstRunLayout } from './first-run-layout'
-import { createTabManagerFromPersisted } from './tab-operations'
+import { applyFirstRunLayout, resolveFirstRunLayout } from './layout/first-run-layout'
+import { createTabManagerFromPersisted } from '../tabs/tab-operations'
 import { getAllTabs, type TabManager } from '../tabs/tab-state-manager.svelte'
 import type { PersistedTab, PersistedPaneTabs } from '../tabs/tab-types'
 

@@ -22,11 +22,11 @@ import { showInFileManagerOrExplain } from '#lib/file-explorer/file-manager-reve
 import { addToast } from '#lib/ui/toast/index.js'
 import CopiedPathToastContent from '#lib/file-explorer/CopiedPathToastContent.svelte'
 import { getFocusedPanePath, getFocusedPaneVolumeId } from '#lib/file-explorer/pane/focused-pane-reads.js'
-import { capabilitiesFor, capabilitiesForPane } from '#lib/file-explorer/pane/volume-capabilities.js'
+import { capabilitiesFor, capabilitiesForPane } from '#lib/file-explorer/pane/volume/volume-capabilities.js'
 import { showQuickLookTooLarge } from '#lib/file-explorer/quick-look/quick-look-too-large.js'
 import type { QuickLookOutcome } from '#lib/ipc/bindings.js'
-import { openInEditorOrExplain } from '#lib/file-explorer/pane/editor-open.js'
-import { openGetInfoOrExplain } from '#lib/file-explorer/pane/get-info-open.js'
+import { openInEditorOrExplain } from '#lib/file-explorer/pane/opening/editor-open.js'
+import { openGetInfoOrExplain } from '#lib/file-explorer/pane/opening/get-info-open.js'
 import { openAboutThisFor } from './about-this-opener'
 import { resolveTerminalFolder } from '#lib/open-terminal/terminal-target.js'
 import { getShowVirtualGitPortal } from '#lib/settings/reactive-settings.svelte.js'
@@ -231,7 +231,7 @@ export const fileHandlers = {
     }
     return withEntryUnderCursor(hctx, async (entry) => {
       // F4 hands the file to the text editor the user chose (`#lib/text-editor`), or
-      // refuses a row with no real file behind it, with a toast (`pane/editor-open.ts`). Nothing
+      // refuses a row with no real file behind it, with a toast (`pane/opening/editor-open.ts`). Nothing
       // downstream of the editor can count an open, so it's counted here, only when
       // an editor was asked. No props: the file's name and extension are exactly
       // what must never cross.

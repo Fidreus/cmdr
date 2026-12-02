@@ -7,7 +7,7 @@
 //! already uses: a working-tree pane and a `.git/` pane on one repo cost one
 //! watcher between them.
 //!
-//! Why here and not in the frontend: `src/lib/file-explorer/pane/git-browser-sync.svelte.ts`
+//! Why here and not in the frontend: `src/lib/file-explorer/git/git-browser-sync.svelte.ts`
 //! subscribes only while the chip or the status column is switched on, and only
 //! for the repo it looked up. So a lone `branches/` pane, an MCP-driven pane, and
 //! a window with both git features off all had nothing arming the watcher, and

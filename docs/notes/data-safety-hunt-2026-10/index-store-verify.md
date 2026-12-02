@@ -37,9 +37,10 @@ Both excerpts are verbatim and current at `22918588b`.
 - **Verdict:** confirmed (the hunter's untraced step now traced)
 - **Severity:** low (agree)
 - **Evidence:**
-  - `apps/desktop/src/lib/file-explorer/pane/file-operation-commands.ts:720-727`: the pane delete path builds
-    `DeleteSourceItem` from the `FileEntry` with `recursiveSize: e.recursiveSize` and drops `recursiveSizeComplete`
-    (present on the wire, `bindings.ts:262`). `delete-dialog-utils.ts:13-20` has no field for it.
+  - `apps/desktop/src/lib/file-explorer/pane/file-operations/file-operation-commands.ts:720-727`: the pane delete path
+    builds `DeleteSourceItem` from the `FileEntry` with `recursiveSize: e.recursiveSize` and drops
+    `recursiveSizeComplete` (present on the wire, `bindings.ts:262`). `delete-dialog-utils.ts:13-20` has no field for
+    it.
   - `DeleteDialog.svelte:326-328` and line 418 render `<Size bytes={itemSizeBytes(item)} />` plainly.
   - The search-results delete path (`file-operation-commands.ts:601-608`) sets `recursiveSize: undefined`, so it's
     unaffected.

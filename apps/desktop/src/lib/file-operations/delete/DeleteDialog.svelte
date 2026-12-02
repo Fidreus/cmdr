@@ -26,7 +26,7 @@
     import { displayPath } from '#lib/utils/display-path.js'
     import Trans from '#lib/intl/Trans.svelte'
     import { pathParam, t, tString } from '#lib/intl/messages.svelte.js'
-    import type { ConfirmOptions, ConfirmOrigin, DeleteConfirmer } from '#lib/file-explorer/pane/dialog-props.js'
+    import type { ConfirmOptions, ConfirmOrigin, DeleteConfirmer } from '#lib/file-explorer/pane/dialogs/dialog-props.js'
     import StartInBackgroundButton from '../StartInBackgroundButton.svelte'
     import { createDeleteScanState } from './delete-scan-state.svelte'
     import { isStartInBackgroundKey, swallowHeldKeyRepeat } from '../start-in-background-key'

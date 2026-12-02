@@ -12,11 +12,11 @@ Verifier for `volume-hunt.md`. Read-only, static tracing (no app run).
 - **Shadowing is real and intended:** `apps/desktop/src-tauri/src/file_system/git/DETAILS.md` § Decisions ("A real entry
   whose name collides with a virtual category gives way to it ... `.git/worktrees/` in a linked-worktree setup").
 - **F2 / click-to-rename reach it, no per-row gate anywhere on the FE:**
-  - `apps/desktop/src/lib/file-explorer/pane/file-operation-commands.ts:113-155` `readOnlyRefusal` judges
-    `capabilitiesForPane(volId, panePath)` only. Pane path `<repo>/.git` doesn't match `isVirtualGitPath`
+  - `apps/desktop/src/lib/file-explorer/pane/file-operations/file-operation-commands.ts:113-155` `readOnlyRefusal`
+    judges `capabilitiesForPane(volId, panePath)` only. Pane path `<repo>/.git` doesn't match `isVirtualGitPath`
     (`git/path-detection.ts:19`, needs a category segment after `.git/`), so the pane gets the drive's writable kind.
-  - `pane/rename-flow.svelte.ts:536-541` `tryActivate` refuses only a missing entry or `..`; `activateRename` (178-230)
-    runs `checkPermission` on the real path, which passes.
+  - `rename/rename-flow.svelte.ts:536-541` `tryActivate` refuses only a missing entry or `..`; `activateRename`
+    (178-230) runs `checkPermission` on the real path, which passes.
   - `rename/rename-operations.ts:111,135,149` → `checkRenameValidity(<repo>/.git, "worktrees", new)` (plain local stat),
     then `renameFile(<repo>/.git/worktrees, <repo>/.git/<new>, volumeId)`.
   - `commands/rename.rs:210-243` `rename_file_replying` → `rename_managed` with no portal check; `rename_managed_inner`

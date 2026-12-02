@@ -854,7 +854,7 @@ describe('toggleTagOnFocusedSelection when the rows moved under the press', () =
   })
 
   async function movedAccess(catchesUp: boolean) {
-    const moved = await import('./moved-listing.test-fixtures')
+    const moved = await import('./listing/moved-listing.test-fixtures')
     const pane = moved.createMovedPane({ onSelection: true })
     snapshotSpy.mockImplementation(
       catchesUp ? moved.catchingUpAfterRefusal(pane, moved.selectionSnapshot) : moved.selectionSnapshot,

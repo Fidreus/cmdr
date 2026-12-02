@@ -12,7 +12,7 @@ tabs.
 - **`tab-drag-controller.svelte.ts`**, **`tab-drop-slot.ts`**, **`TabDragOverlay.svelte`**: drag a tab to reorder it or
   move it to the other pane (controller, pure slot math, ghost + landing line)
 - **`tab-label.ts`**: `tabLabelFor(tab, volume)`, the tab title (a share list's is its server's name)
-- **`tab-analytics.ts`**: the event vocabulary. Emitted from `pane/tab-operations.ts`, ❌ never from the pure state
+- **`tab-analytics.ts`**: the event vocabulary. Emitted from `tabs/tab-operations.ts`, ❌ never from the pure state
   manager (unit tests drive it directly).
 
 Architecture, decision rationale, persistence, and closed-tab-history detail: `DETAILS.md`.
@@ -26,7 +26,7 @@ Architecture, decision rationale, persistence, and closed-tab-history detail: `D
   the new tab is a separate explicit action.
 - **`moveTab` owns every rule of a move** (pinned and only tabs stay, a full pane refuses, the tab is never activated
   where it lands). The drag, the `tab.move*` commands, and MCP `tab move` all reach it via
-  `pane/tab-operations.ts::moveTabToPane`. ❌ Don't re-decide a rule in the controller or in Rust.
+  `tabs/tab-operations.ts::moveTabToPane`. ❌ Don't re-decide a rule in the controller or in Rust.
 - **A tab drag is pointer events on `window`, ❌ never HTML5 drag and drop**: Tauri's file-drop handler owns that. The
   click after a drop is swallowed, or a drag would switch tabs.
 - **Ctrl+Tab cycling uses a leading-edge debounce (50ms)**, so rapid cycling doesn't mount/destroy many FilePanes.

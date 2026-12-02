@@ -1246,7 +1246,7 @@ index, and writes no key handler. Four consumers: the volume switcher
 (`file-explorer/navigation/VolumeChooserMenu.svelte`, the rich one — grouped sections, a submenu, a disclosure section,
 and all five snippets), the favorites menu (`file-explorer/navigation/FavoritesMenu.svelte` — a reorderable section, the
 digit accelerators, assigned letter shortcuts at the right, and inline editors), the archive Enter popup
-(`file-explorer/pane/enter-menu.svelte.ts`, three flat rows), and the drive-index badge
+(`file-explorer/pane/opening/enter-menu.svelte.ts`, three flat rows), and the drive-index badge
 (`file-explorer/navigation/DriveIndexBadge.svelte` — plain rows plus a `footer`, and the one that opens from INSIDE
 another menu).
 

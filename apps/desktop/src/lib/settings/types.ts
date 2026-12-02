@@ -4,7 +4,7 @@
 
 import type { MessageKey } from '#lib/intl/keys.gen.js'
 import type { IconName } from '#lib/ui/icons/icon-map.js'
-import type { EnterAction } from '#lib/file-explorer/pane/archive-enter-policy.js'
+import type { EnterAction } from '#lib/file-explorer/pane/opening/archive-enter-policy.js'
 import type { Capability } from '#lib/platform/index.js'
 import type { CommandId } from '#lib/commands/command-ids.js'
 import type { MenuBarChoice } from '#lib/ui/command-menu/menu-layout.js'
@@ -547,7 +547,7 @@ export interface SettingsValues {
   'behavior.openTerminalHereToastSeen': boolean
 
   // Archives: what Enter does per format, one setting each. The format list and the
-  // matching defaults live in `file-explorer/pane/archive-enter-policy.ts`, which a
+  // matching defaults live in `file-explorer/pane/opening/archive-enter-policy.ts`, which a
   // two-way parity test keeps in lockstep with these three keys.
   'behavior.archiveEnter.zip': EnterAction
   'behavior.archiveEnter.ooxml': EnterAction

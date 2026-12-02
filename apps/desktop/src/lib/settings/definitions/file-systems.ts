@@ -130,7 +130,7 @@ export const fileSystemsSettings: SettingDefinitionSource[] = [
   // § "Acting on a Servers row" says why a pane state and not a Settings list).
   {
     // In a server's top folder (SFTP, WebDAV, NFS, an S3 account or bucket), `..` goes back to
-    // where it was opened: the Servers list, or a bucket's account (`pane/top-folder-parent-pane.svelte.ts`).
+    // where it was opened: the Servers list, or a bucket's account (`pane/navigate/top-folder-parent-pane.svelte.ts`).
     id: 'network.showServerParentRow',
     section: ['File systems', 'Servers (SFTP, WebDAV, NFS, S3)'],
     labelKey: 'settings.network.showServerParentRow.label',

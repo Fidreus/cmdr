@@ -45,10 +45,10 @@ tree and is verbatim at the cited line.
 - **Evidence:**
   - Enter really is the permanent overwrite on WebDAV. `RenameConflictDialog.svelte:30`:
     `enterResolution = supportsTrash ? 'overwrite-trash' : 'overwrite-delete'`, fired by the Enter handler at `:40-45`.
-    `supportsTrash` comes from `paneOffersTrash` (`rename-flow.svelte.ts:422`, `pane/trash-availability.ts:25-27`),
-    which reads the volume row; every server volume row has `supports_trash: false`
-    (`apps/desktop/src-tauri/src/server_volumes.rs:192-210`, `:293`). Pinned by `rename-dialogs.test.ts:165-167` (Enter
-    → `overwrite-delete` with no trash).
+    `supportsTrash` comes from `paneOffersTrash` (`rename-flow.svelte.ts:422`,
+    `pane/file-operations/trash-availability.ts:25-27`), which reads the volume row; every server volume row has
+    `supports_trash: false` (`apps/desktop/src-tauri/src/server_volumes.rs:192-210`, `:293`). Pinned by
+    `rename-dialogs.test.ts:165-167` (Enter → `overwrite-delete` with no trash).
   - No type check anywhere on the way: `check_sibling_conflict_via_volume` (`rename/validity.rs:309-349`) reports any
     existing entry as a conflict; `rename-operations.ts:122-124` returns `conflict` without looking at `is_directory`;
     `handleConflictResolve` `overwrite-delete` → `performRename(…, true, …)` (`rename-flow.svelte.ts:697-700`);

@@ -3,7 +3,7 @@
  * then owns the mouse and tells the webview what it does through Tauri's drag-drop events
  * (`tauri://drag-enter`, `-over`, `-drop`, `-leave`) plus the swizzle's `drag-modifiers`. Here the
  * answer to `start_drag_paths` follows the pointer that's still down and sends those same events to
- * the main window, so the app's drag controller (`file-explorer/pane/drag-drop-controller.svelte.ts`)
+ * the main window, so the app's drag controller (`file-explorer/drag/drag-drop-controller.svelte.ts`)
  * runs unchanged: its hit test, overlay, auto-scroll, and the real transfer dialog. See `DETAILS.md`
  * § Drag and drop.
  *

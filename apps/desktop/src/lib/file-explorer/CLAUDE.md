@@ -36,9 +36,9 @@ Dual-pane file explorer with keyboard-driven navigation, file selection, sorting
   until the upstream bug is fixed.
 - **The drop-foreign-listings policy is what keeps navigation state uncorruptible** when a pane flips volume between
   `listing-start` and `listing-complete`: a landed listing whose path isn't on the pane's current volume is dropped. It
-  lives in `pane/navigate.ts::commitPathFromListing`; if you add a virtual-volume namespace with a non-filesystem
-  prefix, extend the explicit prefix branch there. (The per-pane token is a separate, narrower mechanism — the
-  same-token self-re-entry rule.) Full contract in `DETAILS.md` § Gotchas and `pane/CLAUDE.md`.
+  lives in `pane/navigate/navigate.ts::commitPathFromListing`; if you add a virtual-volume namespace with a
+  non-filesystem prefix, extend the explicit prefix branch there. (The per-pane token is a separate, narrower mechanism
+  — the same-token self-re-entry rule.) Full contract in `DETAILS.md` § Gotchas and `pane/CLAUDE.md`.
 - **Error/provider WORDS live on the FE** (`#lib/error-messages/`), error CLASSIFICATION in Rust. Rust ships a typed,
   word-free `ListingError` (reason + params + category + provider); the FE factories render the copy. To change wording,
   edit `#lib/error-messages/` (and keep the parity test green); to add a reason/provider, change both sides. See

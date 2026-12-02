@@ -56,7 +56,7 @@ webdav no.
 Deleting, trashing, moving, or renaming the person's own home folder, or a folder holding it, is refused by the engine
 (`crates/cmdr-operations/src/delete/DETAILS.md` § "The home folder stays"). The frontend asks BEFORE any confirm UI:
 
-- **The openers ask** `checkHomeFolderGuard` through `file-explorer/pane/home-folder-guard.ts`
+- **The openers ask** `checkHomeFolderGuard` through `file-explorer/pane/navigate/home-folder-guard.ts`
   (`passesHomeFolderGuard`): the delete opener (`file-operation-commands.ts`, the search-results one too), the move
   opener (`transfer-dialog-opener.ts`), a drag-and-drop move (`drag-drop-controller.svelte.ts`), and a FOLDER's rename
   editor (`rename-flow.svelte.ts`'s `activateWhenNotHome`, which waits for the answer; a file opens at once). Refused,
@@ -160,13 +160,14 @@ log can roll a trash back, but nobody has it open three seconds after a mis-keye
 a different thing entirely (cancel-an-in-flight-op-and-undo-its-partials, gated on running/paused).
 
 **Edit > Undo move to trash** (`edit.undoTrash`, also in the palette). The toast's Undo is mouse-first and gone after
-ten seconds, so the same action has a second home. `raiseCompletionToasts` (`file-explorer/pane/dialog-state.svelte.ts`)
-records each finished trash with `rememberTrashForUndo(operationId, { sourcePaths, itemCount })` and gives its toast the
-id `trashCompleteToastId(operationId)`; `undoLastTrash` reverses the newest one through `runTrashUndo` and takes that
-toast down so its Undo can't run twice. `runTrashUndo` forgets the trash whichever surface ran it, as it STARTS: a
-second undo could only be refused, and what one couldn't put back won't come back on a retry. Decision: session-only,
-newest only. An "Undo" that reached back to yesterday's trash would surprise more than it helps, and the operation log
-already rolls back any journaled trash. No default key: ⌘Z is the text Undo, owned by the Edit menu's predefined item.
+ten seconds, so the same action has a second home. `raiseCompletionToasts`
+(`file-explorer/pane/dialogs/dialog-state.svelte.ts`) records each finished trash with
+`rememberTrashForUndo(operationId, { sourcePaths, itemCount })` and gives its toast the id
+`trashCompleteToastId(operationId)`; `undoLastTrash` reverses the newest one through `runTrashUndo` and takes that toast
+down so its Undo can't run twice. `runTrashUndo` forgets the trash whichever surface ran it, as it STARTS: a second undo
+could only be refused, and what one couldn't put back won't come back on a retry. Decision: session-only, newest only.
+An "Undo" that reached back to yesterday's trash would surprise more than it helps, and the operation log already rolls
+back any journaled trash. No default key: ⌘Z is the text Undo, owned by the Edit menu's predefined item.
 
 **It behaves like macOS's own Edit > Undo**: always in the menu, greyed out with nothing to undo, and otherwise named
 for what it puts back. Every change to the remembered trash pushes `trashUndoTarget()` through `updateUndoTrashMenu`
@@ -234,9 +235,9 @@ visible listing, and a dotfile isn't with "show hidden files" off. The navigatio
 in the right trash, only the cursor didn't land.
 
 **The adopted path keeps the plain toast.** A window that ADOPTED an operation it never started
-(`../../file-explorer/pane/adopted-operation.svelte.ts`) has no birth context, so it has no source folder to fall back
-to and no business acting on panes it didn't aim. It reports the trash and stops there; the undo stays reachable from
-the operation that started it.
+(`../../file-explorer/pane/file-operations/adopted-operation.svelte.ts`) has no birth context, so it has no source
+folder to fall back to and no business acting on panes it didn't aim. It reports the trash and stops there; the undo
+stays reachable from the operation that started it.
 
 **Platform reality.** Linux's trash backend surfaces no in-trash location, so neither action has anything to work with
 there; both degrade to their fallbacks rather than being gated on the platform.

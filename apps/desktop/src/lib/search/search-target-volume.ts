@@ -13,7 +13,7 @@
 //     to the network voice.
 
 import type { VolumeInfo } from '#lib/file-explorer/types.js'
-import { volumeKindOf } from '#lib/file-explorer/pane/volume-capabilities.js'
+import { volumeKindOf } from '#lib/file-explorer/pane/volume/volume-capabilities.js'
 import { ROOT_VOLUME_ID } from '#lib/indexing/index.js'
 
 /**

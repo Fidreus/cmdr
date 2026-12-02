@@ -31,9 +31,9 @@ Each gate hides a macOS-only surface off macOS. The catalog keys listed stay mac
   `.permissionIntroPrefix`, `.permissionIntroConnectLink`, `.permissionIntroSuffix`, `.manageAnytimePrefix`,
   `.permissionPath`, `.permissionWithout`.
 - **`listing.showTags`**: existing capability `colorTags`. Add `needsCapability: 'colorTags'` to `listing.showTags` in
-  `apps/desktop/src/lib/settings/definitions/appearance.ts`, and have the two readers (`pane/listing-loader.ts` near the
-  `getSetting('listing.showTags')` check, `views/file-list-utils.ts`) ask `hasCapability('colorTags')` too, so the
-  hidden setting's default can't keep a tag fetch alive. Keys: `settings.listing.showTags.label`, `.description`,
+  `apps/desktop/src/lib/settings/definitions/appearance.ts`, and have the two readers (`pane/listing/listing-loader.ts`
+  near the `getSetting('listing.showTags')` check, `views/file-list-utils.ts`) ask `hasCapability('colorTags')` too, so
+  the hidden setting's default can't keep a tag fetch alive. Keys: `settings.listing.showTags.label`, `.description`,
   `.keywords`.
 - **Local AI** (settings option, onboarding option, the Local card): new capability `local_ai` (macOS `true`, Linux
   `false`, Windows `false`), meaning "this OS build ships a local model runtime". It's coarser than
@@ -51,9 +51,9 @@ Each gate hides a macOS-only surface off macOS. The catalog keys listed stay mac
   `needsCapability` to the `advanced.showSafeSaveFiles` registry entry. The filter itself can keep running everywhere (a
   Mac saving onto a share). Keys: `settings.advanced.showSafeSaveFiles.*`.
 - **Bundle row**: new capability `app_bundles` (macOS `true`, Linux `false`, Windows `false`).
-  `apps/desktop/src/lib/file-explorer/pane/archive-enter-policy.ts:ARCHIVE_ENTER_FORMATS` matches `bundle` by folder
-  extension on every OS, and "Open" launches through LaunchServices, so off macOS the row governs Enter on any folder
-  named `X.app`. Gate the `BUNDLE_ID` row in `ArchivesSection.svelte` (and its `card.bundles` card) with
+  `apps/desktop/src/lib/file-explorer/pane/opening/archive-enter-policy.ts:ARCHIVE_ENTER_FORMATS` matches `bundle` by
+  folder extension on every OS, and "Open" launches through LaunchServices, so off macOS the row governs Enter on any
+  folder named `X.app`. Gate the `BUNDLE_ID` row in `ArchivesSection.svelte` (and its `card.bundles` card) with
   `needsCapability: 'appBundles'` on `behavior.archiveEnter.bundle` in `definitions/behavior.ts`, and skip the `bundle`
   format in `classify` off macOS. Keys: `settings.archives.card.bundles`, `settings.archives.bundle.label`,
   `.description`, `settings.behavior.archiveEnter.bundle.keywords`.

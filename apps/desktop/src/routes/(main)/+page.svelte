@@ -1,7 +1,7 @@
 <script lang="ts">
     import { onMount, onDestroy, tick } from 'svelte'
     import DualPaneExplorer from '#lib/file-explorer/pane/DualPaneExplorer.svelte'
-    import FunctionKeyBar from '#lib/file-explorer/pane/FunctionKeyBar.svelte'
+    import FunctionKeyBar from '#lib/file-explorer/pane/chrome/FunctionKeyBar.svelte'
     import OnboardingWizard from '#lib/onboarding/OnboardingWizard.svelte'
     import { refreshFdaStatus } from '#lib/onboarding/fda-status.svelte.js'
     import {
@@ -129,7 +129,7 @@
     } from '#lib/licensing/licensing-store.svelte.js'
     import { updateLicenseCommandName } from '#lib/commands/command-registry.js'
     import type { ExplorerAPI } from './explorer-api'
-    import type { SelectionAttachmentsRead } from '#lib/file-explorer/pane/selection-attachments-read.js'
+    import type { SelectionAttachmentsRead } from '#lib/file-explorer/selection/selection-attachments-read.js'
 
     /**
      * Onboarding wizard visibility. The wizard owns the first-launch path: FDA, AI consent,
@@ -288,7 +288,7 @@
      * standing list of those two). The palette is reported apart because it never stands in
      * the way of its own rows.
      *
-     * No same-tick guard is needed here, unlike `#lib/file-explorer/pane/dialog-state.svelte.ts`:
+     * No same-tick guard is needed here, unlike `#lib/file-explorer/pane/dialogs/dialog-state.svelte.ts`:
      * every dispatch starts in an event handler (keydown, a menu event, a click), so a
      * `show* = true` set in an earlier turn has long since mounted and registered.
      */

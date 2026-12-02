@@ -9,7 +9,7 @@
     import Trans from '#lib/intl/Trans.svelte'
     import { tString } from '#lib/intl/messages.svelte.js'
     import type { MessageKey } from '#lib/intl/keys.gen.js'
-    import type { UnlockContainer } from '#lib/file-explorer/pane/dialog-props.js'
+    import type { UnlockContainer } from '#lib/file-explorer/pane/dialogs/dialog-props.js'
 
     interface Props {
         /** What's locked: picks the wording, and whether the Keychain box shows. */

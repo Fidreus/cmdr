@@ -15,7 +15,7 @@ drags. macOS (wry plus a swizzle) and Windows (OLE, DETAILS § Windows); Linux t
 - Browser-image (file-promise) drops: `../pane/promise-drop*.ts`, backend `src-tauri/src/drop_in/`.
 - Backend: `native_drag.rs` (+ `native_drag/type_plan.rs`), `commands/file_system/drag/` (its macOS arm in
   `platform/macos.rs`), `drag_image_detection.rs`, `drag_image_swap.rs`. Self-drag consumption lives in
-  `pane/drag-drop-controller.svelte.ts`.
+  `drag/drag-drop-controller.svelte.ts`.
 
 ## Must-knows
 
@@ -46,8 +46,9 @@ drags. macOS (wry plus a swizzle) and Windows (OLE, DETAILS § Windows); Linux t
 - **`public.file-url` must be set with `setString:` (the URL's `absoluteString`), not `setPropertyList:`.** The
   property-list path produces a value AppKit can't parse ("An invalid URL was found on the pasteboard") and breaks
   downstream `NSFilenamesPboardType` derivation.
-- **Drop runs the shared destination guard (`pane/transfer-entry.ts::checkTransferDestinationGuard`) FIRST**, before any
-  stat / volume resolution, so F5/F6, paste, and drop reject read-only/search-results destinations identically.
+- **Drop runs the shared destination guard (`pane/file-operations/transfer-entry.ts::checkTransferDestinationGuard`)
+  FIRST**, before any stat / volume resolution, so F5/F6, paste, and drop reject read-only/search-results destinations
+  identically.
 - **`resolveSourceVolumeId` NEVER ships a knowingly-wrong id**: unknown is `root`, ❌ never `destVolumeId` (0 bytes).
 - **An empty-paths external drop is never a `transfer`**: a promise drop (Copy dialog once the files land) or
   `nothingUsable`. DETAILS § "Drops from other apps".

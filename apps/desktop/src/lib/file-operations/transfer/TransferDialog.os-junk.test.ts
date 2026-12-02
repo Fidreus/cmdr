@@ -10,7 +10,7 @@ import { describe, it, expect, vi, beforeEach, onTestFinished } from 'vitest'
 import { mount, tick } from 'svelte'
 import TransferDialog from './TransferDialog.svelte'
 import { withPlatform } from '#lib/platform/test-platform.js'
-import type { TransferConfirmPayload } from '#lib/file-explorer/pane/dialog-props.js'
+import type { TransferConfirmPayload } from '#lib/file-explorer/pane/dialogs/dialog-props.js'
 import * as commands from '#lib/tauri-commands/index.js'
 import type { openSettingsWindow } from '#lib/settings/settings-window.js'
 

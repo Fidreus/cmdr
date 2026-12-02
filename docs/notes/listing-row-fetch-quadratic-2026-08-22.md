@@ -25,11 +25,11 @@ before any percentage was trusted.
 ## The mechanism
 
 1. The index emits `index-dir-updated`, or the `/` sentinel that a full-scan completion and a replay overflow use to
-   mean "every pane re-enriches" (`file-explorer/pane/index-events.ts`).
+   mean "every pane re-enriches" (`file-explorer/pane/listing/index-events.ts`).
 2. `createIndexEventHandler` → `hasDescendantUpdate` → `throttledRefresh`, on a **2,000 ms per-pane cooldown** →
    `FilePane.refreshIndexSizes()`.
 3. → `debouncedSyncMcp.call()` (**300 ms** debounce) → `syncPaneStateToMcp()` → `buildMcpFileList()`
-   (`file-explorer/pane/pane-mcp-sync.svelte.ts`).
+   (`file-explorer/pane/mcp/pane-mcp-sync.svelte.ts`).
 4. `buildMcpFileList` loops **up to 100** `getFileAt(listingId, backendIndex, includeHidden)` calls over the visible
    range, one IPC round trip each.
 5. `get_file_at` is a **synchronous** `#[tauri::command]` (`commands/file_system/listing.rs`), so Tauri 2 runs it on the
@@ -120,8 +120,8 @@ probe runs on its own `cmdr-sync-status` threads.
    `get_file_beside`, `get_paths_at_indices`, `get_total_count`), not just this caller. Best value, and contained to
    `crates/cmdr-listing/`.
 2. **Ask for the range in one call.** `buildMcpFileList` fetches a CONTIGUOUS range one row at a time;
-   `get_file_range(listingId, start, count, includeHidden)` already exists and `pane/entries-snapshot.ts` already uses
-   it. One call replaces up to 100, collapsing 100 scans into one walk. Independent of (1), and cheap.
+   `get_file_range(listingId, start, count, includeHidden)` already exists and `selection/entries-snapshot.ts` already
+   uses it. One call replaces up to 100, collapsing 100 scans into one walk. Independent of (1), and cheap.
 3. **Take the listing read commands off the main thread.** `get_file_at`, `get_file_beside`, `get_total_count`, and
    `get_listing_stats` are all synchronous `#[tauri::command]`s, so Tauri runs them on the main thread and any slow one
    stops the app answering IPC at all. Making them `async` doesn't remove the waste, but it turns a wedge into slow
@@ -129,9 +129,9 @@ probe runs on its own `cmdr-sync-status` threads.
 4. **Drop the second `.count()` scan** in `get_file_at`'s `None` branch, or serve it from a cached visible count. It
    doubles the cost exactly in the FE/BE drift window where these calls are already missing.
 5. **Question whether the mirror should run with no MCP client attached.** `syncsToMcp` is a VOLUME CAPABILITY
-   (`pane/volume-capabilities.ts`), not a check that anything is subscribed, so this work happens for every user on
-   every local volume whether or not an agent is connected. Gating it on a live subscriber removes the cost rather than
-   shrinking it. Product call, hence last.
+   (`pane/volume/volume-capabilities.ts`), not a check that anything is subscribed, so this work happens for every user
+   on every local volume whether or not an agent is connected. Gating it on a live subscriber removes the cost rather
+   than shrinking it. Product call, hence last.
 
 (1) and (2) together remove essentially all of it; (3) is the safety net that stops any future O(n) read from wedging
 the window.
@@ -163,7 +163,7 @@ the window.
   `entries` is private with `entries_mut()` dropping the map on the way out. Design and the reason the map splits
   settled rows from scratch-named candidates: `crates/cmdr-listing/DETAILS.md` § "Row numbers".
 - **One `getFileRange` for the mirror's visible range** instead of up to 100 `getFileAt` calls
-  (`pane/pane-mcp-sync.svelte.ts`).
+  (`pane/mcp/pane-mcp-sync.svelte.ts`).
 - **Every listing read command is `async`**, so none of them runs on the main thread; `refresh_listing_index_sizes` goes
   onto the blocking pool because it runs indexed SQLite queries.
 - **The second `.count()` scan is gone** from the out-of-bounds path.

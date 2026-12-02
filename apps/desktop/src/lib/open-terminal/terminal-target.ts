@@ -6,8 +6,8 @@
  * the four surfaces (File menu, context menu, palette, shortcut).
  */
 
-import type { VolumeKind } from '#lib/file-explorer/pane/volume-capabilities.js'
-import { folderContainingArchive, pathCrossesArchiveBoundary } from '#lib/file-explorer/pane/archive-paths.js'
+import type { VolumeKind } from '#lib/file-explorer/pane/volume/volume-capabilities.js'
+import { folderContainingArchive, pathCrossesArchiveBoundary } from '#lib/file-explorer/pane/volume/archive-paths.js'
 import { resticRepoRoot } from '#lib/file-explorer/restic/path-detection.js'
 import { virtualGitBoundaryIndex } from '#lib/file-explorer/git/path-detection.js'
 

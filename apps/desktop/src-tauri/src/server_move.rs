@@ -35,7 +35,7 @@
 //!
 //! ❗ **The old session is dropped WITHOUT `VolumeUnmounted`**, which sends a pane
 //! home. A pane on the old place follows to the new one instead
-//! (`ServerPlaceMoved`, and the frontend's `pane/server-move-follow.ts`), lands on
+//! (`ServerPlaceMoved`, and the frontend's `pane/navigate/server-move-follow.ts`), lands on
 //! its `saved` row, and dials it there: the ordinary first-open flow, so a new
 //! host's key or a missing password asks in the usual place.
 //!

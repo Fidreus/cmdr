@@ -15,7 +15,7 @@ import type { GitCountKind, GitEntryMeta, ResticSnapshotMeta } from '#lib/ipc/bi
 import { formatUnitList } from '#lib/intl/list-format.js'
 import { wordServerDetails } from '../network/server-row-words'
 import { fileExtension, nameKindOf, nameWithoutExtension, type NameKind } from '#lib/utils/file-extension.js'
-import { isArchiveContinuationName } from '../pane/archive-paths'
+import { isArchiveContinuationName } from '../pane/volume/archive-paths'
 
 /** Layout constants for Full mode */
 export const FULL_LIST_ROW_HEIGHT = 20

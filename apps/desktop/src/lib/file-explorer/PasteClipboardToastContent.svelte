@@ -4,7 +4,7 @@
     import ToastActions from '#lib/ui/toast/ToastActions.svelte'
     import { openSettingsWindow } from '#lib/settings/settings-window.js'
     import { tString } from '#lib/intl/messages.svelte.js'
-    import { pastedAsFileMessage } from './pane/paste-clipboard-as-file-message'
+    import { pastedAsFileMessage } from './pane/file-operations/paste-clipboard-as-file-message'
     import type { PastedClipboardFile } from '#lib/tauri-commands/index.js'
 
     interface Props {

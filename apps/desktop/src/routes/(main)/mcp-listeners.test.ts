@@ -32,7 +32,7 @@ import type { ExplorerAPI } from './explorer-api'
 import { NAV_QUIET_WAIT } from './mcp-nav-landing'
 import { parseToolOpenGate } from './mcp-open-under-cursor'
 import { TOOL_NAVIGATION_WINDOW_MS, mayBeToolRaised } from '#lib/ui/tool-raised.js'
-import type { NavigateResult } from '#lib/file-explorer/pane/navigate.js'
+import type { NavigateResult } from '#lib/file-explorer/pane/navigate/navigate.js'
 
 const { resolveLocationMock } = vi.hoisted(() => ({ resolveLocationMock: vi.fn() }))
 vi.mock('#lib/file-explorer/navigation/resolve-location.js', () => ({ resolveLocation: resolveLocationMock }))

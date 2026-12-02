@@ -42,7 +42,7 @@
     import { cloudConsentState } from '#lib/ai/cloud-consent.svelte.js'
     import { getSetting, onSpecificSettingChange, type AiProvider } from '#lib/settings/index.js'
     import { dismissSessions, openSessions, sessionsState } from './ask-cmdr-sessions.svelte'
-    import type { SelectionAttachmentsRead } from '#lib/file-explorer/pane/selection-attachments-read.js'
+    import type { SelectionAttachmentsRead } from '#lib/file-explorer/selection/selection-attachments-read.js'
     import type { RevealPath } from './ask-cmdr-tool-line'
 
     interface Props {

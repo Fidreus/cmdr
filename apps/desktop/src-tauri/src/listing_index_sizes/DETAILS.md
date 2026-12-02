@@ -15,7 +15,7 @@
 5. The refresh (on the blocking pool) reads the touched rows' `dir_stats` plus the listing's own, keeps the rows whose
    `RowSizes` moved, writes them into the listing cache, and emits `listing-index-sizes-changed` with their readings and,
    when it moved, the listing's own reading (the `..` row). Nothing moved: nothing is sent.
-6. The frontend (`src/lib/file-explorer/pane/index-events.ts` → `FilePane.applyIndexSizes`) writes the readings onto
+6. The frontend (`src/lib/file-explorer/pane/listing/index-events.ts` → `FilePane.applyIndexSizes`) writes the readings onto
    its cached rows and the cursor entry in place, re-reads only the status-bar totals, and pushes the MCP pane state.
 
 A whole-volume batch (`Touched::Whole`) skips the per-row comparison: it runs the full `Listings::refresh_index_sizes`

@@ -117,7 +117,7 @@ pub enum DeviceUnavailableReason {
 /// category and ❌ never off this: an OS-mounted SMB share that hasn't been
 /// upgraded is served by `LocalPosixVolume`, so this would answer `Local` for a
 /// share that is plainly SMB to the user
-/// (`file-explorer/pane/volume-capabilities.ts` carries the rule).
+/// (`file-explorer/pane/volume/volume-capabilities.ts` carries the rule).
 ///
 /// The default is [`Local`](Self::Local) so a test double compiles without
 /// naming one, which is also the safe way to be wrong: `Local` grants no remote

@@ -71,7 +71,7 @@ import type {
   WriteOperationPhase,
   WriteOperationError,
 } from '#lib/file-explorer/types.js'
-import type { CompletionView, TransferCompletePayload } from '#lib/file-explorer/pane/dialog-props.js'
+import type { CompletionView, TransferCompletePayload } from '#lib/file-explorer/pane/dialogs/dialog-props.js'
 import type { ProgressAtStop, WriteCompleteEvent } from '#lib/tauri-commands/index.js'
 import type { OperationRow, ProgressStep, RollbackSupport, SizeEstimate } from '#lib/ipc/bindings.js'
 import { pluralize } from '#lib/utils/pluralize.js'
@@ -93,7 +93,7 @@ export interface TransferProgressStateConfig extends TransferStartConfig {
    *
    *  The view is otherwise identical. What differs sits with the PARENT, which
    *  has no birth context for an adopted operation and must not run a pane tail
-   *  against it (`../../file-explorer/pane/dialog-state.svelte.ts`). */
+   *  against it (`../../file-explorer/pane/dialogs/dialog-state.svelte.ts`). */
   adoptOperationId?: string
   /** Whether a COMPLETED operation keeps the view open on its done state
    *  ("Keep the progress window open when a file operation finishes"), asked at

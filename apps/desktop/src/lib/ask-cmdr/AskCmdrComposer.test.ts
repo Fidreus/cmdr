@@ -41,7 +41,7 @@ vi.mock('#lib/ui/toast/index.js', () => ({ addToast }))
 
 import AskCmdrComposer from './AskCmdrComposer.svelte'
 import { slotStatusState } from './ask-cmdr-slot-status.svelte'
-import type { SelectionAttachmentsRead } from '#lib/file-explorer/pane/selection-attachments-read.js'
+import type { SelectionAttachmentsRead } from '#lib/file-explorer/selection/selection-attachments-read.js'
 import type { ProviderReadiness, SlotStatus } from '#lib/tauri-commands/index.js'
 
 function statusWith(readiness: ProviderReadiness): SlotStatus {

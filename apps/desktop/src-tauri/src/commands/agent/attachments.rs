@@ -3,7 +3,7 @@
 //! Kinds come from live [`PaneStateStore`] entries — the same source the envelope reads —
 //! so nothing here stats the filesystem, and an attachment is always path + kind, never
 //! contents. "Ask about selection" resolves on the frontend instead, against the backend
-//! listing (`file-explorer/pane/selection-attachments-read.ts`): the store holds only each
+//! listing (`file-explorer/selection/selection-attachments-read.ts`): the store holds only each
 //! pane's loaded window of rows, so a selection scrolled past it came back short.
 
 use std::collections::HashMap;

@@ -14,7 +14,7 @@ export const browsersCommands: CommandSource[] = [
   {
     // Escape cancels a running mount; Backspace and `⌘↑` (the file list's parent key)
     // step back from a refused one to the share list. Only while the mount's state is up
-    // (`pane/share-mount.svelte.ts`); the share list itself goes back with `..`, so this
+    // (`pane/connect/share-mount.svelte.ts`); the share list itself goes back with `..`, so this
     // is off the palette. Display-only — `fixedKey` handling is in the controller.
     id: 'share.back',
     nameKey: 'commands.shareMountBack.label',

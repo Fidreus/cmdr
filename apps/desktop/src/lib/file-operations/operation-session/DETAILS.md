@@ -386,9 +386,10 @@ Three rules follow, and all three are guardrails rather than observations:
 
 ### Where an archive password belongs, and why it is NOT a session concern
 
-An encrypted-archive source raises `archive_needs_password`, which `../../file-explorer/pane/dialog-state.svelte.ts`
-intercepts upstream of the error dialog. It looks like a second "operation parked waiting for the user", the same shape
-as a conflict. It is not, and the distinction decides where the work goes.
+An encrypted-archive source raises `archive_needs_password`, which
+`../../file-explorer/pane/dialogs/dialog-state.svelte.ts` intercepts upstream of the error dialog. It looks like a
+second "operation parked waiting for the user", the same shape as a conflict. It is not, and the distinction decides
+where the work goes.
 
 **It is a BIRTH concern with a view-scoped prompt.** The password error arrives as `write-error`: the backend has
 already settled that operation, so its session has said everything it will ever say about it and there is no command

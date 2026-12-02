@@ -136,7 +136,7 @@
 </script>
 
 <!-- Mouse shortcuts with key twins: a click focuses the pane (Tab), a double-click opens a tab (⌘T).
-     Pane chrome: ←/→ walk the tabs, ↓ goes to the location bar (`pane/pane-chrome.ts`). -->
+     Pane chrome: ←/→ walk the tabs, ↓ goes to the location bar (`pane/chrome/pane-chrome.ts`). -->
 <!-- svelte-ignore a11y_no_static_element_interactions, a11y_click_events_have_key_events -->
 <div
     class="tab-bar"

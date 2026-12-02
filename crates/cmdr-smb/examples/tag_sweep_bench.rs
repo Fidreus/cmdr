@@ -7,7 +7,7 @@
 //! ```
 //!
 //! `seed` makes the folder and N files, 5% of them tagged. `sweep` runs the same 500-path
-//! chunks `pane/tag-sweep.ts` sends. `clean` removes the folder. It touches nothing else.
+//! chunks `pane/file-operations/tag-sweep.ts` sends. `clean` removes the folder. It touches nothing else.
 
 use cmdr_fs::app_path::AppPath;
 use cmdr_fs::volume::host::VolumeHost;
@@ -21,7 +21,7 @@ const TAGS: &str = "com.apple.metadata:_kMDItemUserTags";
 /// macOS's own plist for `["Red\n6"]`.
 const RED: &[u8] =
     b"bplist00\xa1\x01URed\n6\x08\x0a\0\0\0\0\0\0\x01\x01\0\0\0\0\0\0\0\x02\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\x10";
-/// `TAG_SWEEP_CHUNK` in `pane/tag-sweep.ts`.
+/// `TAG_SWEEP_CHUNK` in `pane/file-operations/tag-sweep.ts`.
 const SWEEP_CHUNK: usize = 500;
 const RUNS: usize = 3;
 const MOUNT_ROOT: &str = "/Volumes/tag-sweep-bench";

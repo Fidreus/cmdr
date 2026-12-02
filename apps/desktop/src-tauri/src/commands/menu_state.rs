@@ -134,7 +134,7 @@ pub fn update_view_mode_menu<R: Runtime>(
 
 /// Checks View > Sort by's column and order for the sort the focused pane ASKED for, or nothing for
 /// `None` (a search pane in its ranked order). ❗ The requested sort, never a fallback's effective
-/// column. The only writer is `pane/sort-menu-sync.svelte.ts`, which pushes on every change of
+/// column. The only writer is `pane/sorting/sort-menu-sync.svelte.ts`, which pushes on every change of
 /// focus, tab, or sort, deduped. Not generic over the runtime, so specta types it.
 #[tauri::command]
 #[specta::specta]
@@ -163,7 +163,7 @@ pub fn update_pin_tab_menu<R: Runtime>(app: AppHandle<R>, is_pinned: bool) -> Re
 /// Rewrites the Select menu's "Select all of the same kind" item to say what it would select right
 /// now: "Select all folders", "Select all with extension *.pdf", or the neutral fallback.
 ///
-/// `target` is the focused pane's cursor row, as `pane/same-kind-target.svelte.ts` publishes it —
+/// `target` is the focused pane's cursor row, as `selection/same-kind-target.svelte.ts` publishes it —
 /// the same value the command palette labels its row from, so the two can't disagree. `None` is a
 /// row with no kind (`..`, an empty listing), and restores the neutral label.
 ///

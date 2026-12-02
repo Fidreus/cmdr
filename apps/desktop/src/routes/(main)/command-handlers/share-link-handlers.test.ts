@@ -9,7 +9,7 @@ vi.mock('#lib/tauri-commands/index.js', () => ({ copyShareLink: vi.fn() }))
 vi.mock('#lib/file-explorer/pane/focused-pane-reads.js', () => ({
   getFocusedPaneVolumeId: vi.fn(() => 's3-photos'),
 }))
-vi.mock('#lib/file-explorer/pane/volume-capabilities.js', () => ({
+vi.mock('#lib/file-explorer/pane/volume/volume-capabilities.js', () => ({
   rowCanShareLink: vi.fn((_volumeId: string, row: { isDirectory: boolean }) => !row.isDirectory),
 }))
 

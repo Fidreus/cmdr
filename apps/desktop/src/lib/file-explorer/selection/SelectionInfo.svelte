@@ -78,7 +78,7 @@
          * Whether this pane talks about disk space at all. A search-results pane
          * sets it `false`: its rows aren't a place on a disk, so a free-space
          * figure there answers a question nobody asked. Which pane gets it:
-         * `../pane/pane-footer.ts`.
+         * `../pane/chrome/pane-footer.ts`.
          */
         showVolumeSpace?: boolean
         /**

@@ -417,7 +417,7 @@ export function getShowShareParentRow(): boolean {
   return showShareParentRow
 }
 
-/** Whether `..` in a server's top folder (SFTP, WebDAV, NFS, S3) leads to where it was found (`pane/top-folder-parent-pane.svelte.ts`). */
+/** Whether `..` in a server's top folder (SFTP, WebDAV, NFS, S3) leads to where it was found (`pane/navigate/top-folder-parent-pane.svelte.ts`). */
 export function getShowServerParentRow(): boolean {
   return showServerParentRow
 }
@@ -430,7 +430,7 @@ export function getSwitcherFavoritesExpanded(): boolean {
 /**
  * Get the type-to-jump buffer reset delay in milliseconds.
  *
- * The factory in `file-explorer/pane/type-to-jump-state.svelte.ts` reads this
+ * The factory in `file-explorer/pane/type-to-jump/type-to-jump-state.svelte.ts` reads this
  * via its `getResetMs` callback on every keystroke, so changes in the Advanced
  * settings section take effect on the next keystroke without app restart.
  */

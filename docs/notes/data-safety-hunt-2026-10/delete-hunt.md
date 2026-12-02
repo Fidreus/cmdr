@@ -52,7 +52,8 @@ Slug: `delete`. Four findings survive: one critical, two high, one medium.
   1. The pane's `volumeId` for anything off the boot volume is that volume's own id: every attached drive and cloud
      drive is a `LocalPosixVolume` registered under its discovery id
      (`apps/desktop/src-tauri/src/file_system/mod.rs:162`, `:175`), and `openDeleteDialog` passes the pane's id as
-     `sourceVolumeId` (`apps/desktop/src/lib/file-explorer/pane/file-operation-commands.ts:730`, `:756`).
+     `sourceVolumeId` (`apps/desktop/src/lib/file-explorer/pane/file-operations/file-operation-commands.ts:730`,
+     `:756`).
   2. `delete_files_start` sends every id other than `"root"` to the volume walker
      (`crates/cmdr-operations/src/local_start.rs:398`).
   3. `scan_volume_recursive` lists each directory (`list_directory_with_cancel`, or the oracle's cached listing,
@@ -101,13 +102,14 @@ Slug: `delete`. Four findings survive: one critical, two high, one medium.
 - **Severity:** high
 - **Confidence:** plausible (the backend-applies-before-the-frontend window is documented, not traced through the diff
   pipeline)
-- **Where:** `apps/desktop/src/lib/file-explorer/pane/file-operation-commands.ts:694`, `openDeleteDialog`;
-  `apps/desktop/src-tauri/src/commands/clipboard.rs:32`, `selected_paths` (used by `copy_files_to_clipboard` /
-  `cut_files_to_clipboard`); `crates/cmdr-listing/src/engine/rows.rs:74`, `:86` (unguarded lookups)
+- **Where:** `apps/desktop/src/lib/file-explorer/pane/file-operations/file-operation-commands.ts:694`,
+  `openDeleteDialog`; `apps/desktop/src-tauri/src/commands/clipboard.rs:32`, `selected_paths` (used by
+  `copy_files_to_clipboard` / `cut_files_to_clipboard`); `crates/cmdr-listing/src/engine/rows.rs:74`, `:86` (unguarded
+  lookups)
 - **Excerpt:**
 
 ```ts
-// apps/desktop/src/lib/file-explorer/pane/file-operation-commands.ts:691
+// apps/desktop/src/lib/file-explorer/pane/file-operations/file-operation-commands.ts:691
     // Fetch full FileEntry data in a single batch IPC call
     let entries
     try {
@@ -116,7 +118,7 @@ Slug: `delete`. Four findings survive: one critical, two high, one medium.
 ```
 
 ```ts
-// apps/desktop/src/lib/file-explorer/pane/transfer-operations.ts:89 (the guard F5/F6 has)
+// apps/desktop/src/lib/file-explorer/pane/file-operations/transfer-operations.ts:89 (the guard F5/F6 has)
 let snapshot: { paths: string[]; fileCount: number; folderCount: number }
 try {
   snapshot = await getSelectionSnapshot(listingId, context.showHiddenFiles, backendIndices, expectedSequence)

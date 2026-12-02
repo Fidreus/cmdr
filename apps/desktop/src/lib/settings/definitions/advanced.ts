@@ -206,7 +206,7 @@ export const advancedSettings: SettingDefinitionSource[] = [
   },
   {
     // The once-ever toast when a key ran its command instead of typing into the quick
-    // filter (`file-explorer/pane/quick-filter-typing-hint.ts`). On once it's been shown;
+    // filter (`file-explorer/pane/type-to-jump/quick-filter-typing-hint.ts`). On once it's been shown;
     // turning it off brings the toast back once.
     id: 'fileExplorer.quickFilterTypingHintSeen',
     kind: 'state',
@@ -258,7 +258,7 @@ export const advancedSettings: SettingDefinitionSource[] = [
   // ------------------------------------------------------------------------
   {
     // The "What just happened?" toast the first quick filter raises
-    // (`file-explorer/pane/quick-filter-intro.ts`). ❌ Not a nudge: it explains
+    // (`file-explorer/pane/type-to-jump/quick-filter-intro.ts`). ❌ Not a nudge: it explains
     // what the user just did, so it takes no part in the nudge cooldown.
     id: 'fileExplorer.quickFilterIntroSeen',
     kind: 'state',
@@ -274,7 +274,7 @@ export const advancedSettings: SettingDefinitionSource[] = [
   },
   {
     // The toast after a background double-click first navigates up
-    // (`file-explorer/pane/pane-pointer.ts`).
+    // (`file-explorer/pane/input/pane-pointer.ts`).
     id: 'behavior.doubleClickOnPaneNotificationSeen',
     kind: 'state',
     section: ['Advanced'],
@@ -541,7 +541,7 @@ export const advancedSettings: SettingDefinitionSource[] = [
   },
   {
     // How long after a pattern edit Space, `-`, `*`, and other bound keys still type into
-    // the quick filter (`file-explorer/pane/quick-filter-typing.ts`). Longer than the jump
+    // the quick filter (`file-explorer/pane/type-to-jump/quick-filter-typing.ts`). Longer than the jump
     // delay: a wildcard typed after a short pause should still reach the pattern.
     id: 'fileExplorer.quickFilter.typingWindow',
     section: ['Advanced'],

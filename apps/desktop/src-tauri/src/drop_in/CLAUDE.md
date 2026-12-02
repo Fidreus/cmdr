@@ -3,7 +3,7 @@
 Drops from other apps that carry no file URLs: a browser image, a Mail attachment, a Photos item. wry's drop event reads
 file URLs only, so for these its `paths` come back empty. This module says what a drag carries on enter, receives the
 promised files into a per-drop folder on drop, and removes that folder when the copy out of it ends. The frontend half
-is `apps/desktop/src/lib/file-explorer/pane/promise-drop.ts` (pairing, labels) and `promise-drop-controller.ts` beside it.
+is `apps/desktop/src/lib/file-explorer/drag/promise-drop.ts` (pairing, labels) and `promise-drop-controller.ts` beside it.
 
 ## Module map
 

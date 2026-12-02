@@ -40,8 +40,8 @@ and the `recent-items/` family) lives in `../query-ui/CLAUDE.md`, over the app-w
   pane views even though it's conceptually a Search consumer, because it renders as a pane for `search-results://`
   snapshot panes.
 - **`capabilities.ts` owns only the `searchResultsNotAFolderToast()` string.** The capabilities themselves come from the
-  per-kind table in `lib/file-explorer/pane/volume-capabilities.ts`; there is deliberately no Search-specific capability
-  shim, so don't add one.
+  per-kind table in `lib/file-explorer/pane/volume/volume-capabilities.ts`; there is deliberately no Search-specific
+  capability shim, so don't add one.
 - **`snapshot-sort.svelte.ts` owns the ROUND TRIP, `snapshot-store.svelte.ts` owns the MUTATION.** The store stays free
   of the IPC layer and its `applySnapshotSort` stays synchronous; the sorter holds the request bookkeeping and the
   tri-state cycle. § "The snapshot pane's row order".
@@ -143,10 +143,10 @@ pure `resolveSearchTargetVolume` (`search-target-volume.ts`). It feeds three con
   `ImageSearchResults` prepends to index-relative OCR hits via `resolveMediaHitPath`, plus `isNetwork` for the network
   coverage voice.
 
-`isNetwork` comes from the typed `volumeKindOf(...) === 'smb'` (`file-explorer/pane/volume-capabilities.ts`), NOT from
-`category === 'network'`. Verified live on 2026-08-04: an SMB share Cmdr couldn't upgrade to a direct connection stays
-an OS mount and the volume list reports it as `attached_volume` with `fsType: 'smbfs'`, so the category test alone told
-a NAS user their boot disk wasn't indexed. `volumeKindOf` is the single frontend classifier and sees both shapes.
+`isNetwork` comes from the typed `volumeKindOf(...) === 'smb'` (`file-explorer/pane/volume/volume-capabilities.ts`), NOT
+from `category === 'network'`. Verified live on 2026-08-04: an SMB share Cmdr couldn't upgrade to a direct connection
+stays an OS mount and the volume list reports it as `attached_volume` with `fsType: 'smbfs'`, so the category test alone
+told a NAS user their boot disk wasn't indexed. `volumeKindOf` is the single frontend classifier and sees both shapes.
 
 A focused pane whose volume isn't a real filesystem volume in the list (a `search-results://` snapshot) falls back to
 the local root, as does the prop when unset — the same fallback `resolveDefaultScope` makes for the scope.
@@ -425,8 +425,8 @@ Search-only contracts (cross-consumer ones live in `../query-ui/CLAUDE.md`):
   excluded directory names (one per line, mono font), no "+30 more" truncation.
 - `+page.svelte::handleOpenSearchInPane` calls `explorerRef.refocus()` after opening the snapshot so the user can
   immediately navigate/select in the pane without an extra click.
-- `pane/has-parent.ts` owns the `hasParent` derivation; `pane/has-parent.test.ts` pins that `selectAll` in a snapshot
-  pane covers index 0, not 1.
+- `pane/listing/has-parent.ts` owns the `hasParent` derivation; `pane/listing/has-parent.test.ts` pins that `selectAll`
+  in a snapshot pane covers index 0, not 1.
 
 ## Scope: a two-rung ladder (Search-only)
 
@@ -722,7 +722,7 @@ is untouched. Snapshot refs therefore persist across pane recreation.
 
 ## Capability flags
 
-The `search-results` row of the per-kind capability defaults (`lib/file-explorer/pane/volume-capabilities.ts`) is
+The `search-results` row of the per-kind capability defaults (`lib/file-explorer/pane/volume/volume-capabilities.ts`) is
 `{ canWrite: false, canBeSource: true, hasBackendListing: false, … }` — a virtual kind, so it's one of the rows Rust has
 no `Volume` to publish for and the frontend defaults stand. `SearchResultsView.svelte` reads it directly via
 `capabilitiesForKind('search-results')` (the row context menu's `restrict` flag reads `!caps.canWrite`). Every
@@ -732,8 +732,8 @@ capability-GUARD consumer reads the record for a PANE via `capabilitiesForPane`:
 off `!hasBackendListing`), MCP sync (`!syncsToMcp`), and `has-parent` (`hasParentRow`). See
 `lib/file-explorer/pane/DETAILS.md` § "Volume capabilities" for the per-site breakdown. Consumers:
 
-- **F-key bar** (`lib/file-explorer/pane/FunctionKeyBar.svelte` mounted in `routes/(main)/+page.svelte`): derives its
-  `canMkdir` / `canMkfile` / `canRename` (all = `caps.canWrite`) and `canSourceOps` (= `caps.canBeSource`) off
+- **F-key bar** (`lib/file-explorer/pane/chrome/FunctionKeyBar.svelte` mounted in `routes/(main)/+page.svelte`): derives
+  its `canMkdir` / `canMkfile` / `canRename` (all = `caps.canWrite`) and `canSourceOps` (= `caps.canBeSource`) off
   `capabilitiesForPane(focusedVolumeId, focusedPath)`. On a `search-results` pane, F2 (Rename), F7 (New folder), and
   Shift+F4 (New file) render visibly disabled; F5 / F6 / F8 (Copy / Move / Delete) stay enabled because the snapshot row
   is source-OK. The path half of that call is what extends the same treatment to the two routed kinds, whose volume id
@@ -824,14 +824,14 @@ cursor row alone for a while, so Cmd+A then delete took one file (ERR-Q373S). Wi
   paths: a result set is gathered from anywhere, and both the dialog's "from" line and the trash toast's volume lookup
   (`go-to-trash::goToTrashedItems`) need a real directory.
 - **Which volume the op runs against** is the one the search covered, carried on the snapshot
-  (`SearchSnapshot.volumeId`); `file-explorer/pane/snapshot-source-volume.ts` reads that volume's trash affordance for
-  the delete opener. ❌ Never assume `root`, and ❌ never re-derive it from the rows' paths: a search covers exactly one
-  volume, and any volume with a persisted `index-{volume_id}.db` is searchable, an SMB share, an MTP storage, and a
-  phone over ADB included (`src-tauri/src/search/volumes.rs`), while a prefix match against the volume list answers
-  `root` the moment a phone is unplugged under the pane. `sourceVolumeId` picks the delete and copy/move dispatch paths
-  (`file-operations/transfer/transfer-dispatch.ts`), and `supportsTrash` decides whether the dialog offers the trash at
-  all. `supportsTrash` is optimistic when the volume isn't in the list, since a `false` would force the dialog into a
-  PERMANENT delete.
+  (`SearchSnapshot.volumeId`); `file-explorer/pane/search-results/snapshot-source-volume.ts` reads that volume's trash
+  affordance for the delete opener. ❌ Never assume `root`, and ❌ never re-derive it from the rows' paths: a search
+  covers exactly one volume, and any volume with a persisted `index-{volume_id}.db` is searchable, an SMB share, an MTP
+  storage, and a phone over ADB included (`src-tauri/src/search/volumes.rs`), while a prefix match against the volume
+  list answers `root` the moment a phone is unplugged under the pane. `sourceVolumeId` picks the delete and copy/move
+  dispatch paths (`file-operations/transfer/transfer-dispatch.ts`), and `supportsTrash` decides whether the dialog
+  offers the trash at all. `supportsTrash` is optimistic when the volume isn't in the list, since a `false` would force
+  the dialog into a PERMANENT delete.
 - **No operation snapshot is taken**, because `entries-snapshot::fetchSelectedNames` returns early on a pane with no
   listing id. The name snapshot exists to feed listing-diff-driven selection adjustment, which doesn't run here; the
   path-based remap below does that job instead. Without the guard, `getFileAt('')` rejects as a gone listing
@@ -875,7 +875,7 @@ their own. ❌ No view-side reorder and no per-pane permutation: either would ha
 belong to the folder the user came from, and a header click here never reaches `setPaneSort` or `resortListing`, so
 navigating away and back finds that folder in the order it was left. Both entry points check for a snapshot before
 anything else: the header click in `SearchResultsView`, and the keyboard sort commands in
-`file-explorer/pane/sort-operations.ts`.
+`file-explorer/pane/sorting/sort-operations.ts`.
 
 **The cycle is tri-state**, shared by the header click and the keyboard commands through
 `snapshot-sort.svelte.ts::nextSnapshotSort`: a fresh column takes its default order, the same column flips, a third
@@ -894,9 +894,9 @@ resolves as a volume recording Modified only (`EffectiveSort::resolve` with `Sup
 sort orders by Modified, and the answer's `effectiveSortBy` says so (`crates/cmdr-listing/DETAILS.md` § "Requested and
 effective sort"). The store keeps it on the snapshot's `AppliedSnapshotSort` beside the requested column, so a ranked
 snapshot (`sort === null`) has no effective column by construction, and `sortSnapshot` answers the applied sort so a
-user-started sort can say why it landed in Modified (`../file-explorer/pane/sort-fallback.ts`). And it carries no
-RECURSIVE size, so under Size the directories are all "unknown" and sort by name among themselves, matching the `<dir>`
-their Size cell renders.
+user-started sort can say why it landed in Modified (`../file-explorer/pane/sorting/sort-fallback.ts`). And it carries
+no RECURSIVE size, so under Size the directories are all "unknown" and sort by name among themselves, matching the
+`<dir>` their Size cell renders.
 
 **Ties keep the ranked order.** Both `Vec::sort_by` and the frontend's array are stable, and the input is the ranked
 array, so rows equal under the chosen column stay in the engine's ranking. That makes a re-sort reproducible instead of
