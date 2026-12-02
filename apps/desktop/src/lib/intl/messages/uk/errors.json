@@ -1447,7 +1447,7 @@
   },
   "errors.write.writeNotConfirmed.title": "Пристрій не підтвердив збереження файлу",
   "@errors.write.writeNotConfirmed.title": {
-    "sourceHash": "6aabe54"
+    "sourceHash": "1f35f22"
   },
   "errors.write.writeNotConfirmed.message": "Пристрій отримав увесь цей файл, але навіть після довгого очікування не підтвердив, що зберіг його.",
   "@errors.write.writeNotConfirmed.message": {

@@ -312,8 +312,6 @@ Process feedback (a translator's homemade scripts and workarounds) goes under it
   pt: kept `bloqueado`, same reason)
 - `fileOperations.transferDialog.compressOptions.heldOpen` says "untick", which the pile has no entry for; the catalog's
   own `desmarcar` (selection) carried it. A `tick` / `untick` checkbox concept would keep the verb aligned. (pt)
-- `errors.write.writeNotConfirmed.title` "didn’t confirm the file" has no natural literal form (you confirm an act, not
-  a file); every locale wrote "didn’t confirm it saved the file". "The device didn’t confirm it saved the file"? (all)
 
 ## Process feedback
 

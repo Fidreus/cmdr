@@ -1447,7 +1447,7 @@
   },
   "errors.write.writeNotConfirmed.title": "Zařízení nepotvrdilo uložení souboru",
   "@errors.write.writeNotConfirmed.title": {
-    "sourceHash": "6aabe54"
+    "sourceHash": "1f35f22"
   },
   "errors.write.writeNotConfirmed.message": "Zařízení přijalo celý tento soubor, ale ani po dlouhém čekání nepotvrdilo, že ho uložilo.",
   "@errors.write.writeNotConfirmed.message": {

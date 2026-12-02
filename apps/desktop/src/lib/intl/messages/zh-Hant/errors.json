@@ -1447,7 +1447,7 @@
   },
   "errors.write.writeNotConfirmed.title": "裝置沒有確認檔案已儲存",
   "@errors.write.writeNotConfirmed.title": {
-    "sourceHash": "6aabe54"
+    "sourceHash": "1f35f22"
   },
   "errors.write.writeNotConfirmed.message": "裝置已經收到這個檔案的全部內容，但等了很久還是沒有確認已經儲存。",
   "@errors.write.writeNotConfirmed.message": {

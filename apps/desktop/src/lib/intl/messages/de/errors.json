@@ -1447,7 +1447,7 @@
   },
   "errors.write.writeNotConfirmed.title": "Das Gerät hat das Speichern der Datei nicht bestätigt",
   "@errors.write.writeNotConfirmed.title": {
-    "sourceHash": "6aabe54"
+    "sourceHash": "1f35f22"
   },
   "errors.write.writeNotConfirmed.message": "Das Gerät hat diese Datei vollständig erhalten, aber auch nach langem Warten nicht bestätigt, dass es sie gespeichert hat.",
   "@errors.write.writeNotConfirmed.message": {

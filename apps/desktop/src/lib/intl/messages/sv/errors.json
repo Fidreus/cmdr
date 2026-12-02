@@ -1447,7 +1447,7 @@
   },
   "errors.write.writeNotConfirmed.title": "Enheten bekräftade inte att filen sparades",
   "@errors.write.writeNotConfirmed.title": {
-    "sourceHash": "6aabe54"
+    "sourceHash": "1f35f22"
   },
   "errors.write.writeNotConfirmed.message": "Enheten tog emot hela den här filen men bekräftade inte att den hade sparats, inte ens efter en lång väntan.",
   "@errors.write.writeNotConfirmed.message": {

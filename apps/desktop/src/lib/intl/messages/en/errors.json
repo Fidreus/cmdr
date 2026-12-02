@@ -2116,7 +2116,7 @@
     "description": "Recovery suggestion when a network connection dropped mid-operation. Plain text.",
     "screenshot": "transfer-error-connection_interrupted.png"
   },
-  "errors.write.writeNotConfirmed.title": "The device didn’t confirm the file",
+  "errors.write.writeNotConfirmed.title": "The device didn’t confirm it saved the file",
   "errors.write.writeNotConfirmed.message": "The device received all of this file but didn’t confirm it saved it, even after a long wait.",
   "errors.write.writeNotConfirmed.suggestion": "Check whether the file is on the device. If it isn’t, restart the device and try again.",
   "@errors.write.writeNotConfirmed.title": {

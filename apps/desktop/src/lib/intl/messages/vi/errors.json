@@ -1447,7 +1447,7 @@
   },
   "errors.write.writeNotConfirmed.title": "Thiết bị chưa xác nhận đã lưu tệp",
   "@errors.write.writeNotConfirmed.title": {
-    "sourceHash": "6aabe54"
+    "sourceHash": "1f35f22"
   },
   "errors.write.writeNotConfirmed.message": "Thiết bị đã nhận toàn bộ tệp này nhưng vẫn chưa xác nhận đã lưu tệp, kể cả sau khi chờ rất lâu.",
   "@errors.write.writeNotConfirmed.message": {

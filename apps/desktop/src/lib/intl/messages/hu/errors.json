@@ -1447,7 +1447,7 @@
   },
   "errors.write.writeNotConfirmed.title": "Az eszköz nem erősítette meg a fájl mentését",
   "@errors.write.writeNotConfirmed.title": {
-    "sourceHash": "6aabe54"
+    "sourceHash": "1f35f22"
   },
   "errors.write.writeNotConfirmed.message": "Az eszköz a teljes fájlt megkapta, de hosszú várakozás után sem erősítette meg, hogy el is mentette.",
   "@errors.write.writeNotConfirmed.message": {

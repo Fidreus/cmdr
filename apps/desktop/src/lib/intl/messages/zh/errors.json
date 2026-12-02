@@ -1446,7 +1446,7 @@
   },
   "errors.write.writeNotConfirmed.title": "设备没有确认文件已保存",
   "@errors.write.writeNotConfirmed.title": {
-    "sourceHash": "6aabe54"
+    "sourceHash": "1f35f22"
   },
   "errors.write.writeNotConfirmed.message": "设备已经收到了这个文件的全部内容，但等待了很久也没有确认已经保存。",
   "@errors.write.writeNotConfirmed.message": {

@@ -1447,7 +1447,7 @@
   },
   "errors.write.writeNotConfirmed.title": "Устройство не подтвердило сохранение файла",
   "@errors.write.writeNotConfirmed.title": {
-    "sourceHash": "6aabe54"
+    "sourceHash": "1f35f22"
   },
   "errors.write.writeNotConfirmed.message": "Устройство получило весь этот файл, но даже после долгого ожидания не подтвердило, что сохранило его.",
   "@errors.write.writeNotConfirmed.message": {

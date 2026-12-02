@@ -1447,7 +1447,7 @@
   },
   "errors.write.writeNotConfirmed.title": "O dispositivo não confirmou que salvou o arquivo",
   "@errors.write.writeNotConfirmed.title": {
-    "sourceHash": "6aabe54"
+    "sourceHash": "1f35f22"
   },
   "errors.write.writeNotConfirmed.message": "O dispositivo recebeu este arquivo inteiro, mas não confirmou que o salvou, mesmo depois de uma longa espera.",
   "@errors.write.writeNotConfirmed.message": {
