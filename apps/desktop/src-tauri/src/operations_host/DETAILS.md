@@ -301,7 +301,9 @@ room").
 Every SMB cell whose other half is this app rather than the protocol lives here: `smb_transfer_semantics_test.rs`,
 `smb_transfer_safety_test.rs`, `smb_full_concurrency_test.rs`, `smb_stress_test.rs`, `smb_soak_test.rs`,
 `smb_archive_integration_test.rs` (remote-backed zips: browse, extract-out, and the pull-apply-upload-swap edit), and
-`smb_stream_write_integration_test.rs` (a `LocalPosixVolume` source streaming onto the share). They connect through
+`smb_stream_write_integration_test.rs` (a `LocalPosixVolume` source streaming onto the share), and
+`smb_cross_share_test.rs` (a move between two shares of one server staying on the server; a `#[path]` child of the
+semantics suite, sharing its platform gate). They connect through
 `cmdr_smb::volume::testing`, wrapped by `smb_test_support.rs` so the volume they get carries the app's real
 `VolumeHost` and the listing cache, index, and activity tracker see what the share reports. Two cells that assert on
 other modules reach `smb_test_support` from there: `listing_host/tests/smb_pane_close_watch_integration_test.rs` and

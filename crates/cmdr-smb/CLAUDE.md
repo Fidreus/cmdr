@@ -27,6 +27,7 @@ keychain, mounts, and human-facing words stay in the app's `network/`.
   cloned `Connection` (❌ never under the session mutex: the QNAP deadlock); dates on the writer's own handle before
   `finish()`, ❌ never by path; a carry-on point is a FLUSH checkpoint, ❌ never `bytes_written`; a refused one-frame
   write to a non-scratch name ❌ never streams; a forced rename is one `ReplaceIfExists` swap.
+- **Cross-share copychunk rides the DESTINATION's session** (`copy.rs`).
 - **A streamed read ends at its last byte**: ❌ don't wait for `None` to drop `chunk_tx`.
 - **`scan_recursive` asks its `ScanBoundary` per entry, `dir()` BEFORE the listing** (`DETAILS.md` § "Scanning").
 - **Bulk work rides EXTRA sessions** (scans: `scan_pool.rs`; bytes: `transfer_session.rs`; a shown DFS link's watch:

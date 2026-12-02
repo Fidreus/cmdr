@@ -881,7 +881,7 @@ getcmdr/cmdr#815 for the rest):
   `SmbClient::download`: that one borrows the client for the download's whole life, which would hold the main session's
   client (and so every listing) for as long as the file takes. The hinted compound read refused at a link falls through
   to it.
-- **The server-side copy** answers `NotSupported` through a link (`handle_copy_result`), and the engine streams.
+- **The server-side copy** answers `NotSupported` through a link (`handle_copy_result_about`), and the engine streams.
 - ❗ **A link is watched only while a pane shows a folder behind it** (`link_watch.rs`, getcmdr/cmdr#822). The share's
   `CHANGE_NOTIFY` runs on the share's own server, and a link's target never reports to it. So every path a call followed
   a link from is remembered (`LinkPaths`, one entry per link a person walked into, kept for the share's life), and:
@@ -1335,9 +1335,28 @@ and check it, so the reborn-inode case is closed inside smb2 for every consumer.
 ## Server-side copy (copychunk)
 
 `copy.rs` implements `Volume::copy_within` and `copy_on_server` with `FSCTL_SRV_COPYCHUNK`, so duplicating a file inside
-one share sends no bytes over the link. The engine asks only when both sides are the very same volume (the trait's
-default `may_copy_on_server_from`), so a copy between two shares, or two mount roots of one share, streams. The
-engine-side contract (staging, fallback, cancel): `crates/cmdr-fs/DETAILS.md` § "Server-side work".
+one share, or between two shares of one server, sends no file bytes over the link. A move between shares rides it too
+(SMB can't rename across shares, so the engine copies, then deletes). The engine-side contract (staging, fallback,
+cancel): `crates/cmdr-fs/DETAILS.md` § "Server-side work".
+
+- **Which sources qualify** (`SmbVolume::server_copy_peer`, the one test `may_copy_on_server_from` and `copy_on_server`
+  both ask, shaped like S3's `same_account_peer`): this share through any mount root (one `SmbVolumeInner`), or another
+  `SmbVolume` whose params name the same server, port, and account (case-insensitive). Same server because the copy
+  names the source's share on the destination's session; same account because it reads with that session's rights. The
+  sync gate reads the params with `try_read` (a credential refresh holding one answers "ask"); `copy_on_server`
+  re-checks under the lock (`signs_in_like`).
+- **Both ends ride the DESTINATION's session.** The resume key is valid only in the session that requested it (MS-SMB2
+  §3.3.5.15.6), so a sibling share's source opens on a tree that session connects to the source's share
+  (`Tree::connect`, public in smb2, so no smb2 change was needed), ❌ never on the source volume's own sessions. On the
+  transfer session the tree is kept on the `Member` (`sibling_trees.rs`: one TREE_CONNECT per share per session, gone
+  with the member, forgotten after a failed copy); on the main-session fallback it's connected for the one copy and
+  disconnected after. The same share name (case-insensitive) uses the destination's own tree.
+- **Errors about the source** go through `handle_copy_result_about` / `handle_smb_result_about`: the loss lands on the
+  destination's session (the one the call rode), the payload names the file under the SOURCE's mount. ❌ Never the
+  source volume's funnel: its generations count other sessions, and a coinciding number would mark the wrong one lost.
+- **A server that refuses across shares** streams: a sibling TREE_CONNECT that fails without ending the session, or
+  `ACCESS_DENIED` on the resume key or a chunk across shares (`handle_copychunk_result`), answers `NotSupported`. Inside
+  one share `ACCESS_DENIED` stays `PermissionDenied`.
 
 - **Shape**: `stat` and the source open in one round trip (the dates come from the stat), then the resume key, then the
   destination open, then 16 MiB slices (`COPY_SLICE_BYTES`, one copychunk request at smb2's opening limits) through
@@ -1348,8 +1367,9 @@ engine-side contract (staging, fallback, cancel): `crates/cmdr-fs/DETAILS.md` §
   after it. `copy_within` wraps its bare callback as `ProgressOnly`, with no pause. Any failure or cancel closes the
   handle and deletes the partial before answering.
 - **A server without copychunk refuses the resume key** (`NOT_SUPPORTED`, `INVALID_DEVICE_REQUEST`, smb2's
-  `ErrorKind::Unsupported`), before `to` is touched. `handle_copy_result` maps that to `NotSupported`, the engine's
-  "stream it", ❌ never an `IoError`. `map_smb_error` keeps `Unsupported` as `IoError` for every other operation.
+  `ErrorKind::Unsupported`), before `to` is touched. `handle_copy_result_about` maps that to `NotSupported`, the
+  engine's "stream it", ❌ never an `IoError`. `map_smb_error` keeps `Unsupported` as `IoError` for every other
+  operation.
 - **The destination is created or truncated**, per the trait: smb2's public read-write open (`open_file_readwrite`,
   `FileOpenIf`) keeps what's there, so a non-empty one is emptied in place first (an empty `write_file_compound`, which
   keeps the file's identity) and reopened. The engine's fresh staging temp never pays that.
@@ -1360,6 +1380,14 @@ engine-side contract (staging, fallback, cancel): `crates/cmdr-fs/DETAILS.md` §
   destination truncated, an empty file, both dates kept, and the shared `copy_within` handshake. No fixture lacks
   copychunk, so the fallback is pinned by the refusal mapping's unit cells, plus the engine's
   `strategy_server_side_copy_tests.rs` fallback cell with a double. The QNAP answer is unverified.
+- **Evidence across shares** (verified on the Docker `smb-consumer-50shares` container, Samba 4.23.8, `share_01` to
+  `share_02` over one connection, 2026-12-02): Samba copies across shares of one session. `copy_across_shares_test.rs`
+  pins a 33 MB copy byte-for-byte with under 512 KB on both volumes' wires (`testing::wire_bytes`), the same on the
+  main-session fallback, one kept sibling tree across three files, cancel at a checkpoint leaving nothing, and the
+  fallback: a share the session can't connect (`share_99`) answering `NotSupported` with the destination untouched. The
+  app's `apps/desktop/src-tauri/src/operations_host/backend_suites/smb_cross_share_test.rs` pins a folder MOVE between
+  two shares through the real engine with only control frames on the wire. Whether a QNAP allows copychunk across shares
+  is unverified; a refusal streams.
 
 ## Copy concurrency and the credit window
 

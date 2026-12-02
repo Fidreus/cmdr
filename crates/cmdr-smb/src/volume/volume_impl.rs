@@ -525,13 +525,14 @@ impl Volume for SmbVolume {
         on_progress: &'a (dyn Fn(u64, u64) -> std::ops::ControlFlow<()> + Sync),
     ) -> Pin<Box<dyn Future<Output = Result<u64, VolumeError>> + Send + 'a>> {
         Box::pin(async move {
-            self.copy_on_server_impl(from, to, &ProgressOnly(on_progress))
+            self.copy_on_server_impl(self, from, to, &ProgressOnly(on_progress))
                 .await
                 .map(|written| written.bytes)
         })
     }
 
-    /// The trait default's gate, but handing the engine's own progress to the
+    /// From this share or a sibling share of the same server and account
+    /// (`copy.rs`, `server_copy_peer`), handing the engine's own progress to the
     /// slice loop, so a pause parks between slices rather than at the next file.
     fn copy_on_server<'a>(
         &'a self,
@@ -542,16 +543,29 @@ impl Volume for SmbVolume {
         progress: &'a dyn ServerCopyProgress,
     ) -> Pin<Box<dyn Future<Output = Result<StreamWritten, VolumeError>> + Send + 'a>> {
         Box::pin(async move {
-            if mode.refuses_occupied() || !self.may_copy_on_server_from(source) {
+            if mode.refuses_occupied() {
                 return Err(VolumeError::NotSupported);
             }
-            self.copy_on_server_impl(from, to, progress).await
+            let Some(peer) = self.server_copy_peer(source) else {
+                return Err(VolumeError::NotSupported);
+            };
+            if !self.signs_in_like(peer).await {
+                return Err(VolumeError::NotSupported);
+            }
+            self.copy_on_server_impl(peer, from, to, progress).await
         })
     }
 
     /// "Ask": whether the server has copychunk shows only in its answer.
     fn supports_copy_within(&self) -> bool {
         true
+    }
+
+    /// This share through any mount root, or a sibling share on the same server
+    /// and account (`copy.rs`, `server_copy_peer`). Whether the server copies
+    /// across shares shows only in its answer.
+    fn may_copy_on_server_from(&self, source: &dyn Volume) -> bool {
+        self.server_copy_peer(source).is_some()
     }
 
     fn supports_unknown_length_writes(&self) -> bool {
