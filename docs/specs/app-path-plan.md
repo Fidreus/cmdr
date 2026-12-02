@@ -1460,10 +1460,11 @@ included; the hidden couplings it found are why waves B and C differ from round 
   and `ResolvedMtpObject.path`, which `cmdr-index`'s host reads (10b). The app's `UnverifiedSmbMount`
   (`network/smb_mount_gate.rs`) is the app's: its crossings are into the volume manager's `std::path` API (10c).
 - **Landmines checked**: smb2 maps `\` and the other forbidden characters to the private-use area and back, so a listed
-  `a\b 12:00.txt` reaches it intact (pinned, `paths_test`). smb2 today REFUSES a name with an unpaired surrogate: every
-  UTF-16 name decode is `String::from_utf16` mapped to `invalid_data`, so one such entry fails the whole listing (and a
-  watcher batch). Filed as vdavid/smb2#47 for 10f's unit escapes. The UNC root fold waits for Windows direct sessions,
-  which don't exist: a mapped drive stays on the OS mount.
+  `a\b 12:00.txt` reaches it intact (pinned, `paths_test`). Since smb2 0.43.3 (vdavid/smb2#47) a name with an unpaired
+  surrogate lists, spelled NUL + U+10E800 + (unit − 0xD800) (`smb2::name`), and every path smb2 sends decodes it back;
+  until 10f the row keeps that spelling and every typed door refuses it (`crates/cmdr-smb/DETAILS.md` § "SMB names are
+  opaque bytes"). The UNC root fold waits for Windows direct sessions, which don't exist: a mapped drive stays on the OS
+  mount.
 - **Fixed in the review round** (MTP): `resolve_handle_to_path` cached a walked leaf under the shared name, so an
   `ObjectAdded` twin took the name and the existing row's delete reached the newcomer, against the #523 rule
   (`PathHandleCache::learn_resolved`, `a_handle_walk_never_ties_a_shared_name_to_one_twin`); a create, upload, or rename
@@ -2637,10 +2638,10 @@ included; the hidden couplings it found are why waves B and C differ from round 
   9, 10a, and 10b left becomes `from_native` / `from_native_os`; `cmdr-local`'s readers and walks spell a non-UTF-8 name
   (Linux bytes, Windows unpaired surrogates) losslessly, `FileEntry.name == path.file_name()`, with the frontend's name
   sinks (`shownName`, `nativeNameLength`) and the Linux DOM catch-all, which is loud rule 1's first exception (milestone
-  9's text on it moves here, its pins (f) flip here); SFTP's byte escapes (6); SMB's unit escapes if `smb2` hands up a
-  lone surrogate (7); NFS's choice (6). â First, #1310: a literal escape-range name reaches the remote and device
-  backends escaped from the app and literal from their own listings, so one door must make the two spellings one before
-  any producer goes live.
+  9's text on it moves here, its pins (f) flip here); SFTP's byte escapes (6); SMB's unit escapes (smb2 hands a lone
+  surrogate up in its own NUL-led spelling since 0.43.3; `cmdr-smb` maps it at its boundary); NFS's choice (6). â
+  First, #1310: a literal escape-range name reaches the remote and device backends escaped from the app and literal from
+  their own listings, so one door must make the two spellings one before any producer goes live.
 - **Gate**: the type-level gate's two commits are in and clippy is green with them; `app-path-std-bridge`'s
   `appTextToPath` and `pathFromBareText` budgets are empty (the tripwire refuses a production escape producer
   otherwise); and 10aâ10e are landed.

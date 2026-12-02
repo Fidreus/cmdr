@@ -687,6 +687,17 @@ case, so a look-alike twin is rare but not impossible.
 - **The watcher keys on the same bytes.** Its event paths are the server's spelling, which is what a pane's path for the
   same directory carries, and the listing cache compares the two byte-for-byte (`ListingPath`). A fold on either side
   misses every directory not already in the folded form, so an outside change never reaches the open pane.
+- **A name that isn't valid UTF-16 lists in smb2's spelling, and the app can't address it yet** (smb2#47, from smb2
+  0.43.3): NTFS can hold an unpaired surrogate, which smb2 spells inside a `String` as NUL + U+10E800 + (unit − 0xD800)
+  (`smb2::name`) and decodes back on every path it sends. Cmdr's own spelling is the app path's unit escape (the same
+  code point, no NUL), but escapes aren't live (`cmdr_fs::app_path::ESCAPES_LIVE`; the `app-path-std-bridge` check
+  refuses a production escape producer), so the row keeps smb2's text. Decision/Why: the NUL makes every typed door
+  refuse it (`NotAnAppPath::Nul`, `NotAChildName`), so a rename, delete, or open from the pane refuses typed and can't
+  reach a look-alike (a file literally named with U+10E800 is a different name, which lists and opens); a walk acting
+  through the row's own path hands smb2 the exact units. Stripping the NUL, or showing U+FFFD, would each collide with a
+  real name. 10f maps it at this boundary (`escape_units(&smb2::name::to_utf16(..))` in, `listed_text` plus `from_utf16`
+  out). Pinned by `a_name_that_isnt_utf16_lists_and_every_typed_door_refuses_it`; Samba can't store one, so there's no
+  Docker cell.
 - **The one fold on a path is the mount anchor** (`MountAnchor::new`), because it never came out of a listing; its doc
   comment says why NFC.
 - **Share and server names are a different namespace** (TreeConnect), and `SmbConnectionParams::new` keeps folding them.

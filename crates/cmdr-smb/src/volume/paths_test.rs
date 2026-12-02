@@ -315,3 +315,42 @@ fn a_listed_escape_range_name_reaches_the_server_as_listed_through_every_door() 
     let live = app_path!("/Volumes/TestShare/x\u{10FEFF}");
     assert!(matches!(vol.to_smb_path(live), Err(VolumeError::NotFound(_))));
 }
+
+/// smb2#47: a Windows share can hold a name with an unpaired UTF-16 surrogate, which smb2
+/// lists as NUL + U+10E800 + (unit − 0xD800). Cmdr's own spelling for that unit is the app
+/// path's unit escape, but escapes aren't live (`cmdr_fs::app_path::ESCAPES_LIVE`, milestone
+/// 10f), so the row keeps smb2's spelling: the folder lists, and the NUL makes every typed
+/// door refuse the name (`NotAnAppPath::Nul`), so nothing the pane sends can reach a
+/// look-alike, not even a file literally named `\u{10E800}` (pinned above, a different
+/// name). A walk that acts on the row through its own listed path hands smb2 the exact
+/// units back.
+#[test]
+fn a_name_that_isnt_utf16_lists_and_every_typed_door_refuses_it() {
+    use cmdr_fs::app_path::{NotAnAppPath, PathFlavor};
+    let vol = make_test_volume();
+    let units: Vec<u16> = "x"
+        .encode_utf16()
+        .chain([0xD800])
+        .chain(".txt".encode_utf16())
+        .collect();
+    let mut raw = smb2::client::tree::DirectoryEntry::default();
+    raw.name = smb2::name::from_utf16(&units);
+
+    let row = super::super::mapping::directory_entry_to_file_entry(&raw, &vol.to_display_path(""));
+    assert_eq!(row.name, raw.name, "the row carries smb2's spelling");
+    assert_eq!(row.path, format!("/Volumes/TestShare/{}", raw.name));
+
+    // What the pane sends back, and what a patch or a destination name would be: refused, typed.
+    assert_eq!(
+        AppPathBuf::from_listed_text(&row.path, PathFlavor::Posix),
+        Err(NotAnAppPath::Nul)
+    );
+    assert_eq!(AppPathBuf::from_wire(&row.path), Err(NotAnAppPath::Nul));
+    assert!(AppName::from_listed_text(&row.name).is_err());
+    assert_eq!(vol.app_path_of(&raw.name), None);
+
+    // A walk's own row path reaches the wire with the exact units the server listed.
+    let walked = AppPath::from_listed_row(&row.path).expect("a listed row");
+    let wire = vol.to_smb_path(&walked).expect("a wire path");
+    assert_eq!(smb2::name::to_utf16(&wire), units);
+}
