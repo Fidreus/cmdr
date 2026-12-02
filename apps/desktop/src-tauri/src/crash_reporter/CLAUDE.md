@@ -8,8 +8,7 @@ reporter's Flow B. Everything else: `error_reporter/`.
 - **`mod.rs`**: report type, privacy transform, hook, and file I/O. **`next_launch.rs`**: previous-session assembly.
   **`pending_delivery.rs`**: pending-file send and dismissal. **`contain.rs`**: parser exemption.
   **`panic_courier.rs`** / **`survival.rs`**: survived-panic delivery and amendments. **`signal_handler.rs`** /
-  **`symbolicate.rs`** / **`os_crash_report.rs`** / **`objc_exception.rs`** (an uncaught exception's
-  reason): native crash evidence; `platform/` arms it (Windows: `exception_filter.rs` writes an
+  **`symbolicate.rs`** / **`os_crash_report.rs`** / **`objc_exception.rs`**: native crash evidence; `platform/` arms it (Windows: `exception_filter.rs` writes an
   `exception_record.rs` record). Tests are siblings.
 - IPC: `commands/crash_reporter.rs`. Frontend: `src/lib/crash-reporter/`.
 
@@ -46,6 +45,7 @@ reporter's Flow B. Everything else: `error_reporter/`.
 ## Gotchas
 
 - **The handler recovers a dead mapped page first**, so ❌ no `SA_RESETHAND`. DETAILS § A dead mapped page.
+- **No `.ips` match (Catalina): our own fault record fills `osException`/`osFrames`.**
 - **ASLR-randomized addresses mean nothing without the `image_base` shipped with them.** Resolve it at `install()` into
   an atomic; ❌ never call dyld from the handler. DETAILS § Image base.
 - **What we lift from macOS's own crash report is an ALLOWLIST** (exception + the faulting thread's frames), so a
@@ -53,5 +53,5 @@ reporter's Flow B. Everything else: `error_reporter/`.
   `parentProc` / `coalitionName` family: they name the machine and other apps. DETAILS § macOS crash reports.
 - **Windows: an image reaches disk as a file name only** (`write_module`). ❌ Never a minidump: it holds memory.
 
-Delivery paths, the crash-file lifecycle, the managed-policy step, the OS-report allowlists, and the "what we send /
-never send" catalog: `DETAILS.md`. Read it before any non-trivial work here.
+Delivery paths, crash-file lifecycle, policy step, OS-report allowlists, and the send / never-send catalog:
+`DETAILS.md`. Read it before any non-trivial work here.

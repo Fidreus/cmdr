@@ -110,7 +110,8 @@ import LegalLayout from '../layouts/LegalLayout.astro'
             running, whether drive indexing, the MCP server, and detailed logging were on, and which kind of AI you
             picked (none, cloud, or local). A random id, separate from the one on your usage stats, groups the reports
             that come from one install. On a Mac, for a crash with no message, we also
-            include the memory addresses the code stopped at and the address Cmdr itself was loaded at, which
+            include the memory addresses the code stopped at and tried to reach, whether that was on the app's main
+            thread, and the address Cmdr itself was loaded at, which
             is what lets us turn those numbers back into a place in our code. They're randomized by macOS on every
             launch and say nothing about you or your Mac. We read the crash report macOS writes for the same crash and
             take two things from it: the one-line reason the crash happened, and the list of function names the code

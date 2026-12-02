@@ -239,7 +239,7 @@ These are reporter gates, not release-pipeline behavior.
 ## What we send
 
 - Full symbolicated backtrace, report-scope-redacted before preview or upload.
-- Exception type + signal, faulting address.
+- Exception type + signal, faulting address (signal path: in `osException`).
 - App version, OS name (`os`: `macos` / `windows` / `linux`) and version, CPU architecture. A crash file from before `os` reads as this machine's OS.
 - App uptime, thread count.
 - Panic message (`panicMessage`) and thread name (`threadName`). The hook stores them through `sanitize_panic_message`
@@ -268,8 +268,9 @@ These are reporter gates, not release-pipeline behavior.
   names.
 - `imageBase` (optional): the main executable's load address at crash time, as `"0x…"`. See § Image base.
 - `osException` (optional) and `osFrames`: the OS's own verdict on the same crash: on macOS lifted from the report
-  `ReportCrash` writes (§ macOS crash reports), on Windows rendered from the exception record and the module-relative
-  stack walk (§ Windows native crashes).
+  `ReportCrash` writes (§ macOS crash reports), or, when none matched, rendered from the handler's own fault record
+  (faulting address, `si_code`, pc, main thread or not; § Our own fault record), on Windows rendered from the exception
+  record and the module-relative stack walk (§ Windows native crashes).
 - `appFate`: `"unknown"` / `"unconfirmed"` / `"ended"` / `"keptRunning"` (§ App fate). PII-free by construction: a
   four-value enum about the app's own behavior. Stored server-side in `crash_reports.app_fate`, where the nightly crash
   email reads it to rank a real crash apart from a panic the app walked away from
@@ -351,13 +352,43 @@ report for the same crash to `~/Library/Logs/DiagnosticReports/`, and `os_crash_
   ❌ Never fall back to "the newest report for this process": a wrong stack costs more than a missing one, and the same
   rule is why an absent `faultingThread` yields no frames instead of thread 0.
 - **A miss is normal, not a failure.** A panic that unwinds leaves macOS nothing to report; `ReportCrash` may not have
-  finished when someone relaunches within a second or two; the directory may be unreadable. The report still carries
-  its own addresses and `imageBase`. **Known gap**: there's no "look again next launch" retry, because that needs
+  finished when someone relaunches within a second or two; the directory may be unreadable. **macOS 10.15 and 11
+  never match**: they write `.crash` text, not `.ips` JSON (the JSON format arrived in macOS 12, per Apple's "Interpreting the JSON format of a crash report";
+  not checked on a 10.15 machine, 2026-12-02), so CRASH-XVVCA and
+  CRASH-VWZHC (0.62.0, Catalina) shipped with neither field. On a signal crash a miss falls back to the handler's own
+  record (§ Our own fault record). **Known gap**: there's no "look again next launch" retry, because that needs
   persisted state for a case that resolves itself the vast majority of the time. If misses turn out to be common, that
   retry is the fix.
 - **Unverified**: whether reading that directory needs Full Disk Access. The file permissions allow it
   (`rwxrwx--- <user>:_analyticsusers`), and nothing here is gated on the FDA flag; if reports come back with
   `osFrames` always empty on machines without the grant, that's the answer.
+
+## Our own fault record
+
+When no `.ips` matches, the signal path fills `osException` / `osFrames` from what the handler recorded itself, the
+way the Windows path fills them from its exception record (`symbolicate.rs::render_own_fault`, called from
+`next_launch::convert_raw_signal_crash`; each field only if the OS's report left it empty). Why it exists: CRASH-XVVCA
+and CRASH-VWZHC (0.62.0, Catalina) stored 17 and 24 raw frames and nothing else, and the card read as "no stack".
+
+- **What the handler adds** (raw file v3, all async-signal-safe): `si_addr` and `si_code` (plain reads of the
+  kernel's `siginfo_t`), the interrupted program counter from the signal context (`__ss.__rip` / `__ss.__pc` on macOS,
+  `gregs[REG_RIP]` / `pc` on Linux), whether it's the main thread (`pthread_main_np`; Linux compares `gettid` with
+  `getpid`), and the main image's `__TEXT` size (resolved at `install` with `getsegmentdata`, like the base). The
+  per-OS reads live in the `platform/` seam (`main_image_size`, `interrupted_pc`, `on_main_thread`).
+- **Why the pc matters**: `backtrace()` walks frame pointers from inside the handler, so it returns the handler, the
+  kernel's trampoline (`_sigtramp`), then the faulting function's CALLER. The faulting instruction is only in the
+  context. In CRASH-VWZHC the frame after `_sigtramp` was a heap address.
+- **Rendering**: `osException` reads `Captured by Cmdr's signal handler: SIGSEGV (SEGV_MAPERR) at 0x…, pc Cmdr+0x…, on
+  the main thread`. `osFrames` lead with the pc, then the walk minus the handler prefix (the leading run of main-image
+  frames plus one); a frame in `[imageBase, imageBase + size)` is `Cmdr+0x<offset>`, anything else a bare address.
+  `backtraceFrames` still ship every raw address.
+- **PII-free**: virtual addresses, a signal code, a thread bit. No image path or name list.
+- **Known gaps**: system frames stay bare. Naming them needs each image's load address (dyld's image list, which
+  embeds paths, or the shared-cache slide, a private dyld API), plus that OS build's shared cache to resolve against.
+  No thread name (`pthread_getname_np` isn't async-signal-safe) and no breadcrumb of what the app was doing.
+- **Tested** by a real segfault in a child process (`signal_handler_tests.rs`), which also leaves a real `.ips` for the
+  test binary in `~/Library/Logs/DiagnosticReports/`; tests that convert a sample record age it out of that match
+  window.
 
 ## Uncaught Objective-C exceptions
 
@@ -509,7 +540,7 @@ So the panic hook, when std named none of our code (`prefer_named_frames`: no `c
 the same `module+0xoffset` walk instead (`platform::module_backtrace_frames`). Dev and test builds have the PDB and keep
 std's names. To resolve a release's frames: **archive that release's `cmdr.pdb` with its build** (#1474, a release-pipeline
 step for task 52, tens of MB per release, nothing added to the installer), then `cdb`/`llvm-symbolizer` against the
-offsets. The server's `topFunction` reads `unknown` for these until symbolication exists, as for a macOS signal crash.
+offsets. The server's `topFunction` is the first `cmdr.exe+0x…` frame (`apps/api-server/src/telemetry/DETAILS.md`).
 
 ### Microsoft Store (MSIX) builds
 
@@ -553,21 +584,21 @@ their own they can't be compared between two launches, let alone two users. `ima
 - **The signal path reports the base recorded in the raw crash file, never the current process's.** The report is
   assembled after relaunch, and that process has a different slide, so using it would make every offset wrong. The panic
   path is the opposite case: it runs in the crashing process, so it reads the live value.
-- **Raw crash file format is v2**: header (magic, version, signal, frame count) then the 8-byte base, then frames, then
-  the padded app version. A v1 file fails the version check and is discarded, which is fine (raw files never outlive the
-  next launch).
+- **Raw crash file format is v3**: header (magic, version, signal, frame count), the 8-byte base, the fault record
+  (§ Our own fault record), then frames, then the padded app version. The layout is commented at the top of
+  `signal_handler.rs`. v2 (no fault record) is still read, so a crash just before an update reaches the updated build;
+  anything older is discarded.
 - **PII-free by construction**: a randomized virtual address, no user data. Deliberately only the numeric base and
   **never a loaded-image path list** — macOS's own `.ips` includes those, and they embed `/Users/<name>`.
 - `None` on non-macOS Unix (no `_dyld_*`), and for reports written before the field existed.
-- Symbolication needs the matching build's symbols, but that most likely does NOT mean archiving dSYMs. There's no
-  `[profile.release]` override, so cargo's defaults apply (`debug = false`, no `strip`): the shipped binary should still
-  carry its symbol table, and every released binary is kept by definition since it's published. So
-  `atos -o <released binary> -l <imageBase> <frame…>` should already resolve function names (no file/line). **Verify
-  this on the next release** with an `nm`/`atos` smoke test against a known address; if Tauri's bundler turns out to
-  strip the binary, archive the UNSTRIPPED BINARY per release, which is far smaller than dSYMs and needs no profile
-  change. Turning on `debug = true` for real dSYMs costs longer builds, hundreds of MB per release to retain for as long
-  as old versions run, a symbolication step to build, and a change to the signed/notarized release pipeline, all to add
-  line numbers.
+- **Symbolication needs no dSYM: the shipped binary carries its symbol table.** There's no `[profile.release]`
+  override, so cargo's defaults apply (`debug = false`, no `strip`), and every released binary is kept on its GitHub
+  release. Function names, no file/line (verified on 0.62.0's universal build, x86_64 slice: 303,573 `nm` symbols, and
+  `atos` named every main-image frame of CRASH-XVVCA, 2026-12-02):
+  `gh release download v<version> -R getcmdr/cmdr -p '*universal.app.tar.gz'`, untar, then
+  `atos -arch <x86_64|arm64> -o Cmdr.app/Contents/MacOS/Cmdr -l <imageBase> <frame…>`. For a `Cmdr+0x…` offset, pass
+  `-l 0x100000000` and the offset plus `0x100000000` (`-l 0` with the bare offset resolves nothing). Turning on `debug = true` for real dSYMs costs longer builds, hundreds of MB per release to retain, and a
+  change to the signed/notarized release pipeline, all to add line numbers.
 - **Scope check before investing in any of that.** The panic path already carries real function names (the hook captures
   `std::backtrace`), so symbols only matter for the SIGSEGV/SIGBUS/SIGABRT path, and only for frames in our own compiled
   code. Native crashes commonly land almost entirely in system frameworks, where our symbols wouldn't help either way:

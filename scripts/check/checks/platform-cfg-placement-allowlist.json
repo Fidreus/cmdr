@@ -71,10 +71,6 @@
       "negated": 2,
       "outsideSeam": 10
     },
-    "apps/desktop/src-tauri/src/crash_reporter/signal_handler.rs": {
-      "negated": 1,
-      "outsideSeam": 3
-    },
     "apps/desktop/src-tauri/src/crate_deps.rs": {
       "outsideSeam": 3
     },

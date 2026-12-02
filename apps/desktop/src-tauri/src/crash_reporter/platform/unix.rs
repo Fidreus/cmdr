@@ -18,15 +18,24 @@ pub(crate) fn raw_crash_file_in_use(_path: &Path) -> bool {
     false
 }
 
-/// A SIGSEGV with two frames, in the signal handler's v2 format.
+/// A SIGSEGV in the signal handler's v3 format: a null-ish read at 0x10 on the main thread, in our
+/// image (base 0x1_0000_0000, 1 MiB of `__TEXT`). The walk is the handler's frame, the trampoline
+/// (outside the image), then two of ours.
 #[cfg(test)]
 pub(crate) fn sample_raw_crash() -> Vec<u8> {
     let mut bytes = Vec::new();
     bytes.extend_from_slice(b"CMCR");
-    bytes.extend_from_slice(&2u32.to_le_bytes());
+    bytes.extend_from_slice(&3u32.to_le_bytes());
     bytes.extend_from_slice(&libc::SIGSEGV.to_le_bytes());
-    bytes.extend_from_slice(&2u32.to_le_bytes());
+    bytes.extend_from_slice(&4u32.to_le_bytes());
     bytes.extend_from_slice(&0x1_0000_0000u64.to_le_bytes());
+    bytes.extend_from_slice(&0x10_0000u64.to_le_bytes()); // image size
+    bytes.extend_from_slice(&0x10u64.to_le_bytes()); // fault address
+    bytes.extend_from_slice(&0x1_0000_0f00u64.to_le_bytes()); // fault pc
+    bytes.extend_from_slice(&1i32.to_le_bytes()); // SEGV_MAPERR
+    bytes.extend_from_slice(&3u32.to_le_bytes()); // thread known + main
+    bytes.extend_from_slice(&0x1_0000_0100u64.to_le_bytes()); // the handler
+    bytes.extend_from_slice(&0x7fff_0000_1000u64.to_le_bytes()); // the trampoline
     bytes.extend_from_slice(&0x1_0000_1000u64.to_le_bytes());
     bytes.extend_from_slice(&0x1_0000_2000u64.to_le_bytes());
     let mut version = [0u8; 32];
@@ -44,9 +53,4 @@ pub(crate) fn convert_raw_crash(crash_json_path: &Path, raw_crash_path: &Path) {
 /// frames.
 pub(crate) fn module_backtrace_frames() -> Option<Vec<String>> {
     None
-}
-
-/// Read through `dladdr` on the main image (`signal_handler.rs`).
-pub(crate) fn current_image_base() -> u64 {
-    signal_handler::current_image_base()
 }
