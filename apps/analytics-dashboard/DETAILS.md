@@ -465,7 +465,7 @@ event count, and a breakdown.
   manifest key, so `/admin/config-shape` returns it as `fullDiskAccess` (per version, macOS installs only, granted or
   not) and `fullDiskAccessCounts` sums it into `SettingsAdoption.fullDiskAccess` (null against an older Worker). Only
   builds from `fdaReportedFrom` (0.62.1) count: earlier ones sent the FDA gate's state, which reads true for a declined
-  grant and after every launch past the wizard (`analytics/config_shape.rs` § `RuntimeState`).
+  grant and after every launch past the wizard (`apps/desktop/src-tauri/src/analytics/DETAILS.md`).
 - **Inbox**: errors per 100 installs by version over the range's complete days (reports ÷ `windows[N].byVersion[v]`, an
   install that upgraded counts under both versions; under five installs, no rate). "N new error reports since vX" counts
   from the release's publish time, whatever the range. In `/api/report`, the "Error reports: N" count, by kind, and the
