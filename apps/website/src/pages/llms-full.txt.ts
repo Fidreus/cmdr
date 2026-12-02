@@ -61,6 +61,8 @@ Every feature with its status (stable, beta, alpha, or planned) and an honest on
 
 ${featureLines}
 
+Cmdr also has a built-in MCP server, off by default, that AI tools on the same Mac can use to drive the app, mainly for testing for now. Turn it on in Settings > AI > MCP server. It listens on localhost only and needs an access token. Outside tools can't read inside files, and anything sensitive waits for the user to confirm in Cmdr.
+
 ## Tech stack
 
 - **Rust**: Backend logic, file operations, IPC commands, and drive indexing
