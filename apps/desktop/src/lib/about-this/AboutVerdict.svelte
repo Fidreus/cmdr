@@ -137,7 +137,6 @@
         margin: 0;
         font-size: var(--font-size-sm);
         font-weight: 600;
-        color: var(--color-text-primary);
     }
 
     .tag {
@@ -184,7 +183,6 @@
         min-height: calc(3 * var(--font-line-height-normal) * 1em);
         white-space: pre-wrap;
         overflow-wrap: anywhere;
-        color: var(--color-text-primary);
     }
 
     .quiet {

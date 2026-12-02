@@ -43,14 +43,10 @@
 
 <style>
     /* Block flow, so the text wraps around the toast's corner float (`ui/DETAILS.md` § Toast system). */
-    .content {
-        font-size: var(--font-size-sm);
-    }
 
     .title,
     .body {
         display: block;
-        color: var(--color-text-primary);
     }
 
     .body {

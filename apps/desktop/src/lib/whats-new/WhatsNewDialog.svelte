@@ -263,13 +263,11 @@
         background: var(--color-bg-secondary);
         border: 1px solid var(--color-border-subtle);
         border-radius: var(--radius-md);
-        font-size: var(--font-size-md);
     }
 
     .security-notice-title {
         margin: 0;
         font-weight: 600;
-        color: var(--color-text-primary);
     }
 
     .security-notice-links {
@@ -307,7 +305,6 @@
     .version {
         font-size: var(--font-size-md);
         font-weight: 600;
-        color: var(--color-text-primary);
     }
 
     .dot,
@@ -319,7 +316,6 @@
 
     .lead {
         margin: 0 0 var(--spacing-md);
-        font-size: var(--font-size-md);
         color: var(--color-text-secondary);
         line-height: var(--font-line-height-prose);
     }
@@ -436,7 +432,6 @@
         padding: var(--spacing-xs) 0;
         background: none;
         border: none;
-        font-size: var(--font-size-md);
         text-align: left;
         /* The AA-safe accent every interactive text in the app uses (see `LinkButton`). */
         color: var(--color-accent-text);
@@ -532,6 +527,5 @@
 
     .full-changelog {
         margin: var(--spacing-md) 0 0;
-        font-size: var(--font-size-md);
     }
 </style>

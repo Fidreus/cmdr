@@ -77,6 +77,5 @@
         margin: 0;
         font-size: var(--font-size-sm);
         line-height: var(--font-line-height-prose);
-        color: var(--color-text-primary);
     }
 </style>

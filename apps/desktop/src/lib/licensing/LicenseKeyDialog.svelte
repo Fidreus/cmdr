@@ -495,7 +495,6 @@
 <style>
     .description {
         margin: 0 0 var(--spacing-xl);
-        font-size: var(--font-size-md);
         color: var(--color-text-secondary);
         line-height: var(--font-line-height-prose);
     }

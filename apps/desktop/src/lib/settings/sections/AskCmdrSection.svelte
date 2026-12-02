@@ -463,7 +463,6 @@
 <style>
     .intro {
         margin: 0 0 var(--spacing-md);
-        font-size: var(--font-size-sm);
         color: var(--color-text-secondary);
     }
 
@@ -517,12 +516,10 @@
         margin: var(--spacing-lg) 0 var(--spacing-xs);
         font-size: var(--font-size-md);
         font-weight: 600;
-        color: var(--color-text-primary);
     }
 
     .provider-hint {
         margin: 0 0 var(--spacing-sm);
-        font-size: var(--font-size-sm);
         color: var(--color-text-secondary);
     }
 
@@ -543,7 +540,6 @@
         align-items: baseline;
         gap: var(--spacing-sm);
         padding: var(--spacing-xxs) 0;
-        font-size: var(--font-size-sm);
         color: var(--color-text-secondary);
         border-bottom: 1px solid var(--color-border-subtle);
     }

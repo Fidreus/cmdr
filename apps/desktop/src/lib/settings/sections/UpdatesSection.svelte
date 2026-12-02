@@ -267,7 +267,6 @@
         display: flex;
         flex-direction: column;
         gap: var(--spacing-xs);
-        font-size: var(--font-size-sm);
         color: var(--color-text-secondary);
         min-height: 1.4em;
     }
@@ -302,7 +301,6 @@
 
     .data-wipe-description {
         margin: 0;
-        font-size: var(--font-size-sm);
         color: var(--color-text-secondary);
     }
 

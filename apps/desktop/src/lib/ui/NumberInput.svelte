@@ -169,6 +169,5 @@
 
     .ni-unit {
         color: var(--color-text-tertiary);
-        font-size: var(--font-size-sm);
     }
 </style>

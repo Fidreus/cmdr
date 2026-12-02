@@ -78,7 +78,6 @@
         display: flex;
         flex-direction: column;
         gap: var(--spacing-sm);
-        font-size: var(--font-size-md);
         line-height: var(--font-line-height-prose);
         color: var(--color-text-secondary);
         overflow-wrap: anywhere;

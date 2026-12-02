@@ -703,7 +703,6 @@
         gap: var(--spacing-md);
         height: 100%;
         min-height: 0;
-        font-size: var(--font-size-md);
     }
 
     .description,
@@ -889,7 +888,6 @@
     small {
         display: block;
         margin-top: var(--spacing-xxs);
-        color: var(--color-text-secondary);
         font-size: var(--font-size-sm);
     }
 

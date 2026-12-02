@@ -339,7 +339,6 @@
     /* Matches the corner row's drive-name title above the checklist. */
     .drive-heading {
         font-weight: 600;
-        color: var(--color-text-primary);
     }
 
     figcaption {

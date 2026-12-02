@@ -193,7 +193,6 @@
     }
 
     :global(.switch-label) {
-        font-size: var(--font-size-md);
         cursor: default;
     }
 

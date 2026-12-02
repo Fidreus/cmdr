@@ -173,13 +173,11 @@
            StepAi/.step-title so all onboarding step headings match). */
         font-size: calc(var(--font-size-md) * 1.2);
         font-weight: 600;
-        color: var(--color-text-primary);
     }
 
     .lede {
         margin: 0 0 var(--spacing-lg);
         line-height: var(--font-line-height-prose);
-        color: var(--color-text-primary);
     }
 
     .row-control {

@@ -73,7 +73,6 @@
     .summary-title {
         font-size: var(--font-size-xl);
         font-weight: 600;
-        color: var(--color-text-primary);
         margin: 0 0 var(--spacing-lg);
     }
 
@@ -111,7 +110,6 @@
     }
 
     .subsection-description {
-        font-size: var(--font-size-sm);
         color: var(--color-text-secondary);
         margin: 0;
     }

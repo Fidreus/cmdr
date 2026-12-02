@@ -581,11 +581,6 @@
         color: var(--color-warning);
     }
 
-    .command-name {
-        font-size: var(--font-size-sm);
-        color: var(--color-text-primary);
-    }
-
     .command-shortcuts {
         display: flex;
         align-items: center;
@@ -609,7 +604,6 @@
 
     .no-shortcut {
         color: var(--color-text-tertiary);
-        font-size: var(--font-size-sm);
     }
 
     .add-shortcut,

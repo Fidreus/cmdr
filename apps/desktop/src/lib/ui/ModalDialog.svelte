@@ -1114,7 +1114,6 @@
         margin: 0;
         font-size: var(--font-dialog-title-size);
         font-weight: 600;
-        color: var(--color-text-primary);
         text-align: left;
     }
 

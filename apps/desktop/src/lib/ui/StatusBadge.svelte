@@ -27,7 +27,6 @@
         text-transform: uppercase;
         padding: var(--spacing-xxs) var(--spacing-xs);
         background: var(--color-accent-subtle);
-        color: var(--color-text-primary);
         border-radius: var(--radius-xs);
         line-height: var(--font-line-height-flat);
         /* A pill never wraps, however hard a flex row squeezes it. */

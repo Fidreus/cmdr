@@ -76,7 +76,6 @@
     }
 
     .tool-ask-body {
-        font-size: var(--font-size-md);
         color: var(--color-text-secondary);
     }
 
@@ -99,7 +98,6 @@
         gap: var(--spacing-xs) var(--spacing-sm);
         margin: var(--spacing-sm) 0 0;
         padding: 0;
-        font-size: var(--font-size-md);
     }
 
     .tool-ask-values dt {
@@ -108,7 +106,6 @@
 
     .tool-ask-values dd {
         margin: 0;
-        color: var(--color-text-primary);
         overflow-wrap: anywhere;
     }
 

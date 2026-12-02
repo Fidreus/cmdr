@@ -312,7 +312,6 @@
     .header-title {
         font-size: var(--font-size-md);
         font-weight: 600;
-        color: var(--color-text-primary);
     }
 
     .header-actions {
@@ -417,7 +416,6 @@
     .soft-cap-action {
         padding: var(--spacing-xxs) var(--spacing-sm);
         font: inherit;
-        font-size: var(--font-size-sm);
         color: var(--color-accent-text);
         background: none;
         border: 1px solid var(--color-border);

@@ -677,7 +677,6 @@
 
     .item-name {
         flex: 1;
-        color: var(--color-text-primary);
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
@@ -735,7 +734,6 @@
     }
 
     .scan-value {
-        color: var(--color-text-primary);
         font-variant-numeric: tabular-nums;
         font-weight: 500;
     }

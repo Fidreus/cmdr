@@ -1484,7 +1484,6 @@
         height: 100vh;
         font-family: var(--font-system) sans-serif;
         background: var(--color-bg-primary);
-        color: var(--color-text-primary);
         outline: none;
     }
 

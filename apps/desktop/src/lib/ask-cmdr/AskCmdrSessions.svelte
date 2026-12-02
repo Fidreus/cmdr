@@ -401,7 +401,6 @@
         flex: 1;
         font-size: var(--font-size-md);
         font-weight: 600;
-        color: var(--color-text-primary);
     }
 
     .icon-button {

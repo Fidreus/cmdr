@@ -337,7 +337,6 @@
            so all three onboarding steps share one heading size. */
         font-size: calc(var(--font-size-md) * 1.2);
         font-weight: 600;
-        color: var(--color-text-primary);
     }
 
     p {

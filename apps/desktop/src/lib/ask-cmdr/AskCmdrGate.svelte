@@ -60,7 +60,6 @@
         margin: var(--spacing-sm) 0 var(--spacing-xs);
         font-size: var(--font-size-lg);
         font-weight: 600;
-        color: var(--color-text-primary);
     }
 
     .gate-body {

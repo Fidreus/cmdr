@@ -309,6 +309,5 @@
     .shortcut-hint {
         margin: var(--spacing-xs) 0 0;
         color: var(--color-text-secondary);
-        font-size: var(--font-size-sm);
     }
 </style>

@@ -27,13 +27,3 @@
         </Button>
     </ToastActions>
 </div>
-
-<style>
-    .content {
-        font-size: var(--font-size-sm);
-    }
-
-    .message {
-        color: var(--color-text-primary);
-    }
-</style>

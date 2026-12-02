@@ -78,7 +78,6 @@
 <style>
     .description {
         margin: 0 0 var(--spacing-md);
-        font-size: var(--font-size-md);
         color: var(--color-text-secondary);
         line-height: var(--font-line-height-prose);
     }
@@ -90,7 +89,6 @@
 
     .explanation {
         margin: 0 0 var(--spacing-lg);
-        font-size: var(--font-size-md);
         color: var(--color-text-tertiary);
         line-height: var(--font-line-height-prose);
     }

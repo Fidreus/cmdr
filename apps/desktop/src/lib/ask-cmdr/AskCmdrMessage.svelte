@@ -299,7 +299,6 @@
         max-width: 100%;
         padding: var(--spacing-xs) var(--spacing-sm);
         background: var(--color-accent-subtle);
-        color: var(--color-text-primary);
         border-radius: var(--radius-md);
         font-size: var(--font-size-sm);
         white-space: pre-wrap;
@@ -378,7 +377,6 @@
     .prose {
         font-size: var(--font-size-sm);
         line-height: var(--font-line-height-prose);
-        color: var(--color-text-primary);
         word-break: break-word;
     }
 

@@ -792,7 +792,6 @@
         padding: var(--spacing-xs) var(--spacing-md);
         background: var(--color-bg-primary);
         border-top: 1px solid var(--color-border-subtle);
-        font-size: var(--font-size-md);
         color: var(--color-text-tertiary);
         flex-shrink: 0;
     }

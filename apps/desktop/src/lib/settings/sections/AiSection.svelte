@@ -260,7 +260,6 @@
 <style>
     .provider-note {
         margin: 0 0 var(--spacing-sm);
-        font-size: var(--font-size-sm);
         color: var(--color-text-secondary);
     }
 
@@ -283,7 +282,6 @@
         border: none;
         background: var(--color-bg-primary);
         color: var(--color-text-primary);
-        font-size: var(--font-size-sm);
         cursor: default;
         transition: all var(--transition-base);
         border-right: 1px solid var(--color-border);

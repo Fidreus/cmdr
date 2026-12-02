@@ -53,12 +53,8 @@
 </div>
 
 <style>
-    .toast-body {
-        font-size: var(--font-size-sm);
-    }
 
     .title {
-        color: var(--color-text-primary);
         font-weight: 600;
     }
 </style>

@@ -114,7 +114,6 @@
 <style>
     .description {
         margin: 0 0 var(--spacing-md);
-        color: var(--color-text-primary);
         font-size: var(--font-size-sm);
     }
 </style>

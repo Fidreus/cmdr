@@ -196,7 +196,6 @@
     .description {
         margin: 0;
         padding-bottom: var(--spacing-lg);
-        font-size: var(--font-size-md);
         color: var(--color-text-secondary);
     }
 

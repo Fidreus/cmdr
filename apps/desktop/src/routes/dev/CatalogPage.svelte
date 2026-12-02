@@ -151,7 +151,6 @@
         margin: 0 0 var(--spacing-xs);
         font-size: var(--font-size-lg);
         font-weight: 600;
-        color: var(--color-text-primary);
     }
 
     .catalog-header p {
@@ -161,7 +160,6 @@
     }
 
     .catalog-browser-link a {
-        font-size: var(--font-size-sm);
         color: var(--color-accent-text);
         text-decoration: underline;
     }

@@ -23,8 +23,6 @@
            "Scrollbar gutters". */
         scrollbar-gutter: stable;
         padding-right: calc(var(--spacing-2xl) - var(--spacing-scrollbar-width));
-        font-size: var(--font-size-md);
         line-height: var(--font-line-height-prose);
-        color: var(--color-text-primary);
     }
 </style>

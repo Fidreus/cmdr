@@ -30,7 +30,6 @@
         grid-template-columns: max-content 1fr;
         gap: var(--spacing-xs) var(--spacing-lg);
         margin: 0;
-        font-size: var(--font-size-sm);
     }
 
     dt {
@@ -39,6 +38,5 @@
 
     dd {
         margin: 0;
-        color: var(--color-text-primary);
     }
 </style>

@@ -631,7 +631,6 @@
         width: 100%;
         height: 100vh;
         background: var(--color-bg-glass);
-        color: var(--color-text-primary);
         font-family: var(--font-system) sans-serif;
         font-size: var(--font-size-sm);
         overflow: hidden;
@@ -725,12 +724,10 @@
     .empty-title {
         font-size: var(--font-size-md);
         font-weight: 600;
-        color: var(--color-text-primary);
         margin: 0;
     }
 
     .empty-body {
-        font-size: var(--font-size-sm);
         color: var(--color-text-secondary);
         max-width: 320px;
         margin: 0;

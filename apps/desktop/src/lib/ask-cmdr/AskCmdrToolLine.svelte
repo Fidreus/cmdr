@@ -223,7 +223,6 @@
         padding: 0 var(--spacing-xxs);
         border-radius: var(--radius-xs);
         background: var(--color-bg-tertiary);
-        color: var(--color-text-secondary);
         white-space: nowrap;
     }
 

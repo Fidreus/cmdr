@@ -303,8 +303,6 @@ Timestamp: ${info.timestamp}
         background: var(--color-warning-bg);
         border: 1px solid var(--color-warning);
         border-radius: var(--radius-md);
-        color: var(--color-text-primary);
-        font-size: var(--font-size-sm);
         margin-bottom: var(--spacing-lg);
     }
 
@@ -364,8 +362,6 @@ Timestamp: ${info.timestamp}
 
     .setting-name {
         font-weight: 500;
-        color: var(--color-text-primary);
-        font-size: var(--font-size-sm);
         display: flex;
         align-items: center;
         gap: var(--spacing-xs);
@@ -385,13 +381,11 @@ Timestamp: ${info.timestamp}
 
     .setting-description {
         color: var(--color-text-secondary);
-        font-size: var(--font-size-sm);
         margin-top: var(--spacing-xxs);
     }
 
     .setting-default {
         color: var(--color-text-tertiary);
-        font-size: var(--font-size-sm);
         margin-top: var(--spacing-xs);
         display: flex;
         align-items: center;

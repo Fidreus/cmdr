@@ -320,7 +320,6 @@
 
     .facts :global(dd) {
         margin: 0;
-        color: var(--color-text-primary);
     }
 
     .dest-note {

@@ -334,6 +334,5 @@
 
     .radio-description {
         color: var(--color-text-tertiary);
-        font-size: var(--font-size-sm);
     }
 </style>

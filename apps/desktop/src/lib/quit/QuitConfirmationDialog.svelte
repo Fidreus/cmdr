@@ -108,7 +108,6 @@
 <style>
     .body {
         margin: 0;
-        font-size: var(--font-size-md);
         color: var(--color-text-secondary);
         line-height: var(--font-line-height-prose);
     }

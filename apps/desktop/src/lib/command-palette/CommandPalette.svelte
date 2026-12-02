@@ -431,7 +431,6 @@
         align-items: center;
         padding: var(--spacing-sm) var(--spacing-lg);
         font-size: var(--font-size-md);
-        color: var(--color-text-primary);
     }
 
     /* Hover state - just a subtle overlay */

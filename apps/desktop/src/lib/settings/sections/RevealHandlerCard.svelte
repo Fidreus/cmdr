@@ -190,7 +190,6 @@
 
     .reveal-label {
         font-weight: 500;
-        color: var(--color-text-primary);
     }
 
     .reveal-description,

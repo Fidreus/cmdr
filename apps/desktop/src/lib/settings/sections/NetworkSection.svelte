@@ -150,12 +150,10 @@
         background: var(--color-bg-secondary);
         border: 1px solid var(--color-border);
         border-radius: var(--radius-md);
-        font-size: var(--font-size-sm);
     }
 
     .local-network-info h4 {
         margin: 0 0 var(--spacing-xs);
-        font-size: var(--font-size-sm);
         font-weight: 600;
     }
 

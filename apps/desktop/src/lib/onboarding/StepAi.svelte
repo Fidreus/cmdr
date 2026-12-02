@@ -666,7 +666,6 @@
            StepOptional/.step-title so all onboarding step headings match). */
         font-size: calc(var(--font-size-md) * 1.2);
         font-weight: 600;
-        color: var(--color-text-primary);
     }
 
     .step-subtitle {
@@ -763,7 +762,6 @@
 
     .comparison tbody th {
         font-weight: 500;
-        color: var(--color-text-primary);
         white-space: nowrap;
     }
 
@@ -773,7 +771,6 @@
         background: var(--color-bg-tertiary);
         padding: var(--spacing-xxs) var(--spacing-xs);
         border-radius: var(--radius-sm);
-        color: var(--color-text-primary);
     }
 
     /* "With AI" is the column we want to draw the eye to: tint it with the accent, give the
@@ -837,7 +834,6 @@
         padding: var(--spacing-xxs) var(--spacing-xs);
         border-radius: var(--radius-xs);
         background: color-mix(in srgb, var(--color-cmdr-gold), transparent 82%);
-        color: var(--color-text-primary);
         font-size: var(--font-size-xs);
         font-weight: 600;
         line-height: var(--font-line-height-flat);

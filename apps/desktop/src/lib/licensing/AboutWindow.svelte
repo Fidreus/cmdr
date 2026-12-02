@@ -163,13 +163,11 @@
         font-size: 28px;
         font-weight: 600;
         margin: 0 0 var(--spacing-xs);
-        color: var(--color-text-primary);
     }
 
     .app-tagline {
         color: var(--color-text-secondary);
         margin: 0 0 var(--spacing-lg);
-        font-size: var(--font-size-md);
     }
 
     .version-info {
@@ -178,7 +176,6 @@
 
     .version {
         color: var(--color-text-secondary);
-        font-size: var(--font-size-md);
     }
 
     .beta-note {
@@ -195,8 +192,6 @@
     }
 
     .license-description {
-        color: var(--color-text-primary);
-        font-size: var(--font-size-md);
         line-height: var(--font-line-height-prose);
         margin: 0;
     }
@@ -214,7 +209,6 @@
     .links a {
         color: var(--color-accent-text);
         text-decoration: none;
-        font-size: var(--font-size-md);
     }
 
     .links a:hover {

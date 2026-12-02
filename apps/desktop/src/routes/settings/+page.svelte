@@ -489,7 +489,6 @@
            `backgroundColor: [0,0,0,0]` + the explicit `setEffects()` call in
            `settings-window.ts`. */
         background: var(--color-bg-settings-primary);
-        color: var(--color-text-primary);
         font-family: var(--font-system) sans-serif;
         font-size: var(--font-size-sm);
         /* `clip`, not `hidden`: `hidden` makes this a scroll CONTAINER, so a

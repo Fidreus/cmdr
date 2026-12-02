@@ -69,7 +69,6 @@
         min-width: 0;
         font-family: var(--font-mono);
         font-size: var(--font-size-sm);
-        color: var(--color-text-primary);
         overflow-wrap: break-word;
         line-height: var(--font-line-height-normal);
         background: none;

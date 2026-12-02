@@ -291,7 +291,6 @@
 
     .info-label {
         font-weight: 500;
-        color: var(--color-text-primary);
     }
 
     .index-controls {
@@ -303,13 +302,11 @@
     .info-value {
         color: var(--color-text-secondary);
         font-family: var(--font-mono);
-        font-size: var(--font-size-sm);
     }
 
     .clear-description {
         margin: var(--spacing-xs) 0 0;
         color: var(--color-text-secondary);
-        font-size: var(--font-size-sm);
     }
 
     .reenable-row {
@@ -344,7 +341,6 @@
     .reenable-description {
         margin: var(--spacing-xs) 0 0;
         color: var(--color-text-secondary);
-        font-size: var(--font-size-sm);
     }
 
     .clear-error {

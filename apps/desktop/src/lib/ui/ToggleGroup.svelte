@@ -427,7 +427,6 @@
     :global(.tg-root .tg-hint) {
         margin-left: var(--spacing-xxs);
         font-family: var(--font-mono);
-        font-size: var(--font-size-xs);
         color: var(--color-text-tertiary);
         line-height: var(--font-line-height-flat);
     }

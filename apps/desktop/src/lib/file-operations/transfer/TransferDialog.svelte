@@ -1152,8 +1152,6 @@
         min-width: 0;
         overflow: hidden;
         white-space: nowrap;
-        font-size: var(--font-size-md);
-        color: var(--color-text-primary);
     }
 
     .target-card-body {
@@ -1254,7 +1252,6 @@
     }
 
     .scan-value {
-        color: var(--color-text-primary);
         font-variant-numeric: tabular-nums;
         font-weight: 500;
     }

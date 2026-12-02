@@ -447,7 +447,6 @@
         border: none;
         text-align: left;
         color: var(--color-text-primary);
-        font-size: var(--font-size-sm);
         cursor: default;
         border-radius: 0;
     }

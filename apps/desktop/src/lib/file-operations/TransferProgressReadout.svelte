@@ -295,7 +295,6 @@
             minmax(var(--spacing-readout-rate), auto);
         align-items: center;
         gap: var(--spacing-xs) var(--spacing-sm);
-        font-size: var(--font-size-sm);
         font-variant-numeric: tabular-nums;
     }
 

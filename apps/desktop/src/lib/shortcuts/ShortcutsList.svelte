@@ -88,8 +88,6 @@
     }
 
     .name {
-        font-size: var(--font-size-sm);
-        color: var(--color-text-primary);
         min-width: 0;
     }
 

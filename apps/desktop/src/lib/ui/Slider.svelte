@@ -310,7 +310,6 @@
         justify-content: space-between;
         margin-top: var(--spacing-xs);
         color: var(--color-text-tertiary);
-        font-size: var(--font-size-sm);
     }
 
     .sl-value-above {
@@ -326,7 +325,6 @@
         min-width: 4ch;
         text-align: end;
         color: var(--color-text-secondary);
-        font-size: var(--font-size-sm);
         font-variant-numeric: tabular-nums;
     }
 

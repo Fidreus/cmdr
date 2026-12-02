@@ -238,7 +238,6 @@
 <style>
     .description {
         margin: 0 0 var(--spacing-md);
-        font-size: var(--font-size-md);
         color: var(--color-text-secondary);
     }
 

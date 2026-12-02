@@ -114,7 +114,6 @@
         column-gap: var(--spacing-xs);
         padding-inline-end: var(--spacing-sm);
         border-radius: var(--radius-sm);
-        font-size: var(--font-size-sm);
         color: var(--color-text-secondary);
         cursor: default;
         user-select: none;

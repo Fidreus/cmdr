@@ -176,7 +176,6 @@
     .account-header {
         margin: 0;
         padding: var(--spacing-xs) 0;
-        color: var(--color-text-primary);
     }
 
     .field-refusal {

@@ -467,13 +467,11 @@
            and StepOptional/.step-title so all onboarding step headings match). */
         font-size: calc(var(--font-size-md) * 1.2);
         font-weight: 600;
-        color: var(--color-text-primary);
     }
 
     .lede {
         margin: 0 0 var(--spacing-md);
         line-height: var(--font-line-height-prose);
-        color: var(--color-text-primary);
     }
 
     /* Keep the inline ALPHA badge centered on the text baseline run rather than riding high. */
@@ -537,7 +535,6 @@
     .row-text {
         min-width: 0;
         line-height: var(--font-line-height-prose);
-        color: var(--color-text-primary);
     }
 
     /* The explanation after a checklist link: same line, quieter, wrapping under it. */

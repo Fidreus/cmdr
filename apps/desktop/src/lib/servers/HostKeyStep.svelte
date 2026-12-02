@@ -147,7 +147,6 @@
     .fingerprint-value {
         font-family: var(--font-mono);
         font-size: var(--font-size-sm);
-        color: var(--color-text-primary);
         overflow-wrap: anywhere;
         user-select: text;
     }

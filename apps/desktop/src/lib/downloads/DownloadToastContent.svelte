@@ -287,20 +287,11 @@
 </div>
 
 <style>
-    .toast-body {
-        font-size: var(--font-size-sm);
-    }
-
-    .title {
-        color: var(--color-text-primary);
-    }
 
     .file {
         font-family: var(--font-mono);
-        font-size: var(--font-size-sm);
         background: none;
         padding: 0;
-        color: var(--color-text-primary);
     }
 
     .size {
@@ -324,8 +315,6 @@
     }
 
     .learn-intro {
-        color: var(--color-text-primary);
-        font-size: var(--font-size-sm);
         font-weight: 600;
     }
 

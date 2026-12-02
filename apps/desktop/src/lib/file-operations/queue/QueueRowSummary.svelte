@@ -97,7 +97,6 @@
         align-items: baseline;
         gap: var(--spacing-xs);
         min-width: 0;
-        font-size: var(--font-size-sm);
         /* The backstop: whatever still doesn't fit is clipped here, ❌ never painted
            over the status cell beside it (#701). */
         overflow: hidden;
@@ -112,7 +111,6 @@
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
-        color: var(--color-text-primary);
     }
 
     .op-label {

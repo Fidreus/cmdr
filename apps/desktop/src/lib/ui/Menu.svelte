@@ -698,7 +698,6 @@
         padding: var(--spacing-sm);
         border-radius: var(--radius-md);
         cursor: default;
-        color: var(--color-text-primary);
         font-size: var(--font-size-sm);
     }
 

@@ -247,7 +247,6 @@
 
     .setting-label {
         font-weight: 500;
-        color: var(--color-text-primary);
     }
 
     .disabled-badge,
@@ -361,7 +360,6 @@
         gap: var(--spacing-xs);
         margin: var(--spacing-xs) 0 0;
         color: var(--color-text-secondary);
-        font-size: var(--font-size-sm);
     }
 
     /* Centers the glyph on the first text line, however the note wraps. */

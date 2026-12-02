@@ -294,7 +294,6 @@
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
-        color: var(--color-text-secondary);
     }
 
     .name-form {
@@ -311,7 +310,6 @@
     }
 
     .label {
-        font-size: var(--font-size-sm);
         color: var(--color-text-secondary);
     }
 

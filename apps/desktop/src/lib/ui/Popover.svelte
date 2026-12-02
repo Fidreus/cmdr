@@ -207,7 +207,6 @@
         box-shadow: var(--shadow-md), var(--shadow-glass-rim);
         padding: var(--spacing-sm);
         min-width: 220px;
-        color: var(--color-text-primary);
         font-size: var(--font-size-sm);
         line-height: var(--font-line-height-normal);
     }

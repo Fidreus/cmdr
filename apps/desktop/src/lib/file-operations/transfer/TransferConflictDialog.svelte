@@ -498,9 +498,7 @@
 
     .conflict-filename {
         margin: 0;
-        font-size: var(--font-size-md);
         font-weight: 600;
-        color: var(--color-text-primary);
         text-align: center;
         overflow: hidden;
         text-overflow: ellipsis;
@@ -624,11 +622,9 @@
 
     .conflict-file-date {
         color: var(--color-text-secondary);
-        font-size: var(--font-size-sm);
     }
 
     .conflict-annotation {
-        font-size: var(--font-size-sm);
         font-weight: 500;
     }
 

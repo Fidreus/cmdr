@@ -52,7 +52,6 @@
     .section-title {
         font-size: var(--font-size-lg);
         font-weight: 600;
-        color: var(--color-text-primary);
         margin: 0;
     }
 
@@ -62,7 +61,6 @@
         gap: var(--spacing-xs);
         margin: 0 0 var(--spacing-md);
         color: var(--color-text-secondary);
-        font-size: var(--font-size-sm);
     }
 
     /* Centers the glyph on the first text line, however the note wraps. */

@@ -55,8 +55,6 @@
 <style>
     .title {
         font-weight: 600;
-        font-size: var(--font-size-sm);
-        color: var(--color-text-primary);
     }
 
     .body {

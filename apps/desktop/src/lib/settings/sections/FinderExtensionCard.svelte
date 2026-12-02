@@ -103,12 +103,10 @@
 
     .label {
         font-weight: 500;
-        color: var(--color-text-primary);
     }
 
     .description {
         margin: var(--spacing-xs) 0 0;
         color: var(--color-text-secondary);
-        font-size: var(--font-size-sm);
     }
 </style>

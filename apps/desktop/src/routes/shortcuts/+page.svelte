@@ -107,7 +107,6 @@
         width: 100%;
         height: 100vh;
         background: var(--color-bg-primary);
-        color: var(--color-text-primary);
         font-family: var(--font-system) sans-serif;
         font-size: var(--font-size-sm);
         overflow: hidden;

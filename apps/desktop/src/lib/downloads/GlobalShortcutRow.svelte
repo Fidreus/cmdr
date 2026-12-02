@@ -231,11 +231,6 @@
         background: var(--color-accent);
     }
 
-    .command-name {
-        font-size: var(--font-size-sm);
-        color: var(--color-text-primary);
-    }
-
     .global-marker {
         color: var(--color-text-tertiary);
     }

@@ -115,7 +115,6 @@
 
     .message {
         margin: 0 0 var(--spacing-sm);
-        font-size: var(--font-size-md);
     }
 
     .gone-list {

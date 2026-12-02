@@ -217,7 +217,6 @@
         border: 1px solid var(--color-border);
         border-radius: var(--radius-sm);
         padding: var(--spacing-xs) var(--spacing-md);
-        font-size: var(--font-size-md);
         white-space: nowrap;
         transition:
             background var(--transition-base),

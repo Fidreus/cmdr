@@ -159,7 +159,7 @@
                         }}
                         onkeydown={() => {}}
                     ></span>
-                    <span class="app-color-label">{tString('settings.appearance.appColor.opt.system')}</span>
+                    <span>{tString('settings.appearance.appColor.opt.system')}</span>
                 </label>
                 <label class="app-color-option">
                     <!-- eslint-disable-next-line cmdr/prefer-ui-primitive -- Bespoke color-swatch picker: each option is a visual swatch, which a plain RadioGroup option list can't express; already keyboard-accessible via the labelled radios. -->
@@ -174,7 +174,7 @@
                         }}
                     />
                     <span class="color-swatch gold-swatch"></span>
-                    <span class="app-color-label">{tString('settings.appearance.appColor.opt.cmdrGold')}</span>
+                    <span>{tString('settings.appearance.appColor.opt.cmdrGold')}</span>
                 </label>
             </div>
                 </SettingRow>
@@ -324,8 +324,6 @@
         gap: var(--spacing-sm);
         padding: var(--spacing-xs) 0;
         cursor: default;
-        font-size: var(--font-size-sm);
-        color: var(--color-text-primary);
     }
 
     .app-color-option input[type='radio'] {
@@ -370,10 +368,6 @@
         background-color: var(--color-cmdr-gold);
     }
 
-    .app-color-label {
-        font-size: var(--font-size-sm);
-    }
-
     .custom-format {
         display: flex;
         flex-direction: column;
@@ -381,7 +375,6 @@
     }
 
     .format-preview {
-        font-size: var(--font-size-sm);
         color: var(--color-text-secondary);
     }
 
@@ -397,7 +390,6 @@
         background: var(--color-bg-secondary);
         border-radius: var(--radius-sm);
         padding: var(--spacing-sm);
-        font-size: var(--font-size-sm);
     }
 
     .format-help h4 {
@@ -425,7 +417,6 @@
        The card's `<h3>` (from `SectionCard`) supplies the group heading; this
        `<p>` is the explanatory sub-line. No top margin so it hugs the heading. */
     .tint-group-description {
-        font-size: var(--font-size-sm);
         color: var(--color-text-secondary);
         margin: 0 0 var(--spacing-sm);
     }

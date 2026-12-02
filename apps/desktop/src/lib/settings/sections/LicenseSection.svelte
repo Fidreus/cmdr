@@ -155,13 +155,11 @@
     }
 
     .info-label {
-        font-size: var(--font-size-sm);
         color: var(--color-text-secondary);
         flex-shrink: 0;
     }
 
     .info-value {
-        font-size: var(--font-size-sm);
         color: var(--color-text-primary);
         font-weight: 500;
         text-align: right;
@@ -188,7 +186,6 @@
         margin: 0 0 var(--spacing-xs);
         font-size: var(--font-size-sm);
         font-weight: 600;
-        color: var(--color-text-primary);
     }
 
     .included-list {
@@ -198,8 +195,6 @@
         margin: 0 0 var(--spacing-sm);
         padding: 0;
         list-style: none;
-        font-size: var(--font-size-sm);
-        color: var(--color-text-primary);
     }
 
     .included-list li {
@@ -216,7 +211,6 @@
 
     .commercial-line {
         margin: 0;
-        font-size: var(--font-size-sm);
         color: var(--color-text-secondary);
     }
 

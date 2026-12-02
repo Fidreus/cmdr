@@ -149,7 +149,6 @@
     .note p {
         margin: 0 0 var(--spacing-sm);
         color: var(--color-text-primary);
-        font-size: var(--font-size-md);
         line-height: var(--font-line-height-prose);
     }
 
@@ -222,7 +221,6 @@
         margin: var(--spacing-xl) var(--spacing-sm) var(--spacing-sm);
         font-size: var(--font-size-md);
         font-weight: 600;
-        color: var(--color-text-primary);
     }
 
     .package-list,

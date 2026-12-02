@@ -100,7 +100,6 @@
     .message,
     .stays {
         margin: 0;
-        font-size: var(--font-size-md);
         color: var(--color-text-secondary);
     }
 
@@ -112,14 +111,12 @@
         margin: var(--spacing-lg) 0 var(--spacing-xs);
         font-size: var(--font-size-sm);
         font-weight: 600;
-        color: var(--color-text-primary);
     }
 
     .goes,
     .leftovers {
         margin: 0;
         padding-left: var(--spacing-lg);
-        font-size: var(--font-size-md);
         color: var(--color-text-secondary);
     }
 
@@ -137,7 +134,5 @@
 
     .refusal {
         margin: var(--spacing-lg) 0 0;
-        font-size: var(--font-size-md);
-        color: var(--color-text-primary);
     }
 </style>
