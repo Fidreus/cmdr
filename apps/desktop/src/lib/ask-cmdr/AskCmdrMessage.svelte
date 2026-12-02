@@ -96,7 +96,7 @@
 {#if message.kind === 'user'}
     <div class="msg user">
         <div class="user-stack">
-            <div class="bubble" data-text-region data-find-region>{message.text}</div>
+            <div class="bubble type-small" data-text-region data-find-region>{message.text}</div>
             {#if message.attachments.length > 0}
                 <div class="user-attachments">
                     {#each message.attachments as attachment (attachment.path)}
@@ -132,7 +132,7 @@
                     {/if}
                 </div>
             {:else}
-                <div class="prose" data-text-region data-find-region aria-live={segment.lastRound ? 'polite' : undefined}>
+                <div class="prose type-small" data-text-region data-find-region aria-live={segment.lastRound ? 'polite' : undefined}>
                     <!-- eslint-disable-next-line svelte/no-at-html-tags -- untrusted model text is HTML-entity-escaped (escapeForMarkdownLite) before snarkdown inside renderAssistantMarkdown; this is the XSS boundary. -->
                     {@html renderAssistantMarkdown(segment.text)}{#if message.streaming && index === segments.length - 1}<span
                             class="cursor"
@@ -143,12 +143,12 @@
         {/each}
         {#if message.busy}
             <!-- Before the stall line: a busy provider's wait is progress the backend reports. -->
-            <div class="status-line" role="status">
+            <div class="status-line type-small-note" role="status">
                 <span class="status-glyph"><Spinner size="sm" /></span>
                 <span>{providerBusyMessage(message.busy)}</span>
             </div>
         {:else if message.thinking || message.stalled}
-            <div class="status-line" role="status">
+            <div class="status-line type-small-note" role="status">
                 <span class="status-glyph"><Spinner size="sm" /></span>
                 <span>{message.stalled ? tString('askCmdr.stalled') : tString('askCmdr.thinking')}</span>
             </div>
@@ -208,7 +208,7 @@
     <!-- The safety net that fires AFTER the names land: the user only finds out a name
          is wrong once they see the result. `role="status"` so a screen reader hears the
          outcome without the focus moving. -->
-    <div class="msg rename-applied" role="status">
+    <div class="msg rename-applied type-small-note" role="status">
         {#if message.undo.status === 'undoing'}
             <span class="status-glyph"><Spinner size="sm" /></span>
             <span>{tString('askCmdr.renameUndo.undoing')}</span>
@@ -300,7 +300,6 @@
         padding: var(--spacing-xs) var(--spacing-sm);
         background: var(--color-accent-subtle);
         border-radius: var(--radius-md);
-        font-size: var(--font-size-sm); /* allowed-typography: chat message prose has its own reading size */
         white-space: pre-wrap;
         word-break: break-word;
     }
@@ -319,8 +318,6 @@
         min-height: 28px;
         padding: var(--spacing-xxs) var(--spacing-xs);
         margin-bottom: var(--spacing-xs);
-        font-size: var(--font-size-xs); /* allowed-typography: xs secondary has no named style (main window) */
-        color: var(--color-text-secondary); /* allowed-typography: see font-size */
     }
 
     .status-glyph {
@@ -336,8 +333,6 @@
         align-items: baseline;
         gap: var(--spacing-xs);
         padding: var(--spacing-xs) var(--spacing-sm);
-        font-size: var(--font-size-xs); /* allowed-typography: xs secondary has no named style (main window) */
-        color: var(--color-text-secondary); /* allowed-typography: see font-size */
         background: var(--color-bg-tertiary);
         border-radius: var(--radius-md);
     }
@@ -373,9 +368,7 @@
         -webkit-user-select: text;
     }
 
-
     .prose {
-        font-size: var(--font-size-sm); /* allowed-typography: chat message prose has its own reading size */
         line-height: var(--font-line-height-prose);
         word-break: break-word;
     }
@@ -417,7 +410,6 @@
         background: var(--color-accent);
         animation: blink 1s step-start infinite;
     }
-
 
     @media (prefers-reduced-motion: reduce) {
         .cursor {

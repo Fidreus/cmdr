@@ -374,7 +374,7 @@
     /* Style markdown output within explanation/suggestion */
     .explanation :global(strong),
     .suggestion :global(strong) {
-        font-weight: var(--font-weight-semibold); /* allowed-typography: markdown bold inside prose */
+        font-weight: var(--font-weight-semibold);
     }
 
     .explanation :global(a),

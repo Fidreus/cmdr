@@ -61,7 +61,7 @@
     <div id={messageId} class="body">
         <p>{tString('fileExplorer.smbLinkConsent.message', { server, target })}</p>
         <p>{tString('fileExplorer.smbLinkConsent.warning', { target })}</p>
-        <p class="note">{tString('fileExplorer.smbLinkConsent.note')}</p>
+        <p class="note type-small">{tString('fileExplorer.smbLinkConsent.note')}</p>
     </div>
     {#snippet footer()}
         <Button variant="secondary" disabled={isAllowing} onclick={onCancel}>
@@ -87,7 +87,4 @@
         margin: 0;
     }
 
-    .note {
-        font-size: var(--font-size-sm); /* allowed-typography: dialog note at 12px under the 14px dialog body */
-    }
 </style>

@@ -105,7 +105,7 @@
     {#if suggestedOpsState.decisionNotice}
         <!-- Above the list rather than inside a group: after the re-read the group may be gone
              (its approval did land), and the notice still has to be read. -->
-        <p class="decision-notice" role="alert">{tString(suggestedOpsState.decisionNotice)}</p>
+        <p class="decision-notice type-small" role="alert">{tString(suggestedOpsState.decisionNotice)}</p>
     {/if}
 
     <!-- A re-read keeps the groups on screen: only the FIRST read has nothing to show yet.
@@ -201,7 +201,6 @@
         border-radius: var(--radius-sm);
         background: var(--color-error-bg);
         color: var(--color-error-text);
-        font-size: var(--font-size-sm); /* allowed-typography: sm error banner has no named style */
     }
 
     .sweep + .sweep {

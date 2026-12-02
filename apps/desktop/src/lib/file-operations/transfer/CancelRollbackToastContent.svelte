@@ -22,7 +22,7 @@
     const { readout }: Props = $props()
 </script>
 
-<div class="toast-body">
+<div>
     {#if readout.headline !== null}
         <span class="headline">{readout.headline}</span>
     {/if}
@@ -55,10 +55,6 @@
 </div>
 
 <style>
-    .toast-body {
-        font-size: var(--font-size-sm); /* allowed-typography: toast body, sm primary: no named style */
-    }
-
     .headline {
         color: var(--color-text-primary);
     }

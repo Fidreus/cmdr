@@ -84,8 +84,8 @@
     }
 
     .setting-name {
-        font-weight: var(--font-weight-semibold); /* allowed-typography: emphasis inside a secondary paragraph */
-        color: var(--color-text-primary); /* allowed-typography: resets the paragraph's secondary colour */
+        font-weight: var(--font-weight-semibold);
+        color: var(--color-text-primary);
     }
 
     /* Captions in their own column, so both values start at the same edge and a long one wraps

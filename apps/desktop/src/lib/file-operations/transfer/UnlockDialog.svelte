@@ -147,7 +147,7 @@
             {#if showWrongNote}
                 <!-- Keyed on the count: a fresh alert node is what makes a screen reader say it again. -->
                 {#key rejections}
-                    <p id="unlock-wrong" class="wrong-note" role="alert">
+                    <p id="unlock-wrong" class="wrong-note type-small" role="alert">
                         <Trans
                             key={copy.retryMessage}
                             params={{ name }}
@@ -194,8 +194,8 @@
     }
 
     .container-name {
-        color: var(--color-text-primary); /* allowed-typography: emphasised name inside secondary subtitle: no named style */
-        font-weight: var(--font-weight-medium); /* allowed-typography: emphasised name inside secondary subtitle: no named style */
+        color: var(--color-text-primary);
+        font-weight: var(--font-weight-medium);
     }
 
     .input-group {
@@ -204,7 +204,6 @@
 
     .wrong-note {
         margin: var(--spacing-sm) 0 0;
-        font-size: var(--font-size-sm); /* allowed-typography: error-coloured note: no named style */
         color: var(--color-error);
     }
 

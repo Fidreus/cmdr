@@ -27,15 +27,9 @@
     }
 </script>
 
-<div class="toast-body">
+<div>
     <span>{message}</span>
     <ToastActions>
         <Button size="mini" variant="secondary" onclick={showQueue}>{tString('queue.handoffToast.action')}</Button>
     </ToastActions>
 </div>
-
-<style>
-    .toast-body {
-        font-size: var(--font-size-sm); /* allowed-typography: toast body, sm primary: no named style */
-    }
-</style>

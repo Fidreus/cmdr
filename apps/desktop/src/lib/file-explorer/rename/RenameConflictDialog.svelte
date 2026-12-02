@@ -94,7 +94,7 @@
                 {#if !renamedFile.isDirectory}
                     <div class="file-meta">
                         <span class="type-hint">{tString('fileExplorer.renameConflict.size')}</span>
-                        <span class="meta-value">
+                        <span class="meta-value type-small">
                             <span
                                 class="size-value"
                                 class:newer={renamedIsLarger}
@@ -106,7 +106,7 @@
                 {/if}
                 <div class="file-meta">
                     <span class="type-hint">{tString('fileExplorer.renameConflict.modified')}</span>
-                    <span class="meta-value" class:newer={renamedIsNewer}>
+                    <span class="meta-value type-small" class:newer={renamedIsNewer}>
                         <DateLabel modifiedAt={renamedFile.modifiedAt} />
                     </span>
                 </div>
@@ -118,7 +118,7 @@
                 {#if !existingFile.isDirectory}
                     <div class="file-meta">
                         <span class="type-hint">{tString('fileExplorer.renameConflict.size')}</span>
-                        <span class="meta-value">
+                        <span class="meta-value type-small">
                             <span
                                 class="size-value"
                                 class:newer={existingIsLarger}
@@ -130,7 +130,7 @@
                 <div class="file-meta">
                     <span class="type-hint">{tString('fileExplorer.renameConflict.modified')}</span>
                     <span
-                        class="meta-value"
+                        class="meta-value type-small"
                         class:newer={!renamedIsNewer &&
                             renamedFile.modifiedAt !== existingFile.modifiedAt &&
                             existingFile.modifiedAt != null}
@@ -237,14 +237,13 @@
     }
 
         .meta-value {
-        font-size: var(--font-size-sm); /* allowed-typography: dialog meta values sit at 12px under the 14px dialog body */
         font-variant-numeric: tabular-nums;
     }
 
     .meta-value.newer,
     .size-value.newer {
         color: var(--color-allow);
-        font-weight: var(--font-weight-semibold); /* allowed-typography: the newer value stands out */
+        font-weight: var(--font-weight-semibold);
     }
 
     .same-size {

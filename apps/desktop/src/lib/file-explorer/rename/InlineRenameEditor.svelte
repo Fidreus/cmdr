@@ -317,7 +317,7 @@
 />
 <span id="rename-validation-live" class="sr-only" aria-live="assertive">{validationMessage}</span>
 {#if guardedFor}
-    <span class="rename-started-elsewhere" role="status">{startedElsewhereLine(guardedFor, armed)}</span>
+    <span class="rename-started-elsewhere type-small" role="status">{startedElsewhereLine(guardedFor, armed)}</span>
 {/if}
 
 <style>
@@ -362,9 +362,8 @@
         top: 100%;
         left: 0;
         padding: var(--spacing-xxs) var(--spacing-xs);
-        font-size: var(--font-size-sm); /* allowed-typography: main window: no surface default, a 12px floating note */
         white-space: nowrap;
-        color: var(--color-text-primary); /* allowed-typography: the note sits over a row that sets its own colour */
+        color: var(--color-text-primary);
         background: var(--color-bg-tertiary);
         border-radius: var(--radius-sm);
         pointer-events: none;

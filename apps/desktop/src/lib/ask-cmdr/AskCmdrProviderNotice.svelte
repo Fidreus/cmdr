@@ -44,7 +44,7 @@
     <SectionCard tone="warning">
         <div class="notice-row">
             <span class="notice-glyph"><Icon name="triangle-alert" size={16} aria-hidden="true" /></span>
-            <p class="notice-text">
+            <p class="notice-text type-small">
                 {tString(MESSAGES[gap])}
                 <LinkButton onclick={openProviderSettings}>{tString('askCmdr.providerNotice.openSettings')}</LinkButton>
             </p>
@@ -75,7 +75,6 @@
 
     .notice-text {
         margin: 0;
-        font-size: var(--font-size-sm); /* allowed-typography: sm body text has no named style (main window) */
         line-height: var(--font-line-height-prose);
     }
 </style>

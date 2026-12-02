@@ -142,7 +142,7 @@
                  are: one that appears WITH its text often goes unannounced. -->
             <div role="status">
                 {#if mismatch}
-                    <p id="compress-password-mismatch" class="mismatch">
+                    <p id="compress-password-mismatch" class="mismatch type-small">
                         {tString('fileOperations.transferDialog.compressPassword.mismatch')}
                     </p>
                 {/if}
@@ -215,7 +215,6 @@
     .mismatch {
         margin: var(--spacing-sm) 0 0;
         color: var(--color-error);
-        font-size: var(--font-size-sm); /* allowed-typography: error-coloured message: no named style */
     }
 
     .reveal-toggle {

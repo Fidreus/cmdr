@@ -500,7 +500,7 @@
                 }}
             />
             {#if row.nameRejected}
-                <small class="rejected" role="status">{tString('askCmdr.renameReview.nameRejected')}</small>
+                <small class="rejected type-small" role="status">{tString('askCmdr.renameReview.nameRejected')}</small>
             {/if}
             {#if provenance === 'nothingRead' || provenance === 'nameKept'}
                 <!-- Scannable per row, not only inferable from the evidence column: this is the
@@ -508,7 +508,7 @@
                      nothing inside the file was read. -->
                 <span class="badges">
                     <span
-                        class="quiet-badge focus-ring"
+                        class="quiet-badge focus-ring type-small"
                         data-name-provenance={provenance}
                         tabindex="0"
                         aria-label={provenanceLabel}
@@ -584,7 +584,7 @@
                 </span>
             {/if}
             {#if row.blockedReason}
-                <small>{tString('askCmdr.renameReview.blocked')}</small>
+                <small class="type-small">{tString('askCmdr.renameReview.blocked')}</small>
             {/if}
         </span>
     {/if}
@@ -780,14 +780,14 @@
     .folder-heading {
         display: block;
         padding-top: var(--spacing-sm);
-        font-weight: var(--font-weight-semibold); /* allowed-typography: heading weight alone; the size and colour come from the row */
+        font-weight: var(--font-weight-semibold);
     }
 
     /* A notice, so it wraps rather than cutting off like a heading. */
     .batch-expired {
         display: block;
         padding-block: var(--spacing-xs);
-        font-weight: var(--font-weight-regular); /* allowed-typography: resets the bold the heading context inherits */
+        font-weight: var(--font-weight-regular);
         white-space: normal;
     }
 
@@ -871,7 +871,6 @@
     small {
         display: block;
         margin-top: var(--spacing-xxs);
-        font-size: var(--font-size-sm); /* allowed-typography: small text inherits its colour from the row */
     }
 
     .warning-badge,
@@ -881,7 +880,6 @@
         width: fit-content;
         padding: 0 var(--spacing-xs);
         border-radius: var(--radius-sm);
-        font-size: var(--font-size-sm); /* allowed-typography: badge text, coloured per kind */
         white-space: nowrap;
     }
 

@@ -922,11 +922,11 @@
                         onkeydown={handleInputKeydown}
                     />
                     {#if pathError}
-                        <p id="transfer-path-error" class="path-error" role="alert">{pathError}</p>
+                        <p id="transfer-path-error" class="path-error type-small" role="alert">{pathError}</p>
                     {:else if targetRefusal}
-                        <p id="transfer-path-refusal" class="path-error" role="alert">{targetRefusal}</p>
+                        <p id="transfer-path-refusal" class="path-error type-small" role="alert">{targetRefusal}</p>
                     {:else if rootEcho}
-                        <div class="path-warning root-echo">
+                        <div class="path-warning root-echo type-small">
                             <p id="transfer-path-root-echo">
                                 {tString('fileOperations.transferDialog.rootEchoWarning', {
                                     rootFolder: rootEcho.rootFolder,
@@ -939,15 +939,15 @@
                             </Button>
                         </div>
                     {:else if targetWarning}
-                        <p id="transfer-path-warning" class="path-warning">{targetWarning}</p>
+                        <p id="transfer-path-warning" class="path-warning type-small">{targetWarning}</p>
                     {/if}
                     <!-- Names the destination takes but Windows won't read as typed: said before
                          any byte moves, and never blocking Confirm. -->
                     {#if !pathError && !targetRefusal && leafPortabilityWarning}
-                        <p class="path-warning" role="status" data-name-portability="leaf">{leafPortabilityWarning}</p>
+                        <p class="path-warning type-small" role="status" data-name-portability="leaf">{leafPortabilityWarning}</p>
                     {/if}
                     {#if !pathError && !targetRefusal && namePortability}
-                        <p class="path-warning" role="status" data-name-portability="scan">
+                        <p class="path-warning type-small" role="status" data-name-portability="scan">
                             {tString('fileOperations.transferDialog.namePortability', {
                                 count: namePortability.count,
                                 countText: formatInteger(namePortability.count),
@@ -962,7 +962,7 @@
                      the toggle started from; flipping the toggle never changes it. A
                      rename leaves nothing out, so rename mode has no toggle. -->
                 {#if !isRenameMode}
-                    <div class="os-junk-row">
+                    <div class="os-junk-row type-small">
                         <Checkbox
                             checked={skipOsJunkFiles}
                             onCheckedChange={(checked: boolean) => {
@@ -981,7 +981,7 @@
         </SectionCard>
 
         <!-- Scan stats (live counting) -->
-        <div class="scan-stats" data-scan-state={scanState}>
+        <div class="scan-stats type-small" data-scan-state={scanState}>
             <div class="scan-stat">
                 <span class="scan-value">
                     {#if unknownLengthFiles > 0}<Trans
@@ -1028,14 +1028,14 @@
             <!-- The preview refused before walking anything: no volume answers
                  for the source (a phone unplugged under a search-results pane).
                  No Retry and no Confirm, since neither can work until it's back. -->
-            <p class="scan-unavailable" role="status">
+            <p class="scan-unavailable type-small" role="status">
                 <span class="scan-unavailable-icon" aria-hidden="true">
                     <Icon name="triangle-alert" size={16} />
                 </span>
                 <span>{tString('fileOperations.transferDialog.sourceNoLongerConnected')}</span>
             </p>
         {:else if scan.scanFailure}
-            <p class="scan-unavailable" role="status">
+            <p class="scan-unavailable type-small" role="status">
                 <span class="scan-unavailable-icon" aria-hidden="true">
                     <Icon name="triangle-alert" size={16} />
                 </span>
@@ -1187,7 +1187,6 @@
 
     .path-error {
         margin: var(--spacing-sm) 0 0;
-        font-size: var(--font-size-sm); /* allowed-typography: error-coloured message: no named style */
         color: var(--color-error);
     }
 
@@ -1197,7 +1196,6 @@
        token (the brand `--color-warning` is reserved for borders and fills). */
     .path-warning {
         margin: var(--spacing-sm) 0 0;
-        font-size: var(--font-size-sm); /* allowed-typography: warning-coloured message: no named style */
         color: var(--color-warning-text);
     }
 
@@ -1220,7 +1218,6 @@
         align-items: center;
         column-gap: var(--spacing-sm);
         row-gap: var(--spacing-xs);
-        font-size: var(--font-size-sm); /* allowed-typography: toggle row, sm primary: no named style */
     }
 
     .smb-native-note {
@@ -1240,7 +1237,6 @@
         align-items: center;
         justify-content: flex-end;
         gap: var(--spacing-sm);
-        font-size: var(--font-size-sm); /* allowed-typography: live tally line, sm primary: no named style */
     }
 
     .scan-stat {
@@ -1251,7 +1247,7 @@
 
     .scan-value {
         font-variant-numeric: tabular-nums;
-        font-weight: var(--font-weight-medium); /* allowed-typography: emphasised tally number: no named style */
+        font-weight: var(--font-weight-medium);
     }
 
     .scan-label {
@@ -1282,7 +1278,6 @@
         align-items: center;
         gap: var(--spacing-sm);
         margin: 0;
-        font-size: var(--font-size-sm); /* allowed-typography: warning-toned caveat: no named style */
         color: var(--color-warning-text);
     }
 

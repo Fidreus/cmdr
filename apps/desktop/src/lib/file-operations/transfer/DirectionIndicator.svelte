@@ -59,7 +59,7 @@
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
-        font-weight: var(--font-weight-medium); /* allowed-typography: folder name emphasis inside a caption line: no named style */
+        font-weight: var(--font-weight-medium);
     }
 
     /* Color based on source/destination */

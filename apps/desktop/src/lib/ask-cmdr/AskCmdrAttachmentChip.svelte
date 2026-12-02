@@ -21,7 +21,7 @@
     const name = $derived(attachmentBasename(attachment.path))
 </script>
 
-<span class="chip" use:tooltip={attachment.path}>
+<span class="chip type-small-note" use:tooltip={attachment.path}>
     <Icon name={attachment.kind === 'folder' ? 'folder' : 'file'} size={12} aria-hidden="true" />
     <span class="chip-name">{name}</span>
     {#if onRemove}
@@ -38,8 +38,6 @@
         gap: var(--spacing-xxs);
         max-width: 100%;
         padding: var(--spacing-xxs) var(--spacing-xs);
-        font-size: var(--font-size-xs); /* allowed-typography: xs secondary has no named style (main window) */
-        color: var(--color-text-secondary); /* allowed-typography: see font-size */
         background: var(--color-bg-tertiary);
         border: 1px solid var(--color-border-subtle);
         border-radius: var(--radius-sm);

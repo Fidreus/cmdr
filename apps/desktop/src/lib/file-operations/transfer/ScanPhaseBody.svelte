@@ -72,7 +72,7 @@
 {/if}
 
 <!-- Running tallies -->
-<div class="scan-wait-stats" class:compact={isCompact}>
+<div class="scan-wait-stats type-small" class:compact={isCompact}>
     <div class="scan-stat">
         <span class="scan-value"><Size bytes={scanBytesFound} /></span>
     </div>
@@ -99,7 +99,7 @@
 </div>
 
 {#if reconnectingTo !== null}
-    <div class="scan-waiting" role="status">
+    <div class="scan-waiting type-small-note" role="status">
         {tString('fileOperations.transferProgress.waitingForVolume', { volume: reconnectingTo })}
     </div>
 {/if}
@@ -156,7 +156,6 @@
         align-items: center;
         justify-content: center;
         gap: var(--spacing-sm);
-        font-size: var(--font-size-sm); /* allowed-typography: live tally line, sm primary: no named style */
     }
 
     /* The row has one line to spend, so the tallies sit left of the spinner
@@ -176,8 +175,6 @@
        same, slightly stronger, tone. */
     .scan-waiting {
         text-align: center;
-        font-size: var(--font-size-xs); /* allowed-typography: xs secondary status line: no named style */
-        color: var(--color-text-secondary); /* allowed-typography: xs secondary status line: no named style */
     }
 
     .scan-throughput {
@@ -210,7 +207,7 @@
 
     .scan-value {
         font-variant-numeric: tabular-nums;
-        font-weight: var(--font-weight-medium); /* allowed-typography: emphasised tally number: no named style */
+        font-weight: var(--font-weight-medium);
     }
 
     .scan-label {

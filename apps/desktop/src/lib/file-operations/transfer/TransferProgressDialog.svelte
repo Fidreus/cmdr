@@ -742,7 +742,7 @@
             </div>
             <TransferDoneSummary event={done.event} elapsedMs={done.elapsedMs} />
             {#if doneUndo.refusal !== null}
-                <p class="undo-refusal" role="status">{tString(doneUndo.refusal)}</p>
+                <p class="undo-refusal type-small" role="status">{tString(doneUndo.refusal)}</p>
             {/if}
         {:else if isScanning}
             <!-- Scanning phase: what's happening, then tallies, throughput, and
@@ -752,7 +752,7 @@
                  is just a second copy of the word. -->
             <!-- The spinner is the claim that the walk is moving, so a paused
                  scan doesn't get one: it is stopped, and the title says so. -->
-            <div class="phase-banner">
+            <div class="phase-banner type-small">
                 {#if !isPaused}
                     <Spinner size="sm" />
                 {/if}
@@ -774,7 +774,7 @@
                 />
             </div>
         {:else if isIndeterminate && archivePhaseText !== null}
-            <div class="phase-banner" role="status">
+            <div class="phase-banner type-small" role="status">
                 {#if !isPaused}
                     <Spinner size="sm" />
                 {/if}
@@ -916,7 +916,6 @@
         gap: var(--spacing-xs);
         padding: var(--spacing-md) 0;
         color: var(--color-accent-text);
-        font-size: var(--font-size-sm); /* allowed-typography: accent-coloured status line: no named style */
     }
 
     /* Gutter around the shared dual-bar readout; the readout owns its own
@@ -937,7 +936,6 @@
     /* A turned-down Undo: said where the button is, never silently. */
     .undo-refusal {
         margin: 0 0 var(--spacing-md);
-        font-size: var(--font-size-sm); /* allowed-typography: warning-coloured note: no named style */
         color: var(--color-warning-text);
     }
 

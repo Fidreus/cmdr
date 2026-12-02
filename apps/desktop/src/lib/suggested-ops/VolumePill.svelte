@@ -64,6 +64,6 @@
     }
 
     .volume-name {
-        font-weight: var(--font-weight-medium); /* allowed-typography: medium alone, inside the pill's own tone */
+        font-weight: var(--font-weight-medium);
     }
 </style>

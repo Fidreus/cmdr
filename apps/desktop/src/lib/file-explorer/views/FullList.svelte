@@ -1564,7 +1564,7 @@
     }
 
     .col-git.has-status {
-        font-weight: var(--font-weight-semibold); /* allowed-typography: a status glyph in a dense list cell, no named style */
+        font-weight: var(--font-weight-semibold);
     }
 
     .file-entry.is-selected .col-git {

@@ -588,7 +588,7 @@
             {@const deviceStatus = deviceRowState(volume.deviceReadiness).status}
             {#if deviceStatus}
                 <!-- Takes the space line's place: a phone in this state has no figure to show. -->
-                <div class="device-status" data-device-status="" aria-hidden="true">{deviceStatus}</div>
+                <div class="device-status type-small-note" data-device-status="" aria-hidden="true">{deviceStatus}</div>
             {:else}
                 <VolumeSpaceLine {volume} {spaceManager} />
             {/if}
@@ -630,8 +630,6 @@
     .device-status {
         /* stylelint-disable-next-line declaration-property-value-disallowed-list -- the same computed icon+gap offset `VolumeSpaceLine` aligns to; 14px/16px are measured widths */
         padding: 0 var(--spacing-md) var(--spacing-xs) calc(14px + var(--spacing-sm) + 16px + var(--spacing-sm));
-        font-size: var(--font-size-xs); /* allowed-typography: secondary-coloured 10px status line, between the fine-print and caption styles */
-        color: var(--color-text-secondary); /* allowed-typography: pairs with the status line size above */
     }
 
     /*noinspection CssUnusedSymbol*/

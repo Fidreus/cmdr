@@ -191,8 +191,8 @@
 
     .disclosure summary {
         cursor: default;
-        font-weight: var(--font-weight-medium); /* allowed-typography: see color */
-        color: var(--color-text-primary); /* allowed-typography: resets the disclosure caption colour for its title */
+        font-weight: var(--font-weight-medium);
+        color: var(--color-text-primary);
     }
 
     .disclosure-body {
@@ -217,7 +217,7 @@
     }
 
     .disclosure-body strong {
-        font-weight: var(--font-weight-semibold); /* allowed-typography: see color */
-        color: var(--color-text-primary); /* allowed-typography: emphasis inside secondary caption text resets to primary */
+        font-weight: var(--font-weight-semibold);
+        color: var(--color-text-primary);
     }
 </style>

@@ -161,7 +161,7 @@
      toolbar itself takes no focus; its controls do. -->
 <!-- svelte-ignore a11y_interactive_supports_focus -->
 <div
-    class="header"
+    class="header type-small"
     bind:this={headerEl}
     oncontextmenu={onContextMenu}
     role="toolbar"
@@ -202,7 +202,6 @@
            `--spacing-sm`, matching the list gutter. */
         padding: var(--spacing-sm) var(--spacing-sm) var(--spacing-xs);
         background-color: var(--color-bg-secondary);
-        font-size: var(--font-size-sm); /* allowed-typography: main window: the location strip is 12px chrome with no surface default */
         white-space: nowrap;
         display: flex;
         align-items: center;

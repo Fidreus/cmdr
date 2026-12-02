@@ -380,8 +380,8 @@
         margin: 0;
         border: none;
         cursor: default;
-        font-weight: var(--font-weight-medium); /* allowed-typography: the chip name is a button in the main window: no surface default */
-        color: var(--color-text-primary); /* allowed-typography: a button does not inherit the text colour */
+        font-weight: var(--font-weight-medium);
+        color: var(--color-text-primary);
         padding: var(--spacing-xxs) var(--spacing-xs);
         border-radius: var(--radius-sm);
         display: inline-flex;

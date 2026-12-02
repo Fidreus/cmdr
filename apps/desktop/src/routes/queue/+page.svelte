@@ -534,7 +534,7 @@
 
 <svelte:window onkeydown={handleKeydown} />
 
-<main class="queue-window" class:is-reordering={drag.active} tabindex="-1">
+<main class="queue-window type-small" class:is-reordering={drag.active} tabindex="-1">
     <h1 class="sr-only">{tString('queue.windowTitle')}</h1>
     <!-- The title sits on the traffic lights' line, centered like a native window
          title (the main window's title bar does the same), and the whole strip
@@ -564,7 +564,7 @@
             {/if}
             <span class="toolbar-spacer"></span>
             {#if selectedCount > 0}
-                <span class="selected-count">{tString('queue.toolbar.selectedCount', { count: selectedCount })}</span>
+                <span class="selected-count type-small-note">{tString('queue.toolbar.selectedCount', { count: selectedCount })}</span>
             {/if}
             <Button variant="secondary" size="mini" onclick={cancelSelected} disabled={selectedCount === 0}>
                 <span class="btn-inner"><Icon name="x" size={13} />{tString('queue.toolbar.cancelSelected')}</span>
@@ -632,7 +632,6 @@
         height: 100vh;
         background: var(--color-bg-glass);
         font-family: var(--font-system) sans-serif;
-        font-size: var(--font-size-sm); /* allowed-typography: dense queue window: 13px base instead of the surface's body size */
         overflow: hidden;
         display: flex;
         flex-direction: column;
@@ -683,8 +682,6 @@
     }
 
     .selected-count {
-        font-size: var(--font-size-xs); /* allowed-typography: xs secondary toolbar count: no named style */
-        color: var(--color-text-secondary); /* allowed-typography: xs secondary toolbar count: no named style */
         white-space: nowrap;
     }
 

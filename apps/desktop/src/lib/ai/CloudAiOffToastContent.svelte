@@ -22,10 +22,6 @@
 </div>
 
 <style>
-    .content {
-        font-size: var(--font-size-sm); /* allowed-typography: sm primary regular body has no named style */
-    }
-
     /* Its own line, while the root stays block flow so the body wraps around the toast's corner. */
     .title {
         display: block;

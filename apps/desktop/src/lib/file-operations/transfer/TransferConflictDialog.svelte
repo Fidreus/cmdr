@@ -229,7 +229,7 @@
              The "boring" title is `File already exists`; the type swap gets
              called out here, in both directions, so the user can't miss it. -->
         <p
-            class="conflict-warning"
+            class="conflict-warning type-small"
             role="alert"
             data-clash={isFileOverFolder ? 'file-over-folder' : 'folder-over-file'}
         >
@@ -276,7 +276,7 @@
          without breaking the layout. A refused name has nothing to compare
          against. -->
     {#if refusedName === null}
-    <div class="conflict-comparison">
+    <div class="conflict-comparison type-small">
         <div class="conflict-file">
             <span class="conflict-file-label">{existingLabel}</span>
             {#if destSizeUnknown}
@@ -498,7 +498,7 @@
 
     .conflict-filename {
         margin: 0;
-        font-weight: var(--font-weight-semibold); /* allowed-typography: filename heading: no named style */
+        font-weight: var(--font-weight-semibold);
         text-align: center;
         overflow: hidden;
         text-overflow: ellipsis;
@@ -535,7 +535,6 @@
         flex-direction: column;
         gap: var(--spacing-xs);
         margin-bottom: var(--spacing-lg);
-        font-size: var(--font-size-sm); /* allowed-typography: comparison rows, sm primary: no named style */
     }
 
     /* Red warning block for file↔folder clashes. Sits below the title and
@@ -553,11 +552,10 @@
         color: var(--color-error-text);
         border: 1px solid var(--color-error-border);
         border-radius: var(--radius-md);
-        font-size: var(--font-size-sm); /* allowed-typography: error-toned callout: no named style */
     }
 
     .conflict-warning strong {
-        font-weight: var(--font-weight-semibold); /* allowed-typography: emphasis in callout: no named style */
+        font-weight: var(--font-weight-semibold);
     }
 
     .conflict-warning-icon {
@@ -610,7 +608,7 @@
     }
 
     .conflict-file-size {
-        font-weight: var(--font-weight-medium); /* allowed-typography: emphasised size in comparison row: no named style */
+        font-weight: var(--font-weight-medium);
         min-width: 70px;
     }
 
@@ -619,7 +617,7 @@
     }
 
     .conflict-annotation {
-        font-weight: var(--font-weight-medium); /* allowed-typography: emphasised annotation in comparison row: no named style */
+        font-weight: var(--font-weight-medium);
     }
 
     .conflict-annotation.newer {

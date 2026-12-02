@@ -330,12 +330,12 @@
                                             />
                                         </span>
                                     {/if}
-                                    <span class="row-title" use:tooltip={{ text: title, overflowOnly: true }}
+                                    <span class="row-title type-small" use:tooltip={{ text: title, overflowOnly: true }}
                                         >{title}</span
                                     >
                                 </span>
                                 {#if conversation.archived}
-                                    <span class="archived-badge">{tString('askCmdr.sessions.archivedBadge')}</span>
+                                    <span class="archived-badge type-small-note">{tString('askCmdr.sessions.archivedBadge')}</span>
                                 {/if}
                             </button>
                             <span class="row-actions">
@@ -517,8 +517,7 @@
     }
 
     .row-title {
-        font-size: var(--font-size-sm); /* allowed-typography: sm primary regular row title has no named style (main window) */
-        color: var(--color-text-primary); /* allowed-typography: main window: no surface default */
+        color: var(--color-text-primary);
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
@@ -543,8 +542,6 @@
         align-self: flex-start;
         margin-top: var(--spacing-xxs);
         padding: 0 var(--spacing-xxs);
-        font-size: var(--font-size-xs); /* allowed-typography: xs secondary has no named style (main window) */
-        color: var(--color-text-secondary); /* allowed-typography: see font-size */
         background: var(--color-bg-tertiary);
         border-radius: var(--radius-xs);
     }

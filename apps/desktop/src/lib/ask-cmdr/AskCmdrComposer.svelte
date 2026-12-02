@@ -213,7 +213,7 @@
         {/if}
     </div>
     {#if dragOver}
-        <div class="drop-hint" aria-hidden="true">
+        <div class="drop-hint type-small" aria-hidden="true">
             <Icon name="paperclip" size={16} aria-hidden="true" />
             <span>{tString('askCmdr.composer.dropHint')}</span>
         </div>
@@ -300,7 +300,6 @@
         align-items: center;
         justify-content: center;
         gap: var(--spacing-xs);
-        font-size: var(--font-size-sm); /* allowed-typography: sm accent overlay hint has no named style */
         color: var(--color-accent-text);
         /* The steady fill, not the slider-driven one: this overlay has no blur, so at the clear
            end of the slider the composer text would show through the hint. */

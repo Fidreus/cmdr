@@ -345,7 +345,7 @@
 {#if review?.windowError}
     <!-- The list only asks for rows again when its range moves, so a read that didn't come
          back needs its own way to ask. -->
-    <div class="files-problem" role="alert">
+    <div class="files-problem type-small" role="alert">
         <span>{tString('suggestedOps.filesLoadFailed')}</span>
         <Button size="mini" onclick={() => void ensureOpWindow(group.groupId, review.range.start, review.range.end)}>
             {tString('suggestedOps.retryFiles')}
@@ -374,7 +374,7 @@
 </div>
 
 {#if remaining > 0}
-    <div class="more">
+    <div class="more type-small">
         <LinkButton onclick={() => { showMoreRows(group.groupId) }}>
             {tString('suggestedOps.showMore', {
                 countText: formatInteger(Math.min(SHOW_MORE_STEP, remaining)),
@@ -420,7 +420,6 @@
     .more {
         display: flex;
         gap: var(--spacing-md);
-        font-size: var(--font-size-sm); /* allowed-typography: sm body text has no named style */
     }
 
     .files-problem {
@@ -429,7 +428,6 @@
         gap: var(--spacing-sm);
         margin-bottom: var(--spacing-xs);
         color: var(--color-error-text);
-        font-size: var(--font-size-sm); /* allowed-typography: sm error text has no named style */
     }
 
     .include,

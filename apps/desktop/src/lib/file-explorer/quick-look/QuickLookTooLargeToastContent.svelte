@@ -63,10 +63,6 @@
 </div>
 
 <style>
-    .content {
-        font-size: var(--font-size-sm); /* allowed-typography: toast copy is deliberately 12px, a step under the toast body */
-    }
-
     .message {
         margin: 0;
         color: var(--color-text-primary);

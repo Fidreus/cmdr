@@ -148,7 +148,7 @@
 
     .sortable-header.is-active {
         color: var(--color-accent-text);
-        font-weight: var(--font-weight-medium); /* allowed-typography: the active header, a button state */
+        font-weight: var(--font-weight-medium);
     }
 
     /* Right-aligned (numeric) headers: `row-reverse` puts the first DOM child (the

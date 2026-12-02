@@ -356,7 +356,7 @@
         {/if}
     </span>
     <span
-        class="ir-name"
+        class="ir-name type-small"
         use:useShortenMiddle={{
             text: tile.name,
             preferBreakAt: '.',
@@ -484,8 +484,8 @@
     }
 
     .ir-title {
-        font-weight: var(--font-weight-semibold); /* allowed-typography: md semibold secondary title has no named style */
-        color: var(--color-text-secondary); /* allowed-typography: see font-weight */
+        font-weight: var(--font-weight-semibold);
+        color: var(--color-text-secondary);
     }
 
     .ir-notice,
@@ -567,8 +567,8 @@
     }
 
     .ir-title-similar {
-        font-weight: var(--font-weight-semibold); /* allowed-typography: md semibold secondary title has no named style */
-        color: var(--color-text-secondary); /* allowed-typography: see font-weight */
+        font-weight: var(--font-weight-semibold);
+        color: var(--color-text-secondary);
         min-width: 0;
         overflow: hidden;
         white-space: nowrap;
@@ -615,8 +615,7 @@
     }
 
     .ir-name {
-        font-size: var(--font-size-sm); /* allowed-typography: sm medium primary file name has no named style */
-        font-weight: var(--font-weight-medium); /* allowed-typography: see font-size */
+        font-weight: var(--font-weight-medium);
         overflow: hidden;
         white-space: nowrap;
         min-width: 0;

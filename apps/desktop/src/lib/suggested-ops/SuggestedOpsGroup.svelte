@@ -113,7 +113,7 @@
 
         <!-- Facts Cmdr holds by itself, unlabelled as anyone's words: they're the check the AI's
              reason below can be read against. -->
-        <dl class="facts selectable">
+        <dl class="facts selectable type-small">
             {#if group.server}
                 <SuggestedServerFacts server={group.server} />
             {:else}
@@ -179,7 +179,7 @@
         {#if review?.changedUnderReview}
             <!-- The rows stay exactly where they are. Re-ordering a list somebody is halfway
                  through deciding on is how a wrong row gets approved. -->
-            <div class="changed" role="status">
+            <div class="changed type-small" role="status">
                 <span>{tString('suggestedOps.changedUnderReview')}</span>
                 <Button size="mini" onclick={() => void reloadGroup(group.groupId)}>
                     {tString('suggestedOps.showNewVersion')}
@@ -200,7 +200,7 @@
         {#if refusal}
             <!-- An approval that didn't start gave the group back: it's pending again and nothing
                  ran, so the reason sits right under the button the user just pressed. -->
-            <div class="refusal" role="alert">
+            <div class="refusal type-small" role="alert">
                 <span class="refusal-label"
                     >{tString(group.server ? 'suggestedOps.refusal.serverLabel' : 'suggestedOps.refusal.label')}</span
                 >
@@ -303,7 +303,6 @@
         margin: 0;
         /* The global list inset would push the facts off the title's edge. */
         padding-inline-start: 0;
-        font-size: var(--font-size-sm); /* allowed-typography: sm primary regular facts grid has no named style */
     }
 
     /* Global inside the list, so a server card's rows (`SuggestedServerFacts`) read the same. */
@@ -375,19 +374,17 @@
         border-radius: var(--radius-sm);
         background: var(--color-warning-bg);
         color: var(--color-warning-text);
-        font-size: var(--font-size-sm); /* allowed-typography: sm warning banner has no named style */
     }
 
     .refusal {
         display: flex;
         flex-direction: column;
         gap: var(--spacing-xxs);
-        font-size: var(--font-size-sm); /* allowed-typography: sm primary regular block has no named style */
     }
 
     .refusal-label {
-        color: var(--color-text-secondary); /* allowed-typography: sm semibold secondary label has no named style */
-        font-weight: var(--font-weight-semibold); /* allowed-typography: see color */
+        color: var(--color-text-secondary);
+        font-weight: var(--font-weight-semibold);
     }
 
     .refusal-message,

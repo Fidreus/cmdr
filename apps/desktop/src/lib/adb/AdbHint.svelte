@@ -72,7 +72,7 @@
 </script>
 
 {#if visible}
-    <div class="adb-hint">
+    <div class="adb-hint type-small-note">
         <span class="hint-icon"><Icon name="info" size={13} aria-hidden="true" /></span>
         <span class="hint-text">{tString('adb.hint.text')}</span>
         <LinkButton
@@ -101,8 +101,6 @@
         align-items: center;
         gap: var(--spacing-xs);
         padding: var(--spacing-xs) var(--spacing-sm);
-        font-size: var(--font-size-xs); /* allowed-typography: 10px secondary hint strip in the main window, no named style */
-        color: var(--color-text-secondary); /* allowed-typography: pairs with the hint size above */
         background-color: var(--color-bg-secondary);
         border-bottom: 1px solid var(--color-border);
     }
@@ -118,7 +116,6 @@
         text-overflow: ellipsis;
         white-space: nowrap;
     }
-
 
     .hint-dismiss {
         display: inline-flex;

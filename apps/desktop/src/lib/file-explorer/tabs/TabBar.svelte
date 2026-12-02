@@ -350,8 +350,8 @@
            accent line at the top + the rounded "shoulder" elements at the
            bottom are what make it read as "tab, not gap". */
         background-color: var(--color-bg-secondary);
-        color: var(--color-text-primary); /* allowed-typography: the active tab state */
-        font-weight: var(--font-weight-medium); /* allowed-typography: the active tab state */
+        color: var(--color-text-primary);
+        font-weight: var(--font-weight-medium);
         /* Bar height + 1px so the active tab covers any seam with the
            path bar; the extra px hangs below via `margin-bottom: -1px`. */
         height: calc(var(--spacing-tab-bar-height) + 1px);

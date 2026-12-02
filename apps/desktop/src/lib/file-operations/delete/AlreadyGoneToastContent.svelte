@@ -26,7 +26,7 @@
     }
 </script>
 
-<div class="toast-body">
+<div>
     <span class="message">{message}</span>
     <ToastActions>
         <Button size="mini" variant="secondary" onclick={handleNeverShowAgain}>
@@ -36,10 +36,6 @@
 </div>
 
 <style>
-    .toast-body {
-        font-size: var(--font-size-sm); /* allowed-typography: toast body, sm primary: no named style */
-    }
-
     .message {
         color: var(--color-text-primary);
     }

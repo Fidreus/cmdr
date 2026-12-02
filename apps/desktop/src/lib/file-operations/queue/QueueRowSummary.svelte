@@ -114,7 +114,7 @@
     }
 
     .op-label {
-        font-weight: var(--font-weight-medium); /* allowed-typography: operation name, medium inside a summary line: no named style */
+        font-weight: var(--font-weight-medium);
     }
 
     .path {

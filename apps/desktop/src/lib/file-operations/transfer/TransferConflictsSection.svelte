@@ -80,7 +80,7 @@
     <!-- The check couldn't run. Rendering nothing here would show exactly
          what a clean destination shows, and the user is about to make a
          decision about their own files on the strength of it. -->
-    <p class="conflicts-unknown" role="status">
+    <p class="conflicts-unknown type-small" role="status">
         <span class="conflicts-unknown-icon" aria-hidden="true">
             <Icon name="triangle-alert" size={16} />
         </span>
@@ -139,7 +139,7 @@
             <!-- Hidden, not disabled, on "Ask later": remembering "ask" is what an
              unticked box already saves, so there's nothing to choose. -->
             {#if policy !== 'stop'}
-                <div class="remember-choice">
+                <div class="remember-choice type-small">
                     <Checkbox checked={remember} onCheckedChange={onRememberChange}>
                         {tString('fileOperations.transferDialog.rememberChoice')}
                     </Checkbox>
@@ -154,7 +154,7 @@
              beside the warning tint, so nobody overwrites without noticing. Gone
              once the person picks anything. -->
             {#if rememberedOverwriteReach}
-                <p class="remembered-overwrite-note" id="transfer-remembered-overwrite">
+                <p class="remembered-overwrite-note type-small" id="transfer-remembered-overwrite">
                     <span class="remembered-overwrite-icon" aria-hidden="true">
                         <Icon name="triangle-alert" size={16} />
                     </span>
@@ -175,7 +175,7 @@
          deletes folder contents. The per-file dialog already warns on
          this; the bulk path must not be quieter. -->
         {#if hasTypeMismatchConflict && policy === 'overwrite'}
-            <p class="conflict-warning" role="alert">
+            <p class="conflict-warning type-small" role="alert">
                 <span class="conflict-warning-icon" aria-hidden="true">
                     <Icon name="triangle-alert" size={16} />
                 </span>
@@ -196,7 +196,6 @@
         align-items: center;
         gap: var(--spacing-sm);
         margin: 0;
-        font-size: var(--font-size-sm); /* allowed-typography: warning-toned caveat: no named style */
         color: var(--color-warning-text);
     }
 
@@ -234,7 +233,6 @@
         color: var(--color-error-text);
         border: 1px solid var(--color-error-border);
         border-radius: var(--radius-md);
-        font-size: var(--font-size-sm); /* allowed-typography: error-toned callout: no named style */
     }
 
     .conflict-warning-icon {
@@ -258,8 +256,7 @@
         color: var(--color-warning-text);
         border: 1px solid var(--color-warning);
         border-radius: var(--radius-md);
-        font-size: var(--font-size-sm); /* allowed-typography: warning-toned note: no named style */
-        font-weight: var(--font-weight-medium); /* allowed-typography: warning-toned note: no named style */
+        font-weight: var(--font-weight-medium);
     }
 
     .remembered-overwrite-icon {
@@ -288,6 +285,5 @@
         align-self: flex-start;
         gap: var(--spacing-xs);
         margin-top: var(--spacing-sm);
-        font-size: var(--font-size-sm); /* allowed-typography: checkbox row, sm primary: no named style */
     }
 </style>

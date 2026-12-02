@@ -443,7 +443,7 @@
                 <!-- Keyed by full path: a search-results delete spans folders, so two rows can
                      share a name (every folder's `.DS_Store`), and a name key throws. -->
                 {#each visibleItems as item, index (sourcePaths[index] ?? index)}
-                    <div class="file-list-item" role="listitem">
+                    <div class="file-list-item type-small" role="listitem">
                         <span class="item-icon" aria-hidden="true">
                             <Icon name={deletesAsFolder(item) ? 'folder' : 'file'} size={14} />
                         </span>
@@ -476,7 +476,7 @@
 
         <!-- Symlink notice -->
         {#if symlinkNotice}
-            <div class="symlink-notice">
+            <div class="symlink-notice type-small">
                 <span class="symlink-icon" aria-hidden="true">
                     <Icon name="triangle-alert" size={14} />
                 </span>
@@ -486,7 +486,7 @@
 
         <!-- Scan stats (live counting). `data-scan-state` is the race-free
              "counting done" marker for E2E; there's no visual completion badge. -->
-        <div class="scan-stats" data-scan-state={scan.scanComplete ? 'done' : 'counting'}>
+        <div class="scan-stats type-small" data-scan-state={scan.scanComplete ? 'done' : 'counting'}>
             <div class="scan-stat">
                 <span class="scan-value"><Size bytes={scan.bytesFound} /></span>
             </div>
@@ -540,7 +540,7 @@
              directly above the button whose meaning just changed under the
              person's finger; `role="status"` announces it without stealing focus. -->
         {#if handedBackForOnlineOnly}
-            <p class="handed-back" role="status" data-test="delete-handed-back">
+            <p class="handed-back type-small" role="status" data-test="delete-handed-back">
                 {tString('fileOperations.delete.cloudOnlineOnlyHandedBack')}
             </p>
         {/if}
@@ -651,7 +651,6 @@
         align-items: center;
         gap: var(--spacing-sm);
         padding: var(--spacing-xs) var(--spacing-md);
-        font-size: var(--font-size-sm); /* allowed-typography: 13px file rows, regular primary: no named style */
         border-bottom: 1px solid var(--color-border);
     }
 
@@ -699,7 +698,6 @@
         display: flex;
         align-items: flex-start;
         gap: var(--spacing-sm);
-        font-size: var(--font-size-sm); /* allowed-typography: warning-coloured notice: no named style */
         color: var(--color-warning);
     }
 
@@ -715,7 +713,6 @@
         align-items: center;
         justify-content: flex-end;
         gap: var(--spacing-sm);
-        font-size: var(--font-size-sm); /* allowed-typography: live tally line, primary sm: no named style */
     }
 
     .scan-stat {
@@ -726,7 +723,7 @@
 
     .scan-value {
         font-variant-numeric: tabular-nums;
-        font-weight: var(--font-weight-medium); /* allowed-typography: emphasised tally number, medium sm: no named style */
+        font-weight: var(--font-weight-medium);
     }
 
     .scan-label {
@@ -746,7 +743,6 @@
        Warning-colored, since it's the same news the banner above carries. */
     .handed-back {
         margin: 0;
-        font-size: var(--font-size-sm); /* allowed-typography: warning-coloured note: no named style */
         color: var(--color-warning);
     }
 

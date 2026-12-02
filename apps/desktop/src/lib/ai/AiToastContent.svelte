@@ -33,9 +33,9 @@
                 ></div>
             </div>
             <!-- eslint-disable-next-line svelte/no-at-html-tags -- progressText is built from typed numbers via formatByteSize + tier classes; no user input. -->
-            <span class="ai-progress-text">{@html aiState.progressText}</span>
+            <span class="ai-progress-text type-small-note">{@html aiState.progressText}</span>
         {:else}
-            <span class="ai-progress-text">{tString('ai.toast.startingDownload')}</span>
+            <span class="ai-progress-text type-small-note">{tString('ai.toast.startingDownload')}</span>
         {/if}
         <ToastActions>
             <Button variant="secondary" size="mini" onclick={() => void handleCancel()}>{tString('ai.toast.cancel')}</Button>
@@ -69,8 +69,6 @@
 
 <style>
     .ai-progress-text {
-        font-size: var(--font-size-xs); /* allowed-typography: a progress readout is xs secondary, between fine print and caption */
-        color: var(--color-text-secondary); /* allowed-typography: see font-size */
         font-variant-numeric: tabular-nums;
     }
 

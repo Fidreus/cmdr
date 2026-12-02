@@ -665,7 +665,7 @@
     {#if reason}
         <div class="reason-cell" role="gridcell" id="{domId}-reason">
             <!-- eslint-disable-next-line svelte/no-at-html-tags -- markup from the typed error via `failureReasonFor`: escaped names/paths plus size tiers, no user input. Same boundary as `FallbackErrorContent`. -->
-            <p class="reason-message selectable">{@html reason.message}</p>
+            <p class="reason-message selectable type-small-note">{@html reason.message}</p>
             <p class="reason-suggestion selectable type-fine-print">{reason.suggestion}</p>
         </div>
     {/if}
@@ -914,8 +914,6 @@
 
     .reason-message {
         margin: 0;
-        font-size: var(--font-size-xs); /* allowed-typography: failure reason prose, xs secondary: no named style */
-        color: var(--color-text-secondary); /* allowed-typography: failure reason prose, xs secondary: no named style */
     }
 
     .reason-suggestion {

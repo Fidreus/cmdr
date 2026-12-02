@@ -226,7 +226,7 @@
         tabindex={-1}
         aria-keyshortcuts={slot.shortcut ? toAriaKeyShortcut(slot.shortcut) : undefined}
     >
-        {#if slot.shortcut}<kbd aria-hidden="true">{slot.shortcut}</kbd>{/if}<span>{slot.label}</span>
+        {#if slot.shortcut}<kbd class="type-small-note" aria-hidden="true">{slot.shortcut}</kbd>{/if}<span>{slot.label}</span>
     </button>
 {/snippet}
 
@@ -239,7 +239,7 @@
 {#snippet emptySlot(index: number)}
     {@const fnKey = `F${String(index + FIRST_FN_KEY)}`}
     <button disabled tabindex={-1} aria-label={tString('fileExplorer.functionKeyBar.noShiftAction', { fnKey })}>
-        <kbd>{formatChord({ shiftKey: true }, fnKey)}</kbd>
+        <kbd class="type-small-note">{formatChord({ shiftKey: true }, fnKey)}</kbd>
     </button>
 {/snippet}
 
@@ -330,8 +330,6 @@
 
     kbd {
         font-family: var(--font-system) sans-serif;
-        font-size: var(--font-size-xs); /* allowed-typography: key hint inside a function-key button, 10px secondary, no named style */
-        color: var(--color-text-secondary); /* allowed-typography: pairs with the hint size above */
         padding: 1px var(--spacing-xs);
         white-space: nowrap;
         flex-shrink: 0;

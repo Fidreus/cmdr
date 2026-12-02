@@ -37,10 +37,6 @@
 
 <style>
     /* Block flow, so the text wraps around the toast's corner float (`ui/DETAILS.md` § Toast system). */
-    .content {
-        font-size: var(--font-size-sm); /* allowed-typography: toast copy is deliberately 12px, a step under the toast body */
-    }
-
     .title,
     .body {
         display: block;
