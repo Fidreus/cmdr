@@ -1,9 +1,11 @@
 //! The gathering engine: run a card's jobs somewhere else, wait a short grace for
 //! them, then route every later answer down a late sink.
 //!
-//! The shape of the context menu's slow-fact engine, generic over the job key
-//! and the answer. It knows nothing about a thread pool or an OS: the host
-//! injects `submit`, so the grace-then-late routing is tested with plain threads.
+//! Generic over the job key and the answer, and shared by two hosts: the card,
+//! and the file context menu's slow facts (`menu/context_menu_facts.rs` in the
+//! app), so a grace, cancel, or late-answer fix lands once. It knows nothing
+//! about a thread pool or an OS: each host injects `submit` (its own pool), so
+//! the grace-then-late routing is tested with plain threads.
 //!
 //! A worker stuck in a framework call is lost, never interrupted. So a deadline
 //! here bounds how long the collector waits, never how long a job works; what

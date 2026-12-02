@@ -431,12 +431,14 @@ How a silent widening is made impossible (each one a compile error, not a review
 
 ## The gathering engine
 
-The shape of `apps/desktop/src-tauri/src/menu/context_menu_facts.rs`, generic: jobs are `(key, FnOnce() -> answer)`, the
-host injects `submit` (its framework pool), `collect(deadline, late)` returns what answered in time plus the keys still
-out, and each later answer goes to `late` on the thread that produced it. The switch from `ready` to `late` happens
-under the lock jobs deliver under, so an answer lands in exactly one place
+One engine for two hosts: the card, and the file context menu's slow facts
+(`apps/desktop/src-tauri/src/menu/context_menu_facts.rs`, keyed by its `FactKind`). Generic: jobs are
+`(key, FnOnce() -> answer)`, each host injects `submit` (its own framework pool: the card's `about_facts` with
+`spare_after`, the menu's `menu_facts` without), `collect(deadline, late)` returns what answered in time plus the keys
+still out, and each later answer goes to `late` on the thread that produced it. The switch from `ready` to `late`
+happens under the lock jobs deliver under, so an answer lands in exactly one place
 (`no_answer_is_lost_or_delivered_twice_around_the_deadline`). `CancelGathering` makes queued jobs skip their work and
-drops late answers. The menu keeps its own copy; unifying the two is #1178, not a reason to touch the menu.
+drops late answers. A fix here changes the menu too, so run its `context_menu_facts` tests alongside these.
 
 A worker stuck in a framework call is lost, never interrupted: a deadline bounds the collector's wait, and the host
 pool's ceiling bounds the threads a dead mount can hold.
