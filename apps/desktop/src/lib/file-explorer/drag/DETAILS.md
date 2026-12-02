@@ -189,7 +189,7 @@ are recorded in `docs/notes/drag-out-promises-spike.md`.
 
 Drop preparation runs through the shared transfer entry seam (`pane/file-operations/transfer-entry.ts`), the SAME path
 F5/F6 and clipboard paste use, so all three entry points prepare a transfer identically. On drop,
-`drag/drag-drop-controller.svelte.ts::handleFileDrop`:
+`drag-drop-controller.svelte.ts::handleFileDrop`:
 
 - **Runs the shared destination guard** (`checkTransferDestinationGuard`) FIRST. Dropping onto a read-only volume shows
   the same "Read-only device" alert F5 shows (not a copy dialog the backend would later reject); dropping onto a
@@ -221,8 +221,8 @@ URLs only, so its `enter` / `over` / `drop` fire with empty `paths`. Before
 [issue #1035](https://github.com/getcmdr/cmdr/issues/1035) folders lit up, the drop did nothing, and analytics counted
 it as a `transfer`.
 
-How it works now (backend: `apps/desktop/src-tauri/src/drop_in/CLAUDE.md`; frontend: `../drag/promise-drop.ts` and
-`../drag/promise-drop-controller.ts`):
+How it works now (backend: `apps/desktop/src-tauri/src/drop_in/CLAUDE.md`; frontend: `promise-drop.ts` and
+`promise-drop-controller.ts`):
 
 - **Enter**: the swizzle classifies the pasteboard (`fileUrls` / `promises` / `imageData` / `inApp` / `nothing`) and
   emits `drag-payload-kind` before wry's enter. `handleDragOver` treats `nothing` like a drop onto its own source: no

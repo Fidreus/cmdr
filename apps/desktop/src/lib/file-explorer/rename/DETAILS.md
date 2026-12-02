@@ -99,15 +99,15 @@ flow ends the session like a success (minus the cursor follow, since nothing mov
 `onConfirmRenameAsMove`, which opens the Move dialog in rename mode, with its cost line
 (`../pane/file-operations/rename-as-move.ts`, `../../file-operations/transfer/DETAILS.md` § "Rename mode").
 
-**In a chain, the Move dialog waits for the editor to close** (`../rename/rename-move-dialog.ts`). A SUPERSEDED save
-answering `confirm-move` is held and opened once `closeEditor` runs (every editor close goes through it), a microtask
-later so the pane's focus hand-back doesn't steal the dialog's focus; if no editor is open when it lands, it opens at
-once. A chain opens ONE Move dialog (`claim`): confirming it starts a move that holds the progress slot, so a second
-couldn't open anyway. Its other renames that need one keep their names, in the kept-names toast
+**In a chain, the Move dialog waits for the editor to close** (`rename-move-dialog.ts`). A SUPERSEDED save answering
+`confirm-move` is held and opened once `closeEditor` runs (every editor close goes through it), a microtask later so the
+pane's focus hand-back doesn't steal the dialog's focus; if no editor is open when it lands, it opens at once. A chain
+opens ONE Move dialog (`claim`): confirming it starts a move that holds the progress slot, so a second couldn't open
+anyway. Its other renames that need one keep their names, in the kept-names toast
 (`fileExplorer.rename.needsOwnMoveDialog`).
 
-Both dialogs' state and answers live in `rename/rename-dialog-answers.svelte.ts`; `rename-flow` decides when to ask, and
-an answer that saves lands through the flow's own `handleRenameResult`, so the session guards apply to it unchanged.
+Both dialogs' state and answers live in `rename-dialog-answers.svelte.ts`; `rename-flow` decides when to ask, and an
+answer that saves lands through the flow's own `handleRenameResult`, so the session guards apply to it unchanged.
 Conflict resolution calls `performRename(target, newName, force: true)` after "Overwrite and trash/delete". The
 `moveToTrash` call in the overwrite-trash path also has timeout detection (persistent toast + refresh).
 
@@ -128,10 +128,10 @@ confirmed replace of a folder that holds something is refused everywhere (`Volum
 
 ## Permission check on activation (`checkRenamePermission(path, volumeId)`)
 
-**A folder's editor first waits for the home-folder guard** (`rename/rename-flow.svelte.ts`'s `activateWhenNotHome`, one
-cheap IPC): renaming the person's own home folder, or a folder holding it, never opens the editor at all, and the
-refusal's dialog shows instead (`../../file-operations/delete/DETAILS.md` § "The home folder refuses up front"). A file
-opens at once. The pre-flight below refuses it too (`MutationError::HomeFolder`), the backstop for an agent's rename.
+**A folder's editor first waits for the home-folder guard** (`rename-flow.svelte.ts`'s `activateWhenNotHome`, one cheap
+IPC): renaming the person's own home folder, or a folder holding it, never opens the editor at all, and the refusal's
+dialog shows instead (`../../file-operations/delete/DETAILS.md` § "The home folder refuses up front"). A file opens at
+once. The pre-flight below refuses it too (`MutationError::HomeFolder`), the backstop for an agent's rename.
 
 Verifies: parent dir writable (Unix `access(W_OK)`), file not immutable (`UF_IMMUTABLE`), file not SIP-protected
 (`SF_IMMUTABLE`). On failure, auto-cancel and notify. On read-only volumes, show modal alert "This is a read-only
@@ -243,9 +243,9 @@ The step, in the order it must happen:
    the edit intact. Running off the end of a directory is the user finding the edge, not a decision about the name
    they're typing.
 2. **Capture the entry** beside the row the editor is drawn on: from the loaded window, or with `getFileBeside` when the
-   window can't answer for that row (`../rename/rename-neighbour.ts`). Capturing BEFORE the save goes out is what makes
-   the hop land where the user was looking: the rename may re-sort the listing and carry the renamed file far away, and
-   the row they meant is the one that sat beside the editor when they pressed the key.
+   window can't answer for that row (`rename-neighbour.ts`). Capturing BEFORE the save goes out is what makes the hop
+   land where the user was looking: the rename may re-sort the listing and carry the renamed file far away, and the row
+   they meant is the one that sat beside the editor when they pressed the key.
 3. **Decide the edit's fate** (`decideStepFate`), and fire the save unawaited when it's a save. Chaining stays fast on
    slow volumes (SMB, MTP), where awaiting each save would stall every step.
 4. **Hop**: move the cursor (`applyNavigation`, which also scrolls the row into view) and activate on the captured
@@ -377,8 +377,7 @@ so the `onDismiss` callback zeroes the tally and the next kept name starts a fre
 still-renaming toast only stops its settles from bringing it back; the next rename that goes slow shows it again,
 counting everything still running. It deliberately carries ACROSS a chain boundary while the toast is still up, because
 a name nobody has acknowledged is still unacknowledged, and resetting the count there would quietly drop what an earlier
-chain reported. `rename/rename-chain-toast.test.ts` drives this against the real store; the rest of the chain tests stub
-it.
+chain reported. `rename-chain-toast.test.ts` drives this against the real store; the rest of the chain tests stub it.
 
 Both toasts DO go when the pane navigates to another directory: `forget` drops each one and zeroes its tally, called
 from `loadDirectory` (`pane/listing/listing-loader.ts`) when the path actually changes. A report that outlives its
@@ -421,9 +420,9 @@ editor believed it was still waiting. Now the start refuses, typed (`data.blocki
 second `rename` tool call gets `data.refusal: "alreadyEditing"` on top.
 
 **How it's answered.** `dialog close rename` is Escape, through `registerDialogClose`. `dialog_confirm rename` is Enter
-with nobody there to ask (`../rename/rename-tool-commit.ts`): an extension change the "ask" policy would confirm refuses
-(the name stays in the editor, and the person's own Enter asks them; ERR-2BWB5), a taken name refuses rather than
-raising the conflict dialog, and an invalid or refused name leaves the editor open.
+with nobody there to ask (`rename-tool-commit.ts`): an extension change the "ask" policy would confirm refuses (the name
+stays in the editor, and the person's own Enter asks them; ERR-2BWB5), a taken name refuses rather than raising the
+conflict dialog, and an invalid or refused name leaves the editor open.
 
 **Decision: synchronous in `rename-state`, not an effect on `active`.** `closeEditor` opens a waiting Move dialog in the
 same tick, and that open passes the gate. `FilePane`'s teardown calls `dispose()`, or a pane that goes with its editor

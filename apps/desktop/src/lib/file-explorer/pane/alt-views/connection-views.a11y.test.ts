@@ -1,6 +1,6 @@
 /**
  * Tier 3 a11y tests for the full-pane views that stand in for a listing: the
- * error pane and the remote-place ones (a first dial,
+ * error pane, the unreachable-volume banner, and the remote-place ones (a first dial,
  * a reconnect cycle, a refusal, signed out, and a changed host key).
  *
  * One file per view would cost about four times as much: `svelte-tests` charges
@@ -45,6 +45,7 @@ vi.mock('@tauri-apps/api/event', () => ({
 
 import ErrorPane from './ErrorPane.svelte'
 import RemoteConnectView from './RemoteConnectView.svelte'
+import VolumeUnreachableBanner from './VolumeUnreachableBanner.svelte'
 
 /** A fresh container, appended to the document and ready to mount into. */
 function container(): HTMLDivElement {
@@ -342,4 +343,24 @@ describe('RemoteConnectView a11y', () => {
     await tick()
     await expectNoA11yViolations(target)
   })
+})
+
+/**
+ * Tier 3 a11y tests for `VolumeUnreachableBanner.svelte`.
+ *
+ * Full-pane "couldn't reach X" banner with retry and "Open home folder"
+ * actions. Tests cover idle and retrying states.
+ */
+describe('VolumeUnreachableBanner a11y', () => {
+  for (const retrying of [false, true]) {
+    it(`${retrying ? 'retrying (retry disabled)' : 'idle (retry enabled)'} has no a11y violations`, async () => {
+      const target = container()
+      mount(VolumeUnreachableBanner, {
+        target,
+        props: { originalPath: '/Volumes/Backup', retrying, onRetry: () => {}, onOpenHome: () => {} },
+      })
+      await tick()
+      await expectNoA11yViolations(target)
+    })
+  }
 })

@@ -12,10 +12,10 @@ drags. macOS (wry plus a swizzle) and Windows (OLE, DETAILS § Windows); Linux t
 - `drag-auto-scroll.ts`, `DragOverlay.svelte` + `drag-overlay.svelte.ts`, `drag-image-renderer.ts`: scroll bands, cursor
   label, canvas drag preview.
 - `drag-analytics.ts`: `drop_received` (every `handleDrop` arm, refusals too), `drag_out_completed`.
-- Browser-image (file-promise) drops: `../pane/promise-drop*.ts`, backend `src-tauri/src/drop_in/`.
+- Browser-image (file-promise) drops: `promise-drop*.ts`, backend `src-tauri/src/drop_in/`.
 - Backend: `native_drag.rs` (+ `native_drag/type_plan.rs`), `commands/file_system/drag/` (its macOS arm in
   `platform/macos.rs`), `drag_image_detection.rs`, `drag_image_swap.rs`. Self-drag consumption lives in
-  `drag/drag-drop-controller.svelte.ts`.
+  `drag-drop-controller.svelte.ts`.
 
 ## Must-knows
 

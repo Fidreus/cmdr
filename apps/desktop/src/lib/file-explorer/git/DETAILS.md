@@ -59,7 +59,7 @@ mutations.
 ## Portal intro
 
 `git-portal-intro.ts` raises `GitPortalIntroToastContent.svelte` once ever, the first time a pane lands on a repo ROOT
-(`git/git-browser-sync.svelte.ts` asks after every repo lookup, comparing the pane's canonical path to `repoRoot`). The
+(`git-browser-sync.svelte.ts` asks after every repo lookup, comparing the pane's canonical path to `repoRoot`). The
 portal lives in a hidden folder, so most folks never find it on their own.
 
 - **Persistent**, like the open-terminal hint: it shows exactly once, so a timed toast would be a coin flip on anyone

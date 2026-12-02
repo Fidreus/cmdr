@@ -405,7 +405,7 @@ User opens an SMB server's row → the pane goes to smb://<server> → its listi
        └─ a sign-in refusal → the calm error screen, and the sheet once (a listing the person started)
 
 User opens a one-place server's row → network-row-open → onVolumeChange → the pane lands on a `saved`
-       volume → ../pane/place-connect dials, RemoteConnectView renders the wait
+       volume → ../pane/connect/place-connect dials, RemoteConnectView renders the wait
 
 User presses F7, ⌘K, or "Add server…" → the sign-in sheet opens in add mode
        ├─ SFTP / WebDAV → connectServer(target) → the pane lands on the volume

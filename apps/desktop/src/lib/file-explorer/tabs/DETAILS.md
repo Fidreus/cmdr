@@ -148,8 +148,8 @@ the two entry points can't drift:
 `toIndex` is the index the tab holds AFTER the move (the end when omitted, clamped to it). For a same-pane move that's
 counted with the tab already taken out, which is why the drag needs the conversion below.
 
-**Around the state change** (`../tabs/tab-operations.ts::moveTabToPane`, the one layer both entry points share): persist
-both panes on a cross-pane move and one on a reorder, report `tab_moved`, and re-sync the Pin tab menu when the focused
+**Around the state change** (`tab-operations.ts::moveTabToPane`, the one layer both entry points share): persist both
+panes on a cross-pane move and one on a reorder, report `tab_moved`, and re-sync the Pin tab menu when the focused
 pane's active tab left. An active tab that leaves takes its cursor filename along, read from its `FilePane` before the
 move, so it shows the same row when it's next opened. Pane focus is never touched. `handleTabDrop` is the mouse's
 wrapper: it toasts a drop on a full pane, the one refusal a drag can reach; the MCP path returns every refusal instead.
