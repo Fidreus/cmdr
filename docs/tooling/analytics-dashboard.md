@@ -47,8 +47,9 @@ The report includes:
 - **Money**: revenue over the range's complete days per currency (never added across currencies) with its change,
   all-time revenue, paid licenses (first purchases), paying share of monthly active, license activations, who saw the
   upgrade nudge, and the range's purchases
-- **Onboarding**: finished onboarding, then the hints discovered, the one that means a snag, and the ones closed by
-  hand, each as a share of the installs whose build has that flag
+- **Onboarding**: granted Full Disk Access (Mac installs on 0.62.1 or later), finished onboarding, then the hints
+  discovered, the one that means a snag, and the ones closed by hand, each as a share of the installs whose build has
+  that flag
 - **Feature usage**: per `feature-status.json` feature, distinct installs (and their share of the window's active
   installs, with its change in points against the window before) and event count, with a breakdown (by event, or an Ask
   Cmdr `outcome`, a search `mode`); a feature whose events no release has sent yet reads "no data yet", not 0%. The

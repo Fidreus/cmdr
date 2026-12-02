@@ -65,9 +65,12 @@ import {
   type CurrencyAmount,
 } from '../../../lib/money.js'
 import {
+  fdaReportedFrom,
   flagReach,
+  fullDiskAccessStep,
   minEligible,
   onboardingFunnel,
+  onboardingStep,
   upgradeNudgeFlag,
   type FlagReach,
 } from '../../../lib/onboarding-funnel.js'
@@ -356,10 +359,12 @@ function writeOnboardingSection(w: ReportWriter, settingsAdoption: SourceResult<
     w.line(`Couldn't load: ${settingsAdoption.error}`)
     return
   }
-  const funnel = onboardingFunnel(settingsAdoption.data.settings)
-  w.line(
-    `- ${funnel.step?.label ?? 'Finished onboarding'}: ${funnel.step ? formatReach(funnel.step) : 'not available yet'}`,
-  )
+  const data = settingsAdoption.data
+  const funnel = onboardingFunnel(data.settings, data.fullDiskAccess)
+  for (const step of [fullDiskAccessStep, onboardingStep]) {
+    const reach = funnel.steps.find((s) => s.key === step.key)
+    w.line(`- ${step.label}: ${reach ? formatReach(reach) : 'not available yet'}`)
+  }
   const row = (reach: FlagReach) =>
     `  ${reach.label}${reach.capabilityGated ? '*' : ''} (${reach.key}): ${formatReach(reach)}`
   writeList(w, 'Discovered (highest share first):', funnel.discovered, funnel.discovered.length, row)
@@ -371,7 +376,8 @@ function writeOnboardingSection(w: ReportWriter, settingsAdoption: SourceResult<
     `closed that thing. Each share is over the installs whose build has the flag. Under ${String(minEligible)} such installs a row`,
   )
   w.line('shows the count only. A * marks a hint that only shows where macOS has the feature behind it, so its share')
-  w.line('also counts installs that could never see it.')
+  w.line('also counts installs that could never see it. Full Disk Access counts Mac installs only, on version')
+  w.line(`${fdaReportedFrom} or later: older builds reported a declined grant as granted.`)
 }
 
 // ── 7. Feature usage ─────────────────────────────────────────────────────────────────────────────

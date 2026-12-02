@@ -2,6 +2,7 @@ import type { DashboardSelection, SourceResult } from '../types.js'
 import { selectionCacheKey } from '../types.js'
 import { cacheGet, cacheSet } from '../cache.js'
 import { fetchWorkerEndpoint } from './worker-endpoint.js'
+import { fullDiskAccessCounts, type FullDiskAccessRow } from '../../onboarding-funnel.js'
 import {
   resolveAdoption,
   type ConfigShapeInstallRow,
@@ -12,6 +13,8 @@ import {
 interface ConfigShapeResponse {
   installs: ConfigShapeInstallRow[]
   values: ConfigShapeValueRow[]
+  /** Absent from a Worker older than the raw Full Disk Access read. */
+  fullDiskAccess?: FullDiskAccessRow[]
 }
 
 interface SettingsAdoptionEnv {
@@ -21,7 +24,7 @@ interface SettingsAdoptionEnv {
 }
 
 /** Bumped whenever `SettingsAdoption`'s shape changes, so an entry cached by an older build is never read. */
-const cacheSource = 'settings-adoption-v2'
+const cacheSource = 'settings-adoption-v3'
 
 /**
  * Settings adoption, resolved server-side.
@@ -45,7 +48,10 @@ export async function fetchSettingsAdoptionData(
       `/admin/config-shape?range=${range}`,
       env.WORKER_BASE_URL,
     )
-    const data = resolveAdoption(raw.installs, raw.values)
+    const data: SettingsAdoption = {
+      ...resolveAdoption(raw.installs, raw.values),
+      fullDiskAccess: raw.fullDiskAccess === undefined ? null : fullDiskAccessCounts(raw.fullDiskAccess),
+    }
     await cacheSet(cacheSource, selectionCacheKey(selection), data)
     return { ok: true, data }
   } catch (e) {

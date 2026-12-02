@@ -412,6 +412,7 @@ describe('GET /admin/config-shape', () => {
     expect(await res.json()).toEqual({
       installs: [{ appVersion: '0.40.0', installs: 30 }],
       values: [{ appVersion: '0.40.0', key: 'indexing.enabled', type: 'false', value: 0, installs: 2 }],
+      fullDiskAccess: [],
     })
   })
 

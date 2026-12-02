@@ -10,8 +10,12 @@
  *   zero. Below `minEligible` there's no share, only "n of m".
  * - Left out on purpose: `advanced.oldMacosNoticeShown` (only old macOS sees it, so it says nothing about
  *   onboarding).
+ * - **Full Disk Access is a raw read, not a setting.** `fdaGranted` is runtime state the heartbeat adds
+ *   beside the settings, so the defaults manifest has no entry for it; `/admin/config-shape` counts it per
+ *   version over macOS installs (`fullDiskAccess`), and only builds from `fdaReportedFrom` on count.
  */
 import type { SettingAdoption } from './server/settings-defaults.js'
+import { compareVersions } from './versions.js'
 
 /** One flag in the funnel. */
 export interface FunnelFlag {
@@ -27,8 +31,42 @@ export interface FunnelFlag {
 
 const flag = (key: string, label: string, capabilityGated = false): FunnelFlag => ({ key, label, capabilityGated })
 
-/** The one step: finished onboarding. */
+/** Step 1 of onboarding on macOS: Full Disk Access, read raw (see the file header). */
+export const fullDiskAccessStep = flag('fdaGranted', 'Granted Full Disk Access')
+
+/** The last step: finished onboarding. */
 export const onboardingStep = flag('onboarding.completed', 'Finished onboarding')
+
+/**
+ * The first build whose `fdaGranted` is the OS's real grant. Builds before it sent the FDA gate's state,
+ * which reads true for a declined grant and on every launch past the wizard, so counting them would call
+ * nearly every install granted. A pre-release of this version sorts below it, and is left out with them.
+ */
+export const fdaReportedFrom = '0.62.1'
+
+/** One row of `/admin/config-shape`'s `fullDiskAccess`: macOS installs on a version, granted or not. */
+export interface FullDiskAccessRow {
+  appVersion: string
+  granted: boolean
+  installs: number
+}
+
+/** macOS installs on a build that reports the real grant, and how many of them have it. */
+export interface FullDiskAccessCounts {
+  eligible: number
+  granted: number
+}
+
+export function fullDiskAccessCounts(rows: readonly FullDiskAccessRow[]): FullDiskAccessCounts {
+  let eligible = 0
+  let granted = 0
+  for (const row of rows) {
+    if (compareVersions(row.appVersion, fdaReportedFrom) < 0) continue
+    eligible += row.installs
+    if (row.granted) granted += row.installs
+  }
+  return { eligible, granted }
+}
 
 /** Hints and intros an install has discovered. Rendered sorted by share. */
 export const discoveredFlags: readonly FunnelFlag[] = [
@@ -74,37 +112,45 @@ export interface FlagReach extends FunnelFlag {
   share: number | null
 }
 
+function reach(funnelFlag: FunnelFlag, eligible: number, reached: number): FlagReach | null {
+  if (eligible === 0) return null
+  return { ...funnelFlag, eligible, reached, share: eligible >= minEligible ? reached / eligible : null }
+}
+
 /** A flag's reach, or null when no install's build has it yet. */
 export function flagReach(settings: SettingAdoption[], funnelFlag: FunnelFlag): FlagReach | null {
   const setting = settings.find((s) => s.key === funnelFlag.key)
-  if (setting === undefined || setting.eligible === 0) return null
-  const reached = setting.eligible - setting.onDefault
-  return {
-    ...funnelFlag,
-    eligible: setting.eligible,
-    reached,
-    share: setting.eligible >= minEligible ? reached / setting.eligible : null,
-  }
+  if (setting === undefined) return null
+  return reach(funnelFlag, setting.eligible, setting.eligible - setting.onDefault)
 }
 
 export interface OnboardingFunnel {
-  step: FlagReach | null
+  /** In the order onboarding runs them; a step no reporting build has yet is left out. */
+  steps: FlagReach[]
   /** Highest share first; flags without a share (too few eligible) last, by key. */
   discovered: FlagReach[]
   friction: FlagReach[]
   dismissed: FlagReach[]
 }
 
-function reachAll(settings: SettingAdoption[], flags: readonly FunnelFlag[]): FlagReach[] {
-  return flags.flatMap((f) => {
-    const reach = flagReach(settings, f)
-    return reach === null ? [] : [reach]
-  })
+function present(reaches: (FlagReach | null)[]): FlagReach[] {
+  return reaches.filter((r) => r !== null)
 }
 
-export function onboardingFunnel(settings: SettingAdoption[]): OnboardingFunnel {
+function reachAll(settings: SettingAdoption[], flags: readonly FunnelFlag[]): FlagReach[] {
+  return present(flags.map((f) => flagReach(settings, f)))
+}
+
+/** `fullDiskAccess` is null when the Worker predates the raw read. */
+export function onboardingFunnel(
+  settings: SettingAdoption[],
+  fullDiskAccess: FullDiskAccessCounts | null,
+): OnboardingFunnel {
   return {
-    step: flagReach(settings, onboardingStep),
+    steps: present([
+      fullDiskAccess === null ? null : reach(fullDiskAccessStep, fullDiskAccess.eligible, fullDiskAccess.granted),
+      flagReach(settings, onboardingStep),
+    ]),
     discovered: reachAll(settings, discoveredFlags).sort(
       (a, b) => (b.share ?? -1) - (a.share ?? -1) || a.key.localeCompare(b.key),
     ),

@@ -456,10 +456,16 @@ event count, and a breakdown.
   currency. First purchase = Paddle `origin` `web` or `api`, an allowlist: renewals, card updates (often zero-value),
   plan changes, and one-off charges aren't new paying users. The purchases list still shows today's, marked "today".
 - **Onboarding** (`#lib/onboarding-funnel.ts`): an explicit ordered list of state flags (a test pins each to a
-  `stateKeys` entry): the one step (finished onboarding), then discovered hints, the one that means a snag, and the ones
-  closed by hand. A flag's share is over the installs whose build has it, ❌ never counting an older build as a no;
-  under five eligible a row prints "n of m" and no share. A capability-gated hint's share also counts installs that
-  could never see it (the * and the (i) say so). The row labels are drafts awaiting David's review.
+  `stateKeys` entry): the steps in onboarding order (granted Full Disk Access, then finished onboarding), then
+  discovered hints, the one that means a snag, and the ones closed by hand. A flag's share is over the installs whose
+  build has it, ❌ never counting an older build as a no; under five eligible a row prints "n of m" and no share. A
+  capability-gated hint's share also counts installs that could never see it (the * and the (i) say so). The row labels
+  are drafts awaiting David's review.
+- **Full Disk Access is a raw read**: `fdaGranted` is runtime state the heartbeat adds beside the settings, not a
+  manifest key, so `/admin/config-shape` returns it as `fullDiskAccess` (per version, macOS installs only, granted or
+  not) and `fullDiskAccessCounts` sums it into `SettingsAdoption.fullDiskAccess` (null against an older Worker). Only
+  builds from `fdaReportedFrom` (0.62.1) count: earlier ones sent the FDA gate's state, which reads true for a declined
+  grant and after every launch past the wizard (`analytics/config_shape.rs` § `RuntimeState`).
 - **Inbox**: errors per 100 installs by version over the range's complete days (reports ÷ `windows[N].byVersion[v]`, an
   install that upgraded counts under both versions; under five installs, no rate). "N new error reports since vX" counts
   from the release's publish time, whatever the range. In `/api/report`, the "Error reports: N" count, by kind, and the

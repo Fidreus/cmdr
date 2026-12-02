@@ -188,6 +188,7 @@ Purchases, last 90 days (first purchases, newest first):
 
 ## Onboarding: how far do installs get?
 
+- Granted Full Disk Access: 75% (18 of 24)
 - Finished onboarding: 77% (20 of 26)
 
 Discovered (highest share first):
@@ -200,7 +201,8 @@ Closed by hand:
 Each install counts once, at its latest heartbeat; a flag off its default means the install saw, did, or
 closed that thing. Each share is over the installs whose build has the flag. Under 5 such installs a row
 shows the count only. A * marks a hint that only shows where macOS has the feature behind it, so its share
-also counts installs that could never see it.
+also counts installs that could never see it. Full Disk Access counts Mac installs only, on version
+0.62.1 or later: older builds reported a declined grant as granted.
 
 ## Feature usage: which features do people use?
 
@@ -394,12 +396,14 @@ off is paid but not in monthly active.
 
 ## Onboarding: how far do installs get?
 
+- Granted Full Disk Access: not available yet
 - Finished onboarding: not available yet
 
 Each install counts once, at its latest heartbeat; a flag off its default means the install saw, did, or
 closed that thing. Each share is over the installs whose build has the flag. Under 5 such installs a row
 shows the count only. A * marks a hint that only shows where macOS has the feature behind it, so its share
-also counts installs that could never see it.
+also counts installs that could never see it. Full Disk Access counts Mac installs only, on version
+0.62.1 or later: older builds reported a declined grant as granted.
 
 ## Feature usage: which features do people use?
 
