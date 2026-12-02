@@ -26,6 +26,9 @@
 :root {
   /* Focus ring (WinUI: `UseSystemFocusVisuals`, a two-ring rectangle) */
   --color-focus-ring: var(--color-accent);
+  /* The shared ring (`app.css` § Global Focus Styles): its stroke and its gap from the element */
+  --spacing-focus-ring-width: 2px;
+  --spacing-focus-ring-offset: 2px;
   --shadow-focus-ring-button: var(--shadow-focus-contrast);
   --shadow-focus-ring-control: var(--shadow-focus);
   --spacing-focus-ring-control-offset: 2px;

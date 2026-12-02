@@ -443,7 +443,14 @@ paragraph into colored type. Reach for a toned card instead of hand-rolling a ti
 Every interactive element needs a visible focus indicator. This is a keyboard-driven app, so all focus must be visible
 (use `:focus`, not `:focus-visible`, for inputs).
 
-- **Buttons**: Global `button:focus-visible` rule in `app.css` (automatic, no per-component work needed)
+- **The shared ring**: `outline: var(--spacing-focus-ring-width) solid var(--color-focus-ring)` at
+  `outline-offset: var(--spacing-focus-ring-offset)` (2px and 2px; the colour is the accent on macOS and WinUI's focus
+  stroke on Windows), plus the ink layer under Increase contrast. `app.css` § Global Focus Styles.
+- **Buttons and links**: the global `button` / `a` / `[role='button']` `:focus-visible` rule draws the shared ring
+  (automatic, no per-component work needed)
+- **Any other focusable element** (a `tabindex="0"` card, row, or chip): add the `.focus-ring` class. Don't write an
+  `outline` in a component: `pnpm check focus-ring` flags it, and an `outline: none` with no replacement indicator
+  (warn-only until the #1665 sweep; opt out with `/* allowed-focus-ring: <reason> */`)
 - **Inputs, selects, textareas**: Each component provides its own `:focus` rule:
   `border-color: var(--color-accent); box-shadow: var(--shadow-focus);`
 - **File list containers (BriefList, FullList)**: Cursor/selection highlight serves as the focus indicator.
