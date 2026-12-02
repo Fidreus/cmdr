@@ -447,6 +447,7 @@ fn detail_line(out: &mut ErrorText<'_>, prefix: &str, detail: &ErrorDetail) -> s
     out.error(detail)
 }
 
+// Manual: `Display` is `write_plain` over the `ErrorLogText` text, which `#[error]` can't express.
 impl std::error::Error for VolumeError {}
 
 // Here, not in `child_name.rs`: the module-cycle check files an impl under the type it

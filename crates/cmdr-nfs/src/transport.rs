@@ -178,13 +178,16 @@ impl From<XdrError> for CallError {
 pub(crate) type Probe = Arc<dyn Fn() -> Pin<Box<dyn Future<Output = bool> + Send>> + Send + Sync>;
 
 /// Why the reader stopped.
-#[derive(Debug)]
+#[derive(Debug, thiserror::Error)]
 pub(crate) enum FrameError {
     /// The peer closed cleanly between records.
+    #[error("the server closed the connection")]
     Closed,
     /// The peer closed inside a record.
+    #[error("the connection closed inside a reply")]
     ClosedMidRecord,
     /// The record grew past the cap.
+    #[error("a reply length of {len}, past the cap of {cap}")]
     TooLarge {
         /// The record's length had this fragment been accepted.
         len: usize,
@@ -192,18 +195,8 @@ pub(crate) enum FrameError {
         cap: usize,
     },
     /// The socket failed.
+    #[error("the connection failed: {0}")]
     Io(io::ErrorKind),
-}
-
-impl std::fmt::Display for FrameError {
-    fn fmt(&self, out: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::Closed => write!(out, "the server closed the connection"),
-            Self::ClosedMidRecord => write!(out, "the connection closed inside a reply"),
-            Self::TooLarge { len, cap } => write!(out, "a reply length of {len}, past the cap of {cap}"),
-            Self::Io(kind) => write!(out, "the connection failed: {kind}"),
-        }
-    }
 }
 
 /// Reads `buf.len()` bytes, or answers how many arrived before the peer closed.

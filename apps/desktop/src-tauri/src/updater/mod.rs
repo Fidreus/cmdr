@@ -174,22 +174,15 @@ pub enum UpdateCheckOutcome {
 
 /// Why this process must not run an update check. Carried (rather than collapsed to a bool) so
 /// the log names the exact condition that fired.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
 enum SkipReason {
     /// Nothing here an update could reach (`install_kind::current`): a dev build, or an install
     /// the updater doesn't own.
+    #[error("{0}")]
     NotUpdatable(NotUpdatable),
     /// One of [`crate::prod_instance::NON_PROD_ENV_VARS`] is set in this process's environment.
+    #[error("{0} is set")]
     NonProdEnv(&'static str),
-}
-
-impl std::fmt::Display for SkipReason {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::NotUpdatable(reason) => reason.fmt(f),
-            Self::NonProdEnv(name) => write!(f, "{name} is set"),
-        }
-    }
 }
 
 /// Pure core of the gate, with the install kind and `env_is_set` injected so the matrix is

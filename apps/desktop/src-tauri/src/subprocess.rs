@@ -21,24 +21,17 @@ use std::time::Duration;
 use tokio::process::Command;
 
 /// Why a bounded subprocess produced no output.
-#[derive(Debug)]
+#[derive(Debug, thiserror::Error)]
 pub enum SubprocessError {
     /// The process couldn't be started, or died without a status. Carries the raw
     /// `io::Error` so a caller can still tell `NotFound` (the tool isn't
     /// installed) from the rest.
+    #[error("{0}")]
     Spawn(std::io::Error),
     /// It ran past its deadline and was killed. Carries the deadline so the
     /// caller can say how long it waited without repeating the constant.
+    #[error("stopped answering after {:.0}s", limit.as_secs_f64())]
     TimedOut { limit: Duration },
-}
-
-impl std::fmt::Display for SubprocessError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::Spawn(err) => write!(f, "{err}"),
-            Self::TimedOut { limit } => write!(f, "stopped answering after {:.0}s", limit.as_secs_f64()),
-        }
-    }
 }
 
 /// Runs `command` to completion, or kills it once `limit` is up.

@@ -39,6 +39,9 @@ members = [
 exclude = ["benchmarks/smb", "vendor/notify", "vendor/rc-zip", "vendor/tauri-plugin-store"]
 resolver = "2"
 
+[workspace.dependencies]
+thiserror = "2.0.21"
+
 # Third-party crates we patch, each identical to its crates.io release apart from the fix, which
 # its `vendor/<crate>/CMDR-PATCH.md` lists. `desktop-rust-vendor-patch-applied` fails when a bump
 # past the vendored version makes cargo resolve crates.io again.

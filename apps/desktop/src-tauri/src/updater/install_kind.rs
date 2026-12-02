@@ -30,43 +30,34 @@ pub enum InstallKind {
 
 /// Why this process has nothing the updater can update. Carried rather than collapsed to a bool
 /// so the log names the exact condition.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
 #[allow(
     dead_code,
     reason = "each OS constructs only its own variants; every arm is tested on every OS"
 )]
 pub enum NotUpdatable {
     /// The executable isn't inside a `.app` bundle (macOS dev builds).
+    #[error("not running from a .app bundle")]
     NotAnAppBundle,
     /// The binary carries no bundle marker: `cargo build` or `tauri dev` (Windows and Linux).
+    #[error("not running from an installed build")]
     NotAnInstalledBuild,
     /// A `.deb` or `.rpm` install. Its files belong to the package manager, and updating it
     /// ourselves would take an admin prompt (`pkexec`), which the updater never asks for.
+    #[error("installed by a package manager, which updates it")]
     PackageManagerInstall,
     /// An install kind Cmdr doesn't ship an updater artifact for (an MSI).
+    #[error("installed in a form Cmdr ships no update for")]
     UnsupportedBundle,
     /// The Microsoft Store's MSIX (Windows): the Store updates it, and its files are read-only, so
     /// Cmdr's own updater stands down and the check answers `UpdatedByStore` without a request.
+    #[error("installed from the Microsoft Store, which updates it")]
     StorePackage,
     /// An MSIX from anywhere but the Store (Windows): a dev package in Developer Mode, or one
     /// sideloaded or deployed by an organization. Its files are read-only too, and nothing updates
     /// it but a newer package, so the check answers `SideloadedPackage`, ❌ never the Store wording.
+    #[error("installed as a package outside the Microsoft Store, which can't update itself")]
     SideloadedPackage,
-}
-
-impl std::fmt::Display for NotUpdatable {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::NotAnAppBundle => f.write_str("not running from a .app bundle"),
-            Self::NotAnInstalledBuild => f.write_str("not running from an installed build"),
-            Self::PackageManagerInstall => f.write_str("installed by a package manager, which updates it"),
-            Self::UnsupportedBundle => f.write_str("installed in a form Cmdr ships no update for"),
-            Self::StorePackage => f.write_str("installed from the Microsoft Store, which updates it"),
-            Self::SideloadedPackage => {
-                f.write_str("installed as a package outside the Microsoft Store, which can't update itself")
-            }
-        }
-    }
 }
 
 impl InstallKind {

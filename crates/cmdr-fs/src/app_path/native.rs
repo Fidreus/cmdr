@@ -10,74 +10,61 @@
 //! or a POSIX path headed for Windows' current drive.
 
 use std::borrow::Cow;
-use std::fmt;
 
 use super::escape::{self, EscapeRefusal};
 use super::{AppPath, AppPathBuf, NotAnAppPath, PathFlavor, PathKind};
 
 /// Why an app path can't go to an OS API.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
 pub enum NativeRefusal {
     /// A scheme path: its volume talks to a server or a device, never this OS's files.
+    #[error("not a path on this computer")]
     NotLocal,
     /// A path shaped for the other OS: a POSIX `/x` on Windows (Win32 would read it as the
     /// CURRENT drive's root) or a drive or UNC path on macOS or Linux.
+    #[error("a path shaped for another OS")]
     WrongFlavor,
     /// A name holding a character Win32 can't store: `:` (❗ it would write an alternate
     /// data stream INSIDE another file), `*`, `?`, `"`, `<`, `>`, `|`, a control character,
     /// or NUL (on POSIX too: an MTP pick never reaches the OS).
+    #[error("a name holding a character the OS can't store")]
     ForbiddenCharacter,
     /// A UNC server with a port (`//host:445/share`, `//host@445/share`): the Windows SMB
     /// client takes none in a path, so that text belongs to the app's own SMB backend.
+    #[error("a UNC server with a port")]
     NoPortOnUnc,
     /// Past Win32's 32,767-unit ceiling, `\\?\` included. NTFS stops a little earlier and
     /// says so itself (`ERROR_FILENAME_EXCED_RANGE`).
+    #[error("a path past the OS's length limit")]
     TooLong,
     /// A name escaped by the other alphabet: a raw byte can't become a UTF-16 unit, nor an
     /// unpaired surrogate a byte.
+    #[error("a name the OS can't spell")]
     ForeignEscape,
     /// The path isn't canonical (a transition-bridge value): it can't be converted
     /// faithfully, so it isn't converted at all.
+    #[error("a path not in canonical form")]
     NotCanonical,
     /// [`AppPath::to_native_plain`]'s refusal: the plain form would name a different file.
+    #[error("{0}")]
     NotPlainSafe(NotPlainSafe),
 }
 
 /// Why a Windows path has no plain (non-`\\?\`) form that names the same file.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
 pub enum NotPlainSafe {
     /// A name ending in `.` or a space: Win32 strips it, so a plain `dup.` reads `dup`.
+    #[error("a name ending in a dot or space, outside a long-path form")]
     TrailingDotOrSpace,
     /// A reserved device name, with or without an extension (`CON`, `con.txt`, `lpt1 .x`,
     /// `CONIN$`): the plain form opens the DEVICE (`nul.txt` writes nothing anywhere).
+    #[error("a reserved device name, outside a long-path form")]
     ReservedName,
     /// Past 259 units: a shell API or a child process's working directory doesn't take the
     /// long-path opt-in.
+    #[error("a path past 259 units, outside a long-path form")]
     TooLong,
 }
-
-impl fmt::Display for NativeRefusal {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(match self {
-            NativeRefusal::NotLocal => "not a path on this computer",
-            NativeRefusal::WrongFlavor => "a path shaped for another OS",
-            NativeRefusal::ForbiddenCharacter => "a name holding a character the OS can't store",
-            NativeRefusal::NoPortOnUnc => "a UNC server with a port",
-            NativeRefusal::TooLong => "a path past the OS's length limit",
-            NativeRefusal::ForeignEscape => "a name the OS can't spell",
-            NativeRefusal::NotCanonical => "a path not in canonical form",
-            NativeRefusal::NotPlainSafe(NotPlainSafe::TrailingDotOrSpace) => {
-                "a name ending in a dot or space, outside a long-path form"
-            }
-            NativeRefusal::NotPlainSafe(NotPlainSafe::ReservedName) => {
-                "a reserved device name, outside a long-path form"
-            }
-            NativeRefusal::NotPlainSafe(NotPlainSafe::TooLong) => "a path past 259 units, outside a long-path form",
-        })
-    }
-}
-
-impl std::error::Error for NativeRefusal {}
 
 impl From<EscapeRefusal> for NativeRefusal {
     fn from(_: EscapeRefusal) -> Self {

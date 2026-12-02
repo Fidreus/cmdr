@@ -79,24 +79,17 @@ pub enum DemoKind {
 
 /// Why a tree couldn't become a volume. Developer-facing: the page's own data
 /// is wrong, so these never reach a user.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum TreeError {
     /// A path that isn't absolute, or ends in `/`.
+    #[error("demo tree: `{0}` isn't an absolute path without a trailing slash")]
     BadPath(String),
     /// The same path twice.
+    #[error("demo tree: `{0}` is listed twice")]
     Duplicate(String),
     /// A path whose parent folder isn't in the tree.
+    #[error("demo tree: the parent of `{0}` isn't listed")]
     MissingParent(String),
-}
-
-impl std::fmt::Display for TreeError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::BadPath(path) => write!(f, "demo tree: `{path}` isn't an absolute path without a trailing slash"),
-            Self::Duplicate(path) => write!(f, "demo tree: `{path}` is listed twice"),
-            Self::MissingParent(path) => write!(f, "demo tree: the parent of `{path}` isn't listed"),
-        }
-    }
 }
 
 /// Seconds from milliseconds, the unit `FileEntry` dates are in.

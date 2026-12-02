@@ -327,22 +327,13 @@ impl CheckedMember {
 /// A member whose decoded bytes don't match its header: too short, too long, or
 /// a CRC that differs. Carried in an `io::Error` and typed back by
 /// [`classify_read_error`].
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
 enum MemberMismatch {
+    #[error("LHA member length doesn't match its header")]
     Length,
+    #[error("LHA member CRC doesn't match its header")]
     Crc,
 }
-
-impl std::fmt::Display for MemberMismatch {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            MemberMismatch::Length => f.write_str("LHA member length doesn't match its header"),
-            MemberMismatch::Crc => f.write_str("LHA member CRC doesn't match its header"),
-        }
-    }
-}
-
-impl std::error::Error for MemberMismatch {}
 
 impl Read for CheckedMember {
     fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {

@@ -7,43 +7,34 @@ use std::path::Path;
 use crate::code_signature::{CodeSignatureRefusal, verify_release_bundle};
 
 /// Why an update archive isn't a Cmdr release the updater would install.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum ArchiveRefusal {
     /// The archive couldn't be opened or unpacked.
+    #[error("the archive doesn't unpack: {detail}")]
     Unreadable {
         /// What went wrong, for logs.
         detail: String,
     },
     /// The archive unpacked, but holds no `Cmdr.app/` at its top.
+    #[error("the archive holds no Cmdr.app at its top")]
     NoBundle,
     /// The bundle's Apple code signature isn't Cmdr's Developer ID (the check the app runs).
+    #[error("{0}, so every install would refuse it")]
     CodeSignature(CodeSignatureRefusal),
     /// The bundle's `Info.plist` names no readable version.
+    #[error("the bundle's version can't be read: {detail}")]
     VersionUnreadable {
         /// What went wrong, for logs.
         detail: String,
     },
     /// The bundle names another version than the release it ships in.
+    #[error("the bundle is version {found}, but this is the {expected} release")]
     WrongVersion {
         /// The version the bundle's `Info.plist` names.
         found: String,
         /// The release's version.
         expected: String,
     },
-}
-
-impl std::fmt::Display for ArchiveRefusal {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::Unreadable { detail } => write!(f, "the archive doesn't unpack: {detail}"),
-            Self::NoBundle => f.write_str("the archive holds no Cmdr.app at its top"),
-            Self::CodeSignature(refusal) => write!(f, "{refusal}, so every install would refuse it"),
-            Self::VersionUnreadable { detail } => write!(f, "the bundle's version can't be read: {detail}"),
-            Self::WrongVersion { found, expected } => {
-                write!(f, "the bundle is version {found}, but this is the {expected} release")
-            }
-        }
-    }
 }
 
 /// Extracts a `.tar.gz` tarball into `dest_dir` with the `tar` crate, the one extraction the

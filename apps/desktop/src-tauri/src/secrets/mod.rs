@@ -24,28 +24,19 @@ mod encrypted_file;
 mod plain_file;
 
 /// Error types for secret store operations.
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, thiserror::Error)]
 #[serde(rename_all = "snake_case", tag = "type", content = "message")]
 pub enum SecretStoreError {
     /// Key not found in the store
+    #[error("Secret not found: {0}")]
     NotFound(String),
     /// Access denied (user cancelled or insufficient permissions)
+    #[error("Access denied: {0}")]
     AccessDenied(String),
     /// Any other error
+    #[error("Secret store error: {0}")]
     Other(String),
 }
-
-impl std::fmt::Display for SecretStoreError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::NotFound(msg) => write!(f, "Secret not found: {}", msg),
-            Self::AccessDenied(msg) => write!(f, "Access denied: {}", msg),
-            Self::Other(msg) => write!(f, "Secret store error: {}", msg),
-        }
-    }
-}
-
-impl std::error::Error for SecretStoreError {}
 
 /// Generic key-value secret storage.
 pub trait SecretStore: Send + Sync {

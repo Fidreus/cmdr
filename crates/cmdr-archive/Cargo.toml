@@ -29,6 +29,7 @@ fuzzing = []
 # asks the app through. The only crate below this one.
 cmdr-fs = { path = "../cmdr-fs" }
 log = "0.4"
+thiserror.workspace = true
 # `spawn_blocking` for the parse and every decompress (both are CPU-bound and must
 # stay off the async executor), and `tokio::sync::Mutex` for the one-pass subtree
 # extractor's shared decoder.

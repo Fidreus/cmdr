@@ -62,6 +62,7 @@ rusqlite = { version = "0.43", features = ["bundled", "collation", "fallible_uin
 # manage. Same version the app pins.
 blake3 = "1.8.8"
 serde = { version = "1", features = ["derive"] }
+thiserror.workspace = true
 # `log_json` builds a log line's marked JSON beside the plain one.
 serde_json = "1"
 # Type export for the Rust↔TS bindings. Pinned to the EXACT same version the app

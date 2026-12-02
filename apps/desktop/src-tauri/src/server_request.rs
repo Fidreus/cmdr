@@ -35,7 +35,7 @@ use crate::managed_policy::Egress;
 const MAX_SERVER_DETAIL_CHARS: usize = 200;
 
 /// Why a request to Cmdr's api server didn't come back with a usable answer.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, specta::Type)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, specta::Type, thiserror::Error)]
 #[serde(tag = "type", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum ServerRequestError {
     /// The request never got an answer: no network, a DNS failure, a refused connection, TLS.

@@ -62,33 +62,30 @@ pub fn main_db_path(data_dir: &Path) -> PathBuf {
 }
 
 /// Errors from the agent store.
-#[derive(Debug)]
+#[derive(Debug, thiserror::Error)]
 pub enum AgentStoreError {
-    Sqlite(rusqlite::Error),
-    Io(std::io::Error),
+    #[error("main.db sqlite error: {0}")]
+    Sqlite(#[from] rusqlite::Error),
+    #[error("main.db io error: {0}")]
+    Io(#[from] std::io::Error),
     /// The on-disk schema version is newer than this build's ladder (a downgrade).
     /// Refused, never destroyed — the newer DB may hold data this build can't represent.
-    SchemaDowngrade {
-        found: u32,
-        expected: u32,
-    },
+    #[error("main.db schema downgrade (found v{found}, this build expects v{expected})")]
+    SchemaDowngrade { found: u32, expected: u32 },
     /// A stored classification token didn't parse to a known enum variant (a newer
     /// schema wrote it, or corruption). Carried for logging only; never branched on for
     /// control flow.
-    Decode {
-        column: &'static str,
-        value: String,
-    },
+    #[error("main.db undecodable token in {column}: {value:?}")]
+    Decode { column: &'static str, value: String },
     /// A persisted `content_blocks` JSON value failed to parse back into the typed
     /// message-part model. Carried for logging only.
+    #[error("main.db undecodable content_blocks: {0}")]
     ContentBlocks(serde_json::Error),
     /// A server group with no draft row, or one whose JSON won't decode. A server group's
     /// draft IS what it proposes, so the read fails closed rather than showing or saving a
     /// guess. Names the group, ❌ never the JSON, which holds a host and an account.
-    ServerDraft {
-        group_id: i64,
-        problem: ServerDraftProblem,
-    },
+    #[error("main.db server group {group_id} has no readable draft ({problem:?})")]
+    ServerDraft { group_id: i64, problem: ServerDraftProblem },
 }
 
 /// What's wrong with a server group's stored draft.
@@ -100,42 +97,6 @@ pub enum ServerDraftProblem {
     Undecodable,
     /// The row's `completion_note` isn't a `ServerSaveNote` token.
     UnknownNote,
-}
-
-impl std::fmt::Display for AgentStoreError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            AgentStoreError::Sqlite(e) => write!(f, "main.db sqlite error: {e}"),
-            AgentStoreError::Io(e) => write!(f, "main.db io error: {e}"),
-            AgentStoreError::SchemaDowngrade { found, expected } => {
-                write!(
-                    f,
-                    "main.db schema downgrade (found v{found}, this build expects v{expected})"
-                )
-            }
-            AgentStoreError::Decode { column, value } => {
-                write!(f, "main.db undecodable token in {column}: {value:?}")
-            }
-            AgentStoreError::ContentBlocks(e) => write!(f, "main.db undecodable content_blocks: {e}"),
-            AgentStoreError::ServerDraft { group_id, problem } => {
-                write!(f, "main.db server group {group_id} has no readable draft ({problem:?})")
-            }
-        }
-    }
-}
-
-impl std::error::Error for AgentStoreError {}
-
-impl From<rusqlite::Error> for AgentStoreError {
-    fn from(e: rusqlite::Error) -> Self {
-        AgentStoreError::Sqlite(e)
-    }
-}
-
-impl From<std::io::Error> for AgentStoreError {
-    fn from(e: std::io::Error) -> Self {
-        AgentStoreError::Io(e)
-    }
 }
 
 /// Is this a file we can never parse as a SQLite DB (garbage bytes, corrupt header)? The

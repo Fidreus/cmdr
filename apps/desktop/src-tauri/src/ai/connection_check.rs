@@ -391,11 +391,13 @@ fn is_gemini_key_rejection(body: &str) -> bool {
 }
 
 /// Why [`validate_ai_base_url`] won't send a key to an endpoint.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
 pub(super) enum EndpointRejection {
     /// Not an `http(s)` URL.
+    #[error("That endpoint URL doesn't look valid.")]
     Invalid,
     /// Plain `http://` to a non-loopback host while a key is set.
+    #[error("We only send your API key over HTTPS. Use https://, or clear the key first.")]
     Insecure,
 }
 
@@ -404,18 +406,6 @@ impl From<EndpointRejection> for AiConnectionProblem {
         match rejection {
             EndpointRejection::Invalid => Self::InvalidEndpoint,
             EndpointRejection::Insecure => Self::InsecureEndpoint,
-        }
-    }
-}
-
-impl std::fmt::Display for EndpointRejection {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::Invalid => write!(f, "That endpoint URL doesn't look valid."),
-            Self::Insecure => write!(
-                f,
-                "We only send your API key over HTTPS. Use https://, or clear the key first."
-            ),
         }
     }
 }

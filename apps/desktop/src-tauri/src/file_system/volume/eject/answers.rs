@@ -64,25 +64,14 @@ pub enum EjectScope {
 /// Reasons `decide_eject_action` can't pick an action. Kept as a typed enum so
 /// callers and tests classify the failure by variant instead of substring-
 /// matching a free-form message.
-#[derive(Debug, PartialEq, Eq)]
+#[derive(Debug, PartialEq, Eq, thiserror::Error)]
 pub enum EjectDecisionError {
     /// Volume can't be ejected (not SMB, not a device, and NSURL/`/sys/block`
     /// reports `is_ejectable = false`). Typical for the boot volume or other
     /// internal disks.
+    #[error("Volume {volume_id} isn't ejectable")]
     NotEjectable { volume_id: String },
 }
-
-impl std::fmt::Display for EjectDecisionError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::NotEjectable { volume_id } => {
-                write!(f, "Volume {} isn't ejectable", volume_id)
-            }
-        }
-    }
-}
-
-impl std::error::Error for EjectDecisionError {}
 
 /// Inputs the decision needs. Kept as primitives so the decision is a pure
 /// function that can be tested without touching `VolumeManager` or the FS.
@@ -144,20 +133,23 @@ pub fn decide_eject_action(ctx: &EjectContext) -> Result<EjectAction, EjectDecis
 /// process 1234 (mds)"); they render as technical detail beside the message,
 /// ❌ never as the message. Same split as `MutationError` on the write path;
 /// `docs/guides/error-handling.md` is the map.
-#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type, thiserror::Error)]
 #[serde(tag = "type", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum EjectError {
     /// A write op is reading from or writing to this volume; refuse to tear it
     /// down mid-transfer. The picker disables Eject for busy volumes, so
     /// reaching here means a race (or an MCP / automation caller).
+    #[error("operations are in progress on this device")]
     Busy,
     /// `volume_id` isn't registered in `VolumeManager` (a race: unmounted mid-op).
+    #[error("volume not found: {volume_id}")]
     VolumeNotFound {
         /// The id that no longer resolves.
         volume_id: String,
     },
     /// The volume can't be ejected at all: not SMB, not a device, and the OS reports
     /// it as fixed. Typical for the boot volume and other internal disks.
+    #[error("volume {volume_id} isn't ejectable")]
     NotEjectable {
         /// The volume asked about.
         volume_id: String,
@@ -165,6 +157,7 @@ pub enum EjectError {
     /// Disconnect was asked of a volume that isn't a network share. The UI only
     /// offers Disconnect for SMB volumes, so this is a race or an automation
     /// caller.
+    #[error("volume {volume_id} isn't an SMB volume")]
     NotAnSmbVolume {
         /// The volume asked about.
         volume_id: String,
@@ -172,12 +165,14 @@ pub enum EjectError {
     /// A remote server (SFTP, WebDAV) had no live session left to close. ❗ The
     /// ONE way a remote disconnect comes back unhappy: dropping the session IS
     /// the teardown and it can't refuse, so there's nothing else to report.
+    #[error("volume {volume_id} has no open connection to close")]
     RemoteNotConnected {
         /// The volume asked about.
         volume_id: String,
     },
     /// The device provider wouldn't retire the volume (MTP: the device wouldn't
     /// close its session).
+    #[error("{provider} disconnect refused: {detail}")]
     DeviceDisconnectRefused {
         /// Which provider refused (`"mtp"`, `"adb"`).
         provider: String,
@@ -186,6 +181,7 @@ pub enum EjectError {
     },
     /// `diskutil` / `umount` turned the unmount down. The overwhelmingly common
     /// case is an open file somewhere.
+    #[error("unmount refused ({holders}): {detail}")]
     UnmountRefused {
         /// Who held the drive when the last attempt was refused. ❗ Two answers:
         /// a scan that couldn't run names nobody, which is ❌ never "nobody is
@@ -197,29 +193,34 @@ pub enum EjectError {
     /// An eject taking several volumes down stopped before it unmounted anything, since someone
     /// is holding one of them. ❗ Nothing changed, where [`Self::UnmountRefused`] from the same
     /// eject can mean some volumes already went.
+    #[error("nothing was unmounted, since the disk is held ({holders})")]
     HeldBeforeEject {
         /// Who's holding the disk.
         holders: HolderScan,
     },
     /// The OS wants an administrator's rights for this eject (Windows: locking or detaching a
     /// mounted VHD). Nobody holds the drive, so ❌ never worded as "close what's using it".
+    #[error("needs an administrator's rights: {detail}")]
     NeedsAdministrator {
         /// What Windows answered, for the log and the details line.
         detail: String,
     },
     /// The `diskutil` / `umount` subprocess (or a device provider's eject) didn't
     /// finish within the timeout. ❗ The unmount was NOT cancelled; it may still land.
+    #[error("timed out")]
     TimedOut,
     /// A step that runs BEFORE any unmount didn't finish within its deadline, so
     /// nothing was unmounted and nothing may still land. A disk image whose backing
     /// file sits on a hung share can block these for good. ❌ Never word it as
     /// [`Self::TimedOut`], whose copy promises the eject may still happen.
+    #[error("{step} didn't finish in time, so nothing was unmounted")]
     NotResponding {
         /// The step that stalled.
         step: EjectStep,
     },
     /// The one honest fallback, for a failure nothing above classifies (a
     /// panicked task). ❌ `detail` is never the message.
+    #[error("unexpected: {detail}")]
     Unexpected {
         /// What the layer below reported, for the log and the details line.
         detail: String,
@@ -250,31 +251,6 @@ impl std::fmt::Display for EjectStep {
         })
     }
 }
-
-impl std::fmt::Display for EjectError {
-    /// ❗ For logs, MCP replies, and debugging only; every user-facing word
-    /// comes from the typed variant.
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::Busy => f.write_str("operations are in progress on this device"),
-            Self::VolumeNotFound { volume_id } => write!(f, "volume not found: {volume_id}"),
-            Self::NotEjectable { volume_id } => write!(f, "volume {volume_id} isn't ejectable"),
-            Self::NotAnSmbVolume { volume_id } => write!(f, "volume {volume_id} isn't an SMB volume"),
-            Self::RemoteNotConnected { volume_id } => write!(f, "volume {volume_id} has no open connection to close"),
-            Self::DeviceDisconnectRefused { provider, detail } => {
-                write!(f, "{provider} disconnect refused: {detail}")
-            }
-            Self::UnmountRefused { holders, detail } => write!(f, "unmount refused ({holders}): {detail}"),
-            Self::HeldBeforeEject { holders } => write!(f, "nothing was unmounted, since the disk is held ({holders})"),
-            Self::NeedsAdministrator { detail } => write!(f, "needs an administrator's rights: {detail}"),
-            Self::TimedOut => f.write_str("timed out"),
-            Self::NotResponding { step } => write!(f, "{step} didn't finish in time, so nothing was unmounted"),
-            Self::Unexpected { detail } => write!(f, "unexpected: {detail}"),
-        }
-    }
-}
-
-impl std::error::Error for EjectError {}
 
 impl From<EjectDecisionError> for EjectError {
     fn from(error: EjectDecisionError) -> Self {

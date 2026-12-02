@@ -72,46 +72,23 @@ pub struct UpdateInfo {
 
 /// Why a body isn't a manifest this build can act on. Each means Cmdr's server and this build
 /// disagree (or something else answered), so the app reports it; none is "you're up to date".
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum ManifestRefusal {
-    TooLarge {
-        bytes: usize,
-    },
+    #[error("the manifest's size ({bytes}) is over the {max}-byte cap", max = MAX_MANIFEST_BYTES)]
+    TooLarge { bytes: usize },
+    #[error("the manifest isn't UTF-8")]
     NotUtf8,
     /// A 200 whose body opens like markup: a captive portal, a CDN error page.
+    #[error("the manifest is an HTML page")]
     LooksLikeHtml,
-    NotJson {
-        detail: String,
-    },
-    VersionNotSemver {
-        version: String,
-    },
+    #[error("the manifest doesn't parse: {detail}")]
+    NotJson { detail: String },
+    #[error("the manifest's version {version:?} isn't semver")]
+    VersionNotSemver { version: String },
     /// This install's own entry doesn't read, or names no usable URL or signature.
-    BadEntry {
-        key: String,
-        detail: String,
-    },
+    #[error("the manifest's {key} entry is unusable: {detail}")]
+    BadEntry { key: String, detail: String },
 }
-
-impl std::fmt::Display for ManifestRefusal {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::TooLarge { bytes } => {
-                write!(
-                    f,
-                    "the manifest's size ({bytes}) is over the {MAX_MANIFEST_BYTES}-byte cap"
-                )
-            }
-            Self::NotUtf8 => f.write_str("the manifest isn't UTF-8"),
-            Self::LooksLikeHtml => f.write_str("the manifest is an HTML page"),
-            Self::NotJson { detail } => write!(f, "the manifest doesn't parse: {detail}"),
-            Self::VersionNotSemver { version } => write!(f, "the manifest's version {version:?} isn't semver"),
-            Self::BadEntry { key, detail } => write!(f, "the manifest's {key} entry is unusable: {detail}"),
-        }
-    }
-}
-
-impl std::error::Error for ManifestRefusal {}
 
 /// Parses a manifest body. Bounded: a body over [`MAX_MANIFEST_BYTES`] is refused before it's read
 /// as JSON. Never panics, whatever the bytes.

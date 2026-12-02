@@ -86,36 +86,26 @@ pub struct AmendResult {
 /// The request itself fails the way every call to Cmdr's api server does ([`ServerRequestError`]);
 /// the other variants are this dialog's own. ❌ No variant carries a sentence: `detail` is for the
 /// log.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, specta::Type)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, specta::Type, thiserror::Error)]
 #[serde(tag = "type", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum ErrorReportSendError {
     /// The note is over the cap. The dialog blocks this first, so it's a backstop.
+    // allowed-pluralize-noun: max_chars is MAX_USER_NOTE_CHARS (100_000).
+    #[error("the note is over {max_chars} chars")]
     NoteTooLong { max_chars: usize },
     /// The bundle couldn't be built from the logs.
+    #[error("couldn't build the bundle: {detail}")]
     BundleUnavailable { detail: String },
     /// Nothing was sent automatically this session, or the server didn't hand back a key for the
     /// report that was. `can_amend` from [`get_auto_sent_report_preview`] is the flag to check first.
+    #[error("no auto-sent report can take a note")]
     NotAmendable,
     /// The request to the api server didn't land.
-    Server { failure: ServerRequestError },
-}
-
-impl From<ServerRequestError> for ErrorReportSendError {
-    fn from(failure: ServerRequestError) -> Self {
-        Self::Server { failure }
-    }
-}
-
-impl std::fmt::Display for ErrorReportSendError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            // allowed-pluralize-noun: max_chars is MAX_USER_NOTE_CHARS (100_000).
-            Self::NoteTooLong { max_chars } => write!(f, "the note is over {max_chars} chars"),
-            Self::BundleUnavailable { detail } => write!(f, "couldn't build the bundle: {detail}"),
-            Self::NotAmendable => f.write_str("no auto-sent report can take a note"),
-            Self::Server { failure } => write!(f, "{failure}"),
-        }
-    }
+    #[error("{failure}")]
+    Server {
+        #[from]
+        failure: ServerRequestError,
+    },
 }
 
 /// Build the bundle in-memory and return preview metadata. No network. No disk writes.

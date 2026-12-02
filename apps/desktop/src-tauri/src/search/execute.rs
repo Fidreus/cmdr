@@ -77,25 +77,16 @@ impl Target {
 
 /// Why a query's scope can't be reduced to the one volume a search may cover. Typed
 /// so callers branch on the variant, never on the message.
-#[derive(Debug, Clone, PartialEq, Eq)]
+///
+/// The `Display` text is the sentence the dialog toasts and MCP returns. Draft copy pending
+/// David's review; it lives in Rust because this IPC boundary carries a bare message (see
+/// `query-runner.svelte.ts`'s `describeRunFailure`), same as the engine's "Query too broad".
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub(crate) enum ScopeError {
     /// The include paths live on more than one volume. Carries the volume ids in
     /// first-seen order.
+    #[error("A search covers one volume at a time. Narrow the scope to a single volume, or search them one by one.")]
     SpansMultipleVolumes { volume_ids: Vec<String> },
-}
-
-impl std::fmt::Display for ScopeError {
-    /// The sentence the dialog toasts and MCP returns. Draft copy pending David's
-    /// review; it lives in Rust because this IPC boundary carries a bare message
-    /// (see `query-runner.svelte.ts`'s `describeRunFailure`), same as the engine's
-    /// "Query too broad".
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::SpansMultipleVolumes { .. } => f.write_str(
-                "A search covers one volume at a time. Narrow the scope to a single volume, or search them one by one.",
-            ),
-        }
-    }
 }
 
 /// Resolve a query's scope into the ONE volume to search.

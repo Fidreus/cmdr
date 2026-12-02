@@ -257,6 +257,7 @@ impl ErrorLogText for VolumeScanError {
     }
 }
 
+// Manual: `Display` is `write_plain` over the `ErrorLogText` text, which `#[error]` can't express.
 impl std::error::Error for VolumeScanError {}
 
 /// List one directory over the `Volume` trait, giving up on it after

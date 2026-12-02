@@ -7,28 +7,21 @@
 use std::path::Path;
 
 /// Why a staged bundle's Apple code signature doesn't make it a Cmdr release.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
 pub enum CodeSignatureRefusal {
     /// The bundle carries no code signature at all.
+    #[error("the bundle isn't code-signed")]
     Unsigned,
     /// The signature is intact but isn't Cmdr's (ad-hoc, another team, another app).
+    #[error("the bundle isn't signed by Cmdr's Developer ID")]
     NotOurs,
     /// The signature doesn't hold: a sealed file was changed, added, or removed, or the signature
     /// itself is malformed. `status` is the Security framework's `OSStatus`.
+    #[error("the bundle's code signature doesn't hold (OSStatus {status})")]
     Invalid {
         /// The Security framework's `OSStatus`.
         status: i32,
     },
-}
-
-impl std::fmt::Display for CodeSignatureRefusal {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::Unsigned => f.write_str("the bundle isn't code-signed"),
-            Self::NotOurs => f.write_str("the bundle isn't signed by Cmdr's Developer ID"),
-            Self::Invalid { status } => write!(f, "the bundle's code signature doesn't hold (OSStatus {status})"),
-        }
-    }
 }
 
 /// What a Cmdr release's code signature must satisfy. It's byte for byte the designated requirement

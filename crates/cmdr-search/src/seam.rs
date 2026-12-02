@@ -60,7 +60,7 @@ pub enum SourceRead {
 }
 
 /// A source read that failed. `detail` is for logs, never for the user.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub struct SourceError {
     pub read: SourceRead,
     pub detail: String,
@@ -78,33 +78,14 @@ impl std::fmt::Display for SourceError {
 }
 
 /// Why a search couldn't answer. Typed so a host branches on the variant.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum SearchError {
     /// The query itself: an invalid pattern or exclusion, or too broad for the arena.
-    Query(CompileError),
+    #[error(transparent)]
+    Query(#[from] CompileError),
     /// A source read failed. ❌ Never answered as empty, unresolved, or unsized.
-    SourceUnreadable(SourceError),
-}
-
-impl std::fmt::Display for SearchError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::Query(error) => error.fmt(f),
-            Self::SourceUnreadable(error) => error.fmt(f),
-        }
-    }
-}
-
-impl From<CompileError> for SearchError {
-    fn from(error: CompileError) -> Self {
-        Self::Query(error)
-    }
-}
-
-impl From<SourceError> for SearchError {
-    fn from(error: SourceError) -> Self {
-        Self::SourceUnreadable(error)
-    }
+    #[error(transparent)]
+    SourceUnreadable(#[from] SourceError),
 }
 
 /// A query's scope, resolved: what it covers, and the paths that named nothing here.

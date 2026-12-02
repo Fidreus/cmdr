@@ -18,8 +18,9 @@ The Tauri 2 + Rust backend. Subsystem must-knows live in each module's colocated
 - ❌ Don't drop a typed answer: a `()`-returning fn discarding a delegate's `bool` or outcome enum leaves the IPC
   command or MCP tool above it inventing a success. Return it (the `PauseOutcome` pattern) or justify the drop with
   `// allowed-discarded-outcome: <why>`. Enforced by `discarded-outcome`.
-- ❌ No `thiserror` / `anyhow` as a direct dependency, anywhere in the workspace: errors are hand-rolled enums with a
-  manual `From`, each variant carrying the data a caller acts on rather than a sentence. Transitive copies are fine.
+- ❌ No `anyhow`: errors are typed enums carrying actionable data. Derive `Display` + `Error` with `thiserror`;
+  `write_plain` (`ErrorLogText`) types keep manual impls. ❗ `#[from]`, `#[source]`, a `source` field, and
+  `#[error(transparent)]` change `source()`, which chain walkers read.
 - ❌ In a Rust test, never hand-roll a poll loop, a fixed sleep, or a constant-path fixture dir: all three pass silently
   or collide. `crate::test_support` replaces them (`wait_until`, `wait_until_async`, `TestDir`). Rules:
   `docs/testing.md`.

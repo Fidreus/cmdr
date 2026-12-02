@@ -109,7 +109,7 @@ pub struct MediaAnalysis {
 
 /// A typed backend failure. Never string-matched for classification:
 /// a caller branches on the variant, not the message.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, thiserror::Error)]
 pub enum VisionError {
     /// The source file was gone at read time (an ENOENT-class read failure) — a file
     /// deleted between the index walk and its analyze, or an orphaned index row that
@@ -117,24 +117,15 @@ pub enum VisionError {
     /// QUIETLY (DEBUG, not WARN): it writes no row (the file is gone, so a later
     /// completed pass's GC collects any stale row) and counts it as processed. Distinct
     /// from [`Decode`](VisionError::Decode), which is a present-but-bad file.
+    #[error("image source vanished: {0}")]
     Missing(String),
     /// The image couldn't be decoded (a broken or unsupported file).
+    #[error("image decode failed: {0}")]
     Decode(String),
     /// The OCR request itself failed.
+    #[error("vision OCR failed: {0}")]
     Ocr(String),
 }
-
-impl std::fmt::Display for VisionError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            VisionError::Missing(m) => write!(f, "image source vanished: {m}"),
-            VisionError::Decode(m) => write!(f, "image decode failed: {m}"),
-            VisionError::Ocr(m) => write!(f, "vision OCR failed: {m}"),
-        }
-    }
-}
-
-impl std::error::Error for VisionError {}
 
 /// The inference boundary. `Send + Sync` so an `Arc<dyn VisionBackend>` can be held
 /// by the scheduler and used across its dedicated OS threads.

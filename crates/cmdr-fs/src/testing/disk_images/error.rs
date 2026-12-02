@@ -8,9 +8,10 @@ use super::runner::TOOL_DEADLINE;
 
 /// Why a harness call didn't do what it was asked. `call` is the command line, for
 /// the test's failure message.
-#[derive(Debug)]
+#[derive(Debug, thiserror::Error)]
 pub enum HarnessError {
     /// The tool couldn't be started.
+    #[error("`{call}` couldn't start: {error}")]
     CouldNotStart {
         /// The command line.
         call: String,
@@ -18,11 +19,13 @@ pub enum HarnessError {
         error: io::Error,
     },
     /// The tool didn't answer within the deadline and was SIGKILLed.
+    #[error("`{call}` didn't answer within {deadline:?} and was killed", deadline = TOOL_DEADLINE)]
     TimedOut {
         /// The command line.
         call: String,
     },
     /// The tool exited nonzero, or a signal ended it.
+    #[error("`{call}` exited with {code:?}: {stderr}")]
     Failed {
         /// The command line.
         call: String,
@@ -32,6 +35,7 @@ pub enum HarnessError {
         stderr: String,
     },
     /// The runner refused to touch a disk it couldn't prove is this image's.
+    #[error("refused `{call}`: {refusal}")]
     Refused {
         /// The command line, or the step that needed the proof.
         call: String,
@@ -40,6 +44,7 @@ pub enum HarnessError {
     },
     /// The tool answered with a plist the harness couldn't read, or without a field
     /// it needs.
+    #[error("couldn't read what `{call}` answered: {detail}")]
     Unreadable {
         /// The command line.
         call: String,
@@ -48,12 +53,14 @@ pub enum HarnessError {
     },
     /// A detach answered success, but `hdiutil info` still listed the image
     /// [`TOOL_DEADLINE`] later.
+    #[error("`hdiutil info` still lists {} {deadline:?} after its detach answered success", image.display(), deadline = TOOL_DEADLINE)]
     StillListed {
         /// The backing file.
         image: PathBuf,
     },
     /// A local file operation failed (the image's scratch directory, say).
-    Io(io::Error),
+    #[error("{0}")]
+    Io(#[from] io::Error),
 }
 
 impl HarnessError {
@@ -81,31 +88,5 @@ impl HarnessError {
             Self::Failed { stderr, .. } => stderr.lines().any(|line| line == HDIUTIL || line.starts_with(DISKUTIL)),
             _ => false,
         }
-    }
-}
-
-impl std::fmt::Display for HarnessError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::CouldNotStart { call, error } => write!(f, "`{call}` couldn't start: {error}"),
-            Self::TimedOut { call } => write!(f, "`{call}` didn't answer within {TOOL_DEADLINE:?} and was killed"),
-            Self::Failed { call, code, stderr } => write!(f, "`{call}` exited with {code:?}: {stderr}"),
-            Self::Refused { call, refusal } => write!(f, "refused `{call}`: {refusal}"),
-            Self::Unreadable { call, detail } => write!(f, "couldn't read what `{call}` answered: {detail}"),
-            Self::StillListed { image } => write!(
-                f,
-                "`hdiutil info` still lists {} {TOOL_DEADLINE:?} after its detach answered success",
-                image.display()
-            ),
-            Self::Io(error) => write!(f, "{error}"),
-        }
-    }
-}
-
-impl std::error::Error for HarnessError {}
-
-impl From<io::Error> for HarnessError {
-    fn from(error: io::Error) -> Self {
-        Self::Io(error)
     }
 }

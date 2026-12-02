@@ -50,30 +50,20 @@ pub struct TimedOut<T: Serialize + specta::Type> {
 ///
 /// ❌ Nothing here is prose a user reads. These commands are logged, not
 /// worded, today; a surface that grows words for them renders from the variant.
-#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type, thiserror::Error)]
 #[serde(tag = "type", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum DeadlineError {
     /// The work didn't finish inside the command's wait. ❗ It was NOT
     /// cancelled: the deadline bounds the frontend's wait, not the work.
+    #[error("timed out")]
     TimedOut,
     /// The task panicked, so no answer is coming.
+    #[error("unexpected: {detail}")]
     Unexpected {
         /// What the runtime reported, for the log.
         detail: String,
     },
 }
-
-impl std::fmt::Display for DeadlineError {
-    /// ❗ For logs and debugging only.
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::TimedOut => f.write_str("timed out"),
-            Self::Unexpected { detail } => write!(f, "unexpected: {detail}"),
-        }
-    }
-}
-
-impl std::error::Error for DeadlineError {}
 
 /// Runs a blocking closure on the blocking thread pool with a timeout.
 /// Returns the fallback value if the closure doesn't complete in time.

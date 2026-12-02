@@ -21,6 +21,7 @@ path = "src/main.rs"
 # `latest.json`'s wire shape.
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+thiserror.workspace = true
 # The version comparison every install makes.
 semver = "1"
 # A degraded field (a dropped entry) warns, as the app's updater always has.

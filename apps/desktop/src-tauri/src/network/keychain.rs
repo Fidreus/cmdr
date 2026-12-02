@@ -28,28 +28,19 @@ pub struct SmbCredentials {
 }
 
 /// Error types for Keychain operations.
-#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type, thiserror::Error)]
 #[serde(rename_all = "snake_case", tag = "type", content = "message")]
 pub enum KeychainError {
     /// Credentials not found
+    #[error("Credentials not found: {0}")]
     NotFound(String),
     /// Access denied (user cancelled or insufficient permissions)
+    #[error("Credential access denied: {0}")]
     AccessDenied(String),
     /// Other error
+    #[error("Credential error: {0}")]
     Other(String),
 }
-
-impl std::fmt::Display for KeychainError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::NotFound(msg) => write!(f, "Credentials not found: {}", msg),
-            Self::AccessDenied(msg) => write!(f, "Credential access denied: {}", msg),
-            Self::Other(msg) => write!(f, "Credential error: {}", msg),
-        }
-    }
-}
-
-impl std::error::Error for KeychainError {}
 
 impl KeychainError {
     /// The variant as a stable log token, next to the full message in `detail=`.

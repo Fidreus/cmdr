@@ -18,7 +18,7 @@ use crate::indexing::host::policy::{AlwaysClear, HostPolicy};
 use crate::indexing::host::volumes::{NoVolumes, VolumeProvider};
 
 /// Why [`IndexBuilder::build`] couldn't hand back a handle.
-#[derive(Debug)]
+#[derive(Debug, thiserror::Error)]
 pub enum IndexBuildError {
     /// This process already has an index. The subsystems below the handle carry
     /// process-wide state, so a second `build` would hand back something that
@@ -27,19 +27,9 @@ pub enum IndexBuildError {
     ///
     /// Honest for a single-instance system, and this variant disappears the day
     /// that state moves inside the handle.
+    #[error("this process already has an index")]
     AlreadyBuilt,
 }
-
-impl std::fmt::Display for IndexBuildError {
-    /// Diagnostic text for logs; the app renders its own words.
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::AlreadyBuilt => f.write_str("this process already has an index"),
-        }
-    }
-}
-
-impl std::error::Error for IndexBuildError {}
 
 /// Claimed by the first successful [`IndexBuilder::build`], so a second one can
 /// report [`IndexBuildError::AlreadyBuilt`] instead of pretending.

@@ -95,24 +95,15 @@ pub(crate) fn encode_image_pixels(pixels: Vec<f32>) -> Result<Vec<f32>, ClipErro
 
 /// A typed CLIP failure. Never string-matched for classification:
 /// a caller branches on the variant, not the message.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, thiserror::Error)]
 pub enum ClipError {
     /// The CLIP model isn't installed (or failed to load), so no encoding is possible.
+    #[error("CLIP model is not available")]
     NotAvailable,
     /// The Core ML model load/compile failed.
+    #[error("CLIP model load failed: {0}")]
     Load(String),
     /// A prediction (text or image encode) failed.
+    #[error("CLIP prediction failed: {0}")]
     Predict(String),
 }
-
-impl std::fmt::Display for ClipError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            ClipError::NotAvailable => write!(f, "CLIP model is not available"),
-            ClipError::Load(m) => write!(f, "CLIP model load failed: {m}"),
-            ClipError::Predict(m) => write!(f, "CLIP prediction failed: {m}"),
-        }
-    }
-}
-
-impl std::error::Error for ClipError {}
