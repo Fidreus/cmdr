@@ -466,6 +466,7 @@ const ERROR_KEYS: Record<AskCmdrErrorKind, MessageKey> = {
   unfinishedReply: 'askCmdr.error.unfinishedReply',
   notAnAiApi: 'askCmdr.error.notAnAiApi',
   provider: 'askCmdr.error.provider',
+  store: 'askCmdr.error.store',
 }
 
 /**

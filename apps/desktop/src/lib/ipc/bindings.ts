@@ -7262,6 +7262,11 @@ export type AgentErrorKindView =
    */
   | 'notAnAiApi'
   | 'provider'
+  /**
+   *  Our own store (`main.db`) couldn't load or save the thread. Cmdr's problem, not the
+   *  provider's, so the rail says so in its own words.
+   */
+  | 'store'
 
 /**
  *  A wake left proposals behind. The user has something to look at, and never had to ask.

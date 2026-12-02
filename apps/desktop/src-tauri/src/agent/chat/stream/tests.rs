@@ -29,6 +29,7 @@ fn every_error_kind_maps_to_its_own_wire_kind() {
         AgentErrorKind::UnfinishedReply,
         AgentErrorKind::NotAnAiApi,
         AgentErrorKind::Provider,
+        AgentErrorKind::Store,
         AgentErrorKind::ManagedByOrganization(crate::managed_policy::ManagedAiRefusal::AiOff),
     ]
     .into_iter()
@@ -52,6 +53,7 @@ fn every_error_kind_maps_to_its_own_wire_kind() {
             "unfinishedReply",
             "notAnAiApi",
             "provider",
+            "store",
             "managedByOrganization",
         ]
     );

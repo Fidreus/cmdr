@@ -569,6 +569,7 @@ export type MessageKey =
   | 'askCmdr.error.repeatedToolCall'
   | 'askCmdr.error.requestTooLarge.named'
   | 'askCmdr.error.requestTooLarge.unnamed'
+  | 'askCmdr.error.store'
   | 'askCmdr.error.timeout'
   | 'askCmdr.error.unavailable'
   | 'askCmdr.error.unfinishedReply'

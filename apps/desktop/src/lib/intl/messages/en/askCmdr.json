@@ -1451,6 +1451,12 @@
     "description": "Shown for any other provider-side problem. Friendly; avoids the words error and failed. The apostrophe is U+2019.",
     "screenshot": "ask-cmdr-errors.png"
   },
+  "askCmdr.error.store": "{platform, select, macos {Cmdr couldn’t save or load this chat on your Mac. Try again, and if it keeps happening, restart Cmdr.} windows {Cmdr couldn’t save or load this chat on your PC. Try again, and if it keeps happening, restart Cmdr.} other {Cmdr couldn’t save or load this chat on your computer. Try again, and if it keeps happening, restart Cmdr.}}",
+  "@askCmdr.error.store": {
+    "description": "A line in the Ask Cmdr thread, shown when Cmdr's own chat storage on the person's computer couldn't read or write this conversation partway through a reply. The AI provider did nothing wrong, so the line owns it as Cmdr's problem and never mentions the provider. \"Restart Cmdr\" means quit and reopen the app. Friendly and calm; avoids the words error and failed. Each branch names the machine as its OS does: your Mac on macOS, your PC on Windows, your computer on Linux. A short technical note from the storage may show on a second line under it. The apostrophe is U+2019.",
+    "screenshot": "ask-cmdr-chat.png",
+    "screenshotNote": "A line in the Ask Cmdr thread, under a message like the one pictured here, saying why the assistant couldn’t answer. This screenshot doesn’t show that line."
+  },
   "askCmdr.event.chatMemoryChanged": "Chat memory now holds {tokens, plural, one {# token} other {# tokens}}",
   "@askCmdr.event.chatMemoryChanged": {
     "description": "A small centered timeline line in the chat thread marking that the chat memory size changed between turns, so every reply after it carries a different amount of the conversation. It sits beside the \"Switched to {model}\" line, so keep the two reading as a pair. {tokens} is a token count, always in the thousands; the plural lets the word for \"tokens\" agree with the number (ru “16 384 токенов”). \"tokens\" are the units a language model processes: keep the AI term, matching the local context-window setting. Sentence case, no period."
