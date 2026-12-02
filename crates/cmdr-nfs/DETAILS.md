@@ -163,8 +163,10 @@ The volume redials through the whole `mount` (§ "The volume").
   second id for the same files), so no match is still `ExportNotFound`; the listed exports are `MNT`ed (16 at a time)
   only once some prefix mounts, so a typo costs the walk alone; every probe not kept is `UMNT`ed. Pinned by
   `src/volume/split_test.rs` (fake) and `a_path_through_a_symlink_to_an_export_lands_on_the_listed_export` (knfsd,
-  verified 2026-12-02). Not verified on QTS itself (the NAS wasn't reachable); a QTS whose handles differ per spelling
-  falls back to `ExportNotFound`, today's answer.
+  verified 2026-12-02). On QTS both spellings `MNT` to the same root handle, and `/share/ZFS18_DATA/naspi`, its
+  trailing-`/` form, and a folder under it all land on `/naspi` (verified on QuTS hero 5.2.9 build 20260514, a read-only
+  dial over the LAN with NFS on for the run, 2026-12-02). A server whose handles differ per spelling gets
+  `ExportNotFound`, as before.
 - **Refusals by number**: knfsd refuses a non-reserved port with `MNT3ERR_ACCES` on `MNT` and `NFS3ERR_PERM` on later
   calls (`apps/desktop/test/nfs-servers/README.md` § "Reaching /secure"), others with `AUTH_TOOWEAK` / `AUTH_BADCRED`.
   Each is `ReservedPortRequired` when the connection's port was `Unavailable`, else `ExportRefused`. `PROG_UNAVAIL` /
