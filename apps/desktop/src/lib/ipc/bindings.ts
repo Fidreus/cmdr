@@ -988,6 +988,10 @@ export const commands = {
    *  the next read asks again. Answers whether the Keychain let go of its copy;
    *  the container is locked for this session either way.
    *
+   *  Every saved copy goes, whichever route filed it: the container gets every
+   *  mount root the registry knows for `parent_volume_id`, so a share mounted
+   *  twice loses the copy filed through its other mount too.
+   *
    *  Within the unlock's budget, detached rather than dropped past it: a Keychain
    *  call that hangs answers `TimedOut` and the forget still runs to its end.
    */
@@ -17787,9 +17791,8 @@ export type OwnerClaim =
    */
   | { type: 'partOfMacOs' }
   /**
-   *  By name: the path IS a well-known folder a tool keeps directly in the home
-   *  folder (`~/.cargo`, `~/.ssh`), told by its exact name alone. Cmdr doesn't
-   *  check that the tool is installed.
+   *  By name: the path IS a tool's well-known folder directly in home (`~/.cargo`),
+   *  matched by its exact name. Cmdr doesn't check that the tool is installed.
    */
   | {
       type: 'tool'
