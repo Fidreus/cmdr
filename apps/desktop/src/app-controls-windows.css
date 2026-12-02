@@ -22,6 +22,9 @@
      FocusVisualMargin -3 puts the outer ring 1–3px outside the control and the inner one
      0–1px outside: the outline (offset 1px) and a 1px spread shadow. */
   --color-focus-ring: #000000e4;
+  /* The shared `:focus-visible` ring (`app-controls.css`): the outer stroke's 2px, 1px out */
+  --spacing-focus-ring-width: 2px;
+  --spacing-focus-ring-offset: 1px;
   --shadow-focus-ring-button: 0 0 0 1px #ffffffb3;
   --shadow-focus-ring-control: 0 0 0 1px #ffffffb3;
   --spacing-focus-ring-control-offset: 1px;

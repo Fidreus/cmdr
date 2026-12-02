@@ -208,6 +208,8 @@ exports[`control look tokens > keeps the house values (macOS and Linux paint exa
   "--spacing-field-min-height": "auto",
   "--spacing-field-padding": "var(--spacing-input)",
   "--spacing-focus-ring-control-offset": "2px",
+  "--spacing-focus-ring-offset": "2px",
+  "--spacing-focus-ring-width": "2px",
   "--spacing-progress-height-md": "8px",
   "--spacing-progress-height-sm": "4px",
   "--spacing-radio-border": "2px",
