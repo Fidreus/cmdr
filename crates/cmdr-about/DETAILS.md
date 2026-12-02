@@ -273,11 +273,18 @@ card and a model word certainty honestly. `home` is a parameter, so a fixture ho
   `/Applications`, `/Library`, `/System`, and `/Users`; on a Linux computer's own disk (`DiskLayout::Linux`) also XDG's
   `~/Videos` and `~/Templates`. **Why**: a Linux `~/Applications` of AppImages read as "Your own Applications folder",
   and `/System` as macOS; and a Mac has no `Videos` or `Templates` of its own. Only the folder itself, exact case:
-  what's inside is the person's own or another rule's (a folder in `/Library` still asks the receipts). The on-disk name
-  is English whatever Finder shows (`.localized`), so a translated name never needs matching. **Why**: `~/Downloads`
-  claimed nothing, so its removal row fell back to "Nothing Cmdr knows of made this", underselling what the system and
-  apps expect of it (the real app, 2026-11-14). Not covered: XDG folders under a translated name (a German `~/Bilder`,
-  set in `~/.config/user-dirs.dirs`), which only that file names.
+  what's inside is the person's own or another rule's (a folder in `/Library` still asks the receipts). **Why**:
+  `~/Downloads` claimed nothing, so its removal row fell back to "Nothing Cmdr knows of made this", underselling what
+  the system and apps expect of it (the real app, 2026-11-14).
+- **Where the home's standard children are is the host's answer** (`HomeFolders`). On a Mac and Windows they're the
+  English names, which stay English on disk whatever Finder or Explorer shows (`.localized`, `desktop.ini`), so a
+  translated name never needs matching, and the card words the folder in the UI's language (`name: None`). On Linux the
+  desktop names all eight in its own language in `~/.config/user-dirs.dirs` (`~/Videók`, `~/Vorlagen`, or anywhere on
+  the disk), the host reads that file (`apps/desktop/src-tauri/src/platform/xdg_user_dirs.rs`, English defaults for a
+  missing file or key) into `HomeFolders::linux`, and the claim carries the folder's name on disk, since a Linux file
+  manager shows that name: the card says "Your Videók folder". A folder the file points at home is home. **Why**: a
+  Hungarian desktop's `~/Videók` was an ordinary folder, and a Hungarian Cmdr on an English desktop called `~/Videos` "A
+  Videók mappád", a folder that isn't there (2026-12-02).
 - **Not claimed**: dot-folders in home (`~/.npm`, `~/.cargo`), plain names in Library folders other than
   `Application Support`, anything else. A curated tool table is #1179.
 
@@ -581,3 +588,12 @@ Raised 153 → 154 by the Mac-only standard folders (2026-11-18):
   folders are the OS's on which disk is this crate's rule; the host knows only which OS it runs on, and says so. A
   `bool` would have fit the ceiling, but `of(path, home, true)` reads as nothing at a call site, and the variants carry
   the docs (fold, delete, and gate don't apply: the host must say it).
+
+Raised 154 → 157 by Linux's standard folders under the desktop's own names (2026-12-02):
+
+- **`owner::HomeFolders`**, **`HomeFolders::english`**, **`HomeFolders::linux`**: the home folder, where its standard
+  children are, and the disk's layout, the one argument `OwnerQuestion::of` takes besides the path. On Linux the host
+  reads `user-dirs.dirs` (a file, so this crate can't), and which path is which folder, and that a folder pointed at
+  home is home, stay this crate's rules. Fold doesn’t fit: `DiskLayout` is a `Copy` enum of three layouts and can’t
+  carry paths read at run time; delete would put the matching in the host; a gate has nothing to gate. Folding
+  `DiskLayout` into it kept `of` at two arguments rather than adding an `of_in`.

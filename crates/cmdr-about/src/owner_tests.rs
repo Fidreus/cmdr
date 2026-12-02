@@ -50,7 +50,7 @@ fn answer_with(
 }
 
 fn owner_of(path: &str) -> Fact<OwnerClaim> {
-    answer(&OwnerQuestion::of(path, HOME, DiskLayout::Mac))
+    answer(&OwnerQuestion::of(path, &HomeFolders::english(HOME, DiskLayout::Mac)))
 }
 
 /// Where the test apps sit.
@@ -110,7 +110,10 @@ fn each_library_folder_names_its_owner_by_id() {
     ];
     for (relative, place) in cases {
         assert_eq!(
-            OwnerQuestion::of(&format!("{HOME}/{relative}"), HOME, DiskLayout::Mac),
+            OwnerQuestion::of(
+                &format!("{HOME}/{relative}"),
+                &HomeFolders::english(HOME, DiskLayout::Mac)
+            ),
             OwnerQuestion::BundleId {
                 id: "com.eltima.cmd1".to_string(),
                 place
@@ -133,8 +136,7 @@ fn group_containers_are_named_by_a_team_or_a_group_prefix() {
     let group = |name: &str| {
         OwnerQuestion::of(
             &format!("{HOME}/Library/Group Containers/{name}"),
-            HOME,
-            DiskLayout::Mac,
+            &HomeFolders::english(HOME, DiskLayout::Mac),
         )
     };
     let id = |id: &str| OwnerQuestion::BundleId {
@@ -152,8 +154,8 @@ fn group_containers_are_named_by_a_team_or_a_group_prefix() {
 /// app, 2026-11-14).
 #[test]
 fn the_folders_the_os_sets_up_are_its_own() {
-    let standard = |path: &str| match OwnerQuestion::of(path, HOME, DiskLayout::Mac) {
-        OwnerQuestion::Answered(OwnerClaim::StandardFolder { folder }) => Some(folder),
+    let standard = |path: &str| match OwnerQuestion::of(path, &HomeFolders::english(HOME, DiskLayout::Mac)) {
+        OwnerQuestion::Answered(OwnerClaim::StandardFolder { folder, .. }) => Some(folder),
         _ => None,
     };
     for (path, folder) in [
@@ -179,9 +181,13 @@ fn the_folders_the_os_sets_up_are_its_own() {
     }
     // Whatever home is: a fixture home's Downloads is that home's.
     assert_eq!(
-        OwnerQuestion::of("/tmp/fixture-home/Downloads", "/tmp/fixture-home", DiskLayout::Mac),
+        OwnerQuestion::of(
+            "/tmp/fixture-home/Downloads",
+            &HomeFolders::english("/tmp/fixture-home", DiskLayout::Mac)
+        ),
         OwnerQuestion::Answered(OwnerClaim::StandardFolder {
-            folder: StandardFolder::Downloads
+            folder: StandardFolder::Downloads,
+            name: None,
         })
     );
     // Only the folder itself: what's inside is the person's own, or another
@@ -202,7 +208,10 @@ fn the_folders_the_os_sets_up_are_its_own() {
     }
     // `/Library` itself is the OS's; a folder in it still asks the receipts.
     assert_eq!(
-        OwnerQuestion::of("/Library/Application Support/Vendor", HOME, DiskLayout::Mac),
+        OwnerQuestion::of(
+            "/Library/Application Support/Vendor",
+            &HomeFolders::english(HOME, DiskLayout::Mac)
+        ),
         OwnerQuestion::Receipt
     );
 }
@@ -221,7 +230,10 @@ fn a_library_folder_itself_or_a_plain_name_outside_application_support_claims_no
         ".cargo/bin/rg",
     ] {
         assert_eq!(
-            OwnerQuestion::of(&format!("{HOME}/{relative}"), HOME, DiskLayout::Mac),
+            OwnerQuestion::of(
+                &format!("{HOME}/{relative}"),
+                &HomeFolders::english(HOME, DiskLayout::Mac)
+            ),
             OwnerQuestion::Nothing,
             "{relative}"
         );
@@ -233,8 +245,7 @@ fn an_application_support_folder_with_a_plain_name_is_asked_by_name() {
     assert_eq!(
         OwnerQuestion::of(
             &format!("{HOME}/Library/Application Support/Slack/Cache"),
-            HOME,
-            DiskLayout::Mac
+            &HomeFolders::english(HOME, DiskLayout::Mac)
         ),
         OwnerQuestion::Name {
             name: "Slack".to_string(),
@@ -252,14 +263,14 @@ fn outside_the_home_folder_installers_receipts_answer() {
         "/opt/thing",
     ] {
         assert_eq!(
-            OwnerQuestion::of(path, HOME, DiskLayout::Mac),
+            OwnerQuestion::of(path, &HomeFolders::english(HOME, DiskLayout::Mac)),
             OwnerQuestion::Receipt,
             "{path}"
         );
     }
     for path in ["/Users/Shared/x", "/Volumes/Naspolya/x", "/tmp/x", "/Libraryish/x"] {
         assert_eq!(
-            OwnerQuestion::of(path, HOME, DiskLayout::Mac),
+            OwnerQuestion::of(path, &HomeFolders::english(HOME, DiskLayout::Mac)),
             OwnerQuestion::Nothing,
             "{path}"
         );
@@ -284,7 +295,7 @@ fn a_homebrew_cellar_or_caskroom_answers_by_its_path() {
     );
     // The cellar itself is no one formula's, so the receipts are asked.
     assert_eq!(
-        OwnerQuestion::of("/opt/homebrew/Cellar", HOME, DiskLayout::Mac),
+        OwnerQuestion::of("/opt/homebrew/Cellar", &HomeFolders::english(HOME, DiskLayout::Mac)),
         OwnerQuestion::Receipt
     );
 }
@@ -306,7 +317,7 @@ fn anything_inside_an_app_bundle_is_that_apps_and_the_bundle_itself_isnt_inside(
         })
     );
     assert_eq!(
-        OwnerQuestion::of("/Applications/Slack.app", HOME, DiskLayout::Mac),
+        OwnerQuestion::of("/Applications/Slack.app", &HomeFolders::english(HOME, DiskLayout::Mac)),
         OwnerQuestion::Nothing
     );
 }
@@ -330,7 +341,7 @@ fn inside_macos_read_only_system_trees_is_part_of_macos() {
         "/sbin/mount",
     ] {
         assert_eq!(
-            OwnerQuestion::of(path, HOME, DiskLayout::Mac),
+            OwnerQuestion::of(path, &HomeFolders::english(HOME, DiskLayout::Mac)),
             OwnerQuestion::Answered(OwnerClaim::PartOfMacOs),
             "{path}"
         );
@@ -339,9 +350,10 @@ fn inside_macos_read_only_system_trees_is_part_of_macos() {
     // app's, `/usr/local` is where the person's own installers write, and the data
     // volume's firmlink holds the person's own files.
     assert_eq!(
-        OwnerQuestion::of("/System", HOME, DiskLayout::Mac),
+        OwnerQuestion::of("/System", &HomeFolders::english(HOME, DiskLayout::Mac)),
         OwnerQuestion::Answered(OwnerClaim::StandardFolder {
-            folder: StandardFolder::System
+            folder: StandardFolder::System,
+            name: None,
         })
     );
     assert_eq!(
@@ -352,7 +364,7 @@ fn inside_macos_read_only_system_trees_is_part_of_macos() {
         })
     );
     assert_eq!(
-        OwnerQuestion::of("/usr/local/bin/tool", HOME, DiskLayout::Mac),
+        OwnerQuestion::of("/usr/local/bin/tool", &HomeFolders::english(HOME, DiskLayout::Mac)),
         OwnerQuestion::Receipt
     );
     for path in [
@@ -362,7 +374,7 @@ fn inside_macos_read_only_system_trees_is_part_of_macos() {
         "/binaries/x",
     ] {
         assert_eq!(
-            OwnerQuestion::of(path, HOME, DiskLayout::Mac),
+            OwnerQuestion::of(path, &HomeFolders::english(HOME, DiskLayout::Mac)),
             OwnerQuestion::Nothing,
             "{path}"
         );
@@ -370,7 +382,7 @@ fn inside_macos_read_only_system_trees_is_part_of_macos() {
     // Off a Mac, `/usr/bin` is a distribution's, never macOS.
     for path in ["/usr/bin/git", "/bin/ls", "/System/x"] {
         assert_eq!(
-            OwnerQuestion::of(path, "/home/jane", DiskLayout::Linux),
+            OwnerQuestion::of(path, &HomeFolders::english("/home/jane", DiskLayout::Linux)),
             OwnerQuestion::Nothing,
             "{path}"
         );
@@ -384,8 +396,8 @@ fn inside_macos_read_only_system_trees_is_part_of_macos() {
 #[test]
 fn linux_adds_its_videos_and_templates_folders() {
     let home = "/home/jane";
-    let standard = |path: &str, layout| match OwnerQuestion::of(path, home, layout) {
-        OwnerQuestion::Answered(OwnerClaim::StandardFolder { folder }) => Some(folder),
+    let standard = |path: &str, layout| match OwnerQuestion::of(path, &HomeFolders::english(home, layout)) {
+        OwnerQuestion::Answered(OwnerClaim::StandardFolder { folder, .. }) => Some(folder),
         _ => None,
     };
     for (path, folder) in [
@@ -413,7 +425,7 @@ fn linux_adds_its_videos_and_templates_folders() {
     }
     // `/usr/bin` on Linux is the distribution's, never macOS.
     assert_eq!(
-        OwnerQuestion::of("/usr/bin/git", home, DiskLayout::Linux),
+        OwnerQuestion::of("/usr/bin/git", &HomeFolders::english(home, DiskLayout::Linux)),
         OwnerQuestion::Nothing
     );
 }
@@ -425,8 +437,8 @@ fn linux_adds_its_videos_and_templates_folders() {
 #[test]
 fn off_a_mac_only_the_shared_folders_are_the_oss() {
     let home = "/home/jane";
-    let standard = |path: &str| match OwnerQuestion::of(path, home, DiskLayout::Other) {
-        OwnerQuestion::Answered(OwnerClaim::StandardFolder { folder }) => Some(folder),
+    let standard = |path: &str| match OwnerQuestion::of(path, &HomeFolders::english(home, DiskLayout::Other)) {
+        OwnerQuestion::Answered(OwnerClaim::StandardFolder { folder, .. }) => Some(folder),
         _ => None,
     };
     for (path, folder) in [
@@ -458,7 +470,10 @@ fn off_a_mac_only_the_shared_folders_are_the_oss() {
 fn linux_names_its_app_folders_by_name_and_its_sandboxes_by_id() {
     let home = "/home/jane";
     assert_eq!(
-        OwnerQuestion::of("/home/jane/.config/google-chrome/Default", home, DiskLayout::Linux),
+        OwnerQuestion::of(
+            "/home/jane/.config/google-chrome/Default",
+            &HomeFolders::english(home, DiskLayout::Linux)
+        ),
         OwnerQuestion::Name {
             name: "google-chrome".to_string(),
             place: OwnerPlace::Preferences,
@@ -466,7 +481,10 @@ fn linux_names_its_app_folders_by_name_and_its_sandboxes_by_id() {
         }
     );
     assert_eq!(
-        OwnerQuestion::of("/home/jane/.local/share/Steam", home, DiskLayout::Linux),
+        OwnerQuestion::of(
+            "/home/jane/.local/share/Steam",
+            &HomeFolders::english(home, DiskLayout::Linux)
+        ),
         OwnerQuestion::Name {
             name: "Steam".to_string(),
             place: OwnerPlace::ApplicationSupport,
@@ -474,14 +492,20 @@ fn linux_names_its_app_folders_by_name_and_its_sandboxes_by_id() {
         }
     );
     assert_eq!(
-        OwnerQuestion::of("/home/jane/.var/app/org.mozilla.firefox/cache", home, DiskLayout::Linux),
+        OwnerQuestion::of(
+            "/home/jane/.var/app/org.mozilla.firefox/cache",
+            &HomeFolders::english(home, DiskLayout::Linux)
+        ),
         OwnerQuestion::BundleId {
             id: "org.mozilla.firefox".to_string(),
             place: OwnerPlace::SandboxHome
         }
     );
     assert_eq!(
-        OwnerQuestion::of("/home/jane/snap/firefox/common", home, DiskLayout::Linux),
+        OwnerQuestion::of(
+            "/home/jane/snap/firefox/common",
+            &HomeFolders::english(home, DiskLayout::Linux)
+        ),
         OwnerQuestion::BundleId {
             id: "firefox".to_string(),
             place: OwnerPlace::SandboxHome
@@ -548,8 +572,7 @@ fn an_app_installed_outside_the_app_folders_is_installed() {
         answer_with(
             &OwnerQuestion::of(
                 &format!("{HOME}/Library/Containers/com.adobe.acc.helper"),
-                HOME,
-                DiskLayout::Mac
+                &HomeFolders::english(HOME, DiskLayout::Mac)
             ),
             &helper,
             &no_receipts
@@ -612,8 +635,7 @@ fn a_vendors_name_is_ambiguous_with_several_of_its_apps_and_probable_with_one() 
     let one_google = |_: &str| None;
     let question = OwnerQuestion::of(
         &format!("{HOME}/Library/Application Support/Google"),
-        HOME,
-        DiskLayout::Mac,
+        &HomeFolders::english(HOME, DiskLayout::Mac),
     );
     let only_chrome = || vec![app("Google Chrome", "com.google.Chrome")];
     assert_eq!(
@@ -677,7 +699,10 @@ fn a_path_answered_alone_asks_no_lookup() {
     let never = || -> Vec<KnownApp> { panic!("no app scan for a Homebrew path") };
     let never_id = |_: &str| -> Option<KnownApp> { panic!("no id lookup for a Homebrew path") };
     let never_receipts = || -> Result<Vec<String>, UnknownWhy> { panic!("no receipts for a Homebrew path") };
-    let question = OwnerQuestion::of("/opt/homebrew/Cellar/ripgrep", HOME, DiskLayout::Mac);
+    let question = OwnerQuestion::of(
+        "/opt/homebrew/Cellar/ripgrep",
+        &HomeFolders::english(HOME, DiskLayout::Mac),
+    );
     let fact = question.answer(&OwnerLookups {
         installed_apps: &never,
         app_with_id: &never_id,
@@ -728,4 +753,87 @@ fn the_app_folder_above_is_the_owned_folder_for_what_sits_inside_it() {
     ] {
         assert_eq!(above(&path), None, "{path}");
     }
+}
+
+/// What the owner row names a standard folder by, for `path` on `folders`.
+fn standard_named(path: &str, folders: &HomeFolders) -> Option<(StandardFolder, Option<String>)> {
+    match OwnerQuestion::of(path, folders) {
+        OwnerQuestion::Answered(OwnerClaim::StandardFolder { folder, name }) => {
+            Some((folder, name.map(|name| name.as_str().to_string())))
+        }
+        _ => None,
+    }
+}
+
+/// On Linux the desktop names the standard folders in its own language
+/// (`~/Videók`, `~/Vorlagen`, per `user-dirs.dirs`) and a file manager shows that
+/// name, so the folders are matched where the host says they are, and the row
+/// carries the name on disk. Regression: a Hungarian desktop's `~/Videók` was an
+/// ordinary folder, and a Hungarian Cmdr on an English desktop called `~/Videos`
+/// "A Videók mappád" (2026-12-02).
+#[test]
+fn linux_matches_the_folders_where_user_dirs_put_them_by_their_name_on_disk() {
+    let home = "/home/jane";
+    let folders = HomeFolders::linux(
+        home,
+        [
+            (StandardFolder::Videos, format!("{home}/Videók")),
+            (StandardFolder::Templates, format!("{home}/Vorlagen/")),
+            (StandardFolder::Downloads, "/data/Letöltések".to_string()),
+        ],
+    );
+    assert_eq!(
+        standard_named(&format!("{home}/Videók"), &folders),
+        Some((StandardFolder::Videos, Some("Videók".to_string())))
+    );
+    assert_eq!(
+        standard_named(&format!("{home}/Vorlagen"), &folders),
+        Some((StandardFolder::Templates, Some("Vorlagen".to_string())))
+    );
+    // Outside the home folder too: the spec allows any absolute path.
+    assert_eq!(
+        standard_named("/data/Letöltések", &folders),
+        Some((StandardFolder::Downloads, Some("Letöltések".to_string())))
+    );
+    // The English name the file moved away from is an ordinary folder now, and
+    // the home folder and the disk's top keep their worded names.
+    for path in [
+        format!("{home}/Videos"),
+        format!("{home}/Downloads"),
+        format!("{home}/Videók/clip.mp4"),
+    ] {
+        assert_eq!(standard_named(&path, &folders), None, "{path}");
+    }
+    assert_eq!(standard_named(home, &folders), Some((StandardFolder::Home, None)));
+    assert_eq!(standard_named("/", &folders), Some((StandardFolder::StartupDisk, None)));
+}
+
+/// Without a `user-dirs.dirs`, Linux's folders sit under XDG's English names,
+/// still named as they are on disk; a Mac's Finder shows its own translated name
+/// (`.localized`), so the card words a Mac's folder itself.
+#[test]
+fn english_defaults_name_the_folder_on_linux_and_word_it_on_a_mac() {
+    let linux = HomeFolders::english("/home/jane", DiskLayout::Linux);
+    assert_eq!(
+        standard_named("/home/jane/Videos", &linux),
+        Some((StandardFolder::Videos, Some("Videos".to_string())))
+    );
+    assert_eq!(
+        standard_named("/home/jane/Desktop", &linux),
+        Some((StandardFolder::Desktop, Some("Desktop".to_string())))
+    );
+    let mac = HomeFolders::english(HOME, DiskLayout::Mac);
+    assert_eq!(
+        standard_named(&format!("{HOME}/Downloads"), &mac),
+        Some((StandardFolder::Downloads, None))
+    );
+}
+
+/// A folder `user-dirs.dirs` turns off points at the home folder itself, which
+/// stays the home folder.
+#[test]
+fn a_folder_pointed_at_home_leaves_home_the_home_folder() {
+    let home = "/home/jane";
+    let folders = HomeFolders::linux(home, [(StandardFolder::Desktop, home.to_string())]);
+    assert_eq!(standard_named(home, &folders), Some((StandardFolder::Home, None)));
 }

@@ -1,4 +1,4 @@
-use cmdr_about::owner::{DiskLayout, InstalledApp, OwnerPlace};
+use cmdr_about::owner::{DiskLayout, HomeFolders, InstalledApp, OwnerPlace};
 use cmdr_about::text::ItemText;
 
 use super::*;
@@ -42,7 +42,11 @@ fn fake_source() -> AppSource {
 
 fn owner_of(relative: &str) -> Fact<OwnerClaim> {
     let path = format!("{HOME}/{relative}");
-    owner_fact(&OwnerQuestion::of(&path, HOME, DiskLayout::Mac), &path, fake_source())
+    owner_fact(
+        &OwnerQuestion::of(&path, &HomeFolders::english(HOME, DiskLayout::Mac)),
+        &path,
+        fake_source(),
+    )
 }
 
 #[test]
@@ -88,7 +92,7 @@ fn a_receipt_question_asks_the_receipts_for_the_items_own_path() {
     };
     assert_eq!(
         owner_fact(
-            &OwnerQuestion::of("/Library/Fonts", HOME, DiskLayout::Mac),
+            &OwnerQuestion::of("/Library/Fonts", &HomeFolders::english(HOME, DiskLayout::Mac)),
             "/Library/Fonts",
             source
         ),

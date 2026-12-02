@@ -197,6 +197,7 @@ fn downloads_folder() -> AboutCard {
         identity: Some(identity("Downloads")),
         owner: Some(Fact::Known(OwnerClaim::StandardFolder {
             folder: StandardFolder::Downloads,
+            name: None,
         })),
         ..empty(AboutTarget::Folder)
     }

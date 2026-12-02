@@ -65,6 +65,7 @@ fn downloads_standard_folder() -> EvalCard {
         .with(folder_identity(&path, 1_400, 0))
         .maybe(owner(OwnerClaim::StandardFolder {
             folder: StandardFolder::Downloads,
+            name: None,
         }))
         // Adds up with the digest: three child folders of 40 files and one subfolder
         // each, three files, and the children's bytes.

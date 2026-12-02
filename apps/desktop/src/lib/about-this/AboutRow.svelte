@@ -419,9 +419,11 @@
                 {:else if owner.type === 'partOfMacOs'}
                     <span class="line">{t('aboutThis.owner.partOfMacOs')}</span>
                 {:else if owner.type === 'standardFolder'}
-                    <span class="line"
-                        >{t('aboutThis.owner.standardFolder', { folder: tString(STANDARD_FOLDER_NAME[owner.folder]) })}</span
-                    >
+                    <!-- A Linux file manager shows the folder's real name (`~/Videók`), so the card says it too. -->
+                    {@const folder = owner.name
+                        ? tString('aboutThis.standardFolder.named', { name: owner.name })
+                        : tString(STANDARD_FOLDER_NAME[owner.folder])}
+                    <span class="line">{t('aboutThis.owner.standardFolder', { folder })}</span>
                 {:else}
                     <span class="line">{t('aboutThis.owner.insideApp', { app: owner.app })}</span>
                 {/if}

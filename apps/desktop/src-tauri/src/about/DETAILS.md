@@ -117,8 +117,9 @@ once and the note says it stopped. That bounds a dead share to two stranded pool
 - **`Local`**: `probe` on the about pool under `PROBE_BUDGET` (1.5 s; past it, `Unreachable`). The probe is one `lstat`,
   `place`'s walk (below), for a dotted folder one `NSURLIsPackageKey` lookup, and on a local disk the look for a repo
   around the item (`git::repo_around`, through the app's repo cache), so the plan knows whether it has a git row.
-  - The route also asks `OwnerQuestion::of(path, home)` (pure, no IO), so the plan knows whether it has an owner row,
-    and places the item in the index (`index::IndexPlace`: the index id, which isn't always the volume's, and the
+  - The probe also asks `OwnerQuestion::of(path, &platform::home_folders(home))` (on Linux one cached read of
+    `user-dirs.dirs`, a `stat` per card, which is why it's on the pool), so the plan knows whether it has an owner row.
+    The route places the item in the index (`index::IndexPlace`: the index id, which isn't always the volume's, and the
     importance store's path for it).
   - The mount table must call the item's mount a local disk (`mount_is_local_disk`), decided by `place::walk`, ❌ never
     a `statfs` on the item. The walk goes component by component from `/`: each is placed in the mount table by its

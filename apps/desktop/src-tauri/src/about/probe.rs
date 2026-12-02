@@ -43,6 +43,10 @@ pub(crate) struct Probe {
     /// The git repo around it, looked for here so the plan knows whether it has a
     /// git row. Only on a local disk.
     pub(crate) repo: RepoAround,
+    /// What the path says about its owner, asked here on the pool: on Linux it reads
+    /// where `user-dirs.dirs` puts the standard folders. `Nothing` without a home folder
+    /// (a sandboxed test runner), which names no Library places.
+    pub(crate) owner: OwnerQuestion,
 }
 
 /// Looks at `path`, which the resolver placed on a local volume. `home`: the
@@ -62,7 +66,10 @@ pub(crate) fn probe(path: &str, home: Option<&str>) -> Result<Probe, AboutUnavai
         .file_name()
         .map(|name| name.to_string_lossy().into_owned())
         .unwrap_or_else(|| path.to_string());
-    let sealed = home.is_some_and(|home| sealed(path, home));
+    let owner = home.map_or(OwnerQuestion::Nothing, |home| {
+        OwnerQuestion::of(path, &platform::home_folders(home))
+    });
+    let sealed = home.is_some_and(|home| sealed(&owner, path, home));
     let target = target_of(fs_path, &name, &metadata, sealed);
     let extras = platform::stat_extras(&metadata);
     // ❌ Never a `statfs` on the item: it follows the item's own link, so a link to a
@@ -84,10 +91,11 @@ pub(crate) fn probe(path: &str, home: Option<&str>) -> Result<Probe, AboutUnavai
             RepoAround::None
         },
         native,
+        owner,
     })
 }
 
-/// Whether `path` is an app's container or sits inside one
+/// Whether `path` (whose owner question is `owner`) is an app's container or sits inside one
 /// (`~/Library/Containers/<id>`, `~/Library/Group Containers/<id>`), by its name alone.
 ///
 /// ❌ Nothing looks inside one: that access is what can raise macOS's "would like to
@@ -95,10 +103,10 @@ pub(crate) fn probe(path: &str, home: Option<&str>) -> Result<Probe, AboutUnavai
 /// and the package lookup (every container is named like `com.vendor.App`) are
 /// skipped. The container's own `lstat` is a look at its entry in the Library, which
 /// the pane already listed.
-pub(crate) fn sealed(path: &str, home: &str) -> bool {
+pub(crate) fn sealed(owner: &OwnerQuestion, path: &str, home: &str) -> bool {
     let is_a_container = |place: OwnerPlace| matches!(place, OwnerPlace::Containers | OwnerPlace::GroupContainers);
-    let itself = match OwnerQuestion::of(path, home, platform::DISK_LAYOUT) {
-        OwnerQuestion::BundleId { place, .. } | OwnerQuestion::Name { place, .. } => is_a_container(place),
+    let itself = match owner {
+        OwnerQuestion::BundleId { place, .. } | OwnerQuestion::Name { place, .. } => is_a_container(*place),
         OwnerQuestion::Receipt | OwnerQuestion::Answered(_) | OwnerQuestion::Nothing => false,
     };
     let library = format!("{}/Library", home.trim_end_matches('/'));

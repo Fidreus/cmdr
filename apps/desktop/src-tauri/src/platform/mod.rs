@@ -40,6 +40,10 @@ pub(crate) mod windows_assoc_rules;
 #[cfg(any(target_os = "linux", all(test, unix)))]
 pub(crate) mod xdg_mime;
 
+// Plain file reads: where `user-dirs.dirs` puts the person's standard folders.
+#[cfg(any(target_os = "linux", all(test, unix)))]
+pub(crate) mod xdg_user_dirs;
+
 const _: fn() -> String = os_version;
 const _: fn(i64, i64) -> bool = macos_at_least;
 const _: fn() -> PlatformCapabilities = capabilities;

@@ -725,7 +725,7 @@ impl ModelOwner {
             },
             OwnerClaim::InsideApp { app, app_path: _ } => ModelOwner::InsideApp { app: app.clone() },
             OwnerClaim::PartOfMacOs => ModelOwner::PartOfMacOs,
-            OwnerClaim::StandardFolder { folder } => ModelOwner::StandardFolder { folder: *folder },
+            OwnerClaim::StandardFolder { folder, .. } => ModelOwner::StandardFolder { folder: *folder },
         }
     }
 }

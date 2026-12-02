@@ -253,6 +253,7 @@ export type MessageKey =
   | 'aboutThis.standardFolder.library'
   | 'aboutThis.standardFolder.movies'
   | 'aboutThis.standardFolder.music'
+  | 'aboutThis.standardFolder.named'
   | 'aboutThis.standardFolder.pictures'
   | 'aboutThis.standardFolder.public'
   | 'aboutThis.standardFolder.startupDisk'

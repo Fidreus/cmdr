@@ -836,11 +836,15 @@ var surfaceGuardedCrates = []struct {
 		//
 		// 153 → 154 (2026-11-18, Mac-only standard folders): `owner::DiskLayout`,
 		// whose folder layout the item's disk follows, argued in that section.
+		//
+		// 154 → 157 (2026-12-02, Linux's `user-dirs.dirs` folders): `owner::HomeFolders`
+		// and its `english` and `linux` constructors, where the home folder's standard
+		// children are, argued in that section.
 		Name: "cmdr-about",
 		Ceilings: surfaceCeilings{
 			RootPromises:   13,
 			PublicModules:  13,
-			SubsystemItems: 154,
+			SubsystemItems: 157,
 		},
 	},
 }

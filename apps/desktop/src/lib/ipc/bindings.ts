@@ -17511,6 +17511,14 @@ export type OwnerClaim =
       type: 'standardFolder'
       // Which one.
       folder: StandardFolder
+      /**
+       *  Its name on disk, when that's the name the OS's file manager shows (a
+       *  Linux desktop's `Videók`, from `user-dirs.dirs`), so the card says it
+       *  too. `None`: the OS shows its own translated name (Finder's, Explorer's),
+       *  or the folder has no name (the home folder, the disk's top), so the card
+       *  words it.
+       */
+      name: ItemText | null
     }
   /**
    *  Certain: the path sits inside macOS's read-only system trees (`/System`,

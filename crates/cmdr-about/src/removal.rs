@@ -241,7 +241,7 @@ pub fn consequences(card: &AboutCard) -> Removal {
                 part_of_os: *part_of_os,
             },
         }),
-        Some(OwnerClaim::StandardFolder { folder }) => {
+        Some(OwnerClaim::StandardFolder { folder, .. }) => {
             found.push(RemovalConsequence::StandardFolder { folder: *folder });
         }
         Some(OwnerClaim::Homebrew { name, kind }) => found.push(RemovalConsequence::InstalledBy {

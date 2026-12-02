@@ -228,6 +228,7 @@ fn a_standard_folder_says_the_system_expects_it() {
     let downloads = settled_folder(vec![
         AboutFact::Owner(Fact::Known(OwnerClaim::StandardFolder {
             folder: StandardFolder::Downloads,
+            name: None,
         })),
         digest(FolderClass::Plain),
     ]);
@@ -241,6 +242,7 @@ fn a_standard_folder_says_the_system_expects_it() {
     let home_in_a_repo = settled_folder(vec![
         AboutFact::Owner(Fact::Known(OwnerClaim::StandardFolder {
             folder: StandardFolder::Home,
+            name: None,
         })),
         git(Fact::Known(GitStatus::Tracked(TrackedState::Modified))),
     ]);
@@ -344,7 +346,11 @@ fn an_installers_file_names_its_installer() {
 #[test]
 fn a_file_inside_macos_is_macos_and_never_the_persons_own() {
     use crate::owner::{DiskLayout, OwnerLookups, OwnerQuestion};
-    let owner = OwnerQuestion::of("/usr/bin/git", "/Users/jane", DiskLayout::Mac).answer(&OwnerLookups {
+    let owner = OwnerQuestion::of(
+        "/usr/bin/git",
+        &crate::owner::HomeFolders::english("/Users/jane", DiskLayout::Mac),
+    )
+    .answer(&OwnerLookups {
         installed_apps: &Vec::new,
         app_with_id: &|_| None,
         receipts: &|| Ok(Vec::new()),

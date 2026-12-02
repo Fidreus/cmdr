@@ -1003,6 +1003,13 @@
   "@aboutThis.standardFolder.templates": {
     "description": "One of the folders the operating system creates, as the \"Tell me about this\" card names it: the Templates folder in the home folder, which Linux desktops set up to hold starting files for \"New document\" menus. Starts a sentence and is followed by a comma, as in \"Your Downloads folder, set up by the system\". Use the name a Linux file manager shows for this folder in your language."
   },
+  "aboutThis.standardFolder.named": "Your {name} folder",
+  "@aboutThis.standardFolder.named": {
+    "description": "One of the folders the operating system creates, as the \"Tell me about this\" card names it on Linux, where a file manager shows the folder's real name on disk (Desktop, Documents, Downloads, Music, Pictures, Public, Templates, or Videos, or the name the person's desktop gave it in their language). Starts a sentence and is followed by a comma, as in \"Your Downloads folder, set up by the system\". Keep the name exactly as it is, never translate it.",
+    "placeholders": {
+      "name": { "description": "The folder's name on disk, for example \"Videos\" or \"Vorlagen\"." }
+    }
+  },
   "aboutThis.standardFolder.homeLibrary": "Your Library folder",
   "@aboutThis.standardFolder.homeLibrary": {
     "description": "One of the folders the operating system creates, as the \"Tell me about this\" card names it: the Library folder in the home folder, where apps keep the person's settings and data. Starts a sentence and is followed by a comma, as in \"Your Downloads folder, set up by the system\". Use the name Finder shows for this folder in your language."

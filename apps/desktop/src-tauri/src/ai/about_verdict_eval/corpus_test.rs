@@ -11,7 +11,7 @@
 use cmdr_about::card::{AboutCard, AboutFact, Applied, OsCaps, PlanInput, VolumeCaps, plan};
 use cmdr_about::digest::{AppData, ByteShare, FolderClass, FolderDigest, LibraryFolder, SizedChild};
 use cmdr_about::fact::{AboutTarget, Fact, FactKind, UnknownWhy};
-use cmdr_about::owner::OwnerQuestion;
+use cmdr_about::owner::{DiskLayout, HomeFolders, OwnerQuestion};
 use cmdr_about::payload::{
     AppRef, ExecutableCheck, GitContext, GitStatus, Identity, Importance, ImportanceBand, RecursiveSize, Signature,
     Signer, SizeCoverage, StapledTicket, Usage,
@@ -344,7 +344,7 @@ impl<'a> Item<'a> {
             .rsplit_once('.')
             .filter(|(stem, _)| !stem.is_empty())
             .map(|(_, extension)| extension);
-        let owner = OwnerQuestion::of(self.path, HOME, cmdr_about::owner::DiskLayout::Mac);
+        let owner = OwnerQuestion::of(self.path, &HomeFolders::english(HOME, DiskLayout::Mac));
         let plan = plan(PlanInput {
             target: self.target,
             extension,

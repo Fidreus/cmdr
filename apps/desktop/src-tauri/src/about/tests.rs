@@ -475,6 +475,7 @@ fn an_online_only_file_reads_none_of_its_bytes() {
         identity: Fact::unknown(UnknownWhy::NoRecord),
         node: None,
         repo: super::git::RepoAround::None,
+        owner: cmdr_about::owner::OwnerQuestion::Nothing,
     };
     let gathered = local_gathered(
         "/Users/someone/Library/CloudStorage/x.dmg",
@@ -888,8 +889,10 @@ fn in_a_fixture_home(path: &std::path::Path, home: &std::path::Path) -> Gathered
         Sources {
             owner: cmdr_about::owner::OwnerQuestion::of(
                 &path,
-                crate::test_support::native_app_path(home).as_str(),
-                cmdr_about::owner::DiskLayout::Mac,
+                &cmdr_about::owner::HomeFolders::english(
+                    crate::test_support::native_app_path(home).as_str(),
+                    cmdr_about::owner::DiskLayout::Mac,
+                ),
             ),
             apps: super::owner::AppSource {
                 installed: fake_installed_apps,

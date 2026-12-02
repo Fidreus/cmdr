@@ -135,6 +135,22 @@ describe('A standard folder', () => {
     expect(whole).not.toContain('Nothing Cmdr knows of made this')
     expect(whole).toContain('Cmdr hasn’t scored how much this folder matters yet')
   })
+  // Linux names the folders in the desktop's language (`user-dirs.dirs`), and a file manager shows that name,
+  // so the card says the name on disk. Regression: a Hungarian `~/Videók` was worded "Your Videos folder".
+  it('says the folder’s name on disk when the OS shows it by that name', async () => {
+    const card = fixture('standard-folder')
+    const named: AboutCardData = {
+      ...card,
+      facts: {
+        ...card.facts,
+        owner: {
+          kind: 'owner',
+          fact: { state: 'known', value: { type: 'standardFolder', folder: 'videos', name: 'Videók' } },
+        },
+      },
+    }
+    expect(text(rowOf(await render(named), 'owner'))).toContain('Your Videók folder, set up by the system')
+  })
 })
 
 describe('A file inside macOS', () => {

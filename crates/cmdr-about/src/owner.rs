@@ -58,6 +58,12 @@ pub enum OwnerClaim {
     StandardFolder {
         /// Which one.
         folder: StandardFolder,
+        /// Its name on disk, when that's the name the OS's file manager shows (a
+        /// Linux desktop's `Videók`, from `user-dirs.dirs`), so the card says it
+        /// too. `None`: the OS shows its own translated name (Finder's, Explorer's),
+        /// or the folder has no name (the home folder, the disk's top), so the card
+        /// words it.
+        name: Option<ItemText>,
     },
     /// Certain: the path sits inside macOS's read-only system trees (`/System`,
     /// `/usr` outside `/usr/local`, `/bin`, `/sbin`) on a Mac's own disk, told by
@@ -182,9 +188,9 @@ pub enum DiskLayout {
     Other,
 }
 
-/// The home folder's standard children every desktop sets up, by their name ON
-/// DISK: Finder may show a translated name (`.localized`), and the path stays
-/// English.
+/// The home folder's standard children every desktop sets up, by their English
+/// name. On a Mac that's the name ON DISK: Finder may show a translated name
+/// (`.localized`), and the path stays English.
 const HOME_STANDARD_FOLDERS: [(&str, StandardFolder); 6] = [
     ("Desktop", StandardFolder::Desktop),
     ("Documents", StandardFolder::Documents),
@@ -201,8 +207,9 @@ const MAC_HOME_STANDARD_FOLDERS: [(&str, StandardFolder); 3] = [
     ("Applications", StandardFolder::HomeApplications),
 ];
 
-/// The home folder's standard children only Linux sets up (XDG's English
-/// defaults; a translated name, like a German `Bilder`, isn't matched).
+/// The home folder's standard children only Linux sets up, by XDG's English
+/// defaults. A desktop in another language names all eight its own way
+/// (`user-dirs.dirs`), which the host reads into [`HomeFolders::linux`].
 const LINUX_HOME_STANDARD_FOLDERS: [(&str, StandardFolder); 2] = [
     ("Videos", StandardFolder::Videos),
     ("Templates", StandardFolder::Templates),
@@ -217,38 +224,86 @@ const MAC_ROOT_STANDARD_FOLDERS: [(&str, StandardFolder); 4] = [
     ("/Users", StandardFolder::Users),
 ];
 
-/// The standard folder `path` (no trailing `/`, except `/` itself) IS, with `home`
-/// the person's home folder, on a disk with `layout`.
-fn standard_folder(path: &str, home: &str, layout: DiskLayout) -> Option<StandardFolder> {
-    let on_a_mac = layout == DiskLayout::Mac;
-    let os_home_folders: &[(&str, StandardFolder)] = match layout {
-        DiskLayout::Mac => &MAC_HOME_STANDARD_FOLDERS,
-        DiskLayout::Linux => &LINUX_HOME_STANDARD_FOLDERS,
-        DiskLayout::Other => &[],
-    };
-    let named = |table: &[(&str, StandardFolder)], name: &str| {
-        table
-            .iter()
-            .find(|(known, _)| *known == name)
-            .map(|(_, folder)| *folder)
-    };
-    if !home.is_empty() {
-        match under(path, home) {
-            Some("") => return Some(StandardFolder::Home),
-            Some(in_home) => {
-                let folder = named(&HOME_STANDARD_FOLDERS, in_home).or_else(|| named(os_home_folders, in_home));
-                if folder.is_some() {
-                    return folder;
-                }
-            }
-            None => {}
+/// The person's home folder and where its standard children are, which the host
+/// says: on Linux, `user-dirs.dirs` puts them under the desktop's own names
+/// (`~/Videók`), anywhere on the disk.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct HomeFolders {
+    /// Whose folder layout the disk follows, which also decides the folders
+    /// outside home (`/Applications` on a Mac).
+    layout: DiskLayout,
+    /// The home folder, without a trailing `/`. Empty: there is none.
+    home: String,
+    /// Each standard child by its whole path, without a trailing `/`.
+    folders: Vec<(String, StandardFolder)>,
+    /// Whether a file manager shows these folders by their name on disk (Linux),
+    /// so the card names them that way too. A Mac's Finder and Windows' Explorer
+    /// show their own translated names, so there the card words the folder.
+    named_on_disk: bool,
+}
+
+impl HomeFolders {
+    /// The standard children a disk with `layout` sets up, under their English
+    /// names in `home`.
+    pub fn english(home: &str, layout: DiskLayout) -> HomeFolders {
+        let home = home.trim_end_matches('/');
+        let os_folders: &[(&str, StandardFolder)] = match layout {
+            DiskLayout::Mac => &MAC_HOME_STANDARD_FOLDERS,
+            DiskLayout::Linux => &LINUX_HOME_STANDARD_FOLDERS,
+            DiskLayout::Other => &[],
+        };
+        HomeFolders {
+            layout,
+            home: home.to_string(),
+            folders: HOME_STANDARD_FOLDERS
+                .iter()
+                .chain(os_folders)
+                .map(|(name, folder)| (format!("{home}/{name}"), *folder))
+                .collect(),
+            named_on_disk: layout == DiskLayout::Linux,
         }
+    }
+
+    /// A Linux computer's own home whose standard children are where `folders` says (absolute
+    /// paths, read from `user-dirs.dirs`), each named as it is on disk. A folder
+    /// it leaves out has none; one pointed at the home folder is the home folder.
+    pub fn linux(home: &str, folders: impl IntoIterator<Item = (StandardFolder, String)>) -> HomeFolders {
+        let home = home.trim_end_matches('/');
+        HomeFolders {
+            layout: DiskLayout::Linux,
+            home: home.to_string(),
+            folders: folders
+                .into_iter()
+                .map(|(folder, path)| (path.trim_end_matches('/').to_string(), folder))
+                .filter(|(path, _)| !path.is_empty() && path != home)
+                .collect(),
+            named_on_disk: true,
+        }
+    }
+}
+
+/// The standard folder `path` (no trailing `/`, except `/` itself) IS, in `home`,
+/// with its name on disk when the card names it so.
+fn standard_folder(path: &str, home: &HomeFolders) -> Option<OwnerClaim> {
+    let claim = |folder, name: Option<&str>| OwnerClaim::StandardFolder {
+        folder,
+        name: name.map(ItemText::new),
+    };
+    if !home.home.is_empty() && under(path, &home.home) == Some("") {
+        return Some(claim(StandardFolder::Home, None));
+    }
+    if let Some((at, folder)) = home.folders.iter().find(|(at, _)| at == path) {
+        let name = at.rsplit('/').next().filter(|_| home.named_on_disk);
+        return Some(claim(*folder, name));
     }
     let path = if path.is_empty() { "/" } else { path };
     if path == "/" {
-        return Some(StandardFolder::StartupDisk);
+        return Some(claim(StandardFolder::StartupDisk, None));
     }
-    on_a_mac.then(|| named(&MAC_ROOT_STANDARD_FOLDERS, path)).flatten()
+    (home.layout == DiskLayout::Mac)
+        .then(|| MAC_ROOT_STANDARD_FOLDERS.iter().find(|(known, _)| *known == path))
+        .flatten()
+        .map(|(_, folder)| claim(*folder, None))
 }
 
 /// Which kind of Homebrew package a path belongs to.
@@ -387,15 +442,17 @@ const ID_SUFFIXES: [&str; 3] = [".plist", ".savedState", ".binarycookies"];
 
 impl OwnerQuestion {
     /// What `path` (absolute, `/`-separated) says about its owner, with `home` the
-    /// person's home folder (a parameter, so a test or a fixture home never
-    /// touches the real one), on a disk with `layout`.
-    pub fn of(path: &str, home: &str, layout: DiskLayout) -> OwnerQuestion {
+    /// person's home folder and where its standard children are on a disk with its
+    /// layout (a parameter, so a test or a fixture home never touches the real one).
+    pub fn of(path: &str, home: &HomeFolders) -> OwnerQuestion {
         let path = path.trim_end_matches('/');
         // Before the receipt roots: `/Library` itself is the OS's folder, whatever
         // packages also wrote into it.
-        if let Some(folder) = standard_folder(path, home.trim_end_matches('/'), layout) {
-            return OwnerQuestion::Answered(OwnerClaim::StandardFolder { folder });
+        if let Some(claim) = standard_folder(path, home) {
+            return OwnerQuestion::Answered(claim);
         }
+        let layout = home.layout;
+        let home = home.home.as_str();
         if let Some((app, app_path)) = inside_an_app(path) {
             return OwnerQuestion::Answered(OwnerClaim::InsideApp {
                 app: ItemText::new(app),
