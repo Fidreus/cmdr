@@ -32,9 +32,9 @@
     <div class="banner-content">
         <div class="banner-header">
             <span class="warning-icon"><Icon name="triangle-alert" size={16} aria-hidden="true" /></span>
-            <span class="banner-message">{tString('fileExplorer.unreachable.title', { path: pathParam(originalPath) })}</span>
+            <span class="banner-message type-field-label">{tString('fileExplorer.unreachable.title', { path: pathParam(originalPath) })}</span>
         </div>
-        <p class="banner-detail">
+        <p class="banner-detail type-caption">
             {#if gaveUp}
                 {tString('fileExplorer.unreachable.detailGaveUp')}
             {:else}
@@ -89,15 +89,10 @@
     }
 
     .banner-message {
-        font-size: var(--font-size-md);
-        font-weight: 500;
-        color: var(--color-text-primary);
         word-break: break-all;
     }
 
     .banner-detail {
-        font-size: var(--font-size-sm);
-        color: var(--color-text-secondary);
         line-height: var(--font-line-height-normal);
         margin: 0 0 var(--spacing-md) 0;
     }

@@ -1658,7 +1658,7 @@
         flex: 1;
         min-height: 0;
         gap: 0;
-        outline: none;
+        outline: none; /* allowed-focus-ring: the pane cursor is the indicator; DOM focus is on the list, never on a row */
     }
 
     .pane-wrapper {

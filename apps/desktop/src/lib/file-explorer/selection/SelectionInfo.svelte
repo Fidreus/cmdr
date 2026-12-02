@@ -457,8 +457,8 @@
            icons rather than 4px inside them. */
         padding: var(--pane-footer-padding-block) var(--spacing-md);
         font-family: var(--font-system), sans-serif;
-        font-size: var(--pane-footer-font-size);
-        color: var(--color-text-secondary);
+        font-size: var(--pane-footer-font-size); /* allowed-typography: main window: the footer band shares the pane-footer metrics */
+        color: var(--color-text-secondary); /* allowed-typography: pairs with the footer size above */
         /* One surface for all three chrome bands: the volume strip above the list, this
            readout, and the function-key bar below it. */
         background-color: var(--color-bg-secondary);
@@ -475,14 +475,14 @@
     .size {
         flex-shrink: 0;
         text-align: right;
-        font-size: calc(var(--font-size-sm) * 0.9);
+        font-size: calc(var(--font-size-sm) * 0.9); /* allowed-typography: footer readout is scaled off the caption size */
     }
 
     .date {
         flex-shrink: 0;
         /* width is set via inline style based on formatted date length */
         text-align: right;
-        font-size: calc(var(--font-size-sm) * 0.9);
+        font-size: calc(var(--font-size-sm) * 0.9); /* allowed-typography: footer readout is scaled off the caption size */
     }
 
     .summary-text {

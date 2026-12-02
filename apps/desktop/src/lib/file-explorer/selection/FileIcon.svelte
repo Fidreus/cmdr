@@ -303,7 +303,7 @@
         align-items: center;
         justify-content: center;
         padding-top: calc(var(--spacing-icon-size) / 16);
-        font-size: calc(var(--spacing-icon-size) * 0.41);
+        font-size: calc(var(--spacing-icon-size) * 0.41); /* allowed-typography: an emoji glyph sized to the icon box */
         line-height: var(--font-line-height-flat);
         pointer-events: none;
     }

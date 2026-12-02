@@ -357,7 +357,7 @@
     />
 </div>
 
-<span class="path-separator">▸</span>
+<span class="path-separator type-fine-print">▸</span>
 
 <style>
     .volume-breadcrumb {
@@ -380,8 +380,8 @@
         margin: 0;
         border: none;
         cursor: default;
-        font-weight: 500;
-        color: var(--color-text-primary);
+        font-weight: var(--font-weight-medium); /* allowed-typography: the chip name is a button in the main window: no surface default */
+        color: var(--color-text-primary); /* allowed-typography: a button does not inherit the text colour */
         padding: var(--spacing-xxs) var(--spacing-xs);
         border-radius: var(--radius-sm);
         display: inline-flex;
@@ -440,9 +440,7 @@
     }
 
     .path-separator {
-        color: var(--color-text-tertiary);
         margin: 0 var(--spacing-xs);
-        font-size: var(--font-size-xs);
     }
 
     .read-only-indicator {

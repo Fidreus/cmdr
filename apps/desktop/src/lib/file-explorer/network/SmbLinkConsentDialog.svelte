@@ -88,6 +88,6 @@
     }
 
     .note {
-        font-size: var(--font-size-sm);
+        font-size: var(--font-size-sm); /* allowed-typography: dialog note at 12px under the 14px dialog body */
     }
 </style>

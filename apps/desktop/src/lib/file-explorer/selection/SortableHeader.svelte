@@ -131,8 +131,8 @@
         border: none;
         border-radius: var(--radius-sm);
         font: inherit;
-        font-size: var(--font-size-sm);
-        color: var(--color-text-secondary);
+        font-size: var(--font-size-sm); /* allowed-typography: the button resets `font: inherit` above, which would beat a `.type-caption` class */
+        color: var(--color-text-secondary); /* allowed-typography: pairs with the button size above */
         white-space: nowrap;
         text-align: left;
         height: 100%;
@@ -148,7 +148,7 @@
 
     .sortable-header.is-active {
         color: var(--color-accent-text);
-        font-weight: 500;
+        font-weight: var(--font-weight-medium); /* allowed-typography: the active header, a button state */
     }
 
     /* Right-aligned (numeric) headers: `row-reverse` puts the first DOM child (the
@@ -172,7 +172,7 @@
     }
 
     .sort-indicator {
-        font-size: 8px;
+        font-size: 8px; /* allowed-typography: a caret glyph */
         flex-shrink: 0;
     }
 

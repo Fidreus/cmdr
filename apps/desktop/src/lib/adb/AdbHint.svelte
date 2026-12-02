@@ -101,8 +101,8 @@
         align-items: center;
         gap: var(--spacing-xs);
         padding: var(--spacing-xs) var(--spacing-sm);
-        font-size: var(--font-size-xs);
-        color: var(--color-text-secondary);
+        font-size: var(--font-size-xs); /* allowed-typography: 10px secondary hint strip in the main window, no named style */
+        color: var(--color-text-secondary); /* allowed-typography: pairs with the hint size above */
         background-color: var(--color-bg-secondary);
         border-bottom: 1px solid var(--color-border);
     }
@@ -119,10 +119,6 @@
         white-space: nowrap;
     }
 
-    .hint-dismiss:focus-visible {
-        outline: 2px solid var(--color-accent);
-        outline-offset: 1px;
-    }
 
     .hint-dismiss {
         display: inline-flex;

@@ -268,8 +268,8 @@
     }
 
     .header-git {
-        font-size: var(--font-size-xs);
-        color: var(--color-text-secondary);
+        font-size: var(--font-size-xs); /* allowed-typography: 10px secondary column header, no named style */
+        color: var(--color-text-secondary); /* allowed-typography: pairs with the header size above */
         text-align: center;
         align-self: center;
         white-space: nowrap;

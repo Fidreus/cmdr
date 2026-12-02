@@ -29,7 +29,7 @@
 </script>
 
 <div class="content">
-    <strong class="title">{tString('servers.pinHint.title')}</strong>
+    <strong class="title type-small-heading">{tString('servers.pinHint.title')}</strong>
     <span class="body">{body}</span>
     <ToastActions>
         <Button
@@ -44,15 +44,6 @@
 
 <style>
     .content {
-        font-size: var(--font-size-sm);
-    }
-
-    .title {
-        color: var(--color-text-primary);
-        font-weight: 600;
-    }
-
-    .body {
-        color: var(--color-text-primary);
+        font-size: var(--font-size-sm); /* allowed-typography: toast copy is deliberately 12px, a step under the toast's 14px body */
     }
 </style>

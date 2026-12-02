@@ -362,9 +362,9 @@
         top: 100%;
         left: 0;
         padding: var(--spacing-xxs) var(--spacing-xs);
-        font-size: var(--font-size-sm);
+        font-size: var(--font-size-sm); /* allowed-typography: main window: no surface default, a 12px floating note */
         white-space: nowrap;
-        color: var(--color-text-primary);
+        color: var(--color-text-primary); /* allowed-typography: the note sits over a row that sets its own colour */
         background: var(--color-bg-tertiary);
         border-radius: var(--radius-sm);
         pointer-events: none;

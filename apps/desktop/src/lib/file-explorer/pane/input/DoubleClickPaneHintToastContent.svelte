@@ -32,7 +32,7 @@
 </script>
 
 <div class="content">
-    <strong class="title">{tString('fileExplorer.doubleClickHint.title')}</strong>
+    <strong class="title type-small-heading">{tString('fileExplorer.doubleClickHint.title')}</strong>
     <span class="body">{tString('fileExplorer.doubleClickHint.body')}</span>
     <ToastActions>
         <span class="prompt">{tString('fileExplorer.doubleClickHint.dontLikeIt')}</span>
@@ -47,16 +47,7 @@
 
 <style>
     .content {
-        font-size: var(--font-size-sm);
-    }
-
-    .title {
-        color: var(--color-text-primary);
-        font-weight: 600;
-    }
-
-    .body {
-        color: var(--color-text-primary);
+        font-size: var(--font-size-sm); /* allowed-typography: toast copy is deliberately 12px, a step under the toast's 14px body */
     }
 
     .prompt {

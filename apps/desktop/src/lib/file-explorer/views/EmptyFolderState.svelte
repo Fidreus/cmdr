@@ -31,7 +31,7 @@
 <!-- Non-clickable: the overlay takes no pointer events, and a focusable chip in it would be a stray tab stop. -->
 {#snippet showHiddenChip(_children: Snippet)}<ShortcutChip commandId="view.showHidden" clickable={false} />{/snippet}
 
-<div class="empty-folder-state">
+<div class="empty-folder-state type-hint">
     {#if hiddenCount <= 0}
         <p>{emptyText ?? tString('fileExplorer.list.empty')}</p>
     {:else}
@@ -60,8 +60,6 @@
         justify-content: center;
         gap: var(--spacing-sm);
         padding: 0 var(--spacing-lg);
-        color: var(--color-text-tertiary);
-        font-size: var(--font-size-sm);
         text-align: center;
         pointer-events: none;
     }

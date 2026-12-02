@@ -294,8 +294,8 @@
            spans the band's full height instead of floating inside an inset strip. */
         padding: var(--spacing-sm) 0;
         font-family: var(--font-system) sans-serif;
-        font-size: var(--font-size-sm);
-        color: var(--color-text-primary);
+        font-size: var(--font-size-sm); /* allowed-typography: main window: function-key buttons are dense chrome, a button does not inherit size */
+        color: var(--color-text-primary); /* allowed-typography: a button does not inherit the text colour */
         transition: background-color var(--transition-fast);
     }
 
@@ -330,8 +330,8 @@
 
     kbd {
         font-family: var(--font-system) sans-serif;
-        font-size: var(--font-size-xs);
-        color: var(--color-text-secondary);
+        font-size: var(--font-size-xs); /* allowed-typography: key hint inside a function-key button, 10px secondary, no named style */
+        color: var(--color-text-secondary); /* allowed-typography: pairs with the hint size above */
         padding: 1px var(--spacing-xs);
         white-space: nowrap;
         flex-shrink: 0;

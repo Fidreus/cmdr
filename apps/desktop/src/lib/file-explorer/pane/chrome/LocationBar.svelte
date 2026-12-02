@@ -202,7 +202,7 @@
            `--spacing-sm`, matching the list gutter. */
         padding: var(--spacing-sm) var(--spacing-sm) var(--spacing-xs);
         background-color: var(--color-bg-secondary);
-        font-size: var(--font-size-sm);
+        font-size: var(--font-size-sm); /* allowed-typography: main window: the location strip is 12px chrome with no surface default */
         white-space: nowrap;
         display: flex;
         align-items: center;

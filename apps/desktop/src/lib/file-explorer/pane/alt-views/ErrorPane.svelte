@@ -288,14 +288,14 @@
             {/if}
         </div>
 
-        <details class="technical-details" bind:open={detailsOpen}>
+        <details class="technical-details type-caption" bind:open={detailsOpen}>
             <summary>
                 {tString('fileExplorer.errorPane.technicalDetails')}
                 <ShortcutChip commandId="errorPane.toggleTechnicalDetails" clickable={false} size="sm" />
             </summary>
             <pre class="raw-detail">{friendly.rawDetail}</pre>
             {#if retryInfo}
-                <p class="retry-info">
+                <p class="retry-info type-fine-print">
                     {retryInfo.lastAgo
                         ? tString('fileExplorer.errorPane.retryInfoWithLast', {
                               count: retryInfo.count,
@@ -314,6 +314,7 @@
 
 <style>
     .error-pane {
+        font-size: var(--font-size-md); /* allowed-typography: main window: no surface default, so this reading panel sets body size itself */
         display: flex;
         align-items: center;
         justify-content: center;
@@ -334,8 +335,8 @@
     }
 
     h2 {
-        font-size: var(--font-size-xl);
-        font-weight: 600;
+        font-size: var(--font-size-xl); /* allowed-typography: a panel heading above the 14px body, no named style at this size */
+        font-weight: var(--font-weight-semibold); /* allowed-typography: pairs with the heading size above */
         margin: 0 0 var(--spacing-sm) 0;
         color: var(--color-accent-text);
         display: flex;
@@ -373,7 +374,7 @@
     /* Style markdown output within explanation/suggestion */
     .explanation :global(strong),
     .suggestion :global(strong) {
-        font-weight: 600;
+        font-weight: var(--font-weight-semibold); /* allowed-typography: markdown bold inside prose */
     }
 
     .explanation :global(a),
@@ -404,7 +405,7 @@
     .explanation :global(code),
     .suggestion :global(code) {
         font-family: var(--font-mono);
-        font-size: var(--font-size-sm);
+        font-size: var(--font-size-sm); /* allowed-typography: inline code runs a step under the prose */
         background: var(--color-bg-tertiary);
         padding: var(--spacing-xxs) var(--spacing-xs);
         border-radius: var(--radius-xs);
@@ -422,8 +423,6 @@
 
     .technical-details {
         margin-top: var(--spacing-lg);
-        color: var(--color-text-secondary);
-        font-size: var(--font-size-sm);
     }
 
     .technical-details summary {
@@ -449,14 +448,12 @@
         background: var(--color-bg-secondary);
         border-radius: var(--radius-sm);
         font-family: var(--font-mono);
-        font-size: var(--font-size-sm);
+        font-size: var(--font-size-sm); /* allowed-typography: monospace dump under the 14px panel text */
         white-space: pre-wrap;
         word-break: break-all;
     }
 
     .retry-info {
         margin: var(--spacing-xs) 0 0;
-        font-size: var(--font-size-xs);
-        color: var(--color-text-tertiary);
     }
 </style>

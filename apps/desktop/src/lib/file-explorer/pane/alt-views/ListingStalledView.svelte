@@ -46,6 +46,7 @@
 
 <style>
     .stalled {
+        font-size: var(--font-size-md); /* allowed-typography: main window: no surface default, so this reading panel sets body size itself */
         display: flex;
         align-items: center;
         justify-content: center;
@@ -63,8 +64,8 @@
     }
 
     .title {
-        font-size: var(--font-size-xl);
-        font-weight: 600;
+        font-size: var(--font-size-xl); /* allowed-typography: a panel heading above the 14px body, no named style at this size */
+        font-weight: var(--font-weight-semibold); /* allowed-typography: pairs with the heading size above */
         margin: var(--spacing-lg) 0 var(--spacing-sm) 0;
         color: var(--color-accent-text);
     }

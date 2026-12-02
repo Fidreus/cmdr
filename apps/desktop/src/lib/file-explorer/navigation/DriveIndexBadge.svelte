@@ -282,17 +282,17 @@
         {#if !masterEnabled}
             <!-- Master switch off: no actions, one line saying why and where to
                  change it, plus the reassurance that this drive's own choice is kept. -->
-            <p class="drive-index-menu-note">{tString('fileExplorer.navigation.driveIndex.menuIndexingOffNote')}</p>
+            <p class="drive-index-menu-note type-caption">{tString('fileExplorer.navigation.driveIndex.menuIndexingOffNote')}</p>
         {:else if menuActions.length === 0}
             <!-- The drive doesn't answer yet (a phone nobody has connected), so
                  nothing here can start. Say what will. -->
-            <p class="drive-index-menu-note">
+            <p class="drive-index-menu-note type-caption">
                 {tString('fileExplorer.navigation.driveIndex.refusedDisconnected', { name: driveName })}
             </p>
         {/if}
         {#if showFooter}
             <div class="drive-index-menu-separator"></div>
-            <div class="drive-index-menu-footer">
+            <div class="drive-index-menu-footer type-fine-print">
                 {tString('fileExplorer.navigation.driveIndex.footer', {
                     date: lastIndexedDate,
                     duration: durationText,
@@ -323,11 +323,6 @@
         border: none;
         cursor: default;
         background-color: var(--color-text-tertiary);
-    }
-
-    .drive-index-badge:focus-visible {
-        outline: 2px solid var(--color-accent);
-        outline-offset: 2px;
     }
 
     /*noinspection CssUnusedSymbol*/
@@ -395,8 +390,6 @@
         margin: 0;
         padding: var(--spacing-xs) var(--spacing-md);
         max-width: 260px;
-        color: var(--color-text-secondary);
-        font-size: var(--font-size-sm);
         line-height: var(--font-line-height-normal);
     }
 
@@ -408,8 +401,6 @@
 
     .drive-index-menu-footer {
         padding: var(--spacing-xs) var(--spacing-md);
-        color: var(--color-text-tertiary);
-        font-size: var(--font-size-xs);
         white-space: nowrap;
     }
 </style>

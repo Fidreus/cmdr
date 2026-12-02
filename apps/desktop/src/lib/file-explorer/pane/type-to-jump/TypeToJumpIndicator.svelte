@@ -79,8 +79,8 @@
         border: 1px solid var(--color-border-strong);
         border-radius: var(--radius-sm);
         box-shadow: var(--shadow-md);
-        color: var(--color-text-primary);
-        font-size: var(--font-size-sm);
+        color: var(--color-text-primary); /* allowed-typography: main window: no surface default */
+        font-size: var(--font-size-sm); /* allowed-typography: a 12px floating chip over the list */
         font-family: var(--font-system);
         white-space: nowrap;
         display: flex;

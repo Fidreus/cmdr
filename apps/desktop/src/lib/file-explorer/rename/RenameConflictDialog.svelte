@@ -93,7 +93,7 @@
             <div class="file-card-body">
                 {#if !renamedFile.isDirectory}
                     <div class="file-meta">
-                        <span class="meta-label">{tString('fileExplorer.renameConflict.size')}</span>
+                        <span class="type-hint">{tString('fileExplorer.renameConflict.size')}</span>
                         <span class="meta-value">
                             <span
                                 class="size-value"
@@ -105,7 +105,7 @@
                     </div>
                 {/if}
                 <div class="file-meta">
-                    <span class="meta-label">{tString('fileExplorer.renameConflict.modified')}</span>
+                    <span class="type-hint">{tString('fileExplorer.renameConflict.modified')}</span>
                     <span class="meta-value" class:newer={renamedIsNewer}>
                         <DateLabel modifiedAt={renamedFile.modifiedAt} />
                     </span>
@@ -117,7 +117,7 @@
             <div class="file-card-body">
                 {#if !existingFile.isDirectory}
                     <div class="file-meta">
-                        <span class="meta-label">{tString('fileExplorer.renameConflict.size')}</span>
+                        <span class="type-hint">{tString('fileExplorer.renameConflict.size')}</span>
                         <span class="meta-value">
                             <span
                                 class="size-value"
@@ -128,7 +128,7 @@
                     </div>
                 {/if}
                 <div class="file-meta">
-                    <span class="meta-label">{tString('fileExplorer.renameConflict.modified')}</span>
+                    <span class="type-hint">{tString('fileExplorer.renameConflict.modified')}</span>
                     <span
                         class="meta-value"
                         class:newer={!renamedIsNewer &&
@@ -214,9 +214,9 @@
 
     .file-card-header {
         padding: var(--spacing-sm) var(--spacing-md);
-        font-size: var(--font-size-sm);
-        font-weight: 600;
-        color: var(--color-text-secondary);
+        font-size: var(--font-size-sm); /* allowed-typography: an uppercase card header, semibold secondary, no named style */
+        font-weight: var(--font-weight-semibold); /* allowed-typography: pairs with the header size above */
+        color: var(--color-text-secondary); /* allowed-typography: pairs with the header size above */
         background: var(--color-bg-tertiary);
         text-transform: uppercase;
         letter-spacing: 0.3px;
@@ -236,21 +236,15 @@
         gap: var(--spacing-sm);
     }
 
-    .meta-label {
-        font-size: var(--font-size-sm);
-        color: var(--color-text-tertiary);
-    }
-
-    .meta-value {
-        font-size: var(--font-size-sm);
-        color: var(--color-text-primary);
+        .meta-value {
+        font-size: var(--font-size-sm); /* allowed-typography: dialog meta values sit at 12px under the 14px dialog body */
         font-variant-numeric: tabular-nums;
     }
 
     .meta-value.newer,
     .size-value.newer {
         color: var(--color-allow);
-        font-weight: 600;
+        font-weight: var(--font-weight-semibold); /* allowed-typography: the newer value stands out */
     }
 
     .same-size {

@@ -71,10 +71,10 @@
         padding: 0 var(--spacing-sm);
         background:
             linear-gradient(to bottom, var(--color-accent) 0 2px, transparent 2px), var(--color-bg-secondary);
-        color: var(--color-text-primary);
-        font-size: var(--font-size-sm);
+        color: var(--color-text-primary); /* allowed-typography: the drag ghost mirrors a medium-weight tab, in the main window with no surface default */
+        font-size: var(--font-size-sm); /* allowed-typography: mirrors the tab text size */
         font-family: var(--font-system);
-        font-weight: 500;
+        font-weight: var(--font-weight-medium); /* allowed-typography: mirrors the active tab */
         box-shadow: var(--shadow-md);
         pointer-events: none;
     }

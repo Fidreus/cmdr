@@ -85,9 +85,9 @@
 
     .title {
         margin: 0;
-        font-size: var(--font-size-xl);
-        font-weight: 600;
-        color: var(--color-text-primary);
+        font-size: var(--font-size-xl); /* allowed-typography: a pane heading above the body size, no named style at 20px */
+        font-weight: var(--font-weight-semibold); /* allowed-typography: pairs with the heading size above */
+        color: var(--color-text-primary); /* allowed-typography: pairs with the heading size above */
     }
 
     .body {

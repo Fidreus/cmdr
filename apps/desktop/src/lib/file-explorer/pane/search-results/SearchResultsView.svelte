@@ -309,7 +309,7 @@
          Render a friendly message rather than throwing so the user can navigate away. -->
     <div class="snapshot-missing">
         <div class="title">{tString('fileExplorer.searchResults.unavailableTitle')}</div>
-        <div class="body">{tString('fileExplorer.searchResults.unavailableBody')}</div>
+        <div class="body type-hint">{tString('fileExplorer.searchResults.unavailableBody')}</div>
     </div>
 {/if}
 
@@ -327,13 +327,11 @@
     }
 
     .snapshot-missing .title {
-        font-size: var(--font-size-lg);
-        color: var(--color-text-primary);
+        font-size: var(--font-size-lg); /* allowed-typography: a 16px empty-state heading at regular weight, no named style */
+        color: var(--color-text-primary); /* allowed-typography: pairs with the heading size above */
     }
 
     .snapshot-missing .body {
-        font-size: var(--font-size-sm);
-        color: var(--color-text-tertiary);
-        max-width: 420px;
+                max-width: 420px;
     }
 </style>

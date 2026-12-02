@@ -29,7 +29,7 @@
 >
     {#snippet title()}{question.title}{/snippet}
 
-    <p id="{uid}-message" class="message">{question.message}</p>
+    <p id="{uid}-message" class="message type-description">{question.message}</p>
 
     {#snippet footer()}
         {#each question.buttons as button (button.answer)}
@@ -48,8 +48,6 @@
 <style>
     .message {
         margin: 0;
-        font-size: var(--font-size-md);
-        color: var(--color-text-secondary);
         white-space: pre-line;
     }
 </style>

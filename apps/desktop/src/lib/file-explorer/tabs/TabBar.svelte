@@ -310,8 +310,8 @@
            mode. `.tab.active` below overrides this with `bg-secondary` so
            the selected tab merges with the path bar. */
         background-color: var(--color-bg-tab-inactive);
-        color: var(--color-text-secondary);
-        font-size: var(--font-size-sm);
+        color: var(--color-text-secondary); /* allowed-typography: tab text changes with the tab state (active, hover), which a named class can not follow */
+        font-size: var(--font-size-sm); /* allowed-typography: pairs with the tab colour above */
         font-family: var(--font-system);
         cursor: default;
         overflow: hidden;
@@ -350,8 +350,8 @@
            accent line at the top + the rounded "shoulder" elements at the
            bottom are what make it read as "tab, not gap". */
         background-color: var(--color-bg-secondary);
-        color: var(--color-text-primary);
-        font-weight: 500;
+        color: var(--color-text-primary); /* allowed-typography: the active tab state */
+        font-weight: var(--font-weight-medium); /* allowed-typography: the active tab state */
         /* Bar height + 1px so the active tab covers any seam with the
            path bar; the extra px hangs below via `margin-bottom: -1px`. */
         height: calc(var(--spacing-tab-bar-height) + 1px);
@@ -544,9 +544,9 @@
         width: 14px;
         height: 14px;
         border-radius: var(--radius-full);
-        font-size: var(--font-size-sm);
+        font-size: var(--font-size-sm); /* allowed-typography: the close glyph, sized to its 14px box */
         line-height: var(--font-line-height-flat);
-        color: var(--color-text-tertiary);
+        color: var(--color-text-tertiary); /* allowed-typography: the close glyph, sized to its 14px box */
         opacity: 0;
         transition:
             opacity var(--transition-fast),

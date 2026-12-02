@@ -65,7 +65,7 @@
 
 <!-- A labeled status pill, not a control. `tabindex="-1"` makes it a stop on the location bar's
      arrow-key walk (`pane/chrome/pane-chrome.ts`), so keyboard users can read it too. -->
-<span class="repo-chip" class:dirty={state === 'dirty'} class:ahead={state === 'ahead'} class:behind={state === 'behind'} class:detached={state === 'detached'} class:unborn={state === 'unborn'} use:tooltip={tooltipText} role="img" tabindex="-1" aria-label={tooltipText} data-state={state}>
+<span class="repo-chip focus-ring" class:dirty={state === 'dirty'} class:ahead={state === 'ahead'} class:behind={state === 'behind'} class:detached={state === 'detached'} class:unborn={state === 'unborn'} use:tooltip={tooltipText} role="img" tabindex="-1" aria-label={tooltipText} data-state={state}>
   <span class="icon"><Icon name="git-branch" size={12} /></span>
   <span class="label">{label}</span>
   {#if subtitle}
@@ -95,10 +95,10 @@
     padding: 0 var(--spacing-sm);
     line-height: var(--font-line-height-flat);
     border-radius: var(--radius-full);
-    font-size: var(--font-size-xs);
-    font-weight: 500;
+    font-size: var(--font-size-xs); /* allowed-typography: a status pill, 10px medium secondary, no named style */
+    font-weight: var(--font-weight-medium); /* allowed-typography: pairs with the pill size above */
     background: var(--color-bg-tertiary);
-    color: var(--color-text-secondary);
+    color: var(--color-text-secondary); /* allowed-typography: pairs with the pill size above */
     /* Outline as an inset shadow rather than a `border`: a border adds layout
        height, which would push the row by 1 px. `box-shadow: inset` is
        paint-only. */
@@ -106,12 +106,6 @@
     white-space: nowrap;
     user-select: none;
     cursor: default;
-  }
-
-  /* The house focus ring (`app.css` gives it to buttons only), for the keyboard walk. */
-  .repo-chip:focus-visible {
-    outline: 2px solid var(--color-accent);
-    outline-offset: 2px;
   }
 
   .repo-chip.dirty {

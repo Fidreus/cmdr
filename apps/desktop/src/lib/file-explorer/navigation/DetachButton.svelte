@@ -63,10 +63,6 @@
         color: var(--color-text-primary);
     }
 
-    .eject-button:focus-visible {
-        outline: 2px solid var(--color-accent);
-        outline-offset: 1px;
-    }
 
     /* Show borders: the box hugs its glyph, so the shared inset hairline (`app-utilities.css`
        § Show borders) would sit tight on it. Draw the bezel a pixel outside instead, as an

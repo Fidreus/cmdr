@@ -80,9 +80,9 @@
         border-radius: var(--radius-sm);
         border: 1px solid var(--color-tag-border);
         background-color: var(--color-bg-tertiary);
-        color: var(--color-text-secondary);
+        color: var(--color-text-secondary); /* allowed-typography: pairs with the 8px badge size below */
         /* Tiny overflow badge; below the smallest font-size token, so raw px. */
-        font-size: 8px;
+        font-size: 8px; /* allowed-typography: a badge below the smallest token */
         line-height: var(--font-line-height-flat);
         font-variant-numeric: tabular-nums;
     }

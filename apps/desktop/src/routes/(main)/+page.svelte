@@ -1129,9 +1129,9 @@
          * fixed-height title bar. The compounded scale (system × user) can
          * push `--font-size-sm` higher than this; `min()` keeps the rendered
          * size within bounds while still scaling down at small text sizes. */
-        font-size: min(var(--font-size-sm), 18px);
-        color: var(--color-text-secondary);
-        font-weight: 500;
+        font-size: min(var(--font-size-sm), 18px); /* allowed-typography: the title bar text is capped to the fixed bar height */
+        color: var(--color-text-secondary); /* allowed-typography: pairs with the capped title size */
+        font-weight: var(--font-weight-medium); /* allowed-typography: pairs with the capped title size */
     }
 
     .main-content {

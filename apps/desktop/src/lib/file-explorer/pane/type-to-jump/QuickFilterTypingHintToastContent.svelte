@@ -25,7 +25,7 @@
 {#snippet keyName(_children: Snippet)}<ShortcutChip key={keyLabel} />{/snippet}
 
 <div class="content">
-    <strong class="title">{tString('fileExplorer.quickFilter.typingHint.title')}</strong>
+    <strong class="title type-small-heading">{tString('fileExplorer.quickFilter.typingHint.title')}</strong>
     <span class="body">
         <Trans
             key="fileExplorer.quickFilter.typingHint.body"
@@ -38,7 +38,7 @@
 <style>
     /* Block flow, so the text wraps around the toast's corner float (`ui/DETAILS.md` § Toast system). */
     .content {
-        font-size: var(--font-size-sm);
+        font-size: var(--font-size-sm); /* allowed-typography: toast copy is deliberately 12px, a step under the toast body */
     }
 
     .title,
@@ -49,9 +49,5 @@
 
     .body {
         margin-top: var(--spacing-xxs);
-    }
-
-    .title {
-        font-weight: 600;
     }
 </style>

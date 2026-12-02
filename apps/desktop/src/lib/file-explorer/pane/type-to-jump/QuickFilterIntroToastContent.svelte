@@ -54,6 +54,6 @@
     }
 
     .title {
-        font-weight: 600;
+        font-weight: var(--font-weight-semibold); /* allowed-typography: the title stays at the toast's 14px, so the 12px small-heading style doesn't fit */
     }
 </style>

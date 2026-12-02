@@ -1317,10 +1317,10 @@
         overflow-y: auto;
         overflow-x: hidden;
         font-family: var(--font-system), sans-serif;
-        font-size: var(--font-size-pane);
+        font-size: var(--font-size-pane); /* allowed-typography: main window: OS-dense list, size is measured by the pane width code */
         line-height: var(--font-line-height-flat);
         flex: 1;
-        outline: none;
+        outline: none; /* allowed-focus-ring: the pane cursor is the indicator; DOM focus is on the list, never on a row */
     }
 
     .virtual-spacer {
@@ -1362,7 +1362,7 @@
        runs edge to edge. The block padding shifts the spacer inside the scroll content,
        which `spacerScrollTop` / `scrollToIndex` correct for. */
     .listbox-region {
-        outline: none;
+        outline: none; /* allowed-focus-ring: the pane cursor is the indicator; DOM focus is on the list, never on a row */
         padding: var(--spacing-xs);
     }
 
@@ -1552,7 +1552,7 @@
 
     .col-git {
         font-family: var(--font-mono);
-        font-size: var(--font-size-pane);
+        font-size: var(--font-size-pane); /* allowed-typography: main window: OS-dense list, size is measured by the pane width code */
         text-align: center;
         color: var(--color-git-portal);
         white-space: nowrap;
@@ -1564,7 +1564,7 @@
     }
 
     .col-git.has-status {
-        font-weight: 600;
+        font-weight: var(--font-weight-semibold); /* allowed-typography: a status glyph in a dense list cell, no named style */
     }
 
     .file-entry.is-selected .col-git {

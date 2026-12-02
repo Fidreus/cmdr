@@ -66,7 +66,7 @@
         background: color-mix(in srgb, var(--color-drag-overlay-bg), transparent 10%);
         color: color-mix(in srgb, white, transparent 8%);
         font-family: var(--font-system), sans-serif;
-        font-size: var(--font-size-xs);
+        font-size: var(--font-size-xs); /* allowed-typography: forced-dark drag overlay on its own palette */
         line-height: var(--font-line-height-prose);
         backdrop-filter: blur(8px);
         /* Fade edges via CSS mask-image */
@@ -132,7 +132,7 @@
         margin-top: var(--spacing-sm);
         padding-top: var(--spacing-sm);
         border-top: 1px solid color-mix(in srgb, white, transparent 85%);
-        font-weight: 500;
+        font-weight: var(--font-weight-medium); /* allowed-typography: forced-dark overlay action line */
         /* stylelint-disable-next-line declaration-property-value-disallowed-list -- forced-dark bg */
         color: var(--color-accent);
     }

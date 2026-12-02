@@ -1355,15 +1355,15 @@
         overflow-x: auto;
         overflow-y: hidden;
         font-family: var(--font-system), sans-serif;
-        font-size: var(--font-size-pane);
+        font-size: var(--font-size-pane); /* allowed-typography: main window: OS-dense list, size is measured by the pane width code */
         line-height: var(--font-line-height-flat);
         flex: 1;
-        outline: none;
+        outline: none; /* allowed-focus-ring: the pane cursor is the indicator; DOM focus is on the list, never on a row */
     }
 
     .listbox-region {
         height: 100%;
-        outline: none;
+        outline: none; /* allowed-focus-ring: the pane cursor is the indicator; DOM focus is on the list, never on a row */
     }
 
     .virtual-spacer {

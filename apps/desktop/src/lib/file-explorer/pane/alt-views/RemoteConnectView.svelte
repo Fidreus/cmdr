@@ -142,9 +142,9 @@
         class:wait-reveal={isWait}
         style={isWait ? waitRevealStyle(WAIT_REVEAL_AFTER_MS) : undefined}
     >
-        <div class="place-name">{identity}</div>
+        <div class="type-hint">{identity}</div>
         {#if address}
-            <div class="place-address">{address}</div>
+            <div class="place-address type-hint">{address}</div>
         {/if}
         {#if connectState.kind === 'connecting'}
             <h2 class="title">
@@ -169,10 +169,10 @@
                      are the list, and a locale where two of them came out
                      identical would throw on a text key. -->
                 {#each cycle.lines as line, i (i)}
-                    <p class="hint">{line}</p>
+                    <p class="hint type-caption">{line}</p>
                 {/each}
             {:else}
-                <p class="hint">{connectState.hint ?? tString('servers.paneState.connectingHint')}</p>
+                <p class="hint type-caption">{connectState.hint ?? tString('servers.paneState.connectingHint')}</p>
             {/if}
             <div class="actions">
                 {#if cycle}
@@ -202,7 +202,7 @@
                  anything from it. -->
             <h2 class="title">{connectState.reason}</h2>
             <div class="spinner-row"><Spinner size="md" /></div>
-            <p class="hint">{connectState.hint}</p>
+            <p class="hint type-caption">{connectState.hint}</p>
             <div class="actions">
                 <Button variant="secondary" size="mini" onclick={connectState.cancel}>
                     {tString('servers.paneState.cancel')}
@@ -212,7 +212,7 @@
             <span class="refusal-icon"><Icon name="lock" size={32} aria-hidden="true" /></span>
             <h2 class="title">{connectState.title ?? tString('servers.paneState.signedOut', { name })}</h2>
             {#if connectState.hint}
-                <p class="hint">{connectState.hint}</p>
+                <p class="hint type-caption">{connectState.hint}</p>
             {/if}
             {#if connectState.signIn || connectState.back}
                 <!-- Pane chrome (`pane-chrome.ts`), as `ErrorPane`'s row: a cancelled share-mount sign-in
@@ -233,7 +233,7 @@
             {#if !connectState.signIn}
                 <!-- ❌ No sign-in button: the backend's shape says there is no secret a
                      person could type that would bring this session back. -->
-                <p class="hint">{tString('servers.paneState.signedOutNothingToAsk')}</p>
+                <p class="hint type-caption">{tString('servers.paneState.signedOutNothingToAsk')}</p>
             {/if}
         {:else if connectState.kind === 'not_connected'}
             <!-- Static and quiet: nothing is loading and nothing failed; the person chose not to connect. -->
@@ -252,7 +252,7 @@
         {:else if connectState.kind === 'host_key_changed'}
             <span class="refusal-icon danger"><Icon name="triangle-alert" size={32} aria-hidden="true" /></span>
             <h2 class="title">{tString('servers.paneState.hostKeyChanged', { name })}</h2>
-            <p class="hint">{tString('servers.paneState.hostKeyChangedHint')}</p>
+            <p class="hint type-caption">{tString('servers.paneState.hostKeyChangedHint')}</p>
             <div class="actions">
                 <Button variant="primary" size="mini" onclick={connectState.checkKey}>
                     {tString('servers.paneState.checkHostKey')}
@@ -264,7 +264,7 @@
         {:else if connectState.kind === 'guest_session_refused'}
             <span class="refusal-icon danger"><Icon name="triangle-alert" size={32} aria-hidden="true" /></span>
             <h2 class="title">{tString('servers.paneState.guestSessionRefused', { name })}</h2>
-            <p class="hint">{tString('servers.paneState.guestSessionRefusedHint')}</p>
+            <p class="hint type-caption">{tString('servers.paneState.guestSessionRefusedHint')}</p>
             <div class="actions">
                 <Button variant="primary" size="mini" onclick={connectState.signIn}>
                     {tString('servers.paneState.tryAnotherPassword')}
@@ -325,24 +325,16 @@
         text-align: center;
     }
 
-    .place-name {
-        font-size: var(--font-size-sm);
-        color: var(--color-text-tertiary);
-    }
-
     /* Tucked under the name: it's a detail to check, not a heading. */
     .place-address {
         margin-top: calc(-1 * var(--spacing-sm));
-        font-size: var(--font-size-sm);
         font-variant-numeric: tabular-nums;
-        color: var(--color-text-tertiary);
         user-select: text;
     }
 
     .title {
-        font-size: var(--font-size-lg);
-        font-weight: 500;
-        color: var(--color-text-primary);
+        font-size: var(--font-size-lg); /* allowed-typography: a state heading at medium weight, between the named title and field label */
+        font-weight: var(--font-weight-medium); /* allowed-typography: pairs with the heading size above */
         margin: 0;
     }
 
@@ -365,8 +357,6 @@
 
     .hint {
         margin: 0;
-        font-size: var(--font-size-sm);
-        color: var(--color-text-secondary);
     }
 
     .refusal-icon {

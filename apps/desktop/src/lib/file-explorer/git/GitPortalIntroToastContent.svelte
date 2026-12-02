@@ -47,7 +47,7 @@
 {#snippet code(children: Snippet)}<code>{@render children()}</code>{/snippet}
 
 <div class="content">
-    <strong class="title">{tString('fileExplorer.git.portalIntro.title')}</strong>
+    <strong class="title type-small-heading">{tString('fileExplorer.git.portalIntro.title')}</strong>
     <p class="body">{tString('fileExplorer.git.portalIntro.what')}</p>
     <p class="body"><Trans key="fileExplorer.git.portalIntro.where" snippets={{ code }} /></p>
     <ToastActions>
@@ -67,13 +67,11 @@
 
 <style>
     .content {
-        font-size: var(--font-size-sm);
-        color: var(--color-text-primary);
+        font-size: var(--font-size-sm); /* allowed-typography: toast copy is deliberately 12px, a step under the toast's 14px body */
     }
 
     .title {
         display: block;
-        font-weight: 600;
     }
 
     .body {
