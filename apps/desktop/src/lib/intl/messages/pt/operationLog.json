@@ -153,9 +153,9 @@
   "@operationLog.tree.backfilling": {
     "sourceHash": "45f623f"
   },
-  "operationLog.tree.backfillProgress": "{count, plural, one {Itens lidos: {doneText} de {totalText}} many {Itens lidos: {doneText} de {totalText}} other {Itens lidos: {doneText} de {totalText}}}",
+  "operationLog.tree.backfillProgress": "{count, plural, one {{doneText} de {totalText} item lido} many {{doneText} de {totalText} itens lidos} other {{doneText} de {totalText} itens lidos}}",
   "@operationLog.tree.backfillProgress": {
-    "sourceHash": "230eb62"
+    "sourceHash": "51725d2"
   },
   "operationLog.tree.indexesBuilding": "O Cmdr está preparando seu histórico depois de uma atualização. Os itens aparecem em instantes.",
   "@operationLog.tree.indexesBuilding": {

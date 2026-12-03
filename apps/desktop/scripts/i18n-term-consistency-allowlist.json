@@ -314,6 +314,10 @@
     ],
     "pt": [
       {
+        "source": "Drive indexing",
+        "reason": "Per-OS drive word, not drift: the Settings label and section (`settings.indexing.enabled.label`, `settings.section.driveIndexing`) have a `windows` branch, which takes Windows' `unidade` (ruling `drive`, its windows form: `Indexação de unidades`), while the onboarding step title (`onboarding.stepOptional.indexing.title`) is a plain value every OS reads, so it keeps the Finder base `disco` (`Indexação de disco`). The Windows pointers that quote the label (`fileExplorer.navigation.driveIndex.*IndexingOff*`, `search.coverage.toast.indexingOff`) quote `Indexação de unidades` byte for byte."
+      },
+      {
         "source": "Stopped",
         "reason": "Two states: `Parado` is a local AI server that isn't running (`ai.local.statusStopped`), `Interrompido` is an AI take the person cut off mid-sentence, its text kept (`aboutThis.verdict.stopped`), agreeing with `comentário`. A cut-off text reads `interrompido`, never `parado`."
       },

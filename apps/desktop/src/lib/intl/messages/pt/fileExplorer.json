@@ -2273,7 +2273,7 @@
   "@fileExplorer.navigation.driveIndex.refusedNotIndexable": {
     "sourceHash": "4ef8487"
   },
-  "fileExplorer.navigation.driveIndex.refusedIndexingOff": "{platform, select, windows {A indexação de disco está desativada nas Configurações, então {name} continua sem índice. Ative-a em “Indexação > Indexação de disco”.} linuxGnome {A indexação de disco está desativada nas Preferências, então {name} continua sem índice. Ative-a em “Indexação > Indexação de disco”.} linuxKde {A indexação de disco está desativada em Configurar Cmdr, então {name} continua sem índice. Ative-a em “Indexação > Indexação de disco”.} other {A indexação de disco está desativada nos Ajustes, então {name} continua sem índice. Ative-a em “Indexação > Indexação de disco”.}}",
+  "fileExplorer.navigation.driveIndex.refusedIndexingOff": "{platform, select, windows {A indexação de unidades está desativada nas Configurações, então {name} continua sem índice. Ative-a em “Indexação > Indexação de unidades”.} linuxGnome {A indexação de disco está desativada nas Preferências, então {name} continua sem índice. Ative-a em “Indexação > Indexação de disco”.} linuxKde {A indexação de disco está desativada em Configurar Cmdr, então {name} continua sem índice. Ative-a em “Indexação > Indexação de disco”.} other {A indexação de disco está desativada nos Ajustes, então {name} continua sem índice. Ative-a em “Indexação > Indexação de disco”.}}",
   "@fileExplorer.navigation.driveIndex.refusedIndexingOff": {
     "sourceHash": "e91977e"
   },
@@ -2281,11 +2281,11 @@
   "@fileExplorer.navigation.driveIndex.driveLeaving": {
     "sourceHash": "99f19f9"
   },
-  "fileExplorer.navigation.driveIndex.tooltipIndexingOff": "{platform, select, windows {A indexação de disco está desativada nas Configurações, então nenhum disco é indexado no momento.} linuxGnome {A indexação de disco está desativada nas Preferências, então nenhum disco é indexado no momento.} linuxKde {A indexação de disco está desativada em Configurar Cmdr, então nenhum disco é indexado no momento.} other {A indexação de disco está desativada nos Ajustes, então nenhum disco é indexado no momento.}}",
+  "fileExplorer.navigation.driveIndex.tooltipIndexingOff": "{platform, select, windows {A indexação de unidades está desativada nas Configurações, então nenhuma unidade é indexada no momento.} linuxGnome {A indexação de disco está desativada nas Preferências, então nenhum disco é indexado no momento.} linuxKde {A indexação de disco está desativada em Configurar Cmdr, então nenhum disco é indexado no momento.} other {A indexação de disco está desativada nos Ajustes, então nenhum disco é indexado no momento.}}",
   "@fileExplorer.navigation.driveIndex.tooltipIndexingOff": {
     "sourceHash": "76cf912"
   },
-  "fileExplorer.navigation.driveIndex.menuIndexingOffNote": "{platform, select, windows {A indexação de disco está desativada nas Configurações. Ative-a em “Indexação > Indexação de disco”, e este disco continua de onde parou.} linuxGnome {A indexação de disco está desativada nas Preferências. Ative-a em “Indexação > Indexação de disco”, e este disco continua de onde parou.} linuxKde {A indexação de disco está desativada em Configurar Cmdr. Ative-a em “Indexação > Indexação de disco”, e este disco continua de onde parou.} other {A indexação de disco está desativada nos Ajustes. Ative-a em “Indexação > Indexação de disco”, e este disco continua de onde parou.}}",
+  "fileExplorer.navigation.driveIndex.menuIndexingOffNote": "{platform, select, windows {A indexação de unidades está desativada nas Configurações. Ative-a em “Indexação > Indexação de unidades”, e esta unidade continua de onde parou.} linuxGnome {A indexação de disco está desativada nas Preferências. Ative-a em “Indexação > Indexação de disco”, e este disco continua de onde parou.} linuxKde {A indexação de disco está desativada em Configurar Cmdr. Ative-a em “Indexação > Indexação de disco”, e este disco continua de onde parou.} other {A indexação de disco está desativada nos Ajustes. Ative-a em “Indexação > Indexação de disco”, e este disco continua de onde parou.}}",
   "@fileExplorer.navigation.driveIndex.menuIndexingOffNote": {
     "sourceHash": "90d82ab"
   },

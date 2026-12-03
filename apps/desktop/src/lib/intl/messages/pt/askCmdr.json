@@ -709,13 +709,13 @@
   "@askCmdr.turnStats.stopped": {
     "sourceHash": "0f6ea99"
   },
-  "askCmdr.error.noKey": "{platform, select, windows {Adicione sua chave de API nas configurações para começar a conversar.} linuxGnome {Adicione sua chave de API nas preferências para começar a conversar.} linuxKde {Adicione sua chave de API em Configurar Cmdr para começar a conversar.} other {Adicione sua chave de API nos ajustes para começar a conversar.}}",
+  "askCmdr.error.noKey": "{platform, select, windows {Adicione sua chave de API nas configurações para começar a conversar.} linuxGnome {Adicione sua chave de API nas Preferências para começar a conversar.} linuxKde {Adicione sua chave de API em Configurar Cmdr para começar a conversar.} other {Adicione sua chave de API nos ajustes para começar a conversar.}}",
   "@askCmdr.error.noKey": {
-    "sourceHash": "fcbb328"
+    "sourceHash": "4dceb67"
   },
-  "askCmdr.error.notConfigured": "{platform, select, windows {O chat precisa de um provedor de IA. Ative um nas configurações.} linuxGnome {O chat precisa de um provedor de IA. Ative um nas preferências.} linuxKde {O chat precisa de um provedor de IA. Ative um em Configurar Cmdr.} other {O chat precisa de um provedor de IA. Ative um nos ajustes.}}",
+  "askCmdr.error.notConfigured": "{platform, select, windows {O chat precisa de um provedor de IA. Ative um nas configurações.} linuxGnome {O chat precisa de um provedor de IA. Ative um nas Preferências.} linuxKde {O chat precisa de um provedor de IA. Ative um em Configurar Cmdr.} other {O chat precisa de um provedor de IA. Ative um nos ajustes.}}",
   "@askCmdr.error.notConfigured": {
-    "sourceHash": "b0d3e93"
+    "sourceHash": "26a7533"
   },
   "askCmdr.error.askCmdrOff": "O Ask Cmdr está desativado.",
   "@askCmdr.error.askCmdrOff": {
@@ -741,29 +741,29 @@
   "@askCmdr.error.timeout": {
     "sourceHash": "22cd775"
   },
-  "askCmdr.error.authFailed": "{platform, select, windows {O provedor não aceitou sua chave de API. Verifique-a nas configurações.} linuxGnome {O provedor não aceitou sua chave de API. Verifique-a nas preferências.} linuxKde {O provedor não aceitou sua chave de API. Verifique-a em Configurar Cmdr.} other {O provedor não aceitou sua chave de API. Verifique-a nos ajustes.}}",
+  "askCmdr.error.authFailed": "{platform, select, windows {O provedor não aceitou sua chave de API. Verifique-a nas configurações.} linuxGnome {O provedor não aceitou sua chave de API. Verifique-a nas Preferências.} linuxKde {O provedor não aceitou sua chave de API. Verifique-a em Configurar Cmdr.} other {O provedor não aceitou sua chave de API. Verifique-a nos ajustes.}}",
   "@askCmdr.error.authFailed": {
-    "sourceHash": "98e4d60"
+    "sourceHash": "663676e"
   },
   "askCmdr.error.rateLimited": "O provedor está ocupado ou sua cota acabou. Tente de novo daqui a pouco.",
   "@askCmdr.error.rateLimited": {
     "sourceHash": "7b441e9"
   },
-  "askCmdr.error.modelNotInPlan.named": "{platform, select, windows {Seu plano em {provider} não inclui este modelo. Escolha outro modelo nas Configurações ou faça upgrade do seu plano.} linuxGnome {Seu plano em {provider} não inclui este modelo. Escolha outro modelo nas preferências ou faça upgrade do seu plano.} linuxKde {Seu plano em {provider} não inclui este modelo. Escolha outro modelo em Configurar Cmdr ou faça upgrade do seu plano.} other {Seu plano em {provider} não inclui este modelo. Escolha outro modelo nos Ajustes ou faça upgrade do seu plano.}}",
+  "askCmdr.error.modelNotInPlan.named": "{platform, select, windows {Seu plano em {provider} não inclui este modelo. Escolha outro modelo nas Configurações ou faça upgrade do seu plano.} linuxGnome {Seu plano em {provider} não inclui este modelo. Escolha outro modelo nas Preferências ou faça upgrade do seu plano.} linuxKde {Seu plano em {provider} não inclui este modelo. Escolha outro modelo em Configurar Cmdr ou faça upgrade do seu plano.} other {Seu plano em {provider} não inclui este modelo. Escolha outro modelo nos Ajustes ou faça upgrade do seu plano.}}",
   "@askCmdr.error.modelNotInPlan.named": {
-    "sourceHash": "72f16d4"
+    "sourceHash": "cb4da2b"
   },
-  "askCmdr.error.modelNotInPlan.unnamed": "{platform, select, windows {Seu plano com este provedor de IA não inclui este modelo. Escolha outro modelo nas Configurações ou faça upgrade do seu plano.} linuxGnome {Seu plano com este provedor de IA não inclui este modelo. Escolha outro modelo nas preferências ou faça upgrade do seu plano.} linuxKde {Seu plano com este provedor de IA não inclui este modelo. Escolha outro modelo em Configurar Cmdr ou faça upgrade do seu plano.} other {Seu plano com este provedor de IA não inclui este modelo. Escolha outro modelo nos Ajustes ou faça upgrade do seu plano.}}",
+  "askCmdr.error.modelNotInPlan.unnamed": "{platform, select, windows {Seu plano com este provedor de IA não inclui este modelo. Escolha outro modelo nas Configurações ou faça upgrade do seu plano.} linuxGnome {Seu plano com este provedor de IA não inclui este modelo. Escolha outro modelo nas Preferências ou faça upgrade do seu plano.} linuxKde {Seu plano com este provedor de IA não inclui este modelo. Escolha outro modelo em Configurar Cmdr ou faça upgrade do seu plano.} other {Seu plano com este provedor de IA não inclui este modelo. Escolha outro modelo nos Ajustes ou faça upgrade do seu plano.}}",
   "@askCmdr.error.modelNotInPlan.unnamed": {
-    "sourceHash": "4b84567"
+    "sourceHash": "a621170"
   },
-  "askCmdr.error.requestTooLarge.named": "{platform, select, windows {O provedor {provider} recusou esta solicitação: o limite do seu plano é menor que uma única solicitação do Cmdr, porque toda solicitação sempre leva as instruções do Cmdr. Uma mensagem mais curta não vai ajudar. Tente um plano maior em {provider} ou escolha outro provedor nas Configurações.} linuxGnome {O provedor {provider} recusou esta solicitação: o limite do seu plano é menor que uma única solicitação do Cmdr, porque toda solicitação sempre leva as instruções do Cmdr. Uma mensagem mais curta não vai ajudar. Tente um plano maior em {provider} ou escolha outro provedor nas preferências.} linuxKde {O provedor {provider} recusou esta solicitação: o limite do seu plano é menor que uma única solicitação do Cmdr, porque toda solicitação sempre leva as instruções do Cmdr. Uma mensagem mais curta não vai ajudar. Tente um plano maior em {provider} ou escolha outro provedor em Configurar Cmdr.} other {O provedor {provider} recusou esta solicitação: o limite do seu plano é menor que uma única solicitação do Cmdr, porque toda solicitação sempre leva as instruções do Cmdr. Uma mensagem mais curta não vai ajudar. Tente um plano maior em {provider} ou escolha outro provedor nos Ajustes.}}",
+  "askCmdr.error.requestTooLarge.named": "{platform, select, windows {O provedor {provider} recusou esta solicitação: o limite do seu plano é menor que uma única solicitação do Cmdr, porque toda solicitação sempre leva as instruções do Cmdr. Uma mensagem mais curta não vai ajudar. Tente um plano maior em {provider} ou escolha outro provedor nas Configurações.} linuxGnome {O provedor {provider} recusou esta solicitação: o limite do seu plano é menor que uma única solicitação do Cmdr, porque toda solicitação sempre leva as instruções do Cmdr. Uma mensagem mais curta não vai ajudar. Tente um plano maior em {provider} ou escolha outro provedor nas Preferências.} linuxKde {O provedor {provider} recusou esta solicitação: o limite do seu plano é menor que uma única solicitação do Cmdr, porque toda solicitação sempre leva as instruções do Cmdr. Uma mensagem mais curta não vai ajudar. Tente um plano maior em {provider} ou escolha outro provedor em Configurar Cmdr.} other {O provedor {provider} recusou esta solicitação: o limite do seu plano é menor que uma única solicitação do Cmdr, porque toda solicitação sempre leva as instruções do Cmdr. Uma mensagem mais curta não vai ajudar. Tente um plano maior em {provider} ou escolha outro provedor nos Ajustes.}}",
   "@askCmdr.error.requestTooLarge.named": {
-    "sourceHash": "956dae8"
+    "sourceHash": "09a31d8"
   },
-  "askCmdr.error.requestTooLarge.unnamed": "{platform, select, windows {Seu provedor de IA recusou esta solicitação: o limite do seu plano é menor que uma única solicitação do Cmdr, porque toda solicitação sempre leva as instruções do Cmdr. Uma mensagem mais curta não vai ajudar. Tente um plano maior ou escolha outro provedor nas Configurações.} linuxGnome {Seu provedor de IA recusou esta solicitação: o limite do seu plano é menor que uma única solicitação do Cmdr, porque toda solicitação sempre leva as instruções do Cmdr. Uma mensagem mais curta não vai ajudar. Tente um plano maior ou escolha outro provedor nas preferências.} linuxKde {Seu provedor de IA recusou esta solicitação: o limite do seu plano é menor que uma única solicitação do Cmdr, porque toda solicitação sempre leva as instruções do Cmdr. Uma mensagem mais curta não vai ajudar. Tente um plano maior ou escolha outro provedor em Configurar Cmdr.} other {Seu provedor de IA recusou esta solicitação: o limite do seu plano é menor que uma única solicitação do Cmdr, porque toda solicitação sempre leva as instruções do Cmdr. Uma mensagem mais curta não vai ajudar. Tente um plano maior ou escolha outro provedor nos Ajustes.}}",
+  "askCmdr.error.requestTooLarge.unnamed": "{platform, select, windows {Seu provedor de IA recusou esta solicitação: o limite do seu plano é menor que uma única solicitação do Cmdr, porque toda solicitação sempre leva as instruções do Cmdr. Uma mensagem mais curta não vai ajudar. Tente um plano maior ou escolha outro provedor nas Configurações.} linuxGnome {Seu provedor de IA recusou esta solicitação: o limite do seu plano é menor que uma única solicitação do Cmdr, porque toda solicitação sempre leva as instruções do Cmdr. Uma mensagem mais curta não vai ajudar. Tente um plano maior ou escolha outro provedor nas Preferências.} linuxKde {Seu provedor de IA recusou esta solicitação: o limite do seu plano é menor que uma única solicitação do Cmdr, porque toda solicitação sempre leva as instruções do Cmdr. Uma mensagem mais curta não vai ajudar. Tente um plano maior ou escolha outro provedor em Configurar Cmdr.} other {Seu provedor de IA recusou esta solicitação: o limite do seu plano é menor que uma única solicitação do Cmdr, porque toda solicitação sempre leva as instruções do Cmdr. Uma mensagem mais curta não vai ajudar. Tente um plano maior ou escolha outro provedor nos Ajustes.}}",
   "@askCmdr.error.requestTooLarge.unnamed": {
-    "sourceHash": "aace2fc"
+    "sourceHash": "135bf34"
   },
   "askCmdr.error.providerBusy.named": "O provedor {provider} está ocupado demais para responder agora, mesmo depois de algumas tentativas. Espere alguns minutos e envie sua mensagem de novo.",
   "@askCmdr.error.providerBusy.named": {
@@ -845,9 +845,9 @@
   "@askCmdr.error.unfinishedReply": {
     "sourceHash": "7cc85f5"
   },
-  "askCmdr.error.notAnAiApi": "{platform, select, windows {O endereço do ponto de extremidade definido para o seu serviço de IA não responde como um serviço de IA, então nenhuma resposta voltou. Verifique a URL do ponto de extremidade nas configurações, na seção IA.} linuxGnome {O endereço do ponto de extremidade definido para o seu serviço de IA não responde como um serviço de IA, então nenhuma resposta voltou. Verifique a URL do ponto de extremidade nas preferências, na seção IA.} linuxKde {O endereço do ponto de extremidade definido para o seu serviço de IA não responde como um serviço de IA, então nenhuma resposta voltou. Verifique a URL do ponto de extremidade em Configurar Cmdr, na seção IA.} other {O endereço do ponto de extremidade definido para o seu serviço de IA não responde como um serviço de IA, então nenhuma resposta voltou. Verifique a URL do ponto de extremidade nos ajustes, na seção IA.}}",
+  "askCmdr.error.notAnAiApi": "{platform, select, windows {O endereço do ponto de extremidade definido para o seu serviço de IA não responde como um serviço de IA, então nenhuma resposta voltou. Verifique a URL do ponto de extremidade nas configurações, na seção IA.} linuxGnome {O endereço do ponto de extremidade definido para o seu serviço de IA não responde como um serviço de IA, então nenhuma resposta voltou. Verifique a URL do ponto de extremidade nas Preferências, na seção IA.} linuxKde {O endereço do ponto de extremidade definido para o seu serviço de IA não responde como um serviço de IA, então nenhuma resposta voltou. Verifique a URL do ponto de extremidade em Configurar Cmdr, na seção IA.} other {O endereço do ponto de extremidade definido para o seu serviço de IA não responde como um serviço de IA, então nenhuma resposta voltou. Verifique a URL do ponto de extremidade nos ajustes, na seção IA.}}",
   "@askCmdr.error.notAnAiApi": {
-    "sourceHash": "a38b8c8"
+    "sourceHash": "20dc377"
   },
   "askCmdr.error.provider": "Algo deu errado do lado do provedor. Tentar de novo?",
   "@askCmdr.error.provider": {
@@ -1426,13 +1426,13 @@
   "@askCmdr.wake.needsFullDiskAccess": {
     "sourceHash": "ae245b9"
   },
-  "askCmdr.wake.needsApiKey": "{platform, select, windows {Os recursos de IA estão ativados, mas precisam de um provedor para funcionar. Clique para escolher um nas configurações.} linuxGnome {Os recursos de IA estão ativados, mas precisam de um provedor para funcionar. Clique para configurar um nas preferências.} linuxKde {Os recursos de IA estão ativados, mas precisam de um provedor para funcionar. Clique para escolher um em Configurar Cmdr.} other {Os recursos de IA estão ativados, mas precisam de um provedor para funcionar. Clique para configurar um nos ajustes.}}",
+  "askCmdr.wake.needsApiKey": "{platform, select, windows {Os recursos de IA estão ativados, mas precisam de um provedor para funcionar. Clique para escolher um nas configurações.} linuxGnome {Os recursos de IA estão ativados, mas precisam de um provedor para funcionar. Clique para configurar um nas Preferências.} linuxKde {Os recursos de IA estão ativados, mas precisam de um provedor para funcionar. Clique para escolher um em Configurar Cmdr.} other {Os recursos de IA estão ativados, mas precisam de um provedor para funcionar. Clique para configurar um nos ajustes.}}",
   "@askCmdr.wake.needsApiKey": {
-    "sourceHash": "c8908e4"
+    "sourceHash": "520df6e"
   },
-  "askCmdr.wake.providerRefusing": "{platform, select, windows {O Ask Cmdr não conseguiu acessar o provedor {provider} em segundo plano, então está verificando as mudanças com menos frequência. Confira a chave ou o modelo em Configurações.} linuxGnome {O Ask Cmdr não conseguiu acessar o provedor {provider} em segundo plano, então está verificando as mudanças com menos frequência. Confira a chave ou o modelo em Preferências.} linuxKde {O Ask Cmdr não conseguiu acessar o provedor {provider} em segundo plano, então está verificando as mudanças com menos frequência. Confira a chave ou o modelo em Configurar Cmdr.} other {O Ask Cmdr não conseguiu acessar o provedor {provider} em segundo plano, então está verificando as mudanças com menos frequência. Confira a chave ou o modelo em Ajustes.}}",
+  "askCmdr.wake.providerRefusing": "{platform, select, windows {O Ask Cmdr não conseguiu acessar o provedor {provider} em segundo plano, então está verificando as mudanças com menos frequência. Confira a chave de API ou o modelo em Configurações.} linuxGnome {O Ask Cmdr não conseguiu acessar o provedor {provider} em segundo plano, então está verificando as mudanças com menos frequência. Confira a chave de API ou o modelo em Preferências.} linuxKde {O Ask Cmdr não conseguiu acessar o provedor {provider} em segundo plano, então está verificando as mudanças com menos frequência. Confira a chave de API ou o modelo em Configurar Cmdr.} other {O Ask Cmdr não conseguiu acessar o provedor {provider} em segundo plano, então está verificando as mudanças com menos frequência. Confira a chave de API ou o modelo em Ajustes.}}",
   "@askCmdr.wake.providerRefusing": {
-    "sourceHash": "c8f7efd"
+    "sourceHash": "4fc4f8e"
   },
   "askCmdr.wakeDigest.summary": "O que mudou em {foldersText} {folders, plural, one {pasta} many {pastas} other {pastas}}",
   "@askCmdr.wakeDigest.summary": {

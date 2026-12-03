@@ -1094,10 +1094,6 @@
     "sources": "macOS Finder pt-BR (Discos rígidos, Discos externos, ~40 disco values)",
     "exceptions": {
       "settings.indexing.overriddenBadge": "Badge brevity: it renders only under the Indexação de disco toggle, so the short a indexação carries the drive.",
-      "fileExplorer.navigation.driveIndex.menuIndexingOffNote": "Names and quotes the Settings label “Indexação de disco” (settings.indexing.enabled.label), a plain value every OS reads, so the windows branch keeps disco to match it.",
-      "fileExplorer.navigation.driveIndex.refusedIndexingOff": "Names and quotes the Settings label “Indexação de disco” (settings.indexing.enabled.label), a plain value every OS reads, so the windows branch keeps disco to match it.",
-      "fileExplorer.navigation.driveIndex.tooltipIndexingOff": "Names the Settings label “Indexação de disco” (settings.indexing.enabled.label), a plain value every OS reads, so the windows branch keeps disco to match it.",
-      "search.coverage.toast.indexingOff": "Names and quotes the Settings label “Indexação de disco” (settings.indexing.enabled.label), a plain value every OS reads, so the windows branch keeps disco to match it.",
       "commands.handler.openTerminalHere.commandPromptNetworkFolder": "Windows-only toast: names a drive the way Windows does (Map network drive), the ruling's windows form."
     },
     "decision": "`drive` is always `disco`",
@@ -4194,5 +4190,67 @@
     "chosen": "runtime",
     "confidence": "high",
     "sources": "ms pt-BR TBX runtime → runtime; the catalog's ai.local.installStepExtracting (Extraindo o runtime)"
+  },
+  "ai-take": {
+    "chosen": "comentário",
+    "forms": "AI take → comentário da IA (the column and the setting: Comentário da IA); short take → comentário curto; masculine",
+    "avoid": [
+      {
+        "form": "opinião",
+        "why": "reads as the AI holding a view; the card's two or three sentences are a remark on the facts"
+      }
+    ],
+    "confidence": "high",
+    "sources": "Cmdr pt catalog (aboutThis.verdict.*, settings.aboutThis.aiVerdict.label, commands.aboutThisStopVerdict.label: comentário in all eight keys); no vendor term for it"
+  },
+  "operating-system": {
+    "chosen": "sistema",
+    "forms": "the system (as actor or owner) → o sistema (O sistema mantém…, criada pelo sistema)",
+    "confidence": "high",
+    "sources": "macOS Finder pt-BR (FI15 reservados para o sistema, RN3.1 O sistema trata…, NE29)",
+    "exceptions": {
+      "settings.behavior.fileSystemWatching.globalGoToLatestShortcut.binding.description": "The English “The system-wide combo” is the global-shortcut sense, not the OS as actor: pt says A combinação global. A concept notMatch is proposed in the run's feedback."
+    }
+  },
+  "system-drive": {
+    "chosen": "disco do sistema",
+    "forms": "masculine; the Linux branch's system disk → disco do sistema (o seu disco do sistema)",
+    "confidence": "high",
+    "sources": "drive ruling (disco); Cmdr pt catalog (seven per-OS keys); Microsoft terminology pt-BR system drive → unidade do sistema",
+    "note": "macOS branches say disco de inicialização (startup-disk); this concept only covers the windows and Linux branches.",
+    "windows": {
+      "chosen": "unidade do sistema",
+      "note": "MS TBX pt-BR system drive → unidade do sistema; feminine (sua unidade do sistema, está quase cheia)."
+    }
+  },
+  "hardware": {
+    "chosen": "hardware",
+    "forms": "hardware-level problem → problema no nível do hardware",
+    "confidence": "high",
+    "sources": "Microsoft terminology pt-BR (hardware → hardware)",
+    "exceptions": {
+      "settings.network.smbConcurrency.description": "“most home NAS hardware” names the NAS itself: a maioria dos NAS domésticos reads naturally and says the same."
+    }
+  },
+  "library-folder": {
+    "chosen": "Biblioteca",
+    "forms": "your Library → sua Biblioteca; the Library folder → a pasta Biblioteca (capitalized: Finder's folder name)",
+    "confidence": "confirmed",
+    "sources": "macOS Finder pt-BR (Localizable.json Library → Biblioteca)"
+  },
+  "dev-tool": {
+    "chosen": "ferramenta",
+    "accept": ["ferramentas"],
+    "forms": "command-line tool → ferramenta de linha de comando; feminine (a ferramenta está instalada)",
+    "confidence": "high",
+    "sources": "Microsoft terminology pt-BR (command-line tool → ferramenta de linha de comando)"
+  },
+  "photo-location": {
+    "chosen": "localização",
+    "accept": ["onde ela foi tirada"],
+    "forms": "a photo's location → a localização de uma foto; without its location → sem a localização",
+    "confidence": "high",
+    "sources": "Microsoft terminology pt-BR (location, geographic sense → localização); macOS Finder pt-BR PV5 Localização",
+    "decision": "What Ask Cmdr reads inside files"
   }
 }

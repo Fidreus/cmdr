@@ -175,6 +175,8 @@ The non-obvious why behind `terms.json` rulings. Voice: `style.md`; open questio
   `dele`, which would agree with `{name}`.
 - Sided lines say `disco`, generic ones `dispositivo` (phones and servers too). Don't unify.
 - `moveNotConfirmed` is neither failure nor loss: `Dê uma olhada em`.
+- The label's `windows` branch is `Indexação de unidades`, quoted byte for byte by the Windows pointers; the plain
+  onboarding title keeps `disco` (allowlisted in `i18n-term-consistency`).
 
 ## Server pane, sign in, and forget (`servers.*`, `fileExplorer.navigation.connection*`, `fileExplorer.network.*`)
 
@@ -274,3 +276,4 @@ The non-obvious why behind `terms.json` rulings. Voice: `style.md`; open questio
 
 - `Fale sobre isto` (`Fale-me` is stiff, `Me fale` proclisis); card → `ficha`. Headlines dodge `{what}`'s gender with
   nouns (`cópia feita`).
+- AI take → `comentário da IA` over `opinião` (the AI holds no view). Library → `Biblioteca` (Finder).
