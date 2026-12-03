@@ -282,8 +282,8 @@ The full top-level inventory is here:
   (`apps/desktop/src-tauri/src/operations_host/DETAILS.md` § "Backend suites"). `testing/bench.rs` is the Criterion
   bench's door in: thin wrappers over six entry points, each with a no-op sink and an unregistered state on an engine
   the bench owns (`crates/cmdr-operations/benches/transfer_benchmarks.rs`; `docs/tooling/testing.md` § `criterion`). The
-  same door serves `examples/smb_vs_macos_bench.rs`, Cmdr's SMB path against the macOS mount on a live share, whose
-  numbers back every public SMB speed claim (`docs/notes/smb-vs-macos-bench-2026-12-03.md`).
+  same door serves `examples/smb_vs_macos_bench/bench.rs`, Cmdr's SMB path against the macOS mount on a live share,
+  whose numbers back every public SMB speed claim (`docs/notes/smb-vs-macos-bench-2026-12-03.md`).
 
 What the mechanisms DO is in the sections below: the registry, lanes, and `run_instant` in § "Operation manager"; the
 zip-edit driver in § "Archive edits"; cancellation, pause, Stop-mode conflicts, safe overwrite, scan-preview caching,

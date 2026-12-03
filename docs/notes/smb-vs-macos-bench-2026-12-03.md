@@ -25,7 +25,8 @@ measurement behind them; the 2026-08-01 smb2-only numbers (`~/projects-git/vdavi
 
 ## Method
 
-- **Harness**: `crates/cmdr-operations/examples/smb_vs_macos_bench.rs`. Its module docs carry the reproduce commands.
+- **Harness**: `crates/cmdr-operations/examples/smb_vs_macos_bench/bench.rs`. Its module docs carry the reproduce
+  commands.
 - **Cmdr's side is the app's real path**: a `connect_smb_volume` volume (smb2 0.43.3, what the app builds when it talks
   to a share itself) with the app's default SMB concurrency (10), driven through the engine's own drivers:
   `copy_volumes_with_progress` (every cross-volume copy, including the server-side one within a share) and the volume

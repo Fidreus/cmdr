@@ -509,7 +509,7 @@ fn stats(mut runs: Vec<Duration>) -> (Duration, Duration, Duration) {
     (runs[runs.len() / 2], runs[0], runs[runs.len() - 1])
 }
 
-fn main() {
+pub(crate) fn main() {
     let target = Target::from_env();
     let reps: usize = env("CMDR_BENCH_REPS").map(|r| r.parse().expect("a count")).unwrap_or(5);
     let wanted: Vec<String> = env("CMDR_BENCH_SCENARIOS")
