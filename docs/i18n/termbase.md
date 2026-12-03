@@ -306,7 +306,14 @@ about 2 s when most of the batch is stale (measured on sv, 2026-09-25).
 
 ### `pnpm i18n:apply` (`apps/desktop/scripts/i18n-apply.ts`, logic in `i18n-apply-lib.ts`)
 
-The translator's one write path into a catalog. `--lang <tag> --values <file.json>`, one locale per call.
+The translator's one write path into a catalog. `--lang <tag> --values <file.json>`.
+
+- `--lang` takes one tag, a comma list (`de,fr`), or `all`: every full translation, plus each overlay whose newest run
+  directory holds a `values.json`. Without `--values`, each locale reads its own newest run directory's `values.json`
+  (and its `keys.txt`); a named locale or a full translation without one is a usage error. With several locales,
+  `--values` takes one file shaped `{ "<tag>": { key: value } }` (under `all`, the locales it names; under a list,
+  exactly those). Every locale is planned first, and one refusal anywhere writes nothing in any locale: a re-run after
+  the fix is cheap (an applied value reports as already current), a half-applied 13-locale batch isn't.
 
 - `"key": { "keep": true }` stamps the translation already there against the new source, unchanged: the explicit,
   per-key "still fits" (refused while a branch is still English, or for a key an overlay doesn't fork).

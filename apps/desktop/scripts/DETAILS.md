@@ -181,12 +181,12 @@ runner's `desktop-i18n-catalogs` check over a single `withCatalogCache` pass acr
 modules). Flags and output: `docs/i18n/termbase.md` § Tooling; the translator-facing rules:
 `docs/i18n/translator-instructions.md`.
 
-- **`i18n-apply.ts`** (+ `-lib.ts`, `pnpm i18n:apply`): writes a values file into one locale's catalogs and stamps each
-  key from its source's current English. It plans the whole batch first and writes nothing when one value fails, judging
-  each with the ERROR-class checks' own pure functions (`parityDetail`, `icuError`, `platformSelectIssues`,
-  `platformPluralDetail`), so it can't disagree with `i18n:check-locale`. Files are written in the shape
-  `sync-locale-keys.ts` writes (`JSON.stringify`, two spaces), through a temp file and a rename. `{ "keep": true }`
-  restamps an unchanged translation without a retype.
+- **`i18n-apply.ts`** (+ `-lib.ts`, `pnpm i18n:apply`): writes a values file into one or more locales' catalogs and
+  stamps each key from its source's current English. It plans the whole batch first and writes nothing when one value
+  fails, judging each with the ERROR-class checks' own pure functions (`parityDetail`, `icuError`,
+  `platformSelectIssues`, `platformPluralDetail`), so it can't disagree with `i18n:check-locale`. Files are written in
+  the shape `sync-locale-keys.ts` writes (`JSON.stringify`, two spaces), through a temp file and a rename.
+  `{ "keep": true }` restamps an unchanged translation without a retype.
 - **`i18n-apply-terms.ts`** (+ `-lib.ts`, `pnpm i18n:apply-terms`): patches `terms.json`, `concepts.json`, or a
   `concepts-proposed.json` and validates the result with `i18n-check-termbase.ts`'s own validators, refusing only the
   problems the patch adds. Writes through `JSON.stringify` then oxfmt, which reproduces an oxfmt-formatted termbase byte
@@ -214,10 +214,12 @@ modules). Flags and output: `docs/i18n/termbase.md` § Tooling; the translator-f
   newest), each tag's pile folders (`pt` → `pt-BR`), `--changed-since`'s merge-base English, and one-key-per-line list
   files. Every i18n CLI goes through it.
 
-Decision: one locale per `i18n:apply` call. **Why:** a fan-out runs one translator per language at once, and a call that
-can only touch its own `messages/<tag>/` can't race another. Decision: a per-OS entry may omit branches, which keep what
-that OS reads now. **Why:** the `macos` branch stays as it is unless it's wrong (`docs/i18n/translator-instructions.md`,
-Per-OS values), and the homemade scripts each retyped it, or rebuilt it from helpers, to change the other two.
+Decision: `i18n:apply` takes several locales (`--lang a,b` / `all`) but writes all or none. **Why:** one translator
+working a 13-locale batch needed 13 calls (the worktree guard refuses a shell loop), while a fan-out's parallel
+translators still each pass only their own tag, so they can't race; all-or-none keeps a multi-locale run from landing
+half. Decision: a per-OS entry may omit branches, which keep what that OS reads now. **Why:** the `macos` branch stays
+as it is unless it's wrong (`docs/i18n/translator-instructions.md`, Per-OS values), and the homemade scripts each
+retyped it, or rebuilt it from helpers, to change the other two.
 
 Two i18n checks read a reasoned allowlist JSON beside them: `i18n-term-consistency-allowlist.json` (accepted splits) and
 `i18n-quoted-labels-allowlist.json` (a quote naming another app's control on one OS branch,

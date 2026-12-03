@@ -30,8 +30,10 @@ style guide disagree, the style guide's general rule wins unless the ruling says
   English can't be kept). A deliberate identical value takes `"@<key>": { "sameAsSourceJustification": "…" }` in the
   same file. Invisible characters print as JSON escapes in the brief and the tools' output (`\u00a0` a no-break space,
   `\u202f` a narrow one); write them the same way in `values.json`, which keeps the exact character. `--dry-run` checks
-  without writing, and it lists the batch keys your file missed. A key the catalog doesn't have yet is refused with the
-  `sync-locale-keys.ts` call that adds it.
+  without writing, and it lists the batch keys your file missed. Working several languages in one run?
+  `--lang <tag>,<tag>` (or `all`) applies each language's newest `values.json` in one call, and a refusal in any of them
+  writes nothing anywhere. A key the catalog doesn't have yet is refused with the `sync-locale-keys.ts` call that adds
+  it.
 - **Tools, not scripts**: the tools below cover writing and looking up. ❌ Never write your own script that writes a
   catalog or a termbase file, and never hand-edit one: the tools validate and keep the formatting, and a homemade writer
   does neither. When a tool can't do what you need, do the smallest manual step and say so under Process feedback
