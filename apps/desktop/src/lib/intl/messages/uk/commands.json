@@ -876,7 +876,7 @@
   "@commands.fileGetInfo.label": {
     "sourceHash": "da65a65"
   },
-  "commands.fileTellMeAbout.label": "Розкажи про це",
+  "commands.fileTellMeAbout.label": "Розкажіть про це",
   "@commands.fileTellMeAbout.label": {
     "sourceHash": "0d5deaf"
   },

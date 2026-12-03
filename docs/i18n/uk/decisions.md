@@ -187,7 +187,7 @@ writes «1 січня».
 
 «Відпустіть» over «Перетягніть»: the hint shows mid-drag.
 
-### "Tell me about this" (`commands.fileTellMeAbout.label`, `menu.file.tellMeAbout`, `aboutThis.verdict.*`)
+### "Tell me about this" (`commands.fileTellMeAbout.label`, `aboutThis.continueInAskCmdr.draft`, `menu.file.tellMeAbout`, `aboutThis.verdict.*`)
 
-«Розкажи про це» (ти, a request to an assistant) over a ви imperative or an infinitive; the AI take is «коментар ШІ».
+«Розкажіть про це» (ви: words to Cmdr take Cmdr's register) over ти or an infinitive; the AI take is «коментар ШІ».
 Standard folders quote Finder's names («папка «Бібліотека»»).
