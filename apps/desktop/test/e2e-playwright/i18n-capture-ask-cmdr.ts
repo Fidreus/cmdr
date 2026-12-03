@@ -126,7 +126,7 @@ export async function sendToRail(main: TauriPage, text: string): Promise<void> {
     ta.dispatchEvent(new Event('input', { bubbles: true }));
   })()`)
   await main.evaluate(
-    `document.querySelector('${RAIL} textarea').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))`,
+    `document.querySelector('${RAIL} textarea').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))`,
   )
 }
 

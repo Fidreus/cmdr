@@ -83,7 +83,9 @@ function wrapBadgeVisible(viewer: TauriPage): Promise<boolean> {
 /** Dispatches an unmodified `w` keydown on the viewer window (the production
  *  word-wrap toggle binding, handled by the `<svelte:window>` listener). */
 async function pressWrapToggle(viewer: TauriPage): Promise<void> {
-  await viewer.evaluate(`window.dispatchEvent(new KeyboardEvent('keydown', { key: 'w', bubbles: true }))`)
+  await viewer.evaluate(
+    `window.dispatchEvent(new KeyboardEvent('keydown', { key: 'w', bubbles: true, cancelable: true }))`,
+  )
 }
 
 /** Removes `viewer.wordWrap` from the instance's settings.json so the spec's

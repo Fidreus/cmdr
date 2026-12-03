@@ -91,6 +91,9 @@ jobs:
       - name: Check bare polls
         run: ./scripts/check/check --check desktop-svelte-bare-poll --ci
 
+      - name: Check E2E synthetic keys are cancelable
+        run: ./scripts/check/check --check desktop-svelte-e2e-key-cancelable --ci
+
       - name: Check IPC wrappers and commands have callers
         run: ./scripts/check/check --check desktop-ipc-unused --ci
 

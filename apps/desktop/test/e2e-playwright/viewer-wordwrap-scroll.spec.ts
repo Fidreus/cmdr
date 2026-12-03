@@ -192,7 +192,9 @@ function scrollToFractionAndCheckFilled(viewer: TauriPage, fraction: number): Pr
 /** Dispatches an unmodified `w` keydown on the viewer window (the production
  *  word-wrap toggle binding, handled by the `<svelte:window>` listener). */
 async function pressWrapToggle(viewer: TauriPage): Promise<void> {
-  await viewer.evaluate(`window.dispatchEvent(new KeyboardEvent('keydown', { key: 'w', bubbles: true }))`)
+  await viewer.evaluate(
+    `window.dispatchEvent(new KeyboardEvent('keydown', { key: 'w', bubbles: true, cancelable: true }))`,
+  )
 }
 
 /** True when the status bar shows the "wrap" badge (the word-wrap indicator). */
@@ -347,7 +349,7 @@ test.describe('Viewer word-wrap scrolling', () => {
         expect(expected.length, `${mode}: the drag spans characters`).toBeGreaterThan(0)
 
         await viewer.evaluate(
-          `window.dispatchEvent(new KeyboardEvent('keydown', { key: 'c', ${PRIMARY_KEY_FLAG}: true }))`,
+          `window.dispatchEvent(new KeyboardEvent('keydown', { key: 'c', ${PRIMARY_KEY_FLAG}: true, cancelable: true }))`,
         )
         // Poll the clipboard itself: the first copy's toast may still be up for the second.
         await expect

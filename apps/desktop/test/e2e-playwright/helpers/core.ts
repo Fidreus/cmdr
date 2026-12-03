@@ -191,6 +191,17 @@ export async function triggerSelfFileDrop(
 }
 
 /**
+ * A synthetic `KeyboardEvent`'s init as JS source for an `evaluate` string, bubbling and
+ * `cancelable` as a real key is (`pressKey` says why), with `fields` on top:
+ * `` `el.dispatchEvent(new KeyboardEvent('keydown', ${keyEventInit({ key: 'Escape' })}))` ``.
+ * The `key-cancelable` check fails any E2E `KeyboardEvent` whose init is neither this nor carries
+ * `cancelable` itself.
+ */
+export function keyEventInit(fields: Readonly<KeyboardEventInit>): string {
+  return JSON.stringify({ bubbles: true, cancelable: true, ...fields })
+}
+
+/**
  * Dispatches a keyboard event with the correct DOM key value.
  * Use this instead of tauriPage.keyboard.press() for keys that need mapping.
  *

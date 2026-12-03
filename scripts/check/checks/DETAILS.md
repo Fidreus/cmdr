@@ -2622,7 +2622,8 @@ doubles as production code.
   dialogs gallery, and every row names a registered id), btn-restyle, typography (hand-rolled `font-size` /
   `font-weight` / `--color-text-*` in a component, which takes a `.type-*` class instead; opt-out
   `/* allowed-typography: <reason> */`), focus-ring (a component's own `outline` ring, or `outline: none` with no
-  replacement indicator; opt-out `/* allowed-focus-ring: <reason> */`), bare-poll, ipc-unused (every `tauri-commands`
+  replacement indicator; opt-out `/* allowed-focus-ring: <reason> */`), bare-poll, key-cancelable (every E2E
+  `KeyboardEvent` init is `cancelable`, itself or through `keyEventInit`; #1426), ipc-unused (every `tauri-commands`
   wrapper and `commands.*` binding has a caller; § "IPC dead code"), e2e-stale-selector (ERROR; a Playwright selector
   naming a class or `data-*` attribute that appears nowhere in `apps/desktop/src`, see § "E2E stale selectors"),
   svelte-check (TypeScript 7 via `--tsgo`; § "svelte-check runs on TS 7 with a TS 6 backstop"), svelte-check-ts6

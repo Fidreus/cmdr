@@ -58,7 +58,9 @@ function wrapBadgeVisible(viewer: TauriPage): Promise<boolean> {
  *  `w` key toggles it; a previous run can leave it either way). */
 async function ensureWrap(viewer: TauriPage, on: boolean): Promise<void> {
   if ((await wrapBadgeVisible(viewer)) === on) return
-  await viewer.evaluate(`window.dispatchEvent(new KeyboardEvent('keydown', { key: 'w', bubbles: true }))`)
+  await viewer.evaluate(
+    `window.dispatchEvent(new KeyboardEvent('keydown', { key: 'w', bubbles: true, cancelable: true }))`,
+  )
   await expect.poll(() => wrapBadgeVisible(viewer), { timeout: waitBudget(3000) }).toBe(on)
 }
 

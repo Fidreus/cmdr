@@ -135,7 +135,7 @@ export async function captureFileOperationDialogs(
     })()`)
     await main.evaluate(`(function(){
       var el = document.querySelector('.rename-input');
-      if (el) el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+      if (el) el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
     })()`)
     return '[data-dialog-id="extension-change"]'
   })
@@ -257,7 +257,7 @@ export async function captureQueryOverlays(
     // its English `aria-label="Size"`: the overflow pass pseudolocalizes that
     // label, so the text selector never matches under en-XA.
     await main.evaluate(
-      `document.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyS', key: 's', altKey: true, bubbles: true }))`,
+      `document.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyS', key: 's', altKey: true, bubbles: true, cancelable: true }))`,
     )
     return '.search-overlay .ui-popover'
   })

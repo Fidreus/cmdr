@@ -733,11 +733,13 @@ verified on 0.4.1). Two consequences, and both have burned a test into looking r
 - **No press triggers a browser default.** Native tabbing never happens, so "Tab moved focus to the next control" is not
   assertable here. `focus-trap.spec.ts` says the same in its header and asserts only what the trap moves ITSELF.
 - **The event isn't `cancelable`**, so `preventDefault()` on it is a no-op and `defaultPrevented` stays `false`
-  regardless. A spec that needs that signal has to build and dispatch its own event with `cancelable: true`. Our own
-  `pressKey` (`helpers/core.ts`) does: the app's layered key handling relies on it, a dialog's access keys standing off
-  a key the dialog claimed. Non-cancelable, the search dialog's `Alt+R` switched to Regex and then pressed the empty
-  state's example chip that held the letter R, which put the mode back (#1426, the Linux lane's Alt+F spec failing its
-  first try in every full local run; verified by a `preventDefault`/`focusout` stack trace, 2026-12-03).
+  regardless. A spec that needs that signal has to build and dispatch its own event with `cancelable: true`, and every
+  hand-built one is: the `key-cancelable` check fails an E2E `KeyboardEvent` whose init lacks it (build one with
+  `keyEventInit({...})` from `helpers/core.ts`). Our own `pressKey` is too: the app's layered key handling relies on it,
+  a dialog's access keys standing off a key the dialog claimed. Non-cancelable, the search dialog's `Alt+R` switched to
+  Regex and then pressed the empty state's example chip that held the letter R, which put the mode back (#1426, the
+  Linux lane's Alt+F spec failing its first try in every full local run; verified by a `preventDefault`/`focusout` stack
+  trace, 2026-12-03).
 
 **And `defaultPrevented` on a Tab you dispatched yourself says almost nothing**, because `focus-trap.ts` registers a
 CAPTURE-phase `keydown` listener on `document` for as long as any trap is up. An event dispatched ON `document` has

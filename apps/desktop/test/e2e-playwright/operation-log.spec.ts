@@ -13,7 +13,7 @@
 
 import { waitBudget } from './wait-budget.js'
 import { test, expect } from './fixtures.js'
-import { dispatchMenuCommand, dismissOverlay, ensureAppReady } from './helpers.js'
+import { dispatchMenuCommand, dismissOverlay, ensureAppReady, keyEventInit } from './helpers.js'
 import { defaultKeyInit } from './helpers/registry-keys.js'
 import type { TauriPage } from '@srsholmes/tauri-playwright'
 
@@ -31,8 +31,9 @@ function betaBadgeShown(page: TauriPage): Promise<boolean> {
 
 /** Dispatches the operation log's default key on this OS (⌘⌥L on macOS, Ctrl+Shift+L elsewhere). */
 function pressOperationLogShortcut(page: TauriPage): Promise<void> {
-  const init = JSON.stringify({ ...defaultKeyInit('log.operationLog'), bubbles: true })
-  return page.evaluate(`document.dispatchEvent(new KeyboardEvent('keydown', ${init}))`)
+  return page.evaluate(
+    `document.dispatchEvent(new KeyboardEvent('keydown', ${keyEventInit(defaultKeyInit('log.operationLog'))}))`,
+  )
 }
 
 test.describe('Operation log dialog', () => {

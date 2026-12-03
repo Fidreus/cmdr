@@ -426,7 +426,7 @@ export async function captureViewerSubsurfaces(
     await v.evaluate(`(function(){
       var el = document.querySelector('.file-content') || document.body;
       el.dispatchEvent(new KeyboardEvent('keydown', {
-        key: 'f', ctrlKey: ${String(CTRL_OR_META === 'Control')}, metaKey: ${String(CTRL_OR_META === 'Meta')}, bubbles: true
+        key: 'f', ctrlKey: ${String(CTRL_OR_META === 'Control')}, metaKey: ${String(CTRL_OR_META === 'Meta')}, bubbles: true, cancelable: true
       }));
     })()`)
   })

@@ -246,7 +246,7 @@ export async function captureGetInfoToasts(main: TauriPage, report: Report, fail
 async function typeInPane(main: TauriPage, key: string): Promise<void> {
   await main.evaluate(`(function(){
     var target = document.querySelector('.dual-pane-explorer') || document.body;
-    target.dispatchEvent(new KeyboardEvent('keydown', { key: ${JSON.stringify(key)}, code: 'Key' + ${JSON.stringify(key)}.toUpperCase(), bubbles: true }));
+    target.dispatchEvent(new KeyboardEvent('keydown', { key: ${JSON.stringify(key)}, code: 'Key' + ${JSON.stringify(key)}.toUpperCase(), bubbles: true, cancelable: true }));
   })()`)
 }
 
@@ -348,7 +348,9 @@ export async function captureFavoriteUnreachable(main: TauriPage, report: Report
     })
   } finally {
     await main
-      .evaluate(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))`)
+      .evaluate(
+        `document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))`,
+      )
       .catch(() => {})
     await main
       .evaluate(`(async function(){
@@ -426,7 +428,7 @@ export async function captureMultiRenameSurfaces(main: TauriPage, report: Report
       var field = document.querySelector('.name-form input');
       field.value = ${JSON.stringify(PRESET_NAME)};
       field.dispatchEvent(new Event('input', { bubbles: true }));
-      field.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+      field.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
     })()`)
     await expect
       .poll(() => main.evaluate<boolean>(`document.querySelector('${SHEET} .loaded-name') !== null`), {
@@ -456,7 +458,7 @@ export async function captureMultiRenameSurfaces(main: TauriPage, report: Report
               [4, 8].forEach(function(nudge){
                 row.dispatchEvent(new MouseEvent('mousemove', { bubbles: true, clientX: box.left + nudge, clientY: box.top + nudge }));
               });
-              document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', code: 'ArrowRight', bubbles: true }));
+              document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', code: 'ArrowRight', bubbles: true, cancelable: true }));
             })()`)
             return main.evaluate<boolean>(`document.querySelector('${PRESET_DELETE}') !== null`)
           },

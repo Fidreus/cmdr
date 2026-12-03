@@ -275,7 +275,7 @@ export async function selectItemsByName(tauriPage: PageLike, names: string[]): P
 export async function selectAll(tauriPage: PageLike): Promise<void> {
   await tauriPage.evaluate(`(function(){
     var el=document.activeElement||document.body;
-    el.dispatchEvent(new KeyboardEvent('keydown',{key:'a',bubbles:true,metaKey:${String(process.platform === 'darwin')},ctrlKey:${String(process.platform !== 'darwin')}}));
+    el.dispatchEvent(new KeyboardEvent('keydown',{key:'a',bubbles:true,cancelable:true,metaKey:${String(process.platform === 'darwin')},ctrlKey:${String(process.platform !== 'darwin')}}));
   })()`)
   // Wait for the selection to actually register rather than a fixed settle:
   // selected rows carry `.is-selected`, so polling for one is the real signal.

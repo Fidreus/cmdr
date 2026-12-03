@@ -95,7 +95,7 @@ test.describe('Onboarding wizard re-entry', () => {
     // The first match should be our command. Press Enter to execute.
     await tauriPage.evaluate(`(function() {
       var input = document.querySelector('${PALETTE_OVERLAY} input');
-      if (input) input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+      if (input) input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
     })()`)
     // The palette closes itself on execute; the wizard mounts.
     await tauriPage.waitForSelector(WIZARD_SELECTOR, 3000)
@@ -151,7 +151,7 @@ test.describe('Onboarding wizard re-entry', () => {
     for (let i = 0; i < 3; i++) {
       await tauriPage.evaluate(`(function() {
         var panel = document.querySelector('${WIZARD_SELECTOR}');
-        if (panel) panel.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+        if (panel) panel.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
       })()`)
     }
     // The wizard MUST still be open after Escape. expect.poll waits up to 1s for

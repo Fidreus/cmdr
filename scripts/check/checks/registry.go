@@ -1170,6 +1170,16 @@ var AllChecks = []CheckDefinition{
 		Run:         RunBarePoll,
 	},
 	{
+		ID:          "desktop-svelte-e2e-key-cancelable",
+		Nickname:    "key-cancelable",
+		DisplayName: "E2E synthetic keys are cancelable",
+		App:         AppDesktop,
+		Tech:        "🎨 Svelte",
+		IsFast:      true,
+		Inputs:      svelteInputs,
+		Run:         RunKeyCancelable,
+	},
+	{
 		ID:          "desktop-ipc-unused",
 		Nickname:    "ipc-unused",
 		DisplayName: "IPC wrappers and commands have callers",

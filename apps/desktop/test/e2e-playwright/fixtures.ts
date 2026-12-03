@@ -311,7 +311,7 @@ async function reportAndCleanOverlayLeak(
             var overlays = ['.ui-popover', '.palette-overlay', '.search-overlay', '.modal-overlay', '[data-menu]'];
             overlays.forEach(function(s){
                 var el = document.querySelector(s);
-                if (el) el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+                if (el) el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
             });
             var btns = document.querySelectorAll('.toast .toast-close');
             for (var i = 0; i < btns.length; i++) btns[i].click();
@@ -416,7 +416,7 @@ async function breakTheCascade(tauriPage: EvaluatablePage): Promise<string | nul
                 ['.ui-popover', '.palette-overlay', '.search-overlay', '.modal-overlay', '[data-menu]']
                     .forEach(function(s){
                         var el = document.querySelector(s);
-                        if (el) el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+                        if (el) el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
                     });
                 await new Promise(function(r) { setTimeout(r, 100); });
             }
