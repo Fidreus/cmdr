@@ -1399,7 +1399,7 @@
   },
   "errors.write.deviceDisconnected.sided.destination.copy": "Disk {volumeName} se odpojil, když na něj Cmdr kopíroval soubory. Zkopírováno souborů: {done} z {total}. Vaše původní soubory zůstaly beze změny tam, kde byly, takže se nic neztratilo.",
   "@errors.write.deviceDisconnected.sided.destination.copy": {
-    "sourceHash": "37342c4"
+    "sourceHash": "51b4d99"
   },
   "errors.write.deviceDisconnected.sided.destination.move": "Disk {volumeName} se odpojil dřív, než Cmdr stihl přesun dokončit, takže všechny vaše soubory jsou pořád na disku {counterpart}.",
   "@errors.write.deviceDisconnected.sided.destination.move": {
@@ -1407,11 +1407,11 @@
   },
   "errors.write.deviceDisconnected.sided.source.copy": "Disk {volumeName} se odpojil, když z něj Cmdr kopíroval soubory na disk {counterpart}. Zkopírováno souborů: {done} z {total}. Zbývající soubory jsou pořád na disku {volumeName}.",
   "@errors.write.deviceDisconnected.sided.source.copy": {
-    "sourceHash": "70d4976"
+    "sourceHash": "c705637"
   },
   "errors.write.deviceDisconnected.sided.source.move": "Disk {volumeName} se odpojil, když z něj Cmdr přesouval soubory na disk {counterpart}. Přesunuto souborů: {done} z {total}. Zbývající soubory jsou pořád na disku {volumeName}.",
   "@errors.write.deviceDisconnected.sided.source.move": {
-    "sourceHash": "bf2d6e7"
+    "sourceHash": "0913ccc"
   },
   "errors.write.moveNotConfirmed.title": "Přesun se nepodařilo potvrdit",
   "@errors.write.moveNotConfirmed.title": {
@@ -1707,35 +1707,35 @@
   },
   "errors.write.trashRefused.message.notPermitted": "{platform, select, macos {Vybrané položky, na které macOS Cmdru nedovolil sáhnout: {count}.} windows {Vybrané položky, na které systém Windows Cmdru nedovolil sáhnout: {count}.} other {Vybrané položky, na které Cmdr neměl povoleno sáhnout: {count}.}}",
   "@errors.write.trashRefused.message.notPermitted": {
-    "sourceHash": "6ea1348"
+    "sourceHash": "ecd0c36"
   },
-  "errors.write.trashRefused.message.locked": "macOS nepřesouvá zamčené položky, a proto zůstalo na místě {count} z vybraných položek.",
+  "errors.write.trashRefused.message.locked": "macOS nepřesouvá zamčené položky, a proto vybrané položky zůstaly na místě (počet: {count}).",
   "@errors.write.trashRefused.message.locked": {
-    "sourceHash": "5733f47"
+    "sourceHash": "93335fe"
   },
-  "errors.write.trashRefused.message.folderNotWritable": "Cmdr nemá povoleno měnit složku, ve které je {count} z vybraných položek, takže zůstaly na místě.",
+  "errors.write.trashRefused.message.folderNotWritable": "Cmdr nemá povoleno měnit složku, ve které jsou vybrané položky, a proto zůstaly na místě (počet: {count}).",
   "@errors.write.trashRefused.message.folderNotWritable": {
-    "sourceHash": "d2f7954"
+    "sourceHash": "bd2301b"
   },
-  "errors.write.trashRefused.message.ownedByAnotherUser": "{platform, select, macos {Jiný účet na tomto Macu vlastní {count} z vybraných položek a jejich složka dovoluje přesunout položku jen jejímu vlastníkovi.} windows {Jiný účet na tomto počítači vlastní {count} z vybraných položek a jejich složka dovoluje přesunout položku jen jejímu vlastníkovi.} other {Jiný účet na tomto počítači vlastní {count} z vybraných položek a jejich složka dovoluje přesunout položku jen jejímu vlastníkovi.}}",
+  "errors.write.trashRefused.message.ownedByAnotherUser": "{platform, select, macos {Jiný účet na tomto Macu vlastní vybrané položky (počet: {count}) a složka, ve které jsou, dovoluje přesunout položku jen jejímu vlastníkovi.} windows {Jiný účet na tomto počítači vlastní vybrané položky (počet: {count}) a složka, ve které jsou, dovoluje přesunout položku jen jejímu vlastníkovi.} other {Jiný účet na tomto počítači vlastní vybrané položky (počet: {count}) a složka, ve které jsou, dovoluje přesunout položku jen jejímu vlastníkovi.}}",
   "@errors.write.trashRefused.message.ownedByAnotherUser": {
-    "sourceHash": "b65d875"
+    "sourceHash": "7d90591"
   },
-  "errors.write.trashRefused.message.trashNotWritable": "{platform, select, windows {Do koše na této jednotce nemůže Cmdr nic vložit, a proto zůstalo na místě {count} z vybraných položek.} other {Do koše na tomto disku nemůže Cmdr nic vložit, a proto zůstalo na místě {count} z vybraných položek.}}",
+  "errors.write.trashRefused.message.trashNotWritable": "{platform, select, windows {Do koše na této jednotce nemůže Cmdr nic vložit, a proto vybrané položky zůstaly na místě (počet: {count}).} other {Do koše na tomto disku nemůže Cmdr nic vložit, a proto vybrané položky zůstaly na místě (počet: {count}).}}",
   "@errors.write.trashRefused.message.trashNotWritable": {
-    "sourceHash": "c3d5e1e"
+    "sourceHash": "be3caf8"
   },
   "errors.write.trashRefused.message.noTrashForVolume": "{platform, select, macos {Vybrané položky, pro které macOS nenašel koš: {count}.} windows {Vybrané položky, pro které systém Windows nenašel koš: {count}.} other {Vybrané položky, pro které Cmdr nenašel koš: {count}.}}",
   "@errors.write.trashRefused.message.noTrashForVolume": {
-    "sourceHash": "07e7834"
+    "sourceHash": "759201f"
   },
-  "errors.write.trashRefused.message.inUse": "Jiná aplikace má otevřeno {count} z vybraných položek, takže zůstaly na místě.",
+  "errors.write.trashRefused.message.inUse": "Jiná aplikace má otevřené vybrané položky (počet: {count}), takže zůstaly na místě.",
   "@errors.write.trashRefused.message.inUse": {
-    "sourceHash": "133593e"
+    "sourceHash": "7913092"
   },
   "errors.write.trashRefused.message.other": "{platform, select, macos {Vybrané položky, které macOS odmítl přesunout do koše: {count}.} windows {Vybrané položky, které systém Windows odmítl přesunout do koše: {count}.} other {Vybrané položky, které Cmdr nedokázal přesunout do koše: {count}.}}",
   "@errors.write.trashRefused.message.other": {
-    "sourceHash": "cdd735e"
+    "sourceHash": "ba94a15"
   },
   "errors.write.trashRefused.suggestion.notPermitted": "{platform, select, macos {Položky můžou být na místě, které si macOS hlídá jen pro sebe. Finder je někdy přesto dokáže přesunout, protože vás může požádat o heslo.} windows {Položky můžou být na místě, které si systém Windows hlídá jen pro sebe. Průzkumník souborů je někdy přesto dokáže přesunout, protože vás může požádat o oprávnění správce.} other {Položky můžou být na místě, které může měnit jen správce. Zkontrolujte oprávnění složky, nebo se obraťte na toho, kdo tento počítač spravuje.}}",
   "@errors.write.trashRefused.suggestion.notPermitted": {
@@ -1835,7 +1835,7 @@
   },
   "errors.write.permissionDenied.deletedSoFar": "Smazáno souborů, než se Cmdr zastavil: {done} z {total}.",
   "@errors.write.permissionDenied.deletedSoFar": {
-    "sourceHash": "4bee284"
+    "sourceHash": "a98fff0"
   },
   "errors.write.permissionDenied.message.trash": "{platform, select, windows {Nemáte oprávnění tady přesouvat soubory do koše.} other {Nemáte oprávnění tady přesouvat soubory do koše.}}",
   "@errors.write.permissionDenied.message.trash": {
@@ -1921,9 +1921,9 @@
   "@errors.write.filesTooLargeForFilesystem.message.one": {
     "sourceHash": "f5c262a"
   },
-  "errors.write.filesTooLargeForFilesystem.message.many": "Soubory, které jsou pro tento disk příliš velké: {count}. Disk je naformátovaný jako FAT32, který neumí uložit soubory větší než {maxSize}.",
+  "errors.write.filesTooLargeForFilesystem.message.many": "Soubory v tomto přenosu, které jsou pro tento disk příliš velké: {count}. Disk je naformátovaný jako FAT32, který neumí uložit soubory větší než {maxSize}.",
   "@errors.write.filesTooLargeForFilesystem.message.many": {
-    "sourceHash": "9720069"
+    "sourceHash": "a527e91"
   },
   "errors.write.filesTooLargeForFilesystem.suggestion": "Pokud chcete ukládat takto velké soubory, použijte disk naformátovaný jako exFAT, který takový limit nemá.",
   "@errors.write.filesTooLargeForFilesystem.suggestion": {
@@ -2215,7 +2215,7 @@
   },
   "errors.write.originalsKeptAside.message.many": "Složky převzaly názvy některých vašich souborů (počet: {count}), takže tyto soubory mají teď nové názvy. Nic se nezahodilo a seznam všech souborů najdete v technických podrobnostech níže.",
   "@errors.write.originalsKeptAside.message.many": {
-    "sourceHash": "9430f63"
+    "sourceHash": "4e91ea1"
   },
   "errors.write.originalsKeptAside.suggestion.one": "Otevřete soubor {keptAt} a zkontrolujte ho. Až složku přesunete jinam, můžete svůj soubor přejmenovat zpátky.",
   "@errors.write.originalsKeptAside.suggestion.one": {
@@ -2243,7 +2243,7 @@
   },
   "errors.write.newFilesKept.landing.many": "V umístění {volumeName} čekají pod dočasnými názvy úplné soubory (počet: {count}). Každý dostane vlastní název, až se Cmdr k umístění {volumeName} příště připojí.",
   "@errors.write.newFilesKept.landing.many": {
-    "sourceHash": "51da3d5"
+    "sourceHash": "a98aa34"
   },
   "errors.write.newFilesKept.rescued.one": "Cmdr uložil v umístění {volumeName} úplný nový soubor jako {name}, protože nemohl dostat vlastní název. Zkontrolujte ho a pak mu dejte název, jaký chcete.",
   "@errors.write.newFilesKept.rescued.one": {
@@ -2251,7 +2251,7 @@
   },
   "errors.write.newFilesKept.rescued.many": "Cmdr uložil v umístění {volumeName} úplné nové soubory (počet: {count}) pod názvy s „(recovered)“, protože nemohly dostat vlastní názvy. Zkontrolujte je a pak jim dejte názvy, jaké chcete.",
   "@errors.write.newFilesKept.rescued.many": {
-    "sourceHash": "37f1a4b"
+    "sourceHash": "f120c19"
   },
   "errors.write.fallback.title.copy": "Kopírování se nepodařilo",
   "@errors.write.fallback.title.copy": {
@@ -2553,9 +2553,9 @@
   "@errors.eject.unmountRefusedByProcess": {
     "sourceHash": "a1a2c6d"
   },
-  "errors.eject.unmountRefusedByProcesses": "Na disku pořád něco používají tyto procesy ({countText}): {processes}. (Cmdr nezná názvy aplikací, jen názvy procesů.)",
+  "errors.eject.unmountRefusedByProcesses": "Procesy s názvy {processes} tam pořád něco používají. Počet procesů: {countText}. (Cmdr nezná názvy aplikací, jen názvy procesů.)",
   "@errors.eject.unmountRefusedByProcesses": {
-    "sourceHash": "a40d1c0"
+    "sourceHash": "dfee5ce"
   },
   "errors.eject.otherProcesses": "další",
   "@errors.eject.otherProcesses": {
