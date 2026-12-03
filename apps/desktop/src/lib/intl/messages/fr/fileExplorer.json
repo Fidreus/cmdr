@@ -229,6 +229,10 @@
   "@fileExplorer.errorPane.tryAgain": {
     "sourceHash": "d8b8392"
   },
+  "fileExplorer.errorPane.connectThroughServers": "Se connecter depuis Serveurs",
+  "@fileExplorer.errorPane.connectThroughServers": {
+    "sourceHash": "8e96dfa"
+  },
   "fileExplorer.errorPane.openSmbEncryptionSetting": "Ouvrir les réglages SMB",
   "@fileExplorer.errorPane.openSmbEncryptionSetting": {
     "sourceHash": "f428144"
@@ -1932,9 +1936,9 @@
   "@fileExplorer.navigation.showShareParentRowTooltip": {
     "sourceHash": "2282b68"
   },
-  "fileExplorer.shareParentRow.hint": "« .. » a ouvert la liste des partages du serveur {server}. Si vous préférez que le dossier racine du partage se comporte comme un dossier racine, désactivez « .. » ici. Vous pouvez changer ce choix à tout moment dans le menu du partage, dans le sélecteur de volume.",
+  "fileExplorer.shareParentRow.hint": "« .. » a ouvert la liste des partages du serveur {server}. Vous ne voulez pas de « .. » ici ? Désactivez-le ci-dessous, ou à tout moment dans le menu du partage, dans le sélecteur de volume.",
   "@fileExplorer.shareParentRow.hint": {
-    "sourceHash": "bdafe17"
+    "sourceHash": "9a36c30"
   },
   "fileExplorer.shareParentRow.turnOffForShare": "Désactiver pour ce partage",
   "@fileExplorer.shareParentRow.turnOffForShare": {

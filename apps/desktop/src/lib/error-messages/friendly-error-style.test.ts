@@ -109,7 +109,7 @@ const LISTING_REASONS: ListingErrorReason[] = [
   { reason: 'tccRestricted', path: PATH },
   { reason: 'permissionDenied', path: PATH },
   { reason: 'remotePermissionDenied', path: PATH },
-  { reason: 'nfsMountRefused', path: PATH },
+  { reason: 'nfsMountRefused', path: PATH, mountedFrom: null },
   { reason: 'objectStoreRefused', path: PATH },
   { reason: 'phoneRefused' },
   { reason: 'serverRefused' },

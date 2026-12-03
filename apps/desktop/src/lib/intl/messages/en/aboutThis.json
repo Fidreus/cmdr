@@ -2227,7 +2227,7 @@
   },
   "aboutThis.continueInAskCmdr.draft": "Tell me more about this.",
   "@aboutThis.continueInAskCmdr.draft": {
-    "description": "The question \"Continue in Ask Cmdr\" on the \"Tell me about this\" card types into Ask Cmdr's message box, unsent, with the item attached. The person can edit it before sending. Written as the person speaking to the assistant, in their own voice. Always this same sentence: it never quotes anything from the card."
+    "description": "The question \"Continue in Ask Cmdr\" on the \"Tell me about this\" card types into Ask Cmdr's message box, unsent, with the item attached. The person can edit it before sending. Written as the person speaking to the assistant, in their own voice. Always this same sentence: it never quotes anything from the card. The person is speaking to Cmdr here, so use the same formality (T/V) your language uses when Cmdr addresses the person."
   },
   "aboutThis.label.name": "Name",
   "@aboutThis.label.name": {

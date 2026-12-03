@@ -91,7 +91,7 @@
   "@ai.cloudConsent.selection": {
     "sourceHash": "1e1c3c3"
   },
-  "ai.cloudConsent.aboutThis.title": "<b>Розкажи про це</b> щоразу, коли ви відкриваєте картку файлу чи папки, без додаткових запитань:",
+  "ai.cloudConsent.aboutThis.title": "<b>Розкажіть про це</b> щоразу, коли ви відкриваєте картку файлу чи папки, без додаткових запитань:",
   "@ai.cloudConsent.aboutThis.title": {
     "sourceHash": "b60933c"
   },
@@ -183,7 +183,7 @@
   "@ai.cloudConsent.askCmdr.item.attachments": {
     "sourceHash": "b9ad2af"
   },
-  "ai.cloudConsent.askCmdr.item.aboutThis": "Коли Cmdr зʼясовує, що таке файл чи папка: ті самі факти, що надсилає «Розкажи про це», але без погляду всередину",
+  "ai.cloudConsent.askCmdr.item.aboutThis": "Коли Cmdr зʼясовує, що таке файл чи папка: ті самі факти, що надсилає «Розкажіть про це», але без погляду всередину",
   "@ai.cloudConsent.askCmdr.item.aboutThis": {
     "sourceHash": "1c8e78d"
   },

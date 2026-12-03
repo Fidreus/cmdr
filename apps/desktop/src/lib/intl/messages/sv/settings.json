@@ -1473,9 +1473,9 @@
   "@settings.fileOperations.mtpEnabled.label": {
     "sourceHash": "6a315a8"
   },
-  "settings.fileOperations.mtpEnabled.description": "Cmdr upptäcker Android-telefoner, Kindles och kameror som är anslutna med en USB-kabel, så att du kan bläddra bland filerna och överföra dem. På Android letar du någonstans i stil med Inställningar > USB-inställningar; ”Android Auto” fungerar också. Det varierar mellan enheter.",
+  "settings.fileOperations.mtpEnabled.description": "Cmdr upptäcker Android-telefoner, Kindles och kameror som är anslutna med en USB-kabel, så att du kan bläddra bland filerna och överföra dem. På Android letar du någonstans i stil med Inställningar > USB-inställningar och väljer ”Filöverföring” (på vissa telefoner ”Filöverföring / Android Auto”). Det varierar mellan enheter.",
   "@settings.fileOperations.mtpEnabled.description": {
-    "sourceHash": "a5b7ef3"
+    "sourceHash": "3ca3381"
   },
   "settings.fileOperations.mtpEnabled.summary": "På telefonen ställer du in USB-anslutningen på ”Filöverföring” eller liknande.",
   "@settings.fileOperations.mtpEnabled.summary": {

@@ -229,6 +229,10 @@
   "@fileExplorer.errorPane.tryAgain": {
     "sourceHash": "d8b8392"
   },
+  "fileExplorer.errorPane.connectThroughServers": "Kết nối từ danh sách Máy chủ",
+  "@fileExplorer.errorPane.connectThroughServers": {
+    "sourceHash": "8e96dfa"
+  },
   "fileExplorer.errorPane.openSmbEncryptionSetting": "Mở cài đặt SMB",
   "@fileExplorer.errorPane.openSmbEncryptionSetting": {
     "sourceHash": "f428144"
@@ -1926,9 +1930,9 @@
   "@fileExplorer.navigation.showShareParentRowTooltip": {
     "sourceHash": "2282b68"
   },
-  "fileExplorer.shareParentRow.hint": "“..” đã đưa bạn tới các mục chia sẻ của {server}. Nếu bạn muốn thư mục gốc của mục chia sẻ trông như một thư mục gốc, hãy tắt tính năng này tại đây. Bạn có thể đổi lại bất cứ lúc nào trong menu của mục chia sẻ ở bộ chọn ổ đĩa.",
+  "fileExplorer.shareParentRow.hint": "“..” đã đưa bạn tới các mục chia sẻ của {server}. Không muốn thấy “..” ở đây? Hãy tắt bên dưới, hoặc tắt bất cứ lúc nào trong menu của mục chia sẻ ở bộ chọn ổ đĩa.",
   "@fileExplorer.shareParentRow.hint": {
-    "sourceHash": "bdafe17"
+    "sourceHash": "9a36c30"
   },
   "fileExplorer.shareParentRow.turnOffForShare": "Tắt cho mục chia sẻ này",
   "@fileExplorer.shareParentRow.turnOffForShare": {

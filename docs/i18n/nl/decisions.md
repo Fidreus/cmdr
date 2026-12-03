@@ -75,7 +75,8 @@ delete only, the service keeps its own copy, the ways out).
 ## Prullenmandweigeringen (`errors.mutation.trash*`, `errors.write.trashRefused.*`, `errors.write.*.title.trash`)
 
 - `dus definitief verwijderen is de enige manier` (no gender guess).
-- The five titles share one string: reword all or none. `{count} van de onderdelen die je koos` fits any count.
+- The five titles share one string: reword all or none. Counts stand alone: `onderdelen die je koos, {count} in totaal`
+  (`{count} van de …` reads as only some); stayed → `er bleven … op hun plek`.
 - `suggestion.other` names `fileOperations.errorDialog.technicalDetails` and quotes `onboarding.fdaBadge.label`.
 
 ## Naam wijzigen en aanmaken geweigerd (`errors.mutation.*`, `errors.volume.*`, `fileOperations.validation.nameNotUsable`, `fileExplorer.rename.chainKeptOriginalNameAndOthers`)
@@ -98,8 +99,9 @@ delete only, the service keeps its own copy, the ways out).
 
 ## Een schijf die verdwijnt (`errors.write.deviceDisconnected.sided.*`, `indexing.needsFreshScan.afterDisconnect`, `fileExplorer.navigation.driveIndex.driveLeaving`)
 
-- End on where the files are, in a main clause (`Je originelen zijn onaangeroerd`); `{done} van {total} bestanden`,
-  never `van de`; `er is niets verloren gegaan` (Apple).
+- End on where the files are, in a main clause (`Je originelen zijn onaangeroerd`); bare counts
+  `Al gekopieerd: {done} van {total}` (no noun, no verb to agree), never `van de`; `er is niets verloren gegaan`
+  (Apple).
 - In progress `wordt losgekoppeld`, gone `werd losgekoppeld`.
 
 ## Uitwerpen (`errors.eject.*`)

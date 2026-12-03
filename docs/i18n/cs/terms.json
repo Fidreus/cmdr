@@ -2031,7 +2031,7 @@
     "confidence": "high",
     "sources": "macOS Finder MenuBar (Zvětšit ikony, Zmenšit ikony), SystemSettings (Zvětšení); Dolphin, DC (Zvětšení); MS (zvětšit)",
     "exceptions": {
-      "menu.window.zoom": "The Window menu's Zoom resizes the window; macOS calls it Přepnout velikost (Finder MenuBar, AppKit Zoom All)"
+      "menu.window.zoom": "The Window menu's Zoom resizes the window; macOS calls it Přepnout velikost (Finder MenuBar, AppKit Zoom All). Accepted (#739): the English keeps \"Zoom\" for both menu items because each is the standard macOS word, so the split lives here."
     },
     "decision": "Native macOS menu names"
   },
@@ -4815,9 +4815,9 @@
   "usb-preferences": {
     "chosen": "Předvolby USB",
     "accept": ["Předvolby USB"],
-    "confidence": "tentative",
-    "sources": "no Android source in the pile; follows the preferences ruling (Předvolby) as settings.fileOperations.mtpEnabled.description quotes it",
-    "note": "Quote the label the user's phone shows; Czech Android may say Předvolby USB or Nastavení USB."
+    "confidence": "high",
+    "sources": "AOSP packages/apps/Settings res/values-cs/strings.xml (main, fetched 2026-12-03): usb_preference → Předvolby USB; usb_use_file_transfers → Přenos souborů",
+    "note": "Android's own label; the USB mode to pick is Přenos souborů (usb_use_file_transfers). The Pixel-only File transfer / Android Auto label isn't in AOSP, so Cmdr composes it from Přenos souborů."
   },
   "mac-os-extended": {
     "chosen": "Mac OS rozšířený",

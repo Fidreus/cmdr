@@ -1469,9 +1469,9 @@
   "@settings.fileOperations.mtpEnabled.label": {
     "sourceHash": "6a315a8"
   },
-  "settings.fileOperations.mtpEnabled.description": "Cmdr обнаруживает телефоны Android, Kindle и камеры, подключенные USB-кабелем, чтобы вы могли просматривать и передавать файлы. На Android поищите что-то вроде «Настройки > Настройки USB»; подойдет и «Android Auto». Зависит от устройства.",
+  "settings.fileOperations.mtpEnabled.description": "Cmdr обнаруживает телефоны Android, Kindle и камеры, подключенные USB-кабелем, чтобы вы могли просматривать и передавать файлы. На Android поищите что-то вроде «Настройки > Настройки USB» и выберите «Передача файлов» (на некоторых телефонах это «Передача файлов / Android Auto»). Зависит от устройства.",
   "@settings.fileOperations.mtpEnabled.description": {
-    "sourceHash": "a5b7ef3"
+    "sourceHash": "3ca3381"
   },
   "settings.fileOperations.mtpEnabled.summary": "На телефоне выберите для USB-подключения режим «Передача файлов» или похожий.",
   "@settings.fileOperations.mtpEnabled.summary": {

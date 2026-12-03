@@ -1475,9 +1475,9 @@
   "@settings.fileOperations.mtpEnabled.label": {
     "sourceHash": "6a315a8"
   },
-  "settings.fileOperations.mtpEnabled.description": "Cmdr herkent Android-telefoons, Kindles en camera''s aan een USB-kabel, zodat je door de bestanden kunt bladeren en ze kunt overdragen. Kijk op Android ergens bij Instellingen > USB-voorkeuren; ‘Android Auto’ werkt ook. Het verschilt per apparaat.",
+  "settings.fileOperations.mtpEnabled.description": "Cmdr herkent Android-telefoons, Kindles en camera''s aan een USB-kabel, zodat je door de bestanden kunt bladeren en ze kunt overdragen. Kijk op Android ergens bij Instellingen > USB-voorkeuren en kies ‘Bestandsoverdracht’ (op sommige telefoons ‘Bestandsoverdracht / Android Auto’). Het verschilt per apparaat.",
   "@settings.fileOperations.mtpEnabled.description": {
-    "sourceHash": "a5b7ef3"
+    "sourceHash": "3ca3381"
   },
   "settings.fileOperations.mtpEnabled.summary": "Zet op je telefoon de USB-verbinding op ‘Bestandsoverdracht’ of iets vergelijkbaars.",
   "@settings.fileOperations.mtpEnabled.summary": {

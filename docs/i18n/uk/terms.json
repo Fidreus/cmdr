@@ -5004,7 +5004,7 @@
       }
     ],
     "exceptions": {
-      "menu.window.zoom": "the Window menu Zoom: macOS Finder MenuBar 300667 says «Оптимізувати», which this ruling reserves for exactly this action"
+      "menu.window.zoom": "the Window menu Zoom: macOS Finder MenuBar 300667 says «Оптимізувати», which this ruling reserves for exactly this action. Accepted (#739): the English keeps \"Zoom\" for both menu items because each is the standard macOS word, so the split lives here."
     }
   },
   "shared-storage": {
@@ -5080,11 +5080,17 @@
     "note": "An app's consent from the OS: Ukrainian macOS phrases it as access granted («надати доступ», «Повний доступ до диска») or a named «дозвіл». File-system rights stay привілеї (the permission concept)."
   },
   "usb-preferences": {
-    "chosen": "Налаштування USB",
-    "accept": ["Налаштування USB"],
-    "confidence": "tentative",
-    "sources": "no Android source in the pile; settings.fileOperations.mtpEnabled.description quotes «Налаштування USB», in line with Ukrainian Android's «Налаштування» for its Settings app",
-    "note": "Quote the label the user's phone shows."
+    "chosen": "Параметри USB",
+    "accept": ["Параметри USB"],
+    "confidence": "high",
+    "sources": "AOSP packages/apps/Settings res/values-uk/strings.xml: usb_preference «Параметри USB», usb_use_file_transfers «Передавання файлів», settings_label «Налаштування» (fetched 2026-12-03)",
+    "note": "Quote the label the user's phone shows. The USB mode is «Передавання файлів»; Pixel's «File transfer / Android Auto» isn't in AOSP, so «Передавання файлів / Android Auto» is composed from AOSP's part.",
+    "avoid": [
+      {
+        "form": "Налаштування USB",
+        "why": "a guess before the AOSP check; Ukrainian Android labels the screen «Параметри USB»"
+      }
+    ]
   },
   "mac-os-extended": {
     "chosen": "Mac OS Extended",

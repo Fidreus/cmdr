@@ -1397,21 +1397,21 @@
   "@errors.write.deviceDisconnected.suggestion": {
     "sourceHash": "f003d9c"
   },
-  "errors.write.deviceDisconnected.sided.destination.copy": "{volumeName} kopplades från efter att Cmdr hade kopierat {done} av {total} filer dit. Dina original är orörda där de låg, så ingenting har gått förlorat.",
+  "errors.write.deviceDisconnected.sided.destination.copy": "{volumeName} kopplades från medan Cmdr kopierade filer dit, och {done} av {total} hann kopieras. Dina original är orörda där de låg, så ingenting har gått förlorat.",
   "@errors.write.deviceDisconnected.sided.destination.copy": {
-    "sourceHash": "37342c4"
+    "sourceHash": "51b4d99"
   },
   "errors.write.deviceDisconnected.sided.destination.move": "{volumeName} kopplades från innan Cmdr hann göra klart flytten, så alla dina filer ligger kvar på {counterpart}.",
   "@errors.write.deviceDisconnected.sided.destination.move": {
     "sourceHash": "7da0918"
   },
-  "errors.write.deviceDisconnected.sided.source.copy": "{volumeName} kopplades från efter att Cmdr hade kopierat {done} av {total} filer till {counterpart}. Resten ligger kvar på enheten.",
+  "errors.write.deviceDisconnected.sided.source.copy": "{volumeName} kopplades från medan Cmdr kopierade filer till {counterpart}, och {done} av {total} hann kopieras. Resten ligger kvar på enheten.",
   "@errors.write.deviceDisconnected.sided.source.copy": {
-    "sourceHash": "70d4976"
+    "sourceHash": "c705637"
   },
-  "errors.write.deviceDisconnected.sided.source.move": "{volumeName} kopplades från efter att Cmdr hade flyttat {done} av {total} filer till {counterpart}. Resten ligger kvar på enheten.",
+  "errors.write.deviceDisconnected.sided.source.move": "{volumeName} kopplades från medan Cmdr flyttade filer till {counterpart}, och {done} av {total} hann flyttas. Resten ligger kvar på enheten.",
   "@errors.write.deviceDisconnected.sided.source.move": {
-    "sourceHash": "bf2d6e7"
+    "sourceHash": "0913ccc"
   },
   "errors.write.moveNotConfirmed.title": "Det gick inte att bekräfta flytten",
   "@errors.write.moveNotConfirmed.title": {
@@ -1705,37 +1705,37 @@
   "@errors.write.trashRefused.title": {
     "sourceHash": "f9058f1"
   },
-  "errors.write.trashRefused.message.notPermitted": "{platform, select, macos {macOS lät inte Cmdr röra {count} av objekten du valde.} windows {Windows lät inte Cmdr röra {count} av objekten du valde.} other {Cmdr fick inte röra {count} av objekten du valde.}}",
+  "errors.write.trashRefused.message.notPermitted": "{platform, select, macos {macOS lät inte Cmdr röra objekt som du valde, {count} totalt.} windows {Windows lät inte Cmdr röra objekt som du valde, {count} totalt.} other {Cmdr fick inte röra objekt som du valde, {count} totalt.}}",
   "@errors.write.trashRefused.message.notPermitted": {
-    "sourceHash": "6ea1348"
+    "sourceHash": "ecd0c36"
   },
-  "errors.write.trashRefused.message.locked": "macOS flyttar inte låsta objekt, så {count} av objekten du valde stannade där de var.",
+  "errors.write.trashRefused.message.locked": "macOS flyttar inte låsta objekt, så objekt som du valde stannade där de var, {count} totalt.",
   "@errors.write.trashRefused.message.locked": {
-    "sourceHash": "5733f47"
+    "sourceHash": "93335fe"
   },
-  "errors.write.trashRefused.message.folderNotWritable": "Cmdr får inte ändra mappen där {count} av objekten du valde ligger, så de stannade där de var.",
+  "errors.write.trashRefused.message.folderNotWritable": "Cmdr får inte ändra mappen där objekt som du valde ligger, så de stannade där de var, {count} totalt.",
   "@errors.write.trashRefused.message.folderNotWritable": {
-    "sourceHash": "d2f7954"
+    "sourceHash": "bd2301b"
   },
-  "errors.write.trashRefused.message.ownedByAnotherUser": "{platform, select, macos {Ett annat konto på den här Macen äger {count} av objekten du valde, och deras mapp låter bara ett objekts ägare flytta det.} windows {Ett annat konto på den här datorn äger {count} av objekten du valde, och deras mapp låter bara ett objekts ägare flytta det.} other {Ett annat konto på den här datorn äger {count} av objekten du valde, och deras mapp låter bara ett objekts ägare flytta det.}}",
+  "errors.write.trashRefused.message.ownedByAnotherUser": "{platform, select, macos {Ett annat konto på den här Macen äger objekt som du valde, {count} totalt, och mappen de ligger i låter bara ett objekts ägare flytta det.} windows {Ett annat konto på den här datorn äger objekt som du valde, {count} totalt, och mappen de ligger i låter bara ett objekts ägare flytta det.} other {Ett annat konto på den här datorn äger objekt som du valde, {count} totalt, och mappen de ligger i låter bara ett objekts ägare flytta det.}}",
   "@errors.write.trashRefused.message.ownedByAnotherUser": {
-    "sourceHash": "b65d875"
+    "sourceHash": "7d90591"
   },
-  "errors.write.trashRefused.message.trashNotWritable": "{platform, select, windows {Papperskorgen på den här enheten låter inte Cmdr lägga något i den, så {count} av objekten du valde stannade där de var.} other {Papperskorgen på den här enheten låter inte Cmdr lägga något i den, så {count} av objekten du valde stannade där de var.}}",
+  "errors.write.trashRefused.message.trashNotWritable": "{platform, select, windows {Papperskorgen på den här enheten låter inte Cmdr lägga något i den, så objekt som du valde stannade där de var, {count} totalt.} other {Papperskorgen på den här enheten låter inte Cmdr lägga något i den, så objekt som du valde stannade där de var, {count} totalt.}}",
   "@errors.write.trashRefused.message.trashNotWritable": {
-    "sourceHash": "c3d5e1e"
+    "sourceHash": "be3caf8"
   },
-  "errors.write.trashRefused.message.noTrashForVolume": "{platform, select, macos {macOS hittade ingen papperskorg för {count} av objekten du valde.} windows {Windows kunde inte använda Papperskorgen för {count} av objekten du valde.} other {Cmdr hittade ingen papperskorg för {count} av objekten du valde.}}",
+  "errors.write.trashRefused.message.noTrashForVolume": "{platform, select, macos {macOS hittade ingen papperskorg för objekt som du valde, {count} totalt.} windows {Windows kunde inte använda Papperskorgen för objekt som du valde, {count} totalt.} other {Cmdr hittade ingen papperskorg för objekt som du valde, {count} totalt.}}",
   "@errors.write.trashRefused.message.noTrashForVolume": {
-    "sourceHash": "07e7834"
+    "sourceHash": "759201f"
   },
-  "errors.write.trashRefused.message.inUse": "En annan app har {count} av objekten du valde öppna, så de stannade där de var.",
+  "errors.write.trashRefused.message.inUse": "En annan app har objekt som du valde öppna, {count} totalt, så de stannade där de var.",
   "@errors.write.trashRefused.message.inUse": {
-    "sourceHash": "133593e"
+    "sourceHash": "7913092"
   },
-  "errors.write.trashRefused.message.other": "{platform, select, macos {macOS flyttade inte {count} av objekten du valde till papperskorgen.} windows {Windows flyttade inte {count} av objekten du valde till Papperskorgen.} other {Cmdr kunde inte flytta {count} av objekten du valde till papperskorgen.}}",
+  "errors.write.trashRefused.message.other": "{platform, select, macos {macOS flyttade inte objekt som du valde till papperskorgen, {count} totalt.} windows {Windows flyttade inte objekt som du valde till Papperskorgen, {count} totalt.} other {Cmdr kunde inte flytta objekt som du valde till papperskorgen, {count} totalt.}}",
   "@errors.write.trashRefused.message.other": {
-    "sourceHash": "cdd735e"
+    "sourceHash": "ba94a15"
   },
   "errors.write.trashRefused.suggestion.notPermitted": "{platform, select, macos {Objekten kan ligga på ett ställe som macOS håller för sig själv. Finder kan ibland ändå flytta dem, eftersom Finder kan be om ditt lösenord.} windows {Objekten kan ligga på ett ställe som Windows håller för sig själv. Utforskaren kan ibland ändå flytta dem, eftersom Utforskaren kan be om administratörsbehörighet.} other {Objekten kan ligga på ett ställe som bara en administratör kan ändra. Kontrollera mappens behörigheter, eller fråga den som hanterar den här datorn.}}",
   "@errors.write.trashRefused.suggestion.notPermitted": {
@@ -1833,9 +1833,9 @@
   "@errors.write.permissionDenied.message.delete": {
     "sourceHash": "0c03fc4"
   },
-  "errors.write.permissionDenied.deletedSoFar": "Cmdr hade redan raderat {done} av {total} filer när raderingen stoppades.",
+  "errors.write.permissionDenied.deletedSoFar": "Cmdr hade redan raderat filer när raderingen stoppades: {done} av {total}.",
   "@errors.write.permissionDenied.deletedSoFar": {
-    "sourceHash": "4bee284"
+    "sourceHash": "a98fff0"
   },
   "errors.write.permissionDenied.message.trash": "{platform, select, windows {Du har inte behörighet att flytta filer till Papperskorgen här.} other {Du har inte behörighet att flytta filer till papperskorgen här.}}",
   "@errors.write.permissionDenied.message.trash": {
@@ -1921,9 +1921,9 @@
   "@errors.write.filesTooLargeForFilesystem.message.one": {
     "sourceHash": "f5c262a"
   },
-  "errors.write.filesTooLargeForFilesystem.message.many": "{count} filer är för stora för den här enheten, som är formaterad med FAT32 och inte kan lagra filer större än {maxSize}.",
+  "errors.write.filesTooLargeForFilesystem.message.many": "Filer i den här överföringen är för stora för den här enheten, {count} totalt. Enheten är formaterad med FAT32, som inte kan lagra filer större än {maxSize}.",
   "@errors.write.filesTooLargeForFilesystem.message.many": {
-    "sourceHash": "9720069"
+    "sourceHash": "a527e91"
   },
   "errors.write.filesTooLargeForFilesystem.suggestion": "För att lagra så stora filer använder du en enhet formaterad med exFAT, som inte har någon sådan gräns.",
   "@errors.write.filesTooLargeForFilesystem.suggestion": {
@@ -2213,9 +2213,9 @@
   "@errors.write.originalsKeptAside.message.one": {
     "sourceHash": "e3bc267"
   },
-  "errors.write.originalsKeptAside.message.many": "Mappar tog namnen på {count} av dina filer, så de filerna ligger nu under nya namn. Ingenting slängdes; de tekniska detaljerna nedan listar varenda en.",
+  "errors.write.originalsKeptAside.message.many": "Mappar tog namnen på några av dina filer, {count} totalt, så de filerna ligger nu under nya namn. Ingenting slängdes; de tekniska detaljerna nedan listar varenda en.",
   "@errors.write.originalsKeptAside.message.many": {
-    "sourceHash": "9430f63"
+    "sourceHash": "4e91ea1"
   },
   "errors.write.originalsKeptAside.suggestion.one": "Öppna {keptAt} och titta på den. När du har flyttat undan mappen kan du byta tillbaka namnet på filen.",
   "@errors.write.originalsKeptAside.suggestion.one": {
@@ -2241,17 +2241,17 @@
   "@errors.write.newFilesKept.landing.one": {
     "sourceHash": "ae7aea2"
   },
-  "errors.write.newFilesKept.landing.many": "{count} filer som är klara väntar på {volumeName} under tillfälliga namn. Var och en får sitt riktiga namn nästa gång Cmdr ansluter till {volumeName}.",
+  "errors.write.newFilesKept.landing.many": "Filer som är klara väntar på {volumeName} under tillfälliga namn, {count} totalt. Var och en får sitt riktiga namn nästa gång Cmdr ansluter till {volumeName}.",
   "@errors.write.newFilesKept.landing.many": {
-    "sourceHash": "51da3d5"
+    "sourceHash": "a98aa34"
   },
   "errors.write.newFilesKept.rescued.one": "Cmdr sparade en komplett ny fil på {volumeName} som {name}, eftersom filen inte kunde få sitt riktiga namn. Kontrollera filen och ge den sedan det namn du vill ha.",
   "@errors.write.newFilesKept.rescued.one": {
     "sourceHash": "4c10d90"
   },
-  "errors.write.newFilesKept.rescued.many": "Cmdr sparade {count} kompletta nya filer på {volumeName} under namn med ”(recovered)”, eftersom filerna inte kunde få sina riktiga namn. Kontrollera dem och ge dem sedan de namn du vill ha.",
+  "errors.write.newFilesKept.rescued.many": "Cmdr sparade kompletta nya filer på {volumeName} under namn med ”(recovered)”, {count} totalt, eftersom filerna inte kunde få sina riktiga namn. Kontrollera dem och ge dem sedan de namn du vill ha.",
   "@errors.write.newFilesKept.rescued.many": {
-    "sourceHash": "37f1a4b"
+    "sourceHash": "f120c19"
   },
   "errors.write.fallback.title.copy": "Det gick inte att kopiera",
   "@errors.write.fallback.title.copy": {
@@ -2553,9 +2553,9 @@
   "@errors.eject.unmountRefusedByProcess": {
     "sourceHash": "a1a2c6d"
   },
-  "errors.eject.unmountRefusedByProcesses": "{countText} processer som heter {processes} använder fortfarande något där. (Cmdr har inga appnamn, bara processnamnen.)",
+  "errors.eject.unmountRefusedByProcesses": "Processer som heter {processes} använder fortfarande något där, {countText} totalt. (Cmdr har inga appnamn, bara processnamnen.)",
   "@errors.eject.unmountRefusedByProcesses": {
-    "sourceHash": "a40d1c0"
+    "sourceHash": "dfee5ce"
   },
   "errors.eject.otherProcesses": "andra",
   "@errors.eject.otherProcesses": {

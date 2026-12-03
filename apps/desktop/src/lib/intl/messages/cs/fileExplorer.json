@@ -229,6 +229,10 @@
   "@fileExplorer.errorPane.tryAgain": {
     "sourceHash": "d8b8392"
   },
+  "fileExplorer.errorPane.connectThroughServers": "Připojit přes Servery",
+  "@fileExplorer.errorPane.connectThroughServers": {
+    "sourceHash": "8e96dfa"
+  },
   "fileExplorer.errorPane.openSmbEncryptionSetting": "Otevřít nastavení SMB",
   "@fileExplorer.errorPane.openSmbEncryptionSetting": {
     "sourceHash": "f428144"
@@ -1925,9 +1929,9 @@
   "@fileExplorer.navigation.showShareParentRowTooltip": {
     "sourceHash": "2282b68"
   },
-  "fileExplorer.shareParentRow.hint": "Položka „..“ vás zavedla ke sdíleným složkám na serveru „{server}“. Pokud chcete, aby kořenová složka sdílené složky vypadala jako kořenová složka, vypněte to tady. Změnit to můžete kdykoli v nabídce sdílené složky v přepínači svazků.",
+  "fileExplorer.shareParentRow.hint": "Položka „..“ vás zavedla ke sdíleným složkám na serveru „{server}“. Nechcete ji tu mít? Vypněte ji níže, nebo kdykoli v nabídce sdílené složky v přepínači svazků.",
   "@fileExplorer.shareParentRow.hint": {
-    "sourceHash": "bdafe17"
+    "sourceHash": "9a36c30"
   },
   "fileExplorer.shareParentRow.turnOffForShare": "Vypnout pro tuto sdílenou složku",
   "@fileExplorer.shareParentRow.turnOffForShare": {

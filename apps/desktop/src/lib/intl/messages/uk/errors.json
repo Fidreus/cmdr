@@ -1399,7 +1399,7 @@
   },
   "errors.write.deviceDisconnected.sided.destination.copy": "«{volumeName}» відʼєднано, коли Cmdr копіював туди файли: скопійовано {done} з {total}. Ваші оригінали не змінено, і вони там, де й були, тож нічого не втрачено.",
   "@errors.write.deviceDisconnected.sided.destination.copy": {
-    "sourceHash": "37342c4"
+    "sourceHash": "51b4d99"
   },
   "errors.write.deviceDisconnected.sided.destination.move": "«{volumeName}» відʼєднано, перш ніж Cmdr встиг завершити переміщення, тож усі ваші файли досі на диску «{counterpart}».",
   "@errors.write.deviceDisconnected.sided.destination.move": {
@@ -1407,11 +1407,11 @@
   },
   "errors.write.deviceDisconnected.sided.source.copy": "«{volumeName}» відʼєднано, коли Cmdr копіював файли на диск «{counterpart}»: скопійовано {done} з {total}. Решта файлів досі на відʼєднаному диску.",
   "@errors.write.deviceDisconnected.sided.source.copy": {
-    "sourceHash": "70d4976"
+    "sourceHash": "c705637"
   },
   "errors.write.deviceDisconnected.sided.source.move": "«{volumeName}» відʼєднано, коли Cmdr переміщував файли на диск «{counterpart}»: переміщено {done} з {total}. Решта файлів досі на відʼєднаному диску.",
   "@errors.write.deviceDisconnected.sided.source.move": {
-    "sourceHash": "bf2d6e7"
+    "sourceHash": "0913ccc"
   },
   "errors.write.moveNotConfirmed.title": "Не вдалося підтвердити переміщення",
   "@errors.write.moveNotConfirmed.title": {
@@ -1707,35 +1707,35 @@
   },
   "errors.write.trashRefused.message.notPermitted": "{platform, select, macos {macOS не дозволила Cmdr торкатися вибраних елементів (кількість: {count}).} windows {Windows не дозволила Cmdr торкатися вибраних елементів (кількість: {count}).} other {Cmdr не дозволено торкатися вибраних елементів (кількість: {count}).}}",
   "@errors.write.trashRefused.message.notPermitted": {
-    "sourceHash": "6ea1348"
+    "sourceHash": "ecd0c36"
   },
   "errors.write.trashRefused.message.locked": "macOS не переміщує замкнені елементи, тому вибрані елементи (кількість: {count}) лишилися на місці.",
   "@errors.write.trashRefused.message.locked": {
-    "sourceHash": "5733f47"
+    "sourceHash": "93335fe"
   },
   "errors.write.trashRefused.message.folderNotWritable": "Cmdr не дозволено змінювати папку, у якій лежать вибрані елементи (кількість: {count}), тож вони лишилися на місці.",
   "@errors.write.trashRefused.message.folderNotWritable": {
-    "sourceHash": "d2f7954"
+    "sourceHash": "bd2301b"
   },
   "errors.write.trashRefused.message.ownedByAnotherUser": "{platform, select, macos {Вибрані елементи (кількість: {count}) належать іншому обліковому запису на цьому Mac, а їхня папка дозволяє переміщувати елемент лише його власнику.} windows {Вибрані елементи (кількість: {count}) належать іншому обліковому запису на цьому ПК, а їхня папка дозволяє переміщувати елемент лише його власнику.} other {Вибрані елементи (кількість: {count}) належать іншому обліковому запису на цьому компʼютері, а їхня папка дозволяє переміщувати елемент лише його власнику.}}",
   "@errors.write.trashRefused.message.ownedByAnotherUser": {
-    "sourceHash": "b65d875"
+    "sourceHash": "7d90591"
   },
   "errors.write.trashRefused.message.trashNotWritable": "{platform, select, windows {Cmdr не може нічого покласти в Кошик на цьому диску, тож вибрані елементи (кількість: {count}) лишилися на місці.} other {Cmdr не може нічого покласти у Смітник на цьому диску, тож вибрані елементи (кількість: {count}) лишилися на місці.}}",
   "@errors.write.trashRefused.message.trashNotWritable": {
-    "sourceHash": "c3d5e1e"
+    "sourceHash": "be3caf8"
   },
   "errors.write.trashRefused.message.noTrashForVolume": "{platform, select, macos {macOS не вдалося знайти Смітник для вибраних елементів (кількість: {count}).} windows {Windows не вдалося знайти Кошик для вибраних елементів (кількість: {count}).} other {Cmdr не вдалося знайти Смітник для вибраних елементів (кількість: {count}).}}",
   "@errors.write.trashRefused.message.noTrashForVolume": {
-    "sourceHash": "07e7834"
+    "sourceHash": "759201f"
   },
   "errors.write.trashRefused.message.inUse": "Вибрані елементи (кількість: {count}) відкрито в іншій програмі, тож вони лишилися на місці.",
   "@errors.write.trashRefused.message.inUse": {
-    "sourceHash": "133593e"
+    "sourceHash": "7913092"
   },
   "errors.write.trashRefused.message.other": "{platform, select, macos {macOS не перемістила вибрані елементи (кількість: {count}) у Смітник.} windows {Windows не перемістила вибрані елементи (кількість: {count}) у Кошик.} other {Cmdr не вдалося перемістити вибрані елементи (кількість: {count}) у Смітник.}}",
   "@errors.write.trashRefused.message.other": {
-    "sourceHash": "cdd735e"
+    "sourceHash": "ba94a15"
   },
   "errors.write.trashRefused.suggestion.notPermitted": "{platform, select, macos {Можливо, ці елементи лежать у місці, яке macOS береже лише для себе. Finder іноді все ж може їх перемістити, бо вміє запитувати ваш пароль.} windows {Можливо, ці елементи лежать у місці, яке Windows береже лише для себе. Провідник іноді все ж може їх перемістити, бо вміє запитувати дозвіл адміністратора.} other {Можливо, ці елементи лежать у місці, яке може змінювати лише адміністратор. Перевірте привілеї папки або зверніться до того, хто керує цим компʼютером.}}",
   "@errors.write.trashRefused.suggestion.notPermitted": {
@@ -1835,7 +1835,7 @@
   },
   "errors.write.permissionDenied.deletedSoFar": "До зупинки Cmdr встиг видалити частину файлів: видалено {done} з {total}.",
   "@errors.write.permissionDenied.deletedSoFar": {
-    "sourceHash": "4bee284"
+    "sourceHash": "a98fff0"
   },
   "errors.write.permissionDenied.message.trash": "{platform, select, windows {У вас немає дозволів, щоб переміщувати звідси файли в Кошик.} other {У вас немає привілеїв, щоб переміщувати звідси файли в Смітник.}}",
   "@errors.write.permissionDenied.message.trash": {
@@ -1921,9 +1921,9 @@
   "@errors.write.filesTooLargeForFilesystem.message.one": {
     "sourceHash": "f5c262a"
   },
-  "errors.write.filesTooLargeForFilesystem.message.many": "Файлів, завеликих для цього диска: {count}. Його відформатовано у FAT32, а ця файлова система не може зберігати файли, більші за {maxSize}.",
+  "errors.write.filesTooLargeForFilesystem.message.many": "Файлів у цій передачі, завеликих для цього диска: {count}. Диск відформатовано у FAT32, а ця файлова система не може зберігати файли, більші за {maxSize}.",
   "@errors.write.filesTooLargeForFilesystem.message.many": {
-    "sourceHash": "9720069"
+    "sourceHash": "a527e91"
   },
   "errors.write.filesTooLargeForFilesystem.suggestion": "Щоб зберігати такі великі файли, використайте диск, відформатований у exFAT: там такого обмеження немає.",
   "@errors.write.filesTooLargeForFilesystem.suggestion": {
@@ -2213,9 +2213,9 @@
   "@errors.write.originalsKeptAside.message.one": {
     "sourceHash": "e3bc267"
   },
-  "errors.write.originalsKeptAside.message.many": "Папки зайняли назви ваших файлів (файлів: {count}), тож ці файли тепер мають нові назви. Нічого не втрачено: у розділі «Технічні деталі» нижче перелічено кожен файл.",
+  "errors.write.originalsKeptAside.message.many": "Папки зайняли назви деяких ваших файлів (кількість: {count}), тож ці файли тепер мають нові назви. Нічого не втрачено: у розділі «Технічні деталі» нижче перелічено кожен файл.",
   "@errors.write.originalsKeptAside.message.many": {
-    "sourceHash": "9430f63"
+    "sourceHash": "4e91ea1"
   },
   "errors.write.originalsKeptAside.suggestion.one": "Відкрийте файл {keptAt}, щоб перевірити його. Щойно ви перемістите папку деінде, файлу можна буде повернути стару назву.",
   "@errors.write.originalsKeptAside.suggestion.one": {
@@ -2243,7 +2243,7 @@
   },
   "errors.write.newFilesKept.landing.many": "Повністю записаних файлів, що чекають на «{volumeName}» під тимчасовими назвами: {count}. Кожен отримає свою назву, коли Cmdr наступного разу підʼєднається до «{volumeName}».",
   "@errors.write.newFilesKept.landing.many": {
-    "sourceHash": "51da3d5"
+    "sourceHash": "a98aa34"
   },
   "errors.write.newFilesKept.rescued.one": "Cmdr зберіг повністю записаний новий файл на «{volumeName}» під назвою {name}, бо файл не зміг отримати свою назву. Перевірте його, а тоді дайте йому потрібну назву.",
   "@errors.write.newFilesKept.rescued.one": {
@@ -2251,7 +2251,7 @@
   },
   "errors.write.newFilesKept.rescued.many": "Cmdr зберіг на «{volumeName}» повністю записані нові файли під назвами з «(recovered)» (файлів: {count}), бо вони не змогли отримати свої назви. Перевірте їх, а тоді дайте їм потрібні назви.",
   "@errors.write.newFilesKept.rescued.many": {
-    "sourceHash": "37f1a4b"
+    "sourceHash": "f120c19"
   },
   "errors.write.fallback.title.copy": "Не вдалося скопіювати",
   "@errors.write.fallback.title.copy": {
@@ -2555,7 +2555,7 @@
   },
   "errors.eject.unmountRefusedByProcesses": "Процеси {processes} (усього: {countText}) досі щось там використовують. (Cmdr не знає назв програм, лише назви процесів.)",
   "@errors.eject.unmountRefusedByProcesses": {
-    "sourceHash": "a40d1c0"
+    "sourceHash": "dfee5ce"
   },
   "errors.eject.otherProcesses": "інші",
   "@errors.eject.otherProcesses": {

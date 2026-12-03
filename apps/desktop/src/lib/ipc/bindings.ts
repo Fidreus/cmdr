@@ -4165,9 +4165,10 @@ export const commands = {
    *  on change. The one atomic gates BOTH sides: `search_semantic` returns nothing when off,
    *  and `clip::current_stamp` returns `None` when off so no pass embeds CLIP.
    *
-   *  Turning it OFF stops future CLIP work without deleting anything (a running pass simply
-   *  stops embedding CLIP; existing embeddings stay searchable until the user turns it back
-   *  on or deletes the model). Turning it ON while a model is installed makes every image
+   *  Turning it OFF stops future CLIP work without deleting any embedding (a running pass
+   *  simply stops embedding CLIP; existing embeddings stay searchable until the user turns it
+   *  back on or deletes the model). It does drop a staged model download, since the upgrade
+   *  that would finish it stops too. Turning it ON while a model is installed makes every image
    *  CLIP-stale again, so it kicks the ready passes to embed now (like a fresh model
    *  install); with no model installed there's nothing to embed, so no kick.
    */
@@ -14374,6 +14375,12 @@ export type ListingErrorReason =
       reason: 'nfsMountRefused'
       // The path the failure was about.
       path: string
+      /**
+       *  The server and export the share was mounted from, as the kernel's mount
+       *  table names them (`f_mntfromname`), so the error screen can open that
+       *  server in Servers. `None` when the table doesn't spell a `host:/export`.
+       */
+      mountedFrom: NfsMountSource | null
     }
   /**
    *  An object store account (S3) refused a path: its keys may lack the
@@ -17053,6 +17060,21 @@ export type NfsIdentitySourceWire =
    */
   | 'this_mac'
 
+/**
+ *  Where an OS-mounted NFS share comes from: its server and export, read from the
+ *  kernel's mount table (`f_mntfromname`, `host:/export`), ❌ never asked of the
+ *  server, which may be the one refusing.
+ */
+export type NfsMountSource = {
+  /**
+   *  The server's host name or address, as the mount named it (an IPv6 address
+   *  without its brackets).
+   */
+  host: string
+  // The export's path on the server, `/share/Public`.
+  export: string
+}
+
 // What answered instead of an AI API. The UI words each in its own translated copy.
 export type NonApiAnswer =
   // An HTML page, by its content type or its first character.
@@ -18948,7 +18970,10 @@ export type ProviderReadiness =
   | 'cloudNeedsEndpoint'
   // Local is picked and its model isn't downloaded yet (or is still downloading).
   | 'localNotSetUp'
-  // Local is picked, the model is there, and its server is neither running nor starting.
+  /**
+   *  Local is picked, the model is there, and its server won't serve a request: stopped, or its
+   *  last start didn't work. An unloaded model isn't this: the request loads it.
+   */
   | 'localNotRunning'
 
 /**

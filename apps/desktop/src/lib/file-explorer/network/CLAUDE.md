@@ -13,8 +13,9 @@ manager. Signing in is `#lib/servers`' one sheet; this module only says what to 
   path's friendly name. `smb-sign-in.ts`: SMB's side of the sheet. `mount-error-messages.ts` (+ `mount-error.ts`): a
   refused mount's words. `share-parent-*`: `..` out of a share's top folder (DETAILS; the pane's side is
   `../pane/navigate/top-folder-parent-pane.svelte.ts`).
-- `SmbLinkConsentDialog.svelte`: the ask before a link signs in to another server, opened from the pane's error screen
-  (`crates/cmdr-smb/DETAILS.md` § "Signing in through a link").
+- Error-screen doors: `SmbLinkConsentDialog.svelte`, asking before a link signs in elsewhere
+  (`crates/cmdr-smb/DETAILS.md` § "Signing in through a link"), and `nfs-mount-refusal.ts`, an NFS refusal's way to
+  Servers.
 - `direct-connect.ts` (+ `upgrade-messages.ts`, `LocalNetworkBlockedToastContent.svelte`): the "Connect directly"
   upgrade. `os-mount-notice-bridge.ts` + `SmbOsMountFallbackToastContent.svelte`: the slow-connection notice.
   `smb-reconnect-manager.svelte.ts`: the per-volume backoff cycle on `volume-connection-changed` (backend-neutral; SMB

@@ -11,7 +11,7 @@ import { mkdtempSync, rmSync, mkdirSync, cpSync, readFileSync, writeFileSync } f
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { runDontTranslateCheck, droppedTokens, BRAND_WORDS, SYSTEM_TOKENS } from './i18n-check-dont-translate.ts'
-import { EXIT_CLEAN, EXIT_ISSUES, localesToCheck } from './i18n-locale-check-lib.ts'
+import { EXIT_CLEAN, EXIT_ERROR, EXIT_ISSUES, localesToCheck } from './i18n-locale-check-lib.ts'
 
 const FIXTURE_ROOT = join(import.meta.dirname, '..', 'test', 'fixtures', 'i18n-pseudolocale')
 
@@ -179,6 +179,58 @@ describe('runDontTranslateCheck: search keyword lists', () => {
     const { lines, write } = capture()
     expect(runDontTranslateCheck({ messagesRoot: root, only: ['nl'], write })).toBe(EXIT_CLEAN)
     expect(lines.join('\n')).toMatch(/nl: clean\./)
+  })
+})
+
+describe('runDontTranslateCheck: an actor-only "Cmdr" (`@key.brandActorOnly`)', () => {
+  let root: string
+  const setUp = (enMeta: Record<string, unknown> | undefined, en: string, de: string) => {
+    const enCatalog: Record<string, unknown> = { 'search.fixture.line': en }
+    if (enMeta !== undefined) enCatalog['@search.fixture.line'] = enMeta
+    for (const [tag, catalog] of [
+      ['en', enCatalog],
+      ['de', { 'search.fixture.line': de }],
+    ] as const) {
+      mkdirSync(join(root, tag), { recursive: true })
+      writeFileSync(join(root, tag, 'search.json'), JSON.stringify(catalog))
+    }
+  }
+  const run = () => {
+    const { lines, write } = capture()
+    return { code: runDontTranslateCheck({ messagesRoot: root, only: ['de'], write }), text: lines.join('\n') }
+  }
+  beforeEach(() => {
+    root = mkdtempSync(join(tmpdir(), 'cmdr-i18n-dt-actor-'))
+  })
+  afterEach(() => {
+    rmSync(root, { recursive: true, force: true })
+  })
+
+  it('lets an impersonal translation drop "Cmdr" when the English names it only as the actor', () => {
+    setUp({ brandActorOnly: true }, 'Cmdr couldn’t open the folder.', 'Der Ordner ließ sich nicht öffnen.')
+    expect(run().code).toBe(EXIT_CLEAN)
+  })
+
+  it('still flags the drop on a key without the flag', () => {
+    setUp(undefined, 'Cmdr couldn’t open the folder.', 'Der Ordner ließ sich nicht öffnen.')
+    const { code, text } = run()
+    expect(code).toBe(EXIT_ISSUES)
+    expect(text).toMatch(/search\.fixture\.line → dropped Cmdr/)
+  })
+
+  it('frees "Cmdr" alone: another brand on the same key still has to stay', () => {
+    setUp({ brandActorOnly: true }, 'Cmdr couldn’t open it on macOS.', 'Es ließ sich auf dem Mac nicht öffnen.')
+    const { code, text } = run()
+    expect(code).toBe(EXIT_ISSUES)
+    expect(text).toMatch(/dropped macOS \(keep verbatim\)/)
+    expect(text).not.toMatch(/dropped Cmdr/)
+  })
+
+  it('fails on a malformed flag: not `true`, or on English with no "Cmdr" to drop', () => {
+    setUp({ brandActorOnly: 'yes' }, 'Cmdr couldn’t open the folder.', 'Cmdr konnte den Ordner nicht öffnen.')
+    expect(run()).toEqual({ code: EXIT_ERROR, text: expect.stringMatching(/brandActorOnly must be true/) as string })
+    setUp({ brandActorOnly: true }, 'The folder couldn’t be opened.', 'Der Ordner ließ sich nicht öffnen.')
+    expect(run()).toEqual({ code: EXIT_ERROR, text: expect.stringMatching(/has no "Cmdr" to drop/) as string })
   })
 })
 

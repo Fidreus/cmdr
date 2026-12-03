@@ -196,7 +196,7 @@ describe('getUserFriendlyMessage', () => {
         const result = getUserFriendlyMessage(error, 'copy', progress)
 
         expect(result.message).toContain('Tëstkamera')
-        expect(result.message).toContain(`${formatInteger(1284)} of ${formatInteger(12900)} files`)
+        expect(result.message).toContain(`${formatInteger(1284)} of ${formatInteger(12900)} copied`)
         expect(result.message).toContain('Your originals are untouched')
       })
 
@@ -231,7 +231,7 @@ describe('getUserFriendlyMessage', () => {
         const error: WriteOperationError = { type: 'device_disconnected', path: '/p', side: stickAsSource }
         const result = getUserFriendlyMessage(error, 'move', progress)
 
-        expect(result.message).toContain(`moved ${formatInteger(1284)} of ${formatInteger(12900)} files`)
+        expect(result.message).toContain(`${formatInteger(1284)} of ${formatInteger(12900)} moved`)
         expect(result.message).toContain('The rest are still on the drive')
       })
 
@@ -1077,11 +1077,11 @@ describe('new_files_kept', () => {
     expect(result.message).toBe(
       `${plain.message} ` +
         'a.jpg is complete on NAS under a temporary name, and gets its own name the next time Cmdr connects to NAS. ' +
-        '3 complete files wait on NAS under temporary names. Each gets its own name the next time Cmdr connects ' +
+        'Complete files wait on NAS under temporary names, 3 in all. Each gets its own name the next time Cmdr connects ' +
         'to NAS. ' +
         'Cmdr saved a complete new file on NAS as b (recovered).jpg, because it couldn’t take its own name. Check ' +
         'it, then give it the name you want. ' +
-        'Cmdr saved 2 complete new files on NAS under “(recovered)” names, because they couldn’t take their own. ' +
+        'Cmdr saved complete new files on NAS under “(recovered)” names, 2 in all, because they couldn’t take their own. ' +
         'Check them, then give them the names you want.',
     )
   })

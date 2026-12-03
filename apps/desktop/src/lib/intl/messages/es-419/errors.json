@@ -423,21 +423,21 @@
   "@errors.write.deviceDisconnected.message.trash": {
     "sourceHash": "c37240d"
   },
-  "errors.write.deviceDisconnected.sided.destination.copy": "{volumeName} se desconectó después de que Cmdr copiara {done} de {total} archivos ahí. Tus originales siguen intactos donde estaban, así que no perdiste nada.",
+  "errors.write.deviceDisconnected.sided.destination.copy": "{volumeName} se desconectó mientras Cmdr copiaba archivos ahí, cuando ya había copiado {done} de {total}. Tus originales siguen intactos donde estaban, así que no perdiste nada.",
   "@errors.write.deviceDisconnected.sided.destination.copy": {
-    "sourceHash": "5e302ec"
+    "sourceHash": "aec3829"
   },
   "errors.write.deviceDisconnected.sided.destination.move": "{volumeName} se desconectó antes de que Cmdr pudiera terminar el movimiento, así que todos tus archivos siguen en {counterpart}.",
   "@errors.write.deviceDisconnected.sided.destination.move": {
     "sourceHash": "a0e088d"
   },
-  "errors.write.deviceDisconnected.sided.source.copy": "{volumeName} se desconectó después de que Cmdr copiara {done} de {total} archivos a {counterpart}. El resto sigue en la unidad.",
+  "errors.write.deviceDisconnected.sided.source.copy": "{volumeName} se desconectó mientras Cmdr copiaba archivos a {counterpart}, cuando ya había copiado {done} de {total}. El resto sigue en la unidad.",
   "@errors.write.deviceDisconnected.sided.source.copy": {
-    "sourceHash": "1946a8a"
+    "sourceHash": "f5873d9"
   },
-  "errors.write.deviceDisconnected.sided.source.move": "{volumeName} se desconectó después de que Cmdr moviera {done} de {total} archivos a {counterpart}. El resto sigue en la unidad.",
+  "errors.write.deviceDisconnected.sided.source.move": "{volumeName} se desconectó mientras Cmdr movía archivos a {counterpart}, cuando ya había movido {done} de {total}. El resto sigue en la unidad.",
   "@errors.write.deviceDisconnected.sided.source.move": {
-    "sourceHash": "5a9fef2"
+    "sourceHash": "9efd759"
   },
   "errors.write.moveNotConfirmed.title": "No se pudo confirmar el movimiento",
   "@errors.write.moveNotConfirmed.title": {
@@ -507,37 +507,37 @@
   "@errors.write.trashRefused.title": {
     "sourceHash": "953a646"
   },
-  "errors.write.trashRefused.message.notPermitted": "{platform, select, macos {macOS no dejó que Cmdr tocara {count} de los elementos que elegiste.} windows {Windows no dejó que Cmdr tocara {count} de los elementos que elegiste.} other {A Cmdr no se le permitió tocar {count} de los elementos que elegiste.}}",
+  "errors.write.trashRefused.message.notPermitted": "{platform, select, macos {macOS no dejó que Cmdr tocara elementos que elegiste, {count} en total.} windows {Windows no dejó que Cmdr tocara elementos que elegiste, {count} en total.} other {A Cmdr no se le permitió tocar elementos que elegiste, {count} en total.}}",
   "@errors.write.trashRefused.message.notPermitted": {
-    "sourceHash": "4ccf7bc"
+    "sourceHash": "95497f1"
   },
-  "errors.write.trashRefused.message.locked": "macOS no mueve elementos bloqueados, así que dejó en su lugar {count} de los elementos que elegiste.",
+  "errors.write.trashRefused.message.locked": "macOS no mueve elementos bloqueados, así que dejó en su lugar elementos que elegiste, {count} en total.",
   "@errors.write.trashRefused.message.locked": {
-    "sourceHash": "98e8ac6"
+    "sourceHash": "e0503b7"
   },
-  "errors.write.trashRefused.message.folderNotWritable": "Cmdr dejó en su lugar {count} de los elementos que elegiste porque no tiene permiso para cambiar su carpeta.",
+  "errors.write.trashRefused.message.folderNotWritable": "Cmdr no tiene permiso para cambiar la carpeta que contiene elementos que elegiste, así que se quedaron donde estaban, {count} en total.",
   "@errors.write.trashRefused.message.folderNotWritable": {
-    "sourceHash": "4034e16"
+    "sourceHash": "5277c82"
   },
-  "errors.write.trashRefused.message.ownedByAnotherUser": "{platform, select, macos {Otra cuenta de este Mac posee {count} de los elementos que elegiste, y en la carpeta que los contiene solo el propietario de un elemento puede moverlo.} windows {Otra cuenta de este equipo posee {count} de los elementos que elegiste, y en la carpeta que los contiene solo el propietario de un elemento puede moverlo.} other {Otra cuenta de esta computadora posee {count} de los elementos que elegiste, y en la carpeta que los contiene solo el propietario de un elemento puede moverlo.}}",
+  "errors.write.trashRefused.message.ownedByAnotherUser": "{platform, select, macos {Otra cuenta de este Mac posee elementos que elegiste, {count} en total, y en la carpeta que los contiene solo el propietario de un elemento puede moverlo.} windows {Otra cuenta de este equipo posee elementos que elegiste, {count} en total, y en la carpeta que los contiene solo el propietario de un elemento puede moverlo.} other {Otra cuenta de esta computadora posee elementos que elegiste, {count} en total, y en la carpeta que los contiene solo el propietario de un elemento puede moverlo.}}",
   "@errors.write.trashRefused.message.ownedByAnotherUser": {
-    "sourceHash": "febdfdd"
+    "sourceHash": "d05e407"
   },
-  "errors.write.trashRefused.message.trashNotWritable": "{platform, select, windows {Cmdr no puede poner nada en la Papelera de reciclaje de esta unidad, así que dejó en su lugar {count} de los elementos que elegiste.} other {Cmdr no puede poner nada en el basurero de esta unidad, así que dejó en su lugar {count} de los elementos que elegiste.}}",
+  "errors.write.trashRefused.message.trashNotWritable": "{platform, select, windows {Cmdr no puede poner nada en la Papelera de reciclaje de esta unidad, así que dejó en su lugar elementos que elegiste, {count} en total.} other {Cmdr no puede poner nada en el basurero de esta unidad, así que dejó en su lugar elementos que elegiste, {count} en total.}}",
   "@errors.write.trashRefused.message.trashNotWritable": {
-    "sourceHash": "5e156d7"
+    "sourceHash": "35b49b6"
   },
-  "errors.write.trashRefused.message.noTrashForVolume": "{platform, select, macos {macOS no encontró un basurero para {count} de los elementos que elegiste.} windows {Windows no encontró una Papelera de reciclaje para {count} de los elementos que elegiste.} other {Cmdr no encontró un basurero para {count} de los elementos que elegiste.}}",
+  "errors.write.trashRefused.message.noTrashForVolume": "{platform, select, macos {macOS no encontró un basurero para elementos que elegiste, {count} en total.} windows {Windows no encontró una Papelera de reciclaje para elementos que elegiste, {count} en total.} other {Cmdr no encontró un basurero para elementos que elegiste, {count} en total.}}",
   "@errors.write.trashRefused.message.noTrashForVolume": {
-    "sourceHash": "4b56093"
+    "sourceHash": "dcd6b33"
   },
-  "errors.write.trashRefused.message.inUse": "Cmdr dejó en su lugar {count} de los elementos que elegiste porque otra app los tiene abiertos.",
+  "errors.write.trashRefused.message.inUse": "Otra app tiene abiertos elementos que elegiste, {count} en total, así que se quedaron donde estaban.",
   "@errors.write.trashRefused.message.inUse": {
-    "sourceHash": "4c4a2a7"
+    "sourceHash": "9fe57d6"
   },
-  "errors.write.trashRefused.message.other": "{platform, select, macos {macOS no movió al basurero {count} de los elementos que elegiste.} windows {Windows no movió a la Papelera de reciclaje {count} de los elementos que elegiste.} other {Cmdr no pudo mover al basurero {count} de los elementos que elegiste.}}",
+  "errors.write.trashRefused.message.other": "{platform, select, macos {macOS no movió al basurero elementos que elegiste, {count} en total.} windows {Windows no movió a la Papelera de reciclaje elementos que elegiste, {count} en total.} other {Cmdr no pudo mover al basurero elementos que elegiste, {count} en total.}}",
   "@errors.write.trashRefused.message.other": {
-    "sourceHash": "55d0fe7"
+    "sourceHash": "fec24e9"
   },
   "errors.write.trashRefused.suggestion.notPermitted": "{platform, select, macos {Puede que los elementos estén en un lugar que macOS se reserva. A veces el Finder sí puede moverlos, porque puede pedirte la contraseña.} windows {Puede que los elementos estén en un lugar que Windows se reserva. A veces el Explorador de archivos sí puede moverlos, porque puede pedir permiso de administrador.} other {Puede que los elementos estén en un lugar que solo se puede cambiar con permisos de administrador. Revisa los permisos de la carpeta, o pregunta a quien administre esta computadora.}}",
   "@errors.write.trashRefused.suggestion.notPermitted": {
@@ -751,9 +751,9 @@
   "@errors.write.newFilesKept.rescued.one": {
     "sourceHash": "fcd51f6"
   },
-  "errors.write.newFilesKept.rescued.many": "Cmdr guardó {count} archivos nuevos completos en {volumeName} con “(recovered)” en el nombre, porque los archivos no pudieron recibir su nombre definitivo. Compruébalos y después ponles los nombres que quieras.",
+  "errors.write.newFilesKept.rescued.many": "Cmdr guardó archivos nuevos completos en {volumeName} con “(recovered)” en el nombre, {count} en total, porque los archivos no pudieron recibir su nombre definitivo. Compruébalos y después ponles los nombres que quieras.",
   "@errors.write.newFilesKept.rescued.many": {
-    "sourceHash": "d3a8f91"
+    "sourceHash": "a8610f3"
   },
   "errors.write.originalsKeptAside.title": "Tu archivo quedó con un nombre nuevo",
   "@errors.write.originalsKeptAside.title": {
@@ -763,9 +763,9 @@
   "@errors.write.originalsKeptAside.message.one": {
     "sourceHash": "6f9578f"
   },
-  "errors.write.originalsKeptAside.message.many": "Varias carpetas se quedaron con los nombres de {count} de tus archivos, así que ahora esos archivos tienen nombres nuevos. No se descartó nada; los detalles técnicos de abajo los enumeran todos.",
+  "errors.write.originalsKeptAside.message.many": "Varias carpetas se quedaron con los nombres de algunos de tus archivos, {count} en total, así que ahora esos archivos tienen nombres nuevos. No se descartó nada; los detalles técnicos de abajo los enumeran todos.",
   "@errors.write.originalsKeptAside.message.many": {
-    "sourceHash": "60c92fe"
+    "sourceHash": "e9c0268"
   },
   "errors.write.sourceNotRemoved.title": "La copia llegó, pero el original sigue ahí",
   "@errors.write.sourceNotRemoved.title": {

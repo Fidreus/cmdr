@@ -1397,21 +1397,21 @@
   "@errors.write.deviceDisconnected.suggestion": {
     "sourceHash": "f003d9c"
   },
-  "errors.write.deviceDisconnected.sided.destination.copy": "{volumeName} 在 Cmdr 把 {total} 個檔案中的 {done} 個複製過去之後斷線了。你原本的檔案都還在原處，完全沒有被動過，什麼都沒被丟掉。",
+  "errors.write.deviceDisconnected.sided.destination.copy": "{volumeName} 在 Cmdr 把檔案複製過去的過程中斷線了，當時已複製 {total} 個中的 {done} 個。你原本的檔案都還在原處，完全沒有被動過，什麼都沒被丟掉。",
   "@errors.write.deviceDisconnected.sided.destination.copy": {
-    "sourceHash": "37342c4"
+    "sourceHash": "51b4d99"
   },
   "errors.write.deviceDisconnected.sided.destination.move": "{volumeName} 在 Cmdr 完成移動之前就斷線了，所以你的檔案全都還在 {counterpart} 上。",
   "@errors.write.deviceDisconnected.sided.destination.move": {
     "sourceHash": "7da0918"
   },
-  "errors.write.deviceDisconnected.sided.source.copy": "{volumeName} 在 Cmdr 把 {total} 個檔案中的 {done} 個複製到 {counterpart} 之後斷線了。其餘的都還在磁碟機上。",
+  "errors.write.deviceDisconnected.sided.source.copy": "{volumeName} 在 Cmdr 把檔案複製到 {counterpart} 的過程中斷線了，當時已複製 {total} 個中的 {done} 個。其餘的都還在磁碟機上。",
   "@errors.write.deviceDisconnected.sided.source.copy": {
-    "sourceHash": "70d4976"
+    "sourceHash": "c705637"
   },
-  "errors.write.deviceDisconnected.sided.source.move": "{volumeName} 在 Cmdr 把 {total} 個檔案中的 {done} 個移動到 {counterpart} 之後斷線了。其餘的都還在磁碟機上。",
+  "errors.write.deviceDisconnected.sided.source.move": "{volumeName} 在 Cmdr 把檔案移動到 {counterpart} 的過程中斷線了，當時已移動 {total} 個中的 {done} 個。其餘的都還在磁碟機上。",
   "@errors.write.deviceDisconnected.sided.source.move": {
-    "sourceHash": "bf2d6e7"
+    "sourceHash": "0913ccc"
   },
   "errors.write.moveNotConfirmed.title": "無法確認這次移動",
   "@errors.write.moveNotConfirmed.title": {
@@ -1705,37 +1705,37 @@
   "@errors.write.trashRefused.title": {
     "sourceHash": "f9058f1"
   },
-  "errors.write.trashRefused.message.notPermitted": "{platform, select, macos {你選的項目裡有 {count} 個，macOS 不讓 Cmdr 碰。} windows {你選的項目裡有 {count} 個，Windows 不讓 Cmdr 碰。} other {你選的項目裡有 {count} 個，Cmdr 不被允許碰。}}",
+  "errors.write.trashRefused.message.notPermitted": "{platform, select, macos {macOS 不讓 Cmdr 碰你選的項目（共 {count} 個）。} windows {Windows 不讓 Cmdr 碰你選的項目（共 {count} 個）。} other {Cmdr 沒有權限碰你選的項目（共 {count} 個）。}}",
   "@errors.write.trashRefused.message.notPermitted": {
-    "sourceHash": "6ea1348"
+    "sourceHash": "ecd0c36"
   },
-  "errors.write.trashRefused.message.locked": "你選的項目裡有 {count} 個已鎖定，macOS 不會移動已鎖定的項目，所以它們留在原處。",
+  "errors.write.trashRefused.message.locked": "macOS 不會移動已鎖定的項目，所以你選的項目（共 {count} 個）留在原處。",
   "@errors.write.trashRefused.message.locked": {
-    "sourceHash": "5733f47"
+    "sourceHash": "93335fe"
   },
-  "errors.write.trashRefused.message.folderNotWritable": "你選的項目裡有 {count} 個，Cmdr 沒有權限修改它們所在的資料夾，所以它們留在原處。",
+  "errors.write.trashRefused.message.folderNotWritable": "Cmdr 沒有權限修改你選的項目（共 {count} 個）所在的資料夾，所以這些項目留在原處。",
   "@errors.write.trashRefused.message.folderNotWritable": {
-    "sourceHash": "d2f7954"
+    "sourceHash": "bd2301b"
   },
-  "errors.write.trashRefused.message.ownedByAnotherUser": "{platform, select, macos {你選的項目裡有 {count} 個屬於這部 Mac 上的另一個帳號，而它們所在的資料夾只允許項目的擁有者移動它。} windows {你選的項目裡有 {count} 個屬於這台電腦上的另一個帳號，而它們所在的資料夾只允許項目的擁有者移動它。} other {你選的項目裡有 {count} 個屬於這台電腦上的另一個帳號，而它們所在的資料夾只允許項目的擁有者移動它。}}",
+  "errors.write.trashRefused.message.ownedByAnotherUser": "{platform, select, macos {你選的項目（共 {count} 個）屬於這部 Mac 上的另一個帳號，而這些項目所在的資料夾只允許擁有者移動自己的項目。} windows {你選的項目（共 {count} 個）屬於這台電腦上的另一個帳號，而這些項目所在的資料夾只允許擁有者移動自己的項目。} other {你選的項目（共 {count} 個）屬於這台電腦上的另一個帳號，而這些項目所在的資料夾只允許擁有者移動自己的項目。}}",
   "@errors.write.trashRefused.message.ownedByAnotherUser": {
-    "sourceHash": "b65d875"
+    "sourceHash": "7d90591"
   },
-  "errors.write.trashRefused.message.trashNotWritable": "{platform, select, windows {你選的項目裡有 {count} 個，因為這個磁碟機上的資源回收筒不讓 Cmdr 放入任何東西，所以它們留在原處。} other {你選的項目裡有 {count} 個，因為這個磁碟機上的垃圾桶不讓 Cmdr 放入任何東西，所以它們留在原處。}}",
+  "errors.write.trashRefused.message.trashNotWritable": "{platform, select, windows {這個磁碟機上的資源回收筒不讓 Cmdr 放入任何東西，所以你選的項目（共 {count} 個）留在原處。} other {這個磁碟機上的垃圾桶不讓 Cmdr 放入任何東西，所以你選的項目（共 {count} 個）留在原處。}}",
   "@errors.write.trashRefused.message.trashNotWritable": {
-    "sourceHash": "c3d5e1e"
+    "sourceHash": "be3caf8"
   },
-  "errors.write.trashRefused.message.noTrashForVolume": "{platform, select, macos {你選的項目裡有 {count} 個，macOS 找不到對應的垃圾桶。} windows {你選的項目裡有 {count} 個，Windows 找不到對應的資源回收筒。} other {你選的項目裡有 {count} 個，Cmdr 找不到對應的垃圾桶。}}",
+  "errors.write.trashRefused.message.noTrashForVolume": "{platform, select, macos {macOS 找不到可以放你選的項目（共 {count} 個）的垃圾桶。} windows {Windows 找不到可以放你選的項目（共 {count} 個）的資源回收筒。} other {Cmdr 找不到可以放你選的項目（共 {count} 個）的垃圾桶。}}",
   "@errors.write.trashRefused.message.noTrashForVolume": {
-    "sourceHash": "07e7834"
+    "sourceHash": "759201f"
   },
-  "errors.write.trashRefused.message.inUse": "你選的項目裡有 {count} 個，另一個 App 正開著它們，所以它們留在原處。",
+  "errors.write.trashRefused.message.inUse": "另一個 App 正開著你選的項目（共 {count} 個），所以這些項目留在原處。",
   "@errors.write.trashRefused.message.inUse": {
-    "sourceHash": "133593e"
+    "sourceHash": "7913092"
   },
-  "errors.write.trashRefused.message.other": "{platform, select, macos {你選的項目裡有 {count} 個，macOS 沒有移至垃圾桶。} windows {你選的項目裡有 {count} 個，Windows 沒有移到資源回收筒。} other {你選的項目裡有 {count} 個，Cmdr 無法移至垃圾桶。}}",
+  "errors.write.trashRefused.message.other": "{platform, select, macos {macOS 不肯把你選的項目（共 {count} 個）移至垃圾桶。} windows {Windows 不肯把你選的項目（共 {count} 個）移到資源回收筒。} other {Cmdr 無法把你選的項目（共 {count} 個）移至垃圾桶。}}",
   "@errors.write.trashRefused.message.other": {
-    "sourceHash": "cdd735e"
+    "sourceHash": "ba94a15"
   },
   "errors.write.trashRefused.suggestion.notPermitted": "{platform, select, macos {這些項目可能放在 macOS 自己留著的地方。Finder 有時還是能移動它們，因為它可以要求你輸入密碼。} windows {這些項目可能放在 Windows 自己留著的地方。檔案總管有時還是能移動它們，因為它可以要求管理者權限。} other {這些項目可能放在只有管理者才能更改的地方。看看這個資料夾的權限，或問問管理這台電腦的人。}}",
   "@errors.write.trashRefused.suggestion.notPermitted": {
@@ -1833,9 +1833,9 @@
   "@errors.write.permissionDenied.message.delete": {
     "sourceHash": "0c03fc4"
   },
-  "errors.write.permissionDenied.deletedSoFar": "Cmdr 停下來時，已經刪除了 {total} 個檔案中的 {done} 個。",
+  "errors.write.permissionDenied.deletedSoFar": "Cmdr 停下來時已經刪除了檔案：{total} 個中的 {done} 個。",
   "@errors.write.permissionDenied.deletedSoFar": {
-    "sourceHash": "4bee284"
+    "sourceHash": "a98fff0"
   },
   "errors.write.permissionDenied.message.trash": "{platform, select, windows {你沒有權限在這裡把檔案移到資源回收筒。} other {你沒有權限在這裡把檔案移至垃圾桶。}}",
   "@errors.write.permissionDenied.message.trash": {
@@ -1921,9 +1921,9 @@
   "@errors.write.filesTooLargeForFilesystem.message.one": {
     "sourceHash": "f5c262a"
   },
-  "errors.write.filesTooLargeForFilesystem.message.many": "有 {count} 個檔案這個磁碟機放不下。它是 FAT32 格式，存不了大於 {maxSize} 的檔案。",
+  "errors.write.filesTooLargeForFilesystem.message.many": "這次傳輸裡，太大而這個磁碟機放不下的檔案共有 {count} 個。這個磁碟機是 FAT32 格式，存不了大於 {maxSize} 的檔案。",
   "@errors.write.filesTooLargeForFilesystem.message.many": {
-    "sourceHash": "9720069"
+    "sourceHash": "a527e91"
   },
   "errors.write.filesTooLargeForFilesystem.suggestion": "要存這麼大的檔案，請改用 exFAT 格式的磁碟機，它沒有這個限制。",
   "@errors.write.filesTooLargeForFilesystem.suggestion": {
@@ -2213,9 +2213,9 @@
   "@errors.write.originalsKeptAside.message.one": {
     "sourceHash": "e3bc267"
   },
-  "errors.write.originalsKeptAside.message.many": "有幾個資料夾佔了你 {count} 個檔案的名字，所以這些檔案現在都換了名字。什麼都沒被丟掉，下面的技術詳細資訊裡每一個都列出來了。",
+  "errors.write.originalsKeptAside.message.many": "有些資料夾佔了你部分檔案（共 {count} 個）的名字，所以這些檔案現在都換了名字。什麼都沒被丟掉，下面的技術詳細資訊裡每一個都列出來了。",
   "@errors.write.originalsKeptAside.message.many": {
-    "sourceHash": "9430f63"
+    "sourceHash": "4e91ea1"
   },
   "errors.write.originalsKeptAside.suggestion.one": "打開 {keptAt} 看一下。等你把那個資料夾挪開，就可以把檔案的名字改回來。",
   "@errors.write.originalsKeptAside.suggestion.one": {
@@ -2241,17 +2241,17 @@
   "@errors.write.newFilesKept.landing.one": {
     "sourceHash": "ae7aea2"
   },
-  "errors.write.newFilesKept.landing.many": "有 {count} 個寫入完成的檔案目前用的是暫時的名稱，在 {volumeName} 上等待。Cmdr 下次連線到 {volumeName} 時，會幫每個檔案換上正式的名稱。",
+  "errors.write.newFilesKept.landing.many": "寫入完成的檔案（共 {count} 個）目前用的是暫時的名稱，在 {volumeName} 上等待。Cmdr 下次連線到 {volumeName} 時，會幫每個檔案換上正式的名稱。",
   "@errors.write.newFilesKept.landing.many": {
-    "sourceHash": "51da3d5"
+    "sourceHash": "a98aa34"
   },
   "errors.write.newFilesKept.rescued.one": "Cmdr 已把一個完整的新檔案儲存到 {volumeName} 上，檔名是 {name}，因為這個檔案沒辦法換上正式的名稱。先看看這個檔案，再把它改成你想要的名稱。",
   "@errors.write.newFilesKept.rescued.one": {
     "sourceHash": "4c10d90"
   },
-  "errors.write.newFilesKept.rescued.many": "Cmdr 已把 {count} 個完整的新檔案儲存到 {volumeName} 上，檔名都帶有「(recovered)」，因為這些檔案沒辦法換上正式的名稱。先看看這些檔案，再把它們改成你想要的名稱。",
+  "errors.write.newFilesKept.rescued.many": "Cmdr 已把完整的新檔案（共 {count} 個）儲存到 {volumeName} 上，檔名都帶有「(recovered)」，因為這些檔案沒辦法換上正式的名稱。先看看這些檔案，再把它們改成你想要的名稱。",
   "@errors.write.newFilesKept.rescued.many": {
-    "sourceHash": "37f1a4b"
+    "sourceHash": "f120c19"
   },
   "errors.write.fallback.title.copy": "無法複製",
   "@errors.write.fallback.title.copy": {
@@ -2553,9 +2553,9 @@
   "@errors.eject.unmountRefusedByProcess": {
     "sourceHash": "a1a2c6d"
   },
-  "errors.eject.unmountRefusedByProcesses": "有 {countText} 個程序還在使用那裡的某些內容，分別是 {processes}。（Cmdr 不知道 App 名稱，只知道程序名稱。）",
+  "errors.eject.unmountRefusedByProcesses": "還有程序在使用那裡的某些內容，分別是 {processes}，共 {countText} 個。（Cmdr 不知道 App 名稱，只知道程序名稱。）",
   "@errors.eject.unmountRefusedByProcesses": {
-    "sourceHash": "a40d1c0"
+    "sourceHash": "dfee5ce"
   },
   "errors.eject.otherProcesses": "其他程序",
   "@errors.eject.otherProcesses": {

@@ -14,7 +14,7 @@
 //! Variants that don't share semantics (e.g. `VolumeError::FriendlyGit`) stay
 //! inline in their mapper.
 
-use super::{ErrorActionKind, ErrorCategory, ListingError, ListingErrorReason};
+use super::{ErrorActionKind, ErrorCategory, ListingError, ListingErrorReason, NfsMountSource};
 use crate::share_list::{ShareListError, ShareListRefusal};
 
 pub(super) fn not_found(path_display: &str, raw_detail: String) -> ListingError {
@@ -70,11 +70,16 @@ pub(super) fn remote_permission_denied(path_display: &str, raw_detail: String) -
 /// either). No `action_kind`: the fix is the export's rules on the server, or Cmdr's
 /// own NFS client. A retry hint, because once the server lets this Mac in again (an
 /// export fixed, a NAS that rewrote its exports on restart) the same folder opens.
-pub(super) fn nfs_mount_refused(path_display: &str, raw_detail: String) -> ListingError {
+pub(super) fn nfs_mount_refused(
+    path_display: &str,
+    mounted_from: Option<NfsMountSource>,
+    raw_detail: String,
+) -> ListingError {
     ListingError {
         category: ErrorCategory::NeedsAction,
         reason: ListingErrorReason::NfsMountRefused {
             path: path_display.to_string(),
+            mounted_from,
         },
         provider: None,
         action_kind: None,

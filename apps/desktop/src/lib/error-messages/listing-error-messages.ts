@@ -20,7 +20,7 @@ import type { FriendlyErrorMessage } from './friendly-error-message'
 import { esc, expandSystemStrings } from './compose'
 import { getMessage } from '#lib/intl/messages.svelte.js'
 import type { MessageKey } from '#lib/intl/keys.gen.js'
-import type { LockedContainer, ShareListError } from '#lib/ipc/bindings.js'
+import type { LockedContainer, NfsMountSource, ShareListError } from '#lib/ipc/bindings.js'
 import { shareListListingMessage } from '#lib/file-explorer/network/share-list-error-messages.js'
 
 /**
@@ -104,7 +104,7 @@ export type ListingErrorReason =
   | { reason: 'tccRestricted'; path: string }
   | { reason: 'permissionDenied'; path: string }
   | { reason: 'remotePermissionDenied'; path: string }
-  | { reason: 'nfsMountRefused'; path: string }
+  | { reason: 'nfsMountRefused'; path: string; mountedFrom: NfsMountSource | null }
   | { reason: 'objectStoreRefused'; path: string }
   | { reason: 'phoneRefused' }
   | { reason: 'serverRefused' }

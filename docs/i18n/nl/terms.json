@@ -4460,9 +4460,9 @@
   },
   "usb-preferences": {
     "chosen": "USB-voorkeuren",
-    "confidence": "tentative",
-    "sources": "catalog (settings.fileOperations.mtpEnabled.description: Instellingen > USB-voorkeuren); no pile source carries Android's strings",
-    "note": "Quote the label Dutch Android shows on the phone; the path's first step is Android's Instellingen app."
+    "confidence": "high",
+    "sources": "AOSP packages/apps/Settings res/values-nl/strings.xml (main, fetched 2026-12-03): usb_preference → USB-voorkeuren; usb_use_file_transfers → Bestandsoverdracht",
+    "note": "Quote the label Dutch Android shows on the phone; the path's first step is Android's Instellingen app. The USB mode to pick is Bestandsoverdracht (AOSP usb_use_file_transfers); the OEM label File transfer / Android Auto isn't in AOSP, so it's rendered Bestandsoverdracht / Android Auto."
   },
   "mac-os-extended": {
     "chosen": "Mac OS Uitgebreid",

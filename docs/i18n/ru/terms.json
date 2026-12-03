@@ -6500,11 +6500,17 @@
     "sources": "macOS Finder LocalizableMerged N158 (Show Package Contents → Показать содержимое пакета)"
   },
   "usb-preferences": {
-    "chosen": "Параметры USB",
-    "accept": ["Параметры USB", "Настройки USB"],
-    "confidence": "tentative",
-    "sources": "no Android source in the pile; settings.fileOperations.mtpEnabled.description quotes «Параметры USB»",
-    "note": "Quote the label the user's phone shows; Russian Android may say «Настройки USB»."
+    "chosen": "Настройки USB",
+    "accept": ["Настройки USB"],
+    "confidence": "high",
+    "sources": "AOSP packages/apps/Settings res/values-ru/strings.xml (main): usb_preference «Настройки USB», settings_label «Настройки», usb_use_file_transfers «Передача файлов» (fetched 2026-12-03); «Передача файлов / Android Auto» is an OEM label, not in AOSP",
+    "note": "Quote the label the user's phone shows. The USB mode to pick is «Передача файлов» (AOSP usb_use_file_transfers), as `settings.fileOperations.mtpEnabled.summary` and `.description` quote it.",
+    "avoid": [
+      {
+        "form": "Параметры USB",
+        "why": "not Android's label; AOSP Settings values-ru usb_preference is «Настройки USB»"
+      }
+    ]
   },
   "mac-os-extended": {
     "chosen": "Mac OS Extended",

@@ -229,6 +229,10 @@
   "@fileExplorer.errorPane.tryAgain": {
     "sourceHash": "d8b8392"
   },
+  "fileExplorer.errorPane.connectThroughServers": "Conectar pela lista Servidores",
+  "@fileExplorer.errorPane.connectThroughServers": {
+    "sourceHash": "8e96dfa"
+  },
   "fileExplorer.errorPane.openSmbEncryptionSetting": "Abrir ajustes de SMB",
   "@fileExplorer.errorPane.openSmbEncryptionSetting": {
     "sourceHash": "f428144"
@@ -1931,9 +1935,9 @@
   "@fileExplorer.navigation.showShareParentRowTooltip": {
     "sourceHash": "2282b68"
   },
-  "fileExplorer.shareParentRow.hint": "O “..” levou você aos compartilhamentos de {server}. Se preferir que a pasta raiz do compartilhamento pareça uma pasta raiz, desative aqui. Dá para mudar isso quando quiser no menu do compartilhamento, no seletor de volumes.",
+  "fileExplorer.shareParentRow.hint": "O “..” levou você aos compartilhamentos de {server}. Não quer o “..” aqui? Desative abaixo ou, quando quiser, no menu do compartilhamento, no seletor de volumes.",
   "@fileExplorer.shareParentRow.hint": {
-    "sourceHash": "bdafe17"
+    "sourceHash": "9a36c30"
   },
   "fileExplorer.shareParentRow.turnOffForShare": "Desativar neste compartilhamento",
   "@fileExplorer.shareParentRow.turnOffForShare": {

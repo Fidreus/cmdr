@@ -2246,7 +2246,7 @@ pub(crate) const NATIVE_STRINGS: &[LocaleStrings] = &[
             ("menu.file.quit", PerOs { macos: "Завершити Cmdr", windows: "Вийти з Cmdr", linux_gnome: "Завершити Cmdr", linux_kde: "Завершити Cmdr", other: "Завершити Cmdr" }),
             ("menu.file.rename", All("Перейменувати")),
             ("menu.file.showInFileManager", PerOs { macos: "Показати у Finder", windows: "Показати у Провіднику", linux_gnome: "Показати у програмі «Файли»", linux_kde: "Показати у Dolphin", other: "Показати у файловому менеджері" }),
-            ("menu.file.tellMeAbout", All("Розкажи про це")),
+            ("menu.file.tellMeAbout", All("Розкажіть про це")),
             ("menu.file.view", All("Переглянути")),
             ("menu.go.addToFavorites", All("Додати до улюблених")),
             ("menu.go.back", All("Назад")),

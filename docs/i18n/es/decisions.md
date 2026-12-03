@@ -353,6 +353,7 @@ text editor is the category, ❌ TextEdit (that arrives in `{app}`). `Editar arc
 - Reflexives (`se desconectó`) don't agree with `{name}`.
 - Mid-transfer, the sentence exists to say where the files are. It's `unidad` (❌ the eject family's `disco`);
   `así que no has perdido nada` (❌ `no se pierde nada`, which hides whose files).
+- Bare counts: `cuando ya había copiado {done} de {total}` (❌ `{done} de {total} copiados`, a participle that agrees).
 
 ## Un movimiento que no se pudo confirmar (`errors.write.moveNotConfirmed.*`, `fileOperations.leftovers.stagingFolderKept`)
 
@@ -383,7 +384,9 @@ Every NAME uses Apple's pane name. `fdaBadge.label` and `bannerTitle.denied` sha
 ## El rechazo de la papelera (`errors.write.trashRefused.*`)
 
 The title is shared with four `errors.write.*.title.trash` keys: reword all five.
-`{count} de los elementos que elegiste` reads at 1 and 7 alike. The pill is quoted as `onboarding.fdaBadge.label`.
+`elementos que has elegido, {count} en total` over `{count} de los elementos`, which reads as only some. Keep macOS or
+Cmdr as subject (`ha dejado en su sitio elementos…`) so no verb agrees with the count. The pill is quoted as
+`onboarding.fdaBadge.label`.
 
 ## El aviso de contenido solo en línea (`fileOperations.delete.cloudOnlineOnly*`)
 

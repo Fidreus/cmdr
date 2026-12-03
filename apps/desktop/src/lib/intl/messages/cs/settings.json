@@ -1469,9 +1469,9 @@
   "@settings.fileOperations.mtpEnabled.label": {
     "sourceHash": "6a315a8"
   },
-  "settings.fileOperations.mtpEnabled.description": "Cmdr rozpozná telefony s Androidem, čtečky Kindle a fotoaparáty připojené kabelem USB, takže můžete procházet a přenášet soubory. Na Androidu hledejte něco jako Nastavení > Předvolby USB; funguje i „Android Auto“. Liší se to podle zařízení.",
+  "settings.fileOperations.mtpEnabled.description": "Cmdr rozpozná telefony s Androidem, čtečky Kindle a fotoaparáty připojené kabelem USB, takže můžete procházet a přenášet soubory. Na Androidu hledejte něco jako Nastavení > Předvolby USB a vyberte „Přenos souborů“ (na některých telefonech „Přenos souborů / Android Auto“). Liší se to podle zařízení.",
   "@settings.fileOperations.mtpEnabled.description": {
-    "sourceHash": "a5b7ef3"
+    "sourceHash": "3ca3381"
   },
   "settings.fileOperations.mtpEnabled.summary": "Na telefonu nastavte připojení USB na „Přenos souborů“ nebo podobnou možnost.",
   "@settings.fileOperations.mtpEnabled.summary": {

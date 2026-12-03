@@ -3,7 +3,7 @@
     "de": [
       {
         "source": "File",
-        "reason": "Two senses: the menu-bar File menu (`menu.bar.file`) is Apple's name `Ablage` (Finder's own German menu bar), while the Tell me about this card's item kind (`aboutThis.what.file`) is the noun `Datei` (ruling `file`). A file kind can't read `Ablage`, which means a filing tray."
+        "reason": "Two senses: the menu-bar File menu (`menu.bar.file`) is Apple's name `Ablage` (Finder's own German menu bar), while the Tell me about this card's item kind (`aboutThis.what.file`) is the noun `Datei` (ruling `file`). A file kind can't read `Ablage`, which means a filing tray. Accepted (#739): Apple localizes the menu name, so the split stays."
       },
       {
         "source": "Browse",
@@ -205,7 +205,7 @@
     "nl": [
       {
         "source": "File",
-        "reason": "Two senses: the menu-bar File menu (`menu.bar.file`) is Apple's name `Archief` (Finder's own Dutch menu bar), while the Tell me about this card's item kind (`aboutThis.what.file`) is the noun `Bestand` (ruling `file`). A file kind can't read `Archief`, which means an archive."
+        "reason": "Two senses: the menu-bar File menu (`menu.bar.file`) is Apple's name `Archief` (Finder's own Dutch menu bar), while the Tell me about this card's item kind (`aboutThis.what.file`) is the noun `Bestand` (ruling `file`). A file kind can't read `Archief`, which means an archive. Accepted (#739): Apple localizes the menu name, so the split stays."
       },
       {
         "source": "Added",
@@ -365,7 +365,7 @@
       },
       {
         "source": "File",
-        "reason": "Two senses: the menu-bar File menu (`menu.bar.file`) is Apple's name `Arkiv` (Finder's own Swedish menu bar), while the Tell me about this card's item kind (`aboutThis.what.file`) is the noun `Fil` (ruling `file`). A file kind can't read `Arkiv`, which is also the sv word for an archive."
+        "reason": "Two senses: the menu-bar File menu (`menu.bar.file`) is Apple's name `Arkiv` (Finder's own Swedish menu bar), while the Tell me about this card's item kind (`aboutThis.what.file`) is the noun `Fil` (ruling `file`). A file kind can't read `Arkiv`, which is also the sv word for an archive. Accepted (#739): Apple localizes the menu name, so the split stays."
       },
       {
         "source": "Copied",

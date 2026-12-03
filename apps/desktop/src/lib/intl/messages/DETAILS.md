@@ -155,6 +155,11 @@ The shape:
   key out of the term-consistency check's plain same-English group, so an agreeing language needs no allowlist entry
   (`docs/guides/i18n.md` § Term consistency). It must name a real key other than itself, or that check fails. Give each
   such row its own key; one shared value can't agree with labels of different gender.
+- `brandActorOnly` (`en` only, optional): `true` on a key whose "Cmdr" is only the sentence's actor ("Cmdr couldn’t open
+  one folder"), so a language whose natural form is impersonal may leave the brand out. The `dont-translate` check then
+  excuses a dropped "Cmdr" on that key alone, never another brand. Anything but `true`, or the flag on English with no
+  "Cmdr", fails the check. Say so in the description too, so the translator knows the choice is open. The rule:
+  `docs/guides/i18n-translation.md` § Term-choice principles, point 3.
 - `sourceHash` (non-`en` locales only): a 7-char lowercase hex hash (git-style; the SHA-256 prefix of the EXACT value
   the translation was made from), computed by `sourceHash()` in `apps/desktop/scripts/i18n-catalog-lib.ts`. That value
   is the English one for a full translation; for an OVERLAY (`en-GB`, `pt-PT`) it's the value the key overrides, so a

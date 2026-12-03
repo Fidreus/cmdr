@@ -115,17 +115,17 @@
   "@errors.write.trashRefused.title": {
     "sourceHash": "f9058f1"
   },
-  "errors.write.trashRefused.message.trashNotWritable": "{platform, select, windows {The Recycle Bin on this drive doesn’t let Cmdr put anything in it, so {count} of the items you picked stayed where they were.} other {The Bin on this drive doesn’t let Cmdr put anything in it, so {count} of the items you picked stayed where they were.}}",
+  "errors.write.trashRefused.message.trashNotWritable": "{platform, select, windows {The Recycle Bin on this drive doesn’t let Cmdr put anything in it, so items you picked stayed where they were, {count} in all.} other {The Bin on this drive doesn’t let Cmdr put anything in it, so items you picked stayed where they were, {count} in all.}}",
   "@errors.write.trashRefused.message.trashNotWritable": {
-    "sourceHash": "c3d5e1e"
+    "sourceHash": "be3caf8"
   },
-  "errors.write.trashRefused.message.noTrashForVolume": "{platform, select, macos {macOS couldn’t find a Bin for {count} of the items you picked.} windows {Windows couldn’t find a Recycle Bin for {count} of the items you picked.} other {Cmdr couldn’t find a Bin for {count} of the items you picked.}}",
+  "errors.write.trashRefused.message.noTrashForVolume": "{platform, select, macos {macOS couldn’t find a Bin for items you picked, {count} in all.} windows {Windows couldn’t find a Recycle Bin for items you picked, {count} in all.} other {Cmdr couldn’t find a Bin for items you picked, {count} in all.}}",
   "@errors.write.trashRefused.message.noTrashForVolume": {
-    "sourceHash": "07e7834"
+    "sourceHash": "759201f"
   },
-  "errors.write.trashRefused.message.other": "{platform, select, macos {macOS wouldn’t move {count} of the items you picked to the Bin.} windows {Windows wouldn’t move {count} of the items you picked to the Recycle Bin.} other {Cmdr couldn’t move {count} of the items you picked to the Bin.}}",
+  "errors.write.trashRefused.message.other": "{platform, select, macos {macOS wouldn’t move items you picked to the Bin, {count} in all.} windows {Windows wouldn’t move items you picked to the Recycle Bin, {count} in all.} other {Cmdr couldn’t move items you picked to the Bin, {count} in all.}}",
   "@errors.write.trashRefused.message.other": {
-    "sourceHash": "cdd735e"
+    "sourceHash": "ba94a15"
   },
   "errors.write.trashRefused.suggestion.trashNotWritableWithKey": "{platform, select, macos {This can happen when the Bin folder’s permissions change, for example after moving to a new Mac. To fix it, make your user account the owner of the Bin folder again, with read and write access. On your startup disk, that’s the hidden .Trash folder in your home folder. You can still delete the items permanently with {deletePermanentlyKey}.} windows {This can happen when the Recycle Bin’s permissions change, for example after moving to a new PC. You can still delete the items permanently with {deletePermanentlyKey}.} other {This can happen when the Bin folder’s permissions change, for example after moving to a new computer. To fix it, make your user account the owner of the Bin folder again, with read and write access. You can still delete the items permanently with {deletePermanentlyKey}.}}",
   "@errors.write.trashRefused.suggestion.trashNotWritableWithKey": {

@@ -373,6 +373,10 @@
   "@fileExplorer.errorPane.tryAgain": {
     "description": "Button on the error screen shown in place of a file list when a folder could not be opened. Retries opening it."
   },
+  "fileExplorer.errorPane.connectThroughServers": "Connect through Servers",
+  "@fileExplorer.errorPane.connectThroughServers": {
+    "description": "Button on the folder error screen shown when the server behind a share mounted with NFS refuses this whole computer. Takes the pane to Cmdr's Servers view and opens the form for adding that server, so the person can connect with Cmdr's own NFS connection instead of the refused mount. VERB phrase, imperative. \"Servers\" quotes the label of Cmdr's network view in the volume switcher (fileExplorer.navigation.networkVolume): match it exactly."
+  },
   "fileExplorer.errorPane.openSmbEncryptionSetting": "Open SMB settings",
   "@fileExplorer.errorPane.openSmbEncryptionSetting": {
     "description": "Button on the folder error screen shown when Cmdr's own \"Always require SMB encryption\" setting kept it from opening a network share whose connection isn't encrypted. Opens Cmdr's own Settings window at File systems > SMB/Network shares, where that setting lives. VERB phrase, imperative. \"SMB\" is a name; keep it. \"Settings\" is the app's own Settings window."
@@ -3032,9 +3036,9 @@
     "screenshot": "pane-volume-chooser.png",
     "visibility": "tooltip"
   },
-  "fileExplorer.shareParentRow.hint": "“..” took you to {server}’s shares. If you’d rather the share’s top folder look like a top folder, turn it off here. You can change it any time in the share’s menu in the volume switcher.",
+  "fileExplorer.shareParentRow.hint": "“..” took you to {server}’s shares. Don’t want it here? Turn it off below, or any time in the share’s menu in the volume switcher.",
   "@fileExplorer.shareParentRow.hint": {
-    "description": "Text of a one-time notification, shown the first time someone opens “..” in a network share’s top folder and lands on the list of that server’s shares. “Turn it off here” points at the buttons below it (fileExplorer.shareParentRow.turnOffForShare and .turnOffForAll). “The share’s menu in the volume switcher” is the submenu of the share’s row in the drive list that opens from the pane’s header. Keep “..” as written.",
+    "description": "Text of a one-time notification, shown the first time someone opens “..” in a network share’s top folder and lands on the list of that server’s shares. “It” is that “..” row in the share’s top folder. “Turn it off below” points at the buttons under the text (fileExplorer.shareParentRow.turnOffForShare and .turnOffForAll). “The share’s menu in the volume switcher” is the submenu of the share’s row in the drive list that opens from the pane’s header. Keep “..” as written.",
     "placeholders": {
       "server": {
         "description": "The server’s name, for example “Testnas” or “192.168.1.20”."

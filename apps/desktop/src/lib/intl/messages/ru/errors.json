@@ -1399,7 +1399,7 @@
   },
   "errors.write.deviceDisconnected.sided.destination.copy": "Том {volumeName} отключился, пока Cmdr копировал на него файлы (скопировано: {done} из {total}). Оригиналы остались на месте без изменений, так что ничего не потеряно.",
   "@errors.write.deviceDisconnected.sided.destination.copy": {
-    "sourceHash": "37342c4"
+    "sourceHash": "51b4d99"
   },
   "errors.write.deviceDisconnected.sided.destination.move": "Том {volumeName} отключился до того, как Cmdr завершил перемещение, поэтому все файлы по-прежнему на томе {counterpart}.",
   "@errors.write.deviceDisconnected.sided.destination.move": {
@@ -1407,11 +1407,11 @@
   },
   "errors.write.deviceDisconnected.sided.source.copy": "Том {volumeName} отключился, пока Cmdr копировал файлы на том {counterpart} (скопировано: {done} из {total}). Остальные файлы по-прежнему на отключенном томе.",
   "@errors.write.deviceDisconnected.sided.source.copy": {
-    "sourceHash": "70d4976"
+    "sourceHash": "c705637"
   },
   "errors.write.deviceDisconnected.sided.source.move": "Том {volumeName} отключился, пока Cmdr перемещал файлы на том {counterpart} (перемещено: {done} из {total}). Остальные файлы по-прежнему на отключенном томе.",
   "@errors.write.deviceDisconnected.sided.source.move": {
-    "sourceHash": "bf2d6e7"
+    "sourceHash": "0913ccc"
   },
   "errors.write.moveNotConfirmed.title": "Не удалось подтвердить перемещение",
   "@errors.write.moveNotConfirmed.title": {
@@ -1707,35 +1707,35 @@
   },
   "errors.write.trashRefused.message.notPermitted": "{platform, select, macos {macOS не позволила Cmdr изменить выделенные объекты (объектов: {count}).} windows {Windows не позволила Cmdr изменить выделенные объекты (объектов: {count}).} other {Cmdr не получил разрешения изменить выделенные объекты (объектов: {count}).}}",
   "@errors.write.trashRefused.message.notPermitted": {
-    "sourceHash": "6ea1348"
+    "sourceHash": "ecd0c36"
   },
   "errors.write.trashRefused.message.locked": "macOS не перемещает защищенные объекты, поэтому выделенные объекты остались на месте (объектов: {count}).",
   "@errors.write.trashRefused.message.locked": {
-    "sourceHash": "5733f47"
+    "sourceHash": "93335fe"
   },
   "errors.write.trashRefused.message.folderNotWritable": "Cmdr не разрешено изменять папку, где лежат выделенные объекты, поэтому они остались на месте (объектов: {count}).",
   "@errors.write.trashRefused.message.folderNotWritable": {
-    "sourceHash": "d2f7954"
+    "sourceHash": "bd2301b"
   },
   "errors.write.trashRefused.message.ownedByAnotherUser": "{platform, select, macos {Выделенные объекты принадлежат другой учетной записи на этом Mac, а в их папке перемещать объект может только его владелец (объектов: {count}).} windows {Выделенные объекты принадлежат другой учетной записи на этом компьютере, а в их папке перемещать объект может только его владелец (объектов: {count}).} other {Выделенные объекты принадлежат другой учетной записи на этом компьютере, а в их папке перемещать объект может только его владелец (объектов: {count}).}}",
   "@errors.write.trashRefused.message.ownedByAnotherUser": {
-    "sourceHash": "b65d875"
+    "sourceHash": "7d90591"
   },
   "errors.write.trashRefused.message.trashNotWritable": "{platform, select, windows {Cmdr не может ничего положить в Корзину на этом диске, поэтому выделенные объекты остались на месте (объектов: {count}).} other {Cmdr не может ничего положить в Корзину на этом диске, поэтому выделенные объекты остались на месте (объектов: {count}).}}",
   "@errors.write.trashRefused.message.trashNotWritable": {
-    "sourceHash": "c3d5e1e"
+    "sourceHash": "be3caf8"
   },
   "errors.write.trashRefused.message.noTrashForVolume": "{platform, select, macos {macOS не нашла Корзину для выделенных объектов (объектов: {count}).} windows {Windows не нашла Корзину для выделенных объектов (объектов: {count}).} other {Cmdr не нашел Корзину для выделенных объектов (объектов: {count}).}}",
   "@errors.write.trashRefused.message.noTrashForVolume": {
-    "sourceHash": "07e7834"
+    "sourceHash": "759201f"
   },
   "errors.write.trashRefused.message.inUse": "Выделенные объекты открыты в другом приложении, поэтому они остались на месте (объектов: {count}).",
   "@errors.write.trashRefused.message.inUse": {
-    "sourceHash": "133593e"
+    "sourceHash": "7913092"
   },
   "errors.write.trashRefused.message.other": "{platform, select, macos {macOS не переместила выделенные объекты в Корзину (объектов: {count}).} windows {Windows не переместила выделенные объекты в Корзину (объектов: {count}).} other {Cmdr не удалось переместить выделенные объекты в Корзину (объектов: {count}).}}",
   "@errors.write.trashRefused.message.other": {
-    "sourceHash": "cdd735e"
+    "sourceHash": "ba94a15"
   },
   "errors.write.trashRefused.suggestion.notPermitted": "{platform, select, macos {Возможно, объекты находятся там, куда macOS никого не пускает. Finder иногда все же может их переместить, потому что умеет запрашивать ваш пароль.} windows {Возможно, объекты находятся там, куда Windows никого не пускает. Проводник иногда все же может их переместить, потому что умеет запрашивать разрешение администратора.} other {Возможно, объекты находятся там, где что-то менять может только администратор. Проверьте права доступа к папке или обратитесь к тому, кто управляет этим компьютером.}}",
   "@errors.write.trashRefused.suggestion.notPermitted": {
@@ -1835,7 +1835,7 @@
   },
   "errors.write.permissionDenied.deletedSoFar": "До остановки Cmdr успел удалить часть файлов (удалено: {done} из {total}).",
   "@errors.write.permissionDenied.deletedSoFar": {
-    "sourceHash": "4bee284"
+    "sourceHash": "a98fff0"
   },
   "errors.write.permissionDenied.message.trash": "{platform, select, windows {У вас нет разрешения перемещать здесь файлы в Корзину.} other {У вас нет разрешения перемещать здесь файлы в Корзину.}}",
   "@errors.write.permissionDenied.message.trash": {
@@ -1921,9 +1921,9 @@
   "@errors.write.filesTooLargeForFilesystem.message.one": {
     "sourceHash": "f5c262a"
   },
-  "errors.write.filesTooLargeForFilesystem.message.many": "Для этого диска слишком велики файлы ({count}): он отформатирован в FAT32, а эта файловая система не хранит файлы больше {maxSize}.",
+  "errors.write.filesTooLargeForFilesystem.message.many": "Для этого диска слишком велики файлы из этой передачи (файлов: {count}). Диск отформатирован в FAT32, а эта файловая система не хранит файлы больше {maxSize}.",
   "@errors.write.filesTooLargeForFilesystem.message.many": {
-    "sourceHash": "9720069"
+    "sourceHash": "a527e91"
   },
   "errors.write.filesTooLargeForFilesystem.suggestion": "Чтобы хранить такие большие файлы, используйте диск в формате exFAT: у него нет такого ограничения.",
   "@errors.write.filesTooLargeForFilesystem.suggestion": {
@@ -2213,9 +2213,9 @@
   "@errors.write.originalsKeptAside.message.one": {
     "sourceHash": "e3bc267"
   },
-  "errors.write.originalsKeptAside.message.many": "Папки заняли имена ваших файлов ({count}), поэтому эти файлы теперь под новыми именами. Ничего не удалено, а полный список есть в разделе «Технические подробности» ниже.",
+  "errors.write.originalsKeptAside.message.many": "Папки заняли имена некоторых ваших файлов (файлов: {count}), поэтому эти файлы теперь под новыми именами. Ничего не удалено, а полный список есть в разделе «Технические подробности» ниже.",
   "@errors.write.originalsKeptAside.message.many": {
-    "sourceHash": "9430f63"
+    "sourceHash": "4e91ea1"
   },
   "errors.write.originalsKeptAside.suggestion.one": "Откройте {keptAt} для проверки. После перемещения мешающей папки можно вернуть прежнее имя файла.",
   "@errors.write.originalsKeptAside.suggestion.one": {
@@ -2243,7 +2243,7 @@
   },
   "errors.write.newFilesKept.landing.many": "Полностью записанных файлов на томе {volumeName}: {count}. Они ждут под временными именами, и каждый получит свое настоящее имя, когда Cmdr в следующий раз подключится туда.",
   "@errors.write.newFilesKept.landing.many": {
-    "sourceHash": "51da3d5"
+    "sourceHash": "a98aa34"
   },
   "errors.write.newFilesKept.rescued.one": "Cmdr сохранил полностью записанный новый файл на томе {volumeName} под именем «{name}», потому что файлу не удалось получить свое настоящее имя. Проверьте файл, а затем дайте ему нужное имя.",
   "@errors.write.newFilesKept.rescued.one": {
@@ -2251,7 +2251,7 @@
   },
   "errors.write.newFilesKept.rescued.many": "Cmdr сохранил полностью записанные новые файлы ({count}) на томе {volumeName} под именами с «(recovered)», потому что этим файлам не удалось получить свои настоящие имена. Проверьте их, а затем дайте им нужные имена.",
   "@errors.write.newFilesKept.rescued.many": {
-    "sourceHash": "37f1a4b"
+    "sourceHash": "f120c19"
   },
   "errors.write.fallback.title.copy": "Не удалось скопировать",
   "@errors.write.fallback.title.copy": {
@@ -2555,7 +2555,7 @@
   },
   "errors.eject.unmountRefusedByProcesses": "Там еще что-то используют процессы ({countText}): {processes}. (Cmdr известны только имена процессов, а не названия приложений.)",
   "@errors.eject.unmountRefusedByProcesses": {
-    "sourceHash": "a40d1c0"
+    "sourceHash": "dfee5ce"
   },
   "errors.eject.otherProcesses": "другие",
   "@errors.eject.otherProcesses": {
