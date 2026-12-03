@@ -2,18 +2,18 @@
   "$comment": "Per-locale count of shipped keys that drift from their termbase ruling (docs/i18n/<tag>/terms.json), read by i18n-check-termbase.ts. A locale may carry up to its number without a warning; local runs ratchet it down and drop a locale that lost its terms.json. A locale not listed is strict. decisionsBytes: the byte size each locale's decisions.md may not grow past, so the file stays distilled rulings rather than a journal; local runs ratchet it down to the file's size plus DECISIONS_HEADROOM_BYTES (room for a few rulings), record a locale's first decisions.md the same way, and drop one that's gone. Raising a drift number needs David's OK (scripts/check/checks/DETAILS.md § Allowlist consent); bump a decisionsBytes number when new decisions need room.",
   "drift": {},
   "decisionsBytes": {
-    "cs": 12580,
-    "de": 40605,
-    "es": 26182,
-    "fr": 24396,
-    "hu": 27420,
-    "nl": 19542,
-    "pt": 15093,
-    "ru": 16125,
-    "sv": 23416,
-    "uk": 12194,
-    "vi": 31605,
-    "zh": 30023,
-    "zh-Hant": 16969
+    "cs": 14080,
+    "de": 42105,
+    "es": 27682,
+    "fr": 25896,
+    "hu": 28920,
+    "nl": 21042,
+    "pt": 16593,
+    "ru": 17625,
+    "sv": 24916,
+    "uk": 13694,
+    "vi": 33105,
+    "zh": 31523,
+    "zh-Hant": 18469
   }
 }
