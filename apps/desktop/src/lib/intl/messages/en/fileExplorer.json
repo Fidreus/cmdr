@@ -3032,9 +3032,9 @@
     "screenshot": "pane-volume-chooser.png",
     "visibility": "tooltip"
   },
-  "fileExplorer.shareParentRow.hint": "“..” took you to {server}’s shares. If you’d rather the share’s top folder look like a top folder, turn it off here. You can change it any time in the share’s menu in the volume switcher.",
+  "fileExplorer.shareParentRow.hint": "“..” took you to {server}’s shares. Don’t want it here? Turn it off below, or any time in the share’s menu in the volume switcher.",
   "@fileExplorer.shareParentRow.hint": {
-    "description": "Text of a one-time notification, shown the first time someone opens “..” in a network share’s top folder and lands on the list of that server’s shares. “Turn it off here” points at the buttons below it (fileExplorer.shareParentRow.turnOffForShare and .turnOffForAll). “The share’s menu in the volume switcher” is the submenu of the share’s row in the drive list that opens from the pane’s header. Keep “..” as written.",
+    "description": "Text of a one-time notification, shown the first time someone opens “..” in a network share’s top folder and lands on the list of that server’s shares. “It” is that “..” row in the share’s top folder. “Turn it off below” points at the buttons under the text (fileExplorer.shareParentRow.turnOffForShare and .turnOffForAll). “The share’s menu in the volume switcher” is the submenu of the share’s row in the drive list that opens from the pane’s header. Keep “..” as written.",
     "placeholders": {
       "server": {
         "description": "The server’s name, for example “Testnas” or “192.168.1.20”."
