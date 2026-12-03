@@ -155,7 +155,7 @@
   },
   "operationLog.tree.backfillProgress": "{count, plural, one {Har läst in {doneText} av {totalText} objekt} other {Har läst in {doneText} av {totalText} objekt}}",
   "@operationLog.tree.backfillProgress": {
-    "sourceHash": "230eb62"
+    "sourceHash": "51725d2"
   },
   "operationLog.tree.indexesBuilding": "Cmdr gör i ordning din historik efter en uppdatering. Objekten dyker upp om en liten stund.",
   "@operationLog.tree.indexesBuilding": {

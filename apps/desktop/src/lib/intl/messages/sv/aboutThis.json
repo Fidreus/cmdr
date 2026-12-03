@@ -726,9 +726,9 @@
   "@aboutThis.homeTool.ssh": {
     "sourceHash": "45b1d3f"
   },
-  "aboutThis.homeTool.gnuPg": "GnuPG, för krypterings- och signeringsnycklar",
+  "aboutThis.homeTool.gnuPg": "GnuPG, för nycklar som krypterar och signerar",
   "@aboutThis.homeTool.gnuPg": {
-    "sourceHash": "2bfadbc"
+    "sourceHash": "f5294a5"
   },
   "aboutThis.homeTool.gradle": "Gradle, ett byggverktyg",
   "@aboutThis.homeTool.gradle": {

@@ -1160,9 +1160,9 @@
   "@commands.serversConnect.label": {
     "sourceHash": "6188f47"
   },
-  "commands.shareMountBack.label": "Avbryt öppnandet av en delad mapp eller gå tillbaka",
+  "commands.shareMountBack.label": "Avbryt öppnandet av en delad mapp eller gå tillbaka till listan",
   "@commands.shareMountBack.label": {
-    "sourceHash": "ae57399"
+    "sourceHash": "ecb026a"
   },
   "commands.volumeSelect.label": "Välj volym",
   "@commands.volumeSelect.label": {

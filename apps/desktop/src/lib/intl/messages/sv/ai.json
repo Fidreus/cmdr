@@ -611,9 +611,9 @@
   "@ai.secretError.title": {
     "sourceHash": "4612cfb"
   },
-  "ai.secretError.body": "{platform, select, macos {{op, select, save {Öppna Nyckelhanterare och kontrollera posten ”Cmdr”, eller radera den och försök spara igen.} other {Öppna Nyckelhanterare, leta upp posten ”Cmdr”, ge åtkomst, eller radera den och ange din nyckel på nytt.}}} windows {{op, select, save {Öppna Autentiseringshanteraren och kontrollera posten ”Cmdr” under Windows-autentiseringsuppgifter, eller ta bort den och försök spara igen.} other {Öppna Autentiseringshanteraren, leta upp posten ”Cmdr” under Windows-autentiseringsuppgifter, eller ta bort den och ange din nyckel igen.}}} linuxGnome {Lås upp din nyckelring i Lösenord och nycklar och försök igen.} linuxKde {Lås upp din plånbok i KWalletManager och försök igen.} other {Lås upp din nyckelring (appen Lösenord eller Nyckelringar) och försök igen.}}",
+  "ai.secretError.body": "{platform, select, macos {{op, select, save {Öppna Nyckelhanterare och kontrollera posten ”Cmdr”, eller radera den och försök spara igen.} other {Öppna Nyckelhanterare, leta upp posten ”Cmdr”, ge åtkomst, eller radera den och ange din nyckel på nytt.}}} windows {{op, select, save {Öppna Autentiseringshanteraren och kontrollera posten ”Cmdr” under Windows-autentiseringsuppgifter, eller ta bort den och försök spara igen.} other {Öppna Autentiseringshanteraren, leta upp posten ”Cmdr” under Windows-autentiseringsuppgifter, eller ta bort den och ange din nyckel igen.}}} linuxGnome {Lås upp din nyckelring i Lösenord och nycklar och försök igen.} linuxKde {Lås upp din plånbok i KWalletManager och försök igen.} other {Lås upp din nyckelring och försök igen.}}",
   "@ai.secretError.body": {
-    "sourceHash": "8a5496f"
+    "sourceHash": "76e742d"
   },
   "ai.secretError.genericTitle": "{op, select, save {Det gick inte att spara din API-nyckel.} other {Det gick inte att läsa din sparade API-nyckel.}}",
   "@ai.secretError.genericTitle": {
@@ -627,9 +627,9 @@
   "@ai.secretError.removeTitle": {
     "sourceHash": "5986628"
   },
-  "ai.secretError.removeBody": "{platform, select, macos {Öppna Nyckelhanterare, leta upp posten ”Cmdr” och radera den där.} windows {Öppna Autentiseringshanteraren, leta upp posten ”Cmdr” under Windows-autentiseringsuppgifter och ta bort den där.} linuxGnome {Lås upp din nyckelring i Lösenord och nycklar och försök igen.} linuxKde {Lås upp din plånbok i KWalletManager och försök igen.} other {Lås upp din nyckelring (appen Lösenord eller Nyckelringar) och försök igen.}}",
+  "ai.secretError.removeBody": "{platform, select, macos {Öppna Nyckelhanterare, leta upp posten ”Cmdr” och radera den där.} windows {Öppna Autentiseringshanteraren, leta upp posten ”Cmdr” under Windows-autentiseringsuppgifter och ta bort den där.} linuxGnome {Lås upp din nyckelring i Lösenord och nycklar och försök igen.} linuxKde {Lås upp din plånbok i KWalletManager och försök igen.} other {Lås upp din nyckelring och försök igen.}}",
   "@ai.secretError.removeBody": {
-    "sourceHash": "ab0d2ec"
+    "sourceHash": "cb3cd40"
   },
   "ai.managed.aiOff": "Din organisation har stängt av AI i Cmdr.",
   "@ai.managed.aiOff": {

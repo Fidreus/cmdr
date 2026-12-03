@@ -433,9 +433,9 @@
   "@licensing.section.includedUpdates": {
     "sourceHash": "147b1b6"
   },
-  "licensing.section.includedAi": "Cmdr AI, gratis under betan, med din egen nyckel eller på enheten",
+  "licensing.section.includedAi": "Cmdr AI, gratis under betan, med din egen API-nyckel eller på enheten",
   "@licensing.section.includedAi": {
-    "sourceHash": "1fec548"
+    "sourceHash": "96ef46c"
   },
   "licensing.section.commercialNeeded": "Om du använder Cmdr i arbetet, inklusive på ett jobb, i uppdragsarbete eller i ditt eget företag, behöver du en kommersiell licens. Du kan först prova Cmdr i arbetet i upp till 14 dagar.",
   "@licensing.section.commercialNeeded": {
