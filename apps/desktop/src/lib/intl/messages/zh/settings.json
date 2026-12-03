@@ -1471,9 +1471,9 @@
   "@settings.fileOperations.mtpEnabled.label": {
     "sourceHash": "6a315a8"
   },
-  "settings.fileOperations.mtpEnabled.description": "Cmdr 能检测通过 USB 数据线连接的 Android 手机、Kindle 和相机，让你浏览和传输文件。在 Android 上，可以在类似“设置 > USB 偏好设置”的地方找找；选“Android Auto”也行。具体因设备而异。",
+  "settings.fileOperations.mtpEnabled.description": "Cmdr 能检测通过 USB 数据线连接的 Android 手机、Kindle 和相机，让你浏览和传输文件。在 Android 上，可以在类似“设置 > USB 偏好设置”的地方选择“文件传输”（有些手机上是“文件传输/Android Auto”）。具体因设备而异。",
   "@settings.fileOperations.mtpEnabled.description": {
-    "sourceHash": "a5b7ef3"
+    "sourceHash": "3ca3381"
   },
   "settings.fileOperations.mtpEnabled.summary": "在手机上把 USB 连接设为“文件传输”或类似选项。",
   "@settings.fileOperations.mtpEnabled.summary": {
