@@ -114,6 +114,13 @@ branch takes its own OS's term. The rule and the branch-to-OS map are canonical 
    pronunciation. The don't-translate check is suffix-aware (`hasBrandPresent`), so an inflected brand passes; an
    omitted one is still flagged.
 
+   **An actor-only "Cmdr" may drop.** Where English names Cmdr only as the one doing or failing an action ("Cmdr
+   couldn’t open one folder"), a language whose natural form is impersonal ("one folder couldn’t be opened") may leave
+   it out: the sentence loses nothing. Everywhere else the brand stays. The check excuses the drop only on a key whose
+   `en` `@key` carries `brandActorOnly: true` (`apps/desktop/src/lib/intl/messages/DETAILS.md` § `@key` metadata
+   schema), so a translator wanting it on another key logs the key in `docs/i18n/source-queue.md` and keeps "Cmdr" until
+   the lead flags it.
+
 ## Researching terms: the reference pile
 
 A term with a ruling in `terms.json` is settled: use it, and reopen it only with new evidence (then edit the ruling in

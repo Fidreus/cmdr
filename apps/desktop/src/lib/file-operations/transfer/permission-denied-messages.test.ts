@@ -28,7 +28,7 @@ describe('a refused permanent delete', () => {
   // said only that the folder was refused.
   it('says how many files it already removed', () => {
     expect(getUserFriendlyMessage(error, 'delete', progress(312)).message).toContain(
-      `Cmdr had already deleted ${formatInteger(312)} of ${formatInteger(1529)} files when it stopped.`,
+      `Cmdr had already deleted files when it stopped: ${formatInteger(312)} of ${formatInteger(1529)}.`,
     )
   })
 

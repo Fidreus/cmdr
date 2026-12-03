@@ -1858,9 +1858,9 @@
     "description": "Label for the toggle enabling USB device support. \"Kindle\" is a product name; \"PTP\" and \"MTP\" are USB device protocol abbreviations; keep all three as-is. In Settings > File systems > MTP.",
     "screenshot": "settings-file-systems-mtp.png"
   },
-  "settings.fileOperations.mtpEnabled.description": "Cmdr detects Android phones, Kindles, and cameras on a USB cable so you can browse and transfer files. On Android, look somewhere like Settings > USB Preferences; “Android Auto” works too. It varies by device.",
+  "settings.fileOperations.mtpEnabled.description": "Cmdr detects Android phones, Kindles, and cameras on a USB cable so you can browse and transfer files. On Android, look somewhere like Settings > USB Preferences and pick “File transfer” (on some phones, “File transfer / Android Auto”). It varies by device.",
   "@settings.fileOperations.mtpEnabled.description": {
-    "description": "The longer text behind the ⓘ after the MTP switch’s label; the summary line under the label gives the phone setup step. \"Android\", \"Kindle\", and “Android Auto” are product names; keep them. \"Settings > USB Preferences\" is an on-phone Android menu path quoted as an example; translate it the way Android shows it in your language, since it varies by device. \"USB\" is a connector name; keep it.",
+    "description": "The longer text behind the ⓘ after the MTP switch’s label; the summary line under the label gives the phone setup step. \"Android\" and \"Kindle\" are product names; keep them. \"Settings > USB Preferences\" is an on-phone Android menu path quoted as an example; translate it the way Android shows it in your language, since it varies by device. “File transfer” and “File transfer / Android Auto” are Android’s own names for the USB mode to pick on that screen (phones differ in which one they show, and “Android Auto” inside the second is a product name): render each exactly as Android names that option in your language, not as a fresh translation. \"USB\" is a connector name; keep it.",
     "screenshot": "settings-file-systems-mtp.png",
     "screenshotNote": "Your string isn’t visible in this screenshot. It shows up in another state of this screen, like an open menu or tooltip, a running step, or further down a list. Use the description for the meaning and this image for the context."
   },

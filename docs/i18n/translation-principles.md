@@ -12,6 +12,9 @@ through `source-queue.md`.
 
 - **Voice**: Cmdr is casual, friendly, and plain. When two forms are both correct, pick the everyday one over the formal
   or bookish one.
+- **The person's words to Cmdr take Cmdr's register**: text the person says TO Cmdr (the “Tell me about this” command, a
+  message Cmdr drafts for them into Ask Cmdr) uses the same formality your locale uses when Cmdr addresses the person
+  (`formal-informal-decisions.md`): a vous locale writes “Parlez-moi”, a du locale “Erzähl mir”.
 - **Add nothing English doesn't say**: a vague amount stays vague ("a few days" and "for a while" never become a
   number), an unknown count stays number-neutral, and a time English leaves open stays open.
 - **Doing/done pairs share a verb**: a done label must read as finished. Where your language's past form of the English

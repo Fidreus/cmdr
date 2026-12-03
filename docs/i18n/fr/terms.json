@@ -4012,7 +4012,7 @@
     "chosen": "Zoom",
     "confidence": "high",
     "exceptions": {
-      "menu.window.zoom": "Window > Zoom is Finder's Réduire/agrandir; the text-size submenu keeps Zoom."
+      "menu.window.zoom": "Window > Zoom is Finder's Réduire/agrandir; the text-size submenu keeps Zoom. Accepted (#739): the English keeps \"Zoom\" for both menu items because each is the standard macOS word, so the split lives here."
     },
     "forms": "zoom in / out → zoom avant / zoom arrière; percentages Zoom à 100 %; the window’s green button Window > Zoom → Réduire/agrandir",
     "sources": "MS terminology FRA (ids 2131086, 135725); macOS Finder 300667.title"

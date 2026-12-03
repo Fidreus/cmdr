@@ -318,7 +318,7 @@
   },
   "menu.view.showMenuBar": "Show menu bar",
   "@menu.view.showMenuBar": {
-    "description": "View menu item on Windows and Linux with a checkmark: ticked, the menu bar (File, Edit, View, …) shows at the top of the window; unticked, it hides and a \"Main menu\" button (ui.mainMenu.label) holds the same menus. Reached from that button while the bar is hidden. Use the term the OS's own apps use for this item (Windows apps: \"Menu bar\"; KDE: \"Show Menubar\")."
+    "description": "View menu item on Windows and Linux with a checkmark: ticked, the menu bar (File, Edit, View, …) shows at the top of the window; unticked, it hides and a \"Main menu\" button (ui.mainMenu.label) holds the same menus. Reached from that button while the bar is hidden. Use the term the OS's own apps use for this item (Windows apps: \"Menu bar\"; KDE: \"Show Menubar\"). The setting settings.appearance.menuBar.label is the same switch with the same English: give both one form, so the menu item and the setting read alike."
   },
   "menu.view.commandPalette": "Command palette…",
   "@menu.view.commandPalette": {

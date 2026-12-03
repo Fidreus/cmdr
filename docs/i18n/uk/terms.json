@@ -5004,7 +5004,7 @@
       }
     ],
     "exceptions": {
-      "menu.window.zoom": "the Window menu Zoom: macOS Finder MenuBar 300667 says «Оптимізувати», which this ruling reserves for exactly this action"
+      "menu.window.zoom": "the Window menu Zoom: macOS Finder MenuBar 300667 says «Оптимізувати», which this ruling reserves for exactly this action. Accepted (#739): the English keeps \"Zoom\" for both menu items because each is the standard macOS word, so the split lives here."
     }
   },
   "shared-storage": {

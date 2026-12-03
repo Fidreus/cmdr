@@ -2031,7 +2031,7 @@
     "confidence": "high",
     "sources": "macOS Finder MenuBar (Zvětšit ikony, Zmenšit ikony), SystemSettings (Zvětšení); Dolphin, DC (Zvětšení); MS (zvětšit)",
     "exceptions": {
-      "menu.window.zoom": "The Window menu's Zoom resizes the window; macOS calls it Přepnout velikost (Finder MenuBar, AppKit Zoom All)"
+      "menu.window.zoom": "The Window menu's Zoom resizes the window; macOS calls it Přepnout velikost (Finder MenuBar, AppKit Zoom All). Accepted (#739): the English keeps \"Zoom\" for both menu items because each is the standard macOS word, so the split lives here."
     },
     "decision": "Native macOS menu names"
   },

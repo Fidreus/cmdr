@@ -12,25 +12,6 @@ Process feedback (a translator's homemade scripts and workarounds) goes under it
   without any (the pills and fact lines need them most). Width budgets need pictures too: the Servers list's F-key bar
   (`fileExplorer.network.servers.addServerKey`) and the slot under the progress bars
   (`fileOperations.transferProgress.outgrewCount`). Needs a `pnpm i18n:shots` run with the Mac left alone. (all)
-- Counted nouns in the RAW `errors.*` family can't take an ICU plural, so Slavic locales still need a colon form:
-  `errors.write.trashRefused.message.*`, `errors.write.deviceDisconnected.sided.*`,
-  `errors.eject.unmountRefusedByProcesses`, `errors.write.permissionDenied.deletedSoFar`. Word around the count, or give
-  the raw path a plural. Needs David (#739). (uk, cs, ru)
-- `menu.window.zoom` and `menu.view.zoom` are both "Zoom", so cs, fr, and uk keep a `zoom` exception; split the English
-  or accept it. Needs David: it renames a menu item. (uk)
-- "Couldn't X" sentences naming Cmdr as the subject (`search.coverage.line.failedRoots`) collide with an impersonal
-  pattern ("X ließ sich nicht öffnen") because `dont-translate` demands "Cmdr". May an actor-only "Cmdr" drop? Needs
-  David (#739). (de)
-- `aboutThis.what.file` ("File", the item kind) shares its English with `menu.bar.file`, which Apple localizes as a menu
-  name (sv `Arkiv`, de `Ablage`), so `term-consistency` needs a reasoned allowlist entry (sv and de added one). Needs
-  David's consent (#739). (sv, de)
-- `commands.fileTellMeAbout.label` and `aboutThis.continueInAskCmdr.draft` are the user speaking TO Cmdr, which no
-  formality ruling covers (de took du, fr vous, cs the vy-plural). Needs David (#739). (cs)
-- `menu.view.showMenuBar` and `settings.appearance.menuBar.label` share English, so `term-consistency` forces one form;
-  both use the settings form today. Split them with a reasoned allowlist entry if David prefers the menu register
-  (#739). (nl, ru)
-- `settings.fileOperations.mtpEnabled.description`: "“Android Auto” works too" is unclear (a USB mode that also allows
-  file transfer?). Needs David's meaning (#739). (all)
 - `operating-system`'s `match` "the system" hits "The system-wide combo"
   (`settings.behavior.fileSystemWatching.globalGoToLatestShortcut.binding.description`), a global shortcut, not the OS.
   Add "the system-wide" to its `notMatch`, then drop the key exceptions es, pt, and uk carry. (es, pt, uk, zh, zh-Hant)
@@ -70,7 +51,8 @@ Process feedback (a translator's homemade scripts and workarounds) goes under it
 
 Locale-side fixes translators found, beyond the stale and missing keys the checks list:
 
-- None open.
+- uk: `commands.fileTellMeAbout.label` and `aboutThis.continueInAskCmdr.draft` use informal ти («Розкажи»), but the
+  person speaks to Cmdr in Cmdr's own register (`translation-principles.md`), which for uk is formal ви. (uk)
 
 ## Process feedback
 

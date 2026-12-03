@@ -1072,7 +1072,7 @@
   },
   "commands.fileTellMeAbout.label": "Tell me about this",
   "@commands.fileTellMeAbout.label": {
-    "description": "Command name that opens Cmdr's own card about the file or folder under the cursor: where it came from, what it really is, what it belongs to, how it's used, and what removing it would mean. A friendly, conversational request, as if asking a person. Appears in the command palette, the File menu, and the right-click menu, right below Get info.",
+    "description": "Command name that opens Cmdr's own card about the file or folder under the cursor: where it came from, what it really is, what it belongs to, how it's used, and what removing it would mean. A friendly, conversational request, as if asking a person. Appears in the command palette, the File menu, and the right-click menu, right below Get info. The person is speaking to Cmdr here, so use the same formality (T/V) your language uses when Cmdr addresses the person.",
     "screenshot": "settings-keyboard-shortcuts-page-12.png"
   },
   "commands.fileTellMeAbout.description": "Shows where the item came from, what it is, and what removing it would mean",
