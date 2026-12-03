@@ -8,7 +8,7 @@ advising. The enrichment + query plumbing rides the existing subsystem unchanged
 - **OpenAI CLIP ViT-B/32**, HF `openai/clip-vit-base-patch32`, **MIT-licensed** weights (a commercial product can ship
   them; Apple's MobileCLIP is research-only and can't — `docs/notes/clip-coreml-rust-spike.md`). Embedding dim 512,
   image 224×224, text context 77.
-- **Two Core ML `.mlpackage` towers** pinned in `install.rs` (`CLIP_TOWERS`): the **image tower is 8-bit k-means
+- **Two Core ML `.mlpackage` towers** pinned in `pins.rs` (`CLIP_TOWERS`): the **image tower is 8-bit k-means
   palettized** (M5b, 2026-07-23), the **text tower stays fp**. Image ~83 MB (cosine min 0.9988 / mean 0.9995 vs torch
   fp32 over a 50-image fixture), text ~184 MB (cosine 1.0000), combined ~267 MB (down from ~392 MB non-palettized). The
   text tower stays fp because its 8-bit Core ML inference is all-NaN; 6-bit on the image tower falls below the 0.99 gate
@@ -23,7 +23,7 @@ advising. The enrichment + query plumbing rides the existing subsystem unchanged
   CHW `[0,1]` tensor; the Rust side resizes + center-crops the decoded CGImage to 224 and divides by 255
   (`clip_pixels_from_cgimage` in `../backend/vision`), and the model bakes the normalization.
 - **Models are hosted on the public Hugging Face repo `veszelovszki/cmdr-clip-vit-b32-coreml`** (uploads only with
-  David's explicit approval; `hf` CLI + `secret HF_TOKEN`): the pinned `url` in `install.rs` must serve the exact pinned
+  David's explicit approval; `hf` CLI + `secret HF_TOKEN`): the pinned `url` in `pins.rs` must serve the exact pinned
   bytes, else the checksum-verified download fails and the feature stays honestly gated off. The `resolve` URLs redirect
   to a CDN (reqwest follows) and support Range resume (verified 2026-07-16).
 
@@ -169,7 +169,14 @@ New code reusing only `ai::download::download_file` (the resumable HTTP GET). Di
 ML models are `.mlpackage` DIRECTORY bundles (zipped), so this adds a zip extractor (with a zip-slip guard) and, unlike
 `ai/`'s size-only check, a **SHA-256 verify BEFORE unpacking**. A truncated/tampered download never reaches the
 extractor, so a half-model can never load and mis-embed (data safety, `verify_checksum` red→green tests).
-`installed_stamp` builds the `clip_stamp`.
+`identity::installed_stamp` builds the `clip_stamp`.
+
+**Decision: the pins are their own module.** `pins.rs` holds the model id, the tower table (`ClipTowerSpec`,
+`CLIP_TOWERS`), each tower's paths (`clip_model_dir`, `package_path`, `compiled_path`), and the SHA-256 hasher. **Why:**
+`install.rs` and `identity.rs` both need that vocabulary, and `install.rs` also calls `identity.rs` (presence, the swap
+lock, markers), so keeping the vocabulary in `install.rs` welded the two into a cycle (`module-cycles`). With `pins.rs`
+underneath both, `install` → `identity` → `pins` is one direction. The stamp's OS component (`os_version`) sits behind
+the `platform/` seam (`docs/guides/platform-seams.md`), one file per OS.
 
 **The M5a package reclaim (plan M5a).** The model dir would otherwise be 1.1 GB, keeping BOTH the ~550 MB combined
 downloaded `.mlpackage` sources and the compiled `.mlmodelc`. Instead, on the `clip-worker` thread's first load of a
@@ -189,7 +196,7 @@ real model).
 **Decision: a tower is known by its weights, and an embedding is stamped by the tower that made it.** **Why:** an
 install check that only looked for the tower directories read an older model under the same names as the pinned one, so
 the app never upgraded it and stamped the older model's embeddings with the pinned model's id. The mechanics
-(`identity.rs`, `install.rs`):
+(`identity.rs`, `install.rs`, both over the shared pins in `pins.rs`):
 
 - **Identity**: the SHA-256 of a tower's `weight.bin`, which Core ML copies verbatim into the compiled `.mlmodelc`
   (verified on macOS 27.2.1 against both pinned towers, 2026-12-03), so `ClipTowerSpec::weights_sha256` recognizes the

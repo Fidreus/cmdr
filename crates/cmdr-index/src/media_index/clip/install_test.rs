@@ -2,6 +2,7 @@ use std::io::Write;
 
 use super::*;
 use crate::media_index::clip::identity::{self, mark_current_for_test};
+use crate::media_index::clip::pins::sha256_hex;
 
 /// The weights a test tower's archive carries.
 const WEIGHTS: &[u8] = b"pinned test weights";

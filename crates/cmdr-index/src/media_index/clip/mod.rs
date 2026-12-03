@@ -21,6 +21,10 @@
 //! - `backend` — the encoder seams: `backend::ClipTextEncoder` (query time) and the
 //!   image encoding folded into the Vision backend's combined `analyze_media`, each with a
 //!   deterministic fake so the pipeline is testable with no model/FFI.
+//! - `pins` — the pinned model: its id, the tower pins, each tower's paths, and the hasher;
+//!   the shared vocabulary under `install` and `identity`.
+//! - `identity` — which model a tower on disk is, and the stamp its embeddings carry
+//!   (its OS component from the `platform` seam).
 //! - [`install`] — on-demand model download + SHA-256 verify + zip unpack + the
 //!   install/loaded gate (distinct from the GGUF two-flag gate — media_index Decision 9).
 //!
@@ -36,6 +40,8 @@ pub(crate) mod identity;
 pub mod install;
 #[cfg(target_os = "macos")]
 pub(crate) mod macos;
+pub(crate) mod pins;
+mod platform;
 pub(crate) mod tokenizer;
 // The lazy per-tower load + reclaim rules. macOS is the only platform that loads a tower,
 // but the rules are platform-neutral, so their tests run everywhere.

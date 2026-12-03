@@ -9,7 +9,7 @@ use super::plan::WipeTarget;
 const AI_DIR: &str = "ai";
 const AI_MODEL_EXTENSION: &str = "gguf";
 /// The image-search (CLIP) model's folder, under the data dir (`cmdr-index`'s
-/// `media_index::clip::install::clip_model_dir`).
+/// `media_index::clip::pins::clip_model_dir`).
 const CLIP_MODEL_DIR: &str = "clip-model";
 
 /// Sizes in bytes.

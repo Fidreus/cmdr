@@ -417,7 +417,7 @@
       "outsideSeam": 2
     },
     "crates/cmdr-index/src/media_index/clip/install.rs": {
-      "outsideSeam": 6
+      "outsideSeam": 4
     },
     "crates/cmdr-index/src/media_index/clip/mod.rs": {
       "outsideSeam": 8

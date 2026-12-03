@@ -14,7 +14,8 @@ use std::sync::atomic::Ordering;
 
 use super::ClipError;
 use super::identity::{GENERATION, stamp_for_image_identity, swap_lock, tower_identity_locked};
-use super::install::{ClipTower, package_path, reclaim_source_package};
+use super::install::{ClipTower, reclaim_source_package};
+use super::pins::package_path;
 use super::tokenizer::CONTEXT_LENGTH;
 
 /// The CLIP embedding dimensionality (OpenAI CLIP ViT-B/32). Both towers output this.
@@ -225,7 +226,7 @@ mod tests {
 
     use super::*;
     use crate::media_index::clip::identity::{bump_generation, mark_current_for_test, write_marker};
-    use crate::media_index::clip::install::{ClipTowerSpec, clip_model_dir, compiled_path};
+    use crate::media_index::clip::pins::{ClipTowerSpec, clip_model_dir, compiled_path};
 
     /// A tower engine with no Core ML behind it: it records every load and every encode by
     /// tower, and can be told to emit an unusable embedding or to fail one tower's load, so

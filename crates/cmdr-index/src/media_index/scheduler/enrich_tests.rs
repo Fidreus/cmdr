@@ -1256,7 +1256,7 @@ fn delete_clip_model_reports_a_prune_that_did_not_land() {
 
 #[test]
 fn delete_clip_model_removes_the_model_and_every_volumes_embeddings() {
-    use crate::media_index::clip::install;
+    use crate::media_index::clip::{install, pins};
     // Two enriched volumes, each with a CLIP embedding + stamp, plus a fake installed
     // model on disk (both towers). Deleting must remove the model dir (status →
     // not-installed) AND every volume's CLIP rows, while keeping the Vision side.
@@ -1285,8 +1285,8 @@ fn delete_clip_model_removes_the_model_and_every_volumes_embeddings() {
         writer.shutdown();
     }
     // Fake an installed model (both towers) so status reads installed.
-    let model_dir = install::clip_model_dir(data_dir);
-    for tower in install::CLIP_TOWERS {
+    let model_dir = pins::clip_model_dir(data_dir);
+    for tower in pins::CLIP_TOWERS {
         std::fs::create_dir_all(model_dir.join(tower.package_dir)).expect("mk tower dir");
         crate::media_index::clip::identity::mark_current_for_test(&model_dir, tower);
     }

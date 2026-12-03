@@ -19,8 +19,8 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
-use super::install::{
-    CLIP_MODEL_ID, CLIP_TOWERS, ClipTowerSpec, clip_model_dir, compiled_path, os_version, package_path, sha256_file,
+use super::pins::{
+    CLIP_MODEL_ID, CLIP_TOWERS, ClipTowerSpec, clip_model_dir, compiled_path, package_path, sha256_file,
 };
 
 static SWAP: Mutex<()> = Mutex::new(());
@@ -110,7 +110,7 @@ pub(crate) fn is_pinned(model_dir: &Path, tower: &ClipTowerSpec) -> bool {
 /// with `image_identity` produces on this OS. A model change, a different image tower,
 /// or an OS upgrade (which recompiles `.mlmodelc` and can drift ANE output) re-embeds.
 pub(crate) fn stamp_for_image_identity(image_identity: &str) -> String {
-    stamp_for(image_identity, &os_version())
+    stamp_for(image_identity, &super::platform::os_version())
 }
 
 /// [`stamp_for_image_identity`] with the OS component given (for tests).

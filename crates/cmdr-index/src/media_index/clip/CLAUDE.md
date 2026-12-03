@@ -3,8 +3,9 @@
 Natural-language text→image search: CLIP maps images and text into ONE shared 512-d space, so a typed query is encoded
 and cosine-matched against stored image embeddings. `mod.rs` is the stamp + query seam, `backend.rs` the encode entry
 points, `towers.rs` the lazy per-tower load + source reclaim, `macos.rs` the Core ML side of that plus the worker
-thread, `install.rs` the pinned download/verify/stage/swap, `identity.rs` which model a tower on disk is and its stamp,
-`tokenizer.rs` the fixed `[1,77]` tokenization.
+thread, `pins.rs` the pinned model (id, tower table, paths, hasher) under both `install.rs` (the
+download/verify/stage/swap) and `identity.rs` (which model a tower on disk is and its stamp), `tokenizer.rs` the fixed
+`[1,77]` tokenization.
 
 ## Must-knows
 

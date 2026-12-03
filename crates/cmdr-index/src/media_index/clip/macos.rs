@@ -36,7 +36,8 @@ use objc2_core_ml::{
 use objc2_foundation::{NSArray, NSDictionary, NSNumber, NSString, NSURL};
 
 use super::ClipError;
-use super::install::{ClipTower, ClipTowerSpec, clip_model_dir, compiled_path, drop_compiled, package_path};
+use super::install::{ClipTower, drop_compiled};
+use super::pins::{ClipTowerSpec, clip_model_dir, compiled_path, package_path};
 use super::tokenizer::CONTEXT_LENGTH;
 use super::towers::{ClipInput, EMBED_DIM, IMAGE_SIDE, TowerEngine, Towers};
 
