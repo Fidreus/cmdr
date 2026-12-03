@@ -342,7 +342,8 @@ Distilled rulings too long for a `terms.json` line. Voice: `style.md`; open ques
 
 - `fdaBadge.label` and `stepAi.bannerTitle.denied` share one English. The aria opens with the label. `märket`, ❌
   `statussymbol` (a file-row overlay).
-- The five trash titles share one English; `{count} av objekten du valde` fits any number.
+- The five trash titles share one English. Bare counts read `…, {count} totalt` (catalog `<size></size> totalt`), ❌
+  `{count} av objekten du valde` (reads as "only some").
 
 ## Online-only warning (`fileOperations.delete.cloudOnlineOnlyMixedWarning` / `fileOperations.delete.cloudOnlineOnlyAllWarning` / `fileOperations.delete.cloudOnlineOnlyHandedBack`)
 

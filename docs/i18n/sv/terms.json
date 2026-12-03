@@ -4189,9 +4189,9 @@
   },
   "usb-preferences": {
     "chosen": "USB-inställningar",
-    "confidence": "tentative",
-    "sources": "catalog (settings.fileOperations.mtpEnabled.description: Inställningar > USB-inställningar); no pile source carries Android's strings",
-    "note": "Quote the label Swedish Android shows on the phone; the path's first step is Android's Inställningar app."
+    "confidence": "high",
+    "sources": "AOSP packages/apps/Settings res/values-sv/strings.xml (main, fetched 2026-12-03): usb_preference → USB-inställningar, usb_use_file_transfers → Filöverföring",
+    "note": "Quote the label Swedish Android shows on the phone; the path's first step is Android's Inställningar app. The USB mode to pick is Filöverföring (AOSP usb_use_file_transfers); the OEM label File transfer / Android Auto isn't in AOSP and is rendered Filöverföring / Android Auto."
   },
   "mac-os-extended": {
     "chosen": "Mac OS Extended",
