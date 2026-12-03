@@ -6538,5 +6538,83 @@
     "chosen": "Шаблоны",
     "confidence": "high",
     "sources": "xdg-user-dirs 0.20 po/ru.po (Templates → Шаблоны, the name on disk, 2026-12-01); Xfce Thunar (Templates → Шаблоны)"
+  },
+  "ai-take": {
+    "chosen": "комментарий ИИ",
+    "accept": ["комментари"],
+    "forms": "the column, setting, and command → «Комментарий ИИ» («Остановить комментарий ИИ», «Комментарий ИИ в карточке «Расскажите об этом»»); a short take → короткий комментарий; its take → комментарий",
+    "avoid": [
+      {
+        "form": "мнение ИИ",
+        "why": "reads as a verdict on the user's choice; the shipped catalog says «комментарий» in all eight keys"
+      }
+    ],
+    "confidence": "high",
+    "sources": "Shipped ru catalog: all eight aboutThis.verdict.* / commands.aboutThisStopVerdict.label / settings.aboutThis.aiVerdict.label keys say «комментарий ИИ»; no OS term (Apple and MS have no such feature)"
+  },
+  "operating-system": {
+    "chosen": "система",
+    "accept": ["систем"],
+    "forms": "the system as an actor → «Система не дала Cmdr…», «в системе закончилась память»; set up by the system → «созданная системой»; the system's limit → «системный предел»",
+    "confidence": "high",
+    "sources": "Live macOS ru: «система» / «системный» for the OS as an actor (Системные настройки, системные файлы); MS TBX operating system → операционная система; shipped ru catalog: 35+ keys say «система»/«системн»"
+  },
+  "system-drive": {
+    "chosen": "системный диск",
+    "accept": ["системн"],
+    "forms": "«на системном диске», «Корневая папка системного диска»",
+    "confidence": "high",
+    "sources": "MS TBX system drive → системный диск; Thunar System Drive → Системный накопитель (desktop-neutral системный диск kept for Linux too); shipped ru catalog: every windows/other branch of the 9 hits says «системный диск»",
+    "note": "The macOS branches of the same keys name the startup disk (startup-disk ruling, «загрузочный диск»)."
+  },
+  "hardware": {
+    "chosen": "оборудование",
+    "accept": ["оборудован", "аппаратн"],
+    "forms": "noun → оборудование; adjective (a hardware problem) → аппаратная проблема",
+    "avoid": [
+      {
+        "form": "железо",
+        "why": "slang"
+      }
+    ],
+    "confidence": "high",
+    "sources": "macOS AppKit IconAppearanceTintColorNames Hardware → Оборудование; System Settings SECTION_HARDWARE → Аппаратное обеспечение; MS TBX hardware → оборудование / аппаратный",
+    "exceptions": {
+      "settings.network.smbConcurrency.description": "“most home NAS hardware” is just the NAS boxes: «подходит большинству домашних NAS» says it without a redundant «оборудование»."
+    }
+  },
+  "library-folder": {
+    "chosen": "«Библиотека»",
+    "accept": ["Библиотек"],
+    "forms": "the folder named → папка «Библиотека» («в папке «Библиотека»», «Ваша папка «Библиотека»»); quoted behind the type noun so it never inflects",
+    "avoid": [
+      {
+        "form": "Медиатека",
+        "why": "Finder's word for a Photos/Music library, not the ~/Library folder"
+      }
+    ],
+    "confidence": "high",
+    "sources": "macOS Finder LocalizableMerged KIND_FORMATTER_19_1 Library → Библиотека; shipped ru catalog: all six aboutThis/ai.cloudConsent hits say папка «Библиотека»"
+  },
+  "dev-tool": {
+    "chosen": "инструмент командной строки",
+    "accept": ["инструмент"],
+    "forms": "a command-line tool → инструмент командной строки; the tool is installed → инструмент установлен",
+    "confidence": "high",
+    "sources": "MS TBX command-line tool → программа командной строки; shipped ru catalog: all five aboutThis.homeTool.* / aboutThis.owner.toolHow hits say «инструмент», matching «Gradle, инструмент сборки» (catalog outranks the pile for which of two correct forms)",
+    "note": "«программа командной строки» (MS) is accepted in meaning but not used: the catalog's five keys already say «инструмент»."
+  },
+  "photo-location": {
+    "chosen": "геопозиция",
+    "accept": ["геопозици", "место съемки", "месте съемки"],
+    "forms": "without its location → без геопозиции; camera details and location (in a list) → сведения о камере и месте съемки",
+    "avoid": [
+      {
+        "form": "расположение",
+        "why": "a file's place in folders (MS, Thunar), not where a photo was taken"
+      }
+    ],
+    "confidence": "high",
+    "sources": "macOS Finder LocalizableMerged PV5/PV56 Location (Get Info, photo metadata) → Геопозиция; MS TBX location (geographic) → местоположение"
   }
 }

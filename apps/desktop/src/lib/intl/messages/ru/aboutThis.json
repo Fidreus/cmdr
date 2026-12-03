@@ -724,7 +724,7 @@
   },
   "aboutThis.homeTool.gnuPg": "GnuPG, для ключей шифрования и подписи",
   "@aboutThis.homeTool.gnuPg": {
-    "sourceHash": "2bfadbc"
+    "sourceHash": "f5294a5"
   },
   "aboutThis.homeTool.gradle": "Gradle, инструмент сборки",
   "@aboutThis.homeTool.gradle": {

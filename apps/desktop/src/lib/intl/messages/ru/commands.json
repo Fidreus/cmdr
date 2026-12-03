@@ -1160,9 +1160,9 @@
   "@commands.serversConnect.label": {
     "sourceHash": "6188f47"
   },
-  "commands.shareMountBack.label": "Отменить открытие общей папки или вернуться назад",
+  "commands.shareMountBack.label": "Отменить открытие общей папки или вернуться к списку",
   "@commands.shareMountBack.label": {
-    "sourceHash": "ae57399"
+    "sourceHash": "ecb026a"
   },
   "commands.volumeSelect.label": "Выбрать том",
   "@commands.volumeSelect.label": {
