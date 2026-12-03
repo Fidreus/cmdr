@@ -146,6 +146,14 @@ no such string, so the per-`.lproj` Finder recipe alone would have read as "Appl
 sweep to surface genuine per-bundle disagreement: German renders that sort order `Häufigkeit` in three of the four and
 `Relevanz` in Automator. Verified on macOS 26.6.2, build 25G83, 2026-09-06.
 
+Two live sources translators found the pile lacks (reported by de, fr, hu, and all locales in 2026-11 batches):
+
+- **Finder's standard folder names** (Library, Users, Desktop): `SystemFolderLocalizations/<lang>.lproj` under
+  `/System/Library/CoreServices/`. Read it with `plutil -convert json -o -`. It's where de's `Benutzer:innen` and hu's
+  `Íróasztal` come from; `aboutThis.standardFolder.*` names these.
+- **Disk Utility's format names** ("Mac OS Extended", "APFS"): StorageKit's `Localizable.loctable` (find it with the
+  sweep above), read with `plutil` + `jq` like any `.loctable`.
+
 ### Menu-bar labels: read the per-nib `.strings`, with `en_GB.lproj` as the English side
 
 The Finder menu bar (and every other nib-driven surface: the Get Info window, the compress sheet, the bulk-rename
