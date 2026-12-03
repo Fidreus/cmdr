@@ -262,8 +262,9 @@ A `###` section whose `##` parent also matches is left out, since the parent's b
 Sections, each selected by the batch:
 
 1. Header: languages, how the keys were chosen (a list over three patterns is summarized: the keys section spells it
-   out), the absolute reference-pile path in the MAIN clone (`<main clone>/_ignored/i18n/<tag>/`, resolved through
-   `git rev-parse --git-common-dir`, so it's right from a worktree), and for a single language, the full `style.md`.
+   out), batch keys a target catalog lacks yet (`i18n:apply` adds them), the absolute reference-pile path in the MAIN
+   clone (`<main clone>/_ignored/i18n/<tag>/`, resolved through `git rev-parse --git-common-dir`, so it's right from a
+   worktree), and for a single language, the full `style.md`.
 2. Instructions: everything under `## Instructions` in `docs/i18n/translator-instructions.md`, with `{{LANGUAGE}}`
    ("Dutch (nl)") and `{{TAG}}` (`<tag>` for several languages) filled in, once. That file is the only home of the
    translator's standing instructions, so the guide and every brief can't drift apart.
@@ -326,10 +327,13 @@ The translator's one write path into a catalog. `--lang <tag> --values <file.jso
   `{ "macos"?, "windows"?, "linuxGnome"?, "linuxKde"?, "other"? }` (a per-OS value given branch by branch, naming only
   branches the source has: a branch left out keeps what that OS reads in the catalog now), or `null` (an overlay drops
   its fork). `"@<key>": { "sameAsSourceJustification": "…" }` records a justification, ARB-style as in the catalogs.
-- The whole batch is planned first, and one refused value writes nothing. Refused: a key English lacks; a key a full
-  translation's catalog lacks (it names the `sync-locale-keys.ts` call); placeholder/tag parity, ICU validity and
-  raw-family apostrophes, the per-OS block shape, and plural coverage, each by the ERROR-class check's own function; for
-  an overlay, a fork identical to what it overrides, or one carrying a justification.
+- A batch key a full translation's catalog lacks (English gained it since the last sync) isn't refused: its area file is
+  synced first, in memory, with `sync-locale-keys.ts`'s own `mergeAreaFile` (English skeletons for that file's missing
+  keys, in English order, its retired keys dropped), the output says so, and the file is written with the batch. The
+  brief's header names such keys per language.
+- The whole batch is planned first, and one refused value writes nothing. Refused: a key English lacks; placeholder/tag
+  parity, ICU validity and raw-family apostrophes, the per-OS block shape, and plural coverage, each by the ERROR-class
+  check's own function; for an overlay, a fork identical to what it overrides, or one carrying a justification.
 - Stamping: `@key.sourceHash` becomes the hash of the source (`en`, or an overlay's layered base); a value or hash that
   moves drops `reviewed` and `sameAsSourceJustification`, as `--restamp` does. A per-OS value with a branch still
   byte-identical to English is written but keeps its old stamp, so it stays on the stale list, unless the file justifies

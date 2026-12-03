@@ -7,9 +7,10 @@
  * One call plans the whole batch first and writes nothing unless every value
  * passes, so a bad value can't leave a half-applied locale behind:
  *
- *  - the key must be an English key, and (for a full translation) already in the
- *    locale's catalog: a brand-new English key arrives through
- *    `sync-locale-keys.ts`, which this never replaces
+ *  - the key must be an English key. A full translation's catalog that lacks it
+ *    first gets the area file synced in memory, as `sync-locale-keys.ts` would
+ *    (its `mergeAreaFile`: English skeletons for every missing key of that file,
+ *    retired keys dropped), and that file is written with the batch
  *  - the value passes the ERROR-class mechanics the locale checks hold it to:
  *    placeholder/tag parity (`parityDetail`), ICU validity and raw-family
  *    apostrophes (`icuError`), the per-OS block shape (`platformSelectIssues`),
@@ -52,7 +53,7 @@ import { parityDetail } from './i18n-check-parity.ts'
 import { icuError } from './i18n-check-icu.ts'
 import { platformSelectIssues } from './i18n-check-platform-select.ts'
 import { platformPluralDetail } from './i18n-check-plural.ts'
-import { restampMeta } from './sync-locale-keys.ts'
+import { mergeAreaFile, restampMeta } from './sync-locale-keys.ts'
 
 const BRANCH_NAMES: readonly PlatformSelectBranch[] = PLATFORM_SELECT_BRANCHES
 
@@ -178,6 +179,8 @@ export interface ApplyPlan {
   files: Map<string, string>
   /** the batch's `@key` justifications, key → text */
   justifications: ReadonlyMap<string, string>
+  /** keys a full translation's catalog lacked, added as English skeletons before planning (sorted) */
+  synced: string[]
 }
 
 /** The inputs of `planApply`. */
@@ -260,6 +263,8 @@ interface PlanContext {
   localeFiles: Record<string, Record<string, unknown>>
   /** area file → its working copy, for the files the batch touches */
   edited: Map<string, Record<string, unknown>>
+  /** area files synced with English before planning: written even when no batch value changes them */
+  syncedFiles: Set<string>
   plan: ApplyPlan
 }
 
@@ -283,9 +288,7 @@ function workingFile(ctx: PlanContext, fileName: string): Record<string, unknown
 function slotFor(ctx: PlanContext, key: string): KeySlot | string {
   const ownFile = Object.keys(ctx.localeFiles).find((name) => key in ctx.localeFiles[name])
   if (ownFile !== undefined) return { fileName: ownFile, before: workingFile(ctx, ownFile)[key] as string | undefined }
-  if (!ctx.isOverlay) {
-    return `not in ${ctx.tag}'s catalog yet: run \`node scripts/sync-locale-keys.ts ${ctx.tag}\` first`
-  }
+  if (!ctx.isOverlay) return `not in ${ctx.tag}'s catalog, and no English file holds it`
   return { fileName: englishFileOf(ctx.enFiles, key) ?? `${key.split('.')[0]}.json`, before: undefined }
 }
 
@@ -462,9 +465,42 @@ function planKey(ctx: PlanContext, key: string, entry: ValueEntry): void {
   planWrite(ctx, { ...request, holdStamp: stillEnglish.length > 0 && justification === undefined })
 }
 
+/**
+ * Syncs, in memory, each area file holding a batch key a full translation's catalog lacks, exactly as
+ * `sync-locale-keys.ts` would (`mergeAreaFile`): English skeletons for every missing key of that file, in English
+ * order, and its retired keys dropped. Translators hit the old refusal ("run sync-locale-keys first") about once a
+ * batch; the batch then overwrites the skeletons it gives values for.
+ */
+function syncMissingKeys(ctx: PlanContext, keys: Iterable<string>): void {
+  if (ctx.isOverlay) return
+  const has = (key: string) => Object.values(ctx.localeFiles).some((file) => key in file)
+  const files = new Set<string>()
+  for (const key of keys) {
+    const file = key in ctx.english && !has(key) ? englishFileOf(ctx.enFiles, key) : undefined
+    if (file !== undefined) files.add(file)
+  }
+  const dropped: string[] = []
+  for (const name of [...files].sort()) {
+    const before = ctx.localeFiles[name] ?? {}
+    const merged = mergeAreaFile(ctx.enFiles[name], before, new Set())
+    const ownKeys = (file: Record<string, unknown>) => Object.keys(file).filter((key) => !isMetadataKey(key))
+    ctx.plan.synced.push(...ownKeys(merged.out).filter((key) => !(key in before)))
+    dropped.push(...ownKeys(before).filter((key) => !(key in merged.out)))
+    ctx.localeFiles[name] = merged.out
+    ctx.syncedFiles.add(name)
+  }
+  if (files.size === 0) return
+  ctx.plan.synced.sort()
+  const retired =
+    dropped.length > 0 ? `, and dropped ${String(dropped.length)} retired key(s): ${dropped.join(', ')}` : ''
+  ctx.plan.notes.push(
+    `${ctx.tag}'s catalog lacked ${String(ctx.plan.synced.length)} key(s), so ${[...files].join(', ')} got synced first, as \`node scripts/sync-locale-keys.ts ${ctx.tag}\` would: English skeletons for ${ctx.plan.synced.join(', ')}${retired}`,
+  )
+}
+
 /** The new text of every touched file, or a refusal per file that isn't in the canonical shape. */
 function renderFiles(ctx: PlanContext, dir: string): void {
-  for (const name of new Set(ctx.plan.writes.map((write) => write.file))) {
+  for (const name of new Set([...ctx.plan.writes.map((write) => write.file), ...ctx.syncedFiles])) {
     const path = join(dir, name)
     if (existsSync(path) && !isCanonical(readFileSync(path, 'utf8'))) {
       ctx.plan.refused.push({
@@ -473,7 +509,7 @@ function renderFiles(ctx: PlanContext, dir: string): void {
       })
       continue
     }
-    ctx.plan.files.set(name, JSON.stringify(ctx.edited.get(name), null, 2) + '\n')
+    ctx.plan.files.set(name, JSON.stringify(workingFile(ctx, name), null, 2) + '\n')
   }
   if (ctx.plan.refused.length > 0) ctx.plan.files.clear()
 }
@@ -498,6 +534,7 @@ export function planApply({ tag, values, messagesRoot }: ApplyOptions): ApplyPla
     notes: [],
     files: new Map(),
     justifications: values.justifications,
+    synced: [],
   }
   const ctx: PlanContext = {
     tag,
@@ -509,8 +546,10 @@ export function planApply({ tag, values, messagesRoot }: ApplyOptions): ApplyPla
     englishOrder: new Map(Object.keys(english.messages).map((key, index) => [key, index])),
     localeFiles: readLocaleFiles(tag, root),
     edited: new Map(),
+    syncedFiles: new Set(),
     plan,
   }
+  syncMissingKeys(ctx, values.values.keys())
   for (const [key, entry] of values.values) planKey(ctx, key, entry)
   if (plan.refused.length === 0) renderFiles(ctx, join(root, tag))
   return plan

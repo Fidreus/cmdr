@@ -77,8 +77,7 @@ describe('planApply on a full translation', () => {
     expect(raw('de')).toBe(before)
   })
 
-  it('refuses invalid ICU, a broken per-OS block, a key English lacks, and one the locale lacks', () => {
-    write('en', 'more.json', { 'more.new': 'New' })
+  it('refuses invalid ICU, a broken per-OS block, and a key English lacks', () => {
     const plan = planApply({
       tag: 'de',
       messagesRoot: root,
@@ -86,14 +85,47 @@ describe('planApply on a full translation', () => {
         'files.copy': '{count Dateien',
         'files.trash': 'Papierkorb',
         'files.nope': 'x',
-        'more.new': 'Neu',
       }),
     })
     const reasons = Object.fromEntries(plan.refused.map((r) => [r.key, r.reason]))
     expect(reasons['files.copy']).toContain('invalid ICU')
     expect(reasons['files.trash']).toContain('a plain value, but its source is a block')
     expect(reasons['files.nope']).toContain('not an English key')
-    expect(reasons['more.new']).toContain('sync-locale-keys.ts de')
+  })
+
+  it('adds a batch key the catalog lacks as sync-locale-keys would, then writes its translation', () => {
+    write('en', 'files.json', {
+      'files.copy': 'Copy {count} files',
+      'files.new': 'New file',
+      'files.other': 'Other',
+      'files.trash': PER_OS,
+      'files.title': 'Files',
+    })
+    write('en', 'more.json', { 'more.new': 'New' })
+    const plan = apply('de', { 'files.new': 'Neue Datei', 'more.new': 'Neu' })
+
+    expect(plan.refused).toEqual([])
+    expect(plan.synced).toEqual(['files.new', 'files.other', 'more.new'])
+    expect(plan.notes.join('\n')).toContain('sync-locale-keys.ts de')
+    // English order, the translation on the batch key, an English skeleton on the other missing key of that file.
+    expect(Object.keys(read('de')).filter((k) => !k.startsWith('@'))).toEqual([
+      'files.copy',
+      'files.new',
+      'files.other',
+      'files.trash',
+      'files.title',
+    ])
+    expect(read('de')['files.new']).toBe('Neue Datei')
+    expect(read('de')['@files.new']).toEqual({ sourceHash: sourceHash('New file') })
+    expect(read('de')['files.other']).toBe('Other')
+    expect(read('de', 'more.json')).toEqual({ 'more.new': 'Neu', '@more.new': { sourceHash: sourceHash('New') } })
+  })
+
+  it('adds no skeleton when the batch is refused', () => {
+    write('en', 'more.json', { 'more.new': 'New' })
+    const plan = apply('de', { 'more.new': 'Neu {extra}' })
+    expect(plan.refused.map((r) => r.key)).toEqual(['more.new'])
+    expect(() => raw('de', 'more.json')).toThrow()
   })
 
   it('assembles a per-OS entry, keeping each branch it leaves out exactly as the catalog has it', () => {

@@ -59,7 +59,8 @@
  * one key's stored hash across the synced locales and the overlays' forks, and
  * `--restamp-file <file>` for a list of them (one key per line, `#` comments). A
  * tag that isn't a locale dir is refused. A translator's own batch needs neither:
- * `pnpm i18n:apply` stamps what it writes.
+ * `pnpm i18n:apply` stamps what it writes, and syncs (through `mergeAreaFile`) each
+ * area file holding a batch key the locale lacks.
  */
 
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
@@ -109,7 +110,7 @@ export function restampMeta(meta: Record<string, unknown>, currentHash: string):
  * @param existing the locale's current parsed `<area>.json` (`{}` if absent)
  * @param restampKeys message keys whose stored hash the caller deliberately refreshes
  */
-function mergeAreaFile(
+export function mergeAreaFile(
   en: Record<string, unknown>,
   existing: Record<string, unknown>,
   restampKeys: ReadonlySet<string>,

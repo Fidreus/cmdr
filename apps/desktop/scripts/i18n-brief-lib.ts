@@ -202,7 +202,35 @@ function headerSection(ctx: BriefContext): BriefSection {
   if (opts.excludeTargetValues)
     lines.push("- Blind run: the batch keys' current translations and the decision excerpts are withheld.")
   if (ctx.staleOutside.length > 0) lines.push(staleOutsideLine(ctx.staleOutside))
+  const missing = missingKeysLine(ctx)
+  if (missing !== undefined) lines.push(missing)
   return { name: 'header', text: lines.join('\n') }
+}
+
+/** Up to `MAX_STALE_NAMED` keys in backticks, then "and N more". */
+function namedKeys(keys: readonly string[]): string {
+  const named = keys
+    .slice(0, MAX_STALE_NAMED)
+    .map((key) => `\`${key}\``)
+    .join(', ')
+  return keys.length > MAX_STALE_NAMED ? `${named}, and ${String(keys.length - MAX_STALE_NAMED)} more` : named
+}
+
+/**
+ * The header line naming batch keys a target catalog lacks (English added them since its last sync), or `undefined`.
+ * `pnpm i18n:apply` syncs them in first; without the line a translator read the gap as a tool failure.
+ */
+function missingKeysLine(ctx: BriefContext): string | undefined {
+  const parts = ctx.opts.langs.flatMap((tag) => {
+    const catalog = ctx.targets.get(tag) ?? {}
+    const missing = ctx.opts.keys.filter((key) => !(key in catalog))
+    if (missing.length === 0) return []
+    return [
+      `${tag} lacks ${String(missing.length)} batch ${missing.length === 1 ? 'key' : 'keys'} (${namedKeys(missing)})`,
+    ]
+  })
+  if (parts.length === 0) return undefined
+  return `- Not in the catalog yet: ${parts.join('; ')}. \`pnpm i18n:apply\` adds them as English skeletons (as \`sync-locale-keys.ts\` would) before it writes your values, so give each one a value.`
 }
 
 /** How many stale keys outside the batch the header names before summarizing the rest. */
@@ -214,12 +242,7 @@ const MAX_STALE_NAMED = 10
  * an error suggestion) would otherwise ship stale until the stale check catches it.
  */
 function staleOutsideLine(keys: readonly string[]): string {
-  const named = keys
-    .slice(0, MAX_STALE_NAMED)
-    .map((key) => `\`${key}\``)
-    .join(', ')
-  const more = keys.length > MAX_STALE_NAMED ? `, and ${String(keys.length - MAX_STALE_NAMED)} more` : ''
-  return `- Also stale in the target language(s), outside this batch: ${String(keys.length)} ${keys.length === 1 ? 'key' : 'keys'} (${named}${more}). Rerun with \`--include-stale\` to brief them too.`
+  return `- Also stale in the target language(s), outside this batch: ${String(keys.length)} ${keys.length === 1 ? 'key' : 'keys'} (${namedKeys(keys)}). Rerun with \`--include-stale\` to brief them too.`
 }
 
 /** "Dutch (nl)", or the bare tag when `Intl` doesn't know it. */

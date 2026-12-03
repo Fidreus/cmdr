@@ -257,6 +257,14 @@ describe('buildBrief (fixture tree)', () => {
     rmSync(root, { recursive: true, force: true })
   })
 
+  it('warns in the header when a target catalog lacks batch keys, and says i18n:apply adds them', () => {
+    const header = (o: BriefOptions) => buildBrief(o).sections.find((s) => s.name === 'header')?.text ?? ''
+    expect(header(opts)).not.toContain('lacks')
+    const text = header({ ...opts, langs: ['nl', 'de'], keys: ['queue.title', 'queue.empty', 'queue.hint'] })
+    expect(text).toContain('- Not in the catalog yet: nl lacks 1 batch key (`queue.hint`); de lacks 2')
+    expect(text).toContain('`pnpm i18n:apply` adds them as English skeletons')
+  })
+
   it('prints the header, the digest, and each key with its description, placeholders, and current value', () => {
     const text = renderBrief(buildBrief(opts))
     expect(text).toContain('/pile/nl/')
