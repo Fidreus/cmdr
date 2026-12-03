@@ -229,7 +229,7 @@
   "@fileExplorer.errorPane.tryAgain": {
     "sourceHash": "d8b8392"
   },
-  "fileExplorer.errorPane.connectThroughServers": "Connect through Servers",
+  "fileExplorer.errorPane.connectThroughServers": "Conectar desde Servidores",
   "@fileExplorer.errorPane.connectThroughServers": {
     "sourceHash": "8e96dfa"
   },
@@ -1930,9 +1930,9 @@
   "@fileExplorer.navigation.showShareParentRowTooltip": {
     "sourceHash": "2282b68"
   },
-  "fileExplorer.shareParentRow.hint": "“..” te ha llevado a los recursos compartidos de {server}. Si prefieres que la carpeta raíz del recurso compartido se comporte como una carpeta raíz, desactívalo aquí. Puedes cambiarlo cuando quieras en el menú del recurso compartido, en el selector de volúmenes.",
+  "fileExplorer.shareParentRow.hint": "“..” te ha llevado a los recursos compartidos de {server}. ¿No lo quieres aquí? Desactívalo abajo o, cuando quieras, desde el menú del recurso compartido en el selector de volúmenes.",
   "@fileExplorer.shareParentRow.hint": {
-    "sourceHash": "bdafe17"
+    "sourceHash": "9a36c30"
   },
   "fileExplorer.shareParentRow.turnOffForShare": "Desactivar en este recurso compartido",
   "@fileExplorer.shareParentRow.turnOffForShare": {

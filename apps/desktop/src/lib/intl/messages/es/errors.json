@@ -1397,21 +1397,21 @@
   "@errors.write.deviceDisconnected.suggestion": {
     "sourceHash": "f003d9c"
   },
-  "errors.write.deviceDisconnected.sided.destination.copy": "{volumeName} se ha desconectado después de que Cmdr copiara {done} de {total} archivos ahí. Tus originales siguen intactos donde estaban, así que no has perdido nada.",
+  "errors.write.deviceDisconnected.sided.destination.copy": "{volumeName} se ha desconectado mientras Cmdr copiaba archivos ahí, cuando ya había copiado {done} de {total}. Tus originales siguen intactos donde estaban, así que no has perdido nada.",
   "@errors.write.deviceDisconnected.sided.destination.copy": {
-    "sourceHash": "37342c4"
+    "sourceHash": "51b4d99"
   },
   "errors.write.deviceDisconnected.sided.destination.move": "{volumeName} se ha desconectado antes de que Cmdr pudiera terminar el movimiento, así que todos tus archivos siguen en {counterpart}.",
   "@errors.write.deviceDisconnected.sided.destination.move": {
     "sourceHash": "7da0918"
   },
-  "errors.write.deviceDisconnected.sided.source.copy": "{volumeName} se ha desconectado después de que Cmdr copiara {done} de {total} archivos a {counterpart}. El resto sigue en la unidad.",
+  "errors.write.deviceDisconnected.sided.source.copy": "{volumeName} se ha desconectado mientras Cmdr copiaba archivos a {counterpart}, cuando ya había copiado {done} de {total}. El resto sigue en la unidad.",
   "@errors.write.deviceDisconnected.sided.source.copy": {
-    "sourceHash": "70d4976"
+    "sourceHash": "c705637"
   },
-  "errors.write.deviceDisconnected.sided.source.move": "{volumeName} se ha desconectado después de que Cmdr moviera {done} de {total} archivos a {counterpart}. El resto sigue en la unidad.",
+  "errors.write.deviceDisconnected.sided.source.move": "{volumeName} se ha desconectado mientras Cmdr movía archivos a {counterpart}, cuando ya había movido {done} de {total}. El resto sigue en la unidad.",
   "@errors.write.deviceDisconnected.sided.source.move": {
-    "sourceHash": "bf2d6e7"
+    "sourceHash": "0913ccc"
   },
   "errors.write.moveNotConfirmed.title": "No se ha podido confirmar el movimiento",
   "@errors.write.moveNotConfirmed.title": {
@@ -1705,37 +1705,37 @@
   "@errors.write.trashRefused.title": {
     "sourceHash": "f9058f1"
   },
-  "errors.write.trashRefused.message.notPermitted": "{platform, select, macos {macOS no ha dejado que Cmdr tocara {count} de los elementos que has elegido.} windows {Windows no ha dejado que Cmdr tocara {count} de los elementos que has elegido.} other {A Cmdr no se le ha permitido tocar {count} de los elementos que has elegido.}}",
+  "errors.write.trashRefused.message.notPermitted": "{platform, select, macos {macOS no ha dejado que Cmdr tocara elementos que has elegido, {count} en total.} windows {Windows no ha dejado que Cmdr tocara elementos que has elegido, {count} en total.} other {A Cmdr no se le ha permitido tocar elementos que has elegido, {count} en total.}}",
   "@errors.write.trashRefused.message.notPermitted": {
-    "sourceHash": "6ea1348"
+    "sourceHash": "ecd0c36"
   },
-  "errors.write.trashRefused.message.locked": "macOS no mueve elementos bloqueados, así que ha dejado en su sitio {count} de los elementos que has elegido.",
+  "errors.write.trashRefused.message.locked": "macOS no mueve elementos bloqueados, así que ha dejado en su sitio elementos que has elegido, {count} en total.",
   "@errors.write.trashRefused.message.locked": {
-    "sourceHash": "5733f47"
+    "sourceHash": "93335fe"
   },
-  "errors.write.trashRefused.message.folderNotWritable": "Cmdr ha dejado en su sitio {count} de los elementos que has elegido porque no tiene permiso para cambiar su carpeta.",
+  "errors.write.trashRefused.message.folderNotWritable": "Cmdr no tiene permiso para cambiar la carpeta que contiene elementos que has elegido, así que se han quedado donde estaban, {count} en total.",
   "@errors.write.trashRefused.message.folderNotWritable": {
-    "sourceHash": "d2f7954"
+    "sourceHash": "bd2301b"
   },
-  "errors.write.trashRefused.message.ownedByAnotherUser": "{platform, select, macos {Otra cuenta de este Mac posee {count} de los elementos que has elegido, y en la carpeta que los contiene solo el propietario de un elemento puede moverlo.} windows {Otra cuenta de este PC posee {count} de los elementos que has elegido, y en la carpeta que los contiene solo el propietario de un elemento puede moverlo.} other {Otra cuenta de este ordenador posee {count} de los elementos que has elegido, y en la carpeta que los contiene solo el propietario de un elemento puede moverlo.}}",
+  "errors.write.trashRefused.message.ownedByAnotherUser": "{platform, select, macos {Otra cuenta de este Mac posee elementos que has elegido, {count} en total, y en la carpeta que los contiene solo el propietario de un elemento puede moverlo.} windows {Otra cuenta de este PC posee elementos que has elegido, {count} en total, y en la carpeta que los contiene solo el propietario de un elemento puede moverlo.} other {Otra cuenta de este ordenador posee elementos que has elegido, {count} en total, y en la carpeta que los contiene solo el propietario de un elemento puede moverlo.}}",
   "@errors.write.trashRefused.message.ownedByAnotherUser": {
-    "sourceHash": "b65d875"
+    "sourceHash": "7d90591"
   },
-  "errors.write.trashRefused.message.trashNotWritable": "{platform, select, windows {Cmdr no puede poner nada en la Papelera de reciclaje de esta unidad, así que ha dejado en su sitio {count} de los elementos que has elegido.} other {Cmdr no puede poner nada en la papelera de esta unidad, así que ha dejado en su sitio {count} de los elementos que has elegido.}}",
+  "errors.write.trashRefused.message.trashNotWritable": "{platform, select, windows {Cmdr no puede poner nada en la Papelera de reciclaje de esta unidad, así que ha dejado en su sitio elementos que has elegido, {count} en total.} other {Cmdr no puede poner nada en la papelera de esta unidad, así que ha dejado en su sitio elementos que has elegido, {count} en total.}}",
   "@errors.write.trashRefused.message.trashNotWritable": {
-    "sourceHash": "c3d5e1e"
+    "sourceHash": "be3caf8"
   },
-  "errors.write.trashRefused.message.noTrashForVolume": "{platform, select, macos {macOS no ha encontrado una papelera para {count} de los elementos que has elegido.} windows {Windows no ha encontrado una Papelera de reciclaje para {count} de los elementos que has elegido.} other {Cmdr no ha encontrado una papelera para {count} de los elementos que has elegido.}}",
+  "errors.write.trashRefused.message.noTrashForVolume": "{platform, select, macos {macOS no ha encontrado una papelera para elementos que has elegido, {count} en total.} windows {Windows no ha encontrado una Papelera de reciclaje para elementos que has elegido, {count} en total.} other {Cmdr no ha encontrado una papelera para elementos que has elegido, {count} en total.}}",
   "@errors.write.trashRefused.message.noTrashForVolume": {
-    "sourceHash": "07e7834"
+    "sourceHash": "759201f"
   },
-  "errors.write.trashRefused.message.inUse": "Cmdr ha dejado en su sitio {count} de los elementos que has elegido porque otra app los tiene abiertos.",
+  "errors.write.trashRefused.message.inUse": "Otra app tiene abiertos elementos que has elegido, {count} en total, así que se han quedado donde estaban.",
   "@errors.write.trashRefused.message.inUse": {
-    "sourceHash": "133593e"
+    "sourceHash": "7913092"
   },
-  "errors.write.trashRefused.message.other": "{platform, select, macos {macOS no ha movido a la papelera {count} de los elementos que has elegido.} windows {Windows no ha movido a la Papelera de reciclaje {count} de los elementos que has elegido.} other {Cmdr no ha podido mover a la papelera {count} de los elementos que has elegido.}}",
+  "errors.write.trashRefused.message.other": "{platform, select, macos {macOS no ha movido a la papelera elementos que has elegido, {count} en total.} windows {Windows no ha movido a la Papelera de reciclaje elementos que has elegido, {count} en total.} other {Cmdr no ha podido mover a la papelera elementos que has elegido, {count} en total.}}",
   "@errors.write.trashRefused.message.other": {
-    "sourceHash": "cdd735e"
+    "sourceHash": "ba94a15"
   },
   "errors.write.trashRefused.suggestion.notPermitted": "{platform, select, macos {Puede que los elementos estén en un sitio que macOS se reserva. A veces el Finder sí puede moverlos, porque puede pedirte la contraseña.} windows {Puede que los elementos estén en un sitio que Windows se reserva. A veces el Explorador de archivos sí puede moverlos, porque puede pedir permiso de administrador.} other {Puede que los elementos estén en un sitio que solo se puede cambiar con permisos de administrador. Revisa los permisos de la carpeta, o pregunta a quien administre este ordenador.}}",
   "@errors.write.trashRefused.suggestion.notPermitted": {
@@ -1833,9 +1833,9 @@
   "@errors.write.permissionDenied.message.delete": {
     "sourceHash": "0c03fc4"
   },
-  "errors.write.permissionDenied.deletedSoFar": "Cmdr ya había eliminado {done} de {total} archivos cuando se detuvo.",
+  "errors.write.permissionDenied.deletedSoFar": "Cmdr ya había eliminado archivos cuando se detuvo: {done} de {total}.",
   "@errors.write.permissionDenied.deletedSoFar": {
-    "sourceHash": "4bee284"
+    "sourceHash": "a98fff0"
   },
   "errors.write.permissionDenied.message.trash": "{platform, select, windows {No tienes permiso para mover archivos a la Papelera de reciclaje aquí.} other {No tienes permiso para mover archivos a la papelera aquí.}}",
   "@errors.write.permissionDenied.message.trash": {
@@ -1921,9 +1921,9 @@
   "@errors.write.filesTooLargeForFilesystem.message.one": {
     "sourceHash": "f5c262a"
   },
-  "errors.write.filesTooLargeForFilesystem.message.many": "{count} archivos son demasiado grandes para esta unidad, que tiene formato FAT32 y no puede almacenar archivos de más de {maxSize}.",
+  "errors.write.filesTooLargeForFilesystem.message.many": "Hay archivos de esta transferencia demasiado grandes para esta unidad, {count} en total. La unidad tiene formato FAT32, que no puede almacenar archivos de más de {maxSize}.",
   "@errors.write.filesTooLargeForFilesystem.message.many": {
-    "sourceHash": "9720069"
+    "sourceHash": "a527e91"
   },
   "errors.write.filesTooLargeForFilesystem.suggestion": "Para almacenar archivos tan grandes, usa una unidad con formato exFAT, que no tiene ese límite.",
   "@errors.write.filesTooLargeForFilesystem.suggestion": {
@@ -2213,9 +2213,9 @@
   "@errors.write.originalsKeptAside.message.one": {
     "sourceHash": "e3bc267"
   },
-  "errors.write.originalsKeptAside.message.many": "Varias carpetas se han quedado con los nombres de {count} de tus archivos, así que ahora esos archivos tienen nombres nuevos. No se ha descartado nada; los detalles técnicos de abajo los enumeran todos.",
+  "errors.write.originalsKeptAside.message.many": "Varias carpetas se han quedado con los nombres de algunos de tus archivos, {count} en total, así que ahora esos archivos tienen nombres nuevos. No se ha descartado nada; los detalles técnicos de abajo los enumeran todos.",
   "@errors.write.originalsKeptAside.message.many": {
-    "sourceHash": "9430f63"
+    "sourceHash": "4e91ea1"
   },
   "errors.write.originalsKeptAside.suggestion.one": "Abre {keptAt} para revisarlo. Cuando apartes la carpeta, puedes volver a ponerle su nombre al archivo.",
   "@errors.write.originalsKeptAside.suggestion.one": {
@@ -2241,17 +2241,17 @@
   "@errors.write.newFilesKept.landing.one": {
     "sourceHash": "ae7aea2"
   },
-  "errors.write.newFilesKept.landing.many": "{count} archivos completos esperan en {volumeName} con nombres temporales. Cada uno recibirá su nombre definitivo la próxima vez que Cmdr se conecte a {volumeName}.",
+  "errors.write.newFilesKept.landing.many": "Hay archivos completos esperando en {volumeName} con nombres temporales, {count} en total. Cada uno recibirá su nombre definitivo la próxima vez que Cmdr se conecte a {volumeName}.",
   "@errors.write.newFilesKept.landing.many": {
-    "sourceHash": "51da3d5"
+    "sourceHash": "a98aa34"
   },
   "errors.write.newFilesKept.rescued.one": "Cmdr ha guardado un archivo nuevo completo en {volumeName} como {name}, porque el archivo no ha podido recibir su nombre definitivo. Compruébalo y después ponle el nombre que quieras.",
   "@errors.write.newFilesKept.rescued.one": {
     "sourceHash": "4c10d90"
   },
-  "errors.write.newFilesKept.rescued.many": "Cmdr ha guardado {count} archivos nuevos completos en {volumeName} con “(recovered)” en el nombre, porque los archivos no han podido recibir su nombre definitivo. Compruébalos y después ponles los nombres que quieras.",
+  "errors.write.newFilesKept.rescued.many": "Cmdr ha guardado archivos nuevos completos en {volumeName} con “(recovered)” en el nombre, {count} en total, porque los archivos no han podido recibir su nombre definitivo. Compruébalos y después ponles los nombres que quieras.",
   "@errors.write.newFilesKept.rescued.many": {
-    "sourceHash": "37f1a4b"
+    "sourceHash": "f120c19"
   },
   "errors.write.fallback.title.copy": "No se ha podido copiar",
   "@errors.write.fallback.title.copy": {
@@ -2553,9 +2553,9 @@
   "@errors.eject.unmountRefusedByProcess": {
     "sourceHash": "a1a2c6d"
   },
-  "errors.eject.unmountRefusedByProcesses": "{countText} procesos llamados {processes} todavía están usando algo ahí. (Cmdr no tiene los nombres de las apps, solo los de los procesos.)",
+  "errors.eject.unmountRefusedByProcesses": "Unos procesos llamados {processes} todavía están usando algo ahí, {countText} en total. (Cmdr no tiene los nombres de las apps, solo los de los procesos.)",
   "@errors.eject.unmountRefusedByProcesses": {
-    "sourceHash": "a40d1c0"
+    "sourceHash": "dfee5ce"
   },
   "errors.eject.otherProcesses": "otros",
   "@errors.eject.otherProcesses": {

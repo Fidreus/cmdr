@@ -4325,8 +4325,8 @@
   "usb-preferences": {
     "chosen": "Preferencias de USB",
     "confidence": "high",
-    "sources": "AOSP packages/apps/Settings res/values-es/strings.xml usb_preference → Preferencias de USB (aosp-mirror main, 2026-11-18); usb_use_file_transfers → Transferencia de archivos",
-    "note": "Android phone label quoted in settings.fileOperations.mtpEnabled.description (Ajustes > Preferencias de USB); the phone path keeps Android Ajustes in every branch."
+    "sources": "AOSP packages/apps/Settings res/values-es/strings.xml (main, fetched 2026-12-03): usb_preference → Preferencias de USB, usb_use_file_transfers → Transferencia de archivos, settings_label → Ajustes; values-es-rUS (Latin America): the same two labels, settings_label → Configuración",
+    "note": "Android phone label quoted in settings.fileOperations.mtpEnabled.description (Ajustes > Preferencias de USB; es-419 Configuración > Preferencias de USB, from AOSP es-rUS). The USB mode is AOSP's “Transferencia de archivos”; the OEM variant “Transferencia de archivos / Android Auto” isn't in AOSP (tentative, built from AOSP's label plus the product name)."
   },
   "mac-os-extended": {
     "chosen": "Mac OS Plus",
