@@ -4852,5 +4852,74 @@
     "forms": "m. inanimate, lowercase in prose: gen. zipu, v zipu, pl. zipy; formal name of the format → archiv ZIP (Archivy ZIP)",
     "confidence": "high",
     "sources": "macOS Finder (ZIP archiv, Formát ZIP archivu); MS TBX (zip, .zip); Nautilus (Šifrovaný ZIP); catalog: zip/zipu 35×, ZIP (archiv ZIP) 10×"
+  },
+  "system-drive": {
+    "chosen": "systémový disk",
+    "accept": ["systémov"],
+    "forms": "m.: Linux's system disk → systémový disk (na systémovém disku, systémového disku); the macOS branch names the startup disk (startup-disk ruling)",
+    "confidence": "high",
+    "sources": "Microsoft terminology (system drive → systémová jednotka); Thunar (System Drive → Systémová jednotka); catalog ships systémová jednotka / systémový disk in nine keys (lowDiskSpace.*, aboutThis.standardFolder.startupDisk, multiRename.error.couldntWriteNames)",
+    "windows": {
+      "chosen": "systémová jednotka",
+      "accept": ["systémov"],
+      "note": "Windows names a drive jednotka (drive ruling's Windows form): na systémové jednotce, systémové jednotky; MS TBX system drive → systémová jednotka"
+    }
+  },
+  "operating-system": {
+    "chosen": "systém",
+    "accept": ["systém"],
+    "forms": "m.: the system as an actor → systém (Systém do jedné složky Cmdr nepouští); set up by the system → kterou zakládá systém; the system connection → systémové připojení; on Windows prose may say systém Windows",
+    "confidence": "high",
+    "sources": "macOS Finder (The system treats items with these names as invisible files → Systém interpretuje…; reserved for the system → vyhrazeny pro systém); Thunar (is being unmounted by the system → Systém odpojuje…)"
+  },
+  "hardware": {
+    "chosen": "hardware",
+    "accept": ["hardwar"],
+    "forms": "m.: gen. hardwaru, instr. hardwarem; hardware-level problem → hardwarový problém / problém s hardwarem",
+    "confidence": "high",
+    "sources": "Microsoft terminology (hardware → hardware; independent hardware vendor → nezávislý výrobce hardwaru)",
+    "exceptions": {
+      "settings.network.smbConcurrency.description": "home NAS hardware is the NAS box itself, so Czech names the device (domácích zařízení NAS) rather than a bare hardwaru NAS"
+    }
+  },
+  "library-folder": {
+    "chosen": "složka Knihovna",
+    "accept": ["Knihovn"],
+    "forms": "f. head noun + the Finder name, capitalized and undeclined: your Library → vaše složka Knihovna; in your Library → ve vaší složce Knihovna; the computer's Library folder → složka Knihovna tohoto počítače",
+    "confidence": "high",
+    "sources": "macOS Finder (Library → Knihovna, Localizable.json); catalog ships složka Knihovna in six keys (aboutThis.standardFolder.*Library, aboutThis.removal.removesApp*, aboutThis.label.appData)",
+    "avoid": [
+      {
+        "form": "knihovna (bare, lowercase)",
+        "why": "reads as any library (a code or media library); the Finder folder name needs its head noun složka and a capital"
+      }
+    ]
+  },
+  "dev-tool": {
+    "chosen": "nástroj",
+    "accept": ["nástroj"],
+    "forms": "m.: command-line tool → nástroj příkazového řádku (Nástroj příkazového řádku pro Docker); pl. nástroje příkazového řádku; the tool is installed → nástroj je nainstalovaný",
+    "confidence": "high",
+    "sources": "Microsoft terminology (command-line tool → nástroj pro příkazový řádek; command line → příkazový řádek); catalog ships nástroj příkazového řádku in aboutThis.homeTool.*"
+  },
+  "ai-take": {
+    "chosen": "komentář AI",
+    "accept": ["komentář"],
+    "forms": "m.: the column, setting, and command → Komentář AI (Zastavit komentář AI); a short take → krátký komentář; pl. gen. komentářů AI",
+    "confidence": "tentative",
+    "sources": "No pile term (MS take → only idioms); everyday word, matching de KI-Kommentar and fr commentaire de l’IA; catalog ships komentář AI consistently across aboutThis.verdict.* and settings.aboutThis.aiVerdict.label",
+    "avoid": [
+      {
+        "form": "názor AI",
+        "why": "reads as the AI's opinion on the user's choice; komentář is the neutral short remark the card shows"
+      }
+    ]
+  },
+  "photo-location": {
+    "chosen": "místo pořízení",
+    "accept": ["pořízení"],
+    "forms": "n.: without its location → bez místa pořízení; camera details and location → údaje z fotoaparátu a místo pořízení",
+    "confidence": "tentative",
+    "sources": "No pile entry for a photo's location; místo pořízení is the plain Czech phrase for where a photo was taken, kept apart from the location ruling (umístění of a file); catalog ships it in ai.cloudConsent.* and aboutThis.verdict.given.cameraDetails"
   }
 }

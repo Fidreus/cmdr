@@ -432,9 +432,9 @@
   "@licensing.section.includedUpdates": {
     "sourceHash": "147b1b6"
   },
-  "licensing.section.includedAi": "Cmdr AI, zdarma během bety, s vlastním klíčem nebo přímo na Macu",
+  "licensing.section.includedAi": "Cmdr AI, zdarma během bety, s vlastním klíčem API nebo přímo na Macu",
   "@licensing.section.includedAi": {
-    "sourceHash": "1fec548"
+    "sourceHash": "96ef46c"
   },
   "licensing.section.commercialNeeded": "Pokud Cmdr používáte k práci, ať už v zaměstnání, na zakázku, nebo ve vlastním podnikání, potřebujete komerční licenci. Nejdřív ho můžete v práci až 14 dní zkoušet.",
   "@licensing.section.commercialNeeded": {

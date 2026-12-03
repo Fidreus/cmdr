@@ -726,7 +726,7 @@
   },
   "aboutThis.homeTool.gnuPg": "GnuPG, pro šifrovací a podpisové klíče",
   "@aboutThis.homeTool.gnuPg": {
-    "sourceHash": "2bfadbc"
+    "sourceHash": "f5294a5"
   },
   "aboutThis.homeTool.gradle": "Gradle, nástroj pro sestavení",
   "@aboutThis.homeTool.gradle": {

@@ -152,9 +152,9 @@
   "@operationLog.tree.backfilling": {
     "sourceHash": "45f623f"
   },
-  "operationLog.tree.backfillProgress": "{count, plural, one {Načtené položky: {doneText} z {totalText}} few {Načtené položky: {doneText} z {totalText}} many {Načtené položky: {doneText} z {totalText}} other {Načtené položky: {doneText} z {totalText}}}",
+  "operationLog.tree.backfillProgress": "{count, plural, one {Načteno {doneText} z {totalText} položky} few {Načteno {doneText} z {totalText} položek} many {Načteno {doneText} z {totalText} položky} other {Načteno {doneText} z {totalText} položek}}",
   "@operationLog.tree.backfillProgress": {
-    "sourceHash": "230eb62"
+    "sourceHash": "51725d2"
   },
   "operationLog.tree.indexesBuilding": "Cmdr po aktualizaci připravuje vaši historii. Položky se za chvíli zobrazí.",
   "@operationLog.tree.indexesBuilding": {

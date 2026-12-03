@@ -15,6 +15,11 @@ panel over MS podokno (TC, DC); záložka over karta because macOS calls a windo
 
 svazek over oddíl/jednotka (macOS); disk, as jednotka is the Windows drive letter.
 
+## Windows drive: jednotka in prose, Indexování disků as a name (`settings.indexing.enabled.label`, `settings.section.driveIndexing`, `errors.write.cantTellIfSameFile.message`)
+
+Windows prose says jednotka (systémová jednotka); the feature name stays Indexování disků, which four Windows branches
+quote.
+
 ## Copy: Kopírovat for files, Zkopírovat for the clipboard (`menu.file.copy`, `commands.fileCopy.label`, `fileExplorer.functionKeyBar.copy*`, `menu.edit.copy`, `ui.copyBox.copy`, `crashReporter.dialog.copy`, `errorReporter.dialog.copy`, `viewer.copyDialog.copy`)
 
 F5 is TC's imperfective Kopírovat; clipboard buttons are Apple's perfective Zkopírovat. Progress Kopírování…, result
