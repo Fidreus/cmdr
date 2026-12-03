@@ -220,3 +220,22 @@ every tab kept a close button it had no room for, with nothing to say so. Stylel
 A width of 0 reads as "not measured yet", never as narrow: the observer's first callback lands after the first paint,
 and treating it as narrow would blink every close button out and back in on mount. Closing a tab leaves its id in the
 set, so an `$effect` prunes ids no longer in `tabs`.
+
+## Tinted tabs
+
+A tab whose location is on a tinted volume (Settings > Colors and formats > Pane tints) wears that tint, active and
+background tabs alike, so a server tab reads apart from a local one at a glance (#1616). `TabBar.svelte` asks
+`volume-tint.svelte.ts::getTabTint` per tab (the pane's classifier, setting, and `--pane-tint-fg-pct` share, so a
+setting flip or the tab moving to another volume repaints it live) and writes the result inline over the two surface
+tokens every tab rule reads, `--color-tab-surface-inactive` and `--color-tab-surface-active` (`app.css`). The shoulders
+inherit them, and the drag ghost gets the active one through the controller's `surface`.
+
+- **Each surface keeps its own base**: the tint mixes into the inactive and active surfaces separately, so the active
+  tab stays lighter than its neighbours, with its band and weight on top.
+- **Inactive tinted labels take `--color-text-tab-tinted`**: `--color-text-secondary` falls to 3.98:1 on a brown light
+  tint, under AA.
+- **Surfaces are global tokens, ❌ not locals declared in `.tab`**: the contrast checker's rule walker only resolves
+  `app.css` tokens, and stylelint bans `var()` fallbacks, so a local default would blind the walker to the untinted tab.
+- **Readability is gated**: `scripts/check-a11y-contrast/tab_tint_states.go` sweeps every tint × mode × look × accent
+  for the labels (4.5:1), the close glyph, its hover circle, the Increase contrast focus ink, and the Differentiate
+  without color band (3:1). It mirrors the CSS here, so a new tab state or color needs a row there too.

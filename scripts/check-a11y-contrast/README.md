@@ -54,7 +54,7 @@ The rule walker pairs `color` and `background`, full stop: it has no notion of C
 color composited via `opacity` is invisible to steps 1-6 above. A separate pass, `AnalyzeOpacity`, flags any such rule
 it can't otherwise account for — see "Opacity (detect, don't compute)" below.
 
-In addition to the rule walker, four text scenario synthesizers (plus one non-text pass, below) cover cases where the
+In addition to the rule walker, five text scenario synthesizers (plus one non-text pass, below) cover cases where the
 text color and the background are set on different selectors — cases the walker can't pair on its own:
 
 - **Row state matrix** (`row_state_matrix.go`): the file-list's selected-row text colors (`--color-selection-fg` and the
@@ -80,6 +80,11 @@ text color and the background are set on different selectors — cases the walke
 - **Toast states** (`toast_states.go`): the toast frame's text roles (the message on `--color-text-primary`, the age
   label on `--color-text-tertiary`) on each level's tinted surface, which `ToastItem.svelte` sets on `.toast.<level>`
   while the text colors live on their own selectors. Same scenario type and sweep.
+- **Tab tint states** (`tab_tint_states.go`): tabs on a volume-tinted location get their surfaces written inline
+  (`volume-tint.svelte.ts::getTabTint`), so the walker only sees the untinted tokens. Sweeps every tint (plus none) ×
+  mode × look (default, Increase contrast, Differentiate without color) × accent over the inactive, hovered, and active
+  tab surfaces: labels at 4.5:1 (text gate and APCA floor), and the close glyph, its hover circle, the Increase contrast
+  focus ink, and the tinted active tab's band at 3:1 (non-text gate).
 
 One pass measures marks rather than text:
 

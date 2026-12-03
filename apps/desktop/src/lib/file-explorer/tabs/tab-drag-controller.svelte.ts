@@ -46,6 +46,8 @@ export interface TabDragView {
   fromPane: PaneId
   tabId: TabId
   label: string
+  /** The dragged tab's tinted active surface (`TabTint.activeBg`), or `null` when it's untinted. */
+  surface: string | null
   /** The copy of the tab that follows the pointer: locked to a bar's row while over one. */
   ghost: { left: number; top: number; width: number; height: number }
   /** The bar under the pointer. `null` means a release here cancels. */
@@ -61,7 +63,7 @@ export interface TabBarDrag {
   /** Svelte action for the bar's root element: the drop zone, and where its tabs are measured. */
   attach: (element: HTMLElement) => { destroy: () => void }
   /** A `pointerdown` on one of the bar's tabs. Becomes a drag once the pointer travels. */
-  press: (press: { tabId: TabId; label: string; event: PointerEvent }) => void
+  press: (press: { tabId: TabId; label: string; surface?: string | null; event: PointerEvent }) => void
   /** The tab being dragged, if it's one of this bar's. */
   readonly draggedTabId: TabId | null
   /** A drag is under way, from either bar. */
@@ -79,6 +81,7 @@ interface Press {
   pane: PaneId
   tabId: TabId
   label: string
+  surface: string | null
   pointerId: number
   startX: number
   startY: number
@@ -145,6 +148,7 @@ export function createTabDragController(deps: TabDragDeps): TabDragController {
       fromPane: current.pane,
       tabId: current.tabId,
       label: current.label,
+      surface: current.surface,
       ghost: {
         left: x - current.grabX,
         top: target ? target.barTop : y - current.grabY,
@@ -273,7 +277,8 @@ export function createTabDragController(deps: TabDragDeps): TabDragController {
     window.removeEventListener('keydown', handleKeyDown, true)
   }
 
-  function startPress(pane: PaneId, tabId: TabId, label: string, event: PointerEvent): void {
+  function startPress(pressed: Pick<Press, 'pane' | 'tabId' | 'label' | 'surface'>, event: PointerEvent): void {
+    const { pane, tabId } = pressed
     if (event.button !== 0 || !event.isPrimary) return
     // The close button is its own click target: a press there never drags the tab.
     if (event.target instanceof Element && event.target.closest('.close-btn')) return
@@ -287,9 +292,7 @@ export function createTabDragController(deps: TabDragDeps): TabDragController {
     stop()
     const rect = event.currentTarget.getBoundingClientRect()
     press = {
-      pane,
-      tabId,
-      label,
+      ...pressed,
       pointerId: event.pointerId,
       startX: event.clientX,
       startY: event.clientY,
@@ -311,8 +314,8 @@ export function createTabDragController(deps: TabDragDeps): TabDragController {
           },
         }
       },
-      press: ({ tabId, label, event }) => {
-        startPress(pane, tabId, label, event)
+      press: ({ tabId, label, surface, event }) => {
+        startPress({ pane, tabId, label, surface: surface ?? null }, event)
       },
       get draggedTabId() {
         return view?.fromPane === pane ? view.tabId : null

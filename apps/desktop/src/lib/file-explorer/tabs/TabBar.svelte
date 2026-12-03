@@ -7,6 +7,7 @@
     import { tString } from '#lib/intl/messages.svelte.js'
     import { tabLabelFor } from './tab-label'
     import { getVolumes } from '#lib/stores/volume-store.svelte.js'
+    import { getTabTint, type TabTint } from '#lib/file-explorer/pane/volume/volume-tint.svelte.js'
     import { shortcutAsText } from '#lib/shortcuts/reactive-shortcuts.svelte.js'
     import { useInlineSize } from '#lib/utils/inline-size-action.js'
     import { SvelteSet } from 'svelte/reactivity'
@@ -86,6 +87,18 @@
         }
     })
 
+    /** The tab's volume tint (the pane's, from Settings > Colors and formats > Pane tints), or `null`. */
+    function tabTintFor(tab: TabState): TabTint | null {
+        const volume = volumeById.get(tab.volumeId)
+        return getTabTint(tab.volumeId, volume?.fsType, volume?.category)
+    }
+
+    /** Inline overrides of the tab's two surface tokens; the CSS below paints them. */
+    function tabTintStyle(tint: TabTint | null): string | undefined {
+        if (!tint) return undefined
+        return `--color-tab-surface-inactive: ${tint.inactiveBg}; --color-tab-surface-active: ${tint.activeBg}`
+    }
+
     function tabTooltipText(tab: TabState): string {
         const volumeName = volumeById.get(tab.volumeId)?.name
         return volumeName ? `${volumeName} · ${tab.path}` : tab.path
@@ -151,6 +164,7 @@
             {@const isActive = tab.id === activeTabId}
             {@const isAfterActive = index > 0 && tabs[index - 1].id === activeTabId}
             {@const label = tabLabelFor(tab, volumeById.get(tab.volumeId))}
+            {@const tint = tabTintFor(tab)}
             <button
                 class="tab"
                 class:active={isActive}
@@ -159,6 +173,9 @@
                 class:after-active={isAfterActive}
                 class:narrow={narrowTabs.has(tab.id)}
                 class:is-dragging={drag.draggedTabId === tab.id}
+                class:tinted={tint !== null}
+                data-tint={tint?.name}
+                style={tabTintStyle(tint)}
                 role="tab"
                 aria-selected={isActive}
                 use:tooltip={drag.isDragging ? null : tabTooltipText(tab)}
@@ -168,7 +185,7 @@
                     },
                 }}
                 onpointerdown={(event: PointerEvent) => {
-                    drag.press({ tabId: tab.id, label, event })
+                    drag.press({ tabId: tab.id, label, surface: tint?.activeBg ?? null, event })
                 }}
                 onmousedown={(e: MouseEvent) => {
                     handleTabMouseDown(e, tab.id)
@@ -305,11 +322,14 @@
         /* Radius of those shoulders, shared by their box size, offset, and mask arc.
            Named `--radius-*` to satisfy stylelint's `custom-property-pattern`. */
         --radius-tab-shoulder: 8px;
+        /* Every rule here that paints a tab surface reads `--color-tab-surface-inactive` or
+           `--color-tab-surface-active` (`app.css`), never the raw tokens: a tab on a tinted
+           volume overrides both inline (`tabTintStyle`), and the shoulders inherit them. */
         /* Inactive tabs get a distinct "recessed" bg: slightly darker than
            `--color-bg-secondary` in light mode, slightly lighter in dark
            mode. `.tab.active` below overrides this with `bg-secondary` so
            the selected tab merges with the path bar. */
-        background-color: var(--color-bg-tab-inactive);
+        background-color: var(--color-tab-surface-inactive);
         color: var(--color-text-secondary); /* allowed-typography: tab text changes with the tab state (active, hover), which a named class can not follow */
         font-size: var(--font-size-sm); /* allowed-typography: pairs with the tab colour above */
         font-family: var(--font-system);
@@ -349,7 +369,7 @@
            active tab visually merges with the chrome row underneath. The
            accent line at the top + the rounded "shoulder" elements at the
            bottom are what make it read as "tab, not gap". */
-        background-color: var(--color-bg-secondary);
+        background-color: var(--color-tab-surface-active);
         color: var(--color-text-primary);
         font-weight: var(--font-weight-medium);
         /* Bar height + 1px so the active tab covers any seam with the
@@ -425,7 +445,7 @@
         bottom: 0;
         width: var(--radius-tab-shoulder);
         height: var(--radius-tab-shoulder);
-        background-color: var(--color-bg-secondary);
+        background-color: var(--color-tab-surface-active);
         pointer-events: none;
     }
 
@@ -474,14 +494,21 @@
        Label flips to `--color-text-primary` so the contrast against the
        slightly-darker (light) hover bg stays well above WCAG AA. */
     .tab:hover:not(.active) {
-        background-color: color-mix(in srgb, var(--color-bg-tab-inactive), black 5%);
+        background-color: color-mix(in srgb, var(--color-tab-surface-inactive), black 5%);
         color: var(--color-text-primary);
     }
 
     @media (prefers-color-scheme: dark) {
         .tab:hover:not(.active) {
-            background-color: color-mix(in srgb, var(--color-bg-tab-inactive), white 5%);
+            background-color: color-mix(in srgb, var(--color-tab-surface-inactive), white 5%);
         }
+    }
+
+    /* An inactive tinted tab's label takes a step deeper gray: the secondary one falls under
+       AA on a warm light tint (`--color-text-tab-tinted`, `app.css`). Hover still lifts it to
+       the primary text, as on an untinted tab. */
+    .tab.tinted:not(.active, :hover) {
+        color: var(--color-text-tab-tinted);
     }
 
     /* Hide separator when hovering an inactive tab */

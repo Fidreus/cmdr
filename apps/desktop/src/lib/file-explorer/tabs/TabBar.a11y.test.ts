@@ -185,6 +185,7 @@ describe('TabDragOverlay', () => {
     fromPane: 'left',
     tabId: 't1',
     label: 'Documents',
+    surface: null,
     ghost: { left: 40, top: 0, width: 120, height: 28 },
     overPane: 'left',
     line: { left: 207.5, top: 0, height: 28 },
