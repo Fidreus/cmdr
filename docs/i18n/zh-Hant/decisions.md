@@ -218,7 +218,8 @@ TW `完全取用磁碟` over HK `完整磁碟取用`, bracketed as the System Se
 
 ## The trash refusal dialog (`errors.write.trashRefused.*`, `errors.write.*.title.trash`)
 
-- No plural machinery: `你選的項目裡有 {count} 個，…`, right at 1 and 7.
+- A bare count binds to its noun as `你選的項目（共 {count} 個）`, ❌ `你選的項目裡有 {count} 個` (reads as only some).
+  Same `（共 {count} 個）` for the batch's other bare counts, `{total} 個中的 {done} 個` for X of Y.
 - Badge `警告標記` (tentative), ❌ `標籤`. Its text holds brackets, so a colon introduces it, ❌ nested `『』`.
 
 ## Online-only delete warnings (`fileOperations.delete.cloudOnlineOnly*`)
