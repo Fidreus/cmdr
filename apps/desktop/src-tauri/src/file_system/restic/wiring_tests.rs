@@ -3,6 +3,7 @@
 
 use crate::test_support::native_app_path as app;
 use cmdr_fs::app_path::AppPathBuf;
+use cmdr_listing::testing::app_text;
 use std::path::Path;
 
 /// [`super::wiring::local_path_is_in_a_restic_view`] for a local fixture path.
@@ -51,15 +52,16 @@ fn a_real_folder_with_the_name_is_not() {
 fn the_memo_check_answers_only_what_the_hub_confirmed() {
     use super::wiring::{memo_says_in_a_restic_view, repos};
 
-    let in_view = |volume_id: &str, path: &Path| memo_says_in_a_restic_view(volume_id, &app(path));
-    let repo = Path::new("/share/backups/test-restic");
-    let inside = repo.join("Browse snapshots/latest/a.txt");
-    assert!(!in_view("memo-check", &inside), "never met");
+    // An in-memory share's path: `/`-rooted reads as an app path on every host, Windows too.
+    let in_view = |volume_id: &str, path: &str| memo_says_in_a_restic_view(volume_id, &app_text(path));
+    let repo = "/share/backups/test-restic";
+    let inside = "/share/backups/test-restic/Browse snapshots/latest/a.txt";
+    assert!(!in_view("memo-check", inside), "never met");
 
-    repos().overlay_row("memo-check", repo);
-    assert!(in_view("memo-check", &inside));
-    assert!(!in_view("memo-check", &repo.join("config")));
-    assert!(!in_view("another-volume", &inside), "keyed by volume");
+    repos().overlay_row_at("memo-check", &app_text(repo));
+    assert!(in_view("memo-check", inside));
+    assert!(!in_view("memo-check", "/share/backups/test-restic/config"));
+    assert!(!in_view("another-volume", inside), "keyed by volume");
 }
 
 /// A repo on a `scheme://` parent is keyed by its whole remote root, so the

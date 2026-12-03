@@ -58,14 +58,16 @@ pub fn restic_route_candidates(path: &AppPath) -> impl Iterator<Item = &AppPath>
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::app_path::AppPathBuf;
+    use crate::app_path::{AppPathBuf, PathFlavor};
 
     fn route(text: &str) -> Option<String> {
         restic_route(&app(text)).map(|root| root.as_str().to_owned())
     }
 
+    /// `text` read with the POSIX grammar on every host: the route is lexical, and a Windows
+    /// host's own reading would refuse a `/`-rooted local path as the wrong flavor.
     fn app(text: &str) -> AppPathBuf {
-        AppPathBuf::from_text(text).expect("a fixture path")
+        AppPathBuf::parse(text, PathFlavor::Posix).unwrap_or_else(|e| panic!("{text:?}: {e}"))
     }
 
     #[test]
@@ -79,6 +81,17 @@ mod tests {
         assert_eq!(route("/r/browse snapshots/latest"), None);
         assert_eq!(route("/r/Browse snapshots.txt"), None);
         assert_eq!(route("/"), None);
+    }
+
+    /// A Windows user's local repo routes the same way, read with that grammar on every host.
+    #[test]
+    fn a_drive_rooted_repo_routes_to_its_folder() {
+        let route_win = |text: &str| {
+            let path = AppPathBuf::parse(text, PathFlavor::Windows).unwrap_or_else(|e| panic!("{text:?}: {e}"));
+            restic_route(&path).map(|root| root.as_str().to_owned())
+        };
+        assert_eq!(route_win("C:/r/Browse snapshots/latest").as_deref(), Some("C:/r"));
+        assert_eq!(route_win("C:/Browse snapshots").as_deref(), Some("C:/"));
     }
 
     #[test]
