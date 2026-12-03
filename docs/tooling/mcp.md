@@ -111,8 +111,8 @@ notifications and GET/SSE return HTTP 403. To get it right on the first try:
   they're user-scope servers run through `mcp-slim` (infra repo, `laptop/mcp-slim/`), which reads `mcp.port` and
   `mcp.token` from the data dir for every request. So a Cmdr relaunch (a fresh token, maybe a new port) needs no `/mcp`,
   and a session started before Cmdr gets the tools once it runs. A worktree build is `cmdr-dev-<slug>`. The repo's
-  `.mcp.json` lists no Cmdr server on purpose: a project entry would shadow the user one, and a static header goes stale
-  at the next launch.
+  `.mcp.json` and `.amp/settings.json` list no Cmdr server on purpose: a project entry would shadow the user one, and a
+  static header goes stale at the next launch. Amp's user settings point at the same proxy.
 - **Any other client needs the header at connection time.** Start Cmdr with `CMDR_MCP_TOKEN` exported and configure
   `Authorization: Bearer ${CMDR_MCP_TOKEN}` as a static header in that client, which loses the per-launch token. Without
   it, use `mcp-call.sh`.
