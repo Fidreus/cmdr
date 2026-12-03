@@ -5,6 +5,7 @@
 
 use tauri::{AppHandle, Runtime};
 
+use crate::ignore_poison::IgnorePoison;
 use crate::managed_policy::{AiDestination, AiPolicy, ManagedAiRefusal, ManagedPolicy};
 
 /// Whether Cmdr's own local model may download or run. Only `DisableAI` refuses it.
@@ -48,7 +49,16 @@ fn stop(stops: &Stops) {
     }
     if stops.local_model {
         log::info!("AI: the organization turned AI off; stopping the local server and any model download");
-        super::server::stop_ai_server();
+        // Not the person's Stop: once the policy lifts, a request loads the model again.
+        let events = {
+            let mut manager = super::state::MANAGER.lock_ignore_poison();
+            manager.as_mut().and_then(|m| {
+                let was_up = m.child_pid.is_some();
+                super::server::stop_server(m);
+                was_up.then(|| m.events.clone()).flatten()
+            })
+        };
+        super::on_demand::announce(events.as_ref(), super::on_demand::ServerEvent::Down);
         super::install::cancel_ai_download();
     }
 }

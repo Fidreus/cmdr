@@ -3237,6 +3237,7 @@
     "ai.cloudConsentRevokePending": false,
     "ai.cloudProvider": "openai",
     "ai.localContextSize": "32768",
+    "ai.localUnloadWhenIdle": true,
     "ai.provider": "off",
     "analytics.enabled": true,
     "appearance.appColor": "system",

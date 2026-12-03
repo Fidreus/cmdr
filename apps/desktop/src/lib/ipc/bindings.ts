@@ -3446,7 +3446,12 @@ export const commands = {
   getAiModelInfo: () => __TAURI_INVOKE<AiModelInfo>('get_ai_model_info'),
   // Returns the full runtime status of the AI subsystem.
   getAiRuntimeStatus: () => __TAURI_INVOKE<AiRuntimeStatus>('get_ai_runtime_status'),
-  // Stops the local llama-server without uninstalling.
+  /**
+   *  Stops the local llama-server without uninstalling: the person's Stop button.
+   *
+   *  A Stop is sticky (`manually_stopped`): no AI request loads the model again until Start, so
+   *  the button never quietly undoes itself. `ai/DETAILS.md` § Idle unload and on-demand load.
+   */
   stopAiServer: () => __TAURI_INVOKE<void>('stop_ai_server'),
   /**
    *  Checks connectivity to the given provider's AI API endpoint.
@@ -6772,6 +6777,7 @@ export const events = {
   aiInstallComplete: makeEvent<AiInstallComplete>('ai-install-complete'),
   aiInstalling: makeEvent<AiInstalling>('ai-installing'),
   aiModelCapabilitiesChanged: makeEvent<AiModelCapabilitiesChanged>('ai-model-capabilities-changed'),
+  aiServerDown: makeEvent<AiServerDown>('ai-server-down'),
   aiServerReady: makeEvent<AiServerReady>('ai-server-ready'),
   aiStarting: makeEvent<AiStarting>('ai-starting'),
   aiVerifying: makeEvent<AiVerifying>('ai-verifying'),
@@ -7720,6 +7726,16 @@ export type AiPolicyView = {
 
 // Runtime status of the AI subsystem, returned to frontend.
 export type AiRuntimeStatus = {
+  /**
+   *  What the Server row shows. `server_running` / `server_starting` are its two loaded cases,
+   *  kept for the readers that only ask "is it up".
+   */
+  serverState: LocalServerState
+  /**
+   *  Seconds until the idle unload while the model is loaded and unused, else `None` (the
+   *  setting is off, or a request is using it).
+   */
+  unloadsInSecs: number | null
   serverRunning: boolean
   serverStarting: boolean
   pid: number | null
@@ -7732,6 +7748,12 @@ export type AiRuntimeStatus = {
   kvBytesPerToken: number
   baseOverheadBytes: number
 }
+
+/**
+ *  The local server went down: unloaded after idling, stopped, or its start didn't work. Ends
+ *  any "AI starting" notice and tells Settings > AI to re-read the Server row.
+ */
+export type AiServerDown = null
 
 export type AiServerReady = null
 
@@ -14799,6 +14821,24 @@ export type LocalAiError =
   | { type: 'cancelled' }
   // Anything else: extraction, the download, the size check, the spawn.
   | { type: 'failed'; detail: string }
+
+// What the local server is doing, as Settings > AI shows it on its Server row.
+export type LocalServerState =
+  // The model isn't on disk (yet): never downloaded, mid-download, or deleted.
+  | 'notInstalled'
+  // The person pressed Stop, or another provider is picked. Nothing loads it until Start.
+  | 'stopped'
+  /**
+   *  The last start didn't work. Nothing loads it until Start, so a broken model isn't
+   *  relaunched on every request.
+   */
+  | 'failed'
+  // Not in memory, and the next AI request loads it.
+  | 'unloaded'
+  // Starting up: the process runs, its health check hasn't passed yet.
+  | 'loading'
+  // Loaded and answering.
+  | 'running'
 
 /**
  *  Snapshot of the system pane labels we surface in user-facing copy.

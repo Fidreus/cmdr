@@ -4,7 +4,7 @@
  *
  * **`pushConfigToBackend()`** — read-fresh push of the current AI provider config to
  * Rust. Re-reads `ai.provider` / `ai.cloudProvider` / `ai.cloudProviderConfigs` /
- * `ai.localContextSize` from `getSetting(...)` on every call and passes the cloud
+ * `ai.localContextSize` / `ai.localUnloadWhenIdle` from `getSetting(...)` on every call and passes the cloud
  * provider ID to `configureAi(...)`, which reads that provider's key in the backend.
  * Surfaces the reported secret-store failure via a deduped persistent toast so a
  * silently-broken keyring isn't invisible.
@@ -73,6 +73,7 @@ export async function pushConfigToBackend(): Promise<void> {
       resolved.baseUrl,
       resolved.model,
       requiresApiKey,
+      getSetting('ai.localUnloadWhenIdle'),
     )
 
     if (outcome.secretStoreError != null) {

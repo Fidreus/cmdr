@@ -629,6 +629,7 @@ export {
   onAiDownloadProgress,
   onAiStarting,
   onAiServerReady,
+  onAiServerDown,
   onAiVerifying,
   onAiInstalling,
   onAiInstallComplete,

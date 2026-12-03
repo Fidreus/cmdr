@@ -139,11 +139,20 @@ sections compose).
 - **`AiLocalSection.svelte`**: Local llama-server lifecycle, model install with multi-step tracking, context window
   "Apply" (server restart), RAM gauge, delete confirmation. Only the context-window registry-row cluster (`SettingRow`
   - the RAM gauge) is wrapped in an unlabeled `SectionCard`, and that wrapper sits INSIDE the
-    `{#if modelInstalled && shouldShow('ai.localContextSize')}` guard, so no empty card renders before the model is
-    installed. The `.status-card`, install/`.actions` buttons, and the delete dialog stay OUTSIDE any card on purpose
-    (already visually distinct full-bleed blocks). **The window starts at 32,768**: below that an Ask Cmdr turn can't
-    fit its own prefix plus a paged tool result, so smaller sizes are absent from the picker and a stored one resolves
-    to the 32,768 default (`agent/chat/DETAILS.md` § A local window too small to use).
+    `{#if modelInstalled && (shouldShow('ai.localContextSize') || shouldShow('ai.localUnloadWhenIdle'))}` guard, so no
+    empty card renders before the model is installed. The `.status-card`, install/`.actions` buttons, and the delete
+    dialog stay OUTSIDE any card on purpose (already visually distinct full-bleed blocks). **The window starts at
+    32,768**: below that an Ask Cmdr turn can't fit its own prefix plus a paged tool result, so smaller sizes are absent
+    from the picker and a stored one resolves to the 32,768 default (`agent/chat/DETAILS.md` § A local window too small
+    to use). **The Server row renders the backend's `serverState`** (`notInstalled` / `stopped` / `failed` / `unloaded`
+    / `loading` / `running`, from `apps/desktop/src-tauri/src/ai/on_demand.rs`) through the pure `local-server-row.ts`,
+    and decides nothing itself: each state has its copy and ONE button (Stop server while loaded or loading, Load now
+    when unloaded, Try again after a failed start, Start server after a Stop). The "unloads in" countdown is
+    `unloadsInSecs`, rounded up to whole minutes and refreshed with the 5 s memory poll while running; every state
+    change also arrives as an event (`ai-starting`, `ai-server-ready`, `ai-server-down`). The RAM gauge counts the model
+    only while it's loaded; unloaded, its size shows as the faded segment with "Cmdr AI ~N GB when loaded". A
+    context-size change while unloaded goes straight to the backend (`pushConfigToBackend`), since the next load uses
+    it; while loaded it still needs Apply. The `ai.localUnloadWhenIdle` switch shares the card.
 - **`DeleteAiModelDialog.svelte`**: the "Delete the local AI model?" confirmation `AiLocalSection` opens
   (`dialogId: 'delete-ai-model'`, `role="alertdialog"`). Props are `modelSizeFormatted` / `isDeleting` / `onConfirm` /
   `onCancel`; the section owns the flags and the `uninstallAi()` call, so the dialog performs nothing itself. While
@@ -305,6 +314,8 @@ sections compose).
   `configure_ai` hands its `secretStoreError` back as a bare wire value rather than a throw, so `asAiSecretError`
   accepts that shape too. Used by `AiCloudSection`, `#lib/onboarding/CloudProviderSetup.svelte`, and `../ai-config.ts`
 - **`license-section-utils.ts`**: Pure label/status formatters extracted from `LicenseSection` for testability
+- **`local-server-row.ts`**: Pure: `AiLocalSection`'s Server row (status text, grey detail, and its one button) from the
+  backend's `LocalServerState`, so every state is pinned by `local-server-row.test.ts`.
 - **`ram-gauge-utils.ts`**: Pure stacked-bar segment math for `AiLocalSection`'s memory gauge (used → projected → free,
   plus warning thresholds)
 - **`beta-email-signup.svelte.ts`**: `createBetaEmailSignup()`, the beta contact email field's per-mount state and

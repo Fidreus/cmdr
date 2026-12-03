@@ -1574,6 +1574,18 @@
   "@settings.ai.localContextSize.description": {
     "description": "Help text for the local context-window setting. \"tokens\" are the units a language model processes (keep the AI term); larger windows need more RAM."
   },
+  "settings.ai.localUnloadWhenIdle.label": "Unload the model when idle",
+  "@settings.ai.localUnloadWhenIdle.label": {
+    "description": "Label for the switch that frees the local AI model's memory after five minutes without AI use; the model loads again by itself the next time AI is used. Settings > AI > Provider, shown when the AI provider is Local LLM. \"model\" = the on-device AI model."
+  },
+  "settings.ai.localUnloadWhenIdle.description": "Frees its memory after five minutes without AI use. It loads again on your next request, which takes a few seconds.",
+  "@settings.ai.localUnloadWhenIdle.description": {
+    "description": "Help text under the “Unload the model when idle” switch. Says what turning it on does: after five minutes with no AI use, the local model leaves memory (RAM), and the next AI request loads it again, so that first answer waits a few seconds longer. \"its\" = the model's."
+  },
+  "settings.ai.localUnloadWhenIdle.keywords": "memory, RAM, idle, unload, free, sleep, battery, local",
+  "@settings.ai.localUnloadWhenIdle.keywords": {
+    "description": "Search keywords for the “Unload the model when idle” setting (settings.ai.localUnloadWhenIdle.label) in Settings > AI > Provider. What it does: frees the local AI model's memory when AI isn't being used, and loads it again when needed. Never shown. Search already matches its label and description, so add OTHER words people might type: synonyms, everyday words, any count, not a 1:1 translation. Comma-separated; no brand names, protocols, or file formats (those match in every language). Chinese, Japanese, Korean: short, common words, since a query must appear unbroken in one keyword, with no typo tolerance."
+  },
   "settings.aboutThis.aiVerdict.label": "AI take in “Tell me about this”",
   "@settings.aboutThis.aiVerdict.label": {
     "description": "Label for the switch that lets AI write a short take on the “Tell me about this” card (the card that explains what a file or folder is). Settings > AI > Provider. Keep “Tell me about this” as the app's own name for that command."

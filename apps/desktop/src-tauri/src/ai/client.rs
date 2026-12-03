@@ -3,8 +3,11 @@
 //! Wraps [`genai`](https://crates.io/crates/genai), which normalizes the wire format across
 //! OpenAI / OpenAI Responses / Anthropic / Gemini / xAI / Groq / DeepSeek / Ollama / etc.
 //!
-//! Two backend constructors:
-//! - [`AiBackend::local`]: forces the OpenAI adapter at `http://127.0.0.1:<port>/v1/`.
+//! Backend constructors:
+//! - [`AiBackend::local_on_demand`] (`client/local.rs`): the managed on-device server. Each request
+//!   leases it first (`on_demand::acquire`), loading the model when it's unloaded, and holds the
+//!   lease until the request or its stream ends, so an idle unload never cuts an answer short.
+//! - [`AiBackend::local`]: forces the OpenAI adapter at a fixed `http://127.0.0.1:<port>/v1/` (tests).
 //! - [`AiBackend::remote`]: BYOK. `base_url` overrides the endpoint; the adapter comes from the
 //!   model name via [`remote_model_iden`] — `claude-*`/`gemini-*` keep their native protocols,
 //!   `gpt-*`/`o*`/`chatgpt-*` use OpenAI (incl. the Responses-API auto-routing), and every other
@@ -16,6 +19,7 @@
 //! also refuse to follow a redirect to a host the policy refuses.
 
 use std::sync::Arc;
+use std::sync::atomic::AtomicU16;
 use std::time::{Duration, Instant};
 
 use futures_util::stream::{BoxStream, StreamExt};
@@ -35,6 +39,8 @@ use crate::managed_policy::AiDestination;
 mod routing;
 
 mod classify;
+mod local;
+pub(super) use local::held_while_streaming;
 mod silent_stream;
 pub(crate) use classify::map_genai_error;
 #[cfg(test)]
@@ -73,6 +79,10 @@ pub struct AiBackend {
     /// What a chat stream that ended with nothing at all asks next ([`SilentStreamProbe`]).
     /// `None` for the local server, which Cmdr launched itself.
     silent_stream_probe: Option<Arc<SilentStreamProbe>>,
+    /// Set for the on-device server Cmdr manages ([`AiBackend::local_on_demand`]): the port it
+    /// listens on right now, which each request's [`LocalLease`] writes before sending (a server
+    /// loaded again after an idle unload may listen elsewhere). `None` for every other backend.
+    managed_local_port: Option<Arc<AtomicU16>>,
 }
 
 /// Test-only constructors and overrides (`remote_for_tests`, `with_chat_reasoning_replay`, …).
@@ -108,6 +118,7 @@ impl AiBackend {
             top_level_cache_marker: false,
             log_ctx: None,
             silent_stream_probe: None,
+            managed_local_port: None,
         }
     }
 
@@ -147,6 +158,7 @@ impl AiBackend {
             top_level_cache_marker,
             log_ctx: None,
             silent_stream_probe,
+            managed_local_port: None,
         }
     }
 
@@ -221,6 +233,7 @@ impl AiBackend {
         options: &ChatOptions,
     ) -> Result<BoxStream<'static, genai::Result<ChatStreamEvent>>, AiError> {
         self.check_managed_policy().await?;
+        let lease = self.lease_local_server().await?;
         let target = self
             .client
             .resolve_service_target(&self.model)
@@ -235,7 +248,10 @@ impl AiBackend {
             .exec_chat_stream(&self.model, request, Some(&effective_options))
             .await
             .map_err(map_genai_error)?;
-        Ok(wrap_stream_with_response_log(res.stream, logged))
+        Ok(held_while_streaming(
+            wrap_stream_with_response_log(res.stream, logged),
+            lease,
+        ))
     }
 
     /// Serializes and records an outgoing request when this backend has a logging context and
@@ -454,6 +470,8 @@ pub async fn chat_completion(
     options: &ChatOptions,
 ) -> Result<String, AiError> {
     backend.check_managed_policy().await?;
+    // Held to the end of the call, so the model isn't unloaded mid-answer.
+    let _lease = backend.lease_local_server().await?;
     let target = backend
         .client
         .resolve_service_target(&backend.model)
@@ -568,6 +586,7 @@ pub async fn chat_completion_stream(
     options: &ChatOptions,
 ) -> Result<BoxStream<'static, Result<String, AiError>>, AiError> {
     backend.check_managed_policy().await?;
+    let lease = backend.lease_local_server().await?;
     let target = backend
         .client
         .resolve_service_target(&backend.model)
@@ -607,7 +626,7 @@ pub async fn chat_completion_stream(
         }
     });
 
-    Ok(stream.boxed())
+    Ok(held_while_streaming(stream, lease))
 }
 
 /// The endpoint [`AiBackend::remote`] hands `genai` for `base_url`. Without a trailing `/` the

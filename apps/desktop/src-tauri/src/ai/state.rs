@@ -53,6 +53,26 @@ pub(super) struct ManagerState {
     /// (`requiresApiKey` per provider preset); keyless endpoints (Ollama, LM Studio, a custom
     /// OpenAI-compatible endpoint) set it `false` so an empty key isn't treated as "not configured".
     pub(super) cloud_requires_api_key: bool,
+    /// `ai.localUnloadWhenIdle`: unload the model after [`super::on_demand::IDLE_UNLOAD_AFTER`]
+    /// without use. Off keeps it loaded from launch, as before the setting existed.
+    pub(super) unload_when_idle: bool,
+    /// The person pressed Stop. Nothing starts the server again until they press Start, switch
+    /// to another provider and back, or relaunch: a Stop never quietly undoes itself.
+    pub(super) manually_stopped: bool,
+    /// The last start didn't work (bad model file, crash on load). Sticky like a Stop, so a broken
+    /// model isn't relaunched (and reported) on every AI request; Start tries again.
+    pub(super) start_failed: bool,
+    /// AI requests using the local server right now (`on_demand::LocalLease`). A streaming reply
+    /// holds its lease until the stream drops, so it's never unloaded mid-answer.
+    pub(super) leases: u32,
+    /// When the server was last in use: the last lease's end, or the moment it became ready.
+    /// The idle clock runs from here.
+    pub(super) last_used: tokio::time::Instant,
+    /// Bumped on every change the lifecycle waits on (a start's end, a stop, a lease's end, the
+    /// setting): on-demand requests waiting for a load and the idle watcher re-decide on it.
+    pub(super) changes: tokio::sync::watch::Sender<()>,
+    /// Emits the server's lifecycle events to the webviews. Set by `init`; `None` in unit tests.
+    pub(super) events: Option<super::on_demand::ServerEvents>,
 }
 
 const STATE_FILENAME: &str = "ai-state.json";
@@ -84,13 +104,14 @@ pub(super) fn new_manager_state(ai_dir: PathBuf, state: AiState) -> ManagerState
         cloud_base_url: String::from("https://api.openai.com/v1"),
         cloud_model: String::from("gpt-4o-mini"),
         cloud_requires_api_key: false,
+        unload_when_idle: true,
+        manually_stopped: false,
+        start_failed: false,
+        leases: 0,
+        last_used: tokio::time::Instant::now(),
+        changes: tokio::sync::watch::Sender::new(()),
+        events: None,
     }
-}
-
-/// Returns the port the llama-server is listening on, if running.
-pub fn get_port() -> Option<u16> {
-    let manager = MANAGER.lock_ignore_poison();
-    manager.as_ref().and_then(|m| m.state.port)
 }
 
 /// Returns the current AI provider stored in manager state.

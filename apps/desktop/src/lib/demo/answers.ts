@@ -233,6 +233,8 @@ export const appAnswers = {
   // The AI features need the app's local model or a provider key; a page has neither.
   getAiStatus: () => 'unavailable',
   getAiRuntimeStatus: () => ({
+    serverState: 'notInstalled',
+    unloadsInSecs: null,
     serverRunning: false,
     serverStarting: false,
     pid: null,

@@ -7,6 +7,7 @@ import {
   onAiInstallComplete,
   onAiInstalling,
   onAiServerReady,
+  onAiServerDown,
   onAiStarting,
   type AiDownloadProgress,
   type AiModelInfo,
@@ -99,7 +100,8 @@ export async function initAiState(): Promise<() => void> {
     aiState.downloadProgress = null
   })
 
-  // Listen for server starting (shown on app startup when model already downloaded)
+  // Listen for server starting: at launch with the setting off, or when a request loads the
+  // unloaded model on demand. The notice is what tells the person why the answer waits.
   const unlistenStarting = await onAiStarting(() => {
     aiState.notificationState = 'starting'
   })
@@ -109,7 +111,14 @@ export async function initAiState(): Promise<() => void> {
     aiState.notificationState = 'hidden'
   })
 
+  // A start that didn't work (or a Stop mid-load) ends the notice too. Only the starting one:
+  // an unload while an install toast shows changes nothing about it.
+  const unlistenServerDown = await onAiServerDown(() => {
+    if (aiState.notificationState === 'starting') aiState.notificationState = 'hidden'
+  })
+
   return () => {
+    unlistenServerDown()
     unlistenProgress()
     unlistenInstalling()
     unlistenComplete()

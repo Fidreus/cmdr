@@ -2,7 +2,8 @@
 // `events.ai*` helpers. The install flow emits these in sequence
 // (`ai-extracting` → repeated `ai-download-progress` → `ai-verifying` →
 // `ai-installing` → `ai-install-complete`); `ai-starting` / `ai-server-ready`
-// bracket a server boot on a returning launch.
+// bracket a server boot (at launch, or a request loading the model on demand), and
+// `ai-server-down` marks it going away (an idle unload, a Stop, or a start that didn't work).
 
 import { commands, events, type CloudAiConsentStatus } from '#lib/ipc/bindings.js'
 import { forwardIpc, listenEvent, listenVoidEvent, unwrapVoidIpc } from './ipc-types'
@@ -12,11 +13,14 @@ export type { CloudAiConsentStatus }
 /** Model-download progress (bytes, total, speed, ETA), throttled to ~200 ms. */
 export const onAiDownloadProgress = listenEvent(() => events.aiDownloadProgress)
 
-/** The local server is starting up (boot on a returning launch). */
+/** The local server is starting up: at launch, on Start, or a request loading the model. */
 export const onAiStarting = listenVoidEvent(() => events.aiStarting)
 
 /** The local server became healthy and ready. */
 export const onAiServerReady = listenVoidEvent(() => events.aiServerReady)
+
+/** The local server went down: unloaded after idling, stopped, or its start didn't work. */
+export const onAiServerDown = listenVoidEvent(() => events.aiServerDown)
 
 /** Post-download file-size verification started. */
 export const onAiVerifying = listenVoidEvent(() => events.aiVerifying)

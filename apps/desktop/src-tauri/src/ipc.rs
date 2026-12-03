@@ -95,7 +95,8 @@ use crate::window_events::{
 };
 // AI + system/misc events.
 use crate::ai::{
-    AiExtracting, AiInstallComplete, AiInstalling, AiServerReady, AiStarting, AiVerifying, DownloadProgress,
+    AiExtracting, AiInstallComplete, AiInstalling, AiServerDown, AiServerReady, AiStarting, AiVerifying,
+    DownloadProgress,
 };
 use crate::downloads::global_shortcut::GlobalShortcutFired;
 use crate::downloads::watcher::DownloadDetectedEvent;
@@ -1231,6 +1232,7 @@ pub fn builder() -> Builder<tauri::Wry> {
             DownloadProgress, // event_name = "ai-download-progress"
             AiStarting,
             AiServerReady,
+            AiServerDown,
             AiVerifying,
             AiInstalling,
             AiInstallComplete,

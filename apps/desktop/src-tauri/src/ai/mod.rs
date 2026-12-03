@@ -51,6 +51,7 @@ pub mod llm_log;
 pub mod managed;
 pub mod manager;
 pub mod model_capabilities;
+pub mod on_demand;
 mod process;
 pub mod server;
 /// Endpoints + model ids for every `client_real_*_test`. One line to edit when a provider
@@ -119,6 +120,11 @@ pub struct AiStarting;
 
 #[derive(Debug, Clone, Serialize, Deserialize, specta::Type, tauri_specta::Event)]
 pub struct AiServerReady;
+
+/// The local server went down: unloaded after idling, stopped, or its start didn't work. Ends
+/// any "AI starting" notice and tells Settings > AI to re-read the Server row.
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type, tauri_specta::Event)]
+pub struct AiServerDown;
 
 #[derive(Debug, Clone, Serialize, Deserialize, specta::Type, tauri_specta::Event)]
 pub struct AiVerifying;

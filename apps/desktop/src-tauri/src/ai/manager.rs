@@ -21,10 +21,12 @@
 
 use super::process::{kill_process, kill_stale_llama_servers};
 use super::state::{
-    MANAGER, get_ai_dir, get_cloud_config, get_current_model, get_port, is_fully_installed, load_state,
-    new_manager_state, save_state,
+    MANAGER, get_ai_dir, get_cloud_config, get_current_model, is_fully_installed, load_state, new_manager_state,
+    save_state,
 };
-use super::{AiStarting, AiStatus, AiTranslateError, AiTranslateErrorKind, is_local_ai_supported};
+use super::{
+    AiServerDown, AiServerReady, AiStarting, AiStatus, AiTranslateError, AiTranslateErrorKind, is_local_ai_supported,
+};
 use crate::ignore_poison::IgnorePoison;
 use crate::managed_policy::{AiDestination, ManagedAiRefusal, ManagedPolicy};
 use cmdr_fs::log_private::LogPrivate;
@@ -40,7 +42,8 @@ use tauri_specta::Event as _;
 // `get_provider` (commands/selection.rs) and the stream-cancellation registry (suggestions.rs).
 
 pub(super) use super::install::cleanup_stale_partial_download;
-pub(super) use super::server::{handle_startup_outcome, spawn_and_track_server, wait_for_server_health};
+use super::on_demand::{LocalServerState, ServerEvent, ServerEvents};
+use super::server::{begin_start, stop_server};
 pub use super::state::get_provider;
 pub use super::stream_registry::cancel_stream;
 pub(super) use super::stream_registry::{register_stream, unregister_stream};
@@ -54,7 +57,9 @@ pub fn init<R: Runtime>(app: &AppHandle<R>) {
     let state = load_state(&ai_dir);
 
     let mut manager = MANAGER.lock_ignore_poison();
-    *manager = Some(new_manager_state(ai_dir, state));
+    let mut fresh = new_manager_state(ai_dir, state);
+    fresh.events = Some(server_events(app.clone()));
+    *manager = Some(fresh);
 
     // Belt-and-suspenders: stop ALL llama-server processes from our AI directory,
     // not just the tracked PID. Catches orphans from race conditions or crashes.
@@ -77,6 +82,17 @@ pub fn init<R: Runtime>(app: &AppHandle<R>) {
     }
 
     log::debug!("AI manager: initialized (server start deferred until configure_ai)");
+}
+
+/// The webview side of the server's lifecycle events, around the app handle.
+fn server_events<R: Runtime>(app: AppHandle<R>) -> ServerEvents {
+    std::sync::Arc::new(move |event| {
+        let _ = match event {
+            ServerEvent::Starting => AiStarting.emit(&app),
+            ServerEvent::Ready => AiServerReady.emit(&app),
+            ServerEvent::Down => AiServerDown.emit(&app),
+        };
+    })
 }
 
 /// Shuts down the AI server. Called on app quit.
@@ -105,7 +121,7 @@ pub fn get_ai_status() -> AiStatus {
         &crate::managed_policy::current(),
         &m.provider,
         m.state.installed,
-        m.child_pid.is_some(),
+        super::on_demand::current_server_state(m).serves_requests(),
         m.state.dismissed_until,
         is_local_ai_supported(),
         current_unix_seconds(),
@@ -118,7 +134,7 @@ fn compute_ai_status(
     policy: &ManagedPolicy,
     provider: &str,
     installed: bool,
-    server_running: bool,
+    serves_requests: bool,
     dismissed_until: Option<u64>,
     local_ai_supported: bool,
     now_secs: u64,
@@ -126,11 +142,11 @@ fn compute_ai_status(
     if provider == "off" || policy.ai_destination(&AiDestination::LocalServer).is_err() {
         return AiStatus::Unavailable;
     }
-    if installed && server_running {
-        return AiStatus::Available;
+    if installed && serves_requests {
+        return AiStatus::Available; // running, loading, or loads on the next request
     }
     if installed {
-        return AiStatus::Unavailable; // installed but server not running
+        return AiStatus::Unavailable; // stopped, or its last start didn't work
     }
     // Not installed. Only offer the local-model download if the hardware can run it;
     // otherwise the user sees the toast, clicks Download, and only then discovers
@@ -191,7 +207,7 @@ pub fn resolve_backend<R: Runtime>(app: &AppHandle<R>) -> BackendResolution {
     resolve_backend_inner(
         &crate::managed_policy::current(),
         &provider,
-        get_port(),
+        local_server_state(),
         api_key,
         base_url,
         model,
@@ -329,7 +345,7 @@ fn cloud_only_refusal(policy: &ManagedPolicy) -> AiTranslateError {
 fn resolve_backend_inner(
     policy: &ManagedPolicy,
     provider: &str,
-    port: Option<u16>,
+    local: LocalServerState,
     api_key: String,
     base_url: String,
     model: String,
@@ -343,9 +359,16 @@ fn resolve_backend_inner(
     }
     match provider {
         "off" => BackendResolution::Off,
-        "local" => match port {
-            Some(port) => BackendResolution::Ready(super::client::AiBackend::local(port)),
-            None => BackendResolution::NotConfigured("Local AI server isn't running. Start it in settings."),
+        // An unloaded model is ready too: the backend loads it on the request (`on_demand`).
+        "local" => match local {
+            state if state.serves_requests() => BackendResolution::Ready(super::client::AiBackend::local_on_demand()),
+            LocalServerState::NotInstalled => {
+                BackendResolution::NotConfigured("The local model isn't installed. Download it in Settings > AI.")
+            }
+            LocalServerState::Failed => {
+                BackendResolution::NotConfigured("The local model couldn't start. Try again in Settings > AI.")
+            }
+            _ => BackendResolution::NotConfigured("Local AI is stopped. Start it in Settings > AI."),
         },
         "cloud" => {
             if let Err(refusal) = policy.ai_destination(&super::client::remote_destination(&base_url)) {
@@ -364,10 +387,24 @@ fn resolve_backend_inner(
     }
 }
 
+/// The local server's state, read under the lock (`on_demand::current_server_state`).
+fn local_server_state() -> LocalServerState {
+    let manager = MANAGER.lock_ignore_poison();
+    manager
+        .as_ref()
+        .map_or(LocalServerState::Stopped, super::on_demand::current_server_state)
+}
+
 /// Runtime status of the AI subsystem, returned to frontend.
 #[derive(Debug, Clone, serde::Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct AiRuntimeStatus {
+    /// What the Server row shows. `server_running` / `server_starting` are its two loaded cases,
+    /// kept for the readers that only ask "is it up".
+    pub server_state: LocalServerState,
+    /// Seconds until the idle unload while the model is loaded and unused, else `None` (the
+    /// setting is off, or a request is using it).
+    pub unloads_in_secs: Option<u64>,
     pub server_running: bool,
     pub server_starting: bool,
     pub pid: Option<u32>,
@@ -388,20 +425,28 @@ pub fn get_ai_runtime_status() -> AiRuntimeStatus {
     let model = get_current_model();
     let manager = MANAGER.lock_ignore_poison();
     match &*manager {
-        Some(m) => AiRuntimeStatus {
-            server_running: m.child_pid.is_some() && !m.server_starting,
-            server_starting: m.server_starting,
-            pid: m.child_pid,
-            port: m.state.port,
-            model_installed: is_fully_installed(m),
-            model_name: model.display_name.to_string(),
-            model_size_bytes: model.size_bytes,
-            download_in_progress: m.download_in_progress,
-            local_ai_supported: is_local_ai_supported(),
-            kv_bytes_per_token: model.kv_bytes_per_token,
-            base_overhead_bytes: model.base_overhead_bytes,
-        },
+        Some(m) => {
+            let server_state = super::on_demand::current_server_state(m);
+            AiRuntimeStatus {
+                server_state,
+                unloads_in_secs: super::on_demand::unloads_in(m, server_state, tokio::time::Instant::now())
+                    .map(|left| left.as_secs()),
+                server_running: server_state == LocalServerState::Running,
+                server_starting: server_state == LocalServerState::Loading,
+                pid: m.child_pid,
+                port: m.state.port,
+                model_installed: is_fully_installed(m),
+                model_name: model.display_name.to_string(),
+                model_size_bytes: model.size_bytes,
+                download_in_progress: m.download_in_progress,
+                local_ai_supported: is_local_ai_supported(),
+                kv_bytes_per_token: model.kv_bytes_per_token,
+                base_overhead_bytes: model.base_overhead_bytes,
+            }
+        }
         None => AiRuntimeStatus {
+            server_state: LocalServerState::Stopped,
+            unloads_in_secs: None,
             server_running: false,
             server_starting: false,
             pid: None,
@@ -442,15 +487,21 @@ fn honored_provider(provider: String, local_ai_offered: bool) -> String {
 /// wake loop tells apart from a settings change (`WakeControl::ProviderConfigured`).
 static CONFIGURED_THIS_RUN: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
-/// Stores provider + context size + OpenAI config in manager state.
-/// If provider is `local` and model is installed and hardware is supported, starts the server
-/// in a background task. If provider is NOT `local` and a server is running, stops it.
-/// Returns immediately.
+/// Stores provider + context size + idle-unload setting + cloud config in manager state.
+/// If provider is `local`, the model is installed, the hardware is supported, and the model
+/// should stay loaded (`unload_when_idle` off, no Stop, no failed start), starts the server in a
+/// background task; with `unload_when_idle` on it loads on the first request instead. If provider
+/// is NOT `local` and a server is running, stops it. A changed `unload_when_idle` applies at once:
+/// the idle watcher re-decides, and turning it off loads an unloaded model. Returns immediately.
 ///
 /// Takes a provider ID, NOT a key: the BYOK key is read here from the OS secret store, so it never
 /// travels through a webview. See `api_keys.rs`.
 #[tauri::command]
 #[specta::specta]
+#[allow(
+    clippy::too_many_arguments,
+    reason = "an IPC command's flat argument list is its wire shape (`tauri-commands/settings.ts::configureAi`)"
+)]
 pub fn configure_ai<R: Runtime>(
     app: AppHandle<R>,
     provider: String,
@@ -459,10 +510,11 @@ pub fn configure_ai<R: Runtime>(
     cloud_base_url: String,
     cloud_model: String,
     cloud_requires_api_key: bool,
+    unload_when_idle: bool,
 ) -> Result<ConfigureAiOutcome, String> {
     let provider = honored_provider(provider, crate::platform::capabilities().local_ai);
     log::debug!(
-        "AI configure: provider={provider}, context_size={context_size}, cloud_provider={cloud_provider_id}, base_url={base_url}, model={cloud_model}, requires_api_key={cloud_requires_api_key}",
+        "AI configure: provider={provider}, context_size={context_size}, cloud_provider={cloud_provider_id}, base_url={base_url}, model={cloud_model}, requires_api_key={cloud_requires_api_key}, unload_when_idle={unload_when_idle}",
         base_url = LogPrivate::host(&cloud_base_url),
     );
 
@@ -481,7 +533,6 @@ pub fn configure_ai<R: Runtime>(
         provider == "local" && super::managed::local_ai_allowed(&crate::managed_policy::current()).is_ok();
 
     // Single lock: decide, stop, spawn (no race window for orphan processes)
-    let spawn_result;
     {
         let mut manager = MANAGER.lock_ignore_poison();
         let Some(ref mut m) = *manager else {
@@ -491,19 +542,16 @@ pub fn configure_ai<R: Runtime>(
         // Switching away from local: cancel any in-flight startup (so its waiter exits
         // quietly instead of reporting the deliberate stop as a failure) and stop a
         // running server.
+        if !local_allowed && m.child_pid.is_some() {
+            log::info!("AI configure: provider changed away from local (or local AI is managed off), stopping server");
+        }
         if !local_allowed {
-            if let Some(token) = m.start_cancel.take() {
-                token.cancel();
-            }
-            if let Some(pid) = m.child_pid.take() {
-                log::info!(
-                    "AI configure: provider changed away from local (or local AI is managed off), stopping server"
-                );
-                super::process::kill_and_reap_in_background(pid);
-                m.state.port = None;
-                m.state.pid = None;
-                save_state(&m.ai_dir, &m.state);
-            }
+            stop_server(m);
+        }
+        // Coming back to local starts fresh: a Stop or a failed start belonged to the last visit.
+        if provider == "local" && m.provider != "local" {
+            m.manually_stopped = false;
+            m.start_failed = false;
         }
 
         m.provider = provider.clone();
@@ -513,27 +561,22 @@ pub fn configure_ai<R: Runtime>(
         m.cloud_base_url = cloud_base_url.clone();
         m.cloud_model = cloud_model;
         m.cloud_requires_api_key = cloud_requires_api_key;
+        m.unload_when_idle = unload_when_idle;
+        // Wakes the idle watcher, so a flipped setting applies now, not at the next deadline.
+        m.changes.send_replace(());
 
         // Spawn server synchronously so child_pid is set before the lock is released.
         // Only the health check (up to 60s) runs async.
-        spawn_result = if local_allowed && is_local_ai_supported() && is_fully_installed(m) && m.child_pid.is_none() {
-            match spawn_and_track_server(m) {
-                Ok((pid, port, cancel)) => {
-                    m.server_starting = true;
-                    Some((pid, port, cancel))
-                }
+        let stays_loaded = !m.unload_when_idle && !m.manually_stopped && !m.start_failed;
+        if local_allowed && stays_loaded && is_local_ai_supported() && is_fully_installed(m) && m.child_pid.is_none() {
+            match begin_start(m) {
+                Ok(()) => {}
                 Err(super::server::LocalAiError::Managed { refusal }) => {
                     log::info!("AI configure: the organization's policy refuses local AI ({refusal:?}), not starting");
-                    None
                 }
-                Err(e) => {
-                    crate::log_error!("AI configure: couldn't spawn server: {e:?}");
-                    None
-                }
+                Err(e) => crate::log_error!("AI configure: couldn't spawn server: {e:?}"),
             }
-        } else {
-            None
-        };
+        }
     }
 
     // The wake loop gates on whether a provider can answer, and it caches that rather than
@@ -554,15 +597,6 @@ pub fn configure_ai<R: Runtime>(
     // fetched in the background; a later one (maybe a base URL mid-typing) waits for a connection
     // check to vouch for it. Gated on policy and consent there.
     super::model_capabilities::configured(&app, &cloud_provider_id, &cloud_base_url, provider == "cloud");
-
-    // Health check asynchronously (the slow part, up to 60s)
-    if let Some((pid, port, cancel)) = spawn_result {
-        let _ = AiStarting.emit(&app);
-        let ai_dir = get_ai_dir(&app);
-        tauri::async_runtime::spawn(async move {
-            handle_startup_outcome(wait_for_server_health(&ai_dir, pid, port, cancel).await, pid, &app);
-        });
-    }
 
     Ok(ConfigureAiOutcome { secret_store_error })
 }

@@ -748,6 +748,7 @@ export interface SettingsValues {
   // AI
   'ai.provider': AiProvider
   'ai.localContextSize': AiLocalContextSize
+  'ai.localUnloadWhenIdle': boolean
   'ai.cloudProvider': string
   'ai.cloudProviderConfigs': string // JSON blob
   'ai.reasoningEfforts': string // JSON blob, keyed "<provider id>/<model>"

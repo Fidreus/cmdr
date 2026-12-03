@@ -23,6 +23,7 @@ vi.mock('#lib/tauri-commands/index.js', async () => {
     onAiDownloadProgress: wrap('ai-download-progress'),
     onAiStarting: wrap('ai-starting'),
     onAiServerReady: wrap('ai-server-ready'),
+    onAiServerDown: wrap('ai-server-down'),
     onAiInstalling: wrap('ai-installing'),
     onAiInstallComplete: wrap('ai-install-complete'),
   }
@@ -95,17 +96,13 @@ describe('ai-state', () => {
     it('registers event listeners and returns cleanup function', async () => {
       vi.mocked(getAiStatus).mockResolvedValue('offer')
       vi.mocked(getAiModelInfo).mockResolvedValue(mockModelInfo)
-      const unlistenFns = [vi.fn(), vi.fn(), vi.fn(), vi.fn(), vi.fn()]
-      vi.mocked(listen)
-        .mockResolvedValueOnce(unlistenFns[0])
-        .mockResolvedValueOnce(unlistenFns[1])
-        .mockResolvedValueOnce(unlistenFns[2])
-        .mockResolvedValueOnce(unlistenFns[3])
-        .mockResolvedValueOnce(unlistenFns[4])
+      const unlistenFns = [vi.fn(), vi.fn(), vi.fn(), vi.fn(), vi.fn(), vi.fn()]
+      for (const unlisten of unlistenFns) vi.mocked(listen).mockResolvedValueOnce(unlisten)
 
       const cleanup = await initAiState()
 
-      expect(listen).toHaveBeenCalledTimes(5)
+      expect(listen).toHaveBeenCalledTimes(6)
+      expect(listen).toHaveBeenCalledWith('ai-server-down', expect.any(Function))
       expect(listen).toHaveBeenCalledWith('ai-download-progress', expect.any(Function))
       expect(listen).toHaveBeenCalledWith('ai-installing', expect.any(Function))
       expect(listen).toHaveBeenCalledWith('ai-install-complete', expect.any(Function))
@@ -116,6 +113,42 @@ describe('ai-state', () => {
       for (const unlisten of unlistenFns) {
         expect(unlisten).toHaveBeenCalledOnce()
       }
+    })
+  })
+
+  describe('server lifecycle events', () => {
+    function captureListeners(): Map<string, () => void> {
+      const callbacks = new Map<string, () => void>()
+      vi.mocked(listen).mockImplementation((event, callback) => {
+        callbacks.set(event, () => {
+          ;(callback as (event: { payload: unknown }) => void)({ payload: null })
+        })
+        return Promise.resolve(() => {})
+      })
+      return callbacks
+    }
+
+    it('shows the starting notice while the model loads and hides it when the load ends without success', async () => {
+      vi.mocked(getAiStatus).mockResolvedValue('available')
+      vi.mocked(getAiModelInfo).mockResolvedValue(mockModelInfo)
+      const callbacks = captureListeners()
+      await initAiState()
+
+      callbacks.get('ai-starting')?.()
+      expect(getAiState().notificationState).toBe('starting')
+      callbacks.get('ai-server-down')?.()
+      expect(getAiState().notificationState).toBe('hidden')
+    })
+
+    it('leaves an install notice alone when the server goes down', async () => {
+      vi.mocked(getAiStatus).mockResolvedValue('available')
+      vi.mocked(getAiModelInfo).mockResolvedValue(mockModelInfo)
+      const callbacks = captureListeners()
+      await initAiState()
+
+      callbacks.get('ai-install-complete')?.()
+      callbacks.get('ai-server-down')?.()
+      expect(getAiState().notificationState).toBe('ready')
     })
   })
 

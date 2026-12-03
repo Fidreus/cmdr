@@ -134,6 +134,20 @@ export const aiSettings: SettingDefinitionSource[] = [
       options: [tokenOption(32768), tokenOption(65536), tokenOption(131072), tokenOption(262144)],
     },
   },
+  {
+    // Unload the local model after five minutes without an AI request, and load it again on the
+    // next one (`ai/on_demand.rs`). On by default, so an idle Cmdr doesn't hold gigabytes of RAM.
+    // Pushed through `configureAi` (applier case below), so a flip applies at once, no restart.
+    id: 'ai.localUnloadWhenIdle',
+    section: ['AI', 'Provider'],
+    labelKey: 'settings.ai.localUnloadWhenIdle.label',
+    descriptionKey: 'settings.ai.localUnloadWhenIdle.description',
+    keywordsKey: 'settings.ai.localUnloadWhenIdle.keywords',
+    needsCapability: 'localAi',
+    type: 'boolean',
+    default: true,
+    component: 'switch',
+  },
 
   {
     // Whether the "Tell me about this" card asks the AI for its short take. It grants no data

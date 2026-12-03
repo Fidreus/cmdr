@@ -350,20 +350,8 @@ export interface AiModelInfo {
   baseOverheadBytes: number
 }
 
-/** Runtime status of the AI subsystem. */
-export interface AiRuntimeStatus {
-  serverRunning: boolean
-  serverStarting: boolean
-  pid: number | null
-  port: number | null
-  modelInstalled: boolean
-  modelName: string
-  modelSizeBytes: number
-  downloadInProgress: boolean
-  localAiSupported: boolean
-  kvBytesPerToken: number
-  baseOverheadBytes: number
-}
+/** Runtime status of the AI subsystem, as the backend generates it (`ai/manager.rs`). */
+export type { AiRuntimeStatus } from '#lib/ipc/bindings.js'
 
 /** Returns the current AI subsystem status. */
 export const getAiStatus = forwardIpc(() => commands.getAiStatus)
@@ -397,7 +385,8 @@ export interface ConfigureAiOutcome {
 }
 
 /**
- * Pushes AI config to the backend. Triggers server start if provider is local + model installed.
+ * Pushes AI config to the backend. Starts the local server when the provider is local, the model is
+ * installed, and `unloadWhenIdle` is off; with it on, the model loads on the first AI request.
  *
  * Takes the cloud provider's ID, NOT its API key: the backend reads the key from the OS secret
  * store itself, so the key never passes through this window. See `docs/security.md` § "AI API keys".
@@ -409,6 +398,7 @@ export async function configureAi(
   cloudBaseUrl: string,
   cloudModel: string,
   cloudRequiresApiKey: boolean,
+  unloadWhenIdle: boolean,
 ): Promise<ConfigureAiOutcome> {
   // eslint-disable-next-line cmdr/no-raw-tauri-invoke -- generic <R: Runtime> command, excluded from specta bindings (see the `ipc.rs` manifest)
   return invoke('configure_ai', {
@@ -418,6 +408,7 @@ export async function configureAi(
     cloudBaseUrl,
     cloudModel,
     cloudRequiresApiKey,
+    unloadWhenIdle,
   })
 }
 

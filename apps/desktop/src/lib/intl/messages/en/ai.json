@@ -752,9 +752,9 @@
     "screenshot": "settings-ai-provider.png",
     "screenshotNote": "AI feature copy. Cloud-connection states, suggestions, and translate-errors surface around the Settings > AI > Provider subsection pictured here (and inline near AI actions). This shows the AI provider settings for context."
   },
-  "ai.local.statusStarting": "Starting…",
+  "ai.local.statusStarting": "Loading the model…",
   "@ai.local.statusStarting": {
-    "description": "Local AI server status value while the server is starting up.",
+    "description": "Local AI server status value while the server starts and loads the model into memory: at launch, after Start, or because an AI request needs it after it was unloaded. Takes a few seconds.",
     "screenshot": "settings-ai-provider.png",
     "screenshotNote": "AI feature copy. Cloud-connection states, suggestions, and translate-errors surface around the Settings > AI > Provider subsection pictured here (and inline near AI actions). This shows the AI provider settings for context."
   },
@@ -901,6 +901,66 @@
     "screenshot": "settings-ai-provider.png",
     "screenshotNote": "AI feature copy. Cloud-connection states, suggestions, and translate-errors surface around the Settings > AI > Provider subsection pictured here (and inline near AI actions). This shows the AI provider settings for context."
   },
+  "ai.local.statusUnloaded": "Unloaded to save memory",
+  "@ai.local.statusUnloaded": {
+    "description": "Local AI server status value when the model isn't in memory because it went unused for five minutes (the “Unload the model when idle” setting). A normal, healthy state, not a problem: the next AI request loads it again. Followed by ai.local.statusUnloadedDetail.",
+    "screenshot": "settings-ai-provider.png",
+    "screenshotNote": "AI feature copy. Cloud-connection states, suggestions, and translate-errors surface around the Settings > AI > Provider subsection pictured here (and inline near AI actions). This shows the AI provider settings for context."
+  },
+  "ai.local.statusUnloadedDetail": "loads on next use",
+  "@ai.local.statusUnloadedDetail": {
+    "description": "Grey detail after “Unloaded to save memory” on the Server row, after a “·” separator: the model loads again by itself the next time AI is used. Lowercase in English because it continues the status; follow your language's habit for such a continuation.",
+    "screenshot": "settings-ai-provider.png",
+    "screenshotNote": "AI feature copy. Cloud-connection states, suggestions, and translate-errors surface around the Settings > AI > Provider subsection pictured here (and inline near AI actions). This shows the AI provider settings for context."
+  },
+  "ai.local.statusUnloadsIn": "unloads in {duration}",
+  "@ai.local.statusUnloadsIn": {
+    "description": "Grey detail after “Running” on the Server row, after a “·” separator, while nothing uses the model: how long until it leaves memory to save RAM. Lowercase in English because it continues the status.",
+    "placeholders": {
+      "duration": "how long until the unload, already formatted and rounded up to whole minutes (for example 4m)"
+    },
+    "screenshot": "settings-ai-provider.png",
+    "screenshotNote": "AI feature copy. Cloud-connection states, suggestions, and translate-errors surface around the Settings > AI > Provider subsection pictured here (and inline near AI actions). This shows the AI provider settings for context."
+  },
+  "ai.local.statusStoppedDetail": "stays off until you start it",
+  "@ai.local.statusStoppedDetail": {
+    "description": "Grey detail after “Stopped” on the Server row, after a “·” separator: the person stopped the local AI server, and no AI request starts it again until they press Start server. Lowercase in English because it continues the status.",
+    "screenshot": "settings-ai-provider.png",
+    "screenshotNote": "AI feature copy. Cloud-connection states, suggestions, and translate-errors surface around the Settings > AI > Provider subsection pictured here (and inline near AI actions). This shows the AI provider settings for context."
+  },
+  "ai.local.statusFailed": "Couldn’t start",
+  "@ai.local.statusFailed": {
+    "description": "Local AI server status value when the last attempt to start the server and load the model didn't work (for example a damaged model file). AI stays off until the person tries again. Followed by ai.local.statusFailedDetail.",
+    "screenshot": "settings-ai-provider.png",
+    "screenshotNote": "AI feature copy. Cloud-connection states, suggestions, and translate-errors surface around the Settings > AI > Provider subsection pictured here (and inline near AI actions). This shows the AI provider settings for context."
+  },
+  "ai.local.statusFailedDetail": "try again, or download the model again",
+  "@ai.local.statusFailedDetail": {
+    "description": "Grey detail after “Couldn’t start” on the Server row, after a “·” separator: what the person can do (press Try again, or delete the model and download it again). Lowercase in English because it continues the status.",
+    "screenshot": "settings-ai-provider.png",
+    "screenshotNote": "AI feature copy. Cloud-connection states, suggestions, and translate-errors surface around the Settings > AI > Provider subsection pictured here (and inline near AI actions). This shows the AI provider settings for context."
+  },
+  "ai.local.loadNow": "Load now",
+  "@ai.local.loadNow": {
+    "description": "Button on the local AI settings while the model is unloaded to save memory: loads it into memory right away instead of waiting for the next AI request.",
+    "screenshot": "settings-ai-provider.png",
+    "screenshotNote": "AI feature copy. Cloud-connection states, suggestions, and translate-errors surface around the Settings > AI > Provider subsection pictured here (and inline near AI actions). This shows the AI provider settings for context."
+  },
+  "ai.local.tryAgain": "Try again",
+  "@ai.local.tryAgain": {
+    "description": "Button on the local AI settings after the server couldn't start: tries to start it and load the model again.",
+    "screenshot": "settings-ai-provider.png",
+    "screenshotNote": "AI feature copy. Cloud-connection states, suggestions, and translate-errors surface around the Settings > AI > Provider subsection pictured here (and inline near AI actions). This shows the AI provider settings for context."
+  },
+  "ai.local.ramLegendCmdrAiWhenLoaded": "Cmdr AI {size} when loaded",
+  "@ai.local.ramLegendCmdrAiWhenLoaded": {
+    "description": "RAM gauge legend item while the local AI model is unloaded (not in memory): how much memory it will use once it loads again. Cmdr is the app name; keep it.",
+    "placeholders": {
+      "size": "the projected AI memory amount, already formatted (for example ~2.4 GB)"
+    },
+    "screenshot": "settings-ai-provider.png",
+    "screenshotNote": "AI feature copy. Cloud-connection states, suggestions, and translate-errors surface around the Settings > AI > Provider subsection pictured here (and inline near AI actions). This shows the AI provider settings for context."
+  },
   "ai.local.ramLegendProjected": "Projected",
   "@ai.local.ramLegendProjected": {
     "description": "RAM gauge legend item for the additional memory a pending (not-yet-applied) context size would add.",
@@ -930,13 +990,13 @@
   },
   "ai.local.stopServer": "Stop server",
   "@ai.local.stopServer": {
-    "description": "Button that stops the running local AI server.",
+    "description": "Button that stops the running (or loading) local AI server and frees the model's memory. It stays off, and no AI request starts it again, until the person presses Start server.",
     "screenshot": "settings-ai-provider.png",
     "screenshotNote": "AI feature copy. Cloud-connection states, suggestions, and translate-errors surface around the Settings > AI > Provider subsection pictured here (and inline near AI actions). This shows the AI provider settings for context."
   },
   "ai.local.startServer": "Start server",
   "@ai.local.startServer": {
-    "description": "Button that starts the local AI server when a model is installed but the server is stopped.",
+    "description": "Button that starts the local AI server and loads the model after the person stopped it. Once started, AI requests use it again.",
     "screenshot": "settings-ai-provider.png",
     "screenshotNote": "AI feature copy. Cloud-connection states, suggestions, and translate-errors surface around the Settings > AI > Provider subsection pictured here (and inline near AI actions). This shows the AI provider settings for context."
   },
