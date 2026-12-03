@@ -149,9 +149,10 @@ fork table `apps/desktop/scripts/i18n-en-overlays.test.ts` mirrors.
   the ruling's own), for a concept a Windows or Linux UI names differently from macOS (Portuguese Windows says "Excluir"
   where a macOS ruling may list it under `avoid`). The drift check judges a platform block's `windows` branch against
   `windows` and its `other`, `linuxGnome`, and `linuxKde` branches (Linux, plus Windows where the block has no `windows`
-  branch) against `other`, each REPLACING the base forms for that branch; a branch whose OS has no forms, a `macos`
-  branch, and a plain value all meet the base ruling. `exceptions` and `decision` stay ruling-wide. The brief prints
-  them beside the base form. Add them only once a translated branch needs them; no locale carries any yet.
+  branch) against `other`, each REPLACING the base forms for that branch (so an OS form repeats every base `accept` form
+  that still reads right on that OS: nothing is inherited); a branch whose OS has no forms, a `macos` branch, and a
+  plain value all meet the base ruling. `exceptions` and `decision` stay ruling-wide. The brief prints them beside the
+  base form. Add them only once a translated branch needs them; no locale carries any yet.
 - A concept this locale deliberately keeps English still gets an entry, with `chosen` = the English form.
 - A locale may omit concepts it has no ruling for; the brief then says "no ruling" for it.
 
@@ -242,8 +243,10 @@ A `###` section whose `##` parent also matches is left out, since the parent's b
   older English, the stale check's definition. Without it, the header names those keys so an English edit committed
   beside the batch isn't missed.
 - `--parallel`: several translators run at once. The instructions gain a block routing writes to shared files elsewhere:
-  a new concept to `<tag>/concepts-proposed.json` (`pnpm i18n:apply-terms --proposed`), a `notMatch`, a source-queue
-  proposal, or process feedback to the report. Each locale's own files can't race, so they stay as usual.
+  a new concept to `<tag>/concepts-proposed.json` (`pnpm i18n:apply-terms --proposed`), and a `notMatch`, a source-queue
+  proposal, or process feedback to a feedback.md file in that translator's run directory (gitignored and per run, so it
+  never races; the lead folds each one into `source-queue.md` after the wave). Each locale's own files can't race, so
+  they stay as usual.
 - `--out <file>` (`-` for stdout), `--stats` (chars and rough tokens per section, to stderr). Without `--out`, the brief
   goes into each language's run directory, `_ignored/i18n-work/<tag>/<timestamp>/` in the checkout (gitignored, so
   neither git nor the doc checks see it, and per run, so parallel translators never share a filename), beside
@@ -383,9 +386,11 @@ The reference pile, from any worktree: the main clone comes from git's common di
   `terms.json`; a locale not listed is strict from its first `terms.json`. Same design as
   `i18n-check-term-consistency.ts`'s `notYetReviewed`.
 - **`decisions.md` growth is a WARN** (exit 1): the same baseline file records each locale's `decisions.md` byte size
-  (`decisionsBytes`), and a file past its number warns. Local runs ratchet it down to the current size, record a
-  locale's first `decisions.md` at its size, and drop one that's gone. Bump the number by hand when new decisions need
-  room; distilling (editing an entry in place, deleting what's superseded) lowers it for good.
+  (`decisionsBytes`), and a file past its number warns. Local runs ratchet it down to the current size plus 1,500 bytes
+  of headroom (`DECISIONS_HEADROOM_BYTES`: a few rulings, so the next translator, or several parallel ones, can record a
+  decision without touching the shared baseline), record a locale's first `decisions.md` the same way, and drop one
+  that's gone. The headroom doesn't regrow as entries spend it: distilling (editing an entry in place, deleting what's
+  superseded) frees more for good. Bump the number by hand only when a distilled file still can't fit a decision.
 - A platform block (`{platform, select, …}`) is judged branch by branch against the English same branch, with that OS's
   forms (`windows` / `other` above). A branch still byte-identical to its English is pending translation (the stale
   check's worklist), so it's skipped (`judgedBranchPairs` in `apps/desktop/scripts/i18n-catalog-lib.ts`); a finding

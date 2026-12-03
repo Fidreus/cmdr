@@ -247,8 +247,10 @@ function instructionsSection(ctx: BriefContext): BriefSection {
 /**
  * What a parallel run changes: the shared files would race between translators,
  * so their writes go to per-locale proposals the lead merges afterwards
- * (`concepts-proposed.json` is validated by the termbase check meanwhile). Each
- * locale's own files can't race, so they stay as the instructions say.
+ * (`concepts-proposed.json` is validated by the termbase check meanwhile), and
+ * queue feedback goes to `feedback.md` in the translator's own run directory
+ * (gitignored and per run, so no two translators share it; the report alone was
+ * lossy). Each locale's own files can't race, so they stay as the instructions say.
  */
 function parallelNote(ctx: BriefContext): string {
   const tag = ctx.multi ? '<tag>' : ctx.opts.langs[0]
@@ -259,9 +261,15 @@ function parallelNote(ctx: BriefContext): string {
     '',
     `- A new concept: write it to docs/i18n/${tag}/concepts-proposed.json (the concepts.json schema, a new ID), never to docs/i18n/concepts.json. The lead merges it.`,
     `- A new concept through the tool: \`pnpm i18n:apply-terms --lang ${tag} --proposed --patch <file>\`.`,
-    '- A `notMatch` for an existing concept, a source-queue proposal, or process feedback: put it in your report only, never in docs/i18n/concepts.json or docs/i18n/source-queue.md. The lead applies it.',
+    `- A \`notMatch\` for an existing concept, a source-queue proposal, or process feedback: write it to ${feedbackPath(ctx, tag)} (create it), under the same two headings the queue uses, \`## Source feedback\` and \`## Process feedback\`, one bullet per item in the queue's format. Never write docs/i18n/concepts.json or docs/i18n/source-queue.md: the lead folds every translator's feedback.md into the queue after the wave.`,
     `- Your own locale's files (its catalog through \`pnpm i18n:apply --lang ${tag}\`, terms.json through \`pnpm i18n:apply-terms --lang ${tag}\`, decisions.md, review-queue.md) stay as above: nobody else writes them.`,
   ].join('\n')
+}
+
+/** Where a parallel translator writes its queue feedback: `feedback.md` in its run directory. */
+function feedbackPath(ctx: BriefContext, tag: string): string {
+  const dir = ctx.multi ? undefined : ctx.opts.workDirs?.[tag]
+  return dir === undefined ? 'feedback.md in your run directory (the header names it)' : `${dir}/feedback.md`
 }
 
 /**

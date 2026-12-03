@@ -14,6 +14,7 @@ import {
   inspectTermbase,
   report,
   shrinkWrap,
+  DECISIONS_HEADROOM_BYTES,
   validateConcepts,
   validateTerms,
 } from './i18n-check-termbase.ts'
@@ -375,12 +376,23 @@ describe('inspectTermbase + report + shrinkWrap (fixture tree)', () => {
       new RegExp(`nl/decisions\\.md grew to ${String(size)} bytes, past its budget of ${String(size - 1)}`),
     )
 
-    const roomy: Baseline = { drift: { nl: 2 }, decisionsBytes: { nl: size + 100 } }
+    const roomy: Baseline = { drift: { nl: 2 }, decisionsBytes: { nl: size + DECISIONS_HEADROOM_BYTES + 100 } }
     const outcome = inspectTermbase({ messagesRoot, docsRoot, baseline: roomy })
     expect(report(outcome, capture().write)).toBe(EXIT_CLEAN)
     const path = join(root, 'baseline.json')
     expect(shrinkWrap(outcome, roomy, path)).toEqual(['nl'])
-    expect((JSON.parse(readFileSync(path, 'utf8')) as Baseline).decisionsBytes).toEqual({ nl: size })
+    expect((JSON.parse(readFileSync(path, 'utf8')) as Baseline).decisionsBytes).toEqual({
+      nl: size + DECISIONS_HEADROOM_BYTES,
+    })
+  })
+
+  it('keeps headroom in a ratcheted decisions.md budget, so the next translator can record a ruling', () => {
+    write(join(docsRoot, 'nl', 'decisions.md'), '# nl decisions\n\n## A\n\nShort.\n')
+    const size = Buffer.byteLength('# nl decisions\n\n## A\n\nShort.\n')
+    const tight: Baseline = { drift: { nl: 2 }, decisionsBytes: { nl: size + 10 } }
+    const outcome = inspectTermbase({ messagesRoot, docsRoot, baseline: tight })
+    expect(shrinkWrap(outcome, tight, join(root, 'baseline.json'))).toEqual([])
+    expect(tight.decisionsBytes).toEqual({ nl: size + 10 })
   })
 
   it('records a decisions.md budget the first time it sees one, and drops it with the file', () => {
@@ -391,7 +403,7 @@ describe('inspectTermbase + report + shrinkWrap (fixture tree)', () => {
     const path = join(root, 'baseline.json')
     expect(shrinkWrap(outcome, baseline, path)).toEqual(['fr', 'nl'])
     expect((JSON.parse(readFileSync(path, 'utf8')) as Baseline).decisionsBytes).toEqual({
-      nl: Buffer.byteLength('# nl decisions\n'),
+      nl: Buffer.byteLength('# nl decisions\n') + DECISIONS_HEADROOM_BYTES,
     })
   })
 

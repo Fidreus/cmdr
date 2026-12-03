@@ -473,6 +473,13 @@ English problem. The report's second section, Process feedback, lists every scri
 workaround it needed, and lands under that heading in the same queue: the lead reads it after each wave, since two
 translators writing the same script is a missing tool (`docs/guides/multi-agent-refactors.md` § Fan-out sweeps).
 
+**Parallel translators** (one per locale at once, briefed with `--parallel`) never write the shared queue: each writes
+its feedback to `feedback.md` in its own run directory (`_ignored/i18n-work/<tag>/<run>/`, gitignored and per run, so
+two translators never share a file). After the wave, the lead reads every translator's `feedback.md` (from each
+worktree, before tearing it down, when translators ran in their own) and folds the entries into
+`docs/i18n/source-queue.md`, merging duplicates. Why not the report: a final report is capped and leaves the lead
+retyping it, and in the SMB share batch four of six translators could only report theirs that way (#1512).
+
 **The tools a translator runs** (in `apps/desktop`; flags in `docs/i18n/termbase.md` § Tooling): `pnpm i18n:brief`
 (read), `pnpm i18n:apply` (write values, stamped and validated), `pnpm i18n:apply-terms` (write the termbase),
 `pnpm i18n:term` (a word's senses and rulings), `pnpm i18n:pile` (the reference pile),

@@ -488,6 +488,13 @@ describe('buildBrief (fixture tree)', () => {
     expect(renderBrief(buildBrief(opts))).not.toMatch(/Parallel run/)
   })
 
+  it("sends a parallel run's queue feedback to feedback.md in its own run directory", () => {
+    const text = renderBrief(buildBrief({ ...opts, parallel: true, workDirs: { nl: '/tmp/run/nl/1' } }))
+    expect(text).toContain('/tmp/run/nl/1/feedback.md')
+    expect(text).toMatch(/## Source feedback/)
+    expect(text).not.toMatch(/put it in your report only/)
+  })
+
   it('reports per-section sizes for --stats', () => {
     const brief = buildBrief(opts)
     expect(brief.sections.map((section) => section.name)).toEqual(

@@ -130,6 +130,9 @@ style guide disagree, the style guide's general rule wins unless the ruling says
   in ONE call (a worktree guard refuses a shell loop over it). The pile lives only in the MAIN clone, and the tool finds
   it, so never name that path in a command. Recipes for what it doesn't cover (the live macOS bundles, the style-guide
   PDFs): docs/i18n/reference-pile/how-to-mine.md.
+- **Shell commands**: the worktree guard refuses shell loops, `$VAR` paths, heredocs, `$(…)`, and `cd … &&` chains, and
+  any absolute path holding `projects-git` trips it even with no git in the command. So run each tool as its own call
+  with literal relative paths, write files with the Write tool, and read a brief bigger than one Read in line ranges.
 - **Term lookup**: `pnpm i18n:term <word>` prints every concept the word names, each sense's definition and boundaries,
   and every language's ruling; `pnpm i18n:term --key <key>` shows which concepts a key's English hits and which a
   `notMatch` keeps out (the first question when the termbase check flags a key you think it misreads).
@@ -143,8 +146,9 @@ style guide disagree, the style guide's general rule wins unless the ruling says
 - **decisions.md holds distilled rulings only**: "X over Y because Z", citing the keys in backticks in its heading, at
   most ~3 lines. When a ruling changes, edit or replace its entry and delete what it supersedes; never append a
   narrative, a dated story, or a second entry beside the old one. The file has a byte budget (`desktop-i18n-catalogs`'s
-  `termbase` section warns past it): distill first, and bump it when new decisions need room. Anything that applies
-  beyond one language goes to docs/i18n/source-queue.md as a proposal to promote, never into this language's files.
+  `termbase` section warns past it, and keeps about 1,500 bytes of room above the file): distill first, and bump it only
+  when a distilled file still can't fit your decision. Anything that applies beyond one language goes to
+  docs/i18n/source-queue.md as a proposal to promote, never into this language's files.
 - **Check**: run the scoped command the brief's header prints,
   `pnpm i18n:check-locale {{TAG}} --keys-file <your run directory>/keys.txt`, in `apps/desktop`. It prints one line per
   clean check and the full report only for one that isn't; `stale` judges only your batch, so the batch is done when
@@ -157,8 +161,9 @@ style guide disagree, the style guide's general rule wins unless the ruling says
   - **Source feedback**: `@key` descriptions that were insufficient, screenshots that were missing or unhelpful, a
     screenshot that doesn't show the string it's coupled to (name the key and the image; skip one whose `screenshotNote`
     already says the string isn't in it), English that was ambiguous or inconsistent, and proposed cross-language rules.
-    Log each in docs/i18n/source-queue.md too.
+    Log each in docs/i18n/source-queue.md too (in a parallel run, in the feedback.md the Parallel run block names).
   - **Process feedback**: every script you wrote (even a one-off lookup) and why, every workaround (a command a guard
     refused, a manual step a tool couldn't take, an instruction that didn't fit), and what would have saved you the
-    time. Log each under `## Process feedback` in docs/i18n/source-queue.md too. Two translators writing the same script
-    is a missing tool, and only the lead can see that pattern, so leave nothing out because it felt routine.
+    time. Log each under `## Process feedback` in docs/i18n/source-queue.md too (in a parallel run, in feedback.md
+    instead). Two translators writing the same script is a missing tool, and only the lead can see that pattern, so
+    leave nothing out because it felt routine.

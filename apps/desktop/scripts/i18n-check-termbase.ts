@@ -720,18 +720,19 @@ function ratchet(
   entries: Record<string, number>,
   current: ReadonlyMap<string, number>,
   recordNew: boolean,
+  headroom = 0,
 ): { kept: Record<string, number>; moved: string[] } {
   const moved: string[] = []
   const kept: Record<string, number> = {}
   for (const [locale, allowed] of Object.entries(entries)) {
     const value = current.get(locale)
-    if (value === undefined || value < allowed) moved.push(locale)
-    if (value !== undefined) kept[locale] = Math.min(value, allowed)
+    if (value === undefined || value + headroom < allowed) moved.push(locale)
+    if (value !== undefined) kept[locale] = Math.min(value + headroom, allowed)
   }
   if (recordNew) {
     for (const [locale, value] of current) {
       if (locale in entries) continue
-      kept[locale] = value
+      kept[locale] = value + headroom
       moved.push(locale)
     }
   }
@@ -739,10 +740,19 @@ function ratchet(
 }
 
 /**
+ * Room a `decisions.md` budget keeps above the file's size when it ratchets: a
+ * few distilled rulings. A budget pinned to the exact size blocked the next
+ * translator's first entry, so parallel translators reverted theirs (#1512).
+ * The headroom doesn't regrow as the file grows: entries spend it until a
+ * distill frees more.
+ */
+export const DECISIONS_HEADROOM_BYTES = 1500
+
+/**
  * Ratchets baselines down: drift to what's left, each `decisions.md` budget to
- * the file's current size (a file seen for the first time is recorded at its
- * size), and drops a locale that no longer has a termbase. Never raises a
- * number. Local runs only; CI reads the file as committed.
+ * the file's current size plus `DECISIONS_HEADROOM_BYTES` (a file seen for the
+ * first time is recorded the same way), and drops a locale that no longer has a
+ * termbase. Never raises a number. Local runs only; CI reads the file as committed.
  *
  * @returns the locales whose baseline moved
  */
@@ -757,7 +767,7 @@ export function shrinkWrap(outcome: TermbaseOutcome, baseline: Baseline, path: s
       decisionsBytes === undefined ? [] : [[locale, decisionsBytes] as const],
     ),
   )
-  const decisions = ratchet(baseline.decisionsBytes ?? {}, sizes, true)
+  const decisions = ratchet(baseline.decisionsBytes ?? {}, sizes, true, DECISIONS_HEADROOM_BYTES)
   baseline.drift = drift.kept
   baseline.decisionsBytes = decisions.kept
   const moved = [...new Set([...drift.moved, ...decisions.moved])]
