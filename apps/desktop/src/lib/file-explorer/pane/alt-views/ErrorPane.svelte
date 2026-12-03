@@ -2,6 +2,7 @@
     import { onDestroy, tick } from 'svelte'
     import Icon from '#lib/ui/Icon.svelte'
     import type { FriendlyError } from '../../types'
+    import type { NfsMountSource } from '#lib/ipc/bindings.js'
     import { openPrivacySettings } from '#lib/tauri-commands/index.js'
     import { hasCapability } from '#lib/platform/index.js'
     import { eventMatchesCommand } from '#lib/shortcuts/shortcut-dispatch.js'
@@ -58,6 +59,11 @@
         onGoHome?: () => void
         /** Asks the person about the sign-in `friendly.linkConsent` names. */
         onReviewLinkConsent?: () => void
+        /**
+         * An NFS server refusing this Mac's mount (`friendly.nfsRefusal`): the Servers list, and the
+         * add sheet on the server the mount table named (`null`: it named none).
+         */
+        onConnectThroughServers?: (server: NfsMountSource | null) => void
         /** Whether this pane is the focused one, gating the ⌘D key handler. */
         isFocused?: boolean
     }
@@ -73,6 +79,7 @@
         onGoUp,
         onGoHome,
         onReviewLinkConsent,
+        onConnectThroughServers,
         isFocused = false,
     }: Props = $props()
 
@@ -250,6 +257,13 @@
             {#if friendly.linkConsent}
                 <Button variant="primary" onclick={() => onReviewLinkConsent?.()}
                     >{tString('fileExplorer.errorPane.reviewLinkSignIn')}</Button
+                >
+            {/if}
+
+            {#if friendly.nfsRefusal}
+                {@const nfsRefusal = friendly.nfsRefusal}
+                <Button variant="primary" onclick={() => onConnectThroughServers?.(nfsRefusal.server)}
+                    >{tString('fileExplorer.errorPane.connectThroughServers')}</Button
                 >
             {/if}
 

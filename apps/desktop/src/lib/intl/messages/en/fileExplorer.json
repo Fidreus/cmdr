@@ -373,6 +373,10 @@
   "@fileExplorer.errorPane.tryAgain": {
     "description": "Button on the error screen shown in place of a file list when a folder could not be opened. Retries opening it."
   },
+  "fileExplorer.errorPane.connectThroughServers": "Connect through Servers",
+  "@fileExplorer.errorPane.connectThroughServers": {
+    "description": "Button on the folder error screen shown when the server behind a share mounted with NFS refuses this whole computer. Takes the pane to Cmdr's Servers view and opens the form for adding that server, so the person can connect with Cmdr's own NFS connection instead of the refused mount. VERB phrase, imperative. \"Servers\" quotes the label of Cmdr's network view in the volume switcher (fileExplorer.navigation.networkVolume): match it exactly."
+  },
   "fileExplorer.errorPane.openSmbEncryptionSetting": "Open SMB settings",
   "@fileExplorer.errorPane.openSmbEncryptionSetting": {
     "description": "Button on the folder error screen shown when Cmdr's own \"Always require SMB encryption\" setting kept it from opening a network share whose connection isn't encrypted. Opens Cmdr's own Settings window at File systems > SMB/Network shares, where that setting lives. VERB phrase, imperative. \"SMB\" is a name; keep it. \"Settings\" is the app's own Settings window."

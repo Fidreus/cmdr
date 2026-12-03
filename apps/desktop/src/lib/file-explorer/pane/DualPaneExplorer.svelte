@@ -112,6 +112,8 @@
     import { createEdgeFlowHandlers } from './navigate/edge-flow-handlers'
     import { createPaneMirror } from './pane-mirror'
     import type { SmbHandOff } from '#lib/servers/open-sign-in.js'
+    import type { NfsMountSource } from '#lib/ipc/bindings.js'
+    import { connectThroughServers } from '../network/nfs-mount-refusal'
     import { createKeyDispatch } from './input/key-dispatch'
     import {
         focusActivePane as focusActivePaneOf,
@@ -1250,10 +1252,39 @@
      * list there showed no mount, no share list, and no selection.
      */
     export function openSmbHandOffInFocusedPane(handOff: SmbHandOff): void {
-        paneMirror.openShareList(explorerState.getFocusedPane(), handOff.host, {
+        openSmbHandOffIn(explorerState.getFocusedPane(), handOff)
+    }
+
+    function openSmbHandOffIn(pane: 'left' | 'right', handOff: SmbHandOff): void {
+        paneMirror.openShareList(pane, handOff.host, {
             ...(handOff.sharePath === null ? {} : { mount: handOff.sharePath }),
             ...(handOff.shareAsTyped === undefined ? {} : { mountAsTyped: handOff.shareAsTyped }),
         })
+    }
+
+    /**
+     * "Connect through Servers" on `pane`'s NFS server-refusal screen, landing in THAT pane
+     * (the one showing the refusal, which needn't be the focused one): the Servers list, then
+     * the add sheet on the server the mount table named (`nfs-mount-refusal.ts`).
+     */
+    function connectThroughServersIn(pane: 'left' | 'right', server: NfsMountSource | null): void {
+        void connectThroughServers(
+            {
+                showServersList: () => {
+                    navigateIntent({ pane, to: { selectVolume: { volumeId: 'network', path: 'smb://' } }, source: 'user' })
+                },
+                openPlace: ({ volumeId, root }) => {
+                    navigateIntent({ pane, to: { selectVolume: { volumeId, path: root } }, source: 'user' })
+                },
+                openSmbHandOff: (handOff) => {
+                    openSmbHandOffIn(pane, handOff)
+                },
+                selectAddedServer: (serverId) => {
+                    getPaneRef(pane)?.selectServerRowWhenListed(serverId)
+                },
+            },
+            server,
+        )
     }
 
     /**
@@ -1517,6 +1548,9 @@
                     unreachable={getActiveTab(tabMgr).unreachable}
                     onRetryUnreachable={() => edgeFlow.handleRetryUnreachable(paneId)}
                     onOpenHome={() => edgeFlow.handleOpenHome(paneId)}
+                    onConnectThroughServers={(server: NfsMountSource | null) => {
+                        connectThroughServersIn(paneId, server)
+                    }}
                     canGoBack={canGoBack(getActiveTab(tabMgr).history)}
                     onGoBack={() => {
                         navigateIntent({ pane: paneId, to: { history: 'back' }, source: 'user' })

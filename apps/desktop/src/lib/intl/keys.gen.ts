@@ -2438,6 +2438,7 @@ export type MessageKey =
   | 'fileExplorer.edit.timedOut'
   | 'fileExplorer.entry.brokenSymlink'
   | 'fileExplorer.errorPane.aMomentAgo'
+  | 'fileExplorer.errorPane.connectThroughServers'
   | 'fileExplorer.errorPane.goBack'
   | 'fileExplorer.errorPane.goHome'
   | 'fileExplorer.errorPane.goUp'

@@ -5,6 +5,7 @@ import type {
   FavoriteTarget,
   GitEntryMeta,
   ListingErrorReason,
+  NfsMountSource,
   ResticSnapshotMeta,
   ServerMeta,
   ShareListError,
@@ -211,6 +212,9 @@ export interface FriendlyError {
   /** Set on a server's share list the server refused: what it answered, which the
    *  error screen's Sign in asks about and a `missing_dependency` shows the install of. */
   shareListRefusal?: ShareListError
+  /** Set on an NFS server refusing this Mac's mount: the screen's way to Servers, with the
+   *  server the mount table named (`null` when it named none), typed from Rust. */
+  nfsRefusal?: { server: NfsMountSource | null }
 }
 
 /**

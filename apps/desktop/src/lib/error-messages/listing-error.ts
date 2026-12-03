@@ -56,6 +56,7 @@ export function renderListingError(error: ListingError): FriendlyError {
       error.reason.reason === 'shareListSignIn' || error.reason.reason === 'shareListUnavailable'
         ? error.reason.refusal
         : undefined,
+    nfsRefusal: error.reason.reason === 'nfsMountRefused' ? { server: error.reason.mountedFrom } : undefined,
   }
 }
 
