@@ -27,7 +27,10 @@ const STOPWORDS = new Set(
 
 /**
  * Everyday English a file manager's copy uses without it being a term: fine as a
- * translation-memory signal, noise as a "No concept yet" candidate.
+ * translation-memory signal, noise as a "No concept yet" candidate. Translators
+ * flag the noise they meet (`docs/i18n/source-queue.md` § Process feedback). A UI
+ * verb here (keep, make, press) still reaches the brief through any concept whose
+ * `match` covers it: this only drops the uncovered ones.
  */
 const GENERIC_WORDS = new Set(
   (
@@ -40,7 +43,9 @@ const GENERIC_WORDS = new Set(
     'times took turned under until usually want way ways well whether whole within without work working yet ' +
     'called got leaving longer others reach sitting usual ' +
     'agree agreed anybody anyone cause caused causes direct directly misbehave misbehaving security somebody ' +
-    'someone stay stayed stays'
+    'someone stay stayed stays ' +
+    'bigger changed covers expected inside keep land left looking lose make newer press quick raise ran reached ' +
+    'received say'
   ).split(' '),
 )
 

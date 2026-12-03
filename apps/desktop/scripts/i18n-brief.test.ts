@@ -93,7 +93,30 @@ describe('contentWords', () => {
     const everyday = ['got', 'sitting', 'longer', 'called', 'others', 'reach', 'usual', 'leaving']
     // Words the SMB negotiation toasts listed as missing concepts, with nothing to mine.
     const smbToasts = ['security', 'agreed', 'misbehaving', 'cause', 'someone', 'stays', 'directly']
-    for (const word of [...everyday, ...smbToasts]) {
+    // Words translators flagged in "No concept yet" as noise (docs/i18n/source-queue.md § Process feedback).
+    const flagged = [
+      'newer',
+      'covers',
+      'changed',
+      'expected',
+      'ran',
+      'say',
+      'reached',
+      'left',
+      'keep',
+      'make',
+      'land',
+      'looking',
+      'press',
+      'lose',
+      'raise',
+      'inside',
+      'bigger',
+      'quick',
+      'received',
+      'sitting',
+    ]
+    for (const word of [...everyday, ...smbToasts, ...flagged]) {
       expect(isGenericWord(word), word).toBe(true)
     }
   })
