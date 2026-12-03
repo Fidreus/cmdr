@@ -1471,9 +1471,9 @@
   "@settings.fileOperations.mtpEnabled.label": {
     "sourceHash": "6a315a8"
   },
-  "settings.fileOperations.mtpEnabled.description": "A Cmdr felismeri az USB-kábelen csatlakoztatott Android-telefonokat, Kindle-öket és kamerákat, hogy böngészhesd őket, és átvihesd a fájlokat. Androidon nézd meg például a Beállítások > USB-beállítások menüt; az „Android Auto” is működik. Ez eszközönként eltérő.",
+  "settings.fileOperations.mtpEnabled.description": "A Cmdr felismeri az USB-kábelen csatlakoztatott Android-telefonokat, Kindle-öket és kamerákat, hogy böngészhesd őket, és átvihesd a fájlokat. Androidon keresd meg például a Beállítások > USB-beállítások menüt, és válaszd a „Fájlátvitel” lehetőséget (egyes telefonokon „Fájlátvitel / Android Auto”). Ez eszközönként eltérő.",
   "@settings.fileOperations.mtpEnabled.description": {
-    "sourceHash": "a5b7ef3"
+    "sourceHash": "3ca3381"
   },
   "settings.fileOperations.mtpEnabled.summary": "A telefonodon állítsd az USB-kapcsolatot „Fájlátvitel” vagy hasonló módra.",
   "@settings.fileOperations.mtpEnabled.summary": {

@@ -435,9 +435,11 @@ Never suggest deleting (they may be the only copies); the actionable fact is tha
 The badge names Apple's row, identical in `bannerTitle.denied`. The aria opens with the label (WCAG 2.5.3). Prose may
 say `teljes lemezhozzáférés`.
 
-## Kuka-elutasítás (`errors.write.trashRefused.*`)
+## Önálló darabszám (`errors.write.trashRefused.*`, `errors.write.*.many`, `errors.eject.unmountRefusedByProcesses`)
 
-The title matches four `*.title.trash` keys. `a kiválasztott elemek közül {count} darab…` reads right at 1 and 7.
+"{count} in all" → `(összesen {count})` right after the counted noun phrase; "{done} of {total}" →
+`{total} közül {done}` after a colon. Never `a kiválasztott elemek közül {count} darab`: it reads as "only some of
+them". The trash-refusal title matches four `*.title.trash` keys.
 
 ## Csak online tartalom (`fileOperations.delete.cloudOnlineOnly*`)
 

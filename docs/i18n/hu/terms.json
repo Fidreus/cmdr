@@ -4628,9 +4628,9 @@
   "usb-preferences": {
     "chosen": "USB-beállítások",
     "accept": ["USB-beállítás"],
-    "confidence": "tentative",
-    "sources": "no Android source in the pile; settings.fileOperations.mtpEnabled.description quotes USB-beállítások, built on the preferences ruling (Beállítások) with Hungarian's hyphenated acronym compound",
-    "note": "Quote the label the user's phone shows."
+    "confidence": "high",
+    "sources": "AOSP packages/apps/Settings res/values-hu/strings.xml (main, fetched 2026-12-03): usb_preference → USB-beállítások; usb_use_file_transfers → Fájlátvitel",
+    "note": "Quote the label the user's phone shows. The USB mode to pick is Android's Fájlátvitel (usb_use_file_transfers); the OEM label File transfer / Android Auto isn't in AOSP, so it's built as Fájlátvitel / Android Auto."
   },
   "mac-os-extended": {
     "chosen": "Mac OS kiterjesztett",
