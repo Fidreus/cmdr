@@ -295,7 +295,7 @@ async fn list_one_directory(
         let result = volume
             .list_directory_for_scan(&listing_path, Some(&cancel), &listing_clock)
             .await
-            .map(|entries| walked_links_as_directories(volume.as_ref(), entries));
+            .map(|entries| walked_links_as_directories(volume.as_ref(), &listing_path, entries));
         // Drain the autoreleased ObjC objects this listing created before the
         // future resolves. Cheap no-op on non-macOS.
         drain_autorelease_pool();
@@ -352,10 +352,12 @@ async fn race_with_active_time<T>(
 pub(crate) async fn stat_one_directory(volume: Arc<dyn Volume>, path: AppPathBuf) -> Option<cmdr_fs::entry::FileEntry> {
     let stat_path = path.clone();
     let stat = tokio::spawn(async move {
-        let result = volume
-            .get_metadata(&stat_path)
-            .await
-            .map(|entry| walked_links_as_directories(volume.as_ref(), vec![entry]).remove(0));
+        let result = volume.get_metadata(&stat_path).await.map(|mut entry| {
+            if walks_as_directory(volume.as_ref(), &stat_path, &entry) {
+                entry.is_symlink = false;
+            }
+            entry
+        });
         drain_autorelease_pool();
         result
     });
@@ -397,7 +399,7 @@ fn drain_autorelease_pool() {
     objc2::rc::autoreleasepool(|_| {});
 }
 
-/// Hands a listing back with every link the volume walks turned into the plain
+/// Hands a listing of `dir` back with every link the volume walks turned into the plain
 /// directory the walk treats it as.
 ///
 /// ❗ The ONE place a walked link changes shape, and all three walks list through
@@ -406,17 +408,20 @@ fn drain_autorelease_pool() {
 /// one), while every other link stays the one row it is.
 fn walked_links_as_directories(
     volume: &dyn Volume,
+    dir: &AppPath,
     mut entries: Vec<cmdr_fs::entry::FileEntry>,
 ) -> Vec<cmdr_fs::entry::FileEntry> {
     for entry in &mut entries {
-        if entry.is_directory
-            && entry.is_symlink
-            && row_path(entry).is_some_and(|path| volume.index_walk(&path, true) == cmdr_fs::volume::IndexWalk::Descend)
-        {
+        if row_path(dir, entry).is_some_and(|path| walks_as_directory(volume, &path, entry)) {
             entry.is_symlink = false;
         }
     }
     entries
+}
+
+/// Whether `entry`, a directory link at `path`, is one the volume walks as a folder.
+fn walks_as_directory(volume: &dyn Volume, path: &AppPath, entry: &cmdr_fs::entry::FileEntry) -> bool {
+    entry.is_directory && entry.is_symlink && volume.index_walk(path, true) == cmdr_fs::volume::IndexWalk::Descend
 }
 
 /// A queued folder's place on the walk's path down, by node: the loop guard every
@@ -478,14 +483,15 @@ pub(crate) fn walk_descends(
     }
 }
 
-/// [`walk_descends`] for a listed folder row: the app path the walk lists it by
+/// [`walk_descends`] for a folder row listed in `dir`: the app path the walk lists it by
 /// next ([`row_path`]) and its place on the walk's path.
 pub(crate) fn descent_of(
     volume: &dyn Volume,
     here: &WalkPath,
+    dir: &AppPath,
     entry: &cmdr_fs::entry::FileEntry,
 ) -> Option<(AppPathBuf, WalkPath)> {
-    let child = row_path(entry)?;
+    let child = row_path(dir, entry)?;
     let path = walk_descends(volume, here, &child, &entry.name, entry.is_symlink, entry.node_id)?;
     Some((child, path))
 }
@@ -507,22 +513,44 @@ fn past_the_depth_backstop(volume: &dyn Volume, dir: &AppPath) -> bool {
     past
 }
 
-/// The app path a walk lists or stats a listed row by, next: the row's own text, which every
-/// backend builds canonical (`AppPath::from_normalized`, no copy past the one the queue
-/// owns), else the canonical place that text names. `None` for text that names no place (no
-/// root, a `..`), which no walk descends into, as for a link: its row is indexed, its
-/// subtree isn't.
-pub(crate) fn row_path(entry: &cmdr_fs::entry::FileEntry) -> Option<AppPathBuf> {
-    crate::indexing::paths::app_text::app_path_of(&entry.path).map(std::borrow::Cow::into_owned)
+/// The app path a walk lists or stats a row listed in `dir` by, next: `dir` joined with the
+/// row's listed name through the listed-name door ([`child_of`]), keeping a twin's pick
+/// (`cmdr_fs::twin_path`) so the walk lists that twin. `None` for a name that isn't one plain
+/// name, which no walk descends into, as for a link: its row is indexed, its subtree isn't.
+///
+/// ❗ Built from `dir` and `FileEntry.name`, ❌ never by reading `FileEntry.path` as app
+/// text: a backend spells that path from the server's LITERAL text (MTP's storage path,
+/// ADB's device path; SMB joins a literal name onto the folder's app path), and since #1310
+/// every remote and device backend decodes the path it's asked about through `listed_text`,
+/// so a literal escape-range code point read as app text is a live escape no server lists
+/// (#1355).
+pub(crate) fn row_path(dir: &AppPath, entry: &cmdr_fs::entry::FileEntry) -> Option<AppPathBuf> {
+    use cmdr_fs::app_path::PathArithmetic as _;
+    let pick = entry
+        .path
+        .rsplit('/')
+        .nth(1)
+        .filter(|segment| segment.starts_with(cmdr_fs::twin_path::PICK));
+    match pick {
+        Some(pick) => child_of(
+            &dir.join(cmdr_fs::app_path::AppName::from_app_spelling(pick).ok()?)
+                .ok()?,
+            &entry.name,
+        ),
+        None => child_of(dir, &entry.name),
+    }
 }
 
-/// The app path of the folder `name` lists in, by the app path's own join (`/` the only
-/// separator, so a Windows host never puts a `\` into a share's path). `None` for a name
-/// that isn't one plain name (`..`, empty, `a/b`), which no walk descends into.
+/// The app path of the folder `name` (a listed row's name, so an escape-range code point in
+/// it is LITERAL text) lists in, by the app path's own join (`/` the only separator, so a
+/// Windows host never puts a `\` into a share's path), through the listed-name door
+/// (`AppName::from_listed_text`), the spelling the backend decodes back to the name it
+/// listed (#1310). `None` for a name that isn't one plain name (`..`, empty, `a/b`), which
+/// no walk descends into.
 pub(crate) fn child_of(dir: &AppPath, name: &str) -> Option<AppPathBuf> {
     use cmdr_fs::app_path::PathArithmetic as _;
-    let name = cmdr_fs::app_path::AppName::from_app_spelling(name).ok()?;
-    dir.join(name).ok()
+    let name = cmdr_fs::app_path::AppName::from_listed_text(name).ok()?;
+    dir.join(&name).ok()
 }
 
 /// Whether a `VolumeError` means the whole volume went away mid-walk (terminal
@@ -569,6 +597,8 @@ fn summary(entries: u64, dirs: u64, physical_bytes: u64, start: Instant) -> Scan
     }
 }
 
+#[cfg(test)]
+pub(crate) mod listed_text_volume;
 #[cfg(test)]
 mod pace_tests;
 #[cfg(test)]

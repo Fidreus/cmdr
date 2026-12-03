@@ -110,7 +110,9 @@ impl MountPoint {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ResolvedMtpObject {
     /// Storage-relative path, a canonical app path under the POSIX `/` root, already
-    /// in the index path space (an MTP index is rooted at the storage root).
+    /// in the index path space (an MTP index is rooted at the storage root), in the app's
+    /// spelling of the object's row: a device name holding an escape-range code point
+    /// arrives escaped, and the index crosses it back through `listed_text` (#1355).
     pub path: cmdr_fs::app_path::AppPathBuf,
     /// Whether the object is a directory.
     pub is_directory: bool,

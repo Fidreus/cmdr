@@ -270,7 +270,7 @@ pub(crate) async fn cover_volume_subtree(
                 // too; nothing is rewritten either way.
                 Some(Slot::InTheIndex(child)) => {
                     if let Some(child_id) = child {
-                        match descent_of(volume.as_ref(), &here, &entry) {
+                        match descent_of(volume.as_ref(), &here, &dir_path, &entry) {
                             Some((child_path, path)) => queue.push_back((child_path, child_id, path)),
                             None => writes.mark_unreadable(child_id),
                         }
@@ -304,7 +304,7 @@ pub(crate) async fn cover_volume_subtree(
                 // we won't read, so the frontier stops offering it — see the root
                 // case above for why that matters more here than on a full scan.
                 // The path is made for a folder alone, the one row the walk lists next.
-                match descent_of(volume.as_ref(), &here, &entry) {
+                match descent_of(volume.as_ref(), &here, &dir_path, &entry) {
                     Some((child_path, path)) => queue.push_back((child_path, id, path)),
                     None => {
                         log::debug!(

@@ -462,18 +462,19 @@ impl ListingProgress {
 }
 
 /// Describes what mutation occurred, so `notify_mutation` can update the listing cache.
+/// ❗ Every name is LISTED row text (`FileEntry.name`), ❌ never app spelling (`DETAILS.md`).
 pub enum MutationEvent {
-    /// A file or directory was created. Contains the entry name.
+    /// A file or directory was created. Contains the entry's listed name.
     Created(String),
-    /// A file or directory was deleted. Contains the entry name.
+    /// A file or directory was deleted. Contains the entry's listed name.
     Deleted(String),
-    /// A file or directory was modified. Contains the entry name.
+    /// A file or directory was modified. Contains the entry's listed name.
     Modified(String),
     /// A file or directory was renamed within the same parent.
     Renamed {
-        /// The name before the rename.
+        /// The listed name before the rename.
         from: String,
-        /// The name after it.
+        /// The listed name after it.
         to: String,
     },
 }

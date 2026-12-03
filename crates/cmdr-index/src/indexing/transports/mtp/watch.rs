@@ -54,8 +54,10 @@ use cmdr_fs::ignore_poison::IgnorePoison;
 #[derive(Debug, Clone)]
 pub(crate) struct MtpUpsert {
     /// Storage-relative path of the changed object (e.g. `/DCIM/Camera/IMG.jpg`), a
-    /// canonical app path under the POSIX `/` root. Already in the index path space
-    /// (the index root is the storage root), so its parent's text is the lookup key.
+    /// canonical app path under the POSIX `/` root, in the app's spelling of the row
+    /// (`ResolvedMtpObject::path`). Already in the index path space (the index root is the
+    /// storage root), so its parent's LISTED text (`listed_text`) is the lookup key, and
+    /// its own text names the folder to refresh as the pane keys it.
     pub path: AppPathBuf,
     /// The PTP object handle, stored in the index `inode` so a later
     /// `ObjectRemoved{handle}` resolves to this row.
@@ -256,10 +258,12 @@ fn send_resolved(
 /// `None` when the parent isn't indexed (nothing to attach to). Pure over the DB
 /// state so the mapping is testable against a seeded index.
 fn resolve_upsert(conn: &rusqlite::Connection, upsert: &MtpUpsert) -> Option<ResolvedWrite> {
-    // The storage root itself has no name and no parent: nothing to upsert.
-    let name = upsert.path.file_name()?.to_owned();
-    let parent_rel = upsert.path.parent().map_or("/", AppPath::as_str);
-    let parent_id = store::resolve_path(conn, parent_rel).ok().flatten()?;
+    // The storage root itself has no name and no parent: nothing to upsert. The path is
+    // the app's spelling of the row; the index keys a walked row by its LISTED name, so
+    // both cross back through `listed_text` (#1355). Text no device lists has no row.
+    let name = cmdr_fs::app_path::listed_text(upsert.path.file_name()?)?.into_owned();
+    let parent_rel = cmdr_fs::app_path::listed_text(upsert.path.parent().map_or("/", AppPath::as_str))?;
+    let parent_id = store::resolve_path(conn, &parent_rel).ok().flatten()?;
     Some(ResolvedWrite::Upsert {
         parent_id,
         name,

@@ -252,10 +252,13 @@ point back intact, and a mangled echo of `caf<escape>.txt` as `caf\u{FFFD}.txt` 
   `appTextToPath` and `pathFromBareText` budgets are empty (the tripwire refuses a production escape producer
   otherwise); and 10a–10e are landed.
 - **DONE**: #1236 closes; the escape gate's budget stays empty for good (the check keeps refusing a new site).
-- **Left from the groundwork**: MTP's index feed (`ResolvedMtpObject::path`) still hands the literal storage path over
-  typed, and MTP's `notify_mutation` reads a `Created`/`Renamed` name as app spelling (its own producers send typed
-  names); `MutationEvent`'s names have no stated spelling. Both before 10f's producers: #1355. In the app,
-  `tools/sensitive.rs` (#1371), `tags_io` (10f), and `native_drag/fulfillment.rs` (#1310) still cross text.
+- **Left from the groundwork**: in the app, `tools/sensitive.rs` (#1371), `tags_io` (10f), and
+  `native_drag/fulfillment.rs` (#1310) still cross text. #1355 closed the trait-walk and MTP holes: the network walks
+  list a row by its listed name (`network_scanner::row_path` / `child_of`), MTP's index feed hands over the app's
+  spelling, and `MutationEvent`'s names are listed row text on every backend (`crates/cmdr-fs/DETAILS.md`, the
+  `patching.rs` bullets). Still open in the index: its stored text is the LISTED text (`app_text`), while a cover root
+  (`lifecycle/cover/ground.rs`) and the read side (`index_read_path`) take a pane's app text, so a frontier root or a
+  pane path under a folder named with an escape-range code point still misses; 10f decides the index's spelling.
 - **10f retires every `app_text::as_std_path_text` use first** (app text byte for byte into an engine keyed by
   `std::path` text; the escape gate can't see these, so they're listed here, and none may hand its value to the OS):
   `file_system/git/commit_counts.rs` (two: the portal's rows), `listing_index_sizes/count/mod.rs` (the view-row check),

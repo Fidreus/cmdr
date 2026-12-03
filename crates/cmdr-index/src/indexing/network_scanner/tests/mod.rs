@@ -22,6 +22,7 @@ use cmdr_fs::volume::{InMemoryVolume, ListingProgress, VolumeError};
 use rusqlite::Connection;
 
 mod disconnects;
+mod escape_names;
 mod fresh_scan;
 mod listing_timeout;
 mod nas_system_dirs;

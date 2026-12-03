@@ -209,6 +209,57 @@ fn a_name_holding_a_backslash_or_colon_stays_one_row_name_on_every_os() {
     }
 }
 
+/// The feed hands over the app's spelling of a row (`ResolvedMtpObject::path`, #1310), and
+/// the index keys every row a walk wrote by its LISTED name (`FileEntry.name`), so a device
+/// name holding an escape-range code point (a literal U+10FEFF) resolves its folder and
+/// names its row as the walk did, ❌ never as the escaped app text, a name no walk wrote
+/// (#1355). The refresh key stays the app's spelling, as the pane keys the folder.
+#[test]
+fn an_escape_range_device_name_keys_its_row_as_the_walk_did() {
+    use crate::indexing::store::{EntryRow, ROOT_ID};
+    use cmdr_fs::app_path::PathFlavor;
+
+    let (conn, _dir) = seed_index();
+    let listed = "x\u{10FEFF}";
+    let folder = EntryRow {
+        id: 5,
+        parent_id: ROOT_ID,
+        name: listed.into(),
+        is_directory: true,
+        is_symlink: false,
+        logical_size: None,
+        physical_size: None,
+        modified_at: None,
+        inode: Some(13),
+    };
+    IndexStore::insert_entries_v2_batch(&conn, &[folder]).expect("seed the walked folder");
+    let app = |text: &str| AppPathBuf::from_listed_text(text, PathFlavor::Posix).expect("an app path");
+
+    let child = MtpUpsert {
+        path: app(&format!("/{listed}/{listed}.jpg")),
+        handle: 23,
+        is_directory: false,
+        size: Some(3),
+        modified_at: None,
+    };
+    match resolve_upsert(&conn, &child).expect("a write") {
+        ResolvedWrite::Upsert { parent_id, name, .. } => {
+            assert_eq!(parent_id, 5, "resolved under the folder the walk wrote");
+            assert_eq!(name, format!("{listed}.jpg"), "named as the device lists it");
+        }
+        _ => panic!("Added must map to Upsert"),
+    }
+
+    assert_eq!(
+        mtp_url_for("mtp-PIXEL7:65537", &app(&format!("/{listed}"))),
+        format!(
+            "mtp://mtp-PIXEL7/65537/{}",
+            app(&format!("/{listed}")).as_str().trim_start_matches('/')
+        ),
+        "the refresh names the folder as the pane keys it"
+    );
+}
+
 #[test]
 fn mtp_url_for_builds_the_listing_cache_key() {
     let vid = "mtp-PIXEL7:65537";
