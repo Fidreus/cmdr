@@ -5118,5 +5118,81 @@
     "chosen": "Шаблони",
     "confidence": "high",
     "sources": "xdg-user-dirs 0.20 po/uk.po (Templates → Шаблони, the name on disk, 2026-12-01); Xfce Thunar (Templates → Шаблони)"
+  },
+  "ai-take": {
+    "chosen": "коментар ШІ",
+    "accept": ["коментар"],
+    "forms": "the column, setting, and command → «Коментар ШІ» («Зупинити коментар ШІ», «Коментар ШІ в «Розкажи про це»»); a short take → короткий коментар; its take → коментар; pl. gen. коментарів ШІ",
+    "avoid": [
+      {
+        "form": "думка ШІ",
+        "why": "reads as the AI's opinion on the user's choice; the card shows a neutral short remark"
+      }
+    ],
+    "confidence": "high",
+    "sources": "uk catalog: all eight matching keys already ship «коментар» (aboutThis.verdict.*, commands.aboutThisStopVerdict.label, settings.aboutThis.aiVerdict.label); no OS source names the feature"
+  },
+  "operating-system": {
+    "chosen": "система",
+    "accept": ["систем"],
+    "forms": "the system as an actor → «Система тримає … закритою», «Cmdr не отримав від системи дозволу»; set up by the system → «яку створила система»; the system connection → «системне підʼєднання»",
+    "confidence": "high",
+    "sources": "uk catalog: the 40+ matching keys already say система / систем-; MS TBX operating system → операційна система",
+    "exceptions": {
+      "settings.behavior.fileSystemWatching.globalGoToLatestShortcut.binding.description": "The English \"The system-wide combo\" hits the match \"the system\" but means a global (system-wide) shortcut, not the OS as an actor; Ukrainian says «Глобальна комбінація клавіш». A notMatch \"the system-wide\" is proposed in the run's feedback.md."
+    }
+  },
+  "system-drive": {
+    "chosen": "системний диск",
+    "accept": ["системн"],
+    "forms": "«на системному диску», «Коренева папка системного диска»; the macOS branches of the same keys name the startup disk (startup-disk ruling, «стартовий диск»)",
+    "confidence": "high",
+    "sources": "MS TBX system drive → системний диск; uk catalog: every windows and other branch of the six matching keys already says системний диск"
+  },
+  "hardware": {
+    "chosen": "обладнання",
+    "accept": ["обладнан", "апаратн"],
+    "forms": "noun → обладнання; adjective (a hardware problem, hardware-level) → апаратна проблема",
+    "avoid": [
+      {
+        "form": "залізо",
+        "why": "slang"
+      }
+    ],
+    "confidence": "high",
+    "sources": "macOS System Settings SECTION_HARDWARE and AppKit Hardware → «Обладнання»; MS TBX hardware → обладнання / апаратне забезпечення; uk catalog: errors.listing.diskReadProblem.explanation and errors.listing.deviceProblem.explanation say «апаратна проблема»"
+  },
+  "library-folder": {
+    "chosen": "«Бібліотека»",
+    "accept": ["Бібліотек"],
+    "forms": "the folder named behind its type noun, quoted so it never inflects: папка «Бібліотека» («у вашій папці «Бібліотека»», «Ваша папка «Бібліотека»», «Папка «Бібліотека» для всього компʼютера»)",
+    "avoid": [
+      {
+        "form": "Медіатека",
+        "why": "Finder's word for a Photos/Music library, not the ~/Library folder"
+      }
+    ],
+    "confidence": "high",
+    "sources": "macOS Finder Localizable Library → «Бібліотека»; uk catalog: all seven matching keys already say папка «Бібліотека»"
+  },
+  "dev-tool": {
+    "chosen": "інструмент командного рядка",
+    "accept": ["інструмент"],
+    "forms": "a command-line tool → інструмент командного рядка (для Docker); pl. інструменти командного рядка; the tool is installed → інструмент інстальовано",
+    "confidence": "high",
+    "sources": "command-line ruling (командний рядок) + ai-tool ruling (інструмент); uk catalog: aboutThis.homeTool.* and aboutThis.owner.toolHow already say інструмент; the pile has no exact hit for command-line tool"
+  },
+  "photo-location": {
+    "chosen": "геопозиція",
+    "accept": ["геопозиц", "місце зйомки", "місці зйомки"],
+    "forms": "without its location → без геопозиції; camera details and location (in a list) → відомості про камеру й місце зйомки",
+    "avoid": [
+      {
+        "form": "розташування",
+        "why": "a file's place in folders, not where a photo was taken"
+      }
+    ],
+    "confidence": "high",
+    "sources": "macOS Finder PV56/PV5 Location (photo info) → «Геопозиція»; uk catalog: aboutThis.verdict.given.cameraDetails and ai.cloudConsent.aboutThis.lookInside say «без геопозиції», ai.cloudConsent.askCmdr.item.contents «місце зйомки»"
   }
 }

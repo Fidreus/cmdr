@@ -152,9 +152,9 @@
   "@operationLog.tree.backfilling": {
     "sourceHash": "45f623f"
   },
-  "operationLog.tree.backfillProgress": "{count, plural, one {Прочитано елементів: {doneText} з {totalText}} few {Прочитано елементів: {doneText} з {totalText}} many {Прочитано елементів: {doneText} з {totalText}} other {Прочитано елементів: {doneText} з {totalText}}}",
+  "operationLog.tree.backfillProgress": "{count, plural, one {Прочитано {doneText} з {totalText} елемента} few {Прочитано {doneText} з {totalText} елементів} many {Прочитано {doneText} з {totalText} елементів} other {Прочитано {doneText} з {totalText} елемента}}",
   "@operationLog.tree.backfillProgress": {
-    "sourceHash": "230eb62"
+    "sourceHash": "51725d2"
   },
   "operationLog.tree.indexesBuilding": "Cmdr готує вашу історію після оновлення. Елементи зʼявляться за мить.",
   "@operationLog.tree.indexesBuilding": {

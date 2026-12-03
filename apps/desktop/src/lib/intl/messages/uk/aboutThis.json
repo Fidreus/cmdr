@@ -722,9 +722,9 @@
   "@aboutThis.homeTool.ssh": {
     "sourceHash": "45b1d3f"
   },
-  "aboutThis.homeTool.gnuPg": "GnuPG, для ключів шифрування та підпису",
+  "aboutThis.homeTool.gnuPg": "GnuPG, для ключів, якими шифрують і підписують",
   "@aboutThis.homeTool.gnuPg": {
-    "sourceHash": "2bfadbc"
+    "sourceHash": "f5294a5"
   },
   "aboutThis.homeTool.gradle": "Gradle, інструмент збирання",
   "@aboutThis.homeTool.gradle": {

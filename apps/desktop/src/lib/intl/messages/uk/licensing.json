@@ -432,9 +432,9 @@
   "@licensing.section.includedUpdates": {
     "sourceHash": "147b1b6"
   },
-  "licensing.section.includedAi": "Cmdr AI, безкоштовно під час бета-тестування, з вашим власним ключем або на пристрої",
+  "licensing.section.includedAi": "Cmdr AI, безкоштовно під час бета-тестування, з вашим власним ключем API або на пристрої",
   "@licensing.section.includedAi": {
-    "sourceHash": "1fec548"
+    "sourceHash": "96ef46c"
   },
   "licensing.section.commercialNeeded": "Щоб користуватися Cmdr для роботи, зокрема за наймом, за контрактом чи у власному бізнесі, потрібна комерційна ліцензія. Спершу його можна до 14 днів спробувати на роботі.",
   "@licensing.section.commercialNeeded": {
