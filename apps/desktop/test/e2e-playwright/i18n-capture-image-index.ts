@@ -9,10 +9,13 @@
  * The download itself is stubbed to refuse, which is also how the "didn't download" note shows.
  * Everything the frontend does with the answers is the real code.
  *
+ * Two network drives come from a stubbed `list_volumes` (the Settings window lists volumes as it
+ * opens), the first opted in so its switches and status line show. The progress summary comes from
+ * a synthetic enrichment event on the local disk, ended again after its shot.
+ *
  * Not reachable here, so the coupler's representative rules cover them
  * (`scripts/representative-screenshots.ts`): the native confirm dialogs (and the deleting, freed,
- * and could-not-delete states behind them), the drag-only delta hint, the download spinner, and the
- * per-network-drive rows and progress summary, which the Settings window never shows today.
+ * and could-not-delete states behind them), the drag-only delta hint, and the download spinner.
  *
  * Like every main-pass step it leaves the shared app as it found it: stubs cleared, the settings it
  * wrote back at their defaults, and the panes back on the fixture tree.
@@ -51,7 +54,17 @@ const SETTING_DEFAULTS: Record<string, unknown> = {
   'mediaIndex.importanceThreshold': 0,
   'mediaIndex.alwaysIndexFolders': [],
   'mediaIndex.semanticSearch.enabled': true,
+  'mediaIndex.networkVolumes': [],
 }
+
+/** Two network drives for the per-drive rows: the first opted into image indexing, the second not. */
+const NETWORK_DRIVES = [
+  { id: 'i18n-capture-testnas-photos', name: 'Testnas photos', path: '/Volumes/testnas-photos' },
+  { id: 'i18n-capture-testnas-archive', name: 'Testnas archive', path: '/Volumes/testnas-archive' },
+]
+
+/** The local disk's id (`ROOT_VOLUME_ID`), named in the enrichment event behind the progress summary. */
+const ROOT_VOLUME = 'root'
 
 /** A model the size of the real one, so the "~X MB" copy reads true to life. */
 const MODEL_BYTES = 352_000_000
@@ -94,6 +107,8 @@ interface PanelState {
   ready: string[]
   /** Optional interaction after the panel is up (the refused download). */
   act?: (settings: TauriPage) => Promise<void>
+  /** Whether a pass runs on the local disk, so the top card shows its progress summary. */
+  enriching?: boolean
 }
 
 function panelStates(chosenFolders: string[]): PanelState[] {
@@ -115,8 +130,17 @@ function panelStates(chosenFolders: string[]): PanelState[] {
             pending: false,
           },
         },
+        // The opted-in network drive's line: paused while it's disconnected.
+        media_index_volume_state: volumeState({ paused: true, enrichedCount: 600, qualifyingCount: 2_000 }),
       },
-      ready: [`${SECTION} .mi-folders-empty`, `${SECTION} .clip-model button`, `${SECTION} .mi-reclaim`],
+      enriching: true,
+      ready: [
+        `${SECTION} .mi-folders-empty`,
+        `${SECTION} .clip-model button`,
+        `${SECTION} .mi-progress-rows`,
+        `${SECTION} .net-status`,
+        `${SECTION} .mi-reclaim`,
+      ],
     },
     {
       // Two chosen folders, one fully indexed and one partway, and the model ready.
@@ -131,8 +155,14 @@ function panelStates(chosenFolders: string[]): PanelState[] {
             { path: partFolder, eligible: 3_800, accounted: 2_150 },
           ],
         },
+        // The network drive's index can't count its photos yet, so its line gives a plain count.
+        media_index_volume_state: volumeState({ enrichedCount: 2_340 }),
       },
-      ready: [`${SECTION} .cm-ready`, `${SECTION} .mi-folders-row:nth-child(2) .mi-folders-coverage`],
+      ready: [
+        `${SECTION} .cm-ready`,
+        `${SECTION} .net-status`,
+        `${SECTION} .mi-folders-row:nth-child(2) .mi-folders-coverage`,
+      ],
     },
     {
       // The automatic scope mid-pass: a preview still counting up, and the covered-folders progress.
@@ -170,9 +200,11 @@ function panelStates(chosenFolders: string[]): PanelState[] {
         media_index_clip_model_status: clipStatus({ supported: false }),
         media_index_reclaim_preview: NO_RECLAIM,
         media_index_covered_count: { ok: { folders: 0, images: 0, pending: false } },
+        // `qualifyingCount: 0` gives the network drive its "nothing indexed yet" line; the slider's
+        // lines read the covered count.
         media_index_volume_state: volumeState({
           enrichedCount: 5_150,
-          qualifyingCount: 40_000,
+          qualifyingCount: 0,
           coveredQualifyingCount: 5_000,
           keptCount: 150,
         }),
@@ -215,7 +247,11 @@ function panelStates(chosenFolders: string[]): PanelState[] {
         media_index_covered_count: { ok: { folders: 0, images: 0, pending: true } },
         media_index_volume_state: volumeState({ indexing: true }),
       },
-      ready: [`${SECTION} [data-preview-state="waitingForDriveIndex"]`, `${SECTION} [data-clip-note="failed"]`],
+      ready: [
+        `${SECTION} [data-preview-state="waitingForDriveIndex"]`,
+        `${SECTION} .net-status`,
+        `${SECTION} [data-clip-note="failed"]`,
+      ],
       act: async (settings) => {
         await settings.waitForSelector(`${SECTION} .clip-model button`, waitBudget(5000))
         await settings.evaluate(`document.querySelector('${SECTION} .clip-model button').click()`)
@@ -234,6 +270,32 @@ function panelStates(chosenFolders: string[]): PanelState[] {
       ready: [`${SECTION} [data-preview-state="counting"]`, `${SECTION} .mi-progress`],
     },
   ]
+}
+
+/** The real volume list plus the two network drives, each cloned from a real row so its shape stays whole. */
+async function volumesWithNetworkDrives(main: TauriPage): Promise<unknown> {
+  const listed = await main.evaluate<{ data: Record<string, unknown>[] }>(
+    `window.__TAURI_INTERNALS__.invoke('list_volumes')`,
+  )
+  const template = listed.data[0]
+  const drives = NETWORK_DRIVES.map((drive) => ({ ...template, ...drive, category: 'network', isEjectable: true }))
+  return { ...listed, data: [...listed.data, ...drives] }
+}
+
+/** A pass running on the local disk, which the progress summary shows. */
+async function startEnriching(page: TauriPage): Promise<void> {
+  await emitBackendEvent(page, 'media-enrich-progress', {
+    volumeId: ROOT_VOLUME,
+    done: 1_830,
+    total: 5_200,
+    bytesDone: 2_100_000_000,
+    bytesTotal: 6_000_000_000,
+  })
+}
+
+/** Ends the synthetic pass, so no window keeps showing it. */
+async function stopEnriching(page: TauriPage): Promise<void> {
+  await emitBackendEvent(page, 'media-enrich-terminal', { volumeId: ROOT_VOLUME, reason: { kind: 'cancelled' } })
 }
 
 async function setSettings(values: Record<string, unknown>): Promise<void> {
@@ -269,8 +331,11 @@ export async function captureImageIndexSettings(main: TauriPage, report: Report,
   const states = panelStates([`${root}/left`, `${root}/left/sub-dir`])
   let settings: TauriPage | undefined
   let clearStubs: (() => Promise<void>) | undefined
+  let clearVolumes: (() => Promise<void>) | undefined
   try {
-    await setSettings({ 'mediaIndex.enabled': true })
+    await setSettings({ 'mediaIndex.enabled': true, 'mediaIndex.networkVolumes': [NETWORK_DRIVES[0].id] })
+    // The window lists volumes as it opens, so the drives go in before it does.
+    clearVolumes = await stubIpcAnswer(main, 'list_volumes', { ok: await volumesWithNetworkDrives(main) })
     settings = await openSettingsWindowViaProd(main)
     const window = settings
     await window.waitForSelector('.settings-window', 5000)
@@ -288,6 +353,7 @@ export async function captureImageIndexSettings(main: TauriPage, report: Report,
         clearStubs = await stubAll(window, state.stubs)
         // Semantic search on unless the state says otherwise, so one state's "off" doesn't leak into the next.
         await setSettings({ 'mediaIndex.semanticSearch.enabled': true, ...state.settings })
+        if (state.enriching) await startEnriching(window)
         await navigateSettings(window, IMAGE_INDEXING_PATH, `${SECTION} .mi-scope`)
         await state.act?.(window)
         for (const selector of state.ready) await window.waitForSelector(selector, waitBudget(8000))
@@ -298,11 +364,14 @@ export async function captureImageIndexSettings(main: TauriPage, report: Report,
           fitSelector: '.settings-content-wrapper',
         }
       })
+      if (state.enriching) await stopEnriching(window)
     }
     await captureCall(window, 'disable').catch(() => {})
   } finally {
     await clearStubs?.()
+    await stopEnriching(main).catch(() => {})
     if (settings) await closeScopedWindow(main, settings, 'settings').catch(() => {})
+    await clearVolumes?.()
     await setSettings(SETTING_DEFAULTS)
   }
 }

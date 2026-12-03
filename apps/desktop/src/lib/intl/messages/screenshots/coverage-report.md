@@ -19,7 +19,7 @@ Per catalog area, each renderable key is one of these:
 
 Coverage is PARTIAL by design. Uncoupled keys are expected, not bugs.
 
-**Total: 4400 / 6309 keys have a screenshot (70%):** 2201 direct (35%), 1977 representative (31%), and 222 not shown
+**Total: 4400 / 6309 keys have a screenshot (70%):** 2215 direct (35%), 1963 representative (31%), and 222 not shown
 (4%). 1713 remain uncoupled, and 196 are native surfaces a webview capture cannot reach.
 
 | Area            | Direct | Representative | Not shown | Uncoupled | Native | Total | Any % |
@@ -39,7 +39,7 @@ Coverage is PARTIAL by design. Uncoupled keys are expected, not bugs.
 | fileExplorer    |    170 |             62 |        11 |       372 |      0 |   615 |   40% |
 | fileOperations  |    130 |            110 |         7 |       143 |      0 |   390 |   63% |
 | goToPath        |      5 |              7 |         0 |         2 |      0 |    14 |   86% |
-| indexing        |     34 |             18 |         0 |        18 |      0 |    70 |   74% |
+| indexing        |     39 |             13 |         0 |        18 |      0 |    70 |   74% |
 | licensing       |     53 |             36 |         1 |        26 |      0 |   116 |   78% |
 | lowDiskSpace    |      0 |              0 |         0 |         5 |      0 |     5 |    0% |
 | main            |      7 |              0 |         0 |        56 |      2 |    65 |   11% |
@@ -55,7 +55,7 @@ Coverage is PARTIAL by design. Uncoupled keys are expected, not bugs.
 | securityNotices |      0 |              0 |         0 |        16 |      0 |    16 |    0% |
 | selection       |     12 |              0 |         2 |         1 |      0 |    15 |   93% |
 | servers         |     63 |             90 |        15 |        54 |      0 |   222 |   76% |
-| settings        |    420 |             74 |       120 |       337 |      0 |   951 |   65% |
+| settings        |    429 |             65 |       120 |       337 |      0 |   951 |   65% |
 | shortcuts       |     37 |             45 |         0 |         0 |      0 |    82 |  100% |
 | stateRecovery   |      0 |              0 |         0 |        33 |      0 |    33 |    0% |
 | suggestedOps    |     69 |              0 |        17 |        31 |      0 |   117 |   74% |
@@ -69,7 +69,7 @@ Coverage is PARTIAL by design. Uncoupled keys are expected, not bugs.
 
 The run captured 388 surfaces. This section is regenerated every run, so it stays true as the UI changes.
 
-### No key's screenshot (14)
+### No key's screenshot (13)
 
 No key is coupled to these images: every key they recorded is coupled to another surface, so no translator sees them and
 dropping one costs no coverage. Worth considering, NOT an automatic delete. To drop one, remove its staging (or add it
@@ -80,12 +80,11 @@ to `DROPPED_GALLERY_STATES` for a gallery state) in `test/e2e-playwright/`.
 - `expiration` (87 keys, each coupled elsewhere)
 - `settings-appearance-tint-page-2` (84 keys, each coupled elsewhere)
 - `settings-appearance-date-format` (79 keys, each coupled elsewhere)
-- `settings-image-indexing-importance-done` (70 keys, each coupled elsewhere)
-- `settings-image-indexing-importance-waiting` (69 keys, each coupled elsewhere)
-- `settings-image-indexing-importance-counting` (69 keys, each coupled elsewhere)
-- `settings-image-indexing-importance-counting-page-3` (69 keys, each coupled elsewhere)
-- `settings-image-indexing-importance-scanning` (68 keys, each coupled elsewhere)
-- `settings-image-indexing-on-page-3` (62 keys, each coupled elsewhere)
+- `settings-image-indexing-importance-done` (75 keys, each coupled elsewhere)
+- `settings-image-indexing-importance-waiting` (73 keys, each coupled elsewhere)
+- `settings-image-indexing-importance-scanning` (73 keys, each coupled elsewhere)
+- `settings-image-indexing-importance-counting` (73 keys, each coupled elsewhere)
+- `settings-image-indexing-importance-counting-page-3` (73 keys, each coupled elsewhere)
 - `settings-appearance-listing-page-2` (51 keys, each coupled elsewhere)
 - `viewer-encoding` (20 keys, each coupled elsewhere)
 - `toast-compare-needs-two-folders` (2 keys, each coupled elsewhere)

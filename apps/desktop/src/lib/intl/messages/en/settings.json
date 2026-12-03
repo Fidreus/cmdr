@@ -854,17 +854,17 @@
   "settings.mediaIndex.clip.title": "Semantic search",
   "@settings.mediaIndex.clip.title": {
     "description": "Title of the control (inside the Image search settings card) for the natural-language photo search feature, where you find a photo by describing what’s in it.",
-    "screenshot": "settings-image-indexing-on-page-2.png"
+    "screenshot": "settings-image-indexing-on-page-3.png"
   },
   "settings.mediaIndex.clip.description": "Find photos by describing what’s in them, like “beach sunset”, using an on-device AI model.",
   "@settings.mediaIndex.clip.description": {
     "description": "Explains the semantic-search feature: you search by describing a photo's contents, and it runs locally on the Mac. Keep “beach sunset” as a concrete example of a description.",
-    "screenshot": "settings-image-indexing-on-page-2.png"
+    "screenshot": "settings-image-indexing-on-page-3.png"
   },
-  "settings.mediaIndex.clip.ready": "Ready — search your photos by description.",
+  "settings.mediaIndex.clip.ready": "Ready. Search your photos by describing them.",
   "@settings.mediaIndex.clip.ready": {
     "description": "Shown once the semantic-search model is downloaded and installed: the feature is ready to use.",
-    "screenshot": "settings-image-indexing-chosen-folders-page-2.png"
+    "screenshot": "settings-image-indexing-chosen-folders-page-3.png"
   },
   "settings.mediaIndex.clip.comingSoon": "Coming soon.",
   "@settings.mediaIndex.clip.comingSoon": {
@@ -877,7 +877,7 @@
     "placeholders": {
       "sizeText": "the download size in whole megabytes, locale-formatted (for example “276”); the unit MB follows it in the message"
     },
-    "screenshot": "settings-image-indexing-on-page-2.png"
+    "screenshot": "settings-image-indexing-on-page-3.png"
   },
   "settings.mediaIndex.clip.downloading": "Downloading…",
   "@settings.mediaIndex.clip.downloading": {
@@ -948,7 +948,7 @@
   "settings.mediaIndex.semanticSearch.label": "Search photos by description",
   "@settings.mediaIndex.semanticSearch.label": {
     "description": "Label for the on/off toggle that enables semantic search: finding a photo by describing what’s in it. In the Semantic search card, Settings > Indexing > Image indexing.",
-    "screenshot": "settings-image-indexing-on-page-2.png"
+    "screenshot": "settings-image-indexing-on-page-3.png"
   },
   "settings.mediaIndex.semanticSearch.enabled.keywords": "image, photo, semantic, search, describe, description, natural language, ai",
   "@settings.mediaIndex.semanticSearch.enabled.keywords": {
@@ -957,8 +957,7 @@
   "settings.mediaIndex.progressSummary.title": "Indexing now",
   "@settings.mediaIndex.progressSummary.title": {
     "description": "Heading above the live per-drive image-indexing progress shown in the Enable indexing card while a pass is running (each drive lists how many images are done, plus a rate and time estimate).",
-    "screenshot": "settings-image-indexing-on.png",
-    "screenshotNote": "Settings > Indexing > Image indexing, pictured here. Your string is the heading over the per-drive progress that appears in the top card, under the privacy note, while Cmdr is reading images."
+    "screenshot": "settings-image-indexing-on.png"
   },
   "@settings.mediaIndex.privacyNote": {
     "description": "Privacy reassurance shown in Settings > Indexing > Image indexing, under the master toggle. Clarifies that this AI feature is on-device only, unlike the provider-backed AI features. \"Mac\" is the Apple computer; \"Vision\" is Apple’s framework name (do not translate); \"API key\" is a credential for a cloud AI provider.",
@@ -1054,7 +1053,8 @@
   "settings.mediaIndex.networkVolumes.none": "Connect a network drive to index the photos on it.",
   "@settings.mediaIndex.networkVolumes.none": {
     "description": "Shown in place of the drive list when no network (SMB) drives are currently connected.",
-    "screenshot": "settings-image-indexing-on-page-2.png"
+    "screenshot": "settings-image-indexing-on.png",
+    "screenshotNote": "Settings > Indexing > Image indexing, pictured here with two network drives listed in the Folders to index card. Your string is the line that takes their place when no network drive is connected."
   },
   "settings.mediaIndex.networkVolumes.optInLabel": "Index photos on {name}",
   "@settings.mediaIndex.networkVolumes.optInLabel": {
@@ -1063,26 +1063,22 @@
       "name": "The network drive’s name, like \"testshare\"."
     },
     "visibility": "screenReader",
-    "screenshot": "settings-image-indexing-on.png",
-    "screenshotNote": "Settings > Indexing > Image indexing, pictured here. Your string belongs to the row each connected network drive gets in the Folders to index card, in place of the “no network drives” line shown here: its switches, their help text, or the drive’s indexing status."
+    "screenshot": "settings-image-indexing-on.png"
   },
   "settings.mediaIndex.networkVolumes.optInHelp": "{platform, select, macos {Cmdr reads the text inside these photos so you can search it. It runs on your Mac, and the photos never leave your network.} windows {Cmdr reads the text inside these photos so you can search it. It runs on your PC, and the photos never leave your network.} other {Cmdr reads the text inside these photos so you can search it. It runs on your computer, and the photos never leave your network.}}",
   "@settings.mediaIndex.networkVolumes.optInHelp": {
     "description": "Help text shown under a network drive once its indexing is turned on. Reassures the user the work is on-device and private. The machine is “your Mac” on macOS, “your PC” on Windows, and “your computer” on Linux.",
-    "screenshot": "settings-image-indexing-on.png",
-    "screenshotNote": "Settings > Indexing > Image indexing, pictured here. Your string belongs to the row each connected network drive gets in the Folders to index card, in place of the “no network drives” line shown here: its switches, their help text, or the drive’s indexing status."
+    "screenshot": "settings-image-indexing-on-page-2.png"
   },
   "settings.mediaIndex.networkVolumes.alwaysLabel": "Always index this drive",
   "@settings.mediaIndex.networkVolumes.alwaysLabel": {
     "description": "Label for the switch that indexes a drive’s photos even if you rarely open it (the NAS-archive case).",
-    "screenshot": "settings-image-indexing-on.png",
-    "screenshotNote": "Settings > Indexing > Image indexing, pictured here. Your string belongs to the row each connected network drive gets in the Folders to index card, in place of the “no network drives” line shown here: its switches, their help text, or the drive’s indexing status."
+    "screenshot": "settings-image-indexing-on-page-2.png"
   },
   "settings.mediaIndex.networkVolumes.alwaysHelp": "Turn this on for a photo archive you rarely browse, so its photos get indexed anyway.",
   "@settings.mediaIndex.networkVolumes.alwaysHelp": {
     "description": "Help text under the \"Always index this drive\" switch, explaining why the NAS-archive case needs it.",
-    "screenshot": "settings-image-indexing-on.png",
-    "screenshotNote": "Settings > Indexing > Image indexing, pictured here. Your string belongs to the row each connected network drive gets in the Folders to index card, in place of the “no network drives” line shown here: its switches, their help text, or the drive’s indexing status."
+    "screenshot": "settings-image-indexing-on-page-3.png"
   },
   "settings.mediaIndex.networkVolumes.alwaysAria": "Always index this drive: {name}",
   "@settings.mediaIndex.networkVolumes.alwaysAria": {
@@ -1091,14 +1087,12 @@
       "name": "The network drive’s name, like \"testshare\"."
     },
     "visibility": "screenReader",
-    "screenshot": "settings-image-indexing-on.png",
-    "screenshotNote": "Settings > Indexing > Image indexing, pictured here. Your string belongs to the row each connected network drive gets in the Folders to index card, in place of the “no network drives” line shown here: its switches, their help text, or the drive’s indexing status."
+    "screenshot": "settings-image-indexing-on.png"
   },
   "settings.mediaIndex.networkVolumes.paused": "Paused, resumes when this drive reconnects",
   "@settings.mediaIndex.networkVolumes.paused": {
     "description": "Status line for a network drive whose indexing paused because the drive disconnected mid-pass. What’s already indexed stays searchable.",
-    "screenshot": "settings-image-indexing-on.png",
-    "screenshotNote": "Settings > Indexing > Image indexing, pictured here. Your string belongs to the row each connected network drive gets in the Folders to index card, in place of the “no network drives” line shown here: its switches, their help text, or the drive’s indexing status."
+    "screenshot": "settings-image-indexing-on-page-2.png"
   },
   "settings.mediaIndex.networkVolumes.indexed": "{count, plural, one {{countText} photo indexed} other {{countText} photos indexed}}",
   "@settings.mediaIndex.networkVolumes.indexed": {
@@ -1107,14 +1101,12 @@
       "count": "The number of indexed photos, used to choose singular or plural wording.",
       "countText": "The same number, preformatted with thousands separators for display."
     },
-    "screenshot": "settings-image-indexing-on.png",
-    "screenshotNote": "Settings > Indexing > Image indexing, pictured here. Your string belongs to the row each connected network drive gets in the Folders to index card, in place of the “no network drives” line shown here: its switches, their help text, or the drive’s indexing status."
+    "screenshot": "settings-image-indexing-chosen-folders-page-2.png"
   },
   "settings.mediaIndex.networkVolumes.notIndexedYet": "Not indexed yet",
   "@settings.mediaIndex.networkVolumes.notIndexedYet": {
     "description": "Status line for a drive that’s opted in but hasn’t indexed any photos yet (the pass hasn’t run or found images).",
-    "screenshot": "settings-image-indexing-on.png",
-    "screenshotNote": "Settings > Indexing > Image indexing, pictured here. Your string belongs to the row each connected network drive gets in the Folders to index card, in place of the “no network drives” line shown here: its switches, their help text, or the drive’s indexing status."
+    "screenshot": "settings-image-indexing-importance-done-page-2.png"
   },
   "settings.mediaIndex.importanceThreshold.label": "How much to index",
   "@settings.mediaIndex.importanceThreshold.label": {
@@ -1243,13 +1235,12 @@
       "enrichedText": "The number indexed so far, preformatted with thousands separators.",
       "totalText": "The total number of qualifying images, preformatted with thousands separators."
     },
-    "screenshot": "settings-image-indexing-importance-waiting-page-2.png"
+    "screenshot": "settings-image-indexing-importance-page-2.png"
   },
   "settings.mediaIndex.progress.counting": "Counting images…",
   "@settings.mediaIndex.progress.counting": {
     "description": "Progress line shown for a drive while Cmdr is still counting how many images qualify (the honest total isn’t known yet).",
-    "screenshot": "settings-image-indexing-on.png",
-    "screenshotNote": "Settings > Indexing > Image indexing, pictured here. Your string belongs to the row each connected network drive gets in the Folders to index card, in place of the “no network drives” line shown here: its switches, their help text, or the drive’s indexing status."
+    "screenshot": "settings-image-indexing-importance-scanning-page-2.png"
   },
   "settings.mediaIndex.progress.done": "{total, plural, one {{totalText} image indexed} other {{totalText} images indexed}}",
   "@settings.mediaIndex.progress.done": {
@@ -4484,22 +4475,22 @@
   "settings.mediaIndex.scope.label": "Which folders to index",
   "@settings.mediaIndex.scope.label": {
     "description": "Label above the radio group that picks how Cmdr decides which folders to image-index. In Settings > Indexing > Image indexing.",
-    "screenshot": "settings-image-indexing-on.png"
+    "screenshot": "settings-image-indexing-on-page-2.png"
   },
   "settings.mediaIndex.scope.description": "Pick the folders yourself, or let Cmdr work out which ones matter to you.",
   "@settings.mediaIndex.scope.description": {
     "description": "Help text under the \"Which folders to index\" label, summarizing the two choices below it.",
-    "screenshot": "settings-image-indexing-on.png"
+    "screenshot": "settings-image-indexing-on-page-2.png"
   },
   "settings.mediaIndex.scope.opt.chosen": "Only folders I choose",
   "@settings.mediaIndex.scope.opt.chosen": {
     "description": "The first (and default) choice for which folders to image-index: nothing is indexed except the folders the user adds to the list below it.",
-    "screenshot": "settings-image-indexing-on.png"
+    "screenshot": "settings-image-indexing-on-page-2.png"
   },
   "settings.mediaIndex.scope.opt.importance": "Automatically, by folder importance",
   "@settings.mediaIndex.scope.opt.importance": {
     "description": "The second choice for which folders to image-index: Cmdr ranks folders by how much the user works with them and indexes the ones above the slider. 'importance' is the app's ranking of how much a folder matters to this user.",
-    "screenshot": "settings-image-indexing-on.png"
+    "screenshot": "settings-image-indexing-on-page-2.png"
   },
   "settings.mediaIndex.scope.keywords": "image, photo, index, folders, scope, coverage, which, choose",
   "@settings.mediaIndex.scope.keywords": {

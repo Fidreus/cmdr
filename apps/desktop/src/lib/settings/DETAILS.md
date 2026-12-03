@@ -335,8 +335,11 @@ via `data-size-colors` / `data-date-colors` attributes on `<html>`. Settings app
 ### Per-window initialization (`window-settings.ts`)
 
 Every Cmdr window is its own webview with its own module graph, so both the store cache and the reactive `$state` start
-empty in each one. `initWindowSettings()` seeds both and is called from the ROOT layout (`routes/+layout.svelte`), which
-wraps every route — so a new window gets settings for free and can't forget.
+empty in each one. The same goes for every other event-fed store: the Settings window starts the volume list and image
+enrichment's progress itself (`settings-window-live-state.ts`, from `routes/settings/+page.svelte`, stopped on destroy),
+or Image indexing's per-network-drive rows read "no network drives" and its progress summary never shows.
+`initWindowSettings()` seeds both and is called from the ROOT layout (`routes/+layout.svelte`), which wraps every route
+— so a new window gets settings for free and can't forget.
 
 - `WINDOW_SETTINGS_ACCESS` maps route path → `'full'` | `'restricted'`, mirroring which `src-tauri/capabilities/*.json`
   grants `store:default`. `/queue` and `/viewer` are the restricted pair. An unmapped path resolves to `'full'`: a

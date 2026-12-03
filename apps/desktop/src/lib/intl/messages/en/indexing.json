@@ -11,7 +11,7 @@
     "placeholders": {
       "name": "the drive’s display name (e.g. Macintosh HD, Backups)"
     },
-    "screenshot": "indexing-checklist.png",
+    "screenshot": "settings-image-indexing-on.png",
     "visibility": "tooltip"
   },
   "indexing.scan.label": "Indexing your drive…",
@@ -216,8 +216,7 @@
   "indexing.eta.almostDone": "Almost done",
   "@indexing.eta.almostDone": {
     "description": "Time-remaining phrase shown when an indexing operation has under two seconds left (a precise countdown there would be noise). Reassuring and terse. This form stands alone and starts its line, so it's capitalized; inside a wrapper like 'Overall: …' the mid-sentence variant (indexing.eta.almostDoneMidSentence) shows instead.",
-    "screenshot": "indexing-checklist.png",
-    "screenshotNote": "The drive-indexing checklist, pictured here. Your string is how much time it says is left, in the form it uses for longer waits."
+    "screenshot": "settings-image-indexing-on.png"
   },
   "indexing.eta.almostDoneMidSentence": "almost done",
   "@indexing.eta.almostDoneMidSentence": {
@@ -361,8 +360,7 @@
   "indexing.enrich.label": "Image indexing",
   "@indexing.enrich.label": {
     "description": "Row title in the top-right indexing tooltip for image content-indexing (Cmdr reading images so they can be searched by what's in them), shown above the progress bar. Sits alongside the drive-indexing rows. Sentence case, terse.",
-    "screenshot": "indexing-checklist.png",
-    "screenshotNote": "The drive-indexing checklist, pictured here. Your string belongs to the image-indexing row that appears beside these drive rows while Cmdr reads image contents: its title, progress, speed, or a paused or waiting state.",
+    "screenshot": "settings-image-indexing-on.png",
     "visibility": "tooltip"
   },
   "indexing.enrich.progress": "{total, plural, one {{doneText} of {totalText} image} other {{doneText} of {totalText} images}}",
@@ -374,8 +372,7 @@
       "total": "raw total; drives the plural, since the noun follows the total",
       "totalText": "total images to index, formatted (e.g. 5,000)"
     },
-    "screenshot": "indexing-checklist.png",
-    "screenshotNote": "The drive-indexing checklist, pictured here. Your string belongs to the image-indexing row that appears beside these drive rows while Cmdr reads image contents: its title, progress, speed, or a paused or waiting state."
+    "screenshot": "settings-image-indexing-on.png"
   },
   "indexing.enrich.rate": "{rateText}/min",
   "@indexing.enrich.rate": {
@@ -418,15 +415,13 @@
   "indexing.enrich.imagesBarLabel": "Images indexed",
   "@indexing.enrich.imagesBarLabel": {
     "description": "Accessible label (screen-reader only) for the images progress bar in the Image-indexing row. Not shown visually.",
-    "screenshot": "indexing-checklist.png",
-    "screenshotNote": "The drive-indexing checklist, pictured here. Your string belongs to the image-indexing row that appears beside these drive rows while Cmdr reads image contents: its title, progress, speed, or a paused or waiting state.",
+    "screenshot": "settings-image-indexing-on.png",
     "visibility": "screenReader"
   },
   "indexing.enrich.bytesBarLabel": "Image data processed",
   "@indexing.enrich.bytesBarLabel": {
     "description": "Accessible label (screen-reader only) for the second progress bar, which tracks how much image DATA (bytes) has been processed. Not shown visually.",
-    "screenshot": "indexing-checklist.png",
-    "screenshotNote": "The drive-indexing checklist, pictured here. Your string belongs to the image-indexing row that appears beside these drive rows while Cmdr reads image contents: its title, progress, speed, or a paused or waiting state.",
+    "screenshot": "settings-image-indexing-on.png",
     "visibility": "screenReader"
   }
 }

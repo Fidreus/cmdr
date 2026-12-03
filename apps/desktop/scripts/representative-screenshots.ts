@@ -467,7 +467,7 @@ export const REPRESENTATIVE_SCREENSHOTS: RepresentativeMapping[] = [
     note: 'Settings > Indexing > Drive indexing, pictured here. Your string is the small badge on a row the main switch overrides, shown only while that switch is off.',
   },
   // Image indexing's states the capture can't stage (`test/e2e-playwright/i18n-capture-image-index.ts`):
-  // what sits behind a native confirm, a drag, or a running download, and the per-network-drive rows.
+  // what sits behind a native confirm, a drag, or a running download.
   {
     prefix: 'settings.mediaIndex.clip.',
     screenshot: 'settings-image-indexing-chosen-folders.png',
@@ -485,33 +485,18 @@ export const REPRESENTATIVE_SCREENSHOTS: RepresentativeMapping[] = [
       'space is freed (or couldn’t be).',
   },
   {
+    prefix: 'settings.mediaIndex.networkVolumes.none',
+    screenshot: 'settings-image-indexing-on.png',
+    note:
+      'Settings > Indexing > Image indexing, pictured here with two network drives listed in the Folders to index card. ' +
+      'Your string is the line that takes their place when no network drive is connected.',
+  },
+  {
     prefix: 'settings.mediaIndex.importanceThreshold.delta',
     screenshot: 'settings-image-indexing-importance.png',
     note:
       'Settings > Indexing > Image indexing, pictured here with its slider. Your string is the short line under the slider ' +
       'that appears only while you drag it, saying how many images the new position adds or leaves out.',
-  },
-  ...[
-    'settings.mediaIndex.networkVolumes.optIn',
-    'settings.mediaIndex.networkVolumes.always',
-    'settings.mediaIndex.networkVolumes.paused',
-    'settings.mediaIndex.networkVolumes.indexed',
-    'settings.mediaIndex.networkVolumes.notIndexedYet',
-    'settings.mediaIndex.progress.counting',
-  ].map((prefix) => ({
-    prefix,
-    screenshot: 'settings-image-indexing-on.png',
-    note:
-      'Settings > Indexing > Image indexing, pictured here. Your string belongs to the row each connected network drive gets ' +
-      'in the Folders to index card, in place of the “no network drives” line shown here: its switches, their help text, ' +
-      'or the drive’s indexing status.',
-  })),
-  {
-    prefix: 'settings.mediaIndex.progressSummary.',
-    screenshot: 'settings-image-indexing-on.png',
-    note:
-      'Settings > Indexing > Image indexing, pictured here. Your string is the heading over the per-drive progress that ' +
-      'appears in the top card, under the privacy note, while Cmdr is reading images.',
   },
   {
     // Only rendered while the downloads watcher lacks Full Disk Access, which the capture machine has.
