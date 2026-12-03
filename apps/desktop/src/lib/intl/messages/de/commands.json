@@ -1160,9 +1160,9 @@
   "@commands.serversConnect.label": {
     "sourceHash": "6188f47"
   },
-  "commands.shareMountBack.label": "Öffnen einer Freigabe abbrechen oder zurückgehen",
+  "commands.shareMountBack.label": "Öffnen einer Freigabe abbrechen oder zur Liste der Freigaben zurückgehen",
   "@commands.shareMountBack.label": {
-    "sourceHash": "ae57399"
+    "sourceHash": "ecb026a"
   },
   "commands.volumeSelect.label": "Volume auswählen",
   "@commands.volumeSelect.label": {

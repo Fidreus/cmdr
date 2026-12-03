@@ -5,8 +5,8 @@
   },
   "mtp.connectedToast.body": "{platform, select, macos {Cmdr hat den macOS-Kameradienst (ptpcamerad) angehalten, um auf dieses Gerät zuzugreifen. Um es in einer anderen App zu nutzen, deaktiviere die MTP-Unterstützung in den Einstellungen.} windows {} linuxGnome {Um dieses Gerät in einer anderen App zu nutzen, deaktiviere die MTP-Unterstützung in den Einstellungen.} linuxKde {Um dieses Gerät in einer anderen App zu nutzen, deaktiviere die MTP-Unterstützung unter „Cmdr einrichten“.} other {Um dieses Gerät in einer anderen App zu nutzen, deaktiviere die MTP-Unterstützung in den Einstellungen.}}",
   "@mtp.connectedToast.body": {
-    "sourceHash": "b7aa493",
-    "sameAsSourceJustification": "The windows branch is empty in English (Windows has no camera daemon to pause, so the toast carries no body there); an empty branch is empty in every language."
+    "sourceHash": "f349657",
+    "sameAsSourceJustification": "Only the windows branch matches the English, and it's empty on purpose: Windows shares the device with File Explorer, so the toast has no body line there (per the @key note)."
   },
   "mtp.connectedToast.dontShowAgain": "Nicht mehr anzeigen",
   "@mtp.connectedToast.dontShowAgain": {

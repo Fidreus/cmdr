@@ -680,7 +680,7 @@
   },
   "settings.indexing.enabled.label": "{platform, select, windows {Laufwerksindizierung} other {Laufwerksindizierung}}",
   "@settings.indexing.enabled.label": {
-    "sourceHash": "38d916b"
+    "sourceHash": "daea02c"
   },
   "settings.indexing.enabled.description": "Indiziert dein Laufwerk im Hintergrund für sofortige Ordnergrößen.",
   "@settings.indexing.enabled.description": {
@@ -1163,9 +1163,9 @@
   "@settings.behavior.notifications.keepUntilClosed.label": {
     "sourceHash": "bc58ecc"
   },
-  "settings.behavior.notifications.keepUntilClosed.description": "Statt nach ein paar Sekunden zu verschwinden.",
+  "settings.behavior.notifications.keepUntilClosed.description": "Sonst verschwinden sie nach ein paar Sekunden.",
   "@settings.behavior.notifications.keepUntilClosed.description": {
-    "sourceHash": "2df854c"
+    "sourceHash": "265e55f"
   },
   "settings.behavior.notifications.keepUntilClosed.keywords": "Hinweis, Benachrichtigung, Zeitlimit, Dauer, Zeit, verschwinden, ausblenden, schließen, behalten, Bedienungshilfen, Barrierefreiheit",
   "@settings.behavior.notifications.keepUntilClosed.keywords": {
@@ -1208,9 +1208,9 @@
   "@settings.search.autoApply.label": {
     "sourceHash": "06b0f9f"
   },
-  "settings.search.autoApply.description": "{platform, select, windows {Suchen starten 1 Sekunde, nachdem du mit dem Tippen aufhörst. KI-Suchen warten, weil sie Geld kosten. Wenn das ausgeschaltet ist, drücke die Eingabetaste oder wähle die Schaltfläche zum Ausführen aus.} other {Suchen starten 1 Sekunde, nachdem du mit dem Tippen aufhörst. KI-Suchen warten, weil sie Geld kosten. Wenn das ausgeschaltet ist, drücke die Eingabetaste oder klicke auf die Taste zum Ausführen.}}",
+  "settings.search.autoApply.description": "{platform, select, windows {Suchen starten 1 Sekunde, nachdem du mit dem Tippen aufhörst. KI-Suchen warten auf die Eingabetaste, weil sie Geld kosten. Wenn das ausgeschaltet ist, drücke die Eingabetaste oder wähle die Schaltfläche zum Ausführen aus.} other {Suchen starten 1 Sekunde, nachdem du mit dem Tippen aufhörst. KI-Suchen warten auf die Eingabetaste, weil sie Geld kosten. Wenn das ausgeschaltet ist, drücke die Eingabetaste oder klicke auf die Taste zum Ausführen.}}",
   "@settings.search.autoApply.description": {
-    "sourceHash": "3aa9f59"
+    "sourceHash": "5880ce0"
   },
   "settings.search.autoApply.summary": "Führt Namens- und Regex-Suchen beim Tippen aus. KI-Suchen warten auf die Eingabetaste.",
   "@settings.search.autoApply.summary": {
@@ -1288,9 +1288,9 @@
   "@settings.ai.reasoningEfforts.description": {
     "sourceHash": "0a6d851"
   },
-  "settings.ai.reasoningEfforts.summary": "Mehr Nachdenken hilft bei kniffligen Aufgaben, ist aber langsamer und kostet mehr.",
+  "settings.ai.reasoningEfforts.summary": "Ein höherer Wert hilft bei kniffligen Aufgaben, ist aber langsamer und kostet mehr.",
   "@settings.ai.reasoningEfforts.summary": {
-    "sourceHash": "5c3f87f"
+    "sourceHash": "2e2d5cc"
   },
   "settings.ai.reasoningEfforts.keywords": "Denkaufwand, Aufwand, Denken, Nachdenken, Überlegen, Reasoning, Denkzeit, Tiefe, Geschwindigkeit, Kosten, Qualität",
   "@settings.ai.reasoningEfforts.keywords": {
@@ -1369,9 +1369,9 @@
   "@settings.network.requireSmbEncryption.description": {
     "sourceHash": "6025cf4"
   },
-  "settings.network.requireSmbEncryption.summary": "Freigaben, die sich nicht verschlüsseln lassen, öffnen sich nicht, und Gäste müssen sich anmelden.",
+  "settings.network.requireSmbEncryption.summary": "Freigaben, die sich nicht verschlüsseln lassen, öffnen sich nicht, und du musst dich anmelden, statt dich als Gast zu verbinden.",
   "@settings.network.requireSmbEncryption.summary": {
-    "sourceHash": "bc73348"
+    "sourceHash": "865c6db"
   },
   "settings.network.requireSmbEncryption.keywords": "verschlüsseln, verschlüsselt, Sicherheit, sicher, Datenschutz, Privatsphäre, abhörsicher, Schutz",
   "@settings.network.requireSmbEncryption.keywords": {
@@ -1656,7 +1656,7 @@
   },
   "settings.analytics.enabled.description": "Schalte das bitte ein, damit wir während der offenen Beta sehen, welche Funktionen wichtig sind.\nDie Statistiken sind mit einer zufälligen ID verknüpft, nicht mit deinem Namen oder deiner E-Mail-Adresse.\nCmdr sendet nie Dateinamen, Pfade, Suchbegriffe oder Prompts.\nWenn das ausgeschaltet ist, sendet Cmdr keine Statistiken.",
   "@settings.analytics.enabled.description": {
-    "sourceHash": "c7057bd"
+    "sourceHash": "c954f5c"
   },
   "settings.analytics.enabled.keywords": "Analyse, Nutzung, Nutzungsdaten, Statistik, Statistiken, Datenschutz, Privatsphäre, Telemetrie, Beta, Tracking, abmelden, deaktivieren",
   "@settings.analytics.enabled.keywords": {
@@ -2034,9 +2034,9 @@
   "@settings.advanced.logLlmCalls.label": {
     "sourceHash": "f865b3e"
   },
-  "settings.advanced.logLlmCalls.description": "{platform, select, macos {Cmdr schreibt sie zur Fehlerbehebung in den Ordner llm-logs. Diese Dateien bleiben auf deinem Mac.} windows {Cmdr schreibt sie zur Fehlerbehebung in den Ordner llm-logs. Diese Dateien bleiben auf deinem PC.} other {Cmdr schreibt sie zur Fehlerbehebung in den Ordner llm-logs. Diese Dateien bleiben auf deinem Computer.}}",
+  "settings.advanced.logLlmCalls.description": "{platform, select, macos {Cmdr schreibt die KI-Anfragen und -Antworten zur Fehlerbehebung in den Ordner llm-logs. Diese Dateien bleiben auf deinem Mac.} windows {Cmdr schreibt die KI-Anfragen und -Antworten zur Fehlerbehebung in den Ordner llm-logs. Diese Dateien bleiben auf deinem PC.} other {Cmdr schreibt die KI-Anfragen und -Antworten zur Fehlerbehebung in den Ordner llm-logs. Diese Dateien bleiben auf deinem Computer.}}",
   "@settings.advanced.logLlmCalls.description": {
-    "sourceHash": "c7e917a"
+    "sourceHash": "77cf5c9"
   },
   "settings.advanced.logLlmCalls.summary": "Speichert jede KI-Anfrage und -Antwort lokal, Dateipfade inklusive.",
   "@settings.advanced.logLlmCalls.summary": {
@@ -2522,7 +2522,7 @@
   },
   "settings.section.driveIndexing": "{platform, select, windows {Laufwerksindizierung} other {Laufwerksindizierung}}",
   "@settings.section.driveIndexing": {
-    "sourceHash": "38d916b"
+    "sourceHash": "daea02c"
   },
   "settings.section.imageIndexing": "Bildindizierung",
   "@settings.section.imageIndexing": {
@@ -2648,7 +2648,7 @@
   },
   "settings.askCmdr.proactive.description": "Cmdr behält die Ordner im Blick, in denen du arbeitest, um etwas zu finden, das einen Vorschlag wert ist.",
   "@settings.askCmdr.proactive.description": {
-    "sourceHash": "e4261b4"
+    "sourceHash": "12a2adf"
   },
   "settings.askCmdr.proactive.summary": "Cmdr beginnt einen Chat mit einem Vorschlag. Nichts läuft, bevor du zustimmst.",
   "@settings.askCmdr.proactive.summary": {
@@ -3055,7 +3055,7 @@
   },
   "settings.appearance.appColorHintPrefix": "{platform, select, macos {Um deine System-Akzentfarbe zu ändern, geh zu} windows {Um deine System-Akzentfarbe zu ändern, öffne} other {Um deine System-Akzentfarbe zu ändern, öffne}}",
   "@settings.appearance.appColorHintPrefix": {
-    "sourceHash": "f06932f"
+    "sourceHash": "d5f952e"
   },
   "settings.appearance.appColorHintLink": "{platform, select, macos {{systemSettings} > {appearance}} windows {Einstellungen > Personalisierung > Farben} other {deine System-Einstellungen für das Erscheinungsbild}}",
   "@settings.appearance.appColorHintLink": {
@@ -3306,9 +3306,9 @@
   "@settings.securityLog.enabled.label": {
     "sourceHash": "9f5e32e"
   },
-  "settings.securityLog.enabled.description": "Die Aufzeichnung hält sicherheitsrelevante Änderungen und Ablehnungen fest, etwa die Zustimmung zu Cloud-KI, ein installiertes Update oder eine App, die der MCP-Server abgewiesen hat. Sie enthält keine Dateinamen, Inhalte oder Passwörter.",
+  "settings.securityLog.enabled.description": "Cmdr zeichnet sicherheitsrelevante Änderungen und Ablehnungen auf, etwa die Zustimmung zu Cloud-KI, ein installiertes Update oder eine App, die der MCP-Server abgewiesen hat. Die Aufzeichnung enthält keine Dateinamen, Inhalte oder Passwörter.",
   "@settings.securityLog.enabled.description": {
-    "sourceHash": "3692a3d"
+    "sourceHash": "4e32912"
   },
   "settings.securityLog.enabled.summary": "{platform, select, macos {Eine kleine lokale Aufzeichnung der Sicherheitsereignisse. Sie verlässt deinen Mac nie.} windows {Eine kleine lokale Aufzeichnung der Sicherheitsereignisse. Sie verlässt deinen PC nie.} other {Eine kleine lokale Aufzeichnung der Sicherheitsereignisse. Sie verlässt deinen Computer nie.}}",
   "@settings.securityLog.enabled.summary": {
@@ -3620,9 +3620,9 @@
   "@settings.adb.install.intro": {
     "sourceHash": "9f7a0f4"
   },
-  "settings.adb.pathPlaceholder": "Wird automatisch gefunden",
+  "settings.adb.pathPlaceholder": "Findet Cmdr selbst",
   "@settings.adb.pathPlaceholder": {
-    "sourceHash": "14fac78"
+    "sourceHash": "0cad03a"
   },
   "settings.adb.browse": "Durchsuchen …",
   "@settings.adb.browse": {

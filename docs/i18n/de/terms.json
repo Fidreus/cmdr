@@ -4698,5 +4698,69 @@
     "chosen": "Runtime",
     "confidence": "high",
     "sources": "ms TBX runtime → Runtime; the catalog's ai.local.installStepExtracting (Runtime wird entpackt)"
+  },
+  "ai-take": {
+    "chosen": "KI-Kommentar",
+    "accept": ["KI-Kommentare", "Kommentar"],
+    "forms": "the setting, column, and command → KI-Kommentar (KI-Kommentar stoppen); a short take → kurzer Kommentar; its take → sein Kommentar",
+    "confidence": "high",
+    "sources": "catalog, eight keys agree (settings.aboutThis.aiVerdict.label, commands.aboutThisStopVerdict.label, aboutThis.verdict.*); no OS or file-manager source names the feature"
+  },
+  "operating-system": {
+    "chosen": "System",
+    "accept": ["Systems", "Systemdienst", "Systemverbindung", "Systemeinbindung", "systemweit", "Systemgröße"],
+    "forms": "the system as an actor → das System (Das System hält einen Ordner … geschlossen); set up by the system → vom System angelegt; compounds couple without a hyphen (Systemverbindung, Systemdienst)",
+    "confidence": "high",
+    "sources": "macOS Finder FI15 „dem System vorbehalten“, RN3.1 „Das System behandelt …“ (de/macOS/Finder/LocalizableMerged.json); Xfce Thunar „vom System ausgehängt“; catalog, about 30 keys agree (search.coverage.line.offLimits, errors.listing.*, aboutThis.*)"
+  },
+  "system-drive": {
+    "chosen": "Systemlaufwerk",
+    "accept": ["Systemlaufwerks"],
+    "avoid": [
+      {
+        "form": "Systemdatenträger",
+        "why": "MS disk-management jargon; the startup-disk ruling already gives Windows and Linux Systemlaufwerk"
+      }
+    ],
+    "confidence": "high",
+    "sources": "MS TBX system drive → Systemlaufwerk (de/microsoft-terminology/GERMAN.tbx); Xfce Thunar System Drive → Systemlaufwerk (de/xfce-thunar/thunar.po)"
+  },
+  "hardware": {
+    "chosen": "Hardware",
+    "accept": ["Hardware-Ebene"],
+    "forms": "hardware-level → auf Hardware-Ebene; NAS hardware → NAS-Hardware",
+    "confidence": "high",
+    "sources": "MS TBX hardware → Hardware (de/microsoft-terminology/GERMAN.tbx); catalog (errors.listing.diskReadProblem.explanation, errors.listing.deviceProblem.explanation, settings.network.smbConcurrency.description)"
+  },
+  "library-folder": {
+    "chosen": "Library",
+    "forms": "the folder in prose → der Ordner „Library“ (dein Ordner „Library“, in deinem Ordner „Library“); the computer's one → der Ordner „Library“ des Computers",
+    "avoid": [
+      {
+        "form": "Bibliothek",
+        "why": "Finder leaves the folder's name English (Go menu 300866 Library); Bibliothek and Mediathek are other things"
+      }
+    ],
+    "confidence": "confirmed",
+    "sources": "macOS Finder MenuBar 300866 Library → Library, Finder Localizable Library → Library (de/macOS/Finder)"
+  },
+  "dev-tool": {
+    "chosen": "Werkzeug",
+    "accept": ["Werkzeuge", "Befehlszeilen-Werkzeug", "Befehlszeilen-Werkzeuge"],
+    "forms": "command-line tool → Befehlszeilen-Werkzeug (aboutThis.homeTool.*); the tool is installed → das Werkzeug ist installiert",
+    "avoid": [
+      {
+        "form": "Tool",
+        "why": "MS's Befehlszeilentool is the Windows register; the catalog's Ask Cmdr decision already takes Werkzeug over Tool for end users"
+      }
+    ],
+    "confidence": "high",
+    "sources": "MS TBX command-line tool → Befehlszeilentool / Befehlszeilenprogramm; catalog, six keys agree (aboutThis.homeTool.*, aboutThis.owner.toolHow); decisions.md § Ask Cmdr (Werkzeug over Tool)"
+  },
+  "photo-location": {
+    "chosen": "Aufnahmeort",
+    "forms": "without its location → ohne Aufnahmeort; camera details and location → die Kameraangaben und der Aufnahmeort",
+    "confidence": "high",
+    "sources": "catalog, three keys agree (ai.cloudConsent.aboutThis.lookInside, ai.cloudConsent.askCmdr.item.contents, aboutThis.verdict.given.cameraDetails); the pile's Location → Ort / Standort (Finder) is the file-place or device sense, so the photo's GPS place takes the photo word"
   }
 }

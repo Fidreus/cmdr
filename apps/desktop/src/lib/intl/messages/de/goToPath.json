@@ -33,7 +33,7 @@
   },
   "goToPath.dialog.throughLinkHint": "Das „..“ folgt auf eine symbolische Verknüpfung, daher führt dieser Pfad zu {dir}.",
   "@goToPath.dialog.throughLinkHint": {
-    "sourceHash": "1a3b3e1"
+    "sourceHash": "31d52fc"
   },
   "goToPath.toast.landedOnAncestor": "<req>{requested}</req> existiert nicht, daher haben wir dich zu <land>{landed}</land> gebracht.",
   "@goToPath.toast.landedOnAncestor": {

@@ -728,7 +728,7 @@
   },
   "aboutThis.homeTool.gnuPg": "GnuPG, für Schlüssel zum Verschlüsseln und Signieren",
   "@aboutThis.homeTool.gnuPg": {
-    "sourceHash": "2bfadbc"
+    "sourceHash": "f5294a5"
   },
   "aboutThis.homeTool.gradle": "Gradle, ein Build-Werkzeug",
   "@aboutThis.homeTool.gradle": {
