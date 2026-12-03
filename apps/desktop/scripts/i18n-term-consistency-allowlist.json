@@ -121,7 +121,7 @@
       },
       {
         "source": "Drive indexing",
-        "reason": "Windows names a drive `lecteur` (fr `drive` ruling), so the per-OS Settings label and section say `Indexation des lecteurs` on Windows. `onboarding.stepOptional.indexing.title` is a plain value every OS reads, so it keeps the macOS `Indexation du disque` until the source gives it a `windows` branch (queued in the fr run's feedback)."
+        "reason": "Windows takes the fr `drive` ruling's Windows form, so the per-OS Settings label and section use it there. `onboarding.stepOptional.indexing.title` is a plain value every OS reads, so it keeps the macOS `Indexation du disque` until the source gives it a `windows` branch (queued in the fr run's feedback)."
       },
       {
         "source": "Rolling back",

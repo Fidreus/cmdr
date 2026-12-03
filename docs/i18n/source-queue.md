@@ -31,23 +31,38 @@ Process feedback (a translator's homemade scripts and workarounds) goes under it
   (#739). (nl, ru)
 - `settings.fileOperations.mtpEnabled.description`: "“Android Auto” works too" is unclear (a USB mode that also allows
   file transfer?). Needs David's meaning (#739). (all)
+- `operating-system`'s `match` "the system" hits "The system-wide combo"
+  (`settings.behavior.fileSystemWatching.globalGoToLatestShortcut.binding.description`), a global shortcut, not the OS.
+  Add "the system-wide" to its `notMatch`, then drop the key exceptions es, pt, and uk carry. (es, pt, uk, zh, zh-Hant)
+- `onboarding.stepOptional.indexing.title` ("Drive indexing") is a plain value while its Settings twins gained a
+  `windows` branch, so Windows shows two names; fr and pt allowlisted the split in `term-consistency`. Give it the same
+  branch. Those twins and `errors.write.cantTellIfSameFile.message` also have byte-identical branches with no stated
+  reason. (fr, pt, cs, nl, sv)
+- `askCmdr.wake.providerRefusing` (and `askCmdr.providerNotice.*`) write "in Settings" where every sibling pointer
+  writes "in settings"; pick one casing. (fr, hu, nl, sv, vi, zh)
+- Descriptions: `settings.adb.pathPlaceholder` doesn't say what "it" is (fr, nl, sv); the `placeholders` of
+  `operationLog.dialog.checkedCount` and `operationLog.tree.backfillProgress` are empty (de, hu, ru, es, nl, vi, zh,
+  zh-Hant); `fileExplorer.functionKeyBar.hiddenToast` and `whatsNew.optOutToast` miss a space after a period (de, ru);
+  `errors.write.trashRefused.suggestion.trashNotWritableWithKey` still says "the Mac's main drive" (hu).
+- `operationLog.tree.backfillProgress`: "Read" reads as a verb or a participle, and `count` is the total, so a
+  participle can't agree with the done count. "{doneText} of {totalText} items read", driven by the done count? (es, sv)
+- `errors.listing.nfsMountRefused.*`: no `windows` branch ("this PC"), unlike `servers.refusal.exportRefused`. The
+  suggestion's description could say "mount" means the system attaching the share as a volume (cs, ru fold it into
+  "connect") and point "privileged ports" at `servers.refusal.reservedPortRequired`. A `windows` branch would also let
+  Windows take its own word for mounting (zh-Hant 掛接 vs Linux 掛載). (de, uk, cs, ru, pt, zh-Hant)
+- `licensing.section.includedAi` is a plain value whose description says on-device means the Mac, so cs ships "na Macu"
+  to Windows too. Make it per-OS or neutral. (cs)
+- `ai.secretError.removeBody`: the Linux branches say "Unlock your keyring and try again" (copied from `.body`) where
+  macOS and Windows say to delete the entry by hand. Deliberate? Then the description should say so. (zh-Hant)
+- `commands.shareMountBack.label`: "its list" is terse, and the `go-back` concept (history navigation) hits it. (uk)
+- GNOME "Preferences" capitals: the note should say to capitalize only where the language writes the window title as a
+  name in prose (ru keeps «в параметрах»). (ru)
 
 ## For the next translator pass
 
 Locale-side fixes translators found, beyond the stale and missing keys the checks list:
 
-- vi: `search.coverage.deniedFullDiskAccess` and `search.coverage.setUpFullDiskAccess` say `quyền truy cập toàn bộ đĩa`,
-  but Apple's pane is `Quyền truy cập đầy đủ vào ổ đĩa`;
-  `settings.behavior.fileSystemWatching.lowDiskSpaceNotifications.label` uses `Thiếu`, which vi's `free-space` ruling
-  avoids.
-- hu, cs: `settings.askCmdr.interactiveModel.placeholder` should quote the `sameAs` label exactly (cs also lacks a
-  no-break space).
-- fr, de, hu, ru: the `windows` branches of `menu.app.settings`, `fileExplorer.functionKeyBar.hiddenToast`,
-  `fileExplorer.quickFilter.intro.openSettings`, `onboarding.stepBeta.signup.unreachable`, `whatsNew.optOutToast`, and
-  `ai.cloudConsent.logsNote` name the settings window; use Microsoft's word where it differs (es and pt already do).
-- New concepts with no rulings yet: `ai-take`, `operating-system`, `system-drive` (nl, pt, uk, vi, and zh reuse the
-  words `fileExplorer.dirSize.pausedForSpaceOtherDrive` ships), `hardware`, `library-folder`, `dev-tool`, and
-  `photo-location`.
+- None open.
 
 ## Process feedback
 
@@ -58,7 +73,7 @@ the entries (`docs/guides/multi-agent-refactors.md` § Fan-out sweeps).
 
 - Brief size: per-OS and new-feature briefs still run 60–160k tokens. A keys-only first read (`--compact`), and no
   Translation memory when every key is a per-OS restale, would fit them in one or two Reads. (cs, hu, de, es, fr, nl,
-  sv, uk)
+  sv, uk, zh, zh-Hant)
 - Overlays in batches: `--lang all` briefs and `i18n:values` leave out `es-419`, which gets no run directory. The brief
   could pre-list the Spain-only forms a batch's `es` values would need a fork for (including tense: `es-419` forks the
   compound perfect to the preterite), and flag a new key whose sibling is forked. A check could also flag an overlay
@@ -81,5 +96,17 @@ the entries (`docs/guides/multi-agent-refactors.md` § Fan-out sweeps).
 - Matcher: strip a filename-shaped token (`.fuse_hidden*`) like dotted names, and exempt brand words in the mechanics
   check (`SDKMAN!` needed lookbehinds in es and fr). (all, es, fr)
 - `i18n:apply` noise: it asks to add a `sameAsSourceJustification` a key already has, `--dry-run` after a real apply
-  reports dropped forks as failures, and an overlay run lists never-forked keys as "Not covered". (es, nl, sv, zh-Hant,
-  es-419)
+  reports dropped forks as failures, an overlay run lists never-forked keys as "Not covered", and the write summary
+  prints before that list, so a piped `tail` hides it. (es, nl, sv, zh-Hant, es-419)
+- Concept hits: settling an unruled concept needs every key its `match` hits beside the locale's value (and which would
+  drift); every translator in the 2026-12-03 batch wrote that lookup by hand. Build
+  `pnpm i18n:term <concept> --hits --lang <tag>`. (all)
+- Brief scope: concepts the lead asks to settle outside the batch, and keys outside the batch that quote a batch label
+  (a label that gained a per-OS branch dragged four Windows pointers along), appear nowhere in the brief. List both.
+  (hu, sv, pt, uk, fr, cs, vi)
+- `--help` fails on `i18n:term`, `i18n:values`, and `i18n:apply` (unknown option); `i18n:values --keys` aborts on one
+  unmatched glob and has no `--grep <English text>`; the scoped `check-locale` doesn't print the locale-wide drift count
+  a translator must not grow; the brief doesn't say `i18n:apply` takes keys outside `keys.txt`, nor how to keep an empty
+  per-OS branch. (all, nl, uk, de, cs)
+- Parallel runs: the `--parallel` block doesn't say whether `i18n-term-consistency-allowlist.json` counts as shared;
+  this batch let each translator add a reasoned entry for its own locale. (fr)
