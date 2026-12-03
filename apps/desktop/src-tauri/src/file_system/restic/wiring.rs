@@ -4,6 +4,7 @@
 use std::path::Path;
 use std::sync::{Arc, OnceLock};
 
+use cmdr_fs::app_path::AppPath;
 use cmdr_fs::entry::FileEntry;
 use cmdr_fs::restic_view::restic_route_candidates;
 use cmdr_restic::{ResticRepos, is_restic_repo};
@@ -41,13 +42,16 @@ pub(super) const MAX_REPO_ROOT_ENTRIES: usize = 32;
 /// would be a bug the other way. An unconfirmed miss that wrote, though, would
 /// put a real `Browse snapshots` folder inside someone's repo, which is why this
 /// does the I/O the routing hot path doesn't.
-pub fn local_path_is_in_a_restic_view(path: &Path) -> bool {
-    restic_route_candidates(path).any(
-        |repo_root| match repos().serves_confirmed(DEFAULT_VOLUME_ID, &repo_root) {
+pub fn local_path_is_in_a_restic_view(path: &AppPath) -> bool {
+    restic_route_candidates(path).any(|repo_root| {
+        match repos().serves_confirmed_at(DEFAULT_VOLUME_ID, repo_root) {
             Some(known) => known,
-            None => local_folder_is_a_repo(&repo_root),
-        },
-    )
+            // A folder with no native path holds no repo `std::fs` can read.
+            None => repo_root
+                .to_native()
+                .is_ok_and(|folder| local_folder_is_a_repo(&folder)),
+        }
+    })
 }
 
 /// Whether `path` on `volume_id` sits at or inside the view of a repo the hub
@@ -59,8 +63,8 @@ pub fn local_path_is_in_a_restic_view(path: &Path) -> bool {
 /// words a plan where nothing exists by the view
 /// (`tools/propose/rename/rows.rs`, `MissingUnderSnapshots`); apply's
 /// `is_a_view_row` refuses such a row regardless.
-pub fn memo_says_in_a_restic_view(volume_id: &str, path: &Path) -> bool {
-    restic_route_candidates(path).any(|repo_root| repos().serves_confirmed(volume_id, &repo_root) == Some(true))
+pub fn memo_says_in_a_restic_view(volume_id: &str, path: &AppPath) -> bool {
+    restic_route_candidates(path).any(|repo_root| repos().serves_confirmed_at(volume_id, repo_root) == Some(true))
 }
 
 /// Reads `folder` with `std::fs` and asks `is_restic_repo`, giving up past

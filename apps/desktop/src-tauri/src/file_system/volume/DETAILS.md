@@ -160,9 +160,10 @@ and each is capped by an LRU of its own; `ResolvedVolume.routed` says which one 
 - **The seam speaks app paths.** `resolve`, `resolve_to_list`, `resolve_local_only`, and the two archive predicates
   take an `&AppPath`, and the archive route confirms, splits, and mints typed (`cmdr_archive`'s typed confirms,
   `ArchiveVolume::new_at`), so a Windows pane's `C:/…/a.zip/x` routes where its native `C:\…` text never split. The
-  git and restic candidates (`cmdr_git::portal_route`, `cmdr_fs::restic_view`) still read `std::path`, so
-  `routing.rs`'s `lexical_spelling` crosses once for them, and the boundaries' left-to-right order counts that one
-  spelling's components. Callers still holding a `std::path` value cross at one named helper each, beside the seam that
+  restic candidates (`cmdr_fs::restic_view`) read the app path and route typed (`confirm_repo_at`,
+  `ResticVolume::new_at`), so a repo root on `sftp://nas/` stays whole (#1308). The git candidate
+  (`cmdr_git::portal_route`) still reads `std::path`, so `routing.rs`'s `lexical_spelling` crosses once for it, and the
+  boundaries' left-to-right order counts that one spelling's components (each restic root's place read off its own). Callers still holding a `std::path` value cross at one named helper each, beside the seam that
   hands it over (the engines' host traits in `listing_host/volumes.rs` and `operations_host/volumes.rs`, the viewer's
   `requested_on_volume`); the plan's 10c record lists who removes each.
 - **Most readers ask `is_routed()`, not the kind.** Skipping drive-index enrich/verify follows from being routed at

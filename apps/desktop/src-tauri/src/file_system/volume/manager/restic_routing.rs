@@ -15,7 +15,6 @@ use crate::file_system::volume::{ResolvedVolume, RoutedKind};
 use crate::ignore_poison::IgnorePoison;
 use cmdr_fs::app_path::AppPath;
 use std::collections::{HashMap, VecDeque};
-use std::path::Path;
 use std::sync::{Arc, Weak};
 
 /// Max number of `ResticVolume`s kept registered at once. A view is cheap (the
@@ -57,7 +56,7 @@ impl VolumeManager {
     /// A miss in the hub's memo costs ONE bounded listing of `repo_root` on the
     /// parent, remembered both ways, so a real folder named `Browse snapshots`
     /// outside a repo pays it once, not per call.
-    pub(super) async fn resolve_restic(&self, volume_id: &str, repo_root: &Path, path: &AppPath) -> ResticAnswer {
+    pub(super) async fn resolve_restic(&self, volume_id: &str, repo_root: &AppPath, path: &AppPath) -> ResticAnswer {
         let Some(parent) = self.get(volume_id) else {
             return ResticAnswer::PassOn;
         };
@@ -66,7 +65,7 @@ impl VolumeManager {
             // browsable a second level down; the overlay never offers it either.
             return ResticAnswer::PassOn;
         }
-        match wiring::repos().confirm_repo(volume_id, &parent, repo_root).await {
+        match wiring::repos().confirm_repo_at(volume_id, &parent, repo_root).await {
             Some(true) => ResticAnswer::Routed(self.register_restic(volume_id, parent, repo_root, path)),
             Some(false) => ResticAnswer::PassOn,
             None => ResticAnswer::Undecided,
@@ -81,10 +80,10 @@ impl VolumeManager {
     pub(super) fn resolve_restic_from_memo(
         &self,
         volume_id: &str,
-        repo_root: &Path,
+        repo_root: &AppPath,
         path: &AppPath,
     ) -> Option<ResolvedVolume> {
-        if wiring::repos().serves_confirmed(volume_id, repo_root) != Some(true) {
+        if wiring::repos().serves_confirmed_at(volume_id, repo_root) != Some(true) {
             return None;
         }
         let parent = self.get(volume_id)?;
@@ -101,7 +100,7 @@ impl VolumeManager {
         &self,
         volume_id: &str,
         parent: Arc<dyn Volume>,
-        repo_root: &Path,
+        repo_root: &AppPath,
         path: &AppPath,
     ) -> ResolvedVolume {
         let view_id = restic_volume_id(volume_id, repo_root);
@@ -113,11 +112,11 @@ impl VolumeManager {
                 .is_some_and(|minted_over| Weak::ptr_eq(minted_over, &Arc::downgrade(&parent)))
         };
         if !current || self.get(&view_id).is_none() {
-            let view = Arc::new(cmdr_restic::ResticVolume::new(
+            let view = Arc::new(cmdr_restic::ResticVolume::new_at(
                 Arc::clone(wiring::repos()),
                 volume_id,
                 Arc::clone(&parent),
-                repo_root.to_path_buf(),
+                repo_root.to_owned(),
             ));
             // `register`, not `register_if_absent`: same root, so it swaps the
             // volume in place when the parent changed.
@@ -164,7 +163,7 @@ impl VolumeManager {
 /// `restic-{hash(volume id, repo root)}`. Backend-internal only (the frontend
 /// holds the parent drive id), and lexical, ❌ no `canonicalize`: it's a `stat`,
 /// on a network parent a slow one, and the hub keys its repos the same way.
-pub(super) fn restic_volume_id(volume_id: &str, repo_root: &Path) -> String {
+pub(super) fn restic_volume_id(volume_id: &str, repo_root: &AppPath) -> String {
     use std::hash::{Hash, Hasher};
     let mut hasher = std::collections::hash_map::DefaultHasher::new();
     volume_id.hash(&mut hasher);

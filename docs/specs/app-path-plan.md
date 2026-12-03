@@ -138,8 +138,8 @@ nothing may decide "same file" or "inside" by app path. The rules and the loopba
 of `cmdr-operations`' oracle callers (`scan_walker`, `scan_oracle`, `conflict_preflight`, `look_alike`,
 `scan_preview/volume`, `delete/volume_scan`, `archive_edit/engine`) and in multi-rename's `name_rules_at`, so it lands
 with the write engine's typed starts. `CoveredEntry.path`, `rename_dir_as_app_path`, `counted_dir_as_app_path`, and
-`routing::lexical_spelling` (until `cmdr_git::portal_route` and `cmdr_fs::restic_view` take app paths; `cmdr-git`'s
-surface is capped, David's call) wait on the same step.
+`routing::lexical_spelling` (until `cmdr_git::portal_route` takes an app path, as `cmdr_fs::restic_view` does since
+#1308; `cmdr-git`'s surface is capped, David's call) wait on the same step.
 
 ### The escape on the wire and in the frontend (10f's scope)
 

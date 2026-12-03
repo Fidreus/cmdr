@@ -15,7 +15,7 @@
 use super::super::{ResolvedVolume, RoutedKind};
 use super::VolumeManager;
 use super::restic_routing::ResticAnswer;
-use cmdr_fs::app_path::AppPath;
+use cmdr_fs::app_path::{AppPath, AppPathBuf};
 use std::borrow::Cow;
 use std::collections::VecDeque;
 use std::path::{Path, PathBuf};
@@ -47,7 +47,9 @@ pub fn path_routes_over_its_parent(path: &Path) -> bool {
         .is_some_and(|(_zip, inner)| !inner.as_os_str().is_empty());
     inside_an_archive
         || crate::file_system::git::wiring::portal_serves(path)
-        || cmdr_fs::restic_view::restic_route(path).is_some()
+        || path
+            .components()
+            .any(|name| name.as_os_str() == cmdr_fs::restic_view::VIRTUAL_ENTRY_NAME)
 }
 
 /// What a path naming an archive inside a restic snapshot ITSELF (no inner
@@ -66,7 +68,7 @@ enum Boundary {
     /// decides with no I/O).
     GitPortal(PathBuf),
     /// A `Browse snapshots` component, under the repo folder that holds it.
-    Restic(PathBuf),
+    Restic(AppPathBuf),
     /// The first archive-named component.
     Archive,
 }
@@ -78,29 +80,31 @@ pub fn app_path_routes_over_its_parent(path: &AppPath) -> bool {
     path_routes_over_its_parent(&lexical_spelling(path))
 }
 
-/// `path` as the `std::path` value the git and restic route candidates read
-/// (`cmdr_git::portal_route`, `cmdr_fs::restic_view`) and the git portal's
-/// overlay rows (`Portal::category_rows`), which still speak
-/// `std::path`: the one crossing on the routing seam. The roots those candidates
-/// answer are what the portal and the snapshot view are built over, as before.
-/// Goes when both candidates take an app path (`cmdr-git`'s surface is capped,
-/// so that's David's call; #1225).
+/// `path` as the `std::path` value the git route candidate reads
+/// (`cmdr_git::portal_route`) and the git portal's overlay rows
+/// (`Portal::category_rows`), which still speak `std::path`: the one crossing on
+/// the routing seam. The worktree root that candidate answers is what the portal
+/// is built over. The restic candidates already read the app path itself
+/// (`cmdr_fs::restic_view`); this spelling only places them against the other
+/// two in [`boundaries`]. Goes when `cmdr_git::portal_route` takes an app path
+/// (`cmdr-git`'s surface is capped, so that's David's call; #1225).
 pub(crate) fn lexical_spelling(path: &AppPath) -> Cow<'_, Path> {
     path.as_std_legacy()
 }
 
 /// Every route boundary in `path`, leftmost first: the order
 /// [`VolumeManager::resolve`] tries them in. The archive's place is read off
-/// the same `std::path` spelling as the other two, so the order counts one
-/// set of components.
+/// the same `std::path` spelling as the git root, and each restic root's place
+/// off its own spelling, so the order counts one set of components.
 fn boundaries(path: &AppPath) -> Vec<Boundary> {
     let lexical = lexical_spelling(path);
     let mut found: Vec<(usize, Boundary)> = Vec::new();
     if let Some(worktree_root) = cmdr_git::portal_route(&lexical) {
         found.push((worktree_root.components().count(), Boundary::GitPortal(worktree_root)));
     }
-    for repo_root in cmdr_fs::restic_view::restic_route_candidates(&lexical) {
-        found.push((repo_root.components().count(), Boundary::Restic(repo_root)));
+    for repo_root in cmdr_fs::restic_view::restic_route_candidates(path) {
+        let at = lexical_spelling(repo_root).components().count();
+        found.push((at, Boundary::Restic(repo_root.to_owned())));
     }
     if let Some((archive, _inner)) = cmdr_fs::archive_format::archive_boundary_candidate(&lexical) {
         found.push((archive.components().count().saturating_sub(1), Boundary::Archive));
@@ -201,7 +205,7 @@ impl VolumeManager {
     async fn inside_the_snapshot(
         &self,
         volume_id: &str,
-        repo_root: &Path,
+        repo_root: &AppPath,
         routed: ResolvedVolume,
         path: &AppPath,
         archive_root: ArchiveRoot,

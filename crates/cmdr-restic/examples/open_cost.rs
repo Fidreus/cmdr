@@ -38,7 +38,7 @@
 #![allow(clippy::print_stdout, reason = "a measurement harness prints its measurements")]
 
 use bytes::Bytes;
-use cmdr_fs::app_path::AppPath;
+use cmdr_fs::app_path::{AppPath, AppPathBuf};
 use cmdr_fs::volume::host::VolumeHost;
 use cmdr_fs::volume::{ListingPhase, ListingProgress, MountClass, Volume, VolumeError, VolumeRandomReader};
 use cmdr_restic::{ResticRepos, ResticVolume, VIRTUAL_ENTRY_NAME};
@@ -535,7 +535,12 @@ fn main() {
 /// list `<repo>/Browse snapshots/latest`, which waits on the shared load.
 fn crate_load(rt: &Runtime, host: VolumeHost, parent: Arc<dyn Volume>, root: PathBuf) {
     let hub = Arc::new(ResticRepos::new(host));
-    let volume = ResticVolume::new(Arc::clone(&hub), "probe", parent, root.clone());
+    let volume = ResticVolume::new_at(
+        Arc::clone(&hub),
+        "probe",
+        parent,
+        AppPathBuf::from_native(&root).expect("a repo path"),
+    );
     let password = secret_env("RESTIC_PASSWORD");
     let start = Instant::now();
     assert!(
@@ -588,7 +593,12 @@ const LIFECYCLE_SAMPLES: u32 = 14;
 fn lifecycle(rt: &Runtime, host: VolumeHost, parent: Arc<dyn Volume>, root: PathBuf) {
     print_footprint("baseline");
     let hub = Arc::new(ResticRepos::new(host));
-    let volume = ResticVolume::new(Arc::clone(&hub), "probe", parent, root.clone());
+    let volume = ResticVolume::new_at(
+        Arc::clone(&hub),
+        "probe",
+        parent,
+        AppPathBuf::from_native(&root).expect("a repo path"),
+    );
     let password = secret_env("RESTIC_PASSWORD");
     let start = Instant::now();
     assert!(
