@@ -48,6 +48,8 @@ enum ClipJob {
     },
     EncodeImage {
         pixels: Vec<f32>,
+        /// The stamp the caller will store: the image tower must be the model it names.
+        stamp: String,
         reply: mpsc::Sender<Result<Vec<f32>, ClipError>>,
     },
 }
@@ -80,11 +82,12 @@ impl ClipWorker {
         rx.recv().map_err(|_| ClipError::NotAvailable)?
     }
 
-    /// Encode a CHW `[0,1]` pixel buffer (length [`IMAGE_PIXELS`](super::towers::IMAGE_PIXELS)) to an image embedding.
-    pub fn encode_image(&self, pixels: Vec<f32>) -> Result<Vec<f32>, ClipError> {
+    /// Encode a CHW `[0,1]` pixel buffer (length [`IMAGE_PIXELS`](super::towers::IMAGE_PIXELS)) to an image embedding,
+    /// through an image tower whose own stamp is `stamp` (else `NotAvailable`).
+    pub fn encode_image(&self, pixels: Vec<f32>, stamp: String) -> Result<Vec<f32>, ClipError> {
         let (reply, rx) = mpsc::channel();
         self.sender
-            .send(ClipJob::EncodeImage { pixels, reply })
+            .send(ClipJob::EncodeImage { pixels, stamp, reply })
             .map_err(|_| ClipError::NotAvailable)?;
         rx.recv().map_err(|_| ClipError::NotAvailable)?
     }
@@ -100,8 +103,8 @@ fn worker_loop(model_dir: &Path, receiver: &mpsc::Receiver<ClipJob>) {
             ClipJob::EncodeText { ids, reply } => {
                 let _ = reply.send(towers.encode(ClipInput::Ids(&ids)));
             }
-            ClipJob::EncodeImage { pixels, reply } => {
-                let _ = reply.send(towers.encode(ClipInput::Pixels(&pixels)));
+            ClipJob::EncodeImage { pixels, stamp, reply } => {
+                let _ = reply.send(towers.encode_image_as(&pixels, &stamp));
             }
         }
     }
@@ -385,9 +388,12 @@ pub fn encode_text(ids: Vec<i32>) -> Result<Vec<f32>, ClipError> {
     worker().ok_or(ClipError::NotAvailable)?.encode_text(ids)
 }
 
-/// Encode a CHW `[0,1]` pixel buffer via the worker (enrichment image tower).
-pub fn encode_image(pixels: Vec<f32>) -> Result<Vec<f32>, ClipError> {
-    worker().ok_or(ClipError::NotAvailable)?.encode_image(pixels)
+/// Encode a CHW `[0,1]` pixel buffer via the worker (enrichment image tower), through the
+/// model `stamp` names.
+pub fn encode_image(pixels: Vec<f32>, stamp: &str) -> Result<Vec<f32>, ClipError> {
+    worker()
+        .ok_or(ClipError::NotAvailable)?
+        .encode_image(pixels, stamp.to_string())
 }
 
 // ── What the loaded towers cost, measured ──────────────────────────────────

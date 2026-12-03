@@ -17,7 +17,7 @@ tags + feature print from ONE decode), and the provenance stamps `engine_version
   and `volume_files::remove_every_media_store` deletes what an older build's fake left there (#1001).
 
 Faces become sibling methods on this trait as later work lands, each returning its own typed result, each fakeable the
-same way. CLIP is deliberately NOT a method here: it rides `analyze_media(input, want_vision, want_clip)` and hands the
+same way. CLIP is deliberately NOT a method here: it rides `analyze_media(input, want_vision, clip_stamp)` and hands the
 same decode to the CLIP worker (`../clip/DETAILS.md` § One decode, two writer paths).
 
 ## The real OCR path (`vision/mod.rs`, macOS)

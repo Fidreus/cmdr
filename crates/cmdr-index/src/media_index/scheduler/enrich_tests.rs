@@ -1288,7 +1288,7 @@ fn delete_clip_model_removes_the_model_and_every_volumes_embeddings() {
     let model_dir = install::clip_model_dir(data_dir);
     for tower in install::CLIP_TOWERS {
         std::fs::create_dir_all(model_dir.join(tower.package_dir)).expect("mk tower dir");
-        install::mark_current_for_test(&model_dir, tower);
+        crate::media_index::clip::identity::mark_current_for_test(&model_dir, tower);
     }
     assert!(install::is_installed(data_dir), "the fake model reads as installed");
 

@@ -137,7 +137,7 @@ fn parallelism_scaling_spike() {
     {
         let warm = VisionOcrBackend::new();
         for path in paths.iter().take(10) {
-            let _ = warm.analyze_media(&input(path), true, false);
+            let _ = warm.analyze_media(&input(path), true, None);
         }
     }
 
@@ -171,7 +171,7 @@ fn parallelism_scaling_spike() {
                 backends[idx].clone()
             },
             |backend, path| {
-                let _ = backend.analyze_media(&input(path), true, false);
+                let _ = backend.analyze_media(&input(path), true, None);
             },
         );
         let a_rate = count as f64 / a.as_secs_f64();

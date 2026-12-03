@@ -36,15 +36,15 @@ two would silently rank across incompatible spaces.
 Staleness is two-part (`store::needs_enrichment` for Vision by `engine_version`; `store::needs_clip` for CLIP by
 `clip_stamp`), decoupled on purpose (plan M3 Q5): installing/upgrading the CLIP model re-embeds CLIP for every image
 WITHOUT re-running OCR/tags for everyone, and a Vision engine bump re-runs OCR/tags WITHOUT re-embedding CLIP.
-`clip_stamp` is `clip;model={id};img={image zip sha, 12 hex};os={major.minor.patch}` (the `img` component names the
-image artifact that produced the row, so an embedding from any other artifact re-embeds; the OS component re-embeds
-after an upgrade, which recompiles `.mlmodelc` and can drift ANE output); `None` when no model is installed ⇒ CLIP is
-never attempted.
+`clip_stamp` is `clip;model={id or unpinned};img={image weights sha, 12 hex};os={major.minor.patch}` (the `img`
+component names the image artifact that produced the row, so an embedding from any other artifact re-embeds; the OS
+component re-embeds after an upgrade, which recompiles `.mlmodelc` and can drift ANE output); `None` when no model is
+installed ⇒ CLIP is never attempted.
 
 ## One decode, two writer paths
 
 The enrich core (`enrich_and_gc_scoped`, and the network core) computes `want_vision || want_clip` per image and calls
-`backend.analyze_media(input, want_vision, want_clip)` — ONE decode runs the requested side(s). The macOS backend
+`backend.analyze_media(input, want_vision, clip_stamp)` — ONE decode runs the requested side(s). The macOS backend
 decodes via ImageIO, runs the Vision requests when `want_vision`, and (when `want_clip`) resizes/center-crops the same
 decode to 224 and hands the pixel buffer to the CLIP worker thread. Persistence is two INDEPENDENT writer messages
 (`apply_media_upsert`): `upsert` writes the Vision row (identity + `engine_version` + OCR/tags/feature-print);
@@ -180,22 +180,38 @@ loads on demand, and reclaims its own source". **Tradeoff:** the `.mlmodelc` is 
 can invalidate it, and with the source gone we can't recompile locally. `load_tower` handles this: it prefers the cached
 `.mlmodelc`; if it won't load it drops the stale compiled and, if a `.mlpackage` is still present, recompiles from it;
 if NEITHER a loadable compiled model nor a source remains, it returns `NotAvailable` having deleted the stale compiled —
-so `is_installed` (**the pinned marker plus `.mlpackage` OR `.mlmodelc` per tower**) flips to `false` and the standard
+so `is_installed` (**`.mlpackage` OR `.mlmodelc` present per tower**) flips to `false` and the standard
 `media_index_download_clip_model` flow refetches the pinned zip (same sha contract). A rare ~200 MB re-download vs ~550
 MB saved on every launch, and never a crash or a silently-dead feature. The filesystem decisions (`is_installed`,
 `reclaim_source_package`, `drop_compiled`) are unit tested; the FFI compile/load around them isn't (needs Core ML + the
 real model).
 
-**Decision: "installed" is the pinned artifact, recorded by a marker.** `install_tower` drops whatever an earlier
-install left for that tower (its marker, then its `.mlmodelc` and `.mlpackage`), unpacks, and only then writes
-`<package_dir>.sha256` holding the zip hash it verified (staged and renamed, so a crash mid-unpack reads as not
-installed). `tower_is_current` requires that marker to equal the pinned hash; `is_installed` requires it of both towers,
-and `Towers` refuses to load a non-current tower (uncached, so the next job after a download loads). **Why:** a
-presence-only check read an older model under the same dir names as the pinned one: the app never offered the upgrade,
-and the loader (which prefers a cached `.mlmodelc`) embedded with the old tower under the new model's stamp. An install
-from before the markers carries none, so it reads as not installed and the settings card offers the download again; the
-stamp's `img=` component re-embeds every row stamped before it once, since those rows' producing artifact is unknown.
-Until a row re-embeds, its old vector stays searchable (the same window any model or OS change has).
+**Decision: a tower is known by its weights, and an embedding is stamped by the tower that made it.** **Why:** an
+install check that only looked for the tower directories read an older model under the same names as the pinned one, so
+the app never upgraded it and stamped the older model's embeddings with the pinned model's id. The mechanics
+(`identity.rs`, `install.rs`):
+
+- **Identity**: the SHA-256 of a tower's `weight.bin`, which Core ML copies verbatim into the compiled `.mlmodelc`
+  (verified on macOS 27.2.1 against both pinned towers, 2026-12-03), so `ClipTowerSpec::weights_sha256` recognizes the
+  pinned model before and after the source reclaim. It's cached in a `<package_dir>.sha256` marker; an install from
+  before markers hashes its weights once (~340 MB) and records whatever it finds, pinned or not.
+- **An older install keeps serving.** `is_installed` is presence only, so search and enrichment carry on, and its rows
+  stamp `model=unpinned;img=<its own weights>`.
+- **No needless download**: `downloads` fetches only towers whose identity isn't the pinned one, so an unmarked install
+  of the pinned model needs nothing.
+- **Upgrades stage, then swap.** A download unpacks into `clip-model.staging/`, where its archive hash AND weights hash
+  are checked; the install that completes the set (every tower pinned, live or staged) then runs `commit_staged_for`:
+  under `identity::swap_lock`, drops the live marker, moves the live files aside, moves the staged source and marker in,
+  and bumps `identity::GENERATION`. `Towers` reads identity and loads under the same lock, and drops both slots when the
+  generation moves, so the next job loads the new tower. At launch the app runs this in the background when a model is
+  installed and `install::downloads` still lists a tower (`commands/media_index/clip_model.rs`,
+  `spawn_upgrade_if_outdated`); it stops if semantic search is turned off.
+- **Truthful stamps across a swap.** A pass reads its stamp once, so the image encode carries that stamp
+  (`VisionBackend::analyze_media`'s `clip_stamp`, `Towers::encode_image_as`) and the worker refuses (`NotAvailable`)
+  unless the loaded image tower's own stamp is that one. The row stays unstamped and re-embeds next pass under the new
+  stamp. Until a row re-embeds, its old vector stays searchable (the same window any model or OS change has).
+- **The `img=` component re-embeds every row stamped before it, once**: those rows' producing tower is unknown, since
+  the older check couldn't tell. CLIP-only, through the normal `needs_clip` path; Vision data is untouched.
 
 ## The query path
 

@@ -17,6 +17,8 @@ use std::path::{Path, PathBuf};
 
 use sha2::{Digest, Sha256};
 
+use super::identity;
+
 /// The CLIP model identifier baked into the provenance stamp. A change here (a new model)
 /// bumps every row's `clip_stamp` and re-embeds (the two-part staleness contract).
 pub(crate) const CLIP_MODEL_ID: &str = "openai-clip-vit-b32-img8p";
@@ -40,6 +42,9 @@ pub(crate) struct ClipTowerSpec {
     pub(crate) size_bytes: u64,
     /// The `.mlpackage` directory name once unpacked (inside the model dir).
     pub(crate) package_dir: &'static str,
+    /// The lowercase hex SHA-256 of the tower's `weight.bin`: the installed-content
+    /// identity (`identity.rs`), the same bytes in the source and the compiled model.
+    pub(crate) weights_sha256: &'static str,
 }
 
 /// Which half of the CLIP model a tower is. The two towers load, verify, and reclaim their
@@ -100,6 +105,7 @@ pub(crate) const CLIP_TOWERS: &[ClipTowerSpec] = &[
         sha256: "61ff585ef207495b435e57b4f73e353d11a1820358f8c6fc3155257fb2b7d396",
         size_bytes: 83_447_408,
         package_dir: "clip-image.mlpackage",
+        weights_sha256: "b00aacd8c17fd0119dfd69715f3b8c8ee696bf8a17a6689ab7aacb941249bf14",
     },
     ClipTowerSpec {
         artifact: "clip-text.mlpackage.zip",
@@ -107,6 +113,7 @@ pub(crate) const CLIP_TOWERS: &[ClipTowerSpec] = &[
         sha256: "d48091c587b32033920870dfb9db3d30866162e46f3e69d07e79df1a99e5d7d3",
         size_bytes: 183_694_108,
         package_dir: "clip-text.mlpackage",
+        weights_sha256: "78ed8480752443da8e28dc1eeaa83e9fc47db9d13dc27e01c722228604312e05",
     },
 ];
 
@@ -124,7 +131,7 @@ pub struct ClipInstallState {
 }
 
 /// The CLIP model's install state under `data_dir`. Cheap: a few `is_dir` checks plus a
-/// sum over the pinned table.
+/// sum over the pinned table, so a status read on any thread can call it.
 pub fn state(data_dir: &Path) -> ClipInstallState {
     ClipInstallState {
         installed: is_installed(data_dir),
@@ -138,7 +145,7 @@ pub fn state(data_dir: &Path) -> ClipInstallState {
 /// what they must hash to, where they unpack — stays here.
 ///
 /// Fetch [`url`](Self::url) into [`destination`](Self::destination), then call
-/// [`install`](Self::install).
+/// [`install`](Self::install). The install that completes the set swaps the new model in.
 pub struct ClipDownload {
     /// The pinned URL to fetch.
     pub url: &'static str,
@@ -146,60 +153,127 @@ pub struct ClipDownload {
     pub destination: PathBuf,
     /// The tower this fetch installs.
     tower: &'static ClipTowerSpec,
-    /// The model directory the tower unpacks into.
-    model_dir: PathBuf,
+    /// The app data dir the model installs under (live and staging dirs derive from it).
+    data_dir: PathBuf,
+    /// The tower table this download was planned against; the swap waits for all of it.
+    towers: Vec<&'static ClipTowerSpec>,
 }
 
 impl ClipDownload {
-    /// Install the fetched artifact: verify its checksum, unpack it into the model
-    /// directory, and remove the intermediate archive. Blocking (a hash plus an
-    /// extract), so run it off any latency-sensitive thread.
+    /// Stage the fetched artifact: verify its checksum, unpack it into the staging
+    /// directory, check its weights are the pinned ones, and remove the intermediate
+    /// archive. The live model keeps serving until every tower of the set is the pinned one,
+    /// live or staged; the install that completes the set then swaps the staged towers in
+    /// (`commit_staged_for`). Blocking (hashes plus an extract), so run it off any
+    /// latency-sensitive thread.
     ///
     /// Verify-before-unpack is the data-safety guarantee: a truncated or tampered
     /// download's bytes never reach the extractor, so a half-model can't be assembled
     /// and loaded. A failure leaves the archive in place for a retry.
     pub fn install(&self) -> Result<(), InstallError> {
-        install_tower(
-            &self.destination,
-            self.tower.sha256,
-            self.tower.package_dir,
-            &self.model_dir,
-        )?;
+        let model_dir = clip_model_dir(&self.data_dir);
+        let staging = staging_dir(&self.data_dir);
+        install_tower(&self.destination, self.tower, &staging)?;
         let _ = std::fs::remove_file(&self.destination);
+        let complete = self
+            .towers
+            .iter()
+            .all(|t| identity::is_pinned(&model_dir, t) || identity::is_pinned(&staging, t));
+        if complete {
+            commit_staged_for(&self.data_dir, self.towers.clone())?;
+        }
         Ok(())
     }
 }
 
-/// The artifacts a host must fetch to install the model under `data_dir`, in order, with
-/// the model directory created. [`InstallError::NotConfigured`] when no real artifact is
-/// pinned yet, so a host can't start a download that could never verify.
+/// The artifacts a host must fetch so the pinned model ends up installed under
+/// `data_dir`: every tower that isn't already the pinned one, live or staged. Empty when
+/// nothing needs fetching (an install from before identity markers that holds the pinned
+/// weights needs nothing). [`InstallError::NotConfigured`] when no real artifact is pinned
+/// yet. Blocking: an unmarked tower is hashed once.
 pub fn downloads(data_dir: &Path) -> Result<Vec<ClipDownload>, InstallError> {
     if CLIP_TOWERS.iter().any(|t| t.sha256 == PLACEHOLDER_SHA) {
         return Err(InstallError::NotConfigured);
     }
+    Ok(downloads_for(data_dir, CLIP_TOWERS.iter().collect())?)
+}
+
+/// [`downloads`] over a given tower table (tests pass specs whose hashes they can produce).
+pub(crate) fn downloads_for(
+    data_dir: &Path,
+    towers: Vec<&'static ClipTowerSpec>,
+) -> std::io::Result<Vec<ClipDownload>> {
     let model_dir = clip_model_dir(data_dir);
-    std::fs::create_dir_all(&model_dir)?;
-    Ok(CLIP_TOWERS
+    let staging_dir = staging_dir(data_dir);
+    std::fs::create_dir_all(&staging_dir)?;
+    Ok(towers
         .iter()
+        .copied()
+        .filter(|t| !identity::is_pinned(&model_dir, t) && !identity::is_pinned(&staging_dir, t))
         .map(|tower| ClipDownload {
             url: tower.url,
-            destination: model_dir.join(tower.artifact),
+            destination: staging_dir.join(tower.artifact),
             tower,
-            model_dir: model_dir.clone(),
+            data_dir: data_dir.to_path_buf(),
+            towers: towers.clone(),
         })
         .collect())
 }
 
-/// Delete every on-disk CLIP model artifact under `data_dir`, so [`state`] reads as not
-/// installed and the standard download flow refetches. Idempotent: nothing installed is
-/// `Ok(())`. Does NOT touch the stored embeddings; pruning those is the scheduler's
-/// `delete_clip_model`.
-pub fn remove(data_dir: &Path) -> std::io::Result<()> {
+/// Swap every staged, verified tower of `towers` into the live model directory, atomically
+/// with respect to tower loads ([`identity::swap_lock`]): the old tower's marker goes first,
+/// its files move aside, the staged source and marker move in, and the swap generation
+/// moves on so the `clip-worker` reloads on its next job. A tower that wasn't staged keeps
+/// its live files. Returns how many towers it swapped. Old files and the staging dir are
+/// deleted after the lock drops; a loaded old tower keeps working from its open mapping.
+pub(crate) fn commit_staged_for(data_dir: &Path, towers: Vec<&'static ClipTowerSpec>) -> Result<usize, InstallError> {
     let model_dir = clip_model_dir(data_dir);
-    if model_dir.exists() {
-        cmdr_fs::dir_read::remove_dir_all(&model_dir)?;
+    let staging_dir = staging_dir(data_dir);
+    let retired = staging_dir.join("retired");
+    let mut swapped = 0;
+    {
+        let _swap = identity::swap_lock();
+        for tower in towers {
+            if identity::tower_identity_locked(&staging_dir, tower).as_deref() != Some(tower.weights_sha256) {
+                continue;
+            }
+            std::fs::create_dir_all(&model_dir)?;
+            std::fs::create_dir_all(&retired)?;
+            remove_if_present(&identity::marker_path(&model_dir, tower))?;
+            for live in [compiled_path(&model_dir, tower), package_path(&model_dir, tower)] {
+                if let Some(name) = live.file_name()
+                    && live.exists()
+                {
+                    std::fs::rename(&live, retired.join(name))?;
+                }
+            }
+            std::fs::rename(package_path(&staging_dir, tower), package_path(&model_dir, tower))?;
+            std::fs::rename(
+                identity::marker_path(&staging_dir, tower),
+                identity::marker_path(&model_dir, tower),
+            )?;
+            swapped += 1;
+        }
+        if swapped > 0 {
+            identity::bump_generation();
+        }
     }
-    Ok(())
+    remove_dir_if_present(&staging_dir)?;
+    Ok(swapped)
+}
+
+/// Delete every on-disk CLIP model artifact under `data_dir` (staged ones too), so
+/// [`state`] reads as not installed and the standard download flow refetches. Idempotent:
+/// nothing installed is `Ok(())`. Does NOT touch the stored embeddings; pruning those is
+/// the scheduler's `delete_clip_model`.
+pub fn remove(data_dir: &Path) -> std::io::Result<()> {
+    remove_dir_if_present(&staging_dir(data_dir))?;
+    remove_dir_if_present(&clip_model_dir(data_dir))
+}
+
+/// Where a download unpacks and verifies before [`commit_staged_for`] swaps it in.
+fn staging_dir(data_dir: &Path) -> PathBuf {
+    data_dir.join("clip-model.staging")
 }
 
 /// A typed install failure. Never string-matched.
@@ -223,6 +297,16 @@ pub enum InstallError {
     /// The zip was structurally invalid.
     #[error("CLIP model archive invalid: {0}")]
     Zip(String),
+    /// The archive verified, but the weights inside aren't the pinned ones (the pin table
+    /// disagrees with itself). Refused, so a swap never installs a model that would read
+    /// as outdated forever.
+    #[error("CLIP model weights mismatch (expected {expected}, got {actual})")]
+    WeightsMismatch {
+        /// The pinned weights hash from [`CLIP_TOWERS`].
+        expected: String,
+        /// What the unpacked weights actually hash to.
+        actual: String,
+    },
 }
 
 /// The directory a volume-agnostic CLIP model install lives in, beside the app's other
@@ -282,31 +366,33 @@ pub(crate) fn verify_checksum(zip_path: &Path, expected: &str) -> Result<(), Ins
     }
 }
 
-/// Install one downloaded tower: verify the checksum FIRST, and only then unpack the zip
-/// into `model_dir`. The verify-before-unpack order is the data-safety guarantee — a
-/// truncated download's bytes never reach the extractor, so a half-model can't be
-/// assembled and loaded.
-pub(crate) fn install_tower(
-    zip_path: &Path,
-    expected_sha: &str,
-    package_dir: &str,
-    model_dir: &Path,
-) -> Result<(), InstallError> {
-    verify_checksum(zip_path, expected_sha)?;
-    std::fs::create_dir_all(model_dir)?;
-    // Whatever an earlier install left for this tower goes first, marker before files: a
-    // crash past here reads as not installed, never as the new model. The stale compiled
-    // `.mlmodelc` matters most, since the loader prefers it over a fresh source.
-    let marker = marker_path_for(model_dir, package_dir);
-    remove_if_present(&marker)?;
-    let package = model_dir.join(package_dir);
-    remove_dir_if_present(&package.with_extension("mlmodelc"))?;
-    remove_dir_if_present(&package)?;
-    unzip_into(zip_path, model_dir)?;
-    // Written last and renamed into place, so the marker only ever names a complete unpack.
-    let staged = marker.with_extension("sha256.partial");
-    std::fs::write(&staged, expected_sha)?;
-    std::fs::rename(&staged, &marker)?;
+/// Install one downloaded tower into `dest_dir` (the staging dir): verify the archive
+/// checksum FIRST, and only then unpack it, then check its weights are the pinned ones and
+/// record that identity in the tower's marker. The verify-before-unpack order is the
+/// data-safety guarantee: a truncated download's bytes never reach the extractor, so a
+/// half-model can't be assembled and loaded.
+pub(crate) fn install_tower(zip_path: &Path, tower: &ClipTowerSpec, dest_dir: &Path) -> Result<(), InstallError> {
+    verify_checksum(zip_path, tower.sha256)?;
+    std::fs::create_dir_all(dest_dir)?;
+    // A half-finished earlier attempt for this tower goes first, marker before files.
+    remove_if_present(&identity::marker_path(dest_dir, tower))?;
+    remove_dir_if_present(&compiled_path(dest_dir, tower))?;
+    remove_dir_if_present(&package_path(dest_dir, tower))?;
+    unzip_into(zip_path, dest_dir)?;
+    let weights = package_path(dest_dir, tower)
+        .join("Data")
+        .join("com.apple.CoreML")
+        .join("weights")
+        .join("weight.bin");
+    let actual = sha256_file(&weights)?;
+    if actual != tower.weights_sha256 {
+        remove_dir_if_present(&package_path(dest_dir, tower))?;
+        return Err(InstallError::WeightsMismatch {
+            expected: tower.weights_sha256.to_string(),
+            actual,
+        });
+    }
+    identity::write_marker(dest_dir, tower, &actual)?;
     Ok(())
 }
 
@@ -318,7 +404,7 @@ fn remove_if_present(path: &Path) -> std::io::Result<()> {
 }
 
 fn remove_dir_if_present(path: &Path) -> std::io::Result<()> {
-    match std::fs::remove_dir_all(path) {
+    match cmdr_fs::dir_read::remove_dir_all(path) {
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
         other => other,
     }
@@ -358,33 +444,17 @@ pub(crate) fn package_path(model_dir: &Path, tower: &ClipTowerSpec) -> PathBuf {
     model_dir.join(tower.package_dir)
 }
 
-/// The marker recording which pinned artifact a tower was unpacked from: its zip's SHA-256,
-/// written once the unpack completes.
-pub(crate) fn marker_path(model_dir: &Path, tower: &ClipTowerSpec) -> PathBuf {
-    marker_path_for(model_dir, tower.package_dir)
-}
-
-fn marker_path_for(model_dir: &Path, package_dir: &str) -> PathBuf {
-    model_dir.join(format!("{package_dir}.sha256"))
-}
-
-/// Record `tower` as installed from its pinned artifact, for tests that fake an install
-/// without a zip.
-#[cfg(test)]
-pub(crate) fn mark_current_for_test(model_dir: &Path, tower: &ClipTowerSpec) {
-    std::fs::create_dir_all(model_dir).expect("create the model dir");
-    std::fs::write(marker_path(model_dir, tower), tower.sha256).expect("write the marker");
-}
-
 /// A tower's compiled `.mlmodelc` directory (sibling of the `.mlpackage`). This is what the
 /// worker actually loads; it's kept after the `.mlpackage` source is reclaimed (plan M5a).
 pub(crate) fn compiled_path(model_dir: &Path, tower: &ClipTowerSpec) -> PathBuf {
     model_dir.join(tower.package_dir).with_extension("mlmodelc")
 }
 
-/// Whether both towers are present on disk — either as the downloaded `.mlpackage` source OR
-/// as the compiled `.mlmodelc` (plan M5a). Cheap existence check the gate seeds from at
-/// startup.
+/// Whether both towers are present on disk, as the downloaded `.mlpackage` source OR the
+/// compiled `.mlmodelc` (plan M5a), whichever model they hold: an install older than the
+/// pin keeps serving search and enrichment, stamped with its own identity
+/// (`identity.rs`), until a background upgrade swaps the pinned one in. Cheap existence
+/// check, safe on any thread.
 ///
 /// The either/or is the M5a reclaim: after a verified compile the ~550 MB combined
 /// `.mlpackage` sources are deleted, leaving only the compiled models, and the feature must
@@ -395,16 +465,7 @@ pub(crate) fn compiled_path(model_dir: &Path, tower: &ClipTowerSpec) -> PathBuf 
 /// download flow refetches the pinned zip.
 pub(crate) fn is_installed(data_dir: &Path) -> bool {
     let dir = clip_model_dir(data_dir);
-    CLIP_TOWERS.iter().all(|t| tower_is_current(&dir, t))
-}
-
-/// Whether `tower` under `model_dir` is THE pinned artifact: its marker names the pinned
-/// zip's SHA-256, and its source or compiled model is on disk. A tower with no marker (an
-/// install from before markers, or an interrupted one) or another artifact's marker is
-/// stale: the loader refuses it, and the download flow replaces it.
-pub(crate) fn tower_is_current(model_dir: &Path, tower: &ClipTowerSpec) -> bool {
-    let pinned = std::fs::read_to_string(marker_path(model_dir, tower)).is_ok_and(|m| m.trim() == tower.sha256);
-    pinned && (package_path(model_dir, tower).is_dir() || compiled_path(model_dir, tower).is_dir())
+    CLIP_TOWERS.iter().all(|t| identity::is_present(&dir, t))
 }
 
 /// Delete a tower's downloaded `.mlpackage` source once its compiled `.mlmodelc` exists (plan
@@ -438,29 +499,10 @@ pub(crate) fn drop_compiled(model_dir: &Path, tower: &ClipTowerSpec) -> std::io:
     Ok(())
 }
 
-/// The CLIP provenance stamp for staleness (`media_status.clip_stamp`): the model id, the
-/// image-tower artifact that produces every stored embedding, and the OS version, so a
-/// model change, a different artifact, OR an OS upgrade (which recompiles `.mlmodelc` and
-/// can drift ANE output) re-embeds. `None` unless the pinned towers are installed
-/// ([`is_installed`]), so a stamp only ever names the artifact actually on disk.
-pub(crate) fn installed_stamp(data_dir: &Path) -> Option<String> {
-    is_installed(data_dir).then(|| clip_stamp_for(&os_version()))
-}
-
-/// Build the stamp string from an OS-version component (extracted for testing).
-///
-/// The `img=` component arrived with the pin markers: rows stamped before it may have
-/// been embedded by an older image tower that a presence-only install check took for the
-/// pinned one, so every one of them reads stale and re-embeds once.
-fn clip_stamp_for(os: &str) -> String {
-    let image_artifact = CLIP_TOWERS[0].sha256.get(..12).unwrap_or(CLIP_TOWERS[0].sha256);
-    format!("clip;model={CLIP_MODEL_ID};img={image_artifact};os={os}")
-}
-
 /// The OS version component of the stamp. On macOS the real `major.minor.patch` (an OS
 /// upgrade recompiles `.mlmodelc` and can drift ANE output, so it must re-embed); a fixed
 /// token elsewhere (CLIP only runs on macOS anyway).
-fn os_version() -> String {
+pub(crate) fn os_version() -> String {
     #[cfg(target_os = "macos")]
     {
         use objc2_foundation::NSProcessInfo;
@@ -474,238 +516,5 @@ fn os_version() -> String {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use std::io::Write;
-
-    /// A tiny valid zip containing one file, written to a temp path. Returns (path, sha).
-    fn make_zip(dir: &Path, name: &str, body: &[u8]) -> (PathBuf, String) {
-        let zip_path = dir.join(name);
-        {
-            let file = std::fs::File::create(&zip_path).unwrap();
-            let mut w = zip::ZipWriter::new(file);
-            w.start_file::<_, ()>(
-                "clip-image.mlpackage/Manifest.json",
-                zip::write::SimpleFileOptions::default(),
-            )
-            .unwrap();
-            w.write_all(body).unwrap();
-            w.finish().unwrap();
-        }
-        let sha = sha256_file(&zip_path).unwrap();
-        (zip_path, sha)
-    }
-
-    #[test]
-    fn sha256_hex_is_the_known_empty_hash() {
-        // The SHA-256 of the empty input — a fixed, well-known vector.
-        assert_eq!(
-            sha256_hex(b""),
-            "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
-        );
-    }
-
-    #[test]
-    fn a_correct_checksum_verifies_and_a_wrong_one_is_rejected() {
-        let dir = tempfile::tempdir().unwrap();
-        let (zip_path, sha) = make_zip(dir.path(), "ok.zip", b"hello model");
-        // Exact match ⇒ Ok.
-        assert!(verify_checksum(&zip_path, &sha).is_ok());
-        // A single flipped hex digit ⇒ ChecksumMismatch, never Ok.
-        let mut wrong: Vec<char> = sha.chars().collect();
-        wrong[0] = if wrong[0] == 'a' { 'b' } else { 'a' };
-        let wrong: String = wrong.into_iter().collect();
-        assert!(matches!(
-            verify_checksum(&zip_path, &wrong),
-            Err(InstallError::ChecksumMismatch { .. })
-        ));
-    }
-
-    #[test]
-    fn a_truncated_download_never_installs() {
-        // Pre-fix intent: install must verify BEFORE unpacking, so a truncated archive
-        // (whose bytes don't match the pinned hash) is rejected and NOTHING is extracted.
-        let dir = tempfile::tempdir().unwrap();
-        let (zip_path, full_sha) = make_zip(dir.path(), "full.zip", b"the complete model bytes");
-        // Truncate the file on disk to simulate an interrupted download.
-        let full = std::fs::read(&zip_path).unwrap();
-        std::fs::write(&zip_path, &full[..full.len() / 2]).unwrap();
-        let model_dir = dir.path().join("clip-model");
-        let result = install_tower(&zip_path, &full_sha, "clip-image.mlpackage", &model_dir);
-        assert!(result.is_err(), "a truncated archive must not install");
-        assert!(
-            !model_dir.join("clip-image.mlpackage").exists(),
-            "nothing is unpacked when the checksum fails"
-        );
-    }
-
-    #[test]
-    fn install_tower_unpacks_a_verified_zip() {
-        let dir = tempfile::tempdir().unwrap();
-        let (zip_path, sha) = make_zip(dir.path(), "good.zip", b"model weights");
-        let model_dir = dir.path().join("clip-model");
-        install_tower(&zip_path, &sha, "clip-image.mlpackage", &model_dir).expect("verified zip installs");
-        assert!(
-            model_dir.join("clip-image.mlpackage/Manifest.json").exists(),
-            "the bundle is unpacked after a matching checksum"
-        );
-    }
-
-    #[test]
-    fn a_placeholder_hash_refuses_to_install() {
-        let dir = tempfile::tempdir().unwrap();
-        let (zip_path, _sha) = make_zip(dir.path(), "x.zip", b"x");
-        assert!(matches!(
-            verify_checksum(&zip_path, PLACEHOLDER_SHA),
-            Err(InstallError::NotConfigured)
-        ));
-    }
-
-    #[test]
-    fn each_tower_maps_to_its_pinned_spec() {
-        assert_eq!(CLIP_TOWERS.len(), 2, "the two roles cover every pinned tower");
-        assert_eq!(ClipTower::Image.spec().package_dir, "clip-image.mlpackage");
-        assert_eq!(ClipTower::Text.spec().package_dir, "clip-text.mlpackage");
-    }
-
-    #[test]
-    fn the_stamp_carries_model_and_os() {
-        let s = clip_stamp_for("15.1.0");
-        assert!(s.contains(CLIP_MODEL_ID));
-        assert!(s.contains("os=15.1.0"));
-    }
-
-    /// The stamp names the exact image-tower artifact that produces stored embeddings, so a
-    /// row embedded by any other artifact (an older model left on disk by an install that
-    /// predates the pin markers) reads CLIP-stale and re-embeds.
-    #[test]
-    fn the_stamp_names_the_pinned_image_tower_artifact() {
-        let s = clip_stamp_for("15.1.0");
-        let pinned = &ClipTower::Image.spec().sha256[..12];
-        assert!(
-            s.contains(&format!("img={pinned}")),
-            "the stamp should name the image artifact: {s}"
-        );
-    }
-
-    // ── "Installed" means THE pinned artifacts, not "some files with the right names" ──
-
-    /// Regression: an install from before a model change kept its old `.mlmodelc` under the
-    /// same directory names, so a presence check read it as the new model, never offered the
-    /// download, and stamped the old model's embeddings with the new model's id.
-    #[test]
-    fn tower_dirs_without_the_pinned_marker_are_not_installed() {
-        let dir = tempfile::tempdir().unwrap();
-        let data_dir = dir.path();
-        let model_dir = clip_model_dir(data_dir);
-        for t in CLIP_TOWERS {
-            make_dir(&compiled_path(&model_dir, t));
-        }
-        assert!(!is_installed(data_dir), "no marker ⇒ unknown model ⇒ not installed");
-        assert_eq!(installed_stamp(data_dir), None, "an unknown model stamps nothing");
-
-        // A marker for some other artifact is just as stale.
-        for t in CLIP_TOWERS {
-            std::fs::write(marker_path(&model_dir, t), "0123456789abcdef").unwrap();
-        }
-        assert!(!is_installed(data_dir), "another artifact's marker ⇒ not installed");
-
-        for t in CLIP_TOWERS {
-            mark_current_for_test(&model_dir, t);
-        }
-        assert!(is_installed(data_dir), "the pinned markers ⇒ installed");
-        assert!(installed_stamp(data_dir).is_some());
-    }
-
-    /// Installing a tower drops whatever an earlier install left for it (above all a stale
-    /// compiled `.mlmodelc`, which the loader would otherwise prefer over the new source)
-    /// and records the artifact it unpacked.
-    #[test]
-    fn installing_a_tower_replaces_its_stale_artifacts_and_records_the_pin() {
-        let dir = tempfile::tempdir().unwrap();
-        let (zip_path, sha) = make_zip(dir.path(), "good.zip", b"new model weights");
-        let model_dir = dir.path().join("clip-model");
-        let stale_compiled = model_dir.join("clip-image.mlmodelc");
-        make_dir(&stale_compiled);
-        make_dir(&model_dir.join("clip-image.mlpackage"));
-
-        install_tower(&zip_path, &sha, "clip-image.mlpackage", &model_dir).expect("verified zip installs");
-
-        assert!(!stale_compiled.exists(), "the old compiled model is gone");
-        assert!(
-            !model_dir.join("clip-image.mlpackage/weights.bin").exists(),
-            "the old source's files are gone"
-        );
-        assert!(model_dir.join("clip-image.mlpackage/Manifest.json").exists());
-        assert_eq!(
-            std::fs::read_to_string(model_dir.join("clip-image.mlpackage.sha256")).unwrap(),
-            sha,
-            "the marker names the artifact just unpacked"
-        );
-    }
-
-    // ── M5a: is_installed is package-OR-compiled, and the reclaim/fallback fs helpers ──
-
-    /// Make a fake tower directory (`.mlpackage` or `.mlmodelc`) with one file inside.
-    fn make_dir(path: &Path) {
-        std::fs::create_dir_all(path).unwrap();
-        std::fs::write(path.join("weights.bin"), b"x").unwrap();
-    }
-
-    #[test]
-    fn is_installed_accepts_either_the_package_or_the_compiled_model() {
-        let dir = tempfile::tempdir().unwrap();
-        let data_dir = dir.path();
-        let model_dir = clip_model_dir(data_dir);
-        assert!(!is_installed(data_dir), "nothing on disk ⇒ not installed");
-
-        // Only the compiled `.mlmodelc` for BOTH towers (the post-reclaim steady state).
-        for t in CLIP_TOWERS {
-            make_dir(&compiled_path(&model_dir, t));
-            mark_current_for_test(&model_dir, t);
-        }
-        assert!(
-            is_installed(data_dir),
-            "compiled-only reads as installed (package reclaimed)"
-        );
-
-        // Dropping one compiled model (the OS-upgrade-invalidated fallback) flips it off.
-        drop_compiled(&model_dir, &CLIP_TOWERS[0]).unwrap();
-        assert!(!is_installed(data_dir), "a missing tower ⇒ not installed ⇒ re-download");
-
-        // The freshly-downloaded `.mlpackage` (before any compile) also reads as installed.
-        make_dir(&package_path(&model_dir, &CLIP_TOWERS[0]));
-        assert!(is_installed(data_dir), "package-only also reads as installed");
-    }
-
-    #[test]
-    fn reclaim_removes_the_package_only_after_a_compile_exists() {
-        let dir = tempfile::tempdir().unwrap();
-        let model_dir = clip_model_dir(dir.path());
-        let tower = &CLIP_TOWERS[0];
-
-        // Package present, no compiled model yet ⇒ reclaim is a no-op (never delete the
-        // source before a verified compile).
-        make_dir(&package_path(&model_dir, tower));
-        assert!(
-            !reclaim_source_package(&model_dir, tower).unwrap(),
-            "no compile ⇒ keep source"
-        );
-        assert!(package_path(&model_dir, tower).is_dir(), "package still there");
-
-        // Once the compiled model exists, reclaim deletes the source and keeps the compiled.
-        make_dir(&compiled_path(&model_dir, tower));
-        assert!(
-            reclaim_source_package(&model_dir, tower).unwrap(),
-            "compiled ⇒ source reclaimed"
-        );
-        assert!(!package_path(&model_dir, tower).is_dir(), "source `.mlpackage` gone");
-        assert!(compiled_path(&model_dir, tower).is_dir(), "compiled `.mlmodelc` kept");
-
-        // Idempotent: with the source already gone, a second reclaim is a no-op.
-        assert!(
-            !reclaim_source_package(&model_dir, tower).unwrap(),
-            "nothing left to reclaim"
-        );
-    }
-}
+#[path = "install_test.rs"]
+mod tests;

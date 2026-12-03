@@ -61,14 +61,35 @@ pub async fn media_index_download_clip_model(app: AppHandle) -> Result<(), Strin
         return Err("CLIP semantic search needs Apple silicon".to_string());
     }
     let data_dir = crate::config::resolved_app_data_dir(&app)?;
-    // The index decides which artifacts exist and where they land; the app only carries
-    // the bytes. An unpublished model comes back as `NotConfigured`, never a download.
-    let downloads = clip::install::downloads(&data_dir).map_err(|e| e.to_string())?;
+    let downloads = plan_downloads(data_dir).await?;
+    fetch_and_swap_in(&app, downloads, || false).await
+}
 
+/// Which towers to fetch, OFF the IPC thread: an install from before identity markers
+/// hashes its weights once. An unpublished model comes back as `NotConfigured`.
+async fn plan_downloads(data_dir: std::path::PathBuf) -> Result<Vec<clip::install::ClipDownload>, String> {
+    tauri::async_runtime::spawn_blocking(move || clip::install::downloads(&data_dir))
+        .await
+        .map_err(|e| format!("clip download plan task panicked: {e}"))?
+        .map_err(|e| e.to_string())
+}
+
+/// Fetch each planned tower, stage and verify it beside the live model (the install that
+/// completes the set swaps the new model in), and kick the ready passes so images embed
+/// under it. The live model keeps serving search and enrichment until the swap. The index
+/// decides which artifacts exist and where they land; the app only carries the bytes.
+async fn fetch_and_swap_in(
+    app: &AppHandle,
+    downloads: Vec<clip::install::ClipDownload>,
+    is_cancelled: impl Fn() -> bool + Copy,
+) -> Result<(), String> {
     for download in downloads {
         // Fetch (resumable); the shared GET emits generic download-progress events.
-        crate::ai::download::download_file(&app, download.url, &download.destination, || false).await?;
-        // Verify + unzip OFF the IPC thread (a blocking hash + extract).
+        crate::ai::download::download_file(app, download.url, &download.destination, is_cancelled).await?;
+        if is_cancelled() {
+            return Ok(());
+        }
+        // Verify + unzip into staging OFF the IPC thread (blocking hashes + extract).
         tauri::async_runtime::spawn_blocking(move || download.install().map_err(|e| e.to_string()))
             .await
             .map_err(|e| format!("clip install task panicked: {e}"))??;
@@ -77,9 +98,41 @@ pub async fn media_index_download_clip_model(app: AppHandle) -> Result<(), Strin
     // Newly installed ⇒ every already-enriched image is CLIP-stale: kick the ready passes so
     // they embed CLIP now (Vision stays current — two-part staleness), like a threshold drop.
     if gate::is_enabled() {
-        kick_all_ready_passes_for(&app);
+        kick_all_ready_passes_for(app);
     }
     Ok(())
+}
+
+/// At launch, upgrade an installed CLIP model that's older than the pinned one, in the
+/// background and without asking: the user opted in by installing a model, and the old one
+/// keeps serving until the new one is verified and swapped in. Stops if the user turns
+/// semantic search off. A failed fetch is logged and retried on the next launch.
+pub(crate) fn spawn_upgrade_if_outdated(app: AppHandle) {
+    if !crate::ai::is_local_ai_supported() {
+        return;
+    }
+    tauri::async_runtime::spawn(async move {
+        let Ok(data_dir) = crate::config::resolved_app_data_dir(&app) else {
+            return;
+        };
+        // Only an install the user already has: with nothing installed there's no opt-in.
+        if !clip::install::state(&data_dir).installed || !gate::semantic_search_enabled() {
+            return;
+        }
+        let downloads = match plan_downloads(data_dir).await {
+            Ok(downloads) if downloads.is_empty() => return,
+            Ok(downloads) => downloads,
+            Err(e) => {
+                log::warn!(target: "media_index", "couldn't check the CLIP model for an update: {e}");
+                return;
+            }
+        };
+        log::info!(target: "media_index", "the installed CLIP model is older than the pinned one; fetching the update");
+        match fetch_and_swap_in(&app, downloads, || !gate::semantic_search_enabled()).await {
+            Ok(()) => log::info!(target: "media_index", "CLIP model update finished"),
+            Err(e) => log::warn!(target: "media_index", "CLIP model update didn't finish, retrying next launch: {e}"),
+        }
+    });
 }
 
 /// Delete the installed CLIP model and reclaim its disk: remove the on-disk model

@@ -76,7 +76,9 @@ fn collect_images(dir: &Path, limit: usize) -> Vec<String> {
     let mut out = Vec::new();
     let mut stack = vec![dir.to_path_buf()];
     while let Some(d) = stack.pop() {
-        let Ok(entries) = std::fs::read_dir(&d) else { continue };
+        let Ok(entries) = cmdr_fs::dir_read::read_dir(&d) else {
+            continue;
+        };
         let mut entries: Vec<_> = entries.flatten().map(|e| e.path()).collect();
         entries.sort();
         for path in entries {
@@ -209,11 +211,11 @@ fn compute_units_throughput_latency_and_residency() {
             if std::env::var("CMDR_CLIP_BENCH_VISION").as_deref() != Ok("0") {
                 let vision = VisionOcrBackend::new();
                 for p in used.iter().take(WARMUP) {
-                    let _ = vision.analyze_media(&image_input(p), true, false);
+                    let _ = vision.analyze_media(&image_input(p), true, None);
                 }
                 let t = Instant::now();
                 for p in &used {
-                    let _ = vision.analyze_media(&image_input(p), true, false);
+                    let _ = vision.analyze_media(&image_input(p), true, None);
                 }
                 vision_ms = ms(t.elapsed()) / used.len() as f64;
                 drop(vision);

@@ -32,6 +32,7 @@
 // and no image tower exists), so nothing in a shipped build encodes through here.
 #[cfg(any(test, all(feature = "playwright-e2e", target_os = "linux")))]
 pub(crate) mod backend;
+pub(crate) mod identity;
 pub mod install;
 #[cfg(target_os = "macos")]
 pub(crate) mod macos;
@@ -63,7 +64,7 @@ pub(crate) fn current_stamp(data_dir: &Path) -> Option<String> {
     if !super::gate::semantic_search_enabled() {
         return None;
     }
-    install::installed_stamp(data_dir)
+    identity::installed_stamp(data_dir)
 }
 
 /// Tokenize `query` and encode it to a CLIP text embedding via the text tower — the
@@ -89,8 +90,8 @@ pub fn encode_text_query(query: &str) -> Result<Vec<f32>, ClipError> {
 /// `analyze_media`, which is itself macOS-only, so off macOS there is neither a tower
 /// to reach nor anything to reach it.
 #[cfg(target_os = "macos")]
-pub(crate) fn encode_image_pixels(pixels: Vec<f32>) -> Result<Vec<f32>, ClipError> {
-    macos::encode_image(pixels)
+pub(crate) fn encode_image_pixels(pixels: Vec<f32>, stamp: &str) -> Result<Vec<f32>, ClipError> {
+    macos::encode_image(pixels, stamp)
 }
 
 /// A typed CLIP failure. Never string-matched for classification:

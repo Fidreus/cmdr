@@ -561,7 +561,7 @@ impl crate::media_index::backend::VisionBackend for ParallelProbe {
         &self,
         input: &crate::media_index::backend::ImageInput,
         want_vision: bool,
-        want_clip: bool,
+        clip_stamp: Option<&str>,
     ) -> Result<crate::media_index::backend::MediaAnalysis, crate::media_index::backend::VisionError> {
         use cmdr_fs::ignore_poison::IgnorePoison;
         use std::sync::atomic::Ordering;
@@ -571,7 +571,7 @@ impl crate::media_index::backend::VisionBackend for ParallelProbe {
         // allowed-test-sleep: this probe fakes analysis latency, and the in-flight peak the tests
         // assert on only exists while calls actually overlap
         std::thread::sleep(self.delay);
-        let r = self.inner.analyze_media(input, want_vision, want_clip);
+        let r = self.inner.analyze_media(input, want_vision, clip_stamp);
         self.in_flight.fetch_sub(1, Ordering::SeqCst);
         r
     }

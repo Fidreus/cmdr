@@ -95,7 +95,7 @@ enum JobReply {
     /// the dedicated CLIP worker thread (a plain pixel `Vec` crosses, no `!Send` object).
     AnalyzeMedia {
         want_vision: bool,
-        want_clip: bool,
+        clip_stamp: Option<String>,
         respond: mpsc::Sender<Result<MediaAnalysis, VisionError>>,
     },
 }
@@ -216,11 +216,11 @@ impl VisionBackend for VisionOcrBackend {
         &self,
         input: &ImageInput,
         want_vision: bool,
-        want_clip: bool,
+        clip_stamp: Option<&str>,
     ) -> Result<MediaAnalysis, VisionError> {
         self.dispatch(&input.path, input.bytes.clone(), |respond| JobReply::AnalyzeMedia {
             want_vision,
-            want_clip,
+            clip_stamp: clip_stamp.map(str::to_string),
             respond,
         })
     }
@@ -243,11 +243,12 @@ fn worker_loop(receiver: mpsc::Receiver<Job>) {
             }
             JobReply::AnalyzeMedia {
                 want_vision,
-                want_clip,
+                clip_stamp,
                 respond,
             } => {
-                let result =
-                    autoreleasepool(|_| analyze_media_image(&job.path, job.bytes.as_deref(), want_vision, want_clip));
+                let result = autoreleasepool(|_| {
+                    analyze_media_image(&job.path, job.bytes.as_deref(), want_vision, clip_stamp.as_deref())
+                });
                 let _ = respond.send(result);
             }
         }
@@ -392,7 +393,7 @@ fn analyze_media_image(
     path: &str,
     prefetched: Option<&[u8]>,
     want_vision: bool,
-    want_clip: bool,
+    clip_stamp: Option<&str>,
 ) -> Result<MediaAnalysis, VisionError> {
     let cg_image = decode_thumbnail(path, prefetched)?;
     let image_ref: &CGImage = &cg_image;
@@ -414,9 +415,9 @@ fn analyze_media_image(
     } else {
         None
     };
-    let clip = if want_clip {
+    let clip = if let Some(clip_stamp) = clip_stamp {
         match clip_pixels_from_cgimage(image_ref) {
-            Some(pixels) => match crate::media_index::clip::encode_image_pixels(pixels) {
+            Some(pixels) => match crate::media_index::clip::encode_image_pixels(pixels, clip_stamp) {
                 Ok(vec) => Some(vec),
                 Err(e) => {
                     log::debug!(
