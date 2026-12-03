@@ -61,9 +61,9 @@
     "screenshot": "operation-log-more-pages.png",
     "screenshotNote": "The operation log dialog, pictured here with entries in it. Your string belongs to one of its other states (loading, empty, or a load error), which render in this same dialog in place of the list."
   },
-  "operationLog.dialog.selectedCount": "{count, plural, one {{selectedText} of {selectableText} selected} other {{selectedText} of {selectableText} selected}}",
-  "@operationLog.dialog.selectedCount": {
-    "description": "Beside the Operation log’s main button: how many of the items that can still roll back are checked, for example \"3 of 12 selected\". selectedText is the checked count, selectableText the total that can roll back, both with the locale’s thousands separator; count is the total, for the plural form.",
+  "operationLog.dialog.checkedCount": "{count, plural, one {{selectedText} of {selectableText} selected} other {{selectedText} of {selectableText} selected}}",
+  "@operationLog.dialog.checkedCount": {
+    "description": "Beside the Operation log’s main button: how many of the items that can still roll back are checked, for example \"3 of 12 selected\". selectedText is the checked count, selectableText the total that can roll back, both with the locale’s thousands separator; count is the checked count (selectedText as a number), for the plural form: “selected” agrees with the checked items.",
     "placeholders": {
       "count": {},
       "selectedText": {},
@@ -257,10 +257,11 @@
     "screenshot": "operation-log-more-pages.png",
     "screenshotNote": "The operation log dialog, pictured here with entries in it. Your string belongs to the item tree on the right: a column header, a row’s status, or the line under the tree that explains the row under the cursor, so this screenshot may not show it."
   },
-  "operationLog.tree.backfillProgress": "Read {doneText} of {totalText} items",
+  "operationLog.tree.backfillProgress": "{count, plural, one {Read {doneText} of {totalText} item} other {Read {doneText} of {totalText} items}}",
   "@operationLog.tree.backfillProgress": {
-    "description": "Accessible description of the progress bar in the Operation log’s item tree while Cmdr prepares an older operation’s items. doneText and totalText are counts with the locale’s thousands separator.",
+    "description": "Accessible description of the progress bar in the Operation log’s item tree while Cmdr prepares an older operation’s items. doneText and totalText are counts with the locale’s thousands separator. count is the total, for the plural form of “items”.",
     "placeholders": {
+      "count": {},
       "doneText": {},
       "totalText": {}
     },

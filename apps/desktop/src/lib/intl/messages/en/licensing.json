@@ -614,9 +614,9 @@
     "description": "Item in the Settings > License “What’s included” list for the free Personal license: new versions install by themselves.",
     "screenshot": "settings-license.png"
   },
-  "licensing.section.includedAi": "Cmdr AI, free during the beta, on your own key or on-device",
+  "licensing.section.includedAi": "Cmdr AI, free during the beta, on your own API key or on-device",
   "@licensing.section.includedAi": {
-    "description": "Item in the Settings > License “What’s included” list for the free Personal license. Cmdr AI is the product name of the AI features; keep it verbatim. “Free during the beta” is a deliberate legal qualifier: keep its meaning exactly, never “free forever”. “Your own key” means the user’s own API key with an AI provider; “on-device” means a model that runs on the Mac.",
+    "description": "Item in the Settings > License “What’s included” list for the free Personal license. Cmdr AI is the product name of the AI features; keep it verbatim. “Free during the beta” is a deliberate legal qualifier: keep its meaning exactly, never “free forever”. “Your own API key” means the user’s own API key with an AI provider; “on-device” means a model that runs on the Mac.",
     "screenshot": "settings-license.png"
   },
   "licensing.section.commercialNeeded": "Using Cmdr for work, including a job, contract work, or your own business, needs a commercial license. You can try it at work for up to 14 days first.",

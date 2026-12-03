@@ -678,7 +678,7 @@
   "@settings.behavior.archiveCompressFormat.keywords": {
     "sourceHash": "04728b4"
   },
-  "settings.indexing.enabled.label": "Indexation du disque",
+  "settings.indexing.enabled.label": "{platform, select, windows {Indexation du disque} other {Indexation du disque}}",
   "@settings.indexing.enabled.label": {
     "sourceHash": "38d916b"
   },
@@ -2524,7 +2524,7 @@
   "@settings.section.indexing": {
     "sourceHash": "cc24d96"
   },
-  "settings.section.driveIndexing": "Indexation du disque",
+  "settings.section.driveIndexing": "{platform, select, windows {Indexation du disque} other {Indexation du disque}}",
   "@settings.section.driveIndexing": {
     "sourceHash": "38d916b"
   },
@@ -3056,7 +3056,7 @@
   "@settings.appearance.themeColorSwatchAria": {
     "sourceHash": "b76cab4"
   },
-  "settings.appearance.appColorHintPrefix": "{platform, select, macos {Pour changer la couleur de votre thème système, allez dans} other {Pour changer la couleur d’accentuation de votre système, allez dans}}",
+  "settings.appearance.appColorHintPrefix": "{platform, select, macos {Pour changer la couleur de votre thème système, allez dans} windows {Pour changer la couleur d’accentuation de votre système, allez dans} other {Pour changer la couleur d’accentuation de votre système, allez dans}}",
   "@settings.appearance.appColorHintPrefix": {
     "sourceHash": "f06932f"
   },

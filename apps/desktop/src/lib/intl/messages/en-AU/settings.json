@@ -143,9 +143,9 @@
   "@settings.appearance.themeColorSwatchAria": {
     "sourceHash": "b76cab4"
   },
-  "settings.appearance.appColorHintPrefix": "{platform, select, macos {To change your system theme colour, go to} other {To change your system accent colour, go to}}",
+  "settings.appearance.appColorHintPrefix": "{platform, select, macos {To change your system theme colour, go to} windows {To change your system accent colour, go to} other {To change your system accent colour, go to}}",
   "@settings.appearance.appColorHintPrefix": {
-    "sourceHash": "f06932f"
+    "sourceHash": "d5f952e"
   },
   "settings.appearance.appColorHintLink": "{platform, select, macos {{systemSettings} > {appearance}} windows {Settings > Personalisation > Colours} other {your system appearance settings}}",
   "@settings.appearance.appColorHintLink": {

@@ -39,8 +39,8 @@
   "@operationLog.dialog.rollBackSelected": {
     "sourceHash": "d28d5c7"
   },
-  "operationLog.dialog.selectedCount": "{count, plural, one {Вибрано {selectedText} з {selectableText}} few {Вибрано {selectedText} з {selectableText}} many {Вибрано {selectedText} з {selectableText}} other {Вибрано {selectedText} з {selectableText}}}",
-  "@operationLog.dialog.selectedCount": {
+  "operationLog.dialog.checkedCount": "{count, plural, one {{selectedText} of {selectableText} selected} other {{selectedText} of {selectableText} selected}}",
+  "@operationLog.dialog.checkedCount": {
     "sourceHash": "8891bd3"
   },
   "operationLog.dialog.close": "Закрити",
@@ -152,7 +152,7 @@
   "@operationLog.tree.backfilling": {
     "sourceHash": "45f623f"
   },
-  "operationLog.tree.backfillProgress": "Прочитано елементів: {doneText} з {totalText}",
+  "operationLog.tree.backfillProgress": "{count, plural, one {Прочитано елементів: {doneText} з {totalText}} few {Прочитано елементів: {doneText} з {totalText}} many {Прочитано елементів: {doneText} з {totalText}} other {Прочитано елементів: {doneText} з {totalText}}}",
   "@operationLog.tree.backfillProgress": {
     "sourceHash": "230eb62"
   },

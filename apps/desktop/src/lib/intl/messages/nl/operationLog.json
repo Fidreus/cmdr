@@ -39,8 +39,8 @@
   "@operationLog.dialog.rollBackSelected": {
     "sourceHash": "d28d5c7"
   },
-  "operationLog.dialog.selectedCount": "{count, plural, one {{selectedText} van {selectableText} geselecteerd} other {{selectedText} van {selectableText} geselecteerd}}",
-  "@operationLog.dialog.selectedCount": {
+  "operationLog.dialog.checkedCount": "{count, plural, one {{selectedText} of {selectableText} selected} other {{selectedText} of {selectableText} selected}}",
+  "@operationLog.dialog.checkedCount": {
     "sourceHash": "8891bd3"
   },
   "operationLog.dialog.close": "Sluit",
@@ -153,7 +153,7 @@
   "@operationLog.tree.backfilling": {
     "sourceHash": "45f623f"
   },
-  "operationLog.tree.backfillProgress": "{doneText} van {totalText} onderdelen gelezen",
+  "operationLog.tree.backfillProgress": "{count, plural, one {{doneText} van {totalText} onderdelen gelezen} other {{doneText} van {totalText} onderdelen gelezen}}",
   "@operationLog.tree.backfillProgress": {
     "sourceHash": "230eb62"
   },

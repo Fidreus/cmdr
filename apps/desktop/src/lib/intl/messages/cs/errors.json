@@ -2045,7 +2045,7 @@
   "@errors.write.cantTellIfSameFile.title": {
     "sourceHash": "80f2303"
   },
-  "errors.write.cantTellIfSameFile.message": "Tento disk neumí říct, jestli je soubor {path} ten samý soubor, který kopírujete, jen dostupný jinou cestou. Nahrazení by mohlo smazat váš původní soubor, a proto Cmdr kopírování tady zastavil a ten soubor nechal tak, jak byl.",
+  "errors.write.cantTellIfSameFile.message": "{platform, select, windows {Tento disk neumí říct, jestli je soubor {path} ten samý soubor, který kopírujete, jen dostupný jinou cestou. Nahrazení by mohlo smazat váš původní soubor, a proto Cmdr kopírování tady zastavil a ten soubor nechal tak, jak byl.} other {Tento disk neumí říct, jestli je soubor {path} ten samý soubor, který kopírujete, jen dostupný jinou cestou. Nahrazení by mohlo smazat váš původní soubor, a proto Cmdr kopírování tady zastavil a ten soubor nechal tak, jak byl.}}",
   "@errors.write.cantTellIfSameFile.message": {
     "sourceHash": "358ef5a"
   },

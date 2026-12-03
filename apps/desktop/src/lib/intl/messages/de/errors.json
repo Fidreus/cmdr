@@ -2045,7 +2045,7 @@
   "@errors.write.cantTellIfSameFile.title": {
     "sourceHash": "80f2303"
   },
-  "errors.write.cantTellIfSameFile.message": "Dieses Laufwerk verrät nicht, ob {path} genau die Datei ist, die du kopierst, nur über einen anderen Weg erreicht. Beim Ersetzen hätte dein Original gelöscht werden können, deshalb hat Cmdr den Kopiervorgang hier gestoppt und die Datei so gelassen, wie sie war.",
+  "errors.write.cantTellIfSameFile.message": "{platform, select, windows {Dieses Laufwerk verrät nicht, ob {path} genau die Datei ist, die du kopierst, nur über einen anderen Weg erreicht. Beim Ersetzen hätte dein Original gelöscht werden können, deshalb hat Cmdr den Kopiervorgang hier gestoppt und die Datei so gelassen, wie sie war.} other {Dieses Laufwerk verrät nicht, ob {path} genau die Datei ist, die du kopierst, nur über einen anderen Weg erreicht. Beim Ersetzen hätte dein Original gelöscht werden können, deshalb hat Cmdr den Kopiervorgang hier gestoppt und die Datei so gelassen, wie sie war.}}",
   "@errors.write.cantTellIfSameFile.message": {
     "sourceHash": "358ef5a"
   },

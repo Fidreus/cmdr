@@ -2045,7 +2045,7 @@
   "@errors.write.cantTellIfSameFile.title": {
     "sourceHash": "80f2303"
   },
-  "errors.write.cantTellIfSameFile.message": "Den här enheten talar inte om ifall {path} är just den fil du kopierar, fast nådd via en annan väg. Att ersätta filen kunde ha raderat ditt original, så Cmdr stoppade kopieringen här och lät filen vara som den var.",
+  "errors.write.cantTellIfSameFile.message": "{platform, select, windows {Den här enheten talar inte om ifall {path} är just den fil du kopierar, fast nådd via en annan väg. Att ersätta filen kunde ha raderat ditt original, så Cmdr stoppade kopieringen här och lät filen vara som den var.} other {Den här enheten talar inte om ifall {path} är just den fil du kopierar, fast nådd via en annan väg. Att ersätta filen kunde ha raderat ditt original, så Cmdr stoppade kopieringen här och lät filen vara som den var.}}",
   "@errors.write.cantTellIfSameFile.message": {
     "sourceHash": "358ef5a"
   },

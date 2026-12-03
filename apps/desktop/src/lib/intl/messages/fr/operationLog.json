@@ -39,8 +39,8 @@
   "@operationLog.dialog.rollBackSelected": {
     "sourceHash": "d28d5c7"
   },
-  "operationLog.dialog.selectedCount": "{count, plural, one {Sélection : {selectedText} sur {selectableText}} many {Sélection : {selectedText} sur {selectableText}} other {Sélection : {selectedText} sur {selectableText}}}",
-  "@operationLog.dialog.selectedCount": {
+  "operationLog.dialog.checkedCount": "{count, plural, one {{selectedText} of {selectableText} selected} other {{selectedText} of {selectableText} selected}}",
+  "@operationLog.dialog.checkedCount": {
     "sourceHash": "8891bd3"
   },
   "operationLog.dialog.close": "Fermer",
@@ -152,7 +152,7 @@
   "@operationLog.tree.backfilling": {
     "sourceHash": "45f623f"
   },
-  "operationLog.tree.backfillProgress": "Lecture : {doneText} éléments sur {totalText}",
+  "operationLog.tree.backfillProgress": "{count, plural, one {Lecture : {doneText} éléments sur {totalText}} many {Lecture : {doneText} éléments sur {totalText}} other {Lecture : {doneText} éléments sur {totalText}}}",
   "@operationLog.tree.backfillProgress": {
     "sourceHash": "230eb62"
   },

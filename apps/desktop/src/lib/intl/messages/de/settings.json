@@ -678,7 +678,7 @@
   "@settings.behavior.archiveCompressFormat.keywords": {
     "sourceHash": "04728b4"
   },
-  "settings.indexing.enabled.label": "Laufwerksindizierung",
+  "settings.indexing.enabled.label": "{platform, select, windows {Laufwerksindizierung} other {Laufwerksindizierung}}",
   "@settings.indexing.enabled.label": {
     "sourceHash": "38d916b"
   },
@@ -2520,7 +2520,7 @@
   "@settings.section.indexing": {
     "sourceHash": "cc24d96"
   },
-  "settings.section.driveIndexing": "Laufwerksindizierung",
+  "settings.section.driveIndexing": "{platform, select, windows {Laufwerksindizierung} other {Laufwerksindizierung}}",
   "@settings.section.driveIndexing": {
     "sourceHash": "38d916b"
   },
@@ -3053,7 +3053,7 @@
   "@settings.appearance.themeColorSwatchAria": {
     "sourceHash": "b76cab4"
   },
-  "settings.appearance.appColorHintPrefix": "{platform, select, macos {Um deine System-Akzentfarbe zu ändern, geh zu} other {Um deine System-Akzentfarbe zu ändern, öffne}}",
+  "settings.appearance.appColorHintPrefix": "{platform, select, macos {Um deine System-Akzentfarbe zu ändern, geh zu} windows {Um deine System-Akzentfarbe zu ändern, öffne} other {Um deine System-Akzentfarbe zu ändern, öffne}}",
   "@settings.appearance.appColorHintPrefix": {
     "sourceHash": "f06932f"
   },

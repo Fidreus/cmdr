@@ -2045,7 +2045,7 @@
   "@errors.write.cantTellIfSameFile.title": {
     "sourceHash": "80f2303"
   },
-  "errors.write.cantTellIfSameFile.message": "Esta unidad no indica si {path} es el mismo archivo que estás copiando, solo que accesible por otra ruta. Reemplazar ese archivo podría haber eliminado tu original, así que Cmdr ha detenido la copia aquí y ha dejado ese archivo como estaba.",
+  "errors.write.cantTellIfSameFile.message": "{platform, select, windows {Esta unidad no indica si {path} es el mismo archivo que estás copiando, solo que accesible por otra ruta. Reemplazar ese archivo podría haber eliminado tu original, así que Cmdr ha detenido la copia aquí y ha dejado ese archivo como estaba.} other {Esta unidad no indica si {path} es el mismo archivo que estás copiando, solo que accesible por otra ruta. Reemplazar ese archivo podría haber eliminado tu original, así que Cmdr ha detenido la copia aquí y ha dejado ese archivo como estaba.}}",
   "@errors.write.cantTellIfSameFile.message": {
     "sourceHash": "358ef5a"
   },

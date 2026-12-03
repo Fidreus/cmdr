@@ -674,7 +674,7 @@
   "@settings.behavior.archiveCompressFormat.keywords": {
     "sourceHash": "04728b4"
   },
-  "settings.indexing.enabled.label": "Індексування дисків",
+  "settings.indexing.enabled.label": "{platform, select, windows {Індексування дисків} other {Індексування дисків}}",
   "@settings.indexing.enabled.label": {
     "sourceHash": "38d916b"
   },
@@ -2509,7 +2509,7 @@
   "@settings.section.indexing": {
     "sourceHash": "cc24d96"
   },
-  "settings.section.driveIndexing": "Індексування дисків",
+  "settings.section.driveIndexing": "{platform, select, windows {Індексування дисків} other {Індексування дисків}}",
   "@settings.section.driveIndexing": {
     "sourceHash": "38d916b"
   },
@@ -3041,7 +3041,7 @@
   "@settings.appearance.themeColorSwatchAria": {
     "sourceHash": "b76cab4"
   },
-  "settings.appearance.appColorHintPrefix": "{platform, select, macos {Щоб змінити колір теми системи, перейдіть у} other {Щоб змінити колір елементів системи, перейдіть у}}",
+  "settings.appearance.appColorHintPrefix": "{platform, select, macos {Щоб змінити колір теми системи, перейдіть у} windows {Щоб змінити колір елементів системи, перейдіть у} other {Щоб змінити колір елементів системи, перейдіть у}}",
   "@settings.appearance.appColorHintPrefix": {
     "sourceHash": "f06932f"
   },

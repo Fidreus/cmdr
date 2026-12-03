@@ -1286,8 +1286,7 @@
     "confidence": "high",
     "sources": "macOS Finder/AppKit (Cesta); Double Commander (Cesta:); Dolphin; MS (cesta); TC (cesta)",
     "exceptions": {
-      "servers.sheet.s3PathStyle": "path-style is the S3 addressing term, kept in English",
-      "settings.fileOperations.adbBinaryPath.description": "PATH is the environment variable name (proměnná PATH), not a file path"
+      "servers.sheet.s3PathStyle": "path-style is the S3 addressing term, kept in English"
     }
   },
   "pause": {
@@ -2023,12 +2022,7 @@
     "accept": ["zápis", "zaps", "zapis", "zapíš"],
     "forms": "noun → zápis; verb → zapsat; written so far → zapsáno",
     "confidence": "high",
-    "sources": "Double Commander (Zápis); MS (zápis, zapisovat); macOS Get Info (Čtení a zápis)",
-    "exceptions": {
-      "aboutThis.verdict.writing": "the AI composing text, not data landing on a drive: psát (Píše se krátký komentář…), as people say of writing a text",
-      "aboutThis.verdict.problem.noAnswer": "the AI composing text, not data landing on a drive: napsat (AI tentokrát nic nenapsala)",
-      "settings.aboutThis.aiVerdict.description": "the AI composing text, not data landing on a drive: napsat (AI napíše dvě nebo tři věty)"
-    }
+    "sources": "Double Commander (Zápis); MS (zápis, zapisovat); macOS Get Info (Čtení a zápis)"
   },
   "zoom": {
     "chosen": "zvětšení",
@@ -2743,10 +2737,7 @@
     "forms": "m.: server software → serverový software",
     "confidence": "high",
     "sources": "MS (software → software); macOS (Aktualizace softwaru)",
-    "note": "the concept also matches hardware; hardwarový / s hardwarem",
-    "exceptions": {
-      "settings.network.smbConcurrency.description": "home NAS hardware → domácí zařízení NAS; the concept matches hardware but the ruling only covers software"
-    }
+    "note": "the concept also matches hardware; hardwarový / s hardwarem"
   },
   "character": {
     "chosen": "znak",
@@ -3215,12 +3206,7 @@
     "accept": ["diakriti"],
     "forms": "f.: an accented letter → písmeno s diakritikou",
     "confidence": "high",
-    "sources": "TC (bez diakritiky; Abecedně včetně diakritiky); MS (accented character → znaky s diakritikou)",
-    "exceptions": {
-      "settings.appearance.appColor.description": "accent color here is the system highlight color (barva zvýraznění), not a diacritic",
-      "settings.appearance.appColorHintPrefix": "accent color here is the system highlight color (barva zvýraznění), not a diacritic",
-      "settings.appearance.themeColorSwatchAria": "accent color here is the system highlight color (barva zvýraznění), not a diacritic"
-    }
+    "sources": "TC (bez diakritiky; Abecedně včetně diakritiky); MS (accented character → znaky s diakritikou)"
   },
   "case-sensitive": {
     "chosen": "rozlišovat velká a malá písmena",
@@ -3833,10 +3819,7 @@
     "accept": ["poznám", "poznámk"],
     "forms": "f.: Cmdr’s notes → poznámky Cmdru; Your note → Tvoje poznámka",
     "confidence": "high",
-    "sources": "MS terminology (note → poznámka)",
-    "exceptions": {
-      "settings.securityLog.enabled.description": "English “notes” is the verb (the record notes changes), not the user-written note; rendered zaznamenává"
-    }
+    "sources": "MS terminology (note → poznámka)"
   },
   "open-beta": {
     "chosen": "otevřená beta",
@@ -4698,10 +4681,7 @@
     "confidence": "high",
     "accept": ["Průzkumník souborů", "Průzkumníku souborů", "Průzkumníkem souborů"],
     "forms": "m. anim., app name: použijte Průzkumník souborů; loc. v Průzkumníku souborů (Microsoft's own Czech help writes v Průzkumníku souborů)",
-    "sources": "cs/microsoft-terminology/CZECH.tbx File Explorer → Průzkumník souborů (Průzkumník Windows is the older Windows Explorer name)",
-    "exceptions": {
-      "fileExplorer.pane.fileExplorerAriaLabel": "the English means Cmdr's own file-list pane (a file explorer), not Windows' File Explorer app: Správce souborů"
-    }
+    "sources": "cs/microsoft-terminology/CZECH.tbx File Explorer → Průzkumník souborů (Průzkumník Windows is the older Windows Explorer name)"
   },
   "powershell": {
     "chosen": "PowerShell",

@@ -39,8 +39,8 @@
   "@operationLog.dialog.rollBackSelected": {
     "sourceHash": "d28d5c7"
   },
-  "operationLog.dialog.selectedCount": "{count, plural, one {Vybráno {selectedText} z {selectableText}} few {Vybráno {selectedText} z {selectableText}} many {Vybráno {selectedText} z {selectableText}} other {Vybráno {selectedText} z {selectableText}}}",
-  "@operationLog.dialog.selectedCount": {
+  "operationLog.dialog.checkedCount": "{count, plural, one {{selectedText} of {selectableText} selected} other {{selectedText} of {selectableText} selected}}",
+  "@operationLog.dialog.checkedCount": {
     "sourceHash": "8891bd3"
   },
   "operationLog.dialog.close": "Zavřít",
@@ -152,7 +152,7 @@
   "@operationLog.tree.backfilling": {
     "sourceHash": "45f623f"
   },
-  "operationLog.tree.backfillProgress": "Načtené položky: {doneText} z {totalText}",
+  "operationLog.tree.backfillProgress": "{count, plural, one {Načtené položky: {doneText} z {totalText}} few {Načtené položky: {doneText} z {totalText}} many {Načtené položky: {doneText} z {totalText}} other {Načtené položky: {doneText} z {totalText}}}",
   "@operationLog.tree.backfillProgress": {
     "sourceHash": "230eb62"
   },

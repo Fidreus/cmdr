@@ -674,7 +674,7 @@
   "@settings.behavior.archiveCompressFormat.keywords": {
     "sourceHash": "04728b4"
   },
-  "settings.indexing.enabled.label": "Lập chỉ mục ổ đĩa",
+  "settings.indexing.enabled.label": "{platform, select, windows {Lập chỉ mục ổ đĩa} other {Lập chỉ mục ổ đĩa}}",
   "@settings.indexing.enabled.label": {
     "sourceHash": "38d916b"
   },
@@ -2510,7 +2510,7 @@
   "@settings.section.indexing": {
     "sourceHash": "cc24d96"
   },
-  "settings.section.driveIndexing": "Lập chỉ mục ổ đĩa",
+  "settings.section.driveIndexing": "{platform, select, windows {Lập chỉ mục ổ đĩa} other {Lập chỉ mục ổ đĩa}}",
   "@settings.section.driveIndexing": {
     "sourceHash": "38d916b"
   },
@@ -3044,7 +3044,7 @@
   "@settings.appearance.themeColorSwatchAria": {
     "sourceHash": "b76cab4"
   },
-  "settings.appearance.appColorHintPrefix": "{platform, select, macos {Để đổi màu giao diện hệ thống, vào} other {Để đổi màu chủ đề hệ thống, vào}}",
+  "settings.appearance.appColorHintPrefix": "{platform, select, macos {Để đổi màu giao diện hệ thống, vào} windows {Để đổi màu chủ đề hệ thống, vào} other {Để đổi màu chủ đề hệ thống, vào}}",
   "@settings.appearance.appColorHintPrefix": {
     "sourceHash": "f06932f"
   },

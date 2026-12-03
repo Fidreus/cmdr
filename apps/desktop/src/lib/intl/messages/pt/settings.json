@@ -677,7 +677,7 @@
   "@settings.behavior.archiveCompressFormat.keywords": {
     "sourceHash": "04728b4"
   },
-  "settings.indexing.enabled.label": "Indexação de disco",
+  "settings.indexing.enabled.label": "{platform, select, windows {Indexação de disco} other {Indexação de disco}}",
   "@settings.indexing.enabled.label": {
     "sourceHash": "38d916b"
   },
@@ -2513,7 +2513,7 @@
   "@settings.section.indexing": {
     "sourceHash": "cc24d96"
   },
-  "settings.section.driveIndexing": "Indexação de disco",
+  "settings.section.driveIndexing": "{platform, select, windows {Indexação de disco} other {Indexação de disco}}",
   "@settings.section.driveIndexing": {
     "sourceHash": "38d916b"
   },
@@ -3045,7 +3045,7 @@
   "@settings.appearance.themeColorSwatchAria": {
     "sourceHash": "b76cab4"
   },
-  "settings.appearance.appColorHintPrefix": "{platform, select, macos {Para mudar a cor do tema do sistema, vá em} other {Para mudar a cor de destaque do sistema, vá em}}",
+  "settings.appearance.appColorHintPrefix": "{platform, select, macos {Para mudar a cor do tema do sistema, vá em} windows {Para mudar a cor de destaque do sistema, vá em} other {Para mudar a cor de destaque do sistema, vá em}}",
   "@settings.appearance.appColorHintPrefix": {
     "sourceHash": "f06932f"
   },

@@ -243,7 +243,7 @@ const EXPECTED_NAMES: Record<string, string> = {
   'selection.deselectFiles': 'Deselect files…',
   'selection.mcpSelect': 'Select range in pane',
   'selection.mcpSelectByNames': 'Select files by name in pane',
-  'share.back': 'Cancel or step back from opening a share',
+  'share.back': 'Cancel opening a share, or go back to its list',
   'servers.show': 'Show servers',
   'servers.togglePin': 'Pin / unpin server',
   'servers.disconnect': 'Disconnect server',

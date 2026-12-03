@@ -2,7 +2,11 @@
   "aboutThis.dialog.title": "About “{name}”",
   "@aboutThis.dialog.title": {
     "description": "Title of the \"Tell me about this\" card, a dialog that lists what Cmdr knows about one file or folder: where it came from, what it is, what it belongs to, and what removing it would mean. {name} is the item's file or folder name, exactly as it appears in the file list.",
-    "placeholders": { "name": { "description": "The file or folder name, for example \"report.pdf\"." } },
+    "placeholders": {
+      "name": {
+        "description": "The file or folder name, for example \"report.pdf\"."
+      }
+    },
     "screenshot": "tell-me-about-this-downloaded.png"
   },
   "aboutThis.dialog.close": "Close",
@@ -18,7 +22,11 @@
   "aboutThis.action.openTooltip": "Opens it with {app}, as Enter does.",
   "@aboutThis.action.openTooltip": {
     "description": "Tooltip on the \"Open\" button of the \"Tell me about this\" card: which app opens the item, and that it's the same as pressing Enter on it in the file list.",
-    "placeholders": { "app": { "description": "The app's name, for example \"Preview\"." } },
+    "placeholders": {
+      "app": {
+        "description": "The app's name, for example \"Preview\"."
+      }
+    },
     "screenshot": "tell-me-about-this-downloaded.png",
     "visibility": "tooltip"
   },
@@ -36,7 +44,9 @@
   "@aboutThis.action.downloadPageTooltip": {
     "description": "Tooltip on the \"Download page\" button of the \"Tell me about this\" card, shown on hover and on keyboard focus, so the person sees which site opens before pressing. \"Recorded\": the download record is the file's own claim, not something Cmdr checked.",
     "placeholders": {
-      "host": { "description": "The website's host name, for example \"github.com\". Never translated." }
+      "host": {
+        "description": "The website's host name, for example \"github.com\". Never translated."
+      }
     },
     "screenshot": "tell-me-about-this-downloaded.png",
     "visibility": "tooltip"
@@ -44,12 +54,20 @@
   "aboutThis.action.revealOwner": "Show {app}",
   "@aboutThis.action.revealOwner": {
     "description": "Button in the footer of the \"Tell me about this\" card, for an item that belongs to an installed app (its data, or a file inside the app). Closes the card and shows the app in the file list, with the cursor on it. Short control label.",
-    "placeholders": { "app": { "description": "The app's name, for example \"Slack\"." } }
+    "placeholders": {
+      "app": {
+        "description": "The app's name, for example \"Slack\"."
+      }
+    }
   },
   "aboutThis.action.appFolder": "Go to {app}’s data",
   "@aboutThis.action.appFolder": {
     "description": "Button in the footer of the \"Tell me about this\" card, for an item deep inside an app's data folder (for example in Library > Application Support > Slack). Closes the card and opens that folder in the file list, where the app keeps the rest of its data. Short control label.",
-    "placeholders": { "app": { "description": "The app's name, for example \"Slack\"." } }
+    "placeholders": {
+      "app": {
+        "description": "The app's name, for example \"Slack\"."
+      }
+    }
   },
   "aboutThis.action.appFolderUnnamed": "Go to the app’s data",
   "@aboutThis.action.appFolderUnnamed": {
@@ -121,20 +139,30 @@
   "@aboutThis.volumeNote.identityOnly": {
     "description": "Note at the top of the \"Tell me about this\" card when the item sits on a drive or server that only reports names, sizes, and dates (a phone, a network share). Said once instead of on every row.",
     "placeholders": {
-      "volume": { "description": "The drive's or server's name, for example \"Naspolya\" or \"Pixel 8\"." }
+      "volume": {
+        "description": "The drive's or server's name, for example \"Naspolya\" or \"Pixel 8\"."
+      }
     },
     "screenshot": "tell-me-about-this-remote.png"
   },
   "aboutThis.volumeNote.someFacts": "On {volume}, Cmdr can see only some of this.",
   "@aboutThis.volumeNote.someFacts": {
     "description": "Note at the top of the \"Tell me about this\" card when the item's drive or server answers some questions but not all of them. Said once instead of on every row.",
-    "placeholders": { "volume": { "description": "The drive's or server's name, for example \"Naspolya\"." } },
+    "placeholders": {
+      "volume": {
+        "description": "The drive's or server's name, for example \"Naspolya\"."
+      }
+    },
     "screenshot": "tell-me-about-this-share-file.png"
   },
   "aboutThis.volumeNote.unreachable": "{volume} stopped answering, so Cmdr can’t tell more right now.",
   "@aboutThis.volumeNote.unreachable": {
     "description": "Note at the top of the \"Tell me about this\" card when the item's drive or server stopped responding while Cmdr was looking. Said once; the rows below it stay short.",
-    "placeholders": { "volume": { "description": "The drive's or server's name, for example \"Naspolya\"." } },
+    "placeholders": {
+      "volume": {
+        "description": "The drive's or server's name, for example \"Naspolya\"."
+      }
+    },
     "screenshot": "tell-me-about-this-stopped-answering.png"
   },
   "aboutThis.unavailable.unknownVolume": "Cmdr doesn’t know the drive this item is on anymore.",
@@ -358,22 +386,38 @@
   "@aboutThis.download.fromSite": {
     "description": "Answer on the \"Downloaded\" row of the \"Tell me about this\" card. It says what the system RECORDED, not that Cmdr checked it: anyone can write such a record. <date></date> becomes the download date. macOS keeps the record itself; on other systems the browser writes it.",
     "placeholders": {
-      "host": { "description": "The website's name, for example \"github.com\"." },
-      "app": { "description": "The app that downloaded it, for example \"Chrome\" or \"Safari\"." },
-      "hasApp": { "description": "\"yes\" when the record names the app." },
-      "hasDate": { "description": "\"yes\" when the record has a date." }
+      "host": {
+        "description": "The website's name, for example \"github.com\"."
+      },
+      "app": {
+        "description": "The app that downloaded it, for example \"Chrome\" or \"Safari\"."
+      },
+      "hasApp": {
+        "description": "\"yes\" when the record names the app."
+      },
+      "hasDate": {
+        "description": "\"yes\" when the record has a date."
+      }
     },
     "screenshot": "tell-me-about-this-downloaded.png"
   },
   "aboutThis.download.fromAddress": "{platform, select, macos {macOS recorded this as downloaded from the address {address}.} other {Your browser recorded this as downloaded from the address {address}.}}",
   "@aboutThis.download.fromAddress": {
     "description": "Answer on the \"Downloaded\" row of the \"Tell me about this\" card when the recorded source is a numeric internet address rather than a website name. It says what was recorded, not that Cmdr checked it.",
-    "placeholders": { "address": { "description": "A numeric internet address, for example \"192.0.2.7\"." } }
+    "placeholders": {
+      "address": {
+        "description": "A numeric internet address, for example \"192.0.2.7\"."
+      }
+    }
   },
   "aboutThis.download.linkedFrom": "The record also names a page on {host}.",
   "@aboutThis.download.linkedFrom": {
     "description": "Second line on the \"Downloaded\" row of the \"Tell me about this\" card when the download record names the page the download link was on, at a different website than the file itself (browsers record both).",
-    "placeholders": { "host": { "description": "The page's website name, for example \"github.com\"." } },
+    "placeholders": {
+      "host": {
+        "description": "The page's website name, for example \"github.com\"."
+      }
+    },
     "screenshot": "tell-me-about-this-downloaded.png"
   },
   "aboutThis.download.copyLink": "Copy the download link",
@@ -392,19 +436,31 @@
   "@aboutThis.download.mail": {
     "description": "Answer on the \"Downloaded\" row of the \"Tell me about this\" card when macOS recorded the file as saved from an email in Apple Mail. It says what was recorded, not that Cmdr checked it.",
     "placeholders": {
-      "sender": { "description": "The sender as Mail wrote it, a name or an email address." },
-      "hasSender": { "description": "\"yes\" when the record names a sender." }
+      "sender": {
+        "description": "The sender as Mail wrote it, a name or an email address."
+      },
+      "hasSender": {
+        "description": "\"yes\" when the record names a sender."
+      }
     }
   },
   "aboutThis.download.mailSubject": "Subject: {subject}",
   "@aboutThis.download.mailSubject": {
     "description": "Second line on the \"Downloaded\" row of the \"Tell me about this\" card for a Mail attachment: the subject line of the email it came with, as Mail recorded it.",
-    "placeholders": { "subject": { "description": "The email's subject line." } }
+    "placeholders": {
+      "subject": {
+        "description": "The email's subject line."
+      }
+    }
   },
   "aboutThis.download.airDrop": "macOS recorded this as received over AirDrop from {sender}.",
   "@aboutThis.download.airDrop": {
     "description": "Answer on the \"Downloaded\" row of the \"Tell me about this\" card when macOS recorded the file as received over AirDrop. \"AirDrop\" is Apple's feature name. It says what was recorded, not that Cmdr checked it.",
-    "placeholders": { "sender": { "description": "The sending person's or device's name, as recorded." } },
+    "placeholders": {
+      "sender": {
+        "description": "The sending person's or device's name, as recorded."
+      }
+    },
     "screenshot": "tell-me-about-this-mismatch.png"
   },
   "aboutThis.download.inlineData": "{platform, select, macos {macOS recorded a source that holds the data itself, which Cmdr doesn’t show.} other {The browser recorded a source that holds the data itself, which Cmdr doesn’t show.}}",
@@ -418,15 +474,25 @@
   "aboutThis.download.unrecognized": "{platform, select, macos {macOS recorded a source Cmdr can’t read as an address: {text}} other {The browser recorded a source Cmdr can’t read as an address: {text}}}",
   "@aboutThis.download.unrecognized": {
     "description": "Answer on the \"Downloaded\" row of the \"Tell me about this\" card when the recorded source is text Cmdr can't read as a web address. The text follows the colon as it was recorded.",
-    "placeholders": { "text": { "description": "The recorded text, shortened if long." } }
+    "placeholders": {
+      "text": {
+        "description": "The recorded text, shortened if long."
+      }
+    }
   },
   "aboutThis.download.noSource": "{platform, select, macos {macOS recorded this as downloaded{hasApp, select, yes { with {app}} other {}}{hasDate, select, yes { on <date></date>} other {}}, without saying from where.} windows {Windows recorded this as downloaded{hasApp, select, yes { with {app}} other {}}{hasDate, select, yes { on <date></date>} other {}}, without saying from where.} other {This carries a record of being downloaded{hasApp, select, yes { with {app}} other {}}{hasDate, select, yes { on <date></date>} other {}}, without saying from where.}}",
   "@aboutThis.download.noSource": {
     "description": "Answer on the \"Downloaded\" row of the \"Tell me about this\" card when the system recorded that the file was downloaded but not where from. <date></date> becomes the download date. Each OS branch names its own recorder: macOS and Windows record downloads themselves, so they are the subject; on Linux (the `other` branch) the record is an attribute a browser wrote on the file, so the file is the subject and no OS is named.",
     "placeholders": {
-      "app": { "description": "The app that downloaded it, for example \"Chrome\"." },
-      "hasApp": { "description": "\"yes\" when the record names the app." },
-      "hasDate": { "description": "\"yes\" when the record has a date." }
+      "app": {
+        "description": "The app that downloaded it, for example \"Chrome\"."
+      },
+      "hasApp": {
+        "description": "\"yes\" when the record names the app."
+      },
+      "hasDate": {
+        "description": "\"yes\" when the record has a date."
+      }
     },
     "screenshot": "tell-me-about-this-app.png"
   },
@@ -437,12 +503,14 @@
   },
   "aboutThis.cmdrOperation.done": "{who, select, you {You} askCmdr {Ask Cmdr} other {An AI client}} {kind, select, copy {copied this here} move {moved this here} rename {gave this its name} create {created this} extract {extracted this here} compress {made this archive} other {moved this here when deleting it}} with Cmdr on <date></date>.",
   "@aboutThis.cmdrOperation.done": {
-    "description": "Answer on the \"Cmdr's history\" row of the \"Tell me about this\" card: which Cmdr operation put the item where it is, who started it, and when. <date></date> becomes the date. \"Ask Cmdr\" is the name of Cmdr's built-in assistant; keep it. \"An AI client\" is another AI app that was driving Cmdr.",
+    "description": "Answer on the \"Cmdr's history\" row of the \"Tell me about this\" card: which Cmdr operation put the item where it is, who started it, and when. <date></date> becomes the date. \"Ask Cmdr\" is the name of Cmdr's built-in assistant; keep it. \"An AI client\" is another AI app that was driving Cmdr. If your language conjugates the verb by person, nest the {kind} select inside each {who} branch so the verb agrees with its subject (ICU allows it, and every check accepts it).",
     "placeholders": {
       "who": {
         "description": "Who started it: the user (\"you\"), Cmdr's assistant (\"askCmdr\"), or another AI app."
       },
-      "kind": { "description": "What the operation did: copy, move, rename, create, extract, compress, or trash." }
+      "kind": {
+        "description": "What the operation did: copy, move, rename, create, extract, compress, or trash."
+      }
     },
     "screenshot": "tell-me-about-this-mismatch.png"
   },
@@ -454,8 +522,12 @@
   "@aboutThis.cmdrOperation.from": {
     "description": "Second line on the \"Cmdr's history\" row of the \"Tell me about this\" card: where the item was copied or moved from. <source></source> becomes the original path; {volume} names the drive or server it was on when that differs. No closing period.",
     "placeholders": {
-      "volume": { "description": "The drive's or server's name, for example \"Naspolya\"." },
-      "hasVolume": { "description": "\"yes\" when the source was on another drive." }
+      "volume": {
+        "description": "The drive's or server's name, for example \"Naspolya\"."
+      },
+      "hasVolume": {
+        "description": "\"yes\" when the source was on another drive."
+      }
     },
     "screenshot": "tell-me-about-this-mismatch.png"
   },
@@ -473,8 +545,12 @@
   "@aboutThis.identity.otherNames": {
     "description": "Answer on the \"Other names\" row of the \"Tell me about this\" card: how many other names (hard links) lead to this same file contents. No closing period.",
     "placeholders": {
-      "count": { "description": "How many other names, as a number." },
-      "countText": { "description": "The same number, already formatted." }
+      "count": {
+        "description": "How many other names, as a number."
+      },
+      "countText": {
+        "description": "The same number, already formatted."
+      }
     },
     "screenshot": "tell-me-about-this-more-consequences.png"
   },
@@ -485,29 +561,45 @@
   },
   "aboutThis.realType.matches": "{kind}, checked against its contents",
   "@aboutThis.realType.matches": {
-    "description": "Answer on the \"Kind\" row of the \"Tell me about this\" card when Cmdr read the file's first bytes and they confirm what its extension says. It says Cmdr looked, unlike the answer for a file Cmdr couldn't read. No closing period.",
-    "placeholders": { "kind": { "description": "The kind of file, for example \"Disk image\" or \"PDF\"." } },
+    "description": "Answer on the \"Kind\" row of the \"Tell me about this\" card when Cmdr read the file's first bytes and they confirm what its extension says. It says Cmdr looked, unlike the answer for a file Cmdr couldn't read. No closing period. {what} / {kind} / {folder} arrive with unknown grammatical gender, and may be a Latin abbreviation (“PDF”) or a word in your language (“disk image”). So don’t make an adjective or participle agree with them (use a noun phrase or a colon slot instead), and space around them the way your language spaces mixed scripts.",
+    "placeholders": {
+      "kind": {
+        "description": "The kind of file, for example \"Disk image\" or \"PDF\"."
+      }
+    },
     "screenshot": "tell-me-about-this-downloaded.png"
   },
   "aboutThis.realType.mismatch": "The contents say {kind}, while the name ends in .{extension}.",
   "@aboutThis.realType.mismatch": {
-    "description": "Answer on the \"Kind\" row of the \"Tell me about this\" card when the file's contents are a different kind than its extension says (for example a program named like a photo). Shown with a warning mark.",
+    "description": "Answer on the \"Kind\" row of the \"Tell me about this\" card when the file's contents are a different kind than its extension says (for example a program named like a photo). Shown with a warning mark. {what} / {kind} / {folder} arrive with unknown grammatical gender, and may be a Latin abbreviation (“PDF”) or a word in your language (“disk image”). So don’t make an adjective or participle agree with them (use a noun phrase or a colon slot instead), and space around them the way your language spaces mixed scripts.",
     "placeholders": {
-      "kind": { "description": "What the contents really are, for example \"Mac program\"." },
-      "extension": { "description": "The file's extension without the dot, for example \"jpg\"." }
+      "kind": {
+        "description": "What the contents really are, for example \"Mac program\"."
+      },
+      "extension": {
+        "description": "The file's extension without the dot, for example \"jpg\"."
+      }
     },
     "screenshot": "tell-me-about-this-mismatch.png"
   },
   "aboutThis.realType.unread": "{kind}, as its name says",
   "@aboutThis.realType.unread": {
-    "description": "Answer on the \"Kind\" row of the \"Tell me about this\" card when Cmdr didn't read the file's contents (it's on a network drive or phone, stored online only, or the system refused the read), so the kind is only what the file's extension claims. Worded as a claim, never as checked. No closing period.",
-    "placeholders": { "kind": { "description": "The kind the extension claims, for example \"Zip archive\"." } },
+    "description": "Answer on the \"Kind\" row of the \"Tell me about this\" card when Cmdr didn't read the file's contents (it's on a network drive or phone, stored online only, or the system refused the read), so the kind is only what the file's extension claims. Worded as a claim, never as checked. No closing period. {what} / {kind} / {folder} arrive with unknown grammatical gender, and may be a Latin abbreviation (“PDF”) or a word in your language (“disk image”). So don’t make an adjective or participle agree with them (use a noun phrase or a colon slot instead), and space around them the way your language spaces mixed scripts.",
+    "placeholders": {
+      "kind": {
+        "description": "The kind the extension claims, for example \"Zip archive\"."
+      }
+    },
     "screenshot": "tell-me-about-this-stopped-answering.png"
   },
   "aboutThis.realType.byName": "{kind}, going by its name",
   "@aboutThis.realType.byName": {
-    "description": "Answer on the \"Kind\" row of the \"Tell me about this\" card when Cmdr can't tell from the contents (plain text, for example) and the extension names a kind. No closing period.",
-    "placeholders": { "kind": { "description": "The kind the extension claims, for example \"Text\"." } }
+    "description": "Answer on the \"Kind\" row of the \"Tell me about this\" card when Cmdr can't tell from the contents (plain text, for example) and the extension names a kind. No closing period. {what} / {kind} / {folder} arrive with unknown grammatical gender, and may be a Latin abbreviation (“PDF”) or a word in your language (“disk image”). So don’t make an adjective or participle agree with them (use a noun phrase or a colon slot instead), and space around them the way your language spaces mixed scripts.",
+    "placeholders": {
+      "kind": {
+        "description": "The kind the extension claims, for example \"Text\"."
+      }
+    }
   },
   "aboutThis.realType.unrecognized": "Cmdr doesn’t know this kind of contents",
   "@aboutThis.realType.unrecognized": {
@@ -560,20 +652,26 @@
     "screenshot": "tell-me-about-this-remote.png"
   },
   "aboutThis.kind.video": "Video",
-  "@aboutThis.kind.video": { "description": "A kind of file on the \"Tell me about this\" card: a video." },
+  "@aboutThis.kind.video": {
+    "description": "A kind of file on the \"Tell me about this\" card: a video."
+  },
   "aboutThis.kind.audio": "Sound file",
   "@aboutThis.kind.audio": {
     "description": "A kind of file on the \"Tell me about this\" card: music or other sound."
   },
   "aboutThis.kind.font": "Font",
-  "@aboutThis.kind.font": { "description": "A kind of file on the \"Tell me about this\" card: a font." },
+  "@aboutThis.kind.font": {
+    "description": "A kind of file on the \"Tell me about this\" card: a font."
+  },
   "aboutThis.kind.document": "Document",
   "@aboutThis.kind.document": {
     "description": "A kind of file on the \"Tell me about this\" card: an office document or an e-book.",
     "screenshot": "tell-me-about-this-plain-document.png"
   },
   "aboutThis.kind.database": "Database",
-  "@aboutThis.kind.database": { "description": "A kind of file on the \"Tell me about this\" card: a database file." },
+  "@aboutThis.kind.database": {
+    "description": "A kind of file on the \"Tell me about this\" card: a database file."
+  },
   "aboutThis.kind.text": "Text",
   "@aboutThis.kind.text": {
     "description": "A kind of file on the \"Tell me about this\" card: plain text, web pages included.",
@@ -590,7 +688,11 @@
   "aboutThis.what.fileWithExtension": ".{extension} file",
   "@aboutThis.what.fileWithExtension": {
     "description": "What an item is, at the start of the one-line summary at the top of the \"Tell me about this\" card, when Cmdr knows only the file's extension. For example \".md file\".",
-    "placeholders": { "extension": { "description": "The extension without the dot, for example \"md\"." } }
+    "placeholders": {
+      "extension": {
+        "description": "The extension without the dot, for example \"md\"."
+      }
+    }
   },
   "aboutThis.what.file": "File",
   "@aboutThis.what.file": {
@@ -605,8 +707,12 @@
   "@aboutThis.what.app": {
     "description": "What an item is, at the start of the one-line summary at the top of the \"Tell me about this\" card: an app, with its version when the app states one.",
     "placeholders": {
-      "version": { "description": "The version as the app states it, for example \"4.41.97\"." },
-      "hasVersion": { "description": "\"yes\" when the app states a version." }
+      "version": {
+        "description": "The version as the app states it, for example \"4.41.97\"."
+      },
+      "hasVersion": {
+        "description": "\"yes\" when the app states a version."
+      }
     },
     "screenshot": "tell-me-about-this-app.png"
   },
@@ -625,101 +731,173 @@
   },
   "aboutThis.headline.plain": "{what}{sizeShown, select, exact {, <size></size>} atLeast {, at least <size></size>} other {}}",
   "@aboutThis.headline.plain": {
-    "description": "The one-line summary at the top of the \"Tell me about this\" card when nothing beyond the kind and size is known. <size></size> becomes the size, for example \"2.1 MB\". No closing period.",
+    "description": "The one-line summary at the top of the \"Tell me about this\" card when nothing beyond the kind and size is known. <size></size> becomes the size, for example \"2.1 MB\". No closing period. {what} / {kind} / {folder} arrive with unknown grammatical gender, and may be a Latin abbreviation (“PDF”) or a word in your language (“disk image”). So don’t make an adjective or participle agree with them (use a noun phrase or a colon slot instead), and space around them the way your language spaces mixed scripts.",
     "placeholders": {
-      "what": { "description": "What the item is, for example \"PDF\" or \"Folder\"." },
-      "sizeShown": { "description": "\"exact\", \"atLeast\" (the real size may be larger), or none." }
+      "what": {
+        "description": "What the item is, for example \"PDF\" or \"Folder\"."
+      },
+      "sizeShown": {
+        "description": "\"exact\", \"atLeast\" (the real size may be larger), or none."
+      }
     },
     "screenshot": "tell-me-about-this-still-filling.png"
   },
   "aboutThis.headline.downloadedFrom": "{what}{sizeShown, select, exact {, <size></size>} atLeast {, at least <size></size>} other {}}, recorded as downloaded{hasApp, select, yes { with {app}} other {}} from {host}{hasDate, select, yes { on <date></date>} other {}}",
   "@aboutThis.headline.downloadedFrom": {
-    "description": "The one-line summary at the top of the \"Tell me about this\" card for a file the system recorded as downloaded. \"Recorded as\": Cmdr didn't check it. <size></size> becomes the size, <date></date> the date. No closing period.",
+    "description": "The one-line summary at the top of the \"Tell me about this\" card for a file the system recorded as downloaded. \"Recorded as\": Cmdr didn't check it. <size></size> becomes the size, <date></date> the date. No closing period. {what} / {kind} / {folder} arrive with unknown grammatical gender, and may be a Latin abbreviation (“PDF”) or a word in your language (“disk image”). So don’t make an adjective or participle agree with them (use a noun phrase or a colon slot instead), and space around them the way your language spaces mixed scripts.",
     "placeholders": {
-      "what": { "description": "What the item is, for example \"Disk image\"." },
-      "sizeShown": { "description": "\"exact\", \"atLeast\", or none." },
-      "host": { "description": "The website's name, for example \"github.com\"." },
-      "app": { "description": "The app that downloaded it, for example \"Chrome\"." },
-      "hasApp": { "description": "\"yes\" when the record names the app." },
-      "hasDate": { "description": "\"yes\" when the record has a date." }
+      "what": {
+        "description": "What the item is, for example \"Disk image\"."
+      },
+      "sizeShown": {
+        "description": "\"exact\", \"atLeast\", or none."
+      },
+      "host": {
+        "description": "The website's name, for example \"github.com\"."
+      },
+      "app": {
+        "description": "The app that downloaded it, for example \"Chrome\"."
+      },
+      "hasApp": {
+        "description": "\"yes\" when the record names the app."
+      },
+      "hasDate": {
+        "description": "\"yes\" when the record has a date."
+      }
     },
     "screenshot": "tell-me-about-this-downloaded.png"
   },
   "aboutThis.headline.putHereByCmdr": "{what}{sizeShown, select, exact {, <size></size>} atLeast {, at least <size></size>} other {}}, {kind, select, copy {copied here} move {moved here} rename {renamed} create {created} extract {extracted here} compress {compressed} other {moved here when deleted}} with Cmdr{hasVolume, select, yes { from {volume}} other {}} on <date></date>",
   "@aboutThis.headline.putHereByCmdr": {
-    "description": "The one-line summary at the top of the \"Tell me about this\" card for an item a Cmdr operation put where it is. <size></size> becomes the size, <date></date> the date. No closing period.",
+    "description": "The one-line summary at the top of the \"Tell me about this\" card for an item a Cmdr operation put where it is. <size></size> becomes the size, <date></date> the date. No closing period. {what} / {kind} / {folder} arrive with unknown grammatical gender, and may be a Latin abbreviation (“PDF”) or a word in your language (“disk image”). So don’t make an adjective or participle agree with them (use a noun phrase or a colon slot instead), and space around them the way your language spaces mixed scripts.",
     "placeholders": {
-      "what": { "description": "What the item is, for example \"Image\"." },
-      "sizeShown": { "description": "\"exact\", \"atLeast\", or none." },
-      "kind": { "description": "What the operation did: copy, move, rename, create, extract, compress, or trash." },
-      "volume": { "description": "The drive or server it came from, for example \"Naspolya\"." },
-      "hasVolume": { "description": "\"yes\" when it came from another drive." }
+      "what": {
+        "description": "What the item is, for example \"Image\"."
+      },
+      "sizeShown": {
+        "description": "\"exact\", \"atLeast\", or none."
+      },
+      "kind": {
+        "description": "What the operation did: copy, move, rename, create, extract, compress, or trash."
+      },
+      "volume": {
+        "description": "The drive or server it came from, for example \"Naspolya\"."
+      },
+      "hasVolume": {
+        "description": "\"yes\" when it came from another drive."
+      }
     }
   },
   "aboutThis.headline.receivedByMail": "{what}{sizeShown, select, exact {, <size></size>} atLeast {, at least <size></size>} other {}}, recorded as a Mail attachment{hasDate, select, yes { saved on <date></date>} other {}}",
   "@aboutThis.headline.receivedByMail": {
-    "description": "The one-line summary at the top of the \"Tell me about this\" card for a file macOS recorded as saved from an email in Apple Mail. It never names the sender. No closing period.",
+    "description": "The one-line summary at the top of the \"Tell me about this\" card for a file macOS recorded as saved from an email in Apple Mail. It never names the sender. No closing period. {what} / {kind} / {folder} arrive with unknown grammatical gender, and may be a Latin abbreviation (“PDF”) or a word in your language (“disk image”). So don’t make an adjective or participle agree with them (use a noun phrase or a colon slot instead), and space around them the way your language spaces mixed scripts.",
     "placeholders": {
-      "what": { "description": "What the item is, for example \"PDF\"." },
-      "sizeShown": { "description": "\"exact\", \"atLeast\", or none." },
-      "hasDate": { "description": "\"yes\" when the record has a date." }
+      "what": {
+        "description": "What the item is, for example \"PDF\"."
+      },
+      "sizeShown": {
+        "description": "\"exact\", \"atLeast\", or none."
+      },
+      "hasDate": {
+        "description": "\"yes\" when the record has a date."
+      }
     }
   },
   "aboutThis.headline.receivedByAirDrop": "{what}{sizeShown, select, exact {, <size></size>} atLeast {, at least <size></size>} other {}}, recorded as received over AirDrop{hasDate, select, yes { on <date></date>} other {}}",
   "@aboutThis.headline.receivedByAirDrop": {
-    "description": "The one-line summary at the top of the \"Tell me about this\" card for a file macOS recorded as received over AirDrop. It never names the sender. No closing period.",
+    "description": "The one-line summary at the top of the \"Tell me about this\" card for a file macOS recorded as received over AirDrop. It never names the sender. No closing period. {what} / {kind} / {folder} arrive with unknown grammatical gender, and may be a Latin abbreviation (“PDF”) or a word in your language (“disk image”). So don’t make an adjective or participle agree with them (use a noun phrase or a colon slot instead), and space around them the way your language spaces mixed scripts.",
     "placeholders": {
-      "what": { "description": "What the item is, for example \"Image\"." },
-      "sizeShown": { "description": "\"exact\", \"atLeast\", or none." },
-      "hasDate": { "description": "\"yes\" when the record has a date." }
+      "what": {
+        "description": "What the item is, for example \"Image\"."
+      },
+      "sizeShown": {
+        "description": "\"exact\", \"atLeast\", or none."
+      },
+      "hasDate": {
+        "description": "\"yes\" when the record has a date."
+      }
     },
     "screenshot": "tell-me-about-this-mismatch.png"
   },
   "aboutThis.headline.dataOfApp": "{what}{sizeShown, select, exact {, <size></size>} atLeast {, at least <size></size>} other {}}, {certainty, select, probable {probably {app}’s data} other {{app}’s data}}",
   "@aboutThis.headline.dataOfApp": {
-    "description": "The one-line summary at the top of the \"Tell me about this\" card for a folder that holds an installed app's data. \"probably\" when Cmdr matched it by the folder's name only. No closing period.",
+    "description": "The one-line summary at the top of the \"Tell me about this\" card for a folder that holds an installed app's data. \"probably\" when Cmdr matched it by the folder's name only. No closing period. {what} / {kind} / {folder} arrive with unknown grammatical gender, and may be a Latin abbreviation (“PDF”) or a word in your language (“disk image”). So don’t make an adjective or participle agree with them (use a noun phrase or a colon slot instead), and space around them the way your language spaces mixed scripts.",
     "placeholders": {
-      "what": { "description": "What the item is, usually \"Folder\"." },
-      "sizeShown": { "description": "\"exact\", \"atLeast\", or none." },
-      "app": { "description": "The app's name, for example \"Slack\"." },
-      "certainty": { "description": "\"certain\" or \"probable\"." }
+      "what": {
+        "description": "What the item is, usually \"Folder\"."
+      },
+      "sizeShown": {
+        "description": "\"exact\", \"atLeast\", or none."
+      },
+      "app": {
+        "description": "The app's name, for example \"Slack\"."
+      },
+      "certainty": {
+        "description": "\"certain\" or \"probable\"."
+      }
     }
   },
   "aboutThis.headline.cacheOfApp": "{what}{sizeShown, select, exact {, <size></size>} atLeast {, at least <size></size>} other {}}, {certainty, select, probable {probably {app}’s cache} other {{app}’s cache}}",
   "@aboutThis.headline.cacheOfApp": {
-    "description": "The one-line summary at the top of the \"Tell me about this\" card for a folder in Library > Caches that belongs to an installed app: files the app saved to work faster, and writes again. \"probably\" when Cmdr matched it by the folder's name only. No closing period.",
+    "description": "The one-line summary at the top of the \"Tell me about this\" card for a folder in Library > Caches that belongs to an installed app: files the app saved to work faster, and writes again. \"probably\" when Cmdr matched it by the folder's name only. No closing period. {what} / {kind} / {folder} arrive with unknown grammatical gender, and may be a Latin abbreviation (“PDF”) or a word in your language (“disk image”). So don’t make an adjective or participle agree with them (use a noun phrase or a colon slot instead), and space around them the way your language spaces mixed scripts.",
     "placeholders": {
-      "what": { "description": "What the item is, usually \"Folder\"." },
-      "sizeShown": { "description": "\"exact\", \"atLeast\", or none." },
-      "app": { "description": "The app's name, for example \"Safari\"." },
-      "certainty": { "description": "\"certain\" or \"probable\"." }
+      "what": {
+        "description": "What the item is, usually \"Folder\"."
+      },
+      "sizeShown": {
+        "description": "\"exact\", \"atLeast\", or none."
+      },
+      "app": {
+        "description": "The app's name, for example \"Safari\"."
+      },
+      "certainty": {
+        "description": "\"certain\" or \"probable\"."
+      }
     }
   },
   "aboutThis.headline.dataOfMissingApp": "{what}{sizeShown, select, exact {, <size></size>} atLeast {, at least <size></size>} other {}}, named after {bundleId}, an app that isn’t installed",
   "@aboutThis.headline.dataOfMissingApp": {
-    "description": "The one-line summary at the top of the \"Tell me about this\" card for a Library folder named after an app that isn't installed on this Mac. No closing period.",
+    "description": "The one-line summary at the top of the \"Tell me about this\" card for a Library folder named after an app that isn't installed on this Mac. No closing period. {what} / {kind} / {folder} arrive with unknown grammatical gender, and may be a Latin abbreviation (“PDF”) or a word in your language (“disk image”). So don’t make an adjective or participle agree with them (use a noun phrase or a colon slot instead), and space around them the way your language spaces mixed scripts.",
     "placeholders": {
-      "what": { "description": "What the item is, usually \"Folder\"." },
-      "sizeShown": { "description": "\"exact\", \"atLeast\", or none." },
-      "bundleId": { "description": "The app's identifier, for example \"com.example.app\"." }
+      "what": {
+        "description": "What the item is, usually \"Folder\"."
+      },
+      "sizeShown": {
+        "description": "\"exact\", \"atLeast\", or none."
+      },
+      "bundleId": {
+        "description": "The app's identifier, for example \"com.example.app\"."
+      }
     }
   },
   "aboutThis.headline.downloadedBy": "{what}{sizeShown, select, exact {, <size></size>} atLeast {, at least <size></size>} other {}}, recorded as downloaded with {app}{hasDate, select, yes { on <date></date>} other {}}",
   "@aboutThis.headline.downloadedBy": {
-    "description": "The one-line summary at the top of the \"Tell me about this\" card for a file the system recorded as downloaded by an app, without saying from where. No closing period.",
+    "description": "The one-line summary at the top of the \"Tell me about this\" card for a file the system recorded as downloaded by an app, without saying from where. No closing period. {what} / {kind} / {folder} arrive with unknown grammatical gender, and may be a Latin abbreviation (“PDF”) or a word in your language (“disk image”). So don’t make an adjective or participle agree with them (use a noun phrase or a colon slot instead), and space around them the way your language spaces mixed scripts.",
     "placeholders": {
-      "what": { "description": "What the item is." },
-      "sizeShown": { "description": "\"exact\", \"atLeast\", or none." },
-      "app": { "description": "The app that downloaded it, for example \"Chrome\"." },
-      "hasDate": { "description": "\"yes\" when the record has a date." }
+      "what": {
+        "description": "What the item is."
+      },
+      "sizeShown": {
+        "description": "\"exact\", \"atLeast\", or none."
+      },
+      "app": {
+        "description": "The app that downloaded it, for example \"Chrome\"."
+      },
+      "hasDate": {
+        "description": "\"yes\" when the record has a date."
+      }
     }
   },
   "aboutThis.headline.lastOpened": "{what}{sizeShown, select, exact {, <size></size>} atLeast {, at least <size></size>} other {}}, last opened <date></date>",
   "@aboutThis.headline.lastOpened": {
-    "description": "The one-line summary at the top of the \"Tell me about this\" card when the system recorded when the item was last opened. <date></date> becomes that date. No closing period.",
+    "description": "The one-line summary at the top of the \"Tell me about this\" card when the system recorded when the item was last opened. <date></date> becomes that date. No closing period. {what} / {kind} / {folder} arrive with unknown grammatical gender, and may be a Latin abbreviation (“PDF”) or a word in your language (“disk image”). So don’t make an adjective or participle agree with them (use a noun phrase or a colon slot instead), and space around them the way your language spaces mixed scripts. The date is always an absolute date in the user's chosen date format, never a relative word like “yesterday”, so add the preposition your language puts before a date (nl “op”) when it needs one.",
     "placeholders": {
-      "what": { "description": "What the item is, for example \"Pages document\"." },
-      "sizeShown": { "description": "\"exact\", \"atLeast\", or none." }
+      "what": {
+        "description": "What the item is, for example \"Pages document\"."
+      },
+      "sizeShown": {
+        "description": "\"exact\", \"atLeast\", or none."
+      }
     },
     "screenshot": "tell-me-about-this-plain-document.png"
   },
@@ -727,9 +905,15 @@
   "@aboutThis.bundle.named": {
     "description": "Answer on the \"Bundle\" row of the \"Tell me about this\" card: the name and version an app or package states about itself. No closing period.",
     "placeholders": {
-      "name": { "description": "The app's own name, for example \"Slack\"." },
-      "version": { "description": "Its version, for example \"4.41.97\"." },
-      "hasVersion": { "description": "\"yes\" when it states a version." }
+      "name": {
+        "description": "The app's own name, for example \"Slack\"."
+      },
+      "version": {
+        "description": "Its version, for example \"4.41.97\"."
+      },
+      "hasVersion": {
+        "description": "\"yes\" when it states a version."
+      }
     },
     "screenshot": "tell-me-about-this-app.png"
   },
@@ -737,8 +921,12 @@
   "@aboutThis.bundle.unnamed": {
     "description": "Answer on the \"Bundle\" row of the \"Tell me about this\" card when the app's description file states no name. No closing period.",
     "placeholders": {
-      "version": { "description": "Its version, for example \"4.41.97\"." },
-      "hasVersion": { "description": "\"yes\" when it states a version." }
+      "version": {
+        "description": "Its version, for example \"4.41.97\"."
+      },
+      "hasVersion": {
+        "description": "\"yes\" when it states a version."
+      }
     }
   },
   "aboutThis.signature.unsigned": "Not signed",
@@ -754,21 +942,35 @@
   "@aboutThis.signature.developerId": {
     "description": "Answer on the Signature row of the \"Tell me about this\" card for a program signed with a developer's certificate. \"Signed by\" only when Cmdr compared the program with its signature and they matched; otherwise \"Carries a signature from\", since a signature can be copied onto a changed program. Never \"verified\" or \"trusted\". No closing period.",
     "placeholders": {
-      "org": { "description": "The developer's name from the certificate, for example \"Slack Technologies, Inc.\"." },
-      "team": { "description": "Apple's team id for that developer, for example \"BQR82RBBHL\"." },
-      "matches": { "description": "\"yes\" when the program matched its signature." }
+      "org": {
+        "description": "The developer's name from the certificate, for example \"Slack Technologies, Inc.\"."
+      },
+      "team": {
+        "description": "Apple's team id for that developer, for example \"BQR82RBBHL\"."
+      },
+      "matches": {
+        "description": "\"yes\" when the program matched its signature."
+      }
     },
     "screenshot": "tell-me-about-this-downloaded.png"
   },
   "aboutThis.signature.appStore": "{matches, select, yes {Signed by the Mac App Store} other {Carries the Mac App Store’s signature}}",
   "@aboutThis.signature.appStore": {
     "description": "Answer on the Signature row of the \"Tell me about this\" card for an app signed by Apple's Mac App Store. \"Signed by\" only when the program matched its signature. Never \"verified\" or \"trusted\". No closing period.",
-    "placeholders": { "matches": { "description": "\"yes\" when the program matched its signature." } }
+    "placeholders": {
+      "matches": {
+        "description": "\"yes\" when the program matched its signature."
+      }
+    }
   },
   "aboutThis.signature.apple": "{matches, select, yes {Signed by Apple} other {Carries Apple’s signature}}",
   "@aboutThis.signature.apple": {
     "description": "Answer on the Signature row of the \"Tell me about this\" card for Apple's own software. \"Signed by\" only when the program matched its signature. Never \"verified\" or \"trusted\". No closing period.",
-    "placeholders": { "matches": { "description": "\"yes\" when the program matched its signature." } }
+    "placeholders": {
+      "matches": {
+        "description": "\"yes\" when the program matched its signature."
+      }
+    }
   },
   "aboutThis.signature.unrecognized": "Carries a signature from an authority Cmdr doesn’t know",
   "@aboutThis.signature.unrecognized": {
@@ -788,12 +990,12 @@
   },
   "aboutThis.signature.ticketPresent": "A notarization ticket is stapled to it.",
   "@aboutThis.signature.ticketPresent": {
-    "description": "Line on the Signature row of the \"Tell me about this\" card: the app carries Apple's notarization ticket (Apple scanned it before release). \"Notarization\" is Apple's term.",
+    "description": "Line on the Signature row of the \"Tell me about this\" card: the app carries Apple's notarization ticket (Apple scanned it before release). \"Notarization\" is Apple's term. No reference source has Apple's localized term for a notarization ticket, so a plain coinage that says what it is (Apple's approval record) is fine.",
     "screenshot": "tell-me-about-this-app.png"
   },
   "aboutThis.signature.ticketAbsent": "No notarization ticket is stapled to it. macOS can also check with Apple online.",
   "@aboutThis.signature.ticketAbsent": {
-    "description": "Line on the Signature row of the \"Tell me about this\" card when the app carries no notarization ticket. The second sentence says that this alone doesn't mean it was never notarized.",
+    "description": "Line on the Signature row of the \"Tell me about this\" card when the app carries no notarization ticket. The second sentence says that this alone doesn't mean it was never notarized. No reference source has Apple's localized term for a notarization ticket, so a plain coinage that says what it is (Apple's approval record) is fine.",
     "screenshot": "tell-me-about-this-mismatch.png"
   },
   "aboutThis.lastOpened.noRecord": "No last-opened record",
@@ -803,11 +1005,17 @@
   },
   "aboutThis.lastOpened.known": "<date></date>{hasCount, select, yes {, {count, plural, one {opened once} other {opened {countText} times}}} other {}}",
   "@aboutThis.lastOpened.known": {
-    "description": "Answer on the \"Last opened\" row of the \"Tell me about this\" card: the date the system recorded, and how many times it was opened when that's recorded. <date></date> becomes the date. No closing period.",
+    "description": "Answer on the \"Last opened\" row of the \"Tell me about this\" card: the date the system recorded, and how many times it was opened when that's recorded. <date></date> becomes the date. No closing period. The date is always an absolute date in the user's chosen date format, never a relative word like “yesterday”.",
     "placeholders": {
-      "count": { "description": "How many times, as a number." },
-      "countText": { "description": "The same number, already formatted." },
-      "hasCount": { "description": "\"yes\" when a count is recorded." }
+      "count": {
+        "description": "How many times, as a number."
+      },
+      "countText": {
+        "description": "The same number, already formatted."
+      },
+      "hasCount": {
+        "description": "\"yes\" when a count is recorded."
+      }
     },
     "screenshot": "tell-me-about-this-plain-document.png"
   },
@@ -819,13 +1027,17 @@
   "aboutThis.importance.band": "{band, select, high {High} medium {Medium} low {Low} other {Not ranked}}",
   "@aboutThis.importance.band": {
     "description": "Answer on the \"Importance\" row of the \"Tell me about this\" card: how important Cmdr's drive index scores the folder. \"Not ranked\" is for folders the ranking leaves out on purpose (caches, build output, hidden, system, and temporary folders, app data in the Library); it never says the contents don't matter.",
-    "placeholders": { "band": { "description": "high, medium, low, or floored (left out of the ranking)." } },
+    "placeholders": {
+      "band": {
+        "description": "high, medium, low, or floored (left out of the ranking)."
+      }
+    },
     "screenshot": "tell-me-about-this-folder.png",
     "screenshotNote": "Your string isn’t visible in this screenshot. It shows up in another state of this screen, like an open menu or tooltip, a running step, or further down a list. Use the description for the meaning and this image for the context."
   },
   "aboutThis.importance.because": "Because of {reasons}",
   "@aboutThis.importance.because": {
-    "description": "Muted second line on the \"Importance\" row of the \"Tell me about this\" card: the signals behind the score. No closing period.",
+    "description": "Muted second line on the \"Importance\" row of the \"Tell me about this\" card: the signals behind the score. No closing period. Each reason inserted here starts with its own article or determiner, so don’t add one before it, and don’t make words around it agree with it.",
     "placeholders": {
       "reasons": {
         "description": "A list joined with commas and \"and\", for example \"recent changes and your visits\"."
@@ -894,8 +1106,12 @@
   "@aboutThis.importance.visits": {
     "description": "Muted line on the \"Importance\" row of the \"Tell me about this\" card: how many times a Cmdr pane opened this folder. No closing period.",
     "placeholders": {
-      "count": { "description": "How many times, as a number." },
-      "countText": { "description": "The same number, already formatted." }
+      "count": {
+        "description": "How many times, as a number."
+      },
+      "countText": {
+        "description": "The same number, already formatted."
+      }
     },
     "screenshot": "tell-me-about-this-folder.png",
     "screenshotNote": "Your string isn’t visible in this screenshot. It shows up in another state of this screen, like an open menu or tooltip, a running step, or further down a list. Use the description for the meaning and this image for the context."
@@ -907,22 +1123,38 @@
   "aboutThis.owner.byBundleId": "{app}",
   "@aboutThis.owner.byBundleId": {
     "description": "Answer on the \"Belongs to\" row of the \"Tell me about this\" card when the folder is named after an installed app's identifier, so Cmdr is sure. Usually just the app's name; reorder only if your language needs words around it.",
-    "placeholders": { "app": { "description": "The app's name, for example \"Commander One\"." } }
+    "placeholders": {
+      "app": {
+        "description": "The app's name, for example \"Commander One\"."
+      }
+    }
   },
   "aboutThis.owner.byBundleIdHow": "The folder carries the app’s identifier, {bundleId}.",
   "@aboutThis.owner.byBundleIdHow": {
     "description": "Muted second line on the \"Belongs to\" row of the \"Tell me about this\" card, saying how Cmdr knows the owner: the folder's name is the app's identifier.",
-    "placeholders": { "bundleId": { "description": "The identifier, for example \"com.eltima.cmd1\"." } }
+    "placeholders": {
+      "bundleId": {
+        "description": "The identifier, for example \"com.eltima.cmd1\"."
+      }
+    }
   },
   "aboutThis.owner.notInstalled": "Left over from an app that isn’t installed ({bundleId})",
   "@aboutThis.owner.notInstalled": {
     "description": "Answer on the \"Belongs to\" row of the \"Tell me about this\" card when the folder is named after an app identifier and no installed app has it. It doesn't say anything about whether deleting is fine. No closing period.",
-    "placeholders": { "bundleId": { "description": "The identifier, for example \"com.example.app\"." } }
+    "placeholders": {
+      "bundleId": {
+        "description": "The identifier, for example \"com.example.app\"."
+      }
+    }
   },
   "aboutThis.owner.byName": "Probably {app}",
   "@aboutThis.owner.byName": {
     "description": "Answer on the \"Belongs to\" row of the \"Tell me about this\" card when exactly one installed app has the folder's name, so it's a likely match, not a sure one. No closing period.",
-    "placeholders": { "app": { "description": "The app's name, for example \"Slack\"." } }
+    "placeholders": {
+      "app": {
+        "description": "The app's name, for example \"Slack\"."
+      }
+    }
   },
   "aboutThis.owner.byNameHow": "Only this app has the folder’s name.",
   "@aboutThis.owner.byNameHow": {
@@ -932,7 +1164,9 @@
   "@aboutThis.owner.partOfOs": {
     "description": "Answer on the \"Belongs to\" row of the \"Tell me about this\" card when one of Apple's own installer records lists the item. No closing period.",
     "placeholders": {
-      "pkgId": { "description": "The installer package's identifier, for example \"com.apple.files.data-template\"." }
+      "pkgId": {
+        "description": "The installer package's identifier, for example \"com.apple.files.data-template\"."
+      }
     }
   },
   "aboutThis.owner.partOfMacOs": "Part of macOS",
@@ -979,7 +1213,7 @@
   "@aboutThis.homeTool.ssh": {
     "description": "Answer on the \"Belongs to\" row of the \"Tell me about this\" card for the hidden .ssh folder in the home folder. \"SSH\" is a protocol and tool name; keep it. No closing period."
   },
-  "aboutThis.homeTool.gnuPg": "GnuPG, for encryption and signing keys",
+  "aboutThis.homeTool.gnuPg": "GnuPG, for keys that encrypt and sign",
   "@aboutThis.homeTool.gnuPg": {
     "description": "Answer on the \"Belongs to\" row of the \"Tell me about this\" card for the hidden .gnupg folder in the home folder. \"GnuPG\" is a product name; keep it. No closing period."
   },
@@ -1031,22 +1265,30 @@
   "@aboutThis.owner.installedBy": {
     "description": "Answer on the \"Belongs to\" row of the \"Tell me about this\" card when an installer package's record lists the item. No closing period.",
     "placeholders": {
-      "pkgId": { "description": "The installer package's identifier, for example \"com.example.driver\"." }
+      "pkgId": {
+        "description": "The installer package's identifier, for example \"com.example.driver\"."
+      }
     }
   },
   "aboutThis.owner.homebrew": "Homebrew’s {kind, select, cask {cask} other {formula}} {name}",
   "@aboutThis.owner.homebrew": {
     "description": "Answer on the \"Belongs to\" row of the \"Tell me about this\" card for something Homebrew installed. \"Homebrew\" is the package manager's name, and \"cask\" and \"formula\" are its own terms for an app and a command-line tool; keep them. No closing period.",
     "placeholders": {
-      "name": { "description": "The formula's or cask's name, for example \"ffmpeg\"." },
-      "kind": { "description": "cask or formula." }
+      "name": {
+        "description": "The formula's or cask's name, for example \"ffmpeg\"."
+      },
+      "kind": {
+        "description": "cask or formula."
+      }
     }
   },
   "aboutThis.owner.standardFolder": "{folder}, set up by the system",
   "@aboutThis.owner.standardFolder": {
-    "description": "Answer on the \"Belongs to\" row of the \"Tell me about this\" card for one of the folders the operating system creates and expects (the home folder, Downloads, Applications, and so on). No closing period.",
+    "description": "Answer on the \"Belongs to\" row of the \"Tell me about this\" card for one of the folders the operating system creates and expects (the home folder, Downloads, Applications, and so on). No closing period. {what} / {kind} / {folder} arrive with unknown grammatical gender, and may be a Latin abbreviation (“PDF”) or a word in your language (“disk image”). So don’t make an adjective or participle agree with them (use a noun phrase or a colon slot instead), and space around them the way your language spaces mixed scripts.",
     "placeholders": {
-      "folder": { "description": "Which folder, already worded, for example \"Your Downloads folder\"." }
+      "folder": {
+        "description": "Which folder, already worded, for example \"Your Downloads folder\"."
+      }
     },
     "screenshot": "tell-me-about-this-standard-folder.png"
   },
@@ -1085,17 +1327,19 @@
   },
   "aboutThis.standardFolder.videos": "Your Videos folder",
   "@aboutThis.standardFolder.videos": {
-    "description": "One of the folders the operating system creates, as the \"Tell me about this\" card names it: the Videos folder in the home folder, which Linux desktops set up. Starts a sentence and is followed by a comma, as in \"Your Downloads folder, set up by the system\". Use the name a Linux file manager shows for this folder in your language."
+    "description": "One of the folders the operating system creates, as the \"Tell me about this\" card names it: the Videos folder in the home folder, which Linux desktops set up. Starts a sentence and is followed by a comma, as in \"Your Downloads folder, set up by the system\". Cmdr recognizes this folder only when it's named exactly “Videos” on disk (the xdg-user-dirs name an English system creates), so name it by its role in your language rather than by a localized folder name."
   },
   "aboutThis.standardFolder.templates": "Your Templates folder",
   "@aboutThis.standardFolder.templates": {
-    "description": "One of the folders the operating system creates, as the \"Tell me about this\" card names it: the Templates folder in the home folder, which Linux desktops set up to hold starting files for \"New document\" menus. Starts a sentence and is followed by a comma, as in \"Your Downloads folder, set up by the system\". Use the name a Linux file manager shows for this folder in your language."
+    "description": "One of the folders the operating system creates, as the \"Tell me about this\" card names it: the Templates folder in the home folder, which Linux desktops set up to hold starting files for \"New document\" menus. Starts a sentence and is followed by a comma, as in \"Your Downloads folder, set up by the system\". Cmdr recognizes this folder only when it's named exactly “Templates” on disk (the xdg-user-dirs name an English system creates), so name it by its role in your language rather than by a localized folder name."
   },
   "aboutThis.standardFolder.named": "Your {name} folder",
   "@aboutThis.standardFolder.named": {
     "description": "One of the folders the operating system creates, as the \"Tell me about this\" card names it on Linux, where a file manager shows the folder's real name on disk (Desktop, Documents, Downloads, Music, Pictures, Public, Templates, or Videos, or the name the person's desktop gave it in their language). Starts a sentence and is followed by a comma, as in \"Your Downloads folder, set up by the system\". Keep the name exactly as it is, never translate it.",
     "placeholders": {
-      "name": { "description": "The folder's name on disk, for example \"Videos\" or \"Vorlagen\"." }
+      "name": {
+        "description": "The folder's name on disk, for example \"Videos\" or \"Vorlagen\"."
+      }
     }
   },
   "aboutThis.standardFolder.homeLibrary": "Your Library folder",
@@ -1129,7 +1373,11 @@
   "aboutThis.owner.insideApp": "Part of {app}",
   "@aboutThis.owner.insideApp": {
     "description": "Answer on the \"Belongs to\" row of the \"Tell me about this\" card for something inside an app's bundle. No closing period.",
-    "placeholders": { "app": { "description": "The app's name, for example \"Xcode\"." } }
+    "placeholders": {
+      "app": {
+        "description": "The app's name, for example \"Xcode\"."
+      }
+    }
   },
   "aboutThis.owner.noReceipt": "No installer record",
   "@aboutThis.owner.noReceipt": {
@@ -1144,8 +1392,12 @@
   "@aboutThis.git.repo": {
     "description": "Answer on the Git row of the \"Tell me about this\" card: the repository the item sits in, and its checked-out branch. <repo></repo> becomes the name of the repository's folder, like \"cmdr\" (its full path shows in a tooltip). No closing period.",
     "placeholders": {
-      "branch": { "description": "The branch's name, for example \"main\"." },
-      "hasBranch": { "description": "\"yes\" when a branch is checked out." }
+      "branch": {
+        "description": "The branch's name, for example \"main\"."
+      },
+      "hasBranch": {
+        "description": "\"yes\" when a branch is checked out."
+      }
     },
     "screenshot": "tell-me-about-this-notable-a.png"
   },
@@ -1177,11 +1429,21 @@
   "@aboutThis.folderSize.known": {
     "description": "Answer on the Size row of the \"Tell me about this\" card for a folder: its whole size and how many files and folders it holds, from Cmdr's drive index. \"At least\" when the index hasn't covered all of it. <size></size> becomes the size. No closing period.",
     "placeholders": {
-      "coverage": { "description": "lowerBound (the real size may be larger) or exact." },
-      "files": { "description": "How many files, as a number." },
-      "filesText": { "description": "The same number, already formatted." },
-      "folders": { "description": "How many folders, as a number." },
-      "foldersText": { "description": "The same number, already formatted." }
+      "coverage": {
+        "description": "lowerBound (the real size may be larger) or exact."
+      },
+      "files": {
+        "description": "How many files, as a number."
+      },
+      "filesText": {
+        "description": "The same number, already formatted."
+      },
+      "folders": {
+        "description": "How many folders, as a number."
+      },
+      "foldersText": {
+        "description": "The same number, already formatted."
+      }
     },
     "screenshot": "tell-me-about-this-folder.png"
   },
@@ -1201,8 +1463,12 @@
   "@aboutThis.contents.summary": {
     "description": "Answer on the Contents row of the \"Tell me about this\" card for a folder: how many items sit directly in it and what kinds they are. No closing period.",
     "placeholders": {
-      "count": { "description": "How many, as a number." },
-      "countText": { "description": "The same number, already formatted." },
+      "count": {
+        "description": "How many, as a number."
+      },
+      "countText": {
+        "description": "The same number, already formatted."
+      },
       "kinds": {
         "description": "A list joined with commas and \"and\", for example \"5 folders, 4 images, and 3 documents\"."
       }
@@ -1213,8 +1479,12 @@
   "@aboutThis.childKind.folder": {
     "description": "One part of the list on the Contents row of the \"Tell me about this\" card: how many items directly in the folder are folders. Lowercase, joins a list like \"5 folders, 4 images, and 3 documents\".",
     "placeholders": {
-      "count": { "description": "How many, as a number." },
-      "countText": { "description": "The same number, already formatted." }
+      "count": {
+        "description": "How many, as a number."
+      },
+      "countText": {
+        "description": "The same number, already formatted."
+      }
     },
     "screenshot": "tell-me-about-this-folder.png"
   },
@@ -1222,8 +1492,12 @@
   "@aboutThis.childKind.image": {
     "description": "One part of the list on the Contents row of the \"Tell me about this\" card: how many items directly in the folder are images. Lowercase, joins a list like \"5 folders, 4 images, and 3 documents\".",
     "placeholders": {
-      "count": { "description": "How many, as a number." },
-      "countText": { "description": "The same number, already formatted." }
+      "count": {
+        "description": "How many, as a number."
+      },
+      "countText": {
+        "description": "The same number, already formatted."
+      }
     },
     "screenshot": "tell-me-about-this-standard-folder.png"
   },
@@ -1231,8 +1505,12 @@
   "@aboutThis.childKind.video": {
     "description": "One part of the list on the Contents row of the \"Tell me about this\" card: how many items directly in the folder are videos. Lowercase, joins a list like \"5 folders, 4 images, and 3 documents\".",
     "placeholders": {
-      "count": { "description": "How many, as a number." },
-      "countText": { "description": "The same number, already formatted." }
+      "count": {
+        "description": "How many, as a number."
+      },
+      "countText": {
+        "description": "The same number, already formatted."
+      }
     },
     "screenshot": "tell-me-about-this-folder.png"
   },
@@ -1240,16 +1518,24 @@
   "@aboutThis.childKind.audio": {
     "description": "One part of the list on the Contents row of the \"Tell me about this\" card: how many items directly in the folder are sound files. Lowercase, joins a list like \"5 folders, 4 images, and 3 documents\".",
     "placeholders": {
-      "count": { "description": "How many, as a number." },
-      "countText": { "description": "The same number, already formatted." }
+      "count": {
+        "description": "How many, as a number."
+      },
+      "countText": {
+        "description": "The same number, already formatted."
+      }
     }
   },
   "aboutThis.childKind.document": "{count, plural, one {{countText} document} other {{countText} documents}}",
   "@aboutThis.childKind.document": {
     "description": "One part of the list on the Contents row of the \"Tell me about this\" card: how many items directly in the folder are documents. Lowercase, joins a list like \"5 folders, 4 images, and 3 documents\".",
     "placeholders": {
-      "count": { "description": "How many, as a number." },
-      "countText": { "description": "The same number, already formatted." }
+      "count": {
+        "description": "How many, as a number."
+      },
+      "countText": {
+        "description": "The same number, already formatted."
+      }
     },
     "screenshot": "tell-me-about-this-folder.png"
   },
@@ -1257,8 +1543,12 @@
   "@aboutThis.childKind.archive": {
     "description": "One part of the list on the Contents row of the \"Tell me about this\" card: how many items directly in the folder are archives or disk images. Lowercase, joins a list like \"5 folders, 4 images, and 3 documents\".",
     "placeholders": {
-      "count": { "description": "How many, as a number." },
-      "countText": { "description": "The same number, already formatted." }
+      "count": {
+        "description": "How many, as a number."
+      },
+      "countText": {
+        "description": "The same number, already formatted."
+      }
     },
     "screenshot": "tell-me-about-this-standard-folder.png"
   },
@@ -1266,8 +1556,12 @@
   "@aboutThis.childKind.code": {
     "description": "One part of the list on the Contents row of the \"Tell me about this\" card: how many items directly in the folder are code files. Lowercase, joins a list like \"5 folders, 4 images, and 3 documents\".",
     "placeholders": {
-      "count": { "description": "How many, as a number." },
-      "countText": { "description": "The same number, already formatted." }
+      "count": {
+        "description": "How many, as a number."
+      },
+      "countText": {
+        "description": "The same number, already formatted."
+      }
     },
     "screenshot": "tell-me-about-this-folder.png"
   },
@@ -1275,16 +1569,24 @@
   "@aboutThis.childKind.app": {
     "description": "One part of the list on the Contents row of the \"Tell me about this\" card: how many items directly in the folder are apps or programs. Lowercase, joins a list like \"5 folders, 4 images, and 3 documents\".",
     "placeholders": {
-      "count": { "description": "How many, as a number." },
-      "countText": { "description": "The same number, already formatted." }
+      "count": {
+        "description": "How many, as a number."
+      },
+      "countText": {
+        "description": "The same number, already formatted."
+      }
     }
   },
   "aboutThis.childKind.other": "{count, plural, one {{countText} other file} other {{countText} other files}}",
   "@aboutThis.childKind.other": {
     "description": "One part of the list on the Contents row of the \"Tell me about this\" card: how many items directly in the folder are other files. Lowercase, joins a list like \"5 folders, 4 images, and 3 documents\".",
     "placeholders": {
-      "count": { "description": "How many, as a number." },
-      "countText": { "description": "The same number, already formatted." }
+      "count": {
+        "description": "How many, as a number."
+      },
+      "countText": {
+        "description": "The same number, already formatted."
+      }
     }
   },
   "aboutThis.folderClass.dependencies": "Installed packages a package manager put here",
@@ -1317,7 +1619,9 @@
   "@aboutThis.contents.inFolder": {
     "description": "Muted text after a file's name in the \"Largest files\" list of the \"Tell me about this\" card: the folder it sits in, inside the folder the card is about. No closing period.",
     "placeholders": {
-      "path": { "description": "The folder, relative to the folder the card is about, like \"photos/2024\"." }
+      "path": {
+        "description": "The folder, relative to the folder the card is about, like \"photos/2024\"."
+      }
     },
     "screenshot": "tell-me-about-this-folder.png"
   },
@@ -1325,7 +1629,9 @@
   "@aboutThis.contents.goTo": {
     "description": "Tooltip on one entry in a list on the \"Tell me about this\" card: pressing it closes the card and shows that file or folder in the file list.",
     "placeholders": {
-      "name": { "description": "The file or folder name." }
+      "name": {
+        "description": "The file or folder name."
+      }
     },
     "screenshot": "tell-me-about-this-folder.png",
     "visibility": "tooltip"
@@ -1338,8 +1644,12 @@
   "@aboutThis.contents.unchanged": {
     "description": "Answer on the \"Untouched\" row of the \"Tell me about this\" card for a folder: the share of its bytes in files nobody changed in the last year. \"At least\" when Cmdr counted only the largest of them. <size></size> becomes the bytes, like \"1.2 GB\". No closing period.",
     "placeholders": {
-      "atLeast": { "description": "\"yes\" when the share may be larger." },
-      "percent": { "description": "The share, already formatted, like \"38%\"." }
+      "atLeast": {
+        "description": "\"yes\" when the share may be larger."
+      },
+      "percent": {
+        "description": "The share, already formatted, like \"38%\"."
+      }
     },
     "screenshot": "tell-me-about-this-folder.png"
   },
@@ -1347,9 +1657,15 @@
   "@aboutThis.appData.summary": {
     "description": "Answer on the \"Its data in your Library\" row of the \"Tell me about this\" card for an app: how much data sits in the Library folders named after the app, which stay behind if the app is removed. \"At least\" when Cmdr's index hasn't listed some of it. <size></size> becomes the total, like \"2.3 GB\". No closing period.",
     "placeholders": {
-      "count": { "description": "How many, as a number." },
-      "countText": { "description": "The same number, already formatted." },
-      "atLeast": { "description": "\"yes\" when the total may be larger." }
+      "count": {
+        "description": "How many, as a number."
+      },
+      "countText": {
+        "description": "The same number, already formatted."
+      },
+      "atLeast": {
+        "description": "\"yes\" when the total may be larger."
+      }
     },
     "screenshot": "tell-me-about-this-app.png"
   },
@@ -1472,9 +1788,15 @@
   "@aboutThis.removal.removesAppDataLeft": {
     "description": "One line under \"What removing it means\" for an app: how much of the app's data in the user's Library would stay behind. <size></size> becomes the total size. \"At least\" when Cmdr's index hasn't listed some of it.",
     "placeholders": {
-      "count": { "description": "How many, as a number." },
-      "countText": { "description": "The same number, already formatted." },
-      "atLeast": { "description": "\"yes\" when the total may be larger." }
+      "count": {
+        "description": "How many, as a number."
+      },
+      "countText": {
+        "description": "The same number, already formatted."
+      },
+      "atLeast": {
+        "description": "\"yes\" when the total may be larger."
+      }
     },
     "screenshot": "tell-me-about-this-app.png"
   },
@@ -1482,15 +1804,21 @@
   "@aboutThis.removal.appData": {
     "description": "One line under \"What removing it means\": the item holds an installed app's data, and that app may lose settings or content. \"probably\" when Cmdr matched it by name only. A consequence, never advice.",
     "placeholders": {
-      "app": { "description": "The app's name, for example \"Slack\"." },
-      "certainty": { "description": "certain or probable." }
+      "app": {
+        "description": "The app's name, for example \"Slack\"."
+      },
+      "certainty": {
+        "description": "certain or probable."
+      }
     }
   },
   "aboutThis.removal.installedByReceipt": "{partOfOs, select, yes {macOS installed it, and parts of macOS may need it.} other {The package {pkgId} installed it, and what it installed may need it.}}",
   "@aboutThis.removal.installedByReceipt": {
     "description": "One line under \"What removing it means\": an installer put the item here, and the software it installed may need it. A consequence, never advice.",
     "placeholders": {
-      "pkgId": { "description": "The installer package's identifier." },
+      "pkgId": {
+        "description": "The installer package's identifier."
+      },
       "partOfOs": {
         "description": "\"yes\" when it's Apple's own installer, or the item sits in macOS's own system folders (then pkgId is empty)."
       }
@@ -1499,17 +1827,29 @@
   "aboutThis.removal.installedByHomebrew": "Homebrew installed it as part of {name}, which may stop working.",
   "@aboutThis.removal.installedByHomebrew": {
     "description": "One line under \"What removing it means\": Homebrew (a package manager; keep the name) installed the item, and that software may stop working. A consequence, never advice.",
-    "placeholders": { "name": { "description": "The formula's or cask's name, for example \"ffmpeg\"." } }
+    "placeholders": {
+      "name": {
+        "description": "The formula's or cask's name, for example \"ffmpeg\"."
+      }
+    }
   },
   "aboutThis.removal.leftoverOfUninstalledApp": "It’s named after {bundleId}, an app that isn’t installed. Cmdr can’t tell whether anything else uses it.",
   "@aboutThis.removal.leftoverOfUninstalledApp": {
     "description": "One line under \"What removing it means\": the folder is named after an app that isn't installed. The second sentence keeps it honest: Cmdr doesn't know whether something else still uses it. Never say it's safe to delete.",
-    "placeholders": { "bundleId": { "description": "The app identifier, for example \"com.example.app\"." } }
+    "placeholders": {
+      "bundleId": {
+        "description": "The app identifier, for example \"com.example.app\"."
+      }
+    }
   },
   "aboutThis.removal.recordedDownload": "{platform, select, macos {macOS recorded this as downloaded from {host}. Cmdr can’t tell whether the site still has it.} other {Your browser recorded this as downloaded from {host}. Cmdr can’t tell whether the site still has it.}}",
   "@aboutThis.removal.recordedDownload": {
     "description": "One line under \"What removing it means\" for a downloaded file. It says only what was recorded; it never promises the file can be downloaded again.",
-    "placeholders": { "host": { "description": "The website's name, for example \"github.com\"." } },
+    "placeholders": {
+      "host": {
+        "description": "The website's name, for example \"github.com\"."
+      }
+    },
     "screenshot": "tell-me-about-this-downloaded.png"
   },
   "aboutThis.removal.gitCanRestore": "Git can restore it from the last commit.",
@@ -1529,8 +1869,12 @@
   "@aboutThis.removal.regeneratedCache": {
     "description": "One line under \"What removing it means\" for a cache folder. A consequence, never advice.",
     "placeholders": {
-      "app": { "description": "The app whose cache it is, for example \"Slack\"." },
-      "hasApp": { "description": "\"yes\" when Cmdr knows whose cache it is." }
+      "app": {
+        "description": "The app whose cache it is, for example \"Slack\"."
+      },
+      "hasApp": {
+        "description": "\"yes\" when Cmdr knows whose cache it is."
+      }
     }
   },
   "aboutThis.removal.toolKeys": "{tool} keeps keys or sign-ins here: you’d sign in or set up access again, and a key kept nowhere else is gone for good.",
@@ -1546,29 +1890,39 @@
   "@aboutThis.removal.toolSettings": {
     "description": "One line under \"What removing it means\" for a well-known hidden folder in the home folder where a developer tool keeps its settings, which the person may have written by hand. A consequence, never advice.",
     "placeholders": {
-      "tool": { "description": "The tool's product name, for example \"Cargo\"; kept as is in every language." }
+      "tool": {
+        "description": "The tool's product name, for example \"Cargo\"; kept as is in every language."
+      }
     }
   },
   "aboutThis.removal.toolInstalls": "{tool} keeps what it installed here, and anything that uses it stops working until it’s installed again.",
   "@aboutThis.removal.toolInstalls": {
     "description": "One line under \"What removing it means\" for a well-known hidden folder in the home folder where a developer tool keeps what it installed (language versions, packages, extensions, AI models). A consequence, never advice.",
     "placeholders": {
-      "tool": { "description": "The tool's product name, for example \"nvm\"; kept as is in every language." }
+      "tool": {
+        "description": "The tool's product name, for example \"nvm\"; kept as is in every language."
+      }
     }
   },
   "aboutThis.removal.toolCache": "{tool} keeps a cache here, which it downloads or builds again when it needs it, and that takes time and may need the internet.",
   "@aboutThis.removal.toolCache": {
     "description": "One line under \"What removing it means\" for a well-known hidden folder in the home folder where a developer tool keeps downloaded or built files it can fetch again. A consequence, never advice: never say removing it is safe.",
     "placeholders": {
-      "tool": { "description": "The tool's product name, for example \"npm\"; kept as is in every language." }
+      "tool": {
+        "description": "The tool's product name, for example \"npm\"; kept as is in every language."
+      }
     }
   },
   "aboutThis.removal.otherNamesRemain": "{count, plural, one {One other name points to the same contents, which stays.} other {{countText} other names point to the same contents, which stays.}}",
   "@aboutThis.removal.otherNamesRemain": {
     "description": "One line under \"What removing it means\" for a file with hard links: removing this name leaves the contents reachable through the others. A consequence, never advice.",
     "placeholders": {
-      "count": { "description": "How many other names, as a number." },
-      "countText": { "description": "The same number, already formatted." }
+      "count": {
+        "description": "How many other names, as a number."
+      },
+      "countText": {
+        "description": "The same number, already formatted."
+      }
     }
   },
   "aboutThis.removal.linkOnly": "It’s a link: removing it leaves what it points to.",
@@ -1584,8 +1938,12 @@
   "@aboutThis.removal.more": {
     "description": "Button under \"What removing it means\" that shows the rest of the consequences beyond the first two. No closing period.",
     "placeholders": {
-      "count": { "description": "How many more, as a number." },
-      "countText": { "description": "The same number, already formatted." }
+      "count": {
+        "description": "How many more, as a number."
+      },
+      "countText": {
+        "description": "The same number, already formatted."
+      }
     },
     "screenshot": "tell-me-about-this-more-consequences.png"
   },
@@ -1611,7 +1969,9 @@
   "@aboutThis.download.insideArchive": {
     "description": "First line of the \"Where it came from\" row on the \"Tell me about this\" card for a file inside a zip or other archive: the file has no download record of its own, so the row names the archive it sits in.",
     "placeholders": {
-      "archive": { "description": "The archive's filename, exactly as it appears in the file list (\"Photos.zip\")." }
+      "archive": {
+        "description": "The archive's filename, exactly as it appears in the file list (\"Photos.zip\")."
+      }
     },
     "screenshot": "tell-me-about-this-archive-entry.png"
   },
@@ -1619,7 +1979,9 @@
   "@aboutThis.download.archiveRecord": {
     "description": "Quiet line on the \"Tell me about this\" card for a file inside an archive, right above the archive's own download record (where the archive was downloaded from). Makes clear the lines that follow are about the archive, not the file inside it.",
     "placeholders": {
-      "platform": { "description": "The OS Cmdr runs on: macos or other." }
+      "platform": {
+        "description": "The OS Cmdr runs on: macos or other."
+      }
     },
     "screenshot": "tell-me-about-this-archive-entry.png"
   },
@@ -1627,7 +1989,9 @@
   "@aboutThis.gitSnapshot.from": {
     "description": "The \"Git history\" row on the \"Tell me about this\" card, for a file inside git's history view: which branch, tag, commit, or stash entry this version of the file comes from, and which repository. <repo></repo> becomes the repository's folder name.",
     "placeholders": {
-      "kind": { "description": "branch, tag, commit, or other (a stash entry)." },
+      "kind": {
+        "description": "branch, tag, commit, or other (a stash entry)."
+      },
       "name": {
         "description": "The branch or tag name, a commit's short id (\"1a2b3c4\"), or the stash entry's number."
       }
@@ -1647,22 +2011,36 @@
   },
   "aboutThis.headline.insideArchive": "{what}{sizeShown, select, exact {, <size></size>} atLeast {, at least <size></size>} other {}}, inside {archive}",
   "@aboutThis.headline.insideArchive": {
-    "description": "One-line summary at the top of the \"Tell me about this\" card for a file inside an archive, for example \"Image, 2 MB, inside Photos.zip\". <size></size> becomes a size.",
+    "description": "One-line summary at the top of the \"Tell me about this\" card for a file inside an archive, for example \"Image, 2 MB, inside Photos.zip\". <size></size> becomes a size. {what} / {kind} / {folder} arrive with unknown grammatical gender, and may be a Latin abbreviation (“PDF”) or a word in your language (“disk image”). So don’t make an adjective or participle agree with them (use a noun phrase or a colon slot instead), and space around them the way your language spaces mixed scripts.",
     "placeholders": {
-      "what": { "description": "What the item is, already worded (\"Image\", \"Folder\", \"Item in an archive\")." },
-      "sizeShown": { "description": "Whether a size follows: exact, atLeast, or other (no size)." },
-      "archive": { "description": "The archive's filename, exactly as it appears in the file list." }
+      "what": {
+        "description": "What the item is, already worded (\"Image\", \"Folder\", \"Item in an archive\")."
+      },
+      "sizeShown": {
+        "description": "Whether a size follows: exact, atLeast, or other (no size)."
+      },
+      "archive": {
+        "description": "The archive's filename, exactly as it appears in the file list."
+      }
     },
     "screenshot": "tell-me-about-this-archive-entry.png"
   },
   "aboutThis.headline.fromGitHistory": "{what}{sizeShown, select, exact {, <size></size>} atLeast {, at least <size></size>} other {}}, {kind, select, branch {as the branch {name} has it} tag {as the tag {name} has it} commit {as commit {name} has it} other {as stash entry {name} has it}}",
   "@aboutThis.headline.fromGitHistory": {
-    "description": "One-line summary at the top of the \"Tell me about this\" card for a file inside git's history view, for example \"Swift file, 4 KB, as commit 1a2b3c4 has it\". <size></size> becomes a size.",
+    "description": "One-line summary at the top of the \"Tell me about this\" card for a file inside git's history view, for example \"Swift file, 4 KB, as commit 1a2b3c4 has it\". <size></size> becomes a size. {what} / {kind} / {folder} arrive with unknown grammatical gender, and may be a Latin abbreviation (“PDF”) or a word in your language (“disk image”). So don’t make an adjective or participle agree with them (use a noun phrase or a colon slot instead), and space around them the way your language spaces mixed scripts.",
     "placeholders": {
-      "what": { "description": "What the item is, already worded (\"Image\", \"Folder\", \"Item in an archive\")." },
-      "sizeShown": { "description": "Whether a size follows: exact, atLeast, or other (no size)." },
-      "kind": { "description": "branch, tag, commit, or other (a stash entry)." },
-      "name": { "description": "The branch or tag name, a commit's short id, or the stash entry's number." }
+      "what": {
+        "description": "What the item is, already worded (\"Image\", \"Folder\", \"Item in an archive\")."
+      },
+      "sizeShown": {
+        "description": "Whether a size follows: exact, atLeast, or other (no size)."
+      },
+      "kind": {
+        "description": "branch, tag, commit, or other (a stash entry)."
+      },
+      "name": {
+        "description": "The branch or tag name, a commit's short id, or the stash entry's number."
+      }
     },
     "screenshot": "tell-me-about-this-git-snapshot.png"
   },
@@ -1724,7 +2102,11 @@
   "aboutThis.verdict.announcement": "AI wrote this: {text}",
   "@aboutThis.verdict.announcement": {
     "description": "Read aloud once by screen readers when the AI take on the \"Tell me about this\" card is complete. Not shown on screen.",
-    "placeholders": { "text": { "description": "The AI's two or three sentences, as written." } },
+    "placeholders": {
+      "text": {
+        "description": "The AI's two or three sentences, as written."
+      }
+    },
     "screenshot": "tell-me-about-this-verdict-done.png"
   },
   "aboutThis.verdict.given.none": "From the card’s facts. Cmdr didn’t look inside.",
@@ -1887,7 +2269,9 @@
   "@aboutThis.imageContents.textLine": {
     "description": "One line of text Cmdr's image index recognized in a picture, quoted, on the \"What it shows\" row of the \"Tell me about this\" card. Use the language's own quotation marks.",
     "placeholders": {
-      "text": { "description": "The recognized text, exactly as the picture shows it. It can be in any language." }
+      "text": {
+        "description": "The recognized text, exactly as the picture shows it. It can be in any language."
+      }
     },
     "screenshot": "tell-me-about-this-picture-shows.png"
   },

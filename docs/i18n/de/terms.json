@@ -132,9 +132,7 @@
     "chosen": "Werkzeug",
     "confidence": "tentative",
     "exceptions": {
-      "ai.cloudConsent.askCmdr.protectedContents": "cloud and tool credentials means developer tooling (the concept’s own carve-out), so the generic Tools.",
-      "settings.developer.mcpPort.description": "another tool means an outside program that connects to the MCP server, not an AI tool, so the generic Programm.",
-      "settings.fileOperations.adbEnabled.summary": "the adb tool is a developer command (the concept’s own carve-out), named as der Befehl „adb“ like settings.adb.pickerTitle."
+      "ai.cloudConsent.askCmdr.protectedContents": "cloud and tool credentials means developer tooling (the concept’s own carve-out), so the generic Tools."
     },
     "decision": "Ask Cmdr (`askCmdr.*`, `settings.askCmdr.*`, `settings.advanced.logLlmCalls.*`, `commands.askCmdrToggle.*`)",
     "forms": "tool-call status lines: doing → passive present ({Objekt} wird/werden {Partizip}), done → the same minus wird/werden; the subject stays nominative so the pair stays parallel (Ein Ordner wird aufgelistet / Ein Ordner aufgelistet)",
@@ -163,7 +161,6 @@
     "forms": "Allow all → Alle erlauben; Android's own button → „Erlauben“ (AOSP usb_debugging_allow); switch name Cloud-KI erlauben, as a sentence verb Erlaube … Cloud-KI",
     "sources": "macOS Finder (Allow Anyway → Trotzdem erlauben); AOSP SystemUI de (usb_debugging_allow = Erlauben)",
     "exceptions": {
-      "errors.write.trashRefused.message.folderNotWritable": "English sense: “isn’t allowed to change” is a file-system permission, not granting consent, so it takes dürfen (nicht ändern darf)",
       "servers.refusal.reservedPortRequired": "the quoted switch is Synology DSM de’s own label („Verbindungen von nicht-privilegierten Ports (Ports über 1024) zulassen“, kb.synology.com/de-de NFS-Berechtigungen, 2026-10-22), copied byte for byte; a quoted third-party label wins over the ruling"
     }
   },
@@ -2456,8 +2453,7 @@
       "feedback.dialog.description": "the feedback dialog calls the user’s text a Nachricht, consistently across its surface",
       "feedback.dialog.invalid": "the feedback dialog calls the user’s text a Nachricht, consistently across its surface",
       "feedback.sentToast": "the feedback dialog calls the user’s text a Nachricht, consistently across its surface",
-      "feedback.sentWithoutLogsToast": "the feedback dialog calls the user’s text a Nachricht, consistently across its surface",
-      "settings.securityLog.enabled.description": "English notes is the verb (the record writes something down), so festhalten; Notiz is the user-written noun."
+      "feedback.sentWithoutLogsToast": "the feedback dialog calls the user’s text a Nachricht, consistently across its surface"
     },
     "sources": "MS terminology (note → Notiz); catalog (errorReporter.dialog.noteLabel)"
   },
@@ -2573,9 +2569,6 @@
     "accept": ["Originale"],
     "chosen": "Original",
     "confidence": "high",
-    "exceptions": {
-      "operationLog.skipReason.restoreTargetOccupied": "the original spot is a place, not the source files: am ursprünglichen Ort"
-    },
     "forms": "the originals → die Originale",
     "sources": "macOS Finder PE117 (…the original could not be deleted): das Original; catalog (errors.write.destinationNotFound.message.copy, errors.write.deviceDisconnected.sided.destination.copy)"
   },
@@ -3200,10 +3193,7 @@
     "decision": "Indexing run-kind headers + hour-scale ETA",
     "forms": "Laufwerk wird durchsucht …; Scanning … → Wird durchsucht …; fresh scan → neuer Durchlauf; rescan → erneuter Durchlauf; the drive scan as an event → Laufwerksdurchlauf; run-kind headers Erster/Erneuter vollständiger Durchlauf",
     "note": "Indexing this drive … (the drive-node tooltip) is the index sense: Indizierung.",
-    "sources": "macOS (durchsuchen); Double Commander uses Suche",
-    "exceptions": {
-      "errors.listing.diskReadProblem.suggestion": "the Windows branch scans a drive for problems with Windows' error checking, a check and not a file walk: auf Probleme prüfen"
-    }
+    "sources": "macOS (durchsuchen); Double Commander uses Suche"
   },
   "scope": {
     "accept": ["Suchen in"],
@@ -3563,10 +3553,7 @@
     "accept": ["Tabs"],
     "chosen": "Tab",
     "confidence": "high",
-    "sources": "macOS, MS terminology",
-    "exceptions": {
-      "errors.listing.resourceBusy.suggestion": "the Windows branch names a tab of Windows' Resource Monitor, which German Windows calls a Registerkarte; Cmdr's own tabs stay Tab"
-    }
+    "sources": "macOS, MS terminology"
   },
   "tag": {
     "accept": ["Tags"],
@@ -4519,10 +4506,7 @@
         "why": "the older name; the TBX lists it beside Datei-Explorer, and the concept asks for the current one"
       }
     ],
-    "sources": "MS TBX (File Explorer → Datei-Explorer; pnpm i18n:pile --term \"File Explorer\", 2026-11-13)",
-    "exceptions": {
-      "fileExplorer.pane.fileExplorerAriaLabel": "names Cmdr's own two-pane area, not the Windows app: Dateimanager"
-    }
+    "sources": "MS TBX (File Explorer → Datei-Explorer; pnpm i18n:pile --term \"File Explorer\", 2026-11-13)"
   },
   "task-manager": {
     "chosen": "Task-Manager",
@@ -4644,12 +4628,7 @@
     "chosen": "Akzent",
     "confidence": "tentative",
     "accept": ["Akzente", "Akzentzeichen"],
-    "sources": "standard German orthography term for a diacritic (é: Akzent); no pile mining done for this sense yet",
-    "exceptions": {
-      "settings.appearance.appColor.description": "accent color is the system color (Akzentfarbe), not a diacritic",
-      "settings.appearance.themeColorSwatchAria": "accent color is the system color (Akzentfarbe), not a diacritic",
-      "settings.appearance.appColorHintPrefix": "accent color is the system color (Akzentfarbe), not a diacritic"
-    }
+    "sources": "standard German orthography term for a diacritic (é: Akzent); no pile mining done for this sense yet"
   },
   "preferences": {
     "chosen": "Einstellungen",

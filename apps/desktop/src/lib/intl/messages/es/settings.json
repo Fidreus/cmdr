@@ -677,7 +677,7 @@
   "@settings.behavior.archiveCompressFormat.keywords": {
     "sourceHash": "04728b4"
   },
-  "settings.indexing.enabled.label": "Indexación de unidades",
+  "settings.indexing.enabled.label": "{platform, select, windows {Indexación de unidades} other {Indexación de unidades}}",
   "@settings.indexing.enabled.label": {
     "sourceHash": "38d916b"
   },
@@ -2514,7 +2514,7 @@
   "@settings.section.indexing": {
     "sourceHash": "cc24d96"
   },
-  "settings.section.driveIndexing": "Indexación de unidades",
+  "settings.section.driveIndexing": "{platform, select, windows {Indexación de unidades} other {Indexación de unidades}}",
   "@settings.section.driveIndexing": {
     "sourceHash": "38d916b"
   },
@@ -3046,7 +3046,7 @@
   "@settings.appearance.themeColorSwatchAria": {
     "sourceHash": "b76cab4"
   },
-  "settings.appearance.appColorHintPrefix": "{platform, select, macos {Para cambiar el color del tema del sistema, ve a} other {Para cambiar el color de énfasis del sistema, ve a}}",
+  "settings.appearance.appColorHintPrefix": "{platform, select, macos {Para cambiar el color del tema del sistema, ve a} windows {Para cambiar el color de énfasis del sistema, ve a} other {Para cambiar el color de énfasis del sistema, ve a}}",
   "@settings.appearance.appColorHintPrefix": {
     "sourceHash": "f06932f"
   },

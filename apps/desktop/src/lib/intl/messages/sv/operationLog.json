@@ -39,8 +39,8 @@
   "@operationLog.dialog.rollBackSelected": {
     "sourceHash": "d28d5c7"
   },
-  "operationLog.dialog.selectedCount": "{count, plural, one {Markerade: {selectedText} av {selectableText}} other {Markerade: {selectedText} av {selectableText}}}",
-  "@operationLog.dialog.selectedCount": {
+  "operationLog.dialog.checkedCount": "{count, plural, one {{selectedText} of {selectableText} selected} other {{selectedText} of {selectableText} selected}}",
+  "@operationLog.dialog.checkedCount": {
     "sourceHash": "8891bd3"
   },
   "operationLog.dialog.close": "Stäng",
@@ -153,7 +153,7 @@
   "@operationLog.tree.backfilling": {
     "sourceHash": "45f623f"
   },
-  "operationLog.tree.backfillProgress": "Har läst in {doneText} av {totalText} objekt",
+  "operationLog.tree.backfillProgress": "{count, plural, one {Har läst in {doneText} av {totalText} objekt} other {Har läst in {doneText} av {totalText} objekt}}",
   "@operationLog.tree.backfillProgress": {
     "sourceHash": "230eb62"
   },

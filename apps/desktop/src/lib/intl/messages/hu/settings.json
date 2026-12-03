@@ -676,7 +676,7 @@
   "@settings.behavior.archiveCompressFormat.keywords": {
     "sourceHash": "04728b4"
   },
-  "settings.indexing.enabled.label": "Meghajtó indexelése",
+  "settings.indexing.enabled.label": "{platform, select, windows {Meghajtó indexelése} other {Meghajtó indexelése}}",
   "@settings.indexing.enabled.label": {
     "sourceHash": "38d916b"
   },
@@ -2512,7 +2512,7 @@
   "@settings.section.indexing": {
     "sourceHash": "cc24d96"
   },
-  "settings.section.driveIndexing": "Meghajtó indexelése",
+  "settings.section.driveIndexing": "{platform, select, windows {Meghajtó indexelése} other {Meghajtó indexelése}}",
   "@settings.section.driveIndexing": {
     "sourceHash": "38d916b"
   },
@@ -3046,7 +3046,7 @@
   "@settings.appearance.themeColorSwatchAria": {
     "sourceHash": "b76cab4"
   },
-  "settings.appearance.appColorHintPrefix": "{platform, select, macos {A rendszer témaszínének módosításához nyisd meg:} other {A rendszer kiemelőszínének módosításához nyisd meg}}",
+  "settings.appearance.appColorHintPrefix": "{platform, select, macos {A rendszer témaszínének módosításához nyisd meg:} windows {A rendszer kiemelőszínének módosításához nyisd meg} other {A rendszer kiemelőszínének módosításához nyisd meg}}",
   "@settings.appearance.appColorHintPrefix": {
     "sourceHash": "f06932f"
   },

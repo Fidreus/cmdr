@@ -607,7 +607,7 @@
   "@errors.write.deletePending.message": {
     "sourceHash": "5ff91b5"
   },
-  "errors.write.cantTellIfSameFile.message": "Esta unidad no indica si {path} es el mismo archivo que estás copiando, solo que accesible por otra ruta. Reemplazar ese archivo podría haber eliminado tu original, así que Cmdr detuvo la copia aquí y dejó ese archivo como estaba.",
+  "errors.write.cantTellIfSameFile.message": "{platform, select, windows {Esta unidad no indica si {path} es el mismo archivo que estás copiando, solo que accesible por otra ruta. Reemplazar ese archivo podría haber eliminado tu original, así que Cmdr detuvo la copia aquí y dejó ese archivo como estaba.} other {Esta unidad no indica si {path} es el mismo archivo que estás copiando, solo que accesible por otra ruta. Reemplazar ese archivo podría haber eliminado tu original, así que Cmdr detuvo la copia aquí y dejó ese archivo como estaba.}}",
   "@errors.write.cantTellIfSameFile.message": {
     "sourceHash": "57806f8"
   },

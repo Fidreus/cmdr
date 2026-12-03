@@ -2045,7 +2045,7 @@
   "@errors.write.cantTellIfSameFile.title": {
     "sourceHash": "80f2303"
   },
-  "errors.write.cantTellIfSameFile.message": "這個磁碟機無法說明 {path} 是不是你正在複製的同一個檔案，只是從另一條路徑存取到。如果取代，可能會抹掉你原本的檔案，所以 Cmdr 在這裡停止了複製，那個檔案維持原樣。",
+  "errors.write.cantTellIfSameFile.message": "{platform, select, windows {這個磁碟機無法說明 {path} 是不是你正在複製的同一個檔案，只是從另一條路徑存取到。如果取代，可能會抹掉你原本的檔案，所以 Cmdr 在這裡停止了複製，那個檔案維持原樣。} other {這個磁碟機無法說明 {path} 是不是你正在複製的同一個檔案，只是從另一條路徑存取到。如果取代，可能會抹掉你原本的檔案，所以 Cmdr 在這裡停止了複製，那個檔案維持原樣。}}",
   "@errors.write.cantTellIfSameFile.message": {
     "sourceHash": "358ef5a"
   },

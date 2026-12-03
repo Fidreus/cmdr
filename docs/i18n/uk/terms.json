@@ -22,12 +22,7 @@
         "form": "акцент",
         "why": "macOS AppKit MenuCommands Accent → Акцент is the color sense; Siri's Акцент is a speech accent"
       }
-    ],
-    "exceptions": {
-      "settings.appearance.appColor.description": "«accent color» is the system highlight color (Windows «колір елементів»), not a diacritic.",
-      "settings.appearance.appColorHintPrefix": "«accent color» is the system highlight color (Windows «колір елементів»), not a diacritic.",
-      "settings.appearance.themeColorSwatchAria": "«accent color» is the system highlight color (Windows «колір елементів»), not a diacritic."
-    }
+    ]
   },
   "access": {
     "chosen": "доступ",
@@ -188,13 +183,7 @@
     "chosen": "інструмент",
     "accept": ["інструмент"],
     "confidence": "high",
-    "sources": "macOS live BlissReader (Tools → Інструменти); MS (Tools → Інструменти); DC (Tools → Інструменти)",
-    "exceptions": {
-      "errors.listing.diskReadProblem.suggestion": "Windows Properties > Tools tab (Знаряддя) and a Linux disk tool (дискова утиліта), not an AI tool.",
-      "errors.listing.unexpectedSystemResponse.suggestion": "Windows Properties > Tools tab (Знаряддя) and a Linux disk tool (дискова утиліта), not an AI tool.",
-      "errors.listing.couldntReadUnknown.suggestion": "Windows Properties > Tools tab (Знаряддя) and a Linux disk tool (дискова утиліта), not an AI tool.",
-      "errors.listing.ioSerious.suggestion": "Windows Properties > Tools tab (Знаряддя) and a Linux disk tool (дискова утиліта), not an AI tool."
-    }
+    "sources": "macOS live BlissReader (Tools → Інструменти); MS (Tools → Інструменти); DC (Tools → Інструменти)"
   },
   "alias": {
     "chosen": "псевдонім",
@@ -1166,15 +1155,7 @@
         "form": "Стільниця",
         "why": "GNOME's word; macOS says Робочий стіл"
       }
-    ],
-    "exceptions": {
-      "errors.listing.diskReadProblem.suggestion": "The Linux desktop environment (робоче середовище), not the Desktop folder; the Windows branch's «на робочому столі» is unaffected.",
-      "errors.listing.unexpectedSystemResponse.suggestion": "The Linux desktop environment (робоче середовище), not the Desktop folder.",
-      "errors.listing.couldntReadUnknown.suggestion": "The Linux desktop environment (робоче середовище), not the Desktop folder.",
-      "errors.listing.ioSerious.suggestion": "The Linux desktop environment (робоче середовище), not the Desktop folder.",
-      "mtp.ptpcameradDialog.explanation": "«your desktop» is the Linux desktop environment («робоче середовище»), not the Desktop folder.",
-      "onboarding.stepOptional.mtp.desc": "«your desktop» is the Linux desktop environment («робоче середовище»), not the Desktop folder."
-    }
+    ]
   },
   "destination": {
     "chosen": "призначення",
@@ -2849,10 +2830,7 @@
     "chosen": "нотатка",
     "accept": ["нотат", "примітк"],
     "confidence": "high",
-    "sources": "macOS live Preview (Note → Нотатка), Resources Schema (note → нотатка); MS (note → нотатка)",
-    "exceptions": {
-      "settings.securityLog.enabled.description": "English «It notes» is the verb (records), not a user-written note: «Записує зміни й відмови…»."
-    }
+    "sources": "macOS live Preview (Note → Нотатка), Resources Schema (note → нотатка); MS (note → нотатка)"
   },
   "notification": {
     "chosen": "сповіщення",
@@ -2973,10 +2951,7 @@
     "chosen": "оригінал",
     "accept": ["оригінал"],
     "confidence": "high",
-    "sources": "macOS live Books (Original → Оригінал), PhotosUI (ORIGINAL → ОРИГІНАЛ)",
-    "exceptions": {
-      "operationLog.skipReason.restoreTargetOccupied": "«the original spot» is the item's former location, not the source file of a copy: «початкове місце»."
-    }
+    "sources": "macOS live Books (Original → Оригінал), PhotosUI (ORIGINAL → ОРИГІНАЛ)"
   },
   "outdated": {
     "chosen": "застарілий",
@@ -3058,10 +3033,7 @@
     "accept": ["шлях"],
     "forms": "Copy path → Скопіювати шлях (Finder: Скопіювати як шлях)",
     "confidence": "high",
-    "sources": "macOS AppKit Accessibility (path → шлях); Finder MenuBar TCC-xb-ldB (Copy as Pathname → Скопіювати як шлях); MS; Double Commander",
-    "exceptions": {
-      "settings.fileOperations.adbBinaryPath.description": "«PATH» is the environment variable, kept verbatim, not a file-system path string."
-    }
+    "sources": "macOS AppKit Accessibility (path → шлях); Finder MenuBar TCC-xb-ldB (Copy as Pathname → Скопіювати як шлях); MS; Double Commander"
   },
   "pattern": {
     "chosen": "шаблон",
@@ -3523,9 +3495,7 @@
     ],
     "exceptions": {
       "main.cliCommand.adminPromptUninstall": "removing the installed command is uninstalling; the uninstall ruling says видалити and avoids Вилучити",
-      "main.cliCommand.takenByOther": "tells the user to delete a file in /usr/local/bin (Видаліть), not to take an entry off a list",
-      "operationLog.tree.statusRemoved": "the rollback deleted the copy from disk, which the concept itself excludes; deleted files take «Видалено»",
-      "operationLog.skipReason.locked": "removing a copy from disk is deleting files, so «видалити», as the concept's own exclusion allows"
+      "main.cliCommand.takenByOther": "tells the user to delete a file in /usr/local/bin (Видаліть), not to take an entry off a list"
     }
   },
   "rename": {
@@ -5012,12 +4982,7 @@
     "accept": ["запис"],
     "forms": "verb «записати»; half-written → «частково записаний»",
     "confidence": "high",
-    "sources": "macOS live CoreTypes writing → «запис»; Finder burn Write → «Записати»; DC Write → «Запис»; MS write → «записування»",
-    "exceptions": {
-      "aboutThis.verdict.writing": "An AI composing text, not data landing on a drive: «Написання короткого коментаря…».",
-      "aboutThis.verdict.problem.noAnswer": "An AI composing text, not data landing on a drive: «ШІ нічого не написав».",
-      "settings.aboutThis.aiVerdict.description": "An AI composing text, not data landing on a drive: «ШІ пише два-три речення»."
-    }
+    "sources": "macOS live CoreTypes writing → «запис»; Finder burn Write → «Записати»; DC Write → «Запис»; MS write → «записування»"
   },
   "zip": {
     "chosen": "zip-архів",
@@ -5060,10 +5025,7 @@
     "accept": ["Провідник"],
     "confidence": "high",
     "sources": "MS TBX (File Explorer → Провідник Windows / Файловий провідник); Ukrainian Windows names the app Провідник",
-    "note": "Locative «у Провіднику». Windows-only name; the macOS branches say Finder.",
-    "exceptions": {
-      "fileExplorer.pane.fileExplorerAriaLabel": "Cmdr's own file panes (Файлові панелі), not Windows File Explorer."
-    }
+    "note": "Locative «у Провіднику». Windows-only name; the macOS branches say Finder."
   },
   "user-folder": {
     "chosen": "папка користувача",

@@ -2436,9 +2436,6 @@
     "accept": ["originaux"],
     "chosen": "original",
     "confidence": "high",
-    "exceptions": {
-      "operationLog.skipReason.restoreTargetOccupied": "the original spot is a place, not the source files: l’emplacement d’origine"
-    },
     "forms": "the originals → les originaux",
     "sources": "macOS Finder PE117 (…the original could not be deleted): l’original; catalog (errors.write.destinationNotFound.message.copy, errors.write.deviceDisconnected.sided.destination.copy)"
   },
@@ -2844,8 +2841,6 @@
     "decision": "Index d'images",
     "exceptions": {
       "errors.git.orphanedWorktree.suggestion": "English-sense: removing a git worktree deletes it.",
-      "operationLog.skipReason.locked": "removing here deletes the copy (undoing a copy), so supprimer, the delete term",
-      "operationLog.tree.statusRemoved": "a rollback deleted the copy, so Supprimé, the delete term",
       "ai.secretError.body": "windows branch: Credential Manager’s own button for an entry reads Supprimer",
       "ai.secretError.removeBody": "windows branch: Credential Manager’s own button for an entry reads Supprimer"
     },
@@ -4237,10 +4232,7 @@
         "form": "Explorateur Windows",
         "why": "the older Windows Explorer name the TBX also lists"
       }
-    ],
-    "exceptions": {
-      "fileExplorer.pane.fileExplorerAriaLabel": "Names Cmdr’s own pane (file explorer in the generic sense), not Windows’ File Explorer app."
-    }
+    ]
   },
   "file-manager": {
     "chosen": "gestionnaire de fichiers",
@@ -4261,10 +4253,7 @@
     "forms": "server software → logiciel serveur",
     "sources": "MS terminology software → logiciel; catalog (logiciel serveur in the macOS branch)",
     "accept": ["logiciel", "logiciels", "matériel"],
-    "note": "The concept also matches hardware: matériel (problème matériel) is accepted for that sense.",
-    "exceptions": {
-      "settings.network.smbConcurrency.description": "home NAS hardware is rendered by naming the NAS itself, with no word for hardware."
-    }
+    "note": "The concept also matches hardware: matériel (problème matériel) is accepted for that sense."
   },
   "credential-manager": {
     "chosen": "Gestionnaire d’identification",
@@ -4314,11 +4303,6 @@
   "accent": {
     "chosen": "accent",
     "confidence": "high",
-    "exceptions": {
-      "settings.appearance.appColor.description": "accent color is a UI color (couleur d’accentuation, MS TBX), not a diacritic",
-      "settings.appearance.themeColorSwatchAria": "accent color is a UI color (couleur d’accentuation, MS TBX), not a diacritic",
-      "settings.appearance.appColorHintPrefix": "accent color is a UI color (couleur d’accentuation, MS TBX), not a diacritic"
-    },
     "sources": "French orthography"
   },
   "attribute": {

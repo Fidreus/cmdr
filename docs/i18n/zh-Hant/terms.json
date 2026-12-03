@@ -27,12 +27,7 @@
     "confidence": "high",
     "decision": "Look-alike names on a server",
     "forms": "accented letter → 帶重音符號的字母; diacritic → 變音符號",
-    "sources": "MS (accent → 重音符號, diacritic → 變音符號); TC (將帶有重音符號的名稱…)",
-    "exceptions": {
-      "settings.appearance.appColor.description": "accent color here is Windows' system highlight color (MS terminology accent color → 輔色), not a diacritic",
-      "settings.appearance.themeColorSwatchAria": "accent color here is Windows' system highlight color (MS terminology accent color → 輔色), not a diacritic",
-      "settings.appearance.appColorHintPrefix": "accent color here is Windows' system highlight color (MS terminology accent color → 輔色), not a diacritic"
-    }
+    "sources": "MS (accent → 重音符號, diacritic → 變音符號); TC (將帶有重音符號的名稱…)"
   },
   "access": {
     "accept": ["取用", "權限", "寫入權", "可寫入"],
@@ -196,9 +191,6 @@
     "chosen": "允許",
     "confidence": "high",
     "decision": "The cloud AI toggle",
-    "exceptions": {
-      "errors.write.trashRefused.message.folderNotWritable": "English sense: “isn’t allowed to change” is a file-system permission, not granting consent, so it takes 沒有權限"
-    },
     "forms": "toggle 允許使用雲端 AI; Android's own dialog button is quoted 「允許」",
     "sources": "AP-TW = AP-HK TCC REQUEST_ACCESS_ALLOW; AOSP SystemUI usb_debugging_allow = 允許"
   },
@@ -2984,10 +2976,7 @@
     "chosen": "路徑",
     "confidence": "confirmed",
     "forms": "path bar → 路徑列",
-    "sources": "AP-TW/HK, MS",
-    "exceptions": {
-      "settings.fileOperations.adbBinaryPath.description": "PATH here is the environment variable's literal name, kept Latin like the English; the path concept doesn't apply"
-    }
+    "sources": "AP-TW/HK, MS"
   },
   "pause": {
     "chosen": "暫停",
@@ -4061,10 +4050,7 @@
     ],
     "chosen": "分頁",
     "confidence": "high",
-    "sources": "AP-HK, MS, NAU, DOL, THU, DC",
-    "exceptions": {
-      "errors.listing.resourceBusy.suggestion": "The Windows branch names Resource Monitor's own dialog tab, which Windows zh-TW calls 索引標籤 (「CPU」索引標籤), not a Cmdr pane tab."
-    }
+    "sources": "AP-HK, MS, NAU, DOL, THU, DC"
   },
   "tail": {
     "chosen": "跟隨",
@@ -4789,10 +4775,7 @@
   "file-explorer": {
     "chosen": "檔案總管",
     "confidence": "high",
-    "sources": "MS terminology (File Explorer → 檔案總管, HKG, TWN)",
-    "exceptions": {
-      "fileExplorer.pane.fileExplorerAriaLabel": "The English names Cmdr's own pane generically (a file explorer), not Windows' File Explorer app, so it stays 檔案瀏覽器."
-    }
+    "sources": "MS terminology (File Explorer → 檔案總管, HKG, TWN)"
   },
   "file-manager": {
     "chosen": "檔案管理程式",

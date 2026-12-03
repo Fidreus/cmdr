@@ -269,6 +269,7 @@
                     value={blank.done / blank.total}
                     ariaLabel={tString(treeBlankNotice(blank))}
                     ariaValuetext={tString('operationLog.tree.backfillProgress', {
+                        count: blank.total,
                         doneText: formatInteger(blank.done),
                         totalText: formatInteger(blank.total),
                     })}

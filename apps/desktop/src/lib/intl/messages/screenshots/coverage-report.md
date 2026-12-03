@@ -19,8 +19,8 @@ Per catalog area, each renderable key is one of these:
 
 Coverage is PARTIAL by design. Uncoupled keys are expected, not bugs.
 
-**Total: 4287 / 6303 keys have a screenshot (68%):** 2106 direct (33%), 1964 representative (31%), and 217 not shown
-(3%). 1819 remain uncoupled, and 197 are native surfaces a webview capture cannot reach.
+**Total: 4291 / 6306 keys have a screenshot (68%):** 2104 direct (33%), 1968 representative (31%), and 219 not shown
+(3%). 1818 remain uncoupled, and 197 are native surfaces a webview capture cannot reach.
 
 | Area            | Direct | Representative | Not shown | Uncoupled | Native | Total | Any % |
 | --------------- | -----: | -------------: | --------: | --------: | -----: | ----: | ----: |
@@ -34,9 +34,9 @@ Coverage is PARTIAL by design. Uncoupled keys are expected, not bugs.
 | crashReporter   |     12 |             11 |         0 |         0 |      0 |    23 |  100% |
 | downloads       |      9 |              6 |         0 |        21 |      0 |    36 |   42% |
 | errorReporter   |     12 |              0 |         4 |        43 |      0 |    59 |   27% |
-| errors          |    189 |            520 |         0 |         0 |      0 |   709 |  100% |
+| errors          |    189 |            524 |         0 |         0 |      0 |   713 |  100% |
 | feedback        |      8 |              6 |         0 |         2 |      0 |    16 |   88% |
-| fileExplorer    |    146 |             70 |        11 |       389 |      0 |   616 |   37% |
+| fileExplorer    |    146 |             70 |        11 |       388 |      0 |   615 |   37% |
 | fileOperations  |    129 |            110 |         7 |       144 |      0 |   390 |   63% |
 | goToPath        |      5 |              7 |         0 |         2 |      0 |    14 |   86% |
 | indexing        |     34 |             18 |         0 |        18 |      0 |    70 |   74% |
@@ -55,7 +55,7 @@ Coverage is PARTIAL by design. Uncoupled keys are expected, not bugs.
 | securityNotices |      0 |              0 |         0 |        16 |      0 |    16 |    0% |
 | selection       |     12 |              0 |         2 |         1 |      0 |    15 |   93% |
 | servers         |     64 |             90 |        13 |        55 |      0 |   222 |   75% |
-| settings        |    363 |             51 |       118 |       419 |      0 |   951 |   56% |
+| settings        |    361 |             51 |       120 |       419 |      0 |   951 |   56% |
 | shortcuts       |     37 |             45 |         0 |         0 |      0 |    82 |  100% |
 | stateRecovery   |      0 |              0 |         0 |        33 |      0 |    33 |    0% |
 | suggestedOps    |     69 |              0 |        17 |        31 |      0 |   117 |   74% |

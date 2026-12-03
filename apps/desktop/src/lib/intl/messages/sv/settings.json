@@ -678,7 +678,7 @@
   "@settings.behavior.archiveCompressFormat.keywords": {
     "sourceHash": "04728b4"
   },
-  "settings.indexing.enabled.label": "Enhetsindexering",
+  "settings.indexing.enabled.label": "{platform, select, windows {Enhetsindexering} other {Enhetsindexering}}",
   "@settings.indexing.enabled.label": {
     "sourceHash": "38d916b"
   },
@@ -2519,7 +2519,7 @@
   "@settings.section.indexing": {
     "sourceHash": "cc24d96"
   },
-  "settings.section.driveIndexing": "Enhetsindexering",
+  "settings.section.driveIndexing": "{platform, select, windows {Enhetsindexering} other {Enhetsindexering}}",
   "@settings.section.driveIndexing": {
     "sourceHash": "38d916b"
   },
@@ -3053,7 +3053,7 @@
   "@settings.appearance.themeColorSwatchAria": {
     "sourceHash": "b76cab4"
   },
-  "settings.appearance.appColorHintPrefix": "{platform, select, macos {För att ändra systemets temafärg, gå till} other {För att ändra systemets accentfärg, gå till}}",
+  "settings.appearance.appColorHintPrefix": "{platform, select, macos {För att ändra systemets temafärg, gå till} windows {För att ändra systemets accentfärg, gå till} other {För att ändra systemets accentfärg, gå till}}",
   "@settings.appearance.appColorHintPrefix": {
     "sourceHash": "f06932f"
   },

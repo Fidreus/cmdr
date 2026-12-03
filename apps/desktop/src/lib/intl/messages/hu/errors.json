@@ -2045,7 +2045,7 @@
   "@errors.write.cantTellIfSameFile.title": {
     "sourceHash": "80f2303"
   },
-  "errors.write.cantTellIfSameFile.message": "Ez a meghajtó nem árulja el, hogy ez a fájl ugyanaz-e, amit éppen másolsz, csak más úton elérve: {path}. Ha a Cmdr lecserélte volna, törölhette volna az eredeti fájlodat, ezért itt leállította a másolást, és a fájlt úgy hagyta, ahogy volt.",
+  "errors.write.cantTellIfSameFile.message": "{platform, select, windows {Ez a meghajtó nem árulja el, hogy ez a fájl ugyanaz-e, amit éppen másolsz, csak más úton elérve: {path}. Ha a Cmdr lecserélte volna, törölhette volna az eredeti fájlodat, ezért itt leállította a másolást, és a fájlt úgy hagyta, ahogy volt.} other {Ez a meghajtó nem árulja el, hogy ez a fájl ugyanaz-e, amit éppen másolsz, csak más úton elérve: {path}. Ha a Cmdr lecserélte volna, törölhette volna az eredeti fájlodat, ezért itt leállította a másolást, és a fájlt úgy hagyta, ahogy volt.}}",
   "@errors.write.cantTellIfSameFile.message": {
     "sourceHash": "358ef5a"
   },

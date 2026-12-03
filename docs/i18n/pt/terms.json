@@ -2325,10 +2325,7 @@
     "chosen": "caminho",
     "forms": "full path → caminho completo",
     "confidence": "high",
-    "sources": "macOS Finder pt-BR",
-    "exceptions": {
-      "settings.fileOperations.adbBinaryPath.description": "Other branch: PATH is the environment variable's literal name, not the path concept."
-    }
+    "sources": "macOS Finder pt-BR"
   },
   "pause": {
     "chosen": "Pausar",
@@ -3229,10 +3226,7 @@
       }
     ],
     "confidence": "high",
-    "sources": "pt-BR convention; Safari pt-BR",
-    "exceptions": {
-      "errors.listing.resourceBusy.suggestion": "The windows branch names a tab in Windows' Resource Monitor, which Windows pt-BR calls a guia (guia CPU), not a pane tab (aba)."
-    }
+    "sources": "pt-BR convention; Safari pt-BR"
   },
   "tag": {
     "chosen": "etiqueta",
@@ -3642,10 +3636,7 @@
     "confidence": "confirmed",
     "exceptions": {
       "ai.cloudConsent.askCmdr.proactive": "writing its notes is authoring text, not data landing on a disk, so the everyday escrever as próprias notas",
-      "multiRename.rangeEditor.writeAs": "how a placeholder is spelled in the mask ([N2-5] vs [N2,4]), not data landing on a disk, so the everyday Escrever como",
-      "aboutThis.verdict.writing": "an AI writing text, not data landing on a drive → escrever",
-      "aboutThis.verdict.problem.noAnswer": "an AI writing text, not data landing on a drive → escrever",
-      "settings.aboutThis.aiVerdict.description": "an AI writing text, not data landing on a drive → escrever"
+      "multiRename.rangeEditor.writeAs": "how a placeholder is spelled in the mask ([N2-5] vs [N2,4]), not data landing on a disk, so the everyday Escrever como"
     },
     "sources": "shipped pt catalog"
   },
@@ -4009,10 +4000,7 @@
     "accept": ["hardware"],
     "confidence": "high",
     "sources": "catalog errors.listing.connectionRefused.explanation (o software do servidor); MS pt-BR keeps software",
-    "note": "accept hardware: the concept's English also matches hardware, which pt keeps as hardware.",
-    "exceptions": {
-      "settings.network.smbConcurrency.description": "The hit is home NAS hardware; the pt sentence drops the word (O padrão de 10 é seguro para a maioria dos NAS domésticos)."
-    }
+    "note": "accept hardware: the concept's English also matches hardware, which pt keeps as hardware."
   },
   "desktop": {
     "chosen": "Mesa",

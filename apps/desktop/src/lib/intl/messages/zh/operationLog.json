@@ -39,8 +39,8 @@
   "@operationLog.dialog.rollBackSelected": {
     "sourceHash": "d28d5c7"
   },
-  "operationLog.dialog.selectedCount": "{count, plural, other {已选 {selectedText} 个，共 {selectableText} 个}}",
-  "@operationLog.dialog.selectedCount": {
+  "operationLog.dialog.checkedCount": "{count, plural, one {{selectedText} of {selectableText} selected} other {{selectedText} of {selectableText} selected}}",
+  "@operationLog.dialog.checkedCount": {
     "sourceHash": "8891bd3"
   },
   "operationLog.dialog.close": "关闭",
@@ -151,7 +151,7 @@
   "@operationLog.tree.backfilling": {
     "sourceHash": "45f623f"
   },
-  "operationLog.tree.backfillProgress": "已读取 {doneText} 个，共 {totalText} 个项目",
+  "operationLog.tree.backfillProgress": "{count, plural, other {已读取 {doneText} 个，共 {totalText} 个项目}}",
   "@operationLog.tree.backfillProgress": {
     "sourceHash": "230eb62"
   },

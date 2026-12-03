@@ -2714,8 +2714,7 @@
     "accept": ["quit", "quít"],
     "forms": "Quitar atajo, Quitar adjunto, Quitar “{color}”, Quitar de la lista; removing FILES or data is eliminar",
     "exceptions": {
-      "main.cliCommand.takenByOther": "remove it = delete another program’s file from /usr/local/bin by hand (elimínalo), not a list edit",
-      "operationLog.tree.statusRemoved": "a rollback deleted the copy or created item from disk, so it takes the delete participle Eliminado, not a list edit"
+      "main.cliCommand.takenByOther": "remove it = delete another program’s file from /usr/local/bin by hand (elimínalo), not a list edit"
     },
     "avoid": [
       {
@@ -4193,12 +4192,7 @@
     "chosen": "acento",
     "accept": ["tilde"],
     "confidence": "tentative",
-    "sources": "RAE (acento gráfico, tilde); no pile hit for the diacritic sense",
-    "exceptions": {
-      "settings.appearance.appColor.description": "accent color is a different sense: Windows' color de énfasis (ms TBX accent color → color de énfasis), not a diacritic.",
-      "settings.appearance.themeColorSwatchAria": "accent color is a different sense: Windows' color de énfasis (ms TBX accent color → color de énfasis), not a diacritic.",
-      "settings.appearance.appColorHintPrefix": "accent color is a different sense: Windows' color de énfasis (ms TBX accent color → color de énfasis), not a diacritic."
-    }
+    "sources": "RAE (acento gráfico, tilde); no pile hit for the diacritic sense"
   },
   "credential-manager": {
     "chosen": "Administrador de credenciales",

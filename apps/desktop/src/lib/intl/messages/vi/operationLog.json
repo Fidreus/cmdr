@@ -39,8 +39,8 @@
   "@operationLog.dialog.rollBackSelected": {
     "sourceHash": "d28d5c7"
   },
-  "operationLog.dialog.selectedCount": "{count, plural, other {Đã chọn {selectedText} trên {selectableText}}}",
-  "@operationLog.dialog.selectedCount": {
+  "operationLog.dialog.checkedCount": "{count, plural, one {{selectedText} of {selectableText} selected} other {{selectedText} of {selectableText} selected}}",
+  "@operationLog.dialog.checkedCount": {
     "sourceHash": "8891bd3"
   },
   "operationLog.dialog.close": "Đóng",
@@ -152,7 +152,7 @@
   "@operationLog.tree.backfilling": {
     "sourceHash": "45f623f"
   },
-  "operationLog.tree.backfillProgress": "Đã đọc {doneText} trên {totalText} mục",
+  "operationLog.tree.backfillProgress": "{count, plural, other {Đã đọc {doneText} trên {totalText} mục}}",
   "@operationLog.tree.backfillProgress": {
     "sourceHash": "230eb62"
   },

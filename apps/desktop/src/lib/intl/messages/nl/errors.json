@@ -2045,7 +2045,7 @@
   "@errors.write.cantTellIfSameFile.title": {
     "sourceHash": "80f2303"
   },
-  "errors.write.cantTellIfSameFile.message": "Deze schijf laat niet weten of {path} precies het bestand is dat je kopieert, alleen via een andere weg bereikt. Bij vervangen had je je origineel kwijt kunnen raken, dus Cmdr is hier gestopt met kopiëren en heeft dat bestand gelaten zoals het was.",
+  "errors.write.cantTellIfSameFile.message": "{platform, select, windows {Deze schijf laat niet weten of {path} precies het bestand is dat je kopieert, alleen via een andere weg bereikt. Bij vervangen had je je origineel kwijt kunnen raken, dus Cmdr is hier gestopt met kopiëren en heeft dat bestand gelaten zoals het was.} other {Deze schijf laat niet weten of {path} precies het bestand is dat je kopieert, alleen via een andere weg bereikt. Bij vervangen had je je origineel kwijt kunnen raken, dus Cmdr is hier gestopt met kopiëren en heeft dat bestand gelaten zoals het was.}}",
   "@errors.write.cantTellIfSameFile.message": {
     "sourceHash": "358ef5a"
   },

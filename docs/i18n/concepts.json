@@ -13,7 +13,8 @@
   "accent": {
     "en": "accent",
     "match": ["accent", "accents", "accented", "accent mark"],
-    "sense": "A diacritic on a letter (é), in the look-alike-names explanation."
+    "sense": "A diacritic on a letter (é), in the look-alike-names explanation.",
+    "notMatch": ["accent color"]
   },
   "access": {
     "distinct": ["permission", "full-disk-access"],
@@ -166,7 +167,14 @@
       {
         "key": "errors.volume.holdsUnlistedItems",
         "why": "another S3 program, not a function the AI calls"
-      }
+      },
+      "adb tool",
+      "another tool",
+      "tools > check",
+      "command-line tool",
+      "command-line tools",
+      "the tool is installed",
+      "disk tool"
     ],
     "sense": "A function the AI can call (list a folder, search), and its status lines."
   },
@@ -181,7 +189,8 @@
     "en": "allow",
     "match": ["allow", "allows", "allowed", "allow all"],
     "note": "On Android's own USB-debugging dialog the button is the phone's word; quote the vendor's localized label.",
-    "sense": "Granting permission for something to happen (a rename, cloud AI, a phone trusting the Mac)."
+    "sense": "Granting permission for something to happen (a rename, cloud AI, a phone trusting the Mac).",
+    "notMatch": ["wasn't allowed to", "isn't allowed to", "aren't allowed to", "weren't allowed to"]
   },
   "already-exists": {
     "distinct": ["conflict"],
@@ -293,30 +302,15 @@
     "distinct": ["archive-chat", "app-bundle"],
     "en": "archive",
     "match": ["archive", "archives", "zip archive", "zip archives"],
-    "notMatch": ["=archive", "photo archive", "archive chat"],
+    "notMatch": ["photo archive", "archive chat"],
     "sense": "A zip, tar, or 7z file that Cmdr can browse like a folder, create, or edit."
   },
   "archive-chat": {
     "distinct": ["archive"],
     "en": "archive (a chat)",
-    "match": ["=archive", "archive chat", "archived", "unarchive"],
+    "match": ["archive chat", "archived", "unarchive"],
     "sense": "Hiding an Ask Cmdr chat from the active list, or restoring it (Gmail-style), with no compression involved.",
-    "notMatch": [
-      "is archived",
-      "archived in cold storage",
-      {
-        "key": "fileExplorer.list.rowKind.archive",
-        "why": "the zip file's spoken row kind, the archive noun"
-      },
-      {
-        "key": "suggestedOps.facts.archive",
-        "why": "labels the zip a compress suggestion creates, the archive noun"
-      },
-      {
-        "key": "aboutThis.kind.archive",
-        "why": "the file kind on the Tell me about this card, the archive noun"
-      }
-    ]
+    "notMatch": ["is archived", "archived in cold storage"]
   },
   "ask": {
     "en": "Ask",
@@ -458,7 +452,13 @@
     "en": "File Explorer",
     "match": ["file explorer"],
     "note": "Microsoft localizes the name in many languages (de \"Datei-Explorer\"): take it from the Microsoft TBX, never from an older \"Windows Explorer\" entry.",
-    "sense": "Windows’ file manager, the Windows branch’s counterpart to Finder."
+    "sense": "Windows’ file manager, the Windows branch’s counterpart to Finder.",
+    "notMatch": [
+      {
+        "key": "fileExplorer.pane.fileExplorerAriaLabel",
+        "why": "Cmdr's own pane area, not Windows’ File Explorer app"
+      }
+    ]
   },
   "maker": {
     "en": "maker",
@@ -1102,7 +1102,16 @@
     "distinct": ["documents", "download"],
     "en": "Desktop",
     "match": ["desktop"],
-    "notMatch": ["desktop app", "the desktop usually takes", "desktop’s keyboard settings", "desktop default"],
+    "notMatch": [
+      "desktop app",
+      "the desktop usually takes",
+      "desktop’s keyboard settings",
+      "desktop default",
+      "your desktop’s disk tool",
+      "your desktop may also",
+      "your desktop usually",
+      "on the desktop and select"
+    ],
     "sense": "The macOS Desktop folder (named in lists of protected folders), and the Desktop & Dock settings pane."
   },
   "destination": {
@@ -1447,7 +1456,8 @@
       {
         "key": "settings.appearance.menuBar.description",
         "why": "\"File\" names the menu-bar menu, whose title is each locale's menu.bar.file (Apple's own word: de Ablage, nl Archief, sv Arkiv)"
-      }
+      },
+      "file explorer"
     ],
     "sense": "A file on disk."
   },
@@ -2283,8 +2293,9 @@
   "location": {
     "en": "location",
     "match": ["location", "locations", "places"],
-    "notMatch": ["some places", "location bar"],
-    "sense": "Where a file or command lives on disk, the places listed under a server, or where a photo was taken."
+    "notMatch": ["some places", "location bar", "without its location", "camera details and location"],
+    "sense": "Where a file or command lives on disk, or the places listed under a server.",
+    "distinct": ["photo-location"]
   },
   "lock": {
     "distinct": ["unlock", "locked"],
@@ -2331,7 +2342,19 @@
   "look-inside": {
     "en": "look inside",
     "match": ["look inside", "looks inside", "inspect"],
-    "notMatch": ["to inspect the", "inspect the repo", "inspect the damage"],
+    "notMatch": [
+      "to inspect the",
+      "inspect the repo",
+      "inspect the damage",
+      {
+        "key": "search.coverage.line.denied",
+        "why": "a search walk entering folders, not the AI reading a file"
+      },
+      {
+        "key": "search.coverage.line.declined",
+        "why": "a search walk entering folders, not the AI reading a file"
+      }
+    ],
     "sense": "The AI reading part of a file's contents (text, metadata, thumbnails) to answer a question."
   },
   "mac-manager": {
@@ -2439,7 +2462,7 @@
     "sense": "An AI model (local or cloud)."
   },
   "model-library": {
-    "distinct": ["folder", "model"],
+    "distinct": ["folder", "model", "library-folder"],
     "en": "library",
     "match": ["library", "model library"],
     "sense": "A provider's catalog of downloadable models (the Ollama library).",
@@ -2734,7 +2757,7 @@
     "distinct": ["source", "untouched"],
     "en": "original",
     "match": ["original", "originals"],
-    "notMatch": ["original name", "original mount command"],
+    "notMatch": ["original name", "original mount command", "original spot"],
     "sense": "The source files of a copy or move, which Cmdr keeps where they were until the destination copy is safe."
   },
   "outdated": {
@@ -2816,7 +2839,7 @@
     "distinct": ["go-to-path", "absolute-path"],
     "en": "path",
     "match": ["path", "paths"],
-    "notMatch": ["folder-path", "go to path"],
+    "notMatch": ["folder-path", "go to path", "PATH"],
     "sense": "A file-system path string."
   },
   "pattern": {
@@ -3271,6 +3294,14 @@
       {
         "key": "fileOperations.delete.s3VersionsKeptSuspended",
         "why": "deleting the kept versions from the bucket, the delete sense"
+      },
+      {
+        "key": "operationLog.tree.statusRemoved",
+        "why": "a rollback deleted the copy it made, the delete sense"
+      },
+      {
+        "key": "operationLog.skipReason.locked",
+        "why": "only an administrator can delete the locked item, the delete sense"
       }
     ],
     "sense": "Taking something out of a list or setting (a favorite, a host, a folder from indexing) without deleting files."
@@ -3488,7 +3519,7 @@
     "distinct": ["check", "index", "search", "search-walk"],
     "en": "scan",
     "match": ["scan", "scans", "scanning", "scanned", "rescan", "rescanning"],
-    "notMatch": ["folders scanned", "another scan", "stop scanning"],
+    "notMatch": ["folders scanned", "another scan", "stop scanning", "scan it for problems"],
     "sense": "Walking a drive or folder to find and count its files (drive indexing, the pre-copy count)."
   },
   "scope": {
@@ -3569,7 +3600,7 @@
     "distinct": ["deselect", "choose"],
     "en": "select",
     "match": ["select", "selects", "selected", "selecting", "selection", "selections", "select all"],
-    "notMatch": ["and select the", "select a provider", "select “never show this warning again”"],
+    "notMatch": ["and select the", "select a provider", "select “never show this warning again”", "select **"],
     "sense": "Marking files in a pane for an operation, and the resulting set."
   },
   "send": {
@@ -3783,11 +3814,11 @@
     "sense": "A frozen point-in-time copy: a git commit seen as a folder, an APFS snapshot folder search skips, or one run of a restic backup."
   },
   "software": {
-    "distinct": ["app"],
+    "distinct": ["app", "hardware"],
     "en": "software",
-    "match": ["software", "hardware"],
+    "match": ["software"],
     "notMatch": ["software update"],
-    "sense": "Programs, and the hardware they run on."
+    "sense": "Programs: the apps and other software on a computer."
   },
   "sort": {
     "en": "sort",
@@ -3882,7 +3913,7 @@
     "sense": "The app starting."
   },
   "startup-disk": {
-    "distinct": ["drive"],
+    "distinct": ["drive", "system-drive"],
     "en": "startup disk",
     "match": ["startup disk", "boot disk"],
     "sense": "The drive macOS boots from."
@@ -4022,7 +4053,7 @@
     "distinct": ["tag"],
     "en": "tab",
     "match": ["tab", "tabs"],
-    "notMatch": ["tabs or line break*"],
+    "notMatch": ["tabs or line break*", "cpu tab"],
     "sense": "A tab in a pane (several folders per pane)."
   },
   "tag": {
@@ -4293,7 +4324,8 @@
     "distinct": ["disconnect", "eject", "connect"],
     "en": "unplug",
     "match": ["unplug", "unplugged", "disconnected", "plugged in", "pulled"],
-    "sense": "A drive or device physically detached (or dropped off) while Cmdr was using it; also plugged in by cable."
+    "sense": "A drive or device physically detached (or dropped off) while Cmdr was using it; also plugged in by cable.",
+    "notMatch": ["nothing gets disconnected"]
   },
   "unreachable": {
     "en": "unreachable",
@@ -4496,7 +4528,22 @@
     "distinct": ["save"],
     "en": "write",
     "match": ["write", "writes", "writing", "written", "half-written", "partly written"],
-    "notMatch": ["write a note", "writes itself notes"],
+    "notMatch": [
+      "write a note",
+      "writes itself notes",
+      {
+        "key": "aboutThis.verdict.writing",
+        "why": "the AI composing its take, not data landing on a drive"
+      },
+      {
+        "key": "aboutThis.verdict.problem.noAnswer",
+        "why": "the AI composing its take, not data landing on a drive"
+      },
+      {
+        "key": "settings.aboutThis.aiVerdict.description",
+        "why": "the AI composing its take, not data landing on a drive"
+      }
+    ],
     "sense": "Data landing on a drive (what a copy has written so far)."
   },
   "zip": {
@@ -4607,5 +4654,48 @@
     "match": ["templates folder"],
     "note": "Name it the way xdg-user-dirs names the folder on disk for the language (po/<lang>.po, msgid \"Templates\"), which is what a Linux file manager shows.",
     "sense": "The Templates folder Linux desktops set up in the home folder (XDG_TEMPLATES_DIR), whose files fill a file manager's New document menu."
+  },
+  "hardware": {
+    "en": "hardware",
+    "match": ["hardware", "hardware-level"],
+    "sense": "The physical machine and its parts (a disk, a device, a NAS), as opposed to the programs on it.",
+    "distinct": ["software"]
+  },
+  "library-folder": {
+    "en": "Library (folder)",
+    "match": ["library folder", "your library"],
+    "sense": "The macOS Library folder in the home folder (~/Library), named as Finder names it.",
+    "distinct": ["model-library"]
+  },
+  "photo-location": {
+    "en": "location (of a photo)",
+    "match": ["without its location", "camera details and location"],
+    "sense": "Where a photo was taken: the GPS place stored in its metadata.",
+    "distinct": ["location"]
+  },
+  "ai-take": {
+    "en": "AI take",
+    "match": ["ai take", "ai takes", "short take", "its take"],
+    "sense": "The AI's two or three sentences about an item on the Tell me about this card, and the setting and shortcut that control it.",
+    "distinct": ["ai-feature"]
+  },
+  "dev-tool": {
+    "en": "tool (a developer program)",
+    "match": ["command-line tool", "command-line tools", "the tool is installed"],
+    "sense": "A developer program on the computer (Docker's CLI, kubectl), which the Tell me about this card recognizes by its home folder.",
+    "distinct": ["ai-tool"]
+  },
+  "operating-system": {
+    "en": "the system",
+    "match": ["the system"],
+    "notMatch": ["the system theme", "the system accent", "the system drive", "the system disk"],
+    "sense": "The operating system as an actor or owner (the system keeps a folder closed, set up by the system), named as Apple's localized macOS names it.",
+    "distinct": ["system-settings"]
+  },
+  "system-drive": {
+    "en": "system drive",
+    "match": ["system drive", "system disk"],
+    "sense": "The drive Windows (system drive) or Linux (system disk) runs from: the other systems' counterpart of the macOS startup disk.",
+    "distinct": ["startup-disk"]
   }
 }

@@ -824,10 +824,13 @@
   "@settings.behavior.archiveCompressFormat.keywords": {
     "description": "Search keywords for the “Archive format” setting (settings.archives.compressFormat.label) in Settings > Behavior > Archives. What it does: picks whether Compress makes a zip or a 7z by default. Never shown. Search already matches its label and description, so add OTHER words people might type: synonyms, everyday words, any count, not a 1:1 translation. Comma-separated; no brand names, protocols, or file formats (those match in every language). Chinese, Japanese, Korean: short, common words, since a query must appear unbroken in one keyword, with no typo tolerance."
   },
-  "settings.indexing.enabled.label": "Drive indexing",
+  "settings.indexing.enabled.label": "{platform, select, windows {Drive indexing} other {Drive indexing}}",
   "@settings.indexing.enabled.label": {
     "description": "Label for the background drive-indexing toggle. In Settings > Behavior > File system watching.",
-    "screenshot": "settings-indexing-drive-indexing.png"
+    "screenshot": "settings-indexing-drive-indexing.png",
+    "identicalBranches": {
+      "windows": "Windows calls a disk a drive in its own word, which can differ from the macOS one in a translation (fr lecteur, disque), and the Windows branches quoting this label use that word, so Windows needs its own branch to translate."
+    }
   },
   "settings.indexing.enabled.description": "Index your drive in the background for instant folder sizes.",
   "@settings.indexing.enabled.description": {
@@ -1411,10 +1414,11 @@
     "description": "Label for an on/off switch in Settings > Behavior > Notifications. When on, Cmdr's in-window notifications (the small message boxes at the top right) stay on screen until the user closes them, instead of disappearing after a few seconds. Helps people who read slowly or use a screen reader.",
     "screenshot": "settings-behavior-notifications.png"
   },
-  "settings.behavior.notifications.keepUntilClosed.description": "Instead of going away after a few seconds.",
+  "settings.behavior.notifications.keepUntilClosed.description": "Otherwise they go away after a few seconds.",
   "@settings.behavior.notifications.keepUntilClosed.description": {
-    "description": "Short line under the “Keep notifications until I close them” switch, finishing its thought: notifications stay on screen until the user closes them, instead of disappearing on their own after a few seconds. A sentence fragment on purpose; it reads as a continuation of the label.",
-    "screenshot": "settings-behavior-notifications.png"
+    "description": "Short line under the “Keep notifications until I close them” switch, finishing its thought: notifications stay on screen until the user closes them; otherwise they disappear on their own after a few seconds. “they” = the notifications.",
+    "screenshot": "settings-behavior-notifications.png",
+    "screenshotNote": "Your string isn’t visible in this screenshot. It shows up in another state of this screen, like an open menu or tooltip, a running step, or further down a list. Use the description for the meaning and this image for the context."
   },
   "settings.behavior.notifications.keepUntilClosed.keywords": "toast, notification, timeout, time, disappear, dismiss, close, keep, accessibility",
   "@settings.behavior.notifications.keepUntilClosed.keywords": {
@@ -1464,7 +1468,7 @@
     "description": "Label for the toggle that runs searches automatically as you type. In Settings > Behavior > Search.",
     "screenshot": "settings-behavior-search.png"
   },
-  "settings.search.autoApply.description": "{platform, select, windows {Searches start 1 second after you stop typing. AI searches wait because they cost money. When this is off, press Enter or select the run button.} other {Searches start 1 second after you stop typing. AI searches wait because they cost money. When this is off, press Enter or click the run button.}}",
+  "settings.search.autoApply.description": "{platform, select, windows {Searches start 1 second after you stop typing. AI searches wait for Enter because they cost money. When this is off, press Enter or select the run button.} other {Searches start 1 second after you stop typing. AI searches wait for Enter because they cost money. When this is off, press Enter or click the run button.}}",
   "@settings.search.autoApply.description": {
     "description": "The longer text behind the ⓘ after the auto-apply-searches switch’s label. \"1 second\" is a literal delay. \"AI\" = artificial intelligence. \"Enter\" is the keyboard key name; use the locale’s key name. The Windows branch says “select” where the other says “click”, following each OS’s own wording.",
     "screenshot": "settings-behavior-search.png",
@@ -1554,9 +1558,9 @@
   "@settings.ai.reasoningEfforts.description": {
     "description": "The longer text behind the ⓘ after the reasoning picker’s label in Settings > AI > Provider; the summary line under the label already gives the tradeoff. Says the AI service charges for the model’s thinking the same way it charges for the answer (as output tokens). \"model\" = the AI model."
   },
-  "settings.ai.reasoningEfforts.summary": "More thinking helps with tricky tasks, but it’s slower and costs more.",
+  "settings.ai.reasoningEfforts.summary": "A higher setting helps with tricky tasks, but it’s slower and costs more.",
   "@settings.ai.reasoningEfforts.summary": {
-    "description": "Short line under the reasoning picker in Settings > AI > Provider (labeled Reasoning effort, Effort, or Thinking level depending on the AI service; see settings.ai.reasoningEfforts.label.*). Worded around thinking time, so it echoes none of the three per-service labels: say “more thinking”, never a word from a label. Says the tradeoff: thinking longer helps on hard tasks, but answers come slower and cost more. Sentence case."
+    "description": "Short line under the reasoning picker in Settings > AI > Provider (labeled Reasoning effort, Effort, or Thinking level depending on the AI service; see settings.ai.reasoningEfforts.label.*). Worded around the setting itself, so it echoes none of the three per-service labels: never use a word from a label. Says the tradeoff: thinking longer helps on hard tasks, but answers come slower and cost more. Sentence case."
   },
   "settings.ai.reasoningEfforts.keywords": "reasoning effort, effort, reasoning, thinking, think, speed, cost, quality",
   "@settings.ai.reasoningEfforts.keywords": {
@@ -1644,10 +1648,11 @@
     "screenshot": "settings-file-systems-smb.png",
     "screenshotNote": "Your string isn’t visible in this screenshot. It shows up in another state of this screen, like an open menu or tooltip, a running step, or further down a list. Use the description for the meaning and this image for the context."
   },
-  "settings.network.requireSmbEncryption.summary": "Shares that can’t encrypt won’t open, and guests need to sign in.",
+  "settings.network.requireSmbEncryption.summary": "Shares that can’t encrypt won’t open, and you’ll need to sign in instead of connecting as a guest.",
   "@settings.network.requireSmbEncryption.summary": {
     "description": "Short line under the “Always require SMB encryption” switch. Says the consequences of turning it on: a share whose connection can’t be encrypted won’t open, and guest connections (made without signing in to an account) can’t be encrypted, so the user has to sign in.",
-    "screenshot": "settings-file-systems-smb.png"
+    "screenshot": "settings-file-systems-smb.png",
+    "screenshotNote": "Your string isn’t visible in this screenshot. It shows up in another state of this screen, like an open menu or tooltip, a running step, or further down a list. Use the description for the meaning and this image for the context."
   },
   "settings.network.requireSmbEncryption.keywords": "encrypt, encrypted, encryption, security, privacy, secure",
   "@settings.network.requireSmbEncryption.keywords": {
@@ -1984,7 +1989,7 @@
     "description": "Label for the usage-stats opt-in toggle. In Settings > Updates & privacy. \"stats\" = statistics.",
     "screenshot": "settings-updates.png"
   },
-  "settings.analytics.enabled.description": "Please turn this on to help us see which features matter during the open beta.\nIt’s tied to a random ID, not your name or email.\nCmdr never sends filenames, paths, search terms, or prompts.\nWhen off, Cmdr doesn’t send any stats.",
+  "settings.analytics.enabled.description": "Please turn this on to help us see which features matter during the open beta.\nThe stats are tied to a random ID, not your name or email.\nCmdr never sends filenames, paths, search terms, or prompts.\nWhen off, Cmdr doesn’t send any stats.",
   "@settings.analytics.enabled.description": {
     "description": "Help text for the usage-stats toggle, written in a reassuring privacy-first voice. It asks the user to leave the toggle on, then says what the stats are tied to and what is never sent. \"open beta\" = the public testing phase. \"random ID\" = a randomly generated identifier stored on the user’s computer, not linked to their identity; keep it plain rather than reaching for a technical term like \"pseudonymous\". \"Cmdr\" is the product name; keep it. \"prompts\" = AI prompts.",
     "screenshot": "settings-updates.png"
@@ -2457,9 +2462,9 @@
     "description": "Advanced-section label for the toggle that writes every AI model request and response to a local folder for debugging. \"AI model\" refers to the LLM (large language model) the user's AI features talk to.",
     "screenshot": "settings-advanced.png"
   },
-  "settings.advanced.logLlmCalls.description": "{platform, select, macos {Cmdr writes them to the llm-logs folder for debugging. These files stay on your Mac.} windows {Cmdr writes them to the llm-logs folder for debugging. These files stay on your PC.} other {Cmdr writes them to the llm-logs folder for debugging. These files stay on your computer.}}",
+  "settings.advanced.logLlmCalls.description": "{platform, select, macos {Cmdr writes the AI requests and responses to the llm-logs folder for debugging. These files stay on your Mac.} windows {Cmdr writes the AI requests and responses to the llm-logs folder for debugging. These files stay on your PC.} other {Cmdr writes the AI requests and responses to the llm-logs folder for debugging. These files stay on your computer.}}",
   "@settings.advanced.logLlmCalls.description": {
-    "description": "The longer text behind the ⓘ after the “Log AI model calls” label (advanced); the summary line under the label already says what gets saved. “them” = the saved AI requests and responses. \"llm-logs\" is a literal folder name, keep it exactly. \"Cmdr\" is the app name, keep it. Each branch names the machine in its OS’s word: Mac on macOS, PC on Windows, computer on Linux. The point is that logging is local-only and never transmitted.",
+    "description": "The longer text behind the ⓘ after the “Log AI model calls” label (advanced); the summary line under the label already says what gets saved. \"llm-logs\" is a literal folder name, keep it exactly. \"Cmdr\" is the app name, keep it. Each branch names the machine in its OS’s word: Mac on macOS, PC on Windows, computer on Linux. The point is that logging is local-only and never transmitted.",
     "screenshot": "settings-advanced.png",
     "screenshotNote": "Your string isn’t visible in this screenshot. It shows up in another state of this screen, like an open menu or tooltip, a running step, or further down a list. Use the description for the meaning and this image for the context."
   },
@@ -3065,10 +3070,13 @@
     "description": "Top-level Settings section title: Indexing (drive indexing and on-device image indexing). Sidebar and page heading. Keep short.",
     "screenshot": "settings-appearance.png"
   },
-  "settings.section.driveIndexing": "Drive indexing",
+  "settings.section.driveIndexing": "{platform, select, windows {Drive indexing} other {Drive indexing}}",
   "@settings.section.driveIndexing": {
     "description": "Settings subsection title under Indexing: Drive indexing (the background file-system indexer that scans drives so search finds files fast). Sidebar and page heading.",
-    "screenshot": "settings-appearance.png"
+    "screenshot": "settings-appearance.png",
+    "identicalBranches": {
+      "windows": "Windows calls a disk a drive in its own word, which can differ from the macOS one in a translation (fr lecteur, disque), and the Windows branches quoting this label use that word, so Windows needs its own branch to translate."
+    }
   },
   "settings.section.imageIndexing": "Image indexing",
   "@settings.section.imageIndexing": {
@@ -3131,7 +3139,7 @@
   },
   "settings.askCmdr.provider.usesProvider": "Ask Cmdr uses {provider}, the same AI as the rest of Cmdr. <providerLink>Change it in AI › Provider</providerLink>",
   "@settings.askCmdr.provider.usesProvider": {
-    "description": "Line in Settings > AI > Ask Cmdr naming the AI provider the chat shares with the rest of Cmdr. {provider} is the service name (for example Anthropic or OpenAI) on Cloud AI, or Local LLM. <providerLink> wraps a link that opens Settings > AI > Provider; it starts with a verb. The › is a right-pointing angle separating the settings path.",
+    "description": "Line in Settings > AI > Ask Cmdr naming the AI provider the chat shares with the rest of Cmdr. {provider} is the service name (for example Anthropic or OpenAI) on Cloud AI, or Local LLM. <providerLink> wraps a link that opens Settings > AI > Provider; it starts with a verb. The › is a right-pointing angle separating the settings path. {provider} can be “Local LLM”, so if your grammar would put a case ending on it as an object, restructure around it (for example a colon: “AI: {provider}”).",
     "placeholders": {
       "provider": "The AI provider: a cloud service name (Anthropic, OpenAI, and so on) or Local LLM."
     },
@@ -3240,15 +3248,15 @@
     "description": "Label for the switch that lets the assistant open a chat on its own when it notices something worth suggesting. Starts with a verb. \"Cmdr\" is the product name and stays verbatim with its capital C. Sentence case.",
     "screenshot": "settings-ai-ask-cmdr.png"
   },
-  "settings.askCmdr.proactive.description": "It watches the folders you work in to find something worth suggesting.",
+  "settings.askCmdr.proactive.description": "Cmdr watches the folders you work in to find something worth suggesting.",
   "@settings.askCmdr.proactive.description": {
-    "description": "The longer text behind the ⓘ after the label of the switch that lets Ask Cmdr start conversations. “It” = Cmdr. Says what Cmdr watches to come up with a suggestion: the folders the user works in.",
+    "description": "The longer text behind the ⓘ after the label of the switch that lets Ask Cmdr start conversations. Says what Cmdr watches to come up with a suggestion: the folders the user works in.",
     "screenshot": "settings-ai-ask-cmdr.png",
     "screenshotNote": "Settings > AI > Ask Cmdr, pictured here. Your string belongs to a state this screenshot doesn’t show (off, or asking you to review changed wording), a confirmation or empty state in one of its panels, or a note under one of its controls."
   },
   "settings.askCmdr.proactive.summary": "Cmdr starts a chat with a suggestion. Nothing runs until you approve.",
   "@settings.askCmdr.proactive.summary": {
-    "description": "Short line under the switch that lets Ask Cmdr start conversations. Says what happens when it’s on and reassures the reader that a suggestion is only ever a proposal. The second sentence matches the Suggested ops dialog’s wording, so keep the two consistent. \"Cmdr\" is the app name, keep it.",
+    "description": "Short line under the switch that lets Ask Cmdr start conversations. Says what happens when it’s on and reassures the reader that a suggestion is only ever a proposal. The second sentence says what the AI suggestions dialog’s note says (settings.suggestedOps.suppressApprovalNotice.description describes that note), so keep the two consistent. \"Cmdr\" is the app name, keep it.",
     "screenshot": "settings-ai-ask-cmdr.png"
   },
   "settings.askCmdr.proactive.keywords": "proactive, suggestions, automatic, notice, watch, wake, ai",
@@ -3592,7 +3600,7 @@
   },
   "settings.control.moreAbout": "More about “{setting}”",
   "@settings.control.moreAbout": {
-    "description": "Accessible name (read by screen readers, never shown) for the small ⓘ glyph after a setting’s name in Settings. Hovering or focusing the glyph shows a longer explanation of that setting. Use your language’s usual quotation marks around the name.",
+    "description": "Accessible name (read by screen readers, never shown) for the small ⓘ glyph after a setting’s name in Settings. Hovering or focusing the glyph shows a longer explanation of that setting. Use your language’s usual quotation marks around the name, unless your `learn-more` ruling (terms.json) frames the name without them.",
     "placeholders": {
       "setting": "the setting’s name the glyph sits beside, already translated (for example \"Show hidden files\")"
     },
@@ -3804,10 +3812,13 @@
     "screenshot": "settings-appearance.png",
     "visibility": "screenReader"
   },
-  "settings.appearance.appColorHintPrefix": "{platform, select, macos {To change your system theme color, go to} other {To change your system accent color, go to}}",
+  "settings.appearance.appColorHintPrefix": "{platform, select, macos {To change your system theme color, go to} windows {To change your system accent color, go to} other {To change your system accent color, go to}}",
   "@settings.appearance.appColorHintPrefix": {
     "description": "First part of the app-color hint sentence, immediately followed by a clickable link (the System Settings path). End it so it flows into the link without a trailing space issue. Shown in Settings > Appearance. The screenshot shows the macOS wording.",
-    "screenshot": "settings-appearance.png"
+    "screenshot": "settings-appearance.png",
+    "identicalBranches": {
+      "windows": "The link after this prefix is a Settings path on Windows (Settings > Personalization > Colors) but a plain phrase on Linux, so a language whose path wants a colon or a case ending before it needs its own Windows branch."
+    }
   },
   "settings.appearance.appColorHintLink": "{platform, select, macos {{systemSettings} > {appearance}} windows {Settings > Personalization > Colors} other {your system appearance settings}}",
   "@settings.appearance.appColorHintLink": {
@@ -4120,9 +4131,9 @@
     "description": "Label for the switch that turns the local security event log on or off. The log is a small file on the person's computer listing security-relevant changes and refusals. In Settings > Updates & privacy.",
     "screenshot": "settings-updates-page-2.png"
   },
-  "settings.securityLog.enabled.description": "It notes security-relevant changes and refusals, like cloud AI consent, an installed update, or an app turned away from the MCP server. It holds no filenames, contents, or passwords.",
+  "settings.securityLog.enabled.description": "Cmdr records security-relevant changes and refusals, like cloud AI consent, an installed update, or an app turned away from the MCP server. The record holds no filenames, contents, or passwords.",
   "@settings.securityLog.enabled.description": {
-    "description": "The longer text behind the ⓘ after the “Record security events” label. “It” = the local security record. \"MCP server\" is a technical feature name (Model Context Protocol): keep it untranslated. \"turned away\" = refused access. Reassures that the record holds nothing private.",
+    "description": "The longer text behind the ⓘ after the “Record security events” label. \"MCP server\" is a technical feature name (Model Context Protocol): keep it untranslated. \"turned away\" = refused access. Reassures that the record holds nothing private.",
     "screenshot": "settings-updates.png",
     "screenshotNote": "Your string isn’t visible in this screenshot. It shows up in another state of this screen, like an open menu or tooltip, a running step, or further down a list. Use the description for the meaning and this image for the context."
   },
@@ -4515,13 +4526,13 @@
   "@settings.adb.install.intro": {
     "description": "Line introducing a copyable terminal command, shown only when \"adb\" was not found. \"Re-check\" must match the button label settings.adb.recheck word for word. \"Android platform tools\" is the name of the download: where Google’s own localized docs translate it, use their wording, and where they keep it in English (most languages do), keep the English too. “choose Re-check” means clicking that button; use your language’s usual verb for clicking a button. The command itself is never translated."
   },
-  "settings.adb.pathPlaceholder": "Found automatically",
+  "settings.adb.pathPlaceholder": "Cmdr finds it",
   "@settings.adb.pathPlaceholder": {
     "description": "Placeholder in the empty \"Location of adb\" field, saying what an empty field means: Cmdr finds the adb command in the usual places itself. The field is narrow and its text small, so keep it to two or three short words."
   },
   "settings.adb.browse": "Browse…",
   "@settings.adb.browse": {
-    "description": "VERB (imperative), the button that opens a file picker for choosing the \"adb\" command by hand. The trailing … is the single character U+2026 and means \"this opens something\"; keep it. Match your language's standard word for that kind of button."
+    "description": "VERB (imperative), the button that opens a file picker for choosing the \"adb\" command by hand. The trailing ellipsis means “this opens something”: keep one, in your locale’s ellipsis glyph. Match your language's standard word for that kind of button."
   },
   "settings.adb.pickerTitle": "Choose the adb command",
   "@settings.adb.pickerTitle": {

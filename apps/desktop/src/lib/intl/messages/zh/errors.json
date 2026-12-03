@@ -2044,7 +2044,7 @@
   "@errors.write.cantTellIfSameFile.title": {
     "sourceHash": "80f2303"
   },
-  "errors.write.cantTellIfSameFile.message": "这个驱动器没法说明 {path} 是不是你正在拷贝的同一个文件，只是从另一条路径访问到的。如果替换，可能会抹掉你的原文件，所以 Cmdr 在这里停止了拷贝，那个文件保持原样。",
+  "errors.write.cantTellIfSameFile.message": "{platform, select, windows {这个驱动器没法说明 {path} 是不是你正在拷贝的同一个文件，只是从另一条路径访问到的。如果替换，可能会抹掉你的原文件，所以 Cmdr 在这里停止了拷贝，那个文件保持原样。} other {这个驱动器没法说明 {path} 是不是你正在拷贝的同一个文件，只是从另一条路径访问到的。如果替换，可能会抹掉你的原文件，所以 Cmdr 在这里停止了拷贝，那个文件保持原样。}}",
   "@errors.write.cantTellIfSameFile.message": {
     "sourceHash": "358ef5a"
   },

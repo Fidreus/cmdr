@@ -148,14 +148,7 @@
     "chosen": "hulpmiddel",
     "confidence": "high",
     "forms": "tool status lines: present tense without subject for doing (Kijkt in bestanden), participle-led for done (In bestanden gekeken); Android platform tools stays English, Android tooling → Android-tools",
-    "sources": "MS terminology (tool → hulpmiddel)",
-    "exceptions": {
-      "errors.listing.diskReadProblem.suggestion": "Not the AI-tool sense: the English names a desktop disk tool (schijfprogramma) and Windows' Tools tab (Extra).",
-      "errors.listing.unexpectedSystemResponse.suggestion": "Not the AI-tool sense: a desktop disk tool (schijfprogramma) and Windows' Tools tab (Extra).",
-      "errors.listing.couldntReadUnknown.suggestion": "Not the AI-tool sense: a desktop disk tool (schijfprogramma) and Windows' Tools tab (Extra).",
-      "errors.listing.ioSerious.suggestion": "Not the AI-tool sense: a desktop disk tool (schijfprogramma) and Windows' Tools tab (Extra).",
-      "settings.fileOperations.adbEnabled.summary": "Not the AI-tool sense: the adb command-line tool, named like settings.adb.pickerTitle (de opdracht adb)."
-    }
+    "sources": "MS terminology (tool → hulpmiddel)"
   },
   "allow": {
     "accept": [
@@ -172,10 +165,7 @@
     "chosen": "Sta toe",
     "confidence": "high",
     "forms": "button Sta toe / Sta alles toe; settings label <object> toestaan (Cloud-AI toestaan); Android's own dialog button is quoted as ‘Toestaan’; finite separable verb in prose: je organisatie staat … (niet) toe",
-    "sources": "macOS Finder (Allow Anyway → Sta toch toe), MS (allow → toestaan), AOSP SystemUI usb_debugging_allow = Toestaan",
-    "exceptions": {
-      "errors.write.trashRefused.message.folderNotWritable": "English sense: “isn’t allowed to change” is a file-system permission, not granting consent, so it takes mogen (mag … niet wijzigen)"
-    }
+    "sources": "macOS Finder (Allow Anyway → Sta toch toe), MS (allow → toestaan), AOSP SystemUI usb_debugging_allow = Toestaan"
   },
   "already-exists": {
     "accept": ["staat al", "bestaan al", "al bestaat", "al bestaan"],
@@ -2385,10 +2375,7 @@
     "chosen": "notitie",
     "confidence": "high",
     "forms": "error-report notes and the free-text field → notitie; the feedback dialog's Your note → je bericht (that surface only; never mix the two in one dialog)",
-    "sources": "MS (note → notitie)",
-    "exceptions": {
-      "settings.securityLog.enabled.description": "Not a user note: English ‘It notes’ is the verb record (Hierin staan …)."
-    }
+    "sources": "MS (note → notitie)"
   },
   "notification": {
     "accept": ["meldingen"],
@@ -4310,11 +4297,7 @@
     "chosen": "bureaublad",
     "confidence": "high",
     "forms": "the Desktop folder → Bureaublad; on the desktop → op het bureaublad",
-    "sources": "macOS Finder (Bureaublad, Op bureaublad); MS terminology (Desktop → Bureaublad)",
-    "exceptions": {
-      "mtp.ptpcameradDialog.explanation": "Linux branch: desktop means the desktop environment (desktopomgeving), not the Desktop folder.",
-      "onboarding.stepOptional.mtp.desc": "Linux branch: desktop means the desktop environment (desktopomgeving), not the Desktop folder."
-    }
+    "sources": "macOS Finder (Bureaublad, Op bureaublad); MS terminology (Desktop → Bureaublad)"
   },
   "toggle": {
     "chosen": "aan/uit",
