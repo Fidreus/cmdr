@@ -203,7 +203,7 @@ The non-obvious why behind `terms.json` rulings. Voice: `style.md`; open questio
 
 ## Pin, unpin, and trusted host keys (`menu.network.*`, `servers.pinHint.*`, `settings.servers.*`, `settings.adb.*`)
 
-- `Fixar` / `Desafixar` (Safari). `Confiável desde`: `confiar em` doesn't passivize. `grupo longo` isn't Portuguese, so
+- `Fixar` / `Desafixar`. `Confiável desde`: `confiar em` doesn't passivize. `grupo longo` isn't Portuguese, so
   `está ficando grande`.
 
 ## ADB settings (`settings.fileOperations.adb*`)
