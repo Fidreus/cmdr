@@ -299,6 +299,29 @@ describe('a door’s arrival', () => {
     expect(h.showShareParentHintOnce).toHaveBeenCalledWith(land)
     expect(h.mountNetworkShare).not.toHaveBeenCalled()
   })
+
+  /**
+   * Regression anchor (#1412): a pinned tab's `..` out of a share opens the share list in a
+   * NEW tab, whose pane is a fresh component (`{#key activeTabId}`). The landing the old
+   * pane queued must reach the new one: cursor on the source share, and the hint.
+   */
+  it('lands a pinned tab’s `..` in the new tab’s fresh pane, cursor on the share and the hint shown', async () => {
+    h.findFileIndex.mockResolvedValue(2)
+    const pinned = create({ volumeId: 'smb-testnas-media', path: '/Volumes/media' })
+    const land = { volumeId: 'smb-testnas-media', hostId: 'testnas-id', shareName: 'media', serverLabel: 'Testnas' }
+    pinned.pane.openServer(testnas, { land })
+    // The pinned tab's pane goes away; the new unpinned tab mounts its own on the share list.
+    dispose?.()
+    dispose = undefined
+    const fresh = create({ path: 'smb://testnas' })
+    fresh.pane.noteListingStarted('smb://testnas')
+    fresh.pane.landed('smb://testnas')
+    await vi.waitFor(() => {
+      expect(fresh.moveCursorTo).toHaveBeenCalledWith(3)
+    })
+    expect(h.showShareParentHintOnce).toHaveBeenCalledWith(land)
+    expect(pinned.moveCursorTo).not.toHaveBeenCalled()
+  })
 })
 
 describe('a sign-in refusal', () => {

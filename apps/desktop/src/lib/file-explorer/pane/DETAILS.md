@@ -2181,6 +2181,9 @@ pane renders the standard list.
   `LoadedPaneTabs`' `landOnServerByTabId`; `initialization.ts` puts it on the tab as its landing, and the pane's first
   listing of `smb://` selects that row by path (`restored-landing.svelte.ts`). History Back from a share list restores
   the cursor like any folder's.
+- **A tab switched back onto a share list shows that server's shares** (#1412): the share list is the tab's own path, so
+  the fresh pane `{#key activeTabId}` mounts lists `smb://<server>` like any folder, with ❌ no host kept on the pane to
+  lose. It asks for no sign-in on its own (no door's arrival). Pinned by `file-pane-share-list.svelte.test.ts`.
 - **Never remembered**: `persistence-subscriber.svelte.ts` records no share list as `network`'s last-used path, and a
   switch to the Servers list is always `exact` (`navigate.ts::switchVolumeArm`), so the background "better path"
   correction never trades it for a remembered or other-pane share list (each would be a dial). ❗ It used to ride on "no
@@ -2189,12 +2192,12 @@ pane renders the standard list.
 - **Every door is a path**: the Servers rows, the add-server hand-off, the mirror, `..` out of a share's top folder,
   go-to-path, MCP `nav_to_path`, and history all send the pane to `smb://<server>`. A door that has more to say queues
   the pane's ARRIVAL first (`share-list-arrival.svelte.ts`: a share to mount, the share `..` came out of), kept per pane
-  because a pinned tab opens the list in a new pane component, spent once the list lands, and dropped the moment the
-  pane is anywhere but where it was queued from or for (cmdr-reports#7). ❌ No door threads a host or a share through
-  the navigation. A landing is matched by `sameShareList`, ❌ never byte-for-byte: Rust spells the root `smb://<key>/`.
-  The mirror (`pane-mirror.ts`) RE-READS the source's cursor row before naming the share: the displayed copy runs a
-  debounce behind a move. The Servers list commits through the switch arm (`onVolumeChange`, `exact`) and loads like any
-  folder.
+  because a pinned tab opens the list in a new pane component (its `..` lands on the share and shows the hint, pinned by
+  `share-list-pane.svelte.test.ts`, #1412), spent once the list lands, and dropped the moment the pane is anywhere but
+  where it was queued from or for (cmdr-reports#7). ❌ No door threads a host or a share through the navigation. A
+  landing is matched by `sameShareList`, ❌ never byte-for-byte: Rust spells the root `smb://<key>/`. The mirror
+  (`pane-mirror.ts`) RE-READS the source's cursor row before naming the share: the displayed copy runs a debounce behind
+  a move. The Servers list commits through the switch arm (`onVolumeChange`, `exact`) and loads like any folder.
 - **Enter mounts** (`share-list-pane.svelte.ts::openShare`, ahead of `entry-activation.ts` in `handleNavigate` and the
   tool open): the share-mount controller, with no credential of the frontend's own (the backend signs in with the
   server's session credential). Its states render through the ONE `RemoteConnectView`, in FRONT of the error and list
