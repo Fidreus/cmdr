@@ -708,13 +708,13 @@
   "@askCmdr.turnStats.stopped": {
     "sourceHash": "0f6ea99"
   },
-  "askCmdr.error.noKey": "{platform, select, windows {在設定裡加上你的 API 金鑰，就可以開始聊了。} linuxGnome {在偏好設定裡加上你的 API 金鑰，就可以開始聊了。} linuxKde {在「設定 Cmdr」裡加上你的 API 金鑰，就可以開始聊了。} other {在設定裡加上你的 API 金鑰，就可以開始聊了。}}",
+  "askCmdr.error.noKey": "{platform, select, windows {在設定裡加上你的 API 金鑰，就可以開始聊了。} linuxGnome {在「偏好設定」裡加上你的 API 金鑰，就可以開始聊了。} linuxKde {在「設定 Cmdr」裡加上你的 API 金鑰，就可以開始聊了。} other {在設定裡加上你的 API 金鑰，就可以開始聊了。}}",
   "@askCmdr.error.noKey": {
-    "sourceHash": "fcbb328"
+    "sourceHash": "4dceb67"
   },
-  "askCmdr.error.notConfigured": "{platform, select, windows {聊天需要一個 AI 提供者。請在設定裡開啟一個。} linuxGnome {聊天需要一個 AI 提供者。請在偏好設定裡開啟一個。} linuxKde {聊天需要一個 AI 提供者。請在「設定 Cmdr」裡開啟一個。} other {聊天需要一個 AI 提供者。請在設定裡開啟一個。}}",
+  "askCmdr.error.notConfigured": "{platform, select, windows {聊天需要一個 AI 提供者。請在設定裡開啟一個。} linuxGnome {聊天需要一個 AI 提供者。請在「偏好設定」裡開啟一個。} linuxKde {聊天需要一個 AI 提供者。請在「設定 Cmdr」裡開啟一個。} other {聊天需要一個 AI 提供者。請在設定裡開啟一個。}}",
   "@askCmdr.error.notConfigured": {
-    "sourceHash": "b0d3e93"
+    "sourceHash": "26a7533"
   },
   "askCmdr.error.askCmdrOff": "Ask Cmdr 已關閉。",
   "@askCmdr.error.askCmdrOff": {
@@ -740,9 +740,9 @@
   "@askCmdr.error.timeout": {
     "sourceHash": "22cd775"
   },
-  "askCmdr.error.authFailed": "{platform, select, windows {提供者不接受你的 API 金鑰。到設定裡檢查一下。} linuxGnome {提供者不接受你的 API 金鑰。到偏好設定裡檢查一下。} linuxKde {提供者不接受你的 API 金鑰。到「設定 Cmdr」裡檢查一下。} other {提供者不接受你的 API 金鑰。到設定裡檢查一下。}}",
+  "askCmdr.error.authFailed": "{platform, select, windows {提供者不接受你的 API 金鑰。到設定裡檢查一下。} linuxGnome {提供者不接受你的 API 金鑰。到「偏好設定」裡檢查一下。} linuxKde {提供者不接受你的 API 金鑰。到「設定 Cmdr」裡檢查一下。} other {提供者不接受你的 API 金鑰。到設定裡檢查一下。}}",
   "@askCmdr.error.authFailed": {
-    "sourceHash": "98e4d60"
+    "sourceHash": "663676e"
   },
   "askCmdr.error.rateLimited": "提供者正忙，或是你的配額用完了。過一會兒再試試。",
   "@askCmdr.error.rateLimited": {
@@ -750,19 +750,19 @@
   },
   "askCmdr.error.modelNotInPlan.named": "{platform, select, windows {你的 {provider} 方案不包含這個模型。可以到「設定」換一個模型，或升級你的方案。} linuxGnome {你的 {provider} 方案不包含這個模型。可以到「偏好設定」換一個模型，或升級你的方案。} linuxKde {你的 {provider} 方案不包含這個模型。可以到「設定 Cmdr」換一個模型，或升級你的方案。} other {你的 {provider} 方案不包含這個模型。可以到「設定」換一個模型，或升級你的方案。}}",
   "@askCmdr.error.modelNotInPlan.named": {
-    "sourceHash": "72f16d4"
+    "sourceHash": "cb4da2b"
   },
   "askCmdr.error.modelNotInPlan.unnamed": "{platform, select, windows {你在這個 AI 提供者的方案不包含這個模型。可以到「設定」換一個模型，或升級你的方案。} linuxGnome {你在這個 AI 提供者的方案不包含這個模型。可以到「偏好設定」換一個模型，或升級你的方案。} linuxKde {你在這個 AI 提供者的方案不包含這個模型。可以到「設定 Cmdr」換一個模型，或升級你的方案。} other {你在這個 AI 提供者的方案不包含這個模型。可以到「設定」換一個模型，或升級你的方案。}}",
   "@askCmdr.error.modelNotInPlan.unnamed": {
-    "sourceHash": "4b84567"
+    "sourceHash": "a621170"
   },
   "askCmdr.error.requestTooLarge.named": "{platform, select, windows {{provider} 拒絕了這個請求：你的方案上限比 Cmdr 的一個請求還小，因為每個請求都會帶上 Cmdr 的指示。把訊息寫短也沒用。可以在 {provider} 換一個更大的方案，或在「設定」選另一個提供者。} linuxGnome {{provider} 拒絕了這個請求：你的方案上限比 Cmdr 的一個請求還小，因為每個請求都會帶上 Cmdr 的指示。把訊息寫短也沒用。可以在 {provider} 換一個更大的方案，或在「偏好設定」選另一個提供者。} linuxKde {{provider} 拒絕了這個請求：你的方案上限比 Cmdr 的一個請求還小，因為每個請求都會帶上 Cmdr 的指示。把訊息寫短也沒用。可以在 {provider} 換一個更大的方案，或在「設定 Cmdr」選另一個提供者。} other {{provider} 拒絕了這個請求：你的方案上限比 Cmdr 的一個請求還小，因為每個請求都會帶上 Cmdr 的指示。把訊息寫短也沒用。可以在 {provider} 換一個更大的方案，或在「設定」選另一個提供者。}}",
   "@askCmdr.error.requestTooLarge.named": {
-    "sourceHash": "956dae8"
+    "sourceHash": "09a31d8"
   },
   "askCmdr.error.requestTooLarge.unnamed": "{platform, select, windows {你的 AI 提供者拒絕了這個請求：你的方案上限比 Cmdr 的一個請求還小，因為每個請求都會帶上 Cmdr 的指示。把訊息寫短也沒用。可以換一個更大的方案，或在「設定」選另一個提供者。} linuxGnome {你的 AI 提供者拒絕了這個請求：你的方案上限比 Cmdr 的一個請求還小，因為每個請求都會帶上 Cmdr 的指示。把訊息寫短也沒用。可以換一個更大的方案，或在「偏好設定」選另一個提供者。} linuxKde {你的 AI 提供者拒絕了這個請求：你的方案上限比 Cmdr 的一個請求還小，因為每個請求都會帶上 Cmdr 的指示。把訊息寫短也沒用。可以換一個更大的方案，或在「設定 Cmdr」選另一個提供者。} other {你的 AI 提供者拒絕了這個請求：你的方案上限比 Cmdr 的一個請求還小，因為每個請求都會帶上 Cmdr 的指示。把訊息寫短也沒用。可以換一個更大的方案，或在「設定」選另一個提供者。}}",
   "@askCmdr.error.requestTooLarge.unnamed": {
-    "sourceHash": "aace2fc"
+    "sourceHash": "135bf34"
   },
   "askCmdr.error.providerBusy.named": "{provider} 現在太忙，試了幾次還是沒辦法回答。等幾分鐘，再重新傳送你的訊息。",
   "@askCmdr.error.providerBusy.named": {
@@ -846,7 +846,7 @@
   },
   "askCmdr.error.notAnAiApi": "{platform, select, windows {你為 AI 服務設定的端點網址回應得不像 AI 服務，所以沒有收到回覆。請到「設定 > AI」檢查端點網址。} linuxGnome {你為 AI 服務設定的端點網址回應得不像 AI 服務，所以沒有收到回覆。請到「偏好設定 > AI」檢查端點網址。} linuxKde {你為 AI 服務設定的端點網址回應得不像 AI 服務，所以沒有收到回覆。請到「設定 Cmdr > AI」檢查端點網址。} other {你為 AI 服務設定的端點網址回應得不像 AI 服務，所以沒有收到回覆。請到「設定 > AI」檢查端點網址。}}",
   "@askCmdr.error.notAnAiApi": {
-    "sourceHash": "a38b8c8"
+    "sourceHash": "20dc377"
   },
   "askCmdr.error.provider": "提供者那邊出了點狀況。要再試一次嗎？",
   "@askCmdr.error.provider": {
@@ -1421,13 +1421,13 @@
   "@askCmdr.wake.needsFullDiskAccess": {
     "sourceHash": "ae245b9"
   },
-  "askCmdr.wake.needsApiKey": "{platform, select, windows {AI 功能已開啟，但還需要一個提供者才能運作。按一下就能到設定裡選一個。} linuxGnome {AI 功能已開啟，但還需要一個提供者才能運作。按一下就能到偏好設定裡選一個。} linuxKde {AI 功能已開啟，但還需要一個提供者才能運作。按一下就能到「設定 Cmdr」裡選一個。} other {AI 功能已開啟，但還需要一個提供者才能運作。按一下就能到設定裡選一個。}}",
+  "askCmdr.wake.needsApiKey": "{platform, select, windows {AI 功能已開啟，但還需要一個提供者才能運作。按一下就能到設定裡選一個。} linuxGnome {AI 功能已開啟，但還需要一個提供者才能運作。按一下就能到「偏好設定」裡選一個。} linuxKde {AI 功能已開啟，但還需要一個提供者才能運作。按一下就能到「設定 Cmdr」裡選一個。} other {AI 功能已開啟，但還需要一個提供者才能運作。按一下就能到設定裡選一個。}}",
   "@askCmdr.wake.needsApiKey": {
-    "sourceHash": "c8908e4"
+    "sourceHash": "520df6e"
   },
-  "askCmdr.wake.providerRefusing": "{platform, select, windows {Ask Cmdr 在背景連不上提供者 {provider}，所以會隔久一點再查看變化。請到設定裡檢查金鑰或模型。} linuxGnome {Ask Cmdr 在背景連不上提供者 {provider}，所以會隔久一點再查看變化。請到偏好設定裡檢查金鑰或模型。} linuxKde {Ask Cmdr 在背景連不上提供者 {provider}，所以會隔久一點再查看變化。請到「設定 Cmdr」裡檢查金鑰或模型。} other {Ask Cmdr 在背景連不上提供者 {provider}，所以會隔久一點再查看變化。請到設定裡檢查金鑰或模型。}}",
+  "askCmdr.wake.providerRefusing": "{platform, select, windows {Ask Cmdr 在背景連不上提供者 {provider}，所以會隔久一點再查看變化。請到「設定」裡檢查 API 金鑰或模型。} linuxGnome {Ask Cmdr 在背景連不上提供者 {provider}，所以會隔久一點再查看變化。請到「偏好設定」裡檢查 API 金鑰或模型。} linuxKde {Ask Cmdr 在背景連不上提供者 {provider}，所以會隔久一點再查看變化。請到「設定 Cmdr」裡檢查 API 金鑰或模型。} other {Ask Cmdr 在背景連不上提供者 {provider}，所以會隔久一點再查看變化。請到「設定」裡檢查 API 金鑰或模型。}}",
   "@askCmdr.wake.providerRefusing": {
-    "sourceHash": "c8f7efd"
+    "sourceHash": "4fc4f8e"
   },
   "askCmdr.wakeDigest.summary": "{foldersText} 個{folders, plural, other {資料夾}}裡有什麼變化",
   "@askCmdr.wakeDigest.summary": {

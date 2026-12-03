@@ -434,7 +434,7 @@
   },
   "licensing.section.includedAi": "Cmdr AI，測試期間免費，可用你自己的 API 金鑰或在裝置端執行",
   "@licensing.section.includedAi": {
-    "sourceHash": "1fec548"
+    "sourceHash": "96ef46c"
   },
   "licensing.section.commercialNeeded": "把 Cmdr 用在工作上，包括上班、接案或經營你自己的事業，都需要商業授權。你可以先在工作中試用，最長 14 天。",
   "@licensing.section.commercialNeeded": {

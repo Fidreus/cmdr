@@ -609,9 +609,9 @@
   "@ai.secretError.title": {
     "sourceHash": "4612cfb"
   },
-  "ai.secretError.body": "{platform, select, macos {{op, select, save {請開啟「鑰匙圈存取」，檢查其中的「Cmdr」項目，或是把它刪掉再儲存一次。} other {請開啟「鑰匙圈存取」，找到「Cmdr」項目並授予存取權，或是把它刪掉，重新輸入你的金鑰。}}} windows {{op, select, save {請開啟「認證管理員」，在「Windows 認證」下檢查「Cmdr」項目，或是把它移除再儲存一次。} other {請開啟「認證管理員」，在「Windows 認證」下找到「Cmdr」項目，或是把它移除，重新輸入你的金鑰。}}} linuxGnome {請在「密碼及加密金鑰」中解鎖你的鑰匙圈，然後再試一次。} linuxKde {請在 KWalletManager 中解鎖你的錢包，然後再試一次。} other {請解鎖你的鑰匙圈（「密碼」或「鑰匙圈」App），然後再試一次。}}",
+  "ai.secretError.body": "{platform, select, macos {{op, select, save {請開啟「鑰匙圈存取」，檢查其中的「Cmdr」項目，或是把它刪掉再儲存一次。} other {請開啟「鑰匙圈存取」，找到「Cmdr」項目並授予存取權，或是把它刪掉，重新輸入你的金鑰。}}} windows {{op, select, save {請開啟「認證管理員」，在「Windows 認證」下檢查「Cmdr」項目，或是把它移除再儲存一次。} other {請開啟「認證管理員」，在「Windows 認證」下找到「Cmdr」項目，或是把它移除，重新輸入你的金鑰。}}} linuxGnome {請在「密碼及加密金鑰」中解鎖你的鑰匙圈，然後再試一次。} linuxKde {請在「KDE 錢包管理員」中解鎖你的錢包，然後再試一次。} other {請解鎖你的鑰匙圈，然後再試一次。}}",
   "@ai.secretError.body": {
-    "sourceHash": "8a5496f"
+    "sourceHash": "76e742d"
   },
   "ai.secretError.genericTitle": "{op, select, save {無法儲存你的 API 金鑰。} other {無法讀取你已儲存的 API 金鑰。}}",
   "@ai.secretError.genericTitle": {
@@ -625,9 +625,9 @@
   "@ai.secretError.removeTitle": {
     "sourceHash": "5986628"
   },
-  "ai.secretError.removeBody": "{platform, select, macos {請開啟「鑰匙圈存取」，找到「Cmdr」項目，然後在那裡把它刪掉。} windows {請開啟「認證管理員」，在「Windows 認證」下找到「Cmdr」項目，然後在那裡把它移除。} linuxGnome {請在「密碼及加密金鑰」中解鎖你的鑰匙圈，然後再試一次。} linuxKde {請在 KWalletManager 中解鎖你的錢包，然後再試一次。} other {請解鎖你的鑰匙圈（「密碼」或「鑰匙圈」App），然後再試一次。}}",
+  "ai.secretError.removeBody": "{platform, select, macos {請開啟「鑰匙圈存取」，找到「Cmdr」項目，然後在那裡把它刪掉。} windows {請開啟「認證管理員」，在「Windows 認證」下找到「Cmdr」項目，然後在那裡把它移除。} linuxGnome {請在「密碼及加密金鑰」中解鎖你的鑰匙圈，然後再試一次。} linuxKde {請在「KDE 錢包管理員」中解鎖你的錢包，然後再試一次。} other {請解鎖你的鑰匙圈，然後再試一次。}}",
   "@ai.secretError.removeBody": {
-    "sourceHash": "ab0d2ec"
+    "sourceHash": "cb3cd40"
   },
   "ai.managed.aiOff": "你的組織已關閉 Cmdr 的 AI。",
   "@ai.managed.aiOff": {

@@ -1160,9 +1160,9 @@
   "@commands.serversConnect.label": {
     "sourceHash": "6188f47"
   },
-  "commands.shareMountBack.label": "取消開啟共享資料夾或返回上一步",
+  "commands.shareMountBack.label": "取消開啟共享資料夾，或返回共享資料夾列表",
   "@commands.shareMountBack.label": {
-    "sourceHash": "ae57399"
+    "sourceHash": "ecb026a"
   },
   "commands.volumeSelect.label": "選取卷宗",
   "@commands.volumeSelect.label": {

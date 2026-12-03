@@ -153,7 +153,7 @@
   },
   "operationLog.tree.backfillProgress": "{count, plural, other {已讀取 {doneText} 個項目，共 {totalText} 個}}",
   "@operationLog.tree.backfillProgress": {
-    "sourceHash": "230eb62"
+    "sourceHash": "51725d2"
   },
   "operationLog.tree.indexesBuilding": "更新之後，Cmdr 正在準備你的歷史記錄。項目馬上就會出現。",
   "@operationLog.tree.indexesBuilding": {

@@ -724,7 +724,7 @@
   },
   "aboutThis.homeTool.gnuPg": "GnuPG，用於加密和簽署的金鑰",
   "@aboutThis.homeTool.gnuPg": {
-    "sourceHash": "2bfadbc"
+    "sourceHash": "f5294a5"
   },
   "aboutThis.homeTool.gradle": "Gradle，一種建置工具",
   "@aboutThis.homeTool.gradle": {

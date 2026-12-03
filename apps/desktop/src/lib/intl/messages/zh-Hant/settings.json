@@ -678,7 +678,7 @@
   },
   "settings.indexing.enabled.label": "{platform, select, windows {磁碟機索引} other {磁碟機索引}}",
   "@settings.indexing.enabled.label": {
-    "sourceHash": "38d916b"
+    "sourceHash": "daea02c"
   },
   "settings.indexing.enabled.description": "在背景為你的磁碟機建立索引，以便即時顯示資料夾大小。",
   "@settings.indexing.enabled.description": {
@@ -1161,9 +1161,9 @@
   "@settings.behavior.notifications.keepUntilClosed.label": {
     "sourceHash": "bc58ecc"
   },
-  "settings.behavior.notifications.keepUntilClosed.description": "不會在幾秒鐘後自動消失。",
+  "settings.behavior.notifications.keepUntilClosed.description": "否則通知會在幾秒鐘後自動消失。",
   "@settings.behavior.notifications.keepUntilClosed.description": {
-    "sourceHash": "2df854c"
+    "sourceHash": "265e55f"
   },
   "settings.behavior.notifications.keepUntilClosed.keywords": "提示, 通知, 逾時, 時間, 消失, 關閉, 保留, 一直顯示, 輔助使用, 協助工具",
   "@settings.behavior.notifications.keepUntilClosed.keywords": {
@@ -1208,7 +1208,7 @@
   },
   "settings.search.autoApply.description": "{platform, select, windows {停止輸入 1 秒後就會開始搜尋。AI 搜尋會產生費用，所以會等你按 Enter 鍵。這項設定關閉時，請按 Enter 鍵或選取執行按鈕。} other {停止輸入 1 秒後就會開始搜尋。AI 搜尋會產生費用，所以會等你按 Enter 鍵。這項設定關閉時，請按 Enter 鍵或按一下執行按鈕。}}",
   "@settings.search.autoApply.description": {
-    "sourceHash": "3aa9f59"
+    "sourceHash": "5880ce0"
   },
   "settings.search.autoApply.summary": "在你輸入時執行檔名和正規表示式搜尋。AI 搜尋會等你按 Enter 鍵。",
   "@settings.search.autoApply.summary": {
@@ -1286,9 +1286,9 @@
   "@settings.ai.reasoningEfforts.description": {
     "sourceHash": "0a6d851"
   },
-  "settings.ai.reasoningEfforts.summary": "思考越多，越能處理棘手的任務，但會比較慢，費用也比較高。",
+  "settings.ai.reasoningEfforts.summary": "設定得越高，越能應付棘手的任務，但回應會比較慢，費用也比較高。",
   "@settings.ai.reasoningEfforts.summary": {
-    "sourceHash": "5c3f87f"
+    "sourceHash": "2e2d5cc"
   },
   "settings.ai.reasoningEfforts.keywords": "推理強度, 投入程度, 推理, 思考, 強度, 深度, 速度, 費用, 成本, 品質",
   "@settings.ai.reasoningEfforts.keywords": {
@@ -1367,9 +1367,9 @@
   "@settings.network.requireSmbEncryption.description": {
     "sourceHash": "6025cf4"
   },
-  "settings.network.requireSmbEncryption.summary": "無法加密的共享資料夾不會開啟，而且需要登入，不能以訪客身分連線。",
+  "settings.network.requireSmbEncryption.summary": "無法加密的共享資料夾不會開啟，而且你需要登入，不能以訪客身分連線。",
   "@settings.network.requireSmbEncryption.summary": {
-    "sourceHash": "bc73348"
+    "sourceHash": "865c6db"
   },
   "settings.network.requireSmbEncryption.keywords": "安全性, 安全, 隱私, 保護, 保密, 加密連線, 強制加密",
   "@settings.network.requireSmbEncryption.keywords": {
@@ -1651,9 +1651,9 @@
   "@settings.analytics.enabled.label": {
     "sourceHash": "89b309e"
   },
-  "settings.analytics.enabled.description": "請開啟這一項，幫我們了解公開測試期間哪些功能比較重要。\n它對應的是一組隨機產生的識別碼，不是你的姓名或電子郵件地址。\nCmdr 絕不會傳送檔名、路徑、搜尋字詞或提示詞。\n關閉時，Cmdr 不會傳送任何統計資料。",
+  "settings.analytics.enabled.description": "請開啟這一項，幫我們了解公開測試期間哪些功能比較重要。\n統計資料對應的是一組隨機產生的識別碼，不是你的姓名或電子郵件地址。\nCmdr 絕不會傳送檔名、路徑、搜尋字詞或提示詞。\n關閉時，Cmdr 不會傳送任何統計資料。",
   "@settings.analytics.enabled.description": {
-    "sourceHash": "c7057bd"
+    "sourceHash": "c954f5c"
   },
   "settings.analytics.enabled.keywords": "分析, 使用情況, 使用統計, 統計, 隱私, 遙測, 測試版, 追蹤, 停用",
   "@settings.analytics.enabled.keywords": {
@@ -2031,9 +2031,9 @@
   "@settings.advanced.logLlmCalls.label": {
     "sourceHash": "f865b3e"
   },
-  "settings.advanced.logLlmCalls.description": "{platform, select, macos {Cmdr 會把這些請求和回應寫入 llm-logs 資料夾，方便除錯。這些檔案會留在你的 Mac 上。} windows {Cmdr 會把這些請求和回應寫入 llm-logs 資料夾，方便除錯。這些檔案會留在你的電腦上。} other {Cmdr 會把這些請求和回應寫入 llm-logs 資料夾，方便除錯。這些檔案會留在你的電腦上。}}",
+  "settings.advanced.logLlmCalls.description": "{platform, select, macos {Cmdr 會把 AI 請求和回應寫入 llm-logs 資料夾，方便除錯。這些檔案會留在你的 Mac 上。} windows {Cmdr 會把 AI 請求和回應寫入 llm-logs 資料夾，方便除錯。這些檔案會留在你的電腦上。} other {Cmdr 會把 AI 請求和回應寫入 llm-logs 資料夾，方便除錯。這些檔案會留在你的電腦上。}}",
   "@settings.advanced.logLlmCalls.description": {
-    "sourceHash": "c7e917a"
+    "sourceHash": "77cf5c9"
   },
   "settings.advanced.logLlmCalls.summary": "在本機儲存每次 AI 請求和回應，包括檔案路徑。",
   "@settings.advanced.logLlmCalls.summary": {
@@ -2513,7 +2513,7 @@
   },
   "settings.section.driveIndexing": "{platform, select, windows {磁碟機索引} other {磁碟機索引}}",
   "@settings.section.driveIndexing": {
-    "sourceHash": "38d916b"
+    "sourceHash": "daea02c"
   },
   "settings.section.imageIndexing": "影像索引",
   "@settings.section.imageIndexing": {
@@ -2640,7 +2640,7 @@
   },
   "settings.askCmdr.proactive.description": "Cmdr 會留意你正在使用的資料夾，找出值得建議的事。",
   "@settings.askCmdr.proactive.description": {
-    "sourceHash": "e4261b4"
+    "sourceHash": "12a2adf"
   },
   "settings.askCmdr.proactive.summary": "Cmdr 會主動開啟對話並提出建議。在你同意之前，什麼都不會執行。",
   "@settings.askCmdr.proactive.summary": {
@@ -3046,7 +3046,7 @@
   },
   "settings.appearance.appColorHintPrefix": "{platform, select, macos {若要更改系統主題色，請前往} windows {若要更改系統輔色，請前往} other {若要更改系統輔色，請前往}}",
   "@settings.appearance.appColorHintPrefix": {
-    "sourceHash": "f06932f"
+    "sourceHash": "d5f952e"
   },
   "settings.appearance.appColorHintLink": "{platform, select, macos {{systemSettings} > {appearance}} windows {設定 > 個人化 > 色彩} other {你的系統外觀設定}}",
   "@settings.appearance.appColorHintLink": {
@@ -3294,9 +3294,9 @@
   "@settings.securityLog.enabled.label": {
     "sourceHash": "9f5e32e"
   },
-  "settings.securityLog.enabled.description": "這份記錄會記下與安全性相關的更動和拒絕，例如雲端 AI 同意、已安裝的更新，或被 MCP 伺服器拒絕的 App。裡面不含檔名、檔案內容或密碼。",
+  "settings.securityLog.enabled.description": "Cmdr 會記錄與安全性相關的更動和拒絕，例如雲端 AI 同意、已安裝的更新，或被 MCP 伺服器拒絕的 App。這份記錄不含檔名、檔案內容或密碼。",
   "@settings.securityLog.enabled.description": {
-    "sourceHash": "3692a3d"
+    "sourceHash": "4e32912"
   },
   "settings.securityLog.enabled.summary": "{platform, select, macos {一份小小的本機安全性事件記錄。絕不會離開你的 Mac。} windows {一份小小的本機安全性事件記錄。絕不會離開你的電腦。} other {一份小小的本機安全性事件記錄。絕不會離開你的電腦。}}",
   "@settings.securityLog.enabled.summary": {
@@ -3608,9 +3608,9 @@
   "@settings.adb.install.intro": {
     "sourceHash": "9f7a0f4"
   },
-  "settings.adb.pathPlaceholder": "自動尋找",
+  "settings.adb.pathPlaceholder": "Cmdr 自動尋找",
   "@settings.adb.pathPlaceholder": {
-    "sourceHash": "14fac78"
+    "sourceHash": "0cad03a"
   },
   "settings.adb.browse": "瀏覽⋯",
   "@settings.adb.browse": {

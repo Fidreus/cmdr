@@ -4965,5 +4965,75 @@
     "chosen": "執行環境",
     "confidence": "tentative",
     "sources": "the catalog's ai.local.installStepExtracting (正在解壓縮執行環境); ms TBX's 執行階段 names the CLR sense"
+  },
+  "ai-take": {
+    "chosen": "AI 看法",
+    "accept": ["看法"],
+    "confidence": "high",
+    "sources": "catalog, all 8 keys (aboutThis.verdict.column, commands.aboutThisStopVerdict.label, settings.aboutThis.aiVerdict.label); no OS or pile term (pile has no hit for take in this sense)",
+    "forms": "the column, setting, and command → AI 看法 (停止 AI 看法, 「告訴我這是什麼」中的 AI 看法); a short take → 一段簡短的看法; its take → 看法",
+    "avoid": [
+      {
+        "form": "意見",
+        "why": "reads as feedback or an objection to the user's choice; 看法 is the everyday word for a take"
+      }
+    ]
+  },
+  "operating-system": {
+    "chosen": "系統",
+    "confidence": "confirmed",
+    "sources": "AP-TW Finder (reserved for the system → 為系統專用, RN3.1 系統會將⋯); Thunar (unmounted by the system → 系統正在卸載); catalog, every matching key",
+    "note": "The OS as an actor or owner is bare 系統 (系統不讓 Cmdr 查看, 由系統建立). The system connection/mount (SMB) is 系統連線 / 系統裝載, and system-wide (a global shortcut) is 系統層級, both of which contain it."
+  },
+  "system-drive": {
+    "chosen": "系統磁碟機",
+    "confidence": "high",
+    "sources": "MS terminology system drive → 系統磁碟機 (HKG, TWN); catalog, every Windows branch (lowDiskSpace.toast.message)",
+    "other": {
+      "chosen": "系統磁碟",
+      "note": "Linux branch's system disk, matching startup-disk's other form; Thunar's 系統碟 is a sidebar label, the catalog's disk is 磁碟 (tentative)"
+    }
+  },
+  "hardware": {
+    "chosen": "硬體",
+    "confidence": "confirmed",
+    "sources": "AP-TW SystemSettings SECTION_HARDWARE → 硬體; MS hardware → 硬體 (HKG, TWN)",
+    "forms": "hardware-level → 硬體層面; home NAS hardware → 家用 NAS 硬體",
+    "avoid": [
+      {
+        "form": "硬件",
+        "why": "Simplified and HK form; Taiwan's 硬體 wins (style.md § Decision points)"
+      }
+    ]
+  },
+  "library-folder": {
+    "chosen": "資源庫",
+    "confidence": "confirmed",
+    "sources": "AP-TW Finder KIND_FORMATTER_19_1 Library → 資源庫; catalog, all 6 keys (aboutThis.standardFolder.homeLibrary)",
+    "forms": "quoted as a folder name: 你的「資源庫」資料夾, 你「資源庫」裡的資料",
+    "avoid": [
+      {
+        "form": "資料庫",
+        "why": "Apple's word for a media library (Photos, Music, iCloud 資料庫), a different thing from ~/Library"
+      }
+    ]
+  },
+  "dev-tool": {
+    "chosen": "工具",
+    "confidence": "high",
+    "sources": "MS command-line tool → 命令列工具 (HKG, TWN); catalog aboutThis.homeTool.*",
+    "forms": "command-line tool → 命令列工具 (Docker 的命令列工具)"
+  },
+  "photo-location": {
+    "chosen": "拍攝地點",
+    "confidence": "high",
+    "sources": "catalog, all 3 keys (aboutThis.verdict.given.cameraDetails, ai.cloudConsent.askCmdr.item.contents); Apple and MS have only the generic 位置",
+    "forms": "camera details and location → 相機資訊和拍攝地點; without its location → 不含拍攝地點",
+    "avoid": [
+      {
+        "form": "位置",
+        "why": "the catalog's word for a place on disk (location, a path's 位置), so a photo's 位置 reads as where the file is stored"
+      }
+    ]
   }
 }
