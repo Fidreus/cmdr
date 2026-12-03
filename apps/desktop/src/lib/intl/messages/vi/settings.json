@@ -1469,9 +1469,9 @@
   "@settings.fileOperations.mtpEnabled.label": {
     "sourceHash": "6a315a8"
   },
-  "settings.fileOperations.mtpEnabled.description": "Cmdr phát hiện điện thoại Android, Kindle và máy ảnh cắm qua cáp USB để bạn duyệt và truyền tệp. Trên Android, hãy tìm đại loại như Cài đặt > Lựa chọn ưu tiên về USB; “Android Auto” cũng được. Tùy thiết bị mà khác nhau.",
+  "settings.fileOperations.mtpEnabled.description": "Cmdr phát hiện điện thoại Android, Kindle và máy ảnh cắm qua cáp USB để bạn duyệt và truyền tệp. Trên Android, hãy tìm đại loại như Cài đặt > Lựa chọn ưu tiên về USB rồi chọn “Truyền tệp” (trên một số điện thoại là “Truyền tệp / Android Auto”). Tùy thiết bị mà khác nhau.",
   "@settings.fileOperations.mtpEnabled.description": {
-    "sourceHash": "a5b7ef3"
+    "sourceHash": "3ca3381"
   },
   "settings.fileOperations.mtpEnabled.summary": "Trên điện thoại, hãy đặt kết nối USB thành “Truyền tệp” hoặc tùy chọn tương tự.",
   "@settings.fileOperations.mtpEnabled.summary": {
