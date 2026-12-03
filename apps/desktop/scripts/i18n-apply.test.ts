@@ -199,6 +199,15 @@ describe('planApply on a full translation', () => {
     expect(plan.writes[0].restamped).toBe(false)
   })
 
+  it('stamps a per-OS key whose only English-equal branch is one English leaves empty on purpose', () => {
+    const empty = '{platform, select, macos {Paused the daemon.} windows {} other {Disable MTP.}}'
+    write('en', 'more.json', { 'more.toast': empty })
+    write('de', 'more.json', { 'more.toast': empty, '@more.toast': { sourceHash: sourceHash('old') } })
+    const plan = apply('de', { 'more.toast': { macos: 'Dienst pausiert.', other: 'MTP ausschalten.' } })
+    expect(plan.notes.join('\n')).not.toContain('still English')
+    expect(read('de', 'more.json')['@more.toast']).toEqual({ sourceHash: sourceHash(empty) })
+  })
+
   it('stamps a per-OS key with an English branch when the file justifies it', () => {
     apply('de', {
       'files.trash': { windows: 'Löschen' },

@@ -39,6 +39,7 @@ import {
   BASE_LOCALE,
   branchReader,
   formatPlatformBranches,
+  isEmptySourceBranch,
   isMetadataKey,
   layerCatalogs,
   listLocales,
@@ -325,14 +326,16 @@ function landingIssues(ctx: PlanContext, key: string, value: string, justificati
 /**
  * The branches of a translating locale's value still byte-identical to English's
  * same branch: pending translation, as the judging checks read them. An overlay
- * forks on purpose, so it has none.
+ * forks on purpose, so it has none, and a branch English leaves empty on purpose
+ * has nothing to translate (`isEmptySourceBranch`).
  */
 function stillEnglishBranches(ctx: PlanContext, key: string, value: string): PlatformSelectBranch[] {
   if (ctx.isOverlay) return []
   const englishBranches = parsePlatformSelect(ctx.english[key])
-  return platformBranches(value).flatMap(({ name, text }) =>
-    name !== null && englishBranches?.[name] === text ? [name] : [],
-  )
+  return platformBranches(value).flatMap(({ name, text }) => {
+    const source = name === null ? undefined : englishBranches?.[name]
+    return name !== null && source === text && !isEmptySourceBranch(source) ? [name] : []
+  })
 }
 
 /** Notes on a value that lands but leaves work: branches still English, or a whole value identical to English. */

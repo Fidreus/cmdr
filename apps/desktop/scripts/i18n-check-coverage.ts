@@ -28,7 +28,9 @@
  *    A STALE key is never judged here: carrying English in its new branches is
  *    exactly how a migration lands, and the stale check lists it for the
  *    translator. Restamping a key without translating its branches is what this
- *    catches. A `sameAsSourceJustification` exempts it, as it does IDENTICAL.
+ *    catches. A `sameAsSourceJustification` exempts it, as it does IDENTICAL. An
+ *    English branch left EMPTY on purpose (`windows {}`) has nothing to
+ *    translate, so it's never this signal (`isEmptySourceBranch`).
  *
  * And one WARN (exit `EXIT_WARN` when nothing else is wrong): a plural/select
  * branch left in English while the same English text is translated in a sibling
@@ -72,6 +74,7 @@ import {
   BASE_LOCALE,
   TYPE,
   astOrUndefined,
+  isEmptySourceBranch,
   isRawKey,
   pairPlatformBranches,
   showsOnlySourceText,
@@ -214,7 +217,8 @@ function branchEnglishBranches(englishValue: string, localeValue: string, locale
  * one branch: byte-identical, or (ICU family) English text under a different
  * plural set (`showsOnlySourceText`). A branch whose English equals the macOS
  * reading is the macOS translation's to carry, so it's judged like that text:
- * left English beside a translated macOS branch, it's flagged.
+ * left English beside a translated macOS branch, it's flagged. An empty English
+ * branch is skipped: nothing there to translate.
  * Exposed for unit tests.
  * @param key the message key
  * @param englishValue the English value
@@ -235,7 +239,7 @@ export function untranslatedPlatformBranches(
   const showsEnglish = (source: string, text: string): boolean =>
     text === source || (!isRawKey(key) && showsOnlySourceText(source, text))
   return pairPlatformBranches(englishValue, localeValue).flatMap(({ name, source, locale }) => {
-    if (name === null || name === 'macos') return []
+    if (name === null || name === 'macos' || isEmptySourceBranch(source)) return []
     // English here reads like macOS: judged only when the macOS branch itself got translated.
     if (source === macosEnglish && showsEnglish(macosEnglish, macosLocale)) return []
     return showsEnglish(source, locale) ? [name] : []

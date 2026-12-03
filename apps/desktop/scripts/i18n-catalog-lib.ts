@@ -698,6 +698,15 @@ export function pendingTranslationOf(
 }
 
 /**
+ * Whether an English platform branch is deliberately empty (`windows {}` in `mtp.connectedToast.body`: that OS shows
+ * no line), so a locale's branch equal to it is done, never "still English". Coverage and `i18n:apply` read it; without
+ * it every locale needed a `sameAsSourceJustification` for a branch with nothing to translate.
+ */
+export function isEmptySourceBranch(sourceBranch: string): boolean {
+  return sourceBranch.trim() === ''
+}
+
+/**
  * Characters a reader can't tell apart from a space or from nothing: the no-break and narrow no-break spaces the
  * typography rules require (French `!`, Czech one-letter prepositions), the other fixed-width spaces, zero-width
  * marks, the soft hyphen, and the BOM.
