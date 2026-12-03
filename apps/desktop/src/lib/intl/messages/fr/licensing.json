@@ -433,9 +433,9 @@
   "@licensing.section.includedUpdates": {
     "sourceHash": "147b1b6"
   },
-  "licensing.section.includedAi": "Cmdr AI, gratuit pendant la bêta, avec votre propre clé ou en local",
+  "licensing.section.includedAi": "Cmdr AI, gratuit pendant la bêta, avec votre propre clé d’API ou en local",
   "@licensing.section.includedAi": {
-    "sourceHash": "1fec548"
+    "sourceHash": "96ef46c"
   },
   "licensing.section.commercialNeeded": "Utiliser Cmdr pour le travail, que ce soit pour un emploi, des missions en indépendant ou votre propre entreprise, demande une licence commerciale. Vous pouvez d’abord l’essayer au travail jusqu’à 14 jours.",
   "@licensing.section.commercialNeeded": {

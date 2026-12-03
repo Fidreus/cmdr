@@ -227,7 +227,7 @@
   "@search.coverage.toast.started": {
     "sourceHash": "fb6978e"
   },
-  "search.coverage.toast.indexingOff": "{platform, select, windows {L’indexation des lecteurs est désactivée dans les Paramètres, donc rien n’est indexé. Activez-la dans Indexation > Indexation du disque.} linuxGnome {L’indexation est désactivée dans les Préférences, donc rien n’est indexé. Activez-la dans Indexation > Indexation du disque.} linuxKde {L’indexation est désactivée dans « Configurer Cmdr », donc rien n’est indexé. Activez-la dans Indexation > Indexation du disque.} other {L’indexation est désactivée dans les Réglages, donc rien n’est indexé. Activez-la dans Indexation > Indexation du disque.}}",
+  "search.coverage.toast.indexingOff": "{platform, select, windows {L’indexation des lecteurs est désactivée dans les Paramètres, donc rien n’est indexé. Activez-la dans Indexation > Indexation des lecteurs.} linuxGnome {L’indexation est désactivée dans les Préférences, donc rien n’est indexé. Activez-la dans Indexation > Indexation du disque.} linuxKde {L’indexation est désactivée dans « Configurer Cmdr », donc rien n’est indexé. Activez-la dans Indexation > Indexation du disque.} other {L’indexation est désactivée dans les Réglages, donc rien n’est indexé. Activez-la dans Indexation > Indexation du disque.}}",
   "@search.coverage.toast.indexingOff": {
     "sourceHash": "15b2ffc"
   },

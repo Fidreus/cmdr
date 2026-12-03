@@ -515,6 +515,18 @@
   "@errors.listing.remotePermissionDenied.suggestion": {
     "sourceHash": "8481dce"
   },
+  "errors.listing.nfsMountRefused.title": "{platform, select, macos {Le serveur a refusé ce Mac} other {Le serveur a refusé cet ordinateur}}",
+  "@errors.listing.nfsMountRefused.title": {
+    "sourceHash": "3d3daba"
+  },
+  "errors.listing.nfsMountRefused.explanation": "{platform, select, macos {`{path}` se trouve sur un partage NFS, et le serveur de ce partage refuse ce Mac. C’est le serveur qui décide quels ordinateurs peuvent se connecter, donc aucun réglage sur ce Mac n’y change rien.} other {`{path}` se trouve sur un partage NFS, et le serveur de ce partage refuse cet ordinateur. C’est le serveur qui décide quels ordinateurs peuvent se connecter, donc aucun réglage sur cet ordinateur n’y change rien.}}",
+  "@errors.listing.nfsMountRefused.explanation": {
+    "sourceHash": "81f55cb"
+  },
+  "errors.listing.nfsMountRefused.suggestion": "{platform, select, macos {Voici ce que vous pouvez essayer :\n- Connectez-vous plutôt via Cmdr : ouvrez **Serveurs** et connectez-vous à ce serveur à partir de là. La connexion NFS propre à Cmdr n’a besoin d’aucun montage et passe souvent là où le montage de ce Mac est refusé\n- Vérifiez les règles NFS du partage sur le serveur : beaucoup de NAS n’acceptent que les connexions depuis des ports privilégiés, ou depuis les adresses de leur liste. Autorisez-y ce Mac\n- Après un redémarrage du serveur, vérifiez de nouveau ces règles : certains NAS les réécrivent à chaque redémarrage} other {Voici ce que vous pouvez essayer :\n- Connectez-vous plutôt via Cmdr : ouvrez **Serveurs** et connectez-vous à ce serveur à partir de là. La connexion NFS propre à Cmdr n’a besoin d’aucun montage et passe souvent là où le montage de cet ordinateur est refusé\n- Vérifiez les règles NFS du partage sur le serveur : beaucoup de NAS n’acceptent que les connexions depuis des ports privilégiés, ou depuis les adresses de leur liste. Autorisez-y cet ordinateur\n- Après un redémarrage du serveur, vérifiez de nouveau ces règles : certains NAS les réécrivent à chaque redémarrage}}",
+  "@errors.listing.nfsMountRefused.suggestion": {
+    "sourceHash": "e6367ae"
+  },
   "errors.listing.phoneRefused.title": "Ce téléphone garde ce dossier privé",
   "@errors.listing.phoneRefused.title": {
     "sourceHash": "f41a6b7"
@@ -1741,13 +1753,13 @@
   "@errors.write.trashRefused.suggestion.ownedByAnotherUser": {
     "sourceHash": "b2708c6"
   },
-  "errors.write.trashRefused.suggestion.trashNotWritableWithKey": "{platform, select, macos {Cela peut arriver quand les autorisations du dossier de la corbeille changent, par exemple après le passage à un nouveau Mac. Pour régler le problème, redonnez à votre compte utilisateur la propriété du dossier de la corbeille, avec un accès en lecture et en écriture. Sur le disque principal de votre Mac, c’est le dossier caché .Trash de votre dossier personnel. Vous pouvez quand même supprimer définitivement les éléments avec {deletePermanentlyKey}.} windows {Cela peut arriver quand les autorisations de la Corbeille changent, par exemple après le passage à un nouveau PC. Vous pouvez quand même supprimer définitivement les éléments avec {deletePermanentlyKey}.} other {Cela peut arriver quand les autorisations du dossier de la corbeille changent, par exemple après le passage à un nouvel ordinateur. Pour régler le problème, redonnez à votre compte utilisateur la propriété du dossier de la corbeille, avec un accès en lecture et en écriture. Vous pouvez quand même supprimer définitivement les éléments avec {deletePermanentlyKey}.}}",
+  "errors.write.trashRefused.suggestion.trashNotWritableWithKey": "{platform, select, macos {Cela peut arriver quand les autorisations du dossier de la corbeille changent, par exemple après le passage à un nouveau Mac. Pour régler le problème, redonnez à votre compte utilisateur la propriété du dossier de la corbeille, avec un accès en lecture et en écriture. Sur votre disque de démarrage, c’est le dossier caché .Trash de votre dossier personnel. Vous pouvez quand même supprimer définitivement les éléments avec {deletePermanentlyKey}.} windows {Cela peut arriver quand les autorisations de la Corbeille changent, par exemple après le passage à un nouveau PC. Vous pouvez quand même supprimer définitivement les éléments avec {deletePermanentlyKey}.} other {Cela peut arriver quand les autorisations du dossier de la corbeille changent, par exemple après le passage à un nouvel ordinateur. Pour régler le problème, redonnez à votre compte utilisateur la propriété du dossier de la corbeille, avec un accès en lecture et en écriture. Vous pouvez quand même supprimer définitivement les éléments avec {deletePermanentlyKey}.}}",
   "@errors.write.trashRefused.suggestion.trashNotWritableWithKey": {
-    "sourceHash": "d7766ac"
+    "sourceHash": "9928c65"
   },
-  "errors.write.trashRefused.suggestion.trashNotWritableWithoutKey": "{platform, select, macos {Cela peut arriver quand les autorisations du dossier de la corbeille changent, par exemple après le passage à un nouveau Mac. Pour régler le problème, redonnez à votre compte utilisateur la propriété du dossier de la corbeille, avec un accès en lecture et en écriture. Sur le disque principal de votre Mac, c’est le dossier caché .Trash de votre dossier personnel. Vous pouvez quand même supprimer les éléments avec la commande « Supprimer définitivement ».} windows {Cela peut arriver quand les autorisations de la Corbeille changent, par exemple après le passage à un nouveau PC. Vous pouvez quand même supprimer les éléments avec la commande « Supprimer définitivement ».} other {Cela peut arriver quand les autorisations du dossier de la corbeille changent, par exemple après le passage à un nouvel ordinateur. Pour régler le problème, redonnez à votre compte utilisateur la propriété du dossier de la corbeille, avec un accès en lecture et en écriture. Vous pouvez quand même supprimer les éléments avec la commande « Supprimer définitivement ».}}",
+  "errors.write.trashRefused.suggestion.trashNotWritableWithoutKey": "{platform, select, macos {Cela peut arriver quand les autorisations du dossier de la corbeille changent, par exemple après le passage à un nouveau Mac. Pour régler le problème, redonnez à votre compte utilisateur la propriété du dossier de la corbeille, avec un accès en lecture et en écriture. Sur votre disque de démarrage, c’est le dossier caché .Trash de votre dossier personnel. Vous pouvez quand même supprimer les éléments avec la commande « Supprimer définitivement ».} windows {Cela peut arriver quand les autorisations de la Corbeille changent, par exemple après le passage à un nouveau PC. Vous pouvez quand même supprimer les éléments avec la commande « Supprimer définitivement ».} other {Cela peut arriver quand les autorisations du dossier de la corbeille changent, par exemple après le passage à un nouvel ordinateur. Pour régler le problème, redonnez à votre compte utilisateur la propriété du dossier de la corbeille, avec un accès en lecture et en écriture. Vous pouvez quand même supprimer les éléments avec la commande « Supprimer définitivement ».}}",
   "@errors.write.trashRefused.suggestion.trashNotWritableWithoutKey": {
-    "sourceHash": "5425b4b"
+    "sourceHash": "08df810"
   },
   "errors.write.trashRefused.suggestion.noTrashForVolumeWithKey": "{platform, select, windows {Certains emplacements n’ont pas de Corbeille propre, notamment les dossiers cloud et la plupart des lecteurs réseau. Vous pouvez quand même supprimer définitivement les éléments avec {deletePermanentlyKey}.} other {Certains emplacements n’ont pas de corbeille propre, notamment les dossiers cloud et la plupart des disques réseau. Vous pouvez quand même supprimer définitivement les éléments avec {deletePermanentlyKey}.}}",
   "@errors.write.trashRefused.suggestion.noTrashForVolumeWithKey": {
@@ -2045,9 +2057,9 @@
   "@errors.write.cantTellIfSameFile.title": {
     "sourceHash": "80f2303"
   },
-  "errors.write.cantTellIfSameFile.message": "{platform, select, windows {Ce disque n’indique pas si {path} est le fichier même que vous copiez, atteint par un autre chemin. Remplacer ce fichier aurait pu faire disparaître votre original, donc Cmdr a arrêté la copie ici et n’a pas touché à ce fichier.} other {Ce disque n’indique pas si {path} est le fichier même que vous copiez, atteint par un autre chemin. Remplacer ce fichier aurait pu faire disparaître votre original, donc Cmdr a arrêté la copie ici et n’a pas touché à ce fichier.}}",
+  "errors.write.cantTellIfSameFile.message": "{platform, select, windows {Ce lecteur n’indique pas si {path} est le fichier même que vous copiez, atteint par un autre chemin. Remplacer ce fichier aurait pu faire disparaître votre original, donc Cmdr a arrêté la copie ici et n’a pas touché à ce fichier.} other {Ce disque n’indique pas si {path} est le fichier même que vous copiez, atteint par un autre chemin. Remplacer ce fichier aurait pu faire disparaître votre original, donc Cmdr a arrêté la copie ici et n’a pas touché à ce fichier.}}",
   "@errors.write.cantTellIfSameFile.message": {
-    "sourceHash": "358ef5a"
+    "sourceHash": "4e05279"
   },
   "errors.write.cantTellIfSameFile.suggestion": "Si vous savez qu’il s’agit bien de deux fichiers différents, supprimez celui qui se trouve à destination et relancez la copie. Vous pouvez aussi copier vers un autre dossier ou garder les deux fichiers sous des noms différents.",
   "@errors.write.cantTellIfSameFile.suggestion": {
@@ -2173,9 +2185,9 @@
   "@errors.write.linksNotSupported.title": {
     "sourceHash": "d084f5e"
   },
-  "errors.write.linksNotSupported.message": "Le système de fichiers de la destination ne peut pas contenir de liens symboliques, donc Cmdr n’a pas copié le lien à l’emplacement {path}. Rien n’y a changé.",
+  "errors.write.linksNotSupported.message": "Le système de fichiers de la destination ne peut pas contenir de liens symboliques, donc Cmdr n’a pas créé le lien à l’emplacement {path}. Rien n’y a changé.",
   "@errors.write.linksNotSupported.message": {
-    "sourceHash": "bb2d53a"
+    "sourceHash": "7453d01"
   },
   "errors.write.linksNotSupported.suggestion": "{platform, select, macos {Copiez vers un disque formaté en APFS ou Mac OS étendu, ou retirez le lien de ce que vous copiez.} windows {Cmdr ne peut pas encore créer de liens sous Windows. Retirez le lien de ce que vous copiez, ou copiez l’élément ciblé par le lien.} other {Copiez vers un disque doté d’un système de fichiers Linux comme ext4, ou retirez le lien de ce que vous copiez.}}",
   "@errors.write.linksNotSupported.suggestion": {

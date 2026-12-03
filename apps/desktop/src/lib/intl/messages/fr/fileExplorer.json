@@ -2274,7 +2274,7 @@
   "@fileExplorer.navigation.driveIndex.refusedNotIndexable": {
     "sourceHash": "4ef8487"
   },
-  "fileExplorer.navigation.driveIndex.refusedIndexingOff": "{platform, select, windows {L’indexation des lecteurs est désactivée dans les Paramètres, donc Cmdr n’indexe pas {name}. Activez-la dans « Indexation > Indexation du disque ».} linuxGnome {L’indexation est désactivée dans les Préférences, donc Cmdr n’indexe pas {name}. Activez-la dans « Indexation > Indexation du disque ».} linuxKde {L’indexation est désactivée dans « Configurer Cmdr », donc Cmdr n’indexe pas {name}. Activez-la dans « Indexation > Indexation du disque ».} other {L’indexation est désactivée dans les Réglages, donc Cmdr n’indexe pas {name}. Activez-la dans « Indexation > Indexation du disque ».}}",
+  "fileExplorer.navigation.driveIndex.refusedIndexingOff": "{platform, select, windows {L’indexation des lecteurs est désactivée dans les Paramètres, donc Cmdr n’indexe pas {name}. Activez-la dans « Indexation > Indexation des lecteurs ».} linuxGnome {L’indexation est désactivée dans les Préférences, donc Cmdr n’indexe pas {name}. Activez-la dans « Indexation > Indexation du disque ».} linuxKde {L’indexation est désactivée dans « Configurer Cmdr », donc Cmdr n’indexe pas {name}. Activez-la dans « Indexation > Indexation du disque ».} other {L’indexation est désactivée dans les Réglages, donc Cmdr n’indexe pas {name}. Activez-la dans « Indexation > Indexation du disque ».}}",
   "@fileExplorer.navigation.driveIndex.refusedIndexingOff": {
     "sourceHash": "e91977e"
   },
@@ -2286,7 +2286,7 @@
   "@fileExplorer.navigation.driveIndex.tooltipIndexingOff": {
     "sourceHash": "76cf912"
   },
-  "fileExplorer.navigation.driveIndex.menuIndexingOffNote": "{platform, select, windows {L’indexation est désactivée dans les Paramètres. Activez-la dans « Indexation > Indexation du disque », et ce lecteur reprendra là où il s’était arrêté.} linuxGnome {L’indexation est désactivée dans les Préférences. Activez-la dans « Indexation > Indexation du disque », et ce disque reprendra là où il s’était arrêté.} linuxKde {L’indexation est désactivée dans « Configurer Cmdr ». Activez-la dans « Indexation > Indexation du disque », et ce disque reprendra là où il s’était arrêté.} other {L’indexation est désactivée dans les Réglages. Activez-la dans « Indexation > Indexation du disque », et ce disque reprendra là où il s’était arrêté.}}",
+  "fileExplorer.navigation.driveIndex.menuIndexingOffNote": "{platform, select, windows {L’indexation est désactivée dans les Paramètres. Activez-la dans « Indexation > Indexation des lecteurs », et ce lecteur reprendra là où il s’était arrêté.} linuxGnome {L’indexation est désactivée dans les Préférences. Activez-la dans « Indexation > Indexation du disque », et ce disque reprendra là où il s’était arrêté.} linuxKde {L’indexation est désactivée dans « Configurer Cmdr ». Activez-la dans « Indexation > Indexation du disque », et ce disque reprendra là où il s’était arrêté.} other {L’indexation est désactivée dans les Réglages. Activez-la dans « Indexation > Indexation du disque », et ce disque reprendra là où il s’était arrêté.}}",
   "@fileExplorer.navigation.driveIndex.menuIndexingOffNote": {
     "sourceHash": "90d82ab"
   },

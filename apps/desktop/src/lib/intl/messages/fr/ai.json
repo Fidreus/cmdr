@@ -608,9 +608,9 @@
   "@ai.secretError.title": {
     "sourceHash": "4612cfb"
   },
-  "ai.secretError.body": "{platform, select, macos {{op, select, save {Ouvrez Trousseaux d’accès et vérifiez l’entrée « Cmdr », ou supprimez-la puis réessayez d’enregistrer.} other {Ouvrez Trousseaux d’accès, trouvez l’entrée « Cmdr », autorisez l’accès, ou supprimez-la puis saisissez de nouveau votre clé.}}} windows {{op, select, save {Ouvrez le Gestionnaire d’identification, vérifiez l’entrée « Cmdr » sous Informations d’identification Windows, ou supprimez-la puis réessayez d’enregistrer.} other {Ouvrez le Gestionnaire d’identification, trouvez l’entrée « Cmdr » sous Informations d’identification Windows, ou supprimez-la puis saisissez de nouveau votre clé.}}} linuxGnome {Déverrouillez votre trousseau dans Mots de passe et clés, puis réessayez.} linuxKde {Déverrouillez votre portefeuille dans KWalletManager, puis réessayez.} other {Déverrouillez votre trousseau (application Mots de passe ou Trousseaux) puis réessayez.}}",
+  "ai.secretError.body": "{platform, select, macos {{op, select, save {Ouvrez Trousseaux d’accès et vérifiez l’entrée « Cmdr », ou supprimez-la puis réessayez d’enregistrer.} other {Ouvrez Trousseaux d’accès, trouvez l’entrée « Cmdr », autorisez l’accès, ou supprimez-la puis saisissez de nouveau votre clé.}}} windows {{op, select, save {Ouvrez le Gestionnaire d’identification, vérifiez l’entrée « Cmdr » sous Informations d’identification Windows, ou supprimez-la puis réessayez d’enregistrer.} other {Ouvrez le Gestionnaire d’identification, trouvez l’entrée « Cmdr » sous Informations d’identification Windows, ou supprimez-la puis saisissez de nouveau votre clé.}}} linuxGnome {Déverrouillez votre trousseau dans Mots de passe et clés, puis réessayez.} linuxKde {Déverrouillez votre portefeuille dans KWalletManager, puis réessayez.} other {Déverrouillez votre trousseau, puis réessayez.}}",
   "@ai.secretError.body": {
-    "sourceHash": "8a5496f"
+    "sourceHash": "76e742d"
   },
   "ai.secretError.genericTitle": "{op, select, save {Impossible d’enregistrer votre clé d’API.} other {Impossible de lire votre clé d’API enregistrée.}}",
   "@ai.secretError.genericTitle": {
@@ -624,9 +624,9 @@
   "@ai.secretError.removeTitle": {
     "sourceHash": "5986628"
   },
-  "ai.secretError.removeBody": "{platform, select, macos {Ouvrez Trousseaux d’accès, trouvez l’entrée « Cmdr » et supprimez-la.} windows {Ouvrez le Gestionnaire d’identification, trouvez l’entrée « Cmdr » sous Informations d’identification Windows et supprimez-la.} linuxGnome {Déverrouillez votre trousseau dans Mots de passe et clés, puis réessayez.} linuxKde {Déverrouillez votre portefeuille dans KWalletManager, puis réessayez.} other {Déverrouillez votre trousseau (application Mots de passe ou Trousseaux) puis réessayez.}}",
+  "ai.secretError.removeBody": "{platform, select, macos {Ouvrez Trousseaux d’accès, trouvez l’entrée « Cmdr » et supprimez-la.} windows {Ouvrez le Gestionnaire d’identification, trouvez l’entrée « Cmdr » sous Informations d’identification Windows et supprimez-la.} linuxGnome {Déverrouillez votre trousseau dans Mots de passe et clés, puis réessayez.} linuxKde {Déverrouillez votre portefeuille dans KWalletManager, puis réessayez.} other {Déverrouillez votre trousseau, puis réessayez.}}",
   "@ai.secretError.removeBody": {
-    "sourceHash": "ab0d2ec"
+    "sourceHash": "cb3cd40"
   },
   "ai.managed.aiOff": "Votre organisation a désactivé l’IA dans Cmdr.",
   "@ai.managed.aiOff": {

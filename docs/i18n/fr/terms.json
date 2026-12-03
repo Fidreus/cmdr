@@ -4485,5 +4485,63 @@
     "accept": ["Internet"],
     "confidence": "high",
     "sources": "ms TBX and GNOME Settings Internet → Internet; the catalog's prose writes connexion internet (errors.*), the Windows path keeps Réseau et Internet"
+  },
+  "ai-take": {
+    "chosen": "commentaire de l’IA",
+    "accept": ["commentaire", "commentaires"],
+    "confidence": "high",
+    "sources": "Cmdr's own coinage (no OS term); the fr catalog ships it in all eight keys (settings.aboutThis.aiVerdict.label, aboutThis.verdict.column, commands.aboutThisStopVerdict.label, aboutThis.verdict.*)",
+    "note": "the setting, column, and command → Commentaire de l’IA (Arrêter le commentaire de l’IA); a short take → un court commentaire; its take → ses commentaires. avis reads as a verdict on the user's choice, and prise de position is too formal."
+  },
+  "operating-system": {
+    "chosen": "système",
+    "accept": ["systèmes"],
+    "confidence": "high",
+    "sources": "macOS Finder (FI15: Les noms débutant par un point « . » sont réservés au système; RN3.1 … interprétés comme invisibles par le système); Thunar (est en cours de démontage par le système)",
+    "note": "the system as an actor → le système (Le système garde un dossier fermé à Cmdr; créé par le système); the English operating system → le système d’exploitation; a system connection or daemon → connexion système, daemon système."
+  },
+  "system-drive": {
+    "chosen": "disque système",
+    "confidence": "high",
+    "sources": "xfce-thunar/thunar.po (System Drive → Disque système); MS TBX (system drive → lecteur système)",
+    "windows": {
+      "chosen": "lecteur système",
+      "note": "MS TBX system drive → lecteur système; Windows names a drive lecteur (the fr drive ruling's Windows form)."
+    },
+    "note": "Only the windows and other branches name it (macOS says disque de démarrage, the startup-disk ruling); the catalog ships both forms in nine keys (lowDiskSpace.*, aboutThis.standardFolder.startupDisk, multiRename.error.couldntWriteNames)."
+  },
+  "hardware": {
+    "chosen": "matériel",
+    "confidence": "high",
+    "sources": "macOS System Settings (SECTION_HARDWARE → Matériel); MS TBX (hardware → matériel)",
+    "note": "hardware-level problem → un problème matériel (the adjective agrees: une panne matérielle); NAS hardware in prose may name the NAS itself (la plupart des NAS domestiques).",
+    "exceptions": {
+      "settings.network.smbConcurrency.description": "NAS hardware names the NAS itself (la plupart des NAS domestiques); le matériel de la plupart des NAS adds a noun French doesn’t need."
+    }
+  },
+  "library-folder": {
+    "chosen": "Bibliothèque",
+    "confidence": "high",
+    "sources": "macOS Finder (Library → Bibliothèque)",
+    "note": "Finder's name, capitalized as a folder name: votre Bibliothèque, votre dossier Bibliothèque, le dossier Bibliothèque de l’ordinateur."
+  },
+  "dev-tool": {
+    "chosen": "outil",
+    "accept": ["outils"],
+    "confidence": "high",
+    "sources": "MS TBX (command-line tool → outil en ligne de commande)",
+    "note": "command-line tool → outil en ligne de commande (L’outil en ligne de commande de Docker); the tool is installed → l’outil est installé. programme en ligne de commande is the TBX's second form; outil is what the catalog ships."
+  },
+  "photo-location": {
+    "chosen": "localisation",
+    "confidence": "high",
+    "sources": "macOS Finder preview pane (PV5, PV56: Location → Localisation); MS TBX (location, a user's geographic coordinates → localisation)",
+    "avoid": [
+      {
+        "form": "emplacement",
+        "why": "Finder's word for where a file sits in the file system, the location ruling"
+      }
+    ],
+    "note": "without its location → sans la localisation; a photo's camera details and location → les détails de l’appareil photo et la localisation."
   }
 }

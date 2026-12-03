@@ -732,7 +732,7 @@
   },
   "aboutThis.homeTool.gnuPg": "GnuPG, pour les clés de chiffrement et de signature",
   "@aboutThis.homeTool.gnuPg": {
-    "sourceHash": "2bfadbc"
+    "sourceHash": "f5294a5"
   },
   "aboutThis.homeTool.gradle": "Gradle, un outil de compilation",
   "@aboutThis.homeTool.gradle": {

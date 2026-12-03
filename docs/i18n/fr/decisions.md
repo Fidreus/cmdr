@@ -103,8 +103,9 @@ pointers match them by prefix); values write the catalog's `’`. Voice and the 
   `Sur ce disque,` (no double `sur`).
 - Search by description stays apart from the card's `Recherche sémantique`.
 
-## Index de disque (`navigation.driveIndex.*`, `settings.indexing.masterOffNote`, `settings.indexing.overriddenBadge`, `search.coverage.toast.deferredUntilSearchEnds`, `indexing.*`)
+## Index de disque (`navigation.driveIndex.*`, `settings.indexing.masterOffNote`, `settings.indexing.overriddenBadge`, `search.coverage.toast.deferredUntilSearchEnds`, `indexing.*`, `settings.indexing.enabled.label`, `settings.section.driveIndexing`)
 
+- Windows label → `Indexation des lecteurs` (`lecteur`, plural like its prose); Windows pointers quote it.
 - The master switch in prose → bare `l’indexation`; the scope marker (`pour ce disque`) carries the per-drive sense.
 - `dès la fin de cette recherche` (`dès qu’elle sera terminée` could bind to `l’indexation`).
 - Checking for changes → `Recherche des changements`, nominal; `analyse` is a full check.

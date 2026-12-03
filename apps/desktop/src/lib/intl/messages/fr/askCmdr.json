@@ -711,13 +711,13 @@
   "@askCmdr.turnStats.stopped": {
     "sourceHash": "0f6ea99"
   },
-  "askCmdr.error.noKey": "{platform, select, windows {Ajoutez votre clé d’API dans les paramètres pour commencer à discuter.} linuxGnome {Ajoutez votre clé d’API dans les préférences pour commencer à discuter.} linuxKde {Ajoutez votre clé d’API dans « Configurer Cmdr » pour commencer à discuter.} other {Ajoutez votre clé d’API dans les réglages pour commencer à discuter.}}",
+  "askCmdr.error.noKey": "{platform, select, windows {Ajoutez votre clé d’API dans les paramètres pour commencer à discuter.} linuxGnome {Ajoutez votre clé d’API dans les Préférences pour commencer à discuter.} linuxKde {Ajoutez votre clé d’API dans « Configurer Cmdr » pour commencer à discuter.} other {Ajoutez votre clé d’API dans les réglages pour commencer à discuter.}}",
   "@askCmdr.error.noKey": {
-    "sourceHash": "fcbb328"
+    "sourceHash": "4dceb67"
   },
-  "askCmdr.error.notConfigured": "{platform, select, windows {Pour discuter, il faut un fournisseur d’IA. Activez-en un dans les paramètres.} linuxGnome {Pour discuter, il faut un fournisseur d’IA. Activez-en un dans les préférences.} linuxKde {Pour discuter, il faut un fournisseur d’IA. Activez-en un dans « Configurer Cmdr ».} other {Pour discuter, il faut un fournisseur d’IA. Activez-en un dans les réglages.}}",
+  "askCmdr.error.notConfigured": "{platform, select, windows {Pour discuter, il faut un fournisseur d’IA. Activez-en un dans les paramètres.} linuxGnome {Pour discuter, il faut un fournisseur d’IA. Activez-en un dans les Préférences.} linuxKde {Pour discuter, il faut un fournisseur d’IA. Activez-en un dans « Configurer Cmdr ».} other {Pour discuter, il faut un fournisseur d’IA. Activez-en un dans les réglages.}}",
   "@askCmdr.error.notConfigured": {
-    "sourceHash": "b0d3e93"
+    "sourceHash": "26a7533"
   },
   "askCmdr.error.askCmdrOff": "Ask Cmdr est désactivé.",
   "@askCmdr.error.askCmdrOff": {
@@ -743,9 +743,9 @@
   "@askCmdr.error.timeout": {
     "sourceHash": "22cd775"
   },
-  "askCmdr.error.authFailed": "{platform, select, windows {Le fournisseur n’a pas accepté votre clé d’API. Vérifiez-la dans les paramètres.} linuxGnome {Le fournisseur n’a pas accepté votre clé d’API. Vérifiez-la dans les préférences.} linuxKde {Le fournisseur n’a pas accepté votre clé d’API. Vérifiez-la dans « Configurer Cmdr ».} other {Le fournisseur n’a pas accepté votre clé d’API. Vérifiez-la dans les réglages.}}",
+  "askCmdr.error.authFailed": "{platform, select, windows {Le fournisseur n’a pas accepté votre clé d’API. Vérifiez-la dans les paramètres.} linuxGnome {Le fournisseur n’a pas accepté votre clé d’API. Vérifiez-la dans les Préférences.} linuxKde {Le fournisseur n’a pas accepté votre clé d’API. Vérifiez-la dans « Configurer Cmdr ».} other {Le fournisseur n’a pas accepté votre clé d’API. Vérifiez-la dans les réglages.}}",
   "@askCmdr.error.authFailed": {
-    "sourceHash": "98e4d60"
+    "sourceHash": "663676e"
   },
   "askCmdr.error.rateLimited": "Le fournisseur est occupé ou vous n’avez plus de quota. Réessayez dans un instant.",
   "@askCmdr.error.rateLimited": {
@@ -753,19 +753,19 @@
   },
   "askCmdr.error.modelNotInPlan.named": "{platform, select, windows {Votre forfait chez {provider} n’inclut pas ce modèle. Choisissez un autre modèle dans les Paramètres, ou passez à un forfait supérieur.} linuxGnome {Votre forfait chez {provider} n’inclut pas ce modèle. Choisissez un autre modèle dans les Préférences, ou passez à un forfait supérieur.} linuxKde {Votre forfait chez {provider} n’inclut pas ce modèle. Choisissez un autre modèle dans « Configurer Cmdr », ou passez à un forfait supérieur.} other {Votre forfait chez {provider} n’inclut pas ce modèle. Choisissez un autre modèle dans les Réglages, ou passez à un forfait supérieur.}}",
   "@askCmdr.error.modelNotInPlan.named": {
-    "sourceHash": "72f16d4"
+    "sourceHash": "cb4da2b"
   },
   "askCmdr.error.modelNotInPlan.unnamed": "{platform, select, windows {Votre forfait chez ce fournisseur d’IA n’inclut pas ce modèle. Choisissez un autre modèle dans les Paramètres, ou passez à un forfait supérieur.} linuxGnome {Votre forfait chez ce fournisseur d’IA n’inclut pas ce modèle. Choisissez un autre modèle dans les Préférences, ou passez à un forfait supérieur.} linuxKde {Votre forfait chez ce fournisseur d’IA n’inclut pas ce modèle. Choisissez un autre modèle dans « Configurer Cmdr », ou passez à un forfait supérieur.} other {Votre forfait chez ce fournisseur d’IA n’inclut pas ce modèle. Choisissez un autre modèle dans les Réglages, ou passez à un forfait supérieur.}}",
   "@askCmdr.error.modelNotInPlan.unnamed": {
-    "sourceHash": "4b84567"
+    "sourceHash": "a621170"
   },
   "askCmdr.error.requestTooLarge.named": "{platform, select, windows {{provider} a refusé cette requête : la limite de votre forfait est inférieure à une seule requête de Cmdr, car chacune contient toujours les instructions de Cmdr. Un message plus court n’y changera rien. Passez à un forfait supérieur chez {provider} ou choisissez un autre fournisseur dans les Paramètres.} linuxGnome {{provider} a refusé cette requête : la limite de votre forfait est inférieure à une seule requête de Cmdr, car chacune contient toujours les instructions de Cmdr. Un message plus court n’y changera rien. Passez à un forfait supérieur chez {provider} ou choisissez un autre fournisseur dans les Préférences.} linuxKde {{provider} a refusé cette requête : la limite de votre forfait est inférieure à une seule requête de Cmdr, car chacune contient toujours les instructions de Cmdr. Un message plus court n’y changera rien. Passez à un forfait supérieur chez {provider} ou choisissez un autre fournisseur dans « Configurer Cmdr ».} other {{provider} a refusé cette requête : la limite de votre forfait est inférieure à une seule requête de Cmdr, car chacune contient toujours les instructions de Cmdr. Un message plus court n’y changera rien. Passez à un forfait supérieur chez {provider} ou choisissez un autre fournisseur dans les Réglages.}}",
   "@askCmdr.error.requestTooLarge.named": {
-    "sourceHash": "956dae8"
+    "sourceHash": "09a31d8"
   },
   "askCmdr.error.requestTooLarge.unnamed": "{platform, select, windows {Votre fournisseur d’IA a refusé cette requête : la limite de votre forfait est inférieure à une seule requête de Cmdr, car chacune contient toujours les instructions de Cmdr. Un message plus court n’y changera rien. Passez à un forfait supérieur ou choisissez un autre fournisseur dans les Paramètres.} linuxGnome {Votre fournisseur d’IA a refusé cette requête : la limite de votre forfait est inférieure à une seule requête de Cmdr, car chacune contient toujours les instructions de Cmdr. Un message plus court n’y changera rien. Passez à un forfait supérieur ou choisissez un autre fournisseur dans les Préférences.} linuxKde {Votre fournisseur d’IA a refusé cette requête : la limite de votre forfait est inférieure à une seule requête de Cmdr, car chacune contient toujours les instructions de Cmdr. Un message plus court n’y changera rien. Passez à un forfait supérieur ou choisissez un autre fournisseur dans « Configurer Cmdr ».} other {Votre fournisseur d’IA a refusé cette requête : la limite de votre forfait est inférieure à une seule requête de Cmdr, car chacune contient toujours les instructions de Cmdr. Un message plus court n’y changera rien. Passez à un forfait supérieur ou choisissez un autre fournisseur dans les Réglages.}}",
   "@askCmdr.error.requestTooLarge.unnamed": {
-    "sourceHash": "aace2fc"
+    "sourceHash": "135bf34"
   },
   "askCmdr.error.providerBusy.named": "Le fournisseur {provider} est trop occupé pour répondre en ce moment, même après quelques tentatives. Patientez quelques minutes, puis envoyez à nouveau votre message.",
   "@askCmdr.error.providerBusy.named": {
@@ -847,9 +847,9 @@
   "@askCmdr.error.unfinishedReply": {
     "sourceHash": "7cc85f5"
   },
-  "askCmdr.error.notAnAiApi": "{platform, select, windows {L’adresse du point de terminaison définie pour votre service d’IA ne répond pas comme un service d’IA, donc aucune réponse n’est arrivée. Vérifiez l’URL du point de terminaison dans les paramètres, section IA.} linuxGnome {L’adresse du point de terminaison définie pour votre service d’IA ne répond pas comme un service d’IA, donc aucune réponse n’est arrivée. Vérifiez l’URL du point de terminaison dans les préférences, section IA.} linuxKde {L’adresse du point de terminaison définie pour votre service d’IA ne répond pas comme un service d’IA, donc aucune réponse n’est arrivée. Vérifiez l’URL du point de terminaison dans « Configurer Cmdr », section IA.} other {L’adresse du point de terminaison définie pour votre service d’IA ne répond pas comme un service d’IA, donc aucune réponse n’est arrivée. Vérifiez l’URL du point de terminaison dans les réglages, section IA.}}",
+  "askCmdr.error.notAnAiApi": "{platform, select, windows {L’adresse du point de terminaison définie pour votre service d’IA ne répond pas comme un service d’IA, donc aucune réponse n’est arrivée. Vérifiez l’URL du point de terminaison dans les paramètres, section IA.} linuxGnome {L’adresse du point de terminaison définie pour votre service d’IA ne répond pas comme un service d’IA, donc aucune réponse n’est arrivée. Vérifiez l’URL du point de terminaison dans les Préférences, section IA.} linuxKde {L’adresse du point de terminaison définie pour votre service d’IA ne répond pas comme un service d’IA, donc aucune réponse n’est arrivée. Vérifiez l’URL du point de terminaison dans « Configurer Cmdr », section IA.} other {L’adresse du point de terminaison définie pour votre service d’IA ne répond pas comme un service d’IA, donc aucune réponse n’est arrivée. Vérifiez l’URL du point de terminaison dans les réglages, section IA.}}",
   "@askCmdr.error.notAnAiApi": {
-    "sourceHash": "a38b8c8"
+    "sourceHash": "20dc377"
   },
   "askCmdr.error.provider": "Un problème est survenu du côté du fournisseur. Réessayer ?",
   "@askCmdr.error.provider": {
@@ -1426,13 +1426,13 @@
   "@askCmdr.wake.needsFullDiskAccess": {
     "sourceHash": "ae245b9"
   },
-  "askCmdr.wake.needsApiKey": "{platform, select, windows {Les fonctionnalités d’IA sont activées, mais il leur faut un fournisseur pour fonctionner. Cliquez pour en configurer un dans les paramètres.} linuxGnome {Les fonctionnalités d’IA sont activées, mais il leur faut un fournisseur pour fonctionner. Cliquez pour en configurer un dans les préférences.} linuxKde {Les fonctionnalités d’IA sont activées, mais il leur faut un fournisseur pour fonctionner. Cliquez pour en configurer un dans « Configurer Cmdr ».} other {Les fonctionnalités d’IA sont activées, mais il leur faut un fournisseur pour fonctionner. Cliquez pour en configurer un dans les réglages.}}",
+  "askCmdr.wake.needsApiKey": "{platform, select, windows {Les fonctionnalités d’IA sont activées, mais il leur faut un fournisseur pour fonctionner. Cliquez pour en configurer un dans les paramètres.} linuxGnome {Les fonctionnalités d’IA sont activées, mais il leur faut un fournisseur pour fonctionner. Cliquez pour en configurer un dans les Préférences.} linuxKde {Les fonctionnalités d’IA sont activées, mais il leur faut un fournisseur pour fonctionner. Cliquez pour en configurer un dans « Configurer Cmdr ».} other {Les fonctionnalités d’IA sont activées, mais il leur faut un fournisseur pour fonctionner. Cliquez pour en configurer un dans les réglages.}}",
   "@askCmdr.wake.needsApiKey": {
-    "sourceHash": "c8908e4"
+    "sourceHash": "520df6e"
   },
-  "askCmdr.wake.providerRefusing": "{platform, select, windows {Ask Cmdr n’a pas pu joindre le fournisseur {provider} en arrière-plan, et vérifie donc moins souvent les changements. Vérifiez la clé ou le modèle dans Paramètres.} linuxGnome {Ask Cmdr n’a pas pu joindre le fournisseur {provider} en arrière-plan, et vérifie donc moins souvent les changements. Vérifiez la clé ou le modèle dans Préférences.} linuxKde {Ask Cmdr n’a pas pu joindre le fournisseur {provider} en arrière-plan, et vérifie donc moins souvent les changements. Vérifiez la clé ou le modèle dans « Configurer Cmdr ».} other {Ask Cmdr n’a pas pu joindre le fournisseur {provider} en arrière-plan, et vérifie donc moins souvent les changements. Vérifiez la clé ou le modèle dans Réglages.}}",
+  "askCmdr.wake.providerRefusing": "{platform, select, windows {Ask Cmdr n’a pas pu joindre le fournisseur {provider} en arrière-plan, et vérifie donc moins souvent les changements. Vérifiez la clé d’API ou le modèle dans Paramètres.} linuxGnome {Ask Cmdr n’a pas pu joindre le fournisseur {provider} en arrière-plan, et vérifie donc moins souvent les changements. Vérifiez la clé d’API ou le modèle dans Préférences.} linuxKde {Ask Cmdr n’a pas pu joindre le fournisseur {provider} en arrière-plan, et vérifie donc moins souvent les changements. Vérifiez la clé d’API ou le modèle dans « Configurer Cmdr ».} other {Ask Cmdr n’a pas pu joindre le fournisseur {provider} en arrière-plan, et vérifie donc moins souvent les changements. Vérifiez la clé d’API ou le modèle dans Réglages.}}",
   "@askCmdr.wake.providerRefusing": {
-    "sourceHash": "c8f7efd"
+    "sourceHash": "4fc4f8e"
   },
   "askCmdr.wakeDigest.summary": "Ce qui a changé dans {foldersText} {folders, plural, one {dossier} many {dossiers} other {dossiers}}",
   "@askCmdr.wakeDigest.summary": {
