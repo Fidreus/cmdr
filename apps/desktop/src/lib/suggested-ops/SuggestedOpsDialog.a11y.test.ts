@@ -331,7 +331,7 @@ describe('disclosure', () => {
     seed({ destinationLandsOn: '/Volumes/Other/inbox' })
     const host = mountDialog()
 
-    expect(host.textContent).toContain('A link sends the files to another drive: /Volumes/Other/inbox')
+    expect(host.textContent).toContain('A symlink sends the files to another drive: /Volumes/Other/inbox')
   })
 
   it('marks a group a pattern produced', () => {

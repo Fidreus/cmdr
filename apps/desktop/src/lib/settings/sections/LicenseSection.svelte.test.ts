@@ -52,7 +52,7 @@ describe('LicenseSection', () => {
       'Every file manager feature',
       'All your own Macs, for your personal use',
       'Automatic updates',
-      'Cmdr AI, free during the beta, on your own key or on-device',
+      'Cmdr AI, free during the beta, on your own API key or on-device',
     ])
     expect(target.querySelector('.commercial-line')?.textContent).toContain('needs a commercial license')
     expect(buttonLabels(target)).toEqual(['Enter license key', 'Get a license'])

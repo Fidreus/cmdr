@@ -56,10 +56,6 @@ Translators log here every script they wrote and every workaround they needed (t
 after each wave. Two locales logging the same kind of script is a missing tool: build it or fix the brief, then delete
 the entries (`docs/guides/multi-agent-refactors.md` § Fan-out sweeps).
 
-- Being built (#739): `i18n:apply` across several locales in one call and syncing missing batch keys itself (with a
-  brief warning), `i18n:pile` with several `--lang`, `i18n:apply-terms --help` plus a duplicate key-scoped `notMatch`
-  refusal and a replaced-`note` warning, more everyday words out of "No concept yet", and no coverage finding for a
-  deliberately empty English branch.
 - Brief size: per-OS and new-feature briefs still run 60–160k tokens. A keys-only first read (`--compact`), and no
   Translation memory when every key is a per-OS restale, would fit them in one or two Reads. (cs, hu, de, es, fr, nl,
   sv, uk)
