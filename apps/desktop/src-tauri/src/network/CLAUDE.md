@@ -15,7 +15,7 @@ PLACE for S3 and NFS, a `*_volume_wiring.rs` that dials and registers), and thei
 
 ## Must-knows
 
-- **A share list or a bare mount reads the password via `keychain::read_server_credentials_once`**: once per server.
+- **The Keychain is read once per key, only for a person** (`keychain::read_*_credentials_once`, `CredentialLookup`).
 - **A secret reaches a dial through `SecretOffer` or the store, ❌ never a `password` param.** `remember: false` writes
   nothing (`one_shot_credentials.rs`).
 - **Key everything by `(host, port, username)`**, ❌ never the host alone; a trusted host KEY keys

@@ -1201,9 +1201,9 @@ is mounted, ❌ never entered here). Every door in the frontend opens one by pat
   person's mount reach it (a bare share mount, and a saved share's dial, `smb_saved_shares.rs::stored_password`);
   pinned by `keychain_session_test.rs`, `share_list_sign_in_test.rs`, and
   `a_saved_share_reads_the_store_once_hit_or_miss`, and the no-dial pin (`a_read_that_is_no_pane_never_dials`) is
-  also the no-read pin, since `ServerShares::list` is the only way to it. ❗ The OS-mount upgrade
-  (`smb_server_address.rs::get_keychain_password`) reads the store on its own, per share and per key spelling, from
-  its launch, mount-watch, and pane-open passes: outside this memo, by design of the upgrade, not of the share list.
+  also the no-read pin, since `ServerShares::list` is the only way to it. The OS-mount upgrade
+  (`smb_server_address.rs::get_keychain_password`) shares the memo, under § "The OS-mount upgrade reads the Keychain
+  only for a person".
 - **The session credential**: a sheet's answer that worked (`list_shares_with_credentials`, or a mount sent
   credentials) becomes the server's (`keychain::remember_for_session`), Remember or not, under
   `share_list_sign_in::session_names`: the name the person knows it by, then each dialed address ❗ on ITS port (a bare
@@ -1845,7 +1845,7 @@ credential's shape (`user_empty`, `user_domain=none|backslash|at`, `password_emp
   already saved; a service name has nothing to dial at all. So every upgrade calls
   `smb_server_address::discover_server`, which holds the browse and polls the fresh host list every 100 ms up to 1500 ms
   for a private-range IPv4 or a service name. Other addresses (Tailscale, public DNS) skip the wait, since mDNS won't
-  help there. The wait fails open: if mDNS never warms, the IP-only Keychain lookup still runs. The returned
+  help there. The wait fails open: if mDNS never warms, the IP-only credential lookup still runs. The returned
   `DiscoveredServer` carries the lease, so keep it alive until the dial is done. **Every upgrade path is covered.** The
   three fire-and-forget paths, startup (`file_system::upgrade_existing_smb_mounts`), mount-time
   (`volumes::lifecycle::try_upgrade_smb_mount`), and pane-open (`smb_pane_upgrade::upgrade_on_pane_open`), all go through
@@ -1854,6 +1854,17 @@ credential's shape (`user_empty`, `user_domain=none|backslash|at`, `password_emp
   back to guest → `STATUS_LOGON_FAILURE`). The manual "Connect directly" path (`smb_connect_directly`) stays separate
   because it surfaces `CredentialsNeeded` to prompt the user, but uses the same `discover_server` +
   `get_keychain_password` pair.
+- **The OS-mount upgrade reads the Keychain only for a person** (#1515, `smb_server_address::CredentialLookup`, picked
+  by each trigger, ❌ never inferred): the launch and Servers-visit adopter pass and the FSEvents mount watcher pass
+  `SessionOnly` (memory only: a share-level or server-level entry this session read, or a sheet's session credential,
+  under every key spelling); the pane-open upgrade and "Connect directly" pass `PersonStarted` (the store too, through
+  `keychain::read_share_credentials_once` / `read_server_credentials_once`, so each key, share-level and port-less ones
+  included, is read at most once per session, hit or miss, and the server read waits for a share-level miss). So a
+  share whose password nobody read yet stays on the macOS mount after launch, which works, until a pane opens it; a
+  guest share still upgrades at launch. A `SessionOnly` pass that found nothing stays quiet if its dial fails
+  (`os_mount_notice::notice_for_lookup`): the open that does the read speaks. Pinned by
+  `a_background_upgrade_never_reads_the_keychain`, `the_first_person_started_open_reads_once_then_the_upgrade_uses_it`,
+  `a_person_started_miss_is_not_read_again`, and `a_background_upgrade_without_a_credential_raises_no_notice`.
 - **A wedged `NetAuthSysAgent` hangs every NetFS mount, and only restarting the daemon clears it**: `mount_share_sync`
   sits in `NetFSMountURLSync` → `NAAA_MountURL`, blocked on the MIG reply, while the daemon itself sits in `smb_mount` →
   `setNetworkAccountSID` → `LsarGetUserName` → `rpc__cn_assoc_receive_frag`, waiting on an LSARPC response fragment that

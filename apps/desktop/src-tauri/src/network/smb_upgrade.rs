@@ -628,19 +628,23 @@ pub(crate) async fn register_smb_volume(
 /// `notice` is the caller's answer to "is anyone watching this share?"
 /// ([`FallbackNotice`]): the startup pass says no, the mount watcher and the
 /// pane-open upgrade say yes.
+/// `lookup` says whether a person started it ([`CredentialLookup`]): only then is the
+/// Keychain read (network `DETAILS.md` § "The OS-mount upgrade reads the Keychain only for a person").
 pub(crate) async fn resolve_and_register_smb_volume(
     server: &str,
     share: &str,
     mount_path: &str,
     port: u16,
     notice: FallbackNotice,
+    lookup: crate::network::smb_server_address::CredentialLookup,
 ) {
     let discovered = discover_server(server, std::time::Duration::from_millis(1500)).await;
-    let creds = get_keychain_password(server, discovered.hostname.as_deref(), port, share, mount_path).await;
+    let creds = get_keychain_password(server, discovered.hostname.as_deref(), port, share, mount_path, lookup).await;
     let (username, password) = match &creds {
         Some((u, p)) => (Some(u.as_str()), Some(p.as_str())),
         None => (None, None),
     };
+    let notice = crate::network::os_mount_notice::notice_for_lookup(notice, lookup, creds.is_some());
     register_smb_volume(server, share, mount_path, username, password, port, notice).await;
 }
 

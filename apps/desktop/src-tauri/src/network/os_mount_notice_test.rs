@@ -287,3 +287,17 @@ fn withdrawing_another_share_leaves_the_notice_standing() {
     withdraw_os_mount_notice(named);
     assert!(still_told, "the notice about the named share is still up");
 }
+
+/// A background pass that found no credential in memory stays quiet when its dial
+/// fails (#1515): the password it may have missed is still unread, and the person's first
+/// open reads it and speaks. Everything else keeps the caller's answer.
+#[test]
+fn a_background_upgrade_without_a_credential_raises_no_notice() {
+    use crate::network::smb_server_address::CredentialLookup::{PersonStarted, SessionOnly};
+    use FallbackNotice::{Announce, StayQuiet};
+
+    assert_eq!(notice_for_lookup(Announce, SessionOnly, false), StayQuiet);
+    assert_eq!(notice_for_lookup(Announce, SessionOnly, true), Announce);
+    assert_eq!(notice_for_lookup(Announce, PersonStarted, false), Announce);
+    assert_eq!(notice_for_lookup(StayQuiet, PersonStarted, true), StayQuiet);
+}

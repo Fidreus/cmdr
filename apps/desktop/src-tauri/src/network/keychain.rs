@@ -341,6 +341,29 @@ pub fn read_server_credentials_once(server: &str) -> Option<SmbCredentials> {
     )
 }
 
+/// The share-level credentials this session already read or saved for `share` on
+/// `server`, from the in-memory cache ONLY. The share-level twin of
+/// [`cached_credentials`]: ❗ never touches the store.
+pub fn cached_share_credentials(server: &str, share: &str) -> Option<SmbCredentials> {
+    let account = make_account_name(server, Some(share));
+    CREDENTIAL_CACHE.read_ignore_poison().get(&account).cloned()
+}
+
+/// [`cached_share_credentials`], else `share`'s own stored entry on `server`, read from
+/// the store at most ONCE per session, hit or miss. The share-level twin of
+/// [`read_server_credentials_once`], on the same memo (keyed by the share's account, so
+/// it never spends the server's read).
+///
+/// ❗ Blocking, and ❌ never from a background path, like its twin.
+pub fn read_share_credentials_once(server: &str, share: &str) -> Option<SmbCredentials> {
+    let account = make_account_name(server, Some(share));
+    STORE_READS.read(
+        &account,
+        || cached_share_credentials(server, share),
+        || get_credentials(server, Some(share)).ok(),
+    )
+}
+
 /// Drops the session credential a sheet set for each of `servers`: Forget saved password
 /// ([`forget_server_credentials`], [`delete_credentials`]) and Forget server. The one-read
 /// memo stays spent: whatever is left in the store, this session already asked.
