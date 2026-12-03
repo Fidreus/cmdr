@@ -107,9 +107,15 @@ notifications and GET/SSE return HTTP 403. To get it right on the first try:
 
 - **`./scripts/mcp-call.sh` handles the token for you.** It reads `<data_dir>/mcp.token` (or `CMDR_MCP_TOKEN`) and sends
   `Authorization: Bearer <token>` on every request.
-- **A wired-up external client needs the header at connection time.** Start Cmdr with `CMDR_MCP_TOKEN` exported and add
-  `"headers": { "Authorization": "Bearer ${CMDR_MCP_TOKEN}" }` to the server entry in `.mcp.json`, or configure the
-  equivalent static header in that client. Without it, use `mcp-call.sh`.
+- **The wired-up `cmdr-prod` / `cmdr-dev` tools come from a stdio proxy, not from `.mcp.json`.** On David's machines
+  they're user-scope servers run through `mcp-slim` (infra repo, `laptop/mcp-slim/`), which reads `mcp.port` and
+  `mcp.token` from the data dir for every request. So a Cmdr relaunch (a fresh token, maybe a new port) needs no `/mcp`,
+  and a session started before Cmdr gets the tools once it runs. A worktree build is `cmdr-dev-<slug>`. The repo's
+  `.mcp.json` lists no Cmdr server on purpose: a project entry would shadow the user one, and a static header goes stale
+  at the next launch.
+- **Any other client needs the header at connection time.** Start Cmdr with `CMDR_MCP_TOKEN` exported and configure
+  `Authorization: Bearer ${CMDR_MCP_TOKEN}` as a static header in that client, which loses the per-launch token. Without
+  it, use `mcp-call.sh`.
 
 Full token model (why a per-launch CSPRNG token, the `CMDR_MCP_TOKEN` override, why rejection is HTTP 200 not 401):
 `apps/desktop/src-tauri/src/mcp/DETAILS.md` § Authentication.

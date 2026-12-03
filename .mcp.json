@@ -1,13 +1,5 @@
 {
   "mcpServers": {
-    "cmdr-dev": {
-      "type": "http",
-      "url": "http://127.0.0.1:19225/mcp"
-    },
-    "cmdr-prod": {
-      "type": "http",
-      "url": "http://127.0.0.1:19224/mcp"
-    },
     "tauri": {
       "type": "stdio",
       "command": "npx",
