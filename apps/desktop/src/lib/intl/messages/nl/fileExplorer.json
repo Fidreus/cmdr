@@ -229,7 +229,7 @@
   "@fileExplorer.errorPane.tryAgain": {
     "sourceHash": "d8b8392"
   },
-  "fileExplorer.errorPane.connectThroughServers": "Connect through Servers",
+  "fileExplorer.errorPane.connectThroughServers": "Verbind via Servers",
   "@fileExplorer.errorPane.connectThroughServers": {
     "sourceHash": "8e96dfa"
   },
@@ -1942,9 +1942,9 @@
   "@fileExplorer.navigation.showShareParentRowTooltip": {
     "sourceHash": "2282b68"
   },
-  "fileExplorer.shareParentRow.hint": "‘..’ bracht je naar de gedeelde mappen op {server}. Wil je liever dat de hoofdmap van de gedeelde map er als een gewone hoofdmap uitziet, zet ‘..’ dan hier uit. Je kunt dit altijd wijzigen in het menu van de gedeelde map in de volumekiezer.",
+  "fileExplorer.shareParentRow.hint": "‘..’ bracht je naar de gedeelde mappen op {server}. Wil je ‘..’ hier niet? Zet het hieronder uit, of wanneer je wilt in het menu van de gedeelde map in de volumekiezer.",
   "@fileExplorer.shareParentRow.hint": {
-    "sourceHash": "bdafe17"
+    "sourceHash": "9a36c30"
   },
   "fileExplorer.shareParentRow.turnOffForShare": "Zet voor deze gedeelde map uit",
   "@fileExplorer.shareParentRow.turnOffForShare": {
