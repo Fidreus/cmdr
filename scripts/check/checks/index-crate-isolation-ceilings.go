@@ -124,6 +124,12 @@ var surfaceGuardedCrates = []struct {
 		// rather than a second list that missed camera RAWs. Why, in the audit doc below
 		// under "The ceiling that keeps this honest".
 		//
+		// Raised on 2026-12-03, `SubsystemItems` 157 -> 158, for ONE item:
+		// `media_index::clip::install::recover`, the host's launch and semantic-search-off
+		// call that settles a model swap a crash or I/O error left half done. No existing
+		// call fits: `state` must stay cheap, and `downloads` plans fetches. Why, in the audit
+		// doc below under "The ceiling that keeps this honest".
+		//
 		// Raised on 2026-10-26, `HandleMethods` 41 -> 42, for ONE method and no root promise:
 		// `Index::scan_skips`, the scanner's own exclusion policy for a path, so Ask Cmdr's
 		// live `list_dir` never shows ground the index skipped on purpose (#749). Copying the
@@ -139,7 +145,7 @@ var surfaceGuardedCrates = []struct {
 			RootPromises:   53,
 			HandleMethods:  42,
 			PublicModules:  17,
-			SubsystemItems: 157,
+			SubsystemItems: 158,
 		},
 	},
 	{

@@ -84,8 +84,16 @@ async fn fetch_and_swap_in(
     is_cancelled: impl Fn() -> bool + Copy,
 ) -> Result<(), String> {
     for download in downloads {
-        // Fetch (resumable); the shared GET emits generic download-progress events.
-        crate::ai::download::download_file(app, download.url, &download.destination, is_cancelled).await?;
+        // Fetch (resumable). No progress goes anywhere: `ai-download-progress` is the local
+        // LLM's event, and the CLIP card shows no transfer progress.
+        crate::ai::download::download_file(
+            download.url,
+            &download.destination,
+            download.size_bytes,
+            is_cancelled,
+            |_| {},
+        )
+        .await?;
         if is_cancelled() {
             return Ok(());
         }
@@ -103,23 +111,30 @@ async fn fetch_and_swap_in(
     Ok(())
 }
 
-/// At launch, upgrade an installed CLIP model that's older than the pinned one, in the
-/// background and without asking: the user opted in by installing a model, and the old one
-/// keeps serving until the new one is verified and swapped in. Stops if the user turns
-/// semantic search off. A failed fetch is logged and retried on the next launch.
-pub(crate) fn spawn_upgrade_if_outdated(app: AppHandle) {
-    if !crate::ai::is_local_ai_supported() {
-        return;
-    }
+/// At launch, settle the on-disk CLIP model, then upgrade an installed one that's older than
+/// the pinned one, in the background and without asking.
+///
+/// 1. `install::recover` finishes (or rolls back) a swap a crash or I/O error left half
+///    done, and clears leftovers once the pinned model is live.
+/// 2. With semantic search off, the same call drops a staged download.
+/// 3. Otherwise an installed, outdated model fetches the pinned one: the user opted in by
+///    installing a model, and the old one keeps serving until the new one is verified and
+///    swapped in. Stops if semantic search is turned off or the model is deleted. A failed
+///    fetch is logged and retried on the next launch.
+pub(crate) fn spawn_recover_and_upgrade(app: AppHandle) {
     tauri::async_runtime::spawn(async move {
         let Ok(data_dir) = crate::config::resolved_app_data_dir(&app) else {
             return;
         };
+        recover_off_ipc(data_dir.clone()).await;
         // Only an install the user already has: with nothing installed there's no opt-in.
-        if !clip::install::state(&data_dir).installed || !gate::semantic_search_enabled() {
+        if !crate::ai::is_local_ai_supported()
+            || !clip::install::state(&data_dir).installed
+            || !gate::semantic_search_enabled()
+        {
             return;
         }
-        let downloads = match plan_downloads(data_dir).await {
+        let downloads = match plan_downloads(data_dir.clone()).await {
             Ok(downloads) if downloads.is_empty() => return,
             Ok(downloads) => downloads,
             Err(e) => {
@@ -128,11 +143,22 @@ pub(crate) fn spawn_upgrade_if_outdated(app: AppHandle) {
             }
         };
         log::info!(target: "media_index", "the installed CLIP model is older than the pinned one; fetching the update");
-        match fetch_and_swap_in(&app, downloads, || !gate::semantic_search_enabled()).await {
+        let gone = || !gate::semantic_search_enabled() || !clip::install::state(&data_dir).installed;
+        match fetch_and_swap_in(&app, downloads, gone).await {
             Ok(()) => log::info!(target: "media_index", "CLIP model update finished"),
             Err(e) => log::warn!(target: "media_index", "CLIP model update didn't finish, retrying next launch: {e}"),
         }
     });
+}
+
+/// Settle the CLIP model on disk (`install::recover`), OFF the IPC thread. Turning semantic
+/// search off calls it so a half-fetched upgrade's staged download goes; the live model stays.
+pub(crate) async fn recover_off_ipc(data_dir: std::path::PathBuf) {
+    match tauri::async_runtime::spawn_blocking(move || clip::install::recover(&data_dir)).await {
+        Ok(Ok(_changed)) => {}
+        Ok(Err(e)) => log::warn!(target: "media_index", "couldn't settle the CLIP model on disk: {e}"),
+        Err(e) => log::warn!(target: "media_index", "CLIP model recovery task panicked: {e}"),
+    }
 }
 
 /// Delete the installed CLIP model and reclaim its disk: remove the on-disk model

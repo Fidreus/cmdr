@@ -11,7 +11,7 @@
 //! recognized as older, keeps working, and stamps its embeddings with its own identity.
 //!
 //! Every read of a tower's identity and every load of a tower happens under [`swap_lock`],
-//! which `install::commit_staged` holds while it swaps a new tower in, so a load never sees
+//! which `install::recover_for` holds while it swaps a new tower in, so a load never sees
 //! half a swap. [`generation`] moves on every swap; the `clip-worker` drops its loaded
 //! towers when it does.
 

@@ -435,11 +435,8 @@ impl MediaScheduler {
     /// pruned, and the caller reports that the delete didn't fully land rather than claiming
     /// the embeddings are gone.
     pub fn delete_clip_model(&self) -> Result<usize, reclaim::PruneFailure> {
-        // Remove the shared model artifacts (both towers) from disk first.
-        let model_dir = crate::media_index::clip::install::clip_model_dir(&self.data_dir);
-        if model_dir.exists()
-            && let Err(e) = cmdr_fs::dir_read::remove_dir_all(&model_dir)
-        {
+        // Remove the shared model artifacts (both towers, and any staged upgrade) first.
+        if let Err(e) = crate::media_index::clip::install::remove(&self.data_dir) {
             log::warn!(target: "media_index", "delete clip model dir failed: {e}");
         }
         // Prune CLIP rows from every enriched volume's `media.db`.

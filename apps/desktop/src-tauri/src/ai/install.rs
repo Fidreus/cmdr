@@ -255,7 +255,17 @@ async fn do_download<R: Runtime>(app: &AppHandle<R>) -> Result<(), LocalAiError>
     }
 
     // A cancel ends the transfer with an error too; the flag, not the error's wording, says which.
-    if let Err(detail) = download_file(app, model.url, &model_path, is_cancel_requested).await {
+    if let Err(detail) = download_file(
+        model.url,
+        &model_path,
+        model.size_bytes,
+        is_cancel_requested,
+        |progress| {
+            let _ = progress.emit(app);
+        },
+    )
+    .await
+    {
         return Err(if is_cancel_requested() {
             LocalAiError::Cancelled
         } else {

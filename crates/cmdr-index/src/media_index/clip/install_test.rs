@@ -305,3 +305,230 @@ fn reclaim_removes_the_package_only_after_a_compile_exists() {
         "nothing left to reclaim"
     );
 }
+
+// ── Recovery: a stranded swap, a corrupt archive, and leftovers ────────────
+
+fn generation() -> u64 {
+    identity::GENERATION.load(std::sync::atomic::Ordering::Acquire)
+}
+
+/// Two pinned test towers and their archives.
+fn two_towers(dir: &Path) -> ((PathBuf, &'static ClipTowerSpec), (PathBuf, &'static ClipTowerSpec)) {
+    let (image_zip, image_sha) = make_tower_zip(dir, "image.zip", "clip-image.mlpackage", WEIGHTS);
+    let (text_zip, text_sha) = make_tower_zip(dir, "text.zip", "clip-text.mlpackage", b"text weights");
+    (
+        (image_zip, spec("clip-image.mlpackage", &image_sha, WEIGHTS)),
+        (text_zip, spec("clip-text.mlpackage", &text_sha, b"text weights")),
+    )
+}
+
+/// Regression: an archive that fails its checksum stayed in staging, and since the download
+/// resumes by appending, every later attempt re-verified the same bad bytes forever.
+#[test]
+fn a_corrupt_archive_is_deleted_so_the_next_attempt_downloads_afresh() {
+    let dir = tempfile::tempdir().unwrap();
+    let data_dir = dir.path();
+    let ((image_zip, image), _) = two_towers(dir.path());
+    let fetch = downloads_for(data_dir, vec![image]).unwrap();
+    let full = std::fs::read(&image_zip).unwrap();
+    let mut corrupt = full.clone();
+    corrupt[0] ^= 0xff;
+    std::fs::write(&fetch[0].destination, &corrupt).unwrap();
+
+    assert!(matches!(fetch[0].install(), Err(InstallError::ChecksumMismatch { .. })));
+    assert!(
+        !fetch[0].destination.exists(),
+        "a corrupt archive goes, so the next fetch starts from byte zero"
+    );
+}
+
+/// The planned fetch carries the pinned size, so the download can tell a complete archive
+/// left in staging (a quit during install) from a partial one.
+#[test]
+fn a_planned_fetch_carries_the_pinned_size() {
+    let dir = tempfile::tempdir().unwrap();
+    let ((_, image), _) = two_towers(dir.path());
+    let fetch = downloads_for(dir.path(), vec![image]).unwrap();
+    assert_eq!(fetch[0].size_bytes, image.size_bytes);
+}
+
+/// Regression: a crash after the live tower moved to `retired/` but before the staged one
+/// moved in left the install missing a tower, so the launch upgrade skipped it (not
+/// installed) and the manual download planned nothing (the staged copy was pinned).
+#[test]
+fn the_planner_finishes_a_swap_a_crash_stranded() {
+    let dir = tempfile::tempdir().unwrap();
+    let data_dir = dir.path();
+    let model_dir = clip_model_dir(data_dir);
+    let staging = data_dir.join("clip-model.staging");
+    let ((image_zip, image), (text_zip, text)) = two_towers(dir.path());
+    // Both staged and verified; the live image tower already retired, the live text one not.
+    install_tower(&image_zip, image, &staging).unwrap();
+    install_tower(&text_zip, text, &staging).unwrap();
+    make_compiled(&staging.join("retired"), image, b"older weights");
+    make_compiled(&model_dir, text, b"older text weights");
+    assert!(!identity::is_present(&model_dir, image), "the stranded state");
+
+    let fetch = downloads_for(data_dir, vec![image, text]).unwrap();
+
+    assert!(fetch.is_empty(), "nothing to fetch: the staged set was complete");
+    for tower in [image, text] {
+        assert!(identity::is_pinned(&model_dir, tower), "the pinned tower is live");
+    }
+    assert!(!staging.exists(), "staging and `retired/` are cleaned up");
+}
+
+/// A live tower that went missing with no staged copy ready comes back from `retired/`, so
+/// the old model serves again until a fresh upgrade completes.
+#[test]
+fn a_missing_live_tower_with_nothing_staged_is_restored_from_retired() {
+    let dir = tempfile::tempdir().unwrap();
+    let data_dir = dir.path();
+    let model_dir = clip_model_dir(data_dir);
+    let staging = data_dir.join("clip-model.staging");
+    let ((_, image), (_, text)) = two_towers(dir.path());
+    make_compiled(&staging.join("retired"), image, b"older weights");
+    make_compiled(&model_dir, text, b"older text weights");
+    let before = generation();
+
+    recover_for(data_dir, &[image, text]).unwrap();
+
+    assert_eq!(
+        identity::tower_identity(&model_dir, image),
+        Some(sha256_hex(b"older weights")),
+        "the old tower is back"
+    );
+    assert!(generation() > before, "a loaded tower reloads");
+    assert_eq!(
+        downloads_for(data_dir, vec![image, text]).unwrap().len(),
+        2,
+        "the upgrade is planned again"
+    );
+}
+
+/// Regression: when one tower swapped and the next one's move errored, the generation
+/// never moved, so a loaded tower kept serving files that were no longer live. The next
+/// recovery then finishes the swap.
+#[test]
+fn a_swap_that_errors_halfway_still_moves_the_generation_and_recovery_finishes_it() {
+    let dir = tempfile::tempdir().unwrap();
+    let data_dir = dir.path();
+    let model_dir = clip_model_dir(data_dir);
+    let staging = data_dir.join("clip-model.staging");
+    let ((image_zip, image), (text_zip, text)) = two_towers(dir.path());
+    make_compiled(&model_dir, image, b"older weights");
+    make_compiled(&model_dir, text, b"older text weights");
+    install_tower(&image_zip, image, &staging).unwrap();
+    install_tower(&text_zip, text, &staging).unwrap();
+    let before = generation();
+
+    fail_rename_to(Some(package_path(&model_dir, text)));
+    assert!(
+        recover_for(data_dir, &[image, text]).is_err(),
+        "the injected move fails"
+    );
+    fail_rename_to(None);
+
+    assert!(identity::is_pinned(&model_dir, image), "the image tower swapped");
+    assert!(generation() > before, "the half-done swap still reloads loaded towers");
+
+    recover_for(data_dir, &[image, text]).unwrap();
+    for tower in [image, text] {
+        assert!(identity::is_pinned(&model_dir, tower), "recovery finished the swap");
+    }
+}
+
+/// `retired/` and any staging leftovers go once the live set is complete and pinned.
+#[test]
+fn recovery_clears_leftovers_once_the_live_set_is_pinned() {
+    let dir = tempfile::tempdir().unwrap();
+    let data_dir = dir.path();
+    let model_dir = clip_model_dir(data_dir);
+    let staging = data_dir.join("clip-model.staging");
+    let ((_, image), (_, text)) = two_towers(dir.path());
+    make_compiled(&model_dir, image, WEIGHTS);
+    make_compiled(&model_dir, text, b"text weights");
+    make_compiled(&staging.join("retired"), image, b"older weights");
+    std::fs::write(staging.join("clip-image.mlpackage.zip"), b"partial").unwrap();
+
+    recover_for(data_dir, &[image, text]).unwrap();
+
+    assert!(!staging.exists(), "nothing left beside the live model");
+    for tower in [image, text] {
+        assert!(identity::is_pinned(&model_dir, tower), "the live model is untouched");
+    }
+}
+
+/// With the live model still older, a partial archive stays for the download to resume.
+#[test]
+fn recovery_keeps_a_partial_archive_while_the_upgrade_is_pending() {
+    let dir = tempfile::tempdir().unwrap();
+    let data_dir = dir.path();
+    let model_dir = clip_model_dir(data_dir);
+    let staging = data_dir.join("clip-model.staging");
+    let ((_, image), (_, text)) = two_towers(dir.path());
+    make_compiled(&model_dir, image, b"older weights");
+    make_compiled(&model_dir, text, b"older text weights");
+    std::fs::create_dir_all(&staging).unwrap();
+    std::fs::write(staging.join("clip-image.mlpackage.zip"), b"partial").unwrap();
+
+    recover_for(data_dir, &[image, text]).unwrap();
+
+    assert!(staging.join("clip-image.mlpackage.zip").exists());
+}
+
+/// Turning semantic search off drops a partial download; the live model stays.
+#[test]
+fn discarding_staging_leaves_the_live_model() {
+    let dir = tempfile::tempdir().unwrap();
+    let data_dir = dir.path();
+    let model_dir = clip_model_dir(data_dir);
+    let staging = data_dir.join("clip-model.staging");
+    let ((_, image), _) = two_towers(dir.path());
+    make_compiled(&model_dir, image, b"older weights");
+    std::fs::create_dir_all(&staging).unwrap();
+    std::fs::write(staging.join("clip-image.mlpackage.zip"), b"partial").unwrap();
+
+    discard_staging(data_dir).unwrap();
+
+    assert!(!staging.exists());
+    assert!(identity::is_present(&model_dir, image));
+}
+
+/// Deleting the model removes a partial download too, so nothing is left behind.
+#[test]
+fn removing_the_model_removes_staging() {
+    let dir = tempfile::tempdir().unwrap();
+    let data_dir = dir.path();
+    let staging = data_dir.join("clip-model.staging");
+    std::fs::create_dir_all(&staging).unwrap();
+    std::fs::write(staging.join("clip-image.mlpackage.zip"), b"partial").unwrap();
+    remove(data_dir).unwrap();
+    assert!(!staging.exists());
+}
+
+/// Regression: an upgrade still downloading when the user deleted the model swapped it back
+/// in at the end. An upgrade only replaces a model that's still there.
+#[test]
+fn an_upgrade_never_reinstalls_a_model_deleted_meanwhile() {
+    let dir = tempfile::tempdir().unwrap();
+    let data_dir = dir.path();
+    let model_dir = clip_model_dir(data_dir);
+    let ((image_zip, image), (text_zip, text)) = two_towers(dir.path());
+    make_compiled(&model_dir, image, b"older weights");
+    make_compiled(&model_dir, text, b"older text weights");
+    let fetch = downloads_for(data_dir, vec![image, text]).unwrap();
+    std::fs::copy(&image_zip, &fetch[0].destination).unwrap();
+    fetch[0].install().unwrap();
+
+    remove(data_dir).unwrap();
+    std::fs::create_dir_all(data_dir.join("clip-model.staging")).unwrap();
+    std::fs::copy(&text_zip, &fetch[1].destination).unwrap();
+    fetch[1].install().unwrap();
+
+    assert!(!model_dir.exists(), "the deleted model stays deleted");
+    assert!(
+        !data_dir.join("clip-model.staging").exists(),
+        "and its download is dropped"
+    );
+}

@@ -92,7 +92,7 @@ struct Loaded<M> {
 }
 
 /// The worker's two towers, each loaded on the first job that needs it and then held until
-/// a model swap (`install::commit_staged`) moves the swap generation on. A tower that fails
+/// a model swap (`install::recover_for`) moves the swap generation on. A tower that fails
 /// to load caches its error, so a broken install costs one failed load rather than one per
 /// job, and a broken TEXT tower still leaves enrichment's image tower working.
 pub(crate) struct Towers<E: TowerEngine> {

@@ -798,9 +798,10 @@ pub fn run() {
             if let Some(scheduler) = cmdr_index::media_index::scheduler::MediaScheduler::start() {
                 app.manage(scheduler);
             }
-            // An installed CLIP model older than the pinned one updates itself in the
-            // background; the old one serves until the new one is swapped in.
-            commands::media_index::spawn_upgrade_if_outdated(app.handle().clone());
+            // Settle the CLIP model on disk (a swap a crash left half done, leftovers), then
+            // update an installed one older than the pinned one in the background; the old
+            // one serves until the new one is swapped in.
+            commands::media_index::spawn_recover_and_upgrade(app.handle().clone());
 
             // Keep the search ranker's importance weight map fresh: subscribe to the
             // root volume's recompute-completed notifications and (re)load the

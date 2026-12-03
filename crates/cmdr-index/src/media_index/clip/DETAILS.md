@@ -166,8 +166,8 @@ speed side is `clip::macos::compute_units_bench`; the note above has the command
 ## Model install (`install.rs`, media_index Decision 9)
 
 New code reusing only `ai::download::download_file` (the resumable HTTP GET). Distinct from the GGUF two-flag gate: Core
-ML models are `.mlpackage` DIRECTORY bundles (zipped), so this adds a zip extractor (with a zip-slip guard) and — unlike
-`ai/`'s size-only check — a **SHA-256 verify BEFORE unpacking**. A truncated/tampered download never reaches the
+ML models are `.mlpackage` DIRECTORY bundles (zipped), so this adds a zip extractor (with a zip-slip guard) and, unlike
+`ai/`'s size-only check, a **SHA-256 verify BEFORE unpacking**. A truncated/tampered download never reaches the
 extractor, so a half-model can never load and mis-embed (data safety, `verify_checksum` red→green tests).
 `installed_stamp` builds the `clip_stamp`.
 
@@ -200,12 +200,32 @@ the app never upgraded it and stamped the older model's embeddings with the pinn
 - **No needless download**: `downloads` fetches only towers whose identity isn't the pinned one, so an unmarked install
   of the pinned model needs nothing.
 - **Upgrades stage, then swap.** A download unpacks into `clip-model.staging/`, where its archive hash AND weights hash
-  are checked; the install that completes the set (every tower pinned, live or staged) then runs `commit_staged_for`:
-  under `identity::swap_lock`, drops the live marker, moves the live files aside, moves the staged source and marker in,
-  and bumps `identity::GENERATION`. `Towers` reads identity and loads under the same lock, and drops both slots when the
-  generation moves, so the next job loads the new tower. At launch the app runs this in the background when a model is
-  installed and `install::downloads` still lists a tower (`commands/media_index/clip_model.rs`,
-  `spawn_upgrade_if_outdated`); it stops if semantic search is turned off.
+  are checked; the install that completes the set (every tower pinned, live or staged) then swaps it in through
+  `recover_for`: under `identity::swap_lock`, per tower, it drops the live marker, moves the live files to
+  `staging/retired/`, moves the staged source in, and its marker last, then bumps `identity::GENERATION`. `Towers` reads
+  identity and loads under the same lock, and drops both slots when the generation moves, so the next job loads the new
+  tower. Only a complete set swaps, so the two towers never come from different models.
+- **Decision: one idempotent `install::recover` settles every state a swap can stop in.** **Why:** a crash or I/O error
+  between moving the live tower aside and moving the staged one in left a tower missing, so `installed` read false (the
+  launch upgrade skipped) and the planner saw a pinned staged copy (the manual download planned nothing): stranded for
+  good. `recover` commits a complete verified staged set, restores a missing live tower from `retired/` otherwise, bumps
+  the generation whenever it touched the live set (even when a move errored halfway, so a loaded tower never outlives
+  its files), fsyncs both dirs, and removes the whole staging dir once the live set is the pinned model. Every step's
+  order (marker out first, marker in last) leaves a state the next `recover` finishes. It runs at launch
+  (`commands/media_index/clip_model.rs`, `spawn_recover_and_upgrade`), first in every `downloads` plan, and after every
+  staged install.
+- **The background upgrade** runs at launch when a model is installed and `install::downloads` still lists a tower. It
+  stops if semantic search is turned off or the model is deleted, and an upgrade planned over an installed model
+  (`ClipDownload::replaces_live`) never swaps into a model deleted meanwhile. Turning semantic search off, or launching
+  with it off, drops the staging dir (`recover` checks the gate); deleting the model (`install::remove`, which the
+  scheduler's `delete_clip_model` calls) removes it too.
+- **A staged archive never retries forever.** `ClipDownload::size_bytes` lets `ai::download::download_file` treat a file
+  already at full size (a quit during install) as fetched with no request, and a 416 to a resume as fetched too; the
+  install verifies either way. An archive that fails verification is deleted, since the download resumes by appending
+  and the same bytes would fail on every launch. An I/O failure keeps it for a resume.
+- **The CLIP transfer reports no progress.** `download_file` reports through its caller's callback only: the local LLM's
+  install emits `ai-download-progress`, and the CLIP path passes a no-op (the settings card shows no transfer progress),
+  so a background CLIP upgrade never drives the local-AI section or toast.
 - **Truthful stamps across a swap.** A pass reads its stamp once, so the image encode carries that stamp
   (`VisionBackend::analyze_media`'s `clip_stamp`, `Towers::encode_image_as`) and the worker refuses (`NotAvailable`)
   unless the loaded image tower's own stamp is that one. The row stays unstamped and re-embeds next pass under the new

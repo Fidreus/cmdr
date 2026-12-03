@@ -151,12 +151,20 @@ pub struct ClipDownload {
     pub url: &'static str,
     /// Where the fetched bytes must land. Its parent directory already exists.
     pub destination: PathBuf,
+    /// The pinned archive size: a file at [`destination`](Self::destination) this big is
+    /// already fully fetched (a quit during install left it), so the host skips the
+    /// transfer and [`install`](Self::install) verifies it.
+    pub size_bytes: u64,
     /// The tower this fetch installs.
     tower: &'static ClipTowerSpec,
     /// The app data dir the model installs under (live and staging dirs derive from it).
     data_dir: PathBuf,
     /// The tower table this download was planned against; the swap waits for all of it.
     towers: Vec<&'static ClipTowerSpec>,
+    /// Whether this fetch upgrades a model that was installed when it was planned. Such an
+    /// upgrade only replaces a model that's still there: one the user deleted meanwhile stays
+    /// deleted.
+    replaces_live: bool,
 }
 
 impl ClipDownload {
@@ -164,24 +172,32 @@ impl ClipDownload {
     /// directory, check its weights are the pinned ones, and remove the intermediate
     /// archive. The live model keeps serving until every tower of the set is the pinned one,
     /// live or staged; the install that completes the set then swaps the staged towers in
-    /// (`commit_staged_for`). Blocking (hashes plus an extract), so run it off any
+    /// ([`recover_for`]). Blocking (hashes plus an extract), so run it off any
     /// latency-sensitive thread.
     ///
     /// Verify-before-unpack is the data-safety guarantee: a truncated or tampered
     /// download's bytes never reach the extractor, so a half-model can't be assembled
-    /// and loaded. A failure leaves the archive in place for a retry.
+    /// and loaded. An archive that fails verification is deleted, since the download
+    /// resumes by appending and the same bytes would fail again forever; an I/O failure
+    /// leaves it for a retry.
     pub fn install(&self) -> Result<(), InstallError> {
         let model_dir = clip_model_dir(&self.data_dir);
         let staging = staging_dir(&self.data_dir);
-        install_tower(&self.destination, self.tower, &staging)?;
-        let _ = std::fs::remove_file(&self.destination);
-        let complete = self
-            .towers
-            .iter()
-            .all(|t| identity::is_pinned(&model_dir, t) || identity::is_pinned(&staging, t));
-        if complete {
-            commit_staged_for(&self.data_dir, self.towers.clone())?;
+        if self.replaces_live && !self.towers.iter().all(|t| identity::is_present(&model_dir, t)) {
+            log::info!(target: "media_index", "the CLIP model was removed during its update; dropping the update");
+            return Ok(discard_staging(&self.data_dir)?);
         }
+        if let Err(e) = install_tower(&self.destination, self.tower, &staging) {
+            if matches!(
+                e,
+                InstallError::ChecksumMismatch { .. } | InstallError::Zip(_) | InstallError::WeightsMismatch { .. }
+            ) {
+                let _ = std::fs::remove_file(&self.destination);
+            }
+            return Err(e);
+        }
+        let _ = std::fs::remove_file(&self.destination);
+        recover_for(&self.data_dir, &self.towers)?;
         Ok(())
     }
 }
@@ -190,88 +206,233 @@ impl ClipDownload {
 /// `data_dir`: every tower that isn't already the pinned one, live or staged. Empty when
 /// nothing needs fetching (an install from before identity markers that holds the pinned
 /// weights needs nothing). [`InstallError::NotConfigured`] when no real artifact is pinned
-/// yet. Blocking: an unmarked tower is hashed once.
+/// yet. Runs [`recover`] first, so a swap an earlier run left half done is finished (or
+/// rolled back) before anything is planned. Blocking: an unmarked tower is hashed once.
 pub fn downloads(data_dir: &Path) -> Result<Vec<ClipDownload>, InstallError> {
     if CLIP_TOWERS.iter().any(|t| t.sha256 == PLACEHOLDER_SHA) {
         return Err(InstallError::NotConfigured);
     }
-    Ok(downloads_for(data_dir, CLIP_TOWERS.iter().collect())?)
+    downloads_for(data_dir, CLIP_TOWERS.iter().collect())
 }
 
 /// [`downloads`] over a given tower table (tests pass specs whose hashes they can produce).
 pub(crate) fn downloads_for(
     data_dir: &Path,
     towers: Vec<&'static ClipTowerSpec>,
-) -> std::io::Result<Vec<ClipDownload>> {
+) -> Result<Vec<ClipDownload>, InstallError> {
+    recover_for(data_dir, &towers)?;
     let model_dir = clip_model_dir(data_dir);
     let staging_dir = staging_dir(data_dir);
-    std::fs::create_dir_all(&staging_dir)?;
-    Ok(towers
+    let replaces_live = towers.iter().all(|t| identity::is_present(&model_dir, t));
+    let planned: Vec<ClipDownload> = towers
         .iter()
         .copied()
         .filter(|t| !identity::is_pinned(&model_dir, t) && !identity::is_pinned(&staging_dir, t))
         .map(|tower| ClipDownload {
             url: tower.url,
             destination: staging_dir.join(tower.artifact),
+            size_bytes: tower.size_bytes,
             tower,
             data_dir: data_dir.to_path_buf(),
             towers: towers.clone(),
+            replaces_live,
         })
-        .collect())
+        .collect();
+    if !planned.is_empty() {
+        std::fs::create_dir_all(&staging_dir)?;
+    }
+    Ok(planned)
 }
 
-/// Swap every staged, verified tower of `towers` into the live model directory, atomically
-/// with respect to tower loads ([`identity::swap_lock`]): the old tower's marker goes first,
-/// its files move aside, the staged source and marker move in, and the swap generation
-/// moves on so the `clip-worker` reloads on its next job. A tower that wasn't staged keeps
-/// its live files. Returns how many towers it swapped. Old files and the staging dir are
-/// deleted after the lock drops; a loaded old tower keeps working from its open mapping.
-pub(crate) fn commit_staged_for(data_dir: &Path, towers: Vec<&'static ClipTowerSpec>) -> Result<usize, InstallError> {
+/// Bring the on-disk CLIP model to a consistent state, whatever an earlier run left: swap
+/// in a complete verified staged set, put back a live tower a swap moved aside but never
+/// replaced, and clear the leftovers once the live set is the pinned model. With semantic
+/// search off it also drops any staged download, since no upgrade will finish it. Idempotent,
+/// so the app runs it at launch and whenever semantic search turns off, and the planner runs
+/// it before every plan. Returns how many towers it swapped in or restored. Blocking: an
+/// unmarked tower is hashed once.
+pub fn recover(data_dir: &Path) -> Result<usize, InstallError> {
+    let changed = recover_for(data_dir, &CLIP_TOWERS.iter().collect::<Vec<_>>())?;
+    if !crate::media_index::gate::semantic_search_enabled() {
+        discard_staging(data_dir)?;
+    }
+    Ok(changed)
+}
+
+/// [`recover`] over a given tower table.
+///
+/// Under [`identity::swap_lock`], in order:
+/// 1. **Commit**: when every tower is the pinned one, live or staged, and at least one is
+///    staged, each staged tower swaps in (`swap_in_locked`). Only a complete set swaps, so
+///    the two towers never come from different models.
+/// 2. **Restore**: a tower missing from the live set (a swap stopped between moving the old
+///    one aside and moving the new one in) comes back from `retired/`.
+/// 3. The generation moves whenever either step touched the live set, even when a move
+///    errored halfway, so a loaded tower never outlives its files.
+///
+/// Then, with the lock dropped, the staging dir (`retired/`, stray markers, partial
+/// archives) goes once every live tower is the pinned one.
+pub(crate) fn recover_for(data_dir: &Path, towers: &[&'static ClipTowerSpec]) -> Result<usize, InstallError> {
     let model_dir = clip_model_dir(data_dir);
-    let staging_dir = staging_dir(data_dir);
-    let retired = staging_dir.join("retired");
-    let mut swapped = 0;
-    {
+    let staging = staging_dir(data_dir);
+    let (live_pinned, changed) = {
         let _swap = identity::swap_lock();
-        for tower in towers {
-            if identity::tower_identity_locked(&staging_dir, tower).as_deref() != Some(tower.weights_sha256) {
-                continue;
-            }
-            std::fs::create_dir_all(&model_dir)?;
-            std::fs::create_dir_all(&retired)?;
-            remove_if_present(&identity::marker_path(&model_dir, tower))?;
-            for live in [compiled_path(&model_dir, tower), package_path(&model_dir, tower)] {
-                if let Some(name) = live.file_name()
-                    && live.exists()
-                {
-                    std::fs::rename(&live, retired.join(name))?;
-                }
-            }
-            std::fs::rename(package_path(&staging_dir, tower), package_path(&model_dir, tower))?;
-            std::fs::rename(
-                identity::marker_path(&staging_dir, tower),
-                identity::marker_path(&model_dir, tower),
-            )?;
-            swapped += 1;
+        let pinned_in = |dir: &Path, t: &ClipTowerSpec| {
+            identity::tower_identity_locked(dir, t).as_deref() == Some(t.weights_sha256)
+        };
+        let staged: Vec<&'static ClipTowerSpec> = towers.iter().copied().filter(|t| pinned_in(&staging, t)).collect();
+        let complete = towers
+            .iter()
+            .all(|t| staged.iter().any(|s| std::ptr::eq(*s, *t)) || pinned_in(&model_dir, t));
+        let mut changed = 0;
+        let mut touched = false;
+        let mut result = Ok(());
+        if complete && !staged.is_empty() {
+            touched = true;
+            result = swap_in_locked(&model_dir, &staging, &staged, &mut changed);
         }
-        if swapped > 0 {
+        if result.is_ok() {
+            let before = changed;
+            result = restore_locked(&model_dir, &staging, towers, &mut changed);
+            touched |= changed > before || result.is_err();
+        }
+        if touched {
             identity::bump_generation();
+            sync_dir(&model_dir);
+            sync_dir(&staging);
+        }
+        result?;
+        if changed > 0 {
+            log::info!(target: "media_index", "CLIP model recovery swapped in or restored {changed} tower(s)");
+        }
+        (towers.iter().all(|t| pinned_in(&model_dir, t)), changed)
+    };
+    if live_pinned {
+        remove_dir_if_present(&staging)?;
+    }
+    Ok(changed)
+}
+
+/// Swap each of `staged` into `model_dir`; the caller holds [`identity::swap_lock`]. Per
+/// tower, every step leaves a state [`recover_for`] finishes: the live marker goes first (so
+/// a marker never names files it doesn't describe), the live files move to `retired/`, then
+/// the staged source moves in, and its marker last (so a live pinned marker only ever sits
+/// beside the pinned weights). `changed` counts the towers that fully swapped.
+fn swap_in_locked(
+    model_dir: &Path,
+    staging: &Path,
+    staged: &[&'static ClipTowerSpec],
+    changed: &mut usize,
+) -> std::io::Result<()> {
+    let retired = staging.join("retired");
+    std::fs::create_dir_all(model_dir)?;
+    std::fs::create_dir_all(&retired)?;
+    for tower in staged {
+        remove_if_present(&identity::marker_path(model_dir, tower))?;
+        for live in [compiled_path(model_dir, tower), package_path(model_dir, tower)] {
+            if let Some(name) = live.file_name()
+                && live.exists()
+            {
+                // A copy an earlier, interrupted swap retired is older than this one.
+                let aside = retired.join(name);
+                remove_dir_if_present(&aside)?;
+                rename(&live, &aside)?;
+            }
+        }
+        rename(&package_path(staging, tower), &package_path(model_dir, tower))?;
+        rename(
+            &identity::marker_path(staging, tower),
+            &identity::marker_path(model_dir, tower),
+        )?;
+        *changed += 1;
+    }
+    Ok(())
+}
+
+/// Move back from `retired/` every tower missing from `model_dir`; the caller holds
+/// [`identity::swap_lock`]. The restored tower has no marker, so its identity is read from
+/// its weights.
+fn restore_locked(
+    model_dir: &Path,
+    staging: &Path,
+    towers: &[&'static ClipTowerSpec],
+    changed: &mut usize,
+) -> std::io::Result<()> {
+    let retired = staging.join("retired");
+    for tower in towers {
+        if identity::is_present(model_dir, tower) {
+            continue;
+        }
+        let mut restored = false;
+        for live in [compiled_path(model_dir, tower), package_path(model_dir, tower)] {
+            if let Some(name) = live.file_name()
+                && retired.join(name).is_dir()
+            {
+                if !restored {
+                    std::fs::create_dir_all(model_dir)?;
+                    remove_if_present(&identity::marker_path(model_dir, tower))?;
+                }
+                rename(&retired.join(name), &live)?;
+                restored = true;
+            }
+        }
+        if restored {
+            *changed += 1;
         }
     }
-    remove_dir_if_present(&staging_dir)?;
-    Ok(swapped)
+    Ok(())
+}
+
+/// Flush a directory's entries (the renames in it) to disk. Best-effort: a failure costs
+/// only the durability of a swap that [`recover_for`] can still finish.
+fn sync_dir(dir: &Path) {
+    if let Ok(handle) = std::fs::File::open(dir) {
+        let _ = handle.sync_all();
+    }
+}
+
+/// `std::fs::rename`, with a test-only injected failure for one destination.
+fn rename(from: &Path, to: &Path) -> std::io::Result<()> {
+    #[cfg(test)]
+    if FAIL_RENAME_TO.with(|p| p.borrow().as_deref() == Some(to)) {
+        return Err(std::io::Error::other("injected rename failure"));
+    }
+    std::fs::rename(from, to)
+}
+
+#[cfg(test)]
+thread_local! {
+    static FAIL_RENAME_TO: std::cell::RefCell<Option<PathBuf>> = const { std::cell::RefCell::new(None) };
+}
+
+/// Make the next renames onto `to` fail (tests only), `None` to stop.
+#[cfg(test)]
+pub(crate) fn fail_rename_to(to: Option<PathBuf>) {
+    FAIL_RENAME_TO.with(|p| *p.borrow_mut() = to);
+}
+
+/// Delete any staged download (partial archives, staged towers, `retired/`), leaving the
+/// live model as it is. For when semantic search is off ([`recover`]) and when an upgrade's
+/// model was deleted meanwhile, so an unfinished download doesn't sit on disk; the next
+/// upgrade starts over. Takes [`identity::swap_lock`], so it never cuts into a swap. Idempotent.
+pub(crate) fn discard_staging(data_dir: &Path) -> std::io::Result<()> {
+    let _swap = identity::swap_lock();
+    remove_dir_if_present(&staging_dir(data_dir))
 }
 
 /// Delete every on-disk CLIP model artifact under `data_dir` (staged ones too), so
 /// [`state`] reads as not installed and the standard download flow refetches. Idempotent:
 /// nothing installed is `Ok(())`. Does NOT touch the stored embeddings; pruning those is
-/// the scheduler's `delete_clip_model`.
+/// the scheduler's `delete_clip_model`. Takes [`identity::swap_lock`] and moves the
+/// generation, so a loaded tower doesn't outlive its files.
 pub fn remove(data_dir: &Path) -> std::io::Result<()> {
+    let _swap = identity::swap_lock();
+    identity::bump_generation();
     remove_dir_if_present(&staging_dir(data_dir))?;
     remove_dir_if_present(&clip_model_dir(data_dir))
 }
 
-/// Where a download unpacks and verifies before [`commit_staged_for`] swaps it in.
+/// Where a download unpacks and verifies before [`recover_for`] swaps it in.
 fn staging_dir(data_dir: &Path) -> PathBuf {
     data_dir.join("clip-model.staging")
 }
