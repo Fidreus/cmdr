@@ -1,8 +1,15 @@
 //! The confirmed local check the write guards ask: a real repo's view is
 //! refused, a real folder that merely shares the name isn't.
 
-use super::wiring::local_path_is_in_a_restic_view;
+use crate::test_support::native_app_path as app;
+use cmdr_fs::app_path::AppPathBuf;
+use cmdr_listing::testing::app_text;
 use std::path::Path;
+
+/// [`super::wiring::local_path_is_in_a_restic_view`] for a local fixture path.
+fn local_path_is_in_a_restic_view(path: &Path) -> bool {
+    super::wiring::local_path_is_in_a_restic_view(&app(path))
+}
 
 fn repo_shaped(root: &Path) {
     for folder in ["data", "index", "keys", "snapshots"] {
@@ -45,17 +52,29 @@ fn a_real_folder_with_the_name_is_not() {
 fn the_memo_check_answers_only_what_the_hub_confirmed() {
     use super::wiring::{memo_says_in_a_restic_view, repos};
 
-    let repo = Path::new("/share/backups/test-restic");
-    let inside = repo.join("Browse snapshots/latest/a.txt");
-    assert!(!memo_says_in_a_restic_view("memo-check", &inside), "never met");
+    // An in-memory share's path: `/`-rooted reads as an app path on every host, Windows too.
+    let in_view = |volume_id: &str, path: &str| memo_says_in_a_restic_view(volume_id, &app_text(path));
+    let repo = "/share/backups/test-restic";
+    let inside = "/share/backups/test-restic/Browse snapshots/latest/a.txt";
+    assert!(!in_view("memo-check", inside), "never met");
 
-    repos().overlay_row("memo-check", repo);
-    assert!(memo_says_in_a_restic_view("memo-check", &inside));
-    assert!(!memo_says_in_a_restic_view("memo-check", &repo.join("config")));
-    assert!(
-        !memo_says_in_a_restic_view("another-volume", &inside),
-        "keyed by volume"
-    );
+    repos().overlay_row_at("memo-check", &app_text(repo));
+    assert!(in_view("memo-check", inside));
+    assert!(!in_view("memo-check", "/share/backups/test-restic/config"));
+    assert!(!in_view("another-volume", inside), "keyed by volume");
+}
+
+/// A repo on a `scheme://` parent is keyed by its whole remote root, so the
+/// memo the overlay seeded answers for paths inside its view (#1308).
+#[test]
+fn the_memo_check_keeps_a_remote_root_whole() {
+    use super::wiring::{memo_says_in_a_restic_view, repos};
+
+    repos().overlay_row("memo-check-remote", Path::new("sftp://nas/backups"));
+    assert!(memo_says_in_a_restic_view(
+        "memo-check-remote",
+        &AppPathBuf::from_text("sftp://nas/backups/Browse snapshots/latest/a.txt").expect("an sftp path"),
+    ));
 }
 
 /// A repo whose folder holds more than a repo root can isn't read to the end.

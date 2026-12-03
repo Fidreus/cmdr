@@ -325,7 +325,21 @@ fn system_keychain_aliases_from(server: &str, hosts: &[NetworkHost]) -> Vec<Stri
     out
 }
 
-/// Tries to retrieve SMB credentials from the Keychain.
+/// Who started an OS-mount → direct upgrade, which decides how far its credential
+/// lookup may reach. ❗ Each trigger picks one: ❌ never derived from a string.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum CredentialLookup {
+    /// Nobody asked (the launch and Servers-visit adopter pass, the mount watcher):
+    /// memory ONLY, a credential this session already read or a sheet proved. ❌ Never
+    /// the store, whose every read can raise a Keychain prompt nobody asked for.
+    SessionOnly,
+    /// A person opened the share (a pane landing on it, "Connect directly"): the store
+    /// too, read at most ONCE per key per session, hit or miss, on the memo the share
+    /// list and a mount share (`keychain::read_server_credentials_once`).
+    PersonStarted,
+}
+
+/// The SMB credentials saved for the mount's server, as far as `lookup` may reach.
 ///
 /// Tries multiple keys: by the server of the saved share the mount belongs to
 /// (`known_shares::saved_share_of_mount`, by the mount's id or `mount_path`), by hostname
@@ -337,12 +351,17 @@ fn system_keychain_aliases_from(server: &str, hosts: &[NetworkHost]) -> Vec<Stri
 /// session went out as a guest while the macOS mount was signed in. Off 445, the
 /// port-less keys are tried LAST, so a password saved before keys carried the port
 /// still works; on 445 the keys are exactly the port-less ones.
+///
+/// ❗ Every key, share-level and port-less ones included, goes through the one-read memo
+/// under [`CredentialLookup::PersonStarted`] and memory only under
+/// [`CredentialLookup::SessionOnly`], so no key is read from a background pass or twice.
 pub(crate) async fn get_keychain_password(
     server_ip: &str,
     hostname: Option<&str>,
     port: u16,
     share: &str,
     mount_path: &str,
+    lookup: CredentialLookup,
 ) -> Option<(String, String)> {
     use crate::network::server_identity::smb_server;
 
@@ -379,8 +398,12 @@ pub(crate) async fn get_keychain_password(
                     keychain::note_found_under_portless(&smb_server(server, port), server);
                 }
             };
-            // Try share-level credentials first (more specific)
-            if let Ok(creds) = keychain::get_credentials(server, Some(&share)) {
+            // Share-level credentials first (more specific).
+            let share_level = match lookup {
+                CredentialLookup::SessionOnly => keychain::cached_share_credentials(server, &share),
+                CredentialLookup::PersonStarted => keychain::read_share_credentials_once(server, &share),
+            };
+            if let Some(creds) = share_level {
                 log::debug!(
                     "Found Keychain credentials via server={:?}, share={:?}",
                     LogPrivate::host(server),
@@ -389,8 +412,12 @@ pub(crate) async fn get_keychain_password(
                 note(server);
                 return Some((creds.username, creds.password));
             }
-            // Try server-level credentials
-            if let Ok(creds) = keychain::get_credentials(server, None) {
+            // Then the server's, asked only now: a share-level hit spends no server read.
+            let server_level = match lookup {
+                CredentialLookup::SessionOnly => keychain::session_credentials(server),
+                CredentialLookup::PersonStarted => keychain::read_server_credentials_once(server),
+            };
+            if let Some(creds) = server_level {
                 log::debug!(
                     "Found Keychain credentials via server={:?} (server-level)",
                     LogPrivate::host(server)

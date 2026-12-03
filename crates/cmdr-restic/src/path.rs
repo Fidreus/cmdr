@@ -14,7 +14,7 @@ use std::borrow::Cow;
 // The lexical naming lives in `cmdr-fs`, so the listing engine and the write
 // guards can ask it without linking `rustic_core`; one definition, re-exported.
 // A host confirms `restic_route`'s candidate through
-// `ResticRepos::confirm_repo` before it routes.
+// `ResticRepos::confirm_repo_at` before it routes.
 pub use cmdr_fs::restic_view::{VIRTUAL_ENTRY_NAME, restic_route};
 
 /// Which snapshot a folder name inside the view stands for.

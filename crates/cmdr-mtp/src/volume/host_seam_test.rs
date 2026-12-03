@@ -228,6 +228,62 @@ async fn a_new_object_whose_name_needs_an_escape_patches_its_pane() {
     device.teardown(&manager).await;
 }
 
+/// A `MutationEvent` names a child by its LISTED row text (`cmdr_fs::volume::MutationEvent`),
+/// so a caller holding a row's name (a literal U+10FEFF, as the device lists it) patches the
+/// pane through `Created` and `Renamed.to` as it does through `Deleted`: the name crosses the
+/// listed-name door before the stat, ❌ never read as app spelling, where U+10FEFF is a live
+/// escape for the byte `0xFF` that no device lists (#1355).
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_mutation_event_names_a_child_by_its_listed_row_text() {
+    use cmdr_fs::app_path::AppPathBuf;
+    use cmdr_fs::volume::MutationEvent;
+
+    let _guard = device_lock().await;
+    let (listings, manager, device, volume) = recording_walk_fixture().await;
+    let dir = app_path!("/host-seam-listed");
+    volume.create_directory(dir).await.expect("creating the folder");
+    let listed = "dir-\u{10FEFF}";
+    let folder = AppPathBuf::from_listed_text(&format!("/host-seam-listed/{listed}"), app_path::PathFlavor::Posix)
+        .expect("the app's spelling of that device name");
+    volume
+        .create_directory(&folder)
+        .await
+        .expect("creating the folder the device lists as `dir-U+10FEFF`");
+
+    let before = listings.change_count();
+    volume
+        .notify_mutation(&volume.volume_id, dir, MutationEvent::Created(listed.to_string()))
+        .await;
+    volume
+        .notify_mutation(
+            &volume.volume_id,
+            dir,
+            MutationEvent::Renamed {
+                from: "dir-old".to_string(),
+                to: listed.to_string(),
+            },
+        )
+        .await;
+
+    let changes = listings.changes();
+    let patched: Vec<String> = changes[before..]
+        .iter()
+        .filter_map(|(_, _, change)| match change {
+            DirectoryChange::Added(entry) | DirectoryChange::Renamed { new_entry: entry, .. } => {
+                Some(entry.name.clone())
+            }
+            _ => None,
+        })
+        .collect();
+    assert_eq!(
+        patched,
+        vec![listed.to_string(), listed.to_string()],
+        "`Created` and `Renamed.to` both stat the row by its listed name"
+    );
+
+    device.teardown(&manager).await;
+}
+
 /// A one-shot `VolumeReadStream` over bytes already in hand: what an upload's
 /// source looks like when the test doesn't care where the bytes came from.
 struct BytesStream {

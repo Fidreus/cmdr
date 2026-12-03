@@ -32,7 +32,7 @@ and what moved is in § "rustic_core 0.14.0 facts". The guardrails the whole fea
 
 ## The view (`volume.rs`)
 
-`ResticVolume::new(hub, volume_id, parent, repo_root)` is the view rooted at `<repo>/Browse snapshots`
+`ResticVolume::new_at(hub, volume_id, parent, repo_root)` is the view rooted at `<repo>/Browse snapshots`
 (`VIRTUAL_ENTRY_NAME`). It's the same shape as `GitPortalVolume` (`crates/cmdr-git/DETAILS.md` § "The portal is a routed
 volume"): the host routes a path here, and the volume classifies the whole path itself (`path::classify`), so a resolved
 path stays the caller's path.
@@ -281,17 +281,17 @@ as long as it stays loaded; `docs/notes/restic/open-cost.md` § "Streaming the i
 The host's route is lexical (`restic_route`: the folder holding the FIRST `Browse snapshots` component), so it confirms
 the candidate before routing:
 
-- `confirm_repo(volume_id, parent, root)` answers `Some(true)`, `Some(false)`, or `None` (UNDECIDED: the parent failed
-  or outran the 5 s deadline), from the memo or ONE listing of `root` run through `is_restic_repo`. A yes is remembered
-  for good; a no for 30 s, so a real non-repo folder named `Browse snapshots` doesn't cost a listing per call; an
-  undecided answer for 5 s, so every path below a slow folder doesn't pay the deadline. A read may pass through on
-  `None`; ❗ a write must refuse on it, or it could put a real `Browse snapshots` folder inside a repo. The listing runs
-  on its own task and the deadline only stops the wait: it's detached, ❌ never dropped (an abandoned MTP transaction
-  wedges the phone). The index load's listing of `index/` is detached on a cancel the same way.
+- `confirm_repo_at(volume_id, parent, root)` answers `Some(true)`, `Some(false)`, or `None` (UNDECIDED: the parent
+  failed or outran the 5 s deadline), from the memo or ONE listing of `root` run through `is_restic_repo`. A yes is
+  remembered for good; a no for 30 s, so a real non-repo folder named `Browse snapshots` doesn't cost a listing per
+  call; an undecided answer for 5 s, so every path below a slow folder doesn't pay the deadline. A read may pass through
+  on `None`; ❗ a write must refuse on it, or it could put a real `Browse snapshots` folder inside a repo. The listing
+  runs on its own task and the deadline only stops the wait: it's detached, ❌ never dropped (an abandoned MTP
+  transaction wedges the phone). The index load's listing of `index/` is detached on a cancel the same way.
 - `overlay_row(volume_id, root)` is the row the host's overlay adds to a pane's listing of a repo it recognized from the
   entries, and it confirms the repo in the memo for free.
-- `serves_confirmed(volume_id, root)` is the memo alone, zero I/O, for a synchronous seam: `Some(true)`, `Some(false)`,
-  or `None` (never asked, undecided, or the no went stale).
+- `serves_confirmed_at(volume_id, root)` is the memo alone, zero I/O, for a synchronous seam: `Some(true)`,
+  `Some(false)`, or `None` (never asked, undecided, or the no went stale).
 - The memo holds 1,024 answers; when full, the "no"s and undecided ones go first.
 
 ## The storage adapter (`backend.rs`)
@@ -406,8 +406,9 @@ Dots in the time, since `:` isn't a valid name character in Finder.
 `snapshot_list` is a pure function of the raw snapshots and a `TimeZone`, so tests pin a zone (Stockholm) rather than
 depend on the machine's.
 
-`restic_route` is lexical: the folder holding the path's first `Browse snapshots` component (a repo backed up inside a
-snapshot still routes at the outer boundary). It's a candidate, not a verdict; § "Is this folder a repo?".
+`restic_route` is lexical over an app path: the folder holding the path's first `Browse snapshots` name (a repo backed
+up inside a snapshot still routes at the outer boundary), a slice cut by the app path's own `parent`, so a remote root
+stays whole (`sftp://nas/backups`). It's a candidate, not a verdict; § "Is this folder a repo?".
 
 ## App paths
 
@@ -425,18 +426,17 @@ tests' `/Volumes/…` fixtures root the same on every OS.
   `spelled`. Until escapes go live, an escape in app text is the bridge's lossless spelling of a literal escape-range
   code point the wire carried, so `spelled` spells it back before a name match, a row, or an error, as `Path` did; once
   live, the text stays.
-- **Typed forms beside the `std::path` ones the app calls**: `ResticVolume::new_at`,
-  `ResticRepos::{confirm_repo_at, serves_confirmed_at, overlay_row_at}`, `FixtureRepo::{write_into_at, sync_into_at}`.
-  The old forms cross once each through `hub::bridged`, the crate's one `legacy_unchecked`, and go with it when the
-  app's route, overlay, snapshot watch, and tests switch (#1225). `test_fixtures::std_path_of`, the tests' one
-  `as_std_legacy`, feeds `cmdr_fs::volume::conformance` and `InMemoryVolume::set_stat_failing`, which still take
-  `std::path` (§ "11").
-- **❗ A repo on a `scheme://` parent (SFTP, WebDAV, S3, NFS, MTP) can't be browsed yet**, as before:
-  `restic_route_candidates` reads `Path` components, which collapse `sftp://h/x` to `sftp:/h/x`, and no canonical pane
-  path sits under that root, so every path in the view is `NotFound` (`Path::strip_prefix` read the canonical path as
-  relative before, with the same answer). A typed root through the `*_at` forms browses. The one place `AppPath`'s `Eq`
-  answers differently from `PathBuf`'s here: that collapsed root and the overlay's canonical spelling are two memo keys
-  now, so the route's confirm lists the folder once where it read the overlay's answer.
+- **The route, the confirm, the memo, and the view are typed only**: `restic_route` / `restic_route_candidates` take an
+  `&AppPath` and answer slices of it, `ResticRepos::{confirm_repo_at, serves_confirmed_at}`, `ResticVolume::new_at`.
+  `overlay_row` and `FixtureRepo::{write_into, sync_into}` keep a `std::path` form beside their `*_at` twin, crossing
+  once each through `hub::bridged`, the crate's one `legacy_unchecked`; they go when the overlay and tests switch
+  (#1225). `test_fixtures::std_path_of`, the tests' one `as_std_legacy`, feeds `cmdr_fs::volume::conformance` and
+  `InMemoryVolume::set_stat_failing`, which still take `std::path` (§ "11").
+- **❗ A repo root is never rebuilt from `std::path` components**: they collapse `sftp://h/x` to `sftp:/h/x`, a folder
+  the parent doesn't serve, so the confirm never answered yes and a repo on SFTP, WebDAV, S3, or a phone never browsed
+  (#1308; regression: `restic_view::tests::a_remote_root_stays_one_root` and the host's
+  `a_repo_on_a_remote_parent_confirms_and_lists_latest`). `AppPath`'s `Eq` is exact text, so the collapsed spelling
+  would also be a second memo key beside the overlay's.
 
 ## Detection (`detect.rs`)
 
@@ -472,10 +472,10 @@ unlocked view.
 - **Copy-out** holds the index for its whole run through its transfer hold, paused or not (§ "The index lifecycle", "A
   transfer's hold"), and through its read streams; a whole-snapshot pre-scan goes through `list_directory` per folder,
   which joins the same load.
-- **The host route** calls `restic_route`, then `confirm_repo` (or `serves_confirmed` on a sync seam), and builds a
-  `ResticVolume` over the parked hub. The overlay calls `is_restic_repo` on the entries, then `overlay_row`, whose row
-  carries the reserved `restic:snapshots` icon id (`OVERLAY_ROW_ICON_ID`) the frontend draws and recognizes it by. Both:
-  `apps/desktop/src-tauri/src/file_system/restic/DETAILS.md`.
+- **The host route** walks `restic_route_candidates`, then `confirm_repo_at` (or `serves_confirmed_at` on a sync seam),
+  and builds a `ResticVolume` over the parked hub. The overlay calls `is_restic_repo` on the entries, then
+  `overlay_row`, whose row carries the reserved `restic:snapshots` icon id (`OVERLAY_ROW_ICON_ID`) the frontend draws
+  and recognizes it by. Both: `apps/desktop/src-tauri/src/file_system/restic/DETAILS.md`.
 - `ResticVolume::backend_kind` is `BackendKind::Restic`, so the host's matches (favorites, the error report, the stall
   watch, the index) never read a snapshot as a local disk. `VIRTUAL_ENTRY_NAME` and `restic_route` are defined in
   `cmdr_fs::restic_view` (the listing engine asks them without linking rustic) and re-exported here.
@@ -522,9 +522,9 @@ exactly what it exposes. Each has a caller in the host:
 
 - Detection: `is_restic_repo` (the overlay asks it per listing).
 - The route: `restic_route` and `VIRTUAL_ENTRY_NAME` (the host's lexical gate, and the row's name).
-- The hub: `ResticRepos`, with `new`, `confirm_repo`, `serves_confirmed`, and `overlay_row`, each with its `*_at` twin
-  for an app path (§ "App paths").
-- The view: `ResticVolume`, with `new` and `new_at`.
+- The hub: `ResticRepos`, with `new`, `confirm_repo_at`, `serves_confirmed_at`, and `overlay_row` with its
+  `overlay_row_at` twin (§ "App paths").
+- The view: `ResticVolume`, with `new_at`.
 
 `test_fixtures` is `testing`-gated and counts apart. Opening, the snapshot list, trees, and the adapter stay
 crate-private: the volume that needs them lives here.

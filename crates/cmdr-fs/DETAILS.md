@@ -2073,6 +2073,14 @@ lines:
 - **`patching.rs`** (`PatchSource`) answers `notify_mutation` and the created / deleted / renamed patches around it. A
   patch is a courtesy and ❌ never fails the mutation that earned it, so every function returns `()`. A rename across
   directories is two changes, ❗ never one `Renamed`.
+- **A `MutationEvent` names a child by its LISTED row text** (`FileEntry.name`, an escape-range code point literal), on
+  every backend and in every variant: `Deleted` / `Renamed.from` match a cached row by it, and `Created` / `Modified` /
+  `Renamed.to` stat the child through the listed-name door (`AppName::from_listed_text`, or `AppNameBuf::from_typed`
+  with the host's namer, the same spelling), which a remote or device backend decodes back to the name it listed
+  (#1310). A producer holding an app name sends `listed_row_name` of it (`patching::parent_and_name`). One spelling for
+  all four, so a caller holding a row's name and one holding an app path can't patch different rows. Pinned on MTP,
+  whose names once read `Created` as app spelling (#1355), by
+  `host_seam_test::a_mutation_event_names_a_child_by_its_listed_row_text` (`cmdr-mtp`).
 - **`secret_store.rs`** is the only place a backend reads or writes a stored secret, always on a blocking task: the
   store can put a Keychain prompt in front of a call, and a modal dialog on the async runtime holds every other volume.
   A sign-in (`SignIn`, the trait's `reconnect_with_credentials` payload) is filed by `keep_signed_in_secret` only once

@@ -115,7 +115,7 @@ fn reject_if_routed_over_a_parent<'a>(
         // Only a path INSIDE an archive is read-only; the `.zip` file itself is a regular file.
         if cmdr_archive::path_is_inside_archive(&path)
             || crate::file_system::git::wiring::portal_serves(&path)
-            || crate::file_system::restic::wiring::local_path_is_in_a_restic_view(&path)
+            || crate::file_system::restic::wiring::local_path_is_in_a_restic_view(app)
         {
             return Err(WriteOperationError::ReadOnlyDevice {
                 path: text(), // The text the pane sent, as it always named the refusal.

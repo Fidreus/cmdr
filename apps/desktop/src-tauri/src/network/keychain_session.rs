@@ -6,8 +6,11 @@
 //! can raise a system prompt, so a share list's ⌘R or a second mount must not ask again.
 //! A hit lands in the keychain's cache (`keychain::get_credentials`), so later reads
 //! answer from memory; a miss is remembered here as spent. The listing and the mount
-//! share this one memo. ❌ Nothing on a background path calls [`ReadOnce::read`]: only a
-//! listing or a mount a person started.
+//! share this one memo, keyed by account, so a share's own entry (`smb://host/share`) and
+//! each port spelling get one read apiece. ❌ Nothing on a background path calls
+//! [`ReadOnce::read`]: only a listing, a mount, or an OS-mount upgrade a person started
+//! (a pane opening the share, "Connect directly"). The launch pass and the mount watcher
+//! answer from memory (`smb_server_address::CredentialLookup`).
 
 use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, Mutex};

@@ -341,7 +341,15 @@ async fn the_upgrade_finds_a_password_the_sheet_saved_off_port_445() {
     crate::network::keychain::save_credentials("keytest-offport:11482", None, "testuser", "pw")
         .expect("the test secret store always accepts");
 
-    let found = get_keychain_password("keytest-offport", None, 11482, "public", "").await;
+    let found = get_keychain_password(
+        "keytest-offport",
+        None,
+        11482,
+        "public",
+        "",
+        CredentialLookup::PersonStarted,
+    )
+    .await;
 
     assert_eq!(found, Some(("testuser".to_string(), "pw".to_string())));
 }
@@ -354,13 +362,29 @@ async fn a_password_saved_without_the_port_is_still_found() {
     crate::network::keychain::save_credentials("keytest-legacy", None, "old", "pw")
         .expect("the test secret store always accepts");
 
-    let found = get_keychain_password("keytest-legacy", None, 11482, "public", "").await;
+    let found = get_keychain_password(
+        "keytest-legacy",
+        None,
+        11482,
+        "public",
+        "",
+        CredentialLookup::PersonStarted,
+    )
+    .await;
 
     assert_eq!(found, Some(("old".to_string(), "pw".to_string())));
     // ❗ Noted, so forgetting this server's password takes the entry it was found under.
     crate::network::keychain::forget_server_credentials(&["keytest-legacy:11482".to_string()], &[]).expect("forgot");
     assert_eq!(
-        get_keychain_password("keytest-legacy", None, 11482, "public", "").await,
+        get_keychain_password(
+            "keytest-legacy",
+            None,
+            11482,
+            "public",
+            "",
+            CredentialLookup::PersonStarted
+        )
+        .await,
         None
     );
 }
@@ -394,7 +418,15 @@ async fn the_upgrade_signs_in_as_the_saved_server_whatever_address_the_mount_has
     };
     crate::network::known_shares::update_known_share(row.clone());
 
-    let found = get_keychain_password("fd00::7", None, 445, "public", "/Volumes/keytest-public").await;
+    let found = get_keychain_password(
+        "fd00::7",
+        None,
+        445,
+        "public",
+        "/Volumes/keytest-public",
+        CredentialLookup::PersonStarted,
+    )
+    .await;
     forget_rows(&[row]);
 
     assert_eq!(found, Some(("test_user_1".to_string(), "pw".to_string())));
@@ -409,7 +441,137 @@ async fn a_password_for_another_port_of_the_machine_is_not_found() {
         .expect("the test secret store always accepts");
 
     assert_eq!(
-        get_keychain_password("keytest-twoports", None, 11482, "public", "").await,
+        get_keychain_password(
+            "keytest-twoports",
+            None,
+            11482,
+            "public",
+            "",
+            CredentialLookup::PersonStarted
+        )
+        .await,
         None
+    );
+}
+
+/// Files `username` under `server`'s (and `share`'s, when given) account in the store
+/// itself, behind the keychain's in-memory cache: a password saved in an earlier session,
+/// which only a store read (and maybe a system prompt) can find.
+fn stored_behind_the_cache(server: &str, share: Option<&str>, username: &str) {
+    let key = crate::network::server_identity::credential_key(server);
+    let account = match share {
+        Some(share) => format!("smb://{key}/{share}"),
+        None => format!("smb://{key}"),
+    };
+    crate::secrets::store()
+        .set(&account, format!("{username}\x0012345678").as_bytes())
+        .expect("the test secret store always accepts");
+}
+
+/// ❗ **A background upgrade (the launch pass, the mount watcher) never reads the
+/// Keychain** (#1515): each read can raise a system prompt nobody asked for. A password
+/// only the store holds stays unread, under every key the upgrade tries: share-level,
+/// server-level, port-keyed, and port-less. And nothing is spent, so the first open a
+/// person starts still reads it.
+#[tokio::test]
+async fn a_background_upgrade_never_reads_the_keychain() {
+    let _secrets = crate::test_support::isolate_secrets();
+    stored_behind_the_cache("keytest-bg-share:11482", Some("public"), "share_user");
+    stored_behind_the_cache("keytest-bg-server:11482", None, "server_user");
+    stored_behind_the_cache("keytest-bg-portless", None, "portless_user");
+
+    for server in ["keytest-bg-share", "keytest-bg-server", "keytest-bg-portless"] {
+        assert_eq!(
+            get_keychain_password(server, None, 11482, "public", "", CredentialLookup::SessionOnly).await,
+            None,
+            "{server}: a background upgrade found a password it could only have read from the store"
+        );
+    }
+
+    assert_eq!(
+        get_keychain_password(
+            "keytest-bg-portless",
+            None,
+            11482,
+            "public",
+            "",
+            CredentialLookup::PersonStarted
+        )
+        .await
+        .map(|(username, _)| username),
+        Some("portless_user".to_string()),
+        "the background pass spent no read"
+    );
+}
+
+/// ❗ **The first open a person starts reads the Keychain once, and the upgrade uses
+/// what it read from then on** (#1515): a background pass afterwards signs in from
+/// memory, and the store isn't asked again.
+#[tokio::test]
+async fn the_first_person_started_open_reads_once_then_the_upgrade_uses_it() {
+    let _secrets = crate::test_support::isolate_secrets();
+    stored_behind_the_cache("keytest-person:11482", Some("public"), "share_user");
+
+    let first = get_keychain_password(
+        "keytest-person",
+        None,
+        11482,
+        "public",
+        "",
+        CredentialLookup::PersonStarted,
+    )
+    .await;
+    assert_eq!(first.map(|(username, _)| username), Some("share_user".to_string()));
+
+    // Gone from the store: only what the first read left in memory can answer now.
+    crate::secrets::store()
+        .delete("smb://keytest-person:11482/public")
+        .expect("deleted from the store");
+    for lookup in [CredentialLookup::SessionOnly, CredentialLookup::PersonStarted] {
+        assert_eq!(
+            get_keychain_password("keytest-person", None, 11482, "public", "", lookup)
+                .await
+                .map(|(username, _)| username),
+            Some("share_user".to_string()),
+            "{lookup:?} answers from the one read"
+        );
+    }
+}
+
+/// A miss is spent too, under each key the upgrade tries: a second open (the next pane
+/// on the share, "Connect directly") asks the store no second time, so no server gets
+/// asked twice in a session.
+#[tokio::test]
+async fn a_person_started_miss_is_not_read_again() {
+    let _secrets = crate::test_support::isolate_secrets();
+
+    assert_eq!(
+        get_keychain_password(
+            "keytest-miss",
+            None,
+            11482,
+            "public",
+            "",
+            CredentialLookup::PersonStarted
+        )
+        .await,
+        None
+    );
+    stored_behind_the_cache("keytest-miss:11482", Some("public"), "share_user");
+    stored_behind_the_cache("keytest-miss:11482", None, "server_user");
+    stored_behind_the_cache("keytest-miss", None, "portless_user");
+
+    assert_eq!(
+        get_keychain_password(
+            "keytest-miss",
+            None,
+            11482,
+            "public",
+            "",
+            CredentialLookup::PersonStarted
+        )
+        .await,
+        None,
+        "every key's one read was spent on the miss"
     );
 }

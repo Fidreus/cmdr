@@ -294,7 +294,7 @@ pub async fn scan_volume_via_trait(
                 // navigable); we just don't walk its subtree, so its size stays
                 // honestly unknown rather than a misleading roll-up. See `system_dirs`.
                 // The path is made for a folder alone, the one row the walk lists next.
-                match descent_of(volume.as_ref(), &here, &entry) {
+                match descent_of(volume.as_ref(), &here, &dir_path, &entry) {
                     Some((child_path, path)) => {
                         scan_ctx.register_dir(child_path.clone(), id);
                         queue.push_back((child_path, path));

@@ -138,8 +138,8 @@ nothing may decide "same file" or "inside" by app path. The rules and the loopba
 of `cmdr-operations`' oracle callers (`scan_walker`, `scan_oracle`, `conflict_preflight`, `look_alike`,
 `scan_preview/volume`, `delete/volume_scan`, `archive_edit/engine`) and in multi-rename's `name_rules_at`, so it lands
 with the write engine's typed starts. `CoveredEntry.path`, `rename_dir_as_app_path`, `counted_dir_as_app_path`, and
-`routing::lexical_spelling` (until `cmdr_git::portal_route` and `cmdr_fs::restic_view` take app paths; `cmdr-git`'s
-surface is capped, David's call) wait on the same step.
+`routing::lexical_spelling` (until `cmdr_git::portal_route` takes an app path, as `cmdr_fs::restic_view` does since
+#1308; `cmdr-git`'s surface is capped, David's call) wait on the same step.
 
 ### The escape on the wire and in the frontend (10f's scope)
 
@@ -252,10 +252,13 @@ point back intact, and a mangled echo of `caf<escape>.txt` as `caf\u{FFFD}.txt` 
   `appTextToPath` and `pathFromBareText` budgets are empty (the tripwire refuses a production escape producer
   otherwise); and 10a–10e are landed.
 - **DONE**: #1236 closes; the escape gate's budget stays empty for good (the check keeps refusing a new site).
-- **Left from the groundwork**: MTP's index feed (`ResolvedMtpObject::path`) still hands the literal storage path over
-  typed, and MTP's `notify_mutation` reads a `Created`/`Renamed` name as app spelling (its own producers send typed
-  names); `MutationEvent`'s names have no stated spelling. Both before 10f's producers: #1355. In the app,
-  `tools/sensitive.rs` (#1371), `tags_io` (10f), and `native_drag/fulfillment.rs` (#1310) still cross text.
+- **Left from the groundwork**: in the app, `tools/sensitive.rs` (#1371), `tags_io` (10f), and
+  `native_drag/fulfillment.rs` (#1310) still cross text. #1355 closed the trait-walk and MTP holes: the network walks
+  list a row by its listed name (`network_scanner::row_path` / `child_of`), MTP's index feed hands over the app's
+  spelling, and `MutationEvent`'s names are listed row text on every backend (`crates/cmdr-fs/DETAILS.md`, the
+  `patching.rs` bullets). Still open in the index: its stored text is the LISTED text (`app_text`), while a cover root
+  (`lifecycle/cover/ground.rs`) and the read side (`index_read_path`) take a pane's app text, so a frontier root or a
+  pane path under a folder named with an escape-range code point still misses; 10f decides the index's spelling.
 - **10f retires every `app_text::as_std_path_text` use first** (app text byte for byte into an engine keyed by
   `std::path` text; the escape gate can't see these, so they're listed here, and none may hand its value to the OS):
   `file_system/git/commit_counts.rs` (two: the portal's rows), `listing_index_sizes/count/mod.rs` (the view-row check),

@@ -4,7 +4,6 @@
 //! The seam's own rules live in `crates/cmdr-listing/src/host/overlays_test.rs`;
 //! the walker-exposure consequences in `walker_exposure_tests.rs`.
 
-use std::path::Path;
 use std::sync::Arc;
 
 use super::overlay::ResticOverlay;
@@ -15,6 +14,7 @@ use cmdr_fs::restic_view::VIRTUAL_ENTRY_NAME;
 use cmdr_listing::host::ListingOverlay;
 use cmdr_listing::testing::app_text;
 
+/// An in-memory share's path: `/`-rooted reads as an app path on every host, Windows too.
 const REPO: &str = "/share/backups/test-restic";
 
 fn entry(name: &str, is_directory: bool) -> FileEntry {
@@ -54,12 +54,7 @@ fn a_plain_folder_and_a_big_folder_get_no_row() {
 #[tokio::test]
 async fn a_repo_seen_through_a_routed_volume_gets_no_row() {
     let parent: Arc<dyn Volume> = Arc::new(InMemoryVolume::new("Share"));
-    let view = cmdr_restic::ResticVolume::new(
-        Arc::clone(wiring::repos()),
-        "overlay-routed",
-        parent,
-        Path::new(REPO).to_path_buf(),
-    );
+    let view = cmdr_restic::ResticVolume::new_at(Arc::clone(wiring::repos()), "overlay-routed", parent, app_text(REPO));
     assert!(view.routes_over_a_parent());
     assert!(!ResticOverlay.applies_to(&view, &app_text(REPO), &repo_entries()));
 }
@@ -76,11 +71,11 @@ fn the_row_points_at_the_view_and_confirms_the_repo() {
     assert!(rows[0].is_directory);
     assert_eq!(rows[0].path, format!("{REPO}/{VIRTUAL_ENTRY_NAME}"));
     assert_eq!(
-        wiring::repos().serves_confirmed("overlay-seeds", Path::new(REPO)),
+        wiring::repos().serves_confirmed_at("overlay-seeds", &app_text(REPO)),
         Some(true)
     );
     assert_eq!(
-        wiring::repos().serves_confirmed("another-volume", Path::new(REPO)),
+        wiring::repos().serves_confirmed_at("another-volume", &app_text(REPO)),
         None,
         "keyed by the volume the listing came from"
     );

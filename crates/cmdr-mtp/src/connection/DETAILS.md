@@ -362,15 +362,16 @@ back as `/Documents\report-2.txt` and a device name holding `\` read as two (`cr
   literal text, and the URL is what the host keys a pane by, in the app's spelling of the row (#1310).
 - **The host seams still take `&Path`**: `directory_changed`, `authoritative_listing`, and `ScanBoundary::dir` / `file`.
   Each call crosses through `std_path_for_host`, the crate's one bridge call; its doc names what retires each seam. The
-  index feed's `ResolvedMtpObject::path` is the typed storage path itself (`AppPathBuf`), which the index splits by the
-  app path's own arithmetic. The whole-device `FullRefresh` key (`mtp://{device}`) is a host key built as text, never an
-  app path.
+  index feed's `ResolvedMtpObject::path` is the storage path in the app's spelling (`AppPathBuf::from_listed_text`, as
+  `url_of` spells it), which the index splits by the app path's own arithmetic and crosses back through `listed_text` to
+  the listed names its walks keyed (#1355). The whole-device `FullRefresh` key (`mtp://{device}`) is a host key built as
+  text, never an app path.
 - **Text that isn't valid Unicode keeps today's answer**: no device name holds an escape (`mtp-rs` hands over
   `String`s), and a device name with a literal escape-range code point lists under its literal text, as the rows did.
   Storage paths hold that literal text too (`child` reads a device name as app spelling, so a name whose escape-range
   code points aren't canonical escapes, `caf\u{10FEC3}\u{10FEA9}`, has no path and no row). Every exit to the app
-  respells it (`url_of`, `listing_path`, a pre-scan child, `move_rename::sibling`), ❗ except the index feed's
-  `ResolvedMtpObject::path`, which hands the literal storage path over typed (#1310's class, left for 10f).
+  respells it (`url_of`, `listing_path`, a pre-scan child, `move_rename::sibling`, the index feed's
+  `ResolvedMtpObject::path`). Pinned by `resolve_test::the_index_feed_spells_a_device_name_as_the_app_spells_its_row`.
 
 ## Same-named siblings
 

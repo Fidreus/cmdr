@@ -120,7 +120,8 @@ fn plan(
 /// auto paths, so the per-share switch, the per-volume upgrade lock, and the
 /// `is_already_direct` re-check all hold here too. `FallbackNotice::Announce`: the
 /// person is looking at this share, so a failure is news they can act on (once per
-/// server per run).
+/// server per run). `CredentialLookup::PersonStarted`: the person opened it, so this is
+/// where a saved password nobody read yet gets its one Keychain read (#1515).
 pub(crate) fn upgrade_on_pane_open(volume_id: &str) {
     if !crate::file_system::is_direct_smb_enabled()
         || cmdr_fs::volume::VolumeScheme::of(volume_id) != cmdr_fs::volume::VolumeScheme::Smb
@@ -157,6 +158,7 @@ async fn dial(upgrade: PaneUpgrade) {
         &upgrade.mount_path,
         upgrade.info.port,
         FallbackNotice::Announce,
+        crate::network::smb_server_address::CredentialLookup::PersonStarted,
     )
     .await;
 }

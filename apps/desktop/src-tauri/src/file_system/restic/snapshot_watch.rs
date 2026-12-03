@@ -30,6 +30,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, LazyLock, Mutex};
 use std::time::Duration;
 
+use cmdr_fs::app_path::{AppPath, PathArithmetic};
 use cmdr_fs::restic_view::{VIRTUAL_ENTRY_NAME, restic_route_candidates};
 use cmdr_fs::volume::{BackendKind, DirectoryChange, Volume};
 use cmdr_listing::ListingId;
@@ -120,8 +121,7 @@ impl ListingObserver for SnapshotWatch {
     }
 
     fn listing_opened(&self, opened: &OpenedListing<'_>) {
-        let Some(repo_root) = repo_a_listing_watches(opened.volume_id, opened.volume, &lexical_spelling(opened.path))
-        else {
+        let Some(repo_root) = repo_a_listing_watches(opened.volume_id, opened.volume, opened.path) else {
             return;
         };
         hold(
@@ -150,13 +150,14 @@ impl ListingObserver for SnapshotWatch {
 /// The repo is the first candidate the hub has confirmed, the same boundary the
 /// route took, so a folder named `Browse snapshots` backed up INSIDE a snapshot
 /// isn't read as a repo of its own.
-pub(crate) fn repo_a_listing_watches(volume_id: &str, volume: &dyn Volume, path: &Path) -> Option<PathBuf> {
+pub(crate) fn repo_a_listing_watches(volume_id: &str, volume: &dyn Volume, path: &AppPath) -> Option<PathBuf> {
     if volume.backend_kind() != BackendKind::Restic {
         return None;
     }
     let repo_root = restic_route_candidates(path)
-        .find(|candidate| wiring::repos().serves_confirmed(volume_id, candidate) == Some(true))?;
-    (path == repo_root.join(VIRTUAL_ENTRY_NAME)).then_some(repo_root)
+        .find(|candidate| wiring::repos().serves_confirmed_at(volume_id, candidate) == Some(true))?;
+    let at_the_view_root = path.parent() == Some(repo_root) && path.file_name() == Some(VIRTUAL_ENTRY_NAME);
+    at_the_view_root.then(|| lexical_spelling(repo_root).into_owned())
 }
 
 /// The host's composer heard a change on `volume_id`: re-list the snapshots

@@ -223,7 +223,10 @@ fn register_discovered_volumes() {
 /// each. Non-blocking: failures are logged and skipped.
 ///
 /// If any SMB mounts are found, holds the mDNS browse for the pass so the
-/// upgrade's Keychain lookup (keyed by hostname, not IP) can find stored creds.
+/// upgrade's credential lookup (keyed by hostname, not IP) can find a password this
+/// session already read. ❗ Memory only (`CredentialLookup::SessionOnly`): this pass
+/// never reads the Keychain, so a share whose password nobody read yet stays on the
+/// macOS mount until a pane opens it (#1515).
 /// This mirrors the manual "Connect directly" and mount-time auto-upgrade paths,
 /// so existing OS-mounted SMB shares get the same treatment as new ones — see
 /// "SMB upgrade waits briefly for mDNS to warm" in `network/DETAILS.md`.
@@ -262,7 +265,7 @@ pub fn upgrade_existing_smb_mounts() {
     //
     // Only shares this pass hasn't tried yet this run (`smb_upgrade::AdopterTries`):
     // the pass runs on every Servers visit, and re-dialing a share whose try failed
-    // re-reads its Keychain entry each time. The pane-open upgrade owns the retries.
+    // costs a dial each time. The pane-open upgrade owns the retries.
     let tries = &crate::network::smb_upgrade::ADOPTER_TRIES;
     let mounted = os_mounted_smb_shares();
     if tries.lock_ignore_poison().untried(mounted).is_empty() {
@@ -280,7 +283,7 @@ pub fn upgrade_existing_smb_mounts() {
     };
 
     // Hold the mDNS browse for the whole pass so the per-volume hostname resolution
-    // can find the host. Without it, the Keychain lookup misses on auth-required
+    // can find the host. Without it, the credential lookup misses on auth-required
     // shares (creds are keyed by hostname like `smb://testnas/share`, not by IP).
     // Each volume's own `discover_server` holds it too; this one covers the wait
     // below. `None` with networking off, and the pass goes ahead on IPs alone.
@@ -288,7 +291,7 @@ pub fn upgrade_existing_smb_mounts() {
 
     // Use tauri's runtime spawn (this runs during setup() before Tokio is fully available).
     // Wait for mDNS discovery to reach Active state (initial burst complete) so hostname
-    // resolution is available for Keychain lookup.
+    // resolution is available for the credential lookup.
     tauri::async_runtime::spawn(async move {
         let _pass = pass; // released when this task ends, whatever the outcome
         let _browse = browse;
@@ -330,6 +333,7 @@ pub fn upgrade_existing_smb_mounts() {
                 &mount_path,
                 info.port,
                 crate::network::os_mount_notice::FallbackNotice::StayQuiet,
+                crate::network::smb_server_address::CredentialLookup::SessionOnly,
             )
             .await;
         }

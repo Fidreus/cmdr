@@ -96,6 +96,9 @@ Every `Volume` body takes the trait's `&AppPath` with no bridge (`crates/cmdr-fs
   (the listed-text door, `app_spelling_of` and `url_of`, #1310), the value the wire and the bridge make of that row's
   text; the session layer's storage paths keep the device's literal text inside. Pinned by
   `storage_path::tests::a_report_url_spells_a_listed_escape_range_name_as_the_app_does`.
+- **`notify_mutation` reads every name as listed row text** (`MutationEvent`'s spelling, `crates/cmdr-fs/DETAILS.md`,
+  the `patching.rs` bullets): `Created` / `Renamed.to` stat the child through `AppName::from_listed_text`, and this
+  crate's own producers send the device's spelling (the storage path's name, `device_name`, or `device_spelling`).
 - Tests build typed paths: `app_path!`, `volume/test_paths.rs` (`row` for a listed row's path, `child`), and
   `mtp_path_of_text` for the relative text pins.
 
