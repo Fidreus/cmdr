@@ -628,7 +628,7 @@ pub(crate) async fn register_smb_volume(
 /// `notice` is the caller's answer to "is anyone watching this share?"
 /// ([`FallbackNotice`]): the startup pass says no, the mount watcher and the
 /// pane-open upgrade say yes.
-/// `lookup` says whether a person started it ([`CredentialLookup`]): only then is the
+/// `lookup` says whether a person started it ([`CredentialLookup`](super::smb_server_address::CredentialLookup)): only then is the
 /// Keychain read (network `DETAILS.md` § "The OS-mount upgrade reads the Keychain only for a person").
 pub(crate) async fn resolve_and_register_smb_volume(
     server: &str,
