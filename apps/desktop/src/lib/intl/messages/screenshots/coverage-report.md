@@ -19,31 +19,31 @@ Per catalog area, each renderable key is one of these:
 
 Coverage is PARTIAL by design. Uncoupled keys are expected, not bugs.
 
-**Total: 4291 / 6306 keys have a screenshot (68%):** 2104 direct (33%), 1968 representative (31%), and 219 not shown
-(3%). 1818 remain uncoupled, and 197 are native surfaces a webview capture cannot reach.
+**Total: 4400 / 6309 keys have a screenshot (70%):** 2201 direct (35%), 1977 representative (31%), and 222 not shown
+(4%). 1713 remain uncoupled, and 196 are native surfaces a webview capture cannot reach.
 
 | Area            | Direct | Representative | Not shown | Uncoupled | Native | Total | Any % |
 | --------------- | -----: | -------------: | --------: | --------: | -----: | ----: | ----: |
-| aboutThis       |    167 |              0 |        10 |       174 |      0 |   351 |   50% |
+| aboutThis       |    168 |              0 |         9 |       174 |      0 |   351 |   50% |
 | adb             |      3 |              0 |         0 |        19 |      0 |    22 |   14% |
 | ai              |      1 |            161 |         0 |         0 |      0 |   162 |  100% |
 | askCmdr         |    176 |            322 |         3 |        48 |      0 |   549 |   91% |
 | commandPalette  |      3 |              2 |         0 |         2 |      0 |     7 |   71% |
-| commands        |    244 |              5 |         1 |        90 |      0 |   340 |   74% |
-| common          |      8 |              1 |         1 |         9 |      0 |    19 |   53% |
+| commands        |    247 |              5 |         1 |        87 |      0 |   340 |   74% |
+| common          |      7 |              1 |         1 |        10 |      0 |    19 |   47% |
 | crashReporter   |     12 |             11 |         0 |         0 |      0 |    23 |  100% |
 | downloads       |      9 |              6 |         0 |        21 |      0 |    36 |   42% |
 | errorReporter   |     12 |              0 |         4 |        43 |      0 |    59 |   27% |
-| errors          |    189 |            524 |         0 |         0 |      0 |   713 |  100% |
+| errors          |    198 |            518 |         0 |         0 |      0 |   716 |  100% |
 | feedback        |      8 |              6 |         0 |         2 |      0 |    16 |   88% |
-| fileExplorer    |    146 |             70 |        11 |       388 |      0 |   615 |   37% |
-| fileOperations  |    129 |            110 |         7 |       144 |      0 |   390 |   63% |
+| fileExplorer    |    170 |             62 |        11 |       372 |      0 |   615 |   40% |
+| fileOperations  |    130 |            110 |         7 |       143 |      0 |   390 |   63% |
 | goToPath        |      5 |              7 |         0 |         2 |      0 |    14 |   86% |
 | indexing        |     34 |             18 |         0 |        18 |      0 |    70 |   74% |
 | licensing       |     53 |             36 |         1 |        26 |      0 |   116 |   78% |
 | lowDiskSpace    |      0 |              0 |         0 |         5 |      0 |     5 |    0% |
 | main            |      7 |              0 |         0 |        56 |      2 |    65 |   11% |
-| menu            |      4 |              0 |         1 |         0 |    195 |   200 |    3% |
+| menu            |      4 |              0 |         2 |         0 |    194 |   200 |    3% |
 | mtp             |     18 |              3 |         0 |         0 |      0 |    21 |  100% |
 | multiRename     |     78 |              0 |        12 |       147 |      0 |   237 |   38% |
 | notifications   |      0 |              0 |         0 |         1 |      0 |     1 |    0% |
@@ -54,39 +54,43 @@ Coverage is PARTIAL by design. Uncoupled keys are expected, not bugs.
 | search          |      8 |             56 |         0 |         0 |      0 |    64 |  100% |
 | securityNotices |      0 |              0 |         0 |        16 |      0 |    16 |    0% |
 | selection       |     12 |              0 |         2 |         1 |      0 |    15 |   93% |
-| servers         |     64 |             90 |        13 |        55 |      0 |   222 |   75% |
-| settings        |    361 |             51 |       120 |       419 |      0 |   951 |   56% |
+| servers         |     63 |             90 |        15 |        54 |      0 |   222 |   76% |
+| settings        |    420 |             74 |       120 |       337 |      0 |   951 |   65% |
 | shortcuts       |     37 |             45 |         0 |         0 |      0 |    82 |  100% |
 | stateRecovery   |      0 |              0 |         0 |        33 |      0 |    33 |    0% |
 | suggestedOps    |     69 |              0 |        17 |        31 |      0 |   117 |   74% |
 | transfer        |      2 |             22 |         0 |         0 |      0 |    24 |  100% |
-| ui              |     38 |              0 |         2 |        36 |      0 |    76 |   53% |
+| ui              |     39 |              0 |         4 |        33 |      0 |    76 |   57% |
 | updates         |      6 |             29 |         0 |         0 |      0 |    35 |  100% |
 | viewer          |     25 |            110 |         0 |         0 |      0 |   135 |  100% |
-| whatsNew        |      7 |              1 |         1 |         2 |      0 |    11 |   82% |
+| whatsNew        |      8 |              1 |         0 |         2 |      0 |    11 |   82% |
 
 ## Surfaces to review
 
-The run captured 363 surfaces. This section is regenerated every run, so it stays true as the UI changes.
+The run captured 388 surfaces. This section is regenerated every run, so it stays true as the UI changes.
 
-### No key's screenshot (10)
+### No key's screenshot (14)
 
 No key is coupled to these images: every key they recorded is coupled to another surface, so no translator sees them and
 dropping one costs no coverage. Worth considering, NOT an automatic delete. To drop one, remove its staging (or add it
 to `DROPPED_GALLERY_STATES` for a gallery state) in `test/e2e-playwright/`.
 
-- `settings-behavior-navigation-and-file-ops-page-4` (97 keys, each coupled elsewhere)
-- `onboarding-fda-denied` (95 keys, each coupled elsewhere)
-- `servers-hub-nearby` (88 keys, each coupled elsewhere)
-- `expiration` (88 keys, each coupled elsewhere)
+- `settings-advanced-page-8` (133 keys, each coupled elsewhere)
+- `onboarding-fda-denied` (92 keys, each coupled elsewhere)
+- `expiration` (87 keys, each coupled elsewhere)
 - `settings-appearance-tint-page-2` (84 keys, each coupled elsewhere)
 - `settings-appearance-date-format` (79 keys, each coupled elsewhere)
-- `settings-appearance-date-format-page-3` (79 keys, each coupled elsewhere)
+- `settings-image-indexing-importance-done` (70 keys, each coupled elsewhere)
+- `settings-image-indexing-importance-waiting` (69 keys, each coupled elsewhere)
+- `settings-image-indexing-importance-counting` (69 keys, each coupled elsewhere)
+- `settings-image-indexing-importance-counting-page-3` (69 keys, each coupled elsewhere)
+- `settings-image-indexing-importance-scanning` (68 keys, each coupled elsewhere)
+- `settings-image-indexing-on-page-3` (62 keys, each coupled elsewhere)
 - `settings-appearance-listing-page-2` (51 keys, each coupled elsewhere)
 - `viewer-encoding` (20 keys, each coupled elsewhere)
 - `toast-compare-needs-two-folders` (2 keys, each coupled elsewhere)
 
-### Captured at a reduced UI zoom (11)
+### Captured at a reduced UI zoom (10)
 
 ❗ These surfaces are taller than the display allows even with the window grown to full height, so the driver reduced
 the UI zoom to fit the whole surface in frame. **The text in these images is smaller than what a user sees.** Judge
@@ -99,7 +103,6 @@ length against the other screenshots, not these.
 - `suggested-ops-servers`: captured at 90% zoom
 - `tell-me-about-this-app`: captured at 80% zoom
 - `tell-me-about-this-standard-folder`: captured at 80% zoom
-- `tell-me-about-this-verdict-waiting`: captured at 90% zoom
 - `transfer-confirmation-copy`: captured at 90% zoom
 - `transfer-confirmation-copy-single`: captured at 90% zoom
 - `transfer-confirmation-move`: captured at 90% zoom

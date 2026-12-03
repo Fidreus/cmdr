@@ -22,7 +22,7 @@
   "servers.hub.colType": "Type",
   "@servers.hub.colType": {
     "description": "Label for which protocol a server speaks (SFTP, WebDAV, SMB), on the card where the AI suggests a server to add. One word.",
-    "screenshot": "servers-hub.png"
+    "screenshot": "suggested-ops-servers.png"
   },
   "servers.hub.addServer": "Add server…",
   "@servers.hub.addServer": {
@@ -31,7 +31,9 @@
   },
   "servers.hub.status.connected": "Connected",
   "@servers.hub.status.connected": {
-    "description": "Status of a server the app is talking to right now. One word, ADJECTIVE."
+    "description": "Status of a server the app is talking to right now. One word, ADJECTIVE.",
+    "screenshot": "servers-hub.png",
+    "screenshotNote": "Your string isn’t visible in this screenshot. It shows up in another state of this screen, like an open menu or tooltip, a running step, or further down a list. Use the description for the meaning and this image for the context."
   },
   "servers.hub.status.saved": "Saved",
   "@servers.hub.status.saved": {
@@ -48,7 +50,8 @@
   "servers.hub.status.foundNearby": "Found nearby",
   "@servers.hub.status.foundNearby": {
     "description": "Status of a server Cmdr can see on the local network right now, whether or not the user saved it. Two words.",
-    "screenshot": "servers-hub.png"
+    "screenshot": "servers-hub.png",
+    "screenshotNote": "Your string isn’t visible in this screenshot. It shows up in another state of this screen, like an open menu or tooltip, a running step, or further down a list. Use the description for the meaning and this image for the context."
   },
   "servers.hub.status.signedOut": "Signed out",
   "@servers.hub.status.signedOut": {

@@ -172,13 +172,13 @@
   "downloads.shortcutRow.scopeTitle": "Global",
   "@downloads.shortcutRow.scopeTitle": {
     "description": "Card title in the Keyboard shortcuts settings for system-wide (global) shortcuts, above the go-to-latest-download row. A short section title. 'global' = works from any app.",
-    "screenshot": "settings-keyboard-shortcuts-page-26.png"
+    "screenshot": "settings-keyboard-shortcuts-page-24.png"
   },
 
   "downloads.shortcutRow.commandName": "Go to latest download <marker>(global)</marker>",
   "@downloads.shortcutRow.commandName": {
     "description": "Name of the editable system-wide shortcut row in Keyboard shortcuts settings. <marker> wraps the '(global)' tag (shown dimmed) that signals this hotkey fires from any app. Keep the parentheses around 'global'.",
-    "screenshot": "settings-keyboard-shortcuts-page-26.png"
+    "screenshot": "settings-keyboard-shortcuts-page-25.png"
   },
 
   "downloads.shortcutRow.modifiedTooltip": "Modified from default",

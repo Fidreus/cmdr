@@ -201,6 +201,16 @@
         localState != null && localState.enabled && localState.qualifyingCount === null && covered?.pending === true,
     )
 
+    // Which line the preview shows, in the template's own branch order.
+    type PreviewState = 'waitingForDriveIndex' | 'waitingForImportance' | 'counting' | 'preview' | 'none'
+    const previewState = $derived.by((): PreviewState => {
+        if (waitingForDriveIndex) return 'waitingForDriveIndex'
+        if (waitingForImportance) return 'waitingForImportance'
+        if (covered === null) return 'counting'
+        if (covered.folders > 0) return 'preview'
+        return covered.pending ? 'counting' : 'none'
+    })
+
     // The incremental hint: the signed image delta vs the last settled bucket. Shown only while
     // the live bucket differs from the settled baseline (i.e. mid-adjustment).
     const delta = $derived.by(() => {
@@ -300,13 +310,15 @@
         thumbProps={{ 'data-test': 'media-importance-threshold' }}
     />
 
-    <p class="mi-preview type-caption" aria-live="polite">
-        {#if waitingForDriveIndex}
+    <!-- `data-preview-state` names the branch that renders, for tests and the screenshot
+         capture to wait on (never the wording). -->
+    <p class="mi-preview type-caption" aria-live="polite" data-preview-state={previewState}>
+        {#if previewState === 'waitingForDriveIndex'}
             <!-- The drive scan hasn't finished: one honest line about the wait,
                  replacing the generic counting spinner (same single-line rule as
                  the importance wait below). -->
             {tString('settings.mediaIndex.importanceThreshold.waitingForDriveIndex')}
-        {:else if waitingForImportance}
+        {:else if previewState === 'waitingForImportance'}
             <!-- Deferred on importance: one honest line, replacing the generic
                  "Working out how much this covers…" spinner (same underlying wait). -->
             {tString('settings.mediaIndex.importanceThreshold.waitingForImportance')}

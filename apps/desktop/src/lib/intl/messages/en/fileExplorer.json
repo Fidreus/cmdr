@@ -80,7 +80,8 @@
     "placeholders": {
       "location": "the pane and folder, already worded by fileExplorer.pane.location (e.g. Left pane, Downloads)"
     },
-    "visibility": "screenReader"
+    "visibility": "screenReader",
+    "screenshot": "servers-hub.png"
   },
   "fileExplorer.pane.locationHiddenItems": "{location}. {emptyState}",
   "@fileExplorer.pane.locationHiddenItems": {
@@ -98,7 +99,6 @@
       "countText": "how many items are selected, already formatted for display (e.g. 1,204)",
       "count": "the same number (drives the wording, including the nothing-selected case)"
     },
-    "screenshot": "multi-rename-presets.png",
     "visibility": "screenReader"
   },
   "fileExplorer.pane.filterMatches": "{count, plural, =0 {No names contain “{pattern}”} one {{countText} name contains “{pattern}”} other {{countText} names contain “{pattern}”}}",
@@ -109,7 +109,8 @@
       "count": "the same number (drives the singular/plural form and the no-match wording)",
       "pattern": "the characters the user typed to filter the list"
     },
-    "visibility": "screenReader"
+    "visibility": "screenReader",
+    "screenshot": "quick-filter-mode.png"
   },
   "fileExplorer.pane.filterCleared": "{count, plural, =0 {Filter cleared} one {Filter cleared, {countText} name} other {Filter cleared, {countText} names}}",
   "@fileExplorer.pane.filterCleared": {
@@ -197,9 +198,7 @@
   },
   "fileExplorer.diskSpace.somewhatLowNote": "This bar is yellow to indicate that the volume is somewhat low on space.",
   "@fileExplorer.diskSpace.somewhatLowNote": {
-    "description": "The milder twin of fileExplorer.diskSpace.lowNote, shown when the drive is between 80% and 95% full and the bar has turned yellow rather than red. Keep the two sentences parallel in wording, and keep this one's tone the calmer of the pair. A full sentence with its own final punctuation.",
-    "screenshot": "main-window.png",
-    "screenshotNote": "Your string isn’t visible in this screenshot. It shows up in another state of this screen, like an open menu or tooltip, a running step, or further down a list. Use the description for the meaning and this image for the context."
+    "description": "The milder twin of fileExplorer.diskSpace.lowNote, shown when the drive is between 80% and 95% full and the bar has turned yellow rather than red. Keep the two sentences parallel in wording, and keep this one's tone the calmer of the pair. A full sentence with its own final punctuation."
   },
   "fileExplorer.diskSpace.barTooltip": "{hasNotes, select, yes {{sizes}. {notes}} other {{sizes}}}",
   "@fileExplorer.diskSpace.barTooltip": {
@@ -388,7 +387,8 @@
   },
   "fileExplorer.errorPane.goUp": "Go to parent folder",
   "@fileExplorer.errorPane.goUp": {
-    "description": "Button on the folder error screen that opens the folder one level up (for a server’s top folder: where the server was opened from, such as the Servers list or an S3 account’s bucket list). Shown when there is a level above. Same words as the “Go to parent folder” command (commands.navParent.label). Keep it short: it sits in a row next to other buttons and carries a keyboard-shortcut badge."
+    "description": "Button on the folder error screen that opens the folder one level up (for a server’s top folder: where the server was opened from, such as the Servers list or an S3 account’s bucket list). Shown when there is a level above. Same words as the “Go to parent folder” command (commands.navParent.label). Keep it short: it sits in a row next to other buttons and carries a keyboard-shortcut badge.",
+    "screenshot": "network-sign-in-sheet.png"
   },
   "fileExplorer.errorPane.goBack": "Go back",
   "@fileExplorer.errorPane.goBack": {
@@ -398,12 +398,12 @@
   "fileExplorer.errorPane.goHome": "{platform, select, windows {Go to user folder} other {Go to home folder}}",
   "@fileExplorer.errorPane.goHome": {
     "description": "Button on the folder error screen that opens the home folder, the always-available way out. \"Home folder\" means the per-user folder the operating system gives each account (~), not a website home page. The windows branch says \"user folder\", Windows’ own name for it (its \"Home\" is a different place). Keep it short: it sits in a row next to other buttons and carries a keyboard-shortcut badge. The screenshot shows the macOS wording.",
-    "screenshot": "error-message-example.png"
+    "screenshot": "network-sign-in-sheet.png"
   },
   "fileExplorer.errorPane.technicalDetails": "Technical details",
   "@fileExplorer.errorPane.technicalDetails": {
     "description": "Label for a collapsible disclosure on the folder error screen that reveals raw diagnostic info.",
-    "screenshot": "error-message-example.png"
+    "screenshot": "network-sign-in-sheet.png"
   },
   "fileExplorer.errorPane.aMomentAgo": "a moment ago",
   "@fileExplorer.errorPane.aMomentAgo": {
@@ -771,8 +771,7 @@
   "fileExplorer.network.share.signInAs": "Sign in as…",
   "@fileExplorer.network.share.signInAs": {
     "description": "Button in an SMB server's share list header, beside the account the list is signed in as (\"as guest\"). Opens the sign-in sheet to list the shares as another account, for example to see more than a guest can. VERB phrase; the ellipsis says a dialog follows.",
-    "screenshot": "servers-hub.png",
-    "screenshotNote": "Network (SMB) browsing and connection flow. This shows the servers list it starts from; your string appears here or on the closely related browsing, sign-in, or reconnect states reached from it."
+    "screenshot": "network-sign-in-sheet.png"
   },
   "fileExplorer.network.share.accountMenuLabel": "Account on {hostName}: {account}",
   "@fileExplorer.network.share.accountMenuLabel": {
@@ -782,8 +781,7 @@
       "account": "the button's visible text, like “as testuser”"
     },
     "visibility": "screenReader",
-    "screenshot": "servers-hub.png",
-    "screenshotNote": "Network (SMB) browsing and connection flow. This shows the servers list it starts from; your string appears here or on the closely related browsing, sign-in, or reconnect states reached from it."
+    "screenshot": "network-sign-in-sheet.png"
   },
   "fileExplorer.network.share.shareCount": "{count, plural, one {{countText} share} other {{countText} shares}}",
   "@fileExplorer.network.share.shareCount": {
@@ -792,16 +790,17 @@
       "countText": "the number of shares, already formatted for display",
       "count": "the same number of shares (drives the singular/plural form)"
     },
-    "screenshot": "servers-hub.png",
-    "screenshotNote": "Network (SMB) browsing and connection flow. This shows the servers list it starts from; your string appears here or on the closely related browsing, sign-in, or reconnect states reached from it."
+    "screenshot": "network-sign-in-sheet.png"
   },
   "fileExplorer.columns.details": "Details",
   "@fileExplorer.columns.details": {
-    "description": "File-list column header on the Servers list (the list of saved and nearby file servers), over the column holding each server's protocol, address, and account, for example \"SMB · 192.168.1.111 · as testuser\" (where a folder list shows the file extension). Its rendered text is also measured to size the column. A column-header noun naming facts about each server, not a “show more” disclosure: pick your language's noun for details or information."
+    "description": "File-list column header on the Servers list (the list of saved and nearby file servers), over the column holding each server's protocol, address, and account, for example \"SMB · 192.168.1.111 · as testuser\" (where a folder list shows the file extension). Its rendered text is also measured to size the column. A column-header noun naming facts about each server, not a “show more” disclosure: pick your language's noun for details or information.",
+    "screenshot": "servers-hub.png"
   },
   "fileExplorer.columns.lastUsed": "Last used",
   "@fileExplorer.columns.lastUsed": {
-    "description": "File-list column header on the Servers list, over the date column holding when each server was last connected to (where a folder list shows the modified date). Clicking it sorts by that date. Its rendered text is also measured to size the column."
+    "description": "File-list column header on the Servers list, over the date column holding when each server was last connected to (where a folder list shows the modified date). Clicking it sorts by that date. Its rendered text is also measured to size the column.",
+    "screenshot": "servers-hub.png"
   },
   "fileExplorer.network.servers.details": "{protocol} · {address}",
   "@fileExplorer.network.servers.details": {
@@ -810,8 +809,7 @@
       "protocol": "the protocol's short name, for example SMB, SFTP, WebDAV, S3, or NFS",
       "address": "the server's address, for example 192.168.1.111 or nas.local:4450"
     },
-    "screenshot": "servers-hub.png",
-    "screenshotNote": "Network (SMB) browsing and connection flow. This shows the servers list it starts from; your string appears here or on the closely related browsing, sign-in, or reconnect states reached from it."
+    "screenshot": "servers-hub.png"
   },
   "fileExplorer.network.servers.detailsWithAccount": "{protocol} · {address} · {account}",
   "@fileExplorer.network.servers.detailsWithAccount": {
@@ -831,8 +829,7 @@
       "count": "the number, for plural rules",
       "countText": "the same number, already formatted with thousands separators"
     },
-    "screenshot": "servers-hub.png",
-    "screenshotNote": "Network (SMB) browsing and connection flow. This shows the servers list it starts from; your string appears here or on the closely related browsing, sign-in, or reconnect states reached from it."
+    "screenshot": "servers-hub.png"
   },
   "fileExplorer.network.servers.serverCountSearching": "{count, plural, one {{countText} server, looking for more nearby…} other {{countText} servers, looking for more nearby…}}",
   "@fileExplorer.network.servers.serverCountSearching": {
@@ -866,20 +863,17 @@
   "fileExplorer.network.servers.emptyList": "No servers yet. Press F7 to add one.",
   "@fileExplorer.network.servers.emptyList": {
     "description": "Shown in the middle of the Servers list when it lists no servers: nothing saved, nothing mounted, and nothing found on the local network. F7 is the key that opens the Add server sheet; keep it as is.",
-    "screenshot": "servers-hub.png",
-    "screenshotNote": "Network (SMB) browsing and connection flow. This shows the servers list it starts from; your string appears here or on the closely related browsing, sign-in, or reconnect states reached from it."
+    "screenshot": "servers-hub.png"
   },
   "fileExplorer.network.servers.addServerKey": "Add server",
   "@fileExplorer.network.servers.addServerKey": {
     "description": "Label of the F7 button in the function-key bar at the bottom of the window while the Servers list is focused. Pressing it opens the sheet that adds a file server. Very short: it fits a small button.",
-    "screenshot": "servers-hub.png",
-    "screenshotNote": "Network (SMB) browsing and connection flow. This shows the servers list it starts from; your string appears here or on the closely related browsing, sign-in, or reconnect states reached from it."
+    "screenshot": "servers-hub.png"
   },
   "fileExplorer.network.servers.forgetKey": "Forget",
   "@fileExplorer.network.servers.forgetKey": {
     "description": "Label of the F8 button in the function-key bar at the bottom of the window while the Servers list is focused. Pressing it forgets (removes from Cmdr) the saved server under the cursor, after asking. Very short: it fits a small button.",
-    "screenshot": "servers-hub.png",
-    "screenshotNote": "Network (SMB) browsing and connection flow. This shows the servers list it starts from; your string appears here or on the closely related browsing, sign-in, or reconnect states reached from it."
+    "screenshot": "servers-hub.png"
   },
   "fileExplorer.network.servers.accountRootGone": "Nothing is saved under {name} any more, so there’s nothing to open.",
   "@fileExplorer.network.servers.accountRootGone": {
@@ -1734,7 +1728,9 @@
   },
   "fileExplorer.columns.description": "Description",
   "@fileExplorer.columns.description": {
-    "description": "File-list column header on a server's share list, over the column holding each share's description as the server set it (where a folder list shows the file extension). Its rendered text is also measured to size the column."
+    "description": "File-list column header on a server's share list, over the column holding each share's description as the server set it (where a folder list shows the file extension). Its rendered text is also measured to size the column.",
+    "screenshot": "network-sign-in-sheet.png",
+    "screenshotNote": "Your string isn’t visible in this screenshot. It shows up in another state of this screen, like an open menu or tooltip, a running step, or further down a list. Use the description for the meaning and this image for the context."
   },
   "fileExplorer.columns.size": "Size",
   "@fileExplorer.columns.size": {
@@ -1838,7 +1834,7 @@
   "fileExplorer.list.parentRowName": "Parent folder",
   "@fileExplorer.list.parentRowName": {
     "description": "What a screen reader says for the “..” row at the top of the file list, which goes up one folder. Never shown on screen. A noun phrase naming the row, not a command. The reader adds the row’s position after it (for example “1 of 8”).",
-    "screenshot": "transfer-error-permission_denied.png"
+    "screenshot": "network-sign-in-sheet.png"
   },
   "fileExplorer.list.parentRowNameBackTo": "Back to {placeName}",
   "@fileExplorer.list.parentRowNameBackTo": {
@@ -2321,32 +2317,38 @@
   "fileExplorer.imageIndex.file.indexed": "Indexed for image search",
   "@fileExplorer.imageIndex.file.indexed": {
     "description": "Hover tooltip on a small badge over an image file’s icon in the file list. Means this image is fully indexed, so image search can find it by the text inside it.",
-    "visibility": "tooltip"
+    "visibility": "tooltip",
+    "screenshot": "pane-image-index-badges.png"
   },
   "fileExplorer.imageIndex.file.pending": "Waiting to be indexed",
   "@fileExplorer.imageIndex.file.pending": {
     "description": "Hover tooltip on the badge over an image file’s icon. Means the image is queued for image-search indexing but hasn’t been processed yet.",
-    "visibility": "tooltip"
+    "visibility": "tooltip",
+    "screenshot": "pane-image-index-badges.png"
   },
   "fileExplorer.imageIndex.file.indexing": "Indexing now",
   "@fileExplorer.imageIndex.file.indexing": {
     "description": "Hover tooltip on the badge over an image file’s icon. Means an indexing pass is running right now and this image is being processed (as opposed to \"pending\", which is queued with no active pass). Shown for example on a just-moved image whose new location is being re-indexed.",
-    "visibility": "tooltip"
+    "visibility": "tooltip",
+    "screenshot": "pane-image-index-badges.png"
   },
   "fileExplorer.imageIndex.file.stale": "Changed since indexing; will be re-indexed",
   "@fileExplorer.imageIndex.file.stale": {
     "description": "Hover tooltip on the badge over an image file’s icon. Means the file changed after it was indexed, so it’s scheduled to be indexed again.",
-    "visibility": "tooltip"
+    "visibility": "tooltip",
+    "screenshot": "pane-image-index-badges.png"
   },
   "fileExplorer.imageIndex.file.failed": "Couldn’t be indexed",
   "@fileExplorer.imageIndex.file.failed": {
     "description": "Hover tooltip on the badge over an image file’s icon. Means indexing this image didn’t work. Keep it gentle; do not use the words \"error\" or \"failed\" in the visible copy.",
-    "visibility": "tooltip"
+    "visibility": "tooltip",
+    "screenshot": "pane-image-index-badges.png"
   },
   "fileExplorer.imageIndex.file.excluded": "Not included in image search",
   "@fileExplorer.imageIndex.file.excluded": {
     "description": "Hover tooltip on the badge over an image file’s icon. Means this image is outside what image search covers (excluded folder, out of scope, unsupported type, or too big), so it won’t be indexed.",
-    "visibility": "tooltip"
+    "visibility": "tooltip",
+    "screenshot": "pane-image-index-badges.png"
   },
   "fileExplorer.imageIndex.folder.allIndexed": "All {totalText} {total, plural, one {image} other {images}} indexed",
   "@fileExplorer.imageIndex.folder.allIndexed": {
@@ -2355,7 +2357,8 @@
       "totalText": "preformatted count of images under the folder, e.g. \"50\"",
       "total": "the same count as a raw number, for singular/plural selection only"
     },
-    "visibility": "tooltip"
+    "visibility": "tooltip",
+    "screenshot": "settings-image-indexing-chosen-folders.png"
   },
   "fileExplorer.imageIndex.folder.someIndexed": "{doneText} of {totalText} {total, plural, one {image} other {images}} indexed",
   "@fileExplorer.imageIndex.folder.someIndexed": {
@@ -2366,17 +2369,20 @@
       "done": "the indexed count as a raw number, for selection only",
       "total": "the eligible count as a raw number, for singular/plural selection"
     },
-    "visibility": "tooltip"
+    "visibility": "tooltip",
+    "screenshot": "settings-image-indexing-chosen-folders.png"
   },
   "fileExplorer.imageIndex.drive.ariaLabel": "Image search status for this drive",
   "@fileExplorer.imageIndex.drive.ariaLabel": {
     "description": "Accessible label for the small colored dot next to a drive in the volume breadcrumb that shows the drive’s image-search indexing status.",
-    "visibility": "screenReader"
+    "visibility": "screenReader",
+    "screenshot": "pane-image-index-badges.png"
   },
   "fileExplorer.imageIndex.drive.off": "Image search is off for this drive.",
   "@fileExplorer.imageIndex.drive.off": {
     "description": "Tooltip on the drive’s image-search dot when image search is turned off, so none of this drive’s images are indexed.",
-    "visibility": "tooltip"
+    "visibility": "tooltip",
+    "screenshot": "pane-image-index-drive-off.png"
   },
   "fileExplorer.imageIndex.drive.indexing": "{doneText} of {totalText} {total, plural, one {image} other {images}} on this drive indexed; still working.",
   "@fileExplorer.imageIndex.drive.indexing": {
@@ -2387,7 +2393,8 @@
       "done": "the indexed count as a raw number, for selection only",
       "total": "the to-be-indexed count as a raw number, for singular/plural selection"
     },
-    "visibility": "tooltip"
+    "visibility": "tooltip",
+    "screenshot": "pane-image-index-badges.png"
   },
   "fileExplorer.imageIndex.drive.done": "All {totalText} {total, plural, one {image} other {images}} on this drive are indexed.",
   "@fileExplorer.imageIndex.drive.done": {
@@ -2396,7 +2403,8 @@
       "totalText": "preformatted count of images indexed on the drive",
       "total": "the same count as a raw number, for singular/plural selection"
     },
-    "visibility": "tooltip"
+    "visibility": "tooltip",
+    "screenshot": "pane-image-index-drive-done.png"
   },
   "fileExplorer.selectionInfo.dir": "DIR",
   "@fileExplorer.selectionInfo.dir": {
@@ -2780,12 +2788,12 @@
   "fileExplorer.navigation.groupNetwork": "Network",
   "@fileExplorer.navigation.groupNetwork": {
     "description": "Section heading in the volume switcher dropdown for network locations (shared servers and mounted shares).",
-    "screenshot": "onboarding-optional.png"
+    "screenshot": "pane-volume-chooser.png"
   },
   "fileExplorer.navigation.networkVolume": "Servers",
   "@fileExplorer.navigation.networkVolume": {
     "description": "Name of the row in the volume switcher that opens the Servers list: the list of every server the user has saved or Cmdr found nearby. Also the current volume’s name in the breadcrumb while the Servers list is open. The GROUP this row sits in is still called \"Network\" (fileExplorer.navigation.groupNetwork); this is one row inside it.",
-    "screenshot": "ask-cmdr-tools.png"
+    "screenshot": "pane-volume-chooser.png"
   },
   "fileExplorer.navigation.searchResultsVolume": "Search results",
   "@fileExplorer.navigation.searchResultsVolume": {
@@ -3486,7 +3494,7 @@
     "placeholders": {
       "seconds": "whole seconds, already formatted (e.g. 14)"
     },
-    "screenshot": "operation-log-more-pages.png"
+    "screenshot": "conflict-dialog.png"
   },
   "fileExplorer.navigation.driveIndex.refusedUpgradeFailed": "Cmdr couldn’t connect to {name} directly, which it needs to index this share. Check the share is reachable and try again.",
   "@fileExplorer.navigation.driveIndex.refusedUpgradeFailed": {

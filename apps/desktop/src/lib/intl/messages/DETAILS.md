@@ -320,7 +320,9 @@ Two things happen between "the surface is ready" and "the PNG is on disk", both 
 - **States a shot must be in**: a key that only shows in a transient state gets a surface held in that state. Ask Cmdr's
   tool lines are photographed running (`ask-cmdr-every-tool-running`) through the E2E-only `hold_tool_calls` command,
   which parks every call before it dispatches, and a closed dropdown gets a surface with it open
-  (`multi-rename-letter-case`).
+  (`multi-rename-letter-case`). A state only backend counts produce gets its IPC answers stubbed: image indexing's panel
+  states and pane badges (`i18n-capture-image-index.ts`) stub the `media_index_*` commands, waiting on the panel's
+  `data-preview-state` / `data-clip-note` markers, and never download a model.
 - **Cropping** (`ShotOptions.cropSelector`): the registry-driven soft dialogs, toasts, and the `indexing-tile-*` review
   images are cropped to their own element; everything else keeps its window ON PURPOSE, because the window is the
   context. The plugin's `screenshot()` takes only a path, so the crop happens on our bytes (`cropPng`). The rect is

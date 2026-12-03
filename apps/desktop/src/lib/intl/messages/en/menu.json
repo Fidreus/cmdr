@@ -757,7 +757,9 @@
   },
   "menu.network.forgetSavedPassword": "Forget saved password",
   "@menu.network.forgetSavedPassword": {
-    "description": "VERB phrase (imperative). Right-click item on a server whose password is stored in the keychain: deletes the stored password, so the next connection asks for it again. The server itself stays in the list, which is what separates this from menu.network.forgetServer."
+    "description": "VERB phrase (imperative). Right-click item on a server whose password is stored in the keychain: deletes the stored password, so the next connection asks for it again. The server itself stays in the list, which is what separates this from menu.network.forgetServer.",
+    "screenshot": "network-sign-in-sheet.png",
+    "screenshotNote": "Your string isn’t visible in this screenshot. It shows up in another state of this screen, like an open menu or tooltip, a running step, or further down a list. Use the description for the meaning and this image for the context."
   },
   "menu.volume.disconnectBusy": "Disconnect (busy)",
   "@menu.volume.disconnectBusy": {

@@ -1185,7 +1185,7 @@
       "tokensText": "How many tokens, already formatted: exact below 2,000 (like 1,234), compact above (like 194.8k or 1.3M).",
       "tokens": "The same count as a number, to pick the plural form."
     },
-    "screenshot": "ask-cmdr-every-tool-page-2.png"
+    "screenshot": "ask-cmdr-tools.png"
   },
   "askCmdr.turnStats.summaryNoDuration": "{calls, plural, one {{callsText} tool call} other {{callsText} tool calls}} · {tokens, plural, one {{tokensText} token} other {{tokensText} tokens}}",
   "@askCmdr.turnStats.summaryNoDuration": {

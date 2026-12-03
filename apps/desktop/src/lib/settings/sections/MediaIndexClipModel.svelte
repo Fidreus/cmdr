@@ -117,7 +117,7 @@
 </SettingRow>
 
 {#if unsupported}
-    <p class="cm-note type-caption">{tString('settings.mediaIndex.clip.notSupported')}</p>
+    <p class="cm-note type-caption" data-clip-note="notSupported">{tString('settings.mediaIndex.clip.notSupported')}</p>
 {:else if status?.supported}
     <div class="clip-model">
         {#if installed}
@@ -127,7 +127,7 @@
                     <span>{tString('settings.mediaIndex.clip.ready')}</span>
                 </p>
             {:else}
-                <p class="cm-note type-caption">{tString('settings.mediaIndex.clip.offButInstalled')}</p>
+                <p class="cm-note type-caption" data-clip-note="offButInstalled">{tString('settings.mediaIndex.clip.offButInstalled')}</p>
             {/if}
             <Button size="mini" variant="danger" disabled={deleting} onclick={() => void remove()}>
                 {#if deleting}
@@ -137,11 +137,11 @@
                 {/if}
             </Button>
             {#if deleteFailed}
-                <p class="cm-note type-caption">{tString('settings.mediaIndex.clip.deleteFailed')}</p>
+                <p class="cm-note type-caption" data-clip-note="deleteFailed">{tString('settings.mediaIndex.clip.deleteFailed')}</p>
             {/if}
         {:else if enabled}
             {#if !status.configured}
-                <p class="cm-note type-caption">{tString('settings.mediaIndex.clip.comingSoon')}</p>
+                <p class="cm-note type-caption" data-clip-note="comingSoon">{tString('settings.mediaIndex.clip.comingSoon')}</p>
             {:else}
                 <Button size="mini" disabled={downloading} onclick={() => void download()}>
                     {#if downloading}
@@ -156,7 +156,7 @@
                     {/if}
                 </Button>
                 {#if downloadFailed}
-                    <p class="cm-note type-caption">{tString('settings.mediaIndex.clip.failed')}</p>
+                    <p class="cm-note type-caption" data-clip-note="failed">{tString('settings.mediaIndex.clip.failed')}</p>
                 {/if}
             {/if}
         {/if}

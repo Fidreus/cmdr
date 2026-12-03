@@ -329,8 +329,7 @@
     "placeholders": {
       "rateText": "the files-per-second rate, already formatted for display (e.g. 0.4 or 1,500)",
       "count": "the same rate as a number (drives the singular/plural form of the noun)"
-    },
-    "screenshot": "queue.png"
+    }
   },
   "fileOperations.shared.andJoin": "{a} and {b}",
   "@fileOperations.shared.andJoin": {
@@ -703,11 +702,13 @@
   },
   "fileOperations.transferDialog.osJunkFiles.toggle": "Skip system clutter files (.DS_Store, Thumbs.db, and more)",
   "@fileOperations.transferDialog.osJunkFiles.toggle": {
-    "description": "Checkbox label in the 'To' group of the copy, move, and compress dialog. When checked, this one operation leaves out the files that macOS, Windows, and Linux drop beside a person’s own files, which other systems show as clutter. The same set applies on every OS: Finder’s .DS_Store and the ._ files macOS writes beside items; the Thumbs.db, ehthumbs.db, and ehthumbs_vista.db thumbnail caches Windows writes; and the .nfs… and .fuse_hidden… files Linux keeps for deleted files that are still open. The parenthesis names two examples; “and more” stands for the rest, which the setting’s help text lists. Keep the filenames (.DS_Store, Thumbs.db) exactly as written. Same wording as the setting (settings.fileOperations.osJunkFiles.label), plus the examples."
+    "description": "Checkbox label in the 'To' group of the copy, move, and compress dialog. When checked, this one operation leaves out the files that macOS, Windows, and Linux drop beside a person’s own files, which other systems show as clutter. The same set applies on every OS: Finder’s .DS_Store and the ._ files macOS writes beside items; the Thumbs.db, ehthumbs.db, and ehthumbs_vista.db thumbnail caches Windows writes; and the .nfs… and .fuse_hidden… files Linux keeps for deleted files that are still open. The parenthesis names two examples; “and more” stands for the rest, which the setting’s help text lists. Keep the filenames (.DS_Store, Thumbs.db) exactly as written. Same wording as the setting (settings.fileOperations.osJunkFiles.label), plus the examples.",
+    "screenshot": "transfer-dialog.png"
   },
   "fileOperations.transferDialog.osJunkFiles.dontAskAgain": "Don’t ask again",
   "@fileOperations.transferDialog.osJunkFiles.dontAskAgain": {
-    "description": "Link right after the “Skip … files” checkbox in the copy, move, and compress dialog (fileOperations.transferDialog.osJunkFiles.toggle), shown while the setting says to ask each time. Opens Settings at that setting, where the user can pick a default (include or skip) so the dialog stops asking. A short phrase (no question mark), styled as a link."
+    "description": "Link right after the “Skip … files” checkbox in the copy, move, and compress dialog (fileOperations.transferDialog.osJunkFiles.toggle), shown while the setting says to ask each time. Opens Settings at that setting, where the user can pick a default (include or skip) so the dialog stops asking. A short phrase (no question mark), styled as a link.",
+    "screenshot": "transfer-dialog.png"
   },
   "fileOperations.transferDialog.osJunkFiles.includingByDefault": "Including by default",
   "@fileOperations.transferDialog.osJunkFiles.includingByDefault": {

@@ -47,6 +47,7 @@ import {
 } from './i18n-capture-special.js'
 import { captureErrorPaneExample, captureMainExplorerSurfaces } from './i18n-capture-surfaces-main.js'
 import { captureGalleryDialogs } from './i18n-capture-gallery.js'
+import { captureImageIndexPane, captureImageIndexSettings } from './i18n-capture-image-index.js'
 import { captureAskCmdrSurfaces } from './i18n-capture-ask-cmdr.js'
 import {
   captureAskCmdrDecisions,
@@ -223,6 +224,14 @@ export const MAIN_PASS_STEPS: readonly MainPassStep[] = [
       await captureSettingsWindow(main, report, failed)
     },
   },
+
+  // Image indexing switched on: the Settings panel's states and the pane's badges. After the
+  // Settings group, whose Image indexing surface shows the panel switched off, so the keys above
+  // the toggle stay there and everything below it couples here.
+  ...[
+    { name: 'image-index-settings', capture: captureImageIndexSettings },
+    { name: 'image-index-pane', capture: captureImageIndexPane },
+  ].map(isolatedStep),
 
   // Viewer subsurfaces (search, context menu, pickers). Each opens its own viewer
   // window (own webview context and sink) on a fixture file.
