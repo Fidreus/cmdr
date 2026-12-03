@@ -21,8 +21,8 @@
 
 use super::process::{kill_process, kill_stale_llama_servers};
 use super::state::{
-    MANAGER, get_ai_dir, get_cloud_config, get_current_model, is_fully_installed, load_state, new_manager_state,
-    save_state,
+    MANAGER, ServerEvent, ServerEvents, get_ai_dir, get_cloud_config, get_current_model, is_fully_installed,
+    load_state, new_manager_state, save_state,
 };
 use super::{
     AiServerDown, AiServerReady, AiStarting, AiStatus, AiTranslateError, AiTranslateErrorKind, is_local_ai_supported,
@@ -42,7 +42,7 @@ use tauri_specta::Event as _;
 // `get_provider` (commands/selection.rs) and the stream-cancellation registry (suggestions.rs).
 
 pub(super) use super::install::cleanup_stale_partial_download;
-use super::on_demand::{LocalServerState, ServerEvent, ServerEvents};
+use super::on_demand::LocalServerState;
 use super::server::{begin_start, stop_server};
 pub use super::state::get_provider;
 pub use super::stream_registry::cancel_stream;
@@ -50,8 +50,9 @@ pub(super) use super::stream_registry::{register_stream, unregister_stream};
 
 /// Initializes the AI manager. Called once on app startup.
 ///
-/// Only sets up directories and cleans stale PIDs. Does NOT start the server.
-/// Server start is triggered later by `configure_ai` when the frontend pushes settings.
+/// Only sets up directories, cleans stale PIDs, and spawns the idle watcher
+/// (`on_demand::watch_idle`). Does NOT start the server. Server start is triggered later by
+/// `configure_ai` when the frontend pushes settings.
 pub fn init<R: Runtime>(app: &AppHandle<R>) {
     let ai_dir = get_ai_dir(app);
     let state = load_state(&ai_dir);
@@ -80,6 +81,8 @@ pub fn init<R: Runtime>(app: &AppHandle<R>) {
     if let Some(ref mut m) = *manager {
         cleanup_stale_partial_download(m);
     }
+    drop(manager);
+    tauri::async_runtime::spawn(super::on_demand::watch_idle(&MANAGER));
 
     log::debug!("AI manager: initialized (server start deferred until configure_ai)");
 }

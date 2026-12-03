@@ -8,12 +8,13 @@
 //! here. See `ai/DETAILS.md` § Startup flow.
 
 use super::extract::{LLAMA_SERVER_BINARY, extract_bundled_llama_server};
-use super::on_demand::{ServerEvent, ServerEvents, announce};
 use super::process::{
     SERVER_LOG_FILENAME, find_available_port, is_child_running, kill_and_reap_in_background, kill_stale_llama_servers,
     log_diagnostics, read_log_tail, spawn_llama_server,
 };
-use super::state::{MANAGER, ManagerState, get_ai_dir, is_fully_installed, save_state};
+use super::state::{
+    MANAGER, ManagerState, ServerEvent, ServerEvents, announce, get_ai_dir, is_fully_installed, save_state,
+};
 use super::{get_default_model, get_model_by_id, is_local_ai_supported};
 use crate::ignore_poison::IgnorePoison;
 use crate::managed_policy::ManagedAiRefusal;
@@ -188,7 +189,7 @@ pub(super) fn handle_startup_outcome(outcome: StartupOutcome, pid: u32) {
 
 /// The bookkeeping every startup ends with, the installer's included: clears `server_starting`
 /// unless a newer startup has taken over the slot, marks a failure sticky, starts the idle clock
-/// and its watcher on success, and bumps `changes` so waiting requests re-decide. Returns the
+/// on success, and bumps `changes` so waiting requests and the idle watcher re-decide. Returns the
 /// event sender for the caller to announce with, outside the lock.
 pub(super) fn record_startup_outcome(outcome: &StartupOutcome, pid: u32) -> Option<ServerEvents> {
     let mut manager = MANAGER.lock_ignore_poison();
@@ -199,7 +200,6 @@ pub(super) fn record_startup_outcome(outcome: &StartupOutcome, pid: u32) -> Opti
             StartupOutcome::Ready => {
                 m.start_failed = false;
                 m.last_used = tokio::time::Instant::now();
-                tauri::async_runtime::spawn(super::on_demand::watch_idle(&MANAGER, pid));
             }
             StartupOutcome::Failed(_) => m.start_failed = true,
             StartupOutcome::Cancelled => {}
@@ -311,7 +311,7 @@ pub(super) async fn wait_for_server_health(
             return StartupOutcome::Failed(format!("llama-server process (PID {pid}) died during startup"));
         }
 
-        if super::client::health_check(port).await {
+        if health_check(port).await {
             log::debug!("AI server: healthy on port {port} after {}s", (i + 1) / 2);
             return StartupOutcome::Ready;
         }
@@ -332,6 +332,40 @@ pub(super) async fn wait_for_server_health(
     let last_lines = read_log_tail(ai_dir, 20);
     crate::log_error!("AI server: health check timed out. Last log lines:\n{last_lines}");
     StartupOutcome::Failed(String::from("llama-server failed to become healthy within 60s"))
+}
+
+/// Checks if the local llama-server is healthy. Pings `/health` directly; `genai`
+/// doesn't expose this, and it's not a chat call anyway.
+async fn health_check(port: u16) -> bool {
+    let url = format!("http://127.0.0.1:{port}/health");
+
+    let client = match cmdr_http::client_builder()
+        .timeout(std::time::Duration::from_secs(2))
+        .build()
+    {
+        Ok(c) => c,
+        Err(e) => {
+            log::debug!("AI health_check: failed to build client: {e}");
+            return false;
+        }
+    };
+
+    match client.get(&url).send().await {
+        Ok(response) => {
+            let status = response.status();
+            if status.is_success() {
+                true
+            } else {
+                let body = response.text().await.unwrap_or_default();
+                log::debug!("AI health_check: HTTP {status}, body: {body}");
+                false
+            }
+        }
+        Err(e) => {
+            log::trace!("AI health_check: connection error (expected during startup): {e}");
+            false
+        }
+    }
 }
 
 /// Whether a failed server's process still runs (a timeout) or already exited and was reaped by

@@ -53,10 +53,10 @@ export function createBreadcrumbFit(getTexts: () => string[]): BreadcrumbFit {
     })
   })
 
-  // After each fit lands in the DOM, unless a segment has keyboard focus (it scrolls itself in).
+  // After each fit lands in the DOM (reading `shown` reruns this per fit; with no segments there's
+  // nothing to scroll), unless a segment has keyboard focus (it scrolls itself in).
   $effect(() => {
-    void shown
-    if (container && !container.contains(document.activeElement)) restAtEnd(container)
+    if (shown.length > 0 && container && !container.contains(document.activeElement)) restAtEnd(container)
   })
 
   function observe(node: HTMLElement): ActionReturn {

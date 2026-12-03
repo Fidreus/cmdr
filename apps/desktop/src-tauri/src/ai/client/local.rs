@@ -11,7 +11,7 @@ use genai::resolver::{AuthData, Endpoint, ServiceTargetResolver};
 use genai::{Client, ModelIden, ServiceTarget};
 
 use super::{AiBackend, AiError, GENAI_BUILD_WITH_REQWEST, local_http_client};
-use crate::ai::on_demand::LocalLease;
+use crate::ai::on_demand::{LeaseRefusal, LocalLease};
 
 impl AiBackend {
     /// The on-device server Cmdr manages, wherever it listens. Every request first leases it
@@ -45,6 +45,15 @@ impl AiBackend {
     }
 }
 
+impl From<LeaseRefusal> for AiError {
+    fn from(refusal: LeaseRefusal) -> Self {
+        match refusal {
+            LeaseRefusal::Unavailable => Self::Unavailable,
+            LeaseRefusal::Managed(refusal) => Self::Managed(refusal),
+        }
+    }
+}
+
 /// Keeps `lease` alive exactly as long as `stream`: a streaming reply holds the local model
 /// loaded until the caller drops the stream, finished or cancelled.
 pub(in crate::ai) fn held_while_streaming<T: Send + 'static>(
@@ -62,7 +71,7 @@ pub(in crate::ai) fn held_while_streaming<T: Send + 'static>(
     }
 }
 
-/// The resolver for [`AiBackend::local_on_demand`]: [`make_resolver`]'s local case, with the
+/// The resolver for [`AiBackend::local_on_demand`]: [`make_resolver`](super::make_resolver)'s local case, with the
 /// endpoint read from `port` per request, since the server may listen elsewhere after a reload.
 fn make_local_resolver(port: Arc<AtomicU16>) -> ServiceTargetResolver {
     ServiceTargetResolver::from_resolver_fn(move |_: ServiceTarget| -> genai::resolver::Result<ServiceTarget> {

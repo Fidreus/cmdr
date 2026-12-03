@@ -80,7 +80,7 @@ pub struct AiBackend {
     /// `None` for the local server, which Cmdr launched itself.
     silent_stream_probe: Option<Arc<SilentStreamProbe>>,
     /// Set for the on-device server Cmdr manages ([`AiBackend::local_on_demand`]): the port it
-    /// listens on right now, which each request's [`LocalLease`] writes before sending (a server
+    /// listens on right now, which each request's [`LocalLease`](crate::ai::on_demand::LocalLease) writes before sending (a server
     /// loaded again after an idle unload may listen elsewhere). `None` for every other backend.
     managed_local_port: Option<Arc<AtomicU16>>,
 }
@@ -722,37 +722,6 @@ fn make_resolver(endpoint: String, auth: AuthData, force_adapter: ForceAdapter) 
             model,
         })
     })
-}
-
-/// Checks if the local llama-server is healthy. Pings `/health` directly; `genai`
-/// doesn't expose this, and it's not a chat call anyway.
-pub async fn health_check(port: u16) -> bool {
-    let url = format!("http://127.0.0.1:{port}/health");
-
-    let client = match cmdr_http::client_builder().timeout(Duration::from_secs(2)).build() {
-        Ok(c) => c,
-        Err(e) => {
-            log::debug!("AI health_check: failed to build client: {e}");
-            return false;
-        }
-    };
-
-    match client.get(&url).send().await {
-        Ok(response) => {
-            let status = response.status();
-            if status.is_success() {
-                true
-            } else {
-                let body = response.text().await.unwrap_or_default();
-                log::debug!("AI health_check: HTTP {status}, body: {body}");
-                false
-            }
-        }
-        Err(e) => {
-            log::trace!("AI health_check: connection error (expected during startup): {e}");
-            false
-        }
-    }
 }
 
 #[cfg(test)]

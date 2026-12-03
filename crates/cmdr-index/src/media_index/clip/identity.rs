@@ -12,7 +12,7 @@
 //!
 //! Every read of a tower's identity and every load of a tower happens under [`swap_lock`],
 //! which `install::recover_for` holds while it swaps a new tower in, so a load never sees
-//! half a swap. [`generation`] moves on every swap; the `clip-worker` drops its loaded
+//! half a swap. [`GENERATION`] moves on every swap; the `clip-worker` drops its loaded
 //! towers when it does.
 
 use std::path::{Path, PathBuf};

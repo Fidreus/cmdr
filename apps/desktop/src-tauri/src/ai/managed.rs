@@ -58,7 +58,7 @@ fn stop(stops: &Stops) {
                 was_up.then(|| m.events.clone()).flatten()
             })
         };
-        super::on_demand::announce(events.as_ref(), super::on_demand::ServerEvent::Down);
+        super::state::announce(events.as_ref(), super::state::ServerEvent::Down);
         super::install::cancel_ai_download();
     }
 }

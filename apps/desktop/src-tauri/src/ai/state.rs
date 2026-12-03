@@ -12,8 +12,30 @@ use super::{AiState, ModelInfo, get_default_model, get_model_by_id};
 use crate::ignore_poison::IgnorePoison;
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 use tauri::{AppHandle, Runtime};
+
+/// The server's lifecycle events, as the webviews hear them (`ai-starting`, `ai-server-ready`,
+/// `ai-server-down`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum ServerEvent {
+    Starting,
+    Ready,
+    Down,
+}
+
+/// Sends a [`ServerEvent`] to the webviews. Built by `manager::init` around the app handle and
+/// carried in [`ManagerState::events`], so paths with no handle (a request's on-demand load, the
+/// idle watcher) can still announce.
+pub(super) type ServerEvents = Arc<dyn Fn(ServerEvent) + Send + Sync>;
+
+/// Sends `event` if anyone listens. Call it outside the `MANAGER` lock.
+pub(super) fn announce(events: Option<&ServerEvents>, event: ServerEvent) {
+    if let Some(events) = events {
+        // allowed-discarded-outcome: a `Fn(ServerEvent)` returns `()`; the check matched the name `events`
+        events(event);
+    }
+}
 
 /// Global manager state, accessible from Tauri commands.
 pub(super) static MANAGER: Mutex<Option<ManagerState>> = Mutex::new(None);
@@ -72,7 +94,7 @@ pub(super) struct ManagerState {
     /// setting): on-demand requests waiting for a load and the idle watcher re-decide on it.
     pub(super) changes: tokio::sync::watch::Sender<()>,
     /// Emits the server's lifecycle events to the webviews. Set by `init`; `None` in unit tests.
-    pub(super) events: Option<super::on_demand::ServerEvents>,
+    pub(super) events: Option<ServerEvents>,
 }
 
 const STATE_FILENAME: &str = "ai-state.json";

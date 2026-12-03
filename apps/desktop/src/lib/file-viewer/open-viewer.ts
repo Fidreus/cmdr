@@ -6,6 +6,7 @@ import {
   readMonitors,
   readSavedRect,
   resolveViewerRect,
+  type Rect,
 } from '#lib/window-positioning.js'
 import { getMessage } from '#lib/intl/messages.svelte.js'
 import { lastName } from '#lib/path/grammar.js'
@@ -19,6 +20,26 @@ const VIEWER_HEIGHT = 600
  * `cascadeFromMain` so a long session doesn't march viewers off the screen.
  */
 let cascadeIndex = 0
+
+/**
+ * Where a new viewer opens: the frame the user last gave a viewer (#1604; the backend records it,
+ * shared by every viewer, across launches), cascaded while other viewers are open, clamped to a
+ * connected monitor. With nothing saved, cascade the default size from main's top-left. `null`
+ * when neither is there, so the caller falls back to Tauri's `center: true`. `resolveViewerRect`
+ * has the rules.
+ */
+async function resolveViewerFrame(): Promise<Rect | null> {
+  const [main, monitors, saved, openViewers] = await Promise.all([
+    readMainRect(),
+    readMonitors(),
+    readSavedRect('viewer'),
+    countOpenViewers(),
+  ])
+  const size = { width: VIEWER_WIDTH, height: VIEWER_HEIGHT }
+  const rect = resolveViewerRect({ size, main, monitors, saved, openViewers, cascadeIndex })
+  if (!saved && main) cascadeIndex++
+  return rect
+}
 
 /**
  * Opens a file viewer window for the given file path. Multiple viewers can be open at
@@ -47,19 +68,7 @@ export async function openFileViewer(
   // webview over a Unix socket, so it doesn't need OS focus to drive the DOM.
   const isE2e = isE2eRun()
 
-  // Open at the frame the user last gave a viewer (#1604; the backend records it, shared by
-  // every viewer, across launches), cascaded while other viewers are open, clamped to a
-  // connected monitor. With nothing saved, cascade the default size from main's top-left. Falls
-  // back to Tauri's `center: true` if neither is there. `resolveViewerRect` has the rules.
-  const [main, monitors, saved, openViewers] = await Promise.all([
-    readMainRect(),
-    readMonitors(),
-    readSavedRect('viewer'),
-    countOpenViewers(),
-  ])
-  const size = { width: VIEWER_WIDTH, height: VIEWER_HEIGHT }
-  const rect = resolveViewerRect({ size, main, monitors, saved, openViewers, cascadeIndex })
-  if (!saved && main) cascadeIndex++
+  const rect = await resolveViewerFrame()
 
   const win = new WebviewWindow(label, {
     url: `/viewer?path=${encodedPath}&volume=${encodedVolume}${tail ? '&tail=1' : ''}${logView ? '&log=1' : ''}`,

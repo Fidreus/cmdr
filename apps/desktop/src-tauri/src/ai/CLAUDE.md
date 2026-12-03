@@ -10,8 +10,8 @@ Frontend counterpart: `apps/desktop/src/lib/ai/CLAUDE.md`.
 
 The local-AI lifecycle is split by concern around ONE shared singleton: `state.rs` owns the
 `Mutex<Option<ManagerState>>` and `ai-state.json`, and `manager.rs` (facade), `install.rs`, `server.rs`,
-`connection_check.rs`, `on_demand.rs` (idle unload), and `stream_registry.rs` borrow through its `MANAGER` lock — don't add a second copy of that
-state. `download.rs` / `extract.rs` / `process.rs` are its stateless leaves.
+`connection_check.rs`, `on_demand.rs` (idle unload), and `stream_registry.rs` borrow through its `MANAGER` lock; ❌ no second copy of that
+state. `download.rs` / `extract.rs` / `process.rs` are its stateless leaves. Layers: `client` → `on_demand` → `server` → `state`, ❌ never upward.
 
 Cloud-side: `client.rs` is the `genai` chat client (`AiBackend`; routing and error classing in `client/{routing,classify}.rs`), logged via `llm_log/CLAUDE.md`;
 `cloud_consent.rs` ("Allow cloud AI"), `managed.rs` (the MDM policy's AI side), `model_capabilities.rs` (provider-reported
@@ -53,5 +53,4 @@ model windows; a cache), `api_keys.rs`, `suggestions.rs`,
   local compute) past dialog close.
 - **A failed suggestion stream ends in `Failed`**, never `Err` (suggestions are optional).
 
-Architecture, flows, and decision detail: `DETAILS.md`. Read it before any non-trivial work here: editing,
-planning, reorganizing, or advising.
+Architecture, flows, and decisions: `DETAILS.md`. Read it before any non-trivial work here.

@@ -99,15 +99,12 @@ async fn an_idle_server_unloads_once_five_minutes_pass_and_not_before() {
     let dir = TestDir::new("ai_idle_step");
     let m = running(installed_manager(&dir), DEAD_PID);
     let start = m.last_used;
+    assert_eq!(idle_step(&m, start), IdleStep::WaitUntil(start + IDLE_UNLOAD_AFTER));
     assert_eq!(
-        idle_step(&m, DEAD_PID, start),
+        idle_step(&m, start + IDLE_UNLOAD_AFTER - Duration::from_secs(1)),
         IdleStep::WaitUntil(start + IDLE_UNLOAD_AFTER)
     );
-    assert_eq!(
-        idle_step(&m, DEAD_PID, start + IDLE_UNLOAD_AFTER - Duration::from_secs(1)),
-        IdleStep::WaitUntil(start + IDLE_UNLOAD_AFTER)
-    );
-    assert_eq!(idle_step(&m, DEAD_PID, start + IDLE_UNLOAD_AFTER), IdleStep::Unload);
+    assert_eq!(idle_step(&m, start + IDLE_UNLOAD_AFTER), IdleStep::Unload);
 }
 
 #[tokio::test(start_paused = true)]
@@ -116,7 +113,7 @@ async fn a_request_in_flight_holds_off_the_unload_however_long_it_runs() {
     let mut m = running(installed_manager(&dir), DEAD_PID);
     m.leases = 1;
     let much_later = m.last_used + IDLE_UNLOAD_AFTER * 10;
-    assert_eq!(idle_step(&m, DEAD_PID, much_later), IdleStep::Hold);
+    assert_eq!(idle_step(&m, much_later), IdleStep::Hold);
 }
 
 #[tokio::test(start_paused = true)]
@@ -125,22 +122,18 @@ async fn with_the_setting_off_the_server_stays_loaded() {
     let mut m = running(installed_manager(&dir), DEAD_PID);
     m.unload_when_idle = false;
     let much_later = m.last_used + IDLE_UNLOAD_AFTER * 10;
-    assert_eq!(idle_step(&m, DEAD_PID, much_later), IdleStep::Hold);
+    assert_eq!(idle_step(&m, much_later), IdleStep::Hold);
 }
 
 #[tokio::test(start_paused = true)]
-async fn the_watcher_leaves_once_its_server_is_gone_or_replaced() {
-    let dir = TestDir::new("ai_idle_exit");
-    let m = running(installed_manager(&dir), DEAD_PID);
-    let now = m.last_used;
-    assert_eq!(idle_step(&m, DEAD_PID + 1, now), IdleStep::Exit, "replaced");
+async fn nothing_is_timed_while_no_server_is_loaded_or_one_is_still_loading() {
+    let dir = TestDir::new("ai_idle_nothing_loaded");
+    let unloaded = installed_manager(&dir);
+    let much_later = unloaded.last_used + IDLE_UNLOAD_AFTER * 10;
+    assert_eq!(idle_step(&unloaded, much_later), IdleStep::Hold, "unloaded");
     let mut loading = running(installed_manager(&dir), DEAD_PID);
     loading.server_starting = true;
-    assert_eq!(
-        idle_step(&loading, DEAD_PID, now),
-        IdleStep::Exit,
-        "a new start owns it"
-    );
+    assert_eq!(idle_step(&loading, much_later), IdleStep::Hold, "still loading");
 }
 
 // --- the idle watcher, end to end on a live process ---
@@ -152,7 +145,7 @@ async fn the_watcher_unloads_after_five_idle_minutes_and_the_process_is_gone() {
     let server = FakeServer::start();
     let pid = server.pid();
     let manager = private(running(installed_manager(&dir), pid));
-    tokio::spawn(watch_idle(manager, pid));
+    tokio::spawn(watch_idle(manager));
     settle().await;
 
     advance(IDLE_UNLOAD_AFTER - Duration::from_secs(1)).await;
@@ -174,7 +167,7 @@ async fn a_request_resets_the_idle_clock() {
     let server = FakeServer::start();
     let pid = server.pid();
     let manager = private(running(installed_manager(&dir), pid));
-    tokio::spawn(watch_idle(manager, pid));
+    tokio::spawn(watch_idle(manager));
     settle().await;
 
     advance(Duration::from_secs(4 * 60)).await;
@@ -205,7 +198,7 @@ async fn a_streaming_reply_holds_the_model_until_its_stream_drops() {
     let server = FakeServer::start();
     let pid = server.pid();
     let manager = private(running(installed_manager(&dir), pid));
-    tokio::spawn(watch_idle(manager, pid));
+    tokio::spawn(watch_idle(manager));
     settle().await;
 
     let (lease, _) = acquire_in(manager, never_starts).await.expect("leased");
@@ -246,7 +239,7 @@ async fn turning_the_setting_on_applies_at_once_and_off_keeps_it_loaded() {
     let mut m = running(installed_manager(&dir), pid);
     m.unload_when_idle = false;
     let manager = private(m);
-    tokio::spawn(watch_idle(manager, pid));
+    tokio::spawn(watch_idle(manager));
     settle().await;
 
     advance(IDLE_UNLOAD_AFTER * 2).await;
@@ -268,7 +261,7 @@ async fn turning_the_setting_off_mid_countdown_cancels_the_unload() {
     let server = FakeServer::start();
     let pid = server.pid();
     let manager = private(running(installed_manager(&dir), pid));
-    tokio::spawn(watch_idle(manager, pid));
+    tokio::spawn(watch_idle(manager));
     settle().await;
 
     advance(Duration::from_secs(60)).await;
@@ -279,6 +272,41 @@ async fn turning_the_setting_off_mid_countdown_cancels_the_unload() {
     settle().await;
     advance(IDLE_UNLOAD_AFTER * 2).await;
     assert_eq!(with(manager, |m| m.child_pid), Some(pid));
+}
+
+#[cfg(unix)]
+#[tokio::test(start_paused = true)]
+async fn the_watcher_times_a_server_loaded_after_it_started() {
+    let dir = TestDir::new("ai_watch_later_load");
+    let server = FakeServer::start();
+    let pid = server.pid();
+    let manager = private(installed_manager(&dir));
+    tokio::spawn(watch_idle(manager));
+    settle().await;
+
+    // What a start's end does (`server::record_startup_outcome`): tracked, ready, clock started.
+    with(manager, |m| {
+        m.child_pid = Some(pid);
+        m.state.port = Some(PORT);
+        m.last_used = Instant::now();
+        m.changes.send_replace(());
+    });
+    settle().await;
+    advance(IDLE_UNLOAD_AFTER).await;
+    assert_eq!(with(manager, |m| m.child_pid), None);
+}
+
+#[tokio::test(start_paused = true)]
+async fn the_watcher_leaves_once_its_manager_is_gone() {
+    let dir = TestDir::new("ai_watch_exit");
+    let manager = private(installed_manager(&dir));
+    let watcher = tokio::spawn(watch_idle(manager));
+    settle().await;
+    assert!(!watcher.is_finished());
+
+    *manager.lock_ignore_poison() = None;
+    settle().await;
+    assert!(watcher.is_finished());
 }
 
 // --- the on-demand load ---
@@ -346,7 +374,7 @@ async fn requests_waiting_on_a_load_that_fails_are_told_so() {
         m.changes.send_replace(());
     });
     let outcome = request.await.expect("the task");
-    assert!(matches!(outcome, Err(AiError::Unavailable)));
+    assert!(matches!(outcome, Err(LeaseRefusal::Unavailable)));
     assert_eq!(state_of(manager), LocalServerState::Failed);
 }
 
@@ -358,7 +386,7 @@ async fn after_a_stop_no_request_loads_the_model() {
     let manager = private(m);
     assert_eq!(state_of(manager), LocalServerState::Stopped);
     let outcome = acquire_in(manager, never_starts).await;
-    assert!(matches!(outcome, Err(AiError::Unavailable)));
+    assert!(matches!(outcome, Err(LeaseRefusal::Unavailable)));
 }
 
 #[tokio::test(start_paused = true)]
