@@ -171,9 +171,14 @@ stand-in for the MDItem query.
 **`SAMPLE_CAP` is 500 by measurement**: ~0.3 ms a query, so ~160 ms, ~2% of a full pass on a ~900,000-folder home index
 (M3 Max, macOS 27.2.1, `importance-measure --last-used`, 2026-12-03;
 `../../../../docs/notes/performance/spotlight-last-used-sample-2026-12-03.md`). A bigger cap buys coverage at the same
-linear cost; the open lever is which folders get asked (~15% of the first 500 floor and gain nothing from a date). The
-caller hands the sampler only the paths it can use, not the whole volume's, which is worth ~60 MB of transient on a
-local volume.
+linear cost. The caller hands the sampler only the paths it can use, not the whole volume's, which is worth ~60 MB of
+transient on a local volume.
+
+**Decision: the sample asks only about folders that can score.** Both passes filter through `walk::can_score` (scoring's
+own three floors) before taking `SAMPLE_CAP`: the full pass via `WalkedFolders::first_scorable_paths`, the incremental
+over its rescore subset. **Why:** a floored folder gets no row, so its date was a query spent on nothing; on the
+measured home index 73 of the first 500 floored, and the filter lifted scored folders reached per pass from 409 to 482
+for the same 500 queries.
 
 ## The visit signal (`apps/desktop/src-tauri/src/commands/importance.rs` + `visits-{id}.db`)
 

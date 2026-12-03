@@ -342,3 +342,52 @@ fn descendants_of_a_floored_folder_floor_too() {
     assert!(score_of("/Users/test/proj") > 0.0, "the real project root still scores");
     writer.shutdown();
 }
+
+// ── Which folders the Spotlight sample asks about ─────────────────────────
+
+/// A floored folder gets no weight row, so a `kMDItemLastUsedDate` for it is a query
+/// spent on nothing. The full pass hands the sampler the first `max` folders that CAN
+/// score, in walk order. Measured on a real home index, 73 of the first 500 were
+/// floored (`docs/notes/performance/spotlight-last-used-sample-2026-12-03.md`).
+#[test]
+fn the_spotlight_sample_skips_floored_folders() {
+    use crate::importance::classify::floors_by_path;
+    use crate::importance::fixtures::SyntheticHome;
+
+    let home = SyntheticHome::canonical(1_000_000_000);
+    let dir = tempfile::tempdir().expect("temp dir");
+    let index_path = dir.path().join("index-root.db");
+    build_index_from_home(&index_path, &home);
+    let pool = crate::ReadPool::new(index_path).expect("read pool");
+    let mut folders = pool
+        .with_conn(|conn| walk_index_folders(conn, &home.home, &NEVER_STOPPED))
+        .expect("pool")
+        .expect("walk");
+    let space: PathSpace<'_> = (&home.home).into();
+    let total = folders.len();
+    let mut floored_in_walk = 0;
+    folders.for_each(|_, path| floored_in_walk += usize::from(floors_by_path(path, space)));
+    assert!(floored_in_walk > 0, "the fixture holds floored folders to skip");
+
+    let sample = folders
+        .first_scorable_paths(usize::MAX, space, &NEVER_STOPPED)
+        .expect("not stopped");
+
+    assert_eq!(
+        sample.len(),
+        total - floored_in_walk,
+        "every scorable folder, and only those"
+    );
+    assert!(
+        sample.iter().all(|p| !floors_by_path(p, space)),
+        "no floored folder is sampled: {sample:?}"
+    );
+    let capped = folders
+        .first_scorable_paths(2, space, &NEVER_STOPPED)
+        .expect("not stopped");
+    assert_eq!(
+        capped,
+        sample[..2],
+        "the cap takes the first scorable folders in walk order"
+    );
+}

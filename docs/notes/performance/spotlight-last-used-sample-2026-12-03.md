@@ -14,7 +14,8 @@ below is mostly that. Counts and timings only; no folder names.
 
 ## Results
 
-The first `cap` folders in walk order (what a full pass samples), eight runs each; median (range):
+The first `cap` folders in walk order (what a full pass sampled before it skipped floored folders), eight runs each;
+median (range):
 
 - **100**: 37 ms (31–294).
 - **500**: 159 ms (132–1,134).
@@ -47,10 +48,21 @@ A full pass without the sample (`importance-measure`, three runs): 7.32 s median
   observed sample near a second.
 - **Why not lower**: at ~0.3 ms a query, cutting to 100 saves ~120 ms an hour on a full pass and loses four fifths of an
   already thin signal.
-- **The cheaper lever is which folders get asked**, not how many. Skipping floored folders before sampling would turn
-  ~15% of today's queries into useful ones at no cost, and a pick biased toward folders likely to matter (recently
-  modified, or the incremental rescore's changed subtrees, which already feed it) would spend the same budget better.
-  That's a follow-up with a design question in it, not part of this cap.
+- **The cheaper lever is which folders get asked**, not how many. Skipping floored folders landed with this note (next
+  section). A pick biased toward folders likely to matter (recently modified, or the incremental rescore's changed
+  subtrees, which already feed it) is the further step, and it carries a design question.
+
+## Skipping floored folders: before and after
+
+Both full-pass and incremental samples now take only folders that can score (`WalkedFolders::first_scorable_paths`,
+`walk::can_score`, scoring's own floor test). Same index, cap 500, four interleaved rounds at load average 6–13:
+
+- **Before** (first 500 in walk order): 73 floored, 477 dated, **409 scored folders reached** per pass.
+- **After** (first 500 that can score): 0 floored, 482 dated, **482 scored folders reached** per pass, +18% for the same
+  500 queries.
+- Cost: unchanged in kind, 500 queries either way (medians 344 against 523 ms in this noisy batch; the earlier batches'
+  ~160 ms is the quiet-machine figure). Finding the 500 walks past the 73 floored ones; a floored subtree costs no path
+  rebuild.
 
 ## Reproduce
 

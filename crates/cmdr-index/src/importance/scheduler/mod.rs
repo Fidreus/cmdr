@@ -528,11 +528,12 @@ impl ImportanceScheduler {
         // The sample is capped and runs on a dedicated OS thread (never rayon — a
         // macOS framework call). When unavailable, the map is empty and the
         // `last_used` weight redistributes.
-        // Only as many paths as the sample can use: it queries the first `SAMPLE_CAP`
-        // and drops the rest, so materializing the whole volume's paths to hand over
-        // 500 of them would cost one heap `String` per folder for nothing.
+        // Only as many paths as the sample can use, and only folders that can score: a
+        // floored folder gets no row, so a date for it is a query spent on nothing.
+        // Materializing the whole volume's paths to hand over 500 of them would cost
+        // one heap `String` per folder for nothing.
         let last_used = if available.last_used_available {
-            let paths = folders.first_paths(super::last_used::SAMPLE_CAP);
+            let paths = folders.first_scorable_paths(super::last_used::SAMPLE_CAP, space, stop)?;
             super::last_used::sample_last_used(volume_id, &paths, super::last_used::SAMPLE_CAP)
         } else {
             HashMap::new()

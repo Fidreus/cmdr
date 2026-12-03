@@ -11,7 +11,7 @@ use std::ops::ControlFlow;
 
 use tokio_util::sync::CancellationToken;
 
-use crate::importance::classify::{MARKER_REACH, PathSpace, floors_by_path, is_project_marker, self_floors};
+use crate::importance::classify::{MARKER_REACH, PathSpace, floors_by_path, is_project_marker, leaf_name, self_floors};
 use crate::importance::signals::ChildAggregate;
 use crate::importance::stop::{PassError, StopPoll};
 use crate::indexing::store::{ARENA_FULL, DirTree, IndexStore, ROOT_ID};
@@ -42,6 +42,13 @@ pub(crate) struct IndexFolder {
     /// floors, not just the named folder. The downward twin of `nearest_marker_below`'s
     /// upward marker propagation.
     pub(crate) under_floored_ancestor: bool,
+}
+
+/// Whether `folder` at `path` can get a weight row: none of scoring's three floors holds
+/// (a self-flooring name or path, or a floored ancestor, which the walk records). The
+/// Spotlight sample asks only about these.
+pub(crate) fn can_score(folder: &IndexFolder, path: &str, space: PathSpace<'_>) -> bool {
+    !folder.under_floored_ancestor && !self_floors(path, &leaf_name(path), space)
 }
 
 /// Every folder of one volume, plus the compact directory tree their paths come from.
@@ -128,12 +135,10 @@ impl WalkedFolders {
         }
     }
 
-    /// The first `max` folders' absolute paths, reconstructing no more than that.
-    ///
-    /// For the `kMDItemLastUsedDate` sample, which queries at most its own cap and takes
-    /// the first paths it's given: handing it the whole volume's paths would cost one
-    /// heap `String` per folder, and reconstructing them all would cost a second full
-    /// path pass, both for 500 paths' worth of use.
+    /// The first `max` folders' absolute paths, floored or not, reconstructing no more
+    /// than that. The measurement tool's "before" pick for the Spotlight sample, which
+    /// [`first_scorable_paths`](WalkedFolders::first_scorable_paths) replaced.
+    #[cfg(any(test, feature = "tooling"))]
     pub(crate) fn first_paths(&mut self, max: usize) -> Vec<String> {
         let mut out = Vec::new();
         let mut path = String::new();
@@ -143,6 +148,39 @@ impl WalkedFolders {
             out.push(path.clone());
         }
         out
+    }
+
+    /// The first `max` folders that can score, in walk order: what the Spotlight sample
+    /// asks about. A floored folder gets no weight row, so a date for it would be a
+    /// query spent on nothing; the floor test is scoring's own (`under_floored_ancestor`,
+    /// set by this walk, plus the folder's own name and path). Reconstructs a path per
+    /// folder it passes over, and polls `stop`, since a volume that floors almost
+    /// everything walks far past `max` before filling it.
+    pub(crate) fn first_scorable_paths(
+        &mut self,
+        max: usize,
+        space: PathSpace<'_>,
+        stop: &CancellationToken,
+    ) -> Result<Vec<String>, PassError> {
+        let mut out = Vec::new();
+        let mut path = String::new();
+        let mut poll = StopPoll::new(stop);
+        for index in 0..self.folders.len() {
+            if out.len() >= max {
+                break;
+            }
+            poll.tick()?;
+            let folder = self.folders[index];
+            // Checked before the path is rebuilt: a floored subtree costs no path work.
+            if folder.under_floored_ancestor {
+                continue;
+            }
+            self.tree.path_at_into(folder.dir_index as usize, &mut path);
+            if can_score(&folder, &path, space) {
+                out.push(path.clone());
+            }
+        }
+        Ok(out)
     }
 
     /// `max` folders' paths spread evenly across the whole walk (every `len / max`-th),
