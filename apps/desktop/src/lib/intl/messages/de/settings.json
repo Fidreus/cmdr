@@ -1473,9 +1473,9 @@
   "@settings.fileOperations.mtpEnabled.label": {
     "sourceHash": "6a315a8"
   },
-  "settings.fileOperations.mtpEnabled.description": "Cmdr erkennt Android-Telefone, Kindles und Kameras an einem USB-Kabel, damit du Dateien durchsehen und übertragen kannst. Schau auf Android zum Beispiel unter Einstellungen > USB-Einstellungen nach; „Android Auto“ funktioniert auch. Das ist je nach Gerät verschieden.",
+  "settings.fileOperations.mtpEnabled.description": "Cmdr erkennt Android-Telefone, Kindles und Kameras an einem USB-Kabel, damit du Dateien durchsehen und übertragen kannst. Schau auf Android zum Beispiel unter Einstellungen > USB-Einstellungen nach und wähle „Dateiübertragung“ (auf manchen Telefonen „Dateiübertragung / Android Auto“). Das ist je nach Gerät verschieden.",
   "@settings.fileOperations.mtpEnabled.description": {
-    "sourceHash": "a5b7ef3"
+    "sourceHash": "3ca3381"
   },
   "settings.fileOperations.mtpEnabled.summary": "Stelle auf dem Telefon die USB-Verbindung auf „Dateiübertragung“ oder Ähnliches.",
   "@settings.fileOperations.mtpEnabled.summary": {

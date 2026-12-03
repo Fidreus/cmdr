@@ -4653,9 +4653,9 @@
   },
   "usb-preferences": {
     "chosen": "USB-Einstellungen",
-    "confidence": "tentative",
-    "sources": "catalog (settings.fileOperations.mtpEnabled.description: Einstellungen > USB-Einstellungen); no pile source carries Android's strings",
-    "note": "Quote the label German Android shows on the phone; the path's first step is Android's Einstellungen app."
+    "confidence": "high",
+    "sources": "AOSP packages/apps/Settings res/values-de/strings.xml (main, fetched 2026-12-03): usb_preference → USB-Einstellungen, usb_use_file_transfers → Dateiübertragung",
+    "note": "Quote the label German Android shows on the phone; the path's first step is Android's Einstellungen app. The USB mode is AOSP's Dateiübertragung; the OEM variant „Dateiübertragung / Android Auto“ isn't in AOSP (Google's Android Auto help forum and Xiaomi's de FAQ show it, tentative)."
   },
   "mac-os-extended": {
     "chosen": "Mac OS Extended",

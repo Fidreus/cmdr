@@ -503,7 +503,7 @@ Apple's `Dock.app` `DockMenus.strings` supplies almost every phrase.
 
 - The second sentence ends on where the files are now (German stress). Pulled, not ejected: nothing from `auswerfen`.
 - `{volumeName}` and `{counterpart}` hang on `auf` (no `Quelllaufwerk`, no article). Every sentence says where something
-  `liegt`.
+  `liegt`. Bare counts: `…; bis dahin waren {done} von {total} kopiert`; the raw family's `insgesamt {count}`.
 
 ## A move that could not be confirmed (`errors.write.moveNotConfirmed.*`)
 
@@ -549,7 +549,8 @@ Apple's `Dock.app` `DockMenus.strings` supplies almost every phrase.
 ## The trash refusal dialog (`errors.write.trashRefused.*`)
 
 - The title shares its English with the four `errors.write.*.title.trash` keys: reword all five or none.
-- No plural param, so `{count} der ausgewählten Objekte`. `geschützt`, not Finder's `Gesperrt`.
+- The count stands bare: `Objekte aus deiner Auswahl …, insgesamt {count}` (fits all or some, any count); refusals end
+  `geblieben, wo sie waren` like `transfer.lockedSkipped`. `geschützt`, not Finder's `Gesperrt`.
 - The pill is `der Hinweis` (not `Statussymbol`), quoting `onboarding.fdaBadge.label`.
 
 ## Der Online-Warnhinweis im Löschdialog (`fileOperations.delete.cloudOnlineOnlyMixedWarning` / `fileOperations.delete.cloudOnlineOnlyAllWarning` / `fileOperations.delete.cloudOnlineOnlyHandedBack`)
