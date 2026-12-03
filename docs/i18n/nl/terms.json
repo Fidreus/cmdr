@@ -4520,5 +4520,67 @@
     "chosen": "runtime",
     "confidence": "high",
     "sources": "the catalog's ai.local.installStepExtracting (Runtime uitpakken); ms TBX keeps Common Language Runtime"
+  },
+  "ai-take": {
+    "chosen": "AI-commentaar",
+    "accept": ["commentaar"],
+    "confidence": "high",
+    "forms": "the column, setting, and command → AI-commentaar (Stop het AI-commentaar, AI-commentaar in ‘Vertel me hierover’); a short take → kort commentaar; its take → zijn commentaar; het-woord, uncountable (veel AI-commentaar)",
+    "sources": "Shipped catalog: AI-commentaar or commentaar in all eight matching keys (aboutThis.verdict.*, commands.aboutThisStopVerdict.label, settings.aboutThis.aiVerdict.label); no pile entry for the sense",
+    "avoid": [
+      {
+        "form": "mening",
+        "why": "reads as the AI's opinion on the user's choice; the card shows a neutral short remark"
+      }
+    ]
+  },
+  "operating-system": {
+    "chosen": "het systeem",
+    "accept": ["systeem"],
+    "confidence": "high",
+    "forms": "the system as an actor → het systeem (Het systeem houdt één map gesloten voor Cmdr); set up by the system → door het systeem aangemaakt; compounds close up (systeemverbinding, systeemkoppeling, systeemdaemon, systeemlimiet, systeembreed)",
+    "sources": "macOS Finder (reserved for the system → voorbehouden aan het systeem, RN5/RN23; door het systeem als onzichtbare bestanden beschouwd, RN3.1); shipped catalog"
+  },
+  "system-drive": {
+    "chosen": "systeemschijf",
+    "confidence": "high",
+    "forms": "de-woord: je systeemschijf, op de systeemschijf; only the windows and other branches name it (macOS says opstartschijf, the startup-disk ruling)",
+    "sources": "Xfce Thunar (System Drive → Systeemschijf); shipped catalog (seven keys: lowDiskSpace.*, aboutThis.*startupDisk, multiRename.error.couldntWriteNames, settings.indexing.pausedForSpaceNote)",
+    "windows": {
+      "chosen": "systeemstation",
+      "note": "MS terminology system drive → systeemstation (NLD, BEL): the drive letter where Windows is installed. het-woord: je systeemstation, op het systeemstation."
+    }
+  },
+  "hardware": {
+    "chosen": "hardware",
+    "confidence": "high",
+    "forms": "hardware-level → op hardwareniveau; home NAS hardware → NAS-hardware thuis; compounds close up (hardwareniveau)",
+    "sources": "Microsoft terminology (hardware → hardware, NLD, BEL); shipped catalog (errors.listing.diskReadProblem.explanation, errors.listing.deviceProblem.explanation, settings.network.smbConcurrency.description)"
+  },
+  "library-folder": {
+    "chosen": "Bibliotheek",
+    "confidence": "high",
+    "forms": "the folder in prose, quoted as a name → je map ‘Bibliotheek’ (in je map ‘Bibliotheek’); the computer's one → de map ‘Bibliotheek’ van de computer",
+    "sources": "macOS Finder (Library → Bibliotheek, Finder/Localizable); shipped catalog (six keys under aboutThis.* and ai.cloudConsent.aboutThis.item.appData)"
+  },
+  "dev-tool": {
+    "chosen": "tool",
+    "accept": ["tools", "opdrachtregeltool", "opdrachtregeltools", "buildtool"],
+    "confidence": "high",
+    "forms": "command-line tool → opdrachtregeltool (De opdrachtregeltool van Docker); the tool is installed → de tool is geïnstalleerd; de-woord",
+    "sources": "Shipped catalog (aboutThis.homeTool.*, aboutThis.owner.toolHow: opdrachtregeltool in five keys); Microsoft terminology has opdrachtregelprogramma, but the catalog's settled form wins (count before you coin)",
+    "note": "Distinct from ai-tool: what the AI calls is hulpmiddel, an outside MCP client is AI-tool."
+  },
+  "photo-location": {
+    "chosen": "locatie",
+    "confidence": "high",
+    "forms": "a photo's camera details and location → de cameragegevens en locatie van een foto; without its location → zonder de locatie",
+    "sources": "macOS Finder (Location → Locatie); Microsoft terminology (geographical location → locatie); shipped catalog (three keys)"
+  },
+  "theme": {
+    "chosen": "thema",
+    "confidence": "high",
+    "forms": "the Theme card → Thema; Theme mode → Themamodus; system theme color → systeemthemakleur; compounds close up",
+    "sources": "Microsoft terminology (theme → thema, NLD, BEL); Double Commander (Icon theme → Pictogramthema); shipped catalog (settings.theme.mode.label, settings.appearance.card.theme, settings.appearance.appColor.*)"
   }
 }

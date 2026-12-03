@@ -515,6 +515,18 @@
   "@errors.listing.remotePermissionDenied.suggestion": {
     "sourceHash": "8481dce"
   },
+  "errors.listing.nfsMountRefused.title": "{platform, select, macos {De server weigert deze Mac} other {De server weigert deze computer}}",
+  "@errors.listing.nfsMountRefused.title": {
+    "sourceHash": "3d3daba"
+  },
+  "errors.listing.nfsMountRefused.explanation": "{platform, select, macos {`{path}` staat op een NFS-share, en de server van die share laat deze Mac niet binnen. De server bepaalt welke computers verbinding mogen maken, dus geen enkele instelling op deze Mac verandert daar iets aan.} other {`{path}` staat op een NFS-share, en de server van die share laat deze computer niet binnen. De server bepaalt welke computers verbinding mogen maken, dus geen enkele instelling op deze computer verandert daar iets aan.}}",
+  "@errors.listing.nfsMountRefused.explanation": {
+    "sourceHash": "81f55cb"
+  },
+  "errors.listing.nfsMountRefused.suggestion": "{platform, select, macos {Dit kun je proberen:\n- Maak in plaats daarvan verbinding via Cmdr: open **Servers** en verbind van daaruit met deze server. De eigen NFS-verbinding van Cmdr heeft geen koppeling nodig en komt vaak binnen waar de koppeling van deze Mac wordt geweigerd\n- Controleer de NFS-regels van de share op de server: veel NAS-apparaten laten alleen verbindingen toe vanaf bevoorrechte poorten, of vanaf adressen op hun lijst. Sta deze Mac daar toe\n- Controleer die regels opnieuw na een herstart van de server: sommige NAS-apparaten schrijven ze bij elke herstart opnieuw} other {Dit kun je proberen:\n- Maak in plaats daarvan verbinding via Cmdr: open **Servers** en verbind van daaruit met deze server. De eigen NFS-verbinding van Cmdr heeft geen koppeling nodig en komt vaak binnen waar de koppeling van deze computer wordt geweigerd\n- Controleer de NFS-regels van de share op de server: veel NAS-apparaten laten alleen verbindingen toe vanaf bevoorrechte poorten, of vanaf adressen op hun lijst. Sta deze computer daar toe\n- Controleer die regels opnieuw na een herstart van de server: sommige NAS-apparaten schrijven ze bij elke herstart opnieuw}}",
+  "@errors.listing.nfsMountRefused.suggestion": {
+    "sourceHash": "e6367ae"
+  },
   "errors.listing.phoneRefused.title": "Deze telefoon houdt deze map privé",
   "@errors.listing.phoneRefused.title": {
     "sourceHash": "f41a6b7"
@@ -1741,13 +1753,13 @@
   "@errors.write.trashRefused.suggestion.ownedByAnotherUser": {
     "sourceHash": "b2708c6"
   },
-  "errors.write.trashRefused.suggestion.trashNotWritableWithKey": "{platform, select, macos {Dit kan gebeuren als de bevoegdheden van de prullenmandmap veranderen, bijvoorbeeld na de overstap naar een nieuwe Mac. Om dit op te lossen, maak je je gebruikersaccount weer eigenaar van de prullenmandmap, met lees- en schrijftoegang. Op de hoofdschijf van je Mac is dat de verborgen map .Trash in je thuismap. Je kunt de onderdelen wel definitief verwijderen met {deletePermanentlyKey}.} windows {Dit kan gebeuren als de bevoegdheden van de prullenbak veranderen, bijvoorbeeld na de overstap naar een nieuwe pc. Je kunt de onderdelen wel definitief verwijderen met {deletePermanentlyKey}.} other {Dit kan gebeuren als de bevoegdheden van de prullenbakmap veranderen, bijvoorbeeld na de overstap naar een nieuwe computer. Om dit op te lossen, maak je je gebruikersaccount weer eigenaar van de prullenbakmap, met lees- en schrijftoegang. Je kunt de onderdelen wel definitief verwijderen met {deletePermanentlyKey}.}}",
+  "errors.write.trashRefused.suggestion.trashNotWritableWithKey": "{platform, select, macos {Dit kan gebeuren als de bevoegdheden van de prullenmandmap veranderen, bijvoorbeeld na de overstap naar een nieuwe Mac. Om dit op te lossen, maak je je gebruikersaccount weer eigenaar van de prullenmandmap, met lees- en schrijftoegang. Op je opstartschijf is dat de verborgen map .Trash in je thuismap. Je kunt de onderdelen wel definitief verwijderen met {deletePermanentlyKey}.} windows {Dit kan gebeuren als de bevoegdheden van de prullenbak veranderen, bijvoorbeeld na de overstap naar een nieuwe pc. Je kunt de onderdelen wel definitief verwijderen met {deletePermanentlyKey}.} other {Dit kan gebeuren als de bevoegdheden van de prullenbakmap veranderen, bijvoorbeeld na de overstap naar een nieuwe computer. Om dit op te lossen, maak je je gebruikersaccount weer eigenaar van de prullenbakmap, met lees- en schrijftoegang. Je kunt de onderdelen wel definitief verwijderen met {deletePermanentlyKey}.}}",
   "@errors.write.trashRefused.suggestion.trashNotWritableWithKey": {
-    "sourceHash": "d7766ac"
+    "sourceHash": "9928c65"
   },
-  "errors.write.trashRefused.suggestion.trashNotWritableWithoutKey": "{platform, select, macos {Dit kan gebeuren als de bevoegdheden van de prullenmandmap veranderen, bijvoorbeeld na de overstap naar een nieuwe Mac. Om dit op te lossen, maak je je gebruikersaccount weer eigenaar van de prullenmandmap, met lees- en schrijftoegang. Op de hoofdschijf van je Mac is dat de verborgen map .Trash in je thuismap. Je kunt de onderdelen wel verwijderen met de opdracht ‘Verwijder definitief’.} windows {Dit kan gebeuren als de bevoegdheden van de prullenbak veranderen, bijvoorbeeld na de overstap naar een nieuwe pc. Je kunt de onderdelen wel verwijderen met de opdracht ‘Verwijder definitief’.} other {Dit kan gebeuren als de bevoegdheden van de prullenbakmap veranderen, bijvoorbeeld na de overstap naar een nieuwe computer. Om dit op te lossen, maak je je gebruikersaccount weer eigenaar van de prullenbakmap, met lees- en schrijftoegang. Je kunt de onderdelen wel verwijderen met de opdracht ‘Verwijder definitief’.}}",
+  "errors.write.trashRefused.suggestion.trashNotWritableWithoutKey": "{platform, select, macos {Dit kan gebeuren als de bevoegdheden van de prullenmandmap veranderen, bijvoorbeeld na de overstap naar een nieuwe Mac. Om dit op te lossen, maak je je gebruikersaccount weer eigenaar van de prullenmandmap, met lees- en schrijftoegang. Op je opstartschijf is dat de verborgen map .Trash in je thuismap. Je kunt de onderdelen wel verwijderen met de opdracht ‘Verwijder definitief’.} windows {Dit kan gebeuren als de bevoegdheden van de prullenbak veranderen, bijvoorbeeld na de overstap naar een nieuwe pc. Je kunt de onderdelen wel verwijderen met de opdracht ‘Verwijder definitief’.} other {Dit kan gebeuren als de bevoegdheden van de prullenbakmap veranderen, bijvoorbeeld na de overstap naar een nieuwe computer. Om dit op te lossen, maak je je gebruikersaccount weer eigenaar van de prullenbakmap, met lees- en schrijftoegang. Je kunt de onderdelen wel verwijderen met de opdracht ‘Verwijder definitief’.}}",
   "@errors.write.trashRefused.suggestion.trashNotWritableWithoutKey": {
-    "sourceHash": "5425b4b"
+    "sourceHash": "08df810"
   },
   "errors.write.trashRefused.suggestion.noTrashForVolumeWithKey": "{platform, select, windows {Sommige plekken hebben geen eigen prullenbak, waaronder cloudmappen en de meeste netwerkschijven. Je kunt de onderdelen wel definitief verwijderen met {deletePermanentlyKey}.} other {Sommige plekken hebben geen eigen prullenmand, waaronder cloudmappen en de meeste netwerkschijven. Je kunt de onderdelen wel definitief verwijderen met {deletePermanentlyKey}.}}",
   "@errors.write.trashRefused.suggestion.noTrashForVolumeWithKey": {
@@ -2047,7 +2059,7 @@
   },
   "errors.write.cantTellIfSameFile.message": "{platform, select, windows {Deze schijf laat niet weten of {path} precies het bestand is dat je kopieert, alleen via een andere weg bereikt. Bij vervangen had je je origineel kwijt kunnen raken, dus Cmdr is hier gestopt met kopiëren en heeft dat bestand gelaten zoals het was.} other {Deze schijf laat niet weten of {path} precies het bestand is dat je kopieert, alleen via een andere weg bereikt. Bij vervangen had je je origineel kwijt kunnen raken, dus Cmdr is hier gestopt met kopiëren en heeft dat bestand gelaten zoals het was.}}",
   "@errors.write.cantTellIfSameFile.message": {
-    "sourceHash": "358ef5a"
+    "sourceHash": "4e05279"
   },
   "errors.write.cantTellIfSameFile.suggestion": "Weet je zeker dat het twee verschillende bestanden zijn? Verwijder dan het bestand op de bestemming en kopieer opnieuw. Of kopieer naar een andere map, of houd beide bestanden onder verschillende namen.",
   "@errors.write.cantTellIfSameFile.suggestion": {
@@ -2173,9 +2185,9 @@
   "@errors.write.linksNotSupported.title": {
     "sourceHash": "d084f5e"
   },
-  "errors.write.linksNotSupported.message": "Het bestandssysteem van de bestemming kan geen symbolische koppelingen bewaren, dus Cmdr heeft de koppeling niet naar {path} gekopieerd. Daar is niets veranderd.",
+  "errors.write.linksNotSupported.message": "Het bestandssysteem van de bestemming kan geen symbolische koppelingen bewaren, dus Cmdr heeft de koppeling niet op {path} geplaatst. Daar is niets veranderd.",
   "@errors.write.linksNotSupported.message": {
-    "sourceHash": "bb2d53a"
+    "sourceHash": "7453d01"
   },
   "errors.write.linksNotSupported.suggestion": "{platform, select, macos {Kopieer naar een schijf die geformatteerd is als APFS of Mac OS Uitgebreid, of laat de koppeling weg uit wat je kopieert.} windows {Cmdr kan op Windows nog geen symbolische koppelingen maken. Laat de koppeling weg uit wat je kopieert, of kopieer het onderdeel waar de koppeling naar wijst.} other {Kopieer naar een schijf met een Linux-bestandssysteem zoals ext4, of laat de koppeling weg uit wat je kopieert.}}",
   "@errors.write.linksNotSupported.suggestion": {

@@ -436,7 +436,7 @@
   },
   "licensing.section.includedAi": "Cmdr AI, gratis tijdens de bèta, met je eigen API-sleutel of lokaal",
   "@licensing.section.includedAi": {
-    "sourceHash": "1fec548"
+    "sourceHash": "96ef46c"
   },
   "licensing.section.commercialNeeded": "Gebruik je Cmdr voor werk, ook voor een baan, opdrachtwerk of je eigen bedrijf? Dan heb je een commerciële licentie nodig. Je kunt het eerst tot 14 dagen op je werk uitproberen.",
   "@licensing.section.commercialNeeded": {

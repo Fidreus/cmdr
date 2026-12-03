@@ -681,7 +681,7 @@
   },
   "settings.indexing.enabled.label": "{platform, select, windows {Schijf indexeren} other {Schijf indexeren}}",
   "@settings.indexing.enabled.label": {
-    "sourceHash": "38d916b"
+    "sourceHash": "daea02c"
   },
   "settings.indexing.enabled.description": "Indexeer je schijf op de achtergrond voor directe mapgroottes.",
   "@settings.indexing.enabled.description": {
@@ -1164,9 +1164,9 @@
   "@settings.behavior.notifications.keepUntilClosed.label": {
     "sourceHash": "bc58ecc"
   },
-  "settings.behavior.notifications.keepUntilClosed.description": "In plaats van na een paar seconden te verdwijnen.",
+  "settings.behavior.notifications.keepUntilClosed.description": "Anders verdwijnen ze na een paar seconden.",
   "@settings.behavior.notifications.keepUntilClosed.description": {
-    "sourceHash": "2df854c"
+    "sourceHash": "265e55f"
   },
   "settings.behavior.notifications.keepUntilClosed.keywords": "melding, meldingen, time-out, tijd, verdwijnen, sluiten, laten staan, bewaren, toegankelijkheid",
   "@settings.behavior.notifications.keepUntilClosed.keywords": {
@@ -1209,9 +1209,9 @@
   "@settings.search.autoApply.label": {
     "sourceHash": "06b0f9f"
   },
-  "settings.search.autoApply.description": "{platform, select, windows {Zoekopdrachten starten 1 seconde nadat je stopt met typen. AI-zoekopdrachten wachten, omdat ze geld kosten. Als dit uit staat, druk je op Enter of selecteer je de uitvoerknop.} other {Zoekopdrachten starten 1 seconde nadat je stopt met typen. AI-zoekopdrachten wachten, omdat ze geld kosten. Als dit uit staat, druk je op Enter of klik je op de uitvoerknop.}}",
+  "settings.search.autoApply.description": "{platform, select, windows {Zoekopdrachten starten 1 seconde nadat je stopt met typen. AI-zoekopdrachten wachten op Enter, omdat ze geld kosten. Als dit uit staat, druk je op Enter of selecteer je de uitvoerknop.} other {Zoekopdrachten starten 1 seconde nadat je stopt met typen. AI-zoekopdrachten wachten op Enter, omdat ze geld kosten. Als dit uit staat, druk je op Enter of klik je op de uitvoerknop.}}",
   "@settings.search.autoApply.description": {
-    "sourceHash": "3aa9f59"
+    "sourceHash": "5880ce0"
   },
   "settings.search.autoApply.summary": "Voert naam- en regex-zoekopdrachten uit terwijl je typt. AI-zoekopdrachten wachten op Enter.",
   "@settings.search.autoApply.summary": {
@@ -1290,9 +1290,9 @@
   "@settings.ai.reasoningEfforts.description": {
     "sourceHash": "0a6d851"
   },
-  "settings.ai.reasoningEfforts.summary": "Meer nadenken helpt bij lastige taken, maar is trager en kost meer.",
+  "settings.ai.reasoningEfforts.summary": "Een hogere instelling helpt bij lastige taken, maar is trager en kost meer.",
   "@settings.ai.reasoningEfforts.summary": {
-    "sourceHash": "5c3f87f"
+    "sourceHash": "2e2d5cc"
   },
   "settings.ai.reasoningEfforts.keywords": "redeneerinspanning, inspanning, redeneren, nadenken, denken, denktijd, diepte, snelheid, kosten, kwaliteit",
   "@settings.ai.reasoningEfforts.keywords": {
@@ -1371,9 +1371,9 @@
   "@settings.network.requireSmbEncryption.description": {
     "sourceHash": "6025cf4"
   },
-  "settings.network.requireSmbEncryption.summary": "Gedeelde mappen die niet versleuteld kunnen worden, gaan niet open, en gasten moeten inloggen.",
+  "settings.network.requireSmbEncryption.summary": "Gedeelde mappen die niet versleuteld kunnen worden, gaan niet open, en je moet inloggen in plaats van als gast verbinding te maken.",
   "@settings.network.requireSmbEncryption.summary": {
-    "sourceHash": "bc73348"
+    "sourceHash": "865c6db"
   },
   "settings.network.requireSmbEncryption.keywords": "versleutelen, versleuteld, encryptie, codering, beveiliging, veilig, privacy, afschermen",
   "@settings.network.requireSmbEncryption.keywords": {
@@ -1657,7 +1657,7 @@
   },
   "settings.analytics.enabled.description": "Zet dit alsjeblieft aan, dan zien we tijdens de open bèta welke functies ertoe doen.\nDe statistieken zijn gekoppeld aan een willekeurige id, niet aan je naam of e-mailadres.\nCmdr verstuurt nooit bestandsnamen, paden, zoektermen of prompts.\nAls dit uit staat, verstuurt Cmdr geen statistieken.",
   "@settings.analytics.enabled.description": {
-    "sourceHash": "c7057bd"
+    "sourceHash": "c954f5c"
   },
   "settings.analytics.enabled.keywords": "analyse, gebruik, gebruiksstatistieken, statistieken, privacy, telemetrie, bèta, volgen, tracking, afmelden",
   "@settings.analytics.enabled.keywords": {
@@ -2036,9 +2036,9 @@
   "@settings.advanced.logLlmCalls.label": {
     "sourceHash": "f865b3e"
   },
-  "settings.advanced.logLlmCalls.description": "{platform, select, macos {Cmdr schrijft ze naar de map llm-logs, voor foutopsporing. Deze bestanden blijven op je Mac.} windows {Cmdr schrijft ze naar de map llm-logs, voor foutopsporing. Deze bestanden blijven op je pc.} other {Cmdr schrijft ze naar de map llm-logs, voor foutopsporing. Deze bestanden blijven op je computer.}}",
+  "settings.advanced.logLlmCalls.description": "{platform, select, macos {Cmdr schrijft de AI-verzoeken en -antwoorden naar de map llm-logs, voor foutopsporing. Deze bestanden blijven op je Mac.} windows {Cmdr schrijft de AI-verzoeken en -antwoorden naar de map llm-logs, voor foutopsporing. Deze bestanden blijven op je pc.} other {Cmdr schrijft de AI-verzoeken en -antwoorden naar de map llm-logs, voor foutopsporing. Deze bestanden blijven op je computer.}}",
   "@settings.advanced.logLlmCalls.description": {
-    "sourceHash": "c7e917a"
+    "sourceHash": "77cf5c9"
   },
   "settings.advanced.logLlmCalls.summary": "Bewaart elk AI-verzoek en -antwoord lokaal, inclusief bestandspaden.",
   "@settings.advanced.logLlmCalls.summary": {
@@ -2523,7 +2523,7 @@
   },
   "settings.section.driveIndexing": "{platform, select, windows {Schijf indexeren} other {Schijf indexeren}}",
   "@settings.section.driveIndexing": {
-    "sourceHash": "38d916b"
+    "sourceHash": "daea02c"
   },
   "settings.section.imageIndexing": "Afbeeldingen indexeren",
   "@settings.section.imageIndexing": {
@@ -2650,7 +2650,7 @@
   },
   "settings.askCmdr.proactive.description": "Cmdr houdt de mappen waarin je werkt in de gaten om iets te vinden dat een suggestie waard is.",
   "@settings.askCmdr.proactive.description": {
-    "sourceHash": "e4261b4"
+    "sourceHash": "12a2adf"
   },
   "settings.askCmdr.proactive.summary": "Cmdr begint een chat met een suggestie. Er gebeurt niets tot je het goedkeurt.",
   "@settings.askCmdr.proactive.summary": {
@@ -3059,7 +3059,7 @@
   },
   "settings.appearance.appColorHintPrefix": "{platform, select, macos {Ga voor het wijzigen van je systeemthemakleur naar} windows {Ga voor het wijzigen van de accentkleur van je systeem naar} other {Ga voor het wijzigen van de accentkleur van je systeem naar}}",
   "@settings.appearance.appColorHintPrefix": {
-    "sourceHash": "f06932f"
+    "sourceHash": "d5f952e"
   },
   "settings.appearance.appColorHintLink": "{platform, select, macos {{systemSettings} > {appearance}} windows {Instellingen > Persoonlijke instellingen > Kleuren} other {je instellingen voor systeemweergave}}",
   "@settings.appearance.appColorHintLink": {
@@ -3310,9 +3310,9 @@
   "@settings.securityLog.enabled.label": {
     "sourceHash": "9f5e32e"
   },
-  "settings.securityLog.enabled.description": "Hierin staan beveiligingsrelevante wijzigingen en weigeringen, zoals toestemming voor cloud-AI, een geïnstalleerde update of een app die geen toegang kreeg tot de MCP-server. Er staan geen bestandsnamen, inhoud of wachtwoorden in.",
+  "settings.securityLog.enabled.description": "Cmdr houdt beveiligingsrelevante wijzigingen en weigeringen bij, zoals toestemming voor cloud-AI, een geïnstalleerde update of een app die geen toegang kreeg tot de MCP-server. Wat Cmdr bijhoudt, bevat geen bestandsnamen, inhoud of wachtwoorden.",
   "@settings.securityLog.enabled.description": {
-    "sourceHash": "3692a3d"
+    "sourceHash": "4e32912"
   },
   "settings.securityLog.enabled.summary": "{platform, select, macos {Een klein lokaal logboek van beveiligingsgebeurtenissen. Het verlaat je Mac nooit.} windows {Een klein lokaal logboek van beveiligingsgebeurtenissen. Het verlaat je pc nooit.} other {Een klein lokaal logboek van beveiligingsgebeurtenissen. Het verlaat je computer nooit.}}",
   "@settings.securityLog.enabled.summary": {
@@ -3624,9 +3624,9 @@
   "@settings.adb.install.intro": {
     "sourceHash": "9f7a0f4"
   },
-  "settings.adb.pathPlaceholder": "Automatisch gevonden",
+  "settings.adb.pathPlaceholder": "Vindt Cmdr zelf",
   "@settings.adb.pathPlaceholder": {
-    "sourceHash": "14fac78"
+    "sourceHash": "0cad03a"
   },
   "settings.adb.browse": "Blader…",
   "@settings.adb.browse": {

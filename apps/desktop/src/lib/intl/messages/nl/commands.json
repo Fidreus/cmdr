@@ -1162,9 +1162,9 @@
   "@commands.serversConnect.label": {
     "sourceHash": "6188f47"
   },
-  "commands.shareMountBack.label": "Annuleer het openen van een gedeelde map of ga terug",
+  "commands.shareMountBack.label": "Annuleer het openen van een gedeelde map, of ga terug naar de lijst",
   "@commands.shareMountBack.label": {
-    "sourceHash": "ae57399"
+    "sourceHash": "ecb026a"
   },
   "commands.volumeSelect.label": "Selecteer volume",
   "@commands.volumeSelect.label": {
