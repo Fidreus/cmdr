@@ -10,6 +10,7 @@ import type { ListingErrorReason } from '#lib/ipc/bindings.js'
 const ACCESS_REFUSALS: ReadonlySet<ListingErrorReason['reason']> = new Set([
   'permissionDenied',
   'remotePermissionDenied',
+  'nfsMountRefused',
   'noPermissionErrno',
   'notPermitted',
   'tccRestricted',

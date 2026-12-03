@@ -104,6 +104,7 @@ export type ListingErrorReason =
   | { reason: 'tccRestricted'; path: string }
   | { reason: 'permissionDenied'; path: string }
   | { reason: 'remotePermissionDenied'; path: string }
+  | { reason: 'nfsMountRefused'; path: string }
   | { reason: 'objectStoreRefused'; path: string }
   | { reason: 'phoneRefused' }
   | { reason: 'serverRefused' }

@@ -14339,6 +14339,18 @@ export type ListingErrorReason =
       path: string
     }
   /**
+   *  The server of a mounted NFS share refused this Mac: even the share's root
+   *  won't open, so it's the export's rules for this computer (a `secure` export
+   *  turning away an unprivileged port, or a host list without this Mac), ❌ never a
+   *  macOS privacy setting. Cmdr's own NFS client (Servers) reaches a `secure`
+   *  export, so the words point there.
+   */
+  | {
+      reason: 'nfsMountRefused'
+      // The path the failure was about.
+      path: string
+    }
+  /**
    *  An object store account (S3) refused a path: its keys may lack the
    *  permission, or the provider may have paused the account (a usage cap, a
    *  billing hold). The answer can't tell the two apart, so the advice names

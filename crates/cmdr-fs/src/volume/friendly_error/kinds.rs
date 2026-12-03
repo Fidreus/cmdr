@@ -66,6 +66,23 @@ pub(super) fn remote_permission_denied(path_display: &str, raw_detail: String) -
     }
 }
 
+/// A mounted NFS share whose server refused this Mac outright (its root won't open
+/// either). No `action_kind`: the fix is the export's rules on the server, or Cmdr's
+/// own NFS client. A retry hint, because once the server lets this Mac in again (an
+/// export fixed, a NAS that rewrote its exports on restart) the same folder opens.
+pub(super) fn nfs_mount_refused(path_display: &str, raw_detail: String) -> ListingError {
+    ListingError {
+        category: ErrorCategory::NeedsAction,
+        reason: ListingErrorReason::NfsMountRefused {
+            path: path_display.to_string(),
+        },
+        provider: None,
+        action_kind: None,
+        retry_hint: true,
+        raw_detail,
+    }
+}
+
 pub(super) fn object_store_refused(path_display: &str, raw_detail: String) -> ListingError {
     ListingError {
         category: ErrorCategory::NeedsAction,

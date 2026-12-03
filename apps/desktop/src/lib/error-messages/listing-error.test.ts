@@ -12,6 +12,7 @@ import { describe, it, expect } from 'vitest'
 import { offersErrorReport, renderListingError } from './listing-error'
 import { getListingErrorMessage, type ListingErrorReason } from './listing-error-messages'
 import { getGitErrorMessage } from './git-error-messages'
+import { isAccessRefusal } from './access-refusal'
 import { getProviderSuggestion } from './provider-error-messages'
 import type { ListingError } from '#lib/ipc/bindings.js'
 
@@ -67,6 +68,20 @@ describe('renderListingError', () => {
     for (const text of [message.title, message.message, message.suggestion]) {
       expect(text).not.toMatch(/macOS|System Settings|Finder|Terminal|[Ee]ject|mount|\{/)
     }
+  })
+
+  // #1651: an NFS server turning this Mac away. No macOS setting can help, so the words
+  // name the server and point at Cmdr's own NFS connection instead.
+  it('words an NFS server refusing this Mac without any macOS privacy advice', () => {
+    const message = getListingErrorMessage({ reason: 'nfsMountRefused', path: '/Volumes/testshare' })
+    expect(message.title).toMatch(/^The server refused this (Mac|computer)$/)
+    expect(message.message).toContain('/Volumes/testshare')
+    expect(message.suggestion).toContain('Servers')
+    for (const text of [message.title, message.message, message.suggestion]) {
+      expect(text).not.toMatch(/System Settings|Privacy|Full Disk Access|Files & Folders|\{/)
+    }
+    expect(offersErrorReport('nfsMountRefused')).toBe(false)
+    expect(isAccessRefusal({ reason: 'nfsMountRefused', path: '/Volumes/testshare' })).toBe(true)
   })
 
   it('renders the git reason from the git factory', () => {

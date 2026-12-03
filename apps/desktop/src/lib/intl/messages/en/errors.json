@@ -775,6 +775,29 @@
     "screenshot": "error-message-example.png",
     "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
   },
+  "errors.listing.nfsMountRefused.title": "{platform, select, macos {The server refused this Mac} other {The server refused this computer}}",
+  "@errors.listing.nfsMountRefused.title": {
+    "description": "Title of the listing error panel when the server behind a share mounted with NFS turns this whole computer away: even the share's top folder won't open. It's the server's rule about which computers may connect, not a privacy setting on the Mac and not this folder's permissions. Plain text. The macOS branch says \"Mac\", Apple's product name; keep it. The other branch says \"computer\".",
+    "screenshot": "error-message-example.png",
+    "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
+  },
+  "errors.listing.nfsMountRefused.explanation": "{platform, select, macos {`{path}` is on an NFS share, and its server won’t let this Mac in. The server decides which computers may connect, so no setting on this Mac changes that.} other {`{path}` is on an NFS share, and its server won’t let this computer in. The server decides which computers may connect, so no setting on this computer changes that.}}",
+  "@errors.listing.nfsMountRefused.explanation": {
+    "description": "Body of the listing error panel when an NFS server refuses this Mac. Markdown. \"NFS\" (a network file sharing protocol) and \"Mac\" are proper names; do NOT translate. The macOS branch says \"Mac\", the other branch \"computer\". The point is that the fix lives on the server, never in the Mac's settings.",
+    "placeholders": {
+      "path": {
+        "description": "Absolute path of the folder on the mounted NFS share, rendered as inline code."
+      }
+    },
+    "screenshot": "error-message-example.png",
+    "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
+  },
+  "errors.listing.nfsMountRefused.suggestion": "{platform, select, macos {Here’s what to try:\n- Connect through Cmdr instead: open **Servers** and connect to this server from there. Cmdr’s own NFS connection needs no mount and often gets in where this Mac’s mount is turned away\n- Check the share’s NFS rules on the server: many NAS boxes only let in connections from privileged ports, or from addresses on their list. Allow this Mac there\n- After the server restarts, check those rules again: some NAS boxes rewrite them on every restart} other {Here’s what to try:\n- Connect through Cmdr instead: open **Servers** and connect to this server from there. Cmdr’s own NFS connection needs no mount and often gets in where this computer’s mount is turned away\n- Check the share’s NFS rules on the server: many NAS boxes only let in connections from privileged ports, or from addresses on their list. Allow this computer there\n- After the server restarts, check those rules again: some NAS boxes rewrite them on every restart}}",
+  "@errors.listing.nfsMountRefused.suggestion": {
+    "description": "Recovery suggestion when an NFS server refuses this Mac. Markdown bullet list. **Servers** quotes the label of Cmdr's network view in the volume switcher (fileExplorer.navigation.networkVolume): match it exactly. \"NFS\", \"NAS\", and \"Mac\" are proper names or common acronyms; keep them. \"Privileged ports\" is the networking term (port numbers below 1024) the NAS settings use; use the term your language's NAS admin screens use. Don't word it as a macOS privacy setting: nothing on the Mac changes the answer.",
+    "screenshot": "error-message-example.png",
+    "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
+  },
   "@errors.listing.remotePermissionDenied.title": {
     "description": "Title of the listing error panel when a mounted network share (SMB, AFP, or NFS) refuses a folder. The OS's own privacy controls have already been ruled out, so the refusal comes from the file server. Plain text.",
     "screenshot": "error-message-example.png",

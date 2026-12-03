@@ -162,12 +162,10 @@ fn home_relative_anchor(rest: &Path, home: &Path) -> Option<PathBuf> {
 /// underlying filesystem is one of the network types macOS gates via the
 /// `SystemPolicyNetworkVolumes` TCC service: `smbfs`, `afpfs`, `nfs`.
 ///
-/// Uses `libc::statfs` to read the fs type. Cheap (one syscall) but does
-/// touch the filesystem, so don't call in tight loops without dedup.
-///
-/// `false` on non-macOS platforms.
+/// Reads the fs type from the kernel's mount table ([`network_share_of`]), so it
+/// never waits on the server. `false` on non-macOS platforms.
 pub fn is_network_volume_path(path: &Path) -> bool {
-    network_volume_root(path).is_some()
+    network_share_of(path).is_some()
 }
 
 /// Whether an observed permission denial on `path` came from a mounted share's file
@@ -177,19 +175,53 @@ pub fn mounted_share_refused(path: &Path) -> bool {
     is_network_volume_path(path) && !tcc_denial_is_plausible(path)
 }
 
+/// The network filesystem a mounted share speaks, as the mount table names it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum NetworkFilesystem {
+    /// `smbfs`, or `cifs`.
+    Smb,
+    /// `afpfs`.
+    Afp,
+    /// `nfs`.
+    Nfs,
+}
+
+impl NetworkFilesystem {
+    /// The network filesystem behind a `f_fstypename`, or `None` for anything else.
+    pub fn from_fs_type(fs_type: &str) -> Option<Self> {
+        match fs_type {
+            "smbfs" | "cifs" => Some(Self::Smb),
+            "afpfs" => Some(Self::Afp),
+            "nfs" => Some(Self::Nfs),
+            _ => None,
+        }
+    }
+}
+
+/// A mounted network share: where it's mounted, and what it speaks.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct NetworkShare {
+    /// The mount point, `/Volumes/<share>`.
+    pub root: PathBuf,
+    /// The share's filesystem.
+    pub filesystem: NetworkFilesystem,
+}
+
 /// The mounted network share `path` sits on, as `/Volumes/<share>`. See
 /// [`is_network_volume_path`] for the filesystem types this recognizes.
-fn network_volume_root(path: &Path) -> Option<PathBuf> {
+///
+/// ❗ The fs type comes from `getfsstat(MNT_NOWAIT)`, ❌ never a `statfs` on the share:
+/// `statfs` asks the server, so an NFS server refusing this Mac answers it with the
+/// same `EPERM` the listing got, and the share stopped looking like one. That sent the
+/// refusal to the local "No permission" advice (getcmdr/cmdr#1651). A hung server
+/// blocks a `statfs` too.
+pub fn network_share_of(path: &Path) -> Option<NetworkShare> {
     #[cfg(target_os = "macos")]
     {
         let s = path.to_string_lossy();
         if !s.starts_with("/Volumes/") {
             return None;
         }
-        // We need to statfs the *root* of the volume (`/Volumes/<share>`),
-        // not arbitrary descendants; statfs walks parents on its own, but
-        // doing it at the volume root is cleanest and avoids triggering
-        // anything inside the share.
         let mut comps = path.components();
         // skip leading `/`
         let _ = comps.next();
@@ -197,8 +229,9 @@ fn network_volume_root(path: &Path) -> Option<PathBuf> {
         let _ = comps.next();
         // `<share>`
         let share = comps.next()?.as_os_str();
-        let volume_root = PathBuf::from("/Volumes").join(share);
-        fs_type_is_network(&volume_root).then_some(volume_root)
+        let root = PathBuf::from("/Volumes").join(share);
+        let filesystem = NetworkFilesystem::from_fs_type(&mounted_fs_type(&root)?)?;
+        Some(NetworkShare { root, filesystem })
     }
     #[cfg(any(target_os = "linux", target_os = "windows", target_family = "wasm"))]
     {
@@ -207,32 +240,46 @@ fn network_volume_root(path: &Path) -> Option<PathBuf> {
     }
 }
 
+/// The mounted network share `path` sits on, as its mount point.
+fn network_volume_root(path: &Path) -> Option<PathBuf> {
+    network_share_of(path).map(|share| share.root)
+}
+
+/// The fs type of whatever is mounted exactly at `mount_point`, from the kernel's mount
+/// table. `getfsstat(MNT_NOWAIT)` returns the cached table and never round-trips to a
+/// filesystem, so a refusing or wedged server can't change or stall the answer.
+/// `None` when nothing is mounted there or the table won't read.
 #[cfg(target_os = "macos")]
-fn fs_type_is_network(path: &Path) -> bool {
-    use std::ffi::CString;
+fn mounted_fs_type(mount_point: &Path) -> Option<String> {
     use std::os::unix::ffi::OsStrExt;
 
-    let Ok(cpath) = CString::new(path.as_os_str().as_bytes()) else {
-        return false;
-    };
-    let mut buf: std::mem::MaybeUninit<libc::statfs> = std::mem::MaybeUninit::uninit();
-    // SAFETY: `cpath` is a valid null-terminated C string, and `buf` is a writable `statfs` slot.
-    let rc = unsafe { libc::statfs(cpath.as_ptr(), buf.as_mut_ptr()) };
-    if rc != 0 {
-        return false;
+    // SAFETY: the documented count query: a null buffer and zero size write nothing.
+    let count = unsafe { libc::getfsstat(std::ptr::null_mut(), 0, libc::MNT_NOWAIT) };
+    if count <= 0 {
+        return None;
     }
-    // SAFETY: statfs succeeded (`rc == 0`), so `buf` is initialized.
-    let s = unsafe { buf.assume_init() };
-    let name_bytes: Vec<u8> = s
-        .f_fstypename
-        .iter()
-        .take_while(|&&c| c != 0)
-        .map(|&c| c as u8)
-        .collect();
-    let Ok(name) = std::str::from_utf8(&name_bytes) else {
-        return false;
-    };
-    matches!(name, "smbfs" | "afpfs" | "nfs" | "cifs")
+    // Headroom for a mount that lands between the two calls.
+    let capacity = count as usize + 4;
+    let mut table: Vec<libc::statfs> = Vec::with_capacity(capacity);
+    let bytes = libc::c_int::try_from(capacity * size_of::<libc::statfs>()).ok()?;
+    // SAFETY: `table` has room for `capacity` records and `bytes` is exactly their length.
+    let filled = unsafe { libc::getfsstat(table.as_mut_ptr(), bytes, libc::MNT_NOWAIT) };
+    if filled <= 0 {
+        return None;
+    }
+    // SAFETY: the kernel initialized `filled` records, clamped to the capacity.
+    unsafe { table.set_len((filled as usize).min(capacity)) };
+    let wanted = mount_point.as_os_str().as_bytes();
+    table.iter().find_map(|stat| {
+        // SAFETY: both names are NUL-terminated inside their fixed arrays, and `stat`
+        // outlives the borrows.
+        let on = unsafe { std::ffi::CStr::from_ptr(stat.f_mntonname.as_ptr()) };
+        (on.to_bytes() == wanted).then(|| {
+            // SAFETY: as above.
+            let fs_type = unsafe { std::ffi::CStr::from_ptr(stat.f_fstypename.as_ptr()) };
+            fs_type.to_string_lossy().into_owned()
+        })
+    })
 }
 
 #[cfg(test)]
@@ -491,7 +538,7 @@ mod tests {
     #[test]
     fn network_volume_path_form_checks() {
         // We can't easily mount a real network share in unit tests, so just
-        // verify the path-form rejection (statfs is short-circuited).
+        // verify the path-form rejection (the mount table is never read).
         // The positive case is covered by manual + integration testing.
         assert!(!is_network_volume_path(Path::new("/")));
         assert!(!is_network_volume_path(Path::new("/Users/test")));
@@ -500,5 +547,24 @@ mod tests {
         // Real path may or may not exist on the test machine; we only verify
         // it doesn't panic and returns a bool.
         let _: bool = is_network_volume_path(Path::new("/Volumes/Macintosh HD"));
+    }
+
+    #[test]
+    fn network_filesystems_are_named_by_their_fs_type() {
+        assert_eq!(NetworkFilesystem::from_fs_type("nfs"), Some(NetworkFilesystem::Nfs));
+        assert_eq!(NetworkFilesystem::from_fs_type("smbfs"), Some(NetworkFilesystem::Smb));
+        assert_eq!(NetworkFilesystem::from_fs_type("cifs"), Some(NetworkFilesystem::Smb));
+        assert_eq!(NetworkFilesystem::from_fs_type("afpfs"), Some(NetworkFilesystem::Afp));
+        assert_eq!(NetworkFilesystem::from_fs_type("apfs"), None);
+        assert_eq!(NetworkFilesystem::from_fs_type("webdav"), None);
+    }
+
+    /// The mount table answers for a mount point without touching it: `/` is always in
+    /// it, and a folder that isn't a mount point isn't.
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn the_mount_table_names_the_root_filesystem_and_nothing_below_it() {
+        assert_eq!(mounted_fs_type(Path::new("/")).as_deref(), Some("apfs"));
+        assert_eq!(mounted_fs_type(Path::new("/usr")), None);
     }
 }
