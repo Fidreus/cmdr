@@ -463,7 +463,7 @@
   "@fileExplorer.network.share.signInMessage": {
     "sourceHash": "a07c053"
   },
-  "fileExplorer.network.share.parentRowName": "返回服务器",
+  "fileExplorer.network.share.parentRowName": "返回服务器列表",
   "@fileExplorer.network.share.parentRowName": {
     "sourceHash": "745bf49"
   },

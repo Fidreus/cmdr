@@ -3641,7 +3641,7 @@
     "distinct": ["system-settings", "preferences"],
     "en": "Settings",
     "match": ["settings", "setting"],
-    "notMatch": ["higher settings", "setting up", "setting it up", "desktop’s keyboard settings"],
+    "notMatch": ["higher settings", "setting up", "setting it up", "desktop’s keyboard settings", "a higher setting"],
     "sense": "Cmdr's Settings window and its sections."
   },
   "share-link": {
