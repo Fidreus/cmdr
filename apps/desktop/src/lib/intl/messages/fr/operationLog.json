@@ -39,7 +39,7 @@
   "@operationLog.dialog.rollBackSelected": {
     "sourceHash": "d28d5c7"
   },
-  "operationLog.dialog.checkedCount": "{count, plural, one {{selectedText} of {selectableText} selected} other {{selectedText} of {selectableText} selected}}",
+  "operationLog.dialog.checkedCount": "{count, plural, one {Sélection : {selectedText} sur {selectableText}} many {Sélection : {selectedText} sur {selectableText}} other {Sélection : {selectedText} sur {selectableText}}}",
   "@operationLog.dialog.checkedCount": {
     "sourceHash": "8891bd3"
   },
