@@ -85,7 +85,7 @@ pub(crate) use walk::walk_index_folders;
 // The measurement/tuning entry point: walk a real index, score, write an
 // `importance.db` — the full-pass core without the registry or async driver.
 #[cfg(any(test, feature = "tooling"))]
-pub use recompute::{MeasureOutcome, recompute_index_to_db};
+pub use recompute::{MeasureOutcome, SampleCost, SamplePick, measure_last_used_sample, recompute_index_to_db};
 // The correctness harness: run the scoped walk and the full walk over the same real
 // index and difference the rows they'd write.
 #[cfg(any(test, feature = "tooling"))]
@@ -533,7 +533,7 @@ impl ImportanceScheduler {
         // 500 of them would cost one heap `String` per folder for nothing.
         let last_used = if available.last_used_available {
             let paths = folders.first_paths(super::last_used::SAMPLE_CAP);
-            super::last_used::sample_last_used(volume_id, &paths)
+            super::last_used::sample_last_used(volume_id, &paths, super::last_used::SAMPLE_CAP)
         } else {
             HashMap::new()
         };

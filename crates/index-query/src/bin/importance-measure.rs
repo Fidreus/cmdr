@@ -10,14 +10,68 @@
 //! cargo run -p index-query --bin importance-measure -- \
 //!   <index.db> <home-or-mount-root> <local|listing-only> <out-importance.db>
 //! ```
+//!
+//! `--last-used` times the Spotlight `kMDItemLastUsedDate` sample instead, at each cap
+//! in `<caps>` (comma-separated), over `<rounds>` rounds that alternate the cap order
+//! (ABC, CBA, …) so machine load spreads evenly. Each cap runs twice per round: the
+//! first `cap` folders in walk order (what a pass samples) and `cap` spread evenly
+//! across the walk. Boot-disk index only.
+//!
+//! ```text
+//! cargo run --release -p index-query --bin importance-measure -- \
+//!   --last-used <index-root.db> <home> <rounds> <caps>
+//! ```
 
 use std::path::PathBuf;
 
 use cmdr_index::importance::SignalSet;
-use cmdr_index::importance::tooling::recompute_index_to_db;
+use cmdr_index::importance::tooling::{SamplePick, measure_last_used_sample, recompute_index_to_db};
+
+fn last_used(args: &[String]) {
+    let [index_db, home, rounds, caps] = args else {
+        eprintln!("Usage: importance-measure --last-used <index.db> <home> <rounds> <cap,cap,...>");
+        std::process::exit(1);
+    };
+    let rounds: usize = rounds.parse().expect("rounds is a number");
+    let caps: Vec<usize> = caps.split(',').map(|c| c.parse().expect("caps are numbers")).collect();
+    let mut runs = Vec::new();
+    for round in 0..rounds {
+        let mut order = caps.clone();
+        if round % 2 == 1 {
+            order.reverse();
+        }
+        for cap in order {
+            runs.push((SamplePick::First, cap));
+            runs.push((SamplePick::Spread, cap));
+        }
+    }
+    let (total, costs) = match measure_last_used_sample(&PathBuf::from(index_db), home, &runs) {
+        Ok(r) => r,
+        Err(e) => {
+            eprintln!("sample failed: {e}");
+            std::process::exit(1);
+        }
+    };
+    println!("folders walked: {total}");
+    for ((pick, cap), c) in runs.iter().zip(&costs) {
+        println!(
+            "pick={pick:?} cap={cap} queried={} under_home={} floored={} dated={} ms={:.1} us_per_query={:.1}",
+            c.queried,
+            c.under_home,
+            c.floored,
+            c.dated,
+            c.elapsed.as_secs_f64() * 1000.0,
+            c.elapsed.as_secs_f64() * 1e6 / c.queried.max(1) as f64,
+        );
+    }
+}
 
 fn main() {
     let args: Vec<String> = std::env::args().collect();
+    if args.get(1).map(String::as_str) == Some("--last-used") {
+        last_used(&args[2..]);
+        return;
+    }
     if args.len() != 5 {
         eprintln!(
             "Usage: {} <index.db> <home-or-mount-root> <local|listing-only> <out-importance.db>",

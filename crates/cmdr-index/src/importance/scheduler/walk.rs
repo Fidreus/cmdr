@@ -145,6 +145,23 @@ impl WalkedFolders {
         out
     }
 
+    /// `max` folders' paths spread evenly across the whole walk (every `len / max`-th),
+    /// for the measurement tool to compare against [`first_paths`](WalkedFolders::first_paths)'
+    /// pick.
+    #[cfg(any(test, feature = "tooling"))]
+    pub(crate) fn spread_paths(&mut self, max: usize) -> Vec<String> {
+        let len = self.folders.len();
+        let step = (len / max.max(1)).max(1);
+        let mut out = Vec::new();
+        let mut path = String::new();
+        for index in (0..len).step_by(step).take(max) {
+            self.tree
+                .path_at_into(self.folders[index].dir_index as usize, &mut path);
+            out.push(path.clone());
+        }
+        out
+    }
+
     /// The folder record at `index` (an index [`folder_of_dir_id`](WalkedFolders::folder_of_dir_id)
     /// or [`folder_of_dir_index`](WalkedFolders::folder_of_dir_index) returned).
     pub(super) fn folder_at(&self, index: usize) -> &IndexFolder {

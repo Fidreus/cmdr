@@ -265,6 +265,73 @@ pub fn recompute_index_to_db(
     })
 }
 
+/// Which folders a [`measure_last_used_sample`] run asks Spotlight about.
+#[cfg(any(test, feature = "tooling"))]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SamplePick {
+    /// The first `cap` folders in walk order: what a full pass hands the sampler today.
+    First,
+    /// `cap` folders spread evenly across the whole walk.
+    Spread,
+}
+
+/// What one Spotlight `kMDItemLastUsedDate` sample cost and found.
+#[cfg(any(test, feature = "tooling"))]
+#[derive(Debug, Clone, Copy)]
+pub struct SampleCost {
+    /// Folders queried.
+    pub queried: usize,
+    /// How many of them sit under the home folder.
+    pub under_home: usize,
+    /// How many of them floor by path, so get no weight row and gain nothing from a date.
+    pub floored: usize,
+    /// How many came back with a last-used date.
+    pub dated: usize,
+    /// Wall clock of the sample, the dedicated sampler thread's spawn and join included.
+    pub elapsed: std::time::Duration,
+}
+
+/// Walk a real boot-disk index READ-ONLY once and return the folder count, then time a
+/// `kMDItemLastUsedDate` sample of `cap` folders picked by `pick`, through the same
+/// sampler a pass uses. Boot-disk only: the root volume's index path IS the on-disk
+/// path, so no volume host is needed to place it. Reports counts only.
+#[cfg(any(test, feature = "tooling"))]
+pub fn measure_last_used_sample(
+    index_db: &std::path::Path,
+    home: &str,
+    runs: &[(SamplePick, usize)],
+) -> Result<(usize, Vec<SampleCost>), String> {
+    let conn = IndexStore::open_read_connection(index_db).map_err(|e| e.to_string())?;
+    let never = CancellationToken::new();
+    let space = PathSpace::new(home, crate::importance::classify::Disk::Boot);
+    let mut folders = walk_index_folders(&conn, space, &never).map_err(|e| e.to_string())?;
+    let total = folders.len();
+    let home_prefix = format!("{}/", home.trim_end_matches('/'));
+    let mut out = Vec::with_capacity(runs.len());
+    for &(pick, cap) in runs {
+        let paths = match pick {
+            SamplePick::First => folders.first_paths(cap),
+            SamplePick::Spread => folders.spread_paths(cap),
+        };
+        let under_home = paths.iter().filter(|p| p.starts_with(&home_prefix)).count();
+        let floored = paths
+            .iter()
+            .filter(|p| crate::importance::classify::floors_by_path(p, space))
+            .count();
+        let queried = paths.len();
+        let started = std::time::Instant::now();
+        let dated = crate::importance::last_used::sample_last_used(crate::ROOT_VOLUME_ID, &paths, cap).len();
+        out.push(SampleCost {
+            queried,
+            under_home,
+            floored,
+            dated,
+            elapsed: started.elapsed(),
+        });
+    }
+    Ok((total, out))
+}
+
 /// How much the process's `phys_footprint` has grown since `before`, or `None` when
 /// either reading failed (or the platform has no Mach `task_info`).
 #[cfg(any(test, feature = "tooling"))]
@@ -469,7 +536,11 @@ pub(super) fn incremental_rescore(
             .take(crate::importance::last_used::SAMPLE_CAP)
             .map(|(_, path)| path.clone())
             .collect();
-        crate::importance::last_used::sample_last_used(inputs.volume_id, &subset_paths)
+        crate::importance::last_used::sample_last_used(
+            inputs.volume_id,
+            &subset_paths,
+            crate::importance::last_used::SAMPLE_CAP,
+        )
     } else {
         HashMap::new()
     };

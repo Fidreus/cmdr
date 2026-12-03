@@ -166,7 +166,7 @@ Rules canonical elsewhere are one line here plus the pointer; the rest are canon
   `apps/desktop/src-tauri/src/network/DETAILS.md`.
 - **`memory_diagnostics` over MCP**, release builds included: `docs/tooling/memory-debugging.md`. Its CPU sibling,
   **`cpu_diagnostics`** (per-thread CPU with names, exited threads, wakeups, thread growth): `docs/tooling/mcp.md`.
-- **Each CLIP tower loads on demand**, so enrichment never pays for the text tower:
+- **Each CLIP tower loads on demand, and off the GPU**, so the pair holds ~10 MB where it held ~280–410:
   `crates/cmdr-index/src/media_index/clip/DETAILS.md` § "What holding the towers costs". **A rescan-anchor storm costs
   one sweep a day**: `crates/cmdr-index/src/indexing/reconcile/reconciler/rescan/DETAILS.md` § "Anchor-cardinality
   routing".
@@ -214,12 +214,9 @@ the linked note's numbers.
 
 Smaller or already filed, unranked:
 
-- **CLIP**: should an idle tower unload itself (#233), the ~400 MB non-GPU compute-unit path (#232), and an fp16 text
-  tower (#234). The costs they trade: `crates/cmdr-index/src/media_index/clip/DETAILS.md` § "What holding the towers
-  costs". **Effect**: only for someone who has run a semantic search since launch; #232 measured ~410 MB against 11.8
-  MB, and #234 would roughly halve the text tower's ~184–246 MB.
+- **CLIP**: an fp16 text tower (#234). The towers now load off the GPU at ~10 MB, which settled #232 and #233
+  (`clip-compute-units-2026-12-03.md`), so #234 is a disk and download-size question more than a RAM one.
 - **Set the rescan-storm threshold from a week of data**: #235. **Effect**: CPU during rescan storms; unknown.
-- **Spotlight "last used" sampling cost**: #229. **Effect**: CPU per importance pass, probably small; unmeasured.
 - **The media live tick's `load_statuses`** reads every stored status on any tick that survives the filter
   (`live-tick-cost-2026-08-21.md`). **Effect**: unknown; unmeasured.
 
@@ -263,6 +260,10 @@ Items that don't move the targets, each tracked in its own issue:
 
 Newest first.
 
+- `clip-compute-units-2026-12-03.md`: the CLIP towers under `All` against `CPUAndNeuralEngine` on real images (predict
+  and pass throughput, warm query latency, CPU per image, footprint), and the #232 rule that moved them off the GPU.
+- `spotlight-last-used-sample-2026-12-03.md`: what importance's Spotlight "last used" sample costs per pass at caps 100
+  to 10,000 on a real home index, what share of the pass it is, and why `SAMPLE_CAP` stays 500.
 - `malloc-large-cache-2026-11-03.md`: the `MallocLargeCache=0` experiment behind #864, search and listing throughput,
   burst and settle footprints, a restic visit both ways, the knob's tight-loop cost, and why `LSEnvironment` over a self
   re-exec. Raw numbers: `malloc-large-cache-2026-11-03-memory.csv` and `malloc-large-cache-2026-11-03-timings.csv`.
