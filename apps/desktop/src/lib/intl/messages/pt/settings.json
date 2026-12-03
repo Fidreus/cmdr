@@ -1472,9 +1472,9 @@
   "@settings.fileOperations.mtpEnabled.label": {
     "sourceHash": "6a315a8"
   },
-  "settings.fileOperations.mtpEnabled.description": "O Cmdr detecta celulares Android, Kindles e câmeras conectados por cabo USB para você navegar e transferir arquivos. No Android, procure algo como Configurações > Preferências de USB; “Android Auto” também funciona. Varia conforme o dispositivo.",
+  "settings.fileOperations.mtpEnabled.description": "O Cmdr detecta celulares Android, Kindles e câmeras conectados por cabo USB para você navegar e transferir arquivos. No Android, procure algo como Configurações > Preferências de USB e escolha “Transferência de arquivo” (em alguns celulares, “Transferência de arquivo / Android Auto”). Varia conforme o dispositivo.",
   "@settings.fileOperations.mtpEnabled.description": {
-    "sourceHash": "a5b7ef3"
+    "sourceHash": "3ca3381"
   },
   "settings.fileOperations.mtpEnabled.summary": "No celular, defina a conexão USB como “Transferência de arquivos” ou similar.",
   "@settings.fileOperations.mtpEnabled.summary": {
