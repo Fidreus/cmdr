@@ -60,8 +60,8 @@
         color: var(--color-warning-text);
         /* Capped like `.title-text`: the compounded text scale must not outgrow the
            fixed-height title bar the corner sits on. */
-        font-size: min(var(--font-size-xs), 15px);
-        font-weight: 500;
+        font-size: min(var(--font-size-xs), 15px); /* allowed-typography: capped badge in the fixed-height title bar */
+        font-weight: var(--font-weight-medium); /* allowed-typography: badge weight, no named text style fits */
         white-space: nowrap;
     }
 

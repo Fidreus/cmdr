@@ -77,7 +77,7 @@
 </script>
 
 <header class="viewer-toolbar" data-tauri-drag-region>
-    <span class="viewer-toolbar-title" data-tauri-drag-region use:tooltip={{ text: filePath, overflowOnly: true }}
+    <span class="viewer-toolbar-title type-caption" data-tauri-drag-region use:tooltip={{ text: filePath, overflowOnly: true }}
         >{fileName}</span
     >
     <div class="viewer-toolbar-pickers">
@@ -109,7 +109,7 @@
             {tString('viewer.toolbar.tail.label')}
         </button>
         {#if isIndexing}
-            <span class="viewer-toolbar-indexing" role="status" aria-live="polite">{tString('viewer.toolbar.reindexing')}</span>
+            <span class="viewer-toolbar-indexing type-small-note" role="status" aria-live="polite">{tString('viewer.toolbar.reindexing')}</span>
         {/if}
     </div>
     {#if trailing}{@render trailing()}{/if}
@@ -147,8 +147,6 @@
     .viewer-toolbar-title {
         flex: 1;
         min-width: 0;
-        font-size: var(--font-size-sm);
-        color: var(--color-text-secondary);
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
@@ -163,8 +161,6 @@
     }
 
     .viewer-toolbar-indexing {
-        font-size: var(--font-size-xs);
-        color: var(--color-text-secondary);
         font-style: italic;
     }
 
@@ -173,9 +169,9 @@
         background: var(--color-bg-tertiary);
         border: 1px solid var(--color-border-subtle);
         border-radius: var(--radius-sm);
-        color: var(--color-text-primary);
-        font-size: var(--font-size-sm);
-        font-weight: 500;
+        color: var(--color-text-primary); /* allowed-typography: a button doesn't inherit text colour */
+        font-size: var(--font-size-sm); /* allowed-typography: compact toolbar button internals */
+        font-weight: var(--font-weight-medium); /* allowed-typography: compact toolbar button internals */
         /* stylelint-disable-next-line declaration-property-value-disallowed-list -- compact toolbar button */
         padding: 2px 10px;
         line-height: var(--font-line-height-normal);
@@ -189,11 +185,6 @@
     .viewer-toolbar-toggle:disabled {
         opacity: 0.5;
         cursor: not-allowed;
-    }
-
-    .viewer-toolbar-toggle:focus-visible {
-        outline: 2px solid var(--color-accent);
-        outline-offset: 1px;
     }
 
     .viewer-toolbar-toggle.active {

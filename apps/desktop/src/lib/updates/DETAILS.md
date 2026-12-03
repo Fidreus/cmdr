@@ -32,6 +32,9 @@ shares with the analytics heartbeat, `apps/desktop/src-tauri/src/send_schedule.r
   itself didn't land. So a manual check also resets the background clock.
 - **The interval is read at every wake**, so a changed setting takes effect within one tick with no listener.
 - **A backend that can't answer means no check that wake**, never a check every 5 min.
+- **The update check and the heartbeat stay separate**: they share the throttle's shape, never a request. Why: an
+  install that opted out of usage stats still checks for updates (`updater::skip_reason` reads no analytics consent), so
+  merging the two would either leak a beat from an opted-out install or stop its updates.
 
 It's independent of analytics consent: an opted-out install still checks for updates.
 

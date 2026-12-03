@@ -84,7 +84,7 @@
     <article class="group" aria-labelledby={titleId}>
         <header class="group-head">
             <!-- The action leads the title, so what happens reads from the title alone. -->
-            <h3 class="group-title" id={titleId}>
+            <h3 class="group-title type-panel-title" id={titleId}>
                 <Trans
                     key="suggestedOps.groupTitle"
                     snippets={{ actionPart, titlePart }}
@@ -92,7 +92,7 @@
                 />
             </h3>
             {#if !group.server}
-                <span class="count">
+                <span class="count type-caption">
                     {tString('suggestedOps.fileCount', {
                         countText: formatInteger(group.totalOpCount),
                         count: group.totalOpCount,
@@ -113,7 +113,7 @@
 
         <!-- Facts Cmdr holds by itself, unlabelled as anyone's words: they're the check the AI's
              reason below can be read against. -->
-        <dl class="facts selectable">
+        <dl class="facts selectable type-small">
             {#if group.server}
                 <SuggestedServerFacts server={group.server} />
             {:else}
@@ -164,7 +164,7 @@
 
         {#if group.server && group.server.sharesAffected !== null}
             <!-- An SMB edit applies to the host, so it reaches every share saved under it. -->
-            <p class="shares">
+            <p class="shares type-caption">
                 {tString('suggestedOps.server.sharesAffected', {
                     countText: formatInteger(group.server.sharesAffected),
                     count: group.server.sharesAffected,
@@ -179,7 +179,7 @@
         {#if review?.changedUnderReview}
             <!-- The rows stay exactly where they are. Re-ordering a list somebody is halfway
                  through deciding on is how a wrong row gets approved. -->
-            <div class="changed" role="status">
+            <div class="changed type-small" role="status">
                 <span>{tString('suggestedOps.changedUnderReview')}</span>
                 <Button size="mini" onclick={() => void reloadGroup(group.groupId)}>
                     {tString('suggestedOps.showNewVersion')}
@@ -200,7 +200,7 @@
         {#if refusal}
             <!-- An approval that didn't start gave the group back: it's pending again and nothing
                  ran, so the reason sits right under the button the user just pressed. -->
-            <div class="refusal" role="alert">
+            <div class="refusal type-small" role="alert">
                 <span class="refusal-label"
                     >{tString(group.server ? 'suggestedOps.refusal.serverLabel' : 'suggestedOps.refusal.label')}</span
                 >
@@ -217,7 +217,7 @@
 <!-- Whether the action can be taken back, and why, beside the button that takes it: the last
      thing read before the click. -->
 {#snippet undoNote()}
-    <p class="undo-note" class:danger={irreversible}>
+    <p class="undo-note type-caption" class:danger={irreversible}>
         <span class="undo-icon" aria-hidden="true">
             <Icon name={irreversible ? 'triangle-alert' : 'rotate-ccw'} size={14} />
         </span>
@@ -258,8 +258,6 @@
 
     .group-title {
         margin: 0;
-        font-size: var(--font-size-md);
-        font-weight: 600;
     }
 
     /* The action reads first and stands apart from the title the AI wrote. */
@@ -270,11 +268,6 @@
     /* An action nothing takes back reads in the same tone as its note and its button. */
     .action.danger {
         color: var(--color-error-text);
-    }
-
-    .count {
-        color: var(--color-text-secondary);
-        font-size: var(--font-size-sm);
     }
 
     .pills {
@@ -293,8 +286,8 @@
         border: 1px solid var(--color-border-subtle);
         border-radius: var(--radius-full);
         background: var(--color-bg-primary);
-        color: var(--color-text-secondary);
-        font-size: var(--font-size-sm);
+        color: var(--color-text-secondary); /* allowed-typography: the global .pill also styles a server card tag that carries no type class */
+        font-size: var(--font-size-sm); /* allowed-typography: see color */
         line-height: var(--font-line-height-tight);
         /* A long reason wraps inside its pill rather than pushing past the dialog edge. */
         max-width: 100%;
@@ -310,7 +303,6 @@
         margin: 0;
         /* The global list inset would push the facts off the title's edge. */
         padding-inline-start: 0;
-        font-size: var(--font-size-sm);
     }
 
     /* Global inside the list, so a server card's rows (`SuggestedServerFacts`) read the same. */
@@ -320,7 +312,6 @@
 
     .facts :global(dd) {
         margin: 0;
-        color: var(--color-text-primary);
     }
 
     .dest-note {
@@ -334,8 +325,6 @@
 
     .shares {
         margin: 0;
-        color: var(--color-text-secondary);
-        font-size: var(--font-size-sm);
     }
 
     .footer {
@@ -354,8 +343,6 @@
         align-items: flex-start;
         gap: var(--spacing-xs);
         margin: 0;
-        color: var(--color-text-secondary);
-        font-size: var(--font-size-sm);
     }
 
     /* "Can't be undone" has to look different from a note that says it can: it's the one that
@@ -387,19 +374,17 @@
         border-radius: var(--radius-sm);
         background: var(--color-warning-bg);
         color: var(--color-warning-text);
-        font-size: var(--font-size-sm);
     }
 
     .refusal {
         display: flex;
         flex-direction: column;
         gap: var(--spacing-xxs);
-        font-size: var(--font-size-sm);
     }
 
     .refusal-label {
         color: var(--color-text-secondary);
-        font-weight: 600;
+        font-weight: var(--font-weight-semibold);
     }
 
     .refusal-message,

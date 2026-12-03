@@ -268,7 +268,7 @@
                         {#each groupedItems as group (group.label)}
                             <Select.ItemGroup>
                                 {#if group.label}
-                                    <Select.ItemGroupLabel class="select-group-label">
+                                    <Select.ItemGroupLabel class="select-group-label type-group-heading">
                                         {group.label}
                                     </Select.ItemGroupLabel>
                                 {/if}
@@ -290,7 +290,7 @@
                                         <Select.ItemText class="select-item-text">
                                             {item.label}
                                             {#if item.description}
-                                                <span class="option-description"> — {item.description}</span>
+                                                <span class="option-description type-hint"> — {item.description}</span>
                                             {/if}
                                         </Select.ItemText>
                                     </Select.Item>
@@ -311,7 +311,7 @@
                                 <Select.ItemText class="select-item-text">
                                     {item.label}
                                     {#if item.description}
-                                        <span class="option-description"> — {item.description}</span>
+                                        <span class="option-description type-hint"> — {item.description}</span>
                                     {/if}
                                 </Select.ItemText>
                             </Select.Item>
@@ -350,7 +350,7 @@
         border-radius: var(--radius-select-trigger);
         background: var(--color-select-trigger-bg);
         color: var(--color-select-trigger-fg);
-        font-size: var(--font-select-trigger-size);
+        font-size: var(--font-select-trigger-size); /* allowed-typography: size follows a control token the Windows look overrides */
         box-shadow: var(--shadow-select-trigger);
         cursor: default;
     }
@@ -388,7 +388,7 @@
     }
 
     :global(.select-trigger:focus-visible) {
-        outline: 2px solid var(--color-focus-ring);
+        outline: 2px solid var(--color-focus-ring); /* allowed-focus-ring: platform focus shadow replaces the shared ring */
         outline-offset: 1px;
         box-shadow: var(--shadow-focus-ring-select);
     }
@@ -448,15 +448,12 @@
 
     :global(.select-content:focus),
     :global(.select-content:focus-visible) {
-        outline: none;
+        outline: none; /* allowed-focus-ring: the highlighted item is the indicator */
     }
 
     :global(.select-group-label) {
         display: block;
         padding: var(--spacing-xs) var(--spacing-sm);
-        font-size: var(--font-size-xs);
-        font-weight: 600;
-        color: var(--color-text-tertiary);
     }
 
     :global(.select-item) {
@@ -467,8 +464,8 @@
         padding: var(--spacing-select-item-padding);
         border-radius: var(--radius-select-item);
         cursor: default;
-        font-size: var(--font-select-item-size);
-        outline: none;
+        font-size: var(--font-select-item-size); /* allowed-typography: size follows a control token the Windows look overrides */
+        outline: none; /* allowed-focus-ring: the highlighted item is the indicator */
     }
 
     /* An item's leading image (an app icon, say), and the same image on the trigger while that
@@ -519,7 +516,7 @@
 
     :global(.select-item:focus),
     :global(.select-item:focus-visible) {
-        outline: none;
+        outline: none; /* allowed-focus-ring: the highlighted item is the indicator */
     }
 
     /* Checkmark marks the current value, on the left, macOS-style. Always reserve its space so
@@ -547,11 +544,6 @@
        standard row so the highlighted "Custom…" row is the only one reading as selected. */
     :global(.custom-highlighted .select-item[data-state='checked']:not([data-highlighted]) .item-indicator) {
         visibility: hidden;
-    }
-
-    .option-description {
-        color: var(--color-text-tertiary);
-        font-size: var(--font-size-sm);
     }
 
     /* When the parent option is highlighted the bg flips to `--color-accent`. The description's

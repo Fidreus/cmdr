@@ -168,15 +168,15 @@
                     />
                 </SettingRow>
                 {#if emailSignup.signupFeedback?.kind === 'success'}
-                    <p class="signup-feedback success" role="status">
+                    <p class="type-small signup-feedback success" role="status">
                         {tString('settings.updates.emailConfirmHint')}
                     </p>
                 {:else if emailSignup.signupFeedback?.kind === 'failure'}
-                    <p class="signup-feedback failure" role="status">
+                    <p class="type-small signup-feedback failure" role="status">
                         {tString('settings.updates.emailSignupError')}
                     </p>
                 {/if}
-                <p class="email-note">
+                <p class="email-note type-small-note">
                     {tString('settings.updates.emailPrivacyNote')}
                 </p>
             {/if}
@@ -267,7 +267,6 @@
         display: flex;
         flex-direction: column;
         gap: var(--spacing-xs);
-        font-size: var(--font-size-sm);
         color: var(--color-text-secondary);
         min-height: 1.4em;
     }
@@ -278,7 +277,6 @@
 
     .signup-feedback {
         margin: var(--spacing-xs) 0 0;
-        font-size: var(--font-size-sm);
     }
 
     .signup-feedback.success {
@@ -302,13 +300,10 @@
 
     .data-wipe-description {
         margin: 0;
-        font-size: var(--font-size-sm);
         color: var(--color-text-secondary);
     }
 
     .email-note {
         margin: var(--spacing-xs) 0 var(--spacing-md);
-        font-size: var(--font-size-xs);
-        color: var(--color-text-secondary);
     }
 </style>

@@ -515,6 +515,18 @@
   "@errors.listing.remotePermissionDenied.suggestion": {
     "sourceHash": "8481dce"
   },
+  "errors.listing.nfsMountRefused.title": "{platform, select, macos {Servern nekade den här Macen} other {Servern nekade den här datorn}}",
+  "@errors.listing.nfsMountRefused.title": {
+    "sourceHash": "3d3daba"
+  },
+  "errors.listing.nfsMountRefused.explanation": "{platform, select, macos {`{path}` ligger på en delad NFS-mapp, och servern släpper inte in den här Macen. Det är servern som bestämmer vilka datorer som får ansluta, så ingen inställning på den här Macen ändrar det.} other {`{path}` ligger på en delad NFS-mapp, och servern släpper inte in den här datorn. Det är servern som bestämmer vilka datorer som får ansluta, så ingen inställning på den här datorn ändrar det.}}",
+  "@errors.listing.nfsMountRefused.explanation": {
+    "sourceHash": "81f55cb"
+  },
+  "errors.listing.nfsMountRefused.suggestion": "{platform, select, macos {Så här kan du prova:\n- Anslut via Cmdr i stället: öppna **Servrar** och anslut till servern därifrån. Cmdrs egen NFS-anslutning behöver ingen montering och kommer ofta in där den här Macens montering nekas\n- Kontrollera den delade mappens NFS-regler på servern: många NAS-enheter släpper bara in anslutningar från privilegierade portar eller från adresser på sin lista. Tillåt den här Macen där\n- Kontrollera reglerna igen när servern har startat om: vissa NAS-enheter skriver om dem vid varje omstart} other {Så här kan du prova:\n- Anslut via Cmdr i stället: öppna **Servrar** och anslut till servern därifrån. Cmdrs egen NFS-anslutning behöver ingen montering och kommer ofta in där den här datorns montering nekas\n- Kontrollera den delade mappens NFS-regler på servern: många NAS-enheter släpper bara in anslutningar från privilegierade portar eller från adresser på sin lista. Tillåt den här datorn där\n- Kontrollera reglerna igen när servern har startat om: vissa NAS-enheter skriver om dem vid varje omstart}}",
+  "@errors.listing.nfsMountRefused.suggestion": {
+    "sourceHash": "e6367ae"
+  },
   "errors.listing.phoneRefused.title": "Den här telefonen håller den här mappen privat",
   "@errors.listing.phoneRefused.title": {
     "sourceHash": "f41a6b7"
@@ -1209,6 +1221,18 @@
   "@errors.write.sourceNotFound.suggestion": {
     "sourceHash": "1a6cd17"
   },
+  "errors.write.sourceAlreadyAtDestination.title": "Redan flyttat",
+  "@errors.write.sourceAlreadyAtDestination.title": {
+    "sourceHash": "4c7fd36"
+  },
+  "errors.write.sourceAlreadyAtDestination.message": "”{name}” ligger inte längre i den gamla mappen och ”{destination}” finns redan. En tidigare flytt blev troligen klar, även om Cmdr inte kunde bekräfta det då.",
+  "@errors.write.sourceAlreadyAtDestination.message": {
+    "sourceHash": "522f55f"
+  },
+  "errors.write.sourceAlreadyAtDestination.suggestion": "Öppna målet och kontrollera att det som ligger där är det du väntar dig. Cmdr har inte ändrat något den här gången.",
+  "@errors.write.sourceAlreadyAtDestination.suggestion": {
+    "sourceHash": "17409e6"
+  },
   "errors.write.destinationNotFound.title": "Det gick inte att hitta målmappen",
   "@errors.write.destinationNotFound.title": {
     "sourceHash": "ae77ee8"
@@ -1432,6 +1456,18 @@
   "errors.write.connectionInterrupted.suggestion": "Kontrollera din anslutning och försök igen. Om du kopierar till en nätverksplats, se till att servern går att nå.",
   "@errors.write.connectionInterrupted.suggestion": {
     "sourceHash": "d8d3c79"
+  },
+  "errors.write.writeNotConfirmed.title": "Enheten bekräftade inte att filen sparades",
+  "@errors.write.writeNotConfirmed.title": {
+    "sourceHash": "1f35f22"
+  },
+  "errors.write.writeNotConfirmed.message": "Enheten tog emot hela den här filen men bekräftade inte att den hade sparats, inte ens efter en lång väntan.",
+  "@errors.write.writeNotConfirmed.message": {
+    "sourceHash": "f07298d"
+  },
+  "errors.write.writeNotConfirmed.suggestion": "Kontrollera om filen finns på enheten. Om den inte finns där, starta om enheten och försök igen.",
+  "@errors.write.writeNotConfirmed.suggestion": {
+    "sourceHash": "a75d311"
   },
   "errors.write.serverConnectionLost.title": "Anslutningen till {volumeName} bröts",
   "@errors.write.serverConnectionLost.title": {
@@ -1717,13 +1753,13 @@
   "@errors.write.trashRefused.suggestion.ownedByAnotherUser": {
     "sourceHash": "b2708c6"
   },
-  "errors.write.trashRefused.suggestion.trashNotWritableWithKey": "{platform, select, macos {Det här kan hända när behörigheterna för papperskorgsmappen ändras, till exempel efter ett byte till en ny Mac. Åtgärda det genom att göra ditt användarkonto till ägare av papperskorgsmappen igen, med läs- och skrivåtkomst. På din Macs huvudenhet är det den dolda mappen .Trash i din hemmapp. Du kan ändå radera objekten permanent med {deletePermanentlyKey}.} windows {Det här kan hända när behörigheterna för Papperskorgen ändras, till exempel efter ett byte till en ny dator. Du kan ändå radera objekten permanent med {deletePermanentlyKey}.} other {Det här kan hända när behörigheterna för papperskorgsmappen ändras, till exempel efter ett byte till en ny dator. Åtgärda det genom att göra ditt användarkonto till ägare av papperskorgsmappen igen, med läs- och skrivåtkomst. Du kan ändå radera objekten permanent med {deletePermanentlyKey}.}}",
+  "errors.write.trashRefused.suggestion.trashNotWritableWithKey": "{platform, select, macos {Det här kan hända när behörigheterna för papperskorgsmappen ändras, till exempel efter ett byte till en ny Mac. Åtgärda det genom att göra ditt användarkonto till ägare av papperskorgsmappen igen, med läs- och skrivåtkomst. På din startskiva är det den dolda mappen .Trash i din hemmapp. Du kan ändå radera objekten permanent med {deletePermanentlyKey}.} windows {Det här kan hända när behörigheterna för Papperskorgen ändras, till exempel efter ett byte till en ny dator. Du kan ändå radera objekten permanent med {deletePermanentlyKey}.} other {Det här kan hända när behörigheterna för papperskorgsmappen ändras, till exempel efter ett byte till en ny dator. Åtgärda det genom att göra ditt användarkonto till ägare av papperskorgsmappen igen, med läs- och skrivåtkomst. Du kan ändå radera objekten permanent med {deletePermanentlyKey}.}}",
   "@errors.write.trashRefused.suggestion.trashNotWritableWithKey": {
-    "sourceHash": "d7766ac"
+    "sourceHash": "9928c65"
   },
-  "errors.write.trashRefused.suggestion.trashNotWritableWithoutKey": "{platform, select, macos {Det här kan hända när behörigheterna för papperskorgsmappen ändras, till exempel efter ett byte till en ny Mac. Åtgärda det genom att göra ditt användarkonto till ägare av papperskorgsmappen igen, med läs- och skrivåtkomst. På din Macs huvudenhet är det den dolda mappen .Trash i din hemmapp. Du kan ändå radera objekten med kommandot Radera permanent.} windows {Det här kan hända när behörigheterna för Papperskorgen ändras, till exempel efter ett byte till en ny dator. Du kan ändå radera objekten med kommandot Radera permanent.} other {Det här kan hända när behörigheterna för papperskorgsmappen ändras, till exempel efter ett byte till en ny dator. Åtgärda det genom att göra ditt användarkonto till ägare av papperskorgsmappen igen, med läs- och skrivåtkomst. Du kan ändå radera objekten med kommandot Radera permanent.}}",
+  "errors.write.trashRefused.suggestion.trashNotWritableWithoutKey": "{platform, select, macos {Det här kan hända när behörigheterna för papperskorgsmappen ändras, till exempel efter ett byte till en ny Mac. Åtgärda det genom att göra ditt användarkonto till ägare av papperskorgsmappen igen, med läs- och skrivåtkomst. På din startskiva är det den dolda mappen .Trash i din hemmapp. Du kan ändå radera objekten med kommandot Radera permanent.} windows {Det här kan hända när behörigheterna för Papperskorgen ändras, till exempel efter ett byte till en ny dator. Du kan ändå radera objekten med kommandot Radera permanent.} other {Det här kan hända när behörigheterna för papperskorgsmappen ändras, till exempel efter ett byte till en ny dator. Åtgärda det genom att göra ditt användarkonto till ägare av papperskorgsmappen igen, med läs- och skrivåtkomst. Du kan ändå radera objekten med kommandot Radera permanent.}}",
   "@errors.write.trashRefused.suggestion.trashNotWritableWithoutKey": {
-    "sourceHash": "5425b4b"
+    "sourceHash": "08df810"
   },
   "errors.write.trashRefused.suggestion.noTrashForVolumeWithKey": "{platform, select, windows {Vissa ställen kan inte använda Papperskorgen, till exempel molnmappar och de flesta nätverksenheter. Du kan ändå radera objekten permanent med {deletePermanentlyKey}.} other {Vissa ställen har ingen egen papperskorg, till exempel molnmappar och de flesta nätverksenheter. Du kan ändå radera objekten permanent med {deletePermanentlyKey}.}}",
   "@errors.write.trashRefused.suggestion.noTrashForVolumeWithKey": {
@@ -2021,9 +2057,9 @@
   "@errors.write.cantTellIfSameFile.title": {
     "sourceHash": "80f2303"
   },
-  "errors.write.cantTellIfSameFile.message": "Den här enheten talar inte om ifall {path} är just den fil du kopierar, fast nådd via en annan väg. Att ersätta filen kunde ha raderat ditt original, så Cmdr stoppade kopieringen här och lät filen vara som den var.",
+  "errors.write.cantTellIfSameFile.message": "{platform, select, windows {Den här enheten talar inte om ifall {path} är just den fil du kopierar, fast nådd via en annan väg. Att ersätta filen kunde ha raderat ditt original, så Cmdr stoppade kopieringen här och lät filen vara som den var.} other {Den här enheten talar inte om ifall {path} är just den fil du kopierar, fast nådd via en annan väg. Att ersätta filen kunde ha raderat ditt original, så Cmdr stoppade kopieringen här och lät filen vara som den var.}}",
   "@errors.write.cantTellIfSameFile.message": {
-    "sourceHash": "358ef5a"
+    "sourceHash": "4e05279"
   },
   "errors.write.cantTellIfSameFile.suggestion": "Är du säker på att det är två olika filer kan du radera den som ligger på målet och kopiera igen. Du kan också kopiera till en annan mapp eller behålla båda filerna med olika namn.",
   "@errors.write.cantTellIfSameFile.suggestion": {
@@ -2149,9 +2185,9 @@
   "@errors.write.linksNotSupported.title": {
     "sourceHash": "d084f5e"
   },
-  "errors.write.linksNotSupported.message": "Filsystemet på målet kan inte lagra symboliska länkar, så Cmdr kopierade inte länken till {path}. Där har inget ändrats.",
+  "errors.write.linksNotSupported.message": "Filsystemet på målet kan inte lagra symboliska länkar, så Cmdr placerade inte länken på {path}. Där har inget ändrats.",
   "@errors.write.linksNotSupported.message": {
-    "sourceHash": "bb2d53a"
+    "sourceHash": "7453d01"
   },
   "errors.write.linksNotSupported.suggestion": "{platform, select, macos {Kopiera till en enhet formaterad med APFS eller Mac OS Extended, eller lämna länken utanför det du kopierar.} windows {Cmdr kan inte skapa länkar i Windows än. Lämna länken utanför det du kopierar eller kopiera objektet som länken pekar på.} other {Kopiera till en enhet med ett Linux-filsystem som ext4, eller lämna länken utanför det du kopierar.}}",
   "@errors.write.linksNotSupported.suggestion": {
@@ -2348,6 +2384,10 @@
   "errors.volume.storageFull": "Det finns inget utrymme kvar på den här volymen.",
   "@errors.volume.storageFull": {
     "sourceHash": "1fcdb67"
+  },
+  "errors.volume.writeNotConfirmed": "Enheten tog emot hela filen men bekräftade inte att den hade sparats.",
+  "@errors.volume.writeNotConfirmed": {
+    "sourceHash": "98dad32"
   },
   "errors.volume.connectionTimeout": "Servern eller enheten svarade inte i tid.",
   "@errors.volume.connectionTimeout": {
@@ -2576,6 +2616,10 @@
   "errors.mount.permissionDenied": "Du är inloggad på ”{server}” som ”{username}”, men det kontot kan inte öppna ”{share}”. Logga in med ett annat konto.",
   "@errors.mount.permissionDenied": {
     "sourceHash": "05611b7"
+  },
+  "errors.mount.adminShareBlocked": "Windows blockerar som standard administrativa delade mappar som ”{share}” för lokala konton. Logga in med ett domänkonto, eller tillåt åtkomst på Windows-datorn.",
+  "@errors.mount.adminShareBlocked": {
+    "sourceHash": "dffefac"
   },
   "errors.mount.cancelled": "Anslutningen till ”{share}” stoppades innan den var klar. Försök igen när du vill.",
   "@errors.mount.cancelled": {

@@ -207,14 +207,17 @@ pub(crate) struct StoredWeight {
 
 /// Errors from the importance store. Mirrors `IndexStoreError`'s shape (a schema
 /// mismatch is a distinct, non-failure variant that triggers delete-and-recreate).
-#[derive(Debug)]
+#[derive(Debug, thiserror::Error)]
 pub enum ImportanceStoreError {
     /// SQLite refused the statement or the file.
-    Sqlite(rusqlite::Error),
+    #[error("importance store sqlite error: {0}")]
+    Sqlite(#[from] rusqlite::Error),
     /// The database file itself couldn't be read, written, or removed.
-    Io(std::io::Error),
+    #[error("importance store io error: {0}")]
+    Io(#[from] std::io::Error),
     /// The on-disk schema version differs from [`SCHEMA_VERSION`]. Not a failure:
     /// `open` deletes and recreates the file fresh.
+    #[error("importance store schema mismatch (found {found}, expected {expected})")]
     SchemaMismatch {
         /// The `schema_version` the file on disk carries.
         found: String,
@@ -224,39 +227,8 @@ pub enum ImportanceStoreError {
     /// The file at the weights path still holds navigation visits nothing has
     /// moved out yet (an older build's combined store, before its split), so it's
     /// left alone rather than recreated. The next build-time split moves them.
+    #[error("importance store still holds visits that haven't been split out")]
     HoldsVisits,
-}
-
-impl std::fmt::Display for ImportanceStoreError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            ImportanceStoreError::Sqlite(e) => write!(f, "importance store sqlite error: {e}"),
-            ImportanceStoreError::Io(e) => write!(f, "importance store io error: {e}"),
-            ImportanceStoreError::SchemaMismatch { found, expected } => {
-                write!(
-                    f,
-                    "importance store schema mismatch (found {found}, expected {expected})"
-                )
-            }
-            ImportanceStoreError::HoldsVisits => {
-                write!(f, "importance store still holds visits that haven't been split out")
-            }
-        }
-    }
-}
-
-impl std::error::Error for ImportanceStoreError {}
-
-impl From<rusqlite::Error> for ImportanceStoreError {
-    fn from(e: rusqlite::Error) -> Self {
-        ImportanceStoreError::Sqlite(e)
-    }
-}
-
-impl From<std::io::Error> for ImportanceStoreError {
-    fn from(e: std::io::Error) -> Self {
-        ImportanceStoreError::Io(e)
-    }
 }
 
 impl ImportanceStoreError {

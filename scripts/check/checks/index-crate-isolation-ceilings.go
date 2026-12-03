@@ -316,11 +316,14 @@ var surfaceGuardedCrates = []struct {
 		// from `mtp-rs` 0.36.0, so the app's proposal-time phone-name check reads the
 		// one limit the device layer refuses past instead of its own copy of 254.
 		//
+		// Back to 20 (2026-12-02): `MtpDeleteScope` went with the recursive delete
+		// nothing called; `delete_object` stops at one node.
+		//
 		// Item-by-item, and which of the four audiences each one serves:
 		// `crates/cmdr-mtp/DETAILS.md` § "The public surface is capped".
 		Name: "cmdr-mtp",
 		Ceilings: surfaceCeilings{
-			RootPromises:   21,
+			RootPromises:   20,
 			PublicModules:  2,
 			SubsystemItems: 12,
 		},
@@ -372,6 +375,12 @@ var surfaceGuardedCrates = []struct {
 		// GETATTR per shown directory). A typed question, ❌ not a fold into
 		// `summaries`, whose triage snapshot isn't a contract to poll against.
 		//
+		// 48th method, 2026-12-02: `begin_directory_read`, the host's answer to
+		// `ListingHost::begin_directory_read`, which dates a backend's own re-read
+		// (MTP) before it reads so its `Replaced` can't undo a patch that landed
+		// meanwhile (#1415). ❌ Not a fold into `begin_read`: that takes one
+		// listing id, and a backend knows only a volume and a directory.
+		//
 		// 36th root promise, 2026-10-23: `EffectiveSort`, the only thing
 		// `entry_comparator` and `sort_entries` take, built only by `resolve`, so a
 		// sort outside a listing (search results) can't skip the date fallback.
@@ -394,7 +403,7 @@ var surfaceGuardedCrates = []struct {
 		HandleType: "Listings",
 		Ceilings: surfaceCeilings{
 			RootPromises:   41,
-			HandleMethods:  47,
+			HandleMethods:  48,
 			PublicModules:  1,
 			SubsystemItems: 20,
 		},
@@ -580,6 +589,12 @@ var surfaceGuardedCrates = []struct {
 		// the SAME resolver, or a share's `CON` reads fine in the field and is
 		// refused on Enter. No existing verb answers it without starting something.
 		//
+		// Raised to 93 root promises on 2026-11-28 for `CompressEncryption`, the
+		// password a fresh zip is encrypted with (#1556). It is `compress_files`'
+		// own argument, ❌ never a `VolumeCopyConfig` field: that config is `Debug`,
+		// cloned into retry recipes, and shared with copy and move. Its
+		// `ArchivePassword` is reachable only through the field, so it adds nothing.
+		//
 		// Raised to 92 root promises on 2026-11-27 for `SourceUnread`, the typed reason
 		// `SourceFingerprint::read_local` / `read_remote` give for a source with no
 		// fingerprint (gone vs. unreadable, #1524). The approval preflight words a batch
@@ -626,7 +641,7 @@ var surfaceGuardedCrates = []struct {
 		Name:       "cmdr-operations",
 		HandleType: "Operations",
 		Ceilings: surfaceCeilings{
-			RootPromises:   92,
+			RootPromises:   93,
 			HandleMethods:  60,
 			PublicModules:  1,
 			SubsystemItems: 25,
@@ -854,11 +869,18 @@ var surfaceGuardedCrates = []struct {
 		//
 		// 153 → 154 (2026-11-18, Mac-only standard folders): `owner::DiskLayout`,
 		// whose folder layout the item's disk follows, argued in that section.
+		//
+		// 154 → 157 (2026-12-02, Linux's `user-dirs.dirs` folders): `owner::HomeFolders`
+		// and its `english` and `linux` constructors, where the home folder's standard
+		// children are, argued in that section.
+		//
+		// 157 → 158 (2026-12-02, a tool's folder in home, #1179): `owner::HomeTool`,
+		// the wire token naming the tool, argued in that section.
 		Name: "cmdr-about",
 		Ceilings: surfaceCeilings{
 			RootPromises:   13,
 			PublicModules:  13,
-			SubsystemItems: 154,
+			SubsystemItems: 158,
 		},
 	},
 }

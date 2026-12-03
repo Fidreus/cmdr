@@ -78,8 +78,8 @@ pub(super) enum GroupProblem {
     /// A move or copy with names whose destination already holds one of its sources: that's a
     /// rename for those files.
     UseRename,
-    /// Two sources of a move or copy share an original name on a route that keys each landing
-    /// on it (both ends local), so its start would refuse them, named apart or not.
+    /// Two sources of a move or copy keep one shared original name on a route whose start
+    /// refuses that (both ends local). Named apart, they land apart.
     SharedName {
         name: String,
         first: String,

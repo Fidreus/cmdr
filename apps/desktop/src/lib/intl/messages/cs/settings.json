@@ -650,9 +650,9 @@
   "@settings.behavior.archiveCompressionLevel.keywords": {
     "sourceHash": "4597a15"
   },
-  "settings.archives.compressionLevel.description": "Jak silně Cmdr komprimuje, když vytváří archiv ZIP. Vyšší úroveň dá menší soubor, ale balení trvá déle. Platí pro příkaz Komprimovat a pro kopírování nebo přesouvání souborů do archivu ZIP.",
+  "settings.archives.compressionLevel.description": "Jak silně Cmdr komprimuje, když vytváří archiv ZIP nebo 7z. Vyšší úroveň dá menší soubor, ale balení trvá déle. Platí pro příkaz Komprimovat a pro kopírování nebo přesouvání souborů do archivu ZIP.",
   "@settings.archives.compressionLevel.description": {
-    "sourceHash": "0ebedaf"
+    "sourceHash": "fc5fe8b"
   },
   "settings.archives.compressionLevel.faster": "Rychleji",
   "@settings.archives.compressionLevel.faster": {
@@ -662,9 +662,21 @@
   "@settings.archives.compressionLevel.smaller": {
     "sourceHash": "0041719"
   },
-  "settings.indexing.enabled.label": "Indexování disků",
+  "settings.archives.compressFormat.label": "Formát archivu",
+  "@settings.archives.compressFormat.label": {
+    "sourceHash": "711c856"
+  },
+  "settings.archives.compressFormat.description": "Co vytvoří příkaz Komprimovat. Archiv ZIP otevřete skoro všude, archiv 7z bývá menší. Volba formátu v dialogovém okně komprimování změní i toto nastavení.",
+  "@settings.archives.compressFormat.description": {
+    "sourceHash": "609913a"
+  },
+  "settings.behavior.archiveCompressFormat.keywords": "typ, přípona, zabalit, balení, komprese, výchozí, zazipovat, sbalit",
+  "@settings.behavior.archiveCompressFormat.keywords": {
+    "sourceHash": "04728b4"
+  },
+  "settings.indexing.enabled.label": "{platform, select, windows {Indexování disků} other {Indexování disků}}",
   "@settings.indexing.enabled.label": {
-    "sourceHash": "38d916b"
+    "sourceHash": "daea02c"
   },
   "settings.indexing.enabled.description": "Indexuje váš disk na pozadí, takže velikosti složek uvidíte hned.",
   "@settings.indexing.enabled.description": {
@@ -1147,9 +1159,9 @@
   "@settings.behavior.notifications.keepUntilClosed.label": {
     "sourceHash": "bc58ecc"
   },
-  "settings.behavior.notifications.keepUntilClosed.description": "Místo toho, aby po pár sekundách zmizela.",
+  "settings.behavior.notifications.keepUntilClosed.description": "Jinak po pár sekundách zmizí.",
   "@settings.behavior.notifications.keepUntilClosed.description": {
-    "sourceHash": "2df854c"
+    "sourceHash": "265e55f"
   },
   "settings.behavior.notifications.keepUntilClosed.keywords": "oznámení, notifikace, časový limit, čas, zmizet, zavřít, ponechat, zpřístupnění, čtečka obrazovky",
   "@settings.behavior.notifications.keepUntilClosed.keywords": {
@@ -1192,9 +1204,9 @@
   "@settings.search.autoApply.label": {
     "sourceHash": "06b0f9f"
   },
-  "settings.search.autoApply.description": "{platform, select, windows {Hledání se spustí 1 sekundu poté, co přestanete psát. Hledání pomocí AI čeká, protože stojí peníze. Když je volba vypnutá, stiskněte Enter nebo vyberte tlačítko spuštění.} other {Hledání se spustí 1 sekundu poté, co přestanete psát. Hledání pomocí AI čeká, protože stojí peníze. Když je volba vypnutá, stiskněte Enter nebo klikněte na tlačítko spuštění.}}",
+  "settings.search.autoApply.description": "{platform, select, windows {Hledání se spustí 1 sekundu poté, co přestanete psát. Hledání pomocí AI čeká na klávesu Enter, protože stojí peníze. Když je volba vypnutá, stiskněte Enter nebo vyberte tlačítko spuštění.} other {Hledání se spustí 1 sekundu poté, co přestanete psát. Hledání pomocí AI čeká na klávesu Enter, protože stojí peníze. Když je volba vypnutá, stiskněte Enter nebo klikněte na tlačítko spuštění.}}",
   "@settings.search.autoApply.description": {
-    "sourceHash": "3aa9f59"
+    "sourceHash": "5880ce0"
   },
   "settings.search.autoApply.summary": "Spouští hledání podle názvu a podle regulárního výrazu už během psaní. Hledání pomocí AI čeká na klávesu Enter.",
   "@settings.search.autoApply.summary": {
@@ -1272,9 +1284,9 @@
   "@settings.ai.reasoningEfforts.description": {
     "sourceHash": "0a6d851"
   },
-  "settings.ai.reasoningEfforts.summary": "Delší přemýšlení pomáhá u složitých úloh, ale odpovědi pak přicházejí pomaleji a stojí víc.",
+  "settings.ai.reasoningEfforts.summary": "Vyšší hodnota pomáhá u složitých úloh, ale odpovědi pak přicházejí pomaleji a stojí víc.",
   "@settings.ai.reasoningEfforts.summary": {
-    "sourceHash": "5c3f87f"
+    "sourceHash": "2e2d5cc"
   },
   "settings.ai.reasoningEfforts.keywords": "úsilí, uvažování, přemýšlení, myšlení, rychlost, cena, kvalita, náročnost",
   "@settings.ai.reasoningEfforts.keywords": {
@@ -1353,9 +1365,9 @@
   "@settings.network.requireSmbEncryption.description": {
     "sourceHash": "6025cf4"
   },
-  "settings.network.requireSmbEncryption.summary": "Sdílené složky, jejichž připojení nejde zašifrovat, se neotevřou a hosté se musí přihlásit.",
+  "settings.network.requireSmbEncryption.summary": "Sdílené složky, jejichž připojení nejde zašifrovat, se neotevřou a místo připojení jako host se budete muset přihlásit.",
   "@settings.network.requireSmbEncryption.summary": {
-    "sourceHash": "bc73348"
+    "sourceHash": "865c6db"
   },
   "settings.network.requireSmbEncryption.keywords": "šifrovat, šifrované, zašifrovat, zabezpečení, bezpečnost, soukromí, ochrana, bezpečné připojení",
   "@settings.network.requireSmbEncryption.keywords": {
@@ -1640,7 +1652,7 @@
   },
   "settings.analytics.enabled.description": "Zapněte prosím tuto volbu a pomozte nám během otevřené bety zjistit, na kterých funkcích záleží.\nStatistiky jsou spojené s náhodným ID, ne s vaším jménem ani e‑mailem.\nCmdr nikdy neodesílá názvy souborů, cesty, hledané výrazy ani zadání pro AI.\nKdyž je volba vypnutá, Cmdr neodesílá žádné statistiky.",
   "@settings.analytics.enabled.description": {
-    "sourceHash": "c7057bd"
+    "sourceHash": "c954f5c"
   },
   "settings.analytics.enabled.keywords": "analytika, používání, statistiky, soukromí, telemetrie, beta, sledování, odhlásit",
   "@settings.analytics.enabled.keywords": {
@@ -1970,6 +1982,18 @@
   "@settings.advanced.maxLogStorageMb.keywords": {
     "sourceHash": "328d0cc"
   },
+  "settings.advanced.quickLookSizeLimitMb.label": "Limit velikosti pro Rychlý náhled v archivech, na telefonech a serverech (MB)",
+  "@settings.advanced.quickLookSizeLimitMb.label": {
+    "sourceHash": "4e97341"
+  },
+  "settings.advanced.quickLookSizeLimitMb.description": "Aby mohl Cmdr zobrazit náhled souboru v archivu, na telefonu nebo na serveru, nejdřív ho zkopíruje do dočasného souboru. Soubory nad tento limit se v náhledu nezobrazují, aby pohyb kurzoru přes ně zůstal rychlý.",
+  "@settings.advanced.quickLookSizeLimitMb.description": {
+    "sourceHash": "e429f5b"
+  },
+  "settings.advanced.quickLookSizeLimitMb.keywords": "náhled, archiv, komprimovaný, rozbalit, extrahovat, velikost, omezení, velký, zobrazení, mobil, zařízení, vzdálený, síť, stáhnout",
+  "@settings.advanced.quickLookSizeLimitMb.keywords": {
+    "sourceHash": "e0702c7"
+  },
   "settings.advanced.mountTimeout.label": "Časový limit připojení",
   "@settings.advanced.mountTimeout.label": {
     "sourceHash": "b5bce4f"
@@ -2006,9 +2030,9 @@
   "@settings.advanced.logLlmCalls.label": {
     "sourceHash": "f865b3e"
   },
-  "settings.advanced.logLlmCalls.description": "{platform, select, macos {Cmdr požadavky a odpovědi zapisuje do složky llm-logs pro účely ladění. Tyto soubory zůstávají na vašem Macu.} windows {Cmdr požadavky a odpovědi zapisuje do složky llm-logs pro účely ladění. Tyto soubory zůstávají na vašem počítači.} other {Cmdr požadavky a odpovědi zapisuje do složky llm-logs pro účely ladění. Tyto soubory zůstávají na vašem počítači.}}",
+  "settings.advanced.logLlmCalls.description": "{platform, select, macos {Cmdr zapisuje požadavky na AI a odpovědi do složky llm-logs pro účely ladění. Tyto soubory zůstávají na vašem Macu.} windows {Cmdr zapisuje požadavky na AI a odpovědi do složky llm-logs pro účely ladění. Tyto soubory zůstávají na vašem počítači.} other {Cmdr zapisuje požadavky na AI a odpovědi do složky llm-logs pro účely ladění. Tyto soubory zůstávají na vašem počítači.}}",
   "@settings.advanced.logLlmCalls.description": {
-    "sourceHash": "c7e917a"
+    "sourceHash": "77cf5c9"
   },
   "settings.advanced.logLlmCalls.summary": "Ukládá místně každý požadavek na AI a každou odpověď, včetně cest k souborům.",
   "@settings.advanced.logLlmCalls.summary": {
@@ -2486,9 +2510,9 @@
   "@settings.section.indexing": {
     "sourceHash": "cc24d96"
   },
-  "settings.section.driveIndexing": "Indexování disků",
+  "settings.section.driveIndexing": "{platform, select, windows {Indexování disků} other {Indexování disků}}",
   "@settings.section.driveIndexing": {
-    "sourceHash": "38d916b"
+    "sourceHash": "daea02c"
   },
   "settings.section.imageIndexing": "Indexování obrázků",
   "@settings.section.imageIndexing": {
@@ -2615,7 +2639,7 @@
   },
   "settings.askCmdr.proactive.description": "Cmdr sleduje složky, ve kterých pracujete, a hledá v nich něco, co by stálo za to navrhnout.",
   "@settings.askCmdr.proactive.description": {
-    "sourceHash": "e4261b4"
+    "sourceHash": "12a2adf"
   },
   "settings.askCmdr.proactive.summary": "Cmdr zahájí chat s návrhem. Nic se nespustí, dokud to neschválíte.",
   "@settings.askCmdr.proactive.summary": {
@@ -3020,9 +3044,9 @@
   "@settings.appearance.themeColorSwatchAria": {
     "sourceHash": "b76cab4"
   },
-  "settings.appearance.appColorHintPrefix": "{platform, select, macos {Pro změnu barvy zvýraznění systému přejděte do} other {Pro změnu barvy zvýraznění systému přejděte do}}",
+  "settings.appearance.appColorHintPrefix": "{platform, select, macos {Pro změnu barvy zvýraznění systému přejděte do} windows {Pro změnu barvy zvýraznění systému přejděte do} other {Pro změnu barvy zvýraznění systému přejděte do}}",
   "@settings.appearance.appColorHintPrefix": {
-    "sourceHash": "f06932f"
+    "sourceHash": "d5f952e"
   },
   "settings.appearance.appColorHintLink": "{platform, select, macos {{systemSettings} > {appearance}} windows {Nastavení > Přizpůsobení > Barvy} other {nastavení vzhledu systému}}",
   "@settings.appearance.appColorHintLink": {
@@ -3270,9 +3294,9 @@
   "@settings.securityLog.enabled.label": {
     "sourceHash": "9f5e32e"
   },
-  "settings.securityLog.enabled.description": "Zaznamenává změny a odmítnutí důležitá pro bezpečnost, třeba souhlas s cloudovou AI, nainstalovanou aktualizaci nebo aplikaci, kterou server MCP odmítl. Neobsahuje žádné názvy souborů, jejich obsah ani hesla.",
+  "settings.securityLog.enabled.description": "Cmdr zaznamenává změny a odmítnutí důležitá pro bezpečnost, třeba souhlas s cloudovou AI, nainstalovanou aktualizaci nebo aplikaci, kterou server MCP odmítl. Záznam neobsahuje žádné názvy souborů, obsah souborů ani hesla.",
   "@settings.securityLog.enabled.description": {
-    "sourceHash": "3692a3d"
+    "sourceHash": "4e32912"
   },
   "settings.securityLog.enabled.summary": "{platform, select, macos {Malý místní záznam bezpečnostních událostí. Nikdy neopustí váš Mac.} windows {Malý místní záznam bezpečnostních událostí. Nikdy neopustí váš počítač.} other {Malý místní záznam bezpečnostních událostí. Nikdy neopustí váš počítač.}}",
   "@settings.securityLog.enabled.summary": {
@@ -3583,9 +3607,9 @@
   "@settings.adb.install.intro": {
     "sourceHash": "9f7a0f4"
   },
-  "settings.adb.pathPlaceholder": "Najde se automaticky",
+  "settings.adb.pathPlaceholder": "Cmdr ho najde",
   "@settings.adb.pathPlaceholder": {
-    "sourceHash": "14fac78"
+    "sourceHash": "0cad03a"
   },
   "settings.adb.browse": "Procházet…",
   "@settings.adb.browse": {

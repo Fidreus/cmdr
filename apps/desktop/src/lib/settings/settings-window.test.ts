@@ -28,7 +28,14 @@ vi.mock('#lib/tauri-commands/index.js', () => ({
 }))
 vi.mock('#lib/child-window-show.js', () => ({ scheduleShowFallback: vi.fn() }))
 
-import { shortcutAnchorId, commandIdFromShortcutAnchor, openSettingsWindow } from './settings-window'
+import {
+  shortcutAnchorId,
+  commandIdFromShortcutAnchor,
+  openSettingsWindow,
+  settingsMinWidth,
+  settingsMaxWidth,
+  SETTINGS_CHROME_WIDTH,
+} from './settings-window'
 
 describe('shortcutAnchorId / commandIdFromShortcutAnchor', () => {
   it('builds the `shortcut-<id>` anchor convention', () => {
@@ -103,5 +110,29 @@ describe('openSettingsWindow on an already-open window', () => {
 
     expect(raiseChildWindow).toHaveBeenCalledExactlyOnceWith('settings')
     expect(emitTo).toHaveBeenCalledExactlyOnceWith('settings', 'focus-search')
+  })
+})
+
+describe('settings window width', () => {
+  // The widest English setting row measured per text scale (dev build, 2026-12-02): the
+  // "Paste clipboard as file" radio list at natural width, plus a label column up to 10 rem.
+  // A narrower window overlapped labels and spilled toggle groups past the card (#1603).
+  const measuredRowWidths: [number, number][] = [
+    [0.75, 389],
+    [1, 481],
+    [1.25, 570],
+    [1.5, 658],
+    [2, 834],
+  ]
+
+  it.each(measuredRowWidths)('fits the widest row at scale %s', (scale, rowWidth) => {
+    expect(settingsMinWidth(scale)).toBeGreaterThanOrEqual(SETTINGS_CHROME_WIDTH + rowWidth)
+    // Within a few px of the data, so the window isn't padded with dead room either.
+    expect(settingsMinWidth(scale)).toBeLessThanOrEqual(SETTINGS_CHROME_WIDTH + rowWidth + 6)
+  })
+
+  it.each(measuredRowWidths)('lets the row stretch at least 20% wider at scale %s', (scale) => {
+    const minRow = settingsMinWidth(scale) - SETTINGS_CHROME_WIDTH
+    expect(settingsMaxWidth(scale) - SETTINGS_CHROME_WIDTH).toBeGreaterThan(minRow * 1.2)
   })
 })

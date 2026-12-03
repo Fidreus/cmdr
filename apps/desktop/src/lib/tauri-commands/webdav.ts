@@ -6,15 +6,16 @@
 // `crates/cmdr-webdav/DETAILS.md`.
 
 import { commands } from '#lib/ipc/bindings.js'
-import type {
+import type { KnownWebdavServer } from '#lib/ipc/bindings.js'
+import { throwKeychainError } from '#lib/servers/keychain-failure.js'
+import { forwardIpc, unwrapVoidIpc } from './ipc-types'
+
+export type {
   CertificatePrompt,
   KnownWebdavServer,
   TrustedCertificate,
   WebdavUnattendedReconnect,
 } from '#lib/ipc/bindings.js'
-import { throwKeychainError } from '#lib/servers/keychain-failure.js'
-
-export type { CertificatePrompt, KnownWebdavServer, TrustedCertificate, WebdavUnattendedReconnect }
 
 /**
  * Pins the certificate a person approved, exactly as the prompt showed it, so the next dial to that server trusts
@@ -32,14 +33,10 @@ export async function approveWebdavCertificate(prompt: {
 }
 
 /** Drops the pin for one server, so the next connection there is first contact again. Returns whether one was there. */
-export async function forgetWebdavCertificate(host: string, port: number): Promise<boolean> {
-  return await commands.forgetWebdavCertificate(host, port)
-}
+export const forgetWebdavCertificate = forwardIpc(() => commands.forgetWebdavCertificate)
 
 /** Every certificate this machine has pinned, for a settings screen. */
-export async function listTrustedWebdavCertificates(): Promise<TrustedCertificate[]> {
-  return await commands.listTrustedWebdavCertificates()
-}
+export const listTrustedWebdavCertificates = forwardIpc(() => commands.listTrustedWebdavCertificates)
 
 /**
  * Saves the secret for one account on one server, so the next connection is silent.
@@ -52,10 +49,7 @@ export async function listTrustedWebdavCertificates(): Promise<TrustedCertificat
  *
  * Throws a `KeychainFailure` if the store refused, or if `url` never named a server.
  */
-export async function saveWebdavCredentials(url: string, username: string, secret: string): Promise<void> {
-  const res = await commands.saveWebdavCredentials(url, username, secret)
-  if (res.status === 'error') throwKeychainError(res.error)
-}
+export const saveWebdavCredentials = unwrapVoidIpc(() => commands.saveWebdavCredentials, throwKeychainError)
 
 /** A saved server with every switch spelled out, which is what a picker or an edit form needs. */
 export type SavedWebdavServer = KnownWebdavServer & { autoReconnect: boolean; pinned: boolean }
@@ -89,6 +83,4 @@ export async function getKnownWebdavServers(): Promise<SavedWebdavServer[]> {
  * `null` when nothing WebDAV is mounted under that id. Ask when a banner renders
  * rather than polling; it can reach the Keychain.
  */
-export async function getWebdavUnattendedReconnect(volumeId: string): Promise<WebdavUnattendedReconnect | null> {
-  return await commands.getWebdavUnattendedReconnect(volumeId)
-}
+export const getWebdavUnattendedReconnect = forwardIpc(() => commands.getWebdavUnattendedReconnect)

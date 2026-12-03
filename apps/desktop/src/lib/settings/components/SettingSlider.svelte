@@ -130,7 +130,7 @@
     snapTargets={trackStops}
     {endLabels}
     valueLabel={readout(value)}
-    onThumbDoubleClick={() => {
+    onDoubleClick={() => {
         commit(toTrack(defaultValue))
     }}
 />

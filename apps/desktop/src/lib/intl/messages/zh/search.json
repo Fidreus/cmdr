@@ -35,6 +35,14 @@
   "@search.systemDirExclude.heading": {
     "sourceHash": "5ee8d52"
   },
+  "search.hiddenInBoringFolders.message": "{count, plural, other {还有 {countText} 个结果隐藏在无聊的文件夹里。}}",
+  "@search.hiddenInBoringFolders.message": {
+    "sourceHash": "2621ce0"
+  },
+  "search.hiddenInBoringFolders.show": "显示",
+  "@search.hiddenInBoringFolders.show": {
+    "sourceHash": "cab88e2"
+  },
   "search.notAFolderToast": "搜索结果不是文件夹。请改为粘贴到真正的文件夹中。",
   "@search.notAFolderToast": {
     "sourceHash": "a801255"

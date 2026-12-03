@@ -678,6 +678,98 @@
   "@aboutThis.owner.partOfOs": {
     "sourceHash": "627aa11"
   },
+  "aboutThis.owner.partOfMacOs": "macOS 的一部分",
+  "@aboutThis.owner.partOfMacOs": {
+    "sourceHash": "f8ddec4"
+  },
+  "aboutThis.owner.toolHow": "根據資料夾名稱判斷。Cmdr 不會檢查這個工具是否已安裝。",
+  "@aboutThis.owner.toolHow": {
+    "sourceHash": "e6f4a55"
+  },
+  "aboutThis.homeTool.cargo": "Cargo，Rust 的套件管理工具",
+  "@aboutThis.homeTool.cargo": {
+    "sourceHash": "f0f13ae"
+  },
+  "aboutThis.homeTool.rustup": "rustup，Rust 的工具鏈安裝程式",
+  "@aboutThis.homeTool.rustup": {
+    "sourceHash": "58f4f40"
+  },
+  "aboutThis.homeTool.npm": "npm，Node.js 的套件管理工具",
+  "@aboutThis.homeTool.npm": {
+    "sourceHash": "bff0e21"
+  },
+  "aboutThis.homeTool.nvm": "nvm，一個 Node.js 版本管理工具",
+  "@aboutThis.homeTool.nvm": {
+    "sourceHash": "4915465"
+  },
+  "aboutThis.homeTool.bun": "Bun，一個 JavaScript 執行環境和套件管理工具",
+  "@aboutThis.homeTool.bun": {
+    "sourceHash": "019a54a"
+  },
+  "aboutThis.homeTool.docker": "Docker 的命令列工具",
+  "@aboutThis.homeTool.docker": {
+    "sourceHash": "92ed114"
+  },
+  "aboutThis.homeTool.kubectl": "kubectl，Kubernetes 的命令列工具",
+  "@aboutThis.homeTool.kubectl": {
+    "sourceHash": "e086c96"
+  },
+  "aboutThis.homeTool.awsCli": "AWS 的命令列工具",
+  "@aboutThis.homeTool.awsCli": {
+    "sourceHash": "1dc7427"
+  },
+  "aboutThis.homeTool.ssh": "SSH，用來登入其他電腦",
+  "@aboutThis.homeTool.ssh": {
+    "sourceHash": "45b1d3f"
+  },
+  "aboutThis.homeTool.gnuPg": "GnuPG，用於加密和簽署的金鑰",
+  "@aboutThis.homeTool.gnuPg": {
+    "sourceHash": "f5294a5"
+  },
+  "aboutThis.homeTool.gradle": "Gradle，一種建置工具",
+  "@aboutThis.homeTool.gradle": {
+    "sourceHash": "35a1340"
+  },
+  "aboutThis.homeTool.maven": "Maven，一種建置工具",
+  "@aboutThis.homeTool.maven": {
+    "sourceHash": "91ab49c"
+  },
+  "aboutThis.homeTool.sdkman": "SDKMAN!，Java 和其他開發套件的管理工具",
+  "@aboutThis.homeTool.sdkman": {
+    "sourceHash": "70d85b6"
+  },
+  "aboutThis.homeTool.pyenv": "pyenv，一個 Python 版本管理工具",
+  "@aboutThis.homeTool.pyenv": {
+    "sourceHash": "931ea3a"
+  },
+  "aboutThis.homeTool.rbenv": "rbenv，一個 Ruby 版本管理工具",
+  "@aboutThis.homeTool.rbenv": {
+    "sourceHash": "b68171a"
+  },
+  "aboutThis.homeTool.nuGet": "NuGet，.NET 的套件管理工具",
+  "@aboutThis.homeTool.nuGet": {
+    "sourceHash": "ef8efdf"
+  },
+  "aboutThis.homeTool.dotNet": ".NET 的命令列工具",
+  "@aboutThis.homeTool.dotNet": {
+    "sourceHash": "c3d8d6d"
+  },
+  "aboutThis.homeTool.pub": "pub，Dart 的套件管理工具",
+  "@aboutThis.homeTool.pub": {
+    "sourceHash": "e704dc5"
+  },
+  "aboutThis.homeTool.vsCode": "Visual Studio Code 的延伸模組",
+  "@aboutThis.homeTool.vsCode": {
+    "sourceHash": "4a93a8e"
+  },
+  "aboutThis.homeTool.ohMyZsh": "Oh My Zsh，一套 Zsh shell 設定",
+  "@aboutThis.homeTool.ohMyZsh": {
+    "sourceHash": "011906b"
+  },
+  "aboutThis.homeTool.ollama": "Ollama，用來在這台電腦上執行 AI 模型",
+  "@aboutThis.homeTool.ollama": {
+    "sourceHash": "7959bf4"
+  },
   "aboutThis.owner.installedBy": "由套件 {pkgId} 安裝",
   "@aboutThis.owner.installedBy": {
     "sourceHash": "c3271fd"
@@ -721,6 +813,18 @@
   "aboutThis.standardFolder.public": "你的「公用」資料夾",
   "@aboutThis.standardFolder.public": {
     "sourceHash": "c4d7b03"
+  },
+  "aboutThis.standardFolder.videos": "你的「影片」資料夾",
+  "@aboutThis.standardFolder.videos": {
+    "sourceHash": "8a56d72"
+  },
+  "aboutThis.standardFolder.templates": "你的「模本」資料夾",
+  "@aboutThis.standardFolder.templates": {
+    "sourceHash": "56f682b"
+  },
+  "aboutThis.standardFolder.named": "你的「{name}」資料夾",
+  "@aboutThis.standardFolder.named": {
+    "sourceHash": "48ae5d8"
   },
   "aboutThis.standardFolder.homeLibrary": "你的「資源庫」資料夾",
   "@aboutThis.standardFolder.homeLibrary": {
@@ -1034,6 +1138,22 @@
   "aboutThis.removal.regeneratedCache": "{hasApp, select, yes {這是 {app} 的快取：{app} 會重新寫入，寫好之前會比較慢。} other {這是快取：寫入它的程式會重新寫入，寫好之前會比較慢。}}",
   "@aboutThis.removal.regeneratedCache": {
     "sourceHash": "9e428d5"
+  },
+  "aboutThis.removal.toolKeys": "{tool} 把金鑰或登入資料存在這裡：你得重新登入或重新設定存取權限，沒有存在別處的金鑰會永久消失。",
+  "@aboutThis.removal.toolKeys": {
+    "sourceHash": "0bbb85a"
+  },
+  "aboutThis.removal.toolSettings": "{tool} 把它的設定存在這裡，這些設定會回到預設值。",
+  "@aboutThis.removal.toolSettings": {
+    "sourceHash": "43f67e3"
+  },
+  "aboutThis.removal.toolInstalls": "{tool} 把它安裝的東西存在這裡，用到這些東西的項目都會無法運作，直到重新安裝為止。",
+  "@aboutThis.removal.toolInstalls": {
+    "sourceHash": "d048a65"
+  },
+  "aboutThis.removal.toolCache": "{tool} 把快取存在這裡，需要時會重新下載或建置，這需要時間，也可能需要網際網路。",
+  "@aboutThis.removal.toolCache": {
+    "sourceHash": "25775ab"
   },
   "aboutThis.removal.otherNamesRemain": "{count, plural, other {另外 {countText} 個名稱指向同一份內容，這份內容會留下來。}}",
   "@aboutThis.removal.otherNamesRemain": {

@@ -149,19 +149,17 @@
 
     .catalog-header h2 {
         margin: 0 0 var(--spacing-xs);
-        font-size: var(--font-size-lg);
-        font-weight: 600;
-        color: var(--color-text-primary);
+        font-size: var(--font-size-lg); /* allowed-typography: dev gallery sample: not an app text style */
+        font-weight: var(--font-weight-semibold); /* allowed-typography: dev gallery sample: not an app text style */
     }
 
     .catalog-header p {
         margin: 0 0 var(--spacing-xs);
-        font-size: var(--font-size-sm);
-        color: var(--color-text-secondary);
+        font-size: var(--font-size-sm); /* allowed-typography: dev gallery sample: not an app text style */
+        color: var(--color-text-secondary); /* allowed-typography: dev gallery sample: not an app text style */
     }
 
     .catalog-browser-link a {
-        font-size: var(--font-size-sm);
         color: var(--color-accent-text);
         text-decoration: underline;
     }

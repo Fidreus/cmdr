@@ -329,7 +329,7 @@
             <div class="field-grid">
                 <div class="masks">
                     <label class="field grow">
-                        <span class="label">{tString('multiRename.nameMask')}</span>
+                        <span class="label type-caption">{tString('multiRename.nameMask')}</span>
                         <MaskInput
                             bind:inputElement={nameMaskInput}
                             value={tool.spec.nameMask}
@@ -347,7 +347,7 @@
                         </MaskInput>
                     </label>
                     <label class="field extension">
-                        <span class="label">{tString('multiRename.extensionMask')}</span>
+                        <span class="label type-caption">{tString('multiRename.extensionMask')}</span>
                         <MaskInput
                             bind:inputElement={extensionMaskInput}
                             value={tool.spec.extensionMask}
@@ -373,7 +373,7 @@
                     announce={(message: string) => { announcer?.announce(message) }}
                 />
                 <label class="field">
-                    <span class="label">{tString('multiRename.search')}</span>
+                    <span class="label type-caption">{tString('multiRename.search')}</span>
                     <TextInput
                         bind:inputElement={searchInput}
                         value={tool.spec.search}
@@ -391,7 +391,7 @@
                     </TextInput>
                 </label>
                 <label class="field">
-                    <span class="label">{tString('multiRename.replace')}</span>
+                    <span class="label type-caption">{tString('multiRename.replace')}</span>
                     <TextInput
                         bind:inputElement={replaceInput}
                         value={tool.spec.replace}
@@ -418,7 +418,7 @@
             <div class="options">
                 <span class="option-row">
                     <span class="case-field" bind:this={caseField}>
-                        <span class="label">{tString('multiRename.case')}</span>
+                        <span class="label type-caption">{tString('multiRename.case')}</span>
                         <Select
                             items={caseItems}
                             value={tool.spec.case}
@@ -462,7 +462,7 @@
             >
                 {shownMessage}
             </p>
-            <p class="results-notice" role="status">
+            <p class="results-notice type-caption" role="status">
                 {#if showResultsNotice}
                     <span class="results-words">
                         {tool.editedCount > 0
@@ -484,14 +484,14 @@
             {#if !shownMessage && !showResultsNotice}
                 {#if readingTags}
                     <!-- Plain text, not a live region: it ticks several times a second. -->
-                    <span class="label preview-label">
+                    <span class="label preview-label type-caption">
                         {tString('multiRename.readingTags', {
                             readText: formatInteger(readingTags.read),
                             totalText: formatInteger(readingTags.total),
                         })}
                     </span>
                 {:else}
-                    <span class="label preview-label" aria-hidden="true">{tString('multiRename.preview')}</span>
+                    <span class="label preview-label type-caption" aria-hidden="true">{tString('multiRename.preview')}</span>
                 {/if}
             {/if}
         </div>
@@ -504,9 +504,17 @@
             onMoveRow={tool.moveCursorRow}
             nameFormat={tool.nameFormat}
         />
+        {#if tool.counts.losingExtension > 0}
+            <!-- Over every ready file, whatever the extension-change setting says: these still rename. -->
+            <p class="preview-note" data-note="extension" class:is-unavailable={previewStale} role="status">
+                {tString('multiRename.losingExtensionsSummary', {
+                    scope: tool.counts.losingExtension === tool.counts.withExtension ? 'all' : 'some',
+                })}
+            </p>
+        {/if}
         {#if tool.counts.notPortable > 0}
             <!-- Under the list, over every row (not only the ones in view): these still rename. -->
-            <p class="portability-note" class:is-unavailable={previewStale} role="status">
+            <p class="preview-note" data-note="portability" class:is-unavailable={previewStale} role="status">
                 {tString('multiRename.notPortableSummary', {
                     count: tool.counts.notPortable,
                     countText: formatInteger(tool.counts.notPortable),
@@ -524,7 +532,7 @@
     {#snippet footerLeading()}
         <div class="footer-leading">
             <PresetsControl bind:this={presetsControl} {tool} />
-            <span class="counts" class:is-unavailable={previewStale} role="status">
+            <span class="counts type-caption" class:is-unavailable={previewStale} role="status">
                 <Trans
                     key={tool.counts.reading > 0 ? 'multiRename.summaryReading' : 'multiRename.summary'}
                     params={{
@@ -660,11 +668,6 @@
         flex: 0 0 140px;
     }
 
-    .label {
-        font-size: var(--font-size-sm);
-        color: var(--color-text-secondary);
-    }
-
     /* One row of whole-name options, each with its key chip beside it. */
     .options {
         display: flex;
@@ -717,7 +720,7 @@
         white-space: nowrap;
         text-overflow: ellipsis;
         color: var(--color-error-text);
-        font-size: var(--font-size-sm);
+        font-size: var(--font-size-sm); /* allowed-typography: sm in error colour: no named style carries a status colour */
         line-height: var(--font-line-height-normal);
     }
 
@@ -733,8 +736,6 @@
         gap: var(--spacing-sm);
         min-width: 0;
         margin: 0;
-        color: var(--color-text-secondary);
-        font-size: var(--font-size-sm);
         white-space: nowrap;
     }
 
@@ -752,14 +753,14 @@
 
     /* Dims with the stale preview it summarizes (`PreviewList`'s `.is-unavailable`). */
     .counts.is-unavailable,
-    .portability-note.is-unavailable {
+    .preview-note.is-unavailable {
         opacity: 0.5;
     }
 
     /* The rows' warning glyph's tone: these still rename, so it's a warning, not an error. */
-    .portability-note {
+    .preview-note {
         margin: 0;
-        font-size: var(--font-size-sm);
+        font-size: var(--font-size-sm); /* allowed-typography: sm in warning colour: no named style carries a status colour */
         color: var(--color-warning-text);
     }
 
@@ -769,8 +770,4 @@
         }
     }
 
-    .counts {
-        font-size: var(--font-size-sm);
-        color: var(--color-text-secondary);
-    }
 </style>

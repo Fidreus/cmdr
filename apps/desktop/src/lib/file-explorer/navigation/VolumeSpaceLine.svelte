@@ -39,7 +39,7 @@
                 ></div>
             </div>
         {/if}
-        <span class="volume-space-text">{formatDiskSpaceShort(space, getFileSizeFormat())}</span>
+        <span class="volume-space-text type-fine-print">{formatDiskSpaceShort(space, getFileSizeFormat())}</span>
     </div>
 {:else if isDeviceRow}
     <!-- Nothing to show. -->
@@ -51,7 +51,7 @@
             : tString('fileExplorer.navigation.spaceRetrying')}
     >
         <div class="volume-space-bar volume-space-bar-timeout"><Spinner size="sm" /></div>
-        <span class="volume-space-text volume-space-text-timeout"
+        <span class="volume-space-text volume-space-text-timeout type-fine-print"
             >{tString('fileExplorer.navigation.spaceRetryingText')}</span
         >
     </div>
@@ -72,7 +72,7 @@
         <div class="volume-space-bar volume-space-bar-timeout">
             <span class="volume-space-timeout-icon">?</span>
         </div>
-        <span class="volume-space-text volume-space-text-timeout"
+        <span class="volume-space-text volume-space-text-timeout type-fine-print"
             >{tString('fileExplorer.navigation.spaceUnavailableText')}</span
         >
     </div>
@@ -100,8 +100,6 @@
     }
 
     .volume-space-text {
-        font-size: var(--font-size-xs);
-        color: var(--color-text-tertiary);
         white-space: nowrap;
         flex-shrink: 0;
     }
@@ -121,7 +119,7 @@
     }
 
     .volume-space-timeout-icon {
-        font-size: var(--font-size-xs);
+        font-size: var(--font-size-xs); /* allowed-typography: a glyph in the dashed box, sized to the box */
         color: var(--color-warning);
         line-height: var(--font-line-height-flat);
         transition: opacity var(--transition-base);

@@ -454,7 +454,7 @@
         <section class="banner banner-ok" role="status">
             <span class="banner-icon"><Icon name="shield-check" size={20} /></span>
             <div class="banner-body">
-                <p class="banner-title">{tString('onboarding.stepAi.bannerTitle.granted')}</p>
+                <p class="banner-title type-panel-title">{tString('onboarding.stepAi.bannerTitle.granted')}</p>
                 <p>{tString('onboarding.stepAi.bannerBody.granted')}</p>
             </div>
         </section>
@@ -462,7 +462,7 @@
         <section class="banner banner-info" role="status">
             <span class="banner-icon"><Icon name="shield-off" size={20} /></span>
             <div class="banner-body">
-                <p class="banner-title">{tString('onboarding.stepAi.bannerTitle.denied')}</p>
+                <p class="banner-title type-panel-title">{tString('onboarding.stepAi.bannerTitle.denied')}</p>
                 <p>
                     {tString('onboarding.stepAi.bannerBody.denied', {
                         systemSettings: systemStrings.systemSettings,
@@ -474,7 +474,7 @@
         <section class="banner banner-warn" role="status">
             <span class="banner-icon"><Icon name="triangle-alert" size={20} /></span>
             <div class="banner-body">
-                <p class="banner-title">{tString('onboarding.stepAi.bannerTitle.stuck')}</p>
+                <p class="banner-title type-panel-title">{tString('onboarding.stepAi.bannerTitle.stuck')}</p>
                 <p>
                     <Trans
                         key="onboarding.stepAi.bannerBody.stuck"
@@ -488,7 +488,7 @@
 
     {#if onboardingState.stepTwoBanner === 'linux'}
         <h2 class="step-title">{tString('onboarding.stepAi.welcomeLinux.title')}</h2>
-        <p class="step-subtitle">{tString('onboarding.stepAi.welcomeLinux.subtitle')}</p>
+        <p class="step-subtitle type-description">{tString('onboarding.stepAi.welcomeLinux.subtitle')}</p>
     {:else}
         <h2 class="step-title">{tString('onboarding.stepAi.title')}</h2>
     {/if}
@@ -497,7 +497,7 @@
 
     <p>{tString('onboarding.stepAi.comparisonIntro')}</p>
 
-    <table class="comparison">
+    <table class="comparison type-small">
         <thead>
             <tr>
                 <!-- The row labels say what each row is, so a visible "Feature" heading over
@@ -560,7 +560,7 @@
     </table>
 
     {#if showResumeCue}
-        <p class="resume-cue">{tString('onboarding.stepAi.resumeCue')}</p>
+        <p class="resume-cue type-small">{tString('onboarding.stepAi.resumeCue')}</p>
     {/if}
 
     <!-- Order runs off → local → cloud, cheapest commitment first, so all three options fit
@@ -579,22 +579,22 @@
              nested-interactive rule, which is what `itemTrailing` exists for. -->
         {#snippet itemInline(value: string)}
             {#if value === 'off'}
-                <span class="choice-help">{tString('onboarding.stepAi.off.help')}</span>
+                <span class="choice-help type-caption">{tString('onboarding.stepAi.off.help')}</span>
             {:else if value === 'local'}
                 {#if !localAiSupported}
                     <!-- Visible, ❌ not a tooltip on a control the user can't reach: the reason
                          an option is greyed out is the one thing they most need to read. -->
-                    <span class="choice-help">{localTooltip}</span>
+                    <span class="choice-help type-caption">{localTooltip}</span>
                 {/if}
             {:else if value === 'cloud'}
                 {#if cloudRuledOut}
-                    <span class="choice-help">{tString('ai.managed.cloudAiOff')}</span>
+                    <span class="choice-help type-caption">{tString('ai.managed.cloudAiOff')}</span>
                 {:else}
                     <span class="choice-badge">
                         <span class="choice-badge-icon"><Icon name="sparkles" size={12} aria-hidden="true" /></span>
                         {tString('onboarding.stepAi.cloud.recommended')}
                     </span>
-                    <span class="choice-help">{tString('onboarding.stepAi.cloud.help')}</span>
+                    <span class="choice-help type-caption">{tString('onboarding.stepAi.cloud.help')}</span>
                 {/if}
             {/if}
         {/snippet}
@@ -616,7 +616,7 @@
              than in the group footer, which would strand it below the cloud option. -->
         {#snippet itemFooter(value: string)}
             {#if value === 'local' && choice === 'local' && didStartLocalDownload}
-                <p class="local-note">{tString('onboarding.stepAi.local.note')}</p>
+                <p class="local-note type-caption">{tString('onboarding.stepAi.local.note')}</p>
             {/if}
         {/snippet}
 
@@ -624,7 +624,7 @@
             {#if value === 'cloud'}
                 <div class="cloud-grid">
                     <div class="cloud-grid-picker">
-                        <h3 class="picker-title">{tString('onboarding.stepAi.cloud.pickerTitle')}</h3>
+                        <h3 class="picker-title type-panel-title">{tString('onboarding.stepAi.cloud.pickerTitle')}</h3>
                         <CloudProviderPicker
                             value={cloudProviderId}
                             isRefused={(id: string) => presetHosts.isRefused(id)}
@@ -664,15 +664,12 @@
         margin: var(--spacing-lg) 0 var(--spacing-md);
         /* 20% larger than body font (same calc() as StepFda/.welcome and
            StepOptional/.step-title so all onboarding step headings match). */
-        font-size: calc(var(--font-size-md) * 1.2);
-        font-weight: 600;
-        color: var(--color-text-primary);
+        font-size: calc(var(--font-size-md) * 1.2); /* allowed-typography: display step heading, no named text style */
+        font-weight: var(--font-weight-semibold); /* allowed-typography: display step heading */
     }
 
     .step-subtitle {
         margin: calc(-1 * var(--spacing-sm)) 0 var(--spacing-md);
-        font-size: var(--font-size-md);
-        color: var(--color-text-secondary);
     }
 
     p {
@@ -732,8 +729,6 @@
 
     .banner-title {
         margin: 0;
-        font-weight: 600;
-        color: var(--color-text-primary);
     }
 
     .banner-body p {
@@ -744,7 +739,6 @@
         width: 100%;
         margin: 0 0 var(--spacing-lg);
         border-collapse: collapse;
-        font-size: var(--font-size-sm);
     }
 
     .comparison th,
@@ -756,24 +750,22 @@
     }
 
     .comparison thead th {
-        font-weight: 600;
+        font-weight: var(--font-weight-semibold);
         color: var(--color-text-secondary);
         border-bottom: 1px solid var(--color-border);
     }
 
     .comparison tbody th {
-        font-weight: 500;
-        color: var(--color-text-primary);
+        font-weight: var(--font-weight-medium);
         white-space: nowrap;
     }
 
     .comparison code {
         font-family: var(--font-mono);
-        font-size: var(--font-size-xs);
+        font-size: var(--font-size-xs); /* allowed-typography: monospace code chip */
         background: var(--color-bg-tertiary);
         padding: var(--spacing-xxs) var(--spacing-xs);
         border-radius: var(--radius-sm);
-        color: var(--color-text-primary);
     }
 
     /* "With AI" is the column we want to draw the eye to: tint it with the accent, give the
@@ -813,15 +805,11 @@
         padding: var(--spacing-sm) var(--spacing-md);
         border-radius: var(--radius-sm);
         background: var(--color-accent-subtle);
-        color: var(--color-text-primary);
-        font-size: var(--font-size-sm);
     }
 
     /* The trade-off runs on the option's own line in quieter text, so the three choices
        read as three lines rather than three blocks. */
     .choice-help {
-        font-size: var(--font-size-sm);
-        color: var(--color-text-secondary);
         min-width: 0;
     }
 
@@ -837,9 +825,8 @@
         padding: var(--spacing-xxs) var(--spacing-xs);
         border-radius: var(--radius-xs);
         background: color-mix(in srgb, var(--color-cmdr-gold), transparent 82%);
-        color: var(--color-text-primary);
-        font-size: var(--font-size-xs);
-        font-weight: 600;
+        font-size: var(--font-size-xs); /* allowed-typography: badge, no named text style fits */
+        font-weight: var(--font-weight-semibold); /* allowed-typography: badge */
         line-height: var(--font-line-height-flat);
         white-space: nowrap;
     }
@@ -901,9 +888,6 @@
        font size / weight, both sit at the top of their grid column. */
     .picker-title {
         margin: 0;
-        font-size: var(--font-size-md);
-        font-weight: 600;
-        color: var(--color-text-primary);
     }
 
     .cloud-grid-setup {
@@ -919,8 +903,6 @@
         padding: var(--spacing-sm) var(--spacing-md);
         border-radius: var(--radius-sm);
         background: var(--color-bg-tertiary);
-        color: var(--color-text-secondary);
-        font-size: var(--font-size-sm);
     }
 
     /* `.sr-only` is defined globally in `app.css`; no scoped override needed. */

@@ -31,7 +31,10 @@ impl VolumeManager {
     /// ❗ Zero I/O to decide. `git::path::portal_route` is a segment check, and
     /// the volume answers `NotFound` on first use if that `.git` turns out not
     /// to be a repository it can open. That's what keeps the check affordable on
-    /// `resolve`, which runs on every path-bearing call.
+    /// `resolve`, which runs on every path-bearing call. The one disk call is
+    /// the id's canonical root, asked on the blocking pool under the routing
+    /// deadline (`routing_disk.rs`), since the repo can sit on an OS-mounted
+    /// share; past it, the id keys on the root as written.
     ///
     /// The toggle is consulted HERE rather than inside the volume: with the
     /// portal off there is no route, so a `.git/branches` path is an ordinary
@@ -40,12 +43,40 @@ impl VolumeManager {
     ///
     /// `repo_root` is the worktree root the dispatcher's lexical candidate
     /// (`cmdr_git::portal_route`) found in `path`.
-    pub(super) fn resolve_git_portal(
+    pub(super) async fn resolve_git_portal(
         &self,
         volume_id: &str,
         repo_root: PathBuf,
         path: &AppPath,
     ) -> Option<ResolvedVolume> {
+        let parent = self.git_portal_parent(volume_id)?;
+        let lexical = repo_root.clone();
+        let repo_root = self
+            .ask_routing_disk(move |disk| disk.canonicalize(&repo_root))
+            .await
+            .flatten()
+            .unwrap_or(lexical);
+        Some(self.register_git_portal(parent, repo_root, path))
+    }
+
+    /// [`resolve_git_portal`](Self::resolve_git_portal) for the sync
+    /// `resolve_local_only`, asking the disk inline: its one caller is a scan
+    /// walker on its own thread, never the executor.
+    pub(super) fn resolve_git_portal_inline(
+        &self,
+        volume_id: &str,
+        repo_root: PathBuf,
+        path: &AppPath,
+    ) -> Option<ResolvedVolume> {
+        let parent = self.git_portal_parent(volume_id)?;
+        let repo_root = self.routing_disk().canonicalize(&repo_root).unwrap_or(repo_root);
+        Some(self.register_git_portal(parent, repo_root, path))
+    }
+
+    /// The volume a portal on `volume_id` would read through, or `None` when
+    /// there's no route: the portal is off, the volume isn't registered, or it
+    /// can't hold a repo `gix` opens. No I/O.
+    fn git_portal_parent(&self, volume_id: &str) -> Option<Arc<dyn Volume>> {
         if !git::wiring::is_virtual_portal_enabled() {
             return None;
         }
@@ -57,19 +88,15 @@ impl VolumeManager {
         // any of it. Routing there would turn that ordinary directory into
         // `NotFound`. Same question the overlay asks, so the portal appears in
         // exactly one set of places.
-        if !git::wiring::volume_holds_real_repos(parent.as_ref()) {
-            return None;
-        }
-        Some(self.register_git_portal(parent, repo_root, path))
+        git::wiring::volume_holds_real_repos(parent.as_ref()).then_some(parent)
     }
 
     /// Registers (or reuses) the portal volume for `repo_root`, bumps the LRU,
-    /// and returns it resolved.
+    /// and returns it resolved. `repo_root` comes canonical when the disk could
+    /// say, so two spellings of one repo (`/tmp/x` and `/private/tmp/x` on
+    /// macOS, a symlinked checkout) share a single registration rather than
+    /// fighting over the ID.
     fn register_git_portal(&self, parent: Arc<dyn Volume>, repo_root: PathBuf, path: &AppPath) -> ResolvedVolume {
-        // Canonical, so two spellings of one repo (`/tmp/x` and `/private/tmp/x`
-        // on macOS, a symlinked checkout) share a single registration rather
-        // than fighting over the ID.
-        let repo_root = std::fs::canonicalize(&repo_root).unwrap_or(repo_root);
         let portal_id = git_portal_volume_id(&repo_root);
         let volume = Arc::new(cmdr_git::GitPortalVolume::new(
             Arc::clone(git::wiring::portal()),

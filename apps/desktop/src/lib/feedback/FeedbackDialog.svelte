@@ -34,7 +34,7 @@
     const SOFT_WARN_AT = 50_000
 
     let feedbackText = $state('')
-    let textareaRef: HTMLTextAreaElement | undefined
+    let textareaRef = $state<HTMLTextAreaElement>()
     const attachEmail = createAttachEmail()
     // Unticked every time the dialog opens: logs are a per-message choice, never a sticky one.
     let includeLogs = $state(false)
@@ -172,14 +172,14 @@
     {#snippet title()}{tString('feedback.dialog.title')}{/snippet}
 
     <div>
-        <p id="feedback-dialog-body" class="description">
+        <p id="feedback-dialog-body" class="description type-description">
             {tString('feedback.dialog.description')}
         </p>
 
-        <label class="feedback-label" for="feedback-text">
+        <label class="feedback-label type-caption" for="feedback-text">
             <span>{tString('feedback.dialog.label')}</span>
             {#if showCounter}
-                <span class="counter" class:over={overLimit}>
+                <span class="counter type-fine-print" class:over={overLimit}>
                     {t('feedback.dialog.counter', {
                         currentText: formatInteger(textLength),
                         maxText: formatInteger(MAX_FEEDBACK_CHARS),
@@ -198,7 +198,7 @@
             placeholder={tString('feedback.dialog.placeholder')}
         />
         {#if overLimit}
-            <p class="helper-text">
+            <p class="helper-text type-fine-print">
                 {t('feedback.dialog.tooLong', { maxText: formatInteger(MAX_FEEDBACK_CHARS), max: MAX_FEEDBACK_CHARS })}
             </p>
         {/if}
@@ -209,7 +209,7 @@
             <div class="include-logs">
                 <Checkbox bind:checked={includeLogs}>{tString('feedback.dialog.includeLogs')}</Checkbox>
                 {#if includeLogs}
-                    <p class="view-logs">
+                    <p class="view-logs type-caption">
                         <LinkButton onclick={() => void handleViewLogs()} disabled={openingLogs}
                             >{tString('feedback.dialog.viewLogs')}</LinkButton
                         >
@@ -218,12 +218,12 @@
             </div>
         {/if}
 
-        <p class="more-ways">
+        <p class="more-ways type-fine-print">
             <Trans key="feedback.dialog.moreWays" snippets={{ github: githubLink, call: callLink }} />
         </p>
 
         {#if sendFailedMessage}
-            <p class="status status-error" role="alert">{sendFailedMessage}</p>
+            <p class="status status-error type-caption" role="alert">{sendFailedMessage}</p>
         {/if}
     </div>
 
@@ -238,8 +238,6 @@
 <style>
     .description {
         margin: 0 0 var(--spacing-md);
-        font-size: var(--font-size-md);
-        color: var(--color-text-secondary);
     }
 
     .feedback-label {
@@ -247,14 +245,10 @@
         justify-content: space-between;
         align-items: baseline;
         margin-bottom: var(--spacing-xs);
-        font-size: var(--font-size-sm);
-        color: var(--color-text-secondary);
     }
 
     .counter {
         font-family: var(--font-mono);
-        font-size: var(--font-size-xs);
-        color: var(--color-text-tertiary);
     }
 
     .counter.over {
@@ -263,7 +257,6 @@
 
     .helper-text {
         margin: calc(var(--spacing-md) * -1) 0 var(--spacing-md);
-        font-size: var(--font-size-xs);
         color: var(--color-error);
     }
 
@@ -276,19 +269,14 @@
     /* Lined up under the box's label (the 16px box plus its gap), so it reads as part of that choice. */
     .view-logs {
         margin: var(--spacing-xs) 0 0 calc(var(--spacing-lg) + var(--spacing-sm));
-        font-size: var(--font-size-sm);
     }
 
     .more-ways {
         margin: 0 0 var(--spacing-md);
-        font-size: var(--font-size-xs);
-        color: var(--color-text-tertiary);
     }
 
     .status {
         margin: 0 0 var(--spacing-md);
-        font-size: var(--font-size-sm);
-        color: var(--color-text-secondary);
     }
 
     .status-error {

@@ -39,8 +39,8 @@
   "@operationLog.dialog.rollBackSelected": {
     "sourceHash": "d28d5c7"
   },
-  "operationLog.dialog.selectedCount": "{count, plural, other {已選取 {selectedText} 個，共 {selectableText} 個}}",
-  "@operationLog.dialog.selectedCount": {
+  "operationLog.dialog.checkedCount": "{count, plural, other {已選取 {selectedText} 個，共 {selectableText} 個}}",
+  "@operationLog.dialog.checkedCount": {
     "sourceHash": "8891bd3"
   },
   "operationLog.dialog.close": "關閉",
@@ -151,9 +151,9 @@
   "@operationLog.tree.backfilling": {
     "sourceHash": "45f623f"
   },
-  "operationLog.tree.backfillProgress": "已讀取 {doneText} 個項目，共 {totalText} 個",
+  "operationLog.tree.backfillProgress": "{count, plural, other {已讀取 {doneText} 個項目，共 {totalText} 個}}",
   "@operationLog.tree.backfillProgress": {
-    "sourceHash": "230eb62"
+    "sourceHash": "51725d2"
   },
   "operationLog.tree.indexesBuilding": "更新之後，Cmdr 正在準備你的歷史記錄。項目馬上就會出現。",
   "@operationLog.tree.indexesBuilding": {

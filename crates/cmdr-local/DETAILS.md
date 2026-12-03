@@ -13,7 +13,7 @@ and the local backend brings objc2/NSURL and the live-space memo with it.
 
 **Decision**: `xattr` and `libc` are `cfg(unix)` dependencies **Why**: the backend is a POSIX one, and neither builds
 for Windows the way it's used here. A Windows local disk is a sibling backend behind the same `Volume` trait, not `cfg`
-arms through this one (`docs/notes/windows-port/crates-audit.md` § cmdr-local).
+arms through this one.
 
 **Decision**: `LocalPosixVolume` takes a `VolumeHost` at construction, like every backend crate **Why**: its couplings
 were the app's LOCAL machinery rather than a protocol: the pane patch after a mutation, the watch-coverage oracle, and
@@ -515,7 +515,7 @@ junction there (`local_conformance_test::link_to_folder`, `mklink /J`, which nee
 ## App paths in and out
 
 Both volumes take and hand back app paths (`/Users/x`, `C:/Users/x`; `crates/cmdr-fs/DETAILS.md` § "App paths") and
-cross to the OS once per call. The design: `docs/specs/app-path-plan.md` milestone 9 (#1225), until that spec is wiped.
+cross to the OS once per call. Done under #1225.
 
 - **The crossing down**: `LocalPosixVolume::os_path` (`located`, which also hands back the app path when it took the
   typed way) and `LocalWindowsVolume::locate`. Both end at `AppPath::to_native`: the bytes on POSIX, the verbatim `\\?\`

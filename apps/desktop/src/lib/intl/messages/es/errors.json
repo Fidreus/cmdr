@@ -515,6 +515,18 @@
   "@errors.listing.remotePermissionDenied.suggestion": {
     "sourceHash": "8481dce"
   },
+  "errors.listing.nfsMountRefused.title": "{platform, select, macos {El servidor ha rechazado este Mac} other {El servidor ha rechazado este ordenador}}",
+  "@errors.listing.nfsMountRefused.title": {
+    "sourceHash": "3d3daba"
+  },
+  "errors.listing.nfsMountRefused.explanation": "{platform, select, macos {`{path}` está en un recurso compartido NFS, y su servidor no deja entrar a este Mac. El servidor decide qué ordenadores pueden conectarse, así que ningún ajuste de este Mac cambia eso.} other {`{path}` está en un recurso compartido NFS, y su servidor no deja entrar a este ordenador. El servidor decide qué ordenadores pueden conectarse, así que ningún ajuste de este ordenador cambia eso.}}",
+  "@errors.listing.nfsMountRefused.explanation": {
+    "sourceHash": "81f55cb"
+  },
+  "errors.listing.nfsMountRefused.suggestion": "{platform, select, macos {Esto es lo que puedes probar:\n- Prueba la conexión de Cmdr: abre **Servidores** y conéctate a este servidor desde ahí. La conexión NFS propia de Cmdr no necesita montaje y a menudo entra donde se rechaza el montaje de este Mac\n- Revisa las reglas NFS del recurso compartido en el servidor: muchos NAS solo dejan entrar conexiones desde puertos privilegiados o desde direcciones de su lista. Permite ahí la conexión de este Mac\n- Cuando el servidor se reinicie, vuelve a revisar esas reglas: algunos NAS las reescriben en cada reinicio} other {Esto es lo que puedes probar:\n- Prueba la conexión de Cmdr: abre **Servidores** y conéctate a este servidor desde ahí. La conexión NFS propia de Cmdr no necesita montaje y a menudo entra donde se rechaza el montaje de este ordenador\n- Revisa las reglas NFS del recurso compartido en el servidor: muchos NAS solo dejan entrar conexiones desde puertos privilegiados o desde direcciones de su lista. Permite ahí la conexión de este ordenador\n- Cuando el servidor se reinicie, vuelve a revisar esas reglas: algunos NAS las reescriben en cada reinicio}}",
+  "@errors.listing.nfsMountRefused.suggestion": {
+    "sourceHash": "e6367ae"
+  },
   "errors.listing.phoneRefused.title": "Este teléfono mantiene esta carpeta privada",
   "@errors.listing.phoneRefused.title": {
     "sourceHash": "f41a6b7"
@@ -1209,6 +1221,18 @@
   "@errors.write.sourceNotFound.suggestion": {
     "sourceHash": "1a6cd17"
   },
+  "errors.write.sourceAlreadyAtDestination.title": "Ya se ha movido",
+  "@errors.write.sourceAlreadyAtDestination.title": {
+    "sourceHash": "4c7fd36"
+  },
+  "errors.write.sourceAlreadyAtDestination.message": "“{name}” ya no está en su carpeta de antes y “{destination}” ya existe. Lo más probable es que un movimiento anterior haya terminado, aunque Cmdr no pudo confirmarlo en su momento.",
+  "@errors.write.sourceAlreadyAtDestination.message": {
+    "sourceHash": "522f55f"
+  },
+  "errors.write.sourceAlreadyAtDestination.suggestion": "Abre el destino para comprobar que lo que hay ahí es lo que esperas. Esta vez Cmdr no ha cambiado nada.",
+  "@errors.write.sourceAlreadyAtDestination.suggestion": {
+    "sourceHash": "17409e6"
+  },
   "errors.write.destinationNotFound.title": "No se ha podido encontrar la carpeta de destino",
   "@errors.write.destinationNotFound.title": {
     "sourceHash": "ae77ee8"
@@ -1432,6 +1456,18 @@
   "errors.write.connectionInterrupted.suggestion": "Comprueba tu conexión y vuelve a intentarlo. Si copias a una ubicación de red, asegúrate de que el servidor sea accesible.",
   "@errors.write.connectionInterrupted.suggestion": {
     "sourceHash": "d8d3c79"
+  },
+  "errors.write.writeNotConfirmed.title": "El dispositivo no ha confirmado que haya guardado el archivo",
+  "@errors.write.writeNotConfirmed.title": {
+    "sourceHash": "1f35f22"
+  },
+  "errors.write.writeNotConfirmed.message": "El dispositivo ha recibido todo el archivo, pero no ha confirmado que lo haya guardado, ni siquiera después de una larga espera.",
+  "@errors.write.writeNotConfirmed.message": {
+    "sourceHash": "f07298d"
+  },
+  "errors.write.writeNotConfirmed.suggestion": "Comprueba si el archivo está en el dispositivo. Si no está, reinicia el dispositivo y vuelve a intentarlo.",
+  "@errors.write.writeNotConfirmed.suggestion": {
+    "sourceHash": "a75d311"
   },
   "errors.write.serverConnectionLost.title": "Se ha perdido la conexión con {volumeName}",
   "@errors.write.serverConnectionLost.title": {
@@ -1717,13 +1753,13 @@
   "@errors.write.trashRefused.suggestion.ownedByAnotherUser": {
     "sourceHash": "b2708c6"
   },
-  "errors.write.trashRefused.suggestion.trashNotWritableWithKey": "{platform, select, macos {Esto puede pasar cuando cambian los permisos de la carpeta de la papelera, por ejemplo, después de pasarte a un Mac nuevo. Para arreglarlo, vuelve a hacer que tu cuenta de usuario sea la propietaria de la carpeta de la papelera, con acceso de lectura y escritura. En el disco principal de tu Mac, es la carpeta oculta .Trash de tu carpeta de inicio. Aun así puedes eliminar los elementos permanentemente con {deletePermanentlyKey}.} windows {Esto puede pasar cuando cambian los permisos de la Papelera de reciclaje, por ejemplo, después de pasarte a un PC nuevo. Aun así puedes eliminar los elementos permanentemente con {deletePermanentlyKey}.} other {Esto puede pasar cuando cambian los permisos de la carpeta de la papelera, por ejemplo, después de pasarte a un ordenador nuevo. Para arreglarlo, vuelve a hacer que tu cuenta de usuario sea la propietaria de la carpeta de la papelera, con acceso de lectura y escritura. Aun así puedes eliminar los elementos permanentemente con {deletePermanentlyKey}.}}",
+  "errors.write.trashRefused.suggestion.trashNotWritableWithKey": "{platform, select, macos {Esto puede pasar cuando cambian los permisos de la carpeta de la papelera, por ejemplo, después de pasarte a un Mac nuevo. Para arreglarlo, vuelve a hacer que tu cuenta de usuario sea la propietaria de la carpeta de la papelera, con acceso de lectura y escritura. En tu disco de arranque, es la carpeta oculta .Trash de tu carpeta de inicio. Aun así puedes eliminar los elementos permanentemente con {deletePermanentlyKey}.} windows {Esto puede pasar cuando cambian los permisos de la Papelera de reciclaje, por ejemplo, después de pasarte a un PC nuevo. Aun así puedes eliminar los elementos permanentemente con {deletePermanentlyKey}.} other {Esto puede pasar cuando cambian los permisos de la carpeta de la papelera, por ejemplo, después de pasarte a un ordenador nuevo. Para arreglarlo, vuelve a hacer que tu cuenta de usuario sea la propietaria de la carpeta de la papelera, con acceso de lectura y escritura. Aun así puedes eliminar los elementos permanentemente con {deletePermanentlyKey}.}}",
   "@errors.write.trashRefused.suggestion.trashNotWritableWithKey": {
-    "sourceHash": "d7766ac"
+    "sourceHash": "9928c65"
   },
-  "errors.write.trashRefused.suggestion.trashNotWritableWithoutKey": "{platform, select, macos {Esto puede pasar cuando cambian los permisos de la carpeta de la papelera, por ejemplo, después de pasarte a un Mac nuevo. Para arreglarlo, vuelve a hacer que tu cuenta de usuario sea la propietaria de la carpeta de la papelera, con acceso de lectura y escritura. En el disco principal de tu Mac, es la carpeta oculta .Trash de tu carpeta de inicio. Aun así puedes eliminar los elementos con el comando Eliminar permanentemente.} windows {Esto puede pasar cuando cambian los permisos de la Papelera de reciclaje, por ejemplo, después de pasarte a un PC nuevo. Aun así puedes eliminar los elementos con el comando Eliminar permanentemente.} other {Esto puede pasar cuando cambian los permisos de la carpeta de la papelera, por ejemplo, después de pasarte a un ordenador nuevo. Para arreglarlo, vuelve a hacer que tu cuenta de usuario sea la propietaria de la carpeta de la papelera, con acceso de lectura y escritura. Aun así puedes eliminar los elementos con el comando Eliminar permanentemente.}}",
+  "errors.write.trashRefused.suggestion.trashNotWritableWithoutKey": "{platform, select, macos {Esto puede pasar cuando cambian los permisos de la carpeta de la papelera, por ejemplo, después de pasarte a un Mac nuevo. Para arreglarlo, vuelve a hacer que tu cuenta de usuario sea la propietaria de la carpeta de la papelera, con acceso de lectura y escritura. En tu disco de arranque, es la carpeta oculta .Trash de tu carpeta de inicio. Aun así puedes eliminar los elementos con el comando Eliminar permanentemente.} windows {Esto puede pasar cuando cambian los permisos de la Papelera de reciclaje, por ejemplo, después de pasarte a un PC nuevo. Aun así puedes eliminar los elementos con el comando Eliminar permanentemente.} other {Esto puede pasar cuando cambian los permisos de la carpeta de la papelera, por ejemplo, después de pasarte a un ordenador nuevo. Para arreglarlo, vuelve a hacer que tu cuenta de usuario sea la propietaria de la carpeta de la papelera, con acceso de lectura y escritura. Aun así puedes eliminar los elementos con el comando Eliminar permanentemente.}}",
   "@errors.write.trashRefused.suggestion.trashNotWritableWithoutKey": {
-    "sourceHash": "5425b4b"
+    "sourceHash": "08df810"
   },
   "errors.write.trashRefused.suggestion.noTrashForVolumeWithKey": "{platform, select, windows {Algunos sitios no tienen Papelera de reciclaje propia, como las carpetas en la nube y la mayoría de las unidades de red. Aun así puedes eliminar los elementos permanentemente con {deletePermanentlyKey}.} other {Algunos sitios no tienen papelera propia, como las carpetas en la nube y la mayoría de las unidades de red. Aun así puedes eliminar los elementos permanentemente con {deletePermanentlyKey}.}}",
   "@errors.write.trashRefused.suggestion.noTrashForVolumeWithKey": {
@@ -2021,9 +2057,9 @@
   "@errors.write.cantTellIfSameFile.title": {
     "sourceHash": "80f2303"
   },
-  "errors.write.cantTellIfSameFile.message": "Esta unidad no indica si {path} es el mismo archivo que estás copiando, solo que accesible por otra ruta. Reemplazar ese archivo podría haber eliminado tu original, así que Cmdr ha detenido la copia aquí y ha dejado ese archivo como estaba.",
+  "errors.write.cantTellIfSameFile.message": "{platform, select, windows {Esta unidad no indica si {path} es el mismo archivo que estás copiando, solo que accesible por otra ruta. Reemplazar ese archivo podría haber eliminado tu original, así que Cmdr ha detenido la copia aquí y ha dejado ese archivo como estaba.} other {Esta unidad no indica si {path} es el mismo archivo que estás copiando, solo que accesible por otra ruta. Reemplazar ese archivo podría haber eliminado tu original, así que Cmdr ha detenido la copia aquí y ha dejado ese archivo como estaba.}}",
   "@errors.write.cantTellIfSameFile.message": {
-    "sourceHash": "358ef5a"
+    "sourceHash": "4e05279"
   },
   "errors.write.cantTellIfSameFile.suggestion": "Si sabes con certeza que son dos archivos distintos, elimina el que está en el destino y vuelve a copiar. También puedes copiar en otra carpeta o conservar ambos archivos con nombres distintos.",
   "@errors.write.cantTellIfSameFile.suggestion": {
@@ -2149,9 +2185,9 @@
   "@errors.write.linksNotSupported.title": {
     "sourceHash": "d084f5e"
   },
-  "errors.write.linksNotSupported.message": "El sistema de archivos del destino no puede guardar enlaces simbólicos, así que Cmdr no ha copiado el enlace en {path}. Ahí no ha cambiado nada.",
+  "errors.write.linksNotSupported.message": "El sistema de archivos del destino no puede guardar enlaces simbólicos, así que Cmdr no ha puesto el enlace en {path}. Ahí no ha cambiado nada.",
   "@errors.write.linksNotSupported.message": {
-    "sourceHash": "bb2d53a"
+    "sourceHash": "7453d01"
   },
   "errors.write.linksNotSupported.suggestion": "{platform, select, macos {Copia en una unidad con formato APFS o Mac OS Plus, o deja el enlace fuera de lo que copias.} windows {Cmdr todavía no puede crear enlaces en Windows. Deja el enlace fuera de lo que copias, o copia el elemento al que apunta.} other {Copia en una unidad con un sistema de archivos de Linux, como ext4, o deja el enlace fuera de lo que copias.}}",
   "@errors.write.linksNotSupported.suggestion": {
@@ -2348,6 +2384,10 @@
   "errors.volume.storageFull": "No queda espacio en este volumen.",
   "@errors.volume.storageFull": {
     "sourceHash": "1fcdb67"
+  },
+  "errors.volume.writeNotConfirmed": "El dispositivo ha recibido el archivo completo, pero no ha confirmado que lo haya guardado.",
+  "@errors.volume.writeNotConfirmed": {
+    "sourceHash": "98dad32"
   },
   "errors.volume.connectionTimeout": "El servidor o el dispositivo no ha respondido a tiempo.",
   "@errors.volume.connectionTimeout": {
@@ -2576,6 +2616,10 @@
   "errors.mount.permissionDenied": "Tienes la sesión iniciada en “{server}” como “{username}”, pero esa cuenta no puede abrir “{share}”. Inicia sesión con otra cuenta.",
   "@errors.mount.permissionDenied": {
     "sourceHash": "05611b7"
+  },
+  "errors.mount.adminShareBlocked": "Windows bloquea por omisión los recursos compartidos administrativos como “{share}” para las cuentas locales. Inicia sesión con una cuenta de dominio o permite el acceso en el PC con Windows.",
+  "@errors.mount.adminShareBlocked": {
+    "sourceHash": "dffefac"
   },
   "errors.mount.cancelled": "La conexión con “{share}” se ha detenido antes de terminar. Vuelve a intentarlo cuando quieras.",
   "@errors.mount.cancelled": {

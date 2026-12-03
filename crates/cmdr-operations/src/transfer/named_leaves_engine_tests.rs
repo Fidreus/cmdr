@@ -286,3 +286,117 @@ fn an_interrupted_named_run_leaves_nothing_half_named() {
         }
     }
 }
+
+/// A file the destination should hold, by its path there, and its bytes.
+type Landed = (&'static str, &'static [u8]);
+
+/// The four sources `one/scan.pdf`, `two/scan.pdf`, `one/scans/`, and `two/scans/`
+/// (each folder with a page and an empty subfolder), every one named apart, and
+/// what lands where. Two pairs sharing an ORIGINAL name, so only the chosen leaf
+/// tells each pair apart (#1380).
+fn same_named_pairs(tmp: &TestDir) -> (Vec<PathBuf>, WriteOperationConfig, Vec<Landed>) {
+    let one = write(&tmp.join("src/one/scan.pdf"), b"one");
+    let two = write(&tmp.join("src/two/scan.pdf"), b"two");
+    write(&tmp.join("src/one/scans/page.png"), b"page one");
+    write(&tmp.join("src/two/scans/page.png"), b"page two");
+    std::fs::create_dir_all(tmp.join("src/one/scans/empty")).expect("an empty subfolder");
+    std::fs::create_dir_all(tmp.join("src/two/scans/empty")).expect("an empty subfolder");
+    let (one_scans, two_scans) = (tmp.join("src/one/scans"), tmp.join("src/two/scans"));
+    let config = WriteOperationConfig {
+        leaves: TransferLeaves::per_source([
+            (one.clone(), "2026-01 scan.pdf".to_string()),
+            (two.clone(), "2026-02 scan.pdf".to_string()),
+            (one_scans.clone(), "2026-01 scans".to_string()),
+            (two_scans.clone(), "2026-02 scans".to_string()),
+        ]),
+        ..WriteOperationConfig::default()
+    };
+    let landed = vec![
+        ("2026-01 scan.pdf", b"one".as_slice()),
+        ("2026-02 scan.pdf", b"two".as_slice()),
+        ("2026-01 scans/page.png", b"page one".as_slice()),
+        ("2026-02 scans/page.png", b"page two".as_slice()),
+    ];
+    (vec![one, two, one_scans, two_scans], config, landed)
+}
+
+/// Sources sharing an original name land apart under the names chosen for them on
+/// every native engine: neither one's files meet the other's, and a folder's empty
+/// subfolder lands under its own new name.
+#[test]
+fn sources_sharing_an_original_name_land_apart_when_named_apart() {
+    let engine = TestOperations::new();
+    for kind in ENGINES {
+        let tmp = TestDir::new("named_leaves_same_name");
+        let (sources, config, landed) = same_named_pairs(&tmp);
+        let dst = tmp.join("dst");
+        std::fs::create_dir_all(&dst).expect("dst");
+        let state = make_state(&engine, 0);
+        let events = CollectorEventSink::new();
+        run(kind, &events, &state, &sources, &dst, &config).unwrap_or_else(|e| panic!("{kind:?}: {e:?}"));
+
+        assert_eq!(
+            names_in(&dst),
+            vec!["2026-01 scan.pdf", "2026-01 scans", "2026-02 scan.pdf", "2026-02 scans"],
+            "{kind:?}"
+        );
+        for (rel, bytes) in &landed {
+            assert_eq!(std::fs::read(dst.join(rel)).expect("landed"), *bytes, "{kind:?}: {rel}");
+        }
+        for folder in ["2026-01 scans", "2026-02 scans"] {
+            assert_eq!(
+                names_in(&dst.join(folder)),
+                vec!["empty", "page.png"],
+                "{kind:?}: {folder}"
+            );
+        }
+        let moved = kind != Engine::Copy;
+        for source in &sources {
+            assert_eq!(source.exists(), !moved, "{kind:?}: {}", source.display());
+        }
+    }
+}
+
+/// A rollback after the first item landed takes back every named landing and puts
+/// every original back, on every native engine that reverses in flight.
+#[test]
+fn a_rolled_back_run_of_same_named_sources_puts_everything_back() {
+    let engine = TestOperations::new();
+    for kind in ENGINES {
+        let tmp = TestDir::new("named_leaves_same_name_rollback");
+        let (sources, config, _) = same_named_pairs(&tmp);
+        let dst = tmp.join("dst");
+        std::fs::create_dir_all(&dst).expect("dst");
+        let state = make_state(&engine, 0);
+        let events = InterruptAfterFirstItem {
+            inner: CollectorEventSink::new(),
+            state: Arc::clone(&state),
+            how: Interruption::Rollback,
+            fired: AtomicBool::new(false),
+        };
+        let result = run(kind, &events, &state, &sources, &dst, &config);
+        assert!(
+            matches!(result, Err(WriteOperationError::Cancelled { .. }) | Ok(())),
+            "{kind:?}: {result:?}"
+        );
+        assert!(events.fired.load(Ordering::SeqCst), "{kind:?}: an item landed first");
+        if events.inner.cancelled.lock_ignore_poison().is_empty() {
+            continue;
+        }
+        let staging = dst.join(format!("{}named-leaves", cmdr_fs::staging::STAGING_DIR_PREFIX));
+        let _ = std::fs::remove_dir_all(&staging);
+        assert!(names_in(&dst).is_empty(), "{kind:?}: {:?}", names_in(&dst));
+        assert_eq!(std::fs::read(&sources[0]).expect("back"), b"one", "{kind:?}");
+        assert_eq!(std::fs::read(&sources[1]).expect("back"), b"two", "{kind:?}");
+        assert_eq!(
+            std::fs::read(sources[2].join("page.png")).expect("back"),
+            b"page one",
+            "{kind:?}"
+        );
+        assert_eq!(
+            std::fs::read(sources[3].join("page.png")).expect("back"),
+            b"page two",
+            "{kind:?}"
+        );
+    }
+}

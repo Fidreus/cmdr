@@ -15,7 +15,7 @@
 </script>
 
 <SectionCard id="graphics-illustrations" label="Illustrations">
-    <p class="intro">
+    <p class="intro type-fine-print">
         Larger decorative graphics: the keyboard animation that teaches a shortcut, and the empty-network illustration.
     </p>
     <div class="grid">
@@ -24,14 +24,14 @@
                 <div class="illustration-host">
                     <GlobalShortcutAnimation binding={keyboard.binding} platform={keyboard.platform} />
                 </div>
-                <p class="caption">{keyboard.caption}</p>
+                <p class="caption type-fine-print">{keyboard.caption}</p>
             </div>
         {/each}
         <div class="cell" use:tooltip={NETWORK_USAGE}>
             <div class="illustration-host">
                 <img src={asset('icons/network-no-hosts.svg')} alt="" />
             </div>
-            <p class="caption">Empty network</p>
+            <p class="caption type-fine-print">Empty network</p>
         </div>
     </div>
 </SectionCard>
@@ -39,8 +39,6 @@
 <style>
     .intro {
         margin: 0 0 var(--spacing-lg);
-        font-size: var(--font-size-xs);
-        color: var(--color-text-tertiary);
     }
 
     .grid {
@@ -71,8 +69,6 @@
 
     .caption {
         margin: var(--spacing-md) 0 0;
-        font-size: var(--font-size-xs);
-        color: var(--color-text-tertiary);
         text-align: center;
     }
 </style>

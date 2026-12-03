@@ -184,6 +184,10 @@ pub(in crate::indexing) enum LiveLoopEnd {
     /// The ingestion queue passed its hard cap and the loop threw the backlog away,
     /// so the volume needs a fresh scan.
     IngestionBacklog,
+    /// The watcher's bridge dropped events before they reached the loop (its
+    /// overflow flag), and the loop threw the rest away, so the volume needs a fresh
+    /// scan. macOS only: the `notify` bridge never raises the flag.
+    WatcherOverflow,
     /// The OS ended the watch on its own (a read error, its root gone), so nothing
     /// watches the volume: its watcher has to be re-armed, and what changed while
     /// nothing watched caught up (#1363).
@@ -398,7 +402,7 @@ pub(in crate::indexing) async fn run_live_event_loop(
 
                 // Check if the FSEvents channel overflowed. Events were dropped
                 // between FSEvents and our forward task. The only safe recovery is
-                // a full rescan.
+                // a full rescan, which the loop's owner runs (`LiveLoopEnd::WatcherOverflow`).
                 if let Some(ref flag) = watcher_overflow
                     && flag.load(Ordering::Relaxed) {
                         emit_rescan_notification(
@@ -415,6 +419,7 @@ pub(in crate::indexing) async fn run_live_event_loop(
                         // picture and processing them before a rescan is pointless.
                         event_rx.close();
                         while event_rx.recv().await.is_some() {}
+                        end = LiveLoopEnd::WatcherOverflow;
                         break;
                     }
 

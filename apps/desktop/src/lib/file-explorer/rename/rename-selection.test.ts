@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { nextRenameSelection, renameSelectionStages, wordStopSelection, type WordStopInput } from './rename-selection'
+import {
+  lineEdgeSelection,
+  nextRenameSelection,
+  renameSelectionStages,
+  wordStopSelection,
+  type WordStopInput,
+} from './rename-selection'
 
 describe('renameSelectionStages', () => {
   it('cycles name, whole name, extension for a file with one', () => {
@@ -141,6 +147,47 @@ describe('wordStopSelection', () => {
       start: 9,
       end: 12,
       direction: 'backward',
+    })
+  })
+})
+
+describe('lineEdgeSelection', () => {
+  const value = 'report.pdf'
+
+  it('Home and End collapse the caret to the start and the end of the name', () => {
+    const preselected = { value, selectionStart: 0, selectionEnd: 6, selectionDirection: 'forward' } as const
+    expect(lineEdgeSelection({ ...preselected, edge: 'start', extend: false })).toEqual({
+      start: 0,
+      end: 0,
+      direction: 'none',
+    })
+    expect(lineEdgeSelection({ ...preselected, edge: 'end', extend: false })).toEqual({
+      start: 10,
+      end: 10,
+      direction: 'none',
+    })
+  })
+
+  it('⇧Home and ⇧End extend from the anchor, the end that is not moving', () => {
+    const caret = { value, selectionStart: 6, selectionEnd: 6, selectionDirection: 'none' } as const
+    expect(lineEdgeSelection({ ...caret, edge: 'start', extend: true })).toEqual({
+      start: 0,
+      end: 6,
+      direction: 'backward',
+    })
+    expect(lineEdgeSelection({ ...caret, edge: 'end', extend: true })).toEqual({
+      start: 6,
+      end: 10,
+      direction: 'forward',
+    })
+  })
+
+  it('a backward selection keeps its end as the anchor, so ⇧End grows from there', () => {
+    const backward = { value, selectionStart: 2, selectionEnd: 6, selectionDirection: 'backward' } as const
+    expect(lineEdgeSelection({ ...backward, edge: 'end', extend: true })).toEqual({
+      start: 6,
+      end: 10,
+      direction: 'forward',
     })
   })
 })

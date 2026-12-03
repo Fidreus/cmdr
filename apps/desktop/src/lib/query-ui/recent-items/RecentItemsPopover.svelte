@@ -205,7 +205,7 @@
         />
         <div class="results" role="listbox" aria-label={ariaListboxLabel}>
             {#if matches.length === 0}
-                <div class="empty">{emptyMessage}</div>
+                <div class="empty type-hint">{emptyMessage}</div>
             {:else}
                 {#each matches as match, index (keyFn(match.entry))}
                     {@const badge = modeBadge(match.view.mode)}
@@ -242,7 +242,7 @@
                             <!-- The recall line: when it ran, how much it found, what it was
                                  narrowed by. The full tooltip still carries everything; this
                                  surfaces the two facts that actually identify a past search. -->
-                            <span class="row-meta">
+                            <span class="row-meta type-fine-print">
                                 <span class="row-age">{match.view.ageLabel}</span>
                                 {#if match.view.metaLabel}<span class="row-sep" aria-hidden="true">·</span><span
                                         class="row-detail">{match.view.metaLabel}</span
@@ -253,7 +253,7 @@
                 {/each}
             {/if}
         </div>
-        <div class="hint">
+        <div class="hint type-fine-print">
             <Trans key="queryUi.recent.popoverHint" snippets={{ moveKey: moveChip, selectKey: selectChip }} />
         </div>
     </div>
@@ -278,8 +278,6 @@
 
     .empty {
         padding: var(--spacing-md);
-        color: var(--color-text-tertiary);
-        font-size: var(--font-size-sm);
         text-align: center;
     }
 
@@ -291,8 +289,8 @@
         background: transparent;
         border: 0;
         text-align: left;
-        font-size: var(--font-size-sm);
-        color: var(--color-text-primary);
+        font-size: var(--font-size-sm); /* allowed-typography: button: UA styles do not inherit the surface text */
+        color: var(--color-text-primary); /* allowed-typography: button: UA styles do not inherit the surface text */
         border-radius: var(--radius-xs);
     }
 
@@ -301,10 +299,10 @@
     }
 
     .row-mode {
-        font-size: var(--font-size-xs);
+        font-size: var(--font-size-xs); /* allowed-typography: monospace badge: no named style */
         font-family: var(--font-mono);
-        font-weight: 600;
-        color: var(--color-text-secondary);
+        font-weight: var(--font-weight-semibold); /* allowed-typography: monospace badge: no named style */
+        color: var(--color-text-secondary); /* allowed-typography: monospace badge: no named style */
         flex-shrink: 0;
         width: 24px;
     }
@@ -324,8 +322,7 @@
     }
 
     .row-query strong {
-        font-weight: 600;
-        color: var(--color-text-primary);
+        font-weight: var(--font-weight-semibold);
         background: var(--color-accent-subtle);
         border-radius: var(--radius-xs);
     }
@@ -336,8 +333,6 @@
         align-items: baseline;
         gap: var(--spacing-xxs);
         min-width: 0;
-        color: var(--color-text-tertiary);
-        font-size: var(--font-size-xs);
     }
 
     .row-age {
@@ -359,8 +354,6 @@
         flex-wrap: wrap;
         align-items: center;
         gap: var(--spacing-xxs);
-        color: var(--color-text-tertiary);
-        font-size: var(--font-size-xs);
         padding-top: var(--spacing-xxs);
         border-top: 1px solid var(--color-border-subtle);
     }

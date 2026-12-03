@@ -70,7 +70,7 @@
              in the row as `sr-only` text, so the reason isn't hover-only. -->
         <div class="row" use:tooltip={blockedReason ?? ''}>
             <div class="header">
-                <label class="label" for={SWITCH_ID}>{label}</label>
+                <label class="label type-field-label" for={SWITCH_ID}>{label}</label>
                 <Switch
                     id={SWITCH_ID}
                     bind:checked={switchOn}
@@ -101,14 +101,9 @@
         gap: var(--spacing-md);
     }
 
-    .label {
-        font-weight: 500;
-        color: var(--color-text-primary);
-    }
 
     .description {
         margin: var(--spacing-xs) 0 0;
         color: var(--color-text-secondary);
-        font-size: var(--font-size-sm);
     }
 </style>

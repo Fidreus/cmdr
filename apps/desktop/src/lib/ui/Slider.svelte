@@ -9,6 +9,10 @@
      * - `snapTargets`: magnetic snapping to notable values while dragging.
      * - `endLabels`: quiet captions under the two ends ("Faster" / "Smaller").
      *
+     * A pointer drag pins the slider's width and readout size in px until release, and its
+     * container right-aligns it, so a value that changes the page's layout (text size grows
+     * `rem`) can't move the track under the cursor, which fed back into the value (#1603).
+     *
      * We never render `Slider.HiddenInput`. Nothing here posts a form, and nesting a focusable
      * input inside the thumb trips axe's nested-interactive and unlabeled-input rules. Test
      * hooks ride `thumbProps` (a `data-test` attribute) instead.
@@ -36,8 +40,8 @@
         valueLabel?: string
         /** `trailing` sits right of the track; `above` sits over its left end. */
         valueLabelPlacement?: 'trailing' | 'above'
-        /** Double-clicking the thumb calls this (settings rows reset to the default). */
-        onThumbDoubleClick?: () => void
+        /** Double-clicking the thumb or track calls this. Pass a reset to the default wherever one exists. */
+        onDoubleClick?: () => void
         /** Extra attributes for the thumb, for example a `data-test` hook. */
         thumbProps?: Record<string, string>
     }
@@ -56,9 +60,35 @@
         endLabels,
         valueLabel,
         valueLabelPlacement = 'trailing',
-        onThumbDoubleClick,
+        onDoubleClick,
         thumbProps,
     }: Props = $props()
+
+    let wrapper = $state<HTMLDivElement>()
+    let readout = $state<HTMLSpanElement>()
+    /** The px geometry captured at pointer-down, held until the pointer lets go. */
+    let pinned = $state<{ width: number; readoutFontSize: string | undefined }>()
+
+    // Capture phase, so the geometry is read before Ark's own pointer-down moves the value.
+    $effect(() => {
+        const el = wrapper
+        if (!el) return
+        const pin = (event: PointerEvent) => {
+            if (disabled || event.button !== 0) return
+            pinned = {
+                width: el.getBoundingClientRect().width,
+                readoutFontSize: readout ? getComputedStyle(readout).fontSize : undefined,
+            }
+        }
+        el.addEventListener('pointerdown', pin, { capture: true })
+        return () => {
+            el.removeEventListener('pointerdown', pin, { capture: true })
+        }
+    })
+
+    function unpin(): void {
+        pinned = undefined
+    }
 
     /** Percent along the track, for absolutely-positioned tick marks. */
     function positionOf(target: number): number {
@@ -81,7 +111,14 @@
     }
 </script>
 
-<div class="sl-wrapper">
+<svelte:window onpointerup={unpin} onpointercancel={unpin} onblur={unpin} />
+
+<div
+    class="sl-wrapper"
+    class:is-pinned={pinned !== undefined}
+    style:width={pinned ? `${String(pinned.width)}px` : undefined}
+    bind:this={wrapper}
+>
     <Slider.Root
         class="sl-root"
         value={[value]}
@@ -97,11 +134,11 @@
             <div class="sl-value-above" aria-hidden="true">{valueLabel}</div>
         {/if}
 
-        <Slider.Control class="sl-control">
+        <Slider.Control class="sl-control" ondblclick={onDoubleClick}>
             <Slider.Track class="sl-track">
                 <Slider.Range class="sl-range" />
             </Slider.Track>
-            <Slider.Thumb index={0} class="sl-thumb" ondblclick={onThumbDoubleClick} {...thumbProps} />
+            <Slider.Thumb index={0} class="sl-thumb" {...thumbProps} />
             {#if ticks.length > 0}
                 <div class="sl-ticks" aria-hidden="true">
                     {#each ticks as tick (tick)}
@@ -124,7 +161,9 @@
     </Slider.Root>
 
     {#if valueLabel && valueLabelPlacement === 'trailing'}
-        <span class="sl-value" aria-hidden="true">{valueLabel}</span>
+        <span class="sl-value" aria-hidden="true" style:font-size={pinned?.readoutFontSize} bind:this={readout}
+            >{valueLabel}</span
+        >
     {/if}
 </div>
 
@@ -139,6 +178,12 @@
         gap: var(--spacing-sm);
         min-width: 0;
         width: 100%;
+    }
+
+    /* The inline px width holds; a container that wants the track still under the cursor
+       right-aligns the wrapper (`SettingRow` does). */
+    .sl-wrapper.is-pinned {
+        flex: none;
     }
 
     /* Ark's slider needs an explicitly sized root. `min-width` lets the track shrink in a
@@ -230,7 +275,7 @@
     }
 
     :global(.sl-thumb:focus-visible) {
-        outline: 2px solid var(--color-focus-ring);
+        outline: 2px solid var(--color-focus-ring); /* allowed-focus-ring: platform focus shadow replaces the shared ring */
         outline-offset: var(--spacing-focus-ring-control-offset);
         box-shadow: var(--shadow-slider-thumb-focus);
     }
@@ -265,12 +310,11 @@
         justify-content: space-between;
         margin-top: var(--spacing-xs);
         color: var(--color-text-tertiary);
-        font-size: var(--font-size-sm);
     }
 
     .sl-value-above {
         margin-bottom: var(--spacing-xs);
-        font-weight: 600;
+        font-weight: var(--font-weight-semibold);
         color: var(--color-text-primary);
     }
 
@@ -281,7 +325,6 @@
         min-width: 4ch;
         text-align: end;
         color: var(--color-text-secondary);
-        font-size: var(--font-size-sm);
         font-variant-numeric: tabular-nums;
     }
 

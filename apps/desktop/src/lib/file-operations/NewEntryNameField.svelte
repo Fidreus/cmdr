@@ -110,10 +110,10 @@
         }}
     />
     {#if check.errorMessage}
-        <p id={copy.errorId} class="error-message" role="alert">{check.errorMessage}</p>
+        <p id={copy.errorId} class="error-message type-small" role="alert">{check.errorMessage}</p>
     {:else if check.warningMessage}
         <!-- Not an error: OK still creates it. A status, so it's read without interrupting. -->
-        <p id={copy.warningId} class="warning-message" role="status">{check.warningMessage}</p>
+        <p id={copy.warningId} class="warning-message type-small" role="status">{check.warningMessage}</p>
     {/if}
     {#if check.refusal}
         <div class="refusal-report"><ReportOffer incident={check.refusal} size="mini" /></div>
@@ -129,13 +129,12 @@
 
     .subtitle {
         margin: 0 0 var(--spacing-lg);
-        font-size: var(--font-size-md);
         color: var(--color-text-secondary);
     }
 
     .dir-name {
         color: var(--color-text-primary);
-        font-weight: 500;
+        font-weight: var(--font-weight-medium);
     }
 
     .input-group {
@@ -145,7 +144,6 @@
     .error-message,
     .warning-message {
         margin: var(--spacing-sm) 0 0;
-        font-size: var(--font-size-sm);
         color: var(--color-error);
     }
 

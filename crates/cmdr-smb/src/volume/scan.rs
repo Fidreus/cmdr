@@ -10,7 +10,7 @@ use super::mapping::{filetime_to_unix_secs, map_smb_error};
 use super::mutation::listing_key;
 use super::session::SessionLease;
 use cmdr_fs::app_path::{AppNameBuf, AppPath, AppPathBuf, ListedFolder, Namer, PathArithmetic, is_escape};
-use cmdr_fs::entry::FileEntry;
+use cmdr_fs::entry::{FileEntry, ListedNode};
 use cmdr_fs::log_private::LogPrivate;
 use cmdr_fs::volume::descent::{Descent, MAX_WALK_DEPTH, Refusal};
 use cmdr_fs::volume::scan_walk::{conflicts_against, fold_batch_at};
@@ -153,14 +153,20 @@ impl SmbVolume {
                 let folder = ListedFolder::new(&folder_caller);
 
                 let mut subfolders = Vec::new();
-                for (entry, node) in &listing.rows {
+                for entry in &listing.rows {
                     // An OS junk file the transfer leaves out is no part of it (#314, #1305).
                     if boundary.leaves_out(&entry.name, entry.is_directory) {
                         continue;
                     }
                     let child_caller = child_of(&folder, &entry.name)?;
                     if entry.is_directory {
-                        match descent.child(*node) {
+                        // The row's bare index number: this walk keys on index
+                        // numbers alone, all on this one share.
+                        let node = match entry.node_id {
+                            Some(ListedNode::InFolder(node)) => Some(node),
+                            _ => None,
+                        };
+                        match descent.child(node) {
                             Ok(child) => {
                                 let child_smb = if folder_smb.is_empty() {
                                     entry.name.clone()

@@ -36,10 +36,10 @@ window-creation perms are checked against the *calling* window.
   § The boot guard's exit.
 - **A new debug-panel API goes in `debug.json`, never `default.json`** (the app's most privileged capability), so a
   future gate slip can't expose the full surface. Perms fail silently, so smoke-test with `pnpm dev` + ⌘D after.
-- **The `fs` plugin write/remove are scoped to exactly the two drag temp files** (`$TEMP/drag-icon.png`,
-  `$TEMP/drag-image.png`). A broad `fs:allow-remove` is "remove any path the process can", which a compromised main
-  webview could exploit via raw `invoke('plugin:fs|remove', …)`, bypassing every typed-IPC guardrail. Only consumer:
-  `file-explorer/drag/drag-drop.ts`. Renaming those temp files means updating the scope here (perms fail silently).
+- **The `fs` plugin write/remove are scoped to exactly the per-drag temp images** (`$TEMP/cmdr-drag-*.png`; Tauri's `*`
+  doesn't cross `/`). A broad `fs:allow-remove` is "remove any path the process can", which a compromised main webview
+  could exploit via raw `invoke('plugin:fs|remove', …)`, bypassing every typed-IPC guardrail. Only consumer:
+  `file-explorer/drag/drag-drop.ts` (`TEMP_DRAG_IMAGE_PREFIX`); `src/capabilities.rs` pins both sides.
 - **An overlay title bar needs BOTH `core:window:allow-start-dragging` and
   `core:window:allow-internal-toggle-maximize`** (`drag.js` invokes one on click, the other on double-click). Missing
   either kills that gesture silently; missing the second also auto-sends an error report. `core:default` bundles both.

@@ -44,8 +44,7 @@ for archive-inner paths.
 The mount table, NSWorkspace's notifications, GVFS's folder, and the `LocationInfo` rows built from them carry a mount
 point as a `String` in the OS's own spelling. `mount_text::os_mount_path` is its one crossing to a `Path` (the
 registry's OS-event entry points, `mount_registration`, the eject chain, the startup sweep in `file_system/mod.rs`):
-named so the native reading stays greppable until discovery carries `PathBuf`s from where it reads them
-(`docs/specs/app-path-plan.md` § "10c. The app, part one: file system and listings", its text exits). ❌ Never app text: a stored favorite crosses through
+named so the native reading stays greppable until discovery carries `PathBuf`s from where it reads them (#1225). ❌ Never app text: a stored favorite crosses through
 `Favorite::native_path` (`from_literal_store`, then `to_native`), wire text at `commands::wire_path::native`.
 
 ## Windows: a volume per drive
@@ -55,6 +54,15 @@ D8, `docs/specs/windows-port-plan.md`): the system drive is `root`, a local driv
 GUID, a mapped drive and its UNC spelling on `(server, 445, share)`, a `subst` drive on its path. The ladder and the
 drive table's pure rules (`covering_drive`, `display_name`, `is_volume_root`) are `cmdr_fs::volume::windows_volume_ids`,
 tested on every OS.
+
+**Decision/Why: the id is the disk's identity, the root only its address** (David, 2026-11-18), the rule macOS and
+Linux already run. Identity-keyed state (the drive index, favorites, `lastUsedPaths`, the operation log's volume) then
+follows the disk, and Windows reuses and reshuffles drive letters far more than macOS reuses `/Volumes` names. A saved
+last root per volume (`location/last_roots.rs`) lets a restored tab or an undo find the disk after a letter swap.
+Rejected: the root path as the id (a letter swap hands one disk's index, favorites, and rollbacks to the other, and one
+share gets three volumes: `Z:`, its UNC spelling, and Cmdr's own SMB session); the GUID with the letter as display only
+(fights D1, which puts the letter in every app path, and has no answer for UNC shares); and path ids with a GUID keying
+only the index (fixes the cheapest store and leaves every store holding user intent on the letter).
 
 - **One local volume, one root** (`is_volume_root`): its drive letter, else its shortest folder mount. A folder where a
   lettered volume is mounted AGAIN (`mountvol C:\x\dmount` for `D:`'s GUID) is no row and no root: it's a folder of the

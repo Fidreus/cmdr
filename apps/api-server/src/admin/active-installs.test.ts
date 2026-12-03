@@ -1,7 +1,7 @@
 /**
  * `/admin/active-installs`: the pure assembly (version order, interval coverage, windows, zero-fill),
  * the SQL against a REAL SQLite seeded through the `/heartbeat` INSERTs (its DAU and app hours must
- * match `/admin/heartbeat-dau`, its new installs `/admin/funnel`), and the route's auth and validation.
+ * match a plain per-day `GROUP BY`, its new installs `/admin/funnel`), and the route's auth and validation.
  */
 import { describe, expect, it } from 'vitest'
 import { app } from '../index'
@@ -15,7 +15,7 @@ import {
   type ActiveInstallsResponse,
   type BeatRow,
 } from './active-installs'
-import { heartbeatDauSql } from './admin'
+import { beatSecondsSql } from './admin'
 import { assembleFunnel, buildDateList, queryFunnelRows, shiftDate } from './funnel'
 
 type DatabaseSync = SqliteD1['sqlite']
@@ -233,11 +233,21 @@ function seeded(): SqliteD1 {
   return sqlite
 }
 
+/**
+ * The reference the interval-coverage fold must agree with: distinct installs and summed runtime per
+ * UTC day, straight off the beat table (an old client's NULL uptime counts as its hourly beat's hour).
+ */
+const referenceDauSql = `SELECT date(created_at) AS date, COUNT(DISTINCT anal_id) AS dau,
+                                SUM(${beatSecondsSql}) / 3600.0 AS appHours
+                         FROM heartbeat
+                         GROUP BY date
+                         ORDER BY date ASC`
+
 describe('the active-installs queries against real SQLite', () => {
-  it('matches /admin/heartbeat-dau for DAU and app hours, day by day', async () => {
+  it('matches a plain per-day GROUP BY for DAU and app hours, day by day', async () => {
     const { d1, sqlite } = seeded()
     const response = await queryActiveInstalls(d1, dates)
-    const reference = sqlite.prepare(heartbeatDauSql('')).all() as unknown as Array<{
+    const reference = sqlite.prepare(referenceDauSql).all() as unknown as Array<{
       date: string
       dau: number
       appHours: number
@@ -246,6 +256,18 @@ describe('the active-installs queries against real SQLite', () => {
       expect(day(response, ref.date)).toMatchObject({ dau: ref.dau, appHours: ref.appHours })
     }
     expect(day(response, '2026-07-03')).toMatchObject({ dau: 0, appHours: 0 })
+  })
+
+  it('reads an old hourly beat as one hour and a new beat as its uptime, in one series', async () => {
+    const sqlite = createSqliteD1()
+    // Two old-client beats (NULL uptime, an hour each) and one new beat covering 3 h, same day.
+    beat(sqlite.sqlite, 'anal_a', '2026-07-05 08:00:00')
+    beat(sqlite.sqlite, 'anal_a', '2026-07-05 09:00:00')
+    beat(sqlite.sqlite, 'anal_b', '2026-07-05 12:00:00', '0.60.0', 3 * 3_600)
+    beat(sqlite.sqlite, 'anal_b', '2026-07-06 12:00:00', '0.60.0', 1_800)
+    const response = await queryActiveInstalls(sqlite.d1, dates)
+    expect(day(response, '2026-07-05')).toMatchObject({ dau: 2, appHours: 5 })
+    expect(day(response, '2026-07-06')).toMatchObject({ dau: 1, appHours: 0.5 })
   })
 
   it('matches /admin/funnel for new installs, day by day', async () => {

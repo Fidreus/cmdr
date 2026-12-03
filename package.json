@@ -14,7 +14,7 @@
     "dev:api-server": "pnpm --filter @cmdr/api-server dev",
     "deploy:api-server": "pnpm --filter @cmdr/api-server deploy",
     "i18n:pseudo": "pnpm --filter @cmdr/desktop i18n:pseudo",
-    "i18n:check-stale": "pnpm --filter @cmdr/desktop i18n:check-stale",
+    "i18n:check-catalogs": "pnpm --filter @cmdr/desktop i18n:check-catalogs",
     "marketing:shots": "pnpm --filter @cmdr/desktop marketing:shots",
     "marketing:clips": "pnpm --filter @cmdr/desktop marketing:clips",
     "i18n:couple": "pnpm --filter @cmdr/desktop i18n:couple",
@@ -22,7 +22,7 @@
     "i18n:shots:no-couple": "pnpm --filter @cmdr/desktop i18n:shots:no-couple",
     "i18n:shots:overflow": "pnpm --filter @cmdr/desktop i18n:shots:overflow",
     "icons": "./scripts/regenerate-icons.sh",
-    "build:listing-wasm": "./scripts/build-listing-wasm.sh",
+    "build:demo-wasm": "./scripts/build-demo-wasm.sh",
     "build:demo": "pnpm --filter @cmdr/desktop build:demo",
     "check": "./scripts/check.sh",
     "land": "./scripts/land.sh"

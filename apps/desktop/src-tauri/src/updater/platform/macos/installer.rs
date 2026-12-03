@@ -42,7 +42,8 @@ fn read_bundle_list(staged_app: &Path) -> Option<String> {
 /// stringified `io::Error` at every
 /// boundary and the caller substring-matched English `"Permission denied"` /
 /// `"Operation not permitted"`, which silently failed on localized macOS.
-#[derive(Debug)]
+#[derive(Debug, thiserror::Error)]
+#[error("{message}")]
 struct SyncError {
     message: String,
     kind: io::ErrorKind,
@@ -74,12 +75,6 @@ impl SyncError {
     /// (move Cmdr) rather than the account (replace Cmdr).
     fn is_read_only(&self) -> bool {
         matches!(self.kind, io::ErrorKind::ReadOnlyFilesystem)
-    }
-}
-
-impl std::fmt::Display for SyncError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str(&self.message)
     }
 }
 

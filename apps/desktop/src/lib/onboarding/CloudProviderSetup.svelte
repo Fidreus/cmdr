@@ -77,15 +77,15 @@
 </script>
 
 {#if locked}
-    <p class="locked-hint">{tString('settings.ai.cloudConsent.lockedHint')}</p>
+    <p class="locked-hint type-caption">{tString('settings.ai.cloudConsent.lockedHint')}</p>
 {/if}
 <div class="setup-lock" inert={locked}>
 <div class="setup-panel" data-provider-id={controller.providerId}>
     {#if preset}
         <header class="provider-header">
-            <h3 class="provider-title">{tString('onboarding.cloudSetup.title', { provider: preset.name })}</h3>
+            <h3 class="provider-title type-panel-title">{tString('onboarding.cloudSetup.title', { provider: preset.name })}</h3>
             {#if preset.description}
-                <p class="provider-description">{preset.description}</p>
+                <p class="provider-description type-caption">{preset.description}</p>
             {/if}
         </header>
 
@@ -102,7 +102,7 @@
                 <p class="status-line">{problemMessage(controller.problem)}</p>
                 {#if (controller.problem.kind === 'providerRefused' || controller.problem.kind === 'notAnAiApi') && controller.problem.detail}
                     <!-- The provider's own sentence, or the technical "HTTP 200, text/html" line, untranslated: worth seeing, but secondary. -->
-                    <p class="status-detail">{controller.problem.detail}</p>
+                    <p class="status-detail type-small-note">{controller.problem.detail}</p>
                 {/if}
             </div>
         {:else if controller.isConnected}
@@ -115,8 +115,6 @@
 <style>
     .locked-hint {
         margin: 0 0 var(--spacing-sm);
-        font-size: var(--font-size-sm);
-        color: var(--color-text-secondary);
     }
 
     /* Dimmed while `inert`, which it is until the user allows cloud AI. Keyed off the
@@ -140,20 +138,15 @@
 
     .provider-title {
         margin: 0;
-        font-size: var(--font-size-md);
-        font-weight: 600;
-        color: var(--color-text-primary);
     }
 
     .provider-description {
         margin: 0;
-        color: var(--color-text-secondary);
-        font-size: var(--font-size-sm);
     }
 
     .status {
         margin: 0;
-        font-size: var(--font-size-sm);
+        font-size: var(--font-size-sm); /* allowed-typography: status line, small text in a state colour has no named text style */
     }
 
     .status-managed {
@@ -178,8 +171,6 @@
 
     .status-detail {
         margin: var(--spacing-xxs) 0 0;
-        color: var(--color-text-secondary);
-        font-size: var(--font-size-xs);
         overflow-wrap: anywhere;
     }
 </style>

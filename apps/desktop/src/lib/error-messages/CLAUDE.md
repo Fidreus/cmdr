@@ -33,10 +33,10 @@ files. Writing rules: `docs/style-guide.md` (active voice, friendly, never the w
   their prefixes on its dynamic allowlist. To find a truly-dead error key, read the factory logic. See
   `../intl/messages/DETAILS.md` § Dead-key honesty.
 - **`escapeMarkdown` is the XSS boundary.** The composed explanation / suggestion is `{@html}`-injected via
-  `renderErrorMarkdown` → snarkdown (`../file-explorer/pane/error-pane-utils.ts`). EVERY interpolated runtime value
-  (path, OS message, device name, free-form provider text) MUST pass through `esc(...)` before landing in a template.
-  Template literals are the only trusted markdown; params are never trusted. The localized system-string labels
-  (`expandSystemStrings`) are trusted (OS loctable via our backend), so they are NOT escaped.
+  `renderErrorMarkdown` → snarkdown (`../file-explorer/pane/alt-views/error-pane-utils.ts`). EVERY interpolated runtime
+  value (path, OS message, device name, free-form provider text) MUST pass through `esc(...)` before landing in a
+  template. Template literals are the only trusted markdown; params are never trusted. The localized system-string
+  labels (`expandSystemStrings`) are trusted (OS loctable via our backend), so they are NOT escaped.
 - **The reason / provider / git names are the IPC contract with Rust.** Each `ListingErrorReason` member, `Provider`
   variant, and `FriendlyGitErrorKind` must match its Rust counterpart member-for-member. Drift breaks the parity test
   (and silently mis-renders at runtime).

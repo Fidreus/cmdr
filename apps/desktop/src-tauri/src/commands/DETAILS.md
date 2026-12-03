@@ -85,7 +85,9 @@ Per-file function inventory and decision rationale. `CLAUDE.md` holds the must-k
   contract is `crates/cmdr-webdav/DETAILS.md` § "Connecting from the frontend".
 - **`s3.rs`**: the S3 surface the facade has no reason to widen: the ACCOUNT's secret (`save` / `has` / `delete`, keyed
   `s3+<scheme>://<host>:<port>` + the access key id, shared by every bucket under the key), `get_known_s3_places` (each
-  saved place with its provider, which an edit sheet resends), and `get_s3_unattended_reconnect`. Connecting, saving,
+  saved place with its provider, which an edit sheet resends), `get_s3_unattended_reconnect`, and
+  `get_s3_bucket_versioning` (the delete dialog's versions note; detached past its 10 s deadline so a late answer still
+  fills the volume's cache, `null` on every unknown). Connecting, saving,
   pinning, and forgetting all go through `servers.rs`. The flow is `network::s3_volume_wiring`.
 - **`servers.rs`**: the protocol-agnostic server family, a FACADE over the three above. The Servers list, the switcher, the
   sign-in sheet, and the pane banner speak about servers rather than about SFTP, WebDAV, and SMB, so this is the
@@ -511,7 +513,18 @@ from the message catalog: `docs/guides/error-handling.md`.
 ### Sent paths
 
 A path the frontend sends is read as an app path at the command edge, `wire_path.rs`, through
-`AppPathBuf::from_wire` (`docs/specs/app-path-plan.md` § "Normalization"):
+`AppPathBuf::from_wire` (its canonical form, trailing dots and spaces, and case: `crates/cmdr-fs/DETAILS.md` § "App
+paths"). Why each rule, so it can't change which file a path names, or changes it toward the safe answer:
+
+- **A repeated `/` collapses** (POSIX and every backend read `a//b` as `a/b`; a leading `//` is the UNC root only under
+  the Windows flavor). S3 keys never go through `parse`: there `a//b` and `a/b` are two objects
+  (`crates/cmdr-s3/DETAILS.md`).
+- **The Unicode form is never touched**: NFC and NFD `café` are two values (one file on APFS, two on ext4); a folded
+  compare is the volume's `NameRules`.
+- **A trailing dot or space on Windows stays** for every sent path: only text a person types into the address bar or a
+  go-to dialog reads as Explorer reads it (`from_person_typed`), so `dup` and `dup.` stay two files.
+
+The rules at this edge:
 
 - **A trailing `/`, a repeated `/`, and a `.` name go.** POSIX resolves `x/link/` THROUGH a symlink, so a stat named
   the target and a delete emptied it. Rows never carry one (`join` builds them), so only odd senders see a change.
@@ -674,6 +687,12 @@ new folder that "timed out" and then appeared, ERR-AREUV). Those commands use `d
 
 The `blocking_*` helpers already have this property for free: they wrap `spawn_blocking`, so their timeout races a join
 handle too, and the blocking closure is never interrupted.
+
+**Detached work a read re-issues needs a bound on what it leaves behind.** Each detached task stuck on a hung mount
+holds a blocking-pool thread until the kernel answers, so a read the frontend repeats piles them up. Where the thread
+is spawned deeper down (a volume's `get_metadata`, a link walk), `BlockingBudget::run` can't wrap it: take a
+`BlockingBudget::try_hold` slot, move it INTO the detached work, and answer "couldn't check" when none is left. The
+Suggested ops list adds a single-flight per destination on top (`agent/suggested_ops_checks.rs`).
 
 **The one deliberate drop: an unlock.** `unlock_container` (`file_system/unlock.rs`) drops the container's unlock
 future on its 30 s budget or its cancel token, because detaching would be the bug here: a detached repo

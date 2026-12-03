@@ -37,46 +37,34 @@ fn get_store_lock() -> &'static Mutex<()> {
 pub struct ParsedAddress {
     pub host: String,
     pub port: u16,
+    /// The share and the path under it, `%XX` escapes decoded
+    /// (`share_list_path::decode_path`): `smb://nas/C%24` names the `C$` share.
     pub share_path: Option<String>,
+    /// `share_path` exactly as typed, when decoding changed it: a share whose real name
+    /// holds a `%` goes by this when the decoded name isn't on the server. `None` when
+    /// the two read the same.
+    pub share_path_as_typed: Option<String>,
     /// The account an `smb://user@host` address names. ❗ Never its password: a
     /// `user:password@` spelling keeps only the user.
     pub username: Option<String>,
 }
 
 /// Error from parsing a server address.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum ParseError {
+    #[error("Enter a server address")]
     Empty,
+    // ❗ This parser adds SMB hosts only (the add sheet's SMB hand-off and the MCP
+    // `connect_to_server` tool). Every other protocol, NFS included, is dialed
+    // through `connect_server` from the add sheet, which Go to path and ⌘K open.
+    #[error("This adds SMB servers only (got {0}://). Add other servers from the Add server sheet.")]
     UnsupportedProtocol(String),
+    #[error("IPv6 addresses aren't supported yet. Use an IPv4 address or hostname.")]
     Ipv6NotSupported,
+    #[error("{0}")]
     InvalidPort(String),
+    #[error("{0}")]
     Malformed(String),
-}
-
-impl std::fmt::Display for ParseError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            ParseError::Empty => write!(f, "Enter a server address"),
-            // ❗ This parser adds SMB hosts only (the add sheet's SMB hand-off and the MCP
-            // `connect_to_server` tool). Every other protocol, NFS included, is dialed
-            // through `connect_server` from the add sheet, which Go to path and ⌘K open.
-            ParseError::UnsupportedProtocol(proto) => {
-                write!(
-                    f,
-                    "This adds SMB servers only (got {}://). Add other servers from the Add server sheet.",
-                    proto
-                )
-            }
-            ParseError::Ipv6NotSupported => {
-                write!(
-                    f,
-                    "IPv6 addresses aren't supported yet. Use an IPv4 address or hostname."
-                )
-            }
-            ParseError::InvalidPort(msg) => write!(f, "{}", msg),
-            ParseError::Malformed(msg) => write!(f, "{}", msg),
-        }
-    }
 }
 
 /// A persisted manual server entry.
@@ -165,26 +153,20 @@ struct ManualServersStore {
 /// ❗ Two answers, because only one of them can be added anyway: a server that
 /// didn't answer may be asleep or off-network right now, while an address that
 /// doesn't parse is a typo, and saving it on purpose helps nobody.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, specta::Type)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, specta::Type, thiserror::Error)]
 #[serde(tag = "type", rename_all = "snake_case", rename_all_fields = "camelCase")]
 pub enum AddServerError {
     /// The address isn't one this reads (`ParseError`), with why, for the log.
+    #[error("{message}")]
     InvalidAddress { message: String },
     /// Nothing answered on the address's SMB port within the probe's budget.
+    #[error("{message}")]
     Unreachable {
         message: String,
         /// Something besides the server worth checking, when the way the probe
         /// failed points at one.
         hint: Option<UnreachableHint>,
     },
-}
-
-impl std::fmt::Display for AddServerError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::InvalidAddress { message } | Self::Unreachable { message, .. } => f.write_str(message),
-        }
-    }
 }
 
 /// Whether an add probes the server before saving it.
@@ -207,7 +189,11 @@ pub enum Reachability {
 #[serde(rename_all = "camelCase")]
 pub struct ManualConnectResult {
     pub host: NetworkHost,
+    /// The share and the path under it, escapes decoded ([`ParsedAddress::share_path`]).
     pub share_path: Option<String>,
+    /// [`ParsedAddress::share_path_as_typed`]: the frontend mounts this when the decoded
+    /// share isn't on the server but this one is.
+    pub share_path_as_typed: Option<String>,
 }
 
 // ---------------------------------------------------------------------------
@@ -259,6 +245,7 @@ pub fn parse_server_address(input: &str) -> Result<ParsedAddress, ParseError> {
             host,
             port,
             share_path: None,
+            share_path_as_typed: None,
             username: None,
         })
     } else {
@@ -268,6 +255,7 @@ pub fn parse_server_address(input: &str) -> Result<ParsedAddress, ParseError> {
             host,
             port: DEFAULT_SMB_PORT,
             share_path: None,
+            share_path_as_typed: None,
             username: None,
         })
     }
@@ -350,10 +338,15 @@ fn parse_smb_url(input: &str) -> Result<ParsedAddress, ParseError> {
 
     validate_host(&host)?;
 
+    // Decoded per segment, as URL rules say; the spelling as typed rides along only when
+    // decoding changed it.
+    let share_path = path.as_deref().map(crate::network::share_list_path::decode_path);
+    let share_path_as_typed = path.filter(|typed| share_path.as_deref() != Some(typed.as_str()));
     Ok(ParsedAddress {
         host,
         port,
-        share_path: path,
+        share_path,
+        share_path_as_typed,
         username,
     })
 }
@@ -597,7 +590,7 @@ fn save_parsed_at(
 
     // A share the address named (`smb://test_user_6@host/Container`) is the place the
     // person meant to save, so it becomes a row under the host now, before any
-    // mount: `docs/specs/saved-smb-shares.md`.
+    // mount: `network/DETAILS.md` § "Saved SMB shares".
     if let Some(share) = parsed.share_path.as_deref().and_then(|path| path.split('/').next()) {
         crate::network::smb_saved_shares::remember_named_share(&host.name, share, username.as_deref());
     }
@@ -617,6 +610,7 @@ fn save_parsed_at(
     ManualConnectResult {
         host,
         share_path: parsed.share_path,
+        share_path_as_typed: parsed.share_path_as_typed,
     }
 }
 

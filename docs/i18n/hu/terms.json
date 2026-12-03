@@ -165,10 +165,7 @@
     ],
     "confidence": "tentative",
     "sources": "descriptive; the construction reuses the catalog's progress-noun and done-participle conventions",
-    "note": "eszköz is also the device word; context separates them, but never coin platformeszközök for Android tools.",
-    "exceptions": {
-      "settings.fileOperations.adbEnabled.summary": "The English \"the adb tool\" is a command-line program, not an AI tool; style.md renders it az adb parancs."
-    }
+    "note": "eszköz is also the device word; context separates them, but never coin platformeszközök for Android tools."
   },
   "allow": {
     "chosen": "Engedélyezés",
@@ -177,9 +174,7 @@
     "confidence": "high",
     "sources": "macOS AppKit (Engedélyezés, Engedélyezés mindenképp); AOSP SystemUI usb_debugging_allow = Engedélyezés; ms (allow → engedélyez)",
     "exceptions": {
-      "ui.toolAsk.decline": "Don’t allow is the safe button, and the settled deny word is Elutasítás (macOS AppKit; askCmdr.renameReview.deny)",
-      "errors.write.trashRefused.message.folderNotWritable": "English sense: “isn’t allowed to change” is a file-system permission, not granting consent, so it takes the -hat/-het potential (nem módosíthatja)",
-      "errors.write.trashRefused.message.notPermitted": "English sense: the Linux branch's “wasn’t allowed to touch” is a file-system refusal, not granting consent, so it takes the -hat/-het potential (nem férhetett hozzá)"
+      "ui.toolAsk.decline": "Don’t allow is the safe button, and the settled deny word is Elutasítás (macOS AppKit; askCmdr.renameReview.deny)"
     }
   },
   "already-exists": {
@@ -663,7 +658,8 @@
       "látod",
       "megnézni",
       "nézd át",
-      "átvizsgál"
+      "átvizsgál",
+      "ellenőrz"
     ],
     "forms": "progress Ellenőrzés…; Checking for changes → Változások ellenőrzése; Checking for conflicts → Ütközések keresése; Re-check button → Újraellenőrzés; I've checked the key / the certificate → Ellenőriztem a kulcsot / Ellenőriztem a tanúsítványt",
     "confidence": "high",
@@ -1490,7 +1486,7 @@
   },
   "extract": {
     "chosen": "kicsomagolás",
-    "accept": ["kicsomagol", "csomagolta ki"],
+    "accept": ["kicsomagol", "csomagolta ki", "csomagold ki"],
     "forms": "Extracted an archive → Archívum kicsomagolása",
     "confidence": "high",
     "sources": "Total Commander (Fájl kicsomagolása, Kicsomagolás:)"
@@ -2874,10 +2870,7 @@
     "accept": ["elérési út"],
     "forms": "a runtime path sits after a colon or in a neutral slot (A legközelebbi hely, ahová ugorhatsz: {dir}.), never suffixed",
     "confidence": "high",
-    "sources": "ms (path → útvonal)",
-    "exceptions": {
-      "settings.fileOperations.adbBinaryPath.description": "The English hit is PATH, the environment variable, kept verbatim (a PATH-ban); the sentence's file path is elérési utat."
-    }
+    "sources": "ms (path → útvonal)"
   },
   "pattern": {
     "chosen": "minta",
@@ -4661,5 +4654,120 @@
     ],
     "confidence": "tentative",
     "sources": "English source wording; Double Commander hu says következő kötet (rejected, collides with volume)"
+  },
+  "videos-folder": {
+    "chosen": "Videók",
+    "confidence": "high",
+    "sources": "xdg-user-dirs 0.20 po/hu.po (Videos → Videók, the name on disk, 2026-12-01); GNOME Nautilus (_Videos → _Videók)"
+  },
+  "templates-folder": {
+    "chosen": "Sablonok",
+    "confidence": "high",
+    "sources": "xdg-user-dirs 0.20 po/hu.po (Templates → Sablonok, the name on disk, 2026-12-01); Xfce Thunar (Templates → Sablonok)"
+  },
+  "grant": {
+    "chosen": "ad",
+    "confidence": "high",
+    "accept": ["adj", "adhat", "megad", "engedélyez", "kapott"],
+    "forms": "Grant Cmdr Full Disk Access → Adj a Cmdrnek {fullDiskAccess} jogot itt: …; grant access → hozzáférést ad; granted before (onboarding) → megadtad; from Cmdr's side, hasn't been granted → még nem kapott hozzáférést",
+    "sources": "macOS AppKit SavePanel (grant permissions → engedélyeket adni); Double Commander (Grant … permission → Adjon … engedélyt); catalog (`fileExplorer.restrictedFolder.tooltip`, `viewer.error.permissionDenied.systemPrivacy`)",
+    "exceptions": {
+      "onboarding.stepAi.bannerBody.granted": "A thank-you for the permission (Köszönjük a teljes lemezhozzáférést!) names the gift, not the act of granting; a grant verb there reads stiff."
+    }
+  },
+  "command-line": {
+    "chosen": "parancssor",
+    "accept": ["parancssori"],
+    "confidence": "high",
+    "sources": "ms TBX command line → parancssor, command-line tool → parancssori eszköz; Double Commander Command line: → Parancssor:"
+  },
+  "internet": {
+    "chosen": "internet",
+    "accept": ["internetkapcsolat"],
+    "confidence": "high",
+    "sources": "GNOME Settings Internet → Internet; the catalog's lowercase internetkapcsolat (errors.*) and Gépház > Hálózat és internet"
+  },
+  "runtime": {
+    "chosen": "futtatókörnyezet",
+    "confidence": "high",
+    "sources": "ms TBX runtime → (közös nyelvi) futtatókörnyezet; the catalog's ai.local.installStepExtracting (Futtatókörnyezet kicsomagolása)"
+  },
+  "ai-take": {
+    "chosen": "AI-vélemény",
+    "accept": ["vélemény"],
+    "forms": "the column, setting, and command → AI-vélemény (Az AI-vélemény leállítása, AI-vélemény a „Mesélj erről” kártyán); a short take → rövid vélemény; its take → a véleménye",
+    "confidence": "high",
+    "sources": "No pile entry (a Cmdr feature name); the shipped catalog uses AI-vélemény / vélemény in all 8 keys (aboutThis.verdict.*, commands.aboutThisStopVerdict.label, settings.aboutThis.aiVerdict.label)",
+    "note": "vélemény over komment/értékelés: everyday word, already shipped consistently; the AI- prefix takes a hyphen like AI-funkciók."
+  },
+  "operating-system": {
+    "chosen": "rendszer",
+    "accept": ["rendszer"],
+    "forms": "the system (as actor) → a rendszer (A rendszer zárva tart…); set up by the system → a rendszer hozta létre; for the system → a rendszer számára",
+    "confidence": "high",
+    "sources": "macOS Finder (RN4, RN5, FI15: reserved for the system → a rendszer számára van fenntartva; RN3.1 The system treats… → A rendszer… kezeli); Thunar (by the system → a rendszerről); shipped catalog, about 30 keys"
+  },
+  "system-drive": {
+    "chosen": "rendszermeghajtó",
+    "accept": ["rendszermeghajt", "rendszerlemez"],
+    "forms": "Windows' system drive → a rendszermeghajtó, your → a rendszermeghajtód, on it → a rendszermeghajtódon; Linux's system disk → a rendszerlemez, a rendszerlemezeden",
+    "confidence": "high",
+    "sources": "Microsoft TBX (system drive → rendszermeghajtó); Thunar (System Drive → Rendszermeghajtó); shipped catalog (rendszermeghajtó in every windows branch, rendszerlemez in every Linux branch)",
+    "note": "Linux's system disk keeps rendszerlemez (rendszer + lemez, where English says disk), as the startup-disk ruling's other form and the shipped Linux branches write it; tentative for that form, no pile hit for system disk."
+  },
+  "hardware": {
+    "chosen": "hardver",
+    "accept": ["hardver"],
+    "forms": "hardware-level → hardveres szintű; NAS hardware → NAS-hardver",
+    "confidence": "high",
+    "sources": "macOS System Settings (SECTION_HARDWARE → Hardver); Microsoft TBX (hardware → hardver); shipped catalog (3 keys)"
+  },
+  "library-folder": {
+    "chosen": "Könyvtár mappa",
+    "accept": ["Könyvtár"],
+    "forms": "your Library → a Könyvtár mappád; in your Library → a Könyvtár mappádban; the computer's Library folder → a számítógép Könyvtár mappája",
+    "avoid": [
+      {
+        "form": "könyvtár (bare, lowercase)",
+        "why": "könyvtár is the catalog's word for directory; the Finder name Könyvtár is capitalized and carries the base word mappa"
+      }
+    ],
+    "confidence": "high",
+    "sources": "macOS Finder (Library → Könyvtár, Localizable.json and KIND_FORMATTER_19_1); shipped catalog (6 keys, aboutThis.*)"
+  },
+  "dev-tool": {
+    "chosen": "parancssori eszköz",
+    "accept": ["eszköz"],
+    "forms": "Docker's command-line tool → a Docker parancssori eszköze; .NET's command-line tools → a .NET parancssori eszközei; the tool is installed → az eszköz telepítve van",
+    "confidence": "high",
+    "sources": "Microsoft TBX (command-line tool → parancssori eszköz, “A program that runs from the command line”); shipped catalog (5 keys, aboutThis.homeTool.*)"
+  },
+  "photo-location": {
+    "chosen": "készítési hely",
+    "accept": ["készítési hely", "hol készült"],
+    "forms": "without its location → a készítési helye nélkül; camera details and location → kameraadatai és készítési helye",
+    "avoid": [
+      {
+        "form": "helyzet",
+        "why": "macOS's Helyzet (PV5, PV56) is a Finder preview field and reads as position; a bare hely is too vague beside the folder sense of location"
+      }
+    ],
+    "confidence": "high",
+    "sources": "docs/i18n/hu/decisions.md § Belenézés a fájlokba; Microsoft TBX (location, a geographic point → hely); shipped catalog (3 keys)"
+  },
+  "release-notes": {
+    "chosen": "kiadási megjegyzések",
+    "accept": ["megjegyzés", "jegyzet"],
+    "forms": "update notes (the post-update popup) → frissítési jegyzetek, no more update notes → nincs több frissítési jegyzet",
+    "confidence": "tentative",
+    "sources": "Microsoft TBX (release notes → kiadási megjegyzések / kibocsátási megjegyzések); shipped catalog (whatsNew.optOutToast: frissítési jegyzet; settings.whatsNew.showOnUpdate.keywords)",
+    "note": "No macOS or Linux hit. The user-facing update notes read frissítési jegyzet, the everyday word for what the popup shows."
+  },
+  "theme": {
+    "chosen": "téma",
+    "accept": ["téma", "témá"],
+    "forms": "Theme mode → Témamód; system theme color → a rendszer témaszíne",
+    "confidence": "high",
+    "sources": "Microsoft TBX (theme → téma); Double Commander (Icon theme → Ikon téma); shipped catalog (settings.appearance.card.theme, settings.theme.mode.label, settings.appearance.appColor.*)"
   }
 }

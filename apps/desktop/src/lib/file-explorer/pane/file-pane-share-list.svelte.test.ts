@@ -12,7 +12,7 @@ import { waitForUpdates, useMountTarget, type ListenRecorder } from './integrati
 import type { FilePaneAPI } from './types'
 import type { FileEntry, NetworkHost } from '../types'
 import { explorerState } from './explorer-state.svelte'
-import { createInitialTabState } from './tab-operations'
+import { createInitialTabState } from '../tabs/tab-operations'
 import { createTabManager, getActiveTab } from '../tabs/tab-state-manager.svelte'
 import { registerFocusHome } from '#lib/ui/focus-restore.js'
 import { focusActivePane } from './active-pane-focus'

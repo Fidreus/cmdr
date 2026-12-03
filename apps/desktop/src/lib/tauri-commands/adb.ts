@@ -1,8 +1,9 @@
 // Android devices over ADB: the device list and connecting one as a volume.
 // Contract: `docs/specs/android-adb-backend.md` § "App wiring".
 
-import { commands, type AdbConnectOutcomeError, type AdbInstallStatus } from '#lib/ipc/bindings.js'
+import { commands, type AdbConnectOutcomeError } from '#lib/ipc/bindings.js'
 import { TypedFailure } from '#lib/ipc/typed-failure.js'
+import { forwardIpc, unwrapIpc } from './ipc-types'
 
 export type { AdbConnectOutcomeError, AdbInstallStatus } from '#lib/ipc/bindings.js'
 
@@ -25,9 +26,7 @@ export function asAdbConnectError(error: unknown): AdbConnectOutcomeError | null
  *
  * `binaryPath` is `null` for "look for `adb` the usual way".
  */
-export async function setAdbSettings(enabled: boolean, binaryPath: string | null): Promise<void> {
-  await commands.setAdbSettings(enabled, binaryPath)
-}
+export const setAdbSettings = forwardIpc(() => commands.setAdbSettings)
 
 /**
  * A name for one connect attempt, minted BEFORE the dial so a Cancel button is
@@ -50,25 +49,22 @@ export function newAdbAttemptId(): string {
  * a cancel button is armed while the phone still shows its "Allow USB
  * debugging?" prompt. {@link cancelAdbConnect} takes the same id.
  */
-export async function connectAdbDevice(serial: string, attemptId: string): Promise<string> {
-  const res = await commands.connectAdbDevice(serial, attemptId)
-  if (res.status === 'error') throw new AdbConnectFailure(res.error)
-  return res.data
-}
+export const connectAdbDevice = unwrapIpc(
+  () => commands.connectAdbDevice,
+  (err) => {
+    throw new AdbConnectFailure(err)
+  },
+)
 
 /**
  * Calls off the dial running under `attemptId`, resolving to whether one was.
  * A `false` is ordinary: a cancel racing a dial that just finished finds
  * nothing filed.
  */
-export async function cancelAdbConnect(attemptId: string): Promise<boolean> {
-  return await commands.cancelAdbConnect(attemptId)
-}
+export const cancelAdbConnect = forwardIpc(() => commands.cancelAdbConnect)
 
 /** Where Cmdr found `adb` and whether the device list is live. Reads what is already known. */
-export async function getAdbInstallStatus(): Promise<AdbInstallStatus> {
-  return await commands.getAdbInstallStatus()
-}
+export const getAdbInstallStatus = forwardIpc(() => commands.getAdbInstallStatus)
 
 /**
  * Looks for `adb` again and revives the device tracker if it turns up: what a
@@ -77,6 +73,4 @@ export async function getAdbInstallStatus(): Promise<AdbInstallStatus> {
  * ❗ One call per click. This is the only path allowed to retry `adb
  * start-server`, so ❌ never poll it or call it on mount.
  */
-export async function recheckAdbInstall(): Promise<AdbInstallStatus> {
-  return await commands.recheckAdbInstall()
-}
+export const recheckAdbInstall = forwardIpc(() => commands.recheckAdbInstall)

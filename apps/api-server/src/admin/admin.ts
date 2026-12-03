@@ -239,50 +239,12 @@ admin.get('/admin/crashes', async (c) => {
 
 /**
  * The app runtime one heartbeat row accounts for, in seconds: the one app-hours expression, shared by
- * `/admin/heartbeat-dau` and `/admin/active-installs`. A beat carries its runtime (`uptime_seconds`); a
+ * `/admin/active-installs` and its reference test. A beat carries its runtime (`uptime_seconds`); a
  * beat from a client older than that field carries NULL and stands for one hour, because those clients
  * beat hourly. So old and new rows add up in one unit, and the number doesn't move when the beat
  * cadence does, which a row count would.
  */
 const beatSecondsSql = 'COALESCE(uptime_seconds, 3600)'
-
-/**
- * Per-day DAU and engagement from the raw heartbeat table, for `/admin/heartbeat-dau`. `whereClause`
- * is the range filter (or empty for all time). Exported so `heartbeat-dau-sql.test.ts` can run it
- * against a real SQLite.
- *
- * - `dau`: distinct install ids that beat that day.
- * - `appHours`: how long the app ran that day, summed over installs (`beatSecondsSql`).
- */
-function heartbeatDauSql(whereClause: string): string {
-  return `SELECT date(created_at) AS date, COUNT(DISTINCT anal_id) AS dau,
-                SUM(${beatSecondsSql}) / 3600.0 AS appHours
-         FROM heartbeat ${whereClause}
-         GROUP BY date
-         ORDER BY date ASC`
-}
-
-// Admin heartbeat DAU: true daily-active counts plus app hours per day. See `heartbeatDauSql`.
-admin.get('/admin/heartbeat-dau', async (c) => {
-  const authError = await verifyAdminAuth(c)
-  if (authError) return authError
-
-  const range = c.req.query('range') ?? '7d'
-  if (!validHeartbeatRanges.has(range)) {
-    return c.json({ error: 'Invalid range. Use 7d, 30d, 90d, or all' }, 400)
-  }
-
-  const interval = rangeToSqliteInterval[range]
-  const whereClause = interval ? `WHERE created_at >= datetime('now', '${interval}')` : ''
-
-  const { results } = await c.env.TELEMETRY_DB.prepare(heartbeatDauSql(whereClause)).all<{
-    date: string
-    dau: number
-    appHours: number
-  }>()
-
-  return c.json(results)
-})
 
 // Admin config shape: how many installs report each value of each setting, split by app version.
 //
@@ -294,6 +256,10 @@ admin.get('/admin/heartbeat-dau', async (c) => {
 // "this setting didn't exist in that build", and only the per-version defaults manifest on the
 // dashboard can tell those apart. `value` comes back beside its SQLite `type` because a JSON `true`
 // arrives as `1` over D1; the dashboard rebuilds the real type from the pair.
+//
+// `fullDiskAccess` is the raw read of the `fdaGranted` runtime flag, which isn't a setting, so the
+// defaults manifest can't resolve it. macOS only (elsewhere there's nothing to grant and the app
+// reports true), and folded into the installs query so it costs no extra D1 rows read.
 admin.get('/admin/config-shape', async (c) => {
   const authError = await verifyAdminAuth(c)
   if (authError) return authError
@@ -309,7 +275,7 @@ admin.get('/admin/config-shape', async (c) => {
   // over a NULL is not something to find out about in production, so those rows never enter the CTE.
   // They'd be useless in a denominator anyway: an install with no config reports no settings.
   const latest = `WITH latest AS (
-           SELECT anal_id, app_version, config_json,
+           SELECT anal_id, app_version, os, config_json,
                   ROW_NUMBER() OVER (PARTITION BY anal_id ORDER BY created_at DESC, id DESC) AS rn
                FROM heartbeat
                WHERE config_json IS NOT NULL ${window}
@@ -318,11 +284,13 @@ admin.get('/admin/config-shape', async (c) => {
   const [installs, values] = await Promise.all([
     c.env.TELEMETRY_DB.prepare(
       `${latest}
-         SELECT app_version AS appVersion, COUNT(*) AS installs
+         SELECT app_version AS appVersion, COUNT(*) AS installs,
+                SUM(os = 'macos' AND json_type(config_json, '$.fdaGranted') = 'false') AS fdaNotGranted,
+                SUM(os = 'macos' AND json_type(config_json, '$.fdaGranted') = 'true') AS fdaGranted
              FROM latest WHERE rn = 1
              GROUP BY appVersion
              ORDER BY appVersion`,
-    ).all<{ appVersion: string; installs: number }>(),
+    ).all<{ appVersion: string; installs: number; fdaNotGranted: number | null; fdaGranted: number | null }>(),
     c.env.TELEMETRY_DB.prepare(
       `${latest}
          SELECT l.app_version AS appVersion, je.key AS key, je.type AS type,
@@ -334,7 +302,16 @@ admin.get('/admin/config-shape', async (c) => {
     ).all<{ appVersion: string; key: string; type: string; value: string | number; installs: number }>(),
   ])
 
-  return c.json({ installs: installs.results, values: values.results })
+  return c.json({
+    installs: installs.results.map(({ appVersion, installs }) => ({ appVersion, installs })),
+    values: values.results,
+    fullDiskAccess: installs.results.flatMap(({ appVersion, fdaNotGranted, fdaGranted }) =>
+      [
+        { appVersion, granted: false, installs: fdaNotGranted ?? 0 },
+        { appVersion, granted: true, installs: fdaGranted ?? 0 },
+      ].filter((row) => row.installs > 0),
+    ),
+  })
 })
 
 // Admin feedback: in-app "Send feedback" messages from D1, newest first. The dashboard is private
@@ -396,4 +373,4 @@ admin.get('/admin/error-reports', async (c) => {
   return c.json(rows)
 })
 
-export { admin, beatSecondsSql, heartbeatDauSql }
+export { admin, beatSecondsSql }

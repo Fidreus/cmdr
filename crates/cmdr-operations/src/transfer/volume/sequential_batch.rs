@@ -13,7 +13,9 @@
 //! the usual way, so the batch can only make a copy cheaper, ❌ never fail one:
 //!
 //! - a retry or an outage's rerun (each path is taken once),
-//! - a file the stream already passed (the driver asked out of archive order),
+//! - a file the stream already passed (the driver starts the batched files in
+//!   archive order, [`SequentialBatch::in_stream_order`], so only a file the
+//!   volume couldn't place lands here),
 //! - every file once the extract refused or failed (the per-file read then
 //!   reports that file's own error, typed).
 //!
@@ -80,6 +82,33 @@ impl SequentialBatch {
                 files,
             })
         })
+    }
+
+    /// `sources` (the driver's top-level order) with the batched files in the
+    /// order the one pass yields them, each in one of the batched files' own
+    /// slots: every other source keeps its place, so folders still come first
+    /// and only the files' order among themselves changes. Asking in this order,
+    /// the driver never asks for a file the pass already went by.
+    pub(super) async fn in_stream_order(&self, sources: &[AppPathBuf]) -> Vec<AppPathBuf> {
+        let in_stream = self.source_volume.sequential_extract_order(&self.files).await;
+        let batched: HashSet<&AppPathBuf> = self.files.iter().collect();
+        // Only ever a reordering: anything but the same files keeps the given
+        // order, ❌ never a source dropped or run twice.
+        let same_files = in_stream.len() == self.files.len() && in_stream.iter().collect::<HashSet<_>>() == batched;
+        if !same_files {
+            return sources.to_vec();
+        }
+        let mut in_stream = in_stream.into_iter();
+        sources
+            .iter()
+            .map(|source| {
+                if batched.contains(source) {
+                    in_stream.next().unwrap_or_else(|| source.clone())
+                } else {
+                    source.clone()
+                }
+            })
+            .collect()
     }
 
     /// `path`'s bytes from the one pass ([`Taken::Stream`]), or

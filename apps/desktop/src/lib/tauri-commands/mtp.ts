@@ -1,10 +1,8 @@
 // MTP (Android device) support (macOS and Linux)
 
-import { type UnlistenFn } from '@tauri-apps/api/event'
 import {
   commands,
   events,
-  type DestinationRootEcho,
   type Initiator,
   type ItemKinds,
   type OsJunkFiles,
@@ -14,18 +12,15 @@ import {
   type MtpPermissionError,
   type MtpStorageInfo as MtpStorageInfoBinding,
   type SpaceShortfall,
-  type WriteAccess,
 } from '#lib/ipc/bindings.js'
 import type { ConflictResolution, WriteOperationStartResult } from '../file-explorer/types'
-import { throwIpcError } from './ipc-types'
+import { forwardIpc, listenEvent, throwIpcError } from './ipc-types'
 
 /**
  * Enables or disables MTP (Android device) support at runtime.
  * When disabled, stops USB device detection and disconnects all MTP devices.
  */
-export async function setMtpEnabled(enabled: boolean): Promise<void> {
-  await commands.setMtpEnabled(enabled)
-}
+export const setMtpEnabled = forwardIpc(() => commands.setMtpEnabled)
 
 /** Information about a connected MTP device. */
 export interface MtpDeviceInfo {
@@ -113,43 +108,23 @@ export type MtpDeviceDisconnectedEvent = MtpDeviceDisconnected
  * Subscribes to MTP exclusive access error events.
  * Emitted when connecting fails because another process (like ptpcamerad) has the device.
  */
-export async function onMtpExclusiveAccessError(
-  callback: (event: MtpExclusiveAccessErrorEvent) => void,
-): Promise<UnlistenFn> {
-  return events.mtpExclusiveAccessError.listen((event) => {
-    callback(event.payload)
-  })
-}
+export const onMtpExclusiveAccessError = listenEvent(() => events.mtpExclusiveAccessError)
 
 /**
  * Subscribes to MTP permission error events (Linux only).
  * Emitted when USB device access fails due to missing udev rules.
  */
-export async function onMtpPermissionError(callback: (event: MtpPermissionErrorEvent) => void): Promise<UnlistenFn> {
-  return events.mtpPermissionError.listen((event) => {
-    callback(event.payload)
-  })
-}
+export const onMtpPermissionError = listenEvent(() => events.mtpPermissionError)
 
 /**
  * Subscribes to MTP device connected events.
  */
-export async function onMtpDeviceConnected(callback: (event: MtpDeviceConnectedEvent) => void): Promise<UnlistenFn> {
-  return events.mtpDeviceConnected.listen((event) => {
-    callback(event.payload)
-  })
-}
+export const onMtpDeviceConnected = listenEvent(() => events.mtpDeviceConnected)
 
 /**
  * Subscribes to MTP device disconnected events.
  */
-export async function onMtpDeviceDisconnected(
-  callback: (event: MtpDeviceDisconnectedEvent) => void,
-): Promise<UnlistenFn> {
-  return events.mtpDeviceDisconnected.listen((event) => {
-    callback(event.payload)
-  })
-}
+export const onMtpDeviceDisconnected = listenEvent(() => events.mtpDeviceDisconnected)
 
 // ============================================================================
 // Unified volume copy operations
@@ -302,6 +277,8 @@ export async function renameByMove(
  * @param destVolumeId - ID of the destination (parent) volume holding the new zip
  * @param destZipPath - Full path of the new `.zip` on the destination volume
  * @param config - Optional copy configuration
+ * @param encryption - `{ password }` for a password-protected (AES) zip, or `null` for an
+ *   unencrypted one. The password goes to the backend and nowhere else: never log it.
  * @returns Operation start result with operation ID
  */
 export async function compressFiles(
@@ -310,6 +287,7 @@ export async function compressFiles(
   destVolumeId: string,
   destZipPath: string,
   config: VolumeCopyConfig | undefined,
+  encryption: { password: string } | null,
   initiator: Initiator,
 ): Promise<WriteOperationStartResult> {
   const res = await commands.compressFiles(
@@ -318,6 +296,7 @@ export async function compressFiles(
     destVolumeId,
     destZipPath,
     config ?? null,
+    encryption,
     initiator,
   )
   if (res.status === 'error') throwIpcError(res.error)
@@ -330,9 +309,7 @@ export async function compressFiles(
  * didn't answer in time, which shows nothing: the transfer asks again before it
  * writes, and that answer is the one that refuses.
  */
-export async function destinationWriteAccess(destVolumeId: string, destPath: string): Promise<WriteAccess> {
-  return commands.destinationWriteAccess(destVolumeId, destPath)
-}
+export const destinationWriteAccess = forwardIpc(() => commands.destinationWriteAccess)
 
 /**
  * Both readings of a destination that starts with the place's own root folder
@@ -340,9 +317,7 @@ export async function destinationWriteAccess(destVolumeId: string, destPath: str
  * dialog's warning, or `null` when the path reads only one way. Never rewrites
  * anything: the transfer goes where the box says.
  */
-export async function destinationRootEcho(destVolumeId: string, destPath: string): Promise<DestinationRootEcho | null> {
-  return commands.destinationRootEcho(destVolumeId, destPath)
-}
+export const destinationRootEcho = forwardIpc(() => commands.destinationRootEcho)
 
 /**
  * Scans destination volume for conflicts with source items.

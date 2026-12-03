@@ -86,13 +86,13 @@
         >
             {#snippet labelTrailing()}
                 <InfoTip label={moreAbout(tString('onboarding.stepOptional.networking.title'))}>
-                    <p class="toggle-desc"><Trans key="onboarding.stepOptional.networking.desc" snippets={{ em }} /></p>
-                    <p class="toggle-desc">{tString('onboarding.stepOptional.changeAnytime')}</p>
+                    <p class="toggle-desc type-caption"><Trans key="onboarding.stepOptional.networking.desc" snippets={{ em }} /></p>
+                    <p class="toggle-desc type-caption">{tString('onboarding.stepOptional.changeAnytime')}</p>
                 </InfoTip>
             {/snippet}
             <div class="row-control">
                 <!-- The verdict reads as the switch's own label rather than a footnote under it. -->
-                <span class="row-caption">{recommendedOn}</span>
+                <span class="row-caption type-fine-print">{recommendedOn}</span>
                 <SettingSwitch id="network.enabled" />
             </div>
         </SettingRow>
@@ -104,26 +104,26 @@
         >
             {#snippet labelTrailing()}
                 <InfoTip label={moreAbout(tString('onboarding.stepOptional.indexing.title'))}>
-                    <p class="toggle-desc">{tString('onboarding.stepOptional.indexing.descIntro')}</p>
-                    <ol class="toggle-list">
+                    <p class="toggle-desc type-caption">{tString('onboarding.stepOptional.indexing.descIntro')}</p>
+                    <ol class="toggle-list type-caption">
                         <li>{tString('onboarding.stepOptional.indexing.benefit1')}</li>
                         <li>{tString('onboarding.stepOptional.indexing.benefit2')}</li>
                     </ol>
                     <!-- The folder-size placeholder comes from the file list's own catalog entry, so
                          this sentence can never name a placeholder the Size column doesn't show. -->
-                    <p class="toggle-desc">
+                    <p class="toggle-desc type-caption">
                         <Trans
                             key="onboarding.stepOptional.indexing.descCost"
                             snippets={{ code }}
                             params={{ dirPlaceholder: tString('fileExplorer.dirSize.dirPlaceholder') }}
                         />
                     </p>
-                    <p class="toggle-desc">{tString('onboarding.stepOptional.changeAnytime')}</p>
+                    <p class="toggle-desc type-caption">{tString('onboarding.stepOptional.changeAnytime')}</p>
                 </InfoTip>
             {/snippet}
             <div class="row-control">
                 <!-- The verdict reads as the switch's own label rather than a footnote under it. -->
-                <span class="row-caption">{recommendedOn}</span>
+                <span class="row-caption type-fine-print">{recommendedOn}</span>
                 <SettingSwitch id="indexing.enabled" />
             </div>
         </SettingRow>
@@ -135,13 +135,13 @@
         >
             {#snippet labelTrailing()}
                 <InfoTip label={moreAbout(tString('onboarding.stepOptional.updates.title'))}>
-                    <p class="toggle-desc">{tString('onboarding.stepOptional.updates.desc')}</p>
-                    <p class="toggle-desc">{tString('onboarding.stepOptional.changeAnytime')}</p>
+                    <p class="toggle-desc type-caption">{tString('onboarding.stepOptional.updates.desc')}</p>
+                    <p class="toggle-desc type-caption">{tString('onboarding.stepOptional.changeAnytime')}</p>
                 </InfoTip>
             {/snippet}
             <div class="row-control">
                 <!-- The verdict reads as the switch's own label rather than a footnote under it. -->
-                <span class="row-caption">{recommendedOn}</span>
+                <span class="row-caption type-fine-print">{recommendedOn}</span>
                 <SettingSwitch id="updates.autoCheck" />
             </div>
         </SettingRow>
@@ -153,13 +153,13 @@
         >
             {#snippet labelTrailing()}
                 <InfoTip label={moreAbout(tString('onboarding.stepOptional.mtp.title'))}>
-                    <p class="toggle-desc"><Trans key="onboarding.stepOptional.mtp.desc" snippets={{ strong, em }} /></p>
-                    <p class="toggle-desc">{tString('onboarding.stepOptional.changeAnytime')}</p>
+                    <p class="toggle-desc type-caption"><Trans key="onboarding.stepOptional.mtp.desc" snippets={{ strong, em }} /></p>
+                    <p class="toggle-desc type-caption">{tString('onboarding.stepOptional.changeAnytime')}</p>
                 </InfoTip>
             {/snippet}
             <div class="row-control">
                 <!-- The verdict reads as the switch's own label rather than a footnote under it. -->
-                <span class="row-caption">{recommendedOn}</span>
+                <span class="row-caption type-fine-print">{recommendedOn}</span>
                 <SettingSwitch id="fileOperations.mtpEnabled" />
             </div>
         </SettingRow>
@@ -171,15 +171,13 @@
         margin: 0 0 var(--spacing-md);
         /* 20% larger than body font (same calc() as StepFda/.welcome and
            StepAi/.step-title so all onboarding step headings match). */
-        font-size: calc(var(--font-size-md) * 1.2);
-        font-weight: 600;
-        color: var(--color-text-primary);
+        font-size: calc(var(--font-size-md) * 1.2); /* allowed-typography: display step heading, no named text style */
+        font-weight: var(--font-weight-semibold); /* allowed-typography: display step heading */
     }
 
     .lede {
         margin: 0 0 var(--spacing-lg);
         line-height: var(--font-line-height-prose);
-        color: var(--color-text-primary);
     }
 
     .row-control {
@@ -189,8 +187,6 @@
     }
 
     .row-caption {
-        font-size: var(--font-size-xs);
-        color: var(--color-text-tertiary);
         white-space: nowrap;
     }
 
@@ -202,9 +198,7 @@
         padding-left: 0;
         list-style: none;
         counter-reset: toggle-benefit;
-        font-size: var(--font-size-sm);
         line-height: var(--font-line-height-prose);
-        color: var(--color-text-secondary);
     }
 
     /* Numbers line up with the paragraph text above rather than sitting in an indent of
@@ -228,9 +222,7 @@
        sentences is the wall of text the info glyph existed to avoid. */
     .toggle-desc {
         margin: 0 0 var(--spacing-md);
-        font-size: var(--font-size-sm);
         line-height: var(--font-line-height-prose);
-        color: var(--color-text-secondary);
         white-space: pre-line;
     }
 
@@ -240,10 +232,10 @@
 
     .toggle-desc code {
         font-family: var(--font-mono);
-        font-size: var(--font-size-xs);
+        font-size: var(--font-size-xs); /* allowed-typography: monospace code chip */
         background: var(--color-bg-tertiary);
         padding: var(--spacing-xxs) var(--spacing-xs);
         border-radius: var(--radius-sm);
-        color: var(--color-text-primary);
+        color: var(--color-text-primary); /* allowed-typography: resets to primary inside the secondary description */
     }
 </style>

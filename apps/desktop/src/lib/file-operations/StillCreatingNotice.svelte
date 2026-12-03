@@ -20,7 +20,7 @@
     const { name, kind, since }: Props = $props()
 </script>
 
-<div class="still-creating">
+<div class="still-creating type-caption">
     <Spinner size="sm" />
     <div class="text">
         <p class="message" role="status">{tString('fileOperations.newEntry.stillCreating', { name })}</p>
@@ -36,8 +36,6 @@
         align-items: flex-start;
         gap: var(--spacing-sm);
         margin: 0 0 var(--spacing-lg);
-        font-size: var(--font-size-sm);
-        color: var(--color-text-secondary);
     }
 
     .message {

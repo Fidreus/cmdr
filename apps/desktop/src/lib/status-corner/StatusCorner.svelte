@@ -42,16 +42,23 @@
          * that quietly does nothing when clicked.
          */
         onOpenOnboarding: () => void
+        /**
+         * Where the row sits. `windowCorner` (the default) floats it over the window's top-right
+         * corner. `tabRow` puts it in the flow of the right pane's tab row, right before the
+         * main-menu button, wherever that button shows: floating, the row would cover the button
+         * and take its clicks (#1608).
+         */
+        placement?: 'windowCorner' | 'tabRow'
     }
 
-    const { children, onOpenOnboarding }: Props = $props()
+    const { children, onOpenOnboarding, placement = 'windowCorner' }: Props = $props()
 
     // The top toast stack starts below this row's real bottom, so a toast never covers a member (`toast-clearance.ts`).
     let corner = $state<HTMLDivElement>()
     $effect(() => (corner ? publishCornerBottom(corner) : undefined))
 </script>
 
-<div class="status-corner" bind:this={corner}>
+<div class="status-corner" class:in-tab-row={placement === 'tabRow'} bind:this={corner}>
     {@render children?.()}
     <OperationChip />
     <WakeIndicator />
@@ -81,6 +88,11 @@
            (or gap-sized) box must never eat clicks meant for the pane below.
            Children opt back in. */
         pointer-events: none;
+    }
+
+    /* In the tab row's flow: the row's flexbox places and centres it, before the main-menu button. */
+    .status-corner.in-tab-row {
+        position: static;
     }
 
     .status-corner > :global(*) {

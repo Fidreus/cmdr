@@ -140,21 +140,24 @@ fn every_grammar_row_holds_for_the_typed_path() {
             Ok(normalized.as_str()),
             "{what}"
         );
-        assert_eq!(
-            typed.file_name().unwrap_or(""),
-            case.basename.as_deref().unwrap_or_default(),
-            "basename of {what}"
-        );
-        assert_eq!(
-            typed.parent().map(AppPath::as_str),
-            case.parent.as_deref(),
-            "parent of {what}"
-        );
-        assert_eq!(
-            typed.shown(),
-            path_grammar::shown_path(&normalized, flavor),
-            "shown {what}"
-        );
+        // Arithmetic reads as the row's host does (on macOS and Linux `//s/sh/x` is `/s/sh/x`).
+        reading_as(flavor, || {
+            assert_eq!(
+                typed.file_name().unwrap_or(""),
+                case.basename.as_deref().unwrap_or_default(),
+                "basename of {what}"
+            );
+            assert_eq!(
+                typed.parent().map(AppPath::as_str),
+                case.parent.as_deref(),
+                "parent of {what}"
+            );
+            assert_eq!(
+                typed.shown(),
+                path_grammar::shown_path(&normalized, flavor),
+                "shown {what}"
+            );
+        });
     }
 }
 
@@ -294,12 +297,14 @@ fn parent_join_and_file_name_work_on_every_root() {
     ] {
         let path = AppPathBuf::parse(text, flavor).unwrap_or_else(|e| panic!("{text}: {e}"));
         assert_eq!(path.as_str(), text);
-        assert_eq!(path.parent().map(AppPath::as_str), parent, "parent of {text}");
-        assert_eq!(path.file_name(), file, "file name of {text}");
-        assert_eq!(path.is_root(), parent.is_none(), "{text}");
-        let child = path.join(name("n")).expect("a plain name joins");
-        assert_eq!(child.parent(), Some(path.as_app_path()), "{text}");
-        assert_eq!(child.file_name(), Some("n"));
+        reading_as(flavor, || {
+            assert_eq!(path.parent().map(AppPath::as_str), parent, "parent of {text}");
+            assert_eq!(path.file_name(), file, "file name of {text}");
+            assert_eq!(path.is_root(), parent.is_none(), "{text}");
+            let child = path.join(name("n")).expect("a plain name joins");
+            assert_eq!(child.parent(), Some(path.as_app_path()), "{text}");
+            assert_eq!(child.file_name(), Some("n"));
+        });
     }
 }
 
@@ -325,8 +330,10 @@ fn backslash_and_colon_are_name_characters_on_posix_and_in_scheme_paths() {
     assert_eq!(path.names().collect::<Vec<_>>(), ["a\\b", "c:d"]);
     assert_eq!(path.file_name(), Some("c:d"));
     assert!(AppPathBuf::parse("sftp://h/a\\b", PathFlavor::Windows).is_ok());
-    assert_eq!(win("C:/x").join(name("a\\b")), Err(NotAnAppPath::Backslash));
-    assert_eq!(win("//s/sh/").join(name("a\\b")), Err(NotAnAppPath::Backslash));
+    reading_as(PathFlavor::Windows, || {
+        assert_eq!(win("C:/x").join(name("a\\b")), Err(NotAnAppPath::Backslash));
+        assert_eq!(win("//s/sh/").join(name("a\\b")), Err(NotAnAppPath::Backslash));
+    });
 }
 
 #[test]
@@ -698,36 +705,42 @@ fn equality_follows_the_hosts_path_rules() {
 
 #[test]
 fn strip_prefix_never_matches_across_roots() {
-    let unc = win("//s/h/x");
-    let slash = posix("/");
-    assert!(!unc.starts_with(&slash));
-    assert_eq!(unc.strip_prefix(&slash), None);
-    assert_eq!(unc.rebase(&slash, &posix("/new")), None);
-    assert!(!win("C:/x").starts_with(&slash));
-    assert!(!posix("sftp://h/x").starts_with(&slash));
+    // Read as a Windows host does: on macOS and Linux `//s/h/x` is the POSIX `/s/h/x`.
+    reading_as(PathFlavor::Windows, || {
+        let unc = win("//s/h/x");
+        let slash = posix("/");
+        assert!(!unc.starts_with(&slash));
+        assert_eq!(unc.strip_prefix(&slash), None);
+        assert_eq!(unc.rebase(&slash, &posix("/new")), None);
+        assert!(!win("C:/x").starts_with(&slash));
+        assert!(!posix("sftp://h/x").starts_with(&slash));
+    });
 }
 
 #[test]
 fn a_volume_root_matches_its_unc_server_and_share_without_case() {
-    let volume = win("//NAS/Media/");
-    let path = win("//nas/media/Films/a.mkv");
-    assert!(!path.starts_with(&volume));
-    assert_eq!(
-        path.strip_volume_prefix(&volume)
-            .as_deref()
-            .map(RelativeAppPath::as_str),
-        Some("Films/a.mkv")
-    );
-    assert!(path.is_on_volume(&win("//nas/MEDIA/Films")));
-    // Below the root, names compare exactly: case there is the volume's business.
-    assert!(!path.is_on_volume(&win("//nas/media/films")));
-    assert!(!win("//nas/media-1/x").is_on_volume(&volume));
-    // The server folds ASCII case only; the share folds simple case (the Kelvin sign is `k`).
-    assert!(!win("//\u{130}srv/s/").same_root(&win("//isrv/s/")));
-    assert!(win("//srv/\u{212A}/").same_root(&win("//srv/k/")));
-    // Scheme roots compare exactly.
-    assert!(!posix("sftp://H/x").is_on_volume(&posix("sftp://h/")));
-    assert!(posix("/a/b").is_on_volume(&posix("/a")));
+    // Read as a Windows host does: on macOS and Linux `//nas/media/x` is the POSIX `/nas/media/x`.
+    reading_as(PathFlavor::Windows, || {
+        let volume = win("//NAS/Media/");
+        let path = win("//nas/media/Films/a.mkv");
+        assert!(!path.starts_with(&volume));
+        assert_eq!(
+            path.strip_volume_prefix(&volume)
+                .as_deref()
+                .map(RelativeAppPath::as_str),
+            Some("Films/a.mkv")
+        );
+        assert!(path.is_on_volume(&win("//nas/MEDIA/Films")));
+        // Below the root, names compare exactly: case there is the volume's business.
+        assert!(!path.is_on_volume(&win("//nas/media/films")));
+        assert!(!win("//nas/media-1/x").is_on_volume(&volume));
+        // The server folds ASCII case only; the share folds simple case (the Kelvin sign is `k`).
+        assert!(!win("//\u{130}srv/s/").same_root(&win("//isrv/s/")));
+        assert!(win("//srv/\u{212A}/").same_root(&win("//srv/k/")));
+        // Scheme roots compare exactly.
+        assert!(!posix("sftp://H/x").is_on_volume(&posix("sftp://h/")));
+        assert!(posix("/a/b").is_on_volume(&posix("/a")));
+    });
 }
 
 // ---- The native boundary ----

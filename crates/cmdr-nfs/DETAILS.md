@@ -2,7 +2,8 @@
 
 Read this before any non-trivial work here: editing, planning, reorganizing, or advising. Must-knows and the module map:
 `CLAUDE.md`. Where the design came from: `docs/specs/nfs-support-plan.md` (issue
-[#304](https://github.com/getcmdr/cmdr/issues/304)).
+[#304](https://github.com/getcmdr/cmdr/issues/304)). The pass against a real QNAP NAS is
+[#1635](https://github.com/getcmdr/cmdr/issues/1635).
 
 ## The model
 
@@ -112,6 +113,11 @@ Our own ONC RPC client, no dependency (§ "The dependency decision").
   with the verifier echoed and the next cookie taken from the page's LAST entry (even a dropped `..`), the READDIR +
   LOOKUP fallback on a first-page `NOTSUPP`, missing handles and attributes filled (16 in flight), an entry gone by its
   LOOKUP left out, `BAD_COOKIE` restarting (signalled as `ListingEvent::Restarted`) up to three times.
+- **Statuses map by number, with the path carried** (`errors.rs`): `NOENT` / `STALE` / `BADHANDLE` → `NotFound`, `ACCES`
+  / `PERM` → `PermissionDenied`, `EXIST` → `AlreadyExists`, `NOTDIR` / `ISDIR` → `NotADirectory` / `IsADirectory`,
+  `NOTEMPTY` → `IoError` (`NotEmpty`), `NOSPC` / `DQUOT` → `StorageFull`, `ROFS` → `ReadOnly`, `NAMETOOLONG` →
+  `InvalidName`, `NOTSUPP` → `NotSupported`, and the rest an `IoError` of its errno class. A path-bearing refusal names
+  the path, ❌ never server text.
 - **Why 20 s**: it sits well inside the 60 s metadata budget, so a GETATTR, LOOKUP, or READDIRPLUS whose reply was
   dropped is resent and answered instead of timing out (`transport_test.rs` pins it on a paused clock).
 - **`AUTH_SYS`** carries a stamp, this Mac's host name (at most 255 bytes), the uid, the gid, and `gids` from
@@ -144,10 +150,23 @@ The volume redials through the whole `mount` (§ "The volume").
   anyway, with no groups and the DNS host name (`GetComputerNameExW`) as the machine name; a place that needs another
   identity sets its own uid and gid.
 
-- **The split**: the longest listed export the typed path is at or under; a listing with none that fits is
-  `ExportNotFound`. Only when `EXPORT` is refused does `MNT` walk ever-shorter prefixes, and a refusal on the walk moves
-  on, deciding the answer only when no prefix mounts. Why: knfsd mounts a SUBFOLDER of an export, and answers
-  `MNT3ERR_ACCES` for a path it doesn't export (verified against the fixture, 2026-10-20).
+- **The split**: the longest listed export the typed path is at or under. Only when `EXPORT` is refused does `MNT` walk
+  ever-shorter prefixes, and a refusal on the walk moves on, deciding the answer only when no prefix mounts. Why: knfsd
+  mounts a SUBFOLDER of an export, and answers `MNT3ERR_ACCES` for a path it doesn't export (verified against the
+  fixture, 2026-10-20).
+- **A listed server's other spellings** (#1646): QTS lists `/naspi` while its `/etc/exports` and `MNT` take
+  `/share/ZFS18_DATA/naspi`, and knfsd's `rpc.mountd` resolves a symlink before matching. So a typed path no listed
+  export holds by its text goes by ROOT HANDLE (`resolve_by_root_handle`): the longest prefix whose `MNT` answers a
+  listed export's root handle is that export, under its LISTED spelling, the rest the folder. Decision: handles over a
+  QTS-only rule or a message listing the exports, since it's exact (a handle names one object), costs nothing on a match
+  by text, and keeps one place per export. A prefix that mounts but is no listed root never becomes a place (it'd mint a
+  second id for the same files), so no match is still `ExportNotFound`; the listed exports are `MNT`ed (16 at a time)
+  only once some prefix mounts, so a typo costs the walk alone; every probe not kept is `UMNT`ed. Pinned by
+  `src/volume/split_test.rs` (fake) and `a_path_through_a_symlink_to_an_export_lands_on_the_listed_export` (knfsd,
+  verified 2026-12-02). On QTS both spellings `MNT` to the same root handle, and `/share/ZFS18_DATA/naspi`, its
+  trailing-`/` form, and a folder under it all land on `/naspi` (verified on QuTS hero 5.2.9 build 20260514, a read-only
+  dial over the LAN with NFS on for the run, 2026-12-02). A server whose handles differ per spelling gets
+  `ExportNotFound`, as before.
 - **Refusals by number**: knfsd refuses a non-reserved port with `MNT3ERR_ACCES` on `MNT` and `NFS3ERR_PERM` on later
   calls (`apps/desktop/test/nfs-servers/README.md` § "Reaching /secure"), others with `AUTH_TOOWEAK` / `AUTH_BADCRED`.
   Each is `ReservedPortRequired` when the connection's port was `Unavailable`, else `ExportRefused`. `PROG_UNAVAIL` /
@@ -212,10 +231,40 @@ the length and date the caller wants.
   listing goes through `list_for_pane`, the poller's cue; a scan lists through `list_directory_impl` and never starts
   it.
 - **The read window** (`streams.rs`): `cmdr_fs`'s `ReadWindow` (shared with SFTP) over positioned READs of `rtpref`
-  within `rtmax` and 1 MiB, depth 8 (SFTP's measured optimum; re-measure on a NAS). A short answer is re-asked from
-  where it stopped; only `eof` or an empty answer ends a chunk. The length is the fresh LOOKUP's `size` (always present
-  in `fattr3`, so `Known`). `read_range` and `open_read_stream_at_offset` run the same window. 200 MiB off the knfsd
-  fixture streams at about 76 MB/s in a debug build over loopback (2026-10-20, `fixture_test.rs`).
+  within `rtmax` and 1 MiB, depth 8. A short answer is re-asked from where it stopped; only `eof` or an empty answer
+  ends a chunk. The length is the fresh LOOKUP's `size` (always present in `fattr3`, so `Known`). `read_range` and
+  `open_read_stream_at_offset` run the same window. 200 MiB off the knfsd fixture streams at about 76 MB/s in a debug
+  build over loopback (2026-10-20, `fixture_test.rs`).
+- **Why depth 8 stays**: on a real NAS the window stops mattering by depth 2. A 488 MB file off the QNAP, cache-warm,
+  streamed at 25.3 MB/s at depth 1, 29.4 at 2, and 28.6–30.6 at 4, 8, 16, and 32 alike, the link's ceiling (the kernel
+  client read the same file at 18.6 MB/s). Depth 8 costs nothing there and keeps headroom for a longer round trip
+  (verified on QuTS hero h6.0.1, knfsd, Wi-Fi 6 at about 3 ms RTT from macOS 27, release build,
+  `live_nas_test::live_nas_streams_a_file_at_each_depth`, 2026-12-02). Not measured: wired gigabit, and Tailscale (QTS
+  exports to `192.168.1.0/24` only, so a tailnet address gets no `MNT`).
+
+### Live NAS pass
+
+`live_nas_test.rs` (`live-nas` feature, `#[ignore]`d, env-gated) runs the backend against a real server:
+`NFS_LIVE_HOST`, `NFS_LIVE_EXPORT` (as `EXPORT` lists it), optional `NFS_LIVE_UID`/`NFS_LIVE_GID` (default 1000/100),
+`NFS_LIVE_BIG_DIR`, `NFS_LIVE_READ` (an existing file to stream), `NFS_LIVE_DEPTHS`, `NFS_LIVE_ROUNDS`,
+`NFS_LIVE_WRITE_MIB`, `NFS_LIVE_SCRATCH`, `NFS_LIVE_OUTAGE_SECS`. Run it with
+`cargo test -p cmdr-nfs --release --features live-nas --lib live_nas -- --ignored --nocapture`, ❌ not nextest (its 30 s
+cap ends the depth and outage cells). It compiles only under the `live-nas` feature: the fixture lane runs every
+`#[ignore]`d test in this crate as a Docker cell, so an ignored live cell failed there on `NFS_LIVE_HOST is unset`. It
+writes only inside a scratch folder it creates fresh and removes. What the QNAP pass found (verified on QuTS hero
+h6.0.1, Wi-Fi 6, macOS 27, release build, this file, 2026-12-02):
+
+- **Connect and list**: the dial took 36–242 ms; a 6,309-entry folder listed in 250–1,230 ms; the root in about 10 ms.
+- **The export is named by its alias.** QTS's `EXPORT` lists `/naspi`, while its `/etc/exports` (and a `mount_nfs`) say
+  `/share/ZFS18_DATA/naspi`. Typing the long spelling answers `ExportNotFound`, since the split trusts the list.
+- **A nested dataset is invisible.** A ZFS dataset mounted inside the export (a separate filesystem, like QTS's
+  `@Recently-Snapshot`) is absent from READDIRPLUS and answers `NOENT` to LOOKUP. The macOS kernel client sees the same
+  24 entries, so this is knfsd without `crossmnt`, ❌ not our listing.
+- **Write**: 256 MiB `CreateNew` at 18.0 MB/s (the kernel client: 15.7 MB/s), read back byte-exact, then `rename` and
+  `delete`.
+- **Outage**: with the NFS service stopped, the next call answered `DeviceDisconnected` within one listing tick (about 2
+  s) and every call after it at once (0 ms), ❌ never a hang. The service back, the redial landed at the backoff's next
+  step (2, 5, 15, 30, 60, 120 s, `http_session/reconnect.rs`), here 51 s after the server answered again.
 - **Space** is `FSSTAT` on the root (`abytes` is this identity's room, used is total minus free), polled every 5 s.
   `write_access_at` is one `ACCESS` asking `MODIFY | EXTEND`: `EXTEND` granted is `Writable`, anything else
   `Unwritable { Unexplained }` (a read-only export and a refused permission look the same), a failure `Unknown`.
@@ -303,8 +352,9 @@ folder edited on a connected place moves the live params (`NfsVolume::set_start_
   (`writes_test.rs`, `mutation_test.rs`), the poller (`poll_test.rs`), and the reconnect policy (`reconnect_test.rs`).
   Its knobs (`fake_nfs/knobs.rs`): `rotate_verifier` and `rotate_verifier_on(procedure, nth)`, `answer_writes_short`,
   `set_write_max`, `refuse_next(procedure, status)`, `touch`, `drop_one_reply`, `go_silent`, `reset_mid_reply`,
-  `refuse_dials`, `require_reserved_port`, `refuse_readdirplus`; and what a cell reads back: `calls(procedure)`,
-  `call_log`, `last_create`, `largest_write`.
+  `refuse_dials`, `require_reserved_port`, `refuse_readdirplus`, and for the split `export_also`, `mount_alias`,
+  `list_nothing` (its `MNT` mounts a subfolder, knfsd's way); and what a cell reads back: `calls(procedure)`,
+  `call_log`, `mount_calls`, `last_create`, `largest_write`.
 - `conformance_test.rs` (`#[ignore]`d, `/insecure`): every applicable `cmdr_fs::volume::conformance` cell, plus a 9 MiB
   `UNSTABLE` round trip. The link cells don't run: this backend makes no links.
 - `fixture_test.rs` (`#[ignore]`d, the knfsd fixture): the seeded tree byte-exact, 200 MiB streamed, `read_range`,
@@ -312,6 +362,7 @@ folder edited on a connected place moves the live params (`NfsVolume::set_start_
   `list_exports`, `guess_identity` answering 1000.
 - `connection_drop_test.rs` (`#[ignore]`d, the knfsd fixture through a `TcpProxy` on its NFS port): refused and silent
   drops, recovery on its own, and the switch off.
+- `live_nas_test.rs` (`live-nas` feature, `#[ignore]`d, env-gated): a real NAS over the LAN, § "Live NAS pass".
 - **The fixture** is real knfsd in Docker (`apps/desktop/test/nfs-servers/README.md`). Its `rpc.nfsd` and `rpc.mountd`
   listen on the very numbers the host publishes, so a `GETPORT` answer means something on the host and a cell only moves
   `portmap_port` (§ "The portmap port trick" there). `/secure` can only be refused from macOS, since every path OrbStack

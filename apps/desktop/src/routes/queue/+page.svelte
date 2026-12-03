@@ -534,7 +534,7 @@
 
 <svelte:window onkeydown={handleKeydown} />
 
-<main class="queue-window" class:is-reordering={drag.active} tabindex="-1">
+<main class="queue-window type-small" class:is-reordering={drag.active} tabindex="-1">
     <h1 class="sr-only">{tString('queue.windowTitle')}</h1>
     <!-- The title sits on the traffic lights' line, centered like a native window
          title (the main window's title bar does the same), and the whole strip
@@ -564,7 +564,7 @@
             {/if}
             <span class="toolbar-spacer"></span>
             {#if selectedCount > 0}
-                <span class="selected-count">{tString('queue.toolbar.selectedCount', { count: selectedCount })}</span>
+                <span class="selected-count type-small-note">{tString('queue.toolbar.selectedCount', { count: selectedCount })}</span>
             {/if}
             <Button variant="secondary" size="mini" onclick={cancelSelected} disabled={selectedCount === 0}>
                 <span class="btn-inner"><Icon name="x" size={13} />{tString('queue.toolbar.cancelSelected')}</span>
@@ -576,7 +576,7 @@
         {#if isEmpty}
             <div class="empty-state">
                 <span class="empty-icon" aria-hidden="true"><Icon name="hourglass" size={28} /></span>
-                <p class="empty-title">{tString('queue.empty.title')}</p>
+                <p class="empty-title type-panel-title">{tString('queue.empty.title')}</p>
                 <p class="empty-body">{tString('queue.empty.body')}</p>
             </div>
         {:else}
@@ -631,9 +631,7 @@
         width: 100%;
         height: 100vh;
         background: var(--color-bg-glass);
-        color: var(--color-text-primary);
         font-family: var(--font-system) sans-serif;
-        font-size: var(--font-size-sm);
         overflow: hidden;
         display: flex;
         flex-direction: column;
@@ -662,9 +660,9 @@
     .title {
         /* Capped like the main window's title, so a large text size can't
            outgrow the fixed-height bar. */
-        font-size: min(var(--font-size-sm), 18px);
-        font-weight: 500;
-        color: var(--color-text-secondary);
+        font-size: min(var(--font-size-sm), 18px); /* allowed-typography: deliberate cap at large text sizes so the fixed-height title bar holds */
+        font-weight: var(--font-weight-medium); /* allowed-typography: deliberate cap at large text sizes so the fixed-height title bar holds */
+        color: var(--color-text-secondary); /* allowed-typography: deliberate cap at large text sizes so the fixed-height title bar holds */
         user-select: none;
     }
 
@@ -684,8 +682,6 @@
     }
 
     .selected-count {
-        font-size: var(--font-size-xs);
-        color: var(--color-text-secondary);
         white-space: nowrap;
     }
 
@@ -723,14 +719,10 @@
     }
 
     .empty-title {
-        font-size: var(--font-size-md);
-        font-weight: 600;
-        color: var(--color-text-primary);
         margin: 0;
     }
 
     .empty-body {
-        font-size: var(--font-size-sm);
         color: var(--color-text-secondary);
         max-width: 320px;
         margin: 0;

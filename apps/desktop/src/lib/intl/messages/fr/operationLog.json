@@ -39,8 +39,8 @@
   "@operationLog.dialog.rollBackSelected": {
     "sourceHash": "d28d5c7"
   },
-  "operationLog.dialog.selectedCount": "{count, plural, one {Sélection : {selectedText} sur {selectableText}} many {Sélection : {selectedText} sur {selectableText}} other {Sélection : {selectedText} sur {selectableText}}}",
-  "@operationLog.dialog.selectedCount": {
+  "operationLog.dialog.checkedCount": "{count, plural, one {Sélection : {selectedText} sur {selectableText}} many {Sélection : {selectedText} sur {selectableText}} other {Sélection : {selectedText} sur {selectableText}}}",
+  "@operationLog.dialog.checkedCount": {
     "sourceHash": "8891bd3"
   },
   "operationLog.dialog.close": "Fermer",
@@ -152,9 +152,9 @@
   "@operationLog.tree.backfilling": {
     "sourceHash": "45f623f"
   },
-  "operationLog.tree.backfillProgress": "Lecture : {doneText} éléments sur {totalText}",
+  "operationLog.tree.backfillProgress": "{count, plural, one {Lecture : {doneText} sur {totalText} élément} many {Lecture : {doneText} sur {totalText} éléments} other {Lecture : {doneText} sur {totalText} éléments}}",
   "@operationLog.tree.backfillProgress": {
-    "sourceHash": "230eb62"
+    "sourceHash": "51725d2"
   },
   "operationLog.tree.indexesBuilding": "Cmdr prépare votre historique après une mise à jour. Les éléments apparaissent dans un instant.",
   "@operationLog.tree.indexesBuilding": {

@@ -228,6 +228,7 @@ fn a_standard_folder_says_the_system_expects_it() {
     let downloads = settled_folder(vec![
         AboutFact::Owner(Fact::Known(OwnerClaim::StandardFolder {
             folder: StandardFolder::Downloads,
+            name: None,
         })),
         digest(FolderClass::Plain),
     ]);
@@ -241,6 +242,7 @@ fn a_standard_folder_says_the_system_expects_it() {
     let home_in_a_repo = settled_folder(vec![
         AboutFact::Owner(Fact::Known(OwnerClaim::StandardFolder {
             folder: StandardFolder::Home,
+            name: None,
         })),
         git(Fact::Known(GitStatus::Tracked(TrackedState::Modified))),
     ]);
@@ -335,6 +337,53 @@ fn an_installers_file_names_its_installer() {
                 kind: HomebrewKind::Formula
             }
         }]
+    );
+}
+
+/// A file inside macOS's read-only system trees is macOS's, read from its path
+/// alone: never the person's own document. Regression: `/usr/bin/git` read
+/// "Nothing Cmdr knows of made this or could make it again" (#1202).
+#[test]
+fn a_file_inside_macos_is_macos_and_never_the_persons_own() {
+    use crate::owner::{DiskLayout, OwnerLookups, OwnerQuestion};
+    let owner = OwnerQuestion::of(
+        "/usr/bin/git",
+        &crate::owner::HomeFolders::english("/Users/jane", DiskLayout::Mac),
+    )
+    .answer(&OwnerLookups {
+        installed_apps: &Vec::new,
+        app_with_id: &|_| None,
+        receipts: &|| Ok(Vec::new()),
+    });
+    let card = settled_file(vec![identity("git", 2_000), AboutFact::Owner(owner)]);
+    assert_eq!(
+        all(&card),
+        [R::InstalledBy {
+            installer: Installer::MacOs
+        }]
+    );
+}
+
+/// A tool's folder in home says what removing each kind of thing it keeps there
+/// means, most painful first: never only "a cache" when it also holds sign-ins,
+/// and never the generic lines. Regression: `~/.cargo` read "Cmdr can't tell
+/// what depends on this" (#1179).
+#[test]
+fn a_tool_folder_says_what_the_tool_keeps_there() {
+    use crate::owner::HomeTool;
+    let tool_folder = |tool| settled_folder(vec![AboutFact::Owner(Fact::Known(OwnerClaim::Tool { tool }))]);
+    let cargo = consequences(&tool_folder(HomeTool::Cargo));
+    let tool = HomeTool::Cargo;
+    assert_eq!(cargo.shown, [R::ToolKeys { tool }, R::ToolSettings { tool }]);
+    assert_eq!(cargo.more, [R::ToolInstalls { tool }, R::ToolCache { tool }]);
+    assert_eq!(all(&tool_folder(HomeTool::Npm)), [R::ToolCache { tool: HomeTool::Npm }]);
+    let docker = all(&tool_folder(HomeTool::Docker));
+    assert_eq!(
+        docker,
+        [
+            R::ToolKeys { tool: HomeTool::Docker },
+            R::ToolSettings { tool: HomeTool::Docker }
+        ]
     );
 }
 
@@ -487,6 +536,7 @@ fn no_consequence_is_a_green_light() {
         R::UntrackedNotInGit,
         R::IgnoredByGit,
         R::UserDocument,
+        R::ToolKeys { tool: HomeTool::Ssh },
         R::RemovesApp {
             data_left: Fact::Pending,
         },
@@ -494,12 +544,14 @@ fn no_consequence_is_a_green_light() {
             app: text("Tool"),
             certainty: Certainty::Certain,
         },
+        R::ToolSettings { tool: HomeTool::Ssh },
         R::InstalledBy {
             installer: Installer::Homebrew {
                 name: text("ripgrep"),
                 kind: HomebrewKind::Formula,
             },
         },
+        R::ToolInstalls { tool: HomeTool::Rustup },
         R::LeftoverOfUninstalledApp {
             bundle_id: text("com.example.tool"),
         },
@@ -510,6 +562,7 @@ fn no_consequence_is_a_green_light() {
         R::RebuildableOutput {
             by: Rebuilder::BuildTool,
         },
+        R::ToolCache { tool: HomeTool::Npm },
         R::RegeneratedCache { app: None },
         R::OtherNamesRemain { others: 1 },
         R::LinkOnly,

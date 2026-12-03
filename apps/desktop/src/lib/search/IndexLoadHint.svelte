@@ -30,7 +30,7 @@
         <!-- The same sentence `QueryResults` uses for the same wait, deliberately: one
              fact, one string, and the two surfaces can't drift apart or contradict each
              other as the user moves between them. -->
-        <p class="message">{tString('queryUi.results.loadingIndex')}</p>
+        <p class="message type-caption">{tString('queryUi.results.loadingIndex')}</p>
     {/if}
 </div>
 
@@ -51,7 +51,5 @@
 
     .message {
         margin: 0;
-        color: var(--color-text-secondary);
-        font-size: var(--font-size-sm);
     }
 </style>

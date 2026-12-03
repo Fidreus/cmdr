@@ -299,14 +299,14 @@ longer the Go scanners (`error-string-match` was 8.3 s under that load). Most of
 `cargo-machete` and the Node lanes.
 
 **Gotcha: it's a snapshot.** A scanner that must see what an auto-fixer wrote earlier in the same run (one that
-`DependsOn` a formatter) has to read from disk. No in-process scanner does today; the formatter dependents are all
-external tools (ESLint, stylelint, `go vet`).
+`DependsOn` a formatter) has to read from disk (`css-unused` and `btn-restyle` both depend on `stylelint --fix` and walk
+`apps/desktop/src` from disk in-process; the other formatter dependents are external tools like ESLint and `go vet`).
 
 **Not migrated, and why:**
 
-- The 12 i18n lanes (`desktop-i18n-*`, `*-fresh`) each spawn `node` on a TypeScript script, so their cost is 12 Node
-  startups plus 12 catalog parses inside Node, which a Go memo can't reach. Folding them into one Node process is a
-  separate change in `apps/desktop/scripts/`.
+- `desktop-i18n-catalogs` (`i18n-catalogs`) runs all 12 catalog checks in a single Node process over one shared
+  in-memory catalog and ICU AST cache (`apps/desktop/scripts/i18n-check-catalogs.ts`, ~8 s across 16 non-`en` locales,
+  down from 12 separate Node startups and 34 s sequential).
 - Scanners that read a handful of config or allowlist files gain nothing, and the SDK headers `macos-availability` reads
   live outside the repo and are read by nobody else.
 
@@ -777,7 +777,7 @@ can't quietly become a second permanent section.
 exactly like prose does (a concept `note`, an `exceptions` reason), a JSON object key never holds a backtick, and the
 raw-line scan keeps `file:line` findings. `isTranslatorGuide` names the files; other JSON under `docs/i18n/`
 (reference-pile inventories) is mined evidence, not a guide. The `exceptions` KEYS themselves aren't backticked, so
-`desktop-i18n-termbase` validates those against the catalog instead.
+`desktop-i18n-catalogs` (`termbase` section) validates those against the catalog instead.
 
 ❗ **The check ships green only because the allowlist excuses every finding it has.** Empty the allowlist and it reports
 **91 dead citations, 24 distinct keys, 12 files** (measured 2026-09-09 at `ce0d112ab`); with it, zero. That is the whole
@@ -1212,9 +1212,10 @@ Policy by staleness class:
   so the rewrite loses nothing. `invariant-density` and the two jscpd lanes ratchet the same way but carry no buffer —
   their numbers only move when somebody writes a rule or duplicates a block, so there's no drift to absorb.
 - **Orphaned opt-out comments** (`allowed-bare-poll` / `allowed-lock-poison` / `allowed-log-private` /
-  `allowed-error-string-match` / `allowed-dropping-timeout` / `allowed-btn-restyle` / `allowed-rustup-add`): the
-  scanners track which directives excused a violation and fail on the unused rest. Prose that merely mentions a
-  directive (a comment line not starting with it) is not a site. Source-code comments are never auto-edited.
+  `allowed-error-string-match` / `allowed-dropping-timeout` / `allowed-btn-restyle` / `allowed-typography` /
+  `allowed-focus-ring` / `allowed-rustup-add`): the scanners track which directives excused a violation and fail on the
+  unused rest. Prose that merely mentions a directive (a comment line not starting with it) is not a site. Source-code
+  comments are never auto-edited.
 
 External tools enforce the same principle natively: knip (`treatConfigHintsAsErrors` in `knip.json`), stylelint
 (`reportNeedlessDisables` in `.stylelintrc.mjs`), cargo-deny (`unused-allowed-license = "deny"` in `deny.toml`), and the
@@ -1756,9 +1757,9 @@ actions they use, and the runner itself (`scripts/check/**`, `scripts/check.sh`)
 default, and so is any error computing the scope.
 
 Decision: an out-of-crate input is a `scopeReaders` rule naming its reader, not a valve. Why: the frontend's message
-catalogs, `CHANGELOG.md`, and the shared case tables change in most feature PRs, and only `cmdr` (or
-`cmdr-listing-wasm`) reads them, so a valve would make nearly every Rust PR a full run. It's as safe as a valve because
-the reader is checked against the source that does the reading (below).
+catalogs, `CHANGELOG.md`, and the shared case tables change in most feature PRs, and only `cmdr` (or `cmdr-demo`) reads
+them, so a valve would make nearly every Rust PR a full run. It's as safe as a valve because the reader is checked
+against the source that does the reading (below).
 
 What keeps the rule table honest (`rust-test-scope_test.go`):
 
@@ -2524,7 +2525,10 @@ Checks by app and tech:
   (`PathBuf::from(format!("{dir}/{name}"))`), a `components()` rebuild, a `.push(` onto a `PathBuf` with another name
   (`path`, `p`), a join split from its `Result` handler by a `let`, or an `extend` of names; plus two text budgets,
   `appTextToPath` and `pathFromBareText`, counted per line, a tripwire that refuses a production escape producer while
-  either is above zero, ❗ not a sound gate, and a zero-tolerance refusal of OS text handed to an app-spelling door;
+  either is above zero, ❗ not a sound gate (no lexical rule sees app text arrive through a `let`, a closure, `.into()`,
+  an `impl AsRef<Path>` parameter, or a `format!` join, so a zero proves nothing; the sound gate is the type's: no
+  app-path type converts to `std::path` or its text, compile-asserted, plus a type-resolved `clippy.toml` ban on the
+  text exits before escapes go live), and a zero-tolerance refusal of OS text handed to an app-spelling door;
   `crates/cmdr-fs/DETAILS.md` § "App paths"), platform-cfg-placement (negated OS cfgs, and OS cfgs outside a `platform/`
   seam, on a per-file ratchet; § "Platform cfg placement"), os-test-gate-reason (an OS-gated test file or test module
   with no reason comment, on a shrink-only allowlist; § "OS-gated tests say why"), log-private-values (an unmarked path,
@@ -2615,7 +2619,10 @@ doubles as production code.
   a11y-contrast, a11y-coverage (every component has a tier-3 a11y test, colocated or in a directory-level
   `*.a11y.test.ts` that imports it), ui-primitive-coverage (every top-level `lib/ui/*.svelte` primitive has a Debug >
   Components catalog section), dialog-gallery-coverage (every `SOFT_DIALOG_REGISTRY` id has a row in the Debug > Soft
-  dialogs gallery, and every row names a registered id), btn-restyle, bare-poll, ipc-unused (every `tauri-commands`
+  dialogs gallery, and every row names a registered id), btn-restyle, typography (hand-rolled `font-size` /
+  `font-weight` / `--color-text-*` in a component, which takes a `.type-*` class instead; opt-out
+  `/* allowed-typography: <reason> */`), focus-ring (a component's own `outline` ring, or `outline: none` with no
+  replacement indicator; opt-out `/* allowed-focus-ring: <reason> */`), bare-poll, ipc-unused (every `tauri-commands`
   wrapper and `commands.*` binding has a caller; § "IPC dead code"), e2e-stale-selector (ERROR; a Playwright selector
   naming a class or `data-*` attribute that appears nowhere in `apps/desktop/src`, see § "E2E stale selectors"),
   svelte-check (TypeScript 7 via `--tsgo`; § "svelte-check runs on TS 7 with a TS 6 backstop"), svelte-check-ts6
@@ -2630,63 +2637,42 @@ doubles as production code.
   of which has its own capture; runs the coupler's `--check` and maps its exit code, reads no PNGs; a warn prints the
   coupler's one-line summary, which also counts report keys the catalogs dropped, and saves the lists as `Details`. Not
   an auto-fixer on purpose: `pnpm i18n:couple` is deterministic, but after a key rename it would clear the renamed key's
-  still-truthful screenshot, which the warn exists to spare until the next capture), i18n-stale (warn-only; a non-`en`
-  translation whose `@key.sourceHash` no longer matches the value it was translated from), i18n-parity (ERROR; each
-  locale key's `{placeholder}`+`<tag>` set, or raw `{token}` set for `errors.*`, must equal that of the value it renders
-  instead of, since a mismatch crashes at runtime), i18n-icu (ERROR; every message is written in its own family's
-  grammar: an ICU message must compile via `intl-messageformat`, and a RAW value (`errors.*` plus the native `menu.*`)
-  must carry no ICU escaping, since a doubled `''` renders verbatim there; the one locale check that inspects `en` too,
-  the rule being about a catalog's own syntax), i18n-platform-select (ERROR, desktop-i18n-platform-select; a per-OS
-  value is one whole-value `{platform, select, macos {…} windows {…} other {…}}` block in canonical spelling, with no
-  `macos`/`windows` branch equal to `other`, no `platform` anywhere else, raw bodies the one splitter reads as ICU does,
-  no block in a key read as-is, and each locale's branch set equal to its source's; checks `en` too),
-  i18n-tag-param-collision (ERROR; a message naming a `<tag>` and a `{param}` alike renders the param as a stringified
-  handler, because `Trans` lets the tag win the merged lookup), i18n-trans-snippets (ERROR; a message `<tag>` with no
-  matching `snippets={{ … }}` key at the call site renders as nothing, so its inner text silently vanishes; catches a
-  rename finished on only one side), i18n-plural (ERROR; each plural covers its locale's required CLDR categories, gated
-  on the English source's plural shape, per platform branch), i18n-coverage (ERROR; for a full translation, keys missing
-  from the locale or still showing English without a `@key.sameAsSourceJustification`, either of which ships a
-  half-translated locale, plus a fresh key's platform branch left English where English differs from macOS's text.
-  "Still English" is byte-identical OR English text under a plural/select branch set the locale legitimately changed,
-  which byte comparison alone reads as translated; for an OVERLAY the rules invert, and a key identical to what it
-  overrides, or unknown to it, is the finding), i18n-dont-translate (warn-only; a curated brand/system token English
-  carries but the locale dropped), i18n-terms (warn-only, nickname of desktop-i18n-term-consistency; the only CROSS-key
-  check: two keys sharing one English value must render one way in a locale, judged on the EFFECTIVE value so a
-  half-forked overlay term is caught, with a reasoned allowlist and a ratchet-down `notYetReviewed` baseline for locales
-  that predate it), i18n-aria-label (ERROR, desktop-i18n-aria-label; a translated `fooAria` must still CONTAIN its
-  visible `foo` label (WCAG 2.5.3), gated on English getting it right, so it needs no allowlist and grandfathers
-  nothing), i18n-termbase (desktop-i18n-termbase; ERROR on a schema problem in `docs/i18n/concepts.json` /
-  `<tag>/terms.json`, WARN on coverage drift past a per-locale ratchet-down count in
-  `apps/desktop/scripts/i18n-termbase-baseline.json`: a shipped key whose English uses a ruled concept while its
-  translation carries none of the ruling's forms; the same file's `decisionsBytes` warns when a locale's `decisions.md`
-  grows past its byte budget, which local runs ratchet down and record for a first-seen file. Script exit 3 is the
-  ERROR, 1 the WARN; a locale with no `terms.json` is skipped. Its CI step sits in `hygiene` beside i18n-citations,
-  since `docs/i18n/` is outside the `svelte` filter; `docs/i18n/termbase.md`), i18n-mechanics (desktop-i18n-mechanics;
-  ERROR on a malformed `docs/i18n/<tag>/mechanics.json`, WARN past a ratchet-down count in
-  `apps/desktop/scripts/i18n-mechanics-baseline.json` on catalog values breaking the locale's declared typography: a
-  straight `"`, an undeclared quote mark, `...`, or a hit of its spacing or hedge patterns. A locale with no file is
-  skipped, an overlay inherits its base's, and `--adopt <tag>` records a newly declared locale once. Same exit contract
-  and `hygiene` CI step as i18n-termbase; `docs/i18n/termbase.md`). Those locale checks share one classification of
-  every locale as a full translation or an overlay (`resolveLocaleSource` in `apps/desktop/scripts/i18n-catalog-lib.ts`;
-  rule table in `docs/guides/i18n.md` § Overlay catalogs). The Go side deliberately doesn't mirror it:
-  `nonEnLocaleCount` counts catalog dirs for the success lines and nothing more, because classifying needs CLDR script
-  data (`zh-Hant` is NOT an overlay of Simplified `zh`) that Node's `Intl` has and Go doesn't, and an approximate second
-  copy would drift exactly where it matters. i18n-terms goes one step further and echoes the script's own last line as
-  its success message, so the untriaged-divergence total is stated once, by the layer that computed it. Then
-  i18n-citations (ERROR, desktop-i18n-doc-citations; the only check pointed at the translator GUIDES rather than the
-  catalogs: the per-locale guides and termbase files justify a term by citing a message key as evidence, and a citation
-  orphaned by a rename hands the next translator false authority, so every backticked dotted token whose first segment
-  is a real catalog namespace must name part of a real English key. § "The doc-citation check" for the namespace gate,
-  the matcher, and the two allowlist sections), bundle-size (pre-release lane, fails on growth past 10%; builds a
-  production-shaped frontend into a private dir and compares its total against a committed baseline, since the app
-  embeds this output so every byte ships in each silent update and is parsed before first paint), vite-build-target
-  (ERROR; `apps/desktop/vite.config.js` must pin `build.target` to a `safari<major>`, because Vite's default is a MOVING
-  "widely available" baseline: leave it unset and a routine Vite major bump raises the browser floor above the
-  `minimumSystemVersion` the bundle claims, silently, with a green build. It parses the config structurally (comments
-  blanked, string literals masked, then brace-matched) so the comment explaining the pin can neither fake one nor hide
-  one, and so a `target` under `server` or `optimizeDeps` doesn't answer for `build`. It deliberately enforces no UPPER
-  bound against the plist: mapping a macOS version to "the WebKit we must assume" is a product call, not a fact), knip,
-  type-drift, tests, e2e-linux-typecheck, e2e-linux (slow), e2e-playwright (slow)
+  still-truthful screenshot, which the warn exists to spare until the next capture), i18n-catalogs
+  (`desktop-i18n-catalogs`, `IsFast`, ~8 s single-pass Node run of `apps/desktop/scripts/i18n-check-catalogs.ts` over
+  one shared catalog/AST/termbase load; runs in the light lane's `i18n` gated section because `docs/i18n/**` sits
+  outside the `svelte` filter, combining all 12 catalog checks: `parity` [ERROR on `{placeholder}`/`<tag>` or raw
+  `{token}` mismatch], `icu` [ERROR on invalid ICU or raw `''` escaping across all catalogs including `en`],
+  `platform-select` [ERROR on non-canonical `{platform, select, ...}` blocks or mismatched branch sets across all
+  catalogs including `en`], `plural` [ERROR on missing CLDR plural categories per platform branch], `aria-label` [ERROR
+  when a translated `fooAria` stops containing its visible `foo` label under WCAG 2.5.3], `coverage` [ERROR in `--ci`
+  and WARN locally on missing/identical/sourceTextOnly/untranslatedPlatformBranches for full locales or
+  redundant/unknown keys on overlays, plus WARN on `englishBranches`], `stale` [WARN in normal dev and `--ci`, escalated
+  to ERROR under `CMDR_I18N_STALE_STRICT=1` in `scripts/release.sh` when `@key.sourceHash` drifts], `termbase` [ERROR on
+  schema errors in `docs/i18n/concepts.json` or `<tag>/terms.json`, WARN past ratchet-down baselines in
+  `apps/desktop/scripts/i18n-termbase-baseline.json`], `mechanics` [ERROR on schema errors in
+  `docs/i18n/<tag>/mechanics.json`, WARN past ratchet-down baselines in
+  `apps/desktop/scripts/i18n-mechanics-baseline.json`; `--adopt-mechanics <tag>` records a new locale once],
+  `term-consistency` [ERROR on malformed `@key.agreesWith`, WARN on cross-key divergent renderings with reasoned
+  allowlist and `notYetReviewed` ratchet in `i18n-term-consistency-allowlist.json`], `dont-translate` [WARN on dropped
+  `BRAND_WORDS`/`SYSTEM_TOKENS`], and `quoted-labels` [WARN when quoted UI labels diverge from their target key's label,
+  with reasoned exemptions in `i18n-quoted-labels-allowlist.json`]; all 12 share `resolveLocaleSource` in
+  `i18n-catalog-lib.ts`, `docs/guides/i18n.md` § Overlay catalogs, and exit `0` clean / `20` warn / `21` error),
+  i18n-source (`desktop-i18n-source`, `IsFast`, Go-native single pass combining `<tag>`/`{param}` collision detection
+  across all `<locale>/*.json` and `<Trans>` `snippets={{ ... }}` parity against English tags across tracked `.svelte`
+  files; runs in `svelte-lane`), i18n-citations (ERROR, `desktop-i18n-doc-citations`; the only check pointed at the
+  translator GUIDES rather than the catalogs: the per-locale guides and termbase files justify a term by citing a
+  message key as evidence, and a citation orphaned by a rename hands the next translator false authority, so every
+  backticked dotted token whose first segment is a real catalog namespace must name part of a real English key. § "The
+  doc-citation check" for the namespace gate, the matcher, and the two allowlist sections), bundle-size (pre-release
+  lane, fails on growth past 10%; builds a production-shaped frontend into a private dir and compares its total against
+  a committed baseline, since the app embeds this output so every byte ships in each silent update and is parsed before
+  first paint), vite-build-target (ERROR; `apps/desktop/vite.config.js` must pin `build.target` to a `safari<major>`,
+  because Vite's default is a MOVING "widely available" baseline: leave it unset and a routine Vite major bump raises
+  the browser floor above the `minimumSystemVersion` the bundle claims, silently, with a green build. It parses the
+  config structurally (comments blanked, string literals masked, then brace-matched) so the comment explaining the pin
+  can neither fake one nor hide one, and so a `target` under `server` or `optimizeDeps` doesn't answer for `build`. It
+  deliberately enforces no UPPER bound against the plist: mapping a macOS version to "the WebKit we must assume" is a
+  product call, not a fact), knip, type-drift, tests, e2e-linux-typecheck, e2e-linux (slow), e2e-playwright (slow)
 - **Desktop / Docs**: pluralize-noun, prompt-lint (every agent prompt in `apps/desktop/src-tauri/src/agent/prompts/` has
   complete frontmatter and a template that compiles, and its `render` call in `mod.rs` passes exactly the variables its
   `variables:` declares and its body uses; a call in any other shape fails closed), third-party-notices
@@ -3119,6 +3105,12 @@ drops a file that reaches zero, so the number only goes down; raising one needs 
 falls to the regex redactor's guess at where a name ends, which is the leak class behind #491. It keeps every site
 exact: the migration drove it to zero, and it now fails on any new unmarked value.
 
+**Considered and rejected: a clippy ban on `Path::display`.** About 576 non-log `.display()` calls (UI text, errors,
+IPC) would all need opt-outs for nothing, and a log macro is the only sink that reaches a report. So the check guards
+log macros alone. Clippy can't police the other direction either: `disallowed-methods` can't target `ToString` for one
+type (it comes from the blanket `Display` impl), and crates with their own `clippy.toml` wouldn't inherit the rule.
+That's why this check also flags a `.to_string()` or `format!` of a `LogPrivate` outside a log macro.
+
 What it reads: every `trace!` / `debug!` / `info!` / `warn!` / `error!` / `log!` / `log_error!` invocation, bare or
 path-qualified, with any delimiter, parsed over `rust-source.go`'s masked copy so a `(` or `,` inside a string, a char
 literal, or a comment can't move an argument boundary. Its format string is the first argument that is a bare string
@@ -3245,9 +3237,9 @@ and components, no tests, no `scripts/`) through legacy `parserOptions.project`;
 from disk, so every component rebuilds a type checker over the whole program, and half of `tsconfig.json`'s program is
 tests no component imports. `projectService` can't take a tsconfig per block. A planted cross-file
 `no-floating-promises` in a component is caught either way, and the whole tree's findings match
-(`docs/notes/performance/local-check-lanes-2026-11-05.md`). The cost: legacy `project` mode, which typescript-eslint
-still supports but no longer recommends. A `.svelte` file outside `src/` or `test/fixtures/` must join that `include`,
-or the pass fails on it.
+(`docs/notes/local-check-lanes-2026-11-05.md`). The cost: legacy `project` mode, which typescript-eslint still supports
+but no longer recommends. A `.svelte` file outside `src/` or `test/fixtures/` must join that `include`, or the pass
+fails on it.
 
 **Decision**: Clippy runs the enforcing pass (`-D warnings`) first, and only invokes `cargo clippy --fix` if that fails
 (and we're not in CI). **Why**: Running `--fix` speculatively before every check doubled wall time on the happy path (no
@@ -3408,8 +3400,8 @@ automatic fix").
 **Decision**: gate on cargo's typed `suggestion_applicability` field. **Why**: nearly every red run was a compile error
 or a lint with no machine fix, yet each paid `--fix` (167 s: cargo fix re-lints every member through its own wrapper), a
 forced re-verdict (61 s), and full-workspace rebuilds in the next Rust lanes (the touched crate roots).
-`docs/notes/performance/local-check-lanes-2026-11-05.md`. The message format isn't part of cargo's fingerprint, so the
-JSON verdict shares the warm cache with a plain one.
+`docs/notes/local-check-lanes-2026-11-05.md`. The message format isn't part of cargo's fingerprint, so the JSON verdict
+shares the warm cache with a plain one.
 
 ## What `svelte-tests-related` selects
 
@@ -3425,6 +3417,17 @@ that graph decide most of its cost:
   catalogs: every test under `src/lib/intl/`, plus any test whose source names the catalog dir, the plugin's virtual
   modules, or the two catalog loaders (46 spec files today). ❌ Never pass a loader itself: it's a config dependency. A
   component test asserting English copy isn't selected; CI's full suite covers it.
+- **A file a test reads from disk is invisible to the walk too** (`readFileSync(path.join(…, 'app.css'))`; about 58 spec
+  files read CSS, Rust sources, capability JSON, or the HTML shell). So `diskReaderTargets` adds every test whose source
+  names a changed path in a quoted literal: with leading `./` / `../` dropped, the literal equals the path or a
+  whole-segment tail of it (`'src/app.css'` and `read('app.css')` name `apps/desktop/src/app.css`; `'vendor/app.css'`
+  doesn't). No declaration to keep in sync: a test that spells its file is selected. It over-selects a little (any
+  literal naming the file), and misses only a path built wholly from interpolation (`` `${dir}/app.css` ``), which CI's
+  full suite still covers. Regression: a branch changing only `app.css` selected nothing, and CI was first to fail the
+  `app-controls.test.ts` token snapshot. Proven end to end on 2026-12-02: a branch off `origin/main` changing only
+  `app.css` selected four test files, `app-controls.test.ts` among them. The lane's cache stays correct because
+  `svelteInputs` already lists the cross-tree files those tests read (`crates/cmdr-menu/src/ids.rs` and others); a new
+  test that reads a file outside `frontendSourceRoots` must add it there too.
 - **The base is part of the cache key.** The lane diffs against `BranchBase` (`fingerprint.go`), and its fingerprint
   carries the same base (`KeyedOnBranchBase`), so a named run can be a cache hit (`CachedWhenNamed`) without ever
   replaying a pass from a different selection. `--fresh` forces a run.

@@ -520,6 +520,10 @@
   "@fileExplorer.network.servers.serverCountDiscoveryOff": {
     "sourceHash": "cfaccb6"
   },
+  "fileExplorer.network.servers.networkOffNote": "{platform, select, windows {Nätverket är avstängt, så lägg till dina servrar manuellt för att se dem. Du kan slå på nätverket när som helst i <settingsLink>Inställningar</settingsLink>.} linuxGnome {Nätverket är avstängt, så lägg till dina servrar manuellt för att se dem. Du kan slå på nätverket när som helst i <settingsLink>Inställningar</settingsLink>.} linuxKde {Nätverket är avstängt, så lägg till dina servrar manuellt för att se dem. Du kan slå på nätverket när som helst i <settingsLink>”Anpassa Cmdr”</settingsLink>.} other {Nätverket är avstängt, så lägg till dina servrar manuellt för att se dem. Du kan slå på nätverket när som helst i <settingsLink>Inställningar</settingsLink>.}}",
+  "@fileExplorer.network.servers.networkOffNote": {
+    "sourceHash": "4ece119"
+  },
   "fileExplorer.network.servers.emptyList": "Inga servrar än. Tryck på F7 för att lägga till en.",
   "@fileExplorer.network.servers.emptyList": {
     "sourceHash": "2036046"
@@ -1055,10 +1059,6 @@
   "fileExplorer.openWith.copyRefused.notEnoughSpace": "{platform, select, macos {Disken i din Mac har inte tillräckligt med utrymme för en {size} stor kopia av {fileName}, så Cmdr kan inte öppna filen i {appName}. Frigör lite utrymme och försök igen.} windows {Din dator har inte tillräckligt med utrymme för en {size} stor kopia av {fileName}, så Cmdr kan inte öppna filen i {appName}. Frigör lite utrymme och försök igen.} other {Disken i din dator har inte tillräckligt med utrymme för en {size} stor kopia av {fileName}, så Cmdr kan inte öppna filen i {appName}. Frigör lite utrymme och försök igen.}}",
   "@fileExplorer.openWith.copyRefused.notEnoughSpace": {
     "sourceHash": "67ac459"
-  },
-  "fileExplorer.openWith.copyRefused.needsPassword": "{fileName} ligger i ett lösenordsskyddat arkiv. Kopiera filen till en mapp först (Cmdr kommer att fråga efter lösenordet) och öppna den sedan i {appName}.",
-  "@fileExplorer.openWith.copyRefused.needsPassword": {
-    "sourceHash": "882a23f"
   },
   "fileExplorer.openWith.copyRefused.archiveUnreadable": "Det gick inte att få ut {fileName} ur arkivet för att öppna filen i {appName}. Arkivet kan vara skadat eller använda ett format som Cmdr inte kan läsa.",
   "@fileExplorer.openWith.copyRefused.archiveUnreadable": {
@@ -1734,6 +1734,26 @@
   "fileExplorer.quickLookHint.dontShowAgain": "Visa inte igen",
   "@fileExplorer.quickLookHint.dontShowAgain": {
     "sourceHash": "f6f62e0"
+  },
+  "fileExplorer.quickLookTooLarge.message": "Den här filen är för stor ({sizeText}) för Överblick (aktuell gräns: {limitText}).",
+  "@fileExplorer.quickLookTooLarge.message": {
+    "sourceHash": "82ca6c0"
+  },
+  "fileExplorer.quickLookTooLarge.hint": "Extrahera filen först för att titta på den, eller höj gränsen på {limitText} i Inställningar.",
+  "@fileExplorer.quickLookTooLarge.hint": {
+    "sourceHash": "463d8c9"
+  },
+  "fileExplorer.quickLookTooLarge.hintCopy": "Kopiera filen till en mapp på den här Macen först för att förhandsvisa den, eller höj gränsen på {limitText} i Inställningar.",
+  "@fileExplorer.quickLookTooLarge.hintCopy": {
+    "sourceHash": "ee59ecc"
+  },
+  "fileExplorer.quickLookTooLarge.editLimit": "Redigera gränsen",
+  "@fileExplorer.quickLookTooLarge.editLimit": {
+    "sourceHash": "027d292"
+  },
+  "fileExplorer.quickLookTooLarge.dismiss": "Avfärda",
+  "@fileExplorer.quickLookTooLarge.dismiss": {
+    "sourceHash": "48845bf"
   },
   "fileExplorer.navigation.groupFavorites": "Favoriter",
   "@fileExplorer.navigation.groupFavorites": {

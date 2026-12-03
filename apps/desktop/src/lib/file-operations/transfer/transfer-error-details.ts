@@ -20,6 +20,7 @@ const pathOnlyTypes = new Set<WriteOperationError['type']>([
   'file_locked',
   'trash_not_supported',
   'connection_interrupted',
+  'write_not_confirmed',
   'link_needs_consent',
   'name_too_long',
   'delete_pending',
@@ -131,6 +132,7 @@ const variantDetailFormatters: VariantDetailFormatters = {
     `Waited: ${error.gaveUpAfterSecs === null ? 'no' : `${String(error.gaveUpAfterSecs)} s`}`,
   ],
   changed_while_disconnected: (error) => [`Path: ${error.path}`, `Volume: ${error.volumeName}`],
+  source_already_at_destination: (error) => [`Path: ${error.path}`, `Destination: ${error.destination}`],
   move_not_confirmed: (error) => [
     `Path: ${error.path}`,
     ...(error.errno !== null ? [`Errno: ${String(error.errno)}`] : []),

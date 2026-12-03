@@ -251,6 +251,10 @@
   "@multiRename.notPortableSummary": {
     "sourceHash": "4eb996d"
   },
+  "multiRename.losingExtensionsSummary": "{scope, select, all {После переименования все файлы потеряют расширения.} other {После переименования некоторые файлы потеряют расширения.}}",
+  "@multiRename.losingExtensionsSummary": {
+    "sourceHash": "ee4fb20"
+  },
   "multiRename.error.unclosed": "У обозначения нет закрывающей скобки «]»",
   "@multiRename.error.unclosed": {
     "sourceHash": "aa4efba"

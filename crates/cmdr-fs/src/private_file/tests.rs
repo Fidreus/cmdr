@@ -199,3 +199,104 @@ mod windows {
         assert_exactly_owner_only(&path);
     }
 }
+
+#[cfg(target_os = "macos")]
+mod macos {
+    use super::*;
+
+    /// A folder whose ACL hands `everyone` read access to every file made in it. Mode bits don't
+    /// override an ACE, so a file that inherits this one is readable by every account however
+    /// tight its mode.
+    fn folder_lending_read_to_everyone() -> tempfile::TempDir {
+        let dir = tempfile::tempdir().expect("temp dir");
+        let status = std::process::Command::new("chmod")
+            .arg("+a")
+            .arg("group:everyone allow read,file_inherit")
+            .arg(dir.path())
+            .status()
+            .expect("run chmod");
+        assert!(status.success(), "give the folder an inheritable allow-read entry");
+        let ordinary = dir.path().join("ordinary");
+        drop(
+            std::fs::OpenOptions::new()
+                .write(true)
+                .create_new(true)
+                .mode(0o600)
+                .open(&ordinary)
+                .expect("an ordinary 0600 create"),
+        );
+        assert!(
+            !acl_entries(&ordinary).is_empty(),
+            "the folder's entry reaches an ordinary 0600 file, so the setup holds"
+        );
+        assert!(
+            !is_private_to_current_user(&ordinary).expect("read access"),
+            "a 0600 file carrying another principal's entry isn't private"
+        );
+        dir
+    }
+
+    fn acl_entries(path: &Path) -> Vec<exacl::AclEntry> {
+        exacl::getfacl(path, exacl::AclOption::SYMLINK_ACL).expect("read the ACL")
+    }
+
+    use std::os::unix::fs::OpenOptionsExt;
+
+    #[test]
+    fn create_new_takes_no_entry_from_the_folder() {
+        let dir = folder_lending_read_to_everyone();
+        let path = dir.path().join("secret");
+        create_new(&path).expect("create").write_all(b"s3cret").expect("write");
+        assert_eq!(acl_entries(&path), vec![], "the file carries no entry");
+        assert!(is_private_to_current_user(&path).expect("read access"));
+    }
+
+    #[test]
+    fn write_atomically_takes_no_entry_from_the_folder() {
+        let dir = folder_lending_read_to_everyone();
+        let path = dir.path().join("mcp.token");
+        write_atomically(&path, b"token").expect("write");
+        assert_eq!(acl_entries(&path), vec![], "the file carries no entry");
+        assert!(is_private_to_current_user(&path).expect("read access"));
+        assert_eq!(std::fs::read(&path).expect("read back"), b"token");
+    }
+}
+
+/// A POSIX default ACL on the folder does land on the new file, but the `0600` create mode zeroes
+/// its mask, so every named entry is inert, and the mode bits (which show the mask as the group
+/// class) still say owner-only.
+#[cfg(target_os = "linux")]
+#[test]
+fn on_linux_a_default_acl_on_the_folder_grants_nothing() {
+    use exacl::{AclEntry, AclEntryKind, AclOption, Perm};
+    let dir = tempfile::tempdir().expect("temp dir");
+    let all = Perm::READ | Perm::WRITE | Perm::EXECUTE;
+    let default_acl = [
+        AclEntry::allow_user("", all, None),
+        AclEntry::allow_group("", all, None),
+        AclEntry::allow_other(Perm::READ, None),
+        AclEntry::allow_group("12345", Perm::READ, None),
+        AclEntry::allow_user("4321", Perm::READ | Perm::WRITE, None),
+        AclEntry::allow_mask(all, None),
+    ];
+    match exacl::setfacl(&[dir.path()], &default_acl, AclOption::DEFAULT_ACL) {
+        Ok(()) => {}
+        // A temp filesystem built without POSIX ACLs can't hold the setup; nothing to test there.
+        Err(e) if e.raw_os_error() == Some(libc::EOPNOTSUPP) => return,
+        Err(e) => panic!("set the folder's default ACL: {e}"),
+    }
+
+    let path = dir.path().join("secret");
+    write_atomically(&path, b"x").expect("write");
+
+    assert!(is_private_to_current_user(&path).expect("read access"));
+    let entries = exacl::getfacl(&path, None).expect("read the ACL");
+    let mask = entries
+        .iter()
+        .find(|entry| entry.kind == AclEntryKind::Mask)
+        .expect("the inherited named entries come with a mask");
+    assert!(
+        mask.perms.is_empty(),
+        "the mask lets no named entry through: {entries:?}"
+    );
+}

@@ -78,8 +78,8 @@ import { saveAppStatus, saveLastUsedPathForVolume } from '#lib/app-status-store.
 import type { ViewMode } from '#lib/app-status-store.js'
 import { recordVisit } from '#lib/tauri-commands/index.js'
 import type { SortColumn, SortOrder } from '../types'
-import type { LastUsedPathRecord } from './navigate'
-import { capabilitiesForPane } from './volume-capabilities'
+import type { LastUsedPathRecord } from './navigate/navigate'
+import { capabilitiesForPane } from './volume/volume-capabilities'
 
 /**
  * The nav-state the subscriber reads off the store, plus the persistence hooks.

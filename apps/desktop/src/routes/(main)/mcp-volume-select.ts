@@ -3,7 +3,7 @@
  * agent where the pane came to rest.
  *
  * The switch commits the volume's root optimistically, and its background correction then
- * reopens the folder last used there (`pane/navigate.ts` § "`settled` resolve point").
+ * reopens the folder last used there (`pane/navigate/navigate.ts` § "`settled` resolve point").
  * Acking before that correction landed let it arrive AFTER the reply and supersede the
  * agent's next `nav_to_path` ("Superseded by new navigation"). So the reply waits for the
  * switch's `corrected`, then for the pane to go quiet on whatever it decided
@@ -19,8 +19,8 @@
  * log line and breadcrumb every command gets.
  */
 
-import { capabilitiesFor } from '#lib/file-explorer/pane/volume-capabilities.js'
-import type { VolumeSelectOutcome } from '#lib/file-explorer/pane/volume-selection.js'
+import { capabilitiesFor } from '#lib/file-explorer/pane/volume/volume-capabilities.js'
+import type { VolumeSelectOutcome } from '#lib/file-explorer/pane/navigate/volume-selection.js'
 import { getAppLogger } from '#lib/logging/logger.js'
 import type { ExplorerAPI } from './explorer-api'
 import {

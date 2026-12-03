@@ -24,7 +24,7 @@
  */
 
 import { checkFullDiskAccessQuiet } from '#lib/tauri-commands/index.js'
-import { capabilitiesFor } from '#lib/file-explorer/pane/volume-capabilities.js'
+import { capabilitiesFor } from '#lib/file-explorer/pane/volume/volume-capabilities.js'
 import { hasCapability } from '#lib/platform/index.js'
 import { getVolumes } from '#lib/stores/volume-store.svelte.js'
 import { isDriveSilenced, silenceDrive as silenceDrivePref } from '#lib/indexing/drive-index-prefs.js'

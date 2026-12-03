@@ -680,6 +680,98 @@
   "@aboutThis.owner.partOfOs": {
     "sourceHash": "627aa11"
   },
+  "aboutThis.owner.partOfMacOs": "Součást macOS",
+  "@aboutThis.owner.partOfMacOs": {
+    "sourceHash": "f8ddec4"
+  },
+  "aboutThis.owner.toolHow": "Určeno podle názvu složky. Cmdr nekontroluje, jestli je nástroj nainstalovaný.",
+  "@aboutThis.owner.toolHow": {
+    "sourceHash": "e6f4a55"
+  },
+  "aboutThis.homeTool.cargo": "Cargo, správce balíčků pro Rust",
+  "@aboutThis.homeTool.cargo": {
+    "sourceHash": "f0f13ae"
+  },
+  "aboutThis.homeTool.rustup": "rustup, instalátor sad nástrojů pro Rust",
+  "@aboutThis.homeTool.rustup": {
+    "sourceHash": "58f4f40"
+  },
+  "aboutThis.homeTool.npm": "npm, správce balíčků pro Node.js",
+  "@aboutThis.homeTool.npm": {
+    "sourceHash": "bff0e21"
+  },
+  "aboutThis.homeTool.nvm": "nvm, správce verzí Node.js",
+  "@aboutThis.homeTool.nvm": {
+    "sourceHash": "4915465"
+  },
+  "aboutThis.homeTool.bun": "Bun, běhové prostředí a správce balíčků pro JavaScript",
+  "@aboutThis.homeTool.bun": {
+    "sourceHash": "019a54a"
+  },
+  "aboutThis.homeTool.docker": "Nástroj příkazového řádku pro Docker",
+  "@aboutThis.homeTool.docker": {
+    "sourceHash": "92ed114"
+  },
+  "aboutThis.homeTool.kubectl": "kubectl, nástroj příkazového řádku pro Kubernetes",
+  "@aboutThis.homeTool.kubectl": {
+    "sourceHash": "e086c96"
+  },
+  "aboutThis.homeTool.awsCli": "Nástroj příkazového řádku pro AWS",
+  "@aboutThis.homeTool.awsCli": {
+    "sourceHash": "1dc7427"
+  },
+  "aboutThis.homeTool.ssh": "SSH, pro přihlašování k jiným počítačům",
+  "@aboutThis.homeTool.ssh": {
+    "sourceHash": "45b1d3f"
+  },
+  "aboutThis.homeTool.gnuPg": "GnuPG, pro šifrovací a podpisové klíče",
+  "@aboutThis.homeTool.gnuPg": {
+    "sourceHash": "f5294a5"
+  },
+  "aboutThis.homeTool.gradle": "Gradle, nástroj pro sestavení",
+  "@aboutThis.homeTool.gradle": {
+    "sourceHash": "35a1340"
+  },
+  "aboutThis.homeTool.maven": "Maven, nástroj pro sestavení",
+  "@aboutThis.homeTool.maven": {
+    "sourceHash": "91ab49c"
+  },
+  "aboutThis.homeTool.sdkman": "SDKMAN!, správce pro Javu a další vývojové sady",
+  "@aboutThis.homeTool.sdkman": {
+    "sourceHash": "70d85b6"
+  },
+  "aboutThis.homeTool.pyenv": "pyenv, správce verzí Pythonu",
+  "@aboutThis.homeTool.pyenv": {
+    "sourceHash": "931ea3a"
+  },
+  "aboutThis.homeTool.rbenv": "rbenv, správce verzí Ruby",
+  "@aboutThis.homeTool.rbenv": {
+    "sourceHash": "b68171a"
+  },
+  "aboutThis.homeTool.nuGet": "NuGet, správce balíčků pro .NET",
+  "@aboutThis.homeTool.nuGet": {
+    "sourceHash": "ef8efdf"
+  },
+  "aboutThis.homeTool.dotNet": "Nástroje příkazového řádku pro .NET",
+  "@aboutThis.homeTool.dotNet": {
+    "sourceHash": "c3d8d6d"
+  },
+  "aboutThis.homeTool.pub": "pub, správce balíčků pro Dart",
+  "@aboutThis.homeTool.pub": {
+    "sourceHash": "e704dc5"
+  },
+  "aboutThis.homeTool.vsCode": "Rozšíření pro Visual Studio Code",
+  "@aboutThis.homeTool.vsCode": {
+    "sourceHash": "4a93a8e"
+  },
+  "aboutThis.homeTool.ohMyZsh": "Oh My Zsh, sada nastavení pro shell Zsh",
+  "@aboutThis.homeTool.ohMyZsh": {
+    "sourceHash": "011906b"
+  },
+  "aboutThis.homeTool.ollama": "Ollama, pro spouštění modelů AI na tomto počítači",
+  "@aboutThis.homeTool.ollama": {
+    "sourceHash": "7959bf4"
+  },
   "aboutThis.owner.installedBy": "Nainstalováno balíčkem {pkgId}",
   "@aboutThis.owner.installedBy": {
     "sourceHash": "c3271fd"
@@ -723,6 +815,18 @@
   "aboutThis.standardFolder.public": "Vaše složka Veřejné",
   "@aboutThis.standardFolder.public": {
     "sourceHash": "c4d7b03"
+  },
+  "aboutThis.standardFolder.videos": "Vaše složka Videa",
+  "@aboutThis.standardFolder.videos": {
+    "sourceHash": "8a56d72"
+  },
+  "aboutThis.standardFolder.templates": "Vaše složka Šablony",
+  "@aboutThis.standardFolder.templates": {
+    "sourceHash": "56f682b"
+  },
+  "aboutThis.standardFolder.named": "Vaše složka {name}",
+  "@aboutThis.standardFolder.named": {
+    "sourceHash": "48ae5d8"
   },
   "aboutThis.standardFolder.homeLibrary": "Vaše složka Knihovna",
   "@aboutThis.standardFolder.homeLibrary": {
@@ -1036,6 +1140,22 @@
   "aboutThis.removal.regeneratedCache": "{hasApp, select, yes {Je to mezipaměť aplikace {app}: aplikace {app} si ji zapíše znovu a do té doby bude pomalejší.} other {Je to mezipaměť: co ji zapsalo, zapíše ji znovu a do té doby bude pomalejší.}}",
   "@aboutThis.removal.regeneratedCache": {
     "sourceHash": "9e428d5"
+  },
+  "aboutThis.removal.toolKeys": "Nástroj {tool} tu uchovává klíče nebo přihlášení: museli byste se znovu přihlásit nebo znovu nastavit přístup a klíč, který není uložený nikde jinde, bude natrvalo pryč.",
+  "@aboutThis.removal.toolKeys": {
+    "sourceHash": "0bbb85a"
+  },
+  "aboutThis.removal.toolSettings": "Nástroj {tool} tu uchovává svá nastavení a ta by se vrátila na výchozí hodnoty.",
+  "@aboutThis.removal.toolSettings": {
+    "sourceHash": "43f67e3"
+  },
+  "aboutThis.removal.toolInstalls": "Nástroj {tool} tu uchovává, co nainstaloval, a vše, co to používá, přestane fungovat, dokud se to znovu nenainstaluje.",
+  "@aboutThis.removal.toolInstalls": {
+    "sourceHash": "d048a65"
+  },
+  "aboutThis.removal.toolCache": "Nástroj {tool} tu uchovává mezipaměť, kterou podle potřeby znovu stáhne nebo sestaví. To zabere čas a může to vyžadovat internet.",
+  "@aboutThis.removal.toolCache": {
+    "sourceHash": "25775ab"
   },
   "aboutThis.removal.otherNamesRemain": "{count, plural, one {Na stejný obsah odkazuje ještě jeden název, takže obsah zůstane.} few {Na stejný obsah odkazují ještě {countText} další názvy, takže obsah zůstane.} many {Na stejný obsah odkazuje ještě {countText} dalšího názvu, takže obsah zůstane.} other {Na stejný obsah odkazuje ještě {countText} dalších názvů, takže obsah zůstane.}}",
   "@aboutThis.removal.otherNamesRemain": {

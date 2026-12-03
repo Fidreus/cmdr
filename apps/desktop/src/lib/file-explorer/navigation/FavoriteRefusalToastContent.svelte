@@ -36,13 +36,3 @@
         </ToastActions>
     {/if}
 </div>
-
-<style>
-    .content {
-        font-size: var(--font-size-sm);
-    }
-
-    .body {
-        color: var(--color-text-primary);
-    }
-</style>

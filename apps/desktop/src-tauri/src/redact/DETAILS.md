@@ -60,6 +60,13 @@ A producer that knows what a value is wraps it between its kind's opener and the
 U+FDD0–U+FDEF defined once in `crates/cmdr-fs/src/log_private.rs` (`LogKind`, `CLOSER`, `RESERVED`; nothing here lists
 a code point). `markers.rs` reads them first, on every line, in the shared `redact_with`, so both `redact_line`s run it.
 
+**Decision: noncharacters, one single-char opener per kind.** Printable brackets would collide with real names far more
+often. A single-char opener keeps every sink trivial (strip one char range, nothing to parse) and keeps the escaped form
+one fixed shape, which is why the kind is the opener itself rather than a `U+FDD0 <kind> value U+FDD1` sequence (the
+shape #491 first sketched). ❗ Noncharacters are still valid Unicode scalar values that APFS and ext4 store, so a real
+filename can hold a marker. That's why the content encoding below and fail-closed parsing are mandatory: a hostile name
+must never close a span early, and a broken span must never leave its tail unredacted.
+
 **The content encoding.** A span's value is always written as the BODY of `{:?}` (what `<str as Debug>` writes between
 its quotes), raw markers around it, in a `{}` site and a `{:?}` site alike (the latter inside quotes). Every `{:?}` the
 marked text goes through afterwards (a keyed field, `LogDetail`, a derived `Debug`) escapes the markers too: a

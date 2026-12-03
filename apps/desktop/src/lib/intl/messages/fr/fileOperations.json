@@ -24,6 +24,14 @@
   "@fileOperations.delete.noTrashWarningRest": {
     "sourceHash": "0d73f99"
   },
+  "fileOperations.delete.s3VersionsKeptEnabled": "Ce compartiment conserve les versions, donc les fichiers supprimés restent stockés (et facturés) sous forme d’anciennes versions jusqu’à ce que vous les supprimiez dans la console de votre fournisseur.",
+  "@fileOperations.delete.s3VersionsKeptEnabled": {
+    "sourceHash": "cb3c01e"
+  },
+  "fileOperations.delete.s3VersionsKeptSuspended": "Ce compartiment conservait les versions auparavant, donc d’anciennes versions de ces fichiers peuvent rester stockées (et facturées) jusqu’à ce que vous les supprimiez dans la console de votre fournisseur.",
+  "@fileOperations.delete.s3VersionsKeptSuspended": {
+    "sourceHash": "91d859b"
+  },
   "fileOperations.delete.cloudOnlineOnlyMixedWarning": "{platform, select, windows {Une partie de votre sélection est disponible en ligne uniquement. Les déplacer vers la Corbeille les <strong>téléchargerait d’abord</strong>. Dans ce cas, Cmdr propose seulement de <strong>supprimer</strong> toute la sélection. Aucune copie ne restera dans la Corbeille, mais les services cloud gardent en général les fichiers supprimés pendant environ 30 jours. Sélectionnez « Supprimer définitivement » si la suppression vous convient, sinon annulez cette fenêtre et rendez d’abord tous les fichiers disponibles hors connexion, ou désélectionnez tous les fichiers disponibles en ligne uniquement.} other {Une partie de votre sélection est disponible en ligne uniquement. Les placer dans la corbeille les <strong>téléchargerait d’abord</strong>. Dans ce cas, Cmdr propose seulement de <strong>supprimer</strong> toute la sélection. Aucune copie ne restera dans la corbeille, mais les services cloud gardent en général leur propre corbeille pendant environ 30 jours. Cliquez sur « Supprimer » si la suppression vous convient, sinon annulez cette fenêtre et rendez d’abord tous les fichiers disponibles hors connexion, ou désélectionnez tous les fichiers disponibles en ligne uniquement.}}",
   "@fileOperations.delete.cloudOnlineOnlyMixedWarning": {
     "sourceHash": "88a6cc7"
@@ -310,13 +318,71 @@
   "@fileOperations.transferDialog.hardlinkNote": {
     "sourceHash": "acac507"
   },
-  "fileOperations.transferDialog.compressLevelCaption": "Les niveaux plus élevés produisent un zip plus petit, mais la compression prend plus de temps.",
+  "fileOperations.transferDialog.compressLevelCaption": "Les niveaux plus élevés produisent une archive plus petite, mais la compression prend plus de temps.",
   "@fileOperations.transferDialog.compressLevelCaption": {
-    "sourceHash": "58924a1"
+    "sourceHash": "fe2e981"
+  },
+  "fileOperations.transferDialog.compressPassword.toggle": "Protéger par un mot de passe",
+  "@fileOperations.transferDialog.compressPassword.toggle": {
+    "sourceHash": "9bb8dcd"
+  },
+  "fileOperations.transferDialog.compressPassword.label": "Mot de passe",
+  "@fileOperations.transferDialog.compressPassword.label": {
+    "sourceHash": "e7cf3ef"
+  },
+  "fileOperations.transferDialog.compressPassword.confirmLabel": "Confirmer le mot de passe",
+  "@fileOperations.transferDialog.compressPassword.confirmLabel": {
+    "sourceHash": "5ac265f"
+  },
+  "fileOperations.transferDialog.compressPassword.mismatch": "Les mots de passe ne correspondent pas encore.",
+  "@fileOperations.transferDialog.compressPassword.mismatch": {
+    "sourceHash": "3172160"
+  },
+  "fileOperations.transferDialog.compressPassword.info": "{platform, select, macos {Les noms des fichiers restent visibles ; seul le contenu est verrouillé. Le Finder ne sait pas ouvrir ces archives zip, mais 7-Zip, Keka, The Unarchiver et Cmdr savent le faire.} windows {Les noms des fichiers restent visibles ; seul le contenu est verrouillé. L’Explorateur de fichiers ne sait pas ouvrir ces archives zip, mais 7-Zip et Cmdr savent le faire.} other {Les noms des fichiers restent visibles ; seul le contenu est verrouillé. Votre gestionnaire de fichiers ne saura peut-être pas ouvrir ces archives zip, mais 7-Zip et Cmdr savent le faire.}}",
+  "@fileOperations.transferDialog.compressPassword.info": {
+    "sourceHash": "5f36f37"
+  },
+  "fileOperations.transferDialog.compressPassword.info7z": "{platform, select, macos {Les noms des fichiers restent visibles, sauf si vous les chiffrez aussi. Le Finder ne sait pas ouvrir les archives 7z, mais 7-Zip, Keka, The Unarchiver et Cmdr savent le faire.} windows {Les noms des fichiers restent visibles, sauf si vous les chiffrez aussi. L’Explorateur de fichiers ne sait pas ouvrir les archives 7z protégées par un mot de passe, mais 7-Zip et Cmdr savent le faire.} other {Les noms des fichiers restent visibles, sauf si vous les chiffrez aussi. Votre gestionnaire de fichiers ne saura peut-être pas ouvrir ces archives 7z, mais 7-Zip et Cmdr savent le faire.}}",
+  "@fileOperations.transferDialog.compressPassword.info7z": {
+    "sourceHash": "8462fa9"
+  },
+  "fileOperations.transferDialog.compressPassword.encryptFilenames": "Chiffrer les noms de fichiers",
+  "@fileOperations.transferDialog.compressPassword.encryptFilenames": {
+    "sourceHash": "5406bb7"
+  },
+  "fileOperations.transferDialog.compressOptions.toggle": "Options",
+  "@fileOperations.transferDialog.compressOptions.toggle": {
+    "sourceHash": "d0db8b5",
+    "sameAsSourceJustification": "French writes the plural noun Options the same way; the fr ruling for the options concept says it’s identical (ui.popover.defaultAriaLabel ships Options)."
+  },
+  "fileOperations.transferDialog.compressOptions.summary": "{format} · niveau {level}{protected, select, yes { · protégée par un mot de passe} other {}}",
+  "@fileOperations.transferDialog.compressOptions.summary": {
+    "sourceHash": "43b5210"
+  },
+  "fileOperations.transferDialog.compressOptions.heldOpen": "Finissez d’abord de saisir le mot de passe ou décochez « Protéger par un mot de passe ».",
+  "@fileOperations.transferDialog.compressOptions.heldOpen": {
+    "sourceHash": "b81e8ea"
+  },
+  "fileOperations.transferDialog.compressFormatLabel": "Format",
+  "@fileOperations.transferDialog.compressFormatLabel": {
+    "sourceHash": "2f34366",
+    "sameAsSourceJustification": "French format is the same word (fr ruling for the format concept; multiRename.mediaEditor.format ships Format; macOS Finder: Format d’archive ZIP)."
+  },
+  "fileOperations.transferDialog.compressPassword.infoLabel": "À propos des archives protégées par un mot de passe",
+  "@fileOperations.transferDialog.compressPassword.infoLabel": {
+    "sourceHash": "1e4708d"
   },
   "fileOperations.transferDialog.estimatedSize": "Taille estimée",
   "@fileOperations.transferDialog.estimatedSize": {
     "sourceHash": "d5f39d7"
+  },
+  "fileOperations.transferDialog.estimatedSizeUpTo": "Taille estimée, jusqu’à",
+  "@fileOperations.transferDialog.estimatedSizeUpTo": {
+    "sourceHash": "7d1e565"
+  },
+  "fileOperations.transferDialog.estimatedSizeUpToTooltip": "Une estimation approximative de la taille du zip compressé. Une archive 7z est presque toujours plus petite.",
+  "@fileOperations.transferDialog.estimatedSizeUpToTooltip": {
+    "sourceHash": "bff3e0f"
   },
   "fileOperations.transferDialog.estimatedSizeTooltip": "Une estimation approximative du zip compressé. La taille réelle peut varier.",
   "@fileOperations.transferDialog.estimatedSizeTooltip": {
@@ -466,9 +532,9 @@
   "@fileOperations.transferDialog.pathErrorAlreadyThere": {
     "sourceHash": "1bf762e"
   },
-  "fileOperations.transferDialog.pathErrorNotZip": "Le nom de l’archive doit se terminer par « .zip ».",
-  "@fileOperations.transferDialog.pathErrorNotZip": {
-    "sourceHash": "7700864"
+  "fileOperations.transferDialog.pathErrorNotArchive": "Le nom de l’archive doit se terminer par « .zip » ou « .7z ».",
+  "@fileOperations.transferDialog.pathErrorNotArchive": {
+    "sourceHash": "359e659"
   },
   "fileOperations.transferDialog.confirmCopy": "Copier",
   "@fileOperations.transferDialog.confirmCopy": {

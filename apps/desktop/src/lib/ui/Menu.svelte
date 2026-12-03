@@ -505,7 +505,7 @@
                     {#if section.disclosure?.expanded !== false}
                     {#if section.items.length === 0 && section.emptyLabel}
                         <!-- A real (empty) state, not a missing section: present, said, and unfocusable. -->
-                        <div class="menu-empty" data-menu-empty="" role="menuitem" aria-disabled="true" tabindex="-1">
+                        <div class="menu-empty type-hint" data-menu-empty="" role="menuitem" aria-disabled="true" tabindex="-1">
                             {section.emptyLabel}
                         </div>
                     {/if}
@@ -674,9 +674,9 @@
 
     .menu-heading {
         padding: var(--spacing-sm) var(--spacing-md) var(--spacing-xs);
-        font-size: var(--font-size-sm);
-        font-weight: 500;
-        color: var(--color-text-tertiary);
+        font-size: var(--font-size-sm); /* allowed-typography: primitive may render outside a text surface (main window): no surface default */
+        font-weight: var(--font-weight-medium); /* allowed-typography: primitive may render outside a text surface (main window): no surface default */
+        color: var(--color-text-tertiary); /* allowed-typography: primitive may render outside a text surface (main window): no surface default */
         text-transform: uppercase;
         /*noinspection CssNonIntegerLengthInPixels*/
         letter-spacing: 0.5px;
@@ -698,8 +698,7 @@
         padding: var(--spacing-sm);
         border-radius: var(--radius-md);
         cursor: default;
-        color: var(--color-text-primary);
-        font-size: var(--font-size-sm);
+        font-size: var(--font-size-sm); /* allowed-typography: primitive may render outside a text surface (main window): no surface default */
     }
 
     /* One cursor at a time: hover paints only while the keyboard isn't driving. */
@@ -736,9 +735,7 @@
 
     .menu-empty {
         padding: var(--spacing-sm) var(--spacing-md);
-        color: var(--color-text-tertiary);
         font-style: italic;
-        font-size: var(--font-size-sm);
         cursor: default;
         user-select: none;
     }

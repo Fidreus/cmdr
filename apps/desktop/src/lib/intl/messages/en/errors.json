@@ -21,7 +21,7 @@
   "errors.listing.notEnoughMemory.explanation": "The system ran out of available memory (RAM) while reading this folder. This can happen when many apps are open at once, or when a folder contains a very large number of files.",
   "errors.listing.notEnoughMemory.suggestion": "{platform, select, macos {Here’s what to try:\n- Close some apps to free up memory, especially ones using lots of resources (browsers with many tabs, editors, media apps)\n- Check memory usage in **Activity Monitor** (search for it in Spotlight)\n- Navigate here again to retry} windows {Here’s what to try:\n- Close some apps to free up memory, especially ones using lots of resources (browsers with many tabs, editors, media apps)\n- Check memory usage in **Task Manager** (press Ctrl+Shift+Esc)\n- Navigate here again to retry} other {Here’s what to try:\n- Close some apps to free up memory, especially ones using lots of resources (browsers with many tabs, editors, media apps)\n- Check memory usage in your system monitor app\n- Navigate here again to retry}}",
   "@errors.listing.notEnoughMemory.suggestion": {
-    "description": "Recovery suggestion for an out-of-memory listing error. Markdown with a bullet list. The macOS branch names Activity Monitor, which macOS ships translated: use its name in your language's macOS; \"Spotlight\" stays as-is. The Windows branch names Task Manager: use Windows' own name for it in your language; Ctrl+Shift+Esc is a key combination and stays as-is. The Linux branch names no app. The screenshot shows the macOS wording.",
+    "description": "Recovery suggestion for an out-of-memory listing error. Markdown with a bullet list. The macOS branch names Activity Monitor, which macOS ships translated: use its name in your language's macOS; \"Spotlight\" stays as-is. The Windows branch names Task Manager: use Windows' own name for it in your language; Ctrl+Shift+Esc is a key combination: write it with your language's Windows key names (German Strg+Umschalt+Esc), as Microsoft's own docs in your language do. The Linux branch names no app. The screenshot shows the macOS wording.",
     "screenshot": "error-message-example.png",
     "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
   },
@@ -612,7 +612,7 @@
   "errors.listing.diskReadProblem.explanation": "Cmdr hit a hardware-level read problem at `{path}`. This means the disk or device had trouble reading the data, which could be a temporary glitch or a sign of a failing disk.",
   "errors.listing.diskReadProblem.suggestion": "{platform, select, macos {Here’s what to try:\n- Check that the disk or device is still properly connected\n- Open **Disk Utility** (search for it in Spotlight) and run **First Aid** on this volume\n- If this keeps happening, back up your data as soon as possible. The disk may be developing bad sectors or starting to wear out.} windows {Here’s what to try:\n- Check that the drive or device is still properly connected\n- In File Explorer, right-click the drive, select **Properties**, then **Tools > Check** to scan it for problems\n- If this keeps happening, back up your data as soon as possible. The drive may be developing bad sectors or starting to wear out.} other {Here’s what to try:\n- Check that the disk or device is still properly connected\n- Check the file system with your desktop’s disk tool (for example, GNOME Disks)\n- If this keeps happening, back up your data as soon as possible. The disk may be developing bad sectors or starting to wear out.}}",
   "@errors.listing.diskReadProblem.suggestion": {
-    "description": "Recovery suggestion for a disk read problem. Markdown bullet list. \"Spotlight\" is a macOS feature name Apple keeps English everywhere; do NOT translate it. The macOS branch names \"Disk Utility\" and its \"First Aid\" button, which macOS localizes: use the ones your language's macOS shows (check the reference pile or the app bundle). The Windows branch quotes File Explorer's **Properties** and its **Tools > Check**: use the labels your language's Windows shows. The Linux branch names no app beyond its example, GNOME Disks, a product name. The screenshot shows the macOS wording.",
+    "description": "Recovery suggestion for a disk read problem. Markdown bullet list. \"Spotlight\" is a macOS feature name Apple keeps English everywhere; do NOT translate it. The macOS branch names \"Disk Utility\" and its \"First Aid\" button, which macOS localizes: use the ones your language's macOS shows (check the reference pile or the app bundle). The Windows branch quotes File Explorer's **Properties** and its **Tools > Check**: use the labels your language's Windows shows. The Linux branch names no app beyond its example, GNOME Disks: use the name GNOME's own translation gives that app in your language (de “Laufwerke”). The screenshot shows the macOS wording.",
     "screenshot": "error-message-example.png",
     "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
   },
@@ -630,7 +630,7 @@
   "errors.listing.unexpectedSystemResponse.explanation": "The system returned an unexpected response for this operation. This can happen when a volume’s file system has inconsistencies, or when the volume is in an unusual state.",
   "errors.listing.unexpectedSystemResponse.suggestion": "{platform, select, macos {Here’s what to try:\n- Navigate here again to retry\n- If this keeps happening, open **Disk Utility** (search for it in Spotlight) and run **First Aid** on this volume to check for file system problems} windows {Here’s what to try:\n- Navigate here again to retry\n- If this keeps happening, right-click the drive in File Explorer, select **Properties**, then **Tools > Check** to look for file system problems} other {Here’s what to try:\n- Navigate here again to retry\n- If this keeps happening, check the file system with your desktop’s disk tool (for example, GNOME Disks)}}",
   "@errors.listing.unexpectedSystemResponse.suggestion": {
-    "description": "Recovery suggestion for an unexpected system response. Markdown bullet list. \"Spotlight\" is a macOS feature name Apple keeps English everywhere; do NOT translate it. The macOS branch names \"Disk Utility\" and its \"First Aid\" button, which macOS localizes: use the ones your language's macOS shows (check the reference pile or the app bundle). The Windows branch quotes File Explorer's **Properties** and its **Tools > Check**: use the labels your language's Windows shows. The Linux branch names no app beyond its example, GNOME Disks, a product name. The screenshot shows the macOS wording.",
+    "description": "Recovery suggestion for an unexpected system response. Markdown bullet list. \"Spotlight\" is a macOS feature name Apple keeps English everywhere; do NOT translate it. The macOS branch names \"Disk Utility\" and its \"First Aid\" button, which macOS localizes: use the ones your language's macOS shows (check the reference pile or the app bundle). The Windows branch quotes File Explorer's **Properties** and its **Tools > Check**: use the labels your language's Windows shows. The Linux branch names no app beyond its example, GNOME Disks: use the name GNOME's own translation gives that app in your language (de “Laufwerke”). The screenshot shows the macOS wording.",
     "screenshot": "error-message-example.png",
     "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
   },
@@ -772,6 +772,29 @@
   "errors.listing.remotePermissionDenied.suggestion": "{platform, select, macos {Here’s what to try:\n- Check the folder’s permissions on the server, and which account you mounted the share with\n- Some folders belong to the server’s own system account (`lost+found` on a Linux share, for example) and stay closed to everyone else\n- To connect as someone else, eject the share and mount it again with those credentials} windows {Here’s what to try:\n- Check the folder’s permissions on the server, and which account you connected the share with\n- Some folders belong to the server’s own system account (`lost+found` on a Linux share, for example) and stay closed to everyone else\n- To connect as someone else, disconnect the share and connect it again with those credentials} other {Here’s what to try:\n- Check the folder’s permissions on the server, and which account you mounted the share with\n- Some folders belong to the server’s own system account (`lost+found` on a Linux share, for example) and stay closed to everyone else\n- To connect as someone else, unmount the share and mount it again with those credentials}}",
   "@errors.listing.remotePermissionDenied.suggestion": {
     "description": "Recovery suggestion for a folder a network file server refuses. Markdown bullet list. \"lost+found\" is a literal Linux directory name; do NOT translate. Each branch names the step its own OS takes for a share: the macOS branch ejects it (Finder's word), the Windows branch disconnects it, and the Linux branch unmounts it. Use each OS's own word in your language. The screenshot shows the macOS wording.",
+    "screenshot": "error-message-example.png",
+    "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
+  },
+  "errors.listing.nfsMountRefused.title": "{platform, select, macos {The server refused this Mac} other {The server refused this computer}}",
+  "@errors.listing.nfsMountRefused.title": {
+    "description": "Title of the listing error panel when the server behind a share mounted with NFS turns this whole computer away: even the share's top folder won't open. It's the server's rule about which computers may connect, not a privacy setting on the Mac and not this folder's permissions. Plain text. The macOS branch says \"Mac\", Apple's product name; keep it. The other branch says \"computer\".",
+    "screenshot": "error-message-example.png",
+    "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
+  },
+  "errors.listing.nfsMountRefused.explanation": "{platform, select, macos {`{path}` is on an NFS share, and its server won’t let this Mac in. The server decides which computers may connect, so no setting on this Mac changes that.} other {`{path}` is on an NFS share, and its server won’t let this computer in. The server decides which computers may connect, so no setting on this computer changes that.}}",
+  "@errors.listing.nfsMountRefused.explanation": {
+    "description": "Body of the listing error panel when an NFS server refuses this Mac. Markdown. \"NFS\" (a network file sharing protocol) and \"Mac\" are proper names; do NOT translate. The macOS branch says \"Mac\", the other branch \"computer\". The point is that the fix lives on the server, never in the Mac's settings.",
+    "placeholders": {
+      "path": {
+        "description": "Absolute path of the folder on the mounted NFS share, rendered as inline code."
+      }
+    },
+    "screenshot": "error-message-example.png",
+    "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
+  },
+  "errors.listing.nfsMountRefused.suggestion": "{platform, select, macos {Here’s what to try:\n- Connect through Cmdr instead: open **Servers** and connect to this server from there. Cmdr’s own NFS connection needs no mount and often gets in where this Mac’s mount is turned away\n- Check the share’s NFS rules on the server: many NAS boxes only let in connections from privileged ports, or from addresses on their list. Allow this Mac there\n- After the server restarts, check those rules again: some NAS boxes rewrite them on every restart} other {Here’s what to try:\n- Connect through Cmdr instead: open **Servers** and connect to this server from there. Cmdr’s own NFS connection needs no mount and often gets in where this computer’s mount is turned away\n- Check the share’s NFS rules on the server: many NAS boxes only let in connections from privileged ports, or from addresses on their list. Allow this computer there\n- After the server restarts, check those rules again: some NAS boxes rewrite them on every restart}}",
+  "@errors.listing.nfsMountRefused.suggestion": {
+    "description": "Recovery suggestion when an NFS server refuses this Mac. Markdown bullet list. **Servers** quotes the label of Cmdr's network view in the volume switcher (fileExplorer.navigation.networkVolume): match it exactly. \"NFS\", \"NAS\", and \"Mac\" are proper names or common acronyms; keep them. \"Privileged ports\" is the networking term (port numbers below 1024) the NAS settings use; use the term your language's NAS admin screens use. Don't word it as a macOS privacy setting: nothing on the Mac changes the answer.",
     "screenshot": "error-message-example.png",
     "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
   },
@@ -1783,6 +1806,32 @@
     "description": "Recovery suggestion when the source item is gone, shown in the copy/move/delete error dialog. Plain text.",
     "screenshot": "transfer-error-source_not_found.png"
   },
+  "errors.write.sourceAlreadyAtDestination.title": "Already moved",
+  "errors.write.sourceAlreadyAtDestination.message": "“{name}” isn’t in its old folder anymore, and “{destination}” already exists. An earlier move most likely finished, even though Cmdr couldn’t confirm it at the time.",
+  "errors.write.sourceAlreadyAtDestination.suggestion": "Open the destination to check it’s what you expect. Cmdr didn’t change anything this time.",
+  "@errors.write.sourceAlreadyAtDestination.title": {
+    "description": "Title of the move error dialog when the item to move is gone from where it was, and an item with the same name is already in the destination folder: typically a retry of a move whose earlier attempt really finished while the connection to a server dropped. Short. Plain text.",
+    "screenshot": "error-message-example.png",
+    "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
+  },
+  "@errors.write.sourceAlreadyAtDestination.message": {
+    "description": "Body of that move error dialog. Plain text, a raw errors.* string (no ICU). It reassures that the item isn't lost: it's most likely already where the person wanted it. Cmdr can't prove the item there is the same one, so keep the hedge (\"most likely\").",
+    "placeholders": {
+      "name": {
+        "description": "The name of the item the person asked to move (file or folder). Do not translate it."
+      },
+      "destination": {
+        "description": "The full path of the item with that name in the destination folder, inserted verbatim. Do not translate or reformat it."
+      }
+    },
+    "screenshot": "error-message-example.png",
+    "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
+  },
+  "@errors.write.sourceAlreadyAtDestination.suggestion": {
+    "description": "What to do after that move stopped: look at the destination to confirm the item there is the right one. The second sentence promises this attempt changed nothing. Plain text.",
+    "screenshot": "error-message-example.png",
+    "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
+  },
   "errors.write.destinationNotFound.title": "Couldn’t find the destination folder",
   "errors.write.destinationNotFound.message.copy": "The folder you’re copying into isn’t there anymore, so there was nowhere to put your files. The originals are untouched.",
   "errors.write.destinationNotFound.message.move": "The folder you’re moving into isn’t there anymore, so there was nowhere to put your files. The originals are untouched.",
@@ -2089,6 +2138,24 @@
   "@errors.write.connectionInterrupted.suggestion": {
     "description": "Recovery suggestion when a network connection dropped mid-operation. Plain text.",
     "screenshot": "transfer-error-connection_interrupted.png"
+  },
+  "errors.write.writeNotConfirmed.title": "The device didn’t confirm it saved the file",
+  "errors.write.writeNotConfirmed.message": "The device received all of this file but didn’t confirm it saved it, even after a long wait.",
+  "errors.write.writeNotConfirmed.suggestion": "Check whether the file is on the device. If it isn’t, restart the device and try again.",
+  "@errors.write.writeNotConfirmed.title": {
+    "description": "Title of the copy/move error dialog when a USB device (a phone, camera, or GPS unit connected over MTP) received every byte of a file but never answered that it had saved it. Plain text. \"Confirm\" is literal: the file may or may not be on the device, Cmdr can't tell. Cmdr never uses the words \"error\" or \"failed\" in messages people read.",
+    "screenshot": "error-message-example.png",
+    "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
+  },
+  "@errors.write.writeNotConfirmed.message": {
+    "description": "Body of that dialog. Plain text, raw errors.* string, no placeholders. \"A long wait\" is real: Cmdr waits longer the bigger the file (minutes for a multi-GB one) before giving up on the device's answer. The dialog offers no Retry, because sending the file again usually ends the same way.",
+    "screenshot": "error-message-example.png",
+    "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
+  },
+  "@errors.write.writeNotConfirmed.suggestion": {
+    "description": "Recovery suggestion for that dialog. Plain text. Asks the person to look for the file on the device first, and only if it's missing, to restart (power-cycle) the device and copy again.",
+    "screenshot": "error-message-example.png",
+    "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
   },
   "errors.write.serverConnectionLost.title": "Lost the connection to {volumeName}",
   "errors.write.serverConnectionLost.message.gaveUp.copy": "Cmdr waited {duration} for {volumeName} to come back, then stopped. It was copying {fileName}.",
@@ -2541,7 +2608,7 @@
     "screenshot": "error-message-example.png",
     "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
   },
-  "errors.write.trashRefused.suggestion.trashNotWritableWithKey": "{platform, select, macos {This can happen when the trash folder’s permissions change, for example after moving to a new Mac. To fix it, make your user account the owner of the trash folder again, with read and write access. On your Mac’s main drive, that’s the hidden .Trash folder in your home folder. You can still delete the items permanently with {deletePermanentlyKey}.} windows {This can happen when the Recycle Bin’s permissions change, for example after moving to a new PC. You can still delete the items permanently with {deletePermanentlyKey}.} other {This can happen when the trash folder’s permissions change, for example after moving to a new computer. To fix it, make your user account the owner of the trash folder again, with read and write access. You can still delete the items permanently with {deletePermanentlyKey}.}}",
+  "errors.write.trashRefused.suggestion.trashNotWritableWithKey": "{platform, select, macos {This can happen when the trash folder’s permissions change, for example after moving to a new Mac. To fix it, make your user account the owner of the trash folder again, with read and write access. On your startup disk, that’s the hidden .Trash folder in your home folder. You can still delete the items permanently with {deletePermanentlyKey}.} windows {This can happen when the Recycle Bin’s permissions change, for example after moving to a new PC. You can still delete the items permanently with {deletePermanentlyKey}.} other {This can happen when the trash folder’s permissions change, for example after moving to a new computer. To fix it, make your user account the owner of the trash folder again, with read and write access. You can still delete the items permanently with {deletePermanentlyKey}.}}",
   "@errors.write.trashRefused.suggestion.trashNotWritableWithKey": {
     "description": "Recovery suggestion when the drive's trash folder doesn't let the app add anything to it. Plain text. The first sentence says how that usually happens (moving to a new computer is one example; each branch names its own kind). The macOS and other branches then say how to repair it: the trash folder usually still belongs to the user account of the old computer, so the person makes their own account its owner again, with permission to read and write in it; the macOS branch adds where that folder is for the Mac's main drive (\".Trash\" is the folder's real name, keep it as-is). The last sentence offers deleting permanently instead, which doesn't need the trash, by the key that does it. When no key runs Delete permanently, the suggestion reads \"errors.write.trashRefused.suggestion.trashNotWritableWithoutKey\" instead. The Windows branch names the Recycle Bin, Windows' own name for it. The screenshot shows the macOS wording.",
     "placeholders": {
@@ -2550,7 +2617,7 @@
     "screenshot": "error-message-example.png",
     "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
   },
-  "errors.write.trashRefused.suggestion.trashNotWritableWithoutKey": "{platform, select, macos {This can happen when the trash folder’s permissions change, for example after moving to a new Mac. To fix it, make your user account the owner of the trash folder again, with read and write access. On your Mac’s main drive, that’s the hidden .Trash folder in your home folder. You can still delete the items with the Delete permanently command.} windows {This can happen when the Recycle Bin’s permissions change, for example after moving to a new PC. You can still delete the items with the Delete permanently command.} other {This can happen when the trash folder’s permissions change, for example after moving to a new computer. To fix it, make your user account the owner of the trash folder again, with read and write access. You can still delete the items with the Delete permanently command.}}",
+  "errors.write.trashRefused.suggestion.trashNotWritableWithoutKey": "{platform, select, macos {This can happen when the trash folder’s permissions change, for example after moving to a new Mac. To fix it, make your user account the owner of the trash folder again, with read and write access. On your startup disk, that’s the hidden .Trash folder in your home folder. You can still delete the items with the Delete permanently command.} windows {This can happen when the Recycle Bin’s permissions change, for example after moving to a new PC. You can still delete the items with the Delete permanently command.} other {This can happen when the trash folder’s permissions change, for example after moving to a new computer. To fix it, make your user account the owner of the trash folder again, with read and write access. You can still delete the items with the Delete permanently command.}}",
   "@errors.write.trashRefused.suggestion.trashNotWritableWithoutKey": {
     "description": "The keyless sibling of errors.write.trashRefused.suggestion.trashNotWritableWithKey, shown when no key runs Delete permanently (the user removed it), so it names the command instead of a key; keep the two worded alike. Plain text. \"Delete permanently\" is the name of Cmdr’s command as the command palette and the menu show it (commands.fileDeletePermanently.label); use the same name. The Windows branch names the Recycle Bin, Windows' own name for it. The screenshot shows the macOS wording.",
     "screenshot": "error-message-example.png",
@@ -3030,7 +3097,7 @@
     "screenshot": "transfer-error-folder_holds_unlisted_items.png"
   },
   "errors.write.cantTellIfSameFile.title": "This might be the file you’re copying",
-  "errors.write.cantTellIfSameFile.message": "This drive doesn’t say whether {path} is the very file you’re copying, reached another way. Replacing it could have erased your original, so Cmdr stopped the copy here and left that file as it was.",
+  "errors.write.cantTellIfSameFile.message": "{platform, select, windows {This drive doesn’t say whether {path} is the very file you’re copying, reached another way. Replacing it could have erased your original, so Cmdr stopped the copy here and left that file as it was.} other {This drive doesn’t say whether {path} is the very file you’re copying, reached another way. Replacing it could have erased your original, so Cmdr stopped the copy here and left that file as it was.}}",
   "errors.write.cantTellIfSameFile.suggestion": "If you’re sure they’re two different files, delete the one at the destination and copy again. Or copy to another folder, or keep both files under different names.",
   "@errors.write.cantTellIfSameFile.title": {
     "description": "Title of the error dialog when a copy was about to replace an existing file, but the system couldn't say whether that file and the one being copied are the same file reached two ways (for example through a link or a network share). Plain text.",
@@ -3043,7 +3110,10 @@
         "description": "The full path of the existing file the copy would have replaced, inserted verbatim. Do not translate or reformat it."
       }
     },
-    "screenshot": "transfer-error-cant_tell_if_same_file.png"
+    "screenshot": "transfer-error-cant_tell_if_same_file.png",
+    "identicalBranches": {
+      "windows": "Windows calls a disk a drive in its own word, which can differ from the macOS one in a translation (fr lecteur, disque), so Windows needs its own branch to translate."
+    }
   },
   "@errors.write.cantTellIfSameFile.suggestion": {
     "description": "Recovery suggestion for the same dialog. Plain text. Three ways forward: delete the existing file by hand first when the person knows it's a different file, copy into a different folder, or keep both files (the copy's option that gives the new file a different name).",
@@ -3242,14 +3312,14 @@
     "screenshot": "transfer-error-landing_not_recorded.png"
   },
   "errors.write.linksNotSupported.title": "This drive can’t hold links",
-  "errors.write.linksNotSupported.message": "The destination’s file system can’t hold symbolic links, so Cmdr didn’t copy the link to {path}. Nothing there changed.",
+  "errors.write.linksNotSupported.message": "The destination’s file system can’t hold symbolic links, so Cmdr didn’t put the link at {path}. Nothing there changed.",
   "errors.write.linksNotSupported.suggestion": "{platform, select, macos {Copy to a drive formatted as APFS or Mac OS Extended, or leave the link out of what you copy.} windows {Cmdr can’t make links on Windows yet. Leave the link out of what you copy, or copy the item it points to.} other {Copy to a drive with a Linux file system like ext4, or leave the link out of what you copy.}}",
   "@errors.write.linksNotSupported.title": {
     "description": "Title of the copy/move error dialog when the destination (some network shares, or any drive on Windows, where Cmdr makes no links yet) can’t store a symbolic link that was part of the copy. \"Links\" means symbolic links (shortcuts that point to another file or folder). Plain text.",
     "screenshot": "transfer-error-links_not_supported.png"
   },
   "@errors.write.linksNotSupported.message": {
-    "description": "Body of the copy/move error dialog when the destination's file system can't store a symbolic link. \"Symbolic links\" are shortcuts that point to another file or folder; use the platform's usual term. \"Nothing there changed\" reassures that whatever already sat at that path (a file the copy was going to replace) is untouched. \"Cmdr\" is the product name. Plain text.",
+    "description": "Body of the copy/move error dialog when the destination's file system can't store a symbolic link. \"Symbolic links\" are shortcuts that point to another file or folder; use the platform's usual term. \"Nothing there changed\" reassures that whatever already sat at that path (a file the copy was going to replace) is untouched. \"Cmdr\" is the product name. Plain text. {path} is where the link would have gone, not where it points.",
     "placeholders": {
       "path": {
         "description": "The full path where the link would have been copied, inserted verbatim. Do not translate or reformat it."
@@ -3258,7 +3328,7 @@
     "screenshot": "transfer-error-links_not_supported.png"
   },
   "@errors.write.linksNotSupported.suggestion": {
-    "description": "Recovery suggestion when the destination can't store a symbolic link: copy to a drive whose file system holds links (APFS or Mac OS Extended on a Mac, a Linux file system like ext4 elsewhere), or leave the link out. On Windows, Cmdr can't create links at all yet, so it suggests leaving the link out or copying the item it points to. \"APFS\", \"Mac OS Extended\", and \"ext4\" are file system names; don't translate them. \"Cmdr\" is the product name. Plain text.",
+    "description": "Recovery suggestion when the destination can't store a symbolic link: copy to a drive whose file system holds links (APFS or Mac OS Extended on a Mac, a Linux file system like ext4 elsewhere), or leave the link out. On Windows, Cmdr can't create links at all yet, so it suggests leaving the link out or copying the item it points to. \"APFS\" and \"ext4\" are file system names; keep them. \"Mac OS Extended\" is a format Apple localizes in Disk Utility (the `mac-os-extended` concept holds each language's name): use Apple's name in your language. \"Cmdr\" is the product name. Plain text.",
     "screenshot": "transfer-error-links_not_supported.png"
   },
   "errors.write.newDataKeptAt.title": "Your new file is under a different name",
@@ -3618,6 +3688,12 @@
   "errors.volume.storageFull": "There’s no room left on this volume.",
   "@errors.volume.storageFull": {
     "description": "Shown when the destination drive, share, or device has run out of space. \"Volume\" means a drive, disk, network share, or connected device. Inline one-line message under the name field in Cmdr's Rename / New folder / New file flow, or in a brief toast. Plain text, one sentence, no markdown. Cmdr never uses the words \"error\" or \"failed\" in messages people read.",
+    "screenshot": "mkdir-confirmation-too-long.png",
+    "screenshotNote": "This one is NOT the error panel. Your string is the single red line under the name field in the Rename / New folder / New file box, exactly where the validation message sits in this screenshot (which shows a DIFFERENT message). One sentence, plain text, no markdown, and it has to fit a narrow dialog."
+  },
+  "errors.volume.writeNotConfirmed": "The device received the whole file but didn’t confirm it saved it.",
+  "@errors.volume.writeNotConfirmed": {
+    "description": "Shown when a USB device (a phone, camera, or GPS unit connected over MTP) received every byte of a file but never answered that it had saved it, even after a long wait. Inline one-line message under the name field in Cmdr's Rename / New folder / New file flow, or in a brief toast. Plain text, one sentence, no markdown. \"Confirm\" is literal: the file may or may not be there. Cmdr never uses the words \"error\" or \"failed\" in messages people read.",
     "screenshot": "mkdir-confirmation-too-long.png",
     "screenshotNote": "This one is NOT the error panel. Your string is the single red line under the name field in the Rename / New folder / New file box, exactly where the validation message sits in this screenshot (which shows a DIFFERENT message). One sentence, plain text, no markdown, and it has to fit a narrow dialog."
   },
@@ -4022,6 +4098,15 @@
       "server": "the server's name as the pane shows it (like Testnas), or its network address (like 192.168.1.20) when it has no name",
       "username": "the account name the person signed in with",
       "share": "the name of the shared folder, as the server spells it"
+    },
+    "screenshot": "servers-hub.png",
+    "screenshotNote": "This one is NOT the error panel. Your string is the one sentence under the \"Couldn't mount share\" title that replaces a server's list of shares when a share doesn't open. That list opens from the servers list pictured here."
+  },
+  "errors.mount.adminShareBlocked": "Windows blocks admin shares like “{share}” for local accounts by default. Sign in with a domain account, or allow it on the Windows PC.",
+  "@errors.mount.adminShareBlocked": {
+    "description": "Added right after the errors.mount.permissionDenied sentence (with a space between them) when the share the account couldn't open is a Windows admin share: a hidden share whose name ends in $, like C$, D$, or ADMIN$. Windows turns local accounts away from these over the network by default (a security setting called remote UAC), even when the password is right, so this tells the person why and what helps: a domain account, or changing that setting on the Windows computer. Don't explain the setting's technical name. Surface: the network pane, after someone opens a shared folder on a network server (SMB) and it doesn't open. The pane replaces the server's list of shares with a \"Couldn't mount share\" title, the permissionDenied sentence and then this one under it, and Try again and Back buttons. Plain text, two short sentences, no markdown. Cmdr never uses the words \"error\" or \"failed\" in messages people read.",
+    "placeholders": {
+      "share": "the name of the admin share, as the server spells it, always ending in $ (like C$ or ADMIN$)"
     },
     "screenshot": "servers-hub.png",
     "screenshotNote": "This one is NOT the error panel. Your string is the one sentence under the \"Couldn't mount share\" title that replaces a server's list of shares when a share doesn't open. That list opens from the servers list pictured here."

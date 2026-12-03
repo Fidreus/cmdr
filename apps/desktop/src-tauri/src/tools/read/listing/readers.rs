@@ -18,7 +18,7 @@ use std::sync::Arc;
 use cmdr_fs::volume::Volume;
 use tokio_util::sync::CancellationToken;
 
-use super::live::LiveReadConfig;
+use super::live::{LiveReadConfig, LiveRoute};
 use super::{
     GatePolicy, IndexReach, ListOptions, LiveAsk, VolumeBlock, VolumeView, answer_from_index, answer_live, to_value,
 };
@@ -37,6 +37,8 @@ pub(crate) struct LiveDeps<'a> {
     pub policy: GatePolicy,
     /// The registered volume by id, `None` when it left since the facts were read.
     pub volume_for: &'a (dyn Fn(&str) -> Option<Arc<dyn Volume>> + Sync),
+    /// The pane's archive-aware resolve, for a path that crosses into an archive.
+    pub route: LiveRoute,
 }
 
 /// Answer a `list_dir` on `resolved` from the best source any member of its share
@@ -74,6 +76,7 @@ pub(crate) async fn answer_read(
             opts,
             view: &view,
             volume: (deps.volume_for)(&reader.location.volume_id),
+            route: deps.route,
             cancel: deps.cancel,
             cfg: deps.cfg,
             policy: deps.policy,

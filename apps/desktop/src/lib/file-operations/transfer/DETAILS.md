@@ -95,8 +95,8 @@ live here:
   without pointing at a pane.
 - **`conflict-policy.ts` is the ONE map from an MCP `onConflict` name to a conflict policy**, read by both programmatic
   entries: `TransferDialog.svelte` (a `copy` / `move`'s `onConflict`, the preset it opens on) and
-  `pane/dialog-state.svelte.ts` (`dialog_confirm` on an already-open one). They each used to carry a private copy, and
-  the copies had drifted — one spelled the conditional policies `overwrite_all_smaller`, the other
+  `pane/dialogs/dialog-state.svelte.ts` (`dialog_confirm` on an already-open one). They each used to carry a private
+  copy, and the copies had drifted — one spelled the conditional policies `overwrite_all_smaller`, the other
   `overwrite_smaller_all` — with neither spelling reachable through any tool, so nothing surfaced it. The drift matters
   because the fallback is silent: a name the map doesn't know becomes `skip`, so a caller asking to be asked per file
   would instead watch every clash get skipped. The backend validates the name against one list
@@ -202,7 +202,7 @@ Copy/Move toggles preserve the complete edited target; switching to/from Compres
 **A single-item Move inside its own folder is a rename, and the rename flow runs it.**
 `transfer-target.ts::isRenameInPlace` flags it on the confirm (`renameInPlace`): same volume, target parent equal to the
 source's folder, not S3. `dialog-state.svelte.ts::renameInSourcePane` then calls the source pane's
-`startRename({ initialName, commitTarget })` (`pane/rename-flow.svelte.ts`), which renames that path at once, with no
+`startRename({ initialName, commitTarget })` (`rename/rename-flow.svelte.ts`), which renames that path at once, with no
 Enter. **Decision/Why:** the rename engine already answers everything such a move needs, on every volume: F2's conflict
 and extension asks, a case-only change on a case-folding filesystem (`notes.txt` to `Notes.txt`, which the move engine's
 identity check would drop as "already in place"), and one undo row. Teaching the move engines a case-only special case
@@ -392,13 +392,15 @@ a password before the read can decrypt. The backend raises a typed `WriteOperati
 `archive_needs_password` carrying the source `path`, the `container` that asked, and a `wrongAttempt` flag; the frontend
 turns that into a prompt-and-retry loop instead of the generic error dialog. A listing that needs the password (a
 header-encrypted archive, a repo's snapshots) raises the same `UnlockDialog` in browse mode, from the listing loader's
-`onNeedsPassword`.
+`onNeedsPassword`. The viewer window draws it too, for a file it opens from a locked archive, with its own small flow
+(`apps/desktop/src/routes/viewer/DETAILS.md` § "A file in a locked archive").
 
 The two containers answer differently, and the backend's typed `VolumeError::NeedsPassword { container }` says which one
 this is (`LockedContainer`, raised by `cmdr-archive` and `cmdr-restic`, carried on both `ListingErrorReason` and
 `WriteOperationError`). ❌ Never classify by path: a header-encrypted 7z backed up in a restic snapshot sits under
 `Browse snapshots`, yet the archive is what's locked, and a path test once worded its prompt as a backup's and sent its
-password to the repo check. Only the display name reads the path (`containerName` in `pane/unlock-flow.svelte.ts`).
+password to the repo check. Only the display name reads the path (`containerName` in
+`pane/dialogs/unlock-flow.svelte.ts`).
 
 - **A repo verifies before the dialog closes.** Submit calls `unlockContainer` with the "Remember in Keychain" choice
   (on by default) and a fresh `unlockId`; the dialog stays up with the field and Unlock disabled and a spinner (its
@@ -420,11 +422,11 @@ password to the repo check. Only the display name reads the path (`containerName
 - **The fallback pane behind the prompt names a backup**: `renderListingError(error)` picks
   `errors.listing.resticRepoNeedsPassword` for a `resticRepo` container, since it's visible for the whole check.
 
-- **Interception is a branch in `handleTransferError`** (`pane/dialog-state.svelte.ts`), NOT in the transfer dialogs.
-  When `error.type === 'archive_needs_password'`, it shows `UnlockDialog` and returns before the generic-error path. It
-  deliberately keeps `transferProgressProps` alive (only unmounting the progress dialog, which is safe because the
-  write-error already settled the op) so the same operation can be re-dispatched. The archive lives on the source pane's
-  volume (an archive pane keeps its parent drive's `volumeId`), so
+- **Interception is a branch in `handleTransferError`** (`pane/dialogs/dialog-state.svelte.ts`), NOT in the transfer
+  dialogs. When `error.type === 'archive_needs_password'`, it shows `UnlockDialog` and returns before the generic-error
+  path. It deliberately keeps `transferProgressProps` alive (only unmounting the progress dialog, which is safe because
+  the write-error already settled the op) so the same operation can be re-dispatched. The archive lives on the source
+  pane's volume (an archive pane keeps its parent drive's `volumeId`), so
   `parentVolumeId = transferProgressProps. sourceVolumeId`; the prompt's `path` is the errored source `path`
   (`unlock_container` accepts the container OR any inner path). The prompt names an archive via `archiveNameFromPath`
   (the leftmost archive-boundary segment), a repo by its folder.
@@ -459,14 +461,16 @@ Backend counterpart (decrypt path, the typed signal, per-archive password storag
 
 ### One transfer entry seam for F5/F6, drag-and-drop, and paste
 
-Three entry paths start a transfer, and they all prepare it through `pane/transfer-entry.ts` so they can't drift:
+Three entry paths start a transfer, and they all prepare it through `pane/file-operations/transfer-entry.ts` so they
+can't drift:
 
-- **F5/F6** (`pane/file-operation-commands.ts::openTransferDialog`) — real volume ids from the listing, listing-stats
-  counts, opens `TransferDialog` (destination picker).
-- **Drag-and-drop** (`pane/drag-drop-controller.svelte.ts::handleFileDrop`) — absolute dropped paths, opens
+- **F5/F6** (`pane/file-operations/file-operation-commands.ts::openTransferDialog`) — real volume ids from the listing,
+  listing-stats counts, opens `TransferDialog` (destination picker).
+- **Drag-and-drop** (`drag/drag-drop-controller.svelte.ts::handleFileDrop`) — absolute dropped paths, opens
   `TransferDialog`. See `file-explorer/drag/CLAUDE.md`.
-- **Clipboard paste** (`pane/clipboard-operations.ts::pasteFromClipboard`) — skips `TransferDialog` and goes straight to
-  the progress dialog (paste has no destination picker, that's by design), but still runs the same guard.
+- **Clipboard paste** (`pane/file-operations/clipboard-operations.ts::pasteFromClipboard`) — skips `TransferDialog` and
+  goes straight to the progress dialog (paste has no destination picker, that's by design), but still runs the same
+  guard.
 
 `transfer-entry.ts` exposes two pure functions every path calls:
 
@@ -499,10 +503,10 @@ Three entry paths start a transfer, and they all prepare it through `pane/transf
   two pastes off one device serialize; the operation log records the source; and `TransferProgressDialog`'s direction
   header resolves the source label off that id.
 
-  ❌ Not `pane/snapshot-source-volume.ts::resolveSnapshotSourceVolume` for the paste — that one also answers
-  `supportsTrash`, which a paste has no use for, and it deliberately skips the backend round-trip because a snapshot's
-  paths came out of ONE volume's index. Clipboard paths carry no such guarantee (they can come from Finder or any other
-  app), so the `resolve_path_volume` fallback is exactly what they need.
+  ❌ Not `pane/search-results/snapshot-source-volume.ts::resolveSnapshotSourceVolume` for the paste — that one also
+  answers `supportsTrash`, which a paste has no use for, and it deliberately skips the backend round-trip because a
+  snapshot's paths came out of ONE volume's index. Clipboard paths carry no such guarantee (they can come from Finder or
+  any other app), so the `resolve_path_volume` fallback is exactly what they need.
 
 The paste path keeps its scheme-path refusal ("Use F5 to copy files onto this device.", or the server wording) SEPARATE
 and BEFORE the shared guard, because that toast points the user at the copy flow paste lacks; the shared guard then
@@ -531,8 +535,8 @@ A transfer that duplicates ONE item in the folder it already lived in can end by
 copy, stem selected, so naming it costs one keystroke sequence and Esc keeps the generated ` (N)` name. Which gestures
 ask for that is carried by `duplicateFollowUp`, a REQUIRED field on both `TransferDialogPropsData` and
 `TransferProgressPropsData`: every gesture dispatches the same backend copy, so a trigger that said nothing would
-inherit whatever the last one wanted. The mechanism is `pane/duplicate-rename.ts`; the settled tail that runs it is
-`pane/DETAILS.md` § "Naming a duplicate".
+inherit whatever the last one wanted. The mechanism is `pane/file-operations/duplicate-rename.ts`; the settled tail that
+runs it is `pane/DETAILS.md` § "Naming a duplicate".
 
 Who answers what, and why:
 
@@ -543,9 +547,9 @@ Who answers what, and why:
   pulling focus into a text field in front of whoever is watching, and the next keystroke there would edit a name.
 - **Drag and drop** (`drag-drop-controller.svelte.ts::DROP_DUPLICATE_FOLLOW_UP`) says `nothing`. A drag ends with the
   mouse, and stealing focus into a text field on mouse-release is the wrong shape.
-- **The Duplicate command** (`pane/duplicate-command.ts`) says `nothing`. ⌘D _is_ Finder's Duplicate, and the
-  familiarity that justifies the key rests on it asking nothing; an editor would also break stamping out several copies
-  in a row, since after the first ⌘D focus sits in an editor and the second does nothing until Esc.
+- **The Duplicate command** (`pane/file-operations/duplicate-command.ts`) says `nothing`. ⌘D _is_ Finder's Duplicate,
+  and the familiarity that justifies the key rests on it asking nothing; an editor would also break stamping out several
+  copies in a row, since after the first ⌘D focus sits in an editor and the second does nothing until Esc.
 
 **The modal "name the copy" prompt issue #50 asked for is what this replaces.** A blocking dialog would tax every paste
 for the minority of pastes where the generated name isn't fine, and it's the wrong shape in a keyboard-first app. The
@@ -588,6 +592,15 @@ copy/move:
   `<basename>.zip`; multiple → `<source-directory-basename>.zip`, falling back to the first selection's basename at a
   volume root. The extension is never stripped, so a `.zip` source becomes `data.zip.zip` (a NEW archive) and a dotted
   folder name is never mangled. `transfer-compress-name.ts` is a pure, unit-tested helper.
+- **The archive format is the target's NAME SUFFIX, `.zip` or `.7z`**, exactly as Cmdr's reader decides it, so there is
+  no format argument across IPC: `compressFiles` writes a 7z when the destination ends in `.7z` (case-insensitive) and a
+  zip for `.zip`. The dialog's zip / 7z `ToggleGroup` (first child of `.compress-extras`, above the level slider;
+  dialog-local `compressFormat`, zip by default, no setting) only rewrites that suffix. `compress-format.ts` holds the
+  pure rules: switching swaps ONLY a trailing `.zip` / `.7z` on the path box's leaf (appends when the leaf has neither),
+  and typing a leaf that ends in either flips the toggle (an effect in `TransferDialog`), so the box and the control
+  never disagree. `getPathValidationError` accepts either suffix and still refuses a bare `.zip` / `.7z`. The format
+  survives a trip through Copy and back (`editedPathAfterOperationChange` takes it). The compression level applies to
+  both (LZMA2 preset for 7z). `CompressEstimateLine` models deflate, so it is hidden for a 7z rather than shown wrong.
 - **Dest-exists overwrite, NOT the conflict-policy UI** (decided; the multi-file skip/overwrite/rename policy is about
   files landing INTO a folder, which is meaningless when creating ONE new file). Compress skips
   `transfer-conflict-check` entirely and instead runs `createTransferDestExistsCheck` on the target `.zip`, surfacing a
@@ -621,6 +634,53 @@ copy/move:
   extra height extends downward instead of re-centering the whole dialog mid-switch (`lib/ui/DETAILS.md` § ModalDialog).
   The slide duration is 0 under `prefers-reduced-motion` and 0 before the first paint, so opening straight into Compress
   doesn't animate.
+
+- **"Protect with a password" is an off-by-default AES archive (zip or 7z), and its password never outlives the confirm
+  path** (`CompressEncryptionControl.svelte`, below the level slider, inside `CompressSection.svelte`). **Format, level,
+  and password sit under a folded "Options" disclosure** (a plain `<button>` with `aria-expanded`, styled like the
+  dialog's "From" / "To" section labels because it's a header that folds, not a link; `CompressOptions.expanded`, folded
+  on every open), beside a quiet summary of what's chosen ("7z · level 6 · password protected"), so the dialog stays
+  short; the size estimate stays outside it. For a 7z the estimate reads "Estimated size, up to" with no `~`: it models
+  deflate, and LZMA2 nearly always packs smaller, so it's an honest ceiling (`CompressEstimateLine`'s `upperBound`). Its
+  labels ("Format", "Compression level") are body size (`--font-size-md`): nothing in the section may inherit the
+  browser's 16px. Folding keeps every value. ❗ While the password section holds a confirm (`blocksConfirm`), the
+  options stay open and the toggle is disabled with a tooltip saying why: a disabled Compress button never has a hidden
+  reason. Its first row is the format: a "Format" label and a compact zip / 7z segmented control at its natural width.
+  **The format is remembered**: it starts on `behavior.archiveCompressFormat` (Settings › Behavior › Archives), and a
+  person's pick, the toggle or a typed `.zip` / `.7z` suffix, writes it back (`CompressOptions.rememberFormat`), the way
+  the level slider writes the level; the initial path is named with that suffix. Every other value lives in
+  `compress-options.svelte.ts` (`CompressOptions`), `TransferDialog` state ONLY: not a setting, not a store, not the MCP
+  dialog mirror. `compress-password.ts` holds the pure rules. Ticking shows the password and a confirmation SIDE BY SIDE
+  (`type="password"`, `autocomplete="new-password"`), with "Encrypt filenames" under the fields as the password's
+  sub-option for a 7z. **Showing the password (the eye in the first field) drops the confirmation**: a visible typo
+  needs no second typing, so `revealed` skips the mismatch rule; showing or hiding clears the confirmation, so hiding
+  again asks for it afresh. An info tip is worded per format (a zip: filenames stay visible, Finder and Windows Explorer
+  can't open AES zips; a 7z: the same, plus a pointer to "Encrypt filenames"), and per OS (`{platform, select}`: Finder
+  on macOS, File Explorer on Windows, "your file manager" elsewhere). Unticking, or switching to Copy or Move, clears
+  both. A confirm is held by an empty or mismatched password at ALL THREE gates: the primary button,
+  `StartInBackgroundButton`, and `handleConfirm` itself (so MCP `dialog_confirm` answers `notStarted`); Enter in a field
+  is claimed like the path box's. The password rides ONE path: confirm payload
+  (`TransferConfirmPayload.compressPassword`, compress only) → `handleTransferConfirm` → `TransferProgressPropsData` →
+  `DialogManager` → `TransferProgressDialog` → `TransferDispatchConfig` → `dispatchCompress`, which passes
+  `{ password }` (or `null`) as `compressFiles`'s `encryption`. **A protected compress gets NO Retry**: a retry without
+  the password would quietly write an UNPROTECTED zip, and keeping it for one would copy it into a second slot. So
+  `retryPropsFrom` returns `null` for it (the error dialog then offers no Retry, nor "Copy anyway"), and the
+  archive-password prompt, whose submit re-dispatches from the birth slot, is skipped for it too (the stop shows as an
+  ordinary error). The birth slot is nulled on cancel, completion, and error as for any operation. The confirm takes the
+  password the instant `handleConfirm`'s gate passes and locks the section while it awaits the scan, so an edit in that
+  window can't turn a ticked box into an unprotected zip. Copies that live as long as the op does, all in memory: the
+  progress state's config, and for a background or queued compress the background watcher's props (which is also what
+  tells its error path to offer no Retry). JS strings can't be wiped; the engine's copy is
+  (`crates/cmdr-operations/src/types/archive_password.rs`). Pinned by `dialog-state.compress-password.svelte.test.ts`
+  and `TransferDialog.compress-password.test.ts`.
+- **"Encrypt filenames" is a 7z-only second box** (header encryption: the archive can't even be listed without the
+  password), shown by `CompressEncryptionControl` only while the format is 7z AND "Protect with a password" is ticked,
+  unchecked by default. Unticking protect, or switching to zip, clears it. It is not a secret, but it rides the
+  password's path (`compressEncryptFilenames` on `TransferConfirmPayload` → `TransferProgressPropsData` →
+  `DialogManager` → `TransferProgressDialog` → `TransferDispatchConfig` → `dispatchCompress`, which sends
+  `encryptFilenames: true` only then) and is taken at the same gate (`compressEncryptionForConfirm`), so a later edit
+  can't change it. It never reaches a retry: a protected compress has none. Pinned by
+  `TransferDialog.compress-format.test.ts`.
 
 ### Rename mode (F2 on a big S3 folder)
 
@@ -1128,8 +1188,8 @@ deliberately left four files behind is a lie the user has no way to catch. The b
 the truth are ONE design, not two features: a bar stranded at 94% reads as a crash, and a user who thinks the app
 crashed never reads the line that would have explained things.
 
-**Raised here, not by the parent.** The completion toast is composed up in `pane/dialog-state.svelte.ts` because it
-needs birth context (the selection's file/folder split) that only the parent holds. This one needs nothing but the
+**Raised here, not by the parent.** The completion toast is composed up in `pane/dialogs/dialog-state.svelte.ts` because
+it needs birth context (the selection's file/folder split) that only the parent holds. This one needs nothing but the
 event, and raising it where the event lands means the started arm and the ADOPTED arm both get it without
 `onCancelled`'s signature having to carry a report the parent would only pass through.
 
@@ -1381,8 +1441,8 @@ keep their own flows, and a backgrounded operation has no dialog to keep. It app
   about to vanish), so the panes refresh and the selection clears while the summary is read. The dialog comes down on
   `onDoneClosed`, from `closeDone()`: Close, Enter (outside a button, so Undo stays Undo), Escape, ×, and an MCP close
   (a `detach()` on a done dialog is a close). The single-shot `closed` latch covers it like every other way out. The
-  parent (`../../file-explorer/pane/dialog-state.svelte.ts`) holds a duplicate's rename editor until then, so it doesn't
-  open under the modal.
+  parent (`../../file-explorer/pane/dialogs/dialog-state.svelte.ts`) holds a duplicate's rename editor until then, so it
+  doesn't open under the modal.
 - **What it shows**: a past-tense title off `WriteCompleteEvent` that counts what the operation DID, skips excluded
   ("Copied 1,234 files", "Nothing copied" when all were skipped); both bars full from the completion's own counts, with
   no rate or time left; the #483 caption; the tree, when it was showing; then `TransferDoneSummary`: size, time, and
@@ -1479,8 +1539,8 @@ awaits (Shift can go down meanwhile), and the background callback `onConfirmInBa
 refuses a `delete` outright, and a permanent delete sent off with Queue isn't tagged `startInBackground`, so its
 password re-dispatch reopens the progress dialog.
 
-**No modal, ever.** `../../file-explorer/pane/dialog-state.svelte.ts` hands the birth props to
-`../../file-explorer/pane/background-operations.svelte.ts`, which starts them through
+**No modal, ever.** `../../file-explorer/pane/dialogs/dialog-state.svelte.ts` hands the birth props to
+`../../file-explorer/pane/file-operations/background-operations.svelte.ts`, which starts them through
 `transfer-dispatch.ts::startTransferOperation` (the same dispatch, MCP reply, and typed error the progress dialog's
 birth uses) and never touches the progress slot. Nothing mounts, not for a frame (pinned with a `MutationObserver` in
 `dialog-state.transfer-confirm.svelte.test.ts`), and the next F5 opens at once. Then: the source pane's selection drops
@@ -1494,10 +1554,10 @@ change, but it holds the slot until the id lands and can flash a frame.
 - **Conflict prompts**: no foreground claim and no foreground id, so `../operation-conflict.svelte.ts` owns any clash
   and asks on the main window, as for any backgrounded job. F2 never means "overwrite silently".
 - **Late dialogs never stack.** A background job's archive-password prompt and a refused start's error dialog wait in
-  `../../file-explorer/pane/when-dialogs-clear.svelte.ts` until nothing else is on screen (no dialog, no progress slot
-  held), then show, one per free moment. The person may be typing in a new setup dialog by then: a stacked prompt would
-  steal their keys, and its close would refocus the pane under the dialog still up. A held password prompt says so in a
-  quiet toast, so the wait is never silent.
+  `../../file-explorer/pane/dialogs/when-dialogs-clear.svelte.ts` until nothing else is on screen (no dialog, no
+  progress slot held), then show, one per free moment. The person may be typing in a new setup dialog by then: a stacked
+  prompt would steal their keys, and its close would refocus the pane under the dialog still up. A held password prompt
+  says so in a quiet toast, so the wait is never silent.
 - **Sources that left while it queued**: asked on the main window by `../sources-gone.svelte.ts`, under the same
   wait-for-a-free-window rule (`../DETAILS.md` § "Sources that left while an operation queued").
 - **A refused start** (the backend says no before anything runs): the error dialog, with no failure to claim. Its Retry
@@ -1524,7 +1584,7 @@ change, but it holds the slot until the id lands and can flash a frame.
   the registry, so nothing to do here. **Foreground claim**: none, on purpose (above).
 
 **MCP.** `dialog_confirm` with `background: true` presses the same button: both confirmers take
-`{ startInBackground, mcpRequestId }` (`../../file-explorer/pane/dialog-props.ts::ConfirmOptions`) and resolve a
+`{ startInBackground, mcpRequestId }` (`../../file-explorer/pane/dialogs/dialog-props.ts::ConfirmOptions`) and resolve a
 `ConfirmPress`. The request id rides the payload into `background.start`, so `startTransferOperation` answers the agent
 with the operation's id; the delete one answers `refusedPermanentDelete` instead of pressing, and a press a guard stops
 answers `notStarted`, both reaching the agent as `data.refusal`. Flow and contract:

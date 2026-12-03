@@ -48,4 +48,5 @@ impl ErrorLogText for WatcherError {
     }
 }
 
+// Manual: `Display` is `write_plain` over the `ErrorLogText` text, which `#[error]` can't express.
 impl std::error::Error for WatcherError {}

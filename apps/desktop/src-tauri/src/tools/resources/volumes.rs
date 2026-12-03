@@ -10,9 +10,9 @@
 //!
 //! Same snapshot-then-format split as `resources/indexing.rs`: [`build_volumes_yaml`]
 //! is pure over a `&[VolumeSummary]` so the formatting is unit-testable without a
-//! live app, while [`snapshot_volumes`] does the live reads (the volume layer's
-//! `list_locations` + SMB-state enrichment, the MTP connection manager, and the
-//! per-volume index freshness). `indexStatus` shares the one `status_token`
+//! live app, while [`snapshot_volumes`] does the live reads (the shared volume
+//! listing, [`current_listing`], and the per-volume index freshness), the same on
+//! every platform. `indexStatus` shares the one `status_token`
 //! mapping with `cmdr://indexing`, so a volume can't read `fresh` in one resource
 //! and `stale` in the other.
 
@@ -20,7 +20,6 @@ use super::indexing::status_token;
 use crate::file_system::volume::SpaceInfo;
 use crate::index_host::index;
 use crate::search::format_size;
-#[cfg(not(target_os = "linux"))]
 use cmdr_fs::deadline::{BlockingBudget, Deadline, timeout_detached_within};
 use std::time::Duration;
 
@@ -29,74 +28,22 @@ use std::time::Duration;
 pub(crate) enum VolumeKind {
     /// A local disk or cloud-drive mount (a real filesystem path).
     Local,
-    /// An SMB share (direct smb2 or an OS mount). Constructed only in the shared
-    /// listing path (macOS and Windows; the Linux snapshot surfaces only root + MTP),
-    /// so on Linux it's genuinely unconstructed — the `token` match still needs it.
-    #[cfg_attr(
-        target_os = "linux",
-        allow(
-            dead_code,
-            reason = "constructed only in the shared-listing snapshot path; the token match still needs the variant on Linux"
-        )
-    )]
+    /// An SMB share (direct smb2 or an OS mount).
     Smb,
     /// An SFTP server.
-    #[cfg_attr(
-        target_os = "linux",
-        allow(
-            dead_code,
-            reason = "shared-listing-path-only today; unconstructed on Linux, see `Smb`"
-        )
-    )]
     Sftp,
     /// A WebDAV server.
-    #[cfg_attr(
-        target_os = "linux",
-        allow(
-            dead_code,
-            reason = "shared-listing-path-only today; unconstructed on Linux, see `Smb`"
-        )
-    )]
     Webdav,
     /// One place on an S3 account (a bucket, or the account root).
-    #[cfg_attr(
-        target_os = "linux",
-        allow(
-            dead_code,
-            reason = "shared-listing-path-only today; unconstructed on Linux, see `Smb`"
-        )
-    )]
     S3,
     /// An MTP device storage (Android / camera over USB).
     Mtp,
     /// An Android device over ADB.
-    #[cfg_attr(
-        target_os = "linux",
-        allow(
-            dead_code,
-            reason = "shared-listing-path-only today; unconstructed on Linux, see `Smb`"
-        )
-    )]
     Adb,
     /// A network filesystem the OS mounted and Cmdr has no dedicated backend for
     /// (NFS, AFP, FTP): browsable like a disk, but it can hang like any share.
-    #[cfg_attr(
-        target_os = "linux",
-        allow(
-            dead_code,
-            reason = "shared-listing-path-only today; unconstructed on Linux, see `Smb`"
-        )
-    )]
     Network,
-    /// A synthetic entry with no backing device (the `Servers` row). Also
-    /// shared-listing-path-only today, so on Linux it's unconstructed — see `Smb`.
-    #[cfg_attr(
-        target_os = "linux",
-        allow(
-            dead_code,
-            reason = "shared-listing-path-only today; unconstructed on Linux, see `Smb`"
-        )
-    )]
+    /// A synthetic entry with no backing device (the `Servers` row).
     Virtual,
 }
 
@@ -170,13 +117,6 @@ pub(crate) fn space_summary(volume_id: &str) -> Option<SpaceInfo> {
 
 /// The agent-facing token for a session state. One mapping, so `cmdr://state`,
 /// the agent's `list_volumes`, and the chat envelope can't drift apart.
-#[cfg_attr(
-    target_os = "linux",
-    allow(
-        dead_code,
-        reason = "called only from the shared-listing `snapshot_volumes` path; the Linux snapshot surfaces no volume that carries a session yet"
-    )
-)]
 pub(crate) fn connection_state_token(state: cmdr_fs::volume::ConnectionState) -> &'static str {
     use cmdr_fs::volume::ConnectionState as S;
     match state {
@@ -191,13 +131,6 @@ pub(crate) fn connection_state_token(state: cmdr_fs::volume::ConnectionState) ->
 
 /// The agent-facing token for a device's readiness. One mapping, beside
 /// [`connection_state_token`], for the same reason: two surfaces, one wire word.
-#[cfg_attr(
-    target_os = "linux",
-    allow(
-        dead_code,
-        reason = "called only from the shared-listing `snapshot_volumes` path, like `connection_state_token`"
-    )
-)]
 pub(crate) fn device_readiness_token(readiness: cmdr_fs::volume::DeviceReadiness) -> &'static str {
     use cmdr_fs::volume::{DeviceReadiness as R, DeviceUnavailableReason as Why};
     match readiness {
@@ -220,12 +153,6 @@ pub(crate) fn device_readiness_token(readiness: cmdr_fs::volume::DeviceReadiness
 /// carrying a live session whose mount didn't report a filesystem we recognize.
 /// ❗ It is checked LAST, so a server's own `fs_type` always wins; four backends
 /// carry a session now, and a session alone has never meant "SMB".
-///
-/// ❗ Off Linux only, because `crate::volumes::is_smb_fs_type` is (macOS and Windows
-/// answer it), and the Linux snapshot surfaces only root plus MTP today. Giving the
-/// Linux arm that test is what that gap needs (`DETAILS.md` § "`cmdr://state` lists
-/// no real volumes on Linux").
-#[cfg(not(target_os = "linux"))]
 fn kind_for_location(fs_type: Option<&str>, has_session: bool) -> VolumeKind {
     match fs_type {
         Some("sftp") => VolumeKind::Sftp,
@@ -326,10 +253,7 @@ fn index_status_token(status: &cmdr_index::VolumeIndexStatus) -> &'static str {
 /// device storages, plus the synthetic `Servers` row. The impure half;
 /// [`build_volumes_yaml`] formats the result.
 pub(crate) async fn snapshot_volumes() -> Vec<VolumeSummary> {
-    #[cfg(not(target_os = "linux"))]
     let (locations, _incomplete) = current_listing().await;
-    #[cfg(target_os = "linux")]
-    let locations = Vec::new();
     snapshot_volumes_from(&locations).await
 }
 
@@ -347,14 +271,12 @@ pub(crate) async fn current_listing() -> (Vec<crate::volume_listing::LocationInf
 }
 
 /// How long one snapshot waits for all of its rows' index statuses together.
-#[cfg(not(target_os = "linux"))]
 const INDEX_STATUS_WAIT: Duration = Duration::from_secs(2);
 
 /// Every index status read a snapshot runs, from every caller (`cmdr://state`,
 /// `list_volumes`, the chat envelope). A read stuck on a dead mount keeps its
 /// permit until its `statfs` really returns, so a client re-reading the state
 /// can't pile pool threads up behind one wedged share.
-#[cfg(not(target_os = "linux"))]
 static INDEX_STATUS_READS: BlockingBudget = BlockingBudget::new(8);
 
 /// Each row's index status, in row order, or `None` for a row that didn't answer
@@ -378,7 +300,6 @@ static INDEX_STATUS_READS: BlockingBudget = BlockingBudget::new(8);
 /// blocks for minutes on a dead NFS, AFP, or SMB mount. So every read runs off
 /// the async runtime, all rows at once under ONE deadline: a dead mount costs
 /// its own row's status, ❌ never the whole resource or its healthy rows.
-#[cfg(not(target_os = "linux"))]
 async fn index_statuses(rows: &[&crate::volume_listing::LocationInfo]) -> Vec<Option<cmdr_index::VolumeIndexStatus>> {
     // A boot volume rooted at a drive (`C:/`, not `/`) is Windows' layout, a volume per drive. A
     // runtime fact, ❌ not `cfg!(windows)`: that's one more platform cfg outside a seam, which
@@ -402,7 +323,6 @@ async fn index_statuses(rows: &[&crate::volume_listing::LocationInfo]) -> Vec<Op
 /// `None` for each one `deadline` outran. A read that outlives the deadline runs
 /// on detached and keeps its permit until it ends; one that only gets its permit
 /// after the deadline doesn't start.
-#[cfg(not(target_os = "linux"))]
 async fn read_all_within<T: Send + 'static, F: FnOnce() -> T + Send + 'static>(
     deadline: &Deadline,
     budget: &'static BlockingBudget,
@@ -425,138 +345,68 @@ async fn read_all_within<T: Send + 'static, F: FnOnce() -> T + Send + 'static>(
 
 /// Whether a listed row sits on a real mount point (`/…`, `C:/…`, `//server/share/…`)
 /// rather than a scheme root (`mtp://…`, `sftp://…`, the Servers list's `smb://`).
-#[cfg(not(target_os = "linux"))]
 fn on_a_real_path(path: &str) -> bool {
     cmdr_fs::volume::path_grammar::is_local_path(path, cmdr_fs::volume::path_grammar::PathFlavor::HOST)
 }
 
-/// [`snapshot_volumes`] over a listing already in hand (macOS and Windows read it;
-/// the Linux snapshot lists root and MTP storages on its own and ignores it).
+/// [`snapshot_volumes`] over a listing already in hand.
 pub(crate) async fn snapshot_volumes_from(locations: &[crate::volume_listing::LocationInfo]) -> Vec<VolumeSummary> {
     let mut out: Vec<VolumeSummary> = Vec::new();
-    #[cfg(target_os = "linux")]
-    let _ = locations;
-
-    #[cfg(not(target_os = "linux"))]
-    {
-        // ❗ The SAME pipeline the app's own volume list and its `volumes-changed`
-        // push run (`volume_listing::complete`), ❌ never a second assembly here.
-        // Building its own list from `list_locations` is what left every server
-        // row out of `cmdr://state` for as long as servers existed: no entry ever
-        // carried `fs_type: "sftp"`, so three arms of `kind_for_location` and
-        // every `connectionState` past `disconnected` were unreachable while this
-        // resource's docs advertised them as the contract. It also folds in every
-        // device provider's storages, which is why there is no MTP block below on
-        // this platform. (`current_listing`.)
-        // A favorite is a folder ON a volume, and every consumer of this
-        // snapshot already lists favorites in their own section
-        // (`cmdr://state` `favorites:`, `list_volumes` `favorites`). As a row
-        // here it read as `kind: local`, the phone one included.
-        let rows: Vec<_> = locations
-            .iter()
-            .filter(|loc| loc.category != crate::volumes::LocationCategory::Favorite)
-            .collect();
-        let statuses = index_statuses(&rows).await;
-        for (loc, status) in rows.into_iter().zip(statuses) {
-            let connection_state = loc.connection_state.map(connection_state_token);
-            let device_readiness = loc.device_readiness.map(device_readiness_token);
-            let kind = kind_for_location(loc.fs_type.as_deref(), loc.connection_state.is_some());
-            let is_mount_point = on_a_real_path(&loc.path);
-            out.push(VolumeSummary {
-                name: loc.name.clone(),
-                id: loc.id.clone(),
-                kind,
-                device_readiness,
-                filesystem: loc.fs_type.clone(),
-                read_only: Some(loc.mount_is_read_only),
-                ejectable: Some(loc.is_ejectable),
-                index_status: status.as_ref().map(index_status_token),
-                connection_state,
-                // ❗ Only a real mount point. A scheme root is not a path a
-                // `search` scope can take, and handing one over as `mountPath`
-                // would read as one.
-                mount_path: is_mount_point.then(|| loc.path.clone()),
-                space: space_summary(&loc.id),
-            });
-        }
-        // The `Servers` row is a synthetic navigation target, not a device: no
-        // filesystem, ejectability, or index.
+    // ❗ The SAME pipeline the app's own volume list and its `volumes-changed`
+    // push run (`volume_listing::complete`), ❌ never a second assembly here.
+    // Building its own list from `list_locations` is what left every server
+    // row out of `cmdr://state` for as long as servers existed: no entry ever
+    // carried `fs_type: "sftp"`, so three arms of `kind_for_location` and
+    // every `connectionState` past `disconnected` were unreachable while this
+    // resource's docs advertised them as the contract. It also folds in every
+    // device provider's storages, so device rows need no block of their own.
+    // (`current_listing`.)
+    // A favorite is a folder ON a volume, and every consumer of this
+    // snapshot already lists favorites in their own section
+    // (`cmdr://state` `favorites:`, `list_volumes` `favorites`). As a row
+    // here it read as `kind: local`, the phone one included.
+    let rows: Vec<_> = locations
+        .iter()
+        .filter(|loc| loc.category != crate::volumes::LocationCategory::Favorite)
+        .collect();
+    let statuses = index_statuses(&rows).await;
+    for (loc, status) in rows.into_iter().zip(statuses) {
+        let connection_state = loc.connection_state.map(connection_state_token);
+        let device_readiness = loc.device_readiness.map(device_readiness_token);
+        let kind = kind_for_location(loc.fs_type.as_deref(), loc.connection_state.is_some());
+        let is_mount_point = on_a_real_path(&loc.path);
         out.push(VolumeSummary {
-            name: crate::volume_listing::SERVERS_VOLUME_NAME.to_string(),
-            id: "network".to_string(),
-            kind: VolumeKind::Virtual,
-            filesystem: None,
-            read_only: None,
-            ejectable: None,
-            index_status: None,
-            connection_state: None,
-            device_readiness: None,
-            mount_path: None,
-            space: None,
+            name: loc.name.clone(),
+            id: loc.id.clone(),
+            kind,
+            device_readiness,
+            filesystem: loc.fs_type.clone(),
+            read_only: Some(loc.mount_is_read_only),
+            ejectable: Some(loc.is_ejectable),
+            index_status: status.as_ref().map(index_status_token),
+            connection_state,
+            // ❗ Only a real mount point. A scheme root is not a path a
+            // `search` scope can take, and handing one over as `mountPath`
+            // would read as one.
+            mount_path: is_mount_point.then(|| loc.path.clone()),
+            space: space_summary(&loc.id),
         });
     }
-    #[cfg(target_os = "linux")]
-    {
-        let status = index().volume_status(cmdr_index::ROOT_VOLUME_ID);
-        out.push(VolumeSummary {
-            name: "root".to_string(),
-            id: cmdr_index::ROOT_VOLUME_ID.to_string(),
-            kind: VolumeKind::Local,
-            filesystem: None,
-            read_only: None,
-            ejectable: None,
-            index_status: Some(status_token(status.enabled, status.freshness)),
-            connection_state: None,
-            device_readiness: None,
-            mount_path: Some(cmdr_fs::mount_layout::boot_volume_root()),
-            space: space_summary(cmdr_index::ROOT_VOLUME_ID),
-        });
-    }
-
-    // Linux only: its branch above lists just `root`, so this is still the one
-    // source of device rows there. macOS and Windows get them from
-    // `volume_listing::complete`.
-    #[cfg(target_os = "linux")]
-    {
-        let devices = crate::mtp::connection_manager().get_all_connected_devices().await;
-        for device_info in &devices {
-            let has_multiple = device_info.storages.len() > 1;
-            let device_name = device_info
-                .device
-                .product
-                .as_deref()
-                .or(device_info.device.manufacturer.as_deref())
-                .unwrap_or(&device_info.device.id);
-            for storage in &device_info.storages {
-                let name = if has_multiple {
-                    format!("{} - {}", device_name, storage.name)
-                } else {
-                    device_name.to_string()
-                };
-                // MTP volume id is `{device_id}:{storage_id}`, the same id the
-                // index and the `eject` tool take (identity.rs::mtp_volume_id).
-                let volume_id = format!("{}:{}", device_info.device.id, storage.id);
-                let status = index().volume_status(&volume_id);
-                out.push(VolumeSummary {
-                    name,
-                    id: volume_id.clone(),
-                    kind: VolumeKind::Mtp,
-                    filesystem: None,
-                    read_only: Some(storage.is_read_only),
-                    ejectable: Some(true),
-                    index_status: Some(index_status_token(&status)),
-                    connection_state: None,
-                    // Every storage this path lists belongs to a device the session
-                    // layer already has open, so there is nothing left to wait for.
-                    device_readiness: Some(device_readiness_token(cmdr_fs::volume::DeviceReadiness::Ready)),
-                    // An MTP storage has no filesystem path to scope a search with.
-                    mount_path: None,
-                    space: space_summary(&volume_id),
-                });
-            }
-        }
-    }
-
+    // The `Servers` row is a synthetic navigation target, not a device: no
+    // filesystem, ejectability, or index.
+    out.push(VolumeSummary {
+        name: crate::volume_listing::SERVERS_VOLUME_NAME.to_string(),
+        id: "network".to_string(),
+        kind: VolumeKind::Virtual,
+        filesystem: None,
+        read_only: None,
+        ejectable: None,
+        index_status: None,
+        connection_state: None,
+        device_readiness: None,
+        mount_path: None,
+        space: None,
+    });
     out
 }
 

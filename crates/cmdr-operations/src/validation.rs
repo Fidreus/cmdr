@@ -6,10 +6,11 @@
 
 use cmdr_fs::file_identity::{FileId, Follow, Sameness, same_device, same_device_at};
 use std::collections::{HashMap, HashSet};
+use std::ffi::OsStr;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use super::types::{PermissionSide, WriteOperationError};
+use super::types::{PermissionSide, TransferLeaves, WriteOperationError};
 
 pub(crate) fn validate_sources(sources: &[PathBuf]) -> Result<(), WriteOperationError> {
     for source in sources {
@@ -23,44 +24,56 @@ pub(crate) fn validate_sources(sources: &[PathBuf]) -> Result<(), WriteOperation
     Ok(())
 }
 
-/// Refuses a transfer whose top-level items share a name.
+/// Refuses a transfer two of whose top-level items would land under one name:
+/// each one's leaf ([`TransferLeaves::leaf_of`]), the chosen name where there is
+/// one, else its own. Two sources sharing an original name but named apart land
+/// apart, since the native engines key each landing on its source
+/// (`transfer/named_destination.rs`).
 ///
-/// Two same-named sources both want `<destination>/<name>`, and neither engine
-/// has an answer for that. A cross-filesystem move stages both under that one
-/// name inside `.cmdr-staging-<op>/`, so the second one's children meet the
-/// first one's staged files rather than an empty slot: they resolve as conflicts
-/// against a copy the user never put there, and the rename phase then looks for
-/// a staged tree the first source already carried away. Refusing up front is the
-/// only outcome that doesn't ask the user about a clash they didn't create.
+/// Two sources landing under one name both want `<destination>/<name>`, and
+/// neither engine has an answer for that. A cross-filesystem move stages both
+/// under that one name inside `.cmdr-staging-<op>/`, so the second one's children
+/// meet the first one's staged files rather than an empty slot: they resolve as
+/// conflicts against a copy the user never put there, and the rename phase then
+/// looks for a staged tree the first source already carried away. Refusing up
+/// front is the only outcome that doesn't ask the user about a clash they didn't
+/// create.
 ///
 /// Byte-exact names only. Whether two names differing in case or normalization
 /// are one file is the destination filesystem's call, not ours — the same rule
 /// `DestNameIndex` follows for a fold-only match — and refusing them here would
 /// block a legitimate transfer onto a case-sensitive volume. Names chosen per
-/// source are a different question, folded at the start
-/// (`leaf_validation::validate_transfer_leaves`); this check still runs under them, because
-/// the native engines key their subtree remap on `<destination>/<own name>`.
-pub(crate) fn validate_source_names_are_distinct(sources: &[PathBuf]) -> Result<(), WriteOperationError> {
-    match first_shared_name(sources.iter().map(PathBuf::as_path)) {
-        Some((name, first, second)) => Err(WriteOperationError::DuplicateSourceNames {
-            name: name.to_string_lossy().into_owned(),
-            first: first.display().to_string(),
-            second: second.display().to_string(),
-        }),
-        None => Ok(()),
-    }
-}
-
-/// The first two of `sources` sharing a byte-exact name, the rule
-/// [`validate_source_names_are_distinct`] refuses on, and what
-/// `TransferLeaves::check_own_names` asks ahead of a start.
-pub(crate) fn first_shared_name<'a>(
-    sources: impl IntoIterator<Item = &'a Path>,
-) -> Option<(&'a std::ffi::OsStr, &'a Path, &'a Path)> {
-    let mut seen: HashMap<&std::ffi::OsStr, &Path> = HashMap::new();
+/// source are also folded, at the start (`leaf_validation::validate_transfer_leaves`).
+pub(crate) fn validate_landings_are_distinct(
+    sources: &[PathBuf],
+    leaves: &TransferLeaves,
+) -> Result<(), WriteOperationError> {
+    let mut seen: HashMap<&OsStr, &Path> = HashMap::new();
     for source in sources {
         // A path with no final component (`/`, a trailing `..`) can't be a
         // selected item; the existence check above already spoke for it.
+        let Some(leaf) = leaves.leaf_of(source) else {
+            continue;
+        };
+        if let Some(first) = seen.insert(leaf, source) {
+            return Err(WriteOperationError::DuplicateSourceNames {
+                name: leaf.to_string_lossy().into_owned(),
+                first: first.display().to_string(),
+                second: source.display().to_string(),
+            });
+        }
+    }
+    Ok(())
+}
+
+/// The first two of `sources` sharing a byte-exact own name: what
+/// [`validate_landings_are_distinct`] refuses when every source keeps its name,
+/// and what `TransferLeaves::check_own_names` asks ahead of a start.
+pub(crate) fn first_shared_name<'a>(
+    sources: impl IntoIterator<Item = &'a Path>,
+) -> Option<(&'a OsStr, &'a Path, &'a Path)> {
+    let mut seen: HashMap<&OsStr, &Path> = HashMap::new();
+    for source in sources {
         let Some(name) = source.file_name() else {
             continue;
         };

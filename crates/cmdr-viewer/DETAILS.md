@@ -290,6 +290,22 @@ meets the same holder, and a pull's answer was the generic `Io`. `volume_error.r
 on every route (a zip someone holds open reads the same), and a local `io::Error` of class `InUseByAnotherApp` (Windows
 only) becomes it too (`From<io::Error>`).
 
+A refused read (`VolumeError::PermissionDenied`, or a local open's `ErrorKind::PermissionDenied` in
+`source.rs::local_open_error`) answers `ViewerError::PermissionDenied { refusal }` on every route, with no Retry.
+`ReadRefusal` says who can lift it, so the window can say so: `volume_error.rs::read_refusal` reads the path's scheme
+first (`refuser_of_path`: a phone, a server, or an object store), then asks the same local probes the pane's listing
+error does (`tcc_denial_is_plausible` for macOS privacy, `is_network_volume_path` for a mounted share), and otherwise
+calls it the file's own permissions. That's why `map_volume_error` takes the read's app path. A device that went away
+(`VolumeError::DeviceDisconnected`) answers `ViewerError::DeviceDisconnected` on every route, with Retry.
+
+A locked container (`VolumeError::NeedsPassword { container, wrong_attempt }`) maps to `ViewerError::NeedsPassword` with
+both fields, on every route: an encrypted zip or 7z entry that has no password yet, or was given a wrong one. It's a
+third surface for the same typed signal a copy (`WriteOperationError::ArchiveNeedsPassword`) and a listing
+(`ListingErrorReason::ArchiveNeedsPassword`) carry, so the viewer window can prompt and retry
+(`apps/desktop/src/routes/viewer/DETAILS.md` § "A file in a locked archive"), and "Open with" can prompt and retry its
+parked launch (`apps/desktop/src-tauri/src/file_viewer/DETAILS.md`). ❌ Never fold it into `Archive`'s
+`ArchiveFailureKind`: that's the dead end the window renders without a way in.
+
 `try_open_media` reads through the session's `OpenedFile` in all three, and through `LocalFileSource` for a local path
 too, so there is one classifier call and one place for dimensions.
 
@@ -314,9 +330,12 @@ which answers `TooLargeToPreview`.
 - **A close stops it.** `MediaTokens::drop_token` calls `VolumeMedia::close`, so a closed window costs at most the chunk
   on the wire, and a read stopped that way answers 404 and reports nothing.
 - **The window hears how it went** (`viewer-media-load`, `emit_to(webview label)`, tagged with the token): `Reading` on
-  each poll with news, then `Done` or `Failed`. Why an event: `<img>` reports only `error`, which reads as a damaged
-  file, and `<embed>` reports nothing. `ViewerOpenResult.media_from_volume` tells the window to follow it; a local path
-  neither emits nor needs it. The frontend half: `apps/desktop/src/routes/viewer/DETAILS.md` § "Media rendering".
+  each poll with news, then `Done` or `Failed`. `Failed` carries `failure`, the typed `ViewerError`: the refusal
+  `VolumeSource` already mapped through `map_volume_error` (`MediaReadFailure::Unreadable`), or `StoppedResponding` for
+  a stall, so a read that stops partway reads exactly as the same refusal at open (one mapping, every volume). Why an
+  event: `<img>` reports only `error`, which reads as a damaged file, and `<embed>` reports nothing.
+  `ViewerOpenResult.media_from_volume` tells the window to follow it; a local path neither emits nor needs it. The
+  frontend half: `apps/desktop/src/routes/viewer/DETAILS.md` § "Media rendering".
 
 Pinned by `media_volume_test.rs` with a test volume for both ways of reading (whole file and range, no stream needed, a
 hung server, a refused read, a close mid-read), and

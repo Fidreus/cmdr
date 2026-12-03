@@ -13,7 +13,7 @@
     import MoveToApplicationsDialog from '#lib/updates/MoveToApplicationsDialog.svelte'
     import { initSettingsApplier, cleanupSettingsApplier } from '#lib/settings/settings-applier.js'
     import { initReactiveSettings, cleanupReactiveSettings } from '#lib/settings/reactive-settings.svelte.js'
-    import { initVolumeTints, cleanupVolumeTints } from '#lib/file-explorer/pane/volume-tint.svelte.js'
+    import { initVolumeTints, cleanupVolumeTints } from '#lib/file-explorer/pane/volume/volume-tint.svelte.js'
     import { initAccentColor, cleanupAccentColor } from '#lib/accent-color.js'
     import { initGlassMaterial, cleanupGlassMaterial } from '#lib/glass-material.js'
     import { initDisplayAccessibility, cleanupDisplayAccessibility } from '#lib/display-accessibility.js'
@@ -63,6 +63,7 @@
         aboutThisState,
         actFromCard,
         aiHintDismissed,
+        expectedTakePlace,
         closeAboutThis,
         dismissAiHint,
         goToFromCard,
@@ -385,6 +386,7 @@
             onAct={actFromCard}
             onStopVerdict={stopAboutVerdict}
             aiHintDismissed={aiHintDismissed()}
+            expectedTakePlace={expectedTakePlace()}
             onDismissAiHint={dismissAiHint}
         />
     {/if}

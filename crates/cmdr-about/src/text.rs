@@ -24,6 +24,9 @@ pub const MAX_ITEM_TEXT_CHARS: usize = 400;
 ///
 /// The default-ignorable ranges are `Default_Ignorable_Code_Point` from Unicode 16's
 /// `DerivedCoreProperties.txt`.
+///
+/// `cmdr-smb`'s `link_consent::hides_text` refuses a DFS referral host for this same
+/// set; a parity test there fails if the two drift.
 fn is_hidden(c: char) -> bool {
     c.is_control()
         || matches!(

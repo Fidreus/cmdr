@@ -36,12 +36,7 @@
       }
     ],
     "confidence": "high",
-    "sources": "Thunar (_Match diacritics → Сопоставить диакритические знаки); DC (Diacritics and ligatures → Диакритика и лигатуры); macOS AppKit MenuCommands (Accent → Акцент, the color sense)",
-    "exceptions": {
-      "settings.appearance.appColor.description": "Here accent is Windows' accent color, «контрастный цвет» (MS TBX accent color), not a diacritic.",
-      "settings.appearance.themeColorSwatchAria": "Here accent is Windows' accent color, «контрастный цвет» (MS TBX accent color), not a diacritic.",
-      "settings.appearance.appColorHintPrefix": "Here accent is Windows' accent color, «контрастный цвет» (MS TBX accent color), not a diacritic."
-    }
+    "sources": "Thunar (_Match diacritics → Сопоставить диакритические знаки); DC (Diacritics and ligatures → Диакритика и лигатуры); macOS AppKit MenuCommands (Accent → Акцент, the color sense)"
   },
   "access": {
     "chosen": "доступ",
@@ -232,9 +227,6 @@
     "other": {
       "chosen": "инструмент",
       "note": "A desktop's disk tool → инструмент для работы с дисками в вашей среде рабочего стола."
-    },
-    "exceptions": {
-      "settings.fileOperations.adbEnabled.summary": "“the adb tool” is Android developer tooling, not a tool the AI calls; the Windows Tools-tab form «Сервис» doesn't apply, so every branch says «инструмент adb»."
     }
   },
   "alias": {
@@ -3326,10 +3318,7 @@
     "forms": "Ask Cmdr's saved notes → заметки; a note the user adds to an error report → примечание (Add a note → Добавить примечание); the feedback message → отзыв",
     "confidence": "high",
     "sources": "MS note → «заметка»; macOS live annotation Note → «Заметка», Contacts note → «заметка»",
-    "note": "«примечание» is the accepted form for a note attached to a report, where «заметка» would read as a standalone memo.",
-    "exceptions": {
-      "settings.securityLog.enabled.description": "Here “notes” is the verb (the security record notes changes), not a note someone writes: «В журнал попадают …»."
-    }
+    "note": "«примечание» is the accepted form for a note attached to a report, where «заметка» would read as a standalone memo."
   },
   "notification": {
     "chosen": "уведомление",
@@ -4587,7 +4576,6 @@
       "fileOperations.rollbackConfirm.bodyUndoByRestoringTagsSelected": "Items ticked by checkbox in the Operation log’s item tree: list-item choosing like the queue, so «выбранные / выбрано», never «выделенные» (nothing in a pane is marked).",
       "operationLog.tree.selectAll": "The item tree’s header checkbox ticks every rollbackable item: list-item choosing like the rest of the tree, so «Выбрать все», never «Выделить все» (nothing in a pane is marked).",
       "operationLog.dialog.rollBackSelected": "Items ticked by checkbox in the Operation log’s item tree: list-item choosing like the queue, so «выбранные / выбрано», never «выделенные» (nothing in a pane is marked).",
-      "operationLog.dialog.selectedCount": "Items ticked by checkbox in the Operation log’s item tree: list-item choosing like the queue, so «выбранные / выбрано», never «выделенные» (nothing in a pane is marked). «Выбрано: {selectedText} из {selectableText}», like `queue.toolbar.selectedCount`.",
       "operationLog.rollback.rollbackableNoticeCopy": "Items ticked by checkbox in the Operation log’s item tree: list-item choosing like the queue, so «выбранные / выбрано», never «выделенные» (nothing in a pane is marked).",
       "operationLog.rollback.rollbackableNoticeDelete": "Items ticked by checkbox in the Operation log’s item tree: list-item choosing like the queue, so «выбранные / выбрано», never «выделенные» (nothing in a pane is marked).",
       "operationLog.rollback.rollbackableNoticeMoveBack": "Items ticked by checkbox in the Operation log’s item tree: list-item choosing like the queue, so «выбранные / выбрано», never «выделенные» (nothing in a pane is marked).",
@@ -4604,7 +4592,8 @@
       "settings.fileOperations.showAlreadyGoneToast.description": "Windows' select here means pressing a control, the click ruling's нажать, not marking files.",
       "settings.search.autoApply.description": "Windows' select here means pressing a control, the click ruling's нажать, not marking files.",
       "fileOperations.delete.cloudOnlineOnlyHandedBack": "\"Your selection\" is the marked files, «выделенных файлов» (marking stays выделить); no pick from a menu here.",
-      "fileOperations.delete.symlinkNoticeMany": "«В выделенном» refers to the marked files (the base ruling «выделение»), not to picking a menu row, which is what the windows form «выбрать» covers."
+      "fileOperations.delete.symlinkNoticeMany": "«В выделенном» refers to the marked files (the base ruling «выделение»), not to picking a menu row, which is what the windows form «выбрать» covers.",
+      "operationLog.dialog.checkedCount": "Items ticked by checkbox in the Operation log’s item tree: list-item choosing like the queue, so «выбранные / выбрано», never «выделенные» (nothing in a pane is marked). «Выбрано: {selectedText} из {selectableText}», like `queue.toolbar.selectedCount`."
     },
     "decision": "Selection: выделение",
     "windows": {
@@ -4992,8 +4981,7 @@
     "sources": "Nautilus: Software → Программное обеспечение; SystemSettings Localizable: Hardware → Аппаратное обеспечение; AppKit: Hardware → Оборудование; MS: hardware → аппаратный / оборудование",
     "note": "The abbreviation «ПО» is fine in prose but can't be listed in accept: the drift check is a case-insensitive substring, and «по» is everywhere.",
     "exceptions": {
-      "errors.listing.connectionRefused.explanation": "Says «серверное ПО», the standard abbreviation, which accept can't list.",
-      "settings.network.smbConcurrency.description": "Home NAS hardware → «домашних NAS»; the hardware is implicit."
+      "errors.listing.connectionRefused.explanation": "Says «серверное ПО», the standard abbreviation, which accept can't list."
     }
   },
   "sort": {
@@ -6270,12 +6258,7 @@
       }
     ],
     "confidence": "high",
-    "sources": "MS: write (transfer information to a storage device) → записывать / запись; Thunar: Writing data to device → Запись данных на устройство; DC: Write → Запись; Finder: Writing track ^0 → Запись дорожки ^0",
-    "exceptions": {
-      "aboutThis.verdict.writing": "An AI writing text, not data landing on a drive → писать (ИИ пишет короткий комментарий…).",
-      "aboutThis.verdict.problem.noAnswer": "An AI writing text, not data landing on a drive → написать (ИИ ничего не написал).",
-      "settings.aboutThis.aiVerdict.description": "An AI writing sentences, not data landing on a drive → писать (ИИ пишет два-три предложения)."
-    }
+    "sources": "MS: write (transfer information to a storage device) → записывать / запись; Thunar: Writing data to device → Запись данных на устройство; DC: Write → Запись; Finder: Writing track ^0 → Запись дорожки ^0"
   },
   "zip": {
     "chosen": "zip-архив",
@@ -6451,10 +6434,7 @@
         "why": "the older English name; Russian Windows shows Проводник"
       }
     ],
-    "sources": "MS TBX (File Explorer → проводник; pnpm i18n:pile --term \"File Explorer\", 2026-11-13); Russian Windows capitalizes the app name in its UI",
-    "exceptions": {
-      "fileExplorer.pane.fileExplorerAriaLabel": "names Cmdr's own two-pane area, not the Windows app: Файловый менеджер"
-    }
+    "sources": "MS TBX (File Explorer → проводник; pnpm i18n:pile --term \"File Explorer\", 2026-11-13); Russian Windows capitalizes the app name in its UI"
   },
   "powershell": {
     "chosen": "PowerShell",
@@ -6548,5 +6528,93 @@
     ],
     "confidence": "tentative",
     "sources": "English source wording; Double Commander ru (Следующий том будет распакован) for многотомный"
+  },
+  "videos-folder": {
+    "chosen": "Видео",
+    "confidence": "high",
+    "sources": "xdg-user-dirs 0.20 po/ru.po (Videos → Видео, the name on disk, 2026-12-01); GNOME Nautilus (_Videos → _Видео)"
+  },
+  "templates-folder": {
+    "chosen": "Шаблоны",
+    "confidence": "high",
+    "sources": "xdg-user-dirs 0.20 po/ru.po (Templates → Шаблоны, the name on disk, 2026-12-01); Xfce Thunar (Templates → Шаблоны)"
+  },
+  "ai-take": {
+    "chosen": "комментарий ИИ",
+    "accept": ["комментари"],
+    "forms": "the column, setting, and command → «Комментарий ИИ» («Остановить комментарий ИИ», «Комментарий ИИ в карточке «Расскажите об этом»»); a short take → короткий комментарий; its take → комментарий",
+    "avoid": [
+      {
+        "form": "мнение ИИ",
+        "why": "reads as a verdict on the user's choice; the shipped catalog says «комментарий» in all eight keys"
+      }
+    ],
+    "confidence": "high",
+    "sources": "Shipped ru catalog: all eight aboutThis.verdict.* / commands.aboutThisStopVerdict.label / settings.aboutThis.aiVerdict.label keys say «комментарий ИИ»; no OS term (Apple and MS have no such feature)"
+  },
+  "operating-system": {
+    "chosen": "система",
+    "accept": ["систем"],
+    "forms": "the system as an actor → «Система не дала Cmdr…», «в системе закончилась память»; set up by the system → «созданная системой»; the system's limit → «системный предел»",
+    "confidence": "high",
+    "sources": "Live macOS ru: «система» / «системный» for the OS as an actor (Системные настройки, системные файлы); MS TBX operating system → операционная система; shipped ru catalog: 35+ keys say «система»/«системн»"
+  },
+  "system-drive": {
+    "chosen": "системный диск",
+    "accept": ["системн"],
+    "forms": "«на системном диске», «Корневая папка системного диска»",
+    "confidence": "high",
+    "sources": "MS TBX system drive → системный диск; Thunar System Drive → Системный накопитель (desktop-neutral системный диск kept for Linux too); shipped ru catalog: every windows/other branch of the 9 hits says «системный диск»",
+    "note": "The macOS branches of the same keys name the startup disk (startup-disk ruling, «загрузочный диск»)."
+  },
+  "hardware": {
+    "chosen": "оборудование",
+    "accept": ["оборудован", "аппаратн"],
+    "forms": "noun → оборудование; adjective (a hardware problem) → аппаратная проблема",
+    "avoid": [
+      {
+        "form": "железо",
+        "why": "slang"
+      }
+    ],
+    "confidence": "high",
+    "sources": "macOS AppKit IconAppearanceTintColorNames Hardware → Оборудование; System Settings SECTION_HARDWARE → Аппаратное обеспечение; MS TBX hardware → оборудование / аппаратный",
+    "exceptions": {
+      "settings.network.smbConcurrency.description": "“most home NAS hardware” is just the NAS boxes: «подходит большинству домашних NAS» says it without a redundant «оборудование»."
+    }
+  },
+  "library-folder": {
+    "chosen": "«Библиотека»",
+    "accept": ["Библиотек"],
+    "forms": "the folder named → папка «Библиотека» («в папке «Библиотека»», «Ваша папка «Библиотека»»); quoted behind the type noun so it never inflects",
+    "avoid": [
+      {
+        "form": "Медиатека",
+        "why": "Finder's word for a Photos/Music library, not the ~/Library folder"
+      }
+    ],
+    "confidence": "high",
+    "sources": "macOS Finder LocalizableMerged KIND_FORMATTER_19_1 Library → Библиотека; shipped ru catalog: all six aboutThis/ai.cloudConsent hits say папка «Библиотека»"
+  },
+  "dev-tool": {
+    "chosen": "инструмент командной строки",
+    "accept": ["инструмент"],
+    "forms": "a command-line tool → инструмент командной строки; the tool is installed → инструмент установлен",
+    "confidence": "high",
+    "sources": "MS TBX command-line tool → программа командной строки; shipped ru catalog: all five aboutThis.homeTool.* / aboutThis.owner.toolHow hits say «инструмент», matching «Gradle, инструмент сборки» (catalog outranks the pile for which of two correct forms)",
+    "note": "«программа командной строки» (MS) is accepted in meaning but not used: the catalog's five keys already say «инструмент»."
+  },
+  "photo-location": {
+    "chosen": "геопозиция",
+    "accept": ["геопозици", "место съемки", "месте съемки"],
+    "forms": "without its location → без геопозиции; camera details and location (in a list) → сведения о камере и месте съемки",
+    "avoid": [
+      {
+        "form": "расположение",
+        "why": "a file's place in folders (MS, Thunar), not where a photo was taken"
+      }
+    ],
+    "confidence": "high",
+    "sources": "macOS Finder LocalizableMerged PV5/PV56 Location (Get Info, photo metadata) → Геопозиция; MS TBX location (geographic) → местоположение"
   }
 }

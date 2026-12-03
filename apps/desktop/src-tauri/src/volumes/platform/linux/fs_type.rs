@@ -1,5 +1,5 @@
-//! Mount-table filesystem primitives: trash support, virtual-filesystem
-//! classification, and mount-point resolution. All read `/proc/mounts`, never the
+//! Mount-table filesystem primitives: trash support, virtual, SMB, and network
+//! filesystem classification, and mount-point resolution. All read `/proc/mounts`, never the
 //! mounted filesystem itself. Free space is `cmdr_local::space::get_volume_space`.
 
 use cmdr_local::linux_mounts;
@@ -38,6 +38,22 @@ const VIRTUAL_FS_TYPES: &[&str] = &[
 /// same rule unverified, and a refusal there trashes nothing (`TrashRefused`), never deletes.
 pub fn supports_trash_for_mount(source: Option<&str>, fs_type: Option<&str>) -> bool {
     cmdr_fs::filesystem_kind::mount_has_trash(source, fs_type)
+}
+
+/// Whether a row's `fs_type` names an SMB share: the kernel client's `cifs` (and its `smb3`
+/// alias, which `/proc/mounts` reports as given), plus the legacy `smbfs`. The macOS and Windows
+/// arms answer the same question; `tools/resources/volumes.rs::kind_for_location` asks it.
+pub(crate) fn is_smb_fs_type(fs_type: Option<&str>) -> bool {
+    matches!(fs_type, Some("cifs" | "smb3" | "smbfs"))
+}
+
+/// Whether a row's `fs_type` names a network filesystem whose calls can hang: the copy engine's
+/// own answer (`cmdr_local::linux_mounts::is_network_fs_type`: NFS, CIFS, every FUSE network
+/// client), plus the names that list misses (a bare `sshfs`, `davfs`, `afpfs`).
+pub(crate) fn is_network_fs_type(fs_type: Option<&str>) -> bool {
+    fs_type.is_some_and(|fs| {
+        linux_mounts::is_network_fs_type(fs) || is_smb_fs_type(Some(fs)) || matches!(fs, "sshfs" | "davfs" | "afpfs")
+    })
 }
 
 /// Check if a filesystem type is virtual (not a real disk).
@@ -80,6 +96,32 @@ mod tests {
         assert!(!is_virtual_fs("btrfs"));
         assert!(!is_virtual_fs("xfs"));
         assert!(!is_virtual_fs("ntfs"));
+    }
+
+    #[test]
+    fn an_smb_mount_is_smb_and_every_network_mount_is_network() {
+        for fs in ["cifs", "smb3", "smbfs"] {
+            assert!(is_smb_fs_type(Some(fs)), "{fs} should count as SMB");
+            assert!(is_network_fs_type(Some(fs)), "{fs} should count as network");
+        }
+        for fs in [
+            "nfs",
+            "nfs4",
+            "sshfs",
+            "fuse.sshfs",
+            "davfs",
+            "afpfs",
+            "fuse.gvfsd-fuse",
+        ] {
+            assert!(!is_smb_fs_type(Some(fs)), "{fs} shouldn't count as SMB");
+            assert!(is_network_fs_type(Some(fs)), "{fs} should count as network");
+        }
+        for fs in ["ext4", "btrfs", "xfs", "vfat", "exfat", "fuseblk", "fuse.ntfs-3g"] {
+            assert!(!is_smb_fs_type(Some(fs)), "{fs} shouldn't count as SMB");
+            assert!(!is_network_fs_type(Some(fs)), "{fs} should count as local");
+        }
+        assert!(!is_smb_fs_type(None));
+        assert!(!is_network_fs_type(None));
     }
 
     #[test]

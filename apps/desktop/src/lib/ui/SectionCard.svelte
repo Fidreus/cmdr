@@ -36,7 +36,7 @@
 <section class="section-card-wrap" {id} data-gated={gated ? 'true' : undefined}>
     {#if label}
         <div class="section-card-header">
-            <h3 class="section-card-label">{label}</h3>
+            <h3 class="section-card-label type-section-label">{label}</h3>
             {#if badge}{@render badge()}{/if}
         </div>
     {/if}
@@ -65,9 +65,6 @@
 
     .section-card-label {
         margin: 0;
-        font-size: var(--font-size-sm);
-        font-weight: 500;
-        color: var(--color-text-secondary);
     }
 
     .section-card {

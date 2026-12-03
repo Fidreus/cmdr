@@ -62,46 +62,47 @@ The app and website use different color temperatures by design:
 
 **App (light):**
 
-| Token                    | Value     | Role                                       |
-| ------------------------ | --------- | ------------------------------------------ |
-| `--color-bg-primary`     | `#ffffff` | Main canvas                                |
-| `--color-bg-secondary`   | `#f5f5f5` | Headers, sidebars                          |
-| `--color-bg-tertiary`    | `#e8e8e8` | Hover fills, grouped sections              |
-| `--color-bg-dialog`      | `#ebebeb` | Every `ModalDialog` panel                  |
-| `--color-text-primary`   | `#1a1a1a` | Body text (not pure black, easier on eyes) |
-| `--color-text-secondary` | `#666666` | Labels, descriptions                       |
-| `--color-text-tertiary`  | `#666666` | Timestamps, metadata                       |
-| `--color-border`         | `#ddd`    | Default borders                            |
-| `--color-control-border` | `#858585` | Empty checkbox and switch outlines (3:1)   |
-| `--color-field-border`   | control   | Text field edges (3:1)                     |
-| `--color-border-strong`  | `#bbb`    | Panel dividers, emphasized boundaries      |
-| `--color-border-subtle`  | `#e8e8e8` | Internal separators                        |
+| Token                    | Value     | Role                                     |
+| ------------------------ | --------- | ---------------------------------------- |
+| `--color-bg-primary`     | `#ffffff` | Main canvas                              |
+| `--color-bg-secondary`   | `#f5f5f5` | Headers, sidebars                        |
+| `--color-bg-tertiary`    | `#e8e8e8` | Hover fills, grouped sections            |
+| `--color-bg-dialog`      | `#ebebeb` | Every `ModalDialog` panel                |
+| `--color-text-primary`   | `#262626` | Body text (macOS `labelColor` on white)  |
+| `--color-text-secondary` | `#666666` | Labels, descriptions                     |
+| `--color-text-tertiary`  | `#666666` | Timestamps, metadata                     |
+| `--color-border`         | `#ddd`    | Default borders                          |
+| `--color-control-border` | `#858585` | Empty checkbox and switch outlines (3:1) |
+| `--color-field-border`   | control   | Text field edges (3:1)                   |
+| `--color-border-strong`  | `#bbb`    | Panel dividers, emphasized boundaries    |
+| `--color-border-subtle`  | `#e8e8e8` | Internal separators                      |
 
 **App (dark):**
 
-| Token                    | Value     | Role                                      |
-| ------------------------ | --------- | ----------------------------------------- |
-| `--color-bg-primary`     | `#1e1e1e` | Main canvas                               |
-| `--color-bg-secondary`   | `#2a2a2a` | Headers, sidebars                         |
-| `--color-bg-tertiary`    | `#333333` | Hover fills, grouped sections             |
-| `--color-bg-dialog`      | `#232323` | Every `ModalDialog` panel                 |
-| `--color-text-primary`   | `#e8e8e8` | Body text (not pure white, reduces glare) |
-| `--color-text-secondary` | `#c4c4c4` | Labels, descriptions                      |
-| `--color-text-tertiary`  | `#aaaaaa` | Timestamps, metadata                      |
-| `--color-border`         | `#444444` | Default borders                           |
-| `--color-control-border` | `#808080` | Empty checkbox and switch outlines (3:1)  |
-| `--color-field-border`   | control   | Text field edges (3:1)                    |
-| `--color-border-strong`  | `#555555` | Panel dividers                            |
-| `--color-border-subtle`  | `#333333` | Internal separators                       |
+| Token                    | Value     | Role                                     |
+| ------------------------ | --------- | ---------------------------------------- |
+| `--color-bg-primary`     | `#1e1e1e` | Main canvas                              |
+| `--color-bg-secondary`   | `#2a2a2a` | Headers, sidebars                        |
+| `--color-bg-tertiary`    | `#333333` | Hover fills, grouped sections            |
+| `--color-bg-dialog`      | `#232323` | Every `ModalDialog` panel                |
+| `--color-text-primary`   | `#dddddd` | Body text (macOS `labelColor` on canvas) |
+| `--color-text-secondary` | `#c4c4c4` | Labels, descriptions                     |
+| `--color-text-tertiary`  | `#aaaaaa` | Timestamps, metadata                     |
+| `--color-border`         | `#444444` | Default borders                          |
+| `--color-control-border` | `#808080` | Empty checkbox and switch outlines (3:1) |
+| `--color-field-border`   | control   | Text field edges (3:1)                   |
+| `--color-border-strong`  | `#555555` | Panel dividers                           |
+| `--color-border-subtle`  | `#333333` | Internal separators                      |
 
 **App under Increase contrast:** macOS Accessibility > Display > Increase contrast (or `prefers-contrast: more`) puts
 `increase-contrast` on `<html>`, and `app.css` § Increase contrast redefines tokens under that class: pane tints step up
 to 15% (light) / 25% (dark); `--color-border` goes to `#8a8a8a` / `#808080`, control and field edges to `#6b6b6b` /
-`#a0a0a0`; secondary text to `#4f4f4f` / `#d9d9d9`; the cursor hairline to the full `--color-accent-pop`; the light
-marked-file reds deepen to `#a80000` / `#8a0000` (the default reds fall under AA on a 15% brown, teal, indigo, or pink
-tint); dark quiet text lifts to `#c2c2c2`; and focus rings gain an ink layer (§ Focus ring accessibility). The contrast
-checker sweeps this tier too, so every value here is gated. Style off the class, never the media query: WKWebView's
-media queries don't track every macOS display option (`apps/desktop/src/DETAILS.md` § Display accessibility classes).
+`#a0a0a0`; secondary text to `#4f4f4f` / `#d9d9d9`, and dark primary text to `#e8e8e8` to stay a step above it; the
+cursor hairline to the full `--color-accent-pop`; the light marked-file reds deepen to `#a80000` / `#8a0000` (the
+default reds fall under AA on a 15% brown, teal, indigo, or pink tint); dark quiet text lifts to `#c2c2c2`; and focus
+rings gain an ink layer (§ Focus ring accessibility). The contrast checker sweeps this tier too, so every value here is
+gated. Style off the class, never the media query: WKWebView's media queries don't track every macOS display option
+(`apps/desktop/src/DETAILS.md` § Display accessibility classes).
 
 **Website (dark):**
 
@@ -261,16 +262,19 @@ The Windows look swaps the font, the 16px step, and the transitions for WinUI's 
 Typography and motion).
 
 **Type scale.** Fixed `px`, not `rem`: the app scales with macOS display settings, not browser font preferences.
-`html { font-size: 16px }` is hardcoded to establish `1rem = 16px`. The body inherits this. The tokens below are for
-explicit use on specific elements, not as a global cascade.
+`html { font-size: 16px }` is hardcoded to establish `1rem = 16px`. Every text surface (dialogs, wizard panels, the
+settings / shortcuts / queue / debug window roots: the same list as leading below) sets body, `--font-size-md` (14px),
+and its text inherits it. Toasts and popovers set their own 12px base. The main window sets neither: its panes and
+chrome size their own text.
 
-| Token            | Size | Role                                 | Why this step exists                         |
-| ---------------- | ---- | ------------------------------------ | -------------------------------------------- |
-| `--font-size-xs` | 10px | Tiny badges, shortcut hints          | Minimum legible size for auxiliary info      |
-| `--font-size-sm` | 12px | File list body, most UI text         | Workhorse size for dense information display |
-| `--font-size-md` | 14px | Dialog body, button labels, settings | Comfortable reading size for focused content |
-| `--font-size-lg` | 16px | Dialog/section titles                | Clear heading that separates from body       |
-| `--font-size-xl` | 20px | Page-level titles (settings, about)  | Large enough to anchor a full screen         |
+| Token              | Size | Role                                 | Why this step exists                                                           |
+| ------------------ | ---- | ------------------------------------ | ------------------------------------------------------------------------------ |
+| `--font-size-xs`   | 10px | Tiny badges, shortcut hints          | Minimum legible size for auxiliary info                                        |
+| `--font-size-sm`   | 12px | Most UI text                         | Workhorse size for dense information display                                   |
+| `--font-size-pane` | 13px | File pane rows (Full and Brief)      | Finder's list size; Windows keeps Explorer's 12px; the width measurers read it |
+| `--font-size-md`   | 14px | Dialog body, button labels, settings | Comfortable reading size for focused content                                   |
+| `--font-size-lg`   | 16px | Dialog/section titles                | Clear heading that separates from body                                         |
+| `--font-size-xl`   | 20px | Page-level titles (settings, about)  | Large enough to anchor a full screen                                           |
 
 Five steps, each perceptibly different from its neighbors. The 11px step from the existing code should be consolidated
 to 12px. The 18px step to 16px or 20px.
@@ -308,11 +312,32 @@ regression. Dialogs opened from the main window are on the list, so they still r
 `.file-content` is the one documented exception: its `1.5` is a measured contract shared with
 `viewer-line-heights.svelte.ts` and `.line`'s pixel height, carrying a `stylelint-disable` that says so.
 
-**Weight:**
+**Weight.** Three tokens, and stylelint allows nothing else (plus `inherit`): `--font-weight-regular` (400: body,
+filenames), `--font-weight-medium` (500: labels, button text), `--font-weight-semibold` (600: headings, emphasis).
 
-- **Body text, filenames**: 400 (regular)
-- **Labels, button text**: 500 (medium)
-- **Headings, emphasis**: 600 (semibold)
+### Named text styles (app)
+
+A component says what its text IS with one class from `app-utilities.css`, which sets size, weight, and colour together.
+Body has no class: it's the surface default. `pnpm check typography` fails on a component's own `font-size`, or a weight
+or text colour in a rule that also sets a size, and names the matching class; a rule with no size (a `strong`, the
+active tab's colour) is emphasis and stays. A real one-off (display sizes, monospace, glyph sizing, control internals
+that follow control tokens, state colours) keeps its declaration with `/* allowed-typography: <reason> */`.
+
+- `.type-title`: 16px semibold primary. A dialog's or a settings section's title.
+- `.type-panel-title`: 14px semibold primary. A rail's or panel's header.
+- `.type-field-label`: 14px medium primary. A control's label.
+- `.type-description`: 14px regular secondary. Dialog messages and explanations under a title.
+- `.type-small-heading`: 12px semibold primary. A card's or toast's title, a small heading in a dialog.
+- `.type-section-label`: 12px medium secondary. A section's name above its content ("From", "Options").
+- `.type-caption`: 12px regular secondary. Hints, slider captions, estimates.
+- `.type-hint`: 12px regular tertiary. Quieter supporting text.
+- `.type-small`: 12px regular, keeps its parent's colour. Toast and card bodies, dense rows.
+- `.type-fine-print`: 10px regular tertiary. Footnotes, cost lines, timestamps.
+- `.type-small-note`: 10px regular secondary. Tool lines and previews in the Ask Cmdr rail, toast detail lines.
+- `.type-group-heading`: 10px semibold tertiary. A list's group name.
+
+**Specificity.** A scoped rule (`.x.svelte-abc`) beats a `.type-*` class, so once an element takes a class, no scoped
+rule on it may still set its size, weight, or colour; a state colour (`.active`, an error) layered on top is fine.
 
 ### Website
 
@@ -471,7 +496,14 @@ paragraph into colored type. Reach for a toned card instead of hand-rolling a ti
 Every interactive element needs a visible focus indicator. This is a keyboard-driven app, so all focus must be visible
 (use `:focus`, not `:focus-visible`, for inputs).
 
-- **Buttons**: Global `button:focus-visible` rule in `app.css` (automatic, no per-component work needed)
+- **The shared ring**: `outline: var(--spacing-focus-ring-width) solid var(--color-focus-ring)` at
+  `outline-offset: var(--spacing-focus-ring-offset)` (2px and 2px; the colour is the accent on macOS and WinUI's focus
+  stroke on Windows), plus the ink layer under Increase contrast. `app.css` § Global Focus Styles.
+- **Buttons and links**: the global `button` / `a` / `[role='button']` `:focus-visible` rule draws the shared ring
+  (automatic, no per-component work needed)
+- **Any other focusable element** (a `tabindex="0"` card, row, or chip): add the `.focus-ring` class. Don't write an
+  `outline` in a component: `pnpm check focus-ring` fails on it, and on an `outline: none` with no replacement indicator
+  (opt out with `/* allowed-focus-ring: <reason> */`)
 - **Inputs, selects, textareas**: Each component provides its own `:focus` rule:
   `border-color: var(--color-accent); box-shadow: var(--shadow-focus);`
 - **File list containers (BriefList, FullList)**: Cursor/selection highlight serves as the focus indicator.
@@ -721,12 +753,13 @@ Two conventions the fields establish app-wide, both global rules in `app.css`:
 
 - **Accent caret**: `caret-color: var(--color-accent)` on every `input` / `textarea`, including the Ark-rendered ones.
 - **Accent selection**: `::selection` fills with `--color-accent-selection`, an opaque accent shade at 3:1 on
-  `--color-bg-primary` and 4.5:1 under `--color-text-primary`, which stays on top. `accent-color.ts` derives it per
-  accent (`srgb-mix.ts:textSelectionFill`), and the contrast check gates both ratios for every accent. In dark mode the
-  light text leaves almost no room, so the fill sits right at those minimums. A selection a field must show while
-  unfocused (WebKit paints none there) is drawn in `--color-text-selection-inactive`, macOS's inactive gray (`#dcdcdc`
-  light, `#464646` dark), under `--color-text-primary`: the range editor's text box does this
-  (`lib/multi-rename/DETAILS.md` § Range editor).
+  `--color-bg-primary` and 4.5:1 under `--color-text-on-selection` (`#1a1a1a` / `#e8e8e8`), the selected text's ink.
+  That ink is a step stronger than `--color-text-primary`: at the primary's `#dddddd` no dark shade clears both ratios.
+  `accent-color.ts` derives the fill per accent (`srgb-mix.ts:textSelectionFill`), and the contrast check gates both
+  ratios for every accent. In dark mode the light text leaves almost no room, so the fill sits right at those minimums.
+  A selection a field must show while unfocused (WebKit paints none there) is drawn in
+  `--color-text-selection-inactive`, macOS's inactive gray (`#dcdcdc` light, `#464646` dark), under
+  `--color-text-primary`: the range editor's text box does this (`lib/multi-rename/DETAILS.md` § Range editor).
 
 `Combobox` and `NumberInput` render Ark UI's own input, so they can't delegate to `TextInput` without losing Ark's
 wiring. They read the same four tokens instead, which is what keeps every field in the app identical.

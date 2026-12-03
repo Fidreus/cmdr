@@ -21,7 +21,7 @@ use cmdr_fs::volume::host::listings::ListingHost;
 
 use cmdr_fs::entry::FileEntry;
 use cmdr_fs::volume::SupportedDates;
-use cmdr_fs::volume::{DirectoryChange, WatchCoverage};
+use cmdr_fs::volume::{DirectoryChange, DirectoryRead, WatchCoverage};
 use cmdr_listing::{DirectorySortMode, EffectiveSort, SortColumn, SortOrder, sort_entries};
 
 /// Answers a backend's listing questions from the app's real listing cache.
@@ -30,6 +30,10 @@ pub struct AppListings;
 impl ListingHost for AppListings {
     fn directory_changed(&self, volume_id: &str, parent_path: &Path, change: DirectoryChange) {
         super::directory_changed(volume_id, parent_path, change);
+    }
+
+    fn begin_directory_read(&self, volume_id: &str, parent_path: &Path) -> DirectoryRead {
+        super::listings().begin_directory_read(volume_id, parent_path)
     }
 
     fn authoritative_listing(&self, volume_id: &str, path: &Path) -> Option<Vec<FileEntry>> {

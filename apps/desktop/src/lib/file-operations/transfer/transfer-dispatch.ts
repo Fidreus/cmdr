@@ -26,7 +26,7 @@ import {
 import { emit } from '@tauri-apps/api/event'
 import type { ConflictResolution, TransferOperationType, WriteOperationError } from '#lib/file-explorer/types.js'
 import { getSetting } from '#lib/settings/index.js'
-import { pathCrossesArchiveBoundary, pathInsideArchive } from '#lib/file-explorer/pane/archive-paths.js'
+import { pathCrossesArchiveBoundary, pathInsideArchive } from '#lib/file-explorer/pane/volume/archive-paths.js'
 import type { ItemKinds, OsJunkFiles, SpaceShortfall } from '#lib/ipc/bindings.js'
 import { getAppLogger } from '#lib/logging/logger.js'
 import { pluralize } from '#lib/utils/pluralize.js'
@@ -61,6 +61,12 @@ export interface TransferDispatchConfig {
   osJunkFiles?: OsJunkFiles
   /** Copy only: `proceed` when the person chose "Copy anyway" after a space shortfall. */
   spaceShortfall?: SpaceShortfall
+  /** Compress only: the password the new zip is locked with; absent means unencrypted.
+   *  ❌ Never logged, stored, or copied into retry props (`retryPropsFrom`). It's read
+   *  once, here, and handed to the IPC call. */
+  compressPassword?: string
+  /** Compress only: a 7z's header encryption (the filenames hide too). Only sent as `true`, with a password. */
+  compressEncryptFilenames?: boolean
   /** Per-item sizes for trash progress (from scan or drive index). */
   itemSizes?: number[]
   /** Who triggered this operation: `user` for a person's own action, `aiClient` or `agent` for a
@@ -145,7 +151,7 @@ export type TransferStartResult =
  * Birth, as every route takes it: dispatch, answer the MCP round-trip, and hand
  * back either the operation's id or ONE typed error. The progress dialog wraps
  * this in its foreground claim; a start sent straight to the background calls it
- * bare (`../../file-explorer/pane/background-operations.svelte.ts`). Never
+ * bare (`../../file-explorer/pane/file-operations/background-operations.svelte.ts`). Never
  * rejects.
  */
 export async function startTransferOperation(config: TransferStartConfig): Promise<TransferStartResult> {
@@ -316,8 +322,9 @@ function dispatchCopy(
 }
 
 /**
- * Compress: pack the sources into a NEW zip at the target. One command handles
- * local and (later) remote sources; the backend seeds a valid empty zip then packs.
+ * Compress: pack the sources into a NEW zip or 7z at the target (the name's suffix picks
+ * the format; the backend decides, there is no format argument). One command handles
+ * local and (later) remote sources; the backend seeds a valid empty archive then packs.
  * The inner-conflict policy is moot (a fresh zip has no entries and two sources
  * in one folder can't share a name), so `overwrite` is a safe constant; an
  * existing target FILE was already resolved in the dialog.
@@ -342,6 +349,9 @@ function dispatchCompress(
       compressionLevel,
       osJunkFiles,
     },
+    config.compressPassword
+      ? { password: config.compressPassword, ...(config.compressEncryptFilenames ? { encryptFilenames: true } : {}) }
+      : null,
     config.initiator,
   )
 }

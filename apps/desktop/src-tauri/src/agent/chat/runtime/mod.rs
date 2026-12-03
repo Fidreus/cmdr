@@ -248,6 +248,15 @@ impl ChatRuntime {
         store::discard_conversation_keeping_cost(&conn, conversation_id)
     }
 
+    /// Take away the thread a wake opened if its turn failed before writing anything, answering
+    /// whether it did. Under the single-flight guard for the same reason as
+    /// [`Self::discard_quiet_wake`]; a thread with any row stays (`store::discard_conversation_if_empty`).
+    pub async fn discard_unreported_wake(&self, conversation_id: i64) -> Result<bool, AgentStoreError> {
+        let _guard = self.locks.acquire_quiet(conversation_id).await;
+        let conn = store::open_write_connection(&self.db_path)?;
+        store::discard_conversation_if_empty(&conn, conversation_id)
+    }
+
     /// Record that a settings change moved an open thread's interactive slot, honoring the
     /// single-flight lock so the rows land only AFTER any in-flight turn finishes (that turn
     /// keeps what it already resolved; the rows mark the boundary).

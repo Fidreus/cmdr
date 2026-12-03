@@ -89,7 +89,7 @@
         <div class="note">
             <p>{tString('licensing.acknowledgements.note')}</p>
             <p>{tString('licensing.acknowledgements.thanks')}</p>
-            <p class="signature">{tString('licensing.acknowledgements.signature')}</p>
+            <p class="type-description">{tString('licensing.acknowledgements.signature')}</p>
         </div>
 
         {#if loaded}
@@ -101,8 +101,8 @@
             <div class="packages-scroll">
                 <div class="packages">
                     {#each sections as section (section.key)}
-                        <h3 bind:this={headings[section.key]}>{section.heading}</h3>
-                        <ul class="package-list">
+                        <h3 bind:this={headings[section.key]} class="type-panel-title">{section.heading}</h3>
+                        <ul class="package-list type-small">
                             {#each section.packages as pkg (pkg.name + pkg.version)}
                                 <li>
                                     {#if pkg.url}
@@ -127,9 +127,9 @@
                 </div>
             </div>
 
-            <p class="full-texts"><Trans key="licensing.acknowledgements.fullTexts" snippets={{ notices }} /></p>
+            <p class="full-texts type-hint"><Trans key="licensing.acknowledgements.fullTexts" snippets={{ notices }} /></p>
         {:else}
-            <p class="loading"><Spinner size="sm" /> {tString('licensing.acknowledgements.loading')}</p>
+            <p class="loading type-hint"><Spinner size="sm" /> {tString('licensing.acknowledgements.loading')}</p>
         {/if}
     </div>
 </ModalDialog>
@@ -148,13 +148,7 @@
 
     .note p {
         margin: 0 0 var(--spacing-sm);
-        color: var(--color-text-primary);
-        font-size: var(--font-size-md);
         line-height: var(--font-line-height-prose);
-    }
-
-    .signature {
-        color: var(--color-text-secondary);
     }
 
     /* Both jump buttons on one full-width row, half each: two equal targets read as a
@@ -220,9 +214,6 @@
         /* Matches the rows' horizontal inset, cancelling `.packages`' negative
            margin so headings and rows share a left edge. */
         margin: var(--spacing-xl) var(--spacing-sm) var(--spacing-sm);
-        font-size: var(--font-size-md);
-        font-weight: 600;
-        color: var(--color-text-primary);
     }
 
     .package-list,
@@ -254,7 +245,6 @@
         align-items: baseline;
         padding: var(--spacing-xxs) var(--spacing-sm);
         border-radius: var(--radius-sm);
-        font-size: var(--font-size-sm);
     }
 
     /* Zebra striping, to keep the eye on one row across three columns.
@@ -296,8 +286,6 @@
     .full-texts,
     .loading {
         margin: var(--spacing-md) 0 0;
-        color: var(--color-text-tertiary);
-        font-size: var(--font-size-sm);
     }
 
     .loading {

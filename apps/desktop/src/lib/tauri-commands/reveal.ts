@@ -3,15 +3,10 @@
 // macOS only, mechanism and all (`src-tauri/src/reveal/`), so each wrapper swallows the
 // missing-command rejection other platforms give and does nothing there.
 
-import type { UnlistenFn } from '@tauri-apps/api/event'
 import { commands, events } from '#lib/ipc/bindings.js'
-import type {
-  FinderExtensionStatus,
-  RevealHandlerStatus,
-  RevealNotShown,
-  RevealTabsDropped,
-} from '#lib/ipc/bindings.js'
+import type { FinderExtensionStatus, RevealHandlerStatus } from '#lib/ipc/bindings.js'
 import { getAppLogger } from '#lib/logging/logger.js'
+import { listenEvent, listenVoidEvent } from './ipc-types'
 
 const log = getAppLogger('reveal')
 
@@ -99,22 +94,10 @@ export async function setFinderExtensionEnabled(enabled: boolean): Promise<Finde
  * succeeds, so a reveal onto a dead mount doesn't announce anything. Payloadless — the
  * paths reach this window over `mcp-nav-to-path` and a second copy could disagree.
  */
-export function onRevealDelivered(handler: () => void): Promise<UnlistenFn> {
-  return events.revealDelivered.listen(() => {
-    handler()
-  })
-}
+export const onRevealDelivered = listenVoidEvent(() => events.revealDelivered)
 
 /** Fires when a reveal brought the window up but couldn't show what it was asked for. */
-export function onRevealNotShown(handler: (notShown: RevealNotShown) => void): Promise<UnlistenFn> {
-  return events.revealNotShown.listen((event) => {
-    handler(event.payload)
-  })
-}
+export const onRevealNotShown = listenEvent(() => events.revealNotShown)
 
 /** Fires when a pane's tab limit turned away some of what the person asked to open. */
-export function onRevealTabsDropped(handler: (counts: RevealTabsDropped) => void): Promise<UnlistenFn> {
-  return events.revealTabsDropped.listen((event) => {
-    handler(event.payload)
-  })
-}
+export const onRevealTabsDropped = listenEvent(() => events.revealTabsDropped)

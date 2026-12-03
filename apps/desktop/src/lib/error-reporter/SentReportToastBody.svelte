@@ -24,7 +24,7 @@
 
 <div class="content">
     {#if title}
-        <div class="title">{title}</div>
+        <div class="title type-small-heading">{title}</div>
     {/if}
     <div class="body">
         {message}
@@ -36,23 +36,12 @@
 </div>
 
 <style>
-    .content {
-        font-size: var(--font-size-sm);
-    }
-
-    .title {
-        color: var(--color-text-primary);
-        font-weight: 600;
-    }
-
     .body {
         color: var(--color-text-primary);
     }
 
     .id-badge {
         font-family: var(--font-mono);
-        font-size: var(--font-size-sm);
-        color: var(--color-text-primary);
         background: var(--color-bg-tertiary);
         padding: 0 var(--spacing-xs);
         border-radius: var(--radius-sm);

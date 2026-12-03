@@ -4,7 +4,7 @@
  * ack: a file handed to the OS default app produces no state push (`tools/actions/nav.rs`).
  */
 
-import type { ToolOpenGate } from '#lib/file-explorer/pane/entry-activation.js'
+import type { ToolOpenGate } from '#lib/file-explorer/pane/opening/entry-activation.js'
 import { noteToolNavigation } from '#lib/ui/tool-raised.js'
 import type { McpListenerContext } from './mcp-listeners'
 

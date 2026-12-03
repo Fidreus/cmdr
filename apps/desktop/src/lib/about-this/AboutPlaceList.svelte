@@ -93,12 +93,6 @@
         background: var(--color-bg-tertiary);
     }
 
-    .place:focus-visible {
-        outline: 2px solid var(--color-accent);
-        outline-offset: -2px;
-        box-shadow: var(--shadow-focus-contrast);
-    }
-
     .glyph {
         flex: none;
         display: inline-flex;

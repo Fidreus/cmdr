@@ -25,6 +25,14 @@ disallowed-methods = [
   { path = "reqwest::Client::builder", reason = "build HTTP clients with `cmdr_http::client_builder()`, which owns proxy routing" },
   { path = "reqwest::ClientBuilder::new", reason = "build HTTP clients with `cmdr_http::client_builder()`, which owns proxy routing" },
   { path = "reqwest::get", reason = "build HTTP clients with `cmdr_http::client_builder()`, which owns proxy routing" },
+  # tauri-specta's typed listeners `expect` on deserializing every payload, and `listen_any` hears
+  # webview emits too, so one malformed payload from JS panics the async runtime's worker. Listen by
+  # the event's `NAME` with Tauri's untyped `Listener` and, if the payload matters, read it with
+  # `serde_json::from_str`, logging and dropping a bad one. See `apps/desktop/src-tauri/DETAILS.md` § "Typed events".
+  { path = "tauri_specta::Event::listen", reason = "panics on a malformed payload (webview emits reach it); listen by `NAME` untyped and parse with `serde_json`" },
+  { path = "tauri_specta::Event::listen_any", reason = "panics on a malformed payload (webview emits reach it); listen by `NAME` untyped and parse with `serde_json`" },
+  { path = "tauri_specta::Event::once", reason = "panics on a malformed payload (webview emits reach it); listen by `NAME` untyped and parse with `serde_json`" },
+  { path = "tauri_specta::Event::once_any", reason = "panics on a malformed payload (webview emits reach it); listen by `NAME` untyped and parse with `serde_json`" },
 ]
 disallowed-types = [
   { path = "tauri::menu::IconMenuItem", reason = "macOS 27 hides its image; build a plain item and set the image through `menu::macos_appkit::set_menu_item_image`" },

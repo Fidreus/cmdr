@@ -31,12 +31,12 @@
     <LinkButton onclick={openFeedbackDialog}>{@render children()}</LinkButton>
 {/snippet}
 
-<div class="limit-notice" role="status">
+<div class="limit-notice type-caption" role="status">
     <Icon name="triangle-alert" size={14} aria-hidden="true" />
     <div class="stack">
         <span>{text}</span>
         {#if limitIsFixedCeiling(limit)}
-            <span class="fixed"><Trans key="askCmdr.limit.fixed" snippets={{ feedback }} /></span>
+            <span class="fixed type-fine-print"><Trans key="askCmdr.limit.fixed" snippets={{ feedback }} /></span>
         {/if}
         {#if canContinue}
             <div class="actions">
@@ -52,8 +52,6 @@
         align-items: flex-start;
         gap: var(--spacing-xs);
         padding: var(--spacing-xs) var(--spacing-sm);
-        font-size: var(--font-size-sm);
-        color: var(--color-text-secondary);
         background: var(--color-bg-tertiary);
         border-radius: var(--radius-md);
     }
@@ -68,11 +66,6 @@
         flex-direction: column;
         gap: var(--spacing-xxs);
         min-width: 0;
-    }
-
-    .fixed {
-        font-size: var(--font-size-xs);
-        color: var(--color-text-tertiary);
     }
 
     .actions {

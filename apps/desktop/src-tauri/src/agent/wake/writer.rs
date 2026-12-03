@@ -24,12 +24,13 @@ use tauri::AppHandle;
 use super::channel::{self, FolderActivity, ForcedWake, WakeControl, WakeMessage};
 use super::followup::{self, FollowUpQueue};
 use super::importance::ImportanceCache;
+use super::indicator;
 use super::runner::{self, BackgroundTurn, ResolvedSlot};
 use super::schedule;
 use super::settings::{self, WakeSettings};
 use super::snapshot::readiness_snapshot;
 use super::spend;
-use super::{Inbox, InboxSummary, PrepareOutcome, PrepareParams, persist, prepare_wake};
+use super::{Inbox, InboxRow, InboxSummary, PrepareOutcome, PrepareParams, persist, prepare_wake};
 use crate::agent::chat::budget;
 use crate::agent::chat::runtime::day_for;
 use crate::agent::chat::session::{
@@ -83,7 +84,10 @@ fn run(app: AppHandle, db_path: PathBuf, data_dir: PathBuf, receiver: Receiver<W
         importance: ImportanceCache::new(data_dir),
         settings: settings::load(&app),
         wake_in_flight: false,
-        pacing: schedule::Pacing::default(),
+        in_flight_rows: None,
+        // The refusal streak outlives a restart, so the corner's notice does too.
+        pacing: launch_pacing(&conn),
+        launching: true,
         forced: None,
         follow_ups: FollowUpQueue::default(),
         budget_noted: None,
@@ -92,6 +96,7 @@ fn run(app: AppHandle, db_path: PathBuf, data_dir: PathBuf, receiver: Receiver<W
     };
     // The rows are in the table now; holding them too is what this loop no longer does.
     drop(inbox);
+    indicator::note_provider_refusing(loop_state.pacing.tells_the_person());
 
     loop {
         match receiver.recv_timeout(loop_state.park()) {
@@ -130,6 +135,15 @@ fn launch_inbox(conn: &rusqlite::Connection) -> Inbox {
     inbox
 }
 
+/// The pacing a launch starts from: the refusal streak the last run left in the store (so the
+/// corner's notice survives a restart), every other streak and the wait from zero.
+fn launch_pacing(conn: &rusqlite::Connection) -> schedule::Pacing {
+    persist::load_refusals(conn).unwrap_or_else(|e| {
+        log::warn!(target: LOG_TARGET, "the stored refusal streak did not load, starting from none: {e}");
+        schedule::Pacing::default()
+    })
+}
+
 /// Say how many rows switching Ask Cmdr off took away. Silent when none, so a quiet launch stays quiet.
 fn note_purged(dropped: usize) {
     if dropped > 0 {
@@ -150,9 +164,16 @@ struct WakeLoop {
     settings: WakeSettings,
     /// Whether a wake thread is running right now. See [`WakeLoop::try_wake`].
     wake_in_flight: bool,
+    /// The rows the running wake drained, as they waited, until it finishes: put back on
+    /// [`WakeControl::WakeUnreported`], dropped on `WakeFinished`.
+    in_flight_rows: Option<Vec<InboxRow>>,
     /// When a wake may next be attempted, however overdue the inbox looks (`not_before`), and the
     /// busy streak the busy backoff doubles by. See `schedule.rs`.
     pacing: schedule::Pacing,
+    /// Until the launch's first AI configuration lands ([`WakeControl::ProviderConfigured`]):
+    /// readiness moves are the app coming up, so they keep the stored refusal streak
+    /// (`schedule::pacing_while_launching`).
+    launching: bool,
     /// A [`WakeControl::ForceWake`] is outstanding: act on the inbox now, whatever the timer
     /// and the proactive toggle say, and on whatever the request narrows it to. Cleared once
     /// the attempt is actually made, so a force arriving while a wake runs lands on the next
@@ -240,15 +261,34 @@ impl WakeLoop {
     /// ⚠️ **The stamp is computed BEFORE the match consumes the message**, so the two stay one
     /// decision per variant rather than drifting apart.
     fn handle_control(&mut self, control: WakeControl) {
-        let paced = schedule::pacing_after(&control, self.pacing, now_secs());
+        let paced = if self.launching {
+            schedule::pacing_while_launching(&control, self.pacing, now_secs())
+        } else {
+            schedule::pacing_after(&control, self.pacing, now_secs())
+        };
         match control {
             WakeControl::SettingsChanged => self.reload_settings(),
             WakeControl::ReadinessChanged => self.purge_inbox_if_ask_cmdr_off(),
-            WakeControl::WakeFinished(_) => self.wake_in_flight = false,
+            // Only the pacing moves: the slot is resolved fresh at the next wake anyway.
+            WakeControl::ProviderChanged => {}
+            WakeControl::ProviderConfigured => self.launching = false,
+            WakeControl::WakeFinished(_) => {
+                self.wake_in_flight = false;
+                self.in_flight_rows = None;
+            }
+            WakeControl::WakeUnreported => self.restore_unreported(),
             WakeControl::ForceWake(request) => self.forced = Some(request),
             WakeControl::SweepRejected { set_id } => self.note_rejection(set_id),
         }
+        if paced.refused_streak != self.pacing.refused_streak
+            && let Err(e) = persist::save_refusals(&self.conn, &paced)
+        {
+            log::warn!(target: LOG_TARGET, "the refusal streak was not stored, so a restart forgets it: {e}");
+        }
         self.pacing = paced;
+        // Every streak move goes through here, so the corner's refusal notice can't drift from
+        // the backoff it describes.
+        indicator::note_provider_refusing(self.pacing.tells_the_person());
     }
 
     /// Throw the backlog away, on disk as well as in memory, when Ask Cmdr was switched off.
@@ -390,6 +430,7 @@ impl WakeLoop {
         match outcome {
             PrepareOutcome::Ready(prepared) => {
                 self.wake_in_flight = true;
+                self.in_flight_rows = Some(prepared.waiting.clone());
                 runner::spawn(
                     self.app.clone(),
                     slot.into_resolved(prepared.conversation_id),
@@ -403,6 +444,24 @@ impl WakeLoop {
             PrepareOutcome::NothingDue => runner::record_outcome("nothing_due", None, self.inbox.len(), 0),
             PrepareOutcome::Unavailable => runner::record_outcome("unavailable", None, self.inbox.len(), 0),
         }
+    }
+
+    /// Put back what the running wake drained: its turn failed before writing anything, and the
+    /// turn thread already deleted the empty thread. Merged into whatever arrived meanwhile
+    /// (`Inbox::restore`), so the next try reports all of it.
+    fn restore_unreported(&mut self) {
+        let Some(rows) = self.in_flight_rows.take() else {
+            return;
+        };
+        let Some(mut inbox) = self.load_inbox("restore") else {
+            return;
+        };
+        inbox.restore(rows);
+        if let Err(e) = persist::save_all(&self.conn, &inbox) {
+            log::warn!(target: LOG_TARGET, "a failed wake's rows didn't go back in the inbox: {e}");
+            return;
+        }
+        self.inbox = InboxSummary::of(&inbox);
     }
 
     /// Report the daily ceiling ONCE per day, the first time it refuses a wake.

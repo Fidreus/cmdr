@@ -500,7 +500,7 @@
                 }}
             />
             {#if row.nameRejected}
-                <small class="rejected" role="status">{tString('askCmdr.renameReview.nameRejected')}</small>
+                <small class="rejected type-small" role="status">{tString('askCmdr.renameReview.nameRejected')}</small>
             {/if}
             {#if provenance === 'nothingRead' || provenance === 'nameKept'}
                 <!-- Scannable per row, not only inferable from the evidence column: this is the
@@ -508,7 +508,7 @@
                      nothing inside the file was read. -->
                 <span class="badges">
                     <span
-                        class="quiet-badge"
+                        class="quiet-badge focus-ring type-small"
                         data-name-provenance={provenance}
                         tabindex="0"
                         aria-label={provenanceLabel}
@@ -523,7 +523,7 @@
                 <span class="badges">
                     {#if row.warnings.includes('extensionChanged')}
                         <span
-                            class="warning-badge"
+                            class="warning-badge type-small"
                             data-rename-warning="extensionChanged"
                             tabindex="0"
                             aria-label={tString('askCmdr.renameReview.extensionTooltip')}
@@ -533,7 +533,7 @@
                     {/if}
                     {#if row.warnings.includes('cycle')}
                         <span
-                            class="warning-badge"
+                            class="warning-badge type-small"
                             data-rename-warning="cycle"
                             tabindex="0"
                             aria-label={tString('askCmdr.renameReview.cycleTooltip')}
@@ -543,7 +543,7 @@
                     {/if}
                     {#if row.warnings.includes('notPortable')}
                         <span
-                            class="warning-badge"
+                            class="warning-badge type-small"
                             data-rename-warning="notPortable"
                             tabindex="0"
                             aria-label={tString('askCmdr.renameReview.notPortableTooltip')}
@@ -553,7 +553,7 @@
                     {/if}
                     {#if row.blockedReason === 'nameNotAllowed'}
                         <span
-                            class="danger-badge"
+                            class="danger-badge type-small"
                             data-warning="name-not-allowed"
                             tabindex="0"
                             aria-label={tString('askCmdr.renameReview.nameNotAllowedTooltip')}
@@ -563,7 +563,7 @@
                     {/if}
                     {#if row.blockedReason === 'targetExists'}
                         <span
-                            class="danger-badge"
+                            class="danger-badge type-small"
                             data-warning="overwrite"
                             tabindex="0"
                             aria-label={tString('askCmdr.renameReview.overwriteTooltip')}
@@ -573,7 +573,7 @@
                     {/if}
                     {#if row.blockedReason === 'sourceMissing'}
                         <span
-                            class="danger-badge"
+                            class="danger-badge type-small"
                             data-warning="source-missing"
                             tabindex="0"
                             aria-label={tString('askCmdr.renameReview.sourceMissingTooltip')}
@@ -584,7 +584,7 @@
                 </span>
             {/if}
             {#if row.blockedReason}
-                <small>{tString('askCmdr.renameReview.blocked')}</small>
+                <small class="type-small">{tString('askCmdr.renameReview.blocked')}</small>
             {/if}
         </span>
     {/if}
@@ -597,7 +597,7 @@
         <!-- Evidence and the text Cmdr read in the image are both untrusted text, so they render
              as plain text (Svelte escapes it), never `{@html}`. -->
         <span class="why" class:is-blocked={row.blockedReason} data-evidence-source={row.evidence.source}>
-            <span class="evidence-source">{evidenceSourceLabel(row.evidence.source)}</span>
+            <span class="evidence-source type-caption">{evidenceSourceLabel(row.evidence.source)}</span>
             {#if row.coverage}
                 {@const coverage = row.coverage}
                 {@const strength = coverageStrength(coverage)}
@@ -607,12 +607,12 @@
                     >{#if coverage.trimmedBefore}…{/if}{coverage.contextBefore}<mark>{coverage.matchedText}</mark
                     >{coverage.contextAfter}{#if coverage.trimmedAfter}…{/if}</span
                 >
-                <span class="coverage" data-coverage={strength}>
+                <span class="coverage type-hint" data-coverage={strength}>
                     {#if strength === 'thin'}
                         <!-- `role="img"`: the marker's meaning IS the icon, so its label can't
                              come from text content the way a badge's does. -->
                         <span
-                            class="coverage-warning"
+                            class="coverage-warning focus-ring"
                             data-coverage-warning="thin"
                             role="img"
                             tabindex="0"
@@ -660,7 +660,7 @@
                     <Button size="mini" onclick={denyAllRenameRows} disabled={preflighting}>
                         {tString('askCmdr.renameReview.denyAll')}
                     </Button>
-                    <span class="summary" role="status" aria-live="polite">
+                    <span class="summary type-caption" role="status" aria-live="polite">
                         {tString('askCmdr.renameReview.status', { allowed: allowedCount, blocked: blockedCount })}
                     </span>
                 </div>
@@ -703,7 +703,6 @@
         gap: var(--spacing-md);
         height: 100%;
         min-height: 0;
-        font-size: var(--font-size-md);
     }
 
     .description,
@@ -727,8 +726,6 @@
 
     .summary {
         margin-left: auto;
-        font-size: var(--font-size-sm);
-        color: var(--color-text-secondary);
     }
 
     /* The `ColumnList` fills what's left, and its own viewport scrolls. */
@@ -766,11 +763,6 @@
         border-color: var(--color-accent);
     }
 
-    .preview-open:focus-visible {
-        outline: 2px solid var(--color-accent);
-        outline-offset: 2px;
-    }
-
     .preview-open img {
         width: 100%;
         height: 100%;
@@ -788,15 +780,14 @@
     .folder-heading {
         display: block;
         padding-top: var(--spacing-sm);
-        color: var(--color-text-primary);
-        font-weight: 600;
+        font-weight: var(--font-weight-semibold);
     }
 
     /* A notice, so it wraps rather than cutting off like a heading. */
     .batch-expired {
         display: block;
         padding-block: var(--spacing-xs);
-        font-weight: normal;
+        font-weight: var(--font-weight-regular);
         white-space: normal;
     }
 
@@ -836,8 +827,6 @@
        The caption is what keeps a metadata-only name from reading as content-derived. */
     .evidence-source {
         display: block;
-        font-size: var(--font-size-sm);
-        color: var(--color-text-secondary);
     }
 
     /* A long quote wraps rather than stretching the column, and an unbroken string can't
@@ -868,8 +857,6 @@
         align-items: center;
         gap: var(--spacing-xxs);
         margin-top: var(--spacing-xxs);
-        font-size: var(--font-size-sm);
-        color: var(--color-text-tertiary);
     }
 
     .coverage[data-coverage='thin'] {
@@ -878,19 +865,12 @@
 
     .coverage-warning {
         display: inline-flex;
-    }
-
-    .coverage-warning:focus-visible {
-        outline: 2px solid var(--color-accent);
-        outline-offset: 2px;
         border-radius: var(--radius-sm);
     }
 
     small {
         display: block;
         margin-top: var(--spacing-xxs);
-        color: var(--color-text-secondary);
-        font-size: var(--font-size-sm);
     }
 
     .warning-badge,
@@ -900,7 +880,6 @@
         width: fit-content;
         padding: 0 var(--spacing-xs);
         border-radius: var(--radius-sm);
-        font-size: var(--font-size-sm);
         white-space: nowrap;
     }
 
@@ -909,11 +888,6 @@
     .quiet-badge {
         color: var(--color-text-secondary);
         background: var(--color-bg-tertiary);
-    }
-
-    .quiet-badge:focus-visible {
-        outline: 2px solid var(--color-accent);
-        outline-offset: 2px;
     }
 
     .warning-badge {

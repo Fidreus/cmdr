@@ -40,6 +40,11 @@
       "rule": "js/clear-text-logging",
       "path": "apps/desktop/scripts/instance-id.ts",
       "reason": "Dev-only helper of `tauri-wrapper.ts`. It logs a port-file path under the dev data dir, which derives from `XDG_DATA_HOME`; CodeQL treats all of `process.env` as sensitive."
+    },
+    {
+      "rule": "rust/hard-coded-cryptographic-value",
+      "path": "crates/cmdr-fs/src/volume/path_grammar/mod.rs",
+      "reason": "The flagged value is a path root (`\"/\"`). CodeQL models `expr?` as if `expr` were the function's return value, so the expanded path in `unlock.rs`'s `parse_params` becomes its whole `(path, password)` result and lands on `password` (verified with the CLI 2.27.2 flow; a named-field struct didn't change it). The file is path grammar and holds no credential."
     }
   ]
 }

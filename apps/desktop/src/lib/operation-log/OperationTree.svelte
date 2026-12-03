@@ -260,15 +260,16 @@
         />
         <!-- The cursor row's story, for the eye. A screen reader hears the same words as the
              row's description, so this line stays out of the accessibility tree. -->
-        <p class="tree-tip" aria-hidden="true">{cursorTips.join(' ')}</p>
+        <p class="tree-tip type-caption" aria-hidden="true">{cursorTips.join(' ')}</p>
     {:else}
-        <div class="tree-blank">
+        <div class="tree-blank type-description">
             {#if blank.kind === 'backfilling' && source.backfillSlow && blank.total > 0}
                 <p>{tString(treeBlankNotice(blank))}</p>
                 <ProgressBar
                     value={blank.done / blank.total}
                     ariaLabel={tString(treeBlankNotice(blank))}
                     ariaValuetext={tString('operationLog.tree.backfillProgress', {
+                        count: blank.total,
                         doneText: formatInteger(blank.done),
                         totalText: formatInteger(blank.total),
                     })}
@@ -365,7 +366,7 @@
         align-items: center;
         gap: var(--spacing-xs);
         min-width: 0;
-        font-size: var(--font-size-sm);
+        font-size: var(--font-size-sm); /* allowed-typography: sm status text whose colour comes from its tone */
     }
 
     .status-word {
@@ -392,8 +393,6 @@
         margin: 0;
         padding: var(--spacing-xs) var(--spacing-md);
         min-height: calc(var(--font-size-sm) * var(--font-line-height-normal));
-        font-size: var(--font-size-sm);
-        color: var(--color-text-secondary);
         border-top: 1px solid var(--color-border-subtle);
         overflow: hidden;
         text-overflow: ellipsis;
@@ -408,8 +407,6 @@
         justify-content: center;
         gap: var(--spacing-md);
         padding: var(--spacing-xl);
-        font-size: var(--font-size-md);
-        color: var(--color-text-secondary);
         text-align: center;
     }
 
@@ -420,7 +417,7 @@
     .tree-capped {
         margin: 0;
         padding: var(--spacing-xs) var(--spacing-md);
-        font-size: var(--font-size-sm);
+        font-size: var(--font-size-sm); /* allowed-typography: sm in warning colour: no named style carries a status colour */
         color: var(--color-warning-text);
     }
 </style>

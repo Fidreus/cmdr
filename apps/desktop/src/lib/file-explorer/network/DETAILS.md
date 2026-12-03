@@ -99,10 +99,10 @@ what the SMB login form used to be, where Tab meant "switch panes" to Cmdr and "
 
 A server's shares are a real listing: the `network` volume at `smb://<server>` (`#lib/servers/share-list-path.ts` writes
 and reads the path; the backend's `SmbServerVolume` lists it, `src-tauri/src/network/share_list_volume.rs`), and the
-standard views render it with the kind's own words (`../pane/list-kind-words.ts`: the Description column, "8 shares",
-"Back to Servers"). An SMB server's Servers row opens one by being its path (a plain folder open); ❌ no component here
-holds a host. What a share list does that a folder doesn't is `../pane/share-list-pane.svelte.ts` (pane `DETAILS.md` §
-"A server's share list"): Enter mounts a share, a door's arrival lands, a sign-in refusal asks.
+standard views render it with the kind's own words (`../pane/servers/list-kind-words.ts`: the Description column, "8
+shares", "Back to Servers"). An SMB server's Servers row opens one by being its path (a plain folder open); ❌ no
+component here holds a host. What a share list does that a folder doesn't is `../pane/servers/share-list-pane.svelte.ts`
+(pane `DETAILS.md` § "A server's share list"): Enter mounts a share, a door's arrival lands, a sign-in refusal asks.
 
 **Signing in to list.** The backend's ladder signs the listing in (session credential, the typed account's stored
 password read ONCE per session, else guest: `src-tauri/src/network/share_list_sign_in.rs`) and answers a typed refusal
@@ -182,18 +182,44 @@ English, often a fallback tool's own stderr. `listSharesWithCredentials` throws 
 `ShareMeta.saved` (its place's volume id, status, account, and pin; Rust reads them, `src-tauri/src/network/DETAILS.md`
 § "A server's share list is a listing", and re-lists an open share list from the cache when they change). The row wears
 the status dot (`server-row-words.ts::rowStatusBadge`, drawn by `FileIcon`), Enter on it lands on its PLACE when the
-volume list holds one (`../pane/network-row-open.ts`), so it opens as its saved account; a saved share with no place in
-the volume list (unpinned, unmounted) mounts from the share list like any share. Its menu (`shareRowMenu(facts, saved)`,
-hosted by `ShareListAccountChip`) adds Pin to switcher / Unpin and Forget share, run on the place (`runServerRowAction`,
-`servers-list-actions.ts::forgetSavedShare`). ❌ No Keychain read for any of it.
+volume list holds one (`../pane/opening/network-row-open.ts`), so it opens as its saved account; a saved share with no
+place in the volume list (unpinned, unmounted) mounts from the share list like any share. Its menu
+(`shareRowMenu(facts, saved)`, hosted by `ShareListAccountChip`) adds Pin to switcher / Unpin and Forget share, run on
+the place (`runServerRowAction`, `servers-list-actions.ts::forgetSavedShare`). ❌ No Keychain read for any of it.
 
 ❗ **A queued share is a one-shot for the visit it was queued with.** The pane's arrival
-(`../pane/share-list-arrival.svelte.ts`) holds it per pane, spends it once the list lands (and toasts "not found" when
-the list lacks it), and drops it the moment the pane is anywhere but where it was queued from or for. Opening a server
-from the Servers list only ever lists its shares. The bugs this closes: cmdr-reports#7 ("Cmdr tried to open the share on
-that server"), where the value outlived its visit and fired again each time the list came back, so a host row the person
-meant to browse mounted a share they never picked. Pinned by `../pane/share-list-arrival.svelte.test.ts`,
-`../pane/share-list-pane.svelte.test.ts`, and the SMB E2E.
+(`../pane/servers/share-list-arrival.svelte.ts`) holds it per pane, spends it once the list lands (and toasts "not
+found" when the list lacks it, except for a hidden share), and drops it the moment the pane is anywhere but where it was
+queued from or for. Opening a server from the Servers list only ever lists its shares. The bugs this closes:
+cmdr-reports#7 ("Cmdr tried to open the share on that server"), where the value outlived its visit and fired again each
+time the list came back, so a host row the person meant to browse mounted a share they never picked. Pinned by
+`../pane/servers/share-list-arrival.svelte.test.ts`, `../pane/servers/share-list-pane.svelte.test.ts`, and the SMB E2E.
+
+**A hidden share (a trailing `$`: `C$`, `ADMIN$`, or one the server flags `STYPE_SPECIAL`) is a hidden row.** Every
+share listing asks for them (smb2's `include_hidden`; the `smbutil` and `smbclient` parsers keep `$` disk shares) and
+marks each `ShareInfo.is_hidden`, which `share_list_volume.rs::share_entry` turns into `FileEntry::is_hidden`. So the
+pane's show-hidden setting does the rest, as for a dotfile: shown and dimmed while hidden files are shown, off the rows
+otherwise, and a toggle re-filters the open list with no dial. `IPC$` and printers never list.
+
+❗ **A hidden share mounts by name, listed or not.** With hidden files hidden it's off the rows, and a server can hold
+one its listing never names, so the list can't say one is missing: an arrival naming one mounts it straight away, and a
+typo comes back as the mount's own `share_not_found` (cmdr-reports#134). The add sheet hands over only an address's
+FIRST path segment as the share (`smb://nas/C$/Users` mounts `C$`; `open-sign-in.ts`).
+
+A signed-in account refused at TreeConnect on a `$` share (`permission_denied`) gets a second sentence on Windows'
+default: admin shares are closed to local accounts over the network (remote UAC), so a domain account or a change on the
+PC is the way in (`mount-error-messages.ts`, `errors.mount.adminShareBlocked`). ❗ Picked by the share's name, ❌ never
+the server's message text.
+
+❗ **A typed address's share is percent-decoded, with the spelling as typed as a fallback.** Finder writes `C$` as
+`smb://nas/C%24`, and URL rules say the path reads decoded, so the backend's `manual_servers::parse_smb_url` decodes
+each segment (`share_list_path::decode_segment`; an escape that doesn't read, like `%ZZ`, stays raw) and hands back the
+typed spelling too (`sharePathAsTyped`) when decoding changed it. A share's real name may hold a `%`, so the arrival
+mounts the decoded name when the list has it, else the typed one when the list has that (`mountAsTyped`), and only then
+falls to the hidden-share rule on the decoded name. Rust's `NetworkPath::of` reads a share-list path's share the same
+way (decoded first, then as written). The frontend's `address-parser.ts` leaves an address's path raw: the backend's
+parse is the one that names the share. Pinned by `../pane/servers/share-list-pane.svelte.test.ts`,
+`../../servers/open-sign-in.test.ts`, and the Rust `manual_servers`, `share_list_path`, and `share_list_volume` tests.
 
 ## The Servers list as a listing
 
@@ -202,10 +228,11 @@ the standard views render it like any folder (`capabilitiesForPane` gives it the
 mirrors to MCP). ❌ No view holds an `if server`; every Servers fact reaches the views through a generic seam:
 
 - **Words**: `server-row-words.ts` words Rust's `ServerMeta` (the Details cell, "SMB · 192.168.1.111 · as testuser",
-  through `extCellText` / `rowDescription`; the status words; the dot). The kind's words (`../pane/list-kind-words.ts`):
-  Details (prose), Last used (`ListWords.dateHeader`, the row's last use as its date), no Size, "5 servers" plus the
-  nearby search's state (where the old "searching" and "discovery is off" lines went), and an empty list naming F7. The
-  F-key bar's F7 "Add server" and F8 "Forget" come from the same file's `functionKeyWordsFor`.
+  through `extCellText` / `rowDescription`; the status words; the dot). The kind's words
+  (`../pane/servers/list-kind-words.ts`): Details (prose), Last used (`ListWords.dateHeader`, the row's last use as its
+  date), no Size, "5 servers" plus the nearby search's state (where the old "searching" and "discovery is off" lines
+  went), and an empty list naming F7. The F-key bar's F7 "Add server" and F8 "Forget" come from the same file's
+  `functionKeyWordsFor`.
 - **Icons and the dot**: the reserved ids `network:server-smb` / `network:server` are the app's own glyphs
   (`#lib/glyph-icons.ts`, never asked of the OS); the status dot is `views/file-list-utils.ts::rowBadgeFor`, decorative,
   its words in the row's accessible name (`file-row-a11y.ts`, said even with no dot: "Found nearby").
@@ -213,21 +240,22 @@ mirrors to MCP). ❌ No view holds an `if server`; every Servers fact reaches th
   the volume answers for `smb://`), so a Last used sort ranks the never-used last in both orders and isn't held in name
   order by "Folders always by name" (every row is a folder). The rule is the engine's, `EffectiveSort::resolve`.
 - **Opening a row** (Enter, double-click, MCP `open_under_cursor`): an SMB server's row IS its share list's path, so it
-  opens as a folder; a one-place server or an S3 account goes off the volume first (`../pane/network-row-open.ts`, from
-  the share-list pane's open seam, BEFORE the generic folder open, or a place row would navigate the `network` volume to
-  `sftp://…`). Get info, Tell me about this, Show in Finder, and Quick Look say a server is no file; a drag out is
-  refused by the transfer source guard (the `network` volume is no source); no row is a drop target.
+  opens as a folder; a one-place server or an S3 account goes off the volume first
+  (`../pane/opening/network-row-open.ts`, from the share-list pane's open seam, BEFORE the generic folder open, or a
+  place row would navigate the `network` volume to `sftp://…`). Get info, Tell me about this, Show in Finder, and Quick
+  Look say a server is no file; a drag out is refused by the transfer source guard (the `network` volume is no source);
+  no row is a drop target.
 - **Acting on a row**: § "Acting on a Servers row".
-- **MCP**: the standard mirror; `../pane/mcp-row-name.ts` adds `protocol=` / `status=` / `address=` / `account=` to a
-  row's name.
+- **MCP**: the standard mirror; `../pane/mcp/mcp-row-name.ts` adds `protocol=` / `status=` / `address=` / `account=` to
+  a row's name.
 - **"Add server…"**: F7 and ⌘K open the sheet; the list also ends in a trailing action row
-  (`../pane/list-kind-words.ts::trailingRowFor`, running `servers.connect`), drawn by the views' generic trailing row
-  (`../views/DETAILS.md` § "The trailing action row"): last under any sort and filter, never selected or counted.
-  `cmdr://state` lists it last as `+ Add server…  kind=action command=servers.connect`. A server the sheet saved without
-  opening ("Add") is selected once the re-list lists it, by its row id (`../pane/servers-list-pane.svelte.ts`); an SMB
-  address hands off to its share list in the focused pane.
+  (`../pane/servers/list-kind-words.ts::trailingRowFor`, running `servers.connect`), drawn by the views' generic
+  trailing row (`../views/DETAILS.md` § "The trailing action row"): last under any sort and filter, never selected or
+  counted. `cmdr://state` lists it last as `+ Add server…  kind=action command=servers.connect`. A server the sheet
+  saved without opening ("Add") is selected once the re-list lists it, by its row id
+  (`../pane/servers/servers-list-pane.svelte.ts`); an SMB address hands off to its share list in the focused pane.
 - **The discovery hold**: a pane on `smb://` holds the mDNS browse while it's there
-  (`../pane/servers-list-pane.svelte.ts`, keyed on the pane's location, ❌ never a component mount).
+  (`../pane/servers/servers-list-pane.svelte.ts`, keyed on the pane's location, ❌ never a component mount).
 - **Copy path to the other pane**: the cursor on an SMB server opens its share list there (the row's path); any other
   row the Servers list (`../pane/pane-mirror.ts`).
 - **Not routed to Ask Cmdr**: `location/facts.rs` lists no volume for `smb://` (`BackendKind::ShareList`), so the
@@ -267,8 +295,14 @@ decisions (David, 2026-11-26):
   row that opens a second kind of "server's places" list.
 - **No prefetch** (§ "`network-store.svelte.ts`" has the numbers that decided it).
 - **The count line says the discovery state** ("5 servers, looking for more nearby…" / "…, networking is off", naming
-  the "Enable networking" switch), and the Settings switch is where discovery goes back on. Rejected: a clickable line,
-  a non-row element in the views.
+  the "Enable networking" switch), on an empty list too (`countsEmptyList`: nothing saved and networking off is exactly
+  when the reason matters), and the Settings switch is where discovery goes back on. Rejected: a clickable footer, a
+  non-row element in the views.
+- **With networking off, one line tops the Servers list** in both views (`../pane/servers/NetworkOffNote.svelte`):
+  "Networking is off, so Cmdr isn’t looking for servers nearby. Turn it on in Settings.", the link deep-linking to the
+  "Enable networking" switch. **Why**: the footer says THAT it's off, nothing said how to turn it back on. It's pane
+  chrome above the list (beside `AdbHint`, sharing its look), ❌ not a view row, and it has no ×: it's state, gone once
+  networking is on. No command toggles networking, so it links to Settings rather than showing a shortcut.
 - **Order is the pane's sort** (Name by default; Last used for recency). The old fixed order (connected, then asking,
   then by use, nearby last) went.
 - **⌘R on a share list that lists shows nothing extra** when nothing changed, like a folder; ⌘R on its refused or
@@ -297,10 +331,10 @@ server's row, found BY PATH (`LoadDirectoryArgs.selectPath`, Rust's `find_path_i
 friendly name, its path is the share list's. A path no row has (a Bonjour twin's share list, whose server is saved by IP
 and listed under the IP's path) lands on the row that stands for the host it resolves to, by identity
 (`src-tauri/src/network/DETAILS.md` § "The Servers list's rows"). A restored share-list tab comes back as the Servers
-list on that row the same way (`../pane/restored-landing.svelte.ts`), with nothing listed at launch. History Back
-restores the cursor like any folder's. Escape doesn't: on a file list it never means "parent". It names the Servers list
-in the MCP mirror (`smb://`) and says "Back to Servers" to a screen reader, like every top folder's `..` naming where it
-leads (`../pane/DETAILS.md` § "`..` out of a server's top folder").
+list on that row the same way (`../pane/navigate/restored-landing.svelte.ts`), with nothing listed at launch. History
+Back restores the cursor like any folder's. Escape doesn't: on a file list it never means "parent". It names the Servers
+list in the MCP mirror (`smb://`) and says "Back to Servers" to a screen reader, like every top folder's `..` naming
+where it leads (`../pane/DETAILS.md` § "`..` out of a server's top folder").
 
 ## `..` out of a share's top folder
 
@@ -319,18 +353,18 @@ Every SMB share, Cmdr-mounted or OS-mounted; SMB only.
   `listing-complete`). ❗ `noteShareParent` never lets a `null` replace an answer (a share's volume id names that share
   for good, so a later `null` only means it was asked too early again), and any answer replaces a `null`. Regression
   anchor for #1238's missing `..` on a saved share the pane landed on before its mount was up.
-- **The pane side is `../pane/top-folder-parent-pane.svelte.ts`**, every server kind's one seam: it adds the `..` row
-  through `has-parent.ts`'s `topFolderLeadsOut`, and a share leaves for the server's share-list path
+- **The pane side is `../pane/navigate/top-folder-parent-pane.svelte.ts`**, every server kind's one seam: it adds the
+  `..` row through `has-parent.ts`'s `topFolderLeadsOut`, and a share leaves for the server's share-list path
   (`share-list-pane.svelte.ts::openServer`), so the history entry holds the path and Back returns to the share. ❗ That
   `..` row has no parent path, so it's no drop target and opens no context menu: its `entry.path` would otherwise be the
   mount's parent on the boot disk (`/Volumes`).
 - **Opening the share list is the person opening the host** (#324 holds): it lists, and ❌ never mounts anything. The
   host comes from discovery when it knows the server, else one made from the mount's server the way Add server makes
   one.
-- **The landing is the pane's arrival, a one-shot like a queued share** (`../pane/share-list-arrival.svelte.ts`). Once
-  the list lands, the cursor goes to the share's row (the listing's own name lookup) and only then does
-  `share-parent-hint.ts` raise the once-per-install explainer (`behavior.shareParentRowHintSeen`), so the person sees
-  where they landed.
+- **The landing is the pane's arrival, a one-shot like a queued share**
+  (`../pane/servers/share-list-arrival.svelte.ts`). Once the list lands, the cursor goes to the share's row (the
+  listing's own name lookup) and only then does `share-parent-hint.ts` raise the once-per-install explainer
+  (`behavior.shareParentRowHintSeen`), so the person sees where they landed.
 - **"Turn off for all shares" turns the default off and keeps every override**, so a share someone turned on keeps its
   `..`. Default flips never prune overrides either: each is a choice someone made about that share.
 - **The toast's buttons are written in macOS order** (dismissive first, primary last). `ToastActions` doesn't flip them
@@ -377,14 +411,14 @@ User opens an SMB server's row → the pane goes to smb://<server> → its listi
        └─ a sign-in refusal → the calm error screen, and the sheet once (a listing the person started)
 
 User opens a one-place server's row → network-row-open → onVolumeChange → the pane lands on a `saved`
-       volume → ../pane/place-connect dials, RemoteConnectView renders the wait
+       volume → ../pane/connect/place-connect dials, RemoteConnectView renders the wait
 
 User presses F7, ⌘K, or "Add server…" → the sign-in sheet opens in add mode
        ├─ SFTP / WebDAV → connectServer(target) → the pane lands on the volume
        └─ SMB → connectToServer(address, name) → TCP check → save + inject host
             │   ("Add anyway": no check, saved without contact, nothing injected)
             └─ the sheet answers `handed_off`
-                 └─ the pane opens the host's share list, its arrival mounting sharePath once it lands
+                 └─ the pane opens the host's share list, its arrival mounting the share once it lands
             ("Add" with nothing to open: the new row is selected once the re-list lists it)
 ```
 
@@ -515,8 +549,8 @@ in flight is ignored.
 
 ## Mount-phase auth failures
 
-The share-mount controller (`../pane/share-mount.svelte.ts`) opens the sign-in sheet instead of dead-ending in its error
-pane whenever `mountNetworkShare` rejects with a failure another credential can answer
+The share-mount controller (`../pane/connect/share-mount.svelte.ts`) opens the sign-in sheet instead of dead-ending in
+its error pane whenever `mountNetworkShare` rejects with a failure another credential can answer
 (`smb-sign-in.ts::isMountSignInQuestion`): `auth_failed` (including the NetAuth -6600 code the backend maps),
 `auth_required`, and `permission_denied`. The sheet opens carrying that refusal, pre-filled with the username the failed
 attempt tried; what its `attempt` then runs is `../../servers/DETAILS.md` § "The sheet contract".
@@ -539,7 +573,7 @@ Two properties are load-bearing:
   `mount_missing` (the system reported the share connected and no mount of it is there:
   `src-tauri/src/network/DETAILS.md` § "A reported mount counts once it's there") answers `handed_off`, closing the
   sheet onto the pane's error state with its own "Try again" / "Back": the sheet has no words for a share that went
-  missing. Non-auth failures never open it in the first place. Pinned by `../pane/share-mount.svelte.test.ts`.
+  missing. Non-auth failures never open it in the first place. Pinned by `../pane/connect/share-mount.svelte.test.ts`.
 
 **The pane's words are the frontend's.** The share-mount controller renders `renderMountError(error, host.name)`
 (`mount-error-messages.ts`): one `errors.mount.*` key per `MountError` variant, in a record typed over the variants so a
@@ -552,12 +586,12 @@ same sentence plus the typed `reason`. Why the variants are cut the way they are
 ## A mount that waits
 
 A NetFS mount can hang behind a stuck macOS sign-in helper for the whole mount timeout (#604), so the share-mount
-controller renders the wait through `../pane/RemoteConnectView.svelte`, the ONE remote-wait view: a `connecting` state
-named after the share, with the server's friendly name beside it ("testshare on Testnas": the Servers row's label, else
-the host's name) and the `host:port` it dials under that, and that view's Cancel (`share.back`, Escape, cancels too: the
-pane's key router hands the controller every key while its state is up). Each mount mints an attempt id
-(`newServerAttemptId`) and passes it to `mountNetworkShare`; Cancel hands it to `cancelServerConnect`. After 10 s
-(`MOUNT_SLOW_AFTER_MS`, the backend's `SUSPECT_AFTER`) the state's `hint` swaps the generic "This can take a few
+controller renders the wait through `../pane/alt-views/RemoteConnectView.svelte`, the ONE remote-wait view: a
+`connecting` state named after the share, with the server's friendly name beside it ("testshare on Testnas": the Servers
+row's label, else the host's name) and the `host:port` it dials under that, and that view's Cancel (`share.back`,
+Escape, cancels too: the pane's key router hands the controller every key while its state is up). Each mount mints an
+attempt id (`newServerAttemptId`) and passes it to `mountNetworkShare`; Cancel hands it to `cancelServerConnect`. After
+10 s (`MOUNT_SLOW_AFTER_MS`, the backend's `SUSPECT_AFTER`) the state's `hint` swaps the generic "This can take a few
 seconds." for a line saying it's still waiting for macOS.
 
 - **The wait keeps its own copy of what it names** (`mounting`: share, server, address), captured at mount start: a
@@ -604,13 +638,13 @@ When a direct-SMB session drops mid-use, four pieces coordinate to recover:
    `startCycle` a pane landing on it does, so recovery keeps this one owner.
 4. **`FilePane.svelte`** subscribes via `$effect` whenever the pane is on an SMB volume. Subscription is refcounted
    (both panes on one share share a cycle), and on success the `onSuccess` callback re-runs `loadDirectory`.
-   `../pane/smb-view-state.svelte.ts` turns the manager's status into the ONE `RemoteConnectState` the pane renders, in
-   a single exhaustive `switch`: `waiting` / `attempting` become `connecting` carrying the cycle's own lines, its
-   countdown to the next attempt, and its Try now / Disconnect; `needs-auth` becomes `signed_out`; `needs-host-key`
-   becomes `host_key_changed`. ❗ `gave-up` maps to `null` on purpose, because `VolumeUnreachableBanner`'s `gaveUp`
-   variant is the app's one "couldn't reach this" surface, and two renderers for one state is worse than one in the file
-   next door. The exhaustive switch replaced a list of per-status booleans, where a new status silently rendered a plain
-   listing over a dead session.
+   `../pane/connect/smb-view-state.svelte.ts` turns the manager's status into the ONE `RemoteConnectState` the pane
+   renders, in a single exhaustive `switch`: `waiting` / `attempting` become `connecting` carrying the cycle's own
+   lines, its countdown to the next attempt, and its Try now / Disconnect; `needs-auth` becomes `signed_out`;
+   `needs-host-key` becomes `host_key_changed`. ❗ `gave-up` maps to `null` on purpose, because
+   `VolumeUnreachableBanner`'s `gaveUp` variant is the app's one "couldn't reach this" surface, and two renderers for
+   one state is worse than one in the file next door. The exhaustive switch replaced a list of per-status booleans,
+   where a new status silently rendered a plain listing over a dead session.
 
 Auth-failure give-up → "Sign in", not "unreachable" (`needs-auth` status): when reconnect fails on an auth error the
 saved password can't fix, the backend emits `state: "needs_credentials"`. The manager's `handleNeedsAuth` stops the
@@ -681,13 +715,13 @@ Disconnect button: `disconnectSmbVolume(volumeId)` shells out to `diskutil unmou
 3. Sets `network.firstTriggerDone = true` so later launches warm the server list up briefly (returning users see known
    servers at once, without re-prompts).
 
-Call sites: a pane showing the Servers list (`../pane/servers-list-pane.svelte.ts`) and
+Call sites: a pane showing the Servers list (`../pane/servers/servers-list-pane.svelte.ts`) and
 `VolumeBreadcrumb.handleSubmenuAction` (the OS-mount → direct-smb2 upgrade also opens a private-IP socket).
 
-The browse itself runs while a pane shows the Servers list: `../pane/servers-list-pane.svelte.ts` holds it through
-`holdDiscoveryForServersView()` (an `$effect` on the pane's location, whose cleanup releases it), and the store tells
-the backend only on the first view shown and the last one gone (`setServersViewShown`). Two panes can each show one.
-`initNetworkDiscovery` re-sends the store's count, so a reloaded page corrects what the one before it left. Between
+The browse itself runs while a pane shows the Servers list: `../pane/servers/servers-list-pane.svelte.ts` holds it
+through `holdDiscoveryForServersView()` (an `$effect` on the pane's location, whose cleanup releases it), and the store
+tells the backend only on the first view shown and the last one gone (`setServersViewShown`). Two panes can each show
+one. `initNetworkDiscovery` re-sends the store's count, so a reloaded page corrects what the one before it left. Between
 browses the backend keeps the hosts it found, so a view opens on them at once and the fresh browse adds and drops hosts
 live. Backend side: `src-tauri/src/network/DETAILS.md` § "Discovery runs only while something needs it".
 
@@ -715,14 +749,14 @@ live. Backend side: `src-tauri/src/network/DETAILS.md` § "Discovery runs only w
   `mount_smbfs`. Mounted shares then appear as separate `VolumeInfo` entries with real IDs.
 - **Credential status keyed by lowercase `host.name`**: the same physical host can change IP (DHCP) and hostname (mDNS
   vs DNS); the Bonjour service name is the stable identifier. Lowercasing avoids case mismatches.
-- **A Servers row's MCP name carries its facts as tokens** (`../pane/mcp-row-name.ts`: `protocol=` / `status=` /
+- **A Servers row's MCP name carries its facts as tokens** (`../pane/mcp/mcp-row-name.ts`: `protocol=` / `status=` /
   `address=` / `account=`), because MCP `PaneFileEntry` has no field for them; the status token stays untranslated on
   purpose, since an agent parses it.
 - **The Servers row's identity in the switcher is the id `network`; its name is display.** The pane pushes the catalog
   word (`fileExplorer.navigation.networkVolume`, `Servery` in Czech), while agents read Rust's
   `volume_listing::SERVERS_VOLUME_NAME` (`Servers`) in `cmdr://volumes` in every language.
-  `../pane/volume-selection.ts::selectVolumeByName` takes both, because the row is synthetic and no `findIndex` over the
-  volume list reaches it. ❌ Never tell where a pane is by this name: `tools/actions/nav.rs` did, and every
+  `../pane/navigate/volume-selection.ts::selectVolumeByName` takes both, because the row is synthetic and no `findIndex`
+  over the volume list reaches it. ❌ Never tell where a pane is by this name: `tools/actions/nav.rs` did, and every
   `select_volume` on the Servers list failed outside English.
 
 ## Dependencies

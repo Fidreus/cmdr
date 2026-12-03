@@ -157,43 +157,69 @@ pub(super) fn convert_raw_signal_crash(crash_json_path: &Path, raw_crash_path: &
     // bundle scopes itself around.
     let crash_time = crash_time_of(raw_crash_path);
 
-    let Some((signal, addresses, image_base, crash_app_version)) = signal_handler::read_raw_crash(raw_crash_path)
-    else {
+    let Some(crash) = signal_handler::read_raw_crash(raw_crash_path) else {
         return;
     };
 
-    let current_version = env!("CARGO_PKG_VERSION");
-    let backtrace_frames = if crash_app_version == current_version {
-        symbolicate::symbolicate_addresses(&addresses)
-    } else {
-        log::info!(
-            "Crash reporter: version mismatch (crash={crash_app_version}, \
-             current={current_version}), sending raw addresses"
-        );
-        addresses.iter().map(|a| format!("0x{a:016x}")).collect()
-    };
-
-    let mut report = native_crash_report(crash_json_path, crash_time, signal_name(signal), crash_app_version);
+    let mut report = native_crash_report(
+        crash_json_path,
+        crash_time,
+        signal_name(crash.signal),
+        crash.app_version.clone(),
+    );
     // A signal carries no payload, but an uncaught Objective-C exception's SIGABRT leaves its
     // `<name>: <reason>` behind (`objc_exception.rs`). Redacted and capped with the rest by
     // `prepare_for_delivery` below.
     report.panic_message = objc_exception_line(raw_crash_path, crash_time);
-    report.backtrace_frames = backtrace_frames;
+    report.backtrace_frames = symbolicate::symbolicate_addresses(&crash.frames);
     // The base recorded BY THE CRASHED PROCESS, never this one's: ASLR gives the relaunched
     // process a different slide, which would make every offset wrong. `0` means that build
     // couldn't resolve it (non-macOS Unix).
-    report.image_base = (image_base != 0).then(|| format!("0x{image_base:x}"));
+    report.image_base = (crash.image_base != 0).then(|| format!("0x{:x}", crash.image_base));
 
     // The payoff for the signal path. `backtrace_frames` above are bare addresses; this is the same
     // stack with names on it, system frames included.
     // The report is written unconditionally on the next line either way.
     attach_os_crash_report(&mut report, crash_time);
+    // macOS's report didn't match (Catalina writes `.crash` text, not `.ips`; a relaunch can beat
+    // `ReportCrash`): the handler's own record fills the same two fields, each only where the OS's
+    // left it empty, so the report still says where it faulted. A v2 record has none.
+    if let Some(fault) = crash.fault {
+        let name = own_image_name();
+        let image = symbolicate::MainImage {
+            name: &name,
+            base: crash.image_base,
+            size: crash.image_size,
+        };
+        let signal = report.signal.clone().unwrap_or_default();
+        let fault = symbolicate::Fault {
+            signal: &signal,
+            address: fault.address,
+            pc: fault.pc,
+            si_code: fault.si_code,
+            on_main_thread: fault.on_main_thread,
+        };
+        let (line, frames) = symbolicate::render_own_fault(fault, &crash.frames, image);
+        report.os_exception.get_or_insert(line);
+        if report.os_frames.is_empty() {
+            report.os_frames = frames;
+        }
+    }
 
     report.prepare_for_delivery();
 
     if let Err(e) = write_crash_report(crash_json_path, &report) {
         log::warn!("Crash reporter: couldn't write symbolicated crash report: {e}");
     }
+}
+
+/// What our own frames are called: the executable's file stem (`Cmdr` in a shipped build), the
+/// same name macOS files its reports under.
+fn own_image_name() -> String {
+    std::env::current_exe()
+        .ok()
+        .and_then(|exe| exe.file_stem().map(|stem| stem.to_string_lossy().into_owned()))
+        .unwrap_or_else(|| "Cmdr".to_string())
 }
 
 /// Read the Windows exception filter's record (`exception_filter.rs`) and write a real report in
@@ -347,10 +373,7 @@ fn attach_os_crash_report(_report: &mut CrashReport, _crash_time: std::time::Sys
 /// named differently, still finds its own reports.
 #[cfg(target_os = "macos")]
 fn current_process_name() -> Option<String> {
-    std::env::current_exe()
-        .ok()?
-        .file_stem()
-        .map(|stem| stem.to_string_lossy().into_owned())
+    Some(own_image_name())
 }
 
 /// A [`SystemTime`](std::time::SystemTime) as the same ISO 8601 string the capture paths write, so
@@ -363,7 +386,6 @@ pub(super) fn to_iso8601(time: std::time::SystemTime) -> String {
 
 /// The inverse, for a timestamp already on disk. `None` for a value that isn't ISO 8601, which
 /// callers treat as "can't place this crash in time" rather than as an error.
-#[expect(clippy::unnecessary_fallible_conversions, reason = "fallible from jiff 1.0")]
 pub(super) fn parse_timestamp(timestamp: &str) -> Option<std::time::SystemTime> {
     std::time::SystemTime::try_from(timestamps::parse_rfc3339(timestamp)?).ok()
 }

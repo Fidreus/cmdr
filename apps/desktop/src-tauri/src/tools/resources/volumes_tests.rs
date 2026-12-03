@@ -75,6 +75,94 @@ async fn every_drive_the_switcher_lists_is_a_volume_the_agent_sees() {
     assert_eq!(root.mount_path, Some(cmdr_fs::mount_layout::boot_volume_root()));
 }
 
+/// A Linux CIFS mount reads as SMB, an NFS or FUSE network mount as network, and a
+/// local disk as local, off the `/proc/mounts` type each row carries.
+#[cfg(target_os = "linux")]
+#[test]
+fn a_linux_mount_reads_its_kind_off_its_filesystem_type() {
+    for fs in ["ext4", "btrfs", "xfs", "vfat", "exfat"] {
+        assert_eq!(kind_for_location(Some(fs), false), VolumeKind::Local, "{fs}");
+    }
+    for fs in ["cifs", "smb3"] {
+        assert_eq!(kind_for_location(Some(fs), false), VolumeKind::Smb, "{fs}");
+    }
+    for fs in ["nfs", "nfs4", "fuse.sshfs"] {
+        assert_eq!(kind_for_location(Some(fs), false), VolumeKind::Network, "{fs}");
+    }
+    assert_eq!(kind_for_location(Some("sftp"), true), VolumeKind::Sftp);
+}
+
+/// ❗ #1263: **the agent sees the drives the panes see, on Linux too.** The Linux
+/// snapshot listed a hardcoded `root` plus MTP storages, so an agent never saw an
+/// external drive, a share, or the `Servers` row the switcher showed. The Linux
+/// cell of the Windows anchor above.
+#[cfg(target_os = "linux")]
+#[tokio::test]
+async fn every_volume_the_linux_switcher_lists_is_a_volume_the_agent_sees() {
+    let volumes = snapshot_volumes().await;
+    let (locations, _incomplete) = current_listing().await;
+    let listed: Vec<_> = locations
+        .iter()
+        .filter(|loc| loc.category != crate::volumes::LocationCategory::Favorite)
+        .collect();
+    assert!(!listed.is_empty(), "precondition: the switcher lists a volume");
+    for loc in &listed {
+        let row = volumes
+            .iter()
+            .find(|v| v.id == loc.id)
+            .unwrap_or_else(|| panic!("{} ({}) is missing from the snapshot", loc.name, loc.id));
+        assert_eq!(row.name, loc.name);
+    }
+    let root = volumes
+        .iter()
+        .find(|v| v.id == cmdr_index::ROOT_VOLUME_ID)
+        .expect("the root volume is listed");
+    assert_eq!(root.kind, VolumeKind::Local);
+    assert_eq!(root.mount_path, Some(cmdr_fs::mount_layout::boot_volume_root()));
+    assert!(
+        volumes
+            .iter()
+            .any(|v| v.id == "network" && v.kind == VolumeKind::Virtual),
+        "the Servers row is listed"
+    );
+}
+
+/// A CIFS share the kernel mounted reads as SMB in the snapshot, the way the
+/// switcher tints and routes it.
+#[cfg(target_os = "linux")]
+#[tokio::test]
+async fn a_linux_cifs_mount_reads_as_smb() {
+    let row = crate::volume_listing::LocationInfo {
+        id: "smb-192-0-2-52-445-share".to_string(),
+        name: "share".to_string(),
+        path: "/mnt/cmdr-test-cifs-share".to_string(),
+        category: crate::volumes::LocationCategory::Network,
+        icon: None,
+        is_ejectable: false,
+        fs_type: Some("cifs".to_string()),
+        supports_trash: false,
+        mount_is_read_only: false,
+        is_disk_image: false,
+        shares_disk_with_others: false,
+        is_cloud_mount: false,
+        case_sensitive: crate::volumes::SMB_SHARE_CASE_SENSITIVE,
+        connection_state: None,
+        pinned: None,
+        landing_path: None,
+        device_readiness: None,
+        usb_speed: None,
+        capabilities: None,
+        favorite_shortcut: None,
+        favorite_target: None,
+        root_label: None,
+        mount_account: None,
+    };
+    let volumes = snapshot_volumes_from(std::slice::from_ref(&row)).await;
+    let summary = volumes.iter().find(|v| v.id == row.id).expect("the CIFS row");
+    assert_eq!(summary.kind, VolumeKind::Smb);
+    assert_eq!(summary.mount_path.as_deref(), Some(row.path.as_str()));
+}
+
 /// ❗ #1481: **a mapped drive is a share, and nothing indexes it uninvited**, as on macOS, where
 /// a freshly mounted share waits for its owner's enable. Its row read `root`'s `scanning`: by
 /// path, a letter the registry hadn't adopted yet routes to `root`, so the agent was told the

@@ -187,7 +187,7 @@
         </label>
         <button class="index-button" onclick={() => void refreshVolumes()}>Refresh volumes</button>
         <button class="index-button" onclick={() => void poll()}>Snapshot now</button>
-        <span class="smb-poll-status">
+        <span class="smb-poll-status type-fine-print">
             {#if loadState === 'loading'}Loading…
             {:else if loadState === 'error'}<span class="smb-poll-err">Error: {errorMessage}</span>
             {:else if loadState === 'ready' && lastPollAt}Updated {fmtAgo(lastPollAt)}
@@ -212,7 +212,7 @@
                         <span class="smb-badge smb-badge-ok">connected</span>
                     {/if}
                 </div>
-                <div class="smb-summary-line">
+                <div class="smb-summary-line type-caption">
                     {#if p.negotiated}
                         <span class="smb-summary-dialect">{p.negotiated.dialect.replace(/^Smb/, 'SMB ').replace('_', '.').replace('_', '.')}</span>
                         <span class="smb-summary-sep">·</span>
@@ -248,7 +248,7 @@
             <div class="smb-grid">
                 <!-- Flow gauges -->
                 <div class="smb-card">
-                    <div class="smb-card-title">Flow</div>
+                    <div class="smb-card-title type-group-heading">Flow</div>
                     <div class="smb-card-grid">
                         <span class="smb-label"
                             >Credits available <span
@@ -316,7 +316,7 @@
 
                 <!-- Deadlines and keepalive: the "slow vs. dead" panel -->
                 <div class="smb-card">
-                    <div class="smb-card-title">Deadlines and keepalive</div>
+                    <div class="smb-card-title type-group-heading">Deadlines and keepalive</div>
                     <div class="smb-card-grid">
                         <span class="smb-label"
                             >Probes sent <span
@@ -398,7 +398,7 @@
 
                 <!-- smb2's own reconnects (Cmdr runs auto_reconnect: false, so these stay at zero) -->
                 <div class="smb-card">
-                    <div class="smb-card-title">Session revivals</div>
+                    <div class="smb-card-title type-group-heading">Session revivals</div>
                     <div class="smb-card-grid">
                         <span class="smb-label"
                             >Attempts <span
@@ -436,7 +436,7 @@
 
                 <!-- Wire traffic -->
                 <div class="smb-card">
-                    <div class="smb-card-title">Wire traffic</div>
+                    <div class="smb-card-title type-group-heading">Wire traffic</div>
                     <div class="smb-card-grid">
                         <span class="smb-label"
                             >Sent <span
@@ -466,7 +466,7 @@
 
                 <!-- Requests -->
                 <div class="smb-card">
-                    <div class="smb-card-title">Requests</div>
+                    <div class="smb-card-title type-group-heading">Requests</div>
                     <div class="smb-card-grid">
                         <span class="smb-label"
                             >Sent <span
@@ -512,7 +512,7 @@
 
                 <!-- Responses -->
                 <div class="smb-card">
-                    <div class="smb-card-title">Responses</div>
+                    <div class="smb-card-title type-group-heading">Responses</div>
                     <div class="smb-card-grid">
                         <span class="smb-label"
                             >Routed ok <span
@@ -558,7 +558,7 @@
 
                 <!-- Protocol events -->
                 <div class="smb-card">
-                    <div class="smb-card-title">Protocol events</div>
+                    <div class="smb-card-title type-group-heading">Protocol events</div>
                     <div class="smb-card-grid">
                         <span class="smb-label"
                             >STATUS_PENDING <span
@@ -584,7 +584,7 @@
 
                 <!-- Errors -->
                 <div class="smb-card">
-                    <div class="smb-card-title">Errors</div>
+                    <div class="smb-card-title type-group-heading">Errors</div>
                     <div class="smb-card-grid">
                         <span class="smb-label"
                             >Signature <span
@@ -651,7 +651,7 @@
                 <!-- Session -->
                 {#if p.session}
                     <div class="smb-card">
-                        <div class="smb-card-title">Session</div>
+                        <div class="smb-card-title type-group-heading">Session</div>
                         <div class="smb-card-grid">
                             <span class="smb-label">Session id</span>
                             <span class="smb-value smb-value-mono">0x{p.session.session_id_hex}</span>
@@ -669,7 +669,7 @@
                 {#if p.negotiated}
                     {@const n = p.negotiated}
                     <div class="smb-card">
-                        <div class="smb-card-title">Negotiated</div>
+                        <div class="smb-card-title type-group-heading">Negotiated</div>
                         <div class="smb-card-grid">
                             <span class="smb-label">Max read</span>
                             <span class="smb-value">{fmtBytes(n.max_read_size)}</span>
@@ -700,7 +700,7 @@
             <!-- Client + DFS -->
             <div class="smb-grid">
                 <div class="smb-card">
-                    <div class="smb-card-title">Client</div>
+                    <div class="smb-card-title type-group-heading">Client</div>
                     <div class="smb-card-grid">
                         <span class="smb-label"
                             >Reconnects <span
@@ -742,12 +742,12 @@
 
                 {#if diag.dfs_cache.length > 0}
                     <div class="smb-card smb-card-wide">
-                        <div class="smb-card-title">DFS cache ({diag.dfs_cache.length})</div>
+                        <div class="smb-card-title type-group-heading">DFS cache ({diag.dfs_cache.length})</div>
                         <ul class="smb-list">
                             {#each diag.dfs_cache as entry (entry.path_prefix)}
                                 <li>
                                     <span class="smb-mono">{entry.path_prefix}</span>
-                                    <span class="smb-list-meta"
+                                    <span class="type-fine-print"
                                         >{entry.target_count} target{entry.target_count === 1 ? '' : 's'}
                                         ·
                                         {#if entry.expires_in_ms === null}
@@ -765,11 +765,11 @@
 
             <!-- DFS extra connections -->
             {#if diag.extra_connections.length > 0}
-                <div class="smb-card-title smb-extras-title">DFS extra connections ({diag.extra_connections.length})</div>
+                <div class="smb-card-title smb-extras-title type-group-heading">DFS extra connections ({diag.extra_connections.length})</div>
                 <div class="smb-grid">
                     {#each diag.extra_connections as extra (extra.server)}
                         <div class="smb-card">
-                            <div class="smb-card-title">↳ {extra.server}</div>
+                            <div class="smb-card-title type-group-heading">↳ {extra.server}</div>
                             <div class="smb-card-grid">
                                 <span class="smb-label">Credits</span>
                                 <span class="smb-value"
@@ -790,17 +790,17 @@
             {/if}
         </div>
     {:else if loadState === 'error'}
-        <div class="smb-panel smb-panel-empty">
+        <div class="smb-panel smb-panel-empty type-hint">
             <p>{errorMessage}</p>
-            <p class="smb-empty-hint">Pick a different volume above, or open an SMB share first.</p>
+            <p class="smb-empty-hint type-fine-print">Pick a different volume above, or open an SMB share first.</p>
         </div>
     {:else if loadState === 'idle' && volumes.length === 0}
-        <div class="smb-panel smb-panel-empty">
+        <div class="smb-panel smb-panel-empty type-hint">
             <p>No SMB volumes are mounted right now.</p>
-            <p class="smb-empty-hint">Open one in the main window — this dashboard will pick it up on the next refresh.</p>
+            <p class="smb-empty-hint type-fine-print">Open one in the main window — this dashboard will pick it up on the next refresh.</p>
         </div>
     {:else}
-        <div class="smb-panel smb-panel-empty">
+        <div class="smb-panel smb-panel-empty type-hint">
             <p>Loading…</p>
         </div>
     {/if}
@@ -815,7 +815,7 @@
         align-items: center;
         gap: 12px;
         margin-bottom: 12px;
-        font-size: var(--font-size-sm);
+        font-size: var(--font-size-sm); /* allowed-typography: debug window panel: dense dev one-off */
     }
 
     .smb-control {
@@ -849,8 +849,6 @@
 
     .smb-poll-status {
         margin-left: auto;
-        font-size: var(--font-size-xs);
-        color: var(--color-text-tertiary);
     }
 
     .smb-poll-err {
@@ -867,14 +865,10 @@
         padding: 16px;
         background: var(--color-bg-secondary);
         border-radius: var(--radius-md);
-        color: var(--color-text-tertiary);
-        font-size: var(--font-size-sm);
     }
 
     .smb-empty-hint {
         margin: 6px 0 0;
-        color: var(--color-text-tertiary);
-        font-size: var(--font-size-xs);
     }
 
     .smb-summary {
@@ -890,8 +884,8 @@
         display: flex;
         align-items: center;
         gap: 8px;
-        font-size: var(--font-size-md);
-        color: var(--color-text-primary);
+        font-size: var(--font-size-md); /* allowed-typography: debug window panel: dense dev one-off */
+        color: var(--color-text-primary); /* allowed-typography: debug window panel: dense dev one-off */
     }
 
     .smb-summary-arrow {
@@ -899,12 +893,10 @@
     }
 
     .smb-summary-host {
-        font-weight: 600;
+        font-weight: var(--font-weight-semibold);
     }
 
     .smb-summary-line {
-        font-size: var(--font-size-sm);
-        color: var(--color-text-secondary);
         display: flex;
         gap: 6px;
         align-items: baseline;
@@ -916,7 +908,7 @@
     }
 
     .smb-summary-dialect {
-        font-weight: 600;
+        font-weight: var(--font-weight-semibold);
         color: var(--color-text-primary);
     }
 
@@ -926,10 +918,10 @@
     }
 
     .smb-badge {
-        font-size: var(--font-size-xs);
+        font-size: var(--font-size-xs); /* allowed-typography: debug window panel: dense dev one-off */
         padding: 1px 6px;
         border-radius: var(--radius-sm);
-        font-weight: 600;
+        font-weight: var(--font-weight-semibold); /* allowed-typography: debug window panel: dense dev one-off */
         text-transform: uppercase;
         letter-spacing: 0.5px;
     }
@@ -965,11 +957,8 @@
     }
 
     .smb-card-title {
-        font-size: var(--font-size-xs);
-        font-weight: 600;
         text-transform: uppercase;
         letter-spacing: 0.5px;
-        color: var(--color-text-tertiary);
     }
 
     .smb-extras-title {
@@ -980,7 +969,7 @@
         display: grid;
         grid-template-columns: 1fr auto;
         gap: 3px 8px;
-        font-size: var(--font-size-sm);
+        font-size: var(--font-size-sm); /* allowed-typography: debug window panel: dense dev one-off */
         align-items: baseline;
     }
 
@@ -1021,7 +1010,7 @@
         list-style: none;
         margin: 0;
         padding: 0;
-        font-size: var(--font-size-sm);
+        font-size: var(--font-size-sm); /* allowed-typography: debug window panel: dense dev one-off */
         display: flex;
         flex-direction: column;
         gap: 4px;
@@ -1037,11 +1026,6 @@
     .smb-mono {
         font-family: var(--font-mono);
         color: var(--color-text-secondary);
-    }
-
-    .smb-list-meta {
-        color: var(--color-text-tertiary);
-        font-size: var(--font-size-xs);
     }
 
     .smb-expired {

@@ -33,6 +33,7 @@ use crate::ignore_poison::IgnorePoison;
 use crate::network::NetworkHost;
 use crate::network::server_identity::same_machine;
 use crate::network::smb_connect_failure::UpgradeFailure;
+use crate::network::smb_server_address::CredentialLookup;
 use cmdr_fs::log_private::LogPrivate;
 use std::sync::{LazyLock, Mutex, OnceLock};
 use tauri::AppHandle;
@@ -96,6 +97,23 @@ fn effective_notice(notice: FallbackNotice, reason: UpgradeFailure, first_run_af
         FallbackNotice::Announce
     } else {
         notice
+    }
+}
+
+/// What `notice` becomes for an upgrade whose credential lookup reached as far as
+/// `lookup`. A background pass that found nothing in memory still dials (a guest share
+/// upgrades at launch as before), but its failure is no news: the password it may have
+/// missed sits unread in the store until the person's first open, which reads it, dials
+/// again, and speaks for itself. Announced here, a share mounted in Finder would raise
+/// a "still on the macOS connection" notice for a password Cmdr never looked for.
+pub(crate) fn notice_for_lookup(
+    notice: FallbackNotice,
+    lookup: CredentialLookup,
+    found_credential: bool,
+) -> FallbackNotice {
+    match (lookup, found_credential) {
+        (CredentialLookup::SessionOnly, false) => FallbackNotice::StayQuiet,
+        _ => notice,
     }
 }
 

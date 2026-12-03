@@ -15,7 +15,6 @@
 //! about it on a fresh read right before sending (`managed_policy/DETAILS.md`). Remote clients
 //! also refuse to follow a redirect to a host the policy refuses.
 
-use std::fmt::Display;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
@@ -376,28 +375,35 @@ fn clamp_u32(count: i32) -> u32 {
 
 // endregion: --- LLM call logging helpers
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, thiserror::Error)]
 pub enum AiError {
     /// Server is unreachable (DNS / connect refused / no route).
+    #[error("AI server unavailable")]
     Unavailable,
     /// Request timed out (server too slow, or local server unhealthy).
+    #[error("AI request timed out")]
     Timeout,
     /// The provider rejected the API key (HTTP 401 / 403).
+    #[error("AI provider rejected the API key: {0}")]
     AuthFailed(String),
     /// The provider is rate-limiting requests or the account is out of quota (HTTP 429).
+    #[error("AI provider is rate-limiting or out of quota: {0}")]
     RateLimited(String),
     /// The account's plan doesn't include this model: a 429 whose request limit is zero
     /// (`plan_allows_no_requests`), as a free Mistral workspace answers `mistral-small-latest`.
     /// Every call gets it, so waiting changes nothing; picking another model or plan does.
+    #[error("AI provider's plan doesn't include this model: {0}")]
     ModelNotInPlan(String),
     /// The provider won't take a request this big (HTTP 413). On Groq's free tier this is a
     /// tokens-per-minute cap below one Ask Cmdr prompt, so every call gets it and retrying
     /// changes nothing.
+    #[error("AI provider won't take a request this big: {0}")]
     RequestTooLarge(String),
     /// The provider is overloaded right now (HTTP 503, as Gemini answers under "high demand", or
     /// Anthropic's 529 `overloaded_error`). Transient: the key and plan are fine, and the same
     /// request a few seconds later usually goes through. `retry_after` is the response's
     /// `Retry-After`, uncapped (the caller's retry policy caps it).
+    #[error("AI provider is overloaded right now: {detail}")]
     Overloaded {
         detail: String,
         retry_after: Option<Duration>,
@@ -406,41 +412,33 @@ pub enum AiError {
     /// (HTTP 404). The commonest BYOK misconfiguration, and what a decommissioned model id
     /// looks like from our side — the `<provider>-smoke` lanes branch on this variant to
     /// tell a stale pin apart from an outage.
+    #[error("AI provider has no such model or endpoint: {0}")]
     NotFound(String),
     /// Something at the endpoint answered, but not an AI API: a web page or plain text where an
     /// API would answer JSON (`super::endpoint_answer`). The base URL points at a website, a
     /// sign-in page, or a proxy. The string is the technical line (`HTTP 404, text/html`).
+    #[error("the AI endpoint doesn't answer like an AI API: {0}")]
     NotAnAiApi(String),
     /// The call succeeded but the model produced no visible text. Common on reasoning models
     /// when `max_tokens` is fully consumed by reasoning before any answer is emitted.
+    #[error("AI returned no text")]
     EmptyResponse,
-    /// Server returned some other HTTP error or otherwise misbehaved.
+    /// The provider rejected this request as one it won't serve: any 4xx without a variant of its
+    /// own, apart from 408 (Gemini answers an invalid key with a 400; a model without tool support
+    /// answers 400 or 422). Sending the same request again gets the same answer.
+    #[error("AI provider rejected the request: {0}")]
+    BadRequest(String),
+    /// Server returned some other HTTP error (5xx, a 408) or otherwise misbehaved, network
+    /// errors included.
+    #[error("AI server error: {0}")]
     ServerError(String),
     /// Couldn't parse the response body.
+    #[error("AI response parse error: {0}")]
     ParseError(String),
     /// The organization's managed policy refuses this backend's destination, so nothing was
     /// sent. The per-request backstop behind `resolve_backend`'s own check.
+    #[error("AI request refused by the organization's policy ({0:?})")]
     Managed(crate::managed_policy::ManagedAiRefusal),
-}
-
-impl Display for AiError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::Unavailable => write!(f, "AI server unavailable"),
-            Self::Timeout => write!(f, "AI request timed out"),
-            Self::AuthFailed(msg) => write!(f, "AI provider rejected the API key: {msg}"),
-            Self::RateLimited(msg) => write!(f, "AI provider is rate-limiting or out of quota: {msg}"),
-            Self::ModelNotInPlan(msg) => write!(f, "AI provider's plan doesn't include this model: {msg}"),
-            Self::RequestTooLarge(msg) => write!(f, "AI provider won't take a request this big: {msg}"),
-            Self::Overloaded { detail, .. } => write!(f, "AI provider is overloaded right now: {detail}"),
-            Self::NotFound(msg) => write!(f, "AI provider has no such model or endpoint: {msg}"),
-            Self::NotAnAiApi(msg) => write!(f, "the AI endpoint doesn't answer like an AI API: {msg}"),
-            Self::EmptyResponse => write!(f, "AI returned no text"),
-            Self::ServerError(msg) => write!(f, "AI server error: {msg}"),
-            Self::ParseError(msg) => write!(f, "AI response parse error: {msg}"),
-            Self::Managed(refusal) => write!(f, "AI request refused by the organization's policy ({refusal:?})"),
-        }
-    }
 }
 
 /// Sends a chat completion request to an AI backend.

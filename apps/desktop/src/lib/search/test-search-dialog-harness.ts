@@ -67,7 +67,7 @@ export function useSearchDialog(component: SearchDialogComponent): void {
 // ─────────────────────────────────────────────────────────────────────────────
 
 export const searchFilesMock = vi.fn(
-  (_query?: unknown): Promise<{ entries: SearchResultEntry[]; totalCount: number }> =>
+  (_query?: unknown): Promise<{ entries: SearchResultEntry[]; totalCount: number; hiddenInSystemDirs?: number }> =>
     Promise.resolve({ entries: [], totalCount: 0 }),
 )
 
@@ -109,6 +109,7 @@ export const searchFilesStreamingMock = vi.fn(async (query: unknown, runId: stri
         unresolvedScopes: [],
         capped: false,
         targetVolumeId: 'root',
+        hiddenInSystemDirs: answer.hiddenInSystemDirs ?? 0,
       },
     })
   }

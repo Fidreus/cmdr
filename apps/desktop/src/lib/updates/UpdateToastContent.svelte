@@ -49,11 +49,11 @@
 
 <div>
     {#if notice !== null}
-        <span class="update-headline">{tString('updates.toast.securityFix', { count: notice.count })}</span>
-        <span class="update-detail">{tString('updates.toast.securityFixDetail')}</span>
+        <span class="type-small-heading">{tString('updates.toast.securityFix', { count: notice.count })}</span>
+        <span>{tString('updates.toast.securityFixDetail')}</span>
         {#if notice.url !== null}
             {@const url = notice.url}
-            <span class="update-advisory">
+            <span>
                 <LinkButton
                     href={url}
                     onclick={(e: MouseEvent) => {
@@ -64,13 +64,13 @@
             </span>
         {/if}
     {:else}
-        <span class="update-headline">{tString('updates.toast.ready')}</span>
-        <span class="update-detail">{tString('updates.toast.readyDetail')}</span>
+        <span class="type-small-heading">{tString('updates.toast.ready')}</span>
+        <span>{tString('updates.toast.readyDetail')}</span>
     {/if}
     {#if versions !== null}
         <!-- `role="img"` so the arrow is announced as the sentence in `versionChangeAria` rather
              than read out as a bare symbol, in whatever language the screen reader names it. -->
-        <span class="update-versions" role="img" aria-label={tString('updates.toast.versionChangeAria', versions)}>
+        <span class="update-versions type-small-note" role="img" aria-label={tString('updates.toast.versionChangeAria', versions)}>
             {tString('updates.toast.versionChange', versions)}
         </span>
     {/if}
@@ -81,24 +81,7 @@
 </div>
 
 <style>
-    .update-headline {
-        font-size: var(--font-size-sm);
-        font-weight: 600;
-        color: var(--color-text-primary);
-    }
-
-    .update-detail {
-        font-size: var(--font-size-sm);
-        color: var(--color-text-primary);
-    }
-
-    .update-advisory {
-        font-size: var(--font-size-sm);
-    }
-
     .update-versions {
-        font-size: var(--font-size-xs);
-        color: var(--color-text-secondary);
         /* Version numbers line up under each other across re-renders instead of jittering. */
         font-variant-numeric: tabular-nums;
     }

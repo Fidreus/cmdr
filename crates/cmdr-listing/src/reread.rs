@@ -13,8 +13,9 @@
 //! a full re-read, telling the pane its directory is gone) stays with the host.
 //!
 //! **No full re-read lands after a newer one did.** Every full re-read (this
-//! file's two, a `FullRefresh`, a respell, a backend's `Replaced`) takes a
-//! [`ReadGeneration`] when it STARTS reading, and [`Inner::update_listing_entries`],
+//! file's two, a `FullRefresh`, a respell, a backend's `Replaced`, dated by
+//! [`Inner::begin_directory_read`]) takes a [`ReadGeneration`] when it STARTS
+//! reading, and [`Inner::update_listing_entries`],
 //! the one step that stores a re-read, drops it under the cache write lock when
 //! the listing already published a newer one. Incremental patches take none and
 //! bump none, since bumping would drop every re-read during a busy burst.
@@ -30,7 +31,7 @@ use std::sync::{Arc, Weak};
 use cmdr_fs::entry::FileEntry;
 use cmdr_fs::ignore_poison::RwLockIgnorePoison;
 use cmdr_fs::log_error::LogError;
-use cmdr_fs::volume::VolumeError;
+use cmdr_fs::volume::{DirectoryRead, VolumeError};
 
 use super::Inner;
 use super::listing_id::ListingId;
@@ -88,6 +89,15 @@ impl ReadInFlight {
     /// When this read started.
     pub(crate) fn generation(&self) -> ReadGeneration {
         self.generation
+    }
+
+    /// When this read started for `listing_id`, if it was in flight there:
+    /// a listing opened after the read began isn't covered by it.
+    pub(crate) fn generation_for(&self, listing_id: &str) -> Option<ReadGeneration> {
+        self.listing_ids
+            .iter()
+            .any(|id| id == listing_id)
+            .then_some(self.generation)
     }
 }
 
@@ -195,6 +205,14 @@ impl Inner {
         // Awaited, so a ⌘R or E2E's watcher flush returns with the patches settled.
         self.settle_patches(id.as_str(), recheck).await;
         outcome
+    }
+
+    /// A backend's own re-read of `parent_path` on `volume_id`, begun before it
+    /// reads: a read in flight on every listing showing the directory now, for
+    /// the `Replaced` it hands back to land with (`caching.rs`).
+    pub(crate) fn begin_directory_read(self: &Arc<Self>, volume_id: &str, parent_path: &AppPath) -> DirectoryRead {
+        let listings = self.find_listings_for_path_on_volume(Some(volume_id), parent_path);
+        DirectoryRead::new(self.start_read(listings.iter().map(String::as_str)))
     }
 
     pub(crate) fn begin_read(self: &Arc<Self>, id: &ListingId) -> Option<ReadTicket> {

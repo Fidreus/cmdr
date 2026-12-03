@@ -86,9 +86,10 @@ increase is **not** measured.)
 
 **Never gated on MCP.** The only gate is `syncsToMcp`, a pane-kind capability that is `true` for `local`, `smb`, `mtp`,
 and `archive` panes and `false` only for `network` and `search-results`
-(`apps/desktop/src/lib/file-explorer/pane/volume-capabilities.ts`). No version ever checked `developer.mcpEnabled` or
-whether a client was subscribed; `git grep mcpEnabled` over the whole `file-explorer` tree at `v0.38.1` returns nothing.
-An SMB share or a phone over MTP is as exposed as a local disk. (Measured: code at `v0.38.1`.)
+(`apps/desktop/src/lib/file-explorer/pane/volume/volume-capabilities.ts`). No version ever checked
+`developer.mcpEnabled` or whether a client was subscribed; `git grep mcpEnabled` over the whole `file-explorer` tree at
+`v0.38.1` returns nothing. An SMB share or a phone over MTP is as exposed as a local disk. (Measured: code at
+`v0.38.1`.)
 
 ## 2. How bad, at what size
 

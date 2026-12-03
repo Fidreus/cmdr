@@ -678,6 +678,98 @@
   "@aboutThis.owner.partOfOs": {
     "sourceHash": "627aa11"
   },
+  "aboutThis.owner.partOfMacOs": "Часть macOS",
+  "@aboutThis.owner.partOfMacOs": {
+    "sourceHash": "f8ddec4"
+  },
+  "aboutThis.owner.toolHow": "Определено по имени папки. Cmdr не проверяет, установлен ли инструмент.",
+  "@aboutThis.owner.toolHow": {
+    "sourceHash": "e6f4a55"
+  },
+  "aboutThis.homeTool.cargo": "Cargo, менеджер пакетов для Rust",
+  "@aboutThis.homeTool.cargo": {
+    "sourceHash": "f0f13ae"
+  },
+  "aboutThis.homeTool.rustup": "rustup, установщик наборов инструментов для Rust",
+  "@aboutThis.homeTool.rustup": {
+    "sourceHash": "58f4f40"
+  },
+  "aboutThis.homeTool.npm": "npm, менеджер пакетов для Node.js",
+  "@aboutThis.homeTool.npm": {
+    "sourceHash": "bff0e21"
+  },
+  "aboutThis.homeTool.nvm": "nvm, менеджер версий Node.js",
+  "@aboutThis.homeTool.nvm": {
+    "sourceHash": "4915465"
+  },
+  "aboutThis.homeTool.bun": "Bun, среда выполнения и менеджер пакетов для JavaScript",
+  "@aboutThis.homeTool.bun": {
+    "sourceHash": "019a54a"
+  },
+  "aboutThis.homeTool.docker": "Инструмент командной строки для Docker",
+  "@aboutThis.homeTool.docker": {
+    "sourceHash": "92ed114"
+  },
+  "aboutThis.homeTool.kubectl": "kubectl, инструмент командной строки для Kubernetes",
+  "@aboutThis.homeTool.kubectl": {
+    "sourceHash": "e086c96"
+  },
+  "aboutThis.homeTool.awsCli": "Инструмент командной строки для AWS",
+  "@aboutThis.homeTool.awsCli": {
+    "sourceHash": "1dc7427"
+  },
+  "aboutThis.homeTool.ssh": "SSH, для входа на другие компьютеры",
+  "@aboutThis.homeTool.ssh": {
+    "sourceHash": "45b1d3f"
+  },
+  "aboutThis.homeTool.gnuPg": "GnuPG, для ключей шифрования и подписи",
+  "@aboutThis.homeTool.gnuPg": {
+    "sourceHash": "f5294a5"
+  },
+  "aboutThis.homeTool.gradle": "Gradle, инструмент сборки",
+  "@aboutThis.homeTool.gradle": {
+    "sourceHash": "35a1340"
+  },
+  "aboutThis.homeTool.maven": "Maven, инструмент сборки",
+  "@aboutThis.homeTool.maven": {
+    "sourceHash": "91ab49c"
+  },
+  "aboutThis.homeTool.sdkman": "SDKMAN!, менеджер для Java и других наборов для разработки",
+  "@aboutThis.homeTool.sdkman": {
+    "sourceHash": "70d85b6"
+  },
+  "aboutThis.homeTool.pyenv": "pyenv, менеджер версий Python",
+  "@aboutThis.homeTool.pyenv": {
+    "sourceHash": "931ea3a"
+  },
+  "aboutThis.homeTool.rbenv": "rbenv, менеджер версий Ruby",
+  "@aboutThis.homeTool.rbenv": {
+    "sourceHash": "b68171a"
+  },
+  "aboutThis.homeTool.nuGet": "NuGet, менеджер пакетов для .NET",
+  "@aboutThis.homeTool.nuGet": {
+    "sourceHash": "ef8efdf"
+  },
+  "aboutThis.homeTool.dotNet": "Инструменты командной строки для .NET",
+  "@aboutThis.homeTool.dotNet": {
+    "sourceHash": "c3d8d6d"
+  },
+  "aboutThis.homeTool.pub": "pub, менеджер пакетов для Dart",
+  "@aboutThis.homeTool.pub": {
+    "sourceHash": "e704dc5"
+  },
+  "aboutThis.homeTool.vsCode": "Расширения для Visual Studio Code",
+  "@aboutThis.homeTool.vsCode": {
+    "sourceHash": "4a93a8e"
+  },
+  "aboutThis.homeTool.ohMyZsh": "Oh My Zsh, набор настроек для оболочки Zsh",
+  "@aboutThis.homeTool.ohMyZsh": {
+    "sourceHash": "011906b"
+  },
+  "aboutThis.homeTool.ollama": "Ollama, для запуска моделей ИИ на этом компьютере",
+  "@aboutThis.homeTool.ollama": {
+    "sourceHash": "7959bf4"
+  },
   "aboutThis.owner.installedBy": "Установщик: пакет {pkgId}",
   "@aboutThis.owner.installedBy": {
     "sourceHash": "c3271fd"
@@ -721,6 +813,18 @@
   "aboutThis.standardFolder.public": "Ваша папка «Общие»",
   "@aboutThis.standardFolder.public": {
     "sourceHash": "c4d7b03"
+  },
+  "aboutThis.standardFolder.videos": "Ваша папка «Видео»",
+  "@aboutThis.standardFolder.videos": {
+    "sourceHash": "8a56d72"
+  },
+  "aboutThis.standardFolder.templates": "Ваша папка «Шаблоны»",
+  "@aboutThis.standardFolder.templates": {
+    "sourceHash": "56f682b"
+  },
+  "aboutThis.standardFolder.named": "Ваша папка «{name}»",
+  "@aboutThis.standardFolder.named": {
+    "sourceHash": "48ae5d8"
   },
   "aboutThis.standardFolder.homeLibrary": "Ваша папка «Библиотека»",
   "@aboutThis.standardFolder.homeLibrary": {
@@ -1034,6 +1138,22 @@
   "aboutThis.removal.regeneratedCache": "{hasApp, select, yes {Это кэш приложения {app}: приложение {app} запишет его снова, а пока будет работать медленнее.} other {Это кэш: программа, которая его записала, запишет его снова, а пока будет работать медленнее.}}",
   "@aboutThis.removal.regeneratedCache": {
     "sourceHash": "9e428d5"
+  },
+  "aboutThis.removal.toolKeys": "Инструмент {tool} хранит здесь ключи или данные для входа: придется снова войти или заново настроить доступ, а ключ, которого больше нигде нет, пропадет безвозвратно.",
+  "@aboutThis.removal.toolKeys": {
+    "sourceHash": "0bbb85a"
+  },
+  "aboutThis.removal.toolSettings": "Инструмент {tool} хранит здесь свои настройки, и они сбросятся к значениям по умолчанию.",
+  "@aboutThis.removal.toolSettings": {
+    "sourceHash": "43f67e3"
+  },
+  "aboutThis.removal.toolInstalls": "Инструмент {tool} хранит здесь то, что установил, и все, что этим пользуется, перестанет работать, пока это не установят снова.",
+  "@aboutThis.removal.toolInstalls": {
+    "sourceHash": "d048a65"
+  },
+  "aboutThis.removal.toolCache": "Инструмент {tool} хранит здесь кэш, который при необходимости загружает или собирает заново, а на это нужно время и, возможно, интернет.",
+  "@aboutThis.removal.toolCache": {
+    "sourceHash": "25775ab"
   },
   "aboutThis.removal.otherNamesRemain": "{count, plural, =1 {На то же содержимое указывает еще одно имя, и содержимое останется.} one {На то же содержимое указывает еще {countText} имя, и содержимое останется.} few {На то же содержимое указывают еще {countText} имени, и содержимое останется.} many {На то же содержимое указывают еще {countText} имен, и содержимое останется.} other {На то же содержимое указывают еще {countText} имени, и содержимое останется.}}",
   "@aboutThis.removal.otherNamesRemain": {

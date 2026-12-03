@@ -1,7 +1,7 @@
 /**
  * A selection drag whose rows moved under it: a watcher insert lands above the
  * selection between the pane applying its rows and the drag threshold, so the
- * old row numbers name the neighbor (`pane/moved-listing.test-fixtures.ts`).
+ * old row numbers name the neighbor (`pane/listing/moved-listing.test-fixtures.ts`).
  * Dragging that one to another pane or the Trash moves a file nobody picked.
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
@@ -49,7 +49,7 @@ import {
   catchingUpAfterRefusal,
   createMovedPane,
   selectionSnapshot,
-} from '../pane/moved-listing.test-fixtures'
+} from '../pane/listing/moved-listing.test-fixtures'
 
 /** Presses on a selected row and moves past the drag threshold. */
 function dragSelection(pane: ReturnType<typeof createMovedPane>) {

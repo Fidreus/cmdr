@@ -106,10 +106,19 @@ impl BackgroundTurn {
         }
     }
 
-    /// What this turn tells the scheduler when nothing about the provider was learned.
+    /// What this turn tells the scheduler when the provider answered.
     fn completion(&self) -> WakeCompletion {
         match self {
             BackgroundTurn::Wake(_) => WakeCompletion::Wake,
+            BackgroundTurn::FollowUp(_) => WakeCompletion::FollowUp,
+        }
+    }
+
+    /// What this turn tells the scheduler when it ended without an answer and learned nothing
+    /// settled about the provider: the spacing, with every backoff streak left as it was.
+    fn unanswered(&self) -> WakeCompletion {
+        match self {
+            BackgroundTurn::Wake(_) => WakeCompletion::Unanswered,
             BackgroundTurn::FollowUp(_) => WakeCompletion::FollowUp,
         }
     }
@@ -146,7 +155,7 @@ pub(super) fn spawn(app: AppHandle, slot: ResolvedSlot, turn: BackgroundTurn) {
                     crate::log_error!(target: LOG_TARGET, "building the background turn's runtime failed: {e}");
                     let (tier, folders) = turn.scale();
                     record_outcome(turn.token("unavailable"), tier, folders, 0);
-                    turn.completion()
+                    turn.unanswered()
                 }
             };
             note_wake_finished();
@@ -157,7 +166,7 @@ pub(super) fn spawn(app: AppHandle, slot: ResolvedSlot, turn: BackgroundTurn) {
     if let Err(e) = spawned {
         crate::log_error!(target: LOG_TARGET, "the wake thread did not start: {e}");
         note_wake_finished();
-        send_control(WakeControl::WakeFinished(WakeCompletion::Wake));
+        send_control(WakeControl::WakeFinished(WakeCompletion::Unanswered));
     }
 }
 
@@ -212,7 +221,7 @@ async fn run(app: AppHandle, slot: ResolvedSlot, turn: &BackgroundTurn) -> WakeC
     let Some(runtime) = app.try_state::<ChatRuntime>() else {
         log::warn!(target: LOG_TARGET, "the chat runtime is not registered; the turn has nowhere to run");
         record_outcome(turn.token("unavailable"), tier, folders, 0);
-        return turn.completion();
+        return turn.unanswered();
     };
 
     // ⚠️ A background turn owns a plain `UnboundedSender<AgentChatEvent>` and drains it itself,
@@ -270,8 +279,17 @@ async fn run(app: AppHandle, slot: ResolvedSlot, turn: &BackgroundTurn) -> WakeC
     announce_staged(conversation_id, proposals);
 
     match result {
-        Ok(TurnResult::Answered { .. }) => record_outcome(turn.token("ran"), tier, folders, proposals),
-        Ok(TurnResult::Cancelled) => record_outcome(turn.token("cancelled"), tier, folders, proposals),
+        Ok(TurnResult::Answered { .. }) => {
+            record_outcome(turn.token("ran"), tier, folders, proposals);
+            turn.completion()
+        }
+        Ok(TurnResult::Cancelled) => {
+            record_outcome(turn.token("cancelled"), tier, folders, proposals);
+            match turn {
+                BackgroundTurn::Wake(_) => WakeCompletion::Cancelled,
+                BackgroundTurn::FollowUp(_) => WakeCompletion::FollowUp,
+            }
+        }
         Ok(TurnResult::Failed(kind)) => {
             if matches!(kind, AgentErrorKind::ManagedByOrganization(_)) {
                 log::info!(target: LOG_TARGET, "the organization's policy stopped the background turn");
@@ -279,14 +297,28 @@ async fn run(app: AppHandle, slot: ResolvedSlot, turn: &BackgroundTurn) -> WakeC
                 log::warn!(target: LOG_TARGET, "the background turn ended without an answer: {kind:?}");
             }
             record_outcome(turn.token("failed"), tier, folders, proposals);
-            return completion_for_failure(kind, turn.completion());
+            // A wake that failed before writing anything leaves no empty thread behind, and its
+            // digest goes back to the inbox for the next try (`job::restore_unreported` is the
+            // same pair on one thread). Sent before `WakeFinished`, on the same channel, so the
+            // rows are back before the loop may prepare again.
+            if matches!(turn, BackgroundTurn::Wake(_)) {
+                match runtime.discard_unreported_wake(conversation_id).await {
+                    Ok(true) => {
+                        emit_turn_event(conversation_id, Some(run_id), AskCmdrStreamEvent::Discarded);
+                        send_control(WakeControl::WakeUnreported);
+                    }
+                    Ok(false) => {}
+                    Err(e) => log::warn!(target: LOG_TARGET, "a failed wake's empty thread stayed behind: {e}"),
+                }
+            }
+            completion_for_failure(kind, turn.unanswered())
         }
         Err(e) => {
             log::warn!(target: LOG_TARGET, "the background turn could not open the store: {e}");
             record_outcome(turn.token("unavailable"), tier, folders, proposals);
+            turn.unanswered()
         }
     }
-    turn.completion()
 }
 
 /// What a failed background turn tells the scheduler.
@@ -298,19 +330,23 @@ fn completion_for_failure(kind: AgentErrorKind, ordinary: WakeCompletion) -> Wak
         // A rejected key, no key at all, a spent quota, a plan without the model, and a plan too
         // small for one prompt are all settled facts about the rest of the day rather than
         // something worth retrying at the ordinary pace. So is an endpoint that isn't an AI API
-        // at all (a website at the base URL, `ERR-V6AR3`): every wake gets the same page.
+        // at all (a website at the base URL, `ERR-V6AR3`): every wake gets the same page. And so
+        // are a model the provider doesn't serve (404) and a request it rejects outright (another
+        // 4xx): two installs retried one of those 96 times a day for ten days (#1090).
         AgentErrorKind::NoKey
         | AgentErrorKind::AuthFailed
         | AgentErrorKind::RateLimited
         | AgentErrorKind::ModelNotInPlan
         | AgentErrorKind::RequestTooLarge
-        | AgentErrorKind::NotAnAiApi => WakeCompletion::ProviderRefused,
+        | AgentErrorKind::NotAnAiApi
+        | AgentErrorKind::ModelNotFound
+        | AgentErrorKind::BadRequest => WakeCompletion::ProviderRefused,
         // Overloaded through every retry the turn made: transient, but asking again at the
         // ordinary pace walks straight back into it.
         AgentErrorKind::ProviderBusy => WakeCompletion::ProviderBusy,
-        // ❌ Never fold a transient failure in here. An unreachable provider or a dropped stream
-        // says nothing about the key, and six hours of silence for one flaky request would be
-        // the agent punishing the user for their network. `NotConfigured` is a gate
+        // ❌ Never fold a transient failure in here. An unreachable provider, a 5xx, or a dropped
+        // stream says nothing about the key, and six hours of silence for one flaky request would
+        // be the agent punishing the user for their network. `NotConfigured` is a gate
         // `resolve_slot` refuses ahead of the turn, so it costs nothing to reach again.
         AgentErrorKind::NotConfigured
         | AgentErrorKind::Unavailable
@@ -318,7 +354,8 @@ fn completion_for_failure(kind: AgentErrorKind, ordinary: WakeCompletion) -> Wak
         | AgentErrorKind::BudgetExhausted
         | AgentErrorKind::RepeatedToolCall
         | AgentErrorKind::UnfinishedReply
-        | AgentErrorKind::Provider => ordinary,
+        | AgentErrorKind::Provider
+        | AgentErrorKind::Store => ordinary,
         // A policy that arrived mid-turn: the change already refreshed the readiness, which now
         // keeps the loop quiet on its own.
         AgentErrorKind::ManagedByOrganization(_) => ordinary,
@@ -357,7 +394,9 @@ mod tests {
     /// ⚠️ **A dead or exhausted key is a settled fact, not a transient failure.** After the
     /// 2026-09-03 quota died at 09:06 local the app sent 261 further requests over roughly six
     /// hours, every one answered 403, because nothing carried the provider's answer back to the
-    /// scheduler. These three variants are what "it would refuse the next one too" looks like.
+    /// scheduler. These variants are what "it would refuse the next one too" looks like, the
+    /// 404 and the rejected 4xx included: those two hid in the catch-all `Provider` and were
+    /// retried 96 times a day for ten days (#1090).
     #[test]
     fn a_rejected_key_or_a_spent_quota_tells_the_loop_to_stop_trying() {
         for kind in [
@@ -366,9 +405,11 @@ mod tests {
             AgentErrorKind::RateLimited,
             AgentErrorKind::ModelNotInPlan,
             AgentErrorKind::RequestTooLarge,
+            AgentErrorKind::ModelNotFound,
+            AgentErrorKind::BadRequest,
         ] {
             assert_eq!(
-                completion_for_failure(kind, WakeCompletion::Wake),
+                completion_for_failure(kind, WakeCompletion::Unanswered),
                 WakeCompletion::ProviderRefused,
                 "{kind:?} would refuse the next turn identically"
             );
@@ -406,11 +447,12 @@ mod tests {
             AgentErrorKind::UnfinishedReply,
             AgentErrorKind::BudgetExhausted,
             AgentErrorKind::Provider,
+            AgentErrorKind::Store,
             AgentErrorKind::NotConfigured,
         ] {
             assert_eq!(
-                completion_for_failure(kind, WakeCompletion::Wake),
-                WakeCompletion::Wake,
+                completion_for_failure(kind, WakeCompletion::Unanswered),
+                WakeCompletion::Unanswered,
                 "{kind:?} is worth trying again at the ordinary pace"
             );
         }
@@ -420,7 +462,7 @@ mod tests {
     /// a one-off: it gets the busy tier, from a wake and a follow-up alike.
     #[test]
     fn a_busy_provider_earns_the_busy_backoff() {
-        for ordinary in [WakeCompletion::Wake, WakeCompletion::FollowUp] {
+        for ordinary in [WakeCompletion::Unanswered, WakeCompletion::FollowUp] {
             assert_eq!(
                 completion_for_failure(AgentErrorKind::ProviderBusy, ordinary),
                 WakeCompletion::ProviderBusy

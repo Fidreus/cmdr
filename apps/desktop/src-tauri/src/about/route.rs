@@ -40,7 +40,7 @@ use crate::tools::resources::volumes::VolumeKind;
 
 /// The id a search-results pane gives its rows' volume. Its rows are real files on
 /// whatever drive holds them, so the card places the bare path instead (the
-/// frontend's `volumeKindOf`, `pane/volume-capabilities.ts`).
+/// frontend's `volumeKindOf`, `pane/volume/volume-capabilities.ts`).
 pub(crate) const SEARCH_RESULTS_VOLUME: &str = "search-results";
 
 /// How long a volume has to describe one item before the card says it stopped
@@ -424,10 +424,7 @@ async fn local_card(resolved: &ResolvedLocation, path: String) -> Result<Gathere
         history: History::of_the_app(&resolved.location.volume_id),
         index: Some(index_place(resolved, &path)),
         image: image_place(resolved, &path),
-        // No home folder (a sandboxed test runner) names no Library places.
-        owner: home.as_deref().map_or(OwnerQuestion::Nothing, |home| {
-            OwnerQuestion::of(&path, home, platform::DISK_LAYOUT)
-        }),
+        owner: probed.owner.clone(),
         home,
         apps: AppSource::of_the_os(),
         os: OsReads::of_the_os(),

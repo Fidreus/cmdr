@@ -1160,9 +1160,9 @@
   "@commands.serversConnect.label": {
     "sourceHash": "6188f47"
   },
-  "commands.shareMountBack.label": "Zrušit otevírání sdílené složky nebo se vrátit zpět",
+  "commands.shareMountBack.label": "Zrušit otevírání sdílené složky nebo se vrátit zpět na seznam sdílených složek",
   "@commands.shareMountBack.label": {
-    "sourceHash": "ae57399"
+    "sourceHash": "ecb026a"
   },
   "commands.volumeSelect.label": "Vybrat svazek",
   "@commands.volumeSelect.label": {

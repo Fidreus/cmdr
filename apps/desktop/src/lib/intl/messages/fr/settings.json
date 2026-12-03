@@ -654,9 +654,9 @@
   "@settings.behavior.archiveCompressionLevel.keywords": {
     "sourceHash": "4597a15"
   },
-  "settings.archives.compressionLevel.description": "Intensité de compression lorsque Cmdr crée un zip. Les niveaux plus élevés produisent un fichier plus petit, mais la compression prend plus de temps. Concerne la commande Compresser ainsi que la copie ou le déplacement de fichiers vers un zip.",
+  "settings.archives.compressionLevel.description": "Intensité de compression lorsque Cmdr crée une archive zip ou 7z. Les niveaux plus élevés produisent un fichier plus petit, mais la compression prend plus de temps. Concerne la commande Compresser ainsi que la copie ou le déplacement de fichiers vers un zip.",
   "@settings.archives.compressionLevel.description": {
-    "sourceHash": "0ebedaf"
+    "sourceHash": "fc5fe8b"
   },
   "settings.archives.compressionLevel.faster": "Plus rapide",
   "@settings.archives.compressionLevel.faster": {
@@ -666,9 +666,21 @@
   "@settings.archives.compressionLevel.smaller": {
     "sourceHash": "0041719"
   },
-  "settings.indexing.enabled.label": "Indexation du disque",
+  "settings.archives.compressFormat.label": "Format d’archive",
+  "@settings.archives.compressFormat.label": {
+    "sourceHash": "711c856"
+  },
+  "settings.archives.compressFormat.description": "Ce que crée la commande Compresser. Un zip s’ouvre presque partout ; un 7z est généralement plus petit. Choisir un format dans la boîte de dialogue Compresser modifie aussi ce réglage.",
+  "@settings.archives.compressFormat.description": {
+    "sourceHash": "609913a"
+  },
+  "settings.behavior.archiveCompressFormat.keywords": "compresser, compression, type d’archive, par défaut, préféré, archivage, empaqueter",
+  "@settings.behavior.archiveCompressFormat.keywords": {
+    "sourceHash": "04728b4"
+  },
+  "settings.indexing.enabled.label": "{platform, select, windows {Indexation des lecteurs} other {Indexation du disque}}",
   "@settings.indexing.enabled.label": {
-    "sourceHash": "38d916b"
+    "sourceHash": "daea02c"
   },
   "settings.indexing.enabled.description": "Indexe votre disque en arrière-plan pour des tailles de dossiers instantanées.",
   "@settings.indexing.enabled.description": {
@@ -1151,9 +1163,9 @@
   "@settings.behavior.notifications.keepUntilClosed.label": {
     "sourceHash": "bc58ecc"
   },
-  "settings.behavior.notifications.keepUntilClosed.description": "Au lieu de les laisser disparaître après quelques secondes.",
+  "settings.behavior.notifications.keepUntilClosed.description": "Sinon, elles disparaissent après quelques secondes.",
   "@settings.behavior.notifications.keepUntilClosed.description": {
-    "sourceHash": "2df854c"
+    "sourceHash": "265e55f"
   },
   "settings.behavior.notifications.keepUntilClosed.keywords": "notification, avis, durée, délai, temps, disparaître, ignorer, fermer, conserver, garder, accessibilité",
   "@settings.behavior.notifications.keepUntilClosed.keywords": {
@@ -1196,9 +1208,9 @@
   "@settings.search.autoApply.label": {
     "sourceHash": "06b0f9f"
   },
-  "settings.search.autoApply.description": "{platform, select, windows {Les recherches démarrent 1 seconde après la fin de votre saisie. Les recherches par IA attendent, car elles coûtent de l’argent. Quand cette option est désactivée, appuyez sur Entrée ou sélectionnez le bouton de lancement.} other {Les recherches démarrent 1 seconde après la fin de votre saisie. Les recherches par IA attendent, car elles coûtent de l’argent. Quand cette option est désactivée, appuyez sur Entrée ou cliquez sur le bouton de lancement.}}",
+  "settings.search.autoApply.description": "{platform, select, windows {Les recherches démarrent 1 seconde après la fin de votre saisie. Les recherches par IA attendent la touche Entrée, car elles coûtent de l’argent. Quand cette option est désactivée, appuyez sur Entrée ou sélectionnez le bouton de lancement.} other {Les recherches démarrent 1 seconde après la fin de votre saisie. Les recherches par IA attendent la touche Entrée, car elles coûtent de l’argent. Quand cette option est désactivée, appuyez sur Entrée ou cliquez sur le bouton de lancement.}}",
   "@settings.search.autoApply.description": {
-    "sourceHash": "3aa9f59"
+    "sourceHash": "5880ce0"
   },
   "settings.search.autoApply.summary": "Lance les recherches par nom et par regex pendant la frappe. Les recherches par IA attendent la touche Entrée.",
   "@settings.search.autoApply.summary": {
@@ -1278,9 +1290,9 @@
   "@settings.ai.reasoningEfforts.description": {
     "sourceHash": "0a6d851"
   },
-  "settings.ai.reasoningEfforts.summary": "Réfléchir plus longtemps aide pour les tâches délicates, mais c’est plus lent et ça coûte plus cher.",
+  "settings.ai.reasoningEfforts.summary": "Une valeur plus élevée est utile pour les tâches délicates, mais c’est plus lent et ça coûte plus cher.",
   "@settings.ai.reasoningEfforts.summary": {
-    "sourceHash": "5c3f87f"
+    "sourceHash": "2e2d5cc"
   },
   "settings.ai.reasoningEfforts.keywords": "effort de raisonnement, effort, raisonnement, réfléchir, réflexion, profondeur, vitesse, coût, qualité",
   "@settings.ai.reasoningEfforts.keywords": {
@@ -1361,7 +1373,7 @@
   },
   "settings.network.requireSmbEncryption.summary": "Les partages impossibles à chiffrer ne s’ouvrent pas, et il faut s’identifier au lieu de se connecter en tant qu’invité.",
   "@settings.network.requireSmbEncryption.summary": {
-    "sourceHash": "bc73348"
+    "sourceHash": "865c6db"
   },
   "settings.network.requireSmbEncryption.keywords": "chiffrer, chiffré, crypter, cryptage, sécurité, sécurisé, confidentialité, protection",
   "@settings.network.requireSmbEncryption.keywords": {
@@ -1647,7 +1659,7 @@
   },
   "settings.analytics.enabled.description": "Merci d’activer cette option pour nous aider à voir quelles fonctionnalités comptent pendant la bêta ouverte.\nLes statistiques sont reliées à un identifiant aléatoire, pas à votre nom ni à votre e-mail.\nCmdr n’envoie jamais de noms de fichiers, de chemins, de termes de recherche ni de prompts.\nQuand cette option est désactivée, Cmdr n’envoie aucune statistique.",
   "@settings.analytics.enabled.description": {
-    "sourceHash": "c7057bd"
+    "sourceHash": "c954f5c"
   },
   "settings.analytics.enabled.keywords": "statistiques, stats, usage, utilisation, confidentialité, vie privée, télémétrie, bêta, suivi, pistage, désactiver",
   "@settings.analytics.enabled.keywords": {
@@ -1977,6 +1989,18 @@
   "@settings.advanced.maxLogStorageMb.keywords": {
     "sourceHash": "328d0cc"
   },
+  "settings.advanced.quickLookSizeLimitMb.label": "Limite de taille de Coup d’œil pour les archives, téléphones et serveurs (Mo)",
+  "@settings.advanced.quickLookSizeLimitMb.label": {
+    "sourceHash": "4e97341"
+  },
+  "settings.advanced.quickLookSizeLimitMb.description": "Pour afficher l’aperçu d’un fichier situé dans une archive, sur un téléphone ou sur un serveur, Cmdr en fait d’abord une copie dans un fichier temporaire. Au-delà de cette limite, les fichiers ne sont pas prévisualisés, pour que le déplacement du curseur parmi eux reste rapide.",
+  "@settings.advanced.quickLookSizeLimitMb.description": {
+    "sourceHash": "e429f5b"
+  },
+  "settings.advanced.quickLookSizeLimitMb.keywords": "aperçu, prévisualisation, compressé, décompresser, extraire, taille, gros, volumineux, portable, smartphone, appareil, distant, réseau, télécharger",
+  "@settings.advanced.quickLookSizeLimitMb.keywords": {
+    "sourceHash": "e0702c7"
+  },
   "settings.advanced.mountTimeout.label": "Délai d’attente de montage",
   "@settings.advanced.mountTimeout.label": {
     "sourceHash": "b5bce4f"
@@ -2013,9 +2037,9 @@
   "@settings.advanced.logLlmCalls.label": {
     "sourceHash": "f865b3e"
   },
-  "settings.advanced.logLlmCalls.description": "{platform, select, macos {Cmdr les écrit dans le dossier llm-logs à des fins de débogage. Ces fichiers restent sur votre Mac.} windows {Cmdr les écrit dans le dossier llm-logs à des fins de débogage. Ces fichiers restent sur votre PC.} other {Cmdr les écrit dans le dossier llm-logs à des fins de débogage. Ces fichiers restent sur votre ordinateur.}}",
+  "settings.advanced.logLlmCalls.description": "{platform, select, macos {Cmdr écrit les requêtes envoyées à l’IA et ses réponses dans le dossier llm-logs à des fins de débogage. Ces fichiers restent sur votre Mac.} windows {Cmdr écrit les requêtes envoyées à l’IA et ses réponses dans le dossier llm-logs à des fins de débogage. Ces fichiers restent sur votre PC.} other {Cmdr écrit les requêtes envoyées à l’IA et ses réponses dans le dossier llm-logs à des fins de débogage. Ces fichiers restent sur votre ordinateur.}}",
   "@settings.advanced.logLlmCalls.description": {
-    "sourceHash": "c7e917a"
+    "sourceHash": "77cf5c9"
   },
   "settings.advanced.logLlmCalls.summary": "Enregistre localement chaque requête envoyée à l’IA et sa réponse, chemins de fichiers compris.",
   "@settings.advanced.logLlmCalls.summary": {
@@ -2500,9 +2524,9 @@
   "@settings.section.indexing": {
     "sourceHash": "cc24d96"
   },
-  "settings.section.driveIndexing": "Indexation du disque",
+  "settings.section.driveIndexing": "{platform, select, windows {Indexation des lecteurs} other {Indexation du disque}}",
   "@settings.section.driveIndexing": {
-    "sourceHash": "38d916b"
+    "sourceHash": "daea02c"
   },
   "settings.section.imageIndexing": "Indexation des images",
   "@settings.section.imageIndexing": {
@@ -2628,7 +2652,7 @@
   },
   "settings.askCmdr.proactive.description": "Cmdr surveille les dossiers où vous travaillez pour repérer ce qui mérite d’être suggéré.",
   "@settings.askCmdr.proactive.description": {
-    "sourceHash": "e4261b4"
+    "sourceHash": "12a2adf"
   },
   "settings.askCmdr.proactive.summary": "Cmdr lance une conversation avec une suggestion. Rien ne s’exécute sans votre approbation.",
   "@settings.askCmdr.proactive.summary": {
@@ -3032,9 +3056,9 @@
   "@settings.appearance.themeColorSwatchAria": {
     "sourceHash": "b76cab4"
   },
-  "settings.appearance.appColorHintPrefix": "{platform, select, macos {Pour changer la couleur de votre thème système, allez dans} other {Pour changer la couleur d’accentuation de votre système, allez dans}}",
+  "settings.appearance.appColorHintPrefix": "{platform, select, macos {Pour changer la couleur de votre thème système, allez dans} windows {Pour changer la couleur d’accentuation de votre système, allez dans} other {Pour changer la couleur d’accentuation de votre système, allez dans}}",
   "@settings.appearance.appColorHintPrefix": {
-    "sourceHash": "f06932f"
+    "sourceHash": "d5f952e"
   },
   "settings.appearance.appColorHintLink": "{platform, select, macos {{systemSettings} > {appearance}} windows {Paramètres > Personnalisation > Couleurs} other {les réglages d’apparence de votre système}}",
   "@settings.appearance.appColorHintLink": {
@@ -3283,9 +3307,9 @@
   "@settings.securityLog.enabled.label": {
     "sourceHash": "9f5e32e"
   },
-  "settings.securityLog.enabled.description": "Ce registre note les changements et les refus liés à la sécurité, comme le consentement à l’IA dans le cloud, une mise à jour installée ou une app refusée par le serveur MCP. Le registre ne contient ni noms de fichiers, ni contenus, ni mots de passe.",
+  "settings.securityLog.enabled.description": "Cmdr enregistre les changements et les refus liés à la sécurité, comme le consentement à l’IA dans le cloud, une mise à jour installée ou une app refusée par le serveur MCP. Le registre ne contient ni noms de fichiers, ni contenus, ni mots de passe.",
   "@settings.securityLog.enabled.description": {
-    "sourceHash": "3692a3d"
+    "sourceHash": "4e32912"
   },
   "settings.securityLog.enabled.summary": "{platform, select, macos {Un petit registre local des évènements de sécurité. Ce registre ne quitte jamais votre Mac.} windows {Un petit registre local des évènements de sécurité. Ce registre ne quitte jamais votre PC.} other {Un petit registre local des évènements de sécurité. Ce registre ne quitte jamais votre ordinateur.}}",
   "@settings.securityLog.enabled.summary": {
@@ -3596,9 +3620,9 @@
   "@settings.adb.install.intro": {
     "sourceHash": "9f7a0f4"
   },
-  "settings.adb.pathPlaceholder": "Détection automatique",
+  "settings.adb.pathPlaceholder": "Cmdr le trouve",
   "@settings.adb.pathPlaceholder": {
-    "sourceHash": "14fac78"
+    "sourceHash": "0cad03a"
   },
   "settings.adb.browse": "Parcourir…",
   "@settings.adb.browse": {

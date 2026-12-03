@@ -710,13 +710,13 @@
   "@askCmdr.turnStats.stopped": {
     "sourceHash": "0f6ea99"
   },
-  "askCmdr.error.noKey": "{platform, select, windows {Voeg je API-sleutel toe in instellingen om te beginnen met chatten.} linuxGnome {Voeg je API-sleutel toe in voorkeuren om te beginnen met chatten.} linuxKde {Voeg je API-sleutel toe in ‘Cmdr configureren’ om te beginnen met chatten.} other {Voeg je API-sleutel toe in instellingen om te beginnen met chatten.}}",
+  "askCmdr.error.noKey": "{platform, select, windows {Voeg je API-sleutel toe in instellingen om te beginnen met chatten.} linuxGnome {Voeg je API-sleutel toe in Voorkeuren om te beginnen met chatten.} linuxKde {Voeg je API-sleutel toe in ‘Cmdr configureren’ om te beginnen met chatten.} other {Voeg je API-sleutel toe in instellingen om te beginnen met chatten.}}",
   "@askCmdr.error.noKey": {
-    "sourceHash": "fcbb328"
+    "sourceHash": "4dceb67"
   },
-  "askCmdr.error.notConfigured": "{platform, select, windows {Om te chatten heb je een AI-aanbieder nodig. Zet er een aan in instellingen.} linuxGnome {Om te chatten heb je een AI-aanbieder nodig. Zet er een aan in voorkeuren.} linuxKde {Om te chatten heb je een AI-aanbieder nodig. Zet er een aan in ‘Cmdr configureren’.} other {Om te chatten heb je een AI-aanbieder nodig. Zet er een aan in instellingen.}}",
+  "askCmdr.error.notConfigured": "{platform, select, windows {Om te chatten heb je een AI-aanbieder nodig. Zet er een aan in instellingen.} linuxGnome {Om te chatten heb je een AI-aanbieder nodig. Zet er een aan in Voorkeuren.} linuxKde {Om te chatten heb je een AI-aanbieder nodig. Zet er een aan in ‘Cmdr configureren’.} other {Om te chatten heb je een AI-aanbieder nodig. Zet er een aan in instellingen.}}",
   "@askCmdr.error.notConfigured": {
-    "sourceHash": "b0d3e93"
+    "sourceHash": "26a7533"
   },
   "askCmdr.error.askCmdrOff": "Ask Cmdr staat uit.",
   "@askCmdr.error.askCmdrOff": {
@@ -742,9 +742,9 @@
   "@askCmdr.error.timeout": {
     "sourceHash": "22cd775"
   },
-  "askCmdr.error.authFailed": "{platform, select, windows {De aanbieder heeft je API-sleutel niet geaccepteerd. Controleer die in instellingen.} linuxGnome {De aanbieder heeft je API-sleutel niet geaccepteerd. Controleer die in voorkeuren.} linuxKde {De aanbieder heeft je API-sleutel niet geaccepteerd. Controleer die in ‘Cmdr configureren’.} other {De aanbieder heeft je API-sleutel niet geaccepteerd. Controleer die in instellingen.}}",
+  "askCmdr.error.authFailed": "{platform, select, windows {De aanbieder heeft je API-sleutel niet geaccepteerd. Controleer die in instellingen.} linuxGnome {De aanbieder heeft je API-sleutel niet geaccepteerd. Controleer die in Voorkeuren.} linuxKde {De aanbieder heeft je API-sleutel niet geaccepteerd. Controleer die in ‘Cmdr configureren’.} other {De aanbieder heeft je API-sleutel niet geaccepteerd. Controleer die in instellingen.}}",
   "@askCmdr.error.authFailed": {
-    "sourceHash": "98e4d60"
+    "sourceHash": "663676e"
   },
   "askCmdr.error.rateLimited": "De aanbieder heeft het druk, of je quotum is op. Probeer het straks nog eens.",
   "@askCmdr.error.rateLimited": {
@@ -752,19 +752,19 @@
   },
   "askCmdr.error.modelNotInPlan.named": "{platform, select, windows {Je abonnement bij {provider} bevat dit model niet. Kies een ander model bij Instellingen, of upgrade je abonnement.} linuxGnome {Je abonnement bij {provider} bevat dit model niet. Kies een ander model bij Voorkeuren, of upgrade je abonnement.} linuxKde {Je abonnement bij {provider} bevat dit model niet. Kies een ander model bij ‘Cmdr configureren’, of upgrade je abonnement.} other {Je abonnement bij {provider} bevat dit model niet. Kies een ander model bij Instellingen, of upgrade je abonnement.}}",
   "@askCmdr.error.modelNotInPlan.named": {
-    "sourceHash": "72f16d4"
+    "sourceHash": "cb4da2b"
   },
   "askCmdr.error.modelNotInPlan.unnamed": "{platform, select, windows {Je abonnement bij deze AI-aanbieder bevat dit model niet. Kies een ander model bij Instellingen, of upgrade je abonnement.} linuxGnome {Je abonnement bij deze AI-aanbieder bevat dit model niet. Kies een ander model bij Voorkeuren, of upgrade je abonnement.} linuxKde {Je abonnement bij deze AI-aanbieder bevat dit model niet. Kies een ander model bij ‘Cmdr configureren’, of upgrade je abonnement.} other {Je abonnement bij deze AI-aanbieder bevat dit model niet. Kies een ander model bij Instellingen, of upgrade je abonnement.}}",
   "@askCmdr.error.modelNotInPlan.unnamed": {
-    "sourceHash": "4b84567"
+    "sourceHash": "a621170"
   },
   "askCmdr.error.requestTooLarge.named": "{platform, select, windows {{provider} heeft dit geweigerd: de limiet van je abonnement is kleiner dan één verzoek van Cmdr, want daar zitten altijd de instructies van Cmdr in. Een korter bericht helpt niet. Neem een groter abonnement bij {provider} of kies een andere aanbieder bij Instellingen.} linuxGnome {{provider} heeft dit geweigerd: de limiet van je abonnement is kleiner dan één verzoek van Cmdr, want daar zitten altijd de instructies van Cmdr in. Een korter bericht helpt niet. Neem een groter abonnement bij {provider} of kies een andere aanbieder bij Voorkeuren.} linuxKde {{provider} heeft dit geweigerd: de limiet van je abonnement is kleiner dan één verzoek van Cmdr, want daar zitten altijd de instructies van Cmdr in. Een korter bericht helpt niet. Neem een groter abonnement bij {provider} of kies een andere aanbieder bij ‘Cmdr configureren’.} other {{provider} heeft dit geweigerd: de limiet van je abonnement is kleiner dan één verzoek van Cmdr, want daar zitten altijd de instructies van Cmdr in. Een korter bericht helpt niet. Neem een groter abonnement bij {provider} of kies een andere aanbieder bij Instellingen.}}",
   "@askCmdr.error.requestTooLarge.named": {
-    "sourceHash": "956dae8"
+    "sourceHash": "09a31d8"
   },
   "askCmdr.error.requestTooLarge.unnamed": "{platform, select, windows {Je AI-aanbieder heeft dit geweigerd: de limiet van je abonnement is kleiner dan één verzoek van Cmdr, want daar zitten altijd de instructies van Cmdr in. Een korter bericht helpt niet. Neem een groter abonnement of kies een andere aanbieder bij Instellingen.} linuxGnome {Je AI-aanbieder heeft dit geweigerd: de limiet van je abonnement is kleiner dan één verzoek van Cmdr, want daar zitten altijd de instructies van Cmdr in. Een korter bericht helpt niet. Neem een groter abonnement of kies een andere aanbieder bij Voorkeuren.} linuxKde {Je AI-aanbieder heeft dit geweigerd: de limiet van je abonnement is kleiner dan één verzoek van Cmdr, want daar zitten altijd de instructies van Cmdr in. Een korter bericht helpt niet. Neem een groter abonnement of kies een andere aanbieder bij ‘Cmdr configureren’.} other {Je AI-aanbieder heeft dit geweigerd: de limiet van je abonnement is kleiner dan één verzoek van Cmdr, want daar zitten altijd de instructies van Cmdr in. Een korter bericht helpt niet. Neem een groter abonnement of kies een andere aanbieder bij Instellingen.}}",
   "@askCmdr.error.requestTooLarge.unnamed": {
-    "sourceHash": "aace2fc"
+    "sourceHash": "135bf34"
   },
   "askCmdr.error.providerBusy.named": "{provider} heeft het nu te druk om te antwoorden, ook na een paar pogingen. Wacht een paar minuten en verstuur je bericht daarna opnieuw.",
   "@askCmdr.error.providerBusy.named": {
@@ -847,13 +847,17 @@
   "@askCmdr.error.unfinishedReply": {
     "sourceHash": "7cc85f5"
   },
-  "askCmdr.error.notAnAiApi": "{platform, select, windows {Het eindpuntadres dat je voor je AI-service hebt ingesteld, reageert niet als een AI-service, dus er kwam geen antwoord. Controleer de eindpunt-URL in instellingen, onder AI.} linuxGnome {Het eindpuntadres dat je voor je AI-service hebt ingesteld, reageert niet als een AI-service, dus er kwam geen antwoord. Controleer de eindpunt-URL in voorkeuren, onder AI.} linuxKde {Het eindpuntadres dat je voor je AI-service hebt ingesteld, reageert niet als een AI-service, dus er kwam geen antwoord. Controleer de eindpunt-URL in ‘Cmdr configureren’, onder AI.} other {Het eindpuntadres dat je voor je AI-service hebt ingesteld, reageert niet als een AI-service, dus er kwam geen antwoord. Controleer de eindpunt-URL in instellingen, onder AI.}}",
+  "askCmdr.error.notAnAiApi": "{platform, select, windows {Het eindpuntadres dat je voor je AI-service hebt ingesteld, reageert niet als een AI-service, dus er kwam geen antwoord. Controleer de eindpunt-URL in instellingen, onder AI.} linuxGnome {Het eindpuntadres dat je voor je AI-service hebt ingesteld, reageert niet als een AI-service, dus er kwam geen antwoord. Controleer de eindpunt-URL in Voorkeuren, onder AI.} linuxKde {Het eindpuntadres dat je voor je AI-service hebt ingesteld, reageert niet als een AI-service, dus er kwam geen antwoord. Controleer de eindpunt-URL in ‘Cmdr configureren’, onder AI.} other {Het eindpuntadres dat je voor je AI-service hebt ingesteld, reageert niet als een AI-service, dus er kwam geen antwoord. Controleer de eindpunt-URL in instellingen, onder AI.}}",
   "@askCmdr.error.notAnAiApi": {
-    "sourceHash": "a38b8c8"
+    "sourceHash": "20dc377"
   },
   "askCmdr.error.provider": "Er ging iets mis bij de aanbieder. Opnieuw proberen?",
   "@askCmdr.error.provider": {
     "sourceHash": "d536cce"
+  },
+  "askCmdr.error.store": "{platform, select, macos {Cmdr kon deze chat niet bewaren of laden op je Mac. Probeer het opnieuw, en als het blijft gebeuren, start Cmdr opnieuw op.} windows {Cmdr kon deze chat niet bewaren of laden op je pc. Probeer het opnieuw, en als het blijft gebeuren, start Cmdr opnieuw op.} other {Cmdr kon deze chat niet bewaren of laden op je computer. Probeer het opnieuw, en als het blijft gebeuren, start Cmdr opnieuw op.}}",
+  "@askCmdr.error.store": {
+    "sourceHash": "9ad56fb"
   },
   "askCmdr.event.chatMemoryChanged": "Het chatgeheugen bevat nu {tokens, plural, one {# token} other {# tokens}}",
   "@askCmdr.event.chatMemoryChanged": {
@@ -1424,9 +1428,13 @@
   "@askCmdr.wake.needsFullDiskAccess": {
     "sourceHash": "ae245b9"
   },
-  "askCmdr.wake.needsApiKey": "{platform, select, windows {AI-functies staan aan, maar ze hebben een aanbieder nodig om te werken. Klik om er een te kiezen in instellingen.} linuxGnome {AI-functies staan aan, maar ze hebben een aanbieder nodig om te werken. Klik om er een te kiezen in voorkeuren.} linuxKde {AI-functies staan aan, maar ze hebben een aanbieder nodig om te werken. Klik om er een te kiezen in ‘Cmdr configureren’.} other {AI-functies staan aan, maar ze hebben een aanbieder nodig om te werken. Klik om er een te kiezen in instellingen.}}",
+  "askCmdr.wake.needsApiKey": "{platform, select, windows {AI-functies staan aan, maar ze hebben een aanbieder nodig om te werken. Klik om er een te kiezen in instellingen.} linuxGnome {AI-functies staan aan, maar ze hebben een aanbieder nodig om te werken. Klik om er een te kiezen in Voorkeuren.} linuxKde {AI-functies staan aan, maar ze hebben een aanbieder nodig om te werken. Klik om er een te kiezen in ‘Cmdr configureren’.} other {AI-functies staan aan, maar ze hebben een aanbieder nodig om te werken. Klik om er een te kiezen in instellingen.}}",
   "@askCmdr.wake.needsApiKey": {
-    "sourceHash": "c8908e4"
+    "sourceHash": "520df6e"
+  },
+  "askCmdr.wake.providerRefusing": "{platform, select, windows {Ask Cmdr kon aanbieder {provider} op de achtergrond niet bereiken en kijkt daarom minder vaak naar wijzigingen. Controleer de API-sleutel of het model bij Instellingen.} linuxGnome {Ask Cmdr kon aanbieder {provider} op de achtergrond niet bereiken en kijkt daarom minder vaak naar wijzigingen. Controleer de API-sleutel of het model bij Voorkeuren.} linuxKde {Ask Cmdr kon aanbieder {provider} op de achtergrond niet bereiken en kijkt daarom minder vaak naar wijzigingen. Controleer de API-sleutel of het model bij ‘Cmdr configureren’.} other {Ask Cmdr kon aanbieder {provider} op de achtergrond niet bereiken en kijkt daarom minder vaak naar wijzigingen. Controleer de API-sleutel of het model bij Instellingen.}}",
+  "@askCmdr.wake.providerRefusing": {
+    "sourceHash": "4fc4f8e"
   },
   "askCmdr.wakeDigest.summary": "Wat er is veranderd in {foldersText} {folders, plural, one {map} other {mappen}}",
   "@askCmdr.wakeDigest.summary": {

@@ -104,16 +104,28 @@ function testEnv(overrides: Partial<Bindings> = {}): Bindings {
   } as Bindings
 }
 
-function insertCrash(fields: { buildMode?: string | null; email?: string | null; issueNumber?: number | null } = {}) {
+function insertCrash(
+  fields: {
+    buildMode?: string | null
+    email?: string | null
+    issueNumber?: number | null
+    backtrace?: string
+    panicMessage?: string | null
+    imageBase?: string | null
+  } = {},
+) {
   db.sqlite
     .prepare(
-      `INSERT INTO crash_reports (hashed_ip, app_version, os_version, arch, signal, top_function, backtrace, build_mode, short_id, email, panic_message, app_fate, issue_number)
-         VALUES ('', '0.52.0', '27.0', 'aarch64', 'SIGABRT', 'cmdr::listing::sort', 'bt', ?, 'CRASH-AB234', ?, 'index out of bounds', 'ended', ?)`,
+      `INSERT INTO crash_reports (hashed_ip, app_version, os_version, arch, signal, top_function, backtrace, build_mode, short_id, email, panic_message, app_fate, issue_number, image_base)
+         VALUES ('', '0.52.0', '27.0', 'aarch64', 'SIGABRT', 'cmdr::listing::sort', ?, ?, 'CRASH-AB234', ?, ?, 'ended', ?, ?)`,
     )
     .run(
+      fields.backtrace ?? 'bt',
       fields.buildMode === undefined ? 'release' : fields.buildMode,
       fields.email ?? null,
+      fields.panicMessage === undefined ? 'index out of bounds' : fields.panicMessage,
       fields.issueNumber ?? null,
+      fields.imageBase ?? null,
     )
 }
 
@@ -208,6 +220,25 @@ describe('fileCrashCards', () => {
     expect(github.comments).toHaveLength(1)
     expect(github.comments[0].body).toContain('tester@example.com')
     expect(personalCommentExpiry(github.comments[0].body)).not.toBeNull()
+  })
+
+  // The column is cut at a byte budget, so a deep stack lands as a partial JSON array; the card
+  // keeps the frames that arrived whole rather than dropping the stack.
+  it('shows the raw stack of a native crash with no OS frames, even from a truncated column', async () => {
+    const github = fakeGitHub()
+    insertCrash({
+      panicMessage: null,
+      imageBase: '0x105a4d000',
+      backtrace: '["0x00000001085630b3","0x00007fff72e4a5fd","0x00007fff71a',
+    })
+
+    await fileCrashCards(testEnv())
+
+    const [issue] = github.issues
+    expect(issue.body).toContain('**Raw stack**')
+    expect(issue.body).toContain('0x00007fff72e4a5fd')
+    expect(issue.body).not.toContain('0x00007fff71a\n')
+    expect(issue.body).toContain('-l 0x105a4d000')
   })
 
   it('leaves debug builds and card-less rows alone', async () => {

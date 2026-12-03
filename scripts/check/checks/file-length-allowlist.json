@@ -42,8 +42,8 @@
       "reason": "The one authored tool table: nothing but entries, a new tool is one entry, and its schemas already live in `schemas/`. Cutting it by category would hide the order the wire pins and the single view of every tool's access and load."
     },
     "apps/desktop/src/app.css": {
-      "lines": 1267,
-      "reason": "About 1,060 of the 1,267 lines are custom-property declarations: one semantic token table in `:root` plus the light, dark, high-contrast, Increase contrast, Differentiate without color, size-palette, date-palette, old-WebKit, and reduced-transparency blocks that each redefine the same names, so a split by token group would force every group to carry its own dark and contrast twin and make file load order load-bearing (the file itself flags stacking order where the dark and contrast blocks meet). The raw palette already lives in the imported `app-palette.css`; this is the semantic layer every component's `var()` resolves against. The ~130 lines of base element rules at the end (`.sr-only`, the `:focus-visible` outline, `@layer typography`, the per-surface leading list, `html` / `body` / `#app-root`, the scroll-bounce reset) are the one part that is not tokens and could move to a sibling, though that alone would not bring the file under the limit."
+      "lines": 1413,
+      "reason": "About 1,060 of the 1,267 lines are custom-property declarations: one semantic token table in `:root` plus the light, dark, high-contrast, Increase contrast, Differentiate without color, size-palette, date-palette, old-WebKit, and reduced-transparency blocks that each redefine the same names, so a split by token group would force every group to carry its own dark and contrast twin and make file load order load-bearing (the file itself flags stacking order where the dark and contrast blocks meet). The raw palette already lives in the imported `app-palette.css`; this is the semantic layer every component's `var()` resolves against. The ~130 lines of base element rules at the end (`.sr-only`, the `:focus-visible` outline, `@layer typography`, the per-surface leading list, `html` / `body` / `#app-root`, the scroll-bounce reset) are the one part that is not tokens and could move to a sibling, though that alone would not bring the file under the limit. Bumped 2026-12-03 for the compare window's diff tokens (`--color-diff-{modified,inserted,deleted}-*` and the current-change accent), which, like every token here, need their light, dark, and Increase contrast twins beside the rest."
     },
     "apps/desktop/src/lib/ask-cmdr/BulkRenameReviewDialog.svelte": {
       "lines": 860,
@@ -63,17 +63,17 @@
     },
     "apps/desktop/src/lib/file-explorer/pane/DualPaneExplorer.svelte": {
       "lines": 1596,
-      "reason": "Its own `pane/CLAUDE.md` records the size cap and the two escape hatches, and this file has already taken both about 15 times: `createClipboardOperations`, `createFileOperationCommands`, `createPaneCommands`, `createSortOperations`, `createSwapPanes`, `createVolumeSelection`, `createEdgeFlowHandlers`, `createPaneMirror`, `createKeyDispatch`, `createMcpTabAction`, `createPaneAccessors`, `createDialogState`, `createDragDropController`, `tab-operations`, `navigate`, and `persistence-subscriber` all live outside it. What remains is ~110 lines of imports, ~390 lines of dependency wiring that closes over component-local `$derived` state and `bind:this` pane refs, and about 75 `export function` one-liners that are the component's instance API, reached by `bind:this` from the route's explorer API and the MCP surface, which cannot live anywhere but this `<script>`."
+      "reason": "Split where the seam was real (`pane/DETAILS.md` § Gotchas): `createClipboardOperations`, `createFileOperationCommands`, `createPaneCommands`, `createSortOperations`, `createSwapPanes`, `createVolumeSelection`, `createEdgeFlowHandlers`, `createPaneMirror`, `createKeyDispatch`, `createMcpTabAction`, `createPaneAccessors`, `createDialogState`, `createDragDropController`, `tab-operations`, `navigate`, `persistence-subscriber`, and `DialogManager.svelte` all live outside it. What remains is ~110 lines of imports, ~390 lines of dependency wiring that closes over component-local `$derived` state and `bind:this` pane refs, the per-pane block (about 30 callbacks into those factories, so a child component would only forward them), and about 75 `export function` one-liners that are the component instance API, reached by `bind:this` from the route explorer API and the MCP surface, which cannot live anywhere but this `<script>`."
     },
     "apps/desktop/src/lib/file-explorer/pane/FilePane.svelte": {
       "lines": 2667,
-      "reason": "Its own `pane/CLAUDE.md` records the cap and rules out a child component here, and the file has already used both allowed hatches: about 20 `create*` factories (`createSelectionState`, `createListingLoader`, `createTypeToJumpController`, `createEnterMenu`, `createGitBrowserSync`, `createRenameFlow`, `createPaneMcpSync`, `createPaneKeyRouter`, and the rest) plus pure `.ts` helpers carry everything that can leave. What is left is 355 lines of imports, the 64 `export`s that make up `FilePaneAPI`, and the 279-line alt-view markup chain (`RemoteConnectView`, `SearchResultsView`, `ErrorPane`, and the list views) with its 117-line `<style>`, none of which can move out of the component. Bumped 2026-11-05 for the `passesHomeFolderGuard` prop, the three lines that hand the rename flow the home-folder guard from `DualPaneExplorer` (where the dialogs live): a prop is the one way in."
+      "reason": "Split where the seam was real (`pane/DETAILS.md` § Gotchas): about 20 `create*` factories (`createSelectionState`, `createListingLoader`, `createTypeToJumpController`, `createRenameFlow`, `createPaneMcpSync`, `createPaneKeyRouter`, and the rest), pure `.ts` helpers, and the two visual parts that own their DOM and write no pane state (`chrome/LocationBar.svelte`, `chrome/DiskUsageBar.svelte`). What is left is the imports, the 64 `export`s that make up `FilePaneAPI`, the lifecycle `$state` every factory reads, and the alt-view markup chain plus the two list views, which read and write the listing, cursor, selection, and rename state on nearly every prop, so a component boundary there would only forward state it cannot own."
     },
-    "apps/desktop/src/lib/file-explorer/pane/dialog-state.svelte.ts": {
+    "apps/desktop/src/lib/file-explorer/pane/dialogs/dialog-state.svelte.ts": {
       "lines": 1096,
       "reason": "TODO: split it, because `createDialogState` returns one object literal of 34 members spanning lines 228-802, and the transfer cluster is a third of it on its own. `showTransfer`, `startTransferProgress`, `foregroundOperation`, `handleTransferConfirm`, `handleTransferCancel`, `handleTransferComplete` (~91 lines by itself), the four `handleAdopted*` members, `handleTransferQueue`, `handleTransferCancelled`, `handleTransferError`, and `handleTransferErrorClose` total ~330 lines and own their own `showTransferDialog`, `transferDialogProps`, `showTransferProgressDialog`, and `transferProgressProps` state, so they belong in a `dialog-state.transfer.svelte.ts` sub-factory spread into the returned object, which is the pattern this file already follows three times with `createTransferPaneEffects`, `createUnlockFlow`, and `createAdoptedOperation`. The mkdir and mkfile pair (`showNewFolder`, `showNewFile`, `handleNewFolderCreated`, `handleNewFolderCancel`, `handleNewFileCreated`, `handleNewFileCancel`, ~75 lines) is a smaller second one. That leaves the alert and delete members plus the cross-cutting `anyDialogOpen`, `closeConfirmationDialog`, `handleDialogRenderFailure`, `dismissAllAfterRenderFailure`, `isConfirmationDialogOpen`, and `confirmOpenDialog` at ~350 lines, and the test siblings are already split by exactly these topics. The background-start wiring (#381: `promptBackgroundPassword`, the `createBackgroundOperations` deps, `deleteBirthProps`) grew it past 885; it belongs in that same transfer sub-factory, since it reads and writes the birth slot."
     },
-    "apps/desktop/src/lib/file-explorer/pane/listing-loader.ts": {
+    "apps/desktop/src/lib/file-explorer/pane/listing/listing-loader.ts": {
       "lines": 985,
       "reason": "TODO: the `onListingError` handler inside `loadDirectory` (the MTP fallback, the archive-password prompt, the not-connected refusal, and the deleted-path existence probe plus walk-up, about 110 lines) is one decision, what a failed listing turns into, and reads only the load's captured `volumeId` / `loadPath` plus a handful of deps. Move it to `listing-error-outcome.ts` as a function taking those, beside `listing-loader.outcomes.test.ts`, which already tests exactly that branch."
     },
@@ -177,13 +177,17 @@
       "lines": 1125,
       "reason": "the one egress projection: each output type sits beside the no-`..` destructuring that stops a new fact field from leaving unread, so splitting types from `for_model` would spread the egress line over files a reviewer has to hold together; its tests already live in `model_tests.rs`"
     },
+    "crates/cmdr-about/src/owner.rs": {
+      "lines": 810,
+      "reason": "TODO: move the standard-folder rules (`StandardFolder`, `DiskLayout`, `HomeFolders`, `standard_folder`, about 170 lines) into their own module beside `owner.rs`; they're one concern `OwnerQuestion::of` asks first"
+    },
     "crates/cmdr-about/src/model_tests.rs": {
       "lines": 1236,
       "reason": "the egress line's tests: `every_field_that_leaves_names_its_disclosure_item` must see every fixture card that reaches a key path, so the fixtures sit beside it; splitting the fixtures out would let a new projection field slip past the one test that files it under a consent line"
     },
     "crates/cmdr-archive/src/read/index.rs": {
-      "lines": 849,
-      "reason": "the tree's query surface plus `EntryStore`, the ONE per-format dispatcher, which grows an arm per format (a single compressed file added one). TODO: move the pure tree builder (`build_tree` and its helpers, about 170 lines) into `read/tree.rs` once the RAR branch, which also edits this file, has landed."
+      "lines": 961,
+      "reason": "the tree's query surface plus `EntryStore`, the ONE per-format dispatcher, which grows an arm per format (a single compressed file added one) and a method per question every format answers (`stream_position`, #1584). TODO: move the pure tree builder (`build_tree` and its helpers, about 170 lines) into `read/tree.rs` once the RAR branch, which also edits this file, has landed."
     },
     "crates/cmdr-archive/src/volume.rs": {
       "lines": 930,
@@ -310,7 +314,7 @@
       "reason": "One serial driver for the cross-volume move pipeline (staging, journaling, stall registration, source sweep). Its length is load-bearing why-comments on data-safety paths, which a split across files would scatter rather than shorten."
     },
     "crates/cmdr-operations/src/transfer/volume/move_same.rs": {
-      "lines": 846,
+      "lines": 955,
       "reason": "TODO: `move_within_same_volume_with_progress` is one function holding two long driver closures. Lift the transfer closure's body (the dir-vs-dir rename-merge branch, the displaced-destination rename, and the journal row) into a `move_same_item.rs` taking a small `SameVolumeItem` context struct, about 180 lines, the way `move_cross.rs` delegates its byte work to `strategy.rs`; what stays is the dispatcher, the guards, the copy-route hand-off (`moves_by_copy`), and the resolver closure."
     },
     "crates/cmdr-operations/src/transfer/volume/strategy_test_support.rs": {
@@ -356,6 +360,10 @@
     "scripts/check/checks/lock-poison.go": {
       "lines": 890,
       "reason": "TODO: split off the Rust lexer, which carries no lock-poison vocabulary at all. `findBraceBlock`, `nextMeaningful`, `blankLineComment`, `lineCommentStart`, `skipLiteral`, `opensCharLiteral`, `matchArm`, `lockMatchErrArm`, `splitMatchArms`, and the `matchArmSplitter` state machine are roughly 205 lines of generic brace, comment, literal, and match-arm scanning, and `DETAILS.md` already records another scanner modeled on this one and reusing its `#[cfg(test)]`-mod skip, so a sibling `rust-lex.go` gives that reuse a home. Moving the report builders (`appendNonEmpty`, `formatLockPoisonViolations`, `formatLockSwallows`, `formatLockPoisonStaleness`, roughly 90 lines) to `lock-poison-report.go` leaves the two lanes, their patterns, the classifier, and the allowlist at roughly 595 lines."
+    },
+    "apps/desktop/src-tauri/src/network/share_list_volume_test.rs": {
+      "lines": 1216,
+      "reason": "TODO: split by concern: the hidden-share listing cells (smb2 0.43.3 `include_hidden`) can move to a sibling `share_list_volume_hidden_test.rs` beside the existing listing, sign-in, and refresh cells"
     }
   }
 }

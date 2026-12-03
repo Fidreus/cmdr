@@ -515,6 +515,18 @@
   "@errors.listing.remotePermissionDenied.suggestion": {
     "sourceHash": "8481dce"
   },
+  "errors.listing.nfsMountRefused.title": "{platform, select, macos {伺服器拒絕了這部 Mac} other {伺服器拒絕了這台電腦}}",
+  "@errors.listing.nfsMountRefused.title": {
+    "sourceHash": "3d3daba"
+  },
+  "errors.listing.nfsMountRefused.explanation": "{platform, select, macos {`{path}` 位在一個 NFS 共享資料夾上，而這個共享資料夾的伺服器不讓這部 Mac 連線。哪些電腦可以連線是由伺服器決定的，所以這部 Mac 上沒有任何設定能改變這一點。} other {`{path}` 位在一個 NFS 共享資料夾上，而這個共享資料夾的伺服器不讓這台電腦連線。哪些電腦可以連線是由伺服器決定的，所以這台電腦上沒有任何設定能改變這一點。}}",
+  "@errors.listing.nfsMountRefused.explanation": {
+    "sourceHash": "81f55cb"
+  },
+  "errors.listing.nfsMountRefused.suggestion": "{platform, select, macos {可以這樣試試：\n- 改用 Cmdr 連線：開啟**伺服器**，從那裡連線到這個伺服器。Cmdr 自己的 NFS 連線不需要裝載，這部 Mac 的裝載被拒絕時，它常常還是連得上\n- 到伺服器上檢查這個共享資料夾的 NFS 規則：很多 NAS 只接受來自特殊權限連接埠的連線，或只接受列表上的位址。請在那裡允許這部 Mac\n- 伺服器重新啟動後，再檢查一次這些規則：有些 NAS 每次重新啟動都會改寫它們} other {可以這樣試試：\n- 改用 Cmdr 連線：開啟**伺服器**，從那裡連線到這個伺服器。Cmdr 自己的 NFS 連線不需要掛載，這台電腦的掛載被拒絕時，它常常還是連得上\n- 到伺服器上檢查這個共享資料夾的 NFS 規則：很多 NAS 只接受來自特殊權限連接埠的連線，或只接受列表上的位址。請在那裡允許這台電腦\n- 伺服器重新啟動後，再檢查一次這些規則：有些 NAS 每次重新啟動都會改寫它們}}",
+  "@errors.listing.nfsMountRefused.suggestion": {
+    "sourceHash": "e6367ae"
+  },
   "errors.listing.phoneRefused.title": "這支手機不公開這個資料夾",
   "@errors.listing.phoneRefused.title": {
     "sourceHash": "f41a6b7"
@@ -1209,6 +1221,18 @@
   "@errors.write.sourceNotFound.suggestion": {
     "sourceHash": "1a6cd17"
   },
+  "errors.write.sourceAlreadyAtDestination.title": "已經移動過了",
+  "@errors.write.sourceAlreadyAtDestination.title": {
+    "sourceHash": "4c7fd36"
+  },
+  "errors.write.sourceAlreadyAtDestination.message": "「{name}」已經不在原來的資料夾裡了，而「{destination}」已經存在。之前的一次移動很可能已經完成，只是 Cmdr 當時沒能確認。",
+  "@errors.write.sourceAlreadyAtDestination.message": {
+    "sourceHash": "522f55f"
+  },
+  "errors.write.sourceAlreadyAtDestination.suggestion": "開啟目標位置看一下，確認那裡的內容符合你的預期。這次 Cmdr 什麼都沒有改動。",
+  "@errors.write.sourceAlreadyAtDestination.suggestion": {
+    "sourceHash": "17409e6"
+  },
   "errors.write.destinationNotFound.title": "找不到目標資料夾",
   "@errors.write.destinationNotFound.title": {
     "sourceHash": "ae77ee8"
@@ -1432,6 +1456,18 @@
   "errors.write.connectionInterrupted.suggestion": "檢查你的連線，然後再試一次。如果是複製到網路位置，請確認伺服器連得上。",
   "@errors.write.connectionInterrupted.suggestion": {
     "sourceHash": "d8d3c79"
+  },
+  "errors.write.writeNotConfirmed.title": "裝置沒有確認檔案已儲存",
+  "@errors.write.writeNotConfirmed.title": {
+    "sourceHash": "1f35f22"
+  },
+  "errors.write.writeNotConfirmed.message": "裝置已經收到這個檔案的全部內容，但等了很久還是沒有確認已經儲存。",
+  "@errors.write.writeNotConfirmed.message": {
+    "sourceHash": "f07298d"
+  },
+  "errors.write.writeNotConfirmed.suggestion": "先看看裝置上有沒有這個檔案。如果沒有，請將裝置重新開機，然後再試一次。",
+  "@errors.write.writeNotConfirmed.suggestion": {
+    "sourceHash": "a75d311"
   },
   "errors.write.serverConnectionLost.title": "與 {volumeName} 的連線中斷",
   "@errors.write.serverConnectionLost.title": {
@@ -1717,13 +1753,13 @@
   "@errors.write.trashRefused.suggestion.ownedByAnotherUser": {
     "sourceHash": "b2708c6"
   },
-  "errors.write.trashRefused.suggestion.trashNotWritableWithKey": "{platform, select, macos {如果垃圾桶資料夾的權限變了，就可能出現這種情況，比如換到新的 Mac 之後。要修正這個問題，請把你的使用者帳號重新設為垃圾桶資料夾的擁有者，並給它讀寫權限。在你 Mac 的主要磁碟上，它就是你個人專屬資料夾裡的隱藏 .Trash 資料夾。你還是可以用 {deletePermanentlyKey} 把這些項目永久刪除。} windows {如果資源回收筒的權限變了，就可能出現這種情況，比如換到新的電腦之後。你還是可以用 {deletePermanentlyKey} 把這些項目永久刪除。} other {如果垃圾桶資料夾的權限變了，就可能出現這種情況，比如換到新的電腦之後。要修正這個問題，請把你的使用者帳號重新設為垃圾桶資料夾的擁有者，並給它讀寫權限。你還是可以用 {deletePermanentlyKey} 把這些項目永久刪除。}}",
+  "errors.write.trashRefused.suggestion.trashNotWritableWithKey": "{platform, select, macos {如果垃圾桶資料夾的權限變了，就可能出現這種情況，比如換到新的 Mac 之後。要修正這個問題，請把你的使用者帳號重新設為垃圾桶資料夾的擁有者，並給它讀寫權限。在你的啟動磁碟上，它就是你個人專屬資料夾裡的隱藏 .Trash 資料夾。你還是可以用 {deletePermanentlyKey} 把這些項目永久刪除。} windows {如果資源回收筒的權限變了，就可能出現這種情況，比如換到新的電腦之後。你還是可以用 {deletePermanentlyKey} 把這些項目永久刪除。} other {如果垃圾桶資料夾的權限變了，就可能出現這種情況，比如換到新的電腦之後。要修正這個問題，請把你的使用者帳號重新設為垃圾桶資料夾的擁有者，並給它讀寫權限。你還是可以用 {deletePermanentlyKey} 把這些項目永久刪除。}}",
   "@errors.write.trashRefused.suggestion.trashNotWritableWithKey": {
-    "sourceHash": "d7766ac"
+    "sourceHash": "9928c65"
   },
-  "errors.write.trashRefused.suggestion.trashNotWritableWithoutKey": "{platform, select, macos {如果垃圾桶資料夾的權限變了，就可能出現這種情況，比如換到新的 Mac 之後。要修正這個問題，請把你的使用者帳號重新設為垃圾桶資料夾的擁有者，並給它讀寫權限。在你 Mac 的主要磁碟上，它就是你個人專屬資料夾裡的隱藏 .Trash 資料夾。你還是可以用「永久刪除」指令把這些項目刪除。} windows {如果資源回收筒的權限變了，就可能出現這種情況，比如換到新的電腦之後。你還是可以用「永久刪除」指令把這些項目刪除。} other {如果垃圾桶資料夾的權限變了，就可能出現這種情況，比如換到新的電腦之後。要修正這個問題，請把你的使用者帳號重新設為垃圾桶資料夾的擁有者，並給它讀寫權限。你還是可以用「永久刪除」指令把這些項目刪除。}}",
+  "errors.write.trashRefused.suggestion.trashNotWritableWithoutKey": "{platform, select, macos {如果垃圾桶資料夾的權限變了，就可能出現這種情況，比如換到新的 Mac 之後。要修正這個問題，請把你的使用者帳號重新設為垃圾桶資料夾的擁有者，並給它讀寫權限。在你的啟動磁碟上，它就是你個人專屬資料夾裡的隱藏 .Trash 資料夾。你還是可以用「永久刪除」指令把這些項目刪除。} windows {如果資源回收筒的權限變了，就可能出現這種情況，比如換到新的電腦之後。你還是可以用「永久刪除」指令把這些項目刪除。} other {如果垃圾桶資料夾的權限變了，就可能出現這種情況，比如換到新的電腦之後。要修正這個問題，請把你的使用者帳號重新設為垃圾桶資料夾的擁有者，並給它讀寫權限。你還是可以用「永久刪除」指令把這些項目刪除。}}",
   "@errors.write.trashRefused.suggestion.trashNotWritableWithoutKey": {
-    "sourceHash": "5425b4b"
+    "sourceHash": "08df810"
   },
   "errors.write.trashRefused.suggestion.noTrashForVolumeWithKey": "{platform, select, windows {有些位置沒有自己的資源回收筒，像是雲端資料夾和大多數網路磁碟機。你還是可以用 {deletePermanentlyKey} 把這些項目永久刪除。} other {有些位置沒有自己的垃圾桶，像是雲端資料夾和大多數網路磁碟機。你還是可以用 {deletePermanentlyKey} 把這些項目永久刪除。}}",
   "@errors.write.trashRefused.suggestion.noTrashForVolumeWithKey": {
@@ -2021,9 +2057,9 @@
   "@errors.write.cantTellIfSameFile.title": {
     "sourceHash": "80f2303"
   },
-  "errors.write.cantTellIfSameFile.message": "這個磁碟機無法說明 {path} 是不是你正在複製的同一個檔案，只是從另一條路徑存取到。如果取代，可能會抹掉你原本的檔案，所以 Cmdr 在這裡停止了複製，那個檔案維持原樣。",
+  "errors.write.cantTellIfSameFile.message": "{platform, select, windows {這個磁碟機無法說明 {path} 是不是你正在複製的同一個檔案，只是從另一條路徑存取到。如果取代，可能會抹掉你原本的檔案，所以 Cmdr 在這裡停止了複製，那個檔案維持原樣。} other {這個磁碟機無法說明 {path} 是不是你正在複製的同一個檔案，只是從另一條路徑存取到。如果取代，可能會抹掉你原本的檔案，所以 Cmdr 在這裡停止了複製，那個檔案維持原樣。}}",
   "@errors.write.cantTellIfSameFile.message": {
-    "sourceHash": "358ef5a"
+    "sourceHash": "4e05279"
   },
   "errors.write.cantTellIfSameFile.suggestion": "如果你確定這是兩個不同的檔案，先刪掉目標位置的那個，再重新複製。也可以複製到別的資料夾，或用不同的名稱保留兩個檔案。",
   "@errors.write.cantTellIfSameFile.suggestion": {
@@ -2149,9 +2185,9 @@
   "@errors.write.linksNotSupported.title": {
     "sourceHash": "d084f5e"
   },
-  "errors.write.linksNotSupported.message": "目標位置的檔案系統存不了符號連結，所以 Cmdr 沒有把連結複製到 {path}。那裡什麼都沒變。",
+  "errors.write.linksNotSupported.message": "目標位置的檔案系統存不了符號連結，所以 Cmdr 沒有把連結放到 {path}。那裡什麼都沒變。",
   "@errors.write.linksNotSupported.message": {
-    "sourceHash": "bb2d53a"
+    "sourceHash": "7453d01"
   },
   "errors.write.linksNotSupported.suggestion": "{platform, select, macos {請複製到 APFS 或 Mac OS 擴充格式的磁碟機，或者複製時略過這個連結。} windows {Cmdr 目前還不能在 Windows 上建立連結。你可以在複製時略過這個連結，或者複製它指向的項目。} other {請複製到使用 Linux 檔案系統（例如 ext4）的磁碟機，或者複製時略過這個連結。}}",
   "@errors.write.linksNotSupported.suggestion": {
@@ -2348,6 +2384,10 @@
   "errors.volume.storageFull": "這個卷宗上已經沒有空間了。",
   "@errors.volume.storageFull": {
     "sourceHash": "1fcdb67"
+  },
+  "errors.volume.writeNotConfirmed": "裝置已經收到整個檔案，但沒有確認已經儲存。",
+  "@errors.volume.writeNotConfirmed": {
+    "sourceHash": "98dad32"
   },
   "errors.volume.connectionTimeout": "伺服器或裝置沒有及時回應。",
   "@errors.volume.connectionTimeout": {
@@ -2576,6 +2616,10 @@
   "errors.mount.permissionDenied": "你已經用「{username}」登入「{server}」，但這個帳號無法開啟「{share}」。請改用其他帳號登入。",
   "@errors.mount.permissionDenied": {
     "sourceHash": "05611b7"
+  },
+  "errors.mount.adminShareBlocked": "Windows 預設不讓本機帳號存取「{share}」這類系統管理共享資料夾。請改用網域帳號登入，或在那台 Windows 電腦上允許存取。",
+  "@errors.mount.adminShareBlocked": {
+    "sourceHash": "dffefac"
   },
   "errors.mount.cancelled": "連線到「{share}」的過程在完成前就停止了。準備好之後再試一次。",
   "@errors.mount.cancelled": {

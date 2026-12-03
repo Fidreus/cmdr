@@ -27,12 +27,7 @@
     "confidence": "high",
     "decision": "Look-alike names on a server",
     "forms": "accented letter → 帶重音符號的字母; diacritic → 變音符號",
-    "sources": "MS (accent → 重音符號, diacritic → 變音符號); TC (將帶有重音符號的名稱…)",
-    "exceptions": {
-      "settings.appearance.appColor.description": "accent color here is Windows' system highlight color (MS terminology accent color → 輔色), not a diacritic",
-      "settings.appearance.themeColorSwatchAria": "accent color here is Windows' system highlight color (MS terminology accent color → 輔色), not a diacritic",
-      "settings.appearance.appColorHintPrefix": "accent color here is Windows' system highlight color (MS terminology accent color → 輔色), not a diacritic"
-    }
+    "sources": "MS (accent → 重音符號, diacritic → 變音符號); TC (將帶有重音符號的名稱…)"
   },
   "access": {
     "accept": ["取用", "權限", "寫入權", "可寫入"],
@@ -196,9 +191,6 @@
     "chosen": "允許",
     "confidence": "high",
     "decision": "The cloud AI toggle",
-    "exceptions": {
-      "errors.write.trashRefused.message.folderNotWritable": "English sense: “isn’t allowed to change” is a file-system permission, not granting consent, so it takes 沒有權限"
-    },
     "forms": "toggle 允許使用雲端 AI; Android's own dialog button is quoted 「允許」",
     "sources": "AP-TW = AP-HK TCC REQUEST_ACCESS_ALLOW; AOSP SystemUI usb_debugging_allow = 允許"
   },
@@ -2984,10 +2976,7 @@
     "chosen": "路徑",
     "confidence": "confirmed",
     "forms": "path bar → 路徑列",
-    "sources": "AP-TW/HK, MS",
-    "exceptions": {
-      "settings.fileOperations.adbBinaryPath.description": "PATH here is the environment variable's literal name, kept Latin like the English; the path concept doesn't apply"
-    }
+    "sources": "AP-TW/HK, MS"
   },
   "pause": {
     "chosen": "暫停",
@@ -4061,10 +4050,7 @@
     ],
     "chosen": "分頁",
     "confidence": "high",
-    "sources": "AP-HK, MS, NAU, DOL, THU, DC",
-    "exceptions": {
-      "errors.listing.resourceBusy.suggestion": "The Windows branch names Resource Monitor's own dialog tab, which Windows zh-TW calls 索引標籤 (「CPU」索引標籤), not a Cmdr pane tab."
-    }
+    "sources": "AP-HK, MS, NAU, DOL, THU, DC"
   },
   "tail": {
     "chosen": "跟隨",
@@ -4789,10 +4775,7 @@
   "file-explorer": {
     "chosen": "檔案總管",
     "confidence": "high",
-    "sources": "MS terminology (File Explorer → 檔案總管, HKG, TWN)",
-    "exceptions": {
-      "fileExplorer.pane.fileExplorerAriaLabel": "The English names Cmdr's own pane generically (a file explorer), not Windows' File Explorer app, so it stays 檔案瀏覽器."
-    }
+    "sources": "MS terminology (File Explorer → 檔案總管, HKG, TWN)"
   },
   "file-manager": {
     "chosen": "檔案管理程式",
@@ -4966,5 +4949,91 @@
     "forms": "a split archive → 分成了好幾個分卷; the row aside → 分卷封存檔的一部分",
     "confidence": "high",
     "sources": "Double Commander zh-TW (Next volume will be unpacked → 將解壓縮下一個分卷檔)"
+  },
+  "videos-folder": {
+    "chosen": "影片",
+    "confidence": "high",
+    "sources": "xdg-user-dirs 0.20 po/zh_TW.po (Videos → 影片, the name on disk, 2026-12-01); GNOME Nautilus zh-TW (_Videos → 影片)"
+  },
+  "templates-folder": {
+    "chosen": "模本",
+    "confidence": "tentative",
+    "sources": "xdg-user-dirs 0.20 po/zh_TW.po (Templates → 模本, the name on disk, 2026-12-01); Xfce Thunar zh-TW says 模板, Nautilus prose 範本",
+    "note": "模本 is the on-disk name (xdg-user-dirs zh_TW.po, revised 2018); Thunar says 模板 and GNOME prose 範本, so a native reviewer may prefer 範本"
+  },
+  "runtime": {
+    "chosen": "執行環境",
+    "confidence": "tentative",
+    "sources": "the catalog's ai.local.installStepExtracting (正在解壓縮執行環境); ms TBX's 執行階段 names the CLR sense"
+  },
+  "ai-take": {
+    "chosen": "AI 看法",
+    "accept": ["看法"],
+    "confidence": "high",
+    "sources": "catalog, all 8 keys (aboutThis.verdict.column, commands.aboutThisStopVerdict.label, settings.aboutThis.aiVerdict.label); no OS or pile term (pile has no hit for take in this sense)",
+    "forms": "the column, setting, and command → AI 看法 (停止 AI 看法, 「告訴我這是什麼」中的 AI 看法); a short take → 一段簡短的看法; its take → 看法",
+    "avoid": [
+      {
+        "form": "意見",
+        "why": "reads as feedback or an objection to the user's choice; 看法 is the everyday word for a take"
+      }
+    ]
+  },
+  "operating-system": {
+    "chosen": "系統",
+    "confidence": "confirmed",
+    "sources": "AP-TW Finder (reserved for the system → 為系統專用, RN3.1 系統會將⋯); Thunar (unmounted by the system → 系統正在卸載); catalog, every matching key",
+    "note": "The OS as an actor or owner is bare 系統 (系統不讓 Cmdr 查看, 由系統建立). The system connection/mount (SMB) is 系統連線 / 系統裝載, and system-wide (a global shortcut) is 系統層級, both of which contain it."
+  },
+  "system-drive": {
+    "chosen": "系統磁碟機",
+    "confidence": "high",
+    "sources": "MS terminology system drive → 系統磁碟機 (HKG, TWN); catalog, every Windows branch (lowDiskSpace.toast.message)",
+    "other": {
+      "chosen": "系統磁碟",
+      "note": "Linux branch's system disk, matching startup-disk's other form; Thunar's 系統碟 is a sidebar label, the catalog's disk is 磁碟 (tentative)"
+    }
+  },
+  "hardware": {
+    "chosen": "硬體",
+    "confidence": "confirmed",
+    "sources": "AP-TW SystemSettings SECTION_HARDWARE → 硬體; MS hardware → 硬體 (HKG, TWN)",
+    "forms": "hardware-level → 硬體層面; home NAS hardware → 家用 NAS 硬體",
+    "avoid": [
+      {
+        "form": "硬件",
+        "why": "Simplified and HK form; Taiwan's 硬體 wins (style.md § Decision points)"
+      }
+    ]
+  },
+  "library-folder": {
+    "chosen": "資源庫",
+    "confidence": "confirmed",
+    "sources": "AP-TW Finder KIND_FORMATTER_19_1 Library → 資源庫; catalog, all 6 keys (aboutThis.standardFolder.homeLibrary)",
+    "forms": "quoted as a folder name: 你的「資源庫」資料夾, 你「資源庫」裡的資料",
+    "avoid": [
+      {
+        "form": "資料庫",
+        "why": "Apple's word for a media library (Photos, Music, iCloud 資料庫), a different thing from ~/Library"
+      }
+    ]
+  },
+  "dev-tool": {
+    "chosen": "工具",
+    "confidence": "high",
+    "sources": "MS command-line tool → 命令列工具 (HKG, TWN); catalog aboutThis.homeTool.*",
+    "forms": "command-line tool → 命令列工具 (Docker 的命令列工具)"
+  },
+  "photo-location": {
+    "chosen": "拍攝地點",
+    "confidence": "high",
+    "sources": "catalog, all 3 keys (aboutThis.verdict.given.cameraDetails, ai.cloudConsent.askCmdr.item.contents); Apple and MS have only the generic 位置",
+    "forms": "camera details and location → 相機資訊和拍攝地點; without its location → 不含拍攝地點",
+    "avoid": [
+      {
+        "form": "位置",
+        "why": "the catalog's word for a place on disk (location, a path's 位置), so a photo's 位置 reads as where the file is stored"
+      }
+    ]
   }
 }

@@ -21,7 +21,7 @@ use serde_json::{Map, Value, json};
 use sha2::{Digest, Sha256};
 
 use super::fixture_patches::PATCHES;
-use super::oracle_expectations::{EXPECTATIONS, Expect, KNOWN_GAPS};
+use super::oracle_test_support::{EXPECTATIONS, Expect, KNOWN_GAPS};
 
 const FIXTURE_DIR: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/test-fixtures/rar");
 
@@ -327,7 +327,7 @@ fn sevenz_entries(path: &Path, password: Option<&str>) -> Result<Vec<SevenZEntry
             // 7z prints the time in the zone it runs in (UTC here), seconds first.
             mtime: b.get("Modified").and_then(|m| m.get(..19)).and_then(|m| {
                 jiff::civil::DateTime::strptime("%Y-%m-%d %H:%M:%S", m)
-                    .and_then(|dt| dt.to_zoned(jiff::tz::TimeZone::UTC))
+                    .and_then(|dt| dt.to_zoned_datetime(jiff::tz::TimeZone::UTC))
                     .map(|z| z.timestamp().as_second())
                     .ok()
             }),
@@ -355,7 +355,7 @@ fn rar_mtimes(path: &Path, password: Option<&str>) -> Vec<Option<i64>> {
             // `2014-12-08 19:52:31,000000000`: whole seconds only.
             *last = time.get(..19).and_then(|t| {
                 jiff::civil::DateTime::strptime("%Y-%m-%d %H:%M:%S", t)
-                    .and_then(|dt| dt.to_zoned(jiff::tz::TimeZone::UTC))
+                    .and_then(|dt| dt.to_zoned_datetime(jiff::tz::TimeZone::UTC))
                     .map(|z| z.timestamp().as_second())
                     .ok()
             });

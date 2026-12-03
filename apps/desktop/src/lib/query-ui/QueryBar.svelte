@@ -205,7 +205,7 @@
             </TextInput>
         </div>
         {#if showRunHint}
-            <span class="run-hint" aria-hidden="true">{runHintCopy}</span>
+            <span class="run-hint type-hint" aria-hidden="true">{runHintCopy}</span>
         {/if}
     </div>
     <!-- Button reads "Search ⏎" when ⏎ owns the run action; just "Search" when the
@@ -279,10 +279,6 @@
         color: var(--color-text-primary);
     }
 
-    .recent-trigger:focus-visible {
-        outline: 2px solid var(--color-accent);
-        outline-offset: 1px;
-    }
 
     .recent-trigger:disabled {
         opacity: 0.5;
@@ -290,8 +286,6 @@
 
     .run-hint {
         flex-shrink: 0;
-        color: var(--color-text-tertiary);
-        font-size: var(--font-size-sm);
         white-space: nowrap;
     }
 

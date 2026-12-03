@@ -117,8 +117,9 @@ export function createViewerPull() {
 /**
  * Applies one `viewer-media-load` report to the pull that follows `token`'s request.
  * News of another token (a session this window already left) changes nothing. Answers
- * `true` when the volume stopped delivering, so the page can say so: an `<img>` can only
- * call that a damaged file, and an `<embed>` says nothing at all.
+ * `true` when the volume stopped delivering, so the page can say why (`load.failure`, through
+ * `handleMediaLoadFailure`): an `<img>` can only call that a damaged file, and an `<embed>`
+ * says nothing at all.
  */
 export function followMediaLoad(
   pull: ReturnType<typeof createViewerPull>,

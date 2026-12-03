@@ -60,6 +60,9 @@ vi.mock('#lib/error-reporter/breadcrumbs.js', () => ({ recordBreadcrumb: vi.fn()
 
 import CompressEstimateLine from './CompressEstimateLine.svelte'
 import CompressLevelControl from './CompressLevelControl.svelte'
+import CompressEncryptionControl from './CompressEncryptionControl.svelte'
+import CompressSection from './CompressSection.svelte'
+import { CompressOptions } from './compress-options.svelte'
 import DirectionIndicator from './DirectionIndicator.svelte'
 import FallbackErrorContent from './FallbackErrorContent.svelte'
 import ScanPhaseBody from './ScanPhaseBody.svelte'
@@ -141,6 +144,92 @@ describe('CompressLevelControl a11y', () => {
     mount(CompressLevelControl, { target })
     await tick()
     await expectNoA11yViolations(target)
+  })
+})
+
+/**
+ * Tier 3 a11y tests for `CompressEncryptionControl.svelte`.
+ *
+ * The "Protect with a password" box, then (ticked) two masked fields with a reveal
+ * toggle, and a mismatch hint once the two differ.
+ */
+describe('CompressEncryptionControl a11y', () => {
+  it('has no a11y violations unticked', async () => {
+    const target = container()
+    mount(CompressEncryptionControl, { target })
+    await tick()
+    await expectNoA11yViolations(target)
+  })
+
+  it('has no a11y violations ticked, with matching passwords', async () => {
+    const target = container()
+    mount(CompressEncryptionControl, { target, props: { enabled: true, password: 'test-pass', confirm: 'test-pass' } })
+    await tick()
+    await expectNoA11yViolations(target)
+  })
+
+  it('has no a11y violations ticked, with the mismatch hint showing', async () => {
+    const target = container()
+    mount(CompressEncryptionControl, { target, props: { enabled: true, password: 'test-pass', confirm: 'test-pas' } })
+    await tick()
+    await expectNoA11yViolations(target)
+  })
+
+  it('has no a11y violations for a 7z, with “Encrypt filenames” unticked and ticked', async () => {
+    for (const encryptFilenames of [false, true]) {
+      const target = container()
+      mount(CompressEncryptionControl, {
+        target,
+        props: { enabled: true, password: 'test-pass', confirm: 'test-pass', format: '7z', encryptFilenames },
+      })
+      await tick()
+      await expectNoA11yViolations(target)
+    }
+  })
+})
+
+/**
+ * Tier 3 a11y tests for `CompressSection.svelte`.
+ *
+ * The whole Compress block: the estimate (zip only) and the "Options" disclosure,
+ * folded (toggle plus summary) and open (the "Format" row, the level, and the
+ * password section, here ticked for a 7z with the password shown).
+ */
+describe('CompressSection a11y', () => {
+  beforeEach(() => {
+    stubs.getSetting = () => 6
+    stubs.defaultValue = () => 6
+    stubs.settingDefinition = () => ({
+      label: 'Compression level',
+      description: '',
+      constraints: { min: 1, max: 9, step: 1, sliderStops: [1, 2, 3, 4, 5, 6, 7, 8, 9] },
+    })
+  })
+
+  it('has no a11y violations folded, for a zip, and for a protected 7z with the password shown', async () => {
+    for (const format of ['folded', 'zip', '7z'] as const) {
+      const compress = new CompressOptions()
+      compress.expanded = format !== 'folded'
+      compress.setFormat(format === '7z' ? '7z' : 'zip')
+      compress.protect = format === '7z'
+      compress.revealed = true
+      compress.password = 'test-pass'
+      const target = container()
+      mount(CompressSection, {
+        target,
+        props: {
+          compress,
+          locked: false,
+          estimate: null,
+          isScanning: false,
+          sourceIsLocal: true,
+          onFormatChange: () => {},
+          onSubmit: () => {},
+        },
+      })
+      await tick()
+      await expectNoA11yViolations(target)
+    }
   })
 })
 

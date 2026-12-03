@@ -33,7 +33,7 @@
   },
   "goToPath.dialog.throughLinkHint": "“..” nằm sau một liên kết mềm, nên đường dẫn này dẫn đến {dir}.",
   "@goToPath.dialog.throughLinkHint": {
-    "sourceHash": "1a3b3e1"
+    "sourceHash": "31d52fc"
   },
   "goToPath.toast.landedOnAncestor": "<req>{requested}</req> không tồn tại, nên chúng tôi đưa bạn đến <land>{landed}</land>.",
   "@goToPath.toast.landedOnAncestor": {

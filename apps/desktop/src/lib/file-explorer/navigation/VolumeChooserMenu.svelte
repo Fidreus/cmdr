@@ -533,7 +533,7 @@
             {#if fsLabel}
                 <!-- Filesystem name tag, sitting just right of the volume name. Quiet
                      secondary text so it reads as metadata, not a second title. -->
-                <span class="volume-fs" class:is-saved-place={volume.connectionState === 'saved'}>{fsLabel}</span>
+                <span class="volume-fs type-fine-print" class:is-saved-place={volume.connectionState === 'saved'}>{fsLabel}</span>
             {/if}
             {#if isRestricted(volume.path)}
                 <!-- No tooltip of its own: the whole row already carries this same string, and
@@ -588,7 +588,7 @@
             {@const deviceStatus = deviceRowState(volume.deviceReadiness).status}
             {#if deviceStatus}
                 <!-- Takes the space line's place: a phone in this state has no figure to show. -->
-                <div class="device-status" data-device-status="" aria-hidden="true">{deviceStatus}</div>
+                <div class="device-status type-small-note" data-device-status="" aria-hidden="true">{deviceStatus}</div>
             {:else}
                 <VolumeSpaceLine {volume} {spaceManager} />
             {/if}
@@ -630,8 +630,6 @@
     .device-status {
         /* stylelint-disable-next-line declaration-property-value-disallowed-list -- the same computed icon+gap offset `VolumeSpaceLine` aligns to; 14px/16px are measured widths */
         padding: 0 var(--spacing-md) var(--spacing-xs) calc(14px + var(--spacing-sm) + 16px + var(--spacing-sm));
-        font-size: var(--font-size-xs);
-        color: var(--color-text-secondary);
     }
 
     /*noinspection CssUnusedSymbol*/
@@ -648,8 +646,6 @@
     .volume-fs {
         flex-shrink: 0;
         margin-left: var(--spacing-sm);
-        font-size: var(--font-size-xs);
-        color: var(--color-text-tertiary);
         white-space: nowrap;
     }
 
@@ -687,7 +683,7 @@
     }
 
     .timeout-warning-text {
-        font-size: var(--font-size-xs);
+        font-size: var(--font-size-xs); /* allowed-typography: warning-coloured 10px note, no named style */
         color: var(--color-warning);
         flex: 1;
     }
@@ -698,7 +694,7 @@
         padding: 0 var(--spacing-xs);
         cursor: default;
         color: var(--color-warning-text);
-        font-size: var(--font-size-md);
+        font-size: var(--font-size-md); /* allowed-typography: a button does not inherit the font size, and the main window has no surface default */
         line-height: var(--font-line-height-flat);
         border-radius: var(--radius-sm);
         transition: background-color var(--transition-base);
@@ -706,11 +702,6 @@
 
     .timeout-retry-button:hover {
         background-color: var(--color-bg-tertiary);
-    }
-
-    .timeout-retry-button:focus-visible {
-        outline: 2px solid var(--color-accent);
-        outline-offset: 1px;
     }
 
     .timeout-retry-button:disabled {

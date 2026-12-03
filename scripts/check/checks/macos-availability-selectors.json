@@ -1,6 +1,6 @@
 {
   "floor": "10.15",
-  "sdk": "27.0",
+  "sdk": "27.2",
   "selectors": {
     "CGDirectDisplayID": "26.0",
     "CGPath": "14.0",

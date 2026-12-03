@@ -55,7 +55,7 @@ async function makeToken(
 }
 
 function requestWithHeader(token: string): Request {
-  return new Request('https://cmdr-analytics-dashboard.pages.dev/product', {
+  return new Request('https://analdash.getcmdr.com/product', {
     headers: { [ACCESS_JWT_HEADER]: token },
   })
 }
@@ -87,7 +87,7 @@ describe('verifyAccessJwt', () => {
 
   it('accepts the token from the CF_Authorization cookie', async () => {
     const token = await makeToken(keys.privateKey)
-    const request = new Request('https://cmdr-analytics-dashboard.pages.dev/', {
+    const request = new Request('https://analdash.getcmdr.com/', {
       headers: { cookie: `other=x; ${ACCESS_JWT_COOKIE}=${token}; trailing=y` },
     })
     await expect(verifyAccessJwt(request)).resolves.toMatchObject({
@@ -169,7 +169,7 @@ describe('verifyAccessJwt', () => {
   })
 
   it('rejects a request with no token at all', async () => {
-    const request = new Request('https://cmdr-analytics-dashboard.pages.dev/api/report')
+    const request = new Request('https://analdash.getcmdr.com/api/report')
     await expect(verifyAccessJwt(request)).resolves.toBeNull()
     expect(fetchMock).not.toHaveBeenCalled()
   })

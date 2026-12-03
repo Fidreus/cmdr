@@ -247,7 +247,7 @@
                     </span>
                 {/if}
                 <span
-                    class="shortened new-name"
+                    class="shortened"
                     use:useShortenMiddle={{
                         text: row.newName,
                         preferBreakAt: '.',
@@ -345,7 +345,7 @@
 {#if review?.windowError}
     <!-- The list only asks for rows again when its range moves, so a read that didn't come
          back needs its own way to ask. -->
-    <div class="files-problem" role="alert">
+    <div class="files-problem type-small" role="alert">
         <span>{tString('suggestedOps.filesLoadFailed')}</span>
         <Button size="mini" onclick={() => void ensureOpWindow(group.groupId, review.range.start, review.range.end)}>
             {tString('suggestedOps.retryFiles')}
@@ -354,7 +354,7 @@
 {/if}
 
 {#if review?.sourceUnreachable}
-    <p class="source-note" role="status">
+    <p class="source-note type-caption" role="status">
         {tString(
             review.sourceUnreachable === 'notConnected' ? 'suggestedOps.sourceNotConnected' : 'suggestedOps.sourceGone',
         )}
@@ -374,7 +374,7 @@
 </div>
 
 {#if remaining > 0}
-    <div class="more">
+    <div class="more type-small">
         <LinkButton onclick={() => { showMoreRows(group.groupId) }}>
             {tString('suggestedOps.showMore', {
                 countText: formatInteger(Math.min(SHOW_MORE_STEP, remaining)),
@@ -406,8 +406,6 @@
 
     .source-note {
         margin: 0 0 var(--spacing-xs);
-        color: var(--color-text-secondary);
-        font-size: var(--font-size-sm);
     }
 
     .list-footer {
@@ -422,7 +420,6 @@
     .more {
         display: flex;
         gap: var(--spacing-md);
-        font-size: var(--font-size-sm);
     }
 
     .files-problem {
@@ -431,7 +428,6 @@
         gap: var(--spacing-sm);
         margin-bottom: var(--spacing-xs);
         color: var(--color-error-text);
-        font-size: var(--font-size-sm);
     }
 
     .include,
@@ -472,6 +468,10 @@
         min-width: 0;
     }
 
+    .new-name-side .shortened {
+        font-weight: var(--font-weight-regular);
+    }
+
     .new-name-side {
         display: flex;
         align-items: center;
@@ -484,10 +484,6 @@
         color: var(--color-text-tertiary);
     }
 
-    .new-name {
-        font-weight: 400;
-    }
-
     /* Says why the row is off, in at most half the cell so the name stays readable. */
     .taken-over {
         flex: 0 1 auto;
@@ -495,7 +491,6 @@
         max-width: 50%;
         overflow: hidden;
         color: var(--color-text-tertiary);
-        font-weight: 400;
         text-overflow: ellipsis;
         white-space: nowrap;
     }

@@ -11,6 +11,10 @@
   ❗ The text is untrusted (a hostile filename can steer it): it renders as ONE text node, ❌ never Markdown, `{@html}`,
   or a link. Nothing else on the card reads it.
 
+  Drawn with no verdict (`null`), it's the take's place before the backend has said whether one runs: the block in its
+  waiting look, without Stop (the head holds Stop's height either way), so a card shown before the answer has the
+  column it'll fill.
+
   ❗ Nothing moves: the block reserves three lines for the text and one for the line saying what it was given, from its
   first frame. The text may grow past three lines while it streams, downward only. Its end marks ("Stopped", a
   provider's answer) sit inline after the text. Nothing animates.
@@ -28,7 +32,8 @@
     import { VERDICT_GIVEN, VERDICT_PROBLEM } from './about-words'
 
     interface Props {
-        verdict: AboutVerdict
+        /** The take, or `null` while its answer isn't in (the waiting look, no Stop). */
+        verdict: AboutVerdict | null
         /** The Stop button: stops the verdict alone; the card stays. */
         onStop: () => void
     }
@@ -47,13 +52,22 @@
     }
 </script>
 
-{#if verdict.status === 'planned'}
+{#if verdict === null}
+    <section class="verdict" aria-labelledby="about-verdict-label" data-verdict="pending">
+        <div class="head">
+            <span class="glyph" aria-hidden="true"><Icon name="sparkles" size={14} /></span>
+            <h3 id="about-verdict-label" class="type-small-heading">{tString('aboutThis.verdict.label')}</h3>
+        </div>
+        <p class="given type-fine-print"></p>
+        <p class="text"><span class="quiet">{tString('aboutThis.verdict.writing')}</span></p>
+    </section>
+{:else if verdict.status === 'planned'}
     {@const phase = verdictPhase(verdict)}
     {@const problem = verdictProblem(verdict)}
     <section class="verdict" aria-labelledby="about-verdict-label" data-verdict={phase}>
         <div class="head">
             <span class="glyph" aria-hidden="true"><Icon name="sparkles" size={14} /></span>
-            <h3 id="about-verdict-label">{tString('aboutThis.verdict.label')}</h3>
+            <h3 id="about-verdict-label" class="type-small-heading">{tString('aboutThis.verdict.label')}</h3>
             {#if phase === 'fromEarlier'}
                 <span class="tag">{tString('aboutThis.verdict.fromEarlier')}</span>
             {/if}
@@ -69,7 +83,7 @@
             {/if}
         </div>
         {#if verdict.trust === 'oftenWrong'}
-            <p class="trust often-wrong" data-verdict-trust="oftenWrong">
+            <p class="trust type-fine-print often-wrong" data-verdict-trust="oftenWrong">
                 <span class="trust-glyph" aria-hidden="true"><Icon name="triangle-alert" size={14} /></span>
                 <span>
                     {tString('aboutThis.verdict.trust.oftenWrong')}
@@ -77,12 +91,12 @@
                 </span>
             </p>
         {:else if verdict.trust === 'untested'}
-            <p class="trust untested" data-verdict-trust="untested">
+            <p class="trust type-fine-print untested" data-verdict-trust="untested">
                 <span class="trust-glyph" aria-hidden="true"><Icon name="circle-alert" size={14} /></span>
                 <span>{tString('aboutThis.verdict.trust.untested')}</span>
             </p>
         {/if}
-        <p class="given">{verdict.given === null ? '' : tString(VERDICT_GIVEN[verdict.given])}</p>
+        <p class="given type-fine-print">{verdict.given === null ? '' : tString(VERDICT_GIVEN[verdict.given])}</p>
         <!-- One line on purpose: under `pre-wrap`, any whitespace between these tags would show. -->
         <p class="text">{#if phase === 'waiting'}<span class="quiet">{tString('aboutThis.verdict.writing')}</span>{:else if verdict.text !== ''}<span data-verdict-text>{verdict.text}</span>{/if}{#if phase === 'stopped'}<span class="mark">{tString('aboutThis.verdict.stopped')}</span>{:else if problem !== null}<span class="mark">{tString(VERDICT_PROBLEM[problem])}</span>{/if}</p>
     </section>
@@ -121,9 +135,6 @@
 
     h3 {
         margin: 0;
-        font-size: var(--font-size-sm);
-        font-weight: 600;
-        color: var(--color-text-primary);
     }
 
     .tag {
@@ -140,7 +151,6 @@
         gap: var(--spacing-xs);
         align-items: flex-start;
         margin: 0;
-        font-size: var(--font-size-xs);
     }
 
     .trust-glyph {
@@ -160,7 +170,6 @@
     .given {
         margin: 0;
         min-height: calc(var(--font-line-height-normal) * 1em);
-        font-size: var(--font-size-xs);
         color: var(--color-text-secondary);
     }
 
@@ -170,7 +179,6 @@
         min-height: calc(3 * var(--font-line-height-normal) * 1em);
         white-space: pre-wrap;
         overflow-wrap: anywhere;
-        color: var(--color-text-primary);
     }
 
     .quiet {

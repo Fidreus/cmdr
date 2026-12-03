@@ -297,7 +297,7 @@ export async function captureErrorPaneExample(
     // (and recorded) during the listing the navigation kicked off.
     await main.waitForSelector('.error-pane', 5000)
     if (isStageOnly()) {
-      recordStagedSurface(label, report, startedAt)
+      await recordStagedSurface(label, report, startedAt, { page: main, windowLabel: 'main' })
       return
     }
     // Worst-case pass: max zoom + min window so the error title/explanation/

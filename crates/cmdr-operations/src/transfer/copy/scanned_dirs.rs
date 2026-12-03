@@ -5,8 +5,9 @@ use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
+use super::super::named_destination::Landings;
 use super::dest_chain::leaf_in_the_way;
-use super::folder_metadata::{DirMapping, create_dirs_like_their_sources, dir_dest_path};
+use super::folder_metadata::{DirMapping, create_dirs_like_their_sources};
 use crate::ledger::CopyTransaction;
 use crate::state::WriteOperationState;
 use crate::types::WriteOperationError;
@@ -20,10 +21,9 @@ use cmdr_fs::log_private::LogPrivate;
 /// destroyed without ever landing). The scan already collected every source
 /// dir; this pass lands the missing ones.
 ///
-/// Mirrors `FileInfo::dest_path`'s mapping (the path relative to its top-level
-/// source's parent, joined onto `destination`), honors active folder→file
-/// Rename redirects via `dir_remap`, and records created dirs in the
-/// transaction for rollback.
+/// Lands each dir where the per-file loop lands its files (`landings`: under its
+/// top-level source's landing), honors active folder→file Rename redirects via
+/// `dir_remap`, and records created dirs in the transaction for rollback.
 ///
 /// Data-safety: a dest path that already holds ANYTHING is left untouched — a
 /// same-named dir is a merge (nothing to create), and a same-named file or link
@@ -32,7 +32,7 @@ use cmdr_fs::log_private::LogPrivate;
 /// (`dest_chain.rs`).
 pub(in crate::transfer) fn create_scanned_dirs_at_destination(
     scanned_dirs: &[PathBuf],
-    sources: &[PathBuf],
+    landings: &Landings,
     destination: &Path,
     state: &Arc<WriteOperationState>,
     transaction: &mut CopyTransaction,
@@ -49,7 +49,7 @@ pub(in crate::transfer) fn create_scanned_dirs_at_destination(
                 message: "Operation cancelled by user".into(),
             });
         }
-        let Some(dest) = dir_dest_path(dir, sources, destination) else {
+        let Some(dest) = landings.of(dir) else {
             continue;
         };
         let dest = super::apply_dir_remap(&dest, dir_remap);

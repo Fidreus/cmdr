@@ -16,7 +16,7 @@ use std::sync::Arc;
 use cmdr_fs::entry::FileEntry;
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::testing::unique_test_id;
-use cmdr_fs::volume::{InMemoryVolume, Volume};
+use cmdr_fs::volume::{InMemoryVolume, RoutedKind, Volume};
 
 use super::diff::DirectoryDiffBatch;
 use super::sorting_test_support::sort_entries;
@@ -134,6 +134,30 @@ async fn a_volume_root_with_nothing_at_all_came_back_empty() {
     assert_eq!(
         engine.events.empty_at_volume_root.lock_ignore_poison().as_slice(),
         [(listing.id().to_string(), true)]
+    );
+}
+
+/// An empty `.zip` is the routed archive volume's root, ❌ never the drive's: on iCloud Drive
+/// it would read as "macOS may be hiding this folder" (and its `..` as a way out of the drive).
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_empty_archive_root_is_not_its_drives_root() {
+    let drive: Arc<dyn Volume> = Arc::new(InMemoryVolume::with_entries(
+        "Drive",
+        vec![root_entry("empty.zip", false)],
+    ));
+    let archive: Arc<dyn Volume> = Arc::new(InMemoryVolume::new("empty.zip").with_root("/empty.zip"));
+    let boundary = cmdr_fs::app_path!("/empty.zip");
+    let engine = TestEngine::builder()
+        .volume("drive", drive)
+        .routed("drive", boundary, archive, RoutedKind::Archive)
+        .build();
+    let listing = TestListingGuard::adopt(&engine, unique_test_id("empty-archive"));
+    read_to_end(&engine, &request(listing.id(), "drive", "/empty.zip"))
+        .await
+        .expect("the listing lands");
+    assert_eq!(
+        engine.events.empty_at_volume_root.lock_ignore_poison().as_slice(),
+        [(listing.id().to_string(), false)]
     );
 }
 

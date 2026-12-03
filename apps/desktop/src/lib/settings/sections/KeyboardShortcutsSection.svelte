@@ -147,7 +147,7 @@
                     autocapitalize="off"
                     spellcheck={false}
                 />
-                <span class="key-search-hint" class:visible={!!controller.keySearchQuery}
+                <span class="key-search-hint type-fine-print" class:visible={!!controller.keySearchQuery}
                     >{tString('shortcuts.section.pressEscToClear')}</span
                 >
             </div>
@@ -155,21 +155,21 @@
 
         <div class="filters">
             <button
-                class="filter-chip"
+                class="filter-chip type-small-note"
                 class:active={controller.activeFilter === 'all'}
                 onclick={() => (controller.activeFilter = 'all')}
             >
                 {tString('shortcuts.section.filterAll')}
             </button>
             <button
-                class="filter-chip"
+                class="filter-chip type-small-note"
                 class:active={controller.activeFilter === 'modified'}
                 onclick={() => (controller.activeFilter = 'modified')}
             >
                 {tString('shortcuts.section.filterModified')}
             </button>
             <button
-                class="filter-chip"
+                class="filter-chip type-small-note"
                 class:active={controller.activeFilter === 'conflicts'}
                 onclick={() => (controller.activeFilter = 'conflicts')}
             >
@@ -191,7 +191,7 @@
             {#if conflict.kind === 'native'}
                 <!-- macOS owns this combo: it can never reach Cmdr, so we don't offer
                      "Remove from other" or "Keep both" (both would be a lie). -->
-                <span class="warning-text">
+                <span class="warning-text type-small">
                     {reservedByMacOsMessage(toDisplayShortcut(conflictWarning.shortcut), conflict.command)}
                 </span>
                 <div class="warning-actions">
@@ -202,7 +202,7 @@
             {:else if conflict.kind === 'system'}
                 <!-- The OS (or a Linux desktop) usually intercepts this combo before Cmdr sees it,
                      but the user may have freed it — warn and let them decide. -->
-                <span class="warning-text">
+                <span class="warning-text type-small">
                     {systemShortcutMessage(toDisplayShortcut(conflictWarning.shortcut), conflict.reservation)}
                 </span>
                 <div class="warning-actions">
@@ -215,7 +215,7 @@
                 </div>
             {:else if conflict.kind === 'shiftLetter' || conflict.kind === 'bareKey'}
                 <!-- Typing takes this key first, so Cancel or another key are the only ways on. -->
-                <span class="warning-text">
+                <span class="warning-text type-small">
                     {typingConflictMessage(toDisplayShortcut(conflictWarning.shortcut), conflict.kind)}
                 </span>
                 <div class="warning-actions">
@@ -226,7 +226,7 @@
             {:else if conflict.kind === 'fixed'}
                 <!-- The combo is hardcoded in a component: it can't be removed there and
                      would keep firing, so we don't offer "Remove from other" or "Keep both". -->
-                <span class="warning-text">
+                <span class="warning-text type-small">
                     {fixedKeyMessage(toDisplayShortcut(conflictWarning.shortcut), conflict.command)}
                 </span>
                 <div class="warning-actions">
@@ -238,7 +238,7 @@
                 {#snippet comboStrong(children: Snippet)}
                     <strong>{@render children()}</strong>
                 {/snippet}
-                <span class="warning-text">
+                <span class="warning-text type-small">
                     <Trans
                         key="shortcuts.section.alreadyBound"
                         snippets={{ b: comboStrong }}
@@ -307,11 +307,11 @@
                                     <span class="no-shortcut">{tString('shortcuts.section.noneShortcut')}</span>
                                 {/if}
                                 {#if isNative}
-                                    <span class="readonly-badge" use:tooltip={tString('shortcuts.section.macOsTooltip')}
+                                    <span class="readonly-badge type-fine-print" use:tooltip={tString('shortcuts.section.macOsTooltip')}
                                         >{tString('shortcuts.section.macOsBadge')}</span
                                     >
                                 {:else}
-                                    <span class="readonly-badge" use:tooltip={tString('shortcuts.section.fixedTooltip')}
+                                    <span class="readonly-badge type-fine-print" use:tooltip={tString('shortcuts.section.fixedTooltip')}
                                         >{tString('shortcuts.section.fixedBadge')}</span
                                     >
                                 {/if}
@@ -430,8 +430,6 @@
         top: 100%;
         left: 0;
         margin-top: var(--spacing-xxs);
-        font-size: var(--font-size-xs);
-        color: var(--color-text-tertiary);
         opacity: 0;
         transition: opacity 0.15s;
     }
@@ -450,8 +448,6 @@
         border: 1px solid var(--color-border);
         border-radius: var(--radius-full);
         background: var(--color-bg-primary);
-        color: var(--color-text-secondary);
-        font-size: var(--font-size-xs);
         cursor: default;
         display: flex;
         align-items: center;
@@ -472,10 +468,10 @@
     .conflict-badge {
         background: var(--color-warning-bg-solid);
         color: var(--color-warning-text);
-        font-size: var(--font-size-xs);
+        font-size: var(--font-size-xs); /* allowed-typography: 10px text in warning-text: no named style carries it */
         padding: 1px 5px;
         border-radius: var(--radius-lg);
-        font-weight: 600;
+        font-weight: var(--font-weight-semibold); /* allowed-typography: 10px text in warning-text: no named style carries it */
     }
 
     .conflict-warning {
@@ -498,7 +494,6 @@
 
     .warning-text {
         flex: 1;
-        font-size: var(--font-size-sm);
     }
 
     .warning-actions {
@@ -581,11 +576,6 @@
         color: var(--color-warning);
     }
 
-    .command-name {
-        font-size: var(--font-size-sm);
-        color: var(--color-text-primary);
-    }
-
     .command-shortcuts {
         display: flex;
         align-items: center;
@@ -602,14 +592,11 @@
         border: 1px solid var(--color-border);
         border-radius: var(--radius-sm);
         background: var(--color-bg-secondary);
-        color: var(--color-text-tertiary);
-        font-size: var(--font-size-xs);
         cursor: default;
     }
 
     .no-shortcut {
         color: var(--color-text-tertiary);
-        font-size: var(--font-size-sm);
     }
 
     .add-shortcut,
@@ -620,8 +607,8 @@
         border: 1px dashed var(--color-border);
         border-radius: var(--radius-sm);
         background: transparent;
-        color: var(--color-text-tertiary);
-        font-size: var(--font-size-md);
+        color: var(--color-text-tertiary); /* allowed-typography: button: browsers don't inherit text colour into buttons, and tertiary isn't the surface default */
+        font-size: var(--font-size-md); /* allowed-typography: button: browsers don't inherit font size into buttons */
         cursor: default;
         display: flex;
         align-items: center;
@@ -629,7 +616,7 @@
     }
 
     .reset-shortcut {
-        font-size: var(--font-size-sm);
+        font-size: var(--font-size-sm); /* allowed-typography: 12px text keeping the inherited colour; named styles set the colour too */
     }
 
     .reset-shortcut:hover {

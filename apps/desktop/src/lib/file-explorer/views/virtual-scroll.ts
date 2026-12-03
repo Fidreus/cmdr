@@ -1,5 +1,12 @@
 // Shared virtual scrolling calculations for file lists
 // Used by both BriefList (horizontal) and FullList (vertical)
+//
+// Past the browser's layout cap (`MAX_SCROLL_EXTENT_PX`) the scroll content stays at the cap
+// and the scroll offset is a scaled stand-in for the items' own (`#lib/ui/scaled-scroll.ts`,
+// shared with `ColumnList`). Every function here takes the REAL scroll offset; `virtualOffset`
+// and `ratio` on the window say where that lands among the items.
+
+import { revealScrollOffset, scrollMapping, windowStart } from '#lib/ui/scaled-scroll'
 
 export interface VirtualScrollConfig {
   /** Scroll direction */
@@ -14,6 +21,11 @@ export interface VirtualScrollConfig {
   scrollOffset: number
   /** Total number of items */
   totalItems: number
+  /**
+   * Scroll content after the items that the scroller's last position also shows (a bottom
+   * gutter), so a scaled list still ends with its last item above it. Default 0.
+   */
+  trailingGutter?: number
 }
 
 export interface VirtualWindow {
@@ -23,10 +35,14 @@ export interface VirtualWindow {
   endIndex: number
   /** Number of visible items (including buffer) */
   visibleCount: number
-  /** Total size of the full list (height or width) */
+  /** Size of the scroll content (height or width): every item's, or the cap past it */
   totalSize: number
-  /** Offset for the visible window (translateY or translateX) */
+  /** Offset for the visible window (translateY or translateX); negative near a scaled list's start */
   offset: number
+  /** The scroll offset among the items, in virtual pixels: `scrollOffset × ratio` */
+  virtualOffset: number
+  /** Virtual pixels per scrolled pixel: 1 under the cap, more past it */
+  ratio: number
 }
 
 /**
@@ -34,10 +50,13 @@ export interface VirtualWindow {
  * Returns the range of items to render and positioning info.
  */
 export function calculateVirtualWindow(config: VirtualScrollConfig): VirtualWindow {
-  const { itemSize, bufferSize, containerSize, scrollOffset, totalItems } = config
+  const { itemSize, bufferSize, containerSize, scrollOffset, totalItems, trailingGutter = 0 } = config
+
+  const mapping = scrollMapping({ virtualSize: totalItems * itemSize, viewportSize: containerSize - trailingGutter })
+  const virtualOffset = scrollOffset * mapping.ratio
 
   // Calculate the first visible item (before buffer)
-  const firstVisibleIndex = Math.floor(scrollOffset / itemSize)
+  const firstVisibleIndex = Math.floor(virtualOffset / itemSize)
 
   // Apply buffer before
   const startIndex = Math.max(0, firstVisibleIndex - bufferSize)
@@ -51,47 +70,35 @@ export function calculateVirtualWindow(config: VirtualScrollConfig): VirtualWind
   // End index (clamped to total items)
   const endIndex = Math.min(startIndex + visibleCount, totalItems)
 
-  // Total scrollable size
-  const totalSize = totalItems * itemSize
-
-  // Offset to position the visible window
-  const offset = startIndex * itemSize
-
   return {
     startIndex,
     endIndex,
     visibleCount: endIndex - startIndex,
-    totalSize,
-    offset,
+    totalSize: mapping.contentSize,
+    offset: windowStart({ virtualStart: startIndex * itemSize, scrollOffset, ratio: mapping.ratio }),
+    virtualOffset,
+    ratio: mapping.ratio,
   }
 }
 
 /**
  * Calculates the scroll position needed to bring an item into view.
- * Returns undefined if the item is already visible.
+ * Returns undefined if the item is already visible. `ratio` is the window's, for a scaled list.
  */
 export function getScrollToPosition(
   index: number,
   itemSize: number,
   scrollOffset: number,
   containerSize: number,
+  ratio = 1,
 ): number | undefined {
-  const itemTop = index * itemSize
-  const itemBottom = itemTop + itemSize
-  const viewportBottom = scrollOffset + containerSize
-
-  if (itemTop < scrollOffset) {
-    // Item is above viewport - scroll up
-    return itemTop
-  }
-
-  if (itemBottom > viewportBottom) {
-    // Item is below viewport - scroll down to show it
-    return itemBottom - containerSize
-  }
-
-  // Item is already visible
-  return undefined
+  return revealScrollOffset({
+    itemStart: index * itemSize,
+    itemEnd: (index + 1) * itemSize,
+    scrollOffset,
+    viewportSize: containerSize,
+    ratio,
+  })
 }
 
 /**
@@ -125,19 +132,22 @@ export function calculateVirtualWindowVariable(
       visibleCount: 0,
       totalSize: 0,
       offset: 0,
+      virtualOffset: 0,
+      ratio: 1,
     }
   }
 
-  const totalSize = prefixSums[totalItems]
+  const mapping = scrollMapping({ virtualSize: prefixSums[totalItems], viewportSize: containerSize })
+  const virtualOffset = scrollOffset * mapping.ratio
 
-  // Binary search for the largest i in [0, totalItems) such that prefixSums[i] <= scrollOffset.
+  // Binary search for the largest i in [0, totalItems) such that prefixSums[i] <= virtualOffset.
   // That's the first column whose left edge is at or before the viewport's left edge, i.e. the
   // first visible column (it may extend right into the viewport even if it starts before it).
   let lo = 0
   let hi = totalItems
   while (lo < hi) {
     const mid = (lo + hi + 1) >>> 1
-    if (prefixSums[mid] <= scrollOffset) {
+    if (prefixSums[mid] <= virtualOffset) {
       lo = mid
     } else {
       hi = mid - 1
@@ -146,9 +156,9 @@ export function calculateVirtualWindowVariable(
   const firstVisibleIndex = lo
 
   // Walk forward from firstVisibleIndex to find the smallest j >= firstVisibleIndex such that
-  // prefixSums[j] >= scrollOffset + containerSize. That's the exclusive end of the visible range.
+  // prefixSums[j] >= virtualOffset + containerSize. That's the exclusive end of the visible range.
   // For typical layouts (a few visible columns), linear walk is faster than binary search.
-  const viewportEnd = scrollOffset + containerSize
+  const viewportEnd = virtualOffset + containerSize
   let lastVisibleEnd = firstVisibleIndex
   while (lastVisibleEnd < totalItems && prefixSums[lastVisibleEnd] < viewportEnd) {
     lastVisibleEnd++
@@ -166,8 +176,10 @@ export function calculateVirtualWindowVariable(
     startIndex,
     endIndex,
     visibleCount: endIndex - startIndex,
-    totalSize,
-    offset: prefixSums[startIndex],
+    totalSize: mapping.contentSize,
+    offset: windowStart({ virtualStart: prefixSums[startIndex], scrollOffset, ratio: mapping.ratio }),
+    virtualOffset,
+    ratio: mapping.ratio,
   }
 }
 
@@ -176,34 +188,25 @@ export function calculateVirtualWindowVariable(
  *
  * Returns the scroll offset that brings item `index` into view, or `undefined` if it's already
  * fully visible. Uses `prefixSums[index]` for the left edge and `prefixSums[index + 1]` for the
- * right edge.
+ * right edge. `ratio` is the window's, for a scaled list.
  */
 export function getScrollToPositionVariable(
   prefixSums: number[],
   index: number,
   scrollOffset: number,
   containerSize: number,
+  ratio = 1,
 ): number | undefined {
   if (index < 0 || index >= prefixSums.length - 1) {
     throw new Error(
       `getScrollToPositionVariable: index ${String(index)} out of range [0, ${String(prefixSums.length - 1)})`,
     )
   }
-
-  const itemLeft = prefixSums[index]
-  const itemRight = prefixSums[index + 1]
-  const viewportRight = scrollOffset + containerSize
-
-  if (itemLeft < scrollOffset) {
-    // Item is off-left - scroll so its left edge aligns with the viewport's left edge.
-    return itemLeft
-  }
-
-  if (itemRight > viewportRight) {
-    // Item is off-right - scroll so its right edge aligns with the viewport's right edge.
-    return itemRight - containerSize
-  }
-
-  // Item is fully visible.
-  return undefined
+  return revealScrollOffset({
+    itemStart: prefixSums[index],
+    itemEnd: prefixSums[index + 1],
+    scrollOffset,
+    viewportSize: containerSize,
+    ratio,
+  })
 }

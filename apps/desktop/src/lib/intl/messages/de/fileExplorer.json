@@ -521,6 +521,10 @@
   "@fileExplorer.network.servers.serverCountDiscoveryOff": {
     "sourceHash": "cfaccb6"
   },
+  "fileExplorer.network.servers.networkOffNote": "{platform, select, windows {Das Netzwerk ist deaktiviert. Damit du deine Server siehst, füge sie manuell hinzu. Du kannst das Netzwerk jederzeit in den <settingsLink>Einstellungen</settingsLink> aktivieren.} linuxGnome {Das Netzwerk ist deaktiviert. Damit du deine Server siehst, füge sie manuell hinzu. Du kannst das Netzwerk jederzeit in den <settingsLink>Einstellungen</settingsLink> aktivieren.} linuxKde {Das Netzwerk ist deaktiviert. Damit du deine Server siehst, füge sie manuell hinzu. Du kannst das Netzwerk jederzeit unter <settingsLink>„Cmdr einrichten“</settingsLink> aktivieren.} other {Das Netzwerk ist deaktiviert. Damit du deine Server siehst, füge sie manuell hinzu. Du kannst das Netzwerk jederzeit in den <settingsLink>Einstellungen</settingsLink> aktivieren.}}",
+  "@fileExplorer.network.servers.networkOffNote": {
+    "sourceHash": "4ece119"
+  },
   "fileExplorer.network.servers.emptyList": "Noch keine Server. Drücke F7, um einen hinzuzufügen.",
   "@fileExplorer.network.servers.emptyList": {
     "sourceHash": "2036046"
@@ -1057,10 +1061,6 @@
   "fileExplorer.openWith.copyRefused.notEnoughSpace": "{platform, select, macos {Auf dem Laufwerk deines Macs ist nicht genug Platz für eine {size} große Kopie von {fileName}, deshalb kann Cmdr die Datei nicht in {appName} öffnen. Gib etwas Speicherplatz frei und versuche es dann erneut.} windows {Auf deinem PC ist nicht genug Platz für eine {size} große Kopie von {fileName}, deshalb kann Cmdr die Datei nicht in {appName} öffnen. Gib etwas Speicherplatz frei und versuche es dann erneut.} other {Auf dem Laufwerk deines Computers ist nicht genug Platz für eine {size} große Kopie von {fileName}, deshalb kann Cmdr die Datei nicht in {appName} öffnen. Gib etwas Speicherplatz frei und versuche es dann erneut.}}",
   "@fileExplorer.openWith.copyRefused.notEnoughSpace": {
     "sourceHash": "67ac459"
-  },
-  "fileExplorer.openWith.copyRefused.needsPassword": "{fileName} liegt in einem passwortgeschützten Archiv. Kopiere die Datei zuerst in einen Ordner (Cmdr wird dich nach dem Passwort fragen) und öffne sie danach in {appName}.",
-  "@fileExplorer.openWith.copyRefused.needsPassword": {
-    "sourceHash": "882a23f"
   },
   "fileExplorer.openWith.copyRefused.archiveUnreadable": "{fileName} ließ sich nicht aus dem Archiv holen und deshalb nicht in {appName} öffnen. Vielleicht ist das Archiv beschädigt oder verwendet ein Format, das Cmdr nicht lesen kann.",
   "@fileExplorer.openWith.copyRefused.archiveUnreadable": {
@@ -1738,6 +1738,26 @@
   "fileExplorer.quickLookHint.dontShowAgain": "Nicht mehr anzeigen",
   "@fileExplorer.quickLookHint.dontShowAgain": {
     "sourceHash": "f6f62e0"
+  },
+  "fileExplorer.quickLookTooLarge.message": "Diese Datei ist zu groß ({sizeText}) für die Übersicht (aktuelles Limit: {limitText}).",
+  "@fileExplorer.quickLookTooLarge.message": {
+    "sourceHash": "82ca6c0"
+  },
+  "fileExplorer.quickLookTooLarge.hint": "Entpacke die Datei zuerst, um sie dir anzusehen, oder erhöhe das Limit von {limitText} in den Einstellungen.",
+  "@fileExplorer.quickLookTooLarge.hint": {
+    "sourceHash": "463d8c9"
+  },
+  "fileExplorer.quickLookTooLarge.hintCopy": "Kopiere die Datei zuerst in einen Ordner auf diesem Mac, um sie dir in der Vorschau anzusehen, oder erhöhe das Limit von {limitText} in den Einstellungen.",
+  "@fileExplorer.quickLookTooLarge.hintCopy": {
+    "sourceHash": "ee59ecc"
+  },
+  "fileExplorer.quickLookTooLarge.editLimit": "Limit bearbeiten",
+  "@fileExplorer.quickLookTooLarge.editLimit": {
+    "sourceHash": "027d292"
+  },
+  "fileExplorer.quickLookTooLarge.dismiss": "Schließen",
+  "@fileExplorer.quickLookTooLarge.dismiss": {
+    "sourceHash": "48845bf"
   },
   "fileExplorer.navigation.groupFavorites": "Favoriten",
   "@fileExplorer.navigation.groupFavorites": {

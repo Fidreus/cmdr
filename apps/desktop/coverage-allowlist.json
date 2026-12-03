@@ -22,13 +22,13 @@
     "file-explorer/modifier-key-tracker.svelte.ts": {
       "reason": "Document event listeners, reactive Svelte state"
     },
-    "file-explorer/pane/DialogManager.svelte": {
+    "file-explorer/pane/dialogs/DialogManager.svelte": {
       "reason": "Pure rendering component, dialog state tested via parent"
     },
     "file-explorer/pane/DualPaneExplorer.svelte": {
       "reason": "Tested in integration.test.ts, complex component"
     },
-    "file-explorer/pane/ErrorPane.svelte": {
+    "file-explorer/pane/alt-views/ErrorPane.svelte": {
       "reason": "UI component, logic tested in error-pane-utils.test.ts"
     },
     "file-explorer/pane/FilePane.svelte": {
@@ -37,10 +37,10 @@
     "file-explorer/pane/debug-emitters.svelte.ts": {
       "reason": "Dev-only debug-window Tauri emit inside $effect factories; both effects no-op outside import.meta.env.DEV and in test mode"
     },
-    "file-explorer/pane/quick-look-follow.svelte.ts": {
+    "file-explorer/quick-look/quick-look-follow.svelte.ts": {
       "reason": "Reactive $effect factory driving quickLookSetPath IPC on cursor-follow + error-close; depends on FilePane refs and quick-look-state, exercised via DualPaneExplorer integration"
     },
-    "file-explorer/pane/tab-operations.ts": {
+    "file-explorer/tabs/tab-operations.ts": {
       "reason": "Extracted from DualPaneExplorer, depends on Tauri commands and confirmDialog"
     },
     "file-explorer/rename/rename-activation.ts": {

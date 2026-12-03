@@ -32,6 +32,9 @@ pub enum FreshKeyMove {
     /// The proactive loop's cadence (`askCmdr.proactive`, `askCmdr.wakeDelay`): it drives a timer
     /// parked on the loop's own thread, which has to re-read and re-arm.
     WakeCadence,
+    /// `askCmdr.interactiveModel`: read fresh at use, but the wake loop may be backing off a
+    /// model the provider refused, and another model is reason to try again now.
+    AgentModel,
 }
 
 /// The keys the backend reads fresh from `settings.json` after startup, and what each move asks.
@@ -42,11 +45,10 @@ pub fn fresh_key_move(key: &str) -> Option<FreshKeyMove> {
     match key {
         "askCmdr.enabled" => Some(FreshKeyMove::AskCmdrSwitch),
         "askCmdr.proactive" | "askCmdr.wakeDelay" => Some(FreshKeyMove::WakeCadence),
-        "askCmdr.interactiveModel"
-        | "askCmdr.chatMemorySize"
-        | "askCmdr.spendPause"
-        | "ai.reasoningEfforts"
-        | "aboutThis.aiVerdict" => Some(FreshKeyMove::ReadAtUse),
+        "askCmdr.interactiveModel" => Some(FreshKeyMove::AgentModel),
+        "askCmdr.chatMemorySize" | "askCmdr.spendPause" | "ai.reasoningEfforts" | "aboutThis.aiVerdict" => {
+            Some(FreshKeyMove::ReadAtUse)
+        }
         _ => None,
     }
 }

@@ -22,26 +22,32 @@ use crate::tools::propose::rename::{
 ///
 /// ❌ Not prose: the review dialog words each variant from the catalog
 /// (`rename-review-status.ts`); a `detail` here is for the log.
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, specta::Type)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, specta::Type, thiserror::Error)]
 #[serde(tag = "type", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum BulkRenameError {
     /// The review this plan belonged to is gone: the app restarted, or somebody
     /// already answered the group.
+    #[error("the review has expired")]
     ReviewExpired,
     /// Something moved under the review (a revised name, a different subset), so
     /// the plan has to be looked at again before it can run.
+    #[error("the plan changed under the review")]
     NeedsAnotherLook,
     /// The agent amended the plan since the revision the review showed, so nothing ran. The
     /// review re-reads the plan.
+    #[error("the agent amended the plan since the review showed it")]
     ListChanged,
     /// The plan has no rows left to apply.
+    #[error("no rows to apply")]
     NothingToApply,
     /// The row edit was turned down (the name, the row id, or the store).
+    #[error("row refused: {detail}")]
     RowRefused {
         /// What the propose layer reported, for the log.
         detail: String,
     },
     /// The rename batch wouldn't start, and nothing was renamed.
+    #[error("couldn't start: {reason}")]
     CouldntStart {
         /// Why, typed: a volume refusal carries the `WriteOperationError` the transfer
         /// dialogs already word.
@@ -49,31 +55,15 @@ pub enum BulkRenameError {
     },
     /// The check was stopped before it answered: the user pressed Stop checking, the review
     /// closed, or a newer check for this plan replaced it. Nothing ran.
+    #[error("the check was stopped")]
     Cancelled,
     /// Nothing above classifies it (a panicked task, Cmdr's own database not answering).
+    #[error("unexpected: {detail}")]
     Unexpected {
         /// What the runtime reported, for the log.
         detail: String,
     },
 }
-
-impl std::fmt::Display for BulkRenameError {
-    /// ❗ For logs and debugging only.
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::ReviewExpired => f.write_str("the review has expired"),
-            Self::NeedsAnotherLook => f.write_str("the plan changed under the review"),
-            Self::ListChanged => f.write_str("the agent amended the plan since the review showed it"),
-            Self::NothingToApply => f.write_str("no rows to apply"),
-            Self::RowRefused { detail } => write!(f, "row refused: {detail}"),
-            Self::CouldntStart { reason } => write!(f, "couldn't start: {reason}"),
-            Self::Cancelled => f.write_str("the check was stopped"),
-            Self::Unexpected { detail } => write!(f, "unexpected: {detail}"),
-        }
-    }
-}
-
-impl std::error::Error for BulkRenameError {}
 
 impl From<PreflightStopped> for BulkRenameError {
     fn from(stopped: PreflightStopped) -> Self {

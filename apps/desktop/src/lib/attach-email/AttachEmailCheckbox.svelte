@@ -106,7 +106,7 @@
                 containerStyle="max-width: 280px"
             />
             {#if email.typedEmailInvalid}
-                <p class="attach-email-hint" id={messageId}>{tString('common.attachEmailInvalid')}</p>
+                <p class="attach-email-hint type-fine-print" id={messageId}>{tString('common.attachEmailInvalid')}</p>
             {/if}
         </div>
     {/if}
@@ -127,7 +127,6 @@
 
     .attach-email-hint {
         margin: var(--spacing-xs) 0 0;
-        font-size: var(--font-size-xs);
         color: var(--color-error);
     }
 </style>

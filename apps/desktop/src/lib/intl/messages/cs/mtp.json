@@ -5,8 +5,8 @@
   },
   "mtp.connectedToast.body": "{platform, select, macos {Cmdr kvůli přístupu k tomuto zařízení pozastavil systémový proces macOS pro fotoaparáty (ptpcamerad). Pokud chcete zařízení používat v jiné aplikaci, vypněte v Nastavení podporu MTP.} windows {} linuxGnome {Pokud chcete toto zařízení používat v jiné aplikaci, vypněte v Předvolbách podporu MTP.} linuxKde {Pokud chcete toto zařízení používat v jiné aplikaci, vypněte v okně Nastavit Cmdr podporu MTP.} other {Pokud chcete toto zařízení používat v jiné aplikaci, vypněte v Nastavení podporu MTP.}}",
   "@mtp.connectedToast.body": {
-    "sourceHash": "b7aa493",
-    "sameAsSourceJustification": "The windows branch is empty on purpose (Windows shares the device with File Explorer, so the toast has no body line there); an empty branch has nothing to translate."
+    "sourceHash": "f349657",
+    "sameAsSourceJustification": "The windows branch is empty on purpose (Windows shares the device with File Explorer, so the toast has no body line there); every other branch is Czech."
   },
   "mtp.connectedToast.dontShowAgain": "Už nezobrazovat",
   "@mtp.connectedToast.dontShowAgain": {

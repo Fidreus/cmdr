@@ -97,29 +97,19 @@ pub struct ListingObservation {
 }
 
 /// Why an observation couldn't be taken.
-#[derive(Debug)]
+#[derive(Debug, thiserror::Error)]
 pub enum IngestError {
     /// Folding listings back into the index isn't built yet.
+    #[error("folding listings into the index isn't implemented")]
     NotImplemented,
     /// No index is registered for the observation's volume, so there's nothing to
     /// correct.
+    #[error("no index registered for volume '{volume_id}'")]
     NotIndexed {
         /// The volume the observation named.
         volume_id: String,
     },
 }
-
-impl std::fmt::Display for IngestError {
-    /// Diagnostic text for logs; the app renders its own words.
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::NotImplemented => f.write_str("folding listings into the index isn't implemented"),
-            Self::NotIndexed { volume_id } => write!(f, "no index registered for volume '{volume_id}'"),
-        }
-    }
-}
-
-impl std::error::Error for IngestError {}
 
 /// How current an answer has to be.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -247,6 +237,7 @@ impl ErrorLogText for SizeError {
     }
 }
 
+// Manual: `Display` is `write_plain` over the `ErrorLogText` text, which `#[error]` can't express.
 impl std::error::Error for SizeError {}
 
 impl super::Index {

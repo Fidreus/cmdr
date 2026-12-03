@@ -689,6 +689,9 @@ impl<'a> Walk<'a, '_> {
                         source_volume.as_ref(),
                         &child_source,
                         entry.is_symlink,
+                        // The node off the row where the listing names one (SMB,
+                        // NFS): no `reached_node` round trip per folder.
+                        entry.node_id,
                         &at.path,
                         root,
                         root_links,

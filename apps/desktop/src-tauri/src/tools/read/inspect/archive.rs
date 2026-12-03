@@ -12,14 +12,17 @@
 //! An encrypted file is refused before any byte is extracted: the tool has no password path.
 
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
+
+use cmdr_fs::app_path::AppPathBuf;
 
 use serde::Serialize;
 
 use super::{Content, FileRow, ReadFailure, TextAsk, UnreadableReason, ok_row, spoken_modified, status_for};
 use crate::file_system::volume::RoutedKind;
-use crate::file_system::volume::VolumeError;
 use crate::file_system::volume::manager::get_volume_manager;
+use crate::file_system::volume::{Volume, VolumeError};
 use crate::file_viewer::ViewerError;
 use crate::file_viewer::materialize::MaterializedFile;
 use crate::search::format_size;
@@ -101,36 +104,17 @@ pub(super) fn route_archive_path(
     cancel: &AtomicBool,
     extract: ExtractFn,
 ) -> Routed {
-    // The viewer and archive seams below still key by `std::path` text.
-    let p: &Path = &crate::app_text::as_std_path_text(path);
-    // The one inner-path parser (`boundary.rs`): the archive file, and the path inside it
-    // (empty for the archive itself), which is also the index key.
-    let Some((archive_path, inner)) = archive_boundary_candidate(p) else {
+    let Some(route) = resolve_archive(path, volume_id) else {
         return Routed::Plain;
     };
-    // The dispatch's path door already answered every `..` (`tools/agent_path.rs`), so the
-    // text reads as the app path it is; text that isn't one has no archive to route through.
-    let Ok(Some(app_path)) = crate::commands::wire_path::app_path(path) else {
+    let Some(archive) = route.archive() else {
         return Routed::Plain;
     };
-    let resolved = tauri::async_runtime::block_on(get_volume_manager().resolve(volume_id, &app_path));
-    if !resolved.routed.is_some_and(RoutedKind::is_archive) {
-        return Routed::Plain;
-    }
-    // `None` is an unmount race after the boundary confirmed; the plain pipeline's stat
-    // then answers honestly (`missing`).
-    let Some(volume) = resolved.volume else {
-        return Routed::Plain;
-    };
-    let Some(archive) = volume.as_any().downcast_ref::<ArchiveVolume>() else {
-        return Routed::Plain;
-    };
-    let inner = inner.to_string_lossy().into_owned();
     Routed::Row(inspect_archive_path(
         Located {
             path,
-            archive_path: &archive_path,
-            inner: &inner,
+            archive_path: &route.archive_path,
+            inner: &route.inner,
             volume_id,
         },
         archive,
@@ -138,6 +122,55 @@ pub(super) fn route_archive_path(
         cancel,
         extract,
     ))
+}
+
+/// A path that crosses into a confirmed archive: the archive volume serving it, and where
+/// the path sits on it.
+pub(super) struct ArchiveRoute {
+    /// Always an [`ArchiveVolume`] ([`resolve_archive`] checked).
+    pub volume: Arc<dyn Volume>,
+    /// The path on `volume`, as its listing and its extracts name it.
+    pub entry: AppPathBuf,
+    /// The archive file, sliced from the requested path.
+    pub archive_path: PathBuf,
+    /// The path inside it (the index key), `""` for the archive itself.
+    pub inner: String,
+}
+
+impl ArchiveRoute {
+    pub(super) fn archive(&self) -> Option<&ArchiveVolume> {
+        self.volume.as_any().downcast_ref::<ArchiveVolume>()
+    }
+}
+
+/// The archive route for `path`, or `None` when it reads as a plain path (no
+/// archive-named component, a name that isn't a real archive, an unmount race). The one
+/// resolve the per-path read and the one-pass read (`one_pass.rs`) share.
+pub(super) fn resolve_archive(path: &str, volume_id: &str) -> Option<ArchiveRoute> {
+    // The viewer and archive seams below still key by `std::path` text.
+    let p: &Path = &crate::app_text::as_std_path_text(path);
+    // The one inner-path parser (`boundary.rs`): the archive file, and the path inside it
+    // (empty for the archive itself), which is also the index key.
+    let (archive_path, inner) = archive_boundary_candidate(p)?;
+    // The dispatch's path door already answered every `..` (`tools/agent_path.rs`), so the
+    // text reads as the app path it is; text that isn't one has no archive to route through.
+    let Ok(Some(app_path)) = crate::commands::wire_path::app_path(path) else {
+        return None;
+    };
+    let resolved = tauri::async_runtime::block_on(get_volume_manager().resolve(volume_id, &app_path));
+    if !resolved.routed.is_some_and(RoutedKind::is_archive) {
+        return None;
+    }
+    // `None` is an unmount race after the boundary confirmed; the plain pipeline's stat
+    // then answers honestly (`missing`).
+    let route = ArchiveRoute {
+        volume: resolved.volume?,
+        entry: resolved.path,
+        archive_path,
+        inner: inner.to_string_lossy().into_owned(),
+    };
+    route.archive()?;
+    Some(route)
 }
 
 /// Where a requested path sits: the archive file, and the inner path (the index key).
@@ -209,6 +242,21 @@ fn inspect_archive_path(
         Ok(None) => return FileRow::Missing { path: owned },
         Err(e) => return status_for(owned, ReadFailure::Viewer(e)),
     };
+    row_from_extracted(owned, p, &node, extracted, ask, cancel)
+}
+
+/// The row for an archive FILE whose bytes sit in `extracted`, read by the per-kind
+/// pipeline under the node's size and date. Shared by the per-path read above and the
+/// one-pass read (`one_pass.rs`), so a member answers the same row either way. Owns the
+/// temp: removed however the read ends.
+pub(super) fn row_from_extracted(
+    owned: String,
+    p: &Path,
+    node: &ArchiveNode,
+    extracted: MaterializedFile,
+    ask: &TextAsk,
+    cancel: &AtomicBool,
+) -> FileRow {
     let _cleanup = TempCleanup(extracted.cleanup_dir);
     let size = node
         .size

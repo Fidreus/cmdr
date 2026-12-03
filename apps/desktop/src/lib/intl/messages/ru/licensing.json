@@ -434,7 +434,7 @@
   },
   "licensing.section.includedAi": "Cmdr AI: бесплатно на время бета-тестирования, с вашим API-ключом или на устройстве",
   "@licensing.section.includedAi": {
-    "sourceHash": "1fec548"
+    "sourceHash": "96ef46c"
   },
   "licensing.section.commercialNeeded": "Чтобы использовать Cmdr для работы, в том числе по найму, по договору или в своем бизнесе, нужна коммерческая лицензия. Сначала его можно до 14 дней попробовать на работе.",
   "@licensing.section.commercialNeeded": {

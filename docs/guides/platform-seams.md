@@ -6,8 +6,8 @@ Business logic above the seam asks once and never names an OS.
 
 Why: the code that came before used six different dispatch patterns (sibling modules, `use … as platform` aliases,
 `#[path]` swaps, one IPC command per OS, hand-mirrored `stubs/`, inline `cfg` in business logic), nothing checked that
-the arms agreed, and `not(target_os = "macos")` arms meant "Linux" only by accident. Evidence:
-`docs/notes/windows-port/app-audit.md` § "How platform dispatch is done today".
+the arms agreed, and `not(target_os = "macos")` arms meant "Linux" only by accident. (Counted in the 2026-11-04 audit of
+the app crate at `7a199a9705`; git holds it.)
 
 ## The shape
 
@@ -109,7 +109,7 @@ Where the emitting lives, and why:
 - ✅ A build-dependency crate with no dependencies of its own: the standard Rust shape (the `cfg_aliases` crate is the
   public version), one definition, tested on its own, and each member's script stays one call. A member that names a cfg
   adds `cmdr-platform-cfg` under `[build-dependencies]` and calls `cmdr_platform_cfg::emit()`. A crate the browser demo
-  links also adds the crate to the demo image's inputs (`crates/cmdr-listing-wasm/DETAILS.md` § The build).
+  links also adds the crate to the demo image's inputs (`crates/cmdr-demo/DETAILS.md` § The build).
 
 ## Enforcement
 

@@ -9,6 +9,7 @@ import {
   getScrollToPositionVariable,
   type VirtualScrollConfig,
 } from './virtual-scroll'
+import { MAX_SCROLL_EXTENT_PX } from '#lib/ui/scaled-scroll'
 
 /** Helper: build a prefix-sum array from per-item widths. */
 function prefixSumsFrom(widths: number[]): number[] {
@@ -512,5 +513,144 @@ describe('getScrollToPositionVariable', () => {
     it('throws when index exceeds totalItems', () => {
       expect(() => getScrollToPositionVariable(prefixSums, 100, 0, containerSize)).toThrow(/out of range/)
     })
+  })
+})
+
+// WebKit clamps a box past 2^25 px, so past `MAX_SCROLL_EXTENT_PX` the panes scroll a scaled
+// position (`#lib/ui/scaled-scroll.ts`). 3,000,000 rows of 24 px are 72M virtual pixels.
+describe('past the browser height cap (Full view)', () => {
+  const itemSize = 24
+  const containerSize = 480
+  const totalItems = 3_000_000
+  const trailingGutter = 4
+  /** The spacer's last scroll offset: the content minus what the scroller shows of it. */
+  const maxScroll = MAX_SCROLL_EXTENT_PX - (containerSize - trailingGutter)
+
+  function windowAt(scrollOffset: number) {
+    return calculateVirtualWindow({
+      direction: 'vertical',
+      itemSize,
+      bufferSize: 5,
+      containerSize,
+      scrollOffset,
+      totalItems,
+      trailingGutter,
+    })
+  }
+
+  /** Where item `index` shows, in pixels below the viewport's top, at `scrollOffset`. */
+  function shownAt(index: number, scrollOffset: number): number {
+    const w = windowAt(scrollOffset)
+    expect(index).toBeGreaterThanOrEqual(w.startIndex)
+    expect(index).toBeLessThan(w.endIndex)
+    return w.offset + (index - w.startIndex) * itemSize - scrollOffset
+  }
+
+  it('caps the scroll content and scales the offset', () => {
+    const w = windowAt(0)
+    expect(w.totalSize).toBe(MAX_SCROLL_EXTENT_PX)
+    expect(w.ratio).toBeCloseTo((totalItems * itemSize - (containerSize - trailingGutter)) / maxScroll)
+    expect(w.startIndex).toBe(0)
+    expect(w.offset).toBe(0)
+  })
+
+  it('shows the last row at the scroller end, above the bottom gutter', () => {
+    const w = windowAt(maxScroll)
+    expect(w.endIndex).toBe(totalItems)
+    expect(shownAt(totalItems - 1, maxScroll)).toBeCloseTo(containerSize - trailingGutter - itemSize, 1)
+  })
+
+  it('reaches the very last row of a 3M-row list by scroll-to-row', () => {
+    const w0 = windowAt(0)
+    const target = getScrollToPosition(totalItems - 1, itemSize, 0, containerSize, w0.ratio)
+    expect(target).toBeDefined()
+    expect(target).toBeLessThanOrEqual(maxScroll)
+    const top = shownAt(totalItems - 1, target ?? 0)
+    expect(top).toBeGreaterThanOrEqual(0)
+    expect(top + itemSize).toBeLessThanOrEqual(containerSize)
+  })
+
+  it('round-trips a scroll-to-row to a window that shows the row whole, from either end and across the cap', () => {
+    const ratio = windowAt(0).ratio
+    const capRow = Math.floor(MAX_SCROLL_EXTENT_PX / itemSize)
+    const rows = [0, 1, 19, 20, 21, 1_000, capRow - 1, capRow, capRow + 1, 1_500_000, totalItems - 2, totalItems - 1]
+    for (const from of [0, maxScroll]) {
+      for (const index of rows) {
+        const target = getScrollToPosition(index, itemSize, from, containerSize, ratio) ?? from
+        expect(Number.isInteger(target)).toBe(true)
+        expect(target).toBeGreaterThanOrEqual(0)
+        expect(target).toBeLessThanOrEqual(maxScroll)
+        const top = shownAt(index, target)
+        expect(top).toBeGreaterThanOrEqual(0)
+        expect(top + itemSize).toBeLessThanOrEqual(containerSize)
+        // Once shown, the row needs no further scroll: a repeated reveal is a no-op.
+        expect(getScrollToPosition(index, itemSize, target, containerSize, ratio)).toBeUndefined()
+      }
+    }
+  })
+
+  it('keeps each drawn row at its virtual position for any scroll offset', () => {
+    for (const scrollOffset of [0, 3, 150, 1_234_567, 20_000_000, maxScroll]) {
+      const w = windowAt(scrollOffset)
+      const virtualOffset = scrollOffset * w.ratio
+      expect(w.virtualOffset).toBeCloseTo(virtualOffset, 3)
+      const first = Math.floor(virtualOffset / itemSize)
+      expect(shownAt(first, scrollOffset)).toBeCloseTo(first * itemSize - virtualOffset, 1)
+      // A tiny float written as `1.4e-8px` is invalid CSS, and the old transform would stay.
+      expect(String(w.offset)).not.toContain('e')
+    }
+  })
+
+  it('leaves a list under the cap exactly as before', () => {
+    const w = calculateVirtualWindow({
+      direction: 'vertical',
+      itemSize,
+      bufferSize: 5,
+      containerSize,
+      scrollOffset: 12_345,
+      totalItems: 1_000_000,
+      trailingGutter,
+    })
+    expect(w.ratio).toBe(1)
+    expect(w.totalSize).toBe(24_000_000)
+    expect(w.virtualOffset).toBe(12_345)
+    expect(w.offset).toBe(w.startIndex * itemSize)
+    expect(getScrollToPosition(10, itemSize, 12_345, containerSize, w.ratio)).toBe(240)
+  })
+})
+
+describe('past the browser width cap (Brief view)', () => {
+  const containerSize = 800
+  const totalItems = 400_000
+  // Mixed widths, 100 px on average: 40M virtual pixels.
+  const prefixSums = prefixSumsFrom(Array.from({ length: totalItems }, (_, i) => (i % 2 === 0 ? 80 : 120)))
+  const maxScroll = MAX_SCROLL_EXTENT_PX - containerSize
+
+  function shownAt(index: number, scrollOffset: number): number {
+    const w = calculateVirtualWindowVariable(prefixSums, 2, containerSize, scrollOffset, totalItems)
+    expect(index).toBeGreaterThanOrEqual(w.startIndex)
+    expect(index).toBeLessThan(w.endIndex)
+    return w.offset + prefixSums[index] - prefixSums[w.startIndex] - scrollOffset
+  }
+
+  it('caps the scroll content and ends the scroller on the last column', () => {
+    const w = calculateVirtualWindowVariable(prefixSums, 2, containerSize, maxScroll, totalItems)
+    expect(w.totalSize).toBe(MAX_SCROLL_EXTENT_PX)
+    expect(w.endIndex).toBe(totalItems)
+    expect(shownAt(totalItems - 1, maxScroll)).toBeCloseTo(containerSize - 120, 1)
+  })
+
+  it('round-trips a scroll-to-column to a window that shows the column whole', () => {
+    const { ratio } = calculateVirtualWindowVariable(prefixSums, 2, containerSize, 0, totalItems)
+    expect(ratio).toBeGreaterThan(1)
+    for (const from of [0, maxScroll]) {
+      for (const index of [0, 1, 320_000, 333_333, totalItems - 1]) {
+        const target = getScrollToPositionVariable(prefixSums, index, from, containerSize, ratio) ?? from
+        expect(target).toBeLessThanOrEqual(maxScroll)
+        const left = shownAt(index, target)
+        expect(left).toBeGreaterThanOrEqual(0)
+        expect(left + prefixSums[index + 1] - prefixSums[index]).toBeLessThanOrEqual(containerSize)
+      }
+    }
   })
 })

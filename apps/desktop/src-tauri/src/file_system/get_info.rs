@@ -23,31 +23,21 @@
 //! for the frontend to explain.
 
 /// Why `open_get_info` couldn't ask Finder for the window.
-#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize, specta::Type)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize, specta::Type, thiserror::Error)]
 #[serde(tag = "type", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum GetInfoError {
     /// The user turned off Cmdr's control of Finder (System Settings > Privacy &
     /// Security > Automation), so macOS would drop the ask without a word.
+    #[error("automation of Finder is turned off")]
     AutomationDenied,
     /// `osascript` couldn't be spawned. Carries the OS errno where there is one, so
     /// nothing has to read the message.
+    #[error("osascript launch refused (errno {errno:?})")]
     LaunchRefused { errno: Option<i32> },
     /// The ask didn't finish inside the command's deadline.
+    #[error("timed out")]
     TimedOut,
 }
-
-impl std::fmt::Display for GetInfoError {
-    /// ❗ For logs only; the frontend words the variant.
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::AutomationDenied => f.write_str("automation of Finder is turned off"),
-            Self::LaunchRefused { errno } => write!(f, "osascript launch refused (errno {errno:?})"),
-            Self::TimedOut => f.write_str("timed out"),
-        }
-    }
-}
-
-impl std::error::Error for GetInfoError {}
 
 /// Asks Finder to open its Get Info window for `path`, unless the user has turned
 /// that off. Returns once `osascript` is spawned; the window (or the first-time

@@ -100,7 +100,7 @@
 
         <div class="version-info">
             <span class="version">{tString('licensing.about.version', { version })}</span>
-            <p class="beta-note">
+            <p class="beta-note type-caption">
                 <Trans key="licensing.about.betaNote" snippets={{ github }} />
             </p>
         </div>
@@ -109,7 +109,7 @@
             <p class="license-description">{getLicenseDescription()}</p>
         </div>
 
-        <p class="ai-attribution">{tString('licensing.about.aiAttribution')}</p>
+        <p class="ai-attribution type-hint">{tString('licensing.about.aiAttribution')}</p>
 
         <div class="links">
             <a href="https://getcmdr.com" onclick={handleLinkClick('https://getcmdr.com')}
@@ -131,7 +131,7 @@
             >
         </div>
 
-        <p class="copyright">{tString('licensing.about.copyright')}</p>
+        <p class="copyright type-hint">{tString('licensing.about.copyright')}</p>
     </div>
 </ModalDialog>
 
@@ -160,16 +160,15 @@
     }
 
     .app-name {
+        /* allowed-typography: display size, bigger than any named style */
         font-size: 28px;
-        font-weight: 600;
+        font-weight: var(--font-weight-semibold); /* allowed-typography: display size pairs with semibold */
         margin: 0 0 var(--spacing-xs);
-        color: var(--color-text-primary);
     }
 
     .app-tagline {
         color: var(--color-text-secondary);
         margin: 0 0 var(--spacing-lg);
-        font-size: var(--font-size-md);
     }
 
     .version-info {
@@ -178,13 +177,10 @@
 
     .version {
         color: var(--color-text-secondary);
-        font-size: var(--font-size-md);
     }
 
     .beta-note {
         margin: var(--spacing-xs) 0 0;
-        font-size: var(--font-size-sm);
-        color: var(--color-text-secondary);
     }
 
     .license-info {
@@ -195,15 +191,11 @@
     }
 
     .license-description {
-        color: var(--color-text-primary);
-        font-size: var(--font-size-md);
         line-height: var(--font-line-height-prose);
         margin: 0;
     }
 
     .ai-attribution {
-        color: var(--color-text-tertiary);
-        font-size: var(--font-size-sm);
         margin: 0 0 var(--spacing-lg);
     }
 
@@ -214,7 +206,6 @@
     .links a {
         color: var(--color-accent-text);
         text-decoration: none;
-        font-size: var(--font-size-md);
     }
 
     .links a:hover {
@@ -227,8 +218,6 @@
     }
 
     .copyright {
-        color: var(--color-text-tertiary);
-        font-size: var(--font-size-sm);
         margin: 0;
     }
 </style>

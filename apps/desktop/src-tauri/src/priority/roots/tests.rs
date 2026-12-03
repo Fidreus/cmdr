@@ -40,6 +40,10 @@ fn inputs(home: &Path) -> RootInputs {
         tabs: Vec::new(),
         favorites: Vec::new(),
         recent: Vec::new(),
+        standard_folders: ["Downloads", "Documents", "Desktop", "Pictures", "Movies", "Music"]
+            .iter()
+            .map(|folder| home.join(folder))
+            .collect(),
         fda_pending: false,
     }
 }

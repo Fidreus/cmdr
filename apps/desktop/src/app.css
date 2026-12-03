@@ -114,7 +114,8 @@
   --color-field-border: var(--color-control-border);
 
   /* === Text === */
-  --color-text-primary: #1a1a1a;
+  /* macOS `labelColor` (black at 85%) over white: the ink Finder draws its rows in. */
+  --color-text-primary: #262626;
   --color-text-secondary: #666666;
   --color-text-tertiary: #666666;
   /* Quiet, de-emphasized text: hidden-entry names (dotfiles, `UF_HIDDEN`, root
@@ -160,11 +161,15 @@
   --color-accent-subtle: color-mix(in oklch, var(--color-accent), transparent 85%);
   /* Text-selection fill inside text fields (the global `::selection` rule in
      `app-field.css`): an opaque accent shade at 3:1 on `--color-bg-primary` and
-     4.5:1 under `--color-text-primary`. First paint only: `accent-color.ts`
+     4.5:1 under `--color-text-on-selection`. First paint only: `accent-color.ts`
      writes the active accent's shade (`textSelectionFill`), and the contrast
      check gates both ratios for every accent. This is Cmdr gold's (dark
      override in the prefers-color-scheme block below). */
   --color-accent-selection: #b08505;
+  /* The ink of text selected in a field, over `--color-accent-selection`. A step stronger than
+     `--color-text-primary`: the fill needs 3:1 on the field AND 4.5:1 under this, and at the
+     primary's `labelColor` strength no dark-mode shade clears both. */
+  --color-text-on-selection: #1a1a1a;
   /* A text selection drawn while its field is unfocused: macOS's quiet inactive-selection gray,
      under `--color-text-primary` (dark override in the prefers-color-scheme block below). Used by
      the range editor's text box, whose selection matters with the box unfocused. */
@@ -523,9 +528,21 @@
   --font-scale: 1;
   --font-size-xs: 0.625rem; /* 10px */
   --font-size-sm: 0.75rem; /* 12px */
+  /* File pane rows (Full and Brief), Finder's list size (the Windows look keeps 12px). Every pane
+     width measurer reads this token (`lib/font-metrics/pane-font-size.ts`), so keep it a plain
+     rem or px value it can parse. */
+  --font-size-pane: 0.8125rem; /* 13px */
   --font-size-md: 0.875rem; /* 14px */
   --font-size-lg: 1rem; /* 16px */
   --font-size-xl: 1.25rem; /* 20px */
+
+  /* === Weight ===
+     Three steps. A component reaches for a named text style (`.type-*`, `app-utilities.css`)
+     before a weight; these are what those styles, and the rare one-off, are made of.
+     `docs/design-system.md` § Typography. */
+  --font-weight-regular: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
 
   /* === Leading (line height) ===
      Four values, and only one of them is ever a judgment call. Leading is a
@@ -847,6 +864,7 @@
     /* Text-selection fill (see `:root`): Cmdr gold's dark shade. Light text on a dark field
        leaves a narrow window, so it sits right at 3:1 and 4.5:1. */
     --color-accent-selection: #836403;
+    --color-text-on-selection: #e8e8e8;
     /* Checkerboard pair for dark mode: lifted off `--color-bg-primary` so the stage
        reads as a distinct surface, tile ~1.7:1 against base. */
     --color-checkerboard-base: #262626;
@@ -900,7 +918,9 @@
     --shadow-dialog: 0 32px 64px rgba(0, 0, 0, 0.6), 0 12px 24px rgba(0, 0, 0, 0.45), 0 2px 6px rgba(0, 0, 0, 0.35);
 
     /* === Text === */
-    --color-text-primary: #e8e8e8;
+    /* macOS dark `labelColor` (white at alpha 0.847) composited over our `#1e1e1e` canvas,
+       which is also native `windowBackgroundColor`: the ink Finder's dark rows show. */
+    --color-text-primary: #dddddd;
     --color-text-secondary: #c4c4c4;
     --color-text-tertiary: #aaaaaa;
     /* See the light-mode twin for why this is its own token. Dark is the
@@ -1178,6 +1198,9 @@ html.increase-contrast {
     --color-border: #808080;
     --color-border-subtle: #5c5c5c;
     --color-control-border: #a0a0a0;
+    /* Brighter than the default `#dddddd`, which this block's `#d9d9d9` secondary text
+       nearly matches, so names keep their step above sizes and dates. */
+    --color-text-primary: #e8e8e8;
     --color-text-secondary: #d9d9d9;
     --color-text-tertiary: #c8c8c8;
     /* The default `#aaaaaa` falls under AA on a striped 25% warm or green tint. */
@@ -1251,18 +1274,24 @@ html.reduce-transparency {
    Global Focus Styles
    ============================================================================= */
 
-/* Consistent focus-visible outline for all interactive elements */
+/* The one focus ring: a solid `--color-focus-ring` outline (the accent on macOS, WinUI's
+   focus stroke on Windows, `CanvasText` under a contrast theme; `app-controls*.css`),
+   `--spacing-focus-ring-width` thick, `--spacing-focus-ring-offset` outside the element (all
+   three tokens live in `app-controls.css`). Buttons and links get it here; any other
+   focusable element takes the `.focus-ring` class. A component doesn't write its own
+   `outline` (`pnpm check focus-ring`). */
 button:focus-visible,
 a:focus-visible,
-[role='button']:focus-visible {
-  outline: 2px solid var(--color-accent);
-  outline-offset: 2px;
+[role='button']:focus-visible,
+.focus-ring:focus-visible {
+  outline: var(--spacing-focus-ring-width) solid var(--color-focus-ring);
+  outline-offset: var(--spacing-focus-ring-offset);
 }
 
 /* Increase contrast: an ink ring fills the 2px gap inside the accent outline, so the
    ring clears 3:1 against any surface with any accent (see § Increase contrast). */
-html.increase-contrast :is(button, a, [role='button']):focus-visible {
-  box-shadow: 0 0 0 2px var(--color-focus-ink);
+html.increase-contrast :is(button, a, [role='button'], .focus-ring):focus-visible {
+  box-shadow: 0 0 0 var(--spacing-focus-ring-offset) var(--color-focus-ink);
 }
 
 /* =============================================================================
@@ -1293,7 +1322,11 @@ html.increase-contrast :is(button, a, [role='button']):focus-visible {
   }
 }
 
-/* Leading, set once per text surface and inherited from there.
+/* Body type, set once per text surface and inherited from there: the size and the
+ * leading. Text a component doesn't style reads as body (14px), never as the
+ * browser's 16px default, which is our title size. A component that needs
+ * something else uses a named text style (`.type-*`, `app-utilities.css`).
+ * The colour needs no rule here: `body` already sets the primary text colour.
  *
  * A unitless line height inherits as a RATIO, so one declaration per surface
  * gives every descendant the right leading for its own font size, and a
@@ -1312,6 +1345,7 @@ html.increase-contrast :is(button, a, [role='button']):focus-visible {
 .shortcuts-window,
 .queue-window,
 .debug-window {
+  font-size: var(--font-size-md);
   line-height: var(--font-line-height-normal);
 }
 

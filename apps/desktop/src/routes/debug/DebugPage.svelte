@@ -248,7 +248,7 @@
 
     <div class="debug-layout">
         <aside class="debug-sidebar">
-            <div class="debug-sidebar-title">Debug</div>
+            <div class="debug-sidebar-title type-group-heading">Debug</div>
             <nav class="debug-section-list" aria-label="Debug sections">
                 {#each SECTIONS as section (section.id)}
                     <button
@@ -316,9 +316,9 @@
            `lib/debug/debug-window.ts`. Token is the settings-only one
            because both windows want the same glass look. */
         background: var(--color-bg-settings-primary);
-        color: var(--color-text-primary);
+        color: var(--color-text-primary); /* allowed-typography: debug window panel: dense dev one-off */
         font-family: var(--font-system), sans-serif;
-        font-size: var(--font-size-sm);
+        font-size: var(--font-size-sm); /* allowed-typography: debug window panel: dense dev one-off */
         /* `clip`, not `hidden`: keeps the shell from being a scroll container, so
            no stray absolutely-positioned descendant can scroll the window under
            the traffic lights. See the matching note in `routes/settings/+page.svelte`, and
@@ -330,7 +330,7 @@
         /* Match the OS window corner radius (16 px) so the webview clip
            lines up with the NSWindow's rounded corners. */
         border-radius: var(--radius-window);
-        outline: none;
+        outline: none; /* allowed-focus-ring: window container is focused programmatically for keyboard handling; no ring wanted */
     }
 
     @supports not (overflow: clip) {
@@ -374,11 +374,8 @@
 
     .debug-sidebar-title {
         padding: var(--spacing-xs) var(--spacing-md) var(--spacing-sm);
-        font-size: var(--font-size-xs);
-        font-weight: 600;
         text-transform: uppercase;
         letter-spacing: 0.5px;
-        color: var(--color-text-tertiary);
     }
 
     .debug-section-list {
@@ -397,8 +394,8 @@
         background: none;
         border: none;
         text-align: left;
-        color: var(--color-text-primary);
-        font-size: var(--font-size-sm);
+        color: var(--color-text-primary); /* allowed-typography: debug window panel: dense dev one-off */
+        font-size: var(--font-size-sm); /* allowed-typography: debug window panel: dense dev one-off */
         font-family: inherit;
         border-radius: var(--radius-sm);
         cursor: default;
@@ -430,7 +427,7 @@
         flex: 1;
         overflow-y: auto;
         padding: var(--spacing-lg);
-        outline: none;
+        outline: none; /* allowed-focus-ring: scroll container for keyboard handling; the sections inside carry the focus indicators */
         min-width: 0;
     }
 
@@ -449,11 +446,11 @@
 
     :global(.debug-section h2) {
         margin: 0 0 var(--spacing-md);
-        font-size: var(--font-size-sm);
-        font-weight: 600;
+        font-size: var(--font-size-sm); /* allowed-typography: debug window panel: dense dev one-off */
+        font-weight: var(--font-weight-semibold); /* allowed-typography: debug window panel: dense dev one-off */
         text-transform: uppercase;
         letter-spacing: 0.5px;
-        color: var(--color-text-secondary);
+        color: var(--color-text-secondary); /* allowed-typography: debug window panel: dense dev one-off */
     }
 
     :global(.toggle-row) {
@@ -470,8 +467,8 @@
     }
 
     :global(.toggle-row span) {
-        font-size: var(--font-size-md);
-        color: var(--color-text-primary);
+        font-size: var(--font-size-md); /* allowed-typography: debug window panel: dense dev one-off */
+        color: var(--color-text-primary); /* allowed-typography: debug window panel: dense dev one-off */
     }
 
     /* Small action button + inline status message shared across panels:
@@ -479,10 +476,10 @@
        SMB diagnostics; `.index-message` by drive-index and operation-log. */
     :global(.index-button) {
         padding: 4px var(--spacing-md);
-        font-size: var(--font-size-sm);
+        font-size: var(--font-size-sm); /* allowed-typography: debug window panel: dense dev one-off */
         font-family: var(--font-system), sans-serif;
         background: var(--color-bg-tertiary);
-        color: var(--color-text-primary);
+        color: var(--color-text-primary); /* allowed-typography: debug window panel: dense dev one-off */
         border: 1px solid var(--color-border);
         border-radius: var(--radius-sm);
     }
@@ -492,16 +489,16 @@
     }
 
     :global(.index-message) {
-        font-size: var(--font-size-xs);
-        color: var(--color-text-tertiary);
+        font-size: var(--font-size-xs); /* allowed-typography: debug window panel: dense dev one-off */
+        color: var(--color-text-tertiary); /* allowed-typography: debug window panel: dense dev one-off */
     }
 
     /* Empty-state line shared by the drive-index, navigation-history, and
        operation-log panels. */
     :global(.no-history) {
         margin: 0;
-        font-size: var(--font-size-sm);
-        color: var(--color-text-tertiary);
+        font-size: var(--font-size-sm); /* allowed-typography: debug window panel: dense dev one-off */
+        color: var(--color-text-tertiary); /* allowed-typography: debug window panel: dense dev one-off */
         font-style: italic;
     }
 
@@ -514,9 +511,9 @@
         align-items: center;
         padding: 2px var(--spacing-sm);
         border-radius: var(--radius-sm);
-        font-size: var(--font-size-xs);
-        font-weight: 600;
-        color: var(--color-text-primary);
+        font-size: var(--font-size-xs); /* allowed-typography: debug window panel: dense dev one-off */
+        font-weight: var(--font-weight-semibold); /* allowed-typography: debug window panel: dense dev one-off */
+        color: var(--color-text-primary); /* allowed-typography: debug window panel: dense dev one-off */
     }
 
     :global(.status-badge.active) {
@@ -541,13 +538,13 @@
         justify-content: center;
         width: 14px;
         height: 14px;
-        font-size: var(--font-size-xs);
-        font-weight: 600;
+        font-size: var(--font-size-xs); /* allowed-typography: debug window panel: dense dev one-off */
+        font-weight: var(--font-weight-semibold); /* allowed-typography: debug window panel: dense dev one-off */
         font-style: italic;
         font-family: var(--font-system), sans-serif;
         border-radius: 50%;
         background: var(--color-bg-tertiary);
-        color: var(--color-text-tertiary);
+        color: var(--color-text-tertiary); /* allowed-typography: debug window panel: dense dev one-off */
         cursor: help;
         vertical-align: middle;
         margin-left: 2px;

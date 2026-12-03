@@ -2,23 +2,9 @@
 
 import { type UnlistenFn } from '@tauri-apps/api/event'
 import { commands, events } from '#lib/ipc/bindings.js'
-import type { ParsedScope, PrepareResult, SearchResult } from './ipc-types'
-import { throwIpcError } from './ipc-types'
-import type {
-  DirectorySortMode,
-  HistoryEntry,
-  LiveSearchStart,
-  SearchCancelledEvent,
-  SearchCompleteEvent,
-  SearchErrorEvent,
-  SearchProgressEvent,
-  SearchQuery,
-  SearchSortAnswer,
-  SearchSortRow,
-  SortColumn,
-  SortOrder,
-  TranslateResult,
-} from '#lib/ipc/bindings.js'
+import type { PrepareResult } from './ipc-types'
+import { forwardIpc, listenEvent, throwIpcError, unwrapIpc, unwrapVoidIpc } from './ipc-types'
+import type { HistoryEntry, TranslateResult } from '#lib/ipc/bindings.js'
 
 /**
  * Starts loading a volume's search index in the background.
@@ -35,11 +21,7 @@ export async function prepareSearchIndex(volumeId: string | null = null): Promis
 }
 
 /** Searches the in-memory index. Returns empty results if index isn't loaded yet. */
-export async function searchFiles(query: SearchQuery): Promise<SearchResult> {
-  const res = await commands.searchFiles(query)
-  if (res.status === 'error') throwIpcError(res.error)
-  return res.data
-}
+export const searchFiles = unwrapIpc(() => commands.searchFiles)
 
 /**
  * Orders a search-results pane's rows, answering with the input indices in the
@@ -50,14 +32,7 @@ export async function searchFiles(query: SearchQuery): Promise<SearchResult> {
  * comparator every directory listing sorts by, so the two can't drift. Callers go
  * through `#lib/search/snapshot-sort.svelte.ts` rather than here directly.
  */
-export async function sortSearchResults(
-  rows: SearchSortRow[],
-  sortBy: SortColumn,
-  sortOrder: SortOrder,
-  dirSortMode: DirectorySortMode,
-): Promise<SearchSortAnswer> {
-  return commands.sortSearchResults(rows, sortBy, sortOrder, dirSortMode)
-}
+export const sortSearchResults = forwardIpc(() => commands.sortSearchResults)
 
 /**
  * Starts a search that answers over TIME: the index's half first, then whatever the
@@ -71,55 +46,29 @@ export async function sortSearchResults(
  * that arrives after a larger one starts out superseded, so the question asked last wins
  * whatever order the starts reach the backend in.
  */
-export async function searchFilesStreaming(query: SearchQuery, runId: string, order: number): Promise<LiveSearchStart> {
-  const res = await commands.searchFilesStreaming(query, runId, order)
-  if (res.status === 'error') throwIpcError(res.error)
-  return res.data
-}
+export const searchFilesStreaming = unwrapIpc(() => commands.searchFilesStreaming)
 
 /** Stops a live search and the walk behind it. Resolves to whether there was one. */
-export async function cancelSearch(runId: string): Promise<boolean> {
-  const res = await commands.cancelSearch(runId)
-  if (res.status === 'error') throwIpcError(res.error)
-  return res.data
-}
+export const cancelSearch = unwrapIpc(() => commands.cancelSearch)
 
 /**
  * Whether a live search will still report its ending (registered, not superseded, not
  * ended). Read AFTER installing the listeners that wait for that ending: a `true` then
  * means the terminal event can't slip past them.
  */
-export async function isSearchRunLive(runId: string): Promise<boolean> {
-  return commands.isSearchRunLive(runId)
-}
+export const isSearchRunLive = forwardIpc(() => commands.isSearchRunLive)
 
 /** A live search's batches, and where the run has got to. */
-export function onSearchProgress(handler: (event: SearchProgressEvent) => void): Promise<UnlistenFn> {
-  return events.searchProgress.listen((event) => {
-    handler(event.payload)
-  })
-}
+export const onSearchProgress = listenEvent(() => events.searchProgress)
 
 /** A live search finished on its own terms. ❌ Not the same as "the answer is complete". */
-export function onSearchComplete(handler: (event: SearchCompleteEvent) => void): Promise<UnlistenFn> {
-  return events.searchComplete.listen((event) => {
-    handler(event.payload)
-  })
-}
+export const onSearchComplete = listenEvent(() => events.searchComplete)
 
 /** Somebody stopped a live search. Its results stay on screen; they're all real. */
-export function onSearchCancelled(handler: (event: SearchCancelledEvent) => void): Promise<UnlistenFn> {
-  return events.searchCancelled.listen((event) => {
-    handler(event.payload)
-  })
-}
+export const onSearchCancelled = listenEvent(() => events.searchCancelled)
 
 /** A live search couldn't run at all. Typed reason plus the sentence to show. */
-export function onSearchError(handler: (event: SearchErrorEvent) => void): Promise<UnlistenFn> {
-  return events.searchError.listen((event) => {
-    handler(event.payload)
-  })
-}
+export const onSearchError = listenEvent(() => events.searchError)
 
 /**
  * Signals that the search dialog closed. Starts the idle timer for index eviction
@@ -151,14 +100,10 @@ export async function translateSearchQuery(
 }
 
 /** Parses a scope string into structured include/exclude data. */
-export async function parseSearchScope(scope: string): Promise<ParsedScope> {
-  return commands.parseSearchScope(scope)
-}
+export const parseSearchScope = forwardIpc(() => commands.parseSearchScope)
 
 /** Returns the list of system/build/cache directory names excluded by default. */
-export async function getSystemDirExcludes(): Promise<string[]> {
-  return commands.getSystemDirExcludes()
-}
+export const getSystemDirExcludes = forwardIpc(() => commands.getSystemDirExcludes)
 
 /**
  * Listens for a volume's search arena landing (emitted after a background load completes).
@@ -183,19 +128,10 @@ export async function addRecentSearch(entry: HistoryEntry, maxCount: number | nu
 }
 
 /** Removes a single recent-search entry by id. No-op if the id isn't present. */
-export async function removeRecentSearch(id: string): Promise<void> {
-  const res = await commands.removeRecentSearch(id)
-  if (res.status === 'error') throwIpcError(res.error)
-}
+export const removeRecentSearch = unwrapVoidIpc(() => commands.removeRecentSearch)
 
 /** Clears every recent-search entry. */
-export async function clearRecentSearches(): Promise<void> {
-  const res = await commands.clearRecentSearches()
-  if (res.status === 'error') throwIpcError(res.error)
-}
+export const clearRecentSearches = unwrapVoidIpc(() => commands.clearRecentSearches)
 
 /** Live-applies a new `search.recentSearches.maxCount` cap. */
-export async function applyRecentSearchesMaxCount(maxCount: number): Promise<void> {
-  const res = await commands.applyRecentSearchesMaxCount(maxCount)
-  if (res.status === 'error') throwIpcError(res.error)
-}
+export const applyRecentSearchesMaxCount = unwrapVoidIpc(() => commands.applyRecentSearchesMaxCount)

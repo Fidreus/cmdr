@@ -1,5 +1,6 @@
 //! macOS: signal handlers, plus the uncaught Objective-C exception's reason in a sidecar
-//! (`objc_exception.rs`); the thread count from the Mach task.
+//! (`objc_exception.rs`); the image's extent from dyld, the fault's pc from the Mach context, and
+//! the thread count from the Mach task.
 
 use std::path::Path;
 
@@ -7,8 +8,73 @@ use super::super::objc_exception;
 #[cfg(test)]
 pub(crate) use super::unix::sample_raw_crash;
 pub(crate) use super::unix::{
-    convert_raw_crash, current_image_base, module_backtrace_frames, raw_crash_file_in_use, session_raw_crash_path,
+    convert_raw_crash, module_backtrace_frames, raw_crash_file_in_use, session_raw_crash_path,
 };
+
+unsafe extern "C" {
+    /// Mach header of the image at `image_index`. Index 0 is the main executable.
+    fn _dyld_get_image_header(image_index: u32) -> *const libc::c_void;
+    /// `<mach-o/getsect.h>`: the start (slide applied) and size of `segname` in the image whose
+    /// header is `mhp`, or null when it has none.
+    fn getsegmentdata(mhp: *const libc::c_void, segname: *const libc::c_char, size: *mut libc::c_ulong) -> *mut u8;
+}
+
+/// The main executable's mach header, which is where dyld loaded it.
+pub(crate) fn current_image_base() -> u64 {
+    // SAFETY: `_dyld_get_image_header` takes an image index and returns a borrowed
+    // pointer (or null) without transferring ownership. Index 0 is the main
+    // executable and is always loaded. We only cast the pointer to an integer
+    // address and never dereference it, so a null or stale value is harmless.
+    unsafe { _dyld_get_image_header(0) as u64 }
+}
+
+/// The size of the main executable's `__TEXT`, which starts at its header.
+pub(crate) fn main_image_size() -> u64 {
+    // SAFETY: as in `current_image_base`, index 0 is the always-loaded main executable.
+    let header = unsafe { _dyld_get_image_header(0) };
+    if header.is_null() {
+        return 0;
+    }
+    let mut size: libc::c_ulong = 0;
+    // SAFETY: `header` is the live main image's mach header (non-null, checked above), the segment
+    // name is a NUL-terminated literal, and `size` is a valid out-pointer. `getsegmentdata` only
+    // reads the header's load commands.
+    let start = unsafe { getsegmentdata(header, c"__TEXT".as_ptr(), &mut size) };
+    // `__TEXT` starts at the header in every image dyld loads; anything else isn't the shape the
+    // next launch's offsets assume, so claim nothing.
+    if start as u64 == header as u64 { size as u64 } else { 0 }
+}
+
+/// `uc_mcontext->__ss`'s program counter: `__rip` on Intel, `__pc` on Apple silicon.
+///
+/// # Safety
+///
+/// `ctx` must be the `ucontext_t` the kernel passed an `SA_SIGINFO` handler, or null.
+pub(crate) unsafe fn interrupted_pc(ctx: *const libc::c_void) -> u64 {
+    if ctx.is_null() {
+        return 0;
+    }
+    // SAFETY: the caller promises the kernel's context, whose `uc_mcontext` points at the machine
+    // state the kernel saved for this signal (checked non-null below).
+    let mc = unsafe { (*ctx.cast::<libc::ucontext_t>()).uc_mcontext };
+    if mc.is_null() {
+        return 0;
+    }
+    // SAFETY: `mc` is the kernel's live, non-null machine context for this signal.
+    #[cfg(target_arch = "x86_64")]
+    let pc = unsafe { (*mc).__ss.__rip };
+    // SAFETY: as above.
+    #[cfg(target_arch = "aarch64")]
+    let pc = unsafe { (*mc).__ss.__pc };
+    pc
+}
+
+/// `pthread_main_np` reads a flag in the calling thread's own pthread struct: no lock, no
+/// allocation, so it's safe in a signal handler.
+pub(crate) fn on_main_thread() -> Option<bool> {
+    // SAFETY: no arguments, no side effects; reads the calling thread's own pthread struct.
+    Some(unsafe { libc::pthread_main_np() } == 1)
+}
 
 /// Signal handlers, then the Objective-C exception handler.
 pub(crate) fn install_native_crash_hooks(raw_crash_path: &Path, data_dir: &Path) {

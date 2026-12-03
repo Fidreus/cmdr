@@ -104,6 +104,11 @@ struct NodeSeed {
     mode: Option<u32>,
 }
 
+/// Where a file comes in a one-pass extract's decode, comparable only within
+/// one archive ([`ArchiveIndex::stream_position`]): the lower comes first.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub(crate) struct StreamPosition(u64, u64);
+
 /// The per-format read handles, keyed by sanitized inner path. Each variant
 /// knows how to open a streaming reader for one entry; [`Self::open_read`]
 /// dispatches. The zip store IS the rc-zip entry map; tar and 7z carry their own
@@ -134,6 +139,23 @@ impl EntryStore {
             | EntryStore::SevenZ(_)
             | EntryStore::Lha(_)
             | EntryStore::Cab(_) => Some(size.unwrap_or(0)),
+        }
+    }
+
+    /// Where the file at the normalized `inner` comes in a one-pass extract's
+    /// decode (see [`ArchiveIndex::stream_position`]). `None` for a store with
+    /// no one-pass producer (zip, LHA, a single compressed file) and for a path
+    /// the store doesn't hold.
+    fn stream_position(&self, inner: &str) -> Option<StreamPosition> {
+        let widen = |at: usize| u64::try_from(at).unwrap_or(u64::MAX);
+        match self {
+            EntryStore::Tar(store) => store.stream_position(inner).map(|offset| StreamPosition(0, offset)),
+            EntryStore::SevenZ(store) => store.stream_position(inner).map(|at| StreamPosition(0, widen(at))),
+            EntryStore::Cab(store) => store
+                .stream_position(inner)
+                .map(|(folder, offset)| StreamPosition(u64::from(folder), u64::from(offset))),
+            EntryStore::Rar(store) => store.stream_position(inner).map(|at| StreamPosition(0, widen(at))),
+            EntryStore::Zip(_) | EntryStore::Compressed(_) | EntryStore::Lha(_) => None,
         }
     }
 
@@ -475,6 +497,14 @@ impl ArchiveIndex {
         self.files_under(normalize_lookup(inner_path))
             .filter(|(_, node)| self.store.declared_length(node.size).is_none())
             .count()
+    }
+
+    /// Where the file at `inner_path` comes in a one-pass extract's decode
+    /// ([`Self::open_members_extract`]): of two files, the one with the lower
+    /// position is yielded first. Read from the index, no I/O. `None` for a
+    /// format with no one-pass extract and for a path that isn't a file here.
+    pub(crate) fn stream_position(&self, inner_path: &str) -> Option<StreamPosition> {
+        self.store.stream_position(normalize_lookup(inner_path))
     }
 
     /// Every FILE node at or under `root` (a file root is just itself), with its

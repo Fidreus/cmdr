@@ -22,7 +22,7 @@
 <SectionCard id="components-combobox" label="Combobox">
     <div class="grid">
         <div class="cell">
-            <p class="caption">Text field with suggestions. Pick one or type your own (free text persists).</p>
+            <p class="caption type-fine-print">Text field with suggestions. Pick one or type your own (free text persists).</p>
             <div class="control">
                 <Combobox
                     items={modelItems}
@@ -37,7 +37,7 @@
         </div>
 
         <div class="cell">
-            <p class="caption">
+            <p class="caption type-fine-print">
                 Empty list (cold start). The field keeps its typed value and shows a graceful empty state on focus.
             </p>
             <div class="control">
@@ -54,7 +54,7 @@
         </div>
 
         <div class="cell">
-            <p class="caption">Loading: in-field spinner while the suggestions fetch.</p>
+            <p class="caption type-fine-print">Loading: in-field spinner while the suggestions fetch.</p>
             <div class="control">
                 <Combobox
                     items={[]}
@@ -70,7 +70,7 @@
         </div>
 
         <div class="cell">
-            <p class="caption">Disabled.</p>
+            <p class="caption type-fine-print">Disabled.</p>
             <div class="control">
                 <Combobox
                     items={modelItems}
@@ -93,8 +93,6 @@
 
     .caption {
         margin: 0 0 var(--spacing-sm);
-        font-size: var(--font-size-xs);
-        color: var(--color-text-tertiary);
     }
 
     .control {

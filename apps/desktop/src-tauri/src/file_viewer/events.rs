@@ -5,6 +5,7 @@
 
 use serde::{Deserialize, Serialize};
 
+use super::ViewerError;
 use super::compare::CompareProgress;
 use super::media_volume::{MediaLoad, MediaLoadStage};
 use super::pending_open::PullProgress;
@@ -12,7 +13,7 @@ use super::pending_open::PullProgress;
 /// `viewer-media-load`: how a volume-served picture's or PDF's request is going. Emitted
 /// to the viewer window that asked, so it can show progress over an `<img>` that won't
 /// say, and tell a dead server from a damaged file (an `<embed>` says neither).
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type, tauri_specta::Event)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, specta::Type, tauri_specta::Event)]
 #[serde(rename_all = "camelCase")]
 pub struct ViewerMediaLoad {
     /// The token the request came in on, so a window ignores news of a closed session.
@@ -20,6 +21,9 @@ pub struct ViewerMediaLoad {
     pub stage: MediaLoadStage,
     pub bytes_done: u64,
     pub bytes_total: u64,
+    /// Why the bytes stopped, on `failed` only: the typed refusal an open of the same file
+    /// answers, so the window shows the open's message and Retry rule.
+    pub failure: Option<ViewerError>,
 }
 
 impl From<MediaLoad> for ViewerMediaLoad {
@@ -29,6 +33,7 @@ impl From<MediaLoad> for ViewerMediaLoad {
             stage: load.stage,
             bytes_done: load.bytes_done,
             bytes_total: load.bytes_total,
+            failure: load.failure,
         }
     }
 }

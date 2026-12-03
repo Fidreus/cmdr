@@ -122,6 +122,11 @@ const simpleMessageFactories: Partial<
     message: w('connectionInterrupted.message'),
     suggestion: w('connectionInterrupted.suggestion'),
   }),
+  write_not_confirmed: () => ({
+    title: w('writeNotConfirmed.title'),
+    message: w('writeNotConfirmed.message'),
+    suggestion: w('writeNotConfirmed.suggestion'),
+  }),
   // A server reply refused for its signature (#457). The person also hears about the server in
   // a security notice (`#lib/security-notices`); this is the transfer's own stopped reason.
   reply_signature_refused: () => ({
@@ -201,6 +206,9 @@ export interface ErrorDisplayMeta {
 const errorDisplayMetaMap: Record<WriteOperationError['type'], ErrorDisplayMeta> = {
   cancelled: { category: 'transient', retryHint: true },
   connection_interrupted: { category: 'transient', retryHint: true },
+  // No Retry: the device took the whole file and sat on it, so the same request
+  // resends it to the same stuck device. The person looks on the device first.
+  write_not_confirmed: { category: 'needs_action', retryHint: false },
   // Only a person's yes in a pane changes the answer, so the same request here can't.
   link_needs_consent: { category: 'needs_action', retryHint: false },
   // Retry: once the server is back, the same transfer picks up where the files
@@ -238,6 +246,8 @@ const errorDisplayMetaMap: Record<WriteOperationError['type'], ErrorDisplayMeta>
   // destination, or leaving the link out.
   links_not_supported: { category: 'needs_action', retryHint: false },
   source_not_found: { category: 'needs_action', retryHint: false },
+  // No Retry: there's nothing left to move, and the identical request meets the same.
+  source_already_at_destination: { category: 'needs_action', retryHint: false },
   // No Retry: the folder is missing, so the identical request can only fail
   // again. The way out is picking another destination or restoring the folder.
   destination_not_found: { category: 'needs_action', retryHint: false },

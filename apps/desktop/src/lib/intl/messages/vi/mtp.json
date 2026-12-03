@@ -5,7 +5,7 @@
   },
   "mtp.connectedToast.body": "{platform, select, macos {Cmdr đã tạm dừng daemon máy ảnh của macOS (ptpcamerad) để truy cập thiết bị này. Để dùng nó trong ứng dụng khác, hãy tắt hỗ trợ MTP trong cài đặt.} windows {} linuxGnome {Để dùng thiết bị này trong ứng dụng khác, hãy tắt hỗ trợ MTP trong Tùy thích.} linuxKde {Để dùng thiết bị này trong ứng dụng khác, hãy tắt hỗ trợ MTP trong Cấu hình Cmdr.} other {Để dùng thiết bị này trong ứng dụng khác, hãy tắt hỗ trợ MTP trong cài đặt.}}",
   "@mtp.connectedToast.body": {
-    "sourceHash": "b7aa493",
+    "sourceHash": "f349657",
     "sameAsSourceJustification": "The windows branch is empty on purpose, as in English: on Windows the toast has no body line."
   },
   "mtp.connectedToast.dontShowAgain": "Không hiển thị lại",

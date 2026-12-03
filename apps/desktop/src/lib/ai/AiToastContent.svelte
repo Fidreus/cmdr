@@ -20,7 +20,7 @@
      for it (`ui/DETAILS.md` § Toast system). -->
 <div>
     {#if aiState.notificationState === 'downloading'}
-        <span class="ai-title">{tString('ai.toast.downloadingTitle')}</span>
+        <span class="type-small-heading" data-test="ai-title">{tString('ai.toast.downloadingTitle')}</span>
         {#if aiState.downloadProgress && aiState.downloadProgress.totalBytes > 0}
             <div class="progress-bar-container">
                 <div
@@ -33,19 +33,19 @@
                 ></div>
             </div>
             <!-- eslint-disable-next-line svelte/no-at-html-tags -- progressText is built from typed numbers via formatByteSize + tier classes; no user input. -->
-            <span class="ai-progress-text">{@html aiState.progressText}</span>
+            <span class="ai-progress-text type-small-note">{@html aiState.progressText}</span>
         {:else}
-            <span class="ai-progress-text">{tString('ai.toast.startingDownload')}</span>
+            <span class="ai-progress-text type-small-note">{tString('ai.toast.startingDownload')}</span>
         {/if}
         <ToastActions>
             <Button variant="secondary" size="mini" onclick={() => void handleCancel()}>{tString('ai.toast.cancel')}</Button>
         </ToastActions>
     {:else if aiState.notificationState === 'installing'}
-        <span class="ai-title">{tString('ai.toast.installingTitle')}</span>
-        <span class="ai-description">{tString('ai.toast.installingDescription')}</span>
+        <span class="type-small-heading" data-test="ai-title">{tString('ai.toast.installingTitle')}</span>
+        <span class="type-caption" data-test="ai-description">{tString('ai.toast.installingDescription')}</span>
     {:else if aiState.notificationState === 'ready'}
-        <span class="ai-title">{tString('ai.toast.readyTitle')}</span>
-        <span class="ai-description">
+        <span class="type-small-heading" data-test="ai-title">{tString('ai.toast.readyTitle')}</span>
+        <span class="type-caption" data-test="ai-description">
             {#if newFolderBound}
                 <Trans key="ai.toast.readyDescriptionWithKey" snippets={{ key: newFolderChip }} />
             {:else}
@@ -62,26 +62,13 @@
             >
         </ToastActions>
     {:else if aiState.notificationState === 'starting'}
-        <span class="ai-title">{tString('ai.toast.startingTitle')}</span>
-        <span class="ai-description">{tString('ai.toast.startingDescription')}</span>
+        <span class="type-small-heading" data-test="ai-title">{tString('ai.toast.startingTitle')}</span>
+        <span class="type-caption" data-test="ai-description">{tString('ai.toast.startingDescription')}</span>
     {/if}
 </div>
 
 <style>
-    .ai-title {
-        font-size: var(--font-size-sm);
-        font-weight: 600;
-        color: var(--color-text-primary);
-    }
-
-    .ai-description {
-        font-size: var(--font-size-sm);
-        color: var(--color-text-secondary);
-    }
-
     .ai-progress-text {
-        font-size: var(--font-size-xs);
-        color: var(--color-text-secondary);
         font-variant-numeric: tabular-nums;
     }
 

@@ -114,8 +114,18 @@ pub struct Settings {
     /// separate from the warning's threshold above (`space_poller/low_space.rs`).
     #[serde(alias = "advanced.indexPauseFreeSpacePercent", default)]
     pub index_pause_free_space_percent: Option<u64>,
+    /// The biggest archive entry Quick Look copies out to preview, in decimal MB
+    /// (`apps/desktop/src-tauri/src/quick_look/platform/macos/size_limit.rs`).
+    #[serde(alias = "advanced.quickLookSizeLimitMb", default)]
+    pub quick_look_size_limit_mb: Option<u64>,
     #[serde(alias = "network.smbConcurrency", default)]
     pub smb_concurrency: Option<u16>,
+    /// The SMB share listing's timeout (`network::smb_cache`).
+    #[serde(alias = "network.timeout", default)]
+    pub network_timeout_ms: Option<u64>,
+    /// How long an SMB share listing stays cached (`network::smb_cache`).
+    #[serde(alias = "network.shareCacheDuration", default)]
+    pub share_cache_duration_ms: Option<u64>,
     #[serde(alias = "advanced.maxLogStorageMb", default)]
     #[allow(
         dead_code,
@@ -229,7 +239,10 @@ impl Default for Settings {
             low_disk_space_notifications: None,
             low_disk_space_threshold_percent: None,
             index_pause_free_space_percent: None,
+            quick_look_size_limit_mb: None,
             smb_concurrency: None,
+            network_timeout_ms: None,
+            share_cache_duration_ms: None,
             max_log_storage_mb: None,
             error_reports_enabled: None,
             show_virtual_git_portal: None,
@@ -359,10 +372,13 @@ fn parse_settings(contents: &str) -> Result<Settings, serde_json::Error> {
         .get("behavior.fileSystemWatching.lowDiskSpaceThresholdPercent")
         .and_then(|v| v.as_u64());
     let index_pause_free_space_percent = json.get("advanced.indexPauseFreeSpacePercent").and_then(|v| v.as_u64());
+    let quick_look_size_limit_mb = json.get("advanced.quickLookSizeLimitMb").and_then(|v| v.as_u64());
     let smb_concurrency = json
         .get("network.smbConcurrency")
         .and_then(|v| v.as_u64())
         .and_then(|v| u16::try_from(v).ok());
+    let network_timeout_ms = json.get("network.timeout").and_then(|v| v.as_u64());
+    let share_cache_duration_ms = json.get("network.shareCacheDuration").and_then(|v| v.as_u64());
     let max_log_storage_mb = json.get("advanced.maxLogStorageMb").and_then(|v| v.as_u64());
     let error_reports_enabled = json.get("updates.errorReports").and_then(|v| v.as_bool());
     let show_virtual_git_portal = json
@@ -410,7 +426,10 @@ fn parse_settings(contents: &str) -> Result<Settings, serde_json::Error> {
         low_disk_space_notifications,
         low_disk_space_threshold_percent,
         index_pause_free_space_percent,
+        quick_look_size_limit_mb,
         smb_concurrency,
+        network_timeout_ms,
+        share_cache_duration_ms,
         max_log_storage_mb,
         error_reports_enabled,
         show_virtual_git_portal,

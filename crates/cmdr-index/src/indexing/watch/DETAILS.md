@@ -547,7 +547,12 @@ replay events):
   and comfortably below the global 16 GB memory watchdog. Neither loop starts the scan itself, since `watch/` sits below
   the registry: the live loop returns `LiveLoopEnd::IngestionBacklog` and its spawner hands that to
   `manager::after_live_loop`, and the replay loop signals its `fallback_tx`. The genuine upstream-drop
-  `WatcherChannelOverflow` path is preserved (cmdr-fsevent-stream can still drop before our forward task reads).
+  `WatcherChannelOverflow` path is preserved (cmdr-fsevent-stream can still drop before our forward task reads, fail to
+  convert an event, or panic in its callback): the loop's flush tick reads the watcher's `overflow_flag`, discards its
+  queue, and ends as `LiveLoopEnd::WatcherOverflow`, which `after_live_loop` turns into the same registry rescan. It
+  can't repeat on its own: that rescan retires the watcher, and the scan's fresh FSEvents stream carries a fresh flag,
+  down, so only a new drop asks again. A drop during the scan itself stays on the new flag, and the next live loop
+  rescans once for it (`lifecycle/scan_completion.rs`). Regression: `event_loop/tests/watch_lost.rs`.
   `classify_ingestion_pressure` is pure/unit-tested; the repro (a backlog past the old 20K cap absorbs without forcing a
   scan) lives in `event_loop/tests/ingestion.rs`.
 

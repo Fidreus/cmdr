@@ -348,7 +348,7 @@ export function volumeRowMenu(volume: VolumeInfo, facts: VolumeRowFacts): RowMen
     const detach = detachAction(volume, { ...facts, shares })
     if (detach) actions.push(detach)
     if (detach && shares) actions.push(ejectAllAction(detach))
-    // A SAVED SMB share is pinnable like a server place (`docs/specs/saved-smb-shares.md`);
+    // A SAVED SMB share is pinnable like a server place (`src-tauri/src/network/DETAILS.md` § "Saved SMB shares");
     // a mount nothing saved (Finder's) has no pin to move.
     if (volume.category === 'network' && volumeScheme(volume.id) === 'smb' && facts.isSaved)
       actions.push(pinAction(volume))

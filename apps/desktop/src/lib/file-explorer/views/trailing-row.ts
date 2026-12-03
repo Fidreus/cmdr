@@ -1,7 +1,7 @@
 /**
  * The trailing action row: one last row a pane's KIND may ask its list to draw after every
  * entry, the `..` row's mirror image (the Servers list's "Add server…"). The pane fills it from
- * its kind (`../pane/list-kind-words.ts::trailingRowFor`); both views take it as a plain prop,
+ * its kind (`../pane/servers/list-kind-words.ts::trailingRowFor`); both views take it as a plain prop,
  * so ❌ no view ever asks which kind it shows.
  *
  * ❗ It's no entry. The listing engine never sees it, so sort, the quick filter, and

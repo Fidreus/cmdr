@@ -43,7 +43,7 @@ const m = vi.hoisted(() => ({
   openExternalUrl: vi.fn<(...a: unknown[]) => Promise<void>>(() => Promise.resolve()),
   showInFinder: vi.fn<(...a: unknown[]) => Promise<void>>(() => Promise.resolve()),
   copyToClipboard: vi.fn<(...a: unknown[]) => Promise<void>>(() => Promise.resolve()),
-  quickLookOpen: vi.fn<(...a: unknown[]) => Promise<boolean>>(() => Promise.resolve(true)),
+  quickLookOpen: vi.fn<(...a: unknown[]) => Promise<{ kind: 'shown' }>>(() => Promise.resolve({ kind: 'shown' })),
   quickLookClose: vi.fn<(...a: unknown[]) => Promise<void>>(() => Promise.resolve()),
   getInfo: vi.fn<(...a: unknown[]) => Promise<void>>(() => Promise.resolve()),
   openInEditor: vi.fn<(...a: unknown[]) => Promise<void>>(() => Promise.resolve()),
@@ -135,6 +135,11 @@ vi.mock('#lib/tauri-commands/index.js', () => ({
 // QuickLook's `$state` singleton (reconfigurable per branch).
 vi.mock('#lib/file-explorer/quick-look/quick-look-state.svelte.js', () => ({
   quickLookState: m.quickLookState,
+  beginQuickLookOpen: () => {
+    m.quickLookState.isOpen = true
+  },
+  settleQuickLookOutcome: () => {},
+  forgetQuickLookRequest: () => {},
 }))
 
 import { handleCommandExecute } from './command-dispatch'

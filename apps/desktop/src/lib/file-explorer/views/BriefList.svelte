@@ -8,7 +8,7 @@
     import { handleNavigationShortcut } from '../navigation/keyboard-shortcuts'
     import { blocksClickToRename, rowSelectPayload } from './row-click'
     import { startSelectionDragTracking, type DragFileInfo } from '../drag/drag-drop'
-    import type { PressedPane } from '../pane/pressed-rows'
+    import type { PressedPane } from '../pane/listing/pressed-rows'
     import {
         computeDragAutoScrollStep,
         type DragAutoScrollFrameResult,
@@ -92,7 +92,7 @@
     import { cursorRowCount, trailingRowIndex, trailingRowWithin, widenTrailingColumn, type TrailingRow } from './trailing-row'
     import TrailingActionRow from './TrailingActionRow.svelte'
     import { createRowActivation } from './row-activation'
-    import { sortFallbackNote } from '../pane/sort-fallback'
+    import { sortFallbackNote } from '../pane/sorting/sort-fallback'
 
     interface Props {
         listingId: string
@@ -750,7 +750,13 @@
         if (!scrollContainer) return
         const columnIndex = Math.floor(index / itemsPerColumn)
         if (columnIndex < 0 || columnIndex >= totalColumns) return
-        const position = getScrollToPositionVariable(prefixSums, columnIndex, scrollLeft, usableWidth)
+        const position = getScrollToPositionVariable(
+            prefixSums,
+            columnIndex,
+            scrollLeft,
+            usableWidth,
+            virtualWindow.ratio,
+        )
         if (position !== undefined) {
             scrollContainer.scrollLeft = position
             // Also update state directly to trigger reactive chain immediately
@@ -789,8 +795,9 @@
      */
     function countVisibleColumns(): number {
         if (totalColumns === 0) return 1
-        const left = scrollLeft
-        const right = scrollLeft + usableWidth
+        // Among the columns: `scrollLeft` itself under the width cap, scaled past it.
+        const left = virtualWindow.virtualOffset
+        const right = left + usableWidth
         let count = 0
         for (let c = 0; c < totalColumns; c++) {
             if (prefixSums[c] < right && prefixSums[c + 1] > left) {
@@ -1010,7 +1017,7 @@
 
 <div class="brief-list-container" class:is-focused={isFocused}>
     <!-- Header row with sort options -->
-    <!-- Pane chrome: ←/→ walk the sort buttons, ↑ goes to the location bar (`pane/pane-chrome.ts`).
+    <!-- Pane chrome: ←/→ walk the sort buttons, ↑ goes to the location bar (`pane/chrome/pane-chrome.ts`).
          A right-click anywhere on it opens the date Sort by popup at the pointer, as in Full view. -->
     <!-- svelte-ignore a11y_interactive_supports_focus -->
     <div
@@ -1086,6 +1093,7 @@
     <div
         class="brief-list"
         class:is-covered={loadingOverlay !== undefined}
+        class:is-scaled={virtualWindow.ratio !== 1}
         data-file-list-surface
         bind:this={scrollContainer}
         use:useScrollBoxSize={{
@@ -1347,20 +1355,40 @@
         overflow-x: auto;
         overflow-y: hidden;
         font-family: var(--font-system), sans-serif;
-        font-size: var(--font-size-sm);
+        font-size: var(--font-size-pane); /* allowed-typography: main window: OS-dense list, size is measured by the pane width code */
         line-height: var(--font-line-height-flat);
         flex: 1;
-        outline: none;
+        outline: none; /* allowed-focus-ring: the pane cursor is the indicator; DOM focus is on the list, never on a row */
     }
 
     .listbox-region {
         height: 100%;
-        outline: none;
+        outline: none; /* allowed-focus-ring: the pane cursor is the indicator; DOM focus is on the list, never on a row */
     }
 
     .virtual-spacer {
         position: relative;
         display: flex;
+    }
+
+    /* Past the browser width cap the scroll is scaled (`virtual-scroll.ts`): same as
+       `FullList`, no scroll anchoring, and the spacer clips the buffer columns translated past
+       its end so they can't grow the scroll range. */
+    .brief-list.is-scaled {
+        overflow-anchor: none;
+    }
+
+    /* Both keep the translated buffer columns from growing the scroll range. `clip` (no scroll
+       container) needs Safari 16, so Safari 15 (Catalina) gets `hidden`; a plain fallback
+       declaration doesn't survive minifying, hence the @supports. */
+    .brief-list.is-scaled .virtual-spacer {
+        overflow-x: hidden;
+    }
+
+    @supports (overflow-x: clip) {
+        .brief-list.is-scaled .virtual-spacer {
+            overflow-x: clip;
+        }
     }
 
     /* Takes the box the name and tags had, plus the row's right padding, so the rename field laid

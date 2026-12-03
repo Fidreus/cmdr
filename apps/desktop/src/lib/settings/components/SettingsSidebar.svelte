@@ -426,7 +426,7 @@
     }
 
     .section-tree:focus {
-        outline: 2px solid var(--color-accent);
+        outline: 2px solid var(--color-accent); /* allowed-focus-ring: inset ring on a scrolling tree (tabindex div), where an outer ring would be clipped */
         outline-offset: -2px;
     }
 
@@ -447,7 +447,6 @@
         border: none;
         text-align: left;
         color: var(--color-text-primary);
-        font-size: var(--font-size-sm);
         cursor: default;
         border-radius: 0;
     }

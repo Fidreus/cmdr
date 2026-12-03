@@ -65,11 +65,14 @@ use super::super::super::event_sinks::OperationEventSink;
 use super::super::super::state::WriteOperationState;
 use super::super::super::types::{RecoveredOriginal, VolumeCopyConfig, WriteOperationError};
 use super::super::dest_name_index::{DestLookup, DestNameIndex};
+use super::super::volume_outage::{OutageFailure, through_outages};
 use super::conflict::{ResolvedConflict, resolve_volume_conflict};
+use super::cut_off_rename::rename_riding_out_drops;
 use super::displaced_destination::{DisplacedDestination, displace_destination};
 use super::listed_name::{ListedName, into_std, listed_path, on_volume, std_of};
+use super::preflight::entry_kind_through_outages;
 use super::strategy::Replaces;
-use super::transfer_error::{PathRole, map_volume_error};
+use super::transfer_error::{PathRole, PathedVolumeError, map_volume_error};
 use cmdr_fs::entry::FileEntry;
 use cmdr_fs::volume::{EntryKind, Volume, VolumeError};
 
@@ -212,8 +215,8 @@ impl MergeLevel {
         // another Unicode form, which a byte-exact share would otherwise rename a
         // twin in beside (`look_alike.rs`). A case-only match stays the backend's
         // call, caught late below if it refuses.
-        let dest_index = DestNameIndex::build(volume_list(ctx.volume, &dest).await?);
-        let source_entries = volume_list(ctx.volume, &source).await?;
+        let dest_index = DestNameIndex::build(volume_list(ctx, &dest).await?);
+        let source_entries = volume_list(ctx, &source).await?;
         let dest_dir_bridged = on_volume(&dest);
         let dest_dir_app = match dest_dir_bridged.to_canonical() {
             Ok(canonical) => canonical.into_owned(),
@@ -308,16 +311,14 @@ impl MergeLevel {
                 // No exact-match hit: try a plain rename. A whole subtree (or symlink, or
                 // file) rides along on this one server-side call — never descended.
                 note_both_halves(&child_source, child_dest);
-                match ctx
-                    .volume
-                    .rename(&on_volume(&child_source), &child_dest_app, false)
-                    .await
-                {
+                // A dropped session's lost reply settles from both ends
+                // (`cut_off_rename.rs`).
+                match rename_riding_out_drops(ctx.state, ctx.volume, &on_volume(&child_source), &child_dest_app).await {
                     Ok(()) => None,
                     // The exact-match map missed it, but the backend rejects the
                     // name — a case-folded (SMB/APFS) or TOCTOU collision. Treat it
                     // as a late-detected conflict; the backend is the authority.
-                    Err(VolumeError::AlreadyExists(_)) => {
+                    Err(e) if matches!(e.volume_error(), VolumeError::AlreadyExists(_)) => {
                         late_detected_collision(
                             ctx,
                             &child_source,
@@ -328,7 +329,7 @@ impl MergeLevel {
                         )
                         .await?
                     }
-                    Err(e) => return Err(map_rename_error(&child_source, e)),
+                    Err(e) => return Err(e.into_write_error()),
                 }
             };
             if merges_into.is_some() {
@@ -385,7 +386,7 @@ async fn late_detected_collision(
     // locate the case-folded sibling and learn its type.
     let dest_parent = child_dest.parent().unwrap_or(Path::new(""));
     let target_name = entry.name.to_lowercase();
-    let dest_entry = volume_list(ctx.volume, dest_parent)
+    let dest_entry = volume_list(ctx, dest_parent)
         .await?
         .into_iter()
         .find(|e| e.name.to_lowercase() == target_name);
@@ -522,11 +523,12 @@ async fn apply_child_decision(
         // following backend's `is_directory` says it is. Merging renames the
         // source's files into the link's target. The rename below refuses the
         // taken name instead.
-        let write_path_is_dir = match ctx.volume.entry_kind(&write_app).await {
-            Ok(kind) => kind == EntryKind::Directory,
-            Err(VolumeError::NotFound(_)) => false,
-            Err(e) => return Err(map_rename_error(&write_path, e)),
-        };
+        let write_path_is_dir =
+            match entry_kind_through_outages(ctx.state, ctx.volume, &write_app, PathRole::Source).await {
+                Ok(kind) => kind == EntryKind::Directory,
+                Err(e) if matches!(e.volume_error(), VolumeError::NotFound(_)) => false,
+                Err(e) => return Err(e.into_write_error()),
+            };
         if write_path_is_dir {
             return Ok(Some(MergeInto {
                 source: child_source.to_path_buf(),
@@ -620,14 +622,13 @@ async fn rename_replacing(
     target: &Path,
     displaced: Option<DisplacedDestination>,
 ) -> Result<(), WriteOperationError> {
-    match ctx
-        .volume
-        .rename(
-            &AppPath::legacy_unchecked(child_source),
-            &AppPath::legacy_unchecked(target),
-            false,
-        )
-        .await
+    match rename_riding_out_drops(
+        ctx.state,
+        ctx.volume,
+        &AppPath::legacy_unchecked(child_source),
+        &AppPath::legacy_unchecked(target),
+    )
+    .await
     {
         Ok(()) => {
             if let Some(displaced) = displaced {
@@ -636,7 +637,7 @@ async fn rename_replacing(
             Ok(())
         }
         Err(e) => {
-            let cause = map_rename_error(child_source, e);
+            let cause = e.into_write_error();
             let Some(displaced) = displaced else { return Err(cause) };
             Err(match displaced.restore(ctx.volume).await {
                 None => cause,
@@ -655,11 +656,16 @@ async fn rename_replacing(
 ///
 /// Every level the merge reads, source or destination, comes through here, so
 /// a link the backend's listing called a folder is marked before
-/// [`merges_as_a_directory`] reads it (`crate::hidden_links`, #613).
-async fn volume_list(volume: &Arc<dyn Volume>, path: &Path) -> Result<Vec<FileEntry>, WriteOperationError> {
-    crate::hidden_links::list_marking_hidden_links(volume.as_ref(), path)
-        .await
-        .map_err(|e| map_rename_error(path, e))
+/// [`merges_as_a_directory`] reads it (`crate::hidden_links`, #613). A listing
+/// is safe to run twice, so a dropped share is waited for (`through_outages`).
+async fn volume_list(ctx: &RenameMergeCtx<'_>, path: &Path) -> Result<Vec<FileEntry>, WriteOperationError> {
+    through_outages(ctx.state, &[ctx.volume], || async {
+        crate::hidden_links::list_marking_hidden_links(ctx.volume.as_ref(), path)
+            .await
+            .map_err(|e| PathedVolumeError::new(PathRole::Source, path, e))
+    })
+    .await
+    .map_err(PathedVolumeError::into_write_error)
 }
 
 /// Maps a rename / list `VolumeError` into a `WriteOperationError` via the shared

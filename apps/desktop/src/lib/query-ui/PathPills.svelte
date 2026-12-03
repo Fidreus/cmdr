@@ -106,7 +106,7 @@
                 const safePath = escapeHtml(seg.fullPath)
                 return `<button type="button" class="hidden-pill" data-path="${safePath}" tabindex="-1">${safeLabel}</button>`
             })
-            .join('<span class="hidden-sep" aria-hidden="true">/</span>')
+            .join('<span class="hidden-sep type-fine-print" aria-hidden="true">/</span>')
         return `<div class="hidden-pills">${items}</div>`
     })
 
@@ -237,11 +237,6 @@
 
     .sep {
         color: var(--color-text-tertiary);
-        /* Path text reads at --font-size-md (matching Name in the dialog's one-step-larger
-           type). The eye reads the path as quickly as the filename, not as a footnote.
-           Widths are measured from the rendered font (`readFont` → pretext), so the collapse
-           layout self-adjusts to this size; no constant to keep in sync. */
-        font-size: var(--font-size-md);
         user-select: none;
     }
 
@@ -256,9 +251,9 @@
         position: relative;
         text-align: center;
         border-radius: var(--radius-sm);
-        font-size: var(--font-size-md);
+        font-size: var(--font-size-md); /* allowed-typography: button: UA styles do not inherit the surface text */
         font-family: inherit;
-        color: var(--color-text-tertiary);
+        color: var(--color-text-tertiary); /* allowed-typography: button: UA styles do not inherit the surface text */
         line-height: var(--font-line-height-tight);
         white-space: nowrap;
         flex-shrink: 0;
@@ -304,7 +299,7 @@
         border: 0;
         padding: var(--spacing-xxs) var(--spacing-xs);
         border-radius: var(--radius-sm);
-        font-size: var(--font-size-xs);
+        font-size: var(--font-size-xs); /* allowed-typography: tooltip pill button: no named style */
         font-family: inherit;
         color: var(--color-accent-text);
         line-height: var(--font-line-height-tight);
@@ -315,10 +310,5 @@
     :global(.cmdr-tooltip .hidden-pill:hover) {
         background: var(--color-accent-subtle);
         color: var(--color-text-primary);
-    }
-
-    :global(.cmdr-tooltip .hidden-sep) {
-        color: var(--color-text-tertiary);
-        font-size: var(--font-size-xs);
     }
 </style>

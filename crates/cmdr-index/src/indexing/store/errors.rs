@@ -77,18 +77,21 @@ impl UnreadableCause {
 }
 
 /// Why an index database operation didn't work.
-#[derive(Debug)]
+#[derive(Debug, thiserror::Error)]
 pub enum IndexStoreError {
     /// SQLite refused the statement or the file.
-    Sqlite(rusqlite::Error),
+    #[error("SQLite error: {0}")]
+    Sqlite(#[from] rusqlite::Error),
     /// The database file itself couldn't be read, written, or removed.
-    Io(std::io::Error),
+    #[error("I/O error: {0}")]
+    Io(#[from] std::io::Error),
     /// The on-disk DB carries a different `schema_version` than this build. The
     /// cache is disposable, so `IndexStore::open` recreates the file fresh
     /// (delete + recreate, reclaiming disk) rather than migrating. Carries the
     /// found vs expected versions for a clean upgrade log (not a corruption
     /// warning). Raised by `try_open` before the store is constructed, so its
     /// connection drops before `delete_and_recreate` opens a new one.
+    #[error("schema version mismatch (found {found}, expected {expected})")]
     SchemaMismatch {
         /// The `schema_version` the file on disk carries.
         found: String,
@@ -96,32 +99,6 @@ pub enum IndexStoreError {
         expected: &'static str,
     },
 }
-
-impl From<rusqlite::Error> for IndexStoreError {
-    fn from(err: rusqlite::Error) -> Self {
-        IndexStoreError::Sqlite(err)
-    }
-}
-
-impl From<std::io::Error> for IndexStoreError {
-    fn from(err: std::io::Error) -> Self {
-        IndexStoreError::Io(err)
-    }
-}
-
-impl std::fmt::Display for IndexStoreError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            IndexStoreError::Sqlite(e) => write!(f, "SQLite error: {e}"),
-            IndexStoreError::Io(e) => write!(f, "I/O error: {e}"),
-            IndexStoreError::SchemaMismatch { found, expected } => {
-                write!(f, "schema version mismatch (found {found}, expected {expected})")
-            }
-        }
-    }
-}
-
-impl std::error::Error for IndexStoreError {}
 
 /// A fatal storage failure that stopped a volume's index: the SQLite result codes
 /// that classified the DB as unusable (a dead disk, a corrupt file, a read-only

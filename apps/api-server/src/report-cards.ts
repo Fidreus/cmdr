@@ -251,6 +251,11 @@ export interface CrashIssueInput {
   osException: string | null
   osFrames: string[]
   imageBase: string | null
+  /**
+   * `backtrace`: the client's own walk. On a native crash it's raw addresses, shown only when no
+   * OS-named frames arrived, since then it's all there is.
+   */
+  backtrace?: string[]
   email?: string | null
 }
 
@@ -262,6 +267,35 @@ const osVerdictHeading: Record<ClientOs, string> = {
   macos: 'macOS says',
   windows: 'Windows says',
   linux: 'Linux says',
+}
+
+/**
+ * A native crash with no OS-named frames and no message: its raw addresses are all there is, so
+ * the card shows them and how to resolve ours. Before, such a card showed only the image base and
+ * read as "no stack" (CRASH-XVVCA). Empty for every other crash.
+ */
+function rawStackLines(input: CrashIssueInput): string[] {
+  const rawStack = input.backtrace ?? []
+  if (input.osFrames.length || input.panicMessage || !rawStack.length) return []
+  const shown = rawStack.slice(0, CRASH_FRAMES_SHOWN)
+  const rest = rawStack.length - shown.length
+  const tail = rest > 0 ? `\n… ${String(rest)} more in the D1 row` : ''
+  const lines = [
+    '',
+    '**Raw stack**',
+    '',
+    `The report has no OS-named frames (no OS crash report matched, and this client predates its own fault record), so these are the handler's raw return addresses: first the handler and the signal trampoline, then the interrupted stack.`,
+    '',
+    fencedBlock(shown.join('\n') + tail),
+  ]
+  if (input.imageBase && input.os === 'macos') {
+    const arch = input.arch === 'aarch64' ? 'arm64' : input.arch
+    lines.push(
+      '',
+      `Our frames resolve against the release binary (\`gh release download v${input.appVersion} -R getcmdr/cmdr -p '*universal.app.tar.gz'\`): \`atos -arch ${arch} -o Cmdr.app/Contents/MacOS/Cmdr -l ${input.imageBase} <address>…\`. System frames don't: their load addresses were never sent.`,
+    )
+  }
+  return lines
 }
 
 /**
@@ -295,6 +329,7 @@ export function buildCrashIssue(input: CrashIssueInput): IssueContent {
     lines.push('', '**Top of the stack**', '', fencedBlock(shown.join('\n') + tail))
   }
   if (!input.panicMessage && input.imageBase) lines.push('', `**Image base**: \`${input.imageBase}\``)
+  lines.push(...rawStackLines(input))
   lines.push(
     '',
     input.email?.trim()

@@ -153,6 +153,28 @@ impl BenchEngine {
         .map_err(|failure| failure.error)
     }
 
+    /// A delete of `sources` on `volume`, through
+    /// `delete_volume_files_with_progress_inner`: the walker every non-local
+    /// delete runs (an SMB share's, for one).
+    pub async fn delete_volume(
+        &self,
+        volume: Arc<dyn Volume>,
+        volume_id: &str,
+        sources: &[PathBuf],
+    ) -> Result<(), WriteOperationError> {
+        let op_id = cmdr_operation_log::new_operation_id();
+        crate::delete::delete_volume_files_with_progress_inner(
+            volume,
+            volume_id,
+            &DiscardEvents,
+            &op_id,
+            &fresh_state(&self.engine),
+            sources,
+            &WriteOperationConfig::default(),
+        )
+        .await
+    }
+
     /// The local scan-preview worker over `sources`, run inline on the calling
     /// thread the way its spawned thread runs it, then the cached result consumed
     /// the way a confirmed operation consumes it. Returns the file count the walk

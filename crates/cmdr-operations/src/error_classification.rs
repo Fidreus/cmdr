@@ -221,6 +221,7 @@ impl WriteOperationError {
             | Self::SourceNotRemoved { cause, .. }
             | Self::NewFilesKept { cause, .. } => cause.is_expected_refusal(),
             Self::SourceNotFound { .. }
+            | Self::SourceAlreadyAtDestination { .. }
             | Self::DestinationNotFound { .. }
             | Self::DestinationNotAFolder { .. }
             | Self::SourceNotConnected { .. }
@@ -249,6 +250,8 @@ impl WriteOperationError {
             | Self::FileLocked { .. }
             | Self::TrashNotSupported { .. }
             | Self::ConnectionInterrupted { .. }
+            // The device's own doing, after every byte arrived, like an interruption.
+            | Self::WriteNotConfirmed { .. }
             | Self::LinkNeedsConsent { .. }
             | Self::ServerConnectionLost { .. }
             | Self::ChangedWhileDisconnected { .. }

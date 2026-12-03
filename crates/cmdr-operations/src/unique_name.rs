@@ -12,8 +12,13 @@
 //! The volume namer (`transfer/volume/naming.rs::find_unique_volume_name`)
 //! and the numbered create behind paste-as-file (`create_numbered.rs`) walk these same
 //! candidates, so the numbering can't drift between backends.
+//!
+//! A native name numbers on its own encoded bytes (`OsStr`), so a Linux
+//! `caf\xE9.txt` becomes `caf\xE9 (1).txt`. ❌ Never `to_string_lossy` here: it
+//! spells a name the source never had (#1316).
 
 use std::collections::HashSet;
+use std::ffi::{OsStr, OsString};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
@@ -87,12 +92,23 @@ impl ClaimedNames {
 /// (`transfer/volume/naming.rs::find_unique_volume_name`), and the
 /// clipboard-paste writer all go through it, so the numbering paths can't drift.
 pub(super) fn numbered_name(stem: &str, ext: Option<&str>, counter: u32) -> String {
-    match (ext, counter) {
-        (Some(e), 0) => format!("{stem}.{e}"),
-        (None, 0) => stem.to_string(),
-        (Some(e), n) => format!("{stem} ({n}).{e}"),
-        (None, n) => format!("{stem} ({n})"),
+    numbered_native_name(stem.as_ref(), ext.map(AsRef::as_ref), counter)
+        .into_string()
+        .expect("text parts joined with ASCII stay text")
+}
+
+/// [`numbered_name`] for a native name, which may not be text (a Linux name that
+/// isn't UTF-8): the parts' own bytes, joined.
+fn numbered_native_name(stem: &OsStr, ext: Option<&OsStr>, counter: u32) -> OsString {
+    let mut name = stem.to_os_string();
+    if counter > 0 {
+        name.push(format!(" ({counter})"));
     }
+    if let Some(ext) = ext {
+        name.push(".");
+        name.push(ext);
+    }
+    name
 }
 
 /// Reads a trailing ` (N)` off a file stem so a search *continues* the series
@@ -111,16 +127,37 @@ pub(super) fn numbered_name(stem: &str, ext: Option<&str>, counter: u32) -> Stri
 /// - A number with no `u32` successor (too large to parse, or `u32::MAX`) is
 ///   plain text too, which also keeps the returned counter always advanceable.
 pub(super) fn split_sequence(stem: &str) -> (&str, u32) {
-    if let Some(without_close) = stem.strip_suffix(')')
-        && let Some((base, digits)) = without_close.rsplit_once(" (")
+    let (base_len, next) = split_sequence_bytes(stem.as_bytes());
+    // The cut sits just before an ASCII ` (`, always a char boundary.
+    (&stem[..base_len], next)
+}
+
+/// [`split_sequence`] for a native stem: the base, its own bytes, and the counter.
+fn split_native_sequence(stem: &OsStr) -> (&OsStr, u32) {
+    let bytes = stem.as_encoded_bytes();
+    let (base_len, next) = split_sequence_bytes(bytes);
+    // SAFETY: `bytes` came from `as_encoded_bytes` on a valid `OsStr`, and the cut
+    // sits immediately before the ASCII ` (` that `split_sequence_bytes` matched (or
+    // at the end), which `OsStr::from_encoded_bytes_unchecked` documents as a valid
+    // split: just before a non-empty valid UTF-8 substring.
+    (unsafe { OsStr::from_encoded_bytes_unchecked(&bytes[..base_len]) }, next)
+}
+
+/// The one sequence rule, on bytes: the base's length and the first counter to try.
+/// The sequence is ASCII, so this reads a stem's text and a native name's encoded
+/// bytes alike.
+fn split_sequence_bytes(stem: &[u8]) -> (usize, u32) {
+    if let Some(without_close) = stem.strip_suffix(b")")
+        && let Some(open) = without_close.windows(2).rposition(|pair| pair == b" (")
+        && let digits = &without_close[open + 2..]
         && !digits.is_empty()
-        && digits.bytes().all(|b| b.is_ascii_digit())
-        && let Ok(current) = digits.parse::<u32>()
+        && digits.iter().all(u8::is_ascii_digit)
+        && let Ok(current) = std::str::from_utf8(digits).unwrap_or_default().parse::<u32>()
         && let Some(next) = current.checked_add(1)
     {
-        return (base, next);
+        return (open, next);
     }
-    (stem, 1)
+    (stem.len(), 1)
 }
 
 /// The ` (N)` candidate sequence for a path: where to put the result, the base
@@ -137,8 +174,10 @@ pub(super) fn split_sequence(stem: &str) -> (&str, u32) {
 /// difference, so this carries the candidates and the searches keep their loops.
 pub(super) struct NameCandidates<'a> {
     parent: &'a Path,
-    base: String,
-    extension: Option<String>,
+    /// The native base and extension, so every byte the source's name holds is in
+    /// every candidate.
+    base: &'a OsStr,
+    extension: Option<&'a OsStr>,
     counter: u32,
     /// Where `counter` started, so a search that bounds its own effort can count
     /// ATTEMPTS. A name that already ends in a high ` (N)` starts the sequence
@@ -150,9 +189,7 @@ impl<'a> NameCandidates<'a> {
     /// Candidates for a FILE: the trailing extension stays put and the ` (N)`
     /// goes in front of it, `photo.jpg` → `photo (1).jpg`.
     pub(super) fn for_file(path: &'a Path) -> Self {
-        let stem = path.file_stem().map(|s| s.to_string_lossy().to_string());
-        let extension = path.extension().map(|s| s.to_string_lossy().to_string());
-        Self::from_parts(path, stem.unwrap_or_default(), extension)
+        Self::from_parts(path, path.file_stem().unwrap_or_default(), path.extension())
     }
 
     /// Candidates for a DIRECTORY, which has no extension: everything after a
@@ -160,15 +197,14 @@ impl<'a> NameCandidates<'a> {
     /// `my.dir (1)` rather than `my (1).dir`, and `backup.2024` and `v1.2.3`
     /// likewise.
     pub(super) fn for_directory(path: &'a Path) -> Self {
-        let name = path.file_name().map(|s| s.to_string_lossy().to_string());
-        Self::from_parts(path, name.unwrap_or_default(), None)
+        Self::from_parts(path, path.file_name().unwrap_or_default(), None)
     }
 
-    fn from_parts(path: &'a Path, stem: String, extension: Option<String>) -> Self {
-        let (base, counter) = split_sequence(&stem);
+    fn from_parts(path: &'a Path, stem: &'a OsStr, extension: Option<&'a OsStr>) -> Self {
+        let (base, counter) = split_native_sequence(stem);
         Self {
             parent: path.parent().unwrap_or(Path::new("")),
-            base: base.to_string(),
+            base,
             extension,
             counter,
             start: counter,
@@ -177,9 +213,9 @@ impl<'a> NameCandidates<'a> {
 
     /// The candidate to try right now.
     pub(super) fn current(&self) -> PathBuf {
-        sibling_in(
+        sibling_in_native(
             self.parent,
-            &numbered_name(&self.base, self.extension.as_deref(), self.counter),
+            &numbered_native_name(self.base, self.extension, self.counter),
         )
     }
 
@@ -198,8 +234,10 @@ impl<'a> NameCandidates<'a> {
 /// extension, and counter, split and joined by the app path's own arithmetic, so a
 /// POSIX server's `a\b.txt` numbers as `a\b (1).txt` beside it on every host, where
 /// Windows' `Path` split it into `b (1).txt` inside `a` (#1470). The stem and
-/// extension read as the lossy text `Path` read them (`caf\u{FFFD}` for a Linux name
-/// that isn't UTF-8, #1316), so every other name numbers byte for byte as before.
+/// extension read as lossy text (`caf\u{FFFD}` for a Linux name that isn't UTF-8)
+/// until escapes go live (`ESCAPES_LIVE`, the app-path plan's 10f): a volume's
+/// listed-name door can't carry an escape before then. The native
+/// [`NameCandidates`] keeps such a name's bytes already.
 pub(super) struct AppNameCandidates<'a> {
     parent: &'a AppPath,
     base: String,
@@ -355,15 +393,15 @@ pub(super) const RESCUE_NAME_ATTEMPTS: u32 = 8;
 /// [`NameCandidates`]. The volume rescue takes [`recovered_sibling_app`].
 pub(super) fn recovered_sibling(orig: &Path) -> PathBuf {
     let parent = orig.parent().unwrap_or(Path::new(""));
-    let stem = orig.file_stem().map(|s| s.to_string_lossy().to_string());
-    let name = match (stem, orig.extension()) {
-        (Some(stem), Some(ext)) => format!("{stem}{RECOVERED_SUFFIX}.{}", ext.to_string_lossy()),
-        (Some(stem), None) => format!("{stem}{RECOVERED_SUFFIX}"),
-        // A path with no filename at all can't be helped; the caller's rename
-        // will fail and report where the data actually is.
-        (None, _) => format!("cmdr{RECOVERED_SUFFIX}"),
-    };
-    sibling_in(parent, &name)
+    // A path with no filename at all can't be helped; the caller's rename will
+    // fail and report where the data actually is.
+    let mut name = orig.file_stem().unwrap_or("cmdr".as_ref()).to_os_string();
+    name.push(RECOVERED_SUFFIX);
+    if let Some(ext) = orig.extension() {
+        name.push(".");
+        name.push(ext);
+    }
+    sibling_in_native(parent, &name)
 }
 
 /// [`recovered_sibling`] for a path on a volume, split and joined by the app path's own
@@ -397,14 +435,19 @@ pub(super) fn recovered_sibling_app(orig: &AppPath) -> Option<AppPathBuf> {
 /// typed joins through `wire_paths::seam_child`, which refuses what isn't one name.
 /// ❌ Never `Path::join` for either.
 pub(crate) fn sibling_in(parent: &Path, name: &str) -> PathBuf {
+    sibling_in_native(parent, name.as_ref())
+}
+
+/// [`sibling_in`] for a native name, which may not be text (a Linux name that isn't UTF-8).
+fn sibling_in_native(parent: &Path, name: &OsStr) -> PathBuf {
     match parent.to_str() {
         Some(text) if !text.is_empty() && !text.contains('\\') => {
-            let mut joined = String::with_capacity(text.len() + 1 + name.len());
-            joined.push_str(text);
+            let mut joined = OsString::with_capacity(text.len() + 1 + name.len());
+            joined.push(text);
             if !text.ends_with('/') {
-                joined.push('/');
+                joined.push("/");
             }
-            joined.push_str(name);
+            joined.push(name);
             PathBuf::from(joined)
         }
         _ => parent.join(name),

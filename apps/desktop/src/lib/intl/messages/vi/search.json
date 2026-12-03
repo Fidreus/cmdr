@@ -35,6 +35,14 @@
   "@search.systemDirExclude.heading": {
     "sourceHash": "5ee8d52"
   },
+  "search.hiddenInBoringFolders.message": "{count, plural, other {Còn {countText} kết quả nữa bị ẩn trong thư mục nhàm chán.}}",
+  "@search.hiddenInBoringFolders.message": {
+    "sourceHash": "2621ce0"
+  },
+  "search.hiddenInBoringFolders.show": "Hiển thị",
+  "@search.hiddenInBoringFolders.show": {
+    "sourceHash": "cab88e2"
+  },
   "search.notAFolderToast": "Kết quả tìm kiếm không phải là một thư mục. Hãy dán vào một thư mục thật sự.",
   "@search.notAFolderToast": {
     "sourceHash": "a801255"
@@ -195,11 +203,11 @@
   "@search.coverage.walk.abandonedCount": {
     "sourceHash": "2a79bc5"
   },
-  "search.coverage.deniedFullDiskAccess": "Có quyền truy cập toàn bộ đĩa, Cmdr sẽ tìm kiếm được cả trong những thư mục như vậy.",
+  "search.coverage.deniedFullDiskAccess": "Khi có quyền truy cập đầy đủ vào ổ đĩa, Cmdr có thể tìm kiếm trong những thư mục như thế này.",
   "@search.coverage.deniedFullDiskAccess": {
     "sourceHash": "8de9168"
   },
-  "search.coverage.setUpFullDiskAccess": "Thiết lập quyền truy cập toàn bộ đĩa",
+  "search.coverage.setUpFullDiskAccess": "Thiết lập quyền truy cập đầy đủ vào ổ đĩa",
   "@search.coverage.setUpFullDiskAccess": {
     "sourceHash": "98226cc"
   },

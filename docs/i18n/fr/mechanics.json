@@ -7,8 +7,8 @@
     { "pattern": "«(?!\\u00a0)", "why": "a no-break space (U+00A0) follows «" },
     { "pattern": "(?<!\\u00a0)»", "why": "a no-break space (U+00A0) precedes »" },
     {
-      "pattern": "(?<=[^\\u00a0])[;!?]",
-      "why": "a no-break space (U+00A0) precedes ; ! and ? (a value that is only the mark stays out)"
+      "pattern": "(?<=[^\\u00a0])[;!?](?<!SDKMAN!)",
+      "why": "a no-break space (U+00A0) precedes ; ! and ? (a value that is only the mark stays out, and so does the product name SDKMAN!)"
     },
     {
       "pattern": "(?<!\\u00a0):(?=\\s|$)",

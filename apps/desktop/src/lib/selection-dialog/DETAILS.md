@@ -118,7 +118,7 @@ The Selection dialog inherits the shared QueryDialog keyboard contract (⌘N res
 
 The bare `+` / `-` keys that open the dialog from a file pane are NOT a QueryDialog concern, they live on the focused
 pane via `FilePane.handleSelectionDialogKey`, which delegates to the pure classifier in
-`../file-explorer/pane/selection-dialog-keys.ts`. The filter is `!metaKey && !altKey && !ctrlKey` (shiftKey is
+`../file-explorer/pane/input/selection-dialog-keys.ts`. The filter is `!metaKey && !altKey && !ctrlKey` (shiftKey is
 intentionally NOT filtered: on US QWERTY, Shift+= IS how the user produces `event.key === '+'`).
 
 ## Snapshot panes

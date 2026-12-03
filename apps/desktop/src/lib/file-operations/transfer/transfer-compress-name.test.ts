@@ -32,6 +32,12 @@ describe('suggestCompressArchiveName', () => {
     expect(suggestCompressArchiveName(['/a/photos/one', '/a/photos/two'], '/a/photos/')).toBe('photos.zip')
   })
 
+  it('names a 7z when asked', () => {
+    expect(suggestCompressArchiveName(['/a/photos'], '/a', '7z')).toBe('photos.7z')
+    expect(suggestCompressArchiveName(['/a/photos/one', '/a/photos/two'], '/a/photos', '7z')).toBe('photos.7z')
+    expect(suggestCompressArchiveName(['/'], '/', '7z')).toBe('archive.7z')
+  })
+
   it('returns a safe default when the only source is a volume root', () => {
     expect(suggestCompressArchiveName(['/'], '/')).toBe('archive.zip')
   })

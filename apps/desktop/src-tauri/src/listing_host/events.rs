@@ -424,8 +424,11 @@ impl<W: ListingWire, E: ListingEndEffects> TauriListingEvents<W, E> {
             });
             return;
         }
-        let at_volume_top = end.listed_path == end.volume_root;
-        // Asked only for the top folder: that's the one folder whose `..` it decides.
+        // The engine's, ❌ never `listed_path == volume_root`: at an archive's root that compare
+        // is true, and the share's `..` would take the person out of the archive to the
+        // server's share list (cmdr-reports#130). Asked only for the top folder: that's the
+        // one folder whose `..` it decides.
+        let at_volume_top = end.at_volume_top;
         let share_parent = at_volume_top
             .then(|| self.effects.share_parent(end.volume_id))
             .flatten();
@@ -531,6 +534,8 @@ struct Completed<'a> {
     total_count: usize,
     hidden_count: usize,
     volume_root: &'a AppPath,
+    /// The engine's answer: the PANE's volume's top, which a routed container's root never is.
+    at_volume_top: bool,
     stored_path: Option<AppPathBuf>,
     empty_at_volume_root: bool,
     effective_sort_by: SortColumn,
@@ -562,6 +567,7 @@ impl<W: ListingWire, E: ListingEndEffects> ListingEvents for TauriListingEvents<
                 total_count,
                 hidden_count,
                 volume_root,
+                at_volume_top,
                 stored_path,
                 empty_at_volume_root,
                 effective_sort_by,
@@ -575,6 +581,7 @@ impl<W: ListingWire, E: ListingEndEffects> ListingEvents for TauriListingEvents<
                         total_count,
                         hidden_count,
                         volume_root: &volume_root,
+                        at_volume_top,
                         stored_path,
                         empty_at_volume_root,
                         effective_sort_by,

@@ -3,8 +3,7 @@
 **What this settles:** follow-up #3 in `README.md` ("the search loop probably allocates per entry"). **Verdict: it did,
 in three places, and fixing them made every query 2–10× faster and closed the system allocator's search penalty.** The
 mechanism now lives in `apps/desktop/src-tauri/src/search/DETAILS.md` § "Scan cost: allocations per query, never per
-row"; this note is the evidence. Raw numbers: `search-loop-allocations-2026-09-27.csv` (one row per round, binary, and
-query).
+row"; this note is the evidence.
 
 ## Where the allocations were
 

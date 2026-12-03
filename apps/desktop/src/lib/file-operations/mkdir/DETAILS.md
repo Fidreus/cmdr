@@ -14,8 +14,9 @@ Depth for the F7 new-folder dialog. `CLAUDE.md` holds the must-knows; the flows 
      already a folder/file by this name in this folder."
 3. The AI suggestion panel queries `getAiStatus()` once. When available, `streamFolderSuggestions` streams suggestion
    chips the user can click to fill the input.
-4. On confirm, `createDirectory(currentPath, name, volumeId)` runs. On success, `moveCursorToNewFolder()` positions the
-   cursor on the new folder (see the `CLAUDE.md` cursor-pinning gotcha).
+4. On confirm (Enter or OK), the check answers fresh for the typed name (`NewEntryNameCheck.confirm`, see the umbrella
+   `../DETAILS.md` § File map), then `createDirectory(currentPath, name, volumeId)` runs. On success,
+   `moveCursorToNewFolder()` positions the cursor on the new folder (see the `CLAUDE.md` cursor-pinning gotcha).
 
 ## Decisions
 

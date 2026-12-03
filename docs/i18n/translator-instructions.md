@@ -30,8 +30,10 @@ style guide disagree, the style guide's general rule wins unless the ruling says
   English can't be kept). A deliberate identical value takes `"@<key>": { "sameAsSourceJustification": "…" }` in the
   same file. Invisible characters print as JSON escapes in the brief and the tools' output (`\u00a0` a no-break space,
   `\u202f` a narrow one); write them the same way in `values.json`, which keeps the exact character. `--dry-run` checks
-  without writing, and it lists the batch keys your file missed. A key the catalog doesn't have yet is refused with the
-  `sync-locale-keys.ts` call that adds it.
+  without writing, and it lists the batch keys your file missed. Working several languages in one run?
+  `--lang <tag>,<tag>` (or `all`) applies each language's newest `values.json` in one call, and a refusal in any of them
+  writes nothing anywhere. A batch key your catalog doesn't have yet (the brief's header names it) is added as an
+  English skeleton first, so give it a value like any other.
 - **Tools, not scripts**: the tools below cover writing and looking up. ❌ Never write your own script that writes a
   catalog or a termbase file, and never hand-edit one: the tools validate and keep the formatting, and a homemade writer
   does neither. When a tool can't do what you need, do the smallest manual step and say so under Process feedback
@@ -126,30 +128,36 @@ style guide disagree, the style guide's general rule wins unless the ruling says
   Total/Double Commander render it; reuse and cite, never guess. Two-pane concepts (pane, file list, command line) come
   from the orthodox pair. `pnpm i18n:pile --lang {{TAG}} --term "<English>"` (in apps/desktop) runs the lookups in one
   call from your worktree: macOS by key, every Microsoft sense with its definition, the Linux and orthodox catalogs;
-  `--target "<word>"` looks up in reverse, `--key <key>` takes a key's English. Each flag repeats, so put every lookup
-  in ONE call (a worktree guard refuses a shell loop over it). The pile lives only in the MAIN clone, and the tool finds
-  it, so never name that path in a command. Recipes for what it doesn't cover (the live macOS bundles, the style-guide
-  PDFs): docs/i18n/reference-pile/how-to-mine.md.
+  `--target "<word>"` looks up in reverse, `--key <key>` takes a key's English. Each flag repeats (and `--lang` takes a
+  comma list for several languages), so put every lookup in ONE call (a worktree guard refuses a shell loop over it).
+  The pile lives only in the MAIN clone, and the tool finds it, so never name that path in a command. Recipes for what
+  it doesn't cover (the live macOS bundles, the style-guide PDFs): docs/i18n/reference-pile/how-to-mine.md.
+- **Shell commands**: the worktree guard refuses shell loops, `$VAR` paths, heredocs, `$(…)`, and `cd … &&` chains, and
+  any absolute path holding `projects-git` trips it even with no git in the command. So run each tool as its own call
+  with literal relative paths, write files with the Write tool, and read a brief bigger than one Read in line ranges.
 - **Term lookup**: `pnpm i18n:term <word>` prints every concept the word names, each sense's definition and boundaries,
   and every language's ruling; `pnpm i18n:term --key <key>` shows which concepts a key's English hits and which a
   `notMatch` keeps out (the first question when the termbase check flags a key you think it misreads).
 - **Write back** what you settle with `pnpm i18n:apply-terms --lang {{TAG}} --patch <file.json>`: a JSON file of concept
   ID → the fields to change (chosen, sources, confidence, plus accept/proseAccept/forms/avoid/note). Each field you give
   replaces the stored one and `null` deletes it; `exceptions` merges key by key; a list may be
-  `{ "add": […], "remove": […] }`. It refuses a patch that breaks the termbase schema and keeps the file's formatting. A
-  new concept goes to docs/i18n/concepts.json (`--concepts`), an English-sense exclusion to that concept's "notMatch"
-  (`--concepts`, also a key-scoped `{ "key", "why" }`), a language-specific boundary to the term's "exceptions" with the
-  reason, and anything only a native reviewer can settle to docs/i18n/{{TAG}}/review-queue.md.
+  `{ "add": […], "remove": […] }`. `pnpm i18n:apply-terms --help` prints the shape with an example (`sources` is one
+  string, `avoid` items are `{ "form", "why" }`). A `note` you give replaces the stored one whole, so carry over what
+  still holds. It refuses a patch that breaks the termbase schema and keeps the file's formatting. A new concept goes to
+  docs/i18n/concepts.json (`--concepts`), an English-sense exclusion to that concept's "notMatch" (`--concepts`, also a
+  key-scoped `{ "key", "why" }`), a language-specific boundary to the term's "exceptions" with the reason, and anything
+  only a native reviewer can settle to docs/i18n/{{TAG}}/review-queue.md.
 - **decisions.md holds distilled rulings only**: "X over Y because Z", citing the keys in backticks in its heading, at
   most ~3 lines. When a ruling changes, edit or replace its entry and delete what it supersedes; never append a
-  narrative, a dated story, or a second entry beside the old one. The file has a byte budget (`i18n-termbase` warns past
-  it): distill first, and bump it when new decisions need room. Anything that applies beyond one language goes to
+  narrative, a dated story, or a second entry beside the old one. The file has a byte budget (`desktop-i18n-catalogs`'s
+  `termbase` section warns past it, and keeps about 1,500 bytes of room above the file): distill first, and bump it only
+  when a distilled file still can't fit your decision. Anything that applies beyond one language goes to
   docs/i18n/source-queue.md as a proposal to promote, never into this language's files.
 - **Check**: run the scoped command the brief's header prints,
   `pnpm i18n:check-locale {{TAG}} --keys-file <your run directory>/keys.txt`, in `apps/desktop`. It prints one line per
   clean check and the full report only for one that isn't; `stale` judges only your batch, so the batch is done when
-  every line is a ✓. It's the one check you need: `pnpm check --fast` runs most of the same checks across every locale
-  but skips the termbase.
+  every line is a ✓. It's the one check you need: `pnpm check --fast` runs the full `desktop-i18n-catalogs` sweep across
+  every locale instead of scoping to your batch.
 - **Report**: your output may ship without human review, so translate only what you're confident in and flag every
   string where the context was insufficient. When you changed text macOS already read, open with a "macOS text fixed"
   section: each key and one line on what was wrong, which the lead copies into the commit message. End with two
@@ -157,8 +165,9 @@ style guide disagree, the style guide's general rule wins unless the ruling says
   - **Source feedback**: `@key` descriptions that were insufficient, screenshots that were missing or unhelpful, a
     screenshot that doesn't show the string it's coupled to (name the key and the image; skip one whose `screenshotNote`
     already says the string isn't in it), English that was ambiguous or inconsistent, and proposed cross-language rules.
-    Log each in docs/i18n/source-queue.md too.
+    Log each in docs/i18n/source-queue.md too (in a parallel run, in the feedback.md the Parallel run block names).
   - **Process feedback**: every script you wrote (even a one-off lookup) and why, every workaround (a command a guard
     refused, a manual step a tool couldn't take, an instruction that didn't fit), and what would have saved you the
-    time. Log each under `## Process feedback` in docs/i18n/source-queue.md too. Two translators writing the same script
-    is a missing tool, and only the lead can see that pattern, so leave nothing out because it felt routine.
+    time. Log each under `## Process feedback` in docs/i18n/source-queue.md too (in a parallel run, in feedback.md
+    instead). Two translators writing the same script is a missing tool, and only the lead can see that pattern, so
+    leave nothing out because it felt routine.

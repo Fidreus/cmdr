@@ -134,13 +134,13 @@
 
 {#snippet zoneRefusal(text: string | undefined)}
     {#if text}
-        <p id="server-s3-zone-refusal" class="field-refusal" role="alert">{text}</p>
+        <p id="server-s3-zone-refusal" class="field-refusal type-caption" role="alert">{text}</p>
         {@render useRegionRemedy()}
     {/if}
 {/snippet}
 
 <div class="field">
-    <span id="server-s3-provider-label" class="field-label">{tString('servers.sheet.s3Provider')}</span>
+    <span id="server-s3-provider-label" class="field-label type-section-label">{tString('servers.sheet.s3Provider')}</span>
     <Select
         items={providerItems}
         value={fields.provider}
@@ -154,7 +154,7 @@
 
 {#if takesRegion}
     <div class="field">
-        <label for="server-s3-region" class="field-label">{tString('servers.sheet.s3Region')}</label>
+        <label for="server-s3-region" class="field-label type-section-label">{tString('servers.sheet.s3Region')}</label>
         <TextInput
             id="server-s3-region"
             bind:inputElement={addressInput}
@@ -174,7 +174,7 @@
     </div>
 {:else if fields.provider === 'r2'}
     <div class="field">
-        <label for="server-s3-account-id" class="field-label">{tString('servers.sheet.s3AccountId')}</label>
+        <label for="server-s3-account-id" class="field-label type-section-label">{tString('servers.sheet.s3AccountId')}</label>
         <TextInput
             id="server-s3-account-id"
             bind:inputElement={addressInput}
@@ -192,12 +192,12 @@
         {#if presetRefusal}
             {@render zoneRefusal(presetRefusal)}
         {:else}
-            <p id="server-s3-account-id-help" class="field-help">{tString('servers.sheet.s3AccountIdHelp')}</p>
+            <p id="server-s3-account-id-help" class="field-help type-hint">{tString('servers.sheet.s3AccountIdHelp')}</p>
         {/if}
     </div>
 {:else if fields.provider === 'hetzner'}
     <div class="field">
-        <span class="field-label">{tString('servers.sheet.s3Location')}</span>
+        <span class="field-label type-section-label">{tString('servers.sheet.s3Location')}</span>
         <Select
             items={locationItems}
             value={fields.location}
@@ -211,7 +211,7 @@
     </div>
 {:else if fields.provider === 'digitalocean'}
     <div class="field">
-        <span class="field-label">{tString('servers.sheet.s3Region')}</span>
+        <span class="field-label type-section-label">{tString('servers.sheet.s3Region')}</span>
         <Select
             items={spacesRegionItems}
             value={fields.spacesRegion}
@@ -225,12 +225,12 @@
     </div>
 {:else if fields.provider === 'gcs'}
     <div class="field">
-        <p class="field-help">{tString('servers.sheet.s3GcsKeyHelp')}</p>
+        <p class="field-help type-hint">{tString('servers.sheet.s3GcsKeyHelp')}</p>
         {@render zoneRefusal(presetRefusal)}
     </div>
 {:else}
     <div class="field">
-        <label for="server-s3-endpoint" class="field-label">{tString('servers.sheet.s3Endpoint')}</label>
+        <label for="server-s3-endpoint" class="field-label type-section-label">{tString('servers.sheet.s3Endpoint')}</label>
         <TextInput
             id="server-s3-endpoint"
             bind:inputElement={addressInput}
@@ -253,12 +253,12 @@
         {#if addressRefusal}
             {@render zoneRefusal(addressRefusal)}
         {:else if endpointHelp && !endpointDisabled}
-            <p id="server-s3-endpoint-help" class="field-help">{endpointHelp}</p>
+            <p id="server-s3-endpoint-help" class="field-help type-hint">{endpointHelp}</p>
         {/if}
     </div>
 
     <div class="field">
-        <label for="server-s3-region" class="field-label">{tString('servers.sheet.s3Region')}</label>
+        <label for="server-s3-region" class="field-label type-section-label">{tString('servers.sheet.s3Region')}</label>
         <TextInput
             id="server-s3-region"
             bind:inputElement={regionInput}
@@ -275,7 +275,7 @@
             spellcheck={false}
         />
         {#if regionRefusal}
-            <p id="server-s3-region-refusal" class="field-refusal" role="alert">{regionRefusal}</p>
+            <p id="server-s3-region-refusal" class="field-refusal type-caption" role="alert">{regionRefusal}</p>
             {@render useRegionRemedy()}
         {/if}
     </div>
@@ -290,13 +290,13 @@
         >
             {tString('servers.sheet.s3PathStyle')}
         </Checkbox>
-        <p class="field-help">{tString('servers.sheet.s3PathStyleHelp')}</p>
+        <p class="field-help type-hint">{tString('servers.sheet.s3PathStyleHelp')}</p>
     </div>
 {/if}
 
 {#if showBucket}
     <div class="field">
-        <label for="server-s3-bucket" class="field-label">{tString('servers.sheet.s3Bucket')}</label>
+        <label for="server-s3-bucket" class="field-label type-section-label">{tString('servers.sheet.s3Bucket')}</label>
         <TextInput
             id="server-s3-bucket"
             bind:inputElement={bucketInput}
@@ -316,10 +316,10 @@
              stays on screen beside a refusal, which reads as the answer to it. Edit mode
              locks the bucket, so a line about what to type there would be inert. -->
         {#if identityEditable}
-            <p id="server-s3-bucket-help" class="field-help">{tString('servers.sheet.s3BucketHelp')}</p>
+            <p id="server-s3-bucket-help" class="field-help type-hint">{tString('servers.sheet.s3BucketHelp')}</p>
         {/if}
         {#if bucketRefusal}
-            <p id="server-s3-bucket-refusal" class="field-refusal" role="alert">{bucketRefusal}</p>
+            <p id="server-s3-bucket-refusal" class="field-refusal type-caption" role="alert">{bucketRefusal}</p>
         {/if}
     </div>
 {/if}
@@ -333,20 +333,14 @@
     .field-label {
         display: block;
         margin-bottom: var(--spacing-xs);
-        font-size: var(--font-size-sm);
-        font-weight: 500;
-        color: var(--color-text-secondary);
     }
 
     .field-help {
         margin: var(--spacing-xs) 0 0;
-        font-size: var(--font-size-sm);
-        color: var(--color-text-tertiary);
     }
 
     .field-refusal {
         margin: var(--spacing-xs) 0 0;
-        font-size: var(--font-size-sm);
         color: var(--color-error-text);
     }
 

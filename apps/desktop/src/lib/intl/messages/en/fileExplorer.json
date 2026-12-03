@@ -566,7 +566,7 @@
   },
   "fileExplorer.functionKeyBar.hiddenToast": "{platform, select, windows {Function key bar is now hidden. Turn it back on any time later in <settingsLink>Settings</settingsLink>.} linuxGnome {Function key bar is now hidden. Re-enable it any time later in <settingsLink>Preferences</settingsLink>.} linuxKde {Function key bar is now hidden. Re-enable it any time later in <settingsLink>Configure Cmdr</settingsLink>.} other {Function key bar is now hidden. Re-enable it any time later in <settingsLink>Settings</settingsLink>.}}",
   "@fileExplorer.functionKeyBar.hiddenToast": {
-    "description": "Self-dismissing INFO toast shown after picking \"Hide function key bar\" from the bar's own right-click context menu. The <settingsLink>…</settingsLink> tag wraps the clickable link text, which names the Settings location; deep-links to the \"Show function key bar\" row in Settings > Appearance. The branches differ only in the verb: the `windows` branch says “Turn it back on” where the others say “Re-enable it”, because Windows instructions say “turn on” for “enable”, so use Windows’ own verb there and your usual one elsewhere.The `linuxGnome` and `linuxKde` branches name Cmdr’s settings window the way that desktop titles it (settings.window.title): “Preferences” on GNOME, “Configure Cmdr” on KDE."
+    "description": "Self-dismissing INFO toast shown after picking \"Hide function key bar\" from the bar's own right-click context menu. The <settingsLink>…</settingsLink> tag wraps the clickable link text, which names the Settings location; deep-links to the \"Show function key bar\" row in Settings > Appearance. The branches differ only in the verb: the `windows` branch says “Turn it back on” where the others say “Re-enable it”, because Windows instructions say “turn on” for “enable”, so use Windows’ own verb there and your usual one elsewhere.The `linuxGnome` and `linuxKde` branches name Cmdr’s settings window the way that desktop titles it (settings.window.title): “Preferences” on GNOME, “Configure Cmdr” on KDE. The `windows` branch names Cmdr’s settings window: give it the word Windows uses for an app’s settings in your language (Microsoft’s, which can differ from Apple’s), the same word settings.window.title’s `windows` branch uses."
   },
   "fileExplorer.typeToJump.prefix": "Jump: ",
   "@fileExplorer.typeToJump.prefix": {
@@ -797,7 +797,7 @@
   },
   "fileExplorer.columns.details": "Details",
   "@fileExplorer.columns.details": {
-    "description": "File-list column header on the Servers list (the list of saved and nearby file servers), over the column holding each server's protocol, address, and account, for example \"SMB · 192.168.1.111 · as testuser\" (where a folder list shows the file extension). Its rendered text is also measured to size the column."
+    "description": "File-list column header on the Servers list (the list of saved and nearby file servers), over the column holding each server's protocol, address, and account, for example \"SMB · 192.168.1.111 · as testuser\" (where a folder list shows the file extension). Its rendered text is also measured to size the column. A column-header noun naming facts about each server, not a “show more” disclosure: pick your language's noun for details or information."
   },
   "fileExplorer.columns.lastUsed": "Last used",
   "@fileExplorer.columns.lastUsed": {
@@ -850,6 +850,15 @@
     "placeholders": {
       "count": "the number, for plural rules",
       "countText": "the same number, already formatted with thousands separators"
+    },
+    "screenshot": "servers-hub.png",
+    "screenshotNote": "Network (SMB) browsing and connection flow. This shows the servers list it starts from; your string appears here or on the closely related browsing, sign-in, or reconnect states reached from it."
+  },
+  "fileExplorer.network.servers.networkOffNote": "{platform, select, windows {Networking is off, so add your servers manually to see them. Turn networking on in <settingsLink>Settings</settingsLink> any time.} linuxGnome {Networking is off, so add your servers manually to see them. Turn networking on in <settingsLink>Preferences</settingsLink> any time.} linuxKde {Networking is off, so add your servers manually to see them. Turn networking on in <settingsLink>Configure Cmdr</settingsLink> any time.} other {Networking is off, so add your servers manually to see them. Turn networking on in <settingsLink>Settings</settingsLink> any time.}}",
+  "@fileExplorer.network.servers.networkOffNote": {
+    "description": "One line at the top of the Servers list while the person has turned off the networking switch in Settings (“Enable networking”, settings.network.enabled.label; “Turn on networking” on Windows). With it off, Cmdr doesn’t look for servers on the local network, and only the servers the person added show. “Networking” names that switch, so use the same word its label uses, and the same “turn on” verb Windows uses for it. The <settingsLink>…</settingsLink> tag wraps the clickable link text, which names Cmdr’s settings window and opens it at that switch. The `windows` branch reads the same in English; it exists so a translation can use Microsoft’s word for the settings window there. The `linuxGnome` and `linuxKde` branches name that window the way that desktop titles it (settings.window.title): “Preferences” on GNOME, “Configure Cmdr” on KDE. Keep it to one short line: the pane can be narrow.",
+    "identicalBranches": {
+      "windows": "Microsoft’s word for an app’s settings can differ from Apple’s in a translation (French Paramètres, Réglages), so Windows needs its own branch to translate."
     },
     "screenshot": "servers-hub.png",
     "screenshotNote": "Network (SMB) browsing and connection flow. This shows the servers list it starts from; your string appears here or on the closely related browsing, sign-in, or reconnect states reached from it."
@@ -1455,7 +1464,7 @@
   },
   "fileExplorer.restic.forgetPassword.keychainKeptIt": "{platform, select, macos {Cmdr locked {name} for now, but Keychain kept its saved password. To remove it for good, delete it in Keychain Access.} windows {Cmdr locked {name} for now, but Credential Manager kept its saved password. To remove it for good, delete it in Credential Manager.} linuxGnome {Cmdr locked {name} for now, but your keyring kept its saved password. To remove it for good, delete it in Passwords and Keys.} linuxKde {Cmdr locked {name} for now, but KDE Wallet kept its saved password. To remove it for good, delete it in KWalletManager.} other {Cmdr locked {name} for now, but your keyring kept its saved password. To remove it for good, delete it in your keyring app.}}",
   "@fileExplorer.restic.forgetPassword.keychainKeptIt": {
-    "description": "Warning toast after the user ran the “Forget backup password” command on a restic backup, when the system’s password store wouldn’t let Cmdr delete the saved password (a locked keychain, or the user said no to a system prompt). The backup is locked until Cmdr restarts, but the next launch will find the password again. In each branch, use the names that OS shows in your language for its password store and the app that manages it: Keychain and Keychain Access on macOS, Credential Manager on Windows, the keyring on Linux. Avoid the words \"error\" and \"failed\". The `linuxGnome` branch names GNOME’s password app, “Passwords and Keys” (use the name GNOME gives it in your language), and the `linuxKde` branch KDE’s store and manager: KDE Wallet (use the name KDE’s own translation gives it in your language) and KWalletManager (an app name, kept as is).",
+    "description": "Warning toast after the user ran the “Forget backup password” command on a restic backup, when the system’s password store wouldn’t let Cmdr delete the saved password (a locked keychain, or the user said no to a system prompt). The backup is locked until Cmdr restarts, but the next launch will find the password again. In each branch, use the names that OS shows in your language for its password store and the app that manages it: Keychain and Keychain Access on macOS, Credential Manager on Windows, the keyring on Linux. Avoid the words \"error\" and \"failed\". The `linuxGnome` branch names GNOME’s password app, “Passwords and Keys” (use the name GNOME gives it in your language), and the `linuxKde` branch KDE’s store and manager: KDE Wallet (use the name KDE’s own translation gives it in your language) and KWalletManager (an app name: keep it, or use the launcher name KDE’s own translation gives it in your language).",
     "placeholders": {
       "name": "the backup folder’s name, for example \"test-restic-repo\" (never translated)"
     }
@@ -1612,14 +1621,6 @@
       "size": "the copy’s size, already formatted with its unit, e.g. 1.2 GB",
       "fileName": "the file’s name, e.g. holiday.mov. Never translate it",
       "appName": "the app the user picked, e.g. QuickTime Player. Never translate it"
-    }
-  },
-  "fileExplorer.openWith.copyRefused.needsPassword": "{fileName} is in a password-protected archive. Copy it to a folder first (Cmdr will ask for the password), then open it in {appName}.",
-  "@fileExplorer.openWith.copyRefused.needsPassword": {
-    "description": "Toast shown after the user right-clicked a file inside an encrypted archive (a zip or 7z Cmdr browses like a folder), picked an app under \"Open with\", and nothing opened, because Cmdr doesn’t have the archive’s password yet. Copying the file out (F5) shows a password prompt; after that, the file can be opened. \"Archive\" means a zip/7z file.",
-    "placeholders": {
-      "fileName": "the file’s name, e.g. contract.pdf. Never translate it",
-      "appName": "the app the user picked, e.g. Preview. Never translate it"
     }
   },
   "fileExplorer.openWith.copyRefused.archiveUnreadable": "Couldn’t get {fileName} out of its archive to open it in {appName}. The archive may be damaged or use a format Cmdr can’t read.",
@@ -2726,6 +2727,36 @@
     "description": "Button on the Finder-convert toast that permanently dismisses this hint (until re-enabled in Settings).",
     "screenshot": "quick-look-hint.png"
   },
+  "fileExplorer.quickLookTooLarge.message": "This file is too big ({sizeText}) to use Quick Look on (current limit: {limitText}).",
+  "@fileExplorer.quickLookTooLarge.message": {
+    "description": "First line of a toast shown when the user presses Quick Look (the macOS preview feature; use the name your language’s macOS shows) on a file that's bigger than the Quick Look size limit and that Cmdr would first have to copy to a temporary file: one inside an archive (a zip opened like a folder), or one on a phone or server. Cmdr refuses above the limit. The toast hides by itself after a few seconds.",
+    "placeholders": {
+      "sizeText": "the file’s size with its unit, already formatted, for example “120 MB”",
+      "limitText": "the current size limit with its unit, already formatted, for example “50 MB”"
+    }
+  },
+  "fileExplorer.quickLookTooLarge.hint": "Unpack the file first to look into it, or raise the {limitText} limit in Settings.",
+  "@fileExplorer.quickLookTooLarge.hint": {
+    "description": "Second line of the Quick Look too-big toast (see fileExplorer.quickLookTooLarge.message), shown for a file inside an archive. Suggests unpacking (extracting) the file out of the archive, or raising the size limit in Settings. The toast's buttons below it open that setting or close the toast. macOS only (Quick Look is a macOS feature), so \"Settings\" is the macOS name of Cmdr's settings window. Its sibling fileExplorer.quickLookTooLarge.hintCopy covers files on phones and servers.",
+    "placeholders": {
+      "limitText": "the current size limit with its unit, already formatted, for example “50 MB”"
+    }
+  },
+  "fileExplorer.quickLookTooLarge.hintCopy": "Copy the file to a folder on this Mac first to preview it, or raise the {limitText} limit in Settings.",
+  "@fileExplorer.quickLookTooLarge.hintCopy": {
+    "description": "Second line of the Quick Look too-big toast (see fileExplorer.quickLookTooLarge.message), shown for a file that isn't inside an archive: one on a phone (over USB) or on a server (SFTP, WebDAV, cloud storage). Suggests copying the file to a folder on the user's Mac first, or raising the size limit in Settings. The toast's buttons below it open that setting or close the toast. macOS only (Quick Look is a macOS feature), so \"Mac\" and \"Settings\" (the macOS name of Cmdr's settings window) fit. Its sibling fileExplorer.quickLookTooLarge.hint covers files inside archives.",
+    "placeholders": {
+      "limitText": "the current size limit with its unit, already formatted, for example “50 MB”"
+    }
+  },
+  "fileExplorer.quickLookTooLarge.editLimit": "Edit the limit",
+  "@fileExplorer.quickLookTooLarge.editLimit": {
+    "description": "Button on the Quick Look too-big toast that opens Settings > Advanced at the Quick Look size limit row. A verb phrase."
+  },
+  "fileExplorer.quickLookTooLarge.dismiss": "Dismiss",
+  "@fileExplorer.quickLookTooLarge.dismiss": {
+    "description": "Button on the Quick Look too-big toast that closes the toast. A verb."
+  },
   "fileExplorer.navigation.groupFavorites": "Favorites",
   "@fileExplorer.navigation.groupFavorites": {
     "description": "Section heading at the top of the favorites menu, above the folders the user saved.",
@@ -3749,7 +3780,7 @@
   },
   "fileExplorer.quickFilter.intro.openSettings": "{platform, select, windows {Settings} linuxGnome {Preferences} linuxKde {Configure Cmdr…} other {Settings…}}",
   "@fileExplorer.quickFilter.intro.openSettings": {
-    "description": "Button in the same toast: opens Settings at the \"When you type in a pane\" option. Shown once, the first time typing in a pane filters it (Filter is the default typing mode). The screenshot shows the macOS wording. The `linuxGnome` branch is GNOME’s word for an app’s settings row, “Preferences” (no ellipsis), and the `linuxKde` branch KDE’s standard “Configure Cmdr…” (with U+2026): use the wording GNOME and KDE use in your language. “Cmdr” stays as is.",
+    "description": "Button in the same toast: opens Settings at the \"When you type in a pane\" option. Shown once, the first time typing in a pane filters it (Filter is the default typing mode). The screenshot shows the macOS wording. The `linuxGnome` branch is GNOME’s word for an app’s settings row, “Preferences” (no ellipsis), and the `linuxKde` branch KDE’s standard “Configure Cmdr…” (with U+2026): use the wording GNOME and KDE use in your language. “Cmdr” stays as is. The `windows` branch names Cmdr’s settings window: give it the word Windows uses for an app’s settings in your language (Microsoft’s, which can differ from Apple’s), the same word settings.window.title’s `windows` branch uses.",
     "screenshot": "quick-filter-intro.png"
   },
   "fileExplorer.quickFilter.intro.gotIt": "Got it",

@@ -12,15 +12,35 @@
 use super::super::{Volume, WatchCoverage};
 use super::VolumeManager;
 use super::routing::ArchiveRoot;
+use super::routing_disk::RoutingDisk;
 use crate::file_system::volume::{ResolvedVolume, RoutedKind};
 use crate::ignore_poison::IgnorePoison;
 use cmdr_archive::{
-    ArchiveFormat, ArchiveVolume, confirm_archive_boundary_at, confirm_archive_boundary_on_parent,
-    confirm_remote_archive_boundary, format_for_name,
+    ArchiveFormat, ArchiveVolume, confirm_archive_boundary_on_parent, confirm_remote_archive_boundary, format_for_name,
 };
 use cmdr_fs::app_path::{AppPath, AppPathBuf, PathArithmetic, RelativeAppPathBuf};
 use cmdr_fs::archive_format::{archive_boundary_candidate_at, archive_name_text, has_supported_archive_extension};
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
+
+/// A confirmed archive boundary: the archive, the path inside it (empty for the
+/// archive itself), and the registry id it registers under.
+struct ConfirmedArchive {
+    zip_path: AppPathBuf,
+    inner: RelativeAppPathBuf,
+    archive_id: String,
+}
+
+/// What the archive confirm answered for one path.
+enum ArchiveConfirm {
+    Confirmed(ConfirmedArchive),
+    /// Not an archive here (no such file, a folder named like one, the magic
+    /// doesn't match): the parent serves the path.
+    NotAnArchive,
+    /// The local disk didn't answer inside the routing deadline (a hung OS
+    /// mount), so it's neither confirmed nor ruled out.
+    Undecided,
+}
 
 /// Max number of `ArchiveVolume`s kept registered at once. Browsing many zips
 /// must not leak volumes + parents + index caches, so the archive LRU evicts the
@@ -64,9 +84,11 @@ impl VolumeManager {
     /// itself (see [`ResolvedVolume`]).
     ///
     /// Confirmation is parent-aware, which is why this is `async`: a local
-    /// parent confirms with a `std::fs` stat and sniff, a remote one (direct SMB /
-    /// MTP) through its own I/O. `cmdr-archive` owns both halves
-    /// ([`confirm_archive_boundary_on_parent`]).
+    /// parent confirms with a `stat` and sniff on the blocking pool under the
+    /// routing deadline (`routing_disk.rs`; a local parent can be an OS-mounted
+    /// share), a remote one (direct SMB / MTP) through its own I/O. A local
+    /// confirm that outruns the deadline answers [`ResolvedVolume::undecided`]:
+    /// reads go to the parent, a write refuses.
     pub(super) async fn resolve_archive(&self, volume_id: &str, path: &AppPath) -> ResolvedVolume {
         // Pure string pre-filter: no archive-extension component ⇒ zero I/O on
         // the hot listing path (neither disk nor network is touched here).
@@ -80,13 +102,40 @@ impl VolumeManager {
             return ResolvedVolume::passthrough_at(None, path);
         };
 
-        let Some((zip_path, _inner)) = confirm_archive_boundary_on_parent(parent.as_ref(), path).await else {
-            return ResolvedVolume::passthrough_at(Some(parent), path);
+        let confirmed = match self.confirm_archive_on_parent(&parent, path).await {
+            ArchiveConfirm::Confirmed(confirmed) => confirmed,
+            ArchiveConfirm::NotAnArchive => return ResolvedVolume::passthrough_at(Some(parent), path),
+            ArchiveConfirm::Undecided => return ResolvedVolume::undecided(Some(parent), path, RoutedKind::Archive),
         };
-
-        let archive_id = archive_volume_id(&zip_path);
+        let ConfirmedArchive {
+            zip_path, archive_id, ..
+        } = confirmed;
         self.register_archive(archive_id, volume_id, parent, zip_path, path, RoutedKind::Archive)
             .unwrap_or_else(|| ResolvedVolume::passthrough_at(self.get(volume_id), path))
+    }
+
+    /// The boundary confirm for `path` on `parent`, with the archive's registry
+    /// id. A local parent asks the routing disk off the executor, under its
+    /// deadline; a remote one confirms through its own I/O and keys its id on
+    /// the path's text, since a `stat` of it here could reach through the OS
+    /// mount a direct session exists to avoid.
+    async fn confirm_archive_on_parent(&self, parent: &Arc<dyn Volume>, path: &AppPath) -> ArchiveConfirm {
+        if !parent.supports_local_fs_access() {
+            return match confirm_archive_boundary_on_parent(parent.as_ref(), path).await {
+                Some((zip_path, inner)) => ArchiveConfirm::Confirmed(ConfirmedArchive {
+                    archive_id: archive_volume_id_over(&zip_path, |_| None),
+                    zip_path,
+                    inner,
+                }),
+                None => ArchiveConfirm::NotAnArchive,
+            };
+        }
+        let path = path.to_owned();
+        match self.ask_routing_disk(move |disk| confirm_on_disk(disk, &path)).await {
+            Some(Some(confirmed)) => ArchiveConfirm::Confirmed(confirmed),
+            Some(None) => ArchiveConfirm::NotAnArchive,
+            None => ArchiveConfirm::Undecided,
+        }
     }
 
     /// An archive INSIDE a restic snapshot (#631): the first archive-named
@@ -121,14 +170,19 @@ impl VolumeManager {
     /// The archive half of [`resolve_local_only`](Self::resolve_local_only):
     /// confirms LOCAL boundaries only, because a remote confirm needs async I/O
     /// its caller can't do.
+    ///
+    /// It asks the routing disk inline: its one caller is a sync scan walker on
+    /// its own thread, never the executor.
     pub(super) fn resolve_local_archive(&self, volume_id: &str, path: &AppPath) -> ResolvedVolume {
-        let Some((zip_path, _inner)) = confirm_archive_boundary_at(path) else {
+        let Some(ConfirmedArchive {
+            zip_path, archive_id, ..
+        }) = confirm_on_disk(self.routing_disk().as_ref(), path)
+        else {
             return ResolvedVolume::passthrough_at(self.get(volume_id), path);
         };
         let Some(parent) = self.get(volume_id) else {
             return ResolvedVolume::passthrough_at(None, path);
         };
-        let archive_id = archive_volume_id(&zip_path);
         self.register_archive(archive_id, volume_id, parent, zip_path, path, RoutedKind::Archive)
             .unwrap_or_else(|| ResolvedVolume::passthrough_at(self.get(volume_id), path))
     }
@@ -142,8 +196,10 @@ impl VolumeManager {
     /// remote archive-inner write reaches the managed edit driver instead of
     /// falling through to a confusing parent-volume write. The sync free function
     /// is `std::fs`-only, so it silently returns false for `smb://` / `mtp://`
-    /// paths — the bug this closes. Confirmation is [`resolve`](Self::resolve)'s,
-    /// [`confirm_archive_boundary_on_parent`].
+    /// paths — the bug this closes. Confirmation is [`resolve`](Self::resolve)'s.
+    /// A local confirm that outruns the routing deadline answers false: the
+    /// write then goes to the parent as a plain path, which can't land inside a
+    /// real archive FILE (the parent refuses a child of a file).
     pub async fn path_is_inside_archive(&self, volume_id: &str, path: &AppPath) -> bool {
         self.confirm_boundary_on_parent(volume_id, path)
             .await
@@ -174,7 +230,10 @@ impl VolumeManager {
         // The pure string check first, so a plain path never takes the registry lock.
         archive_boundary_candidate_at(path)?;
         let parent = self.get(volume_id)?;
-        confirm_archive_boundary_on_parent(parent.as_ref(), path).await
+        match self.confirm_archive_on_parent(&parent, path).await {
+            ArchiveConfirm::Confirmed(ConfirmedArchive { zip_path, inner, .. }) => Some((zip_path, inner)),
+            ArchiveConfirm::NotAnArchive | ArchiveConfirm::Undecided => None,
+        }
     }
 
     /// Registers (or reuses) the [`ArchiveVolume`] for a confirmed `.zip` under
@@ -225,13 +284,20 @@ impl VolumeManager {
         // per-platform and app-side: the watch is an FSEvents watch on the
         // archive's parent directory, so an archive on an OS-mounted share can
         // only ever report this machine's writes. One `statfs` per archive
-        // registration, off any hot path (this runs once, and only when the
-        // register actually happened).
+        // registration, and it and the arming run on the blocking pool, ❌ never
+        // the caller's thread (an executor, under `resolve`): on a hung share
+        // either can wait for minutes.
         if self.register_if_absent(&archive_id, archive.clone())
             && parent_is_local
             && crate::file_system::watcher::app_handle_present()
         {
-            archive.start_content_watch(volume_id, watch_coverage_for_backing_file(&backing_path));
+            let volume_id = volume_id.to_owned();
+            let watched = archive.clone();
+            // Fire and forget: the watch lives on the volume, and a late arm
+            // only means an edit in its first moments goes unheard.
+            drop(tauri::async_runtime::spawn_blocking(move || {
+                watched.start_content_watch(&volume_id, watch_coverage_for_backing_file(&backing_path));
+            }));
         }
         self.touch_archive_lru(&archive_id);
 
@@ -265,29 +331,53 @@ impl VolumeManager {
     /// The write engine names the zip through its host seam
     /// (`OperationVolumes::forget_archive_index`), as the OS spells it on a drive
     /// (`cmdr-operations`' `archive_edit/engine.rs::archive_app_path`).
+    ///
+    /// Checks both ids a zip can register under (a remote parent's keys on the
+    /// path's text, a local one's on the canonical file), lexical first.
     pub fn forget_archive_index(&self, zip_path: &AppPath) {
-        if let Some(volume) = self.get(&archive_volume_id(zip_path))
-            && let Some(archive) = volume.as_any().downcast_ref::<ArchiveVolume>()
-        {
-            archive.forget_parsed_index();
+        let lexical = archive_volume_id_over(zip_path, |_| None);
+        let ids = std::iter::once(lexical).chain(std::iter::once_with(|| {
+            let disk = self.routing_disk();
+            archive_volume_id_over(zip_path, |native| disk.canonicalize(native))
+        }));
+        for id in ids {
+            if let Some(volume) = self.get(&id)
+                && let Some(archive) = volume.as_any().downcast_ref::<ArchiveVolume>()
+            {
+                archive.forget_parsed_index();
+                return;
+            }
         }
     }
 }
 
+/// The local confirm and id for `path`, asked of `disk`: blocking, so the async
+/// route asks it on the blocking pool.
+fn confirm_on_disk(disk: &dyn RoutingDisk, path: &AppPath) -> Option<ConfirmedArchive> {
+    let (zip_path, inner) = disk.confirm_archive(path)?;
+    let archive_id = archive_volume_id_over(&zip_path, |native| disk.canonicalize(native));
+    Some(ConfirmedArchive {
+        zip_path,
+        inner,
+        archive_id,
+    })
+}
+
 /// The registry id for the `ArchiveVolume` over `zip_path`:
-/// `archive-{hash(canonical zip path)}`. Canonicalized so two spellings of the
-/// same file share one registration. This id is backend-internal only — it never
+/// `archive-{hash(native zip path)}`, spelled as `canonical` answers when it
+/// can (a local parent's, so two spellings of the same file share one
+/// registration), else as written. This id is backend-internal only — it never
 /// enters frontend state, history, or persistence (the FE holds the parent drive
 /// id for display), so a fixed-seed hash that's stable within a process is all
 /// it needs.
 ///
 /// An archive with no native file (a scheme path on a remote parent) hashes its
 /// app text, the one spelling it has here.
-fn archive_volume_id(zip_path: &AppPath) -> String {
+fn archive_volume_id_over(zip_path: &AppPath, canonical: impl FnOnce(&Path) -> Option<PathBuf>) -> String {
     use std::hash::{Hash, Hasher};
     let mut hasher = std::collections::hash_map::DefaultHasher::new();
     match zip_path.to_native() {
-        Ok(native) => std::fs::canonicalize(&native).unwrap_or(native).hash(&mut hasher),
+        Ok(native) => canonical(&native).unwrap_or(native).hash(&mut hasher),
         Err(_) => zip_path.as_str().hash(&mut hasher),
     }
     format!("archive-{:016x}", hasher.finish())
@@ -469,7 +559,7 @@ mod tests {
         assert_eq!(manager.count(), 1 + ARCHIVE_LRU_CAP);
 
         // The first (oldest) archive is gone from the registry...
-        let oldest_id = archive_volume_id(&zips[0]);
+        let oldest_id = archive_volume_id_over(&zips[0], |native| std::fs::canonicalize(native).ok());
         assert!(manager.get(&oldest_id).is_none());
         // ...but re-resolving it re-registers lazily (eviction is harmless).
         let re = manager.resolve("root", &at(&zips[0], "inner")).await;

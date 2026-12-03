@@ -248,6 +248,36 @@ impl ListingWatch {
     }
 }
 
+/// When a backend's own re-read of a directory started, from
+/// [`ListingHost::begin_directory_read`](super::host::listings::ListingHost::begin_directory_read),
+/// handed back with the entries in [`DirectoryChange::Replaced`].
+///
+/// A pane patch that lands while the backend reads saw a newer disk than the
+/// read did, so the engine needs the read's START to keep it from undoing the
+/// patch. Take it right before the read; hold it until the hand-over. Opaque:
+/// only the host that handed it out reads it. `Clone` because
+/// [`DirectoryChange`] is; a clone keeps the read open while it lives.
+#[derive(Clone)]
+pub struct DirectoryRead(Option<std::sync::Arc<dyn std::any::Any + Send + Sync>>);
+
+impl DirectoryRead {
+    /// Wraps `start`, the host's record of when the read started. Its `Drop`
+    /// ends the read once the last clone goes.
+    pub fn new(start: impl std::any::Any + Send + Sync) -> Self {
+        Self(Some(std::sync::Arc::new(start)))
+    }
+
+    /// A read the host didn't date: it counts as starting when it arrives.
+    pub fn undated() -> Self {
+        Self(None)
+    }
+
+    /// The host's record of when the read started, if it dated it.
+    pub fn start(&self) -> Option<&(dyn std::any::Any + Send + Sync)> {
+        self.0.as_deref()
+    }
+}
+
 /// Describes a change to a directory's contents on a specific volume.
 ///
 /// Used by `cmdr_listing::Listings::directory_changed` to apply targeted cache updates
@@ -284,7 +314,13 @@ pub enum DirectoryChange {
     /// you already have the entries in hand (an MTP event loop that must
     /// invalidate its own path cache before re-listing anyway); report
     /// `FullRefresh` when the host should go and get them.
-    Replaced(Vec<FileEntry>),
+    Replaced {
+        /// The directory's contents, as the backend read them.
+        entries: Vec<FileEntry>,
+        /// When that read started, from
+        /// [`ListingHost::begin_directory_read`](super::host::listings::ListingHost::begin_directory_read).
+        read: DirectoryRead,
+    },
     /// Unknown or bulk change: trigger a full re-read via the Volume trait.
     FullRefresh,
 }
@@ -426,18 +462,19 @@ impl ListingProgress {
 }
 
 /// Describes what mutation occurred, so `notify_mutation` can update the listing cache.
+/// ❗ Every name is LISTED row text (`FileEntry.name`), ❌ never app spelling (`DETAILS.md`).
 pub enum MutationEvent {
-    /// A file or directory was created. Contains the entry name.
+    /// A file or directory was created. Contains the entry's listed name.
     Created(String),
-    /// A file or directory was deleted. Contains the entry name.
+    /// A file or directory was deleted. Contains the entry's listed name.
     Deleted(String),
-    /// A file or directory was modified. Contains the entry name.
+    /// A file or directory was modified. Contains the entry's listed name.
     Modified(String),
     /// A file or directory was renamed within the same parent.
     Renamed {
-        /// The name before the rename.
+        /// The listed name before the rename.
         from: String,
-        /// The name after it.
+        /// The listed name after it.
         to: String,
     },
 }

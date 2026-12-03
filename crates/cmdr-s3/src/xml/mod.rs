@@ -10,6 +10,9 @@ pub(crate) mod build;
 mod parse;
 
 pub(crate) use parse::*;
+// `pub`, not the glob's `pub(crate)`: `volume` re-exports it as
+// `cmdr_s3::volume::BucketVersioning`, which a crate-private name can't be.
+pub use parse::BucketVersioning;
 
 use quick_xml::escape::resolve_predefined_entity;
 use quick_xml::events::Event;

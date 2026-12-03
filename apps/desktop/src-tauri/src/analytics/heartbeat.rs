@@ -4,8 +4,7 @@
 //! and sends `POST /heartbeat` when [`CADENCE`] says one is due. A beat carries the install's
 //! identity, the PII-free config shape, `uptimeSeconds` (app runtime no earlier beat reported), the
 //! install channel ([`install_channel`]), and up to [`MAX_EVENTS_PER_BEAT`] events from the front of
-//! the spool. Wire contract:
-//! `docs/specs/network-chatter-plan.md`.
+//! the spool. Wire contract: `apps/api-server/src/telemetry/DETAILS.md` § Heartbeat.
 //!
 //! What a beat accounts for leaves local state only when the server acknowledged it with a 2xx:
 //! the spool drops exactly that batch, and the unreported uptime drops by exactly what was sent. The
@@ -239,7 +238,10 @@ fn build_payload(
     events: Vec<SpooledEvent>,
     install_channel: Option<InstallChannel>,
 ) -> HeartbeatPayload {
-    let fda_granted = !crate::fda_gate::is_fda_pending_runtime();
+    // The OS's answer, read fresh: one side-effect-free file probe. ❌ Never the FDA gate
+    // (`fda_gate::is_fda_pending_runtime`): it opens for a declined grant and on every launch past
+    // the wizard, so it would report nearly every install as granted.
+    let fda_granted = crate::permissions::check_full_disk_access_quiet();
     let config = config_for(
         &crate::managed_policy::current(),
         super::read_raw_settings(),
@@ -359,8 +361,8 @@ mod tests {
         }
     }
 
-    /// The field names are the wire contract with the Worker (`docs/specs/network-chatter-plan.md`
-    /// § Wire contract). A rename here silently loses the field on the server.
+    /// The field names are the wire contract with the Worker (`apps/api-server/src/telemetry/DETAILS.md`
+    /// § Heartbeat). A rename here silently loses the field on the server.
     #[test]
     fn payload_field_names_match_the_wire_contract() {
         let value = serde_json::to_value(payload(vec![event()])).expect("serialize");

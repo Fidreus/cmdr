@@ -51,7 +51,7 @@
     }
 </script>
 
-<div class="toast-body">
+<div data-toast="wake-staged">
     <span class="title">
         <span class="glyph" aria-hidden="true"><Icon name="bot" size={15} /></span>
         {title}
@@ -83,7 +83,7 @@
     .thread-link {
         padding: 0;
         font: inherit;
-        font-size: var(--font-size-xs);
+        font-size: var(--font-size-xs); /* allowed-typography: link-shaped button, xs accent has no named style */
         color: var(--color-accent-text);
         background: none;
         border: none;

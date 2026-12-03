@@ -29,6 +29,18 @@ pub enum WriteOperationError {
     SourceNotFound {
         path: String,
     },
+    /// A same-volume move found its source gone and an item of the same name
+    /// already at `destination`: most likely an earlier move whose reply a
+    /// dropped connection swallowed (ERR-QYM6X). Kept SEPARATE from
+    /// `SourceNotFound`, which reads as "your file is gone" when it's sitting
+    /// right where it was asked to go. ❗ Built only from two typed answers
+    /// (`NotFound` at the source, an entry at `destination`), ❌ never a guess;
+    /// it can't prove the item there is the same one, so it says where to
+    /// look rather than calling the move done.
+    SourceAlreadyAtDestination {
+        path: String,
+        destination: String,
+    },
     /// The destination folder isn't there (or the volume can't address it), so
     /// there was nowhere to put anything. Kept SEPARATE from `SourceNotFound`
     /// because the two send the user to opposite places: a missing source reads
@@ -309,6 +321,14 @@ pub enum WriteOperationError {
     },
     /// Network connection was interrupted or timed out.
     ConnectionInterrupted {
+        path: String,
+    },
+    /// The destination took every byte of the file and never confirmed it stored
+    /// it, even after a wait that grows with the file (an MTP GPS unit,
+    /// ERR-K5BBD). Not retried: a resend meets the same stuck device. Whether the
+    /// file is there is unknown, so the copy asks the person to look. `path` is
+    /// the file being written.
+    WriteNotConfirmed {
         path: String,
     },
     /// The file sits behind a link to another server (a DFS link in an SMB share),
@@ -610,6 +630,7 @@ macro_rules! item_path_of {
             | WriteOperationError::ReadError { path, .. }
             | WriteOperationError::WriteError { path, .. }
             | WriteOperationError::SourceNotFound { path }
+            | WriteOperationError::SourceAlreadyAtDestination { path, .. }
             | WriteOperationError::DestinationNotFound { path }
             | WriteOperationError::DeviceDisconnected { path, .. }
             | WriteOperationError::PermissionDenied { path, .. }

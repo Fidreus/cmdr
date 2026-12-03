@@ -8,7 +8,8 @@
 //! The event payloads, the error family, the queue row's summary, `KnownSize`,
 //! where a transfer's sources land, and what a stopped write left behind live
 //! one level down in `types/events.rs`, `types/errors.rs`, `types/queue_row.rs`,
-//! `types/known_size.rs`, `types/transfer_leaves.rs`, and `types/leftovers.rs`
+//! `types/known_size.rs`, `types/transfer_leaves.rs`, `types/archive_password.rs`
+//! (a compress's level and redacted password), and `types/leftovers.rs`
 //! (a leaf both events and errors carry, so neither imports the other) and are
 //! re-exported here, so every caller keeps its `types::WriteProgressEvent` /
 //! `types::WriteOperationError` path.
@@ -16,12 +17,15 @@
 use cmdr_operation_log::types::OpKind;
 use serde::{Deserialize, Serialize};
 
+mod archive_password;
 mod errors;
 mod events;
 mod known_size;
 mod leftovers;
 mod queue_row;
 mod transfer_leaves;
+pub use archive_password::{ArchivePassword, CompressEncryption};
+pub(crate) use archive_password::{CompressFormat, CompressSettings};
 pub use errors::*;
 pub use events::*;
 pub use known_size::KnownSize;

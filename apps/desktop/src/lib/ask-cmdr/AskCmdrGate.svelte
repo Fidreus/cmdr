@@ -25,15 +25,15 @@
 <div class="ask-cmdr-gate" data-gate={kind} role="group" aria-labelledby="ask-cmdr-gate-title">
     <span class="gate-glyph"><Icon name="sparkles" size={28} aria-hidden="true" /></span>
     {#if kind === 'off'}
-        <h2 id="ask-cmdr-gate-title" class="gate-title">{tString('askCmdr.gate.off.title')}</h2>
-        <p class="gate-body">{tString('askCmdr.gate.off.body')}</p>
+        <h2 id="ask-cmdr-gate-title" class="gate-title type-title">{tString('askCmdr.gate.off.title')}</h2>
+        <p class="gate-body type-caption">{tString('askCmdr.gate.off.body')}</p>
         <!-- Focused on mount: the rail mounts this only when there's no composer to focus. -->
         <Button variant="primary" autoFocus onclick={() => { setSetting('askCmdr.enabled', true); }}>
             {tString('askCmdr.gate.off.turnOn')}
         </Button>
     {:else}
-        <h2 id="ask-cmdr-gate-title" class="gate-title">{tString('askCmdr.gate.cloudOff.title')}</h2>
-        <p class="gate-body">{tString('askCmdr.gate.cloudOff.body')}</p>
+        <h2 id="ask-cmdr-gate-title" class="gate-title type-title">{tString('askCmdr.gate.cloudOff.title')}</h2>
+        <p class="gate-body type-caption">{tString('askCmdr.gate.cloudOff.body')}</p>
         <Button variant="primary" autoFocus onclick={() => { openCloudConsentSettings('ask-cmdr-cloud-gate'); }}>
             {tString('askCmdr.gate.cloudOff.openSettings')}
         </Button>
@@ -58,15 +58,10 @@
 
     .gate-title {
         margin: var(--spacing-sm) 0 var(--spacing-xs);
-        font-size: var(--font-size-lg);
-        font-weight: 600;
-        color: var(--color-text-primary);
     }
 
     .gate-body {
         margin: 0 0 var(--spacing-md);
-        font-size: var(--font-size-sm);
         line-height: var(--font-line-height-prose);
-        color: var(--color-text-secondary);
     }
 </style>

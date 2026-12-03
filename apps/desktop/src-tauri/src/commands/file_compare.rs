@@ -12,11 +12,12 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use tauri_specta::Event as _;
 use tokio::time::Duration;
 
-use super::file_viewer::{PULL_STALL_LIMIT, VIEWER_TIMEOUT};
+use super::file_viewer::VIEWER_TIMEOUT;
 use crate::file_viewer::compare::{
     CompareAxis, CompareChangeTarget, CompareError, CompareLayout, CompareLinesChunk, CompareMode, CompareOpenResult,
     CompareOpenWatch, CompareProgress, CompareRequest, CompareSegmentsChunk, CompareSide, CompareView,
 };
+use crate::file_viewer::pull_watch::PULL_STALL_LIMIT;
 use crate::file_viewer::{self, AbandonReason, CompareOpenProgress, PendingOpen, ViewerError};
 use cmdr_fs::deadline::{StallWatch, blocking_typed_result_until_stalled, blocking_typed_result_with_timeout};
 

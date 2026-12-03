@@ -17,7 +17,9 @@ vi.mock('#lib/file-explorer/network/servers-list-actions.js', () => ({
 vi.mock('#lib/file-explorer/navigation/server-row-actions.js', () => ({
   runServerRowAction: (payload: unknown) => runServerRowAction(payload),
 }))
-vi.mock('#lib/file-explorer/pane/editor-open.js', () => ({ openInEditorOrExplain: () => openInEditorOrExplain() }))
+vi.mock('#lib/file-explorer/pane/opening/editor-open.js', () => ({
+  openInEditorOrExplain: () => openInEditorOrExplain(),
+}))
 vi.mock('#lib/file-explorer/pane/focused-pane-reads.js', () => ({
   getFocusedPanePath: () => focusedPath,
   getFocusedPaneVolumeId: () => volumeId,

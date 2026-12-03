@@ -99,7 +99,12 @@ describe('ArchivesSection Enter behavior rows', () => {
 
     // Zip and the zip-based documents share the Archives card (both are things Cmdr
     // browses into); bundles are their own card because they're folders, not files.
-    expect(rowLabelsInCard(target, 'Archives')).toEqual(['Zip archives', 'Documents and packages', 'Compression level'])
+    expect(rowLabelsInCard(target, 'Archives')).toEqual([
+      'Zip archives',
+      'Documents and packages',
+      'Archive format',
+      'Compression level',
+    ])
     expect(rowLabelsInCard(target, 'App bundles')).toEqual(['App bundles'])
 
     target.remove()

@@ -179,6 +179,18 @@
   "@errors.listing.remotePermissionDenied.suggestion": {
     "sourceHash": "659f51a"
   },
+  "errors.listing.nfsMountRefused.title": "{platform, select, macos {El servidor rechazó este Mac} other {El servidor rechazó esta computadora}}",
+  "@errors.listing.nfsMountRefused.title": {
+    "sourceHash": "a2c5a42"
+  },
+  "errors.listing.nfsMountRefused.explanation": "{platform, select, macos {`{path}` está en un recurso compartido NFS, y su servidor no deja entrar a este Mac. El servidor decide qué computadoras pueden conectarse, así que ninguna opción de este Mac cambia eso.} other {`{path}` está en un recurso compartido NFS, y su servidor no deja entrar a esta computadora. El servidor decide qué computadoras pueden conectarse, así que ninguna opción de esta computadora cambia eso.}}",
+  "@errors.listing.nfsMountRefused.explanation": {
+    "sourceHash": "f9a50a8"
+  },
+  "errors.listing.nfsMountRefused.suggestion": "{platform, select, macos {Esto es lo que puedes probar:\n- Prueba la conexión de Cmdr: abre **Servidores** y conéctate a este servidor desde ahí. La conexión NFS propia de Cmdr no necesita montaje y a menudo entra donde se rechaza el montaje de este Mac\n- Revisa las reglas NFS del recurso compartido en el servidor: muchos NAS solo dejan entrar conexiones desde puertos privilegiados o desde direcciones de su lista. Permite ahí la conexión de este Mac\n- Cuando el servidor se reinicie, vuelve a revisar esas reglas: algunos NAS las reescriben en cada reinicio} other {Esto es lo que puedes probar:\n- Prueba la conexión de Cmdr: abre **Servidores** y conéctate a este servidor desde ahí. La conexión NFS propia de Cmdr no necesita montaje y a menudo entra donde se rechaza el montaje de esta computadora\n- Revisa las reglas NFS del recurso compartido en el servidor: muchos NAS solo dejan entrar conexiones desde puertos privilegiados o desde direcciones de su lista. Permite ahí la conexión de esta computadora\n- Cuando el servidor se reinicie, vuelve a revisar esas reglas: algunos NAS las reescriben en cada reinicio}}",
+  "@errors.listing.nfsMountRefused.suggestion": {
+    "sourceHash": "598d01b"
+  },
   "errors.listing.cancelled.explanation": "La operación se canceló antes de poder terminar.",
   "@errors.listing.cancelled.explanation": {
     "sourceHash": "9370972"
@@ -354,6 +366,10 @@
   "errors.write.sourceNotFound.message.trash": "{platform, select, windows {El archivo o la carpeta que intentaste mover a la Papelera de reciclaje ya no existe.} other {El archivo o la carpeta que intentaste mover al basurero ya no existe.}}",
   "@errors.write.sourceNotFound.message.trash": {
     "sourceHash": "b9a26b1"
+  },
+  "errors.write.sourceAlreadyAtDestination.suggestion": "Abre el destino para comprobar que lo que hay ahí es lo que esperas. Esta vez Cmdr no cambió nada.",
+  "@errors.write.sourceAlreadyAtDestination.suggestion": {
+    "sourceHash": "a8ebf3d"
   },
   "errors.write.noLongerConnected.message": "El teléfono o servidor que contiene estos archivos ya no está conectado, así que no cambió nada.",
   "@errors.write.noLongerConnected.message": {
@@ -603,9 +619,9 @@
   "@errors.write.deletePending.message": {
     "sourceHash": "5ff91b5"
   },
-  "errors.write.cantTellIfSameFile.message": "Esta unidad no indica si {path} es el mismo archivo que estás copiando, solo que accesible por otra ruta. Reemplazar ese archivo podría haber eliminado tu original, así que Cmdr detuvo la copia aquí y dejó ese archivo como estaba.",
+  "errors.write.cantTellIfSameFile.message": "{platform, select, windows {Esta unidad no indica si {path} es el mismo archivo que estás copiando, solo que accesible por otra ruta. Reemplazar ese archivo podría haber eliminado tu original, así que Cmdr detuvo la copia aquí y dejó ese archivo como estaba.} other {Esta unidad no indica si {path} es el mismo archivo que estás copiando, solo que accesible por otra ruta. Reemplazar ese archivo podría haber eliminado tu original, así que Cmdr detuvo la copia aquí y dejó ese archivo como estaba.}}",
   "@errors.write.cantTellIfSameFile.message": {
-    "sourceHash": "57806f8"
+    "sourceHash": "c38f618"
   },
   "errors.write.homeFolderMove.message.isHome": "{platform, select, macos {Oye, tu carpeta de inicio vive justo donde está. Si la mueves, la próxima vez que inicies sesión tu Mac te buscará en el lugar equivocado.} windows {Oye, tu carpeta de usuario vive justo donde está. Si la mueves, la próxima vez que inicies sesión Windows te buscará en el lugar equivocado.} other {Oye, tu carpeta de inicio vive justo donde está. Si la mueves, la próxima vez que inicies sesión tu computadora te buscará en el lugar equivocado.}}",
   "@errors.write.homeFolderMove.message.isHome": {
@@ -719,6 +735,10 @@
   "@errors.write.landingNotRecorded.suggestion": {
     "sourceHash": "8cdc112"
   },
+  "errors.write.linksNotSupported.message": "El sistema de archivos del destino no puede guardar enlaces simbólicos, así que Cmdr no puso el enlace en {path}. Ahí no cambió nada.",
+  "@errors.write.linksNotSupported.message": {
+    "sourceHash": "f1406aa"
+  },
   "errors.write.newDataKeptAt.title": "Tu archivo nuevo quedó con otro nombre",
   "@errors.write.newDataKeptAt.title": {
     "sourceHash": "1c51b7d"
@@ -826,6 +846,10 @@
   "errors.eject.unmountRefusedBySystem": "{platform, select, macos {macOS todavía está usando algo ahí. Espera un minuto y vuelve a intentarlo.} windows {Windows todavía está usando algo ahí. Espera un minuto y vuelve a intentarlo.} other {Esta computadora todavía está usando algo ahí. Espera un minuto y vuelve a intentarlo.}}",
   "@errors.eject.unmountRefusedBySystem": {
     "sourceHash": "2588fa8"
+  },
+  "errors.mount.adminShareBlocked": "Windows bloquea de forma predeterminada los recursos compartidos administrativos como “{share}” para las cuentas locales. Inicia sesión con una cuenta de dominio o permite el acceso en el PC con Windows.",
+  "@errors.mount.adminShareBlocked": {
+    "sourceHash": "e326a0c"
   },
   "errors.write.sourcesSpanVolumes.title": "Parte de tu selección está dentro de un respaldo, un archivo comprimido o un historial de git",
   "@errors.write.sourcesSpanVolumes.title": {
@@ -1043,13 +1067,13 @@
   "@errors.write.smbEncryptionUnavailable.suggestion": {
     "sourceHash": "099b329"
   },
-  "errors.write.trashRefused.suggestion.trashNotWritableWithKey": "{platform, select, macos {Esto puede pasar cuando cambian los permisos de la carpeta del basurero, por ejemplo, después de pasarte a un Mac nuevo. Para arreglarlo, vuelve a hacer que tu cuenta de usuario sea la propietaria de la carpeta del basurero, con acceso de lectura y escritura. En el disco principal de tu Mac, es la carpeta oculta .Trash de tu carpeta de inicio. Aun así puedes eliminar los elementos permanentemente con {deletePermanentlyKey}.} windows {Esto puede pasar cuando cambian los permisos de la Papelera de reciclaje, por ejemplo, después de pasarte a un PC nuevo. Aun así puedes eliminar los elementos permanentemente con {deletePermanentlyKey}.} other {Esto puede pasar cuando cambian los permisos de la carpeta del basurero, por ejemplo, después de pasarte a una computadora nueva. Para arreglarlo, vuelve a hacer que tu cuenta de usuario sea la propietaria de la carpeta del basurero, con acceso de lectura y escritura. Aun así puedes eliminar los elementos permanentemente con {deletePermanentlyKey}.}}",
+  "errors.write.trashRefused.suggestion.trashNotWritableWithKey": "{platform, select, macos {Esto puede pasar cuando cambian los permisos de la carpeta del basurero, por ejemplo, después de pasarte a un Mac nuevo. Para arreglarlo, vuelve a hacer que tu cuenta de usuario sea la propietaria de la carpeta del basurero, con acceso de lectura y escritura. En tu disco de arranque, es la carpeta oculta .Trash de tu carpeta de inicio. Aun así puedes eliminar los elementos permanentemente con {deletePermanentlyKey}.} windows {Esto puede pasar cuando cambian los permisos de la Papelera de reciclaje, por ejemplo, después de pasarte a un PC nuevo. Aun así puedes eliminar los elementos permanentemente con {deletePermanentlyKey}.} other {Esto puede pasar cuando cambian los permisos de la carpeta del basurero, por ejemplo, después de pasarte a una computadora nueva. Para arreglarlo, vuelve a hacer que tu cuenta de usuario sea la propietaria de la carpeta del basurero, con acceso de lectura y escritura. Aun así puedes eliminar los elementos permanentemente con {deletePermanentlyKey}.}}",
   "@errors.write.trashRefused.suggestion.trashNotWritableWithKey": {
-    "sourceHash": "4e2843a"
+    "sourceHash": "70be66c"
   },
-  "errors.write.trashRefused.suggestion.trashNotWritableWithoutKey": "{platform, select, macos {Esto puede pasar cuando cambian los permisos de la carpeta del basurero, por ejemplo, después de pasarte a un Mac nuevo. Para arreglarlo, vuelve a hacer que tu cuenta de usuario sea la propietaria de la carpeta del basurero, con acceso de lectura y escritura. En el disco principal de tu Mac, es la carpeta oculta .Trash de tu carpeta de inicio. Aun así puedes eliminar los elementos con el comando Eliminar permanentemente.} windows {Esto puede pasar cuando cambian los permisos de la Papelera de reciclaje, por ejemplo, después de pasarte a un PC nuevo. Aun así puedes eliminar los elementos con el comando Eliminar permanentemente.} other {Esto puede pasar cuando cambian los permisos de la carpeta del basurero, por ejemplo, después de pasarte a una computadora nueva. Para arreglarlo, vuelve a hacer que tu cuenta de usuario sea la propietaria de la carpeta del basurero, con acceso de lectura y escritura. Aun así puedes eliminar los elementos con el comando Eliminar permanentemente.}}",
+  "errors.write.trashRefused.suggestion.trashNotWritableWithoutKey": "{platform, select, macos {Esto puede pasar cuando cambian los permisos de la carpeta del basurero, por ejemplo, después de pasarte a un Mac nuevo. Para arreglarlo, vuelve a hacer que tu cuenta de usuario sea la propietaria de la carpeta del basurero, con acceso de lectura y escritura. En tu disco de arranque, es la carpeta oculta .Trash de tu carpeta de inicio. Aun así puedes eliminar los elementos con el comando Eliminar permanentemente.} windows {Esto puede pasar cuando cambian los permisos de la Papelera de reciclaje, por ejemplo, después de pasarte a un PC nuevo. Aun así puedes eliminar los elementos con el comando Eliminar permanentemente.} other {Esto puede pasar cuando cambian los permisos de la carpeta del basurero, por ejemplo, después de pasarte a una computadora nueva. Para arreglarlo, vuelve a hacer que tu cuenta de usuario sea la propietaria de la carpeta del basurero, con acceso de lectura y escritura. Aun así puedes eliminar los elementos con el comando Eliminar permanentemente.}}",
   "@errors.write.trashRefused.suggestion.trashNotWritableWithoutKey": {
-    "sourceHash": "6347e77"
+    "sourceHash": "28bf1c8"
   },
   "errors.write.trashRefused.suggestion.noTrashForVolumeWithKey": "{platform, select, windows {Algunos lugares no tienen Papelera de reciclaje propia, como las carpetas en la nube y la mayoría de las unidades de red. Aun así puedes eliminar los elementos permanentemente con {deletePermanentlyKey}.} other {Algunos lugares no tienen basurero propio, como las carpetas en la nube y la mayoría de las unidades de red. Aun así puedes eliminar los elementos permanentemente con {deletePermanentlyKey}.}}",
   "@errors.write.trashRefused.suggestion.noTrashForVolumeWithKey": {

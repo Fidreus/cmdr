@@ -25,7 +25,7 @@ use crate::digest::{
     AppData, ByteShare, ChildKind, Children, FolderClass, FolderDigest, KindCount, LibraryFolder, SizedChild,
 };
 use crate::fact::{AboutTarget, Fact, NotApplicableWhy, UnknownWhy};
-use crate::owner::{Certainty, HomebrewKind, InstalledApp, OwnerClaim, OwnerPlace, StandardFolder};
+use crate::owner::{Certainty, HomeTool, HomebrewKind, InstalledApp, OwnerClaim, OwnerPlace, StandardFolder};
 use crate::payload::{
     AppRef, Bundle, ExecutableCheck, GitContext, GitSnapshot, GitStatus, Identity, ImageContents, Importance,
     ImportanceBand, NotCheckedWhy, RecursiveSize, Signature, Signer, SizeCoverage, SnapshotKind, StapledTicket,
@@ -693,6 +693,10 @@ pub(crate) enum ModelOwner {
     InsideApp {
         app: ItemText,
     },
+    PartOfMacOs,
+    Tool {
+        tool: HomeTool,
+    },
     StandardFolder {
         folder: StandardFolder,
     },
@@ -723,7 +727,9 @@ impl ModelOwner {
                 kind: *kind,
             },
             OwnerClaim::InsideApp { app, app_path: _ } => ModelOwner::InsideApp { app: app.clone() },
-            OwnerClaim::StandardFolder { folder } => ModelOwner::StandardFolder { folder: *folder },
+            OwnerClaim::PartOfMacOs => ModelOwner::PartOfMacOs,
+            OwnerClaim::Tool { tool } => ModelOwner::Tool { tool: *tool },
+            OwnerClaim::StandardFolder { folder, .. } => ModelOwner::StandardFolder { folder: *folder },
         }
     }
 }
@@ -1087,13 +1093,17 @@ pub(crate) enum ModelRemoval {
     UntrackedNotInGit,
     IgnoredByGit,
     UserDocument,
+    ToolKeys { tool: HomeTool },
     RemovesApp { data_left: ModelFact<ModelAppData> },
     AppData { app: ItemText, certainty: Certainty },
+    ToolSettings { tool: HomeTool },
     InstalledBy { installer: ModelInstaller },
+    ToolInstalls { tool: HomeTool },
     LeftoverOfUninstalledApp { bundle_id: ItemText },
     RecordedDownload { host: String },
     GitCanRestore,
     RebuildableOutput { by: Rebuilder },
+    ToolCache { tool: HomeTool },
     RegeneratedCache { app: Option<ItemText> },
     OtherNamesRemain { others: u64 },
     LinkOnly,
@@ -1111,6 +1121,10 @@ impl ModelRemoval {
             R::UntrackedNotInGit => ModelRemoval::UntrackedNotInGit,
             R::IgnoredByGit => ModelRemoval::IgnoredByGit,
             R::UserDocument => ModelRemoval::UserDocument,
+            R::ToolKeys { tool } => ModelRemoval::ToolKeys { tool: *tool },
+            R::ToolSettings { tool } => ModelRemoval::ToolSettings { tool: *tool },
+            R::ToolInstalls { tool } => ModelRemoval::ToolInstalls { tool: *tool },
+            R::ToolCache { tool } => ModelRemoval::ToolCache { tool: *tool },
             R::RemovesApp { data_left } => ModelRemoval::RemovesApp {
                 data_left: ModelFact::of(data_left, |data| ModelAppData::of(data, speak)),
             },
@@ -1145,6 +1159,7 @@ impl ModelRemoval {
 pub(crate) enum ModelInstaller {
     Receipt { pkg_id: ItemText, part_of_os: bool },
     Homebrew { name: ItemText, kind: HomebrewKind },
+    MacOs,
 }
 
 impl ModelInstaller {
@@ -1158,6 +1173,7 @@ impl ModelInstaller {
                 name: name.clone(),
                 kind: *kind,
             },
+            Installer::MacOs => ModelInstaller::MacOs,
         }
     }
 }
@@ -1188,14 +1204,15 @@ type Tokens = (
     TrackedState,
     Rebuilder,
     StandardFolder,
+    HomeTool,
 );
 
 #[expect(dead_code, reason = "a compile-time guard: it only has to type-check")]
-fn tokens_are_fieldless(tokens: Tokens) -> [u8; 20] {
-    let (a, b, c, d, e, f, g, h, i, j, k, l, m, n, o, p, q, r, s, t) = tokens;
+fn tokens_are_fieldless(tokens: Tokens) -> [u8; 21] {
+    let (a, b, c, d, e, f, g, h, i, j, k, l, m, n, o, p, q, r, s, t, u) = tokens;
     [
         a as u8, b as u8, c as u8, d as u8, e as u8, f as u8, g as u8, h as u8, i as u8, j as u8, k as u8, l as u8,
-        m as u8, n as u8, o as u8, p as u8, q as u8, r as u8, s as u8, t as u8,
+        m as u8, n as u8, o as u8, p as u8, q as u8, r as u8, s as u8, t as u8, u as u8,
     ]
 }
 

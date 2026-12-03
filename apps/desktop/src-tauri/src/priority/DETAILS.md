@@ -115,7 +115,8 @@ what makes it safe to rank on signals that are cheap, incomplete, and occasional
    `apps/desktop/src-tauri/src/spotlight.rs` asks. Below the two signals the user stated OUTRIGHT and above the static list, which is the whole
    of what it buys: on a true first run there are no tabs and no favorites, so without it every machine gets the same
    order. See § "The recency signal" below.
-4. **The standard home folders** (`Downloads`, `Documents`, `Desktop`, `Pictures`, `Movies`, `Music`) that exist AND
+4. **The standard home folders** (`Downloads`, `Documents`, `Desktop`, `Pictures`, `Movies`, `Music`; on Linux XDG's
+   `Videos` for `Movies`, each wherever `user-dirs.dirs` puts it, so a German `~/Bilder` counts) that exist AND
    hold something. The non-empty bar is only for the folders we guessed at: a folder the user named themselves is taken
    as-is, since them saying it matters beats what happens to be in it today.
 5. **Cloud roots**: every File Provider domain under `~/Library/CloudStorage`, then `~/Dropbox`, then iCloud Drive.

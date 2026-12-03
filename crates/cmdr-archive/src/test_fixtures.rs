@@ -189,6 +189,7 @@ pub fn compressed_fixture(name: &str) -> &'static [u8] {
 /// `sample.tar.lz4`, `.br`, and `.Z`. `two-frames.tar.lz4` is `cat` of `lz4 -c` over
 /// the tar's first 1,100 bytes and over the rest, so the frame boundary falls inside
 /// `readme.txt`'s data (lz4 1.11.1, brotli 1.2.1, macOS's own `compress`).
+/// `sample.taz` is `gzip -n -9 -c` of the same tar (Apple gzip 487.0.1, 2026-12-01).
 pub const COMPRESSED_TAR_TOP: &[u8] = include_bytes!("../test-fixtures/compressed-tar/top.txt");
 
 /// `docs/readme.txt` inside every compressed tar fixture (see [`COMPRESSED_TAR_TOP`]).
@@ -202,6 +203,7 @@ pub fn compressed_tar_fixture(name: &str) -> &'static [u8] {
         "two-frames.tar.lz4" => include_bytes!("../test-fixtures/compressed-tar/two-frames.tar.lz4"),
         "sample.tar.br" => include_bytes!("../test-fixtures/compressed-tar/sample.tar.br"),
         "sample.tar.Z" => include_bytes!("../test-fixtures/compressed-tar/sample.tar.Z"),
+        "sample.taz" => include_bytes!("../test-fixtures/compressed-tar/sample.taz"),
         other => panic!("no compressed tar fixture named {other}"),
     }
 }
@@ -521,6 +523,19 @@ fn zipcrypto_zip(entries: &[CryptoFixtureFile], password: &str, streamed: bool) 
     body
 }
 
+/// A SOLID 7z of `files`: every file in one LZMA2 block, so reaching a member decodes
+/// every member before it. The shape a host's one-pass tests need.
+pub fn build_solid_7z(files: &[(&str, &[u8])]) -> Vec<u8> {
+    let mut writer = sevenz_rust2::ArchiveWriter::new(Cursor::new(Vec::new())).expect("7z writer");
+    let entries: Vec<_> = files
+        .iter()
+        .map(|(name, _)| sevenz_rust2::ArchiveEntry::new_file(name))
+        .collect();
+    let readers: Vec<sevenz_rust2::SourceReader<&[u8]>> = files.iter().map(|(_, data)| (*data).into()).collect();
+    writer.push_archive_entries(entries, readers).expect("push solid");
+    writer.finish().expect("finish 7z").into_inner()
+}
+
 // ── AES-encrypted 7z fixtures ────────────────────────────────────────────────
 //
 // Built with `sevenz-rust2`'s writer (dev-only `compress` + `aes256` features);
@@ -532,14 +547,17 @@ fn zipcrypto_zip(entries: &[CryptoFixtureFile], password: &str, streamed: bool) 
 /// real shapes `7z` produces: `false` = content-encrypted (`-mhe=off`; the metadata
 /// header stays plaintext, so listing needs no password, only extraction does);
 /// `true` = header-encrypted (`-mhe=on`; the metadata is itself encrypted, so even
-/// listing needs the password). Content methods run compress-then-encrypt.
+/// listing needs the password). Content methods are `[AES, LZMA2]`: the writer
+/// applies the LAST one to the data first, so this compresses, then encrypts, the
+/// coder chain `7z a -p` makes (a wrong password then reaches the LZMA2 decoder as
+/// garbage, the case the reader must still type `WrongPassword`).
 pub fn build_encrypted_7z(files: &[(&str, &[u8])], password: &str, encrypt_header: bool) -> Vec<u8> {
     use sevenz_rust2::encoder_options::AesEncoderOptions;
     use sevenz_rust2::{EncoderConfiguration, EncoderMethod, Password};
     let mut writer = sevenz_rust2::ArchiveWriter::new(Cursor::new(Vec::new())).expect("7z writer");
     writer.set_content_methods(vec![
-        EncoderConfiguration::new(EncoderMethod::LZMA2),
         AesEncoderOptions::new(Password::new(password)).into(),
+        EncoderConfiguration::new(EncoderMethod::LZMA2),
     ]);
     writer.set_encrypt_header(encrypt_header);
     for (name, data) in files {

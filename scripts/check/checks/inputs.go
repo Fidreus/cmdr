@@ -123,7 +123,7 @@ var rustMemberTrees = []rustMemberTree{
 	{Pkg: "cmdr-http", Kind: KindApp, Glob: "crates/cmdr-http/**"},
 	{Pkg: "cmdr-index", Kind: KindApp, Glob: "crates/cmdr-index/**"},
 	{Pkg: "cmdr-listing", Kind: KindApp, Glob: "crates/cmdr-listing/**"},
-	{Pkg: "cmdr-listing-wasm", Kind: KindApp, Glob: "crates/cmdr-listing-wasm/**"},
+	{Pkg: "cmdr-demo", Kind: KindApp, Glob: "crates/cmdr-demo/**"},
 	{Pkg: "cmdr-local", Kind: KindApp, Glob: "crates/cmdr-local/**"},
 	{Pkg: "cmdr-media-meta", Kind: KindApp, Glob: "crates/cmdr-media-meta/**"},
 	{Pkg: "cmdr-menu", Kind: KindApp, Glob: "crates/cmdr-menu/**"},
@@ -191,7 +191,7 @@ var rustWorkspaceConfigInputs = []string{
 // advisory module embeds the committed advisory list (`security_advisories/mod.rs`).
 // The frontend-bridge redaction test reads the marker vocabulary and the shared
 // case table the TS logger is tested against (`redact/fe_bridge_tests.rs`). The browser
-// demo's event drift guard reads the generated bindings (`cmdr-listing-wasm/src/events_test.rs`), and its
+// demo's event drift guard reads the generated bindings (`cmdr-demo/src/events_test.rs`), and its
 // engine-command guard the demo's copy of the engines' command lists (`engine_command_names_test.rs`).
 // The app's menu tests read the menu bar's definition and ids from `cmdr-menu`
 // (`menu/menu_items_test.rs`, `menu/context_menu_icons_test.rs`, `menu/macos_appkit.rs`).
@@ -410,7 +410,7 @@ var websiteDemoInputs = []string{
 	"apps/desktop/tsconfig.json",
 	"apps/desktop/scripts/precompress-demo.ts",
 	"apps/website/demo-image.Dockerfile",
-	"crates/cmdr-listing-wasm/**",
+	"crates/cmdr-demo/**",
 	"crates/cmdr-listing/**",
 	"crates/cmdr-fs/**",
 	"crates/cmdr-platform-cfg/**",
@@ -429,8 +429,8 @@ var websiteDemoInputs = []string{
 	"crates/cmdr-multi-rename/**",
 	"crates/cmdr-media-meta/**",
 	"vendor/**",
-	"scripts/build-listing-wasm.sh",
-	"scripts/build-listing-wasm/**",
+	"scripts/build-demo-wasm.sh",
+	"scripts/build-demo-wasm/**",
 	"Cargo.toml",
 	"Cargo.lock",
 	"rust-toolchain.toml",
@@ -585,12 +585,12 @@ func runnerDataInputs(names ...string) []string {
 }
 
 // siblingToolInputs names a helper program that lives BESIDE the runner
-// (`scripts/check-css-unused`, …) and that a check shells out to. Its rules are
+// (`scripts/check-a11y-contrast`) and that a check shells out to. Its rules are
 // outside the runner module, so neither `GlobalInputs` nor the per-check runner
 // sources reach it, and the check that runs it has to say so.
 // `TestSiblingToolDirsAreFingerprintedByTheirCheck` fails on a check that runs one
-// without fingerprinting it, which is how these three were found cache-skipping
-// their own rule engines.
+// without fingerprinting it, which is how standalone helper tools were found
+// cache-skipping their own rule engines.
 func siblingToolInputs(dirs ...string) []string {
 	out := make([]string, 0, len(dirs))
 	for _, dir := range dirs {

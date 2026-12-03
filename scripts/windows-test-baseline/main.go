@@ -15,8 +15,7 @@
 // so test names and panic messages had to be stitched back together from the earlier logs. The JUnit report holds each
 // test whole, with its captured output, which is what the cause is read from.
 //
-// The clusters and owners mirror docs/specs/app-path-plan.md § "Windows failures, mapped"; `classify` is the one place
-// they're decided.
+// The clusters and owners are decided in one place: `classify` (classify.go), its `cluster` labels and owner table.
 package main
 
 import (
@@ -337,7 +336,7 @@ func render(out io.Writer, r report, commit, date string) error {
 		when = ", " + date
 	}
 	fmt.Fprintf(w, "Every test that failed on the Windows builder at `%s`%s: %s of the %s that ran under `cargo nextest run --workspace --exclude cmdr-fsevent-stream --no-fail-fast` (the macOS-only FSEvents crate has no Windows build). ", commit, when, thousands(len(r.Failures)), thousands(len(r.Ran)))
-	fmt.Fprintln(w, "Made by `scripts/windows-test-baseline` from the run's nextest JUnit report; each later app path milestone diffs its run against this list with the same tool, so \"turned green\" and \"newly red\" are names, not counts. Grouped by crate, then by cause cluster and the effort that owns it (`docs/specs/app-path-plan.md` § \"Windows failures, mapped\"). \"Cause unread\" marks a failure whose output names no cause; it sits in its nearest sibling's cluster.")
+	fmt.Fprintln(w, "Made by `scripts/windows-test-baseline` from the run's nextest JUnit report; each later app path milestone diffs its run against this list with the same tool, so \"turned green\" and \"newly red\" are names, not counts. Grouped by crate, then by cause cluster and the effort that owns it (`scripts/windows-test-baseline/classify.go`). \"Cause unread\" marks a failure whose output names no cause; it sits in its nearest sibling's cluster.")
 	for _, crate := range crates {
 		fmt.Fprintln(w)
 		fmt.Fprintf(w, "## %s (%d)\n", crate, len(byCrate[crate]))

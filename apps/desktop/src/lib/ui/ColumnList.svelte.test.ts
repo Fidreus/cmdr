@@ -14,7 +14,7 @@ import { createRawSnippet, flushSync, mount, tick, unmount } from 'svelte'
 import { SvelteMap } from 'svelte/reactivity'
 import ColumnList from './ColumnList.svelte'
 import type { ColumnListApi, ColumnListColumn, ColumnListWindowedSource } from './column-list-types'
-import { MAX_SCROLL_HEIGHT_PX } from './column-list-layout'
+import { MAX_SCROLL_EXTENT_PX } from './scaled-scroll'
 import { installLayoutMock, type LayoutMock } from '#lib/test-layout.js'
 
 vi.mock('@chenglou/pretext', () => ({
@@ -601,7 +601,7 @@ describe('ColumnList treegrid semantics', () => {
   })
 })
 
-// WebKit clamps a box past 2^25 px, so a list taller than `MAX_SCROLL_HEIGHT_PX` scrolls a
+// WebKit clamps a box past 2^25 px, so a list taller than `MAX_SCROLL_EXTENT_PX` scrolls a
 // scaled position: 2,000,000 rows of 20 px are 40M pixels.
 describe('ColumnList past the browser height cap', () => {
   it('reaches the last of 2,000,000 rows inside a capped scroll height', async () => {
@@ -616,14 +616,14 @@ describe('ColumnList past the browser height cap', () => {
       parseFloat(inner?.style.paddingTop ?? '0') +
       target.querySelectorAll('.column-list-row[data-index]').length * ROW_PX +
       parseFloat(inner?.style.paddingBottom ?? '0')
-    expect(heightOf()).toBeCloseTo(MAX_SCROLL_HEIGHT_PX, 1)
+    expect(heightOf()).toBeCloseTo(MAX_SCROLL_EXTENT_PX, 1)
 
     api.scrollIndexIntoView(1_999_999)
     flushSync()
     const viewport = target.querySelector<HTMLElement>(VIEWPORT)
-    expect(viewport?.scrollTop).toBeCloseTo(MAX_SCROLL_HEIGHT_PX - 200, 3)
+    expect(viewport?.scrollTop).toBeCloseTo(MAX_SCROLL_EXTENT_PX - 200, 3)
     expect(drawnIndices(target).at(-1)).toBe(1_999_999)
-    expect(heightOf()).toBeCloseTo(MAX_SCROLL_HEIGHT_PX, 1)
+    expect(heightOf()).toBeCloseTo(MAX_SCROLL_EXTENT_PX, 1)
     // The last row ends at the viewport's bottom edge.
     const lastRowTop =
       parseFloat(inner?.style.marginTop || '0') +
@@ -632,7 +632,7 @@ describe('ColumnList past the browser height cap', () => {
     expect(lastRowTop - (viewport?.scrollTop ?? 0)).toBeCloseTo(200 - ROW_PX, 1)
 
     // A scroll halfway down the scroller lands halfway down the rows.
-    layout.scroll(VIEWPORT, (MAX_SCROLL_HEIGHT_PX - 200) / 2)
+    layout.scroll(VIEWPORT, (MAX_SCROLL_EXTENT_PX - 200) / 2)
     flushSync()
     // The window's first row in view (past its 20 overscan rows) sits one viewport short of
     // the middle: (2,000,000 rows − 10 in view) / 2.

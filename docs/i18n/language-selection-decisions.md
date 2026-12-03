@@ -1,19 +1,18 @@
 # Language selection decisions
 
-Which of the 139 researched languages Cmdr plans to localize, and in what order. Per-language knowledge lives in
-`<tag>/style.md`; this is the ship/skip and sequencing roster.
+Which of the 139 researched languages Cmdr plans to localize, and in what order. Each shipped locale has a guide at
+`<tag>/style.md` (new locales copy `_template/`); this is the ship/skip and sequencing roster.
 
 - **wave 1-4**: implementation order. Waves 1-2 are driven by Cmdr's 30-day install usage (analytics, 2026-06-20); waves
   3-4 are market-size / reach estimates, to re-rank as the user base grows. `en` is the source locale (not translated).
 - **deferred**: a regional/script variant added after its base, on demand (es-ES, fr-CA, zh-HK).
-- **shipped**: twelve catalogs are live. Ten are full translations, every one of the 3,263 keys translated and passing
-  `desktop-i18n-coverage`: `de`, `es`, `fr`, `hu`, `nl`, `pt`, `sv`, `vi`, `zh`, and `zh-Hant`. Two are regional
-  OVERLAYS of `en`, carrying only the keys they fork and inheriting the rest: `en-GB` (151 keys) and `en-AU` (161).
-  `en-GB` also answers for CLDR's `en-001`, so `en-NZ`, `en-IE`, `en-ZA`, and ~110 other regions reach it without a
-  catalog of their own (`apps/desktop/src-tauri/src/intl/DETAILS.md` § The ancestor chain). All twelve finished
-  2026-08-29. A locale ships once it's translated, passes the checks, and is overflow-checked; human review is
-  opportunistic, not a gate (`../guides/i18n-translation.md`). Being in a wave below is a PLAN, not a ship state, so
-  check this line rather than the wave column to know what's live.
+- **shipped**: 17 catalogs are live (`docs/guides/i18n.md`): source `en`, 13 full translations (`cs`, `de`, `es`, `fr`,
+  `hu`, `nl`, `pt`, `ru`, `sv`, `uk`, `vi`, `zh`, `zh-Hant`), two regional OVERLAYS of `en` (`en-GB` and `en-AU`, with
+  `en-GB` also answering for CLDR's `en-001` across ~110 regions; `apps/desktop/src-tauri/src/intl/DETAILS.md` § The
+  ancestor chain), and one overlay of `es` (`es-419`). A locale ships once it's translated, passes the checks, and is
+  overflow-checked; human review is opportunistic, not a gate (`../guides/i18n-translation.md`). A wave alone is a PLAN;
+  a row reads `shipped` once its catalog lands (mark it in the same commit), and `apps/desktop/src/lib/intl/messages/`
+  stays the source of truth for what's live.
 - **exclude RTL**: set aside until Cmdr supports right-to-left layout. Decision 2026-06-20: no RTL for now.
 - **exclude long-tail**: no major-product localization ecosystem. Decision 2026-06-20: skip the long tail.
 
@@ -24,22 +23,23 @@ Order: source, waves 1 to 4, deferred variants, then exclusions. Formality and s
 | ------- | ------------------------- | ----------------- | ---------------------------------------------------------------------------------------------- |
 | en      | English                   | source            | US English source locale (register and why: `en/style.md`); `en-GB` + `en-AU` overlay it       |
 | bn      | Bengali                   | wave 1            | MS terminology + GNOME; Google ships Bengali; no macOS                                         |
-| de      | German                    | wave 1            | Apple macOS + MS + Google ship German                                                          |
-| es      | Spanish                   | wave 1            | Apple macOS + MS + Google + Netflix ship Spanish; pan-regional es, es-ES deferred              |
-| fr      | French                    | wave 1            | Apple macOS + MS + Google ship French; fr + fr-CA                                              |
-| hu      | Hungarian                 | wave 1            | macOS + MS + GNOME + Xfce all ship Hungarian                                                   |
-| nl      | Dutch                     | wave 1            | macOS Tier 1 fully informal; mainstream                                                        |
-| pt      | Portuguese                | wave 1            | Mainstream; Apple/MS ship pt-BR/pt-PT; ships as pt-BR (pt-PT is a wave-2 variant)              |
-| sv      | Swedish                   | wave 1            | Mainstream; macOS/Windows ship Swedish                                                         |
-| vi      | Vietnamese                | wave 1            | Mainstream; macOS/MS ship Vietnamese                                                           |
-| zh      | Chinese                   | wave 1            | Mainstream; macOS/MS ship zh; Simplified/Traditional split                                     |
+| de      | German                    | wave 1, shipped   | Apple macOS + MS + Google ship German                                                          |
+| es      | Spanish                   | wave 1, shipped   | Apple macOS + MS + Google + Netflix ship Spanish; pan-regional es, es-ES deferred              |
+| fr      | French                    | wave 1, shipped   | Apple macOS + MS + Google ship French; fr + fr-CA                                              |
+| hu      | Hungarian                 | wave 1, shipped   | macOS + MS + GNOME + Xfce all ship Hungarian                                                   |
+| nl      | Dutch                     | wave 1, shipped   | macOS Tier 1 fully informal; mainstream                                                        |
+| pt      | Portuguese                | wave 1, shipped   | Mainstream; Apple/MS ship pt-BR/pt-PT; ships as pt-BR (pt-PT is a wave-2 variant)              |
+| sv      | Swedish                   | wave 1, shipped   | Mainstream; macOS/Windows ship Swedish                                                         |
+| vi      | Vietnamese                | wave 1, shipped   | Mainstream; macOS/MS ship Vietnamese                                                           |
+| zh      | Chinese                   | wave 1, shipped   | Mainstream; macOS/MS ship zh; Simplified/Traditional split                                     |
 | zh-Hant | Chinese (Traditional)     | wave 1, shipped   | Ships alongside `zh`; a full translation, never an overlay (script guard). Serves TW + HK + MO |
 | ca      | Catalan                   | wave 2            | Apple macOS + MS + GNOME ship Catalan                                                          |
-| cs      | Czech                     | wave 2            | Apple macOS + MS ship Czech; mainstream                                                        |
+| cs      | Czech                     | wave 2, shipped   | Apple macOS + MS ship Czech; mainstream                                                        |
 | da      | Danish                    | wave 2            | Apple macOS + MS + Google ship Danish                                                          |
 | el      | Greek                     | wave 2            | Apple macOS + MS + Google ship Greek                                                           |
-| en-AU   | English (Australia)       | wave 2, shipped   | Overlay of `en`, 155 keys: `en-GB`'s forks plus `Deselect`->`Unselect`                         |
-| en-GB   | English (UK)              | wave 2, shipped   | Overlay of `en`, 149 keys: Trash->Bin, -our/-ise spelling, `licence`; serves all of `en-001`   |
+| en-AU   | English (Australia)       | wave 2, shipped   | Overlay of `en`: `en-GB`'s forks plus `Deselect`->`Unselect`                                   |
+| en-GB   | English (UK)              | wave 2, shipped   | Overlay of `en`: Trash->Bin, -our/-ise spelling, `licence`; serves all of `en-001`             |
+| es-419  | Spanish (Latin America)   | wave 2, shipped   | Overlay of `es`: preterite, computadora, agregar; serves every region CLDR parents to `419`    |
 | fi      | Finnish                   | wave 2            | Apple macOS + MS + Google ship Finnish                                                         |
 | hi      | Hindi                     | wave 2            | Tier-1: Apple, MS, Google, Spotify, Netflix all ship Hindi                                     |
 | id      | Indonesian                | wave 2            | Apple + MS ship one Indonesian; macOS Finder reference                                         |
@@ -51,12 +51,12 @@ Order: source, waves 1 to 4, deferred variants, then exclusions. Formality and s
 | pl      | Polish                    | wave 2            | Mainstream; macOS/MS ship Polish                                                               |
 | pt-PT   | Portuguese (Portugal)     | wave 2            | European Portuguese; a separate pass from pt-BR                                                |
 | ro      | Romanian                  | wave 2            | Mainstream; macOS/MS ship Romanian                                                             |
-| ru      | Russian                   | wave 2            | Mainstream; Apple/MS ship Russian                                                              |
+| ru      | Russian                   | wave 2, shipped   | Mainstream; Apple/MS ship Russian                                                              |
 | sk      | Slovak                    | wave 2            | Mainstream; macOS ships Slovak                                                                 |
 | sr      | Serbian                   | wave 2            | Mainstream; MS+GNOME ship Serbian                                                              |
 | th      | Thai                      | wave 2            | Mainstream; macOS/MS ship Thai                                                                 |
 | tr      | Turkish                   | wave 2            | Mainstream; macOS+MS both formal                                                               |
-| uk      | Ukrainian                 | wave 2            | Mainstream; macOS ships Ukrainian                                                              |
+| uk      | Ukrainian                 | wave 2, shipped   | Mainstream; macOS ships Ukrainian                                                              |
 | az      | Azerbaijani               | wave 3            | MS style guide + terminology (az-Latn) + GNOME                                                 |
 | bg      | Bulgarian                 | wave 3            | Microsoft + Google ship Bulgarian; mainstream Cyrillic                                         |
 | et      | Estonian                  | wave 3            | MS style guide + terminology + GNOME; no macOS                                                 |

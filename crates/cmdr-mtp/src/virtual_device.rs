@@ -149,7 +149,21 @@ impl VirtualDeviceFixture {
 #[cfg(any(test, feature = "testing"))]
 pub fn setup_virtual_mtp_device() -> VirtualDeviceFixture {
     let root = tempfile::tempdir().expect("failed to create a virtual-device fixture root");
-    let location_id = register_virtual_mtp_device_at(root.path(), false, PartialReads::Supported);
+    let location_id = register_virtual_mtp_device_at(root.path(), false, DeviceShape::PIXEL);
+    VirtualDeviceFixture { location_id, root }
+}
+
+/// [`setup_virtual_mtp_device`] for a device that answers a `SendObject` only
+/// `delay` after its last byte, the way a GPS unit storing a big file did
+/// (ERR-K5BBD). Only a held-open upload (a dated one, on this device) waits.
+#[cfg(test)]
+pub(crate) fn setup_virtual_mtp_device_answering_uploads_after(delay: Duration) -> VirtualDeviceFixture {
+    let root = tempfile::tempdir().expect("failed to create a virtual-device fixture root");
+    let shape = DeviceShape {
+        upload_answer_delay: delay,
+        ..DeviceShape::PIXEL
+    };
+    let location_id = register_virtual_mtp_device_at(root.path(), false, shape);
     VirtualDeviceFixture { location_id, root }
 }
 
@@ -161,8 +175,27 @@ pub fn setup_virtual_mtp_device() -> VirtualDeviceFixture {
 #[cfg(test)]
 pub(crate) fn setup_virtual_mtp_device_without_partial_reads() -> VirtualDeviceFixture {
     let root = tempfile::tempdir().expect("failed to create a virtual-device fixture root");
-    let location_id = register_virtual_mtp_device_at(root.path(), false, PartialReads::Refused);
+    let shape = DeviceShape {
+        partial_reads: PartialReads::Refused,
+        ..DeviceShape::PIXEL
+    };
+    let location_id = register_virtual_mtp_device_at(root.path(), false, shape);
     VirtualDeviceFixture { location_id, root }
+}
+
+/// How a fixture's device departs from the Pixel it stands in for.
+#[derive(Clone, Copy)]
+struct DeviceShape {
+    partial_reads: PartialReads,
+    /// How long after an upload's last byte the device answers its `SendObject`.
+    upload_answer_delay: Duration,
+}
+
+impl DeviceShape {
+    const PIXEL: Self = Self {
+        partial_reads: PartialReads::Supported,
+        upload_answer_delay: Duration::ZERO,
+    };
 }
 
 /// Whether the virtual device serves `GetPartialObject64` and `GetPartialObject`.
@@ -184,13 +217,17 @@ enum PartialReads {
 /// Must be called **before** `start_mtp_watcher()` so the device appears in the
 /// initial device snapshot.
 pub fn setup_virtual_mtp_device_at(root: &Path) -> u64 {
-    register_virtual_mtp_device_at(root, true, PartialReads::Supported)
+    register_virtual_mtp_device_at(root, true, DeviceShape::PIXEL)
 }
 
 /// The shared body of [`setup_virtual_mtp_device_at`] and (test-only)
 /// `setup_virtual_mtp_device`. `watch_backing_dirs` arms the device's
 /// filesystem watcher, which turns out-of-band disk writes into PTP events.
-fn register_virtual_mtp_device_at(root: &Path, watch_backing_dirs: bool, partial_reads: PartialReads) -> u64 {
+fn register_virtual_mtp_device_at(root: &Path, watch_backing_dirs: bool, shape: DeviceShape) -> u64 {
+    let DeviceShape {
+        partial_reads,
+        upload_answer_delay,
+    } = shape;
     let internal = root.join("internal");
     let readonly = root.join("readonly");
 
@@ -270,6 +307,7 @@ fn register_virtual_mtp_device_at(root: &Path, watch_backing_dirs: bool, partial
         // zoneless date reads as is pinned by `connection/dates_test.rs`, with
         // the zone passed in.
         dates_include_offset: true,
+        send_object_answer_delay: upload_answer_delay,
         ..Default::default()
     };
 

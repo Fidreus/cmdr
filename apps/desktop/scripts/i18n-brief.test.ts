@@ -93,7 +93,30 @@ describe('contentWords', () => {
     const everyday = ['got', 'sitting', 'longer', 'called', 'others', 'reach', 'usual', 'leaving']
     // Words the SMB negotiation toasts listed as missing concepts, with nothing to mine.
     const smbToasts = ['security', 'agreed', 'misbehaving', 'cause', 'someone', 'stays', 'directly']
-    for (const word of [...everyday, ...smbToasts]) {
+    // Words translators flagged in "No concept yet" as noise (docs/i18n/source-queue.md § Process feedback).
+    const flagged = [
+      'newer',
+      'covers',
+      'changed',
+      'expected',
+      'ran',
+      'say',
+      'reached',
+      'left',
+      'keep',
+      'make',
+      'land',
+      'looking',
+      'press',
+      'lose',
+      'raise',
+      'inside',
+      'bigger',
+      'quick',
+      'received',
+      'sitting',
+    ]
+    for (const word of [...everyday, ...smbToasts, ...flagged]) {
       expect(isGenericWord(word), word).toBe(true)
     }
   })
@@ -255,6 +278,14 @@ describe('buildBrief (fixture tree)', () => {
   })
   afterAll(() => {
     rmSync(root, { recursive: true, force: true })
+  })
+
+  it('warns in the header when a target catalog lacks batch keys, and says i18n:apply adds them', () => {
+    const header = (o: BriefOptions) => buildBrief(o).sections.find((s) => s.name === 'header')?.text ?? ''
+    expect(header(opts)).not.toContain('lacks')
+    const text = header({ ...opts, langs: ['nl', 'de'], keys: ['queue.title', 'queue.empty', 'queue.hint'] })
+    expect(text).toContain('- Not in the catalog yet: nl lacks 1 batch key (`queue.hint`); de lacks 2')
+    expect(text).toContain('`pnpm i18n:apply` adds them as English skeletons')
   })
 
   it('prints the header, the digest, and each key with its description, placeholders, and current value', () => {
@@ -486,6 +517,13 @@ describe('buildBrief (fixture tree)', () => {
     expect(text).toContain('docs/i18n/nl/concepts-proposed.json')
     expect(text).toMatch(/Parallel run/)
     expect(renderBrief(buildBrief(opts))).not.toMatch(/Parallel run/)
+  })
+
+  it("sends a parallel run's queue feedback to feedback.md in its own run directory", () => {
+    const text = renderBrief(buildBrief({ ...opts, parallel: true, workDirs: { nl: '/tmp/run/nl/1' } }))
+    expect(text).toContain('/tmp/run/nl/1/feedback.md')
+    expect(text).toMatch(/## Source feedback/)
+    expect(text).not.toMatch(/put it in your report only/)
   })
 
   it('reports per-section sizes for --stats', () => {

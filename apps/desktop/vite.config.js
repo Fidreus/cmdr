@@ -16,6 +16,7 @@ import { frontendSbom } from './scripts/vite-frontend-sbom.ts'
 import { localeCatalogs } from './scripts/vite-locale-catalogs.ts'
 import { demoVoidCommands } from './scripts/vite-demo-void-commands.ts'
 import { webkitFloor } from './scripts/vite-webkit-floor.ts'
+import { refuseLegacyComponents, runesForOwnSource } from './scripts/svelte-runes-mode.ts'
 
 // Compiler warnings suppressed app-wide. The ONE list: `svelte-check` (the `svelte-check`
 // lane, which fails on any warning) and the Vite build both read this filter.
@@ -30,8 +31,14 @@ const suppressedWarnings = [
   // axe's `scrollable-region-focusable` wants focusable so arrow keys can scroll it.
   'a11y_no_noninteractive_tabindex',
   'state_referenced_locally',
-  'non_reactive_update',
+  // ❌ Never `non_reactive_update`: every component compiles in runes mode, where a plain `let`
+  // isn't reactive, and this warning is what catches one the template reads after a write
+  // (`src/DETAILS.md` § Runes mode everywhere).
 ]
+
+// Our own components: every one compiles in runes mode, and none may opt out
+// (`scripts/svelte-runes-mode.ts`).
+const ownSourceDir = fileURLToPath(new URL('./src/', import.meta.url))
 
 /**
  * The Svelte compiler setup every build of our components shares: the app build here, and
@@ -41,9 +48,13 @@ const suppressedWarnings = [
 export const svelteOptions = {
   preprocess: vitePreprocess(),
   compilerOptions: {
+    runes: runesForOwnSource(ownSourceDir),
     warningFilter: (/** @type {{ code: string }} */ warning) => !suppressedWarnings.includes(warning.code),
   },
 }
+
+/** Fails the build on any of our components compiled as legacy. Shared with `vitest.config.ts`, like `svelteOptions`. */
+export const refuseLegacy = refuseLegacyComponents(ownSourceDir)
 
 // Where adapter-static writes the site. Default `build` matches tauri.conf.json's
 // `frontendDist: "../build"`. The Linux-E2E Docker build overrides this (paired with a
@@ -63,8 +74,8 @@ const demoBuild = process.env.CMDR_DEMO_BUILD === '1'
 
 const pagesDir = process.env.CMDR_FRONTEND_BUILD_DIR ?? (demoBuild ? 'build-demo' : 'build')
 
-// The demo's WASM listing engine (`pnpm build:listing-wasm`'s output, gitignored).
-const listingWasmDir = fileURLToPath(new URL('../../crates/cmdr-listing-wasm/pkg', import.meta.url))
+// The demo's WASM listing engine (`pnpm build:demo-wasm`'s output, gitignored).
+const demoWasmDir = fileURLToPath(new URL('../../crates/cmdr-demo/pkg', import.meta.url))
 
 /**
  * Bakes the old-WebKit boot guard's translated strings into the app shell, and
@@ -146,6 +157,7 @@ export default defineConfig(async () => ({
     // The demo's void commands (`virtual:cmdr-demo-void-commands`), read off `bindings.ts`.
     ...(demoBuild ? [demoVoidCommands()] : []),
     Icons({ compiler: 'svelte' }),
+    refuseLegacy,
     sveltekit({
       ...svelteOptions,
       adapter: adapter({
@@ -168,14 +180,14 @@ export default defineConfig(async () => ({
   // Outside the demo build, `hooks.client.ts`'s import of the demo backend resolves to an empty
   // module, so none of `src/lib/demo/` reaches the graph. `boot.ts`'s own `__CMDR_DEMO_BUILD__`
   // guard alone would leave any module-level demo data in the bundle.
-  // In the demo build, `listing.ts`'s `virtual:cmdr-listing-wasm` is the WASM listing engine's JS
-  // glue, built by `pnpm build:listing-wasm` (which `build:demo` and `dev:demo` run first).
+  // In the demo build, `listing.ts`'s `virtual:cmdr-demo` is the WASM listing engine's JS
+  // glue, built by `pnpm build:demo-wasm` (which `build:demo` and `dev:demo` run first).
   resolve: {
     alias: demoBuild
       ? [
           {
-            find: /^virtual:cmdr-listing-wasm$/,
-            replacement: join(listingWasmDir, 'cmdr_listing_wasm.js'),
+            find: /^virtual:cmdr-demo$/,
+            replacement: join(demoWasmDir, 'cmdr_demo.js'),
           },
         ]
       : [
@@ -231,6 +243,6 @@ export default defineConfig(async () => ({
       ignored: ['**/src-tauri/**'],
     },
     // SvelteKit's allow list covers the app; the demo's engine fetches its `.wasm` from outside it.
-    fs: demoBuild ? { allow: [listingWasmDir] } : undefined,
+    fs: demoBuild ? { allow: [demoWasmDir] } : undefined,
   },
 }))

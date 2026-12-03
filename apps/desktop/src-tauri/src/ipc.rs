@@ -144,6 +144,7 @@ macro_rules! ipc_command_manifest {
                     crate::commands::file_system::get_file_range,
                     crate::commands::file_system::get_file_at,
                     crate::commands::file_system::get_file_beside,
+                    crate::commands::file_system::get_archive_set_first_part,
                     crate::commands::file_system::get_selection_entries,
                     crate::commands::file_system::get_selection_snapshot,
                     crate::commands::file_system::get_brief_column_text_widths,
@@ -401,9 +402,12 @@ macro_rules! ipc_command_manifest {
                     crate::commands::settings::update_service_resolve_timeout,
                     crate::commands::settings::update_menu_accelerator,
                     crate::commands::settings::set_direct_smb_connection,
+                    crate::commands::settings::set_quick_look_size_limit_mb,
                     crate::commands::settings::set_show_safe_save_files_cmd,
                     crate::commands::settings::set_show_staging_temp_files_cmd,
                     crate::commands::settings::set_smb_concurrency_cmd,
+                    crate::commands::settings::set_network_timeout,
+                    crate::commands::settings::set_share_cache_duration,
                     crate::commands::settings::set_require_smb_encryption,
                     crate::commands::settings::set_log_llm_calls,
                     crate::commands::settings::set_image_index_enabled,
@@ -736,7 +740,8 @@ macro_rules! ipc_command_manifest {
                 ]
                 dispatch_only: []
             }
-            // S3 accounts: the secret and the unattended-reconnect answer.
+            // S3 accounts: the secret, the unattended-reconnect answer, cost
+            // estimates, and a bucket's versioning state.
             // Connecting goes through `commands::servers` below.
             cfg(all()) {
                 typed: [
@@ -744,6 +749,7 @@ macro_rules! ipc_command_manifest {
                     crate::commands::s3::get_s3_unattended_reconnect,
                     crate::commands::s3::get_known_s3_places,
                     crate::commands::s3::estimate_operation_cost,
+                    crate::commands::s3::get_s3_bucket_versioning,
                 ]
                 dispatch_only: []
             }
@@ -792,12 +798,15 @@ macro_rules! ipc_command_manifest {
                 dispatch_only: []
             }
             // "Open terminal here": macOS and Windows each carry a terminal table
-            // (`file_system/terminal/`); Linux has none yet.
+            // (`file_system/terminal/`); Linux has none yet. And "Open with"'s password retry,
+            // which re-runs the launch a locked archive's refusal parked (`menu/open_with/retry.rs`):
+            // the menu it comes from is macOS and Windows only too.
             cfg(any(target_os = "macos", target_os = "windows")) {
                 typed: [
                     crate::commands::file_actions::list_terminal_apps,
                     crate::commands::file_actions::open_terminal_here,
                     crate::commands::file_actions::terminal_app_display_name,
+                    crate::menu::open_with::retry::retry_open_with,
                 ]
                 dispatch_only: []
             }

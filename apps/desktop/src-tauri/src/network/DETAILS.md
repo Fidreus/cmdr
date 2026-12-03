@@ -22,7 +22,7 @@ of the app build.
 - **E2E testing**: `virtual_smb_hosts.rs`: Injects 14 synthetic `NetworkHost` entries for smb2's consumer Docker containers. Hosts come from `SMB_E2E_{SVC}_HOST` (default `localhost`). Ports come from `SMB_E2E_{SVC}_PORT` when set, else `smb2::testing::*_port()` (which reads `SMB_CONSUMER_*_PORT`, default 10480+). `SMB_E2E_*_PORT` is the test-suite contract (same var the frontend fixture reads), so backend and fixture agree on which port to connect to. This matters inside Docker where containers listen on `:445` internally but `SMB_CONSUMER_*_PORT` would point at the host-side mapping. Gated behind `smb-e2e` Cargo feature. Never enabled in production.
 - **Share listing**: Split across multiple files:
   - `smb_client.rs`: Top-level share-listing entry point; orchestrates guest -> stored password -> sheet auth flow; tries smb2 first, then the OS's own share-list tool (`os_mount::list_shares_cli_*`)
-  - `smb_cache.rs`: 30-second in-memory cache for share lists, keyed by server address
+  - `smb_cache.rs`: in-memory cache for share lists, keyed by server address, plus the listing budget a caller that names none gets: the person's `network.timeout` (default 15 s) and `network.shareCacheDuration` (default 30 s), read from `settings.json` at launch and pushed live by `settings-applier.ts`
   - The OS's share-list tools, one per arm of `os_mount/platform/`: `macos/smbutil.rs` (`smbutil view -G`, for older Samba/NAS servers; its output parser is `smbutil_output.rs`, compiled for the tests everywhere), `linux/smbclient.rs` (`smbclient -L`, needs the `samba-client` package; `linux/distro.rs` turns `crate::platform::LinuxDistro` into its install hint), and none on Windows yet. Only Linux's takes a password (`list_shares_cli_with_password` answers `None` on macOS)
   - The protocol layer under all of them is the `cmdr-smb` crate: the addr builder, the guest / authenticated `smb2::SmbClient` listing calls, the `classify_*` / `is_auth_error` classification, and the `ShareInfo` / `AuthMode` / `ShareListResult` / `ShareListError` vocabulary. `crates/cmdr-smb/DETAILS.md` says what belongs there and what stays here
   - `smb_upgrade.rs`: Upgrade OS-mounted SMB volumes to direct smb2 connections. Shared by four upgrade paths (startup, mount-time watcher, pane-open, manual "Connect directly"). Contains `shares_to_adopt` (the adopter pass's pick from the kernel mount table), `AdopterTries` (one try per share per run from that pass), `register_smb_volume`, `resolve_and_register_smb_volume` (the shared resolve+creds+register used by all three fire-and-forget auto-upgrade paths), `try_smb_upgrade`, the per-volume upgrade lock, and the bounded mount-identity read.
@@ -315,7 +315,7 @@ What changes in this module while it's on:
     panes re-list. Unlike a direct session, the mount's own session can't be rebuilt by Cmdr, so waiting for "the next
     session" would never come. The gate also reads the switch per call, so a lifted requirement lists at once.
   - **The pane heals when the direct session lands**: live retry starts a new spell on `os_mount` → `direct`
-    (`apps/desktop/src/lib/file-explorer/pane/live-retry.svelte.ts`).
+    (`apps/desktop/src/lib/file-explorer/pane/connect/live-retry.svelte.ts`).
   - **No slow-connection notice for a refused mount**: `register_smb_volume` skips it when the direct connection was
     refused for encryption and `smb_mount_gate::refuses` the mount, since "you're still connected through macOS" would
     be untrue; the pane's refusal says why. An encrypted mount still gets the notice.
@@ -332,7 +332,7 @@ case-insensitive, the fold `smb_volume_id` keys a share by). Pinned by
 
 ### No persistent connection pool
 
-smb2 connections are lightweight (one `SmbClient` per connection) and created on-demand. Caching is at the share list level (30s TTL), not TCP connection level.
+smb2 connections are lightweight (one `SmbClient` per connection) and created on-demand. Caching is at the share list level (`network.shareCacheDuration`, default 30 s), not TCP connection level.
 
 ### In-memory credential cache
 
@@ -695,6 +695,15 @@ The two upgrade paths answer it differently, because they owe different things:
   means: we can't find this server on the network right now. Spending the resolver timeout first would reach the same
   answer, slower.
 
+A bare single-label server (`DS718`, a NAS kernel-mounted by its NetBIOS name) is a host name, but `getaddrinfo` can't
+resolve one on its own (ERR-BMDSB: five instant dials in 13 s while discovery had the address). So
+`resolve_server_address` matches it against fresh discovered hosts (by name, or by its `.local` hostname's first label,
+ignoring case) and dials what discovery found, like a service name. Undiscovered, both upgrade paths then run
+`dialable_name`, a system-resolver check before smb2 dials: the name as it is when it resolves (a corporate search
+domain), else `<name>.local`, else `NameNotFound`, which both paths read as `UpgradeFailure::Unreachable`. The check is
+what makes the failure typed: smb2 reports a failed lookup as an uncategorized io error, which classifies only as
+`Unexpected`. A lookup that doesn't answer within 3 s is no verdict, and the name goes to smb2 as it is.
+
 ## An auth rejection says what was actually rejected
 
 A refused smb2 connect has two coordinates, and each changes what the refusal means:
@@ -868,8 +877,21 @@ which addresses it dialed.
 
 ## Saved SMB shares
 
-`known-shares.json` rows with a share name are saved share PLACES (`docs/specs/saved-smb-shares.md` holds the model,
-the migration, and what Forget does). What the code has to defend:
+An SMB host is an account and each share is a place under it (`apps/desktop/src/lib/servers/DETAILS.md` § "The
+model"), so a share is stored: a `known-shares.json` row with a share name is a saved share PLACE, and a row with an
+empty `shareName` stays the host's sign-in history (`known_shares::KnownNetworkShare`). Every field below is
+`serde(default)`, so no store is rewritten: a share mounted before rows existed becomes one on its next Cmdr mount. A
+share row carries:
+
+- `serverName`, the name the person knows the host by (the Keychain's key), and `address`, what the mount dialed (an
+  IP or a hostname). They differ for a host reached by IP under a Bonjour name.
+- `port` (absent means 445), `volumeId` (the id the last mount reported; absent for a share an Add named and nothing
+  mounted yet, which opens through the host's share list and gets its id there), `mountPath` (where the last mount
+  sat), `pinned`, and the account the share was last opened with.
+- `serverGuid` and `serverGuidProof` (§ "Which server a share is on"), which every upsert keeps and only their own two
+  writers set.
+
+What the code has to defend:
 
 - **❗ Only Cmdr's own mounts write one**: `mount_network_share` and `connect_saved_place`'s SMB arm, both through
   `smb_saved_shares::remember_mount`, plus Add naming a share (`remember_named_share`, no place yet), plus favoriting a
@@ -916,13 +938,22 @@ the migration, and what Forget does). What the code has to defend:
 - **A restored tab on an unmounted saved share keeps its folder**: launch leaves the path unprobed and keeps the
   share's id (`pane/initialization.ts::restoreShareTab`), the `saved` row dials, and the pane enters that folder or the
   nearest one still there (`pane/DETAILS.md` § "A pane on a saved place").
+- **What a Forget takes**: Forget share drops the row and its pin, and leaves the mount and every password alone.
+  Forget server drops the manual entry, the host's sign-in history, and every share row under it, unmounts nothing, and
+  deletes the host's stored passwords only when its "Also forget the saved password" box is checked (the box and its
+  gating: `apps/desktop/src/lib/file-explorer/network/DETAILS.md` § "Acting on a Servers row"; the passwords it
+  reaches: § "Gotchas", "Every SMB secret Forget reads one scope").
+- **Known limits.** One stored password per host (`keychain` keys SMB credentials by server), so a host holds one
+  account's password at a time even though each share row remembers its own account. A share whose next mount lands on
+  another mount path is re-read at the new path; one whose server spelling changed (by IP, then by Bonjour name) gets a
+  new volume id, and a pane standing on the old id lands home.
 
 ## Which server a share is on
 
 One NAS reached by its LAN IP and by Tailscale mounts as two volumes with two ids. The only proof they're one share is
 the GUID the server answers NEGOTIATE with, paired with the share name (the GUID names the BOX, so it never groups
 alone), and only when the server MINTED that GUID. `server_guid.rs` holds it as `ServerGuid`, which can't be all zeros
-(smb2 fills `Guid::ZERO` before a negotiate lands); `smb_server_guid.rs` records it, as a saved row's `serverGuid` (`docs/specs/saved-smb-shares.md` § The store),
+(smb2 fills `Guid::ZERO` before a negotiate lands); `smb_server_guid.rs` records it, as a saved row's `serverGuid` (§ "Saved SMB shares"),
 with how it was learned beside it as `serverGuidProof` (`GuidProof`: `authenticated` or `unauthenticated`). Ask Cmdr's
 tools read both to treat the two ids as one (`../location/same_share.rs`): any GUID makes a `sameShareAs` hint, and only
 an `authenticated` one on BOTH rows lets one id answer for the other.
@@ -1170,9 +1201,9 @@ is mounted, ❌ never entered here). Every door in the frontend opens one by pat
   person's mount reach it (a bare share mount, and a saved share's dial, `smb_saved_shares.rs::stored_password`);
   pinned by `keychain_session_test.rs`, `share_list_sign_in_test.rs`, and
   `a_saved_share_reads_the_store_once_hit_or_miss`, and the no-dial pin (`a_read_that_is_no_pane_never_dials`) is
-  also the no-read pin, since `ServerShares::list` is the only way to it. ❗ The OS-mount upgrade
-  (`smb_server_address.rs::get_keychain_password`) reads the store on its own, per share and per key spelling, from
-  its launch, mount-watch, and pane-open passes: outside this memo, by design of the upgrade, not of the share list.
+  also the no-read pin, since `ServerShares::list` is the only way to it. The OS-mount upgrade
+  (`smb_server_address.rs::get_keychain_password`) shares the memo, under § "The OS-mount upgrade reads the Keychain
+  only for a person".
 - **The session credential**: a sheet's answer that worked (`list_shares_with_credentials`, or a mount sent
   credentials) becomes the server's (`keychain::remember_for_session`), Remember or not, under
   `share_list_sign_in::session_names`: the name the person knows it by, then each dialed address ❗ on ITS port (a bare
@@ -1247,9 +1278,9 @@ a listing").
   account) each ask for a re-list; requests debounce for `QUIET` (150 ms, trailing edge, one per burst), and the
   quiet one hands the fresh rows to the panes as `DirectoryChange::Replaced`, which the engine diffs by path. ❗ With
   no listing open on `smb://` a request schedules nothing, and the quiet one checks again before building rows.
-  **Gotcha**: it listens by each typed event's `NAME` with an untyped listener, ❌ never `Event::listen_any`, which
-  deserializes the payload: `VolumesChanged` doesn't round-trip, and the panic on the runtime worker hung every MCP
-  call after it (Linux E2E, 2026-11-26).
+  It listens by each typed event's `NAME` with an untyped listener and never reads the payload, so a payload it can't
+  parse still re-lists (why typed listeners are banned: `apps/desktop/src-tauri/DETAILS.md` § "Typed events from
+  Rust").
   Pinned by `servers_relist_test.rs` and `the_engine_lists_the_servers_list_and_a_host_found_relists_it`.
 - **Rows on other schemes**: a one-place server's row sits at its place (`sftp://…`), outside `smb://`. The engine
   keys, finds, and diffs rows by path and never checks a row's path against the listed one (pinned in
@@ -1362,6 +1393,10 @@ saved (else the account's row, where Enter saves the root). The frontend's one s
   (`s3://k@h:443` beside `s3://k@h:443/` made `..` on the bucket list land on `s3:/`, David's QA 2026-11-26). A failed
   listing carries it too (`ListingErrorEvent::top_folder_parent`): a refused top folder's error screen has no listing to
   carry its way up.
+- **`at_volume_top` is the engine's (`ListingEnd::Complete::at_volume_top`), ❌ never `listed_path == volume_root`**: a
+  routed read's `volume_root` is its container (a `.zip`, a `.git` portal), which sits inside the pane's volume. Treating
+  an archive's root as the share's top sent its `..` to the server's share list instead of the folder holding the `.zip`
+  (cmdr-reports#130; `listing_host`'s `an_archive_root_on_a_share_is_not_the_shares_top_folder`).
 - **`switch` says which setting shows it** (`ParentRowSwitch`): a share list always, a share by its own switch over
   `network.showShareParentRow`, everything else `network.showServerParentRow`. The frontend reads the settings.
 - ❗ Memory, the stores, and the mount table only, like `smb_share_parent`: it runs on a listing's way out.
@@ -1810,7 +1845,7 @@ credential's shape (`user_empty`, `user_domain=none|backslash|at`, `password_emp
   already saved; a service name has nothing to dial at all. So every upgrade calls
   `smb_server_address::discover_server`, which holds the browse and polls the fresh host list every 100 ms up to 1500 ms
   for a private-range IPv4 or a service name. Other addresses (Tailscale, public DNS) skip the wait, since mDNS won't
-  help there. The wait fails open: if mDNS never warms, the IP-only Keychain lookup still runs. The returned
+  help there. The wait fails open: if mDNS never warms, the IP-only credential lookup still runs. The returned
   `DiscoveredServer` carries the lease, so keep it alive until the dial is done. **Every upgrade path is covered.** The
   three fire-and-forget paths, startup (`file_system::upgrade_existing_smb_mounts`), mount-time
   (`volumes::lifecycle::try_upgrade_smb_mount`), and pane-open (`smb_pane_upgrade::upgrade_on_pane_open`), all go through
@@ -1819,6 +1854,17 @@ credential's shape (`user_empty`, `user_domain=none|backslash|at`, `password_emp
   back to guest → `STATUS_LOGON_FAILURE`). The manual "Connect directly" path (`smb_connect_directly`) stays separate
   because it surfaces `CredentialsNeeded` to prompt the user, but uses the same `discover_server` +
   `get_keychain_password` pair.
+- **The OS-mount upgrade reads the Keychain only for a person** (#1515, `smb_server_address::CredentialLookup`, picked
+  by each trigger, ❌ never inferred): the launch and Servers-visit adopter pass and the FSEvents mount watcher pass
+  `SessionOnly` (memory only: a share-level or server-level entry this session read, or a sheet's session credential,
+  under every key spelling); the pane-open upgrade and "Connect directly" pass `PersonStarted` (the store too, through
+  `keychain::read_share_credentials_once` / `read_server_credentials_once`, so each key, share-level and port-less ones
+  included, is read at most once per session, hit or miss, and the server read waits for a share-level miss). So a
+  share whose password nobody read yet stays on the macOS mount after launch, which works, until a pane opens it; a
+  guest share still upgrades at launch. A `SessionOnly` pass that found nothing stays quiet if its dial fails
+  (`os_mount_notice::notice_for_lookup`): the open that does the read speaks. Pinned by
+  `a_background_upgrade_never_reads_the_keychain`, `the_first_person_started_open_reads_once_then_the_upgrade_uses_it`,
+  `a_person_started_miss_is_not_read_again`, and `a_background_upgrade_without_a_credential_raises_no_notice`.
 - **A wedged `NetAuthSysAgent` hangs every NetFS mount, and only restarting the daemon clears it**: `mount_share_sync`
   sits in `NetFSMountURLSync` → `NAAA_MountURL`, blocked on the MIG reply, while the daemon itself sits in `smb_mount` →
   `setNetworkAccountSID` → `LsarGetUserName` → `rpc__cn_assoc_receive_frag`, waiting on an LSARPC response fragment that

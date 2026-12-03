@@ -107,7 +107,9 @@ most entangled one, with archive, MTP, and local POSIX checked for anything SMB 
 **`DirectoryChange::Replaced` is the variant a device backend reports.** It carries the directory's new contents, so the
 host sorts them the way each pane sorts, diffs, and patches. `FullRefresh` asks the host to do the read instead; report
 `Replaced` when the entries are already in hand. Both are ONE call however many entries came back, which is what keeps a
-device event out of a per-entry loop.
+device event out of a per-entry loop. Call `begin_directory_read` right before the read and hand its `DirectoryRead`
+back in the `Replaced`: it dates the read, so a pane patch that landed while the backend read isn't undone by the older
+entries (`crates/cmdr-listing/DETAILS.md` § "Read generations").
 
 **A `directory_changed` call answers nothing**, `Replaced` included, so a backend can't learn whether a targeted refresh
 found a pane to land on. That's deliberate: the seam is fire-and-forget in both directions, and a backend that wants a

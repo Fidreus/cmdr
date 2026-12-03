@@ -8,23 +8,27 @@ import {
 import { addToast } from '#lib/ui/toast/index.js'
 import { tString } from '#lib/intl/messages.svelte.js'
 import type { McpSelectMode, ConfirmDialogType } from '#lib/commands/index.js'
-import type { CursorItemDescription, ToolOpenAnswer, ToolOpenGate } from './entry-activation'
-import { routeTypingKey } from './type-to-jump-keys'
-import { readPressedRows } from './pressed-rows'
-import { capabilitiesForPane } from './volume-capabilities'
-import { readSelectedPathsForCopy as readSelectedPathsForCopyFrom, type SelectedPathsRead } from './selected-paths-read'
+import type { CursorItemDescription, ToolOpenAnswer, ToolOpenGate } from './opening/entry-activation'
+import { routeTypingKey } from './type-to-jump/type-to-jump-keys'
+import { readPressedRows } from './listing/pressed-rows'
+import { capabilitiesForPane } from './volume/volume-capabilities'
+import {
+  readSelectedPathsForCopy as readSelectedPathsForCopyFrom,
+  type SelectedPathsRead,
+} from '../selection/selected-paths-read'
 import {
   readSelectionAttachments as readSelectionAttachmentsFrom,
   type SelectionAttachmentsRead,
-} from './selection-attachments-read'
+} from '../selection/selection-attachments-read'
 import type { SelectionActionArgs } from '../../../routes/(main)/explorer-api'
+import type { QuickLookKeyEventPayload } from '../quick-look/quick-look-state.svelte'
 import type { FilePaneAPI } from './types'
 import type { FileEntry, FriendlyError } from '../types'
-import type { createDialogState } from './dialog-state.svelte'
-import type { ConfirmOptions } from './dialog-props'
-import { verdictForNamePress, type ProgrammaticConfirmVerdict } from './programmatic-confirm'
+import type { createDialogState } from './dialogs/dialog-state.svelte'
+import type { ConfirmOptions } from './dialogs/dialog-props'
+import { verdictForNamePress, type ProgrammaticConfirmVerdict } from './dialogs/programmatic-confirm'
 import type { PaneAccess } from './pane-access'
-import { announceRowsStillSettling } from './operation-start-gate'
+import { announceRowsStillSettling } from './file-operations/operation-start-gate'
 import { toBackendSelectionOrCursor } from '#lib/file-operations/transfer/transfer-dialog-utils.js'
 
 type DialogState = ReturnType<typeof createDialogState>
@@ -287,15 +291,11 @@ export function createPaneCommands(access: PaneAccess, dialogs: DialogState) {
    * digit goes straight to `handleJumpKeystroke`, and reset keys
    * (arrows/page/home/end/enter/tab/backspace) clear the buffer before
    * falling through to the navigation handler.
+   *
+   * The panel forwards no keyups, so a held Backspace's claim ends on the next
+   * fresh keydown instead; `repeat` is what keeps its repeats off `nav.parent`.
    */
-  function routePanelKey(payload: {
-    key: string
-    code: string
-    shiftKey: boolean
-    metaKey: boolean
-    altKey: boolean
-    ctrlKey: boolean
-  }) {
+  function routePanelKey(payload: QuickLookKeyEventPayload) {
     const paneRef = access.getPaneRef(access.getFocusedPane())
     if (!paneRef) return
     const event = new KeyboardEvent('keydown', {
@@ -305,6 +305,7 @@ export function createPaneCommands(access: PaneAccess, dialogs: DialogState) {
       metaKey: payload.metaKey,
       altKey: payload.altKey,
       ctrlKey: payload.ctrlKey,
+      repeat: payload.repeat,
       bubbles: false,
     })
     // Mirror DualPaneExplorer's `handleKeyDown` type-to-jump intercept: the

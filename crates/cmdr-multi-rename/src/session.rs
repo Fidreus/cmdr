@@ -742,6 +742,8 @@ mod tests {
                 reading: 2,
                 not_portable: 0,
                 not_portable_on_linux: 0,
+                with_extension: 1,
+                losing_extension: 0,
             }
         );
     }

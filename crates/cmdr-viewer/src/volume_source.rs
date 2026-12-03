@@ -202,8 +202,7 @@ impl VolumeSource {
     /// A fresh reader in place of `stale`, unless a concurrent read already swapped one
     /// in. Drops the cache: the file a fresh open sees may differ.
     fn reopen(&self, stale: &Arc<HeldReader>) -> Result<Arc<HeldReader>, ViewerError> {
-        let fresh =
-            open_reader(&self.volume, &self.path, self.way, &self.runtime).map_err(|e| map_volume_error(e, None))?;
+        let fresh = open_reader(&self.volume, &self.path, self.way, &self.runtime).map_err(|e| self.mapped(e))?;
         // Held before the race check, so a reader that loses it still gets closed.
         let fresh = Arc::new(HeldReader::new(fresh, &self.runtime));
         let mut slot = self.reader.lock_ignore_poison();
@@ -227,7 +226,7 @@ impl VolumeSource {
                 if !self.reported.swap(true, Ordering::AcqRel) {
                     self.replaced.fire();
                 }
-                Err(map_volume_error(changed, None))
+                Err(self.mapped(changed))
             }
             Err(first) => {
                 debug!(
@@ -236,10 +235,14 @@ impl VolumeSource {
                     first = cmdr_fs::log_error::LogError(&first)
                 );
                 let fresh = self.reopen(reader)?;
-                super::bridge::block_on(&self.runtime, fresh.get().read_at(offset, len))
-                    .map_err(|e| map_volume_error(e, None))
+                super::bridge::block_on(&self.runtime, fresh.get().read_at(offset, len)).map_err(|e| self.mapped(e))
             }
         }
+    }
+
+    /// A refusal of this source's file, as the viewer reads it.
+    fn mapped(&self, err: VolumeError) -> ViewerError {
+        map_volume_error(err, None, &self.path)
     }
 
     fn cached(&self, block: u64) -> Option<Arc<Vec<u8>>> {
@@ -349,7 +352,8 @@ pub(super) fn open_on_volume(
 
 /// The file's size now, from the volume's stat.
 pub(super) fn size_on_volume(volume: &Arc<dyn Volume>, path: &AppPath, runtime: &Runtime) -> Result<u64, ViewerError> {
-    let entry = super::bridge::block_on(runtime, volume.get_metadata(path)).map_err(|e| map_volume_error(e, None))?;
+    let entry =
+        super::bridge::block_on(runtime, volume.get_metadata(path)).map_err(|e| map_volume_error(e, None, path))?;
     Ok(entry.size.unwrap_or(0))
 }
 

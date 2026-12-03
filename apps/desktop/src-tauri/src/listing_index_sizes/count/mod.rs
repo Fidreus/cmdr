@@ -159,8 +159,9 @@ pub(crate) fn plan(
 /// view (`dir` routed too) every row is real to that view and counts.
 fn is_a_view_row(dir: &Path, row: &Path) -> bool {
     use crate::file_system::git::wiring::portal_serves;
-    use cmdr_fs::restic_view::restic_route;
-    (portal_serves(row) && !portal_serves(dir)) || (restic_route(row).is_some() && restic_route(dir).is_none())
+    use cmdr_fs::restic_view::runs_through_view;
+    let in_a_view = |path: &Path| runs_through_view(&counted_dir_as_app_path(path));
+    (portal_serves(row) && !portal_serves(dir)) || (in_a_view(row) && !in_a_view(dir))
 }
 
 /// A counted folder (the listing's `PathBuf` location) as the routing seam reads

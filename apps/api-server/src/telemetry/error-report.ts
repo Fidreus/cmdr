@@ -47,7 +47,6 @@ const MAX_BODY_BYTES = MAX_BUNDLE_BYTES + 1024 * 1024
  */
 export const PRESIGN_TTL_HOURS = 24
 const PRESIGN_TTL_SECONDS = PRESIGN_TTL_HOURS * 60 * 60
-const DEFAULT_BUCKET_NAME = 'cmdr-error-reports'
 
 /**
  * Matches the client-side `ERR-XXXXX` short ID produced by
@@ -149,8 +148,8 @@ export function r2S3Host(accountId: string, jurisdiction: string | undefined): s
  * Returns null if R2 credentials aren't configured.
  */
 export async function buildPresignedUrl(env: Bindings, key: string): Promise<string | null> {
-  if (!env.R2_ACCOUNT_ID || !env.R2_ACCESS_KEY_ID || !env.R2_SECRET_ACCESS_KEY) return null
-  const bucketName = env.R2_ERROR_REPORTS_BUCKET_NAME ?? DEFAULT_BUCKET_NAME
+  const bucketName = env.R2_ERROR_REPORTS_BUCKET_NAME
+  if (!env.R2_ACCOUNT_ID || !env.R2_ACCESS_KEY_ID || !env.R2_SECRET_ACCESS_KEY || !bucketName) return null
   const host = r2S3Host(env.R2_ACCOUNT_ID, env.R2_ERROR_REPORTS_JURISDICTION)
   const client = new AwsClient({
     accessKeyId: env.R2_ACCESS_KEY_ID,

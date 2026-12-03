@@ -90,8 +90,9 @@ Pull-tier docs for `lib/ui/`: architecture, component APIs, and decision rationa
   `SettingNumberInput` wraps it
 - **`ColumnList.svelte`**: The house list of rows in measured columns: one shared grid template, a single cursor,
   virtual scrolling (scaled past the browser's height cap), listbox, table, grid, or treegrid semantics. Math in
-  `column-list-layout.ts`, DOM reads in `column-list-tracks.svelte.ts`, types in `column-list-types.ts`, the cursor keys
-  in `list-cursor.ts`, a tree's ← / → in `tree-cursor.ts`. See § ColumnList
+  `column-list-layout.ts` (the scaled scroll in `scaled-scroll.ts`, shared with the panes), DOM reads in
+  `column-list-tracks.svelte.ts`, types in `column-list-types.ts`, the cursor keys in `list-cursor.ts`, a tree's ← / →
+  in `tree-cursor.ts`. See § ColumnList
 - **`DateLabel.svelte`**: Canonical inline modified-date renderer: format + per-component age-tier coloring
 - **`ShortcutChip.svelte`**: Canonical keyboard-shortcut renderer: live `commandId` mode (clickable) or literal `key`
   mode
@@ -335,12 +336,14 @@ Conventions), ❌ never the OS. Each value is read once as the dialog mounts (co
 Pinned on all five desktop rows, a11y included, by `ModalDialog.conventions.svelte.test.ts`, whose macOS block snapshots
 the Mac markup and keys, so a convention change can't move them unnoticed.
 
-- **Button order** (`dialogButtonOrder`): consumers write the footer in macOS order (Cancel first, primary last). On
-  `affirmativeFirst` (Windows, KDE) `.modal-footer-actions` gets `flex-direction: row-reverse`, so the same buttons read
-  primary first, still hard right, and `data-focus-order="reverse"` makes the focus trap walk them in that order. The
-  flip is per direct child of the row, so ❌ don't wrap several buttons in one element (it flips as one, and Tab with
-  it). Win32 and Qt order the extra buttons the same way reversed, so no per-dialog branch is needed. Screen readers'
-  browse mode still reads DOM order; Chromium's `reading-flow` could align it later (WebView2 only, unverified).
+- **Button order** (`dialogButtonOrder`, read through `dialog-keys.ts::affirmativeButtonFirst`): consumers write the
+  footer in macOS order (Cancel first, primary last). On `affirmativeFirst` (Windows, KDE) `.modal-footer-actions` gets
+  `flex-direction: row-reverse`, so the same buttons read primary first, still hard right, and
+  `data-focus-order="reverse"` makes the focus trap walk them in that order (`focus-trap.ts::inReadingOrder`). A toast's
+  `ToastActions` row follows the same rule (§ Toast system). The flip is per direct child of the row, so ❌ don't wrap
+  several buttons in one element (it flips as one, and Tab with it). Win32 and Qt order the extra buttons the same way
+  reversed, so no per-dialog branch is needed. Screen readers' browse mode still reads DOM order; Chromium's
+  `reading-flow` could align it later (WebView2 only, unverified).
 - **Alignment**: trailing (right) on every desktop: the Win32 guide, Qt's `KdeLayout`, and GNOME all right-align
   (sources and read dates for this and the button order: `docs/notes/windows-port/platform-conventions.md`).
 - **Cancel keys** (`cancelKeys`): Escape on every row; on the Mac (`escapeOrCommandPeriod`) ⌘. too. `ModalDialog`
@@ -831,8 +834,8 @@ one leading a banner or dialog header is a bare `<Icon>` in a `<span>` (`AdbHint
 Adopted content also widens the tooltip: `setTooltipContent` stamps `cmdr-tooltip-rich` whenever it takes a `contentEl`,
 and that class raises the box from the 320px label measure to 460px. Several paragraphs at label width wrap into a
 column of stubs; 460px at 12px is about 75 characters, the top of a comfortable reading measure. The class is the
-action's to set, ❌ never a caller's, and it's in `check-css-unused`'s allowlist with the tooltip's other runtime
-classes.
+action's to set, ❌ never a caller's, and it's in `css-unused`'s allowlist (`desktop-svelte-css-unused-allowlist.go`)
+with the tooltip's other runtime classes.
 
 ### StatusGlyph
 
@@ -970,8 +973,9 @@ by `lib/accent-color.ts`:
   by the same amount for accents that take white text (Purple). That keeps the readable-fg contrast on hover.
 
 The contrast checker (`scripts/check-a11y-contrast`) mirrors all of this in its accent matrix and runs against the 9
-runtime variants. **Don't restyle `.btn-*` colors from a scoped feature component** — `scripts/check-btn-restyle` will
-flag it. If you genuinely need a one-off variant, add the rationale via a `/* allowed-btn-restyle: <reason> */` comment.
+runtime variants. **Don't restyle `.btn-*` colors from a scoped feature component**: `pnpm check btn-restyle`
+(`scripts/check/checks/desktop-svelte-btn-restyle.go`) will flag it. If you genuinely need a one-off variant, add the
+rationale via a `/* allowed-btn-restyle: <reason> */` comment.
 
 ## Select
 
@@ -1244,7 +1248,7 @@ index, and writes no key handler. Four consumers: the volume switcher
 (`file-explorer/navigation/VolumeChooserMenu.svelte`, the rich one — grouped sections, a submenu, a disclosure section,
 and all five snippets), the favorites menu (`file-explorer/navigation/FavoritesMenu.svelte` — a reorderable section, the
 digit accelerators, assigned letter shortcuts at the right, and inline editors), the archive Enter popup
-(`file-explorer/pane/enter-menu.svelte.ts`, three flat rows), and the drive-index badge
+(`file-explorer/pane/opening/enter-menu.svelte.ts`, three flat rows), and the drive-index badge
 (`file-explorer/navigation/DriveIndexBadge.svelte` — plain rows plus a `footer`, and the one that opens from INSIDE
 another menu).
 
@@ -1514,13 +1518,14 @@ for all of them; the look is `app-menu.css`'s tokens (`../../DETAILS.md` § Menu
   `<MenuBar revealOnly>` draws nothing until a lone Alt, F10, or Alt+letter hands it the keyboard, and hides again as it
   lets go, plus the button); `mainMenu` (GNOME by default, any Linux desktop with the setting off: the button alone, and
   F10 opens it). The button (`MainMenuButton.svelte`) sits last in the right pane's tab row (`DualPaneExplorer`'s
-  `tabRowEnd` into `TabBar`'s `trailing`) and the viewer's toolbar. Its rows are `primaryMenuRows`: every bar menu as a
-  submenu, and on `primaryMenu` (GNOME) GNOME's standard group copied from the bar's own rows (Settings, Keyboard
-  shortcuts, About) with File's Quit dropped. It runs on the context-menu controller (`opener` keeps a press on the
-  button its own, so a second press closes); like the bar, it leaves focus in a text field being edited (`focusHolder`),
-  goes inert under a dialog but not over the inline rename, and stops its click from reaching the tab row (which would
-  focus a pane or open a tab). The viewer's View menu carries Show menu bar too, so a viewer whose bar is hidden gets it
-  back from its own button.
+  `tabRowEnd` into `TabBar`'s `trailing`, after the status corner, which moves there while the button shows:
+  `#lib/status-corner/DETAILS.md` § Layout model) and the viewer's toolbar. Its rows are `primaryMenuRows`: every bar
+  menu as a submenu, and on `primaryMenu` (GNOME) GNOME's standard group copied from the bar's own rows (Settings,
+  Keyboard shortcuts, About) with File's Quit dropped. It runs on the context-menu controller (`opener` keeps a press on
+  the button its own, so a second press closes); like the bar, it leaves focus in a text field being edited
+  (`focusHolder`), goes inert under a dialog but not over the inline rename, and stops its click from reaching the tab
+  row (which would focus a pane or open a tab). The viewer's View menu carries Show menu bar too, so a viewer whose bar
+  is hidden gets it back from its own button.
   - Gotcha/Why: a hidden bar's titles have no layout until Svelte draws them, so Alt+letter opening a menu in the same
     keydown placed it at 0,0; `openMenu` flushes first when `revealOnly`.
 - **A shown chord fires** (`command-menu/bar-keys.ts`): no native bar registers anything off macOS, so the page runs
@@ -1819,6 +1824,12 @@ every toast body keeps this contract:
   (the window less the stack's gutters and the frame's chrome, an `app.css` token); only past that does the row wrap,
   moving whole buttons down. Why: a squeezed hand-rolled row broke a Swedish toast's labels mid-word ("Inställninga /
   r…", 2026-10-22), and fixing labels per toast per language doesn't scale.
+- **The action row follows the platform's button order.** Bodies write `ToastActions` buttons in macOS order (dismissive
+  first, primary last), each a direct child of the row. On `affirmativeFirst` (Windows, KDE) the row gets `row-reverse`
+  (plus `justify-content: flex-start`, which is the right edge there, so a wrapped line stays right-aligned) and
+  `data-focus-order="reverse"`; `toast-focus.ts` orders each toast's stops through `focus-trap.ts::inReadingOrder`, so
+  the keyboard walk visits the buttons as they show. One rule with dialog footers (§ Platform conventions, Button
+  order); `toast-button-order.test.ts` pins it per desktop.
 
 Age label: once a toast has been up a minute, "2m ago" / "1h ago" sits on the content's first line. Decisions:
 
@@ -1956,6 +1967,16 @@ FIRST toast's `originPane` (consistent with its partial replace of other fields)
   closes: a component error toast used to offer nothing, silently. A toast about error reporting itself (the "Couldn't
   send error report" toast) passes `false`, so it doesn't offer to re-run the flow that just didn't work. A component
   toast that never errors types its level `NonErrorToastLevel`.
+- `once?: boolean`: a once-ever toast (a hint whose `…Seen` flag is spent as it goes up, so however it closes, it never
+  comes back). The frame says "You'll only see this once." (`ui.toast.onceNote`): `ToastItem` provides a slot by context
+  (`toast/toast-once-note.svelte.ts`), every `ToastActions` row in it registers and draws the note ABOVE its buttons, so
+  it's read before a choice; with no row registered, the frame draws it under the body. Always right-aligned, like the
+  row, so it sits in the same spot on every once-ever toast. Bodies never place it themselves. **Decision: a note, ❌
+  not a "Don't show again" button label.** The flag is spent already, so the ×, a timeout, and every action button end
+  it just the same; a label on one button would suggest the others mean "later". Pair it with `dismissal: 'persistent'`:
+  a hint seen once mustn't time out while someone looks away. Every once-ever hint toast sets it (the list is Settings >
+  Advanced > Hints and warnings, `settings/definitions/advanced.ts`). The once-ever OFFERS (`#lib/nudges/`) don't:
+  "You'll only see this once" under an offer reads as sales pressure, and "No, thanks" is already final.
 
 ### Hold behavior (pointer and keyboard focus)
 
@@ -2233,21 +2254,23 @@ table or data grid, and its `Listbox` owns selection and keys itself, which is e
   on the inner box standing in for the rest, so the scrollbar spans the whole list. Before the row height or viewport is
   known (the first frame, or the test DOM) it draws the first `FALLBACK_ROWS` (100), so a short list renders whole and
   behaves exactly like an unvirtualized one.
-- **Past the browser's height cap, the scroll is scaled** (`scrollMapping`, `windowPlacement`). WebKit stores layout
-  lengths as 1/64 px in an int32, so it clamps any box past 2^25 px (33,554,432) without a word: at the default 23.6 px
-  row, rows past about 1,421,000 sat beyond the scrollbar (verified on macOS 27.0.1 WKWebView, a Swift probe padding a
-  scroller to 47.2M px read `scrollHeight` 33,554,432, 2026-11-07). Above `MAX_SCROLL_HEIGHT_PX` (32M, under the cap
-  with room) the content is the cap, and one scrolled pixel moves `ratio` virtual ones, mapped so the scroller's last
-  position shows the last row. The window computes in virtual pixels; the drawn rows sit at
+- **Past the browser's height cap, the scroll is scaled** (`scaled-scroll.ts`: `scrollMapping`, `windowStart`,
+  `revealScrollOffset`; `windowPlacement` here). The file panes' Full and Brief views use the same module. WebKit stores
+  layout lengths as 1/64 px in an int32, so it clamps any box past 2^25 px (33,554,432) without a word: at the default
+  23.6 px row, rows past about 1,421,000 sat beyond the scrollbar (verified on macOS 27.0.1 WKWebView, a Swift probe
+  padding a scroller to 47.2M px read `scrollHeight` 33,554,432, 2026-11-07). Above `MAX_SCROLL_EXTENT_PX` (32M, under
+  the cap with room) the content is the cap, and one scrolled pixel moves `ratio` virtual ones, mapped so the scroller's
+  last position shows the last row. The window computes in virtual pixels; the drawn rows sit at
   `start × rowHeight − (virtualTop − scrollTop)` in the content, a negative top margin when that's above the top (a
-  padding can't go negative), and the bottom spacer keeps the content at the cap. `revealScrollTop` takes the ratio, so
-  `scrollIndexIntoView` and End reach row 1,999,999 of 2,000,000. Below the cap the ratio is 1 and the spacers are
-  exactly `start × rowHeight` and `(count − end) × rowHeight`, as always. Costs of the scaled mode: the wheel moves
-  `ratio` rows per row's worth of scrolling (1.5 at 2M rows), and the rows move within the content while scrolling, so
-  the viewport sets `overflow-anchor: none` (an anchoring engine would scroll back against it). ❗ Scaled spacers snap
-  to the 1/64 px layout unit: a float difference a hair off zero once printed as `1.4e-8px`, which CSS rejects, so the
-  old spacer stayed and the content doubled. Pinned in `column-list-layout.test.ts` and `ColumnList.svelte.test.ts`
-  ("past the browser height cap"). The panes' `virtual-scroll.ts` has the same uncapped shape: #1039.
+  padding can't go negative), and the bottom spacer keeps the content at the cap. `revealScrollTop` takes the ratio and
+  rounds a scaled answer toward the row (WebKit keeps whole-pixel scroll positions, so the wrong rounding would clip up
+  to `ratio` px of it), so `scrollIndexIntoView` and End reach row 1,999,999 of 2,000,000. Below the cap the ratio is 1
+  and the spacers are exactly `start × rowHeight` and `(count − end) × rowHeight`, as always. Costs of the scaled mode:
+  the wheel moves `ratio` rows per row's worth of scrolling (1.5 at 2M rows), and the rows move within the content while
+  scrolling, so the viewport sets `overflow-anchor: none` (an anchoring engine would scroll back against it). ❗ Scaled
+  spacers snap to the 1/64 px layout unit: a float difference a hair off zero once printed as `1.4e-8px`, which CSS
+  rejects, so the old spacer stayed and the content doubled. Pinned in `column-list-layout.test.ts` and
+  `ColumnList.svelte.test.ts` ("past the browser height cap").
 - **Virtual rows can't grow**: content taller than the row height spills over its neighbors rather than growing the row,
   because every row's position is `index × height`. A consumer whose rows need more either raises `rowHeight` for every
   row, or, for a short list, turns virtualization off.
@@ -2488,7 +2511,8 @@ Props:
 `stretch` adds `.is-stretch`: `display: flex; width: 100%` and `flex: 1 1 auto` on every cell, so each keeps its label's
 width plus an equal share of the extra, at the normal height. In a container that hugs its content it renders at its
 natural size. Settings' `SettingToggleGroup` turns it on so a card can size its groups to the widest one
-(`lib/settings/components/DETAILS.md` § Toggle groups share a width).
+(`lib/settings/components/DETAILS.md` § Toggle groups share a width). Squeezed below its natural width by a capping
+container, a stretch group shrinks its cells and truncates their labels with an ellipsis rather than overflowing.
 
 `fullWidth` adds `.is-full-width` to the root: `display: flex; width: 100%` plus `flex: 1 1 0` on every cell, so cells
 share the width evenly regardless of label length, and `padding-block: 0.5em` so a standalone row reads lighter than an
@@ -2631,8 +2655,18 @@ plus the four decorations every caller wanted separately:
   doesn't twitch as the number's width changes) or `above` (over the track's left end, for a named step like "Sometimes
   used").
 
-`ariaValueText` names the value when the raw number means nothing (bucket index → bucket name). `onThumbDoubleClick`
-resets to a default. `thumbProps` spreads onto the thumb, which is where `data-test` hooks ride.
+`ariaValueText` names the value when the raw number means nothing (bucket index → bucket name). `onDoubleClick` fires on
+a double-click anywhere on the thumb or track; every caller with a default passes a reset to it. `thumbProps` spreads
+onto the thumb, which is where `data-test` hooks ride.
+
+**A pointer drag pins the geometry.** On pointer-down (capture phase, so before Ark moves the value) the wrapper's px
+width and the readout's font size go inline until the pointer lets go (`pointerup` / `pointercancel` / `blur` on the
+window). Why: the text-size slider changes `--font-scale`, which resized its own `rem` width and readout mid-drag; the
+track slid under the cursor, Ark read a new value from the moved track, and the size jumped in a loop (#1603). Pinning
+alone isn't enough: the container must right-align the wrapper, since its own width may still change (`SettingRow` does,
+as `flex-end`, which overflows to the left when the container shrinks). Nor is the page enough: the settings page's
+scale-driven min/max window size made macOS resize the window mid-drag, so `routes/settings/+page.svelte` holds it while
+a pointer button is down. Keyboard steps don't pin.
 
 ❌ Never render `Slider.HiddenInput`: nothing here posts a form, and a focusable input inside the thumb trips axe's
 nested-interactive and unlabeled-input rules. The readout, ticks, and end labels are all `aria-hidden` too, since the

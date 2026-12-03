@@ -283,7 +283,7 @@ export type LocationCategory =
  *
  * ❌ Never test this with `!= null` — that used to mean "is this SMB" and no
  * longer answers anything. Use the named predicates in
- * `navigation/connection-state.ts`, and `pane/volume-capabilities.ts` for which
+ * `navigation/connection-state.ts`, and `pane/volume/volume-capabilities.ts` for which
  * KIND of volume this is.
  */
 export type ConnectionState =
@@ -303,7 +303,7 @@ export type ConnectionState =
  *
  * Absent when no backend is registered for the volume (a favorite, or a volume
  * discovery found before registration). Consumers fold it over the per-kind
- * defaults via `pane/volume-capabilities.ts`.
+ * defaults via `pane/volume/volume-capabilities.ts`.
  */
 export interface VolumeBackendCapabilities {
   /** Files and folders can be created, renamed, and deleted here. */
@@ -375,7 +375,7 @@ export interface VolumeInfo {
    * How live this volume's session is. Set for every volume a connecting backend
    * serves (SMB, SFTP, WebDAV, S3, ADB) plus a saved-but-unconnected server.
    * ❌ Never an "is this SMB" test: `navigation/connection-state.ts` has the
-   * predicates, `pane/volume-capabilities.ts` has the kind.
+   * predicates, `pane/volume/volume-capabilities.ts` has the kind.
    */
   connectionState?: ConnectionState | null
   /**

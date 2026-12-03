@@ -1,7 +1,7 @@
 # S3 cost estimates: details
 
 Must-knows: `CLAUDE.md`. The estimator, the table's schema, and the math: `crates/cmdr-s3/DETAILS.md` § "Cost
-estimates". The product decision: `docs/specs/s3-support-plan.md` § "Product decisions".
+estimates". The product decision: `crates/cmdr-s3/DETAILS.md` § "Product decisions".
 
 ## The flow
 

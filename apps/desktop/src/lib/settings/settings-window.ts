@@ -4,13 +4,11 @@
  *
  * **Sizing model.** Width has two parts:
  *
- *   window_width = chrome (fixed) + content_area (scales with text size)
+ *   window_width = chrome (fixed px) + setting row (scales with text size)
  *
- * The chrome covers the fixed-width sidebar (220 px) plus the content
- * wrapper's horizontal padding (16 px each side = 32 px). Whatever the text
- * scale, those values stay constant: only the readable content area scales,
- * so a row reads with the same proportions at every size. Height scales
- * fully (no fixed-height chrome inside).
+ * The minimum row fits the widest English setting at its natural width (see
+ * `SETTINGS_ROW_MIN_PER_SCALE` for the measurements); the maximum is 25% wider.
+ * Height scales fully (no fixed-height chrome inside).
  *
  * The settings page (`routes/settings/+page.svelte`) updates `setMinSize` /
  * `setMaxSize` live when the user moves the slider so the constraints track
@@ -34,27 +32,40 @@ import type { SettingId } from './types'
 const log = getAppLogger('settings')
 
 /**
- * Fixed-width chrome that does NOT scale with text size:
- *   - Sidebar: 220 px (`.settings-sidebar { width: 220px }`)
- *   - Content wrapper padding: `var(--spacing-lg)` × 2 = 32 px
- *
- * Keep in sync with `routes/settings/+page.svelte`'s `.settings-sidebar` and
- * `.settings-content-wrapper` rules.
+ * Everything around a setting row that does NOT scale with text size: the 220 px
+ * sidebar, the layout and content-wrapper padding, the card's padding and border,
+ * and a content scrollbar (macOS "Show scroll bars: Always" makes it take room).
+ * Measured as window inner width minus `.setting-row` width (verified on macOS 27.2,
+ * dev build, 2026-12-02). Keep in sync with `routes/settings/+page.svelte` and
+ * `SectionCard`'s padding.
  */
-export const SETTINGS_CHROME_WIDTH = 252
+export const SETTINGS_CHROME_WIDTH = 319
 
-/** Content-area width at scale = 1. Window total = chrome + content × scale. */
-export const SETTINGS_CONTENT_BASE_MIN_WIDTH = 348
-export const SETTINGS_CONTENT_BASE_MAX_WIDTH = 600
+/**
+ * The narrowest row every English setting fits in: its control at natural width,
+ * plus a label column of up to 10 rem (two lines for a long label) and the gap.
+ * Fitted to measurements of every section at 75, 100, 125, 150, and 200%: the
+ * widest row (the "Paste clipboard as file" radio list) needed 389, 481, 570, 658,
+ * and 834 px, which `122 + 356 × scale` tracks within 3 px. Some px in toggle and
+ * radio chrome don't scale, hence the constant. Re-measure when a wider control
+ * lands (dev build, 2026-12-02).
+ */
+const SETTINGS_ROW_MIN_FIXED = 125
+const SETTINGS_ROW_MIN_PER_SCALE = 356
+
+/** How much wider than the minimum a user may stretch the window (and where it opens). */
+const SETTINGS_MAX_OVER_MIN = 1.25
 
 /** Height scales fully, with no fixed-height chrome inside the settings layout. */
 export const SETTINGS_BASE_HEIGHT = 600
 export const SETTINGS_BASE_MIN_HEIGHT = 400
 
+const settingsMinRowWidth = (scale: number): number => SETTINGS_ROW_MIN_FIXED + SETTINGS_ROW_MIN_PER_SCALE * scale
+
 export const settingsMinWidth = (scale: number): number =>
-  SETTINGS_CHROME_WIDTH + SETTINGS_CONTENT_BASE_MIN_WIDTH * scale
+  Math.round(SETTINGS_CHROME_WIDTH + settingsMinRowWidth(scale))
 export const settingsMaxWidth = (scale: number): number =>
-  SETTINGS_CHROME_WIDTH + SETTINGS_CONTENT_BASE_MAX_WIDTH * scale
+  Math.round(SETTINGS_CHROME_WIDTH + settingsMinRowWidth(scale) * SETTINGS_MAX_OVER_MIN)
 
 /**
  * Which part of the UI asked for Settings. Closed and categorical: it's the only prop on
@@ -83,6 +94,8 @@ export type SettingsSurface =
   | 'enter-menu'
   /** The volume breadcrumb's SMB/network-shares entry. */
   | 'volume-breadcrumb'
+  /** The Servers list's "Networking is off" line, deep-linking to the "Enable networking" switch. */
+  | 'servers-network-off-note'
   /** A share refused under "Always require SMB encryption" (the pane's error screen or reconnect view), deep-linking to that switch. */
   | 'smb-encryption-refusal'
   /** A pane's ADB refusal with no platform tools to talk to, deep-linking to the Android section. */
@@ -99,6 +112,8 @@ export type SettingsSurface =
   | 'shortcut-chip'
   /** The Quick Look hint toast, deep-linking to the Quick Look shortcut row. */
   | 'quick-look-toast'
+  /** The Quick Look too-big toast (a file inside an archive past the limit), deep-linking to the limit row. */
+  | 'quick-look-limit-toast'
   /** The report dialogs' "Attach my email" label, deep-linking to the contact-email row. */
   | 'attach-email'
   /** The copy, move, and compress dialog's "skip system clutter files" link, deep-linking to that row. */

@@ -466,7 +466,10 @@ const downloads: Stream = {
     { fact: identity('Downloads', null, '2026-11-13'), derived: downloadsRemoval },
     { fact: sizeFact(downloadsSize), derived: downloadsRemoval },
     {
-      fact: { kind: 'owner', fact: { state: 'known', value: { type: 'standardFolder', folder: 'downloads' } } },
+      fact: {
+        kind: 'owner',
+        fact: { state: 'known', value: { type: 'standardFolder', folder: 'downloads', name: null } },
+      },
       derived: downloadsRemoval,
     },
     // The importance store hasn't scored it: its section collapses to the row's own words.

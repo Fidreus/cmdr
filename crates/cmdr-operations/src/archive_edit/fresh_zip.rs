@@ -17,8 +17,10 @@ use std::sync::Arc;
 use cmdr_fs::rt::Runtime as Handle;
 use tokio::sync::{mpsc, oneshot};
 use tokio_util::sync::CancellationToken;
-use zip::write::SimpleFileOptions;
-use zip::{CompressionMethod, System, ZipWriter};
+use zip::write::{FullFileOptions, SimpleFileOptions};
+use zip::{AesMode, CompressionMethod, System, ZipWriter};
+
+use super::super::types::{ArchivePassword, CompressSettings};
 
 use cmdr_fs::volume::{StreamLength, VolumeError, VolumeReadStream};
 
@@ -53,6 +55,25 @@ pub(super) struct RemoteZipFeeder {
 enum RemoteSourceMessage {
     Chunk(Result<Vec<u8>, FreshZipError>),
     Complete,
+}
+
+impl RemoteZipSource {
+    /// The producer's blocking wait for the entry's next bytes: `Some` chunk,
+    /// `None` at the feed's `Complete`. A closed channel is cancellation when
+    /// one was requested and channel loss otherwise, ❌ never EOF.
+    pub(super) fn recv_blocking(
+        &mut self,
+        cancellation: &FreshZipCancellation,
+    ) -> Result<Option<Vec<u8>>, FreshZipError> {
+        checkpoint(cancellation)?;
+        match self.rx.blocking_recv() {
+            Some(RemoteSourceMessage::Chunk(Ok(bytes))) => Ok(Some(bytes)),
+            Some(RemoteSourceMessage::Chunk(Err(error))) => Err(error),
+            Some(RemoteSourceMessage::Complete) => Ok(None),
+            None if cancellation.is_requested() => Err(FreshZipError::Cancelled),
+            None => Err(FreshZipError::SourceChannelClosed),
+        }
+    }
 }
 
 pub(super) fn remote_source_bridge() -> (RemoteZipFeeder, RemoteZipSource) {
@@ -331,22 +352,38 @@ pub(super) fn spawn_fresh_zip(
     entries: Vec<FreshZipEntry>,
     level: Option<i64>,
 ) -> Result<FreshZipOutput, FreshZipError> {
-    spawn_fresh_zip_with_progress(entries, level, None, FreshZipCancellation::new(None))
+    let settings = CompressSettings {
+        level,
+        ..CompressSettings::default()
+    };
+    spawn_fresh_zip_with_progress(entries, &settings, None, FreshZipCancellation::new(None))
 }
 
+/// Starts the producer thread. It takes its own clone of the level and the
+/// password (a shared, zeroizing handle), so another run can start from the
+/// same `settings`.
 pub(super) fn spawn_fresh_zip_with_progress(
     entries: Vec<FreshZipEntry>,
-    level: Option<i64>,
+    settings: &CompressSettings,
     progress: Option<FreshZipProgressObserver>,
     cancellation: FreshZipCancellation,
 ) -> Result<FreshZipOutput, FreshZipError> {
+    let level = settings.level;
+    let password = settings.password().cloned();
     let (output_tx, output_rx) = mpsc::channel(CHANNEL_CHUNKS);
     let (terminal_tx, terminal_rx) = oneshot::channel();
     let worker_cancellation = cancellation.clone();
     let join = std::thread::Builder::new()
         .name("fresh-zip-producer".into())
         .spawn(move || {
-            let result = produce(entries, level, output_tx, &worker_cancellation, progress.as_ref());
+            let result = produce(
+                entries,
+                level,
+                password.as_ref(),
+                output_tx,
+                &worker_cancellation,
+                progress.as_ref(),
+            );
             let _ = terminal_tx.send(result);
         })
         .map_err(|error| FreshZipError::WorkerStart(error.to_string()))?;
@@ -417,6 +454,7 @@ impl Write for ChannelWriter {
 fn produce(
     entries: Vec<FreshZipEntry>,
     level: Option<i64>,
+    password: Option<&ArchivePassword>,
     tx: mpsc::Sender<OutputMessage>,
     cancellation: &FreshZipCancellation,
     progress: Option<&FreshZipProgressObserver>,
@@ -435,7 +473,7 @@ fn produce(
         let mut options = SimpleFileOptions::default()
             .compression_method(CompressionMethod::Deflated)
             .compression_level(level.map(|value| value.clamp(1, 9)))
-            .large_file(needs_zip64(entry.size));
+            .large_file(needs_zip64(entry.size, password.is_some()));
         if let Some(mode) = entry.unix_mode {
             // ❗ A recorded mode names a Unix creator: the `zip` crate declares the
             // host's own (DOS on Windows), and a reader takes a DOS entry's
@@ -446,6 +484,13 @@ fn produce(
         // (local DOS time plus the exact UTC second), shared with the mutator.
         let modified = entry.modified.unwrap_or_else(crate::rt::wall_now);
         let options = cmdr_archive::mutator::with_entry_mtime(options, modified);
+        // WinZip AES-256 (AE-2) on every file entry and sidecar; the `zip` crate
+        // leaves directory entries unencrypted, as every writer does. ❌ Never
+        // `{:?}` these options: their derived `Debug` prints the password.
+        let options: FullFileOptions<'_, 'static> = match password {
+            Some(password) => options.with_aes_encryption(AesMode::Aes256, password.expose()),
+            None => options,
+        };
         if entry.is_directory {
             zip.add_directory(entry.name.trim_end_matches('/'), options.clone())
                 .map_err(map_zip)?;
@@ -548,7 +593,7 @@ fn write_sidecar<W: Write + std::io::Seek>(
     zip: &mut ZipWriter<W>,
     name: &str,
     sidecar: &[u8],
-    options: zip::write::FullFileOptions<'static, 'static>,
+    options: FullFileOptions<'_, 'static>,
 ) -> Result<(), FreshZipError> {
     zip.start_file(cmdr_archive::mutator::sidecar_entry_name(name), options)
         .map_err(map_zip)?;
@@ -609,10 +654,17 @@ fn checkpoint(cancellation: &FreshZipCancellation) -> Result<(), FreshZipError> 
 /// Whether an entry of `size` uncompressed bytes could need ZIP64 sizes. Stream
 /// mode commits to the choice in the local header, before a byte is compressed,
 /// and `zip` refuses the data descriptor once the COMPRESSED size passes 4 GiB,
-/// so the decision uses deflate's worst-case growth, not the input size.
-fn needs_zip64(size: u64) -> bool {
-    deflate_bound(size) >= zip::ZIP64_BYTES_THR
+/// so the decision uses deflate's worst-case growth, not the input size, plus
+/// what AES adds to an `encrypted` entry's stored bytes.
+fn needs_zip64(size: u64, encrypted: bool) -> bool {
+    let aes_overhead = if encrypted { AES256_ENTRY_OVERHEAD } else { 0 };
+    deflate_bound(size).saturating_add(aes_overhead) >= zip::ZIP64_BYTES_THR
 }
+
+/// What WinZip AES-256 adds to an entry's stored bytes: a 16-byte salt, the
+/// 2-byte password verifier, and the 10-byte HMAC (the AE-x spec; `zip` 9.8's
+/// `aes.rs` writes exactly these).
+const AES256_ENTRY_OVERHEAD: u64 = 16 + 2 + 10;
 
 /// zlib's conservative deflate upper bound, valid for any window and memory
 /// setting: `n + ceil(n/8) + ceil(n/64) + 5`. Incompressible input can really

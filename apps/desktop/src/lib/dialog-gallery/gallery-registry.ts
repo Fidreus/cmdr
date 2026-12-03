@@ -310,6 +310,7 @@ export const DIALOG_GALLERY_ENTRIES: DialogGalleryEntry[] = [
     note: 'One state per WriteOperationError variant: the dialog derives its title, explanation, suggestion, icon, container tint, and Retry button entirely from the typed error. Retry just closes the preview, since there is nothing to retry.',
     states: [
       { id: 'source_not_found', label: 'Source not found' },
+      { id: 'source_already_at_destination', label: 'Move source already at the destination' },
       { id: 'destination_not_found', label: 'Destination not found' },
       { id: 'destination_not_a_folder', label: 'A file is in the way of the destination' },
       { id: 'source_not_connected', label: 'Source not connected yet' },
@@ -342,6 +343,7 @@ export const DIALOG_GALLERY_ENTRIES: DialogGalleryEntry[] = [
       { id: 'file_locked', label: 'File locked' },
       { id: 'trash_not_supported', label: 'Trash not supported' },
       { id: 'connection_interrupted', label: 'Connection interrupted' },
+      { id: 'write_not_confirmed', label: 'Device didn’t confirm the file' },
       { id: 'link_needs_consent', label: 'Link to a server nobody allowed' },
       { id: 'server_connection_lost', label: 'Lost the connection to a server' },
       { id: 'server_connection_lost-delete', label: 'Lost the connection to a server (delete)' },

@@ -4,7 +4,7 @@ A check pass of PRs #1389, #1390, #1405, and #1406 in the running app on a real 
 as a user would. Refs #942.
 
 - **Machine**: mami (`ssh mami`), Windows 10 Pro 22H2 build 19045, Hungarian locale, 1600 × 900. How to reach it, build
-  there, and run the GUI: `real-windows-check-2026-11-19.md` and `build-progress.md` § "Builder hygiene".
+  there, and run the GUI: `real-windows-check-2026-11-19.md` and `docs/tooling/ci.md` § Windows lane (builder hygiene).
 - **Build**: `main` at `14311db169` in the warm pair `D:\src\cmdr-m6` + `D:\targets\m6`, `CARGO_BUILD_JOBS=2`,
   `pnpm tauri build --debug --no-bundle` through `run-on-desktop.sh` (23 min, about 20 of them in cargo, after a
   dependency refresh). `main` built for the app with no local allows: #1382 is fixed.

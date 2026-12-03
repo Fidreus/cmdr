@@ -67,7 +67,8 @@ export async function fetchFunnelCountriesData(
     umamiAvailable: umami !== null,
     workerAvailable: worker !== null,
   }
-  await cacheSet('funnel-countries-v2', cacheKey, data)
+  // Only a full answer is cached, so a brief outage of either side doesn't outlive itself by the cache lifetime.
+  if (umami && worker) await cacheSet('funnel-countries-v2', cacheKey, data)
   return { ok: true, data }
 }
 

@@ -188,8 +188,18 @@ fn kind_of(matcher: MatcherType, format: &str) -> SniffedKind {
     }
 }
 
+/// Camera RAW formats: the image index's own list (`cmdr-index`'s `RAW_EXTS`, which
+/// the card's "What it shows" row asks through `MediaKind::enriches_extension`),
+/// so a RAW that row reads also has a Kind. Most are TIFF inside, which `infer`
+/// reads as `tif` (an image); the rest (`cr3`, `raf`, `orf`, `rw2`) have headers
+/// `infer` doesn't know, which is no mismatch.
+const CAMERA_RAW_EXTENSIONS: [&str; 10] = ["cr2", "cr3", "nef", "arw", "dng", "raf", "orf", "rw2", "srw", "pef"];
+
 /// The family an extension claims, or `None` when Cmdr has no claim for it.
 pub(crate) fn claimed_kind(extension: &str) -> Option<SniffedKind> {
+    if CAMERA_RAW_EXTENSIONS.contains(&extension) {
+        return Some(SniffedKind::Image);
+    }
     let kind = match extension {
         "dmg" => SniffedKind::DiskImage,
         "pkg" | "mpkg" => SniffedKind::InstallerPackage,
@@ -198,11 +208,14 @@ pub(crate) fn claimed_kind(extension: &str) -> Option<SniffedKind> {
         "exe" | "dll" | "msi" => SniffedKind::WindowsProgram,
         "class" | "wasm" | "dex" => SniffedKind::OtherCode,
         "sh" | "bash" | "zsh" | "command" => SniffedKind::Script,
-        "zip" | "tar" | "gz" | "tgz" | "bz2" | "xz" | "7z" | "rar" | "zst" | "lz4" | "cab" | "deb" | "rpm" | "jar"
-        | "apk" | "ipa" | "war" | "cpio" => SniffedKind::Archive,
+        // Every suffix `cmdr-fs`'s `format_for_name` browses (a test holds the two
+        // together), plus formats Cmdr knows but doesn't open.
+        "zip" | "tar" | "gz" | "tgz" | "bz2" | "tbz2" | "tbz" | "xz" | "txz" | "7z" | "rar" | "zst" | "tzst"
+        | "lz4" | "tlz4" | "br" | "tbr" | "z" | "tz" | "taz" | "lzh" | "lha" | "cab" | "cbr" | "cb7" | "cbt"
+        | "cbz" | "deb" | "rpm" | "jar" | "apk" | "ipa" | "war" | "cpio" => SniffedKind::Archive,
         "pdf" => SniffedKind::Pdf,
         "jpg" | "jpeg" | "png" | "gif" | "webp" | "heic" | "heif" | "avif" | "bmp" | "tif" | "tiff" | "ico" | "psd"
-        | "jxl" | "cr2" => SniffedKind::Image,
+        | "jxl" => SniffedKind::Image,
         "mp4" | "m4v" | "mov" | "mkv" | "webm" | "avi" | "wmv" | "mpg" | "mpeg" | "flv" => SniffedKind::Video,
         "mp3" | "m4a" | "ogg" | "opus" | "flac" | "wav" | "aac" | "aiff" | "aif" | "amr" => SniffedKind::Audio,
         "ttf" | "otf" | "woff" | "woff2" => SniffedKind::Font,
@@ -464,6 +477,53 @@ mod tests {
         assert_eq!(real_type(b"\0\0", None, Some("dmg")).agreement, TypeAgreement::CantTell);
     }
 
+    /// Every camera RAW the image index reads claims to be an image, so a share's
+    /// RAW still gets a Kind row. The TIFF-based ones (`infer` reads them as TIFF)
+    /// match; the rest have headers `infer` doesn't know, which is no mismatch.
+    /// Regression: only `cr2` claimed a kind (#1202).
+    #[test]
+    fn camera_raws_claim_to_be_images_and_their_own_bytes_never_read_as_a_mismatch() {
+        /// A head of `start` padded with the binary a real RAW carries after it.
+        fn head(start: &[u8]) -> Vec<u8> {
+            let mut head = start.to_vec();
+            head.resize(256, 0);
+            head
+        }
+        let tiff_le = head(b"II*\0\x08\0\0\0\x1c\0");
+        let tiff_be = head(b"MM\0*\0\0\0\x08\0\x1c");
+        let cr3 = head(b"\0\0\0\x18ftypcrx \0\0\0\x01crx isom");
+        let raf = head(b"FUJIFILMCCD-RAW 0201FF383501");
+        let orf = head(b"IIRO\x08\0\0\0");
+        let rw2 = head(b"IIU\0\x18\0\0\0");
+        for (extension, bytes, agreement) in [
+            ("nef", &tiff_le, TypeAgreement::Matches),
+            ("NEF", &tiff_be, TypeAgreement::Matches),
+            ("arw", &tiff_le, TypeAgreement::Matches),
+            ("dng", &tiff_le, TypeAgreement::Matches),
+            ("pef", &tiff_le, TypeAgreement::Matches),
+            ("srw", &tiff_le, TypeAgreement::Matches),
+            ("cr3", &cr3, TypeAgreement::CantTell),
+            ("raf", &raf, TypeAgreement::CantTell),
+            ("orf", &orf, TypeAgreement::CantTell),
+            ("rw2", &rw2, TypeAgreement::CantTell),
+        ] {
+            let found = real_type(bytes, None, Some(extension));
+            assert_eq!(found.claimed.kind, Some(SniffedKind::Image), "{extension}");
+            assert_eq!(found.agreement, agreement, "{extension}");
+            assert!(
+                RealType::by_name(Some(extension), UnknownWhy::VolumeCantTell)
+                    .known()
+                    .is_some(),
+                "{extension}"
+            );
+        }
+        // A program behind a RAW's name is still caught.
+        assert_eq!(
+            real_type(MACH_O_64, None, Some("nef")).agreement,
+            TypeAgreement::Mismatch
+        );
+    }
+
     /// A share's file, an online-only one, or a refused read: the Kind row is the
     /// name's claim, marked unread, so the card words it as a claim and never as
     /// checked; a name that claims nothing leaves only the reason.
@@ -487,5 +547,37 @@ mod tests {
         assert!(claims_a_kind(Some("JPG")));
         assert!(!claims_a_kind(Some("xyz")));
         assert!(!claims_a_kind(None));
+    }
+
+    /// Every suffix Cmdr browses as an archive (`cmdr-fs`'s `format_for_name` table)
+    /// claims an archive here too, read from that table's source so the two can't
+    /// drift. A document container (`.docx`, `.jar`, ...) may claim a document instead.
+    #[test]
+    fn every_browsable_archive_suffix_claims_an_archive() {
+        let source = include_str!("../../cmdr-fs/src/archive_format.rs");
+        let start = source.find("const SUFFIXES").expect("the `SUFFIXES` table");
+        let table = &source[start..start + source[start..].find("];").expect("the table's end")];
+        let mut checked = 0;
+        for line in table.lines().map(str::trim) {
+            let Some(rest) = line.strip_prefix("(\".") else {
+                continue;
+            };
+            let (suffix, format) = rest.split_once('"').expect("a quoted suffix");
+            let extension = suffix.rsplit('.').next().expect("an extension");
+            let claim = claimed_kind(extension);
+            if format.contains("Ooxml") {
+                assert!(
+                    matches!(claim, Some(SniffedKind::Archive | SniffedKind::Document)),
+                    "the browsable .{suffix} claimed {claim:?}"
+                );
+            } else {
+                assert_eq!(claim, Some(SniffedKind::Archive), ".{suffix}");
+            }
+            checked += 1;
+        }
+        assert!(
+            checked > 30,
+            "the table parsed to too few entries ({checked}); its shape changed"
+        );
     }
 }

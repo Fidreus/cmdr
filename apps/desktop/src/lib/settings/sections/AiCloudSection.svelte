@@ -275,7 +275,7 @@
 
 <SectionCard>
     {#if locked}
-        <p class="locked-hint">{tString('settings.ai.cloudConsent.lockedHint')}</p>
+        <p class="locked-hint type-caption">{tString('settings.ai.cloudConsent.lockedHint')}</p>
     {/if}
     <div class="cloud-setup" inert={locked}>
     {#if shouldShow('ai.cloudProvider')}
@@ -293,7 +293,7 @@
             />
         </SettingRow>
         {#if controller.preset?.description}
-            <p class="provider-description">{controller.preset.description}</p>
+            <p class="provider-description type-caption">{controller.preset.description}</p>
         {/if}
     {/if}
 
@@ -307,7 +307,7 @@
     {/if}
 
     {#if contextWindowText}
-        <p class="model-limits" role="note">
+        <p class="model-limits type-caption" role="note">
             <span>{contextWindowText}</span>
             {#if maxOutputText}
                 <span>{maxOutputText}</span>
@@ -330,24 +330,24 @@
             />
         </SettingRow>
         {#if askCmdrModelOverride}
-            <p class="model-limits" role="note">
+            <p class="model-limits type-caption" role="note">
                 {tString('ai.cloud.effort.forAskCmdrModel', { model: askCmdrModelOverride })}
             </p>
         {/if}
         {#if effortOptions && effortOptions.levels.length === 0}
-            <p class="model-limits" role="note">{tString('ai.cloud.effort.levelsUnknown')}</p>
+            <p class="model-limits type-caption" role="note">{tString('ai.cloud.effort.levelsUnknown')}</p>
         {/if}
     {/if}
 
     {#if askCmdrModelOverride}
-        <p class="askcmdr-override-hint" role="note">
+        <p class="askcmdr-override-hint type-caption" role="note">
             {tString('ai.cloud.askCmdrOverrideHint', { model: askCmdrModelOverride })}
         </p>
     {/if}
 
     <!-- Connection status -->
     {#if controller.secretError}
-        <div class="secret-error" role="alert">
+        <div class="secret-error type-small" role="alert">
             <span class="connection-status-icon connection-status-error">&#x2717;</span>
             <span class="secret-error-text">
                 <span class="secret-error-title">{controller.secretError.title}</span>
@@ -359,40 +359,40 @@
     {/if}
 
     {#if controller.status === 'managed' && controller.managedRefusal}
-        <p class="connection-status managed-status" role="status">
+        <p class="connection-status managed-status type-small" role="status">
             {managedAiRefusalMessage(controller.managedRefusal)}
         </p>
     {:else if controller.status === 'checking'}
-        <div class="connection-status">
+        <div class="connection-status type-small">
             <Spinner size="sm" />
             <span class="connection-status-text">{tString('ai.cloud.checking')}</span>
         </div>
     {:else if controller.status === 'connected'}
-        <div class="connection-status">
+        <div class="connection-status type-small">
             <span class="connection-status-icon connection-status-ok">&#x2713;</span>
             <span class="connection-status-text">{tString('ai.cloud.connected')}</span>
             <Button size="mini" onclick={() => { controller.checkNow(); }}>{tString('ai.cloud.recheck')}</Button>
         </div>
     {:else if controller.status === 'connected-no-models'}
-        <div class="connection-status">
+        <div class="connection-status type-small">
             <span class="connection-status-icon connection-status-ok">&#x2713;</span>
             <span class="connection-status-text">{tString('ai.cloud.connectedNoModels')}</span>
             <Button size="mini" onclick={() => { controller.checkNow(); }}>{tString('ai.cloud.recheck')}</Button>
         </div>
     {:else if controller.problem}
-        <div class="connection-status connection-problem">
+        <div class="connection-status connection-problem type-small">
             <span class="connection-status-icon connection-status-error">&#x2717;</span>
             <span class="problem-text">
                 <span class="connection-status-error-text">{problemMessage(controller.problem)}</span>
                 {#if (controller.problem.kind === 'providerRefused' || controller.problem.kind === 'notAnAiApi') && controller.problem.detail}
                     <!-- The provider's own sentence, or the technical "HTTP 200, text/html" line, untranslated: worth seeing, but secondary. -->
-                    <span class="problem-detail">{controller.problem.detail}</span>
+                    <span class="problem-detail type-small-note">{controller.problem.detail}</span>
                 {/if}
             </span>
             <Button size="mini" onclick={() => { controller.checkNow(); }}>{tString('ai.cloud.recheck')}</Button>
         </div>
     {:else if controller.status === 'idle' && controller.hasCheckableConfig}
-        <div class="connection-status">
+        <div class="connection-status type-small">
             <Button size="mini" onclick={() => { controller.checkNow(); }}>{tString('ai.cloud.testConnection')}</Button>
         </div>
     {/if}
@@ -402,8 +402,6 @@
 <style>
     .locked-hint {
         margin: 0 0 var(--spacing-sm);
-        font-size: var(--font-size-sm);
-        color: var(--color-text-secondary);
     }
 
     /* Dimmed while `inert` (no focus, no clicks, hidden from assistive tech), which it is
@@ -414,8 +412,6 @@
     }
 
     .provider-description {
-        font-size: var(--font-size-sm);
-        color: var(--color-text-secondary);
         margin: calc(-1 * var(--spacing-sm)) 0 var(--spacing-md);
     }
 
@@ -429,14 +425,10 @@
         display: flex;
         flex-wrap: wrap;
         gap: var(--spacing-xxs) var(--spacing-md);
-        font-size: var(--font-size-sm);
-        color: var(--color-text-secondary);
         margin: calc(-1 * var(--spacing-sm)) 0 var(--spacing-md);
     }
 
     .askcmdr-override-hint {
-        font-size: var(--font-size-sm);
-        color: var(--color-text-secondary);
         margin: calc(-1 * var(--spacing-sm)) 0 var(--spacing-md);
         overflow-wrap: anywhere;
     }
@@ -447,7 +439,6 @@
         align-items: center;
         gap: var(--spacing-sm);
         padding: var(--spacing-xs) 0;
-        font-size: var(--font-size-sm);
     }
 
     .managed-status {
@@ -456,7 +447,7 @@
     }
 
     .connection-status-icon {
-        font-weight: 600;
+        font-weight: var(--font-weight-semibold);
     }
 
     .connection-status-ok {
@@ -489,8 +480,6 @@
     }
 
     .problem-detail {
-        color: var(--color-text-secondary);
-        font-size: var(--font-size-xs);
         overflow-wrap: anywhere;
     }
 
@@ -499,7 +488,6 @@
         align-items: flex-start;
         gap: var(--spacing-sm);
         padding: var(--spacing-sm) 0;
-        font-size: var(--font-size-sm);
     }
 
     .secret-error-text {
@@ -510,7 +498,7 @@
 
     .secret-error-title {
         color: var(--color-error);
-        font-weight: 600;
+        font-weight: var(--font-weight-semibold);
     }
 
     .secret-error-body {

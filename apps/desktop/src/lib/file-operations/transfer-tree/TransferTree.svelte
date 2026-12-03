@@ -427,7 +427,7 @@
     <div class="transfer-tree" style:--spacing-tree-rows={contentRows}>
         <div class="probe" aria-hidden="true" bind:this={probe}></div>
         {#if !ready || total === 0}
-            <p class="placeholder">
+            <p class="placeholder type-hint">
                 {ready ? tString('fileOperations.transferTree.empty') : tString('fileOperations.transferTree.preparing')}
             </p>
         {:else if view}
@@ -592,7 +592,7 @@
     .rows {
         position: relative;
         margin-inline: var(--spacing-xxs);
-        outline: none;
+        outline: none; /* allowed-focus-ring: the tree container takes focus for keys; the cursor row is the indicator */
     }
 
     .placeholder {
@@ -601,8 +601,6 @@
         align-items: center;
         justify-content: center;
         margin: 0;
-        font-size: var(--font-size-sm);
-        color: var(--color-text-tertiary);
     }
 
     /* Floats over the rows, so it's opaque (a secondary button is see-through, and the

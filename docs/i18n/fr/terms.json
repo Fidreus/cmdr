@@ -1354,7 +1354,7 @@
     "sources": "macOS Finder (Afficher toutes les extensions de fichiers)"
   },
   "extract": {
-    "accept": ["extraction", "extrait"],
+    "accept": ["extraction", "extrait", "extray"],
     "chosen": "extraire",
     "confidence": "high",
     "sources": "Nautilus; Total Commander; MS terminology FRA"
@@ -2436,9 +2436,6 @@
     "accept": ["originaux"],
     "chosen": "original",
     "confidence": "high",
-    "exceptions": {
-      "operationLog.skipReason.restoreTargetOccupied": "the original spot is a place, not the source files: l’emplacement d’origine"
-    },
     "forms": "the originals → les originaux",
     "sources": "macOS Finder PE117 (…the original could not be deleted): l’original; catalog (errors.write.destinationNotFound.message.copy, errors.write.deviceDisconnected.sided.destination.copy)"
   },
@@ -2502,7 +2499,7 @@
     "sources": "macOS, pervasive"
   },
   "password-protected": {
-    "accept": ["protégée par un mot de passe"],
+    "accept": ["protégée par un mot de passe", "protégées par un mot de passe", "protégés par un mot de passe"],
     "chosen": "protégé par un mot de passe",
     "confidence": "high",
     "decision": "Archives, paquets et compression",
@@ -2844,8 +2841,6 @@
     "decision": "Index d'images",
     "exceptions": {
       "errors.git.orphanedWorktree.suggestion": "English-sense: removing a git worktree deletes it.",
-      "operationLog.skipReason.locked": "removing here deletes the copy (undoing a copy), so supprimer, the delete term",
-      "operationLog.tree.statusRemoved": "a rollback deleted the copy, so Supprimé, the delete term",
       "ai.secretError.body": "windows branch: Credential Manager’s own button for an entry reads Supprimer",
       "ai.secretError.removeBody": "windows branch: Credential Manager’s own button for an entry reads Supprimer"
     },
@@ -3926,7 +3921,7 @@
     "sources": "catalog (commands.paneLeftVolumeChooser.label, shortcuts.scope.volumeChooser)"
   },
   "waiting": {
-    "accept": ["attend", "patientez"],
+    "accept": ["attend", "patientez", "attente"],
     "chosen": "En attente",
     "confidence": "high",
     "decision": "Transferts à l'arrêt et déplacements incomplets",
@@ -4237,10 +4232,7 @@
         "form": "Explorateur Windows",
         "why": "the older Windows Explorer name the TBX also lists"
       }
-    ],
-    "exceptions": {
-      "fileExplorer.pane.fileExplorerAriaLabel": "Names Cmdr’s own pane (file explorer in the generic sense), not Windows’ File Explorer app."
-    }
+    ]
   },
   "file-manager": {
     "chosen": "gestionnaire de fichiers",
@@ -4261,10 +4253,7 @@
     "forms": "server software → logiciel serveur",
     "sources": "MS terminology software → logiciel; catalog (logiciel serveur in the macOS branch)",
     "accept": ["logiciel", "logiciels", "matériel"],
-    "note": "The concept also matches hardware: matériel (problème matériel) is accepted for that sense.",
-    "exceptions": {
-      "settings.network.smbConcurrency.description": "home NAS hardware is rendered by naming the NAS itself, with no word for hardware."
-    }
+    "note": "The concept also matches hardware: matériel (problème matériel) is accepted for that sense."
   },
   "credential-manager": {
     "chosen": "Gestionnaire d’identification",
@@ -4314,11 +4303,6 @@
   "accent": {
     "chosen": "accent",
     "confidence": "high",
-    "exceptions": {
-      "settings.appearance.appColor.description": "accent color is a UI color (couleur d’accentuation, MS TBX), not a diacritic",
-      "settings.appearance.themeColorSwatchAria": "accent color is a UI color (couleur d’accentuation, MS TBX), not a diacritic",
-      "settings.appearance.appColorHintPrefix": "accent color is a UI color (couleur d’accentuation, MS TBX), not a diacritic"
-    },
     "sources": "French orthography"
   },
   "attribute": {
@@ -4485,5 +4469,79 @@
     ],
     "confidence": "tentative",
     "sources": "English source wording; Double Commander fr says volume suivant (rejected, collides with volume)"
+  },
+  "videos-folder": {
+    "chosen": "Vidéos",
+    "confidence": "high",
+    "sources": "xdg-user-dirs 0.20 po/fr.po (Videos → Vidéos, the name on disk, 2026-12-01); GNOME Nautilus (_Videos → _Vidéos)"
+  },
+  "templates-folder": {
+    "chosen": "Modèles",
+    "confidence": "high",
+    "sources": "xdg-user-dirs 0.20 po/fr.po (Templates → Modèles, the name on disk, 2026-12-01); Xfce Thunar (Templates → Modèles)"
+  },
+  "internet": {
+    "chosen": "internet",
+    "accept": ["Internet"],
+    "confidence": "high",
+    "sources": "ms TBX and GNOME Settings Internet → Internet; the catalog's prose writes connexion internet (errors.*), the Windows path keeps Réseau et Internet"
+  },
+  "ai-take": {
+    "chosen": "commentaire de l’IA",
+    "accept": ["commentaire", "commentaires"],
+    "confidence": "high",
+    "sources": "Cmdr's own coinage (no OS term); the fr catalog ships it in all eight keys (settings.aboutThis.aiVerdict.label, aboutThis.verdict.column, commands.aboutThisStopVerdict.label, aboutThis.verdict.*)",
+    "note": "the setting, column, and command → Commentaire de l’IA (Arrêter le commentaire de l’IA); a short take → un court commentaire; its take → ses commentaires. avis reads as a verdict on the user's choice, and prise de position is too formal."
+  },
+  "operating-system": {
+    "chosen": "système",
+    "accept": ["systèmes"],
+    "confidence": "high",
+    "sources": "macOS Finder (FI15: Les noms débutant par un point « . » sont réservés au système; RN3.1 … interprétés comme invisibles par le système); Thunar (est en cours de démontage par le système)",
+    "note": "the system as an actor → le système (Le système garde un dossier fermé à Cmdr; créé par le système); the English operating system → le système d’exploitation; a system connection or daemon → connexion système, daemon système."
+  },
+  "system-drive": {
+    "chosen": "disque système",
+    "confidence": "high",
+    "sources": "xfce-thunar/thunar.po (System Drive → Disque système); MS TBX (system drive → lecteur système)",
+    "windows": {
+      "chosen": "lecteur système",
+      "note": "MS TBX system drive → lecteur système; Windows names a drive lecteur (the fr drive ruling's Windows form)."
+    },
+    "note": "Only the windows and other branches name it (macOS says disque de démarrage, the startup-disk ruling); the catalog ships both forms in nine keys (lowDiskSpace.*, aboutThis.standardFolder.startupDisk, multiRename.error.couldntWriteNames)."
+  },
+  "hardware": {
+    "chosen": "matériel",
+    "confidence": "high",
+    "sources": "macOS System Settings (SECTION_HARDWARE → Matériel); MS TBX (hardware → matériel)",
+    "note": "hardware-level problem → un problème matériel (the adjective agrees: une panne matérielle); NAS hardware in prose may name the NAS itself (la plupart des NAS domestiques).",
+    "exceptions": {
+      "settings.network.smbConcurrency.description": "NAS hardware names the NAS itself (la plupart des NAS domestiques); le matériel de la plupart des NAS adds a noun French doesn’t need."
+    }
+  },
+  "library-folder": {
+    "chosen": "Bibliothèque",
+    "confidence": "high",
+    "sources": "macOS Finder (Library → Bibliothèque)",
+    "note": "Finder's name, capitalized as a folder name: votre Bibliothèque, votre dossier Bibliothèque, le dossier Bibliothèque de l’ordinateur."
+  },
+  "dev-tool": {
+    "chosen": "outil",
+    "accept": ["outils"],
+    "confidence": "high",
+    "sources": "MS TBX (command-line tool → outil en ligne de commande)",
+    "note": "command-line tool → outil en ligne de commande (L’outil en ligne de commande de Docker); the tool is installed → l’outil est installé. programme en ligne de commande is the TBX's second form; outil is what the catalog ships."
+  },
+  "photo-location": {
+    "chosen": "localisation",
+    "confidence": "high",
+    "sources": "macOS Finder preview pane (PV5, PV56: Location → Localisation); MS TBX (location, a user's geographic coordinates → localisation)",
+    "avoid": [
+      {
+        "form": "emplacement",
+        "why": "Finder's word for where a file sits in the file system, the location ruling"
+      }
+    ],
+    "note": "without its location → sans la localisation; a photo's camera details and location → les détails de l’appareil photo et la localisation."
   }
 }

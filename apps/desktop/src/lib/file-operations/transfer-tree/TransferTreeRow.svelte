@@ -114,7 +114,6 @@
         column-gap: var(--spacing-xs);
         padding-inline-end: var(--spacing-sm);
         border-radius: var(--radius-sm);
-        font-size: var(--font-size-sm);
         color: var(--color-text-secondary);
         cursor: default;
         user-select: none;
@@ -145,7 +144,7 @@
 
     /* The cursor IS the focus indicator, so the browser's ring would draw a second box. */
     .tree-row:focus-visible {
-        outline: none;
+        outline: none; /* allowed-focus-ring: the cursor row is the focus indicator */
     }
 
     .chevron,

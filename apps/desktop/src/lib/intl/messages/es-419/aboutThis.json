@@ -51,6 +51,50 @@
   "@aboutThis.signature.checkUnavailable": {
     "sourceHash": "0a5509b"
   },
+  "aboutThis.homeTool.cargo": "Cargo, el administrador de paquetes de Rust",
+  "@aboutThis.homeTool.cargo": {
+    "sourceHash": "532dd70"
+  },
+  "aboutThis.homeTool.npm": "npm, el administrador de paquetes de Node.js",
+  "@aboutThis.homeTool.npm": {
+    "sourceHash": "c09ffd1"
+  },
+  "aboutThis.homeTool.nvm": "nvm, un administrador de versiones de Node.js",
+  "@aboutThis.homeTool.nvm": {
+    "sourceHash": "56ec7f5"
+  },
+  "aboutThis.homeTool.bun": "Bun, un entorno de ejecución y administrador de paquetes para JavaScript",
+  "@aboutThis.homeTool.bun": {
+    "sourceHash": "2f1e186"
+  },
+  "aboutThis.homeTool.ssh": "SSH, para iniciar sesión en otras computadoras",
+  "@aboutThis.homeTool.ssh": {
+    "sourceHash": "deba618"
+  },
+  "aboutThis.homeTool.sdkman": "SDKMAN!, un administrador para Java y otros kits de desarrollo",
+  "@aboutThis.homeTool.sdkman": {
+    "sourceHash": "eead9a5"
+  },
+  "aboutThis.homeTool.pyenv": "pyenv, un administrador de versiones de Python",
+  "@aboutThis.homeTool.pyenv": {
+    "sourceHash": "4619e4c"
+  },
+  "aboutThis.homeTool.rbenv": "rbenv, un administrador de versiones de Ruby",
+  "@aboutThis.homeTool.rbenv": {
+    "sourceHash": "a3c1dbf"
+  },
+  "aboutThis.homeTool.nuGet": "NuGet, el administrador de paquetes de .NET",
+  "@aboutThis.homeTool.nuGet": {
+    "sourceHash": "4359532"
+  },
+  "aboutThis.homeTool.pub": "pub, el administrador de paquetes de Dart",
+  "@aboutThis.homeTool.pub": {
+    "sourceHash": "bd47f08"
+  },
+  "aboutThis.homeTool.ollama": "Ollama, para ejecutar modelos de IA en esta computadora",
+  "@aboutThis.homeTool.ollama": {
+    "sourceHash": "7963e41"
+  },
   "aboutThis.standardFolder.movies": "Tu carpeta Videos",
   "@aboutThis.standardFolder.movies": {
     "sourceHash": "d498db6"
@@ -58,6 +102,10 @@
   "aboutThis.standardFolder.public": "Tu carpeta Público",
   "@aboutThis.standardFolder.public": {
     "sourceHash": "7aab975"
+  },
+  "aboutThis.standardFolder.videos": "Tu carpeta Videos",
+  "@aboutThis.standardFolder.videos": {
+    "sourceHash": "d498db6"
   },
   "aboutThis.standardFolder.applications": "La carpeta Aplicaciones de la computadora",
   "@aboutThis.standardFolder.applications": {
@@ -102,6 +150,14 @@
   "aboutThis.removal.rebuildablePackageManager": "Un administrador de paquetes puede volver a obtenerlo, lo que lleva tiempo y requiere red.",
   "@aboutThis.removal.rebuildablePackageManager": {
     "sourceHash": "ab3428c"
+  },
+  "aboutThis.removal.toolKeys": "{tool} guarda aquí claves o inicios de sesión: tendrías que volver a iniciar sesión o configurar el acceso de nuevo, y una clave que no esté guardada en ningún otro lugar se pierde para siempre.",
+  "@aboutThis.removal.toolKeys": {
+    "sourceHash": "96eec13"
+  },
+  "aboutThis.removal.toolSettings": "{tool} guarda aquí su configuración, que volvería a los valores predeterminados.",
+  "@aboutThis.removal.toolSettings": {
+    "sourceHash": "18d9023"
   },
   "aboutThis.verdict.label": "Lo escribió la IA",
   "@aboutThis.verdict.label": {

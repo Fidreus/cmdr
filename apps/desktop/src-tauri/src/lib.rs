@@ -654,11 +654,19 @@ pub fn run() {
                 show_staging_temps: saved_settings.show_staging_temp_files.unwrap_or(false),
             });
             file_system::set_smb_concurrency(saved_settings.smb_concurrency.unwrap_or(10) as usize);
+            // The SMB share listing's budget; the settings applier pushes later changes.
+            if let Some(ms) = saved_settings.network_timeout_ms {
+                network::smb_client::set_list_shares_timeout_ms(ms);
+            }
+            if let Some(ms) = saved_settings.share_cache_duration_ms {
+                network::smb_client::set_share_cache_ttl_ms(ms);
+            }
 
             // Initialize disk space poller (live status bar updates + low-disk-space warning)
             space_poller::init(app.handle());
             space_poller::apply_saved_settings(&saved_settings);
             space_poller::start();
+            quick_look::platform::apply_saved_limit(saved_settings.quick_look_size_limit_mb);
 
             // Start the anonymous beta-analytics heartbeat (launch beat + hourly). Consent-gated
             // and suppressed in dev/CI; see `analytics/CLAUDE.md`.

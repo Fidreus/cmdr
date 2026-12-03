@@ -1,9 +1,9 @@
 <script lang="ts">
-    import { onMount, onDestroy, tick } from 'svelte'
+    import { onMount, onDestroy, tick, untrack } from 'svelte'
     import { slide } from 'svelte/transition'
     import { getHomeFolder, getVolumeSpace, DEFAULT_VOLUME_ID, type SpaceInfo } from '#lib/tauri-commands/index.js'
     import type { ConflictResolution, TransferOperationType } from '#lib/file-explorer/types.js'
-    import type { ConfirmOptions, TransferConfirmPayload, TransferConfirmer } from '#lib/file-explorer/pane/dialog-props.js'
+    import type { ConfirmOptions, TransferConfirmPayload, TransferConfirmer } from '#lib/file-explorer/pane/dialogs/dialog-props.js'
     import { isStillConnecting } from '#lib/adb/device-readiness.js'
     import StartInBackgroundButton from '../StartInBackgroundButton.svelte'
     import { isStartInBackgroundKey, swallowHeldKeyRepeat } from '../start-in-background-key'
@@ -26,9 +26,10 @@
         rememberStartsTicked,
         type ConflictPolicySource,
     } from './remembered-conflict-policy'
-    import CompressLevelControl from './CompressLevelControl.svelte'
+    import CompressSection from './CompressSection.svelte'
+    import { CompressOptions } from './compress-options.svelte'
+    import { COMPRESS_FORMATS, compressFormatFromPath, withArchiveExtension } from './compress-format'
     import TransferConflictsSection from './TransferConflictsSection.svelte'
-    import CompressEstimateLine from './CompressEstimateLine.svelte'
     import S3CostLine from '../S3CostLine.svelte'
     import { costRequestFor } from '../s3-cost-line'
     import ModalDialog from '#lib/ui/ModalDialog.svelte'
@@ -64,7 +65,7 @@
     import { createTransferScanState } from './transfer-scan-state.svelte'
     import { createTransferConflictCheck } from './transfer-conflict-check.svelte'
     import { getVolumes } from '#lib/stores/volume-store.svelte.js'
-    import { capabilitiesFor } from '#lib/file-explorer/pane/volume-capabilities.js'
+    import { capabilitiesFor } from '#lib/file-explorer/pane/volume/volume-capabilities.js'
     import { formatNumber } from '#lib/file-explorer/selection/selection-info-utils.js'
     import Size from '#lib/ui/Size.svelte'
     import { formatByteSize } from '#lib/units/index.js'
@@ -101,7 +102,7 @@
         startedBy?: ToolInitiator
         /**
          * Rename mode: the ONE source moves to this name in place (F2 on a big S3
-         * folder, `pane/rename-as-move.ts`). The path box holds folder + name, the
+         * folder, `pane/file-operations/rename-as-move.ts`). The path box holds folder + name, the
          * Copy/Move/Compress toggle is gone, and confirm splits the box back.
          */
         newName?: string
@@ -160,6 +161,10 @@
         { value: 'compress', label: tString('fileOperations.transferDialog.toggleCompress') },
     ])
 
+    // The format and password choices, held ONLY here (`compress-options.svelte.ts`). Made before
+    // the initial path, which names the archive with the remembered format's suffix.
+    const compress = new CompressOptions()
+
     // Compute initial volume-relative path. Can't use $derived selectedVolume here (not yet available),
     // so look up the volume path directly from the props.
     const initialVolumePath = volumes.find((v) => v.id === currentVolumeId)?.path ?? '/'
@@ -169,6 +174,7 @@
         initialVolumePath,
         sourcePaths,
         sourceFolderPath,
+        compress.format,
     )
     // A destination with no place on its volume stays an empty box (`toVolumeRelativePath`).
     const initialFolder = toVolumeRelativePath(destinationPath, initialVolumePath)
@@ -289,11 +295,29 @@
         const nextPath = editedPathAfterOperationChange({
             operationType: activeOperationType, nextOperationType, editedPath, targetParent: namedTarget?.parent,
             volumePath: volumes.find((v) => v.id === volumeId)?.path ?? '/', sourcePaths, sourceFolderPath,
+            compressFormat: compress.format,
         })
         selectedVolumeId = volumeId
         activeOperationType = nextOperationType
         editedPath = nextPath
+        // Leaving Compress drops the password section with its secret: it never lingers
+        // behind a Copy or Move it doesn't apply to.
+        if (nextOperationType !== 'compress') compress.resetPassword()
     }
+
+    const compressPasswordBlocksConfirm = $derived(activeOperationType === 'compress' && compress.blocksConfirm)
+    function changeCompressFormat(next: string) {
+        const format = COMPRESS_FORMATS.find((candidate) => candidate === next)
+        // A confirm on its way already owns the destination: its suffix can't change under it.
+        if (!format || format === compress.format || confirmPending) return
+        compress.rememberFormat(format)
+        editedPath = withArchiveExtension(editedPath, format)
+    }
+    // A typed `.7z` / `.zip` ending flips the toggle, so the box and the control never disagree.
+    $effect(() => {
+        const typed = activeOperationType === 'compress' ? compressFormatFromPath(editedPath) : null
+        if (typed !== null && typed !== untrack(() => compress.format)) compress.rememberFormat(typed)
+    })
 
     // Deep scan-preview orchestration (Size bar + file/dir tallies). The factory
     // owns the scan listeners, the start/cancel lifecycle, and the Copy/Move
@@ -675,7 +699,11 @@
     }: ConfirmOptions = {}): Promise<boolean> {
         // A refused source can't be read, so there's nothing to confirm. A confirm that
         // beats the refusal (MCP `dialog_confirm`) reaches the backend, which refuses it typed.
-        if (pathError || scan.sourceRefusal || confirmed) return false
+        // The password gate is here, not only on the buttons, so an MCP `dialog_confirm` can't
+        // start a compress the person asked to protect with nothing (or a typo) as the password.
+        if (pathError || scan.sourceRefusal || confirmed || compressPasswordBlocksConfirm) return false
+        // Taken NOW: a field edited while the confirm awaits the scan must never unprotect an archive.
+        const compressFields = compress.forConfirm(activeOperationType === 'compress')
         confirmed = true
         confirmPending = true
         // Same-volume move: dispatch IMMEDIATELY. No deep scan ever ran (the
@@ -684,7 +712,7 @@
         // the backend reads as "no preview" rather than a miss.
         if (isSameVolumeMove) {
             scan.cancelPreview()
-            confirmTransfer({ previewId: null, startInBackground, confirmRequestId })
+            confirmTransfer({ previewId: null, startInBackground, confirmRequestId, compressFields })
             return true
         }
         // Wait for `startScanPreview` so `previewId` is non-null on a fast
@@ -704,7 +732,7 @@
         // the backend reads under that one policy, so an MCP `dialog_confirm` naming
         // `skip_all` early costs a little time, never safety.
         await scan.scanStarted
-        confirmTransfer({ previewId: scan.previewId, startInBackground, confirmRequestId })
+        confirmTransfer({ previewId: scan.previewId, startInBackground, confirmRequestId, compressFields })
         return true
     }
 
@@ -712,10 +740,13 @@
         previewId,
         startInBackground,
         confirmRequestId,
+        compressFields,
     }: {
         previewId: string | null
         startInBackground: boolean
         confirmRequestId: string | undefined
+        /** The password (and 7z filename choice) as the gate saw them; empty for an unprotected compress or any other op. */
+        compressFields: ReturnType<CompressOptions['forConfirm']>
     }) {
         onConfirm({
             destination: targetPath,
@@ -727,6 +758,7 @@
             preKnownConflicts: conflicts.conflictNames,
             // Rename mode shows no toggle: a rename leaves nothing out, whatever the default.
             osJunkFiles: isRenameMode ? 'include' : osJunkFilesFor(skipOsJunkFiles),
+            ...compressFields,
             ...(isRenameMode ? { newName: renameTarget.leaf } : {}),
             ...(activeOperationType === 'move' &&
             isRenameInPlace({ target: namedTarget, sourcePath: sourcePaths[0], sourceVolumeId })
@@ -819,7 +851,7 @@
              same column as the fields below it. Rename mode is a move and nothing
              else, so it shows why instead. -->
         {#if isRenameMode}
-            <p class="rename-hint">{tString('fileOperations.transferDialog.renameByMoveHint')}</p>
+            <p class="rename-hint type-caption">{tString('fileOperations.transferDialog.renameByMoveHint')}</p>
         {:else}
             <ToggleGroup
                 semantics="toggles"
@@ -854,12 +886,12 @@
                             onChange={(id: string) => {
                                 selectedVolumeId = id
                                 const root = volumes.find((v) => v.id === id)?.path ?? '/'
-                                editedPath = initialEditedPath(activeOperationType, root, root, sourcePaths, sourceFolderPath)
+                                editedPath = initialEditedPath(activeOperationType, root, root, sourcePaths, sourceFolderPath, compress.format)
                             }}
                         />
                     </div>
                     {#if volumeSpace}
-                        <span class="space-info">{spaceInfoText}</span>
+                        <span class="space-info type-hint">{spaceInfoText}</span>
                     {/if}
                 </div>
 
@@ -890,11 +922,11 @@
                         onkeydown={handleInputKeydown}
                     />
                     {#if pathError}
-                        <p id="transfer-path-error" class="path-error" role="alert">{pathError}</p>
+                        <p id="transfer-path-error" class="path-error type-small" role="alert">{pathError}</p>
                     {:else if targetRefusal}
-                        <p id="transfer-path-refusal" class="path-error" role="alert">{targetRefusal}</p>
+                        <p id="transfer-path-refusal" class="path-error type-small" role="alert">{targetRefusal}</p>
                     {:else if rootEcho}
-                        <div class="path-warning root-echo">
+                        <div class="path-warning root-echo type-small">
                             <p id="transfer-path-root-echo">
                                 {tString('fileOperations.transferDialog.rootEchoWarning', {
                                     rootFolder: rootEcho.rootFolder,
@@ -907,15 +939,15 @@
                             </Button>
                         </div>
                     {:else if targetWarning}
-                        <p id="transfer-path-warning" class="path-warning">{targetWarning}</p>
+                        <p id="transfer-path-warning" class="path-warning type-small">{targetWarning}</p>
                     {/if}
                     <!-- Names the destination takes but Windows won't read as typed: said before
                          any byte moves, and never blocking Confirm. -->
                     {#if !pathError && !targetRefusal && leafPortabilityWarning}
-                        <p class="path-warning" role="status" data-name-portability="leaf">{leafPortabilityWarning}</p>
+                        <p class="path-warning type-small" role="status" data-name-portability="leaf">{leafPortabilityWarning}</p>
                     {/if}
                     {#if !pathError && !targetRefusal && namePortability}
-                        <p class="path-warning" role="status" data-name-portability="scan">
+                        <p class="path-warning type-small" role="status" data-name-portability="scan">
                             {tString('fileOperations.transferDialog.namePortability', {
                                 count: namePortability.count,
                                 countText: formatInteger(namePortability.count),
@@ -930,7 +962,7 @@
                      the toggle started from; flipping the toggle never changes it. A
                      rename leaves nothing out, so rename mode has no toggle. -->
                 {#if !isRenameMode}
-                    <div class="os-junk-row">
+                    <div class="os-junk-row type-small">
                         <Checkbox
                             checked={skipOsJunkFiles}
                             onCheckedChange={(checked: boolean) => {
@@ -949,7 +981,7 @@
         </SectionCard>
 
         <!-- Scan stats (live counting) -->
-        <div class="scan-stats" data-scan-state={scanState}>
+        <div class="scan-stats type-small" data-scan-state={scanState}>
             <div class="scan-stat">
                 <span class="scan-value">
                     {#if unknownLengthFiles > 0}<Trans
@@ -996,14 +1028,14 @@
             <!-- The preview refused before walking anything: no volume answers
                  for the source (a phone unplugged under a search-results pane).
                  No Retry and no Confirm, since neither can work until it's back. -->
-            <p class="scan-unavailable" role="status">
+            <p class="scan-unavailable type-small" role="status">
                 <span class="scan-unavailable-icon" aria-hidden="true">
                     <Icon name="triangle-alert" size={16} />
                 </span>
                 <span>{tString('fileOperations.transferDialog.sourceNoLongerConnected')}</span>
             </p>
         {:else if scan.scanFailure}
-            <p class="scan-unavailable" role="status">
+            <p class="scan-unavailable type-small" role="status">
                 <span class="scan-unavailable-icon" aria-hidden="true">
                     <Icon name="triangle-alert" size={16} />
                 </span>
@@ -1018,13 +1050,20 @@
             </p>
         {/if}
 
-        <!-- Compression level + live estimated size: Compress mode only. The wrapper
-             owns the side inset for both children and gives the mode switch one
-             element to slide, so the dialog's height change reads as a reveal. -->
+        <!-- Compress mode only (`CompressSection.svelte`). The wrapper owns the side
+             inset and gives the mode switch one element to slide, so the dialog's
+             height change reads as a reveal. -->
         {#if activeOperationType === 'compress'}
             <div class="compress-extras" transition:slide={{ duration: isOpen ? revealMs : 0 }}>
-                <CompressEstimateLine estimate={scan.estimatedBytes} {isScanning} sourceIsLocal={sourceVolumeId === DEFAULT_VOLUME_ID} />
-                <CompressLevelControl />
+                <CompressSection
+                    {compress}
+                    locked={confirmPending}
+                    estimate={scan.estimatedBytes}
+                    {isScanning}
+                    sourceIsLocal={sourceVolumeId === DEFAULT_VOLUME_ID}
+                    onFormatChange={changeCompressFormat}
+                    onSubmit={() => { confirmFromUser(); }}
+                />
             </div>
         {/if}
 
@@ -1033,7 +1072,7 @@
          headline size doesn't look wrong against Finder's number. Copy-only:
          a same-filesystem move renames in place and writes nothing. -->
         {#if showHardlinkNote}
-            <p class="hardlink-note">
+            <p class="hardlink-note type-caption">
                 <Trans key="fileOperations.transferDialog.hardlinkNote" snippets={{ written, ondisk }} />
             </p>
         {/if}
@@ -1072,9 +1111,9 @@
              accessible name exactly `confirmLabel` and needs no new catalog string. -->
         <StartInBackgroundButton
             onclick={() => { confirmFromUser({ startInBackground: true }); }}
-            disabled={!!pathError || !!targetRefusal || !!scan.sourceRefusal || confirmPending}
+            disabled={!!pathError || !!targetRefusal || !!scan.sourceRefusal || compressPasswordBlocksConfirm || confirmPending}
         />
-        <Button variant="primary" isDefault onclick={() => { confirmFromUser(); }} disabled={!!pathError || !!targetRefusal || !!scan.sourceRefusal || confirmPending}>
+        <Button variant="primary" isDefault onclick={() => { confirmFromUser(); }} disabled={!!pathError || !!targetRefusal || !!scan.sourceRefusal || compressPasswordBlocksConfirm || confirmPending}>
             <span class="confirm-content">
                 {#if confirmPending}
                     <Spinner size="sm" />
@@ -1113,8 +1152,6 @@
         min-width: 0;
         overflow: hidden;
         white-space: nowrap;
-        font-size: var(--font-size-md);
-        color: var(--color-text-primary);
     }
 
     .target-card-body {
@@ -1141,8 +1178,6 @@
        with the right edge of the path box below it. */
     .space-info {
         margin-left: auto;
-        font-size: var(--font-size-sm);
-        color: var(--color-text-tertiary);
     }
 
     .path-input-group {
@@ -1152,7 +1187,6 @@
 
     .path-error {
         margin: var(--spacing-sm) 0 0;
-        font-size: var(--font-size-sm);
         color: var(--color-error);
     }
 
@@ -1162,7 +1196,6 @@
        token (the brand `--color-warning` is reserved for borders and fills). */
     .path-warning {
         margin: var(--spacing-sm) 0 0;
-        font-size: var(--font-size-sm);
         color: var(--color-warning-text);
     }
 
@@ -1185,13 +1218,12 @@
         align-items: center;
         column-gap: var(--spacing-sm);
         row-gap: var(--spacing-xs);
-        font-size: var(--font-size-sm);
     }
 
     .smb-native-note {
         margin: 0;
         padding: var(--spacing-xs) var(--spacing-sm);
-        font-size: var(--font-size-xs);
+        font-size: var(--font-size-xs); /* allowed-typography: warning-toned chip: no named style */
         color: var(--color-warning-text);
         background: var(--color-warning-bg);
         border-radius: var(--radius-sm);
@@ -1205,7 +1237,6 @@
         align-items: center;
         justify-content: flex-end;
         gap: var(--spacing-sm);
-        font-size: var(--font-size-sm);
     }
 
     .scan-stat {
@@ -1215,9 +1246,8 @@
     }
 
     .scan-value {
-        color: var(--color-text-primary);
         font-variant-numeric: tabular-nums;
-        font-weight: 500;
+        font-weight: var(--font-weight-medium);
     }
 
     .scan-label {
@@ -1226,14 +1256,10 @@
 
     .rename-hint {
         margin: 0;
-        font-size: var(--font-size-sm);
-        color: var(--color-text-secondary);
     }
 
     .hardlink-note {
         margin: var(--spacing-xs) 0 0;
-        font-size: var(--font-size-sm);
-        color: var(--color-text-secondary);
     }
 
     .scan-divider {
@@ -1252,7 +1278,6 @@
         align-items: center;
         gap: var(--spacing-sm);
         margin: 0;
-        font-size: var(--font-size-sm);
         color: var(--color-warning-text);
     }
 

@@ -231,6 +231,13 @@ filters (`list_conversations`, `search_conversations`) exclude the whole list, w
 by joining `LEDGERS`. The wake loop's daily ceiling counts the two proactive origins only, so a verdict's spend never
 holds a wake back; it still shows in the day's total (`cost_summary`).
 
+## The `meta` table's app-state rows
+
+Beside `schema_version`, `meta` holds app state that isn't a preference: the consent records (`consent.rs`) and the wake
+loop's refusal streak (`wake_refused_streak`, `inbox.rs`; zero deletes the row), so the status corner's
+`providerRefusing` notice survives a restart. Why the streak persists and how a launch keeps it:
+`../wake/DETAILS.md` § Three.
+
 ## No auto-retention in v1
 
 Transcripts are small (spec §3), so there's no pruning yet. When real sizes exist, the operation log's

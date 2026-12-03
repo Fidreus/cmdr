@@ -50,30 +50,20 @@ pub struct TimedOut<T: Serialize + specta::Type> {
 ///
 /// ❌ Nothing here is prose a user reads. These commands are logged, not
 /// worded, today; a surface that grows words for them renders from the variant.
-#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type, thiserror::Error)]
 #[serde(tag = "type", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum DeadlineError {
     /// The work didn't finish inside the command's wait. ❗ It was NOT
     /// cancelled: the deadline bounds the frontend's wait, not the work.
+    #[error("timed out")]
     TimedOut,
     /// The task panicked, so no answer is coming.
+    #[error("unexpected: {detail}")]
     Unexpected {
         /// What the runtime reported, for the log.
         detail: String,
     },
 }
-
-impl std::fmt::Display for DeadlineError {
-    /// ❗ For logs and debugging only.
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::TimedOut => f.write_str("timed out"),
-            Self::Unexpected { detail } => write!(f, "unexpected: {detail}"),
-        }
-    }
-}
-
-impl std::error::Error for DeadlineError {}
 
 /// Runs a blocking closure on the blocking thread pool with a timeout.
 /// Returns the fallback value if the closure doesn't complete in time.
@@ -283,6 +273,52 @@ impl BlockingBudget {
         drop(permit);
         result
     }
+
+    /// [`blocking_typed_result_until_stalled`] under a permit, which goes back when the
+    /// waiter answers: with the work's result, or with the watch's error once the work went
+    /// idle for `stall_limit`.
+    ///
+    /// ❗ Unlike [`Self::run`], a stalled task gives its slot back while its thread is still
+    /// stuck. That's the point: a pull hung inside one chunk (a phone that stopped answering)
+    /// must not hold off every newer request, and the watch's `give_up` tells it to stop at
+    /// its next chunk boundary. The pool thread it keeps is the price of never dropping an
+    /// in-flight transaction.
+    pub async fn run_until_stalled<T, E>(
+        &'static self,
+        stall_limit: Duration,
+        watch: &mut impl StallWatch<E>,
+        on_join_failure: impl FnOnce(String) -> E,
+        f: impl FnOnce() -> Result<T, E> + Send + 'static,
+    ) -> Result<T, E>
+    where
+        T: Send + 'static,
+        E: Send + 'static,
+    {
+        // Never closed, as in `run`.
+        let permit = self.permits.acquire().await.ok();
+        let result = blocking_typed_result_until_stalled(stall_limit, watch, on_join_failure, f).await;
+        drop(permit);
+        result
+    }
+
+    /// A permit NOW, or `None` when the budget is spent: for work whose blocking thread
+    /// something deeper spawns (a volume's own `spawn_blocking`), so [`Self::run`] can't
+    /// wrap it, and whose caller would rather answer "couldn't check" than wait.
+    ///
+    /// Move the hold INTO the detached work, so it lives as long as the thread does: dropped
+    /// when the caller stops waiting, it would free the slot while the thread stays stuck.
+    pub fn try_hold(&'static self) -> Option<BudgetHold> {
+        self.permits
+            .try_acquire()
+            .ok()
+            .map(|permit| BudgetHold { _permit: permit })
+    }
+}
+
+/// One permit of a [`BlockingBudget`], given back when dropped ([`BlockingBudget::try_hold`]).
+#[must_use = "the permit goes back the moment this is dropped"]
+pub struct BudgetHold {
+    _permit: tokio::sync::SemaphorePermit<'static>,
 }
 
 /// One wall-clock budget shared by a command's several legs.

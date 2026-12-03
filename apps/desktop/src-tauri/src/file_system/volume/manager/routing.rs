@@ -15,7 +15,7 @@
 use super::super::{ResolvedVolume, RoutedKind};
 use super::VolumeManager;
 use super::restic_routing::ResticAnswer;
-use cmdr_fs::app_path::AppPath;
+use cmdr_fs::app_path::{AppPath, AppPathBuf};
 use std::borrow::Cow;
 use std::collections::VecDeque;
 use std::path::{Path, PathBuf};
@@ -47,7 +47,9 @@ pub fn path_routes_over_its_parent(path: &Path) -> bool {
         .is_some_and(|(_zip, inner)| !inner.as_os_str().is_empty());
     inside_an_archive
         || crate::file_system::git::wiring::portal_serves(path)
-        || cmdr_fs::restic_view::restic_route(path).is_some()
+        || path
+            .components()
+            .any(|name| name.as_os_str() == cmdr_fs::restic_view::VIRTUAL_ENTRY_NAME)
 }
 
 /// What a path naming an archive inside a restic snapshot ITSELF (no inner
@@ -66,7 +68,7 @@ enum Boundary {
     /// decides with no I/O).
     GitPortal(PathBuf),
     /// A `Browse snapshots` component, under the repo folder that holds it.
-    Restic(PathBuf),
+    Restic(AppPathBuf),
     /// The first archive-named component.
     Archive,
 }
@@ -78,29 +80,31 @@ pub fn app_path_routes_over_its_parent(path: &AppPath) -> bool {
     path_routes_over_its_parent(&lexical_spelling(path))
 }
 
-/// `path` as the `std::path` value the git and restic route candidates read
-/// (`cmdr_git::portal_route`, `cmdr_fs::restic_view`) and the git portal's
-/// overlay rows (`Portal::category_rows`), which still speak
-/// `std::path`: the one crossing on the routing seam. The roots those candidates
-/// answer are what the portal and the snapshot view are built over, as before.
-/// Goes when both candidates take an app path (`cmdr-git`'s surface is capped,
-/// so that's David's call; `docs/specs/app-path-plan.md` § 10c's record).
+/// `path` as the `std::path` value the git route candidate reads
+/// (`cmdr_git::portal_route`) and the git portal's overlay rows
+/// (`Portal::category_rows`), which still speak `std::path`: the one crossing on
+/// the routing seam. The worktree root that candidate answers is what the portal
+/// is built over. The restic candidates already read the app path itself
+/// (`cmdr_fs::restic_view`); this spelling only places them against the other
+/// two in [`boundaries`]. Goes when `cmdr_git::portal_route` takes an app path
+/// (`cmdr-git`'s surface is capped, so that's David's call; #1225).
 pub(crate) fn lexical_spelling(path: &AppPath) -> Cow<'_, Path> {
     path.as_std_legacy()
 }
 
 /// Every route boundary in `path`, leftmost first: the order
 /// [`VolumeManager::resolve`] tries them in. The archive's place is read off
-/// the same `std::path` spelling as the other two, so the order counts one
-/// set of components.
+/// the same `std::path` spelling as the git root, and each restic root's place
+/// off its own spelling, so the order counts one set of components.
 fn boundaries(path: &AppPath) -> Vec<Boundary> {
     let lexical = lexical_spelling(path);
     let mut found: Vec<(usize, Boundary)> = Vec::new();
     if let Some(worktree_root) = cmdr_git::portal_route(&lexical) {
         found.push((worktree_root.components().count(), Boundary::GitPortal(worktree_root)));
     }
-    for repo_root in cmdr_fs::restic_view::restic_route_candidates(&lexical) {
-        found.push((repo_root.components().count(), Boundary::Restic(repo_root)));
+    for repo_root in cmdr_fs::restic_view::restic_route_candidates(path) {
+        let at = lexical_spelling(repo_root).components().count();
+        found.push((at, Boundary::Restic(repo_root.to_owned())));
     }
     if let Some((archive, _inner)) = cmdr_fs::archive_format::archive_boundary_candidate(&lexical) {
         found.push((archive.components().count().saturating_sub(1), Boundary::Archive));
@@ -127,11 +131,16 @@ impl VolumeManager {
     /// ❌ never ends routing: a repo inside a real folder named `backups.zip/`
     /// still browses.
     ///
-    /// This is `async` for two confirms: a `.zip` boundary on a REMOTE parent
-    /// costs a `get_metadata` plus a four-byte `read_range`
-    /// ([`resolve_archive`](Self::resolve_archive)), and a restic repo the hub
-    /// hasn't met costs one listing of its folder, remembered either way
-    /// ([`resolve_restic`](Self::resolve_restic)).
+    /// This is `async` for its I/O, and ❌ none of it runs on the executor: a
+    /// `.zip` boundary costs a `stat` and sniff (a local parent's on the
+    /// blocking pool under the routing deadline, `routing_disk.rs`; a REMOTE
+    /// parent's through its own `get_metadata` plus `read_range`,
+    /// [`resolve_archive`](Self::resolve_archive)), a git portal's id one
+    /// `canonicalize` under the same deadline, and a restic repo the hub hasn't
+    /// met one listing of its folder, remembered either way
+    /// ([`resolve_restic`](Self::resolve_restic)). A route whose local question
+    /// outruns its deadline answers undecided (archive, restic: writes refuse)
+    /// or decides from the path's text (git: lexical id).
     ///
     /// Adopt this at every site that did `get(volume_id)` then
     /// `volume.method(path)`. The sync-only
@@ -153,10 +162,11 @@ impl VolumeManager {
     }
 
     async fn resolve_as(&self, volume_id: &str, path: &AppPath, archive_root: ArchiveRoot) -> ResolvedVolume {
-        let mut undecided = false;
+        // The leftmost route that couldn't decide, for when none confirms.
+        let mut undecided: Option<RoutedKind> = None;
         for boundary in boundaries(path) {
             let routed = match boundary {
-                Boundary::GitPortal(worktree_root) => self.resolve_git_portal(volume_id, worktree_root, path),
+                Boundary::GitPortal(worktree_root) => self.resolve_git_portal(volume_id, worktree_root, path).await,
                 Boundary::Restic(repo_root) => match self.resolve_restic(volume_id, &repo_root, path).await {
                     ResticAnswer::Routed(routed) => Some(
                         self.inside_the_snapshot(volume_id, &repo_root, routed, path, archive_root)
@@ -164,22 +174,26 @@ impl VolumeManager {
                     ),
                     ResticAnswer::PassOn => None,
                     ResticAnswer::Undecided => {
-                        undecided = true;
+                        undecided.get_or_insert(RoutedKind::Restic);
                         None
                     }
                 },
                 Boundary::Archive => {
-                    Some(self.resolve_archive(volume_id, path).await).filter(ResolvedVolume::is_routed)
+                    let answer = self.resolve_archive(volume_id, path).await;
+                    if let Some(kind) = answer.unconfirmed {
+                        undecided.get_or_insert(kind);
+                    }
+                    Some(answer).filter(ResolvedVolume::is_routed)
                 }
             };
             if let Some(routed) = routed {
                 return routed;
             }
         }
-        if undecided {
+        if let Some(kind) = undecided {
             // Reads go to the drive; a write refuses rather than write into what
-            // may be a repo's read-only view.
-            return ResolvedVolume::undecided(self.get(volume_id), path, RoutedKind::Restic);
+            // may be a repo's read-only view or an archive.
+            return ResolvedVolume::undecided(self.get(volume_id), path, kind);
         }
         ResolvedVolume::passthrough_at(self.get(volume_id), path)
     }
@@ -191,7 +205,7 @@ impl VolumeManager {
     async fn inside_the_snapshot(
         &self,
         volume_id: &str,
-        repo_root: &Path,
+        repo_root: &AppPath,
         routed: ResolvedVolume,
         path: &AppPath,
         archive_root: ArchiveRoot,
@@ -211,7 +225,8 @@ impl VolumeManager {
     /// I/O, and so does an archive inside a snapshot, which the view answers
     /// for), routes restic only on the hub's memo (❌ no confirm listing: a
     /// `read_dir` on a wedged OS mount would block a scan walker), and routes git
-    /// identically, since that's lexical.
+    /// identically. Its archive `stat` and git `canonicalize` run inline, on the
+    /// caller's walker thread.
     ///
     /// The ONE caller is the write-op fresh-listing oracle
     /// (`Listings::authoritative_listing`), which runs on sync recursive scan
@@ -221,7 +236,7 @@ impl VolumeManager {
     pub fn resolve_local_only(&self, volume_id: &str, path: &AppPath) -> ResolvedVolume {
         for boundary in boundaries(path) {
             let routed = match boundary {
-                Boundary::GitPortal(worktree_root) => self.resolve_git_portal(volume_id, worktree_root, path),
+                Boundary::GitPortal(worktree_root) => self.resolve_git_portal_inline(volume_id, worktree_root, path),
                 Boundary::Restic(repo_root) => self.resolve_restic_from_memo(volume_id, &repo_root, path),
                 Boundary::Archive => {
                     Some(self.resolve_local_archive(volume_id, path)).filter(ResolvedVolume::is_routed)

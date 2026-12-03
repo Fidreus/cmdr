@@ -1,10 +1,11 @@
-//! Copying a file within one share without the bytes leaving the server
-//! (`FSCTL_SRV_COPYCHUNK`, the mechanism Windows Explorer uses for same-share
-//! copies).
+//! Copying a file on the server without the bytes leaving it
+//! (`FSCTL_SRV_COPYCHUNK`, the mechanism Windows Explorer uses), within one
+//! share or between two shares of one server.
 //!
 //! Duplicating a 4 GB video on a NAS otherwise pulls every byte down to the Mac
 //! and pushes it straight back up: minutes over Wi-Fi, against a handful of
-//! small control messages here.
+//! small control messages here. A move between two shares is a copy plus a
+//! delete (SMB can't rename across shares), so it rides this too.
 //!
 //! - ❗ **The caller stages it exactly as it stages a streamed write.** The
 //!   destination holds a byte-incomplete file while this runs, so the bytes land
@@ -20,13 +21,19 @@
 //!   tagged file's xattrs go across beside it: listed alongside the source's
 //!   open (no round trip of its own), and only a file that has some pays one
 //!   for their values and one to write them (`copy_xattrs.rs`).
-//! - **Only one share qualifies.** A copychunk names its source by a resume key
-//!   from an open on the same tree; the engine asks only when both sides are the
-//!   very same volume (the trait's default `may_copy_on_server_from`).
+//! - ❗ **Both ends ride the DESTINATION's session.** The resume key is valid
+//!   only in the session that requested it (MS-SMB2 §3.3.5.15.6), so a source on
+//!   a sibling share opens on a tree this session connects to that share
+//!   (`sibling_trees.rs`), ❌ never on the source volume's own session. Which
+//!   sources qualify: [`SmbVolume::server_copy_peer`].
+//! - **A server that refuses copychunk across shares** (`NOT_SUPPORTED`,
+//!   `INVALID_DEVICE_REQUEST`, `ACCESS_DENIED` on the key or the chunk) or the
+//!   sibling TREE_CONNECT answers `NotSupported` too, and the engine streams.
 
 use cmdr_fs::app_path::AppPath;
 use std::ops::ControlFlow;
 use std::pin::Pin;
+use std::sync::Arc;
 
 use cmdr_fs::log_private::LogPrivate;
 use cmdr_fs::metadata::{CarriedMetadata, ClassOutcome, MetadataReport};
@@ -37,13 +44,13 @@ use smb2::client::tree::Tree;
 use smb2::types::FileId;
 use smb2::{FileInfo, ResumeKey, StreamInfo};
 
-use super::SmbVolume;
 use super::copy_xattrs::{XattrAsk, source_xattrs};
 use super::dfs_links::is_behind_dfs_link;
 use super::mapping::user_flags_of;
-use super::session::TransferLease;
+use super::session::{LeaseOn, TransferLease};
 use super::stamping::source_times;
-use super::state::RanOn;
+use super::state::{RanOn, ends_the_session};
+use super::{SmbConnectionParams, SmbVolume};
 
 /// How much of a file one slice asks the server to copy: exactly one copychunk
 /// request at smb2's opening limits (16 chunks of 1 MiB, which Windows and
@@ -53,21 +60,63 @@ use super::state::RanOn;
 pub(super) const COPY_SLICE_BYTES: u64 = smb2::ServerSideCopyLimits::CONSERVATIVE.max_data_size as u64;
 
 impl SmbVolume {
-    /// Copies one file inside this share, if the server can do it.
+    /// `source` as a share this one can copy from on the server: this share
+    /// (through any mount root of it), or another share of the same server
+    /// signed in as the same account. The one test both `copy_on_server` and
+    /// `may_copy_on_server_from` ask.
+    ///
+    /// ❗ Same server, because the copy names the source's share on THIS
+    /// session; same account, because a copy reads with this session's rights.
+    /// No I/O: a credential refresh holding either lock answers "ask", and the
+    /// copy asks again under the lock ([`signs_in_like`](Self::signs_in_like)).
+    pub(super) fn server_copy_peer<'s>(&self, source: &'s dyn Volume) -> Option<&'s SmbVolume> {
+        let peer = source.as_any().downcast_ref::<SmbVolume>()?;
+        if Arc::ptr_eq(&self.inner, &peer.inner) {
+            return Some(peer);
+        }
+        match (self.inner.params.try_read(), peer.inner.params.try_read()) {
+            (Ok(ours), Ok(theirs)) => same_sign_in(&ours, &theirs).then_some(peer),
+            _ => Some(peer),
+        }
+    }
+
+    /// [`server_copy_peer`](Self::server_copy_peer)'s account test, waiting for
+    /// the params rather than guessing.
+    pub(super) async fn signs_in_like(&self, peer: &SmbVolume) -> bool {
+        if Arc::ptr_eq(&self.inner, &peer.inner) {
+            return true;
+        }
+        let ours = self.inner.params.read().await.clone();
+        let theirs = peer.inner.params.read().await.clone();
+        same_sign_in(&ours, &theirs)
+    }
+
+    /// Whether `peer` is this very share, so the copy needs no tree of its own.
+    fn same_share_as(&self, peer: &SmbVolume) -> bool {
+        // SMB share names are case-insensitive. ASCII-only folding is the safe
+        // side: a miss only costs a second tree on the same share.
+        Arc::ptr_eq(&self.inner, &peer.inner) || self.inner.share_name.eq_ignore_ascii_case(&peer.inner.share_name)
+    }
+
+    /// Copies one file from `from` on `source` (this share or a sibling one,
+    /// [`server_copy_peer`](Self::server_copy_peer)) to `to` here, if the server
+    /// can do it.
     ///
     /// ❗ Answers `NotSupported` rather than streaming the file itself: the
     /// caller owns retry, staging, and progress for a streamed copy, and a
     /// backend quietly doing its own would take the file outside all three.
     pub(super) async fn copy_on_server_impl(
         &self,
+        source: &SmbVolume,
         from: &AppPath,
         to: &AppPath,
         progress: &dyn ServerCopyProgress,
     ) -> Result<StreamWritten, VolumeError> {
-        let smb_from = self.to_smb_path(from)?;
+        let smb_from = source.to_smb_path(from)?;
         let smb_to = self.to_smb_path(to)?;
         debug!(
-            "SmbVolume::copy_on_server: share={:?}, from={:?}, to={:?}",
+            "SmbVolume::copy_on_server: from_share={:?}, share={:?}, from={:?}, to={:?}",
+            LogPrivate::volume(&source.inner.share_name),
             LogPrivate::volume(&self.inner.share_name),
             LogPrivate::file_path(&smb_from),
             LogPrivate::file_path(&smb_to)
@@ -81,46 +130,35 @@ impl SmbVolume {
             tree,
             mut conn,
             ran_on: generation,
-            on: _lease,
+            on: lease,
         } = self.transfer_lease().await?;
+        let source_tree = self.source_tree(source, &lease, &mut conn, generation).await?;
 
-        // The dates come from a `stat`, the handle from an open, and on a share
-        // with named streams the xattrs' names from a listing; all ride one
-        // round trip on the multiplexed connection.
-        let (stat, open, listed) = {
-            let mut stat_conn = conn.clone();
-            let mut list_conn = conn.clone();
-            let listing = async {
-                match self.stores_xattrs() {
-                    true => tree.list_streams(&mut list_conn, &smb_from).await.ok(),
-                    false => None,
-                }
-            };
-            tokio::join!(
-                tree.stat(&mut stat_conn, &smb_from),
-                tree.open_file(&mut conn, &smb_from),
-                listing
+        let copied = self
+            .copy_on_trees(
+                source,
+                source_tree.or(&tree),
+                &tree,
+                &mut conn,
+                &smb_from,
+                &smb_to,
+                generation,
+                progress,
             )
-        };
-        let (source, total) = self.handle_copy_result("copy_on_server(open source)", &smb_from, generation, open)?;
-        let copied = match stat {
-            Ok(info) if info.is_directory => Err(VolumeError::IsADirectory(self.to_display_path(&smb_from))),
-            Ok(info) => {
-                let copy = SliceCopy {
-                    tree: &tree,
-                    source,
-                    total,
-                    info: &info,
-                    smb_from: &smb_from,
-                    smb_to: &smb_to,
-                    generation,
-                    listed: listed.as_deref(),
-                };
-                self.copy_from_open_source(&mut conn, &copy, progress).await
+            .await;
+        match source_tree {
+            SourceTree::ForThisCopy(sibling) => {
+                let _ = sibling.disconnect(&mut conn).await;
             }
-            Err(e) => self.handle_copy_result("copy_on_server(stat source)", &smb_from, generation, Err(e)),
-        };
-        let _ = tree.close_handle(&mut conn, source).await;
+            // The server may have disconnected the kept tree under us; the next
+            // copy connects a fresh one rather than meeting the same refusal.
+            SourceTree::Kept(_) if copied.is_err() => {
+                if let LeaseOn::Transfer { member, .. } = &lease {
+                    member.sibling_trees.forget(&source.inner.share_name).await;
+                }
+            }
+            SourceTree::Kept(_) | SourceTree::Same => {}
+        }
         let copied = copied?;
 
         // Patch the listing cache from local knowledge, as a streamed write does.
@@ -131,6 +169,105 @@ impl SmbVolume {
                 .await;
         }
         Ok(copied)
+    }
+
+    /// The tree the source opens on: this share's own, or a sibling share's on
+    /// the SAME session as `conn` (kept on the transfer session, or connected
+    /// for this one copy when the lease fell back to the main session).
+    async fn source_tree(
+        &self,
+        source: &SmbVolume,
+        lease: &LeaseOn,
+        conn: &mut Connection,
+        ran_on: RanOn,
+    ) -> Result<SourceTree, VolumeError> {
+        if self.same_share_as(source) {
+            return Ok(SourceTree::Same);
+        }
+        let share = &source.inner.share_name;
+        let connected = match lease {
+            LeaseOn::Transfer { member, .. } => member.sibling_trees.tree(conn, share).await.map(SourceTree::Kept),
+            LeaseOn::Main => Tree::connect(conn, share).await.map(SourceTree::ForThisCopy),
+        };
+        match connected {
+            Ok(tree) => Ok(tree),
+            Err(e) if ends_the_session(&e) => {
+                self.handle_smb_result("copy_on_server(connect source share)", "", ran_on, Err(e))
+            }
+            Err(e) => {
+                debug!(
+                    "SmbVolume::copy_on_server(share={:?}): this session can't reach from_share={:?} ({:?}, {:?}); the caller streams instead",
+                    LogPrivate::volume(&self.inner.share_name),
+                    LogPrivate::volume(share),
+                    e.kind(),
+                    e.status()
+                );
+                Err(VolumeError::NotSupported)
+            }
+        }
+    }
+
+    /// The copy once both trees are in hand: the source's `stat`, open, and
+    /// stream listing, then [`copy_from_open_source`](Self::copy_from_open_source).
+    #[allow(
+        clippy::too_many_arguments,
+        reason = "The copy's two trees, its session, and its two paths; `SliceCopy` is built from them here"
+    )]
+    async fn copy_on_trees(
+        &self,
+        source: &SmbVolume,
+        source_tree: &Tree,
+        dest_tree: &Tree,
+        conn: &mut Connection,
+        smb_from: &str,
+        smb_to: &str,
+        generation: RanOn,
+        progress: &dyn ServerCopyProgress,
+    ) -> Result<StreamWritten, VolumeError> {
+        // The dates come from a `stat`, the handle from an open, and on a share
+        // with named streams the xattrs' names from a listing; all ride one
+        // round trip on the multiplexed connection.
+        let (stat, open, listed) = {
+            let mut stat_conn = conn.clone();
+            let mut list_conn = conn.clone();
+            let listing = async {
+                match source.stores_xattrs() {
+                    true => source_tree.list_streams(&mut list_conn, smb_from).await.ok(),
+                    false => None,
+                }
+            };
+            tokio::join!(
+                source_tree.stat(&mut stat_conn, smb_from),
+                source_tree.open_file(conn, smb_from),
+                listing
+            )
+        };
+        let (handle, total) =
+            self.handle_copy_result_about(source, "copy_on_server(open source)", smb_from, generation, open)?;
+        let copied = match stat {
+            Ok(info) if info.is_directory => Err(VolumeError::IsADirectory(source.to_display_path(smb_from))),
+            Ok(info) => {
+                let copy = SliceCopy {
+                    source,
+                    source_tree,
+                    dest_tree,
+                    across_shares: !self.same_share_as(source),
+                    handle,
+                    total,
+                    info: &info,
+                    smb_from,
+                    smb_to,
+                    generation,
+                    listed: listed.as_deref(),
+                };
+                self.copy_from_open_source(conn, &copy, progress).await
+            }
+            Err(e) => {
+                self.handle_copy_result_about(source, "copy_on_server(stat source)", smb_from, generation, Err(e))
+            }
+        };
+        let _ = source_tree.close_handle(conn, handle).await;
+        copied
     }
 
     /// Everything after the source is open: the resume key, the destination, the
@@ -144,14 +281,16 @@ impl SmbVolume {
     ) -> Result<StreamWritten, VolumeError> {
         // ❗ Before the destination is touched: this is where a server without
         // copychunk says so, and a refusal here leaves `to` exactly as it was.
-        let key = self.handle_copy_result(
+        let key = self.handle_copychunk_result(
+            copy.source,
+            copy.across_shares,
             "copy_on_server(resume key)",
             copy.smb_from,
             copy.generation,
-            copy.tree.request_resume_key(conn, copy.source).await,
+            copy.source_tree.request_resume_key(conn, copy.handle).await,
         )?;
         let dest = self
-            .open_copy_destination(copy.tree, conn, copy.smb_to, copy.generation)
+            .open_copy_destination(copy.dest_tree, conn, copy.smb_to, copy.generation)
             .await?;
 
         let mut outcome = self.copy_slices(conn, copy, dest, &key, progress).await;
@@ -160,7 +299,7 @@ impl SmbVolume {
         // write moves on `streams_xattr`.
         let carried = CarriedMetadata {
             xattrs: match outcome.is_ok() {
-                true => source_xattrs(copy.tree, conn, copy.smb_from, copy.listed, XattrAsk::Values)
+                true => source_xattrs(copy.source_tree, conn, copy.smb_from, copy.listed, XattrAsk::Values)
                     .await
                     .values(),
                 false => Vec::new(),
@@ -170,7 +309,14 @@ impl SmbVolume {
         let mut xattrs_kept = ClassOutcome::Absent;
         if outcome.is_ok() {
             match self
-                .put_copied_xattrs(copy.tree, conn, copy.smb_to, copy.generation, &carried.xattrs, false)
+                .put_copied_xattrs(
+                    copy.dest_tree,
+                    conn,
+                    copy.smb_to,
+                    copy.generation,
+                    &carried.xattrs,
+                    false,
+                )
                 .await
             {
                 Ok(kept) => xattrs_kept = kept,
@@ -189,7 +335,7 @@ impl SmbVolume {
                 user_flags_of(copy.info.attributes, name),
             );
             if let Some(times) = times
-                && let Err(e) = copy.tree.set_handle_times(conn, dest, times).await
+                && let Err(e) = copy.dest_tree.set_handle_times(conn, dest, times).await
             {
                 log::warn!(
                     "SmbVolume::copy_on_server: path={:?} keeps the server's date, not the source's: {e}",
@@ -197,7 +343,7 @@ impl SmbVolume {
                 );
             }
         }
-        let closed = copy.tree.close_handle(conn, dest).await;
+        let closed = copy.dest_tree.close_handle(conn, dest).await;
         if outcome.is_ok() {
             outcome = self.handle_smb_result("copy_on_server(close)", copy.smb_to, copy.generation, closed);
         }
@@ -206,7 +352,7 @@ impl SmbVolume {
             // staging layer above removes its temp too; this is the backend being
             // tidy rather than the safety net, and a failed delete never replaces
             // the error that caused it.
-            let _ = copy.tree.delete_file(conn, copy.smb_to).await;
+            let _ = copy.dest_tree.delete_file(conn, copy.smb_to).await;
         }
         let report = MetadataReport {
             xattrs: xattrs_kept,
@@ -268,10 +414,17 @@ impl SmbVolume {
             let take = COPY_SLICE_BYTES.min(copy.total - copied);
             // Same offset on both sides: the slice lands where it came from.
             let result = copy
-                .tree
+                .dest_tree
                 .server_side_copy_range(conn, dest, key, copied, copied, take)
                 .await;
-            self.handle_copy_result("copy_on_server(copychunk)", copy.smb_to, copy.generation, result)?;
+            self.handle_copychunk_result(
+                self,
+                copy.across_shares,
+                "copy_on_server(copychunk)",
+                copy.smb_to,
+                copy.generation,
+                result,
+            )?;
             copied += take;
             // ❗ The only cancel `copy_within` has: there is no token here.
             if progress.advanced(copied, copy.total).is_break() {
@@ -281,11 +434,41 @@ impl SmbVolume {
         Ok(())
     }
 
-    /// [`handle_smb_result`](Self::handle_smb_result), except that a server
-    /// without server-side copy (`ErrorKind::Unsupported`) answers
-    /// `NotSupported`, the caller's "stream it instead", ❌ never an I/O failure.
-    pub(super) fn handle_copy_result<T>(
+    /// [`handle_copy_result_about`](Self::handle_copy_result_about) for the copychunk
+    /// requests themselves (the resume key and each chunk). Across shares, an
+    /// `ACCESS_DENIED` there is the server refusing the cross-share copy (it
+    /// let both opens through), so it answers `NotSupported` and the file
+    /// streams; inside one share it stays the permission refusal it is.
+    fn handle_copychunk_result<T>(
         &self,
+        owner: &SmbVolume,
+        across_shares: bool,
+        op_name: &str,
+        smb_path: &str,
+        ran_on: RanOn,
+        result: Result<T, smb2::Error>,
+    ) -> Result<T, VolumeError> {
+        match result {
+            Err(e) if across_shares && e.kind() == smb2::ErrorKind::AccessDenied => {
+                debug!(
+                    // allowed-log-private: `op_name` is the volume method's name, not a user value
+                    "SmbVolume::{op_name}(share={:?}): the server refuses copychunk across shares ({:?}); the caller streams instead",
+                    LogPrivate::volume(&self.inner.share_name),
+                    e.status()
+                );
+                Err(VolumeError::NotSupported)
+            }
+            other => self.handle_copy_result_about(owner, op_name, smb_path, ran_on, other),
+        }
+    }
+
+    /// [`handle_smb_result_about`](Self::handle_smb_result_about) (a path in
+    /// `owner`'s share, on THIS share's session), except that a server without
+    /// server-side copy (`ErrorKind::Unsupported`) answers `NotSupported`, the
+    /// caller's "stream it instead", ❌ never an I/O failure.
+    pub(super) fn handle_copy_result_about<T>(
+        &self,
+        owner: &SmbVolume,
         op_name: &str,
         smb_path: &str,
         ran_on: impl Into<RanOn>,
@@ -300,7 +483,7 @@ impl SmbVolume {
                 debug!(
                     // allowed-log-private: `op_name` is the volume method's name, not a user value
                     "SmbVolume::{op_name}(share={:?}): the path sits behind a DFS link; the caller streams instead",
-                    LogPrivate::volume(&self.inner.share_name),
+                    LogPrivate::volume(&owner.inner.share_name),
                 );
                 Err(VolumeError::NotSupported)
             }
@@ -308,21 +491,54 @@ impl SmbVolume {
                 debug!(
                     // allowed-log-private: `op_name` is the volume method's name, not a user value
                     "SmbVolume::{op_name}(share={:?}): the server has no server-side copy ({:?}); the caller streams instead",
-                    LogPrivate::volume(&self.inner.share_name),
+                    LogPrivate::volume(&owner.inner.share_name),
                     e.status()
                 );
                 Err(VolumeError::NotSupported)
             }
-            other => self.handle_smb_result(op_name, smb_path, ran_on, other),
+            other => self.handle_smb_result_about(owner, log::Level::Warn, op_name, smb_path, ran_on, other),
         }
     }
 }
 
-/// One copy's fixed facts, so the steps after the open don't each take seven
+/// Whether two shares' params sign in to the same server as the same account.
+/// Hosts and accounts compare case-insensitively, as SMB does.
+fn same_sign_in(ours: &SmbConnectionParams, theirs: &SmbConnectionParams) -> bool {
+    ours.server.eq_ignore_ascii_case(&theirs.server)
+        && ours.port == theirs.port
+        && ours.username.eq_ignore_ascii_case(&theirs.username)
+}
+
+/// Where a copy opens its source.
+enum SourceTree {
+    /// The destination's own tree: the same share.
+    Same,
+    /// A sibling share's tree, kept on the transfer session for the next file.
+    Kept(Arc<Tree>),
+    /// A sibling share's tree on the main session, disconnected after this copy.
+    ForThisCopy(Tree),
+}
+
+impl SourceTree {
+    fn or<'a>(&'a self, own: &'a Tree) -> &'a Tree {
+        match self {
+            Self::Same => own,
+            Self::Kept(tree) => tree,
+            Self::ForThisCopy(tree) => tree,
+        }
+    }
+}
+
+/// One copy's fixed facts, so the steps after the open don't each take nine
 /// arguments.
 struct SliceCopy<'a> {
-    tree: &'a Tree,
-    source: FileId,
+    /// The share the source lives in: this one, or a sibling.
+    source: &'a SmbVolume,
+    source_tree: &'a Tree,
+    dest_tree: &'a Tree,
+    /// Whether `source` is another share than this one.
+    across_shares: bool,
+    handle: FileId,
     total: u64,
     info: &'a FileInfo,
     smb_from: &'a str,
@@ -351,3 +567,7 @@ impl ServerCopyProgress for ProgressOnly<'_> {
 #[cfg(test)]
 #[path = "copy_test.rs"]
 mod copy_test;
+
+#[cfg(test)]
+#[path = "copy_across_shares_test.rs"]
+mod copy_across_shares_test;

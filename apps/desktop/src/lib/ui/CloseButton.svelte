@@ -25,7 +25,7 @@
 
 <button
     type="button"
-    class="close-button hit-target {extraClass}"
+    class="close-button hit-target {extraClass} type-hint"
     {onclick}
     use:tooltip={tooltipText}
     aria-label={ariaLabel}
@@ -46,8 +46,6 @@
         background: none;
         border: none;
         border-radius: var(--radius-full);
-        color: var(--color-text-tertiary);
-        font-size: var(--font-size-sm);
         line-height: var(--font-line-height-flat);
         transition:
             background var(--transition-fast),

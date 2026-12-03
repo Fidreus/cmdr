@@ -41,15 +41,11 @@
         />
     </span>
     {#if backBound}
-        <span class="hint"><Trans key="goToPath.toast.pressToGoBack" snippets={{ chip: backChip }} /></span>
+        <span class="hint type-fine-print"><Trans key="goToPath.toast.pressToGoBack" snippets={{ chip: backChip }} /></span>
     {/if}
 </div>
 
 <style>
-    .content {
-        font-size: var(--font-size-sm);
-    }
-
     .message {
         color: var(--color-text-primary);
         word-break: break-all;
@@ -57,15 +53,11 @@
 
     .path {
         font-family: var(--font-mono);
-        font-size: var(--font-size-sm);
         background: none;
         padding: 0;
-        color: var(--color-text-primary);
     }
 
     .hint {
-        color: var(--color-text-tertiary);
-        font-size: var(--font-size-xs);
         display: flex;
         align-items: center;
         gap: var(--spacing-xxs);

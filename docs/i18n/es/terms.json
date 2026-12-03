@@ -1196,7 +1196,7 @@
   },
   "encrypted": {
     "chosen": "cifrado",
-    "accept": ["cifrad", "cifra", "cifrar"],
+    "accept": ["cifrad", "cifra", "cifrar", "cifre"],
     "avoid": [
       {
         "form": "encriptado",
@@ -2388,7 +2388,7 @@
   },
   "password-protected": {
     "chosen": "protegido con contraseña",
-    "accept": ["protegida con contraseña"],
+    "accept": ["protegida con contraseña", "protegidos con contraseña", "protegidas con contraseña"],
     "confidence": "high",
     "sources": "Total Commander, Double Commander",
     "decision": "Comprimir y su contraseña"
@@ -2714,8 +2714,7 @@
     "accept": ["quit", "quít"],
     "forms": "Quitar atajo, Quitar adjunto, Quitar “{color}”, Quitar de la lista; removing FILES or data is eliminar",
     "exceptions": {
-      "main.cliCommand.takenByOther": "remove it = delete another program’s file from /usr/local/bin by hand (elimínalo), not a list edit",
-      "operationLog.tree.statusRemoved": "a rollback deleted the copy or created item from disk, so it takes the delete participle Eliminado, not a list edit"
+      "main.cliCommand.takenByOther": "remove it = delete another program’s file from /usr/local/bin by hand (elimínalo), not a list edit"
     },
     "avoid": [
       {
@@ -4193,12 +4192,7 @@
     "chosen": "acento",
     "accept": ["tilde"],
     "confidence": "tentative",
-    "sources": "RAE (acento gráfico, tilde); no pile hit for the diacritic sense",
-    "exceptions": {
-      "settings.appearance.appColor.description": "accent color is a different sense: Windows' color de énfasis (ms TBX accent color → color de énfasis), not a diacritic.",
-      "settings.appearance.themeColorSwatchAria": "accent color is a different sense: Windows' color de énfasis (ms TBX accent color → color de énfasis), not a diacritic.",
-      "settings.appearance.appColorHintPrefix": "accent color is a different sense: Windows' color de énfasis (ms TBX accent color → color de énfasis), not a diacritic."
-    }
+    "sources": "RAE (acento gráfico, tilde); no pile hit for the diacritic sense"
   },
   "credential-manager": {
     "chosen": "Administrador de credenciales",
@@ -4372,5 +4366,90 @@
     ],
     "confidence": "tentative",
     "sources": "English source wording; Double Commander es says volumen siguiente (rejected, collides with volume)"
+  },
+  "videos-folder": {
+    "chosen": "Vídeos",
+    "confidence": "high",
+    "sources": "xdg-user-dirs 0.20 po/es.po (Videos → Vídeos, the name on disk, 2026-12-01); GNOME Nautilus (_Videos → _Vídeos)"
+  },
+  "templates-folder": {
+    "chosen": "Plantillas",
+    "confidence": "high",
+    "sources": "xdg-user-dirs 0.20 po/es.po (Templates → Plantillas, the name on disk, 2026-12-01); Xfce Thunar (Templates → Plantillas)"
+  },
+  "command-line": {
+    "chosen": "línea de comandos",
+    "confidence": "high",
+    "sources": "ms TBX command line → línea de comandos (ESP); command-line tool → herramienta de línea de comandos"
+  },
+  "runtime": {
+    "chosen": "entorno de ejecución",
+    "confidence": "high",
+    "sources": "the catalog's ai.local.installStepExtracting (Extrayendo el entorno de ejecución); ms TBX's runtime keeps the loanword, which macOS es avoids"
+  },
+  "ai-take": {
+    "chosen": "comentario de la IA",
+    "accept": ["comentario", "comentarios"],
+    "forms": "the column, setting, and command → Comentario de la IA (Detener el comentario de la IA, Comentario de la IA en “Háblame de esto”); a short take → un breve comentario; its take → sus comentarios",
+    "avoid": [
+      {
+        "form": "veredicto",
+        "why": "reads as a ruling on the user's choice; the card shows a neutral short remark"
+      },
+      {
+        "form": "valoración",
+        "why": "reads as a score or rating"
+      }
+    ],
+    "confidence": "high",
+    "sources": "catalog (aboutThis.verdict.column, commands.aboutThisStopVerdict.label, settings.aboutThis.aiVerdict.label: Comentario de la IA, all eight keys); matches cs/fr/ru komentář/commentaire/комментарий",
+    "decision": "Háblame de esto"
+  },
+  "operating-system": {
+    "chosen": "sistema",
+    "forms": "the system as an actor → el sistema (El sistema mantiene una carpeta cerrada a Cmdr, El sistema no ha dejado que Cmdr…); set up by the system → que crea el sistema; the system's limit → el límite del sistema; the English operating system → el sistema operativo",
+    "confidence": "high",
+    "sources": "macOS es (el sistema throughout Finder/AppKit); catalog (search.coverage.line.offLimits, aboutThis.owner.standardFolder, aboutThis.*.permissionDenied other branch)",
+    "exceptions": {
+      "settings.behavior.fileSystemWatching.globalGoToLatestShortcut.binding.description": "“The system-wide combo” is an adjective (works in every app), not the system as an actor: combinación global, as Atajos de teclado says it. The concept should notMatch “system-wide” (queued in feedback.md)"
+    }
+  },
+  "system-drive": {
+    "chosen": "disco del sistema",
+    "forms": "Linux's system disk → el disco del sistema (Tu disco del sistema se está quedando sin espacio, La carpeta raíz del disco del sistema); the macOS branch names the startup disk (startup-disk ruling, disco de arranque)",
+    "confidence": "tentative",
+    "sources": "catalog (lowDiskSpace.*, aboutThis.standardFolder.startupDisk, multiRename.error.couldntWriteNames other branch); no pile hit for system disk (Thunar's Unidad del sistema names a drive); parallel to the startup-disk ruling's other form",
+    "windows": {
+      "chosen": "unidad de sistema",
+      "note": "MS TBX system drive → unidad de sistema (every region incl. ESP), feminine: tu unidad de sistema, de la unidad de sistema; Windows names a drive unidad"
+    }
+  },
+  "hardware": {
+    "chosen": "hardware",
+    "forms": "hardware-level → a nivel de hardware (un problema de lectura a nivel de hardware)",
+    "confidence": "high",
+    "sources": "MS TBX hardware → hardware (every region incl. ESP); catalog (errors.listing.diskReadProblem.explanation, errors.listing.deviceProblem.explanation)",
+    "exceptions": {
+      "settings.network.smbConcurrency.description": "“home NAS hardware” → la mayoría de los NAS domésticos: the noun NAS already names the box, and “el hardware de los NAS domésticos” only adds weight"
+    }
+  },
+  "library-folder": {
+    "chosen": "Biblioteca",
+    "forms": "the folder → la carpeta Biblioteca (Tu carpeta Biblioteca, La carpeta Biblioteca del ordenador); your Library → tu Biblioteca, capitalized as Finder names the folder",
+    "confidence": "high",
+    "sources": "macOS Finder Localizable (Library → Biblioteca); catalog (aboutThis.standardFolder.homeLibrary, aboutThis.label.appData)"
+  },
+  "dev-tool": {
+    "chosen": "herramienta",
+    "accept": ["herramientas"],
+    "forms": "command-line tool → herramienta de línea de comandos (La herramienta de línea de comandos de Docker); the tool is installed → la herramienta esté instalada",
+    "confidence": "high",
+    "sources": "MS TBX command-line tool → herramienta de línea de comandos; catalog (aboutThis.homeTool.*, aboutThis.owner.toolHow)"
+  },
+  "photo-location": {
+    "chosen": "ubicación",
+    "forms": "without its location → sin su ubicación; camera details and location → los datos de la cámara y la ubicación",
+    "confidence": "high",
+    "sources": "macOS Finder and AppKit (Location → Ubicación); MS TBX (geographic location → ubicación); catalog (aboutThis.verdict.given.cameraDetails, ai.cloudConsent.aboutThis.lookInside)"
   }
 }

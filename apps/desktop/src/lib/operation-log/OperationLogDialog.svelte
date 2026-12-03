@@ -315,7 +315,7 @@
 
     {#snippet footerLeading()}
         {#if tally !== null && tally.selectable > 0 && bar?.action.kind === 'selected'}
-            <span class="selected-count">{selectedCountText(tally)}</span>
+            <span class="selected-count type-caption">{selectedCountText(tally)}</span>
         {/if}
     {/snippet}
 
@@ -414,18 +414,12 @@
 
     .notice {
         margin: var(--spacing-md) 0;
-        font-size: var(--font-size-md);
         color: var(--color-text-secondary);
     }
 
     /* It leads the list rather than replacing it, so it needs no space above. */
     .recording-off {
         margin-top: 0;
-    }
-
-    .selected-count {
-        font-size: var(--font-size-sm);
-        color: var(--color-text-secondary);
     }
 
     .op-actions {

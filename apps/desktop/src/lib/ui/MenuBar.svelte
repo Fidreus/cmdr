@@ -213,7 +213,7 @@
         background: var(--color-menu-bar-bg);
         color: var(--color-menu-bar-item-fg);
         font-family: var(--font-menu-family);
-        font-size: var(--font-menu-bar-size);
+        font-size: var(--font-menu-bar-size); /* allowed-typography: size follows a control token the Windows look overrides */
         user-select: none;
         -webkit-user-select: none;
         cursor: default;

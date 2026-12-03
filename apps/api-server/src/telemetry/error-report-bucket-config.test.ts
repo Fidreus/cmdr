@@ -36,7 +36,7 @@ function varsTable(): string {
 describe('the error-report bucket config', () => {
   it('names the same bucket in the binding and in the presign var', () => {
     const bound = field(bindingBlock(), 'bucket_name')
-    const presigned = field(varsTable(), 'R2_ERROR_REPORTS_BUCKET_NAME') ?? 'cmdr-error-reports'
+    const presigned = field(varsTable(), 'R2_ERROR_REPORTS_BUCKET_NAME')
     expect(presigned).toBe(bound)
   })
 

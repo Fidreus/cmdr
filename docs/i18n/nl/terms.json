@@ -148,14 +148,7 @@
     "chosen": "hulpmiddel",
     "confidence": "high",
     "forms": "tool status lines: present tense without subject for doing (Kijkt in bestanden), participle-led for done (In bestanden gekeken); Android platform tools stays English, Android tooling → Android-tools",
-    "sources": "MS terminology (tool → hulpmiddel)",
-    "exceptions": {
-      "errors.listing.diskReadProblem.suggestion": "Not the AI-tool sense: the English names a desktop disk tool (schijfprogramma) and Windows' Tools tab (Extra).",
-      "errors.listing.unexpectedSystemResponse.suggestion": "Not the AI-tool sense: a desktop disk tool (schijfprogramma) and Windows' Tools tab (Extra).",
-      "errors.listing.couldntReadUnknown.suggestion": "Not the AI-tool sense: a desktop disk tool (schijfprogramma) and Windows' Tools tab (Extra).",
-      "errors.listing.ioSerious.suggestion": "Not the AI-tool sense: a desktop disk tool (schijfprogramma) and Windows' Tools tab (Extra).",
-      "settings.fileOperations.adbEnabled.summary": "Not the AI-tool sense: the adb command-line tool, named like settings.adb.pickerTitle (de opdracht adb)."
-    }
+    "sources": "MS terminology (tool → hulpmiddel)"
   },
   "allow": {
     "accept": [
@@ -172,10 +165,7 @@
     "chosen": "Sta toe",
     "confidence": "high",
     "forms": "button Sta toe / Sta alles toe; settings label <object> toestaan (Cloud-AI toestaan); Android's own dialog button is quoted as ‘Toestaan’; finite separable verb in prose: je organisatie staat … (niet) toe",
-    "sources": "macOS Finder (Allow Anyway → Sta toch toe), MS (allow → toestaan), AOSP SystemUI usb_debugging_allow = Toestaan",
-    "exceptions": {
-      "errors.write.trashRefused.message.folderNotWritable": "English sense: “isn’t allowed to change” is a file-system permission, not granting consent, so it takes mogen (mag … niet wijzigen)"
-    }
+    "sources": "macOS Finder (Allow Anyway → Sta toch toe), MS (allow → toestaan), AOSP SystemUI usb_debugging_allow = Toestaan"
   },
   "already-exists": {
     "accept": ["staat al", "bestaan al", "al bestaat", "al bestaan"],
@@ -1235,7 +1225,7 @@
     "sources": "MS (encoding → codering)"
   },
   "encrypted": {
-    "accept": ["versleuteling"],
+    "accept": ["versleuteling", "versleutelen", "versleutelt"],
     "chosen": "versleuteld",
     "confidence": "high",
     "sources": "macOS (Encrypted → Versleuteld)"
@@ -2385,10 +2375,7 @@
     "chosen": "notitie",
     "confidence": "high",
     "forms": "error-report notes and the free-text field → notitie; the feedback dialog's Your note → je bericht (that surface only; never mix the two in one dialog)",
-    "sources": "MS (note → notitie)",
-    "exceptions": {
-      "settings.securityLog.enabled.description": "Not a user note: English ‘It notes’ is the verb record (Hierin staan …)."
-    }
+    "sources": "MS (note → notitie)"
   },
   "notification": {
     "accept": ["meldingen"],
@@ -4310,11 +4297,7 @@
     "chosen": "bureaublad",
     "confidence": "high",
     "forms": "the Desktop folder → Bureaublad; on the desktop → op het bureaublad",
-    "sources": "macOS Finder (Bureaublad, Op bureaublad); MS terminology (Desktop → Bureaublad)",
-    "exceptions": {
-      "mtp.ptpcameradDialog.explanation": "Linux branch: desktop means the desktop environment (desktopomgeving), not the Desktop folder.",
-      "onboarding.stepOptional.mtp.desc": "Linux branch: desktop means the desktop environment (desktopomgeving), not the Desktop folder."
-    }
+    "sources": "macOS Finder (Bureaublad, Op bureaublad); MS terminology (Desktop → Bureaublad)"
   },
   "toggle": {
     "chosen": "aan/uit",
@@ -4516,5 +4499,88 @@
     ],
     "confidence": "tentative",
     "sources": "English source wording; Double Commander nl says volgende schijf (rejected, collides with drive)"
+  },
+  "videos-folder": {
+    "chosen": "Video's",
+    "confidence": "high",
+    "sources": "xdg-user-dirs 0.20 po/nl.po (Videos → Video's, the name on disk, 2026-12-01); GNOME Nautilus (_Videos → _Video’s)",
+    "forms": "written Video''s in ICU (doubled apostrophe), as in Je map ‘Video''s’"
+  },
+  "templates-folder": {
+    "chosen": "Sjablonen",
+    "confidence": "high",
+    "sources": "xdg-user-dirs 0.20 po/nl.po (Templates → Sjablonen, the name on disk, 2026-12-01); Xfce Thunar (Templates → Sjablonen)"
+  },
+  "command-line": {
+    "chosen": "opdrachtregel",
+    "confidence": "high",
+    "sources": "ms TBX command line → opdrachtregel, command-line tool → opdrachtregelprogramma; Double Commander Command line: → Opdrachtregel:; the catalog's terminal keywords"
+  },
+  "runtime": {
+    "chosen": "runtime",
+    "confidence": "high",
+    "sources": "the catalog's ai.local.installStepExtracting (Runtime uitpakken); ms TBX keeps Common Language Runtime"
+  },
+  "ai-take": {
+    "chosen": "AI-commentaar",
+    "accept": ["commentaar"],
+    "confidence": "high",
+    "forms": "the column, setting, and command → AI-commentaar (Stop het AI-commentaar, AI-commentaar in ‘Vertel me hierover’); a short take → kort commentaar; its take → zijn commentaar; het-woord, uncountable (veel AI-commentaar)",
+    "sources": "Shipped catalog: AI-commentaar or commentaar in all eight matching keys (aboutThis.verdict.*, commands.aboutThisStopVerdict.label, settings.aboutThis.aiVerdict.label); no pile entry for the sense",
+    "avoid": [
+      {
+        "form": "mening",
+        "why": "reads as the AI's opinion on the user's choice; the card shows a neutral short remark"
+      }
+    ]
+  },
+  "operating-system": {
+    "chosen": "het systeem",
+    "accept": ["systeem"],
+    "confidence": "high",
+    "forms": "the system as an actor → het systeem (Het systeem houdt één map gesloten voor Cmdr); set up by the system → door het systeem aangemaakt; compounds close up (systeemverbinding, systeemkoppeling, systeemdaemon, systeemlimiet, systeembreed)",
+    "sources": "macOS Finder (reserved for the system → voorbehouden aan het systeem, RN5/RN23; door het systeem als onzichtbare bestanden beschouwd, RN3.1); shipped catalog"
+  },
+  "system-drive": {
+    "chosen": "systeemschijf",
+    "confidence": "high",
+    "forms": "de-woord: je systeemschijf, op de systeemschijf; only the windows and other branches name it (macOS says opstartschijf, the startup-disk ruling)",
+    "sources": "Xfce Thunar (System Drive → Systeemschijf); shipped catalog (seven keys: lowDiskSpace.*, aboutThis.*startupDisk, multiRename.error.couldntWriteNames, settings.indexing.pausedForSpaceNote)",
+    "windows": {
+      "chosen": "systeemstation",
+      "note": "MS terminology system drive → systeemstation (NLD, BEL): the drive letter where Windows is installed. het-woord: je systeemstation, op het systeemstation."
+    }
+  },
+  "hardware": {
+    "chosen": "hardware",
+    "confidence": "high",
+    "forms": "hardware-level → op hardwareniveau; home NAS hardware → NAS-hardware thuis; compounds close up (hardwareniveau)",
+    "sources": "Microsoft terminology (hardware → hardware, NLD, BEL); shipped catalog (errors.listing.diskReadProblem.explanation, errors.listing.deviceProblem.explanation, settings.network.smbConcurrency.description)"
+  },
+  "library-folder": {
+    "chosen": "Bibliotheek",
+    "confidence": "high",
+    "forms": "the folder in prose, quoted as a name → je map ‘Bibliotheek’ (in je map ‘Bibliotheek’); the computer's one → de map ‘Bibliotheek’ van de computer",
+    "sources": "macOS Finder (Library → Bibliotheek, Finder/Localizable); shipped catalog (six keys under aboutThis.* and ai.cloudConsent.aboutThis.item.appData)"
+  },
+  "dev-tool": {
+    "chosen": "tool",
+    "accept": ["tools", "opdrachtregeltool", "opdrachtregeltools", "buildtool"],
+    "confidence": "high",
+    "forms": "command-line tool → opdrachtregeltool (De opdrachtregeltool van Docker); the tool is installed → de tool is geïnstalleerd; de-woord",
+    "sources": "Shipped catalog (aboutThis.homeTool.*, aboutThis.owner.toolHow: opdrachtregeltool in five keys); Microsoft terminology has opdrachtregelprogramma, but the catalog's settled form wins (count before you coin)",
+    "note": "Distinct from ai-tool: what the AI calls is hulpmiddel, an outside MCP client is AI-tool."
+  },
+  "photo-location": {
+    "chosen": "locatie",
+    "confidence": "high",
+    "forms": "a photo's camera details and location → de cameragegevens en locatie van een foto; without its location → zonder de locatie",
+    "sources": "macOS Finder (Location → Locatie); Microsoft terminology (geographical location → locatie); shipped catalog (three keys)"
+  },
+  "theme": {
+    "chosen": "thema",
+    "confidence": "high",
+    "forms": "the Theme card → Thema; Theme mode → Themamodus; system theme color → systeemthemakleur; compounds close up",
+    "sources": "Microsoft terminology (theme → thema, NLD, BEL); Double Commander (Icon theme → Pictogramthema); shipped catalog (settings.theme.mode.label, settings.appearance.card.theme, settings.appearance.appColor.*)"
   }
 }

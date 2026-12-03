@@ -711,11 +711,11 @@
   },
   "askCmdr.error.noKey": "{platform, select, windows {Pokud chcete začít chatovat, přidejte v Nastavení svůj klíč API.} linuxGnome {Pokud chcete začít chatovat, přidejte v Předvolbách svůj klíč API.} linuxKde {Pokud chcete začít chatovat, přidejte v okně Nastavit Cmdr svůj klíč API.} other {Pokud chcete začít chatovat, přidejte v Nastavení svůj klíč API.}}",
   "@askCmdr.error.noKey": {
-    "sourceHash": "fcbb328"
+    "sourceHash": "4dceb67"
   },
   "askCmdr.error.notConfigured": "{platform, select, windows {Ke chatování je potřeba poskytovatel AI. Zapněte některého v Nastavení.} linuxGnome {Ke chatování je potřeba poskytovatel AI. Zapněte některého v Předvolbách.} linuxKde {Ke chatování je potřeba poskytovatel AI. Zapněte některého v okně Nastavit Cmdr.} other {Ke chatování je potřeba poskytovatel AI. Zapněte některého v Nastavení.}}",
   "@askCmdr.error.notConfigured": {
-    "sourceHash": "b0d3e93"
+    "sourceHash": "26a7533"
   },
   "askCmdr.error.askCmdrOff": "Ask Cmdr je vypnutý.",
   "@askCmdr.error.askCmdrOff": {
@@ -743,7 +743,7 @@
   },
   "askCmdr.error.authFailed": "{platform, select, windows {Poskytovatel váš klíč API nepřijal. Zkontrolujte ho v Nastavení.} linuxGnome {Poskytovatel váš klíč API nepřijal. Zkontrolujte ho v Předvolbách.} linuxKde {Poskytovatel váš klíč API nepřijal. Zkontrolujte ho v okně Nastavit Cmdr.} other {Poskytovatel váš klíč API nepřijal. Zkontrolujte ho v Nastavení.}}",
   "@askCmdr.error.authFailed": {
-    "sourceHash": "98e4d60"
+    "sourceHash": "663676e"
   },
   "askCmdr.error.rateLimited": "Poskytovatel je zaneprázdněný, nebo vám došla kvóta. Zkuste to za chvíli znovu.",
   "@askCmdr.error.rateLimited": {
@@ -751,19 +751,19 @@
   },
   "askCmdr.error.modelNotInPlan.named": "{platform, select, windows {Váš tarif u poskytovatele {provider} tento model nezahrnuje. Vyberte v Nastavení jiný model, nebo přejděte na vyšší tarif.} linuxGnome {Váš tarif u poskytovatele {provider} tento model nezahrnuje. Vyberte v Předvolbách jiný model, nebo přejděte na vyšší tarif.} linuxKde {Váš tarif u poskytovatele {provider} tento model nezahrnuje. Vyberte v okně Nastavit Cmdr jiný model, nebo přejděte na vyšší tarif.} other {Váš tarif u poskytovatele {provider} tento model nezahrnuje. Vyberte v Nastavení jiný model, nebo přejděte na vyšší tarif.}}",
   "@askCmdr.error.modelNotInPlan.named": {
-    "sourceHash": "72f16d4"
+    "sourceHash": "cb4da2b"
   },
   "askCmdr.error.modelNotInPlan.unnamed": "{platform, select, windows {Váš tarif u tohoto poskytovatele AI tento model nezahrnuje. Vyberte v Nastavení jiný model, nebo přejděte na vyšší tarif.} linuxGnome {Váš tarif u tohoto poskytovatele AI tento model nezahrnuje. Vyberte v Předvolbách jiný model, nebo přejděte na vyšší tarif.} linuxKde {Váš tarif u tohoto poskytovatele AI tento model nezahrnuje. Vyberte v okně Nastavit Cmdr jiný model, nebo přejděte na vyšší tarif.} other {Váš tarif u tohoto poskytovatele AI tento model nezahrnuje. Vyberte v Nastavení jiný model, nebo přejděte na vyšší tarif.}}",
   "@askCmdr.error.modelNotInPlan.unnamed": {
-    "sourceHash": "4b84567"
+    "sourceHash": "a621170"
   },
   "askCmdr.error.requestTooLarge.named": "{platform, select, windows {Poskytovatel {provider} tento požadavek odmítl: limit vašeho tarifu je menší než jediný požadavek z Cmdru, protože každý požadavek vždy obsahuje pokyny Cmdru. Kratší zpráva nepomůže. Zkuste u poskytovatele {provider} větší tarif nebo v Nastavení vyberte jiného poskytovatele.} linuxGnome {Poskytovatel {provider} tento požadavek odmítl: limit vašeho tarifu je menší než jediný požadavek z Cmdru, protože každý požadavek vždy obsahuje pokyny Cmdru. Kratší zpráva nepomůže. Zkuste u poskytovatele {provider} větší tarif nebo v Předvolbách vyberte jiného poskytovatele.} linuxKde {Poskytovatel {provider} tento požadavek odmítl: limit vašeho tarifu je menší než jediný požadavek z Cmdru, protože každý požadavek vždy obsahuje pokyny Cmdru. Kratší zpráva nepomůže. Zkuste u poskytovatele {provider} větší tarif nebo v okně Nastavit Cmdr vyberte jiného poskytovatele.} other {Poskytovatel {provider} tento požadavek odmítl: limit vašeho tarifu je menší než jediný požadavek z Cmdru, protože každý požadavek vždy obsahuje pokyny Cmdru. Kratší zpráva nepomůže. Zkuste u poskytovatele {provider} větší tarif nebo v Nastavení vyberte jiného poskytovatele.}}",
   "@askCmdr.error.requestTooLarge.named": {
-    "sourceHash": "956dae8"
+    "sourceHash": "09a31d8"
   },
   "askCmdr.error.requestTooLarge.unnamed": "{platform, select, windows {Váš poskytovatel AI tento požadavek odmítl: limit vašeho tarifu je menší než jediný požadavek z Cmdru, protože každý požadavek vždy obsahuje pokyny Cmdru. Kratší zpráva nepomůže. Zkuste větší tarif nebo v Nastavení vyberte jiného poskytovatele.} linuxGnome {Váš poskytovatel AI tento požadavek odmítl: limit vašeho tarifu je menší než jediný požadavek z Cmdru, protože každý požadavek vždy obsahuje pokyny Cmdru. Kratší zpráva nepomůže. Zkuste větší tarif nebo v Předvolbách vyberte jiného poskytovatele.} linuxKde {Váš poskytovatel AI tento požadavek odmítl: limit vašeho tarifu je menší než jediný požadavek z Cmdru, protože každý požadavek vždy obsahuje pokyny Cmdru. Kratší zpráva nepomůže. Zkuste větší tarif nebo v okně Nastavit Cmdr vyberte jiného poskytovatele.} other {Váš poskytovatel AI tento požadavek odmítl: limit vašeho tarifu je menší než jediný požadavek z Cmdru, protože každý požadavek vždy obsahuje pokyny Cmdru. Kratší zpráva nepomůže. Zkuste větší tarif nebo v Nastavení vyberte jiného poskytovatele.}}",
   "@askCmdr.error.requestTooLarge.unnamed": {
-    "sourceHash": "aace2fc"
+    "sourceHash": "135bf34"
   },
   "askCmdr.error.providerBusy.named": "Poskytovatel {provider} je teď příliš zaneprázdněný a ani po několika pokusech neodpověděl. Počkejte pár minut a pak zprávu odešlete znovu.",
   "@askCmdr.error.providerBusy.named": {
@@ -847,11 +847,15 @@
   },
   "askCmdr.error.notAnAiApi": "{platform, select, windows {Adresa koncového bodu nastavená pro vaši službu AI nereaguje jako služba AI, takže nepřišla žádná odpověď. Zkontrolujte adresu URL koncového bodu v Nastavení, v části AI.} linuxGnome {Adresa koncového bodu nastavená pro vaši službu AI nereaguje jako služba AI, takže nepřišla žádná odpověď. Zkontrolujte adresu URL koncového bodu v Předvolbách, v části AI.} linuxKde {Adresa koncového bodu nastavená pro vaši službu AI nereaguje jako služba AI, takže nepřišla žádná odpověď. Zkontrolujte adresu URL koncového bodu v okně Nastavit Cmdr, v části AI.} other {Adresa koncového bodu nastavená pro vaši službu AI nereaguje jako služba AI, takže nepřišla žádná odpověď. Zkontrolujte adresu URL koncového bodu v Nastavení, v části AI.}}",
   "@askCmdr.error.notAnAiApi": {
-    "sourceHash": "a38b8c8"
+    "sourceHash": "20dc377"
   },
   "askCmdr.error.provider": "Na straně poskytovatele se něco nečekaně pokazilo. Zkusíte to znovu?",
   "@askCmdr.error.provider": {
     "sourceHash": "d536cce"
+  },
+  "askCmdr.error.store": "{platform, select, macos {Cmdr nemohl uložit ani načíst tento chat na vašem Macu. Zkuste to znovu, a pokud se to bude opakovat, znovu spusťte Cmdr.} windows {Cmdr nemohl uložit ani načíst tento chat na vašem počítači. Zkuste to znovu, a pokud se to bude opakovat, znovu spusťte Cmdr.} other {Cmdr nemohl uložit ani načíst tento chat na vašem počítači. Zkuste to znovu, a pokud se to bude opakovat, znovu spusťte Cmdr.}}",
+  "@askCmdr.error.store": {
+    "sourceHash": "9ad56fb"
   },
   "askCmdr.event.chatMemoryChanged": "Paměť chatu teď pojme {tokens, plural, one {# token} few {# tokeny} many {# tokenu} other {# tokenů}}",
   "@askCmdr.event.chatMemoryChanged": {
@@ -1420,7 +1424,11 @@
   },
   "askCmdr.wake.needsApiKey": "{platform, select, windows {Funkce AI jsou zapnuté, ale aby fungovaly, potřebují poskytovatele. Klikněte a přidejte ho v Nastavení.} linuxGnome {Funkce AI jsou zapnuté, ale aby fungovaly, potřebují poskytovatele. Klikněte a přidejte ho v Předvolbách.} linuxKde {Funkce AI jsou zapnuté, ale aby fungovaly, potřebují poskytovatele. Klikněte a přidejte ho v okně Nastavit Cmdr.} other {Funkce AI jsou zapnuté, ale aby fungovaly, potřebují poskytovatele. Klikněte a přidejte ho v Nastavení.}}",
   "@askCmdr.wake.needsApiKey": {
-    "sourceHash": "c8908e4"
+    "sourceHash": "520df6e"
+  },
+  "askCmdr.wake.providerRefusing": "{platform, select, windows {Poskytovatel {provider} byl pro Ask Cmdr na pozadí nedostupný, a tak teď Ask Cmdr kontroluje změny méně často. Zkontrolujte klíč API nebo model v Nastavení.} linuxGnome {Poskytovatel {provider} byl pro Ask Cmdr na pozadí nedostupný, a tak teď Ask Cmdr kontroluje změny méně často. Zkontrolujte klíč API nebo model v Předvolbách.} linuxKde {Poskytovatel {provider} byl pro Ask Cmdr na pozadí nedostupný, a tak teď Ask Cmdr kontroluje změny méně často. Zkontrolujte klíč API nebo model v okně Nastavit Cmdr.} other {Poskytovatel {provider} byl pro Ask Cmdr na pozadí nedostupný, a tak teď Ask Cmdr kontroluje změny méně často. Zkontrolujte klíč API nebo model v Nastavení.}}",
+  "@askCmdr.wake.providerRefusing": {
+    "sourceHash": "4fc4f8e"
   },
   "askCmdr.wakeDigest.summary": "Co se změnilo: {foldersText} {folders, plural, one {složka} few {složky} many {složky} other {složek}}",
   "@askCmdr.wakeDigest.summary": {

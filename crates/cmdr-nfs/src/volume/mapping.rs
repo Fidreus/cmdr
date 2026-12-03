@@ -3,7 +3,8 @@
 
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-use cmdr_fs::entry::FileEntry;
+use cmdr_fs::entry::{FileEntry, ListedNode};
+use cmdr_fs::file_identity::FileId;
 use cmdr_fs::volume::{EntryKind, SpaceInfo};
 
 use crate::proto::nfs3::{Fattr3, FileType, FsStat, NfsTime};
@@ -19,10 +20,13 @@ use crate::proto::nfs3::{Fattr3, FileType, FsStat, NfsTime};
 ///   server's uid to a name, and the number is what "Act as user ID" speaks.
 /// - No `created_at`: v3 has no creation date, and repeating the mtime would
 ///   call it a birth date.
+/// - `node_id` is the `fsid` + `fileid` pair `reached_node` answers with, so a
+///   walk's loop guard reads a plain folder's node off its row.
 pub(super) fn attrs_to_file_entry(name: &str, app_path: &str, attrs: &Fattr3) -> FileEntry {
     let is_directory = attrs.file_type == FileType::Directory;
     let is_symlink = attrs.file_type == FileType::Symlink;
     let mut entry = FileEntry::new(name.to_string(), app_path.to_string(), is_directory, is_symlink);
+    entry.node_id = Some(ListedNode::Whole(node_of(attrs)));
     entry.size = (!is_directory).then_some(attrs.size);
     entry.physical_size = (!is_directory).then_some(attrs.used);
     entry.modified_at = Some(u64::from(attrs.mtime.seconds));
@@ -30,6 +34,11 @@ pub(super) fn attrs_to_file_entry(name: &str, app_path: &str, attrs: &Fattr3) ->
     entry.owner = attrs.uid.to_string();
     entry.group = attrs.gid.to_string();
     entry
+}
+
+/// Which node `attrs` describes: the export's `fsid` and the `fileid`.
+pub(super) fn node_of(attrs: &Fattr3) -> FileId {
+    FileId::from_stored(attrs.fsid, u128::from(attrs.fileid))
 }
 
 /// What `attrs` describes, a link as the link.

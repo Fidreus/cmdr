@@ -286,7 +286,6 @@
     .port-status {
         padding: var(--spacing-xs) var(--spacing-sm);
         border-radius: var(--radius-sm);
-        font-size: var(--font-size-sm);
         margin-top: var(--spacing-xs);
     }
 

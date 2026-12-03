@@ -519,6 +519,10 @@
   "@fileExplorer.network.servers.serverCountDiscoveryOff": {
     "sourceHash": "cfaccb6"
   },
+  "fileExplorer.network.servers.networkOffNote": "{platform, select, windows {Síťové funkce jsou vypnuté, takže servery, které chcete vidět, přidejte ručně. Síťové funkce můžete kdykoli zapnout v <settingsLink>Nastavení</settingsLink>.} linuxGnome {Síťové funkce jsou vypnuté, takže servery, které chcete vidět, přidejte ručně. Síťové funkce můžete kdykoli zapnout v <settingsLink>Předvolbách</settingsLink>.} linuxKde {Síťové funkce jsou vypnuté, takže servery, které chcete vidět, přidejte ručně. Síťové funkce můžete kdykoli zapnout v okně <settingsLink>Nastavit Cmdr</settingsLink>.} other {Síťové funkce jsou vypnuté, takže servery, které chcete vidět, přidejte ručně. Síťové funkce můžete kdykoli zapnout v <settingsLink>Nastavení</settingsLink>.}}",
+  "@fileExplorer.network.servers.networkOffNote": {
+    "sourceHash": "4ece119"
+  },
   "fileExplorer.network.servers.emptyList": "Zatím žádné servery. Stiskněte F7 a přidejte nějaký.",
   "@fileExplorer.network.servers.emptyList": {
     "sourceHash": "2036046"
@@ -1054,10 +1058,6 @@
   "fileExplorer.openWith.copyRefused.notEnoughSpace": "{platform, select, macos {Na disku tohoto Macu není místo pro kopii souboru {fileName} o velikosti {size}, takže ho Cmdr nemůže otevřít v aplikaci {appName}. Uvolněte trochu místa a zkuste to znovu.} windows {Na vašem počítači není místo pro kopii souboru {fileName} o velikosti {size}, takže ho Cmdr nemůže otevřít v aplikaci {appName}. Uvolněte trochu místa a zkuste to znovu.} other {Na disku vašeho počítače není místo pro kopii souboru {fileName} o velikosti {size}, takže ho Cmdr nemůže otevřít v aplikaci {appName}. Uvolněte trochu místa a zkuste to znovu.}}",
   "@fileExplorer.openWith.copyRefused.notEnoughSpace": {
     "sourceHash": "67ac459"
-  },
-  "fileExplorer.openWith.copyRefused.needsPassword": "Soubor {fileName} je v archivu chráněném heslem. Nejdřív ho zkopírujte do složky (Cmdr se zeptá na heslo) a pak ho otevřete v aplikaci {appName}.",
-  "@fileExplorer.openWith.copyRefused.needsPassword": {
-    "sourceHash": "882a23f"
   },
   "fileExplorer.openWith.copyRefused.archiveUnreadable": "Soubor {fileName} se nepodařilo dostat z archivu a otevřít v aplikaci {appName}. Archiv může být poškozený nebo používat formát, který Cmdr neumí přečíst.",
   "@fileExplorer.openWith.copyRefused.archiveUnreadable": {
@@ -1735,6 +1735,26 @@
   "fileExplorer.quickLookHint.dontShowAgain": "Už nezobrazovat",
   "@fileExplorer.quickLookHint.dontShowAgain": {
     "sourceHash": "f6f62e0"
+  },
+  "fileExplorer.quickLookTooLarge.message": "Tento soubor je příliš velký ({sizeText}) pro Rychlý náhled (aktuální limit: {limitText}).",
+  "@fileExplorer.quickLookTooLarge.message": {
+    "sourceHash": "82ca6c0"
+  },
+  "fileExplorer.quickLookTooLarge.hint": "Soubor nejdřív rozbalte a pak si ho prohlédněte, nebo v Nastavení zvyšte limit {limitText}.",
+  "@fileExplorer.quickLookTooLarge.hint": {
+    "sourceHash": "463d8c9"
+  },
+  "fileExplorer.quickLookTooLarge.hintCopy": "Soubor nejdřív zkopírujte do složky na tomto Macu a pak si zobrazte jeho náhled, nebo v Nastavení zvyšte limit {limitText}.",
+  "@fileExplorer.quickLookTooLarge.hintCopy": {
+    "sourceHash": "ee59ecc"
+  },
+  "fileExplorer.quickLookTooLarge.editLimit": "Upravit limit",
+  "@fileExplorer.quickLookTooLarge.editLimit": {
+    "sourceHash": "027d292"
+  },
+  "fileExplorer.quickLookTooLarge.dismiss": "Zavřít",
+  "@fileExplorer.quickLookTooLarge.dismiss": {
+    "sourceHash": "48845bf"
   },
   "fileExplorer.navigation.groupFavorites": "Oblíbené",
   "@fileExplorer.navigation.groupFavorites": {

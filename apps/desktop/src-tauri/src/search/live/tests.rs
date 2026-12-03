@@ -13,6 +13,7 @@ use cmdr_search::run::BATCH_ROWS;
 
 use super::events::CollectorSearchEventSink;
 use super::*;
+use crate::search::excludes::HiddenMatches;
 use crate::search::types::{PatternType, SearchQuery};
 
 // ── Fixtures ─────────────────────────────────────────────────────────
@@ -147,7 +148,7 @@ fn drive(
     let feeder = std::thread::spawn(move || feed(&tx));
 
     let mut stream = ResultStream::new(run, sink.as_ref(), query);
-    stream.add_indexed(indexed, indexed_total, 0);
+    stream.add_indexed(indexed, indexed_total, HiddenMatches::default());
     let walked = pump(
         &rx,
         1,
@@ -231,6 +232,31 @@ fn a_walked_entry_is_judged_by_the_matcher_and_the_exclusions_alike() {
 
     let paths: Vec<String> = driven.sink.rows().into_iter().map(|row| row.path).collect();
     assert_eq!(paths, vec!["/p/src/report.pdf"]);
+}
+
+#[test]
+fn a_walked_match_only_the_system_tier_hides_is_counted_apart() {
+    // The dialog's "N matches hidden in boring folders" counts what turning the
+    // tier off brings back. A match the user's `!vendor` also hides isn't one.
+    let run = run_for_test("hidden-tier");
+    let q = SearchQuery {
+        exclude_system_dirs: Some(true),
+        exclude_dir_names: Some(vec!["vendor".to_string()]),
+        ..query("report")
+    };
+    let driven = drive(&run, &q, Vec::new(), 0, |tx| {
+        tx.send(WalkMsg::Batch(vec![
+            covered_file("/p/dist/report.pdf"),
+            covered_file("/p/vendor/node_modules/report.pdf"),
+            covered_file("/p/src/report.pdf"),
+        ]))
+        .expect("send");
+        tx.send(WalkMsg::Ended(covered_everything(1))).expect("send");
+    });
+
+    let complete = driven.sink.complete.lock_ignore_poison();
+    assert_eq!(complete[0].coverage.hidden_by_excludes, 2);
+    assert_eq!(complete[0].coverage.hidden_in_system_dirs, 1);
 }
 
 // ── Superseding (Decision 11) ────────────────────────────────────────
@@ -378,7 +404,7 @@ fn the_index_half_goes_out_in_batches_too() {
     let rows: Vec<SearchResultEntry> = (0..250)
         .map(|i| indexed_row(&format!("/covered/f{i:04}.txt")))
         .collect();
-    stream.add_indexed(rows, 250, 0);
+    stream.add_indexed(rows, 250, HiddenMatches::default());
 
     let sizes: Vec<usize> = sink.batch_sizes().into_iter().filter(|size| *size > 0).collect();
     assert_eq!(sizes, vec![100, 100, 50]);
@@ -453,7 +479,7 @@ fn the_cap_covers_the_index_half_too() {
     let mut stream = ResultStream::new(&run, &sink, &q);
 
     let rows: Vec<SearchResultEntry> = (0..5).map(|i| indexed_row(&format!("/covered/f{i}.txt"))).collect();
-    stream.add_indexed(rows, 5, 0);
+    stream.add_indexed(rows, 5, HiddenMatches::default());
 
     assert_eq!(sink.rows().len(), 2, "two rows, as asked");
     assert!(stream.capped());

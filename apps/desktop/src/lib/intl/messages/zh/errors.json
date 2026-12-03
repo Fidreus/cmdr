@@ -515,6 +515,18 @@
   "@errors.listing.remotePermissionDenied.suggestion": {
     "sourceHash": "8481dce"
   },
+  "errors.listing.nfsMountRefused.title": "{platform, select, macos {服务器拒绝了这台 Mac} other {服务器拒绝了这台电脑}}",
+  "@errors.listing.nfsMountRefused.title": {
+    "sourceHash": "3d3daba"
+  },
+  "errors.listing.nfsMountRefused.explanation": "{platform, select, macos {`{path}` 位于 NFS 共享上，这个共享所在的服务器不让这台 Mac 连入。哪些电脑可以连接由服务器决定，所以这台 Mac 上的任何设置都改变不了这一点。} other {`{path}` 位于 NFS 共享上，这个共享所在的服务器不让这台电脑连入。哪些电脑可以连接由服务器决定，所以这台电脑上的任何设置都改变不了这一点。}}",
+  "@errors.listing.nfsMountRefused.explanation": {
+    "sourceHash": "81f55cb"
+  },
+  "errors.listing.nfsMountRefused.suggestion": "{platform, select, macos {可以这样试试：\n- 改用 Cmdr 连接：打开**服务器**，从那里连接这台服务器。Cmdr 自己的 NFS 连接不需要装载，这台 Mac 的装载被拒绝时，它常常还能连上\n- 在服务器上检查这个共享的 NFS 规则：很多 NAS 只允许来自特权端口的连接，或者只允许它们列表里的地址连入。请在那里允许这台 Mac\n- 服务器重新启动后，再检查一遍这些规则：有些 NAS 每次重启都会改写它们} other {可以这样试试：\n- 改用 Cmdr 连接：打开**服务器**，从那里连接这台服务器。Cmdr 自己的 NFS 连接不需要装载，这台电脑的装载被拒绝时，它常常还能连上\n- 在服务器上检查这个共享的 NFS 规则：很多 NAS 只允许来自特权端口的连接，或者只允许它们列表里的地址连入。请在那里允许这台电脑\n- 服务器重新启动后，再检查一遍这些规则：有些 NAS 每次重启都会改写它们}}",
+  "@errors.listing.nfsMountRefused.suggestion": {
+    "sourceHash": "e6367ae"
+  },
   "errors.listing.phoneRefused.title": "这部手机不公开这个文件夹",
   "@errors.listing.phoneRefused.title": {
     "sourceHash": "f41a6b7"
@@ -1208,6 +1220,18 @@
   "@errors.write.sourceNotFound.suggestion": {
     "sourceHash": "1a6cd17"
   },
+  "errors.write.sourceAlreadyAtDestination.title": "已经移动过了",
+  "@errors.write.sourceAlreadyAtDestination.title": {
+    "sourceHash": "4c7fd36"
+  },
+  "errors.write.sourceAlreadyAtDestination.message": "“{name}”已经不在原来的文件夹里了，而“{destination}”已存在。之前的一次移动很可能已经完成，只是 Cmdr 当时没能确认。",
+  "@errors.write.sourceAlreadyAtDestination.message": {
+    "sourceHash": "522f55f"
+  },
+  "errors.write.sourceAlreadyAtDestination.suggestion": "打开目标位置看一下，确认那里的内容符合你的预期。这次 Cmdr 什么都没改动。",
+  "@errors.write.sourceAlreadyAtDestination.suggestion": {
+    "sourceHash": "17409e6"
+  },
   "errors.write.destinationNotFound.title": "找不到目标文件夹",
   "@errors.write.destinationNotFound.title": {
     "sourceHash": "ae77ee8"
@@ -1431,6 +1455,18 @@
   "errors.write.connectionInterrupted.suggestion": "检查你的连接，然后重试。如果是拷贝到网络位置，确认服务器可达。",
   "@errors.write.connectionInterrupted.suggestion": {
     "sourceHash": "d8d3c79"
+  },
+  "errors.write.writeNotConfirmed.title": "设备没有确认文件已保存",
+  "@errors.write.writeNotConfirmed.title": {
+    "sourceHash": "1f35f22"
+  },
+  "errors.write.writeNotConfirmed.message": "设备已经收到了这个文件的全部内容，但等待了很久也没有确认已经保存。",
+  "@errors.write.writeNotConfirmed.message": {
+    "sourceHash": "f07298d"
+  },
+  "errors.write.writeNotConfirmed.suggestion": "先看看设备上有没有这个文件。如果没有，请重新启动设备，然后再试一次。",
+  "@errors.write.writeNotConfirmed.suggestion": {
+    "sourceHash": "a75d311"
   },
   "errors.write.serverConnectionLost.title": "与 {volumeName} 的连接已断开",
   "@errors.write.serverConnectionLost.title": {
@@ -1716,13 +1752,13 @@
   "@errors.write.trashRefused.suggestion.ownedByAnotherUser": {
     "sourceHash": "b2708c6"
   },
-  "errors.write.trashRefused.suggestion.trashNotWritableWithKey": "{platform, select, macos {如果废纸篓文件夹的权限变了，就可能出现这种情况，比如换到新的 Mac 之后。要解决这个问题，请把你的用户账户重新设为废纸篓文件夹的所有者，并给它读写权限。在你 Mac 的主驱动器上，它就是你个人文件夹里隐藏的 .Trash 文件夹。你还是可以用 {deletePermanentlyKey} 把这些项目彻底删除。} windows {如果回收站的权限变了，就可能出现这种情况，比如换到新的电脑之后。你还是可以用 {deletePermanentlyKey} 把这些项目彻底删除。} other {如果回收站文件夹的权限变了，就可能出现这种情况，比如换到新的电脑之后。要解决这个问题，请把你的用户账户重新设为回收站文件夹的所有者，并给它读写权限。你还是可以用 {deletePermanentlyKey} 把这些项目彻底删除。}}",
+  "errors.write.trashRefused.suggestion.trashNotWritableWithKey": "{platform, select, macos {如果废纸篓文件夹的权限变了，就可能出现这种情况，比如换到新的 Mac 之后。要解决这个问题，请把你的用户账户重新设为废纸篓文件夹的所有者，并给它读写权限。在你的启动磁盘上，它就是你个人文件夹里隐藏的 .Trash 文件夹。你还是可以用 {deletePermanentlyKey} 把这些项目彻底删除。} windows {如果回收站的权限变了，就可能出现这种情况，比如换到新的电脑之后。你还是可以用 {deletePermanentlyKey} 把这些项目彻底删除。} other {如果回收站文件夹的权限变了，就可能出现这种情况，比如换到新的电脑之后。要解决这个问题，请把你的用户账户重新设为回收站文件夹的所有者，并给它读写权限。你还是可以用 {deletePermanentlyKey} 把这些项目彻底删除。}}",
   "@errors.write.trashRefused.suggestion.trashNotWritableWithKey": {
-    "sourceHash": "d7766ac"
+    "sourceHash": "9928c65"
   },
-  "errors.write.trashRefused.suggestion.trashNotWritableWithoutKey": "{platform, select, macos {如果废纸篓文件夹的权限变了，就可能出现这种情况，比如换到新的 Mac 之后。要解决这个问题，请把你的用户账户重新设为废纸篓文件夹的所有者，并给它读写权限。在你 Mac 的主驱动器上，它就是你个人文件夹里隐藏的 .Trash 文件夹。你还是可以用“彻底删除”命令把这些项目删掉。} windows {如果回收站的权限变了，就可能出现这种情况，比如换到新的电脑之后。你还是可以用“彻底删除”命令把这些项目删掉。} other {如果回收站文件夹的权限变了，就可能出现这种情况，比如换到新的电脑之后。要解决这个问题，请把你的用户账户重新设为回收站文件夹的所有者，并给它读写权限。你还是可以用“彻底删除”命令把这些项目删掉。}}",
+  "errors.write.trashRefused.suggestion.trashNotWritableWithoutKey": "{platform, select, macos {如果废纸篓文件夹的权限变了，就可能出现这种情况，比如换到新的 Mac 之后。要解决这个问题，请把你的用户账户重新设为废纸篓文件夹的所有者，并给它读写权限。在你的启动磁盘上，它就是你个人文件夹里隐藏的 .Trash 文件夹。你还是可以用“彻底删除”命令把这些项目删掉。} windows {如果回收站的权限变了，就可能出现这种情况，比如换到新的电脑之后。你还是可以用“彻底删除”命令把这些项目删掉。} other {如果回收站文件夹的权限变了，就可能出现这种情况，比如换到新的电脑之后。要解决这个问题，请把你的用户账户重新设为回收站文件夹的所有者，并给它读写权限。你还是可以用“彻底删除”命令把这些项目删掉。}}",
   "@errors.write.trashRefused.suggestion.trashNotWritableWithoutKey": {
-    "sourceHash": "5425b4b"
+    "sourceHash": "08df810"
   },
   "errors.write.trashRefused.suggestion.noTrashForVolumeWithKey": "{platform, select, windows {有些位置没有自己的回收站，比如云端文件夹和大多数网络驱动器。你还是可以用 {deletePermanentlyKey} 把这些项目彻底删除。} other {有些位置没有自己的废纸篓，比如云端文件夹和大多数网络驱动器。你还是可以用 {deletePermanentlyKey} 把这些项目彻底删除。}}",
   "@errors.write.trashRefused.suggestion.noTrashForVolumeWithKey": {
@@ -2020,9 +2056,9 @@
   "@errors.write.cantTellIfSameFile.title": {
     "sourceHash": "80f2303"
   },
-  "errors.write.cantTellIfSameFile.message": "这个驱动器没法说明 {path} 是不是你正在拷贝的同一个文件，只是从另一条路径访问到的。如果替换，可能会抹掉你的原文件，所以 Cmdr 在这里停止了拷贝，那个文件保持原样。",
+  "errors.write.cantTellIfSameFile.message": "{platform, select, windows {这个驱动器没法说明 {path} 是不是你正在拷贝的同一个文件，只是从另一条路径访问到的。如果替换，可能会抹掉你的原文件，所以 Cmdr 在这里停止了拷贝，那个文件保持原样。} other {这个驱动器没法说明 {path} 是不是你正在拷贝的同一个文件，只是从另一条路径访问到的。如果替换，可能会抹掉你的原文件，所以 Cmdr 在这里停止了拷贝，那个文件保持原样。}}",
   "@errors.write.cantTellIfSameFile.message": {
-    "sourceHash": "358ef5a"
+    "sourceHash": "4e05279"
   },
   "errors.write.cantTellIfSameFile.suggestion": "如果你确定这是两个不同的文件，先删掉目标位置的那个，再重新拷贝。也可以拷贝到另一个文件夹，或者用不同的名称保留两个文件。",
   "@errors.write.cantTellIfSameFile.suggestion": {
@@ -2148,9 +2184,9 @@
   "@errors.write.linksNotSupported.title": {
     "sourceHash": "d084f5e"
   },
-  "errors.write.linksNotSupported.message": "目标位置的文件系统无法存放符号链接，所以 Cmdr 没有把链接拷贝到 {path}。那里没有任何变化。",
+  "errors.write.linksNotSupported.message": "目标位置的文件系统无法存放符号链接，所以 Cmdr 没有把链接放到 {path}。那里没有任何变化。",
   "@errors.write.linksNotSupported.message": {
-    "sourceHash": "bb2d53a"
+    "sourceHash": "7453d01"
   },
   "errors.write.linksNotSupported.suggestion": "{platform, select, macos {请拷贝到采用 APFS 或 Mac OS 扩展格式的驱动器，或者不拷贝这个链接。} windows {Cmdr 暂时还不能在 Windows 上创建链接。你可以不拷贝这个链接，或者拷贝它指向的项目。} other {请拷贝到采用 Linux 文件系统（比如 ext4）的驱动器，或者不拷贝这个链接。}}",
   "@errors.write.linksNotSupported.suggestion": {
@@ -2347,6 +2383,10 @@
   "errors.volume.storageFull": "这个宗卷上已经没有空间了。",
   "@errors.volume.storageFull": {
     "sourceHash": "1fcdb67"
+  },
+  "errors.volume.writeNotConfirmed": "设备已经收到了整个文件，但没有确认已经保存。",
+  "@errors.volume.writeNotConfirmed": {
+    "sourceHash": "98dad32"
   },
   "errors.volume.connectionTimeout": "服务器或设备没能及时响应。",
   "@errors.volume.connectionTimeout": {
@@ -2575,6 +2615,10 @@
   "errors.mount.permissionDenied": "你已用“{username}”登录“{server}”，但这个账户无法打开“{share}”。请用其他账户登录。",
   "@errors.mount.permissionDenied": {
     "sourceHash": "05611b7"
+  },
+  "errors.mount.adminShareBlocked": "Windows 默认不允许本地账户访问“{share}”这类管理共享。请用域账户登录，或在那台 Windows 电脑上允许访问。",
+  "@errors.mount.adminShareBlocked": {
+    "sourceHash": "dffefac"
   },
   "errors.mount.cancelled": "连接“{share}”的过程在完成前停止了。准备好后请重试。",
   "@errors.mount.cancelled": {

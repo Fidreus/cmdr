@@ -90,6 +90,8 @@ const NO_COUNTS: PreviewCounts = {
   reading: 0,
   notPortable: 0,
   notPortableOnLinux: 0,
+  withExtension: 0,
+  losingExtension: 0,
 }
 
 /** How the backend tells two preset names apart (`presets.rs`'s `name_key`). */

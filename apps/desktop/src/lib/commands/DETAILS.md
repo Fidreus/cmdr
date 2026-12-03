@@ -163,10 +163,10 @@ Three sources of a non-constant label, all generic — ❌ `resolveCommand` carr
 - **A `displayName` resolver** composes the palette label outright, when no fixed set of catalog keys covers it.
   `edit.undoTrash` names the trash it would put back (`trashUndoCommandLabel`, `file-operations/delete/trash-undo.ts`,
   the same state that relabels the Edit menu item). `selection.selectSameKind` renders whatever the focused pane
-  published into `file-explorer/pane/same-kind-target.svelte.ts` ("Select all with extension *.pdf"), falling back to
-  its static name when the cursor row has no kind. ❗ The command itself never reads that store — it re-reads the cursor
-  row when it runs — so a stale label can't change what gets selected (`file-explorer/pane/DETAILS.md` § Select all of
-  the same kind).
+  published into `file-explorer/selection/same-kind-target.svelte.ts` ("Select all with extension *.pdf"), falling back
+  to its static name when the cursor row has no kind. ❗ The command itself never reads that store — it re-reads the
+  cursor row when it runs — so a stale label can't change what gets selected (`file-explorer/pane/DETAILS.md` § Select
+  all of the same kind).
 
 **Rust's menu labels are a SEPARATE mechanism, and stay that way.** Native menus never read `Command.name`: they resolve
 through Rust's own `menu_t` catalog, and `Label::License` (`crates/cmdr-menu/src/spec.rs`) is a second, independently

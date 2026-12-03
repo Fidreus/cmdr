@@ -26,7 +26,11 @@
         onNewTab: () => void
         onContextMenu: (tabId: TabId, event: MouseEvent) => void
         onPaneFocus: () => void
-        /** Drawn at the bar's trailing end: the window's main-menu button, on the right pane's bar. */
+        /**
+         * Drawn at the bar's trailing end, on the right pane's bar: the window's status corner and
+         * main-menu button, when that button shows. A press in it is theirs: it never focuses the
+         * pane, and a double-click never opens a tab.
+         */
         trailing?: Snippet
     }
 
@@ -113,6 +117,11 @@
         onContextMenu(tabId, event)
     }
 
+    /** A press on the window's own controls in the trailing slot stays theirs (see `trailing`). */
+    function stopAtTrailing(event: MouseEvent) {
+        event.stopPropagation()
+    }
+
     /** Double-click on an empty area of the tab bar opens a new tab.
      *  Empty area = the bar's right padding strip and the trailing flex space inside
      *  `.tab-list`. We bail when the click hits a tab, the close button,
@@ -127,7 +136,7 @@
 </script>
 
 <!-- Mouse shortcuts with key twins: a click focuses the pane (Tab), a double-click opens a tab (⌘T).
-     Pane chrome: ←/→ walk the tabs, ↓ goes to the location bar (`pane/pane-chrome.ts`). -->
+     Pane chrome: ←/→ walk the tabs, ↓ goes to the location bar (`pane/chrome/pane-chrome.ts`). -->
 <!-- svelte-ignore a11y_no_static_element_interactions, a11y_click_events_have_key_events -->
 <div
     class="tab-bar"
@@ -228,7 +237,8 @@
         <Icon name="plus" size={14} aria-hidden="true" />
     </button>
     {#if trailing}
-        <div class="tab-bar-trailing">{@render trailing()}</div>
+        <!-- svelte-ignore a11y_no_static_element_interactions, a11y_click_events_have_key_events -->
+        <div class="tab-bar-trailing" onclick={stopAtTrailing} ondblclick={stopAtTrailing}>{@render trailing()}</div>
     {/if}
 </div>
 
@@ -300,8 +310,8 @@
            mode. `.tab.active` below overrides this with `bg-secondary` so
            the selected tab merges with the path bar. */
         background-color: var(--color-bg-tab-inactive);
-        color: var(--color-text-secondary);
-        font-size: var(--font-size-sm);
+        color: var(--color-text-secondary); /* allowed-typography: tab text changes with the tab state (active, hover), which a named class can not follow */
+        font-size: var(--font-size-sm); /* allowed-typography: pairs with the tab colour above */
         font-family: var(--font-system);
         cursor: default;
         overflow: hidden;
@@ -341,7 +351,7 @@
            bottom are what make it read as "tab, not gap". */
         background-color: var(--color-bg-secondary);
         color: var(--color-text-primary);
-        font-weight: 500;
+        font-weight: var(--font-weight-medium);
         /* Bar height + 1px so the active tab covers any seam with the
            path bar; the extra px hangs below via `margin-bottom: -1px`. */
         height: calc(var(--spacing-tab-bar-height) + 1px);
@@ -534,9 +544,9 @@
         width: 14px;
         height: 14px;
         border-radius: var(--radius-full);
-        font-size: var(--font-size-sm);
+        font-size: var(--font-size-sm); /* allowed-typography: the close glyph, sized to its 14px box */
         line-height: var(--font-line-height-flat);
-        color: var(--color-text-tertiary);
+        color: var(--color-text-tertiary); /* allowed-typography: the close glyph, sized to its 14px box */
         opacity: 0;
         transition:
             opacity var(--transition-fast),
@@ -601,10 +611,13 @@
         color: var(--color-text-primary);
     }
 
-    /* The window's main-menu button, last in the right pane's bar (GNOME's HIG: the end of the header). */
+    /* The window's status corner, then its main-menu button, last in the right pane's bar
+       (GNOME's HIG: the end of the header). */
     .tab-bar-trailing {
         display: flex;
         flex: none;
+        align-items: center;
+        gap: var(--spacing-xs);
         align-self: center;
         margin-inline-start: var(--spacing-xxs);
     }

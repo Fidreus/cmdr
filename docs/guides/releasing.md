@@ -143,7 +143,7 @@ In `local` mode a tag push builds only into a private draft (`publish` and `bump
 pre-release tag tests the whole flow for real: the release commit, its CI run beside the build, signing, notarization,
 the gate, provenance. Done for `v0.52.1-pipelinetest.1` on 2026-10-15 (the record and the installed-app half:
 `docs/notes/2026-10-15-update-path-proof.md`) and for the release flow itself with `v0.55.1-pipelinetest.4` on
-2026-10-22 (`docs/notes/2026-10-22-faster-release-flow.md`).
+2026-10-22 (the record: `git show 525581e564:docs/notes/2026-10-22-faster-release-flow.md`).
 
 1. Confirm `RELEASE_UPDATE_SIGNING` is `local`. In `ci` mode the same push would PUBLISH, so `release.sh -test` refuses.
 2. In a clean worktree whose branch carries what you're testing (the pipeline runs the workflow files at the tag's
@@ -563,9 +563,9 @@ Steps:
    every step of `scripts/release.sh` from the version bump (`npm pkg set version=...`) through `git tag -s`, in its
    order, with the new version: the settings-defaults stamp, `tauri.conf.json`, `Cargo.toml` plus
    `cargo update --workspace`, the CHANGELOG heading, the `LICENSE` change date, the visual baselines, both `oxfmt`
-   passes, the strict `i18n-stale` check, the `chore(release): vX.Y.Z+1` commit, and the signed tag. Skip its pull, its
-   pushes, and its CI dispatch (step 4 replaced them). The commit subject must match exactly, or the CI gate looks for a
-   full CI run on the release commit itself and fails.
+   passes, the strict `i18n-catalogs` check, the `chore(release): vX.Y.Z+1` commit, and the signed tag. Skip its pull,
+   its pushes, and its CI dispatch (step 4 replaced them). The commit subject must match exactly, or the CI gate looks
+   for a full CI run on the release commit itself and fails.
 6. **Push the tag only** (`git push origin vX.Y.Z+1`), then follow § The release procedure from step 8 on: in `local`
    mode `release-finish.sh`, run from this worktree so it reads the tag's own `tauri.conf.json` pubkey, then the build
    monitoring, step 12's checks, and step 13's evidence. Step 11 doesn't apply: step 7 below merges the patch back.
@@ -794,10 +794,11 @@ once.
   `RELEASE_SKIP_CI_GATE_TAG` set to the exact tag (like `v0.51.1`) before the run that publishes starts. Same shape as
   `RELEASE_REPUBLISH_TAG`: it unblocks only the tag written in it. It skips the CodeQL half too. Clear it once that run
   finishes.
-- **Verified** with pipeline test releases on 2026-10-22 (`docs/notes/2026-10-22-faster-release-flow.md`): the build ran
-  while CI ran, a dry run refused while CI was running and on a red run and went through signing once both were green,
-  the `ci-gate` job passed in a finishing dispatch, and the wait stopped two minutes in on a deliberately misformatted
-  file, with the Rust lanes still running.
+- **Verified** with pipeline test releases on 2026-10-22
+  (`git show 525581e564:docs/notes/2026-10-22-faster-release-flow.md`): the build ran while CI ran, a dry run refused
+  while CI was running and on a red run and went through signing once both were green, the `ci-gate` job passed in a
+  finishing dispatch, and the wait stopped two minutes in on a deliberately misformatted file, with the Rust lanes still
+  running.
 
 ## Merging the release back into `main`
 
@@ -815,8 +816,11 @@ commit.
   release-prep files): `land` stops. Merge by hand as in § Security-only patch release, step 7.
 - **Its PR's CI reports green in about a minute when `main` hasn't moved since R's parent**: the run tests R's exact
   tree, which the release's `run_all` run already passed, so `changes`' `verified` step skips every lane
-  (`docs/tooling/ci.md` § Landing doesn't re-run the suite). If `main` moved, the merged tree is new and the lanes run
-  (a full land run). Nothing users get waits for either.
+  (`docs/tooling/ci.md` § Landing doesn't re-run the suite). If `main` moved, the merged tree is new, and only the lanes
+  whose inputs `main` changed since R's parent run: the rest skip on the release's own `run_all` markers, which count
+  while the tag exists and every run on the release branch was David's dispatch (`scripts/lane-markers/DETAILS.md` §
+  Trust argument). ❗ So never run anything else on a `release/v*` branch: one push or another account's dispatch there
+  makes the merge-back rerun every lane R touches.
 
 ## Release prep checks that abort before tagging
 
@@ -843,13 +847,13 @@ tagged. Beyond the version/CHANGELOG checks and `oxfmt --ci`, five are worth kno
   release before tagging. The baselines no longer include `/features`, so release-prep copy shouldn't move any of them;
   the call stays as a cheap guard. Mechanism: `apps/website/DETAILS.md` § Visual baselines.
 - **No stale translations may ship.** A non-`en` translation whose stored `@key.sourceHash` no longer matches the
-  current English value is STALE (it renders text translated from a sentence that no longer exists). The
-  `desktop-i18n-stale` check is warn-only in normal `pnpm check` (a maintenance signal, not a daily-dev build breaker),
-  but the release script escalates it to a build-failing ERROR by running
-  `CMDR_I18N_STALE_STRICT=1 pnpm check i18n-stale`. With `set -e`, a stale finding aborts the release before tagging, so
-  the re-translation lands first. Fix: re-translate the changed keys and refresh `@key.sourceHash` (and re-review), then
-  re-run the release. English-only today, so this is a clean no-op until a real locale exists. Mechanism and schema:
-  `apps/desktop/src/lib/intl/messages/DETAILS.md` § `@key` metadata schema.
+  current English value is STALE (it renders text translated from a sentence that no longer exists). Stale findings in
+  `desktop-i18n-catalogs` (`i18n-catalogs`) are warn-only in normal `pnpm check` (a maintenance signal, not a daily-dev
+  build breaker), but the release script escalates them to a build-failing ERROR by running
+  `CMDR_I18N_STALE_STRICT=1 pnpm check i18n-catalogs`. With `set -e`, a stale finding aborts the release before tagging,
+  so the re-translation lands first. Fix: re-translate the changed keys and refresh `@key.sourceHash` (and re-review),
+  then re-run the release. English-only today, so this is a clean no-op until a real locale exists. Mechanism and
+  schema: `apps/desktop/src/lib/intl/messages/DETAILS.md` § `@key` metadata schema.
 
 ## The settings-defaults stamp
 

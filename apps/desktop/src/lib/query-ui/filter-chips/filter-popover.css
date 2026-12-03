@@ -25,7 +25,7 @@
   color: var(--color-text-secondary);
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
 }
 
 /* ===== List-style grid popover (Size + Modified) ===== */
@@ -92,7 +92,7 @@
   background: var(--color-accent-subtle);
   border-color: var(--color-accent);
   color: var(--color-text-primary);
-  font-weight: 500;
+  font-weight: var(--font-weight-medium);
 }
 
 .list-cell:not(:disabled):focus-visible {

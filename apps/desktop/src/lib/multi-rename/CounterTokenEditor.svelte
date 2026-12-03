@@ -69,7 +69,7 @@
     <div class="fields">
         {#each PARTS as { part, label }, index (part)}
             <label class="field">
-                <span class="label">{label}</span>
+                <span class="label type-caption">{label}</span>
                 <TextInput
                     bind:inputElement={fields[index]}
                     value={drafts[part] ?? String(value[part])}
@@ -87,7 +87,7 @@
             </label>
         {/each}
     </div>
-    <p class="sample" id={sampleId}>{sampleLine}</p>
+    <p class="sample type-caption" id={sampleId}>{sampleLine}</p>
 </div>
 
 <style>
@@ -108,14 +108,7 @@
         gap: var(--spacing-xxs);
     }
 
-    .label {
-        color: var(--color-text-secondary);
-        font-size: var(--font-size-sm);
-    }
-
     .sample {
         margin: 0;
-        color: var(--color-text-secondary);
-        font-size: var(--font-size-sm);
     }
 </style>

@@ -8,7 +8,7 @@ use cmdr_fs::volume::Volume;
 use serde_json::{Value, json};
 use tokio_util::sync::CancellationToken;
 
-use super::live::{GatePolicy, LIVE_ENTRY_CAP, LIVE_READ, build_live_list_dir};
+use super::live::{GatePolicy, LIVE_ENTRY_CAP, LIVE_READ, build_live_list_dir, pane_route};
 use super::*;
 use crate::location::resolve::{IndexSources, VolumeFact, VolumeFacts, resolve};
 use crate::test_support::{TestDir, native_app_path};
@@ -55,6 +55,7 @@ fn a_live_answer_says_where_it_came_from_and_states_no_folder_size() {
         entries,
         &unindexed(),
         &ListOptions::default(),
+        false,
     );
     let wire = wire(&result);
 
@@ -90,7 +91,7 @@ fn a_folder_past_the_cap_keeps_the_first_ten_thousand_and_says_the_total_is_a_fl
         order: Order::Desc,
         ..ListOptions::default()
     };
-    let result = build_live_list_dir(&at("/Volumes/testshare-1/scans"), entries, &unindexed(), &opts);
+    let result = build_live_list_dir(&at("/Volumes/testshare-1/scans"), entries, &unindexed(), &opts, false);
     let wire = wire(&result);
 
     assert_eq!(wire["total"], LIVE_ENTRY_CAP);
@@ -149,6 +150,7 @@ async fn an_offset_past_the_cap_is_refused_before_anything_is_read() {
         view: &unindexed(),
         // Nothing to read with: a read reaching the volume would fail differently.
         volume: None,
+        route: pane_route(),
         cancel: &CancellationToken::new(),
         cfg: LIVE_READ,
         policy: open_policy(),
@@ -188,6 +190,7 @@ async fn a_live_read_lists_a_real_folder_through_its_volume() {
         opts: &ListOptions::default(),
         view: &unindexed(),
         volume: Some(volume),
+        route: pane_route(),
         cancel: &CancellationToken::new(),
         cfg: LIVE_READ,
         policy: open_policy(),
@@ -231,6 +234,7 @@ async fn a_missing_folder_read_live_is_a_typed_miss_not_an_empty_listing() {
         opts: &ListOptions::default(),
         view: &unindexed(),
         volume: Some(volume),
+        route: pane_route(),
         cancel: &CancellationToken::new(),
         cfg: LIVE_READ,
         policy: open_policy(),
@@ -272,6 +276,7 @@ async fn a_file_read_live_is_not_a_folder_and_not_an_unreachable_volume() {
         opts: &ListOptions::default(),
         view: &unindexed(),
         volume: Some(volume),
+        route: pane_route(),
         cancel: &CancellationToken::new(),
         cfg: LIVE_READ,
         policy: open_policy(),
@@ -300,6 +305,7 @@ async fn dropped_read_detail(connection_state: Option<cmdr_fs::volume::Connectio
         view: &unindexed(),
         // The volume left between the resolve and the read: the dropped-session path.
         volume: None,
+        route: pane_route(),
         cancel: &CancellationToken::new(),
         cfg: LIVE_READ,
         policy: open_policy(),

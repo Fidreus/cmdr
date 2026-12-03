@@ -50,14 +50,13 @@ re-run, and the "before" figures below are the context record. § "After" has th
 
 ## The driver
 
-`scripts/transfer-baseline/` (a Go program, run with `go -C scripts/transfer-baseline run .`) times one scenario: before
-every run (warm-up included) it rewrites a log string to `<anchor> [bench <i>]`, runs an optional untimed pre-step,
-records the load, and times the command; it prints median / min / max of wall and CPU seconds, flags any run whose
-output shows cargo waiting on the build lock, and restores the file on exit. It runs from the repo root wherever you
-call it from.
+A one-off Go harness (retired after the extraction in #1602; recoverable from git history at `d6097d29c`) timed one
+scenario (`B` in the commands below): before every run (warm-up included) it rewrote a log string to
+`<anchor> [bench <i>]`, ran an optional untimed pre-step, recorded the load, and timed the command; it printed median /
+min / max of wall and CPU seconds, flagged any run whose output showed cargo waiting on the build lock, and restored the
+file on exit.
 
 ```sh
-B() { go -C "$(git rev-parse --show-toplevel)/scripts/transfer-baseline" run . "$@"; }
 COPY=apps/desktop/src-tauri/src/file_system/write_operations/transfer/copy/mod.rs
 LOG=apps/desktop/src-tauri/src/operation_log/writer.rs
 POSIX=apps/desktop/src-tauri/src/file_system/volume/backends/local_posix.rs
@@ -163,14 +162,9 @@ Criterion's printed `time:` line is the mean; the median is in `estimates.json` 
 For context, the bench's first two runs, under load 35–50, moved −21%, −12%, −16%, +3%, and +2.6%: these cases need a
 quiet machine.
 
-**The committed baseline**: `docs/notes/transfer-extraction-baseline-criterion/` holds run 2's `before/` directory per
-case (`estimates.json` plus `sample.json`, `tukey.json`, and `benchmark.json`, which Criterion's `--baseline` comparison
-also reads), because `target/` doesn't survive a `cargo clean` or a fresh worktree. To compare, restore it first:
-
-```sh
-mkdir -p target/criterion && cp -R docs/notes/transfer-extraction-baseline-criterion/. target/criterion/
-cargo bench -p cmdr-operations --bench transfer_benchmarks --features cmdr-operations/testing -- --baseline before
-```
+**To compare a change, run paired**: the base commit in a sibling worktree and the change, minutes apart on the same
+machine, each with `-- --save-baseline <name>`, then read the medians. A Criterion baseline recorded on another day
+measures that day's load (§ "Criterion, after").
 
 ## Complexity (row 9)
 
@@ -364,14 +358,14 @@ Medians from `estimates.json`, two pairs, the second in reverse order, after →
 Loads: the first pair 4.7–5.9 (the "before" run ended at 19.5), the second 6.3–8.1. **No change**: the two pairs' means
 sit at +0.4% to +3.7%, and `4893fa184` alone moved +5% to +7% between its two runs on four of the five cases.
 
-**Against the committed baseline, the comparison measures the day.** The first gates-off run reads +4%, +1%, +12%, +8%,
-and +20% against `transfer-extraction-baseline-criterion/`, but `4893fa184` itself read +1%, +0.5%, +4%, +6%, and +15%
-against it on the same afternoon. Compare paired runs, or the committed baseline only on a quiet machine.
+**Against a baseline from another day, the comparison measures the day.** The first gates-off run reads +4%, +1%, +12%,
++8%, and +20% against the 2026-10-16 run-2 baseline, but `4893fa184` itself read +1%, +0.5%, +4%, +6%, and +15% against
+it on the same afternoon. Compare paired runs.
 
 **What the drift is worth**, one as-built run (gates on, load 6.9–12.1): 232.11, 243.30, **38.72**, 167.72, and 33.90
 ms. `stream_large_file` runs 17% faster with the `testing` gates than without (38.7 against 46.5–50.1 ms); the other
-four sit inside the gates-off spread. So before the fix, `cargo bench -p cmdr-operations … -- --baseline before` as
-written above flattered that one case.
+four sit inside the gates-off spread. So before the fix, a bench run with `--features cmdr-operations/testing` flattered
+that one case.
 
 ### Complexity, after
 

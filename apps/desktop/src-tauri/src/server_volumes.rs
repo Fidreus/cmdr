@@ -268,7 +268,7 @@ pub(crate) fn append_server_volumes(volumes: &mut Vec<LocationInfo>) {
     });
 }
 
-/// Folds the saved SMB shares (`docs/specs/saved-smb-shares.md`) into the list.
+/// Folds the saved SMB shares (`network/DETAILS.md` § "Saved SMB shares") into the list.
 ///
 /// - A share that is mounted keeps its mount row, which is the live truth; a
 ///   PINNED one gets `pinned: Some(true)` on it, so the switcher's menu offers

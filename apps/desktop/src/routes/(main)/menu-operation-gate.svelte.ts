@@ -8,8 +8,8 @@
  *   frontend whatever the File menu looks like.
  * - The menu is one of several ways in. MCP is refused in Rust
  *   (`tools/actions/mod.rs`), the command entry points refuse in
- *   `pane/operation-start-gate.ts`, and the start itself refuses in
- *   `pane/dialog-state.svelte.ts`. Those are the guard; this only stops the app
+ *   `pane/file-operations/operation-start-gate.ts`, and the start itself refuses in
+ *   `pane/dialogs/dialog-state.svelte.ts`. Those are the guard; this only stops the app
  *   from offering something it would then turn down.
  *
  * Main window only. The viewer runs its own copy of the dialog set, and its two

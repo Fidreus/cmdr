@@ -47,8 +47,8 @@
     import { cloudAiBlocked, openCloudConsentSettings, refreshCloudConsent } from '#lib/ai/cloud-consent.svelte.js'
     import { getManagedPolicyView } from '#lib/managed-policy/managed-policy.svelte.js'
     import { costEstimateText, exactTokensText } from '#lib/ask-cmdr/ask-cmdr-cost.js'
+    import { askCmdrProviderName } from '#lib/ask-cmdr/provider-name.js'
     import ForgetMemoryDialog from './ForgetMemoryDialog.svelte'
-    import type { MessageKey } from '#lib/intl/keys.gen.js'
     import { dependOn } from '#lib/utils/reactivity.js'
 
     interface Props {
@@ -72,11 +72,6 @@
 
     // Which AI provider Ask Cmdr shares (Off / Cloud AI / Local LLM), reactive to the AI
     // settings section.
-    const providerLabelKey: Record<AiProvider, MessageKey> = {
-        off: 'settings.ai.provider.opt.off',
-        cloud: 'settings.ai.provider.opt.cloud',
-        local: 'settings.ai.provider.opt.local',
-    }
     let provider = $state<AiProvider>(getSetting('ai.provider'))
     $effect(() => onSpecificSettingChange('ai.provider', (v) => { provider = v }))
 
@@ -100,11 +95,7 @@
             getCloudProvider(cloudProviderId)?.defaultModel ??
             '').trim(),
     )
-    const providerName = $derived(
-        provider === 'cloud'
-            ? (getCloudProvider(cloudProviderId)?.name ?? tString(providerLabelKey.cloud))
-            : tString(providerLabelKey[provider]),
-    )
+    const providerName = $derived(askCmdrProviderName(provider, cloudProviderId, cloudProviderConfigs))
 
     // Whether a provider is set up, from the same backend answer the rail reads. Not known yet
     // counts as ready (`providerGap`), so the picker doesn't flash disabled on every open.
@@ -308,7 +299,7 @@
             <SettingSwitch id="askCmdr.enabled" />
         </SettingRow>
         {#if enabled && cloudAiBlocked(provider)}
-            <div class="cloud-off-hint" role="note">
+            <div class="cloud-off-hint type-caption" role="note">
                 <p>{tString('settings.askCmdr.cloudOffHint')}</p>
                 <Button variant="secondary" onclick={() => { openCloudConsentSettings('ask-cmdr-settings-hint'); }}>
                     {tString('settings.askCmdr.openAiSettings')}
@@ -318,7 +309,7 @@
     {/if}
 
     <!-- Provider + model (the interactive slot over the shared ai/ config) -->
-    <h3 class="group-title">{tString('settings.askCmdr.provider.title')}</h3>
+    <h3 class="group-title type-panel-title">{tString('settings.askCmdr.provider.title')}</h3>
     <!-- Under the organization's "no AI", the way back isn't in AI settings, so say who decided. -->
     {#if aiManagedOff}
         <p class="provider-hint">{tString('ai.managed.aiOff')}</p>
@@ -381,7 +372,7 @@
     {/if}
 
     <!-- On its own: the proactive loop's three knobs -->
-    <h3 class="group-title">{tString('settings.askCmdr.proactive.title')}</h3>
+    <h3 class="group-title type-panel-title">{tString('settings.askCmdr.proactive.title')}</h3>
     {#if shouldShow('askCmdr.proactive')}
         <SettingRow
             id="askCmdr.proactive"
@@ -419,7 +410,7 @@
          to throw them away. Neither button is a setting; both are searchable rows
          (`AskCmdrSection.rows.ts`), and the heading follows whichever one a search kept. -->
     {#if anyVisible(shouldShow, 'row:askCmdr.openMemoryFolder', 'row:askCmdr.forgetMemory')}
-        <h3 class="group-title">{tString('settings.askCmdr.memory.title')}</h3>
+        <h3 class="group-title type-panel-title">{tString('settings.askCmdr.memory.title')}</h3>
         <p class="provider-hint">{tString('settings.askCmdr.memory.description')}</p>
         <div class="memory-actions">
             {#if shouldShow('row:askCmdr.openMemoryFolder')}
@@ -434,7 +425,7 @@
             {/if}
         </div>
         {#if forgotten}
-            <p class="memory-forgotten" role="status">{tString('settings.askCmdr.memory.forgotten')}</p>
+            <p class="memory-forgotten type-caption" role="status">{tString('settings.askCmdr.memory.forgotten')}</p>
         {/if}
         {#if notAllForgotten}
             <p class="memory-not-forgotten" role="status">{tString('settings.askCmdr.memory.notAllForgotten')}</p>
@@ -442,7 +433,7 @@
     {/if}
 
     <!-- Spend -->
-    <h3 class="group-title">{tString('settings.askCmdr.spend.title')}</h3>
+    <h3 class="group-title type-panel-title">{tString('settings.askCmdr.spend.title')}</h3>
     {#if spend && spend.days.length > 0}
         <ul class="spend-list">
             {#each spend.days as day (day.day)}
@@ -455,7 +446,7 @@
                 </li>
             {/each}
         </ul>
-        <p class="fine">{tString('settings.askCmdr.spend.disclaimer')}</p>
+        <p class="type-fine-print">{tString('settings.askCmdr.spend.disclaimer')}</p>
     {:else}
         <p class="provider-hint">{tString('settings.askCmdr.spend.empty')}</p>
     {/if}
@@ -472,7 +463,6 @@
 <style>
     .intro {
         margin: 0 0 var(--spacing-md);
-        font-size: var(--font-size-sm);
         color: var(--color-text-secondary);
     }
 
@@ -482,8 +472,6 @@
         align-items: center;
         gap: var(--spacing-sm);
         margin: var(--spacing-xs) 0 var(--spacing-sm);
-        font-size: var(--font-size-sm);
-        color: var(--color-text-secondary);
     }
 
     .cloud-off-hint p {
@@ -507,37 +495,27 @@
 
     .memory-forgotten {
         margin: var(--spacing-xs) 0 0;
-        font-size: var(--font-size-sm);
-        color: var(--color-text-secondary);
     }
 
     .memory-not-forgotten {
         margin: var(--spacing-xs) 0 0;
-        font-size: var(--font-size-sm);
+        font-size: var(--font-size-sm); /* allowed-typography: 12px text in warning-text: no named style carries it */
         color: var(--color-warning-text);
     }
 
-    .fine {
-        font-size: var(--font-size-xs);
-        color: var(--color-text-tertiary);
-    }
 
     .group-title {
         margin: var(--spacing-lg) 0 var(--spacing-xs);
-        font-size: var(--font-size-md);
-        font-weight: 600;
-        color: var(--color-text-primary);
     }
 
     .provider-hint {
         margin: 0 0 var(--spacing-sm);
-        font-size: var(--font-size-sm);
         color: var(--color-text-secondary);
     }
 
     .memory-warning {
         margin: var(--spacing-xs) 0 0;
-        font-size: var(--font-size-sm);
+        font-size: var(--font-size-sm); /* allowed-typography: 12px text in warning-text: no named style carries it */
         color: var(--color-warning-text);
     }
 
@@ -552,7 +530,6 @@
         align-items: baseline;
         gap: var(--spacing-sm);
         padding: var(--spacing-xxs) 0;
-        font-size: var(--font-size-sm);
         color: var(--color-text-secondary);
         border-bottom: 1px solid var(--color-border-subtle);
     }

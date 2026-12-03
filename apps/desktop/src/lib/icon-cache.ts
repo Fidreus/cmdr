@@ -34,8 +34,11 @@ const STORAGE_KEY = 'cmdr-icon-cache'
  * 3: the envelope records the display variant its icons were drawn under.
  * 4: on Windows, the shortcut types (`ext:lnk`, `ext:url`, …) carry the system's
  *    shortcut arrow.
+ * 5: on macOS, an `ext:*` drawn with its default app's main icon renders it through
+ *    `NSWorkspace`, so a type Books opens (`ext:epub`) stops caching Books' transparent
+ *    `.icns` placeholder.
  */
-const CACHE_SCHEMA = 4
+const CACHE_SCHEMA = 5
 
 /** The persisted envelope. A bare map (no `version`) is a pre-schema build's. */
 interface StoredCache {

@@ -140,8 +140,8 @@ The full top-level inventory is here:
   `TestOperations`, an engine a test owns, in `engine.rs`; the Criterion bench's door in `bench.rs`; and what test cells
   outside the crate reach beyond the public list), `golden/` (`any(test, feature = "golden")`: the golden-trace
   scenarios, written once against a `World`, their normalizer, and `VOLUME_GOLDENS`, the volume fixtures embedded; run
-  by `golden_trace_tests.rs` on both engines and by `cmdr-listing-wasm`'s `golden_test.rs` on the demo's host, natively
-  and in wasm. Its own feature because `testing` pulls `cmdr-local`, which wasm32 can't build), `write_start.rs` (the
+  by `golden_trace_tests.rs` on both engines and by `cmdr-demo`'s `golden_test.rs` on the demo's host, natively and in
+  wasm. Its own feature because `testing` pulls `cmdr-local`, which wasm32 can't build), `write_start.rs` (the
   same-`root` move, delete, and trash starts, routing to the local disk or the volume engine), `wire_paths.rs` (where a
   typed start's `AppPathBuf`s cross into the `std::path` bodies behind it, `engine_path`, and the way back for a value a
   body made itself, `seam_path`, both through the bridge; `seam_child`, a new name under a body's folder joined typed,
@@ -280,8 +280,10 @@ The full top-level inventory is here:
   conflict, the park-window wait, and the queued-operation fixture). Every backend's cells through this pipeline live
   app-side, in `operations_host/backend_suites/`, because they need the app around the engine
   (`apps/desktop/src-tauri/src/operations_host/DETAILS.md` § "Backend suites"). `testing/bench.rs` is the Criterion
-  bench's door in: thin wrappers over five entry points, each with a no-op sink and an unregistered state on an engine
-  the bench owns (`crates/cmdr-operations/benches/transfer_benchmarks.rs`; `docs/tooling/testing.md` § `criterion`).
+  bench's door in: thin wrappers over six entry points, each with a no-op sink and an unregistered state on an engine
+  the bench owns (`crates/cmdr-operations/benches/transfer_benchmarks.rs`; `docs/tooling/testing.md` § `criterion`). The
+  same door serves `examples/smb_vs_macos_bench/bench.rs`, Cmdr's SMB path against the macOS mount on a live share,
+  whose numbers back every public SMB speed claim (`docs/notes/smb-vs-macos-bench-2026-12-03.md`).
 
 What the mechanisms DO is in the sections below: the registry, lanes, and `run_instant` in § "Operation manager"; the
 zip-edit driver in § "Archive edits"; cancellation, pause, Stop-mode conflicts, safe overwrite, scan-preview caching,
@@ -336,9 +338,11 @@ decisions"; the estimator in § "ETA + throughput"; `WriteSettledGuard` in § "S
   get it from `VolumeError::NotADirectory` (`create_directory_all`, every backend); the local one looks upward for the
   file only after the OS refused (`validation.rs::file_in_the_way`), since `ENOTDIR` and `EEXIST` name only the path
   that was asked about. A destination reached through a link to a folder is a folder to both.
-- **`validation.rs::validate_source_names_are_distinct` refuses a copy or move whose top-level items share a name**,
-  with the typed `WriteOperationError::DuplicateSourceNames` (carrying the name plus both paths, so the dialog can show
-  which two clashed). Two same-named sources both want `<destination>/<name>` and neither engine has an answer: the
+- **`validation.rs::validate_landings_are_distinct` refuses a copy or move two of whose top-level items would land under
+  one name** (each one's `TransferLeaves::leaf_of`: the chosen name, else its own), with the typed
+  `WriteOperationError::DuplicateSourceNames` (carrying the name plus both paths, so the dialog can show which two
+  clashed). Two sources sharing an own name but named apart pass and land apart (`transfer/DETAILS.md` § "Named
+  destinations"). Two landing under one name both want `<destination>/<name>` and neither engine has an answer: the
   cross-FS move stages both under that one name inside `.cmdr-staging-<op>/`, so the second one's children meet the
   first one's staged files instead of an empty slot and resolve as conflicts against a copy the user never put there,
   and the rename phase then hunts for a staged tree the first source already carried away. Byte-exact names only: a
@@ -347,7 +351,7 @@ decisions"; the estimator in § "ETA + throughput"; `WriteSettledGuard` in § "S
   composes new names both want the one composed name; the second one's landing refuses the occupied name with
   `DestinationExists`, never overwrites it.) Runs right after `validate_sources` in both `copy_files_start` and
   `local_move_start`. Pinned by
-  `validation_integration_test.rs::{two_sources_sharing_a_name_are_refused, sources_differing_only_in_case_are_allowed, distinct_source_names_are_allowed}`.
+  `validation_integration_test.rs::{two_sources_landing_under_one_name_are_refused, sources_sharing_a_name_named_apart_are_allowed, sources_differing_only_in_case_are_allowed, distinct_source_names_are_allowed}`.
 - **`unique_name.rs::numbered_name(stem, ext, counter)` is the ONE ` (N)` formatter** (`counter 0` = bare, `1..` =
   ` (N)`). `find_unique_name`, `next_available_name`, `create_numbered.rs`, and the volume namer
   (`transfer/volume/naming.rs::find_unique_volume_name`) all go through it, so the numbering paths can't drift.
@@ -372,10 +376,14 @@ decisions"; the estimator in § "ETA + throughput"; `WriteSettledGuard` in § "S
   from, and the counter to try next, walked with `current()` / `advance()`. Built per item KIND, and the kind is not
   cosmetic: `for_file` keeps the extension at the end (`photo.jpg` → `photo (1).jpg`), while `for_directory` numbers the
   whole name, because a directory has none (`my.dir` → `my.dir (1)` rather than `my (1).dir`; likewise `backup.2024` and
-  `v1.2.3`). `create_unique_dir` and the volume namer's `is_directory` branch pick the second, everything else the
-  first. Every search walks the same candidates and differs only in how it TESTS one. `find_unique_name` RESERVES its
-  pick with an `O_CREAT|O_EXCL` placeholder and must keep advancing when it loses that race; `next_available_name` only
-  probes (`path_exists_or_is_symlink`, so a dangling symlink counts as taken) and creates nothing;
+  `v1.2.3`). The ` (N)` arithmetic runs on the native name's own encoded bytes (`OsStr`; the sequence is ASCII, so
+  `split_native_sequence` cuts at a boundary `OsStr::from_encoded_bytes_unchecked` documents as sound), so a Linux
+  `caf\xE9.txt` numbers as `caf\xE9 (1).txt` and `recovered_sibling` keeps the bytes too; ❌ never `to_string_lossy`
+  there (#1316). `AppNameCandidates` / `recovered_sibling_app` still read lossily until escapes go live (10f).
+  `create_unique_dir` and the volume namer's `is_directory` branch pick the second, everything else the first. Every
+  search walks the same candidates and differs only in how it TESTS one. `find_unique_name` RESERVES its pick with an
+  `O_CREAT|O_EXCL` placeholder and must keep advancing when it loses that race; `next_available_name` only probes
+  (`path_exists_or_is_symlink`, so a dangling symlink counts as taken) and creates nothing;
   `transfer/volume/naming.rs::find_unique_volume_name` reserves only when the destination volume is local-FS-backed AND
   the item is a FILE (`local_path().filter(|_| !is_directory)`), and probes otherwise — a directory takes the probe on
   every backend, for a reason `src/transfer/volume/DETAILS.md` states as load-bearing (a placeholder FILE where the copy
@@ -1309,9 +1317,9 @@ its refusal from there, errno or not (`WriteOperationError::refused_by`, so NFS'
 folder permissions): `Phone` and `Server`, whose advice can't mention this Mac, and `ObjectStoreAccount`, where the
 key's permissions or a provider that paused the account (a usage cap, a billing hold) answer alike, so its advice names
 both. A mounted SMB, AFP, or NFS share has no scheme, so `WriteOperationError::permission_denied` asks
-`tcc_paths::mounted_share_refused` (`statfs`, with TCC ruled out, the same answer the pane's `RemotePermissionDenied`
-gives): it's `Server` too, whatever the errno, and names no folder, or a refused delete sends someone to Finder's Locked
-box for a file on a NAS. The rest with no errno stays `Unclassified`.
+`tcc_paths::mounted_share_refused` (the mount table, with TCC ruled out, the same answer the pane's
+`RemotePermissionDenied` gives): it's `Server` too, whatever the errno, and names no folder, or a refused delete sends
+someone to Finder's Locked box for a file on a NAS. The rest with no errno stays `Unclassified`.
 
 **Why the folder is PROVED, never inferred.** A `rename(2)` needs write access to both parent folders, a `unlink(2)` to
 the one it removes from, and a `create_dir_all` to the deepest ancestor that exists; no errno says which refused. So
@@ -1389,12 +1397,12 @@ the optional seams), what each seam's contract is, and where Cmdr answers it: `s
 
 ## The public surface is capped
 
-`index-crate-isolation` holds this crate to 92 root promises, 60 `Operations` methods, one public module (`host`), and
+`index-crate-isolation` holds this crate to 93 root promises, 60 `Operations` methods, one public module (`host`), and
 25 public items inside it (`scripts/check/checks/index-crate-isolation-ceilings.go`). The numbers are exactly what the
 crate exposes, measured with no headroom, so an addition has to be argued for. Everything counted exists for a named
 caller.
 
-Root promises (92), by who needs them:
+Root promises (93), by who needs them:
 
 - **The handle** (3): `Operations`, `OperationsBuilder` (from `Operations::builder`), and `AlreadyClaimed` (a second
   `claim_ledger`'s refusal).
@@ -1425,7 +1433,7 @@ Root promises (92), by who needs them:
   name refuses while the model can still fix the call. The alternative was a second copy of the rules app-side, which is
   how a proposal and the start would come to disagree; the function itself is an associated fn on the already-public
   `TransferLeaves`, so it costs no promise.
-- **The wire vocabulary** (43): the payloads, configs, and typed outcomes from `types` that cross IPC unchanged
+- **The wire vocabulary** (44): the payloads, configs, and typed outcomes from `types` that cross IPC unchanged
   (`WriteOperationConfig`, `VolumeCopyConfig`, `WriteOperationError`, the `Write*Event` and `ScanPreview*Event`
   payloads, `ConflictResolution`, `LifecycleStatus`, `OperationStatus`, …). The Locked-items question added three (its
   event, `LockedSourcesAnswer`, and `LockedSourcesAnswerOutcome`), the same shape as the sources-gone question's.
@@ -1435,8 +1443,10 @@ Root promises (92), by who needs them:
   (#528). `TransferLeaves` is the type of both transfer configs' `leaves` field: on the wire it's the single
   `destinationName`, and the per-source map only Rust builds (the agent's approval bridge, and the app's SMB and MTP
   filing cells) needs its constructor named. `HomeFolderAction` is `check_home_folder_guard`'s argument (the home-folder
-  guard below). `ipc.rs` registers them; `bindings.ts` is generated from them, so none can go private without the
-  frontend losing a type.
+  guard below). `CompressEncryption` is `compress_files`' own argument, beside its config rather than in it: the config
+  is `Debug` and rides retry recipes, and this carries a password (its `ArchivePassword` has a redacting `Debug` and no
+  `Serialize`, and is reachable only through the field, so it costs no promise). `ipc.rs` registers them; `bindings.ts`
+  is generated from them, so none can go private without the frontend losing a type.
 - **`host`** (1): the public module below.
 
 `Operations` methods (60), grouped by caller below. The two `testing`-gated ones (`render_live_transfer_dump` and
@@ -2949,10 +2959,10 @@ asks the index through `OperationIndex`.
 
 ## The browser build
 
-The demo's WASM engine links this crate (`crates/cmdr-listing-wasm`), so it builds for `wasm32-unknown-unknown`:
-`cmdr-local` and tokio's `fs` are host-only dependencies (`Cargo.toml`), the shared code reaches the host's disk only
-through `local_disk/` (the browser answers there are a host with none), and clocks go through `rt.rs`. The local-disk
-engine's trees (the list in `operations-local-disk-boundary.go`) are NOT compiled there: each `mod` line carries
+The demo's WASM engine links this crate (`crates/cmdr-demo`), so it builds for `wasm32-unknown-unknown`: `cmdr-local`
+and tokio's `fs` are host-only dependencies (`Cargo.toml`), the shared code reaches the host's disk only through
+`local_disk/` (the browser answers there are a host with none), and clocks go through `rt.rs`. The local-disk engine's
+trees (the list in `operations-local-disk-boundary.go`) are NOT compiled there: each `mod` line carries
 `#[cfg(not(target_family = "wasm"))]`, so a browser path into them can't be written. What they shared lives outside
 them: the same-`root` move, delete, and trash starts (`write_start.rs`, which hand the local disk's case to
 `local_start.rs` behind one `cfg`), the trash routing's wire answer (`src/delete/trash_routing.rs`), the oracle subtree
@@ -2960,7 +2970,7 @@ scan (`scan_oracle.rs`), an Overwrite's displaced entry and the no-replace renam
 resolution's result (`conflict.rs`), and the mount table (`local_disk::mount_points`, so `mount_boundary.rs` is shared).
 Helpers in shared modules that only the local engine calls go unused there, which `lib.rs` allows on that target. The
 leftover sweep's `block_on` shapes have browser twins (`in_flight_sweep.rs`): no persisted records there, and the
-arrival sweep awaits on the page's loop. The wasm lane (`desktop-rust-listing-wasm`) compiles it as part of the demo's
+arrival sweep awaits on the page's loop. The wasm lane (`desktop-rust-demo-wasm`) compiles it as part of the demo's
 module, which links it. The boundary is enforced: `operations-local-disk-boundary`
 (`scripts/check/checks/operations-local-disk-boundary.go`) fails any `libc`, `cmdr_local`, `objc2`, `xattr`, `trash`,
 `dirs`, or `std::os::unix` in production code outside `local_disk/` and the local-engine trees it lists (test files and
@@ -2985,8 +2995,8 @@ dependency on every target: the archive edits compile in the browser too, and re
 ## Testing bar
 
 This crate's state machine (`state.rs`) is the spine of the cancel UX. Past investigations found one real production bug
-here ([commit `1de4255d`](../../docs/notes/speed-up-e2e-tests.md), lost-rollback on `Ok(())` arm) plus 30+
-mutation-testing gaps that have since been pinned. New transitions or new cancel paths must:
+here (commit `1de4255d`, lost-rollback on `Ok(())` arm) plus 30+ mutation-testing gaps that have since been pinned. New
+transitions or new cancel paths must:
 
 1. **Drive the state machine through the public interface in tests.** A direct `state.intent().set_for_test(...)`
    bypasses the validation guard and effectively dead-tests it. Pattern to copy:

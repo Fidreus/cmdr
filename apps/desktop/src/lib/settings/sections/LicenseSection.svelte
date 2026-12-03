@@ -64,25 +64,25 @@
 
 <SettingsSection title={tString('licensing.section.title')}>
     {#if isLoading}
-        <p class="loading-text">{tString('licensing.section.loading')}</p>
+        <p class="loading-text type-hint">{tString('licensing.section.loading')}</p>
     {:else}
         <SectionCard>
             <div class="license-info">
                 <div class="info-row">
                     <span class="info-label">{tString('licensing.section.labelType')}</span>
-                    <span class="info-value">{getLicenseTypeLabel(licenseInfo)}</span>
+                    <span class="info-value type-field-label">{getLicenseTypeLabel(licenseInfo)}</span>
                 </div>
                 {#if licenseInfo?.organizationName}
                     <div class="info-row">
                         <span class="info-label">{tString('licensing.section.labelOrganization')}</span>
-                        <span class="info-value">{licenseInfo.organizationName}</span>
+                        <span class="info-value type-field-label">{licenseInfo.organizationName}</span>
                     </div>
                 {/if}
                 {#if statusText}
                     <div class="info-row">
                         <span class="info-label">{tString('licensing.section.labelStatus')}</span>
                         <span
-                            class="info-value"
+                            class="info-value type-field-label"
                             class:status-expired={licenseStatus?.type === 'expired'}
                             class:status-active={licenseStatus?.type === 'commercial'}>{statusText}</span
                         >
@@ -91,14 +91,14 @@
                 {#if licenseInfo?.shortCode}
                     <div class="info-row">
                         <span class="info-label">{tString('licensing.section.labelKey')}</span>
-                        <span class="info-value mono">{licenseInfo.shortCode}</span>
+                        <span class="info-value mono type-field-label">{licenseInfo.shortCode}</span>
                     </div>
                 {/if}
             </div>
 
             {#if !hasLicense}
                 <div class="included">
-                    <h3 class="included-title">{tString('licensing.section.includedTitle')}</h3>
+                    <h3 class="included-title type-small-heading">{tString('licensing.section.includedTitle')}</h3>
                     <ul class="included-list">
                         {#each personalIncludes as item (item)}
                             <li>
@@ -131,8 +131,6 @@
 
 <style>
     .loading-text {
-        color: var(--color-text-tertiary);
-        font-size: var(--font-size-sm);
         margin: 0;
     }
 
@@ -155,15 +153,11 @@
     }
 
     .info-label {
-        font-size: var(--font-size-sm);
         color: var(--color-text-secondary);
         flex-shrink: 0;
     }
 
     .info-value {
-        font-size: var(--font-size-sm);
-        color: var(--color-text-primary);
-        font-weight: 500;
         text-align: right;
     }
 
@@ -186,9 +180,6 @@
 
     .included-title {
         margin: 0 0 var(--spacing-xs);
-        font-size: var(--font-size-sm);
-        font-weight: 600;
-        color: var(--color-text-primary);
     }
 
     .included-list {
@@ -198,8 +189,6 @@
         margin: 0 0 var(--spacing-sm);
         padding: 0;
         list-style: none;
-        font-size: var(--font-size-sm);
-        color: var(--color-text-primary);
     }
 
     .included-list li {
@@ -216,7 +205,6 @@
 
     .commercial-line {
         margin: 0;
-        font-size: var(--font-size-sm);
         color: var(--color-text-secondary);
     }
 

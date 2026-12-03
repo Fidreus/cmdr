@@ -1,5 +1,5 @@
 {
-  "lowDiskSpace.toast.message": "{platform, select, macos {Auf deinem Startvolume wird der Speicherplatz knapp: {freeText} frei ({percentText} %).} windows {Auf deinem Systemlaufwerk wird der Speicherplatz knapp: {freeText} frei ({percentText} %).} other {Auf deinem Systemdatenträger wird der Speicherplatz knapp: {freeText} frei ({percentText} %).}}",
+  "lowDiskSpace.toast.message": "{platform, select, macos {Auf deinem Startvolume wird der Speicherplatz knapp: {freeText} frei ({percentText} %).} windows {Auf deinem Systemlaufwerk wird der Speicherplatz knapp: {freeText} frei ({percentText} %).} other {Auf deinem Systemlaufwerk wird der Speicherplatz knapp: {freeText} frei ({percentText} %).}}",
   "@lowDiskSpace.toast.message": {
     "sourceHash": "b8b69e6"
   },
@@ -15,7 +15,7 @@
   "@lowDiskSpace.notification.title": {
     "sourceHash": "5b1f5bf"
   },
-  "lowDiskSpace.notification.body": "{platform, select, macos {{freeText} frei ({percentText} %) auf deinem Startvolume.} windows {{freeText} frei ({percentText} %) auf deinem Systemlaufwerk.} other {{freeText} frei ({percentText} %) auf deinem Systemdatenträger.}}",
+  "lowDiskSpace.notification.body": "{platform, select, macos {{freeText} frei ({percentText} %) auf deinem Startvolume.} windows {{freeText} frei ({percentText} %) auf deinem Systemlaufwerk.} other {{freeText} frei ({percentText} %) auf deinem Systemlaufwerk.}}",
   "@lowDiskSpace.notification.body": {
     "sourceHash": "9869348"
   }

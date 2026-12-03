@@ -5,8 +5,13 @@ commands, and notable non-obvious placements.
 
 ## Per-file inventory
 
-- **`ipc-types.ts`**: `TimedOut<T>` and `throwIpcError()`. ❌ No generic IPC error type: each command family ships its
-  own typed enum, and a refusal a person reads crosses the throw as a `TypedFailure` (`#lib/ipc/typed-failure.ts`).
+- **`ipc-types.ts`**: `TimedOut<T>`, `throwIpcError()`, and the lazy-getter wrapper helpers (`unwrapIpc`,
+  `unwrapVoidIpc`, `forwardIpc`, `listenEvent`, `listenVoidEvent`). `unwrapIpc` / `unwrapVoidIpc` take an optional
+  `onError` callback for `TypedFailure` families; `unwrapVoidIpc` maps `Result<null, E>` to `Promise<void>`
+  (`undefined`) rather than `Promise<null>`. Lazy `() => commands.foo` / `() => events.foo` getters preserve partial
+  Vitest mocks and spies while remaining statically visible to `desktop-ipc-unused`. ❌ No generic IPC error type: each
+  command family ships its own typed enum, and a refusal a person reads crosses the throw as a `TypedFailure`
+  (`#lib/ipc/typed-failure.ts`).
 - **`index.ts`**: barrel re-export of everything below.
 - **`home-folder.ts`**: `getHomeFolder`, the home folder as an app path, asked once and shared. Its own module so
   `src/test-setup.ts` stands one in for every suite. ❌ Never Tauri's `homeDir()`: its native `C:\Users\…` is no app
@@ -56,7 +61,9 @@ commands, and notable non-obvious placements.
   remove. The matching typed event carries the popup's primary `path` back to the main window.
   `showBreadcrumbContextMenu` rides the same map (its only argument is the eject target now), and both send the
   CANONICAL spelling — ❌ never `toDisplayShortcut`, whose glyphs Rust's converter turns into garbage.
-  `src-tauri/src/menu/DETAILS.md` § "Where a CONTEXT menu's accelerator comes from".
+  `src-tauri/src/menu/DETAILS.md` § "Where a CONTEXT menu's accelerator comes from". `retryOpenWith(retryId)` re-runs an
+  "Open with" launch a locked archive held back, by the id its refusal event carries (`open-with-copy-bridge.ts`); it
+  resolves to its typed refusal, which only reaches a log.
 - **`favorites.ts`**: user-editable switcher favorites: `addFavorite`, `removeFavorite`, `renameFavorite`,
   `reorderFavorites`, plus `stripFavoritePrefix` (recover the bare id from a `fav-…` switcher id). Listing rides
   `listVolumes` / `volumes-changed`; there's no `listFavorites`.
@@ -274,7 +281,7 @@ Every exported function or const in a sub-file needs a production caller outside
 entry in `#lib/ipc/bindings` needs a live caller; otherwise it's deleted, wired up, or allowlisted with a reason in
 `scripts/check/checks/desktop-ipc-unused-allowlist.json`. The `desktop-ipc-unused` check (fast lane) enforces both,
 because nothing else can: knip counts the barrel's re-exports as uses, and rustc never calls a registered command
-unused. Before it existed, 37 dead commands and 28 dead wrappers piled up (`docs/notes/ipc-dead-code-audit.md`).
+unused. Before it existed, 37 dead commands and 28 dead wrappers piled up, found only by a one-off manual audit.
 
 - **Counts as a caller**: an import from `#lib/tauri-commands` (static, `await import(…)` with destructuring, or a
   re-export) in a non-test file; `commands.<name>` outside this folder or inside a live wrapper; a raw `invoke('name')`

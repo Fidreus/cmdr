@@ -24,15 +24,16 @@ directory only renders.
   anything after `factsSettled`, so a quick close-and-reopen never shows the first item's facts.
 - ❗ **Close cancels through `about_cancel`**, ❌ never by dropping the channel (`send` succeeds after the handler is
   gone).
-- ❗ **Nothing moves once drawn**: rows reserve their usual height until `factsSettled`, and the one layout change
-  (releasing those and collapsing all-routine sections) happens there. Nothing animates.
+- ❗ **Nothing moves once drawn**: rows are exactly their usual height until `factsSettled` (a longer answer is cut
+  there), the take's place and the card's width are fixed by the first frame (`drawnVerdictPlace`), and the one layout
+  change (releasing those and collapsing all-routine sections) happens at the settle. Nothing animates.
 - ❌ **Item strings are text nodes**: never `{@html}`, never a link built from them. Self-reported facts read "recorded"
   / "carries a signature from"; only a matched executable reads "signed by", and nothing reads "verified".
 - ❌ **No removal line says it's safe**: `AboutRemoval` words exactly the variant it gets.
 - ❌ **The AI take is untrusted text**: one text node (`pre-wrap`), ❌ never Markdown, `{@html}`, or a link, and nothing
   else reads it: rows, removal, actions, and focus are the same with and without it (`AboutVerdict.svelte.test.ts`). Its
-  block exists only after `verdictPlanned`, reserves its lines, and grows downward only. ❌ No live region over the
-  stream; one announcement at its end.
+  block holds model text only after `verdictPlanned` (before it, a reserved column waits), reserves its lines, and grows
+  downward only. ❌ No live region over the stream; one announcement at its end.
 - ❗ **The take never shows without the removal row in view**: it has its own column (`verdictPlace`), and What removing
   it means is pinned under the facts' scroller, ❌ never inside it. Narrow, the columns stack with the take last.
 - ❌ **The card never grants cloud consent**: the `noCloudConsent` hint opens Settings at the disclosure.

@@ -298,6 +298,41 @@ ignored, delete-failure doesn't fail the edit, a recorded year-old temp spared).
   ZIP64 extra. Stream local headers cannot be rewritten; only `finish` writes the central directory and returns the
   writer (verified against installed zip 8.6 and zlib-rs 0.6.5 source, 2026-09-29).
 
+  **A password encrypts every file entry with WinZip AES-256 (AE-2).** `CompressSettings` carries the level and an
+  optional `CompressEncryption`; its `ArchivePassword` is a shared `Arc<Zeroizing<String>>` with a redacting `Debug` and
+  no `Serialize` (`crates/cmdr-operations/src/types/archive_password.rs`). It enters as its own `compress_files`
+  argument, ❌ never a `VolumeCopyConfig` field (that config is `Debug`, cloned into retry recipes, and shared with copy
+  and move), and travels `start_volume_compress` → `compress_start_leaving_out` → `fresh_compress::start` → the deferred
+  closure → `run` → `ProducerRuns::settings`, so a run a dropped share cut off encrypts again with the same password; a
+  pause only parks the producer thread, which keeps it in memory. It never reaches `FreshPlan`, the descriptor, the
+  journal, or an event. The producer chains `with_aes_encryption` after `with_entry_mtime`, so sidecars inherit it; the
+  `zip` crate writes directory entries unencrypted, as every zip writer does, and names, sizes, and dates stay readable
+  in the central directory. ❌ Never `{:?}` the per-entry `FileOptions`: `zip`'s derived `Debug` prints the password.
+  AES adds 28 bytes per entry (salt, verifier, HMAC), which `needs_zip64` counts. Each entry (and sidecar) gets its own
+  random salt, so its own PBKDF2-HMAC-SHA1 key derivation (1,000 iterations, the AE-x spec): a cost per FILE that the
+  source-byte progress doesn't show, felt only on trees of many tiny files. The spec forbids sharing a salt. Stream mode
+  writes data descriptors, so entries are AE-2 with a zero CRC, which every AES reader accepts. Validation stays
+  name-only: the central directory parses without the password. Round-trip, wrong-password, compressed-size, and re-run
+  pins: `compress_encrypted_tests.rs` and `fresh_zip_tests.rs` (verified opening in p7zip 16.02 `7z t`, 2026-11-28).
+
+  **A `.7z` name writes a 7z** (`creatable_format`, the reader's own suffix rule; every other format, tar and document
+  containers included, keeps the typed read-only refusal; existing-archive EDITS stay zip-only). `fresh_7z.rs` writes it
+  with `sevenz-rust2`'s `ArchiveWriter`, which needs `Write + Seek` (the start header names the header written last), so
+  a 7z never streams: `run` forces the spool route for it, and the producer writes the spool FILE directly
+  (`fresh_pipeline::produce_7z_into`, `written == produced`, the file's size), after which upload, stage validation, and
+  publication are the zip's. A local destination therefore pays one spool copy. One SOLID block holds every entry in
+  plan order (best ratio, one IV, and the remote feeds drained in the order the feed task sends them); folders and empty
+  files ride it as stream-less entries whose readers yield nothing, and an all-empty tree pushes entries one by one.
+  Content methods are `[AES, LZMA2]`: the writer applies the last to the data first, so it compresses, then encrypts,
+  the chain `7z a -p` makes (`7z l -slt` reads `LZMA2:23 7zAES:19` on both). AES uses 7-Zip's 2^19 key-derivation
+  rounds, not the crate's 2^8 default. "Encrypt filenames" sets `set_encrypt_header`, so the read-back
+  (`fresh_validate::ReadBack`) passes the password to list it. Each entry's reader counts against the plan (a grown or
+  shrunk source is `CountMismatch`), reports progress after every read (where pause parks), checks cancel, and records
+  its typed stop in a shared tally, ❌ never classified from the writer's wrapped io error. Unix modes ride p7zip's
+  `0x8000` attribute extension and mtimes `NtTime`; no AppleDouble sidecars. ❌ Never `{:?}` an `AesEncoderOptions` or
+  `Password`: their derived `Debug` prints the password. Pins: `fresh_7z_tests.rs`, `compress_7z_tests.rs` (verified
+  with p7zip 16.02 `7z t`/`7z l`, plain, content-encrypted, and header-encrypted, 2026-11-28).
+
   **Finder tags ride `__MACOSX` sidecars, only when worth keeping.** A LOCAL source file's xattrs are read off the fd
   the producer already holds, a local folder entry's off its folder (`FreshZipSource::Local` on a directory entry is
   that folder, read for nothing else), through `cmdr_archive::mutator::local_{file,folder}_sidecar`, the same pair the
@@ -369,9 +404,9 @@ ignored, delete-failure doesn't fail the edit, a recorded year-old temp spared).
 
 - **The writability guard precedes registration and every write.** `compress_start` first calls `ensure_zip_writable`,
   so document containers and read-only archive formats are refused with their bytes unchanged.
-- **Compression level has two owners with one setting.** Fresh creation passes `VolumeCopyConfig::compression_level`
-  directly to `new_stream`; existing-archive additions carry it on the `Changeset`. `None` means level six, values clamp
-  to 1–9, and internal diagnostic ZIPs keep their own fixed level.
+- **Compression level has two owners with one setting.** Fresh creation carries `VolumeCopyConfig::compression_level` on
+  `CompressSettings` to each entry's options; existing-archive additions carry it on the `Changeset`. `None` means level
+  six, values clamp to 1–9, and internal diagnostic ZIPs keep their own fixed level.
 - **Source-side pull for a REMOTE source (SMB / MTP → zip).** A copy/move INTO a zip whose SOURCE volume has no
   `local_path()` can't be walked with `std::fs`, so `archive_copy_into_start` runs a pull stage FIRST, inside the op: it
   streams each source subtree into a `ScratchDir` via the copy engine's `pull_path_to_local` seam (which reuses

@@ -4,23 +4,18 @@ import { invoke } from '@tauri-apps/api/core'
 import { openUrl } from '@tauri-apps/plugin-opener'
 import {
   commands,
-  type DriveItemLinks,
   type ShareLinkExpiry,
   type VolumeError,
-  type EditorOpenReport,
   type GetInfoError,
   type OpenInEditorError,
   type OpenPathError,
   type OpenTerminalError,
-  type OpenTerminalOutcome,
+  type RetryOpenWithError,
   type RevealError,
-  type TerminalAppList,
-  type TextEditorList,
-  type TimedOut,
 } from '#lib/ipc/bindings.js'
 import { TypedFailure } from '#lib/ipc/typed-failure.js'
-import type { SameKindTarget } from '#lib/file-explorer/pane/select-same-kind.js'
-import { throwIpcError } from './ipc-types'
+import type { SameKindTarget } from '#lib/file-explorer/selection/select-same-kind.js'
+import { forwardIpc, unwrapIpc, unwrapVoidIpc } from './ipc-types'
 import { popContextMenu } from './in-page-menus'
 import { withoutPicks } from '#lib/utils/display-path.js'
 
@@ -33,6 +28,7 @@ export type {
   OpenPathError,
   OpenTerminalError,
   OpenTerminalOutcome,
+  RetryOpenWithError,
   RevealError,
   TerminalApp,
   TerminalAppList,
@@ -66,10 +62,12 @@ export function asOpenPathError(error: unknown): OpenPathError | null {
  *   another app can open right now (a direct SMB share whose macOS mount is gone).
  * @throws OpenPathFailure carrying the typed `OpenPathError`; `asOpenPathError` gets it back.
  */
-export async function openFile(path: string, volumeId: string | null): Promise<void> {
-  const res = await commands.openPath(path, volumeId)
-  if (res.status === 'error') throw new OpenPathFailure(res.error)
-}
+export const openFile = unwrapVoidIpc(
+  () => commands.openPath,
+  (err) => {
+    throw new OpenPathFailure(err)
+  },
+)
 
 /**
  * Opens a URL in the system's default browser.
@@ -249,11 +247,7 @@ export async function showFileContextMenu(
  * Drive item once, and each caller picks the URL it needs — `geminiUrl` is absent for
  * folders, which Gemini can't take as a subject.
  */
-export async function googleDriveLinks(path: string): Promise<DriveItemLinks | null> {
-  const res = await commands.googleDriveLinks(path)
-  if (res.status === 'error') throwIpcError(res.error)
-  return res.data
-}
+export const googleDriveLinks = unwrapIpc(() => commands.googleDriveLinks)
 
 /**
  * Mints a share link to the file at `path` and puts it on the clipboard, in Rust.
@@ -273,19 +267,13 @@ export async function copyShareLink(
  * Make a cloud-managed file available offline (download it). **iCloud Drive only** —
  * it routes through the macOS ubiquity APIs, which reject third-party providers.
  */
-export async function cloudMakeAvailableOffline(path: string): Promise<void> {
-  const res = await commands.cloudMakeAvailableOffline(path)
-  if (res.status === 'error') throwIpcError(res.error)
-}
+export const cloudMakeAvailableOffline = unwrapVoidIpc(() => commands.cloudMakeAvailableOffline)
 
 /**
  * Evict a cloud-managed file's local copy, leaving a placeholder. Counterpart to
  * `cloudMakeAvailableOffline`.
  */
-export async function cloudRemoveDownload(path: string): Promise<void> {
-  const res = await commands.cloudRemoveDownload(path)
-  if (res.status === 'error') throwIpcError(res.error)
-}
+export const cloudRemoveDownload = unwrapVoidIpc(() => commands.cloudRemoveDownload)
 
 /**
  * Shows the breadcrumb path bar's context menu, native or in-page by the platform (`popContextMenu`).
@@ -358,35 +346,28 @@ export async function copyToClipboard(text: string): Promise<void> {
 }
 
 /**
- * Open the native Quick Look panel on the given path (macOS only).
- * Resolves to whether the panel opened: `false` on volumes without OS-visible paths (MTP etc.) and on non-macOS.
+ * Open the native Quick Look panel on the given path (macOS only). A file inside an archive
+ * is copied out to a temp first, up to the Quick Look size limit.
+ * Resolves to what came of it: `shown`, or why not (`notPreviewable` on volumes without
+ * OS-visible paths and on non-macOS, `tooLarge` for an archive entry over the limit,
+ * `superseded` when a newer request took over).
  * @param path - Absolute path to the file under the cursor.
  * @param volumeId - Volume id of the path. Backend uses this to gate non-local volumes.
  */
-export async function quickLookOpen(path: string, volumeId: string): Promise<boolean> {
-  const res = await commands.quickLookOpen(path, volumeId)
-  if (res.status === 'error') throwIpcError(res.error)
-  return res.data
-}
+export const quickLookOpen = unwrapIpc(() => commands.quickLookOpen)
 
 /**
- * Retarget an open Quick Look panel to a new path (macOS only). No-op when the panel isn't
- * currently open. Used by the cursor-follow `$effect` in the file pane.
+ * Retarget an open Quick Look panel to a new path (macOS only), with the same answers as
+ * `quickLookOpen` (`notPreviewable` when the panel isn't open). Used by cursor-follow.
  */
-export async function quickLookSetPath(path: string, volumeId: string): Promise<void> {
-  const res = await commands.quickLookSetPath(path, volumeId)
-  if (res.status === 'error') throwIpcError(res.error)
-}
+export const quickLookSetPath = unwrapIpc(() => commands.quickLookSetPath)
 
 /**
  * Close the Quick Look panel (macOS only). No-op when not open.
  * The backend also emits `quick-look-closed` when the panel is dismissed by ✕ or Esc;
  * the frontend listens for that event in `quick-look-state.svelte.ts`.
  */
-export async function quickLookClose(): Promise<void> {
-  const res = await commands.quickLookClose()
-  if (res.status === 'error') throwIpcError(res.error)
-}
+export const quickLookClose = unwrapVoidIpc(() => commands.quickLookClose)
 
 /** A Get Info ask that never reached Finder, still carrying the backend's typed reason. */
 export class GetInfoFailure extends TypedFailure<GetInfoError> {
@@ -407,10 +388,12 @@ export function asGetInfoError(error: unknown): GetInfoError | null {
  * when the user turned off Cmdr's control of Finder in System Settings.
  * @param path - Absolute path to the file.
  */
-export async function getInfo(path: string): Promise<void> {
-  const res = await commands.getInfo(path)
-  if (res.status === 'error') throw new GetInfoFailure(res.error)
-}
+export const getInfo = unwrapVoidIpc(
+  () => commands.getInfo,
+  (err) => {
+    throw new GetInfoFailure(err)
+  },
+)
 
 /** An editor launch that never started, still carrying the backend's typed reason. */
 export class OpenInEditorFailure extends TypedFailure<OpenInEditorError> {
@@ -437,15 +420,12 @@ export function asOpenInEditorError(error: unknown): OpenInEditorError | null {
  * @param appChoice - The stored `behavior.textEditorApp`: `system`, a bundle id, or an `.app` path.
  * @param askAboutOtherEditors - Whether to also answer `otherEditorsInstalled`, for the one-time hint.
  */
-export async function openInEditor(
-  path: string,
-  appChoice: string,
-  askAboutOtherEditors: boolean,
-): Promise<EditorOpenReport> {
-  const res = await commands.openInEditor(path, appChoice, askAboutOtherEditors)
-  if (res.status === 'error') throw new OpenInEditorFailure(res.error)
-  return res.data
-}
+export const openInEditor = unwrapIpc(
+  () => commands.openInEditor,
+  (err) => {
+    throw new OpenInEditorFailure(err)
+  },
+)
 
 /**
  * The text editors macOS lists on this Mac, the system default, and which one
@@ -456,9 +436,7 @@ export async function openInEditor(
  * render; nothing caches it.
  * @param appChoice - The stored choice, or a freshly picked `.app` path.
  */
-export async function listTextEditors(appChoice: string): Promise<TimedOut<TextEditorList>> {
-  return await commands.listTextEditors(appChoice)
-}
+export const listTextEditors = forwardIpc(() => commands.listTextEditors)
 
 /**
  * The terminal apps installed on this Mac, plus which one `appChoice` names.
@@ -471,9 +449,7 @@ export async function listTextEditors(appChoice: string): Promise<TimedOut<TextE
  * so nothing caches it and there's no refresh button.
  * @param appChoice - The stored choice: a bundle id, or an absolute `.app` path.
  */
-export async function listTerminalApps(appChoice: string): Promise<TimedOut<TerminalAppList>> {
-  return await commands.listTerminalApps(appChoice)
-}
+export const listTerminalApps = forwardIpc(() => commands.listTerminalApps)
 
 /**
  * The name of the app `path` opens in by default, looked up by extension alone, so
@@ -487,6 +463,19 @@ export async function defaultAppName(path: string): Promise<string | null> {
   } catch {
     return null
   }
+}
+
+/**
+ * Runs again the "Open with" launch a password held back, once the prompt has stored the
+ * password. `retryId` names the launch the refusal parked in Rust (`OpenWithUnlock.retryId`);
+ * the app and the files never pass through here. Answers through the same events a menu click
+ * does: `open-with-copy-launched`, or another `open-with-copy-refused` (a wrong password).
+ * Resolves to `null` once the retry is under way, or to why it couldn't start, which only
+ * ever reaches a log. macOS and Windows only, like the menu that parks the launch.
+ */
+export async function retryOpenWith(retryId: string): Promise<RetryOpenWithError | null> {
+  const res = await commands.retryOpenWith(retryId)
+  return res.status === 'error' ? res.error : null
 }
 
 /** A launch that never started, still carrying the backend's typed reason. */
@@ -514,15 +503,12 @@ export function asOpenTerminalError(error: unknown): OpenTerminalError | null {
  * @param volumeId - The volume that path came from; the path-less refusal keys on it.
  * @param appChoice - The stored choice: a bundle id, or an absolute `.app` path.
  */
-export async function openTerminalHere(
-  path: string,
-  volumeId: string,
-  appChoice: string,
-): Promise<OpenTerminalOutcome> {
-  const res = await commands.openTerminalHere(path, volumeId, appChoice)
-  if (res.status === 'error') throw new OpenTerminalFailure(res.error)
-  return res.data
-}
+export const openTerminalHere = unwrapIpc(
+  () => commands.openTerminalHere,
+  (err) => {
+    throw new OpenTerminalFailure(err)
+  },
+)
 
 /**
  * What to call the app `appChoice` names, or `null` when Cmdr carries no name for
@@ -530,6 +516,4 @@ export async function openTerminalHere(
  * "that app is gone" toast needs the name at exactly the moment there's no bundle
  * to read one from.
  */
-export async function terminalAppDisplayName(appChoice: string): Promise<string | null> {
-  return await commands.terminalAppDisplayName(appChoice)
-}
+export const terminalAppDisplayName = forwardIpc(() => commands.terminalAppDisplayName)

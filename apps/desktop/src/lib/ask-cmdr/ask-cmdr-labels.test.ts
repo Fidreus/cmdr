@@ -69,4 +69,10 @@ describe('errorMessage', () => {
     expect(unnamed).not.toBe(named)
     expect(unnamed).not.toBe(errorMessage('rateLimited'))
   })
+
+  it('owns a chat Cmdr couldn’t save or load as Cmdr’s own problem, never the provider’s', () => {
+    const store = errorMessage('store')
+    expect(store).toContain('save or load this chat')
+    expect(store).not.toBe(errorMessage('provider'))
+  })
 })

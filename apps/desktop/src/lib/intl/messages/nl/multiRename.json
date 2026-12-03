@@ -253,6 +253,10 @@
   "@multiRename.notPortableSummary": {
     "sourceHash": "4eb996d"
   },
+  "multiRename.losingExtensionsSummary": "{scope, select, all {Alle bestanden raken door deze naamwijziging hun extensie kwijt.} other {Sommige bestanden raken door deze naamwijziging hun extensie kwijt.}}",
+  "@multiRename.losingExtensionsSummary": {
+    "sourceHash": "ee4fb20"
+  },
   "multiRename.error.unclosed": "Een plaatshouder mist de afsluitende ‘]’",
   "@multiRename.error.unclosed": {
     "sourceHash": "aa4efba"

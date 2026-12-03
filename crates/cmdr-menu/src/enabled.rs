@@ -150,7 +150,7 @@ pub fn viewer_text_edit_enabled(holder: Option<&str>) -> bool {
 /// even though pasting files DOES start a copy: it's `App`-scoped because in
 /// Settings and the viewer it forwards the native `paste:` selector, so greying it
 /// for a main-window dialog would kill ⌘V in those windows' text fields. Pasting
-/// files is still refused honestly by `pane/operation-start-gate.ts`; only the
+/// files is still refused honestly by `pane/file-operations/operation-start-gate.ts`; only the
 /// chrome differs. `every_gated_item_is_a_real_file_scoped_menu_item` pins this.
 const OPERATION_START_ITEM_IDS: &[&str] = &[
     FILE_COPY_ID,

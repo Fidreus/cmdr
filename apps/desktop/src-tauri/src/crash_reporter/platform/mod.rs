@@ -32,6 +32,12 @@ const _: fn(&Path, &Path) = convert_raw_crash;
 const _: fn() -> u64 = current_image_base;
 const _: fn() -> usize = current_thread_count;
 const _: fn() -> Option<Vec<String>> = module_backtrace_frames;
+#[cfg(unix)]
+const _: fn() -> u64 = main_image_size;
+#[cfg(unix)]
+const _: unsafe fn(*const libc::c_void) -> u64 = interrupted_pc;
+#[cfg(unix)]
+const _: fn() -> Option<bool> = on_main_thread;
 
 /// Arms this OS's native-crash capture: the raw crash file at `raw_crash_path`, plus any
 /// sidecar under `data_dir`. Call only after the next-launch pass read the previous session's
@@ -59,6 +65,25 @@ pub(super) use imp::convert_raw_crash;
 /// The main image's load address in THIS process, or 0 when unknown. Only meaningful for a
 /// report built in-process: a relaunched process has a different ASLR slide.
 pub(super) use imp::current_image_base;
+
+/// The size of the main image's `__TEXT` in THIS process, or 0 when unknown. With the base, it
+/// tells our frames from a system library's. Normal context only: the signal handler reads the
+/// value `install` stored.
+#[cfg(unix)]
+pub(super) use imp::main_image_size;
+
+/// The interrupted program counter in a signal handler's `ucontext_t`, or 0. A plain field read,
+/// so async-signal-safe. It's the one frame `backtrace()` from inside the handler can't give.
+///
+/// # Safety
+///
+/// `ctx` must be the context the kernel passed an `SA_SIGINFO` handler, or null.
+#[cfg(unix)]
+pub(super) use imp::interrupted_pc;
+
+/// Whether the calling thread is the main one, or `None` when the OS can't say. Async-signal-safe.
+#[cfg(unix)]
+pub(super) use imp::on_main_thread;
 
 /// How many threads this process has right now, or 0 when the OS can't say.
 pub(super) use imp::current_thread_count;

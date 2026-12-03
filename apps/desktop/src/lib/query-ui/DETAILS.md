@@ -55,10 +55,12 @@ optional consumer-owned snippets bracketing the results table, each owning its o
 above it (a caveat about the answer, or a wait worth naming — Search's coverage note and its index-load hint) and
 `resultsExtra` below it (a second result kind — Search's "text in images" OCR grid). Other consumers omit both.
 
-`resultsNotice` is rendered with a `ResultsNoticeContext`, which today carries one field: `hasSearched`. It exists so a
-consumer's strip can stand down when the results area already speaks for the same thing. Search's index-load hint reads
+`resultsNotice` is rendered with a `ResultsNoticeContext`, which carries what only QueryDialog holds. `hasSearched` lets
+a consumer's strip stand down when the results area already speaks for the same thing: Search's index-load hint reads
 it, because `QueryResults` renders its own "loading drive index" state off `!isIndexReady && hasSearched`, and a second
-voice over it would say the same wait twice. Anything a notice can derive from its own state stays out of this type.
+voice over it would say the same wait twice. `rerun` is the ⏎ button's run, for a notice whose action changes a filter
+(Search's "Show them" under matches hidden in boring folders): changing the filter alone would leave the answer that
+prompted the click on screen. Anything a notice can derive from its own state stays out of this type.
 
 ### The controller split
 

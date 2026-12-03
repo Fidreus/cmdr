@@ -1,14 +1,25 @@
-//! The Linux arm: the home folder first, as GNOME Files and Dolphin list it.
+//! The Linux arm: the home folder first, as GNOME Files and Dolphin list it, then the Desktop,
+//! Documents, and Downloads folders wherever `user-dirs.dirs` puts them
+//! (`crate::platform::xdg_user_dirs`), so a German desktop seeds `~/Schreibtisch`. A folder the
+//! file turns off (points at the home folder) isn't seeded twice.
 
 use std::path::{Path, PathBuf};
 
+use crate::platform::xdg_user_dirs::{self, UserDir, UserDirs};
+
 pub(crate) fn default_seed(home: &Path) -> Vec<(PathBuf, &'static str)> {
-    vec![
-        (home.to_path_buf(), "Home"),
-        (home.join("Desktop"), "Desktop"),
-        (home.join("Documents"), "Documents"),
-        (home.join("Downloads"), "Downloads"),
+    seed_from(home, &xdg_user_dirs::of_this_user(home))
+}
+
+fn seed_from(home: &Path, dirs: &UserDirs) -> Vec<(PathBuf, &'static str)> {
+    let seeded = [
+        (UserDir::Desktop, "Desktop"),
+        (UserDir::Documents, "Documents"),
+        (UserDir::Downloads, "Downloads"),
     ]
+    .into_iter()
+    .filter_map(|(dir, name)| Some((dirs.get(dir)?.to_path_buf(), name)));
+    std::iter::once((home.to_path_buf(), "Home")).chain(seeded).collect()
 }
 
 #[cfg(test)]
@@ -17,9 +28,30 @@ mod tests {
 
     #[test]
     fn seeds_the_home_folder_first() {
-        let seed = default_seed(Path::new("/home/me"));
+        let home = Path::new("/home/me");
+        let seed = seed_from(home, &UserDirs::english(home));
         assert_eq!(seed[0], (PathBuf::from("/home/me"), "Home"));
         let names: Vec<&str> = seed.iter().map(|(_, name)| *name).collect();
         assert_eq!(names, vec!["Home", "Desktop", "Documents", "Downloads"]);
+        assert_eq!(seed[3].0, PathBuf::from("/home/me/Downloads"));
+    }
+
+    /// A desktop in another language names the folders its own way: the seed follows them,
+    /// and skips one the file points at the home folder.
+    #[test]
+    fn seeds_the_folders_where_user_dirs_puts_them() {
+        let home = Path::new("/home/me");
+        let dirs = UserDirs::parse(
+            b"XDG_DESKTOP_DIR=\"$HOME/\"\nXDG_DOCUMENTS_DIR=\"$HOME/Dokumente\"\nXDG_DOWNLOAD_DIR=\"/data/Downloads\"\n",
+            home,
+        );
+        assert_eq!(
+            seed_from(home, &dirs),
+            vec![
+                (PathBuf::from("/home/me"), "Home"),
+                (PathBuf::from("/home/me/Dokumente"), "Documents"),
+                (PathBuf::from("/data/Downloads"), "Downloads"),
+            ]
+        );
     }
 }

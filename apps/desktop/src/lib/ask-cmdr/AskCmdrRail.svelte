@@ -42,7 +42,7 @@
     import { cloudConsentState } from '#lib/ai/cloud-consent.svelte.js'
     import { getSetting, onSpecificSettingChange, type AiProvider } from '#lib/settings/index.js'
     import { dismissSessions, openSessions, sessionsState } from './ask-cmdr-sessions.svelte'
-    import type { SelectionAttachmentsRead } from '#lib/file-explorer/pane/selection-attachments-read.js'
+    import type { SelectionAttachmentsRead } from '#lib/file-explorer/selection/selection-attachments-read.js'
     import type { RevealPath } from './ask-cmdr-tool-line'
 
     interface Props {
@@ -174,7 +174,7 @@
 
     <header class="rail-header">
         <span class="header-glyph"><Icon name="sparkles" size={15} aria-hidden="true" /></span>
-        <span class="header-title">{tString('askCmdr.title')}</span>
+        <span class="type-panel-title">{tString('askCmdr.title')}</span>
         {#if badgeStatus}
             <StatusBadge status={badgeStatus} />
         {/if}
@@ -218,8 +218,8 @@
             {#if askCmdrState.messages.length === 0}
                 <div class="empty">
                     <span class="empty-glyph"><Icon name="sparkles" size={28} aria-hidden="true" /></span>
-                    <p class="empty-title">{tString('askCmdr.empty.title')}</p>
-                    <p class="empty-hint">{tString('askCmdr.empty.hint')}</p>
+                    <p class="empty-title type-panel-title">{tString('askCmdr.empty.title')}</p>
+                    <p class="empty-hint type-caption">{tString('askCmdr.empty.hint')}</p>
                 </div>
             {:else}
                 {#each askCmdrState.messages as message, index (index)}
@@ -233,7 +233,7 @@
                     />
                 {/if}
                 {#if longChatNudge() !== null}
-                    <div class="soft-cap">
+                    <div class="soft-cap type-caption">
                         <CloseButton
                             class="soft-cap-dismiss"
                             onclick={dismissLongChatNudge}
@@ -272,7 +272,7 @@
     /* Focus lands on the rail itself only from a click (it's out of the tab order), so it draws
        no ring: the region it marks is already the whole panel. */
     .ask-cmdr-rail:focus {
-        outline: none;
+        outline: none; /* allowed-focus-ring: click-only focus on a region; the whole panel is the marker */
     }
 
     .resize-handle {
@@ -307,12 +307,6 @@
     .header-glyph {
         display: flex;
         color: var(--color-accent-text);
-    }
-
-    .header-title {
-        font-size: var(--font-size-md);
-        font-weight: 600;
-        color: var(--color-text-primary);
     }
 
     .header-actions {
@@ -351,7 +345,7 @@
         margin-bottom: var(--spacing-sm);
         padding: var(--spacing-xs);
         font: inherit;
-        font-size: var(--font-size-sm);
+        font-size: var(--font-size-sm); /* allowed-typography: button text, sm accent has no named style */
         color: var(--color-accent-text);
         background: none;
         border: 1px solid var(--color-border);
@@ -378,14 +372,10 @@
 
     .empty-title {
         margin: 0;
-        font-size: var(--font-size-md);
-        font-weight: 600;
-        color: var(--color-text-primary);
     }
 
     .empty-hint {
         margin: 0;
-        font-size: var(--font-size-sm);
         line-height: var(--font-line-height-prose);
     }
 
@@ -397,8 +387,6 @@
         gap: var(--spacing-xs);
         padding: var(--spacing-sm);
         margin-top: var(--spacing-xs);
-        font-size: var(--font-size-sm);
-        color: var(--color-text-secondary);
         background: var(--color-bg-tertiary);
         border-radius: var(--radius-md);
     }
@@ -417,7 +405,6 @@
     .soft-cap-action {
         padding: var(--spacing-xxs) var(--spacing-sm);
         font: inherit;
-        font-size: var(--font-size-sm);
         color: var(--color-accent-text);
         background: none;
         border: 1px solid var(--color-border);

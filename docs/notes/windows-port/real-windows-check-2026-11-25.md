@@ -4,8 +4,8 @@ A check pass of PRs #1447, #1448, #1449, #1450, #1451, #1456, #1458, and #1459 i
 desktop, plus what the 2026-11-23 pass owed. Refs #942.
 
 - **Machine**: Mami (`ssh mami`), Windows 10 Pro 22H2 build 19045, Hungarian locale, 1600 × 900 at 100 %. How to reach
-  it and run the GUI: `real-windows-check-2026-11-19.md` and `build-progress.md` § "Builder hygiene". No USB stick was
-  plugged in, so no removable-drive check ran.
+  it and run the GUI: `real-windows-check-2026-11-19.md` and `docs/tooling/ci.md` § Windows lane (builder hygiene). No
+  USB stick was plugged in, so no removable-drive check ran.
 - **Build**: `main` at `ecafa5824c` (all eight PRs merged) in the warm pair `D:\src\cmdr-m6` + `D:\targets\m6`,
   `CARGO_BUILD_JOBS=2`, `pnpm tauri build --debug --no-bundle` started through `run-on-desktop.sh` (17 min, 15m 03s in
   cargo).

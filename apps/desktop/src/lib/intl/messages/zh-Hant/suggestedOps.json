@@ -212,9 +212,9 @@
   "@suggestedOps.folderWillBeCreatedTooltip": {
     "sourceHash": "2d28b7c"
   },
-  "suggestedOps.destinationLandsOn": "有個連結會把檔案送到另一個磁碟機：{path}",
+  "suggestedOps.destinationLandsOn": "有個符號連結會把檔案送到另一個磁碟機：{path}",
   "@suggestedOps.destinationLandsOn": {
-    "sourceHash": "d35d382"
+    "sourceHash": "e353c86"
   },
   "suggestedOps.destinationUnknown": "Cmdr 無法確認目標資料夾",
   "@suggestedOps.destinationUnknown": {

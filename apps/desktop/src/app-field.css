@@ -23,7 +23,7 @@ textarea {
 input::selection,
 textarea::selection {
   background: var(--color-accent-selection);
-  color: var(--color-text-primary);
+  color: var(--color-text-on-selection);
 }
 
 /* The frame. It carries the border, background, radius, padding, and the focus

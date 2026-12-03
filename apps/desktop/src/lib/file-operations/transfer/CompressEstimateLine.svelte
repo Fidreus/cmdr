@@ -10,7 +10,9 @@
      *
      * States: a value when the estimate is present, a subtle loading affordance
      * while a LOCAL scan is still running, and nothing otherwise — remote
-     * (SMB/MTP) scans never sample, so an absent estimate is honest. Kept out of
+     * (SMB/MTP) scans never sample, so an absent estimate is honest. For a 7z the same
+     * deflate figure reads as an upper limit (`upperBound`): LZMA2 nearly always packs
+     * smaller, so it says "up to" instead of "~" rather than vanishing. Kept out of
      * `TransferDialog.svelte` so that file's line budget stays put.
      */
     import { onMount } from 'svelte'
@@ -30,9 +32,11 @@
         /** Local source? Only local scans sample, so the loading affordance is
          *  suppressed for remote sources (which never produce an estimate). */
         sourceIsLocal: boolean
+        /** The archive is a 7z: the zip estimate is its upper limit, worded "up to". */
+        upperBound?: boolean
     }
 
-    const { estimate, isScanning, sourceIsLocal }: Props = $props()
+    const { estimate, isScanning, sourceIsLocal, upperBound = false }: Props = $props()
 
     const LEVEL_ID = 'behavior.archiveCompressionLevel'
     let level = $state(getSetting(LEVEL_ID))
@@ -43,22 +47,32 @@
     )
 
     const scaledBytes = $derived(estimate ? Math.round(scaleCompressedEstimate(estimate, level)) : null)
+    const label = $derived(
+        tString(upperBound ? 'fileOperations.transferDialog.estimatedSizeUpTo' : 'fileOperations.transferDialog.estimatedSize'),
+    )
+    const labelTooltip = $derived(
+        tString(
+            upperBound
+                ? 'fileOperations.transferDialog.estimatedSizeUpToTooltip'
+                : 'fileOperations.transferDialog.estimatedSizeTooltip',
+        ),
+    )
     const showLoading = $derived(sourceIsLocal && isScanning && estimate === null)
 </script>
 
 {#if scaledBytes !== null}
-    <p class="estimate">
+    <p class="estimate type-caption">
         <span
             class="estimate-label"
-            use:tooltip={{ text: tString('fileOperations.transferDialog.estimatedSizeTooltip') }}
+            use:tooltip={{ text: labelTooltip }}
         >
-            {tString('fileOperations.transferDialog.estimatedSize')}
+            {label}
         </span>
-        <span class="estimate-value">~ <Size bytes={scaledBytes} /></span>
+        <span class="estimate-value">{#if !upperBound}~ {/if}<Size bytes={scaledBytes} /></span>
     </p>
 {:else if showLoading}
-    <p class="estimate">
-        <span class="estimate-label">{tString('fileOperations.transferDialog.estimatedSize')}</span>
+    <p class="estimate type-caption">
+        <span class="estimate-label">{label}</span>
         <Spinner size="sm" />
     </p>
 {/if}
@@ -69,8 +83,6 @@
         align-items: center;
         gap: var(--spacing-sm);
         margin: 0;
-        font-size: var(--font-size-sm);
-        color: var(--color-text-secondary);
     }
 
     .estimate-label {

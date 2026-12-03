@@ -31,7 +31,7 @@ import (
 // ciFilterGatedChecks maps each change filter that gates single checks in the light lane to
 // those checks. Each must cover its checks' fingerprints (rule 7).
 var ciFilterGatedChecks = map[string][]string{
-	"termbase":  {"desktop-i18n-termbase"},
+	"i18n":      {"desktop-i18n-catalogs"},
 	"changelog": {"changelog-commit-links"},
 	"scorecard": {"scorecard-local"},
 	"scripts": {
@@ -79,13 +79,13 @@ func parseCIFilters(ciYml string) map[string][]string {
 	for _, name := range block.order {
 		var out []string
 		for _, p := range block.raw[name] {
-			alias, isAlias := strings.CutPrefix(p, "*")
+			alias, isAlias := strings.CutPrefix(p, ciFilterAliasMark)
 			if !isAlias {
 				out = append(out, p)
 				continue
 			}
 			for _, ap := range block.raw[block.anchors[alias]] {
-				if !strings.HasPrefix(ap, "*") {
+				if !strings.HasPrefix(ap, ciFilterAliasMark) {
 					out = append(out, ap)
 				}
 			}
@@ -154,9 +154,13 @@ func (b *ciFilterBlock) addItem(filter, line string) {
 	if m := filterPathRe.FindStringSubmatch(line); m != nil {
 		b.raw[filter] = append(b.raw[filter], m[1])
 	} else if m := ciFilterAliasRe.FindStringSubmatch(line); m != nil {
-		b.raw[filter] = append(b.raw[filter], "*"+m[1])
+		b.raw[filter] = append(b.raw[filter], ciFilterAliasMark+m[1])
 	}
 }
+
+// ciFilterAliasMark tags an alias placeholder in `ciFilterBlock.raw`. A NUL can't start a path, so
+// a quoted pattern that starts with `*` (`'**'`, `'**/x'`) never reads as an alias.
+const ciFilterAliasMark = "\x00alias:"
 
 // laneRuleContext is what rule 6 reads from ci.yml once.
 type laneRuleContext struct {

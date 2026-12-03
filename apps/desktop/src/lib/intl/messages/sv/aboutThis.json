@@ -682,6 +682,98 @@
   "@aboutThis.owner.partOfOs": {
     "sourceHash": "627aa11"
   },
+  "aboutThis.owner.partOfMacOs": "En del av macOS",
+  "@aboutThis.owner.partOfMacOs": {
+    "sourceHash": "f8ddec4"
+  },
+  "aboutThis.owner.toolHow": "Känns igen på mappens namn. Cmdr kontrollerar inte att verktyget är installerat.",
+  "@aboutThis.owner.toolHow": {
+    "sourceHash": "e6f4a55"
+  },
+  "aboutThis.homeTool.cargo": "Cargo, pakethanteraren för Rust",
+  "@aboutThis.homeTool.cargo": {
+    "sourceHash": "f0f13ae"
+  },
+  "aboutThis.homeTool.rustup": "rustup, installeraren för Rusts verktygskedjor",
+  "@aboutThis.homeTool.rustup": {
+    "sourceHash": "58f4f40"
+  },
+  "aboutThis.homeTool.npm": "npm, pakethanteraren för Node.js",
+  "@aboutThis.homeTool.npm": {
+    "sourceHash": "bff0e21"
+  },
+  "aboutThis.homeTool.nvm": "nvm, en versionshanterare för Node.js",
+  "@aboutThis.homeTool.nvm": {
+    "sourceHash": "4915465"
+  },
+  "aboutThis.homeTool.bun": "Bun, en körtid och pakethanterare för JavaScript",
+  "@aboutThis.homeTool.bun": {
+    "sourceHash": "019a54a"
+  },
+  "aboutThis.homeTool.docker": "Dockers kommandoradsverktyg",
+  "@aboutThis.homeTool.docker": {
+    "sourceHash": "92ed114"
+  },
+  "aboutThis.homeTool.kubectl": "kubectl, kommandoradsverktyget för Kubernetes",
+  "@aboutThis.homeTool.kubectl": {
+    "sourceHash": "e086c96"
+  },
+  "aboutThis.homeTool.awsCli": "Kommandoradsverktyget för AWS",
+  "@aboutThis.homeTool.awsCli": {
+    "sourceHash": "1dc7427"
+  },
+  "aboutThis.homeTool.ssh": "SSH, för att logga in på andra datorer",
+  "@aboutThis.homeTool.ssh": {
+    "sourceHash": "45b1d3f"
+  },
+  "aboutThis.homeTool.gnuPg": "GnuPG, för nycklar som krypterar och signerar",
+  "@aboutThis.homeTool.gnuPg": {
+    "sourceHash": "f5294a5"
+  },
+  "aboutThis.homeTool.gradle": "Gradle, ett byggverktyg",
+  "@aboutThis.homeTool.gradle": {
+    "sourceHash": "35a1340"
+  },
+  "aboutThis.homeTool.maven": "Maven, ett byggverktyg",
+  "@aboutThis.homeTool.maven": {
+    "sourceHash": "91ab49c"
+  },
+  "aboutThis.homeTool.sdkman": "SDKMAN!, en hanterare för Java och andra utvecklingspaket",
+  "@aboutThis.homeTool.sdkman": {
+    "sourceHash": "70d85b6"
+  },
+  "aboutThis.homeTool.pyenv": "pyenv, en versionshanterare för Python",
+  "@aboutThis.homeTool.pyenv": {
+    "sourceHash": "931ea3a"
+  },
+  "aboutThis.homeTool.rbenv": "rbenv, en versionshanterare för Ruby",
+  "@aboutThis.homeTool.rbenv": {
+    "sourceHash": "b68171a"
+  },
+  "aboutThis.homeTool.nuGet": "NuGet, pakethanteraren för .NET",
+  "@aboutThis.homeTool.nuGet": {
+    "sourceHash": "ef8efdf"
+  },
+  "aboutThis.homeTool.dotNet": "Kommandoradsverktygen för .NET",
+  "@aboutThis.homeTool.dotNet": {
+    "sourceHash": "c3d8d6d"
+  },
+  "aboutThis.homeTool.pub": "pub, pakethanteraren för Dart",
+  "@aboutThis.homeTool.pub": {
+    "sourceHash": "e704dc5"
+  },
+  "aboutThis.homeTool.vsCode": "Tilläggen för Visual Studio Code",
+  "@aboutThis.homeTool.vsCode": {
+    "sourceHash": "4a93a8e"
+  },
+  "aboutThis.homeTool.ohMyZsh": "Oh My Zsh, en uppsättning inställningar för skalet Zsh",
+  "@aboutThis.homeTool.ohMyZsh": {
+    "sourceHash": "011906b"
+  },
+  "aboutThis.homeTool.ollama": "Ollama, för att köra AI-modeller på den här datorn",
+  "@aboutThis.homeTool.ollama": {
+    "sourceHash": "7959bf4"
+  },
   "aboutThis.owner.installedBy": "Paketet {pkgId} installerade det",
   "@aboutThis.owner.installedBy": {
     "sourceHash": "c3271fd"
@@ -725,6 +817,18 @@
   "aboutThis.standardFolder.public": "Mappen Delad",
   "@aboutThis.standardFolder.public": {
     "sourceHash": "c4d7b03"
+  },
+  "aboutThis.standardFolder.videos": "Mappen Video",
+  "@aboutThis.standardFolder.videos": {
+    "sourceHash": "8a56d72"
+  },
+  "aboutThis.standardFolder.templates": "Mappen Mallar",
+  "@aboutThis.standardFolder.templates": {
+    "sourceHash": "56f682b"
+  },
+  "aboutThis.standardFolder.named": "Mappen {name}",
+  "@aboutThis.standardFolder.named": {
+    "sourceHash": "48ae5d8"
   },
   "aboutThis.standardFolder.homeLibrary": "Mappen Bibliotek i din hemmapp",
   "@aboutThis.standardFolder.homeLibrary": {
@@ -1038,6 +1142,22 @@
   "aboutThis.removal.regeneratedCache": "{hasApp, select, yes {Det är en cache för {app}: {app} skriver den igen och är långsammare tills det är klart.} other {Det är en cache: det som skrev den skriver den igen och är långsammare tills det är klart.}}",
   "@aboutThis.removal.regeneratedCache": {
     "sourceHash": "9e428d5"
+  },
+  "aboutThis.removal.toolKeys": "{tool} sparar nycklar eller inloggningar här: du skulle behöva logga in eller ställa in åtkomsten igen, och en nyckel som inte finns någon annanstans försvinner permanent.",
+  "@aboutThis.removal.toolKeys": {
+    "sourceHash": "0bbb85a"
+  },
+  "aboutThis.removal.toolSettings": "{tool} sparar sina inställningar här, och de skulle återställas till standard.",
+  "@aboutThis.removal.toolSettings": {
+    "sourceHash": "43f67e3"
+  },
+  "aboutThis.removal.toolInstalls": "{tool} sparar det som installerats här, och allt som använder det slutar fungera tills det installeras igen.",
+  "@aboutThis.removal.toolInstalls": {
+    "sourceHash": "d048a65"
+  },
+  "aboutThis.removal.toolCache": "{tool} sparar en cache här som hämtas eller byggs igen vid behov, vilket tar tid och kan kräva internet.",
+  "@aboutThis.removal.toolCache": {
+    "sourceHash": "25775ab"
   },
   "aboutThis.removal.otherNamesRemain": "{count, plural, one {Ett annat namn pekar på samma innehåll, som blir kvar.} other {{countText} andra namn pekar på samma innehåll, som blir kvar.}}",
   "@aboutThis.removal.otherNamesRemain": {

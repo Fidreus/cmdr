@@ -9,7 +9,7 @@
   host's (`onClose`), which cancels the request.
 -->
 <script lang="ts">
-    import { onMount } from 'svelte'
+    import { onMount, untrack } from 'svelte'
     import type { AboutAction, AboutTarget } from '#lib/ipc/bindings.js'
     import { t, tString } from '#lib/intl/messages.svelte.js'
     import ModalDialog from '#lib/ui/ModalDialog.svelte'
@@ -26,7 +26,7 @@
     import AboutRow from './AboutRow.svelte'
     import AboutVerdict from './AboutVerdict.svelte'
     import AboutAiHint from './AboutAiHint.svelte'
-    import { hintWhy, verdictPlace } from './about-verdict'
+    import { drawnVerdictPlace, hintWhy, verdictPlace, type VerdictPlace } from './about-verdict'
     import { useInlineSize } from '#lib/utils/inline-size-action.js'
     import { eventMatchesCommand } from '#lib/shortcuts/index.js'
     import { claimKey } from '#lib/shortcuts/claim-key.js'
@@ -47,9 +47,23 @@
         aiHintDismissed: boolean
         /** The hint line's ×: remember it, for every card. */
         onDismissAiHint: () => void
+        /**
+         * Where the take most likely goes, from the settings at open (`expectedTakePlace`): what the first frame
+         * reserves when the take's answer isn't in yet. Defaults to the answer's place, or none (the gallery).
+         */
+        expectedTakePlace?: VerdictPlace
     }
 
-    const { card, onClose, onGoTo, onAct, onStopVerdict, aiHintDismissed, onDismissAiHint }: Props = $props()
+    const {
+        card,
+        onClose,
+        onGoTo,
+        onAct,
+        onStopVerdict,
+        aiHintDismissed,
+        onDismissAiHint,
+        expectedTakePlace = 'none',
+    }: Props = $props()
 
     const TARGET_ICON: Record<AboutTarget, IconName> = {
         file: 'file',
@@ -81,6 +95,8 @@
      * after the first frame (its searches scan the whole arena: hundreds of ms on a big drive) moves nothing below.
      */
     const CONTENTS_RESERVED_LINES = 19
+    /** What's inside's held height: exactly its reservation, so a digest longer than it is cut there until the settle. */
+    const contentsHeight = `calc(${String(CONTENTS_RESERVED_LINES)} * var(--font-line-height-normal) * 1em)`
     const name = $derived.by(() => {
         const identity = card.facts.identity
         return identity?.kind === 'identity' && identity.fact.state === 'known' ? identity.fact.value.name : card.subject.name
@@ -106,9 +122,18 @@
         }
     })
 
-    /** Where the AI take goes: its own column, a hint line under the footer, or nowhere. */
-    const place = $derived(verdictPlace(card.verdict))
-    const hint = $derived(card.unavailable || aiHintDismissed ? null : hintWhy(card.verdict))
+    /**
+     * Where the AI take goes: its own column, a hint line under the footer, or nowhere. The first frame's place holds
+     * until the facts settle (`drawnVerdictPlace`), so a take answering late fills the column already there, and the
+     * card's width and footer never change before the settle.
+     */
+    const firstFramePlace = untrack(() => (card.verdict === null ? expectedTakePlace : verdictPlace(card.verdict)))
+    const place = $derived(drawnVerdictPlace(firstFramePlace, card.verdict, card.settled))
+    /** The take's answer, when it belongs in the place drawn. A column held for a hint answer stays empty. */
+    const takeInPlace = $derived(card.verdict !== null && verdictPlace(card.verdict) === place ? card.verdict : null)
+    /** The hint line, or its reserved height (`null` reason) while the answer isn't in. */
+    const showsHint = $derived(place === 'hint' && !aiHintDismissed && !card.unavailable)
+    const hint = $derived(showsHint ? hintWhy(takeInPlace) : null)
     /** The take has a column only on a card with facts. */
     const withTake = $derived(place === 'column' && !card.unavailable)
 
@@ -161,11 +186,14 @@
 
 <!-- A setting stands between the card and an AI take: one line under the buttons, until its × hides it for good. -->
 {#snippet aiHintNote()}
-    {#if hint}<AboutAiHint why={hint} onDismiss={onDismissAiHint} />{/if}
+    {#if hint}<AboutAiHint why={hint} onDismiss={onDismissAiHint} />{:else}
+        <!-- The line's height, held for an answer that isn't in yet: AI off is the one hint the settings predict. -->
+        <div class="hint-reserved" aria-hidden="true" inert><AboutAiHint why={{ kind: 'aiOff' }} onDismiss={() => {}} /></div>
+    {/if}
 {/snippet}
 
 <ModalDialog
-    footerNote={hint ? aiHintNote : undefined}
+    footerNote={showsHint ? aiHintNote : undefined}
     titleId="about-this-title"
     dialogId="tell-me-about-this"
     resizable
@@ -192,7 +220,7 @@
         DOM order is the reading and Tab order: facts, removal, then the take.
     -->
     <div
-        class="layout"
+        class="layout type-small"
         class:two-columns={withTake && !stacked}
         class:stacked
         data-layout={withTake ? (stacked ? 'stacked' : 'twoColumns') : 'oneColumn'}
@@ -213,15 +241,12 @@
 
                     {#each sections as view (view.section)}
                         <section class="section" aria-labelledby="about-section-{view.section}" data-section={view.section}>
-                            <h3 id="about-section-{view.section}">{t(SECTION_TITLE[view.section])}</h3>
+                            <h3 id="about-section-{view.section}" class="type-small-heading">{t(SECTION_TITLE[view.section])}</h3>
                             {#if view.collapsed}
                                 <p class="quiet">{t(collapsedLine(view))}</p>
                             {:else}
-                                <dl
-                                    style:min-height={view.section === 'contents' && !card.settled
-                                        ? `calc(${String(CONTENTS_RESERVED_LINES)} * var(--font-line-height-normal) * 1em)`
-                                        : null}
-                                >
+                                {@const held = view.section === 'contents' && !card.settled ? contentsHeight : null}
+                                <dl class:held={held !== null} style:min-height={held} style:max-height={held}>
                                     {#each view.rows as row (row.kind)}
                                         <AboutRow {row} {target} settled={card.settled} subjectPath={card.subject.path} {onGoTo} />
                                     {/each}
@@ -234,24 +259,27 @@
 
             {#if card.plan && !card.unavailable}
                 <section class="section removal" aria-labelledby="about-section-removal" data-removal>
-                    <h3 id="about-section-removal">{t(SECTION_TITLE.removal)}</h3>
+                    <h3 id="about-section-removal" class="type-small-heading">{t(SECTION_TITLE.removal)}</h3>
                     <AboutRemoval removal={card.derived?.removal ?? null} settled={card.settled} />
                 </section>
             {/if}
         </div>
 
-        {#if withTake && card.verdict}
+        {#if withTake && (takeInPlace !== null || card.verdict === null)}
             <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
             <div
-                class="take-column"
+                class="take-column focus-ring"
                 bind:this={takeColumn}
                 data-take-column
                 role="region"
                 aria-label={tString('aboutThis.verdict.column')}
                 tabindex={takeOverflows ? 0 : undefined}
             >
-                <AboutVerdict verdict={card.verdict} onStop={onStopVerdict} />
+                <AboutVerdict verdict={takeInPlace} onStop={onStopVerdict} />
             </div>
+        {:else if withTake}
+            <!-- The column the first frame drew, held empty until the settle: the answer belongs elsewhere. -->
+            <div class="take-column" data-take-column="held" aria-hidden="true"></div>
         {/if}
     </div>
     <p class="sr-only" aria-live="polite">{announcement}</p>
@@ -292,7 +320,6 @@
         flex: 1 1 auto;
         gap: var(--spacing-xl);
         min-height: 0;
-        font-size: var(--font-size-sm);
     }
 
     .layout.stacked {
@@ -325,7 +352,7 @@
         overflow-y: auto;
         scrollbar-gutter: stable;
         margin-right: calc(var(--spacing-scrollbar-width) * -1);
-        outline: none;
+        outline: none; /* allowed-focus-ring: the card takes focus programmatically so keys scroll it; it's a reading surface, not a control */
     }
 
     .layout.two-columns .card {
@@ -349,7 +376,6 @@
         overflow-y: auto;
         scrollbar-gutter: stable;
         margin-right: calc(var(--spacing-scrollbar-width) * -1);
-        outline: none;
     }
 
     /* Below the facts on a narrow card: its own height, up to a share of the window, and it doesn't give way; the facts'
@@ -359,9 +385,8 @@
         max-height: 40vh;
     }
 
-    .take-column:focus-visible {
-        outline: 2px solid var(--color-accent);
-        outline-offset: 2px;
+    .hint-reserved {
+        visibility: hidden;
     }
 
     .volume-note,
@@ -378,9 +403,6 @@
 
     h3 {
         margin: 0;
-        font-size: var(--font-size-sm);
-        font-weight: 600;
-        color: var(--color-text-primary);
     }
 
     dl {
@@ -388,6 +410,11 @@
         display: flex;
         flex-direction: column;
         gap: var(--spacing-xxs);
+    }
+
+    /* Cut at the reservation until the settle; `hidden` so focus still scrolls a place row past the cut into view. */
+    dl.held {
+        overflow: hidden;
     }
 
     .quiet {

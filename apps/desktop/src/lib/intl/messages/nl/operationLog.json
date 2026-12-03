@@ -39,8 +39,8 @@
   "@operationLog.dialog.rollBackSelected": {
     "sourceHash": "d28d5c7"
   },
-  "operationLog.dialog.selectedCount": "{count, plural, one {{selectedText} van {selectableText} geselecteerd} other {{selectedText} van {selectableText} geselecteerd}}",
-  "@operationLog.dialog.selectedCount": {
+  "operationLog.dialog.checkedCount": "{count, plural, one {{selectedText} van {selectableText} geselecteerd} other {{selectedText} van {selectableText} geselecteerd}}",
+  "@operationLog.dialog.checkedCount": {
     "sourceHash": "8891bd3"
   },
   "operationLog.dialog.close": "Sluit",
@@ -153,9 +153,9 @@
   "@operationLog.tree.backfilling": {
     "sourceHash": "45f623f"
   },
-  "operationLog.tree.backfillProgress": "{doneText} van {totalText} onderdelen gelezen",
+  "operationLog.tree.backfillProgress": "{count, plural, one {{doneText} van {totalText} onderdeel gelezen} other {{doneText} van {totalText} onderdelen gelezen}}",
   "@operationLog.tree.backfillProgress": {
-    "sourceHash": "230eb62"
+    "sourceHash": "51725d2"
   },
   "operationLog.tree.indexesBuilding": "Cmdr maakt je geschiedenis klaar na een update. De onderdelen verschijnen zo.",
   "@operationLog.tree.indexesBuilding": {

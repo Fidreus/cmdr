@@ -26,6 +26,7 @@ use std::sync::Arc;
 use cmdr_fs::metadata::Xattr;
 use cmdr_fs::rt::Runtime;
 
+use super::damage::{InputFaults, Tapped};
 use super::error::ArchiveError;
 use super::extract::{Delivery, SubtreeMember, SubtreeTx};
 use super::format::{TarCodec, open_tar_decoder};
@@ -53,6 +54,12 @@ pub(super) struct TarStore {
 impl TarStore {
     pub(super) fn new(codec: TarCodec, members: HashMap<String, TarMember>) -> Self {
         Self { codec, members }
+    }
+
+    /// Where `inner`'s data starts in the (decompressed) stream: the order the
+    /// one-pass producer yields members in.
+    pub(super) fn stream_position(&self, inner: &str) -> Option<u64> {
+        self.members.get(inner).map(|member| member.data_offset)
     }
 
     /// The one-pass producer for `wanted` (sanitized path → member), each matched
@@ -120,12 +127,11 @@ pub(super) fn parse(
     source: Arc<dyn ArchiveByteSource>,
     codec: TarCodec,
 ) -> Result<Vec<(RawEntry, TarMember)>, ArchiveError> {
-    let decoded = open_tar_decoder(codec, Box::new(SourceReader::new(source)))?;
-    let mut archive = tar::Archive::new(decoded);
+    let (mut archive, faults) = open_archive(source, codec)?;
     let mut out: Vec<(RawEntry, TarMember)> = Vec::new();
 
-    for entry in archive.entries()? {
-        let mut entry = entry?;
+    for entry in archive.entries().map_err(|err| faults.classify(err))? {
+        let mut entry = entry.map_err(|err| faults.classify(err))?;
         let xattrs = pax_xattrs(&mut entry);
         let header = entry.header();
         let entry_type = header.entry_type();
@@ -260,16 +266,32 @@ fn stream_compressed_member(
 fn for_each_member(
     source: Arc<dyn ArchiveByteSource>,
     codec: TarCodec,
-    mut visit: impl FnMut(&mut tar::Entry<'_, Box<dyn Read + Send + '_>>) -> ControlFlow<()>,
+    mut visit: impl FnMut(&mut tar::Entry<'_, TarInput>) -> ControlFlow<()>,
 ) -> Result<ControlFlow<()>, ArchiveError> {
-    let decoded = open_tar_decoder(codec, Box::new(SourceReader::new(source)))?;
-    let mut archive = tar::Archive::new(decoded);
-    for entry in archive.entries()? {
-        if visit(&mut entry?).is_break() {
+    let (mut archive, faults) = open_archive(source, codec)?;
+    for entry in archive.entries().map_err(|err| faults.classify(err))? {
+        if visit(&mut entry.map_err(|err| faults.classify(err))?).is_break() {
             return Ok(ControlFlow::Break(()));
         }
     }
     Ok(ControlFlow::Continue(()))
+}
+
+/// The `tar` parser's input: the decoded stream, tapped.
+type TarInput = Tapped<Box<dyn Read + Send>>;
+
+/// The `tar` parser over `source`'s decoded stream, and its input's faults: a
+/// header or skip failure (`tar` says "unexpected EOF during skip" as `Other`)
+/// on bytes that arrived fine is damage, so the parser's errors pass
+/// [`InputFaults::classify`] (`super::damage`). Entry reads need no classifying:
+/// they only pass the input's own errors up.
+fn open_archive(
+    source: Arc<dyn ArchiveByteSource>,
+    codec: TarCodec,
+) -> Result<(tar::Archive<TarInput>, InputFaults), ArchiveError> {
+    let decoded = open_tar_decoder(codec, Box::new(SourceReader::new(source)))?;
+    let faults = InputFaults::default();
+    Ok((tar::Archive::new(faults.tap(decoded)), faults))
 }
 
 /// Reads a member nobody wants through the decoder ourselves, so the consumer

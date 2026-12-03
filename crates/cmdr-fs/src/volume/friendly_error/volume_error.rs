@@ -11,6 +11,8 @@
 use std::path::{Path, PathBuf};
 
 use crate::app_path::AppPath;
+use crate::os_error::OsErrorClass;
+use crate::tcc_paths::{self, NetworkFilesystem};
 
 use super::errno::listing_error_from_class;
 use super::{ErrorCategory, ListingError, ListingErrorReason, kinds};
@@ -93,13 +95,7 @@ pub fn archive_needs_password_listing_error(container: LockedContainer, wrong_at
 ///
 /// A path whose own scheme names its backend (`refuser_of_path`) never touches TCC or
 /// a mount: a phone, a connected server, or an S3 account said no, and macOS has no
-/// part in it. For the rest, TCC gates a whole volume or folder tree rather than
-/// individual subfolders, so it only explains the denial when the gate itself is shut
-/// (`tcc_denial_is_plausible` probes that); then the dedicated reason points at both
-/// Full Disk Access and the per-folder Files & Folders pane. With TCC ruled out, a
-/// denial on a mounted share came from the file server, and sending the user to System
-/// Settings would have them hunt for a permission they already hold. Everything else
-/// is ordinary filesystem permissions.
+/// part in it. The rest is a native path, split by [`local_denial_listing_error`].
 ///
 /// `native` crosses the path to the OS only once the text-only remote split
 /// ruled out a phone, server, or object store: the TCC and mount probes are
@@ -108,6 +104,7 @@ pub fn archive_needs_password_listing_error(container: LockedContainer, wrong_at
 fn permission_denied_listing_error(
     path_display: &str,
     raw: String,
+    raw_os_error: Option<i32>,
     native: &dyn Fn() -> Option<PathBuf>,
 ) -> ListingError {
     match crate::volume::refuser_of_path(path_display) {
@@ -115,12 +112,66 @@ fn permission_denied_listing_error(
         Some(RemoteRefuser::Server) => kinds::server_refused(raw),
         Some(RemoteRefuser::ObjectStore) => kinds::object_store_refused(path_display, raw),
         None => match native() {
-            Some(path) if crate::tcc_paths::tcc_denial_is_plausible(&path) => kinds::tcc_restricted(path_display, raw),
-            Some(path) if crate::tcc_paths::is_network_volume_path(&path) => {
-                kinds::remote_permission_denied(path_display, raw)
+            Some(path) => {
+                let share = tcc_paths::network_share_of(&path);
+                local_denial_listing_error(
+                    path_display,
+                    raw,
+                    LocalDenial {
+                        class: raw_os_error.map(OsErrorClass::of_code),
+                        share: share.as_ref().map(|share| share.filesystem),
+                        share_root_refuses: &|| {
+                            share
+                                .as_ref()
+                                .is_some_and(|share| share.root == path || tcc_paths::read_is_denied(&share.root))
+                        },
+                        tcc_plausible: &|| tcc_paths::tcc_denial_is_plausible(&path),
+                    },
+                )
             }
-            _ => kinds::permission_denied(path_display, raw),
+            None => kinds::permission_denied(path_display, raw),
         },
+    }
+}
+
+/// What a permission denial on a native path has to go on: the errno's class, the
+/// mounted network share the path sits on (from the mount table, never the server),
+/// and two lazy probes, so a test can fake a share and a server refusing it.
+pub(super) struct LocalDenial<'a> {
+    /// The errno's class, when the denial carried one.
+    pub(super) class: Option<OsErrorClass>,
+    /// The filesystem of the network share the path is on, if any.
+    pub(super) share: Option<NetworkFilesystem>,
+    /// Whether the share's root refuses too (the path IS the root, or reading it is denied).
+    pub(super) share_root_refuses: &'a dyn Fn() -> bool,
+    /// Whether a shut macOS TCC gate covers the path (`tcc_paths::tcc_denial_is_plausible`).
+    pub(super) tcc_plausible: &'a dyn Fn() -> bool,
+}
+
+/// Who refused a native path, in order:
+///
+/// - **An NFS share whose root refuses too** is the server turning this Mac away:
+///   `NfsMountRefused`, whatever the errno. A `secure` export (QNAP, Synology, and
+///   TrueNAS write it by default) answers an unprivileged port with `NFS3ERR_PERM`,
+///   which reaches us as `EPERM`, the very errno TCC uses, so the errno can't decide it.
+///   ❌ Don't ask `tcc_plausible` first: it reads the same share root, which the refusing
+///   server refuses too, so it says "shut" for both causes (`DETAILS.md` § The
+///   permission-denied split).
+/// - **An NFS share whose root opens** refuses only this folder: `RemotePermissionDenied`.
+/// - **`EACCES` on any mounted share** is the server's too: TCC answers `EPERM` only
+///   (verified in `cmdr-index`'s `scanner/refusal.rs`).
+/// - Otherwise TCC explains it only when its gate is shut; then a mounted share's
+///   server refused it, and anything else is ordinary filesystem permissions.
+pub(super) fn local_denial_listing_error(path_display: &str, raw: String, facts: LocalDenial<'_>) -> ListingError {
+    match facts.share {
+        Some(NetworkFilesystem::Nfs) if (facts.share_root_refuses)() => kinds::nfs_mount_refused(path_display, raw),
+        Some(NetworkFilesystem::Nfs) => kinds::remote_permission_denied(path_display, raw),
+        Some(_) if facts.class == Some(OsErrorClass::AccessDenied) => {
+            kinds::remote_permission_denied(path_display, raw)
+        }
+        _ if (facts.tcc_plausible)() => kinds::tcc_restricted(path_display, raw),
+        Some(_) => kinds::remote_permission_denied(path_display, raw),
+        None => kinds::permission_denied(path_display, raw),
     }
 }
 
@@ -158,7 +209,9 @@ fn classify(err: &VolumeError, path_display: String, native: &dyn Fn() -> Option
             }
         }
         VolumeError::NotFound(_) => kinds::not_found(&path_display, raw),
-        VolumeError::PermissionDenied { .. } => permission_denied_listing_error(&path_display, raw, native),
+        VolumeError::PermissionDenied { raw_os_error, .. } => {
+            permission_denied_listing_error(&path_display, raw, *raw_os_error, native)
+        }
         VolumeError::AlreadyExists(_) => kinds::already_exists(&path_display, raw),
         VolumeError::NotSupported => kinds::not_supported(raw),
         VolumeError::DeviceDisconnected(_) => kinds::device_disconnected(&path_display, raw),
@@ -199,6 +252,9 @@ fn classify(err: &VolumeError, path_display: String, native: &dyn Fn() -> Option
         // Copy-only too (a server-side copy's source changed under it); mapped
         // defensively to the generic serious I/O reason.
         VolumeError::SourceChanged(_) => kinds::io_serious(&path_display, &raw, raw.clone()),
+        // Upload-only (an MTP device that never answered `SendObject`); a listing
+        // never writes. Mapped defensively to the generic serious I/O reason.
+        VolumeError::WriteNotConfirmed(_) => kinds::io_serious(&path_display, &raw, raw.clone()),
         // Read-only too (a copy skips the item); a listing never reads bytes.
         VolumeError::NoContent(_) => kinds::not_supported(raw),
         // Delete-only (an S3 folder whose keys can't list); a listing never deletes.
@@ -255,12 +311,7 @@ fn classify(err: &VolumeError, path_display: String, native: &dyn Fn() -> Option
         VolumeError::IoError {
             raw_os_error: Some(errno),
             ..
-        } => listing_error_from_class(
-            crate::os_error::OsErrorClass::of_code(*errno),
-            *errno,
-            &path_display,
-            err,
-        ),
+        } => listing_error_from_class(OsErrorClass::of_code(*errno), *errno, &path_display, err),
         VolumeError::IoError {
             raw_os_error: None,
             message,

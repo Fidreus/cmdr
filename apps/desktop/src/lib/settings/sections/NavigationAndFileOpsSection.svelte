@@ -267,7 +267,6 @@
 <style>
     .operation-log-intro {
         margin: 0 0 var(--spacing-md);
-        font-size: var(--font-size-sm);
         color: var(--color-text-secondary);
     }
 </style>

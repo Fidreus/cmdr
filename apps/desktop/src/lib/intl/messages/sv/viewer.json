@@ -527,5 +527,25 @@
   "viewer.error.linkNeedsConsent": "Den här filen ligger bakom en länk till en annan server, och Cmdr har inte tillåtelse att logga in där ännu. Öppna dess mapp i en panel för att bestämma.",
   "@viewer.error.linkNeedsConsent": {
     "sourceHash": "b9b3e1f"
+  },
+  "viewer.error.permissionDenied.systemPrivacy": "macOS hindrar Cmdr från att öppna den här filen. Ge Cmdr {fullDiskAccess} i {systemSettings} → {privacyAndSecurity} → {fullDiskAccess} och öppna sedan filen igen.",
+  "@viewer.error.permissionDenied.systemPrivacy": {
+    "sourceHash": "2da9601"
+  },
+  "viewer.error.permissionDenied.filePermissions": "Du har inte behörighet att läsa den här filen. Filens ägare eller en administratör kan ge dig åtkomst.",
+  "@viewer.error.permissionDenied.filePermissions": {
+    "sourceHash": "5e00a7a"
+  },
+  "viewer.error.permissionDenied.server": "Servern låter inte kontot du anslöt med läsa den här filen. Den som hanterar servern kan ge kontot åtkomst.",
+  "@viewer.error.permissionDenied.server": {
+    "sourceHash": "5fb7852"
+  },
+  "viewer.error.permissionDenied.phone": "Android reserverar den här filen för systemet och dess appar, så Cmdr kan inte öppna den.",
+  "@viewer.error.permissionDenied.phone": {
+    "sourceHash": "4ae1f15"
+  },
+  "viewer.error.deviceDisconnected": "Enheten, telefonen eller servern med den här filen har kopplats från. Försök igen så fort den är tillbaka.",
+  "@viewer.error.deviceDisconnected": {
+    "sourceHash": "7ab9d80"
   }
 }

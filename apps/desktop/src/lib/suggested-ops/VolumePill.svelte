@@ -64,6 +64,6 @@
     }
 
     .volume-name {
-        font-weight: 500;
+        font-weight: var(--font-weight-medium);
     }
 </style>

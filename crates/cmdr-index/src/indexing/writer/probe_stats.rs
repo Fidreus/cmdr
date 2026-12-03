@@ -80,9 +80,9 @@ impl ProbeStats {
     }
 
     /// The heartbeat's text, built separately from the logging so its shape can
-    /// be asserted. `scripts/churn-baseline` parses this line, so the field names
-    /// are a contract across two languages: a rename here silently zeroes the
-    /// harness's writer-CPU column, with no error on either side.
+    /// be asserted. The retired churn-baseline harness
+    /// (`scripts/churn-baseline` at `ba7f52fda2`) scrapes `volume_id` and
+    /// `writer_cpu_ms_total` off this line, so keep the field names stable.
     ///
     /// The window (`since_last_heartbeat_ms`) is on the line because it is no
     /// longer always 5 s — an idle stretch stretches it to [`IDLE_HEARTBEAT`] —

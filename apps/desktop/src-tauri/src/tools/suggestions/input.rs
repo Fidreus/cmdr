@@ -331,10 +331,13 @@ pub(super) fn plan_sweep(
     })
 }
 
-/// Refuse the call when a hand-listed move or copy names two sources its route can't tell
-/// apart (`names::own_names`). Its own step after [`plan_sweep`], because which engine runs is
-/// the live volumes' to say, and the plan stays pure over its facts. A volume nobody
-/// registered is skipped: its group's start would refuse it as missing anyway.
+/// Refuse the call when a hand-listed move or copy has two sources KEEPING one own name on a
+/// route whose start refuses that (`names::own_names`). A source given a new name lands under
+/// it on every route, so only the ones keeping theirs are asked; the new names were checked
+/// against every landing in the plan (`names::check_transfer_names`). Its own step after
+/// [`plan_sweep`], because which engine runs is the live volumes' to say, and the plan stays
+/// pure over its facts. A volume nobody registered is skipped: its group's start would refuse
+/// it as missing anyway.
 pub(super) fn check_own_names(
     planned: &PlannedSweep,
     volume_for: impl Fn(&str) -> Option<Arc<dyn Volume>>,
@@ -342,7 +345,10 @@ pub(super) fn check_own_names(
     for (index, group) in planned.groups.iter().enumerate() {
         let (sources, source_volume_id, destination): (Vec<&Path>, _, _) = match &group.ops {
             PlannedOps::Named { shape, ops, naming } => (
-                ops.iter().map(|op| Path::new(&op.source_path)).collect(),
+                ops.iter()
+                    .filter(|op| op.new_name.is_none())
+                    .map(|op| Path::new(&op.source_path))
+                    .collect(),
                 &naming.source_volume_id,
                 shape.destination(),
             ),

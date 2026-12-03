@@ -177,8 +177,9 @@ into `start_scan`. Four reach it, and each was its own way to blank a half-built
   shapes it serves have rows, so a row-count key would make the button a silent no-op on exactly them).
 - **The FDA-deny launch** (`start_indexing_after_fda_decision` → `start_volume`), which is the same call.
 - **`manager::perform_registry_rescan`**: a coalesced shallow `MustScanSubDirs`, a replay that couldn't roll forward, an
-  ingestion backlog. The live loop can't call it (it sits in `watch/`, below the registry), so it RETURNS
-  `LiveLoopEnd::IngestionBacklog` and every task that runs one ends through `manager::after_live_loop`.
+  ingestion backlog, a watcher overflow. The live loop can't call it (it sits in `watch/`, below the registry), so it
+  RETURNS `LiveLoopEnd::IngestionBacklog` or `LiveLoopEnd::WatcherOverflow` and every task that runs one ends through
+  `manager::after_live_loop`.
 
 During the phased window a rescan RESTARTS the machine: the queue is recomputed from the host's current answers plus a
 coverage query per root, so it picks up folders the user has come to care about since, and covered ground stays covered.

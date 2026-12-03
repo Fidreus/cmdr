@@ -49,7 +49,7 @@ func RunClippy(ctx *CheckContext) (CheckResult, error) {
 	// with no machine-applicable fix: those report at once, skipping a `--fix` pass
 	// (~170 s, a re-lint of every member) and the forced re-check after it (~60 s),
 	// which also left every crate root touched for the next Rust lane.
-	// `docs/notes/performance/local-check-lanes-2026-11-05.md`.
+	// `docs/notes/local-check-lanes-2026-11-05.md`.
 	enforcingArgs := append([]string{"clippy", "--locked", "--all-targets", "--message-format=json"}, selection...)
 	enforcingArgs = append(enforcingArgs, "--", "-D", "warnings")
 	cmd := exec.Command("cargo", enforcingArgs...)

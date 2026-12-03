@@ -251,6 +251,10 @@
   "@multiRename.notPortableSummary": {
     "sourceHash": "4eb996d"
   },
+  "multiRename.losingExtensionsSummary": "{scope, select, all {Všechny soubory tímto přejmenováním přijdou o příponu.} other {Některé soubory tímto přejmenováním přijdou o příponu.}}",
+  "@multiRename.losingExtensionsSummary": {
+    "sourceHash": "ee4fb20"
+  },
   "multiRename.error.unclosed": "Zástupnému symbolu chybí uzavírací „]“",
   "@multiRename.error.unclosed": {
     "sourceHash": "aa4efba"

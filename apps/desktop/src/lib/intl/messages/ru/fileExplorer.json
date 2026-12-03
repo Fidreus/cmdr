@@ -519,6 +519,10 @@
   "@fileExplorer.network.servers.serverCountDiscoveryOff": {
     "sourceHash": "cfaccb6"
   },
+  "fileExplorer.network.servers.networkOffNote": "{platform, select, windows {Сетевые функции выключены, поэтому добавьте серверы вручную, чтобы их увидеть. Включить сетевые функции можно в любой момент в <settingsLink>параметрах</settingsLink>.} linuxGnome {Сетевые функции выключены, поэтому добавьте серверы вручную, чтобы их увидеть. Включить сетевые функции можно в любой момент в <settingsLink>параметрах</settingsLink>.} linuxKde {Сетевые функции выключены, поэтому добавьте серверы вручную, чтобы их увидеть. Включить сетевые функции можно в любой момент в окне <settingsLink>«Настроить Cmdr»</settingsLink>.} other {Сетевые функции выключены, поэтому добавьте серверы вручную, чтобы их увидеть. Включить сетевые функции можно в любой момент в <settingsLink>настройках</settingsLink>.}}",
+  "@fileExplorer.network.servers.networkOffNote": {
+    "sourceHash": "4ece119"
+  },
   "fileExplorer.network.servers.emptyList": "Серверов пока нет. Нажмите F7, чтобы добавить сервер.",
   "@fileExplorer.network.servers.emptyList": {
     "sourceHash": "2036046"
@@ -1054,10 +1058,6 @@
   "fileExplorer.openWith.copyRefused.notEnoughSpace": "{platform, select, macos {На диске вашего Mac не хватает места для копии файла {fileName} размером {size}, поэтому Cmdr не может открыть файл в {appName}. Освободите немного места и попробуйте еще раз.} windows {На вашем компьютере не хватает места для копии файла {fileName} размером {size}, поэтому Cmdr не может открыть файл в приложении {appName}. Освободите немного места и попробуйте еще раз.} other {На диске вашего компьютера не хватает места для копии файла {fileName} размером {size}, поэтому Cmdr не может открыть файл в приложении {appName}. Освободите немного места и попробуйте еще раз.}}",
   "@fileExplorer.openWith.copyRefused.notEnoughSpace": {
     "sourceHash": "67ac459"
-  },
-  "fileExplorer.openWith.copyRefused.needsPassword": "Файл {fileName} находится в архиве, защищенном паролем. Сначала скопируйте его в папку (Cmdr запросит пароль), затем откройте в {appName}.",
-  "@fileExplorer.openWith.copyRefused.needsPassword": {
-    "sourceHash": "882a23f"
   },
   "fileExplorer.openWith.copyRefused.archiveUnreadable": "Не удалось извлечь файл {fileName} из архива для открытия в {appName}. Возможно, архив поврежден или его формат не поддерживается Cmdr.",
   "@fileExplorer.openWith.copyRefused.archiveUnreadable": {
@@ -1733,6 +1733,26 @@
   "fileExplorer.quickLookHint.dontShowAgain": "Больше не показывать",
   "@fileExplorer.quickLookHint.dontShowAgain": {
     "sourceHash": "f6f62e0"
+  },
+  "fileExplorer.quickLookTooLarge.message": "Этот файл слишком большой ({sizeText}) для Быстрого просмотра (текущее ограничение: {limitText}).",
+  "@fileExplorer.quickLookTooLarge.message": {
+    "sourceHash": "82ca6c0"
+  },
+  "fileExplorer.quickLookTooLarge.hint": "Сначала распакуйте файл, чтобы посмотреть его, или увеличьте ограничение в настройках (сейчас {limitText}).",
+  "@fileExplorer.quickLookTooLarge.hint": {
+    "sourceHash": "463d8c9"
+  },
+  "fileExplorer.quickLookTooLarge.hintCopy": "Сначала скопируйте файл в папку на этом Mac, чтобы просмотреть его, или увеличьте ограничение в настройках (сейчас {limitText}).",
+  "@fileExplorer.quickLookTooLarge.hintCopy": {
+    "sourceHash": "ee59ecc"
+  },
+  "fileExplorer.quickLookTooLarge.editLimit": "Изменить ограничение",
+  "@fileExplorer.quickLookTooLarge.editLimit": {
+    "sourceHash": "027d292"
+  },
+  "fileExplorer.quickLookTooLarge.dismiss": "Закрыть",
+  "@fileExplorer.quickLookTooLarge.dismiss": {
+    "sourceHash": "48845bf"
   },
   "fileExplorer.navigation.groupFavorites": "Избранное",
   "@fileExplorer.navigation.groupFavorites": {

@@ -96,7 +96,7 @@
 {#if message.kind === 'user'}
     <div class="msg user">
         <div class="user-stack">
-            <div class="bubble" data-text-region data-find-region>{message.text}</div>
+            <div class="bubble type-small" data-text-region data-find-region>{message.text}</div>
             {#if message.attachments.length > 0}
                 <div class="user-attachments">
                     {#each message.attachments as attachment (attachment.path)}
@@ -132,7 +132,7 @@
                     {/if}
                 </div>
             {:else}
-                <div class="prose" data-text-region data-find-region aria-live={segment.lastRound ? 'polite' : undefined}>
+                <div class="prose type-small" data-text-region data-find-region aria-live={segment.lastRound ? 'polite' : undefined}>
                     <!-- eslint-disable-next-line svelte/no-at-html-tags -- untrusted model text is HTML-entity-escaped (escapeForMarkdownLite) before snarkdown inside renderAssistantMarkdown; this is the XSS boundary. -->
                     {@html renderAssistantMarkdown(segment.text)}{#if message.streaming && index === segments.length - 1}<span
                             class="cursor"
@@ -143,12 +143,12 @@
         {/each}
         {#if message.busy}
             <!-- Before the stall line: a busy provider's wait is progress the backend reports. -->
-            <div class="status-line" role="status">
+            <div class="status-line type-small-note" role="status">
                 <span class="status-glyph"><Spinner size="sm" /></span>
                 <span>{providerBusyMessage(message.busy)}</span>
             </div>
         {:else if message.thinking || message.stalled}
-            <div class="status-line" role="status">
+            <div class="status-line type-small-note" role="status">
                 <span class="status-glyph"><Spinner size="sm" /></span>
                 <span>{message.stalled ? tString('askCmdr.stalled') : tString('askCmdr.thinking')}</span>
             </div>
@@ -168,40 +168,47 @@
         <span class="sr-only" role="status">{groupAnnouncement}</span>
     </div>
 {:else if message.kind === 'error'}
-    <div class="msg error" role="status">
+    <div class="msg error type-caption" role="status">
         <Icon name="triangle-alert" size={14} aria-hidden="true" />
         <div class="error-stack">
             <span>{errorMessage(message.errorKind, message.managed, message.provider)}</span>
             {#if message.detail}
+                {#if message.errorKind === 'store'}
+                    <!-- Cmdr's own store's words (SQLite's, in English), not a sentence for the
+                         person: labeled the way the crash screen labels its technical text, so it
+                         reads as detail. A provider's wording below stays unlabeled: it says what
+                         to fix. -->
+                    <span class="error-detail type-fine-print">{tString('errorReporter.pageCrash.detailsLabel')}</span>
+                {/if}
                 <!-- The provider's own wording, so the user sees what to fix. Plain {text}
                      (Svelte auto-escapes) — never {@html}; this string is untrusted. -->
-                <span class="error-detail">{message.detail}</span>
+                <span class="error-detail type-fine-print">{message.detail}</span>
             {/if}
         </div>
     </div>
 {:else if message.kind === 'modelChange'}
     <!-- A timeline line, not a bubble: the thread switched models here. The model name
          renders as plain {text} (Svelte auto-escapes), never {@html}. -->
-    <div class="msg model-change" role="status">
+    <div class="msg model-change type-fine-print" role="status">
         {tString('askCmdr.event.modelChanged', { model: message.model })}
     </div>
 {:else if message.kind === 'chatMemoryChange'}
     <!-- A timeline line beside the model one: from here on, each message carries a
          different amount of the chat. The backend sends a number; the sentence is ours. -->
-    <div class="msg model-change" role="status">
+    <div class="msg model-change type-fine-print" role="status">
         {tString('askCmdr.event.chatMemoryChanged', { tokens: message.chatMemoryTokens })}
     </div>
 {:else if message.kind === 'contextTrimmed'}
     <!-- A timeline line: older lookups left the model's context so this turn fit its budget,
          so the reply that follows saw less than the whole chat. -->
-    <div class="msg model-change" role="status">
+    <div class="msg model-change type-fine-print" role="status">
         {tString('askCmdr.event.contextTrimmed', { count: message.count })}
     </div>
 {:else}
     <!-- The safety net that fires AFTER the names land: the user only finds out a name
          is wrong once they see the result. `role="status"` so a screen reader hears the
          outcome without the focus moving. -->
-    <div class="msg rename-applied" role="status">
+    <div class="msg rename-applied type-small-note" role="status">
         {#if message.undo.status === 'undoing'}
             <span class="status-glyph"><Spinner size="sm" /></span>
             <span>{tString('askCmdr.renameUndo.undoing')}</span>
@@ -292,9 +299,7 @@
         max-width: 100%;
         padding: var(--spacing-xs) var(--spacing-sm);
         background: var(--color-accent-subtle);
-        color: var(--color-text-primary);
         border-radius: var(--radius-md);
-        font-size: var(--font-size-sm);
         white-space: pre-wrap;
         word-break: break-word;
     }
@@ -313,8 +318,6 @@
         min-height: 28px;
         padding: var(--spacing-xxs) var(--spacing-xs);
         margin-bottom: var(--spacing-xs);
-        font-size: var(--font-size-xs);
-        color: var(--color-text-secondary);
     }
 
     .status-glyph {
@@ -330,8 +333,6 @@
         align-items: baseline;
         gap: var(--spacing-xs);
         padding: var(--spacing-xs) var(--spacing-sm);
-        font-size: var(--font-size-xs);
-        color: var(--color-text-secondary);
         background: var(--color-bg-tertiary);
         border-radius: var(--radius-md);
     }
@@ -367,11 +368,8 @@
         -webkit-user-select: text;
     }
 
-
     .prose {
-        font-size: var(--font-size-sm);
         line-height: var(--font-line-height-prose);
-        color: var(--color-text-primary);
         word-break: break-word;
     }
 
@@ -398,7 +396,7 @@
     .prose :global(code) {
         padding: 0.1em 0.3em;
         font-family: var(--font-mono);
-        font-size: 0.9em;
+        font-size: 0.9em; /* allowed-typography: inline code is relative to the prose size */
         background: var(--color-bg-tertiary);
         border-radius: var(--radius-xs);
     }
@@ -412,7 +410,6 @@
         background: var(--color-accent);
         animation: blink 1s step-start infinite;
     }
-
 
     @media (prefers-reduced-motion: reduce) {
         .cursor {
@@ -431,8 +428,6 @@
         align-items: center;
         gap: var(--spacing-xs);
         padding: var(--spacing-xs) var(--spacing-sm);
-        font-size: var(--font-size-sm);
-        color: var(--color-text-secondary);
         background: var(--color-bg-tertiary);
         border-radius: var(--radius-md);
     }
@@ -445,15 +440,11 @@
     }
 
     .error-detail {
-        font-size: var(--font-size-xs);
-        color: var(--color-text-tertiary);
         overflow-wrap: anywhere;
     }
 
     .msg.model-change {
         text-align: center;
-        font-size: var(--font-size-xs);
-        color: var(--color-text-tertiary);
         overflow-wrap: anywhere;
     }
 </style>

@@ -44,7 +44,7 @@ use super::folder_metadata::SourceFolderDates;
 use super::link_carry::LinkCarry;
 use super::listed_name::{native_text, on_volume, std_of};
 use super::scan_wait::ScanWait;
-use super::transfer_error::{PathRole, PathedVolumeError, WriteFailure, map_failure_after_wait, map_volume_error};
+use super::transfer_error::{PathRole, PathedVolumeError, WriteFailure, map_failure_after_wait};
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::volume::{
     EntryKind, ListingProgress, ScanBoundary, ScanRecorder, ScanStop, ScanStopSignal, Volume, VolumeError,
@@ -664,18 +664,39 @@ pub(super) async fn top_level_move_hints(
 /// either way ([`TopLevelMoveHints`] holds the why), so the fallback is ❌
 /// never `Volume::is_directory`: some backends follow the link to answer it.
 pub(super) async fn source_merges_as_a_directory(
+    state: &Arc<WriteOperationState>,
     volume: &Arc<dyn Volume>,
     source: &Path,
     hint: Option<SourceHint>,
 ) -> Result<bool, WriteOperationError> {
     match hint {
         Some(hint) => Ok(hint.is_directory),
-        None => volume
-            .entry_kind(&AppPath::legacy_unchecked(source))
+        None => entry_kind_through_outages(state, volume, &AppPath::legacy_unchecked(source), PathRole::Source)
             .await
             .map(|kind| kind == EntryKind::Directory)
-            .map_err(|e| map_volume_error(&source.display().to_string(), PathRole::Source, e)),
+            .map_err(|failure| WriteFailure::from(failure).error),
     }
+}
+
+/// `Volume::entry_kind` of `path` (on `role`'s side), riding out a dropped
+/// share like every read a transfer makes: a stat is safe to run twice, so a
+/// drop under it waits for the share and asks again (`../volume_outage.rs`).
+/// A same-volume move's per-item probes go through here, ❌ never bare: a
+/// busy NAS dropping its session under one failed the whole item as a device
+/// that left.
+pub(super) async fn entry_kind_through_outages(
+    state: &Arc<WriteOperationState>,
+    volume: &Arc<dyn Volume>,
+    path: &AppPath,
+    role: PathRole,
+) -> Result<EntryKind, PathedVolumeError> {
+    through_outages(state, &[volume], || async {
+        volume
+            .entry_kind(path)
+            .await
+            .map_err(|e| PathedVolumeError::new(role, path, e))
+    })
+    .await
 }
 
 /// The start gate: a volume this transfer needs is gone already, so the

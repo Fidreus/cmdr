@@ -192,7 +192,7 @@
         </ShortcutPill>
         {#if isModified}
             <button
-                class="reset-shortcut hit-target"
+                class="reset-shortcut hit-target type-hint"
                 aria-label={tString('downloads.shortcutRow.resetTooltip')}
                 use:tooltip={tString('downloads.shortcutRow.resetTooltip')}
                 onclick={handleReset}
@@ -201,7 +201,7 @@
             </button>
         {/if}
         {#if statusText}
-            <span class="shortcut-status" class:warn={statusIsWarn}>{statusText}</span>
+            <span class="shortcut-status type-fine-print" class:warn={statusIsWarn}>{statusText}</span>
         {/if}
     </div>
 </div>
@@ -231,11 +231,6 @@
         background: var(--color-accent);
     }
 
-    .command-name {
-        font-size: var(--font-size-sm);
-        color: var(--color-text-primary);
-    }
-
     .global-marker {
         color: var(--color-text-tertiary);
     }
@@ -253,8 +248,6 @@
         border: 1px dashed var(--color-border);
         border-radius: var(--radius-sm);
         background: transparent;
-        color: var(--color-text-tertiary);
-        font-size: var(--font-size-sm);
         cursor: default;
         display: flex;
         align-items: center;
@@ -264,11 +257,6 @@
     .reset-shortcut:hover {
         color: var(--color-accent-text);
         border-color: var(--color-accent);
-    }
-
-    .shortcut-status {
-        color: var(--color-text-tertiary);
-        font-size: var(--font-size-xs);
     }
 
     .shortcut-status.warn {

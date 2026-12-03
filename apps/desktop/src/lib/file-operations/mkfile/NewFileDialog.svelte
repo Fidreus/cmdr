@@ -5,7 +5,7 @@
     import { NewEntryNameCheck } from '#lib/file-operations/new-entry-name-check.svelte.js'
     import NewEntryNameField from '#lib/file-operations/NewEntryNameField.svelte'
     import StillCreatingNotice from '#lib/file-operations/StillCreatingNotice.svelte'
-    import type { CreateConfirmer } from '#lib/file-explorer/pane/dialog-props.js'
+    import type { CreateConfirmer } from '#lib/file-explorer/pane/dialogs/dialog-props.js'
     import ModalDialog from '#lib/ui/ModalDialog.svelte'
     import type { ToolInitiator } from '#lib/ui/started-elsewhere-guard.js'
     import Button from '#lib/ui/Button.svelte'
@@ -82,7 +82,10 @@
 
     async function handleConfirm() {
         const trimmed = fileName.trim()
-        if (!trimmed || check.errorMessage) return
+        // Waits for the answer about this text, so a press right after a fix isn't dropped.
+        if (!(await check.confirm(trimmed)).acceptable) return
+        // Typed on while it was checked: that answer is about a name no longer in the field.
+        if (fileName.trim() !== trimmed) return
         await submission.submit(trimmed)
     }
 

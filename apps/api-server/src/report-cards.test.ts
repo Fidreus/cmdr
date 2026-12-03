@@ -214,6 +214,30 @@ describe('buildCrashIssue', () => {
     expect(title.length).toBeLessThan(160)
   })
 
+  // CRASH-XVVCA and CRASH-VWZHC (0.62.0, Catalina) stored 17 and 24 raw frames, but the card showed
+  // only the image base, so triage read "no stack frames" and gave up.
+  it('shows the raw stack and how to symbolicate it when no OS-named frames arrived', () => {
+    const { body } = buildCrashIssue({
+      ...crash,
+      arch: 'x86_64',
+      signal: 'SIGSEGV',
+      panicMessage: null,
+      osException: null,
+      osFrames: [],
+      imageBase: '0x105a4d000',
+      backtrace: ['0x00000001085630b3', '0x00007fff72e4a5fd'],
+    })
+    expect(body).toContain('**Raw stack**')
+    expect(body).toContain('0x00007fff72e4a5fd')
+    expect(body).toContain('no OS-named frames')
+    expect(body).toContain('atos -arch x86_64 -o Cmdr.app/Contents/MacOS/Cmdr -l 0x105a4d000')
+  })
+
+  it('leaves the raw stack out when OS-named frames are there', () => {
+    const { body } = buildCrashIssue({ ...crash, backtrace: ['0x00000001085630b3'] })
+    expect(body).not.toContain('**Raw stack**')
+  })
+
   it('fences the panic message so it cannot become markup', () => {
     const { body } = buildCrashIssue({ ...crash, panicMessage: 'ping @octocat ```' })
     expect(body).toContain('````')

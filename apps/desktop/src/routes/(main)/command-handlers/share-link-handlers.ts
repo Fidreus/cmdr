@@ -16,7 +16,7 @@ import { addToast } from '#lib/ui/toast/index.js'
 import { tString } from '#lib/intl/messages.svelte.js'
 import type { MessageKey } from '#lib/intl/keys.gen.js'
 import { getFocusedPaneVolumeId } from '#lib/file-explorer/pane/focused-pane-reads.js'
-import { rowCanShareLink } from '#lib/file-explorer/pane/volume-capabilities.js'
+import { rowCanShareLink } from '#lib/file-explorer/pane/volume/volume-capabilities.js'
 import { renderVolumeError } from '#lib/file-operations/mutation-error-messages.js'
 import type { CommandHandlerContext, CommandHandlerRecord } from './types'
 

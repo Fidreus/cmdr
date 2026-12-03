@@ -38,7 +38,7 @@
  * A regional variant whose language base ships (`en-GB`, `pt-PT`) carries ONLY
  * the keys it forks, so "bring it into key-parity with `en`" is precisely the
  * wrong thing to do: it would balloon a 60-key overlay into a full clone, and
- * `desktop-i18n-coverage` would then flag every cloned key as dead weight. So
+ * `desktop-i18n-catalogs` (`coverage`) would then flag every cloned key as dead weight. So
  * `syncableLocales` filters them out of the sweep AND out of an explicit tag
  * list, with a note. A new key needs no overlay work: the variant inherits the
  * base language's translation. See `docs/guides/i18n.md` § Overlay catalogs.
@@ -59,7 +59,8 @@
  * one key's stored hash across the synced locales and the overlays' forks, and
  * `--restamp-file <file>` for a list of them (one key per line, `#` comments). A
  * tag that isn't a locale dir is refused. A translator's own batch needs neither:
- * `pnpm i18n:apply` stamps what it writes.
+ * `pnpm i18n:apply` stamps what it writes, and syncs (through `mergeAreaFile`) each
+ * area file holding a batch key the locale lacks.
  */
 
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
@@ -109,7 +110,7 @@ export function restampMeta(meta: Record<string, unknown>, currentHash: string):
  * @param existing the locale's current parsed `<area>.json` (`{}` if absent)
  * @param restampKeys message keys whose stored hash the caller deliberately refreshes
  */
-function mergeAreaFile(
+export function mergeAreaFile(
   en: Record<string, unknown>,
   existing: Record<string, unknown>,
   restampKeys: ReadonlySet<string>,

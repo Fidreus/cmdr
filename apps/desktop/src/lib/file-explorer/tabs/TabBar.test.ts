@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { mount, tick } from 'svelte'
+import { createRawSnippet, mount, tick, type Snippet } from 'svelte'
 import TabBar from './TabBar.svelte'
 import { installLayoutMock } from '#lib/test-layout.js'
 import { createTabDragController, type TabDragController } from './tab-drag-controller.svelte'
@@ -39,6 +39,8 @@ interface MountOptions {
   controller?: TabDragController
   onTabSwitch?: (tabId: string) => void
   onPaneFocus?: () => void
+  onNewTab?: () => void
+  trailing?: Snippet
   paneId?: 'left' | 'right'
   isPaneFocused?: boolean
 }
@@ -58,9 +60,10 @@ function mountTabBar(target: HTMLElement, opts: MountOptions = {}) {
       onTabSwitch: opts.onTabSwitch ?? noop,
       onTabClose: noop,
       onTabMiddleClick: noop,
-      onNewTab: noop,
+      onNewTab: opts.onNewTab ?? noop,
       onContextMenu: noop,
       onPaneFocus: opts.onPaneFocus ?? noop,
+      trailing: opts.trailing,
     },
   })
 }
@@ -81,6 +84,37 @@ describe('TabBar tablist name', () => {
     await tick()
 
     expect(target.querySelector('[role="tablist"]')?.getAttribute('aria-label')).toBe(expected)
+  })
+})
+
+/**
+ * The trailing slot holds the window's own controls (the status corner and the main-menu button),
+ * so a press there is theirs: it never focuses the pane, and a double-click never opens a tab.
+ */
+describe('TabBar trailing slot', () => {
+  beforeEach(() => {
+    document.body.innerHTML = ''
+  })
+
+  const trailing = createRawSnippet(() => ({
+    render: () => '<button type="button" class="corner-member">Badge</button>',
+  }))
+
+  it('keeps a click and a double-click on a trailing control from reaching the bar', async () => {
+    const target = document.createElement('div')
+    document.body.appendChild(target)
+    const onNewTab = vi.fn()
+    const onPaneFocus = vi.fn()
+    mountTabBar(target, { paneId: 'right', trailing, onNewTab, onPaneFocus })
+    await tick()
+
+    const member = target.querySelector<HTMLButtonElement>('.tab-bar-trailing .corner-member')
+    expect(member).not.toBeNull()
+    member?.dispatchEvent(new MouseEvent('click', { bubbles: true, button: 0 }))
+    member?.dispatchEvent(new MouseEvent('dblclick', { bubbles: true, button: 0 }))
+
+    expect(onPaneFocus).not.toHaveBeenCalled()
+    expect(onNewTab).not.toHaveBeenCalled()
   })
 })
 

@@ -14,7 +14,7 @@
 //! The volume is thin (the hub, the repo's slot, the parent): everything costly
 //! lives in the shared [`ResticRepos`].
 
-use crate::hub::{IndexSource, RepoSlot, ResticRepos, bridged};
+use crate::hub::{IndexSource, RepoSlot, ResticRepos};
 use crate::path::{SnapshotRef, VIRTUAL_ENTRY_NAME, VirtualPath, child, child_text, classify, spelled, text_of};
 use crate::read_stream::ResticReadStream;
 use crate::repo::{IndexedRepo, ResticError, worker_crashed};
@@ -69,11 +69,6 @@ impl ResticVolume {
     /// Cheap and infallible: nothing is opened until a listing asks, and the
     /// password, opened repo, and index live in `hub`, keyed by `volume_id` and
     /// `repo_root` exactly as spelled.
-    pub fn new(hub: Arc<ResticRepos>, volume_id: &str, parent: Arc<dyn Volume>, repo_root: PathBuf) -> Self {
-        Self::new_at(hub, volume_id, parent, bridged(&repo_root).into_owned())
-    }
-
-    /// [`Self::new`] for a repo folder the caller holds as an app path.
     pub fn new_at(hub: Arc<ResticRepos>, volume_id: &str, parent: Arc<dyn Volume>, repo_root: AppPathBuf) -> Self {
         let slot = hub.slot(volume_id, &repo_root);
         Self {
@@ -646,10 +641,14 @@ impl PasswordLocked for ResticVolume {
     }
 
     /// Forgets the password in the hub and the credential store, and drops what
-    /// was opened with it (`ResticRepos::forget_saved_password`).
-    fn forget_saved_password<'a>(&'a self) -> Pin<Box<dyn Future<Output = PasswordForgotten> + Send + 'a>> {
+    /// was opened with it (`ResticRepos::forget_saved_password`), under every
+    /// spelling the same repo may have been reached by.
+    fn forget_saved_password<'a>(
+        &'a self,
+        parent_roots: &'a [AppPathBuf],
+    ) -> Pin<Box<dyn Future<Output = PasswordForgotten> + Send + 'a>> {
         Box::pin(async move {
-            if self.hub.forget_saved_password(&self.slot).await {
+            if self.hub.forget_saved_password(&self.slot, parent_roots).await {
                 PasswordForgotten::Everywhere
             } else {
                 PasswordForgotten::StoreKeptIt

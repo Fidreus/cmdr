@@ -253,6 +253,29 @@ impl Inbox {
             .collect()
     }
 
+    /// Put back what a wake drained and then couldn't report on (its first call failed), merging
+    /// into any row that arrived for the same folder-window meanwhile by [`admit`](Self::admit)'s
+    /// rules: counters add, the deadline only moves earlier, the interest only rises. So the
+    /// next try carries everything, and a row that was due is due again.
+    pub fn restore(&mut self, rows: Vec<InboxRow>) {
+        for row in rows {
+            let existing = self.rows.iter_mut().find(|waiting| {
+                waiting.bundle.folder == row.bundle.folder && waiting.bundle.window_start == row.bundle.window_start
+            });
+            match existing {
+                Some(waiting) => {
+                    waiting.bundle.counters.merge(&row.bundle.counters);
+                    waiting.bundle.last_event_at = waiting.bundle.last_event_at.max(row.bundle.last_event_at);
+                    waiting.deliver_by = soonest(waiting.deliver_by, row.deliver_by);
+                    if row.interest.value() > waiting.interest.value() {
+                        waiting.interest = row.interest;
+                    }
+                }
+                None => self.rows.push(row),
+            }
+        }
+    }
+
     /// Settle the inbox after a restart: drop what has gone stale, and hold what is already
     /// overdue until the app stops making noise about its own catch-up.
     pub fn reconcile(&mut self, launched_at: u64) -> ReconcileReport {

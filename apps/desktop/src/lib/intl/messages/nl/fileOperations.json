@@ -24,6 +24,14 @@
   "@fileOperations.delete.noTrashWarningRest": {
     "sourceHash": "0d73f99"
   },
+  "fileOperations.delete.s3VersionsKeptEnabled": "Deze bucket bewaart versies, dus de verwijderde bestanden blijven als oudere versies opgeslagen (en gefactureerd) tot je ze in de console van je aanbieder verwijdert.",
+  "@fileOperations.delete.s3VersionsKeptEnabled": {
+    "sourceHash": "cb3c01e"
+  },
+  "fileOperations.delete.s3VersionsKeptSuspended": "Deze bucket bewaarde eerder versies, dus oudere versies van deze bestanden kunnen opgeslagen (en gefactureerd) blijven tot je ze in de console van je aanbieder verwijdert.",
+  "@fileOperations.delete.s3VersionsKeptSuspended": {
+    "sourceHash": "91d859b"
+  },
   "fileOperations.delete.cloudOnlineOnlyMixedWarning": "{platform, select, windows {Een deel van je selectie is alleen online beschikbaar. Als je die onderdelen naar de prullenbak verplaatst, worden ze <strong>eerst gedownload</strong>. In dit geval biedt Cmdr alleen aan om de hele selectie te <strong>verwijderen</strong>. Er komen geen kopieën in de prullenbak, maar cloudservices bewaren verwijderde bestanden meestal nog ongeveer 30 dagen. Selecteer ‘Verwijder definitief’ als verwijderen goed is. Zo niet, annuleer dan en maak eerst alle bestanden offline beschikbaar, of deselecteer alle bestanden die alleen online beschikbaar zijn.} other {Een deel van je selectie is alleen online beschikbaar. Als je die onderdelen naar de prullenmand verplaatst, worden ze <strong>eerst gedownload</strong>. In dit geval biedt Cmdr alleen aan om de hele selectie te <strong>verwijderen</strong>. Er komen geen kopieën in de prullenmand, maar cloudservices bewaren verwijderde bestanden meestal zelf nog ongeveer 30 dagen. Klik op ‘Verwijder’ als verwijderen goed is. Zo niet, annuleer dan en maak eerst alle bestanden offline beschikbaar, of deselecteer alle bestanden die alleen online beschikbaar zijn.}}",
   "@fileOperations.delete.cloudOnlineOnlyMixedWarning": {
     "sourceHash": "88a6cc7"
@@ -309,13 +317,69 @@
   "@fileOperations.transferDialog.hardlinkNote": {
     "sourceHash": "acac507"
   },
-  "fileOperations.transferDialog.compressLevelCaption": "Hogere niveaus geven een kleinere zip, maar het comprimeren duurt langer.",
+  "fileOperations.transferDialog.compressLevelCaption": "Hogere niveaus geven een kleiner archief, maar het comprimeren duurt langer.",
   "@fileOperations.transferDialog.compressLevelCaption": {
-    "sourceHash": "58924a1"
+    "sourceHash": "fe2e981"
+  },
+  "fileOperations.transferDialog.compressPassword.toggle": "Met een wachtwoord beveiligen",
+  "@fileOperations.transferDialog.compressPassword.toggle": {
+    "sourceHash": "9bb8dcd"
+  },
+  "fileOperations.transferDialog.compressPassword.label": "Wachtwoord",
+  "@fileOperations.transferDialog.compressPassword.label": {
+    "sourceHash": "e7cf3ef"
+  },
+  "fileOperations.transferDialog.compressPassword.confirmLabel": "Wachtwoord bevestigen",
+  "@fileOperations.transferDialog.compressPassword.confirmLabel": {
+    "sourceHash": "5ac265f"
+  },
+  "fileOperations.transferDialog.compressPassword.mismatch": "De wachtwoorden komen nog niet overeen.",
+  "@fileOperations.transferDialog.compressPassword.mismatch": {
+    "sourceHash": "3172160"
+  },
+  "fileOperations.transferDialog.compressPassword.info": "{platform, select, macos {Bestandsnamen blijven zichtbaar; alleen de inhoud wordt vergrendeld. Finder kan deze zips niet openen, maar 7-Zip, Keka, The Unarchiver en Cmdr wel.} windows {Bestandsnamen blijven zichtbaar; alleen de inhoud wordt vergrendeld. Verkenner kan deze zips niet openen, maar 7-Zip en Cmdr wel.} other {Bestandsnamen blijven zichtbaar; alleen de inhoud wordt vergrendeld. Je bestandsbeheerder kan deze zips misschien niet openen, maar 7-Zip en Cmdr wel.}}",
+  "@fileOperations.transferDialog.compressPassword.info": {
+    "sourceHash": "5f36f37"
+  },
+  "fileOperations.transferDialog.compressPassword.info7z": "{platform, select, macos {Bestandsnamen blijven zichtbaar, tenzij je ze ook versleutelt. Finder kan geen 7z-archieven openen, maar 7-Zip, Keka, The Unarchiver en Cmdr wel.} windows {Bestandsnamen blijven zichtbaar, tenzij je ze ook versleutelt. Verkenner kan geen met een wachtwoord beveiligde 7z-archieven openen, maar 7-Zip en Cmdr wel.} other {Bestandsnamen blijven zichtbaar, tenzij je ze ook versleutelt. Je bestandsbeheerder kan deze 7z-archieven misschien niet openen, maar 7-Zip en Cmdr wel.}}",
+  "@fileOperations.transferDialog.compressPassword.info7z": {
+    "sourceHash": "8462fa9"
+  },
+  "fileOperations.transferDialog.compressPassword.encryptFilenames": "Bestandsnamen versleutelen",
+  "@fileOperations.transferDialog.compressPassword.encryptFilenames": {
+    "sourceHash": "5406bb7"
+  },
+  "fileOperations.transferDialog.compressOptions.toggle": "Opties",
+  "@fileOperations.transferDialog.compressOptions.toggle": {
+    "sourceHash": "d0db8b5"
+  },
+  "fileOperations.transferDialog.compressOptions.summary": "{format} · niveau {level}{protected, select, yes { · beveiligd met een wachtwoord} other {}}",
+  "@fileOperations.transferDialog.compressOptions.summary": {
+    "sourceHash": "43b5210"
+  },
+  "fileOperations.transferDialog.compressOptions.heldOpen": "Vul het wachtwoord eerst helemaal in, of vink ‘Met een wachtwoord beveiligen’ uit.",
+  "@fileOperations.transferDialog.compressOptions.heldOpen": {
+    "sourceHash": "b81e8ea"
+  },
+  "fileOperations.transferDialog.compressFormatLabel": "Structuur",
+  "@fileOperations.transferDialog.compressFormatLabel": {
+    "sourceHash": "2f34366"
+  },
+  "fileOperations.transferDialog.compressPassword.infoLabel": "Over met een wachtwoord beveiligde archieven",
+  "@fileOperations.transferDialog.compressPassword.infoLabel": {
+    "sourceHash": "1e4708d"
   },
   "fileOperations.transferDialog.estimatedSize": "Geschatte grootte",
   "@fileOperations.transferDialog.estimatedSize": {
     "sourceHash": "d5f39d7"
+  },
+  "fileOperations.transferDialog.estimatedSizeUpTo": "Geschatte grootte, maximaal",
+  "@fileOperations.transferDialog.estimatedSizeUpTo": {
+    "sourceHash": "7d1e565"
+  },
+  "fileOperations.transferDialog.estimatedSizeUpToTooltip": "Een ruwe schatting van de ingepakte grootte als zip. Een 7z valt bijna altijd kleiner uit.",
+  "@fileOperations.transferDialog.estimatedSizeUpToTooltip": {
+    "sourceHash": "bff3e0f"
   },
   "fileOperations.transferDialog.estimatedSizeTooltip": "Een ruwe schatting van de ingepakte zip. De werkelijke grootte kan afwijken.",
   "@fileOperations.transferDialog.estimatedSizeTooltip": {
@@ -465,9 +529,9 @@
   "@fileOperations.transferDialog.pathErrorAlreadyThere": {
     "sourceHash": "1bf762e"
   },
-  "fileOperations.transferDialog.pathErrorNotZip": "De naam van het archief moet eindigen op ‘.zip’.",
-  "@fileOperations.transferDialog.pathErrorNotZip": {
-    "sourceHash": "7700864"
+  "fileOperations.transferDialog.pathErrorNotArchive": "De archiefnaam moet eindigen op ‘.zip’ of ‘.7z’.",
+  "@fileOperations.transferDialog.pathErrorNotArchive": {
+    "sourceHash": "359e659"
   },
   "fileOperations.transferDialog.confirmCopy": "Kopieer",
   "@fileOperations.transferDialog.confirmCopy": {

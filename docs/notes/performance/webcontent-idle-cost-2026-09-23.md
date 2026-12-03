@@ -4,7 +4,8 @@
 prod instance. The cost was backend-driven listing refreshes and the DOM churn they set off, not timers or animations,
 and window state barely changed it. It also carries the frontend memory picture and what WebKit won't tell you.
 
-The fixes it led to, with before/after numbers: `webcontent-idle-fixes-2026-09-23.md`.
+The fixes it led to and their before/after medians: `docs/notes/performance/README.md` § "Current measured state", "Idle
+frontend".
 
 ## Method
 

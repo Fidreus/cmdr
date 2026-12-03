@@ -55,7 +55,7 @@
     }
 </script>
 
-<div class="preview" {id}>
+<div class="preview type-small-note" {id}>
     {#if detail === undefined || detail.status === 'loading'}
         <Spinner size="sm" label={tString('askCmdr.tool.preview.loading')} />
     {:else if detail.status === 'notFound'}
@@ -135,8 +135,6 @@
         flex-direction: column;
         gap: var(--spacing-xxs);
         padding: var(--spacing-xxs) var(--spacing-xs) var(--spacing-xs) calc(var(--spacing-xs) + 20px);
-        font-size: var(--font-size-xs);
-        color: var(--color-text-secondary);
     }
 
     .rows {

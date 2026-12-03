@@ -23,6 +23,14 @@
   "@fileOperations.delete.noTrashWarningRest": {
     "sourceHash": "0d73f99"
   },
+  "fileOperations.delete.s3VersionsKeptEnabled": "这个存储桶会保留版本，所以删除的文件会作为旧版本继续存储（并计费），直到你在提供方的控制台里删除它们。",
+  "@fileOperations.delete.s3VersionsKeptEnabled": {
+    "sourceHash": "cb3c01e"
+  },
+  "fileOperations.delete.s3VersionsKeptSuspended": "这个存储桶以前保留过版本，所以这些文件的旧版本可能还会继续存储（并计费），直到你在提供方的控制台里删除它们。",
+  "@fileOperations.delete.s3VersionsKeptSuspended": {
+    "sourceHash": "91d859b"
+  },
   "fileOperations.delete.cloudOnlineOnlyMixedWarning": "{platform, select, windows {你选中的内容里有一部分只在云端。把它们移到回收站得<strong>先下载回来</strong>。所以 Cmdr 在这里只提供<strong>删除</strong>整个选择。回收站里不会留副本，不过云服务通常会把删除的文件保留约 30 天。如果可以删除，请选择“彻底删除”；否则就取消这个对话框，先把所有文件设为离线可用，或者取消选择所有只在云端的文件。} other {你选中的内容里有一部分只在云端。把它们移到废纸篓得<strong>先下载回来</strong>。所以 Cmdr 在这里只提供<strong>删除</strong>整个选择。废纸篓里不会留副本，不过云服务通常会在自己的回收站里保留约 30 天。如果可以删除，请点按“删除”；否则就取消这个对话框，先把所有文件设为离线可用，或者取消选择所有只在云端的文件。}}",
   "@fileOperations.delete.cloudOnlineOnlyMixedWarning": {
     "sourceHash": "88a6cc7"
@@ -307,13 +315,69 @@
   "@fileOperations.transferDialog.hardlinkNote": {
     "sourceHash": "acac507"
   },
-  "fileOperations.transferDialog.compressLevelCaption": "级别越高，生成的 zip 越小，但打包耗时越长。",
+  "fileOperations.transferDialog.compressLevelCaption": "级别越高，生成的压缩文件越小，但打包耗时越长。",
   "@fileOperations.transferDialog.compressLevelCaption": {
-    "sourceHash": "58924a1"
+    "sourceHash": "fe2e981"
+  },
+  "fileOperations.transferDialog.compressPassword.toggle": "用密码保护",
+  "@fileOperations.transferDialog.compressPassword.toggle": {
+    "sourceHash": "9bb8dcd"
+  },
+  "fileOperations.transferDialog.compressPassword.label": "密码",
+  "@fileOperations.transferDialog.compressPassword.label": {
+    "sourceHash": "e7cf3ef"
+  },
+  "fileOperations.transferDialog.compressPassword.confirmLabel": "确认密码",
+  "@fileOperations.transferDialog.compressPassword.confirmLabel": {
+    "sourceHash": "5ac265f"
+  },
+  "fileOperations.transferDialog.compressPassword.mismatch": "两次输入的密码还不一致。",
+  "@fileOperations.transferDialog.compressPassword.mismatch": {
+    "sourceHash": "3172160"
+  },
+  "fileOperations.transferDialog.compressPassword.info": "{platform, select, macos {文件名仍然可见，只锁定文件内容。Finder 打不开这类 zip，但 7-Zip、Keka、The Unarchiver 和 Cmdr 可以打开。} windows {文件名仍然可见，只锁定文件内容。文件资源管理器打不开这类 zip，但 7-Zip 和 Cmdr 可以打开。} other {文件名仍然可见，只锁定文件内容。你的文件管理器可能打不开这类 zip，但 7-Zip 和 Cmdr 可以打开。}}",
+  "@fileOperations.transferDialog.compressPassword.info": {
+    "sourceHash": "5f36f37"
+  },
+  "fileOperations.transferDialog.compressPassword.info7z": "{platform, select, macos {文件名仍然可见，除非你把文件名也加密。Finder 打不开 7z 压缩文件，但 7-Zip、Keka、The Unarchiver 和 Cmdr 可以打开。} windows {文件名仍然可见，除非你把文件名也加密。文件资源管理器打不开受密码保护的 7z 压缩文件，但 7-Zip 和 Cmdr 可以打开。} other {文件名仍然可见，除非你把文件名也加密。你的文件管理器可能打不开这类 7z 压缩文件，但 7-Zip 和 Cmdr 可以打开。}}",
+  "@fileOperations.transferDialog.compressPassword.info7z": {
+    "sourceHash": "8462fa9"
+  },
+  "fileOperations.transferDialog.compressPassword.encryptFilenames": "加密文件名",
+  "@fileOperations.transferDialog.compressPassword.encryptFilenames": {
+    "sourceHash": "5406bb7"
+  },
+  "fileOperations.transferDialog.compressOptions.toggle": "选项",
+  "@fileOperations.transferDialog.compressOptions.toggle": {
+    "sourceHash": "d0db8b5"
+  },
+  "fileOperations.transferDialog.compressOptions.summary": "{format} · 级别 {level}{protected, select, yes { · 受密码保护} other {}}",
+  "@fileOperations.transferDialog.compressOptions.summary": {
+    "sourceHash": "43b5210"
+  },
+  "fileOperations.transferDialog.compressOptions.heldOpen": "先把密码填好，或者取消勾选“用密码保护”。",
+  "@fileOperations.transferDialog.compressOptions.heldOpen": {
+    "sourceHash": "b81e8ea"
+  },
+  "fileOperations.transferDialog.compressFormatLabel": "格式",
+  "@fileOperations.transferDialog.compressFormatLabel": {
+    "sourceHash": "2f34366"
+  },
+  "fileOperations.transferDialog.compressPassword.infoLabel": "关于受密码保护的压缩文件",
+  "@fileOperations.transferDialog.compressPassword.infoLabel": {
+    "sourceHash": "1e4708d"
   },
   "fileOperations.transferDialog.estimatedSize": "预计大小",
   "@fileOperations.transferDialog.estimatedSize": {
     "sourceHash": "d5f39d7"
+  },
+  "fileOperations.transferDialog.estimatedSizeUpTo": "预计大小不超过",
+  "@fileOperations.transferDialog.estimatedSizeUpTo": {
+    "sourceHash": "7d1e565"
+  },
+  "fileOperations.transferDialog.estimatedSizeUpToTooltip": "对打包成 zip 后大小的粗略估算。7z 几乎总是更小。",
+  "@fileOperations.transferDialog.estimatedSizeUpToTooltip": {
+    "sourceHash": "bff3e0f"
   },
   "fileOperations.transferDialog.estimatedSizeTooltip": "对打包后 zip 大小的粗略估算。实际大小可能不同。",
   "@fileOperations.transferDialog.estimatedSizeTooltip": {
@@ -463,9 +527,9 @@
   "@fileOperations.transferDialog.pathErrorAlreadyThere": {
     "sourceHash": "1bf762e"
   },
-  "fileOperations.transferDialog.pathErrorNotZip": "压缩文件名必须以“.zip”结尾。",
-  "@fileOperations.transferDialog.pathErrorNotZip": {
-    "sourceHash": "7700864"
+  "fileOperations.transferDialog.pathErrorNotArchive": "压缩文件名必须以“.zip”或“.7z”结尾。",
+  "@fileOperations.transferDialog.pathErrorNotArchive": {
+    "sourceHash": "359e659"
   },
   "fileOperations.transferDialog.confirmCopy": "拷贝",
   "@fileOperations.transferDialog.confirmCopy": {

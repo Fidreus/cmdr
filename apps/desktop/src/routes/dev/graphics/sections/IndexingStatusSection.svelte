@@ -324,6 +324,7 @@
     /* Mimics the real tooltip the body normally lives in: the same glass surface,
        radius, and padding, so a captured tile reads like the shipping tooltip. */
     .tooltip-surface {
+        font-size: var(--font-size-sm); /* allowed-typography: mimics the real tooltip (12px); the gallery is no text surface */
         align-self: start;
         max-width: 320px;
         display: flex;
@@ -338,13 +339,12 @@
 
     /* Matches the corner row's drive-name title above the checklist. */
     .drive-heading {
-        font-weight: 600;
-        color: var(--color-text-primary);
+        font-weight: var(--font-weight-semibold);
     }
 
     figcaption {
-        color: var(--color-text-tertiary);
-        font-size: var(--font-size-sm);
+        color: var(--color-text-tertiary); /* allowed-typography: dev gallery sample: not an app text style */
+        font-size: var(--font-size-sm); /* allowed-typography: dev gallery sample: not an app text style */
     }
 
     :global(html.reduce-transparency) .tooltip-surface {

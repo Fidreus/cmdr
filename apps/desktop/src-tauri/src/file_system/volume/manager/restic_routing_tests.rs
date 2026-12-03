@@ -6,11 +6,11 @@
 use super::*;
 use crate::file_system::volume::{InMemoryVolume, VolumeError};
 use crate::test_support::native_app_path as app;
-use cmdr_fs::app_path::AppPath;
+use cmdr_fs::app_path::{AppPath, AppPathBuf};
 use cmdr_fs::entry::FileEntry;
 use cmdr_fs::volume::ListingProgress;
 use std::future::Future;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::pin::Pin;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
@@ -402,7 +402,7 @@ async fn the_lru_caps_how_many_views_stay_registered() {
         assert_eq!(resolved.routed, Some(RoutedKind::Restic));
     }
     assert_eq!(manager.count(), 1 + RESTIC_LRU_CAP);
-    let oldest = restic_volume_id("restic-lru", &repos[0]);
+    let oldest = restic_volume_id("restic-lru", &app(&repos[0]));
     assert!(manager.get(&oldest).is_none());
 
     manager
@@ -473,6 +473,44 @@ async fn entering_the_row_lists_the_snapshots() {
         .map(|entry| entry.name)
         .collect();
     assert_eq!(names.len(), 2, "one snapshot plus latest: {names:?}");
+    assert!(names.iter().any(|name| name == "latest"), "{names:?}");
+}
+
+/// End to end over a `scheme://` parent (#1308): the repo root keeps its remote
+/// root whole (`sftp://nas/backups`, ❌ never `sftp:/nas/backups`), so the confirm
+/// lists a folder the parent serves and the view lists the snapshots.
+#[tokio::test]
+async fn a_repo_on_a_remote_parent_confirms_and_lists_latest() {
+    use cmdr_restic::test_fixtures::{FixtureRepo, unlock};
+    use std::time::{Duration, SystemTime};
+
+    const REMOTE_REPO: &str = "sftp://nas/backups";
+    const REMOTE_VIEW: &str = "sftp://nas/backups/Browse snapshots";
+    let inner = InMemoryVolume::new("nas").with_root("sftp://nas/");
+    let fixture = FixtureRepo::init("pw");
+    fixture.add_snapshot(SystemTime::UNIX_EPOCH + Duration::from_secs(1_791_000_000), "test-host");
+    fixture.write_into(&inner, Path::new(REMOTE_REPO)).await;
+    let manager = VolumeManager::new();
+    manager.register("restic-remote-parent", Arc::new(inner));
+
+    let view_path = AppPathBuf::from_text(REMOTE_VIEW).expect("an sftp path");
+    let resolved = manager.resolve("restic-remote-parent", &view_path).await;
+    assert_eq!(resolved.routed, Some(RoutedKind::Restic), "the repo confirms");
+    let volume = resolved.volume.expect("the view");
+    assert_eq!(volume.root().as_str(), REMOTE_VIEW);
+    let view = volume
+        .as_any()
+        .downcast_ref::<cmdr_restic::ResticVolume>()
+        .expect("a restic view");
+    assert!(unlock(view, "pw").await);
+
+    let names: Vec<String> = volume
+        .list_directory(&view_path, None)
+        .await
+        .expect("lists the snapshots")
+        .into_iter()
+        .map(|entry| entry.name)
+        .collect();
     assert!(names.iter().any(|name| name == "latest"), "{names:?}");
 }
 

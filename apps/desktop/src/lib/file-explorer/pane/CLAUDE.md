@@ -5,9 +5,8 @@ Per-pane orchestrator: cursor, focus, tabs, selection, type-to-jump, dialogs, dr
 
 ## Module map
 
-`DualPaneExplorer.svelte` (root: both panes, key/command dispatch, dialogs, the MCP surface), `FilePane.svelte` (one
-pane), and `navigate.ts` (the `navigate()` transaction, the single pane-nav entry). All three are split for length;
-their helper siblings are listed in `DETAILS.md` § File map.
+`DualPaneExplorer.svelte` (both panes, key dispatch, dialogs, MCP) and `FilePane.svelte` (one pane) sit here with the
+wiring; each other concern has a feature folder (`listing/`, `navigate/`, …): `DETAILS.md` § File map.
 
 ## Must-knows
 
@@ -37,8 +36,8 @@ their helper siblings are listed in `DETAILS.md` § File map.
 - **ONE typed state renders every remote wait** (`remote-connect-state.ts` + `RemoteConnectView`), gating in FRONT of
   the kind chain. ❌ No second renderer, no inert affordance. ❗ `device-connect` is a phone's ONE dialer and HOLDS the
   listing.
-- **`DualPaneExplorer.svelte` / `FilePane.svelte` are at their size cap**: cross-cutting state → a `*.svelte.ts`
-  factory, pure logic → a `*.ts` helper, ❌ never a child component.
+- **Splitting `FilePane`/`DualPaneExplorer`**: state → `*.svelte.ts` factory, logic → `*.ts` helper, a visual part
+  owning its DOM → child component. `DETAILS.md` § Gotchas.
 - **A sub-100 ms navigation keeps the last settled rows visible** (`listing-presentation.svelte.ts`), and the list
   caches replace them only after the new visible range lands. ❌ Don't clear rows at navigation start. A longer load
   lays `LoadingIcon` over the rows (`loadingOverlay`); ❌ never swap the list out for it, or the column header blinks.

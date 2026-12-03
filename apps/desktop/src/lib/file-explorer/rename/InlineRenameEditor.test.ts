@@ -302,6 +302,68 @@ describe('InlineRenameEditor selection keys', () => {
     expect([input.selectionStart, input.selectionEnd]).toEqual([9, 12])
   })
 
+  // Regression (#1630): WebKit moves no caret for Home / End in a text field (macOS binds them to
+  // "scroll to start / end of document"), so the keys scrolled the file list behind the editor.
+  it('Home and End move the caret to the start and the end of the name, and ⇧ extends', async () => {
+    const { input } = setup({ value: 'report.pdf', onInput: noop })
+    await tick()
+    await tick()
+    const seenByThePane = vi.fn()
+    document.body.addEventListener('keydown', seenByThePane)
+
+    expect(press(input, { key: 'End' }).defaultPrevented).toBe(true)
+    expect([input.selectionStart, input.selectionEnd]).toEqual([10, 10])
+    expect(press(input, { key: 'Home' }).defaultPrevented).toBe(true)
+    expect([input.selectionStart, input.selectionEnd]).toEqual([0, 0])
+
+    input.setSelectionRange(6, 6)
+    press(input, { key: 'End', shiftKey: true })
+    expect([input.selectionStart, input.selectionEnd]).toEqual([6, 10])
+    input.setSelectionRange(6, 6)
+    press(input, { key: 'Home', shiftKey: true })
+    expect([input.selectionStart, input.selectionEnd]).toEqual([0, 6])
+
+    expect(seenByThePane).not.toHaveBeenCalled()
+    document.body.removeEventListener('keydown', seenByThePane)
+  })
+
+  // Same default as Home / End: the list behind the editor scrolled, and could take the editor's
+  // row out of the virtual window, which unmounts it and discards the edit.
+  it('PageUp and PageDown act as Home and End, and ⇧ extends', async () => {
+    const { input } = setup({ value: 'report.pdf', onInput: noop })
+    await tick()
+    await tick()
+    const seenByThePane = vi.fn()
+    document.body.addEventListener('keydown', seenByThePane)
+
+    expect(press(input, { key: 'PageDown' }).defaultPrevented).toBe(true)
+    expect([input.selectionStart, input.selectionEnd]).toEqual([10, 10])
+    expect(press(input, { key: 'PageUp' }).defaultPrevented).toBe(true)
+    expect([input.selectionStart, input.selectionEnd]).toEqual([0, 0])
+
+    input.setSelectionRange(6, 6)
+    press(input, { key: 'PageDown', shiftKey: true })
+    expect([input.selectionStart, input.selectionEnd]).toEqual([6, 10])
+    input.setSelectionRange(6, 6)
+    press(input, { key: 'PageUp', shiftKey: true })
+    expect([input.selectionStart, input.selectionEnd]).toEqual([0, 6])
+
+    expect(seenByThePane).not.toHaveBeenCalled()
+    document.body.removeEventListener('keydown', seenByThePane)
+  })
+
+  it('leaves Home, End, PageUp, and PageDown with ⌘, ⌃, or ⌥ to the system', async () => {
+    const { input } = setup({ value: 'report.pdf', onInput: noop })
+    await tick()
+    await tick()
+
+    for (const modifier of ['metaKey', 'ctrlKey', 'altKey'] as const) {
+      for (const key of ['Home', 'End', 'PageUp', 'PageDown']) {
+        expect(press(input, { key, [modifier]: true }).defaultPrevented).toBe(false)
+      }
+    }
+  })
+
   it('leaves a word move the dot stop has nothing to say about to the system', async () => {
     const { input } = setup({ value: 'IMG_2041.jpg', onInput: noop })
     await tick()

@@ -73,8 +73,9 @@ hardcoded behavior.
 Platform defaults (`platform::default_seed`, one arm per OS, platform-native per `design-principles.md`):
 
 - macOS: `/Applications`, `~/Desktop`, `~/Documents`, `~/Downloads` (the previous hardcoded four).
-- Linux: Home, `~/Desktop`, `~/Documents`, `~/Downloads` (matching the old Linux discovery
-  favorites).
+- Linux: Home, then the Desktop, Documents, and Downloads folders wherever `user-dirs.dirs` puts them
+  (`apps/desktop/src-tauri/src/platform/xdg_user_dirs.rs`: a German desktop's `~/Schreibtisch`), English `~/Desktop` and so on when the file
+  names none; one the file points at the home folder isn't seeded.
 - Windows: User folder, then the Desktop, Documents, and Downloads known folders wherever Windows keeps them
   (`dirs`, which asks `SHGetKnownFolderPath`), so a moved folder or OneDrive's folder backup
   (`%USERPROFILE%\OneDrive\Documents`) seeds right; `home\<name>` only when Windows names none. ❌ Never "Home" for the
@@ -295,8 +296,8 @@ SMB share the way its switcher row does ("testshare on testnas.local", `volumes/
 so a pick after the share is forgotten says which server it means; a bare share name couldn't. An OS-mounted SMB share
 served by `LocalPosixVolume` reports `BackendKind::Local`, which is admitted like any drive.
 
-**A folder on a share nothing saved saves the share** (D2, `docs/specs/saved-smb-shares.md` writer
-4). A Finder-mounted share has no `known-shares.json` row, so once it unmounts nothing could dial the
+**A folder on a share nothing saved saves the share** (D2; the writers: `network/DETAILS.md` § "Saved SMB shares").
+A Finder-mounted share has no `known-shares.json` row, so once it unmounts nothing could dial the
 favorite. For an SMB-scheme volume, `add_favorite` calls
 `network::smb_saved_shares::remember_favorited_share` before persisting: the server, port, share, and
 account from the live mount's source, the gate's volume id, `pinned: false`, and ❗ an existing row
@@ -333,7 +334,7 @@ its "Add current folder to favorites" row out on the pane's own capability readi
 AFFORDANCE: it tells someone up front that this pane can't be favorited. This one is the
 ENFORCEMENT, and it's authoritative — the MCP tool and the native menus never go near the frontend.
 The frontend's half is `kindCanBeFavorited` / `paneFolderCanBeFavorited` in
-`src/lib/file-explorer/pane/volume-capabilities.ts`, reading the pane's ROUTED kind. The two give
+`src/lib/file-explorer/pane/volume/volume-capabilities.ts`, reading the pane's ROUTED kind. The two give
 the same answer set from different readings (pane kind vs backend kind: `local`, `smb`, `sftp`,
 `webdav`, `s3`, `mtp`, `adb` yes; the Servers list, search results, an archive, and the `.git`
 portal no, each switch exhaustive), so a change to one is a prompt to check the other.

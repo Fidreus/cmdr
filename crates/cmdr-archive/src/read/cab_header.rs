@@ -29,8 +29,6 @@
 //!   not computed), the stored and decoded lengths. A decoded length of 0 marks
 //!   a block that continues in the next cabinet.
 
-use std::fmt;
-
 /// The four bytes every cabinet starts with.
 const SIGNATURE: [u8; 4] = *b"MSCF";
 
@@ -69,24 +67,17 @@ pub(super) enum Step<T> {
 
 /// Why a record didn't parse. Typed so the walk can tell "this isn't a cabinet
 /// at all" from a damaged one.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
 pub(super) enum HeaderError {
     /// No `MSCF` signature where the cabinet starts.
+    #[error("not a cabinet")]
     NotCab,
     /// A major version other than 1 (every cabinet so far is 1.3).
+    #[error("cabinet version {major}.{minor}")]
     UnsupportedVersion { major: u8, minor: u8 },
     /// A length or string that contradicts the record around it.
+    #[error("cabinet header: {0}")]
     Invalid(&'static str),
-}
-
-impl fmt::Display for HeaderError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            HeaderError::NotCab => f.write_str("not a cabinet"),
-            HeaderError::UnsupportedVersion { major, minor } => write!(f, "cabinet version {major}.{minor}"),
-            HeaderError::Invalid(why) => write!(f, "cabinet header: {why}"),
-        }
-    }
 }
 
 /// The CFHEADER, with what the walk needs from its optional parts. Which files

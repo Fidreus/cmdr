@@ -6,7 +6,7 @@ import type { SettingId } from './types'
 import { getDefaultValue, getSettingDefinition } from './settings-registry'
 import { getAppLogger } from '#lib/logging/logger.js'
 import { pluralize } from '#lib/utils/pluralize.js'
-import { ARCHIVE_ENTER_FORMATS, isEnterAction } from '#lib/file-explorer/pane/archive-enter-policy.js'
+import { ARCHIVE_ENTER_FORMATS, isEnterAction } from '#lib/file-explorer/pane/opening/archive-enter-policy.js'
 import { hasCapability } from '#lib/platform/index.js'
 
 const log = getAppLogger('settings')

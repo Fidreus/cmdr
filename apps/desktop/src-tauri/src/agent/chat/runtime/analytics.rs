@@ -394,6 +394,7 @@ mod tests {
             AgentErrorKind::UnfinishedReply,
             AgentErrorKind::NotAnAiApi,
             AgentErrorKind::Provider,
+            AgentErrorKind::Store,
         ] {
             let view: AgentErrorKindView = kind.into();
             assert_eq!(

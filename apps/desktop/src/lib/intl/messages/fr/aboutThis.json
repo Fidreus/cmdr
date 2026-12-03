@@ -686,6 +686,98 @@
   "@aboutThis.owner.partOfOs": {
     "sourceHash": "627aa11"
   },
+  "aboutThis.owner.partOfMacOs": "Fait partie de macOS",
+  "@aboutThis.owner.partOfMacOs": {
+    "sourceHash": "f8ddec4"
+  },
+  "aboutThis.owner.toolHow": "Identification d’après le nom du dossier. Cmdr ne vérifie pas que l’outil est installé.",
+  "@aboutThis.owner.toolHow": {
+    "sourceHash": "e6f4a55"
+  },
+  "aboutThis.homeTool.cargo": "Cargo, le gestionnaire de paquets de Rust",
+  "@aboutThis.homeTool.cargo": {
+    "sourceHash": "f0f13ae"
+  },
+  "aboutThis.homeTool.rustup": "rustup, l’installateur de chaînes d’outils Rust",
+  "@aboutThis.homeTool.rustup": {
+    "sourceHash": "58f4f40"
+  },
+  "aboutThis.homeTool.npm": "npm, le gestionnaire de paquets de Node.js",
+  "@aboutThis.homeTool.npm": {
+    "sourceHash": "bff0e21"
+  },
+  "aboutThis.homeTool.nvm": "nvm, un gestionnaire de versions de Node.js",
+  "@aboutThis.homeTool.nvm": {
+    "sourceHash": "4915465"
+  },
+  "aboutThis.homeTool.bun": "Bun, un environnement d’exécution et gestionnaire de paquets pour JavaScript",
+  "@aboutThis.homeTool.bun": {
+    "sourceHash": "019a54a"
+  },
+  "aboutThis.homeTool.docker": "L’outil en ligne de commande de Docker",
+  "@aboutThis.homeTool.docker": {
+    "sourceHash": "92ed114"
+  },
+  "aboutThis.homeTool.kubectl": "kubectl, l’outil en ligne de commande de Kubernetes",
+  "@aboutThis.homeTool.kubectl": {
+    "sourceHash": "e086c96"
+  },
+  "aboutThis.homeTool.awsCli": "L’outil en ligne de commande d’AWS",
+  "@aboutThis.homeTool.awsCli": {
+    "sourceHash": "1dc7427"
+  },
+  "aboutThis.homeTool.ssh": "SSH, pour s’identifier sur d’autres ordinateurs",
+  "@aboutThis.homeTool.ssh": {
+    "sourceHash": "45b1d3f"
+  },
+  "aboutThis.homeTool.gnuPg": "GnuPG, pour les clés de chiffrement et de signature",
+  "@aboutThis.homeTool.gnuPg": {
+    "sourceHash": "f5294a5"
+  },
+  "aboutThis.homeTool.gradle": "Gradle, un outil de compilation",
+  "@aboutThis.homeTool.gradle": {
+    "sourceHash": "35a1340"
+  },
+  "aboutThis.homeTool.maven": "Maven, un outil de compilation",
+  "@aboutThis.homeTool.maven": {
+    "sourceHash": "91ab49c"
+  },
+  "aboutThis.homeTool.sdkman": "SDKMAN!, un gestionnaire pour Java et d’autres kits de développement",
+  "@aboutThis.homeTool.sdkman": {
+    "sourceHash": "70d85b6"
+  },
+  "aboutThis.homeTool.pyenv": "pyenv, un gestionnaire de versions de Python",
+  "@aboutThis.homeTool.pyenv": {
+    "sourceHash": "931ea3a"
+  },
+  "aboutThis.homeTool.rbenv": "rbenv, un gestionnaire de versions de Ruby",
+  "@aboutThis.homeTool.rbenv": {
+    "sourceHash": "b68171a"
+  },
+  "aboutThis.homeTool.nuGet": "NuGet, le gestionnaire de paquets de .NET",
+  "@aboutThis.homeTool.nuGet": {
+    "sourceHash": "ef8efdf"
+  },
+  "aboutThis.homeTool.dotNet": "Les outils en ligne de commande de .NET",
+  "@aboutThis.homeTool.dotNet": {
+    "sourceHash": "c3d8d6d"
+  },
+  "aboutThis.homeTool.pub": "pub, le gestionnaire de paquets de Dart",
+  "@aboutThis.homeTool.pub": {
+    "sourceHash": "e704dc5"
+  },
+  "aboutThis.homeTool.vsCode": "Les extensions de Visual Studio Code",
+  "@aboutThis.homeTool.vsCode": {
+    "sourceHash": "4a93a8e"
+  },
+  "aboutThis.homeTool.ohMyZsh": "Oh My Zsh, une configuration pour le shell Zsh",
+  "@aboutThis.homeTool.ohMyZsh": {
+    "sourceHash": "011906b"
+  },
+  "aboutThis.homeTool.ollama": "Ollama, pour exécuter des modèles d’IA sur cet ordinateur",
+  "@aboutThis.homeTool.ollama": {
+    "sourceHash": "7959bf4"
+  },
   "aboutThis.owner.installedBy": "Installation par le paquet {pkgId}",
   "@aboutThis.owner.installedBy": {
     "sourceHash": "c3271fd"
@@ -729,6 +821,18 @@
   "aboutThis.standardFolder.public": "Votre dossier Public",
   "@aboutThis.standardFolder.public": {
     "sourceHash": "c4d7b03"
+  },
+  "aboutThis.standardFolder.videos": "Votre dossier Vidéos",
+  "@aboutThis.standardFolder.videos": {
+    "sourceHash": "8a56d72"
+  },
+  "aboutThis.standardFolder.templates": "Votre dossier Modèles",
+  "@aboutThis.standardFolder.templates": {
+    "sourceHash": "56f682b"
+  },
+  "aboutThis.standardFolder.named": "Votre dossier {name}",
+  "@aboutThis.standardFolder.named": {
+    "sourceHash": "48ae5d8"
   },
   "aboutThis.standardFolder.homeLibrary": "Votre dossier Bibliothèque",
   "@aboutThis.standardFolder.homeLibrary": {
@@ -1044,6 +1148,22 @@
   "aboutThis.removal.regeneratedCache": "{hasApp, select, yes {C’est le cache de l’app {app} : {app} l’écrit à nouveau, et fonctionne plus lentement en attendant.} other {C’est un cache : ce qui l’a écrit l’écrit à nouveau, et fonctionne plus lentement en attendant.}}",
   "@aboutThis.removal.regeneratedCache": {
     "sourceHash": "9e428d5"
+  },
+  "aboutThis.removal.toolKeys": "{tool} conserve ici des clés ou des identifiants : il faudrait vous identifier à nouveau ou reconfigurer l’accès, et une clé conservée nulle part ailleurs serait définitivement perdue.",
+  "@aboutThis.removal.toolKeys": {
+    "sourceHash": "0bbb85a"
+  },
+  "aboutThis.removal.toolSettings": "{tool} conserve ici ses réglages, qui reviendraient aux valeurs par défaut.",
+  "@aboutThis.removal.toolSettings": {
+    "sourceHash": "43f67e3"
+  },
+  "aboutThis.removal.toolInstalls": "Ici se trouve ce que {tool} a installé, et tout ce qui s’en sert cesse de fonctionner jusqu’à une nouvelle installation.",
+  "@aboutThis.removal.toolInstalls": {
+    "sourceHash": "d048a65"
+  },
+  "aboutThis.removal.toolCache": "{tool} conserve ici un cache, qui est retéléchargé ou reconstruit au besoin, ce qui prend du temps et peut demander une connexion internet.",
+  "@aboutThis.removal.toolCache": {
+    "sourceHash": "25775ab"
   },
   "aboutThis.removal.otherNamesRemain": "{count, plural, =1 {Un autre nom pointe vers le même contenu, qui reste.} one {{countText} autre nom pointe vers le même contenu, qui reste.} many {{countText} autres noms pointent vers le même contenu, qui reste.} other {{countText} autres noms pointent vers le même contenu, qui reste.}}",
   "@aboutThis.removal.otherNamesRemain": {

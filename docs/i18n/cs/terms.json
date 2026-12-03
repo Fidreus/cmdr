@@ -1286,8 +1286,7 @@
     "confidence": "high",
     "sources": "macOS Finder/AppKit (Cesta); Double Commander (Cesta:); Dolphin; MS (cesta); TC (cesta)",
     "exceptions": {
-      "servers.sheet.s3PathStyle": "path-style is the S3 addressing term, kept in English",
-      "settings.fileOperations.adbBinaryPath.description": "PATH is the environment variable name (proměnná PATH), not a file path"
+      "servers.sheet.s3PathStyle": "path-style is the S3 addressing term, kept in English"
     }
   },
   "pause": {
@@ -1680,7 +1679,7 @@
   },
   "sign-in": {
     "chosen": "přihlásit se",
-    "accept": ["přihlá", "přihláš", "přihlas"],
+    "accept": ["přihlá", "přihláš", "přihlas", "přihlaš"],
     "forms": "button → Přihlásit se; noun → přihlášení; status about the user → Přihlášení proběhlo (never jste přihlášen/a)",
     "confidence": "high",
     "sources": "macOS SystemSettings (Přihlásit se, 13 hits); MS (přihlásit se)",
@@ -2023,12 +2022,7 @@
     "accept": ["zápis", "zaps", "zapis", "zapíš"],
     "forms": "noun → zápis; verb → zapsat; written so far → zapsáno",
     "confidence": "high",
-    "sources": "Double Commander (Zápis); MS (zápis, zapisovat); macOS Get Info (Čtení a zápis)",
-    "exceptions": {
-      "aboutThis.verdict.writing": "the AI composing text, not data landing on a drive: psát (Píše se krátký komentář…), as people say of writing a text",
-      "aboutThis.verdict.problem.noAnswer": "the AI composing text, not data landing on a drive: napsat (AI tentokrát nic nenapsala)",
-      "settings.aboutThis.aiVerdict.description": "the AI composing text, not data landing on a drive: napsat (AI napíše dvě nebo tři věty)"
-    }
+    "sources": "Double Commander (Zápis); MS (zápis, zapisovat); macOS Get Info (Čtení a zápis)"
   },
   "zoom": {
     "chosen": "zvětšení",
@@ -2743,10 +2737,7 @@
     "forms": "m.: server software → serverový software",
     "confidence": "high",
     "sources": "MS (software → software); macOS (Aktualizace softwaru)",
-    "note": "the concept also matches hardware; hardwarový / s hardwarem",
-    "exceptions": {
-      "settings.network.smbConcurrency.description": "home NAS hardware → domácí zařízení NAS; the concept matches hardware but the ruling only covers software"
-    }
+    "note": "the concept also matches hardware; hardwarový / s hardwarem"
   },
   "character": {
     "chosen": "znak",
@@ -3183,8 +3174,8 @@
   },
   "encrypted": {
     "chosen": "zašifrovaný",
-    "accept": ["šifrovan", "šifrov"],
-    "forms": "adj.: encrypted backup → zašifrovaná záloha",
+    "accept": ["šifrovan", "šifrov", "šifruj"],
+    "forms": "adj.: encrypted backup → zašifrovaná záloha; verb: zašifrovat, pokud je nezašifrujete; label Encrypt filenames → Šifrovat názvy souborů",
     "confidence": "high",
     "sources": "macOS TimeMachine (zašifrovanou zálohu, nezašifrovanou zálohu)"
   },
@@ -3215,12 +3206,7 @@
     "accept": ["diakriti"],
     "forms": "f.: an accented letter → písmeno s diakritikou",
     "confidence": "high",
-    "sources": "TC (bez diakritiky; Abecedně včetně diakritiky); MS (accented character → znaky s diakritikou)",
-    "exceptions": {
-      "settings.appearance.appColor.description": "accent color here is the system highlight color (barva zvýraznění), not a diacritic",
-      "settings.appearance.appColorHintPrefix": "accent color here is the system highlight color (barva zvýraznění), not a diacritic",
-      "settings.appearance.themeColorSwatchAria": "accent color here is the system highlight color (barva zvýraznění), not a diacritic"
-    }
+    "sources": "TC (bez diakritiky; Abecedně včetně diakritiky); MS (accented character → znaky s diakritikou)"
   },
   "case-sensitive": {
     "chosen": "rozlišovat velká a malá písmena",
@@ -3833,10 +3819,7 @@
     "accept": ["poznám", "poznámk"],
     "forms": "f.: Cmdr’s notes → poznámky Cmdru; Your note → Tvoje poznámka",
     "confidence": "high",
-    "sources": "MS terminology (note → poznámka)",
-    "exceptions": {
-      "settings.securityLog.enabled.description": "English “notes” is the verb (the record notes changes), not the user-written note; rendered zaznamenává"
-    }
+    "sources": "MS terminology (note → poznámka)"
   },
   "open-beta": {
     "chosen": "otevřená beta",
@@ -4698,10 +4681,7 @@
     "confidence": "high",
     "accept": ["Průzkumník souborů", "Průzkumníku souborů", "Průzkumníkem souborů"],
     "forms": "m. anim., app name: použijte Průzkumník souborů; loc. v Průzkumníku souborů (Microsoft's own Czech help writes v Průzkumníku souborů)",
-    "sources": "cs/microsoft-terminology/CZECH.tbx File Explorer → Průzkumník souborů (Průzkumník Windows is the older Windows Explorer name)",
-    "exceptions": {
-      "fileExplorer.pane.fileExplorerAriaLabel": "the English means Cmdr's own file-list pane (a file explorer), not Windows' File Explorer app: Správce souborů"
-    }
+    "sources": "cs/microsoft-terminology/CZECH.tbx File Explorer → Průzkumník souborů (Průzkumník Windows is the older Windows Explorer name)"
   },
   "powershell": {
     "chosen": "PowerShell",
@@ -4855,5 +4835,91 @@
     "forms": "a split archive → archiv rozdělený na části; the row aside → část vícedílného archivu",
     "confidence": "high",
     "sources": "Double Commander cs (Next volume will be unpacked → Další část bude rozbalena)"
+  },
+  "videos-folder": {
+    "chosen": "Videa",
+    "confidence": "high",
+    "sources": "xdg-user-dirs 0.20 po/cs.po (Videos → Videa, the name on disk, 2026-12-01); GNOME Nautilus (_Videos → _Videa)"
+  },
+  "templates-folder": {
+    "chosen": "Šablony",
+    "confidence": "high",
+    "sources": "xdg-user-dirs 0.20 po/cs.po (Templates → Šablony, the name on disk, 2026-12-01); Xfce Thunar (Templates → Šablony)"
+  },
+  "zip": {
+    "chosen": "zip",
+    "accept": ["zip", "ZIP"],
+    "forms": "m. inanimate, lowercase in prose: gen. zipu, v zipu, pl. zipy; formal name of the format → archiv ZIP (Archivy ZIP)",
+    "confidence": "high",
+    "sources": "macOS Finder (ZIP archiv, Formát ZIP archivu); MS TBX (zip, .zip); Nautilus (Šifrovaný ZIP); catalog: zip/zipu 35×, ZIP (archiv ZIP) 10×"
+  },
+  "system-drive": {
+    "chosen": "systémový disk",
+    "accept": ["systémov"],
+    "forms": "m.: Linux's system disk → systémový disk (na systémovém disku, systémového disku); the macOS branch names the startup disk (startup-disk ruling)",
+    "confidence": "high",
+    "sources": "Microsoft terminology (system drive → systémová jednotka); Thunar (System Drive → Systémová jednotka); catalog ships systémová jednotka / systémový disk in nine keys (lowDiskSpace.*, aboutThis.standardFolder.startupDisk, multiRename.error.couldntWriteNames)",
+    "windows": {
+      "chosen": "systémová jednotka",
+      "accept": ["systémov"],
+      "note": "Windows names a drive jednotka (drive ruling's Windows form): na systémové jednotce, systémové jednotky; MS TBX system drive → systémová jednotka"
+    }
+  },
+  "operating-system": {
+    "chosen": "systém",
+    "accept": ["systém"],
+    "forms": "m.: the system as an actor → systém (Systém do jedné složky Cmdr nepouští); set up by the system → kterou zakládá systém; the system connection → systémové připojení; on Windows prose may say systém Windows",
+    "confidence": "high",
+    "sources": "macOS Finder (The system treats items with these names as invisible files → Systém interpretuje…; reserved for the system → vyhrazeny pro systém); Thunar (is being unmounted by the system → Systém odpojuje…)"
+  },
+  "hardware": {
+    "chosen": "hardware",
+    "accept": ["hardwar"],
+    "forms": "m.: gen. hardwaru, instr. hardwarem; hardware-level problem → hardwarový problém / problém s hardwarem",
+    "confidence": "high",
+    "sources": "Microsoft terminology (hardware → hardware; independent hardware vendor → nezávislý výrobce hardwaru)",
+    "exceptions": {
+      "settings.network.smbConcurrency.description": "home NAS hardware is the NAS box itself, so Czech names the device (domácích zařízení NAS) rather than a bare hardwaru NAS"
+    }
+  },
+  "library-folder": {
+    "chosen": "složka Knihovna",
+    "accept": ["Knihovn"],
+    "forms": "f. head noun + the Finder name, capitalized and undeclined: your Library → vaše složka Knihovna; in your Library → ve vaší složce Knihovna; the computer's Library folder → složka Knihovna tohoto počítače",
+    "confidence": "high",
+    "sources": "macOS Finder (Library → Knihovna, Localizable.json); catalog ships složka Knihovna in six keys (aboutThis.standardFolder.*Library, aboutThis.removal.removesApp*, aboutThis.label.appData)",
+    "avoid": [
+      {
+        "form": "knihovna (bare, lowercase)",
+        "why": "reads as any library (a code or media library); the Finder folder name needs its head noun složka and a capital"
+      }
+    ]
+  },
+  "dev-tool": {
+    "chosen": "nástroj",
+    "accept": ["nástroj"],
+    "forms": "m.: command-line tool → nástroj příkazového řádku (Nástroj příkazového řádku pro Docker); pl. nástroje příkazového řádku; the tool is installed → nástroj je nainstalovaný",
+    "confidence": "high",
+    "sources": "Microsoft terminology (command-line tool → nástroj pro příkazový řádek; command line → příkazový řádek); catalog ships nástroj příkazového řádku in aboutThis.homeTool.*"
+  },
+  "ai-take": {
+    "chosen": "komentář AI",
+    "accept": ["komentář"],
+    "forms": "m.: the column, setting, and command → Komentář AI (Zastavit komentář AI); a short take → krátký komentář; pl. gen. komentářů AI",
+    "confidence": "tentative",
+    "sources": "No pile term (MS take → only idioms); everyday word, matching de KI-Kommentar and fr commentaire de l’IA; catalog ships komentář AI consistently across aboutThis.verdict.* and settings.aboutThis.aiVerdict.label",
+    "avoid": [
+      {
+        "form": "názor AI",
+        "why": "reads as the AI's opinion on the user's choice; komentář is the neutral short remark the card shows"
+      }
+    ]
+  },
+  "photo-location": {
+    "chosen": "místo pořízení",
+    "accept": ["pořízení"],
+    "forms": "n.: without its location → bez místa pořízení; camera details and location → údaje z fotoaparátu a místo pořízení",
+    "confidence": "tentative",
+    "sources": "No pile entry for a photo's location; místo pořízení is the plain Czech phrase for where a photo was taken, kept apart from the location ruling (umístění of a file); catalog ships it in ai.cloudConsent.* and aboutThis.verdict.given.cameraDetails"
   }
 }

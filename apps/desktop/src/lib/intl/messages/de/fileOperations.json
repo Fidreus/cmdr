@@ -24,6 +24,14 @@
   "@fileOperations.delete.noTrashWarningRest": {
     "sourceHash": "0d73f99"
   },
+  "fileOperations.delete.s3VersionsKeptEnabled": "Dieser Bucket bewahrt Versionen auf, daher werden die gelöschten Dateien weiter als ältere Versionen gespeichert (und berechnet), bis du sie in der Konsole deines Anbieters löschst.",
+  "@fileOperations.delete.s3VersionsKeptEnabled": {
+    "sourceHash": "cb3c01e"
+  },
+  "fileOperations.delete.s3VersionsKeptSuspended": "Dieser Bucket hat früher Versionen aufbewahrt, daher können ältere Versionen dieser Dateien weiter gespeichert (und berechnet) werden, bis du sie in der Konsole deines Anbieters löschst.",
+  "@fileOperations.delete.s3VersionsKeptSuspended": {
+    "sourceHash": "91d859b"
+  },
   "fileOperations.delete.cloudOnlineOnlyMixedWarning": "{platform, select, windows {Ein Teil deiner Auswahl ist nur online verfügbar. Diese in den Papierkorb zu bewegen würde sie <strong>zuerst herunterladen</strong>. Deshalb bietet Cmdr hier nur an, die gesamte Auswahl zu <strong>löschen</strong>. Im Papierkorb landet keine Kopie, aber Cloud-Dienste bewahren gelöschte Dateien meist etwa 30 Tage auf. Wähle „Endgültig löschen“, wenn das in Ordnung ist. Sonst brich diesen Dialog ab und mache entweder alle Dateien zuerst offline verfügbar oder wähle alle nur online verfügbaren Dateien ab.} other {Ein Teil deiner Auswahl ist nur online verfügbar. Diese in den Papierkorb zu bewegen würde sie <strong>zuerst herunterladen</strong>. Deshalb bietet Cmdr hier nur an, die gesamte Auswahl zu <strong>löschen</strong>. Im Papierkorb landet keine Kopie, aber Cloud-Dienste bewahren Gelöschtes meist etwa 30 Tage in ihrem eigenen Papierkorb auf. Klicke auf „Löschen“, wenn das in Ordnung ist. Sonst brich diesen Dialog ab und mache entweder alle Dateien zuerst offline verfügbar oder wähle alle nur online verfügbaren Dateien ab.}}",
   "@fileOperations.delete.cloudOnlineOnlyMixedWarning": {
     "sourceHash": "88a6cc7"
@@ -309,13 +317,70 @@
   "@fileOperations.transferDialog.hardlinkNote": {
     "sourceHash": "acac507"
   },
-  "fileOperations.transferDialog.compressLevelCaption": "Höhere Stufen ergeben ein kleineres Zip, brauchen aber länger zum Packen.",
+  "fileOperations.transferDialog.compressLevelCaption": "Höhere Stufen ergeben ein kleineres Archiv, brauchen aber länger zum Packen.",
   "@fileOperations.transferDialog.compressLevelCaption": {
-    "sourceHash": "58924a1"
+    "sourceHash": "fe2e981"
+  },
+  "fileOperations.transferDialog.compressPassword.toggle": "Mit Passwort schützen",
+  "@fileOperations.transferDialog.compressPassword.toggle": {
+    "sourceHash": "9bb8dcd"
+  },
+  "fileOperations.transferDialog.compressPassword.label": "Passwort",
+  "@fileOperations.transferDialog.compressPassword.label": {
+    "sourceHash": "e7cf3ef"
+  },
+  "fileOperations.transferDialog.compressPassword.confirmLabel": "Passwort bestätigen",
+  "@fileOperations.transferDialog.compressPassword.confirmLabel": {
+    "sourceHash": "5ac265f"
+  },
+  "fileOperations.transferDialog.compressPassword.mismatch": "Die Passwörter stimmen noch nicht überein.",
+  "@fileOperations.transferDialog.compressPassword.mismatch": {
+    "sourceHash": "3172160"
+  },
+  "fileOperations.transferDialog.compressPassword.info": "{platform, select, macos {Die Dateinamen bleiben sichtbar; geschützt ist nur der Inhalt. Der Finder kann diese Zips nicht öffnen, 7-Zip, Keka, The Unarchiver und Cmdr dagegen schon.} windows {Die Dateinamen bleiben sichtbar; geschützt ist nur der Inhalt. Der Datei-Explorer kann diese Zips nicht öffnen, 7-Zip und Cmdr dagegen schon.} other {Die Dateinamen bleiben sichtbar; geschützt ist nur der Inhalt. Dein Dateimanager kann diese Zips vielleicht nicht öffnen, 7-Zip und Cmdr dagegen schon.}}",
+  "@fileOperations.transferDialog.compressPassword.info": {
+    "sourceHash": "5f36f37"
+  },
+  "fileOperations.transferDialog.compressPassword.info7z": "{platform, select, macos {Die Dateinamen bleiben sichtbar, außer du verschlüsselst sie auch. Der Finder kann keine 7z-Archive öffnen, 7-Zip, Keka, The Unarchiver und Cmdr dagegen schon.} windows {Die Dateinamen bleiben sichtbar, außer du verschlüsselst sie auch. Der Datei-Explorer kann passwortgeschützte 7z-Archive nicht öffnen, 7-Zip und Cmdr dagegen schon.} other {Die Dateinamen bleiben sichtbar, außer du verschlüsselst sie auch. Dein Dateimanager kann diese 7z-Archive vielleicht nicht öffnen, 7-Zip und Cmdr dagegen schon.}}",
+  "@fileOperations.transferDialog.compressPassword.info7z": {
+    "sourceHash": "8462fa9"
+  },
+  "fileOperations.transferDialog.compressPassword.encryptFilenames": "Dateinamen verschlüsseln",
+  "@fileOperations.transferDialog.compressPassword.encryptFilenames": {
+    "sourceHash": "5406bb7"
+  },
+  "fileOperations.transferDialog.compressOptions.toggle": "Optionen",
+  "@fileOperations.transferDialog.compressOptions.toggle": {
+    "sourceHash": "d0db8b5"
+  },
+  "fileOperations.transferDialog.compressOptions.summary": "{format} · Stufe {level}{protected, select, yes { · passwortgeschützt} other {}}",
+  "@fileOperations.transferDialog.compressOptions.summary": {
+    "sourceHash": "43b5210"
+  },
+  "fileOperations.transferDialog.compressOptions.heldOpen": "Gib zuerst das Passwort vollständig ein oder entferne das Häkchen bei „Mit Passwort schützen“.",
+  "@fileOperations.transferDialog.compressOptions.heldOpen": {
+    "sourceHash": "b81e8ea"
+  },
+  "fileOperations.transferDialog.compressFormatLabel": "Format",
+  "@fileOperations.transferDialog.compressFormatLabel": {
+    "sourceHash": "2f34366",
+    "sameAsSourceJustification": "German uses the same word: the term ruling for format is Format, and the catalog already ships multiRename.mediaEditor.format as Format."
+  },
+  "fileOperations.transferDialog.compressPassword.infoLabel": "Infos zu passwortgeschützten Archiven",
+  "@fileOperations.transferDialog.compressPassword.infoLabel": {
+    "sourceHash": "1e4708d"
   },
   "fileOperations.transferDialog.estimatedSize": "Geschätzte Größe",
   "@fileOperations.transferDialog.estimatedSize": {
     "sourceHash": "d5f39d7"
+  },
+  "fileOperations.transferDialog.estimatedSizeUpTo": "Geschätzte Größe, bis zu",
+  "@fileOperations.transferDialog.estimatedSizeUpTo": {
+    "sourceHash": "7d1e565"
+  },
+  "fileOperations.transferDialog.estimatedSizeUpToTooltip": "Eine grobe Schätzung der gepackten Größe als Zip. Ein 7z-Archiv wird fast immer kleiner.",
+  "@fileOperations.transferDialog.estimatedSizeUpToTooltip": {
+    "sourceHash": "bff3e0f"
   },
   "fileOperations.transferDialog.estimatedSizeTooltip": "Eine grobe Schätzung des gepackten Zips. Die tatsächliche Größe kann abweichen.",
   "@fileOperations.transferDialog.estimatedSizeTooltip": {
@@ -465,9 +530,9 @@
   "@fileOperations.transferDialog.pathErrorAlreadyThere": {
     "sourceHash": "1bf762e"
   },
-  "fileOperations.transferDialog.pathErrorNotZip": "Der Archivname muss auf „.zip“ enden.",
-  "@fileOperations.transferDialog.pathErrorNotZip": {
-    "sourceHash": "7700864"
+  "fileOperations.transferDialog.pathErrorNotArchive": "Der Archivname muss auf „.zip“ oder „.7z“ enden.",
+  "@fileOperations.transferDialog.pathErrorNotArchive": {
+    "sourceHash": "359e659"
   },
   "fileOperations.transferDialog.confirmCopy": "Kopieren",
   "@fileOperations.transferDialog.confirmCopy": {

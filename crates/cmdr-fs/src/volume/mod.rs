@@ -1524,6 +1524,25 @@ pub trait Volume: Send + Sync {
         Box::pin(async { Err(VolumeError::NotSupported) })
     }
 
+    /// `paths` (files) in the order a one-pass extract over them
+    /// ([`open_sequential_extract`](Self::open_sequential_extract)) yields them,
+    /// so a caller that asks for them one by one never asks for a file the
+    /// decode already went by. A path the volume can't place keeps its place
+    /// relative to the other unplaced ones, after every placed one.
+    ///
+    /// Answered from what the volume already holds (an archive's parsed index),
+    /// ❌ never a read of its own. Default: `paths` as given.
+    #[allow(
+        clippy::type_complexity,
+        reason = "async trait method returns a pinned boxed future by design"
+    )]
+    fn sequential_extract_order<'a>(
+        &'a self,
+        paths: &'a [AppPathBuf],
+    ) -> Pin<Box<dyn Future<Output = Vec<AppPathBuf>> + Send + 'a>> {
+        Box::pin(async move { paths.to_vec() })
+    }
+
     /// Scans a path recursively to get statistics for a copy operation.
     /// Returns file count, directory count, and total bytes.
     ///
@@ -2601,7 +2620,7 @@ pub fn root_anchored(root: &Path, path: &Path) -> PathBuf {
 ///
 /// Where the `std::path` form passes a `..` through for the OS to resolve (off the volume,
 /// past a symlink), this one refuses it, typed: a `..` is the volume's to answer
-/// (`docs/specs/app-path-plan.md` § "Typed and pasted `..`").
+/// (`crates/cmdr-fs/DETAILS.md` § "Typed `..`: the volume answers it").
 ///
 /// # Errors
 ///

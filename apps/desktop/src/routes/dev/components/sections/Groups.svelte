@@ -5,55 +5,55 @@
 <SectionCard id="components-groups" label="Groups">
     <div class="examples">
         <div>
-            <p class="example-caption">With label</p>
+            <p class="example-caption type-fine-print">With label</p>
             <div class="inner-wrap">
                 <SectionCard label="Theme">
-                    <p class="placeholder">Card body content.</p>
+                    <p class="placeholder type-caption">Card body content.</p>
                 </SectionCard>
             </div>
         </div>
 
         <div>
-            <p class="example-caption">Without label</p>
+            <p class="example-caption type-fine-print">Without label</p>
             <div class="inner-wrap">
                 <SectionCard>
-                    <p class="placeholder">Card body content.</p>
+                    <p class="placeholder type-caption">Card body content.</p>
                 </SectionCard>
             </div>
         </div>
 
         <div>
-            <p class="example-caption">Adjacent cards</p>
+            <p class="example-caption type-fine-print">Adjacent cards</p>
             <div class="inner-wrap">
                 <SectionCard label="First card">
-                    <p class="placeholder">First card body.</p>
+                    <p class="placeholder type-caption">First card body.</p>
                 </SectionCard>
                 <SectionCard label="Second card">
-                    <p class="placeholder">Second card body.</p>
+                    <p class="placeholder type-caption">Second card body.</p>
                 </SectionCard>
             </div>
         </div>
 
         <div>
-            <p class="example-caption">Tones (info / warning / error)</p>
+            <p class="example-caption type-fine-print">Tones (info / warning / error)</p>
             <div class="inner-wrap">
                 <SectionCard label="Info" tone="info">
-                    <p class="placeholder">Something worth knowing.</p>
+                    <p class="placeholder type-caption">Something worth knowing.</p>
                 </SectionCard>
                 <SectionCard label="Warning" tone="warning">
-                    <p class="placeholder">Something worth a second look.</p>
+                    <p class="placeholder type-caption">Something worth a second look.</p>
                 </SectionCard>
                 <SectionCard label="Error" tone="error">
-                    <p class="placeholder">Something that went wrong.</p>
+                    <p class="placeholder type-caption">Something that went wrong.</p>
                 </SectionCard>
             </div>
         </div>
 
         <div>
-            <p class="example-caption">Gated (dimmed when a gate is closed)</p>
+            <p class="example-caption type-fine-print">Gated (dimmed when a gate is closed)</p>
             <div class="inner-wrap">
                 <SectionCard label="Gated card" gated>
-                    <p class="placeholder">Dimmed via the gated prop.</p>
+                    <p class="placeholder type-caption">Dimmed via the gated prop.</p>
                 </SectionCard>
             </div>
         </div>
@@ -69,8 +69,6 @@
 
     .example-caption {
         margin: 0 0 var(--spacing-xs);
-        font-size: var(--font-size-xs);
-        color: var(--color-text-tertiary);
     }
 
     /* Nested cards: give them a tertiary background so they stand out against the
@@ -82,7 +80,5 @@
 
     .placeholder {
         margin: 0;
-        font-size: var(--font-size-sm);
-        color: var(--color-text-secondary);
     }
 </style>

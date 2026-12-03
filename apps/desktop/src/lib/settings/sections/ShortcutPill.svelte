@@ -79,9 +79,9 @@
         background: var(--color-bg-tertiary);
         border: 1px solid var(--color-border);
         border-radius: var(--radius-sm);
-        font-size: var(--font-size-xs);
+        font-size: var(--font-size-xs); /* allowed-typography: 10px primary text; no named style pairs them */
         font-family: var(--font-system) sans-serif;
-        color: var(--color-text-primary);
+        color: var(--color-text-primary); /* allowed-typography: button: browsers don't inherit text colour into buttons */
         cursor: default;
         min-width: 40px;
         text-align: center;
@@ -127,8 +127,8 @@
         border-radius: var(--radius-full);
         background: var(--color-text-tertiary);
         color: var(--color-bg-primary);
-        font-size: var(--font-size-xs);
-        font-weight: 600;
+        font-size: var(--font-size-xs); /* allowed-typography: 10px text in bg-primary: no named style carries it */
+        font-weight: var(--font-weight-semibold); /* allowed-typography: 10px text in bg-primary: no named style carries it */
         cursor: default;
         display: flex;
         align-items: center;

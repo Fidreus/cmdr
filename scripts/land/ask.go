@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"strings"
 	"time"
 )
 
@@ -26,14 +27,16 @@ const (
 	askRelabel
 )
 
-// nextLandAsk decides how to get a land run on the head, from whether the PR has the label and
-// the CI runs on the head so far. No run at all with the label on is a push whose land run hasn't
-// shown up yet.
-func nextLandAsk(labeled bool, runs []workflowRun) landAsk {
+// nextLandAsk decides how to get a land run on the head, from whether the PR has the label, the
+// CI runs on the head so far, and whether the label's last ask still has its land run coming
+// (`landRunOnItsWay`). No run at all with the label on is a push whose land run hasn't shown up
+// yet. Asking again while one is on its way orders a second land run, and in the PR's
+// concurrency group each that turns up cancels the one before (PR #1660, 2026-12-02).
+func nextLandAsk(labeled bool, runs []workflowRun, onItsWay bool) landAsk {
 	switch {
 	case !labeled:
 		return askAddLabel
-	case len(runs) > 0 && len(landRuns(runs)) == 0:
+	case len(runs) > 0 && len(landRuns(runs)) == 0 && !onItsWay:
 		return askRelabel
 	default:
 		return askNothing
@@ -127,7 +130,10 @@ const (
 	slotAsk
 	// slotAwait: asked, and the fresh run isn't listed yet.
 	slotAwait
-	// slotLost: asked, and no fresh run showed up within `successorWithin`.
+	// slotGitHubSlow: asked, past `successorWithin`, and GitHub has the fresh run on its way
+	// (`landRunOnItsWay`) but doesn't list it yet. Keep waiting, bounded by the wait's own timeout.
+	slotGitHubSlow
+	// slotLost: asked, and no fresh run showed up within `successorWithin`, nor is one on its way.
 	slotLost
 )
 
@@ -135,8 +141,9 @@ const (
 // show the fresh run, and a second ask would start another.
 type slotRetaker struct{ asked map[int64]time.Time }
 
-// next decides the step for this poll. hiding is the run in the land run's way, when hidden.
-func (s *slotRetaker) next(hiding workflowRun, hidden bool, now time.Time) slotStep {
+// next decides the step for this poll. hiding is the run in the land run's way, when hidden, and
+// onItsWay is `landRunOnItsWay` for the fresh run's ask, which only counts past `successorWithin`.
+func (s *slotRetaker) next(hiding workflowRun, hidden, onItsWay bool, now time.Time) slotStep {
 	if !hidden {
 		return slotHeld
 	}
@@ -148,33 +155,53 @@ func (s *slotRetaker) next(hiding workflowRun, hidden bool, now time.Time) slotS
 		}
 		s.asked[hiding.ID] = now
 		return slotAsk
-	case now.Sub(since) > successorWithin:
-		return slotLost
-	default:
+	case now.Sub(since) <= successorWithin:
 		return slotAwait
+	case onItsWay:
+		return slotGitHubSlow
+	default:
+		return slotLost
 	}
 }
 
 // retake acts on this poll's verdict when the land run needs replacing: it asks for the fresh run
-// (once), and reports whether the wait should poll again instead of reading the verdict, which
-// must never reach a push while a newer run hides the green.
-func (s *slotRetaker) retake(r runner, pr pullRequest, head string, v verdict, run workflowRun, runs []workflowRun, cfg config) (bool, error) {
+// (once), and returns whether the wait should poll again instead of reading the verdict (which
+// must never reach a push while a newer run hides the green) and the delay before that poll. It
+// reads whether the fresh run is on its way (watch) only once `successorWithin` has passed.
+func (s *slotRetaker) retake(r runner, watch *askWatch, pr pullRequest, head string, v verdict, run workflowRun, runs []workflowRun, cfg config) (bool, time.Duration, error) {
 	hiding, hidden := needsFreshRun(v, run, runs)
-	switch s.next(hiding, hidden, time.Now()) {
+	now := time.Now()
+	step := s.next(hiding, hidden, false, now)
+	if step == slotLost {
+		onItsWay, err := watch.onItsWay(r, pr, head, runs)
+		if err != nil {
+			return false, 0, err
+		}
+		step = s.next(hiding, hidden, onItsWay, now)
+	}
+	switch step {
 	case slotAsk:
 		if run.cancelled() {
 			say("A light run took the land run's slot (GitHub started the push's run after the label's), so asking CI for a fresh land run.")
 		} else {
 			say("%s is green, but a newer CI run on the commit hides it from GitHub's ruleset, which reads only the newest (https://github.com/%s/actions/runs/%d). Asking CI for a fresh land run: the lanes that passed skip.", ciCheck, repo, hiding.ID)
 		}
-		return true, freshLandRun(r, pr)
+		// This ask is now the newest: the watch reads it afresh.
+		watch.read = false
+		return true, fastPoll, freshLandRun(r, pr)
 	case slotAwait:
-		return true, nil
+		return true, fastPoll, nil
+	case slotGitHubSlow:
+		if !watch.said {
+			say("The fresh land run isn't listed on %s after %s, but GitHub has it on its way (an Actions slowdown? https://www.githubstatus.com), so waiting for it rather than asking again.", head[:12], successorWithin)
+			watch.said = true
+		}
+		return true, slowPoll, nil
 	case slotLost:
-		return false, errSlotLost(head, hiding, cfg)
+		return false, 0, errSlotLost(head, hiding, cfg)
 	case slotHeld:
 	}
-	return false, nil
+	return false, 0, nil
 }
 
 // errSlotLost: the fresh land run `land` asked for never showed up, so nothing on the head can
@@ -210,21 +237,34 @@ func askToLand(r runner, pr pullRequest, head string, started int, cfg config) e
 	var runs struct {
 		WorkflowRuns []workflowRun `json:"workflow_runs"`
 	}
+	labeled := pr.hasLabel(landLabel)
 	// Without the label, the runs don't change the answer.
-	if pr.hasLabel(landLabel) {
+	if labeled {
 		if err := r.ghAPI(&runs, ciRunsPath(head, cfg.merge)); err != nil {
 			return err
 		}
 	}
-	switch nextLandAsk(pr.hasLabel(landLabel), runs.WorkflowRuns) {
+	// Only light runs listed: is the label's land run made, or being made, but not listed yet?
+	onItsWay := false
+	if labeled && len(runs.WorkflowRuns) > 0 && len(landRuns(runs.WorkflowRuns)) == 0 {
+		var watch askWatch
+		var err error
+		if onItsWay, err = watch.onItsWay(r, pr, head, runs.WorkflowRuns); err != nil {
+			return err
+		}
+	}
+	switch nextLandAsk(labeled, runs.WorkflowRuns, onItsWay) {
 	case askNothing:
+		if onItsWay {
+			say("The %q label already asked CI to land %s, and GitHub hasn't listed that run yet, so waiting for it rather than asking again (a second ask would cancel it).", landLabel, head[:12])
+		}
 		return nil
 	case askRelabel:
 		if err := freshLandRun(r, pr); err != nil {
 			return err
 		}
 	case askAddLabel:
-		if err := awaitStartedRuns(r, head, started, cfg); err != nil {
+		if err := awaitStartedRuns(r, pr, head, started, cfg); err != nil {
 			return err
 		}
 		if err := addLandLabel(r, pr); err != nil {
@@ -256,7 +296,7 @@ const listPoll = 2 * time.Second
 
 // awaitStartedRuns waits until the CI runs this land's own push or new PR started on head are
 // listed (`nextAwait`), so none of them can be made after the label's land run.
-func awaitStartedRuns(r runner, head string, want int, cfg config) error {
+func awaitStartedRuns(r runner, pr pullRequest, head string, want int, cfg config) error {
 	if want == 0 {
 		return nil
 	}
@@ -281,9 +321,180 @@ func awaitStartedRuns(r runner, head string, want int, cfg config) error {
 		case awaitDone:
 			return nil
 		case awaitNoRun:
-			return errNoRun(head, cfg.command())
+			// A failed read leaves it unknown, and the message then names both causes.
+			mergeable, _ := prMergeable(r, pr.Number)
+			return errors.New(noRunMessage(head, cfg.command(), mergeable))
 		case awaitMore:
 		}
 		time.Sleep(listPoll)
 	}
+}
+
+// actionsAppID is the GitHub Actions app, the one that makes CI's check suites (and the only app
+// `main`'s CI ruleset takes `CI OK` from).
+const actionsAppID = 15368
+
+// askWatch reads what `landRunOnItsWay` needs. The ask (the PR's newest `land` label event) is read
+// once per wait, and again after `slotRetaker` asks, through GraphQL: REST lists a PR's events
+// oldest first, so the newest could sit on any page. The suites are a REST list, so an unchanged
+// one is a free 304.
+type askWatch struct {
+	ask  time.Time
+	read bool
+	// said: the wait told the user GitHub is slow (`missing`, `retake`), once.
+	said bool
+}
+
+func (w *askWatch) onItsWay(r runner, pr pullRequest, head string, runs []workflowRun) (bool, error) {
+	if !w.read {
+		ask, err := readLandAsk(r, pr.Number)
+		if err != nil {
+			return false, err
+		}
+		w.ask, w.read = ask, true
+	}
+	var suites struct {
+		CheckSuites []checkSuite `json:"check_suites"`
+	}
+	if err := r.ghAPI(&suites, fmt.Sprintf("repos/%s/commits/%s/check-suites?app_id=%d&per_page=100", repo, head, actionsAppID)); err != nil {
+		return false, err
+	}
+	return landRunOnItsWay(w.ask, runs, suites.CheckSuites, time.Now()), nil
+}
+
+// labelTimelineQuery reads a PR's newest label events.
+const labelTimelineQuery = `query($owner: String!, $name: String!, $number: Int!) {
+  repository(owner: $owner, name: $name) {
+    pullRequest(number: $number) {
+      timelineItems(last: 50, itemTypes: [LABELED_EVENT]) {
+        nodes { __typename ... on LabeledEvent { createdAt label { name } } }
+      }
+    }
+  }
+}`
+
+// readLandAsk is when the PR's `land` label last went on (`newestLandAsk`), zero if never.
+func readLandAsk(r runner, number int) (time.Time, error) {
+	owner, name, _ := strings.Cut(repo, "/")
+	var out struct {
+		Data struct {
+			Repository struct {
+				PullRequest struct {
+					TimelineItems struct {
+						Nodes []labelEvent `json:"nodes"`
+					} `json:"timelineItems"`
+				} `json:"pullRequest"`
+			} `json:"repository"`
+		} `json:"data"`
+	}
+	if err := r.ghJSON(&out, "api", "graphql", "-f", "owner="+owner, "-f", "name="+name, "-F", fmt.Sprintf("number=%d", number), "-f", "query="+labelTimelineQuery); err != nil {
+		return time.Time{}, err
+	}
+	return newestLandAsk(out.Data.Repository.PullRequest.TimelineItems.Nodes), nil
+}
+
+// missingStep is what a poll that lists no land run on the head does.
+type missingStep int
+
+const (
+	// missingWait: too early to tell, or a run was seen and dropped out of the list.
+	missingWait missingStep = iota
+	// missingConflict: the PR conflicts with `main`, so GitHub runs no CI on it. Stop.
+	missingConflict
+	// missingGitHubSlow: GitHub has the land run on its way but doesn't list it yet. Keep waiting,
+	// bounded by the wait's own timeout.
+	missingGitHubSlow
+	// missingGiveUp: no conflict, and no sign of a run. Stop without blaming the PR.
+	missingGiveUp
+)
+
+// nextMissingStep decides what a poll that lists no land run does. Only a run that never showed
+// up can end the wait: one that was seen and then dropped out of the list (it happened
+// 2026-10-20, with the run still queued) is still on its way, and the wait's own timeout bounds
+// it. Past `appearWithin`, mergeable (GitHub's view, nil while computing) false is a conflict,
+// which wins: GitHub runs no CI on one. onItsWay is `landRunOnItsWay`.
+func nextMissingStep(seen bool, waited time.Duration, mergeable *bool, onItsWay bool) missingStep {
+	switch {
+	case seen || waited <= appearWithin:
+		return missingWait
+	case mergeable != nil && !*mergeable:
+		return missingConflict
+	case onItsWay:
+		return missingGitHubSlow
+	default:
+		return missingGiveUp
+	}
+}
+
+// noRunMessage says why no CI run is on head after `appearWithin`, blaming the PR only when GitHub
+// says it conflicts (mergeable false). mergeable nil: GitHub hasn't worked it out, so both.
+func noRunMessage(head, again string, mergeable *bool) string {
+	const status = "GitHub may be having trouble (https://www.githubstatus.com)"
+	switch {
+	case mergeable != nil && !*mergeable:
+		return fmt.Sprintf("no CI run on %s after %s: the PR conflicts with main, and GitHub runs no CI on one that does. Rebase onto main, then land again: %s", head[:12], appearWithin, again)
+	case mergeable != nil:
+		return fmt.Sprintf("no CI run on %s after %s, and the PR doesn't conflict with main, so GitHub never started one. %s. Land again, which asks for a fresh run: %s", head[:12], appearWithin, status, again)
+	default:
+		return fmt.Sprintf("no CI run on %s after %s, and GitHub hasn't worked out yet whether the PR conflicts with main. Check the PR page: a conflict needs a rebase; without one, %s. Then land again: %s", head[:12], appearWithin, status, again)
+	}
+}
+
+// checkSuite is one of `repos/{repo}/commits/{sha}/check-suites`' `check_suites`, read for the
+// GitHub Actions app only. GitHub makes a run's suite with the run, and in a GitHub incident it
+// can list the suite while the workflow-runs list still lacks the run (PR #1660, 2026-12-02).
+type checkSuite struct {
+	ID        int64     `json:"id"`
+	Status    string    `json:"status"`
+	CreatedAt time.Time `json:"created_at"`
+}
+
+// labelEvent is one `LabeledEvent` of a PR's GraphQL timeline.
+type labelEvent struct {
+	Type      string    `json:"__typename"`
+	CreatedAt time.Time `json:"createdAt"`
+	Label     prLabel   `json:"label"`
+}
+
+// newestLandAsk is when the `land` label last went on the PR, zero if never.
+func newestLandAsk(events []labelEvent) time.Time {
+	var newest time.Time
+	for _, e := range events {
+		if e.Type == "LabeledEvent" && e.Label.Name == landLabel && e.CreatedAt.After(newest) {
+			newest = e.CreatedAt
+		}
+	}
+	return newest
+}
+
+// askGrace: how long GitHub gets to make the run a `land` label asked for before the ask counts as
+// lost. PR #1660 (2026-12-02, an Actions incident): labelled 16:13:27Z, its run made 16:17:25Z.
+const askGrace = 15 * time.Minute
+
+// landRunOnItsWay says whether the newest `land` label ask (ask, zero if none) still has its land
+// run coming though none is listed, so asking again would only order another run that cancels
+// this one when both turn up (PR #1660, 2026-12-02). Not when a land run made since is listed
+// (answered), or a light run that isn't another label's (a push while the label was off: the ask
+// was undone). Then yes when GitHub Actions has an unfinished suite on head made since the ask
+// that no listed run owns (made, just not listed yet), or the ask is younger than `askGrace` (not
+// made yet). A suite another workflow made since (only `ci.yml` runs on `labeled`; a review's run
+// is quick) can hold the wait, bounded by its own timeout, never land anything.
+func landRunOnItsWay(ask time.Time, runs []workflowRun, suites []checkSuite, now time.Time) bool {
+	if ask.IsZero() {
+		return false
+	}
+	listed := map[int64]bool{}
+	for _, run := range runs {
+		listed[run.CheckSuiteID] = true
+		if run.CreatedAt.Before(ask) || run.isLabelRun() {
+			continue
+		}
+		return false
+	}
+	for _, s := range suites {
+		if s.Status != "completed" && !s.CreatedAt.Before(ask) && !listed[s.ID] {
+			return true
+		}
+	}
+	return now.Sub(ask) < askGrace
 }

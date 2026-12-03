@@ -104,9 +104,16 @@
      *
      * Reading `getEffectiveScale()` inside `$effect` makes this re-run on
      * every scale change (system Accessibility settle or user slider move).
+     *
+     * ❗ Held while a pointer button is down, and applied on release: a new
+     * min/max makes macOS resize the window, which moves the text-size slider
+     * under the cursor mid-drag and feeds a new value back (#1603).
      */
+    let pointerHeld = $state(false)
+
     $effect(() => {
         const scale = getEffectiveScale()
+        if (pointerHeld) return
         const win = getCurrentWindow()
         const minSize = new LogicalSize(settingsMinWidth(scale), SETTINGS_BASE_MIN_HEIGHT * scale)
         const maxSize = new LogicalSize(settingsMaxWidth(scale), 50_000)
@@ -421,7 +428,15 @@
     }
 </script>
 
-<svelte:window on:keydown={handleKeydown} on:focusout={handleFocusOut} on:beforeunload={handleBeforeUnload} />
+<svelte:window
+    onkeydown={handleKeydown}
+    onfocusout={handleFocusOut}
+    onbeforeunload={handleBeforeUnload}
+    onpointerdowncapture={() => (pointerHeld = true)}
+    onpointerup={() => (pointerHeld = false)}
+    onpointercancel={() => (pointerHeld = false)}
+    onblur={() => (pointerHeld = false)}
+/>
 
 <!-- Prevent body from being a tab stop by keeping focus within the settings window -->
 <main class="settings-window" tabindex="-1">
@@ -474,9 +489,8 @@
            `backgroundColor: [0,0,0,0]` + the explicit `setEffects()` call in
            `settings-window.ts`. */
         background: var(--color-bg-settings-primary);
-        color: var(--color-text-primary);
         font-family: var(--font-system) sans-serif;
-        font-size: var(--font-size-sm);
+        font-size: var(--font-size-sm); /* allowed-typography: 12px text keeping the inherited colour; named styles set the colour too */
         /* `clip`, not `hidden`: `hidden` makes this a scroll CONTAINER, so a
            stray absolutely-positioned descendant that overflows the fold (e.g.
            an Ark hidden input, though those are now contained at the control)
@@ -523,7 +537,7 @@
         flex: 1;
         overflow-y: auto;
         padding: var(--spacing-lg);
-        outline: none;
+        outline: none; /* allowed-focus-ring: a tabindex=-1 scroll container for programmatic scrolling, never a keyboard stop */
         /* `mask-image` is set inline via `style:mask-image={contentMaskImage}`
            — the gradient depends on scrollTop, and stylelint's allowed-
            values list rejects calc-with-custom-property forms for mask-image.

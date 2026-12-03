@@ -89,7 +89,7 @@
     {#if showApprovalNotice && suggestedOpsState.sweeps.length > 0}
         <div class="approval-notice" role="note">
             <span class="approval-notice-icon" aria-hidden="true"><Icon name="triangle-alert" size={16} /></span>
-            <p>{tString('suggestedOps.description')}</p>
+            <p class="type-caption">{tString('suggestedOps.description')}</p>
             <button
                 type="button"
                 class="approval-notice-close"
@@ -105,7 +105,7 @@
     {#if suggestedOpsState.decisionNotice}
         <!-- Above the list rather than inside a group: after the re-read the group may be gone
              (its approval did land), and the notice still has to be read. -->
-        <p class="decision-notice" role="alert">{tString(suggestedOpsState.decisionNotice)}</p>
+        <p class="decision-notice type-small" role="alert">{tString(suggestedOpsState.decisionNotice)}</p>
     {/if}
 
     <!-- A re-read keeps the groups on screen: only the FIRST read has nothing to show yet.
@@ -124,7 +124,7 @@
                     <header class="sweep-head">
                         {#if !headingHidden}
                             <!-- The heading for the groups under it; the exact moment rides the tooltip. -->
-                            <h3 class="sweep-heading">
+                            <h3 class="sweep-heading type-title">
                                 <span use:tooltip={formatDateTime(sweep.createdAt)}>{sweepHeading(sweep)}</span>
                             </h3>
                         {/if}
@@ -159,8 +159,6 @@
     .approval-notice p {
         flex: 1 1 auto;
         margin: 0;
-        color: var(--color-text-secondary);
-        font-size: var(--font-size-sm);
     }
 
     .approval-notice-icon {
@@ -183,11 +181,6 @@
         color: var(--color-text-primary);
     }
 
-    .approval-notice-close:focus-visible {
-        outline: 2px solid var(--color-accent);
-        outline-offset: 2px;
-    }
-
     .notice {
         margin: var(--spacing-lg) 0;
         text-align: center;
@@ -208,7 +201,6 @@
         border-radius: var(--radius-sm);
         background: var(--color-error-bg);
         color: var(--color-error-text);
-        font-size: var(--font-size-sm);
     }
 
     .sweep + .sweep {
@@ -225,7 +217,5 @@
     /* A heading for the groups under it, a step above their titles. */
     .sweep-heading {
         margin: 0;
-        font-size: var(--font-size-lg);
-        font-weight: 600;
     }
 </style>

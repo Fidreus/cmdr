@@ -38,7 +38,7 @@ cmdr-fs = { path = "../cmdr-fs" }
 # 0.20.1 is a floor, not a preference: it is the first version where each
 # connection carries its own `ClientGuid`, which is what lets the scan pool open
 # its sessions simultaneously. See `volume/scan_pool.rs::open_slots`.
-smb2 = { version = "0.43.2", features = ["serde"] }
+smb2 = { version = "0.43.3", features = ["serde"] }
 serde = { version = "1", features = ["derive"] }
 # Type export for the Rust↔TS bindings: `ShareListResult` and friends cross IPC.
 # Pinned to the EXACT same version the app uses, for the reason `cmdr-fs` gives:
@@ -66,7 +66,7 @@ unicode-normalization = "0.1"
 # The byte-integrity hashers in `volume::testing`. Optional and enabled only by the
 # `testing` feature, so this crate's own shipped build doesn't link it. (The app
 # binary carries blake3 regardless, through `cmdr-fs`'s volume IDs.)
-blake3 = { version = "1.8.3", optional = true }
+blake3 = { version = "1.8.8", optional = true }
 
 [dev-dependencies]
 # Depending on ourselves turns the `testing` feature on for every DEV target and
@@ -76,6 +76,9 @@ cmdr-smb = { path = ".", features = ["testing"] }
 # `InMemoryVolume` and the recording / scripted host-seam fakes this crate's
 # tests assert against.
 cmdr-fs = { path = "../cmdr-fs", features = ["testing"] }
+# The parity test in `link_consent.rs`: a referral host is refused for exactly the
+# characters `cmdr_about::text` drops before a person or a model reads a name.
+cmdr-about = { path = "../cmdr-about" }
 # The Docker-backed suites drive real concurrency, so their tests need a
 # multi-threaded runtime the lib deliberately can't build for itself. `net` and
 # `io-util` are the credit-cap proxy's (`volume/credit_cap_proxy.rs`). `test-util`

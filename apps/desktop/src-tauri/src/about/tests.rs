@@ -475,6 +475,7 @@ fn an_online_only_file_reads_none_of_its_bytes() {
         identity: Fact::unknown(UnknownWhy::NoRecord),
         node: None,
         repo: super::git::RepoAround::None,
+        owner: cmdr_about::owner::OwnerQuestion::Nothing,
     };
     let gathered = local_gathered(
         "/Users/someone/Library/CloudStorage/x.dmg",
@@ -888,8 +889,10 @@ fn in_a_fixture_home(path: &std::path::Path, home: &std::path::Path) -> Gathered
         Sources {
             owner: cmdr_about::owner::OwnerQuestion::of(
                 &path,
-                crate::test_support::native_app_path(home).as_str(),
-                cmdr_about::owner::DiskLayout::Mac,
+                &cmdr_about::owner::HomeFolders::english(
+                    crate::test_support::native_app_path(home).as_str(),
+                    cmdr_about::owner::DiskLayout::Mac,
+                ),
             ),
             apps: super::owner::AppSource {
                 installed: fake_installed_apps,
@@ -1135,4 +1138,45 @@ async fn a_path_that_names_no_place_gets_no_card() {
         "{:?}",
         answer.as_ref().err().map(|no_card| no_card.why)
     );
+}
+
+/// Every format the image index reads (its "What it shows" row) also claims a
+/// Kind, as an image, so a share's camera RAW never shows one row and not the
+/// other. The two lists live in two crates; this walks every extension of up to
+/// four letters and digits, so neither needs a copy of the other to stay in step.
+/// Regression: only `cr2` claimed a kind (#1202).
+#[test]
+fn every_format_the_image_index_reads_claims_to_be_an_image() {
+    use cmdr_about::sniff::{RealType, SniffedKind};
+    use cmdr_index::media_index::predicate::MediaKind;
+    const ALPHABET: &[u8] = b"abcdefghijklmnopqrstuvwxyz0123456789";
+    let mut checked = 0;
+    let mut extension = Vec::with_capacity(4);
+    let mut walk = |extension: &mut Vec<u8>, len: usize| {
+        fn each(extension: &mut Vec<u8>, len: usize, visit: &mut dyn FnMut(&str)) {
+            if extension.len() == len {
+                visit(std::str::from_utf8(extension).expect("ASCII"));
+                return;
+            }
+            for &byte in ALPHABET {
+                extension.push(byte);
+                each(extension, len, visit);
+                extension.pop();
+            }
+        }
+        each(extension, len, &mut |candidate| {
+            if !MediaKind::enriches_extension(candidate) {
+                return;
+            }
+            checked += 1;
+            let claimed = RealType::by_name(Some(candidate), UnknownWhy::VolumeCantTell)
+                .known()
+                .and_then(|real| real.claimed.kind);
+            assert_eq!(claimed, Some(SniffedKind::Image), "{candidate}");
+        });
+    };
+    for len in 2..=4 {
+        walk(&mut extension, len);
+    }
+    assert!(checked >= 20, "the walk reached the index's formats ({checked})");
 }

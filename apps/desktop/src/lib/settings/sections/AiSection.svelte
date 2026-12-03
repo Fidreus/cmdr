@@ -150,7 +150,7 @@
 
 <SettingsSection title={tString('settings.section.aiProvider')}>
     {#if isLoading}
-        <p class="loading-text">{tString('settings.ai.loading')}</p>
+        <p class="loading-text type-hint">{tString('settings.ai.loading')}</p>
     {:else}
         <!-- Provider toggle with per-option tooltips -->
         {#if shouldShow('ai.provider')}
@@ -260,13 +260,10 @@
 <style>
     .provider-note {
         margin: 0 0 var(--spacing-sm);
-        font-size: var(--font-size-sm);
         color: var(--color-text-secondary);
     }
 
     .loading-text {
-        color: var(--color-text-tertiary);
-        font-size: var(--font-size-sm);
         margin: 0;
     }
 
@@ -283,7 +280,6 @@
         border: none;
         background: var(--color-bg-primary);
         color: var(--color-text-primary);
-        font-size: var(--font-size-sm);
         cursor: default;
         transition: all var(--transition-base);
         border-right: 1px solid var(--color-border);
@@ -308,7 +304,7 @@
     }
 
     .provider-option:focus-visible {
-        outline: 2px solid var(--color-accent);
+        outline: 2px solid var(--color-accent); /* allowed-focus-ring: inset ring on a segmented option, so its neighbours don't cover it */
         outline-offset: -2px;
         box-shadow: var(--shadow-focus);
         z-index: 1;

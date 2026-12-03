@@ -85,6 +85,13 @@
     {
       "level": "warn",
       "error": {
+        "type": "write_not_confirmed",
+        "path": "mtp://test-device-1/Music/route.img"
+      }
+    },
+    {
+      "level": "warn",
+      "error": {
         "type": "delete_pending",
         "path": "/Users/test_user_11/Downloads/ubuntu-26.04-desktop-amd64.iso"
       }
@@ -454,6 +461,14 @@
       "error": {
         "type": "source_not_found",
         "path": "/Volumes/Testnas/media/photos/2026/07-summer-archive/raw-originals/camera-1/2026-07-14_test-harbor-sunrise-photo-session/DSC09241_edited_final_v3_reallyfinal.arw"
+      }
+    },
+    {
+      "level": "warn",
+      "error": {
+        "type": "source_already_at_destination",
+        "path": "/Volumes/Testnas/media/photos/2026/inbox",
+        "destination": "/Volumes/Testnas/media/photos/2026/sorted/inbox"
       }
     },
     {

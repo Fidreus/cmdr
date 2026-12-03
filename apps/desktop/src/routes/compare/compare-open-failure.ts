@@ -34,8 +34,8 @@ function copyFor(error: CompareError | null): CompareOpenFailure {
   switch (error.kind) {
     case 'side': {
       const ve = error.error
-      // An encrypted archive entry: the unlock prompt lives in the main window's panes.
-      if (ve.kind === 'archive' && ve.failure === 'needsPassword') {
+      // A locked archive entry: the unlock prompt lives in the main window's panes.
+      if (ve.kind === 'needsPassword') {
         return failure(sideMessage(error.side, tString('compare.open.needsPassword')), true)
       }
       const copy = viewerErrorCopy(ve)

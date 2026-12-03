@@ -93,8 +93,8 @@
             <div class="file-card-body">
                 {#if !renamedFile.isDirectory}
                     <div class="file-meta">
-                        <span class="meta-label">{tString('fileExplorer.renameConflict.size')}</span>
-                        <span class="meta-value">
+                        <span class="type-hint">{tString('fileExplorer.renameConflict.size')}</span>
+                        <span class="meta-value type-small">
                             <span
                                 class="size-value"
                                 class:newer={renamedIsLarger}
@@ -105,8 +105,8 @@
                     </div>
                 {/if}
                 <div class="file-meta">
-                    <span class="meta-label">{tString('fileExplorer.renameConflict.modified')}</span>
-                    <span class="meta-value" class:newer={renamedIsNewer}>
+                    <span class="type-hint">{tString('fileExplorer.renameConflict.modified')}</span>
+                    <span class="meta-value type-small" class:newer={renamedIsNewer}>
                         <DateLabel modifiedAt={renamedFile.modifiedAt} />
                     </span>
                 </div>
@@ -117,8 +117,8 @@
             <div class="file-card-body">
                 {#if !existingFile.isDirectory}
                     <div class="file-meta">
-                        <span class="meta-label">{tString('fileExplorer.renameConflict.size')}</span>
-                        <span class="meta-value">
+                        <span class="type-hint">{tString('fileExplorer.renameConflict.size')}</span>
+                        <span class="meta-value type-small">
                             <span
                                 class="size-value"
                                 class:newer={existingIsLarger}
@@ -128,9 +128,9 @@
                     </div>
                 {/if}
                 <div class="file-meta">
-                    <span class="meta-label">{tString('fileExplorer.renameConflict.modified')}</span>
+                    <span class="type-hint">{tString('fileExplorer.renameConflict.modified')}</span>
                     <span
-                        class="meta-value"
+                        class="meta-value type-small"
                         class:newer={!renamedIsNewer &&
                             renamedFile.modifiedAt !== existingFile.modifiedAt &&
                             existingFile.modifiedAt != null}
@@ -196,7 +196,6 @@
     .description {
         margin: 0;
         padding-bottom: var(--spacing-lg);
-        font-size: var(--font-size-md);
         color: var(--color-text-secondary);
     }
 
@@ -215,9 +214,9 @@
 
     .file-card-header {
         padding: var(--spacing-sm) var(--spacing-md);
-        font-size: var(--font-size-sm);
-        font-weight: 600;
-        color: var(--color-text-secondary);
+        font-size: var(--font-size-sm); /* allowed-typography: an uppercase card header, semibold secondary, no named style */
+        font-weight: var(--font-weight-semibold); /* allowed-typography: pairs with the header size above */
+        color: var(--color-text-secondary); /* allowed-typography: pairs with the header size above */
         background: var(--color-bg-tertiary);
         text-transform: uppercase;
         letter-spacing: 0.3px;
@@ -237,21 +236,14 @@
         gap: var(--spacing-sm);
     }
 
-    .meta-label {
-        font-size: var(--font-size-sm);
-        color: var(--color-text-tertiary);
-    }
-
-    .meta-value {
-        font-size: var(--font-size-sm);
-        color: var(--color-text-primary);
+        .meta-value {
         font-variant-numeric: tabular-nums;
     }
 
     .meta-value.newer,
     .size-value.newer {
         color: var(--color-allow);
-        font-weight: 600;
+        font-weight: var(--font-weight-semibold);
     }
 
     .same-size {

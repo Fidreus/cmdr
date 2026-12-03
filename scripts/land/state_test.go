@@ -538,27 +538,6 @@ func TestWorktrees(t *testing.T) {
 	}
 }
 
-// A run that showed up once and then dropped out of GitHub's list (2026-10-20: "no CI run after
-// 5m0s" right after "Waiting for CI OK: …/runs/39442510363") is still on its way, so only a run
-// that never appeared ends the wait.
-func TestMissingRunGivesUp(t *testing.T) {
-	cases := []struct {
-		name   string
-		seen   bool
-		waited time.Duration
-		want   bool
-	}{
-		{"just pushed", false, time.Minute, false},
-		{"never appeared", false, appearWithin + time.Second, true},
-		{"seen, then missing", true, appearWithin + time.Hour, false},
-	}
-	for _, c := range cases {
-		if got := missingRunGivesUp(c.seen, c.waited); got != c.want {
-			t.Errorf("%s: got %v, want %v", c.name, got, c.want)
-		}
-	}
-}
-
 // The shape of ci.yml's gate: a multi-line flow `needs`, a job with no `name:` (GitHub shows its
 // ID), a quoted name, a commented-out need, and a post-land job the gate leaves out.
 const gateYML = `name: CI
@@ -650,15 +629,31 @@ func TestFailedRequiredJobs(t *testing.T) {
 // rebased the batch PR #992, though its land run was already going. A head that's already origin's
 // branch, with a PR GitHub can merge, keeps that CI; the land then makes a merge commit.
 func TestNextStartStepKeepsAPushedMergeableHead(t *testing.T) {
-	pushed := branchState{branch: "worktree-x", pushedMergeable: true}
-	if got := nextStartStep(pushed, false); got != stepProceed {
-		t.Errorf("a pushed, mergeable head: got %d, want %d", got, stepProceed)
+	yes, no := true, false
+	cases := []struct {
+		name  string
+		state branchState
+		want  startStep
+	}{
+		{"a pushed, mergeable head whose land run is going", branchState{pushed: pushedHead{open: true, mergeable: &yes}}, stepProceed},
+		// A green head lands as it is through GitHub's merge: a rebase would push a head with no
+		// `CI OK` and run every lane again.
+		{"a pushed, mergeable, green head", branchState{pushed: pushedHead{open: true, mergeable: &yes, green: true}}, stepProceed},
+		{"a green head GitHub is still working out", branchState{pushed: pushedHead{open: true, green: true}}, stepProceed},
+		{"a head that isn't green, GitHub still working it out", branchState{pushed: pushedHead{open: true}}, stepRebase},
+		{"a green head whose PR conflicts", branchState{pushed: pushedHead{open: true, mergeable: &no, green: true}}, stepRebase},
+		{"not pushed, or no open PR", branchState{pushed: pushedHead{mergeable: &yes, green: true}}, stepRebase},
+		// `-squash`'s soft reset onto a moved `main` would revert `main`'s new commits.
+		{"a green head that -squash would rewrite", branchState{squashing: true, pushed: pushedHead{open: true, mergeable: &yes, green: true}}, stepRebase},
+		{"a dirty tree still refuses", branchState{dirty: true, pushed: pushedHead{open: true, mergeable: &yes, green: true}}, stepRefuseDirty},
+		{"a tagged commit pushed and green lands as it is", branchState{tagged: true, pushed: pushedHead{open: true, mergeable: &yes, green: true}}, stepProceed},
+		{"a tagged commit not pushed still refuses", branchState{tagged: true}, stepRefuseTaggedRebase},
 	}
-	if got := nextStartStep(branchState{branch: "worktree-x"}, false); got != stepRebase {
-		t.Errorf("not pushed, or not mergeable: got %d, want %d", got, stepRebase)
-	}
-	if got := nextStartStep(branchState{branch: "worktree-x", pushedMergeable: true, dirty: true}, false); got != stepRefuseDirty {
-		t.Errorf("a dirty tree still refuses: got %d, want %d", got, stepRefuseDirty)
+	for _, c := range cases {
+		c.state.branch = "worktree-x"
+		if got := nextStartStep(c.state, false); got != c.want {
+			t.Errorf("%s: got %d, want %d", c.name, got, c.want)
+		}
 	}
 }
 

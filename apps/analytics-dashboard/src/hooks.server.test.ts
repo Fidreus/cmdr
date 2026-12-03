@@ -10,9 +10,9 @@ vi.mock('./lib/server/access-jwt.js', () => ({ verifyAccessJwt }))
 
 function eventFor(path = '/api/report'): RequestEvent {
   return {
-    request: new Request(`https://cmdr-analytics-dashboard.pages.dev${path}`),
+    request: new Request(`https://analdash.getcmdr.com${path}`),
     locals: {},
-    url: new URL(`https://cmdr-analytics-dashboard.pages.dev${path}`),
+    url: new URL(`https://analdash.getcmdr.com${path}`),
   } as unknown as RequestEvent
 }
 

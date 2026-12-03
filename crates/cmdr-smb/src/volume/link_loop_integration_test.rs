@@ -55,3 +55,38 @@ async fn smb_integration_a_size_count_stops_at_a_link_back_up_its_own_path() {
         "the file behind the loop counted once"
     );
 }
+
+/// A listed folder's row names the node `reached_node` answers, a folder link
+/// Samba lists as a plain folder included (it names the folder it reaches), so
+/// the copy walk reads it off the row with the check exactly as strict (#1544).
+#[tokio::test]
+#[ignore = "Requires Docker SMB containers (./apps/desktop/test/smb-servers/start.sh)"]
+async fn smb_integration_a_listed_folder_names_the_node_reached_node_answers() {
+    let vol = make_docker_volume().await;
+    let dir = test_dir_name();
+    ensure_clean(&vol, &dir).await;
+    seed_loop(&vol, &dir).await;
+
+    let top = app_at(vol.root(), &dir);
+    let a = app_at(vol.root(), &format!("{dir}/a"));
+    let top_node = vol.reached_node(&top).await;
+    let a_node = vol.reached_node(&a).await;
+    let listed_a = vol.list_directory(&top, None).await.unwrap();
+    let listed_loop = vol.list_directory(&a, None).await.unwrap();
+    unseed_loop(&dir);
+    ensure_clean(&vol, &dir).await;
+
+    assert!(top_node.is_some() && a_node.is_some(), "Samba names its nodes");
+    let row = |rows: &[FileEntry], name: &str| {
+        rows.iter()
+            .find(|row| row.name == name)
+            .and_then(|row| row.node_id)
+            .expect("the row names its node")
+    };
+    assert_eq!(row(&listed_a, "a").under(top_node), a_node, "a plain folder");
+    assert_eq!(
+        row(&listed_loop, "loop").under(a_node),
+        top_node,
+        "a folder link names the folder it reaches"
+    );
+}

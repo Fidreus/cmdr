@@ -1,6 +1,6 @@
 /**
  * A drag out of a server's share list takes nothing out: its rows are shares, not files,
- * so the one source guard (`pane/transfer-entry.ts::checkTransferSourceGuard`) refuses
+ * so the one source guard (`pane/file-operations/transfer-entry.ts::checkTransferSourceGuard`) refuses
  * at the threshold, says why, and leaves the press a click.
  */
 import { describe, it, expect, beforeEach, vi } from 'vitest'

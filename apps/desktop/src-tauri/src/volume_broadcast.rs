@@ -233,7 +233,7 @@ pub enum RootChangeKind {
 /// Emitted once the stores, the secret, and the favorites already name the new
 /// address, and BEFORE the old session is dropped, so a pane standing on the old
 /// id follows to the new one instead of being sent home. What the panes do with
-/// it: `apps/desktop/src/lib/file-explorer/pane/server-move-follow.ts`. Why it's
+/// it: `apps/desktop/src/lib/file-explorer/pane/navigate/server-move-follow.ts`. Why it's
 /// not a `volume-root-changed`: that event keeps the id, and a move is exactly an
 /// id change. The move itself: `server_move.rs`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type, Event)]

@@ -16,11 +16,13 @@ use cmdr_fs::app_path::{AppName, AppPath, AppPathBuf, PathArithmetic};
 use cmdr_fs::entry::FileEntry;
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::testing::wait_until_async;
+use cmdr_fs::volume::{DirectoryChange, DirectoryRead};
 use std::path::PathBuf;
 use tokio::sync::Notify;
 
 use super::Listings;
 use super::RefreshOutcome;
+use super::cached_listing::to_host_seam;
 use super::patch_log::MAX_TRACKED_PATCHES;
 use super::read_generation_test::{
     GatedListVolume, Read, entry, names, register, register_on_this_runtime, spawn_full_refresh,
@@ -678,4 +680,70 @@ async fn a_check_whose_stats_never_answer_keeps_the_patch_and_frees_the_turn() {
         .expect("the FullRefresh ends despite stats that never answer");
     assert_eq!(names(listing.entries()), ["alpha", "bravo"]);
     assert_eq!(volume.stats(), 2, "one stat and one retry");
+}
+
+/// A backend that re-reads the directory itself (MTP) dates its read with
+/// `begin_directory_read` before reading. A watcher patch that lands while it
+/// reads is newer than the read, so the `Replaced` it hands over must not
+/// undo it (#1415).
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_file_added_while_a_backend_read_the_directory_stays_after_its_replaced_lands() {
+    let (engine, volume_id, dir, volume) = register("race-replaced", Vec::new());
+    volume.put(entry(&dir, "alpha"));
+    let listing = listing(&engine, &volume_id, &dir, vec![entry(&dir, "alpha")], "race-replaced");
+    let host_dir = to_host_seam(&dir);
+
+    let read = engine.begin_directory_read(&volume_id, &host_dir);
+    volume.put(entry(&dir, "bravo"));
+    engine.observe_children(
+        &listing.listing_id(),
+        vec![(child(&dir, "bravo"), Some(entry(&dir, "bravo")))],
+    );
+    assert_eq!(names(listing.entries()), ["alpha", "bravo"]);
+
+    // The backend read before bravo existed.
+    engine.directory_changed(
+        &volume_id,
+        &host_dir,
+        DirectoryChange::Replaced {
+            entries: vec![entry(&dir, "alpha")],
+            read,
+        },
+    );
+
+    wait_until_async(Duration::from_secs(5), "the landing's check to settle", || {
+        patch_log_len(&listing) == 0 && names(listing.entries()) == ["alpha", "bravo"]
+    })
+    .await;
+    assert_eq!(
+        names(listing.entries()),
+        ["alpha", "bravo"],
+        "the backend's read started before bravo existed, so landing it alone would drop bravo"
+    );
+}
+
+/// Without a dated read (a host that dates nothing), the `Replaced` still
+/// lands, as of its arrival.
+#[test]
+fn an_undated_replaced_lands_as_of_its_arrival() {
+    let (engine, volume_id, dir, _volume) = register("replaced-undated", Vec::new());
+    let listing = listing(
+        &engine,
+        &volume_id,
+        &dir,
+        vec![entry(&dir, "alpha")],
+        "replaced-undated",
+    );
+
+    engine.directory_changed(
+        &volume_id,
+        &to_host_seam(&dir),
+        DirectoryChange::Replaced {
+            entries: vec![entry(&dir, "alpha"), entry(&dir, "bravo")],
+            read: DirectoryRead::undated(),
+        },
+    );
+
+    assert_eq!(names(listing.entries()), ["alpha", "bravo"]);
+    assert_eq!(patch_log_len(&listing), 0);
 }

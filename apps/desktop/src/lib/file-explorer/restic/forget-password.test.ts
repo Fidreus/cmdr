@@ -14,7 +14,7 @@ vi.mock('#lib/ui/toast/index.js', () => ({ addToast: vi.fn() }))
 
 import { forgetSavedContainerPassword, UnlockFailure } from '#lib/tauri-commands/index.js'
 import { addToast } from '#lib/ui/toast/index.js'
-import type { NavigateIntent } from '../pane/navigate'
+import type { NavigateIntent } from '../pane/navigate/navigate'
 import { forgetResticPassword, type ForgetPasswordExplorer } from './forget-password'
 
 const NAS = 'smb-nas'

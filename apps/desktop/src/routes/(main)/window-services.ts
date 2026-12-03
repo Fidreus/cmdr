@@ -64,7 +64,7 @@ import {
 } from '#lib/indexing/index.js'
 import { startLowDiskSpaceEventBridge } from '#lib/low-disk-space/event-bridge.svelte.js'
 import { startOpenTerminalMenuGate } from '#lib/open-terminal/menu-gate.svelte.js'
-import { startSortMenuSync } from '#lib/file-explorer/pane/sort-menu-sync.svelte.js'
+import { startSortMenuSync } from '#lib/file-explorer/pane/sorting/sort-menu-sync.svelte.js'
 import { initSnapshotPurge, destroySnapshotPurge } from '#lib/search/snapshot-purge.js'
 import { getSetting } from '#lib/settings/index.js'
 import { drainPendingReveals } from '#lib/tauri-commands/index.js'
@@ -329,11 +329,12 @@ export async function startWindowServices(scope: MountScope, ctx: WindowServices
       s.add(await startLeftoverNoticeBridge())
     },
     // "Open with" copy notices: `open-with-copy-refused` turns a file inside an archive that
-    // couldn't be copied out for the chosen app (too big, locked, damaged) into a warning toast,
-    // and `open-with-copy-launched` says the app got a read-only copy. The native menu launches
+    // couldn't be copied out for the chosen app (too big, damaged) into a warning toast, or, for
+    // a locked one, the explorer's password prompt, and `open-with-copy-launched` says the app
+    // got a read-only copy. The native menu launches
     // from Rust, so these events are all the frontend hears.
     async (s) => {
-      s.add(await startOpenWithCopyBridge())
+      s.add(await startOpenWithCopyBridge(ctx.getExplorer))
     },
     // Drag-out completion bridge: one `drag-out-session-started` + `drag-out-session-complete`
     // pair per drag session, turned into a single signs-of-life → completion toast (downloading

@@ -17,6 +17,7 @@ export {
   findFirstFuzzyMatch,
   getFileAt,
   getFileBeside,
+  getArchiveSetFirstPart,
   getSelectionSnapshot,
   getSelectionEntries,
   listDirectoryEnd,
@@ -189,6 +190,7 @@ export {
   openTerminalHere,
   terminalAppDisplayName,
   defaultAppName,
+  retryOpenWith,
   OpenTerminalFailure,
   asOpenTerminalError,
   cloudMakeAvailableOffline,
@@ -207,6 +209,7 @@ export type {
   OpenTerminalError,
   OpenTerminalOutcome,
   PaneContextMenuFacts,
+  RetryOpenWithError,
   RevealError,
   TerminalApp,
   TerminalAppList,
@@ -902,7 +905,10 @@ export {
   setShowSafeSaveFiles,
   setShowStagingTempFiles,
   setLogLlmCalls,
+  setQuickLookSizeLimitMb,
   setSmbConcurrency,
+  setNetworkTimeout,
+  setShareCacheDuration,
   setMaxLogStorageMb,
   setErrorReportsEnabled,
   setSecurityLogEnabled,
@@ -1231,12 +1237,19 @@ export type {
 
 // S3 accounts: the account's secret, the unattended-reconnect query, and the
 // list-price cost estimate for a planned operation. Everything else goes through the protocol-agnostic servers family above.
-export { saveS3Credentials, getS3UnattendedReconnect, knownS3PlaceOf, estimateOperationCost } from './s3'
+export {
+  saveS3Credentials,
+  getS3UnattendedReconnect,
+  knownS3PlaceOf,
+  estimateOperationCost,
+  getS3BucketVersioning,
+} from './s3'
 export type {
   ClashPlan,
   CostEstimate,
   CostEstimateRequest,
   KnownClash,
+  S3BucketVersioning,
   S3ProviderChoice,
   S3UnattendedReconnect,
   SavedS3Place,

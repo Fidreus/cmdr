@@ -140,6 +140,22 @@ pub fn set_smb_concurrency_cmd(value: u16) {
     set_smb_concurrency(value as usize);
 }
 
+/// The person's `network.timeout`, pushed live from the frontend whenever it changes: the timeout
+/// every SMB share listing that names none gets (`network::smb_cache`).
+#[tauri::command]
+#[specta::specta]
+pub fn set_network_timeout(timeout_ms: u64) {
+    crate::network::smb_client::set_list_shares_timeout_ms(timeout_ms);
+}
+
+/// The person's `network.shareCacheDuration`, pushed live from the frontend whenever it changes:
+/// how long an SMB share listing that names no TTL stays cached (`network::smb_cache`).
+#[tauri::command]
+#[specta::specta]
+pub fn set_share_cache_duration(duration_ms: u64) {
+    crate::network::smb_client::set_share_cache_ttl_ms(duration_ms);
+}
+
 /// The person's "Always require SMB encryption" switch, pushed live from the frontend
 /// whenever `network.requireSmbEncryption` changes. ORed with the managed policy, it reaches
 /// every SMB session built from then on (`network::smb_encryption`).
@@ -147,6 +163,15 @@ pub fn set_smb_concurrency_cmd(value: u16) {
 #[specta::specta]
 pub fn set_require_smb_encryption(value: bool) {
     crate::network::smb_encryption::set_user_choice(value);
+}
+
+/// The person's Quick Look size limit (`advanced.quickLookSizeLimitMb`, decimal MB), pushed live
+/// from the frontend whenever it changes: the biggest file Quick Look copies out to
+/// preview (`apps/desktop/src-tauri/src/quick_look/platform/macos/size_limit.rs`; a no-op where there's no panel).
+#[tauri::command]
+#[specta::specta]
+pub fn set_quick_look_size_limit_mb(mb: u64) {
+    crate::quick_look::platform::set_size_limit_mb(mb);
 }
 
 /// Turn LLM call logging on or off. When on, every AI model request and response is written

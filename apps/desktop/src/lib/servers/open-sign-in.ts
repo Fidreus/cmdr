@@ -67,8 +67,18 @@ const log = getAppLogger('servers')
 export interface SmbHandOff {
   /** The host the address named, injected as a manual server by `connectToServer`. */
   host: NetworkHost
-  /** The share the address named, when it named one. */
+  /**
+   * The share the address named, when it named one: its first path segment only
+   * (`smb://nas/C$/Users` hands over `C$`), since the share list mounts a share by name.
+   * Its `%XX` escapes are decoded (`smb://nas/C%24` hands over `C$`).
+   */
   sharePath: string | null
+  /**
+   * The share as the address spelled it, when decoding changed it: the share list mounts
+   * this when `sharePath` isn't on the server but this is, since a share's real name may
+   * hold a `%`.
+   */
+  shareAsTyped?: string
 }
 
 /** A server an add saved without opening ("Add", "Add anyway"). */
@@ -336,7 +346,13 @@ async function attemptAddSmb(
     // refuses, so the places list asks again.
     forgetShareListsOfMachine(result.host)
     if (submission.intent !== 'open') return { kind: 'added', serverId: result.host.id }
-    onSmbHandOff({ host: result.host, sharePath: result.sharePath })
+    const share = firstSegment(result.sharePath)
+    const typed = firstSegment(result.sharePathAsTyped)
+    onSmbHandOff({
+      host: result.host,
+      sharePath: share,
+      ...(typed !== null && typed !== share ? { shareAsTyped: typed } : {}),
+    })
     return { kind: 'handed_off' }
   } catch (e) {
     // ❗ Two answers, and only one can be added anyway: an address that doesn't
@@ -353,6 +369,13 @@ async function attemptAddSmb(
     })
     return { kind: 'refused', refusal: 'unreachable' }
   }
+}
+
+/** The share an `smb://` address's path names: its first segment, or `null` for none. */
+function firstSegment(sharePath: string | null): string | null {
+  // eslint-disable-next-line cmdr/no-raw-path-arithmetic -- the `smb://` address's own path, `/`-separated on every OS
+  const share = sharePath?.split('/')[0] ?? ''
+  return share === '' ? null : share
 }
 
 /**

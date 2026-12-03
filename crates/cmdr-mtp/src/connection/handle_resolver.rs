@@ -28,7 +28,7 @@
 
 use std::collections::HashMap;
 
-use cmdr_fs::app_path::{AppPath, AppPathBuf};
+use cmdr_fs::app_path::{AppPath, AppPathBuf, PathFlavor};
 use mtp_rs::{ObjectHandle, StorageId};
 
 use super::errors::MtpConnectionError;
@@ -49,6 +49,9 @@ const MAX_WALK_DEPTH: usize = 256;
 pub struct ResolvedMtpObject {
     /// Full storage-relative path: a canonical app path under the POSIX `/` root
     /// (`/DCIM/IMG.jpg`, `/` for the storage root), split by its own arithmetic.
+    /// In the app's spelling of the object's row (`AppPathBuf::from_listed_text`, #1310),
+    /// ❌ never the session layer's literal storage path: a device name holding an
+    /// escape-range code point is that code point's literal text (#1355).
     pub path: AppPathBuf,
     /// Whether the object is a folder, which decides the row the index writes.
     pub is_directory: bool,
@@ -280,6 +283,14 @@ impl MtpConnectionManager {
             .await
             .map_err(|e| self.map_device_error(e, device_id))?;
 
+        // The storage path holds the device's literal text; the index keys and refreshes by
+        // the app's spelling of the row, as `url_of` reports it.
+        let path = AppPathBuf::from_listed_text(path.as_str(), PathFlavor::Posix).map_err(|_| {
+            MtpConnectionError::ObjectNotFound {
+                device_id: device_id.to_string(),
+                path: path.as_str().to_string(),
+            }
+        })?;
         let is_directory = info.is_folder();
         Ok(ResolvedMtpObject {
             path,

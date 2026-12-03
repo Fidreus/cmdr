@@ -24,6 +24,14 @@
   "@fileOperations.delete.noTrashWarningRest": {
     "sourceHash": "0d73f99"
   },
+  "fileOperations.delete.s3VersionsKeptEnabled": "Этот бакет сохраняет версии, поэтому удаленные файлы продолжают храниться (и оплачиваться) как предыдущие версии, пока вы не удалите их в консоли поставщика.",
+  "@fileOperations.delete.s3VersionsKeptEnabled": {
+    "sourceHash": "cb3c01e"
+  },
+  "fileOperations.delete.s3VersionsKeptSuspended": "Этот бакет раньше сохранял версии, поэтому предыдущие версии этих файлов могут по-прежнему храниться (и оплачиваться), пока вы не удалите их в консоли поставщика.",
+  "@fileOperations.delete.s3VersionsKeptSuspended": {
+    "sourceHash": "91d859b"
+  },
   "fileOperations.delete.cloudOnlineOnlyMixedWarning": "{platform, select, windows {Некоторые выделенные файлы доступны только онлайн. Для перемещения в Корзину их пришлось бы <strong>сначала скачать</strong>. Поэтому Cmdr предлагает только <strong>удалить</strong> все выделенное. Копий в Корзине не останется, но облачные сервисы обычно хранят удаленные файлы около 30 дней. Выберите «Удалить безвозвратно», если согласны. Иначе отмените этот диалог и сначала сделайте все файлы доступными офлайн или снимите выделение с файлов, доступных только онлайн.} other {Некоторые выделенные файлы доступны только онлайн. Для перемещения в Корзину их пришлось бы <strong>сначала скачать</strong>. Поэтому Cmdr предлагает только <strong>удалить</strong> все выделенное. Копий в Корзине не останется, но облачные сервисы обычно хранят удаленные файлы в своей корзине около 30 дней. Нажмите «Удалить», если согласны. Иначе отмените этот диалог и сначала сделайте все файлы доступными офлайн или снимите выделение с файлов, доступных только онлайн.}}",
   "@fileOperations.delete.cloudOnlineOnlyMixedWarning": {
     "sourceHash": "88a6cc7"
@@ -308,13 +316,69 @@
   "@fileOperations.transferDialog.hardlinkNote": {
     "sourceHash": "acac507"
   },
-  "fileOperations.transferDialog.compressLevelCaption": "Высокий уровень уменьшает размер zip, но требует больше времени на упаковку.",
+  "fileOperations.transferDialog.compressLevelCaption": "Более высокий уровень дает меньший архив, но упаковка занимает больше времени.",
   "@fileOperations.transferDialog.compressLevelCaption": {
-    "sourceHash": "58924a1"
+    "sourceHash": "fe2e981"
+  },
+  "fileOperations.transferDialog.compressPassword.toggle": "Защита паролем",
+  "@fileOperations.transferDialog.compressPassword.toggle": {
+    "sourceHash": "9bb8dcd"
+  },
+  "fileOperations.transferDialog.compressPassword.label": "Пароль",
+  "@fileOperations.transferDialog.compressPassword.label": {
+    "sourceHash": "e7cf3ef"
+  },
+  "fileOperations.transferDialog.compressPassword.confirmLabel": "Подтвердите пароль",
+  "@fileOperations.transferDialog.compressPassword.confirmLabel": {
+    "sourceHash": "5ac265f"
+  },
+  "fileOperations.transferDialog.compressPassword.mismatch": "Пароли пока не совпадают.",
+  "@fileOperations.transferDialog.compressPassword.mismatch": {
+    "sourceHash": "3172160"
+  },
+  "fileOperations.transferDialog.compressPassword.info": "{platform, select, macos {Имена файлов остаются видны, защищено только содержимое. Finder не может открыть такие zip-архивы, но их открывают 7-Zip, Keka, The Unarchiver и Cmdr.} windows {Имена файлов остаются видны, защищено только содержимое. Проводник не может открыть такие zip-архивы, но их открывают 7-Zip и Cmdr.} other {Имена файлов остаются видны, защищено только содержимое. Файловый менеджер, возможно, не откроет такие zip-архивы, но их открывают 7-Zip и Cmdr.}}",
+  "@fileOperations.transferDialog.compressPassword.info": {
+    "sourceHash": "5f36f37"
+  },
+  "fileOperations.transferDialog.compressPassword.info7z": "{platform, select, macos {Имена файлов остаются видны, если не зашифровать и их. Finder не может открыть архивы 7z, но их открывают 7-Zip, Keka, The Unarchiver и Cmdr.} windows {Имена файлов остаются видны, если не зашифровать и их. Проводник не может открыть архивы 7z, защищенные паролем, но их открывают 7-Zip и Cmdr.} other {Имена файлов остаются видны, если не зашифровать и их. Файловый менеджер, возможно, не откроет такие архивы 7z, но их открывают 7-Zip и Cmdr.}}",
+  "@fileOperations.transferDialog.compressPassword.info7z": {
+    "sourceHash": "8462fa9"
+  },
+  "fileOperations.transferDialog.compressPassword.encryptFilenames": "Шифровать имена файлов",
+  "@fileOperations.transferDialog.compressPassword.encryptFilenames": {
+    "sourceHash": "5406bb7"
+  },
+  "fileOperations.transferDialog.compressOptions.toggle": "Параметры",
+  "@fileOperations.transferDialog.compressOptions.toggle": {
+    "sourceHash": "d0db8b5"
+  },
+  "fileOperations.transferDialog.compressOptions.summary": "{format} · уровень {level}{protected, select, yes { · защищен паролем} other {}}",
+  "@fileOperations.transferDialog.compressOptions.summary": {
+    "sourceHash": "43b5210"
+  },
+  "fileOperations.transferDialog.compressOptions.heldOpen": "Сначала задайте пароль или снимите флажок «Защита паролем».",
+  "@fileOperations.transferDialog.compressOptions.heldOpen": {
+    "sourceHash": "b81e8ea"
+  },
+  "fileOperations.transferDialog.compressFormatLabel": "Формат",
+  "@fileOperations.transferDialog.compressFormatLabel": {
+    "sourceHash": "2f34366"
+  },
+  "fileOperations.transferDialog.compressPassword.infoLabel": "Об архивах, защищенных паролем",
+  "@fileOperations.transferDialog.compressPassword.infoLabel": {
+    "sourceHash": "1e4708d"
   },
   "fileOperations.transferDialog.estimatedSize": "Примерный размер",
   "@fileOperations.transferDialog.estimatedSize": {
     "sourceHash": "d5f39d7"
+  },
+  "fileOperations.transferDialog.estimatedSizeUpTo": "Примерный размер, до",
+  "@fileOperations.transferDialog.estimatedSizeUpTo": {
+    "sourceHash": "7d1e565"
+  },
+  "fileOperations.transferDialog.estimatedSizeUpToTooltip": "Приблизительный размер, если упаковать в zip. Архив 7z почти всегда получается меньше.",
+  "@fileOperations.transferDialog.estimatedSizeUpToTooltip": {
+    "sourceHash": "bff3e0f"
   },
   "fileOperations.transferDialog.estimatedSizeTooltip": "Приблизительный размер упакованного zip. Фактический размер может отличаться.",
   "@fileOperations.transferDialog.estimatedSizeTooltip": {
@@ -464,9 +528,9 @@
   "@fileOperations.transferDialog.pathErrorAlreadyThere": {
     "sourceHash": "1bf762e"
   },
-  "fileOperations.transferDialog.pathErrorNotZip": "Имя архива должно заканчиваться на «.zip».",
-  "@fileOperations.transferDialog.pathErrorNotZip": {
-    "sourceHash": "7700864"
+  "fileOperations.transferDialog.pathErrorNotArchive": "Имя архива должно заканчиваться на «.zip» или «.7z».",
+  "@fileOperations.transferDialog.pathErrorNotArchive": {
+    "sourceHash": "359e659"
   },
   "fileOperations.transferDialog.confirmCopy": "Скопировать",
   "@fileOperations.transferDialog.confirmCopy": {

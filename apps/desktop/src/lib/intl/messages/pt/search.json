@@ -35,6 +35,14 @@
   "@search.systemDirExclude.heading": {
     "sourceHash": "5ee8d52"
   },
+  "search.hiddenInBoringFolders.message": "{count, plural, one {Mais um resultado está oculto em uma pasta chata.} many {Mais {countText} resultados estão ocultos em pastas chatas.} other {Mais {countText} resultados estão ocultos em pastas chatas.}}",
+  "@search.hiddenInBoringFolders.message": {
+    "sourceHash": "2621ce0"
+  },
+  "search.hiddenInBoringFolders.show": "Mostrá-los",
+  "@search.hiddenInBoringFolders.show": {
+    "sourceHash": "cab88e2"
+  },
   "search.notAFolderToast": "Os resultados da busca não são uma pasta. Cole em uma pasta de verdade.",
   "@search.notAFolderToast": {
     "sourceHash": "a801255"
@@ -219,7 +227,7 @@
   "@search.coverage.toast.started": {
     "sourceHash": "fb6978e"
   },
-  "search.coverage.toast.indexingOff": "{platform, select, windows {A indexação de disco está desativada nas Configurações, então nada é indexado. Ative-a em Indexação > Indexação de disco.} linuxGnome {A indexação de disco está desativada nas Preferências, então nada é indexado. Ative-a em Indexação > Indexação de disco.} linuxKde {A indexação de disco está desativada em Configurar Cmdr, então nada é indexado. Ative-a em Indexação > Indexação de disco.} other {A indexação de disco está desativada nos Ajustes, então nada é indexado. Ative-a em Indexação > Indexação de disco.}}",
+  "search.coverage.toast.indexingOff": "{platform, select, windows {A indexação de unidades está desativada nas Configurações, então nada é indexado. Ative-a em Indexação > Indexação de unidades.} linuxGnome {A indexação de disco está desativada nas Preferências, então nada é indexado. Ative-a em Indexação > Indexação de disco.} linuxKde {A indexação de disco está desativada em Configurar Cmdr, então nada é indexado. Ative-a em Indexação > Indexação de disco.} other {A indexação de disco está desativada nos Ajustes, então nada é indexado. Ative-a em Indexação > Indexação de disco.}}",
   "@search.coverage.toast.indexingOff": {
     "sourceHash": "15b2ffc"
   },

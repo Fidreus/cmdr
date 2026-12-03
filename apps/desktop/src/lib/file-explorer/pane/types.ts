@@ -3,10 +3,11 @@ import type { DragAutoScrollFrameResult, DragAutoScrollPointer } from '../drag/d
 import type { Initiator, ListingIndexSizesChanged, Location } from '#lib/tauri-commands/index.js'
 import type { FavoritesMenuOpenTrigger } from '../navigation/favorites-analytics'
 import type { HistoryCursor } from '../navigation/navigation-history'
-import type { PaneRowState } from './pane-row-state'
-import type { CursorReadOptions } from './pressed-rows'
-import type { CreatePress } from './dialog-props'
-import type { CursorItemDescription, ToolOpenAnswer, ToolOpenGate } from './entry-activation'
+import type { PaneRowState } from './listing/pane-row-state'
+import type { ShareToMount } from './servers/share-list-arrival.svelte'
+import type { CursorReadOptions } from './listing/pressed-rows'
+import type { CreatePress } from './dialogs/dialog-props'
+import type { CursorItemDescription, ToolOpenAnswer, ToolOpenGate } from './opening/entry-activation'
 import type { ResortResult, SortColumn } from '../types'
 
 /** Options for `startRename`. */
@@ -238,7 +239,7 @@ export interface FilePaneAPI {
   setPendingCursorName(name: string | null): void
   /**
    * A Back / Forward landing: put the cursor where it last sat in the destination
-   * history entry once that entry's rows are on screen (`pane/history-cursor-sync.svelte.ts`).
+   * history entry once that entry's rows are on screen (`pane/navigate/history-cursor-sync.svelte.ts`).
    */
   restoreHistoryCursor(target: HistoryCursorTarget): void
   hasParentEntry(): boolean
@@ -270,7 +271,7 @@ export interface FilePaneAPI {
    * Opens `host`'s share list in this pane, mounting `arrival.mount` once it lands when
    * named (`share-list-arrival.svelte.ts`).
    */
-  openShareList(host: NetworkHost, arrival?: { mount?: string }): void
+  openShareList(host: NetworkHost, arrival?: ShareToMount): void
   /** On the Servers list: lands the cursor on the row whose id is `rowId`, now or once a re-list brings it. */
   selectServerRowWhenListed(rowId: string): void
 
@@ -361,8 +362,13 @@ export interface FilePaneAPI {
   handleJumpKeystroke(char: string): void
   /** Type-to-jump: true while the buffer has content (before the reset timeout empties it). */
   isJumpActive(): boolean
+  /** Type-to-jump: drop the buffer's last character and re-jump; emptying it ends the jump. */
+  backspaceJump(): void
   /** Type-to-jump: clear the buffer + hide the indicator immediately. */
   clearJumpState(): void
+  /** Typing intercept: whether the Backspace being held edited a pattern (`routeTypingKey`, #1642). */
+  isBackspaceHoldClaimed(): boolean
+  setBackspaceHoldClaimed(claimed: boolean): void
 
   /** Quick filter: `pane.quickFilter` (⌃S), which opens the badge or switches it between Filter and Jump. */
   cycleQuickFilter(): void
@@ -500,4 +506,15 @@ export interface SearchResultsViewAPI {
 export interface RowMenuHostAPI {
   /** Opens the row's menu at `anchor` (⌃⏎'s), or where the last right-click landed. */
   openRowMenu(entry: FileEntry, anchor: { x: number; y: number } | null | undefined): void | Promise<void>
+}
+
+/**
+ * Exported API of `chrome/LocationBar.svelte`, the pane's location bar: the volume chip's menus,
+ * the row menu beside the path (on a share list or the Servers list), and its focus entry.
+ */
+export interface LocationBarAPI extends Omit<VolumeBreadcrumbAPI, 'noteAccountMenu'> {
+  /** Opens a share list's or the Servers list's row menu; a no-op on any other kind. */
+  openRowMenu(entry: FileEntry, anchor: { x: number; y: number } | null | undefined): void
+  /** Focuses the bar's first control (the volume button); false before it mounts. */
+  focusControls(): boolean
 }

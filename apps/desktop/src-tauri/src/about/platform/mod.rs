@@ -7,7 +7,7 @@
 
 use cmdr_about::card::OsCaps;
 use cmdr_about::fact::{AboutTarget, Fact, UnknownWhy};
-use cmdr_about::owner::KnownApp;
+use cmdr_about::owner::{HomeFolders, KnownApp};
 use cmdr_about::payload::{AppRef, Signature, Usage};
 use cmdr_about::provenance::Download;
 
@@ -37,6 +37,7 @@ pub(crate) struct StatExtras {
 }
 
 const _: fn() -> OsCaps = os_caps;
+const _: fn(&str) -> HomeFolders = home_folders;
 const _: fn(&std::fs::Metadata) -> StatExtras = stat_extras;
 const _: fn(&std::path::Path) -> Fact<Download> = download;
 const _: fn(ReadXattr<'_>) -> Fact<Download> = download_record;
@@ -50,9 +51,10 @@ const _: fn(&str) -> Result<Vec<String>, UnknownWhy> = receipts;
 /// What this OS keeps about any item, for the plan.
 pub(crate) use imp::os_caps;
 
-/// Whose folder layout this computer's own disk follows, for the owner row's standard
-/// folders: a Mac's only on macOS.
-pub(crate) use imp::DISK_LAYOUT;
+/// Where the home folder's standard children are on this computer's own disk, whose
+/// folder layout it follows (a Mac's only on macOS), for the owner row: on Linux where `user-dirs.dirs` puts them (read once, again when it changes).
+/// Blocking: a `stat` of that file.
+pub(crate) use imp::home_folders;
 
 /// The `stat` fields that differ per OS.
 pub(crate) use imp::stat_extras;

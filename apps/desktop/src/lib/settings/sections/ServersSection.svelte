@@ -179,11 +179,11 @@
     {/if}
     {#if shouldShow('row:network.trustedHostKeys')}
         <SectionCard label={tString('settings.servers.card.trustedHostKeys')}>
-            <p class="card-description">{tString('settings.servers.trustedHostKeys.description')}</p>
+            <p class="card-description type-caption">{tString('settings.servers.trustedHostKeys.description')}</p>
 
             {#if keys !== null}
                 {#if keys.length === 0}
-                    <p class="empty">{tString('settings.servers.trustedHostKeys.empty')}</p>
+                    <p class="empty type-caption">{tString('settings.servers.trustedHostKeys.empty')}</p>
                 {:else}
                     <ul class="key-list">
                         {#each keys as key (keyId(key))}
@@ -194,8 +194,8 @@
                                          label, and a screen reader still says which
                                          row it belongs to. -->
                                     <span class="key-host" id="host-key-{keyId(key)}">{key.host}:{key.port}</span>
-                                    <span class="key-fingerprint">{key.algorithm} · {key.fingerprint}</span>
-                                    <span class="key-approved">
+                                    <span class="key-fingerprint type-caption">{key.algorithm} · {key.fingerprint}</span>
+                                    <span class="type-caption">
                                         {tString('settings.servers.trustedHostKeys.approvedPrefix')}
                                         <DateLabel modifiedAt={approvedSeconds(key)} />
                                     </span>
@@ -219,11 +219,11 @@
 
     {#if shouldShow('row:network.trustedCertificates')}
         <SectionCard label={tString('settings.servers.card.trustedCertificates')}>
-            <p class="card-description">{tString('settings.servers.trustedCertificates.description')}</p>
+            <p class="card-description type-caption">{tString('settings.servers.trustedCertificates.description')}</p>
 
             {#if certificates !== null}
                 {#if certificates.length === 0}
-                    <p class="empty">{tString('settings.servers.trustedCertificates.empty')}</p>
+                    <p class="empty type-caption">{tString('settings.servers.trustedCertificates.empty')}</p>
                 {:else}
                     <ul class="key-list" data-testid="trusted-certificates">
                         {#each certificates as certificate (certificateId(certificate))}
@@ -232,8 +232,8 @@
                                     <span class="key-host" id={certificateId(certificate)}
                                         >{certificate.host}:{certificate.port}</span
                                     >
-                                    <span class="key-fingerprint">{certificate.fingerprint}</span>
-                                    <span class="key-approved">
+                                    <span class="key-fingerprint type-caption">{certificate.fingerprint}</span>
+                                    <span class="type-caption">
                                         {tString('settings.servers.trustedHostKeys.approvedPrefix')}
                                         <DateLabel modifiedAt={approvedSeconds(certificate)} />
                                     </span>
@@ -257,11 +257,11 @@
 
     {#if shouldShow('row:network.smbLinkConsents')}
         <SectionCard label={tString('settings.servers.card.smbLinkConsents')}>
-            <p class="card-description">{tString('settings.servers.smbLinkConsents.description')}</p>
+            <p class="card-description type-caption">{tString('settings.servers.smbLinkConsents.description')}</p>
 
             {#if linkConsents !== null}
                 {#if linkConsents.length === 0}
-                    <p class="empty">{tString('settings.servers.smbLinkConsents.empty')}</p>
+                    <p class="empty type-caption">{tString('settings.servers.smbLinkConsents.empty')}</p>
                 {:else}
                     <ul class="key-list" data-testid="smb-link-consents">
                         {#each linkConsents as consent (linkConsentId(consent))}
@@ -273,7 +273,7 @@
                                             target: consent.target,
                                         })}</span
                                     >
-                                    <span class="key-approved">
+                                    <span class="type-caption">
                                         {tString('settings.servers.trustedHostKeys.approvedPrefix')}
                                         <DateLabel modifiedAt={approvedSeconds(consent)} />
                                     </span>
@@ -300,8 +300,6 @@
     .card-description,
     .empty {
         margin: 0;
-        color: var(--color-text-secondary);
-        font-size: var(--font-size-sm);
     }
 
     /* The empty list reads as a value, not more explanation: the inset well the list would
@@ -347,13 +345,7 @@
 
     .key-fingerprint {
         font-family: var(--font-mono);
-        font-size: var(--font-size-sm);
-        color: var(--color-text-secondary);
         overflow-wrap: anywhere;
     }
 
-    .key-approved {
-        font-size: var(--font-size-sm);
-        color: var(--color-text-secondary);
-    }
 </style>

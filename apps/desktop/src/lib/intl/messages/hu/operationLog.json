@@ -39,8 +39,8 @@
   "@operationLog.dialog.rollBackSelected": {
     "sourceHash": "d28d5c7"
   },
-  "operationLog.dialog.selectedCount": "{count, plural, one {{selectableText} közül {selectedText} kijelölve} other {{selectableText} közül {selectedText} kijelölve}}",
-  "@operationLog.dialog.selectedCount": {
+  "operationLog.dialog.checkedCount": "{count, plural, one {{selectableText} közül {selectedText} kijelölve} other {{selectableText} közül {selectedText} kijelölve}}",
+  "@operationLog.dialog.checkedCount": {
     "sourceHash": "8891bd3"
   },
   "operationLog.dialog.close": "Bezárás",
@@ -152,9 +152,9 @@
   "@operationLog.tree.backfilling": {
     "sourceHash": "45f623f"
   },
-  "operationLog.tree.backfillProgress": "{totalText} elemből {doneText} beolvasva",
+  "operationLog.tree.backfillProgress": "{count, plural, one {{totalText} elemből {doneText} beolvasva} other {{totalText} elemből {doneText} beolvasva}}",
   "@operationLog.tree.backfillProgress": {
-    "sourceHash": "230eb62"
+    "sourceHash": "51725d2"
   },
   "operationLog.tree.indexesBuilding": "A Cmdr a frissítés után előkészíti az előzményeidet. Az elemek egy pillanat múlva megjelennek.",
   "@operationLog.tree.indexesBuilding": {

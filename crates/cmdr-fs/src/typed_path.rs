@@ -1,7 +1,7 @@
 //! Text a person or an agent typed or pasted, turned into an app path, with every
 //! `..` answered as the volume holding the path answers it.
 //!
-//! The rule (`docs/specs/app-path-plan.md` § "Typed and pasted `..`"): `..` means what
+//! The rule (`crates/cmdr-fs/DETAILS.md` § "Typed `..`: the volume answers it"): `..` means what
 //! the volume means. A relative input's LEADING `..`s step up from the base folder by
 //! text, the way the pane's own `..` row and a shell's `cd ..` do. Every other `..`
 //! (in an absolute input, or after a name) asks the volume, through
@@ -17,7 +17,6 @@
 //! The app's `go_to_path::resolve_typed` is the host over the volume registry; the
 //! browser demo's go-to is the host over its in-memory volume.
 
-use std::fmt;
 use std::future::Future;
 
 use crate::app_path::{
@@ -66,37 +65,28 @@ pub struct TypedPath {
 
 /// Why typed text leads nowhere. Typed, so an agent's tool error and a log line name
 /// the reason; ❌ never classified by its `Display`.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, thiserror::Error)]
 pub enum TypedPathRefusal {
     /// Nothing typed.
+    #[error("nothing typed")]
     Empty,
     /// A relative path with no folder to read it from.
+    #[error("a relative path with no folder to start from")]
     NoBase,
     /// Text no app path can be made of (a drive-relative `C:foo`, a device path, a NUL).
+    #[error("not a path: {0}")]
     NotAPath(NotAnAppPath),
     /// A name no app path can hold.
+    #[error("a name no path can hold")]
     NotAName,
     /// A `..` above a root, from an agent.
+    #[error("a `..` above the root")]
     OffRoot,
     /// The volume couldn't say what a `..` means there (a hung mount, a dead
     /// connection, a link loop, a refusal).
+    #[error("the volume couldn't answer a `..`: {0}")]
     Unanswered(VolumeError),
 }
-
-impl fmt::Display for TypedPathRefusal {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::Empty => f.write_str("nothing typed"),
-            Self::NoBase => f.write_str("a relative path with no folder to start from"),
-            Self::NotAPath(why) => write!(f, "not a path: {why}"),
-            Self::NotAName => f.write_str("a name no path can hold"),
-            Self::OffRoot => f.write_str("a `..` above the root"),
-            Self::Unanswered(err) => write!(f, "the volume couldn't answer a `..`: {err}"),
-        }
-    }
-}
-
-impl std::error::Error for TypedPathRefusal {}
 
 /// What a resolver host answers.
 pub trait TypedPathHost {

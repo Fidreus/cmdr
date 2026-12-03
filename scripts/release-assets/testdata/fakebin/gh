@@ -18,7 +18,8 @@ while [ $# -gt 0 ]; do
     *) args+=("$1"); shift ;;
   esac
 done
-set -- "${args[@]}"
+# `${args[@]+…}`: macOS's /bin/bash 3.2 calls an empty array unbound under `set -u`.
+set -- ${args[@]+"${args[@]}"}
 
 case "$1 ${2:-}" in
   "release download")

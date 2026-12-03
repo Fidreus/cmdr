@@ -519,6 +519,10 @@
   "@fileExplorer.network.servers.serverCountDiscoveryOff": {
     "sourceHash": "cfaccb6"
   },
+  "fileExplorer.network.servers.networkOffNote": "{platform, select, windows {Роботу з мережею вимкнено, тож додайте сервери вручну, щоб їх бачити. Увімкнути роботу з мережею можна будь-коли в <settingsLink>Параметрах</settingsLink>.} linuxGnome {Роботу з мережею вимкнено, тож додайте сервери вручну, щоб їх бачити. Увімкнути роботу з мережею можна будь-коли в <settingsLink>Налаштуваннях</settingsLink>.} linuxKde {Роботу з мережею вимкнено, тож додайте сервери вручну, щоб їх бачити. Увімкнути роботу з мережею можна будь-коли у вікні <settingsLink>«Налаштувати Cmdr»</settingsLink>.} other {Роботу з мережею вимкнено, тож додайте сервери вручну, щоб їх бачити. Увімкнути роботу з мережею можна будь-коли в <settingsLink>Параметрах</settingsLink>.}}",
+  "@fileExplorer.network.servers.networkOffNote": {
+    "sourceHash": "4ece119"
+  },
   "fileExplorer.network.servers.emptyList": "Серверів ще немає. Натисніть F7, щоб додати сервер.",
   "@fileExplorer.network.servers.emptyList": {
     "sourceHash": "2036046"
@@ -1054,10 +1058,6 @@
   "fileExplorer.openWith.copyRefused.notEnoughSpace": "{platform, select, macos {На диску вашого Mac немає місця для копії файлу {fileName} розміром {size}, тому Cmdr не може відкрити його в програмі {appName}. Звільніть трохи місця, а тоді спробуйте ще раз.} windows {На вашому ПК немає місця для копії файлу {fileName} розміром {size}, тому Cmdr не може відкрити його в програмі {appName}. Звільніть трохи місця, а тоді спробуйте ще раз.} other {На диску вашого компʼютера немає місця для копії файлу {fileName} розміром {size}, тому Cmdr не може відкрити його в програмі {appName}. Звільніть трохи місця, а тоді спробуйте ще раз.}}",
   "@fileExplorer.openWith.copyRefused.notEnoughSpace": {
     "sourceHash": "67ac459"
-  },
-  "fileExplorer.openWith.copyRefused.needsPassword": "Файл {fileName} лежить в архіві, захищеному паролем. Спершу скопіюйте його в папку (Cmdr запитає пароль), а тоді відкрийте в програмі {appName}.",
-  "@fileExplorer.openWith.copyRefused.needsPassword": {
-    "sourceHash": "882a23f"
   },
   "fileExplorer.openWith.copyRefused.archiveUnreadable": "Не вдалося дістати файл {fileName} з архіву, щоб відкрити його в програмі {appName}. Можливо, архів пошкоджено або він має формат, який Cmdr не може прочитати.",
   "@fileExplorer.openWith.copyRefused.archiveUnreadable": {
@@ -1733,6 +1733,26 @@
   "fileExplorer.quickLookHint.dontShowAgain": "Більше не показувати",
   "@fileExplorer.quickLookHint.dontShowAgain": {
     "sourceHash": "f6f62e0"
+  },
+  "fileExplorer.quickLookTooLarge.message": "Цей файл завеликий ({sizeText}) для Швидкого перегляду (поточний ліміт: {limitText}).",
+  "@fileExplorer.quickLookTooLarge.message": {
+    "sourceHash": "82ca6c0"
+  },
+  "fileExplorer.quickLookTooLarge.hint": "Спершу розпакуйте файл, щоб переглянути його, або збільште ліміт у Параметрах (зараз {limitText}).",
+  "@fileExplorer.quickLookTooLarge.hint": {
+    "sourceHash": "463d8c9"
+  },
+  "fileExplorer.quickLookTooLarge.hintCopy": "Спершу скопіюйте файл у папку на цьому Mac, щоб показати його в перегляді, або збільште ліміт у Параметрах (зараз {limitText}).",
+  "@fileExplorer.quickLookTooLarge.hintCopy": {
+    "sourceHash": "ee59ecc"
+  },
+  "fileExplorer.quickLookTooLarge.editLimit": "Змінити ліміт",
+  "@fileExplorer.quickLookTooLarge.editLimit": {
+    "sourceHash": "027d292"
+  },
+  "fileExplorer.quickLookTooLarge.dismiss": "Закрити",
+  "@fileExplorer.quickLookTooLarge.dismiss": {
+    "sourceHash": "48845bf"
   },
   "fileExplorer.navigation.groupFavorites": "Улюблені",
   "@fileExplorer.navigation.groupFavorites": {

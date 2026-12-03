@@ -169,6 +169,14 @@ pub enum MtpConnectionError {
         /// The device this is about.
         device_id: String,
     },
+    /// The device took every byte of an upload, then didn't answer within
+    /// mtp-rs's wait, which already grows with the file (mtp-rs
+    /// `NoAnswerAfterData`; a GPS unit storing a big file, ERR-K5BBD). ❌ Never
+    /// `Timeout`: a resend sends the whole file to the same stuck device.
+    WriteNotConfirmed {
+        /// The device this is about.
+        device_id: String,
+    },
     /// Anything the classifier couldn't place. A caller can only report it.
     Other {
         /// The device this is about.
@@ -266,6 +274,12 @@ impl ErrorLogText for MtpConnectionError {
                     "The connection to {device_id} restarted; it's still plugged in and can be reopened"
                 )
             }
+            Self::WriteNotConfirmed { device_id } => {
+                write!(
+                    out,
+                    "{device_id} took all of the upload's data but never confirmed it stored it"
+                )
+            }
             Self::Other { device_id, message } => {
                 write!(out, "Error for {device_id}: {message}")
             }
@@ -273,6 +287,7 @@ impl ErrorLogText for MtpConnectionError {
     }
 }
 
+// Manual: `Display` is `write_plain` over the `ErrorLogText` text, which `#[error]` can't express.
 impl std::error::Error for MtpConnectionError {}
 
 /// `true` when the device rejected an operation because the object/parent handle
@@ -301,6 +316,9 @@ pub(super) fn map_mtp_error(e: mtp_rs::Error, device_id: &str) -> MtpConnectionE
         E::NoDevice => MtpConnectionError::DeviceNotFound { device_id },
         E::Disconnected => MtpConnectionError::Disconnected { device_id },
         E::Timeout => MtpConnectionError::Timeout { device_id },
+        // The data arrived and the device sat on it past a size-scaled wait:
+        // final, ❌ never the retryable `Timeout` (ERR-K5BBD).
+        E::NoAnswerAfterData => MtpConnectionError::WriteNotConfirmed { device_id },
         E::Cancelled => MtpConnectionError::Cancelled {
             device_id,
             message: "Operation cancelled".to_string(),
@@ -535,6 +553,18 @@ mod tests {
         let mapped = map_mtp_error(mtp_rs::Error::NameTooLong { units: 255 }, "mtp-1-5");
         assert!(
             matches!(&mapped, MtpConnectionError::NameTooLong { device_id, units: 255 } if device_id == "mtp-1-5"),
+            "got {mapped:?}"
+        );
+    }
+
+    #[test]
+    fn an_upload_the_device_never_answered_keeps_its_own_variant() {
+        // Every byte went out and the device didn't answer within mtp-rs's
+        // size-scaled wait (ERR-K5BBD). As `Timeout` the copy engine resent the
+        // whole file to a stuck device, three times.
+        let mapped = map_mtp_error(mtp_rs::Error::NoAnswerAfterData, "mtp-1-5");
+        assert!(
+            matches!(&mapped, MtpConnectionError::WriteNotConfirmed { device_id } if device_id == "mtp-1-5"),
             "got {mapped:?}"
         );
     }

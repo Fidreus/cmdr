@@ -51,11 +51,11 @@ Everything that names a place by its id or spells a path with its address prefix
    names nothing saved any more and opening it would land on an Add sheet. Search and selection histories hold queries
    and patterns, not place paths, so they stay.
 6. **Open tabs, both panes, all tabs, their back/forward history, and `lastUsedPaths`**: the frontend's
-   `server-place-moved` follow (`pane/server-move-follow.ts`), the twin of `volume-root-follow.ts`. The volume store's
-   row is re-keyed first (the event isn't debounced and beats `volumes-changed`), each pane's ACTIVE tab moves through
-   `navigate()` with no history push, a background tab is rewritten in place and saved, history entries are rewritten in
-   place, and the remembered path moves to the new id. Persisted `leftVolumeId` / `leftPath` follow through the ordinary
-   persistence of the active tab.
+   `server-place-moved` follow (`pane/navigate/server-move-follow.ts`), the twin of `volume-root-follow.ts`. The volume
+   store's row is re-keyed first (the event isn't debounced and beats `volumes-changed`), each pane's ACTIVE tab moves
+   through `navigate()` with no history push, a background tab is rewritten in place and saved, history entries are
+   rewritten in place, and the remembered path moves to the new id. Persisted `leftVolumeId` / `leftPath` follow through
+   the ordinary persistence of the active tab.
 7. **A live session at the old address**: dropped without `VolumeUnmounted` (that event sends a pane home, and here the
    pane should follow), BEFORE the move event goes out, so a pane that follows to a place keeping its id (a WebDAV path
    move) can't dial into the session about to go. The pane that stood on it is now on the new `saved` row, and

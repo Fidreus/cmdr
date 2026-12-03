@@ -524,6 +524,10 @@
   "@fileExplorer.network.servers.serverCountDiscoveryOff": {
     "sourceHash": "cfaccb6"
   },
+  "fileExplorer.network.servers.networkOffNote": "{platform, select, windows {Het netwerk staat uit, dus voeg je servers handmatig toe om ze te zien. Je kunt het netwerk op elk moment aanzetten in <settingsLink>Instellingen</settingsLink>.} linuxGnome {Het netwerk staat uit, dus voeg je servers handmatig toe om ze te zien. Je kunt het netwerk op elk moment aanzetten in <settingsLink>Voorkeuren</settingsLink>.} linuxKde {Het netwerk staat uit, dus voeg je servers handmatig toe om ze te zien. Je kunt het netwerk op elk moment aanzetten in <settingsLink>‘Cmdr configureren’</settingsLink>.} other {Het netwerk staat uit, dus voeg je servers handmatig toe om ze te zien. Je kunt het netwerk op elk moment aanzetten in <settingsLink>Instellingen</settingsLink>.}}",
+  "@fileExplorer.network.servers.networkOffNote": {
+    "sourceHash": "4ece119"
+  },
   "fileExplorer.network.servers.emptyList": "Nog geen servers. Druk op F7 om er een toe te voegen.",
   "@fileExplorer.network.servers.emptyList": {
     "sourceHash": "2036046"
@@ -1060,10 +1064,6 @@
   "fileExplorer.openWith.copyRefused.notEnoughSpace": "{platform, select, macos {De schijf van je Mac heeft niet genoeg ruimte voor een kopie van {fileName} ({size}), dus Cmdr kan het bestand niet in {appName} openen. Maak wat ruimte vrij en probeer het dan opnieuw.} windows {Je pc heeft niet genoeg ruimte voor een kopie van {fileName} ({size}), dus Cmdr kan het bestand niet in {appName} openen. Maak wat ruimte vrij en probeer het dan opnieuw.} other {De schijf van je computer heeft niet genoeg ruimte voor een kopie van {fileName} ({size}), dus Cmdr kan het bestand niet in {appName} openen. Maak wat ruimte vrij en probeer het dan opnieuw.}}",
   "@fileExplorer.openWith.copyRefused.notEnoughSpace": {
     "sourceHash": "67ac459"
-  },
-  "fileExplorer.openWith.copyRefused.needsPassword": "{fileName} staat in een met een wachtwoord beveiligd archief. Kopieer het bestand eerst naar een map (Cmdr zal dan om het wachtwoord vragen) en open het daarna in {appName}.",
-  "@fileExplorer.openWith.copyRefused.needsPassword": {
-    "sourceHash": "882a23f"
   },
   "fileExplorer.openWith.copyRefused.archiveUnreadable": "Kon {fileName} niet uit het archief halen om in {appName} te openen. Het archief is mogelijk beschadigd, of het gebruikt een structuur die Cmdr niet kan lezen.",
   "@fileExplorer.openWith.copyRefused.archiveUnreadable": {
@@ -1745,6 +1745,26 @@
   "fileExplorer.quickLookHint.dontShowAgain": "Niet meer tonen",
   "@fileExplorer.quickLookHint.dontShowAgain": {
     "sourceHash": "f6f62e0"
+  },
+  "fileExplorer.quickLookTooLarge.message": "Dit bestand is te groot ({sizeText}) voor snelle weergave (huidige limiet: {limitText}).",
+  "@fileExplorer.quickLookTooLarge.message": {
+    "sourceHash": "82ca6c0"
+  },
+  "fileExplorer.quickLookTooLarge.hint": "Pak het bestand eerst uit om het te bekijken, of verhoog de limiet van {limitText} in Instellingen.",
+  "@fileExplorer.quickLookTooLarge.hint": {
+    "sourceHash": "463d8c9"
+  },
+  "fileExplorer.quickLookTooLarge.hintCopy": "Kopieer het bestand eerst naar een map op deze Mac om het te bekijken, of verhoog de limiet van {limitText} in Instellingen.",
+  "@fileExplorer.quickLookTooLarge.hintCopy": {
+    "sourceHash": "ee59ecc"
+  },
+  "fileExplorer.quickLookTooLarge.editLimit": "Wijzig limiet",
+  "@fileExplorer.quickLookTooLarge.editLimit": {
+    "sourceHash": "027d292"
+  },
+  "fileExplorer.quickLookTooLarge.dismiss": "Sluit",
+  "@fileExplorer.quickLookTooLarge.dismiss": {
+    "sourceHash": "48845bf"
   },
   "fileExplorer.navigation.groupFavorites": "Favorieten",
   "@fileExplorer.navigation.groupFavorites": {

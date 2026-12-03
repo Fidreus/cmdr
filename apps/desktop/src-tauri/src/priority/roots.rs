@@ -40,11 +40,6 @@ const MAX_ROOTS: usize = 24;
 /// phases, long enough that the walk never pays for the question.
 const CACHE_TTL: Duration = Duration::from_secs(10);
 
-/// The home folders worth walking before the rest of home, in order. Each one is
-/// taken only when it exists AND has something in it: an untouched `~/Movies` would
-/// otherwise sit ahead of a folder the user actually keeps things in.
-const STANDARD_HOME_FOLDERS: &[&str] = &["Downloads", "Documents", "Desktop", "Pictures", "Movies", "Music"];
-
 /// Where macOS mounts every File Provider domain (Dropbox, Google Drive, OneDrive, ...),
 /// one directory per domain.
 const CLOUD_STORAGE_DIR: &str = "Library/CloudStorage";
@@ -130,6 +125,7 @@ fn collect_inputs() -> Option<RootInputs> {
             .filter_map(local_favorite_path)
             .collect(),
         recent: recency::folders(&home, fda_pending),
+        standard_folders: platform::standard_home_folders(&home),
         fda_pending,
         home,
     })
@@ -191,6 +187,9 @@ struct RootInputs {
     /// Where the user has been working lately, busiest first. Empty on a build with no
     /// Spotlight, and on every ask before the sample lands (`recency.rs`).
     recent: Vec<PathBuf>,
+    /// The standard home folders worth walking before the rest of home, best guess first
+    /// (`platform::standard_home_folders`).
+    standard_folders: Vec<PathBuf>,
     /// While the Full Disk Access decision is pending, ❌ don't stat TCC-anchored paths:
     /// even `Path::exists()` raises a system popup on top of our onboarding modal.
     fda_pending: bool,
@@ -242,8 +241,8 @@ fn rank_roots(inputs: &RootInputs, on_another_volume: &dyn Fn(&Path) -> bool) ->
     for folder in &inputs.recent {
         order.consider(folder, Requirement::Directory);
     }
-    for folder in STANDARD_HOME_FOLDERS {
-        order.consider(&inputs.home.join(folder), Requirement::NonEmptyDirectory);
+    for folder in &inputs.standard_folders {
+        order.consider(folder, Requirement::NonEmptyDirectory);
     }
     for cloud in cloud_roots(&inputs.home, inputs.fda_pending) {
         order.consider(&cloud, Requirement::Directory);
@@ -445,6 +444,7 @@ fn local_path(path: Option<&serde_json::Value>, volume_id: Option<&serde_json::V
     path.is_absolute().then_some(path)
 }
 
+mod platform;
 mod recency;
 
 #[cfg(test)]

@@ -40,7 +40,7 @@
             <Spinner size="sm" />
             <span>{tString('search.walkHandoff.running', { label: handoff.label })}</span>
         </span>
-        <span class="counts">{counts}</span>
+        <span class="counts type-small-note">{counts}</span>
         <ToastActions>
             <Button variant="primary" size="mini" onclick={reopenHandedOffSearch}>
                 {tString('search.walkHandoff.reopen')}
@@ -53,21 +53,8 @@
 {/if}
 
 <style>
-    .content {
-        font-size: var(--font-size-sm);
-    }
-
     /* Plain text with the spinner inline, so a long label wraps around the toast's corner. */
-    .headline {
-        color: var(--color-text-primary);
-    }
-
     .headline :global(.spinner) {
         vertical-align: middle;
-    }
-
-    .counts {
-        color: var(--color-text-secondary);
-        font-size: var(--font-size-xs);
     }
 </style>

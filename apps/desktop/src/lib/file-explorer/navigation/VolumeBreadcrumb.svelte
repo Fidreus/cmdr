@@ -357,7 +357,7 @@
     />
 </div>
 
-<span class="path-separator">▸</span>
+<span class="path-separator type-fine-print">▸</span>
 
 <style>
     .volume-breadcrumb {
@@ -380,7 +380,7 @@
         margin: 0;
         border: none;
         cursor: default;
-        font-weight: 500;
+        font-weight: var(--font-weight-medium);
         color: var(--color-text-primary);
         padding: var(--spacing-xxs) var(--spacing-xs);
         border-radius: var(--radius-sm);
@@ -440,9 +440,7 @@
     }
 
     .path-separator {
-        color: var(--color-text-tertiary);
         margin: 0 var(--spacing-xs);
-        font-size: var(--font-size-xs);
     }
 
     .read-only-indicator {

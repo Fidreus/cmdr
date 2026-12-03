@@ -172,6 +172,6 @@
 
     .search-error {
         color: var(--color-error);
-        font-size: var(--font-size-sm);
+        font-size: var(--font-size-sm); /* allowed-typography: error text, small text in the error colour has no named text style */
     }
 </style>

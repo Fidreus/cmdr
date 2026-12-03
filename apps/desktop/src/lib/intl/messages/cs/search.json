@@ -35,6 +35,14 @@
   "@search.systemDirExclude.heading": {
     "sourceHash": "5ee8d52"
   },
+  "search.hiddenInBoringFolders.message": "{count, plural, one {Ještě jedna shoda je skrytá v nudné složce.} few {Ještě {countText} shody jsou skryté v nudných složkách.} many {Ještě {countText} shody je skryto v nudných složkách.} other {Ještě {countText} shod je skryto v nudných složkách.}}",
+  "@search.hiddenInBoringFolders.message": {
+    "sourceHash": "2621ce0"
+  },
+  "search.hiddenInBoringFolders.show": "Zobrazit je",
+  "@search.hiddenInBoringFolders.show": {
+    "sourceHash": "cab88e2"
+  },
   "search.notAFolderToast": "Výsledky hledání nejsou složka. Vložte to raději do skutečné složky.",
   "@search.notAFolderToast": {
     "sourceHash": "a801255"

@@ -202,7 +202,35 @@ function headerSection(ctx: BriefContext): BriefSection {
   if (opts.excludeTargetValues)
     lines.push("- Blind run: the batch keys' current translations and the decision excerpts are withheld.")
   if (ctx.staleOutside.length > 0) lines.push(staleOutsideLine(ctx.staleOutside))
+  const missing = missingKeysLine(ctx)
+  if (missing !== undefined) lines.push(missing)
   return { name: 'header', text: lines.join('\n') }
+}
+
+/** Up to `MAX_STALE_NAMED` keys in backticks, then "and N more". */
+function namedKeys(keys: readonly string[]): string {
+  const named = keys
+    .slice(0, MAX_STALE_NAMED)
+    .map((key) => `\`${key}\``)
+    .join(', ')
+  return keys.length > MAX_STALE_NAMED ? `${named}, and ${String(keys.length - MAX_STALE_NAMED)} more` : named
+}
+
+/**
+ * The header line naming batch keys a target catalog lacks (English added them since its last sync), or `undefined`.
+ * `pnpm i18n:apply` syncs them in first; without the line a translator read the gap as a tool failure.
+ */
+function missingKeysLine(ctx: BriefContext): string | undefined {
+  const parts = ctx.opts.langs.flatMap((tag) => {
+    const catalog = ctx.targets.get(tag) ?? {}
+    const missing = ctx.opts.keys.filter((key) => !(key in catalog))
+    if (missing.length === 0) return []
+    return [
+      `${tag} lacks ${String(missing.length)} batch ${missing.length === 1 ? 'key' : 'keys'} (${namedKeys(missing)})`,
+    ]
+  })
+  if (parts.length === 0) return undefined
+  return `- Not in the catalog yet: ${parts.join('; ')}. \`pnpm i18n:apply\` adds them as English skeletons (as \`sync-locale-keys.ts\` would) before it writes your values, so give each one a value.`
 }
 
 /** How many stale keys outside the batch the header names before summarizing the rest. */
@@ -214,12 +242,7 @@ const MAX_STALE_NAMED = 10
  * an error suggestion) would otherwise ship stale until the stale check catches it.
  */
 function staleOutsideLine(keys: readonly string[]): string {
-  const named = keys
-    .slice(0, MAX_STALE_NAMED)
-    .map((key) => `\`${key}\``)
-    .join(', ')
-  const more = keys.length > MAX_STALE_NAMED ? `, and ${String(keys.length - MAX_STALE_NAMED)} more` : ''
-  return `- Also stale in the target language(s), outside this batch: ${String(keys.length)} ${keys.length === 1 ? 'key' : 'keys'} (${named}${more}). Rerun with \`--include-stale\` to brief them too.`
+  return `- Also stale in the target language(s), outside this batch: ${String(keys.length)} ${keys.length === 1 ? 'key' : 'keys'} (${namedKeys(keys)}). Rerun with \`--include-stale\` to brief them too.`
 }
 
 /** "Dutch (nl)", or the bare tag when `Intl` doesn't know it. */
@@ -247,8 +270,10 @@ function instructionsSection(ctx: BriefContext): BriefSection {
 /**
  * What a parallel run changes: the shared files would race between translators,
  * so their writes go to per-locale proposals the lead merges afterwards
- * (`concepts-proposed.json` is validated by the termbase check meanwhile). Each
- * locale's own files can't race, so they stay as the instructions say.
+ * (`concepts-proposed.json` is validated by the termbase check meanwhile), and
+ * queue feedback goes to `feedback.md` in the translator's own run directory
+ * (gitignored and per run, so no two translators share it; the report alone was
+ * lossy). Each locale's own files can't race, so they stay as the instructions say.
  */
 function parallelNote(ctx: BriefContext): string {
   const tag = ctx.multi ? '<tag>' : ctx.opts.langs[0]
@@ -259,9 +284,15 @@ function parallelNote(ctx: BriefContext): string {
     '',
     `- A new concept: write it to docs/i18n/${tag}/concepts-proposed.json (the concepts.json schema, a new ID), never to docs/i18n/concepts.json. The lead merges it.`,
     `- A new concept through the tool: \`pnpm i18n:apply-terms --lang ${tag} --proposed --patch <file>\`.`,
-    '- A `notMatch` for an existing concept, a source-queue proposal, or process feedback: put it in your report only, never in docs/i18n/concepts.json or docs/i18n/source-queue.md. The lead applies it.',
+    `- A \`notMatch\` for an existing concept, a source-queue proposal, or process feedback: write it to ${feedbackPath(ctx, tag)} (create it), under the same two headings the queue uses, \`## Source feedback\` and \`## Process feedback\`, one bullet per item in the queue's format. Never write docs/i18n/concepts.json or docs/i18n/source-queue.md: the lead folds every translator's feedback.md into the queue after the wave.`,
     `- Your own locale's files (its catalog through \`pnpm i18n:apply --lang ${tag}\`, terms.json through \`pnpm i18n:apply-terms --lang ${tag}\`, decisions.md, review-queue.md) stay as above: nobody else writes them.`,
   ].join('\n')
+}
+
+/** Where a parallel translator writes its queue feedback: `feedback.md` in its run directory. */
+function feedbackPath(ctx: BriefContext, tag: string): string {
+  const dir = ctx.multi ? undefined : ctx.opts.workDirs?.[tag]
+  return dir === undefined ? 'feedback.md in your run directory (the header names it)' : `${dir}/feedback.md`
 }
 
 /**

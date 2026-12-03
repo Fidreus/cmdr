@@ -31,29 +31,29 @@
     <div class="rows">
         <div class="row">
             <div class="bar-cell">
-                <span class="bar-label">size sm, {staticPercent}%</span>
+                <span class="bar-label type-fine-print">size sm, {staticPercent}%</span>
                 <ProgressBar value={staticValue} size="sm" ariaLabel="Sample progress" />
             </div>
             <div class="bar-cell">
-                <span class="bar-label">size md, {staticPercent}%</span>
+                <span class="bar-label type-fine-print">size md, {staticPercent}%</span>
                 <ProgressBar value={staticValue} size="md" ariaLabel="Sample progress" />
             </div>
         </div>
 
         <div class="row">
             <div class="bar-cell">
-                <span class="bar-label">size md, animated</span>
+                <span class="bar-label type-fine-print">size md, animated</span>
                 <ProgressBar value={animatedValue} size="md" ariaLabel="Animated sample" />
             </div>
         </div>
 
         <div class="row">
             <div class="bar-cell">
-                <span class="bar-label">size sm, animated={false}</span>
+                <span class="bar-label type-fine-print">size sm, animated={false}</span>
                 <ProgressBar value={staticValue} size="sm" animated={false} ariaLabel="Halted sample" />
             </div>
             <div class="bar-cell">
-                <span class="bar-label">size md, animated={false}</span>
+                <span class="bar-label type-fine-print">size md, animated={false}</span>
                 <ProgressBar value={staticValue} size="md" animated={false} ariaLabel="Halted sample" />
             </div>
         </div>
@@ -83,8 +83,6 @@
     }
 
     .bar-label {
-        font-size: var(--font-size-xs);
-        color: var(--color-text-tertiary);
         white-space: nowrap;
     }
 </style>

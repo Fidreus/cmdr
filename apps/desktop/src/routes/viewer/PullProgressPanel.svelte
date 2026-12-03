@@ -32,7 +32,7 @@
         <div class="pull-bar">
             <ProgressBar value={fraction} ariaLabel={title} animated={!stalled} />
         </div>
-        <p class="pull-bytes">
+        <p class="pull-bytes type-caption">
             {tString('viewer.pull.progress', {
                 doneText: formatByteSize(bytesDone),
                 totalText: formatByteSize(bytesTotal),
@@ -40,7 +40,7 @@
         </p>
     {:else}
         <Spinner size="md" />
-        <p class="pull-bytes">
+        <p class="pull-bytes type-caption">
             {tString('viewer.pull.progressUnknownTotal', { doneText: formatByteSize(bytesDone) })}
         </p>
     {/if}
@@ -62,8 +62,7 @@
     .pull-title {
         max-width: 100%;
         margin: 0;
-        font-size: var(--font-size-md);
-        color: var(--color-text-primary);
+        font-size: var(--font-size-md); /* allowed-typography: viewer window: no surface default */
         overflow-wrap: anywhere;
     }
 
@@ -74,8 +73,6 @@
 
     .pull-bytes {
         margin: 0;
-        font-size: var(--font-size-sm);
         font-variant-numeric: tabular-nums;
-        color: var(--color-text-secondary);
     }
 </style>

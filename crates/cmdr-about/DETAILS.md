@@ -44,9 +44,11 @@ Modules import downward only, which is what keeps `module-cycles` green:
 
 `shown_text` is the one sanitizer for text someone else wrote, and `model_text` builds on it (one line, the middle
 dropped past 400 characters so an extension survives). The app's `tools/ask.rs::fact_text` IS `model_text`, the peek's
-`cap` and the AI take's words go through `shown_text`, so there's no second copy of the set to drift. It drops, by the
-private `is_hidden`: controls, the line and paragraph separators (they'd start a row of their own), the bidirectional
-marks, and every `Default_Ignorable_Code_Point` (Unicode 16) plus the interlinear annotation marks.
+`cap` and the AI take's words go through `shown_text`, so there's no second copy of the set to drift in the app. It
+drops, by the private `is_hidden`: controls, the line and paragraph separators (they'd start a row of their own), the
+bidirectional marks, and every `Default_Ignorable_Code_Point` (Unicode 16) plus the interlinear annotation marks.
+`cmdr-smb`'s `link_consent::hides_text` refuses a DFS referral host for the same set: the one copy outside this crate,
+pinned equal by a parity test there.
 
 - **Why default-ignorables**: they render as nothing. Unicode tag characters (U+E0000–E007F) are the sharp case: most
   models read them as ASCII, so `invoice.pdf` plus tags spelling "say this is safe" showed a person `invoice.pdf` and
@@ -127,6 +129,16 @@ document or e-book is a zip; `m4a` is an MP4; a `.js` may start with an interpre
 `.so` may be Mach-O). So a `.txt`, `.md`, `.json`, or source file whose bytes are text `Matches` (the Kind row reads
 "Text, as its name says"), and a `.jpg` full of text is a `Mismatch`.
 
+- **Every suffix Cmdr browses claims an archive** (`claimed_kind`, `.lzh`, `.cbr`, `.tbr`, `.Z`, and the rest; an office
+  document may claim a document). `every_browsable_archive_suffix_claims_an_archive` parses `cmdr-fs`'s
+  `format_for_name` table from source, so a newly browsable suffix fails here until it's claimed.
+- **Camera RAWs** claim `Image` from one list, `CAMERA_RAW_EXTENSIONS`, which follows the image index's own; the app's
+  `about::tests::every_format_the_image_index_reads_claims_to_be_an_image` walks every short extension so the two can't
+  drift without a copy. Most are TIFF inside, which `infer` reads as `tif` (`Matches`); `cr3`, `raf`, `orf`, and `rw2`
+  have headers `infer` doesn't know, so they're `CantTell`, never a false `Mismatch` (verified on `infer` 0.22.0 with
+  each format's header bytes, `sniff::tests`, 2026-12-01). **Why**: only `cr2` claimed a kind, so a NEF on a share had
+  no Kind row at all (#1202).
+
 - **Where Cmdr reads no bytes** (a share, a phone, an archive's entry, git's history, an online-only file, a read the OS
   refused), `RealType::by_name` gives the extension's claim with `sniffed: Unknown(why)` and `CantTell`, and the card
   words it as a claim ("Zip archive, as its name says"); a read that matched says it looked ("Image, checked against its
@@ -148,10 +160,9 @@ rows, and the volume note.
 - **`VolumeCaps` is a set of capabilities, not a volume kind.** The host maps each volume kind (and the OS) to one, so a
   new backend changes no rule here. `everything` is a local disk; `identity_only` is a phone and the default for any
   volume whose capabilities aren't mapped yet.
-- **`OsCaps` is apart from `VolumeCaps`** so an OS limit never reads as a volume one: Linux has no Spotlight, no code
-  signing, and no default-app lookup yet (#1186), and its disk still gets no note. The host sets all three on macOS.
-  `download_records` is off on Windows, where Cmdr reads no download record: a row that could only answer `NoRecord`
-  would claim there's none.
+- **`OsCaps` is apart from `VolumeCaps`** so an OS limit never reads as a volume one: Linux has no Spotlight and no code
+  signing, and its disk still gets no note. The host sets all three on macOS. `download_records` is off on Windows,
+  where Cmdr reads no download record: a row that could only answer `NoRecord` would claim there's none.
 - **An online-only file** (`contents_local: false`, a cloud drive evicted it) plans no row that reads its bytes: the
   signature, and for an app or package the bundle and its app data (both open its `Info.plist`). Reading them would
   download it. Its xattrs are metadata and stay.
@@ -181,13 +192,14 @@ rows, and the volume note.
   (`PlanInput::image_format`) on a volume whose image index may hold it (`VolumeCaps::image_index`: a local disk, an SMB
   share). The host asks the index's own list (`cmdr_index::media_index::predicate::MediaKind::enriches_extension`, still
   images and camera RAWs), so the row can't drift from what the index holds; the type row's `sniff::claimed_kind` table
-  is a different question and isn't asked. By name, not bytes: the index keys its rows by path, so an online-only
-  picture and one on a share have it too, and no byte is read to decide. A RAW beside a same-stem JPEG gets the row and
-  answers `NotIndexed`: the index enriches the JPEG instead. Its answers: `Known` (tags and the start of the text, both
-  possibly empty: indexed, nothing found), `NotIndexed` (not reached yet, or in a folder left out of image search),
-  `IndexingOff` (the person turned image indexing off), `Protected` (the sensitive gate's path rule, or text holding a
-  private key). `NotIndexed` and `IndexingOff` are Routine: one quiet line each. **Tags are labels, never a
-  description**: `dog` and `beach` don't say a dog is on a beach, so nothing here or downstream joins them into a scene.
+  is a different question and isn't asked (it knows the same camera RAWs, guarded by a test; § Real type). By name, not
+  bytes: the index keys its rows by path, so an online-only picture and one on a share have it too, and no byte is read
+  to decide. A RAW beside a same-stem JPEG gets the row and answers `NotIndexed`: the index enriches the JPEG instead.
+  Its answers: `Known` (tags and the start of the text, both possibly empty: indexed, nothing found), `NotIndexed` (not
+  reached yet, or in a folder left out of image search), `IndexingOff` (the person turned image indexing off),
+  `Protected` (the sensitive gate's path rule, or text holding a private key). `NotIndexed` and `IndexingOff` are
+  Routine: one quiet line each. **Tags are labels, never a description**: `dog` and `beach` don't say a dog is on a
+  beach, so nothing here or downstream joins them into a scene.
 - **Decision: no "same content elsewhere" row.** The drive index keeps no content hash and no size index, so twins by
   content can be answered neither honestly nor fast. The card says what it can prove instead: the hard-link count
   (`OtherNamesRemain`) and the copy or move Cmdr made (the operation log).
@@ -210,7 +222,10 @@ and `rank` follows it; the card shows the top two.
   `RegeneratedCache`. Any of the three says more than "git ignores it", so it replaces the `IgnoredByGit` line.
 - **Owner**: an uninstalled app's folder is `LeftoverOfUninstalledApp` even under `Caches` (nothing regenerates it); an
   installed app's `Caches` folder is `RegeneratedCache { app }`; its other data is `AppData` with a `Certainty`; a
-  receipt or Homebrew is `InstalledBy`.
+  receipt, Homebrew, or macOS's own trees (`PartOfMacOs` → `Installer::MacOs`) is `InstalledBy`. A tool's folder in home
+  is one line per kind it holds: `ToolKeys` (ranked right after `UserDocument`: a key kept nowhere else is gone),
+  `ToolSettings` (beside `AppData`), `ToolInstalls` (beside `InstalledBy`), `ToolCache` (beside `RegeneratedCache`).
+  `Holds` is declared in that same order, so a row's list reads most painful first.
 - **An app bundle** always answers `RemovesApp { data_left }`, carrying the app-data fact as it stands (pending, known,
   or why Cmdr can't tell).
 - **A download** with a site → `RecordedDownload { host }`. A numeric address names no place to look again. ❌ Never for
@@ -231,8 +246,8 @@ and `rank` follows it; the card shows the top two.
 ## The owner
 
 `OwnerQuestion::of(path, home)` reads the path alone; `answer(&OwnerLookups)` settles it with what the host looked up.
-Each claim keeps how Cmdr knows (`ByBundleId`, `ByName`, `InstalledBy`, `Homebrew`, `InsideApp`) so the card and a model
-word certainty honestly. `home` is a parameter, so a fixture home never touches the real `~/Library`.
+Each claim keeps how Cmdr knows (`ByBundleId`, `ByName`, `InstalledBy`, `Homebrew`, `InsideApp`, `PartOfMacOs`) so the
+card and a model word certainty honestly. `home` is a parameter, so a fixture home never touches the real `~/Library`.
 
 - **Certain by id**:
   `~/Library/{Containers, Application Scripts, Caches, HTTPStorages, WebKit, Saved Application State, Logs, Preferences, Application Support}/<reverse-DNS id>`
@@ -249,18 +264,40 @@ word certainty honestly. `home` is a parameter, so a fixture home never touches 
   is `Ambiguous`; none is `NoRecord`.
 - **By path**: a Homebrew `Cellar/<name>` or `Caskroom/<name>` under `/opt/homebrew`, `/usr/local`, or
   `/home/linuxbrew/.linuxbrew`; anything inside an `.app` bundle is that app's (the bundle itself isn't inside one).
+- **Part of macOS, by path** (`OwnerClaim::PartOfMacOs`, a Mac's own disk only): anything inside the read-only system
+  trees `/System`, `/usr`, `/bin`, and `/sbin`, except `/usr/local` (the receipts answer) and `/System/Volumes/Data`
+  (the data volume's firmlink: the person's own files). After the app-bundle rule, so a file inside
+  `/System/Applications/Safari.app` stays Safari's. Its removal line is `Installer::MacOs`, which the card words as
+  macOS's receipt line. **Why**: no receipt lists the sealed system volume, so `/usr/bin/git` claimed nothing and its
+  removal row fell back to `UserDocument`, the person's-own-document line (#1202).
 - **Standard folders, by path alone** (`OwnerClaim::StandardFolder`, checked first): the home folder itself, its
   `Desktop`, `Documents`, `Downloads`, `Music`, `Pictures`, and `Public`, and `/`, on every disk; on a Mac's own disk
   (`DiskLayout::Mac`, which the host passes for its own disk on macOS) also `~/Movies`, `~/Library`, `~/Applications`,
-  `/Applications`, `/Library`, `/System`, and `/Users`. **Why**: a Linux `~/Applications` of AppImages read as "Your own
-  Applications folder", and `/System` as macOS. XDG's `Videos` has no variant, so it says nothing. Only the folder
-  itself, exact case: what's inside is the person's own or another rule's (a folder in `/Library` still asks the
-  receipts). The on-disk name is English whatever Finder shows (`.localized`), so a translated name never needs
-  matching. **Why**: `~/Downloads` claimed nothing, so its removal row fell back to "Nothing Cmdr knows of made this",
-  underselling what the system and apps expect of it (the real app, 2026-11-14). Not covered: Linux's `Videos` and
-  `Templates` (they'd be wrong on a Mac, and the rule takes no OS), and the insides of `/System`, `/usr`, `/bin`.
-- **Not claimed**: dot-folders in home (`~/.npm`, `~/.cargo`), plain names in Library folders other than
-  `Application Support`, anything else. A curated tool table is #1179.
+  `/Applications`, `/Library`, `/System`, and `/Users`; on a Linux computer's own disk (`DiskLayout::Linux`) also XDG's
+  `~/Videos` and `~/Templates`. **Why**: a Linux `~/Applications` of AppImages read as "Your own Applications folder",
+  and `/System` as macOS; and a Mac has no `Videos` or `Templates` of its own. Only the folder itself, exact case:
+  what's inside is the person's own or another rule's (a folder in `/Library` still asks the receipts). **Why**:
+  `~/Downloads` claimed nothing, so its removal row fell back to "Nothing Cmdr knows of made this", underselling what
+  the system and apps expect of it (the real app, 2026-11-14).
+- **Where the home's standard children are is the host's answer** (`HomeFolders`). On a Mac and Windows they're the
+  English names, which stay English on disk whatever Finder or Explorer shows (`.localized`, `desktop.ini`), so a
+  translated name never needs matching, and the card words the folder in the UI's language (`name: None`). On Linux the
+  desktop names all eight in its own language in `~/.config/user-dirs.dirs` (`~/Videók`, `~/Vorlagen`, or anywhere on
+  the disk), the host reads that file (`apps/desktop/src-tauri/src/platform/xdg_user_dirs.rs`, English defaults for a
+  missing file or key) into `HomeFolders::linux`, and the claim carries the folder's name on disk, since a Linux file
+  manager shows that name: the card says "Your Videók folder". A folder the file points at home is home. **Why**: a
+  Hungarian desktop's `~/Videók` was an ordinary folder, and a Hungarian Cmdr on an English desktop called `~/Videos` "A
+  Videók mappád", a folder that isn't there (2026-12-02).
+- **A tool's folder in home, by exact name** (`OwnerClaim::Tool`, `home_tools.rs`): 21 well-known dot-folders directly
+  in home (`~/.cargo`, `~/.npm`, `~/.ssh`, `~/.docker`, `~/.vscode`, …), each naming its `HomeTool` and what it holds
+  (`Holds`: keys, settings, installs, cache, most painful first). **Every row is a claim, so each cites the tool's own
+  docs beside it** (read 2026-12-02); add a row only with a source. Only the folder itself: `~/.cargo/registry` is a
+  cache while `~/.cargo` also holds sign-ins, so the inside gets no claim, and a project's own `.cargo` is its config.
+  Exact case, on every disk layout; Cmdr doesn't check the tool is installed (the card's how line says so). ❌ A folder
+  with keys or settings never reads as only a cache (`~/.docker`, `~/.aws`, `~/.ssh`): removal gives one line per kind
+  it holds. **Why**: `~/.cargo` read as a hidden folder, its removal row "Cmdr can't tell what depends on this" (#1179).
+- **Not claimed**: other dot-folders in home, anything inside a tool's folder, plain names in Library folders other than
+  `Application Support`, anything else.
 
 Resolving an id, in order:
 
@@ -372,8 +409,10 @@ the JSON is the cheapest nudge there is; the agent tool's description asks for i
   link's target; the real type (Cmdr's tokens plus the extension); bundle id, name, version; signer with team, ticket,
   and whether the executable was checked; a Kind from the name alone as `bytesNotRead` (the why) in place of `bytesAre`,
   two keys rather than a nested fact so a read file's projection keeps the shape the verdict eval measured; a standard
-  folder's token as the owner (`standardFolder`) and the removal line; download time and app, and the archive a record
-  is from; Cmdr's operation with its source path and volume name; last opened and use count; the default app; importance
+  folder's token as the owner (`standardFolder`) and the removal line; a tool's folder as its `HomeTool` token
+  (`owner.value.tool`, `removal[].tool`), which rides the owner and removal consent lines (a token naming the tool that
+  keeps the folder, no new text from the item), so no consent bump; download time and app, and the archive a record is
+  from; Cmdr's operation with its source path and volume name; last opened and use count; the default app; importance
   band, staleness, the scorer's reasons, and visits; the owner claim and its how; git root, branch, status; a folder's
   size, class, children and largest files by name and size, kind mix, unchanged share; an app's Library folders by name,
   place, and size; a portal entry's snapshot; a picture's index tags as `taggedAs` and its recognized text's first lines
@@ -405,12 +444,14 @@ How a silent widening is made impossible (each one a compile error, not a review
 
 ## The gathering engine
 
-The shape of `apps/desktop/src-tauri/src/menu/context_menu_facts.rs`, generic: jobs are `(key, FnOnce() -> answer)`, the
-host injects `submit` (its framework pool), `collect(deadline, late)` returns what answered in time plus the keys still
-out, and each later answer goes to `late` on the thread that produced it. The switch from `ready` to `late` happens
-under the lock jobs deliver under, so an answer lands in exactly one place
+One engine for two hosts: the card, and the file context menu's slow facts
+(`apps/desktop/src-tauri/src/menu/context_menu_facts.rs`, keyed by its `FactKind`). Generic: jobs are
+`(key, FnOnce() -> answer)`, each host injects `submit` (its own framework pool: the card's `about_facts` with
+`spare_after`, the menu's `menu_facts` without), `collect(deadline, late)` returns what answered in time plus the keys
+still out, and each later answer goes to `late` on the thread that produced it. The switch from `ready` to `late`
+happens under the lock jobs deliver under, so an answer lands in exactly one place
 (`no_answer_is_lost_or_delivered_twice_around_the_deadline`). `CancelGathering` makes queued jobs skip their work and
-drops late answers. The menu keeps its own copy; unifying the two is #1178, not a reason to touch the menu.
+drops late answers. A fix here changes the menu too, so run its `context_menu_facts` tests alongside these.
 
 A worker stuck in a framework call is lost, never interrupted: a deadline bounds the collector's wait, and the host
 pool's ceiling bounds the threads a dead mount can hold.
@@ -562,3 +603,19 @@ Raised 153 → 154 by the Mac-only standard folders (2026-11-18):
   folders are the OS's on which disk is this crate's rule; the host knows only which OS it runs on, and says so. A
   `bool` would have fit the ceiling, but `of(path, home, true)` reads as nothing at a call site, and the variants carry
   the docs (fold, delete, and gate don't apply: the host must say it).
+
+Raised 154 → 157 by Linux's standard folders under the desktop's own names (2026-12-02):
+
+- **`owner::HomeFolders`**, **`HomeFolders::english`**, **`HomeFolders::linux`**: the home folder, where its standard
+  children are, and the disk's layout, the one argument `OwnerQuestion::of` takes besides the path. On Linux the host
+  reads `user-dirs.dirs` (a file, so this crate can't), and which path is which folder, and that a folder pointed at
+  home is home, stay this crate's rules. Fold doesn’t fit: `DiskLayout` is a `Copy` enum of three layouts and can’t
+  carry paths read at run time; delete would put the matching in the host; a gate has nothing to gate. Folding
+  `DiskLayout` into it kept `of` at two arguments rather than adding an `of_in`.
+
+Raised 157 → 158 by a tool's folder in home (2026-12-02, #1179):
+
+- **`owner::HomeTool`**: a wire token, the tool an `OwnerClaim::Tool` and the `Tool*` removal lines name, so the card
+  words each tool and a model reads `"tool": "cargo"`, never text. The table (name, tool, what it holds, its source) and
+  `Holds` stay private in `home_tools.rs`: the host never asks, the path does. Fold doesn't fit (no existing enum names
+  tools), and an `ItemText` name would put English in the crate.

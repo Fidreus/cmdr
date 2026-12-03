@@ -251,6 +251,10 @@
   "@multiRename.notPortableSummary": {
     "sourceHash": "4eb996d"
   },
+  "multiRename.losingExtensionsSummary": "{scope, select, all {Lần đổi tên này sẽ làm tất cả các tệp mất đuôi tệp.} other {Lần đổi tên này sẽ làm một số tệp mất đuôi tệp.}}",
+  "@multiRename.losingExtensionsSummary": {
+    "sourceHash": "ee4fb20"
+  },
   "multiRename.error.unclosed": "Một phần giữ chỗ thiếu dấu “]” đóng",
   "@multiRename.error.unclosed": {
     "sourceHash": "aa4efba"

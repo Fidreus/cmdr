@@ -9,7 +9,7 @@
     import Trans from '#lib/intl/Trans.svelte'
     import { tString } from '#lib/intl/messages.svelte.js'
     import type { MessageKey } from '#lib/intl/keys.gen.js'
-    import type { UnlockContainer } from '#lib/file-explorer/pane/dialog-props.js'
+    import type { UnlockContainer } from '#lib/file-explorer/pane/dialogs/dialog-props.js'
 
     interface Props {
         /** What's locked: picks the wording, and whether the Keychain box shows. */
@@ -147,7 +147,7 @@
             {#if showWrongNote}
                 <!-- Keyed on the count: a fresh alert node is what makes a screen reader say it again. -->
                 {#key rejections}
-                    <p id="unlock-wrong" class="wrong-note" role="alert">
+                    <p id="unlock-wrong" class="wrong-note type-small" role="alert">
                         <Trans
                             key={copy.retryMessage}
                             params={{ name }}
@@ -167,7 +167,7 @@
         {/if}
 
         {#if unreachable && !checking}
-            <p id="unlock-unreachable" class="note">{tString('fileOperations.resticPassword.unreachable')}</p>
+            <p id="unlock-unreachable" class="note type-caption">{tString('fileOperations.resticPassword.unreachable')}</p>
         {/if}
     </div>
 
@@ -190,13 +190,12 @@
 <style>
     .subtitle {
         margin: 0 0 var(--spacing-lg);
-        font-size: var(--font-size-md);
         color: var(--color-text-secondary);
     }
 
     .container-name {
         color: var(--color-text-primary);
-        font-weight: 500;
+        font-weight: var(--font-weight-medium);
     }
 
     .input-group {
@@ -205,7 +204,6 @@
 
     .wrong-note {
         margin: var(--spacing-sm) 0 0;
-        font-size: var(--font-size-sm);
         color: var(--color-error);
     }
 
@@ -251,8 +249,6 @@
 
     .note {
         margin: 0 0 var(--spacing-lg);
-        font-size: var(--font-size-sm);
-        color: var(--color-text-secondary);
     }
 
     .checking {

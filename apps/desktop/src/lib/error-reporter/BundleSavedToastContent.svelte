@@ -27,7 +27,7 @@
 
 <div class="content">
     <span class="message">{tString('errorReporter.bundleSavedToast.message')}</span>
-    <span class="path" use:tooltip={{ text: path, overflowOnly: true }}>{path}</span>
+    <span class="path type-fine-print" use:tooltip={{ text: path, overflowOnly: true }}>{path}</span>
     <ToastActions>
         <Button size="mini" variant="secondary" onclick={handleDismiss}
             >{tString('errorReporter.bundleSavedToast.dismiss')}</Button
@@ -39,18 +39,12 @@
 </div>
 
 <style>
-    .content {
-        font-size: var(--font-size-sm);
-    }
-
     .message {
         color: var(--color-text-primary);
     }
 
     .path {
         font-family: var(--font-mono);
-        font-size: var(--font-size-xs);
-        color: var(--color-text-tertiary);
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;

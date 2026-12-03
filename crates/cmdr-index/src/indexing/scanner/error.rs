@@ -90,6 +90,7 @@ impl ErrorLogText for ScanError {
     }
 }
 
+// Manual: `Display` is `write_plain` over the `ErrorLogText` text, which `#[error]` can't express.
 impl std::error::Error for ScanError {}
 
 impl From<std::io::Error> for ScanError {

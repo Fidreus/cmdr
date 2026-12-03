@@ -608,9 +608,9 @@
   "@ai.secretError.title": {
     "sourceHash": "4612cfb"
   },
-  "ai.secretError.body": "{platform, select, macos {{op, select, save {Abra o Acesso às Chaves e verifique o item “Cmdr”, ou apague-o e tente salvar de novo.} other {Abra o Acesso às Chaves, encontre o item “Cmdr”, conceda acesso, ou apague-o e digite sua chave outra vez.}}} windows {{op, select, save {Abra o Gerenciador de Credenciais, verifique o item “Cmdr” em Credenciais do Windows, ou remova-o e tente salvar de novo.} other {Abra o Gerenciador de Credenciais, encontre o item “Cmdr” em Credenciais do Windows, ou remova-o e digite sua chave outra vez.}}} linuxGnome {Desbloqueie seu chaveiro em Senhas e chaves e tente novamente.} linuxKde {Desbloqueie sua carteira no KWalletManager e tente novamente.} other {Desbloqueie seu chaveiro (app Senhas / Chaveiros) e tente novamente.}}",
+  "ai.secretError.body": "{platform, select, macos {{op, select, save {Abra o Acesso às Chaves e verifique o item “Cmdr”, ou apague-o e tente salvar de novo.} other {Abra o Acesso às Chaves, encontre o item “Cmdr”, conceda acesso, ou apague-o e digite sua chave outra vez.}}} windows {{op, select, save {Abra o Gerenciador de Credenciais, verifique o item “Cmdr” em Credenciais do Windows, ou remova-o e tente salvar de novo.} other {Abra o Gerenciador de Credenciais, encontre o item “Cmdr” em Credenciais do Windows, ou remova-o e digite sua chave outra vez.}}} linuxGnome {Desbloqueie seu chaveiro em Senhas e chaves e tente novamente.} linuxKde {Desbloqueie sua carteira no KWalletManager e tente novamente.} other {Desbloqueie seu chaveiro e tente novamente.}}",
   "@ai.secretError.body": {
-    "sourceHash": "8a5496f"
+    "sourceHash": "76e742d"
   },
   "ai.secretError.genericTitle": "{op, select, save {Não foi possível salvar sua chave de API.} other {Não foi possível ler sua chave de API salva.}}",
   "@ai.secretError.genericTitle": {
@@ -624,9 +624,9 @@
   "@ai.secretError.removeTitle": {
     "sourceHash": "5986628"
   },
-  "ai.secretError.removeBody": "{platform, select, macos {Abra o Acesso às Chaves, encontre o item “Cmdr” e apague-o lá.} windows {Abra o Gerenciador de Credenciais, encontre o item “Cmdr” em Credenciais do Windows e remova-o lá.} linuxGnome {Desbloqueie seu chaveiro em Senhas e chaves e tente novamente.} linuxKde {Desbloqueie sua carteira no KWalletManager e tente novamente.} other {Desbloqueie seu chaveiro (app Senhas / Chaveiros) e tente novamente.}}",
+  "ai.secretError.removeBody": "{platform, select, macos {Abra o Acesso às Chaves, encontre o item “Cmdr” e apague-o lá.} windows {Abra o Gerenciador de Credenciais, encontre o item “Cmdr” em Credenciais do Windows e remova-o lá.} linuxGnome {Desbloqueie seu chaveiro em Senhas e chaves e tente novamente.} linuxKde {Desbloqueie sua carteira no KWalletManager e tente novamente.} other {Desbloqueie seu chaveiro e tente novamente.}}",
   "@ai.secretError.removeBody": {
-    "sourceHash": "ab0d2ec"
+    "sourceHash": "cb3cd40"
   },
   "ai.managed.aiOff": "Sua organização desativou a IA no Cmdr.",
   "@ai.managed.aiOff": {

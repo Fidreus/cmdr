@@ -24,6 +24,14 @@
   "@fileOperations.delete.noTrashWarningRest": {
     "sourceHash": "0d73f99"
   },
+  "fileOperations.delete.s3VersionsKeptEnabled": "Tento bucket uchovává verze, takže smazané soubory zůstanou uložené (a účtované) jako starší verze, dokud je nesmažete v konzoli svého poskytovatele.",
+  "@fileOperations.delete.s3VersionsKeptEnabled": {
+    "sourceHash": "cb3c01e"
+  },
+  "fileOperations.delete.s3VersionsKeptSuspended": "Tento bucket dřív uchovával verze, takže starší verze těchto souborů můžou zůstat uložené (a účtované), dokud je nesmažete v konzoli svého poskytovatele.",
+  "@fileOperations.delete.s3VersionsKeptSuspended": {
+    "sourceHash": "91d859b"
+  },
   "fileOperations.delete.cloudOnlineOnlyMixedWarning": "{platform, select, windows {Část výběru je dostupná jen online. Přesunutí těchto položek do koše by je <strong>nejdřív stáhlo</strong>. V takovém případě Cmdr nabízí jen <strong>smazání</strong> celého výběru. V koši nezůstanou žádné kopie, ale cloudové služby obvykle drží smazané soubory asi 30 dní. Pokud vám smazání nevadí, vyberte „Smazat trvale“. Jinak toto dialogové okno zrušte a buď nejdřív všechny soubory stáhněte, nebo zrušte výběr všech souborů dostupných jen online.} other {Část výběru je dostupná jen online. Přesunutí těchto položek do koše by je <strong>nejdřív stáhlo</strong>. V takovém případě Cmdr nabízí jen <strong>smazání</strong> celého výběru. V koši nezůstanou žádné kopie, ale cloudové služby obvykle mají vlastní koš, kde smazané soubory drží asi 30 dní. Pokud vám smazání nevadí, klikněte na „Smazat“. Jinak toto dialogové okno zrušte a buď nejdřív všechny soubory stáhněte, nebo zrušte výběr všech souborů dostupných jen online.}}",
   "@fileOperations.delete.cloudOnlineOnlyMixedWarning": {
     "sourceHash": "88a6cc7"
@@ -309,13 +317,69 @@
   "@fileOperations.transferDialog.hardlinkNote": {
     "sourceHash": "acac507"
   },
-  "fileOperations.transferDialog.compressLevelCaption": "Vyšší úroveň dá menší archiv ZIP, ale balení trvá déle.",
+  "fileOperations.transferDialog.compressLevelCaption": "Vyšší úroveň dá menší archiv, ale balení trvá déle.",
   "@fileOperations.transferDialog.compressLevelCaption": {
-    "sourceHash": "58924a1"
+    "sourceHash": "fe2e981"
+  },
+  "fileOperations.transferDialog.compressPassword.toggle": "Chránit heslem",
+  "@fileOperations.transferDialog.compressPassword.toggle": {
+    "sourceHash": "9bb8dcd"
+  },
+  "fileOperations.transferDialog.compressPassword.label": "Heslo",
+  "@fileOperations.transferDialog.compressPassword.label": {
+    "sourceHash": "e7cf3ef"
+  },
+  "fileOperations.transferDialog.compressPassword.confirmLabel": "Potvrdit heslo",
+  "@fileOperations.transferDialog.compressPassword.confirmLabel": {
+    "sourceHash": "5ac265f"
+  },
+  "fileOperations.transferDialog.compressPassword.mismatch": "Hesla se zatím neshodují.",
+  "@fileOperations.transferDialog.compressPassword.mismatch": {
+    "sourceHash": "3172160"
+  },
+  "fileOperations.transferDialog.compressPassword.info": "{platform, select, macos {Názvy souborů zůstanou viditelné; heslem je chráněný jen obsah. Finder tyto zipy neotevře, ale 7-Zip, Keka, The Unarchiver a Cmdr ano.} windows {Názvy souborů zůstanou viditelné; heslem je chráněný jen obsah. Průzkumník souborů tyto zipy neotevře, ale 7-Zip a Cmdr ano.} other {Názvy souborů zůstanou viditelné; heslem je chráněný jen obsah. Váš správce souborů tyto zipy možná neotevře, ale 7-Zip a Cmdr ano.}}",
+  "@fileOperations.transferDialog.compressPassword.info": {
+    "sourceHash": "5f36f37"
+  },
+  "fileOperations.transferDialog.compressPassword.info7z": "{platform, select, macos {Názvy souborů zůstanou viditelné, pokud je také nezašifrujete. Finder archivy 7z neotevře, ale 7-Zip, Keka, The Unarchiver a Cmdr ano.} windows {Názvy souborů zůstanou viditelné, pokud je také nezašifrujete. Průzkumník souborů archivy 7z chráněné heslem neotevře, ale 7-Zip a Cmdr ano.} other {Názvy souborů zůstanou viditelné, pokud je také nezašifrujete. Váš správce souborů tyto archivy 7z možná neotevře, ale 7-Zip a Cmdr ano.}}",
+  "@fileOperations.transferDialog.compressPassword.info7z": {
+    "sourceHash": "8462fa9"
+  },
+  "fileOperations.transferDialog.compressPassword.encryptFilenames": "Šifrovat názvy souborů",
+  "@fileOperations.transferDialog.compressPassword.encryptFilenames": {
+    "sourceHash": "5406bb7"
+  },
+  "fileOperations.transferDialog.compressOptions.toggle": "Možnosti",
+  "@fileOperations.transferDialog.compressOptions.toggle": {
+    "sourceHash": "d0db8b5"
+  },
+  "fileOperations.transferDialog.compressOptions.summary": "{format} · úroveň {level}{protected, select, yes { · chráněný heslem} other {}}",
+  "@fileOperations.transferDialog.compressOptions.summary": {
+    "sourceHash": "43b5210"
+  },
+  "fileOperations.transferDialog.compressOptions.heldOpen": "Nejdřív dokončete zadání hesla, nebo zrušte zaškrtnutí políčka „Chránit heslem“.",
+  "@fileOperations.transferDialog.compressOptions.heldOpen": {
+    "sourceHash": "b81e8ea"
+  },
+  "fileOperations.transferDialog.compressFormatLabel": "Formát",
+  "@fileOperations.transferDialog.compressFormatLabel": {
+    "sourceHash": "2f34366"
+  },
+  "fileOperations.transferDialog.compressPassword.infoLabel": "O archivech chráněných heslem",
+  "@fileOperations.transferDialog.compressPassword.infoLabel": {
+    "sourceHash": "1e4708d"
   },
   "fileOperations.transferDialog.estimatedSize": "Odhadovaná velikost",
   "@fileOperations.transferDialog.estimatedSize": {
     "sourceHash": "d5f39d7"
+  },
+  "fileOperations.transferDialog.estimatedSizeUpTo": "Odhadovaná velikost, nejvýš",
+  "@fileOperations.transferDialog.estimatedSizeUpTo": {
+    "sourceHash": "7d1e565"
+  },
+  "fileOperations.transferDialog.estimatedSizeUpToTooltip": "Hrubý odhad velikosti, jakou by měl archiv ZIP. Archiv 7z vyjde skoro vždy menší.",
+  "@fileOperations.transferDialog.estimatedSizeUpToTooltip": {
+    "sourceHash": "bff3e0f"
   },
   "fileOperations.transferDialog.estimatedSizeTooltip": "Hrubý odhad velikosti výsledného archivu ZIP. Skutečná velikost se může lišit.",
   "@fileOperations.transferDialog.estimatedSizeTooltip": {
@@ -465,9 +529,9 @@
   "@fileOperations.transferDialog.pathErrorAlreadyThere": {
     "sourceHash": "1bf762e"
   },
-  "fileOperations.transferDialog.pathErrorNotZip": "Název archivu musí končit na „.zip“.",
-  "@fileOperations.transferDialog.pathErrorNotZip": {
-    "sourceHash": "7700864"
+  "fileOperations.transferDialog.pathErrorNotArchive": "Název archivu musí končit na „.zip“ nebo „.7z“.",
+  "@fileOperations.transferDialog.pathErrorNotArchive": {
+    "sourceHash": "359e659"
   },
   "fileOperations.transferDialog.confirmCopy": "Kopírovat",
   "@fileOperations.transferDialog.confirmCopy": {

@@ -16,17 +16,17 @@
 <SectionCard id="components-text-input" label="Text input">
     <div class="grid">
         <div class="cell">
-            <p class="caption">Default (radius <code>lg</code>, the house field)</p>
+            <p class="caption type-fine-print">Default (radius <code>lg</code>, the house field)</p>
             <TextInput bind:value={plain} ariaLabel="Folder name" placeholder="Folder name" />
         </div>
 
         <div class="cell">
-            <p class="caption">Placeholder only</p>
+            <p class="caption type-fine-print">Placeholder only</p>
             <TextInput value="" ariaLabel="Empty field" placeholder="Type a path, like /Users/you/Documents" />
         </div>
 
         <div class="cell">
-            <p class="caption">
+            <p class="caption type-fine-print">
                 Leading icon + <code>radius="full"</code> + a trailing clear button (the search pill)
             </p>
             <TextInput
@@ -40,7 +40,7 @@
                 {#snippet trailing()}
                     {#if search}
                         <button
-                            class="affix-button"
+                            class="affix-button type-fine-print"
                             type="button"
                             aria-label="Clear the search"
                             onclick={() => (search = '')}
@@ -53,7 +53,7 @@
         </div>
 
         <div class="cell">
-            <p class="caption">Password with a reveal toggle in the trailing slot</p>
+            <p class="caption type-fine-print">Password with a reveal toggle in the trailing slot</p>
             <TextInput
                 bind:value={password}
                 type={revealed ? 'text' : 'password'}
@@ -64,7 +64,7 @@
             >
                 {#snippet trailing()}
                     <button
-                        class="affix-button"
+                        class="affix-button type-fine-print"
                         type="button"
                         aria-label={revealed ? 'Hide value' : 'Show value'}
                         onclick={() => (revealed = !revealed)}
@@ -76,12 +76,12 @@
         </div>
 
         <div class="cell">
-            <p class="caption">Invalid</p>
+            <p class="caption type-fine-print">Invalid</p>
             <TextInput bind:value={invalid} invalid ariaLabel="Server address" />
         </div>
 
         <div class="cell">
-            <p class="caption">Read-only / disabled</p>
+            <p class="caption type-fine-print">Read-only / disabled</p>
             <div class="row">
                 <TextInput value="/Volumes/testshare/documents" readonly ariaLabel="Read-only path" />
                 <TextInput value="Not available" disabled ariaLabel="Disabled field" />
@@ -89,12 +89,12 @@
         </div>
 
         <div class="cell">
-            <p class="caption"><code>size="compact"</code> (every Settings field): one small text line tall</p>
+            <p class="caption type-fine-print"><code>size="compact"</code> (every Settings field): one small text line tall</p>
             <TextInput value="/opt/homebrew/bin/adb" size="compact" mono ariaLabel="Compact field" />
         </div>
 
         <div class="cell">
-            <p class="caption">
+            <p class="caption type-fine-print">
                 Radius scale: <code>sm</code> / <code>md</code> / <code>lg</code> / <code>full</code>
             </p>
             <div class="row">
@@ -106,7 +106,7 @@
         </div>
 
         <div class="cell">
-            <p class="caption">
+            <p class="caption type-fine-print">
                 Chromeless (inline rename, palette query lines): no frame, same caret, selection, and typography
             </p>
             <div class="chromeless-host">
@@ -115,12 +115,12 @@
         </div>
 
         <div class="cell">
-            <p class="caption">Multi-line sibling (<code>TextArea</code>), same frame</p>
+            <p class="caption type-fine-print">Multi-line sibling (<code>TextArea</code>), same frame</p>
             <TextArea bind:value={notes} rows={4} ariaLabel="Notes" placeholder="What happened?" />
         </div>
 
         <div class="cell">
-            <p class="caption">Read-only, non-resizable text area</p>
+            <p class="caption type-fine-print">Read-only, non-resizable text area</p>
             <TextArea
                 value={errorDetail}
                 rows={3}
@@ -147,8 +147,6 @@
 
     .caption {
         margin: 0 0 var(--spacing-sm);
-        font-size: var(--font-size-xs);
-        color: var(--color-text-tertiary);
     }
 
     .caption code {
@@ -172,11 +170,9 @@
         min-width: 20px;
         height: 20px;
         padding: 0 var(--spacing-xxs);
-        font-size: var(--font-size-xs);
         border: none;
         border-radius: var(--radius-sm);
         background: transparent;
-        color: var(--color-text-tertiary);
     }
 
     .affix-button:hover {

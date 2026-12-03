@@ -1,22 +1,23 @@
 # Svelte frontend (`src/`)
 
-The Svelte 5 + TypeScript frontend (SvelteKit static adapter, custom CSS with design tokens). These rules cover all of
-it; feature must-knows live in each directory's colocated `CLAUDE.md`, and the map is `docs/architecture.md`.
+The Svelte 5 + TypeScript frontend (SvelteKit static adapter, custom CSS with design tokens). Feature must-knows live in
+colocated `CLAUDE.md`s; the map is `docs/architecture.md`.
 
 ## Frontend rules
 
+- Every component compiles in runes mode, even one with no rune in it. `DETAILS.md` § Runes mode everywhere.
 - Use the CSS variables in `app.css` (stylelint rejects undefined ones). Don't hardcode a `px` value that has a matching
-  `--spacing-*` / `--font-size-*` / `--radius-*` token, a `z-index` ≥ 10, or a non-token `font-family`:
-  `declaration-property-value-disallowed-list` flags exactly those. Token-less values (1px borders, negative nudges,
-  display font sizes) may stay raw, with a `stylelint-disable` + `-- reason`.
+  `--spacing-*` / `--font-size-*` / `--radius-*` token, a `z-index` ≥ 10, or a non-token `font-family` (stylelint flags
+  them). Token-less values (1px borders, negative nudges) may stay raw, with a `stylelint-disable` + `-- reason`.
 - Global CSS is `app.css` (tokens, base) plus `app-field` / `app-utilities` / `app-tooltip` / `app-file-list`, loaded
   AFTER it by `routes/+layout.svelte`. Never `@import` those four: that hoists and inverts the cascade.
+- Text takes a `.type-*` class (`app-utilities.css`), ❌ never its own `font-size` (`pnpm check typography`).
+  `docs/design-system.md` § Named text styles.
 - ❌ Never write a raw `line-height` number (stylelint rejects all but `0`). Leading comes from the
-  `--font-line-height-*` tokens, which text surfaces inherit. Which token where: `docs/design-system.md` § Leading; who
-  inherits what: `DETAILS.md` § Leading.
-- A frosted-glass surface uses the `--color-bg-glass` / `--glass-backdrop` / `--color-border-glass` tokens: they follow
-  the Liquid Glass slider and go opaque under the `html.reduce-transparency` CLASS, ❌ never
-  `@media (prefers-reduced-transparency)` (WKWebView ignores it). `DETAILS.md` § Glass material.
+  `--font-line-height-*` tokens, which text surfaces inherit. `DETAILS.md` § Leading.
+- A frosted-glass surface uses the `--color-bg-glass` / `--glass-backdrop` / `--color-border-glass` tokens: they go
+  opaque under the `html.reduce-transparency` CLASS, ❌ never `@media (prefers-reduced-transparency)` (WKWebView ignores
+  it). `DETAILS.md` § Glass material.
 - ❌ No raw `invoke('…')` outside `lib/ipc/`. Call the typed `commands.*` wrappers (regenerate with
   `pnpm bindings:regen`); prefer named locals to inline primitives at call sites. `cmdr/no-raw-tauri-invoke`;
   `lib/ipc/CLAUDE.md`.
@@ -32,10 +33,9 @@ it; feature must-knows live in each directory's colocated `CLAUDE.md`, and the m
 - ❌ Render inline glyphs via `<Icon name size>` and spinners via `<Spinner size>` (`#lib/ui/`), never a
   `~icons/lucide/*` import in feature code or a hand-rolled spinner ring. New glyphs register in
   `lib/ui/icons/icon-map.ts`, the one place lucide is imported (`cmdr/no-raw-lucide-import`). `Icon` has no `color` prop
-  (set it on the wrapping span). Custom glyphs, the Debug "Graphics" catalog, other Iconify sets:
-  `docs/guides/icons.md`.
+  (set it on the wrapping span). More: `docs/guides/icons.md`.
 - ❌ A size or duration becomes text in ONE place: `#lib/units` (`formatByteSize` / `formatDuration`), `<Size bytes>` in
-  markup, ❌ never a private `formatBytes` or `1024` ladder (four copies drifted). `cmdr/no-private-unit-format`.
+  markup, ❌ never a private `formatBytes` or `1024` ladder. `cmdr/no-private-unit-format`.
 - A `lib/ui/` wrapper takes its `@ark-ui/svelte` component's name, 1:1 (raise any divergence). Feature code imports the
   wrapper, never `@ark-ui/svelte` (`cmdr/no-raw-ark-import`).
 - **Every window, pane, dialog, and rail has an error boundary**: a route dialog's `{#if}` goes INSIDE a
@@ -48,8 +48,8 @@ it; feature must-knows live in each directory's colocated `CLAUDE.md`, and the m
 - Remote content (`fetch`, `iframe`)? Ask first: `withGlobalTauri: true` makes it a dev security risk.
 - ❌ No `import.meta.env.DEV` in a `.svelte` script (blinds knip): `isDevBuild()` (`#lib/app-mode`). Dev-only subtree: a
   `.ts` loader, ❌ not `{#if}`-gated imports. `DETAILS.md` § Dev gates.
-- **`app.html`'s boot guard is ES5 on purpose**: one ES6 token kills it silently on old Safari, and `pnpm dev` won't
-  hot-reload the shell. `lib/utils/DETAILS.md` § Old-WebKit boot guard.
+- **`app.html`'s boot guard is ES5 on purpose**: one ES6 token kills it silently on old Safari. `lib/utils/DETAILS.md` §
+  Old-WebKit boot guard.
 
 Architecture, flows, and decisions: `DETAILS.md`. Read it before any non-trivial work here: editing, planning,
 reorganizing, or advising.

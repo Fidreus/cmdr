@@ -244,8 +244,14 @@ mod fake_nfs;
 mod fake_volume_test;
 #[cfg(test)]
 mod fixture_test;
+// Behind `live-nas`: the fixture lane runs every `#[ignore]`d test here as a
+// Docker cell, and these need a real NAS.
+#[cfg(all(test, feature = "live-nas"))]
+mod live_nas_test;
 #[cfg(test)]
 mod reconnect_test;
+#[cfg(test)]
+mod split_test;
 // The cross-backend promises, against the fixture's `/insecure` export.
 #[cfg(test)]
 mod conformance_test;

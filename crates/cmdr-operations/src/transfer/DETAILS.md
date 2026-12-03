@@ -635,22 +635,27 @@ only in Rust). The destination argument remains its parent directory. On the wir
     `leaf_validation::landing_clash`, and a caller checking a batch BEFORE its start asks the same one by name alone
     through the public `TransferLeaves::check_landings` (typed `LandingClash`): an AI proposal refuses there, while the
     model can still fix the call, rather than after the user approved. ❌ Never a second copy of the rules.
-  - Two sources sharing an ORIGINAL name still refuse byte-exact on the native engines, in the started operation
-    (`validate_source_names_are_distinct`), map or not: they key their subtree remap on `<destination>/<own name>`, so
-    two such sources can't be told apart there. The volume engines key every landing on the source PATH, so there two
-    such sources named apart land apart. A caller checking ahead asks the public `TransferLeaves::check_own_names`
-    (`LandingClash::SharedOwnName`, folded into the one public clash type rather than a new root promise) with the two
-    volumes: it takes the same fork the facades do (`transfer::volume::native_roots`, both ends on a local path) and the
-    same rule (`validation::first_shared_name`).
+  - Every engine keys each landing on the source PATH (the native ones through `named_destination::Landings`, the volume
+    ones through `leaf_of`), so two sources sharing an ORIGINAL name but named apart land apart on every route (#1380).
+    Two sources that would land under one name still refuse byte-exact on the native engines, in the started operation
+    (`validation::validate_landings_are_distinct`, on each source's `leaf_of`), which is what catches two KEEPING one
+    shared own name, a case the map check above never sees. A caller checking such a batch ahead asks the public
+    `TransferLeaves::check_own_names` (`LandingClash::SharedOwnName`) with the two volumes: it takes the same fork the
+    facades do (`transfer::volume::native_roots`, both ends on a local path) and the same rule
+    (`validation::first_shared_name`), and is only for sources keeping their own names.
 
-Native Copy seeds the shared `named_destination::initial_remap` before its identity check. The per-file loop and
-empty-directory pass use that map, so staging, journal entries, durability, and rollback refer to the requested paths.
-Native same-filesystem Move uses the leaf at its top-level rename and identity guard. A single-item Move inside its own
-folder never reaches these engines from the dialog: the frontend runs it as a rename
+Native Copy builds `named_destination::Landings` (each source → `<destination>/<leaf_of(source)>`) before its identity
+check, and every per-file and per-folder destination is that source's landing plus the path below it, so staging,
+journal entries, durability, and rollback refer to the requested paths. `dir_remap` then carries only the redirects
+decided along the way (a duplicate's ` (N)`, a folder→file Rename), keyed on those landings. ❌ Never key a native
+destination on `<destination>/<own name>`: two same-named sources named apart would share it. Native same-filesystem
+Move uses the leaf at its top-level rename and identity guard. A single-item Move inside its own folder never reaches
+these engines from the dialog: the frontend runs it as a rename
 (`apps/desktop/src/lib/file-operations/transfer/DETAILS.md` § "Single-item destinations"), so a case-only leaf, which
-identity would drop as already in place, renames on every volume. A native cross-filesystem Move seeds the remap under
-its staging directory and lands that same leaf at the destination; ordinary staging-to-final rebasing therefore journals
-and flushes the named files and directories. Original-source stamps and deletion ledgers continue naming the originals.
+identity would drop as already in place, renames on every volume. A native cross-filesystem Move builds its landings
+under its staging directory and lands that same leaf at the destination; ordinary staging-to-final rebasing therefore
+journals and flushes the named files and directories. Original-source stamps and deletion ledgers continue naming the
+originals.
 
 Both-local volume facades forward the leaves into the native engines, re-keying a per-source map with `rebased` in the
 same step they re-root the sources (`on_local_root`), so a key can't drift from the path the engine walks. Every other
@@ -2400,6 +2405,13 @@ again:
 - Every rename aside (`volume/displaced_destination.rs::displace_destination`, a cross-type Overwrite's and a fresh
   compress's displaced publish): the rename the transport cut off is settled by one stat of the aside after the wait
   (`volume/DETAILS.md`, the aside bullets).
+- A same-volume move's renames, top-level (`volume/move_same.rs`) and each merged child (`volume/rename_merge.rs`),
+  through `volume/cut_off_rename.rs::rename_riding_out_drops`: a rename the transport cut off waits, then looks at both
+  ends. Source gone and something at the destination is the rename landing (the name was free, and a rename is atomic);
+  anything else runs it again, which a `force = false` rename makes safe. A look the share refuses ends the item with
+  that answer, and a give-up reads as "Lost the connection". A NAS stalling 30 s on a folder rename used to report a
+  move that had landed as `device_disconnected` (ERR-QYM6X, cmdr-reports#131). Pinned by
+  `volume/move_same_outage_tests.rs`.
 - Outside the transfer engine, the archive edits take the same wait and settle: a remote zip edit's pull, upload, and
   swap (a `StageOverOriginal` landing), and a fresh compress's production, upload, validation, and publish
   (`../archive_edit/DETAILS.md` § "Remote edit: the data-safety contract" and § Compress).
@@ -2407,12 +2419,14 @@ again:
   `through_outages`: every run re-lists and re-stamps before it deletes), and each folder's date stamp
   (`volume/folder_metadata.rs`, through `wait_after_shortfall`, since a backend reports a drop under `apply_metadata` as
   a refused class rather than an error). Both: `volume/DETAILS.md`.
+- A same-volume move's other per-item reads, all re-runnable: the destination folder's create, each item's type probes
+  (`volume/preflight.rs::entry_kind_through_outages`: the source's when no hint reached it, the destination name's, a
+  merged folder's "is the source gone?"), and each rename-merge level's listing (`volume/rename_merge.rs::volume_list`).
+  Pinned by `volume/move_same_outage_tests.rs`.
 
-**Not covered, deliberately.** Trash, the local engines, the instant ops (rename, new folder, new file), and a
-same-volume move's per-item steps: its type probes and renames (`volume/move_same.rs`, `volume/rename_merge.rs`: a
-rename the drop cut off can't be told from one the server refused without a settle of its own). Each fails on an outage
-as it always did. A volume delete has its own wait, which re-checks each entry against its walk before deleting again
-(`../delete/DETAILS.md` § "Waiting out a dropped share"), and a compress's planning walk waits per read
+**Not covered, deliberately.** Trash, the local engines, and the instant ops (rename, new folder, new file). Each fails
+on an outage as it always did. A volume delete has its own wait, which re-checks each entry against its walk before
+deleting again (`../delete/DETAILS.md` § "Waiting out a dropped share"), and a compress's planning walk waits per read
 (`../archive_edit/DETAILS.md` § "The driver, op by op", its compress bullet).
 
 **A landing the drop cut off (`interrupted_landing.rs`, `staged_write_landing_cut_off.rs`).** A rename or a delete whose
@@ -2825,6 +2839,9 @@ leave it recorded as a landing, ❌ never cleaned).
 - Only the concurrent driver drains its window: the serial path and `move_cross.rs` run one source at a time, and a
   directory's own walker already waits out its leaves on an error (`volume/DETAILS.md` § "One window for the whole
   operation").
+- **Naming: it's the failure drain, ❌ never a "wind-down".** That word already means the cancel's drain and the
+  reversal's `WindDown` (`state/wind_down.rs`), so code, logs, and docs keep the two apart (`FailureDrainAbandoned` vs
+  `WindDownAbandoned`).
 
 **The deadline belongs to whoever asked for the stop** (`copy.rs::drain_deadline(aborting)`): 15 s for a cooperative
 cancel or a failure, because a task that hasn't answered yet might still come back with its own cleanup done; 1 s once

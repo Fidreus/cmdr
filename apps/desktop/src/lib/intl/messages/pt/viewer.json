@@ -523,5 +523,25 @@
   "viewer.error.linkNeedsConsent": "Este arquivo está atrás de um link para outro servidor em que o Cmdr ainda não tem permissão para iniciar sessão. Abra a pasta dele em um painel para decidir.",
   "@viewer.error.linkNeedsConsent": {
     "sourceHash": "b9b3e1f"
+  },
+  "viewer.error.permissionDenied.systemPrivacy": "O macOS não deixa o Cmdr acessar este arquivo. Conceda ao Cmdr {fullDiskAccess} em {systemSettings} → {privacyAndSecurity} → {fullDiskAccess} e abra o arquivo de novo.",
+  "@viewer.error.permissionDenied.systemPrivacy": {
+    "sourceHash": "2da9601"
+  },
+  "viewer.error.permissionDenied.filePermissions": "Você não tem permissão para ler este arquivo. O dono do arquivo ou quem administra este computador pode dar acesso a você.",
+  "@viewer.error.permissionDenied.filePermissions": {
+    "sourceHash": "5e00a7a"
+  },
+  "viewer.error.permissionDenied.server": "O servidor não deixa a conta com que você se conectou ler este arquivo. Quem gerencia o servidor pode dar acesso a essa conta.",
+  "@viewer.error.permissionDenied.server": {
+    "sourceHash": "5fb7852"
+  },
+  "viewer.error.permissionDenied.phone": "O Android reserva este arquivo para o sistema e os apps dele, então o Cmdr não consegue abri-lo.",
+  "@viewer.error.permissionDenied.phone": {
+    "sourceHash": "4ae1f15"
+  },
+  "viewer.error.deviceDisconnected": "O disco, celular ou servidor que guarda este arquivo foi desconectado. Quando ele voltar, tente de novo.",
+  "@viewer.error.deviceDisconnected": {
+    "sourceHash": "7ab9d80"
   }
 }

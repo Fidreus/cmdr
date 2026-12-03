@@ -135,6 +135,12 @@ pub struct SearchResult {
     /// nothing was hidden.
     #[serde(default)]
     pub hidden_by_excludes: u32,
+    /// How many of `hidden_by_excludes` ONLY the system/build/cache tier hid: the
+    /// matches turning `exclude_system_dirs` off would bring back, which is what the
+    /// dialog's "N matches hidden in boring folders" counts. A match a `!` exclude
+    /// hides too isn't one of them. Zero when the tier is off.
+    #[serde(default)]
+    pub hidden_in_system_dirs: u32,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
@@ -262,6 +268,7 @@ mod tests {
             unresolved_scopes: Vec::new(),
             target_volume_id: "root".to_string(),
             hidden_by_excludes: 0,
+            hidden_in_system_dirs: 0,
         };
         let json = serde_json::to_string(&result).unwrap();
         assert!(json.contains("totalCount"));

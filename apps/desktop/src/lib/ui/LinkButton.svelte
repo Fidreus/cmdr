@@ -114,8 +114,6 @@
     }
 
     .link-button:focus-visible {
-        outline: 2px solid var(--color-accent);
-        outline-offset: 1px;
         box-shadow: var(--shadow-focus-contrast);
     }
 

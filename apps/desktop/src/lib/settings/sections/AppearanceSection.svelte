@@ -133,6 +133,7 @@
                     <!-- eslint-disable-next-line cmdr/prefer-ui-primitive -- Bespoke color-swatch picker: each option is a visual swatch (with the system one a click-through to System Settings), which a plain RadioGroup option list can't express; already keyboard-accessible via the labelled radios. -->
                     <input
                         type="radio"
+                        class="focus-ring"
                         name="appColor"
                         value="system"
                         checked={appColorValue === 'system'}
@@ -159,12 +160,13 @@
                         }}
                         onkeydown={() => {}}
                     ></span>
-                    <span class="app-color-label">{tString('settings.appearance.appColor.opt.system')}</span>
+                    <span>{tString('settings.appearance.appColor.opt.system')}</span>
                 </label>
                 <label class="app-color-option">
                     <!-- eslint-disable-next-line cmdr/prefer-ui-primitive -- Bespoke color-swatch picker: each option is a visual swatch, which a plain RadioGroup option list can't express; already keyboard-accessible via the labelled radios. -->
                     <input
                         type="radio"
+                        class="focus-ring"
                         name="appColor"
                         value="cmdr-gold"
                         checked={appColorValue === 'cmdr-gold'}
@@ -174,7 +176,7 @@
                         }}
                     />
                     <span class="color-swatch gold-swatch"></span>
-                    <span class="app-color-label">{tString('settings.appearance.appColor.opt.cmdrGold')}</span>
+                    <span>{tString('settings.appearance.appColor.opt.cmdrGold')}</span>
                 </label>
             </div>
                 </SettingRow>
@@ -255,7 +257,7 @@
                                 </span>
                                 {#if showFormatHelp}
                                     <div class="format-help">
-                                        <h4>{tString('settings.appearance.formatPlaceholdersTitle')}</h4>
+                                        <h4 class="type-panel-title">{tString('settings.appearance.formatPlaceholdersTitle')}</h4>
                                         <ul>
                                             {#each FORMAT_HELP_ROWS as row (row.token)}
                                                 <li><code>{row.token}</code>: {tString(row.descKey)}</li>
@@ -324,8 +326,6 @@
         gap: var(--spacing-sm);
         padding: var(--spacing-xs) 0;
         cursor: default;
-        font-size: var(--font-size-sm);
-        color: var(--color-text-primary);
     }
 
     .app-color-option input[type='radio'] {
@@ -348,8 +348,6 @@
     }
 
     .app-color-option input[type='radio']:focus-visible {
-        outline: 2px solid var(--color-accent);
-        outline-offset: 2px;
         box-shadow: var(--shadow-focus);
     }
 
@@ -370,10 +368,6 @@
         background-color: var(--color-cmdr-gold);
     }
 
-    .app-color-label {
-        font-size: var(--font-size-sm);
-    }
-
     .custom-format {
         display: flex;
         flex-direction: column;
@@ -381,7 +375,6 @@
     }
 
     .format-preview {
-        font-size: var(--font-size-sm);
         color: var(--color-text-secondary);
     }
 
@@ -397,12 +390,10 @@
         background: var(--color-bg-secondary);
         border-radius: var(--radius-sm);
         padding: var(--spacing-sm);
-        font-size: var(--font-size-sm);
     }
 
     .format-help h4 {
         margin: 0 0 var(--spacing-xs);
-        font-weight: 600;
     }
 
     .format-help ul {
@@ -425,7 +416,6 @@
        The card's `<h3>` (from `SectionCard`) supplies the group heading; this
        `<p>` is the explanatory sub-line. No top margin so it hugs the heading. */
     .tint-group-description {
-        font-size: var(--font-size-sm);
         color: var(--color-text-secondary);
         margin: 0 0 var(--spacing-sm);
     }

@@ -134,7 +134,7 @@
 
     <!-- Technical details (collapsible) -->
     <div class="details-section">
-        <button class="details-toggle" onclick={toggleDetails} aria-expanded={showDetails}>
+        <button class="details-toggle type-hint" onclick={toggleDetails} aria-expanded={showDetails}>
             <span class="toggle-icon" class:expanded={showDetails}>
                 <Icon name="chevron-right" size={12} />
             </span>
@@ -213,8 +213,6 @@
         align-items: center;
         gap: var(--spacing-sm);
         padding: var(--spacing-xs) 0;
-        font-size: var(--font-size-sm);
-        color: var(--color-text-tertiary);
         background: none;
         border: none;
         transition: color var(--transition-base);
@@ -222,11 +220,6 @@
 
     .details-toggle:hover {
         color: var(--color-text-secondary);
-    }
-
-    .details-toggle:focus-visible {
-        outline: 2px solid var(--color-accent);
-        outline-offset: 1px;
     }
 
     .toggle-icon {

@@ -94,7 +94,7 @@
                 ? tString('indexing.staleDialog.titlePhone')
                 : tString('indexing.staleDialog.title')}{/snippet}
 
-        <p id="drive-index-stale-body" class="description">
+        <p id="drive-index-stale-body" class="description type-small">
             {unwatched
                 ? t('indexing.staleDialog.bodyPhone', { name: staleVolumeName })
                 : t('indexing.staleDialog.body', { name: staleVolumeName })}
@@ -114,7 +114,5 @@
 <style>
     .description {
         margin: 0 0 var(--spacing-md);
-        color: var(--color-text-primary);
-        font-size: var(--font-size-sm);
     }
 </style>

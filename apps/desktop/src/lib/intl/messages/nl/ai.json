@@ -615,9 +615,9 @@
   "@ai.secretError.title": {
     "sourceHash": "4612cfb"
   },
-  "ai.secretError.body": "{platform, select, macos {{op, select, save {Open Sleutelhangertoegang en controleer het onderdeel ‘Cmdr’, of verwijder het en bewaar opnieuw.} other {Open Sleutelhangertoegang, zoek het onderdeel ‘Cmdr’, verleen toegang, of verwijder het en voer je sleutel opnieuw in.}}} windows {{op, select, save {Open Referentiebeheer en controleer de referentie ‘Cmdr’ onder Windows-referenties, of verwijder die en bewaar opnieuw.} other {Open Referentiebeheer, zoek de referentie ‘Cmdr’ onder Windows-referenties, of verwijder die en voer je sleutel opnieuw in.}}} linuxGnome {Ontgrendel je sleutelbos in Wachtwoorden en sleutels en probeer het opnieuw.} linuxKde {Ontgrendel je portefeuille in KWalletManager en probeer het opnieuw.} other {Ontgrendel je sleutelhanger (de app Wachtwoorden / Sleutelhangers) en probeer het opnieuw.}}",
+  "ai.secretError.body": "{platform, select, macos {{op, select, save {Open Sleutelhangertoegang en controleer het onderdeel ‘Cmdr’, of verwijder het en bewaar opnieuw.} other {Open Sleutelhangertoegang, zoek het onderdeel ‘Cmdr’, verleen toegang, of verwijder het en voer je sleutel opnieuw in.}}} windows {{op, select, save {Open Referentiebeheer en controleer de referentie ‘Cmdr’ onder Windows-referenties, of verwijder die en bewaar opnieuw.} other {Open Referentiebeheer, zoek de referentie ‘Cmdr’ onder Windows-referenties, of verwijder die en voer je sleutel opnieuw in.}}} linuxGnome {Ontgrendel je sleutelbos in Wachtwoorden en sleutels en probeer het opnieuw.} linuxKde {Ontgrendel je portefeuille in KWalletManager en probeer het opnieuw.} other {Ontgrendel je sleutelhanger en probeer het opnieuw.}}",
   "@ai.secretError.body": {
-    "sourceHash": "8a5496f"
+    "sourceHash": "76e742d"
   },
   "ai.secretError.genericTitle": "{op, select, save {Je API-sleutel kon niet worden bewaard.} other {Je bewaarde API-sleutel kon niet worden gelezen.}}",
   "@ai.secretError.genericTitle": {
@@ -631,9 +631,9 @@
   "@ai.secretError.removeTitle": {
     "sourceHash": "5986628"
   },
-  "ai.secretError.removeBody": "{platform, select, macos {Open Sleutelhangertoegang, zoek het onderdeel ‘Cmdr’ en verwijder het daar.} windows {Open Referentiebeheer, zoek de referentie ‘Cmdr’ onder Windows-referenties en verwijder die daar.} linuxGnome {Ontgrendel je sleutelbos in Wachtwoorden en sleutels en probeer het opnieuw.} linuxKde {Ontgrendel je portefeuille in KWalletManager en probeer het opnieuw.} other {Ontgrendel je sleutelhanger (de app Wachtwoorden / Sleutelhangers) en probeer het opnieuw.}}",
+  "ai.secretError.removeBody": "{platform, select, macos {Open Sleutelhangertoegang, zoek het onderdeel ‘Cmdr’ en verwijder het daar.} windows {Open Referentiebeheer, zoek de referentie ‘Cmdr’ onder Windows-referenties en verwijder die daar.} linuxGnome {Ontgrendel je sleutelbos in Wachtwoorden en sleutels en probeer het opnieuw.} linuxKde {Ontgrendel je portefeuille in KWalletManager en probeer het opnieuw.} other {Ontgrendel je sleutelhanger en probeer het opnieuw.}}",
   "@ai.secretError.removeBody": {
-    "sourceHash": "ab0d2ec"
+    "sourceHash": "cb3cd40"
   },
   "ai.managed.aiOff": "Je organisatie heeft AI in Cmdr uitgezet.",
   "@ai.managed.aiOff": {

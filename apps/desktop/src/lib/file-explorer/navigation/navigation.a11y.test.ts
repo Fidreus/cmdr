@@ -107,7 +107,7 @@ vi.mock('#lib/ui/toast/index.js', async (importOriginal) => ({
 }))
 
 // Stub the icon cache so the `onMount` prefetch doesn't reach into `#lib/tauri-commands`
-// for a `getIcons` call. Same shape as `pane/volume-breadcrumb.test.ts`.
+// for a `getIcons` call. Same shape as `navigation/volume-breadcrumb.test.ts`.
 vi.mock('#lib/icon-cache.js', async (importOriginal) => {
   const { writable } = await import('svelte/store')
   return {

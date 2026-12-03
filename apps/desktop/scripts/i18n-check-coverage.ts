@@ -1,4 +1,3 @@
-#!/usr/bin/env node
 /**
  * TRANSLATION COVERAGE check (i18n maintenance): ERROR class.
  *
@@ -29,7 +28,9 @@
  *    A STALE key is never judged here: carrying English in its new branches is
  *    exactly how a migration lands, and the stale check lists it for the
  *    translator. Restamping a key without translating its branches is what this
- *    catches. A `sameAsSourceJustification` exempts it, as it does IDENTICAL.
+ *    catches. A `sameAsSourceJustification` exempts it, as it does IDENTICAL. An
+ *    English branch left EMPTY on purpose (`windows {}`) has nothing to
+ *    translate, so it's never this signal (`isEmptySourceBranch`).
  *
  * And one WARN (exit `EXIT_WARN` when nothing else is wrong): a plural/select
  * branch left in English while the same English text is translated in a sibling
@@ -66,14 +67,14 @@
  * warn-only signal lets slip past a release, so coverage gaps block the build.
  * The full rule table across the checks: `docs/guides/i18n.md` § Overlay catalogs.
  *
- * Run: `pnpm i18n:check-coverage` (desktop) or `node scripts/i18n-check-coverage.ts`.
- * Pass `--messages-root <dir>` to point at a fixture (used by the tests).
+ * Library module invoked by `i18n-check-catalogs.ts` and `i18n-check-locale.ts`.
  */
 
 import {
   BASE_LOCALE,
   TYPE,
   astOrUndefined,
+  isEmptySourceBranch,
   isRawKey,
   pairPlatformBranches,
   showsOnlySourceText,
@@ -83,7 +84,7 @@ import {
 import type { AstElement } from './i18n-catalog-lib.ts'
 import { pickPlatformBranch } from '../src/lib/intl/platform-select.ts'
 import type { PlatformSelectBranch } from '../src/lib/intl/platform-select.ts'
-import { EXIT_CLEAN, EXIT_ERROR, runLocaleCheck } from './i18n-locale-check-lib.ts'
+import { EXIT_CLEAN, runLocaleCheck } from './i18n-locale-check-lib.ts'
 import type { LocaleCheckOptions } from './i18n-locale-check-lib.ts'
 import type { Issue } from './i18n-locale-check-lib.ts'
 
@@ -216,7 +217,8 @@ function branchEnglishBranches(englishValue: string, localeValue: string, locale
  * one branch: byte-identical, or (ICU family) English text under a different
  * plural set (`showsOnlySourceText`). A branch whose English equals the macOS
  * reading is the macOS translation's to carry, so it's judged like that text:
- * left English beside a translated macOS branch, it's flagged.
+ * left English beside a translated macOS branch, it's flagged. An empty English
+ * branch is skipped: nothing there to translate.
  * Exposed for unit tests.
  * @param key the message key
  * @param englishValue the English value
@@ -237,7 +239,7 @@ export function untranslatedPlatformBranches(
   const showsEnglish = (source: string, text: string): boolean =>
     text === source || (!isRawKey(key) && showsOnlySourceText(source, text))
   return pairPlatformBranches(englishValue, localeValue).flatMap(({ name, source, locale }) => {
-    if (name === null || name === 'macos') return []
+    if (name === null || name === 'macos' || isEmptySourceBranch(source)) return []
     // English here reads like macOS: judged only when the macOS branch itself got translated.
     if (source === macosEnglish && showsEnglish(macosEnglish, macosLocale)) return []
     return showsEnglish(source, locale) ? [name] : []
@@ -340,16 +342,4 @@ export function runCoverageCheck(opts: LocaleCheckOptions = {}): number {
     for (const { key, detail } of issues) out(`  - ${key} → ${detail}`)
   }
   return EXIT_WARN
-}
-
-// Run as a CLI (not when imported by tests).
-if (import.meta.url === `file://${process.argv[1]}`) {
-  const rootFlag = process.argv.indexOf('--messages-root')
-  const messagesRoot = rootFlag !== -1 ? process.argv[rootFlag + 1] : undefined
-  try {
-    process.exit(runCoverageCheck({ messagesRoot }))
-  } catch (err) {
-    console.error(`Couldn't run the coverage check: ${err instanceof Error ? err.message : String(err)}`)
-    process.exit(EXIT_ERROR)
-  }
 }

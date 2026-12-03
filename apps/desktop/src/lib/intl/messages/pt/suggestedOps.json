@@ -212,9 +212,9 @@
   "@suggestedOps.folderWillBeCreatedTooltip": {
     "sourceHash": "2d28b7c"
   },
-  "suggestedOps.destinationLandsOn": "Um link envia os arquivos para outro disco: {path}",
+  "suggestedOps.destinationLandsOn": "Um link simbólico envia os arquivos para outro disco: {path}",
   "@suggestedOps.destinationLandsOn": {
-    "sourceHash": "d35d382"
+    "sourceHash": "e353c86"
   },
   "suggestedOps.destinationUnknown": "O Cmdr não conseguiu verificar a pasta de destino",
   "@suggestedOps.destinationUnknown": {

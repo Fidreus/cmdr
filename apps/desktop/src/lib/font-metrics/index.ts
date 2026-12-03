@@ -8,12 +8,10 @@ import { storeFontMetrics, extendFontMetrics, hasFontMetrics } from '#lib/tauri-
 import { parseFontId } from './measure'
 import { eagerCodePoints, isMeasurable } from './ranges'
 import { measureOffMainThread } from './worker-client'
+import { paneFontFamily, paneFontPx } from './pane-font-size'
 import { getAppLogger } from '#lib/logging/logger.js'
 
 const log = getAppLogger('fontMetrics')
-
-/** Base font size that the file list (Brief mode) renders text at, at scale 1. */
-const BASE_FONT_SIZE_PX = 12
 
 /**
  * Whether this window measures font metrics at all.
@@ -77,12 +75,11 @@ function readEffectiveScale(): number {
  * string, so a new scale produces a new cache miss and re-measure. The Rust
  * side keeps multiple sizes in memory side-by-side (no eviction needed).
  *
- * ❗ The size keeps its fraction (to 0.01 px): the list renders at exactly
- * `12 px × scale`, so 14.4 px at 120%. Rounding to a whole pixel measured at
- * 14 px, every Brief column came out ~3% narrow, and long names got an ellipsis.
+ * ❗ The size keeps its fraction (`paneFontPx`): rounded to a whole pixel, every
+ * Brief column came out ~3% narrow, and long names got an ellipsis.
  */
 export function getCurrentFontId(): string {
-  const size = Math.max(1, Math.round(BASE_FONT_SIZE_PX * readEffectiveScale() * 100) / 100)
+  const size = paneFontPx(readEffectiveScale())
   return `system-400-${String(size)}`
 }
 
@@ -146,7 +143,7 @@ async function measureAndStore(fontId: string): Promise<void> {
 
   try {
     const measureStart = performance.now()
-    const { widths, via } = await measureOffMainThread(parseFontId(fontId), codePoints)
+    const { widths, via } = await measureOffMainThread(parseFontId(fontId, paneFontFamily()), codePoints)
     const measureMs = performance.now() - measureStart
 
     const storeStart = performance.now()
@@ -192,7 +189,7 @@ export async function fillMissingFontMetrics(fontId: string, codePoints: readonl
 
   try {
     const measureStart = performance.now()
-    const { widths, via } = await measureOffMainThread(parseFontId(fontId), todo)
+    const { widths, via } = await measureOffMainThread(parseFontId(fontId, paneFontFamily()), todo)
     const measureMs = performance.now() - measureStart
 
     await extendFontMetrics(fontId, Array.from(todo), Array.from(widths))

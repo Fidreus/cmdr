@@ -92,8 +92,11 @@ stale, because the server takes a fresh ephemeral port every launch and `pnpm de
 edit. `pgrep -fl Cmdr` plus `cat "<data_dir>/mcp.port"` settles it in one step. An HTTP status instead means the request
 landed and was refused, and the message carries the body.
 
-`search` and `ai_search` can hold a reply for their whole `maxWaitSeconds` (up to 120), so the script waits 150 s by
-default; `CMDR_MCP_TIMEOUT` moves it.
+A tool a person confirms first (`quit`, `eject`, `set_setting`, …) holds its reply until they answer in Cmdr's window,
+up to five minutes, and `search` and `ai_search` hold one for their whole `maxWaitSeconds` (up to 120), so the script
+waits 310 s by default and a call ends with Cmdr's typed answer; `CMDR_MCP_TIMEOUT` moves it. A shorter client timeout
+cancels the call and takes the question down. To skip the question on a dev app, launch it in direct mode
+(`apps/desktop/src-tauri/src/tools/DETAILS.md` § Direct mode).
 
 ## Authentication
 

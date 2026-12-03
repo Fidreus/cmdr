@@ -1,17 +1,13 @@
 # OSV-Scanner (and OpenSSF Scorecard's Vulnerabilities check, which runs it) reads this file for the
 # lockfiles beside it: `Cargo.lock` and `pnpm-lock.yaml`. It doesn't apply to subdirectories, which
 # carry their own. Each entry says why the advisory doesn't put the shipped macOS app at risk: it
-# can't reach the app, it's an "unmaintained" notice with no known vulnerability, or (only `rsa`)
-# its attack needs a shape the app doesn't have, argued in full in `deny.toml`.
+# can't reach the app, no input in the app can trigger it, or it's an "unmaintained" notice with
+# no known vulnerability.
 # ❌ Never ignore a vulnerability that applies to the shipped app: fix it, or leave it visible.
 # Reasons verified with `cargo tree -i <crate> -e normal --target aarch64-apple-darwin` and
 # `pnpm why -r`, 2026-10-08.
 
 # --- Rust: in the shipped app, but no exploitable vulnerability ---
-
-[[IgnoredVulns]]
-id = "RUSTSEC-2023-0071"
-reason = "rsa (Marvin attack: private-key timing side channel, no patched version exists). Reaches the app only through russh in cmdr-sftp, our SSH client, which signs one auth challenge per connect with the user's own RSA key file; it never decrypts, and an attacker can't drive private-key operations at will. Full analysis, and when to re-check, in deny.toml."
 
 [[IgnoredVulns]]
 id = "GHSA-qwgh-2vcv-g2f7"

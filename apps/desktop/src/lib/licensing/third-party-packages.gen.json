@@ -71,7 +71,7 @@
     },
     {
       "name": "aes",
-      "version": "0.9.3",
+      "version": "0.9.4",
       "license": "MIT OR Apache-2.0",
       "url": "https://github.com/RustCrypto/block-ciphers"
     },
@@ -311,7 +311,7 @@
     },
     {
       "name": "blake3",
-      "version": "1.8.7",
+      "version": "1.8.8",
       "license": "CC0-1.0 OR Apache-2.0 OR Apache-2.0 WITH LLVM-exception",
       "url": "https://github.com/BLAKE3-team/BLAKE3"
     },
@@ -359,13 +359,13 @@
     },
     {
       "name": "brotli",
-      "version": "9.0.0",
+      "version": "9.1.3",
       "license": "BSD-3-Clause AND MIT",
       "url": "https://github.com/dropbox/rust-brotli"
     },
     {
       "name": "brotli-decompressor",
-      "version": "6.0.1",
+      "version": "6.4.0",
       "license": "BSD-3-Clause OR MIT",
       "url": "https://github.com/dropbox/rust-brotli-decompressor"
     },
@@ -545,7 +545,7 @@
     },
     {
       "name": "clipboard-win",
-      "version": "5.4.1",
+      "version": "5.4.3",
       "license": "BSL-1.0",
       "url": "https://github.com/DoumanAsh/clipboard-win"
     },
@@ -623,13 +623,7 @@
     },
     {
       "name": "constant_time_eq",
-      "version": "0.4.2",
-      "license": "CC0-1.0 OR MIT-0 OR Apache-2.0",
-      "url": "https://github.com/cesarb/constant_time_eq"
-    },
-    {
-      "name": "constant_time_eq",
-      "version": "0.6.1",
+      "version": "0.6.2",
       "license": "CC0-1.0 OR MIT-0 OR Apache-2.0",
       "url": "https://codeberg.org/cesarb/constant_time_eq"
     },
@@ -725,7 +719,7 @@
     },
     {
       "name": "crc32fast",
-      "version": "1.5.0",
+      "version": "1.5.6",
       "license": "MIT OR Apache-2.0",
       "url": "https://github.com/srijs/rust-crc32fast"
     },
@@ -821,7 +815,7 @@
     },
     {
       "name": "curve25519-dalek",
-      "version": "5.0.0",
+      "version": "5.1.0",
       "license": "BSD-3-Clause",
       "url": "https://github.com/dalek-cryptography/curve25519-dalek/tree/main/curve25519-dalek"
     },
@@ -1199,9 +1193,9 @@
     },
     {
       "name": "faster-hex",
-      "version": "0.10.1",
+      "version": "2.1.0",
       "license": "MIT",
-      "url": "https://github.com/NervosFoundation/faster-hex"
+      "url": "https://github.com/nervosnetwork/faster-hex"
     },
     {
       "name": "fastrand",
@@ -1373,19 +1367,13 @@
     },
     {
       "name": "genai",
-      "version": "0.7.5",
+      "version": "0.7.6",
       "license": "MIT OR Apache-2.0",
       "url": "https://github.com/jeremychone/rust-genai"
     },
     {
       "name": "generic-array",
       "version": "0.14.7",
-      "license": "MIT",
-      "url": "https://github.com/fizyk20/generic-array.git"
-    },
-    {
-      "name": "generic-array",
-      "version": "1.4.5",
       "license": "MIT",
       "url": "https://github.com/fizyk20/generic-array.git"
     },
@@ -1427,301 +1415,307 @@
     },
     {
       "name": "gix",
-      "version": "0.90.0",
+      "version": "0.91.0",
       "license": "MIT OR Apache-2.0",
       "url": "https://github.com/GitoxideLabs/gitoxide"
     },
     {
       "name": "gix-actor",
-      "version": "0.44.1",
+      "version": "0.45.0",
       "license": "MIT OR Apache-2.0",
       "url": "https://github.com/GitoxideLabs/gitoxide"
     },
     {
       "name": "gix-attributes",
-      "version": "0.37.1",
-      "license": "MIT OR Apache-2.0",
-      "url": "https://github.com/GitoxideLabs/gitoxide"
-    },
-    {
-      "name": "gix-bitmap",
-      "version": "0.6.1",
-      "license": "MIT OR Apache-2.0",
-      "url": "https://github.com/GitoxideLabs/gitoxide"
-    },
-    {
-      "name": "gix-chunk",
-      "version": "0.10.1",
-      "license": "MIT OR Apache-2.0",
-      "url": "https://github.com/GitoxideLabs/gitoxide"
-    },
-    {
-      "name": "gix-command",
-      "version": "0.12.1",
-      "license": "MIT OR Apache-2.0",
-      "url": "https://github.com/GitoxideLabs/gitoxide"
-    },
-    {
-      "name": "gix-commitgraph",
-      "version": "0.42.0",
-      "license": "MIT OR Apache-2.0",
-      "url": "https://github.com/GitoxideLabs/gitoxide"
-    },
-    {
-      "name": "gix-config",
-      "version": "0.62.1",
-      "license": "MIT OR Apache-2.0",
-      "url": "https://github.com/GitoxideLabs/gitoxide"
-    },
-    {
-      "name": "gix-config-value",
-      "version": "0.21.1",
-      "license": "MIT OR Apache-2.0",
-      "url": "https://github.com/GitoxideLabs/gitoxide"
-    },
-    {
-      "name": "gix-date",
-      "version": "0.18.1",
-      "license": "MIT OR Apache-2.0",
-      "url": "https://github.com/GitoxideLabs/gitoxide"
-    },
-    {
-      "name": "gix-diff",
-      "version": "0.70.0",
-      "license": "MIT OR Apache-2.0",
-      "url": "https://github.com/GitoxideLabs/gitoxide"
-    },
-    {
-      "name": "gix-dir",
-      "version": "0.32.0",
-      "license": "MIT OR Apache-2.0",
-      "url": "https://github.com/GitoxideLabs/gitoxide"
-    },
-    {
-      "name": "gix-discover",
-      "version": "0.57.1",
-      "license": "MIT OR Apache-2.0",
-      "url": "https://github.com/GitoxideLabs/gitoxide"
-    },
-    {
-      "name": "gix-error",
-      "version": "0.5.2",
-      "license": "MIT OR Apache-2.0",
-      "url": "https://github.com/GitoxideLabs/gitoxide"
-    },
-    {
-      "name": "gix-filter",
-      "version": "0.36.1",
-      "license": "MIT OR Apache-2.0",
-      "url": "https://github.com/GitoxideLabs/gitoxide"
-    },
-    {
-      "name": "gix-fs",
-      "version": "0.24.1",
-      "license": "MIT OR Apache-2.0",
-      "url": "https://github.com/GitoxideLabs/gitoxide"
-    },
-    {
-      "name": "gix-glob",
-      "version": "0.29.1",
-      "license": "MIT OR Apache-2.0",
-      "url": "https://github.com/GitoxideLabs/gitoxide"
-    },
-    {
-      "name": "gix-hash",
-      "version": "0.28.1",
-      "license": "MIT OR Apache-2.0",
-      "url": "https://github.com/GitoxideLabs/gitoxide"
-    },
-    {
-      "name": "gix-hashtable",
-      "version": "0.18.0",
-      "license": "MIT OR Apache-2.0",
-      "url": "https://github.com/GitoxideLabs/gitoxide"
-    },
-    {
-      "name": "gix-ignore",
-      "version": "0.24.0",
-      "license": "MIT OR Apache-2.0",
-      "url": "https://github.com/GitoxideLabs/gitoxide"
-    },
-    {
-      "name": "gix-imara-diff",
-      "version": "0.3.2",
-      "license": "Apache-2.0",
-      "url": "https://github.com/GitoxideLabs/gitoxide"
-    },
-    {
-      "name": "gix-index",
-      "version": "0.58.0",
-      "license": "MIT OR Apache-2.0",
-      "url": "https://github.com/GitoxideLabs/gitoxide"
-    },
-    {
-      "name": "gix-lock",
-      "version": "26.0.0",
-      "license": "MIT OR Apache-2.0",
-      "url": "https://github.com/GitoxideLabs/gitoxide"
-    },
-    {
-      "name": "gix-macros",
-      "version": "0.2.0",
-      "license": "MIT OR Apache-2.0",
-      "url": "https://github.com/GitoxideLabs/gitoxide"
-    },
-    {
-      "name": "gix-object",
-      "version": "0.66.1",
-      "license": "MIT OR Apache-2.0",
-      "url": "https://github.com/GitoxideLabs/gitoxide"
-    },
-    {
-      "name": "gix-odb",
-      "version": "0.87.0",
-      "license": "MIT OR Apache-2.0",
-      "url": "https://github.com/GitoxideLabs/gitoxide"
-    },
-    {
-      "name": "gix-pack",
-      "version": "0.77.0",
-      "license": "MIT OR Apache-2.0",
-      "url": "https://github.com/GitoxideLabs/gitoxide"
-    },
-    {
-      "name": "gix-packetline",
-      "version": "0.24.1",
-      "license": "MIT OR Apache-2.0",
-      "url": "https://github.com/GitoxideLabs/gitoxide"
-    },
-    {
-      "name": "gix-parallel",
-      "version": "0.50.0",
-      "license": "MIT OR Apache-2.0",
-      "url": "https://github.com/GitoxideLabs/gitoxide"
-    },
-    {
-      "name": "gix-path",
-      "version": "0.14.1",
-      "license": "MIT OR Apache-2.0",
-      "url": "https://github.com/GitoxideLabs/gitoxide"
-    },
-    {
-      "name": "gix-pathspec",
-      "version": "0.22.1",
-      "license": "MIT OR Apache-2.0",
-      "url": "https://github.com/GitoxideLabs/gitoxide"
-    },
-    {
-      "name": "gix-protocol",
-      "version": "0.68.0",
-      "license": "MIT OR Apache-2.0",
-      "url": "https://github.com/GitoxideLabs/gitoxide"
-    },
-    {
-      "name": "gix-quote",
-      "version": "0.10.1",
-      "license": "MIT OR Apache-2.0",
-      "url": "https://github.com/GitoxideLabs/gitoxide"
-    },
-    {
-      "name": "gix-ref",
-      "version": "0.69.1",
-      "license": "MIT OR Apache-2.0",
-      "url": "https://github.com/GitoxideLabs/gitoxide"
-    },
-    {
-      "name": "gix-refspec",
-      "version": "0.47.1",
-      "license": "MIT OR Apache-2.0",
-      "url": "https://github.com/GitoxideLabs/gitoxide"
-    },
-    {
-      "name": "gix-revision",
-      "version": "0.52.0",
-      "license": "MIT OR Apache-2.0",
-      "url": "https://github.com/GitoxideLabs/gitoxide"
-    },
-    {
-      "name": "gix-revwalk",
       "version": "0.38.0",
       "license": "MIT OR Apache-2.0",
       "url": "https://github.com/GitoxideLabs/gitoxide"
     },
     {
-      "name": "gix-sec",
-      "version": "0.16.0",
+      "name": "gix-bitmap",
+      "version": "0.6.2",
       "license": "MIT OR Apache-2.0",
       "url": "https://github.com/GitoxideLabs/gitoxide"
     },
     {
-      "name": "gix-shallow",
-      "version": "0.15.1",
+      "name": "gix-chunk",
+      "version": "0.10.2",
       "license": "MIT OR Apache-2.0",
       "url": "https://github.com/GitoxideLabs/gitoxide"
     },
     {
-      "name": "gix-status",
+      "name": "gix-command",
+      "version": "0.12.2",
+      "license": "MIT OR Apache-2.0",
+      "url": "https://github.com/GitoxideLabs/gitoxide"
+    },
+    {
+      "name": "gix-commitgraph",
+      "version": "0.43.0",
+      "license": "MIT OR Apache-2.0",
+      "url": "https://github.com/GitoxideLabs/gitoxide"
+    },
+    {
+      "name": "gix-config",
+      "version": "0.63.0",
+      "license": "MIT OR Apache-2.0",
+      "url": "https://github.com/GitoxideLabs/gitoxide"
+    },
+    {
+      "name": "gix-config-value",
+      "version": "0.21.2",
+      "license": "MIT OR Apache-2.0",
+      "url": "https://github.com/GitoxideLabs/gitoxide"
+    },
+    {
+      "name": "gix-date",
+      "version": "0.19.0",
+      "license": "MIT OR Apache-2.0",
+      "url": "https://github.com/GitoxideLabs/gitoxide"
+    },
+    {
+      "name": "gix-diff",
+      "version": "0.71.0",
+      "license": "MIT OR Apache-2.0",
+      "url": "https://github.com/GitoxideLabs/gitoxide"
+    },
+    {
+      "name": "gix-dir",
+      "version": "0.33.0",
+      "license": "MIT OR Apache-2.0",
+      "url": "https://github.com/GitoxideLabs/gitoxide"
+    },
+    {
+      "name": "gix-discover",
+      "version": "0.58.0",
+      "license": "MIT OR Apache-2.0",
+      "url": "https://github.com/GitoxideLabs/gitoxide"
+    },
+    {
+      "name": "gix-encoding",
+      "version": "0.1.0",
+      "license": "MIT OR Apache-2.0",
+      "url": "https://github.com/GitoxideLabs/gitoxide"
+    },
+    {
+      "name": "gix-error",
+      "version": "0.5.3",
+      "license": "MIT OR Apache-2.0",
+      "url": "https://github.com/GitoxideLabs/gitoxide"
+    },
+    {
+      "name": "gix-filter",
       "version": "0.37.0",
       "license": "MIT OR Apache-2.0",
       "url": "https://github.com/GitoxideLabs/gitoxide"
     },
     {
-      "name": "gix-submodule",
-      "version": "0.36.1",
+      "name": "gix-fs",
+      "version": "1.0.0",
       "license": "MIT OR Apache-2.0",
       "url": "https://github.com/GitoxideLabs/gitoxide"
     },
     {
-      "name": "gix-tempfile",
-      "version": "26.0.0",
+      "name": "gix-glob",
+      "version": "0.30.0",
       "license": "MIT OR Apache-2.0",
       "url": "https://github.com/GitoxideLabs/gitoxide"
     },
     {
-      "name": "gix-trace",
-      "version": "0.3.1",
+      "name": "gix-hash",
+      "version": "0.29.0",
       "license": "MIT OR Apache-2.0",
       "url": "https://github.com/GitoxideLabs/gitoxide"
     },
     {
-      "name": "gix-transport",
-      "version": "0.62.0",
+      "name": "gix-hashtable",
+      "version": "0.19.0",
       "license": "MIT OR Apache-2.0",
       "url": "https://github.com/GitoxideLabs/gitoxide"
     },
     {
-      "name": "gix-traverse",
-      "version": "0.64.0",
+      "name": "gix-ignore",
+      "version": "0.25.0",
       "license": "MIT OR Apache-2.0",
       "url": "https://github.com/GitoxideLabs/gitoxide"
     },
     {
-      "name": "gix-url",
-      "version": "0.40.1",
-      "license": "MIT OR Apache-2.0",
+      "name": "gix-imara-diff",
+      "version": "0.3.4",
+      "license": "Apache-2.0",
       "url": "https://github.com/GitoxideLabs/gitoxide"
     },
     {
-      "name": "gix-utils",
-      "version": "0.5.1",
-      "license": "MIT OR Apache-2.0",
-      "url": "https://github.com/GitoxideLabs/gitoxide"
-    },
-    {
-      "name": "gix-validate",
-      "version": "0.13.1",
-      "license": "MIT OR Apache-2.0",
-      "url": "https://github.com/GitoxideLabs/gitoxide"
-    },
-    {
-      "name": "gix-worktree",
+      "name": "gix-index",
       "version": "0.59.0",
       "license": "MIT OR Apache-2.0",
       "url": "https://github.com/GitoxideLabs/gitoxide"
     },
     {
+      "name": "gix-lock",
+      "version": "27.0.0",
+      "license": "MIT OR Apache-2.0",
+      "url": "https://github.com/GitoxideLabs/gitoxide"
+    },
+    {
+      "name": "gix-macros",
+      "version": "0.2.2",
+      "license": "MIT OR Apache-2.0",
+      "url": "https://github.com/GitoxideLabs/gitoxide"
+    },
+    {
+      "name": "gix-object",
+      "version": "0.67.0",
+      "license": "MIT OR Apache-2.0",
+      "url": "https://github.com/GitoxideLabs/gitoxide"
+    },
+    {
+      "name": "gix-odb",
+      "version": "0.88.0",
+      "license": "MIT OR Apache-2.0",
+      "url": "https://github.com/GitoxideLabs/gitoxide"
+    },
+    {
+      "name": "gix-pack",
+      "version": "0.78.0",
+      "license": "MIT OR Apache-2.0",
+      "url": "https://github.com/GitoxideLabs/gitoxide"
+    },
+    {
+      "name": "gix-packetline",
+      "version": "0.24.2",
+      "license": "MIT OR Apache-2.0",
+      "url": "https://github.com/GitoxideLabs/gitoxide"
+    },
+    {
+      "name": "gix-parallel",
+      "version": "0.50.2",
+      "license": "MIT OR Apache-2.0",
+      "url": "https://github.com/GitoxideLabs/gitoxide"
+    },
+    {
+      "name": "gix-path",
+      "version": "0.14.2",
+      "license": "MIT OR Apache-2.0",
+      "url": "https://github.com/GitoxideLabs/gitoxide"
+    },
+    {
+      "name": "gix-pathspec",
+      "version": "0.23.0",
+      "license": "MIT OR Apache-2.0",
+      "url": "https://github.com/GitoxideLabs/gitoxide"
+    },
+    {
+      "name": "gix-protocol",
+      "version": "0.69.0",
+      "license": "MIT OR Apache-2.0",
+      "url": "https://github.com/GitoxideLabs/gitoxide"
+    },
+    {
+      "name": "gix-quote",
+      "version": "0.10.2",
+      "license": "MIT OR Apache-2.0",
+      "url": "https://github.com/GitoxideLabs/gitoxide"
+    },
+    {
+      "name": "gix-ref",
+      "version": "0.70.0",
+      "license": "MIT OR Apache-2.0",
+      "url": "https://github.com/GitoxideLabs/gitoxide"
+    },
+    {
+      "name": "gix-refspec",
+      "version": "0.48.0",
+      "license": "MIT OR Apache-2.0",
+      "url": "https://github.com/GitoxideLabs/gitoxide"
+    },
+    {
+      "name": "gix-revision",
+      "version": "0.53.0",
+      "license": "MIT OR Apache-2.0",
+      "url": "https://github.com/GitoxideLabs/gitoxide"
+    },
+    {
+      "name": "gix-revwalk",
+      "version": "0.39.0",
+      "license": "MIT OR Apache-2.0",
+      "url": "https://github.com/GitoxideLabs/gitoxide"
+    },
+    {
+      "name": "gix-sec",
+      "version": "0.17.0",
+      "license": "MIT OR Apache-2.0",
+      "url": "https://github.com/GitoxideLabs/gitoxide"
+    },
+    {
+      "name": "gix-shallow",
+      "version": "0.16.0",
+      "license": "MIT OR Apache-2.0",
+      "url": "https://github.com/GitoxideLabs/gitoxide"
+    },
+    {
+      "name": "gix-status",
+      "version": "0.38.0",
+      "license": "MIT OR Apache-2.0",
+      "url": "https://github.com/GitoxideLabs/gitoxide"
+    },
+    {
+      "name": "gix-submodule",
+      "version": "0.37.0",
+      "license": "MIT OR Apache-2.0",
+      "url": "https://github.com/GitoxideLabs/gitoxide"
+    },
+    {
+      "name": "gix-tempfile",
+      "version": "27.0.0",
+      "license": "MIT OR Apache-2.0",
+      "url": "https://github.com/GitoxideLabs/gitoxide"
+    },
+    {
+      "name": "gix-trace",
+      "version": "0.3.2",
+      "license": "MIT OR Apache-2.0",
+      "url": "https://github.com/GitoxideLabs/gitoxide"
+    },
+    {
+      "name": "gix-transport",
+      "version": "0.63.0",
+      "license": "MIT OR Apache-2.0",
+      "url": "https://github.com/GitoxideLabs/gitoxide"
+    },
+    {
+      "name": "gix-traverse",
+      "version": "0.65.0",
+      "license": "MIT OR Apache-2.0",
+      "url": "https://github.com/GitoxideLabs/gitoxide"
+    },
+    {
+      "name": "gix-url",
+      "version": "0.41.0",
+      "license": "MIT OR Apache-2.0",
+      "url": "https://github.com/GitoxideLabs/gitoxide"
+    },
+    {
+      "name": "gix-utils",
+      "version": "0.5.3",
+      "license": "MIT OR Apache-2.0",
+      "url": "https://github.com/GitoxideLabs/gitoxide"
+    },
+    {
+      "name": "gix-validate",
+      "version": "0.13.2",
+      "license": "MIT OR Apache-2.0",
+      "url": "https://github.com/GitoxideLabs/gitoxide"
+    },
+    {
+      "name": "gix-worktree",
+      "version": "0.60.0",
+      "license": "MIT OR Apache-2.0",
+      "url": "https://github.com/GitoxideLabs/gitoxide"
+    },
+    {
       "name": "gix-zlib",
-      "version": "0.4.0",
+      "version": "0.4.1",
       "license": "MIT OR Apache-2.0",
       "url": "https://github.com/GitoxideLabs/gitoxide"
     },
@@ -1762,12 +1756,6 @@
       "url": "https://github.com/VoidStarKat/half-rs"
     },
     {
-      "name": "hash32",
-      "version": "0.3.1",
-      "license": "MIT OR Apache-2.0",
-      "url": "https://github.com/japaric/hash32"
-    },
-    {
       "name": "hashbrown",
       "version": "0.12.3",
       "license": "MIT OR Apache-2.0",
@@ -1802,12 +1790,6 @@
       "version": "0.3.5",
       "license": "Apache-2.0 OR MIT",
       "url": "https://github.com/LaurenzV/hayro"
-    },
-    {
-      "name": "heapless",
-      "version": "0.8.0",
-      "license": "MIT OR Apache-2.0",
-      "url": "https://github.com/rust-embedded/heapless"
     },
     {
       "name": "heck",
@@ -2110,8 +2092,20 @@
       "url": "https://github.com/BurntSushi/jiff"
     },
     {
+      "name": "jiff",
+      "version": "1.0.3",
+      "license": "Unlicense OR MIT",
+      "url": "https://github.com/BurntSushi/jiff"
+    },
+    {
       "name": "jiff-core",
       "version": "0.1.8",
+      "license": "Unlicense OR MIT",
+      "url": "https://github.com/BurntSushi/jiff"
+    },
+    {
+      "name": "jiff-core",
+      "version": "1.0.2",
       "license": "Unlicense OR MIT",
       "url": "https://github.com/BurntSushi/jiff"
     },
@@ -2122,8 +2116,20 @@
       "url": "https://github.com/BurntSushi/jiff"
     },
     {
+      "name": "jiff-tzdb",
+      "version": "1.0.0",
+      "license": "Unlicense OR MIT",
+      "url": "https://github.com/BurntSushi/jiff"
+    },
+    {
       "name": "jiff-tzdb-platform",
       "version": "0.1.3",
+      "license": "Unlicense OR MIT",
+      "url": "https://github.com/BurntSushi/jiff"
+    },
+    {
+      "name": "jiff-tzdb-platform",
+      "version": "1.0.0",
       "license": "Unlicense OR MIT",
       "url": "https://github.com/BurntSushi/jiff"
     },
@@ -2177,7 +2183,7 @@
     },
     {
       "name": "keyring-core",
-      "version": "1.0.1",
+      "version": "1.1.0",
       "license": "MIT OR Apache-2.0",
       "url": "https://github.com/open-source-cooperative/keyring-core.git"
     },
@@ -2226,6 +2232,12 @@
     {
       "name": "lock_api",
       "version": "0.4.14",
+      "license": "MIT OR Apache-2.0",
+      "url": "https://github.com/Amanieu/parking_lot"
+    },
+    {
+      "name": "lock_api",
+      "version": "0.5.0",
       "license": "MIT OR Apache-2.0",
       "url": "https://github.com/Amanieu/parking_lot"
     },
@@ -2296,6 +2308,12 @@
       "url": "https://github.com/hasenbanck/lzma-rust2/"
     },
     {
+      "name": "lzma-rust2",
+      "version": "0.26.0",
+      "license": "Apache-2.0",
+      "url": "https://github.com/hasenbanck/lzma-rust2/"
+    },
+    {
       "name": "mac-notification-sys",
       "version": "0.6.15",
       "license": "MIT OR Apache-2.0",
@@ -2306,18 +2324,6 @@
       "version": "0.5.0",
       "license": "BSD-2-Clause OR MIT OR Apache-2.0",
       "url": "https://github.com/JohnTitor/mach2"
-    },
-    {
-      "name": "macro_rules_attribute",
-      "version": "0.2.3",
-      "license": "Apache-2.0 OR MIT OR Zlib",
-      "url": "https://github.com/danielhenrymantilla/macro_rules_attribute-rs"
-    },
-    {
-      "name": "macro_rules_attribute-proc_macro",
-      "version": "0.2.3",
-      "license": "Apache-2.0 OR MIT OR Zlib",
-      "url": "https://github.com/danielhenrymantilla/macro_rules_attribute-rs"
     },
     {
       "name": "maplit",
@@ -2441,7 +2447,7 @@
     },
     {
       "name": "mtp-rs",
-      "version": "0.38.1",
+      "version": "0.40.0",
       "license": "MIT OR Apache-2.0",
       "url": "https://github.com/vdavid/mtp-rs"
     },
@@ -2914,6 +2920,18 @@
       "url": "https://github.com/Amanieu/parking_lot"
     },
     {
+      "name": "parking_lot",
+      "version": "0.13.0",
+      "license": "MIT OR Apache-2.0",
+      "url": "https://github.com/Amanieu/parking_lot"
+    },
+    {
+      "name": "parking_lot_core",
+      "version": "0.10.0",
+      "license": "MIT OR Apache-2.0",
+      "url": "https://github.com/Amanieu/parking_lot"
+    },
+    {
       "name": "parking_lot_core",
       "version": "0.9.12",
       "license": "MIT OR Apache-2.0",
@@ -3071,7 +3089,7 @@
     },
     {
       "name": "plist",
-      "version": "1.10.4",
+      "version": "1.10.5",
       "license": "MIT",
       "url": "https://github.com/ebarnard/rust-plist/"
     },
@@ -3179,7 +3197,7 @@
     },
     {
       "name": "psl",
-      "version": "2.1.259",
+      "version": "2.1.266",
       "license": "MIT OR Apache-2.0",
       "url": "https://github.com/addr-rs/psl"
     },
@@ -3359,7 +3377,7 @@
     },
     {
       "name": "rmcp",
-      "version": "3.11.0",
+      "version": "3.12.0",
       "license": "Apache-2.0",
       "url": "https://github.com/modelcontextprotocol/rust-sdk/"
     },
@@ -3383,7 +3401,7 @@
     },
     {
       "name": "russh",
-      "version": "0.65.2",
+      "version": "0.65.4",
       "license": "Apache-2.0",
       "url": "https://github.com/warp-tech/russh"
     },
@@ -3659,7 +3677,7 @@
     },
     {
       "name": "sevenz-rust2",
-      "version": "0.25.0",
+      "version": "0.27.0",
       "license": "Apache-2.0",
       "url": "https://github.com/hasenbanck/sevenz-rust"
     },
@@ -3767,7 +3785,7 @@
     },
     {
       "name": "smb2",
-      "version": "0.43.2",
+      "version": "0.43.3",
       "license": "MIT OR Apache-2.0",
       "url": "https://github.com/vdavid/smb2"
     },
@@ -3953,7 +3971,7 @@
     },
     {
       "name": "syn",
-      "version": "3.0.3",
+      "version": "3.0.10",
       "license": "MIT OR Apache-2.0",
       "url": "https://github.com/dtolnay/syn"
     },
@@ -4577,7 +4595,7 @@
     },
     {
       "name": "walkdir",
-      "version": "2.5.0",
+      "version": "2.5.1",
       "license": "Unlicense OR MIT",
       "url": "https://github.com/BurntSushi/walkdir"
     },
@@ -4846,6 +4864,12 @@
       "url": "https://github.com/gentoo90/winreg-rs"
     },
     {
+      "name": "winreg",
+      "version": "0.56.0",
+      "license": "MIT",
+      "url": "https://github.com/gentoo90/winreg-rs"
+    },
+    {
       "name": "wnaf",
       "version": "0.14.1",
       "license": "Apache-2.0 OR MIT",
@@ -4943,7 +4967,7 @@
     },
     {
       "name": "zip",
-      "version": "9.8.0",
+      "version": "9.9.0",
       "license": "MIT",
       "url": "https://github.com/zip-rs/zip2"
     },
@@ -5005,7 +5029,7 @@
   "npm": [
     {
       "name": "@ark-ui/svelte",
-      "version": "5.25.1",
+      "version": "5.25.2",
       "license": "MIT",
       "url": "https://ark-ui.com"
     },
@@ -5035,7 +5059,7 @@
     },
     {
       "name": "@formatjs/fast-memoize",
-      "version": "3.1.7",
+      "version": "3.1.8",
       "license": "MIT",
       "url": "https://github.com/formatjs/formatjs#readme"
     },
@@ -5101,7 +5125,7 @@
     },
     {
       "name": "@logtape/logtape",
-      "version": "2.4.2",
+      "version": "2.4.3",
       "license": "MIT",
       "url": "https://logtape.org/"
     },
@@ -5149,469 +5173,469 @@
     },
     {
       "name": "@types/estree",
-      "version": "1.0.10",
+      "version": "1.0.11",
       "license": "MIT",
       "url": "https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/estree"
     },
     {
       "name": "@typescript-eslint/types",
-      "version": "8.73.0",
+      "version": "8.74.0",
       "license": "MIT",
       "url": "https://typescript-eslint.io"
     },
     {
       "name": "@zag-js/accordion",
-      "version": "1.47.0",
+      "version": "1.49.0",
       "license": "MIT",
       "url": "https://github.com/chakra-ui/zag#readme"
     },
     {
       "name": "@zag-js/anatomy",
-      "version": "1.47.0",
+      "version": "1.49.0",
       "license": "MIT",
       "url": "https://github.com/chakra-ui/zag#readme"
     },
     {
       "name": "@zag-js/angle-slider",
-      "version": "1.47.0",
+      "version": "1.49.0",
       "license": "MIT",
       "url": "https://github.com/chakra-ui/zag#readme"
     },
     {
       "name": "@zag-js/aria-hidden",
-      "version": "1.47.0",
+      "version": "1.49.0",
       "license": "MIT",
       "url": "https://github.com/chakra-ui/zag#readme"
     },
     {
       "name": "@zag-js/async-list",
-      "version": "1.47.0",
+      "version": "1.49.0",
       "license": "MIT",
       "url": "https://github.com/chakra-ui/zag#readme"
     },
     {
       "name": "@zag-js/auto-resize",
-      "version": "1.47.0",
+      "version": "1.49.0",
       "license": "MIT",
       "url": "https://github.com/chakra-ui/zag#readme"
     },
     {
       "name": "@zag-js/avatar",
-      "version": "1.47.0",
+      "version": "1.49.0",
       "license": "MIT",
       "url": "https://github.com/chakra-ui/zag#readme"
     },
     {
       "name": "@zag-js/carousel",
-      "version": "1.47.0",
+      "version": "1.49.0",
       "license": "MIT",
       "url": "https://github.com/chakra-ui/zag#readme"
     },
     {
       "name": "@zag-js/cascade-select",
-      "version": "1.47.0",
+      "version": "1.49.0",
       "license": "MIT",
       "url": "https://github.com/chakra-ui/zag#readme"
     },
     {
       "name": "@zag-js/checkbox",
-      "version": "1.47.0",
+      "version": "1.49.0",
       "license": "MIT",
       "url": "https://github.com/chakra-ui/zag#readme"
     },
     {
       "name": "@zag-js/clipboard",
-      "version": "1.47.0",
+      "version": "1.49.0",
       "license": "MIT",
       "url": "https://github.com/chakra-ui/zag#readme"
     },
     {
       "name": "@zag-js/collapsible",
-      "version": "1.47.0",
+      "version": "1.49.0",
       "license": "MIT",
       "url": "https://github.com/chakra-ui/zag#readme"
     },
     {
       "name": "@zag-js/collection",
-      "version": "1.47.0",
+      "version": "1.49.0",
       "license": "MIT",
       "url": "https://github.com/chakra-ui/zag#readme"
     },
     {
       "name": "@zag-js/color-picker",
-      "version": "1.47.0",
+      "version": "1.49.0",
       "license": "MIT",
       "url": "https://github.com/chakra-ui/zag#readme"
     },
     {
       "name": "@zag-js/color-utils",
-      "version": "1.47.0",
+      "version": "1.49.0",
       "license": "MIT",
       "url": "https://github.com/chakra-ui/zag#readme"
     },
     {
       "name": "@zag-js/combobox",
-      "version": "1.47.0",
+      "version": "1.49.0",
       "license": "MIT",
       "url": "https://github.com/chakra-ui/zag#readme"
     },
     {
       "name": "@zag-js/core",
-      "version": "1.47.0",
+      "version": "1.49.0",
       "license": "MIT",
       "url": "https://github.com/chakra-ui/zag#readme"
     },
     {
       "name": "@zag-js/date-input",
-      "version": "1.47.0",
+      "version": "1.49.0",
       "license": "MIT",
       "url": "https://github.com/chakra-ui/zag#readme"
     },
     {
       "name": "@zag-js/date-picker",
-      "version": "1.47.0",
+      "version": "1.49.0",
       "license": "MIT",
       "url": "https://github.com/chakra-ui/zag#readme"
     },
     {
       "name": "@zag-js/date-utils",
-      "version": "1.47.0",
+      "version": "1.49.0",
       "license": "MIT",
       "url": "https://github.com/chakra-ui/zag#readme"
     },
     {
       "name": "@zag-js/dialog",
-      "version": "1.47.0",
+      "version": "1.49.0",
       "license": "MIT",
       "url": "https://github.com/chakra-ui/zag#readme"
     },
     {
       "name": "@zag-js/dismissable",
-      "version": "1.47.0",
+      "version": "1.49.0",
       "license": "MIT",
       "url": "https://github.com/chakra-ui/zag#readme"
     },
     {
       "name": "@zag-js/dom-query",
-      "version": "1.47.0",
+      "version": "1.49.0",
       "license": "MIT",
       "url": "https://github.com/chakra-ui/zag#readme"
     },
     {
       "name": "@zag-js/drawer",
-      "version": "1.47.0",
+      "version": "1.49.0",
       "license": "MIT",
       "url": "https://github.com/chakra-ui/zag#readme"
     },
     {
       "name": "@zag-js/editable",
-      "version": "1.47.0",
+      "version": "1.49.0",
       "license": "MIT",
       "url": "https://github.com/chakra-ui/zag#readme"
     },
     {
       "name": "@zag-js/file-upload",
-      "version": "1.47.0",
+      "version": "1.49.0",
       "license": "MIT",
       "url": "https://github.com/chakra-ui/zag#readme"
     },
     {
       "name": "@zag-js/file-utils",
-      "version": "1.47.0",
+      "version": "1.49.0",
       "license": "MIT",
       "url": "https://github.com/chakra-ui/zag#readme"
     },
     {
       "name": "@zag-js/floating-panel",
-      "version": "1.47.0",
+      "version": "1.49.0",
       "license": "MIT",
       "url": "https://github.com/chakra-ui/zag#readme"
     },
     {
       "name": "@zag-js/focus-trap",
-      "version": "1.47.0",
+      "version": "1.49.0",
       "license": "MIT",
       "url": "https://github.com/chakra-ui/zag#readme"
     },
     {
       "name": "@zag-js/focus-visible",
-      "version": "1.47.0",
+      "version": "1.49.0",
       "license": "MIT",
       "url": "https://github.com/chakra-ui/zag#readme"
     },
     {
       "name": "@zag-js/highlight-word",
-      "version": "1.47.0",
+      "version": "1.49.0",
       "license": "MIT",
       "url": "https://github.com/chakra-ui/zag#readme"
     },
     {
       "name": "@zag-js/hotkeys",
-      "version": "1.47.0",
+      "version": "1.49.0",
       "license": "MIT",
       "url": "https://github.com/chakra-ui/zag#readme"
     },
     {
       "name": "@zag-js/hover-card",
-      "version": "1.47.0",
+      "version": "1.49.0",
       "license": "MIT",
       "url": "https://github.com/chakra-ui/zag#readme"
     },
     {
       "name": "@zag-js/i18n-utils",
-      "version": "1.47.0",
+      "version": "1.49.0",
       "license": "MIT",
       "url": "https://github.com/chakra-ui/zag#readme"
     },
     {
       "name": "@zag-js/image-cropper",
-      "version": "1.47.0",
+      "version": "1.49.0",
       "license": "MIT",
       "url": "https://github.com/chakra-ui/zag#readme"
     },
     {
       "name": "@zag-js/interact-outside",
-      "version": "1.47.0",
+      "version": "1.49.0",
       "license": "MIT",
       "url": "https://github.com/chakra-ui/zag#readme"
     },
     {
       "name": "@zag-js/json-tree-utils",
-      "version": "1.47.0",
+      "version": "1.49.0",
       "license": "MIT",
       "url": "https://github.com/chakra-ui/zag#readme"
     },
     {
       "name": "@zag-js/listbox",
-      "version": "1.47.0",
+      "version": "1.49.0",
       "license": "MIT",
       "url": "https://github.com/chakra-ui/zag#readme"
     },
     {
       "name": "@zag-js/live-region",
-      "version": "1.47.0",
+      "version": "1.49.0",
       "license": "MIT",
       "url": "https://github.com/chakra-ui/zag#readme"
     },
     {
       "name": "@zag-js/marquee",
-      "version": "1.47.0",
+      "version": "1.49.0",
       "license": "MIT",
       "url": "https://github.com/chakra-ui/zag#readme"
     },
     {
       "name": "@zag-js/menu",
-      "version": "1.47.0",
+      "version": "1.49.0",
       "license": "MIT",
       "url": "https://github.com/chakra-ui/zag#readme"
     },
     {
       "name": "@zag-js/navigation-menu",
-      "version": "1.47.0",
+      "version": "1.49.0",
       "license": "MIT",
       "url": "https://github.com/chakra-ui/zag#readme"
     },
     {
       "name": "@zag-js/number-input",
-      "version": "1.47.0",
+      "version": "1.49.0",
       "license": "MIT",
       "url": "https://github.com/chakra-ui/zag#readme"
     },
     {
       "name": "@zag-js/pagination",
-      "version": "1.47.0",
+      "version": "1.49.0",
       "license": "MIT",
       "url": "https://github.com/chakra-ui/zag#readme"
     },
     {
       "name": "@zag-js/password-input",
-      "version": "1.47.0",
+      "version": "1.49.0",
       "license": "MIT",
       "url": "https://github.com/chakra-ui/zag#readme"
     },
     {
       "name": "@zag-js/pin-input",
-      "version": "1.47.0",
+      "version": "1.49.0",
       "license": "MIT",
       "url": "https://github.com/chakra-ui/zag#readme"
     },
     {
       "name": "@zag-js/popover",
-      "version": "1.47.0",
+      "version": "1.49.0",
       "license": "MIT",
       "url": "https://github.com/chakra-ui/zag#readme"
     },
     {
       "name": "@zag-js/popper",
-      "version": "1.47.0",
+      "version": "1.49.0",
       "license": "MIT",
       "url": "https://github.com/chakra-ui/zag#readme"
     },
     {
       "name": "@zag-js/presence",
-      "version": "1.47.0",
+      "version": "1.49.0",
       "license": "MIT",
       "url": "https://github.com/chakra-ui/zag#readme"
     },
     {
       "name": "@zag-js/progress",
-      "version": "1.47.0",
+      "version": "1.49.0",
       "license": "MIT",
       "url": "https://github.com/chakra-ui/zag#readme"
     },
     {
       "name": "@zag-js/qr-code",
-      "version": "1.47.0",
+      "version": "1.49.0",
       "license": "MIT",
       "url": "https://github.com/chakra-ui/zag#readme"
     },
     {
       "name": "@zag-js/radio-group",
-      "version": "1.47.0",
+      "version": "1.49.0",
       "license": "MIT",
       "url": "https://github.com/chakra-ui/zag#readme"
     },
     {
       "name": "@zag-js/rating-group",
-      "version": "1.47.0",
+      "version": "1.49.0",
       "license": "MIT",
       "url": "https://github.com/chakra-ui/zag#readme"
     },
     {
       "name": "@zag-js/rect-utils",
-      "version": "1.47.0",
+      "version": "1.49.0",
       "license": "MIT",
       "url": "https://github.com/chakra-ui/zag#readme"
     },
     {
       "name": "@zag-js/remove-scroll",
-      "version": "1.47.0",
+      "version": "1.49.0",
       "license": "MIT",
       "url": "https://github.com/chakra-ui/zag#readme"
     },
     {
       "name": "@zag-js/scroll-area",
-      "version": "1.47.0",
+      "version": "1.49.0",
       "license": "MIT",
       "url": "https://github.com/chakra-ui/zag#readme"
     },
     {
       "name": "@zag-js/scroll-snap",
-      "version": "1.47.0",
+      "version": "1.49.0",
       "license": "MIT",
       "url": "https://github.com/chakra-ui/zag#readme"
     },
     {
       "name": "@zag-js/select",
-      "version": "1.47.0",
+      "version": "1.49.0",
       "license": "MIT",
       "url": "https://github.com/chakra-ui/zag#readme"
     },
     {
       "name": "@zag-js/signature-pad",
-      "version": "1.47.0",
+      "version": "1.49.0",
       "license": "MIT",
       "url": "https://github.com/chakra-ui/zag#readme"
     },
     {
       "name": "@zag-js/slider",
-      "version": "1.47.0",
+      "version": "1.49.0",
       "license": "MIT",
       "url": "https://github.com/chakra-ui/zag#readme"
     },
     {
       "name": "@zag-js/splitter",
-      "version": "1.47.0",
+      "version": "1.49.0",
       "license": "MIT",
       "url": "https://github.com/chakra-ui/zag#readme"
     },
     {
       "name": "@zag-js/steps",
-      "version": "1.47.0",
+      "version": "1.49.0",
       "license": "MIT",
       "url": "https://github.com/chakra-ui/zag#readme"
     },
     {
       "name": "@zag-js/svelte",
-      "version": "1.47.0",
+      "version": "1.49.0",
       "license": "MIT",
       "url": "https://github.com/chakra-ui/zag#readme"
     },
     {
       "name": "@zag-js/switch",
-      "version": "1.47.0",
+      "version": "1.49.0",
       "license": "MIT",
       "url": "https://github.com/chakra-ui/zag#readme"
     },
     {
       "name": "@zag-js/tabs",
-      "version": "1.47.0",
+      "version": "1.49.0",
       "license": "MIT",
       "url": "https://github.com/chakra-ui/zag#readme"
     },
     {
       "name": "@zag-js/tags-input",
-      "version": "1.47.0",
+      "version": "1.49.0",
       "license": "MIT",
       "url": "https://github.com/chakra-ui/zag#readme"
     },
     {
       "name": "@zag-js/timer",
-      "version": "1.47.0",
+      "version": "1.49.0",
       "license": "MIT",
       "url": "https://github.com/chakra-ui/zag#readme"
     },
     {
       "name": "@zag-js/toast",
-      "version": "1.47.0",
+      "version": "1.49.0",
       "license": "MIT",
       "url": "https://github.com/chakra-ui/zag#readme"
     },
     {
       "name": "@zag-js/toc",
-      "version": "1.47.0",
+      "version": "1.49.0",
       "license": "MIT",
       "url": "https://github.com/chakra-ui/zag#readme"
     },
     {
       "name": "@zag-js/toggle",
-      "version": "1.47.0",
+      "version": "1.49.0",
       "license": "MIT",
       "url": "https://github.com/chakra-ui/zag#readme"
     },
     {
       "name": "@zag-js/toggle-group",
-      "version": "1.47.0",
+      "version": "1.49.0",
       "license": "MIT",
       "url": "https://github.com/chakra-ui/zag#readme"
     },
     {
       "name": "@zag-js/tooltip",
-      "version": "1.47.0",
+      "version": "1.49.0",
       "license": "MIT",
       "url": "https://github.com/chakra-ui/zag#readme"
     },
     {
       "name": "@zag-js/tour",
-      "version": "1.47.0",
+      "version": "1.49.0",
       "license": "MIT",
       "url": "https://zagjs.com/components/tour"
     },
     {
       "name": "@zag-js/tree-view",
-      "version": "1.47.0",
+      "version": "1.49.0",
       "license": "MIT",
       "url": "https://github.com/chakra-ui/zag#readme"
     },
     {
       "name": "@zag-js/types",
-      "version": "1.47.0",
+      "version": "1.49.0",
       "license": "MIT",
       "url": "https://github.com/chakra-ui/zag#readme"
     },
     {
       "name": "@zag-js/utils",
-      "version": "1.47.0",
+      "version": "1.49.0",
       "license": "MIT",
       "url": "https://github.com/chakra-ui/zag#readme"
     },
@@ -5665,7 +5689,7 @@
     },
     {
       "name": "intl-messageformat",
-      "version": "12.2.0",
+      "version": "12.2.1",
       "license": "BSD-3-Clause",
       "url": "https://github.com/formatjs/formatjs"
     },

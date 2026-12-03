@@ -7,9 +7,9 @@
     },
     "screenshot": "mtp-connected-toast.png"
   },
-  "mtp.connectedToast.body": "{platform, select, macos {Cmdr paused the macOS camera daemon (ptpcamerad) to access this device. To use it in another app, disable MTP support in settings.} windows {} linuxGnome {To use this device in another app, disable MTP support in preferences.} linuxKde {To use this device in another app, disable MTP support in Configure Cmdr.} other {To use this device in another app, disable MTP support in settings.}}",
+  "mtp.connectedToast.body": "{platform, select, macos {Cmdr paused the macOS camera daemon (ptpcamerad) to access this device. To use it in another app, disable MTP support in settings.} windows {} linuxGnome {To use this device in another app, disable MTP support in Preferences.} linuxKde {To use this device in another app, disable MTP support in Configure Cmdr.} other {To use this device in another app, disable MTP support in settings.}}",
   "@mtp.connectedToast.body": {
-    "description": "Body of the device-connected toast. The macos branch explains that Cmdr paused the system camera daemon and how to release the device; the other branch (Linux) only says how to release it. The windows branch is empty on purpose (Windows shares the device with File Explorer, so the toast has no body line there): keep it empty. ptpcamerad is a macOS system process name; keep it literal. MTP is a device-transfer protocol acronym; keep it. The screenshot shows the macOS wording. The `linuxGnome` and `linuxKde` branches name Cmdr’s settings window the way that desktop titles it (settings.window.title): “Preferences” on GNOME, “Configure Cmdr” on KDE. The `linuxKde` branch names the window “Configure Cmdr”, capitalized as a name, where the other branches write a lowercase generic word.",
+    "description": "Body of the device-connected toast. The macos branch explains that Cmdr paused the system camera daemon and how to release the device; the other branch (Linux) only says how to release it. The windows branch is empty on purpose (Windows shares the device with File Explorer, so the toast has no body line there): keep it empty. ptpcamerad is a macOS system process name; keep it literal. MTP is a device-transfer protocol acronym; keep it. The screenshot shows the macOS wording. The `linuxGnome` and `linuxKde` branches name Cmdr’s settings window the way that desktop titles it (settings.window.title): “Preferences” on GNOME, “Configure Cmdr” on KDE. The `linuxGnome` and `linuxKde` branches capitalize the window’s name (“Preferences”, “Configure Cmdr”) as a name, where the other branches write a lowercase generic word.",
     "screenshot": "mtp-connected-toast.png"
   },
   "mtp.connectedToast.dontShowAgain": "Don’t show again",
@@ -27,7 +27,6 @@
     "description": "Button that acknowledges and dismisses the device-connected toast. Tight mini button.",
     "screenshot": "mtp-connected-toast.png"
   },
-
   "mtp.permissionDialog.title": "Can’t access USB device",
   "@mtp.permissionDialog.title": {
     "description": "Title of the Linux dialog shown when Cmdr lacks permission to access a connected USB (MTP) device.",
@@ -58,7 +57,6 @@
     "description": "Button that retries connecting to the USB device after the user installed the udev rules.",
     "screenshot": "mtp-permission-default.png"
   },
-
   "mtp.ptpcameradDialog.title": "Can’t connect to MTP device",
   "@mtp.ptpcameradDialog.title": {
     "description": "Title of the dialog shown, on every OS, when another process holds a connected MTP device so Cmdr can't open it. MTP is a protocol acronym; keep it.",
@@ -100,7 +98,6 @@
     "description": "Button that retries connecting to the MTP device after the user freed it (on macOS, by running the workaround command).",
     "screenshot": "ptpcamerad-known-process.png"
   },
-
   "mtp.readiness.connecting": "Still connecting. Unlock your phone and tap Allow if it asks.",
   "@mtp.readiness.connecting": {
     "description": "One line under a phone's greyed-out row in the volume switcher (the dropdown listing disks and devices) while Cmdr keeps retrying to open the phone. Says what the user can do. ❗ Keep the condition (\"if it asks\"): the phone may be showing no prompt at all, so this must never read as though one is on screen. \"Allow\" is the button on ANDROID's own prompts: render it exactly as Android's own translation of that button reads in your language.",

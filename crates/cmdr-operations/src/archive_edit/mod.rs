@@ -49,6 +49,7 @@ mod copy_into_plan;
 mod driver;
 mod edit_error;
 mod engine;
+mod fresh_7z;
 mod fresh_compress;
 mod fresh_pipeline;
 mod fresh_plan;
@@ -71,6 +72,10 @@ pub use {edit_error::EditError, remote::pull_apply_upload_swap};
 #[cfg(test)]
 mod test_support;
 
+#[cfg(test)]
+mod compress_7z_tests;
+#[cfg(test)]
+mod compress_encrypted_tests;
 #[cfg(test)]
 mod compress_remote_tests;
 #[cfg(test)]

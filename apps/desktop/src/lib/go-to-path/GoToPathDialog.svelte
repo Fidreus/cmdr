@@ -262,7 +262,7 @@
                 oninput={handleInput}
             />
             {#if hint}
-                <p id="go-to-path-hint" class="hint" class:warning={hint.tone === 'warning'} role="status">
+                <p id="go-to-path-hint" class="hint type-caption" class:warning={hint.tone === 'warning'} role="status">
                     {hint.text}
                 </p>
             {/if}
@@ -283,7 +283,7 @@
                             onclick={() => void jumpToRecent(recent.path)}
                             tabindex="-1"
                         >
-                            <span class="digit-chip" aria-hidden="true">{digitFor(index)}</span>
+                            <span class="digit-chip type-fine-print" aria-hidden="true">{digitFor(index)}</span>
                             <span
                                 class="recent-path"
                                 use:useShortenMiddle={{
@@ -323,8 +323,6 @@
 
     .hint {
         margin: var(--spacing-sm) 0 0;
-        font-size: var(--font-size-sm);
-        color: var(--color-text-secondary);
         /* A long path has no spaces to break at: wrap it inside the dialog. */
         overflow-wrap: anywhere;
     }
@@ -374,7 +372,6 @@
         justify-content: center;
         width: 1.4em;
         height: 1.4em;
-        font-size: var(--font-size-xs);
         font-family: var(--font-mono);
         color: var(--color-text-secondary);
         background: var(--color-bg-tertiary);
@@ -384,9 +381,10 @@
     .recent-path {
         flex: 1 1 auto;
         min-width: 0;
+        /* allowed-typography: monospace path */
         font-size: var(--font-size-sm);
         font-family: var(--font-mono);
-        color: var(--color-text-primary);
+        color: var(--color-text-primary); /* allowed-typography: inside a button, which doesn't inherit text colour */
     }
 
     .remove-button {
@@ -398,8 +396,9 @@
         height: 1.6em;
         padding: 0;
         margin-right: var(--spacing-xs);
+        /* allowed-typography: glyph size of the remove cross, which is sized in em */
         font-size: var(--font-size-md);
-        color: var(--color-text-tertiary);
+        color: var(--color-text-tertiary); /* allowed-typography: control colour, a quiet cross that darkens on hover */
         background: none;
         border: none;
         border-radius: var(--radius-xs);

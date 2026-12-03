@@ -8,9 +8,8 @@ Depth and rationale. `CLAUDE.md` holds the must-knows; the depth lives here.
   disconnect. A suppressed event schedules a TRAILING re-emit so a burst's last change isn't lost, and it must
   `claim_trailing` first so the burst gets one trailing emit rather than one per event. See § "Trailing emits must be
   claimed".
-- **Async recursion** (`delete_object_with_cancel` under `MtpDeleteScope::Tree`, which nothing in the app calls):
-  `Box::pin(async move { ... })` breaks the infinite future. Every walk the app runs keeps its depth on the heap
-  (`bulk_ops.rs::scan_entries`, the heal, `PathHandleCache::remove_path`; #1541).
+- **No recursion**: every walk here keeps its depth on the heap (`bulk_ops.rs::scan_entries`, the heal,
+  `PathHandleCache::remove_path`; #1541), and `delete_object` stops at one node.
 - **Event-loop shutdown**: biased `tokio::select!` so the shutdown signal always wins over the event poll.
 
 ## Foreground-priority device scheduler
@@ -260,6 +259,29 @@ The delete needs a live device/session. If the device just disconnected, the del
 cleanup never masks the original upload error. Pinned by `upload_failure_deletes_partial_object_on_device` and
 `upload_cancel_deletes_partial_and_surfaces_cancelled` (both in `connection/upload_test.rs`).
 
+A stale-handle answer to that delete (`is_stale_handle_rejection`) logs at debug, not warn: the device already dropped
+the object, or (Android) re-keyed it, and the copy engine's own cleanup deletes the `.cmdr-tmp-*` temp by name either
+way. Seen on a Garmin Edge 850 after every timed-out upload: the delete's recovery cancelled the transaction, the device
+dropped the file, and a root listing showed no temp left (ERR-K5BBD, 2026-12-01). The old warn read like a leak.
+
+### Waiting for the device to store the file
+
+`upload_from_stream` uploads through `upload_with_progress`, and the volume hands its `on_progress` (the copy's tier-1
+cancel) to it rather than to the chunk stream. mtp-rs waits for the device's answer after the last byte for its bulk
+timeout plus 1 s per 4 MiB, and asks that callback about once a second meanwhile, so a cancel ends the wait in about two
+seconds. Why: a Garmin GPS unit took longer than 30 s to answer a 3.6 GB file, mtp-rs (0.38) gave up, and the copy
+resent the whole file twice more while the bar sat at 100% (ERR-K5BBD, ERR-2QTNG). The wait and its evidence are
+mtp-rs's (the "Streaming uploads" section of its own `AGENTS.md`). ❌ Don't go back to `Storage::upload` without a
+callback: the wait (up to ~15 minutes for a 3.6 GB file) would then ignore a cancel. Pinned by
+`a_cancel_while_the_device_stores_the_file_ends_the_wait`.
+
+A device still silent at that deadline gets mtp-rs's `Error::NoAnswerAfterData`, which maps to
+`MtpConnectionError::WriteNotConfirmed`, then `VolumeError::WriteNotConfirmed` (`volume/mapping.rs`), which is no
+transport fault, so the copy engine reports it at once as `WriteOperationError::WriteNotConfirmed` and never resends. ❌
+Never fold it into `Timeout` / `ConnectionTimeout`: those are retried, and a resend sends the whole file to the same
+stuck device. The partial is deleted as for any failed upload. Pinned by `an_upload_the_device_never_answered_*` and
+`a_write_the_destination_never_confirmed_is_reported_at_once_and_never_resent`.
+
 ## Path → handle resolution heals a miss (`resolve_path_to_handle`)
 
 The path cache holds only what a listing put there, and a path reaches an op by routes that never listed its parent: a
@@ -340,15 +362,16 @@ back as `/Documents\report-2.txt` and a device name holding `\` read as two (`cr
   literal text, and the URL is what the host keys a pane by, in the app's spelling of the row (#1310).
 - **The host seams still take `&Path`**: `directory_changed`, `authoritative_listing`, and `ScanBoundary::dir` / `file`.
   Each call crosses through `std_path_for_host`, the crate's one bridge call; its doc names what retires each seam. The
-  index feed's `ResolvedMtpObject::path` is the typed storage path itself (`AppPathBuf`), which the index splits by the
-  app path's own arithmetic. The whole-device `FullRefresh` key (`mtp://{device}`) is a host key built as text, never an
-  app path.
+  index feed's `ResolvedMtpObject::path` is the storage path in the app's spelling (`AppPathBuf::from_listed_text`, as
+  `url_of` spells it), which the index splits by the app path's own arithmetic and crosses back through `listed_text` to
+  the listed names its walks keyed (#1355). The whole-device `FullRefresh` key (`mtp://{device}`) is a host key built as
+  text, never an app path.
 - **Text that isn't valid Unicode keeps today's answer**: no device name holds an escape (`mtp-rs` hands over
   `String`s), and a device name with a literal escape-range code point lists under its literal text, as the rows did.
   Storage paths hold that literal text too (`child` reads a device name as app spelling, so a name whose escape-range
   code points aren't canonical escapes, `caf\u{10FEC3}\u{10FEA9}`, has no path and no row). Every exit to the app
-  respells it (`url_of`, `listing_path`, a pre-scan child, `move_rename::sibling`), ❗ except the index feed's
-  `ResolvedMtpObject::path`, which hands the literal storage path over typed (#1310's class, left for 10f).
+  respells it (`url_of`, `listing_path`, a pre-scan child, `move_rename::sibling`, the index feed's
+  `ResolvedMtpObject::path`). Pinned by `resolve_test::the_index_feed_spells_a_device_name_as_the_app_spells_its_row`.
 
 ## Same-named siblings
 
@@ -628,8 +651,9 @@ pane's way, diffs, and patches. ❌ Never one seam call per entry — one per ch
 back (`crates/cmdr-fs/src/volume/host/DETAILS.md` § "The dispatch rule").
 
 `emit_change_for_handle` resolves the handle, derives the **affected directory** (the object's parent — the folder whose
-listing shows it), re-reads it once, and reports the contents as one `DirectoryChange::Replaced`. PTP handles are
-device-wide but storages are separate namespaces and resolving one costs a device round trip per storage, so
+listing shows it), re-reads it once, and reports the contents as one `DirectoryChange::Replaced`, dated by
+`begin_directory_read` before `publish_directory` clears the listing cache. PTP handles are device-wide but storages are
+separate namespaces and resolving one costs a device round trip per storage, so
 `ListingHost::volumes_with_open_listings(device_id)` narrows the search to the storages a pane is actually showing.
 
 **"Is a pane showing this directory?" is the fresh-listing oracle.** `authoritative_listing` answers only for a listing

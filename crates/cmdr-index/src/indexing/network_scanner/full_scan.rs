@@ -27,7 +27,7 @@ use super::{
     BATCH_SIZE, CONSECUTIVE_FAILURE_ABORT, SCAN_COMMIT_INTERVAL, VolumeScanError, begin_scan_tx, commit_scan_tx,
     flush_batch, is_typed_disconnect, list_one_directory, log_scan_progress, restart_scan_tx, summary,
 };
-use super::{row_path, walk_descends};
+use super::{WalkPath, descent_of, walk_root};
 use crate::indexing::reconcile::reconciler;
 use crate::indexing::scanner::{ScanProgress, ScanSummary};
 use crate::indexing::store::{EntryRow, IndexStore, ScanContext};
@@ -127,9 +127,10 @@ pub async fn scan_volume_via_trait(
     // on this task), BEFORE the child is enqueued — so the "parent id registered before
     // we list the child" invariant holds even though the network listings overlap. Only
     // the I/O overlaps; result processing (id alloc, batching) stays single-owner, so no
-    // locking. Each queue item is an absolute directory path; the root maps to ROOT_ID.
-    let mut queue: VecDeque<AppPathBuf> = VecDeque::new();
-    queue.push_back(root.clone());
+    // locking. Each queue item is an absolute directory path, with its place on the
+    // walk's path by node (`WalkPath`); the root maps to ROOT_ID.
+    let mut queue: VecDeque<(AppPathBuf, WalkPath)> = VecDeque::new();
+    queue.push_back((root.clone(), walk_root(volume.as_ref(), &root).await));
     let mut last_progress_log = Instant::now();
     let mut inflight = FuturesUnordered::new();
 
@@ -175,17 +176,17 @@ pub async fn scan_volume_via_trait(
         // cancelled (that would waste a completed round trip), so the yield takes
         // effect within one drain.
         while inflight.len() < pacer.listing_budget() {
-            let Some(dir) = queue.pop_front() else { break };
+            let Some((dir, here)) = queue.pop_front() else { break };
             let vol = Arc::clone(&volume);
             let cancel = cancel.clone();
             inflight.push(async move {
                 let r = list_one_directory(vol, dir.clone(), cancel).await;
-                (dir, r)
+                (dir, here, r)
             });
         }
 
         // Nothing queued and nothing in flight ⇒ the walk is done.
-        let Some((dir_path, result)) = inflight.next().await else {
+        let Some((dir_path, here, result)) = inflight.next().await else {
             break;
         };
 
@@ -293,13 +294,13 @@ pub async fn scan_volume_via_trait(
                 // navigable); we just don't walk its subtree, so its size stays
                 // honestly unknown rather than a misleading roll-up. See `system_dirs`.
                 // The path is made for a folder alone, the one row the walk lists next.
-                match row_path(&entry).filter(|child| walk_descends(volume.as_ref(), child, &entry.name, is_symlink)) {
-                    Some(child_path) => {
+                match descent_of(volume.as_ref(), &here, &dir_path, &entry) {
+                    Some((child_path, path)) => {
                         scan_ctx.register_dir(child_path.clone(), id);
-                        queue.push_back(child_path);
+                        queue.push_back((child_path, path));
                     }
                     None => log::debug!(
-                        "network_scanner: not descending into {} (a NAS system dir, a link, a tree the volume keeps out of its walks, or a row naming no place)",
+                        "network_scanner: not descending into {} (a NAS system dir, a link, a folder the walk is inside, a tree the volume keeps out of its walks, or a row naming no place)",
                         LogPrivate::dir_path(&entry.path)
                     ),
                 }

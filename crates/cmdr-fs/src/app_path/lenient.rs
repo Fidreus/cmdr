@@ -26,7 +26,7 @@ pub(super) struct Read<'a> {
 }
 
 pub(super) fn read(text: &str) -> Read<'_> {
-    read_as(text, PathFlavor::HOST)
+    read_as(text, super::reading::host())
 }
 
 /// [`read`] as `host`'s comparison reads `text`, whatever this build's host is (so every OS
@@ -117,7 +117,7 @@ impl<'a> Read<'a> {
 /// for a device or bare verbatim prefix, `DotName` for a `..`, and anything
 /// [`AppPathBuf::parse`] refuses in a name.
 pub(super) fn canonical(text: &str) -> Result<AppPathBuf, NotAnAppPath> {
-    canonical_as(text, PathFlavor::HOST)
+    canonical_as(text, super::reading::host())
 }
 
 /// [`canonical`] as `host` reads `text`.
@@ -164,15 +164,21 @@ pub(super) fn canonical_as(text: &str, host: PathFlavor) -> Result<AppPathBuf, N
     AppPathBuf::parse(&built, flavor)
 }
 
-/// Whether `text` is in canonical form, the shape typed arithmetic reads directly.
+/// Whether `text` is in canonical form for this host (`reading::host`), the shape typed arithmetic reads
+/// directly.
 pub(super) fn is_canonical(text: &str) -> bool {
-    // ❗ Flavor-free, so on macOS and Linux a full `//server/share/x` text reads as UNC here
-    // while `Eq` reads it as std does (`/server/share/x`): canonical UNC values exist there
-    // only in tests (`parse(_, Windows)`, which Linux CI runs the Windows arm with), and the
-    // text can't say which it is. No std join makes a bridge value of that shape. A
-    // `format!("{dir}/{name}")` with `dir == "/"` makes `//name`: with one or two names
-    // (`//Users/x`) it has no share and reads leniently, as std does; with three or more
-    // (`//Users/x/Documents`) it reads as UNC. Every divergent answer is then a refusal or a
-    // `None` (review 3's 1b, no producer found), never a different file.
-    parse::validate_canonical_any(text).is_ok()
+    is_canonical_as(text, super::reading::host())
+}
+
+/// [`is_canonical`] as `host` reads `text`.
+///
+/// ❗ On a POSIX host a `//`-led text is never canonical: the OS reads a leading `//` as the
+/// `/` root (macOS and Linux give it no meaning of its own), so `//Users/x/Documents` is a
+/// bridge value naming `/Users/x/Documents` and reads leniently, as `Eq` and `std` read it.
+/// Read as UNC, its root would be `//Users/x/` and it would sit under no `/Users`, so an "is
+/// the destination inside the source?" guard would say no. A UNC value on a POSIX host
+/// (`parse(_, Windows)`, test-only there) reads as that POSIX path too; the explicitly
+/// Windows readings (`to_native_windows`, `from_normalized_as`) read its text's own shape.
+pub(super) fn is_canonical_as(text: &str, host: PathFlavor) -> bool {
+    parse::validate_canonical_any(text).is_ok() && !(host == PathFlavor::Posix && shape::is_unc(text))
 }

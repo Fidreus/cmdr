@@ -136,7 +136,7 @@
 
     /* Reads as a real title above the status line, matching IndexingDriveRow's heading. */
     .enrich-heading {
-        font-weight: 600;
+        font-weight: var(--font-weight-semibold);
         color: var(--color-text-primary);
     }
 

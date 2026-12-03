@@ -29,6 +29,7 @@ import {
   stageAgentRollup,
   waitForAskCmdrOnInBackend,
 } from './helpers.js'
+import { rejectPendingSuggestions } from './suggestion-leak.js'
 import type { TauriPage } from '@srsholmes/tauri-playwright'
 
 /** What the wake's scripted fake says, distinct from the rail's reply on purpose. */
@@ -102,7 +103,7 @@ async function watchForStagedToast(page: TauriPage): Promise<void> {
   await page.evaluate(`(() => {
     window.__wakeToast = null
     const check = () => {
-      const body = document.querySelector('.toast-container .toast-body')
+      const body = document.querySelector('.toast-container [data-toast="wake-staged"]')
       if (body !== null && window.__wakeToast === null) window.__wakeToast = body.textContent || ''
     }
     check()
@@ -196,6 +197,14 @@ test.describe('Ask Cmdr wakes on its own', () => {
 
   test.afterEach(async ({ tauriPage }) => {
     await closeRailIfOpen(tauriPage as TauriPage)
+    // A staged group stays pending until someone answers it, and its badge stays in the status
+    // corner for every later spec (over the main-menu button off macOS, #1596): say no to it.
+    if (((await rejectPendingSuggestions(tauriPage)) ?? []).length > 0)
+      await expect
+        .poll(() => tauriPage.evaluate<boolean>(`document.querySelector('.status-corner .indicator') !== null`), {
+          timeout: waitBudget(10000),
+        })
+        .toBe(false)
   })
 
   test('opens a thread about a folder that changed, without being asked', async ({ tauriPage }) => {

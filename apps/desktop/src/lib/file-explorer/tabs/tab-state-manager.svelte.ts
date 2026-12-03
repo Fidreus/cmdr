@@ -34,7 +34,7 @@ function releaseSnapshotRefs(entries: HistoryEntry[]): void {
  * Claims a snapshot ref for every `search-results://` entry in `history`.
  *
  * The counterpart to the release above, for the one place a history stack is COPIED
- * rather than moved: the new-tab clone trick (`../pane/tab-operations.ts::newTab`). Two
+ * rather than moved: the new-tab clone trick (`../tabs/tab-operations.ts::newTab`). Two
  * tabs then point at the same snapshot, and with a single ref between them the first one
  * closed takes the rows out from under the other. "Open in pane" clones a tab on every
  * promotion, so this is an ordinary path, not a corner.

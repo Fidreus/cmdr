@@ -7,7 +7,7 @@
  * ❌ none of them touches a view. Where cancelling lands is the CALLER's call, because it
  * differs per site: a refused listing stays on its in-pane Sign in, "Sign in as…" on the list. The rule
  * every door follows: a sheet opened over an in-pane sign-in state leaves the pane on it, focus on its
- * Sign in (a refused mount's too: `../pane/share-mount.svelte.ts`).
+ * Sign in (a refused mount's too: `../pane/connect/share-mount.svelte.ts`).
  *
  * ❗ **One ask at a time, guarded HERE** (`sheetRound`), since three doors (a Servers
  * row's menu, the path bar's account, the palette) and the share list itself all open the
@@ -18,7 +18,7 @@
  * Every door to an account action runs `runServerAccountAction`, so the three can't drift
  * on what an action does or how it says it went.
  *
- * Mount credentials are the mount's question, ❌ not this module's: `../pane/share-mount.svelte.ts`.
+ * Mount credentials are the mount's question, ❌ not this module's: `../pane/connect/share-mount.svelte.ts`.
  */
 
 import type { NetworkHost, ShareListError, ShareListResult } from '../types'

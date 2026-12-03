@@ -25,7 +25,7 @@
     import LiveAnnouncer from '#lib/ui/LiveAnnouncer.svelte'
     import type { PaletteCondition } from '#lib/commands/index.js'
     import { getFocusedPanePath, getFocusedPaneVolumeId } from '#lib/file-explorer/pane/focused-pane-reads.js'
-    import { capabilitiesForPane } from '#lib/file-explorer/pane/volume-capabilities.js'
+    import { capabilitiesForPane } from '#lib/file-explorer/pane/volume/volume-capabilities.js'
     import { isTrashUndoAvailable } from '#lib/file-operations/delete/trash-undo.js'
     import { isSmbShareVolume } from '#lib/file-explorer/network/share-parent-row.svelte.js'
     import { getVolumes } from '#lib/stores/volume-store.svelte.js'
@@ -294,10 +294,10 @@
             >
                 {#each results as match, index (match.command.id)}
                     {#if recentCount > 0 && index === 0}
-                        <div class="group-heading">{tString('commandPalette.groupRecent')}</div>
+                        <div class="group-heading type-group-heading">{tString('commandPalette.groupRecent')}</div>
                     {/if}
                     {#if recentCount > 0 && index === recentCount}
-                        <div class="group-heading">{tString('commandPalette.groupAll')}</div>
+                        <div class="group-heading type-group-heading">{tString('commandPalette.groupAll')}</div>
                     {/if}
                     <!-- Keys live on the search input (↑ / ↓ / Enter over `aria-activedescendant`). -->
                     <!-- svelte-ignore a11y_click_events_have_key_events -->
@@ -387,6 +387,7 @@
        `chromeless`; the type scale comes from this host too. */
     .search-row {
         padding: var(--spacing-md) var(--spacing-lg);
+        /* allowed-typography: the query field's Spotlight-scale size, set by this host */
         font-size: var(--font-size-lg);
         border-bottom: 1px solid var(--color-border-strong);
         background: var(--color-bg-primary);
@@ -405,16 +406,14 @@
     .no-results {
         padding: var(--spacing-lg);
         text-align: center;
-        color: var(--color-text-tertiary);
+        color: var(--color-text-tertiary); /* allowed-typography: empty-state tone, no named style pairs tertiary with body size */
+        /* allowed-typography: main window, no surface default: the palette isn't a text surface */
         font-size: var(--font-size-md);
     }
 
     /* Section headers between recents and the rest of the palette */
     .group-heading {
         padding: var(--spacing-sm) var(--spacing-lg) var(--spacing-xxs);
-        font-size: var(--font-size-xs);
-        font-weight: 600;
-        color: var(--color-text-tertiary);
         text-transform: uppercase;
         letter-spacing: 0.05em;
         border-top: 1px solid var(--color-border);
@@ -430,8 +429,8 @@
         justify-content: space-between;
         align-items: center;
         padding: var(--spacing-sm) var(--spacing-lg);
+        /* allowed-typography: main window, no surface default: the palette isn't a text surface */
         font-size: var(--font-size-md);
-        color: var(--color-text-primary);
     }
 
     /* Hover state - just a subtle overlay */

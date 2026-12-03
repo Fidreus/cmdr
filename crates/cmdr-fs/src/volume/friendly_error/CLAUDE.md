@@ -11,6 +11,7 @@ trait's app-side wiring, backends, capability matrix). App-wide error convention
 
 - `mod.rs`: data model (`ListingError`, `ListingErrorReason`, `ErrorCategory`, `ErrorActionKind`) + public re-exports.
   `tests.rs`: the typed-mapping tests, which drive the public entry points so they cover every sibling module at once.
+  `denial_tests.rs`: the native permission-denied split with faked share and TCC probes.
 - `volume_error.rs`: `VolumeError` → `ListingError` (the entry point; dispatches to `errno` for raw `IoError`s), plus
   `git_category`, the `FriendlyGitErrorKind` → `ErrorCategory` map. The git types themselves are the leaf
   `volume/git_error.rs`, which `VolumeError::FriendlyGit` carries; keep `git_category` a free fn here, ❌ never an
@@ -40,6 +41,8 @@ trait's app-side wiring, backends, capability matrix). App-wide error convention
   `tcc_paths::tcc_denial_is_plausible` (which probes the gate), never the coarse `is_potentially_tcc_restricted` filter.
   Swapping in the filter sends everyone whose share has a root-owned folder to Full Disk Access for a grant they hold.
   The reasons and why they differ: `DETAILS.md` § The permission-denied split.
+- **A share's filesystem comes from the mount table, ❌ never a `statfs`** (`tcc_paths::network_share_of`): a server
+  refusing this Mac refuses the `statfs` too, and the share stops looking like one (#1651).
 - **`raw_detail` is plain text, never markdown** (errno name + code, or the git kind token). It's rendered verbatim in
   the technical-details disclosure, not through snarkdown.
 

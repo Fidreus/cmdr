@@ -16,8 +16,9 @@
 //! - ❗ **The split goes by `EXPORT` first.** knfsd mounts a subfolder of an
 //!   export too, so `MNT /share/Public/photos` would "succeed" and mint a place
 //!   per folder. The longest listed export the typed path is at or under wins,
-//!   and a listing with none that fits is `ExportNotFound`; only when the server
-//!   won't list does `MNT` walk ever-shorter prefixes.
+//!   and a listing with none that fits by text goes by root handle
+//!   ([`resolve_by_root_handle`]); only when the server won't list does `MNT`
+//!   walk ever-shorter prefixes.
 
 mod platform;
 
@@ -191,7 +192,11 @@ pub(crate) async fn mount(
         let typed = cmdr_fs::volume::canonical_nfs_export(typed);
         let resolved = resolve_and_mount(&mount_conn, &typed, options).await;
         mount_conn.close();
-        let (export, mounted) = resolved?;
+        let Split {
+            export,
+            folder,
+            mounted,
+        } = resolved?;
         if !accepts_auth_sys(&mounted.auth_flavors) {
             debug!(target: "nfs", "the export takes only flavors {:?}", mounted.auth_flavors);
             return Err(NfsConnectError::ExportRefused);
@@ -211,7 +216,7 @@ pub(crate) async fn mount(
             nfs,
             addresses,
             credential,
-            folder: folder_under(&export, &typed),
+            folder,
             export,
             root: mounted.root,
             fsinfo,
@@ -317,13 +322,34 @@ async fn connect(
     }
 }
 
+/// The export/folder split, mounted.
+struct Split {
+    /// The export, canonical, as the server lists it (or, unlisted, the prefix
+    /// that mounted).
+    export: String,
+    /// The rest of the typed path under it, or `None` at its root.
+    folder: Option<String>,
+    /// The export's `MNT`.
+    mounted: Mounted,
+}
+
+impl Split {
+    fn of(export: String, typed: &str, mounted: Mounted) -> Self {
+        Self {
+            folder: folder_under(&export, typed),
+            export,
+            mounted,
+        }
+    }
+}
+
+/// How many `MNT`s of listed exports go out at once on a miss.
+const ROOTS_IN_FLIGHT: usize = 16;
+
 /// Picks the export `typed` belongs to and mounts it: by `EXPORT`'s list when
-/// the server gives one that fits, else by `MNT` on ever-shorter prefixes.
-async fn resolve_and_mount(
-    conn: &RpcConnection,
-    typed: &str,
-    options: &DialOptions,
-) -> Result<(String, Mounted), NfsConnectError> {
+/// the server gives one that fits, by root handle when the list has no match
+/// by text, and by `MNT` on ever-shorter prefixes when it won't list.
+async fn resolve_and_mount(conn: &RpcConnection, typed: &str, options: &DialOptions) -> Result<Split, NfsConnectError> {
     let reserved = conn.reserved_port();
     let budget = Some(options.call_budget);
     let listed = match mount::export(conn, budget).await {
@@ -335,10 +361,11 @@ async fn resolve_and_mount(
         }
     };
     let candidates = match listed {
-        // The server named its exports and none holds the typed path.
         Some(exports) => match longest_export(&exports, typed) {
             Some(export) => vec![export.to_string()],
-            None => return Err(NfsConnectError::ExportNotFound),
+            // The server named its exports and none holds the typed path by
+            // its text; it may still by another spelling.
+            None => return resolve_by_root_handle(conn, &exports, typed, budget).await,
         },
         None => prefixes(typed),
     };
@@ -348,7 +375,7 @@ async fn resolve_and_mount(
     let mut refused = false;
     for candidate in candidates {
         match mount::mnt(conn, candidate.as_bytes(), budget).await {
-            Ok(Ok(mounted)) => return Ok((candidate, mounted)),
+            Ok(Ok(mounted)) => return Ok(Split::of(candidate, typed, mounted)),
             Ok(Err(MountStat::NoEnt | MountStat::NotDir)) => {}
             Ok(Err(MountStat::Access | MountStat::Perm)) => refused = true,
             Ok(Err(other)) => return Err(NfsConnectError::Transport(format!("MNT answered {other:?}"))),
@@ -360,6 +387,89 @@ async fn resolve_and_mount(
     } else {
         NfsConnectError::ExportNotFound
     })
+}
+
+/// The split for a path no listed export holds by its text, decided by the
+/// server's own handles: the longest prefix of `typed` whose `MNT` answers a
+/// listed export's root handle names that export, under its LISTED spelling,
+/// with the rest as the folder. QTS lists `/naspi` while its `MNT` also takes
+/// `/share/ZFS18_DATA/naspi`, and knfsd resolves a symlink before matching.
+///
+/// - A prefix that mounts but is no listed root (a subfolder, an unlisted
+///   export) never becomes a place: that would mint a second id for files a
+///   listed export already holds. With no match it's `ExportNotFound`.
+/// - The listed exports are `MNT`ed only once a prefix mounts at all, so an
+///   ordinary typo costs the walk alone.
+/// - Every probe not kept is `UMNT`ed, best effort, so the server's mount
+///   table doesn't keep them.
+async fn resolve_by_root_handle(
+    conn: &RpcConnection,
+    exports: &[String],
+    typed: &str,
+    budget: Option<Duration>,
+) -> Result<Split, NfsConnectError> {
+    if exports.is_empty() {
+        return Err(NfsConnectError::ExportNotFound);
+    }
+    let reserved = conn.reserved_port();
+    let mut probes = Vec::new();
+    let mut roots: Option<Vec<(&str, Mounted)>> = None;
+    let mut found = None;
+    for prefix in prefixes(typed) {
+        match mount::mnt(conn, prefix.as_bytes(), budget).await {
+            Ok(Ok(mounted)) => {
+                let roots = match &mut roots {
+                    Some(roots) => roots,
+                    None => roots.insert(listed_roots(conn, exports, budget).await?),
+                };
+                let matched = roots.iter().position(|(_, root)| root.root == mounted.root);
+                probes.push(prefix.clone());
+                if let Some(index) = matched {
+                    let (export, root) = roots.swap_remove(index);
+                    found = Some(Split {
+                        export: export.to_string(),
+                        folder: folder_under(&prefix, typed),
+                        mounted: root,
+                    });
+                    break;
+                }
+            }
+            // Not exported by this spelling: the next prefix may be.
+            Ok(Err(_)) => {}
+            Err(err) => return Err(call_failure(&err, reserved)),
+        }
+    }
+    probes.extend(roots.into_iter().flatten().map(|(export, _)| export.to_string()));
+    let handed_back = probes.iter().map(|path| mount::umnt(conn, path.as_bytes(), budget));
+    for outcome in futures_util::future::join_all(handed_back).await {
+        if let Err(err) = outcome {
+            debug!(target: "nfs", "UMNT of a split probe didn't go through: {err:?}");
+        }
+    }
+    found.ok_or(NfsConnectError::ExportNotFound)
+}
+
+/// Each listed export that mounts for us, with its `MNT`, at most
+/// [`ROOTS_IN_FLIGHT`] in flight at a time. A refused one is left out.
+async fn listed_roots<'a>(
+    conn: &RpcConnection,
+    exports: &'a [String],
+    budget: Option<Duration>,
+) -> Result<Vec<(&'a str, Mounted)>, NfsConnectError> {
+    let mut roots = Vec::with_capacity(exports.len());
+    for batch in exports.chunks(ROOTS_IN_FLIGHT) {
+        let answers =
+            futures_util::future::join_all(batch.iter().map(|export| mount::mnt(conn, export.as_bytes(), budget)))
+                .await;
+        for (export, answer) in batch.iter().zip(answers) {
+            match answer {
+                Ok(Ok(mounted)) => roots.push((export.as_str(), mounted)),
+                Ok(Err(_)) => {}
+                Err(err) => return Err(call_failure(&err, conn.reserved_port())),
+            }
+        }
+    }
+    Ok(roots)
 }
 
 /// The listed exports as canonical strings, a name that isn't UTF-8 left out.

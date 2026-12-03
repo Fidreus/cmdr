@@ -1,8 +1,7 @@
 # cmdr-s3
 
 The S3 backend for AWS and every S3-compatible server (DETAILS § Providers): the protocol plus a `Volume` per place (a
-bucket, or an account root listing them). Plan: `docs/specs/s3-support-plan.md`. Fixtures:
-`apps/desktop/test/s3-servers/`.
+bucket, or an account root listing them). Fixtures: `apps/desktop/test/s3-servers/`.
 
 ## Module map
 
@@ -12,8 +11,8 @@ bucket, or an account root listing them). Plan: `docs/specs/s3-support-plan.md`.
   comes back; the only `reqwest` user), `routing.rs` (an AWS or Wasabi account root's per-bucket regions).
 - `volume/`: a file per job: `mod.rs` (connect), `query.rs` + `listing.rs`, `streams.rs` (GET), `writes.rs` (PUT),
   `cut_off.rs`, `multipart_upload.rs` (+ the sweep), `upload.rs` (their shared types), `server_copy.rs`, `batch.rs`,
-  `mutation.rs`, `paths.rs`, `reconnect.rs` (`http_session` hooks); `testing.rs` + `testing/` (fixtures, `S3Target`),
-  `live_*` (real accounts).
+  `mutation.rs`, `paths.rs`, `reconnect.rs` (`http_session` hooks), `versioning.rs`; `testing.rs` + `testing/`
+  (fixtures, `S3Target`), `live_*` (real accounts).
 - `cost/`: the price table (`s3-prices.json`, byte-identical to `apps/api-server`'s), `Workload` (requests as the write
   paths send them), `Estimate`. ❗ A write path's request count changes → update its `Workload` method.
 

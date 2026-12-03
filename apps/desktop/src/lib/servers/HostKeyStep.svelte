@@ -63,7 +63,7 @@
 </script>
 
 <div class="host-key" class:changed>
-    <h3 class="host-key-title">
+    <h3 class="host-key-title type-title">
         {#if changed}
             <span class="warning-icon"><Icon name="triangle-alert" size={18} aria-hidden="true" /></span>
         {/if}
@@ -73,7 +73,7 @@
     <p class="host-key-body">{words.body}</p>
 
     <div class="fingerprint">
-        <span class="fingerprint-label">{words.fingerprintLabel}</span>
+        <span class="type-section-label">{words.fingerprintLabel}</span>
         <!-- Monospace and selectable: this is the string a person compares
              against `ssh-keygen -lf` or the server's certificate, character by character. -->
         <code class="fingerprint-value">{words.fingerprint}</code>
@@ -103,9 +103,6 @@
         align-items: center;
         gap: var(--spacing-sm);
         margin: 0 0 var(--spacing-sm);
-        font-size: var(--font-size-lg);
-        font-weight: 600;
-        color: var(--color-text-primary);
     }
 
     .host-key.changed .host-key-title {
@@ -138,16 +135,9 @@
         border-color: var(--color-error);
     }
 
-    .fingerprint-label {
-        font-size: var(--font-size-sm);
-        font-weight: 500;
-        color: var(--color-text-secondary);
-    }
-
     .fingerprint-value {
         font-family: var(--font-mono);
-        font-size: var(--font-size-sm);
-        color: var(--color-text-primary);
+        font-size: var(--font-size-sm); /* allowed-typography: monospace fingerprint */
         overflow-wrap: anywhere;
         user-select: text;
     }

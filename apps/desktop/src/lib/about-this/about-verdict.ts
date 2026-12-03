@@ -163,6 +163,40 @@ function placeOfUnavailable(why: VerdictUnavailable): VerdictPlace {
   }
 }
 
+/** The two settings the card can read when it opens, before the backend's gate has answered. */
+export interface AiAtOpen {
+  /** `ai.provider`. */
+  provider: 'off' | 'cloud' | 'local'
+  /** `aboutThis.aiVerdict`. */
+  verdictOn: boolean
+}
+
+/**
+ * Where the take will most likely go, from the settings alone: the layout the card's first frame reserves when it
+ * shows before the gate's answer (`SHOW_ANYWAY_MS`). It mirrors the gate's first two steps (host DETAILS § The order),
+ * which decide by these same settings: AI off is the hint line, the take turned off is nothing. Past them the gate can
+ * still answer a hint (`noCloudConsent`, `notConfigured`); the card holds the column it drew until the facts settle,
+ * then takes the answer's layout. ❌ Never a decision: once the answer is in, `verdictPlace` of it is what counts.
+ */
+export function expectedVerdictPlace(ai: AiAtOpen): VerdictPlace {
+  if (ai.provider === 'off') return 'hint'
+  if (!ai.verdictOn) return 'none'
+  return 'column'
+}
+
+/**
+ * The place the card draws: what its first frame drew (the answer if it was in, else `expectedVerdictPlace`) until the
+ * facts settle, then the answer's, once it's in. So a take answering after the first frame fills the place reserved
+ * for it, and a wrong guess changes the layout only at `factsSettled`, the card's one release of reservations.
+ */
+export function drawnVerdictPlace(
+  firstFrame: VerdictPlace,
+  verdict: AboutVerdict | null,
+  settled: boolean,
+): VerdictPlace {
+  return settled && verdict !== null ? verdictPlace(verdict) : firstFrame
+}
+
 /** The hint line's reason, when the card shows one. */
 export function hintWhy(verdict: AboutVerdict | null): HintWhy | null {
   if (verdict?.status !== 'unavailable') return null

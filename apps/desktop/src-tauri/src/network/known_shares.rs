@@ -35,7 +35,7 @@ pub enum AuthOptions {
 ///
 /// Two kinds of row share this type. An empty `share_name` is the HOST's sign-in
 /// history (what the share list last signed in as). A non-empty one is a saved
-/// SHARE place (`docs/specs/saved-smb-shares.md`): one row per share, keyed by
+/// SHARE place (`network/DETAILS.md` § "Saved SMB shares"): one row per share, keyed by
 /// server identity + share name, never by account, since an SMB volume id carries
 /// no username. The place fields below are only ever set on share rows.
 #[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
@@ -417,7 +417,7 @@ fn remember_in(store: &mut KnownSharesStore, row: KnownNetworkShare, hosts: &[Ne
 }
 
 /// Records a saved share, or refreshes the one it already is. See
-/// [`upsert_share_row`], and `docs/specs/saved-smb-shares.md` for who may call it.
+/// [`upsert_share_row`], and `network/DETAILS.md` § "Saved SMB shares" for who may call it.
 ///
 /// Answers a pending move the row just completed: the share's server moved, and this
 /// is its first mount at the new address (`server_move::smb::complete` follows it).

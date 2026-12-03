@@ -8,14 +8,43 @@ lifecycle, drag handling, volume tinting, and navigation primitives.
 
 `DualPaneExplorer.svelte` is the root: it owns both panes, the unified key/command dispatch, the dialog manager, and the
 MCP-exposed surface. `FilePane.svelte` is one pane: it owns its listing, cursor, selection, view mode, type-to-jump
-buffer, rename flow, breadcrumb, and the alt-view rendering ({#if/elseif} between `RemoteConnectView`,
-`SearchResultsView`, `ListingStalledView`, `ErrorPane`, `VolumeUnreachableBanner`, and the regular list).
+buffer, rename flow, and the alt-view rendering ({#if/elseif} between `RemoteConnectView`, `SearchResultsView`,
+`ListingStalledView`, `ErrorPane`, `VolumeUnreachableBanner`, and the regular list).
 
 ## File map
 
-Where a symbol lives and who calls it: `codegraph_search` / `codegraph_explore`. The area's shape: `CLAUDE.md` § Module
-map. What the mechanisms DO is in § Conventions and § Gotchas below: the focus contract, type-to-jump, the snapshot
-pane, volume capabilities, `PaneAccess` and the command-body factories, the explorer store, `FunctionKeyBar`, self-drag
+Where a symbol lives and who calls it: `codegraph_search` / `codegraph_explore`. The folders, one feature each, named
+after the UI or the backend they talk to:
+
+- `pane/` itself: the two components, `PaneBoundary`, the explorer store, `PaneAccess` and the accessors,
+  initialization, nav-state persistence, the pane command bodies, the announcers, and the FilePane-level suites
+  (`file-pane-*.test.ts`).
+- `listing/`: the listing loader, the diff sync, row state, liveness, the "what I'm showing is gone" recoveries, the row
+  badges (mirrors `crates/cmdr-listing/`).
+- `navigate/`: the `navigate()` transaction, its commit / refusal / return-point halves, history cursor sync, and the
+  edge flows that follow a moved root, place, or server.
+- `alt-views/`: the views that stand in for a listing (`ErrorPane`, `ListingStalledView`, `RemoteConnectView`,
+  `VolumeUnreachableBanner`). `SearchResultsView` lives in `search-results/` with the snapshot pane's other parts.
+- `connect/`: the dialers behind a remote wait (saved place, phone, SMB reconnect, share mount, live retry) and the one
+  typed state `RemoteConnectView` renders.
+- `chrome/`: the location bar (`LocationBar.svelte` + `breadcrumb-bar.ts`), pane chrome keys, the status footer's rules
+  and its disk-usage edge, the function key bar.
+- `dialogs/`: `DialogManager` and the dialog state machine (`dialog-state*.ts`), the unlock prompt.
+- `file-operations/`: the copy / move / delete / paste / duplicate / trash entry points and the operation-start gate
+  (mirrors `crates/cmdr-operations/`).
+- `input/`: key dispatch and the per-pane key router, the pane's mouse handling.
+- `layout/`: the divider, the pane split, first-run layout, swap.
+- `mcp/`: the pane and tab mirrors behind `cmdr://state`.
+- `opening/`: what opening a row does (activation, the archive Enter policy, default app, editor, Get Info).
+- `search-results/`, `servers/` (the Servers list and a share list), `sorting/`, `type-to-jump/` (with the quick
+  filter), `volume/` (capabilities, archive paths, disk space, tint).
+- Pane-side controllers of a feature with its own sibling folder live in that folder, so its `CLAUDE.md` autoloads with
+  them: the rename flow in `../rename/`, the drag-drop and promise-drop controllers in `../drag/`, the selection state
+  and its readers in `../selection/`, `tab-operations` in `../tabs/`, the repo sync in the git folder, and the Quick
+  Look follow in `../quick-look/`.
+
+What the mechanisms DO is in § Conventions and § Gotchas below: the focus contract, type-to-jump, the snapshot pane,
+volume capabilities, `PaneAccess` and the command-body factories, the explorer store, `FunctionKeyBar`, self-drag
 identity, dialog lifecycle, live disk space, the `navigate()` transaction and `Location`, the listing loader's token
 model, nav-state persistence, the five edge flows, and the `..` parent offset. Only the layout facts that none of those
 carry live here:
@@ -27,17 +56,21 @@ carry live here:
 - **`listing-diff-sync.svelte.ts` runs the `directory-diff` handler at two rates.** Cursor/selection reconciliation
   fires IMMEDIATELY (it has to stay exact; it also follows `move`d rows by identity, see `../DETAILS.md` § Operation
   lifecycle), as does the event's snapshot `totalCount`, while the visible-listing refetch (soft-refresh tick, stats,
-  brief column widths) is coalesced by a leading + trailing `createThrottle` at `INDEX_LISTING_UPDATE_MIN_INTERVAL_MS`
-  (250 ms, ≤4/sec). Under heavy churn the backend `diff_emitter` only collapses to ~50 ms (~20/sec), and each
-  unthrottled refetch re-renders the range into fresh WebKit compositor surfaces (1+ GB GPU under a storm), so the
-  throttle is the demand-side cap. The index-SIZE path (`listing-index-sizes-changed` → `FilePane.applyIndexSizes`) is a
-  separate source, paced by the backend (`src-tauri/src/listing_index_sizes/`: only rows whose shown values moved, at
-  most one per listing per 2 s, none while the window is hidden), and applied with no IPC but the status-bar totals.
+  brief column widths, and the MCP mirror push) is coalesced by a leading + trailing `createThrottle` at
+  `INDEX_LISTING_UPDATE_MIN_INTERVAL_MS` (250 ms, ≤4/sec). Under heavy churn the backend `diff_emitter` only collapses
+  to ~50 ms (~20/sec), and each unthrottled refetch re-renders the range into fresh WebKit compositor surfaces (1+ GB
+  GPU under a storm), so the throttle is the demand-side cap. The index-SIZE path (`listing-index-sizes-changed` →
+  `FilePane.applyIndexSizes`) is a separate source, paced by the backend (`src-tauri/src/listing_index_sizes/`: only
+  rows whose shown values moved, at most one per listing per 2 s, none while the window is hidden), and applied with no
+  IPC but the status-bar totals.
 - **`git-browser-sync.svelte.ts::cleanup()` has to drop the SETTING listeners too**, not just the repo subscription, or
   they leak per pane.
 - **Two independent MCP mirrors, so a change to one doesn't cover the other**: `pane-mcp-sync.svelte.ts` mirrors pane
   state for every kind whose caps say `syncsToMcp` (all of them today, the Servers list and a search snapshot included),
-  while `tab-mcp-sync.svelte.ts` debounce-mirrors each pane's tab structure via `updatePaneTabs`.
+  while `tab-mcp-sync.svelte.ts` debounce-mirrors each pane's tab structure via `updatePaneTabs`. ❌ Don't drop the pane
+  push from the diff throttle: a rename or size change keeps the row count and the visible range, so nothing else
+  re-pushes, and `cmdr://state` kept the old names until the count moved (#1343). Pinned in
+  `listing-row-safety.svelte.test.ts`.
 - **Two drags, two controllers, and they never meet**: `drag-drop-controller.svelte.ts` is the native FILE drag (Tauri's
   drop events), while a TAB drag is `../tabs/tab-drag-controller.svelte.ts` on plain pointer events. `DualPaneExplorer`
   creates both, hands each `TabBar` its `forPane()` face, and mounts `TabDragOverlay`; a tab drop lands in
@@ -94,11 +127,11 @@ suite:
   top folder came from on another volume (§ "`..` out of a server's top folder"). `servers-list-pane.svelte.ts`: the
   Servers list's discovery hold and a just-added server's selection.
 - `pane-key-router.ts` / `pane-pointer.ts`: keyboard routing and mouse handling for a focused pane.
-- `entry-activation.ts`: what opening an entry does (redirect, archive Enter policy, browse, viewer, OS default app).
-  `opening-toast.ts`: the two-second "{file} is opening in {app}…" toast beside every OS-default-app launch. The app
-  name is a LaunchServices lookup by EXTENSION (`default_app_name`), never by the file's URL, so a slow share can't
-  delay it; the price is that a per-file Get Info "Open with" override isn't seen. `default-app-open.ts`: the
-  default-app open itself (§ "Opening a file in its default app").
+- `entry-activation.ts`: what opening an entry does (redirect, archive Enter policy, browse, viewer, a later RAR part's
+  first part, OS default app). `opening-toast.ts`: the two-second "{file} is opening in {app}…" toast beside every
+  OS-default-app launch. The app name is a LaunchServices lookup by EXTENSION (`default_app_name`), never by the file's
+  URL, so a slow share can't delay it; the price is that a per-file Get Info "Open with" override isn't seen.
+  `default-app-open.ts`: the default-app open itself (§ "Opening a file in its default app").
 - `breadcrumb-bar.ts`: the displayed path plus the segment-click, context-menu, and volume-switch handlers. A Windows
   drive or share reads like Explorer's address bar, its whole path from the root (`C:\Windows`, the root alone as
   `C:\`), with the root as the first, clickable segment; every other volume reads relative to its mount point.
@@ -148,13 +181,14 @@ suite:
   caller with its own reason to force permanence (an online-only cloud file) folds it in on top.
 - `share-list-pane.svelte.ts`: a pane's side of a server's share list (Enter mounts, a door's arrival lands, a sign-in
   refusal asks once, the error screen's friendly label), with `share-list-arrival.svelte.ts` (what a door queued, per
-  pane) and `list-kind-words.ts` (the list's words and the F-key bar's on the kind). § "A server's share list
-  (kind-from-path)". Its open seam runs `network-row-open.ts` first: a row on the `network` volume that leads off it (a
-  Servers row's place, an S3 account's root, a saved share's place) goes there before any generic open.
-  `mcp-row-name.ts`: a row's facts as `cmdr://state` name tokens. `trailing-row-pane.ts`: the pane's every answer about
-  a kind's trailing action row (cursor rows, selection's end, Enter, `open_under_cursor`, `move_cursor` by name, the
-  cursor across a rebuild, its MCP line), `../views/DETAILS.md` § "The trailing action row". The Servers list's seams
-  together: `../network/DETAILS.md` § "The Servers list as a listing".
+  pane), `list-kind-words.ts` (the list's words and the F-key bar's on the kind), and `NetworkOffNote.svelte` (the
+  Servers list's "networking is off" line, `../network/DETAILS.md`). § "A server's share list (kind-from-path)". Its
+  open seam runs `network-row-open.ts` first: a row on the `network` volume that leads off it (a Servers row's place, an
+  S3 account's root, a saved share's place) goes there before any generic open. `mcp-row-name.ts`: a row's facts as
+  `cmdr://state` name tokens. `trailing-row-pane.ts`: the pane's every answer about a kind's trailing action row (cursor
+  rows, selection's end, Enter, `open_under_cursor`, `move_cursor` by name, the cursor across a rebuild, its MCP line),
+  `../views/DETAILS.md` § "The trailing action row". The Servers list's seams together: `../network/DETAILS.md` § "The
+  Servers list as a listing".
 - `share-mount.svelte.ts`: mounting a share from a server's share list (the wait, Cancel, the sign-in a refused mount
   asks for, the refusal, and its `mountErrorInfo` for the MCP mirror), rendered by FilePane through `RemoteConnectView`
   (§ "The connect views").
@@ -168,9 +202,8 @@ suite:
   (`../rename/DETAILS.md` § Chaining).
 - `rename-flow.svelte.ts`: the whole inline-rename flow (activation, save, the arrow-key chain). Its two siblings take
   what came out whole: `rename-dialog-answers.svelte.ts` (the extension and conflict dialogs' state and answers) and
-  `rename-tool-commit.ts` (the MCP `dialog_confirm`). They live here because they hang off the pane, but everything they
-  do is documented next to the rest of rename in `../rename/DETAILS.md`, whose `CLAUDE.md` you won't get autoloaded
-  while editing this directory.
+  `rename-tool-commit.ts` (the MCP `dialog_confirm`). All three live in `../rename/`, documented in
+  `../rename/DETAILS.md`.
 - `rename-in-place.ts`: a single-item Move confirmed inside its own folder goes to the SOURCE pane's
   `startRename({ commitTarget })` instead of a transfer. Why: `../../file-operations/transfer/DETAILS.md` § "Single-item
   destinations".
@@ -259,13 +292,8 @@ simultaneous error panes don't both toggle. Its `Main window/Error screen` scope
 ### Tests
 
 Colocated with the code they pin (a directory listing shows them; every alt-view component carries an `*.a11y.test.ts`
-axe sweep). Five splits the layout doesn't explain for itself:
+axe sweep). Four splits the layout doesn't explain for itself:
 
-- **The drag-drop controller suite is split in two on purpose**: `drag-drop-controller.svelte.test.ts` (handler
-  contracts, including the self-drag-identity scenarios) and `drag-drop-controller.listeners.svelte.test.ts` (Tauri
-  listener registration + the enter→over→drop cycle), sharing volume constants and builders from
-  `drag-drop-controller.test-fixtures.ts`. The `vi.mock` blocks stay DUPLICATED per file: vitest hoists them per module,
-  so they can't move into the shared fixtures.
 - **The `navigate()` headless seam suite is split by WHAT it's pinning**, sharing the fake per-pane harness from
   `navigate.test-fixtures.ts`: `navigate.commit.test.ts` (WHEN a commit lands — the P4 optimistic-vs-not ordering, the
   background-correction token/generation bookkeeping, `commitPathFromListing`'s stale-listing drop policy, and the
@@ -278,17 +306,13 @@ axe sweep). Five splits the layout doesn't explain for itself:
   unguarded async-tail lock), `listing-loader.outcomes.test.ts` (a listing error, an MTP failure, a cancel, and the
   pending-load promise), `listing-loader.navigation.test.ts` (the walk-up fallback, a cancelled load, the parent step),
   and `listing-loader.teardown.test.ts` (swap adoption, cleanup, abandoned listings). The `vi.mock` blocks stay
-  DUPLICATED per file, as in the drag-drop split.
+  DUPLICATED per file: vitest hoists them per module, so they can't move into the shared fixtures.
 - **`volume-tint.svelte.fallback.test.ts` sits beside `volume-tint.svelte.test.ts`** because the two force opposite
   `hasColorMix` branches: the main file pins it `true` to assert the `color-mix(...)` string, the fallback file forces
   the JS sRGB-mix branch and asserts hex (stubbing `getComputedStyle`, since jsdom doesn't resolve CSS custom
   properties).
-- **`integration-test-utils.ts`, `drag-drop-controller.test-fixtures.ts`, `navigate.test-fixtures.ts`, and
-  `listing-loader.test-fixtures.ts` are scaffolding, not suites** — they carry no tests of their own.
-
-The drag-drop controller owns native drag auto-scroll lifecycle because it sees every terminal drag path (`drop`,
-`leave`, `cleanup`). `FilePane.autoScrollDuringDrag` forwards one animation-frame scroll request to the active list; the
-list owns whether that means vertical Full-mode scroll or horizontal Brief-mode scroll.
+- **`integration-test-utils.ts`, `navigate.test-fixtures.ts`, and `listing-loader.test-fixtures.ts` are scaffolding, not
+  suites** — they carry no tests of their own.
 
 ## Conventions
 
@@ -395,10 +419,20 @@ things moved at once the cause wins (the filter's count or clearing over the sel
 speaks through the cursor row it lands on.
 
 **Type-to-jump factory.** One `createTypeToJumpState` instance per pane, inside `FilePane`. Reset triggers (ESC, arrows,
-Page/Home/End, Enter, Tab, Backspace, rename entry, context menu, drag start, pane switch, tab switch, dir change,
-re-sort, listing replace) all call the factory's `clearJumpState()`. The generation counter discards stale async match
-responses. Backend match runs in `crates/cmdr-listing/src/fuzzy_jump.rs`. The Servers list and a share list are
-listings, so they jump the same way.
+Page/Home/End, Enter, Tab, Backspace with no jump on, rename entry, context menu, drag start, pane switch, tab switch,
+dir change, re-sort, listing replace) all call the factory's `clearJumpState()`. Backspace mid-jump edits instead
+(`backspace`, shared with the ⌃S Jump session): it drops the last character, re-jumps, and restarts the reset timer, and
+emptying the buffer ends the jump. The generation counter discards stale async match responses. Backend match runs in
+`crates/cmdr-listing/src/fuzzy_jump.rs`. The Servers list and a share list are listings, so they jump the same way.
+
+**A held Backspace belongs to the pattern it started on** (#1642). Once a Backspace keydown edits a pattern (filter,
+jump, or either ⌃S kind), the pane's claim (`isBackspaceHoldClaimed`) makes `routeTypingKey` swallow that hold's
+auto-repeats after the pattern empties, so going up takes a fresh press. The claim ends on the Backspace keyup
+(`releaseTypingKey`, from `key-dispatch.ts`) and on any non-repeat keydown, which covers a keyup lost to a focus change.
+**Why**: nothing told a repeat from a fresh press, so holding Backspace to clear a pattern climbed the folder tree. A
+hold that starts with no pattern still repeats into `nav.parent`: climbing on purpose keeps working. The Quick Look
+panel forwards no keyups, so `QuickLookKeyEvent` carries `repeat` (`NSEvent.isARepeat`) and the next fresh press ends
+the claim.
 
 **Quick filter (Filter typing mode, the default).** `fileExplorer.typeToJump.mode` picks what typing does: `filter`
 (Total Commander's quick filter) or `jump`, and the network views always jump (`typingFilters`). `routeTypingKey`
@@ -415,7 +449,7 @@ filter), and everything the pane reads (count, rows, selection, diffs) is the fi
   to select once the person is done typing, and a wildcard typed after a short pause should still reach the pattern,
   hence a window longer than the jump delay. Mirrors Jump mode's reset timeout, so one rule covers both.
 - **The first key that runs its command instead raises a once-ever toast** (`quick-filter-typing-hint.ts`): what
-  happened and how to type it. It hides after 10 seconds, and `fileExplorer.quickFilterTypingHintSeen` in Settings >
+  happened and how to type it. It stays until closed, and `fileExplorer.quickFilterTypingHintSeen` in Settings >
   Advanced > Hints and warnings brings it back.
 
 - **One call in flight, latest pattern wins**: keystrokes that land mid-call only move `pattern`, and the loop sends
@@ -437,7 +471,8 @@ filter), and everything the pane reads (count, rows, selection, diffs) is the fi
   above the setting for this pane until Esc, the ×, or the folder changing, and it has to survive the jump reset
   triggers, so on Jump the buffer is HELD (`hold` in `type-to-jump-state.svelte.ts`): no timers, and `clear` is a no-op
   until `release`. Both kinds take `routeFilterKey`, so Backspace edits and arrows navigate either way; Backspace on an
-  empty badge closes it. The network views open on Jump and stay there; a load or search results ignores the key.
+  empty badge closes it, and a held one's later repeats stop there (the held-Backspace claim above). The network views
+  open on Jump and stay there; a load or search results ignores the key.
 - **Decision: the caret is drawn, ❌ not a text field.** A real input would take DOM focus off the list (the focus model
   above) and the arrows with it, and moving around while the pattern stays editable is the point of ⌃S. So edits happen
   at the end only. It doesn't blink, which would keep the compositor awake while a badge is up.
@@ -644,10 +679,11 @@ volume-id string. The record has two halves, and which half answers is the whole
   the listing's volume) and announced through `open-with-copy-bridge.ts`.
 - **❗ Nothing switches exhaustively over `VolumeKind`.** Every consumer is a positive-list comparison, so a new member
   compiles clean everywhere and silently falls out of each list. The five to walk when you add one:
-  `pane/clipboard-operations.ts` (the system-clipboard refusal — a missed kind puts an unusable scheme path on the OS
-  clipboard), `volume-tint.svelte.ts::tintForKind` (falls through to `'none'`), `search/search-target-volume.ts` (a
-  missed remote kind gets the LOCAL coverage voice), `open-terminal/terminal-target.ts::canOpenTerminalIn`, and
-  `rowIsOsVisible` (a missed kind offers `Share` on a row with no file behind it).
+  `pane/file-operations/clipboard-operations.ts` (the system-clipboard refusal — a missed kind puts an unusable scheme
+  path on the OS clipboard), `volume-tint.svelte.ts::tintForKind` (falls through to `'none'`),
+  `search/search-target-volume.ts` (a missed remote kind gets the LOCAL coverage voice),
+  `open-terminal/terminal-target.ts::canOpenTerminalIn`, and `rowIsOsVisible` (a missed kind offers `Share` on a row
+  with no file behind it).
 - **To add virtual volume #3:** add a `VolumeKind` member, a table row, and a `volumeKindOf` branch, then walk those
   five.
 - **To add a real backend:** override `is_writable` and answer `BackendKind::can_be_indexed` in Rust, then give its
@@ -1290,10 +1326,12 @@ here. `handleSubmit` (someone typing into the dialog) re-dispatches the parked c
 `redispatchBirthOperation`: it settles the transfer and the agent runs `copy` / `move` again, so extraction reaches disk
 through the same confirmation and token gate as every other write instead of falling out of an unlock. It also dodges
 the stale-context hazard below, since a fresh `copy` reads current pane state rather than context captured before the
-prompt. Browse mode has no such split: re-listing is a read, so both answers retry. Whole contract, including why the
-parked operation is already settled: `apps/desktop/src-tauri/src/tools/actions/DETAILS.md` § "Answering the password
-prompt". Raising or clearing the prompt also mirrors it to the backend (`notifyArchivePasswordPrompt` / `-Dismissed`),
-which is what lets `cmdr://state` name the archive at all; ❌ the password is never part of that mirror.
+prompt. Browse mode has no such split: re-listing is a read, so both answers retry. "Open with" on a file in a locked
+archive borrows browse mode too (`promptUnlock`, `../open-with-copy-bridge.ts`), so an agent's answer there launches the
+app the person picked; the launch writes only a temp copy. Whole contract, including why the parked operation is already
+settled: `apps/desktop/src-tauri/src/tools/actions/DETAILS.md` § "Answering the password prompt". Raising or clearing
+the prompt also mirrors it to the backend (`notifyArchivePasswordPrompt` / `-Dismissed`), which is what lets
+`cmdr://state` name the archive at all; ❌ the password is never part of that mirror.
 
 **The unlock flow can't aim the re-dispatch either.** `unlock-flow.svelte.ts` owns the prompt and both its modes but
 holds no reference to birth context: it asks `hasBirthContext()` and then calls `redispatchBirthOperation()` or
@@ -1932,19 +1970,22 @@ survive the rebuild on the Rust side, so they aren't in that list.
   `prefers-color-scheme` flips or the `<html>` class list changes (Increase contrast); without it, dark-mode swaps
   wouldn't repaint the tint. The branch is picked once at module load via `hasColorMix` from
   `#lib/utils/webkit-compat.ts`.
-- **`DualPaneExplorer.svelte` (~1450 lines) and `FilePane.svelte` (~2815) are flagged by `file-length`.** Don't add to
-  them without extracting first. New cross-cutting state goes into a `*.svelte.ts` factory; new pure logic goes into a
-  `*.ts` helper with a colocated test. `DualPaneExplorer` has been drained to mostly its `ExplorerAPI` delegate facade +
-  factory wiring + markup: its command bodies and coordinator handlers live in the factories above (`sort-operations`,
-  `edge-flow-handlers`, `pane-mirror`, `key-dispatch`, `mcp-tab-action`, `swap-panes`, `volume-selection`, …). The
-  `dialog-state` / `rename-flow` / `type-to-jump-state` extractions are the pattern to follow.
+- **`DualPaneExplorer.svelte` and `FilePane.svelte` are on the `file-length` allowlist.** Extract before adding. Three
+  ways out, each for its own kind of code: cross-cutting state goes into a `*.svelte.ts` factory, pure logic into a
+  `*.ts` helper with a colocated test, and a visual part into a child component. `DualPaneExplorer` is mostly its
+  `ExplorerAPI` delegate facade + factory wiring + markup: its command bodies and coordinator handlers live in the
+  factories (`sort-operations`, `edge-flow-handlers`, `pane-mirror`, `key-dispatch`, `mcp-tab-action`, `swap-panes`,
+  `volume-selection`, …).
 
-  **Why not child components.** The seam that works here is **state-ownership vs command-logic**, not feature-carved
-  child components. A `<DialogCoordinator>` child-component split was rejected as "a boundary without a real
-  responsibility seam": dialogs read and write pane state heavily, and a child-component boundary severs that. Every
-  closure/factory/module extraction instead landed and stuck (`dialog-state`, `tab-operations`, `initialization`,
-  `index-events`, `listing-diff-sync`, `pane-mcp-sync`, and the explorer store). So when a "clean up the 3000-line
-  component" pass tempts you, reach for a store/factory/helper, never a child component to shrink the line count.
+  **When a child component is the right cut.** It owns a real DOM subtree and its styles, derives what it shows from
+  props, and writes no pane state: every action leaves through a callback, and the pane reaches it through a typed API
+  (`LocationBarAPI`). `chrome/LocationBar.svelte` and `chrome/DiskUsageBar.svelte` are that shape. A boundary that would
+  only forward state it can't own is the wrong cut: a `<DialogCoordinator>` was rejected because dialogs read and write
+  pane state on every path, and the same holds for FilePane's alt-view `{#if}` chain and its two list views (listing,
+  cursor, selection, and rename state on nearly every prop) and for `DualPaneExplorer`'s per-pane block (`TabBar` +
+  `PaneBoundary` + `FilePane`, about 30 callbacks closing over the explorer's factories and `bind:this` pane refs).
+  What's left in both files is that wiring and the instance APIs (`FilePaneAPI`, `ExplorerAPI`), which can't live
+  anywhere but the component's `<script>`.
 
 ## Archive browsing and editing (kind-from-path)
 
@@ -1959,8 +2000,9 @@ routing happens backend-side in `VolumeManager::resolve(volume_id, path)`.
     ENTER-IT question, for sites reading a PANE path: capability rows, the git-repo lookup, disk space, the terminal
     target, the Enter policy's already-inside check.
   - `pathInsideArchive(path)` — strictly inside (a non-empty inner path). The OPERATE-ON question, for sites acting on a
-    path: Quick Look and its cursor-follow, `isVolumeMove`, the rename permission pre-flight. The archive FILE itself is
-    an ordinary file that must be previewed, copied, moved, and renamed like any other, which is the backend's rule too.
+    path: Quick Look cursor-follow's longer debounce (an inner entry is copied out to preview), `isVolumeMove`, the
+    rename permission pre-flight. The archive FILE itself is an ordinary file that must be previewed, copied, moved, and
+    renamed like any other, which is the backend's rule too.
 
   **Why it matters, and why the frontend once got it wrong**: a single wide predicate refused Quick Look on a plain
   `.zip` and pulled its same-drive move off the local fast path. Harmless-looking until `.docx` became a browsable
@@ -2139,6 +2181,9 @@ pane renders the standard list.
   `LoadedPaneTabs`' `landOnServerByTabId`; `initialization.ts` puts it on the tab as its landing, and the pane's first
   listing of `smb://` selects that row by path (`restored-landing.svelte.ts`). History Back from a share list restores
   the cursor like any folder's.
+- **A tab switched back onto a share list shows that server's shares** (#1412): the share list is the tab's own path, so
+  the fresh pane `{#key activeTabId}` mounts lists `smb://<server>` like any folder, with ❌ no host kept on the pane to
+  lose. It asks for no sign-in on its own (no door's arrival). Pinned by `file-pane-share-list.svelte.test.ts`.
 - **Never remembered**: `persistence-subscriber.svelte.ts` records no share list as `network`'s last-used path, and a
   switch to the Servers list is always `exact` (`navigate.ts::switchVolumeArm`), so the background "better path"
   correction never trades it for a remembered or other-pane share list (each would be a dial). ❗ It used to ride on "no
@@ -2147,12 +2192,12 @@ pane renders the standard list.
 - **Every door is a path**: the Servers rows, the add-server hand-off, the mirror, `..` out of a share's top folder,
   go-to-path, MCP `nav_to_path`, and history all send the pane to `smb://<server>`. A door that has more to say queues
   the pane's ARRIVAL first (`share-list-arrival.svelte.ts`: a share to mount, the share `..` came out of), kept per pane
-  because a pinned tab opens the list in a new pane component, spent once the list lands, and dropped the moment the
-  pane is anywhere but where it was queued from or for (cmdr-reports#7). ❌ No door threads a host or a share through
-  the navigation. A landing is matched by `sameShareList`, ❌ never byte-for-byte: Rust spells the root `smb://<key>/`.
-  The mirror (`pane-mirror.ts`) RE-READS the source's cursor row before naming the share: the displayed copy runs a
-  debounce behind a move. The Servers list commits through the switch arm (`onVolumeChange`, `exact`) and loads like any
-  folder.
+  because a pinned tab opens the list in a new pane component (its `..` lands on the share and shows the hint, pinned by
+  `share-list-pane.svelte.test.ts`, #1412), spent once the list lands, and dropped the moment the pane is anywhere but
+  where it was queued from or for (cmdr-reports#7). ❌ No door threads a host or a share through the navigation. A
+  landing is matched by `sameShareList`, ❌ never byte-for-byte: Rust spells the root `smb://<key>/`. The mirror
+  (`pane-mirror.ts`) RE-READS the source's cursor row before naming the share: the displayed copy runs a debounce behind
+  a move. The Servers list commits through the switch arm (`onVolumeChange`, `exact`) and loads like any folder.
 - **Enter mounts** (`share-list-pane.svelte.ts::openShare`, ahead of `entry-activation.ts` in `handleNavigate` and the
   tool open): the share-mount controller, with no credential of the frontend's own (the backend signs in with the
   server's session credential). Its states render through the ONE `RemoteConnectView`, in FRONT of the error and list

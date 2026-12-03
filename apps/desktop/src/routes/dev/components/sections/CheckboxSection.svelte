@@ -12,37 +12,37 @@
 <SectionCard id="components-checkbox" label="Checkbox">
     <div class="grid">
         <div class="cell">
-            <p class="caption">Unchecked</p>
+            <p class="caption type-fine-print">Unchecked</p>
             <Checkbox bind:checked={unchecked} ariaLabel="Unchecked example" />
         </div>
 
         <div class="cell">
-            <p class="caption">Checked</p>
+            <p class="caption type-fine-print">Checked</p>
             <Checkbox bind:checked ariaLabel="Checked example" />
         </div>
 
         <div class="cell">
-            <p class="caption">Indeterminate</p>
+            <p class="caption type-fine-print">Indeterminate</p>
             <Checkbox {indeterminate} ariaLabel="Indeterminate example" />
         </div>
 
         <div class="cell">
-            <p class="caption">Disabled, unchecked</p>
+            <p class="caption type-fine-print">Disabled, unchecked</p>
             <Checkbox checked={false} disabled ariaLabel="Disabled unchecked example" />
         </div>
 
         <div class="cell">
-            <p class="caption">Disabled, checked</p>
+            <p class="caption type-fine-print">Disabled, checked</p>
             <Checkbox checked disabled ariaLabel="Disabled checked example" />
         </div>
 
         <div class="cell">
-            <p class="caption">With an inline label</p>
+            <p class="caption type-fine-print">With an inline label</p>
             <Checkbox bind:checked={withLabel}>Remember this device</Checkbox>
         </div>
 
         <div class="cell">
-            <p class="caption">Required (aria-required; the asterisk is the caller's own decoration)</p>
+            <p class="caption type-fine-print">Required (aria-required; the asterisk is the caller's own decoration)</p>
             <Checkbox bind:checked={required} required>I agree to the terms</Checkbox>
         </div>
     </div>
@@ -57,7 +57,5 @@
 
     .caption {
         margin: 0 0 var(--spacing-sm);
-        font-size: var(--font-size-xs);
-        color: var(--color-text-tertiary);
     }
 </style>

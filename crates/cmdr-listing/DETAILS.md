@@ -66,17 +66,16 @@ for tools and tests; the crate's own tests build a `testing::TestEngine` instead
 Every read that builds or replaces a listing runs ONE step between the volume's answer and the sort: `pipeline.rs`'s
 `Inner::prepare`, the index enrich and then the overlays, which fold in rows a PANE sees that the volume doesn't hold.
 It returns a `Prepared`, which nothing else can build, and `CachedListing::new` and `update_listing_entries` take
-nothing else, so a read path that skips the overlays doesn't compile. Five paths go through it, each pinned by
-`overlay_read_paths_test.rs`: the streaming read, the test-only sync start (`operations.rs`), a backend's `FullRefresh`
-(`refresh.rs`'s `notify_full_refresh_locked`), a backend swap's re-read (`foreign_path::respell_listing`), and the
-watcher's full re-read, also ⌘R (`Listings::refresh`, `reread.rs`, which lists through
-`Volume::list_directory_for_refresh`: a re-read comes because the cache may be stale, so a backend whose cheap listing
-can lag reads past it there, `crates/cmdr-local/DETAILS.md` § "The Windows sibling"). Its `std::fs` fallback, with no
-volume to decorate through, keeps the count the listing had (`OverlayRows::Unchanged`). A device backend's `Replaced`
-hand-over is synchronous and can't wait on the overlays' blocking gather, so it asks only their zero-I/O `applies_to`,
-over the handed-over entries (`Inner::prepare_handed_over`): none applies (every device backend today) and it records
-zero contributed rows; one applies and the arm drops the backend's entries and re-reads the directory as a `FullRefresh`
-does.
+nothing else, so a read path that skips the overlays doesn't compile. Four paths go through it, each pinned by
+`overlay_read_paths_test.rs`: the streaming read, a backend's `FullRefresh` (`refresh.rs`'s
+`notify_full_refresh_locked`), a backend swap's re-read (`foreign_path::respell_listing`), and the watcher's full
+re-read, also ⌘R (`Listings::refresh`, `reread.rs`, which lists through `Volume::list_directory_for_refresh`: a re-read
+comes because the cache may be stale, so a backend whose cheap listing can lag reads past it there,
+`crates/cmdr-local/DETAILS.md` § "The Windows sibling"). Its `std::fs` fallback, with no volume to decorate through,
+keeps the count the listing had (`OverlayRows::Unchanged`). A device backend's `Replaced` hand-over is synchronous and
+can't wait on the overlays' blocking gather, so it asks only their zero-I/O `applies_to`, over the handed-over entries
+(`Inner::prepare_handed_over`): none applies (every device backend today) and it records zero contributed rows; one
+applies and the arm drops the backend's entries and re-reads the directory as a `FullRefresh` does.
 
 Today's one contributor is the git portal, which puts the six virtual category rows into a repo's `.git/` listing.
 Placement matters three ways:
@@ -188,7 +187,7 @@ background indexing, not user/FS activity, so touching there could keep a truly-
 **The pane heartbeat is what proves a listing live**, not access. A pane left on a quiet folder overnight makes no reads
 and gets no FS events, so access alone let the reaper take an on-screen `~/Downloads` listing after six idle hours: the
 pane kept stale rows, its watcher was gone (new downloads never appeared), and every F3–F6 failed on the missing
-listing. Every 30 min the frontend's `file-explorer/pane/listing-liveness.ts` names each LANDED listing through
+listing. Every 30 min the frontend's `file-explorer/pane/listing/listing-liveness.ts` names each LANDED listing through
 `keep_listings_alive`, which touches the ones cached and returns the ones it no longer holds. A leaked listing stops
 being named and is reaped as before.
 
@@ -592,12 +591,12 @@ at `i` GOES. Applying the un-inverted permutation scrambles the whole listing wi
 
 ## The public surface is capped
 
-`index-crate-isolation` holds this crate to 41 root promises, 47 `Listings` methods, one public module (`host`), and 20
+`index-crate-isolation` holds this crate to 41 root promises, 48 `Listings` methods, one public module (`host`), and 20
 public items inside it. The numbers are exactly what the crate exposes, with no headroom, so an addition has to be
 argued for. Everything counted exists for a named caller:
 
 - **The handle and its vocabulary** (root): `Listings`, `ListingsBuilder` (the constructors, `builder` and `detached`,
-  are two of the 47 methods), `ListingId`, `ListingRequest`, and the `host` module.
+  are two of the 48 methods), `ListingId`, `ListingRequest`, and the `host` module.
 - **Named arguments** (root): `PaneMarks` (a pane's cursor and selection, for `resort`, `set_include_hidden`, and
   `set_name_filter_guarded`), `RowSpan` (`file_range`'s start and count), and `OnNoMatch` (the quick filter's refusal).
   Each replaces a confusable positional `usize` or `bool` pair; the IPC commands keep their wire params and build them
@@ -614,7 +613,9 @@ argued for. Everything counted exists for a named caller:
   `refresh_index_sizes` with `IndexSizes`, and the diff vocabulary the events seam carries (`DirectoryDiffBatch`,
   `DiffChange`, `DiffChangeType`). `RowFacts` (the 38th root promise) folds the deferred visible-row passes into one
   method: Finder tags and the packages macOS reports share `apply_row_facts` instead of a method each, so the next such
-  pass is a variant, not a 48th method.
+  pass is a variant, not another method. `begin_directory_read` (the 48th method) is a backend's re-read's start, the
+  host's answer to `ListingHost::begin_directory_read` (§ "Read generations", #1415); `begin_read` can't fold it in,
+  since it takes one listing id and a backend knows only a volume and a directory.
 - **Lookups and the fresh-listing oracle** (write-operation walkers, MCP, multi-rename, the index-size worker, the NFS
   poller): the ten oracle methods (`authoritative_listing` through `summaries`) and `ListingSummary`.
   `open_listing_paths` is the NFS poller's: the directories one volume's panes show, a typed question rather than a read
@@ -638,11 +639,11 @@ shipped build.
 
 ## The browser build
 
-The engine also builds for `wasm32-unknown-unknown`, hosted by `crates/cmdr-listing-wasm` for the website's demo. The
-whole difference is `cmdr-fs`'s executor-and-clock seam, `cmdr_fs::rt`, which the engine names as `crate::rt`
-(`src/rt.rs`): every spawn, sleep, timeout, and `Instant` goes through it. What it is on each target, why it's a seam,
-and how clippy enforces it: `crates/cmdr-fs/DETAILS.md` § "The browser build". Here, it covers the 50 ms diff flush, the
-stall clock, and the reaper tick.
+The engine also builds for `wasm32-unknown-unknown`, hosted by `crates/cmdr-demo` for the website's demo. The whole
+difference is `cmdr-fs`'s executor-and-clock seam, `cmdr_fs::rt`, which the engine names as `crate::rt` (`src/rt.rs`):
+every spawn, sleep, timeout, and `Instant` goes through it. What it is on each target, why it's a seam, and how clippy
+enforces it: `crates/cmdr-fs/DETAILS.md` § "The browser build". Here, it covers the 50 ms diff flush, the stall clock,
+and the reaper tick.
 
 - **What the gates cost here**: `ListingsBuilder::runtime` exists natively only, and the default runtime is
   `VolumeHost::detached().runtime()` on both targets (`rt::default_runtime`). Nothing else in the engine knows which
@@ -800,10 +801,19 @@ The `Listings` methods the backends' `cmdr_fs` `ListingHost` and the write engin
 `std::path` at their edge and cross once, in `cached_listing.rs` (`from_host_seam` / `to_host_seam`, the bridge).
 **Why:** typing them moves the crossing into `cmdr-operations`' engine (its scan walkers, pre-flights, and
 `name_rules_at` hold `PathBuf`s) and into every backend's `ListingHost` call, which grows the bridge total; they go
-typed with the write engine's starts (the plan's milestone 10d, `docs/specs/app-path-plan.md`). Nothing in the engine
-does `std::path` arithmetic on a listed name: a removal matches by name (`mutate::last_name`), never by
-`parent.join(name)`. Tests build volume paths with `testing::app` / `app_child` / `app_text` (the app path's own join),
-never `Path::join`, which adds `\` on Windows.
+typed with the write engine's starts (#1225, `docs/specs/app-path-plan.md` § "What's left"). Nothing in the engine does
+`std::path` arithmetic on a listed name: a removal matches by name (`mutate::last_name`), never by `parent.join(name)`.
+Tests build volume paths with `testing::app` / `app_child` / `app_text` (the app path's own join), never `Path::join`,
+which adds `\` on Windows.
+
+**A row's name is an address, so it's lossless** (Decision/Why, #1236): the engine and the frontend address rows by
+`FileEntry.name`, not only by path. `resort_listing` maps the selection back by name after a sort (`names_to_rows`),
+`set_listing_include_hidden` and `set_listing_name_filter` map the cursor by name, `find_file_index` finds a row by name
+(with a look-alike fallback), and a transfer's `preKnownConflicts` and `destinationName` are source names. With a lossy
+name, `caf\xe9.txt` and `caf\xe8.txt` both read `caf\u{FFFD}.txt`, and a resort could move the selection to the other
+row, so a Delete hits a file the person didn't pick. That's why `FileEntry.name` carries the same spelling as the path's
+last name, escaped losslessly once escapes go live (`ESCAPES_LIVE`; until then a non-UTF-8 local name keeps its lossy
+row), and only shown text is lossy (`shownName`; `crates/cmdr-fs/DETAILS.md` § "App paths").
 
 ## One spelling per directory (`ListingPath`)
 
@@ -896,9 +906,10 @@ anyone listening: the events seam drops what nobody hears. `DirectoryChange` var
 - `Removed(String)`: single remove by name, patches via `remove_entry_by_name` (name match, not full path — see above).
 - `Modified(FileEntry)`: single modify, patches via `update_entry_sorted`.
 - `Renamed { old_name, new_entry }`: same-dir rename (remove old + insert new).
-- `Replaced(Vec<FileEntry>)`: the backend already re-read the directory and hands the contents over; the host sorts them
-  the listing's way, diffs, stores, and publishes (`publish_replacement`). Where an overlay applies, it re-reads like
-  `FullRefresh` instead (§ "The overlay step").
+- `Replaced { entries, read }`: the backend already re-read the directory and hands the contents over, with the
+  `DirectoryRead` it took from `ListingHost::begin_directory_read` right before reading (§ "Read generations"); the host
+  sorts them the listing's way, diffs, stores, and publishes (`publish_replacement`). Where an overlay applies, it
+  re-reads like `FullRefresh` instead (§ "The overlay step").
 - `FullRefresh`: re-reads via the Volume trait, computes a diff against the cache.
 
 `Replaced` and `FullRefresh` differ only in who does the read, and both end in the same `publish_replacement`. Report
@@ -1083,9 +1094,13 @@ the stuck call answers when the server comes back differs by filesystem, so reco
 - **`smbfs`**: blocks for as long as the server is silent (116 s observed, with no sign of ending), then answers
   `ENOTCONN` the instant the server is back, and the kernel drops the mount (macOS 27.0, `docker pause` on a Samba
   fixture mounted with `mount_smbfs`, `ls` timed from a second shell, 2026-10-02).
-- **NFS (hard mount)**: blocks until the server answers, then completes, or refuses with `EPERM` if it comes back with
-  stricter exports (the NAS in the issue rewrote its exports as `secure` on restart). Reasoned from GitHub issue #305,
-  not reproduced here.
+- **NFS (hard mount)**: blocks for as long as the service is stopped (56 s observed), then answers the instant it's
+  back: `EPERM` when it returns with stricter exports, and every later call on the mount too, until the export allows
+  this Mac again, when the same mount works with no remount. A QNAP rewrites its exports as `secure` on every NFS start,
+  so after a restart that's the usual answer (verified on QuTS hero h6.0.1 and macOS 27, `mount_nfs -o vers=3` on an
+  export flipped to `insecure`, `/etc/init.d/nfs stop` and `start`, `ls` timed from a second shell, 2026-12-02). In a
+  dev build the pane showed "Still waiting for this folder" 8 s in, then landed on the `EPERM` within 2 s of the
+  restart, as a permission screen whose System Settings advice doesn't fit a server's refusal (#1651).
 
 **The watch.** `read_until_answered` races each read against `StallPolicy::stall_after` (8 s) of silence: no entry count
 growth, since a local read stuck on one `stat` repeats the same number every progress tick. 8 s clears the 0.3–6 s a
@@ -1215,8 +1230,13 @@ When each one takes it, because a generation taken too early drops a FRESHER rea
 - A `FullRefresh` after acquiring its turn, right before `list_directory`, never while queued.
 - `refresh` and the respell after resolving the volume, right before the read.
 - `begin_read` when the ticket is issued, before the app's own read, so it dates the read rather than the hand-over.
-- `Replaced` on arrival. The backend's read predates that a little; accepted, since dating it needs a `cmdr_fs` change
-  and the backend serializes its own re-reads.
+- `Replaced` when the backend calls `ListingHost::begin_directory_read`, right before its own read (MTP's
+  `publish_directory`, before it even clears its listing cache). The engine answers `Inner::begin_directory_read`: a
+  `ReadInFlight` on every listing showing the directory, wrapped in the opaque `cmdr_fs::volume::DirectoryRead` the
+  `Replaced` carries back. Each listing it covers lands at that generation; a listing opened since, or an undated read
+  (`DirectoryRead::undated`, the seam's default, and the Servers list's re-list from memory), lands at one taken on
+  arrival, which the arm always starts too. The token is `Clone` (an `Arc`, since `DirectoryChange` is), so a clone kept
+  elsewhere keeps its listings noting patches until it drops.
 - The streaming read's insert publishes `ReadGeneration::INSERT` (0), so any later re-read wins.
 
 Equal generations both land: the respell writes one read twice when the spelling changed.
@@ -1254,15 +1274,14 @@ carried the older state, and nothing corrected it: a 3,000-file `cmd` loop on Wi
   own observation stands, with no re-read. So does every owed name when nothing serves the volume (the host's `std::fs`
   read): a change after the patch sends its own event. Only a landing that owed a re-read answers `NoVolume` there, and
   the watcher reads again at most three times.
-- **Known gap.** A backend's `Replaced` is dated on arrival (above), so a patch that landed while the backend itself was
-  reading isn't owed a check: #1415.
 - **Module shape.** `read_generation.rs` and `patch_log.rs` are pure-data leaves; the listing holds a `PatchLog`, and
   `settle.rs` acts on what a landing owes. Keep it that way: `CachedListing` methods in `patch_log.rs` closed a
   `cached_listing` / `patch_log` / `reread` cycle that `module-cycles` rejects.
 - **Pinned by** `reread_patch_race_test.rs`: add, remove (held and unheld), modify, a name the read also saw, the check
   racing a newer patch both ways, overlapping reads in both landing orders, the `FullRefresh`, respell, and `Replaced`
-  paths, the overflow, unnamed, case-only, and stat-lists-the-parent fallbacks, a stat that can't tell, stats that never
-  answer, a failed read and a dropped ticket, the host read, and the quiet cases.
+  paths (a dated backend read with a patch during it, #1415, and an undated one), the overflow, unnamed, case-only, and
+  stat-lists-the-parent fallbacks, a stat that can't tell, stats that never answer, a failed read and a dropped ticket,
+  the host read, and the quiet cases.
 
 **Why not put `refresh` through the turnstile.** Three breaks: `notify_full_refresh` returns early when the waiting
 berth is taken, so an awaited ⌘R would return before its read landed and E2E's `flush_file_watcher` would go flaky; a

@@ -153,10 +153,10 @@
 </script>
 
 <div class="net-vols">
-    <p class="net-intro">{tString('settings.mediaIndex.networkVolumes.intro')}</p>
+    <p class="net-intro type-caption">{tString('settings.mediaIndex.networkVolumes.intro')}</p>
 
     {#if networkVolumes.length === 0}
-        <p class="net-empty">{tString('settings.mediaIndex.networkVolumes.none')}</p>
+        <p class="net-empty type-caption">{tString('settings.mediaIndex.networkVolumes.none')}</p>
     {:else}
         <ul class="net-list" role="list">
             {#each networkVolumes as volume (volume.id)}
@@ -165,11 +165,11 @@
                 <li class="net-item">
                     <div class="net-row">
                         <div class="net-labels">
-                            <span class="net-name">{volume.name}</span>
+                            <span class="net-name type-field-label">{volume.name}</span>
                             {#if isOn}
                                 {@const line = statusLine(volume.id)}
                                 {#if line}
-                                    <span class="net-status" class:net-status-paused={state?.paused}>
+                                    <span class="net-status type-hint" class:net-status-paused={state?.paused}>
                                         {#if state?.indexing && !state.paused}
                                             <Spinner size="sm" />
                                         {/if}
@@ -192,13 +192,13 @@
                     </div>
 
                     {#if isOn}
-                        <p class="net-help">{tString('settings.mediaIndex.networkVolumes.optInHelp')}</p>
+                        <p class="net-help type-caption">{tString('settings.mediaIndex.networkVolumes.optInHelp')}</p>
                         <div class="net-row net-subrow">
                             <div class="net-labels">
                                 <span class="net-sublabel"
                                     >{tString('settings.mediaIndex.networkVolumes.alwaysLabel')}</span
                                 >
-                                <span class="net-help net-help-inline"
+                                <span class="net-help net-help-inline type-caption"
                                     >{tString('settings.mediaIndex.networkVolumes.alwaysHelp')}</span
                                 >
                             </div>
@@ -229,8 +229,6 @@
     .net-intro,
     .net-empty {
         margin: 0 0 var(--spacing-sm);
-        color: var(--color-text-secondary);
-        font-size: var(--font-size-sm);
     }
 
     .net-empty {
@@ -277,22 +275,17 @@
         display: inline-flex;
         align-items: center;
         gap: var(--spacing-xs);
-        font-weight: 500;
-        color: var(--color-text-primary);
     }
 
     .net-sublabel {
-        font-weight: 500;
-        color: var(--color-text-primary);
-        font-size: var(--font-size-sm);
+        font-weight: var(--font-weight-medium); /* allowed-typography: 12px medium primary; small-heading is semibold, so no named style fits */
+        font-size: var(--font-size-sm); /* allowed-typography: 12px medium primary; small-heading is semibold, so no named style fits */
     }
 
     .net-status {
         display: inline-flex;
         align-items: center;
         gap: var(--spacing-xs);
-        font-size: var(--font-size-sm);
-        color: var(--color-text-tertiary);
     }
 
     .net-status-paused {
@@ -301,8 +294,6 @@
 
     .net-help {
         margin: var(--spacing-xs) 0 0;
-        color: var(--color-text-secondary);
-        font-size: var(--font-size-sm);
     }
 
     .net-help-inline {

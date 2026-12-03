@@ -11,17 +11,16 @@ import {
   buildGridTemplate,
   columnDemand,
   createTabularMeasure,
-  MAX_SCROLL_HEIGHT_PX,
   MEASUREMENT_PAD,
   REACH_END_ROWS,
   reachesEnd,
   revealScrollTop,
-  scrollMapping,
   splitShareColumns,
   visibleRange,
   windowPlacement,
   type LayoutColumn,
 } from './column-list-layout'
+import { MAX_SCROLL_EXTENT_PX, scrollMapping } from './scaled-scroll'
 
 describe('columnDemand', () => {
   it('takes the widest cell or header, padded and rounded up', () => {
@@ -248,13 +247,13 @@ describe('revealScrollTop', () => {
   })
 })
 
-// Past WebKit's layout-height cap the list scrolls a scaled position (`MAX_SCROLL_HEIGHT_PX`):
+// Past WebKit's layout-height cap the list scrolls a scaled position (`MAX_SCROLL_EXTENT_PX`):
 // 2,000,000 rows of 20 px are 40M virtual pixels in a 32M-pixel scroller.
 describe('scrollMapping and windowPlacement', () => {
   const rowHeight = 20
   const viewportHeight = 200
   const count = 2_000_000
-  const mapping = scrollMapping({ count, rowHeight, viewportHeight })
+  const mapping = scrollMapping({ virtualSize: count * rowHeight, viewportSize: viewportHeight })
 
   function placementAt(scrollTop: number) {
     const range = visibleRange({
@@ -276,27 +275,30 @@ describe('scrollMapping and windowPlacement', () => {
   }
 
   it('lays out every pixel while the rows fit under the cap', () => {
-    expect(scrollMapping({ count: 1_000, rowHeight, viewportHeight })).toEqual({ contentHeight: 20_000, ratio: 1 })
+    expect(scrollMapping({ virtualSize: 20_000, viewportSize: viewportHeight })).toEqual({
+      contentSize: 20_000,
+      ratio: 1,
+    })
     expect(
       windowPlacement({
         count: 1_000,
         range: { start: 80, end: 130 },
         rowHeight,
         scrollTop: 2_000,
-        mapping: { contentHeight: 20_000, ratio: 1 },
+        mapping: { contentSize: 20_000, ratio: 1 },
       }),
     ).toEqual({ padTop: 1_600, padBottom: 20_000 - 2_600, marginTop: 0 })
   })
 
   it('caps the content past the limit and scales the scroll so the last position shows the last row', () => {
-    expect(mapping.contentHeight).toBe(MAX_SCROLL_HEIGHT_PX)
-    expect(mapping.ratio).toBeCloseTo((40_000_000 - 200) / (MAX_SCROLL_HEIGHT_PX - 200))
+    expect(mapping.contentSize).toBe(MAX_SCROLL_EXTENT_PX)
+    expect(mapping.ratio).toBeCloseTo((40_000_000 - 200) / (MAX_SCROLL_EXTENT_PX - 200))
     // The last row's bottom edge meets the viewport's bottom edge.
-    expect(shownAt(count - 1, MAX_SCROLL_HEIGHT_PX - viewportHeight)).toBeCloseTo(viewportHeight - rowHeight, 1)
+    expect(shownAt(count - 1, MAX_SCROLL_EXTENT_PX - viewportHeight)).toBeCloseTo(viewportHeight - rowHeight, 1)
   })
 
   it('keeps each drawn row at its virtual position, inside a content of fixed height', () => {
-    for (const scrollTop of [0, 7, 150, 1_234_567, 20_000_000, MAX_SCROLL_HEIGHT_PX - viewportHeight]) {
+    for (const scrollTop of [0, 7, 150, 1_234_567, 20_000_000, MAX_SCROLL_EXTENT_PX - viewportHeight]) {
       const virtualTop = scrollTop * mapping.ratio
       const first = Math.floor(virtualTop / rowHeight)
       expect(shownAt(first, scrollTop)).toBeCloseTo(first * rowHeight - virtualTop, 1)
@@ -305,7 +307,7 @@ describe('scrollMapping and windowPlacement', () => {
       expect(padBottom).toBeGreaterThanOrEqual(0)
       expect(marginTop).toBeLessThanOrEqual(0)
       const height = marginTop + padTop + (range.end - range.start) * rowHeight + padBottom
-      expect(height).toBeCloseTo(MAX_SCROLL_HEIGHT_PX, 1)
+      expect(height).toBeCloseTo(MAX_SCROLL_EXTENT_PX, 1)
       // A tiny float written as `1.4e-8px` is invalid CSS, and the old spacer would stay.
       for (const px of [padTop, padBottom, marginTop]) expect(String(px)).not.toContain('e')
     }
@@ -323,8 +325,12 @@ describe('scrollMapping and windowPlacement', () => {
   it('reveals a row by its virtual position and answers a scaled scroll position', () => {
     const ratio = mapping.ratio
     const last = revealScrollTop({ index: count - 1, rowHeight, scrollTop: 0, viewportHeight, ratio })
-    expect(last).toBeCloseTo(MAX_SCROLL_HEIGHT_PX - viewportHeight, 3)
+    expect(last).toBeCloseTo(MAX_SCROLL_EXTENT_PX - viewportHeight, 3)
     const middle = revealScrollTop({ index: 1_000_000, rowHeight, scrollTop: 0, viewportHeight, ratio })
-    expect((middle ?? 0) * ratio).toBeCloseTo(1_000_001 * rowHeight - viewportHeight, 3)
+    // A whole-pixel scroll position, rounded toward the row: its bottom edge is in view, by under one scrolled pixel.
+    expect(Number.isInteger(middle)).toBe(true)
+    const bottomGap = (middle ?? 0) * ratio + viewportHeight - 1_000_001 * rowHeight
+    expect(bottomGap).toBeGreaterThanOrEqual(0)
+    expect(bottomGap).toBeLessThan(ratio)
   })
 })

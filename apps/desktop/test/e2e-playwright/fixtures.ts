@@ -42,6 +42,7 @@ import {
   type EvaluatablePage,
 } from './app-death.js'
 import { reportAndResetPaneSplit } from './pane-split-leak.js'
+import { reportAndRejectPendingSuggestions } from './suggestion-leak.js'
 
 // Each parallel E2E shard spawns its own Tauri instance bound to a distinct
 // Unix socket. The Go check runner sets CMDR_PLAYWRIGHT_SOCKET per shard.
@@ -197,12 +198,12 @@ async function decorateTitle(tauriPage: EvaluatablePage, testInfo: TestInfo, suf
   }
 }
 
-/** Fails the test that leaked UI artifacts or a dirty fixture tree, and cleans both up. */
+/** Fails the test that leaked UI, a dirty fixture tree, an off-center divider, or a pending suggestion, and cleans each up. */
 async function failOnLeaks(tauriPage: EvaluatablePage): Promise<void> {
-  // ONE post-test leak guard, three kinds of leak: UI artifacts left on screen,
-  // a shared fixture tree left dirty, and a pane divider left off center. Both cascade into the NEXT test's
-  // beforeEach if unchecked, where the failure surfaces against the wrong test
-  // and reads as a flake. Both probes run unconditionally, both auto-clean
+  // ONE post-test leak guard, four kinds of leak: UI artifacts left on screen,
+  // a shared fixture tree left dirty, a pane divider left off center, and an AI
+  // suggestion left pending. Each cascades into the NEXT test if unchecked, where the failure surfaces against the wrong test
+  // and reads as a flake. Every probe runs unconditionally, each auto-cleans
   // AFTER the failure decision (so a leak never cascades even when this hook
   // fails), and their messages are reported together.
   const leakReports: string[] = []
@@ -279,6 +280,11 @@ async function failOnLeaks(tauriPage: EvaluatablePage): Promise<void> {
   // Pane-split leak: a moved divider narrows a pane for every later spec (`pane-split-leak.ts`).
   const splitLeak = await reportAndResetPaneSplit(tauriPage)
   if (splitLeak !== null) leakReports.push(splitLeak)
+
+  // Pending-suggestion leak: its badge covers the main-menu button off macOS (`suggestion-leak.ts`).
+  // After the overlay clean, so a leaked review dialog is closed before its groups go.
+  const suggestionLeak = await reportAndRejectPendingSuggestions(tauriPage)
+  if (suggestionLeak !== null) leakReports.push(suggestionLeak)
 
   if (leakReports.length > 0) throw new Error(leakReports.join('\n\n'))
 }

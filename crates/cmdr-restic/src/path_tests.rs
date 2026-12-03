@@ -1,7 +1,7 @@
 use super::{SnapshotRef, VIRTUAL_ENTRY_NAME, VirtualPath, child_text, classify, restic_route, short_id_of};
 use crate::test_fixtures::{app, path_in as at};
 use cmdr_fs::app_path::AppPathBuf;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 const VIEW: &str = "/Volumes/testshare/backups/test-restic/Browse snapshots";
 
@@ -19,36 +19,31 @@ fn bridge_value(text: &str) -> AppPathBuf {
     crate::hub::bridged(Path::new(text)).into_owned()
 }
 
+/// [`restic_route`]'s answer for `text`, as text.
+fn route(text: &str) -> Option<String> {
+    restic_route(&app(text)).map(|root| root.as_str().to_owned())
+}
+
 #[test]
 fn the_route_is_the_folder_holding_the_first_browse_snapshots_component() {
-    assert_eq!(
-        restic_route(Path::new(
-            "/Volumes/testshare/backups/test-restic/Browse snapshots/latest/Users"
-        )),
-        Some(PathBuf::from("/Volumes/testshare/backups/test-restic"))
-    );
-    assert_eq!(
-        restic_route(Path::new(VIEW)),
-        Some(PathBuf::from("/Volumes/testshare/backups/test-restic"))
-    );
+    const REPO: &str = "/Volumes/testshare/backups/test-restic";
+    assert_eq!(route(&format!("{VIEW}/latest/Users")).as_deref(), Some(REPO));
+    assert_eq!(route(VIEW).as_deref(), Some(REPO));
     // A backed-up repo inside a snapshot still routes at the FIRST boundary: the
     // outer repo serves everything below it.
     assert_eq!(
-        restic_route(Path::new("/r/Browse snapshots/latest/backup/Browse snapshots/x")),
-        Some(PathBuf::from("/r"))
+        route("/r/Browse snapshots/latest/backup/Browse snapshots/x").as_deref(),
+        Some("/r")
     );
 }
 
 #[test]
 fn a_path_without_the_component_never_routes() {
-    assert_eq!(
-        restic_route(Path::new("/Volumes/testshare/backups/test-restic/snapshots")),
-        None
-    );
+    assert_eq!(route("/Volumes/testshare/backups/test-restic/snapshots"), None);
     // A near miss is a different name, not a route.
-    assert_eq!(restic_route(Path::new("/r/browse snapshots/latest")), None);
-    assert_eq!(restic_route(Path::new("/r/Browse snapshots.txt")), None);
-    assert_eq!(restic_route(Path::new("/")), None);
+    assert_eq!(route("/r/browse snapshots/latest"), None);
+    assert_eq!(route("/r/Browse snapshots.txt"), None);
+    assert_eq!(route("/"), None);
 }
 
 #[test]

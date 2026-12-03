@@ -11,6 +11,10 @@ the listing left "Version changes" and "System requirements" empty, so both were
 submitting; check them every time, or a submit may blank them. The form also loads Price as `59.00`, which went in as
 loaded (the live page shows "$59.00").
 
+**Not yet submitted**: the SMB bullet's speed claim (2026-12-03) now matches the measured note
+`docs/notes/smb-vs-macos-bench-2026-12-03.md` and the site's `apps/website/src/lib/smb-speed.ts`; the live page still
+says "up to 100x". Change the number only together with that note.
+
 v0.61.0 went live (checked 2026-11-28): submitted 2026-11-14, reviewer pinged the same day (the fields below are what
 went in), with the screenshots converted from the 2026-10-26 masters. Before it, v0.53.0 was submitted 2026-10-15 with
 the reviewer pinged the same day; the live page showed v0.46.0 then. The v0.47.0, v0.49.0, and v0.55.0 updates were
@@ -111,8 +115,8 @@ A blazing-fast, keyboard-driven two-pane file manager for macOS, with fully opti
     handles iPhones natively.
   </li>
   <li>
-    <strong>SMB:</strong> Full access to network drives over a custom SMB implementation, which is up to 100x faster
-    than the macOS client. Copies within a share happen in-place on the server.
+    <strong>SMB:</strong> Full access to network drives over a custom SMB implementation, which lists folders and copies
+    small files 8–40x faster than macOS does. Copies within a share stay on the server.
   </li>
   <li>
     <strong>More servers:</strong> Full support for SFTP, NFS, WebDAV (Nextcloud and others), and S3 servers (AWS, R2,

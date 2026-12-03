@@ -29,7 +29,7 @@
   /* Typography */
   font-size: var(--font-size-sm);
   font-family: var(--font-system);
-  font-weight: 400;
+  font-weight: var(--font-weight-regular);
   line-height: var(--font-line-height-normal);
   color: var(--color-tooltip-fg);
   padding: var(--spacing-tooltip-padding);
@@ -69,7 +69,7 @@
 .cmdr-tooltip-kbd {
   font-size: var(--font-size-xs);
   font-family: var(--font-mono);
-  font-weight: 500;
+  font-weight: var(--font-weight-medium);
   line-height: var(--font-line-height-flat);
   color: var(--color-accent-text);
   background: var(--color-accent-subtle);

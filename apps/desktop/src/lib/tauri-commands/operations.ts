@@ -6,7 +6,7 @@
 
 import type { UnlistenFn } from '@tauri-apps/api/event'
 import { commands, events } from '#lib/ipc/bindings.js'
-import { throwIpcError } from './ipc-types'
+import { forwardIpc, listenEvent, listenVoidEvent, throwIpcError, unwrapIpc } from './ipc-types'
 import type {
   LockedSourcesAnswer,
   LockedSourcesAnswerOutcome,
@@ -28,7 +28,6 @@ import type {
   TreeRowState,
   TreeWindow,
   WriteLockedSourcesEvent,
-  WriteProgressEvent,
   WriteSourcesGoneEvent,
 } from '#lib/ipc/bindings.js'
 import { popContextMenu } from './in-page-menus'
@@ -59,16 +58,12 @@ export type {
 
 /** Snapshot of every operation the manager currently tracks (queued, running,
  *  paused, and recently-terminal until it's pruned). */
-export async function listOperations(): Promise<OperationSnapshot[]> {
-  return commands.listOperations()
-}
+export const listOperations = forwardIpc(() => commands.listOperations)
 
 /** The newest `write-progress` tick of every live operation that has emitted
  *  one. A paused operation emits nothing, so a window opening during the pause
  *  seeds its rows from this rather than waiting for the next Resume. */
-export async function latestOperationProgress(): Promise<WriteProgressEvent[]> {
-  return commands.latestOperationProgress()
-}
+export const latestOperationProgress = forwardIpc(() => commands.latestOperationProgress)
 
 /** A window of an operation's live transfer tree, or the backend's typed reason
  *  there's none. */
@@ -90,54 +85,33 @@ export async function getTransferTreeView(
 /** The dialog showing an operation's tree closed. A settled operation keeps its
  *  tree so that dialog can pull its final rows; this lets it go before the
  *  backend's safety TTL does. A no-op for a running operation. */
-export async function releaseTransferTree(operationId: string): Promise<void> {
-  await commands.releaseTransferTree(operationId)
-}
+export const releaseTransferTree = forwardIpc(() => commands.releaseTransferTree)
 
 /** Cancel one operation, keeping already-copied files (rollback = false). A
  *  queued op is dropped before it spawns; a running/paused op stops and keeps
  *  partials. */
-export async function cancelOperation(operationId: string): Promise<void> {
-  await commands.cancelOperation(operationId)
-}
+export const cancelOperation = forwardIpc(() => commands.cancelOperation)
 
 /** A queued operation found some of its sources gone when its turn came. With
  *  `next: 'awaiting_answer'` it waits for `continueWithoutGoneSources` or a
  *  cancel; with `'nothing_left'` it already completed and this only says why. */
-export async function onWriteSourcesGone(callback: (event: WriteSourcesGoneEvent) => void): Promise<UnlistenFn> {
-  return events.writeSourcesGone.listen((event) => {
-    callback(event.payload)
-  })
-}
+export const onWriteSourcesGone = listenEvent(() => events.writeSourcesGone)
 
 /** Carries a queued operation on with the sources that are still there. The
  *  outcome says whether this answer is the one that reached it. */
-export async function continueWithoutGoneSources(operationId: string): Promise<SourcesGoneAnswerOutcome> {
-  return commands.continueWithoutGoneSources(operationId)
-}
+export const continueWithoutGoneSources = forwardIpc(() => commands.continueWithoutGoneSources)
 
 /** A move found Locked items among what it moves and waits, before any byte
  *  moves, for `answerLockedSources` or a cancel. */
-export async function onWriteLockedSources(callback: (event: WriteLockedSourcesEvent) => void): Promise<UnlistenFn> {
-  return events.writeLockedSources.listen((event) => {
-    callback(event.payload)
-  })
-}
+export const onWriteLockedSources = listenEvent(() => events.writeLockedSources)
 
 /** Answers a move's Locked-items question: unlock them for the move, or skip
  *  them. The outcome says whether this answer is the one that reached it. */
-export async function answerLockedSources(
-  operationId: string,
-  answer: LockedSourcesAnswer,
-): Promise<LockedSourcesAnswerOutcome> {
-  return commands.answerLockedSources(operationId, answer)
-}
+export const answerLockedSources = forwardIpc(() => commands.answerLockedSources)
 
 /** Cancel several operations at once (the "Cancel selected" action). Same
  *  keep-partials semantics as `cancelOperation`. */
-export async function cancelOperations(operationIds: string[]): Promise<void> {
-  await commands.cancelOperations(operationIds)
-}
+export const cancelOperations = forwardIpc(() => commands.cancelOperations)
 
 /** Pause one running operation in place. It keeps its lane slot and can be
  *  resumed; its snapshot status flips to `paused`.
@@ -173,45 +147,28 @@ export async function resumeAll(): Promise<void> {
  *  outcome is the operation's place after the request, which the window
  *  announces: it's the one answer `operations-changed` can't give a screen
  *  reader, since the list re-renders silently. */
-export async function moveQueuedOperation(
-  operationId: string,
-  direction: QueueMoveDirection,
-): Promise<QueueMoveOutcome> {
-  return commands.moveQueuedOperation(operationId, direction)
-}
+export const moveQueuedOperation = forwardIpc(() => commands.moveQueuedOperation)
 
 /** Put a waiting operation at `position` in line (1-based, counting waiting
  *  operations only): the drop of a drag in the queue window. Answers like
  *  `moveQueuedOperation`, plus `unchanged` for a drop where it already was. */
-export async function placeQueuedOperation(operationId: string, position: number): Promise<QueueMoveOutcome> {
-  return commands.placeQueuedOperation(operationId, position)
-}
+export const placeQueuedOperation = forwardIpc(() => commands.placeQueuedOperation)
 
 /** Drop one retained failure from the snapshot. Dismissal is always explicit —
  *  a failed row waits until someone reads it, however long that takes. */
-export async function dismissFailedOperation(operationId: string): Promise<void> {
-  await commands.dismissFailedOperation(operationId)
-}
+export const dismissFailedOperation = forwardIpc(() => commands.dismissFailedOperation)
 
 /** Start a retained failure again as a new operation (the queue row's Retry).
  *  The backend kept how it started (`routing/retry.rs`), so this works from any
  *  window. A started retry replaces the failed row; a refused one (the volume is
  *  gone) rejects with the typed `WriteOperationError` and leaves the row. */
-export async function retryFailedOperation(operationId: string): Promise<RetryOutcome> {
-  const res = await commands.retryFailedOperation(operationId)
-  if (res.status === 'error') throwIpcError(res.error)
-  return res.data
-}
+export const retryFailedOperation = unwrapIpc(() => commands.retryFailedOperation)
 
 /** Edit > Select all (⌘A) while the queue window is focused. The menu
  *  accelerator fires before the page's keydown sees ⌘A, so this is how the
  *  window learns of it (`menu_handlers.rs` routes it here instead of the native
  *  `selectAll:`). Returns an `UnlistenFn`. */
-export async function onQueueSelectAll(callback: () => void): Promise<UnlistenFn> {
-  return events.queueSelectAll.listen(() => {
-    callback()
-  })
-}
+export const onQueueSelectAll = listenVoidEvent(() => events.queueSelectAll)
 
 /** Pops a queue row's right-click menu at the pointer, native or in-page by the platform
  *  (`popContextMenu`). `entries` is the window's own list (`queue-row-menu.ts`); `shortcuts`
@@ -235,15 +192,9 @@ export async function onQueueRowContextAction(callback: (action: QueueRowMenuAct
 }
 
 /** Drop every retained failure (the queue toolbar's "Dismiss all"). */
-export async function dismissAllFailedOperations(): Promise<void> {
-  await commands.dismissAllFailedOperations()
-}
+export const dismissAllFailedOperations = forwardIpc(() => commands.dismissAllFailedOperations)
 
 /** Subscribe to the thin registry snapshot (membership + lifecycle status). The
  *  queue window reduces this into its row set. Returns an `UnlistenFn`; call it
  *  on teardown or you leak the listener. */
-export async function onOperationsChanged(callback: (event: OperationsChanged) => void): Promise<UnlistenFn> {
-  return events.operationsChanged.listen((event) => {
-    callback(event.payload)
-  })
-}
+export const onOperationsChanged = listenEvent(() => events.operationsChanged)

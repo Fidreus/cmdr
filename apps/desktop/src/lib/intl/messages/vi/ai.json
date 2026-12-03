@@ -609,9 +609,9 @@
   "@ai.secretError.title": {
     "sourceHash": "4612cfb"
   },
-  "ai.secretError.body": "{platform, select, macos {{op, select, save {Mở Truy cập chuỗi khóa và kiểm tra mục “Cmdr”, hoặc xóa mục đó rồi thử lưu lại.} other {Mở Truy cập chuỗi khóa, tìm mục “Cmdr”, cấp quyền truy cập, hoặc xóa mục đó rồi nhập lại khóa của bạn.}}} windows {{op, select, save {Mở Trình quản lý thông tin xác thực, kiểm tra mục “Cmdr” trong Thông tin xác thực Windows, hoặc gỡ bỏ mục đó rồi thử lưu lại.} other {Mở Trình quản lý thông tin xác thực, tìm mục “Cmdr” trong Thông tin xác thực Windows, hoặc gỡ bỏ mục đó rồi nhập lại khóa của bạn.}}} linuxGnome {Mở khóa chùm chìa khóa của bạn trong Mật khẩu và Chìa khóa rồi thử lại.} linuxKde {Mở khóa ví của bạn trong KWalletManager rồi thử lại.} other {Mở khóa kho khóa của bạn (ứng dụng Passwords / Keyrings) rồi thử lại.}}",
+  "ai.secretError.body": "{platform, select, macos {{op, select, save {Mở Truy cập chuỗi khóa và kiểm tra mục “Cmdr”, hoặc xóa mục đó rồi thử lưu lại.} other {Mở Truy cập chuỗi khóa, tìm mục “Cmdr”, cấp quyền truy cập, hoặc xóa mục đó rồi nhập lại khóa của bạn.}}} windows {{op, select, save {Mở Trình quản lý thông tin xác thực, kiểm tra mục “Cmdr” trong Thông tin xác thực Windows, hoặc gỡ bỏ mục đó rồi thử lưu lại.} other {Mở Trình quản lý thông tin xác thực, tìm mục “Cmdr” trong Thông tin xác thực Windows, hoặc gỡ bỏ mục đó rồi nhập lại khóa của bạn.}}} linuxGnome {Mở khóa chùm chìa khóa của bạn trong Mật khẩu và Chìa khóa rồi thử lại.} linuxKde {Mở khóa ví của bạn trong KWalletManager rồi thử lại.} other {Mở khóa kho khóa của bạn rồi thử lại.}}",
   "@ai.secretError.body": {
-    "sourceHash": "8a5496f"
+    "sourceHash": "76e742d"
   },
   "ai.secretError.genericTitle": "{op, select, save {Không thể lưu khóa API của bạn.} other {Không thể đọc khóa API đã lưu của bạn.}}",
   "@ai.secretError.genericTitle": {
@@ -625,9 +625,9 @@
   "@ai.secretError.removeTitle": {
     "sourceHash": "5986628"
   },
-  "ai.secretError.removeBody": "{platform, select, macos {Mở Truy cập chuỗi khóa, tìm mục “Cmdr” rồi xóa mục đó.} windows {Mở Trình quản lý thông tin xác thực, tìm mục “Cmdr” trong Thông tin xác thực Windows rồi gỡ bỏ mục đó.} linuxGnome {Mở khóa chùm chìa khóa của bạn trong Mật khẩu và Chìa khóa rồi thử lại.} linuxKde {Mở khóa ví của bạn trong KWalletManager rồi thử lại.} other {Mở khóa kho khóa của bạn (ứng dụng Passwords / Keyrings) rồi thử lại.}}",
+  "ai.secretError.removeBody": "{platform, select, macos {Mở Truy cập chuỗi khóa, tìm mục “Cmdr” rồi xóa mục đó.} windows {Mở Trình quản lý thông tin xác thực, tìm mục “Cmdr” trong Thông tin xác thực Windows rồi gỡ bỏ mục đó.} linuxGnome {Mở khóa chùm chìa khóa của bạn trong Mật khẩu và Chìa khóa rồi thử lại.} linuxKde {Mở khóa ví của bạn trong KWalletManager rồi thử lại.} other {Mở khóa kho khóa của bạn rồi thử lại.}}",
   "@ai.secretError.removeBody": {
-    "sourceHash": "ab0d2ec"
+    "sourceHash": "cb3cd40"
   },
   "ai.managed.aiOff": "Tổ chức của bạn đã tắt AI trong Cmdr.",
   "@ai.managed.aiOff": {

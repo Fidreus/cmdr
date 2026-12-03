@@ -51,6 +51,10 @@
   "@settings.archives.bundle.description": {
     "sourceHash": "c69721a"
   },
+  "settings.archives.compressFormat.description": "Lo que crea el comando Comprimir. Un zip se abre casi en cualquier lugar; un 7z suele ser más pequeño. Elegir un formato en el diálogo Comprimir también lo cambia.",
+  "@settings.archives.compressFormat.description": {
+    "sourceHash": "538191a"
+  },
   "settings.mediaIndex.privacyNote": "Esto se ejecuta por completo en tu Mac usando el framework Vision integrado de Apple. Tus imágenes nunca salen de tu computadora y no interviene ningún proveedor de IA ni clave de API.",
   "@settings.mediaIndex.privacyNote": {
     "sourceHash": "98b937a"
@@ -139,9 +143,9 @@
   "@settings.behavior.fileSystemWatching.globalGoToLatestShortcut.acknowledged.description": {
     "sourceHash": "378530d"
   },
-  "settings.search.autoApply.description": "{platform, select, windows {Las búsquedas empiezan 1 segundo después de que dejes de escribir. Las búsquedas con IA esperan, porque cuestan dinero. Cuando está desactivado, presiona Intro o selecciona el botón de ejecutar.} other {Las búsquedas empiezan 1 segundo después de que dejes de escribir. Las búsquedas con IA esperan, porque cuestan dinero. Cuando está desactivado, presiona Intro o haz clic en el botón de ejecutar.}}",
+  "settings.search.autoApply.description": "{platform, select, windows {Las búsquedas empiezan 1 segundo después de que dejes de escribir. Las búsquedas con IA esperan a que presiones Intro, porque cuestan dinero. Cuando está desactivado, presiona Intro o selecciona el botón de ejecutar.} other {Las búsquedas empiezan 1 segundo después de que dejes de escribir. Las búsquedas con IA esperan a que presiones Intro, porque cuestan dinero. Cuando está desactivado, presiona Intro o haz clic en el botón de ejecutar.}}",
   "@settings.search.autoApply.description": {
-    "sourceHash": "8effda0"
+    "sourceHash": "d5e1462"
   },
   "settings.search.autoApply.summary": "Ejecuta las búsquedas por nombre y por regex mientras escribes. Las búsquedas con IA esperan a que presiones Intro.",
   "@settings.search.autoApply.summary": {
@@ -223,9 +227,9 @@
   "@settings.advanced.maxLogStorageMb.description": {
     "sourceHash": "fadbab0"
   },
-  "settings.advanced.logLlmCalls.description": "{platform, select, macos {Cmdr las escribe en la carpeta llm-logs para depurar. Estos archivos se quedan en tu Mac.} windows {Cmdr las escribe en la carpeta llm-logs para depurar. Estos archivos se quedan en tu PC.} other {Cmdr las escribe en la carpeta llm-logs para depurar. Estos archivos se quedan en tu computadora.}}",
+  "settings.advanced.logLlmCalls.description": "{platform, select, macos {Cmdr escribe las solicitudes a la IA y sus respuestas en la carpeta llm-logs para depurar. Estos archivos se quedan en tu Mac.} windows {Cmdr escribe las solicitudes a la IA y sus respuestas en la carpeta llm-logs para depurar. Estos archivos se quedan en tu PC.} other {Cmdr escribe las solicitudes a la IA y sus respuestas en la carpeta llm-logs para depurar. Estos archivos se quedan en tu computadora.}}",
   "@settings.advanced.logLlmCalls.description": {
-    "sourceHash": "7903adb"
+    "sourceHash": "0d1c09e"
   },
   "settings.onboarding.fullDiskAccessChoice.label": "Elección de acceso completo al disco",
   "@settings.onboarding.fullDiskAccessChoice.label": {
@@ -295,9 +299,9 @@
   "@settings.askCmdr.spendPause.keywords": {
     "sourceHash": "abae628"
   },
-  "settings.askCmdr.proactive.description": "Observa las carpetas en las que trabajas para encontrar algo que valga la pena sugerir.",
+  "settings.askCmdr.proactive.description": "Cmdr observa las carpetas en las que trabajas para encontrar algo que valga la pena sugerir.",
   "@settings.askCmdr.proactive.description": {
-    "sourceHash": "2ac2b95"
+    "sourceHash": "a8f4a22"
   },
   "settings.askCmdr.memory.notAllForgotten": "Cmdr no pudo eliminar todas las notas. Abre la carpeta de notas para eliminar el resto.",
   "@settings.askCmdr.memory.notAllForgotten": {

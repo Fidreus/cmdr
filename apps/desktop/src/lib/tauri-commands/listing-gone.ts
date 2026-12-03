@@ -4,7 +4,7 @@
  * Every listing-read wrapper in `file-listing.ts` throws through
  * `throwListingLookupError`, which reports only `gone` to listeners, so the pane showing
  * that listing can re-list instead of serving stale rows to every later command.
- * The listener that acts on it is `file-explorer/pane/listing-liveness.ts`.
+ * The listener that acts on it is `file-explorer/pane/listing/listing-liveness.ts`.
  */
 import type { ListingLookupError } from '#lib/ipc/bindings.js'
 import { TypedFailure, failureOf } from '#lib/ipc/typed-failure.js'

@@ -515,6 +515,18 @@
   "@errors.listing.remotePermissionDenied.suggestion": {
     "sourceHash": "8481dce"
   },
+  "errors.listing.nfsMountRefused.title": "{platform, select, macos {Server odmítl tento Mac} other {Server odmítl tento počítač}}",
+  "@errors.listing.nfsMountRefused.title": {
+    "sourceHash": "3d3daba"
+  },
+  "errors.listing.nfsMountRefused.explanation": "{platform, select, macos {Složka `{path}` je ve sdílené složce NFS, jejíž server tento Mac nepouští dovnitř. O tom, které počítače se můžou připojit, rozhoduje server, takže to žádné nastavení na tomto Macu nezmění.} other {Složka `{path}` je ve sdílené složce NFS, jejíž server tento počítač nepouští dovnitř. O tom, které počítače se můžou připojit, rozhoduje server, takže to žádné nastavení na tomto počítači nezmění.}}",
+  "@errors.listing.nfsMountRefused.explanation": {
+    "sourceHash": "81f55cb"
+  },
+  "errors.listing.nfsMountRefused.suggestion": "{platform, select, macos {Co můžete zkusit:\n- Připojte se raději přes Cmdr: otevřete **Servery** a připojte se k tomuto serveru odtud. Vlastní připojení NFS v Cmdru nemusí sdílenou složku připojovat jako svazek a často projde i tam, kde server odmítne svazek připojený na tomto Macu\n- Zkontrolujte na serveru pravidla NFS pro tuto sdílenou složku: mnoho zařízení NAS pouští jen připojení z privilegovaných portů nebo z adres na svém seznamu. Povolte tam tento Mac\n- Po restartu serveru tato pravidla zkontrolujte znovu: některá zařízení NAS je při každém restartu přepisují} other {Co můžete zkusit:\n- Připojte se raději přes Cmdr: otevřete **Servery** a připojte se k tomuto serveru odtud. Vlastní připojení NFS v Cmdru nemusí sdílenou složku připojovat jako svazek a často projde i tam, kde server odmítne svazek připojený na tomto počítači\n- Zkontrolujte na serveru pravidla NFS pro tuto sdílenou složku: mnoho zařízení NAS pouští jen připojení z privilegovaných portů nebo z adres na svém seznamu. Povolte tam tento počítač\n- Po restartu serveru tato pravidla zkontrolujte znovu: některá zařízení NAS je při každém restartu přepisují}}",
+  "@errors.listing.nfsMountRefused.suggestion": {
+    "sourceHash": "e6367ae"
+  },
   "errors.listing.phoneRefused.title": "Tuto složku si telefon nechává pro sebe",
   "@errors.listing.phoneRefused.title": {
     "sourceHash": "f41a6b7"
@@ -1209,6 +1221,18 @@
   "@errors.write.sourceNotFound.suggestion": {
     "sourceHash": "1a6cd17"
   },
+  "errors.write.sourceAlreadyAtDestination.title": "Už přesunuto",
+  "@errors.write.sourceAlreadyAtDestination.title": {
+    "sourceHash": "4c7fd36"
+  },
+  "errors.write.sourceAlreadyAtDestination.message": "Položka „{name}“ už ve své původní složce není a „{destination}“ už existuje. Dřívější přesun se nejspíš dokončil, i když to Cmdr tehdy nemohl potvrdit.",
+  "@errors.write.sourceAlreadyAtDestination.message": {
+    "sourceHash": "522f55f"
+  },
+  "errors.write.sourceAlreadyAtDestination.suggestion": "Otevřete cíl a zkontrolujte, že je tam to, co čekáte. Cmdr tentokrát nic nezměnil.",
+  "@errors.write.sourceAlreadyAtDestination.suggestion": {
+    "sourceHash": "17409e6"
+  },
   "errors.write.destinationNotFound.title": "Cílovou složku se nepodařilo najít",
   "@errors.write.destinationNotFound.title": {
     "sourceHash": "ae77ee8"
@@ -1432,6 +1456,18 @@
   "errors.write.connectionInterrupted.suggestion": "Zkontrolujte připojení a zkuste to znovu. Pokud kopírujete do síťového umístění, ověřte, že je server dostupný.",
   "@errors.write.connectionInterrupted.suggestion": {
     "sourceHash": "d8d3c79"
+  },
+  "errors.write.writeNotConfirmed.title": "Zařízení nepotvrdilo uložení souboru",
+  "@errors.write.writeNotConfirmed.title": {
+    "sourceHash": "1f35f22"
+  },
+  "errors.write.writeNotConfirmed.message": "Zařízení přijalo celý tento soubor, ale ani po dlouhém čekání nepotvrdilo, že ho uložilo.",
+  "@errors.write.writeNotConfirmed.message": {
+    "sourceHash": "f07298d"
+  },
+  "errors.write.writeNotConfirmed.suggestion": "Zkontrolujte, jestli je soubor v zařízení. Pokud tam není, restartujte zařízení a zkuste to znovu.",
+  "@errors.write.writeNotConfirmed.suggestion": {
+    "sourceHash": "a75d311"
   },
   "errors.write.serverConnectionLost.title": "Připojení k serveru {volumeName} se přerušilo",
   "@errors.write.serverConnectionLost.title": {
@@ -1717,13 +1753,13 @@
   "@errors.write.trashRefused.suggestion.ownedByAnotherUser": {
     "sourceHash": "b2708c6"
   },
-  "errors.write.trashRefused.suggestion.trashNotWritableWithKey": "{platform, select, macos {To se může stát, když se změní oprávnění složky koše, třeba po přechodu na nový Mac. Opravíte to tak, že svůj uživatelský účet znovu nastavíte jako vlastníka složky koše s přístupem pro čtení i zápis. Na hlavním disku vašeho Macu je to skrytá složka .Trash ve vaší domovské složce. Pořád můžete položky trvale smazat zkratkou {deletePermanentlyKey}.} windows {To se může stát, když se změní oprávnění koše, třeba po přechodu na nový počítač. Pořád můžete položky trvale smazat zkratkou {deletePermanentlyKey}.} other {To se může stát, když se změní oprávnění složky koše, třeba po přechodu na nový počítač. Opravíte to tak, že svůj uživatelský účet znovu nastavíte jako vlastníka složky koše s přístupem pro čtení i zápis. Pořád můžete položky trvale smazat zkratkou {deletePermanentlyKey}.}}",
+  "errors.write.trashRefused.suggestion.trashNotWritableWithKey": "{platform, select, macos {To se může stát, když se změní oprávnění složky koše, třeba po přechodu na nový Mac. Opravíte to tak, že svůj uživatelský účet znovu nastavíte jako vlastníka složky koše s přístupem pro čtení i zápis. Na startovacím disku je to skrytá složka .Trash ve vaší domovské složce. Pořád můžete položky trvale smazat zkratkou {deletePermanentlyKey}.} windows {To se může stát, když se změní oprávnění koše, třeba po přechodu na nový počítač. Pořád můžete položky trvale smazat zkratkou {deletePermanentlyKey}.} other {To se může stát, když se změní oprávnění složky koše, třeba po přechodu na nový počítač. Opravíte to tak, že svůj uživatelský účet znovu nastavíte jako vlastníka složky koše s přístupem pro čtení i zápis. Pořád můžete položky trvale smazat zkratkou {deletePermanentlyKey}.}}",
   "@errors.write.trashRefused.suggestion.trashNotWritableWithKey": {
-    "sourceHash": "d7766ac"
+    "sourceHash": "9928c65"
   },
-  "errors.write.trashRefused.suggestion.trashNotWritableWithoutKey": "{platform, select, macos {To se může stát, když se změní oprávnění složky koše, třeba po přechodu na nový Mac. Opravíte to tak, že svůj uživatelský účet znovu nastavíte jako vlastníka složky koše s přístupem pro čtení i zápis. Na hlavním disku vašeho Macu je to skrytá složka .Trash ve vaší domovské složce. Pořád můžete položky smazat příkazem „Smazat trvale“.} windows {To se může stát, když se změní oprávnění koše, třeba po přechodu na nový počítač. Pořád můžete položky smazat příkazem „Smazat trvale“.} other {To se může stát, když se změní oprávnění složky koše, třeba po přechodu na nový počítač. Opravíte to tak, že svůj uživatelský účet znovu nastavíte jako vlastníka složky koše s přístupem pro čtení i zápis. Pořád můžete položky smazat příkazem „Smazat trvale“.}}",
+  "errors.write.trashRefused.suggestion.trashNotWritableWithoutKey": "{platform, select, macos {To se může stát, když se změní oprávnění složky koše, třeba po přechodu na nový Mac. Opravíte to tak, že svůj uživatelský účet znovu nastavíte jako vlastníka složky koše s přístupem pro čtení i zápis. Na startovacím disku je to skrytá složka .Trash ve vaší domovské složce. Pořád můžete položky smazat příkazem „Smazat trvale“.} windows {To se může stát, když se změní oprávnění koše, třeba po přechodu na nový počítač. Pořád můžete položky smazat příkazem „Smazat trvale“.} other {To se může stát, když se změní oprávnění složky koše, třeba po přechodu na nový počítač. Opravíte to tak, že svůj uživatelský účet znovu nastavíte jako vlastníka složky koše s přístupem pro čtení i zápis. Pořád můžete položky smazat příkazem „Smazat trvale“.}}",
   "@errors.write.trashRefused.suggestion.trashNotWritableWithoutKey": {
-    "sourceHash": "5425b4b"
+    "sourceHash": "08df810"
   },
   "errors.write.trashRefused.suggestion.noTrashForVolumeWithKey": "{platform, select, windows {Některá místa nemají vlastní koš, třeba cloudové složky a většina síťových disků. Pořád můžete položky trvale smazat zkratkou {deletePermanentlyKey}.} other {Některá místa nemají vlastní koš, třeba cloudové složky a většina síťových disků. Pořád můžete položky trvale smazat zkratkou {deletePermanentlyKey}.}}",
   "@errors.write.trashRefused.suggestion.noTrashForVolumeWithKey": {
@@ -2021,9 +2057,9 @@
   "@errors.write.cantTellIfSameFile.title": {
     "sourceHash": "80f2303"
   },
-  "errors.write.cantTellIfSameFile.message": "Tento disk neumí říct, jestli je soubor {path} ten samý soubor, který kopírujete, jen dostupný jinou cestou. Nahrazení by mohlo smazat váš původní soubor, a proto Cmdr kopírování tady zastavil a ten soubor nechal tak, jak byl.",
+  "errors.write.cantTellIfSameFile.message": "{platform, select, windows {Tato jednotka neumí říct, jestli je soubor {path} ten samý soubor, který kopírujete, jen dostupný jinou cestou. Nahrazení by mohlo smazat váš původní soubor, a proto Cmdr kopírování tady zastavil a ten soubor nechal tak, jak byl.} other {Tento disk neumí říct, jestli je soubor {path} ten samý soubor, který kopírujete, jen dostupný jinou cestou. Nahrazení by mohlo smazat váš původní soubor, a proto Cmdr kopírování tady zastavil a ten soubor nechal tak, jak byl.}}",
   "@errors.write.cantTellIfSameFile.message": {
-    "sourceHash": "358ef5a"
+    "sourceHash": "4e05279"
   },
   "errors.write.cantTellIfSameFile.suggestion": "Pokud víte jistě, že jde o dva různé soubory, smažte soubor v cíli a spusťte kopírování znovu. Nebo kopírujte do jiné složky, případně si ponechte oba soubory pod různými názvy.",
   "@errors.write.cantTellIfSameFile.suggestion": {
@@ -2149,9 +2185,9 @@
   "@errors.write.linksNotSupported.title": {
     "sourceHash": "d084f5e"
   },
-  "errors.write.linksNotSupported.message": "Souborový systém v cíli neumí uložit symbolické odkazy, takže Cmdr odkaz do umístění {path} nezkopíroval. Nic se tam nezměnilo.",
+  "errors.write.linksNotSupported.message": "Souborový systém v cíli neumí uložit symbolické odkazy, takže Cmdr odkaz do umístění {path} nevytvořil. Nic se tam nezměnilo.",
   "@errors.write.linksNotSupported.message": {
-    "sourceHash": "bb2d53a"
+    "sourceHash": "7453d01"
   },
   "errors.write.linksNotSupported.suggestion": "{platform, select, macos {Kopírujte na disk naformátovaný jako APFS nebo Mac OS rozšířený, nebo odkaz při kopírování vynechte.} windows {Cmdr ve Windows zatím neumí vytvářet odkazy. Odkaz při kopírování vynechte, nebo zkopírujte položku, na kterou odkaz vede.} other {Kopírujte na disk s linuxovým souborovým systémem, například ext4, nebo odkaz při kopírování vynechte.}}",
   "@errors.write.linksNotSupported.suggestion": {
@@ -2348,6 +2384,10 @@
   "errors.volume.storageFull": "Na tomto svazku už není žádné volné místo.",
   "@errors.volume.storageFull": {
     "sourceHash": "1fcdb67"
+  },
+  "errors.volume.writeNotConfirmed": "Zařízení přijalo celý soubor, ale nepotvrdilo, že ho uložilo.",
+  "@errors.volume.writeNotConfirmed": {
+    "sourceHash": "98dad32"
   },
   "errors.volume.connectionTimeout": "Odpověď ze serveru nebo zařízení nepřišla včas.",
   "@errors.volume.connectionTimeout": {
@@ -2576,6 +2616,10 @@
   "errors.mount.permissionDenied": "Na serveru „{server}“ je přihlášený účet „{username}“, ale ten nemůže otevřít sdílenou složku „{share}“. Přihlaste se jiným účtem.",
   "@errors.mount.permissionDenied": {
     "sourceHash": "05611b7"
+  },
+  "errors.mount.adminShareBlocked": "Windows ve výchozím nastavení nepouští místní účty ke sdíleným složkám pro správu, jako je „{share}“. Přihlaste se doménovým účtem, nebo přístup povolte na počítači s Windows.",
+  "@errors.mount.adminShareBlocked": {
+    "sourceHash": "dffefac"
   },
   "errors.mount.cancelled": "Připojování ke sdílené složce „{share}“ se zastavilo před dokončením. Až budete chtít, zkuste to znovu.",
   "@errors.mount.cancelled": {

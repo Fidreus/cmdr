@@ -51,9 +51,65 @@ the central keyboard+menu dedup catches a menu duplicate, and closes on plain Sp
 Space to the pane. The close notification remains the native side's source of truth for state and
 the frontend's `quick-look-closed` event.
 
-`quick_look_open` answers whether the panel opened. A volume whose paths macOS can't preview (MTP) opens nothing and
-no close event follows, so the frontend drops its optimistic `isOpen` on `false`; a stale `true` would make the next
-Space close a panel that isn't there.
+Only keydowns cross (`handleEvent:` returns NO for the rest), so `QuickLookKeyEvent.repeat` (`NSEvent.isARepeat`) is
+the one sign of a held key: the typing intercept needs it to keep a held Backspace that emptied a pattern from repeating
+into "go to parent" (`apps/desktop/src/lib/file-explorer/pane/DETAILS.md` § type-to-jump).
+
+`quick_look_open` and `quick_look_set_path` answer a `QuickLookOutcome`: `shown`, `notPreviewable`, `tooLarge { size,
+limit }`, or `superseded`. A refused open (a file that couldn't be copied out, one over the limit) opens nothing and no close event
+follows, so the frontend drops its optimistic `isOpen` on it; a stale `true` would make the next Space close a panel
+that isn't there. `superseded` keeps it: the newer request answers for the panel (`quick-look-state.svelte.ts`,
+`settleQuickLookOutcome`).
+
+- **A refused re-target shows the row's no-preview state**, so the panel never keeps showing the previous file. The
+  URL is a stand-in that never exists, `$TMPDIR/.cmdr-quick-look-no-preview/<row name>`
+  (`preview_target::no_preview_stand_in`), and the panel shows the name with its type's generic icon, as Finder does for
+  a file it can't preview. The answer stays the refusal, so the too-big toast still says why. (Verified on macOS 27.2.1
+  with a Swift `QLPreviewPanel` harness, 2026-12-02: no crash, the panel stays open and key, the next real file
+  previews; the panel shrinks to the icon card and grows back. A nil `previewItemURL` spins forever instead, zero items
+  reads "No items selected", and QuickLook logs a private `getattrlist() … No such file` line for the missing stand-in.
+  Its share button stays, with nothing to share.)
+- **A slow first open follows the cursor.** Until something shows, the frontend's follow asks `quick_look_open` for the
+  row the cursor rests on (same debounce), whose ticket stops the first open's pull; that one answers `superseded`. A
+  re-target of a panel that isn't up yet shows nothing, which is why it's an open. Follow never re-asks for the row the
+  open is already pulling (that would restart the pull).
+
+## Copied-out files
+
+A file inside a zip opened as a folder (or a blob in a repo's `.git` trees), and a file on a volume whose paths aren't
+OS-visible (a phone over MTP or ADB; an SFTP, S3, or WebDAV server; NFS where not OS-mounted), has no file of its own,
+so `apps/desktop/src-tauri/src/quick_look/platform/macos/preview_target.rs` copies it out through the viewer's
+`materialize_cancellable` (`file_viewer/materialize.rs`, the same pull F3 and `inspect_file` take) and hands the panel
+the copy. Decisions:
+
+- **The viewer's temp family, reaper, and cleanup**: the copy is a `PreviewTemp` in `.cmdr-viewer-*`, held by the
+  controller (`hold_copy`) while the panel shows it, dropped (and removed) on the next show or on close
+  (`mark_closed`), and reaped at startup after a crash. No second temp lifecycle.
+- **Its own size limit, 50 MB by default** (`apps/desktop/src-tauri/src/quick_look/platform/macos/size_limit.rs`, decimal MB, `advanced.quickLookSizeLimitMb`), far under
+  the viewer's 256 MiB: cursor-follow previews whatever the cursor rests on, and a person waits on F3 but not on a
+  cursor move. Refused from the declared size (an archive's central directory, a phone's or server's stat) before a
+  byte is written; the frontend says so in one toast
+  (`apps/desktop/src/lib/file-explorer/quick-look/quick-look-too-large.ts`), replaced in place while cursoring. Its
+  second line suggests unpacking a file inside an archive and copying any other file to this Mac.
+- **Phones and servers too, unlike Finder.** One pull covers both kinds (the viewer's must-know: never an archive-only
+  check), so a phone's photos preview like a zip's.
+- **Superseding, not queueing**: each request takes a `PULLS` ticket, which flips the previous ticket's cancel flag (the
+  pull stops at its next chunk boundary, ❌ never mid-chunk: `file_viewer/CLAUDE.md`). The show runs only while its
+  ticket is still the latest, checked inside the main-thread closure, where requests serialize. Resolves run on a
+  two-permit `BlockingBudget`; one that waited its turn and was overtaken returns at once. `quick_look_close` takes a
+  ticket too, so a pull on its way to a closing panel stops.
+- **No total deadline, the viewer's stall rule instead**: a 50 MB file on a slow share or phone may take longer than
+  2 s, and the next cursor move or a close is what stops it. A pull that gets no bytes for `PULL_STALL_LIMIT` (45 s,
+  `apps/desktop/src-tauri/src/file_viewer/pull_watch.rs`, the same `PullWatch` the viewer's open uses) answers `notPreviewable` (logged without
+  the path) and gives its `RESOLVES` slot back at once through `BlockingBudget::run_until_stalled`; the pull, detached
+  rather than dropped, stops at its next chunk. Without that, two pulls hung inside a chunk held both slots for good
+  and Quick Look stopped until a restart. Pinned by `platform/macos/resolve_test.rs`. The main-thread hop keeps its
+  2 s `blocking_with_timeout`.
+- **A phone's or server's path has no native form** (`mtp://…`), so `resolve_now` hands the copy-out its text through
+  the viewer's bridge (`app_text::as_std_path_text`), as F3 does.
+- **The frontend debounces harder for a copy-out** (300 ms against 100 ms, `quick-look-follow.svelte.ts`, keyed on
+  `rowHasFileOnThisMac`), so stepping through a zip or a phone's folder asks for the file the cursor rests on, not
+  every one it passes.
 
 ## Coexistence with NSOpenPanel
 
@@ -81,7 +137,7 @@ main-thread runloop and a live `QLPreviewPanel`, neither reachable from `cargo n
 We didn't add a trait abstraction over the AppKit calls because the gap is small (three single-line method calls) and
 the cost of mocking would exceed the value: the AppKit calls are documented Apple APIs that don't change between runs,
 and the only failure mode the trait could catch (wrong selector, wrong argument type) is also caught by `cargo check`.
-The bookkeeping is what every other layer reads (the `volume_supports_local_fs` IPC gate, the close event emitter, the
+The bookkeeping is what every other layer reads (the `paths_are_os_visible` volume gate, the close event emitter, the
 frontend `isOpen` flag), so pinning the transitions there is enough. Manual / MCP-driven verification covers the AppKit
 side: see `apps/desktop/test/manual/quick-look-mcp.md` for the smoke procedure.
 
@@ -102,4 +158,5 @@ The state-machine refactor in step 1 is the load-bearing one; the IPC and fronte
 ## Dependencies
 
 External: `objc2`, `objc2-app-kit`, `objc2-foundation`, `objc2-quick-look-ui` (all macOS-only). Internal:
-`tauri::AppHandle`, `crate::file_system::volume::manager::get_volume_manager` (volume gate, via the IPC layer in `commands/quick_look.rs`).
+`tauri::AppHandle`, `crate::file_system::volume::manager::get_volume_manager` (the volume gate in `preview_target`),
+`crate::file_viewer::materialize` (a copied-out file's temp copy).

@@ -104,6 +104,12 @@ impl CabStore {
         Self { layout, members }
     }
 
+    /// `inner`'s folder and its offset in that folder's decoded stream: the
+    /// one-pass producer decodes folder by folder, each file by its offset.
+    pub(super) fn stream_position(&self, inner: &str) -> Option<(u16, u32)> {
+        self.members.get(inner).map(|member| (member.folder, member.offset))
+    }
+
     /// Opens a streaming reader over the file at `inner`: its folder decoded from
     /// the start, the bytes before the file discarded. A file this cabinet can't
     /// produce alone, or one in a folder of an unknown compression, fails here,

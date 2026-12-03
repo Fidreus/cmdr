@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { latestCount, latestPalette, olderColor, versionColors } from './version-colors.js'
 import { COLOR_GOLD, COLOR_HOMEBREW, COLOR_UNKNOWN } from './colors.js'
-import { compareVersions } from './rollout.js'
+import { compareVersions } from './versions.js'
 
 // The dataviz validator's math (OKLab ΔE ×100, Machado 2009 CVD at severity 1.0, WCAG contrast), so the
 // floors it enforces stay pinned here without the skill's script.

@@ -53,15 +53,16 @@ mimalloc = ["dep:mimalloc", "dep:libmimalloc-sys"]
 # `fallible_uint` for the app-side stores; the feature set has to be a superset of
 # every consumer's or Cargo unification silently drops one. In the browser build
 # rusqlite swaps in `sqlite-wasm-rs` by itself, which compiles `sqlite3.c` with the
-# pinned LLVM clang (`scripts/build-listing-wasm/toolchain.go`).
+# pinned LLVM clang (`scripts/build-demo-wasm/toolchain.go`).
 rusqlite = { version = "0.43", features = ["bundled", "collation", "fallible_uint"] }
 # The digest half of every volume ID (`volume::ids`). Cryptographic on purpose:
 # an ID is identity, and a volume name is user-controlled, so a *chosen*
 # collision (name a USB stick so it steals another volume's index and saved
 # paths) has to be out of reach, which a fast non-cryptographic hash wouldn't
 # manage. Same version the app pins.
-blake3 = "1.8.3"
+blake3 = "1.8.8"
 serde = { version = "1", features = ["derive"] }
+thiserror.workspace = true
 # `log_json` builds a log line's marked JSON beside the plain one.
 serde_json = "1"
 # Type export for the Rust↔TS bindings. Pinned to the EXACT same version the app
@@ -120,7 +121,7 @@ futures-util = "0.3"
 mimalloc = { version = "0.1", optional = true }
 
 # Everything that needs a host OS, which the browser build (`wasm32-unknown-unknown`,
-# for `crates/cmdr-listing-wasm`) doesn't have. The modules using them are gated in
+# for `crates/cmdr-demo`) doesn't have. The modules using them are gated in
 # `lib.rs`; `DETAILS.md` § "The browser build".
 [build-dependencies]
 # The named platform cfgs (`cmdr_host`), one definition the whole workspace shares:
@@ -202,12 +203,12 @@ libmimalloc-sys = { version = "0.1.49", features = ["extended"], optional = true
 # `testing` only: the disk-image harness (`testing::disk_images`) reads
 # `hdiutil ... -plist` and `diskutil info -plist` answers as typed fields rather
 # than scraping their text. Same crate and major version the app already pins.
-plist = { version = "1.10.4", optional = true }
+plist = { version = "1.10.5", optional = true }
 
 [target.'cfg(target_os = "macos")'.dev-dependencies]
 # This crate's OWN tests compile the harness with the `testing` feature off, so
 # they need `plist` the way they need the `tempfile` dev-dependency below.
-plist = "1.10.4"
+plist = "1.10.5"
 
 [dev-dependencies]
 # The app path's property tests (`src/app_path/properties_test.rs`): the escape's round

@@ -212,9 +212,9 @@
   "@suggestedOps.folderWillBeCreatedTooltip": {
     "sourceHash": "2d28b7c"
   },
-  "suggestedOps.destinationLandsOn": "Ein Link schickt die Dateien auf ein anderes Laufwerk: {path}",
+  "suggestedOps.destinationLandsOn": "Eine symbolische Verknüpfung schickt die Dateien auf ein anderes Laufwerk: {path}",
   "@suggestedOps.destinationLandsOn": {
-    "sourceHash": "d35d382"
+    "sourceHash": "e353c86"
   },
   "suggestedOps.destinationUnknown": "Cmdr konnte den Zielordner nicht prüfen",
   "@suggestedOps.destinationUnknown": {

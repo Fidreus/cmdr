@@ -221,7 +221,7 @@ func land(r runner, cfg config) error {
 }
 
 func landOnce(r runner, cfg config) error {
-	state, err := readState(r, cfg.squash)
+	state, err := readState(r, cfg)
 	if err != nil {
 		return err
 	}
@@ -313,7 +313,7 @@ func start(r runner, state branchState, merge bool) (bool, error) {
 	return true, nil
 }
 
-func readState(r runner, squash bool) (branchState, error) {
+func readState(r runner, cfg config) (branchState, error) {
 	branch, err := r.git("branch", "--show-current")
 	if err != nil {
 		return branchState{}, err
@@ -332,34 +332,55 @@ func readState(r runner, squash bool) (branchState, error) {
 		return branchState{}, err
 	}
 	based := r.isAncestor("origin/main", "HEAD")
-	return branchState{
-		branch:          branch,
-		dirty:           status != "",
-		landed:          r.isAncestor("HEAD", "origin/main") || r.allUpstream(),
-		based:           based,
-		hasMerges:       merges != "",
-		tagged:          r.tagged("origin/main..HEAD"),
-		pushedMergeable: !based && !squash && branch != "" && pushedAndMergeable(r, branch),
-	}, nil
+	state := branchState{
+		branch:    branch,
+		dirty:     status != "",
+		landed:    r.isAncestor("HEAD", "origin/main") || r.allUpstream(),
+		based:     based,
+		hasMerges: merges != "",
+		tagged:    r.tagged("origin/main..HEAD"),
+	}
+	if based || state.landed || branch == "" || cfg.merge {
+		return state, nil
+	}
+	if cfg.squash {
+		commits, err := r.commits("origin/main..HEAD")
+		if err != nil {
+			return branchState{}, err
+		}
+		state.squashing = needsSquash(commits, cfg.message)
+	}
+	if !state.squashing {
+		state.pushed = readPushedHead(r, branch, cfg)
+	}
+	return state, nil
 }
 
-// pushedAndMergeable reports whether HEAD is already origin's branch and GitHub can merge the
-// branch's open PR into `main`. Any error, or GitHub still working it out, reads as false: the
-// land then rebases, as it would without this.
-func pushedAndMergeable(r runner, branch string) bool {
+// readPushedHead reads GitHub's view of HEAD when it's already origin's branch with an open PR
+// (`keepsPushedHead`). Any failed read leaves what it read zero: the land then rebases, as it
+// would without this.
+func readPushedHead(r runner, branch string, cfg config) pushedHead {
 	head, err := r.git("rev-parse", "HEAD")
 	if err != nil {
-		return false
+		return pushedHead{}
 	}
 	if remote, err := r.remoteSHA(branch); err != nil || remote != head {
-		return false
+		return pushedHead{}
 	}
 	pr, ok, err := findOpenPR(r, branch)
 	if err != nil || !ok {
-		return false
+		return pushedHead{}
 	}
 	mergeable, err := prMergeable(r, pr.Number)
-	return err == nil && mergeable != nil && *mergeable
+	if err != nil {
+		return pushedHead{}
+	}
+	pushed := pushedHead{open: true, mergeable: mergeable}
+	if runs, checks, err := readCI(r, head, cfg); err == nil {
+		v, _ := ciVerdict(runs, checks)
+		pushed.green = v == verdictGreen
+	}
+	return pushed
 }
 
 func squash(r runner, commits []commit, message string) error {
@@ -405,12 +426,6 @@ func ensurePR(r runner, branch string, commits []commit) (pullRequest, bool, err
 	return pullRequest{Number: number, State: "OPEN", URL: url, Labels: []prLabel{{Name: agentLabel}}}, true, nil
 }
 
-// errNoRun: nothing started a CI run on head. GitHub runs no `pull_request` workflow on a PR that
-// conflicts with its base.
-func errNoRun(head, again string) error {
-	return fmt.Errorf("no CI run on %s after %s. Does the PR conflict with main? GitHub runs no CI on one that does. Check the PR page, then land again: %s", head[:12], appearWithin, again)
-}
-
 // readCI lists the CI runs on head, then the `CI OK` check runs once a run exists: `CI OK`
 // decides even while GitHub still calls the run in progress. An unchanged answer is a free 304.
 func readCI(r runner, head string, cfg config) ([]workflowRun, []checkRun, error) {
@@ -439,6 +454,8 @@ func waitForCI(r runner, pr pullRequest, head string, cfg config) error {
 	// Whether a run on head showed up yet. Once one has, a poll that lists none is GitHub's
 	// list lagging, never a push that started nothing.
 	seen := false
+	// Past `appearWithin` with no land run listed: whether GitHub has one on its way.
+	var watch askWatch
 	var cancelled cancelWait
 	var retaker slotRetaker
 	var eta etaTracker
@@ -450,14 +467,19 @@ func waitForCI(r runner, pr pullRequest, head string, cfg config) error {
 		v, run := ciVerdict(runs, checks)
 		// A land run with a newer run beside it can't land the head: ask for a fresh one, never
 		// push on its green (`needsFreshRun`).
-		if again, err := retaker.retake(r, pr, head, v, run, runs, cfg); err != nil {
+		if again, delay, err := retaker.retake(r, &watch, pr, head, v, run, runs, cfg); err != nil {
 			return err
 		} else if again {
 			cancelled = cancelWait{}
-			time.Sleep(fastPoll)
+			// GitHub can keep the fresh run on its way for minutes, so the wait's bounds still apply.
+			if err := waitBounds(start, eta.printed, cfg); err != nil {
+				return err
+			}
+			time.Sleep(delay)
 			continue
 		}
 		v = cancelled.verdict(v, run, time.Now())
+		delay := pollDelay(v, time.Since(run.attemptStart()))
 		switch v {
 		case verdictGreen:
 			say("%s is green.", ciCheck)
@@ -467,8 +489,8 @@ func waitForCI(r runner, pr pullRequest, head string, cfg config) error {
 			// `CI OK` can be red while GitHub still calls the run in progress.
 			return ciFailure(run, jobs, jobLogSummaries(r, jobs), run.Status != "completed", cfg.command())
 		case verdictMissing:
-			if missingRunGivesUp(seen, time.Since(start)) {
-				return errNoRun(head, cfg.command())
+			if delay, err = watch.missing(r, pr, head, runs, seen, time.Since(start), delay, cfg); err != nil {
+				return err
 			}
 		case verdictPending:
 			seen = true
@@ -480,15 +502,54 @@ func waitForCI(r runner, pr pullRequest, head string, cfg config) error {
 				return ciFailure(run, jobs, jobLogSummaries(r, jobs), true, cfg.command())
 			}
 		}
-		if shouldYield(cfg.yieldAfter, time.Since(processStart)) {
-			return stillWaiting{yieldMessage(eta.printed, time.Now(), cfg.command())}
+		if err := waitBounds(start, eta.printed, cfg); err != nil {
+			return err
 		}
-		if time.Since(start) > cfg.timeout {
-			return fmt.Errorf("CI is still running after %s; land again to keep waiting: %s", cfg.timeout, cfg.command())
-		}
-		delay := pollDelay(v, time.Since(run.attemptStart()))
 		time.Sleep(delay + jitter(delay/4))
 	}
+}
+
+// waitBounds ends the CI wait when it's due to yield to Claude Code or has run past `-timeout`.
+func waitBounds(start time.Time, printed ciEstimate, cfg config) error {
+	if shouldYield(cfg.yieldAfter, time.Since(processStart)) {
+		return stillWaiting{yieldMessage(printed, time.Now(), cfg.command())}
+	}
+	if time.Since(start) > cfg.timeout {
+		return fmt.Errorf("CI is still running after %s; land again to keep waiting: %s", cfg.timeout, cfg.command())
+	}
+	return nil
+}
+
+// missing acts on a poll that lists no land run on head (`nextMissingStep`), and returns the delay
+// before the next poll: `slowPoll` while GitHub has one on its way (nothing to catch early in a
+// lagging list), else delay. It ends the wait with why there's none. It reads GitHub only past
+// `appearWithin`, and every read but the ask's is a REST GET whose unchanged answer is a free 304.
+func (w *askWatch) missing(r runner, pr pullRequest, head string, runs []workflowRun, seen bool, waited, delay time.Duration, cfg config) (time.Duration, error) {
+	if nextMissingStep(seen, waited, nil, false) == missingWait {
+		return delay, nil
+	}
+	pull, err := r.readPull(pr.Number)
+	if err != nil {
+		return delay, err
+	}
+	onItsWay := false
+	if pull.Mergeable == nil || *pull.Mergeable {
+		if onItsWay, err = w.onItsWay(r, pr, head, runs); err != nil {
+			return delay, err
+		}
+	}
+	switch nextMissingStep(seen, waited, pull.Mergeable, onItsWay) {
+	case missingGitHubSlow:
+		if !w.said {
+			say("No land run listed on %s after %s, but GitHub has the one the %q label asked for on its way (an Actions slowdown? https://www.githubstatus.com), so waiting for it rather than asking again.", head[:12], appearWithin, landLabel)
+			w.said = true
+		}
+		return slowPoll, nil
+	case missingConflict, missingGiveUp:
+		return delay, errors.New(noRunMessage(head, cfg.command(), pull.Mergeable))
+	case missingWait:
+	}
+	return delay, nil
 }
 
 // ciRunsPath lists the CI runs on head. With `-merge` only the PR's: a release commit also has its

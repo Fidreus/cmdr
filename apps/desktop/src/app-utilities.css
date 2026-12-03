@@ -1,5 +1,5 @@
-/* Class-per-value utilities (size tier, date age, spinner), extracted from
-   app.css for length.
+/* Class-per-value utilities (named text styles, size tier, date age, spinner), extracted
+   from app.css for length.
 
    Loaded AFTER app.css by `routes/+layout.svelte`, never @imported (an @import
    hoists to the top of the sheet, which would put these rules BEFORE the base
@@ -19,6 +19,101 @@
   width: var(--spacing-xl);
   height: var(--spacing-xl);
   transform: translate(-50%, -50%);
+}
+
+/* =============================================================================
+   Named text styles
+
+   What a piece of text IS, not how big it is: each sets size, weight, and colour
+   together. Body (14px regular primary) has no class: every text surface sets it
+   (`app.css`, the text-surface block). A component puts one of these on its text
+   instead of writing `font-size` / `font-weight` / a `--color-text-*` itself; a
+   colour-only tweak (one word tertiary) stays a plain colour token.
+   The set and its why: `docs/design-system.md` § Typography.
+   ============================================================================= */
+
+/* Dialog messages and longer explanations under a title. */
+.type-description {
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-regular);
+  color: var(--color-text-secondary);
+}
+
+/* A control's label above or beside it ("Format", "Compression level"). */
+.type-field-label {
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-primary);
+}
+
+/* A rail's or panel's header. */
+.type-panel-title {
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-primary);
+}
+
+/* A dialog's or a settings section's title. */
+.type-title {
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-primary);
+}
+
+/* Supporting text: hints, slider captions, estimates. */
+.type-caption {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-regular);
+  color: var(--color-text-secondary);
+}
+
+/* Body one step smaller: toast and card bodies, dense rows. The one style that keeps
+   its parent's colour, because it sits under primary, secondary, and button text alike. */
+.type-small {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-regular);
+}
+
+/* Quieter supporting text than a caption. */
+.type-hint {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-regular);
+  color: var(--color-text-tertiary);
+}
+
+/* A card's or toast's title, a small heading inside a dialog. */
+.type-small-heading {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-primary);
+}
+
+/* A section's name above its content ("From", "To", "Options"). */
+.type-section-label {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-secondary);
+}
+
+/* Footnotes, cost lines, timestamps. */
+.type-fine-print {
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-regular);
+  color: var(--color-text-tertiary);
+}
+
+/* Small secondary notes: tool lines and previews in the Ask Cmdr rail, toast detail lines. */
+.type-small-note {
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-regular);
+  color: var(--color-text-secondary);
+}
+
+/* A list's group name (the command palette's groups). */
+.type-group-heading {
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-tertiary);
 }
 
 /* =============================================================================

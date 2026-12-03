@@ -515,6 +515,18 @@
   "@errors.listing.remotePermissionDenied.suggestion": {
     "sourceHash": "8481dce"
   },
+  "errors.listing.nfsMountRefused.title": "{platform, select, macos {Сервер не пускає цей Mac} other {Сервер не пускає цей компʼютер}}",
+  "@errors.listing.nfsMountRefused.title": {
+    "sourceHash": "3d3daba"
+  },
+  "errors.listing.nfsMountRefused.explanation": "{platform, select, macos {`{path}` розташовано у спільній папці NFS, а її сервер не пускає цей Mac. Сервер сам вирішує, яким компʼютерам можна підʼєднуватися, тож жоден параметр на цьому Mac цього не змінить.} other {`{path}` розташовано у спільній папці NFS, а її сервер не пускає цей компʼютер. Сервер сам вирішує, яким компʼютерам можна підʼєднуватися, тож жоден параметр на цьому компʼютері цього не змінить.}}",
+  "@errors.listing.nfsMountRefused.explanation": {
+    "sourceHash": "81f55cb"
+  },
+  "errors.listing.nfsMountRefused.suggestion": "{platform, select, macos {Що можна спробувати:\n- Натомість підʼєднайтеся через Cmdr: відкрийте **Сервери** й підʼєднайтеся до цього сервера звідти. Власне підʼєднання NFS у Cmdr обходиться без монтування й часто спрацьовує там, де сервер відхиляє монтування з цього Mac\n- Перевірте правила NFS для цієї спільної папки на сервері: багато NAS приймають підʼєднання лише з привілейованих портів або з адрес зі свого списку. Дозвольте там цей Mac\n- Після перезапуску сервера знову перевірте ці правила: деякі NAS переписують їх під час кожного перезапуску} other {Що можна спробувати:\n- Натомість підʼєднайтеся через Cmdr: відкрийте **Сервери** й підʼєднайтеся до цього сервера звідти. Власне підʼєднання NFS у Cmdr обходиться без монтування й часто спрацьовує там, де сервер відхиляє монтування з цього компʼютера\n- Перевірте правила NFS для цієї спільної папки на сервері: багато NAS приймають підʼєднання лише з привілейованих портів або з адрес зі свого списку. Дозвольте там цей компʼютер\n- Після перезапуску сервера знову перевірте ці правила: деякі NAS переписують їх під час кожного перезапуску}}",
+  "@errors.listing.nfsMountRefused.suggestion": {
+    "sourceHash": "e6367ae"
+  },
   "errors.listing.phoneRefused.title": "Цей телефон тримає цю папку закритою",
   "@errors.listing.phoneRefused.title": {
     "sourceHash": "f41a6b7"
@@ -1209,6 +1221,18 @@
   "@errors.write.sourceNotFound.suggestion": {
     "sourceHash": "1a6cd17"
   },
+  "errors.write.sourceAlreadyAtDestination.title": "Уже переміщено",
+  "@errors.write.sourceAlreadyAtDestination.title": {
+    "sourceHash": "4c7fd36"
+  },
+  "errors.write.sourceAlreadyAtDestination.message": "Елемента «{name}» більше немає в старій папці, а «{destination}» уже існує. Найімовірніше, попереднє переміщення завершилося, хоча тоді Cmdr не вдалося цього підтвердити.",
+  "@errors.write.sourceAlreadyAtDestination.message": {
+    "sourceHash": "522f55f"
+  },
+  "errors.write.sourceAlreadyAtDestination.suggestion": "Відкрийте місце призначення й перевірте, чи там те, що ви очікуєте. Цього разу Cmdr нічого не змінив.",
+  "@errors.write.sourceAlreadyAtDestination.suggestion": {
+    "sourceHash": "17409e6"
+  },
   "errors.write.destinationNotFound.title": "Не вдалося знайти папку призначення",
   "@errors.write.destinationNotFound.title": {
     "sourceHash": "ae77ee8"
@@ -1432,6 +1456,18 @@
   "errors.write.connectionInterrupted.suggestion": "Перевірте підʼєднання і спробуйте ще раз. Якщо ви копіюєте в мережеве розташування, переконайтеся, що сервер доступний.",
   "@errors.write.connectionInterrupted.suggestion": {
     "sourceHash": "d8d3c79"
+  },
+  "errors.write.writeNotConfirmed.title": "Пристрій не підтвердив збереження файлу",
+  "@errors.write.writeNotConfirmed.title": {
+    "sourceHash": "1f35f22"
+  },
+  "errors.write.writeNotConfirmed.message": "Пристрій отримав увесь цей файл, але навіть після довгого очікування не підтвердив, що зберіг його.",
+  "@errors.write.writeNotConfirmed.message": {
+    "sourceHash": "f07298d"
+  },
+  "errors.write.writeNotConfirmed.suggestion": "Перевірте, чи є файл на пристрої. Якщо його немає, перезапустіть пристрій і спробуйте ще раз.",
+  "@errors.write.writeNotConfirmed.suggestion": {
+    "sourceHash": "a75d311"
   },
   "errors.write.serverConnectionLost.title": "Втрачено підʼєднання до сервера «{volumeName}»",
   "@errors.write.serverConnectionLost.title": {
@@ -1717,13 +1753,13 @@
   "@errors.write.trashRefused.suggestion.ownedByAnotherUser": {
     "sourceHash": "b2708c6"
   },
-  "errors.write.trashRefused.suggestion.trashNotWritableWithKey": "{platform, select, macos {Таке буває, коли змінюються привілеї папки Смітника, наприклад після переходу на новий Mac. Щоб це виправити, знову зробіть свій обліковий запис користувача власником папки Смітника з доступом на читання і запис. На основному диску Mac це прихована папка .Trash у вашій домашній папці. Ви все одно можете видалити ці елементи остаточно, натиснувши {deletePermanentlyKey}.} windows {Таке буває, коли змінюються дозволи Кошика, наприклад після переходу на новий ПК. Ви все одно можете видалити ці елементи остаточно, натиснувши {deletePermanentlyKey}.} other {Таке буває, коли змінюються права доступу до папки Смітника, наприклад після переходу на новий компʼютер. Щоб це виправити, знову зробіть свій обліковий запис користувача власником папки Смітника з доступом на читання і запис. Ви все одно можете видалити ці елементи остаточно, натиснувши {deletePermanentlyKey}.}}",
+  "errors.write.trashRefused.suggestion.trashNotWritableWithKey": "{platform, select, macos {Таке буває, коли змінюються привілеї папки Смітника, наприклад після переходу на новий Mac. Щоб це виправити, знову зробіть свій обліковий запис користувача власником папки Смітника з доступом на читання і запис. На стартовому диску це прихована папка .Trash у вашій домашній папці. Ви все одно можете видалити ці елементи остаточно, натиснувши {deletePermanentlyKey}.} windows {Таке буває, коли змінюються дозволи Кошика, наприклад після переходу на новий ПК. Ви все одно можете видалити ці елементи остаточно, натиснувши {deletePermanentlyKey}.} other {Таке буває, коли змінюються права доступу до папки Смітника, наприклад після переходу на новий компʼютер. Щоб це виправити, знову зробіть свій обліковий запис користувача власником папки Смітника з доступом на читання і запис. Ви все одно можете видалити ці елементи остаточно, натиснувши {deletePermanentlyKey}.}}",
   "@errors.write.trashRefused.suggestion.trashNotWritableWithKey": {
-    "sourceHash": "d7766ac"
+    "sourceHash": "9928c65"
   },
-  "errors.write.trashRefused.suggestion.trashNotWritableWithoutKey": "{platform, select, macos {Таке буває, коли змінюються привілеї папки Смітника, наприклад після переходу на новий Mac. Щоб це виправити, знову зробіть свій обліковий запис користувача власником папки Смітника з доступом на читання і запис. На основному диску Mac це прихована папка .Trash у вашій домашній папці. Ви все одно можете видалити ці елементи командою «Видалити остаточно».} windows {Таке буває, коли змінюються дозволи Кошика, наприклад після переходу на новий ПК. Ви все одно можете видалити ці елементи командою «Видалити остаточно».} other {Таке буває, коли змінюються права доступу до папки Смітника, наприклад після переходу на новий компʼютер. Щоб це виправити, знову зробіть свій обліковий запис користувача власником папки Смітника з доступом на читання і запис. Ви все одно можете видалити ці елементи командою «Видалити остаточно».}}",
+  "errors.write.trashRefused.suggestion.trashNotWritableWithoutKey": "{platform, select, macos {Таке буває, коли змінюються привілеї папки Смітника, наприклад після переходу на новий Mac. Щоб це виправити, знову зробіть свій обліковий запис користувача власником папки Смітника з доступом на читання і запис. На стартовому диску це прихована папка .Trash у вашій домашній папці. Ви все одно можете видалити ці елементи командою «Видалити остаточно».} windows {Таке буває, коли змінюються дозволи Кошика, наприклад після переходу на новий ПК. Ви все одно можете видалити ці елементи командою «Видалити остаточно».} other {Таке буває, коли змінюються права доступу до папки Смітника, наприклад після переходу на новий компʼютер. Щоб це виправити, знову зробіть свій обліковий запис користувача власником папки Смітника з доступом на читання і запис. Ви все одно можете видалити ці елементи командою «Видалити остаточно».}}",
   "@errors.write.trashRefused.suggestion.trashNotWritableWithoutKey": {
-    "sourceHash": "5425b4b"
+    "sourceHash": "08df810"
   },
   "errors.write.trashRefused.suggestion.noTrashForVolumeWithKey": "{platform, select, windows {Деякі місця не мають власного Кошика, зокрема хмарні папки й більшість мережевих дисків. Ви все одно можете видалити ці елементи остаточно, натиснувши {deletePermanentlyKey}.} other {Деякі місця не мають власного Смітника, зокрема хмарні папки й більшість мережевих дисків. Ви все одно можете видалити ці елементи остаточно, натиснувши {deletePermanentlyKey}.}}",
   "@errors.write.trashRefused.suggestion.noTrashForVolumeWithKey": {
@@ -2021,9 +2057,9 @@
   "@errors.write.cantTellIfSameFile.title": {
     "sourceHash": "80f2303"
   },
-  "errors.write.cantTellIfSameFile.message": "Цей диск не повідомляє, чи збігається файл {path} з тим файлом, який ви копіюєте, просто доступним іншим шляхом. Заміна могла знищити ваш оригінал, тому Cmdr зупинив копіювання на цьому місці й не чіпав цей файл.",
+  "errors.write.cantTellIfSameFile.message": "{platform, select, windows {Цей диск не повідомляє, чи збігається файл {path} з тим файлом, який ви копіюєте, просто доступним іншим шляхом. Заміна могла знищити ваш оригінал, тому Cmdr зупинив копіювання на цьому місці й не чіпав цей файл.} other {Цей диск не повідомляє, чи збігається файл {path} з тим файлом, який ви копіюєте, просто доступним іншим шляхом. Заміна могла знищити ваш оригінал, тому Cmdr зупинив копіювання на цьому місці й не чіпав цей файл.}}",
   "@errors.write.cantTellIfSameFile.message": {
-    "sourceHash": "358ef5a"
+    "sourceHash": "4e05279"
   },
   "errors.write.cantTellIfSameFile.suggestion": "Якщо ви точно знаєте, що це два різні файли, видаліть той, що в місці призначення, і скопіюйте ще раз. Або скопіюйте в іншу папку чи залиште обидва файли під різними назвами.",
   "@errors.write.cantTellIfSameFile.suggestion": {
@@ -2149,9 +2185,9 @@
   "@errors.write.linksNotSupported.title": {
     "sourceHash": "d084f5e"
   },
-  "errors.write.linksNotSupported.message": "Файлова система місця призначення не може зберігати символічні посилання, тож Cmdr не скопіював посилання за шляхом {path}. Там нічого не змінилося.",
+  "errors.write.linksNotSupported.message": "Файлова система місця призначення не може зберігати символічні посилання, тож Cmdr не створив посилання за шляхом {path}. Там нічого не змінилося.",
   "@errors.write.linksNotSupported.message": {
-    "sourceHash": "bb2d53a"
+    "sourceHash": "7453d01"
   },
   "errors.write.linksNotSupported.suggestion": "{platform, select, macos {Скопіюйте на диск у форматі APFS чи Mac OS Extended або приберіть посилання з того, що копіюєте.} windows {У Windows Cmdr поки не вміє створювати посилання. Приберіть посилання з того, що копіюєте, або скопіюйте елемент, на який воно вказує.} other {Скопіюйте на диск із файловою системою Linux, як-от ext4, або приберіть посилання з того, що копіюєте.}}",
   "@errors.write.linksNotSupported.suggestion": {
@@ -2348,6 +2384,10 @@
   "errors.volume.storageFull": "На цьому томі не залишилося вільного місця.",
   "@errors.volume.storageFull": {
     "sourceHash": "1fcdb67"
+  },
+  "errors.volume.writeNotConfirmed": "Пристрій отримав увесь файл, але не підтвердив, що зберіг його.",
+  "@errors.volume.writeNotConfirmed": {
+    "sourceHash": "98dad32"
   },
   "errors.volume.connectionTimeout": "Сервер або пристрій не відповів вчасно.",
   "@errors.volume.connectionTimeout": {
@@ -2576,6 +2616,10 @@
   "errors.mount.permissionDenied": "Ви ввійшли на сервер «{server}» як «{username}», але цей обліковий запис не може відкрити «{share}». Увійдіть з іншим обліковим записом.",
   "@errors.mount.permissionDenied": {
     "sourceHash": "05611b7"
+  },
+  "errors.mount.adminShareBlocked": "Типово Windows не пускає локальні облікові записи до адміністративних спільних папок, як-от «{share}». Увійдіть з обліковим записом домену або дозвольте доступ на компʼютері з Windows.",
+  "@errors.mount.adminShareBlocked": {
+    "sourceHash": "dffefac"
   },
   "errors.mount.cancelled": "Підʼєднання до спільної папки «{share}» зупинилося до завершення. Спробуйте ще раз, коли будете готові.",
   "@errors.mount.cancelled": {

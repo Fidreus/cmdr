@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { openSettled } from './open-settled'
-import { ROW_SETTLE_BUDGET_MS } from '#lib/file-explorer/pane/pressed-rows.js'
+import { ROW_SETTLE_BUDGET_MS } from '#lib/file-explorer/pane/listing/pressed-rows.js'
 import type { MultiRenameSelection } from '#lib/file-explorer/pane/pane-commands.js'
 import type { MultiRenameResult } from '#lib/tauri-commands/index.js'
 

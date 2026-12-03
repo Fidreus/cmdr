@@ -21,12 +21,13 @@
     import { tooltip } from '#lib/tooltip/tooltip.js'
     import { getAppLogger } from '#lib/logging/logger.js'
     import S3CostLine from '../S3CostLine.svelte'
+    import S3VersionsNote from './S3VersionsNote.svelte'
     import { costRequestFor } from '../s3-cost-line'
     import { useShortenMiddle } from '#lib/utils/shorten-middle-action.js'
     import { displayPath } from '#lib/utils/display-path.js'
     import Trans from '#lib/intl/Trans.svelte'
     import { pathParam, t, tString } from '#lib/intl/messages.svelte.js'
-    import type { ConfirmOptions, ConfirmOrigin, DeleteConfirmer } from '#lib/file-explorer/pane/dialog-props.js'
+    import type { ConfirmOptions, ConfirmOrigin, DeleteConfirmer } from '#lib/file-explorer/pane/dialogs/dialog-props.js'
     import StartInBackgroundButton from '../StartInBackgroundButton.svelte'
     import { createDeleteScanState } from './delete-scan-state.svelte'
     import { isStartInBackgroundKey, swallowHeldKeyRepeat } from '../start-in-background-key'
@@ -392,7 +393,7 @@
                 <span class="warning-icon" aria-hidden="true">
                     <Icon name="triangle-alert" size={18} />
                 </span>
-                <p id="delete-warning-text">
+                <p id="delete-warning-text" class="type-caption">
                     <strong>{tString('fileOperations.delete.archiveWarningStrong')}</strong>
                     {tString('fileOperations.delete.archiveWarningRest')}
                 </p>
@@ -402,7 +403,7 @@
                 <span class="warning-icon" aria-hidden="true">
                     <Icon name="triangle-alert" size={18} />
                 </span>
-                <p id="delete-warning-text">
+                <p id="delete-warning-text" class="type-caption">
                     <!-- Two whole sentences, not a shared stem plus a fork: they differ
                          mid-paragraph and in which remedies they can offer, and only one
                          of them can say "deselect the online-only files". -->
@@ -418,18 +419,19 @@
                 <span class="warning-icon" aria-hidden="true">
                     <Icon name="triangle-alert" size={18} />
                 </span>
-                <p id="delete-warning-text">
+                <p id="delete-warning-text" class="type-caption">
                     <strong>{tString('fileOperations.delete.noTrashWarningStrong')}</strong>
                     {tString('fileOperations.delete.noTrashWarningRest')}
                 </p>
             </div>
         {/if}
+        <S3VersionsNote {sourceVolumeId} samplePath={sourcePaths[0]} />
 
         <!-- Source path. The tooltip is unconditional whenever `abbreviatePath` swapped a
              home directory for `~`, since then the line is short AND incomplete; otherwise
              it only steps in once the line runs out of room. -->
         <div
-            class="source-path"
+            class="source-path type-hint"
             use:tooltip={{ text: displayPath(sourceFolderPath), overflowOnly: abbreviatedPath === sourceFolderPath }}
         >
             {tString('fileOperations.delete.fromPath', { path: pathParam(abbreviatedPath) })}
@@ -441,7 +443,7 @@
                 <!-- Keyed by full path: a search-results delete spans folders, so two rows can
                      share a name (every folder's `.DS_Store`), and a name key throws. -->
                 {#each visibleItems as item, index (sourcePaths[index] ?? index)}
-                    <div class="file-list-item" role="listitem">
+                    <div class="file-list-item type-small" role="listitem">
                         <span class="item-icon" aria-hidden="true">
                             <Icon name={deletesAsFolder(item) ? 'folder' : 'file'} size={14} />
                         </span>
@@ -462,7 +464,7 @@
                     </div>
                 {/each}
                 {#if overflowCount > 0}
-                    <div class="file-list-overflow" role="listitem">
+                    <div class="file-list-overflow type-hint" role="listitem">
                         {t('fileOperations.delete.overflowMore', {
                             countText: formatNumber(overflowCount),
                             count: overflowCount,
@@ -474,7 +476,7 @@
 
         <!-- Symlink notice -->
         {#if symlinkNotice}
-            <div class="symlink-notice">
+            <div class="symlink-notice type-small">
                 <span class="symlink-icon" aria-hidden="true">
                     <Icon name="triangle-alert" size={14} />
                 </span>
@@ -484,7 +486,7 @@
 
         <!-- Scan stats (live counting). `data-scan-state` is the race-free
              "counting done" marker for E2E; there's no visual completion badge. -->
-        <div class="scan-stats" data-scan-state={scan.scanComplete ? 'done' : 'counting'}>
+        <div class="scan-stats type-small" data-scan-state={scan.scanComplete ? 'done' : 'counting'}>
             <div class="scan-stat">
                 <span class="scan-value"><Size bytes={scan.bytesFound} /></span>
             </div>
@@ -513,7 +515,7 @@
 
         <!-- Throughput -->
         {#if scan.isScanning && scan.scanRate !== null}
-            <div class="scan-throughput">
+            <div class="scan-throughput type-fine-print">
                 <span class="scan-throughput-value"
                     >{tString('fileOperations.shared.fileRate', {
                         count: scan.scanRate.value,
@@ -531,14 +533,14 @@
 
         <!-- Current directory being scanned -->
         {#if scan.isScanning && scan.currentDir}
-            <div class="scan-current-dir" use:useShortenMiddle={{ text: scan.currentDir, preferBreakAt: '/' }}></div>
+            <div class="scan-current-dir type-fine-print" use:useShortenMiddle={{ text: scan.currentDir, preferBreakAt: '/' }}></div>
         {/if}
 
         <!-- The press that didn't take. Sits last in the body so it's the line
              directly above the button whose meaning just changed under the
              person's finger; `role="status"` announces it without stealing focus. -->
         {#if handedBackForOnlineOnly}
-            <p class="handed-back" role="status" data-test="delete-handed-back">
+            <p class="handed-back type-small" role="status" data-test="delete-handed-back">
                 {tString('fileOperations.delete.cloudOnlineOnlyHandedBack')}
             </p>
         {/if}
@@ -588,12 +590,6 @@
         gap: var(--spacing-md);
     }
 
-    .source-path {
-        font-size: var(--font-size-sm);
-        color: var(--color-text-tertiary);
-    }
-
-    /* No-trash warning banner */
     .warning-banner {
         display: flex;
         align-items: flex-start;
@@ -612,8 +608,6 @@
 
     .warning-banner p {
         margin: 0;
-        font-size: var(--font-size-sm);
-        color: var(--color-text-secondary);
     }
 
     /* The home-folder refusal, in place of the confirm UI. */
@@ -657,7 +651,6 @@
         align-items: center;
         gap: var(--spacing-sm);
         padding: var(--spacing-xs) var(--spacing-md);
-        font-size: var(--font-size-sm);
         border-bottom: 1px solid var(--color-border);
     }
 
@@ -676,7 +669,6 @@
 
     .item-name {
         flex: 1;
-        color: var(--color-text-primary);
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
@@ -698,8 +690,6 @@
 
     .file-list-overflow {
         padding: var(--spacing-xs) var(--spacing-md);
-        font-size: var(--font-size-sm);
-        color: var(--color-text-tertiary);
         font-style: italic;
     }
 
@@ -708,7 +698,6 @@
         display: flex;
         align-items: flex-start;
         gap: var(--spacing-sm);
-        font-size: var(--font-size-sm);
         color: var(--color-warning);
     }
 
@@ -724,7 +713,6 @@
         align-items: center;
         justify-content: flex-end;
         gap: var(--spacing-sm);
-        font-size: var(--font-size-sm);
     }
 
     .scan-stat {
@@ -734,9 +722,8 @@
     }
 
     .scan-value {
-        color: var(--color-text-primary);
         font-variant-numeric: tabular-nums;
-        font-weight: 500;
+        font-weight: var(--font-weight-medium);
     }
 
     .scan-label {
@@ -756,7 +743,6 @@
        Warning-colored, since it's the same news the banner above carries. */
     .handed-back {
         margin: 0;
-        font-size: var(--font-size-sm);
         color: var(--color-warning);
     }
 
@@ -773,8 +759,6 @@
         display: flex;
         justify-content: flex-end;
         gap: var(--spacing-xs);
-        font-size: var(--font-size-xs);
-        color: var(--color-text-tertiary);
     }
 
     .scan-throughput-value {
@@ -787,8 +771,6 @@
 
     .scan-current-dir {
         padding: var(--spacing-xs) var(--spacing-md);
-        font-size: var(--font-size-xs);
-        color: var(--color-text-tertiary);
         overflow: hidden;
         white-space: nowrap;
         background: var(--color-bg-tertiary);

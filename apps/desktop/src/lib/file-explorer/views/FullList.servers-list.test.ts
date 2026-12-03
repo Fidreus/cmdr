@@ -1,6 +1,6 @@
 /**
  * The Servers list (`network` at `smb://`) rendered by the plain Full view, from its kind's
- * words alone (`pane/list-kind-words.ts`): Name, Details, Last used, no Size; each server
+ * words alone (`pane/servers/list-kind-words.ts`): Name, Details, Last used, no Size; each server
  * drawn as its glyph (an SMB machine, any other server); its status as a dot on the icon,
  * whose words the row's accessible name says. ❌ No view knows it's showing servers.
  *
@@ -21,7 +21,7 @@ vi.mock('#lib/settings/reactive-settings.svelte.js', async () => ({
   getNetworkEnabled: () => true,
 }))
 
-import { listWordsFor, trailingRowFor } from '../pane/list-kind-words'
+import { listWordsFor, trailingRowFor } from '../pane/servers/list-kind-words'
 import { expectNoA11yViolations } from '#lib/test-a11y.js'
 
 beforeEach(() => {

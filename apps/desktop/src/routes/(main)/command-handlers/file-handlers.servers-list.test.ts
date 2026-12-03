@@ -21,7 +21,7 @@ vi.mock('#lib/file-explorer/pane/focused-pane-reads.js', () => ({
   getFocusedPaneVolumeId: () => 'network',
 }))
 vi.mock('#lib/stores/volume-store.svelte.js', () => ({ getVolumes: () => [] }))
-vi.mock('#lib/file-explorer/pane/get-info-open.js', () => ({ openGetInfoOrExplain: h.openGetInfoOrExplain }))
+vi.mock('#lib/file-explorer/pane/opening/get-info-open.js', () => ({ openGetInfoOrExplain: h.openGetInfoOrExplain }))
 vi.mock('./servers-handlers', () => ({ openAddServer: h.openAddServer, forgetServerInView: h.forgetServerInView }))
 
 import { fileHandlers } from './file-handlers'

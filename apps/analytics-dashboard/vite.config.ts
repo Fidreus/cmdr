@@ -9,7 +9,7 @@ export default defineConfig({
     tailwindcss(),
     sveltekit({
       preprocess: vitePreprocess(),
-      adapter: adapter({ routes: { include: ['/*'], exclude: ['<all>'] } }),
+      adapter: adapter(),
     }),
   ],
 })

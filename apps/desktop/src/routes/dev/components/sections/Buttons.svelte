@@ -23,19 +23,19 @@
 
 <SectionCard id="components-buttons" label="Buttons">
     <div class="matrix">
-        <div class="row-head" aria-hidden="true"></div>
+        <div class="row-head type-fine-print" aria-hidden="true"></div>
         {#each cells as c, i (i)}
-            <div class="col-head">{c.variant}/{c.size}</div>
+            <div class="col-head type-fine-print">{c.variant}/{c.size}</div>
         {/each}
 
-        <div class="row-head">normal</div>
+        <div class="row-head type-fine-print">normal</div>
         {#each cells as c, i (`normal-${String(i)}`)}
             <div class="cell">
                 <Button variant={c.variant} size={c.size}>{cellLabel(c)}</Button>
             </div>
         {/each}
 
-        <div class="row-head">hover</div>
+        <div class="row-head type-fine-print">hover</div>
         {#each cells as c, i (`hover-${String(i)}`)}
             <div class="cell">
                 <span
@@ -48,7 +48,7 @@
             </div>
         {/each}
 
-        <div class="row-head">focused</div>
+        <div class="row-head type-fine-print">focused</div>
         {#each cells as c, i (`focused-${String(i)}`)}
             <div class="cell">
                 <span class="demo-focus">
@@ -57,7 +57,7 @@
             </div>
         {/each}
 
-        <div class="row-head">disabled</div>
+        <div class="row-head type-fine-print">disabled</div>
         {#each cells as c, i (`disabled-${String(i)}`)}
             <div class="cell">
                 <Button variant={c.variant} size={c.size} disabled>{cellLabel(c)}</Button>
@@ -66,7 +66,7 @@
 
         <!-- Blocked reads like disabled but stays focusable and clickable, so the press can
              explain the missing precondition through the tooltip and the handler. -->
-        <div class="row-head">blocked</div>
+        <div class="row-head type-fine-print">blocked</div>
         {#each cells as c, i (`blocked-${String(i)}`)}
             <div class="cell">
                 <Button variant={c.variant} size={c.size} ariaDisabled tooltipContent="Tick the box first"
@@ -86,15 +86,11 @@
     }
 
     .col-head {
-        font-size: var(--font-size-xs);
-        color: var(--color-text-tertiary);
         text-align: center;
         text-transform: lowercase;
     }
 
     .row-head {
-        font-size: var(--font-size-xs);
-        color: var(--color-text-tertiary);
         padding-right: var(--spacing-sm);
     }
 

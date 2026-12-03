@@ -66,7 +66,7 @@
 
 <section class="debug-section">
     <h2>Soft dialogs</h2>
-    <p class="dialogs-intro">
+    <p class="dialogs-intro type-caption">
         Every dialog in <code>SOFT_DIALOG_REGISTRY</code>, opened on demand with fixture data.
         {readyCount} of {DIALOG_GALLERY_ENTRIES.length} are wired up so far. They all render over the
         <strong>main window</strong>, which is where they're designed to sit; rows tagged
@@ -79,14 +79,14 @@
             <div class="dialog-row" class:blocked={entry.status !== 'ready'}>
                 <div class="dialog-heading">
                     <span class="dialog-label">{entry.label}</span>
-                    <code class="dialog-id">{entry.dialogId}</code>
-                    <span class="dialog-host" class:foreign={entry.hostWindow !== 'main'}>
+                    <code class="dialog-id type-fine-print">{entry.dialogId}</code>
+                    <span class="dialog-host type-fine-print" class:foreign={entry.hostWindow !== 'main'}>
                         {hostWindowLabels[entry.hostWindow]}
                     </span>
                     {#if entry.status !== 'ready'}
                         <!-- A row with no buttons has to say so in the heading; otherwise it
                              reads as a row whose buttons are simply further down. -->
-                        <span class="dialog-status">Not triggerable</span>
+                        <span class="dialog-status type-fine-print">Not triggerable</span>
                     {/if}
                 </div>
                 {#if entry.note}
@@ -155,7 +155,7 @@
 
 <section class="debug-section">
     <h2>Not in the soft dialog registry</h2>
-    <p class="dialogs-intro">
+    <p class="dialogs-intro type-caption">
         Overlays that look modal but aren't registered soft dialogs, listed so the inventory above
         can't imply nothing else exists. Evoke these by hand.
     </p>
@@ -165,11 +165,11 @@
             <div class="dialog-row blocked">
                 <div class="dialog-heading">
                     <span class="dialog-label">{overlay.label}</span>
-                    <code class="dialog-id">{overlay.overlayId}</code>
-                    <span class="dialog-host" class:foreign={overlay.hostWindow !== 'main'}>
+                    <code class="dialog-id type-fine-print">{overlay.overlayId}</code>
+                    <span class="dialog-host type-fine-print" class:foreign={overlay.hostWindow !== 'main'}>
                         {hostWindowLabels[overlay.hostWindow]}
                     </span>
-                    <span class="dialog-status">Not registered</span>
+                    <span class="dialog-status type-fine-print">Not registered</span>
                 </div>
                 <p class="dialog-reason">{overlay.reason}</p>
             </div>
@@ -182,8 +182,6 @@
 
     .dialogs-intro {
         margin: 0 0 var(--spacing-md);
-        font-size: var(--font-size-sm);
-        color: var(--color-text-secondary);
     }
 
     .dialogs-panel {
@@ -215,8 +213,8 @@
     }
 
     .dialog-label {
-        font-size: var(--font-size-md);
-        color: var(--color-text-primary);
+        font-size: var(--font-size-md); /* allowed-typography: debug window panel: dense dev one-off */
+        color: var(--color-text-primary); /* allowed-typography: debug window panel: dense dev one-off */
     }
 
     .blocked .dialog-label {
@@ -225,13 +223,6 @@
 
     .dialog-id {
         font-family: var(--font-mono);
-        font-size: var(--font-size-xs);
-        color: var(--color-text-tertiary);
-    }
-
-    .dialog-host {
-        font-size: var(--font-size-xs);
-        color: var(--color-text-tertiary);
     }
 
     /* The dialog doesn't live in the main window in the shipping app; the gallery
@@ -241,7 +232,7 @@
         border-radius: var(--radius-sm);
         background: var(--color-bg-tertiary);
         color: var(--color-text-secondary);
-        font-weight: 600;
+        font-weight: var(--font-weight-semibold);
     }
 
     /* The row has no buttons, so the heading carries the "why not" flag. */
@@ -249,8 +240,6 @@
         padding: 1px var(--spacing-sm);
         border: 1px solid var(--color-border);
         border-radius: var(--radius-sm);
-        color: var(--color-text-tertiary);
-        font-size: var(--font-size-xs);
         text-transform: uppercase;
         letter-spacing: 0.04em;
     }
@@ -272,7 +261,7 @@
     .dialog-note,
     .dialog-reason {
         margin: 0;
-        font-size: var(--font-size-xs);
-        color: var(--color-text-tertiary);
+        font-size: var(--font-size-xs); /* allowed-typography: debug window panel: dense dev one-off */
+        color: var(--color-text-tertiary); /* allowed-typography: debug window panel: dense dev one-off */
     }
 </style>

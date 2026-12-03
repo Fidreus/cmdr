@@ -36,6 +36,14 @@ pub(crate) mod windows_shell_path;
 #[cfg(any(target_os = "windows", test))]
 pub(crate) mod windows_assoc_rules;
 
+// Plain file reads: which app the freedesktop MIME database opens a file with.
+#[cfg(any(target_os = "linux", all(test, unix)))]
+pub(crate) mod xdg_mime;
+
+// Plain file reads: where `user-dirs.dirs` puts the person's standard folders.
+#[cfg(any(target_os = "linux", all(test, unix)))]
+pub(crate) mod xdg_user_dirs;
+
 const _: fn() -> String = os_version;
 const _: fn(i64, i64) -> bool = macos_at_least;
 const _: fn() -> PlatformCapabilities = capabilities;

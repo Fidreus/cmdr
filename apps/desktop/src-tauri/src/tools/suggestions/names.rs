@@ -64,9 +64,10 @@ pub(super) fn check_transfer_names(
     Ok(())
 }
 
-/// Refuse a move's or copy's `sources` when its route can't tell two of them apart: the
-/// engine's own ahead-of-start answer (`TransferLeaves::check_own_names`), on the live source
-/// and destination volumes, since which engine runs is theirs to say.
+/// Refuse a move's or copy's `sources`, each keeping its own name, when two share one on a
+/// route whose start refuses that: the engine's own ahead-of-start answer
+/// (`TransferLeaves::check_own_names`), on the live source and destination volumes, since
+/// which engine runs is theirs to say.
 pub(super) fn own_names(
     sources: &[&Path],
     source_volume: &dyn Volume,

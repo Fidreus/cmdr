@@ -92,6 +92,30 @@ fn parse_smb_url_trailing_slash() {
     assert_eq!(r.share_path, Some("docs".to_string()));
 }
 
+/// A Finder-style address escapes what a URL can't carry bare (`$` in an admin share),
+/// and the share and path read decoded, as URL rules say.
+#[test]
+fn an_smb_url_decodes_its_share_and_path() {
+    let r = parse_server_address("smb://mynas/C%24/Users%20Shared").unwrap();
+    assert_eq!(r.share_path, Some("C$/Users Shared".to_string()));
+    assert_eq!(r.share_path_as_typed, Some("C%24/Users%20Shared".to_string()));
+}
+
+/// An escape that doesn't read is a literal `%` in a name, so it stays as typed.
+#[test]
+fn an_smb_url_keeps_an_invalid_escape_raw() {
+    let r = parse_server_address("smb://mynas/50%ZZ").unwrap();
+    assert_eq!(r.share_path, Some("50%ZZ".to_string()));
+    assert_eq!(r.share_path_as_typed, None);
+}
+
+/// An address with nothing escaped has no second spelling.
+#[test]
+fn an_smb_url_without_escapes_has_no_typed_spelling() {
+    let r = parse_server_address("smb://mynas/docs").unwrap();
+    assert_eq!(r.share_path_as_typed, None);
+}
+
 #[test]
 fn parse_with_whitespace() {
     let r = parse_server_address("  192.168.1.100  ").unwrap();
@@ -520,6 +544,7 @@ fn connect_result_serialization() {
     let result = ManualConnectResult {
         host: create_network_host("192.168.1.100", 9445),
         share_path: Some("docs".to_string()),
+        share_path_as_typed: None,
     };
 
     let json = serde_json::to_string(&result).unwrap();

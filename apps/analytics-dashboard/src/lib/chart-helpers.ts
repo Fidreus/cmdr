@@ -89,17 +89,6 @@ export function buildTimeline(rows: DownloadRow[], allDays: string[], allTimesta
   return [allTimestamps, allDays.map((d) => byDay.get(d) ?? 0)]
 }
 
-/** Compares two semver strings, descending (higher version first). */
-export function compareSemverDesc(a: string, b: string): number {
-  const pa = a.split('.').map(Number)
-  const pb = b.split('.').map(Number)
-  for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
-    const diff = (pb[i] ?? 0) - (pa[i] ?? 0)
-    if (diff !== 0) return diff
-  }
-  return 0
-}
-
 /**
  * Finds the max daily download value across a set of groups, taken over every row's own day. Needs
  * no day axis: a day with no rows contributes nothing to a maximum.

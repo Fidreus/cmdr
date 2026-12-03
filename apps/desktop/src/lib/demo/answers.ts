@@ -196,6 +196,8 @@ export const appAnswers = {
   getCustomFolderIconIds: () => ({ data: [], timedOut: false }),
   // Only an S3 transfer has a storage bill to estimate, and the demo has no S3.
   estimateOperationCost: () => [],
+  // The delete dialog asks on every volume; with no S3, no bucket keeps versions.
+  getS3BucketVersioning: () => null,
   getVolumeIndexStatusById: (p) => ({
     volumeId: p.volumeId as string,
     enabled: false,
@@ -212,7 +214,7 @@ export const appAnswers = {
     holdsIndexStorage: false,
   }),
 
-  // Search (⌘F) is the WASM engine's (`crates/cmdr-listing-wasm/src/search.rs`); no cloud AI, so
+  // Search (⌘F) is the WASM engine's (`crates/cmdr-demo/src/search.rs`); no cloud AI, so
   // the AI mode stays off as on a Mac with AI off.
   cloudAiConsentStatus: () => ({
     accepted: false,
@@ -227,7 +229,7 @@ export const appAnswers = {
   listNetworkHosts: empty,
   getNetworkDiscoveryState: () => 'idle',
   suggestedOpsList: empty,
-  agentWakeStatus: () => ({ phase: { phase: 'idle' }, readiness: 'askCmdrOff' }),
+  agentWakeStatus: () => ({ phase: { phase: 'idle' }, readiness: 'askCmdrOff', providerRefusing: false }),
   // The AI features need the app's local model or a provider key; a page has neither.
   getAiStatus: () => 'unavailable',
   getAiRuntimeStatus: () => ({

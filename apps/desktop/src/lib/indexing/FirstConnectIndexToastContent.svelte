@@ -43,8 +43,8 @@
 </script>
 
 <div>
-    <span class="title">{tString('indexing.firstConnect.title', { name: volumeName })}</span>
-    <p class="body">{tString('indexing.firstConnect.body')}</p>
+    <span class="title type-small-heading">{tString('indexing.firstConnect.title', { name: volumeName })}</span>
+    <p class="body type-caption">{tString('indexing.firstConnect.body')}</p>
     <ToastActions>
         <Button variant="primary" size="mini" onclick={enable}>
             {tString('indexing.firstConnect.enable')}
@@ -57,15 +57,3 @@
         </Button>
     </ToastActions>
 </div>
-
-<style>
-    .title {
-        font-weight: 600;
-        color: var(--color-text-primary);
-    }
-
-    .body {
-        color: var(--color-text-secondary);
-        font-size: var(--font-size-sm);
-    }
-</style>

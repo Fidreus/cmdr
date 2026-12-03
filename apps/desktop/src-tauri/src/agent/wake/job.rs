@@ -21,7 +21,7 @@ use tokio_util::sync::CancellationToken;
 
 use super::quiet::discard_quiet_thread;
 use super::watch::WakeToolWatch;
-use super::{Digest, Inbox, ScoredBundle, WakeReadiness, WakeTier, compact, persist, tier_of};
+use super::{Digest, Inbox, InboxRow, ScoredBundle, WakeReadiness, WakeTier, compact, persist, tier_of};
 use crate::agent::chat::context::ContextEnvelope;
 use crate::agent::chat::runtime::{ChatEventSink, ToolDispatcher, TurnParams, TurnResult, UserTurn, run_turn};
 use crate::agent::llm::AgentLlm;
@@ -59,6 +59,9 @@ pub struct PreparedWake {
     pub rows: Vec<ScoredBundle>,
     /// The strongest tier among those rows: what triggered the wake, for the log line.
     pub tier: WakeTier,
+    /// The rows as they waited, deadlines included: what [`restore_unreported`] puts back if
+    /// the turn fails before the provider answered anything.
+    pub waiting: Vec<InboxRow>,
 }
 
 /// Whether a wake is going to happen, and what it costs if not (nothing, in every case).
@@ -143,6 +146,9 @@ pub enum WakeOutcome {
         /// `wake/quiet.rs`.
         reason: Option<String>,
     },
+    /// The turn failed before anything was written, so its empty thread is gone and the rows
+    /// wait in the inbox again for the next try ([`restore_unreported`]).
+    Unreported,
     /// A gate is closed; the indicator says which.
     NotReady(WakeReadiness),
     /// Nothing is due, which is the common case and not worth a turn.
@@ -196,6 +202,7 @@ pub fn prepare_wake(conn: &Connection, inbox: &mut Inbox, params: &PrepareParams
     // Committed: from here the rows have been reported on, so they leave the inbox and the
     // table. A failed clear is logged rather than fatal — the rows are already gone from
     // memory, and re-reading them after a restart is the honest worst case.
+    let waiting = inbox.rows().to_vec();
     let rows = inbox.drain();
     if let Err(e) = persist::clear(conn) {
         log::warn!(target: LOG_TARGET, "the drained inbox rows stayed on disk: {e}");
@@ -207,7 +214,31 @@ pub fn prepare_wake(conn: &Connection, inbox: &mut Inbox, params: &PrepareParams
         digest: wire,
         rows,
         tier,
+        waiting,
     })
+}
+
+/// Undo a committed wake whose turn failed before anything was written: delete the empty thread
+/// and put the rows back, so the next try reports them. Answers whether it did.
+///
+/// ⚠️ **Only an EMPTY thread.** A turn that got partway (a model call answered, a tool ran)
+/// wrote rows the user can read, and maybe staged proposals from this digest; re-reporting it
+/// would tell the user twice. A crash mid-turn still loses the digest (see [`prepare_wake`]):
+/// this is the ordinary failure path, with the app alive to undo it.
+pub fn restore_unreported(conn: &Connection, inbox: &mut Inbox, conversation_id: i64, waiting: Vec<InboxRow>) -> bool {
+    match crate::agent::store::discard_conversation_if_empty(conn, conversation_id) {
+        Ok(true) => {}
+        Ok(false) => return false,
+        Err(e) => {
+            log::warn!(target: LOG_TARGET, "a failed wake's empty thread stayed behind: {e}");
+            return false;
+        }
+    }
+    inbox.restore(waiting);
+    if let Err(e) = persist::save_all(conn, inbox) {
+        log::warn!(target: LOG_TARGET, "a failed wake's rows are back in memory but not on disk: {e}");
+    }
+    true
 }
 
 /// Run the prepared wake's turn, in the thread [`prepare_wake`] opened.
@@ -336,6 +367,12 @@ pub async fn run_wake(
     // The delete happens HERE, after the turn, rather than in the tool: the tool is a pure
     // `Access::Read` signal, and one that mutated couldn't be `Read`, and would reach the rail's
     // threads too.
+    if matches!(result, TurnResult::Failed(_))
+        && restore_unreported(conn, inbox, prepared.conversation_id, prepared.waiting.clone())
+    {
+        return WakeOutcome::Unreported;
+    }
+
     if watch.stayed_quiet() {
         discard_quiet_thread(conn, prepared.conversation_id);
         return WakeOutcome::Quiet {

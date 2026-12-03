@@ -520,6 +520,10 @@
   "@fileExplorer.network.servers.serverCountDiscoveryOff": {
     "sourceHash": "cfaccb6"
   },
+  "fileExplorer.network.servers.networkOffNote": "{platform, select, windows {Kết nối mạng đang tắt, vì vậy hãy tự thêm máy chủ để thấy chúng. Bạn có thể bật kết nối mạng bất cứ lúc nào trong <settingsLink>Cài đặt</settingsLink>.} linuxGnome {Kết nối mạng đang tắt, vì vậy hãy tự thêm máy chủ để thấy chúng. Bạn có thể bật kết nối mạng bất cứ lúc nào trong <settingsLink>Tùy thích</settingsLink>.} linuxKde {Kết nối mạng đang tắt, vì vậy hãy tự thêm máy chủ để thấy chúng. Bạn có thể bật kết nối mạng bất cứ lúc nào trong <settingsLink>Cấu hình Cmdr</settingsLink>.} other {Kết nối mạng đang tắt, vì vậy hãy tự thêm máy chủ để thấy chúng. Bạn có thể bật kết nối mạng bất cứ lúc nào trong <settingsLink>Cài đặt</settingsLink>.}}",
+  "@fileExplorer.network.servers.networkOffNote": {
+    "sourceHash": "4ece119"
+  },
   "fileExplorer.network.servers.emptyList": "Chưa có máy chủ nào. Nhấn F7 để thêm.",
   "@fileExplorer.network.servers.emptyList": {
     "sourceHash": "2036046"
@@ -1056,10 +1060,6 @@
   "fileExplorer.openWith.copyRefused.notEnoughSpace": "{platform, select, macos {Ổ đĩa trên máy Mac của bạn không đủ dung lượng cho bản sao {size} của “{fileName}”, nên Cmdr không thể mở tệp này bằng {appName}. Hãy giải phóng bớt dung lượng, rồi thử lại.} windows {PC của bạn không đủ dung lượng cho bản sao {size} của “{fileName}”, nên Cmdr không thể mở tệp này bằng {appName}. Hãy giải phóng bớt dung lượng, rồi thử lại.} other {Ổ đĩa trên máy tính của bạn không đủ dung lượng cho bản sao {size} của “{fileName}”, nên Cmdr không thể mở tệp này bằng {appName}. Hãy giải phóng bớt dung lượng, rồi thử lại.}}",
   "@fileExplorer.openWith.copyRefused.notEnoughSpace": {
     "sourceHash": "67ac459"
-  },
-  "fileExplorer.openWith.copyRefused.needsPassword": "“{fileName}” nằm trong một tệp nén được bảo vệ bằng mật khẩu. Hãy sao chép tệp vào một thư mục trước (Cmdr sẽ hỏi mật khẩu), rồi mở bằng {appName}.",
-  "@fileExplorer.openWith.copyRefused.needsPassword": {
-    "sourceHash": "882a23f"
   },
   "fileExplorer.openWith.copyRefused.archiveUnreadable": "Không thể lấy “{fileName}” ra khỏi tệp nén để mở bằng {appName}. Có thể tệp nén bị hỏng hoặc dùng định dạng mà Cmdr không đọc được.",
   "@fileExplorer.openWith.copyRefused.archiveUnreadable": {
@@ -1737,6 +1737,26 @@
   "fileExplorer.quickLookHint.dontShowAgain": "Không hiển thị lại",
   "@fileExplorer.quickLookHint.dontShowAgain": {
     "sourceHash": "f6f62e0"
+  },
+  "fileExplorer.quickLookTooLarge.message": "Tệp này quá lớn ({sizeText}) để dùng Xem nhanh (giới hạn hiện tại: {limitText}).",
+  "@fileExplorer.quickLookTooLarge.message": {
+    "sourceHash": "82ca6c0"
+  },
+  "fileExplorer.quickLookTooLarge.hint": "Hãy giải nén tệp trước rồi xem, hoặc tăng giới hạn {limitText} trong Cài đặt.",
+  "@fileExplorer.quickLookTooLarge.hint": {
+    "sourceHash": "463d8c9"
+  },
+  "fileExplorer.quickLookTooLarge.hintCopy": "Để xem trước, hãy sao chép tệp vào một thư mục trên máy Mac này, hoặc tăng giới hạn {limitText} trong Cài đặt.",
+  "@fileExplorer.quickLookTooLarge.hintCopy": {
+    "sourceHash": "ee59ecc"
+  },
+  "fileExplorer.quickLookTooLarge.editLimit": "Sửa giới hạn",
+  "@fileExplorer.quickLookTooLarge.editLimit": {
+    "sourceHash": "027d292"
+  },
+  "fileExplorer.quickLookTooLarge.dismiss": "Bỏ qua",
+  "@fileExplorer.quickLookTooLarge.dismiss": {
+    "sourceHash": "48845bf"
   },
   "fileExplorer.navigation.groupFavorites": "Mục ưa thích",
   "@fileExplorer.navigation.groupFavorites": {

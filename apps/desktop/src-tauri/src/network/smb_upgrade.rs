@@ -20,7 +20,7 @@ use crate::network::smb_connect_failure::{
     log_direct_connect_failure, record_security_refusal,
 };
 use crate::network::smb_server_address::{
-    ServerAddress, discover_server, friendly_server_name, get_keychain_password, resolve_server_address,
+    ServerAddress, dialable_name, discover_server, friendly_server_name, get_keychain_password, resolve_server_address,
 };
 use crate::volumes::SmbMountInfo;
 use cmdr_fs::log_private::LogPrivate;
@@ -505,6 +505,19 @@ pub(crate) async fn register_smb_volume(
         return;
     }
 
+    // Checked here, after the act-time checks, so a share that wouldn't dial never waits on a lookup.
+    let Ok(resolved_server) = dialable_name(&resolved_server).await else {
+        log::warn!(
+            target: "smb_fallback",
+            "Leaving {mount_path} on the kernel mount: nothing resolves server={server:?}, so there's no address to dial",
+            mount_path = LogPrivate::dir_path(mount_path),
+            server = LogPrivate::host(&resolved_server),
+        );
+        let reason = UpgradeFailure::Unreachable;
+        crate::network::os_mount_notice::announce_os_mount_fallback(server, &volume_id, share, reason, notice);
+        return;
+    };
+
     log::debug!(
         "Establishing smb2 connection for SmbVolume: host={:?}, port={}, share={:?}",
         LogPrivate::host(&resolved_server),
@@ -615,19 +628,23 @@ pub(crate) async fn register_smb_volume(
 /// `notice` is the caller's answer to "is anyone watching this share?"
 /// ([`FallbackNotice`]): the startup pass says no, the mount watcher and the
 /// pane-open upgrade say yes.
+/// `lookup` says whether a person started it ([`CredentialLookup`](super::smb_server_address::CredentialLookup)): only then is the
+/// Keychain read (network `DETAILS.md` § "The OS-mount upgrade reads the Keychain only for a person").
 pub(crate) async fn resolve_and_register_smb_volume(
     server: &str,
     share: &str,
     mount_path: &str,
     port: u16,
     notice: FallbackNotice,
+    lookup: crate::network::smb_server_address::CredentialLookup,
 ) {
     let discovered = discover_server(server, std::time::Duration::from_millis(1500)).await;
-    let creds = get_keychain_password(server, discovered.hostname.as_deref(), port, share, mount_path).await;
+    let creds = get_keychain_password(server, discovered.hostname.as_deref(), port, share, mount_path, lookup).await;
     let (username, password) = match &creds {
         Some((u, p)) => (Some(u.as_str()), Some(p.as_str())),
         None => (None, None),
     };
+    let notice = crate::network::os_mount_notice::notice_for_lookup(notice, lookup, creds.is_some());
     register_smb_volume(server, share, mount_path, username, password, port, notice).await;
 }
 
@@ -707,6 +724,19 @@ pub(crate) async fn try_smb_upgrade(
         log::debug!("{volume_id} is already a direct smb2 connection; nothing to upgrade");
         return Ok(());
     }
+    // Unreachable, like an undiscovered service name above (`NameNotFound` says why).
+    let Ok(resolved_server) = dialable_name(&resolved_server).await else {
+        log::info!(
+            target: "smb_fallback",
+            "server={server:?}, share={share:?} can't be dialed: nothing resolves its name.",
+            server = LogPrivate::host(server),
+            share = LogPrivate::volume(share),
+        );
+        return Err(UpgradeError::Network {
+            reason: UpgradeFailure::Unreachable,
+            display_name: display,
+        });
+    };
 
     let params = cmdr_smb::volume::SmbConnectionParams::new(&resolved_server, share, port, username, password);
     let share_root = info.subpath.clone().unwrap_or_default();

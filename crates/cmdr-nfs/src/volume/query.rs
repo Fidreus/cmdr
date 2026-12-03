@@ -201,11 +201,7 @@ impl NfsVolume {
         let remote = self.to_remote_path(path).ok()?;
         let client = self.client().await.ok()?;
         let found = self.resolve(&client, &remote, Follow::Always, true).await.ok()?;
-        let attrs = found.attributes.as_ref()?;
-        Some(cmdr_fs::file_identity::FileId::from_stored(
-            attrs.fsid,
-            u128::from(attrs.fileid),
-        ))
+        found.attributes.as_ref().map(super::mapping::node_of)
     }
 
     /// Whether anything is at `path`, a dangling link included. A path off

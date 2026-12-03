@@ -9,6 +9,7 @@ use cmdr_fs::ignore_poison::RwLockIgnorePoison;
 use crate::Inner;
 use crate::listing_id::ListingId;
 use crate::read_generation::ReadGeneration;
+use crate::reread::ReadInFlight;
 use cmdr_fs::entry::FileEntry;
 pub(crate) use cmdr_fs::volume::DirectoryChange;
 
@@ -174,18 +175,29 @@ impl Inner {
                     self.notify_added(listing_id, new_entry.clone());
                 }
             }
-            DirectoryChange::Replaced(entries) => {
+            DirectoryChange::Replaced {
+                entries,
+                read: handed_over,
+            } => {
                 // The backend already re-read the directory, so there's nothing to ask
                 // it for: prepare once for the volume, then publish per listing. This is
                 // where the diffing a device backend used to do for itself lives now.
-                // Dated on arrival: the backend serializes its own re-reads. So a
-                // patch that landed while the backend was reading isn't owed a check
-                // (`DETAILS.md` § "Read generations", #1415).
+                // Each listing lands at the generation the backend's read STARTED at
+                // (`begin_directory_read`), so a patch that landed while the backend
+                // read is checked again; one the read didn't cover (opened since, or an
+                // undated read) lands at this arrival read's (`DETAILS.md` § "Read
+                // generations", #1415). Both reads stay in flight until the landing.
+                let backend_read = handed_over
+                    .start()
+                    .and_then(|start| start.downcast_ref::<ReadInFlight>());
                 let read = self.start_read(listings.iter().map(String::as_str));
                 match self.prepare_handed_over(volume_id, parent_path, entries) {
                     Some(prepared) => {
                         for listing_id in &listings {
-                            let recheck = self.publish_replacement(listing_id, prepared.clone(), read.generation());
+                            let generation = backend_read
+                                .and_then(|started| started.generation_for(listing_id))
+                                .unwrap_or_else(|| read.generation());
+                            let recheck = self.publish_replacement(listing_id, prepared.clone(), generation);
                             if !recheck.is_nothing() {
                                 // A strong handle: the settle ends.
                                 let (engine, listing_id) = (Arc::clone(self), listing_id.clone());

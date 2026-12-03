@@ -194,7 +194,7 @@
 -->
 <!-- svelte-ignore a11y_click_events_have_key_events -->
 <!-- svelte-ignore a11y_no_static_element_interactions -->
-<div class="toast-body" onclick={handleBodyClick}>
+<div data-toast="download" onclick={handleBodyClick}>
     <span class="title">
         <Trans
             key="downloads.toast.downloaded"
@@ -207,7 +207,7 @@
     </span>
 
     {#if collapsed}
-        <span class="hint summary">
+        <span class="hint summary type-fine-print">
             {#if summary.inApp && summary.global}
                 <Trans
                     key="downloads.toast.summaryBoth"
@@ -238,13 +238,13 @@
         </span>
     {:else}
         {#if subdirLabel}
-            <span class="subdir">{tString('downloads.toast.inSubdir', { subdir: subdirLabel })}</span>
+            <span class="type-small-note">{tString('downloads.toast.inSubdir', { subdir: subdirLabel })}</span>
         {/if}
         {#if inAppBound || globalBinding}
             <div class="learn">
-                <strong class="learn-intro">{tString('downloads.toast.learnIntro')}</strong>
+                <strong class="type-small-heading">{tString('downloads.toast.learnIntro')}</strong>
                 {#if inAppBound}
-                    <span class="hint"
+                    <span class="hint type-fine-print"
                         ><Trans
                             key="downloads.toast.inAppHint"
                             snippets={{ chip: inAppChip }}
@@ -252,7 +252,7 @@
                     >
                 {/if}
                 {#if globalBinding}
-                    <span class="hint"
+                    <span class="hint type-fine-print"
                         ><Trans
                             key="downloads.toast.globalHint"
                             snippets={{ em: emphasis, chip: globalChip }}
@@ -287,30 +287,16 @@
 </div>
 
 <style>
-    .toast-body {
-        font-size: var(--font-size-sm);
-    }
-
-    .title {
-        color: var(--color-text-primary);
-    }
 
     .file {
         font-family: var(--font-mono);
-        font-size: var(--font-size-sm);
         background: none;
         padding: 0;
-        color: var(--color-text-primary);
     }
 
     .size {
         margin-left: var(--spacing-xs);
-        font-size: var(--font-size-xs);
-    }
-
-    .subdir {
-        color: var(--color-text-secondary);
-        font-size: var(--font-size-xs);
+        font-size: var(--font-size-xs); /* allowed-typography: xs with no colour of its own; fine print would force one */
     }
 
     /* The teaching block: a relaxed vertical rhythm between the intro line, the
@@ -323,15 +309,7 @@
         margin-top: var(--spacing-sm);
     }
 
-    .learn-intro {
-        color: var(--color-text-primary);
-        font-size: var(--font-size-sm);
-        font-weight: 600;
-    }
-
     .hint {
-        color: var(--color-text-tertiary);
-        font-size: var(--font-size-xs);
         display: flex;
         align-items: center;
         gap: var(--spacing-xxs);

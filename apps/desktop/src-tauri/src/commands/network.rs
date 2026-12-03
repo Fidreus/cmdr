@@ -204,8 +204,8 @@ pub fn is_using_credential_file_fallback() -> bool {
 /// * `password` - Password for authentication (or None for guest)
 /// * `credential_source` - Whether the credentials were typed for this attempt or read from a
 ///   saved entry, for the refusal log line
-/// * `timeout_ms` - Optional timeout in milliseconds (default: 15000)
-/// * `cache_ttl_ms` - Optional cache TTL in milliseconds (default: 30000)
+/// * `timeout_ms` - Optional timeout in milliseconds (default: the `network.timeout` setting)
+/// * `cache_ttl_ms` - Optional cache TTL in milliseconds (default: the `network.shareCacheDuration` setting)
 #[tauri::command]
 #[specta::specta]
 #[allow(
@@ -297,7 +297,7 @@ use crate::network::os_mount::{self, MountError, MountResult};
 ///   off by. `None` can't be called off.
 ///
 /// ❗ A mount that went through is SAVED as a share place, with the account it
-/// signed in as (`network::smb_saved_shares`, `docs/specs/saved-smb-shares.md`):
+/// signed in as (`network::smb_saved_shares`, `network/DETAILS.md` § "Saved SMB shares"):
 /// this is Cmdr's own mount, which is someone's intent, unlike the mounts the
 /// watcher and the upgrade paths see.
 ///

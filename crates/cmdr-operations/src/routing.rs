@@ -30,7 +30,10 @@ use super::routed_writes::{first_routed, routed_transfer_refusal};
 use super::source_binding::ExpectedSources;
 use super::target_names::{NotAName, TargetNames};
 use super::transfer::volume::{PathRole, failed_path_text, native_roots, on_local_root, unregistered_volume_error};
-use super::types::{HomeFolderAction, ReadOnlySide, VolumeCopyConfig, WriteOperationError, WriteOperationStartResult};
+use super::types::{
+    CompressEncryption, CompressSettings, HomeFolderAction, ReadOnlySide, VolumeCopyConfig, WriteOperationError,
+    WriteOperationStartResult,
+};
 use super::wire_paths::{engine_path, engine_paths, engine_twin, text_without_trailing_separators};
 use cmdr_fs::app_path::{AppPath, AppPathBuf, PathArithmetic};
 use cmdr_fs::volume::RoutedKind;
@@ -718,7 +721,7 @@ impl crate::Operations {
     /// thing.
     #[allow(
         clippy::too_many_arguments,
-        reason = "both endpoints with their ids, the config, and the initiator: the request a compress dialog sends"
+        reason = "both endpoints with their ids, the config, the encryption, and the initiator: the request a compress dialog sends"
     )]
     pub async fn start_volume_compress(
         &self,
@@ -728,6 +731,7 @@ impl crate::Operations {
         dest_volume_id: String,
         dest_zip_path: String,
         config: VolumeCopyConfig,
+        encryption: Option<CompressEncryption>,
         initiator: Initiator,
     ) -> Result<WriteOperationStartResult, WriteOperationError> {
         // Route a routed source batch to its read-only volume, so compressing reads
@@ -760,7 +764,14 @@ impl crate::Operations {
             dest_volume_id,
             config.conflict_resolution,
             config.progress_interval_ms,
-            config.compression_level,
+            // The password rides beside the config, ❌ never in it: the config is
+            // `Debug`, cloned into retry recipes, and shared with copy and move.
+            CompressSettings {
+                level: config.compression_level,
+                encryption,
+                // `compress_start_leaving_out` sets it from the destination's name.
+                ..CompressSettings::default()
+            },
             config.preview_id.clone(),
             initiator,
             config.os_junk_files,

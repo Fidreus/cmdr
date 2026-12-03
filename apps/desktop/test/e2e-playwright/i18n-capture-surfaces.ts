@@ -766,7 +766,7 @@ export async function captureIndexingGallery(
     // Staged: the gallery route rendered its first tile. Everything below sizes,
     // scrolls, and shoots the window.
     if (isStageOnly()) {
-      recordStagedSurface(label, report, startedAt)
+      await recordStagedSurface(label, report, startedAt, { page: main, windowLabel: 'main' })
       return
     }
     if (isOverflowPass) await captureCall(main, 'setLocale', overflowLocale)

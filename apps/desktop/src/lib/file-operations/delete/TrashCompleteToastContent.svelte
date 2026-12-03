@@ -68,7 +68,7 @@
     }
 </script>
 
-<div class="toast-body">
+<div>
     <span class="message">{message}</span>
     <ToastActions>
         <Button size="mini" variant="secondary" onclick={handleGoToTrash}>
@@ -83,10 +83,6 @@
 </div>
 
 <style>
-    .toast-body {
-        font-size: var(--font-size-sm);
-    }
-
     .message {
         color: var(--color-text-primary);
     }

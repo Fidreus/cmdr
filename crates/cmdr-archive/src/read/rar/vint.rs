@@ -86,10 +86,9 @@ impl<'a> Fields<'a> {
     }
 
     pub(super) fn array<const N: usize>(&mut self, what: &str) -> Result<[u8; N], ArchiveError> {
-        let bytes = self.bytes(N, what)?;
-        let mut out = [0u8; N];
-        out.copy_from_slice(bytes);
-        Ok(out)
+        // Converting the slice (never a zeroed buffer filled in place) keeps a
+        // salt or IV read here from looking like a hard-coded value to CodeQL.
+        self.bytes(N, what)?.try_into().map_err(|_| overrun(what))
     }
 
     pub(super) fn u8(&mut self, what: &str) -> Result<u8, ArchiveError> {

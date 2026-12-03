@@ -515,6 +515,18 @@
   "@errors.listing.remotePermissionDenied.suggestion": {
     "sourceHash": "8481dce"
   },
+  "errors.listing.nfsMountRefused.title": "{platform, select, macos {A szerver elutasította ezt a Macet} other {A szerver elutasította ezt a számítógépet}}",
+  "@errors.listing.nfsMountRefused.title": {
+    "sourceHash": "3d3daba"
+  },
+  "errors.listing.nfsMountRefused.explanation": "{platform, select, macos {Ez a mappa egy NFS-megosztáson van: `{path}`, és a megosztás szervere nem engedi be ezt a Macet. A szerver dönti el, mely számítógépek kapcsolódhatnak, így ezen a Macen egyetlen beállítás sem változtat ezen.} other {Ez a mappa egy NFS-megosztáson van: `{path}`, és a megosztás szervere nem engedi be ezt a számítógépet. A szerver dönti el, mely számítógépek kapcsolódhatnak, így ezen a számítógépen egyetlen beállítás sem változtat ezen.}}",
+  "@errors.listing.nfsMountRefused.explanation": {
+    "sourceHash": "81f55cb"
+  },
+  "errors.listing.nfsMountRefused.suggestion": "{platform, select, macos {Ezeket próbálhatod:\n- Csatlakozz inkább a Cmdrrel: nyisd meg a **Szerverek** nézetet, és onnan csatlakozz ehhez a szerverhez. A Cmdr saját NFS-kapcsolatához nem kell csatolás, és gyakran akkor is bejut, amikor a szerver elutasítja ennek a Macnek a csatolását\n- Ellenőrizd a szerveren a megosztás NFS-szabályait: sok NAS csak privilegizált portokról vagy a listáján szereplő címekről enged be kapcsolatot. Engedélyezd ott ezt a Macet\n- Amikor a szerver újraindul, ellenőrizd újra ezeket a szabályokat: egyes NAS-ok minden újraindításkor átírják őket} other {Ezeket próbálhatod:\n- Csatlakozz inkább a Cmdrrel: nyisd meg a **Szerverek** nézetet, és onnan csatlakozz ehhez a szerverhez. A Cmdr saját NFS-kapcsolatához nem kell csatolás, és gyakran akkor is bejut, amikor a szerver elutasítja ennek a számítógépnek a csatolását\n- Ellenőrizd a szerveren a megosztás NFS-szabályait: sok NAS csak privilegizált portokról vagy a listáján szereplő címekről enged be kapcsolatot. Engedélyezd ott ezt a számítógépet\n- Amikor a szerver újraindul, ellenőrizd újra ezeket a szabályokat: egyes NAS-ok minden újraindításkor átírják őket}}",
+  "@errors.listing.nfsMountRefused.suggestion": {
+    "sourceHash": "e6367ae"
+  },
   "errors.listing.phoneRefused.title": "Ez a telefon privátként kezeli ezt a mappát",
   "@errors.listing.phoneRefused.title": {
     "sourceHash": "f41a6b7"
@@ -1209,6 +1221,18 @@
   "@errors.write.sourceNotFound.suggestion": {
     "sourceHash": "1a6cd17"
   },
+  "errors.write.sourceAlreadyAtDestination.title": "Már áthelyezve",
+  "@errors.write.sourceAlreadyAtDestination.title": {
+    "sourceHash": "4c7fd36"
+  },
+  "errors.write.sourceAlreadyAtDestination.message": "„{name}” már nincs a régi mappájában, „{destination}” pedig már létezik. Egy korábbi áthelyezés valószínűleg befejeződött, csak a Cmdr akkor nem tudta ellenőrizni.",
+  "@errors.write.sourceAlreadyAtDestination.message": {
+    "sourceHash": "522f55f"
+  },
+  "errors.write.sourceAlreadyAtDestination.suggestion": "Nyisd meg a célhelyet, és nézd meg, hogy az van-e ott, amire számítasz. A Cmdr ezúttal semmit nem módosított.",
+  "@errors.write.sourceAlreadyAtDestination.suggestion": {
+    "sourceHash": "17409e6"
+  },
   "errors.write.destinationNotFound.title": "Nem sikerült megtalálni a célmappát",
   "@errors.write.destinationNotFound.title": {
     "sourceHash": "ae77ee8"
@@ -1432,6 +1456,18 @@
   "errors.write.connectionInterrupted.suggestion": "Ellenőrizd a kapcsolatodat, majd próbáld újra. Ha hálózati helyre másolsz, győződj meg róla, hogy a szerver elérhető.",
   "@errors.write.connectionInterrupted.suggestion": {
     "sourceHash": "d8d3c79"
+  },
+  "errors.write.writeNotConfirmed.title": "Az eszköz nem erősítette meg a fájl mentését",
+  "@errors.write.writeNotConfirmed.title": {
+    "sourceHash": "1f35f22"
+  },
+  "errors.write.writeNotConfirmed.message": "Az eszköz a teljes fájlt megkapta, de hosszú várakozás után sem erősítette meg, hogy el is mentette.",
+  "@errors.write.writeNotConfirmed.message": {
+    "sourceHash": "f07298d"
+  },
+  "errors.write.writeNotConfirmed.suggestion": "Nézd meg, hogy ott van-e a fájl az eszközön. Ha nincs, indítsd újra az eszközt, aztán próbáld újra.",
+  "@errors.write.writeNotConfirmed.suggestion": {
+    "sourceHash": "a75d311"
   },
   "errors.write.serverConnectionLost.title": "Megszakadt a kapcsolat ezzel a szerverrel: {volumeName}",
   "@errors.write.serverConnectionLost.title": {
@@ -1717,13 +1753,13 @@
   "@errors.write.trashRefused.suggestion.ownedByAnotherUser": {
     "sourceHash": "b2708c6"
   },
-  "errors.write.trashRefused.suggestion.trashNotWritableWithKey": "{platform, select, macos {Ez akkor fordulhat elő, ha megváltoznak a Kuka mappájának engedélyei, például egy új Macre való átállás után. A javításhoz tedd újra a saját felhasználói fiókodat a Kuka mappájának tulajdonosává, olvasási és írási hozzáféréssel. A Mac fő meghajtóján ez a saját mappádban lévő rejtett .Trash mappa. Az elemeket viszont véglegesen törölheted ezzel: {deletePermanentlyKey}.} windows {Ez akkor fordulhat elő, ha megváltoznak a Lomtár engedélyei, például egy új gépre való átállás után. Az elemeket viszont véglegesen törölheted ezzel: {deletePermanentlyKey}.} other {Ez akkor fordulhat elő, ha megváltoznak a Kuka mappájának engedélyei, például egy új számítógépre való átállás után. A javításhoz tedd újra a saját felhasználói fiókodat a Kuka mappájának tulajdonosává, olvasási és írási hozzáféréssel. Az elemeket viszont véglegesen törölheted ezzel: {deletePermanentlyKey}.}}",
+  "errors.write.trashRefused.suggestion.trashNotWritableWithKey": "{platform, select, macos {Ez akkor fordulhat elő, ha megváltoznak a Kuka mappájának engedélyei, például egy új Macre való átállás után. A javításhoz tedd újra a saját felhasználói fiókodat a Kuka mappájának tulajdonosává, olvasási és írási hozzáféréssel. Az indítólemezeden ez a saját mappádban lévő rejtett .Trash mappa. Az elemeket viszont véglegesen törölheted ezzel: {deletePermanentlyKey}.} windows {Ez akkor fordulhat elő, ha megváltoznak a Lomtár engedélyei, például egy új gépre való átállás után. Az elemeket viszont véglegesen törölheted ezzel: {deletePermanentlyKey}.} other {Ez akkor fordulhat elő, ha megváltoznak a Kuka mappájának engedélyei, például egy új számítógépre való átállás után. A javításhoz tedd újra a saját felhasználói fiókodat a Kuka mappájának tulajdonosává, olvasási és írási hozzáféréssel. Az elemeket viszont véglegesen törölheted ezzel: {deletePermanentlyKey}.}}",
   "@errors.write.trashRefused.suggestion.trashNotWritableWithKey": {
-    "sourceHash": "d7766ac"
+    "sourceHash": "9928c65"
   },
-  "errors.write.trashRefused.suggestion.trashNotWritableWithoutKey": "{platform, select, macos {Ez akkor fordulhat elő, ha megváltoznak a Kuka mappájának engedélyei, például egy új Macre való átállás után. A javításhoz tedd újra a saját felhasználói fiókodat a Kuka mappájának tulajdonosává, olvasási és írási hozzáféréssel. A Mac fő meghajtóján ez a saját mappádban lévő rejtett .Trash mappa. Az elemeket viszont törölheted a Végleges törlés paranccsal.} windows {Ez akkor fordulhat elő, ha megváltoznak a Lomtár engedélyei, például egy új gépre való átállás után. Az elemeket viszont törölheted a Végleges törlés paranccsal.} other {Ez akkor fordulhat elő, ha megváltoznak a Kuka mappájának engedélyei, például egy új számítógépre való átállás után. A javításhoz tedd újra a saját felhasználói fiókodat a Kuka mappájának tulajdonosává, olvasási és írási hozzáféréssel. Az elemeket viszont törölheted a Végleges törlés paranccsal.}}",
+  "errors.write.trashRefused.suggestion.trashNotWritableWithoutKey": "{platform, select, macos {Ez akkor fordulhat elő, ha megváltoznak a Kuka mappájának engedélyei, például egy új Macre való átállás után. A javításhoz tedd újra a saját felhasználói fiókodat a Kuka mappájának tulajdonosává, olvasási és írási hozzáféréssel. Az indítólemezeden ez a saját mappádban lévő rejtett .Trash mappa. Az elemeket viszont törölheted a Végleges törlés paranccsal.} windows {Ez akkor fordulhat elő, ha megváltoznak a Lomtár engedélyei, például egy új gépre való átállás után. Az elemeket viszont törölheted a Végleges törlés paranccsal.} other {Ez akkor fordulhat elő, ha megváltoznak a Kuka mappájának engedélyei, például egy új számítógépre való átállás után. A javításhoz tedd újra a saját felhasználói fiókodat a Kuka mappájának tulajdonosává, olvasási és írási hozzáféréssel. Az elemeket viszont törölheted a Végleges törlés paranccsal.}}",
   "@errors.write.trashRefused.suggestion.trashNotWritableWithoutKey": {
-    "sourceHash": "5425b4b"
+    "sourceHash": "08df810"
   },
   "errors.write.trashRefused.suggestion.noTrashForVolumeWithKey": "{platform, select, windows {Néhány helyen nincs saját Lomtár, például a felhős mappákban és a legtöbb hálózati meghajtón. Az elemeket viszont véglegesen törölheted ezzel: {deletePermanentlyKey}.} other {Néhány helyen nincs saját Kuka, például a felhős mappákban és a legtöbb hálózati meghajtón. Az elemeket viszont véglegesen törölheted ezzel: {deletePermanentlyKey}.}}",
   "@errors.write.trashRefused.suggestion.noTrashForVolumeWithKey": {
@@ -2021,9 +2057,9 @@
   "@errors.write.cantTellIfSameFile.title": {
     "sourceHash": "80f2303"
   },
-  "errors.write.cantTellIfSameFile.message": "Ez a meghajtó nem árulja el, hogy ez a fájl ugyanaz-e, amit éppen másolsz, csak más úton elérve: {path}. Ha a Cmdr lecserélte volna, törölhette volna az eredeti fájlodat, ezért itt leállította a másolást, és a fájlt úgy hagyta, ahogy volt.",
+  "errors.write.cantTellIfSameFile.message": "{platform, select, windows {Ez a meghajtó nem árulja el, hogy ez a fájl ugyanaz-e, amit éppen másolsz, csak más úton elérve: {path}. Ha a Cmdr lecserélte volna, törölhette volna az eredeti fájlodat, ezért itt leállította a másolást, és a fájlt úgy hagyta, ahogy volt.} other {Ez a meghajtó nem árulja el, hogy ez a fájl ugyanaz-e, amit éppen másolsz, csak más úton elérve: {path}. Ha a Cmdr lecserélte volna, törölhette volna az eredeti fájlodat, ezért itt leállította a másolást, és a fájlt úgy hagyta, ahogy volt.}}",
   "@errors.write.cantTellIfSameFile.message": {
-    "sourceHash": "358ef5a"
+    "sourceHash": "4e05279"
   },
   "errors.write.cantTellIfSameFile.suggestion": "Ha biztosan tudod, hogy két különböző fájlról van szó, töröld a célhelyen lévőt, és másold újra. Másolhatsz másik mappába is, vagy megtarthatod mindkét fájlt különböző néven.",
   "@errors.write.cantTellIfSameFile.suggestion": {
@@ -2149,9 +2185,9 @@
   "@errors.write.linksNotSupported.title": {
     "sourceHash": "d084f5e"
   },
-  "errors.write.linksNotSupported.message": "A cél fájlrendszere nem tud szimbolikus linkeket tárolni, ezért a Cmdr nem másolta át a linket ide: {path}. Ott semmi sem változott.",
+  "errors.write.linksNotSupported.message": "A cél fájlrendszere nem tud szimbolikus linkeket tárolni, ezért a Cmdr nem hozta létre a linket itt: {path}. Ott semmi sem változott.",
   "@errors.write.linksNotSupported.message": {
-    "sourceHash": "bb2d53a"
+    "sourceHash": "7453d01"
   },
   "errors.write.linksNotSupported.suggestion": "{platform, select, macos {Másolj APFS vagy Mac OS kiterjesztett formátumú meghajtóra, vagy hagyd ki a linket abból, amit másolsz.} windows {Windowson a Cmdr egyelőre nem tud linkeket létrehozni. Hagyd ki a linket abból, amit másolsz, vagy másold azt az elemet, amelyre a link mutat.} other {Másolj olyan meghajtóra, amelyen linuxos fájlrendszer van (például ext4), vagy hagyd ki a linket abból, amit másolsz.}}",
   "@errors.write.linksNotSupported.suggestion": {
@@ -2348,6 +2384,10 @@
   "errors.volume.storageFull": "Nincs több szabad hely ezen a köteten.",
   "@errors.volume.storageFull": {
     "sourceHash": "1fcdb67"
+  },
+  "errors.volume.writeNotConfirmed": "Az eszköz megkapta a teljes fájlt, de nem erősítette meg, hogy el is mentette.",
+  "@errors.volume.writeNotConfirmed": {
+    "sourceHash": "98dad32"
   },
   "errors.volume.connectionTimeout": "A szerver vagy az eszköz nem válaszolt időben.",
   "@errors.volume.connectionTimeout": {
@@ -2576,6 +2616,10 @@
   "errors.mount.permissionDenied": "„{username}” néven vagy bejelentkezve ide: „{server}”, de ez a fiók nem nyithatja meg ezt a megosztást: „{share}”. Jelentkezz be egy másik fiókkal.",
   "@errors.mount.permissionDenied": {
     "sourceHash": "05611b7"
+  },
+  "errors.mount.adminShareBlocked": "A Windows alapból nem engedi a helyi fiókokat a rendszergazdai megosztásokhoz, például ehhez: „{share}”. Jelentkezz be tartományi fiókkal, vagy engedélyezd a hozzáférést a windowsos gépen.",
+  "@errors.mount.adminShareBlocked": {
+    "sourceHash": "dffefac"
   },
   "errors.mount.cancelled": "Félbeszakadt a csatlakozás ehhez a megosztáshoz: „{share}”. Próbáld újra, amikor készen állsz.",
   "@errors.mount.cancelled": {

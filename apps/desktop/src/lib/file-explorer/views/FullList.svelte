@@ -36,7 +36,7 @@
     import { planRowMouseDown } from './full-list-mouse'
     import { rowSelectPayload } from './row-click'
     import { createRowActivation } from './row-activation'
-    import type { PressedPane } from '../pane/pressed-rows'
+    import type { PressedPane } from '../pane/listing/pressed-rows'
     import { formatSizeForDisplay, formatNumber } from '../selection/selection-info-utils'
     import { isVolumeAggregating, getWalkedGround } from '#lib/indexing/index-state.svelte.js'
     import { getSpacePause, pausedSizeTooltipKey } from '#lib/indexing/space-pause.svelte.js'
@@ -74,7 +74,7 @@
     import { nameKindOf } from '#lib/utils/file-extension.js'
     import { dateOf, displayedDateColumn } from '../displayed-date'
     import { buildDateTooltip } from '../selection/selection-info-utils'
-    import { sortFallbackNote } from '../pane/sort-fallback'
+    import { sortFallbackNote } from '../pane/sorting/sort-fallback'
     import { untrack } from 'svelte'
     import {
         getRowHeight,
@@ -417,7 +417,7 @@
     })
 
     /**
-     * Single-glyph cell width. The header reads "Git" (3 chars at 12px ≈ 18px);
+     * Single-glyph cell width. The header reads "Git" (3 chars at the header's 10px ≈ 15px);
      * floor at 24px so the column doesn't collapse below the glyph + a hair
      * of breathing room.
      */
@@ -522,8 +522,12 @@
             containerSize: rowAreaHeight,
             scrollOffset: spacerScrollTop,
             totalItems: rowCount,
+            trailingGutter: GUTTER_PX,
         }),
     )
+    // Where the spacer scroll lands among the rows: `spacerScrollTop` itself under the
+    // browser height cap, a scaled stand-in past it (`virtual-scroll.ts`).
+    const virtualScrollTop = $derived(virtualWindow.virtualOffset)
 
     // Shrink-wrapped column widths, measured strictly from the rows currently on
     // screen so the name column keeps every spare pixel. Widths refresh smoothly
@@ -536,10 +540,10 @@
     //
     // The ".." row's (often huge) recursive size only factors in when that row is
     // actually on screen; otherwise the size column stays oversized after scrolling.
-    const firstVisibleGlobalIndex = $derived(rowHeight > 0 ? Math.floor(spacerScrollTop / rowHeight) : 0)
+    const firstVisibleGlobalIndex = $derived(rowHeight > 0 ? Math.floor(virtualScrollTop / rowHeight) : 0)
     const lastVisibleGlobalIndex = $derived(
         rowHeight > 0 && rowAreaHeight > 0
-            ? Math.min(rowCount - 1, Math.floor((spacerScrollTop + rowAreaHeight - 1) / rowHeight))
+            ? Math.min(rowCount - 1, Math.floor((virtualScrollTop + rowAreaHeight - 1) / rowHeight))
             : -1,
     )
     const isParentRowVisible = $derived(hasParent && firstVisibleGlobalIndex === 0)
@@ -790,7 +794,7 @@
         // `getScrollToPosition` returns the spacer's required scroll offset in
         // row-area coords; the container's scrollTop is that plus the gutter (see
         // `spacerScrollTop` above).
-        const spacerPos = getScrollToPosition(index, rowHeight, spacerScrollTop, rowAreaHeight)
+        const spacerPos = getScrollToPosition(index, rowHeight, spacerScrollTop, rowAreaHeight, virtualWindow.ratio)
         if (spacerPos !== undefined) {
             // Back to container coords. `0` stays `0` so scrolling to the first row shows
             // the top gutter instead of scrolling past it.
@@ -928,6 +932,7 @@
     <div
         class="full-list"
         class:is-covered={loadingOverlay !== undefined}
+        class:is-scaled={virtualWindow.ratio !== 1}
         data-file-list-surface
         bind:this={scrollContainer}
         use:useScrollBoxSize={{
@@ -1312,14 +1317,35 @@
         overflow-y: auto;
         overflow-x: hidden;
         font-family: var(--font-system), sans-serif;
-        font-size: var(--font-size-sm);
+        font-size: var(--font-size-pane); /* allowed-typography: main window: OS-dense list, size is measured by the pane width code */
         line-height: var(--font-line-height-flat);
         flex: 1;
-        outline: none;
+        outline: none; /* allowed-focus-ring: the pane cursor is the indicator; DOM focus is on the list, never on a row */
     }
 
     .virtual-spacer {
         position: relative;
+    }
+
+    /* Past the browser height cap the scroll is scaled (`virtual-scroll.ts`): the drawn rows
+       move within the content as it scrolls, so no scroll anchoring (an engine that anchors
+       would scroll back against them), and the spacer clips its rows so the buffer rows
+       translated past its end near the bottom can't grow the scroll range. */
+    .full-list.is-scaled {
+        overflow-anchor: none;
+    }
+
+    /* Both keep the translated buffer rows from growing the scroll range. `clip` (no scroll
+       container) needs Safari 16, so Safari 15 (Catalina) gets `hidden`; a plain fallback
+       declaration doesn't survive minifying, hence the @supports. */
+    .full-list.is-scaled .virtual-spacer {
+        overflow-y: hidden;
+    }
+
+    @supports (overflow-y: clip) {
+        .full-list.is-scaled .virtual-spacer {
+            overflow-y: clip;
+        }
     }
 
     /* Semantic wrapper for the listbox role: no background, no stacking context. It
@@ -1336,7 +1362,7 @@
        runs edge to edge. The block padding shifts the spacer inside the scroll content,
        which `spacerScrollTop` / `scrollToIndex` correct for. */
     .listbox-region {
-        outline: none;
+        outline: none; /* allowed-focus-ring: the pane cursor is the indicator; DOM focus is on the list, never on a row */
         padding: var(--spacing-xs);
     }
 
@@ -1526,7 +1552,7 @@
 
     .col-git {
         font-family: var(--font-mono);
-        font-size: var(--font-size-sm);
+        font-size: var(--font-size-pane); /* allowed-typography: main window: OS-dense list, size is measured by the pane width code */
         text-align: center;
         color: var(--color-git-portal);
         white-space: nowrap;
@@ -1538,7 +1564,7 @@
     }
 
     .col-git.has-status {
-        font-weight: 600;
+        font-weight: var(--font-weight-semibold);
     }
 
     .file-entry.is-selected .col-git {
@@ -1549,7 +1575,6 @@
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
-        font-size: var(--font-size-sm);
         color: var(--color-text-secondary);
     }
 
@@ -1558,7 +1583,6 @@
         justify-content: flex-end;
         align-items: center;
         gap: var(--spacing-xxs);
-        font-size: var(--font-size-sm);
         /* Equal-width digits so right-aligned sizes line up into columns even in
            our proportional system font. The measurer mirrors this by sizing the
            column to the widest digit (see `measure-column-widths.ts`). */
@@ -1612,7 +1636,6 @@
     .col-date {
         overflow: hidden;
         text-overflow: ellipsis;
-        font-size: var(--font-size-sm);
         color: var(--color-text-secondary);
         white-space: nowrap;
         /* Equal-width digits so every row's date lines up into vertical columns

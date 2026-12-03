@@ -49,7 +49,11 @@ pub(crate) fn open_side(
     // A host with no local files (the browser, where `exists()` is always false) would
     // otherwise call every file missing.
     if !viewer.host().local_files {
-        return Err(map_volume_error(VolumeError::NotSupported, None));
+        return Err(map_volume_error(
+            VolumeError::NotSupported,
+            None,
+            &crate::volume_source::app_path_of(&requested),
+        ));
     }
     if !file_path.exists() {
         return Err(ViewerError::NotFound { path: path.to_string() });

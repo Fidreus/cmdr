@@ -7,8 +7,7 @@ once the search penalty was gone and the post-burst settle was measured: `alloca
 `crates/cmdr-fs/DETAILS.md` § "Which global allocator" for the current split.) The idle gap looked like thread churn,
 but pooling the walker's threads left it unchanged (`walker-thread-pool-2026-09-27.md`).
 
-The live-versus-slack method this builds on: `rust-heap-attribution-2026-09-23.md`. Per-round raw numbers:
-`allocator-comparison-2026-09-23.csv` (one row per round, condition, and sample point; bytes).
+The live-versus-slack method this builds on: `rust-heap-attribution-2026-09-23.md`.
 
 ## Setup
 

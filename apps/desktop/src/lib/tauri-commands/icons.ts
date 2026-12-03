@@ -1,7 +1,7 @@
 // Icon fetching and cache management
 
-import type { TimedOut } from './ipc-types'
 import { commands, type CustomFolderIconId } from '#lib/ipc/bindings.js'
+import { forwardIpc } from './ipc-types'
 
 export type { CustomFolderIconId }
 
@@ -11,12 +11,7 @@ export type { CustomFolderIconId }
  * @param useAppIconsForDocuments - Whether to use app icons as fallback for documents
  * @returns Map of icon_id -> base64 WebP data URL, with timeout flag
  */
-export async function getIcons(
-  iconIds: string[],
-  useAppIconsForDocuments: boolean,
-): Promise<TimedOut<Record<string, string>>> {
-  return commands.getIcons(iconIds, useAppIconsForDocuments)
-}
+export const getIcons = forwardIpc(() => commands.getIcons)
 
 /**
  * Refreshes icons for a directory listing.
@@ -26,13 +21,7 @@ export async function getIcons(
  * @param useAppIconsForDocuments - Whether to use app icons as fallback for documents
  * @returns Map of icon_id -> base64 WebP data URL, with timeout flag
  */
-export async function refreshDirectoryIcons(
-  directoryPaths: string[],
-  extensions: string[],
-  useAppIconsForDocuments: boolean,
-): Promise<TimedOut<Record<string, string>>> {
-  return commands.refreshDirectoryIcons(directoryPaths, extensions, useAppIconsForDocuments)
-}
+export const refreshDirectoryIcons = forwardIpc(() => commands.refreshDirectoryIcons)
 
 /**
  * Detects which of the given VISIBLE directory paths carry a Finder custom icon,
@@ -43,23 +32,17 @@ export async function refreshDirectoryIcons(
  * @param directoryPaths - Directory paths of the visible rows
  * @returns One entry per folder that has a custom icon, with timeout flag
  */
-export async function getCustomFolderIconIds(directoryPaths: string[]): Promise<TimedOut<CustomFolderIconId[]>> {
-  return commands.getCustomFolderIconIds(directoryPaths)
-}
+export const getCustomFolderIconIds = forwardIpc(() => commands.getCustomFolderIconIds)
 
 /**
  * Clears cached extension icons.
  * Called when the "use app icons for documents" setting changes.
  */
-export async function clearExtensionIconCache(): Promise<void> {
-  await commands.clearExtensionIconCache()
-}
+export const clearExtensionIconCache = forwardIpc(() => commands.clearExtensionIconCache)
 
 /**
  * Clears cached directory icons (`dir`, `symlink-dir`, `path:*`, `pkg:*`, `special:*`)
  * from both the in-memory cache and the on-disk warm tier.
  * Called when the system theme or accent color changes.
  */
-export async function clearDirectoryIconCache(): Promise<void> {
-  await commands.clearDirectoryIconCache()
-}
+export const clearDirectoryIconCache = forwardIpc(() => commands.clearDirectoryIconCache)

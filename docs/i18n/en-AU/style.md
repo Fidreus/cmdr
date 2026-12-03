@@ -12,10 +12,10 @@ unchanged and is NOT repeated. This file records only where Australian English d
 `inheritableAncestors` (`apps/desktop/src/lib/intl/locale-inheritance.ts`) resolves a tag's ancestors by dropping
 subtags, so `en-AU` inherits from `en` and nothing else. `en-GB` is a sibling, not an ancestor.
 
-**So every British form this locale shares has to be written into this catalog too.** 149 of its 160 keys are
-byte-identical to `en-GB`. That duplication is the price of the inheritance rule, and there's no chain that removes it:
-adding one would mean telling a checker that `en-AU` may fall back to a catalog the runtime never consults. When you
-edit one catalog, edit the other.
+**So every British form this locale shares has to be written into this catalog too.** Nearly all of its keys are
+byte-identical to `en-GB` (count: `docs/guides/i18n.md` § Catalog). That duplication is the price of the inheritance
+rule, and there's no chain that removes it: adding one would mean telling a checker that `en-AU` may fall back to a
+catalog the runtime never consults. When you edit one catalog, edit the other.
 
 ## Where AU diverges from GB
 

@@ -24,12 +24,14 @@ pub(crate) const STOP_CHECK_INTERVAL: u32 = 1024;
 /// error" gives: everything that records a finished pass (the generation stamp, the
 /// scoring-policy stamp, the recompute notice) sits behind an `Ok`, so a caller can't
 /// reach it by forgetting to check.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub(crate) enum PassError {
     /// The volume's stop signal fired. The store holds exactly what it held before
     /// the pass started.
+    #[error("stopped before it finished")]
     Cancelled,
     /// Reading the index or writing the store went wrong.
+    #[error("{0}")]
     Failed(String),
 }
 
@@ -42,15 +44,6 @@ impl From<String> for PassError {
 impl From<super::store::ImportanceStoreError> for PassError {
     fn from(error: super::store::ImportanceStoreError) -> Self {
         Self::Failed(error.to_string())
-    }
-}
-
-impl std::fmt::Display for PassError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::Cancelled => f.write_str("stopped before it finished"),
-            Self::Failed(reason) => f.write_str(reason),
-        }
     }
 }
 

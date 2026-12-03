@@ -167,10 +167,10 @@ fn two_files_landing_as_one_name_refuse_even_by_case_or_unicode_form() {
     }
 }
 
-/// Two files sharing an original name pass the shape checks, then refuse at the start of a
-/// route that keys each landing on a file's own name (both ends on a local path), named apart
-/// or not. The proposal asks the engine's own rule and refuses the whole call there; a route
-/// that keys landings on the source path takes them.
+/// Two files keeping one shared original name pass the shape checks, then refuse at the start
+/// of a both-local route (the native engines). The proposal asks the engine's own rule and
+/// refuses the whole call there; a remote route takes them, and named apart they land apart
+/// on every route.
 #[cfg(unix)] // A `/`-rooted local disk holding this module's `/Users/…` fixtures; Windows has no such root (task 34).
 #[test]
 fn two_files_sharing_a_name_refuse_where_the_route_cant_tell_them_apart() {
@@ -196,26 +196,38 @@ fn two_files_sharing_a_name_refuse_where_the_route_cant_tell_them_apart() {
         }] })
     };
     for verb in ["move", "copy"] {
-        let named = named_call(verb, &[("a/report.pdf", "one.pdf"), ("b/report.pdf", "two.pdf")]);
-        for call in [paths_call(verb), named] {
-            let planned = plan_sweep(&call, NOW, &local_facts()).expect("the shape is valid");
-            assert_eq!(
-                check_own_names(&planned, |_| Some(Arc::clone(&disk))),
-                Err(PlanRefusal::Group {
-                    group: 0,
-                    problem: GroupProblem::SharedName {
-                        name: "report.pdf".to_string(),
-                        first: first.clone(),
-                        second: second.clone(),
-                    },
-                }),
-                "{verb} {call}"
-            );
-            assert_eq!(
-                check_own_names(&planned, |_| Some(Arc::clone(&remote))),
-                Ok(()),
-                "{verb} {call}"
-            );
+        let call = paths_call(verb);
+        let planned = plan_sweep(&call, NOW, &local_facts()).expect("the shape is valid");
+        assert_eq!(
+            check_own_names(&planned, |_| Some(Arc::clone(&disk))),
+            Err(PlanRefusal::Group {
+                group: 0,
+                problem: GroupProblem::SharedName {
+                    name: "report.pdf".to_string(),
+                    first: first.clone(),
+                    second: second.clone(),
+                },
+            }),
+            "{verb} {call}"
+        );
+        assert_eq!(
+            check_own_names(&planned, |_| Some(Arc::clone(&remote))),
+            Ok(()),
+            "{verb} {call}"
+        );
+        // Named apart, both or one of them, they land apart on every route (#1380).
+        for named in [
+            named_call(verb, &[("a/report.pdf", "one.pdf"), ("b/report.pdf", "two.pdf")]),
+            named_call(verb, &[("a/report.pdf", "report.pdf"), ("b/report.pdf", "two.pdf")]),
+        ] {
+            let planned = plan_sweep(&named, NOW, &local_facts()).expect("the shape is valid");
+            for volume in [&disk, &remote] {
+                assert_eq!(
+                    check_own_names(&planned, |_| Some(Arc::clone(volume))),
+                    Ok(()),
+                    "{verb} {named}"
+                );
+            }
         }
     }
 }

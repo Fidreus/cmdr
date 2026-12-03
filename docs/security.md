@@ -274,11 +274,12 @@ one. When one still can't be read, Cmdr says so (`apps/desktop/src-tauri/src/sta
 
 Every file Cmdr writes that holds a secret or someone's private data, and that isn't in the OS secret store, is created
 through ONE primitive, `cmdr_fs::private_file` (`create_new` / `write_atomically`), so a new one can't forget the step.
-It makes the file private to the current user at the call that creates it: mode `0600` on Unix, and on Windows a
-protected DACL with one entry, full access for the user's SID, owned by that SID. What this protects against: other
-accounts reading through a loose or relocated folder (`CMDR_DATA_DIR`, a redirected `AppData`). It's no barrier to an
-administrator, who on Windows reads it through the backup privilege, unaudited by default. Mechanism and why the DACL
-holds nothing else: `crates/cmdr-fs/DETAILS.md` § "Private files". The files:
+It makes the file private to the current user at the call that creates it: mode `0600` on Unix with, on macOS, an empty
+ACL that inherits nothing from the folder, and on Windows a protected DACL with one entry, full access for the user's
+SID, owned by that SID. What this protects against: other accounts reading through a loose or relocated folder
+(`CMDR_DATA_DIR`, a redirected `AppData`). It's no barrier to an administrator, who on Windows reads it through the
+backup privilege, unaudited by default. Mechanism and why the DACL holds nothing else: `crates/cmdr-fs/DETAILS.md` §
+"Private files". The files:
 
 - **`mcp.token`** (the MCP bearer token) and **`mcp.port`**, in the data dir
   (`apps/desktop/src-tauri/src/mcp/port_file.rs`).

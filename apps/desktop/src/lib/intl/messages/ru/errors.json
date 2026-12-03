@@ -15,7 +15,7 @@
   "@errors.listing.notEnoughMemory.title": {
     "sourceHash": "96dc194"
   },
-  "errors.listing.notEnoughMemory.explanation": "При чтении папки закончилась доступная оперативная память (RAM). Такое бывает, когда одновременно открыто много приложений или папка содержит очень много файлов.",
+  "errors.listing.notEnoughMemory.explanation": "Пока Cmdr читал эту папку, в системе закончилась доступная оперативная память (RAM). Такое бывает, когда одновременно открыто много приложений или папка содержит очень много файлов.",
   "@errors.listing.notEnoughMemory.explanation": {
     "sourceHash": "ff103cd"
   },
@@ -339,7 +339,7 @@
   "@errors.listing.folderNotEmpty.title": {
     "sourceHash": "a8c9ac6"
   },
-  "errors.listing.folderNotEmpty.explanation": "Cmdr не может удалить `{path}`, поскольку папка содержит файлы или вложенные папки. Для удаления этим способом папка должна быть пустой.",
+  "errors.listing.folderNotEmpty.explanation": "Cmdr не может удалить `{path}`: в папке еще есть файлы или вложенные папки. Система удаляет этим способом только пустые папки.",
   "@errors.listing.folderNotEmpty.explanation": {
     "sourceHash": "26871a4"
   },
@@ -514,6 +514,18 @@
   "errors.listing.remotePermissionDenied.suggestion": "{platform, select, macos {Что можно сделать:\n- Проверьте права доступа к папке на сервере и учетную запись, с которой подключена общая папка\n- Некоторые папки принадлежат системной учетной записи самого сервера (например, `lost+found` в общей папке Linux) и закрыты для всех остальных\n- Чтобы подключиться под другой учетной записью, извлеките общую папку и подключите ее снова с этими учетными данными} windows {Что можно сделать:\n- Проверьте права доступа к папке на сервере и учетную запись, с которой подключена общая папка\n- Некоторые папки принадлежат системной учетной записи самого сервера (например, `lost+found` в общей папке Linux) и закрыты для всех остальных\n- Чтобы подключиться под другой учетной записью, отключите общую папку и подключите ее снова с этими учетными данными} other {Что можно сделать:\n- Проверьте права доступа к папке на сервере и учетную запись, с которой подключена общая папка\n- Некоторые папки принадлежат системной учетной записи самого сервера (например, `lost+found` в общей папке Linux) и закрыты для всех остальных\n- Чтобы подключиться под другой учетной записью, отключите общую папку и подключите ее снова с этими учетными данными}}",
   "@errors.listing.remotePermissionDenied.suggestion": {
     "sourceHash": "8481dce"
+  },
+  "errors.listing.nfsMountRefused.title": "{platform, select, macos {Сервер не пускает этот Mac} other {Сервер не пускает этот компьютер}}",
+  "@errors.listing.nfsMountRefused.title": {
+    "sourceHash": "3d3daba"
+  },
+  "errors.listing.nfsMountRefused.explanation": "{platform, select, macos {`{path}` находится в общей папке NFS, а ее сервер не пускает этот Mac. Какие компьютеры могут подключаться, решает сервер, поэтому никакие настройки на этом Mac этого не изменят.} other {`{path}` находится в общей папке NFS, а ее сервер не пускает этот компьютер. Какие компьютеры могут подключаться, решает сервер, поэтому никакие настройки на этом компьютере этого не изменят.}}",
+  "@errors.listing.nfsMountRefused.explanation": {
+    "sourceHash": "81f55cb"
+  },
+  "errors.listing.nfsMountRefused.suggestion": "{platform, select, macos {Что можно сделать:\n- Подключитесь через Cmdr: откройте **Серверы** и подключитесь к этому серверу оттуда. Cmdr подключается по NFS сам, без подключения тома, и часто проходит туда, куда не пускают подключенный том этого Mac\n- Проверьте правила NFS для этой общей папки на сервере: многие NAS пускают только подключения с привилегированных портов или с адресов из своего списка. Разрешите там доступ этому Mac\n- После перезапуска сервера проверьте эти правила снова: некоторые NAS переписывают их при каждом перезапуске} other {Что можно сделать:\n- Подключитесь через Cmdr: откройте **Серверы** и подключитесь к этому серверу оттуда. Cmdr подключается по NFS сам, без подключения тома, и часто проходит туда, куда не пускают подключенный том этого компьютера\n- Проверьте правила NFS для этой общей папки на сервере: многие NAS пускают только подключения с привилегированных портов или с адресов из своего списка. Разрешите там доступ этому компьютеру\n- После перезапуска сервера проверьте эти правила снова: некоторые NAS переписывают их при каждом перезапуске}}",
+  "@errors.listing.nfsMountRefused.suggestion": {
+    "sourceHash": "e6367ae"
   },
   "errors.listing.phoneRefused.title": "Этот телефон держит эту папку закрытой",
   "@errors.listing.phoneRefused.title": {
@@ -1209,6 +1221,18 @@
   "@errors.write.sourceNotFound.suggestion": {
     "sourceHash": "1a6cd17"
   },
+  "errors.write.sourceAlreadyAtDestination.title": "Уже перемещено",
+  "@errors.write.sourceAlreadyAtDestination.title": {
+    "sourceHash": "4c7fd36"
+  },
+  "errors.write.sourceAlreadyAtDestination.message": "Объекта «{name}» больше нет в прежней папке, а «{destination}» уже существует. Скорее всего, предыдущее перемещение завершилось, хотя тогда Cmdr не удалось это подтвердить.",
+  "@errors.write.sourceAlreadyAtDestination.message": {
+    "sourceHash": "522f55f"
+  },
+  "errors.write.sourceAlreadyAtDestination.suggestion": "Откройте место назначения и убедитесь, что там именно то, что вы ожидаете. В этот раз Cmdr ничего не изменил.",
+  "@errors.write.sourceAlreadyAtDestination.suggestion": {
+    "sourceHash": "17409e6"
+  },
   "errors.write.destinationNotFound.title": "Не удалось найти целевую папку",
   "@errors.write.destinationNotFound.title": {
     "sourceHash": "ae77ee8"
@@ -1432,6 +1456,18 @@
   "errors.write.connectionInterrupted.suggestion": "Проверьте соединение и повторите попытку. При копировании в сетевое расположение убедитесь, что сервер доступен.",
   "@errors.write.connectionInterrupted.suggestion": {
     "sourceHash": "d8d3c79"
+  },
+  "errors.write.writeNotConfirmed.title": "Устройство не подтвердило сохранение файла",
+  "@errors.write.writeNotConfirmed.title": {
+    "sourceHash": "1f35f22"
+  },
+  "errors.write.writeNotConfirmed.message": "Устройство получило весь этот файл, но даже после долгого ожидания не подтвердило, что сохранило его.",
+  "@errors.write.writeNotConfirmed.message": {
+    "sourceHash": "f07298d"
+  },
+  "errors.write.writeNotConfirmed.suggestion": "Проверьте, есть ли файл на устройстве. Если его нет, перезагрузите устройство и повторите попытку.",
+  "@errors.write.writeNotConfirmed.suggestion": {
+    "sourceHash": "a75d311"
   },
   "errors.write.serverConnectionLost.title": "Соединение с сервером {volumeName} прервано",
   "@errors.write.serverConnectionLost.title": {
@@ -1717,13 +1753,13 @@
   "@errors.write.trashRefused.suggestion.ownedByAnotherUser": {
     "sourceHash": "b2708c6"
   },
-  "errors.write.trashRefused.suggestion.trashNotWritableWithKey": "{platform, select, macos {Так бывает, когда меняются права доступа к папке Корзины, например после переезда на новый Mac. Чтобы это исправить, снова сделайте свою учетную запись пользователя владельцем папки Корзины с доступом на чтение и запись. На основном диске Mac это скрытая папка .Trash в папке пользователя. Объекты все равно можно удалить безвозвратно, нажав {deletePermanentlyKey}.} windows {Так бывает, когда меняются права доступа к Корзине, например после переезда на новый компьютер. Объекты все равно можно удалить безвозвратно, нажав {deletePermanentlyKey}.} other {Так бывает, когда меняются права доступа к папке Корзины, например после переезда на новый компьютер. Чтобы это исправить, снова сделайте свою учетную запись пользователя владельцем папки Корзины с доступом на чтение и запись. Объекты все равно можно удалить безвозвратно, нажав {deletePermanentlyKey}.}}",
+  "errors.write.trashRefused.suggestion.trashNotWritableWithKey": "{platform, select, macos {Так бывает, когда меняются права доступа к папке Корзины, например после переезда на новый Mac. Чтобы это исправить, снова сделайте свою учетную запись пользователя владельцем папки Корзины с доступом на чтение и запись. На загрузочном диске это скрытая папка .Trash в папке пользователя. Объекты все равно можно удалить безвозвратно, нажав {deletePermanentlyKey}.} windows {Так бывает, когда меняются права доступа к Корзине, например после переезда на новый компьютер. Объекты все равно можно удалить безвозвратно, нажав {deletePermanentlyKey}.} other {Так бывает, когда меняются права доступа к папке Корзины, например после переезда на новый компьютер. Чтобы это исправить, снова сделайте свою учетную запись пользователя владельцем папки Корзины с доступом на чтение и запись. Объекты все равно можно удалить безвозвратно, нажав {deletePermanentlyKey}.}}",
   "@errors.write.trashRefused.suggestion.trashNotWritableWithKey": {
-    "sourceHash": "d7766ac"
+    "sourceHash": "9928c65"
   },
-  "errors.write.trashRefused.suggestion.trashNotWritableWithoutKey": "{platform, select, macos {Так бывает, когда меняются права доступа к папке Корзины, например после переезда на новый Mac. Чтобы это исправить, снова сделайте свою учетную запись пользователя владельцем папки Корзины с доступом на чтение и запись. На основном диске Mac это скрытая папка .Trash в папке пользователя. Объекты все равно можно удалить командой «Удалить безвозвратно».} windows {Так бывает, когда меняются права доступа к Корзине, например после переезда на новый компьютер. Объекты все равно можно удалить командой «Удалить безвозвратно».} other {Так бывает, когда меняются права доступа к папке Корзины, например после переезда на новый компьютер. Чтобы это исправить, снова сделайте свою учетную запись пользователя владельцем папки Корзины с доступом на чтение и запись. Объекты все равно можно удалить командой «Удалить безвозвратно».}}",
+  "errors.write.trashRefused.suggestion.trashNotWritableWithoutKey": "{platform, select, macos {Так бывает, когда меняются права доступа к папке Корзины, например после переезда на новый Mac. Чтобы это исправить, снова сделайте свою учетную запись пользователя владельцем папки Корзины с доступом на чтение и запись. На загрузочном диске это скрытая папка .Trash в папке пользователя. Объекты все равно можно удалить командой «Удалить безвозвратно».} windows {Так бывает, когда меняются права доступа к Корзине, например после переезда на новый компьютер. Объекты все равно можно удалить командой «Удалить безвозвратно».} other {Так бывает, когда меняются права доступа к папке Корзины, например после переезда на новый компьютер. Чтобы это исправить, снова сделайте свою учетную запись пользователя владельцем папки Корзины с доступом на чтение и запись. Объекты все равно можно удалить командой «Удалить безвозвратно».}}",
   "@errors.write.trashRefused.suggestion.trashNotWritableWithoutKey": {
-    "sourceHash": "5425b4b"
+    "sourceHash": "08df810"
   },
   "errors.write.trashRefused.suggestion.noTrashForVolumeWithKey": "{platform, select, windows {В некоторых местах нет своей Корзины, в том числе в облачных папках и на большинстве сетевых дисков. Объекты все равно можно удалить безвозвратно, нажав {deletePermanentlyKey}.} other {В некоторых местах нет своей Корзины, в том числе в облачных папках и на большинстве сетевых дисков. Объекты все равно можно удалить безвозвратно, нажав {deletePermanentlyKey}.}}",
   "@errors.write.trashRefused.suggestion.noTrashForVolumeWithKey": {
@@ -2021,9 +2057,9 @@
   "@errors.write.cantTellIfSameFile.title": {
     "sourceHash": "80f2303"
   },
-  "errors.write.cantTellIfSameFile.message": "Этот диск не сообщает, тот же ли это файл, что вы копируете, только доступный другим путем: {path}. Замена могла уничтожить ваш оригинал, поэтому Cmdr остановил копирование здесь и не тронул этот файл.",
+  "errors.write.cantTellIfSameFile.message": "{platform, select, windows {Этот диск не сообщает, тот же ли это файл, что вы копируете, только доступный другим путем: {path}. Замена могла уничтожить ваш оригинал, поэтому Cmdr остановил копирование здесь и не тронул этот файл.} other {Этот диск не сообщает, тот же ли это файл, что вы копируете, только доступный другим путем: {path}. Замена могла уничтожить ваш оригинал, поэтому Cmdr остановил копирование здесь и не тронул этот файл.}}",
   "@errors.write.cantTellIfSameFile.message": {
-    "sourceHash": "358ef5a"
+    "sourceHash": "4e05279"
   },
   "errors.write.cantTellIfSameFile.suggestion": "Если вы точно знаете, что это два разных файла, удалите файл в месте назначения и скопируйте снова. Или скопируйте в другую папку либо сохраните оба файла под разными именами.",
   "@errors.write.cantTellIfSameFile.suggestion": {
@@ -2149,9 +2185,9 @@
   "@errors.write.linksNotSupported.title": {
     "sourceHash": "d084f5e"
   },
-  "errors.write.linksNotSupported.message": "Файловая система места назначения не может хранить символические ссылки, поэтому Cmdr не стал копировать ссылку по пути {path}. Там ничего не изменилось.",
+  "errors.write.linksNotSupported.message": "Файловая система места назначения не может хранить символические ссылки, поэтому Cmdr не стал создавать ссылку по пути {path}. Там ничего не изменилось.",
   "@errors.write.linksNotSupported.message": {
-    "sourceHash": "bb2d53a"
+    "sourceHash": "7453d01"
   },
   "errors.write.linksNotSupported.suggestion": "{platform, select, macos {Скопируйте на диск в формате APFS или Mac OS Extended либо исключите ссылку из копирования.} windows {В Windows Cmdr пока не умеет создавать ссылки. Исключите ссылку из копирования или скопируйте объект, на который она указывает.} other {Скопируйте на диск с файловой системой Linux, например ext4, либо исключите ссылку из копирования.}}",
   "@errors.write.linksNotSupported.suggestion": {
@@ -2348,6 +2384,10 @@
   "errors.volume.storageFull": "На томе не осталось места.",
   "@errors.volume.storageFull": {
     "sourceHash": "1fcdb67"
+  },
+  "errors.volume.writeNotConfirmed": "Устройство получило файл целиком, но не подтвердило, что сохранило его.",
+  "@errors.volume.writeNotConfirmed": {
+    "sourceHash": "98dad32"
   },
   "errors.volume.connectionTimeout": "Сервер или устройство не ответили вовремя.",
   "@errors.volume.connectionTimeout": {
@@ -2576,6 +2616,10 @@
   "errors.mount.permissionDenied": "Выполнен вход на сервер «{server}» под именем «{username}», но учетная запись не может открыть «{share}». Войдите с другой учетной записью.",
   "@errors.mount.permissionDenied": {
     "sourceHash": "05611b7"
+  },
+  "errors.mount.adminShareBlocked": "По умолчанию Windows не пускает локальные учетные записи к административным общим папкам, таким как «{share}». Войдите с учетной записью домена или разрешите доступ на компьютере с Windows.",
+  "@errors.mount.adminShareBlocked": {
+    "sourceHash": "dffefac"
   },
   "errors.mount.cancelled": "Подключение к «{share}» остановилось до завершения. Повторите попытку, когда будете готовы.",
   "@errors.mount.cancelled": {

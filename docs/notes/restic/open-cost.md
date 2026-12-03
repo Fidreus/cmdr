@@ -145,19 +145,3 @@ the 16 MiB window to five `restic-index-*` threads. Before and after ran interle
 - **rayon's global pool during the load** (a sampler queues an empty job every 10 ms and books its wait to start):
   before 130–313 ms longest wait in every run, the pool's 16 workers all inside rustic's load; after 0.2–12.5 ms.
 - Unlock 0.46–0.60 s and 43–45 MB of RSS after it, either way.
-
-## Draft #422 comment (not posted)
-
-> Measured the open cost on my NAS repo (9 snapshots, 2.4M blobs, 132 GiB, 112 MB of index files; rustic_core 0.13.0, M3
-> Max, NAS over Tailscale on the LAN).
->
-> - Unlock + snapshot list: ~0.5 s, ~45 MB RSS. Browsing the dated folders is instant.
-> - Index load: 2.5–4.3 s over a direct SMB session, 1.6–2.1 s cold through the mount. Peak RSS ~0.55–0.7 GB (~5x the
->   index files' size).
-> - rustic's cache: the first browse downloads whole tree packs (265 MB for 160 trees) and writes 360 MB to disk. The
->   warm re-open is great (0.25 s), but not worth that. Going with `no_cache`.
-> - Copy-out over direct SMB was ~20 MB/s, because every ranged read opened and closed the pack. Holding pack handles
->   open brought it to ~25 MB/s and tree reads from ~14 ms to ~6 ms; reading blobs ahead in parallel is next.
->
-> Plan: `to_indexed` up front, one indexed repo at a time, drop the index after five idle minutes. Details in
-> `docs/notes/restic/open-cost.md`.

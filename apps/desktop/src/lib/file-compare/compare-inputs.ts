@@ -3,7 +3,7 @@
  *
  * Total Commander's rule: two files selected in the focused pane are the pair; otherwise it's the
  * file under the cursor in each pane (left first). Pure, so every refusal is a unit test; reading
- * the panes is `pane/compare-by-content.ts`'s job.
+ * the panes is `lib/file-explorer/selection/compare-by-content.ts`'s job.
  */
 
 /** One side of a compare, as `compareOpen` takes it. */

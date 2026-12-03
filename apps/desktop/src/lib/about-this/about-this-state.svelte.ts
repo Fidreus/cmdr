@@ -18,6 +18,7 @@ import type { AboutAction } from '#lib/ipc/bindings.js'
 import { startAbout, type AboutRequestHandle } from '#lib/tauri-commands/index.js'
 import { applyAboutEvent, emptyCard, type AboutCardData, type AboutGoTarget, type AboutSubject } from './about-card'
 import { trackAboutUsed, type AboutExit, type AboutUsageContext } from './about-analytics'
+import { expectedVerdictPlace, type VerdictPlace } from './about-verdict'
 import { getSetting, setSetting } from '#lib/settings/index.js'
 import { getAppLogger } from '#lib/logging/logger.js'
 
@@ -134,6 +135,14 @@ export function actFromCard(action: AboutAction): void {
  */
 export function stopAboutVerdict(): void {
   if (running) void running.stopVerdict()
+}
+
+/**
+ * Where the AI take will most likely go, from the settings (`expectedVerdictPlace`), read fresh for each card: the
+ * place its first frame reserves when it shows before the backend's gate answers.
+ */
+export function expectedTakePlace(): VerdictPlace {
+  return expectedVerdictPlace({ provider: getSetting('ai.provider'), verdictOn: getSetting('aboutThis.aiVerdict') })
 }
 
 /** Whether the person closed the card's AI hint line (`aboutThis.aiHintDismissed`), read fresh for each card. */

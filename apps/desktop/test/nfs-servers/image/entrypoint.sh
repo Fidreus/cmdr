@@ -43,6 +43,14 @@ cp -a /secure/. /insecure/
 chown 0:0 /insecure
 chmod 0777 /insecure
 
+# A second spelling of `/insecure` that `EXPORT` never lists: `rpc.mountd`
+# resolves a MNT path before matching it, so this mounts as `/insecure` with
+# the same root handle. QTS answers its real share path the same way behind
+# the alias it lists (getcmdr/cmdr#1646); the dial's split must land both on
+# the listed export.
+mkdir -p /srv
+ln -sfn /insecure /srv/insecure-by-another-name
+
 # `secure` is knfsd's default and spelled out anyway: it's the whole point of
 # the export. knfsd checks it on EVERY NFS call (answering `AUTH_TOOWEAK` past
 # port 1023), and `rpc.mountd` checks it on MNT.

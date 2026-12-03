@@ -38,6 +38,6 @@
         display: flex;
         gap: var(--spacing-lg);
         flex-wrap: wrap;
-        font-size: var(--font-size-md);
+        font-size: var(--font-size-md); /* allowed-typography: dev gallery sample: not an app text style */
     }
 </style>

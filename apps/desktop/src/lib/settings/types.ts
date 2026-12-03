@@ -4,7 +4,7 @@
 
 import type { MessageKey } from '#lib/intl/keys.gen.js'
 import type { IconName } from '#lib/ui/icons/icon-map.js'
-import type { EnterAction } from '#lib/file-explorer/pane/archive-enter-policy.js'
+import type { EnterAction } from '#lib/file-explorer/pane/opening/archive-enter-policy.js'
 import type { Capability } from '#lib/platform/index.js'
 import type { CommandId } from '#lib/commands/command-ids.js'
 import type { MenuBarChoice } from '#lib/ui/command-menu/menu-layout.js'
@@ -547,13 +547,15 @@ export interface SettingsValues {
   'behavior.openTerminalHereToastSeen': boolean
 
   // Archives: what Enter does per format, one setting each. The format list and the
-  // matching defaults live in `file-explorer/pane/archive-enter-policy.ts`, which a
+  // matching defaults live in `file-explorer/pane/opening/archive-enter-policy.ts`, which a
   // two-way parity test keeps in lockstep with these three keys.
   'behavior.archiveEnter.zip': EnterAction
   'behavior.archiveEnter.ooxml': EnterAction
   'behavior.archiveEnter.bundle': EnterAction
   // Deflate level (1..=9, default 6) for user-driven zip writes; read at dispatch and passed in the operation config
   'behavior.archiveCompressionLevel': number
+  // The format the Compress dialog starts on; its zip / 7z toggle writes it
+  'behavior.archiveCompressFormat': 'zip' | '7z'
 
   // File operations
   'fileOperations.mtpEnabled': boolean
@@ -809,6 +811,8 @@ export interface SettingsValues {
   'advanced.logLlmCalls': boolean
   'advanced.diskSpaceChangeThreshold': number
   'advanced.indexPauseFreeSpacePercent': number
+  /** The biggest file inside an archive Quick Look copies out to preview, in decimal MB. */
+  'advanced.quickLookSizeLimitMb': number
   'advanced.maxLogStorageMb': number
   /**
    * Whether the one-time "this Mac is below the supported floor" notice has been

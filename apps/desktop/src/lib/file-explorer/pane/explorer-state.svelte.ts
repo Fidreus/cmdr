@@ -49,7 +49,7 @@
 
 import { DEFAULT_VOLUME_ID } from '#lib/tauri-commands/index.js'
 import { createTabManager, type TabManager } from '../tabs/tab-state-manager.svelte'
-import { createInitialTabState } from './tab-operations'
+import { createInitialTabState } from '../tabs/tab-operations'
 
 /** Default left/right split: an even 50/50 layout. */
 const DEFAULT_PANE_WIDTH_PERCENT = 50

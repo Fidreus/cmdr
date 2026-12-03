@@ -131,7 +131,7 @@ pub fn is_network_filesystem_linux(path: &Path) -> bool {
 pub fn is_network_fs_type(fstype: &str) -> bool {
     match fstype {
         // Kernel-native network filesystems
-        "nfs" | "nfs4" | "cifs" | "smbfs" | "ncpfs" | "9p" | "afs" => true,
+        "nfs" | "nfs4" | "cifs" | "smb3" | "smbfs" | "ncpfs" | "9p" | "afs" => true,
         // FUSE-based network filesystems
         "fuse.sshfs" | "fuse.rclone" | "fuse.s3fs" | "fuse.gvfsd-fuse" => true,
         // FUSE-based local filesystems (known safe)
@@ -320,6 +320,7 @@ user@host:/path /mnt/sshfs fuse.sshfs rw,relatime 0 0
         assert!(is_network_fs_type("nfs"));
         assert!(is_network_fs_type("nfs4"));
         assert!(is_network_fs_type("cifs"));
+        assert!(is_network_fs_type("smb3"));
         assert!(is_network_fs_type("smbfs"));
         assert!(is_network_fs_type("ncpfs"));
         assert!(is_network_fs_type("9p"));

@@ -39,8 +39,8 @@
   "@operationLog.dialog.rollBackSelected": {
     "sourceHash": "d28d5c7"
   },
-  "operationLog.dialog.selectedCount": "{count, plural, one {{selectedText} von {selectableText} ausgewählt} other {{selectedText} von {selectableText} ausgewählt}}",
-  "@operationLog.dialog.selectedCount": {
+  "operationLog.dialog.checkedCount": "{count, plural, one {{selectedText} von {selectableText} ausgewählt} other {{selectedText} von {selectableText} ausgewählt}}",
+  "@operationLog.dialog.checkedCount": {
     "sourceHash": "8891bd3"
   },
   "operationLog.dialog.close": "Schließen",
@@ -154,9 +154,9 @@
   "@operationLog.tree.backfilling": {
     "sourceHash": "45f623f"
   },
-  "operationLog.tree.backfillProgress": "{doneText} von {totalText} Objekten gelesen",
+  "operationLog.tree.backfillProgress": "{count, plural, one {{doneText} von {totalText} Objekt gelesen} other {{doneText} von {totalText} Objekten gelesen}}",
   "@operationLog.tree.backfillProgress": {
-    "sourceHash": "230eb62"
+    "sourceHash": "51725d2"
   },
   "operationLog.tree.indexesBuilding": "Cmdr bereitet nach einem Update deinen Verlauf vor. Die Objekte erscheinen gleich.",
   "@operationLog.tree.indexesBuilding": {

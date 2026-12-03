@@ -210,14 +210,13 @@
         display: inline-flex;
         align-items: center;
         gap: var(--spacing-xs);
-        font-weight: 500;
+        font-weight: var(--font-weight-medium);
         line-height: var(--font-line-height-flat);
         color: var(--color-text-secondary);
         background: transparent;
         border: 1px solid var(--color-border);
         border-radius: var(--radius-sm);
         padding: var(--spacing-xs) var(--spacing-md);
-        font-size: var(--font-size-md);
         white-space: nowrap;
         transition:
             background var(--transition-base),
@@ -244,7 +243,7 @@
        capped width. === */
     .chip-recent {
         padding: var(--spacing-xxs) var(--spacing-sm);
-        font-size: var(--font-size-sm);
+        font-size: var(--font-size-sm); /* allowed-typography: no named style fits */
         max-width: 240px;
         flex-shrink: 0;
     }
@@ -310,8 +309,8 @@
         width: 14px;
         height: 14px;
         border-radius: var(--radius-full);
-        color: var(--color-text-tertiary);
-        font-size: var(--font-size-md);
+        color: var(--color-text-tertiary); /* allowed-typography: no named style fits */
+        font-size: var(--font-size-md); /* allowed-typography: no named style fits */
         line-height: var(--font-line-height-flat);
     }
 

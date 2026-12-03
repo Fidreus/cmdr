@@ -218,7 +218,7 @@ export function seenEventsSql(definitions: readonly FeatureUsageDefinition[]): s
 
 /**
  * The denominator: installs that beat at least once in the window (`?1` on, before `?2` when
- * `bounded`, both SQLite's `YYYY-MM-DD HH:MM:SS`). Same population as `/admin/heartbeat-dau` (a
+ * `bounded`, both SQLite's `YYYY-MM-DD HH:MM:SS`). Same population as `/admin/active-installs` (a
  * suppressed or tooling install never beats, and the synthetic sweep removes the rest), so a feature's
  * share reads against the Active use numbers.
  */

@@ -10,16 +10,17 @@
 //! builds with whatever answered. Every later answer goes to the menu while it's open
 //! (`context_menu_live.rs`), and one that lands after it closed is dropped.
 //!
-//! The core ([`start_with`], [`Gathering::collect`]) knows nothing about AppKit or the
-//! pool, so the grace-then-late routing is unit-tested with plain threads.
+//! The core is `cmdr_about::gather` ([`start_with`], [`Gathering::collect`]), shared with
+//! "Tell me about this". It knows nothing about AppKit or the pool, so the grace-then-late
+//! routing is unit-tested with plain threads, here and in the engine.
 
 use std::collections::BTreeSet;
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Condvar, LazyLock, Mutex};
-use std::time::{Duration, Instant};
+use std::sync::LazyLock;
+use std::time::Duration;
 
-use cmdr_fs::ignore_poison::IgnorePoison;
+pub use cmdr_about::gather::CancelGathering;
+use cmdr_about::gather::{self, Job, start_with};
 
 use crate::file_system::file_provider_actions::ProviderOffer;
 use crate::file_system::framework_pool::{Pool, PoolConfig};
@@ -140,127 +141,16 @@ impl FactsRequest {
 }
 
 /// A job: work that answers one fact.
-type FactJob = Box<dyn FnOnce() -> Fact + Send + 'static>;
+type FactJob = Job<Fact>;
 
-/// Where an answer goes once the menu has stopped waiting.
-type LateSink = Arc<dyn Fn(Fact) + Send + Sync + 'static>;
-
-/// Facts in flight for one right-click.
-pub struct Gathering {
-    shared: Arc<Shared>,
-}
-
-struct Shared {
-    state: Mutex<State>,
-    arrived: Condvar,
-    /// Set once the menu closed: jobs still queued skip their work, and late answers drop.
-    cancelled: AtomicBool,
-}
-
-struct State {
-    /// Asked and not yet answered.
-    pending: BTreeSet<FactKind>,
-    /// Answered while the menu was still waiting.
-    ready: Vec<Fact>,
-    /// `None` while the menu waits; the late route once it stopped.
-    late: Option<LateSink>,
-}
-
-/// Cancels a gathering's unfinished work when the menu that asked is gone.
-#[derive(Clone)]
-pub struct CancelGathering(Arc<Shared>);
-
-impl CancelGathering {
-    pub fn cancel(&self) {
-        self.0.cancelled.store(true, Ordering::Release);
-    }
-}
-
-/// What the menu has to build with when it stops waiting.
-pub struct Collected {
-    /// Every fact that answered in time.
-    pub ready: Vec<Fact>,
-    /// The facts still out, each answered later through the late route (or never, if the
-    /// menu closes first).
-    pub pending: BTreeSet<FactKind>,
-    pub cancel: CancelGathering,
-}
+/// Facts in flight for one right-click, on the shared grace-then-late engine
+/// (`cmdr_about::gather`, the same one "Tell me about this" runs on), so a fix to its
+/// grace, cancel, or late routing lands for both.
+pub type Gathering = gather::Gathering<FactKind, Fact>;
 
 /// Starts every job `request` needs on the menu's pool.
 pub fn start(request: FactsRequest) -> Gathering {
     start_with(jobs_for(request), |job| FACT_POOL.submit(job))
-}
-
-/// Starts `jobs` through `submit`, which runs each one somewhere other than the caller.
-fn start_with(jobs: Vec<(FactKind, FactJob)>, submit: impl Fn(Box<dyn FnOnce() + Send + 'static>)) -> Gathering {
-    let shared = Arc::new(Shared {
-        state: Mutex::new(State {
-            pending: jobs.iter().map(|(kind, _)| *kind).collect(),
-            ready: Vec::new(),
-            late: None,
-        }),
-        arrived: Condvar::new(),
-        cancelled: AtomicBool::new(false),
-    });
-    for (_, job) in jobs {
-        let shared = Arc::clone(&shared);
-        submit(Box::new(move || {
-            // A job queued behind a mount that stopped answering may only start after its
-            // menu closed; its answer would go nowhere, so it doesn't ask at all.
-            if shared.cancelled.load(Ordering::Acquire) {
-                return;
-            }
-            let fact = job();
-            deliver(&shared, fact);
-        }));
-    }
-    Gathering { shared }
-}
-
-/// Routes one answer: to the waiting menu, or down the late route once it stopped waiting.
-fn deliver(shared: &Shared, fact: Fact) {
-    let mut state = shared.state.lock_ignore_poison();
-    state.pending.remove(&fact.kind());
-    match state.late.clone() {
-        None => {
-            state.ready.push(fact);
-            drop(state);
-            shared.arrived.notify_all();
-        }
-        Some(late) => {
-            drop(state);
-            if !shared.cancelled.load(Ordering::Acquire) {
-                late(fact);
-            }
-        }
-    }
-}
-
-impl Gathering {
-    /// Waits until every fact answered or `deadline` passed, whichever comes first, and hands
-    /// every answer after that to `late`, on the thread that produced it.
-    pub fn collect(self, deadline: Instant, late: impl Fn(Fact) + Send + Sync + 'static) -> Collected {
-        let mut state = self.shared.state.lock_ignore_poison();
-        while !state.pending.is_empty() {
-            let Some(left) = deadline.checked_duration_since(Instant::now()) else {
-                break;
-            };
-            state = self
-                .shared
-                .arrived
-                .wait_timeout(state, left)
-                .unwrap_or_else(|poisoned| poisoned.into_inner())
-                .0;
-        }
-        // Flipped under the same lock the jobs deliver under, so every answer lands in
-        // exactly one place: `ready` before this line, the late route after it.
-        state.late = Some(Arc::new(late));
-        Collected {
-            ready: std::mem::take(&mut state.ready),
-            pending: state.pending.clone(),
-            cancel: CancelGathering(Arc::clone(&self.shared)),
-        }
-    }
 }
 
 /// A fact the menu asked off the main thread: answered in time,
@@ -336,7 +226,7 @@ pub struct FileContextInfo {
 /// the `Share` offer when it answered, for the caller to arm on the main thread.
 pub fn file_context_info(
     is_icloud_drive: bool,
-    ready: Vec<Fact>,
+    ready: Vec<(FactKind, Fact)>,
     pending: &BTreeSet<FactKind>,
 ) -> (FileContextInfo, Option<ShareOffer>) {
     let mut info = FileContextInfo {
@@ -354,7 +244,7 @@ pub fn file_context_info(
         }
     }
     let mut share_offer = None;
-    for fact in ready {
+    for (_, fact) in ready {
         match fact {
             Fact::SyncStatus(status) => info.sync_status = Slow::Ready(status),
             Fact::DriveLinks(links) => info.google_drive_links = Slow::Ready(links),
@@ -431,12 +321,16 @@ fn jobs_for(request: FactsRequest) -> Vec<(FactKind, FactJob)> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use cmdr_about::gather::Task;
+    use std::sync::Arc;
+    use std::sync::atomic::{AtomicBool, Ordering};
     use std::sync::mpsc;
+    use std::time::Instant;
 
     const LONG: Duration = Duration::from_secs(5);
 
     /// Runs each job on a thread of its own, like the pool does.
-    fn on_threads(job: Box<dyn FnOnce() + Send + 'static>) {
+    fn on_threads(job: Task) {
         std::thread::spawn(job);
     }
 
@@ -467,15 +361,23 @@ mod tests {
         }
     }
 
-    fn kinds(facts: &[Fact]) -> BTreeSet<FactKind> {
-        facts.iter().map(Fact::kind).collect()
+    /// The kinds that answered, checked against each answer's own kind so a job keyed
+    /// wrongly can't hide.
+    fn kinds(facts: &[(FactKind, Fact)]) -> BTreeSet<FactKind> {
+        facts
+            .iter()
+            .map(|(kind, fact)| {
+                assert_eq!(*kind, fact.kind(), "a job answers the fact it's keyed by");
+                *kind
+            })
+            .collect()
     }
 
     #[test]
     fn when_every_fact_answers_in_time_the_menu_gets_them_all_and_nothing_is_late() {
         let gathering = start_with(vec![quick(FactKind::Tags), quick(FactKind::DriveLinks)], on_threads);
         let (late_tx, late_rx) = mpsc::channel();
-        let collected = gathering.collect(Instant::now() + LONG, move |fact| {
+        let collected = gathering.collect(Instant::now() + LONG, move |_, fact: Fact| {
             let _ = late_tx.send(fact.kind());
         });
         assert_eq!(
@@ -497,7 +399,7 @@ mod tests {
         let gathering = start_with(vec![quick(FactKind::Tags), slow], on_threads);
         let (late_tx, late_rx) = mpsc::channel();
         let started = Instant::now();
-        let collected = gathering.collect(started + Duration::from_millis(50), move |fact| {
+        let collected = gathering.collect(started + Duration::from_millis(50), move |_, fact: Fact| {
             let _ = late_tx.send(fact.kind());
         });
         assert!(
@@ -517,7 +419,7 @@ mod tests {
         let (slow, started, release) = held(FactKind::ProviderOffer);
         let gathering = start_with(vec![slow], on_threads);
         let (late_tx, late_rx) = mpsc::channel();
-        let collected = gathering.collect(Instant::now(), move |fact| {
+        let collected = gathering.collect(Instant::now(), move |_, fact: Fact| {
             let _ = late_tx.send(fact.kind());
         });
         // Cancel only once the job is RUNNING: its thread may start after the cancel, and then
@@ -538,7 +440,7 @@ mod tests {
         // A job that only starts after the cancel never runs.
         let ran = Arc::new(AtomicBool::new(false));
         let ran_in_job = Arc::clone(&ran);
-        let (queued, run_queued) = mpsc::channel::<Box<dyn FnOnce() + Send>>();
+        let (queued, run_queued) = mpsc::channel::<Task>();
         let gathering = start_with(
             vec![(
                 FactKind::Tags,
@@ -549,7 +451,7 @@ mod tests {
             )],
             |job| queued.send(job).expect("the queue is open"),
         );
-        let collected = gathering.collect(Instant::now(), |_| {});
+        let collected = gathering.collect(Instant::now(), |_, _| {});
         collected.cancel.cancel();
         (run_queued.recv().expect("one job was queued"))();
         assert!(!ran.load(Ordering::SeqCst), "work for a closed menu must be skipped");
@@ -563,7 +465,10 @@ mod tests {
         applied[3] = true;
         let (info, share_offer) = file_context_info(
             true,
-            vec![Fact::Tags(applied), Fact::SyncStatus(SyncStatus::OnlineOnly)],
+            vec![
+                (FactKind::Tags, Fact::Tags(applied)),
+                (FactKind::SyncStatus, Fact::SyncStatus(SyncStatus::OnlineOnly)),
+            ],
             &BTreeSet::from([FactKind::Share, FactKind::ProviderOffer]),
         );
         assert!(info.is_icloud_drive);

@@ -29,9 +29,25 @@ Depth for `CLAUDE.md`. Up: `apps/desktop/src/CLAUDE.md`.
 
 ## Layout model
 
-One absolutely positioned flex row, right-aligned by virtue of `right: var(--spacing-sm)` and shrink-to-fit width: the
-row grows leftward as members join, so the hourglass keeps the exact pixels it had when it positioned itself. Members
-are separated by `--spacing-xs`.
+Two placements, from `StatusCorner.svelte`'s `placement` prop; `routes/(main)/+page.svelte` mounts exactly one.
+
+- **`windowCorner`** (macOS, and Linux and Windows with the menu bar shown): the floating row below.
+- **`tabRow`** (wherever the main-menu button shows: Linux's `mainMenu` and Windows' `barOnAlt`, per
+  `#lib/ui/command-menu/menu-layout.ts`'s `showsMainMenuButton`): the row joins the flow of the right pane's tab row, in
+  `TabBar`'s `trailing` slot, right before the button. Why: off macOS there's no overlay title bar, so the floating row
+  lands on the tab row's end, exactly where the button sits, and took its clicks: a click opened "AI suggestions"
+  instead of the menu (#1608, measured on the Linux E2E lane). It also covered the Ask Cmdr rail's close button when the
+  rail was open. Decision: place the row before the button in the layout, ❌ never a reserved offset or a z-index: the
+  row's width moves with its members, and in the flow the tabs make room for it. The slot stops clicks and
+  double-clicks, so a press on a member neither focuses the pane nor opens a tab. `menu-bar.spec.ts` pins it.
+
+Toggling "Show menu bar" swaps one corner for the other. Members keep their state in modules, so the remount loses
+nothing but the chip's settle beat. `toast-clearance.ts` tracks which corner owns the published edge, so the outgoing
+corner's late cleanup can't clear the incoming one's.
+
+The floating row: one absolutely positioned flex row, right-aligned by virtue of `right: var(--spacing-sm)` and
+shrink-to-fit width: the row grows leftward as members join, so the hourglass keeps the exact pixels it had when it
+positioned itself. Members are separated by `--spacing-xs`.
 
 `top` is `calc(var(--spacing-sm) - var(--spacing-xxs))`, 2px above the inset `right` uses: the row overlays the 29px
 titlebar (`--titlebar-height`) and its 14px glyphs have to land on that bar's optical centre, which the plain corner

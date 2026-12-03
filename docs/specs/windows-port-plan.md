@@ -5,38 +5,9 @@ gradually: most steps are refactors that make the codebase better on their own (
 errors), each landable on a Mac, so the Windows-only work at the end shrinks to filling in arms behind seams that
 already exist.
 
-Status: planned 2026-11-04 at `7a199a9705`. Tracking issue: [#942](https://github.com/getcmdr/cmdr/issues/942). Evidence
-(static reads, no Windows compile yet):
-
-- `docs/notes/windows-port/crates-audit.md`: every crate under `crates/`, per concern, with the Windows API per site.
-- `docs/notes/windows-port/app-audit.md`: the app crate, feature by feature, and the six dispatch patterns in use.
-- `docs/notes/windows-port/frontend-build-audit.md`: frontend, Tauri config, CI, release, website, api-server, tests.
-- Linux precedent: `docs/specs/linux-builds-plan.md` and `docs/notes/linux-gaps-2026-08-10.md`. Most wins below close
-  Linux gaps too.
-- An earlier rough spec (`linux-and-windows-versions.md`, 2026-01-18, deleted in `eac9e6187f`) predates almost all of
-  today's code; read it with `git show eac9e6187f^:docs/specs/linux-and-windows-versions.md` for history only.
-
-## Where we started
-
-The state at planning (2026-11-04). What compiles for Windows now: § Windows build state.
-
-- **The crate boundary isn't an OS boundary.** "Nothing below imports the app" (`index-crate-isolation`) says nothing
-  about the OS. `cmdr-operations`, `cmdr-index`, `cmdr-fs`, and `cmdr-local` hold about 900 unix/macOS sites; the
-  network backends, `cmdr-listing`, `cmdr-collation`, `cmdr-menu`, `cmdr-media-meta`, and `cmdr-operation-log` are
-  nearly clean.
-- **The app crate**: 1,156 `macos` cfgs in 188 files, 269 `linux`, zero `windows`. The "other OS" arm (`stubs/`) has
-  never been compiled and doesn't (`stubs/volumes.rs:194` calls `libc` off unix).
-- **Nothing compiles for Windows today, for manifest reasons first**: unconditional unix-only deps (`xattr`, `uzers`,
-  `exacl`, `libc`) in the crates, and cross-platform deps (`url`, `semver`, `pulldown-cmark`, …) declared for
-  `any(macos, linux)` only in the app.
-- **Gates encode "two platforms"**: about 180 `not(target_os = "macos")` arms mean "Linux" by accident, and 194
-  `any(macos, linux)` gates switch pure-Rust features (ADB, SFTP, WebDAV, S3, NFS, saved servers) off on Windows only
-  because they sit next to OS-mount code.
-- **Data-safety hazards**: `not(unix)` stub arms in `cmdr-operations` compile on Windows and answer the unsafe way
-  (`is_same_file` → `false`, `validate_destination_writable` → `Ok`). Errors are classified by errno, but Windows hands
-  back Win32 codes. Both must be fixed by seams, not patched per site.
-- **The frontend knows only "macOS or not"**, by sniffing the user agent (74 sites), and the release pipeline, website,
-  and api-server hardcode three macOS builds.
+Planned 2026-11-04 at `7a199a9705`. Tracking issue: [#942](https://github.com/getcmdr/cmdr/issues/942) (its latest
+checkpoint comment has the readiness numbers). Phases 0–5 are done; their shape lives in the colocated docs each task
+line names. App paths: `docs/specs/app-path-plan.md`. Linux precedent: `docs/notes/linux-gaps-2026-08-10.md`.
 
 ## The architectural wins
 
@@ -68,130 +39,46 @@ Each is worth landing even if Windows never ships. Together they're most of the 
 
 ## Decisions
 
-Settled:
+Settled (each one's why lives where named):
 
-- **Image ML indexing (Vision, Core ML CLIP) doesn't ship on Windows.** An explicit "unavailable" backend reports it
-  off, and the setting hides. `Windows.Media.Ocr` can come back later as its own effort.
-- **Native window decorations on Windows** (as on Linux): no custom title bar fighting Snap Layouts.
-- **NSIS installer, per-user (`currentUser`), `embedBootstrapper` for WebView2.** MSI only if enterprise asks.
+- **Image ML indexing (Vision, Core ML CLIP) doesn't ship on Windows**: an explicit "unavailable" backend
+  (`crates/cmdr-index/src/media_index/backend/DETAILS.md`). `Windows.Media.Ocr` can come back later as its own effort.
+- **Native window decorations on Windows** (as on Linux), an NSIS installer per user with the WebView2 bootstrapper
+  embedded, MSI only if enterprise asks: `apps/desktop/src-tauri/DETAILS.md` § "Tauri config per platform".
 - **D1. The path model** (David, 2026-11-04): every local path on Windows is an absolute forward-slash path whose first
-  component names its root: `C:/Users/test_user_1` for a drive, `//server/share/x` for a UNC share. Each drive and UNC
-  share is its own volume, rooted at `C:/` or `//server/share/`. The drive letter is always uppercase. Backslashes exist
-  only inside the Windows local backend (`\\?\C:\…` for long paths) and in the one display formatter. Case sensitivity
-  is a per-volume property (`caseSensitive`), never inferred from the OS.
-  - Why: it's the rule `crates/cmdr-fs/src/volume/remote_paths.rs` already sets for remote volumes, that an app path
-    names its own volume. So the grammar becomes "a scheme URL, or a `/`-separated absolute path whose first component
-    is the root". Every existing `/` arithmetic in the frontend, the index, and `lib/path` stays correct; `lib/path`
-    only learns the two new root shapes; Win32 APIs accept `/` everywhere except the `\\?\` form.
-  - ❌ Rejected: a drive as a volume rooted at `/` with volume-relative paths (`/Users/test_user_1` plus a volume id).
-    Those are exactly the bare paths `remote_paths.rs` forbids: a restored tab, favorite, drag, or go-to-path that loses
-    the volume hint resolves to the wrong disk. Also rejected: native `\` on the wire (touches ~110 frontend sites and
-    every Rust↔TS fixture) and MSYS-style `/c/Users` (unfamiliar, and pasted paths need translating).
+  component names its root (`C:/Users/test_user_1`, `//server/share/x`); each drive and UNC share is its own volume;
+  backslashes exist only inside the Windows local backend and the one display formatter; case sensitivity is a
+  per-volume property. Why and the rejected options (volume-relative paths, native `\` on the wire, MSYS `/c/`):
+  `apps/desktop/src/lib/path/DETAILS.md` and `crates/cmdr-fs/DETAILS.md` § "App paths".
 - **D2. MTP ships on Windows** (David, 2026-11-04), through `mtp-rs`'s WPD COM backend. `mtp-rs` picks it automatically
   behind its high-level `mtp::` API, with no driver install (verified on a Pixel 9 Pro XL, per its README), and
   `cmdr-mtp` uses only that API, never the USB-only `ptp::` layer. Windows' MTP driver can stall any call for 5–6
   minutes after files change on the phone; that's a Windows quirk every app and library meets (File Explorer too), so
-  Cmdr shows it as a "the phone is busy" state with a timeout, never as a hang or an error. Task 56. The crates audit's
-  MTP note (WinUSB driver binding) predates this and is superseded.
-- **D4. Minimum Windows version** (David, 2026-11-04): Windows 10 22H2 and Windows 11, x86_64 first, ARM64 later. Drop
-  Windows 10 when WebView2 does (Microsoft promises WebView2 updates on 10 22H2 until at least 2028-10).
-  - Why: Windows 10 is 25.13% of Windows desktops (StatCounter, 2026-10; Windows 11 74.29%, the rest about 0.6%), and
-    Total Commander's audience likely skews to it. Code cost is a few fallbacks where Windows 11 has extras (EcoQoS
-    thread mode, Mica, 24H2 block-clone copies), plus a Windows 10 VM in each release's QA.
-  - Hard floor: Windows 7/8/8.1 are out. WebView2 stopped updating there in 2023-01, and Rust's tier-1
-    `x86_64-pc-windows-msvc` has required Windows 10 since 2024 (the Win7 target is tier 3, no prebuilt std). Total
-    Commander reaches Windows 95 only because it's a native Win32 app with no browser engine.
-- **D6. App paths are a type** (David, 2026-11-18, #1225 option a): the `Volume` trait takes a typed `AppPath`, so a
-  native path can't go where an app path belongs, and a consumer that means "this machine's local disk" names
-  `cmdr_local::LocalVolume` (the lead, on David's delegation). Plan: `docs/specs/app-path-plan.md`. (Numbered D6 because
-  the menu model's branch already holds D5.)
-- **D7. The Group Policy key** (David, 2026-11-18): `SOFTWARE\Policies\Rymd\Cmdr`, under `HKLM` and `HKCU`, the machine
-  winning per value. `Rymd` is the vendor level (Rymdskottkärra AB, which will ship a second product), the
-  `Policies\<vendor>\<product>` shape Chrome and Firefox use. Settled for good: admins' GPOs name the path once they
-  deploy, so it can't move. Nothing shipped on Windows before it, so there's no older path to read or migrate.
-  Canonical: `apps/desktop/src-tauri/src/managed_policy/DETAILS.md` § The Windows registry keys.
-
+  Cmdr shows it as a "the phone is busy" state with a timeout, never as a hang or an error. Task 56.
+- **D3. Code signing and distribution** (David, 2026-11-04): the Microsoft Store's MSIX first, an unsigned "Run anyway"
+  NSIS installer on the website, Azure Artifact Signing once Windows pays for it. Why:
+  `apps/desktop/packaging/msix/DETAILS.md` § "Decision/Why: the Store first".
+- **D4. Minimum Windows version** (David, 2026-11-04): Windows 10 22H2 and Windows 11, x86_64 first, ARM64 later. Why:
+  `apps/desktop/src-tauri/DETAILS.md` § "Which Windows runs Cmdr".
 - **D5. The menu model** (David, 2026-11-18, after running the menu spike on Windows 11): off macOS, Cmdr draws its
   menus in the page from `cmdr-menu`'s data. Windows, KDE, and other Linux desktops get an in-window menu bar
-  (`windowMenuBar`), GNOME a "Main menu" button opened by F10 (`primaryMenu`, new), and a "Show menu bar" setting flips
-  between the two. muda keeps macOS's bar and the right-click menus on macOS and Linux. Task 63; evidence and rejected
-  options: `docs/notes/windows-port/menu-model.md`; the spike's results: `docs/notes/windows-port/menu-spike.md` §
-  Decision.
-  1. **One style on Windows 10 and 11**: Windows 11's Fluent look, matched precisely. The exact tokens come from WinUI's
-     open-source theme resources (`microsoft/microsoft-ui-xaml`: `MenuFlyoutPresenter`, `MenuFlyoutItem`, `MenuBar`
-     padding, item height, corner radii, border stroke, shadow, the Segoe UI Variable type ramp, the accelerator text
-     color). Acrylic through `backdrop-filter` blur plus a tint.
-  2. **The right-click menus go in-page on Windows too**, sharing one menu component with the bar (today they're native
-     Win32 popups).
-  3. **Access keys are underlines**, no WinUI keytips, on the bar, in menus, and in dialogs. They show only after Alt or
-     other keyboard use, as in Win32, and always when Windows' "Underline access keys" is on (`SPI_GETKEYBOARDCUES`).
-  4. **ARIA done properly**: `menubar` / `menu` / `menuitem` (plus `menuitemcheckbox` and `menuitemradio`),
-     `aria-haspopup`, `aria-expanded`, `aria-disabled`, roving focus, and `aria-keyshortcuts`. `forced-colors: active`
-     styles go in with the build; David tests high contrast and Narrator himself later.
-  5. **Accepted limit**: an in-page menu can't extend past the window's edge, so near an edge it flips or scrolls.
-  - Why: the native modes (muda's bar, and an in-page strip opening native popups) work but felt Win32-like. Windows
-    11's own look (Notepad, Explorer) is WinUI 3 XAML, and hosting that from Rust through XAML Islands isn't worth it:
-    no `windows-rs` WinUI 3 bindings, it needs the Windows App SDK runtime, and it adds a third input owner beside
-    WebView2 and the host window. VS Code, Slack, and the new Teams draw in-page menus on Windows too.
+  (`windowMenuBar`), GNOME a "Main menu" button opened by F10 (`primaryMenu`), and a "Show menu bar" setting flips
+  between the two. On Windows: one style on 10 and 11 (Windows 11's Fluent look, matched precisely), the right-click
+  menus in-page too, access keys as underlines, full ARIA, and the accepted limit that a menu can't extend past the
+  window. Task 63; evidence and rejected options (XAML Islands, muda's native bar):
+  `docs/notes/windows-port/menu-model.md` and `docs/notes/windows-port/menu-spike.md` § Decision.
+- **D6. App paths are a type** (David, 2026-11-18, #1225 option a): `docs/specs/app-path-plan.md`. (Numbered D6 because
+  the menu model's branch already held D5.)
+- **D7. The Group Policy key** (David, 2026-11-18): `SOFTWARE\Policies\Rymd\Cmdr`, settled for good. Canonical:
+  `apps/desktop/src-tauri/src/managed_policy/DETAILS.md` § The Windows registry keys.
+- **D8. Volume ids on Windows** (David, 2026-11-18): a volume's id is the disk's identity, its root only its address (a
+  drive or folder mount keys on its volume GUID, a mapped drive and its UNC spelling are one `smb-` volume, a `subst`
+  drive keys on its path, the system drive stays `root`), plus a saved last root per volume. Why and the rejected
+  options: `apps/desktop/src-tauri/src/volumes/DETAILS.md` § "Windows: a volume per drive". Task 34.
 
-- **D3. Code signing and distribution** (David, 2026-11-04): Store first, a paid certificate only once Windows pays for
-  it.
-  1. **The Microsoft Store, as an MSIX package, is the primary Windows channel.** Microsoft signs it for free (the
-     company developer account is free too), so there's no SmartScreen warning and Smart App Control lets it run from
-     day one. The Store delivers updates, so the Store build turns Cmdr's own updater off. Slower hotfixes (Store
-     certification per release, hours to days) are accepted. MSIX also gives the package identity Windows 11's top-level
-     context menu needs.
-  2. **An unsigned "Run anyway" NSIS installer on the website**, built from the same release binaries, for people who
-     avoid the Store. The download page explains SmartScreen's "More info → Run anyway" step. Its updates travel the
-     Tauri updater, trusted by the minisign signature plus the Rust-side checks (task 33).
-  3. **Later, once Windows sales cover it**: Azure Artifact Signing through Rymdskottkärra AB ($9.99/month) signs the
-     direct download, which retires the "Run anyway" step.
-  - Why: the Store gives the highest OS trust at zero cost, and a signed direct download buys less trust than that for
-    $119.88/year (SmartScreen still warns until reputation builds). Total Commander's route, a Sectigo OV certificate
-    for its company (valid 2025-09-26 to 2028-09-25, read from `tcmd115801x64.exe`), costs more for the same trust as
-    Azure. Since 2024, EV no longer buys instant SmartScreen reputation either.
-
-- **D8. Volume ids on Windows** (David, 2026-11-18, option (d) of `docs/notes/windows-port/volume-id-options.md`):
-  Windows runs the rule macOS and Linux already run. A volume's id is the disk's identity; its root is only its address.
-  Task 34.
-  - A local drive or folder mount keys on its volume GUID (`\\?\Volume{…}\`, through `local_volume_id`, `vol-`); the
-    system drive keeps `"root"`. A mapped drive (`Z:`), the same share by its UNC path, and Cmdr's own SMB connection to
-    it are ONE `smb-` volume keyed on `(server, port, share)`, with `Z:/` as its canonical root and the UNC spelling as
-    an alias root. A `subst` drive, which has no GUID, keys on its path (`path-`). macOS and Linux don't change.
-  - Plus a saved last root per volume, so a restored tab or an undo after a drive-letter swap finds the disk it meant
-    instead of whatever now sits on that letter.
-  - Why: identity-keyed state (the drive index, favorites, `lastUsedPaths`, the operation log's volume) follows the
-    disk, a share gets the answer macOS already gives an OS mount plus the direct backend, and tasks 35 (the mount table
-    falls out of the GUID sweep), 39 (an arrival names the GUID), and 45 (a mapped share is the `smb-` id) get simpler.
-  - ❌ Rejected: (a) the root path as the id: a letter swap hands one disk's index, favorites, and rollbacks to the
-    other, and one share gets three volumes. (b) the GUID with the letter as display only: fights D1 (the letter is in
-    every app path) and has no answer for UNC shares. (c) path ids with a GUID keying only the index: fixes the cheapest
-    store and leaves every store holding user intent on the letter, with a Windows-only second identity in shared code.
-
-Open, waiting on David (each task entry has the detail):
+Open, waiting on David:
 
 - **macOS hand checks** from the keymap work (task 26).
-
-## Bugs the audits found on the way
-
-- **Linux: image indexing writes invented data.** Off macOS the production media backend is `FakeVisionBackend`
-  (`crates/cmdr-index/src/media_index/scheduler/lifecycle.rs:231`), and the setting isn't hidden
-  (`apps/desktop/src/lib/settings/definitions/indexing.ts:91`), so turning it on fills `media.db` with OCR text and tags
-  derived from filenames. Fixed in [#943](https://github.com/getcmdr/cmdr/issues/943) (task 1): off macOS the scheduler
-  doesn't start, and the Image indexing settings page is gone.
-- **Linux: dialog backdrops left a 29px strip live** at the top (`--titlebar-height` was unconditional, the title bar
-  renders only on macOS). Fixed in task 24: `--titlebar-height` is 0 off macOS, the viewer's 35px override and the queue
-  window's in-webview title line are macOS-only too.
-- **Off macOS, `Ctrl+D` was bound twice**, so favorites never fired in the file list. Fixed in task 26: Duplicate is
-  `Shift+F5` and the error screen's details toggle `Ctrl+Shift+D` there, and the conflict test runs with an empty
-  allowlist on all three OSes.
-- **api-server titled Linux reports "macOS Ubuntu …"** (`apps/api-server/src/report-cards.ts`). Fixed (task 2):
-  `osLabel` shows the OS name as the app sent it and prefixes `macOS` only onto a bare version number.
-- **Off macOS the updater skipped the advisory list and trust checks** (the frontend called the Tauri plugin's fused
-  `check()` + `downloadAndInstall()`). Fixed in task 33: every OS runs Cmdr's own check, policy, and verification, and
-  the plugin only runs the staged installer.
-- **Linux licenses carried no device id.** Fixed in [#980](https://github.com/getcmdr/cmdr/issues/980): Linux now hashes
-  `/etc/machine-id`, the precedent task 38's `MachineGuid` arm follows.
 
 ## Windows build state
 
@@ -288,413 +175,112 @@ Sizes per `docs/tooling/backlog-board.md` (XS: one agent under 200k tokens; S: o
 to three subagents; L: 4–13 agents). "Win" means worth it without Windows; "Windows" means Windows-only. Each task names
 its prerequisites; tasks without any can start any time. Order within a phase is a suggestion.
 
-### Phase 0: quick fixes
+### Phases 0–5: done
 
-1. [XS] Win. **Done** ([#943](https://github.com/getcmdr/cmdr/issues/943)). Media ML off macOS is unavailable: no
-   backend (`platform_backends` answers `None`), so the scheduler doesn't start, an older build's invented `media.db`
-   rows go at launch ([#1001](https://github.com/getcmdr/cmdr/issues/1001)), and the image-indexing settings carry
-   `needsImageIndexing`, which drops their page from the sidebar. The Linux E2E build keeps a fake engine
-   (`cmdr-index/playwright-e2e`) so its specs still run. Task 25's `imageIndexing` capability took over the frontend
-   half (it answers yes in that build).
-2. [XS] Win. **Done**. Small fixes: `macOsLabel` prefixing non-mac OS names, the MCP instructions' "for macOS",
-   `'Cascadia Mono'` before `Consolas` in `--font-mono`.
+One line per task, with where its shape lives now. "Win" tasks were worth it without Windows.
 
-### Phase 1: make platform code honest and checkable
-
-3. [XS] Win. **Done**. Honest crate manifests: `xattr`, `uzers`, `exacl`, `libc` under `cfg(unix)` in `cmdr-fs` and
-   `cmdr-local`, the `xattr` dev-dependencies too; `notify` stays `linux` in `cmdr-index` until task 12 gives Windows a
-   watcher arm. Of the nine ungated `std::os::unix` imports, two remained (`cmdr-local/src/reading.rs`,
-   `cmdr-git/src/repo.rs`), now gated.
-4. [XS] Win. **Done**. Honest app manifest: `url`, `semver`, `plist`, `pulldown-cmark`, `unicode-normalization`, and
-   `urlencoding` sit in `[dependencies]` (`ammonia` and the viewer's positional read had already moved to
-   `cmdr-viewer`), and the six unix-only tests carry `cfg(unix)`. `open_with_copies.rs` and `measure.rs` keep their
-   `MetadataExt` inode reads for task 9's vocabulary: a `cfg(unix)` there would add cfgs outside a seam.
-5. [S] Windows (cheap insurance). **Done**, non-blocking: `windows-lane.yml` runs clippy on the members declared for
-   Windows and reports where the rest break; promoted into `ci.yml` once the `windowsPending` list in
-   `member-coverage-allowlist.json` is empty (`docs/tooling/ci.md` § Windows lane).
-6. [XS] Win. **Done**. Tauri config split: macOS keys into `tauri.macos.conf.json`, Linux's into
-   `tauri.linux.conf.json`, explicit per-OS `bundle.targets`, a `tauri.windows.conf.json` (NSIS, `currentUser`,
-   `embedBootstrapper`), and `windows/app.manifest` (`longPathAware`, per-monitor-v2 DPI) through `build.rs`.
-   `macos-private-api` stays on for every target: tauri-build refuses a per-target feature, and it's a no-op since Tauri
-   2.12.1 (`apps/desktop/src-tauri/DETAILS.md` § "Tauri config per platform").
-7. [S] Win. **Done**. `docs/guides/platform-seams.md`; one named cfg, `cmdr_host`, from the `cmdr-platform-cfg` build
-   dependency (`cmdr_apple` and `cmdr_unix_host` would only respell `target_os = "macos"` and `unix`); the app root's
-   unknown-target `compile_error!` (Windows is known); `platform-cfg-placement` counting negated OS cfgs and unseamed
-   ones per file (seeded at 351 and 1,569 over 261 files); `platform/`, `system_memory/`, and `diagnostics_snapshot/`
-   piloted, `linux_distro.rs` folded into `platform/linux/`.
-8. [S] Win. **Done**. The crates' negated OS gates went from 138 to 18: each arm names its OSes, the browser build
-   (`target_family = "wasm"`) where the old arm served it too, and Windows only where the body is right there, so a
-   Windows build fails at each missing arm instead of inheriting Linux's. `cmdr-fs` takes `cmdr_host` (build script,
-   crate-root gate, `rt`, the fallback runtime) and asks `cfg(unix)` where `not(wasm)` meant a POSIX host. Left for
-   their own tasks: the identity stubs (9) and `cmdr-http` (16). Positive `any(macos, linux)` lists stay: honest, if not
-   yet in seams.
-
-### Phase 2: crate seams
-
-9. [S] Win. **Done**. `cmdr_fs::file_identity` (`FileId` with a 128-bit node number, `device_of`, `link_count`,
-   `same_node` / `same_device` answering a three-state `Sameness`, `first_sighting` for hardlink dedup) behind a
-   `platform/` seam whose Windows arm answers "unknown". Every raw `dev()`/`ino()`/`nlink()` outside tests and every
-   `not(unix)` identity stub in the crates and the app goes through it; data guards take the cautious branch on
-   "unknown" (`cmdr-fs/DETAILS.md` § "File identity").
-10. [M] Win. **Done**. Typed OS-error classes: `cmdr_fs::os_error::OsErrorClass`, read per OS behind
-    `os_error/platform/` (POSIX names, macOS's BSD extras, Win32 and Winsock codes), with `InUseByAnotherApp` for
-    Windows' sharing and lock violations and no Unix errno producing it. `friendly_error`, `transport_fault`,
-    `cmdr-operations`, the media fetch, and the app's stale-mount promotion match the class; the NFS, SFTP, MTP, WebDAV,
-    S3, ADB, and in-memory backends build one (`VolumeError::io_of_class`) instead of a per-OS number. The code still
-    travels on the wire (`rawOsError`, `errno`) unchanged. Characterized first by every-errno sweeps.
-11. [S] Win. **Done**. Mount façade: `cmdr_local::mounts` (`list`, `is_mount_point`) and `user_mount_prefixes` in
-    `cmdr_fs::mount_layout` (pure path knowledge, so the index asks it without depending on `cmdr-local`), each behind a
-    `platform/` seam. The write engine's mount guards and the index's external-volume routing and volume-root classifier
-    stop naming the OS.
-12. [S] Win. **Done**. `DriveWatcher` over a `WatcherBackend` trait, per OS in `watch/watcher/platform/`: FSEvents on
-    macOS, one `notify` backend for Linux and Windows (the `notify` dependency is now Linux and Windows), the fake
-    journal as a third backend for macOS tests. Replay support and the branch-watch shape are backend properties.
-    Windows still needs a smoke test on a real runner.
-13. [S] Win (Linux gains a watchdog). **Done** for macOS and Linux: `cmdr_fs::process_memory::current_footprint` behind
-    a `platform/` seam (macOS `phys_footprint`, Linux `RssAnon` + `VmSwap`), and the watchdog runs on every OS with a
-    reader, with a trip's breakdown per OS (`cmdr-index` `resources/platform/`). The CPU readers sit behind
-    `thread_cpu/platform/` and `process_cpu/platform/` (Linux: the POSIX thread clock, and `/proc/self/task` with
-    `schedstat` runtimes), so Linux offers `cpu_diagnostics` (its own `cpuDiagnostics` capability, apart from
-    `memoryDiagnostics`) and logs thread CPU in the index writer, rescan, and transfer stall lines. Windows' thread
-    clock is `GetThreadTimes` (`thread_cpu/platform/windows.rs`). Left: the Windows arms that answer "unknown" today:
-    `K32GetProcessMemoryInfo` for the footprint, and the `process_cpu` census (a Toolhelp thread walk with
-    `GetThreadTimes` and `GetThreadDescription` per thread, `GetProcessTimes` for the total), through `windows-sys`.
-14. [S] Win. **Done**. Name validity is keyed on the destination's `FilesystemKind` plus how this host's driver writes a
-    Windows-format disk (`FilesystemKind::name_rules` → `NameRules`, `crates/cmdr-fs/DETAILS.md` § "Name rules"), in two
-    typed tiers: a refusal only where the destination refuses or would lose data, a `PortabilityWarning` where it takes
-    the name but Windows (and, for a stick's stand-ins, Linux) won't read it as typed. From a Mac, exFAT, FAT32, and a
-    share warn; Linux refuses a stick's characters and trailing period (its drivers refuse or strip them), Windows
-    refuses all. The SMB specs forbid no device name (MS-FSCC § 2.1.5.2, v20251121), so a share warns about `CON` too.
-    Every destination refuses an empty or invisible-only name, `.` and `..` (#1229), and a name past its own limit in
-    its own unit (bytes or UTF-16 units); the path limit is the path API's (the host's for a local probe, SMB2's for a
-    share, none for a backend that answers for itself, #1228). Create, rename, Multi-Rename (per row and a summary), the
-    MCP `multi_rename` tool, and Ask Cmdr's bulk renames (preflight and the engine, #1229) all apply it; a transfer
-    warns upfront from its scan's tally (`scan_preview/name_tally.rs`) read against the destination's rules. The
-    frontend's keystroke mirror is pinned to the Rust rule by `crates/cmdr-fs/src/name_rules_cases.json`. Evidence, on a
-    Mac and on Linux: `docs/notes/windows-port/name-rules-on-a-mac-2026-11-18.md`.
-15. [XS] Win. **Done**. `cmdr_fs::testing::{symlink, is_root, can_create_symlinks, make_fifo}` behind a `platform/`
-    seam; the crates' 83 test `symlink` calls, seven `geteuid` root checks, and four `mkfifo` fixtures use them. The
-    tests' own `cfg(unix)` gates stay until a Windows lane can say which ones compile there.
-16. [XS] Win. **Done**. `cmdr-http`: `MacSystem` → `OsSystem` behind `system/platform/`; the PAC warm-up thread is the
-    macOS arm's; Linux and Windows answer direct explicitly. The crate checks clean for `x86_64-pc-windows-gnu`.
-17. [S] Win (moderate). **Done**. `cmdr-fs` metadata classes: every per-OS body is in `metadata/platform/` (a shared
-    `unix.rs`, macOS, Linux, the browser, and a body-less Windows arm), the ordering rules stay in the class modules,
-    and `cmdr-local`'s caps constant is `cmdr_fs::metadata::LOCAL_DISK_CAPS` beside them. Linux's behavior is pinned
-    first (`metadata/linux_characterization_tests.rs`).
-
-### Phase 3: app seams
-
-18. [M] Win. **Done** for every command not tied to volumes (task 20 retires `stubs/volumes.rs`). One command each over
-    a pinned seam: `permissions/`, `system_look/` (accent color, display options, Liquid Glass, text size; the startup
-    arms call its `observe_changes`), `clipboard/platform/`, `commands/file_system/drag/platform/`,
-    `quick_look/platform/`, and `commands/file_actions/platform/` (reveal, Get Info, open in editor). Renamed
-    `show_in_finder` → `reveal_in_file_manager` and `get_macos_major_version` → `get_os_major_version` (it answers a
-    major number); the frontend wrappers keep their names. Still macOS-only by design: Dock, reveal handler, CLI
-    install, memory diagnostics, terminal and editor lists, Services. Left: `system_has_saved_smb_password`'s pair.
-19. [S] Win. **Done**. Startup seam: `platform/startup/` with one pinned `install(app)` per OS, called once in the setup
-    hook after the volume broadcast and before the MTP watcher, the first volume list, and the menu bar. It holds the
-    order-free installers (macOS observers, mouse navigation, Services, volume watcher, unmount approver, `ptpcamerad`,
-    File Provider warm-up, drag-out handle; Linux watcher, accent, title-bar revert); order-bound steps (the E2E
-    activation policy, the FDA probe, `after_update`) stay on the spine.
-20. [M] Win. **Done**. One `volumes/` defines the model (`LocationInfo`, `SmbMountInfo`) once, and `volumes/platform/`
-    pins 17 fns and a const (locations, path resolution, SMB mounts, the mount table's rows and identities, live space,
-    the watcher's start and stop, `NETWORK_FS_TYPE`) across a macOS arm (the old `volumes/`), a Linux arm (the old
-    `volumes_linux/`), and a Windows arm (the old stub's answers). `stubs/` is gone; `commands::volumes`, its IPC group,
-    and `mount_registration` compile everywhere, and `listing_host/mounts.rs`, `space_poller`, `index_provider`,
-    `volume_listing`, and the SMB callers ask `crate::volumes` with no `cfg`. Eject's `is_mount_point` reads go through
-    `cmdr_local::mounts`. `mount_table` and `linux_mounts` stay public: the arms read their full rows (fs type, source,
-    flags, owner), which the façade doesn't carry, and `cmdr-operations` reads `linux_mounts` too.
-21. [M] Win. **Done**. `adb`, `network`, `managed_policy`, `saved_servers`, `server_move`, `server_volumes`, and the
-    `nfs`/`s3`/`servers`/`sftp`/`volume_sign_in`/`webdav` commands are on every OS (their IPC groups are `cfg(all())`),
-    and `smb2` and `mdns-sd` sit in `[dependencies]` (both build for `x86_64-pc-windows-gnu`). Still macOS+Linux: MTP,
-    eject, volumes, `commands::network`, and `network/`'s OS-mount files, whose per-OS gates now mark exactly where
-    Windows lacks an arm (tasks 20 and 22).
-22. [M] Win. **Done**. `network/os_mount/` holds `mount_share`, the NetFS-wedge ledger, the mount watch, and one
-    `MountResult`/`MountError` (three hand-mirrored copies before); `os_mount/platform/` pins each arm's mount, unmount,
-    share-list CLI (smbutil, smbclient, none), and sign-in-helper probe, with an explicit Windows arm. `keychain.rs` and
-    `os_mount_notice.rs` stay in `network/`: they have no OS code. `commands::network` and MTP (`mtp-rs` builds for
-    Windows) compile everywhere, and `stubs/network.rs` and `stubs/mtp.rs` are gone. Eject stays macOS+Linux (task 20).
-23. [S] Win. **Done** except the size measurer's inode dedup, which waits for task 9's vocabulary (with
-    `open_with_copies.rs`'s inode check). Seams: `icons/platform/` (path and id lookups, the per-path threads, the
-    autorelease pool, tag tinting; `macos_workspace.rs` moved under it), `intl/platform/` (the UI locale's two answers),
-    `cmdr-viewer`'s `platform/` (`positioned_read`: `pread`, `seek_read` on Windows, a refusal in the browser), and
-    `crash_reporter/platform/` (native-crash hooks, image base, thread count; the next-launch reader keeps its cfgs).
-
-### Phase 4: frontend seams
-
-24. [S] Win. **Done**. `#lib/platform` (`apps/desktop/src/lib/platform/CLAUDE.md`): a plugin init script in
-    `tauri_builder.rs` defines `window.__CMDR_PLATFORM__` in every webview, `isMacOS()` lives there and reads it (no UA
-    sniff; `'linux'` without a backend, the demo answers for the visitor), `data-platform` on `<html>`,
-    `--titlebar-height: 0` off macOS, and `withPlatform()` drives every test that used to mock `isMacOS` or stub the UA.
-25. [S] Win. **Done**. Capabilities instead of OS checks: `PlatformCapabilities` (14 flags, one answer per arm of the
-    `platform/` seam, typed into `bindings.ts`) arrives beside the platform in the same init script; 46 of the 72
-    `isMacOS()` calls (in 28 files) now ask `hasCapability()`, settings' `macOSOnly` and `needsImageIndexing` became one
-    `needsCapability`, and CSS keys the title bar on `data-overlay-title-bar`. Left as platform questions: 11 (key
-    glyphs, the macOS updater flow (task 33 removed it), the old-macOS notice); for 26: 5 keymap sites; for 27: 10 copy
-    variants.
-26. [S] Win. **Done**. Per-platform default keymap ([#1102](https://github.com/getcmdr/cmdr/issues/1102), with
-    [#1110](https://github.com/getcmdr/cmdr/issues/1110) and [#1114](https://github.com/getcmdr/cmdr/issues/1114)):
-    every command's `shortcuts` is three lists, one per OS in its own spelling, written with `sameOnAll` / `cmdOrCtrl` /
-    `macOnly` / `concatShortcuts` or a literal, and nothing converts a combo at read time (`lib/commands/DETAILS.md` §
-    "Default keys per platform"). Windows and Linux follow Total Commander first, then their file managers
-    (`docs/notes/windows-port/keymap-decisions.md`, the table that shipped); macOS kept every key and gained `⌥←` / `⌥→`
-    for back and forward. Three reviewed keymap snapshots, conflict, vocabulary, reachability, and invariants tests on
-    all three OSes (no `Ctrl+Alt+<letter>` or `Super` default off macOS; the global go-to-latest hotkey's
-    `Ctrl+Alt+Super+J` is the one decided exception), and a parity test tying the menu bar's accelerators to the
-    registry (`cmdr-menu` gained `Platform::Windows`). Also: the AltGr guard and `Ctrl+<` by key position; the native
-    text keys per OS; Ctrl+click toggles off macOS; the Linux bar's mnemonics masked while a dialog is up; the search
-    dialog's and the viewer's keys as fixed registry commands (macOS recent searches moved to `⌘Y`); a user's own
-    binding beats a default; Quit and `F11` full screen off macOS, with Hide, Hide others, and Show all behind
-    `appMenu`; a per-OS reserved-keys table for Settings' warning; `Win` as Windows's name for `Super`; and every hint
-    and message naming the live key, or a keyless variant. What needs a real machine is on task 55's list. The mechanism
-    and its rejected alternatives: `apps/desktop/src/lib/commands/DETAILS.md` § "Default keys per platform". Needs 24.
-    - **macOS hand checks David owes**: with the search dialog open, `⌘H` hides Cmdr and `⌘Y` shows recent searches;
-      Toggle full screen from the palette enters AppKit's native full screen (same Space, the green button's state, and
-      Escape and the View menu item both leave it).
-27. [M] Win (Linux needs it). **Done**. Platform-variant copy ([#1103](https://github.com/getcmdr/cmdr/issues/1103)): a
-    value that reads differently per OS is one whole-value `{platform, select, macos {…} windows {…} other {…}}` block,
-    which `t()`, `getMessage()`, the native menu table, and the old-WebKit guard all resolve to the running OS's branch,
-    and every i18n check reads branch by branch (`apps/desktop/src/lib/intl/DETAILS.md` § "Platform variants"). The
-    words are `docs/style-guide.md` § "Platform vocabulary"; the 14 `.mac`/`.other` pairs are one key each,
-    `cmdr/no-platform-copy-branch` keeps `isMacOS()` off copy, and macOS-only surfaces are capability-gated instead of
-    reworded. The resolved English, one row per key, is `docs/notes/windows-port/copy-final.json` (299 rows applied in
-    `en`, the 13 full locales, and the three overlays; macOS text unmoved in every language apart from the two accepted
-    English changes). David reviewed the English (2026-11-12). Left: the rows in
-    `docs/notes/windows-port/copy-decisions.md` § Open rows, each naming what it waits on (#1126, task 59); the rows
-    that waited on #1102 shipped with task 26.
-28. [L] Win. **Done**. Task 27's per-OS branches are translated in the 13 full locales and the `es-419` forks:
-    `i18n-stale` is clean in every catalog (so releases aren't blocked on it), no `windows` or `other` branch whose
-    English differs from its `macos` one is still English (two `Windows` product names and German and Swedish `System`
-    aside), and every full locale's `terms.json` rules the Windows concepts in `docs/i18n/concepts.json` (`es-419` has
-    no `terms.json` by design and inherits `es`; its `style.md` rules the one fork question, `Papelera de reciclaje`;
-    verified 2026-11-18, a branch-by-branch scan against `en`). A per-OS string that changes from here on is edited in
-    `en` directly (`apps/desktop/src/lib/intl/DETAILS.md` § "Changing a per-OS string"), and the translator loop is
-    `docs/guides/i18n-translation.md` § New feature. The macOS text is guarded by a written rule, no test: a `macos`
-    branch's translation stays unless it's wrong, and a fix there is an ordinary translation edit with its reason in the
-    commit message (`docs/i18n/translator-instructions.md`, Per-OS values). David approved the macOS texts that moved on
-    purpose during the pass on 2026-11-18; `docs/notes/windows-port/macos-copy-accepted-review.md` is the record.
-29. [S] Windows, lint half is a win. **Done**. `lib/path/grammar.ts` holds the grammar (drive and UNC roots, a shared
-    case table with Rust in `cmdr-fs`'s `path_grammar_cases.json`), `LocationInfo.case_sensitive` comes from the
-    `volumes/` seam (macOS `false`, Linux `true`, Windows `false`; no frontend site consults it yet,
-    `lib/path/DETAILS.md` § "Case sensitivity is the volume's"), `shownPath` is the one `\` formatter behind
-    `displayPath`, `t()` params, Copy path, and the breadcrumb, Go to path sends `fromUserInput`, and
-    `cmdr/no-raw-path-arithmetic` steers path-named `split('/')` / `lastIndexOf('/')` / `+ '/'` to `lib/path` (57 hits
-    on 55 lines: 28 lines fixed, 27 opted out with a reason).
-
-### Phase 5: release and services for N platforms
-
-30. [M] Win (Linux release falls out). **Done**. `scripts/release-assets/manifest/manifest.go` holds one row per
-    published file (os, arch, kind, file, updater key, optional, Rust targets); `guard` turns it into step outputs
-    (`release-assets.sh plan`) that `sbom`, `vet-update-archives`, `publish`, and `attest` iterate, `publish` writes
-    `latest.json` and picks the checksummed files from it, and `release-finish`, `release-mirror`, and
-    `release-evidence` import it. `latest.json` gains a `downloads` list (os, arch, kind, file, size) that the website
-    reads (`apps/website/src/lib/release-downloads.ts`); `dmgSizes` stays through the release after the first with
-    `downloads`. A Windows release is rows (`nsis` with `windows-x86_64`, `msix`, a Rust SBOM) plus `-vetted windows`
-    and an attest step, which the plan enforces. A dry run of those jobs against v0.61.0 as published
-    (`scripts/release-assets/pipeline_test.go`) holds every output to golden files, `latest.json` to v0.61.0's bytes
-    with `downloads` appended (`scripts/release-assets/DETAILS.md`).
-31. [M] Win. **Done, deployed** (migration `0033` applied to production D1 and verified on 2026-11-18). Downloads and
-    analytics for N platforms: `/download/:version/:os/:arch` (`?kind=` for an OS's other file;
-    `/download/:version/:arch` stays the macOS DMG alias), every non-DMG filename read from the release's own
-    `latest.json` `downloads`, and an OS served only once `PUBLIC_DOWNLOAD_OSES` (`apps/api-server/wrangler.toml`,
-    `macos` today) lists it. UA classification judges a hit against the file's OS (`classifyUaFamily(ua, os)`). The app
-    sends `os` (`crate::platform::os_name()`) on the heartbeat, feedback, crash reports, and error reports, and the
-    api-server stores it leniently (`parseClientOs`; older rows read from `os_version`). Migration `0033_client_os.sql`
-    adds `downloads.os` / `kind`, `os` in the `downloads_daily_unique` key, and `os` on the four report tables. The
-    dashboard splits downloads (table and day pie) and daily actives (tooltip) by OS; the funnel gains `downloadsByOs`,
-    active installs `byOs`. `apps/api-server/src/telemetry/DETAILS.md` §§ The OS field, Download tracking.
-    - **Deploy**: `deploy-api-server.yml` applied `0033` to production D1 before deploying the Worker (verified
-      2026-11-18), and the same landing deployed the dashboard and the website (the privacy policy's download lines name
-      the OS and file type).
-    - **Making Windows downloads public** (after task 52 ships the files): add `windows` to `PUBLIC_DOWNLOAD_OSES` and
-      deploy, then task 32 links `/download/latest/windows/x86_64`. Not in this task: the website's
-      `getcmdr.com/download/latest/<os>/<arch>` nginx redirect (task 32), an OS on `install_summary` (new installs and
-      retention by OS). The privacy policy's per-OS wording landed separately (2026-11-22: Credential Manager, the
-      `MachineGuid` device hash, panic-only crash reports, "OS version"), public at once. Needs 30.
-32. [S] Win. Website download page for three OSes (the Linux plan's Part 3, built once). **Done** (not landed or
-    deployed at writing; David reviews copy and design later, screenshots of every state from the build). One gate,
-    `offeredPlatforms` in `apps/website/src/lib/download-platforms.ts`: an OS is offered when `PUBLIC_DOWNLOAD_OSES`
-    (`apps/api-server/wrangler.toml`, read at build time, macOS always) lists it AND the published `latest.json` carries
-    its website file (NSIS, AppImage, `.deb`; the MSIX is the Store's). So adding `windows` to that var is the one
-    switch for the API and the site together, and today's site offers macOS only. Every button, the blog's inline
-    dropdown, the download section's per-OS cards ("Also for …" switches), pricing's platform line, the home schema, the
-    llms files, and `/trust#windows` read it. An inline picker detects the visitor's OS and arch on the device (nothing
-    sent), points the buttons at their OS when it's offered, and tells a Windows or Linux visitor whose build isn't out
-    that it's on its way (Linux: build from source), pointing at the existing newsletter signup. The Windows card
-    carries a one-line SmartScreen "More info, then Run anyway" hint; task 58 adds the Store link and the fuller
-    explainer. nginx passes `/download/latest/<os>/<arch>` through (the API gates it). Fixed on the way: a non-Mac
-    visitor's arch picked a Mac build (a Windows PC's x64 offered the Intel DMG and marked it ✓), and Safari's masked
-    "Apple GPU" renderer offered Intel Macs the arm64 DMG. After review: the build fails without the universal DMG or on
-    a misread toml, `deploy-website` waits until the API serves each newly public OS (15 minutes, else the old site
-    stays), nginx 404s `/download-fixture`, touch-screen Linux user agents (Android tablets in desktop mode) get a
-    neutral note, and the copy promises only the monthly newsletter. Tests:
-    `apps/website/e2e/download-platforms.spec.ts` (unit and built-site, plus `/download-fixture` for the shipped
-    states); no visual baseline changed. `apps/website/DETAILS.md` § Download platforms. Needs 30.
-33. [S] Win (Linux too). Updater trust parity off macOS: the Rust-side check, advisory list, and managed-install logic
-    run everywhere; the plugin only hands off the installer; the UI handles "the app quits to install". **Done**.
-    `mod updater` builds on every OS and the frontend runs one flow (no OS branch, no `@tauri-apps/plugin-updater`, no
-    `updater:` capability). `install_kind.rs` decides what may update (a macOS bundle, an NSIS install, a running
-    AppImage; a `.deb`/`.rpm` or an MSI never checks), and the `updater/platform/` seam holds the per-OS last step.
-    Windows and Linux verify minisign against both keys and refuse a signature whose `version:` isn't the offered one
-    (`bind_signed_version`, the rollback guard macOS gets from `Info.plist`); `install_update` stages the installer
-    after a fresh policy read and reads the release's signed advisory list (`latest.json`'s optional top-level
-    `securityAdvisories: { url, signature }`); the restart toast's Restart quits through the quit gate and hands the
-    staged installer to the plugin (`restore_update` + `install`, re-verified under the same key), and its second line
-    says "Cmdr closes to install it, then opens again." off macOS. What it needs from the release side is written into
-    the manifest (`File.SignsVersion()`, the key rule in `Validate`, `scripts/release-assets/DETAILS.md` § Update
-    payloads off macOS) and left for task 52 to wire. Not yet verified on a real Windows or Linux machine: the plugin's
-    install arms are read from `tauri-plugin-updater` 2.14.1's source, and Rust tests cover everything up to them
-    (`updater/DETAILS.md` § Windows and Linux).
+1. [XS] Win. Done (#943, #1001): media ML off macOS is unavailable, and its settings hide
+   (`crates/cmdr-index/src/media_index/backend/DETAILS.md`).
+2. [XS] Win. Done: small fixes (`osLabel`, the MCP instructions' "for macOS", `Cascadia Mono` in `--font-mono`).
+3. [XS] Win. Done: honest crate manifests (unix-only deps under `cfg(unix)`).
+4. [XS] Win. Done: honest app manifest (cross-platform deps declared for every OS).
+5. [S] Windows. Done: the Windows lane (`docs/tooling/ci.md` § Windows lane).
+6. [XS] Win. Done: Tauri config split per OS (`apps/desktop/src-tauri/DETAILS.md` § "Tauri config per platform").
+7. [S] Win. Done: one seam shape and the `cmdr_host` cfg (`docs/guides/platform-seams.md`).
+8. [S] Win. Done: the crates' negated OS gates, 138 → 18, held by `platform-cfg-placement`.
+9. [S] Win. Done: `cmdr_fs::file_identity` (`crates/cmdr-fs/DETAILS.md` § "File identity").
+10. [M] Win. Done: typed OS-error classes, `OsErrorClass` (`crates/cmdr-fs/DETAILS.md` § "OS error classes"); the
+    Windows gaps it left are task 36's.
+11. [S] Win. Done: the mount façade, `cmdr_local::mounts`.
+12. [S] Win. Done: `DriveWatcher` over a `WatcherBackend` trait (`crates/cmdr-index/src/indexing/watch/DETAILS.md`).
+13. [S] Win. Done for macOS and Linux: process memory behind `cmdr_fs::process_memory` (Windows: § "Windows build
+    state").
+14. [S] Win. Done: name validity keyed on the destination filesystem (`crates/cmdr-fs/DETAILS.md` § "Name rules").
+15. [XS] Win. Done: `cmdr_fs::testing`'s platform helpers.
+16. [XS] Win. Done: `cmdr-http`'s `OsSystem` seam.
+17. [S] Win. Done: `cmdr-fs` metadata per OS in `metadata/platform/`.
+18. [M] Win. Done: one command per pinned seam for every command not tied to volumes.
+19. [S] Win. Done: the startup seam, `platform/startup/`.
+20. [M] Win. Done: one `volumes/` model (`apps/desktop/src-tauri/src/volumes/DETAILS.md`).
+21. [M] Win. Done: the remote backends and saved servers un-gated from `any(macos, linux)`.
+22. [M] Win. Done: `network/os_mount/`, the OS-mount half of `network/` behind its own seam.
+23. [S] Win. Done: the icons, intl, viewer read, and crash-reporter seams; the size measurer's inode dedup was left for
+    task 9's vocabulary.
+24. [S] Win. Done: `#lib/platform`, no UA sniff (`apps/desktop/src/lib/platform/CLAUDE.md`).
+25. [S] Win. Done: `PlatformCapabilities` (`apps/desktop/src/lib/platform/DETAILS.md`).
+26. [S] Win. Done (#1102): the per-platform default keymap (`apps/desktop/src/lib/commands/DETAILS.md` § "Default keys
+    per platform", `docs/notes/windows-port/keymap-decisions.md`).
+27. [M] Win. Done (#1103): platform-variant copy (`apps/desktop/src/lib/intl/DETAILS.md`,
+    `docs/notes/windows-port/copy-decisions.md`).
+28. [L] Win. Done: the per-OS branches translated in every full locale.
+29. [S] Windows. Done: drive and UNC roots in `lib/path/grammar.ts` (`apps/desktop/src/lib/path/DETAILS.md`).
+30. [M] Win. Done: one release asset manifest (`scripts/release-assets/DETAILS.md`).
+31. [M] Win. Done, deployed: downloads and telemetry carry an explicit `os` (migration `0033`,
+    `apps/api-server/DETAILS.md`).
+32. [S] Win. Done: the download page for three OSes, gated by `PUBLIC_DOWNLOAD_OSES` (`apps/website/DETAILS.md` §
+    Download platforms); David reviews its copy and design.
+33. [S] Win. Done: updater trust parity off macOS (`apps/desktop/src-tauri/src/updater/DETAILS.md` § Windows and Linux);
+    not yet verified on a real Windows or Linux machine.
 
 ### Phase 6: Windows implementation
 
 Each lands behind a seam from Phases 1–5, verified on the Windows lane (task 5).
 
-34. [M] Windows. Multi-root path model in the app: drives and UNC shares as volumes, the `"root"` volume id and `/`
-    assumptions (`file_system/mod.rs:126`, `priority/roots.rs:80`, `tools/resources/volumes.rs:469`). Needs D1, 20.
-    **Platform-independent part done**: `cmdr_fs::volume::path_grammar` (`AppPath`/`AppRoot`, `PathFlavor::HOST` behind
-    a `platform/` seam, `to_native`/`from_native` for `\\?\C:\…` and `\\?\UNC\…`, pure and tested on Linux) runs the
-    frontend's case table, and `volumes::local_volume_id_for_path` is the seam the missing-volume defaults in
-    `commands/rename.rs` and `commands/file_system/path_checks.rs` ask. **Done (2026-11-18, D8)**: the id scheme
-    (`cmdr_fs::volume::windows_volume_ids`, the system drive staying `root`), a volume per drive, folder mount, and
-    mapped share from the Windows arm's drive table (`volumes/platform/windows/`, with each Win32 answer verified on the
-    builder), a mapped share's UNC spelling as an alias root of its one `smb-` volume, path resolution for any drive and
-    UNC path, the root index mount-rooted at the system drive (`cmdr_fs::mount_layout::boot_volume_root`, a non-system
-    drive indexing under its own id from its own root), app-spelled priority roots and index paths, the MCP volumes
-    row's real mount path, the path bar reading like Explorer's address bar (`C:\`, `C:\Windows`), and each volume's
-    last roots saved across sessions (`location/last_roots.rs`) so a restored tab and an undo follow a drive to its new
-    letter, for an id never seen at two roots at once. Volumes/`DETAILS.md` § "Windows: a volume per drive" has the
-    shape. Left for later tasks: arrival and removal (39), a mapped share's direct-SMB upgrade (45), and the mount
-    table's identity and space readers (35); the stub line in § "Windows build state". Decided (2026-11-18): consumers
-    name the host's local volume `cmdr_local::LocalVolume`, and app paths become a typed `AppPath` the `Volume` trait
-    takes (#1225); both are milestones of `docs/specs/app-path-plan.md`.
-35. [L] Windows. `LocalWindowsVolume` in `cmdr-local`, a sibling of `LocalPosixVolume`: `FindFirstFileExW` reader,
-    space, no-replace and atomic-replace rename (❗ `std::fs::rename` replaces on Windows), streams, file vs dir
-    symlinks, junctions, reparse tags, ADS-backed xattrs, write-access probe, metadata caps, the conformance suite
-    green. Needs 9, 10, 34. **Started** (2026-11-18): `LocalWindowsVolume` is the sibling in `cmdr-local/src/platform/`
-    (the POSIX volume is `cfg(unix)` beside it), and `cmdr-local` builds and passes clippy and nextest on the Windows
-    builder. Real: app paths in and out through `\\?\` (`local_windows/paths.rs`), listing and stat through `std::fs`
-    (the reader's `reading/platform/windows.rs` arm, hidden attribute included), the no-replace rename (`MoveFileExW`,
-    no flags) and the atomic replacing one (`std::fs::rename`, `supports_atomic_replace_rename`), create file and folder
-    (no-clobber), delete (a junction or directory symlink as the link), the conflict scan, and space
-    (`GetDiskFreeSpaceExW`), with hostile cells on real NTFS (a taken name, a file another program holds open, a
-    read-only file, a path past `MAX_PATH`, a junction). **Streams, copy scan, and node identity done** (2026-11-22):
-    both local volumes share `cmdr-local`'s `streams.rs` and `copy_scan.rs`, and the copy ledger's node falls back to
-    `FileId::at`. **Metadata, links, and the write-access probe done** (2026-11-22, PR #1374): read-only and hidden ride
-    as the Locked and Hidden flags, so a copy and a cross-drive Move anyway keep them (#1352); symlink and junction
-    targets read, reparse tags told apart (a OneDrive placeholder or an app execution alias is the item), and file vs
-    folder symlinks made without elevating (`NotSupported` without Developer Mode); `write_access_at` reads the volume's
-    read-only flag and the DACL. Decided against: owner names (no consumer, a SID per entry) and, for now, ADS-backed
-    xattrs (#1375). **The lister done** (2026-11-22): rows come off `read_dir`'s own find data (`std`'s
-    `FindFirstFileExW`, basic info) with no stat per entry, a listing of 20,000 files three times faster (246 ms against
-    732), and `FIND_FIRST_EX_LARGE_FETCH` bought nothing (`docs/notes/windows-port/windows-lister-2026-11.md`). Left:
-    the engine's own Windows `symlink` stub in `cmdr-operations` (#1376), and registering a volume per drive (with 34).
-    The ignored conformance cells in `local_conformance_test.rs` are the checklist. App paths in and out of both local
-    volumes (one crossing per OS through `AppPath::to_native`): `docs/specs/app-path-plan.md`. File identity is real by
-    PATH (2026-11-21, #1291, PR #1304): `cmdr_fs::file_identity::FileId::at` / `same_node_at` open a handle and read
-    `FileIdInfo` (`file_identity/platform/windows.rs`), which the copy's same-file guards and the source binding ask;
-    the `Metadata` readers (`device_of`, `link_count`, walk dedup, the journal's `NodeIdentity`) still answer `None` and
-    move over as each consumer needs it. The mount table is real (2026-11-21, `cmdr_local::mounts`' Windows arm): drive
-    letters and folder mounts, "is this a mount point" by `GetVolumeNameForVolumeMountPointW` (a junction is none), the
-    app's drive list reading the same table; and the device reads by path (`file_identity::device_at`, the volume
-    serial), so a same-drive move renames. So a move and a folder Overwrite are refused as `MountedVolumeInside` only
-    over a real mount; on the desktop a move onto another drive and a folder Overwrite land (unverified on a real folder
-    mount, which would take a `mountvol` change). Left of the mount half: the ledger's and journal's node identity from
-    `Metadata` (the ledger records `Unverifiable` on Windows), and the app's `live_volume_space`, `mount_identity_at`,
-    and `network_mount_under` arms. Bugs it owns: the six `cmdr-operations` cells that fail on Windows on `main`
-    (`docs/notes/windows-port/windows-test-failures.md` § "By milestone", item 9). ❗ The engine's Windows `symlink`
-    (`cmdr-operations/src/local_disk/platform/windows.rs`) is a stub that always refuses, so no link lands on Windows
-    until this task makes links real. **Listing watch done** (2026-11-21, #1330): `LocalWindowsVolume` arms the `notify`
-    (`ReadDirectoryChangesW`) watch, with coverage by drive kind (fixed, removable, and `subst` `EveryWriter`; mapped
-    and UNC `ThisMachineOnly`), the `\\?\` crossing both ways, case-only renames, and lost events re-reading through
-    `vendor/notify` (overflow and a deleted root, notify 9.0's fix backported; the index's notify backend gets it too,
-    #1128): `apps/desktop/src-tauri/src/file_system/DETAILS.md` § "Windows listing watches" (verified in the running app
-    on the builder). Left: an open watch blocks renaming an ANCESTOR of the watched folder (NTFS, whatever the share
-    mode) and likely vetoes a removable drive's eject, so the watch has to let go on demand (#1340, partly task 39's
-    device notifications); and a deleted folder on a drive other than `C:` re-lands on itself (#1341).
-36. [M] Windows. `cmdr-operations` arms: `CopyFileExW` strategy (with ReFS/Dev Drive block clone), Recycle Bin via
-    `trash` with identity, read-only as "locked" in `clear_blockers`, sharing violations as a typed refusal. Needs 35.
-    Plus the honest `Unknown`-identity rule (`cmdr_fs::file_identity` module docs): a move onto a taken name with
-    unknown identity goes through the conflict flow instead of counting as already in place (`move_op/mod.rs` and
-    `conflict_preflight.rs`), a copy asks instead of duplicating (`copy/mod.rs`, `free_space.rs`, `scan_dry_run.rs`,
-    `routing.rs`), and a compress onto an existing archive asks instead of refusing (`archive_edit/fresh_plan.rs`). The
-    `unknown_identity_today_*` tests flip with it. **Done** (2026-11-21, #1291, PR #1304): the per-file guard in
-    `copy/single_item.rs` refuses an overwrite it can't tell apart from its source with the typed `CantTellIfSameFile`
-    (its own copy), ❌ never a skip; the rest of the rule can reuse that refusal. Plus the typed-OS-error gaps task 10
-    left for the Windows arms (35 and 36 between them):
-    - A backend-built error carries its class only through `host_code`, and Windows has no Win32 code for `Busy`,
-      `WouldBlock`, `LinkLoop`, `Protocol`, `BadMessage`, `FileTooLarge`, `TooManyLinks`, `Remote`, or
-      `DeviceNotConfigured`, so `io_of_class` yields `raw_os_error: None` there: WebDAV's `423 Locked` and NFS's
-      `JUKEBOX` lose their transient class and read as serious. And `Io`'s host code is `ERROR_CRC` (23), so a generic
-      NFS fault would print a CRC error in the technical detail. The honest fix: a backend-built `VolumeError` carries
-      its `OsErrorClass` directly (wire format unchanged), and only a real OS error carries a code.
-    - A product bug the same fix closes (found in the Windows builder's test logs): on Windows, the NFS and ADB backends
-      read the server's or the phone's Linux-numbered errno through Windows error codes, so their errors get the wrong
-      class there.
-    - Deciders still on raw errnos, each a local-disk or OS-call site: `cmdr-local` `local_posix.rs` (the no-replace
-      rename's fallback, ~131; the write-access probe, ~947), `local_posix/links.rs` (~33), `reading/bulk.rs` (~164);
-      `cmdr-fs` `durable.rs` (~18); the app's `network/smb_connect_failure.rs` (~219, its log detail); and `cmdr-smb`
+34. [M] Windows. Done (2026-11-18, D8): the multi-root path model in the app, a volume per drive, folder mount, and
+    mapped share, path resolution for any drive and UNC path, and each volume's last roots saved across sessions
+    (`apps/desktop/src-tauri/src/volumes/DETAILS.md` § "Windows: a volume per drive"). Left for later tasks: arrival and
+    removal (39), a mapped share's direct-SMB upgrade (45), and the mount table's identity and space readers (35).
+35. [L] Windows. `LocalWindowsVolume` in `cmdr-local`, a sibling of `LocalPosixVolume`. Needs 9, 10, 34. **Mostly real**
+    (shape: `crates/cmdr-local/DETAILS.md` § "The Windows sibling"; the lister's numbers:
+    `docs/notes/windows-port/windows-lister-2026-11.md`): app paths through `\\?\`, the find-data lister, the no-replace
+    and atomic-replace renames, create, delete (a junction or directory symlink as the link), the conflict scan, space,
+    streams, the copy scan, node identity, metadata (read-only and hidden as flags), links (symlink and junction
+    targets, reparse tags, file vs folder symlinks without elevating), `write_access_at`, file identity by path
+    (`FileId::at`, #1291), the mount table (`cmdr_local::mounts`), and the listing watch (#1330,
+    `apps/desktop/src-tauri/src/file_system/DETAILS.md` § "Windows listing watches"). Decided against: owner names (no
+    consumer, a SID per entry) and, for now, ADS-backed xattrs (#1375). Left:
+    - The engine's Windows `symlink` stub in `cmdr-operations` (#1376): ❗ no link lands on Windows until it's real.
+    - The `Metadata` identity readers (`device_of`, `link_count`, walk dedup, the journal's `NodeIdentity`; the ledger
+      records `Unverifiable`), and the app's `live_volume_space`, `mount_identity_at`, and `network_mount_under` arms.
+    - An open watch blocks renaming an ANCESTOR of the watched folder and likely vetoes a removable drive's eject, so
+      the watch has to let go on demand (#1340, partly task 39); a deleted folder on a drive other than `C:` re-lands on
+      itself (#1341).
+    - A per-directory case-sensitive folder (`fsutil file setCaseSensitiveInfo`, what WSL sets) holds `A` and `a` side
+      by side, which a per-volume `NameRules` folds together and the drive index's lowercase key collides on: make case
+      a per-directory property of the local Windows volume.
+    - The ignored cells in `local_conformance_test.rs` are the checklist; the failing cells:
+      `docs/notes/windows-port/windows-test-failures.md` § "By milestone", item 9.
+36. [M] Windows. `cmdr-operations` arms. Needs 35. **Done**: the Recycle Bin (`delete/DETAILS.md` § "Windows: the
+    Recycle Bin", #1332), read-only as Locked on delete, Overwrite, and move (#1331, #1352;
+    `crates/cmdr-operations/DETAILS.md` § "Moving Locked items"), sharing violations as a typed refusal
+    (`TrashRefusalKind::InUse`, `FileInUse`), the per-file guard refusing an overwrite it can't tell from its source
+    (`CantTellIfSameFile`, #1291), and local copies landing on the real desktop. Left, in data-safety order:
+    - The rest of the local engine's app paths (#1225).
+    - The rest of the honest `Unknown`-identity rule (`cmdr_fs::file_identity` module docs): a move onto a taken name
+      with unknown identity goes through the conflict flow (`move_op/mod.rs`, `conflict_preflight.rs`), a copy asks
+      instead of duplicating (`copy/mod.rs`, `free_space.rs`, `scan_dry_run.rs`, `routing.rs`), and a compress onto an
+      existing archive asks instead of refusing (`archive_edit/fresh_plan.rs`); the `unknown_identity_today_*` tests
+      flip with it.
+    - The `CopyFileExW` strategy (with ReFS and Dev Drive block clone, attributes, and alternate data streams).
+    - The typed-OS-error gaps task 10 left: a backend-built error carries its class only through `host_code`, and
+      Windows has no Win32 code for `Busy`, `WouldBlock`, `LinkLoop`, `Protocol`, `BadMessage`, `FileTooLarge`,
+      `TooManyLinks`, `Remote`, or `DeviceNotConfigured`, so WebDAV's `423 Locked` and NFS's `JUKEBOX` lose their
+      transient class there, and `Io`'s host code is `ERROR_CRC`. The fix: a backend-built `VolumeError` carries its
+      `OsErrorClass` directly (wire format unchanged), and only a real OS error carries a code. It also fixes the NFS
+      and ADB backends reading a server's or a phone's Linux errno through Windows codes. Deciders still on raw errnos:
+      `cmdr-local` `local_posix.rs` (the no-replace rename's fallback, the write-access probe), `local_posix/links.rs`,
+      `reading/bulk.rs`; `cmdr-fs` `durable.rs`; the app's `network/smb_connect_failure.rs`; and `cmdr-smb`
       `volume/mapping.rs` (`local_errno`).
-
-    **Started** (2026-11-18): `cmdr-operations` builds and passes clippy on the Windows builder. Real: the write probe
-    (`local_disk/platform/windows.rs`, tested on NTFS), free space, the folder volume, and file and directory syncs that
-    open the way `FlushFileBuffers` needs (`cmdr_fs::durable::{open_to_sync, open_dir_to_sync}`). A copy takes the
-    chunked loop. A local copy lands on the real desktop, Overwrite included (2026-11-21, PR #1304,
-    `docs/notes/windows-port/build-progress.md`). Left, in data-safety order: the rest of the local engine's app paths
-    (#1225, `docs/specs/app-path-plan.md` milestone 10a; a same-drive move's destination reaches `move_files`
-    unanchored, `docs/notes/windows-port/real-windows-check-2026-11-19.md` problem 7), the rest of the
-    `Unknown`-identity rule above, and the `CopyFileExW` arm. Stubs: § "Windows build state". **Delete done**
-    (2026-11-21): the Recycle Bin (`delete/trash/platform/windows/`, `IFileOperation` one item per call, a progress-sink
-    veto plus an up-front check of the drive and the bin's size limit (`bin.rs`) so an item no bin takes refuses as
-    `NoTrashForVolume` and never deletes for good, the `$R…` item journaled so the trash undo renames it back and drops
-    its `$I` record; `delete/DETAILS.md` § "Windows: the Recycle Bin"), the switcher's `supports_trash`, the volume's
-    `has_trash`, and `bin.rs`'s refusal from one answer (`cmdr_local::recycle_bin`: a fixed disk with a volume GUID and
-    its bin on, #1332), read-only as Locked (a permanent delete on any drive and an Overwrite refuse a read-only file as
-    `FileLocked`, since `std::fs::remove_file` deletes through it: `local_disk::locked_against_removal`), and a sharing
-    or lock violation on trash as `TrashRefusalKind::InUse` with a Retry (a permanent delete already refused as
-    `FileInUse`). On the desktop: `docs/notes/windows-port/real-windows-check-2026-11-19.md` § "Task 36's delete on the
-    desktop". A move of a read-only file asks the Locked question, same-drive and cross-drive, and the cross-drive sweep
-    and `LocalWindowsVolume::delete` refuse a read-only original nobody agreed to (#1331,
-    `crates/cmdr-operations/DETAILS.md` § "Moving Locked items"); a cross-drive Move anyway lands the copy read-only
-    again (#1352, task 35's metadata). "Go to Recycle Bin" opens the bin in File Explorer (the app's `open_trash_view`,
-    #1332; `delete/DETAILS.md` § "Windows: the Recycle Bin"). Seen beside it: no listing watch on a Windows drive
-    (#1330, task 35's, now done).
-
 37. [S] Windows. Cloud Files placeholders (OneDrive and friends: sync badges, cloud trash) and Mark of the Web on
     extract (`cmdr-operations` + `cmdr-archive`). Needs 36.
-38. [S] Windows. Identity and system bundle: secrets via `windows-native-keyring-store` (❗ a blocker: off macOS and
-    Linux secrets fall back to a plaintext file today), device id (`MachineGuid`, hashed like the Linux
-    `/etc/machine-id` arm in `licensing/device_id.rs`), OS version, memory, the instance-lock `MessageBoxW`, managed
-    policy from the registry. Needs 18. **Done** (2026-11-18), each behind its seam:
-    - Device id: `licensing/device_id/platform/windows.rs` reads `MachineGuid` from the 64-bit registry view and hashes
-      it like Linux's machine id.
-    - Secrets: Credential Manager (`secrets/platform/windows/`, `windows-native-keyring-store` 1.1 on `keyring-core`),
-      no file fallback on any OS. Details and what happens to an old dev build's `secrets.json`: `secrets/DETAILS.md` §
-      Windows.
-    - OS version: `RtlGetVersion` plus the registry's names (`platform/windows/version.rs`), for example
-      `Windows 10 Pro 22H2 (build 19045.6466)` on the builder. Memory: `GlobalMemoryStatusEx` + `GetPerformanceInfo`
-      (`system_memory/platform/windows.rs`).
-    - The "already running" alert: `MessageBoxW` on its own thread (`instance_lock/platform/windows.rs`).
-    - Managed policy: `SOFTWARE\Policies\Rymd\Cmdr` in HKLM then HKCU (D7), with a live registry watch
-      (`managed_policy/DETAILS.md` § The Windows registry keys).
-    - On the builder (Windows 10 Pro 22H2, build 19045.6466, `52047a9377`, 2026-11-18):
-      `cargo clippy -p cmdr --all-targets -D warnings` clean (297 s warm); `cargo nextest run -p cmdr --lib` over
-      `secrets`, `platform`, `instance_lock`, `managed_policy`, and `system_memory`, 145 of 151 pass, among them the
-      message box shown and dismissed, the registry policy read and its watch on scratch keys, the
-      kernel-versus-registry build check, and the memory counters. The four Credential Manager round trips fail over SSH
-      with `ERROR_NO_SUCH_LOGON_SESSION` (key-based OpenSSH logons get no credential vault) and pass, with no `CmdrTest`
-      credential left behind, when the same test binary runs as SYSTEM from a scheduled task. The other two failures are
-      the pid cells below.
-    - The Windows half of `/trust` is drafted, hidden until a release carries a Windows download
-      (`apps/website/DETAILS.md` § Patterns, "Copy for an OS that hasn't shipped"). David approved the copy
-      (2026-11-22); the Store bullet is out until task 57 settles the Store facts.
-    - The Group Policy template (2026-11-18): `rymd.admx` + `cmdr.admx` and their en-US ADMLs in
-      `apps/desktop/packaging/group-policy/`, generated from `managed_policy/policies.json` by `scripts/group-policy/`
-      and held to it by `desktop-group-policy-fresh`. Schema-valid under libxml2 and .NET (on mami, from a temp folder);
-      not yet loaded in the Group Policy editor or Intune (task 55). Details:
-      `apps/desktop/packaging/group-policy/DETAILS.md`.
-    - Left for later tasks: the instance lock's holder pid, which reads as unknown on Windows (the two
-      `instance_lock::tests` pid cells fail there, as before this task: `LockFileEx` locks the bytes the pid sits in).
+38. [S] Windows. Identity and system bundle. **Done** (2026-11-18), each behind its seam: the device id (`MachineGuid`,
+    hashed like Linux's machine id), secrets in Credential Manager with no file fallback on any OS (`secrets/DETAILS.md`
+    § Windows), the OS version and memory, the "already running" `MessageBoxW`, managed policy from the registry with a
+    live watch (D7), the Windows half of `/trust` (drafted, hidden until a release carries a Windows download), and the
+    Group Policy template (`apps/desktop/packaging/group-policy/DETAILS.md`). Gotcha: the Credential Manager round trips
+    fail over SSH with `ERROR_NO_SUCH_LOGON_SESSION` (a key-based OpenSSH logon gets no credential vault) and pass as
+    SYSTEM from a scheduled task. Left: the instance lock's holder pid reads as unknown on Windows (`LockFileEx` locks
+    the bytes the pid sits in), and the template isn't yet loaded in the Group Policy editor or Intune (task 55).
 39. [M] Windows. Drives: drive letters and labels, the device-arrival watcher (`CM_Register_Notification`), mapped and
     UNC drives, eject. Needs 20, 34. **Eject seam in place** (2026-11-18): eject is every-OS code, and what differs sits
     in `file_system/volume/eject/platform/` (the tool, ejectability, whether an SMB disconnect unmounts). The Windows
@@ -749,11 +335,8 @@ Each lands behind a seam from Phases 1–5, verified on the Windows lane (task 5
 47. [S] Windows. Native-crash capture (our own unhandled-exception filter and record, no minidump: why in
     `apps/desktop/src-tauri/src/crash_reporter/DETAILS.md` § Windows native crashes) and Windows-shaped crash cards in
     the api-server. Needs 23.
-48. [XS] Windows. **Done**. WebView2 specifics: every `cmdr-media` URL comes from `mediaUrl` via `convertFileSrc`
-    (`http://cmdr-media.localhost/<token>` there, pinned by `media-view.test.ts`; the handler reads only the path), and
-    `tauri.windows.conf.json` restates the CSP with that origin, held to the shared one by `tauri_config.rs`.
-    `instance-id.ts` knows Roaming (`%APPDATA%`) for data and Local (`%LOCALAPPDATA%`) for the cache, in lockstep with
-    the backend through the case table `os_app_dirs_cases.json` (`docs/tooling/instance-isolation.md` § "Data dir").
+48. [XS] Windows. Done: WebView2 specifics (`mediaUrl` through `convertFileSrc`, the restated CSP, Roaming vs Local app
+    dirs: `docs/tooling/instance-isolation.md` § "Data dir").
 49. [S] Windows (taskbar progress is a win: Dock progress too). Shell integration: an "Open in Cmdr" Explorer verb,
     taskbar progress for long operations (`Window::set_progress_bar`), jump lists of recent folders. **Progress part
     done**: `shell_progress/` folds the write queue into one bar (Dock tile, taskbar button, Linux launcher entry), its
@@ -797,8 +380,8 @@ Each lands behind a seam from Phases 1–5, verified on the Windows lane (task 5
     root, a small spec subset. Needs the app to run on Windows (34–36).
     - **The Rust half is in (2026-11-21)**: the Windows lane's `tests` job runs every member's suite on `windows-latest`
       against a shrink-only known-failures list (`scripts/windows-test-baseline/ci-known-failures.tsv`, 239 entries on
-      2026-11-21), required for Rust-touching landings like clippy (`docs/tooling/ci.md` § Windows lane). The E2E smoke
-      above is what's left.
+      2026-11-21), on every Rust-touching land, warning without blocking since 2026-12-03 (`docs/tooling/ci.md` §
+      Windows lane). The E2E smoke above is what's left.
 55. [M] Windows. Windows QA pass on a real machine: an agent drives the checklist and fixes what it finds; David QAs
     look, feel, and timing-sensitive UI. Open from the first real-Windows check (2026-11-19,
     `docs/notes/windows-port/real-windows-check-2026-11-19.md`): the check's three low findings, now #1305 (the "Skip
@@ -963,16 +546,8 @@ unverified: `docs/notes/windows-port/platform-conventions.md`):
 - **Menu model**: splits by desktop (D5, task 63): KDE and other desktops follow Windows (an in-window bar), GNOME gets
   its HIG's primary menu.
 
-59. [S] Win. **Done**. Platform conventions as data: `PlatformConventions` (dialog button order, which button Enter
-    presses, the cancel keys, access keys, the menu model, the screen readers to expect, and `linuxDesktop`: GNOME, KDE,
-    or other from `XDG_CURRENT_DESKTOP`), one typed enum per question in `bindings.ts`, arrives beside the capabilities
-    in the same init script. One cross-target table answers all five desktops and each OS arm picks its row, so a Rust
-    test pins the frontend's `conventions-on.json` (the demo's and the test helpers' copy) on any machine. Primitives
-    ask `convention('dialogButtonOrder')`, ❌ never the platform (`apps/desktop/src/lib/platform/DETAILS.md` §
-    Conventions); `ModalDialog` asks for the button order and access keys (task 61). The guidelines confirmed the table
-    above, with KDE's order from Qt since its HIG is silent, and corrected task 64: Windows' leading screen reader is
-    JAWS. The menu model carries today's bar until task 63. Evidence: `docs/notes/windows-port/platform-conventions.md`.
-    Needs 25.
+59. [S] Win. Done: platform conventions as data, `PlatformConventions` (`apps/desktop/src/lib/platform/DETAILS.md` §
+    Conventions; evidence `docs/notes/windows-port/platform-conventions.md`).
 60. [M] Windows. A Windows theme for the `lib/ui` primitives, following Fluent 2: buttons, dropdowns, checkboxes,
     switches, text fields, scrollbars, focus visuals, and tooltips, as tokens keyed on the platform so components stay
     one implementation. Menus (the bar, its flyouts, and the context menus) are task 63's step 3, which sets the token
@@ -987,28 +562,8 @@ unverified: `docs/notes/windows-port/platform-conventions.md`):
       WinUI's control animations, overlay scrollbars), and what stays house-styled:
       `docs/notes/windows-port/control-look-tokens.md`. Left for later: Linux's neutral theme (Linux keeps the house
       look until then). The accent's `Dark1` / `Light2` shades arrived with task 40 (`--color-accent-fill`).
-61. [S] Windows. **Done**. Dialog conventions, read from task 59's conventions inside `ModalDialog`, ❌ never the OS
-    (`apps/desktop/src/lib/ui/DETAILS.md` § Platform conventions, with the per-dialog Return table). Button order: the
-    footer is written in macOS order and Windows and KDE show it reversed, with Tab following through the focus trap's
-    reading order; alignment stays trailing everywhere. Return (David's decision, 2026-11-18): a dialog marks its
-    default button (`Button`'s `isDefault`), and Return presses it unless the dialog claims the key; Windows and Linux
-    keep a focused button's own press, while on the Mac Return on a footer button other than the default does nothing
-    (it never falls through to the default) and ⌘. cancels like Escape. The dialogs that gave their safe answer focus so
-    a reflex Enter was safe (quit, tool question, rollback, data wipe) follow Apple's HIG: no default button, the
-    destructive one styled as such, the safe answer focused only off the Mac. Access keys on Windows and every Linux
-    desktop: Alt plus the letter presses or focuses the control, letters allocated from the rendered labels by the Linux
-    menu bar's rule (no catalog marker, so no translator work and no new strings). How they show (David's decision,
-    2026-11-18, revised by D5 the same day): underlined letters on Windows and every Linux desktop, as Win32, GTK, and
-    Qt draw them, and a label without its letter (Chinese, Japanese) carries it as "保存 (B)". Shipped: Windows draws
-    underlines with Win32's keyboard-cue rule (`underlinesAfterKeyboardUse`: shown once the keyboard is in use in that
-    dialog, always under Windows' "Underline access keys"), every Linux desktop while Alt is held
-    (`underlinesWhileAltHeld`); `apps/desktop/src/lib/ui/keyboard-cues.ts` (task 63 steps 1, 4, and 5). Of task 59's 14
-    `Alt+<letter>` keys, the 12 inside dialogs (multi-rename's 11 options, About this's Stop) stay the commands they are
-    and count as their dialog's access keys (`keyScope` keeps their letters off every other control); they can't become
-    label-derived letters because the keymap is per OS, not per language. The viewer's two (Alt+R, Alt+C) aren't in a
-    dialog and stay as they are: the viewer has no other access keys to clash with. All five desktop rows are pinned by
-    `ModalDialog.conventions.svelte.test.ts`, a11y included; `CMDR_MOCK_CONVENTIONS=windows pnpm dev` (or `kde`,
-    `gnome`, `otherLinux`) shows another desktop's row. Linux: per desktop. Needs 59.
+61. [S] Windows. Done: dialog conventions inside `ModalDialog` (`apps/desktop/src/lib/ui/DETAILS.md` § Platform
+    conventions, with the per-dialog Return table).
 62. [S] Windows. Typography and motion: Segoe UI Variable through the system font stack, the Windows type ramp, Windows
     animation curves and durations, and the system's animation setting. Linux: follows the desktop's font and
     reduced-motion settings. Needs 40.
@@ -1023,242 +578,31 @@ unverified: `docs/notes/windows-port/platform-conventions.md`):
       WebView2 resolves the font name, and the reduced-motion mapping. Gaps: optical size (every size draws the Text
       cut) and WinUI's theme animations; Windows text scale is WebView2's own zoom (task 40). Evidence:
       `docs/notes/windows-port/type-and-motion.md`.
-63. [L] Windows and Linux. The menu model (D5, final). Off macOS, Cmdr draws its menus in the page from `cmdr-menu`'s
-    data. Windows, KDE, and other Linux show an in-window menu bar (`menuModel: 'windowMenuBar'`): Windows 11's Fluent
-    look, matched precisely, on Windows 10 and 11 alike, and the neutral theme on Linux. A tap of Alt or F10 focuses it,
-    Alt plus a title's letter opens a menu, letters come from the dialogs' `access-keys.ts` and show as underlines, and
-    a modal surface makes it inert. GNOME shows a "Main menu" button instead (`'primaryMenu'`, new): the bar's menus as
-    submenus plus the HIG's standard group, F10 opens it. A "Show menu bar" setting swaps the two everywhere off macOS
-    (on Windows a hidden bar shows on Alt or F10, on KDE a hamburger button stands in; no default key, since KDE's
-    `Ctrl+M` is Multi-rename). On Windows the right-click menus move in-page too, onto the same menu component; macOS
-    and Linux keep muda's native popups. The palette stays the way to every command. Evidence, per-desktop
-    walk-throughs, and rejected options: `docs/notes/windows-port/menu-model.md`; the spike that decided it:
-    `docs/notes/windows-port/menu-spike.md`. Needs 26, 59, 61.
-    - **Order and parallel lanes**: wave 1 runs steps 1, 2, 3, and 5 side by side (conventions data, a backend command,
-      CSS tokens, a backend setting: no shared files), plus step 7's backend half. Wave 2 is step 4, alone (it touches
-      `Menu.svelte`, `access-keys.ts`, and `ModalDialog.svelte`, which step 1's test edits also touch, so it starts once
-      step 1 lands). Wave 3 runs steps 6, 7's frontend half, and 11 in parallel. Wave 4 runs steps 8, 9, and 10 in
-      parallel. Step 12 goes last. Reference shots for the look: Notepad's menu bar and a File Explorer context menu on
-      Windows 11, light and dark, taken on David's laptop.
-    - **Kept from the menu spike** (deleted by step 12; its source stays in git history at `c15f567151`, for example
-      `git show c15f567151:tools/menu-spike/src/win.rs`): `src/win.rs` `subclass` (the window subclass that swallows a
-      `SC_KEYMENU` and lets Alt+Space's `lParam` 0x20 through: step 6's guard); `set_browser_keys` and `install`'s
-      `AcceleratorKeyPressed` wiring (task 67's global switch and its per-key fallback); the `--selftest` harness
-      (`SendInput` key script plus a BMP screen capture per step, which runs in mami's console session with the lid
-      closed: the cheapest way for an agent to see step 6 and 7 on real Windows before David does). From `ui/app.js`:
-      the lone-Alt tracking (`altAlone`, AltGr excluded) and `rememberFocus` / `restoreFocus`, as a cross-check for
-      step 4. Not worth keeping: mode A's key bridge (`on_webview_key`), mode B's `popup_with_arrows` and its
-      `WH_MSGFILTER` hook, `src/model.rs` (step 2's command replaces it), and `ui/style.css`.
-    1. [XS] **Conventions data.**
-       - Scope: `MenuModel::PrimaryMenu` and the GNOME row; Windows' `accessKeys` row flips from `keytips` to
-         `underlines` (`apps/desktop/src-tauri/src/platform/conventions.rs`, its test, `bindings.ts`,
-         `conventions-on.json`); a new `contextMenus` convention (`native` on macOS and every Linux desktop, `inPage` on
-         Windows), so step 7 asks the convention, ❌ never the platform. With no row left on it, the `Keytips`
-         convention value goes; `access-keys.ts` keeps its keytip renderer only as the fallback where the Highlight API
-         is missing (WebKitGTK). Docs: `apps/desktop/src/lib/platform/DETAILS.md` § Conventions,
-         `apps/desktop/src/lib/ui/DETAILS.md` § Platform conventions, and `platform-conventions.md`'s values list.
-       - Landmines: `ModalDialog.conventions.svelte.test.ts`'s Windows block pins keytips and must flip with the row;
-         the cross-target table test pins `conventions-on.json`, so regenerate it rather than hand-editing.
-       - Tests: the conventions Rust tests (`cargo nextest run conventions`), `pnpm check svelte-tests-related`.
-       - Done when: `CMDR_MOCK_CONVENTIONS=windows pnpm dev` shows underlines in a dialog on held Alt, and GNOME's row
-         answers `primaryMenu`.
-    2. [S] **The bar's answer, from the backend.**
-       - Scope: a desktop command answering the bar for a window the way `cmdr-listing-wasm`'s `DemoMenuBar` does (rows,
-         resolved labels, shown keys, `aria-keyshortcuts` spelling, enabled and checked state, check-versus-radio kind,
-         live labels), plus a change event, all from `cmdr-menu` and `MenuItemInputs`, ❌ no host-side rule. A pick
-         comes back as an id and dispatches on the `menu` road, as a native bar click does today.
-       - Landmines: the viewer has its own rows (`menu_structure.rs`); live labels (like "Select all of the same kind")
-         must come from the same live source the context menu uses, ❌ never a debounced copy; keep the payload small
-         (it's sent on every change), so diff or debounce on the Rust side.
-       - Tests: Rust tests that the answer equals `DemoMenuBar`'s for the same inputs, per platform; a snapshot of the
-         Windows bar.
-       - Done when: the frontend can draw every row the native bar has today, with live state, and no row is decided
-         outside `cmdr-menu`.
-    3. [S] **The Windows 11 look**, as tokens (task 60 follows its shape).
-       - Scope: menu tokens keyed on the platform, read from WinUI's theme resources on `microsoft/microsoft-ui-xaml`'s
-         `main` (`controls/dev/CommonStyles/MenuFlyout_themeresources.xaml`,
-         `controls/dev/MenuBar/ MenuBar_themeresources.xaml`,
-         `controls/dev/CommonStyles/CornerRadius_themeresources.xaml`, `Common_themeresources_any.xaml`,
-         `controls/dev/Materials/Acrylic/AcrylicBrush_themeresources.xaml`): flyout padding
-         (`MenuFlyoutPresenterThemePadding`), item margin and padding (`MenuFlyoutItemMargin`,
-         `MenuFlyoutItemThemePadding`), minimum height, `OverlayCornerRadius` for the flyout and `ControlCornerRadius`
-         for a row, the border stroke (`SurfaceStrokeColorFlyoutBrush`), the flyout shadow, the Segoe UI Variable type
-         ramp (body for rows), and the accelerator text color (`TextFillColorSecondaryBrush`). Light and dark. Acrylic
-         as `backdrop-filter` blur plus the acrylic tint and luminosity; a solid fallback under the
-         `reduce-transparency` class (`DisplayAccessibility.reduceTransparency`, which task 40 fills from Windows'
-         transparency effects). `forced-colors: active` styles from the same files' `HighContrast` dictionaries
-         (`Canvas`, `CanvasText`, `Highlight`, `HighlightText`, `GrayText`), with no backdrop. Each token cites its
-         resource key in a comment.
-       - Landmines: the files hold both a current and a `_perf2026` variant, and several values are `ThemeResource`
-         chains: resolve each to its final value and name the file it came from; the WinUI flyout is a separate window
-         blurring the desktop, ours blurs the app beneath it (accepted); Segoe UI Variable isn't on Windows 10 by
-         default, so the stack falls back to Segoe UI there (task 62 owns the stack).
-       - Tests: a Vitest check that every Windows menu token is defined in light, dark, and forced-colors; David
-         compares the bar and a flyout side by side with Notepad (design review, his call).
-       - Done when: David signs off the look against the reference shots.
-    4. [M] **One menu component** for the bar, its flyouts, and the context menus, in `lib/ui`, promoted from
-       `lib/demo/menu-bar.svelte.ts` onto `Menu.svelte`.
-       - Scope: ARIA `menubar`, `menu`, `menuitem`, `menuitemcheckbox`, `menuitemradio`, `aria-haspopup`,
-         `aria-expanded`, `aria-disabled`, `aria-keyshortcuts`; roving focus (`tabindex` -1/0) on the bar and in each
-         menu; Alt tap and F10 focus the bar, Alt+letter opens a menu, arrows walk (Left and Right cross to neighbor
-         menus, entering and leaving submenus), Home and End, type-ahead by access letter, Enter or Space picks, Escape
-         closes one level and then leaves the bar with focus back where it was (the Win32 two-Escape walk the spike's
-         mode C showed). Letters from `access-keys.ts` (reserving a scope's own Alt keys, as the viewer's `Alt+R` /
-         `Alt+C`). The keyboard-cue rule, for menus and dialogs alike: on Windows, underlines show once Alt or another
-         key has been used in that surface (opened by Alt, F10, or Alt+letter: shown; opened by a click: hidden until a
-         key is pressed), and always while step 5's setting is on; Linux keeps today's hold-Alt rule. Placement: a
-         flyout flips to the other side or scrolls when it would pass the window's edge (D5's accepted limit), and a
-         context menu opens at the pointer or at the row's anchor (`context-menu-anchor.ts`). Inert under the
-         menu-dialog gate. The look comes from step 3's tokens.
-       - Landmines: a lone Alt must not count when another key came between press and release, and AltGr (Ctrl+Alt on
-         Windows) is never a menu key; Alt+Space, Alt+F4, and Shift+F10 stay theirs; focus must return to the exact
-         element (a pane row, a text field) after Escape or a pick; WebView2 sends no `keyup` for Alt if the window lost
-         focus mid-press, so blur resets the Alt state; a menu must close on window blur, a scroll of its anchor, and a
-         dialog opening.
-       - Tests: Vitest component tests for the keyboard walk, roles and states (axe-core), the cue rule, and edge
-         placement at each window corner; `CMDR_MOCK_CONVENTIONS=windows pnpm dev` for a look on the Mac.
-       - Done when: the demo's bar runs on the shared component with identical behavior, and the tests pin every key
-         above.
-    5. [XS] **Windows' "Underline access keys" setting.**
-       - Scope: `SPI_GETKEYBOARDCUES` read in `system_look/platform/windows.rs` into `DisplayAccessibility` (a new
-         field, false elsewhere), live on `WM_SETTINGCHANGE` through task 40's observer (or a one-setting arm of
-         `observe_changes` if task 40 hasn't landed, which task 40 then extends).
-       - Landmines: the setting is per user and changes without a restart; `SPI_GETKEYBOARDCUES` and
-         `SPI_GETMENUUNDERLINES` are the same value, so read one; every `unsafe` needs its `SAFETY` line.
-       - Tests: a Rust unit test of the mapping; the toggle itself on a real machine (Settings › Accessibility ›
-         Keyboard › Underline access keys).
-       - Done when: flipping the Windows setting shows or hides underlines without a restart.
-    6. [S] **The bar in the windows, and the hosts.**
-       - Scope: the main window and the viewer draw the bar (step 4) from step 2's answer on Windows, KDE, and other
-         Linux; `menu_bar_builder.rs` builds the native bar on macOS only; Windows answers every `SC_KEYMENU` itself
-         (ported from the spike's `subclass`: a lone Alt or F10's zero `lParam`, and an Alt+letter no title took, which
-         would otherwise beep) so the system menu loop never starts, letting Alt+Space through; `bar_parity_test.rs`
-         narrows its registered-key checks to macOS and keeps the shown-key ones.
-       - Landmines: a lone Alt release that WebView2 leaves unhandled reaches `DefWindowProc` as `SC_KEYMENU` 0, which
-         the guard swallows: the page must still see the keyup and focus the bar; F10 must be `preventDefault`ed by the
-         page or Windows sees it too; the bar takes vertical space, so the pane height math and the E2E screenshots
-         shift.
-       - Tests: the Linux E2E lane gets a bar spec (Alt, F10, Alt+letter, Escape back to the pane); on Windows, the
-         spike's selftest pattern on mami, then task 55's menu entry.
-       - Done when: the Windows build shows the in-page bar, no native bar, and task 55's menu-bar checks pass.
-    7. [S] **In-page context menus on Windows.**
-       - Scope: each of the nine popup commands (`show_file_context_menu`, `show_tab_context_menu`,
-         `show_breadcrumb_context_menu`, `show_date_sort_menu`, `show_function_key_bar_context_menu`,
-         `show_network_host_context_menu`, `show_parent_row_context_menu`, `show_queue_row_context_menu`,
-         `show_viewer_context_menu`) gains an answer-the-rows path where `contextMenus` is `inPage`, mirroring
-         `cmdr-listing-wasm/src/context_menu.rs`'s `popup` and `contextClick`; a pick goes back through the same handler
-         a native pick reaches today (same `MenuState` context, same `contextMenu` road), ❌ never a parallel one. The
-         frontend opens them with step 4's component. The backend half can start in wave 1.
-       - Landmines: `show_file_context_menu` is a sync command on the main thread and stores the target in
-         `MenuState.context` before the popup: the in-page path must set the same context before the rows go out, and a
-         pick must name the menu it came from so a stale context can't act on another row; the "same kind" label is
-         computed live by the caller, keep it so; Shift+F10 and the Menu key open the file menu at the cursor row's
-         anchor; WebView2's own context menu stays suppressed (`context-menu-ownership.ts`); text fields keep today's
-         edit menu (out of scope, David's call later).
-       - Tests: Rust tests that each in-page answer matches the native menu's rows; Vitest for opening, picking, and
-         dismissal; the demo's context-menu tests keep passing.
-       - Done when: every right-click and Shift+F10 menu on the Windows build is in-page, Fluent-styled, and runs the
-         same commands as before.
-       - **Frontend built** (2026-11-18), unchecked on a Windows machine: each `show_*` wrapper forks in
-         `popContextMenu`, the root layout mounts one in-page menu per window, and the Menu key joins Shift+F10. David
-         reversed the text-field landmine the same day: on Windows a text field gets the in-page edit menu too (Undo,
-         Redo, Cut, Copy, Paste, Select all), so every menu looks the same.
-         `apps/desktop/src/lib/context-menu/DETAILS.md` has it and what a WebView2 run checked (2026-11-19).
-    8. [S] **The main-menu button and "Show menu bar".**
-       - Scope: the main-menu button (GNOME's default, and the KDE and Windows stand-in when the bar is hidden), the
-         "Show menu bar" setting and its View row; on Windows a hidden bar shows on Alt or F10 until focus leaves.
-       - Landmines: new strings go to the catalog in English with `@key` descriptions (no translations); GNOME's File
-         submenu drops Quit.
-       - Tests: Vitest for the setting's three layouts; the Linux E2E bar spec gains the hidden case.
-       - Done when: each desktop's default matches `menu-model.md` and the setting flips it live.
-       - **Built** (2026-11-19), unchecked on real Windows and real GNOME: `appearance.menuBar` (`desktopDefault` |
-         `shown` | `hidden`: a literal default, since the analytics defaults manifest has no desktop axis) drawn as one
-         switch in Settings > Appearance > Zoom and density, View > Show menu bar (`windows_and_linux`, running
-         `view.toggleMenuBar`), the `hiddenMenuBar` convention and `hideableMenuBar` capability, and
-         `lib/ui/command-menu/menu-layout.ts` picking bar, hidden bar (Windows: `<MenuBar revealOnly>`), or the
-         main-menu button (`MainMenuButton.svelte`, at the end of the right pane's tab row and the viewer's toolbar; F10
-         opens it where no bar takes it). `apps/desktop/src/lib/ui/DETAILS.md` § Command menus has it. The viewer's View
-         menu carries the same row, so a viewer whose bar is hidden gets it back from its own main-menu button. The
-         setting is in the heartbeat's config shape (`CATEGORICAL_STRING_KEYS`). Gap: the browser demo's strip ignores
-         the setting, so a Windows or Linux visitor's View > Show menu bar is greyed, as Quit is, until step 11's
-         remainder moves the demo onto the app's own bar. Out of scope, written up for later: the bar's titles read
-         plain catalog values that several locales took from macOS (de "Ablage", "Darstellung"), so they need per-OS
-         values (`docs/notes/windows-port/menu-titles-per-os.md`). macOS unchanged: the row is `windows_and_linux` (the
-         macOS bar snapshot didn't move), `hideableMenuBar` is false there, and the demo's Mac shots (main window, View
-         menu, the palette searching "menu", Settings > Zoom and density; light and dark) differ by 0 pixels from the
-         merge base (`magick compare -metric AE`, 2026-11-19).
-    9. [XS] **The text-field gate** lets a bar CLICK on a file-moving command run, and the same command's key still
-       doesn't (task 55's entry; `routes/(main)/text-field-gate.ts`). Tests: a Vitest case per road. Done when: both
-       cases are pinned.
-       - **Built** (2026-11-19): `pick_menu_bar_item(menuId, via)` (`BarPickVia::{Click, Key}`) sends a CLICKED row's
-         command down the `BarClick` road (`barClick` dispatch source), which the gate lets through. Every key stays
-         refused: the command's own (`keyboard` in the main window, `Relay` from another window's chord) and the menu's
-         own keys (Alt or F10 then letters, Alt+letter then a letter, arrows then Enter or Space, in the bar or the
-         main-menu button), which the menu stack reports as `key` (review of #1281: Alt, `f`, `l` in a field had opened
-         File > Delete). A page's pick also names its window, which Edit rows, Close, and the viewer's rows act on
-         instead of focus. Pinned by `text-field-gate.test.ts` § "a bar the page draws", the "Skip confirmation" cases
-         in `command-dispatch.characterization.test.ts`, `MenuBar.svelte.test.ts` and `MainMenuButton.svelte.test.ts` (a
-         click versus each key), `page_bar.rs`'s road and window tests, and the Linux E2E bar spec (real clicks and
-         keys). macOS keeps today's refusal (a native bar can't tell).
-    10. [S] **Linux cleanup.**
-        - Scope: delete `menu/mnemonic_mask/` and its IPC, `menu-mnemonics-capture.svelte.ts`, and the mask's own
-          leftovers in `menu-bar.spec.ts` (step 6 renamed `menu-mnemonic-mask.spec.ts` to it; Settings' title-mnemonic
-          warning and `get_menu_bar_title_mnemonics` went with step 6's review: the bar reserves a window's Alt keys
-          instead); update `menu/` and `cmdr-menu`'s C+D.md and `lib/ui/DETAILS.md`'s Windows-bar gotcha.
-        - Landmines: knip and the IPC binding checks catch leftovers.
-        - Tests: the Linux E2E lane (step 6's spec replaces the deleted one).
-        - Done when: nothing in the tree references the mask.
-        - **Built** (2026-11-19): `menu/mnemonic_mask/`, `set_menu_mnemonics_suspended` and its wrapper,
-          `menu-mnemonics-capture.svelte.ts` and its two Settings callers, and the gate's mnemonic push are gone, and so
-          are `menu/mnemonics.rs` (the GTK bar's letter allocator, which only the native bar builder called: an identity
-          on macOS) and the Linux `gtk` dependency only the mask used. `menu-bar.spec.ts` held no mask leftovers. Kept
-          on purpose: `menu_structure.rs` (the macOS viewer bar; its rows mirror `cmdr_menu::page::viewer`'s, and
-          merging the two would touch the macOS bar, out of a deletion step's scope) and the AppKit title lookups in
-          `display_accelerators.rs` and `context_menu_header.rs` (macOS only: AppKit has no Tauri id, documented in
-          `menu/DETAILS.md`). macOS unchanged: the bar builder's labels are byte-identical, and `cmdr-menu`'s bar tests
-          pass with no test or data change.
-    11. [S] **The demo** draws the visitor's own model with the shared component (macOS bar, Windows bar, or the Linux
-        bar, and on Windows the in-page context menus) and picks the demo-only key for the search dialog's new query
-        (task 55's entry). Landmines: the demo has no backend, so it keeps `DemoMenuBar`'s wasm answer, which step 2's
-        tests hold equal to the desktop's. Tests: the demo's menu tests and `smoke.mjs`. Done when: a Windows visitor
-        sees the Windows bar.
-        - Status: the bar, the right-click menus, and the look follow the visitor (`new DemoMenuBar(platform)`, the
-          visitor's own conventions row, no look pin; `lib/demo/DETAILS.md` § Platform). Still open: the new-query key
-          (a fixed-key command can't be seeded, so picking one needs a seam in the shortcut store, David's call).
-          Windows and Linux visitors get their OS's title bar above each window (`lib/demo/title-bar.ts`, no
-          `overlayTitleBar`, as the desktop keeps the OS's decorations there) and the main volume named as the desktop
-          names it (`C:`, `Root`).
-        - Paths stay POSIX for every visitor (`/Users/you`, `~/Downloads`, Copy path's `/Users/you/…`). Windows paths
-          for a Windows visitor would take: (1) the engine's demo volume rooted at an app path `C:/` with the tree under
-          `C:/Users/you` (`cmdr-listing-wasm`'s `tree.rs` takes the root and home from `lib/demo/demo-tree.ts`, whose
-          entries are POSIX strings today), (2) nothing in the frontend: its grammar already follows the platform
-          (`hostPathFlavor` in `#lib/path/grammar.ts`), so breadcrumbs and Go to folder would follow. Landmine: that
-          means a Windows visitor's frontend reads today's POSIX paths in Windows flavor (`/Users/you` has no drive root
-          there); the panes work, but no test pins which grammar helper a POSIX path survives, (3) `demoPath`'s `~`
-          expansion and every `~`-expanded argument in `listing.ts` against the new home, (4) `getNameRules` answering
-          Windows' format (reserved names, forbidden characters) for that visitor, with the write engine refusing what
-          the desktop's Windows volume refuses, (5) Copy path's text in Windows spelling (`\`), as the desktop's
-          clipboard command writes it, and (6) the volume answers (`volumes.ts`: `path`, `volumeRoot`, favorites) and
-          the website suite's path assertions per visitor. Not started: David's call.
-        - **Open, the demo side's one remaining item**: the desktop now draws the bar in the page (step 6), so the demo
-          should answer that bar's commands from the WASM engine and drop its own strip for a Windows or Linux visitor.
-          It takes: (1) `get_menu_bar`, `get_viewer_menu_bar`, and `pick_menu_bar_item` answered from `DemoMenuBar` in
-          `lib/demo/answers.ts` (today `getMenuBar` answers an empty bar so the app's bar draws nothing) and taken off
-          `coverage.ts`'s `IN_PAGE_MENUS`, plus a `menu-bar-changed` emit when a row's state moves; (2) the demo's own
-          strip (`lib/demo/menu-bar.svelte.ts`) kept for a macOS visitor only; (3) the demo's menu tests and `smoke.mjs`
-          moved onto the app's bar, and View > Show menu bar live there (today greyed). The macOS demo stays as is.
-    12. [XS] **Delete `tools/menu-spike/`** once steps 6 and 7 and task 67 have taken what they need (list above): the
-        folder, its line in `AGENTS.md`'s `tools/` list, and the README pointer in `menu-spike.md` (the note stays as
-        the decision's record). Done when: no doc links the folder.
-        - **Built** (2026-11-19): the folder (its own `Cargo.lock` and `osv-scanner.toml` with it) and its `AGENTS.md`
-          line are gone; `menu-spike.md`, `keymenu.rs`, and `src-tauri/DETAILS.md` point at the source in git history.
-    - **Task 63's open items**: (1) the real-Windows check of steps 3–9 (the bar, Alt and F10, `SC_KEYMENU`, the in-page
-      context menus, the hidden bar; task 55's menu entry, on mami or a laptop); (2) David's design review of the Fluent
-      look against Notepad and File Explorer (step 3's done-when); (3) the demo remainder (step 11, above); (4) per-OS
-      menu titles (`docs/notes/windows-port/menu-titles-per-os.md`).
-    - Reused unchanged: the bar data, ids, labels, enabled fold, sort checks, every context menu's rows, and the
-      snapshots. QA: task 55 (keys), task 64 and David (Narrator, NVDA, JAWS, and Orca read the bar and the menus as
-      menus; high contrast).
+63. [L] Windows and Linux. The menu model (D5). **Built** (steps 1–12): off macOS the page draws the menus from
+    `cmdr-menu`'s data, an in-window bar on Windows, KDE, and other Linux (`windowMenuBar`), a "Main menu" button on
+    GNOME (`primaryMenu`), the "Show menu bar" setting, Alt and F10, access-key underlines, the in-page right-click
+    menus on Windows, and `tools/menu-spike/` deleted (its source: `git show c15f567151:tools/menu-spike/README.md`).
+    Shape: `crates/cmdr-menu/DETAILS.md`, `apps/desktop/src-tauri/src/menu/DETAILS.md`,
+    `apps/desktop/src/lib/ui/DETAILS.md`, and `apps/desktop/src/routes/(main)/DETAILS.md`; evidence:
+    `docs/notes/windows-port/menu-model.md`, `menu-spike.md`, and `menu-look-tokens.md`.
+    - **Open**: (1) the real-Windows check of the bar, Alt and F10, `SC_KEYMENU`, the in-page context menus, and the
+      hidden bar (task 55's menu entry); (2) David's design review of the Fluent look against Notepad and File Explorer;
+      (3) the demo remainder (step 11, below); (4) per-OS menu titles
+      ([#1638](https://github.com/getcmdr/cmdr/issues/1638)).
+    - **Step 11, the demo's open item**: the desktop draws the bar in the page, so the demo should answer that bar's
+      commands from the WASM engine and drop its own strip for a Windows or Linux visitor: `get_menu_bar`,
+      `get_viewer_menu_bar`, and `pick_menu_bar_item` answered from `DemoMenuBar` in `lib/demo/answers.ts` (today
+      `getMenuBar` answers an empty bar) and taken off `coverage.ts`'s `IN_PAGE_MENUS`, plus a `menu-bar-changed` emit;
+      the demo's own strip (`lib/demo/menu-bar.svelte.ts`) kept for a macOS visitor only; the demo's menu tests and
+      `smoke.mjs` moved onto the app's bar. The macOS demo stays as is.
+    - **Step 11, Windows paths for a Windows visitor** (not started, David's call): paths stay POSIX for every visitor
+      today. Windows paths would take the demo volume rooted at `C:/` with the tree under `C:/Users/you`
+      (`cmdr-listing-wasm`'s `tree.rs`, `lib/demo/demo-tree.ts`), `demoPath`'s `~` expansion against the new home,
+      `getNameRules` answering Windows' rules for that visitor, Copy path in Windows spelling, and the volume answers
+      and the website suite's path assertions per visitor. Landmine: a Windows visitor's frontend already reads today's
+      POSIX paths in Windows flavor (`hostPathFlavor`), and no test pins which grammar helper a POSIX path survives.
+    - QA: task 55 (keys), task 64 and David (Narrator, NVDA, JAWS, and Orca read the bar and the menus as menus; high
+      contrast).
 64. [M] Windows. Screen reader parity: a JAWS, NVDA, and Narrator pass (task 59's `screenReaders`) over the main flows
     (panes, dialogs, Settings, the viewer, operations in progress), fixing what the ARIA work for VoiceOver doesn't
     carry through WebView2 and UI Automation, plus the Windows contrast themes (`forced-colors`). The menus arrive with

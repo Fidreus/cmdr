@@ -1,10 +1,11 @@
-# Selection display components
+# Selection
 
-Renders selection state and file metadata in the status bar and list headers. Does NOT manage the selection set (that
-lives in `FilePane.svelte` as a `Set<number>`).
+The pane's selection set, its readers, and the status-bar and header components that show it.
 
 ## Key files
 
+- **`selection-state.svelte.ts`** and its readers (`selection-info-feed`, `compare-directories`, …): the pane's
+  selection set. Contracts: `../pane/DETAILS.md`.
 - **`selection-info-utils.ts`**: pure utilities (size/date formatting, display deciders), no DOM deps, fully tested.
 - **`context-menu-target.ts`**: the words and digits the NATIVE context menu's header line shows.
 - **`SelectionInfo.svelte`**: status bar below each pane. Four display modes derived from props.
@@ -30,9 +31,9 @@ lives in `FilePane.svelte` as a `Set<number>`).
   `contextMenuSizeText`): Rust picks the shape, but every number in it needs a locale's separator, plural, and size
   unit, which `menu_t` hasn't got. ❌ `undefined` over a stand-in size (a folder, an unknown size, a selection holding a
   folder). `DETAILS.md`.
-- **`SelectionInfo` derives its display mode from props** (`viewMode`, `selectedCount`, `stats`), never an explicit
-  `mode` prop. The four modes: `empty`, `selection-summary`, `no-selection` (Full, no selection), `file-info` (Brief, no
-  selection).
+- **`SelectionInfo` derives its display mode from props**, never a `mode` prop: `empty`, `selection-summary`,
+  `no-selection` (Full, or Brief with no item under the cursor, ❌ never decided by list kind), `file-info` (Brief, an
+  item under the cursor, `..` included).
 - **Middle truncation in `file-info` mode uses the `useShortenMiddle` action** (`#lib/utils/`) with `preferBreakAt: '.'`
   and `startRatio: 0.7`, NOT CSS `text-overflow: ellipsis`: CSS truncates from the right and loses the file extension.
 - **Counts, size decimals, and triad separators follow the active locale via `#lib/intl`**; ❌ never a hardcoded locale
@@ -53,5 +54,5 @@ lives in `FilePane.svelte` as a `Set<number>`).
 The MTP free-space hint, the stale-size hourglass (keyed like Full's size column, `getDirSizeDisplayState`), and the
 symlink info glyph by a folder's size: `DETAILS.md`.
 
-Full details (the full `selection-info-utils` export catalog, per-mode conditions, `recursiveSizePending` overlay flow,
-size-unit decision rationale, and component props): `DETAILS.md`.
+Full details (the `selection-info-utils` exports, per-mode conditions, the `recursiveSizePending` overlay, size-unit
+rationale, props): `DETAILS.md`.

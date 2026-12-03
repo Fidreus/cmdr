@@ -76,6 +76,9 @@ const linuxTargetVolumePrefix = "cmdr-rust-linux-target-"
 // because `usearch` includes it capitalized and mingw ships `windows.h`: on Windows' and
 // macOS's case-insensitive disks that's one file, on Linux it's a missing header.
 //
+// `xdg-utils` is the reference the "Opens with" lookup is tested against
+// (`platform/xdg_mime/tests.rs` asks `xdg-mime query default` over the same fixture tree).
+//
 // nextest (vs raw `cargo test`) is required: a handful of tests (e.g.
 // `ai::api_keys::tests::*`) rely on per-test process isolation because the secret-store
 // backend caches `CMDR_DATA_DIR` in a `LazyLock` on first access; `cargo test` runs
@@ -86,7 +89,7 @@ ENV DEBIAN_FRONTEND=noninteractive
 RUN apt-get update -qq \
  && apt-get install -y -qq --no-install-recommends \
     libgtk-3-dev libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libacl1-dev \
-    curl ca-certificates \
+    curl ca-certificates xdg-utils \
     gcc-mingw-w64-x86-64 g++-mingw-w64-x86-64 binutils-mingw-w64-x86-64 nasm \
  && rm -rf /var/lib/apt/lists/* \
  && ln -s windows.h /usr/x86_64-w64-mingw32/include/Windows.h

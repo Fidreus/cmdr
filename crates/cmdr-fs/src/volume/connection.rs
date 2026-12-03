@@ -117,7 +117,7 @@ pub enum DeviceUnavailableReason {
 /// category and ❌ never off this: an OS-mounted SMB share that hasn't been
 /// upgraded is served by `LocalPosixVolume`, so this would answer `Local` for a
 /// share that is plainly SMB to the user
-/// (`file-explorer/pane/volume-capabilities.ts` carries the rule).
+/// (`file-explorer/pane/volume/volume-capabilities.ts` carries the rule).
 ///
 /// The default is [`Local`](Self::Local) so a test double compiles without
 /// naming one, which is also the safe way to be wrong: `Local` grants no remote
@@ -234,7 +234,7 @@ impl BackendKind {
         match self {
             Self::Local | Self::Smb | Self::Mtp | Self::Adb => true,
             // S3 too: every request costs money, so no index walks it
-            // (`docs/specs/s3-support-plan.md` § Product decisions). NFS
+            // (`crates/cmdr-s3/DETAILS.md` § "Product decisions"). NFS
             // isn't indexed in the background either, like WebDAV.
             Self::Sftp
             | Self::Webdav

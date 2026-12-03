@@ -251,6 +251,10 @@
   "@multiRename.notPortableSummary": {
     "sourceHash": "4eb996d"
   },
+  "multiRename.losingExtensionsSummary": "{scope, select, all {Після перейменування всі файли втратять розширення.} other {Після перейменування деякі файли втратять розширення.}}",
+  "@multiRename.losingExtensionsSummary": {
+    "sourceHash": "ee4fb20"
+  },
   "multiRename.error.unclosed": "У заповнювачі бракує закривної «]»",
   "@multiRename.error.unclosed": {
     "sourceHash": "aa4efba"

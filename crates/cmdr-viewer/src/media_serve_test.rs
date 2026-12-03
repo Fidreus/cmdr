@@ -48,6 +48,7 @@ fn a_whole_file_answers_its_bytes_and_says_done() {
             stage: MediaLoadStage::Done,
             bytes_done: 256,
             bytes_total: 256,
+            failure: None,
         }]
     );
 }
@@ -70,4 +71,34 @@ fn a_range_answers_its_slice_and_a_closed_token_answers_nothing() {
         MediaAnswer::NotFound
     );
     assert!(heard.is_empty(), "a closed session tells nobody");
+}
+
+/// A source that refuses partway, with the typed reason an open would have answered.
+struct Refuses(ViewerError);
+
+impl ByteSource for Refuses {
+    fn read_at(&self, _offset: u64, _buf: &mut [u8]) -> Result<usize, ViewerError> {
+        Err(self.0.clone())
+    }
+}
+
+/// The window hears why the bytes stopped, so it can say the same thing an open would.
+#[test]
+fn a_refused_read_tells_the_window_why() {
+    let served = VolumeMedia::new(Arc::new(Refuses(ViewerError::FileInUse)), 256, "image/png".into());
+    let mut heard = Vec::new();
+    assert_eq!(
+        serve_volume_inline(&served, "tok", None, |load| heard.push(load)),
+        MediaAnswer::NotFound
+    );
+    assert_eq!(
+        heard,
+        vec![MediaLoad {
+            token: "tok".into(),
+            stage: MediaLoadStage::Failed,
+            bytes_done: 0,
+            bytes_total: 256,
+            failure: Some(ViewerError::FileInUse),
+        }]
+    );
 }

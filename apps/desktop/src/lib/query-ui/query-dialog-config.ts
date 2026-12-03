@@ -205,6 +205,12 @@ export interface ResultsNoticeContext {
    * would be noise.
    */
   hasSearched: boolean
+  /**
+   * Re-runs the current query the way the ⏎ button does. For a notice whose action
+   * changes a filter (Search's "Show them" under hidden matches): changing it alone
+   * would leave the user looking at the answer that prompted the click.
+   */
+  rerun: () => void
 }
 
 /**

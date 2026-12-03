@@ -112,19 +112,12 @@ async fn refresh(cache: PathBuf) {
 }
 
 /// Why a fetched table wasn't taken.
-#[derive(Debug)]
+#[derive(Debug, thiserror::Error)]
 enum FetchError {
+    #[error("{0}")]
     Request(ServerRequestError),
+    #[error("{0}")]
     Table(cmdr_s3::cost::PriceTableError),
-}
-
-impl std::fmt::Display for FetchError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::Request(e) => write!(f, "{e}"),
-            Self::Table(e) => write!(f, "{e}"),
-        }
-    }
 }
 
 /// The table at `url`, with its JSON for the cache. Split out so a test can

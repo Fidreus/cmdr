@@ -55,13 +55,8 @@ import {
   wauTile,
   type Tile,
 } from '../../../lib/product-stats.js'
-import {
-  compareVersions,
-  latestRelease,
-  rolloutHeadline,
-  rolloutSentence,
-  type LatestRelease,
-} from '../../../lib/rollout.js'
+import { latestRelease, rolloutHeadline, rolloutSentence, type LatestRelease } from '../../../lib/rollout.js'
+import { compareVersions } from '../../../lib/versions.js'
 import {
   allTimeRevenue,
   paidLicensesThrough,
@@ -70,9 +65,12 @@ import {
   type CurrencyAmount,
 } from '../../../lib/money.js'
 import {
+  fdaReportedFrom,
   flagReach,
+  fullDiskAccessStep,
   minEligible,
   onboardingFunnel,
+  onboardingStep,
   upgradeNudgeFlag,
   type FlagReach,
 } from '../../../lib/onboarding-funnel.js'
@@ -361,10 +359,12 @@ function writeOnboardingSection(w: ReportWriter, settingsAdoption: SourceResult<
     w.line(`Couldn't load: ${settingsAdoption.error}`)
     return
   }
-  const funnel = onboardingFunnel(settingsAdoption.data.settings)
-  w.line(
-    `- ${funnel.step?.label ?? 'Finished onboarding'}: ${funnel.step ? formatReach(funnel.step) : 'not available yet'}`,
-  )
+  const data = settingsAdoption.data
+  const funnel = onboardingFunnel(data.settings, data.fullDiskAccess)
+  for (const step of [fullDiskAccessStep, onboardingStep]) {
+    const reach = funnel.steps.find((s) => s.key === step.key)
+    w.line(`- ${step.label}: ${reach ? formatReach(reach) : 'not available yet'}`)
+  }
   const row = (reach: FlagReach) =>
     `  ${reach.label}${reach.capabilityGated ? '*' : ''} (${reach.key}): ${formatReach(reach)}`
   writeList(w, 'Discovered (highest share first):', funnel.discovered, funnel.discovered.length, row)
@@ -376,7 +376,8 @@ function writeOnboardingSection(w: ReportWriter, settingsAdoption: SourceResult<
     `closed that thing. Each share is over the installs whose build has the flag. Under ${String(minEligible)} such installs a row`,
   )
   w.line('shows the count only. A * marks a hint that only shows where macOS has the feature behind it, so its share')
-  w.line('also counts installs that could never see it.')
+  w.line('also counts installs that could never see it. Full Disk Access counts Mac installs only, on version')
+  w.line(`${fdaReportedFrom} or later: older builds reported a declined grant as granted.`)
 }
 
 // ── 7. Feature usage ─────────────────────────────────────────────────────────────────────────────
@@ -502,9 +503,14 @@ function writeSettingsAdoptionSection(w: ReportWriter, settingsAdoption: SourceR
 
 // ── 9. Feedback & errors ─────────────────────────────────────────────────────────────────────────
 
+/** The range's error reports on complete days: today is partial, so no count reads it. */
+function completeDayReports(fe: FeedbackAndErrorsData, ctx: ProductContext): ErrorReportRow[] {
+  return fe.errorReports.filter((row) => row.date < ctx.today)
+}
+
 /**
  * Error reports per 100 installs by version over the range's complete days, as the page's inbox shows
- * them; without the heartbeat's version window, the plain counts by version.
+ * them; without the heartbeat's version window, the plain counts by version over the same complete days.
  */
 function writeErrorsByVersion(
   w: ReportWriter,
@@ -514,7 +520,7 @@ function writeErrorsByVersion(
 ): void {
   const window = data.activeInstalls.ok ? data.activeInstalls.data?.windows.find((v) => v.days === ctx.n) : undefined
   if (window === undefined) {
-    const byVersion = tallyErrorReportsByField(fe.errorReports, 'appVersion')
+    const byVersion = tallyErrorReportsByField(completeDayReports(fe, ctx), 'appVersion')
     writeList(w, 'Error reports by version:', byVersion, byVersion.length, (v) => `  ${v.key}: ${num(v.count)}`)
     return
   }
@@ -540,11 +546,12 @@ function writeErrorReportBreakdowns(
   ctx: ProductContext,
 ): void {
   if (fe.errorReports.length === 0) return
-  const byKind = tallyErrorReportsByField(fe.errorReports, 'kind')
+  const byKind = tallyErrorReportsByField(completeDayReports(fe, ctx), 'kind')
   writeList(w, 'Error reports by kind:', byKind, byKind.length, (k) => `  ${k.key}: ${num(k.count)}`)
   writeErrorsByVersion(w, fe, data, ctx)
+  // The day list keeps today, marked partial, as every other per-day list here does.
   const byDay = errorReportsByDay(fe.errorReports)
-  writeList(w, 'Error reports by day:', byDay, byDay.length, (d) => `  ${d.date}: ${num(d.count)}`)
+  writeList(w, 'Error reports by day:', byDay, byDay.length, (d) => `  ${dayLabel(d.date, ctx)}: ${num(d.count)}`)
 }
 
 function writeRecentFeedback(w: ReportWriter, feedback: FeedbackRow[]): void {
@@ -575,7 +582,7 @@ function writeFeedbackSection(w: ReportWriter, data: DashboardData, ctx: Product
   w.line(
     `- Awaiting reply (a reply-to email, card still open with needs-reply, however old; follows the board up to 3h behind): ${num(fe.awaitingReply.length)}`,
   )
-  w.line(`- Error reports: ${num(fe.errorReports.length)}`)
+  w.line(`- Error reports: ${num(completeDayReports(fe, ctx).length)}`)
   const sinceRelease = sinceReleaseLine(fe.allErrorReports, ctx.release)
   if (sinceRelease !== null) w.line(sinceRelease)
   writeErrorReportBreakdowns(w, fe, data, ctx)

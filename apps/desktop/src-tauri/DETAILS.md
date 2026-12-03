@@ -11,6 +11,12 @@ alert if another process already holds any of them. Anything that relaunches the
 harness) must let the old process exit, or wait out the lock's ~5 s retry window. Mechanism, rationale, and
 the retry-window callers: `docs/tooling/instance-isolation.md` § Instance lock.
 
+**The data dirs keep their bundle-id names** (`com.veszelovszki.cmdr`, `config.rs`'s `BUNDLE_ID`), and that's decided
+(David, 2026-10-28, [#282](https://github.com/getcmdr/cmdr/issues/282)). macOS itself names several folders after the
+bundle id (`~/Library/WebKit/com.veszelovszki.cmdr`, and `~/Library/Preferences/com.veszelovszki.cmdr.plist`, which is
+also the MDM managed-preferences domain), so a rename to plain `cmdr/` could only ever be partial: some folders would
+move and the OS-owned ones couldn't. Don't reopen it as a cosmetic cleanup.
+
 ## What `lib.rs` is, and what it deliberately isn't
 
 `lib.rs`'s `run()` is the wiring: the `setup` hook's startup sequence and the names of the handlers. It is the ONE place
@@ -127,6 +133,20 @@ set across the cargo lanes".
 The Ask Cmdr bulk-rename review commands register in the same builder and type collector as every other typed command.
 Their authority and filesystem behavior live with the agent and write-operation modules, not at this registration edge.
 
+## Typed events from Rust
+
+Rust hears a typed event (`tauri_specta::Event`) by its `NAME` through Tauri's untyped `Listener`
+(`app.listen_any(VolumesChanged::NAME, …)`), and reads the payload, when it needs one, with `serde_json::from_str`,
+logging at `warn` and dropping a payload that doesn't parse. `clippy.toml` bans `Event::listen`, `listen_any`, `once`,
+and `once_any`.
+
+**Why**: those four `expect` on deserializing every payload (the `make_handler!` macro in `tauri-specta` `=2.0.0-rc.24`, read 2026-12-01), and a
+Rust listener hears webview emits as well as Rust ones. One malformed payload from JS panics the async runtime's worker.
+It happened (Linux E2E, 2026-11-26): the E2E harness re-emitted `volumes-changed` with rows missing non-`Option` bools,
+a typed listener panicked, and every MCP command after it hung. `VolumesChanged` itself round-trips
+(`volumes_changed_round_trips_through_json` in `volume_broadcast/tests.rs`); the payload was the harness's, which now
+types its rows as `LocationInfo` (`test/e2e-playwright/synthetic-volumes.ts`).
+
 ## Every webview's native setup (`platform::prepare_webview`)
 
 The `cmdr-platform` plugin (`src/tauri_builder.rs`) reaches every webview the app creates, the config's main window and each
@@ -149,6 +169,15 @@ one the frontend opens later, so it carries both the init script and an `on_webv
   `IsBrowserAcceleratorKeyEnabled(FALSE)` in an `AcceleratorKeyPressed` handler (the menu spike's `install` shows the
   wiring: `git show c15f567151:tools/menu-spike/src/win.rs`, deleted with task 63 step 12).
 
+## Which Windows runs Cmdr
+
+Windows 10 22H2 and Windows 11, x86_64 first, ARM64 later (David, 2026-11-04). Windows 10 goes when WebView2 drops it
+(Microsoft promises WebView2 updates on 10 22H2 until at least 2028-10). Why: Windows 10 was 25.13% of Windows
+desktops (StatCounter, 2026-10; Windows 11 74.29%), and Total Commander's audience likely skews to it. The cost is a few
+fallbacks where Windows 11 has extras (EcoQoS, Mica, 24H2 block-clone copies) and a Windows 10 machine in each
+release's QA. Hard floor: Windows 7, 8, and 8.1 are out, since WebView2 stopped updating there in 2023-01 and Rust's
+tier-1 `x86_64-pc-windows-msvc` has needed Windows 10 since 2024. The macOS floors: `docs/notes/system-requirements-and-es2025.md`.
+
 ## Tauri config per platform
 
 `tauri.conf.json` holds what every platform shares; `tauri.macos.conf.json`, `tauri.linux.conf.json`, and
@@ -162,8 +191,12 @@ tauri-utils 2.10.2's config parser and tauri-cli 2.12.4's config loader, source 
   `minimumSystemVersion`, entitlements, extra bundle files), and `bundle.targets` `app`, `dmg`.
 - **Linux**: `bundle.linux` (the `.desktop` template) and `bundle.targets` `deb`, `rpm`, `appimage`.
 - **Windows**: `bundle.targets` `nsis`, an NSIS install per user (`currentUser`, no admin), and the WebView2 bootstrapper
-  embedded in the installer (`embedBootstrapper`, about 1.8 MB). MSI waits until an enterprise asks. Rationale:
-  `docs/notes/windows-port/frontend-build-audit.md` § 2. `createUpdaterArtifacts` is off there: the updater's signature
+  embedded in the installer (`embedBootstrapper`, about 1.8 MB). Why (Decision/Why, 2026-11-04): NSIS cross-builds,
+  installs per user without admin, and is what the updater swaps; an MSI builds only on Windows (WiX v3), so it waits
+  until an enterprise asks. `currentUser` (`%LOCALAPPDATA%`) suits a file manager that updates itself. The default
+  `downloadBootstrapper` (0 MB) fails an offline-ish install, while `offlineInstaller` (+127 MB) and `fixedVersion`
+  (+180 MB) aren't worth their size. The window keeps native decorations, as on Linux: ❌ no custom title bar fighting
+  Snap Layouts. `createUpdaterArtifacts` is off there: the updater's signature
   must name the version (`--app-version`), which the bundler's own signing never writes, so the release signs the
   installer itself (`docs/guides/releasing.md` § Windows releases), and a key-less local `tauri build` bundles
   instead of failing at the signing step. `publisher` is the company, since NSIS otherwise derives it from the

@@ -7,7 +7,7 @@ use super::mapping::map_mtp_error;
 use super::streams::{MtpReadStream, mtp_read_pacing, volume_read_stream_to_chunk_stream};
 use super::{MtpVolume, app_spelling_of, device_name, device_spelling, device_text};
 use crate::connection::storage_path::{folder_or_root, storage_path};
-use crate::connection::{MtpConnectionError, MtpDeleteScope, UploadedFile, std_path_for_host, twins};
+use crate::connection::{MtpConnectionError, UploadedFile, std_path_for_host, twins};
 use cmdr_fs::app_path::{AppName, AppPath, AppPathBuf, ListedFolder, PathArithmetic};
 use cmdr_fs::entry::FileEntry;
 use cmdr_fs::log_error::LogError;
@@ -276,11 +276,13 @@ impl Volume for MtpVolume {
             };
             let parent_ref = &std_path_for_host(&parent_url);
             // A child joins as the folder joins (`ListedFolder`): typed under a canonical
-            // one, so a name holding `\` stays one name on Windows.
+            // one, so a name holding `\` stays one name on Windows. Every name here is LISTED
+            // row text (`MutationEvent`'s spelling), so it crosses the listed-name door into
+            // the app path the stat decodes back to the device's name (#1355).
             let in_parent = |name: &str| {
-                AppName::from_app_spelling(name)
+                AppName::from_listed_text(name)
                     .ok()
-                    .and_then(|name| ListedFolder::new(&parent_url).join(name).ok())
+                    .and_then(|name| ListedFolder::new(&parent_url).join(&name).ok())
             };
             // MTP's get_metadata lists the parent dir to find the entry, which is expensive
             // but correct. The MTP event loop (connection/event_loop.rs) also handles
@@ -374,12 +376,9 @@ impl Volume for MtpVolume {
                 .map(|_| ())
                 .map_err(map_mtp_error)?;
 
-            // The patch looks the new folder up by its TYPED name, as a stat does: the
-            // device's decoded spelling, read back as app text, names nothing.
-            if let Some(typed_name) = typed_name {
-                self.notify_mutation(&self.volume_id, parent, MutationEvent::Created(typed_name.to_string()))
-                    .await;
-            }
+            // By the name the device now lists (`MutationEvent`'s spelling).
+            self.notify_mutation(&self.volume_id, parent, MutationEvent::Created(folder_name))
+                .await;
             Ok(())
         })
     }
@@ -399,16 +398,10 @@ impl Volume for MtpVolume {
             let bridge = MtpCancelBridge::open(self.manager.host(), cancel);
             let cancel_ref = bridge.as_ref().map(MtpCancelBridge::token);
 
-            // `SingleNode`, because `Volume::delete` means one node on every
-            // backend. A caller that wants a tree walks it itself.
+            // One node, as `Volume::delete` means on every backend: the manager
+            // refuses a non-empty folder. A caller that wants a tree walks it itself.
             self.manager
-                .delete_object_with_cancel(
-                    &self.device_id,
-                    self.storage_id,
-                    &mtp_path,
-                    MtpDeleteScope::SingleNode,
-                    cancel_ref,
-                )
+                .delete_object_with_cancel(&self.device_id, self.storage_id, &mtp_path, cancel_ref)
                 .await
                 .map_err(map_mtp_error)?;
 
@@ -484,11 +477,10 @@ impl Volume for MtpVolume {
                     self.notify_mutation(
                         &self.volume_id,
                         from_parent_path,
-                        // `from` matches the row by the device's name; `to` is looked up
-                        // by its typed name, as a stat does.
+                        // Both by the names the device lists (`MutationEvent`'s spelling).
                         MutationEvent::Renamed {
                             from: from_name.to_string(),
-                            to: to.file_name().unwrap_or(to_name).to_string(),
+                            to: to_name.to_string(),
                         },
                     )
                     .await;
@@ -547,7 +539,7 @@ impl Volume for MtpVolume {
                     self.notify_mutation(
                         &self.volume_id,
                         to_parent_path,
-                        MutationEvent::Created(to.file_name().unwrap_or(to_name).to_string()),
+                        MutationEvent::Created(to_name.to_string()),
                     )
                     .await;
                 }
@@ -812,8 +804,12 @@ impl Volume for MtpVolume {
                 .to_string();
 
             let modified = stream.modified_at();
-            let chunk_stream = volume_read_stream_to_chunk_stream(stream, size, &report_progress);
+            // Progress and the cancel go through mtp-rs's callback, not the stream: it
+            // also asks while the device stores the file after the last byte.
+            let report_nothing = |_, _| std::ops::ControlFlow::Continue(());
+            let chunk_stream = volume_read_stream_to_chunk_stream(stream, size, &report_nothing);
             let chunk_stream = Box::pin(chunk_stream);
+            let report_read = |bytes_read| report_progress(bytes_read, size);
 
             let bytes_written = self
                 .manager
@@ -827,6 +823,7 @@ impl Volume for MtpVolume {
                         modified,
                     },
                     chunk_stream,
+                    &report_read,
                 )
                 .await
                 .map_err(map_mtp_error)?;
@@ -836,10 +833,15 @@ impl Volume for MtpVolume {
             // unreliable for self-mutations (many devices emit no events at
             // all), so without this the cache would only catch up on the
             // next manual refresh.
-            // By the typed name, as `create_directory` patches.
+            // By the name the device now lists (`MutationEvent`'s spelling), as
+            // `create_directory` patches.
             if let (Some(parent), Some(typed_name)) = (twins::folder_of(dest), dest.file_name()) {
-                self.notify_mutation(&self.volume_id, parent, MutationEvent::Created(typed_name.to_string()))
-                    .await;
+                self.notify_mutation(
+                    &self.volume_id,
+                    parent,
+                    MutationEvent::Created(device_spelling(typed_name).into_owned()),
+                )
+                .await;
             }
             // MTP keeps no metadata beyond the date `SendObjectInfo` carries.
             Ok(StreamWritten::nothing_refused(bytes_written))

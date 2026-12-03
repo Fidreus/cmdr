@@ -434,20 +434,9 @@ fn pack_error(tpe: FileType, err: VolumeError) -> Box<RusticError> {
 /// A pack the index names that the parent says is gone: a prune elsewhere
 /// repacked its blobs since the index was loaded (or the repo is damaged). Its
 /// source is the parent's `NotFound`, so [`volume_error_in`] still finds it.
-#[derive(Debug)]
-pub(crate) struct PackGone(pub(crate) VolumeError);
-
-impl std::fmt::Display for PackGone {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str("a pack file is gone from the repository")
-    }
-}
-
-impl std::error::Error for PackGone {
-    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-        Some(&self.0)
-    }
-}
+#[derive(Debug, thiserror::Error)]
+#[error("a pack file is gone from the repository")]
+pub(crate) struct PackGone(#[source] pub(crate) VolumeError);
 
 /// The parent's [`VolumeError`] somewhere in `err`'s source chain, if a parent
 /// failure is what caused it. A typed downcast, never a look at message text.

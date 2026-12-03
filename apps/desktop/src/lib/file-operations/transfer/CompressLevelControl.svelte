@@ -17,7 +17,7 @@
 </script>
 
 <div class="compress-level">
-    <span class="level-title">{tString('settings.archives.compressionLevel.label')}</span>
+    <span class="type-field-label">{tString('settings.archives.compressionLevel.label')}</span>
     <SettingSlider
         id={SETTING_ID}
         endLabels={[
@@ -25,7 +25,7 @@
             tString('settings.archives.compressionLevel.smaller'),
         ]}
     />
-    <p class="level-caption">{tString('fileOperations.transferDialog.compressLevelCaption')}</p>
+    <p class="level-caption type-caption">{tString('fileOperations.transferDialog.compressLevelCaption')}</p>
 </div>
 
 <style>
@@ -35,14 +35,7 @@
         gap: var(--spacing-xs);
     }
 
-    .level-title {
-        font-weight: 500;
-        color: var(--color-text-primary);
-    }
-
     .level-caption {
         margin: 0;
-        color: var(--color-text-secondary);
-        font-size: var(--font-size-sm);
     }
 </style>

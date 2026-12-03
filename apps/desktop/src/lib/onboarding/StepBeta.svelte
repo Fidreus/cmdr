@@ -349,21 +349,21 @@
                          too, and that default has to be disclosed here as well. -->
                     {#if !crashReportsLocked}
                         <InfoTip label={moreAbout(statsLabel)}>
-                            <p class="tip-para">{tString('onboarding.stepBeta.crashReportsNoteAlone')}</p>
+                            <p class="tip-para type-caption">{tString('onboarding.stepBeta.crashReportsNoteAlone')}</p>
                         </InfoTip>
                     {/if}
                 {:else}
                     {statsLabel}
                     <InfoTip label={moreAbout(statsLabel)}>
-                        <p class="tip-para">{tString('onboarding.stepBeta.analyticsLede')}</p>
-                        <p class="tip-para">{analyticsDef.description}</p>
-                        <p class="tip-para">{tString('onboarding.stepBeta.analyticsCaption')}</p>
+                        <p class="tip-para type-caption">{tString('onboarding.stepBeta.analyticsLede')}</p>
+                        <p class="tip-para type-caption">{analyticsDef.description}</p>
+                        <p class="tip-para type-caption">{tString('onboarding.stepBeta.analyticsCaption')}</p>
                         <!-- Crash reports default on too, and a default that sends something has
                              to be disclosed beside the analytics one, not only in Settings. No
                              toggle: that switch lives in Settings > Updates & privacy. Not when
                              the organization turned them off: then they're not on. -->
                         {#if !crashReportsLocked}
-                            <p class="tip-para">{tString('onboarding.stepBeta.crashReportsNote')}</p>
+                            <p class="tip-para type-caption">{tString('onboarding.stepBeta.crashReportsNote')}</p>
                         {/if}
                     </InfoTip>
                 {/if}
@@ -423,7 +423,7 @@
             <span class="row-text">
                 <Trans key="onboarding.stepBeta.checklist.email" snippets={{ field: emailField }} />
                 <InfoTip label={moreAbout(tString('onboarding.stepBeta.emailTitle'))}>
-                    <p class="tip-para">{tString('onboarding.stepBeta.emailNote')}</p>
+                    <p class="tip-para type-caption">{tString('onboarding.stepBeta.emailNote')}</p>
                 </InfoTip>
                 <!-- A setback says which one it was and what to do next: a typo and an
                      unreachable server want completely different moves from the user. -->
@@ -451,7 +451,7 @@
             <!-- Decoration; `required` on the checkbox is what a screen reader hears. -->
             <span class="required-mark" aria-hidden="true">*</span>
         {/snippet}
-        <p class="card-note">{tString('onboarding.stepBeta.terms.lede')}</p>
+        <p class="card-note type-caption">{tString('onboarding.stepBeta.terms.lede')}</p>
         <div class="terms-consent">
             <Checkbox checked={termsAccepted} required onCheckedChange={handleTermsChange}>
                 <Trans key="onboarding.stepBeta.terms.consent" snippets={{ terms }} />
@@ -465,15 +465,13 @@
         margin: 0 0 var(--spacing-md);
         /* 20% larger than body font (same calc() as StepFda/.welcome, StepAi/.step-title,
            and StepOptional/.step-title so all onboarding step headings match). */
-        font-size: calc(var(--font-size-md) * 1.2);
-        font-weight: 600;
-        color: var(--color-text-primary);
+        font-size: calc(var(--font-size-md) * 1.2); /* allowed-typography: display step heading, no named text style */
+        font-weight: var(--font-weight-semibold); /* allowed-typography: display step heading */
     }
 
     .lede {
         margin: 0 0 var(--spacing-md);
         line-height: var(--font-line-height-prose);
-        color: var(--color-text-primary);
     }
 
     /* Keep the inline ALPHA badge centered on the text baseline run rather than riding high. */
@@ -537,7 +535,6 @@
     .row-text {
         min-width: 0;
         line-height: var(--font-line-height-prose);
-        color: var(--color-text-primary);
     }
 
     /* The explanation after a checklist link: same line, quieter, wrapping under it. */
@@ -547,11 +544,11 @@
 
     .row-note code {
         font-family: var(--font-mono);
-        font-size: var(--font-size-xs);
+        font-size: var(--font-size-xs); /* allowed-typography: monospace code chip */
         background: var(--color-bg-tertiary);
         padding: var(--spacing-xxs) var(--spacing-xs);
         border-radius: var(--radius-sm);
-        color: var(--color-text-primary);
+        color: var(--color-text-primary); /* allowed-typography: resets to primary inside the secondary note */
     }
 
     /* A tick the user can't set by hand still shouldn't look switched off: `disabled` is
@@ -565,9 +562,7 @@
        are for; a tooltip has the vertical room a paragraph of six sentences doesn't. */
     .tip-para {
         margin: 0 0 var(--spacing-md);
-        font-size: var(--font-size-sm);
         line-height: var(--font-line-height-prose);
-        color: var(--color-text-secondary);
         white-space: pre-line;
     }
 
@@ -578,9 +573,7 @@
     /* A quieter line inside a card: the terms lede. */
     .card-note {
         margin: 0;
-        font-size: var(--font-size-sm);
         line-height: var(--font-line-height-prose);
-        color: var(--color-text-secondary);
     }
 
     .terms-consent {
@@ -602,7 +595,7 @@
     .signup-feedback {
         display: block;
         margin-top: var(--spacing-xs);
-        font-size: var(--font-size-sm);
+        font-size: var(--font-size-sm); /* allowed-typography: verdict line, small text in a state colour has no named text style */
     }
 
     .signup-feedback.success {

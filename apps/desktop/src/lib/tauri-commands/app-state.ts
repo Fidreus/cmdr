@@ -3,18 +3,17 @@
 import { invoke } from '@tauri-apps/api/core'
 import {
   commands,
-  type ChildWindowRect,
   type PaneFileEntry,
   type PaneState,
   type RequestedSort,
   type SelectedRows,
   type ServicesSelection,
 } from '#lib/ipc/bindings.js'
-import type { SameKindTarget } from '#lib/file-explorer/pane/select-same-kind.js'
+import type { SameKindTarget } from '#lib/file-explorer/selection/select-same-kind.js'
 import type { TrashUndoTarget } from '#lib/file-operations/delete/trash-undo.js'
-import type { OperationGate, SoftDialogId } from '#lib/ui/dialog-registry.js'
+import type { OperationGate } from '#lib/ui/dialog-registry.js'
 import { hasCapability } from '#lib/platform/index.js'
-import { throwIpcError } from './ipc-types'
+import { forwardIpc, unwrapVoidIpc } from './ipc-types'
 
 export type { PaneFileEntry, PaneState, RequestedSort, SelectedRows, ServicesSelection }
 
@@ -25,23 +24,17 @@ export type { PaneFileEntry, PaneState, RequestedSort, SelectedRows, ServicesSel
 /**
  * Update left pane state for MCP context tools.
  */
-export async function updateLeftPaneState(state: PaneState): Promise<void> {
-  await commands.updateLeftPaneState(state)
-}
+export const updateLeftPaneState = forwardIpc(() => commands.updateLeftPaneState)
 
 /**
  * Update right pane state for MCP context tools.
  */
-export async function updateRightPaneState(state: PaneState): Promise<void> {
-  await commands.updateRightPaneState(state)
-}
+export const updateRightPaneState = forwardIpc(() => commands.updateRightPaneState)
 
 /**
  * Update focused pane for MCP context tools.
  */
-export async function updateFocusedPane(pane: 'left' | 'right'): Promise<void> {
-  await commands.updateFocusedPane(pane)
-}
+export const updateFocusedPane = forwardIpc(() => commands.updateFocusedPane)
 
 /** Tab info for MCP state sync. */
 export interface McpTabInfo {
@@ -54,9 +47,7 @@ export interface McpTabInfo {
 /**
  * Update tab list for a pane (for MCP state reporting).
  */
-export async function updatePaneTabs(pane: string, tabs: McpTabInfo[]): Promise<void> {
-  await commands.updatePaneTabs(pane, tabs)
-}
+export const updatePaneTabs = forwardIpc(() => commands.updatePaneTabs)
 
 /** Updates the File menu "Pin tab" / "Unpin tab" label based on active tab state. */
 export async function updatePinTabMenu(isPinned: boolean): Promise<void> {
@@ -67,7 +58,7 @@ export async function updatePinTabMenu(isPinned: boolean): Promise<void> {
 /**
  * Makes the Select menu's "Select all of the same kind" item say what it would select right now.
  *
- * `target` is the focused pane's cursor row, from `#lib/file-explorer/pane/same-kind-target.svelte`
+ * `target` is the focused pane's cursor row, from `#lib/file-explorer/selection/same-kind-target.svelte`
  * (which is also the only caller: it debounces the pushes). `null` is a row with no kind, and
  * restores the neutral label. Rust renders the words from `menu_t`, so ❌ never pass a composed
  * string here.
@@ -138,14 +129,10 @@ export async function setOpenTerminalHereEnabled(enabled: boolean): Promise<void
  * untyped (`OnboardingWizard` calls it directly, never via `ModalDialog`), and an
  * unregistered id would leave MCP's "available dialogs" resource blind to it.
  */
-export async function notifyDialogOpened(dialogType: SoftDialogId): Promise<void> {
-  await commands.notifyDialogOpened(dialogType)
-}
+export const notifyDialogOpened = forwardIpc(() => commands.notifyDialogOpened)
 
 /** Notify backend that a soft (overlay) dialog closed. */
-export async function notifyDialogClosed(dialogType: SoftDialogId): Promise<void> {
-  await commands.notifyDialogClosed(dialogType)
-}
+export const notifyDialogClosed = forwardIpc(() => commands.notifyDialogClosed)
 
 /**
  * Register all known soft dialog types with the backend, for the MCP "available
@@ -257,11 +244,9 @@ export async function updateViewModeMenu(
 
 /**
  * Checks View > Sort by's column and order for the sort the focused pane ASKED for, or nothing for
- * `null` (a search pane in its ranked order). The only caller is `pane/sort-menu-sync.svelte.ts`.
+ * `null` (a search pane in its ranked order). The only caller is `pane/sorting/sort-menu-sync.svelte.ts`.
  */
-export async function updateSortMenu(sort: RequestedSort | null): Promise<void> {
-  await commands.updateSortMenu(sort)
-}
+export const updateSortMenu = forwardIpc(() => commands.updateSortMenu)
 
 // ============================================================================
 // Window lifecycle
@@ -292,9 +277,7 @@ export async function showMainWindow(reason: MainWindowShowReason): Promise<void
  * work that exists only to redraw it (the disk-space stream, listing size refreshes) can hold while
  * it can't. See `src-tauri/src/main_window_visibility.rs`.
  */
-export async function setMainWindowVisible(visible: boolean): Promise<void> {
-  await commands.setMainWindowVisible(visible)
-}
+export const setMainWindowVisible = forwardIpc(() => commands.setMainWindowVisible)
 
 /**
  * E2E-only: orders the labeled window behind everything without focusing it, so
@@ -308,46 +291,33 @@ export async function orderWindowToBack(label: string): Promise<void> {
 }
 
 /** Returns the saved rect for a child window label, or `null` if no entry exists. */
-export function getChildWindowRect(label: string) {
-  return commands.getChildWindowRect(label)
-}
+export const getChildWindowRect = forwardIpc(() => commands.getChildWindowRect)
 
 /** Saves the rect for a child window label. Called from the child windows' move/resize listeners. */
-export function setChildWindowRect(label: string, rect: ChildWindowRect): Promise<void> {
-  return commands.setChildWindowRect(label, rect)
-}
+export const setChildWindowRect = forwardIpc(() => commands.setChildWindowRect)
 
 /**
  * Slides a child window out, hides it, then destroys it a moment later. Call it through
  * `closeSelfWindow` (`#lib/child-window-close`) rather than directly; that module says why the
  * wait is in Rust.
  */
-export function closeChildWindow(label: string): Promise<void> {
-  return commands.closeChildWindow(label)
-}
+export const closeChildWindow = forwardIpc(() => commands.closeChildWindow)
 
 /**
  * Shows a child window that was created hidden, sliding it in on macOS. Call it through
  * `#lib/child-window-show`; a no-op on a window that's already up.
  */
-export function showChildWindow(label: string): Promise<void> {
-  return commands.showChildWindow(label)
-}
+export const showChildWindow = forwardIpc(() => commands.showChildWindow)
 
 /**
  * Brings an already-open child window to the front, restoring it if it's minimized or hidden.
  * The Settings, Keyboard shortcuts, and queue openers call it when their window exists. It runs in
  * Rust because `setFocus()` silently does nothing on a minimized or hidden window.
  */
-export function raiseChildWindow(label: string): Promise<void> {
-  return commands.raiseChildWindow(label)
-}
+export const raiseChildWindow = forwardIpc(() => commands.raiseChildWindow)
 
 /** Updates the menu accelerator for a command, called when a keyboard shortcut is changed. */
-export async function updateMenuAccelerator(commandId: string, shortcut: string): Promise<void> {
-  const res = await commands.updateMenuAccelerator(commandId, shortcut)
-  if (res.status === 'error') throwIpcError(res.error)
-}
+export const updateMenuAccelerator = unwrapVoidIpc(() => commands.updateMenuAccelerator)
 
 /**
  * Tells Rust which language the UI speaks, so the native menu bar, the window

@@ -74,6 +74,7 @@ tokio = { version = "1", features = ["macros", "rt", "sync", "time"] }
 # the same shape `cmdr-fs` pins, so no second copy enters the graph.
 tokio-util = { version = "0.7.18", default-features = false }
 log = "0.4"
+thiserror.workspace = true
 # The id of a Nextcloud chunked upload's staging collection (`chunking.rs`), and
 # under `testing` the per-process token that keeps two concurrent suites' scratch
 # directories apart on the one machine-wide Nextcloud fixture. Same version

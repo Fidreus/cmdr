@@ -120,7 +120,7 @@
     <div class="setting-header">
         <div class="setting-label-column">
             <div class="setting-label-wrapper">
-                <label class="setting-label" for={id}
+                <label class="setting-label type-field-label" for={id}
                     >{#each labelSegments as segment, i (i)}{#if segment.matched}<mark class="search-highlight"
                                 >{segment.text}</mark
                             >{:else}{segment.text}{/if}{/each}</label
@@ -147,10 +147,10 @@
                 {/if}
             </div>
             {#each placed.underLabel as line, i (i)}
-                <p class="setting-description">{line}</p>
+                <p class="setting-description type-caption">{line}</p>
             {/each}
             {#if descriptionContent}
-                <p class="setting-description">{@render descriptionContent()}</p>
+                <p class="setting-description type-caption">{@render descriptionContent()}</p>
             {/if}
         </div>
         <div class="setting-control">
@@ -216,14 +216,17 @@
 
     .setting-description {
         margin: var(--spacing-xxs) 0 0;
-        color: var(--color-text-secondary);
-        font-size: var(--font-size-sm);
     }
 
     .setting-label-wrapper {
         display: flex;
         align-items: center;
         gap: var(--spacing-xs);
+    }
+
+    /* The class is a test and search hook; the text style comes from `.type-field-label`. */
+    .setting-label {
+        cursor: default;
     }
 
     .reset-button {
@@ -245,17 +248,13 @@
         text-decoration: underline;
     }
 
-    .setting-label {
-        font-weight: 500;
-        color: var(--color-text-primary);
-    }
 
     .disabled-badge,
     .restart-badge {
-        font-size: var(--font-size-xs);
+        font-size: var(--font-size-xs); /* allowed-typography: 10px medium badge text; no named style pairs them */
         padding: var(--spacing-xxs) var(--spacing-xs);
         border-radius: var(--radius-sm);
-        font-weight: 500;
+        font-weight: var(--font-weight-medium); /* allowed-typography: 10px medium badge text; no named style pairs them */
     }
 
     .disabled-badge {
@@ -283,15 +282,26 @@
         min-width: 0;
     }
 
+    /* A slider pins its px width while dragged (`Slider.svelte`); right-aligning it keeps the
+       track under the cursor even when the value resizes the page around it (text size, #1603). */
+    .setting-control:has(:global([role='slider'])) {
+        display: flex;
+        justify-content: flex-end;
+    }
+
     /* Toggle groups share one width per card, the widest one's, so their left edges line up too.
        A card holding one turns into a two-track grid: every child spans both tracks, and only the
        rows carrying a shared-width control join it as subgrids, putting that control in the
        `auto` track. Spanning items cross the `1fr` track, so they never size the `auto` one: it's
        exactly as wide as the widest shared-width control, and nothing else in the card moves.
-       Per card only: a rule on the page would make one wide group stretch every other. */
+       Per card only: a rule on the page would make one wide group stretch every other.
+       Both tracks have a floor and a cap, so a card too narrow for its widest group (a big
+       text size in a window not yet resized, or a long translation) squeezes the groups rather
+       than spilling past the card: the label column keeps a readable floor, and the control
+       track takes the rest, never more. Squeezed groups truncate their labels (`ToggleGroup`). */
     :global(.section-card:has(> .setting-row [data-shared-width])) {
         display: grid;
-        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-columns: minmax(min(7rem, 35%), 1fr) minmax(0, auto);
         column-gap: var(--spacing-md);
     }
 
@@ -313,8 +323,35 @@
         grid-template-columns: subgrid;
     }
 
+    /* `min-width: 0`: a control is exactly its track, ❌ never its content's min width, or a
+       squeezed group (or a slider pinned mid-drag) pushes the row's right edge past the card. */
     .setting-row:has(> .setting-header > .setting-control > :global([data-shared-width])) .setting-control {
         margin-left: 0;
+        min-width: 0;
+    }
+
+    /* A slider in such a card follows the toggle groups' width, so its edges line up with
+       theirs. It joins the same subgrid but never sizes the track at rest: its natural width
+       (a minimal track plus the readout) stays under any toggle group's. While dragged, its
+       pinned width may hold the track wider until release, which keeps the right edge put. */
+    :global(.section-card:has(> .setting-row [data-shared-width])) > .setting-row:has(> .setting-header > .setting-control :global([role='slider'])) {
+        display: grid;
+        grid-template-columns: subgrid;
+    }
+
+    :global(.section-card:has(> .setting-row [data-shared-width])) > .setting-row:has(> .setting-header > .setting-control :global([role='slider'])) > * {
+        grid-column: 1 / -1;
+    }
+
+    :global(.section-card:has(> .setting-row [data-shared-width])) > .setting-row:has(> .setting-header > .setting-control :global([role='slider'])) .setting-header {
+        display: grid;
+        grid-template-columns: subgrid;
+    }
+
+    :global(.section-card:has(> .setting-row [data-shared-width])) > .setting-row:has(> .setting-header > .setting-control :global([role='slider'])) .setting-control {
+        width: auto;
+        margin-left: 0;
+        min-width: 0;
     }
 
     .setting-disabled-note {
@@ -323,7 +360,6 @@
         gap: var(--spacing-xs);
         margin: var(--spacing-xs) 0 0;
         color: var(--color-text-secondary);
-        font-size: var(--font-size-sm);
     }
 
     /* Centers the glyph on the first text line, however the note wraps. */

@@ -9,6 +9,7 @@ import type {
   FactKind,
   FolderClass,
   HiddenInName,
+  HomeTool,
   NotApplicableWhy,
   OwnerPlace,
   Section,
@@ -101,6 +102,8 @@ export const STANDARD_FOLDER_NAME: Record<StandardFolder, MessageKey> = {
   music: 'aboutThis.standardFolder.music',
   pictures: 'aboutThis.standardFolder.pictures',
   public: 'aboutThis.standardFolder.public',
+  videos: 'aboutThis.standardFolder.videos',
+  templates: 'aboutThis.standardFolder.templates',
   homeLibrary: 'aboutThis.standardFolder.homeLibrary',
   homeApplications: 'aboutThis.standardFolder.homeApplications',
   applications: 'aboutThis.standardFolder.applications',
@@ -108,6 +111,59 @@ export const STANDARD_FOLDER_NAME: Record<StandardFolder, MessageKey> = {
   system: 'aboutThis.standardFolder.system',
   users: 'aboutThis.standardFolder.users',
   startupDisk: 'aboutThis.standardFolder.startupDisk',
+}
+
+/** A tool's folder in home, as the owner row names the tool and says what it is ("Cargo, Rust’s package manager"). */
+export const HOME_TOOL_OWNER: Record<HomeTool, MessageKey> = {
+  cargo: 'aboutThis.homeTool.cargo',
+  rustup: 'aboutThis.homeTool.rustup',
+  npm: 'aboutThis.homeTool.npm',
+  nvm: 'aboutThis.homeTool.nvm',
+  bun: 'aboutThis.homeTool.bun',
+  docker: 'aboutThis.homeTool.docker',
+  kubectl: 'aboutThis.homeTool.kubectl',
+  awsCli: 'aboutThis.homeTool.awsCli',
+  ssh: 'aboutThis.homeTool.ssh',
+  gnuPg: 'aboutThis.homeTool.gnuPg',
+  gradle: 'aboutThis.homeTool.gradle',
+  maven: 'aboutThis.homeTool.maven',
+  sdkman: 'aboutThis.homeTool.sdkman',
+  pyenv: 'aboutThis.homeTool.pyenv',
+  rbenv: 'aboutThis.homeTool.rbenv',
+  nuGet: 'aboutThis.homeTool.nuGet',
+  dotNet: 'aboutThis.homeTool.dotNet',
+  pub: 'aboutThis.homeTool.pub',
+  vsCode: 'aboutThis.homeTool.vsCode',
+  ohMyZsh: 'aboutThis.homeTool.ohMyZsh',
+  ollama: 'aboutThis.homeTool.ollama',
+}
+
+/**
+ * A tool's product name, for the removal lines ("Cargo keeps a cache here…"). Product names stay as they are in every
+ * language, like "Homebrew" in the catalog's own copy, so they aren't catalog keys.
+ */
+export const HOME_TOOL_NAME: Record<HomeTool, string> = {
+  cargo: 'Cargo',
+  rustup: 'rustup',
+  npm: 'npm',
+  nvm: 'nvm',
+  bun: 'Bun',
+  docker: 'Docker',
+  kubectl: 'kubectl',
+  awsCli: 'The AWS CLI',
+  ssh: 'SSH',
+  gnuPg: 'GnuPG',
+  gradle: 'Gradle',
+  maven: 'Maven',
+  sdkman: 'SDKMAN!',
+  pyenv: 'pyenv',
+  rbenv: 'rbenv',
+  nuGet: 'NuGet',
+  dotNet: '.NET',
+  pub: 'pub',
+  vsCode: 'VS Code',
+  ohMyZsh: 'Oh My Zsh',
+  ollama: 'Ollama',
 }
 
 /** What removing a standard folder means, by what the folder holds. */
@@ -120,6 +176,8 @@ export const STANDARD_FOLDER_REMOVAL: Record<StandardFolder, MessageKey> = {
   music: 'aboutThis.removal.standardFolder.personal',
   pictures: 'aboutThis.removal.standardFolder.personal',
   public: 'aboutThis.removal.standardFolder.personal',
+  videos: 'aboutThis.removal.standardFolder.personal',
+  templates: 'aboutThis.removal.standardFolder.personal',
   homeLibrary: 'aboutThis.removal.standardFolder.homeLibrary',
   homeApplications: 'aboutThis.removal.standardFolder.homeApplications',
   applications: 'aboutThis.removal.standardFolder.applications',

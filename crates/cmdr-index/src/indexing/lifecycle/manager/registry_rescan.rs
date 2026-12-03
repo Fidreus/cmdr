@@ -12,7 +12,8 @@ use crate::indexing::watch::event_loop::LiveLoopEnd;
 ///
 /// Shared by the triggers that all mean "roll forward from the visible scanner,
 /// not the invisible reconcile": the cold-start replay full-scan fallback
-/// (`start_replay`), a live loop's ingestion backlog ([`after_live_loop`]), and
+/// (`start_replay`), a live loop's ingestion backlog or watcher overflow
+/// ([`after_live_loop`]), and
 /// the shallow-`MustScanSubDirs` scanner routing
 /// (`reconcile/reconciler/rescan/mod.rs`). Single-flight: `start_scan` no-ops if a
 /// scan is already running, so overlapping triggers coalesce.
@@ -58,6 +59,14 @@ pub(in crate::indexing::lifecycle) fn after_live_loop(volume_id: String, end: Li
         LiveLoopEnd::IngestionBacklog => {
             crate::indexing::host::runtime::spawn(async move {
                 perform_registry_rescan(&volume_id, "ingestion backlog").await;
+            });
+        }
+        // Can't repeat on its own: the rescan retires this watcher and the scan
+        // starts a fresh one, whose FSEvents stream has its own flag, down. Only a
+        // NEW drop raises it again, and a drop is exactly what a rescan is for.
+        LiveLoopEnd::WatcherOverflow => {
+            crate::indexing::host::runtime::spawn(async move {
+                perform_registry_rescan(&volume_id, "watcher overflow").await;
             });
         }
         LiveLoopEnd::WatchLost { lived } => {

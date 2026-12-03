@@ -117,8 +117,9 @@ once and the note says it stopped. That bounds a dead share to two stranded pool
 - **`Local`**: `probe` on the about pool under `PROBE_BUDGET` (1.5 s; past it, `Unreachable`). The probe is one `lstat`,
   `place`'s walk (below), for a dotted folder one `NSURLIsPackageKey` lookup, and on a local disk the look for a repo
   around the item (`git::repo_around`, through the app's repo cache), so the plan knows whether it has a git row.
-  - The route also asks `OwnerQuestion::of(path, home)` (pure, no IO), so the plan knows whether it has an owner row,
-    and places the item in the index (`index::IndexPlace`: the index id, which isn't always the volume's, and the
+  - The probe also asks `OwnerQuestion::of(path, &platform::home_folders(home))` (on Linux one cached read of
+    `user-dirs.dirs`, a `stat` per card, which is why it's on the pool), so the plan knows whether it has an owner row.
+    The route places the item in the index (`index::IndexPlace`: the index id, which isn't always the volume's, and the
     importance store's path for it).
   - The mount table must call the item's mount a local disk (`mount_is_local_disk`), decided by `place::walk`, ❌ never
     a `statfs` on the item. The walk goes component by component from `/`: each is placed in the mount table by its
@@ -177,7 +178,7 @@ lookup's deadline) a sub-job a worker picks up afterwards skips its work, so a c
 - **Last opened**: `MDItemCopyAttribute` for `kMDItemLastUsedDate` and `kMDItemUseCount`, through
   `cmdr_about::payload::usage_fact`, which reads a date sitting on the last save as `NoRecord` (Spotlight stamps a file
   an app writes; evidence in the crate's DETAILS).
-- **Default app**: `URLForApplicationToOpenURL:`, named through `open_with::read_app_display_name`.
+- **Default app**: `URLForApplicationToOpenURL:`, named through `open_with::read_app_display_name`. Linux: § Linux.
 - **Cmdr's own history**: one read of `operation-log.db` (§ Cmdr's own history).
 
 ## Cmdr's own history
@@ -316,12 +317,13 @@ fast as an empty one, and a container is never opened. Rules in `crates/cmdr-abo
   `updating` from the walked roots. The class asks the parent's listing for project files, once, only for a name that
   needs one.
 - **The two searches run on pool jobs of their own, beside the listing, under `SEARCH_BUDGET` (800 ms) inside the row's
-  1 s**: each scans the whole arena whatever the folder's size. Measured with `apps/desktop/src-tauri/src/search/bench_card.rs` (release build,
-  macOS 27.0.1, a real 8,028,071-row `index-root.db`, 2026-11-13, a loaded machine): the largest files 400–860 ms
-  (home, a projects folder, `~/Library`, `/Applications` alike), the untouched ones 50–100 ms. So on a big drive the
-  digest lands after the 100 ms grace (the card reserves the section's whole height, frontend DETAILS § Layout), and on
-  a busy machine the largest files can say `TimedOut` while the listing stands. A scoped scan that skips rows outside
-  the folder would make it instant; that's a search-engine change, not the card's.
+  1 s**: each scans the whole arena whatever the folder's size, at about the cost of an unscoped search (the include
+  check is memoized per folder: `crates/cmdr-search/DETAILS.md` § Scan cost). Measured with
+  `apps/desktop/src-tauri/src/search/bench_card.rs` (release build, macOS 27.0.1, a real 8,028,071-row `index-root.db`,
+  2026-11-13, a loaded machine) BEFORE that memo: the largest files 400–860 ms (home, a projects folder, `~/Library`,
+  `/Applications` alike), the untouched ones 50–100 ms; a synthetic 8 M-row arena put the memo at ~7× faster for the
+  largest files, so re-run the bench on a real index before tuning `SEARCH_BUDGET`. A search that costs what the folder
+  holds needs a child index on the arena (same `DETAILS.md` section).
 - **Largest files and the untouched share**: a size-sorted search of the folder's files through
   `search::run_if_loaded`, which answers ONLY when the volume's arena is already in memory (a load is seconds and
   hundreds of MB). No arena, or the folder not in it, is `NotIndexed`. System-folder excludes are off, or a
@@ -338,9 +340,18 @@ What the card answers there, verified in the Linux E2E container (`about-this.sp
 
 - **The download record** from `user.xdg.origin.url` / `user.xdg.referrer.url` (`platform/linux.rs`).
 - **No signature row**: `OsCaps::code_signing` is off, so the plan leaves it out (❌ never drawn as "not applicable").
-- **No default-app row**: Cmdr's Linux path only launches through `xdg-open` (`file_system/default_app.rs`) and asks
-  nothing about which app that is, so `OsCaps::default_app` is off. A `xdg-mime query default` lookup would be a
-  subprocess per card under a deadline; not built.
+- **The default app** from the freedesktop MIME database, read as files, ❌ never an `xdg-mime` subprocess
+  (`platform/xdg_mime/`, `crate::platform`): the name's type from shared-mime-info's `globs2` (a name no glob knows is
+  `text/plain` if its first 4 KB read as text), then, per type from most specific to its `subclasses` parents (and
+  `text/plain`), the first runnable `[Default Applications]` app across the `mimeapps.list` files in the mime-apps
+  spec's order (`<desktop>-mimeapps.list` first at each level), else the first runnable association (added, minus
+  removed, then each data folder's `mimeinfo.cache` or `MimeType=` lines). Runnable means `Type=Application`, not
+  `Hidden`, and `TryExec`/`Exec` found on `PATH`, as GIO and `xdg-mime` require. Named by the entry's `Name[xx]` in
+  Cmdr's own UI language (`intl::active_locale`), else `Name`. Nothing found is `NoRecord`. It runs as a local row, so
+  `ROW_BUDGET` bounds it like the macOS lookup. The `[Default Applications]` step is tested against `xdg-mime query
+  default` (xdg-utils 1.2.1, generic desktop) in the `cmdr-rust-linux` image; the walk's other steps follow the spec
+  and GIO where `xdg-mime` differs (it skips parent types and removals). Aliases (`mime/aliases`) and magic sniffing
+  aren't read: a glob tie takes the first line, and a binary file no glob names gets no row answer.
 - **No last-opened or receipt rows**: no Spotlight, no receipts.
 - **The owner's Linux arms**: `~/.config`, `~/.local/share`, `~/.cache` children named after a desktop entry read as
   probably that app's; `~/.var/app/<id>` and `~/snap/<name>` by id.

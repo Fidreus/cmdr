@@ -710,11 +710,11 @@
   },
   "askCmdr.error.noKey": "{platform, select, windows {在设置中添加你的 API 密钥，即可开始聊天。} linuxGnome {在首选项中添加你的 API 密钥，即可开始聊天。} linuxKde {在“配置 Cmdr”中添加你的 API 密钥，即可开始聊天。} other {在设置中添加你的 API 密钥，即可开始聊天。}}",
   "@askCmdr.error.noKey": {
-    "sourceHash": "fcbb328"
+    "sourceHash": "4dceb67"
   },
   "askCmdr.error.notConfigured": "{platform, select, windows {聊天需要一个 AI 提供方。请在设置中开启一个。} linuxGnome {聊天需要一个 AI 提供方。请在首选项中开启一个。} linuxKde {聊天需要一个 AI 提供方。请在“配置 Cmdr”中开启一个。} other {聊天需要一个 AI 提供方。请在设置中开启一个。}}",
   "@askCmdr.error.notConfigured": {
-    "sourceHash": "b0d3e93"
+    "sourceHash": "26a7533"
   },
   "askCmdr.error.askCmdrOff": "Ask Cmdr 已关闭。",
   "@askCmdr.error.askCmdrOff": {
@@ -742,7 +742,7 @@
   },
   "askCmdr.error.authFailed": "{platform, select, windows {提供方没有接受你的 API 密钥，请在设置中检查。} linuxGnome {提供方没有接受你的 API 密钥，请在首选项中检查。} linuxKde {提供方没有接受你的 API 密钥，请在“配置 Cmdr”中检查。} other {提供方没有接受你的 API 密钥，请在设置中检查。}}",
   "@askCmdr.error.authFailed": {
-    "sourceHash": "98e4d60"
+    "sourceHash": "663676e"
   },
   "askCmdr.error.rateLimited": "提供方正忙，或者你的配额已用完，请稍后重试。",
   "@askCmdr.error.rateLimited": {
@@ -750,19 +750,19 @@
   },
   "askCmdr.error.modelNotInPlan.named": "{platform, select, windows {你的 {provider} 套餐不包含这个模型。请在“设置”中换一个模型，或者升级你的套餐。} linuxGnome {你的 {provider} 套餐不包含这个模型。请在“首选项”中换一个模型，或者升级你的套餐。} linuxKde {你的 {provider} 套餐不包含这个模型。请在“配置 Cmdr”中换一个模型，或者升级你的套餐。} other {你的 {provider} 套餐不包含这个模型。请在“设置”中换一个模型，或者升级你的套餐。}}",
   "@askCmdr.error.modelNotInPlan.named": {
-    "sourceHash": "72f16d4"
+    "sourceHash": "cb4da2b"
   },
   "askCmdr.error.modelNotInPlan.unnamed": "{platform, select, windows {你在这个 AI 提供方的套餐不包含这个模型。请在“设置”中换一个模型，或者升级你的套餐。} linuxGnome {你在这个 AI 提供方的套餐不包含这个模型。请在“首选项”中换一个模型，或者升级你的套餐。} linuxKde {你在这个 AI 提供方的套餐不包含这个模型。请在“配置 Cmdr”中换一个模型，或者升级你的套餐。} other {你在这个 AI 提供方的套餐不包含这个模型。请在“设置”中换一个模型，或者升级你的套餐。}}",
   "@askCmdr.error.modelNotInPlan.unnamed": {
-    "sourceHash": "4b84567"
+    "sourceHash": "a621170"
   },
   "askCmdr.error.requestTooLarge.named": "{platform, select, windows {{provider} 拒绝了这个请求：你的套餐上限比 Cmdr 的一个请求还小，因为每个请求都会带上 Cmdr 的指令。把消息写短也没用。可以在 {provider} 换一个更大的套餐，或者在“设置”中换一个提供方。} linuxGnome {{provider} 拒绝了这个请求：你的套餐上限比 Cmdr 的一个请求还小，因为每个请求都会带上 Cmdr 的指令。把消息写短也没用。可以在 {provider} 换一个更大的套餐，或者在“首选项”中换一个提供方。} linuxKde {{provider} 拒绝了这个请求：你的套餐上限比 Cmdr 的一个请求还小，因为每个请求都会带上 Cmdr 的指令。把消息写短也没用。可以在 {provider} 换一个更大的套餐，或者在“配置 Cmdr”中换一个提供方。} other {{provider} 拒绝了这个请求：你的套餐上限比 Cmdr 的一个请求还小，因为每个请求都会带上 Cmdr 的指令。把消息写短也没用。可以在 {provider} 换一个更大的套餐，或者在“设置”中换一个提供方。}}",
   "@askCmdr.error.requestTooLarge.named": {
-    "sourceHash": "956dae8"
+    "sourceHash": "09a31d8"
   },
   "askCmdr.error.requestTooLarge.unnamed": "{platform, select, windows {你的 AI 提供方拒绝了这个请求：你的套餐上限比 Cmdr 的一个请求还小，因为每个请求都会带上 Cmdr 的指令。把消息写短也没用。可以换一个更大的套餐，或者在“设置”中换一个提供方。} linuxGnome {你的 AI 提供方拒绝了这个请求：你的套餐上限比 Cmdr 的一个请求还小，因为每个请求都会带上 Cmdr 的指令。把消息写短也没用。可以换一个更大的套餐，或者在“首选项”中换一个提供方。} linuxKde {你的 AI 提供方拒绝了这个请求：你的套餐上限比 Cmdr 的一个请求还小，因为每个请求都会带上 Cmdr 的指令。把消息写短也没用。可以换一个更大的套餐，或者在“配置 Cmdr”中换一个提供方。} other {你的 AI 提供方拒绝了这个请求：你的套餐上限比 Cmdr 的一个请求还小，因为每个请求都会带上 Cmdr 的指令。把消息写短也没用。可以换一个更大的套餐，或者在“设置”中换一个提供方。}}",
   "@askCmdr.error.requestTooLarge.unnamed": {
-    "sourceHash": "aace2fc"
+    "sourceHash": "135bf34"
   },
   "askCmdr.error.providerBusy.named": "{provider} 现在太忙，试了几次还是没能回答。等几分钟，再重新发送你的消息。",
   "@askCmdr.error.providerBusy.named": {
@@ -846,11 +846,15 @@
   },
   "askCmdr.error.notAnAiApi": "{platform, select, windows {你为 AI 服务设置的端点地址响应得不像 AI 服务，所以没有收到回复。请到“设置 > AI”中检查端点 URL。} linuxGnome {你为 AI 服务设置的端点地址响应得不像 AI 服务，所以没有收到回复。请到“首选项 > AI”中检查端点 URL。} linuxKde {你为 AI 服务设置的端点地址响应得不像 AI 服务，所以没有收到回复。请到“配置 Cmdr > AI”中检查端点 URL。} other {你为 AI 服务设置的端点地址响应得不像 AI 服务，所以没有收到回复。请到“设置 > AI”中检查端点 URL。}}",
   "@askCmdr.error.notAnAiApi": {
-    "sourceHash": "a38b8c8"
+    "sourceHash": "20dc377"
   },
   "askCmdr.error.provider": "提供方那边出了点问题，要再试一次吗？",
   "@askCmdr.error.provider": {
     "sourceHash": "d536cce"
+  },
+  "askCmdr.error.store": "{platform, select, macos {Cmdr 无法在你的 Mac 上保存或加载这个聊天。请重试；如果一直这样，请重新启动 Cmdr。} windows {Cmdr 无法在你的电脑上保存或加载这个聊天。请重试；如果一直这样，请重新启动 Cmdr。} other {Cmdr 无法在你的电脑上保存或加载这个聊天。请重试；如果一直这样，请重新启动 Cmdr。}}",
+  "@askCmdr.error.store": {
+    "sourceHash": "9ad56fb"
   },
   "askCmdr.event.chatMemoryChanged": "聊天记忆现在可容纳 {tokens, number} 个 token",
   "@askCmdr.event.chatMemoryChanged": {
@@ -1419,7 +1423,11 @@
   },
   "askCmdr.wake.needsApiKey": "{platform, select, windows {AI 功能已开启，但还需要一个提供方才能工作。点按即可在设置中选一个。} linuxGnome {AI 功能已开启，但还需要一个提供方才能工作。点按即可在首选项中选一个。} linuxKde {AI 功能已开启，但还需要一个提供方才能工作。点按即可在“配置 Cmdr”中选一个。} other {AI 功能已开启，但还需要一个提供方才能工作。点按即可在设置中选一个。}}",
   "@askCmdr.wake.needsApiKey": {
-    "sourceHash": "c8908e4"
+    "sourceHash": "520df6e"
+  },
+  "askCmdr.wake.providerRefusing": "{platform, select, windows {Ask Cmdr 在后台连不上提供方 {provider}，所以会隔久一点再查看变化。请在设置中检查 API 密钥或模型。} linuxGnome {Ask Cmdr 在后台连不上提供方 {provider}，所以会隔久一点再查看变化。请在首选项中检查 API 密钥或模型。} linuxKde {Ask Cmdr 在后台连不上提供方 {provider}，所以会隔久一点再查看变化。请在“配置 Cmdr”中检查 API 密钥或模型。} other {Ask Cmdr 在后台连不上提供方 {provider}，所以会隔久一点再查看变化。请在设置中检查 API 密钥或模型。}}",
+  "@askCmdr.wake.providerRefusing": {
+    "sourceHash": "4fc4f8e"
   },
   "askCmdr.wakeDigest.summary": "{foldersText} {folders, plural, other {个文件夹}}中的变化",
   "@askCmdr.wakeDigest.summary": {

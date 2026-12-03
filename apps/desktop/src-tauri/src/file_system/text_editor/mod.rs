@@ -45,32 +45,22 @@ pub struct EditorOpenReport {
 
 /// Why `open_in_editor` couldn't answer at all. Distinct from [`EditorOpenOutcome`],
 /// which reports things that DID happen.
-#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize, specta::Type)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize, specta::Type, thiserror::Error)]
 #[serde(tag = "type", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum OpenInEditorError {
     /// The launcher couldn't be spawned. Carries the OS errno where there is one, so
     /// nothing has to read a message.
+    #[error("launch refused (errno {errno:?})")]
     LaunchRefused { errno: Option<i32> },
     /// The launch didn't finish inside the command's deadline.
+    #[error("timed out")]
     TimedOut,
     /// Windows: the file's path has no plain spelling an editor reads as this same file (past
     /// 259 characters, a name ending in a dot or space, a device name like `CON`). Nothing
     /// launched.
+    #[error("no plain path")]
     NoPlainPath,
 }
-
-impl std::fmt::Display for OpenInEditorError {
-    /// ❗ For logs only; the frontend words the variant.
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::LaunchRefused { errno } => write!(f, "launch refused (errno {errno:?})"),
-            Self::TimedOut => f.write_str("timed out"),
-            Self::NoPlainPath => f.write_str("no plain path"),
-        }
-    }
-}
-
-impl std::error::Error for OpenInEditorError {}
 
 /// The stored `behavior.textEditorApp` value meaning "whatever macOS opens plain text in". The
 /// frontend mirrors it as `SYSTEM_DEFAULT_EDITOR_CHOICE`. Cross-platform so `set_setting`'s question

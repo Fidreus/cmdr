@@ -1,7 +1,7 @@
 //! The transfer dialog's destination box: a typed `..` resolves at the command edge, the way
 //! `ls` reads it, so the three probes (`path_exists`, `destination_exists`,
-//! `destination_write_access`) and the write all name one place (`docs/specs/app-path-plan.md`
-//! § "Typed and pasted `..`"). The write's own cell is `write_ops_wire_path_test.rs`.
+//! `destination_write_access`) and the write all name one place (`crates/cmdr-fs/DETAILS.md`
+//! § "Typed `..`: the volume answers it"). The write's own cell is `write_ops_wire_path_test.rs`.
 
 #![cfg(unix)] // POSIX symlinks.
 

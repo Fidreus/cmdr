@@ -255,8 +255,8 @@ export function rollbackActionLabel(action: RollbackAction): string {
 
 /** "3 of 12 selected", beside the action bar's button. */
 export function selectedCountText(tally: Pick<TreeTally, 'selected' | 'selectable'>): string {
-  return tString('operationLog.dialog.selectedCount', {
-    count: tally.selectable,
+  return tString('operationLog.dialog.checkedCount', {
+    count: tally.selected,
     selectedText: formatInteger(tally.selected),
     selectableText: formatInteger(tally.selectable),
   })

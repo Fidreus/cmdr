@@ -60,6 +60,7 @@ use smb2::types::SessionId;
 use super::SmbConnectionParams;
 use super::liveness::LiveConnection;
 use super::session_build::{build_session, retired_session_id};
+use super::sibling_trees::SiblingTrees;
 use super::state::TransferGeneration;
 
 /// How long the transfer session stays open after its last lease drops.
@@ -85,6 +86,9 @@ pub(super) struct Member {
     /// clones again. All clones multiplex over this member's one session.
     conn: Connection,
     pub(super) tree: Arc<Tree>,
+    /// Trees on other shares of this server, for a server-side copy from a
+    /// sibling share (`sibling_trees.rs`).
+    pub(super) sibling_trees: SiblingTrees,
     generation: TransferGeneration,
 }
 
@@ -280,6 +284,7 @@ impl TransferSession {
             client: Arc::new(tokio::sync::Mutex::new(client)),
             conn,
             tree: Arc::new(tree),
+            sibling_trees: SiblingTrees::default(),
             generation,
         }));
         self.up.store(true, Ordering::Release);

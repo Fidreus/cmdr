@@ -102,5 +102,13 @@
   "viewer.binaryWarning.bodyWithOpenKey": "Esta es la vista en bruto del archivo. Quizá prefieras verlo como {category, select, image {<kindName>imagen</kindName>} document {<kindName>documento</kindName>} other {<kindName>archivo {ext}</kindName>}}. Para hacerlo, cierra esta ventana y presiona <openKey></openKey> (o haz doble clic en el archivo) para abrirlo en la app asociada.",
   "@viewer.binaryWarning.bodyWithOpenKey": {
     "sourceHash": "d292785"
+  },
+  "viewer.error.permissionDenied.server": "El servidor no deja que la cuenta con la que te conectaste lea este archivo. Quien administre el servidor puede dar acceso a esa cuenta.",
+  "@viewer.error.permissionDenied.server": {
+    "sourceHash": "2a2fad3"
+  },
+  "viewer.error.deviceDisconnected": "Se desconectó la unidad, el teléfono o el servidor que contiene este archivo. Cuando vuelva a estar disponible, inténtalo de nuevo.",
+  "@viewer.error.deviceDisconnected": {
+    "sourceHash": "5a5fb49"
   }
 }

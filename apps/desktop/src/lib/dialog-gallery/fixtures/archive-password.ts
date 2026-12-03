@@ -7,7 +7,7 @@
  * areas, so fixture strings never reach the message catalog.
  */
 
-import type { UnlockContainer } from '#lib/file-explorer/pane/dialog-props.js'
+import type { UnlockContainer } from '#lib/file-explorer/pane/dialogs/dialog-props.js'
 
 /** Props of `UnlockDialog.svelte`, minus its callbacks. */
 export interface ArchivePasswordFixture {

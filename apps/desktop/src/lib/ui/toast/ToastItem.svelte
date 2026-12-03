@@ -5,6 +5,8 @@
     import { formatToastAge, msUntilToastAgeChanges } from './toast-age'
     import ToastLevelIcon from './ToastLevelIcon.svelte'
     import ToastActions from './ToastActions.svelte'
+    import ToastOnceNote from './ToastOnceNote.svelte'
+    import { provideOnceNoteSlot } from './toast-once-note.svelte'
     import ReportOffer from '#lib/error-reporter/ReportOffer.svelte'
     import type { ReportIncident } from '#lib/error-reporter/report-incident.js'
     import CloseButton from '#lib/ui/CloseButton.svelte'
@@ -38,6 +40,8 @@
          * gets it as its `report` prop and places `ReportOffer` in its own action row.
          */
         report?: ReportIncident | null
+        /** A once-ever toast (`Toast.once`): it says so above its action row, or under the body. */
+        once?: boolean
         /** Called when the auto-dismiss timer fires for transient toasts. */
         onTimeout: (id: string) => void
         /** Called when the user clicks the X button or the inline action. */
@@ -60,10 +64,13 @@
         contentProps,
         widthPx,
         report = null,
+        once = false,
         onTimeout,
         onUserDismiss,
         onSpeak,
     }: Props = $props()
+
+    const onceNote = provideOnceNoteSlot(() => once)
 
     // Auto-dismiss timer for transient toasts.
     //
@@ -376,6 +383,9 @@
                      a silent no-op that leaves the toast up. -->
                 <ContentComponent {...contentProps} toastId={id} {...report ? { report } : {}} />
             {/if}
+            {#if once && onceNote.actionRows === 0}
+                <ToastOnceNote />
+            {/if}
         </div>
     </div>
 </div>
@@ -403,7 +413,7 @@
         border: 1px solid var(--color-toast-default-border);
         border-radius: var(--radius-toast);
         box-shadow: var(--shadow-toast), var(--shadow-glass-rim);
-        font-size: var(--font-size-sm);
+        font-size: var(--font-size-sm); /* allowed-typography: the toast surface sets its own base size */
     }
 
     .toast.info {

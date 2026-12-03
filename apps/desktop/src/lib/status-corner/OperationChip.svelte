@@ -204,7 +204,7 @@
 
 {#if visible && chipState}
     <button
-        class="operation-chip"
+        class="operation-chip type-fine-print"
         class:failed={chipState.kind === 'failure'}
         type="button"
         aria-label={ariaLabel}
@@ -257,8 +257,6 @@
         border: none;
         border-radius: var(--radius-sm);
         background: transparent;
-        color: var(--color-text-tertiary);
-        font-size: var(--font-size-xs);
         transition: background var(--transition-base), color var(--transition-base);
     }
 

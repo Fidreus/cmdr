@@ -519,6 +519,10 @@
   "@fileExplorer.network.servers.serverCountDiscoveryOff": {
     "sourceHash": "cfaccb6"
   },
+  "fileExplorer.network.servers.networkOffNote": "{platform, select, windows {A hálózatkezelés ki van kapcsolva, ezért add hozzá kézzel a szervereidet, hogy lásd őket. A hálózatkezelést bármikor bekapcsolhatod a <settingsLink>Beállításokban</settingsLink>.} linuxGnome {A hálózatkezelés ki van kapcsolva, ezért add hozzá kézzel a szervereidet, hogy lásd őket. A hálózatkezelést bármikor bekapcsolhatod a <settingsLink>Beállításokban</settingsLink>.} linuxKde {A hálózatkezelés ki van kapcsolva, ezért add hozzá kézzel a szervereidet, hogy lásd őket. A hálózatkezelést bármikor bekapcsolhatod a <settingsLink>Cmdr beállításaiban</settingsLink>.} other {A hálózatkezelés ki van kapcsolva, ezért add hozzá kézzel a szervereidet, hogy lásd őket. A hálózatkezelést bármikor bekapcsolhatod a <settingsLink>Beállításokban</settingsLink>.}}",
+  "@fileExplorer.network.servers.networkOffNote": {
+    "sourceHash": "4ece119"
+  },
   "fileExplorer.network.servers.emptyList": "Még nincs szerver. Nyomd meg az F7-et egy szerver hozzáadásához.",
   "@fileExplorer.network.servers.emptyList": {
     "sourceHash": "2036046"
@@ -1054,10 +1058,6 @@
   "fileExplorer.openWith.copyRefused.notEnoughSpace": "{platform, select, macos {A Mac lemezén nincs elég hely „{fileName}” {size} méretű másolatának, ezért a Cmdr nem tudja megnyitni ezzel: {appName}. Szabadíts fel egy kis helyet, aztán próbáld újra.} windows {A gépeden nincs elég hely „{fileName}” {size} méretű másolatának, ezért a Cmdr nem tudja megnyitni ezzel: {appName}. Szabadíts fel egy kis helyet, aztán próbáld újra.} other {A számítógéped lemezén nincs elég hely „{fileName}” {size} méretű másolatának, ezért a Cmdr nem tudja megnyitni ezzel: {appName}. Szabadíts fel egy kis helyet, aztán próbáld újra.}}",
   "@fileExplorer.openWith.copyRefused.notEnoughSpace": {
     "sourceHash": "67ac459"
-  },
-  "fileExplorer.openWith.copyRefused.needsPassword": "„{fileName}” egy jelszóval védett archívumban van. Előbb másold egy mappába (a Cmdr majd elkéri a jelszót), aztán nyisd meg ezzel: {appName}.",
-  "@fileExplorer.openWith.copyRefused.needsPassword": {
-    "sourceHash": "882a23f"
   },
   "fileExplorer.openWith.copyRefused.archiveUnreadable": "„{fileName}” kicsomagolása az archívumból nem sikerült, így nem nyitható meg ezzel: {appName}. Lehet, hogy az archívum sérült, vagy olyan formátumú, amelyet a Cmdr nem tud elolvasni.",
   "@fileExplorer.openWith.copyRefused.archiveUnreadable": {
@@ -1734,6 +1734,26 @@
   "fileExplorer.quickLookHint.dontShowAgain": "Ne jelenjen meg többé",
   "@fileExplorer.quickLookHint.dontShowAgain": {
     "sourceHash": "f6f62e0"
+  },
+  "fileExplorer.quickLookTooLarge.message": "Ez a fájl túl nagy ({sizeText}) a Gyorsnézethez (jelenlegi korlát: {limitText}).",
+  "@fileExplorer.quickLookTooLarge.message": {
+    "sourceHash": "82ca6c0"
+  },
+  "fileExplorer.quickLookTooLarge.hint": "Előbb csomagold ki a fájlt, hogy belenézhess, vagy a Beállításokban emeld meg a korlátot (jelenleg {limitText}).",
+  "@fileExplorer.quickLookTooLarge.hint": {
+    "sourceHash": "463d8c9"
+  },
+  "fileExplorer.quickLookTooLarge.hintCopy": "Előbb másold át a fájlt egy ezen a Macen lévő mappába, hogy előnézetben megnézhesd, vagy a Beállításokban emeld meg a korlátot (jelenleg {limitText}).",
+  "@fileExplorer.quickLookTooLarge.hintCopy": {
+    "sourceHash": "ee59ecc"
+  },
+  "fileExplorer.quickLookTooLarge.editLimit": "Korlát módosítása",
+  "@fileExplorer.quickLookTooLarge.editLimit": {
+    "sourceHash": "027d292"
+  },
+  "fileExplorer.quickLookTooLarge.dismiss": "Elvetés",
+  "@fileExplorer.quickLookTooLarge.dismiss": {
+    "sourceHash": "48845bf"
   },
   "fileExplorer.navigation.groupFavorites": "Kedvencek",
   "@fileExplorer.navigation.groupFavorites": {

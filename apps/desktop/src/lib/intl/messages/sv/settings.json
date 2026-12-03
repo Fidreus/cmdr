@@ -654,9 +654,9 @@
   "@settings.behavior.archiveCompressionLevel.keywords": {
     "sourceHash": "4597a15"
   },
-  "settings.archives.compressionLevel.description": "Hur hårt Cmdr komprimerar när en zip skapas. Högre nivåer ger en mindre fil men tar längre tid att packa. Gäller för kommandot Komprimera och för att kopiera eller flytta filer till en zip.",
+  "settings.archives.compressionLevel.description": "Hur hårt Cmdr komprimerar när ett zip- eller 7z-arkiv skapas. Högre nivåer ger en mindre fil men tar längre tid att packa. Gäller för kommandot Komprimera och för att kopiera eller flytta filer till en zip.",
   "@settings.archives.compressionLevel.description": {
-    "sourceHash": "0ebedaf"
+    "sourceHash": "fc5fe8b"
   },
   "settings.archives.compressionLevel.faster": "Snabbare",
   "@settings.archives.compressionLevel.faster": {
@@ -666,9 +666,21 @@
   "@settings.archives.compressionLevel.smaller": {
     "sourceHash": "0041719"
   },
-  "settings.indexing.enabled.label": "Enhetsindexering",
+  "settings.archives.compressFormat.label": "Arkivformat",
+  "@settings.archives.compressFormat.label": {
+    "sourceHash": "711c856"
+  },
+  "settings.archives.compressFormat.description": "Vilket slags arkiv Komprimera skapar. En zip går att öppna nästan överallt; ett 7z-arkiv blir oftast mindre. Väljer du ett format i Komprimera-dialogen ändras även den här inställningen.",
+  "@settings.archives.compressFormat.description": {
+    "sourceHash": "609913a"
+  },
+  "settings.behavior.archiveCompressFormat.keywords": "packa, zippa, komprimera, standard, förval, filtyp, arkivtyp",
+  "@settings.behavior.archiveCompressFormat.keywords": {
+    "sourceHash": "04728b4"
+  },
+  "settings.indexing.enabled.label": "{platform, select, windows {Enhetsindexering} other {Enhetsindexering}}",
   "@settings.indexing.enabled.label": {
-    "sourceHash": "38d916b"
+    "sourceHash": "daea02c"
   },
   "settings.indexing.enabled.description": "Indexera din enhet i bakgrunden, så syns mappstorlekarna direkt.",
   "@settings.indexing.enabled.description": {
@@ -1151,9 +1163,9 @@
   "@settings.behavior.notifications.keepUntilClosed.label": {
     "sourceHash": "bc58ecc"
   },
-  "settings.behavior.notifications.keepUntilClosed.description": "I stället för att försvinna efter några sekunder.",
+  "settings.behavior.notifications.keepUntilClosed.description": "Annars försvinner de efter några sekunder.",
   "@settings.behavior.notifications.keepUntilClosed.description": {
-    "sourceHash": "2df854c"
+    "sourceHash": "265e55f"
   },
   "settings.behavior.notifications.keepUntilClosed.keywords": "avisering, notis, tidsgräns, tid, försvinna, avfärda, stäng, behåll, hjälpmedel",
   "@settings.behavior.notifications.keepUntilClosed.keywords": {
@@ -1196,9 +1208,9 @@
   "@settings.search.autoApply.label": {
     "sourceHash": "06b0f9f"
   },
-  "settings.search.autoApply.description": "{platform, select, windows {Sökningar startar en sekund efter att du slutat skriva. AI-sökningar väntar, eftersom de kostar pengar. När det här är av trycker du på Retur eller väljer körknappen.} other {Sökningar startar en sekund efter att du slutat skriva. AI-sökningar väntar, eftersom de kostar pengar. När det här är av trycker du på Retur eller klickar på körknappen.}}",
+  "settings.search.autoApply.description": "{platform, select, windows {Sökningar startar en sekund efter att du slutat skriva. AI-sökningar väntar på Retur, eftersom de kostar pengar. När det här är av trycker du på Retur eller väljer körknappen.} other {Sökningar startar en sekund efter att du slutat skriva. AI-sökningar väntar på Retur, eftersom de kostar pengar. När det här är av trycker du på Retur eller klickar på körknappen.}}",
   "@settings.search.autoApply.description": {
-    "sourceHash": "3aa9f59"
+    "sourceHash": "5880ce0"
   },
   "settings.search.autoApply.summary": "Kör namn- och regex-sökningar medan du skriver. AI-sökningar väntar på Retur.",
   "@settings.search.autoApply.summary": {
@@ -1276,9 +1288,9 @@
   "@settings.ai.reasoningEfforts.description": {
     "sourceHash": "0a6d851"
   },
-  "settings.ai.reasoningEfforts.summary": "Mer tänkande hjälper med kluriga uppgifter, men det går långsammare och kostar mer.",
+  "settings.ai.reasoningEfforts.summary": "En högre inställning hjälper vid kluriga uppgifter, men svaren kommer långsammare och kostar mer.",
   "@settings.ai.reasoningEfforts.summary": {
-    "sourceHash": "5c3f87f"
+    "sourceHash": "2e2d5cc"
   },
   "settings.ai.reasoningEfforts.keywords": "ansträngning för resonemang, ansträngning, resonemang, tänka, tänkande, betänketid, djup, hastighet, kostnad, kvalitet",
   "@settings.ai.reasoningEfforts.keywords": {
@@ -1357,9 +1369,9 @@
   "@settings.network.requireSmbEncryption.description": {
     "sourceHash": "6025cf4"
   },
-  "settings.network.requireSmbEncryption.summary": "Delade mappar som inte kan krypteras öppnas inte, och gäster behöver logga in.",
+  "settings.network.requireSmbEncryption.summary": "Delade mappar som inte kan krypteras öppnas inte, och du behöver logga in i stället för att ansluta som gäst.",
   "@settings.network.requireSmbEncryption.summary": {
-    "sourceHash": "bc73348"
+    "sourceHash": "865c6db"
   },
   "settings.network.requireSmbEncryption.keywords": "kryptera, krypterad, chiffrera, säkerhet, säker, integritet, skydd, skyddad anslutning",
   "@settings.network.requireSmbEncryption.keywords": {
@@ -1644,7 +1656,7 @@
   },
   "settings.analytics.enabled.description": "Slå gärna på det här så att vi ser vilka funktioner som spelar roll under den öppna betan.\nStatistiken är kopplad till ett slumpmässigt id, inte till ditt namn eller din e-post.\nCmdr skickar aldrig filnamn, sökvägar, sökord eller prompter.\nNär det är avstängt skickar Cmdr ingen statistik alls.",
   "@settings.analytics.enabled.description": {
-    "sourceHash": "c7057bd"
+    "sourceHash": "c954f5c"
   },
   "settings.analytics.enabled.keywords": "analys, användning, statistik, användningsstatistik, integritet, telemetri, beta, spårning, avstå",
   "@settings.analytics.enabled.keywords": {
@@ -1974,6 +1986,18 @@
   "@settings.advanced.maxLogStorageMb.keywords": {
     "sourceHash": "328d0cc"
   },
+  "settings.advanced.quickLookSizeLimitMb.label": "Storleksgräns för Överblick i arkiv, på telefoner och på servrar (MB)",
+  "@settings.advanced.quickLookSizeLimitMb.label": {
+    "sourceHash": "4e97341"
+  },
+  "settings.advanced.quickLookSizeLimitMb.description": "För att förhandsvisa en fil i ett arkiv, på en telefon eller på en server kopierar Cmdr först filen till en tillfällig fil. Filer över gränsen förhandsvisas inte, så att det går snabbt att flytta markören förbi dem.",
+  "@settings.advanced.quickLookSizeLimitMb.description": {
+    "sourceHash": "e429f5b"
+  },
+  "settings.advanced.quickLookSizeLimitMb.keywords": "förhandsvisning, komprimerad, packa upp, extrahera, filstorlek, maxstorlek, stor, mobil, mobiltelefon, enhet, fjärr, nätverk, ladda ner, hämta",
+  "@settings.advanced.quickLookSizeLimitMb.keywords": {
+    "sourceHash": "e0702c7"
+  },
   "settings.advanced.mountTimeout.label": "Tidsgräns för montering",
   "@settings.advanced.mountTimeout.label": {
     "sourceHash": "b5bce4f"
@@ -2010,9 +2034,9 @@
   "@settings.advanced.logLlmCalls.label": {
     "sourceHash": "f865b3e"
   },
-  "settings.advanced.logLlmCalls.description": "{platform, select, macos {Cmdr skriver förfrågningarna och svaren till mappen llm-logs för felsökning. De här filerna stannar på din Mac.} windows {Cmdr skriver förfrågningarna och svaren till mappen llm-logs för felsökning. De här filerna stannar på din dator.} other {Cmdr skriver förfrågningarna och svaren till mappen llm-logs för felsökning. De här filerna stannar på din dator.}}",
+  "settings.advanced.logLlmCalls.description": "{platform, select, macos {Cmdr skriver AI-förfrågningarna och AI-svaren till mappen llm-logs för felsökning. De här filerna stannar på din Mac.} windows {Cmdr skriver AI-förfrågningarna och AI-svaren till mappen llm-logs för felsökning. De här filerna stannar på din dator.} other {Cmdr skriver AI-förfrågningarna och AI-svaren till mappen llm-logs för felsökning. De här filerna stannar på din dator.}}",
   "@settings.advanced.logLlmCalls.description": {
-    "sourceHash": "c7e917a"
+    "sourceHash": "77cf5c9"
   },
   "settings.advanced.logLlmCalls.summary": "Sparar varje AI-förfrågan och -svar lokalt, inklusive sökvägar till filer.",
   "@settings.advanced.logLlmCalls.summary": {
@@ -2495,9 +2519,9 @@
   "@settings.section.indexing": {
     "sourceHash": "cc24d96"
   },
-  "settings.section.driveIndexing": "Enhetsindexering",
+  "settings.section.driveIndexing": "{platform, select, windows {Enhetsindexering} other {Enhetsindexering}}",
   "@settings.section.driveIndexing": {
-    "sourceHash": "38d916b"
+    "sourceHash": "daea02c"
   },
   "settings.section.imageIndexing": "Bildindexering",
   "@settings.section.imageIndexing": {
@@ -2624,7 +2648,7 @@
   },
   "settings.askCmdr.proactive.description": "Cmdr håller koll på mapparna du arbetar i för att hitta något som är värt att föreslå.",
   "@settings.askCmdr.proactive.description": {
-    "sourceHash": "e4261b4"
+    "sourceHash": "12a2adf"
   },
   "settings.askCmdr.proactive.summary": "Cmdr startar en chatt med ett förslag. Inget körs förrän du godkänner det.",
   "@settings.askCmdr.proactive.summary": {
@@ -3029,9 +3053,9 @@
   "@settings.appearance.themeColorSwatchAria": {
     "sourceHash": "b76cab4"
   },
-  "settings.appearance.appColorHintPrefix": "{platform, select, macos {För att ändra systemets temafärg, gå till} other {För att ändra systemets accentfärg, gå till}}",
+  "settings.appearance.appColorHintPrefix": "{platform, select, macos {För att ändra systemets temafärg, gå till} windows {För att ändra systemets accentfärg, gå till} other {För att ändra systemets accentfärg, gå till}}",
   "@settings.appearance.appColorHintPrefix": {
-    "sourceHash": "f06932f"
+    "sourceHash": "d5f952e"
   },
   "settings.appearance.appColorHintLink": "{platform, select, macos {{systemSettings} > {appearance}} windows {Inställningar > Anpassning > Färger} other {dina inställningar för systemets utseende}}",
   "@settings.appearance.appColorHintLink": {
@@ -3279,9 +3303,9 @@
   "@settings.securityLog.enabled.label": {
     "sourceHash": "9f5e32e"
   },
-  "settings.securityLog.enabled.description": "Loggen registrerar säkerhetsrelevanta ändringar och avvisningar, till exempel samtycke till moln-AI, en installerad uppdatering eller en app som MCP-servern nekade. Den innehåller varken filnamn, filinnehåll eller lösenord.",
+  "settings.securityLog.enabled.description": "Cmdr registrerar säkerhetsrelevanta ändringar och avvisningar, till exempel samtycke till moln-AI, en installerad uppdatering eller en app som MCP-servern nekade. Loggen innehåller varken filnamn, filinnehåll eller lösenord.",
   "@settings.securityLog.enabled.description": {
-    "sourceHash": "3692a3d"
+    "sourceHash": "4e32912"
   },
   "settings.securityLog.enabled.summary": "{platform, select, macos {En liten lokal logg över säkerhetshändelser. Den lämnar aldrig din Mac.} windows {En liten lokal logg över säkerhetshändelser. Den lämnar aldrig din dator.} other {En liten lokal logg över säkerhetshändelser. Den lämnar aldrig din dator.}}",
   "@settings.securityLog.enabled.summary": {
@@ -3593,9 +3617,9 @@
   "@settings.adb.install.intro": {
     "sourceHash": "9f7a0f4"
   },
-  "settings.adb.pathPlaceholder": "Hittas automatiskt",
+  "settings.adb.pathPlaceholder": "Cmdr hittar det",
   "@settings.adb.pathPlaceholder": {
-    "sourceHash": "14fac78"
+    "sourceHash": "0cad03a"
   },
   "settings.adb.browse": "Bläddra…",
   "@settings.adb.browse": {

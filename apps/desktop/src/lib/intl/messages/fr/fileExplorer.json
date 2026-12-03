@@ -520,6 +520,10 @@
   "@fileExplorer.network.servers.serverCountDiscoveryOff": {
     "sourceHash": "cfaccb6"
   },
+  "fileExplorer.network.servers.networkOffNote": "{platform, select, windows {Le réseau étant désactivé, ajoutez vos serveurs manuellement pour les voir. Vous pouvez activer le réseau à tout moment dans les <settingsLink>Paramètres</settingsLink>.} linuxGnome {Le réseau étant désactivé, ajoutez vos serveurs manuellement pour les voir. Vous pouvez activer le réseau à tout moment dans les <settingsLink>Préférences</settingsLink>.} linuxKde {Le réseau étant désactivé, ajoutez vos serveurs manuellement pour les voir. Vous pouvez activer le réseau à tout moment dans <settingsLink>« Configurer Cmdr »</settingsLink>.} other {Le réseau étant désactivé, ajoutez vos serveurs manuellement pour les voir. Vous pouvez activer le réseau à tout moment dans les <settingsLink>Réglages</settingsLink>.}}",
+  "@fileExplorer.network.servers.networkOffNote": {
+    "sourceHash": "4ece119"
+  },
   "fileExplorer.network.servers.emptyList": "Aucun serveur pour l’instant. Appuyez sur F7 pour en ajouter un.",
   "@fileExplorer.network.servers.emptyList": {
     "sourceHash": "2036046"
@@ -1055,10 +1059,6 @@
   "fileExplorer.openWith.copyRefused.notEnoughSpace": "{platform, select, macos {Le disque de votre Mac n’a pas assez de place pour une copie de {size} de « {fileName} », donc Cmdr ne peut pas ouvrir le fichier dans {appName}. Libérez de l’espace, puis réessayez.} windows {Votre PC n’a pas assez de place pour une copie de {size} de « {fileName} », donc Cmdr ne peut pas ouvrir le fichier dans {appName}. Libérez de l’espace, puis réessayez.} other {Le disque de votre ordinateur n’a pas assez de place pour une copie de {size} de « {fileName} », donc Cmdr ne peut pas ouvrir le fichier dans {appName}. Libérez de l’espace, puis réessayez.}}",
   "@fileExplorer.openWith.copyRefused.notEnoughSpace": {
     "sourceHash": "67ac459"
-  },
-  "fileExplorer.openWith.copyRefused.needsPassword": "« {fileName} » se trouve dans une archive protégée par un mot de passe. Copiez d’abord le fichier dans un dossier (Cmdr vous demandera le mot de passe), puis ouvrez-le dans {appName}.",
-  "@fileExplorer.openWith.copyRefused.needsPassword": {
-    "sourceHash": "882a23f"
   },
   "fileExplorer.openWith.copyRefused.archiveUnreadable": "Impossible d’extraire « {fileName} » de son archive pour l’ouvrir dans {appName}. L’archive est peut-être endommagée ou utilise un format que Cmdr ne sait pas lire.",
   "@fileExplorer.openWith.copyRefused.archiveUnreadable": {
@@ -1740,6 +1740,26 @@
   "@fileExplorer.quickLookHint.dontShowAgain": {
     "sourceHash": "f6f62e0"
   },
+  "fileExplorer.quickLookTooLarge.message": "Ce fichier est trop volumineux ({sizeText}) pour Coup d’œil (limite actuelle : {limitText}).",
+  "@fileExplorer.quickLookTooLarge.message": {
+    "sourceHash": "82ca6c0"
+  },
+  "fileExplorer.quickLookTooLarge.hint": "Extrayez d’abord le fichier pour le consulter, ou augmentez la limite de {limitText} dans les Réglages.",
+  "@fileExplorer.quickLookTooLarge.hint": {
+    "sourceHash": "463d8c9"
+  },
+  "fileExplorer.quickLookTooLarge.hintCopy": "Copiez d’abord le fichier dans un dossier de ce Mac pour en afficher l’aperçu, ou augmentez la limite de {limitText} dans les Réglages.",
+  "@fileExplorer.quickLookTooLarge.hintCopy": {
+    "sourceHash": "ee59ecc"
+  },
+  "fileExplorer.quickLookTooLarge.editLimit": "Modifier la limite",
+  "@fileExplorer.quickLookTooLarge.editLimit": {
+    "sourceHash": "027d292"
+  },
+  "fileExplorer.quickLookTooLarge.dismiss": "Ignorer",
+  "@fileExplorer.quickLookTooLarge.dismiss": {
+    "sourceHash": "48845bf"
+  },
   "fileExplorer.navigation.groupFavorites": "Favoris",
   "@fileExplorer.navigation.groupFavorites": {
     "sourceHash": "7a1f2a8"
@@ -2254,7 +2274,7 @@
   "@fileExplorer.navigation.driveIndex.refusedNotIndexable": {
     "sourceHash": "4ef8487"
   },
-  "fileExplorer.navigation.driveIndex.refusedIndexingOff": "{platform, select, windows {L’indexation des lecteurs est désactivée dans les Paramètres, donc Cmdr n’indexe pas {name}. Activez-la dans « Indexation > Indexation du disque ».} linuxGnome {L’indexation est désactivée dans les Préférences, donc Cmdr n’indexe pas {name}. Activez-la dans « Indexation > Indexation du disque ».} linuxKde {L’indexation est désactivée dans « Configurer Cmdr », donc Cmdr n’indexe pas {name}. Activez-la dans « Indexation > Indexation du disque ».} other {L’indexation est désactivée dans les Réglages, donc Cmdr n’indexe pas {name}. Activez-la dans « Indexation > Indexation du disque ».}}",
+  "fileExplorer.navigation.driveIndex.refusedIndexingOff": "{platform, select, windows {L’indexation des lecteurs est désactivée dans les Paramètres, donc Cmdr n’indexe pas {name}. Activez-la dans « Indexation > Indexation des lecteurs ».} linuxGnome {L’indexation est désactivée dans les Préférences, donc Cmdr n’indexe pas {name}. Activez-la dans « Indexation > Indexation du disque ».} linuxKde {L’indexation est désactivée dans « Configurer Cmdr », donc Cmdr n’indexe pas {name}. Activez-la dans « Indexation > Indexation du disque ».} other {L’indexation est désactivée dans les Réglages, donc Cmdr n’indexe pas {name}. Activez-la dans « Indexation > Indexation du disque ».}}",
   "@fileExplorer.navigation.driveIndex.refusedIndexingOff": {
     "sourceHash": "e91977e"
   },
@@ -2266,7 +2286,7 @@
   "@fileExplorer.navigation.driveIndex.tooltipIndexingOff": {
     "sourceHash": "76cf912"
   },
-  "fileExplorer.navigation.driveIndex.menuIndexingOffNote": "{platform, select, windows {L’indexation est désactivée dans les Paramètres. Activez-la dans « Indexation > Indexation du disque », et ce lecteur reprendra là où il s’était arrêté.} linuxGnome {L’indexation est désactivée dans les Préférences. Activez-la dans « Indexation > Indexation du disque », et ce disque reprendra là où il s’était arrêté.} linuxKde {L’indexation est désactivée dans « Configurer Cmdr ». Activez-la dans « Indexation > Indexation du disque », et ce disque reprendra là où il s’était arrêté.} other {L’indexation est désactivée dans les Réglages. Activez-la dans « Indexation > Indexation du disque », et ce disque reprendra là où il s’était arrêté.}}",
+  "fileExplorer.navigation.driveIndex.menuIndexingOffNote": "{platform, select, windows {L’indexation est désactivée dans les Paramètres. Activez-la dans « Indexation > Indexation des lecteurs », et ce lecteur reprendra là où il s’était arrêté.} linuxGnome {L’indexation est désactivée dans les Préférences. Activez-la dans « Indexation > Indexation du disque », et ce disque reprendra là où il s’était arrêté.} linuxKde {L’indexation est désactivée dans « Configurer Cmdr ». Activez-la dans « Indexation > Indexation du disque », et ce disque reprendra là où il s’était arrêté.} other {L’indexation est désactivée dans les Réglages. Activez-la dans « Indexation > Indexation du disque », et ce disque reprendra là où il s’était arrêté.}}",
   "@fileExplorer.navigation.driveIndex.menuIndexingOffNote": {
     "sourceHash": "90d82ab"
   },

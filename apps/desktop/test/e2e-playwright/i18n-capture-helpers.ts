@@ -416,7 +416,7 @@ async function readFontScale(page: TauriPage): Promise<number> {
  * `minWidth`/`minHeight` (requesting 1x1 actually shrinks to ~1px), so we set the
  * EXACT minimum rather than a tiny value. Values mirror the window creators (keep
  * in sync): `tauri.conf.json` (main, fixed 950x550), `settings-window.ts`
- * (`SETTINGS_CHROME_WIDTH + SETTINGS_CONTENT_BASE_MIN_WIDTH*scale` by
+ * (`settingsMinWidth(scale)` by
  * `SETTINGS_BASE_MIN_HEIGHT*scale`), `open-viewer.ts` (viewer, fixed 400x300),
  * `shortcuts-window.ts` (`MIN_WIDTH*scale` by `MIN_HEIGHT`), and `queue-window.ts`
  * (`MIN_WIDTH*scale` by `MIN_HEIGHT*scale`, both scaled). The scaled ones use the
@@ -424,7 +424,7 @@ async function readFontScale(page: TauriPage): Promise<number> {
  */
 function minSizeFor(label: string): { width: number; height: number } {
   const scale = MAX_UI_ZOOM / 100
-  if (label === 'settings') return { width: 252 + 348 * scale, height: 400 * scale }
+  if (label === 'settings') return { width: Math.round(319 + 125 + 356 * scale), height: 400 * scale }
   if (label === 'shortcuts') return { width: 300 * scale, height: 420 }
   if (label === 'queue') return { width: 540 * scale, height: 280 * scale }
   if (label.startsWith('viewer')) return { width: 400, height: 300 }
@@ -581,10 +581,40 @@ export interface StagedSurface {
  * made neither. Recording it at all keeps every `label in report` check (the group
  * catch blocks that mark unfinished surfaces failed) reading "done" exactly as it
  * does after a photograph.
+ *
+ * It's also the one moment every engine has a staged, ready surface in hand, so a
+ * stage-only run's observer (`setStagedSurfaceObserver`) is called here, with the
+ * surface still up: `style-dump.spec.ts` measures each surface's text this way
+ * without a staging path of its own.
  */
-export function recordStagedSurface(label: string, report: Record<string, SurfaceEntry>, startedAt: number): void {
+export async function recordStagedSurface(
+  label: string,
+  report: Record<string, SurfaceEntry>,
+  startedAt: number,
+  staged: { page: TauriPage; windowLabel: string },
+): Promise<void> {
+  if (stagedSurfaceObserver !== null) await stagedSurfaceObserver({ label, ...staged })
   report[label] = { screenshot: '', keys: [] }
   console.log(`[i18n-capture] ${label}: staged in ${String(Date.now() - startedAt)} ms`)
+}
+
+/** A surface a stage-only run just staged, and the window it shows in. */
+export interface StagedSurfaceSighting {
+  label: string
+  page: TauriPage
+  /** `main`, or the separate window's label (`settings`, `viewer-…`, `shortcuts`, `queue`). */
+  windowLabel: string
+}
+
+let stagedSurfaceObserver: ((sighting: StagedSurfaceSighting) => Promise<void>) | null = null
+
+/**
+ * Sets (or clears, with `null`) the callback a stage-only run makes at each staged
+ * surface, before moving on. A throw from it fails that surface like a staging
+ * throw would, so an observer that only measures should catch its own errors.
+ */
+export function setStagedSurfaceObserver(observer: ((sighting: StagedSurfaceSighting) => Promise<void>) | null): void {
+  stagedSurfaceObserver = observer
 }
 
 /**
@@ -621,7 +651,7 @@ export async function captureSurface(
     const { page, focusLabel, readySelector, fitSelector } = await stage()
     if (isStageOnly()) {
       if (readySelector !== undefined) await page.waitForSelector(readySelector, 5000)
-      recordStagedSurface(label, report, startedAt)
+      await recordStagedSurface(label, report, startedAt, { page, windowLabel: focusLabel ?? 'main' })
       return
     }
     // Overflow pass: each separate WebviewWindow (settings, viewer, shortcuts)
@@ -790,7 +820,7 @@ export async function captureToastSurface(
     // recorded) at emit time, which is inside `trigger`.
     await main.waitForSelector('.toast', 5000)
     if (isStageOnly()) {
-      recordStagedSurface(label, report, startedAt)
+      await recordStagedSurface(label, report, startedAt, { page: main, windowLabel: 'main' })
       return
     }
     // The toast slides in over a 0.2s animation (opacity 0->1, translateX 20->0).

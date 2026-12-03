@@ -106,6 +106,15 @@ func TestParseCIFiltersExpandsAnchors(t *testing.T) {
 	}
 }
 
+// Regression: a quoted pattern starting with `*` (the light lane's `'**'`) read as a YAML alias
+// placeholder and expanded to nothing, so the filter matched no path at all.
+func TestParseCIFiltersKeepsAQuotedStarPattern(t *testing.T) {
+	yml := "        with:\n          filters: |\n            all:\n              - '**'\n              - '**/x.md'\n"
+	if got, want := parseCIFilters(yml)["all"], []string{"**", "**/x.md"}; !reflect.DeepEqual(got, want) {
+		t.Errorf("all = %v, want %v", got, want)
+	}
+}
+
 func TestLaneFiltersAcceptTheFixture(t *testing.T) {
 	root := writeLaneFixtureRepo(t)
 	if got := validateLaneFilters(root, ciLaneFilesFixture); len(got) != 0 {
@@ -186,12 +195,12 @@ func TestGatedCheckFiltersCoverTheirChecks(t *testing.T) {
 	if got := validateGatedCheckFilters(root, ciYml); len(got) != 0 {
 		t.Fatalf("want the real ci.yml to pass, got:\n%s", strings.Join(got, "\n"))
 	}
-	broken := strings.Replace(ciYml, "              - 'scripts/check/checks/desktop-i18n-termbase.go'\n", "", 1)
+	broken := strings.Replace(ciYml, "              - 'scripts/check/checks/desktop-i18n-catalogs.go'\n", "", 1)
 	if broken == ciYml {
-		t.Fatal("the termbase filter no longer lists desktop-i18n-termbase.go; update this test")
+		t.Fatal("the i18n filter no longer lists desktop-i18n-catalogs.go; update this test")
 	}
 	got := validateGatedCheckFilters(root, broken)
-	if len(got) != 1 || !strings.Contains(got[0], "desktop-i18n-termbase.go") {
+	if len(got) != 1 || !strings.Contains(got[0], "desktop-i18n-catalogs.go") {
 		t.Errorf("want one violation naming the dropped input, got:\n%s", strings.Join(got, "\n"))
 	}
 }

@@ -83,8 +83,10 @@ The full app-side story stays in `apps/desktop/src-tauri/src/network/DETAILS.md`
 It builds `ShareInfo` out of `smb2::ShareInfo`, so it belongs with the type it produces. `errors.rs` answers one
 question — what went wrong, and would credentials help — and keeping a successful-path mapper there blurred it.
 
-`smb2::list_shares()` already filters to disk shares and strips `$` shares, which is why `is_disk` is unconditionally
-true: the field exists for the frontend's benefit, not as a filter this crate applies.
+smb2's listing already filters to disk shares, which is why `is_disk` is unconditionally true: the field exists for the
+frontend's benefit, not as a filter this crate applies. Both `try_list_shares_*` ask with `include_hidden(true)`, and
+`convert_shares` marks a hidden share (`is_hidden`: a trailing `$` or `STYPE_SPECIAL`, smb2's own rule) so the app's
+share list can show it only while hidden files are shown (`apps/desktop/src/lib/file-explorer/network/DETAILS.md`).
 
 ## What the `testing` feature does, and the cargo rule behind it
 
@@ -623,6 +625,12 @@ out of it, and the wire traffic is the same as smb2's own `list_directory`, whic
   awaited: its CLOSE has to wait for the batch in flight (smb2 orders them), and the caller has already moved on.
 - **Mapped as it lands.** Each batch becomes `FileEntry` values before the next one is asked for, so the raw smb2
   entries of a big folder are never held whole.
+- **Each row names its node.** Every listing asks for index numbers (`query.rs::listing_options`, the
+  `FileIdBothDirectoryInformation` class: same round trips, 10 bytes more per row; smb2 falls back to the plain class on
+  a server that doesn't know it), and `FileEntry::node_id` carries each as `ListedNode::InFolder`: the listing names no
+  volume serial, so a walk takes the listing folder's. That's what lets the copy walk and the network index check a
+  folder against the walk's path with no round trip (`cmdr-fs/DETAILS.md` § "A walk never loops through a link it can't
+  see").
 
 Pinned by `smb_integration_a_listing_reports_progress_per_server_batch` and
 `smb_integration_a_cancelled_listing_stops_between_batches`, both seeding 600 long names so the folder spans several
@@ -681,6 +689,17 @@ case, so a look-alike twin is rare but not impossible.
 - **The watcher keys on the same bytes.** Its event paths are the server's spelling, which is what a pane's path for the
   same directory carries, and the listing cache compares the two byte-for-byte (`ListingPath`). A fold on either side
   misses every directory not already in the folded form, so an outside change never reaches the open pane.
+- **A name that isn't valid UTF-16 lists in smb2's spelling, and the app can't address it yet** (smb2#47, from smb2
+  0.43.3): NTFS can hold an unpaired surrogate, which smb2 spells inside a `String` as NUL + U+10E800 + (unit − 0xD800)
+  (`smb2::name`) and decodes back on every path it sends. Cmdr's own spelling is the app path's unit escape (the same
+  code point, no NUL), but escapes aren't live (`cmdr_fs::app_path::ESCAPES_LIVE`; the `app-path-std-bridge` check
+  refuses a production escape producer), so the row keeps smb2's text. Decision/Why: the NUL makes every typed door
+  refuse it (`NotAnAppPath::Nul`, `NotAChildName`), so a rename, delete, or open from the pane refuses typed and can't
+  reach a look-alike (a file literally named with U+10E800 is a different name, which lists and opens); a walk acting
+  through the row's own path hands smb2 the exact units. Stripping the NUL, or showing U+FFFD, would each collide with a
+  real name. 10f maps it at this boundary (`escape_units(&smb2::name::to_utf16(..))` in, `listed_text` plus `from_utf16`
+  out). Pinned by `a_name_that_isnt_utf16_lists_and_every_typed_door_refuses_it`; Samba can't store one, so there's no
+  Docker cell.
 - **The one fold on a path is the mount anchor** (`MountAnchor::new`), because it never came out of a listing; its doc
   comment says why NFC.
 - **Share and server names are a different namespace** (TreeConnect), and `SmbConnectionParams::new` keeps folding them.
@@ -862,7 +881,7 @@ getcmdr/cmdr#815 for the rest):
   `SmbClient::download`: that one borrows the client for the download's whole life, which would hold the main session's
   client (and so every listing) for as long as the file takes. The hinted compound read refused at a link falls through
   to it.
-- **The server-side copy** answers `NotSupported` through a link (`handle_copy_result`), and the engine streams.
+- **The server-side copy** answers `NotSupported` through a link (`handle_copy_result_about`), and the engine streams.
 - ❗ **A link is watched only while a pane shows a folder behind it** (`link_watch.rs`, getcmdr/cmdr#822). The share's
   `CHANGE_NOTIFY` runs on the share's own server, and a link's target never reports to it. So every path a call followed
   a link from is remembered (`LinkPaths`, one entry per link a person walked into, kept for the share's life), and:
@@ -919,8 +938,11 @@ different host until a person allows that (share's server, target host) pair**: 
 - **A refusal is that path's alone.** smb2's `DfsTargetNotAllowed` isn't in `ends_the_session`, and `resolve_link` lets
   it through, unlike a referral that couldn't be had. `map_smb_error` makes it
   `VolumeError::LinkNeedsConsent { path, server, target }`, which `transport_fault` doesn't count, so nothing waits on
-  it either. A target name no person could read (control, bidi, or zero-width characters; `is_presentable_host`) is
-  plain `PermissionDenied` with no prompt, because it could make the prompt read as another host.
+  it either. A target name no person could read (whitespace, or a character `link_consent::hides_text` names: controls,
+  bidi marks, and every default-ignorable, tag characters and Hangul fillers included; `is_presentable_host`) is plain
+  `PermissionDenied` with no prompt, because it could make the prompt read as another host. `hides_text` is a copy of
+  `cmdr_about::text`'s `is_hidden`, kept equal by a parity test over every `char` (`cmdr-about` is a dev-dependency for
+  it): `cmdr-about` depends on no Cmdr crate, so neither has a lower crate to share one from.
 - **Only a pane asks**, and only when a person presses something. A listing's refusal renders the `linkNeedsConsent`
   error screen, whose "Review sign-in" button opens `SmbLinkConsentDialog`; Allow calls `allow_smb_link_target` and
   re-lists. It's a button, ❌ not a dialog raised by the failure: a restored tab, a refresh, and an agent's
@@ -1313,9 +1335,28 @@ and check it, so the reborn-inode case is closed inside smb2 for every consumer.
 ## Server-side copy (copychunk)
 
 `copy.rs` implements `Volume::copy_within` and `copy_on_server` with `FSCTL_SRV_COPYCHUNK`, so duplicating a file inside
-one share sends no bytes over the link. The engine asks only when both sides are the very same volume (the trait's
-default `may_copy_on_server_from`), so a copy between two shares, or two mount roots of one share, streams. The
-engine-side contract (staging, fallback, cancel): `crates/cmdr-fs/DETAILS.md` § "Server-side work".
+one share, or between two shares of one server, sends no file bytes over the link. A move between shares rides it too
+(SMB can't rename across shares, so the engine copies, then deletes). The engine-side contract (staging, fallback,
+cancel): `crates/cmdr-fs/DETAILS.md` § "Server-side work".
+
+- **Which sources qualify** (`SmbVolume::server_copy_peer`, the one test `may_copy_on_server_from` and `copy_on_server`
+  both ask, shaped like S3's `same_account_peer`): this share through any mount root (one `SmbVolumeInner`), or another
+  `SmbVolume` whose params name the same server, port, and account (case-insensitive). Same server because the copy
+  names the source's share on the destination's session; same account because it reads with that session's rights. The
+  sync gate reads the params with `try_read` (a credential refresh holding one answers "ask"); `copy_on_server`
+  re-checks under the lock (`signs_in_like`).
+- **Both ends ride the DESTINATION's session.** The resume key is valid only in the session that requested it (MS-SMB2
+  §3.3.5.15.6), so a sibling share's source opens on a tree that session connects to the source's share
+  (`Tree::connect`, public in smb2, so no smb2 change was needed), ❌ never on the source volume's own sessions. On the
+  transfer session the tree is kept on the `Member` (`sibling_trees.rs`: one TREE_CONNECT per share per session, gone
+  with the member, forgotten after a failed copy); on the main-session fallback it's connected for the one copy and
+  disconnected after. The same share name (case-insensitive) uses the destination's own tree.
+- **Errors about the source** go through `handle_copy_result_about` / `handle_smb_result_about`: the loss lands on the
+  destination's session (the one the call rode), the payload names the file under the SOURCE's mount. ❌ Never the
+  source volume's funnel: its generations count other sessions, and a coinciding number would mark the wrong one lost.
+- **A server that refuses across shares** streams: a sibling TREE_CONNECT that fails without ending the session, or
+  `ACCESS_DENIED` on the resume key or a chunk across shares (`handle_copychunk_result`), answers `NotSupported`. Inside
+  one share `ACCESS_DENIED` stays `PermissionDenied`.
 
 - **Shape**: `stat` and the source open in one round trip (the dates come from the stat), then the resume key, then the
   destination open, then 16 MiB slices (`COPY_SLICE_BYTES`, one copychunk request at smb2's opening limits) through
@@ -1326,8 +1367,9 @@ engine-side contract (staging, fallback, cancel): `crates/cmdr-fs/DETAILS.md` §
   after it. `copy_within` wraps its bare callback as `ProgressOnly`, with no pause. Any failure or cancel closes the
   handle and deletes the partial before answering.
 - **A server without copychunk refuses the resume key** (`NOT_SUPPORTED`, `INVALID_DEVICE_REQUEST`, smb2's
-  `ErrorKind::Unsupported`), before `to` is touched. `handle_copy_result` maps that to `NotSupported`, the engine's
-  "stream it", ❌ never an `IoError`. `map_smb_error` keeps `Unsupported` as `IoError` for every other operation.
+  `ErrorKind::Unsupported`), before `to` is touched. `handle_copy_result_about` maps that to `NotSupported`, the
+  engine's "stream it", ❌ never an `IoError`. `map_smb_error` keeps `Unsupported` as `IoError` for every other
+  operation.
 - **The destination is created or truncated**, per the trait: smb2's public read-write open (`open_file_readwrite`,
   `FileOpenIf`) keeps what's there, so a non-empty one is emptied in place first (an empty `write_file_compound`, which
   keeps the file's identity) and reopened. The engine's fresh staging temp never pays that.
@@ -1338,6 +1380,14 @@ engine-side contract (staging, fallback, cancel): `crates/cmdr-fs/DETAILS.md` §
   destination truncated, an empty file, both dates kept, and the shared `copy_within` handshake. No fixture lacks
   copychunk, so the fallback is pinned by the refusal mapping's unit cells, plus the engine's
   `strategy_server_side_copy_tests.rs` fallback cell with a double. The QNAP answer is unverified.
+- **Evidence across shares** (verified on the Docker `smb-consumer-50shares` container, Samba 4.23.8, `share_01` to
+  `share_02` over one connection, 2026-12-02): Samba copies across shares of one session. `copy_across_shares_test.rs`
+  pins a 33 MB copy byte-for-byte with under 512 KB on both volumes' wires (`testing::wire_bytes`), the same on the
+  main-session fallback, one kept sibling tree across three files, cancel at a checkpoint leaving nothing, and the
+  fallback: a share the session can't connect (`share_99`) answering `NotSupported` with the destination untouched. The
+  app's `apps/desktop/src-tauri/src/operations_host/backend_suites/smb_cross_share_test.rs` pins a folder MOVE between
+  two shares through the real engine with only control frames on the wire. Whether a QNAP allows copychunk across shares
+  is unverified; a refusal streams.
 
 ## Copy concurrency and the credit window
 

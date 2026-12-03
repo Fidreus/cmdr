@@ -136,6 +136,13 @@ async fn build_addr(hostname: &str, ip_address: Option<&str>, port: u16) -> Stri
     }
 }
 
+/// How every share listing asks: hidden disk shares (`C$`) too, each marked by
+/// [`crate::convert_shares`], so the share list shows them when the person shows hidden
+/// files with no second dial. `IPC$` and printers never come back.
+fn share_list_options() -> smb2::ShareListOptions {
+    smb2::ShareListOptions::new().include_hidden(true)
+}
+
 /// Attempts to list shares as guest (anonymous).
 pub async fn try_list_shares_as_guest(
     hostname: &str,
@@ -170,7 +177,7 @@ pub async fn try_list_shares_as_guest(
     };
 
     let mut client = SmbClient::connect(config).await?;
-    client.list_shares().await
+    client.list_shares_with(share_list_options()).await
 }
 
 /// Attempts to list shares with credentials.
@@ -206,7 +213,7 @@ pub async fn try_list_shares_authenticated(
     };
 
     let mut client = SmbClient::connect(config).await?;
-    client.list_shares().await
+    client.list_shares_with(share_list_options()).await
 }
 
 /// Asks the server whether `params`' identity may open its share: session setup,

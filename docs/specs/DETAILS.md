@@ -15,38 +15,15 @@ Read this before adding, wiping, or reorganizing a spec.
 ## The specs
 
 - `app-path-plan.md`: **App paths travel through Rust as `std::path::Path`, so on Windows every remote and virtual path
-  gains `\` and no local copy lands.** A typed `AppPath`/`AppPathBuf` the `Volume` trait takes, with native paths only
-  at named crossings: pins first, a neutral `LocalVolume`, one trait flip, then crate-by-crate conversions in parallel.
+  gains `\` and no local copy lands.** The typed `AppPath` shipped, and its design lives in `crates/cmdr-fs/DETAILS.md`
+  § "App paths"; the spec holds only what's left for #1225 (10a's leftovers, the listing host seam, 10f, and 11).
   Issues: [#1225](https://github.com/getcmdr/cmdr/issues/1225), [#1232](https://github.com/getcmdr/cmdr/issues/1232).
-- `oplog-tree-plan.md`: **The Operation log shows a flat, capped list and can only undo a whole operation.** A
-  master–detail dialog over a backend-owned, windowed item tree with checkboxes, partial rollback through the real
-  engine, full keyboard, and a writer-maintained summary so two 2M-item operations stay fast. Issue:
-  [#1033](https://github.com/getcmdr/cmdr/issues/1033).
-- `demo-write-engine-plan.md`: **The browser demo can't copy, move, rename, delete, or undo.** The real write engine and
-  operation log compiled to WASM behind a local-disk facade and the `cmdr_fs::rt` seam, SQLite built with a mise-pinned
-  LLVM clang, then the transfer queue window. Issues: [#929](https://github.com/getcmdr/cmdr/issues/929),
-  [#302](https://github.com/getcmdr/cmdr/issues/302).
-- `viewer-crate-plan.md`: **The browser demo can't open a file, and the viewer core is untestable without the app.**
-  Move the viewer's core into a Tauri-free `crates/cmdr-viewer` behind one host seam, build it into the demo's WASM
-  engine, and open the real viewer window in the demo, media through `blob:` URLs. Issue:
-  [#302](https://github.com/getcmdr/cmdr/issues/302).
-- `saved-smb-shares.md`: **A saved SMB server holds only a host, not the user and share the person wants.** A share row
-  under its server, recorded at mount time, pinnable and openable like an SFTP place. Issue:
-  [cmdr-reports#7](https://github.com/getcmdr/cmdr-reports/issues/7).
-- `s3-support-plan.md`: **Cmdr can't reach files in S3, R2, B2, Wasabi, or Hetzner buckets.** One `crates/cmdr-s3`
-  backend with its own SigV4 layer, account → bucket places, server-side copies, and a rename capability so a folder
-  rename on S3 runs as a real move. Issue: [#119](https://github.com/getcmdr/cmdr/issues/119).
-- `nfs-support-plan.md`: **A stock NAS NFS export won't mount on a Mac without `sudo`, and Cmdr refuses `nfs://`.** Our
-  own user-space NFSv3 client in `crates/cmdr-nfs`, a reserved source port without root, pipelined reads and
-  COMMIT-vouched writes, claim-then-rename, and polling for changes. Built; its decisions already live in
-  `crates/cmdr-nfs/DETAILS.md`, so it's ready to wipe once it lands. Open: the QNAP manual pass. Issue:
-  [#304](https://github.com/getcmdr/cmdr/issues/304).
 - `elevated-file-operations.md`: **A user couldn't move root-owned files out of a folder their macOS user can't change,
   and had to finish with `sudo`.** An out-of-process native alert, a 24-hour Cmdr admin right, and a tiny on-demand root
   helper. Issues: [#107](https://github.com/getcmdr/cmdr/issues/107),
   [#280](https://github.com/getcmdr/cmdr/issues/280).
 - `error-report-triage-plan.md`: **Auto-sent error reports arrive one by one, and nothing says whether one is fixed,
-  known, or new.** Stable signatures, a D1 registry, fix trailers, and one daily digest. Issue:
+  known, or new.** Stable signatures, a D1 registry, and fix trailers, on the reports board's pipeline. Issue:
   [#108](https://github.com/getcmdr/cmdr/issues/108).
 - `search-arena-snapshot.md`: **Opening search waits ~1 s on every reopen past the idle window, and seconds on a
   session's first open.** Map a journaled columnar arena in place. Issue:
@@ -57,27 +34,13 @@ Read this before adding, wiping, or reorganizing a spec.
 - `db-first-listings-plan.md`: **Serve directory listings from the SQLite index instead of `readdir` + `stat`**, so
   first paint is a query. Blocked on a measurement first. Issues: [#244](https://github.com/getcmdr/cmdr/issues/244),
   [#245](https://github.com/getcmdr/cmdr/issues/245).
-- `data-dir-rename-spec-draft.md`: **Plain data-directory names** (`cmdr/`, not `com.veszelovszki.cmdr/`). Cosmetic and
-  low value; a timeboxed go/no-go comes first. Issues: [#282](https://github.com/getcmdr/cmdr/issues/282),
-  [#283](https://github.com/getcmdr/cmdr/issues/283).
-- `linux-builds-plan.md`: **A Linux release build (AppImage + .deb) and a website that offers it.** Three known Linux
-  gaps gate the download button. Issues: [#151](https://github.com/getcmdr/cmdr/issues/151),
-  [#284](https://github.com/getcmdr/cmdr/issues/284)–[#287](https://github.com/getcmdr/cmdr/issues/287).
 - `windows-port-plan.md`: **Cmdr on Windows, starting from platform code scattered across ad hoc `cfg` patterns.**
   Platform seams, typed OS errors, file identity, backend-reported capabilities, and an N-platform release, each a win
-  on its own, then the Windows arms behind them, then native feel. 66 sized tasks, phases 0–5 mostly done; which crates
-  compile for Windows, the honest stubs, and the open decisions for David are in the plan. Evidence and the build log in
-  `docs/notes/windows-port/`. Issue: [#942](https://github.com/getcmdr/cmdr/issues/942).
+  on its own, then the Windows arms behind them, then native feel. Phases 0–5 are done (a one-line index each); the plan
+  keeps the live "Windows build state" register, the open tasks, and the open decisions for David. Evidence and the
+  build log in `docs/notes/windows-port/`. Issue: [#942](https://github.com/getcmdr/cmdr/issues/942).
 - `dropbox-sync-status-linux.md`: **Cloud badges on Linux, which today are simply absent.** Holds the Dropbox socket
   protocol research and what a Linux arm needs. Issue: [#288](https://github.com/getcmdr/cmdr/issues/288).
-- `transfer-outages-and-cleanup-plan.md`: **Copies to a network share fail after a successful reconnect, and a failed
-  copy leaves temps and open handles behind.** One transport-fault classifier, a per-file step runner, safe-replace as a
-  landing mode, a connection generation, drain-don't-drop, and cleanup through outages. Issues:
-  [#489](https://github.com/getcmdr/cmdr/issues/489), [#490](https://github.com/getcmdr/cmdr/issues/490).
-- `log-redaction-markers-plan.md`: **Error-report bundles keep leaking file and folder names**, because the redactor
-  guesses where a name ends in free text. Mark every user value where the line is written, hash exact spans at bundle
-  time, keep a greedy regex fallback, and ratchet log sites over by crate. Issue:
-  [#491](https://github.com/getcmdr/cmdr/issues/491).
 
 ## Wiping a shipped spec
 

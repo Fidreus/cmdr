@@ -89,8 +89,6 @@
 
 <style>
     .content {
-        font-size: var(--font-size-sm);
-        color: var(--color-text-primary);
         /* Toasts default to a narrow column; give this one a bit more room so
            lines don't break awkwardly mid-sentence. */
         max-width: 28rem;

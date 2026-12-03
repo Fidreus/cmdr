@@ -45,7 +45,14 @@
   `compress`), 7z, LZH, a cabinet (stored, MSZIP, LZX, Quantum), RAR (selector 12; formats only ever append to
   `FORMATS`, so a seed keeps its format), and a single compressed file under every codec; walks the tree asserting every
   listed path is safe and consistent, then reads up to 256 KiB from each of the first three files. RAR seeds:
-  `seeds/archive_index/` `*.rar.bin`, the RAR fixtures behind a `0x0c` byte.
+  `seeds/archive_index/` `*.rar.bin`, the RAR fixtures behind a `0x0c` byte. The selector's high bit (`PASSWORD_BIT`)
+  gives a RAR the fixtures' password for the parse and the reads, so header decryption (RAR 5's encryption header and
+  per-header AES, RAR 4's salted blocks), the KDF caps, and the wrong-password blame path run; the low seven bits pick
+  the format, and other formats ignore the bit (7z's 2^19-round KDF would cost every input tens of milliseconds). Its
+  seeds are `*.pw.rar.bin` behind `0x8c`: the header-encrypted fixtures, both sets' first parts, and the data-encrypted
+  `cmdr*_encrypted`. The target turns on `cmdr_archive::fuzzing::cheap_rar_kdf` at init: real keys memoized across
+  inputs, and a RAR 5 cost past 2^15 refused `TooLarge`, so only a mutated salt pays for a derivation
+  (`crates/cmdr-archive/src/read/rar/fuzz_kdf.rs`).
 - `rar_headers`: the RAR 5 header and RAR 4 block parsers and the walk through `cmdr_archive::fuzzing` (RAR 4 blocks
   after a RAR 4 signature; otherwise RAR 5 headers, with or without the signature); asserts a header that parsed also
   parses from exactly its own bytes, which is what lets the walk's read-ahead window end right after one. Seeds: RAR 5

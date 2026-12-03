@@ -189,8 +189,18 @@ pub enum AgentErrorKind {
     /// URL points at a website or a sign-in page, so every send gets the same answer until the
     /// endpoint changes.
     NotAnAiApi,
-    /// Any other provider-side problem; detail is logged, never carried in the type.
+    /// The provider has no such model, or the base URL points at a path it doesn't serve (an
+    /// API's 404): every send gets the same answer until the model or endpoint changes.
+    ModelNotFound,
+    /// The provider rejected the request itself (any other 4xx but 408), so the same request
+    /// gets the same answer.
+    BadRequest,
+    /// Any other provider-side problem (a 5xx, a network drop, an unreadable answer); detail is
+    /// logged, never carried in the type.
     Provider,
+    /// Our own store (`main.db`) couldn't load or persist the thread mid-turn. Not the
+    /// provider's doing; the wake loop treats it as transient.
+    Store,
     /// The organization's managed policy refused a request mid-turn (the LLM client's backstop).
     /// The same wire kind the slot refuses with before a turn; not a failure.
     ManagedByOrganization(crate::managed_policy::ManagedAiRefusal),
@@ -215,7 +225,10 @@ impl AgentErrorKind {
             AgentErrorKind::RepeatedToolCall => "repeated_tool_call",
             AgentErrorKind::UnfinishedReply => "unfinished_reply",
             AgentErrorKind::NotAnAiApi => "not_an_ai_api",
+            AgentErrorKind::ModelNotFound => "model_not_found",
+            AgentErrorKind::BadRequest => "bad_request",
             AgentErrorKind::Provider => "provider",
+            AgentErrorKind::Store => "store",
             AgentErrorKind::ManagedByOrganization(_) => "managed_by_organization",
         }
     }
@@ -245,6 +258,8 @@ impl From<crate::agent::llm::types::AgentLlmError> for AgentErrorKind {
             AgentLlmError::Overloaded { .. } => AgentErrorKind::ProviderBusy,
             AgentLlmError::BudgetExhausted => AgentErrorKind::BudgetExhausted,
             AgentLlmError::NotAnAiApi(_) => AgentErrorKind::NotAnAiApi,
+            AgentLlmError::ModelNotFound(_) => AgentErrorKind::ModelNotFound,
+            AgentLlmError::BadRequest(_) => AgentErrorKind::BadRequest,
             AgentLlmError::Provider(_) => AgentErrorKind::Provider,
             AgentLlmError::Managed(refusal) => AgentErrorKind::ManagedByOrganization(refusal),
         }

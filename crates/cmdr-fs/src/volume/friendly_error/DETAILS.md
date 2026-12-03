@@ -55,7 +55,7 @@ and classification (`transfer-error-messages.ts`). There is no `friendly_error` 
 ## The permission-denied split
 
 `VolumeError::PermissionDenied` is one errno covering problems with nothing in common but the word "permission", so
-`volume_error.rs` picks between six reasons. The first three read the app path's own scheme (`refuser_of_path` in
+`volume_error.rs` picks between seven reasons. The first three read the app path's own scheme (`refuser_of_path` in
 `remote_paths.rs`, which the transfer path's `PermissionRefusal` asks too, so a pane and a copy can't disagree): no TCC
 gate or mount is involved, so they come first. None has an `action_kind`, and ❌ none is told apart by a message.
 
@@ -69,6 +69,23 @@ gate or mount is involved, so they come first. None has an `action_kind`, and �
 - **`ObjectStoreRefused`** for `s3://`: the account refused, either for its keys' permissions or because the provider
   paused it (a usage cap, a billing hold; B2's daily cap answers `403 AccessDenied`, live 2026-10-02). One answer covers
   both, so the FE names both.
+
+A native path's split (`local_denial_listing_error`, tested with faked probes in `denial_tests.rs`) first asks the
+kernel mount table which network share the path is on (`tcc_paths::network_share_of`, `getfsstat(MNT_NOWAIT)`). ❌ Never
+a `statfs` on the share for that: `statfs` asks the server, so a server refusing this Mac refuses it too, and the share
+stopped looking like one (getcmdr/cmdr#1651 landed on the local "No permission" advice that way).
+
+- **`NfsMountRefused`** for an `nfs` share whose root refuses too (or IS the refused path): the server turned this Mac
+  away. A `secure` export (QNAP, Synology, and TrueNAS write it by default) answers an unprivileged port with
+  `NFS3ERR_PERM`, which reaches us as `EPERM`, TCC's own errno, so the errno can't tell them apart; the filesystem
+  decides. No `action_kind`, a retry hint (the NAS may let this Mac in again), and the FE points at Cmdr's own NFS
+  client in Servers. An `nfs` share whose root opens refuses one folder: `RemotePermissionDenied`.
+  - Decision: TCC's probe is never asked on NFS. Why: `tcc_denial_is_plausible` reads the share root, and a server
+    refusing this Mac refuses that read with the same `EPERM`, so the probe answers "shut" for both causes and would
+    route every #1651 refusal back to the privacy advice. The cost: a Mac lacking the Network Volumes grant sees the
+    server screen on an NFS share (getcmdr/cmdr#1651, reviewed 2026-12-03, no live mount).
+- **`EACCES` on any mounted share** is `RemotePermissionDenied` without asking TCC: TCC answers `EPERM` only (verified
+  in `cmdr-index`'s `scanner/refusal.rs`).
 - **`TccRestricted`** when `tcc_paths::tcc_denial_is_plausible(path)` holds: a TCC gate covers the path AND that gate is
   itself shut. Carries `OpenPrivacySettings`, and the FE offers both escape hatches (Full Disk Access, per-folder Files
   & Folders).

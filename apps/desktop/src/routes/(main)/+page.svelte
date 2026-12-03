@@ -1,7 +1,7 @@
 <script lang="ts">
     import { onMount, onDestroy, tick } from 'svelte'
     import DualPaneExplorer from '#lib/file-explorer/pane/DualPaneExplorer.svelte'
-    import FunctionKeyBar from '#lib/file-explorer/pane/FunctionKeyBar.svelte'
+    import FunctionKeyBar from '#lib/file-explorer/pane/chrome/FunctionKeyBar.svelte'
     import OnboardingWizard from '#lib/onboarding/OnboardingWizard.svelte'
     import { refreshFdaStatus } from '#lib/onboarding/fda-status.svelte.js'
     import {
@@ -129,7 +129,7 @@
     } from '#lib/licensing/licensing-store.svelte.js'
     import { updateLicenseCommandName } from '#lib/commands/command-registry.js'
     import type { ExplorerAPI } from './explorer-api'
-    import type { SelectionAttachmentsRead } from '#lib/file-explorer/pane/selection-attachments-read.js'
+    import type { SelectionAttachmentsRead } from '#lib/file-explorer/selection/selection-attachments-read.js'
 
     /**
      * Onboarding wizard visibility. The wizard owns the first-launch path: FDA, AI consent,
@@ -207,6 +207,11 @@
     /** The bar's rows off macOS, which the bar and the main-menu button both draw. */
     const mainMenus = pageDrawsMenuBar() ? createMainMenus() : null
 
+    /** The status corner's FDA badge opens onboarding at its Full Disk Access step. */
+    function openOnboardingFromCorner(): void {
+        void openOnboardingFromMenuOrPalette(startupGatesCtx, 'menu')
+    }
+
     /**
      * Every teardown `onMount` starts, disposed by `onDestroy`. `onMount` is async, so the page
      * can unmount while it's parked on an await (a route change mid-startup); anything it starts
@@ -283,7 +288,7 @@
      * standing list of those two). The palette is reported apart because it never stands in
      * the way of its own rows.
      *
-     * No same-tick guard is needed here, unlike `#lib/file-explorer/pane/dialog-state.svelte.ts`:
+     * No same-tick guard is needed here, unlike `#lib/file-explorer/pane/dialogs/dialog-state.svelte.ts`:
      * every dispatch starts in an event handler (keydown, a menu event, a click), so a
      * `show* = true` set in an earlier turn has long since mounted and registered.
      */
@@ -854,9 +859,12 @@
         <MainMenuBar menus={mainMenus.menus} inert={menuBarInert()} revealOnly={menuChrome === 'barOnAlt'} />
     {/if}
 
-    <!-- The main-menu button, at the end of the tab row: GNOME's main menu, or the stand-in for a
-         bar the user hid. No rows, no button: the browser demo answers none. -->
-    {#snippet mainMenuButton()}
+    <!-- The end of the right pane's tab row, where the main-menu button shows: the status corner,
+         then the button (GNOME's main menu, or the stand-in for a bar the user hid). The corner
+         joins the row's flow here, because floating over the window's corner it would cover the
+         button (#1608). No rows, no button: the browser demo answers none. -->
+    {#snippet tabRowEnd()}
+        <StatusCorner placement="tabRow" onOpenOnboarding={openOnboardingFromCorner} />
         {#if mainMenus && mainMenus.menus.length > 0}
             <MainMenuButton
                 menus={mainMenus.menus}
@@ -1012,7 +1020,7 @@
                 <DualPaneExplorer
                     bind:this={explorerRef}
                     onCommand={dispatchers.explorer}
-                    tabRowEnd={showsMainMenuButton(menuChrome) ? mainMenuButton : undefined}
+                    tabRowEnd={showsMainMenuButton(menuChrome) ? tabRowEnd : undefined}
                 />
                 <!-- A broken rail closes with its own toast and reopens fine; the panes stay. -->
                 <DialogBoundary
@@ -1030,7 +1038,9 @@
                     <BulkRenameReviewDialog />
                 {/if}
             </DialogBoundary>
-            <StatusCorner onOpenOnboarding={() => void openOnboardingFromMenuOrPalette(startupGatesCtx, 'menu')} />
+            {#if !showsMainMenuButton(menuChrome)}
+                <StatusCorner onOpenOnboarding={openOnboardingFromCorner} />
+            {/if}
             <!-- These four own their visibility. A remount starts the stale-drive one closed; the
                  other three hold a paused operation's question that nothing can answer once its
                  dialog breaks, so closing one cancels that operation (without rolling back). -->
@@ -1119,9 +1129,9 @@
          * fixed-height title bar. The compounded scale (system × user) can
          * push `--font-size-sm` higher than this; `min()` keeps the rendered
          * size within bounds while still scaling down at small text sizes. */
-        font-size: min(var(--font-size-sm), 18px);
-        color: var(--color-text-secondary);
-        font-weight: 500;
+        font-size: min(var(--font-size-sm), 18px); /* allowed-typography: the title bar text is capped to the fixed bar height */
+        color: var(--color-text-secondary); /* allowed-typography: pairs with the capped title size */
+        font-weight: var(--font-weight-medium); /* allowed-typography: pairs with the capped title size */
     }
 
     .main-content {

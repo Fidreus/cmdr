@@ -32,6 +32,7 @@ describe('commands.connectToServer', () => {
         port: 445,
       },
       sharePath: null,
+      sharePathAsTyped: null,
     }
     ipc.mock('connect_to_server', () => result)
 

@@ -4,8 +4,7 @@
 whether that shrinks mimalloc's slack enough to change the allocator decision in `allocator-comparison-2026-09-23.md`.
 **Pooling removes 97–99% of the walker's thread creations, and changes neither memory nor CPU measurably.** The slack
 isn't thread churn: a round that created 19,713 threads against 905 ended within 1 MiB of it. So pooling doesn't move
-the allocator tradeoff: the system allocator's idle saving survives unchanged. Raw numbers:
-`walker-thread-pool-2026-09-27.csv` (one row per round, condition, and sample point; bytes).
+the allocator tradeoff: the system allocator's idle saving survives unchanged.
 
 ## The change
 

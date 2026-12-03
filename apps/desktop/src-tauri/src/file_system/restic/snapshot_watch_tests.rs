@@ -286,19 +286,31 @@ async fn only_a_pane_on_the_snapshots_root_arms_a_watch() {
     let repo = Repo::build("restic-live-decides").await;
     let view = repo.view().await;
     assert_eq!(
-        snapshot_watch::repo_a_listing_watches(&repo.volume_id, view.as_ref(), &repo.view_root()),
+        snapshot_watch::repo_a_listing_watches(
+            &repo.volume_id,
+            view.as_ref(),
+            &crate::test_support::native_app_path(repo.view_root())
+        ),
         Some(repo.repo.clone()),
         "the snapshots root is the one listing a new backup changes"
     );
     assert_eq!(
-        snapshot_watch::repo_a_listing_watches(&repo.volume_id, view.as_ref(), &repo.view_root().join("latest")),
+        snapshot_watch::repo_a_listing_watches(
+            &repo.volume_id,
+            view.as_ref(),
+            &crate::test_support::native_app_path(repo.view_root().join("latest"))
+        ),
         None,
         "a snapshot's own tree never changes"
     );
 
     let plain: Arc<dyn Volume> = Arc::new(InMemoryVolume::new("Plain"));
     assert_eq!(
-        snapshot_watch::repo_a_listing_watches(&repo.volume_id, plain.as_ref(), &repo.view_root()),
+        snapshot_watch::repo_a_listing_watches(
+            &repo.volume_id,
+            plain.as_ref(),
+            &crate::test_support::native_app_path(repo.view_root())
+        ),
         None,
         "a real folder named like the row is the parent's, not a view"
     );

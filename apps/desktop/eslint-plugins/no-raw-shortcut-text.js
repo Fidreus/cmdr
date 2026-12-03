@@ -47,7 +47,7 @@ const allowedPathFragments = [
   '/lib/downloads/global-shortcut-description.ts',
   // The search dialog's fixed keys, which no command owns: the table, its matcher, and its key hints.
   '/lib/query-ui/query-keys.ts',
-  '/lib/file-explorer/pane/FunctionKeyBar.svelte',
+  '/lib/file-explorer/pane/chrome/FunctionKeyBar.svelte',
   '/lib/settings/mcp-main-bridge.ts',
 ]
 

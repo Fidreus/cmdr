@@ -1,7 +1,6 @@
 //! Text to app path: `parse` normalizes, `from_normalized` only validates.
 
 use std::borrow::Cow;
-use std::fmt;
 
 use super::escape::{self, EscapeRefusal, Namer};
 use super::shape::{is_scheme_url, is_unc};
@@ -9,74 +8,65 @@ use super::{AppPath, AppPathBuf, PathFlavor, PathKind};
 
 /// Why a text is no app path. Carries no text: the input is someone's path, and the caller
 /// that logs a refusal logs the input through `LogPrivate` beside it.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
 pub enum NotAnAppPath {
     /// The empty text.
+    #[error("an empty path")]
     Empty,
     /// No root this flavor knows: `foo/bar`, `~/x`, or `C:/x` under POSIX.
+    #[error("a path with no root")]
     Relative,
     /// A POSIX-shaped `/x` under the Windows flavor, where it would mean the CURRENT
     /// drive's root, or a drive or UNC path where only POSIX ones belong.
+    #[error("a path shaped for another OS")]
     WrongFlavor,
     /// `C:foo`: that drive's current directory, not a root.
+    #[error("a drive-relative path")]
     DriveRelative,
     /// A bare `C:` reported by the OS: also that drive's current directory to Win32. A
     /// person typing `C:` means `C:/`, which [`AppPathBuf::parse`] reads.
+    #[error("a bare drive letter")]
     BareDrive,
     /// A `\` in a drive or UNC path's text, where it's never a name character.
+    #[error("a backslash in a drive or UNC path")]
     Backslash,
     /// A UNC root with no server or share: `//server`, `//`.
+    #[error("a UNC path with no server or share")]
     MissingShare,
     /// One of Win32's device namespaces: `\\.\…`, `\\?\Volume{…}`, `\\?\GLOBALROOT\…`, or
     /// a UNC server of `?` or `.`. None names a folder a pane can show.
+    #[error("a Windows device path")]
     DevicePath,
     /// A `..` name. Resolving it by text can retarget a path across a symlink, so only a
     /// volume answers it (`..` typed by a person goes through the app's resolver first).
+    #[error("a `..` name")]
     DotName,
     /// An empty, `.`, or `..` name inside a verbatim `\\?\` path, which NTFS refuses.
+    #[error("an empty, `.`, or `..` name in a verbatim path")]
     VerbatimName,
     /// A NUL anywhere but at the start of an MTP pick segment (NUL plus a decimal id).
+    #[error("a NUL outside a pick segment")]
     Nul,
     /// A name mixing byte escapes and unit escapes, which no namer makes.
+    #[error("a name mixing two escape alphabets")]
     MixedEscape,
     /// A UNC server holding a NUL or spelled `..`, which names no server.
+    #[error("a UNC server name that names no server")]
     BadServer,
     /// A typed Windows name of only dots and spaces (`...`, `. `): Windows strips a name's
     /// trailing dots and spaces, which leaves none.
+    #[error("a name of only dots and spaces")]
     BlankName,
     /// A native name that needs an escape (it isn't valid Unicode text, or it holds an
     /// escape-range code point), refused by [`AppPathBuf::from_native_unicode`], the crossing
     /// that makes no escape. The caller keeps that child native and counts it, ❌ never drops it.
+    #[error("a native name that isn't plain Unicode text")]
     NotUnicode,
     /// Text [`AppPath::from_normalized`] was given that isn't in canonical form: a trailing
     /// `/`, a repeated `/`, a `.` name, a lowercase drive letter, or non-canonical escapes.
+    #[error("a path not in canonical form")]
     NotCanonical,
 }
-
-impl fmt::Display for NotAnAppPath {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(match self {
-            NotAnAppPath::Empty => "an empty path",
-            NotAnAppPath::Relative => "a path with no root",
-            NotAnAppPath::WrongFlavor => "a path shaped for another OS",
-            NotAnAppPath::DriveRelative => "a drive-relative path",
-            NotAnAppPath::BareDrive => "a bare drive letter",
-            NotAnAppPath::Backslash => "a backslash in a drive or UNC path",
-            NotAnAppPath::MissingShare => "a UNC path with no server or share",
-            NotAnAppPath::DevicePath => "a Windows device path",
-            NotAnAppPath::DotName => "a `..` name",
-            NotAnAppPath::VerbatimName => "an empty, `.`, or `..` name in a verbatim path",
-            NotAnAppPath::Nul => "a NUL outside a pick segment",
-            NotAnAppPath::MixedEscape => "a name mixing two escape alphabets",
-            NotAnAppPath::BadServer => "a UNC server name that names no server",
-            NotAnAppPath::BlankName => "a name of only dots and spaces",
-            NotAnAppPath::NotUnicode => "a native name that isn't plain Unicode text",
-            NotAnAppPath::NotCanonical => "a path not in canonical form",
-        })
-    }
-}
-
-impl std::error::Error for NotAnAppPath {}
 
 impl From<EscapeRefusal> for NotAnAppPath {
     fn from(_: EscapeRefusal) -> Self {
@@ -418,7 +408,7 @@ impl AppPath {
     pub fn from_normalized_as(text: &str, flavor: PathFlavor) -> Result<&AppPath, NotAnAppPath> {
         validate_canonical_any(text)?;
         let path = AppPath::new_unchecked(text);
-        if flavor == PathFlavor::Posix && matches!(path.kind(), PathKind::Drive | PathKind::Unc) {
+        if flavor == PathFlavor::Posix && matches!(super::shape::root_of(text).0, PathKind::Drive | PathKind::Unc) {
             return Err(NotAnAppPath::WrongFlavor);
         }
         Ok(path)

@@ -19,7 +19,7 @@ ruleTester.run('cmdr/no-raw-key-match', rule, {
     // The intended path: the whole combo, resolved through the registry.
     {
       code: `if (eventMatchesCommand(e, 'selection.selectAll')) selectAll()`,
-      filename: 'src/lib/file-explorer/pane/selection-keys.ts',
+      filename: 'src/lib/file-explorer/pane/input/selection-keys.ts',
     },
     // REJECTING modifiers is the safe direction — a bare `W`, not a superset.
     // (`routes/viewer/viewer-keyboard.ts` § handleToggleKey.)
@@ -28,7 +28,7 @@ ruleTester.run('cmdr/no-raw-key-match', rule, {
       filename: 'src/routes/viewer/viewer-keyboard.ts',
     },
     // A bail-out guard ahead of the key tests: the guarded body holds no key test.
-    // (`pane/selection-dialog-keys.ts`, verbatim — a documented class-of-key matcher.)
+    // (`pane/input/selection-dialog-keys.ts`, verbatim — a documented class-of-key matcher.)
     {
       code: `function classifySelectionDialogKey(e) {
         if (e.metaKey || e.altKey || e.ctrlKey) return null
@@ -36,17 +36,17 @@ ruleTester.run('cmdr/no-raw-key-match', rule, {
         if (e.key === '-' || e.code === 'Minus') return 'open-remove'
         return null
       }`,
-      filename: 'src/lib/file-explorer/pane/selection-dialog-keys.ts',
+      filename: 'src/lib/file-explorer/pane/input/selection-dialog-keys.ts',
     },
     // The other class-of-key matcher: modifier reads, but no literal key test at all.
-    // (`pane/type-to-jump-keys.ts`, verbatim.)
+    // (`pane/type-to-jump/type-to-jump-keys.ts`, verbatim.)
     {
       code: `function isTypeToJumpChar(e) {
         if (e.metaKey || e.ctrlKey || e.altKey) return false
         if (e.key.length !== 1) return false
         return /^[a-zA-Z0-9]$/.test(e.key)
       }`,
-      filename: 'src/lib/file-explorer/pane/type-to-jump-keys.ts',
+      filename: 'src/lib/file-explorer/pane/type-to-jump/type-to-jump-keys.ts',
     },
     // Routing on "carries a modifier" with the key tests in the OTHER branch is the
     // shape that makes the viewer exact. (`viewer-keyboard.ts` § handleKeyDown.)
@@ -163,7 +163,7 @@ ruleTester.run('cmdr/no-raw-key-match', rule, {
     // Nested: the modifier guards a body that holds the literal key test.
     {
       code: `if (e.altKey) { if (e.key === 'ArrowDown') goToEnd() }`,
-      filename: 'src/lib/file-explorer/pane/cursor-nav-keys.ts',
+      filename: 'src/lib/file-explorer/pane/input/cursor-nav-keys.ts',
       errors: [{ messageId: 'rawKeyMatch' }],
     },
     // Two required modifiers, one report each.

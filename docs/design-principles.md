@@ -23,7 +23,7 @@
     so the Linux version can grow into it.
   - **How.** Ask the backend what the platform offers and how it behaves (`hasCapability()`, the platform conventions,
     `docs/guides/platform-seams.md`), never a bare "is this Windows" check: the same value then serves Linux without
-    rework. The roadmap for Windows is `docs/specs/windows-port-plan.md` § "Native feel".
+    rework. The roadmap for Windows is `docs/specs/windows-port-plan.md` § "Phase 7: native feel".
 - Always apply radical transparency: make the internals of what's happening available. Like, don't just put a "Syncing"
   spinner but write exactly what's happening. Don't overshare/overcomplicate, but the user must understand what's
   happening to an extent that they could explain it to someone else if asked.

@@ -111,8 +111,8 @@
         border: 1px solid var(--color-border);
         border-radius: var(--radius-sm);
         font-family: var(--font-system);
-        font-size: var(--font-size-xs);
-        color: var(--color-text-primary);
+        font-size: var(--font-size-xs); /* allowed-typography: key glyph sizing */
+        color: var(--color-text-primary); /* allowed-typography: resets the colour inside quieter text */
         white-space: nowrap;
         /* ❌ Don't drop this. A chip is `inline-flex`, so its bare key text becomes an
            ANONYMOUS block flex item, and `text-indent` is inherited: a hanging-indent

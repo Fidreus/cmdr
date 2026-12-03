@@ -239,7 +239,7 @@ Right after the schema gate, at both dispatch entries (`execute_tool`, and `agen
 or a handler reads it. Handlers keep reading strings; the strings are the resolved app paths.
 
 - **Each path through `AppHost::registry().resolve_typed(text, None, TypedBy::Agent)`** (`go_to_path/mod.rs`,
-  `docs/specs/app-path-plan.md` § "Typed and pasted `..`"): `~` expands, names are literal, `.` names and a trailing
+  `crates/cmdr-fs/DETAILS.md` § "Typed `..`: the volume answers it"): `~` expands, names are literal, `.` names and a trailing
   `/` drop (so `x/link/` names the link), and each `..` after a name asks the volume holding it, so `x/link/../y` is
   the link target's sibling on POSIX and `x/y` on Windows, where `ls` and Explorer put it. A path with no `..` asks no
   volume. Refusals are typed tool errors with `data: { reason, field, path }`: `pathRelative` (no pane to read it
@@ -263,11 +263,12 @@ or a handler reads it. Handlers keep reading strings; the strings are the resolv
   `subst` drive or a mapped share on Windows, still holds its own folders). A non-Unicode physical name compares by
   its nearest Unicode ancestor, and a walk that can't finish refuses `pathUnanswered`.
 - **A review re-checks a stored destination** (#1354): a link can appear under it while the group waits, so the review
-  read (`commands/agent/suggested_ops.rs::destination_lands_on`, every render) re-runs the `WriteTarget` walk through
+  read (`commands/agent/suggested_ops_checks.rs::destination_lands_on`, every render) re-runs the `WriteTarget` walk through
   `write_lands_off_volume` and the card names `destinationLandsOn`, where the files really go. Disclosed, ❌ never
   refused at approval: an approved group runs as if the person started it (`agent/suggested_ops/CLAUDE.md`). A walk
   past the host's 2 s deadline (a hung mount) is `Landing::Unchecked`, which the card shows as `destinationState:
-  unknown` ("couldn't check"), ❌ never as landing where its text says.
+  unknown` ("couldn't check"), ❌ never as landing where its text says. The walk takes a slot of the list's
+  destination-check gate (`held`), freed when the walk's thread ends (`agent/suggested_ops/DETAILS.md`).
 - **Which fields** is `fields(tool)`: JSON pointers with `*` over arrays, plus a scope string (split and re-spelled by the search parser's own rules,
   `cmdr_search::query::split_scope_segments` and `escape_scope_value`, so a quoted or `\,`-escaped part can't hide a
   `..`; `!` excludes; only absolute parts resolved, a `~name` staying a pattern) and `await`'s `value` under `condition: "path"`.
@@ -364,6 +365,9 @@ gate and before the handler, only when `admit` answers Ask, so direct mode never
   `noWindow`, each in `data.refusal`; another dialog in the way is `data.blockingDialog`. One question at a time, in
   `ToolAskRegistry`: a second is `blockingDialog: "tool-ask"`. A reload wakes the wait (`register_known_dialogs`), and
   the drop guard takes the question down however the wait ends, a dropped future included.
+- **Before the main window's frontend first registers its dialogs, the answer is `noWindow` at once**
+  (`SoftDialogTracker::frontend_registered`, a one-way latch). The window exists about 30–40 s before a cold dev
+  frontend mounts, so a call there used to put up a question nothing listened for, and wait until the mount woke it.
 - **Decision: raw `emit_to` for the two events**, with the specta structs naming the wire and the types. The specta
   helper panics when events aren't mounted, and one of these sends runs in a destructor.
 - **Decision: `open_under_cursor`'s last check is in the frontend**, in `entry-activation.ts::openForTool`, at the moment
@@ -406,6 +410,19 @@ driving a dev build can reach everything. The agent never gets it, and ❌ no pr
   `cmdr://` resources stays allowed.
 - **On**, an outside client's successful content read lands in the security log, by tool and never by path
   (`McpContentRead`).
+- **Off, a `Sensitive` call waits for a person**, and the reply can't say so until it ends: the transport answers in
+  plain JSON (`../mcp/DETAILS.md`), so no progress note can go out mid-call. What a caller sees instead: the MCP
+  `initialize` instructions (`mcp/handler.rs`'s `INSTRUCTIONS`), `tool-ask` under `cmdr://state` dialogs, and a
+  `tools::ask` INFO line when the question goes up. A client timeout under `ASK_EXPIRY` ends as `cancelled` and takes
+  the question down, which reads like a hang (#1204).
+
+**How a QA agent quits a dev app.** Launch it in direct mode (`CMDR_MCP_DIRECT_MODE=1 pnpm dev --worktree <slug>`, from
+the worktree); then `quit {}` answers at once: `quitting` with nothing running, the process and its `pnpm dev` wrapper
+gone a moment later, or `held` with the copy that holds it, answered by `dialog_confirm {"type": "quit-confirmation"}`
+or `dialog {"action": "close", "type": "quit-confirmation"}`, or quitting by itself when the 15 s countdown runs out
+(verified on a debug worktree build, `./scripts/mcp-call.sh`, 2026-12-02). Off direct mode, `quit {}` puts the
+question in front of a person and waits up to five minutes; with nobody there, stop the app by its pid instead
+(`pgrep -fl '<worktree>/target/debug/Cmdr'`, then `kill <pid>`; `apps/desktop/DETAILS.md` § Running).
 
 ## The `Session` tier
 
@@ -522,7 +539,7 @@ tool-result JSON the model reads.
   once (§ The location contract), then reads THAT volume's index: its immediate children (`Index::list_children`) plus
   its own recursive size stats (`Index::dir_stats`) and a `Coverage` block naming `source: index`. The result echoes
   `location`. A folder no index lists (an unindexed share, or ground the index hasn't reached) is read live once
-  instead, `source: live` (§ The live source); a resolved volume that isn't connected answers from the index its last
+  instead, `source: live` (`source: archive` inside an archive, § The live source); a resolved volume that isn't connected answers from the index its last
   walk left on disk, `source: offlineIndex` (§ The honesty contract), or `volumeNotConnected` when that index doesn't
   list the folder, and an unplaceable one the resolver's miss. Ordered by `sortBy` (`name` / `size` / `modified`) and paged by `limit` / `offset`;
   `type` narrows to files or folders. **`sortBy: "size"` is the disk-usage answer for ONE folder's children**;
@@ -917,6 +934,19 @@ holding a blocking-pool thread until the syscall returns (the same posture as `c
 it no new path starts, and each unlaunched path is an empty slot. The policy is a `RunnerConfig` value and the per-path
 work an injected `InspectFn`, so the tests drive both phases with millisecond budgets and no hung mount.
 
+**Shared passes (`one_pass.rs`).** Two or more paths inside one archive whose name says sequential access (a 7z, a
+RAR, a compressed tar, a cab; `one_pass::groups`, pure) run as ONE unit of concurrency: a blocking thread opens one
+`Volume::open_sequential_extract` over every member the per-path read would extract (it passed the sensitive gate,
+routes into that archive, and the index calls it a plain, unencrypted file under the 256 MiB cap), streams each into
+its own viewer temp, and hands it to the runner as a ready read, which then runs under that member's own
+`PATH_TIMEOUT`. The pass gets `PATH_TIMEOUT` to hand over each next member (counted from when the runner asks) and the
+call deadline over all; past either, its cancel flips and it's abandoned like a wedged path. Decision/Why: a per-member
+read of a solid archive re-decodes the prefix in front of it, so a 200-path batch was O(n²). Every member the pass
+didn't hand over (left out by the plan, or everything after a failure, a stall, or an unexpected yield) reads alone
+afterwards in the same slot, and the handed-over read is the per-path read's own tail
+(`archive::row_from_extracted`), so a pass changes how fast rows come, never what they say. Pinned by
+`one_pass_tests.rs` (one open for a solid 7z batch, rows equal to reading alone).
+
 **The `unanswered` contract.** `shape_ok` runs `fit_to_result_budget` over the rows that exist, then names every
 requested path with no row in the kept prefix: cut by the size ceiling, never launched, or abandoned without a row.
 `total` is the paths asked, `returned` the rows carried, `truncated` is `returned < total`. The model joins rows back
@@ -1289,7 +1319,7 @@ transcript 179, or ground the index hasn't reached), and whose share has no live
 volume's own `indexStatus` beside it, `authoritative: true` unless the cap cut it, and a note that folder sizes need an
 index: folder rows and the folder's own `size` are ABSENT, never the inode's 4 KB or a `0 B`.
 
-- **Gate first, on the target links resolve to.** For a volume whose paths are `std::fs` paths, `gate_local` resolves
+- **Gate first, on the target links resolve to.** For a volume whose paths are `std::fs` paths, `gate_local` (`read/listing/gate.rs`) resolves
   the target one component at a time and checks each place against the Full Disk Access gate BEFORE `lstat` touches it
   (`fda_gate::is_fda_pending_runtime` + `tcc_paths::is_potentially_tcc_restricted`). ❌ Never `std::fs::canonicalize`
   first: it stats a link's target to resolve it, which for a link into `~/Documents` (or the first touch of a network
@@ -1320,13 +1350,21 @@ index: folder rows and the folder's own `size` are ABSENT, never the inode's 4 K
 - **The listing is the pane's open** (`cmdr_listing::entries_as_stored`), so a typed path in another Unicode form (an NFD
   `Testföretag AB` against an NFC share) finds the stored spelling. ❗ Through the volume's plain read, ❌ never its pane
   read: a server's share list (`smb://<server>`) answers from the share cache or `NotConnected`, never a dial (#324).
+- **Inside an archive, the pane's routing serves it.** A path with an archive-named component (`release.zip`,
+  `release.zip/docs`; `archive_boundary_candidate_at`, lexical) first gates the ARCHIVE's own path on its volume, since
+  the resolve then stats and sniffs it, and only then asks the pane's resolve (`live.rs::LiveRoute`, production
+  `VolumeManager::resolve_to_list`). An archive route lists through its `ArchiveVolume` with `coverage.source: archive`
+  (no drive index looks inside one); a name that only looks like an archive (a folder `foo.zip`) resolves plain and is
+  gated and listed whole. A resolve that couldn't decide an archive (`unconfirmed`, its parent hung) answers
+  `unreachable`, ❌ never a plain read off a guess. An archive inside an archive answers `notAFolder` naming #1549.
 
 Its misses ride the same shape as the resolver's (`LocationMissResult::on`, `location` naming the volume):
 `needsDiskAccess` (the FDA question is open, or macOS privacy refused the read; the `detail` says which),
 `unreachable` (past the deadline, another read on the volume still stuck, or the volume dropping mid-read), `notFound`
 (nothing there, a link loop, or a link off the volume, whose `detail` names the volume and path to ask instead),
-`notAFolder` (a file, or an archive inside an archive; each backend words a file read as a folder its own way, macOS
-`ENOTDIR` and Windows a missing path, so `live.rs::names_a_file` asks the volume what is there after a vague failure),
+`notAFolder` (a file, or an archive inside an archive, whose `detail` names #1549; each backend words a file read as a
+folder its own way, macOS `ENOTDIR` and Windows a missing path, so `live.rs::names_a_file` asks the volume what is there
+after a vague failure),
 `excluded` (names the folder the index skips), `permissionDenied`
 (the folder's own permissions: Full Disk Access won't help), and `cancelled`.
 

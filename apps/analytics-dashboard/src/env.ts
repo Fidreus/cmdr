@@ -11,7 +11,8 @@ const optional = { schema: (value: string | undefined) => value || undefined }
 
 /**
  * Every variable the dashboard reads, all private (`$app/env/private`). On Cloudflare they come from the
- * Pages project's secrets; under `vite dev`, from `.env`. The list and where each value lives:
+ * Worker's secrets and the non-secret `vars` in `wrangler.jsonc`; under `vite dev`, from `.env` plus
+ * those same `vars`. The list and where each value lives:
  * `DETAILS.md` § Deployment and env vars.
  */
 export const variables = defineEnvVars({

@@ -48,6 +48,6 @@
     }
 
     .favorite-shortcut-input:focus {
-        outline: none;
+        outline: none; /* allowed-focus-ring: the accent border is the focus indicator */
     }
 </style>

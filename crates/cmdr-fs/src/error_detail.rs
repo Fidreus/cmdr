@@ -166,7 +166,8 @@ impl fmt::Display for ErrorDetail {
     }
 }
 
-/// So a detail can ride inside an `io::Error` ([`ErrorDetail::from_io`]).
+/// So a detail can ride inside an `io::Error` ([`ErrorDetail::from_io`]). Manual: `Display`
+/// forwards to a private `Inner`'s text or cause, which `#[error]` can't express.
 impl std::error::Error for ErrorDetail {}
 
 /// The plain text, quoted, exactly as the `String` this replaces printed.

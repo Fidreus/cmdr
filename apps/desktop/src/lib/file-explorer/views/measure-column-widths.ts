@@ -15,6 +15,7 @@ import type { FileSizeFormat, FileSizeUnit } from '#lib/settings/types.js'
 import { joinSegments, type FormattedDate } from '#lib/settings/format-utils.js'
 import { createPretextMeasure } from '#lib/utils/shorten-middle.js'
 import { getEffectiveScale, onDebouncedScaleChange } from '#lib/text-size.svelte.js'
+import { paneFontFamily, paneFontPx } from '#lib/font-metrics/pane-font-size.js'
 
 import type { DirStats } from './file-list-utils'
 import {
@@ -35,18 +36,16 @@ export interface ColumnWidths {
   date: number
 }
 
-/** Base font size of the file-list columns at scale 1, in CSS pixels. */
-const BASE_FONT_PX = 12
-
 /**
  * Builds the CSS `font` shorthand for `.col-date`, `.col-size`, `.col-ext`
- * scaled by the current effective text size. Pretext's README warns
- * `system-ui` is unsafe for layout accuracy, so we lead with `-apple-system`
- * which resolves on macOS.
+ * scaled by the current effective text size, in the family the rows render in
+ * (`paneFontFamily`: the resolved `--font-system`, so Segoe UI under the
+ * Windows look). Pretext's README warns `system-ui` is unsafe for layout
+ * accuracy; every look's stack names a concrete family first (`-apple-system`,
+ * `'Segoe UI Variable Text'`), so `system-ui` is only ever a late fallback.
  */
 function buildFont(scale: number): string {
-  const px = Math.max(1, Math.round(BASE_FONT_PX * scale))
-  return `${String(px)}px -apple-system, BlinkMacSystemFont, sans-serif`
+  return `${String(paneFontPx(scale))}px ${paneFontFamily()}`
 }
 
 /**

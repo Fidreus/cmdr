@@ -5,7 +5,7 @@
  * turns an edit to it into a full-suite run of `pnpm check svelte-tests-related`. When the
  * closure reached `ipc/bindings.ts` and all of `tauri-commands/` (through the logger and the
  * settings store), three related runs in four were the whole suite:
- * `docs/notes/performance/local-check-lanes-2026-11-05.md`.
+ * `docs/notes/local-check-lanes-2026-11-05.md`.
  *
  * The walk follows static imports, side-effect imports, and dynamic `import()`s (Vite's graph
  * sees all three), and skips `import type` (erased before Vite sees it) and packages.

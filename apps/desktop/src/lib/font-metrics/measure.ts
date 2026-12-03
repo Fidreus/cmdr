@@ -17,23 +17,25 @@ export interface FontSpec {
   fontSize: number
 }
 
-/** What `'system'` means to Canvas. Matches the UI's own font stack. */
+/** What `'system'` means to Canvas when the caller names no stack: the house look's. */
 const SYSTEM_FONT_STACK = '-apple-system, BlinkMacSystemFont, system-ui, sans-serif'
 
 /**
  * Parses a font ID of the form `family-weight-size` (for example
- * `system-400-12`) into a Canvas font spec, resolving `'system'` to the real
- * stack. Falls back per-component rather than throwing: a malformed ID should
- * still measure *something* rather than leave every column unsized.
+ * `system-400-12`) into a Canvas font spec, resolving `'system'` to
+ * `systemStack`: the UI's resolved `--font-system` (`paneFontFamily`), so
+ * the Windows look measures Segoe UI. Falls back per-component rather than
+ * throwing: a malformed ID should still measure *something* rather than leave
+ * every column unsized.
  */
-export function parseFontId(fontId: string): FontSpec {
+export function parseFontId(fontId: string, systemStack: string = SYSTEM_FONT_STACK): FontSpec {
   const parts = fontId.split('-')
   const family = parts[0] || 'system'
   const weight = Number.parseInt(parts[1] || '400', 10)
   // A float: a scaled list renders at a fractional size (`getCurrentFontId`).
   const size = Number.parseFloat(parts[2] || '12')
   return {
-    fontFamily: family === 'system' ? SYSTEM_FONT_STACK : family,
+    fontFamily: family === 'system' ? systemStack : family,
     fontWeight: Number.isFinite(weight) ? weight : 400,
     fontSize: Number.isFinite(size) ? size : 12,
   }

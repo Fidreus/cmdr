@@ -1160,9 +1160,9 @@
   "@commands.serversConnect.label": {
     "sourceHash": "6188f47"
   },
-  "commands.shareMountBack.label": "Скасувати відкриття спільної папки або повернутися назад",
+  "commands.shareMountBack.label": "Скасувати відкриття спільної папки або повернутися назад до списку",
   "@commands.shareMountBack.label": {
-    "sourceHash": "ae57399"
+    "sourceHash": "ecb026a"
   },
   "commands.volumeSelect.label": "Вибрати том",
   "@commands.volumeSelect.label": {

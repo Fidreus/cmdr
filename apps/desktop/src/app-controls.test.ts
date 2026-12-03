@@ -240,7 +240,7 @@ describe('Windows typography and motion (`app-type-motion-windows.css`)', () => 
   it('puts every size step on the WinUI type ramp, except the 10px badge step', () => {
     // TextBlock_themeresources.xaml: Caption 12, Body 14, BodyLarge 18, Subtitle 20, Title 28, TitleLarge 40, Display 68
     const ramp = new Set([12, 14, 18, 20, 28, 40, 68])
-    const steps = ['--font-size-sm', '--font-size-md', '--font-size-lg', '--font-size-xl']
+    const steps = ['--font-size-sm', '--font-size-pane', '--font-size-md', '--font-size-lg', '--font-size-xl']
     const off = steps
       .map((name) => [name, px(windowsType.get(name) ?? houseRoot.get(name) ?? '')] as const)
       .filter(([, size]) => !ramp.has(size))

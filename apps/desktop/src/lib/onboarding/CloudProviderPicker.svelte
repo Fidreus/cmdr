@@ -156,7 +156,7 @@
         <!-- svelte-ignore a11y_click_events_have_key_events -->
         <li
             id={optionId(preset.id)}
-            class="provider-option"
+            class="provider-option type-small"
             class:active={preset.id === value}
             class:refused={isRefused(preset.id)}
             role="option"
@@ -199,8 +199,6 @@
     .provider-option {
         padding: var(--spacing-xxs) var(--spacing-sm);
         border-radius: var(--radius-sm);
-        color: var(--color-text-primary);
-        font-size: var(--font-size-sm);
         line-height: var(--font-line-height-prose);
         transition: background var(--transition-base), color var(--transition-base);
     }
@@ -211,13 +209,13 @@
 
     .provider-option.active {
         background: var(--color-accent-subtle);
-        color: var(--color-text-primary);
-        font-weight: 500;
+        font-weight: var(--font-weight-medium);
     }
 
     /* The list is the focus owner, so the active option shows the focus ring while the
        `<ul>` has focus (mirrors a native listbox's highlighted row). */
     .provider-list:focus-visible .provider-option.active {
+        /* allowed-focus-ring: the active row (not itself focusable) is the list's focus indicator */
         outline: 2px solid var(--color-accent);
         outline-offset: -2px;
     }
@@ -235,6 +233,6 @@
     }
 
     .provider-note {
-        font-size: var(--font-size-xs);
+        font-size: var(--font-size-xs); /* allowed-typography: inline note inside a primary-weight label, color follows the row */
     }
 </style>

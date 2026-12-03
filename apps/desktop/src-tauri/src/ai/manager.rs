@@ -438,6 +438,10 @@ fn honored_provider(provider: String, local_ai_offered: bool) -> String {
     }
 }
 
+/// Whether `configure_ai` already ran in this process: its first call is the launch, which the
+/// wake loop tells apart from a settings change (`WakeControl::ProviderConfigured`).
+static CONFIGURED_THIS_RUN: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
 /// Stores provider + context size + OpenAI config in manager state.
 /// If provider is `local` and model is installed and hardware is supported, starts the server
 /// in a background task. If provider is NOT `local` and a server is running, stops it.
@@ -535,6 +539,16 @@ pub fn configure_ai<R: Runtime>(
     // The wake loop gates on whether a provider can answer, and it caches that rather than
     // asking per live batch. This is the one place the answer can move.
     crate::agent::wake::refresh_readiness(&app);
+    // Readiness only speaks when a gate MOVES, and a bad key swapped for a good one (or a retired
+    // model for a served one) is `Ready` both times. This lifts the backoff the old provider earned.
+    // ⚠️ The run's FIRST push is the launch configuring the settings it quit with, not a change, so
+    // it keeps the refusal streak the wake loop stored (and with it the corner's notice).
+    let first_this_run = !CONFIGURED_THIS_RUN.swap(true, std::sync::atomic::Ordering::Relaxed);
+    crate::agent::wake::send_control(if first_this_run {
+        crate::agent::wake::WakeControl::ProviderConfigured
+    } else {
+        crate::agent::wake::WakeControl::ProviderChanged
+    });
 
     // The endpoint Cmdr starts with is committed (read from `settings.json`), so its windows are
     // fetched in the background; a later one (maybe a base URL mid-typing) waits for a connection

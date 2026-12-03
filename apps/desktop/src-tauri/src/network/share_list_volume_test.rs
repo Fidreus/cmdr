@@ -93,7 +93,26 @@ fn share(name: &str, comment: Option<&str>) -> ShareInfo {
         name: name.to_string(),
         is_disk: true,
         comment: comment.map(str::to_string),
+        is_hidden: false,
     }
+}
+
+/// A hidden share (`C$`), as a listing marks it.
+fn hidden_share(name: &str) -> ShareInfo {
+    ShareInfo {
+        is_hidden: true,
+        ..share(name, None)
+    }
+}
+
+/// `Testnas` with a hidden `C$` beside `public`.
+fn testnas_with_a_hidden_share() -> FakeShares {
+    let mut shares = testnas();
+    shares.dialed.insert(
+        "id-testnas".to_string(),
+        Ok(listed(vec![hidden_share("C$"), share("public", None)])),
+    );
+    shares
 }
 
 fn listed(shares: Vec<ShareInfo>) -> ShareListResult {
@@ -187,6 +206,31 @@ async fn a_pane_lists_a_servers_shares_as_folders() {
     // A share draws as stacked folders, ❌ not the plain `dir` folder.
     assert!(entries.iter().all(|entry| entry.icon_id == SHARE_ICON_ID));
     assert_eq!(shares.dials(), vec![("id-testnas".to_string(), Freshness::Cached)]);
+}
+
+/// A hidden share (`C$`) is a hidden row, so the pane's show-hidden setting decides whether
+/// it shows (and dims it when it does), as for a dotfile. Its metadata row says so too.
+#[tokio::test]
+async fn a_hidden_share_is_a_hidden_row() {
+    let mut fake = testnas_with_a_hidden_share();
+    fake.cache.insert(
+        "id-testnas".to_string(),
+        listed(vec![hidden_share("C$"), share("public", None)]),
+    );
+    let (volume, _) = volume(fake);
+
+    let entries = volume
+        .list_directory_for_pane(&app("smb://testnas"), None, None)
+        .await
+        .expect("the share list lists");
+    let rows: Vec<(&str, bool)> = entries
+        .iter()
+        .map(|entry| (entry.name.as_str(), entry.is_hidden))
+        .collect();
+    assert_eq!(rows, vec![("C$", true), ("public", false)]);
+
+    let row = volume.metadata(&app("smb://testnas/C$")).expect("the share's row");
+    assert!(row.is_hidden);
 }
 
 /// ⌘R on a share list re-reads past the cache.
@@ -833,6 +877,28 @@ async fn metadata_never_dials() {
     assert!(shares.dials().is_empty());
 }
 
+/// A typed `smb://testnas/C%24` names the `C$` share; a share whose real name holds a
+/// `%` (`a%41`, with no `aA` beside it) still answers by its name as written, and an
+/// escape that doesn't read (`50%ZZ`) stays raw.
+#[tokio::test]
+async fn a_share_answers_by_its_decoded_name_else_as_typed() {
+    let mut shares = testnas();
+    shares.cache.insert(
+        "id-testnas".to_string(),
+        listed(vec![share("C$", None), share("a%41", None), share("50%ZZ", None)]),
+    );
+    let (volume, _) = volume(shares);
+
+    for (path, name) in [
+        ("smb://testnas/C%24", "C$"),
+        ("smb://testnas/a%41", "a%41"),
+        ("smb://testnas/50%ZZ", "50%ZZ"),
+    ] {
+        let entry = volume.get_metadata(&app(path)).await.expect(path);
+        assert_eq!(entry.name, name, "{path}");
+    }
+}
+
 /// ❗ Every answer a read-only, unwatched, unindexed, non-exporting volume owes. The
 /// trait's defaults aren't all "no": `supports_local_fs_access` defaults to `true`,
 /// which would hand `smb://<server>/<share>` to Quick Look and `std::fs` as a local path.
@@ -952,6 +1018,50 @@ async fn the_engine_lists_the_servers_list_and_a_host_found_relists_it() {
     assert!(!shown_after_close);
     assert!(shares.dials().is_empty(), "neither the open nor the re-list dials");
     assert_eq!(*shares.cache_reads.lock_ignore_poison(), 0);
+}
+
+/// The engine shows a hidden share only to a pane showing hidden files, and turning the
+/// setting on or off re-filters the open share list with no dial.
+#[tokio::test]
+async fn the_engine_shows_a_hidden_share_only_while_hidden_files_are_shown() {
+    use cmdr_listing::{PaneMarks, RowSpan};
+    let (volume, shares) = volume(testnas_with_a_hidden_share());
+    let volume_id = cmdr_fs::testing::unique_test_id("share-list-hidden");
+    get_volume_manager().register(&volume_id, Arc::new(volume));
+    let listing_id = uuid::Uuid::new_v4().to_string();
+    let id = ListingId::new(listing_id.clone());
+    read_to_end(
+        crate::listing_host::listings(),
+        &request(&listing_id, &volume_id, "smb://testnas/"),
+    )
+    .await
+    .expect("the pane's open completes");
+
+    let listings = crate::listing_host::listings();
+    let names = |include_hidden: bool| -> Vec<String> {
+        listings
+            .file_range(&id, RowSpan { start: 0, count: 10 }, include_hidden)
+            .expect("the listing is open")
+            .into_iter()
+            .map(|entry| entry.name)
+            .collect()
+    };
+    let without = names(false);
+    let with = names(true);
+    let marks = PaneMarks::default();
+    let shown = listings.set_include_hidden(&id, true, None, marks).map(|_| ());
+    let hidden_again = listings.set_include_hidden(&id, false, None, marks).map(|_| ());
+    let dials = shares.dials().len();
+    listings.end(&id);
+    get_volume_manager().unregister(&volume_id);
+
+    assert_eq!(without, vec!["public".to_string()]);
+    assert_eq!(with, vec!["C$".to_string(), "public".to_string()]);
+    assert!(
+        shown.is_ok() && hidden_again.is_ok(),
+        "the setting toggles on the open list"
+    );
+    assert_eq!(dials, 1, "toggling re-filters, ❌ never dials");
 }
 
 /// ❗ #324 and the Keychain-once rule: the unforced refresh a delete or trash sends to

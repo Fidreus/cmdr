@@ -27,11 +27,11 @@ import {
 } from '#lib/tauri-commands/index.js'
 import { getAppLogger } from '#lib/logging/logger.js'
 import { getSetting } from '#lib/settings/settings-store.js'
-import { readPressedRows, type PressedPane } from '../pane/pressed-rows'
+import { readPressedRows, type PressedPane } from '../pane/listing/pressed-rows'
 import { cancelClickToRename } from '../rename/rename-activation'
 import { renderDragImage } from './drag-image-renderer'
 import { isTouchPress } from './touch-hold'
-import { checkTransferSourceGuard } from '../pane/transfer-entry'
+import { checkTransferSourceGuard } from '../pane/file-operations/transfer-entry'
 import { addToast } from '#lib/ui/toast/index.js'
 
 /** Gets the drag threshold from settings (minimum distance in pixels to trigger drag) */
@@ -39,11 +39,23 @@ export function getDragThreshold(): number {
   return getSetting('advanced.dragThreshold')
 }
 
-/** Name of the temp icon file */
-const TEMP_ICON_FILENAME = 'drag-icon.png'
+/**
+ * Every drag writes its image to its own `$TEMP/cmdr-drag-<unique>.png`, so a session's
+ * cleanup removes only its own file. With one shared name, an ended session's late cleanup
+ * deleted the image the next drag had just written, and the start failed with "Drag icon
+ * missing" (ERR-R53YX). The `fs` capability scope in `src-tauri/capabilities/default.json`
+ * allows exactly this pattern.
+ */
+const TEMP_DRAG_IMAGE_PREFIX = 'cmdr-drag-'
 
-/** Name of the temp rendered drag image file */
-const TEMP_DRAG_IMAGE_FILENAME = 'drag-image.png'
+let tempDragImageCounter = 0
+
+/** A temp path no other drag (in this or another running instance) shares. */
+async function uniqueTempDragImagePath(): Promise<string> {
+  tempDragImageCounter += 1
+  const unique = `${Date.now().toString(36)}-${String(tempDragImageCounter)}-${Math.random().toString(36).slice(2, 8)}`
+  return join(await tempDir(), `${TEMP_DRAG_IMAGE_PREFIX}${unique}.png`)
+}
 
 /** Info for a file being dragged, used to render the drag image and overlay icons. */
 export interface DragFileInfo {
@@ -236,18 +248,42 @@ export function clearSelfDragIdentity(): void {
   selfDragIdentity = null
 }
 
-/** Pending temp file cleanup: stored during drag, executed when session ends. */
-let pendingImageCleanup: (() => Promise<void>) | null = null
+/**
+ * The current session's temp drag image, removed when the session ends. The file must
+ * survive the whole drag: the native swizzle reads it from disk on every window exit.
+ */
+let pendingImagePath: string | null = null
+
+/** Removes one temp drag image. A missing file is fine: there's nothing left to tidy. */
+async function removeTempDragImage(path: string): Promise<void> {
+  try {
+    const { remove } = await import('@tauri-apps/plugin-fs')
+    await remove(path)
+  } catch {
+    // Already gone.
+  }
+}
 
 /**
- * Ends the self-drag session: clears Rust state and deletes the temp drag image.
- * Idempotent; safe to call from both the drop handler and the startDrag finally block.
+ * Makes `path` the session's image. A previous session that never reached a drop (it
+ * ended outside our window) still owns its file; the OS runs one drag at a time, so that
+ * drag is over and its file goes now.
+ */
+function claimTempDragImage(path: string): void {
+  const previous = pendingImagePath
+  pendingImagePath = path
+  if (previous !== null && previous !== path) void removeTempDragImage(previous)
+}
+
+/**
+ * Ends the self-drag session: clears Rust state and deletes the session's temp drag image.
+ * Idempotent; safe to call from both the drop handler and a refused start.
  */
 export async function endSelfDragSession(): Promise<void> {
-  const cleanup = pendingImageCleanup
-  pendingImageCleanup = null
+  const imagePath = pendingImagePath
+  pendingImagePath = null
   await clearSelfDragOverlay()
-  if (cleanup) await cleanup()
+  if (imagePath !== null) await removeTempDragImage(imagePath)
 }
 
 /**
@@ -265,10 +301,15 @@ export async function endNativeDrag(): Promise<void> {
 
 const log = getAppLogger('drag')
 
-/** Starts the OS drag, ending our side of it if the backend refuses. */
-async function startNativeDrag(paths: string[], iconPath: string, sourceVolumeId: string): Promise<void> {
+/**
+ * Runs a drag start to the end. Any step that rejects (the selection snapshot, an overlay
+ * IPC, the backend refusing the start) leaves the gesture without a drag, so it ends our
+ * side with a WARN log. Left unhandled, it auto-sent an error report for a drag the user
+ * simply retries.
+ */
+async function endDragOnFailure(start: Promise<void>): Promise<void> {
   try {
-    await startDragPaths(paths, iconPath, sourceVolumeId)
+    await start
   } catch (error: unknown) {
     log.warn('The drag didn’t start: {error}', { error })
     await endNativeDrag()
@@ -286,9 +327,7 @@ let activeDrag: {
 
 /** Decodes a base64 data URL and writes it to a temp file, returning the file path */
 async function writeIconToTemp(dataUrl: string): Promise<string> {
-  // Get temp directory and build path
-  const tempPath = await tempDir()
-  const iconPath = await join(tempPath, TEMP_ICON_FILENAME)
+  const iconPath = await uniqueTempDragImagePath()
 
   // Extract base64 data from data URL (format: data:image/png;base64,...)
   const base64Match = dataUrl.match(/^data:image\/\w+;base64,(.+)$/)
@@ -311,22 +350,9 @@ async function writeIconToTemp(dataUrl: string): Promise<string> {
   return iconPath
 }
 
-/** Cleans up the temp icon file */
-async function cleanupTempIcon(): Promise<void> {
-  try {
-    const tempPath = await tempDir()
-    const iconPath = await join(tempPath, TEMP_ICON_FILENAME)
-    const { remove } = await import('@tauri-apps/plugin-fs')
-    await remove(iconPath)
-  } catch {
-    // Ignore cleanup errors (file may not exist)
-  }
-}
-
 /** Writes a canvas drag image to a temp PNG file and returns the path. */
 async function writeDragImageToTemp(canvas: HTMLCanvasElement): Promise<string> {
-  const tempPath = await tempDir()
-  const imagePath = await join(tempPath, TEMP_DRAG_IMAGE_FILENAME)
+  const imagePath = await uniqueTempDragImagePath()
 
   const blob = await new Promise<Blob>((resolve, reject) => {
     canvas.toBlob((result) => {
@@ -342,32 +368,16 @@ async function writeDragImageToTemp(canvas: HTMLCanvasElement): Promise<string> 
   return imagePath
 }
 
-/** Cleans up the temp drag image file */
-async function cleanupTempDragImage(): Promise<void> {
-  try {
-    const tempPath = await tempDir()
-    const imagePath = await join(tempPath, TEMP_DRAG_IMAGE_FILENAME)
-    const { remove } = await import('@tauri-apps/plugin-fs')
-    await remove(imagePath)
-  } catch {
-    // Ignore cleanup errors
-  }
-}
-
 /**
  * Resolves the drag icon path: if file infos are available, renders a rich canvas image.
  * Falls back to the simple cached icon.
  */
-async function resolveDragIconPath(
-  iconId: string,
-  fileInfos: DragFileInfo[] | undefined,
-): Promise<{ path: string; usedCanvas: boolean } | null> {
+async function resolveDragIconPath(iconId: string, fileInfos: DragFileInfo[] | undefined): Promise<string | null> {
   // Try rich canvas image first
   if (fileInfos && fileInfos.length > 0) {
     try {
       const canvas = await renderDragImage(fileInfos)
-      const path = await writeDragImageToTemp(canvas)
-      return { path, usedCanvas: true }
+      return await writeDragImageToTemp(canvas)
     } catch {
       // Fall through to simple icon
     }
@@ -378,8 +388,7 @@ async function resolveDragIconPath(
   if (!iconDataUrl) return null
 
   try {
-    const path = await writeIconToTemp(iconDataUrl)
-    return { path, usedCanvas: false }
+    return await writeIconToTemp(iconDataUrl)
   } catch {
     return null
   }
@@ -460,14 +469,14 @@ export function startSelectionDragTracking(
       // arbitrates the actual operation via modifier keys live during the drag (Alt → Copy,
       // Cmd → Move, Ctrl-Alt → Link), so we no longer pass mode here.
       if (ctx.type === 'single') {
-        void performSingleFileDrag(ctx.path, ctx.iconId, ctx.sourceVolumeId, ctx.fileInfo)
+        void endDragOnFailure(performSingleFileDrag(ctx.path, ctx.iconId, ctx.sourceVolumeId, ctx.fileInfo))
       } else if (ctx.type === 'selection') {
-        void performSelectionDrag(ctx)
+        void endDragOnFailure(performSelectionDrag(ctx))
       } else {
         // `paths` context: the FE already has resolved paths (search-results
         // pane via the snapshot store). Route through `start_drag_paths` so
         // the backend doesn't need a listing-cache lookup.
-        void performPathsDrag(ctx)
+        void endDragOnFailure(performPathsDrag(ctx))
       }
 
       cancelDragTracking()
@@ -538,20 +547,17 @@ async function performSingleFileDrag(
   fileInfo?: DragFileInfo,
 ): Promise<void> {
   const fileInfos = fileInfo ? [fileInfo] : undefined
-  const resolved = await resolveDragIconPath(iconId, fileInfos)
-  if (!resolved) return
+  const iconPath = await resolveDragIconPath(iconId, fileInfos)
+  if (!iconPath) return
+  claimTempDragImage(iconPath)
 
   // Record the true identity so our own drop builds the transfer from the source
   // volume + path, not the lossy pasteboard round-trip. The single path IS the
   // path as the source volume knows it (volume-relative for MTP).
   recordSelfDragIdentity(sourceVolumeId, [filePath])
 
-  // Store cleanup for later; the temp file must survive the entire drag session
-  // because the native swizzle reads it from disk on every window exit.
-  pendingImageCleanup = resolved.usedCanvas ? cleanupTempDragImage : cleanupTempIcon
-
   // Store rich image path so native swizzle can swap to it on window exit
-  await prepareSelfDragOverlay(resolved.path)
+  await prepareSelfDragOverlay(iconPath)
 
   // Seed the swizzle with our best-guess op so the very first draggingEntered:
   // returns Move (no badge) instead of wry's hardcoded Copy ("+"). 'move' wins
@@ -563,7 +569,7 @@ async function performSingleFileDrag(
   // Don't reset draggingFromSelf after the start call; it resolves before the
   // OS delivers drop/leave events. The flag is cleared by the drop handler.
   draggingFromSelf = true
-  await startNativeDrag([filePath], resolved.path, sourceVolumeId)
+  await startDragPaths([filePath], iconPath, sourceVolumeId)
 }
 
 /**
@@ -583,25 +589,23 @@ async function performSelectionDrag(context: SelectionDragContext): Promise<void
   if (pressed.kind !== 'read' || pressed.value.length === 0) return
   const sourcePaths = pressed.value
 
-  const resolved = await resolveDragIconPath(context.iconId, context.fileInfos)
-  if (!resolved) return
+  const iconPath = await resolveDragIconPath(context.iconId, context.fileInfos)
+  if (!iconPath) return
+  claimTempDragImage(iconPath)
 
   // The recorded identity is the dragged set itself: the paths as the source
   // volume knows them, for our own drop to build its transfer from.
   recordSelfDragIdentity(context.sourceVolumeId, sourcePaths)
 
-  // Store cleanup for later; the temp file must survive the entire drag session
-  pendingImageCleanup = resolved.usedCanvas ? cleanupTempDragImage : cleanupTempIcon
-
   // Store rich image path so native swizzle can swap to it on window exit
-  await prepareSelfDragOverlay(resolved.path)
+  await prepareSelfDragOverlay(iconPath)
 
   // Seed the swizzle with our best-guess op; see performSingleFileDrag comment.
   await setSelfDragResolvedOperation('move')
 
   // Don't reset draggingFromSelf after startDrag; see performSingleFileDrag comment.
   draggingFromSelf = true
-  await startNativeDrag(sourcePaths, resolved.path, context.sourceVolumeId)
+  await startDragPaths(sourcePaths, iconPath, context.sourceVolumeId)
 }
 
 /**
@@ -611,18 +615,17 @@ async function performSelectionDrag(context: SelectionDragContext): Promise<void
 async function performPathsDrag(context: PathsDragContext): Promise<void> {
   if (context.paths.length === 0) return
 
-  const resolved = await resolveDragIconPath(context.iconId, context.fileInfos)
-  if (!resolved) return
+  const iconPath = await resolveDragIconPath(context.iconId, context.fileInfos)
+  if (!iconPath) return
+  claimTempDragImage(iconPath)
 
   // The FE already holds the resolved paths (search-results snapshot), so the
   // recorded identity carries them verbatim.
   recordSelfDragIdentity(context.sourceVolumeId, context.paths)
 
-  pendingImageCleanup = resolved.usedCanvas ? cleanupTempDragImage : cleanupTempIcon
-
-  await prepareSelfDragOverlay(resolved.path)
+  await prepareSelfDragOverlay(iconPath)
   await setSelfDragResolvedOperation('move')
 
   draggingFromSelf = true
-  await startNativeDrag(context.paths, resolved.path, context.sourceVolumeId)
+  await startDragPaths(context.paths, iconPath, context.sourceVolumeId)
 }

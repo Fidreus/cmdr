@@ -15,16 +15,16 @@ Some notes here are load-bearing rather than historical. Those are grouped below
 - `archive-extraction-baseline.md` — the `cmdr-archive` extraction, the pilot the backend-crate boundary was measured
   on. **Its numbers are provisional**: the machine was contended and the volume near-full throughout, so most readings
   are withdrawn and the note carries the procedure for re-taking them.
-- `transfer-extraction-baseline.md` — the write engine, operation log, and `LocalPosixVolume` leaving the app crate
-  (#415). Before half only; its committed Criterion baseline sits beside it, and its driver is
-  `scripts/transfer-baseline/`.
+- `transfer-extraction-baseline.md`: the write engine, operation log, and `LocalPosixVolume` leaving the app crate
+  (#415), and the paired-run method any re-measurement uses.
 
 **A model eval's regression record**, which a rerun compares against:
 
 - `about-verdict-eval.md`: what the "Tell me about this" card's AI take does on real models (three Claude classes and
   the local model, five languages, an Opus judge), the evidence behind which prompt ships, which classes write no take,
-  and Local staying off, plus every flagged take per round in `about-verdict-eval/`. Read it before changing the
-  verdict's prompt, projection, or default model.
+  and Local staying off, plus round five's full results (the shipping setup) in
+  `about-verdict-eval/round-5-2026-11-14.md`. Read it before changing the verdict's prompt, projection, or default
+  model.
 
 **Drafts waiting on David:**
 
@@ -33,6 +33,10 @@ Some notes here are load-bearing rather than historical. Those are grouped below
   any Windows build reaches anyone outside.
 
 **Dated records:**
+
+- `smb-vs-macos-bench-2026-12-03.md`: Cmdr's SMB client against the macOS `smbfs` mount on a QNAP NAS (listing, walking,
+  big and small copies both ways, copies within a share, a tree delete), cold, with the harness to rerun it. The one
+  source for every public SMB speed claim.
 
 - `rar-decode-throughput-2026-11-28.md`: Cmdr's RAR decode speed (compcol) against `unar` and RARLAB's `rar` on a 183 MB
   corpus, RAR 5 normal and solid and RAR 4, and how to re-measure.
@@ -49,8 +53,6 @@ Some notes here are load-bearing rather than historical. Those are grouped below
 - `windows-port/real-windows-check-2026-11-25.md`: PRs #1447–#1459 on the real Windows 10 desktop (folder search, open
   and reveal, Shell icons, the junk set, the index watch, clipboard and drag with Explorer, remote names), one line per
   check, and the bugs it filed.
-- `ci-gate-review-2026-11-05.md`: the adversarial review of the per-lane CI (lane markers, Rust test scope, runner
-  allowlist) before it landed: every false-green path it found, the fixes, and what it checked and found sound.
 - `local-network-after-update-2026-11-06.md`: why Local Network stopped applying after each in-place update (#1019),
   measured on real releases on macOS 27.0.1: `nehelper` caches the replaced binary's UUID, and what does and doesn't
   make it re-read. Read it before touching `updater/platform/macos/local_network_refresh.rs` or the updater's bundle
@@ -64,33 +66,19 @@ Some notes here are load-bearing rather than historical. Those are grouped below
   cargo-sweep can't do about it, and the reflink-clone experiments behind the mark-and-sweep's rules (dropping
   `incremental/` wholesale made a new worktree's first clippy-linux run 2m39s instead of 29 s). The evidence behind
   `scripts/check/checks/DETAILS.md` § "The target volume sweeps itself".
+- `local-check-lanes-2026-11-05.md`: what our own `pnpm check` lanes cost (about 42 machine-hours in 14 days), the seven
+  ranked cuts, and the four that landed. A sibling of `check-cpu-contention.md` and `cargo-lane-feature-thrash.md`.
+- `incidents/2026-07-31-transfer-wedge/README.md`: the forensic record of a cross-volume copy that wedged on an `smb2`
+  send-lock hang (fixed in smb2 0.15.0): the timeline, what was ruled out and how, and the resolution. Code comments and
+  transfer tests cite it as their regression anchor.
 
 - `docs/hackathon-submission.md`: what changed for OpenAI Build Week (2026) and how it was built. Kept for the record;
   nothing current depends on it.
 
-**QA handoffs**, deleted once QA'd:
-
-- `demo-video-footage.md` — the long-form footage `pnpm marketing:clips --video` recorded for the 90-second demo video
-  (#693): what each beat shows, where it lives, what's missing, and the app bugs the recording surfaced.
-- `demo-video-report.md` — the two 90-second promos rendered from that footage (`tools/demo-video/`): what's in them,
-  the review's frame and audio-level results, what needs David's ear and eye, and how to swap in real webcam footage.
-
-- `smb2-030-qa-2026-10-14.md` — what the `smb2` 0.30.0 upgrade changed for a share user, how to see each change, and the
-  four proposals it didn't build (streamed rows, resumable uploads, atomic landing, rename detection).
-
 **Runbooks for a one-off operation**, deleted once it's done:
-
-- `eu-data-moves-2026-11.md`: keeping Cmdr's data in the EU (#805): what's live, the email, R2, and D1 cutovers with
-  their rollbacks, the local-only copy tool, and the public passages that changed.
-- `github-org-move.md`: moving the repo from `vdavid/cmdr` to the `getcmdr` org (#476): the swap script, what only David
-  can click, the transfer-day order, and how to verify or reverse the move.
 
 **Load-bearing for a decision that hasn't been made yet:**
 
-- `ipc-dead-code-audit.md`: every frontend wrapper and Tauri command nothing called, as of 2026-10-03, with why. **Three
-  are missing features, not leftovers** (no way to remove a saved AI key, MCP's "focus settings" does nothing, and
-  indexing stops for memory without telling anyone), and three more are product calls. Read it before deleting an unused
-  IPC entry point: some of them are the only trace of a feature that lost its UI.
 - `self-move-to-applications-2026-08-25.md` — whether Cmdr could move itself to Applications instead of only telling the
   user to, measured on macOS 26.5.2 rather than reasoned. **The FDA worry is answered: nothing in TCC records a path**,
   so a moved bundle keeps its grant, and the note carries the four measurements plus the one 30-second check that closes
@@ -291,10 +279,6 @@ Some notes here are load-bearing rather than historical. Those are grouped below
   class, and the leads that turned up nothing so nobody re-runs them. Keep it until its two open recommendations (a
   mount-kind answer for `LocalPosixVolume`, and measuring FSEvents on an `smbfs` mount) are settled.
 
-- `data-safety-hunt-2026-10/README.md`: the second data-safety hunt (#147), 13 slices outside the transfer engines, each
-  hunted and verified, ranked into 44 defects with one issue draft each, plus what each slice didn't read. Keep it until
-  the drafts are filed and its coverage gaps are either hunted or accepted.
-
 **Design research behind a roadmapped feature nobody has started:**
 
 - `totalcmd-plugin-analysis.md` — the only design artifact for "Add plugins". Covers all four Total Commander plugin
@@ -339,8 +323,8 @@ Some notes here are load-bearing rather than historical. Those are grouped below
 
 - `linux-gaps-2026-08-10.md` — what a Linux user actually hits: the inotify watcher that never starts because one
   unreadable directory aborts the recursive watch, the `Cmd+` menu accelerators that bind to Super rather than Ctrl, and
-  the 504 macOS-specific strings in the English catalog. Contributed alongside the Linux `.deb` bundling, and kept
-  because Linux isn't advertised, so nothing here has an issue behind it.
+  the 504 macOS-specific strings in the English catalog. Each now has an issue (#151 open, #284 fixed, #285 open); the
+  note stays as the evidence the Linux release issues (#286, #287) rest on.
 
 **An incident diagnosis kept for the lever it rules out:**
 

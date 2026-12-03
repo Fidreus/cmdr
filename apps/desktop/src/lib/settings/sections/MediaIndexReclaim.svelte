@@ -110,7 +110,7 @@
 
 {#if offer && preview}
     <div class="mi-reclaim">
-        <p class="mi-reclaim-line">
+        <p class="mi-reclaim-line type-caption">
             {tString('settings.mediaIndex.reclaim.line', {
                 totalText: formatInteger(preview.totalStored),
                 total: preview.totalStored,
@@ -137,7 +137,5 @@
 
     .mi-reclaim-line {
         margin: 0 0 var(--spacing-xs);
-        color: var(--color-text-secondary);
-        font-size: var(--font-size-sm);
     }
 </style>

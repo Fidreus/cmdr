@@ -68,7 +68,7 @@
     }
 </script>
 
-<div class="wake-digest">
+<div class="wake-digest type-small-note">
     <button type="button" class="digest-toggle" aria-expanded={expanded} onclick={() => (expanded = !expanded)}>
         <span class="glyph"><Icon name="bot" size={13} aria-hidden="true" /></span>
         <span class="label">{summary}</span>
@@ -108,8 +108,6 @@
     .wake-digest {
         display: flex;
         flex-direction: column;
-        font-size: var(--font-size-xs);
-        color: var(--color-text-secondary);
         background: var(--color-bg-tertiary);
         border-radius: var(--radius-md);
     }
@@ -172,7 +170,6 @@
         text-overflow: ellipsis;
         white-space: nowrap;
         font-family: var(--font-mono);
-        color: var(--color-text-secondary);
     }
 
     .counts,

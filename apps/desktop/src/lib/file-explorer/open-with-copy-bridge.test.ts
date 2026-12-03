@@ -1,7 +1,8 @@
 /**
  * Tests for the "Open with" notices: what the person is told when they picked an app
  * for a file inside an archive, and either nothing opened or the app got a read-only copy,
- * and when the file has no path any app can open.
+ * and when the file has no path any app can open. A locked archive asks for its password
+ * instead, and retries the launch once it has it.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import type {
@@ -11,7 +12,10 @@ import type {
   OpenWithCopySource,
   OpenWithNoPlainPath,
   OpenWithNotOnThisMac,
+  OpenWithUnlock,
 } from '#lib/ipc/bindings.js'
+import type { BrowseUnlockRequest } from './pane/dialogs/dialog-props'
+import type { ExplorerAPI } from '../../routes/(main)/explorer-api'
 
 /** Only the fields these cells assert on; the real options type is wider. */
 type ToastOptions = { level: string; timeoutMs: number; id: string }
@@ -31,7 +35,9 @@ const unlistenLaunched = vi.fn()
 let emitNotOnThisMac: (payload: OpenWithNotOnThisMac) => void
 const unlistenNotOnThisMac = vi.fn()
 let emitNoPlainPath: (payload: OpenWithNoPlainPath) => void
+const retryOpenWith = vi.hoisted(() => vi.fn<(retryId: string) => Promise<{ type: 'expired' } | null>>())
 vi.mock('#lib/tauri-commands/index.js', () => ({
+  retryOpenWith,
   onOpenWithNoPlainPath: (handler: (payload: OpenWithNoPlainPath) => void) => {
     emitNoPlainPath = handler
     return Promise.resolve(vi.fn())
@@ -56,21 +62,107 @@ import { startOpenWithCopyBridge } from './open-with-copy-bridge'
 const TWO_GIB = 2 * 1024 * 1024 * 1024
 
 function refused(reason: OpenWithCopyRefusal, source: OpenWithCopySource = 'archive'): OpenWithCopyRefused {
-  return { fileName: 'holiday.mov', appName: 'QuickTime Player', reason, source }
+  return { fileName: 'holiday.mov', appName: 'QuickTime Player', reason, source, unlock: null }
 }
+
+const LOCKED_ROW = '/Users/test_user_1/trip.zip/holiday.mov'
+
+function unlockFor(retryId: string): OpenWithUnlock {
+  return { retryId, parentVolumeId: 'root', path: LOCKED_ROW }
+}
+
+/** A locked archive's refusal: none tried yet, or `wrongAttempt`, parked under `retryId`. */
+function locked(retryId: string, wrongAttempt = false): OpenWithCopyRefused {
+  return {
+    ...refused({ kind: 'needsPassword', container: 'archive', wrongAttempt }),
+    unlock: unlockFor(retryId),
+  }
+}
+
+const promptUnlock = vi.fn<(info: BrowseUnlockRequest) => void>()
+let explorer: ExplorerAPI | undefined
 
 beforeEach(async () => {
   addToast.mockClear()
+  promptUnlock.mockClear()
+  retryOpenWith.mockReset()
+  retryOpenWith.mockResolvedValue(null)
+  explorer = { promptUnlock } as unknown as ExplorerAPI
   liveShortcuts.mockImplementation((commandId) => (commandId === 'file.view' ? ['F3'] : []))
   unlisten.mockClear()
   unlistenLaunched.mockClear()
-  await startOpenWithCopyBridge()
+  await startOpenWithCopyBridge(() => explorer)
+})
+
+/** The prompt the bridge raised last. */
+function lastPrompt(): BrowseUnlockRequest {
+  const call = promptUnlock.mock.calls.at(-1)
+  if (!call) throw new Error('no prompt was raised')
+  return call[0]
+}
+
+describe('the open-with password prompt', () => {
+  it('asks for the password instead of a toast, naming the container by the locked row', () => {
+    emitRefused(locked('retry-1'))
+
+    expect(addToast).not.toHaveBeenCalled()
+    expect(promptUnlock).toHaveBeenCalledTimes(1)
+    expect(lastPrompt()).toMatchObject({
+      volumeId: 'root',
+      path: LOCKED_ROW,
+      container: 'archive',
+      wrongAttempt: false,
+    })
+  })
+
+  it('retries the parked launch once the password is in', () => {
+    emitRefused(locked('retry-1'))
+
+    lastPrompt().retry()
+
+    expect(retryOpenWith).toHaveBeenCalledExactlyOnceWith('retry-1')
+  })
+
+  // A wrong password only shows on the retry: the backend parks the launch again under a
+  // new id and refuses it as a wrong attempt, which brings the prompt back saying so.
+  it('asks again, as a wrong attempt, when the retry is refused again', () => {
+    emitRefused(locked('retry-1'))
+    lastPrompt().retry()
+
+    emitRefused(locked('retry-2', true))
+
+    expect(promptUnlock).toHaveBeenCalledTimes(2)
+    expect(lastPrompt().wrongAttempt).toBe(true)
+    lastPrompt().retry()
+    expect(retryOpenWith).toHaveBeenLastCalledWith('retry-2')
+    expect(addToast).not.toHaveBeenCalled()
+  })
+
+  it('keeps quiet when a retry has nothing parked any more', async () => {
+    retryOpenWith.mockResolvedValue({ type: 'expired' })
+    emitRefused(locked('retry-1'))
+
+    lastPrompt().retry()
+    await vi.waitFor(() => {
+      expect(retryOpenWith).toHaveBeenCalled()
+    })
+
+    expect(addToast).not.toHaveBeenCalled()
+  })
+
+  it('raises nothing when there is no explorer to ask in', () => {
+    explorer = undefined
+
+    emitRefused(locked('retry-1'))
+
+    expect(promptUnlock).not.toHaveBeenCalled()
+    expect(addToast).not.toHaveBeenCalled()
+  })
 })
 
 describe('the open-with refusal notice', () => {
   it.each<[string, OpenWithCopyRefusal]>([
     ['too large', { kind: 'tooLarge', cap: TWO_GIB }],
-    ['locked', { kind: 'needsPassword' }],
     ['out of disk space', { kind: 'notEnoughSpace', needed: TWO_GIB }],
     ['a damaged archive', { kind: 'archiveUnreadable' }],
     ['anything else', { kind: 'unreadable' }],
@@ -119,15 +211,6 @@ describe('the open-with refusal notice', () => {
     expect(message).toContain('space')
   })
 
-  it('tells a locked archive apart from a damaged one', () => {
-    emitRefused(refused({ kind: 'needsPassword' }))
-    emitRefused(refused({ kind: 'archiveUnreadable' }))
-
-    const [[locked], [damaged]] = addToast.mock.calls
-    expect(locked).toContain('password')
-    expect(damaged).not.toContain('password')
-  })
-
   /// A second click on the same refused file replaces its notice rather than stacking
   /// a second copy of the same sentence.
   it('reuses one id per file, as a warning that times out', () => {
@@ -141,7 +224,7 @@ describe('the open-with refusal notice', () => {
   })
 
   it('hands back the unsubscribe it was given', async () => {
-    const stop = await startOpenWithCopyBridge()
+    const stop = await startOpenWithCopyBridge(() => explorer)
     stop()
     expect(unlisten).toHaveBeenCalled()
     expect(unlistenLaunched).toHaveBeenCalled()

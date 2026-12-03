@@ -284,8 +284,9 @@ fn known_under(names: &[String]) -> Option<SmbCredentials> {
 }
 
 /// A pane's listing of `host`'s share list: [`sign_in_and_list`] over the app's account
-/// store, the session memo, and `smb_client::list_shares` (its cache, its default timeout
-/// and TTL), with a refused account logged for the sign-in diagnostics.
+/// store, the session memo, and `smb_client::list_shares` (its cache, and the person's
+/// `network.timeout` and `network.shareCacheDuration`), with a refused account logged for the
+/// sign-in diagnostics.
 pub(crate) async fn list_for_pane(app: &tauri::AppHandle, host: &crate::network::NetworkHost) -> Listed {
     use crate::network::smb_sign_in_diagnostics::{CredentialSource, log_sign_in_refusal};
 

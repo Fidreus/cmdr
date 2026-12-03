@@ -139,6 +139,13 @@ describe('untranslatedPlatformBranches: a fresh key whose platform branch is sti
     expect(untranslatedPlatformBranches('a.b', en, de, undefined)).toEqual([])
   })
 
+  it('never flags a branch English leaves empty on purpose (nothing there to translate)', () => {
+    const empty =
+      '{platform, select, macos {Cmdr paused the camera daemon.} windows {} other {Disable MTP to share it.}}'
+    const de = '{platform, select, macos {Cmdr hat den Kameradienst pausiert.} windows {} other {MTP ausschalten.}}'
+    expect(untranslatedPlatformBranches('a.b', empty, de, { sourceHash: sourceHash(empty) })).toEqual([])
+  })
+
   it('honors a sameAsSourceJustification', () => {
     const de = '{platform, select, macos {In den Papierkorb} windows {Move to Recycle Bin} other {Move to trash}}'
     expect(

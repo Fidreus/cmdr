@@ -316,7 +316,8 @@ impl Fixture {
         // don't switch HEAD between commits without our `checkout()`
         // call.
         if let Ok(mut idx) = self.repo.index_from_tree(&tree_id) {
-            idx.write(gix::index::write::Options::default()).expect("write index");
+            idx.write(gix::index::write::Options::default(), Default::default())
+                .expect("write index");
         }
 
         commit_id

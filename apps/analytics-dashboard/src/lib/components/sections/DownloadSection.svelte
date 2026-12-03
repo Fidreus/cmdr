@@ -11,12 +11,12 @@
     import {
         aggregateBy,
         buildTimeline,
-        compareSemverDesc,
         downloadSourceSeries,
         getDayAxis,
         maxDailyAcrossGroups,
     } from '#lib/chart-helpers.js'
     import { formatNumber, formatCountry, formatOs } from '#lib/format.js'
+    import { compareVersions } from '#lib/versions.js'
     import { COLOR_GOLD } from '#lib/colors.js'
     import MiniTimeline from '#lib/components/MiniTimeline.svelte'
     import PieChart from '#lib/components/PieChart.svelte'
@@ -82,7 +82,7 @@
                 {@const { days: allDays, timestamps: allTimestamps } = getDayAxis(cf.downloads)}
                 {@const sourceSeries = downloadSourceSeries(cf.downloads, allDays)}
                 {@const versions = aggregateBy(cf.downloads, 'version', 'downloads')
-                    .sort((a, b) => compareSemverDesc(a.x, b.x))
+                    .sort((a, b) => compareVersions(b.x, a.x))
                     .slice(0, 8)}
                 {@const versionMaxY = maxDailyAcrossGroups(cf.downloads, 'version', versions.map((v) => v.x))}
 
@@ -205,7 +205,7 @@
                             <h3 class="mb-2 text-sm font-medium text-text-secondary">By version</h3>
                             <MetricTable
                                 items={aggregateBy(cf.downloads, 'version', 'downloads')
-                                    .sort((a, b) => compareSemverDesc(a.x, b.x))
+                                    .sort((a, b) => compareVersions(b.x, a.x))
                                     .slice(0, 8)}
                                 colLabel="Version"
                                 colValue="Downloads"

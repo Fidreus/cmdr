@@ -369,3 +369,89 @@ fn app_name_candidates_number_a_name_holding_a_backslash_beside_it() {
         Some("sftp://h/x/notes (1).txt")
     );
 }
+
+// ============================================================================
+// Native names: the arithmetic runs on the name's own bytes
+// ============================================================================
+
+/// The native namer's arithmetic on every host: a stem's own bytes carry through
+/// untouched, multi-byte text included, and the text and native sequence rules read
+/// the same base and counter.
+#[test]
+fn a_native_name_numbers_on_its_own_bytes() {
+    for (stem, base, next) in [
+        ("caf\u{e9} (2)", "caf\u{e9}", 3),
+        ("\u{65e5}\u{672c} (9)", "\u{65e5}\u{672c}", 10),
+        ("x\u{10FEFF}", "x\u{10FEFF}", 1),
+        ("a (b) (", "a (b) (", 1),
+    ] {
+        assert_eq!(split_sequence(stem), (base, next), "{stem}");
+        assert_eq!(split_native_sequence(stem.as_ref()), (base.as_ref(), next), "{stem}");
+    }
+    assert_eq!(
+        NameCandidates::for_file(Path::new("/d/caf\u{e9} (2).txt"))
+            .current()
+            .to_str(),
+        Some("/d/caf\u{e9} (3).txt")
+    );
+    assert_eq!(
+        NameCandidates::for_directory(Path::new("/d/\u{65e5}.d"))
+            .current()
+            .to_str(),
+        Some("/d/\u{65e5}.d (1)")
+    );
+    assert_eq!(
+        recovered_sibling(Path::new("/d/caf\u{e9}.txt")).to_str(),
+        Some("/d/caf\u{e9} (recovered).txt")
+    );
+    assert_eq!(
+        recovered_sibling(Path::new("/d/README")).to_str(),
+        Some("/d/README (recovered)")
+    );
+}
+
+/// ❗ #1316: a Linux name that isn't UTF-8 keeps its bytes in every name made from it,
+/// where `to_string_lossy` spelled `caf\xE9.txt`'s candidate `caf\u{FFFD} (1).txt`.
+#[cfg(target_os = "linux")] // Only Linux makes a non-UTF-8 name (APFS refuses it, NTFS names are UTF-16)
+#[test]
+fn a_non_utf8_name_keeps_its_bytes_in_every_name_made_from_it() {
+    use std::os::unix::ffi::OsStrExt;
+    let path = |bytes: &[u8]| PathBuf::from(OsStr::from_bytes(bytes));
+    let bytes = |p: PathBuf| p.into_os_string().into_encoded_bytes();
+
+    let source = path(b"/d/caf\xe9.txt");
+    let mut file = NameCandidates::for_file(&source);
+    assert_eq!(bytes(file.current()), b"/d/caf\xe9 (1).txt");
+    file.advance();
+    assert_eq!(bytes(file.current()), b"/d/caf\xe9 (2).txt");
+    assert_eq!(
+        bytes(NameCandidates::for_file(&path(b"/d/caf\xe9 (4).t\xffxt")).current()),
+        b"/d/caf\xe9 (5).t\xffxt"
+    );
+    assert_eq!(
+        bytes(NameCandidates::for_directory(&path(b"/d/caf\xe9.d")).current()),
+        b"/d/caf\xe9.d (1)"
+    );
+    let recovered = recovered_sibling(&path(b"/d/caf\xe9.t\xffxt"));
+    assert_eq!(bytes(recovered.clone()), b"/d/caf\xe9 (recovered).t\xffxt");
+    assert_eq!(
+        bytes(NameCandidates::for_file(&recovered).current()),
+        b"/d/caf\xe9 (recovered) (1).t\xffxt"
+    );
+}
+
+/// ❗ #1316: two names differing only in their invalid bytes get their own candidates,
+/// where the lossy spelling gave both `x\u{FFFD} (1)` and the second stepped to `(2)`.
+#[cfg(target_os = "linux")] // Only Linux makes a non-UTF-8 name (APFS refuses it, NTFS names are UTF-16)
+#[test]
+fn two_names_differing_only_in_invalid_bytes_pick_their_own_names() {
+    use std::os::unix::ffi::OsStrExt;
+    let temp = TempDir::new().unwrap();
+    let a = temp.path().join(OsStr::from_bytes(b"x\xe9.txt"));
+    let b = temp.path().join(OsStr::from_bytes(b"x\xe8.txt"));
+    let claimed = ClaimedNames::default();
+    let picked_a = next_available_name(&a, &claimed);
+    let picked_b = next_available_name(&b, &claimed);
+    assert_eq!(picked_a.file_name().unwrap().as_bytes(), b"x\xe9 (1).txt");
+    assert_eq!(picked_b.file_name().unwrap().as_bytes(), b"x\xe8 (1).txt");
+}

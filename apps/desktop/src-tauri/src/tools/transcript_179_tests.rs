@@ -24,7 +24,7 @@ use crate::location::share_identity::ShareIdentity;
 use crate::network::server_guid::GuidProof;
 use crate::test_support::TestDir;
 use crate::tools::read::importance::important_folders_on;
-use crate::tools::read::listing::{GatePolicy, LIVE_READ, ListOptions, LiveDeps, answer_read};
+use crate::tools::read::listing::{GatePolicy, LIVE_READ, ListOptions, LiveDeps, answer_read, pane_route};
 use crate::tools::resources::importance::tests::{scored_signals, write_db};
 use crate::tools::resources::volumes::VolumeKind;
 
@@ -162,6 +162,7 @@ fn list_dir(facts: &VolumeFacts, mount: &Path, volume_id: &str, path: &str) -> V
                 denial_is_privacy: |_| false,
             },
             volume_for: &volume_for,
+            route: pane_route(),
         },
     );
     let runtime = tokio::runtime::Builder::new_current_thread()

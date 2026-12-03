@@ -4,7 +4,7 @@
  * `readPressedRows` does for F5 and F6, instead of turning the press into a toast.
  */
 
-import { PRESS_RETRY_MS, ROW_SETTLE_BUDGET_MS } from '#lib/file-explorer/pane/pressed-rows.js'
+import { PRESS_RETRY_MS, ROW_SETTLE_BUDGET_MS } from '#lib/file-explorer/pane/listing/pressed-rows.js'
 import type { MultiRenameSelection } from '#lib/file-explorer/pane/pane-commands.js'
 import type { MultiRenameResult } from '#lib/tauri-commands/index.js'
 

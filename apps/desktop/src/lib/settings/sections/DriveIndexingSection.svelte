@@ -173,9 +173,9 @@
                 {#if !masterEnabled}
                     <!-- One line explaining what the master switch overrides, and
                          that per-drive choices survive it. -->
-                    <p class="master-off-note">{tString('settings.indexing.masterOffNote')}</p>
+                    <p class="master-off-note type-caption">{tString('settings.indexing.masterOffNote')}</p>
                 {:else if bootDiskPaused}
-                    <p class="master-off-note">
+                    <p class="master-off-note type-caption">
                         <Trans key="settings.indexing.pausedForSpaceNote" snippets={{ thresholdLink }} />
                     </p>
                 {/if}
@@ -184,7 +184,7 @@
             {#if shouldShow('row:indexing.indexSize')}
                 <div class="index-info">
                     <div class="index-row">
-                        <span class="info-label">{tString('settings.fileSystemWatching.indexSize')}</span>
+                        <span class="info-label type-field-label">{tString('settings.fileSystemWatching.indexSize')}</span>
                         <!-- The value, then the button flush right, like every row's control. -->
                         <div class="index-controls">
                             <span class="info-value">
@@ -235,7 +235,7 @@
             {#if anyVisible(shouldShow, 'indexing.askForEachDrive', 'row:indexing.reEnableNotifications')}
                 <div class="reenable-row" class:disabled={!masterEnabled}>
                     <div class="reenable-header">
-                        <span class="info-label">{tString('settings.indexing.reEnableNotifications.label')}</span>
+                        <span class="info-label type-field-label">{tString('settings.indexing.reEnableNotifications.label')}</span>
                         <span
                             use:tooltip={masterEnabled
                                 ? hasSilenced
@@ -289,10 +289,6 @@
         gap: var(--spacing-md);
     }
 
-    .info-label {
-        font-weight: 500;
-        color: var(--color-text-primary);
-    }
 
     .index-controls {
         display: flex;
@@ -303,13 +299,11 @@
     .info-value {
         color: var(--color-text-secondary);
         font-family: var(--font-mono);
-        font-size: var(--font-size-sm);
     }
 
     .clear-description {
         margin: var(--spacing-xs) 0 0;
         color: var(--color-text-secondary);
-        font-size: var(--font-size-sm);
     }
 
     .reenable-row {
@@ -330,8 +324,6 @@
         padding: var(--spacing-xs) var(--spacing-sm);
         border-radius: var(--radius-sm);
         background: var(--color-bg-tertiary);
-        color: var(--color-text-secondary);
-        font-size: var(--font-size-sm);
     }
 
     .reenable-header {
@@ -344,7 +336,6 @@
     .reenable-description {
         margin: var(--spacing-xs) 0 0;
         color: var(--color-text-secondary);
-        font-size: var(--font-size-sm);
     }
 
     .clear-error {
@@ -353,6 +344,6 @@
         border-radius: var(--radius-sm);
         background: color-mix(in srgb, var(--color-error) 10%, transparent);
         color: var(--color-error-text);
-        font-size: var(--font-size-sm);
+        font-size: var(--font-size-sm); /* allowed-typography: 12px text in error-text: no named style carries it */
     }
 </style>

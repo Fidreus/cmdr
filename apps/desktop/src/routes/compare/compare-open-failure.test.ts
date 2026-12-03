@@ -51,7 +51,7 @@ describe('a side that could not be opened', () => {
   })
 
   it('names the locked archive when an entry needs a password, and offers Retry', () => {
-    const { failure } = run(side({ kind: 'archive', failure: 'needsPassword', message: 'wrong password' }))
+    const { failure } = run(side({ kind: 'needsPassword', container: 'archive', wrongAttempt: false }))
     expect(failure.message).toBe('compare.open.leftFile {"message":"compare.open.needsPassword"}')
     expect(failure.canRetry).toBe(true)
   })

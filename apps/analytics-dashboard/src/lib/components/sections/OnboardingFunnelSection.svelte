@@ -1,6 +1,7 @@
 <!--
   Product § Onboarding: how far installs get, from the state flags in settings adoption (each install's
-  latest heartbeat). One step bar (finished onboarding), then share bars for the hints people discovered,
+  latest heartbeat). The steps in onboarding order (granted Full Disk Access, a raw read of macOS installs;
+  then finished onboarding), then share bars for the hints people discovered,
   the one that means they hit a snag, and the ones they closed by hand. Each share is over the installs
   whose build has that flag; below `minEligible` a row prints "n of m" with no bar. The flag list and its
   meaning live in `#lib/onboarding-funnel.ts`.
@@ -9,7 +10,7 @@
     import type { SourceResult, DashboardSelection } from '#lib/server/types.js'
     import type { SettingsAdoption } from '#lib/server/settings-defaults.js'
     import type { FlagReach } from '#lib/onboarding-funnel.js'
-    import { minEligible, onboardingFunnel } from '#lib/onboarding-funnel.js'
+    import { fdaReportedFrom, minEligible, onboardingFunnel } from '#lib/onboarding-funnel.js'
     import { formatNumber, formatPercent } from '#lib/format.js'
     import { COLOR_GOLD } from '#lib/colors.js'
     import InfoPopover from '../InfoPopover.svelte'
@@ -73,6 +74,10 @@
                     A * marks a hint that only shows where macOS has the feature behind it, so its share also counts installs
                     that could never see it.
                 </li>
+                <li>
+                    Full Disk Access counts Mac installs only, on version {fdaReportedFrom} or later: older builds reported
+                    a declined grant as granted.
+                </li>
                 <li>"Hit a snag" is a hint that only shows when something didn't go the way the person expected.</li>
             </ul>
             <p><span class="info-label">Source:</span> settings in the app's heartbeat, via the api-server.</p>
@@ -80,8 +85,8 @@
     </h2>
 
     {#if settingsAdoption.ok}
-        {@const funnel = onboardingFunnel(settingsAdoption.data.settings)}
-        {#if funnel.step === null && funnel.discovered.length + funnel.friction.length + funnel.dismissed.length === 0}
+        {@const funnel = onboardingFunnel(settingsAdoption.data.settings, settingsAdoption.data.fullDiskAccess)}
+        {#if funnel.steps.length + funnel.discovered.length + funnel.friction.length + funnel.dismissed.length === 0}
             <p class="text-sm text-text-tertiary">No install runs a build with these flags yet.</p>
         {:else}
             <div class="overflow-x-auto">
@@ -93,9 +98,7 @@
                             <th>Installs</th>
                         </tr>
                     </thead>
-                    {#if funnel.step}
-                        {@render group('Step', [funnel.step])}
-                    {/if}
+                    {@render group('Steps', funnel.steps)}
                     {@render group('Discovered', funnel.discovered)}
                     {@render group('Hit a snag', funnel.friction)}
                     {@render group('Closed by hand', funnel.dismissed)}

@@ -154,7 +154,8 @@ It also dims a later part of a multi-volume archive (a FILE named `x.part2.rar` 
 show-hidden setting, under the same three exclusions: only the set's first part opens it, so the rest step back like
 Total Commander shows them. ❌ Not `.s00` and beyond (`.s19` is a firmware file). The row's accessible name says why, as
 the parenthesized aside "(part of a multi-part archive)" (`file-row-a11y.ts`). Name-only: a lone `notes.part2.rar` that
-belongs to no set dims too, accepted.
+belongs to no set dims too, accepted. Enter on one opens the set from its first part when the folder holds it
+(`pane/opening/entry-activation.ts`).
 
 The one answer drives two treatments, which is why the predicate is named for the ROW rather than the name: the name
 (and Ext) cell renders in the quiet `--color-text-quiet` tone (`app.css`), and `FileIcon.svelte`'s whole glyph stack
@@ -219,7 +220,7 @@ device mode, 2026-11-04; same report at github.com/Leaflet/Leaflet/issues/6777),
 one. The pointer type comes from `pointerdown`, not the `click`, because older WebKit delivers `click` as a plain
 `MouseEvent`. A click-timing detector that also ran for the mouse would open the row twice per double-click (`dblclick`
 follows the second click). The same core (`createDoublePress`) drives the pane background's go-up gesture
-(`pane/pane-pointer.ts`). Pinned by `row-activation.views.test.ts`, `pane/pane-pointer.test.ts`, and
+(`pane/input/pane-pointer.ts`). Pinned by `row-activation.views.test.ts`, `pane/input/pane-pointer.test.ts`, and
 `apps/website/e2e/demo.spec.ts`.
 
 The double-tap detector keys its previous tap by both `listingId` and row index. A navigation can keep the component and
@@ -245,11 +246,25 @@ it (`rename/DETAILS.md` § Chaining).
 Uses a configurable row height via `getRowHeight()` from `reactive-settings.svelte.ts` (varies by density setting:
 compact/comfortable/spacious). The virtual scroll uses an `itemSize` parameter from `VirtualScrollConfig`:
 
-1. Calculate visible window: `startIndex = floor(scrollTop / itemSize)`
+1. Calculate visible window: `startIndex = floor(virtualOffset / itemSize)`, where `virtualOffset = scrollTop × ratio`
 2. Add buffer above/below viewport (20 items default, configurable)
 3. Render only `visibleFiles = entries.slice(startIndex, endIndex)`
-4. Position via `transform: translateY(startIndex * itemSize)`
-5. Spacer div maintains scrollbar accuracy: `height: totalCount * itemSize`
+4. Position via `transform: translateY(offset)`: `startIndex × itemSize` while unscaled
+5. Spacer div maintains scrollbar accuracy: `height: totalCount × itemSize`, capped
+
+**Past the browser's layout cap, the scroll is scaled.** WebKit clamps any box past 2^25 px, so a Full list taller than
+`MAX_SCROLL_EXTENT_PX` (32M px, about 1.35M rows at 24 px) or a Brief list wider than it couldn't reach its last rows.
+Both views share `ColumnList`'s math (`#lib/ui/scaled-scroll.ts`, argued in `../../ui/DETAILS.md` § "Virtual
+scrolling"): the spacer stays at the cap, `ratio` virtual pixels per scrolled one, and `offset` is
+`start × itemSize − (virtualOffset − scrollOffset)` (negative near the top, which a transform takes). Every function in
+`virtual-scroll.ts` takes the REAL scroll offset and returns `virtualOffset` and `ratio`; consumers that turn a scroll
+position into rows (`firstVisibleGlobalIndex`, Brief's `countVisibleColumns`) read `virtualOffset`, and the reveal
+helpers take `ratio`, so cursor moves, Page Up/Down, go-to-file, and End stay exact at both ends. Full passes its bottom
+gutter as `trailingGutter`, so the scroller's last position shows the last row above it. Scaled only (`.is-scaled` on
+the scroller): `overflow-anchor: none`, and the spacer clips along its axis, so buffer rows translated past its end near
+the bottom can't grow the scroll range. Costs: the wheel and drag auto-scroll move `ratio` rows per row's worth of
+scrolling (2.25 at 3M rows). Below the cap `ratio` is 1 and every value is exactly what it was. Pinned in
+`virtual-scroll.test.ts` ("past the browser height cap", "width cap").
 
 **Prefetch buffer**: ~500 items around current position, cached in `cachedEntries`. Reduces IPC calls during scroll.
 
@@ -451,6 +466,14 @@ Virtual scroll fetches only visible ~50 items on demand. Backend-driven caching 
 **Decision**: Uniform row height per density setting (no variable height) **Why**: Variable height requires measuring
 every row, defeating performance gains. Uniform height allows pure math: `scrollTop / itemSize = startIndex`.
 
+**Decision**: Row text is 13 px (`--font-size-pane`, Finder's list size; the Windows look keeps Explorer's 12 px), its
+own token apart from the UI's 12 px `--font-size-sm`; the row heights stay density's (16 / 20 / 28 px) **Why**: at the
+flat line height a 13 px line box fits all three (compact's padded content box is 12 px, so the line spills 1 px into
+the bottom padding, unseen), and the cells' 0.2em descender padding keeps glyphs unclipped. Every width measurer
+(Brief's font ID, Full's Ext / Size / date columns) measures at `paneFontPx(scale)`
+(`#lib/font-metrics/pane-font-size.ts`), which reads the token the active look resolves and keeps its fraction, so no JS
+constant can drift from the CSS.
+
 **Decision**: Prefetch buffer (~500 items) **Why**: Smooth scrolling requires data ready before user sees blank space.
 Buffer balances memory (small) vs. IPC latency (reduces fetches).
 
@@ -500,12 +523,12 @@ filename's text width per column in one IPC call
 text widths and DERIVES `columnWidths` from them: add CSS chrome (icon + gaps + padding), clamp to
 `[MIN_COLUMN_WIDTH, capPx]` where `capPx = min(usableWidth, the user's optional cap)`. A `prefixSums` array (`$derived`)
 drives all virtual-scroll math: `totalSize` is the final prefix sum, `calculateVirtualWindowVariable` binary-searches
-`prefixSums` for the visible range, and `getScrollToPositionVariable` looks up exact column edges. Scrollbar size and
-cursor visibility now agree with what's actually rendered. `transition: width 300ms ease` still animates width changes
-within a directory; nav resets snap via the `skipTransition` 2-rAF trick. Unmeasured columns render at
-`provisionalColumnWidth(capPx)` and the cursor is drawn regardless; see § "Cursor visibility never waits on measurement"
-below. The initial fetch after a dir change skips the 50 ms coalesce so that gap is as short as possible; re-fetches
-during resize keep the coalesce.
+`prefixSums` for the visible range, and `getScrollToPositionVariable` looks up exact column edges (all scaled past the
+width cap, § "Virtual scrolling"). Scrollbar size and cursor visibility now agree with what's actually rendered.
+`transition: width 300ms ease` still animates width changes within a directory; nav resets snap via the `skipTransition`
+2-rAF trick. Unmeasured columns render at `provisionalColumnWidth(capPx)` and the cursor is drawn regardless; see §
+"Cursor visibility never waits on measurement" below. The initial fetch after a dir change skips the 50 ms coalesce so
+that gap is as short as possible; re-fetches during resize keep the coalesce.
 
 **Decision**: A single `$effect` keeps the cursor in view, depending on `cursorIndex`, `containerWidth`,
 `containerHeight`, and `columnWidths` **Why**: With exact prefix-sum math, every input that could move the cursor's
@@ -645,12 +668,12 @@ negative horizontal margin is what makes the LABEL, not the button box, land on 
 while "fixing" a 4px offset.
 
 **Gotcha**: Both scroll containers carry a `data-file-list-surface` attribute (`.brief-list` and `.full-list`) — don't
-drop it. **Why**: the pane's double-click-to-parent gesture (`pane/pane-background-dblclick.ts`, gated by
+drop it. **Why**: the pane's double-click-to-parent gesture (`pane/input/pane-background-dblclick.ts`, gated by
 `behavior.doubleClickPaneNavigatesToParent`) hit-tests on it to tell "empty list background" from a row or the Full-view
 sort header. It can't key off `[role="listbox"]`: in Full view the listbox spans only the rows, so the empty space below
 a short listing falls outside it and the gesture silently no-ops there (the original bug). The surface fills the pane in
 both views, so it covers that gap. Remove the attribute and double-click-to-parent quietly dies with no view-level test
-catching it (the contract is covered in `pane/pane-background-dblclick.test.ts`).
+catching it (the contract is covered in `pane/input/pane-background-dblclick.test.ts`).
 
 **Gotcha**: `$state()` cannot live in `.ts` files **Why**: `virtual-scroll.ts` is pure functions. Reactive state must be
 in `.svelte` or `.svelte.ts`. Math functions return plain objects consumed by `$derived` in components.
@@ -705,8 +728,8 @@ header in DOM order, so pane chrome's ←/→ walk the row left to right, and it
 `pane/DETAILS.md` § Pane chrome). Its Enter / Space open the menu in `keydown` with `preventDefault`, ❌ never a
 synthesized click, which would bubble to the pane and pull focus back to the list. `aria-expanded` holds while the show
 command is in flight (`popup()` blocks in Rust until the menu closes). Opening and picking go through
-`pane/sort-operations.ts` (`openDateSortMenu`, `pickSortColumn`): the menu checks the pane's REQUESTED column, and
-picking it does nothing. **Why native**: like every row, tab, and breadcrumb menu, a muda popup is OS-native,
+`pane/sorting/sort-operations.ts` (`openDateSortMenu`, `pickSortColumn`): the menu checks the pane's REQUESTED column,
+and picking it does nothing. **Why native**: like every row, tab, and breadcrumb menu, a muda popup is OS-native,
 VoiceOver-ready, and keyboard-anchored through `MenuAnchor`. **Why the chevron is Full's only**: Brief already shows a
 button per date, so it gets the right-click alone, which keeps the two views' header gestures alike.
 
@@ -720,11 +743,12 @@ VoiceOver hears from the date header, a fallback's reason included, is `Sortable
 (`../selection/DETAILS.md` § "`SortableHeader.svelte`"); the chevron is a "menu button" by its `aria-haspopup`.
 
 **Decision**: Brief's header has a button per sort column (Name, Ext, Size, Modified, Created, Added), and in a date
-fallback the REQUESTED date's button carries the `fallbackNote` glyph (`pane/sort-fallback.ts::sortFallbackNote`, the
-same sentence Full's date header uses). Brief rows show no date, and their accessible name stays the bare name: the date
-reaches sight and VoiceOver through `SelectionInfo`'s visible date line, which reads `displayedDateColumn` of the same
-`effectiveSortBy` the list gets (`listing-presentation.svelte.ts`). Six `flex: 1` buttons ellipsize their `.label` in a
-narrow pane; the glyph is `flex-shrink: 0` so it never does. Pinned in `BriefList.date-headers.test.ts`.
+fallback the REQUESTED date's button carries the `fallbackNote` glyph
+(`pane/sorting/sort-fallback.ts::sortFallbackNote`, the same sentence Full's date header uses). Brief rows show no date,
+and their accessible name stays the bare name: the date reaches sight and VoiceOver through `SelectionInfo`'s visible
+date line, which reads `displayedDateColumn` of the same `effectiveSortBy` the list gets
+(`listing-presentation.svelte.ts`). Six `flex: 1` buttons ellipsize their `.label` in a narrow pane; the glyph is
+`flex-shrink: 0` so it never does. Pinned in `BriefList.date-headers.test.ts`.
 
 **Gotcha**: Width transitions would "slide" on dir switches, because the header (FullList) and columns (BriefList)
 persist across navs **Why**: When `shouldResetCache` fires, both lists set a `skipTransition` flag and clear it after
@@ -819,8 +843,8 @@ facts on `FileEntry.resticMeta` (`ResticSnapshotMeta`), on the dated rows and `l
 ## The trailing action row
 
 A pane's kind may end its list in one action row, the `..` row's mirror image: the Servers list's "Add server…"
-(`../pane/list-kind-words.ts::trailingRowFor`). Both views take it as the generic `trailingRow` prop (label, command id,
-MCP name; `trailing-row.ts`) and draw it as `TrailingActionRow.svelte`; ❌ no view knows which kind asked.
+(`../pane/servers/list-kind-words.ts::trailingRowFor`). Both views take it as the generic `trailingRow` prop (label,
+command id, MCP name; `trailing-row.ts`) and draw it as `TrailingActionRow.svelte`; ❌ no view knows which kind asked.
 
 - **Decision**: it lives in the views, ❌ never as a listing entry. **Why**: an entry would be sorted, filtered, and
   type-to-jump-matched by the engine's one comparator and filter point, so pinning it last would need a special case
@@ -835,7 +859,7 @@ MCP name; `trailing-row.ts`) and draw it as `TrailingActionRow.svelte`; ❌ no v
   ⌘-click selects nothing), and `row-activation.ts`'s activate calls `onActivateTrailingRow` for it, ❌ never
   `onNavigate`. It carries no `data-drop-target-path` and starts no drag. `renderedCursorRow` names it as the active
   descendant (key `''`: no entry's path is empty).
-- **The pane's side** is `../pane/trailing-row-pane.ts`: the cursor's row count, selection's end
+- **The pane's side** is `../pane/servers/trailing-row-pane.ts`: the cursor's row count, selection's end
   (`selection-state.svelte.ts`'s `getSelectableEnd`, so Space, Insert, ⇧-ranges, ⌘A, invert, and the Selection dialog
   never take it), Enter and MCP `open_under_cursor` running its command through the pane's `onCommand`, `move_cursor` by
   its MCP name, and the cursor across a re-sort (`clampCursorAcrossRebuild`: a cursor on it stays on it, a vanished row
@@ -845,5 +869,6 @@ MCP name; `trailing-row.ts`) and draw it as `TrailingActionRow.svelte`; ❌ no v
   `kind=action command=…`, and `PaneFileEntry::is_action` keeps every MCP file tool off it, by cursor and by name.
 - **Brief's widths** come from the entries only, so in a column of its own it takes the provisional width, and in the
   last entries' column its words may clip to that column's width.
-- Pinned by `trailing-row.views.test.ts`, `TrailingActionRow.a11y.test.ts`, `../pane/trailing-row-pane.test.ts`,
-  `../pane/selection-state.trailing-row.test.ts`, and `../pane/file-pane-trailing-row.svelte.test.ts` (a stub kind).
+- Pinned by `trailing-row.views.test.ts`, `TrailingActionRow.a11y.test.ts`, `../pane/servers/trailing-row-pane.test.ts`,
+  `../selection/selection-state.trailing-row.test.ts`, and `../pane/file-pane-trailing-row.svelte.test.ts` (a stub
+  kind).

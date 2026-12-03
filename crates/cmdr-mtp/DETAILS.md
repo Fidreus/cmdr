@@ -32,17 +32,18 @@ SUPPRESSION half of ptpcamerad stayed app-side, because that half is a policy.
 
 ## The public surface is capped
 
-`index-crate-isolation` holds this crate to **21 root promises, 2 public modules, and 12 public items inside them**, set
-on 2026-09-05 to exactly what it exposed the day the extraction finished (20 root promises), no headroom, so each
-addition has to be argued for. The one since: `MAX_NAME_UNITS` (2026-10-28, David's OK), below.
+`index-crate-isolation` holds this crate to **20 root promises, 2 public modules, and 12 public items inside them**, set
+on 2026-09-05 to exactly what it exposed the day the extraction finished, no headroom, so each addition has to be argued
+for. Since then `MAX_NAME_UNITS` joined (2026-10-28, David's OK, below) and `MtpDeleteScope` left with the recursive
+delete nothing called.
 
 **A backend's API is the `Volume` trait it implements**, which is `cmdr-fs`'s promise rather than this crate's, so
 `MtpVolume`'s trait methods aren't counted. What IS counted serves one of four audiences, and a new item should name
 which:
 
 - **Driving a device** (`commands/mtp.rs`, `mtp/watcher.rs`, `mtp/volume_wiring.rs`): `MtpConnectionManager`,
-  `DeviceWatch` (whether to poll), `MtpDeleteScope` (which of the two deletes), `MtpDisconnectReason` (the toggle or the
-  USB stack), and `MtpVolumeRegistrar` with `no_device_events` beside it for a manager reporting nowhere.
+  `DeviceWatch` (whether to poll), `MtpDisconnectReason` (the toggle or the USB stack), and `MtpVolumeRegistrar` with
+  `no_device_events` beside it for a manager reporting nowhere.
 - **What a call answers with**: `ConnectedDeviceInfo`, `MtpObjectInfo`, `MtpConnectionError`, `ResolvedMtpObject` (the
   index watch path's one question), plus `MtpDeviceInfo` and `MtpStorageInfo`, the two types that cross IPC and carry
   `specta::Type`.
@@ -95,6 +96,9 @@ Every `Volume` body takes the trait's `&AppPath` with no bridge (`crates/cmdr-fs
   (the listed-text door, `app_spelling_of` and `url_of`, #1310), the value the wire and the bridge make of that row's
   text; the session layer's storage paths keep the device's literal text inside. Pinned by
   `storage_path::tests::a_report_url_spells_a_listed_escape_range_name_as_the_app_does`.
+- **`notify_mutation` reads every name as listed row text** (`MutationEvent`'s spelling, `crates/cmdr-fs/DETAILS.md`,
+  the `patching.rs` bullets): `Created` / `Renamed.to` stat the child through `AppName::from_listed_text`, and this
+  crate's own producers send the device's spelling (the storage path's name, `device_name`, or `device_spelling`).
 - Tests build typed paths: `app_path!`, `volume/test_paths.rs` (`row` for a listed row's path, `child`), and
   `mtp_path_of_text` for the relative text pins.
 
@@ -260,7 +264,7 @@ test lives on" states in full. Both sides drive the same virtual device through 
   and the watch-coverage gate the app's fresh-listing oracle reads.
 - `volume/conformance_test.rs` — the shared `cmdr_fs::volume::conformance` promises, answered by a device rather than an
   in-process double. `volume/delete_test.rs` is its third sibling: MTP is the one backend that has to IMPLEMENT
-  non-recursion rather than inherit it, and `MtpDeleteScope` needs enough scaffolding to earn a file.
+  non-recursion rather than inherit it, and its refusal needs enough scaffolding to earn a file.
 - `volume/read_range_test.rs` — both read paths, sharing one fixture: the DIRECT `read_range` (a ranged read costs one
   device operation, not three) and the WINDOWED `open_read_stream` the copy engine and native drag-out go through.
 - `src/connection/read_session_test.rs` — who holds the device during a streamed read: windows free it between calls, a

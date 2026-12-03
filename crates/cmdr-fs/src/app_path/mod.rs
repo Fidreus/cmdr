@@ -36,6 +36,7 @@ mod lenient;
 mod native;
 mod parse;
 mod platform;
+mod reading;
 mod serde_impls;
 mod shape;
 mod text;
@@ -53,6 +54,8 @@ pub use parse::NotAnAppPath;
 pub(crate) use parse::explorer_trimmed;
 #[cfg(cmdr_host)]
 pub use platform::expand_short_names;
+#[cfg(any(test, feature = "testing"))]
+pub use reading::reading_as;
 pub use shape::is_scheme_url;
 
 use crate::volume::NotAChildName;
@@ -557,7 +560,7 @@ fn simple_fold(c: char) -> char {
 /// then drops the receiver to `as_std_legacy()`, `Path`'s answer), ❌ never pick these, which
 /// answer differently on bridge values (`flip_shapes_test.rs`). Import it to adopt them on
 /// purpose: this module and its pins do; each crate's own conversion milestone imports it
-/// where it flips its pins deliberately (docs/specs/app-path-plan.md § "4. Flip the trait").
+/// where it flips its pins deliberately (`crates/cmdr-fs/DETAILS.md` § "App paths", the `PathArithmetic` bullet).
 pub trait PathArithmetic {
     /// The folder holding this path (a slice, no allocation), or `None` at a root: there is
     /// no parent INSIDE the volume. A row under an MTP pick answers the pick, as `Path` did;
@@ -706,6 +709,8 @@ macro_rules! app_path {
 mod arithmetic_is_opt_in_test;
 #[cfg(test)]
 mod bridge_test;
+#[cfg(test)]
+mod double_slash_test;
 #[cfg(test)]
 mod flip_shapes_test;
 #[cfg(test)]

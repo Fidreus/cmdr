@@ -11,11 +11,13 @@ use std::sync::Arc;
 use cmdr_archive::mutator::{MutationHooks, MutationProgress};
 
 use super::super::state::WriteOperationState;
-use super::super::types::WriteOperationError;
+use super::super::types::{CompressFormat, CompressSettings, WriteOperationError};
 use super::edit_error::EditError;
 use super::engine::MutatorHooks;
+use super::fresh_7z::{SevenZOptions, produce_7z};
 use super::fresh_plan::{FreshPlan, RemoteFeed};
 use super::fresh_rows::CompressRows;
+use super::fresh_validate::ReadBack;
 use super::fresh_zip::{FreshZipCancellation, FreshZipError, FreshZipProgressObserver, spawn_fresh_zip_with_progress};
 use super::outage_wait::StepError;
 use cmdr_fs::rt::Runtime as Handle;
@@ -42,13 +44,13 @@ pub(super) async fn produce_into(
     plan: &FreshPlan,
     dest_volume: Arc<dyn Volume>,
     dest_path: PathBuf,
-    level: Option<i64>,
+    settings: &CompressSettings,
     progress: FreshZipProgressObserver,
     cancellation: FreshZipCancellation,
 ) -> PipelineEnd {
     let source_volume = Arc::clone(&plan.source_volume);
     let (entries, remote_feeds) = plan.bridged();
-    let output = match spawn_fresh_zip_with_progress(entries, level, Some(progress), cancellation.clone()) {
+    let output = match spawn_fresh_zip_with_progress(entries, settings, Some(progress), cancellation.clone()) {
         Ok(output) => output,
         Err(error) => {
             return PipelineEnd {
@@ -78,6 +80,65 @@ pub(super) async fn produce_into(
         Err(error) => Err(error),
     };
     let produced = completion.finish(runtime).await;
+    let (produced, source_fault) = join_feed(produced, feed_task, &cancellation).await;
+    PipelineEnd {
+        written,
+        produced,
+        source_fault,
+    }
+}
+
+/// Runs one 7z producer over `plan` straight into the LOCAL file at `out_path`
+/// (a 7z needs `Seek`, so it can't stream into a destination write), with the
+/// remote feed beside it, and joins both. `written` and `produced` are both the
+/// finished file's size: there is no separate writer to disagree with.
+pub(super) async fn produce_7z_into(
+    runtime: &Handle,
+    plan: &FreshPlan,
+    out_path: PathBuf,
+    settings: &CompressSettings,
+    progress: FreshZipProgressObserver,
+    cancellation: FreshZipCancellation,
+) -> PipelineEnd {
+    let source_volume = Arc::clone(&plan.source_volume);
+    let (entries, remote_feeds) = plan.bridged();
+    let feed_task = runtime.spawn(feed_remote(remote_feeds, source_volume, cancellation.clone()));
+    let level = settings.level;
+    let password = settings.password().cloned();
+    let encrypt_filenames = settings.encrypts_filenames();
+    let worker_cancellation = cancellation.clone();
+    let produced = runtime
+        .spawn_blocking(move || {
+            let options = SevenZOptions {
+                level,
+                password: password.as_ref(),
+                encrypt_filenames,
+            };
+            produce_7z(entries, &options, &out_path, &worker_cancellation, Some(progress))
+        })
+        .await
+        .unwrap_or(Err(FreshZipError::ProducerPanicked));
+    let (produced, source_fault) = join_feed(produced, feed_task, &cancellation).await;
+    PipelineEnd {
+        // The producer IS the writer here, so a stop is never the destination's:
+        // derivative, the way a cancelled write is, leaving `produced` the cause.
+        written: produced
+            .as_ref()
+            .map(|bytes| *bytes)
+            .map_err(|_| VolumeError::Cancelled("the 7z producer stopped".into())),
+        produced,
+        source_fault,
+    }
+}
+
+/// Joins the remote feed after its producer: what the run made, and the source
+/// volume's own fault when that's what stopped the feed. A producer error wins over
+/// the feed's. Shared by the zip and 7z runs.
+async fn join_feed<JoinError>(
+    produced: Result<u64, FreshZipError>,
+    feed_task: impl Future<Output = Result<Result<(), FeedStop>, JoinError>>,
+    cancellation: &FreshZipCancellation,
+) -> (Result<u64, FreshZipError>, Option<VolumeError>) {
     if produced.is_err() {
         // A producer that ended early leaves the feed nothing to feed; stop a
         // source read that may never answer instead of awaiting it.
@@ -92,11 +153,7 @@ pub(super) async fn produce_into(
         (Ok(bytes), Ok(())) => Ok(bytes),
         (Err(error), _) | (_, Err(error)) => Err(error),
     };
-    PipelineEnd {
-        written,
-        produced,
-        source_fault,
-    }
+    (produced, source_fault)
 }
 
 /// Why the remote feed stopped: the producer's error, and the source volume's
@@ -190,7 +247,9 @@ pub(super) struct ProducerRuns {
     pub(super) rows: Arc<CompressRows>,
     pub(super) total_entries: usize,
     pub(super) total_bytes: u64,
-    pub(super) level: Option<i64>,
+    /// The level and password every run writes with. The password is shared,
+    /// ❌ never moved out: a run a dropped share cut off runs again.
+    pub(super) settings: CompressSettings,
 }
 
 impl ProducerRuns {
@@ -235,6 +294,38 @@ impl ProducerRuns {
         )
     }
 
+    /// One 7z producer run over `plan` into the local file at `out_path`.
+    pub(super) async fn produce_7z_into(&self, plan: &FreshPlan, out_path: PathBuf) -> PipelineEnd {
+        let (cancellation, progress) = self.controls();
+        produce_7z_into(
+            &self.state.scope().host().runtime(),
+            plan,
+            out_path,
+            &self.settings,
+            progress,
+            cancellation,
+        )
+        .await
+    }
+
+    /// Which format every run writes.
+    pub(super) fn format(&self) -> CompressFormat {
+        self.settings.format
+    }
+
+    /// How every run's stage is read back before publishing.
+    pub(super) fn read_back(&self) -> ReadBack<'_> {
+        ReadBack {
+            format: self.settings.format,
+            password: self
+                .settings
+                .encrypts_filenames()
+                .then(|| self.settings.password())
+                .flatten()
+                .map(super::super::types::ArchivePassword::expose),
+        }
+    }
+
     /// One producer run over `plan` into `path` on `volume`.
     pub(super) async fn produce_into(&self, plan: &FreshPlan, volume: Arc<dyn Volume>, path: PathBuf) -> PipelineEnd {
         let (cancellation, progress) = self.controls();
@@ -243,7 +334,7 @@ impl ProducerRuns {
             plan,
             volume,
             path,
-            self.level,
+            &self.settings,
             progress,
             cancellation,
         )

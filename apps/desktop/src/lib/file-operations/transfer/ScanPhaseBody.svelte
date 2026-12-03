@@ -65,14 +65,14 @@
 
 <!-- Source path -->
 {#if !isCompact}
-    <div class="source-path">
+    <div class="source-path type-hint">
         <span class="source-path-label">{tString('fileOperations.scanPhase.fromLabel')}</span>
         <span class="source-path-value" use:useShortenMiddle={{ text: sourceFolderPath, preferBreakAt: '/' }}></span>
     </div>
 {/if}
 
 <!-- Running tallies -->
-<div class="scan-wait-stats" class:compact={isCompact}>
+<div class="scan-wait-stats type-small" class:compact={isCompact}>
     <div class="scan-stat">
         <span class="scan-value"><Size bytes={scanBytesFound} /></span>
     </div>
@@ -99,14 +99,14 @@
 </div>
 
 {#if reconnectingTo !== null}
-    <div class="scan-waiting" role="status">
+    <div class="scan-waiting type-small-note" role="status">
         {tString('fileOperations.transferProgress.waitingForVolume', { volume: reconnectingTo })}
     </div>
 {/if}
 
 <!-- Throughput -->
 {#if scanRate !== null}
-    <div class="scan-throughput">
+    <div class="scan-throughput type-fine-print">
         <span class="scan-throughput-value"
             >{tString('fileOperations.shared.fileRate', {
                 count: scanRate.value,
@@ -123,10 +123,10 @@
 
 <!-- Current directory + filename -->
 {#if scanCurrentDir && !isCompact}
-    <div class="scan-current-dir" use:useShortenMiddle={{ text: scanCurrentDir, preferBreakAt: '/' }}></div>
+    <div class="scan-current-dir type-fine-print" use:useShortenMiddle={{ text: scanCurrentDir, preferBreakAt: '/' }}></div>
 {/if}
 {#if currentFile && !isCompact}
-    <div class="current-file" use:useShortenMiddle={{ text: currentFile, preferBreakAt: '/' }}></div>
+    <div class="current-file type-hint" use:useShortenMiddle={{ text: currentFile, preferBreakAt: '/' }}></div>
 {/if}
 
 {#snippet size(children: import('svelte').Snippet)}<Size bytes={scanBytesPerSec ?? 0} />{@render children()}{/snippet}
@@ -137,8 +137,6 @@
         align-items: baseline;
         justify-content: center;
         gap: var(--spacing-xs);
-        font-size: var(--font-size-sm);
-        color: var(--color-text-tertiary);
         overflow: hidden;
     }
 
@@ -158,7 +156,6 @@
         align-items: center;
         justify-content: center;
         gap: var(--spacing-sm);
-        font-size: var(--font-size-sm);
     }
 
     /* The row has one line to spend, so the tallies sit left of the spinner
@@ -166,7 +163,7 @@
     .scan-wait-stats.compact {
         justify-content: flex-start;
         gap: var(--spacing-xs);
-        font-size: var(--font-size-xs);
+        font-size: var(--font-size-xs); /* allowed-typography: compact tally line, xs primary: no named style */
     }
 
     .scan-status {
@@ -178,16 +175,12 @@
        same, slightly stronger, tone. */
     .scan-waiting {
         text-align: center;
-        font-size: var(--font-size-xs);
-        color: var(--color-text-secondary);
     }
 
     .scan-throughput {
         display: flex;
         justify-content: center;
         gap: var(--spacing-xs);
-        font-size: var(--font-size-xs);
-        color: var(--color-text-tertiary);
     }
 
     .scan-throughput-value {
@@ -200,8 +193,6 @@
 
     .scan-current-dir {
         padding: var(--spacing-xs) var(--spacing-md);
-        font-size: var(--font-size-xs);
-        color: var(--color-text-tertiary);
         overflow: hidden;
         white-space: nowrap;
         background: var(--color-bg-tertiary);
@@ -215,9 +206,8 @@
     }
 
     .scan-value {
-        color: var(--color-text-primary);
         font-variant-numeric: tabular-nums;
-        font-weight: 500;
+        font-weight: var(--font-weight-medium);
     }
 
     .scan-label {
@@ -231,8 +221,6 @@
     /* Current file styles - shared with parent but scoped here for the snippet portion */
     .current-file {
         padding: var(--spacing-sm) var(--spacing-xl);
-        font-size: var(--font-size-sm);
-        color: var(--color-text-tertiary);
         overflow: hidden;
         white-space: nowrap;
         background: var(--color-bg-tertiary);

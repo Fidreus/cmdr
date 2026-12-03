@@ -101,9 +101,9 @@ pub(crate) struct RepoKey {
 }
 
 impl RepoKey {
-    /// The repo's account in the credential store: `<volume id>:<repo path>`.
-    /// The same share through an OS mount and through a direct session is two
-    /// volume ids, so two entries.
+    /// The repo's account in the credential store: `<volume id>:<repo path>` as
+    /// the route spelled it. One repo can be filed under more than one; a forget
+    /// clears them all (`store_scopes` in `passwords.rs`).
     pub(crate) fn store_scope(&self) -> String {
         format!("{}:{}", self.volume_id, text_of(&self.root))
     }
@@ -154,7 +154,7 @@ impl ResticRepos {
         }
     }
 
-    /// Whether `repo_root` on `parent` (registered as `volume_id`) is a restic
+    /// Whether `root` on `parent` (registered as `volume_id`) is a restic
     /// repo: the check a host runs before routing a path through the view.
     /// `Some(true)` a repo, `Some(false)` not one, `None` UNDECIDED: the parent
     /// didn't answer inside the deadline or failed. A read may pass through on
@@ -170,11 +170,6 @@ impl ResticRepos {
     /// The listing runs on its own task and a deadline only stops the WAIT: it's
     /// detached, ❌ never dropped, since a transaction abandoned mid-flight wedges
     /// a phone (MTP).
-    pub async fn confirm_repo(&self, volume_id: &str, parent: &Arc<dyn Volume>, repo_root: &Path) -> Option<bool> {
-        self.confirm_repo_at(volume_id, parent, &bridged(repo_root)).await
-    }
-
-    /// [`Self::confirm_repo`] for a repo folder the caller holds as an app path.
     pub async fn confirm_repo_at(&self, volume_id: &str, parent: &Arc<dyn Volume>, root: &AppPath) -> Option<bool> {
         let key = key(volume_id, root);
         if let Some(known) = self.remembered(&key) {
@@ -199,11 +194,6 @@ impl ResticRepos {
     /// `Some(true)` confirmed, `Some(false)` recently found not to be a repo,
     /// `None` never asked, undecided, or the "no" went stale. For a synchronous
     /// seam that can't afford a listing.
-    pub fn serves_confirmed(&self, volume_id: &str, repo_root: &Path) -> Option<bool> {
-        self.serves_confirmed_at(volume_id, &bridged(repo_root))
-    }
-
-    /// [`Self::serves_confirmed`] for a repo folder held as an app path.
     pub fn serves_confirmed_at(&self, volume_id: &str, repo_root: &AppPath) -> Option<bool> {
         self.remembered(&key(volume_id, repo_root)).flatten()
     }

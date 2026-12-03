@@ -135,4 +135,79 @@ describe('A standard folder', () => {
     expect(whole).not.toContain('Nothing Cmdr knows of made this')
     expect(whole).toContain('Cmdr hasn’t scored how much this folder matters yet')
   })
+  // Linux names the folders in the desktop's language (`user-dirs.dirs`), and a file manager shows that name,
+  // so the card says the name on disk. Regression: a Hungarian `~/Videók` was worded "Your Videos folder".
+  it('says the folder’s name on disk when the OS shows it by that name', async () => {
+    const card = fixture('standard-folder')
+    const named: AboutCardData = {
+      ...card,
+      facts: {
+        ...card.facts,
+        owner: {
+          kind: 'owner',
+          fact: { state: 'known', value: { type: 'standardFolder', folder: 'videos', name: 'Videók' } },
+        },
+      },
+    }
+    expect(text(rowOf(await render(named), 'owner'))).toContain('Your Videók folder, set up by the system')
+  })
+})
+
+describe('A tool’s folder in home', () => {
+  // Regression (#1179): `~/.cargo` read as a hidden folder with "Cmdr can’t tell what depends on this".
+  it('names the tool and says what it keeps there, sign-ins first', async () => {
+    const card = fixture('standard-folder')
+    const derived = card.derived
+    if (!derived) throw new Error('the fixture has a derived row')
+    const cargo: AboutCardData = {
+      ...card,
+      facts: {
+        ...card.facts,
+        owner: { kind: 'owner', fact: { state: 'known', value: { type: 'tool', tool: 'cargo' } } },
+      },
+      derived: {
+        ...derived,
+        removal: {
+          shown: [
+            { type: 'toolKeys', tool: 'cargo' },
+            { type: 'toolSettings', tool: 'cargo' },
+          ],
+          more: [
+            { type: 'toolInstalls', tool: 'cargo' },
+            { type: 'toolCache', tool: 'cargo' },
+          ],
+        },
+      },
+    }
+    const target = await render(cargo)
+    const owner = text(rowOf(target, 'owner'))
+    expect(owner).toContain('Cargo, Rust’s package manager')
+    expect(owner).toContain('Known by the folder’s name.')
+    const whole = text(target)
+    expect(whole).toContain('Cargo keeps keys or sign-ins here')
+    expect(whole).toContain('Cargo keeps its settings here')
+    expect(whole).not.toContain('Cmdr can’t tell what depends on this')
+  })
+})
+
+describe('A file inside macOS', () => {
+  // Regression (#1202): `/usr/bin/git` read "Nothing Cmdr knows of made this or could make it again".
+  it('names it as part of macOS and says parts of macOS may need it', async () => {
+    const card = fixture('standard-folder')
+    const derived = card.derived
+    if (!derived) throw new Error('the fixture has a derived row')
+    const insideMacOs: AboutCardData = {
+      ...card,
+      facts: { ...card.facts, owner: { kind: 'owner', fact: { state: 'known', value: { type: 'partOfMacOs' } } } },
+      derived: {
+        ...derived,
+        removal: { shown: [{ type: 'installedBy', installer: { type: 'macOs' } }], more: [] },
+      },
+    }
+    const target = await render(insideMacOs)
+    expect(text(rowOf(target, 'owner'))).toContain('Part of macOS')
+    const whole = text(target)
+    expect(whole).toContain('macOS installed it, and parts of macOS may need it.')
+    expect(whole).not.toContain('Nothing Cmdr knows of made this')
+  })
 })

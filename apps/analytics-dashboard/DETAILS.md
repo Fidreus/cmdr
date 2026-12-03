@@ -5,9 +5,10 @@ always-loaded summary; this is the depth.
 
 ## Stack
 
-SvelteKit with `@sveltejs/adapter-cloudflare`, Tailwind v4 (CSS-first in `src/app.css`, dark mode only), uPlot for the
-`/` timeline charts (`Chart.svelte`, `MiniTimeline.svelte`), and plain SVG for `DailyChart.svelte`. All API keys stay
-server-side, behind `+server.ts` / `+page.server.ts`. `pnpm check dashboard` runs all nine checks (§ Tooling).
+SvelteKit with `@sveltejs/adapter-cloudflare` (9+, Workers static assets; the adapter dropped Pages), Tailwind v4
+(CSS-first in `src/app.css`, dark mode only), uPlot for the `/` timeline charts (`Chart.svelte`, `MiniTimeline.svelte`),
+and plain SVG for `DailyChart.svelte`. All API keys stay server-side, behind `+server.ts` / `+page.server.ts`.
+`pnpm check dashboard` runs all nine checks (§ Tooling).
 
 ## Multi-page structure
 
@@ -107,6 +108,9 @@ Two cache rules, both because the dashboard and the Worker deploy in parallel an
   one without settings `kind` would leak state flags into preferences.
 - **❌ Never cache a degraded answer from an older Worker** (a 404 read as null, a feature-usage response without
   `until`), or "Not available yet" outlives the Worker deploy.
+- **❌ Never cache a partial answer from a multi-side source** either: `funnel.ts` caches only when the worker, Umami
+  (per-country half included), and Paddle all answered, `funnel-countries.ts` only when Umami and the worker did, or a
+  brief outage of one side shows as "couldn't load" for the whole TTL.
 
 ### The Cloudflare source is shared by both pages
 
@@ -216,8 +220,8 @@ it.
   `SectionDescription` (the "what + how reliable" blurb) and `Methodology` (the "how this is measured" note), both only
   on `/`'s Awareness, Interest, and Download sections and the ledger pages, `ErrorState` / `EmptyState` /
   `BetaEmptyState`, `ExternalLinks`.
-- Pure data shaping lives in `#lib/chart-helpers.ts` (stacking, `aggregateBy`, `buildTimeline`, semver compare, etc.),
-  formatting in `#lib/format.ts`, and color tokens in `#lib/colors.ts`. These are client-safe modules.
+- Pure data shaping lives in `#lib/chart-helpers.ts` (stacking, `aggregateBy`, `buildTimeline`, etc.), formatting in
+  `#lib/format.ts`, and color tokens in `#lib/colors.ts`. These are client-safe modules.
 
 ## Client/server boundary gotcha
 
@@ -248,8 +252,8 @@ runtime values live in the `#lib/*.ts` modules outside `server/` (`#lib/funnel.t
 - `src/lib/server/fetch-all.ts`: per-source loaders, per-page composers (`fetchAcquisitionData`, `fetchProductData`),
   and the all-sources `fetchDashboardData`.
 - `src/lib/server/types.ts`: `TimeRange`, `DashboardSelection`, `SourceResult`, time window + selection helpers.
-- `src/lib/server/cache.ts`: CF Cache API wrapper with an in-memory Map fallback for local dev, `wrangler pages dev`
-  included (it doesn't emulate the Cache API).
+- `src/lib/server/cache.ts`: CF Cache API wrapper with an in-memory Map fallback wherever `caches` is absent (`vite dev`
+  under Node, unit tests).
 - `src/lib/server/sources/`: data source modules (one per external API).
 - `src/lib/components/sections/`: one component per dashboard section. `src/lib/components/`: shared UI (CountryTable,
   MetricRow/MetricTable, ErrorState/EmptyState/BetaEmptyState, SectionDescription, Methodology, ExternalLinks, Chart,
@@ -265,9 +269,9 @@ runtime values live in the `#lib/*.ts` modules outside `server/` (`#lib/funnel.t
   `WorldMap.svelte`.
 - The Product page's client-safe math, each with its Vitest file, all shared with the report (§ "Product page"):
   `product-stats.ts` (the six tiles), `active-installs.ts` (the reach line, new vs returning, installs by OS),
-  `rollout.ts` (latest release, rollout headline, version stack, `compareVersions`), `version-colors.ts`, `money.ts`,
-  `onboarding-funnel.ts`, `settings-adoption.ts` (preferences only, top moved), `feature-usage.ts` (share and its
-  change), `trend-row.ts`.
+  `rollout.ts` (latest release, rollout headline, version stack), `versions.ts` (`compareVersions`, the one version
+  order, mirroring the Worker's), `version-colors.ts`, `money.ts`, `onboarding-funnel.ts`, `settings-adoption.ts`
+  (preferences only, top moved), `feature-usage.ts` (share and its change), `trend-row.ts`.
 - `DailyChart.svelte` (SVG day columns or rate dots + rolling line), `StatsGrid.svelte`, `TrendRow.svelte`, and
   `InfoPopover.svelte` (the (i): hover, focus, or tap; Escape closes).
 - `src/lib/link-codes.ts`: client-safe `?r=` helpers (validation mirroring the api-server, row flattening, example
@@ -277,6 +281,7 @@ runtime values live in the `#lib/*.ts` modules outside `server/` (`#lib/funnel.t
 - `StackedBarChart.svelte`: discrete per-day stacked bars (plain elements, not uPlot) with an exact-numbers hover/focus
   tooltip; used for the Download section's by-source new-installs chart. The rollout chart is a `DailyChart` stack.
 - `vite.config.ts` (the SvelteKit plugin and its adapter-cloudflare config), `vitest.config.ts`.
+- `wrangler.jsonc`: the Worker (name, custom domain, `workers_dev`/`preview_urls` off, non-secret `vars`).
 - `src/env.ts`: every env var the dashboard reads, declared with `defineEnvVars` (§ Deployment and env vars).
 
 ## Data sources
@@ -451,13 +456,21 @@ event count, and a breakdown.
   currency. First purchase = Paddle `origin` `web` or `api`, an allowlist: renewals, card updates (often zero-value),
   plan changes, and one-off charges aren't new paying users. The purchases list still shows today's, marked "today".
 - **Onboarding** (`#lib/onboarding-funnel.ts`): an explicit ordered list of state flags (a test pins each to a
-  `stateKeys` entry): the one step (finished onboarding), then discovered hints, the one that means a snag, and the ones
-  closed by hand. A flag's share is over the installs whose build has it, ❌ never counting an older build as a no;
-  under five eligible a row prints "n of m" and no share. A capability-gated hint's share also counts installs that
-  could never see it (the * and the (i) say so). The row labels are drafts awaiting David's review.
+  `stateKeys` entry): the steps in onboarding order (granted Full Disk Access, then finished onboarding), then
+  discovered hints, the one that means a snag, and the ones closed by hand. A flag's share is over the installs whose
+  build has it, ❌ never counting an older build as a no; under five eligible a row prints "n of m" and no share. A
+  capability-gated hint's share also counts installs that could never see it (the * and the (i) say so). The row labels
+  are drafts awaiting David's review.
+- **Full Disk Access is a raw read**: `fdaGranted` is runtime state the heartbeat adds beside the settings, not a
+  manifest key, so `/admin/config-shape` returns it as `fullDiskAccess` (per version, macOS installs only, granted or
+  not) and `fullDiskAccessCounts` sums it into `SettingsAdoption.fullDiskAccess` (null against an older Worker). Only
+  builds from `fdaReportedFrom` (0.62.1) count: earlier ones sent the FDA gate's state, which reads true for a declined
+  grant and after every launch past the wizard (`apps/desktop/src-tauri/src/analytics/DETAILS.md`).
 - **Inbox**: errors per 100 installs by version over the range's complete days (reports ÷ `windows[N].byVersion[v]`, an
   install that upgraded counts under both versions; under five installs, no rate). "N new error reports since vX" counts
-  from the release's publish time, whatever the range.
+  from the release's publish time, whatever the range. In `/api/report`, the "Error reports: N" count, by kind, and the
+  by-version fallback (no heartbeat window) count complete days only; the by-day list keeps today, marked partial. The
+  page's own "Error reports" tile still counts today.
 
 ## Product page layout
 
@@ -497,12 +510,19 @@ Paddle, PostHog) show "Couldn't load" and don't block the worker-backed charts.
 
 ## Deployment and env vars
 
-Auto-deploys to CF Pages on push to `main` when `apps/analytics-dashboard/` changes
-(`.github/workflows/deploy-dashboard.yml`: checkout, install, build, wrangler deploy).
+A Worker with static assets, `cmdr-analytics-dashboard`, configured in `wrangler.jsonc`. Auto-deploys on push to `main`
+when `apps/analytics-dashboard/` changes (`.github/workflows/deploy-dashboard.yml`: checkout, install, `pnpm build`,
+`wrangler deploy`). The build writes the real deploy config to `.svelte-kit/cloudflare/worker/wrangler.json` (the
+adapter fills in `main` and `assets.directory`) and points `.wrangler/deploy/config.json` at it, so `wrangler deploy`
+from the app dir ships the build; never deploy without building first.
 
-Manual setup (not in code): create CF Pages project `cmdr-analytics-dashboard`; add `CLOUDFLARE_API_TOKEN` and
-`CLOUDFLARE_ACCOUNT_ID` to GitHub repo secrets; set all env vars below as CF Pages secrets; configure the custom domain
-`analdash.getcmdr.com` and the Cloudflare Access policy.
+- **Custom domain**: `analdash.getcmdr.com` is a Workers custom domain declared in `wrangler.jsonc` `routes`, so
+  wrangler owns its DNS record; the infra repo's tofu deliberately has no record for it. The Access app binds to the
+  hostname (infra `cloudflare/access-apps.tf`), so it needed no change in the move off Pages.
+- **No other hostname**: `workers_dev` and `preview_urls` are `false`. Either would serve the Worker outside Access
+  (only the in-app gate would stand).
+- **Manual setup (not in code)**: `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` in GitHub repo secrets (the token
+  needs Workers Scripts and Workers Routes edit), the secrets below on the Worker, and the Access app.
 
 If the Access application is ever recreated, its audience tag changes and the constant in `src/lib/server/access-jwt.ts`
 must change with it, or every request starts 403ing. Read the current values with the CF API (needs
@@ -516,23 +536,53 @@ curl -s -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
 Every variable is declared once, in `src/env.ts` (`defineEnvVars`), and read through `$app/env/private`, which only
 server code can import. `src/lib/server/env.ts`'s `dashboardEnv()` assembles them into the `DashboardEnv` the sources
 take; the composers in `fetch-all.ts` take that env as a parameter, so tests pass one by hand. SvelteKit fills the
-values when the app starts: from the Pages project's secrets on Cloudflare (the adapter hands the Worker `env` to the
-server), from `.env` under `vite dev`. A missing required var becomes `''` and an empty optional one `undefined`, so a
+values when the app starts: from the Worker's `env` (secrets plus `wrangler.jsonc` `vars`) on Cloudflare, from `.env`
+plus those `vars` under `vite dev`. A missing required var becomes `''` and an empty optional one `undefined`, so a
 dashboard missing one key still renders every other source. Copy `.env.example` to `.env` and escape a literal `$` as
 `\$`.
 
-All env vars are CF Pages secrets, never in code:
+Non-secret config is `vars` in `wrangler.jsonc` (all of it public already):
 
-- `UMAMI_API_URL`: `https://anal.veszelovszki.com`. `UMAMI_USERNAME`: `admin`. `UMAMI_PASSWORD`: read it with
-  `secret UMAMI_PASSWORD`; sops is the source of truth, and the copies here and in the Pages secrets are exactly that,
-  copies. Rotating means updating all three together (the recipe lives in the maintainer's Umami tooling note).
-- `UMAMI_WEBSITE_ID`: getcmdr.com. `UMAMI_BLOG_WEBSITE_ID`: veszelovszki.com (name kept for CF secret compatibility).
-  `UMAMI_PRVW_WEBSITE_ID`: getprvw.com (add when deploying).
-- `PADDLE_API_KEY_LIVE`: live key (not sandbox).
-- `POSTHOG_API_KEY`: personal `phx_...` key (not the public `phc_...`). `POSTHOG_PROJECT_ID`: `136072`.
-  `POSTHOG_API_URL`: `https://eu.posthog.com` (must be EU).
-- `GITHUB_TOKEN`: optional, avoids public-repo API rate limits.
-- `LICENSE_SERVER_ADMIN_TOKEN`: dedicated admin secret, also set on the API server.
+- `UMAMI_API_URL`: `https://anal.veszelovszki.com`. `UMAMI_USERNAME`: `admin`.
+- `UMAMI_WEBSITE_ID`: getcmdr.com. `UMAMI_BLOG_WEBSITE_ID`: veszelovszki.com. `UMAMI_PRVW_WEBSITE_ID`: getprvw.com.
+- `POSTHOG_PROJECT_ID`: `136072`. `POSTHOG_API_URL`: `https://eu.posthog.com` (must be EU).
+
+Secrets are Worker secrets (`pnpm exec wrangler secret put NAME` from the app dir, value on stdin), never in code. Sops
+is the source of truth for each; the Worker holds copies, so a rotation updates both:
+
+- `UMAMI_PASSWORD`: `secret UMAMI_PASSWORD` (rotation recipe: the maintainer's Umami tooling note).
+- `PADDLE_API_KEY_LIVE`: `secret PADDLE_LIVE_API_KEY` (live, not sandbox).
+- `POSTHOG_API_KEY`: `secret POSTHOG_API_KEY`, the personal `phx_...` key (not the public `phc_...`).
+- `LICENSE_SERVER_ADMIN_TOKEN`: `secret CMDR_ADMIN_API_TOKEN`, the api-server's `ADMIN_API_TOKEN`.
+- `GITHUB_TOKEN`: `secret DASHBOARD_GITHUB_TOKEN`, a fine-grained read-only token (public repos, no permissions).
+  Optional: it only lifts the public-repo API rate limit.
+
+### Runbook: the move from Pages to a Worker (2026-12-02)
+
+Kept as the recipe for recreating the Worker or moving a hostname onto one. All six steps are done.
+
+1. Adapter 9 plus `wrangler.jsonc`, workflow on `wrangler deploy` (this commit range).
+2. Read the Pages project's env names, read-only: `GET /accounts/<id>/pages/projects/cmdr-analytics-dashboard`,
+   `.deployment_configs.production.env_vars`. Dropped `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` (no code reads
+   them); moved the plain values to `vars`.
+3. Checked each sops value against its API before copying it (admin token on `/admin/active-installs`, Paddle
+   `/products`, PostHog `/api/projects/136072/`, Umami `/api/auth/login`), then `wrangler secret put` from stdin.
+   `GITHUB_TOKEN` had no sops copy, so a new fine-grained token went into sops as `DASHBOARD_GITHUB_TOKEN`.
+4. First deploy with no route and a temporary `workers.dev` alias (edit the generated
+   `.svelte-kit/cloudflare/worker/wrangler.json`: drop `routes`, set `workers_dev: true`; then `wrangler deploy`).
+   Verified: every page and `/api/report` answer 403 (the JWT gate, also with a spoofed email header and a bogus JWT),
+   static assets 200. Then turned the alias off (`POST /accounts/<id>/workers/scripts/<name>/subdomain`,
+   `{"enabled":false,"previews_enabled":false}`).
+5. Cutover: removed the `analdash` CNAME (to `pages.dev`) from infra `cloudflare/getcmdr.com.tf` and applied (infra
+   commit `0861255`), removed the Pages project's custom domain (`DELETE .../pages/projects/<name>/domains/<host>`),
+   then deployed with the route so wrangler created the custom domain and its DNS record. Verified: every path, static
+   assets included, answers an unauthenticated request with a 302 to the Access login; the agent service token
+   (`CF_ACCESS_CLIENT_ID_*` in sops) gets a full `/api/report`; `workers.dev` answers 404.
+   - Gotcha: the first deploy's worker-backed sources all answered 522. A Worker's `fetch` to another Worker's route on
+     the same zone (`api.getcmdr.com`) skips that route; `compatibility_flags: ["global_fetch_strictly_public"]` fixed
+     it.
+6. Deleted the Pages project. Cloudflare refuses to delete a project with many deployments (error 8000076), so first
+   `DELETE .../deployments/<id>?force=true` for each (157 here).
 
 ## Color coding
 
@@ -778,10 +828,11 @@ Two layers, and both are load-bearing.
 2. **`src/hooks.server.ts` verifies the Access JWT** on every server-handled request, via
    `src/lib/server/access-jwt.ts`, and answers 403 when it doesn't check out.
 
-**Why the second layer.** Access binds to a _hostname_, not to a Pages project. The project's default
-`cmdr-analytics-dashboard.pages.dev` alias serves the identical deployment and never passes through Access, so an
-Access-only setup leaves every page, form action, and `/api/report` open to anyone who guesses the alias. Edge config
-can't be the only gate; an in-app check covers all hostnames and all routes at once.
+**Why the second layer.** Access binds to a _hostname_, not to a Worker. Any other hostname of the Worker (a
+`*.workers.dev` subdomain or a preview URL) serves the identical code and never passes through Access, so an Access-only
+setup leaves every page, form action, and `/api/report` open to anyone who finds the alias. Both are off in
+`wrangler.jsonc` today; on Pages, the always-on `pages.dev` alias was exactly that hole. Edge config can't be the only
+gate; an in-app check covers all hostnames and all routes at once.
 
 **How the verification works.** Read the token from the `cf-access-jwt-assertion` header, or the `CF_Authorization`
 cookie on browser navigations. Pin `alg` to RS256 _before_ touching the signature (this is what defeats `alg: none` and
@@ -817,7 +868,7 @@ benefit.
 **Local dev.** The gate is skipped under `import.meta.env.DEV`, which Vite inlines at build time, so the deployed bundle
 contains no bypass branch at all (verifiable: the compiled `handle` in
 `.svelte-kit/output/server/entries/hooks.server.js` has a bare block where the condition was). `pnpm dev:dashboard`
-works with no token. `wrangler pages dev` serves a built bundle, so it enforces the gate and needs a real Access token.
+works with no token. `wrangler dev` serves a built bundle, so it enforces the gate and needs a real Access token.
 
 **No hand-rolled crypto beyond this.** Verification is ~60 lines of WebCrypto against a pinned algorithm, which is what
 Cloudflare's own guidance describes. `src/lib/server/access-jwt.test.ts` covers the attack cases directly: `alg: none`,

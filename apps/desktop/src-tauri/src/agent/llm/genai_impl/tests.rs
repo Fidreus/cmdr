@@ -504,7 +504,11 @@ fn ai_error_maps_to_typed_agent_error() {
     ));
     assert!(matches!(
         AgentLlmError::from(AiError::NotFound("no such model".into())),
-        AgentLlmError::Provider(_)
+        AgentLlmError::ModelNotFound(_)
+    ));
+    assert!(matches!(
+        AgentLlmError::from(AiError::BadRequest("tools unsupported".into())),
+        AgentLlmError::BadRequest(_)
     ));
     assert!(matches!(
         AgentLlmError::from(AiError::ServerError("boom".into())),

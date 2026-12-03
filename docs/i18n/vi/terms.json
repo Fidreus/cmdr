@@ -227,7 +227,7 @@
     "sources": "standard; macOS Finder AirDrop pair Chấp nhận/Từ chối is another sense"
   },
   "archive": {
-    "accept": ["tệp lưu trữ", "zip"],
+    "accept": ["tệp lưu trữ", "zip", "định dạng nén"],
     "avoid": [
       {
         "form": "kho lưu trữ",
@@ -1238,9 +1238,6 @@
     "confidence": "high",
     "exceptions": {
       "errors.git.missingObject.message": "English-sense: git's pack files are git jargon, kept English (`pack file`).",
-      "errors.git.gitDirPermissionDenied.suggestion": "Windows branch: the English file only appears in the app name File Explorer, which vi Windows keeps in English",
-      "errors.git.permissionDenied.suggestion": "Windows branch: file only appears in the app name File Explorer, kept in English by vi Windows",
-      "errors.listing.authRequiredEneedauth.suggestion": "Windows branch: file only appears in the app name File Explorer, kept in English by vi Windows",
       "errors.listing.couldntReadUnknown.suggestion": "Windows branch: file only appears in the app name File Explorer, kept in English by vi Windows",
       "errors.listing.diskReadProblem.suggestion": "Windows branch: file only appears in the app name File Explorer, kept in English by vi Windows",
       "errors.listing.ioSerious.suggestion": "Windows branch: file only appears in the app name File Explorer, kept in English by vi Windows",
@@ -1250,9 +1247,7 @@
       "errors.listing.permissionDenied.suggestion": "Windows branch: file only appears in the app name File Explorer, kept in English by vi Windows",
       "errors.listing.staleConnection.suggestion": "Windows branch: file only appears in the app name File Explorer, kept in English by vi Windows",
       "errors.mutation.parentNotWritable": "Windows branch: file only appears in the app name File Explorer, kept in English by vi Windows",
-      "errors.write.permissionDenied.suggestion.needsAdmin": "Windows branch: file only appears in the app name File Explorer, kept in English by vi Windows",
-      "errors.write.trashRefused.suggestion.folderNotWritable": "Windows branch: file only appears in the app name File Explorer, kept in English by vi Windows",
-      "errors.write.trashRefused.suggestion.notPermitted": "Windows branch: file only appears in the app name File Explorer, kept in English by vi Windows"
+      "errors.write.trashRefused.suggestion.folderNotWritable": "Windows branch: file only appears in the app name File Explorer, kept in English by vi Windows"
     },
     "sources": "macOS/MS convention (tệp). Total Commander vi uses the older tập tin throughout (332 strings, no tệp), the folder-vs-directory kind of split; first-party vendors outrank it",
     "accept": ["File Explorer"],
@@ -2187,10 +2182,7 @@
     "chosen": "ghi chú",
     "confidence": "high",
     "forms": "a feedback message → lời nhắn; sample filename ghi-chu.txt (ASCII-folded)",
-    "sources": "MS terminology",
-    "exceptions": {
-      "settings.securityLog.enabled.description": "English \"It notes security-relevant changes\" is the verb (records), not a written note; vi says ghi nhận, as the aboutThis family does for recorded."
-    }
+    "sources": "MS terminology"
   },
   "notification": {
     "chosen": "thông báo",
@@ -2306,9 +2298,6 @@
     "sources": "MS terminology (organization → tổ chức); macOS live sweep 2026-10-05: SoftwareUpdateSettingsExtension (This setting is currently managed by your organization → Cài đặt này hiện được tổ chức của bạn quản lý), DMCUtilities (tổ chức của bạn ×20); catalog licensing.about.fallbackOrg"
   },
   "original": {
-    "exceptions": {
-      "operationLog.skipReason.restoreTargetOccupied": "“The original spot” is the item's old location, not an original file: `chỗ cũ`."
-    },
     "accept": ["gốc"],
     "chosen": "bản gốc",
     "confidence": "high",
@@ -2378,10 +2367,7 @@
   "path": {
     "chosen": "đường dẫn",
     "confidence": "high",
-    "sources": "macOS AppKit",
-    "exceptions": {
-      "settings.fileOperations.adbBinaryPath.description": "PATH here is the environment variable name, kept verbatim, not a file path."
-    }
+    "sources": "macOS AppKit"
   },
   "pattern": {
     "chosen": "mẫu",
@@ -2678,9 +2664,7 @@
       "menu.context.removeDownload": "Finder's own item: Remove Download → `Xóa bản tải về`; identical to `commands.cloudRemoveDownload.label`.",
       "multiRename.removeDiacritics": "Remove diacritics is a letter transform, not taking an item off a list: Vietnamese says `bỏ dấu` for stripping accents (tiếng Việt không dấu); `gỡ bỏ dấu` is not idiomatic. MS terminology: diacritic → dấu phụ.",
       "multiRename.preset.removeDiacritics": "Same letter transform as `multiRename.removeDiacritics`, so the identical `Bỏ dấu`.",
-      "commands.multiRenameRemoveDiacritics.label": "Quotes the checkbox `multiRename.removeDiacritics` byte for byte (`Bật/tắt “Bỏ dấu”`), so it carries that key's `bỏ dấu` exception.",
-      "operationLog.tree.statusRemoved": "A rollback deleted the copy or created item for real, so `Đã xóa` (the concept excludes a rollback's removed items).",
-      "operationLog.skipReason.locked": "Removing here is deleting a copy while undoing it, so `xóa`."
+      "commands.multiRenameRemoveDiacritics.label": "Quotes the checkbox `multiRename.removeDiacritics` byte for byte (`Bật/tắt “Bỏ dấu”`), so it carries that key's `bỏ dấu` exception."
     },
     "forms": "taking an item off a list while it lives on → gỡ bỏ (one form, even with an object); the tag row → Gỡ bỏ “{color}”; forget a saved item → Quên; strip diacritics → bỏ dấu",
     "sources": "Xfce Thunar (_Remove → Gỡ bỏ), GNOME Nautilus (Gỡ bỏ ổ đĩa một cách an toàn)"
@@ -3587,12 +3571,7 @@
     "confidence": "high",
     "decision": "Hộp thoại thoát khi thao tác đang chạy",
     "forms": "partly written → đã được ghi một phần (predicative); half-written file → tệp ghi dở (attributive)",
-    "sources": "macOS Finder (ghi đè)",
-    "exceptions": {
-      "aboutThis.verdict.writing": "the AI composing text, not data landing on a drive → viết",
-      "aboutThis.verdict.problem.noAnswer": "the AI composing text, not data landing on a drive → viết",
-      "settings.aboutThis.aiVerdict.description": "the AI composing text, not data landing on a drive → viết"
-    }
+    "sources": "macOS Finder (ghi đè)"
   },
   "zip": {
     "chosen": "tệp zip",
@@ -3893,10 +3872,7 @@
     "chosen": "File Explorer",
     "confidence": "high",
     "sources": "MS terminology (File Explorer → File Explorer); vi Windows keeps the app name in English",
-    "note": "Kept English like Finder; avoid the older Windows Explorer entries in the TBX",
-    "exceptions": {
-      "fileExplorer.pane.fileExplorerAriaLabel": "Names Cmdr's own file pane generically (Trình duyệt tệp), not the Windows app"
-    }
+    "note": "Kept English like Finder; avoid the older Windows Explorer entries in the TBX"
   },
   "credential-manager": {
     "chosen": "Trình quản lý thông tin xác thực",
@@ -3967,15 +3943,7 @@
     "chosen": "Màn hình nền",
     "confidence": "confirmed",
     "forms": "the Desktop folder → thư mục Màn hình nền; a Linux desktop environment → môi trường máy tính để bàn",
-    "sources": "macOS SystemFolderLocalizations vi.lproj (Desktop → Màn hình nền, read with plutil, macOS 27, 2026-11-14); catalog (onboarding.stepFda.pro.body)",
-    "exceptions": {
-      "errors.listing.couldntReadUnknown.suggestion": "The Linux desktop environment (môi trường máy tính để bàn), not the Desktop folder.",
-      "errors.listing.diskReadProblem.suggestion": "The Linux desktop environment (môi trường máy tính để bàn), not the Desktop folder.",
-      "errors.listing.ioSerious.suggestion": "The Linux desktop environment (môi trường máy tính để bàn), not the Desktop folder.",
-      "errors.listing.unexpectedSystemResponse.suggestion": "The Linux desktop environment (môi trường máy tính để bàn), not the Desktop folder.",
-      "mtp.ptpcameradDialog.explanation": "“your desktop” is the Linux desktop environment (môi trường máy tính để bàn), not the Desktop folder.",
-      "onboarding.stepOptional.mtp.desc": "“your desktop” is the Linux desktop environment (môi trường máy tính để bàn), not the Desktop folder."
-    }
+    "sources": "macOS SystemFolderLocalizations vi.lproj (Desktop → Màn hình nền, read with plutil, macOS 27, 2026-11-14); catalog (onboarding.stepFda.pro.body)"
   },
   "font": {
     "chosen": "phông chữ",
@@ -4090,5 +4058,75 @@
     "forms": "a split archive → được chia thành nhiều phần; the row aside → một phần của tệp nén nhiều phần",
     "confidence": "tentative",
     "sources": "English source wording; no hit in the vi pile"
+  },
+  "videos-folder": {
+    "chosen": "Video",
+    "confidence": "tentative",
+    "sources": "vi.po is from 2010 and names it Ảnh động; the video ruling and macOS keep video",
+    "avoid": [
+      {
+        "form": "Ảnh động",
+        "why": "xdg-user-dirs 0.20 vi.po (2010) names the folder so, but today it reads as an animated image (GIF)"
+      }
+    ]
+  },
+  "templates-folder": {
+    "chosen": "Mẫu",
+    "confidence": "high",
+    "sources": "xdg-user-dirs 0.20 po/vi.po (Templates → Mẫu, the name on disk, 2026-12-01); Xfce Thunar (Templates → Mẫu)"
+  },
+  "command-line": {
+    "chosen": "dòng lệnh",
+    "confidence": "high",
+    "sources": "ms TBX command line → dòng lệnh; the catalog's terminal keywords"
+  },
+  "runtime": {
+    "chosen": "môi trường chạy",
+    "confidence": "tentative",
+    "sources": "the catalog's ai.local.installStepExtracting (Đang giải nén môi trường chạy); ms TBX has only the CLR sense"
+  },
+  "ai-take": {
+    "chosen": "nhận xét",
+    "confidence": "high",
+    "forms": "the AI take → nhận xét của AI (column, setting, stop command); a short take → một nhận xét ngắn",
+    "sources": "macOS Finder (Comments → Nhận xét); MS terminology (comment → nhận xét); catalog (aboutThis.verdict.*, settings.aboutThis.aiVerdict.label, commands.aboutThisStopVerdict.label: 8 keys)",
+    "decision": "Cho tôi biết về mục này"
+  },
+  "operating-system": {
+    "chosen": "hệ thống",
+    "confidence": "high",
+    "forms": "the system as an actor → Hệ thống (Hệ thống không cho Cmdr…); set up by the system → do hệ thống thiết lập",
+    "sources": "macOS Finder (reserved for the system → dành riêng cho hệ thống; The system treats… → Hệ thống coi…); catalog (every hit already says hệ thống)"
+  },
+  "system-drive": {
+    "chosen": "đĩa hệ thống",
+    "confidence": "high",
+    "forms": "Windows system drive → ổ đĩa hệ thống; Linux system disk → đĩa hệ thống or ổ đĩa hệ thống (the macOS branch says ổ đĩa khởi động, see startup-disk)",
+    "sources": "Xfce Thunar (System Drive → Đĩa hệ thống); catalog (fileExplorer.dirSize.pausedForSpaceOtherDrive, lowDiskSpace.*, aboutThis.standardFolder.startupDisk)"
+  },
+  "hardware": {
+    "chosen": "phần cứng",
+    "confidence": "high",
+    "forms": "hardware-level → ở mức phần cứng; NAS hardware → phần cứng NAS",
+    "sources": "macOS System Settings (SECTION_HARDWARE → Phần cứng), AppKit (Hardware → Phần cứng); MS terminology (hardware interface → giao diện phần cứng)"
+  },
+  "library-folder": {
+    "chosen": "Thư viện",
+    "confidence": "high",
+    "forms": "capitalized as the folder's name: Your Library folder → Thư mục Thư viện của bạn; in your Library → trong Thư viện của bạn",
+    "sources": "macOS Finder (Library → Thư viện, Localizable and KIND_FORMATTER_19_1); catalog (aboutThis.standardFolder.*Library, aboutThis.removal.removesApp*)"
+  },
+  "dev-tool": {
+    "chosen": "công cụ",
+    "confidence": "high",
+    "forms": "command-line tool → công cụ dòng lệnh; the tool is installed → công cụ này đã được cài đặt",
+    "sources": "MS terminology (tool → công cụ; command line → dòng lệnh); git vi (tool → công cụ); catalog (aboutThis.homeTool.*)"
+  },
+  "photo-location": {
+    "chosen": "vị trí chụp",
+    "confidence": "high",
+    "forms": "without its location → không kèm vị trí chụp; camera details and location → thông tin máy ảnh cùng vị trí chụp",
+    "note": "Never bare vị trí here: the catalog uses vị trí for a file's place on disk. Never Địa điểm (Photos' geographic Places, which Cmdr doesn't name).",
+    "sources": "macOS Finder and AppKit (Location → Vị trí), narrowed with chụp; catalog (aboutThis.verdict.given.cameraDetails, ai.cloudConsent.*); style.md (Ask Cmdr xem bên trong tệp)"
   }
 }

@@ -9,109 +9,261 @@ import (
 )
 
 const (
-	repo   = "getcmdr/cmdr"
-	prRef  = "refs/pull/12/merge"
-	main_  = "refs/heads/main"
-	hashA  = "aaaa"
-	laneID = "desktop-rust"
+	repo    = "getcmdr/cmdr"
+	prRef   = "refs/pull/12/merge"
+	otherPR = "refs/pull/13/merge"
+	main_   = "refs/heads/main"
+	hashA   = "aaaa"
+	laneID  = "desktop-rust"
 )
 
 func prCtx() runContext {
-	return runContext{event: "pull_request", ref: prRef, mainRef: main_, repo: repo, headRepo: repo}
+	return runContext{event: "pull_request", ref: prRef, mainRef: main_, repo: repo, headRepo: repo, authorType: "User", author: "vdavid"}
 }
 
-func TestTrustedRefs(t *testing.T) {
+func pushCtx() runContext {
+	return runContext{event: "push", ref: main_, mainRef: main_, repo: repo}
+}
+
+// fakePRs answers PR and release lookups; a missing number or tag fails like an API hiccup.
+type fakePRs struct {
+	byNumber map[int]prAuthor
+	byTag    map[string]releaseFacts
+	asked    []int
+}
+
+func (f *fakePRs) release(tag string) (releaseFacts, error) {
+	r, ok := f.byTag[tag]
+	if !ok {
+		return releaseFacts{}, errors.New("502")
+	}
+	return r, nil
+}
+
+func (f *fakePRs) pr(n int) (prAuthor, error) {
+	f.asked = append(f.asked, n)
+	a, ok := f.byNumber[n]
+	if !ok {
+		return prAuthor{}, errors.New("502")
+	}
+	return a, nil
+}
+
+var (
+	humanPR = prAuthor{headRepo: repo, authorType: "User", author: "vdavid"}
+	forkPR  = prAuthor{headRepo: "someone/cmdr", authorType: "User", author: "someone"}
+	botPR   = prAuthor{headRepo: repo, authorType: "Bot", author: "renovate[bot]"}
+	botName = prAuthor{headRepo: repo, authorType: "User", author: "dependabot[bot]"}
+	gonePR  = prAuthor{headRepo: "", authorType: "User", author: "someone"}
+)
+
+func TestResolveTrust(t *testing.T) {
+	key := markerKey(laneID, hashA)
+	wanted := map[string]bool{key: true}
 	fork := prCtx()
 	fork.headRepo = "someone/cmdr"
+	bot := prCtx()
+	bot.authorType, bot.author = "Bot", "renovate[bot]"
+	botLogin := prCtx()
+	botLogin.author = "dependabot[bot]"
 	runAll := prCtx()
 	runAll.runAll = true
-	human := prCtx()
-	human.authorType, human.author = "User", "vdavid"
-	botType := prCtx()
-	botType.authorType, botType.author = "Bot", "renovate[bot]"
-	botLogin := prCtx()
-	botLogin.authorType, botLogin.author = "User", "dependabot[bot]"
+	attest := pushCtx()
+	attest.attest = true
+	at := func(ref string) []marker { return []marker{{key, ref}} }
+	prs := &fakePRs{byNumber: map[int]prAuthor{13: humanPR, 14: forkPR, 15: botPR, 16: botName, 17: gonePR}}
 	cases := []struct {
-		name string
-		ctx  runContext
-		want []string
+		name    string
+		ctx     runContext
+		markers []marker
+		want    map[string]bool
 	}{
-		{"same-repo PR trusts main and itself", prCtx(), []string{main_, prRef}},
-		{"same-repo human PR trusts main and itself", human, []string{main_, prRef}},
-		{"bot PR trusts main only", botType, []string{main_}},
-		{"a [bot] login trusts main only, whatever its type says", botLogin, []string{main_}},
-		{"fork PR trusts main only", fork, []string{main_}},
-		{"run_all ignores markers", runAll, nil},
-		{"push to main ignores markers", runContext{event: "push", ref: main_, mainRef: main_, repo: repo}, nil},
-		{"dispatch ignores markers", runContext{event: "workflow_dispatch", ref: "refs/heads/release", mainRef: main_, repo: repo}, nil},
-		{"schedule ignores markers", runContext{event: "schedule", ref: main_, mainRef: main_, repo: repo}, nil},
+		{"a same-repo human PR trusts main and itself", prCtx(), nil, map[string]bool{main_: true, prRef: true}},
+		{"a bot PR never trusts its own scope", bot, at(prRef), map[string]bool{main_: true}},
+		{"a [bot] login, whatever its type says", botLogin, at(prRef), map[string]bool{main_: true}},
+		{"a fork PR never trusts its own scope", fork, at(prRef), map[string]bool{main_: true}},
+		{"another same-repo human PR's scope", prCtx(), at(otherPR), map[string]bool{main_: true, prRef: true, otherPR: true}},
+		{"a fork reads another same-repo PR's scope too", fork, at(otherPR), map[string]bool{main_: true, otherPR: true}},
+		{"a fork PR's scope", prCtx(), at("refs/pull/14/merge"), map[string]bool{main_: true, prRef: true}},
+		{"a bot PR's scope", prCtx(), at("refs/pull/15/merge"), map[string]bool{main_: true, prRef: true}},
+		{"a [bot] login's scope", prCtx(), at("refs/pull/16/merge"), map[string]bool{main_: true, prRef: true}},
+		{"a PR whose head repo is gone", prCtx(), at("refs/pull/17/merge"), map[string]bool{main_: true, prRef: true}},
+		{"a failed lookup", prCtx(), at("refs/pull/99/merge"), map[string]bool{main_: true, prRef: true}},
+		{"a release branch's scope", prCtx(), at("refs/heads/release/v1.2.3"), map[string]bool{main_: true, prRef: true}},
+		{"a PR's head ref (not its merge ref)", prCtx(), at("refs/pull/13/head"), map[string]bool{main_: true, prRef: true}},
+		{"a verified land push trusts main and same-repo PRs", attest, at(otherPR), map[string]bool{main_: true, otherPR: true}},
+		{"run_all ignores markers", runAll, at(otherPR), nil},
+		{"a push that isn't a verified land", pushCtx(), at(otherPR), nil},
+		{"a dispatch", runContext{event: "workflow_dispatch", ref: "refs/heads/release", mainRef: main_, repo: repo, attest: true}, at(otherPR), nil},
+		{"a schedule", runContext{event: "schedule", ref: main_, mainRef: main_, repo: repo}, at(otherPR), nil},
 	}
 	for _, tc := range cases {
-		if got := tc.ctx.trustedRefs(); !reflect.DeepEqual(got, tc.want) {
+		if got := resolveTrust(tc.ctx, tc.markers, wanted, prs); !reflect.DeepEqual(got, tc.want) {
 			t.Errorf("%s: %v, want %v", tc.name, got, tc.want)
 		}
 	}
 }
 
+func TestReleaseScopeTrust(t *testing.T) {
+	key := markerKey(laneID, hashA)
+	const relRef = "refs/heads/release/v1.2.3"
+	dispatch := branchRun{id: 1, event: "workflow_dispatch", headRepo: repo, actorIDs: []int64{ownerID, ownerID}}
+	mergeBack := branchRun{id: 2, event: "pull_request", headRepo: repo, actorIDs: []int64{ownerID, ownerID}}
+	forkPR := branchRun{id: 3, event: "pull_request", headRepo: "someone/cmdr", actorIDs: []int64{42, 42}}
+	cases := []struct {
+		name  string
+		facts *releaseFacts // nil: the lookup fails
+		want  bool
+	}{
+		{"the owner's dispatches, tag pushed", &releaseFacts{tagExists: true, runs: []branchRun{dispatch, {id: 4, event: "workflow_dispatch", headRepo: repo, actorIDs: []int64{ownerID, ownerID}}}}, true},
+		{"PR runs from the branch save elsewhere, so they don't count", &releaseFacts{tagExists: true, runs: []branchRun{dispatch, mergeBack, forkPR}}, true},
+		{"no tag", &releaseFacts{runs: []branchRun{dispatch}}, false},
+		{"a dispatch by someone else", &releaseFacts{tagExists: true, runs: []branchRun{dispatch, {id: 5, event: "workflow_dispatch", headRepo: repo, actorIDs: []int64{354849018, 354849018}}}}, false},
+		{"the owner's run re-run by someone else", &releaseFacts{tagExists: true, runs: []branchRun{{id: 6, event: "workflow_dispatch", headRepo: repo, actorIDs: []int64{ownerID, ownerID, ownerID, 42}}}}, false},
+		{"a push to the branch", &releaseFacts{tagExists: true, runs: []branchRun{dispatch, {id: 7, event: "push", headRepo: repo, actorIDs: []int64{ownerID, ownerID}}}}, false},
+		{"a run with no actor", &releaseFacts{tagExists: true, runs: []branchRun{{id: 8, event: "workflow_dispatch", headRepo: repo, actorIDs: []int64{0, ownerID}}}}, false},
+		{"another repo's dispatch", &releaseFacts{tagExists: true, runs: []branchRun{{id: 9, event: "workflow_dispatch", headRepo: "someone/cmdr", actorIDs: []int64{ownerID, ownerID}}}}, false},
+		{"no run could have saved there", &releaseFacts{tagExists: true, runs: []branchRun{mergeBack}}, false},
+		{"the lookup failed", nil, false},
+	}
+	for _, tc := range cases {
+		prs := &fakePRs{byTag: map[string]releaseFacts{}}
+		if tc.facts != nil {
+			prs.byTag["v1.2.3"] = *tc.facts
+		}
+		got := resolveTrust(prCtx(), []marker{{key, relRef}}, map[string]bool{key: true}, prs)[relRef]
+		if got != tc.want {
+			t.Errorf("%s: trusted=%v, want %v", tc.name, got, tc.want)
+		}
+	}
+	// Only `release/v*` branches: another branch's scope is never trusted, whatever its runs say.
+	prs := &fakePRs{byTag: map[string]releaseFacts{"v1.2.3": {tagExists: true, runs: []branchRun{dispatch}}}}
+	if resolveTrust(prCtx(), []marker{{key, "refs/heads/v1.2.3"}}, map[string]bool{key: true}, prs)["refs/heads/v1.2.3"] {
+		t.Error("a non-release branch's scope was trusted")
+	}
+}
+
+func TestParseBranchRuns(t *testing.T) {
+	out := "11\tworkflow_dispatch\tgetcmdr/cmdr\t2\t2552265\t2552265\n12\tpull_request\tsomeone/cmdr\t1\t0\t0\n"
+	runs, err := parseBranchRuns(out)
+	if err != nil || len(runs) != 2 || runs[0].attempts != 2 || runs[0].actorIDs[1] != ownerID || runs[1].headRepo != "someone/cmdr" {
+		t.Fatalf("runs=%+v err=%v", runs, err)
+	}
+	if _, err := parseBranchRuns("11\tworkflow_dispatch\tgetcmdr/cmdr\t1\tnope\t2552265\n"); err == nil {
+		t.Error("an unreadable actor must be an error (untrusted)")
+	}
+	if _, err := parseBranchRuns("11\tworkflow_dispatch\n"); err == nil {
+		t.Error("a short line must be an error (untrusted)")
+	}
+}
+
+func TestResolveTrustLooksUpOnlyScopesHoldingAWantedKey(t *testing.T) {
+	key := markerKey(laneID, hashA)
+	prs := &fakePRs{byNumber: map[int]prAuthor{13: humanPR, 14: humanPR}}
+	ms := []marker{{key, otherPR}, {markerKey(laneID, "bbbb"), "refs/pull/14/merge"}, {key, main_}, {key, prRef}, {markerKey("website", hashA), otherPR}}
+	resolveTrust(prCtx(), ms, map[string]bool{key: true}, prs)
+	if !reflect.DeepEqual(prs.asked, []int{13}) {
+		t.Errorf("asked %v, want only PR 13", prs.asked)
+	}
+}
+
 func TestDecide(t *testing.T) {
 	key := markerKey(laneID, hashA)
-	fork := prCtx()
-	fork.headRepo = "someone/cmdr"
-	push := runContext{event: "push", ref: main_, mainRef: main_, repo: repo}
+	trusted := map[string]bool{main_: true, prRef: true, otherPR: true}
 	cases := []struct {
 		name    string
 		ctx     runContext
 		markers []marker
 		want    bool
+		ref     string
 	}{
-		{"own scope", prCtx(), []marker{{key, prRef}}, true},
-		{"main's scope", prCtx(), []marker{{key, main_}}, true},
-		{"another PR's scope", prCtx(), []marker{{key, "refs/pull/13/merge"}}, false},
-		{"a release branch's scope", prCtx(), []marker{{key, "refs/heads/release-0.60"}}, false},
-		{"a fork's own scope", fork, []marker{{key, prRef}}, false},
-		{"a fork, main's scope", fork, []marker{{key, main_}}, true},
-		{"other inputs", prCtx(), []marker{{markerKey(laneID, "bbbb"), prRef}}, false},
-		{"a lane whose name extends this one", prCtx(), []marker{{markerKey(laneID+"-macos", hashA), prRef}}, false},
-		{"no markers", prCtx(), nil, false},
-		{"push to main", push, []marker{{key, main_}}, false},
+		{"own scope", prCtx(), []marker{{key, prRef}}, true, prRef},
+		{"main's scope", prCtx(), []marker{{key, main_}}, true, main_},
+		{"main's scope wins over another PR's", prCtx(), []marker{{key, otherPR}, {key, main_}}, true, main_},
+		{"own scope wins over another PR's", prCtx(), []marker{{key, otherPR}, {key, prRef}}, true, prRef},
+		{"a trusted PR's scope", prCtx(), []marker{{key, otherPR}}, true, otherPR},
+		{"an untrusted scope", prCtx(), []marker{{key, "refs/pull/14/merge"}}, false, ""},
+		{"other inputs", prCtx(), []marker{{markerKey(laneID, "bbbb"), prRef}}, false, ""},
+		{"a lane whose name extends this one", prCtx(), []marker{{markerKey(laneID+"-macos", hashA), prRef}}, false, ""},
+		{"no markers", prCtx(), nil, false, ""},
+		{"push to main", pushCtx(), []marker{{key, main_}}, false, ""},
 	}
 	for _, tc := range cases {
-		d := decide(laneID, hashA, tc.ctx, tc.markers)
-		if d.Verified != tc.want || d.Key != key {
-			t.Errorf("%s: verified=%v key=%s, want %v", tc.name, d.Verified, d.Key, tc.want)
+		d := decide(laneID, hashA, tc.ctx, tc.markers, trusted)
+		if d.Verified != tc.want || d.Key != key || d.Ref != tc.ref {
+			t.Errorf("%s: verified=%v ref=%q key=%s, want %v %q", tc.name, d.Verified, d.Ref, d.Key, tc.want, tc.ref)
 		}
 	}
 }
 
-func TestParseMarkerListKeepsOnlyTheAskedRef(t *testing.T) {
-	out := prRef + "\tlane-green-a-1\n" + "refs/pull/13/merge\tlane-green-a-2\n" + prRef + "\tv0-rust-x\n\n" + prRef + "\tlane-green-b-3\n"
-	got := parseMarkerList(out, prRef)
-	want := []marker{{"lane-green-a-1", prRef}, {"lane-green-b-3", prRef}}
+func TestKeysToSaveAndTouch(t *testing.T) {
+	k := func(lane string) string { return markerKey(lane, hashA) }
+	plan := map[string]decision{
+		"a": {Key: k("a"), Verified: true, Ref: main_},
+		"b": {Key: k("b"), Verified: true, Ref: prRef},
+		"c": {Key: k("c"), Verified: true, Ref: otherPR},
+		"d": {Key: k("d")},
+	}
+	if got, want := keysToSave(prCtx(), plan, nil, nil), []string{k("c")}; !reflect.DeepEqual(got, want) {
+		t.Errorf("a PR copies only another PR's markers: %v, want %v", got, want)
+	}
+	if got, want := touchKeys(prCtx(), plan), []string{k("a"), k("b")}; !reflect.DeepEqual(got, want) {
+		t.Errorf("touch: %v, want %v", got, want)
+	}
+	fork := prCtx()
+	fork.headRepo = "someone/cmdr"
+	if got := keysToSave(fork, plan, nil, nil); got != nil {
+		t.Errorf("a fork's own scope counts for nothing, so it copies nothing: %v", got)
+	}
+
+	// A verified land push: the plan verifies nothing (pushes run their filters), but each lane
+	// whose key sits in a trusted PR's scope is copied into `main`'s.
+	attest := pushCtx()
+	attest.attest = true
+	pushPlan := map[string]decision{"a": {Key: k("a")}, "b": {Key: k("b")}, "c": {Key: k("c")}, "d": {Key: k("d")}}
+	ms := []marker{{k("a"), main_}, {k("b"), otherPR}, {k("c"), "refs/pull/14/merge"}}
+	trusted := map[string]bool{main_: true, otherPR: true}
+	if got, want := keysToSave(attest, pushPlan, ms, trusted), []string{k("b")}; !reflect.DeepEqual(got, want) {
+		t.Errorf("attest: %v, want %v", got, want)
+	}
+	if got := keysToSave(pushCtx(), pushPlan, ms, trusted); got != nil {
+		t.Errorf("a push that isn't a verified land copies nothing: %v", got)
+	}
+}
+
+func TestParseMarkerListKeepsEveryScope(t *testing.T) {
+	out := prRef + "\tlane-green-a-1\n" + otherPR + "\tlane-green-a-2\n" + prRef + "\tv0-rust-x\n\n\tlane-green-c-4\n" + prRef + "\tlane-green-b-3\n"
+	got := parseMarkerList(out)
+	want := []marker{{"lane-green-a-1", prRef}, {"lane-green-a-2", otherPR}, {"lane-green-b-3", prRef}}
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("got %v, want %v", got, want)
 	}
 }
 
 type fakeLister struct {
-	byRef map[string][]marker
+	ms    []marker
 	err   error
-	asked []string
+	asked int
 }
 
-func (f *fakeLister) list(ref string) ([]marker, error) {
-	f.asked = append(f.asked, ref)
-	return f.byRef[ref], f.err
+func (f *fakeLister) list() ([]marker, error) {
+	f.asked++
+	return f.ms, f.err
 }
 
-func TestListTrustedAsksOnlyTrustedScopes(t *testing.T) {
-	f := &fakeLister{byRef: map[string][]marker{main_: {{"lane-green-x-1", main_}}, prRef: {{"lane-green-x-2", prRef}}}}
-	ms, err := listTrusted(f, prCtx())
-	if err != nil || len(ms) != 2 || !reflect.DeepEqual(f.asked, []string{main_, prRef}) {
-		t.Errorf("markers=%v err=%v asked=%v", ms, err, f.asked)
+func TestTrustedMarkersListsOnlyWhenTheRunUsesThem(t *testing.T) {
+	f := &fakeLister{ms: []marker{{"lane-green-x-1", main_}}}
+	ms, trusted, err := trustedMarkers(f, &fakePRs{}, prCtx(), nil)
+	if err != nil || len(ms) != 1 || !trusted[main_] || f.asked != 1 {
+		t.Errorf("markers=%v trusted=%v err=%v asked=%d", ms, trusted, err, f.asked)
 	}
-	f.asked = nil
-	if ms, _ := listTrusted(f, runContext{event: "push", mainRef: main_}); ms != nil || f.asked != nil {
-		t.Errorf("a push listed markers: %v %v", ms, f.asked)
+	f.asked = 0
+	if ms, trusted, _ := trustedMarkers(f, &fakePRs{}, pushCtx(), nil); ms != nil || trusted != nil || f.asked != 0 {
+		t.Errorf("a push listed markers: %v %v", ms, trusted)
+	}
+	f.err = errors.New("502")
+	if _, _, err := trustedMarkers(f, &fakePRs{}, prCtx(), nil); err == nil {
+		t.Error("a failed listing must come back as an error")
 	}
 }
 
@@ -149,12 +301,14 @@ func runVerifyCase(t *testing.T, vc verifyCase) []string {
 	if vc.hash == "" {
 		vc.hash = hashA
 	}
+	prs := &fakePRs{byNumber: map[int]prAuthor{13: humanPR, 14: forkPR}}
 	return verifyLanes(verifyInput{
 		lanes:   []lane{{id: laneID, gate: []string{"rust"}, filters: []string{"finder-extension", "rust"}}},
 		hashes:  map[string]string{laneID: vc.hash},
 		needs:   map[string]jobNeed{"changes": {Result: "success", Outputs: outputs}, laneID: {Result: vc.result}},
 		ctx:     vc.ctx,
 		markers: vc.markers,
+		trusted: resolveTrust(vc.ctx, vc.markers, map[string]bool{markerKey(laneID, vc.hash): true}, prs),
 		listErr: vc.listErr,
 	})
 }
@@ -178,15 +332,17 @@ func TestVerifyLanes(t *testing.T) {
 		{"path-filter skip, no plan at all", verifyCase{result: "skipped", ctx: prCtx()}, true},
 		{"verified skip with its marker", verifyCase{result: "skipped", rustChanged: true, planned: verified, ctx: prCtx(), markers: []marker{{key, prRef}}}, true},
 		{"verified skip on main's marker", verifyCase{result: "skipped", rustChanged: true, planned: verified, ctx: prCtx(), markers: []marker{{key, main_}}}, true},
+		{"verified skip on a same-repo human PR's marker", verifyCase{result: "skipped", rustChanged: true, planned: verified, ctx: prCtx(), markers: []marker{{key, otherPR}}}, true},
 
 		{"skipped although changed, plan said run (a needs cascade)", verifyCase{result: "skipped", rustChanged: true, planned: notVerified, ctx: prCtx(), markers: []marker{{key, prRef}}}, false},
 		{"skipped although changed, no plan", verifyCase{result: "skipped", rustChanged: true, ctx: prCtx()}, false},
 		{"plan said verified, marker gone", verifyCase{result: "skipped", rustChanged: true, planned: verified, ctx: prCtx()}, false},
-		{"plan said verified, marker in another PR", verifyCase{result: "skipped", rustChanged: true, planned: verified, ctx: prCtx(), markers: []marker{{key, "refs/pull/13/merge"}}}, false},
+		{"plan said verified, marker only in a fork PR's scope", verifyCase{result: "skipped", rustChanged: true, planned: verified, ctx: prCtx(), markers: []marker{{key, "refs/pull/14/merge"}}}, false},
+		{"plan said verified, marker only on a release branch", verifyCase{result: "skipped", rustChanged: true, planned: verified, ctx: prCtx(), markers: []marker{{key, "refs/heads/release/v1.2.3"}}}, false},
 		{"plan's key isn't this job's hash", verifyCase{result: "skipped", rustChanged: true, planned: verified, ctx: prCtx(), markers: []marker{{key, prRef}}, hash: "bbbb"}, false},
 		{"marker lookup failed", verifyCase{result: "skipped", rustChanged: true, planned: verified, ctx: prCtx(), listErr: errors.New("502")}, false},
 		{"a fork's own marker", verifyCase{result: "skipped", rustChanged: true, planned: verified, ctx: fork, markers: []marker{{key, prRef}}}, false},
-		{"a push never trusts markers", verifyCase{result: "skipped", rustChanged: true, planned: verified, ctx: runContext{event: "push", ref: main_, mainRef: main_, repo: repo}, markers: []marker{{key, main_}}}, false},
+		{"a push never trusts markers", verifyCase{result: "skipped", rustChanged: true, planned: verified, ctx: pushCtx(), markers: []marker{{key, main_}}}, false},
 		{"a full run never skips", verifyCase{result: "skipped", planned: notVerified, ctx: runAll}, false},
 	}
 	for _, tc := range cases {

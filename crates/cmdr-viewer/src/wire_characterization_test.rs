@@ -28,6 +28,7 @@ use super::media_volume::{MediaLoad, MediaLoadStage};
 use super::pending_open::PullProgress;
 use super::session::{self, SavedAs};
 use super::session_test_support::{create_test_dir, viewer, write_test_file};
+use super::volume_error::ReadRefusal;
 use super::{ArchiveFailureKind, PendingOpen, RowText, SearchMode, SeekTarget, ViewerError, ViewerOpenResult};
 use cmdr_fs::app_path::AppPathBuf;
 use cmdr_fs::testing::wait_until;
@@ -331,13 +332,30 @@ fn every_viewer_error_crosses_in_this_shape() {
         ViewerError::TooLargeToPreview { size: 10, cap: 5 },
         ViewerError::DestinationIsReadOnly,
         ViewerError::Archive {
-            failure: ArchiveFailureKind::NeedsPassword,
-            message: "locked".to_string().into(),
+            failure: ArchiveFailureKind::Unsupported,
+            message: "deflate64".to_string().into(),
+        },
+        ViewerError::NeedsPassword {
+            container: cmdr_fs::volume::LockedContainer::Archive,
+            wrong_attempt: true,
         },
         ViewerError::ColdStorage,
         ViewerError::FileInUse,
         ViewerError::LinkTargetUnreachable,
         ViewerError::LinkNeedsConsent,
+        ViewerError::PermissionDenied {
+            refusal: ReadRefusal::SystemPrivacy,
+        },
+        ViewerError::PermissionDenied {
+            refusal: ReadRefusal::FilePermissions,
+        },
+        ViewerError::PermissionDenied {
+            refusal: ReadRefusal::Server,
+        },
+        ViewerError::PermissionDenied {
+            refusal: ReadRefusal::Phone,
+        },
+        ViewerError::DeviceDisconnected,
         ViewerError::NotEnoughSpace {
             needed: 7,
             available: 3,
@@ -348,7 +366,7 @@ fn every_viewer_error_crosses_in_this_shape() {
     assert_eq!(raw, r##"{"kind":"sessionNotFound","sessionId":"abc"}"##);
     pin(
         &errors,
-        r##"[{"kind":"io","message":"disk said no"},{"kind":"notFound","path":"/a/b.txt"},{"kind":"isDirectory"},{"kind":"sessionNotFound","sessionId":"<masked>"},{"kind":"cancelled"},{"kind":"outOfRange"},{"kind":"timedOut"},{"kind":"stoppedResponding"},{"kind":"tooLargeToPreview","size":10,"cap":5},{"kind":"destinationIsReadOnly"},{"kind":"archive","failure":"needsPassword","message":"locked"},{"kind":"coldStorage"},{"kind":"fileInUse"},{"kind":"linkTargetUnreachable"},{"kind":"linkNeedsConsent"},{"kind":"notEnoughSpace","needed":7,"available":3}]"##,
+        r##"[{"kind":"io","message":"disk said no"},{"kind":"notFound","path":"/a/b.txt"},{"kind":"isDirectory"},{"kind":"sessionNotFound","sessionId":"<masked>"},{"kind":"cancelled"},{"kind":"outOfRange"},{"kind":"timedOut"},{"kind":"stoppedResponding"},{"kind":"tooLargeToPreview","size":10,"cap":5},{"kind":"destinationIsReadOnly"},{"kind":"archive","failure":"unsupported","message":"deflate64"},{"kind":"needsPassword","container":"archive","wrongAttempt":true},{"kind":"coldStorage"},{"kind":"fileInUse"},{"kind":"linkTargetUnreachable"},{"kind":"linkNeedsConsent"},{"kind":"permissionDenied","refusal":"systemPrivacy"},{"kind":"permissionDenied","refusal":"filePermissions"},{"kind":"permissionDenied","refusal":"server"},{"kind":"permissionDenied","refusal":"phone"},{"kind":"deviceDisconnected"},{"kind":"notEnoughSpace","needed":7,"available":3}]"##,
     );
 }
 
@@ -382,11 +400,12 @@ fn saves_and_progress_facts_cross_in_these_shapes() {
             stage,
             bytes_done: 4,
             bytes_total: 9,
+            failure: (stage == MediaLoadStage::Failed).then_some(ViewerError::FileInUse),
         })
         .collect();
     pin(
         &facts,
-        r##"[{"token":"<masked>","stage":"reading","bytesDone":4,"bytesTotal":9},{"token":"<masked>","stage":"done","bytesDone":4,"bytesTotal":9},{"token":"<masked>","stage":"failed","bytesDone":4,"bytesTotal":9}]"##,
+        r##"[{"token":"<masked>","stage":"reading","bytesDone":4,"bytesTotal":9,"failure":null},{"token":"<masked>","stage":"done","bytesDone":4,"bytesTotal":9,"failure":null},{"token":"<masked>","stage":"failed","bytesDone":4,"bytesTotal":9,"failure":{"kind":"fileInUse"}}]"##,
     );
     pin(
         [

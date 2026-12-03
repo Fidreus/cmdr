@@ -50,24 +50,19 @@ coverage/
 # ...but not Rust source dirs that happen to be named `coverage` (the `media_index::coverage` module).
 !crates/**/src/**/coverage/
 .vitest-localstorage*
+# Style-dump sweeps (`apps/desktop/test/e2e-playwright/style-dump.spec.ts`): tens of MB of JSONL per run.
+apps/desktop/test/e2e-playwright/style-dump-results/
 
 # Rust build artifacts
 target/
-# The browser demo's listing engine, built by `scripts/build-listing-wasm.sh`
-crates/cmdr-listing-wasm/pkg/
+# The browser demo's engines, built by `scripts/build-demo-wasm.sh`
+crates/cmdr-demo/pkg/
 
 # Go-built binaries (one per tool dir, named after the dir by `go build`)
 scripts/check/check
 scripts/lane-markers/lane-markers
 scripts/check-a11y-contrast/check-a11y-contrast
-scripts/check-btn-restyle/check-btn-restyle
-scripts/check-css-unused/check-css-unused
-scripts/churn-analysis/churn-analysis
-scripts/churn-baseline/churn-baseline
-scripts/cpu-rss-sampler/cpu-rss-sampler
 scripts/e2e-test-timings/e2e-test-timings
-scripts/loc-counter/loc-counter
-scripts/reanchor-cost/reanchor-cost
 scripts/test-data-generator/test-data-generator
 
 # Downloaded llama-server binaries (fetched at build time, not committed).

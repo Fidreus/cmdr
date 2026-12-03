@@ -10,6 +10,36 @@ Leading. The text surfaces (`.modal-dialog`, `.toast`, the sheet, the secondary 
 `app.css`, which is why a component usually writes no `line-height` at all. The main window and the file lists
 deliberately inherit no ratio: their rows size from the density tiers, and a ratio there would fight them.
 
+## Runes mode everywhere
+
+Every `.svelte` file under `src/` compiles in runes mode, including one with no rune in it. `vite.config.js` wires the
+two halves from `apps/desktop/scripts/svelte-runes-mode.ts` into the app build and `pnpm dev`, and `vitest.config.ts`
+reuses both:
+
+- `compilerOptions.runes` (in `svelteOptions`) is a function of the filename: `true` under `src/`, `undefined`
+  elsewhere, so third-party components in `node_modules` (`@ark-ui/svelte`) and `unplugin-icons`' virtual `~icons/*`
+  ones keep Svelte's own per-file inference and compile as their authors intended.
+- The `refuseLegacy` Vite plugin reads each of our components' COMPILED output and fails the build if it imports
+  `svelte/internal/flags/legacy`. **Decision: judge the output, ❌ not the source.** A component's own
+  `<svelte:options runes={false} />` beats the compiler option, and a source pattern misses an odd spelling of it; the
+  import is what flips the flag, so checking for it catches every route into legacy mode, present and future. Cost: one
+  substring search per compiled component. `svelte-check` doesn't run Vite plugins, so the build and Vitest are where it
+  trips.
+
+Why: left to inference, a component with no rune compiles as a LEGACY component, and loading even one imports
+`svelte/internal/flags/legacy`, which flips a global flag and changes effect scheduling for the WHOLE app. Adding a
+rune-less `ToastOnceNote.svelte` made `place-connect.svelte.test.ts` › "drops the not-connected view when the cancelled
+mount finished anyway" fail deterministically: the `$effect` in `place-connect.svelte.ts` stopped re-running after a
+`$state` write made during its own run (Svelte 5.58.0, 2026-12-02). About 33 rune-less components (toast contents, the
+`/dev` catalog sections, two route layouts) meant the shipped app ran with that flag on until this was forced.
+
+The consequence for authors: a rune-less component's top-level `let` is NOT reactive. Svelte's `non_reactive_update`
+warning catches one the template reads after a write, and `svelte-check` fails on it, so it must stay OFF
+`vite.config.js`'s `suppressedWarnings` (turning it back on found two `bind:` element refs, now `$state`). `export let`,
+`$:`, and `$$props` are compile errors; `<slot>` and `on:event` compile with a deprecation warning, which `svelte-check`
+(it loads `vite.config.js`, so it sees the same runes setting) turns into a failing lane. Use `{@render children?.()}`
+and `onevent` (verified on svelte 5.58.0 and svelte-check 4.7, by compiling each form, 2026-12-02).
+
 ## Dev gates
 
 A `.svelte` script gates dev-only behavior on `isDevBuild()` (`#lib/app-mode`), never on an inline
@@ -146,9 +176,9 @@ tooltips, `ModalDialog`'s chrome, focus rings, and scrollbars. Same shape as the
   twins on itself (`Checkbox`, `Switch`, `RadioGroup`, `Slider`), so the hover and press rules paint the disabled look
   with no specificity contest. The house twins equal the live values, because the house look dims with `opacity`
   instead.
-- **Gotcha: `opacity` and `font-weight` can't be tokens.** Stylelint's allowlists for both take no `var()`, so the house
-  dim (and the button weight) is keyed on the look in the selector, `:where(:root:not([data-look='windows'])) …`, which
-  keeps the rule's specificity.
+- **Gotcha: `opacity` can't be a token.** Its stylelint allowlist takes no `var()` (`font-weight`'s takes only the
+  `--font-weight-*` tokens, never a look-specific one), so the house dim (and the button weight) is keyed on the look in
+  the selector, `:where(:root:not([data-look='windows'])) …`, which keeps the rule's specificity.
 - **Gotcha: a house look with no border or edge** (the select trigger, the switch track) gets its Windows edge from an
   inset shadow or a whole `border` shorthand token (`none` in the house look), so the house computed style doesn't
   change at all.
@@ -278,8 +308,8 @@ on stdin must report `declaration-no-important`), so the gap fails the lane inst
 - The rules apply here as in components; `app.css` alone may write hex and `rgb()` (the `**/app.css` override), since
   it's where the tokens are defined.
 - `--pane-tint-*-pct` sits in the `pane-` custom-property namespace: mix percentages, no color or spacing token.
-- `app-reset.css` keeps the UA's `font-weight: bolder` / `700` (outside the 400/500/600 ladder) with a disable each:
-  it's a reset, not a design decision.
+- `font-weight` takes only the three `--font-weight-*` tokens (and `inherit`). `app-reset.css` keeps the UA's
+  `font-weight: bolder` / `700` with a disable each: it's a reset, not a design decision.
 - Gotcha: `stylelint --fix` escapes a literal `<style` inside a plain `.css` comment to `\3c style`. Write "style block"
   in comments.
 

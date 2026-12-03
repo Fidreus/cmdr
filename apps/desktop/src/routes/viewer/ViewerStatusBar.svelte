@@ -68,17 +68,17 @@
 {#snippet tailChip(_children: Snippet)}<ShortcutChip commandId="viewer.toggleTail" size="sm" clickable={false} />{/snippet}
 {#snippet searchChip(_children: Snippet)}<ShortcutChip commandId="viewer.search" size="sm" clickable={false} />{/snippet}
 
-<div class="status-bar" aria-label={tString('viewer.statusBar.ariaLabel')}>
+<div class="status-bar type-caption" aria-label={tString('viewer.statusBar.ariaLabel')}>
     <span>{fileName}</span>
     {#if isMedia}
-        <span class="backend-badge">{mediaKindLabel(kind)}</span>
+        <span class="backend-badge type-fine-print">{mediaKindLabel(kind)}</span>
         {#if dimensionsText}
             <span>{dimensionsText}</span>
         {/if}
         <span><Size bytes={totalBytes} /></span>
     {:else if mode === 'binary' || mode === 'hex'}
         <span><Size bytes={totalBytes} /></span>
-        <span class="backend-badge">{tString(mode === 'binary' ? 'viewer.toolbar.viewMode.binary' : 'viewer.toolbar.viewMode.hex')}</span>
+        <span class="backend-badge type-fine-print">{tString(mode === 'binary' ? 'viewer.toolbar.viewMode.binary' : 'viewer.toolbar.viewMode.hex')}</span>
     {:else}
         {#if totalLines !== null}
             <span>{tString('viewer.statusBar.lineCount', { count: totalLines })}</span>
@@ -86,31 +86,31 @@
         <span><Size bytes={totalBytes} /></span>
         {#if currentMode === 'fullLoad'}
         <span
-            class="backend-badge"
+            class="backend-badge type-fine-print"
             use:tooltip={tString('viewer.statusBar.badge.inMemoryTooltip')}
             >{tString('viewer.statusBar.badge.inMemory')}</span
         >
     {:else if currentMode === 'lineIndex'}
         <span
-            class="backend-badge"
+            class="backend-badge type-fine-print"
             use:tooltip={tString('viewer.statusBar.badge.indexedTooltip')}
             >{tString('viewer.statusBar.badge.indexed')}</span
         >
     {:else if isIndexing}
         <span
-            class="backend-badge"
+            class="backend-badge type-fine-print"
             use:tooltip={tString('viewer.statusBar.badge.streamingIndexingTooltip', { seconds: indexingTimeoutSecs })}
             >{tString('viewer.statusBar.badge.streamingIndexing')}</span
         >
         {:else}
             <span
-                class="backend-badge"
+                class="backend-badge type-fine-print"
                 use:tooltip={tString('viewer.statusBar.badge.streamingTooltip', { seconds: indexingTimeoutSecs })}
                 >{tString('viewer.statusBar.badge.streaming')}</span
             >
         {/if}
         {#if wordWrap}
-            <span class="backend-badge" use:tooltip={{ text: tString('viewer.statusBar.badge.wrapTooltip'), shortcut: shortcutAsText('viewer.toggleWordWrap', 'tooltip') }}>{tString('viewer.statusBar.badge.wrap')}</span
+            <span class="backend-badge type-fine-print" use:tooltip={{ text: tString('viewer.statusBar.badge.wrapTooltip'), shortcut: shortcutAsText('viewer.toggleWordWrap', 'tooltip') }}>{tString('viewer.statusBar.badge.wrap')}</span
             >
         {/if}
     {/if}
@@ -134,8 +134,6 @@
         padding: var(--spacing-xs) var(--spacing-sm);
         background: var(--color-bg-secondary);
         border-top: 1px solid var(--color-border-strong);
-        font-size: var(--font-size-sm);
-        color: var(--color-text-secondary);
         flex-shrink: 0;
         /* Opt back in to native selection here so users can copy the filename or line
          * count. The global reset is `user-select: none`, and `.file-content` keeps
@@ -148,8 +146,6 @@
         padding: 1px var(--spacing-xs);
         border-radius: var(--radius-sm);
         background: var(--color-bg-tertiary);
-        color: var(--color-text-tertiary);
-        font-size: var(--font-size-xs);
     }
 
     .shortcut-hint {

@@ -43,7 +43,9 @@
     import { createViewerScroll } from './viewer-scroll.svelte'
     import { createTextWidthTracker } from './viewer-text-width.svelte'
     import { createIndexingPoll } from './viewer-indexing-poll'
-    import { handleOpenFailure } from './viewer-open-failure'
+    import { handleMediaLoadFailure, handleOpenFailure, type OpenFailure } from './viewer-open-failure'
+    import { initSystemStrings } from '#lib/system-strings.svelte.js'
+    import { createViewerUnlock } from './viewer-unlock.svelte'
     import { createViewerKeyboard, isSearchInputFocused } from './viewer-keyboard'
     import { editSurfaceFor, runViewerContextMenuAction, runViewerEditAction } from './viewer-menu-actions'
     import ViewerMenuBar from './ViewerMenuBar.svelte'
@@ -81,6 +83,7 @@
     import { initializeShortcuts } from '#lib/shortcuts/index.js'
     import { availableMediaKind } from './media-view'
     import ViewerCopyDialogs from './ViewerCopyDialogs.svelte'
+    import UnlockDialog from '#lib/file-operations/transfer/UnlockDialog.svelte'
     import DialogBoundary from '#lib/ui/boundary/DialogBoundary.svelte'
     import MediaStage from './MediaStage.svelte'
     import MediaMarkdownView from './MediaMarkdownView.svelte'
@@ -450,6 +453,20 @@
         copy,
         getFileName: () => fileName,
     })
+
+    // A file in a locked archive: prompt here, hand the password over, retry the open.
+    const viewerUnlock = createViewerUnlock({
+        getPath: () => filePath,
+        getVolumeId: () => volumeId,
+        retryOpen: () => retryOpen(),
+    })
+
+    /** Shows what a failed open says, and raises the unlock prompt when a password would open it. */
+    function applyOpenFailure(failure: OpenFailure) {
+        error = failure.message
+        errorCanRetry = failure.canRetry
+        if (failure.unlock) viewerUnlock.raise(failure.unlock)
+    }
 
     // The optional text cursor. `getLayoutKey` names everything that can move a rendered
     // row while the focus stays where it is; the measurement itself lives in the composable.
@@ -965,8 +982,7 @@
             await openViewerSession(filePath)
         } catch (e) {
             const failure = handleOpenFailure(log, 'Retry', e)
-            error = failure.message
-            errorCanRetry = failure.canRetry
+            applyOpenFailure(failure)
         } finally {
             loading = false
             await tick()
@@ -1015,8 +1031,7 @@
             }
         } catch (e) {
             const failure = handleOpenFailure(log, logLabel, e)
-            error = failure.message
-            errorCanRetry = failure.canRetry
+            applyOpenFailure(failure)
         } finally {
             loading = false
             await tick()
@@ -1058,8 +1073,7 @@
             await applyOpenResult(path, result)
         } catch (e) {
             const failure = handleOpenFailure(log, 'Follow link', e)
-            error = failure.message
-            errorCanRetry = failure.canRetry
+            applyOpenFailure(failure)
         }
         if (oldSessionId && oldSessionId !== sessionId) viewerClose(oldSessionId).catch(() => {})
         const url = new URL(window.location.href)
@@ -1100,6 +1114,9 @@
         unsubscribeLanguage = initWindowLanguageSync({
             title: () => (fileName ? tString('viewer.window.titleSuffix', { fileName }) : null),
         })
+        // The macOS pane names a privacy refusal quotes (`viewer-open-failure.ts`), as the Mac
+        // shows them. Not awaited: it never blocks the open, and English names hold until it lands.
+        void initSystemStrings()
         scroll.wordWrap = getSetting('viewer.wordWrap')
         warningSuppressed = getSetting('fileViewer.suppressBinaryWarning')
         // The viewer's single keys are remappable (`Viewer window` in the shortcuts registry),
@@ -1138,8 +1155,9 @@
 
         unlistenMediaLoad = await onViewerMediaLoad(getCurrentWindow(), (load) => {
             if (followMediaLoad(mediaLoad, media.mediaToken, load) && viewMode === 'media') {
-                error = tString('viewer.error.stoppedResponding')
-                errorCanRetry = true
+                const failure = handleMediaLoadFailure(log, load.failure)
+                error = failure.message
+                errorCanRetry = failure.canRetry
             }
         })
 
@@ -1151,8 +1169,7 @@
             if (openTailed && viewMode === 'text') await setTailMode(true)
         } catch (e) {
             const failure = handleOpenFailure(log, 'Open', e)
-            error = failure.message
-            errorCanRetry = failure.canRetry
+            applyOpenFailure(failure)
         } finally {
             loading = false
             await tick()
@@ -1192,7 +1209,7 @@
     })
 </script>
 
-<svelte:window on:keydown={handleWindowKeyDown} on:blur={pointerDrag.handleWindowBlur} />
+<svelte:window onkeydown={handleWindowKeyDown} onblur={pointerDrag.handleWindowBlur} />
 
 <main
     class="viewer-container"
@@ -1315,9 +1332,9 @@
             onCancel={closeWindow}
         />
     {:else if loading}
-        <div class="status-message">{tString('viewer.loading')}</div>
+        <div class="status-message type-caption">{tString('viewer.loading')}</div>
     {:else if error && errorCanRetry}
-        <div class="status-message timeout-error" role="alert">
+        <div class="status-message timeout-error type-caption" role="alert">
             <p class="timeout-error-message">{error}</p>
             <div class="timeout-error-actions">
                 <button class="viewer-action-btn" onclick={() => void retryOpen()}>{tString('viewer.error.retry')}</button>
@@ -1327,7 +1344,7 @@
             </div>
         </div>
     {:else if error}
-        <div class="status-message error">{error}</div>
+        <div class="status-message error type-caption">{error}</div>
     {:else if viewMode === 'binary' || viewMode === 'hex'}
         {#key viewMode}
             <RawByteView
@@ -1443,6 +1460,24 @@
     />
 </DialogBoundary>
 
+<!-- The unlock prompt for a file in a locked archive. A prompt that breaks closes; the inline message and Retry stay. -->
+<DialogBoundary name="viewerUnlock" onClose={viewerUnlock.cancel}>
+    {#if viewerUnlock.prompt}
+        <UnlockDialog
+            container={viewerUnlock.prompt.container}
+            name={viewerUnlock.prompt.name}
+            wrongAttempt={viewerUnlock.prompt.wrongAttempt}
+            checking={viewerUnlock.prompt.checking}
+            unreachable={viewerUnlock.prompt.unreachable}
+            rejections={viewerUnlock.prompt.rejections}
+            onSubmit={(answer: { password: string; remember: boolean }) => {
+                void viewerUnlock.submit(answer)
+            }}
+            onCancel={viewerUnlock.cancel}
+        />
+    {/if}
+</DialogBoundary>
+
 <style>
     .viewer-container {
         display: flex;
@@ -1450,8 +1485,7 @@
         height: 100vh;
         font-family: var(--font-system) sans-serif;
         background: var(--color-bg-primary);
-        color: var(--color-text-primary);
-        outline: none;
+        outline: none; /* allowed-focus-ring: the container only receives programmatic focus for key routing; the focused view draws its own ring */
     }
 
     /* Binary-file warning banner. Reuses the existing error palette
@@ -1467,7 +1501,7 @@
         color: var(--color-error-text);
         border-bottom: 1px solid var(--color-error-border);
         flex-shrink: 0;
-        font-size: var(--font-size-sm);
+        font-size: var(--font-size-sm); /* allowed-typography: banner text, small text in the error colour has no named text style */
         line-height: var(--font-line-height-normal);
     }
 
@@ -1501,18 +1535,12 @@
         text-decoration: underline;
     }
 
-    .binary-warning-action:focus-visible {
-        outline: 2px solid var(--color-accent);
-        outline-offset: 1px;
-        box-shadow: var(--shadow-focus-contrast);
-    }
-
     .file-content {
         flex: 1;
         overflow: auto;
         overflow-anchor: none; /* Virtual scroll manages scroll position programmatically */
         font-family: var(--font-mono);
-        font-size: var(--font-size-sm);
+        font-size: var(--font-size-sm); /* allowed-typography: measured contract with viewer-line-heights.svelte.ts, monospace file content */
         /* Not a leading token: this number is a MEASURED contract. The wrapped-line
            measurer in `viewer-line-heights.svelte.ts` renders its probe with the same
            literal, and `.line`'s 18px height is 12px × this. Change one, change all three. */
@@ -1530,6 +1558,7 @@
 
     /* The view focuses itself after a mode switch or a link follow, quietly (`quiet-focus.ts`). */
     .file-content:focus-visible:not([data-quiet-focus]) {
+        /* allowed-focus-ring: inset ring; the scroll container fills the window, so the shared outside offset would be clipped, and quiet focus must suppress it */
         outline: 2px solid var(--color-accent);
         outline-offset: -2px;
     }
@@ -1563,8 +1592,6 @@
         align-items: center;
         justify-content: center;
         flex: 1;
-        color: var(--color-text-secondary);
-        font-size: var(--font-size-sm);
     }
 
     .status-message.error {
@@ -1579,7 +1606,7 @@
     .timeout-error-message {
         margin: 0;
         color: var(--color-warning);
-        font-size: var(--font-size-md);
+        font-size: var(--font-size-md); /* allowed-typography: viewer window: no surface default */
         line-height: var(--font-line-height-normal);
         text-align: center;
     }
@@ -1592,8 +1619,8 @@
     .viewer-action-btn {
         /* stylelint-disable-next-line declaration-property-value-disallowed-list -- Button height target: matches mini button */
         padding: 3px 12px;
-        font-size: var(--font-size-sm);
-        font-weight: 500;
+        font-size: var(--font-size-sm); /* allowed-typography: control internals, matches the mini Button */
+        font-weight: var(--font-weight-medium); /* allowed-typography: control internals, matches the mini Button */
         line-height: var(--font-line-height-flat);
         border-radius: var(--radius-sm);
         background: var(--color-warning-bg-solid);
@@ -1604,12 +1631,6 @@
 
     .viewer-action-btn:hover {
         filter: brightness(1.1);
-    }
-
-    .viewer-action-btn:focus-visible {
-        outline: 2px solid var(--color-accent);
-        outline-offset: 1px;
-        box-shadow: var(--shadow-focus-contrast);
     }
 
     .viewer-action-secondary {

@@ -24,6 +24,14 @@
   "@fileOperations.delete.noTrashWarningRest": {
     "sourceHash": "0d73f99"
   },
+  "fileOperations.delete.s3VersionsKeptEnabled": "Den här bucketen sparar versioner, så de raderade filerna lagras kvar (och debiteras) som äldre versioner tills du raderar dem i din leverantörs konsol.",
+  "@fileOperations.delete.s3VersionsKeptEnabled": {
+    "sourceHash": "cb3c01e"
+  },
+  "fileOperations.delete.s3VersionsKeptSuspended": "Den här bucketen sparade versioner tidigare, så äldre versioner av de här filerna kan lagras kvar (och debiteras) tills du raderar dem i din leverantörs konsol.",
+  "@fileOperations.delete.s3VersionsKeptSuspended": {
+    "sourceHash": "91d859b"
+  },
   "fileOperations.delete.cloudOnlineOnlyMixedWarning": "{platform, select, windows {En del av det du har markerat finns bara online. Att flytta dem till Papperskorgen skulle <strong>hämta dem först</strong>. Därför erbjuder Cmdr här bara att <strong>radera</strong> hela markeringen. Ingen kopia hamnar i Papperskorgen, men molntjänster brukar behålla raderade filer i ungefär 30 dagar. Välj ”Radera permanent” om det är okej att radera, annars avbryt den här dialogen och gör antingen alla filer tillgängliga offline först, eller avmarkera alla filer som bara finns online.} other {En del av det du har markerat finns bara online. Att flytta dem till papperskorgen skulle <strong>hämta dem först</strong>. Därför erbjuder Cmdr här bara att <strong>radera</strong> hela markeringen. Ingen kopia hamnar i papperskorgen, men molntjänster brukar behålla sin egen papperskorg i ungefär 30 dagar. Klicka på ”Radera” om det är okej att radera, annars avbryt den här dialogen och gör antingen alla filer tillgängliga offline först, eller avmarkera alla filer som bara finns online.}}",
   "@fileOperations.delete.cloudOnlineOnlyMixedWarning": {
     "sourceHash": "88a6cc7"
@@ -309,13 +317,70 @@
   "@fileOperations.transferDialog.hardlinkNote": {
     "sourceHash": "acac507"
   },
-  "fileOperations.transferDialog.compressLevelCaption": "Högre nivåer ger en mindre zip men tar längre tid att packa.",
+  "fileOperations.transferDialog.compressLevelCaption": "Högre nivåer ger ett mindre arkiv men tar längre tid att packa.",
   "@fileOperations.transferDialog.compressLevelCaption": {
-    "sourceHash": "58924a1"
+    "sourceHash": "fe2e981"
+  },
+  "fileOperations.transferDialog.compressPassword.toggle": "Skydda med lösenord",
+  "@fileOperations.transferDialog.compressPassword.toggle": {
+    "sourceHash": "9bb8dcd"
+  },
+  "fileOperations.transferDialog.compressPassword.label": "Lösenord",
+  "@fileOperations.transferDialog.compressPassword.label": {
+    "sourceHash": "e7cf3ef"
+  },
+  "fileOperations.transferDialog.compressPassword.confirmLabel": "Bekräfta lösenord",
+  "@fileOperations.transferDialog.compressPassword.confirmLabel": {
+    "sourceHash": "5ac265f"
+  },
+  "fileOperations.transferDialog.compressPassword.mismatch": "Lösenorden stämmer inte överens än.",
+  "@fileOperations.transferDialog.compressPassword.mismatch": {
+    "sourceHash": "3172160"
+  },
+  "fileOperations.transferDialog.compressPassword.info": "{platform, select, macos {Filnamnen syns fortfarande, det är bara innehållet som är låst. Finder kan inte öppna de här zip-filerna, men 7-Zip, Keka, The Unarchiver och Cmdr kan.} windows {Filnamnen syns fortfarande, det är bara innehållet som är låst. Utforskaren kan inte öppna de här zip-filerna, men 7-Zip och Cmdr kan.} other {Filnamnen syns fortfarande, det är bara innehållet som är låst. Din filhanterare kanske inte kan öppna de här zip-filerna, men 7-Zip och Cmdr kan.}}",
+  "@fileOperations.transferDialog.compressPassword.info": {
+    "sourceHash": "5f36f37"
+  },
+  "fileOperations.transferDialog.compressPassword.info7z": "{platform, select, macos {Filnamnen syns fortfarande om du inte krypterar dem också. Finder kan inte öppna 7z-arkiv, men 7-Zip, Keka, The Unarchiver och Cmdr kan.} windows {Filnamnen syns fortfarande om du inte krypterar dem också. Utforskaren kan inte öppna lösenordsskyddade 7z-arkiv, men 7-Zip och Cmdr kan.} other {Filnamnen syns fortfarande om du inte krypterar dem också. Din filhanterare kanske inte kan öppna de här 7z-arkiven, men 7-Zip och Cmdr kan.}}",
+  "@fileOperations.transferDialog.compressPassword.info7z": {
+    "sourceHash": "8462fa9"
+  },
+  "fileOperations.transferDialog.compressPassword.encryptFilenames": "Kryptera filnamn",
+  "@fileOperations.transferDialog.compressPassword.encryptFilenames": {
+    "sourceHash": "5406bb7"
+  },
+  "fileOperations.transferDialog.compressOptions.toggle": "Alternativ",
+  "@fileOperations.transferDialog.compressOptions.toggle": {
+    "sourceHash": "d0db8b5"
+  },
+  "fileOperations.transferDialog.compressOptions.summary": "{format} · nivå {level}{protected, select, yes { · lösenordsskyddat} other {}}",
+  "@fileOperations.transferDialog.compressOptions.summary": {
+    "sourceHash": "43b5210"
+  },
+  "fileOperations.transferDialog.compressOptions.heldOpen": "Gör klart lösenordet först eller avmarkera ”Skydda med lösenord”.",
+  "@fileOperations.transferDialog.compressOptions.heldOpen": {
+    "sourceHash": "b81e8ea"
+  },
+  "fileOperations.transferDialog.compressFormatLabel": "Format",
+  "@fileOperations.transferDialog.compressFormatLabel": {
+    "sourceHash": "2f34366",
+    "sameAsSourceJustification": "Swedish uses the same word: the sv ruling for the format concept is format (terms.json), and the catalog already ships multiRename.mediaEditor.format as Format."
+  },
+  "fileOperations.transferDialog.compressPassword.infoLabel": "Om lösenordsskyddade arkiv",
+  "@fileOperations.transferDialog.compressPassword.infoLabel": {
+    "sourceHash": "1e4708d"
   },
   "fileOperations.transferDialog.estimatedSize": "Uppskattad storlek",
   "@fileOperations.transferDialog.estimatedSize": {
     "sourceHash": "d5f39d7"
+  },
+  "fileOperations.transferDialog.estimatedSizeUpTo": "Uppskattad storlek, högst",
+  "@fileOperations.transferDialog.estimatedSizeUpTo": {
+    "sourceHash": "7d1e565"
+  },
+  "fileOperations.transferDialog.estimatedSizeUpToTooltip": "En grov uppskattning av storleken som packad zip. Ett 7z-arkiv blir nästan alltid mindre.",
+  "@fileOperations.transferDialog.estimatedSizeUpToTooltip": {
+    "sourceHash": "bff3e0f"
   },
   "fileOperations.transferDialog.estimatedSizeTooltip": "En grov uppskattning av den packade zip-filen. Den verkliga storleken kan skilja sig.",
   "@fileOperations.transferDialog.estimatedSizeTooltip": {
@@ -465,9 +530,9 @@
   "@fileOperations.transferDialog.pathErrorAlreadyThere": {
     "sourceHash": "1bf762e"
   },
-  "fileOperations.transferDialog.pathErrorNotZip": "Arkivets namn måste sluta med ”.zip”.",
-  "@fileOperations.transferDialog.pathErrorNotZip": {
-    "sourceHash": "7700864"
+  "fileOperations.transferDialog.pathErrorNotArchive": "Arkivnamnet måste sluta på ”.zip” eller ”.7z”.",
+  "@fileOperations.transferDialog.pathErrorNotArchive": {
+    "sourceHash": "359e659"
   },
   "fileOperations.transferDialog.confirmCopy": "Kopiera",
   "@fileOperations.transferDialog.confirmCopy": {

@@ -10,27 +10,27 @@
 <SectionCard id="components-switch" label="Switch">
     <div class="grid">
         <div class="cell">
-            <p class="caption">Off</p>
+            <p class="caption type-fine-print">Off</p>
             <Switch bind:checked={off} ariaLabel="Off example" />
         </div>
 
         <div class="cell">
-            <p class="caption">On</p>
+            <p class="caption type-fine-print">On</p>
             <Switch bind:checked={on} ariaLabel="On example" />
         </div>
 
         <div class="cell">
-            <p class="caption">Disabled, off</p>
+            <p class="caption type-fine-print">Disabled, off</p>
             <Switch checked={false} disabled ariaLabel="Disabled off example" />
         </div>
 
         <div class="cell">
-            <p class="caption">Disabled, on</p>
+            <p class="caption type-fine-print">Disabled, on</p>
             <Switch checked disabled ariaLabel="Disabled on example" />
         </div>
 
         <div class="cell">
-            <p class="caption">With an inline label</p>
+            <p class="caption type-fine-print">With an inline label</p>
             <Switch bind:checked={withLabel}>Search subfolders</Switch>
         </div>
     </div>
@@ -45,7 +45,5 @@
 
     .caption {
         margin: 0 0 var(--spacing-sm);
-        font-size: var(--font-size-xs);
-        color: var(--color-text-tertiary);
     }
 </style>

@@ -39,8 +39,8 @@
   "@operationLog.dialog.rollBackSelected": {
     "sourceHash": "d28d5c7"
   },
-  "operationLog.dialog.selectedCount": "{count, plural, one {Vybráno {selectedText} z {selectableText}} few {Vybráno {selectedText} z {selectableText}} many {Vybráno {selectedText} z {selectableText}} other {Vybráno {selectedText} z {selectableText}}}",
-  "@operationLog.dialog.selectedCount": {
+  "operationLog.dialog.checkedCount": "{count, plural, one {Vybráno {selectedText} z {selectableText}} few {Vybráno {selectedText} z {selectableText}} many {Vybráno {selectedText} z {selectableText}} other {Vybráno {selectedText} z {selectableText}}}",
+  "@operationLog.dialog.checkedCount": {
     "sourceHash": "8891bd3"
   },
   "operationLog.dialog.close": "Zavřít",
@@ -152,9 +152,9 @@
   "@operationLog.tree.backfilling": {
     "sourceHash": "45f623f"
   },
-  "operationLog.tree.backfillProgress": "Načtené položky: {doneText} z {totalText}",
+  "operationLog.tree.backfillProgress": "{count, plural, one {Načteno {doneText} z {totalText} položky} few {Načteno {doneText} z {totalText} položek} many {Načteno {doneText} z {totalText} položky} other {Načteno {doneText} z {totalText} položek}}",
   "@operationLog.tree.backfillProgress": {
-    "sourceHash": "230eb62"
+    "sourceHash": "51725d2"
   },
   "operationLog.tree.indexesBuilding": "Cmdr po aktualizaci připravuje vaši historii. Položky se za chvíli zobrazí.",
   "@operationLog.tree.indexesBuilding": {

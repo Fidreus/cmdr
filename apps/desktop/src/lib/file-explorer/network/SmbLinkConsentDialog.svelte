@@ -61,7 +61,7 @@
     <div id={messageId} class="body">
         <p>{tString('fileExplorer.smbLinkConsent.message', { server, target })}</p>
         <p>{tString('fileExplorer.smbLinkConsent.warning', { target })}</p>
-        <p class="note">{tString('fileExplorer.smbLinkConsent.note')}</p>
+        <p class="note type-small">{tString('fileExplorer.smbLinkConsent.note')}</p>
     </div>
     {#snippet footer()}
         <Button variant="secondary" disabled={isAllowing} onclick={onCancel}>
@@ -78,7 +78,6 @@
         display: flex;
         flex-direction: column;
         gap: var(--spacing-sm);
-        font-size: var(--font-size-md);
         line-height: var(--font-line-height-prose);
         color: var(--color-text-secondary);
         overflow-wrap: anywhere;
@@ -88,7 +87,4 @@
         margin: 0;
     }
 
-    .note {
-        font-size: var(--font-size-sm);
-    }
 </style>

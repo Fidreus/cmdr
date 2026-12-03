@@ -24,6 +24,14 @@
   "@fileOperations.delete.noTrashWarningRest": {
     "sourceHash": "0d73f99"
   },
+  "fileOperations.delete.s3VersionsKeptEnabled": "Цей бакет зберігає версії, тож видалені файли й далі зберігатимуться (і оплачуватимуться) як попередні версії, доки ви не видалите їх у консолі свого постачальника.",
+  "@fileOperations.delete.s3VersionsKeptEnabled": {
+    "sourceHash": "cb3c01e"
+  },
+  "fileOperations.delete.s3VersionsKeptSuspended": "Цей бакет раніше зберігав версії, тож попередні версії цих файлів можуть і далі зберігатися (і оплачуватися), доки ви не видалите їх у консолі свого постачальника.",
+  "@fileOperations.delete.s3VersionsKeptSuspended": {
+    "sourceHash": "91d859b"
+  },
   "fileOperations.delete.cloudOnlineOnlyMixedWarning": "{platform, select, windows {Частина вибраного доступна лише онлайн. Щоб перемістити ці елементи в Кошик, їх довелося б <strong>спершу завантажити</strong>. Тому Cmdr пропонує лише <strong>видалити</strong> всі вибрані елементи. Копій у Кошику не буде, але хмарні сервіси зазвичай зберігають видалені файли близько 30 днів. Виберіть «Видалити остаточно», якщо вас це влаштовує. Якщо ні, закрийте це діалогове вікно кнопкою «Скасувати». Далі можна спершу зробити всі файли доступними офлайн або зняти виділення з усіх файлів, доступних лише онлайн.} other {Частина вибраного доступна лише онлайн. Щоб перемістити ці елементи в Смітник, їх довелося б <strong>спершу викачати</strong>. Тому Cmdr пропонує лише <strong>видалити</strong> всі вибрані елементи. Копій у Смітнику не буде, але в хмарних сервісах зазвичай є власний смітник, де файли зберігаються близько 30 днів. Натисніть «Видалити», якщо вас це влаштовує. Якщо ні, закрийте це діалогове вікно кнопкою «Скасувати». Далі можна спершу зробити всі файли доступними офлайн або зняти виділення з усіх файлів, доступних лише онлайн.}}",
   "@fileOperations.delete.cloudOnlineOnlyMixedWarning": {
     "sourceHash": "88a6cc7"
@@ -308,13 +316,69 @@
   "@fileOperations.transferDialog.hardlinkNote": {
     "sourceHash": "acac507"
   },
-  "fileOperations.transferDialog.compressLevelCaption": "Що вищий рівень, то менший zip-архів, але пакування триває довше.",
+  "fileOperations.transferDialog.compressLevelCaption": "Що вищий рівень, то менший архів, але пакування триває довше.",
   "@fileOperations.transferDialog.compressLevelCaption": {
-    "sourceHash": "58924a1"
+    "sourceHash": "fe2e981"
+  },
+  "fileOperations.transferDialog.compressPassword.toggle": "Захистити паролем",
+  "@fileOperations.transferDialog.compressPassword.toggle": {
+    "sourceHash": "9bb8dcd"
+  },
+  "fileOperations.transferDialog.compressPassword.label": "Пароль",
+  "@fileOperations.transferDialog.compressPassword.label": {
+    "sourceHash": "e7cf3ef"
+  },
+  "fileOperations.transferDialog.compressPassword.confirmLabel": "Підтвердити пароль",
+  "@fileOperations.transferDialog.compressPassword.confirmLabel": {
+    "sourceHash": "5ac265f"
+  },
+  "fileOperations.transferDialog.compressPassword.mismatch": "Паролі поки не збігаються.",
+  "@fileOperations.transferDialog.compressPassword.mismatch": {
+    "sourceHash": "3172160"
+  },
+  "fileOperations.transferDialog.compressPassword.info": "{platform, select, macos {Назви файлів залишаються видимими, захищено лише вміст. Finder не може відкрити такі zip-архіви, а 7-Zip, Keka, The Unarchiver і Cmdr можуть.} windows {Назви файлів залишаються видимими, захищено лише вміст. Провідник не може відкрити такі zip-архіви, а 7-Zip і Cmdr можуть.} other {Назви файлів залишаються видимими, захищено лише вміст. Файловий менеджер може й не відкрити такі zip-архіви, а 7-Zip і Cmdr відкриють.}}",
+  "@fileOperations.transferDialog.compressPassword.info": {
+    "sourceHash": "5f36f37"
+  },
+  "fileOperations.transferDialog.compressPassword.info7z": "{platform, select, macos {Назви файлів залишаються видимими, якщо їх теж не зашифрувати. Finder не може відкрити архіви 7z, а 7-Zip, Keka, The Unarchiver і Cmdr можуть.} windows {Назви файлів залишаються видимими, якщо їх теж не зашифрувати. Провідник не може відкрити захищені паролем архіви 7z, а 7-Zip і Cmdr можуть.} other {Назви файлів залишаються видимими, якщо їх теж не зашифрувати. Файловий менеджер може й не відкрити такі архіви 7z, а 7-Zip і Cmdr відкриють.}}",
+  "@fileOperations.transferDialog.compressPassword.info7z": {
+    "sourceHash": "8462fa9"
+  },
+  "fileOperations.transferDialog.compressPassword.encryptFilenames": "Зашифрувати назви файлів",
+  "@fileOperations.transferDialog.compressPassword.encryptFilenames": {
+    "sourceHash": "5406bb7"
+  },
+  "fileOperations.transferDialog.compressOptions.toggle": "Параметри",
+  "@fileOperations.transferDialog.compressOptions.toggle": {
+    "sourceHash": "d0db8b5"
+  },
+  "fileOperations.transferDialog.compressOptions.summary": "{format} · рівень {level}{protected, select, yes { · захищено паролем} other {}}",
+  "@fileOperations.transferDialog.compressOptions.summary": {
+    "sourceHash": "43b5210"
+  },
+  "fileOperations.transferDialog.compressOptions.heldOpen": "Спершу завершіть введення пароля або зніміть позначку «Захистити паролем».",
+  "@fileOperations.transferDialog.compressOptions.heldOpen": {
+    "sourceHash": "b81e8ea"
+  },
+  "fileOperations.transferDialog.compressFormatLabel": "Формат",
+  "@fileOperations.transferDialog.compressFormatLabel": {
+    "sourceHash": "2f34366"
+  },
+  "fileOperations.transferDialog.compressPassword.infoLabel": "Про архіви, захищені паролем",
+  "@fileOperations.transferDialog.compressPassword.infoLabel": {
+    "sourceHash": "1e4708d"
   },
   "fileOperations.transferDialog.estimatedSize": "Орієнтовний розмір",
   "@fileOperations.transferDialog.estimatedSize": {
     "sourceHash": "d5f39d7"
+  },
+  "fileOperations.transferDialog.estimatedSizeUpTo": "Орієнтовний розмір, щонайбільше",
+  "@fileOperations.transferDialog.estimatedSizeUpTo": {
+    "sourceHash": "7d1e565"
+  },
+  "fileOperations.transferDialog.estimatedSizeUpToTooltip": "Приблизна оцінка розміру, якби це був zip-архів. Архів 7z майже завжди виходить меншим.",
+  "@fileOperations.transferDialog.estimatedSizeUpToTooltip": {
+    "sourceHash": "bff3e0f"
   },
   "fileOperations.transferDialog.estimatedSizeTooltip": "Приблизна оцінка розміру zip-архіву. Справжній розмір може відрізнятися.",
   "@fileOperations.transferDialog.estimatedSizeTooltip": {
@@ -464,9 +528,9 @@
   "@fileOperations.transferDialog.pathErrorAlreadyThere": {
     "sourceHash": "1bf762e"
   },
-  "fileOperations.transferDialog.pathErrorNotZip": "Назва архіву має закінчуватися на «.zip».",
-  "@fileOperations.transferDialog.pathErrorNotZip": {
-    "sourceHash": "7700864"
+  "fileOperations.transferDialog.pathErrorNotArchive": "Назва архіву має закінчуватися на «.zip» або «.7z».",
+  "@fileOperations.transferDialog.pathErrorNotArchive": {
+    "sourceHash": "359e659"
   },
   "fileOperations.transferDialog.confirmCopy": "Скопіювати",
   "@fileOperations.transferDialog.confirmCopy": {

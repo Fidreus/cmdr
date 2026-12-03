@@ -38,7 +38,7 @@ export const behaviorSettings: SettingDefinitionSource[] = [
   },
   {
     // What typing a letter in a pane does. `filter` is Total Commander's quick
-    // filter (`file-explorer/pane/quick-filter-controller.svelte.ts`).
+    // filter (`file-explorer/pane/type-to-jump/quick-filter-controller.svelte.ts`).
     id: 'fileExplorer.typeToJump.mode',
     section: ['Behavior', 'Navigation & file ops'],
     cardKey: 'settings.navigationAndFileOps.card.navigation',
@@ -49,7 +49,7 @@ export const behaviorSettings: SettingDefinitionSource[] = [
     terms: ['total commander'],
     type: 'enum',
     // Filter, Total Commander's habit; the first filtered pane explains it once
-    // and offers Jump (`file-explorer/pane/quick-filter-intro.ts`).
+    // and offers Jump (`file-explorer/pane/type-to-jump/quick-filter-intro.ts`).
     default: 'filter',
     component: 'toggle-group',
     constraints: {
@@ -61,7 +61,7 @@ export const behaviorSettings: SettingDefinitionSource[] = [
   },
   {
     // Total Commander's "Calculate space occupied by subdirectories when selecting
-    // with the space bar". `file-explorer/pane/folder-size-count.ts` owns it.
+    // with the space bar". `file-explorer/pane/listing/folder-size-count.ts` owns it.
     id: 'listing.spaceCalculatesFolderSize',
     section: ['Behavior', 'Navigation & file ops'],
     cardKey: 'settings.navigationAndFileOps.card.navigation',
@@ -207,7 +207,7 @@ export const behaviorSettings: SettingDefinitionSource[] = [
   },
   {
     // FE-owned: read by `DualPaneExplorer` into the dialog state, where
-    // `pane/confirmation-skip.ts` decides which confirmations it may leave out.
+    // `pane/dialogs/confirmation-skip.ts` decides which confirmations it may leave out.
     // A permanent delete always asks, whatever this says.
     id: 'fileOperations.skipConfirmation',
     section: ['Behavior', 'Navigation & file ops'],
@@ -414,7 +414,7 @@ export const behaviorSettings: SettingDefinitionSource[] = [
   // Behavior › Archives
   // What pressing Enter does (Browse | Open | Ask), one setting per format.
   // ❗ The format list, the matcher for each, and these defaults live in
-  // `file-explorer/pane/archive-enter-policy.ts`; a two-way parity test there
+  // `file-explorer/pane/opening/archive-enter-policy.ts`; a two-way parity test there
   // fails if a format loses its setting or a setting loses its format, so adding
   // `tar` means adding BOTH. FE-owned: read at Enter time, applies with no
   // restart or backend round-trip.
@@ -489,6 +489,27 @@ export const behaviorSettings: SettingDefinitionSource[] = [
     default: 6,
     component: 'slider',
     constraints: { min: 1, max: 9, step: 1, sliderStops: [1, 2, 3, 4, 5, 6, 7, 8, 9] },
+  },
+  {
+    // The format the Compress dialog starts on. Its zip / 7z toggle writes it, the way
+    // its level slider writes the level above, so the last pick sticks.
+    id: 'behavior.archiveCompressFormat',
+    section: ['Behavior', 'Archives'],
+    cardKey: 'settings.archives.card.archives',
+    labelKey: 'settings.archives.compressFormat.label',
+    descriptionKey: 'settings.archives.compressFormat.description',
+    keywordsKey: 'settings.behavior.archiveCompressFormat.keywords',
+    terms: ['zip', '7z', '7-zip'],
+    type: 'enum',
+    default: 'zip',
+    component: 'toggle-group',
+    constraints: {
+      // File-format names, the same in every language: literal labels, not catalog keys.
+      options: [
+        { value: 'zip', label: 'zip' },
+        { value: '7z', label: '7z' },
+      ],
+    },
   },
 
   // ========================================================================

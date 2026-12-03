@@ -15,7 +15,7 @@
 //! encodings, Markdown rendering, and the media token model, Tauri-free. A host builds
 //! one [`Viewer`] over its [`host::ViewerHost`] and keeps it: the desktop app in
 //! `apps/desktop/src-tauri/src/file_viewer/`, the browser demo in
-//! `crates/cmdr-listing-wasm`.
+//! `crates/cmdr-demo`.
 //!
 //! Backends:
 //! - `FullLoadBackend`: loads entire file into memory (small files, <1 MB)
@@ -138,6 +138,7 @@ use cmdr_fs::error_detail::ErrorDetail;
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::log_error::{ErrorLogText, ErrorText, write_plain};
 use cmdr_fs::rt::Runtime;
+use cmdr_fs::volume::LockedContainer;
 use serde::{Deserialize, Serialize};
 
 use host::ViewerHost;
@@ -263,9 +264,6 @@ pub enum ArchiveFailureKind {
     Unsupported,
     /// The archive entry could not be read for another archive-specific reason.
     Unreadable,
-    /// The entry is encrypted and the archive hasn't been given its password yet (or
-    /// was given a wrong one).
-    NeedsPassword,
 }
 
 /// Errors from the viewer backends.
@@ -273,7 +271,7 @@ pub enum ArchiveFailureKind {
 /// Variants carry the typed reason; the IPC layer maps these to user-facing strings.
 /// The frontend matches on the variant tag (via `specta::Type`-generated bindings),
 /// per the no-string-classification rule in AGENTS.md.
-#[derive(Debug, Clone, Serialize, specta::Type)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, specta::Type)]
 #[serde(tag = "kind", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum ViewerError {
     // The detail stays typed when a volume error caused it, so a log line marks the path it
@@ -315,10 +313,20 @@ pub enum ViewerError {
     DestinationIsReadOnly,
     /// The archive entry can't be previewed. The typed failure kind lets non-UI
     /// consumers distinguish an unsupported feature from corruption without parsing
-    /// the message; the FE still renders one generic archive message.
+    /// the message; the FE still renders one generic archive message. A locked entry
+    /// is never this: it's [`ViewerError::NeedsPassword`].
     Archive {
         failure: ArchiveFailureKind,
         message: ErrorDetail,
+    },
+    /// The file sits in a password-locked container (an encrypted zip or 7z entry, or a
+    /// restic repo) that hasn't been given its password, or was given a wrong one
+    /// (`wrong_attempt`). Not a fault: the viewer window prompts for the password, hands
+    /// it over through `unlock_container`, and retries the open. `container` picks the
+    /// prompt's words, as it does for a copy's and a listing's prompt.
+    NeedsPassword {
+        container: LockedContainer,
+        wrong_attempt: bool,
     },
     /// The file is archived in cold storage (S3 Glacier Flexible Retrieval or
     /// Deep Archive) and can't be read until someone restores it, so there's
@@ -335,6 +343,16 @@ pub enum ViewerError {
     /// The file sits behind a link to another server (a DFS link in an SMB share), and nobody
     /// has allowed signing in there. Opening its folder in a pane is where a person can.
     LinkNeedsConsent,
+    /// The file's permissions, the OS, or the far side refused the read
+    /// (`VolumeError::PermissionDenied`, or a local open's permission refusal). A Retry
+    /// can't change that, so the FE offers none and says who can grant access.
+    PermissionDenied {
+        refusal: volume_error::ReadRefusal,
+    },
+    /// The drive, phone, or server holding the file went away mid-open or mid-read
+    /// (`VolumeError::DeviceDisconnected`). Once it's back, the same open works, so the FE
+    /// offers Retry.
+    DeviceDisconnected,
     NotEnoughSpace {
         needed: u64,
         available: u64,
@@ -378,10 +396,20 @@ impl ErrorLogText for ViewerError {
             // both a `.zip` and a `.git` snapshot reach it.
             Self::DestinationIsReadOnly => write!(out, "Can't save into a read-only location"),
             Self::Archive { message, .. } => out.error(message),
+            Self::NeedsPassword {
+                container,
+                wrong_attempt: false,
+            } => write!(out, "The {} needs its password", locked_noun(*container)),
+            Self::NeedsPassword {
+                container,
+                wrong_attempt: true,
+            } => write!(out, "The {}'s password didn't unlock it", locked_noun(*container)),
             Self::ColdStorage => write!(out, "The file is archived and needs a restore before it can be read"),
             Self::FileInUse => write!(out, "The file is open somewhere else"),
             Self::LinkTargetUnreachable => write!(out, "A link's other server is out of reach"),
             Self::LinkNeedsConsent => write!(out, "A link's other server isn't allowed yet"),
+            Self::PermissionDenied { refusal } => write!(out, "Permission denied ({refusal:?})"),
+            Self::DeviceDisconnected => write!(out, "The drive, phone, or server holding the file disconnected"),
             Self::NotEnoughSpace { needed, available } => {
                 write!(
                     out,
@@ -389,6 +417,14 @@ impl ErrorLogText for ViewerError {
                 )
             }
         }
+    }
+}
+
+/// What a locked container is called in a log line (the FE words its own prompt).
+fn locked_noun(container: LockedContainer) -> &'static str {
+    match container {
+        LockedContainer::Archive => "archive",
+        LockedContainer::ResticRepo => "backup",
     }
 }
 

@@ -12,6 +12,10 @@ Must-knows: `CLAUDE.md`.
   (`AppPulls`), the Markdown image fetches (`AppImages`), analytics, and the Tauri events and opener, which reach a
   window through the app handle `init_app_handle` stores at startup (until then, in the app's unit tests, they answer
   nothing). Builds the `viewer:file-changed:<sid>` payload.
+- `markdown_image_fetch.rs`: a document's picture on its own volume is served in place when the OS can open it, else
+  pulled into a temp through the materializer. Decision/Why no positioned reads here (`MediaSource::Volume`, what the
+  browser demo's host answers): moving SMB, MTP, and the rest onto them is a behavior change on real devices, kept for
+  David's call; the core's `images` seam already allows it.
 - `events.rs`: the `tauri_specta::Event` structs for the core's facts, `ViewerMediaLoad` and `ViewerPullProgress`,
   same JSON as the facts (`wire_events_test.rs` pins it).
 - `media_protocol.rs`: the `cmdr-media://` scheme handler, a Tauri shell over the core's `media_serve.rs` (§ "Media
@@ -167,16 +171,29 @@ the reasons; the shape:
   under the path is `mount_id_for_path` (else the default volume), since the menu carries paths only and a route rides
   on its parent drive's volume.
 - **A pull that can't finish launches nothing and says why.** `launch_paths` answers a `RefusedCopy` (the row, plus a
-  typed `OpenWithCopyRefusal`: `tooLarge { cap }`, `notEnoughSpace { needed }`, `needsPassword`, `archiveUnreadable`, `unreadable`, mapped from the
+  typed `OpenWithCopyRefusal`: `tooLarge { cap }`, `notEnoughSpace { needed }`, `needsPassword { container, wrongAttempt }`, `archiveUnreadable`, `unreadable`, mapped from the
   `ViewerError` variant, ❌ never its message), and an `OpenWithCopySource` (`archive` / `repoHistory`) taken from the
   resolved `RoutedKind`, which `extract_routed_into` hands back with its failure (`RoutedPullFailure`) so the too-big
   toast can name where the file sits. The archive reasons only ever come from an archive: a portal read that breaks
   off maps to `Io` (`map_volume_error`), so a snapshot lands on `unreadable`. `launch_with` logs it and emits `OpenWithCopyRefused`, which the main
   window's `../../../src/lib/file-explorer/open-with-copy-bridge.ts` shows as a warning toast: the click lands on the native
-  menu, so the frontend hears of it no other way. A locked archive is `ArchiveFailureKind::NeedsPassword`
-  (`map_volume_error`), because copying the file out (F5) asks for the password and fixes it. There's no "preparing"
+  menu, so the frontend hears of it no other way. There's no "preparing"
   cue while a big pull runs: nothing on the main window fits one without a new progress surface. A failed LAUNCH
   (`open_paths_with`) is still log-only, ordinary rows included.
+- **A locked container asks for its password, then retries the launch.** `map_volume_error` keeps
+  `VolumeError::NeedsPassword { container, wrong_attempt }` as `ViewerError::NeedsPassword` on every route, so the
+  refusal is `needsPassword { container, wrongAttempt }`. Before emitting it, `announce_refused_copy` parks the launch
+  (the native rows plus the app) in `../menu/open_with/retry.rs` under a fresh id, and the event's `unlock` carries that
+  `retryId` plus the container's `parentVolumeId` (on `RefusedCopy`) and the locked row as app text. The bridge raises
+  the explorer's browse-mode `UnlockDialog`; its unlock stores the password (`unlock_container`, which takes a path
+  inside the archive) and calls `retry_open_with(retryId)`, which takes the parked launch (once) and runs the same
+  `copy_then_launch` a menu click does. A wrong password surfaces only on that retry, as a fresh refusal with
+  `wrongAttempt: true` under a new id, which re-raises the prompt in its "That didn't work" state.
+  - Decision: park the app and the rows in Rust, and give the frontend only an id. **Why**: Cmdr's own commands are
+    reachable from every window (`../../capabilities/CLAUDE.md`), so a command taking an app path and file paths would
+    let any webview, the file viewer included, launch any app on any file. An id can only re-run a launch the person
+    already clicked. The store keeps the newest eight (`MAX_PARKED`), since a cancelled prompt never takes its entry.
+  - The retry is macOS and Windows only, like the menu it lives beside.
 - **The app list asks about a stand-in.** `URLsForApplicationsToOpenURL:` answers no apps for a path with nothing at it
   (verified on macOS 27.0 via `osascript`, 2026-10-01), and the menu is built before anything is pulled. So
   `../menu/context_menu_facts.rs` asks about `listing_path`: for a routed row, an empty `stand-in.<ext>` in
@@ -214,6 +231,7 @@ pull can report progress to that window and stop when it closes. `pending_open.r
   that routes, or a volume whose `paths_are_os_visible()` is false; no I/O) waits through `util.rs`'s
   `blocking_typed_result_until_stalled`. Every 200 ms, `PullWatch` emits `ViewerPullProgress` when the byte count
   changed; once `idle_for()` reaches `PULL_STALL_LIMIT` it abandons the open as `StoppedResponding` and answers that.
+  Both live in `pull_watch.rs`, shared with Quick Look's copy-out, which emits nothing.
   Giving up detaches the task like the deadline helpers do, and the pull still reaches its chunk boundary and cleanup.
   `idle_for` counts from the open's start, so a stat that hangs trips it too. Every other open keeps the strict 2 s.
 - **Why 45 s.** Above each backend's own read timeout, so a backend that notices a dead connection answers first with

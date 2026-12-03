@@ -172,6 +172,7 @@ tauri-plugin-notification = "2.8.1"
 tauri-plugin-global-shortcut = "=2.4.1"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+thiserror.workspace = true
 notify = "8"
 dirs = "7"
 # Raster decode for icon extraction, `open_with` menu bitmaps, share-sheet images, and
@@ -223,7 +224,7 @@ notify-debouncer-full = "0.7.0"
 bincode2 = "2"
 tauri-plugin-fs = "2.4.4"
 # Time: instants, zones, and the exact RFC 3339 bytes we write (`src/timestamps.rs`).
-jiff = "0.2.43"
+jiff = "1.0.3"
 ed25519-dalek = { version = "3.0", features = ["rand_core"] }
 # Device ID hashing for fair-use license tracking
 sha2 = "0.11"
@@ -240,7 +241,7 @@ reqwest = { version = "0.13", features = ["cookies", "json", "rustls", "stream",
 # The one door every HTTP client is built through: proxy routing the way macOS decides it.
 cmdr-http = { path = "../../../crates/cmdr-http" }
 # MCP server. `rmcp` is the official Rust SDK; ❌ never its `local` feature (its handlers would stop being `Send`).
-rmcp = { version = "=3.11.0", default-features = false, features = ["server", "transport-streamable-http-server"] }
+rmcp = { version = "=3.12.0", default-features = false, features = ["server", "transport-streamable-http-server"] }
 axum = "0.8"
 tokio = { version = "1", features = ["rt-multi-thread", "net", "time", "sync", "macros", "process"] }
 futures-util = "0.3"
@@ -257,7 +258,7 @@ tauri-plugin-updater = "2"
 minisign-verify = "0.3"
 tauri-plugin-process = "2"
 memchr = "2"
-walkdir = "2"
+walkdir = "2.5.1"
 # Drive indexing: SQLite store and macOS FSEvents watcher (the parallel directory
 # walker is now the in-tree `indexing::scanner::walker`, not a dependency)
 rusqlite = { version = "0.43", features = ["bundled", "collation", "fallible_uint"] }
@@ -272,7 +273,7 @@ tauri-plugin-playwright = { version = "0.4.1", optional = true }
 # use of this crate (the write side, and the decrypt path rc-zip can't serve) lives in
 # `cmdr-archive`; `aes-crypto` is declared there and unifies here, so the feature set is a
 # superset of both. `aes 0.9.1` (stable) unifies with `smb2`'s SMB3 AEAD stack.
-zip = { version = "9.8.0", default-features = false, features = ["deflate", "aes-crypto", "unreserved"] }
+zip = { version = "9.9.0", default-features = false, features = ["deflate", "aes-crypto", "unreserved"] }
 # Error reporter: short-ID generation (`ERR-XXXXX`) using rejection sampling.
 rand = "0.10"
 # Multi-provider LLM client. Normalizes OpenAI / OpenAI Responses / Anthropic / Gemini /
@@ -282,13 +283,13 @@ rand = "0.10"
 # that reject custom `temperature` (HTTP 400) and (2) Responses-only models that 404 on
 # `/v1/chat/completions`.
 #
-# Pinned at the EXACT 0.7.4 (published 2026-11-11). The line ships often and breaks APIs in
+# Pinned at the EXACT 0.7.6 (published 2026-11-28). The line ships often and breaks APIs in
 # minors, so pin exact to avoid surprise breakage on `cargo update`. 0.7 is what lets reasoning
 # survive a tool loop: Anthropic signed and redacted thinking blocks, OpenAI Responses encrypted
 # reasoning items, Gemini per-part thought signatures, Mistral `thinking` chunks, and OpenRouter's
 # streamed `reasoning_details` round-trip (`src/agent/llm/DETAILS.md` § Reasoning round-trip).
 # Solo maintainer; MIT/Apache-2.0; ~25k LOC if we ever need to fork.
-genai = "=0.7.5"
+genai = "=0.7.6"
 # Type-safe IPC: typed Rust↔TS bindings for tauri commands and events.
 # Generated `bindings.ts` lands in `apps/desktop/src/lib/ipc/`; the frontend
 # imports `commands.commandName(args)` instead of `invoke('command_name', ...)`.
@@ -306,7 +307,7 @@ url = "2"
 semver = "1"
 # Property lists: macOS bundle and Dock plists, and the managed-policy values (`managed_policy/`),
 # which the test-build plist-file override also reads on Linux.
-plist = "1.10.4"
+plist = "1.10.5"
 # CommonMark rendering for the What's-new popup, so a lead renders the way GitHub and the website
 # render the same changelog, and for the viewer's rendered Markdown view. `html` only: the default
 # `getopts` feature is the crate's own CLI.
@@ -318,7 +319,7 @@ mdns-sd = { version = "0.22.0", features = ["logging"] }
 # SMB2/3 protocol client for share enumeration (pure Rust, pipelined I/O).
 # When bumping: also re-vendor the test containers per
 # apps/desktop/test/smb-servers/.compose/VENDORED.md
-smb2 = { version = "0.43.2", features = ["serde"] }
+smb2 = { version = "0.43.3", features = ["serde"] }
 # The MTP backend: device discovery, the PTP session layer, and the `Volume` over
 # one device storage. No `tauri` in its tree, so `cargo check -p cmdr-mtp`
 # verifies it without building the app. The hotplug watcher, the ptpcamerad
@@ -338,7 +339,7 @@ xattr = "1"
 # `keyring-core` and each backend (Secret Service, etc.) is a separate crate. Picking
 # the zbus-based backend keeps everything pure-Rust and matches our existing tokio +
 # zbus + RustCrypto stack; no system libdbus needed at build time.
-keyring-core = "1"
+keyring-core = "1.1.0"
 zbus-secret-service-keyring-store = { version = "1", features = ["rt-tokio-crypto-rust"] }
 # Encrypted file-based credential storage fallback when no secret service is available
 cocoon = "0.6"
@@ -433,7 +434,7 @@ windows = { version = "0.62", features = [
 ] }
 # Secrets in Windows Credential Manager (`secrets/platform/windows/`): the `keyring-core` backend
 # from the same maintainers as the Linux Secret Service one, so both arms share one API.
-keyring-core = "1"
+keyring-core = "1.1.0"
 windows-native-keyring-store = "1.1"
 # WebView2's own settings, reached through Tauri's `with_webview` (`platform/windows/webview.rs`):
 # the COM bindings and the `Interface::cast` they need. Pinned to the versions wry links, so the
@@ -668,7 +669,7 @@ cmdr-restic = { path = "../../../crates/cmdr-restic", features = ["testing"] }
 # size-check or `Vec<u8>` equality would either miss or report uselessly
 # (a 20 MB diff isn't actionable). Pinned about a month old (published
 # 2026-01-08) to avoid 0-day vulns in the freshest release.
-blake3 = "1.8.3"
+blake3 = "1.8.8"
 # Used only by the `#[ignore]`'d `ipc::tests::export_bindings_test`, invoked
 # via `pnpm bindings:regen` to write `apps/desktop/src/lib/ipc/bindings.ts`.
 # Not needed by release builds.
@@ -677,7 +678,7 @@ criterion = { version = "0.8.1", features = ["html_reports"] }
 # Dev-only env-driven logger. Tests don't use `tauri-plugin-log` (it requires
 # a Tauri runtime), so this gives us `RUST_LOG`-controlled logs for wire
 # traces in integration benches.
-env_logger = "0.11.10"
+env_logger = "0.11.12"
 # Test-only cryptographic key generation. The `sys_rng` feature gives us `SysRng`, the OS CSPRNG
 # that `ed25519_dalek::SigningKey::generate` takes; `ed25519-dalek` ships no RNG of its own, and
 # `rand_core` 0.10 (the version it depends on) has no `OsRng`.

@@ -71,6 +71,7 @@ httpdate = "1"
 # crate bundles. The versions `cmdr-fs` resolves.
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+thiserror.workspace = true
 # The upload body: a `Stream` of `Bytes` the transport hands to
 # `reqwest::Body::wrap_stream`, and the part uploads run side by side. The
 # versions `cmdr-webdav` resolves.

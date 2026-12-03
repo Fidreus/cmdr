@@ -17,6 +17,13 @@
  * `{ "add": […], "remove": […] }` (an `avoid` entry is removed by its `form`). A
  * new ID is appended at the end, so an edit never reorders the file.
  *
+ * A `notMatch` may name a key once: a second key-scoped entry for a key the
+ * concept already lists is refused (two translators each excluding the same key
+ * left two `why`s that disagreed); remove the old one by key and add the merged
+ * entry in the same patch. A patch that replaces a stored `note` with a different
+ * one is applied but warned about, since a note is usually extended, and a
+ * wholesale replacement silently lost what an earlier translator wrote.
+ *
  * The patched file is schema-checked with the termbase check's own validators,
  * and the patch is refused when it adds a problem the file didn't have (a
  * pre-existing one is reported, not blamed on the patch). A `concepts.json` edit
@@ -90,6 +97,36 @@ function editExceptions(stored: unknown, patch: Record<string, unknown>, at: str
   return merged
 }
 
+/** The `key` of a key-scoped `notMatch` entry (`{ key, why }`), or `undefined` for a pattern. */
+const scopedKey = (item: unknown): string | undefined =>
+  isRecord(item) && typeof item.key === 'string' ? item.key : undefined
+
+/** Refuses a `notMatch` list naming one key twice, saying whether the patch repeated a key the concept already had. */
+function checkScopedKeysOnce(list: unknown, stored: unknown, at: string): void {
+  if (!Array.isArray(list)) return
+  const before = new Map(
+    (Array.isArray(stored) ? stored : []).flatMap((item): [string, unknown][] => {
+      const key = scopedKey(item)
+      return key === undefined ? [] : [[key, isRecord(item) ? item.why : undefined]]
+    }),
+  )
+  const seen = new Set<string>()
+  for (const item of list as unknown[]) {
+    const key = scopedKey(item)
+    if (key === undefined) continue
+    if (!seen.has(key)) {
+      seen.add(key)
+      continue
+    }
+    if (before.has(key)) {
+      throw new Error(
+        `${at}: the concept already lists a notMatch for key "${key}" (why: ${JSON.stringify(before.get(key))}). Edit that one: { "remove": ["${key}"], "add": [{ "key": "${key}", "why": "<merged>" }] }`,
+      )
+    }
+    throw new Error(`${at}: names key "${key}" twice; one entry per key`)
+  }
+}
+
 /** One entry with its patch applied. Field order is kept; a new field goes last. */
 function patchEntry(
   stored: Record<string, unknown> | undefined,
@@ -106,6 +143,7 @@ function patchEntry(
       else entry.delete(field)
     } else if (isListEdit(value)) entry.set(field, editList(entry.get(field), value, here))
     else entry.set(field, value)
+    if (field === 'notMatch') checkScopedKeysOnce(entry.get(field), stored?.[field], here)
   }
   return Object.fromEntries(entry)
 }
@@ -180,6 +218,19 @@ export interface TermsPlan {
   added: string[]
   /** problems the file already had, reported but not blamed on the patch */
   preexisting: string[]
+  /** edits that apply but may lose something: a stored `note` replaced wholesale */
+  warnings: string[]
+}
+
+/** A warning per entry whose stored `note` the patch replaces with a different one. */
+function noteWarnings(before: Record<string, unknown>, patch: TermbasePatch): string[] {
+  return Object.entries(patch).flatMap(([id, entryPatch]) => {
+    const stored = before[id]
+    const was = isRecord(stored) ? stored.note : undefined
+    const next = isRecord(entryPatch) ? entryPatch.note : undefined
+    if (typeof was !== 'string' || was.trim() === '' || typeof next !== 'string' || next === was) return []
+    return [`${id}.note: replaces the existing note wholesale (was: ${JSON.stringify(was)}); keep what still holds`]
+  })
 }
 
 /** Plans a patch: the patched content and the problems it adds. Reads only. */
@@ -197,6 +248,7 @@ export function planTermsPatch(target: TermbaseTarget, patch: TermbasePatch, opt
     content,
     added: now.filter((line) => !was.has(line)),
     preexisting: now.filter((line) => was.has(line)),
+    warnings: noteWarnings(before, patch),
   }
 }
 

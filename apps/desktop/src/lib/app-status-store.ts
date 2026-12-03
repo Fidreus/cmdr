@@ -41,7 +41,7 @@ export interface AppStatus {
   askCmdrRailWidth: number
   /**
    * Whether this install has already had its one-shot first-run pane layout decided.
-   * Set once and never cleared. See `file-explorer/pane/first-run-layout.ts`.
+   * Set once and never cleared. See `file-explorer/pane/layout/first-run-layout.ts`.
    */
   firstRunLayoutApplied: boolean
 }

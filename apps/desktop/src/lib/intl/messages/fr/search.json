@@ -35,6 +35,14 @@
   "@search.systemDirExclude.heading": {
     "sourceHash": "5ee8d52"
   },
+  "search.hiddenInBoringFolders.message": "{count, plural, one {Un autre résultat est masqué dans un dossier sans intérêt.} many {{countText} autres résultats sont masqués dans des dossiers sans intérêt.} other {{countText} autres résultats sont masqués dans des dossiers sans intérêt.}}",
+  "@search.hiddenInBoringFolders.message": {
+    "sourceHash": "2621ce0"
+  },
+  "search.hiddenInBoringFolders.show": "Les afficher",
+  "@search.hiddenInBoringFolders.show": {
+    "sourceHash": "cab88e2"
+  },
   "search.notAFolderToast": "Les résultats de recherche ne sont pas un dossier. Collez plutôt dans un vrai dossier.",
   "@search.notAFolderToast": {
     "sourceHash": "a801255"
@@ -219,7 +227,7 @@
   "@search.coverage.toast.started": {
     "sourceHash": "fb6978e"
   },
-  "search.coverage.toast.indexingOff": "{platform, select, windows {L’indexation des lecteurs est désactivée dans les Paramètres, donc rien n’est indexé. Activez-la dans Indexation > Indexation du disque.} linuxGnome {L’indexation est désactivée dans les Préférences, donc rien n’est indexé. Activez-la dans Indexation > Indexation du disque.} linuxKde {L’indexation est désactivée dans « Configurer Cmdr », donc rien n’est indexé. Activez-la dans Indexation > Indexation du disque.} other {L’indexation est désactivée dans les Réglages, donc rien n’est indexé. Activez-la dans Indexation > Indexation du disque.}}",
+  "search.coverage.toast.indexingOff": "{platform, select, windows {L’indexation des lecteurs est désactivée dans les Paramètres, donc rien n’est indexé. Activez-la dans Indexation > Indexation des lecteurs.} linuxGnome {L’indexation est désactivée dans les Préférences, donc rien n’est indexé. Activez-la dans Indexation > Indexation du disque.} linuxKde {L’indexation est désactivée dans « Configurer Cmdr », donc rien n’est indexé. Activez-la dans Indexation > Indexation du disque.} other {L’indexation est désactivée dans les Réglages, donc rien n’est indexé. Activez-la dans Indexation > Indexation du disque.}}",
   "@search.coverage.toast.indexingOff": {
     "sourceHash": "15b2ffc"
   },

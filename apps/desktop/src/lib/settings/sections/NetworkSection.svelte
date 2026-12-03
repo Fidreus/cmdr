@@ -55,7 +55,7 @@
 
                 {#if asksLocalNetworkPermission}
                 <div class="local-network-info">
-                    <h4>{localNetworkAccessLabel}</h4>
+                    <h4 class="type-panel-title">{localNetworkAccessLabel}</h4>
                     <p>
                         {tString('settings.network.permissionIntroPrefix', {
                             localNetwork: systemStrings.localNetwork,
@@ -150,13 +150,10 @@
         background: var(--color-bg-secondary);
         border: 1px solid var(--color-border);
         border-radius: var(--radius-md);
-        font-size: var(--font-size-sm);
     }
 
     .local-network-info h4 {
         margin: 0 0 var(--spacing-xs);
-        font-size: var(--font-size-sm);
-        font-weight: 600;
     }
 
     .local-network-info p {
@@ -186,8 +183,6 @@
     }
 
     .local-network-info .link-button:focus-visible {
-        outline: 2px solid var(--color-accent);
-        outline-offset: 2px;
         border-radius: var(--radius-sm);
     }
 </style>

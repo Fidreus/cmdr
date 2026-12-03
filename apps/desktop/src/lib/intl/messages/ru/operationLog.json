@@ -39,8 +39,8 @@
   "@operationLog.dialog.rollBackSelected": {
     "sourceHash": "d28d5c7"
   },
-  "operationLog.dialog.selectedCount": "{count, plural, one {Выбрано: {selectedText} из {selectableText}} few {Выбрано: {selectedText} из {selectableText}} many {Выбрано: {selectedText} из {selectableText}} other {Выбрано: {selectedText} из {selectableText}}}",
-  "@operationLog.dialog.selectedCount": {
+  "operationLog.dialog.checkedCount": "{count, plural, one {Выбрано: {selectedText} из {selectableText}} few {Выбрано: {selectedText} из {selectableText}} many {Выбрано: {selectedText} из {selectableText}} other {Выбрано: {selectedText} из {selectableText}}}",
+  "@operationLog.dialog.checkedCount": {
     "sourceHash": "8891bd3"
   },
   "operationLog.dialog.close": "Закрыть",
@@ -152,9 +152,9 @@
   "@operationLog.tree.backfilling": {
     "sourceHash": "45f623f"
   },
-  "operationLog.tree.backfillProgress": "Прочитано объектов: {doneText} из {totalText}",
+  "operationLog.tree.backfillProgress": "{count, plural, one {Прочитано {doneText} из {totalText} объекта} few {Прочитано {doneText} из {totalText} объектов} many {Прочитано {doneText} из {totalText} объектов} other {Прочитано {doneText} из {totalText} объекта}}",
   "@operationLog.tree.backfillProgress": {
-    "sourceHash": "230eb62"
+    "sourceHash": "51725d2"
   },
   "operationLog.tree.indexesBuilding": "Cmdr готовит историю операций после обновления. Объекты появятся через мгновение.",
   "@operationLog.tree.indexesBuilding": {

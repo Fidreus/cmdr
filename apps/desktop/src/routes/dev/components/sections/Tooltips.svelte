@@ -10,17 +10,17 @@
 <SectionCard id="components-tooltips" label="Tooltips">
     <div class="grid">
         <div class="cell">
-            <p class="caption">Plain text</p>
+            <p class="caption type-fine-print">Plain text</p>
             <span class="anchor" use:tooltip={'Close tab'}>Hover me</span>
         </div>
 
         <div class="cell">
-            <p class="caption">With shortcut</p>
+            <p class="caption type-fine-print">With shortcut</p>
             <span class="anchor" use:tooltip={{ text: 'New tab', shortcut: '⌘T' }}>Hover me</span>
         </div>
 
         <div class="cell">
-            <p class="caption">Rich HTML</p>
+            <p class="caption type-fine-print">Rich HTML</p>
             <span
                 class="anchor"
                 use:tooltip={{ html: 'Line one<br>Line two with <span class="size-mb">1.02 MB</span>' }}
@@ -30,12 +30,12 @@
         </div>
 
         <div class="cell">
-            <p class="caption">Overflow only</p>
+            <p class="caption type-fine-print">Overflow only</p>
             <span class="anchor truncated" use:tooltip={{ text: longPath, overflowOnly: true }}>{longPath}</span>
         </div>
 
         <div class="cell">
-            <p class="caption">InfoTip, plain text</p>
+            <p class="caption type-fine-print">InfoTip, plain text</p>
             <span class="anchor">
                 Drive indexing
                 <InfoTip label="More about drive indexing" text="Takes about 1 GB and speeds up every search." />
@@ -43,7 +43,7 @@
         </div>
 
         <div class="cell">
-            <p class="caption">InfoTip, rich body</p>
+            <p class="caption type-fine-print">InfoTip, rich body</p>
             <span class="anchor">
                 Networking
                 <InfoTip label="More about networking">
@@ -54,7 +54,7 @@
         </div>
 
         <div class="cell">
-            <p class="caption">InfoTip, warning tone</p>
+            <p class="caption type-fine-print">InfoTip, warning tone</p>
             <span class="anchor">
                 Three folders need a permission
                 <InfoTip label="Show the folders" tone="warning" text="Full Disk Access opens these." />
@@ -62,7 +62,7 @@
         </div>
 
         <div class="cell">
-            <p class="caption">StatusGlyph</p>
+            <p class="caption type-fine-print">StatusGlyph</p>
             <span class="anchor">
                 Restricted folder
                 <StatusGlyph name="info" label="Restricted folder" tooltip="Access to this folder is limited." />
@@ -70,7 +70,7 @@
         </div>
 
         <div class="cell">
-            <p class="caption">StatusGlyph, no tooltip</p>
+            <p class="caption type-fine-print">StatusGlyph, no tooltip</p>
             <span class="anchor" use:tooltip={'Access to this folder is limited.'}>
                 Whole row explains it
                 <StatusGlyph name="info" label="Restricted folder" tooltip={null} />
@@ -88,8 +88,6 @@
 
     .caption {
         margin: 0 0 var(--spacing-sm);
-        font-size: var(--font-size-xs);
-        color: var(--color-text-tertiary);
     }
 
     .anchor {
@@ -98,8 +96,8 @@
         background: var(--color-bg-tertiary);
         border: 1px solid var(--color-border-subtle);
         border-radius: var(--radius-sm);
-        font-size: var(--font-size-sm);
-        color: var(--color-text-primary);
+        font-size: var(--font-size-sm); /* allowed-typography: dev gallery sample: not an app text style */
+        color: var(--color-text-primary); /* allowed-typography: dev gallery sample: not an app text style */
     }
 
     .tip-line {

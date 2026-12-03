@@ -139,7 +139,7 @@
              row as `sr-only` text, so the reason isn't hover-only. -->
         <div class="reveal-row" use:tooltip={blockedReason ?? ''}>
             <div class="reveal-header">
-                <label class="reveal-label" for={SWITCH_ID}>{label}</label>
+                <label class="type-field-label" for={SWITCH_ID}>{label}</label>
                 <Switch
                     id={SWITCH_ID}
                     bind:checked={switchOn}
@@ -149,7 +149,7 @@
                     data-test="reveal-handler-switch"
                 />
             </div>
-            <p class="reveal-description">{tString('settings.revealHandler.description')}</p>
+            <p class="reveal-description type-caption">{tString('settings.revealHandler.description')}</p>
             {#if blockedReason}
                 <p class="sr-only" data-test="reveal-handler-blocked">{blockedReason}</p>
             {/if}
@@ -157,12 +157,12 @@
                 <!-- Only once it's ON. Before that it's friction on a decision nobody has
                      made yet; after it, it's the one thing that matters, because nothing of
                      ours runs at uninstall to clear the key. -->
-                <p class="reveal-warning" data-test="reveal-handler-warning">
+                <p class="reveal-warning type-caption" data-test="reveal-handler-warning">
                     <Trans key="settings.revealHandler.uninstallWarning" snippets={{ lead }} />
                 </p>
             {/if}
             {#if otherHolder}
-                <p class="reveal-holder">
+                <p class="reveal-holder type-caption">
                     {tString('settings.revealHandler.heldByOtherApp', { app: otherHolder })}
                 </p>
             {/if}
@@ -188,17 +188,11 @@
         gap: var(--spacing-md);
     }
 
-    .reveal-label {
-        font-weight: 500;
-        color: var(--color-text-primary);
-    }
 
     .reveal-description,
     .reveal-holder,
     .reveal-warning {
         margin: var(--spacing-xs) 0 0;
-        color: var(--color-text-secondary);
-        font-size: var(--font-size-sm);
     }
 
     /* The uninstall warning is the one line here that costs something to miss, so it takes

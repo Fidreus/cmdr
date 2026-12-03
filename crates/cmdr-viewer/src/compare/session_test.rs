@@ -512,6 +512,7 @@ impl ViewerPulls for TestPulls {
                     wrong_attempt: false,
                 },
                 Some(RoutedKind::Archive),
+                &crate::volume_source::app_path_of(requested),
             )),
             "pulled" => {
                 let mut temps = self.temps.lock_ignore_poison();
@@ -572,9 +573,9 @@ fn a_locked_archive_side_answers_needs_password_for_that_side() {
             result,
             Err(CompareError::Side {
                 side: CompareSide::Right,
-                error: ViewerError::Archive {
-                    failure: crate::ArchiveFailureKind::NeedsPassword,
-                    ..
+                error: ViewerError::NeedsPassword {
+                    container: LockedContainer::Archive,
+                    wrong_attempt: false,
                 }
             })
         ),

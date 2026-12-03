@@ -34,11 +34,11 @@
             <!-- Keyed by index: `name` is a basename, so two copied folders that each hold a
                  `video.mp4` repeat it, and a name key throws. The list never reorders. -->
             {#each oversizedFiles as file, index (index)}
-                <li><span class="file-name">{file.name}</span><span class="file-size">{formatByteSize(file.size)}</span></li>
+                <li class="type-caption"><span class="file-name">{file.name}</span><span class="file-size">{formatByteSize(file.size)}</span></li>
             {/each}
         </ul>
         {#if oversizedRemaining > 0}
-            <p class="oversized-more">
+            <p class="oversized-more type-hint">
                 {tString('fileOperations.errorDialog.tooLargeAndMore', {
                     countText: formatInteger(oversizedRemaining),
                     count: oversizedRemaining,
@@ -46,7 +46,7 @@
             </p>
         {/if}
     {/if}
-    <p class="suggestion">{friendly.suggestion}</p>
+    <p class="suggestion type-hint">{friendly.suggestion}</p>
 </div>
 
 <style>
@@ -56,14 +56,11 @@
 
     .message {
         margin: 0 0 var(--spacing-sm);
-        font-size: var(--font-size-md);
         color: var(--color-text-secondary);
     }
 
     .suggestion {
         margin: 0;
-        font-size: var(--font-size-sm);
-        color: var(--color-text-tertiary);
     }
 
     .oversized-files {
@@ -80,12 +77,10 @@
         justify-content: space-between;
         gap: var(--spacing-md);
         padding: var(--spacing-xs) 0;
-        font-size: var(--font-size-sm);
         border-bottom: 1px solid var(--color-border);
     }
 
     .oversized-files .file-name {
-        color: var(--color-text-secondary);
         min-width: 0;
     }
 
@@ -97,8 +92,6 @@
 
     .oversized-more {
         margin: 0 0 var(--spacing-sm);
-        font-size: var(--font-size-sm);
-        color: var(--color-text-tertiary);
     }
 
     .selectable {

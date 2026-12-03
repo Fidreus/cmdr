@@ -84,7 +84,7 @@ var nonTextScenarios = []nonTextScenario{
 	},
 	{
 		Selector:  "selected text in a field",
-		MarkVar:   "color-text-primary",
+		MarkVar:   "color-text-on-selection",
 		Surfaces:  []string{"color-accent-selection"},
 		Gated:     []rowContrastTier{tierDefault, tierIncrease},
 		Threshold: 4.5,

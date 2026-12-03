@@ -1,19 +1,19 @@
 {
-  "$comment": "Per-locale count of shipped keys that drift from their termbase ruling (docs/i18n/<tag>/terms.json), read by i18n-check-termbase.ts. A locale may carry up to its number without a warning; local runs ratchet it down and drop a locale that lost its terms.json. A locale not listed is strict. decisionsBytes: the byte size each locale's decisions.md may not grow past, so the file stays distilled rulings rather than a journal; local runs ratchet it down, record a locale's first decisions.md at its size, and drop one that's gone. Raising a drift number needs David's OK (scripts/check/checks/DETAILS.md § Allowlist consent); bump a decisionsBytes number when new decisions need room.",
+  "$comment": "Per-locale count of shipped keys that drift from their termbase ruling (docs/i18n/<tag>/terms.json), read by i18n-check-termbase.ts. A locale may carry up to its number without a warning; local runs ratchet it down and drop a locale that lost its terms.json. A locale not listed is strict. decisionsBytes: the byte size each locale's decisions.md may not grow past, so the file stays distilled rulings rather than a journal; local runs ratchet it down to the file's size plus DECISIONS_HEADROOM_BYTES (room for a few rulings), record a locale's first decisions.md the same way, and drop one that's gone. Raising a drift number needs David's OK (scripts/check/checks/DETAILS.md § Allowlist consent); bump a decisionsBytes number when new decisions need room.",
   "drift": {},
   "decisionsBytes": {
-    "cs": 14797,
-    "de": 48405,
-    "es": 34561,
-    "fr": 34631,
-    "hu": 34843,
-    "nl": 25320,
-    "pt": 19441,
-    "ru": 19439,
-    "sv": 29651,
-    "uk": 15308,
-    "vi": 39060,
-    "zh": 39219,
-    "zh-Hant": 21888
+    "cs": 14080,
+    "de": 42105,
+    "es": 27682,
+    "fr": 25896,
+    "hu": 28920,
+    "nl": 21042,
+    "pt": 16593,
+    "ru": 17625,
+    "sv": 24916,
+    "uk": 13694,
+    "vi": 33105,
+    "zh": 31523,
+    "zh-Hant": 18469
   }
 }

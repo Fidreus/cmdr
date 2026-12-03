@@ -136,7 +136,7 @@
     /* The inline-code pills in the header description above. */
     code {
         font-family: var(--font-mono);
-        font-size: var(--font-size-xs);
+        font-size: var(--font-size-xs); /* allowed-typography: dev gallery sample: not an app text style */
         background: var(--color-bg-tertiary);
         /* stylelint-disable-next-line declaration-property-value-disallowed-list -- Inline-code pill: 1px 4px is tighter than any spacing token */
         padding: 1px 4px;

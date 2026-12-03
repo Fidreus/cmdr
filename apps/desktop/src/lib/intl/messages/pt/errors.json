@@ -515,6 +515,18 @@
   "@errors.listing.remotePermissionDenied.suggestion": {
     "sourceHash": "8481dce"
   },
+  "errors.listing.nfsMountRefused.title": "{platform, select, macos {O servidor recusou este Mac} other {O servidor recusou este computador}}",
+  "@errors.listing.nfsMountRefused.title": {
+    "sourceHash": "3d3daba"
+  },
+  "errors.listing.nfsMountRefused.explanation": "{platform, select, macos {`{path}` está em um compartilhamento NFS, e o servidor desse compartilhamento não deixa este Mac entrar. O servidor decide quais computadores podem se conectar, então nenhum dos ajustes deste Mac muda isso.} other {`{path}` está em um compartilhamento NFS, e o servidor desse compartilhamento não deixa este computador entrar. O servidor decide quais computadores podem se conectar, então nenhum dos ajustes deste computador muda isso.}}",
+  "@errors.listing.nfsMountRefused.explanation": {
+    "sourceHash": "81f55cb"
+  },
+  "errors.listing.nfsMountRefused.suggestion": "{platform, select, macos {Veja o que tentar:\n- Conecte-se pelo Cmdr em vez disso: abra **Servidores** e conecte-se a este servidor por lá. A conexão NFS do próprio Cmdr não precisa de montagem e muitas vezes consegue entrar onde a montagem deste Mac é recusada\n- Confira as regras de NFS do compartilhamento no servidor: muitos NAS só aceitam conexões de portas privilegiadas ou de endereços da lista deles. Permita este Mac lá\n- Depois que o servidor reiniciar, confira essas regras de novo: alguns NAS reescrevem as regras a cada reinício} other {Veja o que tentar:\n- Conecte-se pelo Cmdr em vez disso: abra **Servidores** e conecte-se a este servidor por lá. A conexão NFS do próprio Cmdr não precisa de montagem e muitas vezes consegue entrar onde a montagem deste computador é recusada\n- Confira as regras de NFS do compartilhamento no servidor: muitos NAS só aceitam conexões de portas privilegiadas ou de endereços da lista deles. Permita este computador lá\n- Depois que o servidor reiniciar, confira essas regras de novo: alguns NAS reescrevem as regras a cada reinício}}",
+  "@errors.listing.nfsMountRefused.suggestion": {
+    "sourceHash": "e6367ae"
+  },
   "errors.listing.phoneRefused.title": "Este celular mantém esta pasta privada",
   "@errors.listing.phoneRefused.title": {
     "sourceHash": "f41a6b7"
@@ -1209,6 +1221,18 @@
   "@errors.write.sourceNotFound.suggestion": {
     "sourceHash": "1a6cd17"
   },
+  "errors.write.sourceAlreadyAtDestination.title": "Item já movido",
+  "@errors.write.sourceAlreadyAtDestination.title": {
+    "sourceHash": "4c7fd36"
+  },
+  "errors.write.sourceAlreadyAtDestination.message": "“{name}” não está mais na pasta de antes, e “{destination}” já existe. Provavelmente uma movimentação anterior foi concluída, mesmo que o Cmdr não tenha conseguido confirmar isso na hora.",
+  "@errors.write.sourceAlreadyAtDestination.message": {
+    "sourceHash": "522f55f"
+  },
+  "errors.write.sourceAlreadyAtDestination.suggestion": "Abra o destino para conferir se o que está lá é o que você espera. O Cmdr não mudou nada desta vez.",
+  "@errors.write.sourceAlreadyAtDestination.suggestion": {
+    "sourceHash": "17409e6"
+  },
   "errors.write.destinationNotFound.title": "Não foi possível encontrar a pasta de destino",
   "@errors.write.destinationNotFound.title": {
     "sourceHash": "ae77ee8"
@@ -1432,6 +1456,18 @@
   "errors.write.connectionInterrupted.suggestion": "Verifique sua conexão e tente de novo. Se estiver copiando para um local de rede, confirme que o servidor está acessível.",
   "@errors.write.connectionInterrupted.suggestion": {
     "sourceHash": "d8d3c79"
+  },
+  "errors.write.writeNotConfirmed.title": "O dispositivo não confirmou que salvou o arquivo",
+  "@errors.write.writeNotConfirmed.title": {
+    "sourceHash": "1f35f22"
+  },
+  "errors.write.writeNotConfirmed.message": "O dispositivo recebeu este arquivo inteiro, mas não confirmou que o salvou, mesmo depois de uma longa espera.",
+  "@errors.write.writeNotConfirmed.message": {
+    "sourceHash": "f07298d"
+  },
+  "errors.write.writeNotConfirmed.suggestion": "Confira se o arquivo está no dispositivo. Se não estiver, reinicie o dispositivo e tente de novo.",
+  "@errors.write.writeNotConfirmed.suggestion": {
+    "sourceHash": "a75d311"
   },
   "errors.write.serverConnectionLost.title": "Conexão com {volumeName} perdida",
   "@errors.write.serverConnectionLost.title": {
@@ -1717,13 +1753,13 @@
   "@errors.write.trashRefused.suggestion.ownedByAnotherUser": {
     "sourceHash": "b2708c6"
   },
-  "errors.write.trashRefused.suggestion.trashNotWritableWithKey": "{platform, select, macos {Isso pode acontecer quando as permissões da pasta do Lixo mudam, por exemplo, depois de passar para um Mac novo. Para corrigir, defina sua conta de usuário de novo como dono da pasta do Lixo, com acesso de leitura e gravação. No disco principal do seu Mac, é a pasta oculta .Trash na sua pasta pessoal. Você ainda pode apagar os itens permanentemente com {deletePermanentlyKey}.} windows {Isso pode acontecer quando as permissões da Lixeira mudam, por exemplo, depois de passar para um PC novo. Você ainda pode apagar os itens permanentemente com {deletePermanentlyKey}.} other {Isso pode acontecer quando as permissões da pasta da Lixeira mudam, por exemplo, depois de passar para um computador novo. Para corrigir, defina sua conta de usuário de novo como dono da pasta da Lixeira, com acesso de leitura e gravação. Você ainda pode apagar os itens permanentemente com {deletePermanentlyKey}.}}",
+  "errors.write.trashRefused.suggestion.trashNotWritableWithKey": "{platform, select, macos {Isso pode acontecer quando as permissões da pasta do Lixo mudam, por exemplo, depois de passar para um Mac novo. Para corrigir, defina sua conta de usuário de novo como dono da pasta do Lixo, com acesso de leitura e gravação. No seu disco de inicialização, é a pasta oculta .Trash na sua pasta pessoal. Você ainda pode apagar os itens permanentemente com {deletePermanentlyKey}.} windows {Isso pode acontecer quando as permissões da Lixeira mudam, por exemplo, depois de passar para um PC novo. Você ainda pode apagar os itens permanentemente com {deletePermanentlyKey}.} other {Isso pode acontecer quando as permissões da pasta da Lixeira mudam, por exemplo, depois de passar para um computador novo. Para corrigir, defina sua conta de usuário de novo como dono da pasta da Lixeira, com acesso de leitura e gravação. Você ainda pode apagar os itens permanentemente com {deletePermanentlyKey}.}}",
   "@errors.write.trashRefused.suggestion.trashNotWritableWithKey": {
-    "sourceHash": "d7766ac"
+    "sourceHash": "9928c65"
   },
-  "errors.write.trashRefused.suggestion.trashNotWritableWithoutKey": "{platform, select, macos {Isso pode acontecer quando as permissões da pasta do Lixo mudam, por exemplo, depois de passar para um Mac novo. Para corrigir, defina sua conta de usuário de novo como dono da pasta do Lixo, com acesso de leitura e gravação. No disco principal do seu Mac, é a pasta oculta .Trash na sua pasta pessoal. Você ainda pode apagar os itens com o comando “Apagar permanentemente”.} windows {Isso pode acontecer quando as permissões da Lixeira mudam, por exemplo, depois de passar para um PC novo. Você ainda pode apagar os itens com o comando “Apagar permanentemente”.} other {Isso pode acontecer quando as permissões da pasta da Lixeira mudam, por exemplo, depois de passar para um computador novo. Para corrigir, defina sua conta de usuário de novo como dono da pasta da Lixeira, com acesso de leitura e gravação. Você ainda pode apagar os itens com o comando “Apagar permanentemente”.}}",
+  "errors.write.trashRefused.suggestion.trashNotWritableWithoutKey": "{platform, select, macos {Isso pode acontecer quando as permissões da pasta do Lixo mudam, por exemplo, depois de passar para um Mac novo. Para corrigir, defina sua conta de usuário de novo como dono da pasta do Lixo, com acesso de leitura e gravação. No seu disco de inicialização, é a pasta oculta .Trash na sua pasta pessoal. Você ainda pode apagar os itens com o comando “Apagar permanentemente”.} windows {Isso pode acontecer quando as permissões da Lixeira mudam, por exemplo, depois de passar para um PC novo. Você ainda pode apagar os itens com o comando “Apagar permanentemente”.} other {Isso pode acontecer quando as permissões da pasta da Lixeira mudam, por exemplo, depois de passar para um computador novo. Para corrigir, defina sua conta de usuário de novo como dono da pasta da Lixeira, com acesso de leitura e gravação. Você ainda pode apagar os itens com o comando “Apagar permanentemente”.}}",
   "@errors.write.trashRefused.suggestion.trashNotWritableWithoutKey": {
-    "sourceHash": "5425b4b"
+    "sourceHash": "08df810"
   },
   "errors.write.trashRefused.suggestion.noTrashForVolumeWithKey": "{platform, select, windows {Alguns lugares não têm uma Lixeira própria, entre eles as pastas na nuvem e a maioria das unidades de rede. Você ainda pode apagar os itens permanentemente com {deletePermanentlyKey}.} other {Alguns lugares não têm um Lixo próprio, entre eles as pastas na nuvem e a maioria dos discos de rede. Você ainda pode apagar os itens permanentemente com {deletePermanentlyKey}.}}",
   "@errors.write.trashRefused.suggestion.noTrashForVolumeWithKey": {
@@ -2021,9 +2057,9 @@
   "@errors.write.cantTellIfSameFile.title": {
     "sourceHash": "80f2303"
   },
-  "errors.write.cantTellIfSameFile.message": "Este disco não informa se {path} é o mesmo arquivo que você está copiando, acessado por outro caminho. Substituir esse arquivo poderia ter apagado o seu original, então o Cmdr parou a cópia aqui e deixou o arquivo como estava.",
+  "errors.write.cantTellIfSameFile.message": "{platform, select, windows {Esta unidade não informa se {path} é o mesmo arquivo que você está copiando, acessado por outro caminho. Substituir esse arquivo poderia ter apagado o seu original, então o Cmdr parou a cópia aqui e deixou o arquivo como estava.} other {Este disco não informa se {path} é o mesmo arquivo que você está copiando, acessado por outro caminho. Substituir esse arquivo poderia ter apagado o seu original, então o Cmdr parou a cópia aqui e deixou o arquivo como estava.}}",
   "@errors.write.cantTellIfSameFile.message": {
-    "sourceHash": "358ef5a"
+    "sourceHash": "4e05279"
   },
   "errors.write.cantTellIfSameFile.suggestion": "Se tiver certeza de que são dois arquivos diferentes, apague o que está no destino e copie de novo. Ou copie para outra pasta, ou mantenha os dois arquivos com nomes diferentes.",
   "@errors.write.cantTellIfSameFile.suggestion": {
@@ -2149,9 +2185,9 @@
   "@errors.write.linksNotSupported.title": {
     "sourceHash": "d084f5e"
   },
-  "errors.write.linksNotSupported.message": "O sistema de arquivos do destino não pode armazenar links simbólicos, então o Cmdr não copiou o link em {path}. Nada mudou ali.",
+  "errors.write.linksNotSupported.message": "O sistema de arquivos do destino não pode armazenar links simbólicos, então o Cmdr não colocou o link em {path}. Nada mudou ali.",
   "@errors.write.linksNotSupported.message": {
-    "sourceHash": "bb2d53a"
+    "sourceHash": "7453d01"
   },
   "errors.write.linksNotSupported.suggestion": "{platform, select, macos {Copie para um disco formatado como APFS ou Mac OS Expandido, ou deixe o link de fora do que você copia.} windows {O Cmdr ainda não consegue criar links no Windows. Deixe o link de fora do que você copia, ou copie o item para o qual o link aponta.} other {Copie para um disco com um sistema de arquivos do Linux, como ext4, ou deixe o link de fora do que você copia.}}",
   "@errors.write.linksNotSupported.suggestion": {
@@ -2348,6 +2384,10 @@
   "errors.volume.storageFull": "Não há mais espaço neste volume.",
   "@errors.volume.storageFull": {
     "sourceHash": "1fcdb67"
+  },
+  "errors.volume.writeNotConfirmed": "O dispositivo recebeu o arquivo inteiro, mas não confirmou que o salvou.",
+  "@errors.volume.writeNotConfirmed": {
+    "sourceHash": "98dad32"
   },
   "errors.volume.connectionTimeout": "O servidor ou dispositivo não respondeu a tempo.",
   "@errors.volume.connectionTimeout": {
@@ -2576,6 +2616,10 @@
   "errors.mount.permissionDenied": "Você iniciou a sessão em “{server}” como “{username}”, mas essa conta não pode abrir “{share}”. Inicie a sessão com outra conta.",
   "@errors.mount.permissionDenied": {
     "sourceHash": "05611b7"
+  },
+  "errors.mount.adminShareBlocked": "Por padrão, o Windows bloqueia compartilhamentos administrativos como “{share}” para contas locais. Inicie a sessão com uma conta de domínio ou permita o acesso no PC com Windows.",
+  "@errors.mount.adminShareBlocked": {
+    "sourceHash": "dffefac"
   },
   "errors.mount.cancelled": "A conexão com “{share}” parou antes de terminar. Tente de novo quando quiser.",
   "@errors.mount.cancelled": {

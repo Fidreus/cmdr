@@ -73,6 +73,21 @@ const cases: Case[] = [
     },
   },
   {
+    name: 'source_already_at_destination (move)',
+    error: {
+      type: 'source_already_at_destination',
+      path: '/nas/photos/inbox',
+      destination: '/nas/photos/2026/inbox',
+    },
+    op: 'move',
+    expected: {
+      title: 'Already moved',
+      message:
+        '“inbox” isn’t in its old folder anymore, and “/nas/photos/2026/inbox” already exists. An earlier move most likely finished, even though Cmdr couldn’t confirm it at the time.',
+      suggestion: 'Open the destination to check it’s what you expect. Cmdr didn’t change anything this time.',
+    },
+  },
+  {
     name: 'source_not_found (trash)',
     error: { type: 'source_not_found', path: '/p' },
     op: 'trash',
@@ -305,6 +320,15 @@ const cases: Case[] = [
       message: 'The connection was interrupted.',
       suggestion:
         'Check your connection and try again. If copying to a network location, ensure the server is reachable.',
+    },
+  },
+  {
+    name: 'write_not_confirmed',
+    error: { type: 'write_not_confirmed', path: '/p' },
+    expected: {
+      title: 'The device didn’t confirm it saved the file',
+      message: 'The device received all of this file but didn’t confirm it saved it, even after a long wait.',
+      suggestion: 'Check whether the file is on the device. If it isn’t, restart the device and try again.',
     },
   },
   {
@@ -840,7 +864,7 @@ const cases: Case[] = [
     expected: {
       title: 'This drive can’t hold links',
       message:
-        'The destination’s file system can’t hold symbolic links, so Cmdr didn’t copy the link to /Volumes/USB/notes.txt. Nothing there changed.',
+        'The destination’s file system can’t hold symbolic links, so Cmdr didn’t put the link at /Volumes/USB/notes.txt. Nothing there changed.',
       suggestion: 'Copy to a drive formatted as APFS or Mac OS Extended, or leave the link out of what you copy.',
     },
   },

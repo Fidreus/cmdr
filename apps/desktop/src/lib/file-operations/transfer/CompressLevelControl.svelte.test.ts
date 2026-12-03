@@ -57,6 +57,8 @@ vi.mock('#lib/tauri-commands/index.js', () => ({
   destinationExists: vi.fn(() => Promise.resolve({ data: true, timedOut: false })),
   destinationWriteAccess: vi.fn(() => Promise.resolve({ kind: 'unknown' })),
   destinationRootEcho: vi.fn(() => Promise.resolve(null)),
+  // The destination's name rules, looked up on a timer: an answer that never comes keeps it from landing after a test.
+  getNameRules: vi.fn(() => new Promise(() => {})),
   DEFAULT_VOLUME_ID: 'root',
 }))
 
@@ -92,7 +94,7 @@ describe('CompressLevelControl', () => {
 
     const endLabels = Array.from(target.querySelectorAll('.sl-ends span')).map((el) => el.textContent.trim())
     expect(endLabels).toEqual(['Faster', 'Smaller'])
-    expect(target.querySelector('.level-caption')?.textContent).toMatch(/smaller zip/)
+    expect(target.querySelector('.level-caption')?.textContent).toMatch(/smaller archive/)
 
     target.remove()
   })
@@ -117,6 +119,12 @@ async function flushMicrotasks(rounds = 8): Promise<void> {
     await new Promise<void>((resolve) => setTimeout(resolve, 0))
     await tick()
   }
+}
+
+/** Folds out the Compress mode's "Options", where the level control lives. */
+async function openCompressOptions(target: HTMLElement): Promise<void> {
+  target.querySelector<HTMLButtonElement>('.options-row button[aria-expanded="false"]')?.click()
+  await tick()
 }
 
 function mountDialog(operationType: 'copy' | 'compress'): HTMLDivElement {
@@ -145,6 +153,9 @@ describe('TransferDialog compression-level control', () => {
   it('shows the compression-level control in Compress mode', async () => {
     const target = mountDialog('compress')
     await flushMicrotasks()
+    // Folded away by default under "Options".
+    expect(target.querySelector('.compress-level')).toBeNull()
+    await openCompressOptions(target)
     expect(target.querySelector('.compress-level')).not.toBeNull()
     expect(target.querySelector('.compress-level [role="slider"]')).not.toBeNull()
     target.remove()

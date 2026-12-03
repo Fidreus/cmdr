@@ -3,13 +3,17 @@
 
 use cmdr_about::card::OsCaps;
 use cmdr_about::fact::{AboutTarget, Fact, NotApplicableWhy, UnknownWhy};
-use cmdr_about::owner::{DiskLayout, KnownApp};
+use cmdr_about::owner::{DiskLayout, HomeFolders, KnownApp};
 use cmdr_about::payload::{AppRef, Signature, Usage};
 use cmdr_about::provenance::Download;
 
 use super::StatExtras;
 
-pub(crate) const DISK_LAYOUT: DiskLayout = DiskLayout::Other;
+/// `home`'s standard folders, under their English names on disk (the file manager shows
+/// its own translated name, so the card words them).
+pub(crate) fn home_folders(home: &str) -> HomeFolders {
+    HomeFolders::english(home, DiskLayout::Other)
+}
 
 pub(crate) fn os_caps() -> OsCaps {
     OsCaps {

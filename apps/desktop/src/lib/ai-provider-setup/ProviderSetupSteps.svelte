@@ -20,7 +20,7 @@
      *
      * Which steps appear, and in which order, comes from `buildSetupPlan(preset)`; this file
      * owns only the wording and the controls. Copy branches on a literal message key rather
-     * than one looked up from the plan, so `desktop-i18n-trans-snippet-parity` can still
+     * than one looked up from the plan, so `desktop-i18n-source` can still
      * match every `<tag>` to its snippet.
      *
      * The connection status is NOT rendered here: the two surfaces show it differently (the
@@ -81,7 +81,7 @@
 <ol class="setup-steps">
     {#each steps as step (step.id)}
         <li class="setup-step" class:done={isDone(step.id)}>
-            <span class="step-marker" aria-hidden="true">
+            <span class="step-marker type-group-heading" aria-hidden="true">
                 {#if isDone(step.id)}
                     <Icon name="check" size={14} />
                 {/if}
@@ -136,7 +136,7 @@
                     />
                     {@const endpointHintKey = step.hintKey}
                     {#if endpointHintKey}
-                        <p class="step-hint">{tString(endpointHintKey)}</p>
+                        <p class="step-hint type-caption">{tString(endpointHintKey)}</p>
                     {/if}
                 {:else if step.kind === 'apiKey'}
                     <!-- A span, not a label: `SettingPasswordInput` owns its input's id, so a
@@ -172,7 +172,7 @@
                     />
                     {@const modelHintKey = step.hintKey}
                     {#if modelHintKey}
-                        <p class="step-hint">{tString(modelHintKey)}</p>
+                        <p class="step-hint type-caption">{tString(modelHintKey)}</p>
                     {/if}
                 {/if}
             </div>
@@ -207,9 +207,6 @@
         height: 22px;
         border-radius: var(--radius-full);
         background: var(--color-bg-tertiary);
-        color: var(--color-text-tertiary);
-        font-size: var(--font-size-xs);
-        font-weight: 600;
         line-height: var(--font-line-height-flat);
     }
 
@@ -237,10 +234,6 @@
         min-width: 0;
     }
 
-    .step-label {
-        font-size: var(--font-size-md);
-        color: var(--color-text-primary);
-    }
 
     .step-actions {
         display: flex;
@@ -248,7 +241,5 @@
 
     .step-hint {
         margin: 0;
-        font-size: var(--font-size-sm);
-        color: var(--color-text-secondary);
     }
 </style>

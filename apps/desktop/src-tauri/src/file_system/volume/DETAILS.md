@@ -108,8 +108,8 @@ and each is capped by an LRU of its own; `ResolvedVolume.routed` says which one 
 (`ResolvedVolume`, `RoutedKind`) are `cmdr_fs::volume` vocabulary, so a consumer reading them needs no app path.
 
 - **`RoutedKind::GitPortal`** (`manager/git_routing.rs`), when the path reaches into a repo's virtual `.git` trees:
-  a `.git/<category>/` segment for one of the six categories, or exactly one of those category directories. Purely
-  lexical, no I/O. `.git/` itself, `.git/config`, and every real entry under `.git` stay on the parent volume, which is
+  a `.git/<category>/` segment for one of the six categories, or exactly one of those category directories. Decided
+  lexically; the only I/O is the portal id's `canonicalize` (see the routing-disk bullet below). `.git/` itself, `.git/config`, and every real entry under `.git` stay on the parent volume, which is
   what keeps them editable and keeps a repo-folder delete walking them.
 - **`RoutedKind::Restic`** (`manager/restic_routing.rs`), at and below a restic repo's `Browse snapshots` row. The
   candidate is lexical (`cmdr_fs::restic_view`); the verdict is the restic hub's memo, which the listing overlay seeds
@@ -120,8 +120,17 @@ and each is capped by an LRU of its own; `ResolvedVolume.routed` says which one 
   what may be a repo. `apps/desktop/src-tauri/src/file_system/restic/DETAILS.md`.
 - **`RoutedKind::Archive`** (`manager/archive_routing.rs`), when the path crosses a `.zip` boundary. Confirming a
   boundary on a remote parent (direct SMB / MTP) costs a `get_metadata` plus a 512-byte `read_range` over the
-  network, where a local parent confirms with a zero-network `std::fs` stat and magic sniff. The confirm is
-  `cmdr-archive`'s (`confirm_archive_boundary_on_parent`); the manager keeps the registration, the LRU, and the watch.
+  network, where a local parent confirms with a `std::fs` stat and magic sniff. The detectors are `cmdr-archive`'s
+  (`confirm_archive_boundary_at`, `confirm_remote_archive_boundary`); the manager forks local vs remote, and keeps the
+  registration, the LRU, and the watch (its `statfs` and arming run on the blocking pool, fire and forget). A remote
+  parent's archive id hashes the path as written, a local one's the canonical file; `forget_archive_index` tries both.
+- **❌ `resolve` never asks the disk on the executor** (`manager/routing_disk.rs`, #1182). A "local" parent includes an
+  OS-mounted share, where the archive `stat` and sniff and the portal id's `canonicalize` can wait 30–120 s. `resolve`
+  asks them through `RoutingDisk` on the blocking pool under `ROUTING_DISK_DEADLINE` (2 s, `blocking_with_timeout`).
+  Past it, an archive answers UNDECIDED (`ResolvedVolume::unconfirmed = Archive`: reads go to the drive, writes refuse,
+  like restic's), the two archive predicates answer false (a parent can't write inside a real archive FILE anyway), and
+  git routes on the lexical root. `resolve_local_only` asks the same disk inline on its walker thread. Pinned by
+  `routing_disk_tests.rs` with a disk that never answers, on a current-thread runtime.
 
 - **The leftmost CONFIRMED boundary wins.** The routes nest both ways (a `.zip` or a `.git/branches` inside a restic
   snapshot, a restic repo inside a git snapshot), so `resolve` collects every lexical boundary, tries them left to
@@ -151,9 +160,10 @@ and each is capped by an LRU of its own; `ResolvedVolume.routed` says which one 
 - **The seam speaks app paths.** `resolve`, `resolve_to_list`, `resolve_local_only`, and the two archive predicates
   take an `&AppPath`, and the archive route confirms, splits, and mints typed (`cmdr_archive`'s typed confirms,
   `ArchiveVolume::new_at`), so a Windows pane's `C:/…/a.zip/x` routes where its native `C:\…` text never split. The
-  git and restic candidates (`cmdr_git::portal_route`, `cmdr_fs::restic_view`) still read `std::path`, so
-  `routing.rs`'s `lexical_spelling` crosses once for them, and the boundaries' left-to-right order counts that one
-  spelling's components. Callers still holding a `std::path` value cross at one named helper each, beside the seam that
+  restic candidates (`cmdr_fs::restic_view`) read the app path and route typed (`confirm_repo_at`,
+  `ResticVolume::new_at`), so a repo root on `sftp://nas/` stays whole (#1308). The git candidate
+  (`cmdr_git::portal_route`) still reads `std::path`, so `routing.rs`'s `lexical_spelling` crosses once for it, and the
+  boundaries' left-to-right order counts that one spelling's components (each restic root's place read off its own). Callers still holding a `std::path` value cross at one named helper each, beside the seam that
   hands it over (the engines' host traits in `listing_host/volumes.rs` and `operations_host/volumes.rs`, the viewer's
   `requested_on_volume`); the plan's 10c record lists who removes each.
 - **Most readers ask `is_routed()`, not the kind.** Skipping drive-index enrich/verify follows from being routed at
@@ -188,7 +198,7 @@ and each is capped by an LRU of its own; `ResolvedVolume.routed` says which one 
   covered beside their own routes.
 - **`resolve_local_only` is the sync sibling, same leftmost order, with no network or remote I/O**: it confirms LOCAL
   archive boundaries only, routes restic on the hub's memo alone (❌ no confirm listing: a `read_dir` on a wedged OS
-  mount blocks a scan walker for minutes), and routes git identically, since that's lexical. Its one caller is the
+  mount blocks a scan walker for minutes), and routes git identically, canonicalizing inline. Its one caller is the
   write-op fresh-listing oracle (`Listings::authoritative_listing`), which runs on sync recursive scan walkers and
   declines an unconfirmed remote archive path and an unrouted path under `Browse snapshots` on its own, so a
   passthrough here only costs a re-read.
@@ -1271,7 +1281,7 @@ Pinned by `manager/root_move_tests.rs` and, on real APFS and HFS+ images,
 **Why**: The copy engine needs per-source type+size hints (`is_directory`, `total_bytes`) for its `source_hints` map, which seeds conflict detection and feeds the SMB compound fast-path's size hint. Returning both at once (one trait call, one round-trip per backend) avoids the N separate `scan_for_copy` calls that an aggregate-only batch API would force. Scan-preview callers that only want the aggregate just read `.aggregate`. `LocalPosixVolume` and `InMemoryVolume` inherit the default (serial per-path loop, cheap); `MtpVolume` preserves its "group by parent dir" batch; `SmbVolume` overrides with the pipelined stat path. See `backends/CLAUDE.md` for the per-backend overrides.
 
 **Decision**: All cross-volume copy flows through `open_read_stream` / `write_from_stream`
-**Why**: The three plausible copy paths (local↔local, local↔volume, volume↔volume) all reduce to "open a reader, pipe to a writer." The APFS clonefile fast path is the only one with a real capability difference. Routing the other two through a single streaming path means new backends (S3, WebDAV, FTP) implement two methods instead of four, concurrency lives in one place (`volume/copy.rs`), and features like resume / checksum / progress benefit every direction at once. Don't reintroduce `export_to_local` / `import_from_local`. See `docs/notes/phase4-volume-copy-unification.md`.
+**Why**: The three plausible copy paths (local↔local, local↔volume, volume↔volume) all reduce to "open a reader, pipe to a writer." The APFS clonefile fast path is the only one with a real capability difference. Routing the other two through a single streaming path means new backends (S3, WebDAV, FTP) implement two methods instead of four, concurrency lives in one place (`volume/copy.rs`), and features like resume / checksum / progress benefit every direction at once. Don't reintroduce `export_to_local` / `import_from_local`.
 
 **Decision**: `Volume::list_directory` / `scan_for_copy_batch_with_boundary` callbacks take a `ListingProgress { files, dirs, bytes }` struct (not `Fn(usize)` — files-only).
 **Why**: A files-only count makes MTP and Direct SMB scan previews show "0 bytes / N files / 0 dirs" climbing through the scan, because `run_volume_scan_preview` has nothing else to forward to the mid-stream `scan-preview-progress` event. The struct lets each backend track running file count, dir count, and byte total as it enumerates entries (MTP per-handle in `crates/cmdr-mtp/src/connection/directory_ops.rs`, SMB in a single tally pass after `list_directory_impl`, the default trait impl in `scan_for_copy_batch_with_boundary`). Self-documenting field semantics; room to grow (symlinks, special files). Streaming-listing UI callers (`commands/file_system/listing.rs`) read `progress.entries()` (= `files + dirs`) which preserves their "Loaded N entries…" display. The baseline-shift logic in `run_oracle_aware_batch_scan` shifts files / dirs / bytes together so cross-group accumulation stays cumulative. Pinned by `scan_preview_listing_progress_tests`.

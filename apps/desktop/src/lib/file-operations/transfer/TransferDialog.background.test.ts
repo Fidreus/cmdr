@@ -14,7 +14,7 @@
 import { describe, it, expect, vi } from 'vitest'
 import { tick, unmount } from 'svelte'
 import type { OperationSnapshot } from '#lib/ipc/bindings.js'
-import type { TransferConfirmPayload, TransferConfirmer } from '#lib/file-explorer/pane/dialog-props.js'
+import type { TransferConfirmPayload, TransferConfirmer } from '#lib/file-explorer/pane/dialogs/dialog-props.js'
 import {
   deferred,
   destinationWriteAccessMock,

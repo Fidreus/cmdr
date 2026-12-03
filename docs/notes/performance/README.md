@@ -69,7 +69,10 @@ the switch" there):
 - **The allocator doesn't move it**: indexing off, MCP on, one 240 s window side by side, the system allocator 0.229%
   and mimalloc 0.241% (check round, 2026-09-30).
 
-**Idle frontend**: `webcontent-idle-cost-2026-09-23.md` (before) and `webcontent-idle-fixes-2026-09-23.md` (after).
+**Idle frontend** (verified on dev debug builds, `ps -o time` deltas, interleaved A/B, a pane on `~` with indexing on,
+2026-09-23): after the seven fixes, WebContent fell from a median 1.50% to 0.36% of a core and the GPU helper from 0.51%
+to 0.11%; what's left is values that really change on screen. The diagnosis before them, and the frontend memory
+picture: `webcontent-idle-cost-2026-09-23.md`.
 
 ## Methodology rules
 
@@ -151,10 +154,10 @@ Rules canonical elsewhere are one line here plus the pointer; the rest are canon
 - **`IOSurface` relabel**: `memory_diagnostics` labels tag 88 as WebKit layer backing that isn't the main process's
   cost: `main-process-iosurface-2026-09-27.md`.
 - **Idle frontend**: seven fixes (scanning tooltips, Size-column width hold, disk-space emits, backend routing of folder
-  sizes, refresh only on a shown change, the hourglass delay, free-space precision):
-  `webcontent-idle-fixes-2026-09-23.md`.
+  sizes, refresh only on a shown change, the hourglass delay, free-space precision); each mechanism lives beside its
+  code, and § "Current measured state" has the numbers.
 - **Hidden-entry diffs**: a change to entries a pane doesn't show (dotfiles in `~` with hidden files off) no longer
-  reaches it, and diff indices are the pane's rows: `hidden-entry-diffs-2026-09-23.md`.
+  reaches it, and diff indices are the pane's rows: `crates/cmdr-listing/DETAILS.md` § "Diffs speak the pane's rows".
 - **Rust heap**: the score cache, the MCP search arena's 30 s drop, the wake inbox paged to `main.db`, and the heap
   census: `rust-heap-attribution-2026-09-23.md`.
 - **SMB sockets**: fixed in `smb2` 0.24.1, and pinned in Cmdr by a mount/unmount Docker cell:
@@ -264,10 +267,6 @@ Newest first.
   decode copy, an unsized SipHash map, `similar`'s patience re-hashing every line), the read, keying, and patience
   rework that brings realistic edits to ~0.2–0.5 s and the peak heap from ~230–310 to ~135–170 MiB, and the bench that
   measures it.
-- `local-check-lanes-2026-11-05.md`: not the app but our own tooling: why `clippy`, `svelte-tests-related`, and the two
-  type-aware ESLint lanes cost ~42 machine-hours of local `pnpm check` in 14 days (the vitest setup file's import
-  closure, a per-component type-checker rebuild, clippy's fix pass), with seven ranked cuts and the measured results of
-  the four that landed.
 - `malloc-large-cache-2026-11-03.md`: the `MallocLargeCache=0` experiment behind #864, search and listing throughput,
   burst and settle footprints, a restic visit both ways, the knob's tight-loop cost, and why `LSEnvironment` over a self
   re-exec. Raw numbers: `malloc-large-cache-2026-11-03-memory.csv` and `malloc-large-cache-2026-11-03-timings.csv`.
@@ -288,7 +287,6 @@ Newest first.
   reading that replaced it, why `statfs` is a trustworthy change detector, and the interleaved before/after numbers.
 - `walker-thread-pool-2026-09-27.md`: the walker and rescan threads pooled (97–99% fewer walker thread creations), and
   the allocator comparison re-run on top: the slack isn't thread churn, so pooling doesn't move the allocator tradeoff.
-  Raw numbers: `walker-thread-pool-2026-09-27.csv`.
 - `main-process-iosurface-2026-09-27.md`: the main process's `IOSurface` is WebKit's layer backing, paid for by
   WebContent and outside the main footprint; what a window costs there, and a bare-`WKWebView` baseline.
 - `idle-census-2026-09-27.md`: `main` against both targets, the post-burst memory that turned out to be slack, a
@@ -297,15 +295,12 @@ Newest first.
   a core it saves at idle, and the Servers-view behavior it keeps.
 - `search-loop-allocations-2026-09-27.md`: the search loop allocated per row (regex cache pool, exclude fold, ranking),
   the fixes, and the interleaved before/after numbers that close the system allocator's search penalty.
-- `hidden-entry-diffs-2026-09-23.md`: diffs skip rows the pane doesn't show; natural and controlled-churn A/B numbers.
-- `webcontent-idle-fixes-2026-09-23.md`: the seven frontend idle fixes and their interleaved before/after numbers.
 - `webcontent-idle-cost-2026-09-23.md`: where WebContent and the GPU helper spend idle CPU, why window state barely
   matters, and the frontend memory picture (including the eager translation catalogs).
 - `rust-heap-attribution-2026-09-23.md`: live data against slack in the Rust heap, the named live consumers, the four
   changes and their measured effect, and the ~360 MiB still unexplained at 0.46.1.
 - `allocator-comparison-2026-09-23.md`: v3 against v2 and the system allocator, and the decision to keep v3 that the
   slack note later reversed for macOS (its search penalty argument is gone: `search-loop-allocations-2026-09-27.md`).
-  Raw numbers: `allocator-comparison-2026-09-23.csv`.
 - `smb2-socket-lifetime-2026-09-23.md`: the two `smb2` socket bugs behind the leftover SMB sockets, fixed in 0.24.1.
 - `mimalloc-purge-experiment-2026-09-22.md`: what's tunable in mimalloc v3 (option names, `launchctl setenv`, why
   `MIMALLOC_SHOW_STATS` is half-useful), the 0.46.1 baseline, and a purge A/B protocol whose prior is low.

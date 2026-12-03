@@ -84,6 +84,68 @@ fn a_walked_entry_is_judged_by_its_ancestors_not_its_own_name() {
     );
 }
 
+// ── Why a match is hidden ────────────────────────────────────────────
+
+#[test]
+fn a_match_only_the_system_tier_hides_is_one_turning_the_tier_off_reveals() {
+    // The dialog's "Show them" flips the tier off. A match nothing else hides is
+    // exactly what that flip brings back, so it's counted as the tier's.
+    let rules = rules_for(&query(), true).expect("the test excludes compile");
+    assert_eq!(
+        rules.hidden_walked("/Users/me/app/dist/report.js", None),
+        Some(HiddenMatches::one(HiddenBy::SystemTierOnly))
+    );
+    assert_eq!(rules.hidden_walked("/Users/me/app/report.js", None), None);
+}
+
+#[test]
+fn a_match_a_user_exclude_also_hides_stays_the_users() {
+    // `!app` hides it whatever the tier says, so "Show them" wouldn't bring it
+    // back, and counting it would promise a match the flip can't deliver.
+    let rules = rules_for(
+        &SearchQuery {
+            exclude_dir_names: Some(vec!["app".to_string()]),
+            ..query()
+        },
+        true,
+    )
+    .expect("the test excludes compile");
+    assert_eq!(
+        rules.hidden_walked("/Users/me/app/node_modules/report.js", None),
+        Some(HiddenMatches::one(HiddenBy::UserRule))
+    );
+    assert_eq!(
+        rules.hidden_walked("/Users/me/web/node_modules/report.js", None),
+        Some(HiddenMatches::one(HiddenBy::SystemTierOnly))
+    );
+}
+
+#[test]
+fn with_the_tier_off_every_hidden_match_is_the_users() {
+    let rules = rules_for(&with_excludes(&["app"]), true).expect("the test excludes compile");
+    assert_eq!(
+        rules.hidden_walked("/Users/me/app/report.js", None),
+        Some(HiddenMatches::one(HiddenBy::UserRule))
+    );
+}
+
+#[test]
+fn hidden_matches_count_every_hidden_match_and_the_tiers_apart() {
+    let mut hidden = HiddenMatches::one(HiddenBy::UserRule);
+    hidden.merge(HiddenMatches::one(HiddenBy::SystemTierOnly));
+    hidden.merge(HiddenMatches {
+        by_excludes: 3,
+        in_system_dirs: 2,
+    });
+    assert_eq!(
+        hidden,
+        HiddenMatches {
+            by_excludes: 5,
+            in_system_dirs: 3
+        }
+    );
+}
+
 // ── Case folding ─────────────────────────────────────────────────────
 
 #[test]

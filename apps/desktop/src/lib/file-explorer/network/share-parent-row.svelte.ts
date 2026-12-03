@@ -14,7 +14,7 @@ import { getSmbShareParent, setSmbShareParentRow, type ShareParent } from '#lib/
 import { getShowShareParentRow } from '#lib/settings/reactive-settings.svelte.js'
 import { getSetting, setSetting } from '#lib/settings/index.js'
 import { getAppLogger } from '#lib/logging/logger.js'
-import { volumeKindOf } from '../pane/volume-capabilities'
+import { volumeKindOf } from '../pane/volume/volume-capabilities'
 import type { NetworkHost, VolumeInfo } from '../types'
 import { effectiveShow, overrideAfter } from './share-parent-rule'
 

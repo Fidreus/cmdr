@@ -118,6 +118,61 @@ pub async fn make_docker_volume_anchored(share_root: &str, mount_root: &str) -> 
     .unwrap_or_else(|e| panic!("Failed to connect to Docker SMB container at 127.0.0.1:{port}. Is it running? ({e:?})"))
 }
 
+/// The host port the `smb-consumer-50shares` container publishes: one server,
+/// 50 writable guest shares (`share_01`..`share_50`), the fixture for a copy
+/// between two shares of one server. Defaults to smb2's own 10483, like
+/// [`guest_port`].
+pub fn many_shares_port() -> u16 {
+    std::env::var("SMB_CONSUMER_50SHARES_PORT")
+        .ok()
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(10483)
+}
+
+/// Connects to `share` (`share_01`..`share_50`) on the many-shares container,
+/// mounted (as far as path translation knows) at `/tmp/smb-test-mount-{share}`,
+/// with a host that answers nothing. Two of these are two volumes of one server.
+pub async fn make_docker_share_volume(share: &str) -> SmbVolume {
+    make_docker_share_volume_with_host(share, VolumeHost::detached()).await
+}
+
+/// [`make_docker_share_volume`] against a host the caller supplies, for the
+/// app's suites.
+pub async fn make_docker_share_volume_with_host(share: &str, host: VolumeHost) -> SmbVolume {
+    let port = many_shares_port();
+    let params = SmbConnectionParams::new("127.0.0.1", share, port, None, None);
+    let volume_id = cmdr_fs::volume::smb_volume_id("127.0.0.1", port, share);
+    connect_smb_volume(
+        share,
+        MountAnchor::at_share_root(format!("{TEST_MOUNT_ROOT}-{share}")),
+        &volume_id,
+        params,
+        host,
+    )
+    .await
+    .unwrap_or_else(|e| {
+        panic!("Failed to connect to the many-shares SMB container at 127.0.0.1:{port}. Is it running? ({e:?})")
+    })
+}
+
+/// Bytes this share's connections (the main session's and the transfer
+/// session's) have put on the wire and taken off it, both ways summed. A copy
+/// that stays on the server moves this by a few KB of control frames; one that
+/// streams moves it by the file's size twice.
+///
+/// ❗ A connection replaced meanwhile (a reconnect, the transfer session's idle
+/// close) restarts its count, so measure across one call, not a long run.
+pub fn wire_bytes(vol: &SmbVolume) -> u64 {
+    let of = |live: &super::liveness::LiveConnection| {
+        live.with_connection(|conn| {
+            let metrics = conn.diagnostics().metrics;
+            metrics.wire_bytes_sent + metrics.wire_bytes_received
+        })
+        .unwrap_or(0)
+    };
+    of(&vol.inner.live_connection) + of(&vol.inner.transfer.live)
+}
+
 /// An absolute share path the way production builds one: `{mount root}/{relative}`.
 ///
 /// An ABSOLUTE path outside the mount root is `VolumeError::NotFound`, so a test

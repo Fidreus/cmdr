@@ -10,7 +10,7 @@ use std::path::{Path, PathBuf};
 
 use cmdr_about::card::OsCaps;
 use cmdr_about::fact::{Fact, UnknownWhy};
-use cmdr_about::owner::DiskLayout;
+use cmdr_about::owner::{DiskLayout, HomeFolders};
 use cmdr_about::payload::AppRef;
 use cmdr_about::provenance::{Download, MAX_XATTR_BYTES, download_fact};
 use cmdr_about::text::ItemText;
@@ -22,7 +22,11 @@ pub(crate) use apps::{app_with_id, installed_apps, receipts};
 pub(crate) use signature::signature;
 pub(crate) use spotlight::last_opened;
 
-pub(crate) const DISK_LAYOUT: DiskLayout = DiskLayout::Mac;
+/// `home`'s standard folders, under their English names on disk (the file manager shows
+/// its own translated name, so the card words them).
+pub(crate) fn home_folders(home: &str) -> HomeFolders {
+    HomeFolders::english(home, DiskLayout::Mac)
+}
 
 pub(crate) fn os_caps() -> OsCaps {
     OsCaps {

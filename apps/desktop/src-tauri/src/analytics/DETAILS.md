@@ -99,7 +99,7 @@ the app being open, never the person at the keyboard (same caveat as the session
 ## Heartbeat payload
 
 `HeartbeatPayload` (camelCase on the wire, `Option::None` → `null`) matches the Worker's validator. Contract:
-`docs/specs/network-chatter-plan.md` § Wire contract; `payload_field_names_match_the_wire_contract` pins the names.
+`apps/api-server/src/telemetry/DETAILS.md` § Heartbeat; `payload_field_names_match_the_wire_contract` pins the names.
 
 - `analId` (required): `anal_` + lowercase hyphenated v4 UUID, `^anal_[0-9a-f-]{36}$`.
 - `appVersion` (required): semver from `CARGO_PKG_VERSION`.
@@ -158,6 +158,10 @@ blocking worker, so no call site waits on disk. It makes no request.
   written), so the shape carries deviation, never adoption. Reading it as adoption needs the per-version defaults
   manifest the dashboard resolves against: `apps/analytics-dashboard/DETAILS.md` § Settings adoption.
   `CATEGORICAL_STRING_KEYS` is an input to that manifest, so adding a key here widens what the dashboard can answer.
+- **`fdaGranted` is the OS's grant, read fresh per beat** (`permissions::check_full_disk_access_quiet`, one file
+  probe, no TCC side effects), and `true` off macOS. ❌ Never the FDA gate (`fda_gate::is_fda_pending_runtime`): it
+  opens for a declined grant and on every launch past the wizard, so up to 0.62.0 nearly every install read as granted.
+  The dashboard's onboarding funnel counts it from 0.62.1 only (`apps/analytics-dashboard/DETAILS.md` § Product page).
 - **Cloud AI consent ships as settings only.** `askCmdr.enabled` and `ai.cloudConsentRevokePending` are booleans, so
   they ride the shape with no allowlist change. The "Allow cloud AI" record itself lives in `main.db`'s `meta` table
   (`ai/DETAILS.md` § Cloud AI consent), is no setting, and doesn't ship.
@@ -216,7 +220,7 @@ against every emitter in the tree, in both directions (`scripts/check/checks/DET
 Backend events fire at success chokepoints; frontend events ride `track_event`.
 
 - `app_launched` (backend, `lib.rs` setup): no props.
-- `pane_navigated` (frontend, `file-explorer/pane/listing-loader.ts`, at the end of a successful load): `volume_kind`,
+- `pane_navigated` (frontend, `file-explorer/pane/listing/listing-loader.ts`, at the end of a successful load): `volume_kind`,
   the pane's `VolumeKind`; never the path. In practice it's `local` / `smb` / `mtp` / `archive`. The union has two more
   members, `network` (the SMB-browser virtual volume) and `search-results` (the snapshot virtual volume), and this
   event can NEVER carry either: `FilePane.svelte` skips `loader.loadDirectory` for both, so a virtual pane never
@@ -292,9 +296,11 @@ Backend events fire at success chokepoints; frontend events ride `track_event`.
   The session-length signal, and the reason there is no `app_quit`. See below.
 - `ask_cmdr_turn` (backend, `agent/chat/runtime/analytics.rs`, at `run_turn`'s single exit AND on the pre-turn
   refusal path): `origin` (`text` / `wake` / `outcomes` / `resume`), `outcome` (`answered` / `cancelled` / `failed` /
-  `refused`), `failure` (the `AgentErrorKind` / `AgentErrorKindView` token, or `none`), `provider` (the `ProviderTag`
+  `refused`), `failure` (the `AgentErrorKind` / `AgentErrorKindView` token, or `none`; a 404 reads `model_not_found` and another
+  rejected 4xx `bad_request`, our own store failing mid-turn `store`, apart from the catch-all `provider`), `provider` (the `ProviderTag`
   token, or `unresolved` on a refusal), `preset` (the `ai.cloudProvider` preset id, `local`, or `unresolved`), `model`
-  (a public catalog model id on a catalog preset, else `other` / `local` / `unresolved`), `tool_turns` + `proposals` +
+  (a public catalog model id on a catalog preset, else `other` / `local` / `unresolved`; both since 0.60.0, so older rows
+  read `null`), `tool_turns` + `proposals` +
   `busy_retries` buckets, and `stalled` (bool); never a prompt, a reply, or anything a tool read. Why `model` is
   allowlisted by preset and shape: `agent/chat/DETAILS.md` § The turn event. `refused` covers the five gates that answer before a turn exists (no store, Ask Cmdr off (`ask_cmdr_off`), no cloud consent
   (`no_cloud_consent`), no resolvable provider,
@@ -317,7 +323,7 @@ Backend events fire at success chokepoints; frontend events ride `track_event`.
   step 2: a non-trivial share of `matches_total` means models claim the whole folder from one page, and that plan
   shape should be refused. Never the folder or a name.
 - `tab_opened` / `tab_closed` / `tab_switched` / `tab_pin_toggled` / `tab_moved` (frontend,
-  `file-explorer/tabs/tab-analytics.ts`, called from `file-explorer/pane/tab-operations.ts`): `source` (`new` /
+  `file-explorer/tabs/tab-analytics.ts`, called from `file-explorer/tabs/tab-operations.ts`): `source` (`new` /
   `reopened`, or `single` / `others` on a close), `outcome` (`opened` / `atCap` / `nothingToReopen`; `closed` /
   `cancelled` / `lastTab`), `open_tabs`, a `pinned` bool on the close and the pin toggle, and `method` (`cycle` /
   `pick`) on the switch. A move (a tab drag, or the MCP `tab` tool) carries `scope` (`samePane` / `otherPane`),
@@ -331,13 +337,15 @@ Backend events fire at success chokepoints; frontend events ride `track_event`.
   left alone, since it's exercised directly by unit tests. The refusals are counted for the same reason
   `search_cta_offered` is: a success-only count can't tell "nobody reopens tabs" from "everybody hits the cap trying".
 - `quick_look_used` (frontend, `command-handlers/file-handlers.ts` `file.quickLook`): `outcome` (`opened` / `closed` /
-  `noTarget` / `insideArchive`). One event for the whole toggle, with its gate counted: a preview inside a `.zip` is
-  refused (the inner path isn't a real file), and without that arm a low `opened` number can't be told from people
-  reaching for it where it can't work. The duplicate fire of one Shift+Space — AppKit's menu accelerator plus the
+  `noTarget` / `tooLarge` / `notPreviewable`), sent once the backend answers. One event for the whole toggle, with its
+  refusals counted: a file inside an archive over the Quick Look size limit (`tooLarge`) and a volume macOS can't
+  preview (`notPreviewable`). Without those arms a low `opened` number can't be told from people reaching for it where
+  it can't work. Builds through 0.62 sent `insideArchive` (every preview inside an archive, refused then) and counted
+  `opened` before the answer. The duplicate fire of one Shift+Space — AppKit's menu accelerator plus the
   webview keydown — is swallowed by the dispatch guard BEFORE the emit, so it can't double every number here.
 - `editor_opened` (frontend, same file, `file.edit`): no props. F4 hands the file to the OS's text editor (`open -t`),
   so nothing downstream can count it, and the file's name and extension are exactly what must never cross.
-- `drop_received` (frontend, `file-explorer/drag/drag-analytics.ts`, from `pane/drag-drop-controller.svelte.ts`
+- `drop_received` (frontend, `file-explorer/drag/drag-analytics.ts`, from `drag/drag-drop-controller.svelte.ts`
   `handleDrop`): `origin` (`self` / `external`), `outcome` (`transfer` / `noTarget` / `samePane` / `selfDescendant` / `promise`, another app's file promises whose Copy dialog opens once they land / `nothingUsable`, an external drop with nothing to make a file from),
   `op` (`move` / `copy`), `item_count` bucket. **This is what makes drag readable as an INPUT PATH**:
   `file_transfer_completed` can't say how an operation was started, because by the time it settles nothing remembers,

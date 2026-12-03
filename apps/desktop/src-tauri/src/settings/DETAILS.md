@@ -42,6 +42,8 @@ key noted where it differs from the field name.
 - `index_pause_free_space_percent: Option<u64>` (from `advanced.indexPauseFreeSpacePercent`, default 5; the drive index
   pauses below it, `space_poller/low_space.rs`).
 - `smb_concurrency: Option<u16>` (from `network.smbConcurrency`).
+- `network_timeout_ms: Option<u64>` and `share_cache_duration_ms: Option<u64>` (from `network.timeout` and
+  `network.shareCacheDuration`): the SMB share listing's budget, `network/smb_cache.rs`.
 - `max_log_storage_mb: Option<u64>` (from `advanced.maxLogStorageMb`).
 - `error_reports_enabled: Option<bool>` (from `updates.errorReports`; Flow B opt-in, default off).
 - `show_virtual_git_portal: Option<bool>` (from `fileExplorer.git.showVirtualGitPortal`).
@@ -81,7 +83,8 @@ the plugin emits in Rust on every `set` and `delete`, whichever window (or the M
 window's store) made it. For a key in `fresh_key_move` and the settings file's path, the listener hands a
 `FreshKeyMove` to a worker thread, which saves the store, then calls `agent::follow_settings_move` once per distinct
 move in a burst: `AskCmdrSwitch` stops running turns when off and refreshes the readiness, `WakeCadence` re-arms the
-wake loop, and `ReadAtUse` needs only the save.
+wake loop, `AgentModel` (`askCmdr.interactiveModel`) lifts a backoff the wake loop holds against the old model, and
+`ReadAtUse` needs only the save.
 
 - Decision/Why the backend and not the window that changed it (#1194): only the main window runs the applier, so a push
   sent on the cross-window event ran before the Settings window's save and re-read the old file. A window that saves

@@ -212,9 +212,9 @@
   "@suggestedOps.folderWillBeCreatedTooltip": {
     "sourceHash": "2d28b7c"
   },
-  "suggestedOps.destinationLandsOn": "Через посилання файли опиняться на іншому диску: {path}",
+  "suggestedOps.destinationLandsOn": "Через символічне посилання файли опиняться на іншому диску: {path}",
   "@suggestedOps.destinationLandsOn": {
-    "sourceHash": "d35d382"
+    "sourceHash": "e353c86"
   },
   "suggestedOps.destinationUnknown": "Cmdr не вдалося перевірити цільову папку",
   "@suggestedOps.destinationUnknown": {

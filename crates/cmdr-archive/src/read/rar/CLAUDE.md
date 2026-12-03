@@ -8,10 +8,10 @@ Stored and compressed entries, solid groups, encryption, and multi-volume sets a
 - `vint.rs` + `v5.rs` (RAR 5 headers), `v4.rs` (RAR 4 blocks): bytes in, no I/O. `walk.rs`: the header walk over every
   part (`read_ahead.rs` its window), producing `entry.rs` entries. `volumes.rs`: part names and a read's parts.
 - `mod.rs`: `RarStore`. `read.rs`: what a read serves, the reader, the one-pass producer; `packed.rs`: packed bytes
-  across parts, decrypted. `decode.rs`: the ONLY `compcol` importer. `crypto.rs`: KDFs, AES, tweaked checksums.
-  `checksum.rs`: CRC32, BLAKE2sp.
+  across parts, decrypted. `decode.rs`: the ONLY `compcol` importer. `crypto.rs`: KDFs, AES, tweaked checksums
+  (`fuzz_kdf.rs`: the fuzz-only memo and lower cost cap). `checksum.rs`: CRC32, BLAKE2sp.
 - Tests: `golden_test.rs` (every fixture against its golden), `hostile*_test.rs`, `decode_test.rs`, `solid_test.rs`,
-  `encrypted_test.rs`, `volumes_test.rs`; the oracle in `oracle_test.rs` + `oracle_expectations.rs` +
+  `encrypted_test.rs`, `volumes_test.rs`; the oracle in `oracle_test.rs` + `oracle_test_support.rs` +
   `fixture_patches.rs`.
 
 ## Must-knows

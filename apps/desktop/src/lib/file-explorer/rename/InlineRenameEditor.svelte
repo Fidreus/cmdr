@@ -4,7 +4,13 @@
     import { dependOn } from '#lib/utils/reactivity.js'
     import type { RenameSessionId } from './rename-state.svelte'
     import { renameStepDirection, type RenameStepDirection } from './rename-step'
-    import { nextRenameSelection, renameSelectionStages, stageDirection, wordStopSelection } from './rename-selection'
+    import {
+        lineEdgeSelection,
+        nextRenameSelection,
+        renameSelectionStages,
+        stageDirection,
+        wordStopSelection,
+    } from './rename-selection'
     import type { NameKind } from '#lib/utils/file-extension.js'
     import {
         attachStartedElsewhereGuard,
@@ -122,6 +128,37 @@
         return true
     }
 
+    /** Which edge of the name each key moves to: PageUp / PageDown act as Home / End. */
+    const LINE_EDGE_KEYS: Readonly<Record<string, 'start' | 'end'>> = {
+        Home: 'start',
+        PageUp: 'start',
+        End: 'end',
+        PageDown: 'end',
+    }
+
+    /**
+     * Home / End and PageUp / PageDown (and with ⇧) move the caret to the name's start
+     * or end. WebKit moves none for them here, and its default scrolled the file list
+     * behind the editor (#1630), which could take the editor's row out of the virtual
+     * window and discard the edit. So the editor answers them itself. With ⌘, ⌃, or ⌥
+     * held they're left to the system. True when it took the key.
+     */
+    function applyLineEdge(e: KeyboardEvent, input: HTMLInputElement): boolean {
+        if (e.isComposing || e.metaKey || e.ctrlKey || e.altKey) return false
+        const edge = Object.hasOwn(LINE_EDGE_KEYS, e.key) ? LINE_EDGE_KEYS[e.key] : undefined
+        if (!edge) return false
+        const next = lineEdgeSelection({
+            value: input.value,
+            selectionStart: input.selectionStart ?? 0,
+            selectionEnd: input.selectionEnd ?? 0,
+            selectionDirection: input.selectionDirection ?? 'none',
+            edge,
+            extend: e.shiftKey,
+        })
+        input.setSelectionRange(next.start, next.end, next.direction)
+        return true
+    }
+
     function getSeverityColor(): string {
         if (severity === 'error') return 'var(--color-error)'
         if (severity === 'warning') return 'var(--color-warning)'
@@ -174,7 +211,7 @@
             cycleSelection(inputElement)
             return
         }
-        if (inputElement && applyWordStop(e, inputElement)) {
+        if (inputElement && (applyWordStop(e, inputElement) || applyLineEdge(e, inputElement))) {
             e.preventDefault()
             e.stopPropagation()
             return
@@ -280,7 +317,7 @@
 />
 <span id="rename-validation-live" class="sr-only" aria-live="assertive">{validationMessage}</span>
 {#if guardedFor}
-    <span class="rename-started-elsewhere" role="status">{startedElsewhereLine(guardedFor, armed)}</span>
+    <span class="rename-started-elsewhere type-small" role="status">{startedElsewhereLine(guardedFor, armed)}</span>
 {/if}
 
 <style>
@@ -325,7 +362,6 @@
         top: 100%;
         left: 0;
         padding: var(--spacing-xxs) var(--spacing-xs);
-        font-size: var(--font-size-sm);
         white-space: nowrap;
         color: var(--color-text-primary);
         background: var(--color-bg-tertiary);

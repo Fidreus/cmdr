@@ -93,7 +93,7 @@
 <!-- A run of the label's words beside its paths: an element, so a tight row can cut it with an ellipsis. -->
 {#snippet words(text: string)}<span class="words">{text}</span>{/snippet}
 
-<div class="tool-line">
+<div class="tool-line type-small-note">
     <span class="glyph">
         {#if tool.running}
             <Spinner size="sm" />
@@ -148,8 +148,6 @@
         gap: var(--spacing-xs);
         min-height: 28px;
         padding: var(--spacing-xxs) var(--spacing-xs);
-        font-size: var(--font-size-xs);
-        color: var(--color-text-secondary);
     }
 
     .glyph {
@@ -223,7 +221,6 @@
         padding: 0 var(--spacing-xxs);
         border-radius: var(--radius-xs);
         background: var(--color-bg-tertiary);
-        color: var(--color-text-secondary);
         white-space: nowrap;
     }
 

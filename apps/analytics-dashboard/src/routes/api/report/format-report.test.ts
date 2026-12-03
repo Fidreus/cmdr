@@ -188,6 +188,7 @@ Purchases, last 90 days (first purchases, newest first):
 
 ## Onboarding: how far do installs get?
 
+- Granted Full Disk Access: 75% (18 of 24)
 - Finished onboarding: 77% (20 of 26)
 
 Discovered (highest share first):
@@ -200,7 +201,8 @@ Closed by hand:
 Each install counts once, at its latest heartbeat; a flag off its default means the install saw, did, or
 closed that thing. Each share is over the installs whose build has the flag. Under 5 such installs a row
 shows the count only. A * marks a hint that only shows where macOS has the feature behind it, so its share
-also counts installs that could never see it.
+also counts installs that could never see it. Full Disk Access counts Mac installs only, on version
+0.62.1 or later: older builds reported a declined grant as granted.
 
 ## Feature usage: which features do people use?
 
@@ -244,7 +246,7 @@ Settings people change (most-moved first; the other 1 setting sits at its defaul
 - Feedback messages: 3
 - Awaiting reply (a reply-to email, card still open with needs-reply, however old; follows the board up to 3h behind): 2
 - Error reports: 3
-- Error reports since v1.10.0 came out: 2
+- Error reports since v1.10.0 came out: 3
 
 Error reports by kind:
   auto: 2
@@ -258,6 +260,7 @@ Error reports per 100 installs, by version (2026-05-04 – 2026-08-01, complete 
 Error reports by day:
   2026-07-31: 1
   2026-08-01: 2
+  2026-08-02 (today, partial): 1
 
 Recent feedback, and every message awaiting a reply:
   2026-08-01 (v1.10.0) [reply-to: someone@example.com]: Love it, especially the preview pane.
@@ -393,12 +396,14 @@ off is paid but not in monthly active.
 
 ## Onboarding: how far do installs get?
 
+- Granted Full Disk Access: not available yet
 - Finished onboarding: not available yet
 
 Each install counts once, at its latest heartbeat; a flag off its default means the install saw, did, or
 closed that thing. Each share is over the installs whose build has the flag. Under 5 such installs a row
 shows the count only. A * marks a hint that only shows where macOS has the feature behind it, so its share
-also counts installs that could never see it.
+also counts installs that could never see it. Full Disk Access counts Mac installs only, on version
+0.62.1 or later: older builds reported a declined grant as granted.
 
 ## Feature usage: which features do people use?
 
@@ -498,7 +503,7 @@ Couldn't load: Settings adoption: offline
 - Feedback messages: 0
 - Awaiting reply (a reply-to email, card still open with needs-reply, however old; follows the board up to 3h behind): 0
 - Error reports: 3
-- Error reports since v1.10.0 came out: 2
+- Error reports since v1.10.0 came out: 3
 
 Error reports by kind:
   auto: 2
@@ -510,7 +515,8 @@ Error reports by version:
 
 Error reports by day:
   2026-07-31: 1
-  2026-08-01: 2`
+  2026-08-01: 2
+  2026-08-02 (today, partial): 1`
 
 describe('formatReport', () => {
   // The GitHub-stars block measures its 7- and 30-day windows against the wall clock.

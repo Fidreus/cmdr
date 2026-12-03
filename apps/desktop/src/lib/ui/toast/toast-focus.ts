@@ -15,6 +15,7 @@
  */
 
 import { captureFocusOrigin, focusHome, restoreFocus, type FocusOrigin } from '../focus-restore'
+import { inReadingOrder } from '../focus-trap'
 import { claimKey } from '#lib/shortcuts/claim-key.js'
 import { tString } from '#lib/intl/messages.svelte.js'
 
@@ -25,7 +26,10 @@ export interface ToastStackHandle {
 }
 
 const FRAME_SELECTOR = '[data-toast-frame]'
-/** What the walk visits inside a toast, in DOM order: the close button first, then the actions. */
+/**
+ * What the walk visits inside a toast: the close button first, then the actions in the order
+ * they show (a reversed `ToastActions` row walks reversed, `focus-trap.ts::inReadingOrder`).
+ */
 const CONTROL_SELECTOR = 'button:not(:disabled), a[href]'
 const CLOSE_SELECTOR = '.toast-close'
 /** The keys focus in the stack keeps from the command dispatcher, as `formatKeyCombo` spells them. */
@@ -60,7 +64,9 @@ function stops(): HTMLElement[] {
   const element = stack?.element()
   if (!element) return []
   const frames = Array.from(element.querySelectorAll<HTMLElement>(FRAME_SELECTOR)).reverse()
-  return frames.flatMap((frame) => Array.from(frame.querySelectorAll<HTMLElement>(CONTROL_SELECTOR)))
+  return frames.flatMap((frame) =>
+    inReadingOrder(Array.from(frame.querySelectorAll<HTMLElement>(CONTROL_SELECTOR)), frame),
+  )
 }
 
 /** Where the walk starts: the first action that isn't a close button, else the newest close button. */

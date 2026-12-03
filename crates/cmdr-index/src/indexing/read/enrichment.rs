@@ -79,6 +79,18 @@ impl ReadPool {
         &self.db_path
     }
 
+    /// Open a read connection of this pool's kind that the caller owns, outside the
+    /// thread-local cache.
+    ///
+    /// For a reader that has to hold several open at once, which the thread-local
+    /// model can't give: the search arena load starts eight read transactions at one
+    /// moment and keeps them open across rayon tasks that may share a thread. ❌ Not
+    /// for a hot path: every call opens the file and pays the connection setup that
+    /// [`with_conn`](Self::with_conn) amortizes.
+    pub fn open_connection(&self) -> Result<Connection, String> {
+        IndexStore::open_read_connection(&self.db_path).map_err(|e| format!("{e}"))
+    }
+
     /// Run `f` with a thread-local read connection.
     ///
     /// Thread-local safety: the `&Connection` can't escape the closure because

@@ -9,7 +9,7 @@ unindexed ground, history, AI translation) is `apps/desktop/src-tauri/src/search
 The search core lived in the app crate, braided with the index handle, SQL, Tauri events, app statics, the home folder,
 and `cfg!(target_os)`. As a crate: (1) desktop tests the core over an in-memory source with no SQLite, the purity rules
 are a compiler-enforced boundary, and the platform name rules are a value (macOS rules testable on Linux CI); (2) the
-browser demo runs the real search over its in-memory tree (`crates/cmdr-listing-wasm/DETAILS.md` § Search).
+browser demo runs the real search over its in-memory tree (`crates/cmdr-demo/DETAILS.md` § Search).
 
 - **The name**: it's the drive search (filenames over a volume). Media and OCR search stay in `cmdr-index`'s
   `media_index` read API, which this crate doesn't touch.
@@ -28,7 +28,7 @@ Each is what a review of this crate checks first.
    (`apps/desktop/src-tauri/src/search/execute/tests/goldens.rs`); a moved golden is a bug, except a change registered
    below.
 2. No `tauri`, `tauri-specta`, `cmdr`, or `cmdr-index` in the tree (`index-crate-isolation`); the crate builds for
-   `wasm32-unknown-unknown` (`desktop-rust-listing-wasm` links and smoke-runs it).
+   `wasm32-unknown-unknown` (`desktop-rust-demo-wasm` links and smoke-runs it).
 3. The scan runs over a concrete arena inside the crate; every source call is per query, never per row.
 4. One matcher, one exclusion set, one `NameRules` per run: no case folding or normalization derived outside it.
 5. No statics, and no ambient clock, zone, home, platform, or runtime (`clippy.toml` bans the reads; `NameRules::host()`
@@ -57,6 +57,9 @@ Desktop behavior moved on purpose in exactly these places, each a red-first comm
    writer used, so an NFC `café-terrace.jpg` was invisible to every typed pattern once the pattern was forced to NFD;
    the macOS goldens moved: `accented_folder` from zero rows to the folder and its file, and `accented_nfc_pattern` /
    `accented_nfd_pattern` gained the NFC `Photos/résumé.txt`.
+6. **A live run's terminal coverage carries `hiddenInSystemDirs`** (getcmdr/cmdr-reports#132), the matches only the
+   system tier hid, so the dialog can offer them back. Additive: every live-trace golden gained the field, at `0`, and
+   no answer moved.
 
 ## Performance across the crate edge
 
@@ -67,8 +70,7 @@ Desktop behavior moved on purpose in exactly these places, each a red-first comm
   load within noise of the baseline: `docs/notes/search-crate-baseline-2026-11-04.md`.
 - **In the browser, rayon runs inline**: rayon-core's `default_global_registry` falls back to a one-thread pool on the
   calling thread when threads are unsupported (rayon-core 1.13.0 `registry.rs`, read 2026-11-04), so `par_chunks` runs
-  on the page's thread; `smoke.mjs` proves it doesn't trap. Its size cost: `crates/cmdr-listing-wasm/DETAILS.md` § The
-  build.
+  on the page's thread; `smoke.mjs` proves it doesn't trap. Its size cost: `crates/cmdr-demo/DETAILS.md` § The build.
 
 ## The seam (`seam.rs`)
 
@@ -229,6 +231,21 @@ and the A/B method).
   `SearchResultEntry` keep plain `Option<u64>`: they're per-result or per-batch, not per-row, so the 16 bytes buy
   readability there instead of costing memory.
 
+**The child index costs four bytes a row** (`src/arena/children.rs`; ~32 MB on 8 M rows, plus the same 1/128 of spare
+room as the rows), what a scoped search walks down instead of scanning (§ Scan cost). It's built in
+`ArenaBuilder::merge` after the segments have dropped, so it never adds to the load's merge peak, and it lives and drops
+with the arena (David's call, #1183: the arena is resident only while someone searches). Positions are `u32`, like name
+offsets. ❌ Every path that makes or grows the arena keeps it in step: today `merge` and `SearchIndex::append_created`
+(in place: each new row binary-searches its slot and the runs between move with one `copy_within`; copied: the old index
+plus the same insert). The arena has no move or delete path; a moved or deleted row stays as the arena read it, and the
+seek answers that stale tree exactly as the upward walk does.
+
+The build is one parallel sort over the row positions, its key read off each row: finishing an 8 M-row arena went from
+16–20 ms to 45–61 ms in a scan's shape and ~133 ms round-robin (`scope_bench.rs`, same run). The desktop's load around
+it is 0.9 s warm to tens of seconds cold on ~5.4 M rows (`apps/desktop/src-tauri/src/search/DETAILS.md` § Loading in
+parallel), so it adds a few percent at worst. ❌ Don't cache the key beside each position to sort faster: that's 12–16
+bytes a row of transient memory on top of the load's peak.
+
 **The next lever is the names arena.** `id_to_index` is already gone (the "no `id_to_index` map" decision below); the
 measurement that ranked the two is in `docs/notes/size-only-subtrees-rejected-2026-08-06.md` § The search arena.
 
@@ -241,9 +258,9 @@ and the fixture helper (`index::arena_of`) sorts its rows first.
 
 **Decision: no `id_to_index` map.** A `HashMap<i64, usize>` over the same rows cost ~143 MB on a 5.39 M-row boot index
 (5.39 M entries round up to 8,388,608 hashbrown buckets at 17 bytes apiece) and bought a ~20 ns lookup instead of a
-~23-probe one. The callers are the four parent-chain walks in `engine.rs` and `src/arena/paths.rs`, a few hundred probes
-per search, which is microseconds either way against a 100-400 ms scan. ❌ Don't reintroduce it without measuring the
-ranking phase first.
+~23-probe one. The callers are the three parent-chain walks in `engine.rs` and `src/arena/paths.rs`, a few hundred
+probes per search, which is microseconds either way against a 100-400 ms scan. ❌ Don't reintroduce it without measuring
+the ranking phase first.
 
 **Gotcha**: this is why an out-of-order fixture is now a bug rather than a curiosity. `ranking/tests.rs` built rows in
 spec order, which the hash map tolerated and a binary search silently answers wrong on.
@@ -427,7 +444,28 @@ penalty under the system allocator. Evidence and before/after numbers:
   folder or one above it"). A match walks up only until a folder the chunk already judged, then records the answer for
   every folder it passed, so each folder is judged once per chunk rather than once per match under it. That halved a
   one-letter query (~300 → ~175 ms on a 5.6 M-row arena). The memo is per chunk, ❌ never shared across workers: a
-  shared map is a lock on the hot path.
+  shared map is a lock on the hot path. A chunk keeps TWO (`ChunkMemos`): one under every rule, and one under the user's
+  rules alone (`ExcludeRules::user_only`), asked only of a match the first already dropped, to tell a match only the
+  system tier hid (`HiddenBy::SystemTierOnly`, counted into `hidden_in_system_dirs`) from one a `!` exclude hides too. A
+  kept match pays nothing for it, and with no `!` excludes the second ask returns before walking.
+- **A scoped search visits only its scope's rows** (`SearchIndex::subtree_rows`, `src/arena/children.rs`), so it costs
+  what the folder holds. Row ids are rowids in scan order, so a subtree's rows are scattered across the arena (a
+  parallel scan interleaves folders, a catch-up appends at the end, a moved folder keeps its old id); the arena's
+  **child index** finds them anyway: every row position sorted by its row's `parent_id`, so a folder's children are one
+  run. The seek walks it down from the roots level by level (each level ascending, so each parent's run is a gallop from
+  the last one's; a wide level splits across the workers), sorts what it found back into arena order, and the scan runs
+  over those positions in the same chunks, so ranking ties land as before. It answers row for row what the upward walk
+  answered: a root counts itself (held or not), a terminal id (the sentinel, `0`) is never descended into, and a child
+  that is itself a root is left to its own walk. `src/engine/tests/scope_equivalence.rs` pins it per row against that
+  walk (orphans, a root the arena lacks, the sentinel, `0`, nested roots, deleted rows, moved folders, catch-up appends
+  in place and copied, a cycle that must end) and per search (scoped == the whole-volume answer cut to the scope's
+  paths, with `/a/b`, `/a/bc`, and `/a/b c` side by side). Measured with `src/engine/tests/scope_bench.rs`: release, M1
+  Max, synthetic 8 M rows, the card's "largest eight files" query, best of seven (2026-12-01, before = the per-chunk
+  include memo it replaced). Files on consecutive ids per folder (a scan's shape): a six-file deep folder 59–72 ms → 8
+  µs, a 65 K-file folder 64–68 → 1.6 ms, a 2.35 M-file folder 78–94 → 41–43 ms, against 49–56 ms unscoped. Files dealt
+  round-robin over every folder (no parent repeats nearby, the worst case for both): 175–302 ms → 8 µs, 172–279 → 1.9
+  ms, 193–249 → 58 ms, against 66–75 ms unscoped. A scope a third of the volume still costs no more than the whole
+  volume, so nothing falls back to a full scan.
 - **`ExcludeRules::excludes_dir_name` folds an ASCII name on the stack** (`with_ascii_folded`), byte-identical to `fold`
   (pinned by `the_ascii_fold_agrees_with_the_general_one`). A non-ASCII or over-long name still takes `fold`'s `String`s
   (~1% of directory names on a real boot volume), now once per folder per chunk thanks to the memo. ❌ Don't make that

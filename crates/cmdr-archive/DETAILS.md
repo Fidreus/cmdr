@@ -28,8 +28,8 @@ specific to retrofitting an existing backend:
   passes the app's one host; every test passes `VolumeHost::detached()`, which answers everything with a no-op, so
   nothing needs an `Option<VolumeHost>`, and nothing needs a static of the backend's own (the rule is in `CLAUDE.md`).
 - **A `testing` feature, turned on through a self dev-dependency.** That's what publishes `test_fixtures` to the host's
-  tests while keeping it (and the 7z encoder it needs) out of every shipped build. `cfg(test)` cannot do this job: it's
-  set only while a crate builds its OWN test target.
+  tests while keeping it out of every shipped build. `cfg(test)` cannot do this job: it's set only while a crate builds
+  its OWN test target.
 - **Tests split at the seam, and both halves get sharper.** What the backend DOES belongs here and can be asserted
   against a recording host with no app around it; what the host does with the report belongs to the host. The archive
   watch's tests split exactly this way (`src/watch/DETAILS.md` § "Testing, split at the seam"), which took the
@@ -157,6 +157,12 @@ copy-engine dispatch (create dirs from the tree, then a single decode pass for t
 are random-access and keep the per-entry path. So does a single compressed file: it holds one file, whose per-entry read
 already is the one decode (`extraction_is_sequential` answers `false`).
 
+**The volume tells the copy which order the pass yields files in.** `Volume::sequential_extract_order` sorts paths by
+`ArchiveIndex::stream_position`, read off the parsed index with no I/O: a tar member's decompressed data offset, a 7z or
+RAR entry's index, a cab file's (folder, offset). Each is the order that format's one-pass producer sends members in,
+pinned per format by `src/read/stream_position_test.rs`. The copy starts several selected files in that order, so it
+never asks for one the pass already went by. A zip, LZH, or single compressed file has no position.
+
 **A read of unknown length is honest about it, a copy's as much as a view's.** For a single compressed file whose format
 records no size (a `.gz`), and a RAR entry whose header says its size is unknown (`src/read/rar/DETAILS.md` § "What
 reads today"), every read stream declares `StreamLength::Unknown` and answers `VolumeReadStream::stored_progress` (how
@@ -281,7 +287,7 @@ needs the password to read its metadata; zip and content-encrypted 7z ignore it 
 `Option<&str>`; the `Volume` trait's read methods are NOT widened with a password param — the password stays internal to
 the backend.
 
-**Typed signal to the frontend — two paths.** `Encrypted` / `WrongPassword` map to
+**Typed signal to the frontend — three paths.** `Encrypted` / `WrongPassword` map to
 `VolumeError::NeedsPassword { container: Archive, wrong_attempt }` (above). The `container` is what lets the frontend
 word the prompt for an archive even when the archive sits inside a restic snapshot, whose path runs through the repo.
 This surfaces on:
@@ -295,8 +301,17 @@ This surfaces on:
   `ListingErrorReason::ArchiveNeedsPassword { container, wrong_attempt }` (NOT the unreadable-archive reason), and
   `crates/cmdr-listing/src/streaming.rs` surfaces it without provider enrichment. The frontend's listing-loader
   intercepts that reason and raises the SAME `UnlockDialog` at browse time; on unlock it re-lists the directory.
+- The VIEW path (Enter, double-click, or F3 on an entry, which the viewer pulls into a temp) for any encrypted archive,
+  riding `ViewerError::NeedsPassword { container, wrong_attempt }`, so the viewer window raises the SAME `UnlockDialog`
+  and, after `unlock_container`, retries the open (`apps/desktop/src/routes/viewer/DETAILS.md` § "A file in a locked
+  archive").
+- The "Open with" path (an app picked for a file inside the archive, which needs a copy first): the pull's
+  `VolumeError::NeedsPassword` becomes `ViewerError::NeedsPassword { container, wrong_attempt }`
+  (`crates/cmdr-viewer/src/volume_error.rs`), then the refusal event's `needsPassword`. The main window raises the same
+  `UnlockDialog` and, on unlock, retries the parked launch. Mechanism:
+  `apps/desktop/src-tauri/src/file_viewer/DETAILS.md` § "Open with on a routed file".
 
-Both are machine-readable.
+All four are machine-readable.
 
 ## Routing and lifecycle (`src/boundary.rs` + `src/boundary_on_parent.rs` + `VolumeManager::resolve`)
 
@@ -312,10 +327,13 @@ An `ArchiveVolume` is never constructed here directly in production — it's min
   signature (a mislabeled file isn't routed). Extension-only feeds `FileEntry.is_archive` at listing time (no per-entry
   byte read — that's a round-trip-per-file on a remote backend); confirm runs once at navigation time.
 - **A later RAR part is no archive, by name.** `format_for_name("x.part2.rar")` is `None` (a guard before the suffix
-  table, so reshaping the table can't drop it), so its row isn't `is_archive`, Enter opens it as a plain file, and no
-  route ever mints a volume for it; only the set's first part (`x.part1.rar`, `x.part01.rar`, `x.rar`) browses. The
-  cases live in `crates/cmdr-fs/src/archive_continuation_cases.txt`, which the Rust test and the FE mirror's Vitest both
-  read. Comic suffixes route to their container: `.cbr` RAR, `.cb7` 7z, `.cbt` tar, `.cbz` zip (so writable).
+  table, so reshaping the table can't drop it), so its row isn't `is_archive` and no route ever mints a volume for it;
+  only the set's first part (`x.part1.rar`, `x.part01.rar`, `x.rar`) browses. Enter on a later part opens the set from
+  its first part when the pane's listing holds it (`archive_set_first_part_name` maps the name, `cmdr-listing`'s
+  `VisibleRows::archive_set_first_part` looks the row up, `entry-activation.ts` re-enters with it), else opens the part
+  as a plain file. The cases, first parts included, live in `crates/cmdr-fs/src/archive_continuation_cases.txt`, which
+  the Rust test and the FE mirror's Vitest both read. Comic suffixes route to their container: `.cbr` RAR, `.cb7` 7z,
+  `.cbt` tar, `.cbz` zip (so writable).
 - **Confirm is parent-aware, so `resolve` is `async`, and this crate owns both halves.** `confirm_archive_boundary` is
   `std::fs`-only, so it can confirm only a LOCAL parent. For a REMOTE parent (direct SMB / MTP, a restic snapshot), the
   `.zip` isn't reachable through the local filesystem, so `confirm_remote_archive_boundary`
@@ -445,9 +463,9 @@ list, so `enrich_from_volume_registry` never sees it and no `VolumeInfo.capabili
 declaration exists for the conformance assertion and for backend-side callers. That is NOT a claim that a zip can't be
 edited: a zip CAN, through the app's managed archive-edit flow, which rewrites the whole archive through a staged temp
 and never mutates through this volume. ❌ Never flip the predicate to track editability — the frontend resolves an
-in-archive pane's write capability from the PATH (`pane/volume-capabilities.ts`, `capabilitiesForPane`), precisely
-because the volume can't answer it. `conformance::assert_writability_matches_the_mutations_offered` pins the declaration
-against the refusals.
+in-archive pane's write capability from the PATH (`pane/volume/volume-capabilities.ts`, `capabilitiesForPane`),
+precisely because the volume can't answer it. `conformance::assert_writability_matches_the_mutations_offered` pins the
+declaration against the refusals.
 
 ## Why a document container is its own format
 
@@ -470,7 +488,7 @@ it to the guard.
 `every_label_round_trips_through_format_for_name`: one variant covers five suffixes, so no single label can round-trip
 to it. It is not a Compress target.
 
-The frontend mirrors the same split with two suffix lists in `pane/volume-capabilities.ts` (browsable vs writable), and
-a test there parses this crate's `SUFFIXES` table and asserts set equality, since drift between the two is silent and
-the dangerous direction — a suffix the backend browses but the FE doesn't know — leaves a pane writable inside a
-read-only container.
+The frontend mirrors the same split with two suffix lists in `pane/volume/volume-capabilities.ts` (browsable vs
+writable), and a test there parses this crate's `SUFFIXES` table and asserts set equality, since drift between the two
+is silent and the dangerous direction — a suffix the backend browses but the FE doesn't know — leaves a pane writable
+inside a read-only container.

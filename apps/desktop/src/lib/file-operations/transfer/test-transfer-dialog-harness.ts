@@ -4,7 +4,7 @@ import { mount, unmount, tick } from 'svelte'
 import TransferDialog from './TransferDialog.svelte'
 import * as commands from '#lib/tauri-commands/index.js'
 import type { VolumeConflictInfo } from '#lib/tauri-commands/index.js'
-import type { TransferConfirmPayload, TransferConfirmer } from '#lib/file-explorer/pane/dialog-props.js'
+import type { TransferConfirmPayload, TransferConfirmer } from '#lib/file-explorer/pane/dialogs/dialog-props.js'
 
 export const startScanPreviewMock = vi.mocked(commands.startScanPreview)
 export const cancelScanPreviewMock = vi.mocked(commands.cancelScanPreview)
@@ -113,11 +113,29 @@ vi.mock('#lib/tauri-commands/index.js', () => ({
   DEFAULT_VOLUME_ID: 'root',
 }))
 
+/** Per-test setting values (`settingOverrides.set(id, value)`) and the spy every write goes
+ *  through. Reset before each test. A test file can't re-mock the settings barrel itself:
+ *  this module's mock wins once it's imported. */
+const hoistedSettings = vi.hoisted(() => ({
+  settingOverrides: new Map<string, unknown>(),
+  setSettingSpy: vi.fn(),
+}))
+export const settingOverrides = hoistedSettings.settingOverrides
+export const setSettingSpy = hoistedSettings.setSettingSpy
+
 vi.mock('#lib/settings/index.js', () => ({
-  getSetting: vi.fn((key: string) => (key === 'behavior.archiveCompressionLevel' ? 6 : 500)),
+  getSetting: vi.fn((key: string) =>
+    hoistedSettings.settingOverrides.has(key)
+      ? hoistedSettings.settingOverrides.get(key)
+      : key === 'behavior.archiveCompressionLevel'
+        ? 6
+        : 500,
+  ),
   // Compress mode renders `CompressLevelControl` → `SettingSlider`, which reads
   // its metadata and default through the barrel and writes via `setSetting`.
-  setSetting: vi.fn(),
+  setSetting: (key: string, value: unknown) => {
+    hoistedSettings.setSettingSpy(key, value)
+  },
   getDefaultValue: vi.fn(() => 6),
   onSpecificSettingChange: vi.fn(() => () => {}),
   getSettingDefinition: vi.fn(() => ({
@@ -262,6 +280,8 @@ export function scanState(target: HTMLElement): string | null {
 }
 
 beforeEach(() => {
+  settingOverrides.clear()
+  setSettingSpy.mockClear()
   scanCompleteCb = null
   scanVolumeForConflictsMock.mockReset()
   scanVolumeForConflictsMock.mockResolvedValue([])
@@ -316,11 +336,20 @@ export function closeButton(target: HTMLElement): HTMLButtonElement {
 }
 
 /** Clicks the Copy/Move segmented toggle option by its label. */
-export function clickToggle(target: HTMLElement, label: 'Copy' | 'Move'): void {
+export function clickToggle(target: HTMLElement, label: 'Copy' | 'Move' | 'zip' | '7z'): void {
   const buttons = Array.from(target.querySelectorAll<HTMLButtonElement>('.tg-root .tg-item'))
   const btn = buttons.find((b) => b.textContent.trim() === label)
   if (!btn) throw new Error(`toggle option "${label}" not found`)
   btn.click()
+}
+
+/** Folds out the Compress mode's "Options" (format, level, password); a no-op when already open. */
+export async function openCompressOptions(target: HTMLElement): Promise<void> {
+  const toggle = target.querySelector<HTMLButtonElement>('.options-row button[aria-expanded="false"]')
+  if (toggle) {
+    toggle.click()
+    await tick()
+  }
 }
 
 export function pathInput(target: HTMLElement): HTMLInputElement {

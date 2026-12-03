@@ -31,6 +31,18 @@
     "description": "Second half of the no-trash warning banner, following fileOperations.delete.noTrashWarningStrong. Tells the user the delete is permanent on this volume.",
     "screenshot": "delete-confirmation-no-trash-support.png"
   },
+  "fileOperations.delete.s3VersionsKeptEnabled": "This bucket keeps versions, so the deleted files stay stored (and billed) as older versions until you remove them in your provider’s console.",
+  "@fileOperations.delete.s3VersionsKeptEnabled": {
+    "description": "A note in the delete confirmation dialog, under the warning that the delete is permanent, shown only when deleting from cloud storage (an S3 bucket, such as AWS S3 or Cloudflare R2) that has versioning turned on. With versioning on, the cloud service doesn’t free the space: it keeps each deleted file as an older, hidden version, and the user keeps paying for that storage. Cmdr can’t remove those versions, so the user does it in their cloud provider’s web console (the provider’s own website for managing storage). \"Bucket\" is the cloud provider’s term for a top-level storage container: use the word the provider’s own docs use in your language (often left as “bucket”). \"Versions\" are saved earlier copies of a file. The note can appear a moment after the dialog opens.",
+    "screenshot": "delete-confirm.png",
+    "screenshotNote": "The delete confirmation dialog, pictured here. Your string is one of its variants: a different item count, an archive or symlink warning, or the progress line it shows while scanning."
+  },
+  "fileOperations.delete.s3VersionsKeptSuspended": "This bucket kept versions before, so older versions of these files can stay stored (and billed) until you remove them in your provider’s console.",
+  "@fileOperations.delete.s3VersionsKeptSuspended": {
+    "description": "A note in the delete confirmation dialog, under the warning that the delete is permanent, shown only when deleting from cloud storage (an S3 bucket, such as AWS S3 or Cloudflare R2) whose versioning was turned on once and is now paused. The earlier versions saved while it was on stay stored, and the user keeps paying for them, so the wording is \"can stay\", less certain than fileOperations.delete.s3VersionsKeptEnabled. Cmdr can’t remove those versions, so the user does it in their cloud provider’s web console (the provider’s own website for managing storage). \"Bucket\" is the cloud provider’s term for a top-level storage container: use the word the provider’s own docs use in your language (often left as “bucket”). \"Versions\" are saved earlier copies of a file. The note can appear a moment after the dialog opens.",
+    "screenshot": "delete-confirm.png",
+    "screenshotNote": "The delete confirmation dialog, pictured here. Your string is one of its variants: a different item count, an archive or symlink warning, or the progress line it shows while scanning."
+  },
   "fileOperations.delete.cloudOnlineOnlyMixedWarning": "{platform, select, windows {Some of your selection is online-only. Moving those to the Recycle Bin would <strong>download them first</strong>. In this case, Cmdr only offers to <strong>delete</strong> the entire selection. There’ll be no copies in the Recycle Bin, but cloud services usually keep deleted files for about 30 days. Select “Delete permanently” if deletion is OK, otherwise cancel this dialog and either make all files available offline first, or deselect all online-only files.} other {Some of your selection is online-only. Moving those to the Trash would <strong>download them first</strong>. In this case, Cmdr only offers to <strong>delete</strong> the entire selection. There’ll be no copies in the Trash, but cloud services usually keep their own trash for about 30 days. Click “Delete” if deletion is OK, otherwise cancel this dialog and either make all files available offline first, or deselect all online-only files.}}",
   "@fileOperations.delete.cloudOnlineOnlyMixedWarning": {
     "description": "Warning banner in the delete dialog, shown when the person pressed the \"move to trash\" key over a selection where SOME items are online-only and the rest aren't. Online-only means the file lives in a cloud-storage folder (Dropbox, Google Drive, OneDrive, …) and the provider has evicted its contents to its own servers, leaving a placeholder on this computer; in each branch, use that OS’s own existing wording for \"online-only\". Four facts, all of which matter: (1) the trash lives on this computer, so putting an online-only file there would download it from the cloud service first; (2) because one gesture can't be half a trash and half a delete, Cmdr offers to delete the WHOLE selection permanently; (3) there will be NO copies in the trash afterwards, though the cloud service keeps its own deleted-files history (Dropbox keeps 30 days) to restore from — don't soften this into \"it goes to the trash anyway\", it does not; (4) two ways out, both real in Cmdr: make the files available offline (the provider's own download action, in Cmdr's right-click menu — don't name that menu item, its label comes from the provider), or deselect the online-only files (Cmdr badges them in the file pane). <strong> bolds \"download them first\" and \"delete\". “Delete” (Windows: “Delete permanently”) in quotes is the confirm button's own label: use the same words you translated that branch of fileOperations.delete.confirmDelete to. \"Click\" is deliberate even though Enter works too (the windows branch says \"Select\", Windows’ own word). In each branch, name that OS’s trash the way it does: the Trash on macOS and Linux, the Recycle Bin on Windows. The cloud service’s own deleted-files history (\"their own trash\", \"deleted files\" on Windows) is the provider’s, not the OS’s. The screenshot shows the macOS wording.",
@@ -468,13 +480,76 @@
   "@fileOperations.transferDialog.hardlinkNote": {
     "description": "Note explaining why the bytes a copy will write exceed the source's on-disk size: hardlinked files become separate copies on another drive. <written> renders the to-be-written size and <ondisk> renders the source's on-disk size, both as inline size widgets (no inner text to translate). 'hardlinked' is a filesystem term. The dash is an en dash."
   },
-  "fileOperations.transferDialog.compressLevelCaption": "Higher levels make a smaller zip but take longer to pack.",
+  "fileOperations.transferDialog.compressLevelCaption": "Higher levels make a smaller archive but take longer to pack.",
   "@fileOperations.transferDialog.compressLevelCaption": {
-    "description": "Caption under the compression-level slider shown in the Compress mode of the transfer dialog. Explains the tradeoff: a higher level packs a smaller zip but is slower. \"zip\" is a file format; do not translate it."
+    "description": "Caption under the compression-level slider shown in the Compress mode of the transfer dialog. Explains the tradeoff: a higher level packs a smaller archive (zip or 7z) but is slower. \"zip\" and \"7z\" are file formats; do not translate them."
+  },
+  "fileOperations.transferDialog.compressPassword.toggle": "Protect with a password",
+  "@fileOperations.transferDialog.compressPassword.toggle": {
+    "description": "Label of the checkbox in the Compress mode of the transfer dialog. Ticking it reveals two password fields, and the new archive (zip or 7z) is then encrypted so it opens only with that password. Off by default. \"zip\" and \"7z\" are file formats; do not translate them."
+  },
+  "fileOperations.transferDialog.compressPassword.label": "Password",
+  "@fileOperations.transferDialog.compressPassword.label": {
+    "description": "Placeholder text and accessible name of the first password field, shown after \"Protect with a password\" is ticked in the Compress mode of the transfer dialog. It holds the password the new archive will be locked with. One word."
+  },
+  "fileOperations.transferDialog.compressPassword.confirmLabel": "Confirm password",
+  "@fileOperations.transferDialog.compressPassword.confirmLabel": {
+    "description": "Placeholder text and accessible name of the second password field in the Compress mode of the transfer dialog, where the person types the same password again to rule out a typo. VERB phrase; keep it short."
+  },
+  "fileOperations.transferDialog.compressPassword.mismatch": "The passwords don’t match yet.",
+  "@fileOperations.transferDialog.compressPassword.mismatch": {
+    "description": "Hint shown under the two password fields in the Compress mode of the transfer dialog while both have text but the texts differ. The Compress button stays disabled until they match. Friendly and short, not an alarm."
+  },
+  "fileOperations.transferDialog.compressPassword.info": "{platform, select, macos {Filenames stay visible; only the contents are locked. Finder can’t open these zips, but 7-Zip, Keka, The Unarchiver, and Cmdr can.} windows {Filenames stay visible; only the contents are locked. File Explorer can’t open these zips, but 7-Zip and Cmdr can.} other {Filenames stay visible; only the contents are locked. Your file manager may not open these zips, but 7-Zip and Cmdr can.}}",
+  "@fileOperations.transferDialog.compressPassword.info": {
+    "description": "Tooltip next to the \"Protect with a password\" checkbox in the Compress mode of the transfer dialog. Sets expectations: the names of the files inside the zip are still readable, and the system file manager (Finder on macOS, File Explorer on Windows) can’t open a password-protected (AES-encrypted) zip. Per-OS: Keka and The Unarchiver are Mac apps, so only the macOS branch names them. \"Finder\", \"File Explorer\", \"7-Zip\", \"Keka\", \"The Unarchiver\", and \"Cmdr\" are product names; do not translate them. \"zip\" is a file format; do not translate it."
+  },
+  "fileOperations.transferDialog.compressPassword.info7z": "{platform, select, macos {Filenames stay visible unless you encrypt them too. Finder can’t open 7z archives, but 7-Zip, Keka, The Unarchiver, and Cmdr can.} windows {Filenames stay visible unless you encrypt them too. File Explorer can’t open password-protected 7z archives, but 7-Zip and Cmdr can.} other {Filenames stay visible unless you encrypt them too. Your file manager may not open these 7z archives, but 7-Zip and Cmdr can.}}",
+  "@fileOperations.transferDialog.compressPassword.info7z": {
+    "description": "Tooltip next to the \"Protect with a password\" checkbox in the Compress mode of the transfer dialog, shown instead of fileOperations.transferDialog.compressPassword.info when the 7z format is chosen. Sets expectations: the names of the files inside the 7z archive stay readable unless the person also ticks the \"Encrypt filenames\" checkbox (fileOperations.transferDialog.compressPassword.encryptFilenames), and the system file manager (Finder on macOS, File Explorer on Windows) can’t open a password-protected 7z archive. Per-OS: Keka and The Unarchiver are Mac apps, so only the macOS branch names them. \"Finder\", \"File Explorer\", \"7-Zip\", \"Keka\", \"The Unarchiver\", and \"Cmdr\" are product names; do not translate them. \"7z\" is a file format; do not translate it."
+  },
+  "fileOperations.transferDialog.compressPassword.encryptFilenames": "Encrypt filenames",
+  "@fileOperations.transferDialog.compressPassword.encryptFilenames": {
+    "description": "Label of a checkbox in the Compress mode of the transfer dialog, shown only when the 7z format is chosen and \"Protect with a password\" is ticked. Ticking it also hides the names of the files inside the new 7z archive, so nobody can even list its contents without the password. Off by default. \"7z\" is a file format; do not translate it. VERB phrase; \"filenames\" is one word."
+  },
+  "fileOperations.transferDialog.compressOptions.toggle": "Options",
+  "@fileOperations.transferDialog.compressOptions.toggle": {
+    "description": "Link-styled disclosure toggle in the Compress mode of the transfer dialog. It folds out the archive options (format, compression level, and password protection), which are folded away by default to keep the dialog short. Short, a noun."
+  },
+  "fileOperations.transferDialog.compressOptions.summary": "{format} · level {level}{protected, select, yes { · password protected} other {}}",
+  "@fileOperations.transferDialog.compressOptions.summary": {
+    "description": "Quiet one-line summary beside the folded “Options” toggle in the Compress mode of the transfer dialog, saying what the new archive will be without folding the options out, e.g. “zip · level 6” or “7z · level 9 · password protected”. Keep the “ · ” separators.",
+    "placeholders": {
+      "format": "the archive format, “zip” or “7z” (a file format, not translated)",
+      "level": "the compression level, a number from 1 to 9",
+      "protected": "“yes” when a password will protect the archive, otherwise “no”"
+    }
+  },
+  "fileOperations.transferDialog.compressOptions.heldOpen": "Finish the password first, or untick “Protect with a password”.",
+  "@fileOperations.transferDialog.compressOptions.heldOpen": {
+    "description": "Tooltip on the disabled “Options” toggle in the Compress mode of the transfer dialog. The options can’t be folded away while the password section is incomplete (empty, or the two passwords differ), because that is what keeps the Compress button disabled. Friendly and short."
+  },
+  "fileOperations.transferDialog.compressFormatLabel": "Format",
+  "@fileOperations.transferDialog.compressFormatLabel": {
+    "description": "Label shown to the left of the small zip / 7z segmented control in the Compress mode of the transfer dialog, and that control's accessible name. It picks the archive format of the new file. The options themselves (\"zip\", \"7z\") are file formats and stay untranslated. One short word."
+  },
+  "fileOperations.transferDialog.compressPassword.infoLabel": "About password-protected archives",
+  "@fileOperations.transferDialog.compressPassword.infoLabel": {
+    "description": "Accessible name of the small info glyph beside the \"Protect with a password\" checkbox; it opens the tooltip fileOperations.transferDialog.compressPassword.info (or .info7z for a 7z archive). The glyph shows no visible text.",
+    "visibility": "screenReader"
   },
   "fileOperations.transferDialog.estimatedSize": "Estimated size",
   "@fileOperations.transferDialog.estimatedSize": {
     "description": "Label next to an approximate compressed-size figure shown in the Compress mode of the transfer dialog, e.g. \"Estimated size ~ 42 MB\". Keep it short. \"zip\" is a file format; do not translate it."
+  },
+  "fileOperations.transferDialog.estimatedSizeUpTo": "Estimated size, up to",
+  "@fileOperations.transferDialog.estimatedSizeUpTo": {
+    "description": "Label next to a compressed-size figure in the Compress mode of the transfer dialog when the 7z format is chosen, for example \"Estimated size, up to 42 MB\". The figure is the estimate for a zip; a 7z almost always comes out smaller, so the figure is an upper limit. Replaces fileOperations.transferDialog.estimatedSize for 7z. Keep it short."
+  },
+  "fileOperations.transferDialog.estimatedSizeUpToTooltip": "A rough guess at the packed size as a zip. A 7z almost always comes out smaller.",
+  "@fileOperations.transferDialog.estimatedSizeUpToTooltip": {
+    "description": "Tooltip on the \"Estimated size, up to\" label (fileOperations.transferDialog.estimatedSizeUpTo) in the Compress dialog when the 7z format is chosen. Explains that the number is a quick approximation of the zip size, and that the 7z will most likely be smaller. \"zip\" and \"7z\" are file formats; do not translate them.",
+    "visibility": "tooltip"
   },
   "fileOperations.transferDialog.estimatedSizeTooltip": "A rough guess at the packed zip. The real size may differ.",
   "@fileOperations.transferDialog.estimatedSizeTooltip": {
@@ -712,9 +787,9 @@
       "name": "the source folder or filename"
     }
   },
-  "fileOperations.transferDialog.pathErrorNotZip": "The archive name must end in “.zip”.",
-  "@fileOperations.transferDialog.pathErrorNotZip": {
-    "description": "Validation error under the destination-path field in the Compress dialog when the typed target filename doesn't end in the .zip extension. Cmdr only creates zip archives for now. “.zip” is the literal file extension: keep it exactly, and quote it with your language’s quotation marks."
+  "fileOperations.transferDialog.pathErrorNotArchive": "The archive name must end in “.zip” or “.7z”.",
+  "@fileOperations.transferDialog.pathErrorNotArchive": {
+    "description": "Validation error under the destination-path field in the Compress dialog when the typed target filename doesn't end in .zip or .7z. The ending decides the archive format, and Cmdr creates those two. “.zip” and “.7z” are the literal file extensions: keep them exactly, and quote them with your language’s quotation marks."
   },
   "fileOperations.transferDialog.confirmCopy": "Copy",
   "@fileOperations.transferDialog.confirmCopy": {

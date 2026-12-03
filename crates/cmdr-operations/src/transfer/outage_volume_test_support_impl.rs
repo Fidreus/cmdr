@@ -249,7 +249,17 @@ impl Volume for OutageVolume {
             let path: &Path = &path_std;
             let armed_here = {
                 let mut armed = self.drop_at_stat_of.lock_ignore_poison();
-                armed.as_deref() == Some(path) && armed.take().is_some()
+                match armed.as_mut() {
+                    Some((at, skip)) if at.as_path() == path => {
+                        if *skip == 0 {
+                            armed.take().is_some()
+                        } else {
+                            *skip -= 1;
+                            false
+                        }
+                    }
+                    _ => false,
+                }
             };
             if armed_here {
                 self.go_away();

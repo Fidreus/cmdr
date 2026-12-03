@@ -12,7 +12,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { parseValuesFile, planApply, uncoveredKeys, writePlan } from './i18n-apply-lib.ts'
 import { sourceHash } from './i18n-catalog-lib.ts'
-import { parseApplyArgs } from './i18n-apply.ts'
+import { applyAll, parseApplyArgs, resolveTargets } from './i18n-apply.ts'
 import { latestWorkDir, newWorkDir } from './i18n-repo-lib.ts'
 
 let root: string
@@ -77,8 +77,7 @@ describe('planApply on a full translation', () => {
     expect(raw('de')).toBe(before)
   })
 
-  it('refuses invalid ICU, a broken per-OS block, a key English lacks, and one the locale lacks', () => {
-    write('en', 'more.json', { 'more.new': 'New' })
+  it('refuses invalid ICU, a broken per-OS block, and a key English lacks', () => {
     const plan = planApply({
       tag: 'de',
       messagesRoot: root,
@@ -86,14 +85,47 @@ describe('planApply on a full translation', () => {
         'files.copy': '{count Dateien',
         'files.trash': 'Papierkorb',
         'files.nope': 'x',
-        'more.new': 'Neu',
       }),
     })
     const reasons = Object.fromEntries(plan.refused.map((r) => [r.key, r.reason]))
     expect(reasons['files.copy']).toContain('invalid ICU')
     expect(reasons['files.trash']).toContain('a plain value, but its source is a block')
     expect(reasons['files.nope']).toContain('not an English key')
-    expect(reasons['more.new']).toContain('sync-locale-keys.ts de')
+  })
+
+  it('adds a batch key the catalog lacks as sync-locale-keys would, then writes its translation', () => {
+    write('en', 'files.json', {
+      'files.copy': 'Copy {count} files',
+      'files.new': 'New file',
+      'files.other': 'Other',
+      'files.trash': PER_OS,
+      'files.title': 'Files',
+    })
+    write('en', 'more.json', { 'more.new': 'New' })
+    const plan = apply('de', { 'files.new': 'Neue Datei', 'more.new': 'Neu' })
+
+    expect(plan.refused).toEqual([])
+    expect(plan.synced).toEqual(['files.new', 'files.other', 'more.new'])
+    expect(plan.notes.join('\n')).toContain('sync-locale-keys.ts de')
+    // English order, the translation on the batch key, an English skeleton on the other missing key of that file.
+    expect(Object.keys(read('de')).filter((k) => !k.startsWith('@'))).toEqual([
+      'files.copy',
+      'files.new',
+      'files.other',
+      'files.trash',
+      'files.title',
+    ])
+    expect(read('de')['files.new']).toBe('Neue Datei')
+    expect(read('de')['@files.new']).toEqual({ sourceHash: sourceHash('New file') })
+    expect(read('de')['files.other']).toBe('Other')
+    expect(read('de', 'more.json')).toEqual({ 'more.new': 'Neu', '@more.new': { sourceHash: sourceHash('New') } })
+  })
+
+  it('adds no skeleton when the batch is refused', () => {
+    write('en', 'more.json', { 'more.new': 'New' })
+    const plan = apply('de', { 'more.new': 'Neu {extra}' })
+    expect(plan.refused.map((r) => r.key)).toEqual(['more.new'])
+    expect(() => raw('de', 'more.json')).toThrow()
   })
 
   it('assembles a per-OS entry, keeping each branch it leaves out exactly as the catalog has it', () => {
@@ -165,6 +197,15 @@ describe('planApply on a full translation', () => {
     )
     expect(read('de')['@files.trash']).toEqual({ sourceHash: sourceHash('In den Papierkorb') })
     expect(plan.writes[0].restamped).toBe(false)
+  })
+
+  it('stamps a per-OS key whose only English-equal branch is one English leaves empty on purpose', () => {
+    const empty = '{platform, select, macos {Paused the daemon.} windows {} other {Disable MTP.}}'
+    write('en', 'more.json', { 'more.toast': empty })
+    write('de', 'more.json', { 'more.toast': empty, '@more.toast': { sourceHash: sourceHash('old') } })
+    const plan = apply('de', { 'more.toast': { macos: 'Dienst pausiert.', other: 'MTP ausschalten.' } })
+    expect(plan.notes.join('\n')).not.toContain('still English')
+    expect(read('de', 'more.json')['@more.toast']).toEqual({ sourceHash: sourceHash(empty) })
   })
 
   it('stamps a per-OS key with an English branch when the file justifies it', () => {
@@ -249,13 +290,109 @@ describe('the values file and coverage', () => {
     expect(uncoveredKeys(['a', 'b', 'c'], parseValuesFile({ a: 'x', c: 'y' }))).toEqual(['b'])
   })
 
-  it('parses the CLI flags and refuses several locales', () => {
+  it('parses the CLI flags: one locale, a comma list, or all', () => {
     expect(parseApplyArgs(['--lang', 'de', '--values', 'v.json', '--dry-run'])).toMatchObject({
-      lang: 'de',
+      langs: ['de'],
       values: 'v.json',
       dryRun: true,
     })
-    expect(() => parseApplyArgs(['--lang', 'de,fr', '--values', 'v.json'])).toThrow('one locale')
+    expect(parseApplyArgs(['--lang', 'de, fr']).langs).toEqual(['de', 'fr'])
+    expect(parseApplyArgs(['--lang', 'all']).langs).toBe('all')
+    expect(() => parseApplyArgs(['--lang', 'all,de'])).toThrow('all')
     expect(parseApplyArgs(['--lang', 'de']).values).toBeUndefined()
+  })
+})
+
+describe('applying several locales in one call', () => {
+  let work: string
+
+  beforeEach(() => {
+    write('fr', 'files.json', {
+      'files.copy': 'Copier {count} fichiers',
+      '@files.copy': { sourceHash: sourceHash('Copy {count} files') },
+      'files.trash': PER_OS,
+      'files.title': 'Fichiers',
+    })
+    write('en-GB', 'files.json', {})
+    work = join(root, 'work')
+  })
+
+  const runDir = (tag: string, values?: Record<string, unknown>, keys?: string[]) => {
+    const dir = newWorkDir(tag, { root: work })
+    if (values) writeFileSync(join(dir, 'values.json'), JSON.stringify(values))
+    if (keys) writeFileSync(join(dir, 'keys.txt'), keys.join('\n') + '\n')
+    return dir
+  }
+
+  it("reads each locale's newest values.json for a comma list, and its keys.txt", () => {
+    runDir('de', { 'files.title': 'Ordner' }, ['files.title', 'files.copy'])
+    runDir('fr', { 'files.title': 'Dossiers' })
+    const targets = resolveTargets(parseApplyArgs(['--lang', 'de,fr']), { messagesRoot: root, workRoot: work })
+    expect(targets.map((t) => t.tag)).toEqual(['de', 'fr'])
+    expect(targets[0].values.values.get('files.title')).toBe('Ordner')
+    expect(targets[0].expected).toEqual(['files.title', 'files.copy'])
+    expect(targets[1].expected).toBeUndefined()
+  })
+
+  it('takes all as every full translation, plus each overlay that has a values file', () => {
+    runDir('de', { 'files.title': 'Ordner' })
+    runDir('fr', { 'files.title': 'Dossiers' })
+    expect(
+      resolveTargets(parseApplyArgs(['--lang', 'all']), { messagesRoot: root, workRoot: work }).map((t) => t.tag),
+    ).toEqual(['de', 'fr'])
+    runDir('en-GB', { 'files.title': 'Files, innit' })
+    expect(
+      resolveTargets(parseApplyArgs(['--lang', 'all']), { messagesRoot: root, workRoot: work }).map((t) => t.tag),
+    ).toEqual(['de', 'en-GB', 'fr'])
+  })
+
+  it('names the full translation all finds no values file for', () => {
+    runDir('de', { 'files.title': 'Ordner' })
+    expect(() => resolveTargets(parseApplyArgs(['--lang', 'all']), { messagesRoot: root, workRoot: work })).toThrow(
+      'fr',
+    )
+  })
+
+  it('reads one values file keyed by locale when --lang names several', () => {
+    const file = join(root, 'multi.json')
+    writeFileSync(file, JSON.stringify({ de: { 'files.title': 'Ordner' }, fr: { 'files.title': 'Dossiers' } }))
+    const targets = resolveTargets(parseApplyArgs(['--lang', 'de,fr', '--values', file]), { messagesRoot: root })
+    expect(targets.map((t) => [t.tag, t.values.values.get('files.title')])).toEqual([
+      ['de', 'Ordner'],
+      ['fr', 'Dossiers'],
+    ])
+    const all = resolveTargets(parseApplyArgs(['--lang', 'all', '--values', file]), { messagesRoot: root })
+    expect(all.map((t) => t.tag)).toEqual(['de', 'fr'])
+    expect(() => resolveTargets(parseApplyArgs(['--lang', 'de,es', '--values', file]), { messagesRoot: root })).toThrow(
+      'es',
+    )
+    expect(() => resolveTargets(parseApplyArgs(['--lang', 'de', '--values', file]), { messagesRoot: root })).toThrow()
+  })
+
+  it('writes nothing in any locale when one locale has a refusal', () => {
+    const before = { de: raw('de'), fr: raw('fr') }
+    const result = applyAll(
+      [
+        { tag: 'de', values: parseValuesFile({ 'files.title': 'Ordner' }) },
+        { tag: 'fr', values: parseValuesFile({ 'files.title': 'Dossiers {extra}' }) },
+      ],
+      { messagesRoot: root, dryRun: false },
+    )
+    expect(result.refused).toBe(true)
+    expect(raw('de')).toBe(before.de)
+    expect(raw('fr')).toBe(before.fr)
+  })
+
+  it('writes every locale when all plan clean', () => {
+    const result = applyAll(
+      [
+        { tag: 'de', values: parseValuesFile({ 'files.title': 'Ordner' }) },
+        { tag: 'fr', values: parseValuesFile({ 'files.title': 'Dossiers' }) },
+      ],
+      { messagesRoot: root, dryRun: false },
+    )
+    expect(result.refused).toBe(false)
+    expect(read('de')['files.title']).toBe('Ordner')
+    expect(read('fr')['files.title']).toBe('Dossiers')
   })
 })

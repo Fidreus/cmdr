@@ -361,24 +361,24 @@
 <!-- Status card -->
 <div class="status-card">
     {#if installStep !== null}
-        <div class="install-step-label">{installStepLabel}</div>
+        <div class="install-step-label type-caption">{installStepLabel}</div>
         {#if installStep === 'downloading'}
             <div class="progress-bar-container">
                 <div class="progress-bar-fill" style="width: {String(downloadPercent)}%"></div>
             </div>
             <!-- eslint-disable-next-line svelte/no-at-html-tags -- Markup built from formatByteSize + tier classes; no user input. -->
-            <span class="progress-text">{@html downloadProgressText}</span>
+            <span class="progress-text type-small-note">{@html downloadProgressText}</span>
         {/if}
     {:else if modelInstalled}
         <div class="status-row">
-            <span class="status-label">{tString('ai.local.modelLabel')}</span>
+            <span class="status-label type-caption">{tString('ai.local.modelLabel')}</span>
             <span class="status-value"
                 >{status?.modelName ?? tString('ai.local.modelUnknown')} ({modelSizeText ??
                     tString('ai.local.modelSizeUnknown')})</span
             >
         </div>
         <div class="status-row">
-            <span class="status-label">{tString('ai.local.serverLabel')}</span>
+            <span class="status-label type-caption">{tString('ai.local.serverLabel')}</span>
             <span
                 class="status-value"
                 class:status-running={serverRunning && !isRestarting && !serverStarting}
@@ -390,7 +390,7 @@
         </div>
     {:else if status && modelSizeText}
         <!-- Waits for the status: the model's name and size come from the backend, never a guessed default. -->
-        <p class="not-installed-text">
+        <p class="not-installed-text type-caption">
             {t('ai.local.notInstalled', { modelName: status.modelName, modelSize: modelSizeText })}
         </p>
     {/if}
@@ -468,34 +468,34 @@
                     {/if}
                 </div>
                 <div class="ram-legend">
-                    <span class="ram-legend-item"
+                    <span class="ram-legend-item type-fine-print"
                         ><span class="ram-legend-swatch ram-system"></span>{t('ai.local.ramLegendSystem', {
                             size: formatMemoryGb(gaugeSegments.systemBytes),
                         })}</span
                     >
-                    <span class="ram-legend-item"
+                    <span class="ram-legend-item type-fine-print"
                         ><span class="ram-legend-swatch ram-other-apps"></span>{t('ai.local.ramLegendApps', {
                             size: formatMemoryGb(gaugeSegments.otherAppsBytes),
                         })}</span
                     >
-                    <span class="ram-legend-item"
+                    <span class="ram-legend-item type-fine-print"
                         ><span class="ram-legend-swatch ram-current-ai"></span>{t('ai.local.ramLegendCmdrAi', {
                             size: projectedMemoryFormatted,
                         })}</span
                     >
                     {#if gaugeSegments.addedPercent > 0}
-                        <span class="ram-legend-item"
+                        <span class="ram-legend-item type-fine-print"
                             ><span class="ram-legend-swatch ram-projected"></span>{tString(
                                 'ai.local.ramLegendProjected',
                             )}</span
                         >
                     {/if}
                     {#if gaugeSegments.freedPercent > 0}
-                        <span class="ram-legend-item"
+                        <span class="ram-legend-item type-fine-print"
                             ><span class="ram-legend-swatch ram-freed"></span>{tString('ai.local.ramLegendFreed')}</span
                         >
                     {/if}
-                    <span class="ram-legend-item"
+                    <span class="ram-legend-item type-fine-print"
                         ><span class="ram-legend-swatch ram-free-space"></span>{t('ai.local.ramLegendFree', {
                             size: formatMemoryGb(gaugeSegments.freeBytes),
                         })}</span
@@ -564,21 +564,18 @@
     }
 
     .status-label {
-        font-size: var(--font-size-sm);
-        color: var(--color-text-secondary);
         flex-shrink: 0;
     }
 
     .status-value {
-        font-size: var(--font-size-sm);
-        color: var(--color-text-primary);
-        font-weight: 500;
+        font-size: var(--font-size-sm); /* allowed-typography: 12px medium primary; small-heading is semibold, so no named style fits */
+        font-weight: var(--font-weight-medium); /* allowed-typography: 12px medium primary; small-heading is semibold, so no named style fits */
         text-align: right;
     }
 
     .status-detail {
         color: var(--color-text-secondary);
-        font-weight: 400;
+        font-weight: var(--font-weight-regular);
     }
 
     .status-running {
@@ -590,15 +587,11 @@
     }
 
     .not-installed-text {
-        font-size: var(--font-size-sm);
-        color: var(--color-text-secondary);
         margin: var(--spacing-xs) 0;
     }
 
     /* Install step */
     .install-step-label {
-        font-size: var(--font-size-sm);
-        color: var(--color-text-secondary);
         padding: var(--spacing-sm) 0 var(--spacing-xs);
     }
 
@@ -620,8 +613,6 @@
     }
 
     .progress-text {
-        font-size: var(--font-size-xs);
-        color: var(--color-text-secondary);
         font-variant-numeric: tabular-nums;
     }
 
@@ -639,7 +630,6 @@
     }
 
     .warning-icon {
-        font-size: var(--font-size-md);
         line-height: var(--font-line-height-flat);
         cursor: default;
     }
@@ -705,8 +695,6 @@
         display: flex;
         align-items: center;
         gap: var(--spacing-xs);
-        font-size: var(--font-size-xs);
-        color: var(--color-text-tertiary);
     }
 
     .ram-legend-swatch {

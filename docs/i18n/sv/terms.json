@@ -180,8 +180,7 @@
     "confidence": "high",
     "decision": "Android over ADB",
     "exceptions": {
-      "fileOperations.validation.extensionChangeBlocked": "A rule, not a grant: Det går inte att ändra filtillägget.",
-      "errors.write.trashRefused.message.folderNotWritable": "English sense: “isn’t allowed to change” is a file-system permission, not granting consent, so it takes få (får inte ändra)"
+      "fileOperations.validation.extensionChangeBlocked": "A rule, not a grant: Det går inte att ändra filtillägget."
     },
     "forms": "button Tillåt / Tillåt alla; switch label Tillåt moln-AI; Android's own button quoted bare: tryck på Tillåt",
     "sources": "macOS TCC.framework (REQUEST_ACCESS_ALLOW = Tillåt), MS terminology (allow → tillåta), AOSP SystemUI usb_debugging_allow = Tillåt",
@@ -1368,7 +1367,6 @@
       "askCmdr.renameReview.title": "Granska namnbyten: namnbyte already implies files, and the title is the settled one.",
       "menu.bar.file": "Apple's menu-bar title for File is Arkiv.",
       "viewer.error.noPath": "File path is sökväg; a fil- prefix adds nothing.",
-      "errors.listing.authRequiredEneedauth.suggestion": "the windows branch's only File is the app name File Explorer → Utforskaren",
       "errors.listing.couldntReadUnknown.suggestion": "the windows branch's only File is the app name File Explorer → Utforskaren",
       "errors.listing.diskReadProblem.suggestion": "the windows branch's only File is the app name File Explorer → Utforskaren",
       "errors.listing.noPermissionErrno.suggestion": "the windows branch's only File is the app name File Explorer → Utforskaren",
@@ -2059,9 +2057,6 @@
     "chosen": "titta in i",
     "confidence": "tentative",
     "decision": "Ask Cmdr looks inside files",
-    "exceptions": {
-      "search.coverage.line.declined": "The negation splits the verb: tittar inte in i."
-    },
     "forms": "Tittar in i filer / Tittade in i filer; tittar in i en fil bara när du frågar om den",
     "sources": "sibling tool lines (Tittar på ett förslag); no direct source"
   },
@@ -2294,10 +2289,7 @@
     "confidence": "high",
     "decision": "Amending a sent error report",
     "forms": "a note on a report → notering; Ask Cmdr's notes about you → anteckningar",
-    "sources": "catalog (Lägg till en notering)",
-    "exceptions": {
-      "settings.securityLog.enabled.description": "English 'It notes …' is the verb record, not a written note; Swedish says registrerar"
-    }
+    "sources": "catalog (Lägg till en notering)"
   },
   "notification": {
     "avoid": [
@@ -2403,8 +2395,7 @@
     "confidence": "high",
     "decision": "Drive disconnected mid-work",
     "exceptions": {
-      "viewer.saveAs.savedInSourceEncoding": "English sense: “the file’s original encoding” is an adjective on teckenkodning, not the source files of a copy; Swedish says filens ursprungliga teckenkodning, and a compound originalteckenkodning would be clunky.",
-      "operationLog.skipReason.restoreTargetOccupied": "English sense: “the original spot” is an adjective on plats, not the source files of a copy; Swedish says den ursprungliga platsen."
+      "viewer.saveAs.savedInSourceEncoding": "English sense: “the file’s original encoding” is an adjective on teckenkodning, not the source files of a copy; Swedish says filens ursprungliga teckenkodning, and a compound originalteckenkodning would be clunky."
     },
     "forms": "neuter, plural unchanged: originalet, originalen",
     "sources": "macOS Finder (originalet ligger i papperskorgen)"
@@ -2793,9 +2784,7 @@
     "confidence": "high",
     "exceptions": {
       "commands.queueToggleSelected.label": "Taking a row out of the selection is avmarkera, the pair of markera (catalog: Avmarkera allt).",
-      "main.cliCommand.takenByOther": "The user deletes someone else's file from /usr/local/bin, so it takes the delete verb radera (Radera det eller byt namn på det).",
-      "operationLog.skipReason.locked": "Undoing a copy would delete the item from disk, so it takes the delete verb radera.",
-      "operationLog.tree.statusRemoved": "A rollback deleted the file or folder from disk, so the status is the delete participle Raderad (en-gender like fil / mapp and the sibling Överhoppad)."
+      "main.cliCommand.takenByOther": "The user deletes someone else's file from /usr/local/bin, so it takes the delete verb radera (Radera det eller byt namn på det)."
     },
     "forms": "out of a list or collection; never deleting files from disk (that is radera)",
     "sources": "macOS Finder (Ta bort), GNOME"
@@ -3672,10 +3661,7 @@
     "confidence": "high",
     "decision": "Eject and disconnect errors",
     "forms": "the device out of the port → koppla ur; the cable → dra ur; state → frånkopplad",
-    "sources": "catalog (errors.listing.deviceReconnecting.suggestion)",
-    "exceptions": {
-      "fileExplorer.network.browser.removeHostConfirm": "Windows branch says disconnected in the share sense (Windows' word for detaching a mapped drive) → Inget kopplas från, the disconnect ruling, not unplugging a device"
-    }
+    "sources": "catalog (errors.listing.deviceReconnecting.suggestion)"
   },
   "unreachable": {
     "accept": ["nå"],
@@ -4013,10 +3999,7 @@
     "chosen": "Utforskaren",
     "confidence": "high",
     "forms": "always definite, capitalized as Windows names it: i Utforskaren",
-    "sources": "MS terminology SWEDISH.tbx (File Explorer → Utforskaren), 2026-11-13",
-    "exceptions": {
-      "fileExplorer.pane.fileExplorerAriaLabel": "the generic pane name (a file explorer), not Windows' File Explorer app; keeps Filhanterare"
-    }
+    "sources": "MS terminology SWEDISH.tbx (File Explorer → Utforskaren), 2026-11-13"
   },
   "file-manager": {
     "chosen": "filhanterare",
@@ -4048,12 +4031,7 @@
     "confidence": "high",
     "forms": "compound serverprogramvara",
     "sources": "MS terminology SWEDISH.tbx (software → programvara); gnome-nautilus, xfce-thunar, 2026-11-13",
-    "accept": ["program", "maskinvar"],
-    "exceptions": {
-      "errors.listing.deviceProblem.explanation": "hardware-level → på maskinvarunivå; the concept's hardware sense, no software word",
-      "errors.listing.diskReadProblem.explanation": "hardware-level → på maskinvarunivå; the concept's hardware sense, no software word",
-      "settings.network.smbConcurrency.description": "server resources → serverresurser; no software word in the sentence"
-    }
+    "accept": ["program", "maskinvar"]
   },
   "internet": {
     "chosen": "internet",
@@ -4257,5 +4235,96 @@
     "forms": "a split archive → uppdelat i flera delar; the row aside → del av ett flerdelat arkiv",
     "confidence": "tentative",
     "sources": "English source wording; no hit in the sv pile"
+  },
+  "videos-folder": {
+    "chosen": "Video",
+    "confidence": "high",
+    "sources": "xdg-user-dirs 0.20 po/sv.po (Videos → Video, the name on disk, 2026-12-01); GNOME Nautilus sidebar says Filmer",
+    "avoid": [
+      {
+        "form": "Filmer",
+        "why": "Nautilus labels it so, but xdg-user-dirs names the folder Video on disk, and Filmer is the Mac Movies folder"
+      }
+    ]
+  },
+  "templates-folder": {
+    "chosen": "Mallar",
+    "confidence": "high",
+    "sources": "xdg-user-dirs 0.20 po/sv.po (Templates → Mallar, the name on disk, 2026-12-01); Xfce Thunar (Templates → Mallar)"
+  },
+  "command-line": {
+    "chosen": "kommandorad",
+    "confidence": "high",
+    "sources": "ms TBX command line → kommandorad, command-line tool → kommandoradsverktyg; the catalog's terminal keywords"
+  },
+  "ai-take": {
+    "chosen": "AI-kommentar",
+    "accept": ["kommentar"],
+    "confidence": "high",
+    "forms": "the column, setting, and command → AI-kommentar (Stoppa AI-kommentaren, AI-kommentar i ”Berätta om det här”); a short take → en kort kommentar; its take → sina kommentarer",
+    "avoid": [
+      {
+        "form": "åsikt",
+        "why": "reads as the AI's opinion on the user's choice; the card shows a neutral short remark"
+      }
+    ],
+    "sources": "Shipped catalog (eight aboutThis.verdict.* / settings.aboutThis.aiVerdict.* / commands.aboutThisStopVerdict.* keys all say kommentar); no OS term exists"
+  },
+  "operating-system": {
+    "chosen": "systemet",
+    "accept": ["system"],
+    "confidence": "high",
+    "forms": "the system as an actor → systemet (Systemet håller en mapp stängd för Cmdr; som systemet har skapat); compounds close up (systemanslutning, systemmontering, systemdaemon, systemövergripande); the English operating system → operativsystemet",
+    "sources": "MS terminology (operating system → operativsystem); GNOME Nautilus (Operating System → Operativsystem); shipped catalog (30+ keys say systemet)"
+  },
+  "system-drive": {
+    "chosen": "systemenhet",
+    "accept": ["systemdisk"],
+    "confidence": "high",
+    "forms": "Windows' system drive → systemenhet (din systemenhet, på systemenheten); Linux's system disk → systemdisk, as the startup-disk ruling's other form; macOS says startskiva",
+    "sources": "MS terminology (system drive → systemenhet, 'the drive where Windows is installed'); Thunar (System Drive → System enhet); shipped catalog (nine keys)"
+  },
+  "hardware": {
+    "chosen": "maskinvara",
+    "accept": ["maskinvaru"],
+    "confidence": "high",
+    "forms": "hardware-level → på maskinvarunivå; NAS hardware may name the device itself (NAS-enheter)",
+    "avoid": [
+      {
+        "form": "hårdvara",
+        "why": "colloquial; macOS (System Settings SECTION_HARDWARE, AppKit) and the MS TBX both say maskinvara"
+      }
+    ],
+    "sources": "macOS System Settings (Hardware → Maskinvara); MS terminology (hardware → maskinvara)",
+    "exceptions": {
+      "settings.network.smbConcurrency.description": "home NAS hardware names the device: de flesta NAS-enheter för hemmabruk, the NAS ruling's form; maskinvara would read as the parts inside it."
+    }
+  },
+  "library-folder": {
+    "chosen": "Bibliotek",
+    "confidence": "confirmed",
+    "forms": "Finder's folder name, capitalized: your Library folder → mappen Bibliotek i din hemmapp; in your Library → i din Bibliotek-mapp (hyphen after a proper name); the computer's Library folder → mappen Bibliotek för hela datorn",
+    "avoid": [
+      {
+        "form": "Library",
+        "why": "Swedish Finder localizes the folder name (Library → Bibliotek)"
+      }
+    ],
+    "sources": "macOS Finder (Localizable Library → Bibliotek; KIND_FORMATTER_19_1)"
+  },
+  "dev-tool": {
+    "chosen": "verktyg",
+    "accept": ["kommandoradsverktyg"],
+    "confidence": "high",
+    "forms": "command-line tool → kommandoradsverktyg (Dockers kommandoradsverktyg; kommandoradsverktyget för Kubernetes; Kommandoradsverktygen för .NET); the tool is installed → verktyget är installerat; a build tool → ett byggverktyg",
+    "sources": "MS terminology (command-line tool → kommandoradsverktyg); shipped catalog (aboutThis.homeTool.*)"
+  },
+  "photo-location": {
+    "chosen": "var den togs",
+    "accept": ["plats"],
+    "confidence": "high",
+    "forms": "without its location → utan var den togs; camera details and location → kamerauppgifter och var den togs; a label naming the field may say Plats (Apple Photos' info field)",
+    "note": "Swedish has no everyday noun for where a photo was taken that doesn't also read as Finder's Plats (where a file sits), so prose names it with the clause var den togs, as the location ruling's form already says.",
+    "sources": "macOS Finder (Location → Plats, PV5/PV56 preview field); MS terminology (location → plats, geographic sense); shipped catalog (three keys)"
   }
 }

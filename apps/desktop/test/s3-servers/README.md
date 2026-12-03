@@ -2,8 +2,8 @@
 
 Two S3 servers in Docker, chosen because they disagree where it matters: VersityGW behaves like AWS on conditional
 writes, and Garage doesn't do them at all. Why these two and not MinIO, LocalStack, or SeaweedFS:
-`docs/notes/s3/library-and-fixture-audit.md` § Docker S3 test servers. The plan they serve:
-`docs/specs/s3-support-plan.md`.
+`docs/notes/s3/library-and-fixture-audit.md` § Docker S3 test servers. The backend they serve:
+`crates/cmdr-s3/DETAILS.md`.
 
 ```bash
 ./start.sh            # core: VersityGW and Garage

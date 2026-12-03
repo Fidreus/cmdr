@@ -23,6 +23,10 @@
   "@fileExplorer.reveal.noPath": {
     "sourceHash": "b27a9fa"
   },
+  "fileExplorer.network.servers.networkOffNote": "{platform, select, windows {La red está desactivada, así que agrega tus servidores manualmente para verlos. Puedes activar la red cuando quieras en <settingsLink>Configuración</settingsLink>.} linuxGnome {La red está desactivada, así que agrega tus servidores manualmente para verlos. Puedes activar la red cuando quieras en <settingsLink>Preferencias</settingsLink>.} linuxKde {La red está desactivada, así que agrega tus servidores manualmente para verlos. Puedes activar la red cuando quieras en <settingsLink>Configurar Cmdr</settingsLink>.} other {La red está desactivada, así que agrega tus servidores manualmente para verlos. Puedes activar la red cuando quieras en <settingsLink>Configuración</settingsLink>.}}",
+  "@fileExplorer.network.servers.networkOffNote": {
+    "sourceHash": "15bfcf1"
+  },
   "fileExplorer.network.servers.emptyList": "Aún no hay servidores. Presiona F7 para agregar uno.",
   "@fileExplorer.network.servers.emptyList": {
     "sourceHash": "dcbf054"
@@ -282,6 +286,14 @@
   "fileExplorer.quickLookHint.configurable": "Todo esto se puede ajustar en <settingsLink>Configuración > Atajos de teclado</settingsLink>.",
   "@fileExplorer.quickLookHint.configurable": {
     "sourceHash": "fa25f4c"
+  },
+  "fileExplorer.quickLookTooLarge.hint": "Extrae primero el archivo para verlo, o sube el límite de {limitText} en Configuración.",
+  "@fileExplorer.quickLookTooLarge.hint": {
+    "sourceHash": "b2aff38"
+  },
+  "fileExplorer.quickLookTooLarge.hintCopy": "Copia primero el archivo a una carpeta de este Mac para previsualizarlo, o sube el límite de {limitText} en Configuración.",
+  "@fileExplorer.quickLookTooLarge.hintCopy": {
+    "sourceHash": "93cebe9"
   },
   "fileExplorer.navigation.favoritesAddCurrent": "Agregar la carpeta actual a favoritos",
   "@fileExplorer.navigation.favoritesAddCurrent": {

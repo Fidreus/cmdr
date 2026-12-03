@@ -41,6 +41,7 @@
 //! Each path reads on a blocking thread under [`PATH_TIMEOUT`], four at a time, inside
 //! [`CALL_TIMEOUT`] for the call. A dead mount answers `unreachable`, never a wedged turn
 //! (principle 2, Rock solid). What the tool does with the thread it can't stop: `runner`.
+//! The members of one solid or compressed archive share one decode (`one_pass`).
 
 mod archive;
 #[cfg(test)]
@@ -53,6 +54,9 @@ mod find;
 mod find_tests;
 #[cfg(test)]
 mod git_snapshot_tests;
+mod one_pass;
+#[cfg(test)]
+mod one_pass_tests;
 mod pdf;
 #[cfg(test)]
 mod pdf_tests;
@@ -658,9 +662,13 @@ fn status_for(path: String, failure: ReadFailure) -> FileRow {
             path,
             reason: UnreadableReason::Unsupported,
         },
-        // An encrypted entry normally never gets here: `archive.rs` refuses it from
-        // the index before extracting. Preserve the existing corruption fallback for
-        // every other archive-specific extraction refusal.
+        // An encrypted entry normally never gets here (`archive.rs` refuses it from the
+        // index before extracting), but a pull that meets one says so.
+        ReadFailure::Viewer(ViewerError::NeedsPassword { .. }) => FileRow::Unreadable {
+            path,
+            reason: UnreadableReason::Encrypted,
+        },
+        // Every other archive-specific extraction refusal keeps the corruption fallback.
         ReadFailure::Viewer(ViewerError::Archive { .. }) => FileRow::Unreadable {
             path,
             reason: UnreadableReason::Corrupt,
@@ -739,11 +747,13 @@ pub(crate) fn shape_ok(paths: &[String], placed: PlacedRows) -> InspectResult {
 }
 
 /// The call, minus the wire: parse, inspect every path on the blocking pool (bounded per
-/// path and per call), shape.
+/// path and per call; the members of one sequential archive share one decode,
+/// `one_pass.rs`), shape.
 pub(crate) async fn run(params: &Value) -> Result<InspectResult, ToolError> {
     let Params { paths, ask } = parse_params(params)?;
+    let passes = one_pass::passes(&paths, ask.clone());
     let inspect: InspectFn = Arc::new(move |path, cancel| inspect_path(path, &ask, cancel));
-    let rows = runner::run_paths(&paths, &RUNNER, inspect).await;
+    let rows = runner::run_paths(&paths, &RUNNER, inspect, passes).await;
     for row in rows.iter().flatten() {
         if let FileRow::Protected { reason, .. } = row {
             sensitive::note_refusal(ContentTool::InspectFile, *reason);

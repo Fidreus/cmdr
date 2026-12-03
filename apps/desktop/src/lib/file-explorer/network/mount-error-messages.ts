@@ -17,6 +17,7 @@
  */
 import type { MountError } from '#lib/ipc/bindings.js'
 import { getMessage } from '#lib/intl/messages.svelte.js'
+import { joinSentences } from '#lib/intl/sentence-join.js'
 import type { MessageKey } from '#lib/intl/keys.gen.js'
 
 /**
@@ -43,14 +44,25 @@ const MOUNT_MESSAGE: {
   share_not_found: (e, server) => raw('errors.mount.shareNotFound', { server, share: e.share }),
   auth_required: (e, server) => raw('errors.mount.authRequired', { server, share: e.share }),
   auth_failed: (_e, server) => raw('errors.mount.authFailed', { server }),
-  permission_denied: (e, server) =>
-    raw('errors.mount.permissionDenied', { server, share: e.share, username: e.username }),
+  permission_denied: (e, server) => {
+    const refused = raw('errors.mount.permissionDenied', { server, share: e.share, username: e.username })
+    // ❗ Decided by the share's NAME, ❌ never the server's message: a trailing `$` is a
+    // Windows admin share (`C$`, `ADMIN$`), which Windows refuses local accounts by default.
+    return isAdminShareName(e.share)
+      ? joinSentences([refused, raw('errors.mount.adminShareBlocked', { share: e.share })])
+      : refused
+  },
   cancelled: (e) => raw('errors.mount.cancelled', { share: e.share }),
   unsupported_protocol: (_e, server) => raw('errors.mount.unsupportedProtocol', { server }),
   mount_refused: (e, server) => raw('errors.mount.mountRefused', { server, share: e.share }),
   mount_missing: (e, server) => raw('errors.mount.mountMissing', { server, share: e.share }),
   gvfs_missing: () => raw('errors.mount.gvfsMissing'),
   unexpected: (e, server) => raw('errors.mount.unexpected', { server, share: e.share }),
+}
+
+/** Whether `share` is a Windows admin share: a hidden one, named with a trailing `$`. */
+function isAdminShareName(share: string): boolean {
+  return share.endsWith('$')
 }
 
 /**

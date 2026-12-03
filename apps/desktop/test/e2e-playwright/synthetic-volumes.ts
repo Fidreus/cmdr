@@ -18,32 +18,45 @@
 
 import { waitBudget } from './wait-budget.js'
 import type { TauriPage, BrowserPageAdapter } from '@srsholmes/tauri-playwright'
+import type { LocationInfo, VolumesChanged } from '../../src/lib/ipc/bindings.js'
 import { expect } from './fixtures.js'
 import { emitBackendEvent } from './helpers.js'
 
 type PageLike = TauriPage | BrowserPageAdapter
 
 /**
- * One row's worth of `VolumeInfo`, as the store holds it. Every field the
- * frontend reads has a value here, so a caller overrides only what its test is
- * about; the type stays loose on purpose, because this is a WIRE payload rather
- * than the app's own type and pinning it would couple the harness to `bindings.ts`.
+ * One row of `volumes-changed`, typed as the backend's own `LocationInfo`: a field
+ * the Rust row gains fails the e2e typecheck here.
+ *
+ * ❗ The webview's emit reaches Rust listeners too (`listen_any` hears every
+ * source), so a row missing a non-`Option` field would fail a typed Rust read of the
+ * event. Rust reads `volumes-changed` untyped for that reason
+ * (`src-tauri/src/network/servers_relist.rs::subscribe`), and this type keeps the
+ * harness honest anyway.
  */
-export type SyntheticVolume = Record<string, unknown>
+export type SyntheticVolume = LocationInfo
 
-/** Everything a row carries, at its most boring. Callers spread and override. */
-export const SYNTHETIC_VOLUME_DEFAULTS: SyntheticVolume = {
+/** Everything a row carries besides who it is, at its most boring. Callers spread and override. */
+export const SYNTHETIC_VOLUME_DEFAULTS: Omit<LocationInfo, 'id' | 'name' | 'path' | 'category'> = {
   icon: null,
   isEjectable: false,
+  fsType: null,
   supportsTrash: false,
   mountIsReadOnly: false,
   isDiskImage: false,
+  sharesDiskWithOthers: false,
+  isCloudMount: false,
+  caseSensitive: false,
   connectionState: null,
   pinned: null,
   landingPath: null,
   deviceReadiness: null,
   usbSpeed: null,
   capabilities: null,
+  favoriteShortcut: null,
+  favoriteTarget: null,
+  rootLabel: null,
+  mountAccount: null,
 }
 
 /** Re-broadcasts the real volume list with `rows` appended. */
@@ -51,11 +64,12 @@ export async function publishSyntheticVolumes(tauriPage: PageLike, rows: Synthet
   const real = await tauriPage.evaluate(
     `window.__TAURI_INTERNALS__.invoke('list_volumes').then(function (r) { return r.data; })`,
   )
-  await emitBackendEvent(tauriPage, 'volumes-changed', {
-    data: [...(real as unknown[]), ...rows],
+  const payload: VolumesChanged = {
+    data: [...(real as LocationInfo[]), ...rows],
     timedOut: false,
     discoveryPending: false,
-  })
+  }
+  await emitBackendEvent(tauriPage, 'volumes-changed', payload)
 }
 
 /**

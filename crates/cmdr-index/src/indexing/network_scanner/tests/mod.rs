@@ -22,11 +22,13 @@ use cmdr_fs::volume::{InMemoryVolume, ListingProgress, VolumeError};
 use rusqlite::Connection;
 
 mod disconnects;
+mod escape_names;
 mod fresh_scan;
 mod listing_timeout;
 mod nas_system_dirs;
 mod reconcile;
 mod walk_depth;
+mod walk_loops;
 
 pub(super) fn progress() -> Arc<ScanProgress> {
     // `ScanProgress::new` is private; build the public-fielded struct directly.

@@ -22,10 +22,3 @@
         <span class="message">{statusText}</span>
     {/if}
 </div>
-
-<style>
-    .content {
-        font-size: var(--font-size-sm);
-        color: var(--color-text-primary);
-    }
-</style>

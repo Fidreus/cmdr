@@ -33,6 +33,7 @@ use cmdr_fs::deadline::{StallWatch, blocking_typed_result_until_stalled};
 use tauri::http::{Request, Response, StatusCode, header};
 use tauri_specta::Event as _;
 
+use super::ViewerError;
 use super::app_viewer;
 use super::events::ViewerMediaLoad;
 use super::media::{DeferredMedia, MediaEntry, MediaSource};
@@ -196,7 +197,11 @@ pub(crate) async fn serve_volume(
     let outcome: Result<Vec<u8>, MediaReadFailure> = blocking_typed_result_until_stalled(
         stall_limit,
         &mut watch,
-        |_join_failure| MediaReadFailure::Unreadable,
+        |_join_failure| {
+            MediaReadFailure::Unreadable(ViewerError::Io {
+                message: "the media read task ended without an answer".into(),
+            })
+        },
         move || media.read(start, bytes_total, &read_progress),
     )
     .await;

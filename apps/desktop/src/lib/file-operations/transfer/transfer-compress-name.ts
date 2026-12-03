@@ -8,6 +8,8 @@
  * under the cursor, or the parent folder for a multi-selection).
  */
 
+import type { CompressFormat } from './compress-format'
+
 /** The last path segment, trailing slashes stripped. Empty at a volume root. */
 function leafName(path: string): string {
   const norm = path.replace(/\/+$/, '')
@@ -16,7 +18,7 @@ function leafName(path: string): string {
 }
 
 /**
- * Suggests a `<name>.zip` filename for compressing `sourcePaths`:
+ * Suggests a `<name>.zip` (or `.7z`, per `format`) filename for compressing `sourcePaths`:
  *  - single source → `<basename>.zip` (the leaf as-is; a folder `photos` becomes
  *    `photos.zip`, a file `report.pdf` becomes `report.pdf.zip`). A `.zip` source
  *    gets no special treatment (`data.zip` → `data.zip.zip`): it targets a NEW
@@ -31,12 +33,16 @@ function leafName(path: string): string {
  * (a volume root selected as the only source), which the dialog never hits in
  * practice but keeps the helper total.
  */
-export function suggestCompressArchiveName(sourcePaths: string[], sourceFolderPath: string): string {
+export function suggestCompressArchiveName(
+  sourcePaths: string[],
+  sourceFolderPath: string,
+  format: CompressFormat = 'zip',
+): string {
   if (sourcePaths.length <= 1) {
     const base = leafName(sourcePaths[0] ?? '')
-    return base === '' ? 'archive.zip' : `${base}.zip`
+    return base === '' ? `archive.${format}` : `${base}.${format}`
   }
   const dirBase = leafName(sourceFolderPath)
   const base = dirBase !== '' ? dirBase : leafName(sourcePaths[0])
-  return base === '' ? 'archive.zip' : `${base}.zip`
+  return base === '' ? `archive.${format}` : `${base}.${format}`
 }

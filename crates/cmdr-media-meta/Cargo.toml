@@ -23,7 +23,7 @@ testing = []
 cmdr-fs = { path = "../cmdr-fs" }
 # `MediaFacts::taken` is a local wall-clock `civil::DateTime` (no zone attached),
 # as the mask's other dates are.
-jiff = "0.2.43"
+jiff = "1.0.3"
 # EXIF from JPEG, TIFF, HEIF, PNG, WebP, and TIFF-based RAW. Declared under its lib
 # name `exif` (the package is `kamadak-exif`), the same version the app pins.
 exif = { package = "kamadak-exif", version = "0.6.2" }
@@ -37,6 +37,7 @@ log = "0.4"
 # `Type` impls stop satisfying `tauri-specta`.
 serde = { version = "1", features = ["derive"] }
 specta = { version = "=2.0.0-rc.24", features = ["derive"] }
+thiserror.workspace = true
 # `Handle::block_on` for the byte source's bridge from a blocking thread to the
 # async `Volume::read_range`.
 tokio = { version = "1", features = ["rt"] }

@@ -74,7 +74,7 @@ pub use interest::{
 };
 pub use job::{
     PrepareOutcome, PrepareParams, PreparedWake, RunWakeParams, WakeOutcome, WakeParams, prepare_wake,
-    run_prepared_wake, run_wake, thread_title, turn_params, wake_turn_params,
+    restore_unreported, run_prepared_wake, run_wake, thread_title, turn_params, wake_turn_params,
 };
 pub use persist::{Admitted, admit, clear, load, save_all};
 pub use quiet::discard_quiet_thread;

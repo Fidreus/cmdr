@@ -122,7 +122,8 @@ press plain Space: the preview closes and the file under the cursor stays unsele
 
 - `isOpen` stuck at `true` after step 5: the Rust observer didn't emit `quick-look-closed`. Check
   `register_close_observer` in `controller.rs` and the `quickLookPanelWillClose:` selector wiring.
-- `isOpen` stays `false` after step 2: the IPC call returned without effect. Check the `volume_supports_local_fs` gate
-  (logs at debug `target: "quick_look"`) — the test folder might be on a volume the gate rejects.
+- `isOpen` stays `false` after step 2: the IPC call returned without effect. Check its `QuickLookOutcome` and the
+  `paths_are_os_visible` gate in `apps/desktop/src-tauri/src/quick_look/platform/macos/preview_target.rs` (logs at debug
+  `target: "quick_look"`) — the test folder might be on a volume the gate rejects.
 - The `mcp__tauri__webview_execute_js` calls themselves fail: dev server isn't running, or the module paths in the
   `import(...)` calls have drifted. Check the actual paths under `apps/desktop/src/`.

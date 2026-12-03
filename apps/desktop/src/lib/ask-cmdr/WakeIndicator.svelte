@@ -13,18 +13,25 @@
     import { tooltip } from '#lib/tooltip/tooltip.js'
     import { tString } from '#lib/intl/messages.svelte.js'
     import { getAppLogger } from '#lib/logging/logger.js'
-    import { openWakeThread, stopWake, wakeIndicator, wakeIndicatorMode } from './wake-indicator.svelte'
+    import {
+        openWakeThread,
+        stopWake,
+        wakeIndicator,
+        wakeIndicatorMode,
+        wakeProviderName,
+    } from './wake-indicator.svelte'
 
     const log = getAppLogger('askCmdr')
 
     const mode = $derived(wakeIndicatorMode(wakeIndicator))
-    const gapLabel = $derived(
-        mode === 'needsFullDiskAccess'
-            ? tString('askCmdr.wake.needsFullDiskAccess')
-            : tString('askCmdr.wake.needsApiKey'),
-    )
+    const gapLabel = $derived.by(() => {
+        if (mode === 'needsFullDiskAccess') return tString('askCmdr.wake.needsFullDiskAccess')
+        if (mode === 'providerRefusing') return tString('askCmdr.wake.providerRefusing', { provider: wakeProviderName() })
+        return tString('askCmdr.wake.needsApiKey')
+    })
 
-    /** Send the user where the gap is closed: the FDA pane, or the provider settings. */
+    /** Send the user where the gap is closed: the FDA pane, or the provider settings (for a
+     * missing key and for a provider that keeps refusing alike). */
     async function openGapFix(): Promise<void> {
         // Imported lazily so the status corner doesn't drag the settings window and the privacy
         // shim into every test that mounts it.
@@ -102,8 +109,6 @@
     }
 
     .glyph:focus-visible {
-        outline: 2px solid var(--color-accent);
-        outline-offset: 2px;
         border-radius: var(--radius-xs);
     }
 

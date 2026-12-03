@@ -26,7 +26,7 @@
         <div class="stall-body" role="status">
             <span class="stall-icon" aria-hidden="true"><Icon name="hourglass" size={16} /></span>
             <div class="stall-text">
-                <p class="stall-reason">
+                <p class="stall-reason type-field-label">
                     {#if stall.reason === 'destination'}
                         {tString('fileOperations.transferProgress.stallWaitingDestination')}
                     {:else if stall.reason === 'source'}
@@ -38,13 +38,13 @@
                 {#if stall.inFlight > 0}
                     <!-- Why the finished count can read lower than what
                          the user can see at the destination. -->
-                    <p class="stall-detail">
+                    <p class="stall-detail type-caption">
                         {tString('fileOperations.transferProgress.stallInFlight', {
                             count: stall.inFlight,
                         })}
                     </p>
                 {/if}
-                <p class="stall-detail">
+                <p class="stall-detail type-caption">
                     {tString('fileOperations.transferProgress.stallLogHint')}
                     <ReportOffer incident={stallIncidentFor(stall, operationType)} />
                 </p>
@@ -94,14 +94,9 @@
        reads at the body size, in ordinary primary text on the tint. */
     .stall-reason {
         margin: 0;
-        font-size: var(--font-size-md);
-        color: var(--color-text-primary);
-        font-weight: 500;
     }
 
     .stall-detail {
         margin: 0;
-        font-size: var(--font-size-sm);
-        color: var(--color-text-secondary);
     }
 </style>

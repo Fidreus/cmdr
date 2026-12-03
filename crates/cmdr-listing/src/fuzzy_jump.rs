@@ -89,27 +89,17 @@ pub(crate) fn find_first_match<'a>(rows: impl Iterator<Item = &'a FileEntry>, qu
 /// ❌ Not prose: the frontend logs the variant and leaves the cursor where it
 /// was. Kept typed so a future surface can word it, and so a test asserts the
 /// refusal by variant.
-#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type, thiserror::Error)]
 #[serde(tag = "type", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum FuzzyJumpError {
     /// The pane's cached listing is gone (it navigated away, or the cache was
     /// evicted between the keystroke and this call).
+    #[error("listing not found: {listing_id}")]
     ListingNotFound {
         /// The listing the caller asked about.
         listing_id: String,
     },
 }
-
-impl std::fmt::Display for FuzzyJumpError {
-    /// ❗ For logs and debugging only.
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::ListingNotFound { listing_id } => write!(f, "listing not found: {listing_id}"),
-        }
-    }
-}
-
-impl std::error::Error for FuzzyJumpError {}
 
 impl Inner {
     /// Convenience wrapper that grabs the cache read lock, runs

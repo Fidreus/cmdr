@@ -37,7 +37,7 @@ shuttle = ["dep:shuttle"]
 
 # "Replay the golden traces." The scenarios and normalizer behind `tests/golden/`
 # (`src/golden/`), for a host that replays them on its own engine: the browser
-# demo's wasm test build (`cmdr-listing-wasm`'s `golden_test.rs`). Separate from
+# demo's wasm test build (`cmdr-demo`'s `golden_test.rs`). Separate from
 # `testing` because that one pulls `cmdr-local`, which the wasm target can't
 # build. Dev-dependencies only, so no shipped `.wasm` carries the scenarios.
 golden = []
@@ -87,10 +87,17 @@ tokio-util = { version = "0.7.18", features = ["rt"] }
 uuid = { version = "1.29.3", features = ["v4", "v7"] }
 # Walking a local tree for the compress estimate and a copy into a zip (the archive
 # edits compile in the browser build too, where they refuse before any walk).
-walkdir = "2"
+walkdir = "2.5.1"
+# Wipes a fresh archive's password from memory when its op settles
+# (`types::ArchivePassword`). The same version `cmdr-archive` uses.
+zeroize = "1.9.2"
+# Fresh 7z creation's writer (`archive_edit/fresh_7z.rs`). Same version as
+# `cmdr-archive`'s reader, so the graph links one; `compress` adds the encoder,
+# and AES rides `cmdr-archive`'s `aes256` (`aes256_wasm` in the browser build).
+sevenz-rust2 = { version = "0.27.0", default-features = false, features = ["compress"] }
 # Fresh compression's writer. The features match the app's copy, so the graph
 # links one `zip`.
-zip = { version = "9.8.0", default-features = false, features = ["deflate", "aes-crypto", "unreserved"] }
+zip = { version = "9.9.0", default-features = false, features = ["deflate", "aes-crypto", "unreserved"] }
 
 # Everything that needs the host's own disk, which the browser build (the demo's
 # `wasm32-unknown-unknown` engine) doesn't have. The local-engine modules that use
@@ -157,7 +164,7 @@ cmdr-sftp = { path = "../cmdr-sftp" }
 cmdr-smb = { path = "../cmdr-smb" }
 cmdr-webdav = { path = "../cmdr-webdav" }
 # A fresh zip's entry dates, read back in local time.
-jiff = "0.2.43"
+jiff = "1.0.3"
 # The hot-path bench (`benches/transfer_benchmarks.rs`).
 criterion = { version = "0.8.1", features = ["html_reports"] }
 # Reading a journal's rows back.

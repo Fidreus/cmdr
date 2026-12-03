@@ -5,6 +5,7 @@
 
 import { getSetting } from '#lib/settings/settings-store.js'
 import { getEffectiveScale, onDebouncedScaleChange } from '#lib/text-size.svelte.js'
+import { paneFontFamily, paneFontPx } from '#lib/font-metrics/pane-font-size.js'
 import type { FileEntry } from '../types'
 import { colorizeSize, formatNumber, formatSizeTriads } from '../selection/selection-info-utils'
 import { bytesLabel, type TieredSize } from '#lib/units/byte-size.js'
@@ -14,7 +15,7 @@ import type { GitCountKind, GitEntryMeta, ResticSnapshotMeta } from '#lib/ipc/bi
 import { formatUnitList } from '#lib/intl/list-format.js'
 import { wordServerDetails } from '../network/server-row-words'
 import { fileExtension, nameKindOf, nameWithoutExtension, type NameKind } from '#lib/utils/file-extension.js'
-import { isArchiveContinuationName } from '../pane/archive-paths'
+import { isArchiveContinuationName } from '../pane/volume/archive-paths'
 
 /** Layout constants for Full mode */
 export const FULL_LIST_ROW_HEIGHT = 20
@@ -113,13 +114,6 @@ export function wordResticSnapshot(meta: ResticSnapshotMeta): string {
 // Date Column Width Measurement
 // ============================================================================
 
-/**
- * Base font size of the date column at scale 1, in CSS pixels. Mirrors
- * `--font-size-sm` and is multiplied by the current effective text scale
- * before being handed to canvas text measurement.
- */
-const DATE_COLUMN_BASE_FONT_PX = 12
-
 /** Extra padding for the date column width (accounts for rounding and breathing room) at scale 1 */
 const DATE_COLUMN_PADDING = 8
 
@@ -157,8 +151,8 @@ function getMeasureContext(): CanvasRenderingContext2D | null {
   const canvas = document.createElement('canvas')
   measureCanvas = canvas.getContext('2d')
   if (measureCanvas) {
-    const px = Math.max(1, Math.round(DATE_COLUMN_BASE_FONT_PX * scale))
-    measureCanvas.font = `${String(px)}px -apple-system, BlinkMacSystemFont, system-ui, sans-serif`
+    // The date column renders at the pane size (fraction included) in the pane family.
+    measureCanvas.font = `${String(paneFontPx(scale))}px ${paneFontFamily()}`
     measureCanvasScale = scale
   }
   return measureCanvas

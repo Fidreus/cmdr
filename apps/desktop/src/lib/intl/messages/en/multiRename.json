@@ -334,6 +334,13 @@
       "alsoLinux": "\"yes\" when Linux can’t read some of them either (a Windows-formatted USB drive), anything else when only Windows"
     }
   },
+  "multiRename.losingExtensionsSummary": "{scope, select, all {All files will lose their extensions with this rename.} other {Some files will lose their extensions with this rename.}}",
+  "@multiRename.losingExtensionsSummary": {
+    "description": "Quiet warning line under the Multi-rename preview list, shown while the current settings would rename files that have an extension (like \".jpg\" in \"photo.jpg\") to names with none, so they may no longer open in the right app. It updates as the user types, and the rename still runs. Files that only get a different extension, and files that never had one, don’t count.",
+    "placeholders": {
+      "scope": "\"all\" when every renamed file that had an extension loses it, anything else when only some of them do"
+    }
+  },
   "multiRename.error.unclosed": "A placeholder is missing its closing “]”",
   "@multiRename.error.unclosed": {
     "description": "Shown when a mask has a [ without a matching ]."

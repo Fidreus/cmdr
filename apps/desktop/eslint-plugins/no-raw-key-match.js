@@ -43,8 +43,8 @@
  * - **Bail-out guards** (`if (e.metaKey || e.ctrlKey || e.altKey) return null` ahead of
  *   the key tests) are the other safe direction, and stay quiet because the guarded
  *   body holds no key comparison. That is what keeps the two documented class-of-key
- *   matchers clean: `pane/type-to-jump-keys.ts` (any printable character) and
- *   `pane/selection-dialog-keys.ts` (the physical Minus key) both reject every command
+ *   matchers clean: `pane/type-to-jump/type-to-jump-keys.ts` (any printable character) and
+ *   `pane/input/selection-dialog-keys.ts` (the physical Minus key) both reject every command
  *   modifier up front and then test keys separately.
  * - **Combo BUILDERS and trackers** read modifier flags to construct a string, never to
  *   match one: `lib/shortcuts/key-capture.ts` (it IS the formatter),

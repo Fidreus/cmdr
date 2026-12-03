@@ -34,12 +34,15 @@ an interest score, scores deadlines, and a wake turns what waits into one budget
 - **`askCmdr.proactive` ships TRUE** (`settings.rs`). ⚠️ `settings.json` is sparse: spell defaults out, or
   `unwrap_or_default()` silently ships it off at zero cadence.
 - **A wake with nothing to say deletes its own thread, and only a wake does** (`quiet.rs`). ❌ Never log its reason;
-  fold its cost onto the reserved row first, or the agent's spend reads zero.
+  fold its cost onto the reserved row first, or the agent's spend reads zero. A wake that failed before writing
+  anything deletes its EMPTY thread and puts its rows back (`WakeUnreported`, `DETAILS.md`).
 - **A rejected sweep earns ONE follow-up turn** (`followup.rs`), coalesced per SWEEP. ❌ It never discards its
   thread: that thread is the user's.
 - **Three seatbelts cap PROACTIVE spend** (`schedule.rs` + `spend.rs`): minimum spacing between wakes, a daily token
-  ceiling, a backoff on a typed auth or quota refusal (plus a shorter, doubling one on a busy provider). ⚠️ Spacing is
-  NOT the cadence slider. ❌ Nothing the user types is capped.
+  ceiling, a doubling backoff on a typed settled refusal (key, quota, 404, other 4xx; six hours to a day), plus a
+  shorter doubling one on a busy provider. Transient failures: the spacing, doubling to four hours. Lifted by
+  `ProviderChanged`. Two refusals in a row raise the corner's `providerRefusing` notice; the streak is stored, and a launch keeps it (`ProviderConfigured`). ⚠️ Spacing is NOT the
+  cadence slider. ❌ Nothing the user types is capped.
 
 What it produces: `../suggested_ops/CLAUDE.md`. The store: `../store/proposals/CLAUDE.md`.
 

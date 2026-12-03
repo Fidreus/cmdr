@@ -8,6 +8,7 @@ import type { ActiveInstallsDay } from './server/sources/active-installs.js'
 import type { GitHubRelease } from './server/sources/github.js'
 import { shiftDay } from './time-range.js'
 import { formatPercent } from './format.js'
+import { compareVersions } from './versions.js'
 
 /** Why the headline has no release date: GitHub couldn't be read, or it lists no stable release. */
 export type NoReleaseDateWhy = 'githubUnavailable' | 'noStableRelease'
@@ -28,32 +29,6 @@ export type RolloutHeadline =
   | { kind: 'daysAfter'; version: string; daysAfter: number; share: number | null }
   /** The fallback version, which has no publish date to count from. `why` tells a GitHub outage from no release. */
   | { kind: 'noReleaseDate'; version: string; share: number | null; why: NoReleaseDateWhy }
-
-/**
- * A total order on version strings, by numeric dot-separated parts, matching the Worker's
- * `compareVersions` (`apps/api-server/src/admin/active-installs.ts`). A part that isn't all digits (like
- * `0-beta` in `0.62.0-beta.1`) sorts below any number, so a pre-release sits below its release.
- */
-export function compareVersions(a: string, b: string): number {
-  const partsA = a.split('.')
-  const partsB = b.split('.')
-  for (let i = 0; i < Math.max(partsA.length, partsB.length); i++) {
-    const order = comparePart(partsA.at(i), partsB.at(i))
-    if (order !== 0) return order
-  }
-  return a < b ? -1 : a > b ? 1 : 0
-}
-
-function comparePart(a: string | undefined, b: string | undefined): number {
-  const numA = a !== undefined && /^\d+$/.test(a) ? Number(a) : null
-  const numB = b !== undefined && /^\d+$/.test(b) ? Number(b) : null
-  if (numA !== null && numB !== null) return numA - numB
-  if (numA !== null) return 1
-  if (numB !== null) return -1
-  const textA = a ?? ''
-  const textB = b ?? ''
-  return textA < textB ? -1 : textA > textB ? 1 : 0
-}
 
 /**
  * The newest stable GitHub release (drafts and prereleases skipped), or, without one, the newest version

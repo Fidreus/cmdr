@@ -68,8 +68,7 @@
         flex: 1;
         min-width: 0;
         font-family: var(--font-mono);
-        font-size: var(--font-size-sm);
-        color: var(--color-text-primary);
+        font-size: var(--font-size-sm); /* allowed-typography: monospace path: no named style */
         overflow-wrap: break-word;
         line-height: var(--font-line-height-normal);
         background: none;

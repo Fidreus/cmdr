@@ -11,7 +11,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { applyPatch, dropExceptionPatches, planTermsPatch, staleExceptionsUnder } from './i18n-apply-terms-lib.ts'
-import { parseApplyTermsArgs } from './i18n-apply-terms.ts'
+import { APPLY_TERMS_HELP, parseApplyTermsArgs, wantsHelp } from './i18n-apply-terms.ts'
 import type { Concepts } from './i18n-termbase-lib.ts'
 
 let dir: string
@@ -78,6 +78,26 @@ describe('applyPatch', () => {
     expect(() => applyPatch(file, { t: { avoid: { remove: ['nope'] } } })).toThrow("isn't in the list")
     expect(() => applyPatch(file, { gone: null })).toThrow('no such entry')
   })
+
+  it('refuses a second key-scoped notMatch for a key the concept already lists, unless the patch removes the first', () => {
+    const file = { t: { notMatch: ['come back', { key: 'a.os', why: 'the OS' }] } }
+    expect(() => applyPatch(file, { t: { notMatch: { add: [{ key: 'a.os', why: 'the OS name' }] } } })).toThrow(
+      'already lists',
+    )
+    expect(() =>
+      applyPatch(file, {
+        t: {
+          notMatch: [
+            { key: 'a.os', why: 'x' },
+            { key: 'a.os', why: 'y' },
+          ],
+        },
+      }),
+    ).toThrow('a.os')
+    expect(
+      applyPatch(file, { t: { notMatch: { remove: ['a.os'], add: [{ key: 'a.os', why: 'the OS name' }] } } }),
+    ).toEqual({ t: { notMatch: ['come back', { key: 'a.os', why: 'the OS name' }] } })
+  })
 })
 
 describe('planTermsPatch', () => {
@@ -89,6 +109,21 @@ describe('planTermsPatch', () => {
     )
     expect(plan.added.join('\n')).toContain('ghost: unknown concept')
     expect(plan.added.join('\n')).toContain('move')
+  })
+
+  it('warns when a patch replaces an existing note wholesale, and not when it adds the first one', () => {
+    writeJson(join(docsRoot, 'de', 'terms.json'), {
+      move: { chosen: 'bewegen', confidence: 'high', sources: 'Finder', note: 'Finder says bewegen.' },
+      window: { chosen: 'Fenster', confidence: 'high', sources: 'macOS' },
+    })
+    const replaced = planTermsPatch(
+      { kind: 'terms', tag: 'de' },
+      { move: { note: 'Only this.' }, window: { note: 'First note.' } },
+      { messagesRoot, docsRoot },
+    )
+    expect(replaced.warnings).toEqual([
+      'move.note: replaces the existing note wholesale (was: "Finder says bewegen."); keep what still holds',
+    ])
   })
 
   it('accepts a clean ruling edit', () => {
@@ -146,5 +181,14 @@ describe('parseApplyTermsArgs', () => {
     expect(() => parseApplyTermsArgs(['--lang', 'de', '--drop-stale-exceptions', '--patch', 'p.json'])).toThrow(
       '--concepts',
     )
+  })
+
+  it('answers --help with the patch shape instead of an unknown-option error', () => {
+    expect(wantsHelp(['--help'])).toBe(true)
+    expect(wantsHelp(['--concepts', '-h'])).toBe(true)
+    expect(wantsHelp(['--concepts', '--patch', 'p.json'])).toBe(false)
+    for (const part of ['"sources": "', '{ "form": "', '"why": "', '{ "add": [', '"remove": [', 'INSTEAD of --lang']) {
+      expect(APPLY_TERMS_HELP).toContain(part)
+    }
   })
 })

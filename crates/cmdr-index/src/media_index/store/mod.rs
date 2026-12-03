@@ -262,46 +262,23 @@ pub fn media_db_path(data_dir: &Path, volume_id: &str) -> PathBuf {
 
 /// Errors from the media store. Mirrors the index/importance store shape (a schema
 /// mismatch is a distinct, non-failure variant that triggers delete-and-recreate).
-#[derive(Debug)]
+#[derive(Debug, thiserror::Error)]
 pub enum MediaStoreError {
     /// SQLite refused the statement or the file.
-    Sqlite(rusqlite::Error),
+    #[error("media store sqlite error: {0}")]
+    Sqlite(#[from] rusqlite::Error),
     /// The database file itself couldn't be read, written, or removed.
-    Io(std::io::Error),
+    #[error("media store io error: {0}")]
+    Io(#[from] std::io::Error),
     /// The on-disk schema version differs from this build's. Not a failure: `open`
     /// deletes and recreates the file fresh.
+    #[error("media store schema mismatch (found {found}, expected {expected})")]
     SchemaMismatch {
         /// The `schema_version` the file on disk carries.
         found: String,
         /// The one this build writes.
         expected: &'static str,
     },
-}
-
-impl std::fmt::Display for MediaStoreError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            MediaStoreError::Sqlite(e) => write!(f, "media store sqlite error: {e}"),
-            MediaStoreError::Io(e) => write!(f, "media store io error: {e}"),
-            MediaStoreError::SchemaMismatch { found, expected } => {
-                write!(f, "media store schema mismatch (found {found}, expected {expected})")
-            }
-        }
-    }
-}
-
-impl std::error::Error for MediaStoreError {}
-
-impl From<rusqlite::Error> for MediaStoreError {
-    fn from(e: rusqlite::Error) -> Self {
-        MediaStoreError::Sqlite(e)
-    }
-}
-
-impl From<std::io::Error> for MediaStoreError {
-    fn from(e: std::io::Error) -> Self {
-        MediaStoreError::Io(e)
-    }
 }
 
 /// A handle to a volume's `media.db`, owning a read connection and the

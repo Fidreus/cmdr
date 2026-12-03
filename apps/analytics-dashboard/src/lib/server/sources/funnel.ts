@@ -450,7 +450,9 @@ async function fetchFunnelBase(env: FunnelEnv, days: number): Promise<SourceResu
   }
 
   const data = assembleFunnelData(dates, rankingSince, worker, umami, purchases)
-  await cacheSet('funnel-v4', cacheKey, data)
+  // Only a full answer is cached: a side that failed (Umami's per-country half included) would otherwise
+  // show as "couldn't load" for the whole cache lifetime, long after a brief outage ended.
+  if (worker && umami?.byCountry && purchases) await cacheSet('funnel-v4', cacheKey, data)
   return { ok: true, data }
 }
 
@@ -488,7 +490,7 @@ function funnelCountries(top: string[], worker: WorkerFunnel | null, umami: Umam
 
 /**
  * One country outside the top ones, by day: its worker slice and its Umami series. Throws when the worker
- * fails; Umami failing leaves that side out (the client then shows its columns as unknown).
+ * fails; Umami failing leaves that side out (the client then shows its columns as unknown) and skips the cache.
  */
 async function fetchExtraCountry(
   env: FunnelEnv,
@@ -510,7 +512,8 @@ async function fetchExtraCountry(
     })().catch(() => null),
   ])
   const byDay: Cached = dates.map((date) => [date, countrySlices([country], date, worker.byDay.get(date), umami)])
-  await cacheSet('funnel-extra-v2', `days:${String(days)}`, byDay, `country=${country}`)
+  // As with the base, a Umami outage isn't cached, so its columns come back on the next load.
+  if (umami) await cacheSet('funnel-extra-v2', `days:${String(days)}`, byDay, `country=${country}`)
   return new Map(byDay)
 }
 

@@ -396,28 +396,28 @@
             <div class="info-box">
                 {#if licenseTypeLabel}
                     <div class="info-row">
-                        <span class="info-label">{tString('licensing.dialog.labelType')}</span>
-                        <span class="info-value">{licenseTypeLabel}</span>
+                        <span class="info-label type-description">{tString('licensing.dialog.labelType')}</span>
+                        <span class="info-value type-field-label">{licenseTypeLabel}</span>
                     </div>
                 {/if}
                 {#if orgName}
                     <div class="info-row">
-                        <span class="info-label">{tString('licensing.dialog.labelOrganization')}</span>
-                        <span class="info-value">{orgName}</span>
+                        <span class="info-label type-description">{tString('licensing.dialog.labelOrganization')}</span>
+                        <span class="info-value type-field-label">{orgName}</span>
                     </div>
                 {/if}
                 {#if validityText}
                     <div class="info-row">
-                        <span class="info-label">{tString('licensing.dialog.labelValidity')}</span>
+                        <span class="info-label type-description">{tString('licensing.dialog.labelValidity')}</span>
                         <span
-                            class="info-value validity-value"
+                            class="info-value type-field-label validity-value"
                             class:validity-pending={pendingVerification}
                             class:validity-expired={status?.type === 'expired'}>{validityText}</span
                         >
                     </div>
                     {#if pendingVerification}
                         <div class="info-row-sub">
-                            <span class="info-hint">
+                            <span class="type-hint">
                                 {tString('licensing.dialog.pendingHint', { days: validationIntervalDays })}
                             </span>
                         </div>
@@ -425,15 +425,15 @@
                 {/if}
                 {#if shortCode}
                     <div class="info-row">
-                        <span class="info-label">{tString('licensing.dialog.labelKey')}</span>
-                        <span class="info-value mono">{shortCode}</span>
+                        <span class="info-label type-description">{tString('licensing.dialog.labelKey')}</span>
+                        <span class="info-value type-field-label mono">{shortCode}</span>
                     </div>
                 {/if}
             </div>
         {:else if !isLoading && isConfirmingReset}
-            <p class="description">{tString('licensing.dialog.resetConfirm')}</p>
+            <p class="description type-description">{tString('licensing.dialog.resetConfirm')}</p>
         {:else if !isLoading}
-            <p class="description">
+            <p class="description type-description">
                 <Trans key="licensing.dialog.enterPrompt" snippets={{ getLicense }} />
             </p>
 
@@ -460,13 +460,13 @@
                     {#if error}
                         <p class="error-message" id={errorId}>{error}</p>
                         {#if errorHelpHint}
-                            <p class="help-text">{errorHelpHint}</p>
+                            <p class="help-text type-description">{errorHelpHint}</p>
                         {/if}
                     {/if}
                 {/key}
             </div>
             {#if error}
-                <p class="help-text">
+                <p class="help-text type-description">
                     {#if isServerInvalidError && serverInvalidRetryCount >= 3}
                         <Trans
                             key="licensing.dialog.retryExhausted"
@@ -495,8 +495,6 @@
 <style>
     .description {
         margin: 0 0 var(--spacing-xl);
-        font-size: var(--font-size-md);
-        color: var(--color-text-secondary);
         line-height: var(--font-line-height-prose);
     }
 
@@ -520,15 +518,10 @@
     }
 
     .info-label {
-        font-size: var(--font-size-md);
-        color: var(--color-text-secondary);
         flex-shrink: 0;
     }
 
     .info-value {
-        font-size: var(--font-size-md);
-        color: var(--color-text-primary);
-        font-weight: 500;
         text-align: right;
     }
 
@@ -549,12 +542,6 @@
         padding: 0 0 var(--spacing-md);
     }
 
-    .info-hint {
-        font-size: var(--font-size-sm);
-        color: var(--color-text-tertiary);
-        font-weight: 400;
-    }
-
     .info-value.mono {
         font-family: var(--font-mono);
         letter-spacing: 0.02em;
@@ -569,7 +556,6 @@
     }
 
     .warning-text {
-        font-size: var(--font-size-md);
         color: var(--color-warning);
         line-height: var(--font-line-height-prose);
     }
@@ -580,7 +566,6 @@
 
     .error-message {
         margin: 0 0 var(--spacing-sm);
-        font-size: var(--font-size-md);
         color: var(--color-error);
         line-height: var(--font-line-height-prose);
         white-space: pre-wrap;
@@ -588,8 +573,6 @@
 
     .help-text {
         margin: 0 0 var(--spacing-lg);
-        font-size: var(--font-size-md);
-        color: var(--color-text-secondary);
         line-height: var(--font-line-height-prose);
     }
 

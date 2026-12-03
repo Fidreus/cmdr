@@ -25,36 +25,29 @@
 /// The first three variants are single-flight refusals: something else owns this
 /// volume right now, and nothing is wrong. ❌ Never classify them by
 /// [`Display`](std::fmt::Display) output.
-#[derive(Debug)]
+#[derive(Debug, thiserror::Error)]
 pub(crate) enum ScanStartError {
     /// The first-index machine still owes this volume work, so it is being walked
     /// whole, in pieces. The walk the caller asked for is, for practical purposes,
     /// the one already in flight — and there is nothing to wait for, because the
     /// machine composes with everything else on the drive rather than blocking it.
+    #[error("this volume's first index is still being built")]
     AlreadyScanning,
     /// Another whole-volume run holds the drive: a full scan, or a journal replay
     /// writing every buffered change. It blanks or rewrites ground the caller's
     /// walk would truncate, and it ENDS, so a manual request waits for it.
+    #[error("a whole-volume run already owns this volume")]
     GroundBeingRewritten,
     /// A search-driven cover walk holds ground on this volume. A truncating
     /// rescan under one blanks the rows it is still inserting, so the scan waits
     /// for the walk instead.
+    #[error("a search walk is covering ground on this volume")]
     GroundBeingWalked,
     /// Something below the scan start went wrong (a walker that couldn't spawn, a
     /// volume that unmounted mid-call). Log-only detail; ❌ never branch on the
     /// text.
+    #[error("{0}")]
     Internal(String),
-}
-
-impl std::fmt::Display for ScanStartError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::AlreadyScanning => f.write_str("this volume's first index is still being built"),
-            Self::GroundBeingRewritten => f.write_str("a whole-volume run already owns this volume"),
-            Self::GroundBeingWalked => f.write_str("a search walk is covering ground on this volume"),
-            Self::Internal(diagnostic) => f.write_str(diagnostic),
-        }
-    }
 }
 
 impl From<String> for ScanStartError {

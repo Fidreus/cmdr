@@ -48,7 +48,7 @@
 
     const log = getAppLogger('errorReportDialog')
 
-    let noteTextareaRef: HTMLTextAreaElement | undefined
+    let noteTextareaRef = $state<HTMLTextAreaElement>()
 
     onMount(async () => {
         // Focus the note textarea so the user can type immediately (keyboard-first). After a
@@ -321,13 +321,13 @@
 
     {#if amendDeadEnd}
         <div class="report-body">
-            <p id="error-report-body" class="description">
+            <p id="error-report-body" class="description type-description">
                 {reportsOff ? tString('errorReporter.dialog.managedOff') : tString('errorReporter.amend.unavailable')}
             </p>
         </div>
     {:else}
     <div class="report-body">
-        <p id="error-report-body" class="description">
+        <p id="error-report-body" class="description type-description">
             {#if reportsOff}
                 {tString('errorReporter.dialog.managedOff')}
             {:else}
@@ -337,18 +337,18 @@
 
         {#if preview}
             <div class="id-row">
-                <span class="id-label">{tString('errorReporter.dialog.referenceIdLabel')}</span>
-                <span class="id-badge">{preview.id}</span>
-                <button class="link-button" onclick={() => void handleCopyId()}>
+                <span class="type-caption">{tString('errorReporter.dialog.referenceIdLabel')}</span>
+                <span class="id-badge type-panel-title">{preview.id}</span>
+                <button class="link-button type-fine-print" onclick={() => void handleCopyId()}>
                     {copiedId ? tString('errorReporter.dialog.copied') : tString('errorReporter.dialog.copy')}
                 </button>
             </div>
         {/if}
 
-        <label class="note-label" for="error-report-note">
+        <label class="note-label type-caption" for="error-report-note">
             <span>{isAmend ? tString('errorReporter.amend.noteLabel') : tString('errorReporter.dialog.noteLabel')}</span>
             {#if showCounter}
-                <span class="note-counter" class:over={noteOverLimit}>
+                <span class="note-counter type-fine-print" class:over={noteOverLimit}>
                     {t('errorReporter.dialog.counter', {
                         currentText: formatInteger(noteLength),
                         maxText: formatInteger(MAX_NOTE_CHARS),
@@ -367,7 +367,7 @@
             placeholder={tString('errorReporter.dialog.notePlaceholder')}
         />
         {#if noteOverLimit}
-            <p class="helper-text">
+            <p class="helper-text type-fine-print">
                 {t('errorReporter.dialog.noteTooLong', { maxText: formatInteger(MAX_NOTE_CHARS), max: MAX_NOTE_CHARS })}
             </p>
         {/if}
@@ -380,47 +380,47 @@
             <!-- What already went: no bundle is kept after an auto-send, so the samples it shipped
                  with are what's left to show, in place. -->
             <button
-                class="details-toggle"
+                class="details-toggle type-caption"
                 onclick={() => (detailsExpanded = !detailsExpanded)}
                 aria-expanded={detailsExpanded}
             >
                 <span class="toggle-arrow" class:expanded={detailsExpanded}>&#x25B8;</span>
                 {tString('errorReporter.amend.detailsToggle')}
                 {#if preview}
-                    <span class="size-hint">(<Size bytes={preview.sizeBytes} />)</span>
+                    <span class="size-hint type-fine-print">(<Size bytes={preview.sizeBytes} />)</span>
                 {/if}
             </button>
         {:else}
-            <p class="view-payload">
+            <p class="view-payload type-caption">
                 <LinkButton
                     onclick={() => void handleViewPayload()}
                     disabled={preview === null || openingPayload || noteOverLimit}
                     >{tString('errorReporter.dialog.detailsToggle')}</LinkButton
                 >
                 {#if preview}
-                    <span class="size-hint">(<Size bytes={preview.sizeBytes} />)</span>
+                    <span class="size-hint type-fine-print">(<Size bytes={preview.sizeBytes} />)</span>
                 {/if}
             </p>
         {/if}
 
         {#if isAmend && detailsExpanded && preview}
             <div class="details-container">
-                <h3 class="details-heading">{tString('errorReporter.dialog.manifestHeading')}</h3>
-                <pre class="details-block">{JSON.stringify(displayedManifest, null, 2)}</pre>
+                <h3 class="details-heading type-group-heading">{tString('errorReporter.dialog.manifestHeading')}</h3>
+                <pre class="details-block type-fine-print">{JSON.stringify(displayedManifest, null, 2)}</pre>
 
-                <h3 class="details-heading">
+                <h3 class="details-heading type-group-heading">
                     {t('errorReporter.dialog.sampleFirstHeading', { count: preview.sampleFirst.length })}
                 </h3>
-                <pre class="details-block sample-block">{preview.sampleFirst.join('\n') ||
+                <pre class="details-block sample-block type-fine-print">{preview.sampleFirst.join('\n') ||
                         tString('errorReporter.dialog.noLogLines')}</pre>
 
-                <h3 class="details-heading">
+                <h3 class="details-heading type-group-heading">
                     {t('errorReporter.dialog.sampleLastHeading', { count: preview.sampleLast.length })}
                 </h3>
-                <pre class="details-block sample-block">{preview.sampleLast.join('\n') ||
+                <pre class="details-block sample-block type-fine-print">{preview.sampleLast.join('\n') ||
                         tString('errorReporter.dialog.noLogLines')}</pre>
 
-                <p class="meta-line">
+                <p class="meta-line type-fine-print">
                     {t('errorReporter.dialog.totalLines', {
                         countText: formatInteger(preview.totalRedactedLines),
                     })}
@@ -429,11 +429,11 @@
         {/if}
 
         {#if preparing && !preview}
-            <p class="status">{tString('errorReporter.dialog.preparing')}</p>
+            <p class="status type-caption">{tString('errorReporter.dialog.preparing')}</p>
         {/if}
         {#if preparingFailed}
             <div class="preview-failed">
-                <p class="status status-error" role="alert">{tString('errorReporter.dialog.prepareFailed')}</p>
+                <p class="status status-error type-caption" role="alert">{tString('errorReporter.dialog.prepareFailed')}</p>
                 <Button variant="secondary" size="mini" onclick={retryPreview}
                     >{tString('errorReporter.dialog.tryAgain')}</Button
                 >
@@ -446,8 +446,6 @@
 <style>
     .description {
         margin: 0 0 var(--spacing-md);
-        font-size: var(--font-size-md);
-        color: var(--color-text-secondary);
     }
 
     .id-row {
@@ -460,16 +458,8 @@
         border-radius: var(--radius-md);
     }
 
-    .id-label {
-        font-size: var(--font-size-sm);
-        color: var(--color-text-secondary);
-    }
-
     .id-badge {
         font-family: var(--font-mono);
-        font-size: var(--font-size-md);
-        color: var(--color-text-primary);
-        font-weight: 600;
         flex: 1;
     }
 
@@ -477,8 +467,6 @@
         background: none;
         border: none;
         padding: 0;
-        font-size: var(--font-size-xs);
-        color: var(--color-text-tertiary);
         cursor: default;
     }
 
@@ -491,14 +479,10 @@
         justify-content: space-between;
         align-items: baseline;
         margin-bottom: var(--spacing-xs);
-        font-size: var(--font-size-sm);
-        color: var(--color-text-secondary);
     }
 
     .note-counter {
         font-family: var(--font-mono);
-        font-size: var(--font-size-xs);
-        color: var(--color-text-tertiary);
     }
 
     .note-counter.over {
@@ -507,7 +491,6 @@
 
     .helper-text {
         margin: calc(var(--spacing-md) * -1) 0 var(--spacing-md);
-        font-size: var(--font-size-xs);
         color: var(--color-error);
     }
 
@@ -519,8 +502,6 @@
         border: none;
         padding: 0;
         margin-bottom: var(--spacing-sm);
-        font-size: var(--font-size-sm);
-        color: var(--color-text-secondary);
         cursor: default;
     }
 
@@ -533,7 +514,6 @@
         align-items: baseline;
         gap: var(--spacing-xs);
         margin: 0 0 var(--spacing-sm);
-        font-size: var(--font-size-sm);
     }
 
     .toggle-arrow {
@@ -551,9 +531,7 @@
     }
 
     .size-hint {
-        color: var(--color-text-tertiary);
         font-family: var(--font-mono);
-        font-size: var(--font-size-xs);
     }
 
     .details-container {
@@ -567,10 +545,8 @@
 
     .details-heading {
         margin: var(--spacing-sm) 0 var(--spacing-xs);
-        font-size: var(--font-size-xs);
         text-transform: uppercase;
         letter-spacing: 0.05em;
-        color: var(--color-text-tertiary);
     }
 
     .details-heading:first-child {
@@ -583,7 +559,6 @@
         background: var(--color-bg-tertiary);
         border-radius: var(--radius-sm);
         font-family: var(--font-mono);
-        font-size: var(--font-size-xs);
         color: var(--color-text-secondary);
         white-space: pre-wrap;
         word-break: break-all;
@@ -597,14 +572,10 @@
 
     .meta-line {
         margin: var(--spacing-sm) 0 0;
-        font-size: var(--font-size-xs);
-        color: var(--color-text-tertiary);
     }
 
     .status {
         margin: 0 0 var(--spacing-md);
-        font-size: var(--font-size-sm);
-        color: var(--color-text-secondary);
     }
 
     .status-error {

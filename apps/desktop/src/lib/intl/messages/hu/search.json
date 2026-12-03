@@ -35,6 +35,14 @@
   "@search.systemDirExclude.heading": {
     "sourceHash": "5ee8d52"
   },
+  "search.hiddenInBoringFolders.message": "{count, plural, one {Még egy találat rejtve van egy unalmas mappában.} other {Még {countText} találat rejtve van unalmas mappákban.}}",
+  "@search.hiddenInBoringFolders.message": {
+    "sourceHash": "2621ce0"
+  },
+  "search.hiddenInBoringFolders.show": "Megjelenítés",
+  "@search.hiddenInBoringFolders.show": {
+    "sourceHash": "cab88e2"
+  },
   "search.notAFolderToast": "A találatok nem egy mappa. Illeszd be inkább egy valódi mappába.",
   "@search.notAFolderToast": {
     "sourceHash": "a801255"

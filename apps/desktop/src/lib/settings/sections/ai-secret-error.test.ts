@@ -45,7 +45,7 @@ describe('describeSecretError', () => {
   it.each([
     ['macos', 'Open Keychain Access, find the “Cmdr” entry, and delete it there.'],
     ['windows', 'Open Credential Manager, find the “Cmdr” entry under Windows Credentials, and remove it there.'],
-    ['linux', 'Unlock your keyring (Passwords / Keyrings app) and try again.'],
+    ['linux', 'Unlock your keyring and try again.'],
   ] as const)('tells a %s user where a key that couldn’t be removed lives', (platform, body) => {
     onTestFinished(withPlatform(platform))
     const out = describeSecretError({ type: 'access_denied', message: 'x' }, 'remove')

@@ -204,7 +204,7 @@
                     </span>
                     {@const liveStat = currentPhaseLiveStat(debugStatus)}
                     {#if liveStat}
-                        <span class="phase-live-stat">{liveStat}</span>
+                        <span class="type-fine-print">{liveStat}</span>
                     {/if}
                 {/if}
             </div>
@@ -236,7 +236,7 @@
         </div>
 
         <!-- Phase timeline -->
-        <div class="index-sub-header">Phase timeline</div>
+        <div class="index-sub-header type-group-heading">Phase timeline</div>
         <div class="phase-timeline">
             {#if debugStatus === null || debugStatus.phaseHistory.length === 0}
                 <p class="no-history">No phase history</p>
@@ -286,7 +286,7 @@
 
         <!-- DB statistics -->
         {#if debugStatus?.initialized}
-            <div class="index-sub-header">Database</div>
+            <div class="index-sub-header type-group-heading">Database</div>
             <div class="index-meta">
                 <div class="index-meta-row">
                     <span class="index-meta-label"
@@ -369,7 +369,7 @@
                         <span class="index-meta-value">
                             {formatDbSize(debugStatus.dbFileSize)}
                             {#if debugStatus.dbMainSize !== null}
-                                <span class="db-breakdown"
+                                <span class="db-breakdown type-fine-print"
                                     >(main: {formatDbSize(
                                         debugStatus.dbMainSize,
                                     )}{#if debugStatus.dbWalSize !== null && debugStatus.dbWalSize > 0}, WAL: {formatDbSize(
@@ -393,7 +393,7 @@
                         <span class="index-meta-value">
                             {formatCount(debugStatus.dbPageCount)}
                             {#if debugStatus.dbFreelistCount !== null && debugStatus.dbFreelistCount > 0}
-                                <span class="db-breakdown"
+                                <span class="db-breakdown type-fine-print"
                                     >({formatCount(debugStatus.dbFreelistCount)} free, {(
                                         (debugStatus.dbFreelistCount / debugStatus.dbPageCount) *
                                         100
@@ -408,7 +408,7 @@
 
         <!-- Event statistics -->
         {#if debugStatus?.initialized}
-            <div class="index-sub-header">Event statistics</div>
+            <div class="index-sub-header type-group-heading">Event statistics</div>
             <div class="index-meta">
                 <div class="index-meta-row">
                     <span class="index-meta-label"
@@ -494,7 +494,7 @@
         display: flex;
         align-items: center;
         gap: var(--spacing-sm);
-        font-size: var(--font-size-sm);
+        font-size: var(--font-size-sm); /* allowed-typography: debug window panel: dense dev one-off */
         flex-wrap: wrap;
     }
 
@@ -504,14 +504,9 @@
         font-variant-numeric: tabular-nums;
     }
 
-    .phase-live-stat {
-        color: var(--color-text-tertiary);
-        font-size: var(--font-size-xs);
-    }
-
     .phase-timeline {
         font-family: var(--font-mono);
-        font-size: var(--font-size-xs);
+        font-size: var(--font-size-xs); /* allowed-typography: debug window panel: dense dev one-off */
         background: var(--color-bg-tertiary);
         border-radius: var(--radius-sm);
         padding: var(--spacing-sm);
@@ -528,7 +523,7 @@
     }
 
     .phase-timeline-row.phase-current {
-        font-weight: 600;
+        font-weight: var(--font-weight-semibold);
         color: var(--color-text-primary);
     }
 
@@ -563,11 +558,8 @@
     }
 
     .index-sub-header {
-        font-size: var(--font-size-xs);
-        font-weight: 600;
         text-transform: uppercase;
         letter-spacing: 0.5px;
-        color: var(--color-text-tertiary);
         margin-top: 4px;
     }
 
@@ -575,7 +567,7 @@
         display: flex;
         flex-direction: column;
         gap: 3px;
-        font-size: var(--font-size-sm);
+        font-size: var(--font-size-sm); /* allowed-typography: debug window panel: dense dev one-off */
     }
 
     .index-meta-row {
@@ -594,8 +586,6 @@
     }
 
     .db-breakdown {
-        color: var(--color-text-tertiary);
-        font-size: var(--font-size-xs);
         margin-left: 4px;
     }
 </style>

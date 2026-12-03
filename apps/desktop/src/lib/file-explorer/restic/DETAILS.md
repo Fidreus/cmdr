@@ -12,14 +12,19 @@ Copy command once no key runs it). The repo folder and its real files keep the d
 
 - **No deleted-folder poll** (`pollsForDeletedFolder: false`): the view has no inode, so a stat would evict the user.
 - **`..` at the view's top** walks back to the repo folder: the listing reports `<repo>/Browse snapshots` as its root,
-  so `../pane/has-parent.ts::effectiveVolumeRootFor` uses the drive's mount for every routed kind.
+  so `../pane/listing/has-parent.ts::effectiveVolumeRootFor` uses the drive's mount for every routed kind.
 - **Not favoritable, not shareable, no editor** (`kindCanBeFavorited`, `rowIsOsVisible`): nothing in the view is on
   disk. The `Browse snapshots` row itself counts as inside the view.
 - **Open terminal here** opens the repo folder (`#lib/open-terminal/terminal-target.ts`), the nearest folder on disk,
   and never the `Browse snapshots` row under the cursor.
 - **Select all and invert leave the `Browse snapshots` row out**, like `..` and the git portal's category rows
-  (`../pane/overlay-rows.ts`, one predicate: a reserved view icon id in a pane that isn't inside a view). "Select all,
-  copy" in a repo folder means the repo's real files; picking the row on its own still restores through the view.
+  (`../pane/listing/overlay-rows.ts`, one predicate: a reserved view icon id in a pane that isn't inside a view).
+  "Select all, copy" in a repo folder means the repo's real files; picking the row on its own still restores through the
+  view. Why: a batch's first source picks the volume every source reads through, so the row beside real files read them
+  all through the view (each `NotFound`) while its own scan walked every snapshot, and a move moved only part. A batch
+  built by hand or by an agent still can't straddle: copy, move, and compress refuse sources that one volume doesn't all
+  serve with `WriteOperationError::SourcesSpanVolumes { path }` before anything is read
+  (`crates/cmdr-operations/src/routing.rs`).
 - **A session restored inside a view with no saved password** raises the unlock prompt at launch. Accepted, with no
   special case: Cancel leaves the pane on the listing error that names the backup.
 - **The `Browse snapshots` row's icon** is Lucide `history`, drawn by `../selection/FileIcon.svelte` for the reserved
@@ -41,7 +46,7 @@ tool answers a prompt and an agent never saves a password, so there's nothing fo
 
 Every folder inside a snapshot needs the repo's index first, which on a NAS takes seconds. The backend reports it as a
 typed `ListingPhase::loadingIndex` (bytes and files, read so far and in all) on `listing-progress`
-(`crates/cmdr-restic/DETAILS.md` § "The index lifecycle"). `../pane/listing-loader.ts` hands it to the pane
+(`crates/cmdr-restic/DETAILS.md` § "The index lifecycle"). `../pane/listing/listing-loader.ts` hands it to the pane
 (`setLoadingPhase`, cleared at every load start and end, and by a progress event without one), and
 `#lib/ui/LoadingIcon.svelte` words it: "Loading the backup index: 48 MB of 312 MB" over a bar. Escape cancels it like
 any load; the backend drops the index load when its last waiter leaves.

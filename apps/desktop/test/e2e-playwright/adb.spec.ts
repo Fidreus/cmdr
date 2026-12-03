@@ -29,6 +29,7 @@
 import { waitBudget } from './wait-budget.js'
 import os from 'node:os'
 import type { TauriPage, BrowserPageAdapter } from '@srsholmes/tauri-playwright'
+import type { DeviceReadiness } from '../../src/lib/ipc/bindings.js'
 import { test, expect } from './fixtures.js'
 import { ensureAppReady, escapeOverlayUntilGone } from './helpers.js'
 import {
@@ -58,10 +59,8 @@ const PHONE_ID = 'adb-e2e-synthetic-phone-e2e'
 /** What the pane says while a phone is showing its own prompt. */
 const WAITING_SENTENCE = 'Check your phone and tap Allow.'
 
-type Readiness = { kind: 'ready' } | { kind: 'waiting_for_authorization' } | { kind: 'unavailable'; reason: string }
-
 /** Puts the phone in the store at `readiness`, beside the real volumes. */
-async function publishPhone(tauriPage: PageLike, readiness: Readiness): Promise<void> {
+async function publishPhone(tauriPage: PageLike, readiness: DeviceReadiness): Promise<void> {
   await publishSyntheticVolumes(tauriPage, [
     {
       ...SYNTHETIC_VOLUME_DEFAULTS,

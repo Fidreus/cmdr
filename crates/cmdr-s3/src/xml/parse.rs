@@ -271,6 +271,34 @@ pub(crate) fn parse_delete_result(body: &str) -> Result<DeleteOutcome, BodyError
     Ok(DeleteOutcome { deleted, failed })
 }
 
+/// A bucket's versioning state, as `GetBucketVersioning` names it. Defined here,
+/// beside the parser that produces it, and re-exported as
+/// `cmdr_s3::volume::BucketVersioning`: a `volume` home made `xml` and `volume`
+/// depend on each other (`module-cycles`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum BucketVersioning {
+    /// Every delete or overwrite keeps the old bytes as a noncurrent version.
+    Enabled,
+    /// Versioning was on and is paused: versions made while it was on stay.
+    Suspended,
+    /// Never turned on: a delete frees the bytes.
+    Off,
+}
+
+/// `GetBucketVersioning`'s `<VersioningConfiguration>`. No `<Status>` (or an
+/// empty one) is a bucket whose versioning was never turned on; a status this
+/// parser doesn't know is `Malformed`, so the caller says nothing rather than
+/// guess.
+pub(crate) fn parse_bucket_versioning(body: &str) -> Result<BucketVersioning, BodyError> {
+    let root = document(body, "VersioningConfiguration")?;
+    match root.value("Status") {
+        None => Ok(BucketVersioning::Off),
+        Some("Enabled") => Ok(BucketVersioning::Enabled),
+        Some("Suspended") => Ok(BucketVersioning::Suspended),
+        Some(_) => Err(BodyError::Malformed),
+    }
+}
+
 /// An `<Error>` document, or `None` when `body` isn't one. The status is a
 /// placeholder; `S3Error::from_response` sets the real one.
 pub(crate) fn parse_error_body(body: &str) -> Option<S3Error> {

@@ -517,36 +517,72 @@ Two deliberate shapes:
 The local day comes from `chat::runtime::day_for`, the same function the meter writes its key
 with, so the two cannot disagree across a midnight or a timezone move.
 
-### Three: a hard backoff on a dead key (`schedule.rs`, `runner.rs`)
+### Three: a doubling backoff on a settled refusal (`schedule.rs`, `runner.rs`)
 
-`PROVIDER_REFUSAL_BACKOFF` is six hours, which turns that day's 261 doomed retries into four.
+`PROVIDER_REFUSAL_BACKOFF` is six hours, doubling with each refused wake in a row to `PROVIDER_REFUSAL_BACKOFF_MAX` (a
+day). Six hours turned 2026-09-03's 261 doomed retries into four; the doubling is for the long tail: two installs kept
+a provider that failed identically on every first call for ten days, 96 attempts a day (#1090), and a flat six hours
+would still ask 40 times over that stretch, against about ten now.
 
-`runner::completion_for_failure` classifies a failed turn by TYPED variant (❌ never by the
-provider's wording; `error-string-match` forbids it and wording drifts). `AgentErrorKind::NoKey`,
-`AuthFailed`, `RateLimited`, `ModelNotInPlan` (a plan without the model), `RequestTooLarge` (a plan too small
-for one prompt), and `NotAnAiApi` (a website at the endpoint, `ERR-V6AR3`) become `WakeCompletion::ProviderRefused`: all six are settled
-facts about the rest of the day rather than something worth retrying at the ordinary pace. The
-verdict rides home on the `WakeFinished` message the turn thread already sends, which is the only
-path by which a provider's answer reaches the scheduler.
+`runner::completion_for_failure` classifies a failed turn by TYPED variant (❌ never by the provider's wording;
+`error-string-match` forbids it and wording drifts). `AgentErrorKind::NoKey`, `AuthFailed`, `RateLimited`,
+`ModelNotInPlan` (a plan without the model), `RequestTooLarge` (a plan too small for one prompt), `NotAnAiApi` (a
+website at the endpoint, `ERR-V6AR3`), `ModelNotFound` (an API's 404: a retired model id or a wrong base path), and
+`BadRequest` (any other 4xx but 408: Gemini's answer to a bad key, a model without tool support) become
+`WakeCompletion::ProviderRefused`: all are settled facts rather than something worth retrying at the ordinary pace.
+The verdict rides home on the `WakeFinished` message the turn thread already sends, which is the only path by which a
+provider's answer reaches the scheduler. The 404 and 4xx split comes from `ai::client::classify` by status
+(`../llm/DETAILS.md` § Error mapping); before it, both hid in the catch-all `Provider`, which is what #1090's two
+installs were retrying.
 
-⚠️ **Transient failures must NOT fold in here.** `Unavailable`, `Timeout`, `UnfinishedReply`,
-`BudgetExhausted`, and `Provider` say nothing about the key, and six hours of silence for one
-flaky request would be the agent punishing the user for their network. `NotConfigured` is a gate
+⚠️ **Transient failures must NOT fold in here.** `Unavailable`, `Timeout`, `UnfinishedReply`, `BudgetExhausted`, and
+`Provider` (5xx, a network drop, an unreadable answer), and `Store` (our own `main.db` failing mid-turn) say nothing about the key, and six hours of silence
+for one flaky request would be the agent punishing the user for their network. They end `WakeCompletion::Unanswered`,
+their own gentler tier: the first waits only the ordinary spacing, and each one in a row doubles it, up to
+`TRANSIENT_FAILURE_BACKOFF_MAX` (four hours), so a provider that times out on every wake for days isn't asked 96 times a
+day either. It leaves the refusal and busy streaks as they were, so a timeout between two refusals can't restart the
+refusal's doubling at six hours. Only `WakeCompletion::Wake` (the provider ANSWERED, quiet or not) ends every streak; a
+refusal or a busy reply ends the transient one (the provider was reachable). A cancel (`WakeCompletion::Cancelled`)
+waits the spacing and moves no streak: it is the user, not the provider. `NotConfigured` is a gate
 `resolve_slot` refuses ahead of the turn, so reaching it again costs nothing. `ManagedByOrganization` (a policy that
-landed mid-turn) also keeps the ordinary pace and logs at info: the change already refreshed the readiness, which
-keeps the loop quiet on its own.
+landed mid-turn) also keeps the ordinary pace and logs at info: the change already refreshed the readiness, which keeps
+the loop quiet on its own.
 
-`SettingsChanged` and `ReadinessChanged` clear the stamp outright, and `refresh_readiness` is what
-a key change already sends, so fixing the key is felt at once rather than six hours later.
+**Fixing the provider is felt at once.** `SettingsChanged`, `ReadinessChanged`, and `ProviderChanged` clear the stamp
+and end both streaks. ⚠️ Readiness only announces a gate MOVING, and a bad key swapped for a good one, or a retired model
+for a served one, is `Ready` both times, so `ProviderChanged` is what carries that fix: `ai::manager::configure_ai` sends
+it on every AI settings push (provider, key, base URL, model), and `agent::follow_settings_move` on
+`askCmdr.interactiveModel` (`FreshKeyMove::AgentModel`).
+
+**A run of refusals tells the person, once, in the status corner.** At `REFUSALS_BEFORE_NOTICE` (two) settled
+refusals in a row, `Pacing::tells_the_person` turns true and `WakeLoop::handle_control` hands it to
+`indicator::note_provider_refusing`, which sets `providerRefusing` on `agent-wake-status` (emitting only on a move).
+Two because one refusal can be a quota that refills by itself, and the second comes six hours after the first: by then
+it's most likely a key or a model only the person can fix (decided 2026-12-02). It moves exactly with
+`refused_streak`, so the first answer or any settings, readiness, or provider change takes it down, and a transient or
+busy failure neither raises nor clears it.
+
+**The refusal streak survives a restart** (decided 2026-12-02), so someone who quits Cmdr daily still sees the notice.
+It's a `meta` row in `main.db` (`wake_refused_streak`, `store::save_wake_refusal_streak`), written by `handle_control`
+whenever the streak moves (zero deletes the row) and read back by the writer thread at launch, which raises the notice
+right away. Only the streak persists: the wait stamp and the busy and transient streaks start from zero. ⚠️ **A launch
+is not a settings change**, yet it sends two kinds of control message that would otherwise clear the streak: the first
+readiness readings (the cache starts at `AskCmdrOff`, and the provider gate reads `Off` until the frontend's first
+`configure_ai`) and that first `configure_ai` itself. So `configure_ai`'s first call of the run sends
+`WakeControl::ProviderConfigured` (lifts the wait, keeps the refusal streak), and until it arrives the writer paces with
+`schedule::pacing_while_launching`, where `ReadinessChanged` keeps the streak too. Every later push is
+`ProviderChanged` and clears it, as do `SettingsChanged` and an answered wake, launch or not. What the corner renders: `apps/desktop/src/lib/ask-cmdr/DETAILS.md`
+§ What renders, and what does not. Each refusal is also logged at warn and counted in `ask_cmdr_turn` (`failure`) and
+`agent_wake` (`failed`).
 
 **The busy tier sits between the ordinary pace and the refusal.** A turn the provider kept turning away as
 overloaded, through its own retries (`../chat/DETAILS.md` § A busy provider), ends `AgentErrorKind::ProviderBusy`,
 which `completion_for_failure` makes `WakeCompletion::ProviderBusy`. `PROVIDER_BUSY_BACKOFF` holds the loop 30 minutes,
-doubling with each busy wake in a row to `PROVIDER_BUSY_BACKOFF_MAX` (two hours). Not the six-hour refusal (the key is
+doubling with each busy wake in a row to `PROVIDER_BUSY_BACKOFF_MAX` (two hours). Not the refusal tier (the key is
 fine, and overload passes) and not the ordinary spacing (it would walk straight back into the overload); decided
-2026-11-04 (#921). The streak lives in `schedule::Pacing` beside `not_before`, and only `pacing_after` moves either: a
-wake that got through (`Wake`, `ProviderRefused`) or a settings or readiness change (another provider, maybe) resets
-it, and the latter two lift the wait at once.
+2026-11-04 (#921). Both streaks live in `schedule::Pacing` beside `not_before`, and only `pacing_after` moves any of
+them: a wake that got through (`Wake`, `ProviderRefused`) or a settings, readiness, or provider change (another
+provider, maybe) resets the busy streak, and the latter three lift the wait at once.
 
 ## The channel, and why it is a process-global
 
@@ -692,6 +728,23 @@ which is the honest answer rather than a reason to skip the capture.
 process that dies mid-turn loses that digest rather than re-delivering it on restart.
 Re-delivery would mean the user hears about the same activity twice, and the folder is still
 there to be looked at again.
+
+## A wake that fails before writing anything leaves no thread and loses nothing
+
+A wake whose first model call fails (a dead key, a timeout) wrote nothing: the user row persists only on the first
+`End` (`../chat/DETAILS.md`). It used to leave a titled empty thread in the session list, up to 96 a day while a
+provider kept failing, and throw away the digest it had drained (#1090). Now, on `TurnResult::Failed` for a WAKE, the
+turn thread calls `ChatRuntime::discard_unreported_wake` (under the single-flight guard, like the quiet delete), which
+deletes the thread only if it holds no row at all (`store::discard_conversation_if_empty`). If it did, it emits
+`Discarded` and sends `WakeControl::WakeUnreported` BEFORE `WakeFinished`, on the same ordered channel. The writer put
+`PreparedWake::waiting` (the rows as they waited, deadlines included) aside when it spawned the turn, and on
+`WakeUnreported` merges them back with `Inbox::restore` (the admit rules: counts add, the earlier deadline wins) and
+writes the table. When the next try comes is the pacing's call (`schedule.rs`), never the restored deadline's.
+
+⚠️ **Only an EMPTY thread.** A turn that got partway wrote rows the user can read and may have staged proposals from
+this digest; re-reporting it would tell the user twice. A cancel keeps its thread too: the user stopped it.
+`run_wake` (the single-thread test driver) does the same pair through `job::restore_unreported`;
+`a_wake_that_fails_before_any_answer_leaves_no_thread_and_keeps_its_rows` pins it.
 
 ## A wake that finds nothing leaves no thread
 

@@ -696,7 +696,7 @@
         {/if}
 
         {#if config.noticeBanner}
-            <div class="query-dialog__notice" role="note">{config.noticeBanner}</div>
+            <div class="query-dialog__notice type-hint" role="note">{config.noticeBanner}</div>
         {/if}
 
         <!-- Zone 2: the filters. `FilterChips` owns its own band surface + hairlines. -->
@@ -734,7 +734,7 @@
         />
 
         {#if config.resultsNotice}
-            {@render config.resultsNotice({ hasSearched: runner.hasSearched })}
+            {@render config.resultsNotice({ hasSearched: runner.hasSearched, rerun: runner.runFromButton })}
         {/if}
 
         <!-- Zone 3: the results. `.results-container` inside is the only `flex: 1 1 auto`
@@ -852,8 +852,6 @@
        undefined and the row doesn't render. */
     .query-dialog__notice {
         padding: var(--spacing-xs) 0;
-        color: var(--color-text-tertiary);
-        font-size: var(--font-size-sm);
         flex-shrink: 0;
     }
 

@@ -68,6 +68,8 @@ const REFUSALS: ReadonlySet<ListingErrorReason['reason']> = new Set([
   'phoneRefused',
   'serverRefused',
   'remotePermissionDenied',
+  // An NFS server turning this Mac away: its export's rules, not a bug in Cmdr (#1651).
+  'nfsMountRefused',
   'objectStoreRefused',
   'linkNeedsConsent',
   // Cmdr's own "Always require SMB encryption" turned the share away, as asked.

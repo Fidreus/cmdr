@@ -38,7 +38,7 @@ impl SourceOrigin {
     pub fn open(&self) -> Result<OpenedFile, ViewerError> {
         match self {
             Self::Local(path) => open_local(path),
-            Self::Volume { .. } => self.open_volume().map_err(|e| map_volume_error(e, None)),
+            Self::Volume { path, .. } => self.open_volume().map_err(|e| map_volume_error(e, None, path)),
         }
     }
 
@@ -142,9 +142,10 @@ fn open_through_volume(
         return Ok(None);
     };
     let os_visible = volume.paths_are_os_visible();
+    let app_path = app_path_of(requested);
     let origin = SourceOrigin::Volume {
         volume,
-        path: app_path_of(requested),
+        path: app_path.clone(),
         way,
         runtime: runtime.clone(),
         replaced: ReplacementHook::default(),
@@ -160,10 +161,10 @@ fn open_through_volume(
         // a mount's open meets the same holder, and a pull's answer is a generic read failure.
         Err(
             e @ (VolumeError::LinkTargetUnreachable(_) | VolumeError::LinkNeedsConsent(_) | VolumeError::FileInUse(_)),
-        ) => Err(map_volume_error(e, None)),
+        ) => Err(map_volume_error(e, None, &app_path)),
         // A host with no local files has no usual way: its volume's answer is the answer, so a read
         // error never turns into the `NotFound` an absent local file would give.
-        Err(e) if !host.local_files => Err(map_volume_error(e, None)),
+        Err(e) if !host.local_files => Err(map_volume_error(e, None, &app_path)),
         Err(e) => {
             debug!(
                 "viewer: {} doesn't open through its volume ({e}); opening it the usual way",

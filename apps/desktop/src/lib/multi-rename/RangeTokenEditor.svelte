@@ -407,7 +407,7 @@
 
 <div class="range-editor" bind:this={rootEl}>
     <div class="pick">
-        <label class="label" for={boxId}>{tString('multiRename.rangeEditor.selectCharacters')}</label>
+        <label class="label type-caption" for={boxId}>{tString('multiRename.rangeEditor.selectCharacters')}</label>
         <div class="box-wrap">
             <!-- Not `readonly`, which draws no caret in WebKit: the box refuses edits itself. -->
             <TextInput
@@ -447,7 +447,7 @@
     <!-- One grid, so the three groups share the widest one's natural width. -->
     <div class="counting">
         <div class="row">
-            <span class="label" aria-hidden="true">{tString('multiRename.rangeEditor.start')}</span>
+            <span class="label type-caption" aria-hidden="true">{tString('multiRename.rangeEditor.start')}</span>
             <ToggleGroup
                 bind:this={startGroup}
                 semantics="toggles"
@@ -460,7 +460,7 @@
         </div>
         {#if counting.form === 'span'}
             <div class="row">
-                <span class="label" aria-hidden="true">{tString('multiRename.rangeEditor.end')}</span>
+                <span class="label type-caption" aria-hidden="true">{tString('multiRename.rangeEditor.end')}</span>
                 <ToggleGroup
                     semantics="toggles"
                     value={counting.end}
@@ -472,7 +472,7 @@
             </div>
         {/if}
         <div class="row">
-            <span class="label" aria-hidden="true">{tString('multiRename.rangeEditor.writeAs')}</span>
+            <span class="label type-caption" aria-hidden="true">{tString('multiRename.rangeEditor.writeAs')}</span>
             <ToggleGroup
                 semantics="toggles"
                 value={counting.form}
@@ -486,7 +486,7 @@
 
     {#if answer && answer.samples.length > 0}
         <section class="samples" aria-labelledby={samplesId}>
-            <h3 class="label" id={samplesId}>{tString('multiRename.rangeEditor.onYourFiles')}</h3>
+            <h3 class="label type-caption" id={samplesId}>{tString('multiRename.rangeEditor.onYourFiles')}</h3>
             <ul>
                 {#each answer.samples as sample (sample.row)}
                     {@const part = pieces(sample)}
@@ -549,7 +549,7 @@
         display: inline-block;
         color: transparent;
         font-family: var(--font-mono);
-        font-size: var(--font-size-input);
+        font-size: var(--font-size-input); /* allowed-typography: mirrors the input text, so it follows the input size token */
         line-height: var(--font-line-height-tight);
         white-space: pre;
     }
@@ -561,14 +561,10 @@
 
     .label {
         margin: 0;
-        color: var(--color-text-secondary);
-        font-size: var(--font-size-sm);
-        font-weight: normal;
     }
 
     .reading {
         margin: 0;
-        font-size: var(--font-size-sm);
     }
 
     .token {
@@ -627,7 +623,6 @@
         padding: var(--spacing-xxs) var(--spacing-xs);
         border-radius: var(--radius-sm);
         font-family: var(--font-mono);
-        font-size: var(--font-size-sm);
     }
 
     .sample.current {

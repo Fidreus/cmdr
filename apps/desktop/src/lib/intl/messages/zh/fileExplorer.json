@@ -463,7 +463,7 @@
   "@fileExplorer.network.share.signInMessage": {
     "sourceHash": "a07c053"
   },
-  "fileExplorer.network.share.parentRowName": "返回服务器",
+  "fileExplorer.network.share.parentRowName": "返回服务器列表",
   "@fileExplorer.network.share.parentRowName": {
     "sourceHash": "745bf49"
   },
@@ -516,6 +516,10 @@
   "fileExplorer.network.servers.serverCountDiscoveryOff": "{count, plural, other {{countText} 台服务器，网络已关闭}}",
   "@fileExplorer.network.servers.serverCountDiscoveryOff": {
     "sourceHash": "cfaccb6"
+  },
+  "fileExplorer.network.servers.networkOffNote": "{platform, select, windows {网络已关闭，手动添加服务器后才能看到它们。你随时可以在 <settingsLink>设置</settingsLink> 中开启网络。} linuxGnome {网络已关闭，手动添加服务器后才能看到它们。你随时可以在 <settingsLink>首选项</settingsLink> 中开启网络。} linuxKde {网络已关闭，手动添加服务器后才能看到它们。你随时可以在 <settingsLink>配置 Cmdr</settingsLink> 中开启网络。} other {网络已关闭，手动添加服务器后才能看到它们。你随时可以在 <settingsLink>设置</settingsLink> 中开启网络。}}",
+  "@fileExplorer.network.servers.networkOffNote": {
+    "sourceHash": "4ece119"
   },
   "fileExplorer.network.servers.emptyList": "还没有服务器。按 F7 键添加一台。",
   "@fileExplorer.network.servers.emptyList": {
@@ -1052,10 +1056,6 @@
   "fileExplorer.openWith.copyRefused.notEnoughSpace": "{platform, select, macos {你的 Mac 磁盘上没有足够空间存放“{fileName}”的 {size} 副本，所以 Cmdr 无法用 {appName} 打开它。请腾出一些空间，然后再试一次。} windows {你的电脑上没有足够空间存放“{fileName}”的 {size} 副本，所以 Cmdr 无法用 {appName} 打开它。请腾出一些空间，然后再试一次。} other {你的电脑磁盘上没有足够空间存放“{fileName}”的 {size} 副本，所以 Cmdr 无法用 {appName} 打开它。请腾出一些空间，然后再试一次。}}",
   "@fileExplorer.openWith.copyRefused.notEnoughSpace": {
     "sourceHash": "67ac459"
-  },
-  "fileExplorer.openWith.copyRefused.needsPassword": "“{fileName}”在一个受密码保护的压缩文件里。请先把它拷贝到一个文件夹（Cmdr 会问你要密码），再用 {appName} 打开。",
-  "@fileExplorer.openWith.copyRefused.needsPassword": {
-    "sourceHash": "882a23f"
   },
   "fileExplorer.openWith.copyRefused.archiveUnreadable": "没能把“{fileName}”从压缩文件里取出来，所以无法用 {appName} 打开。这个压缩文件可能已损坏，或者采用了 Cmdr 无法读取的格式。",
   "@fileExplorer.openWith.copyRefused.archiveUnreadable": {
@@ -1730,6 +1730,26 @@
   "fileExplorer.quickLookHint.dontShowAgain": "不再显示",
   "@fileExplorer.quickLookHint.dontShowAgain": {
     "sourceHash": "f6f62e0"
+  },
+  "fileExplorer.quickLookTooLarge.message": "这个文件太大（{sizeText}），无法使用快速查看（当前上限：{limitText}）。",
+  "@fileExplorer.quickLookTooLarge.message": {
+    "sourceHash": "82ca6c0"
+  },
+  "fileExplorer.quickLookTooLarge.hint": "先把文件解压出来再查看，或者在设置里调高 {limitText} 的上限。",
+  "@fileExplorer.quickLookTooLarge.hint": {
+    "sourceHash": "463d8c9"
+  },
+  "fileExplorer.quickLookTooLarge.hintCopy": "先把文件拷贝到这台 Mac 上的文件夹里再预览，或者在设置里调高 {limitText} 的上限。",
+  "@fileExplorer.quickLookTooLarge.hintCopy": {
+    "sourceHash": "ee59ecc"
+  },
+  "fileExplorer.quickLookTooLarge.editLimit": "编辑上限",
+  "@fileExplorer.quickLookTooLarge.editLimit": {
+    "sourceHash": "027d292"
+  },
+  "fileExplorer.quickLookTooLarge.dismiss": "关闭",
+  "@fileExplorer.quickLookTooLarge.dismiss": {
+    "sourceHash": "48845bf"
   },
   "fileExplorer.navigation.groupFavorites": "个人收藏",
   "@fileExplorer.navigation.groupFavorites": {

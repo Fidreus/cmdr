@@ -22,7 +22,7 @@
  * Picked by simulated annealing over an OKLCH grid: hue families first, then neighbor and all-pairs floors.
  * `version-colors.test.ts` re-checks those floors.
  */
-import { compareVersions } from './rollout.js'
+import { compareVersions } from './versions.js'
 
 /** The eight newest versions' colors, newest first. Neighbors here are neighbors in the stack. */
 export const latestPalette = [

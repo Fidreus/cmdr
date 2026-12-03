@@ -76,8 +76,4 @@
         color: var(--color-text-primary);
     }
 
-    .copy-button:focus-visible {
-        outline: 2px solid var(--color-accent);
-        outline-offset: 1px;
-    }
 </style>

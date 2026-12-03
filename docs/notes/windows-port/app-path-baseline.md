@@ -4,8 +4,8 @@ Every test that failed on the Windows builder at `e03f087946`, 2026-11-18: 934 o
 `cargo nextest run --workspace --exclude cmdr-fsevent-stream --no-fail-fast` (the macOS-only FSEvents crate has no
 Windows build). Made by `scripts/windows-test-baseline` from the run's nextest JUnit report; each later app path
 milestone diffs its run against this list with the same tool, so "turned green" and "newly red" are names, not counts.
-Grouped by crate, then by cause cluster and the effort that owns it (`docs/specs/app-path-plan.md` § "Windows failures,
-mapped"). "Cause unread" marks a failure whose output names no cause; it sits in its nearest sibling's cluster.
+Grouped by crate, then by cause cluster and the effort that owns it (`scripts/windows-test-baseline/classify.go`).
+"Cause unread" marks a failure whose output names no cause; it sits in its nearest sibling's cluster.
 
 ## cmdr (182)
 

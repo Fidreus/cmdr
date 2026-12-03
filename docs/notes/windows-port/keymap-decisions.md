@@ -2,9 +2,9 @@
 
 David's decisions from the #1102 comment (2026-11-12) and his later additions, checked against primary sources on
 2026-11-12. This is the table that shipped: the registry's Windows and Linux arms (`apps/desktop/src/lib/commands/`,
-pinned by `__snapshots__/default-keymap.{macos,windows,linux}.txt`) follow it, and where it and `keymap-proposal.json`
-or `keymap-survey.md` disagree, this file wins. Registry line references are from `5135d6d238`, the commit the work
-started from.
+pinned by `__snapshots__/default-keymap.{macos,windows,linux}.txt`) follow it, and where it and the 2026-11-11 keymap
+survey (git history: `git log --diff-filter=D -- '*/keymap-survey.md'`) disagree, this file wins. Registry line
+references are from `5135d6d238`, the commit the work started from.
 
 Total Commander's own key list (11.57's `KEYBOARD.TXT`, the source behind every "TC" below) can't be redistributed, so
 it isn't in the repo: it's David's vault note `projects/Cmdr/research/Total Commander keyboard reference.md`, local
@@ -339,7 +339,7 @@ Every new or moved Linux key against those five plus IBus and GTK:
   `apps/desktop/src/lib/settings/sections/system-reserved-keys.ts`, built from § Windows checks and § Reservations
   behind the Linux keys (only verified entries). `keymap-invariants.test.ts` checks the defaults against it.
 - The handlers that still read `metaKey` as the primary modifier, outside the keymap work's surfaces:
-  `docs/notes/windows-port/keymap-metakey-leftovers.md`.
+  `apps/desktop/src/lib/shortcuts/DETAILS.md` (the `holdsPrimaryModifier` paragraph).
 
 ## Still unverified (needs a real Windows or Linux box)
 

@@ -78,7 +78,7 @@
          * Whether this pane talks about disk space at all. A search-results pane
          * sets it `false`: its rows aren't a place on a disk, so a free-space
          * figure there answers a question nobody asked. Which pane gets it:
-         * `../pane/pane-footer.ts`.
+         * `../pane/chrome/pane-footer.ts`.
          */
         showVolumeSpace?: boolean
         /**
@@ -101,6 +101,8 @@
          * share list), in place of files and dirs (`ListWords.countRows`).
          */
         countRows?: (count: number) => string
+        /** Keep `countRows` on an empty list too (`ListWords.countsEmptyList`). */
+        countsEmptyList?: boolean
     }
 
     const {
@@ -116,6 +118,7 @@
         showInFolderHint = false,
         mtpSpaceHint,
         countRows,
+        countsEmptyList = false,
     }: Props = $props()
 
     /** The free-space readout: a figure to show, and a pane allowed to show it. */
@@ -138,12 +141,14 @@
             return 'selection-summary'
         }
 
-        // Full mode without selection → show totals
-        if (viewMode === 'full') {
+        // Full mode without selection → show totals. So does Brief on a row with no item
+        // behind it (the Servers list's "Add server…" row): no name, size, or date to show,
+        // and a blank footer says nothing. `..` is an item, so it keeps its line.
+        if (viewMode === 'full' || entry === null) {
             return 'no-selection'
         }
 
-        // Brief mode without selection → show file info (existing behavior)
+        // Brief mode without selection, an item under the cursor → show its info
         return 'file-info'
     })
 
@@ -320,7 +325,11 @@
 
 <div class="selection-info" data-pane-footer>
     {#if displayMode === 'empty'}
-        <!-- No words on the left: the list's own empty state says why it's empty. -->
+        <!-- No words on the left: the list's own empty state says why it's empty. Unless the
+             kind's count carries news the empty state can't (the Servers list's "networking is off"). -->
+        {#if countRows && countsEmptyList}
+            <span class="summary-text">{noSelectionText}</span>
+        {/if}
         {#if spaceReadout}
             <span class="disk-space-text" use:tooltip={diskSpaceTooltipText(spaceReadout)}>{diskSpaceStatusText(spaceReadout)}</span>
         {/if}
@@ -448,8 +457,8 @@
            icons rather than 4px inside them. */
         padding: var(--pane-footer-padding-block) var(--spacing-md);
         font-family: var(--font-system), sans-serif;
-        font-size: var(--pane-footer-font-size);
-        color: var(--color-text-secondary);
+        font-size: var(--pane-footer-font-size); /* allowed-typography: main window: the footer band shares the pane-footer metrics */
+        color: var(--color-text-secondary); /* allowed-typography: pairs with the footer size above */
         /* One surface for all three chrome bands: the volume strip above the list, this
            readout, and the function-key bar below it. */
         background-color: var(--color-bg-secondary);
@@ -466,14 +475,14 @@
     .size {
         flex-shrink: 0;
         text-align: right;
-        font-size: calc(var(--font-size-sm) * 0.9);
+        font-size: calc(var(--font-size-sm) * 0.9); /* allowed-typography: footer readout is scaled off the caption size */
     }
 
     .date {
         flex-shrink: 0;
         /* width is set via inline style based on formatted date length */
         text-align: right;
-        font-size: calc(var(--font-size-sm) * 0.9);
+        font-size: calc(var(--font-size-sm) * 0.9); /* allowed-typography: footer readout is scaled off the caption size */
     }
 
     .summary-text {

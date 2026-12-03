@@ -2,13 +2,13 @@
  * An MCP `dialog_confirm` on the delete dialog presses the dialog's OWN confirm
  * (`registerConfirmer`), so it sends what the button would: the scan preview the
  * dialog started, and the mode the dialog shows NOW rather than the one it opened
- * with. The transfer dialog's twin: `pane/dialog-state.transfer-confirm.svelte.test.ts`.
+ * with. The transfer dialog's twin: `pane/dialogs/dialog-state.transfer-confirm.svelte.test.ts`.
  */
 
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { mount, tick, unmount } from 'svelte'
 import DeleteDialog from './DeleteDialog.svelte'
-import type { ConfirmOrigin, DeleteConfirmer } from '#lib/file-explorer/pane/dialog-props.js'
+import type { ConfirmOrigin, DeleteConfirmer } from '#lib/file-explorer/pane/dialogs/dialog-props.js'
 
 vi.mock('#lib/tauri-commands/index.js', () => ({
   estimateOperationCost: vi.fn(() => Promise.resolve([])),

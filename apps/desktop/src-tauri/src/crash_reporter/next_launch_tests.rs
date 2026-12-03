@@ -127,6 +127,54 @@ fn a_native_crash_just_before_this_launch_is_flagged_as_a_possible_loop() {
     assert!(!report.possible_crash_loop, "a crash from an hour ago");
 }
 
+/// CRASH-XVVCA and CRASH-VWZHC (Catalina, no `.ips` to match) reached the board with nothing but
+/// raw addresses. With no OS report, the handler's own record now says where it faulted, and our
+/// frames carry image-relative offsets that resolve against the released binary.
+#[cfg(unix)]
+#[test]
+fn a_signal_crash_with_no_os_report_says_where_it_faulted_from_its_own_record() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let json = dir.path().join(super::CRASH_FILE_NAME);
+    let raw = dir.path().join(super::RAW_CRASH_FILE_NAME);
+    let file = std::fs::File::create(&raw).expect("create the record");
+    std::io::Write::write_all(&mut &file, &super::platform::sample_raw_crash()).expect("write");
+    // Far from any real `.ips` this machine wrote, so none matches: a crashing test (the real
+    // segfault in `tests.rs`) leaves one for this very binary moments ago.
+    file.set_modified(SystemTime::UNIX_EPOCH + Duration::from_secs(1_000_000_000))
+        .expect("age it");
+    drop(file);
+
+    super::next_launch::process_pending_crash(&json, &raw);
+
+    let report = super::read_crash_report(&json).expect("converted");
+    let name = std::env::current_exe()
+        .expect("test binary")
+        .file_stem()
+        .expect("a stem")
+        .to_string_lossy()
+        .into_owned();
+    assert_eq!(
+        report.os_exception.as_deref(),
+        Some(
+            format!(
+                "Captured by Cmdr's signal handler: SIGSEGV (SEGV_MAPERR) at 0x0000000000000010, pc {name}+0xf00, on the main thread"
+            )
+            .as_str()
+        )
+    );
+    assert_eq!(
+        report.os_frames,
+        vec![
+            format!("{name}+0xf00"),
+            format!("{name}+0x1000"),
+            format!("{name}+0x2000")
+        ],
+        "the faulting instruction first, then the walk past the handler and the trampoline"
+    );
+    assert_eq!(report.backtrace_frames.len(), 4, "the raw walk still ships whole");
+    assert_eq!(report.image_base.as_deref(), Some("0x100000000"));
+}
+
 /// A native crash in a session that started with a report still pending used to be lost: the
 /// next launch returned before reading the record, and the capture truncated it. It now waits
 /// aside, and the first launch with a free slot offers it.

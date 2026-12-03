@@ -69,12 +69,12 @@
     {#snippet title()}{tString('fileOperations.lockedSources.title')}{/snippet}
 
     {#if context !== null}
-        <p class="context">{context}</p>
+        <p class="context type-caption">{context}</p>
     {/if}
 
     <p id="locked-sources-message" class="message">{message}</p>
 
-    <ul class="locked-list">
+    <ul class="locked-list type-caption">
         {#each event.lockedSample as path (path)}
             <li class="locked-name" use:tooltip={{ text: path, overflowOnly: true }}>{getFolderName(path)}</li>
         {/each}
@@ -108,21 +108,16 @@
 <style>
     .context {
         margin: 0 0 var(--spacing-xs);
-        font-size: var(--font-size-sm);
-        color: var(--color-text-secondary);
     }
 
     .message {
         margin: 0 0 var(--spacing-sm);
-        font-size: var(--font-size-md);
     }
 
     .locked-list {
         margin: 0;
         padding: 0;
         list-style: none;
-        font-size: var(--font-size-sm);
-        color: var(--color-text-secondary);
     }
 
     .locked-name {

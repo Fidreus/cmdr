@@ -53,6 +53,7 @@ fn every_label_round_trips_through_format_for_name() {
         ArchiveFormat::Tar(TarCodec::Lz4),
         ArchiveFormat::Tar(TarCodec::Brotli),
         ArchiveFormat::Tar(TarCodec::Lzw),
+        ArchiveFormat::Tar(TarCodec::GzipOrLzw),
         ArchiveFormat::SevenZ,
         ArchiveFormat::Lha,
         ArchiveFormat::Cab,
@@ -98,9 +99,15 @@ fn lz4_brotli_and_compress_tars_route_to_tar_with_their_aliases() {
         assert_eq!(format_for_name(name), Some(ArchiveFormat::Tar(codec)), "{name}");
         assert!(ArchiveFormat::Tar(codec).is_sequential(), "{name}");
     }
-    // `.taz` is gzip to libarchive but `compress` to 7-Zip, so it names no
-    // format rather than a guess.
-    assert_eq!(format_for_name("a.taz"), None);
+    // `.taz` is gzip to libarchive but `compress` to 7-Zip, so it routes to a
+    // tar whose stream's magic picks between the two.
+    assert_eq!(format_for_name("a.TAZ"), Some(ArchiveFormat::Tar(TarCodec::GzipOrLzw)));
+    assert_eq!(
+        TarCodec::GzipOrLzw.compressions(),
+        [Compression::Gzip, Compression::Lzw]
+    );
+    assert!(ArchiveFormat::Tar(TarCodec::GzipOrLzw).is_sequential());
+    assert_eq!(decompressed_name("a.taz"), None);
     // The bare suffixes stay single compressed files.
     assert_eq!(
         format_for_name("a.lz4"),
@@ -269,7 +276,10 @@ fn rar_continuation_parts_follow_the_shared_case_list() {
     let cases = include_str!("archive_continuation_cases.txt");
     let mut checked = 0;
     for line in cases.lines().filter(|line| !line.is_empty() && !line.starts_with('#')) {
-        let (verdict, name) = line.split_once('\t').expect("`<verdict>\\t<name>`");
+        let mut columns = line.split('\t');
+        let verdict = columns.next().expect("`<verdict>\\t<name>`");
+        let name = columns.next().expect("`<verdict>\\t<name>`");
+        let first_part = columns.next();
         let (browsable, continuation) = match verdict {
             "browsable" => (true, false),
             "continuation" => (false, true),
@@ -278,6 +288,17 @@ fn rar_continuation_parts_follow_the_shared_case_list() {
         };
         assert_eq!(has_supported_archive_extension(name), browsable, "{name}");
         assert_eq!(is_archive_continuation_name(name), continuation, "{name}");
+        // Every continuation names its set's first part, which is itself browsable.
+        assert_eq!(
+            continuation,
+            first_part.is_some(),
+            "only a continuation has a first part: {line:?}"
+        );
+        assert_eq!(archive_set_first_part_name(name).as_deref(), first_part, "{name}");
+        if let Some(first_part) = first_part {
+            assert!(has_supported_archive_extension(first_part), "{first_part}");
+            assert!(!is_archive_continuation_name(first_part), "{first_part}");
+        }
         checked += 1;
     }
     assert!(checked > 10, "the case list parsed to too few cases: {checked}");

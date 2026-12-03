@@ -58,7 +58,7 @@ export function isSameVolume(sourcePath: string, targetPath: string, volumes: re
  * the rules resolved to. `pickDropOperation` folds this into its answer, so the
  * two can't drift; the distinction matters where a drop needs the user's stated
  * intent, because Copy is also the fallback for an unresolvable source volume
- * (`pane/drag-drop-controller.svelte.ts::isSamePaneNoOpDrop`).
+ * (`drag/drag-drop-controller.svelte.ts::isSamePaneNoOpDrop`).
  */
 export function isForcedCopyDrag(modifiers: ModifierState): boolean {
   return convention('dropModifiers') === 'optionCopiesCommandMoves' ? modifiers.altHeld : modifiers.ctrlHeld

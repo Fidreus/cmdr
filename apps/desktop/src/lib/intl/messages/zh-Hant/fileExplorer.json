@@ -517,6 +517,10 @@
   "@fileExplorer.network.servers.serverCountDiscoveryOff": {
     "sourceHash": "cfaccb6"
   },
+  "fileExplorer.network.servers.networkOffNote": "{platform, select, windows {網路功能已停用，手動加入伺服器後才能看到它們。你隨時可以到<settingsLink>設定</settingsLink>開啟網路功能。} linuxGnome {網路功能已停用，手動加入伺服器後才能看到它們。你隨時可以到<settingsLink>偏好設定</settingsLink>開啟網路功能。} linuxKde {網路功能已停用，手動加入伺服器後才能看到它們。你隨時可以到<settingsLink>設定 Cmdr</settingsLink> 開啟網路功能。} other {網路功能已停用，手動加入伺服器後才能看到它們。你隨時可以到<settingsLink>設定</settingsLink>開啟網路功能。}}",
+  "@fileExplorer.network.servers.networkOffNote": {
+    "sourceHash": "4ece119"
+  },
   "fileExplorer.network.servers.emptyList": "還沒有伺服器。按 F7 就能加入一部伺服器。",
   "@fileExplorer.network.servers.emptyList": {
     "sourceHash": "2036046"
@@ -1052,10 +1056,6 @@
   "fileExplorer.openWith.copyRefused.notEnoughSpace": "{platform, select, macos {你的 Mac 磁碟上沒有足夠空間存放「{fileName}」的 {size} 副本，所以 Cmdr 無法用 {appName} 開啟它。請騰出一些空間，然後再試一次。} windows {你的電腦上沒有足夠空間存放「{fileName}」的 {size} 副本，所以 Cmdr 無法用 {appName} 開啟它。請騰出一些空間，然後再試一次。} other {你電腦的磁碟上沒有足夠空間存放「{fileName}」的 {size} 副本，所以 Cmdr 無法用 {appName} 開啟它。請騰出一些空間，然後再試一次。}}",
   "@fileExplorer.openWith.copyRefused.notEnoughSpace": {
     "sourceHash": "67ac459"
-  },
-  "fileExplorer.openWith.copyRefused.needsPassword": "「{fileName}」在一個有密碼保護的封存檔裡。請先把它複製到一個資料夾（Cmdr 會問你密碼），再用 {appName} 開啟。",
-  "@fileExplorer.openWith.copyRefused.needsPassword": {
-    "sourceHash": "882a23f"
   },
   "fileExplorer.openWith.copyRefused.archiveUnreadable": "無法把「{fileName}」從封存檔裡取出來，所以沒辦法用 {appName} 開啟。這個封存檔可能已損壞，或用了 Cmdr 讀不了的格式。",
   "@fileExplorer.openWith.copyRefused.archiveUnreadable": {
@@ -1730,6 +1730,26 @@
   "fileExplorer.quickLookHint.dontShowAgain": "不要再顯示",
   "@fileExplorer.quickLookHint.dontShowAgain": {
     "sourceHash": "f6f62e0"
+  },
+  "fileExplorer.quickLookTooLarge.message": "這個檔案太大（{sizeText}），無法使用快速查看（目前上限：{limitText}）。",
+  "@fileExplorer.quickLookTooLarge.message": {
+    "sourceHash": "82ca6c0"
+  },
+  "fileExplorer.quickLookTooLarge.hint": "先把檔案解壓縮出來再查看，或到「設定」調高 {limitText} 的上限。",
+  "@fileExplorer.quickLookTooLarge.hint": {
+    "sourceHash": "463d8c9"
+  },
+  "fileExplorer.quickLookTooLarge.hintCopy": "先把檔案複製到這部 Mac 上的資料夾再預覽，或到「設定」調高 {limitText} 的上限。",
+  "@fileExplorer.quickLookTooLarge.hintCopy": {
+    "sourceHash": "ee59ecc"
+  },
+  "fileExplorer.quickLookTooLarge.editLimit": "編輯上限",
+  "@fileExplorer.quickLookTooLarge.editLimit": {
+    "sourceHash": "027d292"
+  },
+  "fileExplorer.quickLookTooLarge.dismiss": "關閉",
+  "@fileExplorer.quickLookTooLarge.dismiss": {
+    "sourceHash": "48845bf"
   },
   "fileExplorer.navigation.groupFavorites": "喜好項目",
   "@fileExplorer.navigation.groupFavorites": {

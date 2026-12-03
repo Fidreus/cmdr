@@ -89,6 +89,16 @@ describe('renderMountError', () => {
     }
   })
 
+  /** Windows turns a local account away from `C$` and `ADMIN$` (remote UAC), however right the password. */
+  it('explains Windows’ admin-share block when the refused share ends in `$`, and only then', () => {
+    const adminShare = renderMountError({ ...CASES.permission_denied, share: 'C$' }, 'Testpc')
+    expect(adminShare).toContain('You’re signed in to “Testpc” as “test_user_1”')
+    expect(adminShare).toContain('Windows blocks admin shares like “C$” for local accounts by default.')
+    expect(adminShare).toContain('Sign in with a domain account, or allow it on the Windows PC.')
+    expect(renderMountError(CASES.permission_denied)).not.toContain('Windows')
+    expect(renderMountError({ ...CASES.share_not_found, share: 'C$' })).not.toContain('Windows')
+  })
+
   it('never shows the diagnostic detail', () => {
     expect(renderMountError(CASES.unexpected)).not.toContain('-1234')
   })

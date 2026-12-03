@@ -650,9 +650,9 @@
   "@settings.behavior.archiveCompressionLevel.keywords": {
     "sourceHash": "4597a15"
   },
-  "settings.archives.compressionLevel.description": "Наскільки сильно стискати, коли Cmdr створює zip-архів. Вищий рівень дає менший файл, але архівування триває довше. Це стосується команди «Створити архів» і копіювання чи переміщення файлів у zip-архів.",
+  "settings.archives.compressionLevel.description": "Наскільки сильно стискати, коли Cmdr створює архів zip або 7z. Вищий рівень дає менший файл, але архівування триває довше. Це стосується команди «Створити архів» і копіювання чи переміщення файлів у zip-архів.",
   "@settings.archives.compressionLevel.description": {
-    "sourceHash": "0ebedaf"
+    "sourceHash": "fc5fe8b"
   },
   "settings.archives.compressionLevel.faster": "Швидше",
   "@settings.archives.compressionLevel.faster": {
@@ -662,9 +662,21 @@
   "@settings.archives.compressionLevel.smaller": {
     "sourceHash": "0041719"
   },
-  "settings.indexing.enabled.label": "Індексування дисків",
+  "settings.archives.compressFormat.label": "Формат архіву",
+  "@settings.archives.compressFormat.label": {
+    "sourceHash": "711c856"
+  },
+  "settings.archives.compressFormat.description": "Що створює команда «Створити архів». Zip-архів відкривається майже будь-де, а архів 7z зазвичай менший. Вибір формату в діалоговому вікні архівування теж змінює цей параметр.",
+  "@settings.archives.compressFormat.description": {
+    "sourceHash": "609913a"
+  },
+  "settings.behavior.archiveCompressFormat.keywords": "стиснення, стиснути, запакувати, пакування, тип архіву, розширення, типовий",
+  "@settings.behavior.archiveCompressFormat.keywords": {
+    "sourceHash": "04728b4"
+  },
+  "settings.indexing.enabled.label": "{platform, select, windows {Індексування дисків} other {Індексування дисків}}",
   "@settings.indexing.enabled.label": {
-    "sourceHash": "38d916b"
+    "sourceHash": "daea02c"
   },
   "settings.indexing.enabled.description": "Індексувати диск у фоновому режимі, щоб розміри папок показувалися миттєво.",
   "@settings.indexing.enabled.description": {
@@ -1147,9 +1159,9 @@
   "@settings.behavior.notifications.keepUntilClosed.label": {
     "sourceHash": "bc58ecc"
   },
-  "settings.behavior.notifications.keepUntilClosed.description": "Щоб вони не зникали самі за кілька секунд.",
+  "settings.behavior.notifications.keepUntilClosed.description": "Інакше вони зникають за кілька секунд.",
   "@settings.behavior.notifications.keepUntilClosed.description": {
-    "sourceHash": "2df854c"
+    "sourceHash": "265e55f"
   },
   "settings.behavior.notifications.keepUntilClosed.keywords": "сповіщення, повідомлення, спливне, тайм-аут, час, зникати, ховати, закрити, залишати, доступність",
   "@settings.behavior.notifications.keepUntilClosed.keywords": {
@@ -1192,9 +1204,9 @@
   "@settings.search.autoApply.label": {
     "sourceHash": "06b0f9f"
   },
-  "settings.search.autoApply.description": "{platform, select, windows {Пошук починається через 1 секунду після того, як ви перестанете друкувати. Пошук із ШІ чекає, бо він коштує грошей. Якщо це вимкнено, натисніть Enter або виберіть кнопку запуску.} other {Пошук починається через 1 секунду після того, як ви перестанете друкувати. Пошук із ШІ чекає, бо він коштує грошей. Якщо це вимкнено, натисніть Enter або клацніть кнопку запуску.}}",
+  "settings.search.autoApply.description": "{platform, select, windows {Пошук починається через 1 секунду після того, як ви перестанете друкувати. Пошук із ШІ чекає на Enter, бо він коштує грошей. Якщо це вимкнено, натисніть Enter або виберіть кнопку запуску.} other {Пошук починається через 1 секунду після того, як ви перестанете друкувати. Пошук із ШІ чекає на Enter, бо він коштує грошей. Якщо це вимкнено, натисніть Enter або клацніть кнопку запуску.}}",
   "@settings.search.autoApply.description": {
-    "sourceHash": "3aa9f59"
+    "sourceHash": "5880ce0"
   },
   "settings.search.autoApply.summary": "Запускає пошук за назвою й регулярним виразом, поки ви друкуєте. Пошук із ШІ чекає на Enter.",
   "@settings.search.autoApply.summary": {
@@ -1272,9 +1284,9 @@
   "@settings.ai.reasoningEfforts.description": {
     "sourceHash": "0a6d851"
   },
-  "settings.ai.reasoningEfforts.summary": "Що довше модель думає, то краще дає раду складним завданням, але відповідає повільніше, і це більше коштує.",
+  "settings.ai.reasoningEfforts.summary": "Вище значення допомагає зі складними завданнями, але відповіді надходять повільніше й коштують більше.",
   "@settings.ai.reasoningEfforts.summary": {
-    "sourceHash": "5c3f87f"
+    "sourceHash": "2e2d5cc"
   },
   "settings.ai.reasoningEfforts.keywords": "міркування, роздуми, мислення, думати, швидкість, вартість, якість, зусилля",
   "@settings.ai.reasoningEfforts.keywords": {
@@ -1353,9 +1365,9 @@
   "@settings.network.requireSmbEncryption.description": {
     "sourceHash": "6025cf4"
   },
-  "settings.network.requireSmbEncryption.summary": "Спільні папки, підʼєднання до яких не можна зашифрувати, не відкриються, а гостям доведеться ввійти.",
+  "settings.network.requireSmbEncryption.summary": "Спільні папки, підʼєднання до яких не можна зашифрувати, не відкриються, і вам доведеться ввійти, а не підʼєднуватися як гість.",
   "@settings.network.requireSmbEncryption.summary": {
-    "sourceHash": "bc73348"
+    "sourceHash": "865c6db"
   },
   "settings.network.requireSmbEncryption.keywords": "шифр, шифрувати, зашифровано, захист, безпека, приватність, конфіденційність, підключення, мережа",
   "@settings.network.requireSmbEncryption.keywords": {
@@ -1639,7 +1651,7 @@
   },
   "settings.analytics.enabled.description": "Будь ласка, увімкніть це, щоб допомогти нам побачити, які функції важливі під час відкритого бета-тестування.\nСтатистика привʼязана до випадкового ідентифікатора, а не до вашого імені чи е‑адреси.\nCmdr ніколи не надсилає назви файлів, шляхи, пошукові запити чи запити до ШІ.\nЯкщо це вимкнено, Cmdr не надсилає жодної статистики.",
   "@settings.analytics.enabled.description": {
-    "sourceHash": "c7057bd"
+    "sourceHash": "c954f5c"
   },
   "settings.analytics.enabled.keywords": "аналітика, статистика, приватність, конфіденційність, телеметрія, бета, відстеження",
   "@settings.analytics.enabled.keywords": {
@@ -1969,6 +1981,18 @@
   "@settings.advanced.maxLogStorageMb.keywords": {
     "sourceHash": "328d0cc"
   },
+  "settings.advanced.quickLookSizeLimitMb.label": "Ліміт розміру для Швидкого перегляду в архівах, на телефонах і серверах (МБ)",
+  "@settings.advanced.quickLookSizeLimitMb.label": {
+    "sourceHash": "4e97341"
+  },
+  "settings.advanced.quickLookSizeLimitMb.description": "Щоб показати в перегляді файл з архіву, з телефона чи з сервера, Cmdr спершу копіює цей файл у тимчасовий файл. Файли, більші за цей ліміт, не переглядаються, щоб курсор швидко переміщувався ними.",
+  "@settings.advanced.quickLookSizeLimitMb.description": {
+    "sourceHash": "e429f5b"
+  },
+  "settings.advanced.quickLookSizeLimitMb.keywords": "перегляд, стиснутий, розпакувати, розмір, обмеження, великий, архів, смартфон, мобільний, пристрій, віддалений, мережа, завантажити",
+  "@settings.advanced.quickLookSizeLimitMb.keywords": {
+    "sourceHash": "e0702c7"
+  },
   "settings.advanced.mountTimeout.label": "Час очікування монтування",
   "@settings.advanced.mountTimeout.label": {
     "sourceHash": "b5bce4f"
@@ -2005,9 +2029,9 @@
   "@settings.advanced.logLlmCalls.label": {
     "sourceHash": "f865b3e"
   },
-  "settings.advanced.logLlmCalls.description": "{platform, select, macos {Cmdr записує їх у папку llm-logs для налагодження. Ці файли залишаються на вашому Mac.} windows {Cmdr записує їх у папку llm-logs для налагодження. Ці файли залишаються на вашому ПК.} other {Cmdr записує їх у папку llm-logs для налагодження. Ці файли залишаються на вашому компʼютері.}}",
+  "settings.advanced.logLlmCalls.description": "{platform, select, macos {Cmdr записує запити до ШІ та відповіді на них у папку llm-logs для налагодження. Ці файли залишаються на вашому Mac.} windows {Cmdr записує запити до ШІ та відповіді на них у папку llm-logs для налагодження. Ці файли залишаються на вашому ПК.} other {Cmdr записує запити до ШІ та відповіді на них у папку llm-logs для налагодження. Ці файли залишаються на вашому компʼютері.}}",
   "@settings.advanced.logLlmCalls.description": {
-    "sourceHash": "c7e917a"
+    "sourceHash": "77cf5c9"
   },
   "settings.advanced.logLlmCalls.summary": "Зберігає кожен запит до ШІ та відповідь на нього локально, разом зі шляхами до файлів.",
   "@settings.advanced.logLlmCalls.summary": {
@@ -2485,9 +2509,9 @@
   "@settings.section.indexing": {
     "sourceHash": "cc24d96"
   },
-  "settings.section.driveIndexing": "Індексування дисків",
+  "settings.section.driveIndexing": "{platform, select, windows {Індексування дисків} other {Індексування дисків}}",
   "@settings.section.driveIndexing": {
-    "sourceHash": "38d916b"
+    "sourceHash": "daea02c"
   },
   "settings.section.imageIndexing": "Індексування зображень",
   "@settings.section.imageIndexing": {
@@ -2613,7 +2637,7 @@
   },
   "settings.askCmdr.proactive.description": "Cmdr стежить за папками, у яких ви працюєте, щоб знайти, що можна запропонувати.",
   "@settings.askCmdr.proactive.description": {
-    "sourceHash": "e4261b4"
+    "sourceHash": "12a2adf"
   },
   "settings.askCmdr.proactive.summary": "Cmdr починає чат із пропозицією. Нічого не виконується, доки ви це не схвалите.",
   "@settings.askCmdr.proactive.summary": {
@@ -3017,9 +3041,9 @@
   "@settings.appearance.themeColorSwatchAria": {
     "sourceHash": "b76cab4"
   },
-  "settings.appearance.appColorHintPrefix": "{platform, select, macos {Щоб змінити колір теми системи, перейдіть у} other {Щоб змінити колір елементів системи, перейдіть у}}",
+  "settings.appearance.appColorHintPrefix": "{platform, select, macos {Щоб змінити колір теми системи, перейдіть у} windows {Щоб змінити колір елементів системи, перейдіть у} other {Щоб змінити колір елементів системи, перейдіть у}}",
   "@settings.appearance.appColorHintPrefix": {
-    "sourceHash": "f06932f"
+    "sourceHash": "d5f952e"
   },
   "settings.appearance.appColorHintLink": "{platform, select, macos {{systemSettings} > {appearance}} windows {Параметри > Персоналізація > Кольори} other {системні параметри вигляду}}",
   "@settings.appearance.appColorHintLink": {
@@ -3267,9 +3291,9 @@
   "@settings.securityLog.enabled.label": {
     "sourceHash": "9f5e32e"
   },
-  "settings.securityLog.enabled.description": "Записує зміни й відмови, повʼязані з безпекою, як-от згоду на хмарний ШІ, інстальоване оновлення чи програму, якій сервер MCP відмовив у доступі. Жодних назв файлів, вмісту чи паролів.",
+  "settings.securityLog.enabled.description": "Cmdr записує зміни й відмови, повʼязані з безпекою, як-от згоду на хмарний ШІ, інстальоване оновлення чи програму, якій сервер MCP відмовив у доступі. У записах немає назв файлів, вмісту чи паролів.",
   "@settings.securityLog.enabled.description": {
-    "sourceHash": "3692a3d"
+    "sourceHash": "4e32912"
   },
   "settings.securityLog.enabled.summary": "{platform, select, macos {Невеликий локальний журнал подій безпеки. Він ніколи не залишає ваш Mac.} windows {Невеликий локальний журнал подій безпеки. Він ніколи не залишає ваш ПК.} other {Невеликий локальний журнал подій безпеки. Він ніколи не залишає ваш компʼютер.}}",
   "@settings.securityLog.enabled.summary": {
@@ -3580,9 +3604,9 @@
   "@settings.adb.install.intro": {
     "sourceHash": "9f7a0f4"
   },
-  "settings.adb.pathPlaceholder": "Визначається автоматично",
+  "settings.adb.pathPlaceholder": "Cmdr знайде сам",
   "@settings.adb.pathPlaceholder": {
-    "sourceHash": "14fac78"
+    "sourceHash": "0cad03a"
   },
   "settings.adb.browse": "Огляд…",
   "@settings.adb.browse": {

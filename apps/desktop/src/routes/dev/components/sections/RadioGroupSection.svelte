@@ -45,22 +45,22 @@
 <SectionCard id="components-radio-group" label="Radio group">
     <div class="grid">
         <div class="cell">
-            <p class="caption">Basic vertical options</p>
+            <p class="caption type-fine-print">Basic vertical options</p>
             <RadioGroup items={basicOptions} bind:value={basicValue} ariaLabel="Date format" />
         </div>
 
         <div class="cell">
-            <p class="caption">With descriptions</p>
+            <p class="caption type-fine-print">With descriptions</p>
             <RadioGroup items={describedOptions} bind:value={describedValue} ariaLabel="Date format with descriptions" />
         </div>
 
         <div class="cell">
-            <p class="caption">With a disabled option</p>
+            <p class="caption type-fine-print">With a disabled option</p>
             <RadioGroup items={disabledItemOptions} bind:value={disabledItemValue} ariaLabel="Sync mode" />
         </div>
 
         <div class="cell">
-            <p class="caption">Horizontal orientation</p>
+            <p class="caption type-fine-print">Horizontal orientation</p>
             <RadioGroup
                 items={horizontalOptions}
                 bind:value={horizontalValue}
@@ -70,7 +70,7 @@
         </div>
 
         <div class="cell">
-            <p class="caption">Three columns (5 options fill 3 + 2)</p>
+            <p class="caption type-fine-print">Three columns (5 options fill 3 + 2)</p>
             <RadioGroup items={gridOptions} bind:value={gridValue} columns={3} ariaLabel="Conflict policy" />
         </div>
     </div>
@@ -85,7 +85,5 @@
 
     .caption {
         margin: 0 0 var(--spacing-sm);
-        font-size: var(--font-size-xs);
-        color: var(--color-text-tertiary);
     }
 </style>

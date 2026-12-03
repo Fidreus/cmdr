@@ -339,3 +339,32 @@ async fn a_round_lost_mid_discovery_doesnt_leave_every_later_event_pending() {
     assert!(!last.discovery_pending, "the lost round no longer counts as running");
     assert_eq!(ids(&last.data), ["Macintosh HD"]);
 }
+
+// ============================================================================
+// The wire shape
+// ============================================================================
+
+/// What the backend sends reads back as the same event, so a Rust reader of
+/// `volumes-changed` can only trip on a payload someone else wrote (`src-tauri/DETAILS.md`
+/// § "Typed events from Rust").
+#[test]
+fn volumes_changed_round_trips_through_json() {
+    let event = VolumesChanged {
+        data: vec![
+            volume("Macintosh HD"),
+            LocationInfo {
+                fs_type: Some("sftp".to_string()),
+                pinned: Some(true),
+                landing_path: Some("/srv/test_dir".to_string()),
+                root_label: Some("test_share".to_string()),
+                mount_account: Some("test_user_1".to_string()),
+                ..server("/test_dir")
+            },
+        ],
+        timed_out: true,
+        discovery_pending: true,
+    };
+    let sent = serde_json::to_value(&event).expect("the event serializes");
+    let read: VolumesChanged = serde_json::from_value(sent.clone()).expect("what we send reads back");
+    assert_eq!(serde_json::to_value(&read).expect("the event serializes"), sent);
+}

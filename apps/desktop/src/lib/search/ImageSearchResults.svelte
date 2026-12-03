@@ -356,7 +356,7 @@
         {/if}
     </span>
     <span
-        class="ir-name"
+        class="ir-name type-small"
         use:useShortenMiddle={{
             text: tile.name,
             preferBreakAt: '.',
@@ -380,7 +380,7 @@
             {:else}
                 <span class="ir-title">{tString('search.imageResults.title')}</span>
                 {#if hasHits}
-                    <span class="ir-count">
+                    <span class="type-hint">
                         {moreCount > 0
                             ? tString('search.imageResults.countCapped', {
                                   shownText: formatInteger(tiles.length),
@@ -407,15 +407,15 @@
             {:else if loading}
                 <div class="ir-state"><Spinner size="sm" /></div>
             {:else}
-                <p class="ir-empty">{tString('search.imageResults.similarEmpty')}</p>
+                <p class="ir-empty type-description">{tString('search.imageResults.similarEmpty')}</p>
             {/if}
         {:else if networkNeedsOptIn}
-            <p class="ir-notice">{tString('search.imageResults.networkOff')}</p>
+            <p class="ir-notice type-description">{tString('search.imageResults.networkOff')}</p>
         {:else}
             {#if paused}
-                <p class="ir-notice">{tString('search.imageResults.paused')}</p>
+                <p class="ir-notice type-description">{tString('search.imageResults.paused')}</p>
             {:else if indexing}
-                <p class="ir-notice ir-notice-indexing">
+                <p class="ir-notice ir-notice-indexing type-description">
                     <Spinner size="sm" />
                     <span>{tString('search.imageResults.indexing')}</span>
                 </p>
@@ -435,9 +435,9 @@
 <!-- eslint-disable-next-line @typescript-eslint/no-confusing-void-expression -- Svelte {@render} syntax -->
                                 {@render tileFace(tile)}
                                 {#if tile.reason === 'semantic'}
-                                    <span class="ir-reason">{tString('search.imageResults.matchedDescription')}</span>
+                                    <span class="ir-reason type-hint">{tString('search.imageResults.matchedDescription')}</span>
                                 {:else}
-                                    <span class="ir-snippet">
+                                    <span class="ir-snippet type-hint">
                                         {#each tile.segments as seg (seg)}
                                             {#if seg.matched}<mark>{seg.text}</mark>{:else}{seg.text}{/if}
                                         {/each}
@@ -459,9 +459,9 @@
             {:else if loading}
                 <div class="ir-state"><Spinner size="sm" /></div>
             {:else if enabled && !indexing && enrichedCount === 0}
-                <p class="ir-notice">{tString('search.imageResults.notIndexed')}</p>
+                <p class="ir-notice type-description">{tString('search.imageResults.notIndexed')}</p>
             {:else if enabled && !indexing}
-                <p class="ir-empty">{tString('search.imageResults.empty')}</p>
+                <p class="ir-empty type-description">{tString('search.imageResults.empty')}</p>
             {/if}
         {/if}
     </section>
@@ -484,21 +484,13 @@
     }
 
     .ir-title {
-        font-size: var(--font-size-md);
-        font-weight: 600;
+        font-weight: var(--font-weight-semibold);
         color: var(--color-text-secondary);
-    }
-
-    .ir-count {
-        font-size: var(--font-size-sm);
-        color: var(--color-text-tertiary);
     }
 
     .ir-notice,
     .ir-empty {
         margin: var(--spacing-xs) 0;
-        font-size: var(--font-size-md);
-        color: var(--color-text-secondary);
     }
 
     .ir-notice-indexing {
@@ -550,18 +542,9 @@
     }
 
     .ir-tile-wrap:hover .ir-similar-btn,
-    .ir-similar-btn:focus-visible {
-        opacity: 1;
-    }
-
     .ir-similar-btn:hover {
         border-color: var(--color-accent);
         color: var(--color-accent-text);
-    }
-
-    .ir-similar-btn:focus-visible {
-        outline: 2px solid var(--color-accent);
-        outline-offset: 2px;
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -578,19 +561,13 @@
         border: none;
         background: none;
         color: var(--color-accent-text);
-        font-size: var(--font-size-sm);
+        font-size: var(--font-size-sm); /* allowed-typography: button text, sm accent has no named style */
+        border-radius: var(--radius-sm);
         cursor: default;
     }
 
-    .ir-back:focus-visible {
-        outline: 2px solid var(--color-accent);
-        outline-offset: 2px;
-        border-radius: var(--radius-sm);
-    }
-
     .ir-title-similar {
-        font-size: var(--font-size-md);
-        font-weight: 600;
+        font-weight: var(--font-weight-semibold);
         color: var(--color-text-secondary);
         min-width: 0;
         overflow: hidden;
@@ -617,11 +594,6 @@
         border-color: var(--color-accent);
     }
 
-    .ir-tile:focus-visible {
-        outline: 2px solid var(--color-accent);
-        outline-offset: 2px;
-    }
-
     .ir-thumb {
         display: flex;
         align-items: center;
@@ -643,17 +615,13 @@
     }
 
     .ir-name {
-        font-size: var(--font-size-sm);
-        font-weight: 500;
-        color: var(--color-text-primary);
+        font-weight: var(--font-weight-medium);
         overflow: hidden;
         white-space: nowrap;
         min-width: 0;
     }
 
     .ir-snippet {
-        font-size: var(--font-size-sm);
-        color: var(--color-text-tertiary);
         display: -webkit-box;
         -webkit-line-clamp: 2;
         line-clamp: 2;
@@ -672,8 +640,6 @@
     /* A CLIP semantic match has no text snippet — the whole image matched the description —
        so a quiet reason label stands in for the highlighted snippet. */
     .ir-reason {
-        font-size: var(--font-size-sm);
         font-style: italic;
-        color: var(--color-text-tertiary);
     }
 </style>

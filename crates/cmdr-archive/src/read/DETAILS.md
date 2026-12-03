@@ -252,6 +252,14 @@ file — magic-byte format detection is the routing layer's job, not ours), othe
 `Unsupported → Unsupported` (a method this build can't decode, or an LZMA variant), `Decompression → Corrupt`,
 `IO(UnexpectedEof) → Corrupt` (truncated) else `Io`.
 
+**Damaged stream or live fault (`damage.rs`).** A stream decoder or the `tar` parser says "this stream ended early or
+won't decode" under whatever `io::ErrorKind` its author picked (brotli `InvalidData`, `ruzstd` its own wrapper, `tar`
+`Other` for "unexpected EOF during skip"), and passes its source's real faults up beside them. So `open_decoder` and the
+tar parser (`tar::open_archive`) tap their INPUT: an error while the input never failed is marked `DamagedStream`, which
+`From<io::Error>` types `Corrupt`; after an input failure the error passes as it is, so a dropped share stays `Io`.
+Typed by origin and downcast, never by message. Tests: `a_truncated_tar_in_every_codec_is_corrupt`,
+`a_source_fault_mid_tar_stays_io_in_every_codec`, and the single-file pair in `format_test.rs`.
+
 **Encryption** isn't in `rc_zip::Error` — we detect it ourselves from general-purpose flag bit 0 or the AE-x marker
 method. Browsing an encrypted archive always works (names live in the central directory). Extraction is covered below.
 
@@ -361,13 +369,18 @@ these five modules sat in one `module-cycles` tangle (#421). A parser or `sideca
 `has_supported_archive_extension` and the FE mirror defer to it). It matches by NAME SUFFIX, longest-first, so `.tar.gz`
 is a gzip tar (not the `.tar` its substring suggests, nor a single compressed file named `x.tar`); a bare `.gz` is a
 single compressed file (§ "Single compressed files"). Every codec a single file has also wraps a tar (`TarCodec`: gzip,
-bzip2, xz, zstd, LZ4, brotli, `compress`), each with its short aliases.
+bzip2, xz, zstd, LZ4, brotli, `compress`), each with its short aliases, plus `.taz` (`TarCodec::GzipOrLzw`).
 
 - **Decision: an alias is in only when a mainstream tool reads it the same way.** The aliases come from bsdtar's
   `tar/creation_set.c` (`.tgz`, `.tbz`/`.tbz2`, `.txz`, `.tzst`, `.tZ`) and 7-Zip's handler registrations (`.tlz4` and
-  `.tbr` from the 7-Zip-zstd fork), verified 2026-11-28 against both sources' main branches. ❌ No `.taz`: bsdtar reads
-  it as gzip (and `.taZ` as `compress`), 7-Zip as `compress`, and the match is case-insensitive. `.tz` is `.tZ`
-  lowercased.
+  `.tbr` from the 7-Zip-zstd fork), verified 2026-11-28 against both sources' main branches. `.tz` is `.tZ` lowercased.
+- **Decision: `.taz` routes by name and its stream's magic picks gzip (`1f 8b`) or `compress` (`1f 9d`).** bsdtar reads
+  it as gzip (and `.taZ` as `compress`), 7-Zip as `compress`, and the match is case-insensitive, so either kind exists
+  in the wild. `TarCodec::compressions` lists both; the boundary confirm accepts either magic, and `open_tar_decoder`
+  peeks the same bytes with the same predicate (`boundary::bytes_match_compression_magic`) to pick the decoder. Why at
+  decode, not by threading a confirmed format out of the confirm: every route (pane routing, the copy planner, the
+  editor, inspect) asks `format_for_name`, and both kinds are the same sequential, byte-named class, so nothing upstream
+  of the decoder needs to know which.
 
 The boundary detector (`../boundary.rs`) then confirms with per-format magic (`bytes_match_archive_magic`; a compressed
 tar takes its compression's check, the same one a single file takes): zip `PK`, gzip `1f 8b`, bzip2 `BZh`, xz
@@ -397,12 +410,18 @@ password and only extraction needs one; HEADER-encrypted (`7z -mhe=on`) encrypts
 the password. `map_sevenz_err` types the crate's signals: `PasswordRequired` ⇒ `Encrypted` (the prompt), an unknown
 coder ⇒ `Unsupported`, structural faults ⇒ `Corrupt`. Wrong-password is the subtle case: 7z AES has NO password verifier
 (unlike zip AES), so a wrong password decrypts to garbage that first fails a downstream integrity check
-(`ChecksumVerificationFailed`, mid-stream wrapped in `io::Error::other`). `map_sevenz_err_pw` / `map_stream_err` recover
-the wrapped TYPED error (`io::Error::downcast`, never a message match) and — because a password WAS supplied — type it
-`WrongPassword` rather than `Corrupt`; the pump helpers (`reader.rs`) take an io-error classifier so tar keeps plain
-`ArchiveError::from` while 7z gets this password-aware mapping. Pinned by `multiformat_test`'s `sevenz_*_encrypted_*`
-cases (content + header, right/wrong/no password, plus a solid-block subtree extract) and by the volume-layer
-`header_encrypted_7z_*` tests. (Verified on sevenz-rust2 0.21.2, `aes256` on, against writer-built AES fixtures.)
+(`ChecksumVerificationFailed`, mid-stream wrapped in `io::Error::other`), or, in the coder chain `7z a -p` really makes
+(LZMA2 under AES), the LZMA2 decoder's bare io error on the garbage: `InvalidData` (`invalid LZMA2 control byte`) or
+`UnexpectedEof` (a chunk header claiming more than the stream holds) (verified against `sevenz-rust2` / `lzma-rust2`
+0.25.0, 2026-11-28). Under a supplied password, on the DECODE stream only (`garbage_after_decrypt`: the header at the
+archive's end already parsed, so the pack bytes are there), those kinds, typed, are `WrongPassword` too. The setup and
+header-parse path reclassifies only `InvalidData`: a short read there is the byte source's own (truncated, dropped).
+`map_sevenz_err_pw` / `map_stream_err` recover the wrapped TYPED error (`io::Error::downcast`, never a message match)
+and — because a password WAS supplied — type it `WrongPassword` rather than `Corrupt`; the pump helpers (`reader.rs`)
+take an io-error classifier so tar keeps plain `ArchiveError::from` while 7z gets this password-aware mapping. Pinned by
+`multiformat_test`'s `sevenz_*_encrypted_*` cases (content + header, right/wrong/no password, plus a solid-block subtree
+extract) and by the volume-layer `header_encrypted_7z_*` tests. (Verified on sevenz-rust2 0.21.2, `aes256` on, against
+writer-built AES fixtures.)
 
 **RAR decryption** has the same two shapes (content-encrypted `rar -p` lists without a password, header-encrypted
 `rar -hp` needs it to parse) and the same typed signals, decrypted by our own `rar/crypto.rs`: `rar/DETAILS.md` §
@@ -657,10 +676,10 @@ the depth cap) and the tree builder (incl. the node-count cap and the collision 
 
 `multiformat_test.rs` builds tar and 7z fixtures in memory (dev-only encoders: `tar`/`flate2`/`bzip2` writers,
 `lzma-rust2`'s `XzWriter`, `zstd`, `lz4rip`'s frame encoder, `compcol`'s brotli and LZW encoders, and `sevenz-rust2`'s
-`compress` feature — the shipped path stays decode-only) and covers the tar synthetic tree, a per-codec round-trip of a
-300 KB member (every `TarCodec`), bounded-chunk streaming, the tar Zip Slip quarantine (a hostile `../evil.txt` injected
-as a raw ustar header), the symlink-extracts-to-nothing safety, and 7z browse + solid-block extract of a later member.
-It also pins the ONE-PASS extractor: a `CountingSource` (counts offset-0 reads = decode passes) proves
+`compress` feature — this crate's own path stays decode-only) and covers the tar synthetic tree, a per-codec round-trip
+of a 300 KB member (every `TarCodec`), bounded-chunk streaming, the tar Zip Slip quarantine (a hostile `../evil.txt`
+injected as a raw ustar header), the symlink-extracts-to-nothing safety, and 7z browse + solid-block extract of a later
+member. It also pins the ONE-PASS extractor: a `CountingSource` (counts offset-0 reads = decode passes) proves
 `open_subtree_extract` decodes a compressed tar / solid 7z subtree exactly once (not once per file), delivers only the
 subtree's files, and round-trips a later chunk-spanning member.
 

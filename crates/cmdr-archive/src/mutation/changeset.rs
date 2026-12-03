@@ -162,4 +162,6 @@ impl ErrorLogText for MutationError {
     }
 }
 
+// Manual: `Display` is `write_plain` over the `ErrorLogText` text, which `#[error]` can't express,
+// and a derive would turn `ReadSource`'s `source` field into a `source()` its `Display` already prints.
 impl std::error::Error for MutationError {}

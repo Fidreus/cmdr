@@ -1,5 +1,5 @@
 //! What the official SDK answers on its own, seen from outside: statelessness, the plain-text
-//! statuses, the 2026-07-28 revision, and a client that leaves mid-call. An `rmcp` upgrade may
+//! statuses and JSON-RPC rejections, the 2026-07-28 revision, and a client that leaves mid-call. An `rmcp` upgrade may
 //! legitimately move these, so read each diff; `transport_characterization.rs`, this file's parent,
 //! holds what must survive any upgrade.
 
@@ -11,6 +11,14 @@ use crate::mcp::auth::TOKEN_TEST_LOCK;
 use crate::test_support::wait_until_async;
 use crate::ui_state::dialog_state::SoftDialogTracker;
 use crate::ui_state::pane_state::{PaneState, PaneStateStore};
+
+/// A JSON-RPC error the SDK answers at HTTP 400 for a body it can't take as a request: -32700 for
+/// one that isn't JSON, -32600 for an envelope it doesn't recognize.
+fn assert_sdk_rejection(status: u16, body: &str, code: i64, context: &str) {
+    assert_eq!(status, 400, "{context}");
+    let envelope: Value = serde_json::from_str(body).unwrap_or_else(|_| panic!("{context}: not JSON: {body}"));
+    assert_eq!(envelope["error"]["code"], json!(code), "{context}: {body}");
+}
 
 /// A plain-text status from the SDK, where a client gets no JSON-RPC envelope to read.
 async fn assert_plain_text_status(response: reqwest::Response, status: u16, context: &str) {
@@ -250,7 +258,7 @@ async fn a_successful_tool_reply_also_says_it_is_not_an_error() {
 }
 
 #[tokio::test(flavor = "current_thread")]
-async fn a_malformed_envelope_is_a_plain_415_with_the_token_and_refused_without() {
+async fn a_malformed_envelope_is_a_rejected_at_400_with_the_token_and_refused_without() {
     let _token_guard = TOKEN_TEST_LOCK.lock().await;
     let app = app_with_stores();
     let server = TestServer::start(&app).await;
@@ -268,8 +276,7 @@ async fn a_malformed_envelope_is_a_plain_415_with_the_token_and_refused_without(
     assert_eq!(malformed.status, 403);
     assert_eq!(malformed.body, "");
     let malformed = server.raw_post(&with_token, "{not json").await;
-    assert_eq!(malformed.status, 415);
-    assert!(serde_json::from_str::<Value>(&malformed.body).is_err(), "plain text");
+    assert_sdk_rejection(malformed.status, &malformed.body, -32700, "not JSON");
 
     // An id is enough for the in-band rejection, which resolves the caller's pending call.
     let no_method = r#"{"jsonrpc":"2.0","id":1}"#;
@@ -279,12 +286,11 @@ async fn a_malformed_envelope_is_a_plain_415_with_the_token_and_refused_without(
     assert_eq!(envelope["id"], json!(1));
     assert_eq!(envelope["error"]["code"], json!(INVALID_PARAMS));
     let no_method = server.raw_post(&with_token, no_method).await;
-    assert_eq!(no_method.status, 415);
-    assert!(serde_json::from_str::<Value>(&no_method.body).is_err(), "plain text");
+    assert_sdk_rejection(no_method.status, &no_method.body, -32600, "no method");
 }
 
 #[tokio::test(flavor = "current_thread")]
-async fn a_wrong_jsonrpc_version_is_a_plain_415_with_the_token_and_in_band_without() {
+async fn a_wrong_jsonrpc_version_is_rejected_at_400_with_the_token_and_in_band_without() {
     let _token_guard = TOKEN_TEST_LOCK.lock().await;
     let app = app_with_stores();
     let server = TestServer::start(&app).await;
@@ -298,7 +304,9 @@ async fn a_wrong_jsonrpc_version_is_a_plain_415_with_the_token_and_in_band_witho
         .send()
         .await
         .expect("the request should complete");
-    assert_plain_text_status(with_token, 415, "with the token").await;
+    let status = with_token.status().as_u16();
+    let reply = with_token.text().await.expect("the body reads");
+    assert_sdk_rejection(status, &reply, -32600, "with the token");
 
     // Auth still comes first, and the rejection still echoes the id: the guard reads `id` and
     // `method` off the raw body.
@@ -316,7 +324,7 @@ async fn a_wrong_jsonrpc_version_is_a_plain_415_with_the_token_and_in_band_witho
 }
 
 #[tokio::test(flavor = "current_thread")]
-async fn a_null_or_float_id_is_a_plain_415() {
+async fn a_null_or_float_id_is_rejected_at_400() {
     let _token_guard = TOKEN_TEST_LOCK.lock().await;
     let app = app_with_stores();
     let server = TestServer::start(&app).await;
@@ -330,7 +338,9 @@ async fn a_null_or_float_id_is_a_plain_415() {
             .send()
             .await
             .expect("the request should complete");
-        assert_plain_text_status(response, 415, &id.to_string()).await;
+        let status = response.status().as_u16();
+        let body = response.text().await.expect("the body reads");
+        assert_sdk_rejection(status, &body, -32600, &id.to_string());
     }
 }
 

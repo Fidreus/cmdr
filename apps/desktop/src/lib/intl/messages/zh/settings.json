@@ -652,9 +652,9 @@
   "@settings.behavior.archiveCompressionLevel.keywords": {
     "sourceHash": "4597a15"
   },
-  "settings.archives.compressionLevel.description": "Cmdr 创建 zip 时的压缩强度。级别越高，文件越小，但打包耗时越长。这个设置适用于压缩命令，以及把文件拷贝或移动到 zip 中。",
+  "settings.archives.compressionLevel.description": "Cmdr 创建 zip 或 7z 压缩文件时的压缩强度。级别越高，文件越小，但打包耗时越长。这个设置适用于压缩命令，以及把文件拷贝或移动到 zip 中。",
   "@settings.archives.compressionLevel.description": {
-    "sourceHash": "0ebedaf"
+    "sourceHash": "fc5fe8b"
   },
   "settings.archives.compressionLevel.faster": "更快",
   "@settings.archives.compressionLevel.faster": {
@@ -664,9 +664,21 @@
   "@settings.archives.compressionLevel.smaller": {
     "sourceHash": "0041719"
   },
-  "settings.indexing.enabled.label": "驱动器索引",
+  "settings.archives.compressFormat.label": "压缩文件格式",
+  "@settings.archives.compressFormat.label": {
+    "sourceHash": "711c856"
+  },
+  "settings.archives.compressFormat.description": "“压缩”命令生成哪种压缩文件。zip 几乎在哪儿都能打开；7z 通常更小。在“压缩”对话框里选择格式，也会同时更改这个设置。",
+  "@settings.archives.compressFormat.description": {
+    "sourceHash": "609913a"
+  },
+  "settings.behavior.archiveCompressFormat.keywords": "压缩包、打包、归档、类型、默认、压缩格式",
+  "@settings.behavior.archiveCompressFormat.keywords": {
+    "sourceHash": "04728b4"
+  },
+  "settings.indexing.enabled.label": "{platform, select, windows {驱动器索引} other {驱动器索引}}",
   "@settings.indexing.enabled.label": {
-    "sourceHash": "38d916b"
+    "sourceHash": "daea02c"
   },
   "settings.indexing.enabled.description": "在后台为你的驱动器建立索引，从而即时显示文件夹大小。",
   "@settings.indexing.enabled.description": {
@@ -1149,9 +1161,9 @@
   "@settings.behavior.notifications.keepUntilClosed.label": {
     "sourceHash": "bc58ecc"
   },
-  "settings.behavior.notifications.keepUntilClosed.description": "而不是几秒后自动消失。",
+  "settings.behavior.notifications.keepUntilClosed.description": "否则通知会在几秒后自动消失。",
   "@settings.behavior.notifications.keepUntilClosed.description": {
-    "sourceHash": "2df854c"
+    "sourceHash": "265e55f"
   },
   "settings.behavior.notifications.keepUntilClosed.keywords": "提示、通知、超时、时间、消失、关闭、保留、一直显示、辅助功能",
   "@settings.behavior.notifications.keepUntilClosed.keywords": {
@@ -1196,7 +1208,7 @@
   },
   "settings.search.autoApply.description": "{platform, select, windows {停止输入 1 秒后，搜索就会开始。AI 搜索会产生费用，所以会等你按 Enter 键。关闭这一项时，按 Enter 键或选择运行按钮。} other {停止输入 1 秒后，搜索就会开始。AI 搜索会产生费用，所以会等你按 Enter 键。关闭这一项时，按 Enter 键或点按运行按钮。}}",
   "@settings.search.autoApply.description": {
-    "sourceHash": "3aa9f59"
+    "sourceHash": "5880ce0"
   },
   "settings.search.autoApply.summary": "边输入边运行名称和正则搜索。AI 搜索会等你按 Enter 键。",
   "@settings.search.autoApply.summary": {
@@ -1274,9 +1286,9 @@
   "@settings.ai.reasoningEfforts.description": {
     "sourceHash": "0a6d851"
   },
-  "settings.ai.reasoningEfforts.summary": "思考越多，越能处理棘手的任务，但会更慢，费用也更高。",
+  "settings.ai.reasoningEfforts.summary": "设得越高，越能处理棘手的任务，但会更慢，费用也更高。",
   "@settings.ai.reasoningEfforts.summary": {
-    "sourceHash": "5c3f87f"
+    "sourceHash": "2e2d5cc"
   },
   "settings.ai.reasoningEfforts.keywords": "推理强度、努力程度、推理、思考、强度、深度、速度、费用、成本、质量",
   "@settings.ai.reasoningEfforts.keywords": {
@@ -1355,9 +1367,9 @@
   "@settings.network.requireSmbEncryption.description": {
     "sourceHash": "6025cf4"
   },
-  "settings.network.requireSmbEncryption.summary": "无法加密的共享不会打开，客人也需要登录。",
+  "settings.network.requireSmbEncryption.summary": "无法加密的共享不会打开，你也得登录，不能以客人身份连接。",
   "@settings.network.requireSmbEncryption.summary": {
-    "sourceHash": "bc73348"
+    "sourceHash": "865c6db"
   },
   "settings.network.requireSmbEncryption.keywords": "安全、隐私、保护、保密、加密连接、强制加密",
   "@settings.network.requireSmbEncryption.keywords": {
@@ -1641,7 +1653,7 @@
   },
   "settings.analytics.enabled.description": "请开启这一项，帮我们了解在公开测试期间哪些功能最重要。\n统计关联到一个随机标识符，而不是你的姓名或邮箱。\nCmdr 绝不会发送文件名、路径、搜索词或提示词。\n关闭时，Cmdr 不会发送任何统计。",
   "@settings.analytics.enabled.description": {
-    "sourceHash": "c7057bd"
+    "sourceHash": "c954f5c"
   },
   "settings.analytics.enabled.keywords": "分析、使用情况、统计、使用统计、隐私、遥测、测试版、公测、跟踪、追踪、退出",
   "@settings.analytics.enabled.keywords": {
@@ -1971,6 +1983,18 @@
   "@settings.advanced.maxLogStorageMb.keywords": {
     "sourceHash": "328d0cc"
   },
+  "settings.advanced.quickLookSizeLimitMb.label": "压缩文件、手机和服务器中快速查看的大小上限（MB）",
+  "@settings.advanced.quickLookSizeLimitMb.label": {
+    "sourceHash": "4e97341"
+  },
+  "settings.advanced.quickLookSizeLimitMb.description": "要预览压缩文件里、手机上或服务器上的文件，Cmdr 会先把它拷贝成一个临时文件。超过这个上限的文件不会预览，这样移动光标经过这些文件时依然很快。",
+  "@settings.advanced.quickLookSizeLimitMb.description": {
+    "sourceHash": "e429f5b"
+  },
+  "settings.advanced.quickLookSizeLimitMb.keywords": "预览、压缩包、解压、大小、限制、大文件、设备、远程、网络、下载、移动",
+  "@settings.advanced.quickLookSizeLimitMb.keywords": {
+    "sourceHash": "e0702c7"
+  },
   "settings.advanced.mountTimeout.label": "装载超时",
   "@settings.advanced.mountTimeout.label": {
     "sourceHash": "b5bce4f"
@@ -2007,9 +2031,9 @@
   "@settings.advanced.logLlmCalls.label": {
     "sourceHash": "f865b3e"
   },
-  "settings.advanced.logLlmCalls.description": "{platform, select, macos {Cmdr 会把这些请求和响应写入 llm-logs 文件夹，方便调试。这些文件留在你的 Mac 上。} windows {Cmdr 会把这些请求和响应写入 llm-logs 文件夹，方便调试。这些文件留在你的电脑上。} other {Cmdr 会把这些请求和响应写入 llm-logs 文件夹，方便调试。这些文件留在你的电脑上。}}",
+  "settings.advanced.logLlmCalls.description": "{platform, select, macos {Cmdr 会把 AI 请求和响应写入 llm-logs 文件夹，方便调试。这些文件留在你的 Mac 上。} windows {Cmdr 会把 AI 请求和响应写入 llm-logs 文件夹，方便调试。这些文件留在你的电脑上。} other {Cmdr 会把 AI 请求和响应写入 llm-logs 文件夹，方便调试。这些文件留在你的电脑上。}}",
   "@settings.advanced.logLlmCalls.description": {
-    "sourceHash": "c7e917a"
+    "sourceHash": "77cf5c9"
   },
   "settings.advanced.logLlmCalls.summary": "在本地保存每次 AI 请求和响应，包括文件路径。",
   "@settings.advanced.logLlmCalls.summary": {
@@ -2487,9 +2511,9 @@
   "@settings.section.indexing": {
     "sourceHash": "cc24d96"
   },
-  "settings.section.driveIndexing": "驱动器索引",
+  "settings.section.driveIndexing": "{platform, select, windows {驱动器索引} other {驱动器索引}}",
   "@settings.section.driveIndexing": {
-    "sourceHash": "38d916b"
+    "sourceHash": "daea02c"
   },
   "settings.section.imageIndexing": "图像索引",
   "@settings.section.imageIndexing": {
@@ -2616,7 +2640,7 @@
   },
   "settings.askCmdr.proactive.description": "Cmdr 会留意你正在使用的文件夹，从中找出值得建议的事。",
   "@settings.askCmdr.proactive.description": {
-    "sourceHash": "e4261b4"
+    "sourceHash": "12a2adf"
   },
   "settings.askCmdr.proactive.summary": "Cmdr 会带着建议开启聊天。在你批准之前，什么都不会执行。",
   "@settings.askCmdr.proactive.summary": {
@@ -3020,9 +3044,9 @@
   "@settings.appearance.themeColorSwatchAria": {
     "sourceHash": "b76cab4"
   },
-  "settings.appearance.appColorHintPrefix": "{platform, select, macos {要更改系统主题色，请前往} other {要更改系统主题色，请前往}}",
+  "settings.appearance.appColorHintPrefix": "{platform, select, macos {要更改系统主题色，请前往} windows {要更改系统主题色，请前往} other {要更改系统主题色，请前往}}",
   "@settings.appearance.appColorHintPrefix": {
-    "sourceHash": "f06932f"
+    "sourceHash": "d5f952e"
   },
   "settings.appearance.appColorHintLink": "{platform, select, macos {{systemSettings} > {appearance}} windows {设置 > 个性化 > 颜色} other {你的系统外观设置}}",
   "@settings.appearance.appColorHintLink": {
@@ -3270,9 +3294,9 @@
   "@settings.securityLog.enabled.label": {
     "sourceHash": "9f5e32e"
   },
-  "settings.securityLog.enabled.description": "这份记录会记下与安全相关的改动和拒绝，比如是否允许使用云端 AI、安装了更新，或 MCP 服务器拒绝了某个 App。其中不含文件名、文件内容或密码。",
+  "settings.securityLog.enabled.description": "Cmdr 会记下与安全相关的改动和拒绝，比如是否允许使用云端 AI、安装了更新，或 MCP 服务器拒绝了某个 App。这份记录不含文件名、文件内容或密码。",
   "@settings.securityLog.enabled.description": {
-    "sourceHash": "3692a3d"
+    "sourceHash": "4e32912"
   },
   "settings.securityLog.enabled.summary": "{platform, select, macos {一份小小的本地安全事件记录，绝不会离开你的 Mac。} windows {一份小小的本地安全事件记录，绝不会离开你的电脑。} other {一份小小的本地安全事件记录，绝不会离开你的电脑。}}",
   "@settings.securityLog.enabled.summary": {
@@ -3584,9 +3608,9 @@
   "@settings.adb.install.intro": {
     "sourceHash": "9f7a0f4"
   },
-  "settings.adb.pathPlaceholder": "自动找到",
+  "settings.adb.pathPlaceholder": "由 Cmdr 查找",
   "@settings.adb.pathPlaceholder": {
-    "sourceHash": "14fac78"
+    "sourceHash": "0cad03a"
   },
   "settings.adb.browse": "浏览…",
   "@settings.adb.browse": {

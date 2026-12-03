@@ -229,7 +229,7 @@
              The "boring" title is `File already exists`; the type swap gets
              called out here, in both directions, so the user can't miss it. -->
         <p
-            class="conflict-warning"
+            class="conflict-warning type-small"
             role="alert"
             data-clash={isFileOverFolder ? 'file-over-folder' : 'folder-over-file'}
         >
@@ -254,7 +254,7 @@
         </p>
         {#if destinationFolder !== null}
             <p
-                class="conflict-folder"
+                class="conflict-folder type-hint"
                 use:useShortenMiddle={{ text: destinationFolder, preferBreakAt: '/', startRatio: 0.3 }}
             ></p>
         {/if}
@@ -262,12 +262,12 @@
             <!-- The name above is the destination entry's own spelling, the
                  one Overwrite replaces and keeps. The incoming name prints
                  identically, so this line is the only sign the two differ. -->
-            <p class="conflict-look-alike">{tString('fileOperations.transferProgress.lookAlikeHint')}</p>
+            <p class="conflict-look-alike type-caption">{tString('fileOperations.transferProgress.lookAlikeHint')}</p>
         {/if}
         {#if refusedName !== null}
             <!-- Why the destination won't take it. Secondary, not a warning:
                  nothing is at risk, the prompt only says why it asks. -->
-            <p class="conflict-refused">{refusedBody}</p>
+            <p class="conflict-refused type-caption">{refusedBody}</p>
         {/if}
     </div>
 
@@ -276,7 +276,7 @@
          without breaking the layout. A refused name has nothing to compare
          against. -->
     {#if refusedName === null}
-    <div class="conflict-comparison">
+    <div class="conflict-comparison type-small">
         <div class="conflict-file">
             <span class="conflict-file-label">{existingLabel}</span>
             {#if destSizeUnknown}
@@ -487,7 +487,7 @@
        lost (see the script); a ring around the whole body would read as a
        control. */
     .conflict-section:focus {
-        outline: none;
+        outline: none; /* allowed-focus-ring: focused only to catch answer keys; a ring around the whole body would read as a control */
     }
 
     /* Name and folder read as one subject, so the gap to the comparison rows
@@ -498,9 +498,7 @@
 
     .conflict-filename {
         margin: 0;
-        font-size: var(--font-size-md);
-        font-weight: 600;
-        color: var(--color-text-primary);
+        font-weight: var(--font-weight-semibold);
         text-align: center;
         overflow: hidden;
         text-overflow: ellipsis;
@@ -512,8 +510,6 @@
        truncation and the hover, so no ellipsis rules here. */
     .conflict-folder {
         margin: var(--spacing-xxs) 0 0;
-        font-size: var(--font-size-sm);
-        color: var(--color-text-tertiary);
         text-align: center;
     }
 
@@ -523,8 +519,6 @@
     .conflict-look-alike {
         margin: var(--spacing-sm) auto 0;
         max-width: 36em;
-        font-size: var(--font-size-sm);
-        color: var(--color-text-secondary);
         text-align: center;
     }
 
@@ -533,8 +527,6 @@
     .conflict-refused {
         margin: var(--spacing-sm) auto var(--spacing-lg);
         max-width: 36em;
-        font-size: var(--font-size-sm);
-        color: var(--color-text-secondary);
         text-align: center;
     }
 
@@ -543,7 +535,6 @@
         flex-direction: column;
         gap: var(--spacing-xs);
         margin-bottom: var(--spacing-lg);
-        font-size: var(--font-size-sm);
     }
 
     /* Red warning block for file↔folder clashes. Sits below the title and
@@ -561,11 +552,10 @@
         color: var(--color-error-text);
         border: 1px solid var(--color-error-border);
         border-radius: var(--radius-md);
-        font-size: var(--font-size-sm);
     }
 
     .conflict-warning strong {
-        font-weight: 600;
+        font-weight: var(--font-weight-semibold);
     }
 
     .conflict-warning-icon {
@@ -618,18 +608,16 @@
     }
 
     .conflict-file-size {
-        font-weight: 500;
+        font-weight: var(--font-weight-medium);
         min-width: 70px;
     }
 
     .conflict-file-date {
         color: var(--color-text-secondary);
-        font-size: var(--font-size-sm);
     }
 
     .conflict-annotation {
-        font-size: var(--font-size-sm);
-        font-weight: 500;
+        font-weight: var(--font-weight-medium);
     }
 
     .conflict-annotation.newer {

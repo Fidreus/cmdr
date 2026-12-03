@@ -52,7 +52,7 @@
 </script>
 
 {#if lines.length > 0}
-    <div class="s3-cost">
+    <div class="s3-cost type-caption">
         <div class="s3-cost-lines">
             {#each lines as line (line.providerLabel)}
                 <p class="s3-cost-amount">
@@ -72,8 +72,6 @@
         justify-content: flex-end;
         gap: var(--spacing-xs);
         text-align: end;
-        font-size: var(--font-size-sm);
-        color: var(--color-text-secondary);
     }
 
     .s3-cost-lines {

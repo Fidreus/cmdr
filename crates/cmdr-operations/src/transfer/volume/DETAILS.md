@@ -463,6 +463,18 @@ scoped to the same-volume branch and uses a path-prefix check (no `std::fs::cano
 MTP/SMB/InMemory paths). Pinned by
 `copy_rollback_tests.rs::{same_volume_copy_into_own_descendant_is_rejected, same_volume_copy_into_sibling_dir_is_allowed}`.
 
+❗ **On Windows one folder has several app paths, and the guard can't see all of them.** `D:/x`, `//localhost/D$/x`,
+`//127.0.0.1/D$/x`, a `subst` drive, a junction or directory symlink to it, and an 8.3 short spelling all open one
+folder, and app-path `Eq` keeps them apart on purpose (`crates/cmdr-fs/DETAILS.md` § "Design decisions the type rests
+on"). So "inside the source?" is never an app-path question: the local guard compares native `canonicalize` results on
+both sides (`to_native`, then `canonicalize`; ❌ never one canonical native path against an app path). `canonicalize`
+folds `subst`, junctions, symlinks, and 8.3 into the drive path, but leaves a loopback or mapped share as
+`\\?\UNC\localhost\D$\x` (verified on Windows 10 22H2, the builder, by hand, 2026-11-18), so copying `D:/x` into
+`//localhost/D$/x/sub` passes the guard and recurses until the disk fills. The fix is `file_identity` (volume serial
+plus 128-bit file id, an ancestor walk by identity); until then a move asks `same_device` (copy then delete when it
+can't tell), and a selection deduped by app path keeps two aliases as two items, whose second op meets an already-gone
+source, never a different file. Open: [#1639](https://github.com/getcmdr/cmdr/issues/1639).
+
 **Self-collision: a source that would land on ITSELF duplicates, and never prompts.** The rule, why it isn't a conflict,
 and why no policy answer is acceptable for it: `../DETAILS.md` § "Self-collision (duplicating in place)". What's
 specific to volumes:
@@ -842,7 +854,7 @@ refusal is the typed `VolumeError::InvalidName`, which fails that item the way a
   bridge spells it inside a joined `Path`), and `ListedFolder` joins it. A bridge folder folds to its canonical place
   (`//`, `/./`, a leading `//` on macOS and Linux), the same file. The walk's crossings back to `std::path` for the
   bodies that still take it are `listed_name.rs`'s `on_volume`, `std_of`, and `into_std` (the join's own buffer, no
-  copy, when the two spellings are one). Evidence: `docs/specs/app-path-plan.md` § 10a, third pass.
+  copy, when the two spellings are one).
 - **A walk reads a listed child's own path through `listed_name.rs::listed_path`** (`AppPath::from_listed_row`), ❌
   never `Path::new(&entry.path)` and the bridge back, which re-escapes a live escape as literal text once escapes are
   live: the merge walk's source side (each level holds its source folder typed too, `LevelAt`), the rename-merge, the
@@ -1225,8 +1237,9 @@ make it so:
 
 **The exception: a solid archive's member order.** `sequential_extract.rs`'s plan pass walks the tree through the same
 sorted merge, so its conflict prompts and folders follow tree order, but its data pass streams members in the archive's
-own order: decoding is one pass, so the stream decides. Each row still claims only its own state. § "One-pass sequential
-extract".
+own order: decoding is one pass, so the stream decides. Each row still claims only its own state. The serial copy's
+batched top-level files (several selected files of one such archive) start in archive order too, among their own slots,
+folders first as ever. § "One-pass sequential extract".
 
 Pinned by `copy_tree_order_tests.rs` (a reversed-listing source: the merge, both drivers, and a cross-volume move).
 
@@ -1286,9 +1299,8 @@ polling the outermost one polls every level below it, one stack frame per level.
   stands: the raise can be refused or capped by a low hard limit, and every other subsystem shares the same budget. The
   deep cells run under that cut (`local_deep_tree_tests.rs::on_a_thread`).
 
-Every walk the 2026-11-27 audit listed now keeps its depth on the heap; the one recursion left that it found is
-`cmdr-mtp`'s whole-subtree delete (`MtpDeleteScope::Tree`), which nothing in the app calls. ❌ A new walk that recurses
-per level, sync or async, needs a measured bound and its pin.
+Every walk the 2026-11-27 audit listed now keeps its depth on the heap. ❌ A new walk that recurses per level, sync or
+async, needs a measured bound and its pin.
 
 The pre-copy scan the walk waits on follows the same rule: the shared `cmdr_fs::volume::scan_walk` (ADB, NFS, restic,
 S3, SFTP, WebDAV, `skip_if_folder_refused`'s count) keeps its depth on the heap too (`cmdr-fs/DETAILS.md`).
@@ -1361,14 +1373,22 @@ behave differently from a one-file one); only its first open changes. `FileRun::
 the first ask and hands out each one's member stream, letting go of members nobody asked for (a file skipped on a
 conflict is never asked: the archive seeks past it where it can, so a skipped 8 MiB stored RAR entry costs a few
 chunks), and stopping or parking per drained chunk (`Taken::Stopped` ends the file cancelled). The batch only ever makes
-a copy cheaper, ❌ never fails one: a retry or rerun (each path is taken once), a file the stream already passed (the
-driver asked out of archive order), and every file after the extract refused or failed read the usual way, which reports
-their own typed errors. A lone file is its own single decode, and a folder keeps its own pass. Known limit: the driver
-asks in selection order, so a selection whose order differs from the archive's saves less (each file the stream passed
-reads alone; #1584). Pinned by `copy_sequential_batch_tests.rs` (one extract for a folder asking only the planned files,
-one for three selected files and no per-file read, a lone file's per-file read, an unknown-size member read alone) and
-`sequential_batch_tests.rs` (each path once, the passed-by fallback, a cancel during a solid drain stopping within a
-chunk), and `copy_sequential_batch_tests.rs::a_file_skipped_on_a_conflict_is_seeked_past_not_decoded` and
+a copy cheaper, ❌ never fails one: a retry or rerun (each path is taken once), a file the stream already passed (one
+the volume couldn't place, below), and every file after the extract refused or failed read the usual way, which reports
+their own typed errors. A lone file is its own single decode, and a folder keeps its own pass. **The batched files start
+in archive order**: before the serial driver starts, `SequentialBatch::in_stream_order` asks the source volume
+(`Volume::sequential_extract_order`, off the archive's parsed index) and puts the batched files, in that order, into the
+batched files' own slots of the tree-ordered source list. Folders and unbatched files keep their places, so folders
+still come first, and a volume answer that isn't the same set of files keeps the given order. Without it, files whose
+names sort against their archive order (`z.txt` packed before `a.txt`) each read alone. The person sees the honest
+order: each file's conflict prompt, progress row, outcome event, and journal row arrive as that file runs, so they
+follow the archive order among the files. Pinned by
+`copy_sequential_batch_tests.rs::files_selected_against_their_archive_order_decode_once` and
+`::a_skip_still_applies_per_file_in_archive_order` (no per-file read, one extract, a Skip still per file), and by
+`copy_sequential_batch_tests.rs` (one extract for a folder asking only the planned files, one for three selected files
+and no per-file read, a lone file's per-file read, an unknown-size member read alone) and `sequential_batch_tests.rs`
+(each path once, the passed-by fallback, a cancel during a solid drain stopping within a chunk), and
+`copy_sequential_batch_tests.rs::a_file_skipped_on_a_conflict_is_seeked_past_not_decoded` and
 `::a_damaged_member_between_two_selected_files_fails_only_the_file_after_it`.
 
 ## Server-side copy
@@ -1381,24 +1401,26 @@ modified time the same way (`crates/cmdr-operation-log/DETAILS.md` § "What a vo
 the byte path of a same-volume move whose renames copy (§ "A same-volume move whose renames copy").
 
 **Which sources a backend copies from is the BACKEND's decision**, from `source`'s concrete type and identity: the trait
-default answers only for the very same instance (through `copy_within`, so SFTP and ADB are unchanged), and S3 copies
-between any places of one account (`crates/cmdr-s3/DETAILS.md` § "Server-side copy"). ❗ Asking a server to copy a path
+default answers only for the very same instance (through `copy_within`, so SFTP and ADB are unchanged), S3 copies
+between any places of one account (`crates/cmdr-s3/DETAILS.md` § "Server-side copy"), and SMB between shares of one
+server and account (`crates/cmdr-smb/DETAILS.md` § "Server-side copy (copychunk)"). ❗ Asking a server to copy a path
 that belongs to a DIFFERENT server is not a failure; on one that holds a same-named file it is the wrong file, copied
 silently. So the engine never decides it from paths or ids; it hands over both volumes and takes the answer.
 
 **Nothing is staged for a pair that can't copy on the server.** `try_server_side_copy` first asks
 `Volume::may_copy_on_server_from(source)`, a pure predicate from the same concrete-type-and-identity test (default: the
-very same instance, on a backend that `supports_copy_within`; S3: any place of its account). `false` returns `Ok(None)`
-before the stage. That's nearly every transfer: anything to or from a local disk or MTP, and anything between two SMB
-shares. **Why**: asking every pair cost a stage, two persisted ledger records, and a delete of a temp nobody wrote, per
-file, all on the async worker. In ERR-PTRGY (an SMB-to-local move of 44 PDFs, Cmdr 0.50.0) one of those per-file deletes
-sat for 100 s before its `stat` returned, under `streaming 0/0` with no stall verdict possible. The root cause of that
-100 s is NOT confirmed: the bundle shows the `stat` of the never-written temp returning at 12:55:19.982 and nothing
-else, every ledger and staging lock is held only for in-memory work plus one local append, and the destination sat in a
-cloud-synced folder while the NAS was slow. The step is gone for that pair either way, and `TaskPhase::CopyingOnServer`
-plus a debug line per sub-step (asking, the answer with its elapsed time, the cleared stage) make the next one readable.
-Pinned by `strategy_server_side_copy_tests.rs::a_destination_that_cannot_copy_from_the_source_stages_nothing_for_it` and
-the cross-backend `conformance::assert_copy_within_matches_what_is_offered`, which catches a backend that implements
+very same instance, on a backend that `supports_copy_within`; S3: any place of its account; SMB: any share of its server
+and account). `false` returns `Ok(None)` before the stage. That's nearly every transfer: anything to or from a local
+disk or MTP. **Why**: asking every pair cost a stage, two persisted ledger records, and a delete of a temp nobody wrote,
+per file, all on the async worker. In ERR-PTRGY (an SMB-to-local move of 44 PDFs, Cmdr 0.50.0) one of those per-file
+deletes sat for 100 s before its `stat` returned, under `streaming 0/0` with no stall verdict possible. The root cause
+of that 100 s is NOT confirmed: the bundle shows the `stat` of the never-written temp returning at 12:55:19.982 and
+nothing else, every ledger and staging lock is held only for in-memory work plus one local append, and the destination
+sat in a cloud-synced folder while the NAS was slow. The step is gone for that pair either way, and
+`TaskPhase::CopyingOnServer` plus a debug line per sub-step (asking, the answer with its elapsed time, the cleared
+stage) make the next one readable. Pinned by
+`strategy_server_side_copy_tests.rs::a_destination_that_cannot_copy_from_the_source_stages_nothing_for_it` and the
+cross-backend `conformance::assert_copy_within_matches_what_is_offered`, which catches a backend that implements
 `copy_within` but forgets `supports_copy_within` (the engine would then never ask it).
 
 **`Ok(None)` means "do it the ordinary way"**, and that is the answer for everything except a clean success, a cancel,
@@ -2372,10 +2394,12 @@ source.
   levels a pass, so 8 stops the shortest loop near 16 levels. On a source whose listings hide links and that names no
   node (an SMB server that won't report index numbers), where no link is ever marked, `Descent`'s shared depth backstop
   stops it instead, with the same error.
-- **The cost**: one `reached_node` per folder descended (a `stat` on a local disk; one round trip on NFS and SMB;
-  nothing on a source that names no nodes), plus one per ancestor of the root, once. A link check reads the ids already
-  on the walk's stack, ❌ never the ancestors again: that was two calls per ancestor per link, ~800 round trips for one
-  link 400 levels down an SFTP tree.
+- **The cost**: one `reached_node` per folder descended (a `stat` on a local disk; nothing on a source that names no
+  nodes), plus one per ancestor of the root, once. On SMB and NFS a folder the listing doesn't mark as a link costs
+  nothing: its row names the same node (`FileEntry::node_id`, passed to `descend_into`), so only a marked link or a row
+  with no node pays the round trip. Pinned by `cmdr-fs` `link_walk_test.rs`. A link check reads the ids already on the
+  walk's stack, ❌ never the ancestors again: that was two calls per ancestor per link, ~800 round trips for one link
+  400 levels down an SFTP tree.
 
 Pinned by `link_cycle_tests.rs` (a link to `..` and to `.`, a pair, a move, a link elsewhere still followed, and the
 backstop on a source with no node ids),

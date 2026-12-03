@@ -24,6 +24,8 @@ func nonTextFixture(fieldBorder string) *VarTable {
 	vt.Differentiate["color-tab-band"] = "var(--color-accent-pop)"
 	vt.Light["color-text-primary"] = "#1a1a1a"
 	vt.Dark["color-text-primary"] = "#e8e8e8"
+	vt.Light["color-text-on-selection"] = "#1a1a1a"
+	vt.Dark["color-text-on-selection"] = "#e8e8e8"
 	vt.Light["color-accent-selection"] = "#b08505"
 	vt.Dark["color-accent-selection"] = "#836403"
 	vt.Light["color-server-icon"] = "var(--color-accent-pop)"

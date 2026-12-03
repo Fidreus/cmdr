@@ -251,6 +251,10 @@
   "@multiRename.notPortableSummary": {
     "sourceHash": "4eb996d"
   },
+  "multiRename.losingExtensionsSummary": "{scope, select, all {这次重命名会让所有文件失去扩展名。} other {这次重命名会让部分文件失去扩展名。}}",
+  "@multiRename.losingExtensionsSummary": {
+    "sourceHash": "ee4fb20"
+  },
   "multiRename.error.unclosed": "有个占位符缺少结尾的“]”",
   "@multiRename.error.unclosed": {
     "sourceHash": "aa4efba"

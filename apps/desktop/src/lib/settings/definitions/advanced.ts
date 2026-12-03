@@ -206,7 +206,7 @@ export const advancedSettings: SettingDefinitionSource[] = [
   },
   {
     // The once-ever toast when a key ran its command instead of typing into the quick
-    // filter (`file-explorer/pane/quick-filter-typing-hint.ts`). On once it's been shown;
+    // filter (`file-explorer/pane/type-to-jump/quick-filter-typing-hint.ts`). On once it's been shown;
     // turning it off brings the toast back once.
     id: 'fileExplorer.quickFilterTypingHintSeen',
     kind: 'state',
@@ -255,10 +255,12 @@ export const advancedSettings: SettingDefinitionSource[] = [
   // reading, never a repeat forever). On means "already shown, don't show it
   // again"; turning a row off makes the hint show once more the next time its
   // moment comes. The ids keep their feature prefixes: they are stored keys.
+  // A hint that's a toast raises it with `once: true` + `dismissal: 'persistent'`,
+  // so it says it's once-ever (`ui/DETAILS.md` § Toast system).
   // ------------------------------------------------------------------------
   {
     // The "What just happened?" toast the first quick filter raises
-    // (`file-explorer/pane/quick-filter-intro.ts`). ❌ Not a nudge: it explains
+    // (`file-explorer/pane/type-to-jump/quick-filter-intro.ts`). ❌ Not a nudge: it explains
     // what the user just did, so it takes no part in the nudge cooldown.
     id: 'fileExplorer.quickFilterIntroSeen',
     kind: 'state',
@@ -274,7 +276,7 @@ export const advancedSettings: SettingDefinitionSource[] = [
   },
   {
     // The toast after a background double-click first navigates up
-    // (`file-explorer/pane/pane-pointer.ts`).
+    // (`file-explorer/pane/input/pane-pointer.ts`).
     id: 'behavior.doubleClickOnPaneNotificationSeen',
     kind: 'state',
     section: ['Advanced'],
@@ -541,7 +543,7 @@ export const advancedSettings: SettingDefinitionSource[] = [
   },
   {
     // How long after a pattern edit Space, `-`, `*`, and other bound keys still type into
-    // the quick filter (`file-explorer/pane/quick-filter-typing.ts`). Longer than the jump
+    // the quick filter (`file-explorer/pane/type-to-jump/quick-filter-typing.ts`). Longer than the jump
     // delay: a wildcard typed after a short pause should still reach the pattern.
     id: 'fileExplorer.quickFilter.typingWindow',
     section: ['Advanced'],
@@ -704,6 +706,28 @@ export const advancedSettings: SettingDefinitionSource[] = [
       min: 0,
       max: 10000,
       step: 1,
+    },
+  },
+  {
+    // The biggest file inside an archive that Quick Look copies out to a temp to preview
+    // (`apps/desktop/src-tauri/src/quick_look/platform/macos/size_limit.rs`). Decimal MB like the other "(MB)" rows. Live-applied via
+    // `settings-applier.ts` → `setQuickLookSizeLimitMb`; the over-limit toast deep-links here.
+    id: 'advanced.quickLookSizeLimitMb',
+    section: ['Advanced'],
+    cardKey: 'settings.advanced.card.historyAndLimits',
+    labelKey: 'settings.advanced.quickLookSizeLimitMb.label',
+    descriptionKey: 'settings.advanced.quickLookSizeLimitMb.description',
+    descriptionInTip: true,
+    keywordsKey: 'settings.advanced.quickLookSizeLimitMb.keywords',
+    terms: ['zip'],
+    needsCapability: 'quickLook',
+    type: 'number',
+    default: 50,
+    component: 'number-input',
+    constraints: {
+      min: 1,
+      max: 10000,
+      step: 10,
     },
   },
   {

@@ -35,8 +35,8 @@
     }
 </script>
 
-<div class="toast-body">
-    <span class="title">{title}</span>
+<div data-toast="operation-failure">
+    <span class="title type-small-heading">{title}</span>
     {@render children?.()}
     <ToastActions>
         {#if report}
@@ -51,14 +51,3 @@
         <Button size="mini" variant="secondary" onclick={showInQueue}>{tString('queue.failureToast.action')}</Button>
     </ToastActions>
 </div>
-
-<style>
-    .toast-body {
-        font-size: var(--font-size-sm);
-    }
-
-    .title {
-        color: var(--color-text-primary);
-        font-weight: 600;
-    }
-</style>

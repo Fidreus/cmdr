@@ -19,7 +19,9 @@ paths-ignore:
   - apps/desktop/test/fixtures
   - apps/desktop/test/e2e-*
   # Rust test code that sits in its own files (`#[cfg(test)] mod foo_test;` and friends), and the
-  # test harnesses that live-server suites share (`cmdr-s3`'s `volume/testing/`).
+  # test harnesses that live-server suites share (`cmdr-s3`'s `volume/testing/`). Only these names
+  # keep such a file out: the extractor still reads a `#[cfg(test)]`-gated file on its own, so a
+  # test-only file needs a matching name (`*_test_support.rs` for helpers and test data).
   - '**/*_test.rs'
   - '**/*_tests.rs'
   - '**/tests.rs'

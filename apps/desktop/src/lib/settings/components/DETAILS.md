@@ -68,6 +68,10 @@ control sits flush against the card's right edge. There's no layout prop; all of
   of their own. A slider's readout aligns to its end, so a short value still ends on the card's edge. The row matches
   them by the house `.text-field` frame class and the slider thumb's `role="slider"`. A radio list carrying a field on
   one option's line (the custom date format) is excluded: it sizes by its options.
+- **A slider in a card with toggle groups takes their shared width instead**, so its edges line up with theirs (text
+  size above UI density). It joins the card's subgrid without sizing the track: its natural width stays under any toggle
+  group's. Every slider control is `flex-end`, so a slider pinned mid-drag (`../../ui/DETAILS.md` § Slider) keeps its
+  right edge on the card's while the toggle track grows or shrinks around it.
 - **One-line controls center** on the label column, so a short control beside a multi-line description sits in its
   middle.
 - **A radio list top-aligns**, with the label line given one radio option's line height (`RadioGroup`'s item padding
@@ -84,8 +88,15 @@ Every `SettingToggleGroup` in one card takes the width of the widest, so their l
 ones; the segments share the extra space (`ui/ToggleGroup`'s `stretch`). Pure CSS in `SettingRow.svelte`, no measuring:
 
 - `SettingToggleGroup` wraps its group in a `data-shared-width` element: the marker `SettingRow` looks for.
-- A `SectionCard` holding such a row becomes a `minmax(0, 1fr) auto` grid, and every child spans both tracks. Rows with
-  a shared-width control turn into subgrids (row, then header), which puts their control in the `auto` track.
+- A `SectionCard` holding such a row becomes a `minmax(min(7rem, 35%), 1fr) minmax(0, auto)` grid, and every child spans
+  both tracks. Rows with a shared-width control turn into subgrids (row, then header), which puts their control in the
+  `auto` track.
+- **Too narrow, the groups squeeze; they never spill.** The label column keeps its floor, the control track takes the
+  rest and no more, controls carry `min-width: 0`, and a squeezed group truncates its labels (`ui/ToggleGroup`'s
+  `stretch`). Why: a card narrower than its widest group (a big text size mid-drag before the window resizes, a long
+  translation) overlapped the labels, spilled past the card, and toggled a horizontal scrollbar that moved the text-size
+  slider under the cursor (#1603). The window's min width (`settingsMinWidth` in `../settings-window.ts`) is what keeps
+  English at natural width at rest.
 - The grid spec keeps any item spanning a flexible track out of the content-sized tracks' sizing, so the `auto` track is
   exactly as wide as the widest toggle group, and the other rows lay out as before.
 - A row only joins when it's a DIRECT child of the card's box. A section that wraps rows in its own element opts those
@@ -126,8 +137,8 @@ Practical fallout worth knowing:
 
 - The registry's `sliderStops` feed the slider's ticks AND its magnetic snap targets, so a stop is both visible and
   sticky. A `number-input` row ignores `sliderStops`; it clamps to `min`/`max` and steps by `step`.
-- Double-clicking the thumb resets to the registry default. There's no equivalent gesture on the number input; the row's
-  reset pip (`SettingRow`) covers it.
+- Double-clicking the thumb or track resets to the registry default. There's no equivalent gesture on the number input;
+  the row's reset pip (`SettingRow`) covers it.
 - `maxOverride` exists for a ceiling that isn't known until runtime (image-index parallelism, capped at this machine's
   CPU count). The registry keeps a static fallback so search and off-runtime rendering still work.
 - A slider's readout joins the value and `unit` with NO space (`125%`), and `ariaValueText` carries the same string so

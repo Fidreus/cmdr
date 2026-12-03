@@ -1,16 +1,17 @@
 # Cmdr
 
-This file is for AI agents. Human contributors, see `CONTRIBUTING.md`.
+For AI agents (human contributors: `CONTRIBUTING.md`).
 
 Cmdr is an extremely fast, keyboard-first two-pane file manager in Rust, free for personal use on macOS (BSL license),
-at [getcmdr.com](https://getcmdr.com). Started 2025-12-25; in open beta with a few dozen early-stage-aware users.
+at [getcmdr.com](https://getcmdr.com). Started 2025-12-25; in open beta with hundreds of active users across 17 locales
+and enterprise evaluations.
 
-This is a monorepo of four apps:
+Monorepo of four apps:
 
 - **`apps/desktop/`**: the app itself (Rust + Tauri 2 backend, Svelte 5 + TypeScript frontend).
 - **`apps/website/`**: getcmdr.com marketing site (Astro + Tailwind v4).
 - **`apps/api-server/`**: Cloudflare Worker + Hono (licensing, telemetry, crash/error reports, downloads, admin).
-- **`apps/analytics-dashboard/`**: private SvelteKit metrics dashboard on CF Pages.
+- **`apps/analytics-dashboard/`**: private SvelteKit metrics dashboard, a Cloudflare Worker with static assets.
 
 Shared tooling: the Go check runner (`scripts/check/CLAUDE.md`).
 
@@ -121,15 +122,15 @@ Writing them:
   (sort vocabulary), `cmdr-brief-columns` (Brief columns), `cmdr-local` (local disk), `cmdr-media-meta` (media tags),
   `cmdr-menu` (menu bar data), `cmdr-operation-log` (mutation journal, rollback planner), `cmdr-operations` (write
   engine), `cmdr-platform-cfg` (platform cfgs), `cmdr-viewer` (viewer), `cmdr-multi-rename` (⌃M), `cmdr-about` (item
-  facts), `cmdr-update-trust`, `cmdr-update-manifest`, `cmdr-listing-wasm` (listing engine in a browser), and two dev
-  CLIs carry no `tauri`, enforced by `index-crate-isolation`; plus `fsevent-stream` (our FSEvents fork).
+  facts), `cmdr-update-trust`, `cmdr-update-manifest`, `cmdr-demo` (getcmdr.com/demo's engines in a browser), and two
+  dev CLIs carry no `tauri`, enforced by `index-crate-isolation`; plus `fsevent-stream` (our FSEvents fork).
 - `brand/`: brand and press-kit assets.
 - `docs/`: `docs/architecture.md` (the map), `docs/guides/` (how-tos), `tooling/` (service and workflow references),
   `docs/business/README.md` (pricing, licensing, product facts), `docs/specs/DETAILS.md` (big design docs; open work is
   GitHub issues, ❌ not specs), `docs/notes/README.md`, `style-guide.md`, `design-principles.md`, `security.md`,
   `maintenance.md`.
-- `tools/`: dev tooling outside every workspace and check: `tools/intellij-plugin/`, `tools/privatesize-poc/README.md`,
-  and `tools/demo-video/CLAUDE.md` (Remotion videos).
+- `tools/`: dev tooling outside every workspace and check: `tools/intellij-plugin/` and `tools/demo-video/CLAUDE.md`
+  (Remotion videos).
 - `vendor/`: third-party crates we patch (today `notify`, `rc-zip`, and `tauri-plugin-store`), swapped in via
   `[patch.crates-io]` and identical to upstream apart from the fix its `CMDR-PATCH.md` lists. Tooling skips it;
   `desktop-rust-vendor-patch-applied` guards the patch.
@@ -193,8 +194,8 @@ inventory). Desktop-specific test, MCP, and E2E mechanics live in `apps/desktop/
 - An **outside contributor's PR**: land it without asking them for anything, and have GitHub mark it merged.
   `docs/guides/handling-prs.md`.
 - **Landing**: a worktree branch reaches `main` only through `pnpm land`, on green CI (the lead lands in the background;
-  ETA: `pnpm land eta`). Push each green milestone with `pnpm land -no-wait`: a light run (all but macOS and E2E).
-  Several ready branches land as one batch (`docs/guides/multi-agent-refactors.md`). `scripts/land/CLAUDE.md`.
+  ETA: `pnpm land eta`). Push each green milestone with `pnpm land -no-wait`: a light run (all but macOS and E2E). Green
+  branches land as is; batch the rest (`docs/guides/multi-agent-refactors.md`). `scripts/land/CLAUDE.md`.
 - Commits: nobody reads PRs, so the message explains the change. Conventional-commits style, leading with impact: the
   title says what the change achieves and why, which feeds our release notes. No title length cap, comprehensive bodies
   fine, no wraps, entities in backticks. Never `Co-Authored-By`.

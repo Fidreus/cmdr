@@ -31,7 +31,7 @@ not by our golden fixture. The two paths share the `FriendlyErrorMessage` shape 
    `t()`; see the catalog boundary below), substitutes its escaped runtime params (`{path}` / `{osMessage}` tokens), and
    substitutes localized macOS pane labels via `expandSystemStrings(...)`.
 4. `ErrorPane` renders the result. The explanation / suggestion go through the single `renderErrorMarkdown` → snarkdown
-   → `{@html}` site (`../file-explorer/pane/error-pane-utils.ts`); the title and `raw_detail` are plain text.
+   → `{@html}` site (`../file-explorer/pane/alt-views/error-pane-utils.ts`); the title and `raw_detail` are plain text.
 
 ## Markdown escaping (the XSS-load-bearing contract)
 
@@ -133,11 +133,11 @@ never ask the OS. The mechanism is `../intl/DETAILS.md` § Platform variants; th
   iterates the golden's own keys, and a reason added after the move (`remotePermissionDenied`) has no pre-change output
   to be pinned against, so it lives in the style matrix only.
 - **The Windows and Linux goldens** (`friendly_error_golden.windows.json`, `.linux.json`) pin what those OSes read for
-  the same matrix. They were generated once from the factories, read line by line against
-  `docs/notes/windows-port/copy-final.json`, and frozen under the same rule as the macOS one: hand-edit the values a
-  deliberate change touches, never regenerate. They carry the macOS golden's `category` / `retryHint` / `actionKind`
-  (Rust's classification doesn't vary by OS) and exactly its key set, which the parity test asserts. The input matrix
-  lives in `friendly-error-matrix.ts`, shared by all three.
+  the same matrix. They were generated once from the factories, read line by line against the per-OS copy pass's record
+  (David's review of 2026-11-12; git history has it as `copy-final.json` in the Windows port notes), and frozen under
+  the same rule as the macOS one: hand-edit the values a deliberate change touches, never regenerate. They carry the
+  macOS golden's `category` / `retryHint` / `actionKind` (Rust's classification doesn't vary by OS) and exactly its key
+  set, which the parity test asserts. The input matrix lives in `friendly-error-matrix.ts`, shared by all three.
 - **`friendly-error-style.test.ts`**: iterates every listing reason × representative params, every git kind, every
   provider × category, and every `ConnectRefusalKind` the sign-in sheet words, asserting the rendered output obeys the
   writing rules (no "error" / "failed" / trivializing words). The friendly-error part runs once per OS, so every

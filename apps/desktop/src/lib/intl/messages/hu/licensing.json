@@ -434,7 +434,7 @@
   },
   "licensing.section.includedAi": "Cmdr AI, a béta alatt ingyenes, a saját API-kulcsoddal vagy az eszközön",
   "@licensing.section.includedAi": {
-    "sourceHash": "1fec548"
+    "sourceHash": "96ef46c"
   },
   "licensing.section.commercialNeeded": "Ha munkára használod a Cmdrt, akár alkalmazottként, akár megbízásos munkában vagy a saját vállalkozásodban, kereskedelmi licenc kell hozzá. Előtte legfeljebb 14 napig munka közben is kipróbálhatod.",
   "@licensing.section.commercialNeeded": {

@@ -24,6 +24,14 @@
   "@fileOperations.delete.noTrashWarningRest": {
     "sourceHash": "0d73f99"
   },
+  "fileOperations.delete.s3VersionsKeptEnabled": "Bộ chứa này giữ lại các phiên bản, nên các tệp đã xóa vẫn được lưu (và tính phí) dưới dạng phiên bản cũ cho đến khi bạn xóa chúng trong bảng điều khiển của nhà cung cấp.",
+  "@fileOperations.delete.s3VersionsKeptEnabled": {
+    "sourceHash": "cb3c01e"
+  },
+  "fileOperations.delete.s3VersionsKeptSuspended": "Bộ chứa này từng giữ lại các phiên bản, nên các phiên bản cũ của những tệp này có thể vẫn được lưu (và tính phí) cho đến khi bạn xóa chúng trong bảng điều khiển của nhà cung cấp.",
+  "@fileOperations.delete.s3VersionsKeptSuspended": {
+    "sourceHash": "91d859b"
+  },
   "fileOperations.delete.cloudOnlineOnlyMixedWarning": "{platform, select, windows {Một phần lựa chọn của bạn chỉ có trực tuyến. Chuyển chúng vào Thùng rác sẽ <strong>tải chúng về trước</strong>. Vì vậy ở đây Cmdr chỉ đề nghị <strong>xóa</strong> toàn bộ lựa chọn. Sẽ không có bản sao nào trong Thùng rác, nhưng các dịch vụ đám mây thường giữ các tệp đã xóa khoảng 30 ngày. Hãy chọn “Xóa vĩnh viễn” nếu bạn đồng ý xóa, nếu không hãy hủy hộp thoại này rồi tải về tất cả tệp để dùng ngoại tuyến trước, hoặc bỏ chọn tất cả tệp chỉ có trực tuyến.} other {Một phần lựa chọn của bạn chỉ có trực tuyến. Chuyển chúng vào thùng rác sẽ <strong>tải chúng về trước</strong>. Vì vậy ở đây Cmdr chỉ đề nghị <strong>xóa</strong> toàn bộ lựa chọn. Sẽ không có bản sao nào trong thùng rác, nhưng các dịch vụ đám mây thường giữ thùng rác riêng của họ khoảng 30 ngày. Hãy bấm “Xóa” nếu bạn đồng ý xóa, nếu không hãy hủy hộp thoại này rồi tải về tất cả tệp để dùng ngoại tuyến trước, hoặc bỏ chọn tất cả tệp chỉ có trực tuyến.}}",
   "@fileOperations.delete.cloudOnlineOnlyMixedWarning": {
     "sourceHash": "88a6cc7"
@@ -308,13 +316,69 @@
   "@fileOperations.transferDialog.hardlinkNote": {
     "sourceHash": "acac507"
   },
-  "fileOperations.transferDialog.compressLevelCaption": "Mức cao hơn tạo ra tệp zip nhỏ hơn nhưng nén lâu hơn.",
+  "fileOperations.transferDialog.compressLevelCaption": "Mức cao hơn tạo ra tệp lưu trữ nhỏ hơn nhưng nén lâu hơn.",
   "@fileOperations.transferDialog.compressLevelCaption": {
-    "sourceHash": "58924a1"
+    "sourceHash": "fe2e981"
+  },
+  "fileOperations.transferDialog.compressPassword.toggle": "Bảo vệ bằng mật khẩu",
+  "@fileOperations.transferDialog.compressPassword.toggle": {
+    "sourceHash": "9bb8dcd"
+  },
+  "fileOperations.transferDialog.compressPassword.label": "Mật khẩu",
+  "@fileOperations.transferDialog.compressPassword.label": {
+    "sourceHash": "e7cf3ef"
+  },
+  "fileOperations.transferDialog.compressPassword.confirmLabel": "Xác nhận mật khẩu",
+  "@fileOperations.transferDialog.compressPassword.confirmLabel": {
+    "sourceHash": "5ac265f"
+  },
+  "fileOperations.transferDialog.compressPassword.mismatch": "Hai mật khẩu chưa khớp.",
+  "@fileOperations.transferDialog.compressPassword.mismatch": {
+    "sourceHash": "3172160"
+  },
+  "fileOperations.transferDialog.compressPassword.info": "{platform, select, macos {Tên tệp vẫn hiển thị; chỉ nội dung bị khóa. Finder không mở được các tệp zip này, nhưng 7-Zip, Keka, The Unarchiver và Cmdr thì mở được.} windows {Tên tệp vẫn hiển thị; chỉ nội dung bị khóa. File Explorer không mở được các tệp zip này, nhưng 7-Zip và Cmdr thì mở được.} other {Tên tệp vẫn hiển thị; chỉ nội dung bị khóa. Trình quản lý tệp của bạn có thể không mở được các tệp zip này, nhưng 7-Zip và Cmdr thì mở được.}}",
+  "@fileOperations.transferDialog.compressPassword.info": {
+    "sourceHash": "5f36f37"
+  },
+  "fileOperations.transferDialog.compressPassword.info7z": "{platform, select, macos {Tên tệp vẫn hiển thị, trừ khi bạn mã hóa cả tên tệp. Finder không mở được tệp nén 7z, nhưng 7-Zip, Keka, The Unarchiver và Cmdr thì mở được.} windows {Tên tệp vẫn hiển thị, trừ khi bạn mã hóa cả tên tệp. File Explorer không mở được tệp nén 7z được bảo vệ bằng mật khẩu, nhưng 7-Zip và Cmdr thì mở được.} other {Tên tệp vẫn hiển thị, trừ khi bạn mã hóa cả tên tệp. Trình quản lý tệp của bạn có thể không mở được các tệp nén 7z này, nhưng 7-Zip và Cmdr thì mở được.}}",
+  "@fileOperations.transferDialog.compressPassword.info7z": {
+    "sourceHash": "8462fa9"
+  },
+  "fileOperations.transferDialog.compressPassword.encryptFilenames": "Mã hóa tên tệp",
+  "@fileOperations.transferDialog.compressPassword.encryptFilenames": {
+    "sourceHash": "5406bb7"
+  },
+  "fileOperations.transferDialog.compressOptions.toggle": "Tùy chọn",
+  "@fileOperations.transferDialog.compressOptions.toggle": {
+    "sourceHash": "d0db8b5"
+  },
+  "fileOperations.transferDialog.compressOptions.summary": "{format} · mức {level}{protected, select, yes { · được bảo vệ bằng mật khẩu} other {}}",
+  "@fileOperations.transferDialog.compressOptions.summary": {
+    "sourceHash": "43b5210"
+  },
+  "fileOperations.transferDialog.compressOptions.heldOpen": "Hãy nhập xong mật khẩu trước, hoặc bỏ chọn “Bảo vệ bằng mật khẩu”.",
+  "@fileOperations.transferDialog.compressOptions.heldOpen": {
+    "sourceHash": "b81e8ea"
+  },
+  "fileOperations.transferDialog.compressFormatLabel": "Định dạng",
+  "@fileOperations.transferDialog.compressFormatLabel": {
+    "sourceHash": "2f34366"
+  },
+  "fileOperations.transferDialog.compressPassword.infoLabel": "Về tệp nén được bảo vệ bằng mật khẩu",
+  "@fileOperations.transferDialog.compressPassword.infoLabel": {
+    "sourceHash": "1e4708d"
   },
   "fileOperations.transferDialog.estimatedSize": "Kích cỡ ước tính",
   "@fileOperations.transferDialog.estimatedSize": {
     "sourceHash": "d5f39d7"
+  },
+  "fileOperations.transferDialog.estimatedSizeUpTo": "Kích cỡ ước tính, tối đa",
+  "@fileOperations.transferDialog.estimatedSizeUpTo": {
+    "sourceHash": "7d1e565"
+  },
+  "fileOperations.transferDialog.estimatedSizeUpToTooltip": "Ước tính sơ bộ kích cỡ tệp zip sau khi nén. Tệp 7z hầu như luôn nhỏ hơn.",
+  "@fileOperations.transferDialog.estimatedSizeUpToTooltip": {
+    "sourceHash": "bff3e0f"
   },
   "fileOperations.transferDialog.estimatedSizeTooltip": "Ước tính sơ bộ kích cỡ tệp zip sau khi nén. Kích cỡ thực tế có thể khác.",
   "@fileOperations.transferDialog.estimatedSizeTooltip": {
@@ -464,9 +528,9 @@
   "@fileOperations.transferDialog.pathErrorAlreadyThere": {
     "sourceHash": "1bf762e"
   },
-  "fileOperations.transferDialog.pathErrorNotZip": "Tên tệp lưu trữ phải kết thúc bằng “.zip”.",
-  "@fileOperations.transferDialog.pathErrorNotZip": {
-    "sourceHash": "7700864"
+  "fileOperations.transferDialog.pathErrorNotArchive": "Tên tệp lưu trữ phải kết thúc bằng “.zip” hoặc “.7z”.",
+  "@fileOperations.transferDialog.pathErrorNotArchive": {
+    "sourceHash": "359e659"
   },
   "fileOperations.transferDialog.confirmCopy": "Sao chép",
   "@fileOperations.transferDialog.confirmCopy": {

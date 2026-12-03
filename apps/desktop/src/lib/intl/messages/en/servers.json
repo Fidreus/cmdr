@@ -26,7 +26,7 @@
   },
   "servers.hub.addServer": "Add server…",
   "@servers.hub.addServer": {
-    "description": "The last row of the Servers list, which opens the form for typing a new server. VERB phrase, imperative. The ellipsis is the single character … (U+2026) and means \"this opens something\"; keep it.",
+    "description": "The last row of the Servers list, which opens the form for typing a new server. VERB phrase, imperative. The trailing ellipsis means “this opens something”: keep one, in your locale’s ellipsis glyph.",
     "screenshot": "servers-hub.png"
   },
   "servers.hub.status.connected": "Connected",
@@ -115,7 +115,7 @@
   },
   "servers.paneState.connecting": "Connecting to {name}…",
   "@servers.paneState.connecting": {
-    "description": "Heading of the pane view shown while Cmdr opens a connection to a server. {name} is the server’s display name. The ellipsis is the single character … (U+2026).",
+    "description": "Heading of the pane view shown while Cmdr opens a connection to a server. {name} is the server’s display name. Keep the trailing ellipsis, in your locale’s ellipsis glyph.",
     "screenshot": "servers-hub.png",
     "screenshotNote": "Shown inside a file pane while it connects to a server: \"Connecting…\", \"Signed out\", a changed host key, or a \"Reconnecting…\" state with a countdown and Retry/Cancel controls. This shows the servers list those connections start from; your string appears in the pane, in the same network context."
   },
@@ -550,7 +550,7 @@
   },
   "servers.sheet.ejecting": "{platform, select, macos {Ejecting…} windows {Disconnecting…} other {Unmounting…}}",
   "@servers.sheet.ejecting": {
-    "description": "Replaces the Eject and save button's label (servers.sheet.ejectAndSave) while Cmdr ejects the shares still mounted from the old address. A share whose server stopped answering can take up to half a minute. The ellipsis is the single character … (U+2026)."
+    "description": "Replaces the Eject and save button's label (servers.sheet.ejectAndSave) while Cmdr ejects the shares still mounted from the old address. A share whose server stopped answering can take up to half a minute. Keep the trailing ellipsis, in your locale’s ellipsis glyph."
   },
   "servers.sheet.addedToast": "{name} is saved in your Servers list.",
   "@servers.sheet.addedToast": {
@@ -576,7 +576,7 @@
   },
   "servers.sheet.connecting": "Connecting…",
   "@servers.sheet.connecting": {
-    "description": "Replaces the main button's label while the sheet is waiting for the server. The ellipsis is the single character … (U+2026).",
+    "description": "Replaces the main button's label while the sheet is waiting for the server. Keep the trailing ellipsis, in your locale’s ellipsis glyph.",
     "screenshot": "server-sign-in-refused-local-network.png",
     "screenshotNote": "Your string isn’t visible in this screenshot. It shows up in another state of this screen, like an open menu or tooltip, a running step, or further down a list. Use the description for the meaning and this image for the context."
   },
@@ -1016,7 +1016,7 @@
   },
   "servers.sheet.browse": "Browse…",
   "@servers.sheet.browse": {
-    "description": "Button beside the key-file field; it opens the system file picker. VERB, imperative. The ellipsis is the single character … (U+2026) and means “this opens something”; keep it.",
+    "description": "Button beside the key-file field; it opens the system file picker. VERB, imperative. The trailing ellipsis means “this opens something”: keep one, in your locale’s ellipsis glyph.",
     "screenshot": "server-sign-in-refused-local-network.png",
     "screenshotNote": "Your string isn’t visible in this screenshot. It shows up in another state of this screen, like an open menu or tooltip, a running step, or further down a list. Use the description for the meaning and this image for the context."
   },
@@ -1183,7 +1183,7 @@
   },
   "servers.paneState.signIn": "Sign in…",
   "@servers.paneState.signIn": {
-    "description": "Button that opens the form for signing in to the server again. VERB phrase, imperative. The ellipsis is the single character … (U+2026) and means “this opens something”; keep it.",
+    "description": "Button that opens the form for signing in to the server again. VERB phrase, imperative. The trailing ellipsis means “this opens something”: keep one, in your locale’s ellipsis glyph.",
     "screenshot": "servers-hub.png",
     "screenshotNote": "Shown inside a file pane while it connects to a server: \"Connecting…\", \"Signed out\", a changed host key, or a \"Reconnecting…\" state with a countdown and Retry/Cancel controls. This shows the servers list those connections start from; your string appears in the pane, in the same network context."
   },
@@ -1243,13 +1243,13 @@
   },
   "servers.paneState.tryAnotherPassword": "Try another password…",
   "@servers.paneState.tryAnotherPassword": {
-    "description": "Button under the refused-guest-session message in a file pane. It opens the sign-in form for this share, where the person types the password again. VERB phrase, imperative, short control label. The ellipsis is the single character … (U+2026) and means “this opens something”; keep it.",
+    "description": "Button under the refused-guest-session message in a file pane. It opens the sign-in form for this share, where the person types the password again. VERB phrase, imperative, short control label. The trailing ellipsis means “this opens something”: keep one, in your locale’s ellipsis glyph.",
     "screenshot": "servers-hub.png",
     "screenshotNote": "Shown inside a file pane while it connects to a server: \"Connecting…\", \"Signed out\", a changed host key, or a \"Reconnecting…\" state with a countdown and Retry/Cancel controls. This shows the servers list those connections start from; your string appears in the pane, in the same network context."
   },
   "servers.paneState.reconnecting": "Reconnecting to {name}…",
   "@servers.paneState.reconnecting": {
-    "description": "Heading of the pane view shown while Cmdr keeps trying to bring back a server connection that dropped. ❗ NOT a first connection: the session existed and Cmdr is getting it back on its own. {name} is the server’s display name. The ellipsis is the single character … (U+2026).",
+    "description": "Heading of the pane view shown while Cmdr keeps trying to bring back a server connection that dropped. ❗ NOT a first connection: the session existed and Cmdr is getting it back on its own. {name} is the server’s display name. Keep the trailing ellipsis, in your locale’s ellipsis glyph.",
     "placeholders": {
       "name": "the server’s display name"
     },

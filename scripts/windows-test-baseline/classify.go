@@ -41,7 +41,7 @@ type tag struct {
 	Unread bool
 }
 
-// A test named here has a known cause its output doesn't spell (from the plan's § "Windows failures, mapped").
+// A test named here has a known cause its output doesn't spell (read by hand from the builder's 2026-11-18 logs).
 var namedCauses = []struct {
 	crate, contains string
 	cluster         cluster
@@ -186,7 +186,7 @@ func sharedModules(a, b string) int {
 }
 
 // The app modules the app path conversion's file system and listings half owns; the rest of the app is its
-// operations and tools half (`docs/specs/app-path-plan.md` names the two).
+// operations and tools half (the two halves of #1225's app conversion).
 var appFileSystemHalf = []string{"file_system::", "listing_host::", "volumes::", "commands::", "go_to_path::", "favorites::", "recents::", "file_viewer::", "native_drag::", "about::", "network::"}
 
 // fixedOwners names the owner of each cluster that has one whatever the crate.

@@ -49,7 +49,7 @@
 </script>
 
 {#if !dismissed}
-    <p class="ai-hint" data-ai-hint={why.kind}>
+    <p class="ai-hint type-fine-print" data-ai-hint={why.kind}>
         <span class="hint-glyph" aria-hidden="true"><Icon name="info" size={13} /></span>
         <span class="hint-text">
             {tString(HINT_LINE[why.kind])}
@@ -70,7 +70,6 @@
         gap: var(--spacing-xs);
         align-items: center;
         margin: 0;
-        font-size: var(--font-size-xs);
         color: var(--color-text-secondary);
     }
 

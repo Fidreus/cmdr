@@ -218,7 +218,7 @@ Timestamp: ${info.timestamp}
                             })}
                             <div class="advanced-setting-row">
                 <div class="setting-info">
-                    <div class="setting-name">
+                    <div class="setting-name type-field-label">
                         {#if modified}
                             <span class="modified-dot">●</span>
                         {/if}
@@ -303,8 +303,6 @@ Timestamp: ${info.timestamp}
         background: var(--color-warning-bg);
         border: 1px solid var(--color-warning);
         border-radius: var(--radius-md);
-        color: var(--color-text-primary);
-        font-size: var(--font-size-sm);
         margin-bottom: var(--spacing-lg);
     }
 
@@ -363,9 +361,6 @@ Timestamp: ${info.timestamp}
     }
 
     .setting-name {
-        font-weight: 500;
-        color: var(--color-text-primary);
-        font-size: var(--font-size-sm);
         display: flex;
         align-items: center;
         gap: var(--spacing-xs);
@@ -373,7 +368,7 @@ Timestamp: ${info.timestamp}
 
     .modified-dot {
         color: var(--color-accent-text);
-        font-size: var(--font-size-xs);
+        font-size: var(--font-size-xs); /* allowed-typography: 10px text in accent-text: no named style carries it */
     }
 
     .search-highlight {
@@ -385,13 +380,11 @@ Timestamp: ${info.timestamp}
 
     .setting-description {
         color: var(--color-text-secondary);
-        font-size: var(--font-size-sm);
         margin-top: var(--spacing-xxs);
     }
 
     .setting-default {
         color: var(--color-text-tertiary);
-        font-size: var(--font-size-sm);
         margin-top: var(--spacing-xs);
         display: flex;
         align-items: center;
@@ -403,7 +396,7 @@ Timestamp: ${info.timestamp}
         background: none;
         border: none;
         color: var(--color-accent-text);
-        font-size: var(--font-size-sm);
+        font-size: var(--font-size-sm); /* allowed-typography: 12px text in accent-text: no named style carries it */
         cursor: default;
         text-decoration: underline;
     }

@@ -64,15 +64,18 @@ pub fn fold_name(name: &str) -> String {
 }
 
 /// Errors from the operation-log store.
-#[derive(Debug)]
+#[derive(Debug, thiserror::Error)]
 pub enum OperationLogStoreError {
     /// SQLite refused a statement or an open.
-    Sqlite(rusqlite::Error),
+    #[error("operation-log sqlite error: {0}")]
+    Sqlite(#[from] rusqlite::Error),
     /// The filesystem refused (creating the data dir, removing an unparseable file).
-    Io(std::io::Error),
+    #[error("operation-log io error: {0}")]
+    Io(#[from] std::io::Error),
     /// The on-disk schema version is newer than this build's ladder (a
     /// downgrade). Refused, never destroyed — the newer DB may hold data this
     /// build can't represent.
+    #[error("operation-log schema downgrade (found v{found}, this build expects v{expected})")]
     SchemaDowngrade {
         /// The version the file carries.
         found: u32,
@@ -82,44 +85,13 @@ pub enum OperationLogStoreError {
     /// A stored classification token didn't parse to a known enum variant (a
     /// newer schema wrote it, or corruption). Carried for logging only; never
     /// branched on for control flow.
+    #[error("operation-log undecodable token in {column}: {value:?}")]
     Decode {
         /// The column the token came from.
         column: &'static str,
         /// The token as stored.
         value: String,
     },
-}
-
-impl std::fmt::Display for OperationLogStoreError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            OperationLogStoreError::Sqlite(e) => write!(f, "operation-log sqlite error: {e}"),
-            OperationLogStoreError::Io(e) => write!(f, "operation-log io error: {e}"),
-            OperationLogStoreError::SchemaDowngrade { found, expected } => {
-                write!(
-                    f,
-                    "operation-log schema downgrade (found v{found}, this build expects v{expected})"
-                )
-            }
-            OperationLogStoreError::Decode { column, value } => {
-                write!(f, "operation-log undecodable token in {column}: {value:?}")
-            }
-        }
-    }
-}
-
-impl std::error::Error for OperationLogStoreError {}
-
-impl From<rusqlite::Error> for OperationLogStoreError {
-    fn from(e: rusqlite::Error) -> Self {
-        OperationLogStoreError::Sqlite(e)
-    }
-}
-
-impl From<std::io::Error> for OperationLogStoreError {
-    fn from(e: std::io::Error) -> Self {
-        OperationLogStoreError::Io(e)
-    }
 }
 
 /// Is this a file we can never parse as a SQLite DB (garbage bytes, corrupt

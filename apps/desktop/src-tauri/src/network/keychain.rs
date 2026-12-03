@@ -28,28 +28,19 @@ pub struct SmbCredentials {
 }
 
 /// Error types for Keychain operations.
-#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type, thiserror::Error)]
 #[serde(rename_all = "snake_case", tag = "type", content = "message")]
 pub enum KeychainError {
     /// Credentials not found
+    #[error("Credentials not found: {0}")]
     NotFound(String),
     /// Access denied (user cancelled or insufficient permissions)
+    #[error("Credential access denied: {0}")]
     AccessDenied(String),
     /// Other error
+    #[error("Credential error: {0}")]
     Other(String),
 }
-
-impl std::fmt::Display for KeychainError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::NotFound(msg) => write!(f, "Credentials not found: {}", msg),
-            Self::AccessDenied(msg) => write!(f, "Credential access denied: {}", msg),
-            Self::Other(msg) => write!(f, "Credential error: {}", msg),
-        }
-    }
-}
-
-impl std::error::Error for KeychainError {}
 
 impl KeychainError {
     /// The variant as a stable log token, next to the full message in `detail=`.
@@ -347,6 +338,29 @@ pub fn read_server_credentials_once(server: &str) -> Option<SmbCredentials> {
         &account,
         || session_credentials(server),
         || get_credentials(server, None).ok(),
+    )
+}
+
+/// The share-level credentials this session already read or saved for `share` on
+/// `server`, from the in-memory cache ONLY. The share-level twin of
+/// [`cached_credentials`]: ❗ never touches the store.
+pub fn cached_share_credentials(server: &str, share: &str) -> Option<SmbCredentials> {
+    let account = make_account_name(server, Some(share));
+    CREDENTIAL_CACHE.read_ignore_poison().get(&account).cloned()
+}
+
+/// [`cached_share_credentials`], else `share`'s own stored entry on `server`, read from
+/// the store at most ONCE per session, hit or miss. The share-level twin of
+/// [`read_server_credentials_once`], on the same memo (keyed by the share's account, so
+/// it never spends the server's read).
+///
+/// ❗ Blocking, and ❌ never from a background path, like its twin.
+pub fn read_share_credentials_once(server: &str, share: &str) -> Option<SmbCredentials> {
+    let account = make_account_name(server, Some(share));
+    STORE_READS.read(
+        &account,
+        || cached_share_credentials(server, share),
+        || get_credentials(server, Some(share)).ok(),
     )
 }
 

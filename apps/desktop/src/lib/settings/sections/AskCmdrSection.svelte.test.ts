@@ -322,6 +322,21 @@ describe('AskCmdrSection model picker', () => {
     target.remove()
   })
 
+  it('names a custom endpoint by its host, as the status corner does', async () => {
+    settings['ai.cloudProvider'] = 'custom'
+    settings['ai.cloudProviderConfigs'] = JSON.stringify({
+      custom: { baseUrl: 'https://litellm.example.com/v1', model: 'gpt-oss-20b' },
+    })
+    try {
+      const target = await mountSection()
+      expect(hintText(target)).toContain('Ask Cmdr uses litellm.example.com, the same AI as the rest of Cmdr.')
+      target.remove()
+    } finally {
+      settings['ai.cloudProvider'] = 'anthropic'
+      settings['ai.cloudProviderConfigs'] = '{}'
+    }
+  })
+
   it('names the provider and links to AI › Provider to change it', async () => {
     const target = await mountSection()
     expect(hintText(target)).toContain('Ask Cmdr uses Anthropic, the same AI as the rest of Cmdr.')

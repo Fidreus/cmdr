@@ -39,9 +39,9 @@
 </script>
 
 <div>
-    <p class="title">{tString('mtp.connectedToast.title', { deviceName: shownName })}</p>
+    <p class="title type-small-heading">{tString('mtp.connectedToast.title', { deviceName: shownName })}</p>
     {#if body}
-        <p class="body">{body}</p>
+        <p class="body type-small-note">{body}</p>
     {/if}
     <div class="dont-show-again">
         <Checkbox bind:checked={dontShowAgain}>{tString('mtp.connectedToast.dontShowAgain')}</Checkbox>
@@ -53,24 +53,13 @@
 </div>
 
 <style>
-    .title {
-        font-weight: 600;
-        font-size: var(--font-size-sm);
-        color: var(--color-text-primary);
-    }
-
-    .body {
-        font-size: var(--font-size-xs);
-        color: var(--color-text-secondary);
-    }
-
     .dont-show-again {
         margin-top: var(--spacing-sm);
     }
 
     /* Keep the toast's compact scale: the house checkbox label defaults to md. */
     .dont-show-again :global(.checkbox-label) {
-        font-size: var(--font-size-xs);
-        color: var(--color-text-tertiary);
+        font-size: var(--font-size-xs); /* allowed-typography: targets the Checkbox primitive label via :global, where a class cannot go */
+        color: var(--color-text-tertiary); /* allowed-typography: targets the Checkbox primitive label via :global, where a class cannot go */
     }
 </style>

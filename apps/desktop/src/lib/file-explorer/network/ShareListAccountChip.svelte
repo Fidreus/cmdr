@@ -10,7 +10,7 @@
      * ❗ It reads no password: the account comes from what this session's listings said.
      *
      * Pane chrome: a plain button in the location bar's `data-pane-chrome` group, so the
-     * chrome's arrow-key focus reaches it (`../pane/pane-chrome.ts`), ❌ no roving `tabindex`.
+     * chrome's arrow-key focus reaches it (`../pane/chrome/pane-chrome.ts`), ❌ no roving `tabindex`.
      * Its menu is a member of the chip's ONE `openMenu` (`VolumeBreadcrumb.svelte`), reported
      * through `onOpenChange`, so `isHeaderMenuOpen()` stays the single answer the panes
      * suppress keys on.

@@ -9,7 +9,7 @@
 import { describe, it, expect, vi } from 'vitest'
 import { flushSync, mount, unmount } from 'svelte'
 import FilePane from './FilePane.svelte'
-import { LISTING_LOADING_DELAY_MS } from './listing-presentation.svelte'
+import { LISTING_LOADING_DELAY_MS } from './listing/listing-presentation.svelte'
 import { WAIT_REVEAL_AFTER_MS } from '#lib/ui/wait-reveal.js'
 import { waitForUpdates, useMountTarget, type ListenRecorder } from './integration-test-utils'
 import type { FilePaneAPI } from './types'

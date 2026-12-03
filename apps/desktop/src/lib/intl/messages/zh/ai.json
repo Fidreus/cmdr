@@ -609,9 +609,9 @@
   "@ai.secretError.title": {
     "sourceHash": "4612cfb"
   },
-  "ai.secretError.body": "{platform, select, macos {{op, select, save {打开“钥匙串访问”，检查“Cmdr”这一项，或将它删除后重新保存。} other {打开“钥匙串访问”，找到“Cmdr”这一项并授予访问权限，或将它删除后重新输入密钥。}}} windows {{op, select, save {打开“凭据管理器”，在“Windows 凭据”下检查“Cmdr”这一项，或将它移除后重新保存。} other {打开“凭据管理器”，在“Windows 凭据”下找到“Cmdr”这一项，或将它移除后重新输入密钥。}}} linuxGnome {在“密码和密钥”中解锁你的密钥环，然后重试。} linuxKde {在 KWalletManager 中解锁你的密码库，然后重试。} other {解锁你的密钥环（“密码”/“密钥环”应用），然后重试。}}",
+  "ai.secretError.body": "{platform, select, macos {{op, select, save {打开“钥匙串访问”，检查“Cmdr”这一项，或将它删除后重新保存。} other {打开“钥匙串访问”，找到“Cmdr”这一项并授予访问权限，或将它删除后重新输入密钥。}}} windows {{op, select, save {打开“凭据管理器”，在“Windows 凭据”下检查“Cmdr”这一项，或将它移除后重新保存。} other {打开“凭据管理器”，在“Windows 凭据”下找到“Cmdr”这一项，或将它移除后重新输入密钥。}}} linuxGnome {在“密码和密钥”中解锁你的密钥环，然后重试。} linuxKde {在 KWalletManager 中解锁你的密码库，然后重试。} other {解锁你的密钥环，然后重试。}}",
   "@ai.secretError.body": {
-    "sourceHash": "8a5496f"
+    "sourceHash": "76e742d"
   },
   "ai.secretError.genericTitle": "{op, select, save {无法保存你的 API 密钥。} other {无法读取你保存的 API 密钥。}}",
   "@ai.secretError.genericTitle": {
@@ -625,9 +625,9 @@
   "@ai.secretError.removeTitle": {
     "sourceHash": "5986628"
   },
-  "ai.secretError.removeBody": "{platform, select, macos {打开“钥匙串访问”，找到“Cmdr”这一项，然后在那里将它删除。} windows {打开“凭据管理器”，在“Windows 凭据”下找到“Cmdr”这一项，然后在那里将它移除。} linuxGnome {在“密码和密钥”中解锁你的密钥环，然后重试。} linuxKde {在 KWalletManager 中解锁你的密码库，然后重试。} other {解锁你的密钥环（“密码”/“密钥环”应用），然后重试。}}",
+  "ai.secretError.removeBody": "{platform, select, macos {打开“钥匙串访问”，找到“Cmdr”这一项，然后在那里将它删除。} windows {打开“凭据管理器”，在“Windows 凭据”下找到“Cmdr”这一项，然后在那里将它移除。} linuxGnome {在“密码和密钥”中解锁你的密钥环，然后重试。} linuxKde {在 KWalletManager 中解锁你的密码库，然后重试。} other {解锁你的密钥环，然后重试。}}",
   "@ai.secretError.removeBody": {
-    "sourceHash": "ab0d2ec"
+    "sourceHash": "cb3cd40"
   },
   "ai.managed.aiOff": "你的组织关闭了 Cmdr 中的 AI。",
   "@ai.managed.aiOff": {

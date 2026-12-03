@@ -425,6 +425,6 @@
         position: absolute;
         width: 0;
         height: 0;
-        outline: none;
+        outline: none; /* allowed-focus-ring: a 0x0 popover anchor; the mask input and the open token marker carry the focus indication */
     }
 </style>

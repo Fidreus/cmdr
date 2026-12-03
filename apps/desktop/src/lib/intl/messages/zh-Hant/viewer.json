@@ -522,5 +522,25 @@
   "viewer.error.linkNeedsConsent": "這個檔案在指向另一個伺服器的連結後面，你還沒允許 Cmdr 登入那個伺服器。請在窗格中開啟它所在的資料夾來決定。",
   "@viewer.error.linkNeedsConsent": {
     "sourceHash": "b9b3e1f"
+  },
+  "viewer.error.permissionDenied.systemPrivacy": "macOS 不讓 Cmdr 取用這個檔案。在 {systemSettings} → {privacyAndSecurity} → {fullDiskAccess} 中授予 Cmdr {fullDiskAccess}，然後重新開啟這個檔案。",
+  "@viewer.error.permissionDenied.systemPrivacy": {
+    "sourceHash": "2da9601"
+  },
+  "viewer.error.permissionDenied.filePermissions": "你沒有權限讀取這個檔案。檔案的擁有者或管理者可以給你存取權限。",
+  "@viewer.error.permissionDenied.filePermissions": {
+    "sourceHash": "5e00a7a"
+  },
+  "viewer.error.permissionDenied.server": "伺服器不讓你連線時用的帳號讀取這個檔案。管理這個伺服器的人可以讓這個帳號有存取權限。",
+  "@viewer.error.permissionDenied.server": {
+    "sourceHash": "5fb7852"
+  },
+  "viewer.error.permissionDenied.phone": "Android 把這個檔案留給系統和系統的 App，所以 Cmdr 打不開。",
+  "@viewer.error.permissionDenied.phone": {
+    "sourceHash": "4ae1f15"
+  },
+  "viewer.error.deviceDisconnected": "存放這個檔案的磁碟機、手機或伺服器已經斷線。等它重新連上後，再試一次。",
+  "@viewer.error.deviceDisconnected": {
+    "sourceHash": "7ab9d80"
   }
 }

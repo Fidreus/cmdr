@@ -80,7 +80,7 @@
     }
 </script>
 
-<ul class="decisions">
+<ul class="decisions type-small-note">
     {#each decisions as decision, index (index)}
         <li>
             <span class="glyph"><Icon name="bot" size={13} aria-hidden="true" /></span>
@@ -103,8 +103,6 @@
         margin: 0;
         padding: var(--spacing-xs);
         list-style: none;
-        font-size: var(--font-size-xs);
-        color: var(--color-text-secondary);
         background: var(--color-bg-tertiary);
         border-radius: var(--radius-md);
     }

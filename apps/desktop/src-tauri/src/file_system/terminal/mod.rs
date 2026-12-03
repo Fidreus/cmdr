@@ -124,28 +124,18 @@ pub enum OpenTerminalOutcome {
 
 /// Why `open_terminal_here` couldn't answer at all. Distinct from
 /// [`OpenTerminalOutcome`], which reports things that DID happen.
-#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize, specta::Type)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize, specta::Type, thiserror::Error)]
 #[serde(tag = "type", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum OpenTerminalError {
     /// The launch couldn't be started (`open` on macOS, `CreateProcessW` on
     /// Windows). Carries the OS error code where there is one, so nothing has to read
     /// the message.
+    #[error("launch refused (errno {errno:?})")]
     LaunchRefused { errno: Option<i32> },
     /// The launch didn't finish inside the command's deadline.
+    #[error("timed out")]
     TimedOut,
 }
-
-impl std::fmt::Display for OpenTerminalError {
-    /// ❗ For logs only; the frontend words the variant.
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::LaunchRefused { errno } => write!(f, "launch refused (errno {errno:?})"),
-            Self::TimedOut => f.write_str("timed out"),
-        }
-    }
-}
-
-impl std::error::Error for OpenTerminalError {}
 
 /// One installed terminal, as the settings dropdown needs it.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize, specta::Type)]

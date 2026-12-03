@@ -462,7 +462,7 @@ pub(super) struct DriverConfig {
     /// The name each top-level source lands as. The ASYNC driver asks it
     /// before the landing probe, so a conflict is checked at the name the item
     /// lands under. Ignored by the sync driver: the local copy lands through
-    /// its remap (`named_destination.rs`).
+    /// its landings (`named_destination.rs`).
     pub leaves: TransferLeaves,
 }
 

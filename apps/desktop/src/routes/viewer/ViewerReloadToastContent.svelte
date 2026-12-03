@@ -84,9 +84,9 @@
         background: var(--color-bg-tertiary);
         border: 1px solid var(--color-border-subtle);
         border-radius: var(--radius-sm);
-        color: var(--color-text-primary);
-        font-size: var(--font-size-sm);
-        font-weight: 500;
+        color: var(--color-text-primary); /* allowed-typography: a button doesn't inherit text colour */
+        font-size: var(--font-size-sm); /* allowed-typography: mini button control internals */
+        font-weight: var(--font-weight-medium); /* allowed-typography: mini button control internals */
         /* stylelint-disable-next-line declaration-property-value-disallowed-list -- mini button height target */
         padding: 2px 10px;
         line-height: var(--font-line-height-normal);
@@ -95,10 +95,5 @@
 
     .viewer-reload-button:hover {
         background: var(--color-bg-secondary);
-    }
-
-    .viewer-reload-button:focus-visible {
-        outline: 2px solid var(--color-accent);
-        outline-offset: 1px;
     }
 </style>

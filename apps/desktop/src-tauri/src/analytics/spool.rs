@@ -40,8 +40,8 @@ pub(super) const MAX_EVENT_LINE_BYTES: usize = 8 * 1024;
 pub(super) const SPOOL_FILE_NAME: &str = "analytics-events.jsonl";
 
 /// One feature event as it waits in the spool, and exactly as a heartbeat carries it (the `events`
-/// items of `POST /heartbeat`, `docs/specs/network-chatter-plan.md`). Only the event's own
-/// properties: the server adds the install's identity and config when it forwards.
+/// items of `POST /heartbeat`, `apps/api-server/src/telemetry/DETAILS.md` § Heartbeat). Only the
+/// event's own properties: the beat carries the install's identity and config once, for all of them.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub(super) struct SpooledEvent {

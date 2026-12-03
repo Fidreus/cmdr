@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 )
 
-// RunDashboardBuild builds the dashboard for Cloudflare Pages.
+// RunDashboardBuild builds the dashboard for Cloudflare Workers.
 //
 // This is NOT redundant with `dashboard-svelte-check`. The `#lib/server` boundary guard
 // (`vite-plugin-sveltekit-guard`) only trips at build time, and svelte-check does not catch it, so

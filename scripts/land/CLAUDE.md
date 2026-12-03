@@ -20,21 +20,21 @@ nobody, admin included, lands a SHA without a green `CI OK`.
 - `pnpm land -squash [-m MESSAGE]`: squash first (default: every commit message, oldest first).
 - `pnpm land -record N`: land, then record contributor PR N as merged (`docs/guides/handling-prs.md`).
 - `pnpm land -merge`: never rebase, and stop on a conflict (the release merge-back).
-- `pnpm land rulesets`: print what `-apply` would create or update on GitHub.
+- `pnpm land rulesets [-apply]`: show (or apply) the rulesets on GitHub.
 
 ## Must-knows
 
-- **Before telling David how long landing takes, run `pnpm land eta`**; while landing, quote the ETA `land` printed,
-  never a remembered number (`DETAILS.md` § Decision: the ETA comes from recent runs).
+- **Before telling David how long landing takes, run `pnpm land eta`**; while landing, quote the ETA `land` printed
+  (`DETAILS.md` § Decision: the ETA comes from recent runs).
 - **A green head lands one of two ways, both signed.** On top of `origin/main`: `git push origin <sha>:main`. `main`
   moved: GitHub's REST merge, and `main`'s CI skips the suite (`DETAILS.md` § Decision: merge a green PR onto a moved
   `main`).
 - **HTTP status, never wording, tells GitHub failing from a refusal** (`DETAILS.md` § Gotcha: GitHub's own failures).
 - ❌ **Never a GitHub rebase merge**: it rewrites commits unsigned (`DETAILS.md` § Decision: every commit on `main` is
   signed).
-- **Re-run it at any stage.** A failed `ci-ok` job prints why and `gh run rerun <id> --failed`; cancel the rest only for
-  a clearly real failure (`DETAILS.md` § Decision: stop waiting at the first required failure). No CI run: the PR
-  conflicts with `main`.
+- **Re-run it at any stage.** A red `ci-ok` job prints why and `gh run rerun <id> --failed`; cancel the rest only for a
+  clearly real failure (`DETAILS.md` § Decision: stop waiting at the first required failure). ❌ Never toggle `land` by
+  hand: each extra land run cancels the last (`DETAILS.md` § Gotcha: GitHub lists a land run late).
 - **It never rebases a merge or a tagged commit**: a merge stops on conflict; a release needs `-merge`.
 - **It never overwrites commits only origin's branch has**: keep the bare lease plus `--force-if-includes` (`DETAILS.md`
   § Gotcha: the branch push).

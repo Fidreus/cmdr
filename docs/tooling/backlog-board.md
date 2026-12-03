@@ -19,6 +19,8 @@ by hand or edit the comment's `Rating:` line; the cron never overwrites a field 
   calls "tracked privately". Every release lists the open ones (`docs/guides/releasing.md`, step 1). Not for error
   reports, crashes, feedback, or account-hygiene tasks. It stays on the issue after closing, as history.
 - **`windows`** (`getcmdr/cmdr`): the Windows port and Windows-only behavior; the umbrella is #942.
+- **`frontend`** (`getcmdr/cmdr`): app-wide frontend work that no feature area owns, like the design system, shared CSS,
+  and UI primitives.
 
 ## Severity
 

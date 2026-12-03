@@ -18,7 +18,7 @@
 //! - **Which fields are paths** is [`fields`], per tool; `tests.rs` walks every schema so a
 //!   new path-shaped property can't slip past it.
 //!
-//! Design: `docs/specs/app-path-plan.md` § "Typed and pasted `..`"; the rules: `DETAILS.md`
+//! Design: `crates/cmdr-fs/DETAILS.md` § "Typed `..`: the volume answers it"; the rules: `DETAILS.md`
 //! § "An agent's path".
 
 use std::borrow::Cow;
@@ -376,7 +376,7 @@ pub(crate) async fn agent_path(text: &str, using: Use, host: &AppHost) -> Result
         .await
         .map_err(Refusal::Typed)?;
     if using != Use::Read
-        && let Some(resolved) = off_volume(&typed.path, using == Use::WriteTarget, host).await?
+        && let Some(resolved) = off_volume(&typed.path, using == Use::WriteTarget, host, ()).await?
     {
         return Err(Refusal::LeadsOffVolume { resolved });
     }
@@ -390,8 +390,11 @@ pub(crate) async fn agent_path(text: &str, using: Use, host: &AppHost) -> Result
 /// as if the person had started it (`agent/suggested_ops/CLAUDE.md`). A walk that can't finish
 /// (a hung mount past the host's deadline) is [`Landing::Unchecked`], ❌ never "lands as named":
 /// silence there would read as the drive the card names.
-pub(crate) async fn write_lands_off_volume(path: &AppPath, host: &AppHost) -> Landing {
-    match off_volume(path, true, host).await {
+///
+/// `held` lives exactly as long as the blocking walk, which runs on past the deadline: a caller
+/// bounding its walks hands in its slot here, so the slot frees when the thread does.
+pub(crate) async fn write_lands_off_volume(path: &AppPath, host: &AppHost, held: impl Send + 'static) -> Landing {
+    match off_volume(path, true, host, held).await {
         Ok(None) => Landing::AsNamed,
         Ok(Some(physical)) => Landing::OffVolume(physical),
         Err(_) => Landing::Unchecked,
@@ -424,8 +427,13 @@ fn posix_shaped(text: &str) -> bool {
 /// macOS; a `subst` drive or a mapped share, which `canonicalize` spells `\\?\UNC\…`, on
 /// Windows) then still holds its own folders, and a link onto a volume mounted inside it
 /// still refuses. Fails closed: a walk that can't finish (its task gone, the deadline
-/// passed) is `Unanswered`.
-async fn off_volume(path: &AppPath, follow_last: bool, host: &AppHost) -> Result<Option<AppPathBuf>, Refusal> {
+/// passed) is `Unanswered`. `held` is dropped when the blocking walk ends, however late.
+async fn off_volume(
+    path: &AppPath,
+    follow_last: bool,
+    host: &AppHost,
+    held: impl Send + 'static,
+) -> Result<Option<AppPathBuf>, Refusal> {
     let Ok(native) = path.to_native() else {
         return Ok(None);
     };
@@ -435,6 +443,7 @@ async fn off_volume(path: &AppPath, follow_last: bool, host: &AppHost) -> Result
     let (physical, physical_root) = host
         .within(async move {
             let walk = tokio::task::spawn_blocking(move || {
+                let _held = held;
                 let root = root_native.and_then(|root| std::fs::canonicalize(root).ok());
                 (physical_native(&native, follow_last), root)
             });

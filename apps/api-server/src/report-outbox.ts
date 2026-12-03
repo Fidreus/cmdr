@@ -113,7 +113,7 @@ export async function fileCrashCards(env: Bindings): Promise<void> {
   if (!resolveIssueTarget(env)) return
 
   const { results } = await env.TELEMETRY_DB.prepare(
-    `SELECT id, created_at, app_version, os_version, os, arch, signal, top_function, short_id, email, panic_message, app_fate, image_base, os_exception, os_frames
+    `SELECT id, created_at, app_version, os_version, os, arch, signal, top_function, short_id, email, panic_message, app_fate, image_base, os_exception, os_frames, backtrace
          FROM crash_reports
          WHERE issue_number IS NULL AND ${RELEASE_ONLY}
          ORDER BY id
@@ -136,6 +136,7 @@ export async function fileCrashCards(env: Bindings): Promise<void> {
       image_base: string | null
       os_exception: string | null
       os_frames: string | null
+      backtrace: string | null
     }>()
 
   const cards = results.map((row) => ({
@@ -156,6 +157,7 @@ export async function fileCrashCards(env: Bindings): Promise<void> {
         osException: row.os_exception,
         osFrames: parseOsFrames(row.os_frames),
         imageBase: row.image_base,
+        backtrace: parseOsFrames(row.backtrace),
         email: row.email,
       }),
       personalComment: buildPersonalComment({
@@ -424,9 +426,10 @@ async function presignQuietly(env: Bindings, key: string): Promise<string | null
 }
 
 /**
- * `os_frames` is stored as the JSON array the client sent, truncated to a byte budget at write
- * time, so a long stack can leave the column holding a partial array. A parse failure therefore
- * means "the stack didn't fit": drop the frames and file the rest. ❌ Never let this throw.
+ * `os_frames` and `backtrace` are stored as the JSON array the client sent, truncated to a byte
+ * budget at write time, so a long stack can leave the column holding a partial array. A parse
+ * failure therefore means "the stack didn't fit": keep every frame that arrived whole (the top of
+ * the stack, which is what a card shows) and drop the cut one. ❌ Never let this throw.
  */
 export function parseOsFrames(stored: string | null | undefined): string[] {
   if (!stored) return []
@@ -434,6 +437,16 @@ export function parseOsFrames(stored: string | null | undefined): string[] {
     const parsed: unknown = JSON.parse(stored)
     return Array.isArray(parsed) ? parsed.filter((frame): frame is string => typeof frame === 'string') : []
   } catch {
-    return []
+    if (!stored.startsWith('[')) return []
+    const whole: string[] = []
+    for (const match of stored.matchAll(/"(?:[^"\\]|\\.)*"/g)) {
+      try {
+        const frame: unknown = JSON.parse(match[0])
+        if (typeof frame === 'string') whole.push(frame)
+      } catch {
+        return whole
+      }
+    }
+    return whole
   }
 }

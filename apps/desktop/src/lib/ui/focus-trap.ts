@@ -81,8 +81,9 @@ let listenersInstalled = false
 
 /**
  * Marks a row whose children are laid out in reverse (`flex-direction: row-reverse`), so Tab
- * walks them in the order the eye reads them rather than the DOM's. `ModalDialog` sets it on its
- * footer row where the platform puts the affirmative button first (`dialogButtonOrder`).
+ * walks them in the order the eye reads them rather than the DOM's. `ModalDialog`'s footer and
+ * `ToastActions` set it where the platform puts the affirmative button first
+ * (`dialog-keys.ts::affirmativeButtonFirst`).
  */
 export const REVERSED_FOCUS_ORDER_ATTRIBUTE = 'data-focus-order'
 const REVERSED_ROW_SELECTOR = `[${REVERSED_FOCUS_ORDER_ATTRIBUTE}="reverse"]`
@@ -100,9 +101,9 @@ function getTabbables(node: HTMLElement): HTMLElement[] {
 /**
  * `tabbables` with each reversed row's controls in the order it shows them: the row's direct
  * children go last to first, and the controls inside one child keep their own order, the same
- * granularity `row-reverse` flips.
+ * granularity `row-reverse` flips. The toast walk (`toast/toast-focus.ts`) uses it too.
  */
-function inReadingOrder(tabbables: HTMLElement[], node: HTMLElement): HTMLElement[] {
+export function inReadingOrder(tabbables: HTMLElement[], node: HTMLElement): HTMLElement[] {
   const rows = Array.from(node.querySelectorAll<HTMLElement>(REVERSED_ROW_SELECTOR))
   if (rows.length === 0) return tabbables
   let ordered = tabbables

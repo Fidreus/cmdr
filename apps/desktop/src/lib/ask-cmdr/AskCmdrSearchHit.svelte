@@ -37,16 +37,16 @@
             <Icon name="bot" size={12} aria-label={tString('askCmdr.sessions.wakeThread')} />
         </span>
     {/if}
-    <span class="row-title">{title}</span>
-    <span class="hit-age" use:tooltip={exactDate}>{age}</span>
+    <span class="row-title type-small">{title}</span>
+    <span class="hit-age type-fine-print" use:tooltip={exactDate}>{age}</span>
 </span>
 {#if hit.snippet.length > 0}
-    <span class="hit-snippet"
+    <span class="hit-snippet type-small-note"
         >{#each hit.snippet as part, i (i)}{#if part.matched}<mark>{part.text}</mark>{:else}{part.text}{/if}{/each}</span
     >
 {/if}
 {#if hit.archived}
-    <span class="archived-badge">{tString('askCmdr.sessions.archivedBadge')}</span>
+    <span class="archived-badge type-small-note">{tString('askCmdr.sessions.archivedBadge')}</span>
 {/if}
 
 <style>
@@ -68,8 +68,7 @@
     .row-title {
         flex: 1;
         min-width: 0;
-        font-size: var(--font-size-sm);
-        font-weight: 500;
+        font-weight: var(--font-weight-medium);
         color: var(--color-text-primary);
         overflow: hidden;
         text-overflow: ellipsis;
@@ -78,8 +77,6 @@
 
     .hit-age {
         flex: none;
-        font-size: var(--font-size-xs);
-        color: var(--color-text-tertiary);
         white-space: nowrap;
     }
 
@@ -90,15 +87,13 @@
         -webkit-line-clamp: 2;
         line-clamp: 2;
         overflow: hidden;
-        font-size: var(--font-size-xs);
-        color: var(--color-text-secondary);
         overflow-wrap: break-word;
     }
 
     /* The palette's match mark: an accent underline, so the text keeps its contrast. */
     mark {
         color: var(--color-text-primary);
-        font-weight: 600;
+        font-weight: var(--font-weight-semibold);
         background: none;
         text-decoration: underline;
         text-decoration-color: var(--color-accent);
@@ -109,8 +104,6 @@
     .archived-badge {
         align-self: flex-start;
         padding: 0 var(--spacing-xxs);
-        font-size: var(--font-size-xs);
-        color: var(--color-text-secondary);
         background: var(--color-bg-tertiary);
         border-radius: var(--radius-xs);
     }

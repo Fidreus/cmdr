@@ -5,8 +5,9 @@ Must-knows are in `CLAUDE.md`. The backend (reading, diffing, segments, folds, c
 
 ## Module map
 
-- `lib/file-compare/compare-inputs.ts`: the pure which-two-files rule. `lib/file-explorer/pane/compare-by-content.ts`
-  reads the panes and toasts a refusal; `lib/file-compare/open-compare.ts` opens a `compare-<n>` window.
+- `lib/file-compare/compare-inputs.ts`: the pure which-two-files rule.
+  `lib/file-explorer/selection/compare-by-content.ts` reads the panes and toasts a refusal;
+  `lib/file-compare/open-compare.ts` opens a `compare-<n>` window.
 - `+layout.svelte`, `+page.svelte`: the window shell. It reads the URL, calls `compareOpen` with its window label, shows
   `CompareOpenProgress` only once an open has run 400 ms, turns a typed `CompareError` into copy
   (`compare-open-failure.ts`), and closes the session on teardown. Past the text cap it offers "Compare bytes instead".

@@ -43,6 +43,15 @@ const perVariant: Record<WriteOperationError['type'], TransferErrorFixture> = {
     operationType: 'copy',
     error: { type: 'source_not_found', path: LONG_PATH },
   },
+  // A Retry of a move whose first attempt landed while the NAS's connection dropped.
+  source_already_at_destination: {
+    operationType: 'move',
+    error: {
+      type: 'source_already_at_destination',
+      path: '/Volumes/Testnas/media/photos/inbox',
+      destination: '/Volumes/Testnas/media/photos/2026/inbox',
+    },
+  },
   destination_not_found: {
     operationType: 'copy',
     // A share subfolder, the shape this actually shows up in: the destination
@@ -274,6 +283,11 @@ const perVariant: Record<WriteOperationError['type'], TransferErrorFixture> = {
   connection_interrupted: {
     operationType: 'copy',
     error: { type: 'connection_interrupted', path: 'smb://testnas.local/media/photos/2026' },
+  },
+  // A GPS unit took the whole map file and never confirmed it stored it (ERR-K5BBD).
+  write_not_confirmed: {
+    operationType: 'copy',
+    error: { type: 'write_not_confirmed', path: 'mtp://test-device-1/Garmin/Maps/region-2026.img' },
   },
   link_needs_consent: {
     operationType: 'copy',

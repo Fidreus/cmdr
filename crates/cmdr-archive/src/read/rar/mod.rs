@@ -27,6 +27,8 @@ mod checksum;
 mod crypto;
 mod decode;
 mod entry;
+#[cfg(feature = "fuzzing")]
+pub(crate) mod fuzz_kdf;
 mod packed;
 mod read;
 mod read_ahead;
@@ -51,9 +53,9 @@ mod hostile_test;
 #[cfg(test)]
 mod hostile_v4_test;
 #[cfg(test)]
-mod oracle_expectations;
-#[cfg(test)]
 mod oracle_test;
+#[cfg(test)]
+mod oracle_test_support;
 #[cfg(test)]
 mod solid_test;
 // Also under `testing`, for the host's tests (`test_fixtures::build_stored_rar`),
@@ -276,6 +278,12 @@ pub(crate) fn fuzz_headers(data: &[u8]) {
 }
 
 impl RarStore {
+    /// `inner`'s entry index, the order its bytes come in the archive (a solid
+    /// stream decodes its entries in this order).
+    pub(super) fn stream_position(&self, inner: &str) -> Option<usize> {
+        self.files.get(inner).copied()
+    }
+
     /// The store over a parse's entries and the tree's path → entry index map.
     pub(super) fn new(parsed: ParsedEntries, files: HashMap<String, usize>) -> Self {
         Self {

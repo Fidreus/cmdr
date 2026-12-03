@@ -474,7 +474,7 @@
        here only (the shared `ToggleGroup` stays `--font-size-sm` in Settings). `:global` because
        `ToggleGroup` renders its `.tg-*` nodes via `:global` (see ToggleGroup.svelte). */
     .type-toggle-flash :global(.tg-root .tg-item) {
-        font-size: var(--font-size-md);
+        font-size: var(--font-size-md); /* allowed-typography: raises the control's own size one step in the dialog */
     }
 
 </style>

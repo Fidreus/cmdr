@@ -427,8 +427,8 @@ fn group_problem_content(problem: &GroupProblem) -> (&'static str, String) {
         GroupProblem::SharedName { name, first, second } => (
             "sharedName",
             format!(
-                "{first} and {second} are both named {name}, and between these two drives each file lands under its \
-                 own name, so new names don't help. Send them in separate groups, to different folders."
+                "{first} and {second} are both named {name}, so they'd land under one name. Give one of them a new \
+                 name (send the group as `renames`), or send them in separate groups, to different folders."
             ),
         ),
         GroupProblem::ImpossibleWindow => (

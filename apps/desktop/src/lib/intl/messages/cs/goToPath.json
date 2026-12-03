@@ -33,7 +33,7 @@
   },
   "goToPath.dialog.throughLinkHint": "„..“ je za symbolickým odkazem, takže tato cesta vede sem: {dir}.",
   "@goToPath.dialog.throughLinkHint": {
-    "sourceHash": "1a3b3e1"
+    "sourceHash": "31d52fc"
   },
   "goToPath.toast.landedOnAncestor": "Cesta <req>{requested}</req> neexistuje, takže se otevřela nejbližší složka <land>{landed}</land>.",
   "@goToPath.toast.landedOnAncestor": {

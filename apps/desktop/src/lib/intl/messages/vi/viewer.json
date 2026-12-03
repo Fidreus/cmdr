@@ -523,5 +523,25 @@
   "viewer.error.linkNeedsConsent": "Tệp này nằm sau một liên kết tới máy chủ khác mà Cmdr chưa được phép đăng nhập. Hãy mở thư mục của tệp trong một khung để quyết định.",
   "@viewer.error.linkNeedsConsent": {
     "sourceHash": "b9b3e1f"
+  },
+  "viewer.error.permissionDenied.systemPrivacy": "macOS không cho Cmdr truy cập tệp này. Cấp cho Cmdr {fullDiskAccess} trong {systemSettings} → {privacyAndSecurity} → {fullDiskAccess}, rồi mở lại tệp.",
+  "@viewer.error.permissionDenied.systemPrivacy": {
+    "sourceHash": "2da9601"
+  },
+  "viewer.error.permissionDenied.filePermissions": "Bạn không có quyền đọc tệp này. Chủ sở hữu tệp hoặc quản trị viên có thể cấp quyền truy cập cho bạn.",
+  "@viewer.error.permissionDenied.filePermissions": {
+    "sourceHash": "5e00a7a"
+  },
+  "viewer.error.permissionDenied.server": "Máy chủ không cho tài khoản bạn dùng để kết nối đọc tệp này. Người quản lý máy chủ có thể cấp quyền truy cập cho tài khoản đó.",
+  "@viewer.error.permissionDenied.server": {
+    "sourceHash": "5fb7852"
+  },
+  "viewer.error.permissionDenied.phone": "Android dành riêng tệp này cho hệ thống và các ứng dụng của hệ thống, nên Cmdr không mở được.",
+  "@viewer.error.permissionDenied.phone": {
+    "sourceHash": "4ae1f15"
+  },
+  "viewer.error.deviceDisconnected": "Đã mất kết nối với ổ đĩa, điện thoại hoặc máy chủ chứa tệp này. Khi kết nối trở lại, hãy thử lại.",
+  "@viewer.error.deviceDisconnected": {
+    "sourceHash": "7ab9d80"
   }
 }

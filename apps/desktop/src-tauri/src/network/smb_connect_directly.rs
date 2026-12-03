@@ -22,7 +22,9 @@
 use crate::file_system::volume::manager::get_volume_manager;
 use crate::network::keychain;
 use crate::network::smb_connect_failure::{Refusal, RefusedAt, SignInIdentity, UpgradeError, UpgradeFailure};
-use crate::network::smb_server_address::{discover_server, friendly_server_name, get_keychain_password};
+use crate::network::smb_server_address::{
+    CredentialLookup, discover_server, friendly_server_name, get_keychain_password,
+};
 use crate::network::smb_upgrade::{MOUNT_READ_LIMIT, try_smb_upgrade};
 use crate::volumes::{SmbMountInfo, get_smb_mount_info};
 use cmdr_fs::deadline::blocking_with_timeout;
@@ -244,6 +246,7 @@ pub(crate) async fn connect_directly(volume_id: &str) -> UpgradeResult {
         info.port,
         &info.share,
         &mount_path,
+        CredentialLookup::PersonStarted,
     )
     .await
     else {

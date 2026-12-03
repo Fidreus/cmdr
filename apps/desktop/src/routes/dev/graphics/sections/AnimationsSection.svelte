@@ -18,7 +18,7 @@
 </script>
 
 <SectionCard id="graphics-animations" label="Animations">
-    <p class="intro">
+    <p class="intro type-fine-print">
         The current hand-rolled CSS animations. The plan is to uniformize them later (likely to animated SVGs). The
         live demos recreate each effect locally and respect <code>prefers-reduced-motion</code>.
     </p>
@@ -27,56 +27,56 @@
             <div class="demo-host">
                 <div class="swatch demo-pulse"></div>
             </div>
-            <p class="caption">pulse</p>
+            <p class="caption type-fine-print">pulse</p>
         </div>
 
         <div class="cell" use:tooltip={SHAKE_USAGE}>
             <div class="demo-host">
                 <div class="swatch demo-shake"></div>
             </div>
-            <p class="caption">shake</p>
+            <p class="caption type-fine-print">shake</p>
         </div>
 
         <div class="cell" use:tooltip={FLASH_USAGE}>
             <div class="demo-host">
                 <div class="swatch demo-flash"></div>
             </div>
-            <p class="caption">flash</p>
+            <p class="caption type-fine-print">flash</p>
         </div>
 
         <div class="cell" use:tooltip={SHIMMER_USAGE}>
             <div class="demo-host demo-host-wide">
                 <ProgressBar value={0.6} ariaLabel="Shimmer demo" />
             </div>
-            <p class="caption">shimmer</p>
+            <p class="caption type-fine-print">shimmer</p>
         </div>
 
         <div class="cell" use:tooltip={TOAST_SLIDE_USAGE}>
             <div class="demo-host">
                 <div class="swatch demo-toast-slide"></div>
             </div>
-            <p class="caption">toast-slide-in</p>
+            <p class="caption type-fine-print">toast-slide-in</p>
         </div>
 
         <div class="cell" use:tooltip={FADE_IN_USAGE}>
             <div class="demo-host">
-                <span class="card-note">No live demo</span>
+                <span class="card-note type-fine-print">No live demo</span>
             </div>
-            <p class="caption">fadeIn</p>
+            <p class="caption type-fine-print">fadeIn</p>
         </div>
 
         <div class="cell" use:tooltip={RENAME_GLOW_USAGE}>
             <div class="demo-host">
-                <span class="card-note">No live demo</span>
+                <span class="card-note type-fine-print">No live demo</span>
             </div>
-            <p class="caption">rename-glow</p>
+            <p class="caption type-fine-print">rename-glow</p>
         </div>
 
         <div class="cell" use:tooltip={KEYBOARD_USAGE}>
             <div class="demo-host">
-                <span class="card-note">See Illustrations</span>
+                <span class="card-note type-fine-print">See Illustrations</span>
             </div>
-            <p class="caption">keyboard demo</p>
+            <p class="caption type-fine-print">keyboard demo</p>
         </div>
     </div>
 </SectionCard>
@@ -84,13 +84,10 @@
 <style>
     .intro {
         margin: 0 0 var(--spacing-lg);
-        font-size: var(--font-size-xs);
-        color: var(--color-text-tertiary);
     }
 
     .intro code {
         font-family: var(--font-mono);
-        font-size: var(--font-size-xs);
     }
 
     .grid {
@@ -125,16 +122,12 @@
     }
 
     .card-note {
-        font-size: var(--font-size-xs);
         font-style: italic;
-        color: var(--color-text-tertiary);
     }
 
     .caption {
         margin: var(--spacing-sm) 0 0;
-        font-size: var(--font-size-xs);
         font-family: var(--font-mono);
-        color: var(--color-text-tertiary);
         text-align: center;
     }
 

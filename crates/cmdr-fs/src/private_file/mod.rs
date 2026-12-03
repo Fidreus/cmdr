@@ -3,7 +3,8 @@
 //! preview, and the Multi-Rename Results file.
 //!
 //! - **Private at creation, never after.** A file made loose and tightened later is readable for
-//!   that window, so the access goes in with the create: mode `0600` on Unix, and on Windows a
+//!   that window, so the access goes in with the create: mode `0600` on Unix (plus, on macOS, an
+//!   empty ACL that inherits nothing from the folder, passed to `openx_np`), and on Windows a
 //!   protected DACL granting only the current user, passed to `CreateFileW` (`platform/`).
 //! - **Only ever a NEW file.** On every OS a create that opens an existing file keeps that file's
 //!   access and ignores the one asked for, so [`create_new`] refuses anything already at the name,
@@ -80,7 +81,7 @@ fn sweep_crashed_temps(path: &Path) {
 }
 
 /// Whether the file at `path` (not a link's target) is a regular file only the current user can
-/// open: on Unix, owned by this user with no group or other bits; on Windows, owned by this user
+/// open: on Unix, owned by this user with no group or other bits (and on macOS, no ACL entry); on Windows, owned by this user
 /// with a protected DACL holding exactly one entry, full access for this user. For tests and for
 /// checking a file someone else may have made.
 pub fn is_private_to_current_user(path: &Path) -> io::Result<bool> {

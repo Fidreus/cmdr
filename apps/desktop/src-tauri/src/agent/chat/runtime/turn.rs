@@ -152,7 +152,7 @@ async fn drive(
         Err(e) => {
             log::warn!(target: LOG_TARGET, "load transcript failed: {e}");
             return TurnEnd::Failed {
-                kind: AgentErrorKind::Provider,
+                kind: AgentErrorKind::Store,
                 detail: Some(e.to_string()),
             };
         }
@@ -655,7 +655,7 @@ fn announce_context_pressure(facts: &ElisionFacts, sink: &ChatEventSink, announc
 fn persist_failed(error: AgentStoreError) -> TurnEnd {
     log::warn!(target: LOG_TARGET, "persisting a chat message failed: {error}");
     TurnEnd::Failed {
-        kind: AgentErrorKind::Provider,
+        kind: AgentErrorKind::Store,
         detail: Some(error.to_string()),
     }
 }

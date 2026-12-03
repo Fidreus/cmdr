@@ -148,8 +148,8 @@ the two entry points can't drift:
 `toIndex` is the index the tab holds AFTER the move (the end when omitted, clamped to it). For a same-pane move that's
 counted with the tab already taken out, which is why the drag needs the conversion below.
 
-**Around the state change** (`../pane/tab-operations.ts::moveTabToPane`, the one layer both entry points share): persist
-both panes on a cross-pane move and one on a reorder, report `tab_moved`, and re-sync the Pin tab menu when the focused
+**Around the state change** (`tab-operations.ts::moveTabToPane`, the one layer both entry points share): persist both
+panes on a cross-pane move and one on a reorder, report `tab_moved`, and re-sync the Pin tab menu when the focused
 pane's active tab left. An active tab that leaves takes its cursor filename along, read from its `FilePane` before the
 move, so it shows the same row when it's next opened. Pane focus is never touched. `handleTabDrop` is the mouse's
 wrapper: it toasts a drop on a full pane, the one refusal a drag can reach; the MCP path returns every refusal instead.
@@ -162,7 +162,7 @@ refusal (pinned, only tab, full pane) toasts why, since a key press gets none of
   gets a `forPane()` face as its `drag` prop: `attach` (the drop zone, and where its tabs are measured), `press`,
   `draggedTabId`, `isDragging`.
 - **Decision**: pointer events on `window`. **Why**: HTML5 drag and drop belongs to Tauri's native file-drop handler
-  (`../pane/drag-drop-controller.svelte.ts`, which is for FILE drags and holds no tab logic).
+  (`../drag/drag-drop-controller.svelte.ts`, which is for FILE drags and holds no tab logic).
 - A press becomes a drag after 5px of travel on the primary button; below that it's a plain click. A pinned tab, a
   pane's only tab (it has nowhere to go), and the close button never start one.
 - The pointer picks a SLOT: a bar with `n` tabs has `n + 1`, and everything past the last tab's middle (the empty strip,
@@ -200,7 +200,8 @@ after flushing both panes' tab lists past the mirror's debounce (`tab-mcp-sync`'
 
 `TabBar.svelte`'s `ondblclick` routes to `onNewTab` when the target isn't inside `.tab`, `.close-btn`, or
 `.new-tab-btn`, so the bar's right padding strip and the trailing flex space of `.tab-list` both count as "new tab"
-surfaces.
+surfaces. The `trailing` slot (the window's status corner and main-menu button, on the right pane's bar) stops a click
+and a double-click from reaching the bar, so a press there neither focuses the pane nor opens a tab.
 
 ## Narrow tabs drop their close button
 

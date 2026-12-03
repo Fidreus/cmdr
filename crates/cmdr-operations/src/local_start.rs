@@ -31,7 +31,7 @@ use super::types::{
 };
 use super::validation::{
     ensure_destination_dir, validate_destination_not_inside_source, validate_destination_writable,
-    validate_source_names_are_distinct, validate_sources,
+    validate_landings_are_distinct, validate_sources,
 };
 use super::wire_paths::seam_path;
 use super::{OperationEventSink, Operations, journal, path_summary, scan_bridge, transfer_sides};
@@ -320,7 +320,7 @@ impl Operations {
                     return Ok(());
                 };
                 validate_sources(&sources)?;
-                validate_source_names_are_distinct(&sources)?;
+                validate_landings_are_distinct(&sources, &config.leaves)?;
                 // Guard against copying a folder into itself BEFORE creating anything:
                 // the dest may not exist yet, and the guard resolves it via its nearest
                 // existing ancestor.
@@ -392,7 +392,7 @@ impl Operations {
                     return Ok(());
                 };
                 validate_sources(&sources)?;
-                validate_source_names_are_distinct(&sources)?;
+                validate_landings_are_distinct(&sources, &config.leaves)?;
                 // Guard against moving a folder into itself BEFORE creating anything:
                 // the dest may not exist yet, and the guard resolves it via its nearest
                 // existing ancestor.

@@ -2,7 +2,7 @@
  * Handing a file to the text editor the user chose, and saying anything the launch
  * brings back other than a plain success, the one-time hint included.
  *
- * The pane guard (`file-explorer/pane/editor-open.ts`) has already decided the row
+ * The pane guard (`file-explorer/pane/opening/editor-open.ts`) has already decided the row
  * is a real file on this Mac, so this module never touches a pane. Rust decides
  * which app launches and whether it's still there; this side owns the stored
  * choice and every word shown.
@@ -134,6 +134,7 @@ function showHint(openedInName: string | null): void {
   replaceToast(TextEditorToastContent, {
     level: 'info',
     dismissal: 'persistent',
+    once: true,
     props: { message, showDismiss: true },
     widthPx: TOAST_WIDTH_PX,
   })

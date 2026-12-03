@@ -235,6 +235,9 @@ pub enum AgentErrorKindView {
     /// at the endpoint in Settings, since every send gets the same answer until it changes.
     NotAnAiApi,
     Provider,
+    /// Our own store (`main.db`) couldn't load or save the thread. Cmdr's problem, not the
+    /// provider's, so the rail says so in its own words.
+    Store,
 }
 
 impl AgentErrorKindView {
@@ -264,6 +267,7 @@ impl AgentErrorKindView {
             AgentErrorKindView::UnfinishedReply => "unfinished_reply",
             AgentErrorKindView::NotAnAiApi => "not_an_ai_api",
             AgentErrorKindView::Provider => "provider",
+            AgentErrorKindView::Store => "store",
         }
     }
 }
@@ -284,7 +288,10 @@ impl From<AgentErrorKind> for AgentErrorKindView {
             AgentErrorKind::RepeatedToolCall => Self::RepeatedToolCall,
             AgentErrorKind::UnfinishedReply => Self::UnfinishedReply,
             AgentErrorKind::NotAnAiApi => Self::NotAnAiApi,
-            AgentErrorKind::Provider => Self::Provider,
+            // Their own kinds for the wake loop's backoff and for analytics; the rail says what it
+            // says about any provider problem, with the provider's sentence as the detail line.
+            AgentErrorKind::ModelNotFound | AgentErrorKind::BadRequest | AgentErrorKind::Provider => Self::Provider,
+            AgentErrorKind::Store => Self::Store,
             AgentErrorKind::ManagedByOrganization(_) => Self::ManagedByOrganization,
         }
     }

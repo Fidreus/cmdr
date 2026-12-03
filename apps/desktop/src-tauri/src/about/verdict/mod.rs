@@ -323,6 +323,8 @@ fn problem_of(error: &AgentLlmError) -> VerdictProblem {
         | AgentLlmError::RequestTooLarge(_)
         | AgentLlmError::BudgetExhausted
         | AgentLlmError::NotAnAiApi(_)
+        | AgentLlmError::ModelNotFound(_)
+        | AgentLlmError::BadRequest(_)
         | AgentLlmError::Provider(_) => VerdictProblem::Other,
     }
 }

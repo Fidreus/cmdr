@@ -14,10 +14,10 @@ One backend command, `start_drag_paths`, routed through `native_drag.rs`, for ev
 
 - **Single file**: the frontend passes the row's path directly.
 - **Multi-file selection**: `performSelectionDrag` first resolves the selection's paths through `readPressedRows`
-  (`../pane/pressed-rows.ts`), reading the pane LIVE when the drag starts: the context carries a `PressedPane` the view
-  builds over its props (with the `getRowSequence` prop), never row numbers captured on the press. A busy folder's diffs
-  are waited out; rows that never settle refuse the drag with the rows-still-settling toast, before any drag image is
-  written: the old row numbers would drag the neighbor, to another pane or the Trash.
+  (`../pane/listing/pressed-rows.ts`), reading the pane LIVE when the drag starts: the context carries a `PressedPane`
+  the view builds over its props (with the `getRowSequence` prop), never row numbers captured on the press. A busy
+  folder's diffs are waited out; rows that never settle refuse the drag with the rows-still-settling toast, before any
+  drag image is written: the old row numbers would drag the neighbor, to another pane or the Trash.
 - **Multi-file paths-by-value**: the search-results pane (`staticEntries`) has no backend listing to resolve rows
   against, but the FE already has absolute paths on each row, so it sends them directly. Wired via the
   `PathsDragContext` variant in `drag-drop.ts`; FullList picks this branch automatically when `usingStaticEntries`.
@@ -187,9 +187,9 @@ are recorded in `docs/notes/drag-out-promises-spike.md`.
   toast when fulfillment starts and a completion (or failure) toast when the session drains — one toast per drag
   SESSION, not per file. See the native_drag doc § "Completion toasts".
 
-Drop preparation runs through the shared transfer entry seam (`pane/transfer-entry.ts`), the SAME path F5/F6 and
-clipboard paste use, so all three entry points prepare a transfer identically. On drop,
-`pane/drag-drop-controller.svelte.ts::handleFileDrop`:
+Drop preparation runs through the shared transfer entry seam (`pane/file-operations/transfer-entry.ts`), the SAME path
+F5/F6 and clipboard paste use, so all three entry points prepare a transfer identically. On drop,
+`drag-drop-controller.svelte.ts::handleFileDrop`:
 
 - **Runs the shared destination guard** (`checkTransferDestinationGuard`) FIRST. Dropping onto a read-only volume shows
   the same "Read-only device" alert F5 shows (not a copy dialog the backend would later reject); dropping onto a
@@ -221,8 +221,8 @@ URLs only, so its `enter` / `over` / `drop` fire with empty `paths`. Before
 [issue #1035](https://github.com/getcmdr/cmdr/issues/1035) folders lit up, the drop did nothing, and analytics counted
 it as a `transfer`.
 
-How it works now (backend: `apps/desktop/src-tauri/src/drop_in/CLAUDE.md`; frontend: `../pane/promise-drop.ts` and
-`../pane/promise-drop-controller.ts`):
+How it works now (backend: `apps/desktop/src-tauri/src/drop_in/CLAUDE.md`; frontend: `promise-drop.ts` and
+`promise-drop-controller.ts`):
 
 - **Enter**: the swizzle classifies the pasteboard (`fileUrls` / `promises` / `imageData` / `inApp` / `nothing`) and
   emits `drag-payload-kind` before wry's enter. `handleDragOver` treats `nothing` like a drop onto its own source: no
@@ -390,8 +390,19 @@ Key files:
 
 - **Gotcha**: `startDrag()` resolves before macOS delivers drag events
   - **Why**: Self-drag state (rich image path, active flag) must NOT be cleared from async JS after `startDrag`. Only
-    cleared on drop/leave via `endSelfDragSession()`. Temp PNG files survive entire drag session (cleanup deferred to
-    `pendingImageCleanup`).
+    cleared on drop/leave via `endSelfDragSession()`. Temp PNG files survive entire drag session (cleanup deferred via
+    `pendingImagePath`).
+- **Gotcha**: Each drag owns a uniquely named temp image (`$TEMP/cmdr-drag-<time>-<n>-<random>.png`)
+  - **Why**: The drop handler ends a session with `void endSelfDragSession()`, whose remove runs after an overlay IPC.
+    With one shared file name, a drag started right after a drop wrote the file, then the old session's late remove
+    deleted it, and the backend refused the start with "Drag icon missing" (ERR-R53YX). A session now removes only its
+    own path. A session that never reached a drop (it ended outside the window) gets its file removed when the next drag
+    claims its own (`claimTempDragImage`); the OS runs one drag at a time, so that drag is over. The random part keeps a
+    dev and a prod instance, which share `$TEMP`, apart.
+- **Gotcha**: The threshold handler fires `perform*Drag` with `void`, so each runs through `endDragOnFailure`
+  - **Why**: Any step can reject (the selection snapshot, an overlay IPC, the backend refusing the start). Uncaught, it
+    became an `FE:uncaught` that auto-sent an error report for a drag the user simply retries. The wrapper logs WARN and
+    runs `endNativeDrag`, so a refused start leaves no self-drag flag, identity, or temp image behind.
 - **Gotcha**: Swizzle must catch panics across FFI boundary
   - **Why**: All native calls wrapped in `catch_unwind` + `warn_once` to prevent crashes mid-drag. Gracefully degrades
     if wry renames `WryWebView` or Apple removes deprecated APIs.
@@ -524,6 +535,18 @@ The `dropModifiers` platform convention (`#lib/platform`, from `platform/convent
 Finder's (Option copies, Cmd or Shift moves) on macOS, Explorer's (Ctrl copies, Shift moves) on Windows and Linux.
 Ctrl+Shift copies (Cmdr makes no links; Ctrl wins as Option does), and Alt or the Windows key force nothing.
 `isForcedCopyDrag` follows it, so a background drop in its own pane duplicates with Ctrl on Windows.
+
+## Tests
+
+- **The drag-drop controller suite is split in two on purpose**: `drag-drop-controller.svelte.test.ts` (handler
+  contracts, including the self-drag-identity scenarios) and `drag-drop-controller.listeners.svelte.test.ts` (Tauri
+  listener registration + the enter→over→drop cycle), sharing volume constants and builders from
+  `drag-drop-controller.test-fixtures.ts` (scaffolding, no tests of its own). The `vi.mock` blocks stay DUPLICATED per
+  file: vitest hoists them per module, so they can't move into the shared fixtures.
+
+The drag-drop controller owns native drag auto-scroll lifecycle because it sees every terminal drag path (`drop`,
+`leave`, `cleanup`). `FilePane.autoScrollDuringDrag` forwards one animation-frame scroll request to the active list; the
+list owns whether that means vertical Full-mode scroll or horizontal Brief-mode scroll.
 
 ## Platform support
 

@@ -432,7 +432,7 @@
 
 <!-- The bolded match total inside the count-only sentence. `children` carries the
      already-formatted number from the message, so the locale decides where it sits. -->
-{#snippet countTotal(children: import('svelte').Snippet)}<strong class="count-only-number"
+{#snippet countTotal(children: import('svelte').Snippet)}<strong class="count-only-number type-panel-title"
         >{@render children()}</strong
     >{/snippet}
 
@@ -489,7 +489,7 @@
     <div class="results-container" class:has-list={showingRows}>
         {#if !isIndexAvailable}
             <div class="index-unavailable">
-                <p class="unavailable-message">
+                <p class="unavailable-message type-description">
                     {tString('queryUi.results.indexNotReady')}
                 </p>
                 {#if scanning}
@@ -504,7 +504,7 @@
                 {/if}
             </div>
         {:else if !isIndexReady && hasSearched}
-            <div class="loading-state">
+            <div class="loading-state type-description">
                 <Spinner size="md" />
                 <div class="loading-label">{tString('queryUi.results.loadingIndex')}</div>
             </div>
@@ -515,7 +515,7 @@
                  the difference between "slow" and "stuck". The counters and the way out
                  live in the status bar, so they don't move between here and there once the
                  first rows land. -->
-            <div class="loading-state">
+            <div class="loading-state type-description">
                 <Spinner size="md" />
                 <div class="loading-label">{livePhaseLabel(live.phase)}</div>
             </div>
@@ -524,7 +524,7 @@
                  "Searching…" label. No rows render while the fetch is in-flight,
                  since the previous result set is now stale relative to the new
                  query/filter state. -->
-            <div class="loading-state">
+            <div class="loading-state type-description">
                 <Spinner size="md" />
                 <div class="loading-label">{tString('queryUi.results.searching')}</div>
             </div>
@@ -533,7 +533,7 @@
                  normal-size sentence with only the number in bold, and a way back to the list.
                  The `<total>` tag lets each locale put the number where its grammar wants it. -->
             <div class="count-only-summary" aria-live="polite">
-                <p class="count-only-sentence">
+                <p class="count-only-sentence type-description">
                     <Trans
                         key={countIsProvisional
                             ? 'queryUi.results.countOnly.soFar'
@@ -550,7 +550,7 @@
             </div>
         {:else if showingNoResults}
             <!-- D4: structured no-results state. Heading + bulleted criteria list. -->
-            <div class="no-results">
+            <div class="no-results type-description">
                 <p class="no-results-heading">{tString('queryUi.results.noMatchHeading')}</p>
                 <ul class="no-results-criteria">
                     {#each buildCriteria() as item (item)}
@@ -677,8 +677,6 @@
     .loading-state {
         padding: var(--spacing-xl) var(--spacing-lg);
         text-align: center;
-        color: var(--color-text-secondary);
-        font-size: var(--font-size-md);
         display: flex;
         flex-direction: column;
         align-items: center;
@@ -686,17 +684,15 @@
         gap: var(--spacing-md);
     }
 
+    /* The label inherits the container's description style; the class is the test hook. */
     .loading-label {
-        color: var(--color-text-secondary);
-        font-size: var(--font-size-md);
+        text-align: center;
     }
 
     /* No-results state: heading + bulleted criteria list. Compact left-aligned
        block centered horizontally so the bullets line up readably. */
     .no-results {
         padding: var(--spacing-lg);
-        color: var(--color-text-secondary);
-        font-size: var(--font-size-md);
         display: flex;
         flex-direction: column;
         align-items: center;
@@ -726,13 +722,9 @@
 
     .count-only-sentence {
         margin: 0;
-        font-size: var(--font-size-md);
-        color: var(--color-text-secondary);
     }
 
     .count-only-number {
-        font-weight: 600;
-        color: var(--color-text-primary);
         font-variant-numeric: tabular-nums;
     }
 
@@ -740,7 +732,6 @@
         margin: 0;
         padding: 0 0 0 1.25em;
         color: var(--color-text-tertiary);
-        font-size: var(--font-size-md);
         text-align: left;
     }
 
@@ -755,7 +746,6 @@
         align-items: center;
         justify-content: center;
         width: 16px;
-        font-size: var(--font-size-md);
         line-height: var(--font-line-height-flat);
     }
 
@@ -792,7 +782,6 @@
         padding: var(--spacing-xs) var(--spacing-md);
         background: var(--color-bg-primary);
         border-top: 1px solid var(--color-border-subtle);
-        font-size: var(--font-size-md);
         color: var(--color-text-tertiary);
         flex-shrink: 0;
     }
@@ -824,9 +813,9 @@
     .status-path {
         flex: 1 1 auto;
         min-width: 0;
-        color: var(--color-text-tertiary);
+        color: var(--color-text-tertiary); /* allowed-typography: monospace path: no named style */
         font-family: var(--font-mono);
-        font-size: var(--font-size-xs);
+        font-size: var(--font-size-xs); /* allowed-typography: monospace path: no named style */
         white-space: nowrap;
         overflow: hidden;
     }
@@ -846,14 +835,11 @@
     }
 
     .unavailable-message {
-        color: var(--color-text-secondary);
-        font-size: var(--font-size-md);
         margin: 0;
     }
 
     .unavailable-progress {
         color: var(--color-text-tertiary);
-        font-size: var(--font-size-md);
         margin: var(--spacing-xs) 0 0;
     }
 </style>

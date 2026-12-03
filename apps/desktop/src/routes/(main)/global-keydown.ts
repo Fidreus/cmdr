@@ -18,7 +18,7 @@
 import { formatKeyCombo, isTypingKeyCombo, latinKeyCombo } from '#lib/shortcuts/key-capture.js'
 import { lookupCommand, resolveKeyCombo } from '#lib/shortcuts/shortcut-dispatch.js'
 import { isTextInputFocused, isTextInputTarget } from '#lib/utils/text-input-focus.js'
-import { paneChromeOwnsKey } from '#lib/file-explorer/pane/pane-chrome.js'
+import { paneChromeOwnsKey } from '#lib/file-explorer/pane/chrome/pane-chrome.js'
 import { toastStackOwnsKey } from '#lib/ui/toast/toast-focus.js'
 import type { CommandId } from '#lib/commands/index.js'
 import type { DialogsOnScreen } from './command-dispatch-context'

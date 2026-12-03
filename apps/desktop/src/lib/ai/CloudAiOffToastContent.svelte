@@ -12,7 +12,7 @@
 </script>
 
 <div class="content">
-    <strong class="title">{tString('ai.translateError.noCloudConsent.title')}</strong>
+    <strong class="title type-small-heading">{tString('ai.translateError.noCloudConsent.title')}</strong>
     <span class="body">{tString('ai.translateError.noCloudConsent.body')}</span>
     <ToastActions>
         <Button size="mini" variant="secondary" onclick={() => { openCloudConsentSettings('ai-translate-toast'); }}>
@@ -22,18 +22,8 @@
 </div>
 
 <style>
-    .content {
-        font-size: var(--font-size-sm);
-    }
-
     /* Its own line, while the root stays block flow so the body wraps around the toast's corner. */
     .title {
         display: block;
-        color: var(--color-text-primary);
-        font-weight: 600;
-    }
-
-    .body {
-        color: var(--color-text-primary);
     }
 </style>
