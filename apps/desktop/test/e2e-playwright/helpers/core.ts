@@ -198,6 +198,12 @@ export async function triggerSelfFileDrop(
  * without it. The house `Menu`'s digit accelerators are the case: `acceleratorChar` reads
  * `event.code` so an AZERTY layout (where a digit needs Shift) still types the digit, so a
  * digit press aimed at a menu needs `pressKey(page, '2', 'Digit2')`.
+ *
+ * ❗ `cancelable`, as a real key is: a handler that claims a key calls `preventDefault()`, and a
+ * later one reads `defaultPrevented` to stay off it. Regression anchor (#1426): without it, the
+ * search dialog's `Alt+R` switched to Regex AND the dialog's access keys pressed the example chip
+ * underlined R, which put the mode straight back, so the Linux Alt+F spec failed its first try
+ * whenever the empty state showed such a chip.
  */
 export async function pressKey(tauriPage: PageLike, key: string, code?: string): Promise<void> {
   const mapped = mapKey(key)
@@ -213,7 +219,7 @@ export async function pressKey(tauriPage: PageLike, key: string, code?: string):
 
   await tauriPage.evaluate(`(function(){
         var el=document.activeElement||document.body;
-        var o={key:${k},code:${c},bubbles:true,ctrlKey:${String(ctrl)},shiftKey:${String(shift)},altKey:${String(alt)},metaKey:${String(meta)}};
+        var o={key:${k},code:${c},bubbles:true,cancelable:true,ctrlKey:${String(ctrl)},shiftKey:${String(shift)},altKey:${String(alt)},metaKey:${String(meta)}};
         el.dispatchEvent(new KeyboardEvent('keydown',o));
         el.dispatchEvent(new KeyboardEvent('keypress',o));
         el.dispatchEvent(new KeyboardEvent('keyup',o));
