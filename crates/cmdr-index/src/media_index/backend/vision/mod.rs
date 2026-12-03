@@ -785,3 +785,14 @@ mod tests;
 
 #[cfg(test)]
 mod spike;
+
+/// Decode `path` the way enrichment does and pack the CLIP image-tower input, for the
+/// compute-unit measurement in `clip::macos` (it times the encode alone, so it decodes
+/// every image up front through this). `None` for anything enrichment would skip.
+#[cfg(test)]
+pub(crate) fn clip_pixels_for_path(path: &str) -> Option<Vec<f32>> {
+    autoreleasepool(|_| {
+        let cg_image = decode_thumbnail(path, None).ok()?;
+        clip_pixels_from_cgimage(&cg_image)
+    })
+}

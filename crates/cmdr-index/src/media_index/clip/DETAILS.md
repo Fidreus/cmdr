@@ -134,57 +134,32 @@ that won't load leaves enrichment's image tower working.
 
 ## What holding the towers costs
 
-**A loaded tower's weights are held for the process lifetime and the process never gets them back**, whether or not
-anything encodes again and whether or not the user turns semantic search off afterwards. Nothing drops a loaded tower;
-what a session controls is which towers it loads at all. Both towers together cost 307-412 MB of `MALLOC_LARGE` plus
-~120-176 MB of `MALLOC_SMALL` (measured on an M1 Max, macOS 26.5, debug build, `MLComputeUnits::All`, 2026-08-21, by
-`clip::macos::residency_test`). This is the steady-state idle cost named in
-`../../../../../docs/notes/performance/idle-malloc-large-clip-towers-2026-08-21.md`.
+**A loaded tower is held for the process lifetime.** Nothing drops it; what a session controls is which towers it loads
+at all (§ "Each tower loads on demand, and reclaims its own source"). What that costs is decided by the compute units
+Core ML loads them under, `COMPUTE_UNITS` in `macos.rs`.
 
-**What a real session pays** (re-measured on an M1 Max, macOS 26.6, debug build, `MLComputeUnits::All`, 2026-08-27,
-`.mlmodelc` cache warm):
+**Decision: `CPUAndNeuralEngine`, never the GPU.** **Why:** the GPU path (`All`, `CPUAndGPU`) materializes every weight
+into its own buffer, while the CPU and Neural Engine path reads the weights from the mmap'd `weight.bin` and holds only
+scratch buffers. Measured on an M3 Max, macOS 27.2.1, release-profile harness, 2026-12-03
+(`../../../../../docs/notes/performance/clip-compute-units-2026-12-03.md`):
 
-- enrichment only, through the production `Towers` path: **58,982,400 bytes** of `MALLOC_LARGE`, 25 regions, all of them
-  the image tower's palettized MLP matrices. No `101,187,584` region, which is proof the text tower never loaded rather
-  than an inference from a total (`an_enrichment_only_session_never_materializes_the_text_towers_weights`).
-- one typed query and no enrichment: 245,891,072 bytes, 39 regions.
-- both: 304,873,472 bytes, 64 regions, the exact sum of the two.
+- Memory with both towers held: **~10 MB** against ~280 MB under `All` in a fresh process (~70 MB after Vision has run
+  in the same process, since the two share GPU state).
+- Speed: a CLIP predict takes 11 ms against 5, and a warm query 8.5 ms against 2.9. An enrichment pass loses 3% (first
+  pass, Vision dominates) to 13% (CLIP-only re-embed) of its images/s, and ~13 ms more CPU per image.
+- That's the rule David set on #232: switch if enrichment stays within ~25% and a warm query under ~50 ms. It also
+  closed #233: at ~10 MB there's nothing worth unloading after idle.
 
-⚠️ **It sits in `MALLOC_LARGE`, not in the Rust heap reading.** Core ML allocates through the SYSTEM allocator. In a
-mimalloc build that's outside the Rust heap entirely, so `query_rust_heap` reports none of it; in a system-allocator
-build (macOS by default) Core ML's large blocks still show under `MALLOC_LARGE`, where the region-size fingerprint below
-names them.
+⚠️ **`CPUAndNeuralEngine` runs on the CPU for these towers**: it matched `CPUOnly` to the decimal, so the Neural Engine
+takes no part. ⚠️ **Where a GPU-path bill shows up depends on the OS**: on macOS 26 / M1 Max (2026-08) it was
+`MALLOC_LARGE` regions shaped like the weight matrices, 307–412 MB, with the fp32 text tower carrying ~80%
+(`../../../../../docs/notes/performance/idle-malloc-large-clip-towers-2026-08-21.md`); on macOS 27 / M3 Max it's
+untagged VM, and the image tower alone costs ~280 MB. So read a live app's CLIP cost by footprint, not by region
+fingerprint.
 
-The regions are the model's weight matrices, one malloc each, and they add up to the byte (310,444,032 on the reference
-run):
-
-- `101,187,584` x 1-2: the text tower's `49,408 x 512` fp32 token embedding. The sharpest fingerprint in the process,
-  because nothing else is this size. The copy count varies run to run, and that variance IS the 307-412 MB spread.
-- `4,194,304` x ~24: text-tower MLP matrices, `512 x 2048` fp32, two per block.
-- `3,145,728` x ~14: text-tower fused QKV projections, `512 x 1536` fp32, one per block.
-- `2,359,296` x ~25: image-tower MLP matrices at the shipped 8-bit palettization, `768 x 3072 x 1 byte`.
-
-**The split between the towers is measured, not inferred** (`CMDR_CLIP_TOWER=image|text` loads one alone): the image
-tower is 59.0-64.6 MB of `MALLOC_LARGE` plus 54.3-65.5 MB of `MALLOC_SMALL`, the **text tower 245.9-251.5 MB plus
-73.6-84.8 MB** (the spread is across the 2026-08-21 and 2026-08-27 runs; Core ML's region counts move by one or two). So
-the tower whose only job is encoding a typed query is about 80% of the bill, and the one enrichment runs in a loop is
-the cheap half, because it ships 8-bit palettized and the text tower ships fp32.
-
-**The compute-unit assignment decides the whole bill**, which is the lead any fix starts from (`CMDR_CLIP_COMPUTE_UNITS`
-in the residency test switches it):
-
-- `All` (shipped) and `CPUAndGPU`: ~410 MB. The GPU path materializes every weight matrix as its own buffer.
-- `CPUOnly` and `CPUAndNeuralEngine`: **11.8 MB, two regions.** Core ML leaves the weights in the mmap'd `weight.bin`
-  and allocates two scratch buffers (9,437,184 and 2,359,296 bytes).
-
-⚠️ Those numbers are load-and-predict-once residency, not a claim about throughput. Dropping the GPU would trade ~400 MB
-of permanent residency against enrichment speed, and that trade has NOT been measured. The `CLAUDE.md` guardrail against
-changing `load_model_at`'s `MLComputeUnits::All` on the memory number alone rests on exactly this gap.
-
-Scope is settled: each tower loads on demand (§ "Each tower loads on demand, and reclaims its own source"), so an
-enrichment pass no longer pays for a text tower it will never call. What is left on the memory side is dropping a tower
-that has gone idle, and the compute-unit trade above; both are open, and both carry a question that memory alone can't
-answer.
+**The residency harness** is `clip::macos::residency_test` (`#[ignore]`d, env-gated: it needs the real model on disk).
+Its contract is the shipped assignment: both towers under `COMPUTE_UNITS` grow `phys_footprint` by under 64 MB. The
+speed side is `clip::macos::compute_units_bench`; the note above has the command.
 
 ## Model install (`install.rs`, media_index Decision 9)
 
@@ -221,14 +196,12 @@ off, no model is installed, or the volume has no CLIP embeddings — so the UI v
 `media.db`.
 
 **Latency:** the text tower loads on the FIRST query of the process and stays warm after it, so that one query wears the
-cold Core ML load and every later one is a warm encode. Measured on an M1 Max, macOS 26.6, debug build, warm `.mlmodelc`
-cache, 2026-08-27: **677 ms** for the first query, **8–10 ms** warm. The very first query after an install costs **2.14
-s** instead, because the tower still has a `.mlpackage` source and pays the one-time reclaim guard encode; that happens
-once ever. ⚠️ Before the towers loaded lazily, an enrichment pass that ran earlier in the session left the text tower
-warm, so a user who searched after enrichment saw the 8 ms path. They now see 677 ms once per launch. That is the cost
-side of not holding 245.9 MB, and it is the same latency the "unload after idle" idea would pay on every reload. The
-vector top-k is brute force below ~50k stored vectors and the per-volume ANN index at or above it (`../ann/DETAILS.md` —
-the engine decision went to `usearch` by a measured spike; `sqlite-vec` was disqualified as not actually ANN).
+cold Core ML load and every later one is a warm encode. Under the shipped `CPUAndNeuralEngine` (M3 Max, macOS 27.2.1,
+release-profile harness, warm `.mlmodelc` cache, 2026-12-03): **~270 ms** for the first query, **~8.5 ms** warm. The
+very first query after an install also pays the one-time reclaim guard encode while the tower still has its `.mlpackage`
+source (2.14 s on an M1 Max under `All`, 2026-08-27); that happens once ever. The vector top-k is brute force below ~50k
+stored vectors and the per-volume ANN index at or above it (`../ann/DETAILS.md` — the engine decision went to `usearch`
+by a measured spike; `sqlite-vec` was disqualified as not actually ANN).
 
 **The residency harness** behind § "What holding the towers costs" is `clip::macos::residency_test`, `#[ignore]`d and
 env-gated because it needs the real ~267 MB model on disk:
@@ -238,9 +211,9 @@ CMDR_CLIP_MODEL_DIR=~/Library/Application\ Support/com.veszelovszki.cmdr/clip-mo
   cargo nextest run -p cmdr-index --run-ignored only clip::macos::residency_test --no-capture
 ```
 
-`CMDR_CLIP_COMPUTE_UNITS=cpu|cpu-gpu|cpu-ane` re-runs the same measurement under the other assignments, and
+`CMDR_CLIP_COMPUTE_UNITS=all|cpu-gpu|cpu|cpu-ane` re-runs the same measurement under another assignment, and
 `CMDR_CLIP_TOWER=image|text` loads one tower alone to attribute the bill between them. Only the shipped configuration
-(both towers, `All`) carries assertions; every other combination reports its numbers and returns.
+(both towers, `COMPUTE_UNITS`) carries assertions; every other combination reports its numbers and returns.
 
 ## Frontend
 
