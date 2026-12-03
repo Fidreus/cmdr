@@ -1160,9 +1160,9 @@
   "@commands.serversConnect.label": {
     "sourceHash": "6188f47"
   },
-  "commands.shareMountBack.label": "Cancelar la apertura de un recurso compartido o volver atrás",
+  "commands.shareMountBack.label": "Cancelar la apertura de un recurso compartido o volver a la lista",
   "@commands.shareMountBack.label": {
-    "sourceHash": "ae57399"
+    "sourceHash": "ecb026a"
   },
   "commands.volumeSelect.label": "Seleccionar volumen",
   "@commands.volumeSelect.label": {

@@ -679,7 +679,7 @@
   },
   "settings.indexing.enabled.label": "{platform, select, windows {Indexación de unidades} other {Indexación de unidades}}",
   "@settings.indexing.enabled.label": {
-    "sourceHash": "38d916b"
+    "sourceHash": "daea02c"
   },
   "settings.indexing.enabled.description": "Indexa tu unidad en segundo plano para obtener tamaños de carpeta al instante.",
   "@settings.indexing.enabled.description": {
@@ -1162,9 +1162,9 @@
   "@settings.behavior.notifications.keepUntilClosed.label": {
     "sourceHash": "bc58ecc"
   },
-  "settings.behavior.notifications.keepUntilClosed.description": "En lugar de que desaparezcan a los pocos segundos.",
+  "settings.behavior.notifications.keepUntilClosed.description": "Si no, desaparecen a los pocos segundos.",
   "@settings.behavior.notifications.keepUntilClosed.description": {
-    "sourceHash": "2df854c"
+    "sourceHash": "265e55f"
   },
   "settings.behavior.notifications.keepUntilClosed.keywords": "aviso, notificación, tiempo de espera, tiempo, desaparecer, descartar, cerrar, mantener, conservar, accesibilidad",
   "@settings.behavior.notifications.keepUntilClosed.keywords": {
@@ -1207,9 +1207,9 @@
   "@settings.search.autoApply.label": {
     "sourceHash": "06b0f9f"
   },
-  "settings.search.autoApply.description": "{platform, select, windows {Las búsquedas empiezan 1 segundo después de que dejes de escribir. Las búsquedas con IA esperan, porque cuestan dinero. Cuando está desactivado, pulsa Intro o selecciona el botón de ejecutar.} other {Las búsquedas empiezan 1 segundo después de que dejes de escribir. Las búsquedas con IA esperan, porque cuestan dinero. Cuando está desactivado, pulsa Intro o haz clic en el botón de ejecutar.}}",
+  "settings.search.autoApply.description": "{platform, select, windows {Las búsquedas empiezan 1 segundo después de que dejes de escribir. Las búsquedas con IA esperan a que pulses Intro, porque cuestan dinero. Cuando está desactivado, pulsa Intro o selecciona el botón de ejecutar.} other {Las búsquedas empiezan 1 segundo después de que dejes de escribir. Las búsquedas con IA esperan a que pulses Intro, porque cuestan dinero. Cuando está desactivado, pulsa Intro o haz clic en el botón de ejecutar.}}",
   "@settings.search.autoApply.description": {
-    "sourceHash": "3aa9f59"
+    "sourceHash": "5880ce0"
   },
   "settings.search.autoApply.summary": "Ejecuta las búsquedas por nombre y por regex mientras escribes. Las búsquedas con IA esperan a que pulses Intro.",
   "@settings.search.autoApply.summary": {
@@ -1287,9 +1287,9 @@
   "@settings.ai.reasoningEfforts.description": {
     "sourceHash": "0a6d851"
   },
-  "settings.ai.reasoningEfforts.summary": "Pensar más ayuda con las tareas difíciles, pero es más lento y cuesta más.",
+  "settings.ai.reasoningEfforts.summary": "Un valor más alto ayuda con las tareas difíciles, pero es más lento y cuesta más.",
   "@settings.ai.reasoningEfforts.summary": {
-    "sourceHash": "5c3f87f"
+    "sourceHash": "2e2d5cc"
   },
   "settings.ai.reasoningEfforts.keywords": "esfuerzo de razonamiento, esfuerzo, razonamiento, pensar, pensamiento, reflexión, profundidad, velocidad, coste, calidad",
   "@settings.ai.reasoningEfforts.keywords": {
@@ -1368,9 +1368,9 @@
   "@settings.network.requireSmbEncryption.description": {
     "sourceHash": "6025cf4"
   },
-  "settings.network.requireSmbEncryption.summary": "Los recursos compartidos que no se puedan cifrar no se abrirán, y en lugar de entrar como invitado tendrás que iniciar sesión.",
+  "settings.network.requireSmbEncryption.summary": "Los recursos compartidos que no se puedan cifrar no se abrirán, y tendrás que iniciar sesión en lugar de usar la conexión de invitado.",
   "@settings.network.requireSmbEncryption.summary": {
-    "sourceHash": "bc73348"
+    "sourceHash": "865c6db"
   },
   "settings.network.requireSmbEncryption.keywords": "cifrar, cifrada, encriptar, encriptado, seguridad, seguro, privacidad, protección",
   "@settings.network.requireSmbEncryption.keywords": {
@@ -1654,7 +1654,7 @@
   },
   "settings.analytics.enabled.description": "Actívalo, por favor: nos ayuda a ver qué funciones importan durante la beta abierta.\nLas estadísticas se vinculan a un identificador aleatorio, no a tu nombre ni a tu correo.\nCmdr nunca envía nombres de archivo, rutas, términos de búsqueda ni prompts.\nCuando está desactivado, Cmdr no envía ninguna estadística.",
   "@settings.analytics.enabled.description": {
-    "sourceHash": "c7057bd"
+    "sourceHash": "c954f5c"
   },
   "settings.analytics.enabled.keywords": "estadísticas, analíticas, uso, privacidad, telemetría, beta, seguimiento, rastreo, desactivar",
   "@settings.analytics.enabled.keywords": {
@@ -2032,9 +2032,9 @@
   "@settings.advanced.logLlmCalls.label": {
     "sourceHash": "f865b3e"
   },
-  "settings.advanced.logLlmCalls.description": "{platform, select, macos {Cmdr las escribe en la carpeta llm-logs para depurar. Estos archivos se quedan en tu Mac.} windows {Cmdr las escribe en la carpeta llm-logs para depurar. Estos archivos se quedan en tu PC.} other {Cmdr las escribe en la carpeta llm-logs para depurar. Estos archivos se quedan en tu ordenador.}}",
+  "settings.advanced.logLlmCalls.description": "{platform, select, macos {Cmdr escribe las solicitudes a la IA y sus respuestas en la carpeta llm-logs para depurar. Estos archivos se quedan en tu Mac.} windows {Cmdr escribe las solicitudes a la IA y sus respuestas en la carpeta llm-logs para depurar. Estos archivos se quedan en tu PC.} other {Cmdr escribe las solicitudes a la IA y sus respuestas en la carpeta llm-logs para depurar. Estos archivos se quedan en tu ordenador.}}",
   "@settings.advanced.logLlmCalls.description": {
-    "sourceHash": "c7e917a"
+    "sourceHash": "77cf5c9"
   },
   "settings.advanced.logLlmCalls.summary": "Guarda localmente cada solicitud a la IA y cada respuesta, incluidas las rutas de archivo.",
   "@settings.advanced.logLlmCalls.summary": {
@@ -2516,7 +2516,7 @@
   },
   "settings.section.driveIndexing": "{platform, select, windows {Indexación de unidades} other {Indexación de unidades}}",
   "@settings.section.driveIndexing": {
-    "sourceHash": "38d916b"
+    "sourceHash": "daea02c"
   },
   "settings.section.imageIndexing": "Indexación de imágenes",
   "@settings.section.imageIndexing": {
@@ -2640,9 +2640,9 @@
   "@settings.askCmdr.proactive.label": {
     "sourceHash": "a85ef48"
   },
-  "settings.askCmdr.proactive.description": "Observa las carpetas en las que trabajas para encontrar algo que merezca la pena sugerir.",
+  "settings.askCmdr.proactive.description": "Cmdr observa las carpetas en las que trabajas para encontrar algo que merezca la pena sugerir.",
   "@settings.askCmdr.proactive.description": {
-    "sourceHash": "e4261b4"
+    "sourceHash": "12a2adf"
   },
   "settings.askCmdr.proactive.summary": "Cmdr abre un chat con una sugerencia. No se ejecuta nada hasta que lo apruebes.",
   "@settings.askCmdr.proactive.summary": {
@@ -3048,7 +3048,7 @@
   },
   "settings.appearance.appColorHintPrefix": "{platform, select, macos {Para cambiar el color del tema del sistema, ve a} windows {Para cambiar el color de énfasis del sistema, ve a} other {Para cambiar el color de énfasis del sistema, ve a}}",
   "@settings.appearance.appColorHintPrefix": {
-    "sourceHash": "f06932f"
+    "sourceHash": "d5f952e"
   },
   "settings.appearance.appColorHintLink": "{platform, select, macos {{systemSettings} > {appearance}} windows {Configuración > Personalización > Colores} other {los ajustes de apariencia de tu sistema}}",
   "@settings.appearance.appColorHintLink": {
@@ -3296,9 +3296,9 @@
   "@settings.securityLog.enabled.label": {
     "sourceHash": "9f5e32e"
   },
-  "settings.securityLog.enabled.description": "Anota los cambios y rechazos relevantes para la seguridad, como el consentimiento de la IA en la nube, una actualización instalada o una app rechazada por el servidor MCP. No guarda nombres de archivo, contenidos ni contraseñas.",
+  "settings.securityLog.enabled.description": "Cmdr registra los cambios y rechazos relevantes para la seguridad, como el consentimiento de la IA en la nube, una actualización instalada o una app rechazada por el servidor MCP. El registro no guarda nombres de archivo, contenidos ni contraseñas.",
   "@settings.securityLog.enabled.description": {
-    "sourceHash": "3692a3d"
+    "sourceHash": "4e32912"
   },
   "settings.securityLog.enabled.summary": "{platform, select, macos {Un pequeño registro local de eventos de seguridad. Nunca sale de tu Mac.} windows {Un pequeño registro local de eventos de seguridad. Nunca sale de tu PC.} other {Un pequeño registro local de eventos de seguridad. Nunca sale de tu ordenador.}}",
   "@settings.securityLog.enabled.summary": {
@@ -3609,9 +3609,9 @@
   "@settings.adb.install.intro": {
     "sourceHash": "9f7a0f4"
   },
-  "settings.adb.pathPlaceholder": "Detección automática",
+  "settings.adb.pathPlaceholder": "Cmdr lo detecta",
   "@settings.adb.pathPlaceholder": {
-    "sourceHash": "14fac78"
+    "sourceHash": "0cad03a"
   },
   "settings.adb.browse": "Explorar…",
   "@settings.adb.browse": {

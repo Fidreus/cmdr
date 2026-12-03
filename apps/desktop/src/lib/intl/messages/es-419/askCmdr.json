@@ -455,9 +455,9 @@
   "@askCmdr.wake.needsApiKey": {
     "sourceHash": "5177b37"
   },
-  "askCmdr.wake.providerRefusing": "{platform, select, windows {Ask Cmdr no pudo conectar con el proveedor {provider} en segundo plano, así que ahora busca cambios con menos frecuencia. Revisa la clave o el modelo en Configuración.} linuxGnome {Ask Cmdr no pudo conectar con el proveedor {provider} en segundo plano, así que ahora busca cambios con menos frecuencia. Revisa la clave o el modelo en Preferencias.} linuxKde {Ask Cmdr no pudo conectar con el proveedor {provider} en segundo plano, así que ahora busca cambios con menos frecuencia. Revisa la clave o el modelo en Configurar Cmdr.} other {Ask Cmdr no pudo conectar con el proveedor {provider} en segundo plano, así que ahora busca cambios con menos frecuencia. Revisa la clave o el modelo en Configuración.}}",
+  "askCmdr.wake.providerRefusing": "{platform, select, windows {Ask Cmdr no pudo conectar con el proveedor {provider} en segundo plano, así que ahora busca cambios con menos frecuencia. Revisa la clave de API o el modelo en Configuración.} linuxGnome {Ask Cmdr no pudo conectar con el proveedor {provider} en segundo plano, así que ahora busca cambios con menos frecuencia. Revisa la clave de API o el modelo en Preferencias.} linuxKde {Ask Cmdr no pudo conectar con el proveedor {provider} en segundo plano, así que ahora busca cambios con menos frecuencia. Revisa la clave de API o el modelo en Configurar Cmdr.} other {Ask Cmdr no pudo conectar con el proveedor {provider} en segundo plano, así que ahora busca cambios con menos frecuencia. Revisa la clave de API o el modelo en Configuración.}}",
   "@askCmdr.wake.providerRefusing": {
-    "sourceHash": "a7957b0"
+    "sourceHash": "41c5476"
   },
   "askCmdr.wakeDigest.summary": "Qué cambió en {foldersText} {folders, plural, one {carpeta} many {carpetas} other {carpetas}}",
   "@askCmdr.wakeDigest.summary": {

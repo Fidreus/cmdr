@@ -154,7 +154,7 @@
   },
   "operationLog.tree.backfillProgress": "{count, plural, one {Elementos leídos: {doneText} de {totalText}} many {Elementos leídos: {doneText} de {totalText}} other {Elementos leídos: {doneText} de {totalText}}}",
   "@operationLog.tree.backfillProgress": {
-    "sourceHash": "230eb62"
+    "sourceHash": "51725d2"
   },
   "operationLog.tree.indexesBuilding": "Cmdr está preparando tu historial tras una actualización. Los elementos aparecerán en un momento.",
   "@operationLog.tree.indexesBuilding": {

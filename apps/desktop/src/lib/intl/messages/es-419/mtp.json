@@ -1,7 +1,7 @@
 {
-  "mtp.connectedToast.body": "{platform, select, macos {Cmdr pausó el daemon de cámara de macOS (ptpcamerad) para acceder a este dispositivo. Para usarlo en otra app, desactiva la compatibilidad con MTP en la configuración.} windows {} linuxGnome {Para usar este dispositivo en otra app, desactiva la compatibilidad con MTP en las preferencias.} linuxKde {Para usar este dispositivo en otra app, desactiva la compatibilidad con MTP en Configurar Cmdr.} other {Para usar este dispositivo en otra app, desactiva la compatibilidad con MTP en la configuración.}}",
+  "mtp.connectedToast.body": "{platform, select, macos {Cmdr pausó el daemon de cámara de macOS (ptpcamerad) para acceder a este dispositivo. Para usarlo en otra app, desactiva la compatibilidad con MTP en Configuración.} windows {} linuxGnome {Para usar este dispositivo en otra app, desactiva la compatibilidad con MTP en Preferencias.} linuxKde {Para usar este dispositivo en otra app, desactiva la compatibilidad con MTP en Configurar Cmdr.} other {Para usar este dispositivo en otra app, desactiva la compatibilidad con MTP en Configuración.}}",
   "@mtp.connectedToast.body": {
-    "sourceHash": "e9344c0"
+    "sourceHash": "5ad7501"
   },
   "mtp.connectedToast.ok": "OK",
   "@mtp.connectedToast.ok": {
