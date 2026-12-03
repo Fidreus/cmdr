@@ -1571,6 +1571,10 @@
   "@settings.viewer.showTextCursor.keywords": {
     "sourceHash": "1214804"
   },
+  "settings.viewer.searchCaseSensitive.label": "Case-sensitive viewer search",
+  "@settings.viewer.searchCaseSensitive.label": {
+    "sourceHash": "76e3ed3"
+  },
   "settings.developer.mcpEnabled.label": "{platform, select, windows {MCP-szerver bekapcsolása} other {MCP-szerver bekapcsolása}}",
   "@settings.developer.mcpEnabled.label": {
     "sourceHash": "a2e166c"

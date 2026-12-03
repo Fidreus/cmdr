@@ -162,6 +162,7 @@ export function restrictedWindowSettings(): RestrictedWindowSettings {
   return {
     viewerWordWrap: flag('viewer.wordWrap'),
     viewerShowTextCursor: flag('viewer.showTextCursor'),
+    viewerSearchCaseSensitive: flag('viewer.searchCaseSensitive'),
     fileViewerSuppressBinaryWarning: flag('fileViewer.suppressBinaryWarning'),
     appearanceTextSize: number('appearance.textSize'),
     appearanceAppColor: text('appearance.appColor'),

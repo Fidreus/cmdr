@@ -49,6 +49,7 @@ describe('in-memory store plugin', () => {
     expect(restrictedWindowSettings()).toEqual({
       viewerWordWrap: true,
       viewerShowTextCursor: null,
+      viewerSearchCaseSensitive: null,
       fileViewerSuppressBinaryWarning: null,
       appearanceTextSize: 125,
       appearanceAppColor: 'cmdr-gold',

@@ -1894,6 +1894,11 @@
   "@settings.viewer.showTextCursor.keywords": {
     "description": "Search keywords for the “Show text cursor” setting (settings.viewer.showTextCursor.label) in Settings > Viewer. What it does: shows a blinking text cursor (caret) in the file viewer. Never shown. Search already matches its label and description, so add OTHER words people might type: synonyms, everyday words, any count, not a 1:1 translation. Comma-separated; no brand names, protocols, or file formats (those match in every language). Chinese, Japanese, Korean: short, common words, since a query must appear unbroken in one keyword, with no typo tolerance."
   },
+  "settings.viewer.searchCaseSensitive.label": "Case-sensitive viewer search",
+  "@settings.viewer.searchCaseSensitive.label": {
+    "description": "Internal, never shown in the settings UI, but findable in settings search: remembers whether the file viewer's search (⌘F) last had its case-sensitive toggle (the \"Aa\" button) on, so the next search starts the same way. Use the same wording as the viewer's case-sensitive button tooltip (viewer.search.caseSensitive).",
+    "visibility": "never"
+  },
   "settings.developer.mcpEnabled.label": "{platform, select, windows {Turn on MCP server} other {Enable MCP server}}",
   "@settings.developer.mcpEnabled.label": {
     "description": "Label for the toggle starting the MCP server. \"MCP\" = Model Context Protocol; keep the abbreviation. In Settings > Developer > MCP server. The Windows branch starts with Windows’ own wording for a switch (\"Turn on\" in English; use the phrase your language’s Windows uses on its Settings switches); the other branch, for macOS and Linux, says \"Enable\".",

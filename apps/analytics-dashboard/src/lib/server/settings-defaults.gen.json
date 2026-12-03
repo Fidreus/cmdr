@@ -42,6 +42,7 @@
     "onboarding.termsAcceptedVersion",
     "onboarding.upgradeNudgeShown",
     "updates.unwritableNoticeVersion",
+    "viewer.searchCaseSensitive",
     "whatsNew.lastSeenVersion"
   ],
   "versions": {
@@ -3346,6 +3347,7 @@
     "updates.autoCheck": true,
     "updates.crashReports": true,
     "updates.errorReports": false,
+    "viewer.searchCaseSensitive": true,
     "viewer.showTextCursor": false,
     "viewer.wordWrap": false,
     "whatsNew.showOnUpdate": true

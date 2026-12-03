@@ -2569,7 +2569,8 @@ export const commands = {
   getRestrictedPaths: () => __TAURI_INVOKE<string[]>('get_restricted_paths'),
   /**
    *  Returns the saved rect for a child window label, or `None` if no entry
-   *  exists (first open in this session, or never opened).
+   *  exists (first open in this session, or never opened). `"viewer"` is the
+   *  viewers' shared frame, remembered across launches.
    */
   getChildWindowRect: (label: string) =>
     __TAURI_INVOKE<{
@@ -2580,7 +2581,9 @@ export const commands = {
     } | null>('get_child_window_rect', { label }),
   /**
    *  Saves the rect for a child window label. Called from the frontend's
-   *  move/resize listeners on the child windows (`trackOwnRect`).
+   *  move/resize listeners on the child windows (`trackOwnRect`). The viewers'
+   *  shared persisted slot is the backend's to record (`record_viewer_frame`), so a
+   *  write to it from a page is ignored.
    */
   setChildWindowRect: (label: string, rect: ChildWindowRect) =>
     __TAURI_INVOKE<void>('set_child_window_rect', { label, rect }),
@@ -19872,14 +19875,18 @@ export type RestrictedPathsChangedPayload = {
  *  [`Self::setting_id`] below, so keep its arms one `Self::X => "id"` each.
  *
  *  ❌ A setting belongs here ONLY when the viewer itself has a control that
- *  writes it: `W` for word wrap, the banner's "Never show this warning again"
+ *  writes it: `W` for word wrap, the search bar's `Aa` toggle for case
+ *  sensitivity, the banner's "Never show this warning again"
  *  button for the binary warning. A setting the viewer only READS goes in
  *  [`crate::settings::RestrictedWindowSettings`] and stops there, the way
  *  `viewer.showTextCursor` and every `appearance.*` one do — adding it here to
  *  "complete the pattern" hands the app's highest-risk webview a write it has no
  *  use for. See `src/routes/viewer/DETAILS.md` § "Text cursor".
  */
-export type RestrictedWindowPersistableSetting = 'viewerWordWrap' | 'fileViewerSuppressBinaryWarning'
+export type RestrictedWindowPersistableSetting =
+  | 'viewerWordWrap'
+  | 'viewerSearchCaseSensitive'
+  | 'fileViewerSuppressBinaryWarning'
 
 /**
  *  The settings a restricted-capability window (the viewer) reads at startup via
@@ -19894,6 +19901,8 @@ export type RestrictedWindowPersistableSetting = 'viewerWordWrap' | 'fileViewerS
 export type RestrictedWindowSettings = {
   viewerWordWrap: boolean | null
   viewerShowTextCursor: boolean | null
+  // Whether the viewer's ⌘F search starts case-sensitive (its `Aa` toggle, remembered).
+  viewerSearchCaseSensitive: boolean | null
   fileViewerSuppressBinaryWarning: boolean | null
   appearanceTextSize: number | null
   appearanceAppColor: string | null

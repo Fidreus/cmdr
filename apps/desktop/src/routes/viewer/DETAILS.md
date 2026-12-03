@@ -815,6 +815,11 @@ on macOS, `Alt+C` / `Alt+R` on Windows and Linux, where `Ctrl+Alt+<letter>` is A
 not. Both hold a modifier, so they never collide with the input's native `⌘A` / `⌘C` or type into it. The key that opens
 the bar is `viewer.search` (`⌘F` / `Ctrl+F`, fixed too), which the status bar's hint reads.
 
+`caseSensitive` is remembered across viewers and launches as the hidden `viewer.searchCaseSensitive` setting: a user
+change calls the `rememberCaseSensitive` dep, which the page wires to `setSetting` (persisted through the restricted
+write allowlist, since the viewer has no store), and the page applies the stored value at mount with
+`restoreCaseSensitive`, which neither re-runs nor writes back. `useRegex` isn't remembered.
+
 Toggling either flag while a query is active cancels the in-flight search and re-runs it with the new mode. The
 backend's `SearchStatus::InvalidQuery { message }` is projected to a flat `searchStatus === 'invalidQuery'` plus a
 sibling `searchError: string | null`, kept as plain text and rendered in a `role="alert"` span. The composable never

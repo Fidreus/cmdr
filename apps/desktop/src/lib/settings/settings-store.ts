@@ -220,6 +220,7 @@ async function initializeSettingsRestricted(): Promise<void> {
     const mapped: Partial<Record<SettingId, unknown>> = {
       'viewer.wordWrap': snapshot.viewerWordWrap,
       'viewer.showTextCursor': snapshot.viewerShowTextCursor,
+      'viewer.searchCaseSensitive': snapshot.viewerSearchCaseSensitive,
       'fileViewer.suppressBinaryWarning': snapshot.fileViewerSuppressBinaryWarning,
       'appearance.textSize': snapshot.appearanceTextSize,
       'appearance.appColor': snapshot.appearanceAppColor,

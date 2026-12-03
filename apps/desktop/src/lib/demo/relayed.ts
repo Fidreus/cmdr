@@ -16,6 +16,7 @@ type Emit = (event: string, payload: unknown, target: EventTarget) => void
 /** The setting id each restricted-window setting writes, as the desktop's `setting_id` names it. */
 const SETTING_IDS: Record<RestrictedWindowPersistableSetting, string> = {
   viewerWordWrap: 'viewer.wordWrap',
+  viewerSearchCaseSensitive: 'viewer.searchCaseSensitive',
   fileViewerSuppressBinaryWarning: 'fileViewer.suppressBinaryWarning',
 }
 

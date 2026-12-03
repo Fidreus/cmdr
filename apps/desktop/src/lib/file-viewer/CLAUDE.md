@@ -22,8 +22,8 @@ remembered media kind, so supported images and PDFs never warn, even in Text mod
 ## User interaction
 
 - **F3** in file list opens the viewer for the file under the cursor.
-- **Cmd+F / Ctrl+F** opens the search bar (case-insensitive, 100ms debounce); **Enter / Shift+Enter** = next/previous
-  match; **Escape** closes the search bar (if open) else the window.
+- **Cmd+F / Ctrl+F** opens the search bar (case toggle remembered, 100ms debounce); **Enter / Shift+Enter** =
+  next/previous match; **Escape** closes the search bar (if open) else the window.
 - **W** toggles word wrap (per-line heights for FullLoad, averaged for others).
 - **1 / 2 / 3** switch Text / Binary / Hex; **0** returns to Media when the file has an image, PDF, or formatted
   Markdown view. Binary and Hex use original bytes, not decoded lines.
@@ -56,7 +56,7 @@ These guard against macOS WebKit crashes and toggle loops. Keep them; the why is
   checked state; the menu item emits `viewer-word-wrap-toggled` back. The `fromMenu` parameter prevents an infinite
   toggle loop.
 
-**Viewers share one frame, kept across launches**: the backend records it; `resolveViewerRect` places new viewers.
+**Viewers share one frame across launches**; `resolveViewerRect` places new ones.
 
 Other behavior gotchas (lossy-UTF-8 binary display, byte-offset → UTF-16 search conversion, `needsFetch()` three-point
 sampling): `DETAILS.md` § Gotchas.

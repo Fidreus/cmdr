@@ -5787,6 +5787,7 @@ export type MessageKey =
   | 'settings.updates.showSecurityLog.keywords'
   | 'settings.updates.unwritableNoticeVersion.description'
   | 'settings.updates.unwritableNoticeVersion.label'
+  | 'settings.viewer.searchCaseSensitive.label'
   | 'settings.viewer.showTextCursor.description'
   | 'settings.viewer.showTextCursor.keywords'
   | 'settings.viewer.showTextCursor.label'
