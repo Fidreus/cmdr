@@ -226,6 +226,9 @@ was deleted.)
   posts, `brand/listings/`) is held to it by `copy-language-count` (`scripts/check/checks/DETAILS.md` § Language count
   in public copy). Gotcha: the site deploys from `main`, so a catalog landing there raises the number before a release
   ships it; `docs/guides/trust-page-review.md` once caught "12 languages" live while the app shipped 11.
+- **SMB speed claim**: the landing tour and `/features` read `smbSpeedClaim` from `src/lib/smb-speed.ts`, whose numbers
+  come from `docs/notes/smb-vs-macos-bench-2026-12-03.md`. ❌ Never type a multiplier in a page; change it there, and
+  only with a re-measurement. `brand/listings/` carry the same sentence by hand.
 - **`/features`**: one `ShowcaseSection` chapter per area, each with its product clips (every `CLIP_SLUGS` slug once)
   and then that area's `FeatureCards` (masonry columns, since the notes run from one line to ten). Chapter placement and
   the JSON completeness check live in `src/lib/features-page.ts`; the hairline between chapters comes from

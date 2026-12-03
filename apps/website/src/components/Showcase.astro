@@ -10,6 +10,7 @@ import ShowcaseSection from './ShowcaseSection.astro'
 import Icon from './icons/Icon.astro'
 import type { IconName } from './icons/icon-map'
 import { shippedLanguageCount } from '../lib/shipped-languages'
+import { smbSpeedClaim } from '../lib/smb-speed'
 
 const reach = [
   {
@@ -22,7 +23,7 @@ const reach = [
     href: '/features#network-drives',
     icon: 'server',
     title: 'Network drives',
-    text: 'Cmdr has its own SMB client, 4–200x faster than what macOS uses, and NFS needs no system mount.',
+    text: `${smbSpeedClaim} NFS needs no system mount.`,
   },
   {
     href: '/features#connect',

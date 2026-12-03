@@ -14,6 +14,7 @@ import Icon from '../components/icons/Icon.astro'
 import { cardsByChapter, chapterLabels } from '../lib/features-page'
 import { statusToDefinitionMap, type FeatureStatus } from '../lib/feature-status'
 import { shippedLanguageCount } from '../lib/shipped-languages'
+import { smbSpeedClaim } from '../lib/smb-speed'
 
 /**
  * The feature tour: one chapter per area, each a `ShowcaseSection` with its clips (every slug in
@@ -179,7 +180,7 @@ const extras = [
             <div slot="media" class="space-y-16 md:space-y-20">
                 <ShowcaseClipRow title="NAS, NFS shares, and S3 buckets">
                     <p>
-                        Cmdr has its own SMB client, 4–200x faster than the one macOS uses. NFS shares open with no
+                        {smbSpeedClaim} NFS shares open with no
                         system mount, and Cmdr tells you what an S3 upload will cost before you copy.
                     </p>
                     <ProductClip
