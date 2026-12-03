@@ -154,7 +154,7 @@
   },
   "operationLog.tree.backfillProgress": "{count, plural, other {Đã đọc {doneText} trên {totalText} mục}}",
   "@operationLog.tree.backfillProgress": {
-    "sourceHash": "230eb62"
+    "sourceHash": "51725d2"
   },
   "operationLog.tree.indexesBuilding": "Cmdr đang chuẩn bị lịch sử của bạn sau khi cập nhật. Các mục sẽ xuất hiện trong giây lát.",
   "@operationLog.tree.indexesBuilding": {

@@ -203,11 +203,11 @@
   "@search.coverage.walk.abandonedCount": {
     "sourceHash": "2a79bc5"
   },
-  "search.coverage.deniedFullDiskAccess": "Có quyền truy cập toàn bộ đĩa, Cmdr sẽ tìm kiếm được cả trong những thư mục như vậy.",
+  "search.coverage.deniedFullDiskAccess": "Khi có quyền truy cập đầy đủ vào ổ đĩa, Cmdr có thể tìm kiếm trong những thư mục như thế này.",
   "@search.coverage.deniedFullDiskAccess": {
     "sourceHash": "8de9168"
   },
-  "search.coverage.setUpFullDiskAccess": "Thiết lập quyền truy cập toàn bộ đĩa",
+  "search.coverage.setUpFullDiskAccess": "Thiết lập quyền truy cập đầy đủ vào ổ đĩa",
   "@search.coverage.setUpFullDiskAccess": {
     "sourceHash": "98226cc"
   },

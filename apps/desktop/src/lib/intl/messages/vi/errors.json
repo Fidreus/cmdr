@@ -515,6 +515,18 @@
   "@errors.listing.remotePermissionDenied.suggestion": {
     "sourceHash": "8481dce"
   },
+  "errors.listing.nfsMountRefused.title": "{platform, select, macos {Máy chủ đã từ chối máy Mac này} other {Máy chủ đã từ chối máy tính này}}",
+  "@errors.listing.nfsMountRefused.title": {
+    "sourceHash": "3d3daba"
+  },
+  "errors.listing.nfsMountRefused.explanation": "{platform, select, macos {`{path}` nằm trên một mục chia sẻ NFS, và máy chủ của mục chia sẻ này không cho máy Mac này vào. Máy chủ quyết định những máy tính nào được kết nối, nên không có cài đặt nào trên máy Mac này thay đổi được điều đó.} other {`{path}` nằm trên một mục chia sẻ NFS, và máy chủ của mục chia sẻ này không cho máy tính này vào. Máy chủ quyết định những máy tính nào được kết nối, nên không có cài đặt nào trên máy tính này thay đổi được điều đó.}}",
+  "@errors.listing.nfsMountRefused.explanation": {
+    "sourceHash": "81f55cb"
+  },
+  "errors.listing.nfsMountRefused.suggestion": "{platform, select, macos {Bạn có thể thử:\n- Thay vào đó, hãy kết nối qua Cmdr: mở **Máy chủ** rồi kết nối tới máy chủ này từ đó. Kết nối NFS riêng của Cmdr không cần gắn kết và thường vào được ngay cả khi lần gắn kết của máy Mac này bị từ chối\n- Kiểm tra các quy tắc NFS của mục chia sẻ trên máy chủ: nhiều thiết bị NAS chỉ cho vào các kết nối từ cổng đặc quyền, hoặc từ các địa chỉ có trong danh sách của thiết bị. Hãy cho phép máy Mac này ở đó\n- Sau khi máy chủ khởi động lại, hãy kiểm tra lại các quy tắc đó: một số thiết bị NAS viết lại chúng mỗi lần khởi động lại} other {Bạn có thể thử:\n- Thay vào đó, hãy kết nối qua Cmdr: mở **Máy chủ** rồi kết nối tới máy chủ này từ đó. Kết nối NFS riêng của Cmdr không cần gắn kết và thường vào được ngay cả khi lần gắn kết của máy tính này bị từ chối\n- Kiểm tra các quy tắc NFS của mục chia sẻ trên máy chủ: nhiều thiết bị NAS chỉ cho vào các kết nối từ cổng đặc quyền, hoặc từ các địa chỉ có trong danh sách của thiết bị. Hãy cho phép máy tính này ở đó\n- Sau khi máy chủ khởi động lại, hãy kiểm tra lại các quy tắc đó: một số thiết bị NAS viết lại chúng mỗi lần khởi động lại}}",
+  "@errors.listing.nfsMountRefused.suggestion": {
+    "sourceHash": "e6367ae"
+  },
   "errors.listing.phoneRefused.title": "Điện thoại này giữ thư mục này ở chế độ riêng tư",
   "@errors.listing.phoneRefused.title": {
     "sourceHash": "f41a6b7"
@@ -1741,13 +1753,13 @@
   "@errors.write.trashRefused.suggestion.ownedByAnotherUser": {
     "sourceHash": "b2708c6"
   },
-  "errors.write.trashRefused.suggestion.trashNotWritableWithKey": "{platform, select, macos {Điều này có thể xảy ra khi quyền của thư mục thùng rác thay đổi, ví dụ sau khi chuyển sang một máy Mac mới. Để khắc phục, hãy đặt lại tài khoản người dùng của bạn làm chủ sở hữu thư mục thùng rác, với quyền đọc và ghi. Trên ổ đĩa chính của máy Mac, đó là thư mục ẩn .Trash trong thư mục chính của bạn. Bạn vẫn có thể xóa vĩnh viễn các mục này bằng {deletePermanentlyKey}.} windows {Điều này có thể xảy ra khi quyền của Thùng rác thay đổi, ví dụ sau khi chuyển sang một PC mới. Bạn vẫn có thể xóa vĩnh viễn các mục này bằng {deletePermanentlyKey}.} other {Điều này có thể xảy ra khi quyền của thư mục thùng rác thay đổi, ví dụ sau khi chuyển sang một máy tính mới. Để khắc phục, hãy đặt lại tài khoản người dùng của bạn làm chủ sở hữu thư mục thùng rác, với quyền đọc và ghi. Bạn vẫn có thể xóa vĩnh viễn các mục này bằng {deletePermanentlyKey}.}}",
+  "errors.write.trashRefused.suggestion.trashNotWritableWithKey": "{platform, select, macos {Điều này có thể xảy ra khi quyền của thư mục thùng rác thay đổi, ví dụ sau khi chuyển sang một máy Mac mới. Để khắc phục, hãy đặt lại tài khoản người dùng của bạn làm chủ sở hữu thư mục thùng rác, với quyền đọc và ghi. Trên ổ đĩa khởi động, đó là thư mục ẩn .Trash trong thư mục chính của bạn. Bạn vẫn có thể xóa vĩnh viễn các mục này bằng {deletePermanentlyKey}.} windows {Điều này có thể xảy ra khi quyền của Thùng rác thay đổi, ví dụ sau khi chuyển sang một PC mới. Bạn vẫn có thể xóa vĩnh viễn các mục này bằng {deletePermanentlyKey}.} other {Điều này có thể xảy ra khi quyền của thư mục thùng rác thay đổi, ví dụ sau khi chuyển sang một máy tính mới. Để khắc phục, hãy đặt lại tài khoản người dùng của bạn làm chủ sở hữu thư mục thùng rác, với quyền đọc và ghi. Bạn vẫn có thể xóa vĩnh viễn các mục này bằng {deletePermanentlyKey}.}}",
   "@errors.write.trashRefused.suggestion.trashNotWritableWithKey": {
-    "sourceHash": "d7766ac"
+    "sourceHash": "9928c65"
   },
-  "errors.write.trashRefused.suggestion.trashNotWritableWithoutKey": "{platform, select, macos {Điều này có thể xảy ra khi quyền của thư mục thùng rác thay đổi, ví dụ sau khi chuyển sang một máy Mac mới. Để khắc phục, hãy đặt lại tài khoản người dùng của bạn làm chủ sở hữu thư mục thùng rác, với quyền đọc và ghi. Trên ổ đĩa chính của máy Mac, đó là thư mục ẩn .Trash trong thư mục chính của bạn. Bạn vẫn có thể xóa các mục này bằng lệnh Xóa vĩnh viễn.} windows {Điều này có thể xảy ra khi quyền của Thùng rác thay đổi, ví dụ sau khi chuyển sang một PC mới. Bạn vẫn có thể xóa các mục này bằng lệnh Xóa vĩnh viễn.} other {Điều này có thể xảy ra khi quyền của thư mục thùng rác thay đổi, ví dụ sau khi chuyển sang một máy tính mới. Để khắc phục, hãy đặt lại tài khoản người dùng của bạn làm chủ sở hữu thư mục thùng rác, với quyền đọc và ghi. Bạn vẫn có thể xóa các mục này bằng lệnh Xóa vĩnh viễn.}}",
+  "errors.write.trashRefused.suggestion.trashNotWritableWithoutKey": "{platform, select, macos {Điều này có thể xảy ra khi quyền của thư mục thùng rác thay đổi, ví dụ sau khi chuyển sang một máy Mac mới. Để khắc phục, hãy đặt lại tài khoản người dùng của bạn làm chủ sở hữu thư mục thùng rác, với quyền đọc và ghi. Trên ổ đĩa khởi động, đó là thư mục ẩn .Trash trong thư mục chính của bạn. Bạn vẫn có thể xóa các mục này bằng lệnh Xóa vĩnh viễn.} windows {Điều này có thể xảy ra khi quyền của Thùng rác thay đổi, ví dụ sau khi chuyển sang một PC mới. Bạn vẫn có thể xóa các mục này bằng lệnh Xóa vĩnh viễn.} other {Điều này có thể xảy ra khi quyền của thư mục thùng rác thay đổi, ví dụ sau khi chuyển sang một máy tính mới. Để khắc phục, hãy đặt lại tài khoản người dùng của bạn làm chủ sở hữu thư mục thùng rác, với quyền đọc và ghi. Bạn vẫn có thể xóa các mục này bằng lệnh Xóa vĩnh viễn.}}",
   "@errors.write.trashRefused.suggestion.trashNotWritableWithoutKey": {
-    "sourceHash": "5425b4b"
+    "sourceHash": "08df810"
   },
   "errors.write.trashRefused.suggestion.noTrashForVolumeWithKey": "{platform, select, windows {Một số nơi không có Thùng rác riêng, trong đó có các thư mục đám mây và hầu hết ổ đĩa mạng. Bạn vẫn có thể xóa vĩnh viễn các mục này bằng {deletePermanentlyKey}.} other {Một số nơi không có thùng rác riêng, trong đó có các thư mục đám mây và hầu hết ổ đĩa mạng. Bạn vẫn có thể xóa vĩnh viễn các mục này bằng {deletePermanentlyKey}.}}",
   "@errors.write.trashRefused.suggestion.noTrashForVolumeWithKey": {
@@ -2047,7 +2059,7 @@
   },
   "errors.write.cantTellIfSameFile.message": "{platform, select, windows {Ổ đĩa này không cho biết {path} có phải chính là tệp bạn đang sao chép hay không, chỉ là được truy cập theo một đường khác. Nếu thay thế, bản gốc của bạn có thể đã bị xóa mất, nên Cmdr đã dừng sao chép tại đây và để nguyên tệp đó.} other {Ổ đĩa này không cho biết {path} có phải chính là tệp bạn đang sao chép hay không, chỉ là được truy cập theo một đường khác. Nếu thay thế, bản gốc của bạn có thể đã bị xóa mất, nên Cmdr đã dừng sao chép tại đây và để nguyên tệp đó.}}",
   "@errors.write.cantTellIfSameFile.message": {
-    "sourceHash": "358ef5a"
+    "sourceHash": "4e05279"
   },
   "errors.write.cantTellIfSameFile.suggestion": "Nếu bạn chắc chắn đó là hai tệp khác nhau, hãy xóa tệp ở đích rồi sao chép lại. Hoặc sao chép vào một thư mục khác, hoặc giữ cả hai tệp với tên khác nhau.",
   "@errors.write.cantTellIfSameFile.suggestion": {
@@ -2173,9 +2185,9 @@
   "@errors.write.linksNotSupported.title": {
     "sourceHash": "d084f5e"
   },
-  "errors.write.linksNotSupported.message": "Hệ thống tệp ở đích không chứa được liên kết mềm, nên Cmdr không sao chép liên kết vào {path}. Ở đó không có gì thay đổi.",
+  "errors.write.linksNotSupported.message": "Hệ thống tệp ở đích không chứa được liên kết mềm, nên Cmdr không đặt liên kết tại {path}. Ở đó không có gì thay đổi.",
   "@errors.write.linksNotSupported.message": {
-    "sourceHash": "bb2d53a"
+    "sourceHash": "7453d01"
   },
   "errors.write.linksNotSupported.suggestion": "{platform, select, macos {Hãy sao chép sang ổ đĩa được định dạng APFS hoặc Mac OS Extended, hoặc bỏ liên kết ra khỏi những gì bạn sao chép.} windows {Cmdr chưa tạo được liên kết trên Windows. Hãy bỏ liên kết ra khỏi những gì bạn sao chép, hoặc sao chép mục mà liên kết trỏ tới.} other {Hãy sao chép sang ổ đĩa dùng hệ thống tệp Linux như ext4, hoặc bỏ liên kết ra khỏi những gì bạn sao chép.}}",
   "@errors.write.linksNotSupported.suggestion": {

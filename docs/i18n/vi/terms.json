@@ -4084,5 +4084,49 @@
     "chosen": "môi trường chạy",
     "confidence": "tentative",
     "sources": "the catalog's ai.local.installStepExtracting (Đang giải nén môi trường chạy); ms TBX has only the CLR sense"
+  },
+  "ai-take": {
+    "chosen": "nhận xét",
+    "confidence": "high",
+    "forms": "the AI take → nhận xét của AI (column, setting, stop command); a short take → một nhận xét ngắn",
+    "sources": "macOS Finder (Comments → Nhận xét); MS terminology (comment → nhận xét); catalog (aboutThis.verdict.*, settings.aboutThis.aiVerdict.label, commands.aboutThisStopVerdict.label: 8 keys)",
+    "decision": "Cho tôi biết về mục này"
+  },
+  "operating-system": {
+    "chosen": "hệ thống",
+    "confidence": "high",
+    "forms": "the system as an actor → Hệ thống (Hệ thống không cho Cmdr…); set up by the system → do hệ thống thiết lập",
+    "sources": "macOS Finder (reserved for the system → dành riêng cho hệ thống; The system treats… → Hệ thống coi…); catalog (every hit already says hệ thống)"
+  },
+  "system-drive": {
+    "chosen": "đĩa hệ thống",
+    "confidence": "high",
+    "forms": "Windows system drive → ổ đĩa hệ thống; Linux system disk → đĩa hệ thống or ổ đĩa hệ thống (the macOS branch says ổ đĩa khởi động, see startup-disk)",
+    "sources": "Xfce Thunar (System Drive → Đĩa hệ thống); catalog (fileExplorer.dirSize.pausedForSpaceOtherDrive, lowDiskSpace.*, aboutThis.standardFolder.startupDisk)"
+  },
+  "hardware": {
+    "chosen": "phần cứng",
+    "confidence": "high",
+    "forms": "hardware-level → ở mức phần cứng; NAS hardware → phần cứng NAS",
+    "sources": "macOS System Settings (SECTION_HARDWARE → Phần cứng), AppKit (Hardware → Phần cứng); MS terminology (hardware interface → giao diện phần cứng)"
+  },
+  "library-folder": {
+    "chosen": "Thư viện",
+    "confidence": "high",
+    "forms": "capitalized as the folder's name: Your Library folder → Thư mục Thư viện của bạn; in your Library → trong Thư viện của bạn",
+    "sources": "macOS Finder (Library → Thư viện, Localizable and KIND_FORMATTER_19_1); catalog (aboutThis.standardFolder.*Library, aboutThis.removal.removesApp*)"
+  },
+  "dev-tool": {
+    "chosen": "công cụ",
+    "confidence": "high",
+    "forms": "command-line tool → công cụ dòng lệnh; the tool is installed → công cụ này đã được cài đặt",
+    "sources": "MS terminology (tool → công cụ; command line → dòng lệnh); git vi (tool → công cụ); catalog (aboutThis.homeTool.*)"
+  },
+  "photo-location": {
+    "chosen": "vị trí chụp",
+    "confidence": "high",
+    "forms": "without its location → không kèm vị trí chụp; camera details and location → thông tin máy ảnh cùng vị trí chụp",
+    "note": "Never bare vị trí here: the catalog uses vị trí for a file's place on disk. Never Địa điểm (Photos' geographic Places, which Cmdr doesn't name).",
+    "sources": "macOS Finder and AppKit (Location → Vị trí), narrowed with chụp; catalog (aboutThis.verdict.given.cameraDetails, ai.cloudConsent.*); style.md (Ask Cmdr xem bên trong tệp)"
   }
 }

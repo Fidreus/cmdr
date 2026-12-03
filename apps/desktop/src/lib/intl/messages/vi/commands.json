@@ -1160,9 +1160,9 @@
   "@commands.serversConnect.label": {
     "sourceHash": "6188f47"
   },
-  "commands.shareMountBack.label": "Hủy hoặc quay lại khi đang mở mục chia sẻ",
+  "commands.shareMountBack.label": "Hủy việc mở mục chia sẻ hoặc quay lại danh sách",
   "@commands.shareMountBack.label": {
-    "sourceHash": "ae57399"
+    "sourceHash": "ecb026a"
   },
   "commands.volumeSelect.label": "Chọn ổ đĩa",
   "@commands.volumeSelect.label": {

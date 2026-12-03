@@ -676,7 +676,7 @@
   },
   "settings.indexing.enabled.label": "{platform, select, windows {Lập chỉ mục ổ đĩa} other {Lập chỉ mục ổ đĩa}}",
   "@settings.indexing.enabled.label": {
-    "sourceHash": "38d916b"
+    "sourceHash": "daea02c"
   },
   "settings.indexing.enabled.description": "Lập chỉ mục ổ đĩa của bạn ở chế độ nền để có ngay kích cỡ thư mục.",
   "@settings.indexing.enabled.description": {
@@ -1159,15 +1159,15 @@
   "@settings.behavior.notifications.keepUntilClosed.label": {
     "sourceHash": "bc58ecc"
   },
-  "settings.behavior.notifications.keepUntilClosed.description": "Thay vì tự biến mất sau vài giây.",
+  "settings.behavior.notifications.keepUntilClosed.description": "Nếu không, thông báo sẽ tự biến mất sau vài giây.",
   "@settings.behavior.notifications.keepUntilClosed.description": {
-    "sourceHash": "2df854c"
+    "sourceHash": "265e55f"
   },
   "settings.behavior.notifications.keepUntilClosed.keywords": "thông báo, thời gian chờ, thời gian, biến mất, bỏ qua, đóng, giữ, trợ năng",
   "@settings.behavior.notifications.keepUntilClosed.keywords": {
     "sourceHash": "f681b77"
   },
-  "settings.behavior.fileSystemWatching.lowDiskSpaceNotifications.label": "Cảnh báo thiếu dung lượng đĩa",
+  "settings.behavior.fileSystemWatching.lowDiskSpaceNotifications.label": "Cảnh báo sắp hết dung lượng đĩa",
   "@settings.behavior.fileSystemWatching.lowDiskSpaceNotifications.label": {
     "sourceHash": "911b74b"
   },
@@ -1204,9 +1204,9 @@
   "@settings.search.autoApply.label": {
     "sourceHash": "06b0f9f"
   },
-  "settings.search.autoApply.description": "{platform, select, windows {Tìm kiếm bắt đầu 1 giây sau khi bạn ngừng gõ. Tìm kiếm AI thì chờ, vì chúng tốn tiền. Khi tắt mục này, hãy nhấn Enter hoặc chọn nút chạy.} other {Tìm kiếm bắt đầu 1 giây sau khi bạn ngừng gõ. Tìm kiếm AI thì chờ, vì chúng tốn tiền. Khi tắt mục này, hãy nhấn Enter hoặc bấm nút chạy.}}",
+  "settings.search.autoApply.description": "{platform, select, windows {Tìm kiếm bắt đầu 1 giây sau khi bạn ngừng gõ. Tìm kiếm AI chờ bạn nhấn Enter vì chúng tốn tiền. Khi tắt mục này, hãy nhấn Enter hoặc chọn nút chạy.} other {Tìm kiếm bắt đầu 1 giây sau khi bạn ngừng gõ. Tìm kiếm AI chờ bạn nhấn Enter vì chúng tốn tiền. Khi tắt mục này, hãy nhấn Enter hoặc bấm nút chạy.}}",
   "@settings.search.autoApply.description": {
-    "sourceHash": "3aa9f59"
+    "sourceHash": "5880ce0"
   },
   "settings.search.autoApply.summary": "Chạy tìm kiếm theo tên và biểu thức chính quy ngay khi bạn gõ. Tìm kiếm AI chờ bạn nhấn Enter.",
   "@settings.search.autoApply.summary": {
@@ -1284,9 +1284,9 @@
   "@settings.ai.reasoningEfforts.description": {
     "sourceHash": "0a6d851"
   },
-  "settings.ai.reasoningEfforts.summary": "Suy nghĩ lâu hơn giúp ích với các tác vụ khó, nhưng chậm hơn và tốn kém hơn.",
+  "settings.ai.reasoningEfforts.summary": "Giá trị cao hơn giúp ích cho các tác vụ khó, nhưng chậm hơn và tốn kém hơn.",
   "@settings.ai.reasoningEfforts.summary": {
-    "sourceHash": "5c3f87f"
+    "sourceHash": "2e2d5cc"
   },
   "settings.ai.reasoningEfforts.keywords": "nỗ lực suy luận, nỗ lực, lập luận, suy luận, suy nghĩ, độ sâu, tốc độ, chi phí, chất lượng",
   "@settings.ai.reasoningEfforts.keywords": {
@@ -1365,9 +1365,9 @@
   "@settings.network.requireSmbEncryption.description": {
     "sourceHash": "6025cf4"
   },
-  "settings.network.requireSmbEncryption.summary": "Mục chia sẻ không mã hóa được sẽ không mở. Bạn cần đăng nhập thay vì vào với tư cách khách.",
+  "settings.network.requireSmbEncryption.summary": "Mục chia sẻ không mã hóa được sẽ không mở, và bạn cần đăng nhập thay vì kết nối với tư cách khách.",
   "@settings.network.requireSmbEncryption.summary": {
-    "sourceHash": "bc73348"
+    "sourceHash": "865c6db"
   },
   "settings.network.requireSmbEncryption.keywords": "bảo mật, an toàn, riêng tư, quyền riêng tư, bảo vệ, an ninh, mật mã",
   "@settings.network.requireSmbEncryption.keywords": {
@@ -1651,7 +1651,7 @@
   },
   "settings.analytics.enabled.description": "Hãy bật mục này để giúp chúng tôi biết tính năng nào quan trọng trong giai đoạn beta công khai.\nThống kê gắn với một mã định danh ngẫu nhiên, không gắn với tên hay email của bạn.\nCmdr không bao giờ gửi tên tệp, đường dẫn, cụm từ tìm kiếm hay lời nhắc gửi cho AI.\nKhi tắt, Cmdr không gửi bất kỳ thống kê nào.",
   "@settings.analytics.enabled.description": {
-    "sourceHash": "c7057bd"
+    "sourceHash": "c954f5c"
   },
   "settings.analytics.enabled.keywords": "phân tích, sử dụng, thống kê, quyền riêng tư, đo từ xa, thử nghiệm, theo dõi, từ chối",
   "@settings.analytics.enabled.keywords": {
@@ -1773,7 +1773,7 @@
   "@settings.advanced.indexPauseFreeSpacePercent.label": {
     "sourceHash": "c6fe418"
   },
-  "settings.advanced.indexPauseFreeSpacePercent.description": "Việc lập chỉ mục chỉ tạm dừng khi dung lượng trống thấp hơn tỷ lệ phần trăm này và cũng dưới 10 GB, nên ổ đĩa lớn vẫn tiếp tục được lập chỉ mục. Việc lập chỉ mục tiếp tục từ chỗ đã dừng khi dung lượng trống cao hơn tỷ lệ phần trăm này một điểm phần trăm hoặc vượt quá 11 GB. Điều này áp dụng dù “Cảnh báo thiếu dung lượng đĩa” đang bật hay tắt.",
+  "settings.advanced.indexPauseFreeSpacePercent.description": "Việc lập chỉ mục chỉ tạm dừng khi dung lượng trống thấp hơn tỷ lệ phần trăm này và cũng dưới 10 GB, nên ổ đĩa lớn vẫn tiếp tục được lập chỉ mục. Việc lập chỉ mục tiếp tục từ chỗ đã dừng khi dung lượng trống cao hơn tỷ lệ phần trăm này một điểm phần trăm hoặc vượt quá 11 GB. Điều này áp dụng dù “Cảnh báo sắp hết dung lượng đĩa” đang bật hay tắt.",
   "@settings.advanced.indexPauseFreeSpacePercent.description": {
     "sourceHash": "69929a4"
   },
@@ -2029,9 +2029,9 @@
   "@settings.advanced.logLlmCalls.label": {
     "sourceHash": "f865b3e"
   },
-  "settings.advanced.logLlmCalls.description": "{platform, select, macos {Cmdr ghi các yêu cầu và phản hồi đó vào thư mục llm-logs để gỡ lỗi. Các tệp này ở lại trên máy Mac của bạn.} windows {Cmdr ghi các yêu cầu và phản hồi đó vào thư mục llm-logs để gỡ lỗi. Các tệp này ở lại trên PC của bạn.} other {Cmdr ghi các yêu cầu và phản hồi đó vào thư mục llm-logs để gỡ lỗi. Các tệp này ở lại trên máy tính của bạn.}}",
+  "settings.advanced.logLlmCalls.description": "{platform, select, macos {Cmdr ghi các yêu cầu và phản hồi AI vào thư mục llm-logs để gỡ lỗi. Các tệp này ở lại trên máy Mac của bạn.} windows {Cmdr ghi các yêu cầu và phản hồi AI vào thư mục llm-logs để gỡ lỗi. Các tệp này ở lại trên PC của bạn.} other {Cmdr ghi các yêu cầu và phản hồi AI vào thư mục llm-logs để gỡ lỗi. Các tệp này ở lại trên máy tính của bạn.}}",
   "@settings.advanced.logLlmCalls.description": {
-    "sourceHash": "c7e917a"
+    "sourceHash": "77cf5c9"
   },
   "settings.advanced.logLlmCalls.summary": "Lưu mọi yêu cầu và phản hồi AI ở cục bộ, kể cả đường dẫn tệp.",
   "@settings.advanced.logLlmCalls.summary": {
@@ -2512,7 +2512,7 @@
   },
   "settings.section.driveIndexing": "{platform, select, windows {Lập chỉ mục ổ đĩa} other {Lập chỉ mục ổ đĩa}}",
   "@settings.section.driveIndexing": {
-    "sourceHash": "38d916b"
+    "sourceHash": "daea02c"
   },
   "settings.section.imageIndexing": "Lập chỉ mục hình ảnh",
   "@settings.section.imageIndexing": {
@@ -2639,7 +2639,7 @@
   },
   "settings.askCmdr.proactive.description": "Cmdr theo dõi các thư mục bạn đang làm việc để tìm điều đáng đề xuất.",
   "@settings.askCmdr.proactive.description": {
-    "sourceHash": "e4261b4"
+    "sourceHash": "12a2adf"
   },
   "settings.askCmdr.proactive.summary": "Cmdr bắt đầu một cuộc trò chuyện kèm một đề xuất. Không có gì chạy cho đến khi bạn phê duyệt.",
   "@settings.askCmdr.proactive.summary": {
@@ -3046,7 +3046,7 @@
   },
   "settings.appearance.appColorHintPrefix": "{platform, select, macos {Để đổi màu giao diện hệ thống, vào} windows {Để đổi màu chủ đề hệ thống, vào} other {Để đổi màu chủ đề hệ thống, vào}}",
   "@settings.appearance.appColorHintPrefix": {
-    "sourceHash": "f06932f"
+    "sourceHash": "d5f952e"
   },
   "settings.appearance.appColorHintLink": "{platform, select, macos {{systemSettings} > {appearance}} windows {Cài đặt > Cá nhân hóa > Màu} other {cài đặt giao diện hệ thống của bạn}}",
   "@settings.appearance.appColorHintLink": {
@@ -3294,9 +3294,9 @@
   "@settings.securityLog.enabled.label": {
     "sourceHash": "9f5e32e"
   },
-  "settings.securityLog.enabled.description": "Bản ghi này ghi nhận các thay đổi và lần từ chối liên quan tới bảo mật, như sự đồng ý dùng AI đám mây, một bản cập nhật đã cài, hay một ứng dụng bị máy chủ MCP từ chối. Bản ghi không chứa tên tệp, nội dung hay mật khẩu.",
+  "settings.securityLog.enabled.description": "Cmdr ghi lại các thay đổi và lần từ chối liên quan tới bảo mật, như sự đồng ý dùng AI đám mây, một bản cập nhật đã cài hay một ứng dụng bị máy chủ MCP từ chối. Bản ghi này không chứa tên tệp, nội dung hay mật khẩu.",
   "@settings.securityLog.enabled.description": {
-    "sourceHash": "3692a3d"
+    "sourceHash": "4e32912"
   },
   "settings.securityLog.enabled.summary": "{platform, select, macos {Một bản ghi cục bộ nhỏ về các sự kiện bảo mật. Bản ghi không bao giờ rời khỏi máy Mac của bạn.} windows {Một bản ghi cục bộ nhỏ về các sự kiện bảo mật. Bản ghi không bao giờ rời khỏi PC của bạn.} other {Một bản ghi cục bộ nhỏ về các sự kiện bảo mật. Bản ghi không bao giờ rời khỏi máy tính của bạn.}}",
   "@settings.securityLog.enabled.summary": {
@@ -3607,9 +3607,9 @@
   "@settings.adb.install.intro": {
     "sourceHash": "9f7a0f4"
   },
-  "settings.adb.pathPlaceholder": "Tự động tìm",
+  "settings.adb.pathPlaceholder": "Cmdr tự tìm",
   "@settings.adb.pathPlaceholder": {
-    "sourceHash": "14fac78"
+    "sourceHash": "0cad03a"
   },
   "settings.adb.browse": "Duyệt…",
   "@settings.adb.browse": {

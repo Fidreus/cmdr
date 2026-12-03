@@ -711,11 +711,11 @@
   },
   "askCmdr.error.noKey": "{platform, select, windows {Thêm khóa API của bạn trong cài đặt để bắt đầu trò chuyện.} linuxGnome {Thêm khóa API của bạn trong Tùy thích để bắt đầu trò chuyện.} linuxKde {Thêm khóa API của bạn trong Cấu hình Cmdr để bắt đầu trò chuyện.} other {Thêm khóa API của bạn trong cài đặt để bắt đầu trò chuyện.}}",
   "@askCmdr.error.noKey": {
-    "sourceHash": "fcbb328"
+    "sourceHash": "4dceb67"
   },
   "askCmdr.error.notConfigured": "{platform, select, windows {Trò chuyện cần một nhà cung cấp AI. Hãy bật một cái trong cài đặt.} linuxGnome {Trò chuyện cần một nhà cung cấp AI. Hãy bật một cái trong Tùy thích.} linuxKde {Trò chuyện cần một nhà cung cấp AI. Hãy bật một cái trong Cấu hình Cmdr.} other {Trò chuyện cần một nhà cung cấp AI. Hãy bật một cái trong cài đặt.}}",
   "@askCmdr.error.notConfigured": {
-    "sourceHash": "b0d3e93"
+    "sourceHash": "26a7533"
   },
   "askCmdr.error.askCmdrOff": "Ask Cmdr đang tắt.",
   "@askCmdr.error.askCmdrOff": {
@@ -743,7 +743,7 @@
   },
   "askCmdr.error.authFailed": "{platform, select, windows {Nhà cung cấp không chấp nhận khóa API của bạn. Kiểm tra lại trong cài đặt.} linuxGnome {Nhà cung cấp không chấp nhận khóa API của bạn. Kiểm tra lại trong Tùy thích.} linuxKde {Nhà cung cấp không chấp nhận khóa API của bạn. Kiểm tra lại trong Cấu hình Cmdr.} other {Nhà cung cấp không chấp nhận khóa API của bạn. Kiểm tra lại trong cài đặt.}}",
   "@askCmdr.error.authFailed": {
-    "sourceHash": "98e4d60"
+    "sourceHash": "663676e"
   },
   "askCmdr.error.rateLimited": "Nhà cung cấp đang bận hoặc bạn đã hết hạn ngạch. Thử lại sau một chút.",
   "@askCmdr.error.rateLimited": {
@@ -751,19 +751,19 @@
   },
   "askCmdr.error.modelNotInPlan.named": "{platform, select, windows {Gói {provider} của bạn không bao gồm mô hình này. Hãy chọn mô hình khác trong Cài đặt hoặc nâng cấp gói của bạn.} linuxGnome {Gói {provider} của bạn không bao gồm mô hình này. Hãy chọn mô hình khác trong Tùy thích hoặc nâng cấp gói của bạn.} linuxKde {Gói {provider} của bạn không bao gồm mô hình này. Hãy chọn mô hình khác trong Cấu hình Cmdr hoặc nâng cấp gói của bạn.} other {Gói {provider} của bạn không bao gồm mô hình này. Hãy chọn mô hình khác trong Cài đặt hoặc nâng cấp gói của bạn.}}",
   "@askCmdr.error.modelNotInPlan.named": {
-    "sourceHash": "72f16d4"
+    "sourceHash": "cb4da2b"
   },
   "askCmdr.error.modelNotInPlan.unnamed": "{platform, select, windows {Gói của bạn ở nhà cung cấp AI này không bao gồm mô hình này. Hãy chọn mô hình khác trong Cài đặt hoặc nâng cấp gói của bạn.} linuxGnome {Gói của bạn ở nhà cung cấp AI này không bao gồm mô hình này. Hãy chọn mô hình khác trong Tùy thích hoặc nâng cấp gói của bạn.} linuxKde {Gói của bạn ở nhà cung cấp AI này không bao gồm mô hình này. Hãy chọn mô hình khác trong Cấu hình Cmdr hoặc nâng cấp gói của bạn.} other {Gói của bạn ở nhà cung cấp AI này không bao gồm mô hình này. Hãy chọn mô hình khác trong Cài đặt hoặc nâng cấp gói của bạn.}}",
   "@askCmdr.error.modelNotInPlan.unnamed": {
-    "sourceHash": "4b84567"
+    "sourceHash": "a621170"
   },
   "askCmdr.error.requestTooLarge.named": "{platform, select, windows {{provider} đã từ chối yêu cầu này: giới hạn của gói bạn đang dùng nhỏ hơn một yêu cầu duy nhất từ Cmdr, vì mỗi yêu cầu luôn kèm theo hướng dẫn của Cmdr. Tin nhắn ngắn hơn cũng không giúp được. Hãy thử gói lớn hơn của {provider} hoặc chọn nhà cung cấp khác trong Cài đặt.} linuxGnome {{provider} đã từ chối yêu cầu này: giới hạn của gói bạn đang dùng nhỏ hơn một yêu cầu duy nhất từ Cmdr, vì mỗi yêu cầu luôn kèm theo hướng dẫn của Cmdr. Tin nhắn ngắn hơn cũng không giúp được. Hãy thử gói lớn hơn của {provider} hoặc chọn nhà cung cấp khác trong Tùy thích.} linuxKde {{provider} đã từ chối yêu cầu này: giới hạn của gói bạn đang dùng nhỏ hơn một yêu cầu duy nhất từ Cmdr, vì mỗi yêu cầu luôn kèm theo hướng dẫn của Cmdr. Tin nhắn ngắn hơn cũng không giúp được. Hãy thử gói lớn hơn của {provider} hoặc chọn nhà cung cấp khác trong Cấu hình Cmdr.} other {{provider} đã từ chối yêu cầu này: giới hạn của gói bạn đang dùng nhỏ hơn một yêu cầu duy nhất từ Cmdr, vì mỗi yêu cầu luôn kèm theo hướng dẫn của Cmdr. Tin nhắn ngắn hơn cũng không giúp được. Hãy thử gói lớn hơn của {provider} hoặc chọn nhà cung cấp khác trong Cài đặt.}}",
   "@askCmdr.error.requestTooLarge.named": {
-    "sourceHash": "956dae8"
+    "sourceHash": "09a31d8"
   },
   "askCmdr.error.requestTooLarge.unnamed": "{platform, select, windows {Nhà cung cấp AI của bạn đã từ chối yêu cầu này: giới hạn của gói bạn đang dùng nhỏ hơn một yêu cầu duy nhất từ Cmdr, vì mỗi yêu cầu luôn kèm theo hướng dẫn của Cmdr. Tin nhắn ngắn hơn cũng không giúp được. Hãy thử gói lớn hơn hoặc chọn nhà cung cấp khác trong Cài đặt.} linuxGnome {Nhà cung cấp AI của bạn đã từ chối yêu cầu này: giới hạn của gói bạn đang dùng nhỏ hơn một yêu cầu duy nhất từ Cmdr, vì mỗi yêu cầu luôn kèm theo hướng dẫn của Cmdr. Tin nhắn ngắn hơn cũng không giúp được. Hãy thử gói lớn hơn hoặc chọn nhà cung cấp khác trong Tùy thích.} linuxKde {Nhà cung cấp AI của bạn đã từ chối yêu cầu này: giới hạn của gói bạn đang dùng nhỏ hơn một yêu cầu duy nhất từ Cmdr, vì mỗi yêu cầu luôn kèm theo hướng dẫn của Cmdr. Tin nhắn ngắn hơn cũng không giúp được. Hãy thử gói lớn hơn hoặc chọn nhà cung cấp khác trong Cấu hình Cmdr.} other {Nhà cung cấp AI của bạn đã từ chối yêu cầu này: giới hạn của gói bạn đang dùng nhỏ hơn một yêu cầu duy nhất từ Cmdr, vì mỗi yêu cầu luôn kèm theo hướng dẫn của Cmdr. Tin nhắn ngắn hơn cũng không giúp được. Hãy thử gói lớn hơn hoặc chọn nhà cung cấp khác trong Cài đặt.}}",
   "@askCmdr.error.requestTooLarge.unnamed": {
-    "sourceHash": "aace2fc"
+    "sourceHash": "135bf34"
   },
   "askCmdr.error.providerBusy.named": "{provider} đang bận quá nên chưa trả lời được, dù đã thử vài lần. Hãy đợi vài phút rồi gửi lại tin nhắn của bạn.",
   "@askCmdr.error.providerBusy.named": {
@@ -847,7 +847,7 @@
   },
   "askCmdr.error.notAnAiApi": "{platform, select, windows {Địa chỉ điểm cuối đặt cho dịch vụ AI của bạn không phản hồi như một dịch vụ AI, nên không có câu trả lời nào. Hãy kiểm tra URL điểm cuối trong cài đặt, ở mục AI.} linuxGnome {Địa chỉ điểm cuối đặt cho dịch vụ AI của bạn không phản hồi như một dịch vụ AI, nên không có câu trả lời nào. Hãy kiểm tra URL điểm cuối trong Tùy thích, ở mục AI.} linuxKde {Địa chỉ điểm cuối đặt cho dịch vụ AI của bạn không phản hồi như một dịch vụ AI, nên không có câu trả lời nào. Hãy kiểm tra URL điểm cuối trong Cấu hình Cmdr, ở mục AI.} other {Địa chỉ điểm cuối đặt cho dịch vụ AI của bạn không phản hồi như một dịch vụ AI, nên không có câu trả lời nào. Hãy kiểm tra URL điểm cuối trong cài đặt, ở mục AI.}}",
   "@askCmdr.error.notAnAiApi": {
-    "sourceHash": "a38b8c8"
+    "sourceHash": "20dc377"
   },
   "askCmdr.error.provider": "Có gì đó không ổn phía nhà cung cấp. Thử lại?",
   "@askCmdr.error.provider": {
@@ -1423,13 +1423,13 @@
   "@askCmdr.wake.needsFullDiskAccess": {
     "sourceHash": "ae245b9"
   },
-  "askCmdr.wake.needsApiKey": "{platform, select, windows {Các tính năng AI đang bật, nhưng cần một nhà cung cấp mới hoạt động được. Bấm để thiết lập một cái trong cài đặt.} linuxGnome {Các tính năng AI đang bật, nhưng cần một nhà cung cấp mới hoạt động được. Bấm để thiết lập một cái trong Tùy thích.} linuxKde {Các tính năng AI đang bật, nhưng cần một nhà cung cấp mới hoạt động được. Bấm để chọn một cái trong Cấu hình Cmdr.} other {Các tính năng AI đang bật, nhưng cần một nhà cung cấp mới hoạt động được. Bấm để thiết lập một cái trong cài đặt.}}",
+  "askCmdr.wake.needsApiKey": "{platform, select, windows {Các tính năng AI đang bật, nhưng cần một nhà cung cấp mới hoạt động được. Bấm để thiết lập một cái trong cài đặt.} linuxGnome {Các tính năng AI đang bật, nhưng cần một nhà cung cấp mới hoạt động được. Bấm để thiết lập một cái trong Tùy thích.} linuxKde {Các tính năng AI đang bật, nhưng cần một nhà cung cấp mới hoạt động được. Bấm để thiết lập một cái trong Cấu hình Cmdr.} other {Các tính năng AI đang bật, nhưng cần một nhà cung cấp mới hoạt động được. Bấm để thiết lập một cái trong cài đặt.}}",
   "@askCmdr.wake.needsApiKey": {
-    "sourceHash": "c8908e4"
+    "sourceHash": "520df6e"
   },
-  "askCmdr.wake.providerRefusing": "{platform, select, windows {Ask Cmdr không kết nối được tới nhà cung cấp {provider} ở chế độ nền, nên giờ sẽ kiểm tra thay đổi thưa hơn. Hãy kiểm tra khóa hoặc mô hình trong Cài đặt.} linuxGnome {Ask Cmdr không kết nối được tới nhà cung cấp {provider} ở chế độ nền, nên giờ sẽ kiểm tra thay đổi thưa hơn. Hãy kiểm tra khóa hoặc mô hình trong Tùy thích.} linuxKde {Ask Cmdr không kết nối được tới nhà cung cấp {provider} ở chế độ nền, nên giờ sẽ kiểm tra thay đổi thưa hơn. Hãy kiểm tra khóa hoặc mô hình trong Cấu hình Cmdr.} other {Ask Cmdr không kết nối được tới nhà cung cấp {provider} ở chế độ nền, nên giờ sẽ kiểm tra thay đổi thưa hơn. Hãy kiểm tra khóa hoặc mô hình trong Cài đặt.}}",
+  "askCmdr.wake.providerRefusing": "{platform, select, windows {Ask Cmdr không kết nối được tới nhà cung cấp {provider} ở chế độ nền, nên giờ sẽ kiểm tra thay đổi thưa hơn. Hãy kiểm tra khóa API hoặc mô hình trong Cài đặt.} linuxGnome {Ask Cmdr không kết nối được tới nhà cung cấp {provider} ở chế độ nền, nên giờ sẽ kiểm tra thay đổi thưa hơn. Hãy kiểm tra khóa API hoặc mô hình trong Tùy thích.} linuxKde {Ask Cmdr không kết nối được tới nhà cung cấp {provider} ở chế độ nền, nên giờ sẽ kiểm tra thay đổi thưa hơn. Hãy kiểm tra khóa API hoặc mô hình trong Cấu hình Cmdr.} other {Ask Cmdr không kết nối được tới nhà cung cấp {provider} ở chế độ nền, nên giờ sẽ kiểm tra thay đổi thưa hơn. Hãy kiểm tra khóa API hoặc mô hình trong Cài đặt.}}",
   "@askCmdr.wake.providerRefusing": {
-    "sourceHash": "c8f7efd"
+    "sourceHash": "4fc4f8e"
   },
   "askCmdr.wakeDigest.summary": "Những thay đổi trong {foldersText} {folders, plural, other {thư mục}}",
   "@askCmdr.wakeDigest.summary": {
