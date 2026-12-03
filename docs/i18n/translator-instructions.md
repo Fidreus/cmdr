@@ -141,10 +141,12 @@ style guide disagree, the style guide's general rule wins unless the ruling says
 - **Write back** what you settle with `pnpm i18n:apply-terms --lang {{TAG}} --patch <file.json>`: a JSON file of concept
   ID → the fields to change (chosen, sources, confidence, plus accept/proseAccept/forms/avoid/note). Each field you give
   replaces the stored one and `null` deletes it; `exceptions` merges key by key; a list may be
-  `{ "add": […], "remove": […] }`. It refuses a patch that breaks the termbase schema and keeps the file's formatting. A
-  new concept goes to docs/i18n/concepts.json (`--concepts`), an English-sense exclusion to that concept's "notMatch"
-  (`--concepts`, also a key-scoped `{ "key", "why" }`), a language-specific boundary to the term's "exceptions" with the
-  reason, and anything only a native reviewer can settle to docs/i18n/{{TAG}}/review-queue.md.
+  `{ "add": […], "remove": […] }`. `pnpm i18n:apply-terms --help` prints the shape with an example (`sources` is one
+  string, `avoid` items are `{ "form", "why" }`). A `note` you give replaces the stored one whole, so carry over what
+  still holds. It refuses a patch that breaks the termbase schema and keeps the file's formatting. A new concept goes to
+  docs/i18n/concepts.json (`--concepts`), an English-sense exclusion to that concept's "notMatch" (`--concepts`, also a
+  key-scoped `{ "key", "why" }`), a language-specific boundary to the term's "exceptions" with the reason, and anything
+  only a native reviewer can settle to docs/i18n/{{TAG}}/review-queue.md.
 - **decisions.md holds distilled rulings only**: "X over Y because Z", citing the keys in backticks in its heading, at
   most ~3 lines. When a ruling changes, edit or replace its entry and delete what it supersedes; never append a
   narrative, a dated story, or a second entry beside the old one. The file has a byte budget (`desktop-i18n-catalogs`'s

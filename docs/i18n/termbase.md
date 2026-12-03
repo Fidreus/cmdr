@@ -352,6 +352,13 @@ Patches one termbase file: `--lang <tag>` (its `terms.json`), `--concepts` (`con
   one and `null` deletes it; `exceptions` merges key by key (`null` drops one); a list field may be
   `{ "add": […], "remove": […] }` (an `avoid` entry is removed by its `form`). A new ID goes last; nothing is re-sorted.
 - The result is checked with this check's own validators, and the patch is refused only for problems it adds.
+- `--help` (`-h`) prints the flags and the patch shape with an example ruling (`APPLY_TERMS_HELP`): `sources` is one
+  string, `avoid` items are `{ "form", "why" }`, list fields take `{ add, remove }`, `--concepts` goes INSTEAD of
+  `--lang`.
+- A `notMatch` names a key once: a patch adding a second key-scoped entry for a key the concept already lists is refused
+  (exit 2), pointing at `{ "remove": ["<key>"], "add": [{ "key", "why" }] }` to edit the one there.
+- A patch replacing a stored `note` with a different one applies, with a warning quoting the old note: a note is usually
+  extended, and a wholesale replacement lost what an earlier translator wrote.
 - A `--concepts` edit that turns locale `exceptions` stale (a new `notMatch` usually does) lists them and refuses;
   `--drop-stale-exceptions` drops them across the locales in the same write.
 - Written through `JSON.stringify` then oxfmt, which reproduces an oxfmt-formatted file byte for byte. `--dry-run`.
