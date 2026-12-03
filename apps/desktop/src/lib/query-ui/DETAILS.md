@@ -171,8 +171,8 @@ the Count-only switch on the right. `QueryBar` is `display: contents`, so its tw
 `.query-bar` survives only as the selector hook the E2E suite and the dialog tests address the field and the run button
 through. The single `auto` right column is shared by both rows, which is what makes the pairs line up, and the run
 button stretches to fill it. With no Count-only switch (Selection), the chips span both columns instead of leaving a
-hole: four mode cells don't fit a narrowed left column at the dialog's minimum width (`min(720px, 60vw)` against a 950px
-window).
+hole: four mode cells don't fit a narrowed left column at the dialog's minimum width (`min(720px, 60vw)`, 420 px in the
+700 px minimum window).
 
 The Count-only switch is a QueryDialog-level sibling of `ModeChips`, not a `ModeChips` or `FilterChips` child: it
 changes what the search RETURNS rather than what it matches, and `ModeChips` is a pure `ToggleGroup` wrapper. It's the

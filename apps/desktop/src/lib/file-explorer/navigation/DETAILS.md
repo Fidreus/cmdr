@@ -40,10 +40,15 @@ used, in `../pane/DETAILS.md`. Only the layout facts that none of those carry li
   `…`, so short ancestors stay whole and a UUID or mangled project dir gives way. Decision/Why: the bar used to rely on
   `text-overflow: ellipsis`, which can't cut into an inline-block `<button>`, so a long segment vanished whole behind a
   trailing `…` until the window fit all of it. A truncated segment renders its short form `aria-hidden` plus its full
-  name `sr-only`, and the current folder's span gets a tooltip with the full name. Past a lone `…` per segment the
-  container clips, so the observer scrolls a keyboard-focused segment into view and resets the scroll on focus out. Each
-  segment's layout floor is `segmentLayoutFloor`: the hit floor minus both overhangs, and zero for the first segment,
-  whose floor is an overlay (`pane/DETAILS.md`, the location-bar bullet, says why).
+  name `sr-only`, and the current folder's span gets a tooltip with the full name. The current folder (the last segment)
+  stays whole when the rest can still fit around it, or when nothing makes the path fit but it fits alone (a deep path
+  in a half-screen window): the ancestors then share what's left, down to lone `…`. Past that the container clips, and
+  it rests scrolled to its END (`restAtEnd`, measured off the last segment's edge since the `sr-only` names inflate
+  `scrollWidth`), so the start clips and `…/…/chrome` shows. The observer scrolls a keyboard-focused segment into view
+  and returns to the end on focus out. `.path` carries no `text-overflow: ellipsis`: WebKit elides the line at the box's
+  unscrolled edge and paints nothing past it, which blanked the scrolled path. Each segment's layout floor is
+  `segmentLayoutFloor`: the hit floor minus both overhangs, and zero for the first segment, whose floor is an overlay
+  (`pane/DETAILS.md`, the location-bar bullet, says why).
 - **`eject-predicate.ts::isVolumeEjectable` is true when the OS says ejectable OR the row has a session to end**
   (`isLiveSession` or `showsDisconnect`), which is what puts SMB shares and dialed places behind the same `⏏` affordance
   as physical media. ❌ Never widen it back to "carries a connection state": `saved` and the two sign-in states would

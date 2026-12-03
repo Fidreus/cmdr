@@ -600,8 +600,8 @@ mode (`.col-rename.no-ext-col`) so it doesn't bleed into the Size column now tha
 **Decision**: a Full pane too narrow for every column drops the date first, then Ext, Finder-style; icon and Size always
 stay. `fitFullListColumns` (`full-list-column-fit.ts`) decides from the pane's own scroller `clientWidth` (so the
 splitter counts, not just the window) and the measured `columnWidths`: a column stays while Name keeps
-`FULL_NAME_MIN_WIDTH` (120 px, about 18 characters) × the text scale. **Why**: at the 950 px minimum window with the
-splitter at its 25 % limit (~240 px pane), `icon 1fr ext size date` left Name 0 px wide.
+`FULL_NAME_MIN_WIDTH` (120 px, about 18 characters) × the text scale. **Why**: with the splitter at its 25 % limit (~240
+px pane in a 950 px window, ~175 px at the 700 px minimum), `icon 1fr ext size date` left Name 0 px wide.
 
 - A list whose kind says its rows carry no dates (`ListWords.rowsHaveNoDates`, a share list) passes `hasDates: false`:
   the date never shows, and Ext fits against Name alone. One whose rows carry no sizes (`ListWords.rowsHaveNoSizes`)
@@ -632,8 +632,8 @@ splitter at its 25 % limit (~240 px pane), `icon 1fr ext size date` left Name 0 
 - Thresholds follow the latched widths, so they move with content and text size. The Ext floor (`MIN_EXT_WIDTH`, 28 px)
   scales with text size like the measured text (`measure-column-widths.scale.test.ts`). Measured in the demo build
   (2026-11-04, the `~` demo folder): at 100 % Ext 28, Size 46, date 113 px, so the date drops below 379 px and Ext below
-  258 px; the 950 px window split 50/50 (475 px) keeps everything. At 150 % (icon 24, Size 65, date 161) a 475 px pane
-  drops the date and a 320 px one drops Ext too.
+  258 px; a 950 px window split 50/50 (475 px) keeps everything, and the 700 px minimum split 50/50 (350 px) drops the
+  date. At 150 % (icon 24, Size 65, date 161) a 475 px pane drops the date and a 320 px one drops Ext too.
 - Unmeasured (`clientWidth` 0) keeps the full layout. Pinned by `full-list-column-fit.test.ts`,
   `FullList.narrow-pane.test.ts`, and `FullListHeader.test.ts`.
 

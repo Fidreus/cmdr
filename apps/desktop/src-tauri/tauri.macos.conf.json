@@ -6,7 +6,7 @@
         "title": "Cmdr",
         "width": 1080,
         "height": 720,
-        "minWidth": 950,
+        "minWidth": 700,
         "minHeight": 550,
         "visible": false,
         "titleBarStyle": "Overlay",

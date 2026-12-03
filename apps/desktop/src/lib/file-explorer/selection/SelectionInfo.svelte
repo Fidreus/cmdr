@@ -41,6 +41,7 @@
     import { formatByteSizeTiered } from '#lib/units/index.js'
     import ShortcutChip from '#lib/ui/ShortcutChip.svelte'
     import { commandHasShortcut } from '#lib/shortcuts/reactive-shortcuts.svelte.js'
+    import { useInlineSize } from '#lib/utils/inline-size-action.js'
 
     // Free-space text is intentionally uncolored: red GB would falsely signal "low space".
     function diskSpaceStatusText(space: SpaceInfo): string {
@@ -130,6 +131,15 @@
 
     type DisplayMode = 'file-info' | 'no-selection' | 'selection-summary' | 'empty'
 
+    /**
+     * A narrow pane (the window tiled to half a small screen, or a tight split) drops the free
+     * space first: it's the lowest-priority readout here, and the volume chip's menu still has
+     * it. The file row (name, size, date) needs the room sooner than the summary does.
+     */
+    const FREE_SPACE_MIN_PX = 300
+    const FREE_SPACE_BESIDE_FILE_MIN_PX = 440
+    let footerWidth = $state(0)
+
     const displayMode = $derived.by((): DisplayMode => {
         // Empty directory
         if (stats && stats.totalFiles === 0 && stats.totalDirs === 0) {
@@ -151,6 +161,11 @@
         // Brief mode without selection, an item under the cursor → show its info
         return 'file-info'
     })
+
+    const hidesFreeSpace = $derived(
+        footerWidth > 0 &&
+            footerWidth < (displayMode === 'file-info' ? FREE_SPACE_BESIDE_FILE_MIN_PX : FREE_SPACE_MIN_PX),
+    )
 
     // ========================================================================
     // File info mode (Brief mode without selection)
@@ -323,7 +338,12 @@
     )
 </script>
 
-<div class="selection-info" data-pane-footer>
+<div
+    class="selection-info"
+    class:hides-free-space={hidesFreeSpace}
+    use:useInlineSize={{ onResize: (px: number) => (footerWidth = px) }}
+    data-pane-footer
+>
     {#if displayMode === 'empty'}
         <!-- No words on the left: the list's own empty state says why it's empty. Unless the
              kind's count carries news the empty state can't (the Servers list's "networking is off"). -->
@@ -500,6 +520,13 @@
         padding-left: var(--spacing-md);
         color: var(--color-text-tertiary);
         white-space: nowrap;
+    }
+
+    /* A narrow pane (the window tiled to half a small screen, or a tight split) drops the free
+       space first: it's the lowest-priority readout here, and the volume chip's menu still has
+       it. The file row (name, size, date) needs the room sooner than the summary does. */
+    .hides-free-space .disk-space-text {
+        display: none;
     }
 
     .search-result-hint {

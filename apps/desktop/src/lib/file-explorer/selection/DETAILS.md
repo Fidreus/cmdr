@@ -128,6 +128,11 @@ Four `$derived displayMode` values, each with its condition:
   the entries). Pinned by `SelectionInfo.no-item-row.test.ts`.
 - `file-info`: Brief mode, no selection, an entry under the cursor (`..` included): name, size triads, date.
 
+A narrow pane drops the free-space readout first (`hidesFreeSpace`, measured by `useInlineSize`): under 440 px in
+`file-info`, whose name, size, and date need the room, and under 300 px in every mode. It's the lowest-priority readout,
+and the volume chip's menu still shows it. Why: at the 700 px window minimum (#1601) a file row pushed it past the pane
+edge.
+
 Stale-size hourglass detail: it flags possibly incomplete DIRECTORY sizes only (a file's size is always exact). In
 `selection-summary` mode it keys on `isVolumeScanning(volumeId)` plus a selected directory. In `file-info` mode the
 shared `getDirSizeDisplayState(recursiveSize, complete, stale, updating)` drives it, where `complete`/`stale` come from

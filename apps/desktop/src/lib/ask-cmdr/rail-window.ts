@@ -29,7 +29,7 @@ import { growRectForRail, nearestMonitor, shrinkRectForRail, type Rect } from '#
 const log = getAppLogger('askCmdr')
 
 /** Mirrors `tauri.conf.json` `minWidth`; the OS enforces it too, so this is a floor for the math. */
-const MIN_WINDOW_WIDTH = 950
+const MIN_WINDOW_WIDTH = 700
 
 /** How the last open grew and slid the window, so the matching close can reverse exactly that. */
 let lastGrowth: { grewBy: number; shiftedLeftBy: number } | null = null

@@ -65,6 +65,22 @@ describe('fitBreadcrumbSegments', () => {
     expect(fitted).toEqual(['~', 'aaaaa…aaaa', 'bbbbb…bbbb', 'c'])
   })
 
+  it('keeps the current folder whole in a narrow pane, letting the ancestors give way', () => {
+    // A deep path in a half-screen window: the ancestors shrink to ellipses, the folder you're in stays readable.
+    const texts = ['~', 'projects-git', 'vdavid', 'cmdr', 'apps', 'desktop', 'src', 'lib', 'chrome']
+    const fitted = fit(texts, 220)
+    expect(fitted.at(-1)).toBe('chrome')
+    expect(fitted.slice(1, -1).every((t) => t.length < 5)).toBe(true)
+  })
+
+  it('keeps the current folder whole even when its ancestors are left only ellipses', () => {
+    // Too narrow for every ancestor's floor: the bar rests scrolled to its end, so this is what shows.
+    const texts = ['~', 'projects-git', 'vdavid', 'cmdr', 'apps', 'desktop', 'src', 'lib', 'chrome']
+    const fitted = fit(texts, 150)
+    expect(fitted.at(-1)).toBe('chrome')
+    expect(fitted.slice(0, -1).every((t) => t === '…')).toBe(true)
+  })
+
   it('truncates the current folder too when it is the long one', () => {
     expect(fit(['', 'Users', 'a-very-long-folder-name'], 170)).toEqual(['', 'Users', 'a-ver…name'])
   })

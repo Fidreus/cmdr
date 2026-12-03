@@ -213,8 +213,10 @@
     .path {
         font-family: var(--font-system) sans-serif;
         color: var(--color-text-secondary);
+        /* No `text-overflow: ellipsis`: an overflowing path rests scrolled to its end (the folder
+           you're in), and WebKit elides the line at the box's unscrolled edge, painting nothing
+           past it. The fit's own `…` already marks every shortened segment. */
         overflow: hidden;
-        text-overflow: ellipsis;
         flex: 1;
         min-width: 0;
         padding: var(--spacing-sm) 0 var(--spacing-xs);
