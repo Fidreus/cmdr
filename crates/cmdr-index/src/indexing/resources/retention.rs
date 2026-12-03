@@ -111,7 +111,7 @@ fn enumerate_external_index_dbs(drive_index_dir: &Path) -> Vec<IndexDbFile> {
 /// Enumerate every `index-*.db` in `drive_index_dir`, `root` included, pairing each with
 /// its mtime. Skips entries we can't stat (logged) and non-index files.
 fn enumerate_index_dbs(drive_index_dir: &Path) -> Vec<IndexDbFile> {
-    let read_dir = match std::fs::read_dir(drive_index_dir) {
+    let read_dir = match cmdr_fs::dir_read::read_dir(drive_index_dir) {
         Ok(rd) => rd,
         Err(e) => {
             log::warn!(target: "indexing::retention", "cannot read {}: {e}", LogPrivate::dir_path(drive_index_dir));

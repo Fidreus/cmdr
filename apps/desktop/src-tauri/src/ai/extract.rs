@@ -35,7 +35,8 @@ pub fn extract_bundled_llama_server<R: Runtime>(app: &AppHandle<R>, ai_dir: &Pat
         return Err(format!("Bundled AI resource directory not found at: {resource_dir:?}"));
     }
 
-    let entries = fs::read_dir(&resource_dir).map_err(|e| format!("Failed to read bundled AI directory: {e}"))?;
+    let entries =
+        cmdr_fs::dir_read::read_dir(&resource_dir).map_err(|e| format!("Failed to read bundled AI directory: {e}"))?;
 
     let mut copied_count: usize = 0;
     for entry in entries {

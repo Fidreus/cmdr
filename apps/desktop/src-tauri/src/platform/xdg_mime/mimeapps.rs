@@ -117,7 +117,7 @@ impl Associations {
 /// Every `.desktop` file under `dir`, with its desktop-file id (`prefix` plus the name, a
 /// subfolder adding `<folder>-`).
 fn scan(dir: &Path, prefix: &str, depth: usize, found: &mut dyn FnMut(String, &Path)) {
-    let Ok(entries) = std::fs::read_dir(dir) else {
+    let Ok(entries) = cmdr_fs::dir_read::read_dir(dir) else {
         return;
     };
     for entry in entries.flatten() {

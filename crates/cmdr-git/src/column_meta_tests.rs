@@ -208,7 +208,7 @@ fn worktree_listing_shows_branch() {
         .parent()
         .unwrap()
         .join(format!("{}-wt", dir.file_name().unwrap().to_string_lossy()));
-    let _ = std::fs::remove_dir_all(&wt);
+    let _ = cmdr_fs::dir_read::remove_dir_all(&wt);
     // `git worktree add` has no gix-side public API in 0.81; CLI is the only path.
     git_cli(&dir, &["worktree", "add", "-b", "wt-branch", wt.to_str().unwrap()]);
 

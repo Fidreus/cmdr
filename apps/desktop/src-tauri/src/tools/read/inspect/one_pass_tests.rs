@@ -48,7 +48,7 @@ fn app_text(path: impl AsRef<Path>) -> String {
 }
 
 fn temps_in(dir: &Path) -> Vec<PathBuf> {
-    match std::fs::read_dir(dir) {
+    match cmdr_fs::dir_read::read_dir(dir) {
         Ok(entries) => entries.map(|e| e.unwrap().path()).collect(),
         Err(_) => Vec::new(),
     }

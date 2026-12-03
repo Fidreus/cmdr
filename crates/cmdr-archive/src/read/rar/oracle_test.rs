@@ -48,7 +48,7 @@ fn fixture_path(name: &str) -> PathBuf {
 
 /// Every archive file in the fixture dir (volumes included), sorted.
 fn archive_files() -> Vec<String> {
-    let mut names: Vec<String> = std::fs::read_dir(FIXTURE_DIR)
+    let mut names: Vec<String> = cmdr_fs::dir_read::read_dir(FIXTURE_DIR)
         .expect("fixture dir exists")
         .map(|entry| {
             entry
@@ -729,7 +729,7 @@ fn rar_oracle_regenerate() {
 fn rar_goldens_cover_every_fixture() {
     let firsts = first_volumes();
     let wanted: BTreeSet<String> = firsts.iter().map(|f| golden_name(f)).collect();
-    let present: BTreeSet<String> = std::fs::read_dir(FIXTURE_DIR)
+    let present: BTreeSet<String> = cmdr_fs::dir_read::read_dir(FIXTURE_DIR)
         .expect("fixture dir exists")
         .filter_map(|e| e.ok()?.file_name().into_string().ok())
         .filter(|name| name.ends_with(".expected.json"))

@@ -193,7 +193,7 @@ fn a_mid_batch_failure_leaves_no_partial_behind() {
     let engine = TestOperations::new();
     let (_tmp, dst_dir) = copy_batch_whose_second_item_fails(&engine, "op-local-copy-failure-no-partial");
 
-    let leftovers: Vec<_> = fs::read_dir(&dst_dir)
+    let leftovers: Vec<_> = cmdr_fs::dir_read::read_dir(&dst_dir)
         .unwrap()
         .map(|e| e.unwrap().file_name().to_string_lossy().to_string())
         .filter(|name| name.contains(".cmdr-"))
@@ -310,7 +310,7 @@ fn a_failed_folder_over_file_overwrite_keeps_the_users_file_beside_the_folder() 
     assert!(
         recovered.is_file(),
         "the displaced file must survive as a sibling; dst holds {:?}",
-        fs::read_dir(&dst_dir)
+        cmdr_fs::dir_read::read_dir(&dst_dir)
             .unwrap()
             .map(|e| e.unwrap().file_name().to_string_lossy().to_string())
             .collect::<Vec<_>>()

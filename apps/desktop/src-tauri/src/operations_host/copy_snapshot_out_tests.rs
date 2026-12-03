@@ -256,7 +256,10 @@ async fn a_move_out_of_a_snapshot_is_refused_before_a_byte_is_written() {
         "the typed read-only refusal naming the SOURCE, ❌ never a started-then-broken transfer: {err:?}"
     );
     assert!(
-        std::fs::read_dir(&dest_dir).expect("read dest").next().is_none(),
+        cmdr_fs::dir_read::read_dir(&dest_dir)
+            .expect("read dest")
+            .next()
+            .is_none(),
         "nothing was written"
     );
 

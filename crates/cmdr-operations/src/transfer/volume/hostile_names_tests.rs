@@ -50,7 +50,7 @@ fn files_under(root: &Path) -> Vec<PathBuf> {
     let mut out = Vec::new();
     let mut stack = vec![root.to_path_buf()];
     while let Some(dir) = stack.pop() {
-        for entry in std::fs::read_dir(&dir).expect("read_dir") {
+        for entry in cmdr_fs::dir_read::read_dir(&dir).expect("read_dir") {
             let path = entry.expect("dir entry").path();
             if path.is_dir() {
                 stack.push(path);

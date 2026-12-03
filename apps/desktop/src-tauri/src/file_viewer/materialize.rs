@@ -120,7 +120,7 @@ impl TempRemoval for RemoveSubdir {}
 
 impl Drop for RemoveSubdir {
     fn drop(&mut self) {
-        if let Err(e) = std::fs::remove_dir_all(&self.cleanup_dir) {
+        if let Err(e) = cmdr_fs::dir_read::remove_dir_all(&self.cleanup_dir) {
             log::debug!(
                 target: "cmdr_lib::file_viewer",
                 "preview temp cleanup failed for {}: {e}",
@@ -152,13 +152,13 @@ pub(crate) fn materialize_dir() -> PathBuf {
 /// Unconditional, unlike open-with's reaper (`open_with_copies.rs`): nothing outside
 /// Cmdr ever gets a viewer temp's path, so nothing else can have saved into one.
 pub(super) fn reap_orphan_temps(dir: &Path) {
-    let Ok(entries) = std::fs::read_dir(dir) else {
+    let Ok(entries) = cmdr_fs::dir_read::read_dir(dir) else {
         return; // dir doesn't exist yet (first run) — nothing to reap.
     };
     for entry in entries.flatten() {
         let name = entry.file_name();
         if name.to_string_lossy().starts_with(TEMP_SUBDIR_PREFIX)
-            && let Err(e) = std::fs::remove_dir_all(entry.path())
+            && let Err(e) = cmdr_fs::dir_read::remove_dir_all(entry.path())
         {
             log::debug!(
                 target: "cmdr_lib::file_viewer",
@@ -284,7 +284,7 @@ pub(super) fn write_preview_temp(name: &str, bytes: &[u8], source: &Path) -> Res
     std::fs::create_dir_all(&cleanup_dir)?;
     let temp_file = cleanup_dir.join(temp_basename(name));
     if let Err(e) = std::fs::write(&temp_file, bytes) {
-        let _ = std::fs::remove_dir_all(&cleanup_dir);
+        let _ = cmdr_fs::dir_read::remove_dir_all(&cleanup_dir);
         return Err(e.into());
     }
     Ok(preview_temp(
@@ -549,7 +549,7 @@ async fn pull_to_temp(
     {
         Ok(()) => Ok(MaterializedFile { temp_file, cleanup_dir }),
         Err(e) => {
-            let _ = std::fs::remove_dir_all(&cleanup_dir);
+            let _ = cmdr_fs::dir_read::remove_dir_all(&cleanup_dir);
             Err(e)
         }
     }
@@ -663,7 +663,7 @@ pub(crate) async fn stream_member_to_temp_in(
     match write_stream(stream, &temp_file, &pull).await {
         Ok(()) => Ok(MaterializedFile { temp_file, cleanup_dir }),
         Err(e) => {
-            let _ = std::fs::remove_dir_all(&cleanup_dir);
+            let _ = cmdr_fs::dir_read::remove_dir_all(&cleanup_dir);
             Err(e)
         }
     }

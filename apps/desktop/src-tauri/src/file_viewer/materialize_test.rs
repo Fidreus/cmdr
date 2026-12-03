@@ -137,7 +137,7 @@ fn refuses_oversize_entry_before_extracting() {
     );
 
     // Refused from the index's declared size, BEFORE any temp subdir was created.
-    let created: Vec<_> = std::fs::read_dir(extract.path())
+    let created: Vec<_> = cmdr_fs::dir_read::read_dir(extract.path())
         .expect("read extract dir")
         .flatten()
         .collect();
@@ -188,7 +188,7 @@ fn text_file_in_zip_round_trips_and_temp_is_deleted_on_close() {
 
     // Exactly one `.cmdr-viewer-*` subdir under the reaper-covered extract dir, and its
     // extracted file's bytes match the original entry (round-trip).
-    let subdirs: Vec<_> = std::fs::read_dir(extract.path())
+    let subdirs: Vec<_> = cmdr_fs::dir_read::read_dir(extract.path())
         .expect("read extract dir")
         .flatten()
         .collect();
@@ -207,7 +207,7 @@ fn text_file_in_zip_round_trips_and_temp_is_deleted_on_close() {
 
     // Closing the session deletes the temp subdir (both close paths funnel here).
     viewer().close_session(&result.session_id).expect("close");
-    let after: Vec<_> = std::fs::read_dir(extract.path())
+    let after: Vec<_> = cmdr_fs::dir_read::read_dir(extract.path())
         .expect("read extract dir")
         .flatten()
         .collect();
@@ -250,7 +250,7 @@ fn image_in_zip_opens_as_media_and_temp_is_deleted_on_close() {
 
     // Closing deletes the extracted temp (the media session inherited the cleanup).
     viewer().close_session(&result.session_id).expect("close");
-    let after: Vec<_> = std::fs::read_dir(extract.path())
+    let after: Vec<_> = cmdr_fs::dir_read::read_dir(extract.path())
         .expect("read extract dir")
         .flatten()
         .collect();
@@ -300,14 +300,14 @@ fn a_file_on_a_volume_the_os_cant_open_is_pulled_into_a_temp_and_its_lines_read(
     assert_eq!(opened.file_name, "notes.txt");
     assert_eq!(opened.initial_lines.rows[0].text, "first line");
     assert_eq!(opened.initial_lines.rows[1].text, "second line");
-    let subdirs: Vec<_> = std::fs::read_dir(&extract)
+    let subdirs: Vec<_> = cmdr_fs::dir_read::read_dir(&extract)
         .expect("read extract dir")
         .flatten()
         .collect();
     assert_eq!(subdirs.len(), 1, "one temp subdir expected, found {subdirs:?}");
 
     viewer().close_session(&opened.session_id).expect("close");
-    let after: Vec<_> = std::fs::read_dir(&extract)
+    let after: Vec<_> = cmdr_fs::dir_read::read_dir(&extract)
         .expect("read extract dir")
         .flatten()
         .collect();
@@ -336,7 +336,7 @@ fn a_file_past_the_cap_on_a_volume_the_os_cant_open_is_refused_before_a_temp_exi
         matches!(outcome, Err(ViewerError::TooLargeToPreview { size, cap: 10 }) if size == entry_len as u64),
         "expected TooLargeToPreview with the declared size, got {outcome:?}"
     );
-    let created: Vec<_> = std::fs::read_dir(&extract)
+    let created: Vec<_> = cmdr_fs::dir_read::read_dir(&extract)
         .expect("read extract dir")
         .flatten()
         .collect();
@@ -578,7 +578,7 @@ fn closing_the_window_mid_pull_stops_reading_and_leaves_no_temp() {
         stream_dropped.load(Ordering::SeqCst),
         "the stream is dropped, so no further chunk can be read"
     );
-    let left: Vec<_> = std::fs::read_dir(&extract)
+    let left: Vec<_> = cmdr_fs::dir_read::read_dir(&extract)
         .expect("read extract dir")
         .flatten()
         .collect();
@@ -632,8 +632,11 @@ fn a_pull_reports_its_progress_against_the_declared_size() {
 const EXTRACT_CAP_FOR_TESTS: u64 = PREVIEW_CAP_BYTES;
 
 /// The temp subdirs left in `dir`.
-fn temps_in(dir: &Path) -> Vec<std::fs::DirEntry> {
-    std::fs::read_dir(dir).expect("read extract dir").flatten().collect()
+fn temps_in(dir: &Path) -> Vec<cmdr_fs::dir_read::DirEntry> {
+    cmdr_fs::dir_read::read_dir(dir)
+        .expect("read extract dir")
+        .flatten()
+        .collect()
 }
 
 /// Switching an open file's view ("View as text", or back to the image) reopens it

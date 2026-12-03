@@ -179,7 +179,7 @@ async fn a_copy_onto_a_drive_that_is_pulled_mid_file_names_the_drive_and_keeps_t
 /// Every `.cmdr-` scratch name sitting in `dir`, so a cell can say what the
 /// drive is carrying rather than guessing at one path.
 fn scratch_in(dir: &std::path::Path) -> Vec<String> {
-    let Ok(entries) = std::fs::read_dir(dir) else {
+    let Ok(entries) = cmdr_fs::dir_read::read_dir(dir) else {
         return Vec::new();
     };
     entries
@@ -377,7 +377,7 @@ async fn an_original_set_aside_when_the_drive_was_pulled_is_still_there_when_it_
     assert!(
         found,
         "the user's original must still be on the drive, at its own name or beside it; the drive holds {:?}",
-        std::fs::read_dir(&back.mount_point)
+        cmdr_fs::dir_read::read_dir(&back.mount_point)
             .map(|entries| entries.flatten().map(|e| e.file_name()).collect::<Vec<_>>())
             .unwrap_or_default()
     );

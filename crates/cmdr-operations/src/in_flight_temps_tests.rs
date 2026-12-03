@@ -500,7 +500,7 @@ fn compaction_swaps_in_a_whole_new_log_rather_than_emptying_the_old_one() {
         vec![long_lived, after_compaction],
         "the swapped-in log holds what's in flight, and appends after the swap reach it"
     );
-    let names: Vec<String> = std::fs::read_dir(&data_dir)
+    let names: Vec<String> = cmdr_fs::dir_read::read_dir(&data_dir)
         .unwrap()
         .map(|entry| entry.unwrap().file_name().to_string_lossy().into_owned())
         .collect();

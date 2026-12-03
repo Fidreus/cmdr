@@ -56,7 +56,7 @@ fn make_event(path: &str, event_id: u64, flags: watcher::FsEventFlags) -> watche
 #[test]
 fn every_live_loop_publishes_its_changed_dirs() {
     fn collect(dir: &Path, prefix: &str, out: &mut Vec<(String, std::path::PathBuf)>) {
-        for entry in std::fs::read_dir(dir).expect("event_loop dir") {
+        for entry in cmdr_fs::dir_read::read_dir(dir).expect("event_loop dir") {
             let path = entry.expect("dir entry").path();
             let name = native_name(path.file_name().expect("filename")).into_owned();
             let rel = if prefix.is_empty() {

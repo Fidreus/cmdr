@@ -92,7 +92,7 @@ fn a_fresh_crash_stamp_is_canonical_utc() {
 
 /// The raw crash files waiting in `dir`, by name.
 fn raw_records_in(dir: &std::path::Path) -> Vec<String> {
-    let mut names: Vec<String> = std::fs::read_dir(dir)
+    let mut names: Vec<String> = cmdr_fs::dir_read::read_dir(dir)
         .expect("list the dir")
         .filter_map(Result::ok)
         .map(|entry| entry.file_name().to_string_lossy().into_owned())

@@ -283,7 +283,7 @@ fn destination_takes_no_writes(dest_volume: &Arc<dyn Volume>) -> WriteOperationE
 
 /// Refuses a transfer whose source binding the route it landed on cannot honour.
 ///
-/// The archive-changeset routes plan their own work from a `WalkDir` rather than
+/// The archive-changeset routes plan their own work from a `dir_read::walk` rather than
 /// the per-source engine, so they have nowhere to apply an `ExpectedSources` yet.
 /// Running one unbound is the exact failure a binding exists to prevent, acting
 /// on a file nobody reviewed, and dropping it silently is worse than refusing

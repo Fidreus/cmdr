@@ -118,7 +118,7 @@ fn no_tool_handler_reaches_the_probe() {
     for dir in ["agent", "tools", "mcp", "location"] {
         let mut stack = vec![root.join(dir)];
         while let Some(path) = stack.pop() {
-            for entry in std::fs::read_dir(&path).expect("readable source dir") {
+            for entry in cmdr_fs::dir_read::read_dir(&path).expect("readable source dir") {
                 let path = entry.expect("dir entry").path();
                 if path.is_dir() {
                     stack.push(path);

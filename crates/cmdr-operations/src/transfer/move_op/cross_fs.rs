@@ -500,7 +500,7 @@ pub(super) fn move_with_staging(
                         // Skip: discard the staged copy and remember the original
                         // so Phase 4 doesn't delete it (it never landed).
                         if staged_path.is_dir() {
-                            let _ = fs::remove_dir_all(&staged_path);
+                            let _ = cmdr_fs::dir_read::remove_dir_all(&staged_path);
                         } else {
                             let _ = fs::remove_file(&staged_path);
                         }

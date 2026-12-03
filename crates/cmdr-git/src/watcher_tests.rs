@@ -384,7 +384,7 @@ fn reading_a_repository_writes_nothing_into_the_gitdir() {
 /// instrument for [`reading_a_repository_writes_nothing_into_the_gitdir`].
 fn gitdir_fingerprint(path: &Path) -> Vec<(PathBuf, u64, Option<std::time::SystemTime>)> {
     fn walk(root: &Path, at: &Path, into: &mut Vec<(PathBuf, u64, Option<std::time::SystemTime>)>) {
-        let Ok(entries) = std::fs::read_dir(at) else {
+        let Ok(entries) = cmdr_fs::dir_read::read_dir(at) else {
             return;
         };
         for entry in entries.flatten() {
@@ -465,7 +465,7 @@ fn a_deleted_repository_stops_reporting_and_still_gives_its_hold_back() {
 
     // The whole folder, `.git` and all: what the app's delete walker does to a
     // repo the user selected in a pane.
-    std::fs::remove_dir_all(&dir).expect("the repo folder goes");
+    cmdr_fs::dir_read::remove_dir_all(&dir).expect("the repo folder goes");
 
     let changes = changes_once_quiet(&sink);
     assert!(

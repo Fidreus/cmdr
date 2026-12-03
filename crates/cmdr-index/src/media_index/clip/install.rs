@@ -192,7 +192,7 @@ pub fn downloads(data_dir: &Path) -> Result<Vec<ClipDownload>, InstallError> {
 pub fn remove(data_dir: &Path) -> std::io::Result<()> {
     let model_dir = clip_model_dir(data_dir);
     if model_dir.exists() {
-        std::fs::remove_dir_all(&model_dir)?;
+        cmdr_fs::dir_read::remove_dir_all(&model_dir)?;
     }
     Ok(())
 }
@@ -358,7 +358,7 @@ pub(crate) fn reclaim_source_package(model_dir: &Path, tower: &ClipTowerSpec) ->
     if !compiled_path(model_dir, tower).is_dir() || !package.is_dir() {
         return Ok(false);
     }
-    std::fs::remove_dir_all(&package)?;
+    cmdr_fs::dir_read::remove_dir_all(&package)?;
     Ok(true)
 }
 
@@ -371,7 +371,7 @@ pub(crate) fn reclaim_source_package(model_dir: &Path, tower: &ClipTowerSpec) ->
 pub(crate) fn drop_compiled(model_dir: &Path, tower: &ClipTowerSpec) -> std::io::Result<()> {
     let compiled = compiled_path(model_dir, tower);
     if compiled.is_dir() {
-        std::fs::remove_dir_all(&compiled)?;
+        cmdr_fs::dir_read::remove_dir_all(&compiled)?;
     }
     Ok(())
 }

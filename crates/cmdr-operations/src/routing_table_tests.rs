@@ -112,7 +112,7 @@ impl Rig {
     /// Which engine left `rel` behind (`gone = false`) or took it away (`gone = true`).
     async fn ran(&self, volume_id: &str, rel: &str, gone: bool) -> Ran {
         let (on_disk, in_memory) = self.where_is(volume_id, rel).await;
-        let mem_disk_untouched = std::fs::read_dir(self.mem_root.path())
+        let mem_disk_untouched = cmdr_fs::dir_read::read_dir(self.mem_root.path())
             .expect("the mem root reads")
             .next()
             .is_none();

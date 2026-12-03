@@ -575,7 +575,7 @@ async fn move_into_a_dir_containing_a_symlink_preserves_the_whole_source_tree() 
     let archive = tmp.path().join("a.zip");
     write_multi_zip(&archive, &[("placeholder.txt", b"x")]);
 
-    // A dir with a real file AND a symlink inside. WalkDir yields the symlink but
+    // A dir with a real file AND a symlink inside. The walk yields the symlink but
     // the archive can't represent it — the whole move must degrade to a copy.
     let src_root = tmp.path().join("src");
     std::fs::create_dir_all(src_root.join("d")).expect("mkdir src");

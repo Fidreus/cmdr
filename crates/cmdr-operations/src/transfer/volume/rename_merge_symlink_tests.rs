@@ -123,7 +123,9 @@ async fn a_dir_link_child_meeting_a_real_dir_is_skipped_not_merged() {
         "the skipped link stays in the source, still a link"
     );
     assert_eq!(
-        std::fs::read_dir(root.join("dst/album/link")).unwrap().count(),
+        cmdr_fs::dir_read::read_dir(root.join("dst/album/link"))
+            .unwrap()
+            .count(),
         0,
         "the destination's real directory stays empty"
     );
@@ -164,7 +166,9 @@ async fn a_dir_link_child_meeting_a_real_dir_lands_aside_on_rename() {
         "and still points where it always did"
     );
     assert_eq!(
-        std::fs::read_dir(root.join("dst/album/link")).unwrap().count(),
+        cmdr_fs::dir_read::read_dir(root.join("dst/album/link"))
+            .unwrap()
+            .count(),
         0,
         "the destination's real directory is kept, untouched"
     );
@@ -337,7 +341,7 @@ async fn a_top_level_dir_link_meeting_a_real_dir_is_skipped_not_merged() {
         "the skipped link stays in the source, still a link"
     );
     assert_eq!(
-        std::fs::read_dir(root.join("dst/album")).unwrap().count(),
+        cmdr_fs::dir_read::read_dir(root.join("dst/album")).unwrap().count(),
         0,
         "the destination's real directory stays empty"
     );
@@ -371,7 +375,7 @@ async fn a_top_level_dir_link_meeting_a_real_dir_lands_aside_on_rename() {
         std::fs::read_link(root.join("dst/album (1)")).unwrap(),
         root.join("outside/target")
     );
-    assert_eq!(std::fs::read_dir(root.join("dst/album")).unwrap().count(), 0);
+    assert_eq!(cmdr_fs::dir_read::read_dir(root.join("dst/album")).unwrap().count(), 0);
 }
 
 /// A blanket Overwrite never crosses types, so both sides stay put.
@@ -499,5 +503,5 @@ async fn a_top_level_dir_link_is_not_merged_when_a_preview_scanned_it_as_a_folde
         "a preview's answer must never turn a link into a folder to merge"
     );
     assert!(is_link(root, "src/album"));
-    assert_eq!(std::fs::read_dir(root.join("dst/album")).unwrap().count(), 0);
+    assert_eq!(cmdr_fs::dir_read::read_dir(root.join("dst/album")).unwrap().count(), 0);
 }

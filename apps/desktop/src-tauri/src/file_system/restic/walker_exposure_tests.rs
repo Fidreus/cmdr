@@ -146,7 +146,7 @@ async fn the_copy_scan_counts_only_what_is_on_disk() {
         .expect("scanning the repo succeeds");
 
     let (mut dirs, mut files) = (0usize, 0usize);
-    for entry in walkdir::WalkDir::new(&repo).min_depth(1) {
+    for entry in cmdr_fs::dir_read::walk(&repo).min_depth(1) {
         let entry = entry.expect("walks");
         if entry.file_type().is_dir() {
             dirs += 1;

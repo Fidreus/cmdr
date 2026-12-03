@@ -133,7 +133,7 @@ static STORES: AtomicUsize = AtomicUsize::new(0);
 /// Removes the oldest-written entries of `dir` past `keep`. Best-effort: an entry that won't
 /// list, stat, or delete is skipped.
 fn prune_in(dir: &Path, keep: usize) {
-    let Ok(listing) = fs::read_dir(dir) else {
+    let Ok(listing) = cmdr_fs::dir_read::read_dir(dir) else {
         return;
     };
     let mut entries: Vec<(std::time::SystemTime, PathBuf)> = listing
@@ -193,7 +193,7 @@ fn store_in(dir: &Path, icon_id: &str, real_path: &str, variant: IconVariant, da
 /// is enough; it's recreated on the next `store`. Best-effort, never panics.
 pub fn clear_all() {
     if let Some(dir) = CACHE_DIR.as_ref()
-        && let Err(e) = fs::remove_dir_all(dir)
+        && let Err(e) = cmdr_fs::dir_read::remove_dir_all(dir)
     {
         // ENOENT (already gone) is fine; anything else is logged and ignored.
         if e.kind() != std::io::ErrorKind::NotFound {
@@ -345,7 +345,7 @@ mod tests {
         let fx = Fixture::new("gone");
         let id = format!("path:{}", fx.folder);
         // Remove the target folder so its mtime is unresolvable.
-        let _ = fs::remove_dir_all(&fx.folder_native);
+        let _ = cmdr_fs::dir_read::remove_dir_all(&fx.folder_native);
 
         // Store is a no-op (no token), load is a miss.
         store_in(
@@ -422,7 +422,7 @@ mod tests {
 
         prune_in(&base, 3);
 
-        let mut left: Vec<String> = fs::read_dir(&*base)
+        let mut left: Vec<String> = cmdr_fs::dir_read::read_dir(&*base)
             .expect("list")
             .filter_map(|e| e.ok()?.file_name().into_string().ok())
             .collect();

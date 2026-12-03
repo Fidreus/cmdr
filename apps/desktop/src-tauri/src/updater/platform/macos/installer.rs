@@ -123,7 +123,7 @@ pub fn install(
 
     // Clean up any previous staging dir
     if staging.exists() {
-        fs::remove_dir_all(staging).map_err(|e| format!("Couldn't clean staging dir: {e}"))?;
+        cmdr_fs::dir_read::remove_dir_all(staging).map_err(|e| format!("Couldn't clean staging dir: {e}"))?;
     }
     fs::create_dir_all(staging).map_err(|e| format!("Couldn't create staging dir: {e}"))?;
 
@@ -160,7 +160,7 @@ pub fn install(
     touch_bundle(&bundle_path);
 
     // Clean up staging dir
-    if let Err(e) = fs::remove_dir_all(staging) {
+    if let Err(e) = cmdr_fs::dir_read::remove_dir_all(staging) {
         log::warn!("Couldn't clean up staging dir: {e}");
     }
 
@@ -292,7 +292,7 @@ fn sync_subtree(src_root: &Path, dest_root: &Path, relative: &Path) -> Result<()
     }
 
     if src_path.is_dir() {
-        let entries = fs::read_dir(&src_path)
+        let entries = cmdr_fs::dir_read::read_dir(&src_path)
             .map_err(|e| SyncError::from_io(|| format!("Couldn't read dir {}", src_path.display()), e))?;
         for entry in entries {
             let entry = entry
@@ -376,7 +376,7 @@ fn collect_relative_paths_recursive(
     current: &Path,
     paths: &mut HashSet<PathBuf>,
 ) -> Result<(), SyncError> {
-    let entries = fs::read_dir(current)
+    let entries = cmdr_fs::dir_read::read_dir(current)
         .map_err(|e| SyncError::from_io(|| format!("Couldn't read dir {}", current.display()), e))?;
     for entry in entries {
         let entry =
@@ -414,7 +414,7 @@ fn delete_stale_files(dest: &Path, src_paths: &HashSet<PathBuf>) -> Result<(), S
 
 /// Recursively removes empty directories under `dir`.
 fn remove_empty_dirs(dir: &Path) {
-    let Ok(entries) = fs::read_dir(dir) else {
+    let Ok(entries) = cmdr_fs::dir_read::read_dir(dir) else {
         return;
     };
     for entry in entries.flatten() {

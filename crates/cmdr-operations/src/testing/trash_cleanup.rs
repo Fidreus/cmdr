@@ -101,14 +101,14 @@ fn claim_noted(item: &Tracked) -> Option<PathBuf> {
 
 /// Finds `item` by listing its Trash, for a trash that noted nothing.
 fn find_by_listing(item: &Tracked) -> Option<PathBuf> {
-    let entries = std::fs::read_dir(&item.trash_dir).ok()?;
+    let entries = cmdr_fs::dir_read::read_dir(&item.trash_dir).ok()?;
     entries.flatten().map(|entry| entry.path()).find(|path| item.is(path))
 }
 
 fn remove(path: &Path) {
     let is_dir = std::fs::symlink_metadata(path).is_ok_and(|meta| meta.file_type().is_dir());
     let _ = if is_dir {
-        std::fs::remove_dir_all(path)
+        cmdr_fs::dir_read::remove_dir_all(path)
     } else {
         std::fs::remove_file(path)
     };

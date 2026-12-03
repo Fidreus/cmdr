@@ -8,7 +8,7 @@ use super::super::objc_exception;
 #[cfg(test)]
 pub(crate) use super::unix::sample_raw_crash;
 pub(crate) use super::unix::{
-    convert_raw_crash, module_backtrace_frames, raw_crash_file_in_use, session_raw_crash_path,
+    convert_raw_crash, module_backtrace_frames, os_thread_name, raw_crash_file_in_use, session_raw_crash_path,
 };
 
 unsafe extern "C" {

@@ -382,7 +382,7 @@ async fn a_folder_replacing_a_dir_link_drops_the_link_and_never_its_target() {
         b"the user's data",
         "the link's target is untouched"
     );
-    let mut names: Vec<String> = std::fs::read_dir(&root)
+    let mut names: Vec<String> = cmdr_fs::dir_read::read_dir(&root)
         .unwrap()
         .map(|e| e.unwrap().file_name().to_string_lossy().to_string())
         .collect();

@@ -304,7 +304,7 @@ mod tests {
             //     reconcile never reaches its parent, the stale rows could linger as an orphan/ghost.
             let victim = root_path.join(format!("d{cycle}"));
             if victim.exists() {
-                std::fs::remove_dir_all(&victim).unwrap();
+                cmdr_fs::dir_read::remove_dir_all(&victim).unwrap();
             }
             // Also add a fresh dir each cycle and modify a file.
             let fresh = root_path.join(format!("fresh{cycle}"));
@@ -430,7 +430,7 @@ mod tests {
         );
 
         // Delete beta on disk. Then interrupt a reconcile so it never visits the root's children.
-        std::fs::remove_dir_all(root_path.join("beta")).unwrap();
+        cmdr_fs::dir_read::remove_dir_all(root_path.join("beta")).unwrap();
         bump_epoch(&h);
 
         let pretripped = VolumeWork::for_test("reconcile-correctness");

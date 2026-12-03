@@ -83,7 +83,7 @@ fn first_unwritable_folder(bundle: &Path) -> Option<PathBuf> {
         if denies_writing(&folder) {
             return Some(folder);
         }
-        let Ok(entries) = std::fs::read_dir(&folder) else {
+        let Ok(entries) = cmdr_fs::dir_read::read_dir(&folder) else {
             continue;
         };
         for entry in entries.flatten() {

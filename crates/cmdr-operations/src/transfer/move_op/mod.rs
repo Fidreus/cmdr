@@ -576,7 +576,7 @@ struct MergingDir {
 impl LocalMerge<'_, '_> {
     fn open(&self, source_dir: &Path, dest_dir: &Path) -> Result<MergingDir, WriteOperationError> {
         let unlocked_dir = self.locked.unlock(source_dir);
-        let entries: Vec<std::io::Result<PathBuf>> = fs::read_dir(source_dir)
+        let entries: Vec<std::io::Result<PathBuf>> = cmdr_fs::dir_read::read_dir(source_dir)
             .with_path(source_dir)?
             .map(|entry| entry.map(|entry| entry.path()))
             .collect();
@@ -696,7 +696,7 @@ impl LocalMerge<'_, '_> {
             unlocked_dir,
             ..
         } = dir;
-        if fs::read_dir(&source_dir)
+        if cmdr_fs::dir_read::read_dir(&source_dir)
             .map(|mut d| d.next().is_none())
             .unwrap_or(false)
             && fs::remove_dir(&source_dir).is_ok()

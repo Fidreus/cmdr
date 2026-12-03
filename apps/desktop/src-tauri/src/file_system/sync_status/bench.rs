@@ -60,7 +60,7 @@ fn bench_dir() -> Option<PathBuf> {
 
 /// The folder's files as a pane's rows spell them (app text), which is what the service takes.
 fn paths_in(dir: &Path) -> Vec<String> {
-    let mut paths: Vec<String> = std::fs::read_dir(dir)
+    let mut paths: Vec<String> = cmdr_fs::dir_read::read_dir(dir)
         .expect("bench dir is readable")
         .filter_map(|entry| entry.ok())
         .filter(|entry| entry.file_type().is_ok_and(|kind| kind.is_file()))

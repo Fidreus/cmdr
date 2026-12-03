@@ -41,7 +41,7 @@ fn plant_source_link(root: &Path) -> PathBuf {
 
 /// Every name in `dir`, sorted, so a stray temp shows up.
 fn names_in(dir: &Path) -> Vec<String> {
-    let mut names: Vec<String> = fs::read_dir(dir)
+    let mut names: Vec<String> = cmdr_fs::dir_read::read_dir(dir)
         .unwrap()
         .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
         .collect();

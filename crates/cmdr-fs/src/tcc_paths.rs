@@ -134,7 +134,7 @@ fn tcc_denial_is_plausible_with(path: &Path, anchor_is_shut: impl Fn(&Path) -> b
 /// the first entry too.
 pub fn read_is_denied(dir: &Path) -> bool {
     let denied = |e: &std::io::Error| e.kind() == std::io::ErrorKind::PermissionDenied;
-    match std::fs::read_dir(dir) {
+    match crate::dir_read::read_dir(dir) {
         Err(e) => denied(&e),
         Ok(mut entries) => matches!(entries.next(), Some(Err(e)) if denied(&e)),
     }
@@ -477,7 +477,7 @@ mod tests {
         // so there'd be nothing to assert. Probing the dir directly answers "can this
         // process still read it?" for both cases at once, where an euid test only covers
         // the first (and would drag `libc`, a macOS-only dependency here, onto Linux).
-        if std::fs::read_dir(&dir).is_ok() {
+        if crate::dir_read::read_dir(&dir).is_ok() {
             std::fs::set_permissions(&dir, std::fs::Permissions::from_mode(0o700)).expect("restore mode");
             return;
         }

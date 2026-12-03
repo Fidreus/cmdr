@@ -145,14 +145,14 @@ fn remove_clearing(path: &Path, remove: impl Fn(&Path) -> io::Result<()>) -> Res
 /// ❗ Only for a tree Cmdr made and owns whole (a cross-filesystem move's
 /// staging folder): it clears and removes everything in it.
 pub fn remove_tree_clearing_blockers(root: &Path) -> io::Result<()> {
-    match std::fs::remove_dir_all(root) {
+    match crate::dir_read::remove_dir_all(root) {
         Ok(()) => Ok(()),
         Err(e) if e.kind() == io::ErrorKind::NotFound => Err(e),
         Err(first) => {
             if !clear_tree(root) {
                 return Err(first);
             }
-            std::fs::remove_dir_all(root)
+            crate::dir_read::remove_dir_all(root)
         }
     }
 }
@@ -163,7 +163,7 @@ fn clear_tree(dir: &Path) -> bool {
     // The folder first, so a Locked folder's children can then be read past it
     // and removed out of it.
     let mut cleared = matches!(clear_blockers(dir), Unblock::Cleared(_));
-    if let Ok(entries) = std::fs::read_dir(dir) {
+    if let Ok(entries) = crate::dir_read::read_dir(dir) {
         for entry in entries.flatten() {
             let path = entry.path();
             if entry.file_type().is_ok_and(|t| t.is_dir()) {

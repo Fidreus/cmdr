@@ -78,7 +78,7 @@ async fn renaming_the_worktrees_row_refuses_and_leaves_gits_folder() {
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn renaming_a_real_entry_onto_a_category_path_refuses() {
     let dir = repo_with_a_linked_worktree("single_to");
-    std::fs::remove_dir_all(dir.join(".git/worktrees")).expect("no worktrees yet");
+    cmdr_fs::dir_read::remove_dir_all(dir.join(".git/worktrees")).expect("no worktrees yet");
     let staging = dir.join(".git/staging");
     std::fs::create_dir(&staging).expect("a real folder under .git");
 

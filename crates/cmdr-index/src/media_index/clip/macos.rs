@@ -330,7 +330,7 @@ fn url_to_path(url: &NSURL) -> Option<PathBuf> {
 /// Recursively copy a directory tree (an `.mlmodelc` bundle) to `dest`.
 fn copy_dir_recursive(src: &Path, dest: &Path) -> std::io::Result<()> {
     std::fs::create_dir_all(dest)?;
-    for entry in std::fs::read_dir(src)? {
+    for entry in cmdr_fs::dir_read::read_dir(src)? {
         let entry = entry?;
         let to = dest.join(entry.file_name());
         if entry.file_type()?.is_dir() {

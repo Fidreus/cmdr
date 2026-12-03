@@ -188,10 +188,10 @@ ignored, delete-failure doesn't fail the edit, a recorded year-old temp spared).
   is the operation id, not a path (the FE reads it as an op handle).
 - **Changeset per op.** mkdir → `{ mkdir }`; mkfile → `{ add }` (empty bytes); rename inside → `{ rename }`; delete
   inside → `{ delete }` (batched across a multi-select in one zip); copy/move INTO → one `{ add + mkdir }` for the whole
-  transfer (`route_archive_copy_into` walks the LOCAL sources with `walkdir`). A move INTO deletes the top-level sources
-  after the commit, and only when nothing was skipped (the move invariant — never delete a source whose bytes didn't
-  land). The removal takes a LEDGER, ❌ never the tree: before anything reads them, `materialize_sources` stamps each
-  original through its volume (`transfer::volume::stamp_source`, local and remote alike), and after the commit
+  transfer (`route_archive_copy_into` walks the LOCAL sources with `dir_read::walk`). A move INTO deletes the top-level
+  sources after the commit, and only when nothing was skipped (the move invariant — never delete a source whose bytes
+  didn't land). The removal takes a LEDGER, ❌ never the tree: before anything reads them, `materialize_sources` stamps
+  each original through its volume (`transfer::volume::stamp_source`, local and remote alike), and after the commit
   `sweep_carried_source` removes only what's still in the ledger AND still matches its stamp. A file saved over or added
   in the source during the pull or the rewrite exists only there, so it stays, and the completion event counts it on
   `appearedDuringMove` (the toast's "changed / appeared during the move" sentences). The mechanism and its gaps:

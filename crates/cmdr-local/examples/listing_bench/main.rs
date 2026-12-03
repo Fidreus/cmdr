@@ -266,7 +266,7 @@ mod macos {
     /// file after the first batch, to see what `getattrlistbulk` does when
     /// entries disappear mid-listing.
     fn vanish(dir: &Path) {
-        let _ = fs::remove_dir_all(dir);
+        let _ = cmdr_fs::dir_read::remove_dir_all(dir);
         fs::create_dir_all(dir).expect("mkdir");
         for i in 0..2000 {
             fs::write(dir.join(format!("vanish-{i:05}")), b"").expect("write");

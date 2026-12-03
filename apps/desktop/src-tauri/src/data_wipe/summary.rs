@@ -30,7 +30,7 @@ pub fn measure(plan: &[WipeTarget], data_dir: &Path) -> Sizes {
 }
 
 fn model_bytes(data_dir: &Path) -> u64 {
-    let llm: u64 = std::fs::read_dir(data_dir.join(AI_DIR))
+    let llm: u64 = cmdr_fs::dir_read::read_dir(data_dir.join(AI_DIR))
         .map(|entries| {
             entries
                 .flatten()
@@ -53,7 +53,7 @@ fn size_of(path: &Path) -> u64 {
     if !metadata.is_dir() {
         return 0;
     }
-    std::fs::read_dir(path)
+    cmdr_fs::dir_read::read_dir(path)
         .map(|entries| entries.flatten().map(|e| size_of(&e.path())).sum())
         .unwrap_or(0)
 }

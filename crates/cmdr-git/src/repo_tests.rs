@@ -130,7 +130,7 @@ fn discover_gitlink_for_linked_worktree() {
         .parent()
         .unwrap()
         .join(format!("cmdr_git_test_worktree_linked_{}", std::process::id()));
-    let _ = std::fs::remove_dir_all(&linked);
+    let _ = cmdr_fs::dir_read::remove_dir_all(&linked);
     // `git worktree add` has no gix-side public API; keep CLI.
     git_cli(
         &main,

@@ -23,7 +23,7 @@ use std::path::{Path, PathBuf};
 /// does, and a test naming the thing it tests would answer for itself.
 pub(crate) fn indexing_sources() -> Vec<(String, PathBuf)> {
     fn collect(dir: &Path, prefix: &str, out: &mut Vec<(String, PathBuf)>) {
-        for entry in std::fs::read_dir(dir).expect("an indexing dir") {
+        for entry in cmdr_fs::dir_read::read_dir(dir).expect("an indexing dir") {
             let path = entry.expect("dir entry").path();
             let name = native_name(path.file_name().expect("filename")).into_owned();
             let rel = if prefix.is_empty() {

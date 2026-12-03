@@ -90,6 +90,9 @@ the next section.
 - `deadline/`: the timeouts and budgets every blocking wait goes through (`Deadline`, `BlockingBudget`, the detaching
   `timeout_detached_*` / `race_detached` helpers, `TimedOut`, `DeadlineError`), shared by the app's IPC commands and the
   subsystems under them. Must-knows in `src/deadline/CLAUDE.md`.
+- `dir_read/`: THE folder reader, walker, and remover (`read_dir`, `walk`, `remove_dir_all`), shaped like `std`'s and
+  `walkdir`'s but with `closedir`'s refusal a logged, typed non-event. `platform/` holds the libc stream (macOS, Linux)
+  and `std`'s (Windows, the browser). § "Reading a folder whose drive can leave".
 - `staging.rs`: `StagingTemp`, the ONLY way to name a scratch file. `src/staging/names.rs` is the one name builder
   behind it (and behind `temp_sibling_name` / `_path` / `_prefix` for the backends that name their own upload temps).
 - Leaves: `apple_double.rs` (whether a listed `._name` is the AppleDouble sidecar the kernel serves as `name`'s xattrs
@@ -571,6 +574,35 @@ because it's the OS's own diagnostic, shown in the technical details and kept ac
 macOS's BSD extras, the Win32 and Winsock codes, and none in the browser build. `InUseByAnotherApp` (a Windows sharing
 or lock violation) has no Unix code, so no Unix errno produces it (`src/os_error/tests.rs` sweeps every errno to 4096;
 `EBUSY` is `Busy`).
+
+## Reading a folder whose drive can leave
+
+`std`'s Unix `ReadDir` asserts on `closedir`'s answer when it drops, passing only `EINTR` (verified in Rust 1.100.0,
+`std::sys::fs::unix`'s `impl Drop for DirStream`, 2026-12-03). macOS answers `ENXIO` when the drive under an open
+listing leaves, so the drop panicked whichever thread was reading: a background thread in getcmdr/cmdr-reports#140.
+`walkdir` and `std::fs::remove_dir_all` hold the same stream. Windows' `FindClose` answer is only `debug_assert`ed, so
+it can't panic a release build.
+
+- **`dir_read` is the one reader.** On macOS and Linux it's `opendir` / `readdir` / `closedir` over libc; on Windows and
+  in the browser it wraps `std`'s. The types mirror `std`'s (`DirEntry::path`, `file_name`, `file_type`, `metadata`),
+  with its own `FileType` (dir, file, link, other), because `std`'s can't be built from a `d_type`.
+- **A refused close is a non-event.** The stream is released either way (POSIX leaves a failed `closedir`'s stream
+  unusable, so there's nothing to retry). `Drop` logs one `warn` on `cmdr_fs::dir_read`; `ReadDir::close` answers the
+  refusal as a `CloseError` (its errno and `OsErrorClass`). `EINTR` counts as closed, as `std` agrees. The drive's
+  absence reports itself through the NEXT read's error, which callers already handle.
+- **Every Cmdr crate refuses the `std` and `walkdir` doors** through `clippy.toml`'s `disallowed-methods`
+  (`std::fs::read_dir`, `std::fs::remove_dir_all`, `walkdir::WalkDir::new`, and tokio's two wrappers), in the root file
+  and every per-crate copy (clippy reads only the nearest one). App-internal reads of the data dir go through it too:
+  one rule, no "is this folder on a drive that can leave?" judgment per site.
+- **`walk` reads each folder whole and closes it before yielding its first child**, so a walk holds one open stream
+  however deep it goes, and a refused close lands before the walk moves on. Pre-order, depth-first, the OS's order
+  within a folder. The root is followed when it's a link, as `walkdir`'s default; a link below it never is. An
+  unopenable folder is one `WalkError` at its own depth, and the walk goes on.
+- **`remove_dir_all` is `std`'s algorithm over the tolerant stream**: descriptor-relative (`openat` `O_NOFOLLOW`,
+  `unlinkat`), so a folder swapped for a link mid-delete can't redirect it (CVE-2022-21658); a link at the root is
+  removed, never followed; a child that vanished meanwhile is fine.
+- **The test seam is the close itself** (`platform::Closer`): tests swap in one that really closes, then answers
+  `ENXIO`, since no test can pull a drive (`src/dir_read/tests.rs`, `walk_tests.rs`).
 
 ## A walk never loops through a link it can't see
 
@@ -1564,9 +1596,9 @@ nobody listens.
 - **`subtree(path, &scan)`** counts AND records a subtree whose children nobody walked (the trait's per-path default):
   the caller gets an opaque folder with known totals, and the transfer discovers its children live.
 - **`counted(&scan)` + `recorder()`** are for a walk that can't await the boundary per entry: the local backend's
-  blocking `WalkDir` (the recorder is `Arc`-held for that closure), and the in-memory and archive batches, which record
-  from their index under a lock. They record each entry themselves and fold the totals in without a second, opaque
-  record. ❌ Never `subtree` after recording the entries: the recorder would see the folder twice.
+  blocking `dir_read::walk` (the recorder is `Arc`-held for that closure), and the in-memory and archive batches, which
+  record from their index under a lock. They record each entry themselves and fold the totals in without a second,
+  opaque record. ❌ Never `subtree` after recording the entries: the recorder would see the folder twice.
 - `testing::scan_recording::ScanRecording` keeps what a scan reported, for the per-backend cells that pin it.
 
 ## Server-side work: `copy_on_server`, `copy_within`, and a rename that copies

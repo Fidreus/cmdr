@@ -119,7 +119,7 @@ pub(super) struct Golden {
 
 /// Every golden in the fixture dir, sorted by fixture.
 pub(super) fn all_goldens() -> Vec<Golden> {
-    let mut names: Vec<String> = std::fs::read_dir(FIXTURE_DIR)
+    let mut names: Vec<String> = cmdr_fs::dir_read::read_dir(FIXTURE_DIR)
         .expect("fixture dir exists")
         .filter_map(|entry| entry.expect("readable dir entry").file_name().into_string().ok())
         .filter(|name| name.ends_with(".expected.json"))

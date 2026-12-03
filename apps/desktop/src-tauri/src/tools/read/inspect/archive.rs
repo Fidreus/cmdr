@@ -275,7 +275,7 @@ pub(crate) struct TempCleanup(pub(crate) PathBuf);
 
 impl Drop for TempCleanup {
     fn drop(&mut self) {
-        if let Err(e) = std::fs::remove_dir_all(&self.0) {
+        if let Err(e) = cmdr_fs::dir_read::remove_dir_all(&self.0) {
             log::debug!(
                 target: "agent::tools::inspect",
                 "inspect_file: could not remove the extraction temp {}: {e}",

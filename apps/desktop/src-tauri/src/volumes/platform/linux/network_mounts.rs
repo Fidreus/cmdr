@@ -52,7 +52,7 @@ pub(super) fn get_network_mounts() -> Vec<LocationInfo> {
         return Vec::new();
     }
 
-    let entries = match std::fs::read_dir(gvfs_path) {
+    let entries = match cmdr_fs::dir_read::read_dir(gvfs_path) {
         Ok(entries) => entries,
         Err(_) => return Vec::new(),
     };

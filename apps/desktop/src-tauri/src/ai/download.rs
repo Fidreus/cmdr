@@ -105,7 +105,7 @@ pub fn cleanup_partial(ai_dir: &Path, model: &ModelInfo) {
     let _ = fs::remove_file(ai_dir.join(LLAMA_SERVER_BINARY));
     let _ = fs::remove_file(ai_dir.join(model.filename));
     // Also remove any dylibs that were extracted
-    if let Ok(entries) = fs::read_dir(ai_dir) {
+    if let Ok(entries) = cmdr_fs::dir_read::read_dir(ai_dir) {
         for entry in entries.flatten() {
             if entry.path().extension().is_some_and(|ext| ext == "dylib") {
                 let _ = fs::remove_file(entry.path());

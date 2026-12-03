@@ -303,7 +303,7 @@ fn the_discovery_files_are_replaced_atomically_and_never_inherit_a_loose_mode() 
             #[cfg(unix)] // POSIX modes.
             assert_eq!(mode_of(&path), 0o600, "{path:?}");
         }
-        let leftovers: Vec<_> = std::fs::read_dir(dir)
+        let leftovers: Vec<_> = cmdr_fs::dir_read::read_dir(dir)
             .expect("the data dir reads")
             .map(|entry| entry.expect("an entry").file_name().to_string_lossy().into_owned())
             .filter(|name| name.contains(cmdr_fs::staging::STAGING_TEMP_MARKER))

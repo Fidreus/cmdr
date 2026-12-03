@@ -54,3 +54,19 @@ pub(crate) fn convert_raw_crash(crash_json_path: &Path, raw_crash_path: &Path) {
 pub(crate) fn module_backtrace_frames() -> Option<Vec<String>> {
     None
 }
+
+/// The OS's name for the calling thread (`pthread_getname_np`), or `None` when it has none.
+/// It names what `std` can't: a thread Rust didn't spawn (a dispatch queue's worker carries
+/// the queue's label), and every thread `std` named, as `std` passes its name down.
+pub(crate) fn os_thread_name() -> Option<String> {
+    let mut buf = [0 as libc::c_char; 64];
+    // SAFETY: `buf` is writable for its whole length, and `pthread_self` is the calling thread,
+    // alive for the call.
+    let rc = unsafe { libc::pthread_getname_np(libc::pthread_self(), buf.as_mut_ptr(), buf.len()) };
+    if rc != 0 {
+        return None;
+    }
+    // SAFETY: on success the name is NUL-terminated within `buf` (it truncates to fit).
+    let name = unsafe { std::ffi::CStr::from_ptr(buf.as_ptr()) }.to_string_lossy();
+    (!name.is_empty()).then(|| name.into_owned())
+}

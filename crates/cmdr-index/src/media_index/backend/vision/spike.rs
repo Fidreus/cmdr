@@ -59,7 +59,7 @@ fn collect_into(dir: PathBuf, depth: usize, exts: &[&str], out: &mut Vec<String>
     if out.len() >= MAX_IMAGES || depth > 3 {
         return;
     }
-    let Ok(entries) = std::fs::read_dir(&dir) else {
+    let Ok(entries) = cmdr_fs::dir_read::read_dir(&dir) else {
         return;
     };
     for entry in entries.flatten() {

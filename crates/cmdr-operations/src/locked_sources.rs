@@ -121,7 +121,9 @@ impl LockedScan {
                 if !is_real_directory(&dir) {
                     continue;
                 }
-                let Ok(entries) = std::fs::read_dir(&dir) else { continue };
+                let Ok(entries) = cmdr_fs::dir_read::read_dir(&dir) else {
+                    continue;
+                };
                 for entry in entries.flatten() {
                     let path = entry.path();
                     scan.note(&path);
@@ -190,7 +192,7 @@ impl MergeLevel {
         if !is_real_directory(source_dir) || !is_real_directory(dest_dir) {
             return None;
         }
-        let entries = std::fs::read_dir(source_dir).ok()?;
+        let entries = cmdr_fs::dir_read::read_dir(source_dir).ok()?;
         let children: Vec<PathBuf> = entries.flatten().map(|entry| entry.path()).collect();
         Some(Self {
             children: children.into_iter(),

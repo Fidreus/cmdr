@@ -85,9 +85,6 @@ shuttle = { version = "0.9.10", optional = true }
 tokio-util = { version = "0.7.18", features = ["rt"] }
 # Operation and preview ids.
 uuid = { version = "1.29.3", features = ["v4", "v7"] }
-# Walking a local tree for the compress estimate and a copy into a zip (the archive
-# edits compile in the browser build too, where they refuse before any walk).
-walkdir = "2.5.1"
 # Wipes a fresh archive's password from memory when its op settles
 # (`types::ArchivePassword`). The same version `cmdr-archive` uses.
 zeroize = "1.9.2"

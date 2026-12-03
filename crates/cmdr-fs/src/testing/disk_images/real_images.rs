@@ -193,7 +193,7 @@ impl DeviceHolder {
     const HOLD: Duration = Duration::from_secs(3);
 
     fn whole_disk_nodes() -> Vec<std::ffi::OsString> {
-        std::fs::read_dir("/dev")
+        crate::dir_read::read_dir("/dev")
             .expect("list /dev")
             .flatten()
             .map(|entry| entry.file_name())

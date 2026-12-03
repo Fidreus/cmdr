@@ -108,7 +108,7 @@ pub fn temp_dir(module_prefix: &str, name: &str) -> PathBuf {
             .map(|d| d.as_nanos())
             .unwrap_or_default()
     ));
-    let _ = std::fs::remove_dir_all(&dir);
+    let _ = cmdr_fs::dir_read::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).expect("create temp dir");
     dir
 }
@@ -117,7 +117,7 @@ pub fn temp_dir(module_prefix: &str, name: &str) -> PathBuf {
 /// successful run leaves no debris; a panicking run still leaves the
 /// directory for post-mortem inspection.
 pub fn cleanup(dir: &Path) {
-    let _ = std::fs::remove_dir_all(dir);
+    let _ = cmdr_fs::dir_read::remove_dir_all(dir);
 }
 
 /// Last-resort fallback for the few operations gix doesn't expose

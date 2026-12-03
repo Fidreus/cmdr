@@ -2243,9 +2243,9 @@ so the progress dialog's one-shot `listOperations()` seed sees `queued` immediat
 unmounts the modal within a frame or two, with a toast and a queue window. That flash is not new, only more frequent;
 fixing it properly means moving dispatch out of the dialog.
 
-**Archive routes await but do not reuse.** `copy_into_plan.rs` plans its changeset with its own `WalkDir` and never
-calls `take_cached_scan_result`, so `preview_id` is threaded through `route_archive_copy_into`, `compress_start`, and
-`route_archive_delete` for the WAIT alone: it restores the serialization the frontend's scan-wait used to provide.
+**Archive routes await but do not reuse.** `copy_into_plan.rs` plans its changeset with its own `dir_read::walk` and
+never calls `take_cached_scan_result`, so `preview_id` is threaded through `route_archive_copy_into`, `compress_start`,
+and `route_archive_delete` for the WAIT alone: it restores the serialization the frontend's scan-wait used to provide.
 Without it, ⌥F5's sampling preview and the planner's walk would run down the same tree at once, which is what costs on
 MTP and SMB. The duplicate walk itself is pre-existing and out of scope; teaching the archive changeset planner to seed
 from a `CachedScanResult` is real work with its own correctness questions.
@@ -2342,10 +2342,10 @@ only by duplicating it.
   `Arc<dyn OperationEventSink>`; the IPC commands build the sink and pass it in, nothing more.
 
 **A route that cannot hold a binding refuses the transfer rather than running it unbound.** The archive-changeset routes
-(copy or move INTO a zip, move OUT of one) plan their work from their own `WalkDir` instead of the per-source engine, so
-they have nowhere to apply an `ExpectedSources`. Dropping one silently would be the exact failure a binding exists to
-prevent, and nothing downstream would ever say so, which is why `route_cannot_hold_a_binding` turns it into an error the
-caller sees. Extract itself is unaffected: it resolves to an `ArchiveVolume` SOURCE and runs through
+(copy or move INTO a zip, move OUT of one) plan their work from their own `dir_read::walk` instead of the per-source
+engine, so they have nowhere to apply an `ExpectedSources`. Dropping one silently would be the exact failure a binding
+exists to prevent, and nothing downstream would ever say so, which is why `route_cannot_hold_a_binding` turns it into an
+error the caller sees. Extract itself is unaffected: it resolves to an `ArchiveVolume` SOURCE and runs through
 `copy_between_volumes`, which is bound.
 
 **Decision: an extract has no operation type of its own.** **Why**: pulling entries out of a `.zip` is a copy whose
@@ -2989,8 +2989,8 @@ runs the DACL and read-only checks and writes nothing; only a sharing violation 
 
 **Off Unix, POSIX-only test files are `#![cfg(unix)]`** (they drive `LocalPosixVolume`, modes, or errnos), and `lib.rs`
 allows `dead_code` and `unused_imports` in a Windows test build for the fixtures only they use. Un-gating a file is a
-Windows cell gained: do it as `LocalWindowsVolume` grows (windows-port plan, tasks 35 and 36). `walkdir` stays a
-dependency on every target: the archive edits compile in the browser too, and refuse there before any walk.
+Windows cell gained: do it as `LocalWindowsVolume` grows (windows-port plan, tasks 35 and 36). `cmdr_fs::dir_read::walk`
+builds on every target: the archive edits compile in the browser too, and refuse there before any walk.
 
 ## Testing bar
 

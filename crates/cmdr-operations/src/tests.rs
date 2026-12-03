@@ -175,7 +175,7 @@ fn test_operation_intent_transitions() {
 #[test]
 fn no_spawn_async_sync_in_the_engine() {
     fn walk(dir: &Path, skip: &Path, hits: &mut Vec<String>, scanned: &mut usize) {
-        let entries = match fs::read_dir(dir) {
+        let entries = match cmdr_fs::dir_read::read_dir(dir) {
             Ok(e) => e,
             Err(_) => return,
         };

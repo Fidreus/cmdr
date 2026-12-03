@@ -23,7 +23,7 @@ mod tests {
         let dir: PathBuf = Path::new(env!("CARGO_MANIFEST_DIR")).join("capabilities");
         let mut out = Vec::new();
 
-        for entry in fs::read_dir(&dir).expect("capabilities/ is checked in next to Cargo.toml") {
+        for entry in cmdr_fs::dir_read::read_dir(&dir).expect("capabilities/ is checked in next to Cargo.toml") {
             let path = entry.expect("readdir entry").path();
             if path.extension().is_none_or(|ext| ext != "json") {
                 continue;

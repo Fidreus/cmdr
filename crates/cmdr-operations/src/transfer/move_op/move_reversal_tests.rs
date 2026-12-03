@@ -109,7 +109,7 @@ fn a_case_only_rename_back_is_not_a_collision() {
         CancelRollbackOutcome::RolledBack,
         "the item at the target IS the item being restored"
     );
-    let names: Vec<String> = fs::read_dir(tmp.path())
+    let names: Vec<String> = cmdr_fs::dir_read::read_dir(tmp.path())
         .unwrap()
         .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
         .collect();

@@ -115,7 +115,7 @@ pub fn write_preview_file(dir: &Path, id: &str, text: &str) -> std::io::Result<P
 
 /// Removes the preview dir and everything in it. A missing dir is already clear.
 pub fn clear_preview_dir(dir: &Path) {
-    match std::fs::remove_dir_all(dir) {
+    match cmdr_fs::dir_read::remove_dir_all(dir) {
         Ok(()) => {}
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
         Err(e) => log::warn!(target: "cmdr_lib::error_reporter", "Couldn't clear old report previews: {e}"),
@@ -175,7 +175,7 @@ mod tests {
         assert_eq!(first, second);
         assert_eq!(std::fs::read_to_string(&second).expect("read back"), "second");
         // Only the preview itself: the atomic write's temp is gone.
-        assert_eq!(std::fs::read_dir(&preview_dir).expect("list").count(), 1);
+        assert_eq!(cmdr_fs::dir_read::read_dir(&preview_dir).expect("list").count(), 1);
     }
 
     #[test]

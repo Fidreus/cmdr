@@ -42,7 +42,7 @@ fn test_recorder() -> BulkRenameRecorder {
 }
 
 fn assert_no_staging_paths(dir: &Path) {
-    let staging_paths: Vec<_> = fs::read_dir(dir)
+    let staging_paths: Vec<_> = cmdr_fs::dir_read::read_dir(dir)
         .expect("read fixture directory")
         .flatten()
         .filter(|entry| entry.file_name().to_string_lossy().starts_with(".cmdr-bulk-rename-"))
@@ -97,7 +97,7 @@ fn an_applied_bulk_rename_journals_the_mtime_undo_verifies_on() {
         "the journaled mtime must be the one undo rechecks against"
     );
     assert_eq!(items[0].size, live.size.map(|size| size as i64));
-    let _ = fs::remove_dir_all(&tmp);
+    let _ = cmdr_fs::dir_read::remove_dir_all(&tmp);
 }
 
 /// The full loop for one applied batch rename: a real local rename, journaled by
@@ -209,7 +209,7 @@ impl UndoLoop {
 
 impl Drop for UndoLoop {
     fn drop(&mut self) {
-        let _ = fs::remove_dir_all(&self.dir);
+        let _ = cmdr_fs::dir_read::remove_dir_all(&self.dir);
     }
 }
 
@@ -367,7 +367,7 @@ fn bulk_local_rename_preserves_chains_and_cycles() {
         run.outcomes
     );
     assert_no_staging_paths(&tmp);
-    let _ = fs::remove_dir_all(&tmp);
+    let _ = cmdr_fs::dir_read::remove_dir_all(&tmp);
 }
 
 #[test]
@@ -400,7 +400,7 @@ fn bulk_local_rename_preserves_swaps_and_case_only_names() {
         run.outcomes
     );
     assert_no_staging_paths(&tmp);
-    let _ = fs::remove_dir_all(&tmp);
+    let _ = cmdr_fs::dir_read::remove_dir_all(&tmp);
 }
 
 #[test]
@@ -421,7 +421,7 @@ fn bulk_local_rename_skips_a_source_that_changed_after_preflight() {
     );
     assert!(!destination.exists(), "a changed source must not be renamed");
     assert_no_staging_paths(&tmp);
-    let _ = fs::remove_dir_all(&tmp);
+    let _ = cmdr_fs::dir_read::remove_dir_all(&tmp);
 }
 
 #[test]
@@ -439,7 +439,7 @@ fn bulk_local_rename_honours_cancel_before_staging() {
     assert_eq!(fs::read_to_string(&source).expect("read preserved source"), "reviewed");
     assert!(!destination.exists(), "cancel must not apply a final rename");
     assert_no_staging_paths(&tmp);
-    let _ = fs::remove_dir_all(&tmp);
+    let _ = cmdr_fs::dir_read::remove_dir_all(&tmp);
 }
 
 #[test]
@@ -458,7 +458,7 @@ fn case_only_staging_recovers_the_source_when_the_destination_is_occupied() {
     assert_eq!(fs::read_to_string(&source).expect("read restored source"), "reviewed");
     assert_eq!(fs::read_to_string(&destination).expect("read destination"), "external");
     assert_no_staging_paths(&tmp);
-    let _ = fs::remove_dir_all(&tmp);
+    let _ = cmdr_fs::dir_read::remove_dir_all(&tmp);
 }
 
 #[test]
@@ -472,7 +472,7 @@ fn exclusive_local_rename_moves_into_an_empty_name() {
 
     assert!(!source.exists(), "the source name must be released");
     assert_eq!(fs::read_to_string(&destination).expect("read destination"), "reviewed");
-    let _ = fs::remove_dir_all(&tmp);
+    let _ = cmdr_fs::dir_read::remove_dir_all(&tmp);
 }
 
 #[test]
@@ -491,7 +491,7 @@ fn exclusive_local_rename_never_replaces_an_existing_destination() {
         fs::read_to_string(&destination).expect("read preserved destination"),
         "appeared after preflight"
     );
-    let _ = fs::remove_dir_all(&tmp);
+    let _ = cmdr_fs::dir_read::remove_dir_all(&tmp);
 }
 
 #[test]
@@ -512,7 +512,7 @@ fn bulk_local_rename_preserves_a_destination_created_after_review() {
         "appeared after review"
     );
     assert_no_staging_paths(&tmp);
-    let _ = fs::remove_dir_all(&tmp);
+    let _ = cmdr_fs::dir_read::remove_dir_all(&tmp);
 }
 
 /// A journal bed for the as-it-lands recorder: a scratch journal, an

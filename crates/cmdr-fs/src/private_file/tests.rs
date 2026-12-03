@@ -62,7 +62,7 @@ fn write_atomically_replaces_a_loose_file_with_a_private_one_and_leaves_no_temp(
 
     assert_eq!(std::fs::read_to_string(&path).expect("read"), "fresh");
     assert!(is_private_to_current_user(&path).expect("read access"));
-    let names: Vec<_> = std::fs::read_dir(dir.path())
+    let names: Vec<_> = crate::dir_read::read_dir(dir.path())
         .expect("list")
         .map(|entry| entry.expect("entry").file_name())
         .collect();

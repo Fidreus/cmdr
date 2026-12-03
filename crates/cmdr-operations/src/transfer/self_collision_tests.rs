@@ -51,7 +51,7 @@ fn inode(path: &Path) -> u64 {
 
 /// Child names of a directory, sorted.
 fn dir_children(dir: &Path) -> Vec<String> {
-    let mut names: Vec<String> = fs::read_dir(dir)
+    let mut names: Vec<String> = cmdr_fs::dir_read::read_dir(dir)
         .expect("dir should be readable")
         .map(|e| e.unwrap().file_name().to_string_lossy().to_string())
         .collect();
@@ -63,7 +63,7 @@ fn dir_children(dir: &Path) -> Vec<String> {
 /// whole (and a stray ` (N)` inside it can't hide).
 fn subtree(root: &Path) -> Vec<String> {
     fn walk(dir: &Path, root: &Path, out: &mut Vec<String>) {
-        for entry in fs::read_dir(dir).expect("dir should be readable") {
+        for entry in cmdr_fs::dir_read::read_dir(dir).expect("dir should be readable") {
             let path = entry.unwrap().path();
             out.push(
                 path.strip_prefix(root)

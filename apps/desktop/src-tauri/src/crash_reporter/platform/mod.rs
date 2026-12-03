@@ -32,6 +32,7 @@ const _: fn(&Path, &Path) = convert_raw_crash;
 const _: fn() -> u64 = current_image_base;
 const _: fn() -> usize = current_thread_count;
 const _: fn() -> Option<Vec<String>> = module_backtrace_frames;
+const _: fn() -> Option<String> = os_thread_name;
 #[cfg(unix)]
 const _: fn() -> u64 = main_image_size;
 #[cfg(unix)]
@@ -92,3 +93,6 @@ pub(super) use imp::current_thread_count;
 /// our code (a shipped Windows binary has no PDB beside it), or `None` where the OS's own
 /// backtrace is all there is.
 pub(super) use imp::module_backtrace_frames;
+
+/// The OS's name for the calling thread, for a panic on a thread `std` has no name for, or `None`.
+pub(super) use imp::os_thread_name;

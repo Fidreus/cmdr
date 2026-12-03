@@ -245,7 +245,7 @@ async fn a_source_drive_that_left_is_not_reported_as_removed() {
     // right after that (its files with it), so the sweep reads `NotFound`.
     let vanishing = folder.clone();
     let _hook = mount_answers(usb.path(), 2, Some(false), move || {
-        std::fs::remove_dir_all(&vanishing).unwrap();
+        cmdr_fs::dir_read::remove_dir_all(&vanishing).unwrap();
     });
 
     let failure = run_move(

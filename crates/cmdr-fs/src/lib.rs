@@ -47,6 +47,7 @@ pub mod byte_size;
 #[cfg(target_os = "macos")]
 pub mod cloud_provider;
 pub mod deadline;
+pub mod dir_read;
 pub mod durable;
 pub mod entry;
 pub mod error_detail;

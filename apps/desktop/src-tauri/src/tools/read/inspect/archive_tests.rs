@@ -125,7 +125,11 @@ fn names(entries: &[ArchiveEntry]) -> Vec<&str> {
 }
 
 fn entries_in(dir: &Path) -> Vec<PathBuf> {
-    std::fs::read_dir(dir).unwrap().flatten().map(|e| e.path()).collect()
+    cmdr_fs::dir_read::read_dir(dir)
+        .unwrap()
+        .flatten()
+        .map(|e| e.path())
+        .collect()
 }
 
 // ── The archive itself ────────────────────────────────────────────────────────

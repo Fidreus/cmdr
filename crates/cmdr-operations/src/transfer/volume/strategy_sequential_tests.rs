@@ -631,7 +631,7 @@ async fn a_failed_sequential_extract_takes_back_every_unfilled_reservation() {
 
     assert!(dest.fault_fired(FaultyOp::WriteFromStream));
     assert!(result.is_err(), "the failed write fails the extract: {result:?}");
-    let mut names: Vec<String> = std::fs::read_dir(dest_dir.join("album"))
+    let mut names: Vec<String> = cmdr_fs::dir_read::read_dir(dest_dir.join("album"))
         .unwrap()
         .map(|e| e.unwrap().file_name().to_string_lossy().to_string())
         .collect();
@@ -755,7 +755,7 @@ fn files_under(dir: &Path) -> Vec<PathBuf> {
     let mut out = Vec::new();
     let mut pending = vec![dir.to_path_buf()];
     while let Some(at) = pending.pop() {
-        for entry in std::fs::read_dir(&at).expect("read dir") {
+        for entry in cmdr_fs::dir_read::read_dir(&at).expect("read dir") {
             let path = entry.expect("entry").path();
             if path.is_dir() {
                 pending.push(path);

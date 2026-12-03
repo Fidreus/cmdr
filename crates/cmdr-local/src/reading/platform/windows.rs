@@ -10,9 +10,10 @@
 //! lister saves), and nothing shows `FileEntry::owner` yet (`crates/cmdr-local/DETAILS.md` §
 //! "The Windows sibling").
 
+use cmdr_fs::dir_read::ReadDir;
 use std::borrow::Cow;
 use std::collections::HashSet;
-use std::fs::{self, Metadata, ReadDir};
+use std::fs::{self, Metadata};
 use std::io;
 use std::os::windows::fs::MetadataExt as _;
 use std::path::{Path, PathBuf};
@@ -100,7 +101,7 @@ pub(crate) fn stat(path: &Path) -> io::Result<Metadata> {
 }
 
 pub(crate) fn read_dir(path: &Path) -> io::Result<ReadDir> {
-    fs::read_dir(path)
+    cmdr_fs::dir_read::read_dir(path)
 }
 
 pub(crate) fn mode_of(_metadata: &Metadata) -> u32 {
@@ -156,7 +157,7 @@ fn find_data_entries(
 }
 
 /// One entry's row off its find data.
-fn find_data_row(dir: &ListingDir<'_>, entry: &fs::DirEntry, dot_hidden: &HashSet<String>) -> FileEntry {
+fn find_data_row(dir: &ListingDir<'_>, entry: &cmdr_fs::dir_read::DirEntry, dot_hidden: &HashSet<String>) -> FileEntry {
     let (entry_path, row) = dir.child(&entry.file_name());
     // `metadata` can't fail on Windows (it's the find data already read); a failure would
     // still list the entry, through its own `lstat`.

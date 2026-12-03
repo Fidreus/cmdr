@@ -18,7 +18,6 @@ use std::path::{Path, PathBuf};
 use std::pin::Pin;
 use std::sync::Arc;
 use tokio::task::spawn_blocking;
-use walkdir::WalkDir;
 
 /// A boxed future a scan body hands back, as the `Volume` trait's methods return it.
 type Boxed<'a, T> = Pin<Box<dyn Future<Output = Result<T, VolumeError>> + Send + 'a>>;
@@ -96,7 +95,7 @@ pub(crate) fn scan_subtree<'a>(
             // The same walk a transfer makes, so the count leaves out what
             // `list_directory_as_source` leaves out. The top level is the
             // person's selection, never filtered.
-            let walk = WalkDir::new(&abs_path).min_depth(0).into_iter().filter_entry(|entry| {
+            let walk = cmdr_fs::dir_read::walk(&abs_path).filter_entry(|entry| {
                 entry.depth() == 0
                     || !(is_walked_sidecar(&sidecars, entry)
                         || os_junk.leaves_out(entry.file_name(), entry.file_type().is_dir()))
@@ -135,7 +134,7 @@ pub(crate) fn scan_subtree<'a>(
                 } else if ft.is_symlink() && entry.depth() > 0 {
                     // One entry worth no bytes, as `scan_walk` and the preview
                     // count it (a junction too, on Windows). Not a SELECTED link
-                    // (depth 0): `WalkDir` walks through it, and the top-level
+                    // (depth 0): `dir_read::walk` walks through it, and the top-level
                     // stat below answers for it.
                     file_count += 1;
                     if let Some(recorder) = &recorder {
@@ -206,7 +205,7 @@ pub(crate) fn scan_batch<'a>(
 /// Whether the scan walk leaves `entry` out as an AppleDouble sidecar. Only a
 /// `._` name pays for the `lstat`; a sidecar is a plain file, so its device is
 /// its folder's.
-fn is_walked_sidecar(sidecars: &SidecarRule, entry: &walkdir::DirEntry) -> bool {
+fn is_walked_sidecar(sidecars: &SidecarRule, entry: &cmdr_fs::dir_read::WalkEntry) -> bool {
     if !entry.file_name().as_encoded_bytes().starts_with(b"._") {
         return false;
     }

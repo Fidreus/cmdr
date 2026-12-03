@@ -202,7 +202,7 @@ mod tests {
     #[test]
     fn every_svg_on_disk_is_a_logo_in_the_table() {
         let folder = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src/menu/provider_logos");
-        let files: Vec<_> = std::fs::read_dir(&folder)
+        let files: Vec<_> = cmdr_fs::dir_read::read_dir(&folder)
             .expect("the logo folder exists")
             .map(|entry| entry.expect("the logo folder lists").path())
             .filter(|path| path.extension().is_some_and(|extension| extension == "svg"))

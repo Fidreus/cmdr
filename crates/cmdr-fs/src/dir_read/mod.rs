@@ -1,0 +1,263 @@
+//! The one directory reader: [`read_dir`], [`walk()`], and [`remove_dir_all`], shaped like
+//! `std::fs`'s and `walkdir`'s, except that a folder stream that won't close is a logged,
+//! typed non-event instead of a panic.
+//!
+//! Why it exists: `std`'s Unix `ReadDir` asserts on `closedir`'s answer when it drops, and
+//! only `EINTR` passes (verified in Rust 1.100.0's `library/std/src/sys/fs/unix.rs`,
+//! `impl Drop for DirStream`, 2026-12-03). When a drive leaves mid-listing, macOS answers
+//! `closedir` with `ENXIO`, so the drop panics the thread that happened to be reading
+//! (getcmdr/cmdr-reports#140). `walkdir` and `std::fs::remove_dir_all` hold the same
+//! stream, so they panic the same way. Windows' `FindClose` only `debug_assert`s, so the
+//! non-Unix build delegates to `std`.
+//!
+//! ❌ Don't call `std::fs::read_dir`, `std::fs::remove_dir_all`, or `walkdir::WalkDir::new`
+//! anywhere in Cmdr: `clippy.toml`'s `disallowed-methods` refuses them. Rationale and the
+//! close contract: `crates/cmdr-fs/DETAILS.md` § "Reading a folder whose drive can leave".
+
+mod platform;
+mod walk;
+
+#[cfg(test)]
+#[path = "tests.rs"]
+mod tests;
+
+#[cfg(test)]
+#[path = "walk_tests.rs"]
+mod walk_tests;
+
+use std::ffi::{OsStr, OsString};
+use std::fmt;
+use std::io;
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+
+use crate::log_private::LogPrivate;
+use crate::os_error::OsErrorClass;
+
+pub use walk::{FilterEntry, Walk, WalkEntry, WalkError, walk};
+
+/// What a listed entry is, as the listing (or, where it couldn't say, an `lstat`) answers.
+/// A link is reported as the link, never its target.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct FileType(Kind);
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+enum Kind {
+    Dir,
+    File,
+    Symlink,
+    /// A fifo, socket, or device.
+    Other,
+}
+
+impl FileType {
+    /// Whether it's a folder.
+    pub fn is_dir(&self) -> bool {
+        self.0 == Kind::Dir
+    }
+
+    /// Whether it's a regular file.
+    pub fn is_file(&self) -> bool {
+        self.0 == Kind::File
+    }
+
+    /// Whether it's a symbolic link (on Windows, also a junction, as `std` reports it).
+    pub fn is_symlink(&self) -> bool {
+        self.0 == Kind::Symlink
+    }
+}
+
+impl From<std::fs::FileType> for FileType {
+    fn from(ft: std::fs::FileType) -> Self {
+        // Link first: `std` answers `is_dir` for a Windows directory link too.
+        Self(if ft.is_symlink() {
+            Kind::Symlink
+        } else if ft.is_dir() {
+            Kind::Dir
+        } else if ft.is_file() {
+            Kind::File
+        } else {
+            Kind::Other
+        })
+    }
+}
+
+/// An open folder listing: yields its entries (never `.` or `..`) in the order the OS
+/// lists them. A read error ends it.
+///
+/// Dropping it closes the stream; a close the OS refuses is logged and ignored. Call
+/// [`ReadDir::close`] to see that answer typed.
+pub struct ReadDir {
+    root: Arc<PathBuf>,
+    stream: platform::Stream,
+    done: bool,
+}
+
+/// Opens `path` for listing, like `std::fs::read_dir`.
+pub fn read_dir<P: AsRef<Path>>(path: P) -> io::Result<ReadDir> {
+    let path = path.as_ref();
+    let stream = platform::Stream::open(path)?;
+    Ok(ReadDir::new(path, stream))
+}
+
+/// Removes `path` and everything under it, like `std::fs::remove_dir_all`: a link at `path`
+/// is removed itself, a link inside is never followed, and a child that vanished meanwhile is
+/// fine. On macOS and Linux it walks by descriptor, so a folder swapped for a link mid-delete
+/// can't redirect it (CVE-2022-21658, which `std` closed the same way).
+pub fn remove_dir_all<P: AsRef<Path>>(path: P) -> io::Result<()> {
+    platform::remove_dir_all(path.as_ref())
+}
+
+/// [`read_dir`] with a chosen close, so a test can make the OS refuse it.
+#[cfg(all(unix, test))]
+fn read_dir_closing_with(path: &Path, closer: platform::Closer) -> io::Result<ReadDir> {
+    Ok(ReadDir::new(path, platform::Stream::open_closing_with(path, closer)?))
+}
+
+impl ReadDir {
+    fn new(path: &Path, stream: platform::Stream) -> Self {
+        Self {
+            root: Arc::new(path.to_path_buf()),
+            stream,
+            done: false,
+        }
+    }
+
+    /// Closes the stream and answers how that went. A refusal changes nothing for the
+    /// caller (the stream is released either way); it's here for a caller that wants to
+    /// say so.
+    pub fn close(mut self) -> Result<(), CloseError> {
+        // `Drop` finds the stream already closed and does nothing more.
+        self.stream.close().map_err(CloseError::from_io)
+    }
+}
+
+impl Iterator for ReadDir {
+    type Item = io::Result<DirEntry>;
+
+    fn next(&mut self) -> Option<Self::Item> {
+        if self.done {
+            return None;
+        }
+        match self.stream.next_raw() {
+            None => {
+                self.done = true;
+                None
+            }
+            Some(Err(e)) => {
+                self.done = true;
+                Some(Err(e))
+            }
+            Some(Ok(raw)) => Some(Ok(DirEntry {
+                root: Arc::clone(&self.root),
+                raw,
+            })),
+        }
+    }
+}
+
+impl Drop for ReadDir {
+    fn drop(&mut self) {
+        if let Err(e) = self.stream.close() {
+            log_close_refused(&self.root, &CloseError::from_io(e));
+        }
+    }
+}
+
+impl fmt::Debug for ReadDir {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("ReadDir")
+            .field("root", &LogPrivate::dir_path(self.root.as_os_str()))
+            .finish_non_exhaustive()
+    }
+}
+
+/// The one line a refused close writes. Warn, not error: nothing is lost, and the next
+/// read of that folder reports the drive's absence through its own error.
+fn log_close_refused(root: &Path, err: &CloseError) {
+    log::warn!(
+        target: "cmdr_fs::dir_read",
+        "closing the listing of {} was refused ({err}); the stream is released, and a drive that left reports itself on the next read",
+        LogPrivate::dir_path(root.as_os_str()),
+    );
+}
+
+/// One listed entry, like `std::fs::DirEntry`.
+pub struct DirEntry {
+    root: Arc<PathBuf>,
+    raw: platform::RawEntry,
+}
+
+impl DirEntry {
+    /// The entry's full path: the listed folder joined with its name.
+    pub fn path(&self) -> PathBuf {
+        self.root.join(&self.raw.name)
+    }
+
+    /// The entry's name.
+    pub fn file_name(&self) -> OsString {
+        self.raw.name.clone()
+    }
+
+    /// The entry's name, borrowed.
+    pub fn file_name_ref(&self) -> &OsStr {
+        &self.raw.name
+    }
+
+    /// What it is. Free where the listing said; an `lstat` where it didn't.
+    pub fn file_type(&self) -> io::Result<FileType> {
+        match self.raw.kind {
+            Some(kind) => Ok(FileType(kind)),
+            None => Ok(std::fs::symlink_metadata(self.path())?.file_type().into()),
+        }
+    }
+
+    /// The entry's metadata, not following a link (as `std`'s `DirEntry::metadata`).
+    pub fn metadata(&self) -> io::Result<std::fs::Metadata> {
+        self.raw.metadata(&self.root)
+    }
+}
+
+impl fmt::Debug for DirEntry {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_tuple("DirEntry")
+            .field(&LogPrivate::path(self.path().as_os_str()))
+            .finish()
+    }
+}
+
+/// The OS refused to close a folder stream, typically `ENXIO` after its drive left. The
+/// stream is released regardless; this only says what the OS answered.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct CloseError {
+    errno: Option<i32>,
+}
+
+impl CloseError {
+    fn from_io(err: io::Error) -> Self {
+        Self {
+            errno: err.raw_os_error(),
+        }
+    }
+
+    /// The OS's own code, when it gave one.
+    pub fn errno(&self) -> Option<i32> {
+        self.errno
+    }
+
+    /// What the code means, typed.
+    pub fn class(&self) -> Option<OsErrorClass> {
+        self.errno.map(OsErrorClass::of_code)
+    }
+}
+
+impl fmt::Display for CloseError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self.errno {
+            Some(code) => write!(f, "{}", io::Error::from_raw_os_error(code)),
+            None => f.write_str("no OS code"),
+        }
+    }
+}
+
+impl std::error::Error for CloseError {}

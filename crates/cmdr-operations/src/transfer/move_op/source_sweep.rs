@@ -543,7 +543,7 @@ pub(super) fn remove_husk_with(
         return Ok(());
     }
     let mut husk = Vec::new();
-    for entry in fs::read_dir(dir)? {
+    for entry in cmdr_fs::dir_read::read_dir(dir)? {
         let entry = entry?;
         let is_directory = entry.file_type().is_ok_and(|kind| kind.is_dir());
         if !os_junk.leaves_out(&entry.file_name(), is_directory) {
@@ -597,7 +597,7 @@ fn count_unscanned_entries(
     let mut count = 0;
     let mut pending = vec![dir.to_path_buf()];
     while let Some(dir) = pending.pop() {
-        let (Ok(dir_meta), Ok(entries)) = (fs::symlink_metadata(&dir), fs::read_dir(&dir)) else {
+        let (Ok(dir_meta), Ok(entries)) = (fs::symlink_metadata(&dir), cmdr_fs::dir_read::read_dir(&dir)) else {
             continue;
         };
         let device = device_of(&dir_meta);

@@ -1,6 +1,6 @@
 //! Delete and trash operations, both local-FS and volume-aware.
 //!
-//! The local-FS walker uses `walkdir` + `fs::remove_file`. The volume-aware
+//! The local-FS walker scans (`scan_sources`), then `fs::remove_file`s. The volume-aware
 //! variant uses the `Volume` trait so MTP / SMB / future remote backends
 //! work the same way. Trash routes to the OS-native trash (macOS
 //! `trashItemAtURL`, Linux `trash` crate).

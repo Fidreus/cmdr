@@ -590,7 +590,7 @@ mod local_staging {
 
     /// The names in `dir` that carry Cmdr's incoming-scratch marker.
     fn staging_temps(dir: &Path) -> Vec<String> {
-        let Ok(entries) = fs::read_dir(dir) else {
+        let Ok(entries) = cmdr_fs::dir_read::read_dir(dir) else {
             return Vec::new();
         };
         entries
@@ -778,7 +778,7 @@ mod local_staging {
         .expect("the overwrite must succeed");
 
         assert_eq!(fs::read_to_string(&dest).unwrap(), "new bytes");
-        let leftovers: Vec<PathBuf> = fs::read_dir(&dir)
+        let leftovers: Vec<PathBuf> = cmdr_fs::dir_read::read_dir(&dir)
             .unwrap()
             .flatten()
             .map(|e| e.path())

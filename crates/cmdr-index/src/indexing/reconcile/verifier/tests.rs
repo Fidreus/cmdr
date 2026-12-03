@@ -85,7 +85,7 @@ fn ensure_path_in_db(db_path: &Path, path: &Path, writer: &IndexWriter) -> i64 {
 
 /// Insert children under a parent_id matching what's on disk.
 fn insert_children_from_disk(writer: &IndexWriter, parent_id: i64, dir_path: &Path) {
-    for entry in fs::read_dir(dir_path).unwrap().flatten() {
+    for entry in cmdr_fs::dir_read::read_dir(dir_path).unwrap().flatten() {
         let name = native_name(&entry.file_name()).into_owned();
         let metadata = fs::symlink_metadata(entry.path()).unwrap();
         let is_dir = metadata.is_dir();
@@ -492,7 +492,7 @@ fn verify_detects_deleted_directory() {
     assert!(children_before.iter().any(|e| e.name == "subdir" && e.is_directory));
 
     // Remove directory after indexing
-    fs::remove_dir_all(&subdir).unwrap();
+    cmdr_fs::dir_read::remove_dir_all(&subdir).unwrap();
 
     let rt = tokio::runtime::Runtime::new().unwrap();
     let paths = rt.block_on(verify_root(fs_root.path(), &writer));
@@ -521,7 +521,7 @@ fn verify_type_change_dir_to_file() {
     install_read_pool(&db_path);
 
     // Replace directory with a file of the same name
-    fs::remove_dir_all(&subdir).unwrap();
+    cmdr_fs::dir_read::remove_dir_all(&subdir).unwrap();
     fs::write(fs_root.path().join("subdir"), "now a file").unwrap();
 
     let rt = tokio::runtime::Runtime::new().unwrap();

@@ -20,6 +20,14 @@ allow-unwrap-in-tests = true
 # `cmdr-operations` also bans `libc::sync`; this crate has no `libc` dependency, so it can't call
 # it, and a path that doesn't resolve has nothing to guard.
 disallowed-methods = [
+  # Every folder listing goes through `cmdr_fs::dir_read`: `std`'s Unix reader panics when `closedir` answers
+  # anything but `EINTR`, and macOS answers `ENXIO` when a drive leaves mid-listing (getcmdr/cmdr-reports#140).
+  # `walkdir` and `remove_dir_all` hold the same reader. See `crates/cmdr-fs/DETAILS.md` § "Reading a folder whose drive can leave".
+  { path = "std::fs::read_dir", reason = "use `cmdr_fs::dir_read::read_dir`: `std`'s panics on drop when a drive leaves mid-listing" },
+  { path = "std::fs::remove_dir_all", reason = "use `cmdr_fs::dir_read::remove_dir_all`: `std`'s panics when a drive leaves mid-delete" },
+  { path = "walkdir::WalkDir::new", reason = "use `cmdr_fs::dir_read::walk`: `walkdir` holds `std`'s reader, which panics when a drive leaves mid-walk" },
+  { path = "tokio::fs::read_dir", reason = "use `cmdr_fs::dir_read::read_dir` on a blocking thread: tokio's wraps `std`'s, which panics when a drive leaves" },
+  { path = "tokio::fs::remove_dir_all", reason = "use `cmdr_fs::dir_read::remove_dir_all` on a blocking thread: tokio's wraps `std`'s" },
   { path = "tokio::spawn", reason = "spawn on the handle the host passed in, never whichever runtime is ambient" },
   { path = "tokio::task::spawn", reason = "spawn on the handle the host passed in, never whichever runtime is ambient" },
   { path = "tokio::task::spawn_blocking", reason = "use the blocking pool of the handle the host passed in, never whichever runtime is ambient" },

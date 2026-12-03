@@ -61,9 +61,8 @@ fn xattr_of(path: &Path, name: &str) -> Option<Vec<u8>> {
 
 /// Every name under `dir`, recursively, relative to it.
 fn landed_names(dir: &Path) -> Vec<String> {
-    let mut names: Vec<String> = walkdir::WalkDir::new(dir)
+    let mut names: Vec<String> = cmdr_fs::dir_read::walk(dir)
         .min_depth(1)
-        .into_iter()
         .map(|entry| {
             let entry = entry.expect("walk the destination");
             entry

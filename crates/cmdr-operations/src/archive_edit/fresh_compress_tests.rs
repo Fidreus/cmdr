@@ -622,7 +622,7 @@ async fn cancel_reaches_a_producer_waiting_on_a_hung_remote_source() {
     assert_eq!(events.cancelled.lock_ignore_poison().len(), 1, "the op ends cancelled");
     assert!(events.complete.lock_ignore_poison().is_empty());
     assert_eq!(std::fs::read(&archive).expect("read original"), original);
-    let leftovers = std::fs::read_dir(dest_dir.path())
+    let leftovers = cmdr_fs::dir_read::read_dir(dest_dir.path())
         .expect("list dest")
         .filter_map(Result::ok)
         .map(|entry| entry.file_name().to_string_lossy().into_owned())
@@ -729,7 +729,7 @@ fn assert_refused_before_producing(events: &CollectorEventSink, dest_dir: &Path)
             .any(|event| event.phase == WriteOperationPhase::Compressing),
         "it fails from the plan, before compressing a byte"
     );
-    let leftovers = std::fs::read_dir(dest_dir).expect("list dest").count();
+    let leftovers = cmdr_fs::dir_read::read_dir(dest_dir).expect("list dest").count();
     assert_eq!(leftovers, 0, "nothing lands at the destination, not even a stage");
 }
 

@@ -176,7 +176,7 @@ fn private_folder(dir: &Path) -> io::Result<()> {
 /// a link, a folder, or a name without a pid stays. Best effort.
 #[cfg(unix)]
 fn sweep_orphans(dir: &Path) {
-    let Ok(entries) = std::fs::read_dir(dir) else {
+    let Ok(entries) = cmdr_fs::dir_read::read_dir(dir) else {
         return;
     };
     for entry in entries.flatten() {

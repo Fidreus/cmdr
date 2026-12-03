@@ -374,7 +374,7 @@ fn an_update_brings_the_finder_extension_along_and_a_bundle_without_one_still_sy
         "new extension"
     );
 
-    fs::remove_dir_all(staged.path().join("PlugIns")).unwrap();
+    cmdr_fs::dir_read::remove_dir_all(staged.path().join("PlugIns")).unwrap();
     sync_bundle(staged.path(), installed.path()).expect("a staged bundle with no extension");
     assert!(!installed.path().join(appex).exists(), "a stale extension must go");
 }

@@ -8,8 +8,6 @@ use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use walkdir::WalkDir;
-
 use super::super::OperationEventSink;
 use super::super::conflict::{ApplyToAll, IncomingItem};
 use super::super::state::WriteOperationState;
@@ -128,7 +126,7 @@ fn build_copy_into_changeset_inner(
             // Where each walked folder landed, so its children follow a folder
             // that Rename moved to a free name.
             let mut landed_dirs: HashMap<PathBuf, String> = HashMap::new();
-            let mut walk = WalkDir::new(src).into_iter();
+            let mut walk = cmdr_fs::dir_read::walk(src);
             while let Some(entry) = walk.next() {
                 let Ok(entry) = entry else {
                     // An unreadable folder or entry never reaches the zip, so

@@ -232,7 +232,7 @@ fn ensure_conflict_preview_fixtures(root: &Path) -> Result<ConflictPreviewFixtur
         .iter()
         .filter_map(|(relative, _)| relative.split('/').next())
         .collect();
-    for entry in fs::read_dir(&to).map_err(|e| format!("Failed to read {}: {e}", to.display()))? {
+    for entry in cmdr_fs::dir_read::read_dir(&to).map_err(|e| format!("Failed to read {}: {e}", to.display()))? {
         let path = entry
             .map_err(|e| format!("Failed to read {}: {e}", to.display()))?
             .path();
@@ -275,7 +275,7 @@ fn ensure_conflict_preview_fixtures(root: &Path) -> Result<ConflictPreviewFixtur
 fn remove_entry(path: &Path) -> Result<(), String> {
     let is_dir = fs::symlink_metadata(path).is_ok_and(|m| m.is_dir());
     let removed = if is_dir {
-        fs::remove_dir_all(path)
+        cmdr_fs::dir_read::remove_dir_all(path)
     } else {
         fs::remove_file(path)
     };
@@ -327,7 +327,7 @@ mod tests {
     }
 
     fn count_entries(dir: &Path) -> usize {
-        fs::read_dir(dir)
+        cmdr_fs::dir_read::read_dir(dir)
             .expect("fixture dir should be readable")
             .filter_map(Result::ok)
             .map(|entry| {
@@ -436,7 +436,7 @@ mod tests {
         fs::remove_file(&folder_over_file).unwrap();
         fs::create_dir_all(folder_over_file.join("images")).unwrap();
         let file_over_folder = to.join(&conflict.file_over_folder);
-        fs::remove_dir_all(&file_over_folder).unwrap();
+        cmdr_fs::dir_read::remove_dir_all(&file_over_folder).unwrap();
         fs::write(&file_over_folder, b"the incoming file").unwrap();
         fs::write(to.join("Budget 2026 (1).xlsx"), b"renamed aside").unwrap();
 
@@ -448,7 +448,7 @@ mod tests {
             assert!(metadata.is_file(), "{} should be a file again", path.display());
             assert_eq!(metadata.len(), *size);
         }
-        let mut names: Vec<String> = fs::read_dir(to)
+        let mut names: Vec<String> = cmdr_fs::dir_read::read_dir(to)
             .unwrap()
             .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
             .collect();

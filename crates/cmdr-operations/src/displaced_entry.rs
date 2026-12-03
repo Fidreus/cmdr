@@ -160,7 +160,7 @@ impl DisplacedEntry {
     pub(crate) fn discard(self) {
         let aside = self.aside.path();
         let removed = if aside.is_dir() {
-            fs::remove_dir_all(aside)
+            cmdr_fs::dir_read::remove_dir_all(aside)
         } else {
             fs::remove_file(aside)
         };

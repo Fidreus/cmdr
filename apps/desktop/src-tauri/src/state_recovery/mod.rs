@@ -187,7 +187,7 @@ fn copy_aside(path: &Path, now: DateTime) -> std::io::Result<PathBuf> {
 fn identical_copy(path: &Path) -> Option<PathBuf> {
     let current = fs::read(path).ok()?;
     let prefix = format!("{}.broken-", path.file_name()?.to_string_lossy());
-    fs::read_dir(path.parent()?)
+    cmdr_fs::dir_read::read_dir(path.parent()?)
         .ok()?
         .filter_map(Result::ok)
         .filter(|entry| entry.file_name().to_string_lossy().starts_with(&prefix))
@@ -223,7 +223,7 @@ fn prune(path: &Path, prefix: &str) {
     let Some(dir) = path.parent() else {
         return;
     };
-    let Ok(entries) = fs::read_dir(dir) else {
+    let Ok(entries) = cmdr_fs::dir_read::read_dir(dir) else {
         return;
     };
     let mut copies: Vec<PathBuf> = entries
@@ -266,7 +266,7 @@ pub mod testing {
             return Vec::new();
         };
         let prefix = format!("{}.broken-", name.to_string_lossy());
-        let mut copies: Vec<PathBuf> = std::fs::read_dir(dir)
+        let mut copies: Vec<PathBuf> = cmdr_fs::dir_read::read_dir(dir)
             .map(|entries| {
                 entries
                     .filter_map(Result::ok)
@@ -327,7 +327,7 @@ mod tests {
     }
 
     fn names_in(dir: &Path) -> Vec<String> {
-        let mut names: Vec<String> = fs::read_dir(dir)
+        let mut names: Vec<String> = cmdr_fs::dir_read::read_dir(dir)
             .expect("read the dir")
             .map(|entry| entry.expect("an entry").file_name().to_string_lossy().into_owned())
             .collect();

@@ -315,7 +315,7 @@ where
     // exact-size rule then settles it against the file that took its place.
     if let Some(aside) = &aside {
         let removed = if aside.path().is_dir() {
-            fs::remove_dir_all(aside.path())
+            cmdr_fs::dir_read::remove_dir_all(aside.path())
         } else {
             fs::remove_file(aside.path())
         };
@@ -570,7 +570,7 @@ where
             // Step 3: Remove the aside. Best-effort; a leftover is recognizable
             // and keeps its record, so a sweep gives it a real name.
             let removed = if aside_path.is_dir() {
-                fs::remove_dir_all(aside_path)
+                cmdr_fs::dir_read::remove_dir_all(aside_path)
             } else {
                 fs::remove_file(aside_path)
             };
@@ -616,7 +616,7 @@ fn restore_after_materialize_failure(
     metadata: impl FnOnce(&Path) -> std::io::Result<fs::Metadata>,
 ) -> std::io::Result<()> {
     match metadata(dest) {
-        Ok(metadata) if metadata.is_dir() => fs::remove_dir_all(dest)?,
+        Ok(metadata) if metadata.is_dir() => cmdr_fs::dir_read::remove_dir_all(dest)?,
         Ok(_) => fs::remove_file(dest)?,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
         Err(e) => return Err(e),

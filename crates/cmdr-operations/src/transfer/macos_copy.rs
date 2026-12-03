@@ -306,7 +306,7 @@ pub(crate) fn copy_file_native(
     // (copyfile doesn't have a built-in overwrite mode)
     if !options.exclusive && destination.exists() {
         if destination.is_dir() {
-            std::fs::remove_dir_all(destination).map_err(|e| WriteOperationError::IoError {
+            cmdr_fs::dir_read::remove_dir_all(destination).map_err(|e| WriteOperationError::IoError {
                 path: destination.display().to_string(),
                 message: format!("Failed to remove existing destination: {}", e).into(),
             })?;

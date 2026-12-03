@@ -74,7 +74,7 @@ fn a_parent_that_cannot_be_listed_sweeps_none_of_its_children() {
 
     // The directory itself goes, so `read_dir` on it fails and every child path
     // stats as absent for a reason that says nothing about the child.
-    fs::remove_dir_all(&gone).unwrap();
+    cmdr_fs::dir_read::remove_dir_all(&gone).unwrap();
 
     let affected: HashSet<String> = [native_text(&gone).to_string()].into_iter().collect();
     verify_affected_dirs_with(&affected, &writer, 100);
@@ -140,7 +140,7 @@ fn ensure_path_in_db(db_path: &Path, path: &Path, writer: &IndexWriter) -> i64 {
 
 /// Index everything currently on disk under `dir_path` as children of `parent_id`.
 fn insert_children_from_disk(writer: &IndexWriter, parent_id: i64, dir_path: &Path) {
-    for entry in fs::read_dir(dir_path).unwrap().flatten() {
+    for entry in cmdr_fs::dir_read::read_dir(dir_path).unwrap().flatten() {
         let meta = fs::symlink_metadata(entry.path()).unwrap();
         let is_dir = meta.is_dir();
         let is_symlink = meta.is_symlink();

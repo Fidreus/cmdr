@@ -368,7 +368,7 @@ fn assert_refused_untouched(bytes: &[u8], what: &str) {
         bytes,
         "{what}: original untouched"
     );
-    let leftovers = std::fs::read_dir(tmp.path())
+    let leftovers = cmdr_fs::dir_read::read_dir(tmp.path())
         .expect("read dir")
         .flatten()
         .any(|e| e.file_name().to_string_lossy().contains(".cmdr-tmp-"));

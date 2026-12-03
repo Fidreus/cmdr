@@ -69,7 +69,7 @@ fn a_file_in_a_branch_snapshot_reads_through_a_temp_that_is_gone_afterwards() {
     // would report today for a file committed years back.
     assert_eq!(file.modified, None);
 
-    let leftovers: Vec<_> = std::fs::read_dir(&*extract_dir)
+    let leftovers: Vec<_> = cmdr_fs::dir_read::read_dir(&*extract_dir)
         .expect("read the extract dir")
         .flatten()
         .map(|e| e.path())

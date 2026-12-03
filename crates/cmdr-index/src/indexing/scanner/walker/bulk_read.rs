@@ -656,7 +656,9 @@ mod tests {
             let mut n = 0u64;
             let mut stack = vec![root.to_path_buf()];
             while let Some(d) = stack.pop() {
-                let Ok(rd) = std::fs::read_dir(&d) else { continue };
+                let Ok(rd) = cmdr_fs::dir_read::read_dir(&d) else {
+                    continue;
+                };
                 for e in rd.flatten() {
                     n += 1;
                     let Ok(md) = std::fs::symlink_metadata(e.path()) else {

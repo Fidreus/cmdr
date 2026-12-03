@@ -563,7 +563,7 @@ fn row_to_scored_weight(row: &rusqlite::Row<'_>) -> rusqlite::Result<ScoredWeigh
 pub fn scored_volume_ids(data_dir: &std::path::Path) -> Vec<String> {
     use crate::volume_files::{StoreDirs, VolumeStore};
     let dirs = StoreDirs::for_data_dir(data_dir);
-    let mut ids: Vec<String> = match std::fs::read_dir(dirs.of(VolumeStore::Importance)) {
+    let mut ids: Vec<String> = match cmdr_fs::dir_read::read_dir(dirs.of(VolumeStore::Importance)) {
         Ok(entries) => entries
             .filter_map(|e| e.ok())
             .filter_map(|e| e.file_name().into_string().ok())

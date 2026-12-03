@@ -384,7 +384,7 @@ fn check_for_gvfs_changes(gvfs_dir: &str) {
 /// Scan the GVFS directory for current SMB share mount paths.
 fn get_current_gvfs_smb_paths(gvfs_dir: &str) -> HashSet<String> {
     let mut paths = HashSet::new();
-    let Ok(entries) = std::fs::read_dir(gvfs_dir) else {
+    let Ok(entries) = cmdr_fs::dir_read::read_dir(gvfs_dir) else {
         return paths;
     };
     for entry in entries.flatten() {

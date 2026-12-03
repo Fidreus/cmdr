@@ -129,7 +129,7 @@ fn process_rss_bytes() -> u64 {
 /// Reads only file *sizes* in the drive-index dir — never index contents, never paths leave the host.
 fn index_db_sizes(drive_index_dir: &Path) -> Vec<u64> {
     let mut sizes = Vec::new();
-    let Ok(read_dir) = std::fs::read_dir(drive_index_dir) else {
+    let Ok(read_dir) = cmdr_fs::dir_read::read_dir(drive_index_dir) else {
         return sizes;
     };
     for entry in read_dir.flatten() {

@@ -155,7 +155,7 @@ fn process_peak_rss_mb() -> f64 {
 /// so the returned number reflects the steady-state count before the
 /// measurement started.
 fn open_fd_count() -> usize {
-    match std::fs::read_dir("/dev/fd") {
+    match cmdr_fs::dir_read::read_dir("/dev/fd") {
         Ok(iter) => iter.count().saturating_sub(1),
         Err(_) => 0,
     }

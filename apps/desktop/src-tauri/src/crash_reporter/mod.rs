@@ -535,8 +535,7 @@ fn build_panic_report(info: &std::panic::PanicHookInfo<'_>) -> CrashReport {
     let message = extract_panic_message(info);
     let sanitized_message = message.map(|m| sanitize_panic_message(&m));
 
-    let thread = std::thread::current();
-    let thread_name = thread.name().map(sanitize_thread_name);
+    let thread_name = report_thread_name(std::thread::current().name(), platform::os_thread_name);
 
     CrashReport {
         version: CRASH_FILE_VERSION,
@@ -597,6 +596,15 @@ fn extract_panic_message(info: &std::panic::PanicHookInfo<'_>) -> Option<String>
 fn sanitize_panic_message(message: &str) -> String {
     let redacted = redact::redact_panic_message(message);
     cap_panic_message(redacted)
+}
+
+/// The panicking thread's name: `std`'s, else the OS's (a thread Rust didn't spawn), sanitized. An
+/// unnamed thread gives the backtrace nothing to pair with, so the OS's name is worth the call.
+fn report_thread_name(rust_name: Option<&str>, os_name: impl FnOnce() -> Option<String>) -> Option<String> {
+    match rust_name {
+        Some(name) => Some(sanitize_thread_name(name)),
+        None => os_name().map(|name| sanitize_thread_name(&name)),
+    }
 }
 
 /// A thread name through the same redactor, capped at [`THREAD_NAME_MAX_CHARS`]. Most are

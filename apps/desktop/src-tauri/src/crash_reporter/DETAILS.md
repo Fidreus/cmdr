@@ -244,7 +244,10 @@ These are reporter gates, not release-pipeline behavior.
 - App uptime, thread count.
 - Panic message (`panicMessage`) and thread name (`threadName`). The hook stores them through `sanitize_panic_message`
   / `sanitize_thread_name` (the shared `crate::redact` pipeline, then a 2,000-char / 100-char cap; a byte-index cut
-  would panic inside the hook). Delivery re-redacts both with the report's context and re-caps. `None` for signal
+  would panic inside the hook). The thread name is `std`'s, else the OS's (`report_thread_name`, via
+  `platform::os_thread_name`: `pthread_getname_np` on macOS and Linux, `None` on Windows), so a panic on a thread Rust
+  didn't name (a dispatch queue's worker carries its label) still says
+  where it ran. Delivery re-redacts both with the report's context and re-caps. `None` for signal
   crashes, which carry no payload. Paths matter here because `unwrap()` on an `io::Error` embeds the file path in the
   panic message. The cap exists because the ingestion endpoint rejects a report body over 64 KB, so an
   uncapped `assert_eq!` dump would cost the whole report. Redaction catches paths and identities, not arbitrary words

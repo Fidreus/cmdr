@@ -102,7 +102,7 @@ async fn a_pull_that_goes_quiet_answers_stopped_responding_and_leaves_no_temp() 
         "a quiet pull answers StoppedResponding, got {outcome:?}"
     );
     crate::test_support::wait_until_async(Duration::from_secs(5), "the quiet pull to remove its temp", || {
-        std::fs::read_dir(&extract).is_ok_and(|entries| entries.count() == 0)
+        cmdr_fs::dir_read::read_dir(&extract).is_ok_and(|entries| entries.count() == 0)
     })
     .await;
 }
@@ -181,7 +181,7 @@ fn a_session_reading_slowly(chunks: usize, per_chunk: Duration) -> (String, usiz
 
 /// The `.cmdr-tmp.<read_id>` file a save writes before its rename, if it's there.
 fn save_temp_file(dir: &std::path::Path) -> Option<std::path::PathBuf> {
-    std::fs::read_dir(dir)
+    cmdr_fs::dir_read::read_dir(dir)
         .ok()?
         .filter_map(|e| e.ok())
         .map(|e| e.path())

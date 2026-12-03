@@ -124,7 +124,7 @@ mod tests {
         let kinds = stat_paths_kinds_blocking(&paths);
         assert_eq!(kinds, vec![Some(false), Some(true)]);
 
-        let _ = fs::remove_dir_all(&tmp);
+        let _ = cmdr_fs::dir_read::remove_dir_all(&tmp);
     }
 
     #[test]
@@ -145,7 +145,7 @@ mod tests {
         let kinds = stat_paths_kinds_blocking(&paths);
         assert_eq!(kinds, vec![Some(true), None, None, None]);
 
-        let _ = fs::remove_dir_all(&tmp);
+        let _ = cmdr_fs::dir_read::remove_dir_all(&tmp);
     }
 
     #[test]
@@ -164,7 +164,7 @@ mod tests {
         assert!(!result.timed_out);
         assert_eq!(result.data, vec![Some(false), None]);
 
-        let _ = fs::remove_dir_all(&tmp);
+        let _ = cmdr_fs::dir_read::remove_dir_all(&tmp);
     }
 
     #[tokio::test]
@@ -180,7 +180,7 @@ mod tests {
         assert!(!result.timed_out);
         assert_eq!(result.data, vec![Some(false)], "the .zip file must report as a file");
 
-        let _ = fs::remove_dir_all(&tmp);
+        let _ = cmdr_fs::dir_read::remove_dir_all(&tmp);
     }
 
     /// A snapshot path has no inode either, so `symlink_metadata` answers `None`

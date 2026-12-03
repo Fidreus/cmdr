@@ -543,10 +543,8 @@ fn build_payload(path: &Path, downloads_root: &Path) -> DownloadDetectedEvent {
 /// found or `root` is missing.
 pub(crate) fn scan_latest(root: &Path) -> Option<PathBuf> {
     let mut best: Option<(PathBuf, SystemTime)> = None;
-    for entry in walkdir::WalkDir::new(root)
+    for entry in cmdr_fs::dir_read::walk(root)
         .max_depth(SCAN_MAX_DEPTH)
-        .follow_links(false)
-        .into_iter()
         .filter_map(Result::ok)
     {
         let path = entry.path();

@@ -33,7 +33,7 @@ fn entry_names(path: &Path) -> Vec<String> {
 }
 
 fn leftover_temps(dir: &Path) -> Vec<String> {
-    std::fs::read_dir(dir)
+    cmdr_fs::dir_read::read_dir(dir)
         .expect("list the dir")
         .flatten()
         .map(|entry| entry.file_name().to_string_lossy().into_owned())

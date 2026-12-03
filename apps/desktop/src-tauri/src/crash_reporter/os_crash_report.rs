@@ -97,7 +97,7 @@ fn find_report(dir: &Path, process_name: &str, crash_time: SystemTime) -> Option
     let prefix = format!("{process_name}-");
     let mut best: Option<(Duration, PathBuf)> = None;
 
-    for entry in std::fs::read_dir(dir).ok()?.flatten() {
+    for entry in cmdr_fs::dir_read::read_dir(dir).ok()?.flatten() {
         let path = entry.path();
         if path.extension().is_none_or(|e| e != "ips") {
             continue;

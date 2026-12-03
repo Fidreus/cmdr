@@ -40,7 +40,7 @@ pub(crate) fn take_snapshot() -> Option<CpuSnapshot> {
 }
 
 fn list_thread_ids() -> Option<Vec<u64>> {
-    let entries = match std::fs::read_dir("/proc/self/task") {
+    let entries = match crate::dir_read::read_dir("/proc/self/task") {
         Ok(entries) => entries,
         Err(e) => {
             log::debug!("process_cpu: reading /proc/self/task: {e}");

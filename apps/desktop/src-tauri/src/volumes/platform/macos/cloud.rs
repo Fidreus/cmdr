@@ -33,7 +33,7 @@ pub fn get_cloud_drives() -> Vec<LocationInfo> {
 
     // Scan ~/Library/CloudStorage for other cloud providers
     let cloud_storage_path = home.join("Library/CloudStorage");
-    if let Ok(entries) = std::fs::read_dir(&cloud_storage_path) {
+    if let Ok(entries) = cmdr_fs::dir_read::read_dir(&cloud_storage_path) {
         for entry in entries.filter_map(Result::ok) {
             let path = entry.path();
             if path.is_dir() {

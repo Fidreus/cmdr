@@ -111,7 +111,7 @@ fn untouched_record(folder: &Path) -> Option<PullRecord> {
     let record = std::fs::read(folder.join(RECORD_NAME))
         .ok()
         .and_then(|bytes| serde_json::from_slice::<PullRecord>(&bytes).ok())?;
-    let only_the_pull = std::fs::read_dir(folder).ok()?.all(|entry| {
+    let only_the_pull = cmdr_fs::dir_read::read_dir(folder).ok()?.all(|entry| {
         entry.is_ok_and(|entry| {
             let name = entry.file_name();
             name == RECORD_NAME || name.to_string_lossy() == record.file_name
@@ -140,7 +140,7 @@ pub(super) fn reap_launch_folders(
     started: SystemTime,
     trash: &dyn Fn(&Path) -> Result<(), String>,
 ) {
-    let Ok(entries) = std::fs::read_dir(dir) else {
+    let Ok(entries) = cmdr_fs::dir_read::read_dir(dir) else {
         return; // dir doesn't exist yet (first run) — nothing to reap.
     };
     for entry in entries.flatten() {
@@ -151,7 +151,7 @@ pub(super) fn reap_launch_folders(
         if untouched_record(&folder).is_none() && !trash_contents(&folder, trash) {
             continue;
         }
-        if let Err(e) = std::fs::remove_dir_all(&folder) {
+        if let Err(e) = cmdr_fs::dir_read::remove_dir_all(&folder) {
             log::debug!(target: "cmdr_lib::file_viewer", "couldn't remove open-with copy {}: {e}", LogPrivate::path(&folder));
         }
     }
@@ -169,7 +169,7 @@ pub(super) fn left_by_an_earlier_run(folder: &Path, started: SystemTime) -> bool
 /// Moves everything in `folder` but its record to the Trash. Answers whether the folder
 /// is now safe to remove, which it isn't while anything the Trash refused is still in it.
 fn trash_contents(folder: &Path, trash: &dyn Fn(&Path) -> Result<(), String>) -> bool {
-    let Ok(entries) = std::fs::read_dir(folder) else {
+    let Ok(entries) = cmdr_fs::dir_read::read_dir(folder) else {
         return false;
     };
     let kept: Vec<PathBuf> = entries
@@ -220,7 +220,7 @@ pub(super) fn sweep_launch_folders(
     now: SystemTime,
     policy: &SweepPolicy,
 ) {
-    let Ok(entries) = std::fs::read_dir(dir) else {
+    let Ok(entries) = cmdr_fs::dir_read::read_dir(dir) else {
         return;
     };
     let mut untouched: Vec<(PathBuf, PullRecord)> = entries
@@ -246,7 +246,7 @@ pub(super) fn sweep_launch_folders(
         if untouched_record(&folder).is_none() {
             continue;
         }
-        if let Err(e) = std::fs::remove_dir_all(&folder) {
+        if let Err(e) = cmdr_fs::dir_read::remove_dir_all(&folder) {
             log::debug!(target: "cmdr_lib::file_viewer", "couldn't sweep open-with copy {}: {e}", LogPrivate::path(&folder));
         }
     }

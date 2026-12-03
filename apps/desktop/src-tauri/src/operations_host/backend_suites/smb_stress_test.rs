@@ -132,7 +132,7 @@ async fn smb_integration_copy_100_unique_files_no_cross_contamination() {
     // Count landed files: cheap aggregate sanity check before per-index
     // verification. A cross-contamination bug that swapped two destinations
     // would still show 100 files here, so this is not the real check.
-    let entries = std::fs::read_dir(local_dir.path())
+    let entries = cmdr_fs::dir_read::read_dir(local_dir.path())
         .expect("read dest dir")
         .filter_map(|e| e.ok())
         .count();

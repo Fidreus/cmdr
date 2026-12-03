@@ -375,7 +375,7 @@ fn cached_accounts() -> Option<Vec<MirrorAccount>> {
 /// least one root. Enumerated rather than assumed: the directory name is an opaque
 /// numeric account ID, and someone can be signed into several accounts at once.
 fn scan_accounts(drive_support: &Path) -> Vec<MirrorAccount> {
-    let Ok(entries) = std::fs::read_dir(drive_support) else {
+    let Ok(entries) = cmdr_fs::dir_read::read_dir(drive_support) else {
         return Vec::new();
     };
     let mut accounts = Vec::new();

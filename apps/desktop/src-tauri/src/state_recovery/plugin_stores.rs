@@ -174,7 +174,7 @@ fn sweep_killed_saves(path: &Path) {
         return;
     };
     let prefix = format!(".{}.", name.to_string_lossy());
-    let Ok(entries) = fs::read_dir(dir) else {
+    let Ok(entries) = cmdr_fs::dir_read::read_dir(dir) else {
         return;
     };
     for entry in entries.filter_map(Result::ok) {
@@ -201,7 +201,7 @@ mod tests {
     use crate::test_support::TestDir;
 
     fn names_in(dir: &Path) -> Vec<String> {
-        let mut names: Vec<String> = fs::read_dir(dir)
+        let mut names: Vec<String> = cmdr_fs::dir_read::read_dir(dir)
             .expect("read the dir")
             .map(|entry| entry.expect("an entry").file_name().to_string_lossy().into_owned())
             .collect();

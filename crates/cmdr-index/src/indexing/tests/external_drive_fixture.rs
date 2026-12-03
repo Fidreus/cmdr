@@ -243,7 +243,7 @@ mod tests {
             let mount = fixture.mount_point().to_path_buf();
             let written = fixture.populate_known_tree().expect("populate tree");
 
-            let got: BTreeSet<_> = std::fs::read_dir(&mount)
+            let got: BTreeSet<_> = cmdr_fs::dir_read::read_dir(&mount)
                 .expect("read mount")
                 .filter_map(|e| e.ok())
                 .map(|e| e.file_name().to_string_lossy().to_string())

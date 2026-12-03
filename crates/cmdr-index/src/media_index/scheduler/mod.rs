@@ -438,7 +438,7 @@ impl MediaScheduler {
         // Remove the shared model artifacts (both towers) from disk first.
         let model_dir = crate::media_index::clip::install::clip_model_dir(&self.data_dir);
         if model_dir.exists()
-            && let Err(e) = std::fs::remove_dir_all(&model_dir)
+            && let Err(e) = cmdr_fs::dir_read::remove_dir_all(&model_dir)
         {
             log::warn!(target: "media_index", "delete clip model dir failed: {e}");
         }
@@ -755,7 +755,7 @@ fn skipped_suffix(skipped_unreadable: usize) -> String {
 /// mounted or not (so a delete-model reclaim reaches an unmounted NAS's embeddings too).
 /// Parses the ids back out of the `media-{id}.db` filenames the store writes.
 fn media_volume_ids(data_dir: &std::path::Path) -> Vec<String> {
-    let Ok(entries) = std::fs::read_dir(data_dir) else {
+    let Ok(entries) = cmdr_fs::dir_read::read_dir(data_dir) else {
         return Vec::new();
     };
     entries

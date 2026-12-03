@@ -83,7 +83,7 @@ mod macos {
 
     /// The `.cmdr-tmp-*` items left in `dir`.
     fn staging_temps(dir: &Path) -> Vec<PathBuf> {
-        std::fs::read_dir(dir)
+        cmdr_fs::dir_read::read_dir(dir)
             .map(|entries| {
                 entries
                     .flatten()
@@ -499,7 +499,9 @@ mod macos {
     /// Every item under `root` that wears `uchg` or an ACL, `root` excluded.
     fn rename_blocked_items(root: &Path) -> Vec<PathBuf> {
         fn walk(dir: &Path, out: &mut Vec<PathBuf>) {
-            let Ok(entries) = std::fs::read_dir(dir) else { return };
+            let Ok(entries) = cmdr_fs::dir_read::read_dir(dir) else {
+                return;
+            };
             for entry in entries.flatten() {
                 let path = entry.path();
                 if flags(&path) & LOCKED_FLAG != 0 || has_acl(&path) {
@@ -517,7 +519,7 @@ mod macos {
 
     /// The names directly in `dir`, sorted.
     fn names_in(dir: &Path) -> Vec<String> {
-        let mut names: Vec<String> = std::fs::read_dir(dir)
+        let mut names: Vec<String> = cmdr_fs::dir_read::read_dir(dir)
             .expect("list")
             .flatten()
             .map(|e| e.file_name().to_string_lossy().into_owned())
@@ -633,7 +635,7 @@ mod macos {
         );
         assert!(locked.exists() && acl.exists(), "both originals stay");
         cmdr_fs::testing::wait_until(Duration::from_secs(5), "the staging tree's removal", || {
-            std::fs::read_dir(&dst).is_ok_and(|mut entries| entries.next().is_none())
+            cmdr_fs::dir_read::read_dir(&dst).is_ok_and(|mut entries| entries.next().is_none())
         });
         assert_eq!(rename_blocked_items(&dst), Vec::<PathBuf>::new());
     }
@@ -849,7 +851,7 @@ mod macos {
         );
 
         assert!(result.is_ok(), "{:?}", result.err());
-        let names: Vec<String> = std::fs::read_dir(&dst)
+        let names: Vec<String> = cmdr_fs::dir_read::read_dir(&dst)
             .expect("list dst")
             .flatten()
             .map(|e| e.file_name().to_string_lossy().into_owned())

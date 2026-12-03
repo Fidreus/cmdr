@@ -375,7 +375,7 @@ fn next_seq(session_dir: &Path) -> u32 {
 /// The highest `NNN` already used in `session_dir` (0 when the dir is absent or empty), so a
 /// fresh process continues numbering instead of clobbering earlier files.
 fn scan_max_seq(session_dir: &Path) -> u32 {
-    let Ok(entries) = std::fs::read_dir(session_dir) else {
+    let Ok(entries) = cmdr_fs::dir_read::read_dir(session_dir) else {
         return 0;
     };
     let mut max = 0;

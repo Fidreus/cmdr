@@ -93,7 +93,7 @@ fn count_files(root: &Path) -> usize {
     let mut count = 0;
     let mut pending = vec![root.to_path_buf()];
     while let Some(dir) = pending.pop() {
-        for entry in std::fs::read_dir(&dir).expect("list a fixture folder") {
+        for entry in cmdr_fs::dir_read::read_dir(&dir).expect("list a fixture folder") {
             let entry = entry.expect("read a fixture entry");
             let file_type = entry.file_type().expect("stat a fixture entry");
             if file_type.is_dir() {

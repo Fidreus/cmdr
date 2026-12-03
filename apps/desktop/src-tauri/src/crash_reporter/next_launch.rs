@@ -65,7 +65,7 @@ fn raw_crash_records(raw_crash_path: &Path) -> Vec<std::path::PathBuf> {
     let Some(dir) = raw_crash_path.parent() else {
         return Vec::new();
     };
-    let Ok(entries) = std::fs::read_dir(dir) else {
+    let Ok(entries) = cmdr_fs::dir_read::read_dir(dir) else {
         return Vec::new();
     };
     let mut records: Vec<(std::time::SystemTime, std::path::PathBuf)> = entries

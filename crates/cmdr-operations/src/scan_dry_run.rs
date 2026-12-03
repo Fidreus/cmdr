@@ -288,7 +288,7 @@ impl DryRun<'_> {
             }
 
             // Scan contents
-            let entries: Vec<PathBuf> = fs::read_dir(path)
+            let entries: Vec<PathBuf> = cmdr_fs::dir_read::read_dir(path)
                 .with_path(path)?
                 .flatten()
                 .map(|entry| entry.path())

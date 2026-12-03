@@ -117,7 +117,7 @@ async fn rename_managed_local_success() {
     assert!(result.is_ok());
     assert!(!old.exists());
     assert_eq!(fs::read_to_string(&new).unwrap(), "content");
-    let _ = fs::remove_dir_all(&tmp);
+    let _ = cmdr_fs::dir_read::remove_dir_all(&tmp);
 }
 
 #[tokio::test]
@@ -141,7 +141,7 @@ async fn rename_managed_renames_a_zip_file_itself() {
     assert!(result.is_ok(), "renaming the .zip file itself must succeed: {result:?}");
     assert!(!old.exists());
     assert!(new.exists());
-    let _ = fs::remove_dir_all(&tmp);
+    let _ = cmdr_fs::dir_read::remove_dir_all(&tmp);
 }
 
 #[tokio::test]
@@ -164,7 +164,7 @@ async fn rename_managed_local_conflict_without_force_is_transparent() {
     assert!(result.is_err());
     assert!(matches!(result.unwrap_err(), MutationError::AlreadyExists { .. }));
     assert!(old.exists() && new.exists(), "both intact on conflict");
-    let _ = fs::remove_dir_all(&tmp);
+    let _ = cmdr_fs::dir_read::remove_dir_all(&tmp);
 }
 
 #[tokio::test]
@@ -187,7 +187,7 @@ async fn rename_managed_local_force_overwrites() {
     assert!(result.is_ok());
     assert!(!old.exists());
     assert_eq!(fs::read_to_string(&new).unwrap(), "new content");
-    let _ = fs::remove_dir_all(&tmp);
+    let _ = cmdr_fs::dir_read::remove_dir_all(&tmp);
 }
 
 // ============================================================================
@@ -329,7 +329,7 @@ async fn route_archive_rename_onto_an_existing_name_errors_without_building_a_te
         "got: {err:?}",
     );
 
-    let temps: Vec<_> = fs::read_dir(&tmp)
+    let temps: Vec<_> = cmdr_fs::dir_read::read_dir(&tmp)
         .expect("read dir")
         .flatten()
         .filter(|e| e.file_name().to_string_lossy().contains(".cmdr-tmp-"))
@@ -338,7 +338,7 @@ async fn route_archive_rename_onto_an_existing_name_errors_without_building_a_te
         temps.is_empty(),
         "a pre-checked duplicate rename must not build a temp, found {temps:?}"
     );
-    let _ = fs::remove_dir_all(&tmp);
+    let _ = cmdr_fs::dir_read::remove_dir_all(&tmp);
 }
 
 // ============================================================================

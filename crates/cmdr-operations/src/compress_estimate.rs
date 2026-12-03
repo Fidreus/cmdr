@@ -378,7 +378,9 @@ mod tests {
     )]
     fn estimator_accuracy_vs_actual_deflate_on_source_tree() {
         fn collect(dir: &Path, out: &mut Vec<PathBuf>) {
-            let Ok(entries) = std::fs::read_dir(dir) else { return };
+            let Ok(entries) = cmdr_fs::dir_read::read_dir(dir) else {
+                return;
+            };
             for e in entries.flatten() {
                 let p = e.path();
                 if p.is_dir() {

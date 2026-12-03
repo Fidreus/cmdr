@@ -56,7 +56,7 @@ fn write(path: &Path, bytes: &[u8]) -> PathBuf {
 }
 
 fn names_in(dir: &Path) -> Vec<String> {
-    let mut names: Vec<String> = std::fs::read_dir(dir)
+    let mut names: Vec<String> = cmdr_fs::dir_read::read_dir(dir)
         .expect("read the folder")
         .flatten()
         .map(|entry| entry.file_name().to_string_lossy().into_owned())
@@ -234,7 +234,7 @@ fn an_interrupted_named_run_leaves_nothing_half_named() {
             // it for the next launch's in-flight sweep, as a crash would
             // (`DETAILS.md` § "Durability"). Whatever it holds is named already.
             let staging = dst.join(format!("{}named-leaves", cmdr_fs::staging::STAGING_DIR_PREFIX));
-            if let Ok(staged) = std::fs::read_dir(&staging) {
+            if let Ok(staged) = cmdr_fs::dir_read::read_dir(&staging) {
                 assert_eq!(kind, Engine::MoveStaged, "{ctx}: only the staging move stages");
                 for name in staged.flatten().map(|e| e.file_name().to_string_lossy().into_owned()) {
                     assert!(
@@ -242,7 +242,7 @@ fn an_interrupted_named_run_leaves_nothing_half_named() {
                         "{ctx}: staged under its new name: {name}"
                     );
                 }
-                let _ = std::fs::remove_dir_all(&staging);
+                let _ = cmdr_fs::dir_read::remove_dir_all(&staging);
             }
             let landed = names_in(&dst);
             for name in &landed {
@@ -384,7 +384,7 @@ fn a_rolled_back_run_of_same_named_sources_puts_everything_back() {
             continue;
         }
         let staging = dst.join(format!("{}named-leaves", cmdr_fs::staging::STAGING_DIR_PREFIX));
-        let _ = std::fs::remove_dir_all(&staging);
+        let _ = cmdr_fs::dir_read::remove_dir_all(&staging);
         assert!(names_in(&dst).is_empty(), "{kind:?}: {:?}", names_in(&dst));
         assert_eq!(std::fs::read(&sources[0]).expect("back"), b"one", "{kind:?}");
         assert_eq!(std::fs::read(&sources[1]).expect("back"), b"two", "{kind:?}");

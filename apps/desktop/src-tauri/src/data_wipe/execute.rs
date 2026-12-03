@@ -150,7 +150,7 @@ pub fn sweep_tombstones(plan: &[WipeTarget]) -> usize {
             continue;
         };
         let prefix = format!("{}{TOMBSTONE_MARKER}", name.to_string_lossy());
-        let Ok(entries) = std::fs::read_dir(parent) else {
+        let Ok(entries) = cmdr_fs::dir_read::read_dir(parent) else {
             continue;
         };
         for entry in entries.flatten() {
@@ -181,7 +181,7 @@ fn exists(path: &Path) -> bool {
 fn remove_any(path: &Path) -> std::io::Result<()> {
     let metadata = std::fs::symlink_metadata(path)?;
     if metadata.is_dir() {
-        std::fs::remove_dir_all(path)
+        cmdr_fs::dir_read::remove_dir_all(path)
     } else {
         std::fs::remove_file(path)
     }
@@ -297,7 +297,9 @@ mod tests {
         assert!(!prefs.exists());
         assert!(secrets.keys().unwrap().is_empty(), "every secret is deleted");
         assert_eq!(*host.forgotten.lock_ignore_poison(), vec!["cmdr".to_string()]);
-        let siblings: Vec<_> = std::fs::read_dir(root.join("Application Support")).unwrap().collect();
+        let siblings: Vec<_> = cmdr_fs::dir_read::read_dir(root.join("Application Support"))
+            .unwrap()
+            .collect();
         assert!(siblings.is_empty(), "no tombstone is left behind");
     }
 

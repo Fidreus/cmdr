@@ -389,7 +389,7 @@ impl<E> Walk<'_, '_, E> {
             {
                 Some(cached) => Children::Cached(cached.into_iter()),
                 None => {
-                    let entries = fs::read_dir(path).map_err(|e| (ctx.on_io_error)(path, e))?;
+                    let entries = cmdr_fs::dir_read::read_dir(path).map_err(|e| (ctx.on_io_error)(path, e))?;
                     let kept: Vec<PathBuf> = entries
                         .flatten()
                         .filter(|entry| {

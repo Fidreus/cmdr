@@ -644,7 +644,8 @@ mod tests {
     /// The catalog directory names on disk, which are what we ship.
     fn catalog_dirs_on_disk() -> Vec<String> {
         let messages = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../src/lib/intl/messages");
-        let entries = std::fs::read_dir(&messages).expect("the message catalogs ship in-tree next to the crate");
+        let entries =
+            cmdr_fs::dir_read::read_dir(&messages).expect("the message catalogs ship in-tree next to the crate");
         let mut dirs: Vec<String> = entries
             .filter_map(|entry| {
                 let entry = entry.ok()?;

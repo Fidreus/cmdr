@@ -71,7 +71,7 @@ fn fixture(with_sibling: bool) -> Fixture {
 
 /// `dir`'s children as raw names with their contents, sorted by name bytes.
 fn contents_of(dir: &Path) -> Vec<(OsString, Vec<u8>)> {
-    let mut children: Vec<_> = fs::read_dir(dir)
+    let mut children: Vec<_> = cmdr_fs::dir_read::read_dir(dir)
         .unwrap_or_else(|e| panic!("read {}: {e}", dir.display()))
         .map(|entry| {
             let entry = entry.expect("a dir entry");

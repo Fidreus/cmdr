@@ -76,7 +76,7 @@ async fn a_merge_writes_binary_plists_and_clearing_writes_the_empty_one() {
         Some(encode_tags_plist(&[]).unwrap())
     );
 
-    let _ = std::fs::remove_dir_all(&dir);
+    let _ = cmdr_fs::dir_read::remove_dir_all(&dir);
 }
 
 /// A file already in the target state isn't written: a write bumps the date on a
@@ -136,7 +136,7 @@ async fn files_already_in_the_target_state_are_not_rewritten() {
     );
     assert_eq!(read_tags(&plain), vec![tag("Red", 6)]);
 
-    let _ = std::fs::remove_dir_all(&dir);
+    let _ = cmdr_fs::dir_read::remove_dir_all(&dir);
 }
 
 #[tokio::test]
@@ -152,7 +152,7 @@ async fn clearing_overwrites_a_value_it_cannot_decode() {
         xattr::get(&file, TAGS_XATTR).unwrap(),
         Some(encode_tags_plist(&[]).unwrap())
     );
-    let _ = std::fs::remove_dir_all(&dir);
+    let _ = cmdr_fs::dir_read::remove_dir_all(&dir);
 }
 
 /// A row that's an archive file itself is on the drive, and its tag goes there: asking the
@@ -164,7 +164,7 @@ async fn a_zip_file_row_is_tagged_on_the_drive() {
     std::fs::write(&file, b"not really a zip").unwrap();
     toggle(&[path_str(&file)], 6).await.unwrap();
     assert_eq!(read_tags(&file), vec![tag("Red", 6)]);
-    let _ = std::fs::remove_dir_all(&dir);
+    let _ = cmdr_fs::dir_read::remove_dir_all(&dir);
 }
 
 /// A path nothing stores tags for is skipped and reported, ❌ never a failed toggle: the
@@ -188,7 +188,7 @@ async fn a_path_inside_an_archive_is_skipped() {
         outcome.skipped[0].reason,
         TagReadError::Unreadable(cmdr_fs::volume::VolumeError::NotSupported)
     ));
-    let _ = std::fs::remove_dir_all(&dir);
+    let _ = cmdr_fs::dir_read::remove_dir_all(&dir);
 }
 
 #[tokio::test]
@@ -204,7 +204,7 @@ async fn toggle_adds_color_preserving_existing_unrelated_tags() {
     assert_eq!(result.updates, vec![(path_str(&file), expected)]);
     assert!(result.skipped.is_empty());
 
-    let _ = std::fs::remove_dir_all(&dir);
+    let _ = cmdr_fs::dir_read::remove_dir_all(&dir);
 }
 
 #[tokio::test]
@@ -218,7 +218,7 @@ async fn toggle_removes_only_the_targeted_color() {
     toggle(&[path_str(&file)], 6).await.unwrap();
     assert_eq!(read_tags(&file), vec![tag("Blue", 4)]);
 
-    let _ = std::fs::remove_dir_all(&dir);
+    let _ = cmdr_fs::dir_read::remove_dir_all(&dir);
 }
 
 #[tokio::test]
@@ -236,7 +236,7 @@ async fn toggle_multi_file_all_have_removes_from_all() {
     assert_eq!(read_tags(&a), Vec::<TagRef>::new());
     assert_eq!(read_tags(&b), vec![tag("Green", 2)]);
 
-    let _ = std::fs::remove_dir_all(&dir);
+    let _ = cmdr_fs::dir_read::remove_dir_all(&dir);
 }
 
 #[tokio::test]
@@ -255,7 +255,7 @@ async fn toggle_multi_file_some_have_adds_to_all_without_duplicating() {
     assert_eq!(read_tags(&a), vec![tag("Important", 6)], "no duplicate same-color tag");
     assert_eq!(read_tags(&b), vec![tag("Red", 6)]);
 
-    let _ = std::fs::remove_dir_all(&dir);
+    let _ = cmdr_fs::dir_read::remove_dir_all(&dir);
 }
 
 #[tokio::test]
@@ -265,7 +265,7 @@ async fn toggle_rejects_colorless_index() {
     std::fs::write(&file, b"x").unwrap();
     assert!(toggle(&[path_str(&file)], 0).await.is_err());
     assert!(toggle(&[path_str(&file)], 8).await.is_err());
-    let _ = std::fs::remove_dir_all(&dir);
+    let _ = cmdr_fs::dir_read::remove_dir_all(&dir);
 }
 
 /// A binary plist array holding one tag string and one integer: Finder never
@@ -299,7 +299,7 @@ async fn toggle_skips_a_file_whose_tags_are_malformed_and_leaves_its_bytes_alone
     assert_eq!(outcome.skipped.len(), 1);
     assert_eq!(outcome.skipped[0].path, path_str(&file));
     assert!(matches!(outcome.skipped[0].reason, TagReadError::Undecodable));
-    let _ = std::fs::remove_dir_all(&dir);
+    let _ = cmdr_fs::dir_read::remove_dir_all(&dir);
 }
 
 #[tokio::test]
@@ -316,7 +316,7 @@ async fn toggle_skips_a_file_with_a_non_string_tag_element() {
     assert_eq!(raw, original, "the non-string element must survive");
     assert_eq!(outcome.skipped.len(), 1);
     assert!(matches!(outcome.skipped[0].reason, TagReadError::Undecodable));
-    let _ = std::fs::remove_dir_all(&dir);
+    let _ = cmdr_fs::dir_read::remove_dir_all(&dir);
 }
 
 /// Write permission without read: `getxattr` fails, `setxattr` would succeed.
@@ -332,7 +332,7 @@ async fn toggle_skips_a_write_only_file() {
     if xattr::get(&file, TAGS_XATTR).is_ok() {
         // Running as root (or a filesystem that ignores the mode): no unreadable state to test.
         std::fs::set_permissions(&file, std::fs::Permissions::from_mode(0o644)).unwrap();
-        let _ = std::fs::remove_dir_all(&dir);
+        let _ = cmdr_fs::dir_read::remove_dir_all(&dir);
         return;
     }
 
@@ -343,7 +343,7 @@ async fn toggle_skips_a_write_only_file() {
     assert_eq!(raw, original, "an unreadable file's tags must not be overwritten");
     assert_eq!(outcome.skipped.len(), 1);
     assert!(matches!(outcome.skipped[0].reason, TagReadError::Unreadable(_)));
-    let _ = std::fs::remove_dir_all(&dir);
+    let _ = cmdr_fs::dir_read::remove_dir_all(&dir);
 }
 
 /// The skip is per file: the readable rest of the selection still gets the color,
@@ -366,7 +366,7 @@ async fn toggle_tags_the_readable_files_and_skips_only_the_malformed_one() {
     assert_eq!(xattr::get(&bad, TAGS_XATTR).unwrap().as_deref(), Some(&b"garbage"[..]));
     assert_eq!(outcome.skipped.len(), 1);
     assert_eq!(outcome.skipped[0].path, path_str(&bad));
-    let _ = std::fs::remove_dir_all(&dir);
+    let _ = cmdr_fs::dir_read::remove_dir_all(&dir);
 }
 
 #[tokio::test]
@@ -376,7 +376,7 @@ async fn a_missing_file_is_skipped_rather_than_read_as_untagged() {
     assert!(outcome.updates.is_empty());
     assert_eq!(outcome.skipped.len(), 1);
     assert!(!dir.join("gone.txt").exists(), "a toggle never creates a file");
-    let _ = std::fs::remove_dir_all(&dir);
+    let _ = cmdr_fs::dir_read::remove_dir_all(&dir);
 }
 
 /// D11 regression: tagging must NOT clobber a folder's custom-icon FinderInfo.
@@ -406,5 +406,5 @@ async fn tagging_preserves_finder_info_custom_icon_flag() {
     let flags = u16::from_be_bytes([fi[8], fi[9]]);
     assert!(flags & 0x0400 != 0, "kHasCustomIcon must survive a tag write");
 
-    let _ = std::fs::remove_dir_all(&dir);
+    let _ = cmdr_fs::dir_read::remove_dir_all(&dir);
 }
