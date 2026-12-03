@@ -32,8 +32,8 @@ v0.62.0 release) replaced the 0.61.0 set, captioned "… Cmdr 0.62.0 (…)". Not
 v0.61.0 edit live (Source available + BUSL-1.1, 0.61.0 captions).
 
 **Not yet submitted**: the SMB line's speed claim (2026-12-03) now matches the measured note
-`docs/notes/smb-vs-macos-bench-2026-12-03.md` and the site's `apps/website/src/lib/smb-speed.ts`, 30 characters shorter
-than before; the live page still says "4–200x". Change the number only together with that note.
+`docs/notes/smb-vs-macos-bench-2026-12-03.md` (its stock-config run) and the site's `apps/website/src/lib/smb-speed.ts`,
+2,979 of 3,000 characters after it; the live page still says "4–200x". Change the number only together with that note.
 
 The v0.61.0 edit (submitted 2026-11-14) went live by 2026-11-28. On top of the description and languages below, it
 switched the license to "Source available" + BUSL-1.1, moved the Source URL to `getcmdr/cmdr`, and replaced all seven
@@ -87,7 +87,7 @@ Core features:
 Extra features:
 
 - Phones: Android phones, Kindles, and cameras over MTP and PTP, up to 4x faster than Android File Transfer. Also ADB over USB, and iPhones natively.
-- SMB: Network drives over a custom SMB implementation, which lists folders and copies small files 8–40x faster than macOS does. Copies within a share stay on the server.
+- SMB: Network drives over a custom SMB implementation, which copies small files 25–45x faster than macOS does and lists folders faster too. Copies within a share stay on the server.
 - More servers: SFTP, NFS, WebDAV (Nextcloud and others), and S3 (AWS, R2, B2, and more), with cost estimates for S3 transfers.
 - Git: Browse Git history, branches, worktrees, and stashes like normal folders.
 - Cloud: Supports "Copy Dropbox link", "Share with Google Drive", etc.
