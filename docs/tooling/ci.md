@@ -696,10 +696,11 @@ The CI failure history that motivated it: `docs/notes/ci-health-2026-10.md`.
 
 `windows-lane.yml`, two jobs on `windows-latest` (`lane`: clippy and the break report; `tests`: the Rust suites) plus a
 marker job, called by `ci.yml`'s `desktop-rust-windows` and in `CI OK`'s `needs`: no land that touches Rust merges
-unless the workspace compiles, passes clippy, and fails no test beyond its known-failures list on Windows. Cmdr doesn't
-ship for Windows yet (`docs/specs/windows-port-plan.md`), but the port lands on `main` daily, and every other lane
-builds for Linux or macOS, so `cfg(windows)` code is compiled nowhere else. Native (MSVC, the target Cmdr will ship),
-since a cross-check from Linux stalls on any build script that needs MSVC's `cl.exe`.
+unless the workspace compiles and passes clippy on Windows. The tests run on every such land too, but don't block it
+(the "tests don't block" bullet below). Cmdr doesn't ship for Windows yet (`docs/specs/windows-port-plan.md`), but the
+port lands on `main` daily, and every other lane builds for Linux or macOS, so `cfg(windows)` code is compiled nowhere
+else. Native (MSVC, the target Cmdr will ship), since a cross-check from Linux stalls on any build script that needs
+MSVC's `cl.exe`.
 
 Why it gates (2026-11-19): while the lane ran only after a land, PR #1270 landed a Windows-only `unused_mut` in a
 `cmdr-operations` test (an error under `-D warnings` on Windows alone), and `main`'s Windows lane stayed red until a
@@ -726,14 +727,26 @@ later PR happened to fix it.
   host, `CMDR_WINDOWS_BREAKS_TARGET=x86_64-pc-windows-gnu pnpm check windows-breaks` gives the same report from a mingw
   cross-check (`apt-get install mingw-w64`, `rustup target add x86_64-pc-windows-gnu`). On a Mac, zig stands in for
   mingw's C compiler and `AWS_LC_SYS_PREBUILT_NASM=1` for NASM; that recipe's in the progress log above.
-- **The tests (`tests`, the lane's other red)**: `cargo nextest run --profile windows-baseline` over what
+- **The tests (`tests`, never the lane's red)**: `cargo nextest run --profile windows-baseline` over what
   `check.exe --print-host-cargo-args` prints (`HostCargoLaneArgs`: every member but `cmdr-fsevent-stream`, with
   `cmdr/virtual-mtp`, the app crate included), then `scripts/windows-test-baseline`'s `ratchet` holds the JUnit report
-  against `scripts/windows-test-baseline/ci-known-failures.tsv` and writes its verdict to the job summary. Red on a
-  failure the list doesn't name (a regression), on a `fails` entry that passes now or no longer runs (the list must
-  shrink in the same PR), and on a cell that passed by skipping itself (CI doesn't cover it). Each entry has a status
-  and a reason: `fails`, `flaky` (either outcome is fine; the reason says why it flips), or `builder` (left out of the
-  hosted run through `ratchet -filter`, so the Windows builder covers it; the reason names what the runner lacks).
+  against `scripts/windows-test-baseline/ci-known-failures.tsv` and writes its verdict to the job summary. The ratchet
+  fails on a failure the list doesn't name (a regression), on a `fails` entry that passes now or no longer runs (the
+  list must shrink in the same PR), and on a cell that passed by skipping itself (CI doesn't cover it). Each entry has a
+  status and a reason: `fails`, `flaky` (either outcome is fine; the reason says why it flips), or `builder` (left out
+  of the hosted run through `ratchet -filter`, so the Windows builder covers it; the reason names what the runner
+  lacks).
+- **The tests don't block** (David's call, 2026-12-03: timing cells kept timing out on the busy hosted runner, like the
+  `named_leaves_volume_tests` that failed all three tries in run 47041088806 and passed in 47044225710 that morning, and
+  each one held every Rust land): every step from the nextest install on is `continue-on-error`, so a red build, run, or
+  ratchet leaves the job green, and `CI OK` with it. The last step, `Say the Windows tests are red`, then puts a
+  `::warning` on the run's page and a line atop the job summary, beside the ratchet's own `::error` and verdict, so the
+  red still shows; fix it or list the test (`flaky` for a flip). Step-level on purpose: a job-level `continue-on-error`
+  leaves the job itself red, and `pnpm land` stops waiting at the first red job `CI OK` needs (`failedRequiredJobs`,
+  `scripts/land/state.go`). The setup steps before it (checkout, Go, the toolchain, the check tool) are `lane`'s too, so
+  their red is `lane`'s. Since the job is green, the marker saves on a red ratchet: a land on the same tree skips the
+  lane, and its light run already showed the red. A `tests` job cancelled by its 75 min timeout still turns the lane,
+  and `CI OK`, red.
 - **Retries and flakes**: nextest runs with `--retries 2`. A test that fails a try and then passes is green, and the
   ratchet names it loudly (a `::warning` per test and a "Passed on a retry" section in the summary) so someone fixes it
   or lists it `flaky`; it never blocks a landing. A `fails` entry that failed any try still counts as failing. Retries
@@ -755,7 +768,7 @@ later PR happened to fix it.
   fails the ratchet. A crashed test is its own failure, as nextest runs each in its own process. Doc tests don't run
   (nextest doesn't run them), and an `#[ignore]`d test reads as not run, never as a self-skip.
 - **The loop, one round (an agent with a Rust PR)**: push (`pnpm land -no-wait`); the light run carries this lane. When
-  `tests` is red, its error (on the run page, and in what `pnpm land` prints for a red job) names the counts and the
+  the ratchet is red (the job stays green, so look for its warning on the run page), its error names the counts and the
   exact command, `go -C scripts/windows-test-baseline run . ratchet -run <that run's id> -write`: run it, commit the
   rewritten `ci-known-failures.tsv`, then land. It downloads the run's `windows-test-report` artifact, drops every
   `fails` entry that passes now and every entry that no longer runs (a test you turned green, renamed, or deleted on

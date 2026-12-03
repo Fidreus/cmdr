@@ -380,8 +380,8 @@ Each lands behind a seam from Phases 1–5, verified on the Windows lane (task 5
     root, a small spec subset. Needs the app to run on Windows (34–36).
     - **The Rust half is in (2026-11-21)**: the Windows lane's `tests` job runs every member's suite on `windows-latest`
       against a shrink-only known-failures list (`scripts/windows-test-baseline/ci-known-failures.tsv`, 239 entries on
-      2026-11-21), required for Rust-touching landings like clippy (`docs/tooling/ci.md` § Windows lane). The E2E smoke
-      above is what's left.
+      2026-11-21), on every Rust-touching land, warning without blocking since 2026-12-03 (`docs/tooling/ci.md` §
+      Windows lane). The E2E smoke above is what's left.
 55. [M] Windows. Windows QA pass on a real machine: an agent drives the checklist and fixes what it finds; David QAs
     look, feel, and timing-sensitive UI. Open from the first real-Windows check (2026-11-19,
     `docs/notes/windows-port/real-windows-check-2026-11-19.md`): the check's three low findings, now #1305 (the "Skip
