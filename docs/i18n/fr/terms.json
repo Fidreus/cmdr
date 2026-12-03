@@ -4437,9 +4437,9 @@
   },
   "usb-preferences": {
     "chosen": "Préférences USB",
-    "confidence": "tentative",
-    "sources": "catalog (settings.fileOperations.mtpEnabled.description); no pile source carries Android's strings",
-    "note": "Quote the label French Android shows on the phone. The path's first step is Android's own Settings app, which French Android names Paramètres (never Apple's Réglages): Paramètres > Préférences USB."
+    "confidence": "high",
+    "sources": "AOSP packages/apps/Settings res/values-fr/strings.xml (main): usb_preference = Préférences USB, settings_label = Paramètres, usb_use_file_transfers = Transfert de fichiers (fetched 2026-12-03); the OEM mode « Transfert de fichiers / Android Auto » isn't in AOSP and is composed from usb_use_file_transfers plus the product name",
+    "note": "Quote the label French Android shows on the phone. The path's first step is Android's own Settings app, which French Android names Paramètres (never Apple's Réglages): Paramètres > Préférences USB. The USB mode to pick is « Transfert de fichiers » (AOSP usb_use_file_transfers), as settings.fileOperations.mtpEnabled.summary already writes."
   },
   "mac-os-extended": {
     "chosen": "Mac OS étendu",

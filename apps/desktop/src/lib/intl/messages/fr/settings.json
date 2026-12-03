@@ -1476,9 +1476,9 @@
   "@settings.fileOperations.mtpEnabled.label": {
     "sourceHash": "6a315a8"
   },
-  "settings.fileOperations.mtpEnabled.description": "Cmdr détecte les téléphones Android, les Kindles et les appareils photo branchés avec un câble USB pour que vous puissiez parcourir et transférer des fichiers. Sur Android, cherchez du côté de Paramètres > Préférences USB ; « Android Auto » fonctionne aussi. Cela varie selon l’appareil.",
+  "settings.fileOperations.mtpEnabled.description": "Cmdr détecte les téléphones Android, les Kindles et les appareils photo branchés avec un câble USB pour que vous puissiez parcourir et transférer des fichiers. Sur Android, cherchez du côté de Paramètres > Préférences USB et choisissez « Transfert de fichiers » (sur certains téléphones, « Transfert de fichiers / Android Auto »). Cela varie selon l’appareil.",
   "@settings.fileOperations.mtpEnabled.description": {
-    "sourceHash": "a5b7ef3"
+    "sourceHash": "3ca3381"
   },
   "settings.fileOperations.mtpEnabled.summary": "Sur votre téléphone, réglez la connexion USB sur « Transfert de fichiers » ou une option similaire.",
   "@settings.fileOperations.mtpEnabled.summary": {
