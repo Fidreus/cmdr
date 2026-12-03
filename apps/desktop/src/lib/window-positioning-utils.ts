@@ -170,3 +170,37 @@ export function resolveChildPosition(opts: {
   }
   return clampToMonitor(candidate, monitor)
 }
+
+/**
+ * Decide where a file viewer opens.
+ *
+ * - With a saved frame (the last viewer the user moved or resized, across launches): open there,
+ *   cascaded `cascadeOffset(openViewers)` down-right while other viewers are open so the new one
+ *   doesn't hide them (TextEdit and Preview do the same for new documents).
+ * - The result must fit one connected monitor: a frame from an unplugged display moves to the
+ *   nearest one, and one bigger than the display shrinks to it.
+ * - With nothing saved: the default, `size` cascaded from main's top-left by `cascadeIndex`.
+ * - With nothing saved and no main window: `null`, so the caller lets the OS center it.
+ */
+export function resolveViewerRect(opts: {
+  size: ChildSize
+  main: Rect | null
+  monitors: readonly MonitorRect[]
+  saved: Rect | null
+  openViewers: number
+  cascadeIndex: number
+}): Rect | null {
+  const { size, main, monitors, saved, openViewers, cascadeIndex } = opts
+  let candidate: Rect
+  if (saved) {
+    const offset = cascadeOffset(openViewers)
+    candidate = { ...saved, x: saved.x + offset, y: saved.y + offset }
+  } else if (main) {
+    candidate = cascadeFromMain(main, size, cascadeIndex)
+  } else {
+    return null
+  }
+  if (isFullyOnScreen(candidate, monitors)) return candidate
+  const monitor = nearestMonitor(candidate, monitors)
+  return monitor ? clampToMonitor(candidate, monitor) : candidate
+}

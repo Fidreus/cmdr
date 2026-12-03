@@ -56,8 +56,10 @@ These guard against macOS WebKit crashes and toggle loops. Keep them; the why is
   checked state; the menu item emits `viewer-word-wrap-toggled` back. The `fromMenu` parameter prevents an infinite
   toggle loop.
 
-Other behavior gotchas (window position not remembered across sessions, lossy-UTF-8 binary display, byte-offset → UTF-16
-search conversion, `needsFetch()` three-point sampling): `DETAILS.md` § Gotchas.
+**Viewers share one frame, kept across launches**: the backend records it; `resolveViewerRect` places new viewers.
+
+Other behavior gotchas (lossy-UTF-8 binary display, byte-offset → UTF-16 search conversion, `needsFetch()` three-point
+sampling): `DETAILS.md` § Gotchas.
 
 ## Development
 

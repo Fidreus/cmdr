@@ -37,9 +37,9 @@ use geometry::{MonitorRect, WindowGeometry, apply_move, apply_resize, is_on_any_
 /// position is picked up rather than silently reset.
 const STATE_FILE_NAME: &str = ".window-state.json";
 
-/// The only window we persist. Settings, Debug, and viewer windows
-/// deliberately start fresh each launch; within a session they remember
-/// position via `crate::child_window_state` (in-memory).
+/// The only window this module persists. Settings, Debug, and the like
+/// deliberately start fresh each launch; viewers share one frame persisted by
+/// `crate::child_window_state` (see `DETAILS.md` for why it isn't here).
 const MAIN_WINDOW_LABEL: &str = "main";
 
 /// How long a burst of move/resize events is coalesced before hitting disk.

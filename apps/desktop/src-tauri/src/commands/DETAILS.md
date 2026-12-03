@@ -349,9 +349,10 @@ Per-file function inventory and decision rationale. `CLAUDE.md` holds the must-k
   `crate::child_window_lifecycle` (the slide in and out, and the WebKit-safe close every close path lands in; see its
   `CLAUDE.md`). `raise_child_window` cancels a close under way, so a reopen brings the window back.
 - **`child_window_state.rs`**: `get_child_window_rect` / `set_child_window_rect(label, rect)` cache per-label
-  child-window geometry via `State<ChildWindowRectStore>`, dropping writes while the window slides. In-memory and
-  session-only, never on disk; used by every singleton child window. Viewers don't use it (they cascade, see `lib/window-positioning.ts`). Only the main window persists across
-  launches, via `window_state/`.
+  child-window geometry via `State<ChildWindowRectStore>`, dropping writes while the window slides. Session-only for
+  every singleton child window. The `"viewer"` key is the viewers' shared frame, which the backend records itself and
+  keeps across launches (`crate::child_window_state`); `set_child_window_rect` ignores a page's write to it. The main
+  window persists via `window_state/`.
 - **`settings.rs`**: port availability check, watcher debounce, menu accelerator updates, live-apply setters for
   `network.directSmbConnection`, `advanced.showSafeSaveFiles`, `advanced.showStagingTempFiles`,
   `network.smbConcurrency`, and the restricted-window

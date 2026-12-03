@@ -7,22 +7,17 @@
  * open centered over main (Settings, Debug) or cascade from main's top-left
  * (viewers). The math lives in `window-positioning-utils.ts`; the runtime
  * wrappers here read main's geometry, the monitor list, and the in-session
- * rect cache (which `child_window_state.rs` exposes via Tauri commands).
+ * rect cache (which `child_window_state.rs` exposes via Tauri commands; the viewers' shared
+ * frame there persists across launches).
  */
 
-import { availableMonitors, getCurrentWindow } from '@tauri-apps/api/window'
+import { availableMonitors, getAllWindows, getCurrentWindow } from '@tauri-apps/api/window'
 import { WebviewWindow } from '@tauri-apps/api/webviewWindow'
 import { getChildWindowRect, setChildWindowRect } from '#lib/tauri-commands/index.js'
 import type { MonitorRect, Rect } from './window-positioning-utils'
 
 export type { MonitorRect, Rect } from './window-positioning-utils'
-export {
-  cascadeFromMain,
-  centerOnMain,
-  clampToMonitor,
-  nearestMonitor,
-  resolveChildPosition,
-} from './window-positioning-utils'
+export { centerOnMain, nearestMonitor, resolveChildPosition, resolveViewerRect } from './window-positioning-utils'
 
 /** Read main window's logical-pixel rect, or null if main isn't open. */
 export async function readMainRect(): Promise<Rect | null> {
@@ -48,7 +43,20 @@ export async function readMonitors(): Promise<MonitorRect[]> {
   }))
 }
 
-/** Fetch the in-session saved rect for a child window label, or null. */
+/** How many file viewer windows are open right now (their labels are `viewer-<timestamp>`). */
+export async function countOpenViewers(): Promise<number> {
+  try {
+    const windows = await getAllWindows()
+    return windows.filter((w) => w.label.startsWith('viewer-')).length
+  } catch {
+    return 0
+  }
+}
+
+/**
+ * Fetch the saved rect for a child window label, or null. In-session for Settings and the like;
+ * `'viewer'` is the viewers' shared frame, which the backend records and keeps across launches.
+ */
 export async function readSavedRect(label: string): Promise<Rect | null> {
   return getChildWindowRect(label)
 }

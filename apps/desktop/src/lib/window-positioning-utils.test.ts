@@ -8,6 +8,7 @@ import {
   isFullyOnScreen,
   nearestMonitor,
   resolveChildPosition,
+  resolveViewerRect,
   shrinkRectForRail,
 } from './window-positioning-utils'
 
@@ -154,6 +155,53 @@ describe('resolveChildPosition', () => {
     const split = { x: 1700, y: 100, width: 800, height: 600 }
     const result = resolveChildPosition({ size: SIZE, main: MAIN, monitors: DUAL_MONITORS, saved: split })
     expect(isFullyOnScreen(result, DUAL_MONITORS)).toBe(true)
+  })
+})
+
+describe('resolveViewerRect', () => {
+  const SIZE = { width: 800, height: 600 }
+  const base = { size: SIZE, main: MAIN, monitors: SINGLE_MONITOR, openViewers: 0, cascadeIndex: 0 }
+
+  it('opens at the saved frame when no other viewer is open', () => {
+    const saved = { x: 200, y: 50, width: 1400, height: 900 }
+    expect(resolveViewerRect({ ...base, saved })).toEqual(saved)
+  })
+
+  it('cascades from the saved frame while other viewers are open', () => {
+    const saved = { x: 200, y: 50, width: 1400, height: 900 }
+    expect(resolveViewerRect({ ...base, saved, openViewers: 2 })).toEqual({ x: 248, y: 98, width: 1400, height: 900 })
+  })
+
+  it('pulls a frame from an unplugged monitor onto a connected one', () => {
+    const saved = { x: 2200, y: 100, width: 1400, height: 900 }
+    const result = resolveViewerRect({ ...base, saved })
+    expect(result).not.toBeNull()
+    expect(isFullyOnScreen(result as NonNullable<typeof result>, SINGLE_MONITOR)).toBe(true)
+    expect(result).toMatchObject({ width: 1400, height: 900 })
+  })
+
+  it('shrinks a frame saved on a bigger display to fit the smaller one', () => {
+    const saved = { x: 0, y: 0, width: 2400, height: 1300 }
+    expect(resolveViewerRect({ ...base, saved })).toEqual({ x: 0, y: 0, width: 1920, height: 1080 })
+  })
+
+  it('keeps a cascaded frame on screen near the bottom-right edge', () => {
+    const saved = { x: 1120, y: 480, width: 800, height: 600 }
+    const result = resolveViewerRect({ ...base, saved, openViewers: 3 })
+    expect(isFullyOnScreen(result as NonNullable<typeof result>, SINGLE_MONITOR)).toBe(true)
+  })
+
+  it('falls back to cascading from main at the default size when nothing is saved', () => {
+    expect(resolveViewerRect({ ...base, saved: null, cascadeIndex: 1 })).toEqual({
+      x: 124,
+      y: 124,
+      width: 800,
+      height: 600,
+    })
+  })
+
+  it('leaves placement to the OS with nothing saved and no main window', () => {
+    expect(resolveViewerRect({ ...base, saved: null, main: null })).toBeNull()
   })
 })
 

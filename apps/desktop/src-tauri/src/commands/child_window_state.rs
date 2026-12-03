@@ -4,7 +4,7 @@
 
 use tauri::State;
 
-use crate::child_window_state::{ChildWindowRect, ChildWindowRectStore};
+use crate::child_window_state::{ChildWindowRect, ChildWindowRectStore, VIEWER_KEY};
 
 /// Close a child window: slide out, hide, then destroy it a moment later. Escape and the in-page
 /// close buttons reach it through `closeSelfWindow`; every other close (the red button, ⌘W, a
@@ -26,7 +26,8 @@ pub fn show_child_window(app: tauri::AppHandle, label: String) {
 }
 
 /// Returns the saved rect for a child window label, or `None` if no entry
-/// exists (first open in this session, or never opened).
+/// exists (first open in this session, or never opened). `"viewer"` is the
+/// viewers' shared frame, remembered across launches.
 #[tauri::command]
 #[specta::specta]
 pub fn get_child_window_rect(label: String, store: State<'_, ChildWindowRectStore>) -> Option<ChildWindowRect> {
@@ -34,12 +35,14 @@ pub fn get_child_window_rect(label: String, store: State<'_, ChildWindowRectStor
 }
 
 /// Saves the rect for a child window label. Called from the frontend's
-/// move/resize listeners on the child windows (`trackOwnRect`).
+/// move/resize listeners on the child windows (`trackOwnRect`). The viewers'
+/// shared persisted slot is the backend's to record (`record_viewer_frame`), so a
+/// write to it from a page is ignored.
 #[tauri::command]
 #[specta::specta]
 pub fn set_child_window_rect(label: String, rect: ChildWindowRect, store: State<'_, ChildWindowRectStore>) {
     // Mid-slide the window isn't where the user put it.
-    if crate::child_window_lifecycle::accepts_rect_write(&label) {
+    if label != VIEWER_KEY && crate::child_window_lifecycle::accepts_rect_write(&label) {
         store.set(label, rect);
     }
 }

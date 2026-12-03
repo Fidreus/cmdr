@@ -158,6 +158,8 @@ zero-permission entries with fallback metadata.
 - **Shortcuts** (`shortcuts.json`): delta-only; only customizations stored, defaults in code
 - **License** (`license.json`): activation state, timestamps
 - **Window state** (`.window-state.json`): main-window size/position, owned by `apps/desktop/src-tauri/src/window_state`
+- **Viewer frame** (`viewer-window-state.json`): the file viewers' shared last size/position, owned by
+  `apps/desktop/src-tauri/src/child_window_state.rs`
 
 Philosophy: status is "where you are" (ephemeral), settings are "how you like it" (preferences).
 
