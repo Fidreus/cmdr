@@ -113,3 +113,23 @@ fn a_local_disk_keeps_the_system_settings_advice() {
     let plain = classify(OsErrorClass::AccessDenied, None, false, false);
     assert!(matches!(plain.reason, ListingErrorReason::PermissionDenied { .. }));
 }
+
+/// TCC's probe reads the share root, which a refusing NFS server refuses with the same
+/// `EPERM`, so it can't tell the two apart on NFS. It must never be asked there, or a
+/// server refusal would route back to the privacy advice (#1651).
+#[test]
+fn an_nfs_share_never_asks_the_tcc_probe() {
+    for root_refuses in [true, false] {
+        let listing = local_denial_listing_error(
+            PATH,
+            "denied".into(),
+            LocalDenial {
+                class: Some(OsErrorClass::NotPermitted),
+                share: Some(NetworkFilesystem::Nfs),
+                share_root_refuses: &|| root_refuses,
+                tcc_plausible: &|| panic!("the TCC probe can't tell a refusing NFS server from a shut gate"),
+            },
+        );
+        assert_ne!(listing.action_kind, Some(ErrorActionKind::OpenPrivacySettings));
+    }
+}

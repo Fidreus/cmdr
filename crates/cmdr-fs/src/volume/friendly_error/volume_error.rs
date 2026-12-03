@@ -154,6 +154,9 @@ pub(super) struct LocalDenial<'a> {
 ///   `NfsMountRefused`, whatever the errno. A `secure` export (QNAP, Synology, and
 ///   TrueNAS write it by default) answers an unprivileged port with `NFS3ERR_PERM`,
 ///   which reaches us as `EPERM`, the very errno TCC uses, so the errno can't decide it.
+///   ❌ Don't ask `tcc_plausible` first: it reads the same share root, which the refusing
+///   server refuses too, so it says "shut" for both causes (`DETAILS.md` § The
+///   permission-denied split).
 /// - **An NFS share whose root opens** refuses only this folder: `RemotePermissionDenied`.
 /// - **`EACCES` on any mounted share** is the server's too: TCC answers `EPERM` only
 ///   (verified in `cmdr-index`'s `scanner/refusal.rs`).
