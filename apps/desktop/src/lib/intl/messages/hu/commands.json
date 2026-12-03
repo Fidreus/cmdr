@@ -1160,9 +1160,9 @@
   "@commands.serversConnect.label": {
     "sourceHash": "6188f47"
   },
-  "commands.shareMountBack.label": "Megosztás megnyitásának megszakítása vagy visszalépés",
+  "commands.shareMountBack.label": "Megosztás megnyitásának megszakítása vagy visszalépés a megosztások listájához",
   "@commands.shareMountBack.label": {
-    "sourceHash": "ae57399"
+    "sourceHash": "ecb026a"
   },
   "commands.volumeSelect.label": "Kötet kiválasztása",
   "@commands.volumeSelect.label": {

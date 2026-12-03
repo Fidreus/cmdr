@@ -725,7 +725,7 @@
   },
   "aboutThis.homeTool.gnuPg": "GnuPG, titkosító és aláíró kulcsokhoz",
   "@aboutThis.homeTool.gnuPg": {
-    "sourceHash": "2bfadbc"
+    "sourceHash": "f5294a5"
   },
   "aboutThis.homeTool.gradle": "Gradle, egy buildeszköz",
   "@aboutThis.homeTool.gradle": {

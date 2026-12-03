@@ -154,7 +154,7 @@
   },
   "operationLog.tree.backfillProgress": "{count, plural, one {{totalText} elemből {doneText} beolvasva} other {{totalText} elemből {doneText} beolvasva}}",
   "@operationLog.tree.backfillProgress": {
-    "sourceHash": "230eb62"
+    "sourceHash": "51725d2"
   },
   "operationLog.tree.indexesBuilding": "A Cmdr a frissítés után előkészíti az előzményeidet. Az elemek egy pillanat múlva megjelennek.",
   "@operationLog.tree.indexesBuilding": {

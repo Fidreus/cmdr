@@ -212,9 +212,9 @@
   "@suggestedOps.folderWillBeCreatedTooltip": {
     "sourceHash": "2d28b7c"
   },
-  "suggestedOps.destinationLandsOn": "Egy link másik meghajtóra küldi a fájlokat: {path}",
+  "suggestedOps.destinationLandsOn": "Egy szimbolikus link másik meghajtóra küldi a fájlokat: {path}",
   "@suggestedOps.destinationLandsOn": {
-    "sourceHash": "d35d382"
+    "sourceHash": "e353c86"
   },
   "suggestedOps.destinationUnknown": "A Cmdr nem tudta ellenőrizni a célmappát",
   "@suggestedOps.destinationUnknown": {

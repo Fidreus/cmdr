@@ -678,7 +678,7 @@
   },
   "settings.indexing.enabled.label": "{platform, select, windows {Meghajtó indexelése} other {Meghajtó indexelése}}",
   "@settings.indexing.enabled.label": {
-    "sourceHash": "38d916b"
+    "sourceHash": "daea02c"
   },
   "settings.indexing.enabled.description": "A háttérben indexeli a meghajtót az azonnali mappaméretekért.",
   "@settings.indexing.enabled.description": {
@@ -1161,9 +1161,9 @@
   "@settings.behavior.notifications.keepUntilClosed.label": {
     "sourceHash": "bc58ecc"
   },
-  "settings.behavior.notifications.keepUntilClosed.description": "Ahelyett, hogy néhány másodperc után eltűnnének.",
+  "settings.behavior.notifications.keepUntilClosed.description": "Különben néhány másodperc után eltűnnek.",
   "@settings.behavior.notifications.keepUntilClosed.description": {
-    "sourceHash": "2df854c"
+    "sourceHash": "265e55f"
   },
   "settings.behavior.notifications.keepUntilClosed.keywords": "buborék, értesítés, időkorlát, idő, eltűnik, eltűnés, elvetés, bezárás, megtartás, kisegítő lehetőségek",
   "@settings.behavior.notifications.keepUntilClosed.keywords": {
@@ -1206,9 +1206,9 @@
   "@settings.search.autoApply.label": {
     "sourceHash": "06b0f9f"
   },
-  "settings.search.autoApply.description": "{platform, select, windows {A keresések 1 másodperccel azután indulnak, hogy abbahagytad a gépelést. Az AI-keresések várnak, mert pénzbe kerülnek. Ha ez ki van kapcsolva, nyomd meg az Entert, vagy válaszd a futtatás gombot.} other {A keresések 1 másodperccel azután indulnak, hogy abbahagytad a gépelést. Az AI-keresések várnak, mert pénzbe kerülnek. Ha ez ki van kapcsolva, nyomd meg az Entert, vagy kattints a futtatás gombra.}}",
+  "settings.search.autoApply.description": "{platform, select, windows {A keresések 1 másodperccel azután indulnak, hogy abbahagytad a gépelést. Az AI-keresések az Enterre várnak, mert pénzbe kerülnek. Ha ez ki van kapcsolva, nyomd meg az Entert, vagy válaszd a futtatás gombot.} other {A keresések 1 másodperccel azután indulnak, hogy abbahagytad a gépelést. Az AI-keresések az Enterre várnak, mert pénzbe kerülnek. Ha ez ki van kapcsolva, nyomd meg az Entert, vagy kattints a futtatás gombra.}}",
   "@settings.search.autoApply.description": {
-    "sourceHash": "3aa9f59"
+    "sourceHash": "5880ce0"
   },
   "settings.search.autoApply.summary": "Gépelés közben lefuttatja a név- és regex-kereséseket. Az AI-keresések az Enterre várnak.",
   "@settings.search.autoApply.summary": {
@@ -1286,9 +1286,9 @@
   "@settings.ai.reasoningEfforts.description": {
     "sourceHash": "0a6d851"
   },
-  "settings.ai.reasoningEfforts.summary": "A több gondolkodás segít a trükkös feladatoknál, de lassabb, és többe kerül.",
+  "settings.ai.reasoningEfforts.summary": "A magasabb beállítás segít a trükkös feladatoknál, de lassabb, és többe kerül.",
   "@settings.ai.reasoningEfforts.summary": {
-    "sourceHash": "5c3f87f"
+    "sourceHash": "2e2d5cc"
   },
   "settings.ai.reasoningEfforts.keywords": "érvelés mértéke, erőfeszítés, ráfordítás, érvelés, gondolkodás, gondolkodik, mélység, sebesség, költség, minőség",
   "@settings.ai.reasoningEfforts.keywords": {
@@ -1367,9 +1367,9 @@
   "@settings.network.requireSmbEncryption.description": {
     "sourceHash": "6025cf4"
   },
-  "settings.network.requireSmbEncryption.summary": "A nem titkosítható megosztások nem nyílnak meg, vendégként pedig be kell jelentkezned.",
+  "settings.network.requireSmbEncryption.summary": "A titkosítást nem támogató megosztások nem nyílnak meg, és vendégként való csatlakozás helyett be kell jelentkezned.",
   "@settings.network.requireSmbEncryption.summary": {
-    "sourceHash": "bc73348"
+    "sourceHash": "865c6db"
   },
   "settings.network.requireSmbEncryption.keywords": "titkosít, titkosított, rejtjelezés, biztonság, biztonságos, adatvédelem, védelem",
   "@settings.network.requireSmbEncryption.keywords": {
@@ -1652,9 +1652,9 @@
   "@settings.analytics.enabled.label": {
     "sourceHash": "89b309e"
   },
-  "settings.analytics.enabled.description": "Kérlek, kapcsold be, hogy a nyílt béta alatt lássuk, mely funkciók fontosak.\nEgy véletlenszerű azonosítóhoz kötődik, nem a nevedhez vagy az e-mail-címedhez.\nA Cmdr soha nem küld fájlneveket, útvonalakat, keresési kifejezéseket vagy AI-promptokat.\nHa ki van kapcsolva, a Cmdr semmilyen statisztikát nem küld.",
+  "settings.analytics.enabled.description": "Kérlek, kapcsold be, hogy a nyílt béta alatt lássuk, mely funkciók fontosak.\nA statisztika egy véletlenszerű azonosítóhoz kötődik, nem a nevedhez vagy az e-mail-címedhez.\nA Cmdr soha nem küld fájlneveket, útvonalakat, keresési kifejezéseket vagy AI-promptokat.\nHa ki van kapcsolva, a Cmdr semmilyen statisztikát nem küld.",
   "@settings.analytics.enabled.description": {
-    "sourceHash": "c7057bd"
+    "sourceHash": "c954f5c"
   },
   "settings.analytics.enabled.keywords": "analitika, használat, használati statisztika, statisztika, adatvédelem, telemetria, béta, követés, kikapcsolás, leiratkozás",
   "@settings.analytics.enabled.keywords": {
@@ -2032,9 +2032,9 @@
   "@settings.advanced.logLlmCalls.label": {
     "sourceHash": "f865b3e"
   },
-  "settings.advanced.logLlmCalls.description": "{platform, select, macos {A Cmdr az llm-logs mappába írja őket hibakereséshez. Ezek a fájlok a Mac-eden maradnak.} windows {A Cmdr az llm-logs mappába írja őket hibakereséshez. Ezek a fájlok a gépeden maradnak.} other {A Cmdr az llm-logs mappába írja őket hibakereséshez. Ezek a fájlok a számítógépeden maradnak.}}",
+  "settings.advanced.logLlmCalls.description": "{platform, select, macos {A Cmdr hibakereséshez az llm-logs mappába írja az AI-kéréseket és -válaszokat. Ezek a fájlok a Mac-eden maradnak.} windows {A Cmdr hibakereséshez az llm-logs mappába írja az AI-kéréseket és -válaszokat. Ezek a fájlok a gépeden maradnak.} other {A Cmdr hibakereséshez az llm-logs mappába írja az AI-kéréseket és -válaszokat. Ezek a fájlok a számítógépeden maradnak.}}",
   "@settings.advanced.logLlmCalls.description": {
-    "sourceHash": "c7e917a"
+    "sourceHash": "77cf5c9"
   },
   "settings.advanced.logLlmCalls.summary": "Helyben elment minden AI-kérést és -választ, a fájlútvonalakkal együtt.",
   "@settings.advanced.logLlmCalls.summary": {
@@ -2514,7 +2514,7 @@
   },
   "settings.section.driveIndexing": "{platform, select, windows {Meghajtó indexelése} other {Meghajtó indexelése}}",
   "@settings.section.driveIndexing": {
-    "sourceHash": "38d916b"
+    "sourceHash": "daea02c"
   },
   "settings.section.imageIndexing": "Képek indexelése",
   "@settings.section.imageIndexing": {
@@ -2641,7 +2641,7 @@
   },
   "settings.askCmdr.proactive.description": "A Cmdr figyeli azokat a mappákat, amelyekben dolgozol, hogy találjon valamit, amit érdemes javasolnia.",
   "@settings.askCmdr.proactive.description": {
-    "sourceHash": "e4261b4"
+    "sourceHash": "12a2adf"
   },
   "settings.askCmdr.proactive.summary": "A Cmdr egy javaslattal kezd beszélgetést. Semmi nem indul el, amíg jóvá nem hagyod.",
   "@settings.askCmdr.proactive.summary": {
@@ -3048,7 +3048,7 @@
   },
   "settings.appearance.appColorHintPrefix": "{platform, select, macos {A rendszer témaszínének módosításához nyisd meg:} windows {A rendszer kiemelőszínének módosításához nyisd meg} other {A rendszer kiemelőszínének módosításához nyisd meg}}",
   "@settings.appearance.appColorHintPrefix": {
-    "sourceHash": "f06932f"
+    "sourceHash": "d5f952e"
   },
   "settings.appearance.appColorHintLink": "{platform, select, macos {{systemSettings} > {appearance}} windows {a Gépház > Személyre szabás > Színek oldalt} other {a rendszer megjelenési beállításait}}",
   "@settings.appearance.appColorHintLink": {
@@ -3296,9 +3296,9 @@
   "@settings.securityLog.enabled.label": {
     "sourceHash": "9f5e32e"
   },
-  "settings.securityLog.enabled.description": "Feljegyzést vezet a biztonság szempontjából fontos változásokról és elutasításokról, például a felhő-AI-hozzájárulásról, egy frissítés telepítéséről, vagy arról, ha az MCP-szerver elutasít egy appot. Nem tartalmaz fájlneveket, tartalmakat vagy jelszavakat.",
+  "settings.securityLog.enabled.description": "A Cmdr rögzíti a biztonság szempontjából fontos változásokat és elutasításokat, például a felhő-AI-hozzájárulást, egy frissítés telepítését, vagy azt, ha az MCP-szerver elutasít egy appot. A feljegyzések nem tartalmaznak fájlneveket, tartalmakat vagy jelszavakat.",
   "@settings.securityLog.enabled.description": {
-    "sourceHash": "3692a3d"
+    "sourceHash": "4e32912"
   },
   "settings.securityLog.enabled.summary": "{platform, select, macos {A biztonsági események kis, helyi feljegyzése. Soha nem hagyja el a Macet.} windows {A biztonsági események kis, helyi feljegyzése. Soha nem hagyja el a gépedet.} other {A biztonsági események kis, helyi feljegyzése. Soha nem hagyja el a számítógépedet.}}",
   "@settings.securityLog.enabled.summary": {
@@ -3609,9 +3609,9 @@
   "@settings.adb.install.intro": {
     "sourceHash": "9f7a0f4"
   },
-  "settings.adb.pathPlaceholder": "Automatikus keresés",
+  "settings.adb.pathPlaceholder": "A Cmdr megkeresi",
   "@settings.adb.pathPlaceholder": {
-    "sourceHash": "14fac78"
+    "sourceHash": "0cad03a"
   },
   "settings.adb.browse": "Böngészés…",
   "@settings.adb.browse": {

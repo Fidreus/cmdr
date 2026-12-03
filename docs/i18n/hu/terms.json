@@ -4691,5 +4691,83 @@
     "chosen": "futtatókörnyezet",
     "confidence": "high",
     "sources": "ms TBX runtime → (közös nyelvi) futtatókörnyezet; the catalog's ai.local.installStepExtracting (Futtatókörnyezet kicsomagolása)"
+  },
+  "ai-take": {
+    "chosen": "AI-vélemény",
+    "accept": ["vélemény"],
+    "forms": "the column, setting, and command → AI-vélemény (Az AI-vélemény leállítása, AI-vélemény a „Mesélj erről” kártyán); a short take → rövid vélemény; its take → a véleménye",
+    "confidence": "high",
+    "sources": "No pile entry (a Cmdr feature name); the shipped catalog uses AI-vélemény / vélemény in all 8 keys (aboutThis.verdict.*, commands.aboutThisStopVerdict.label, settings.aboutThis.aiVerdict.label)",
+    "note": "vélemény over komment/értékelés: everyday word, already shipped consistently; the AI- prefix takes a hyphen like AI-funkciók."
+  },
+  "operating-system": {
+    "chosen": "rendszer",
+    "accept": ["rendszer"],
+    "forms": "the system (as actor) → a rendszer (A rendszer zárva tart…); set up by the system → a rendszer hozta létre; for the system → a rendszer számára",
+    "confidence": "high",
+    "sources": "macOS Finder (RN4, RN5, FI15: reserved for the system → a rendszer számára van fenntartva; RN3.1 The system treats… → A rendszer… kezeli); Thunar (by the system → a rendszerről); shipped catalog, about 30 keys"
+  },
+  "system-drive": {
+    "chosen": "rendszermeghajtó",
+    "accept": ["rendszermeghajt", "rendszerlemez"],
+    "forms": "Windows' system drive → a rendszermeghajtó, your → a rendszermeghajtód, on it → a rendszermeghajtódon; Linux's system disk → a rendszerlemez, a rendszerlemezeden",
+    "confidence": "high",
+    "sources": "Microsoft TBX (system drive → rendszermeghajtó); Thunar (System Drive → Rendszermeghajtó); shipped catalog (rendszermeghajtó in every windows branch, rendszerlemez in every Linux branch)",
+    "note": "Linux's system disk keeps rendszerlemez (rendszer + lemez, where English says disk), as the startup-disk ruling's other form and the shipped Linux branches write it; tentative for that form, no pile hit for system disk."
+  },
+  "hardware": {
+    "chosen": "hardver",
+    "accept": ["hardver"],
+    "forms": "hardware-level → hardveres szintű; NAS hardware → NAS-hardver",
+    "confidence": "high",
+    "sources": "macOS System Settings (SECTION_HARDWARE → Hardver); Microsoft TBX (hardware → hardver); shipped catalog (3 keys)"
+  },
+  "library-folder": {
+    "chosen": "Könyvtár mappa",
+    "accept": ["Könyvtár"],
+    "forms": "your Library → a Könyvtár mappád; in your Library → a Könyvtár mappádban; the computer's Library folder → a számítógép Könyvtár mappája",
+    "avoid": [
+      {
+        "form": "könyvtár (bare, lowercase)",
+        "why": "könyvtár is the catalog's word for directory; the Finder name Könyvtár is capitalized and carries the base word mappa"
+      }
+    ],
+    "confidence": "high",
+    "sources": "macOS Finder (Library → Könyvtár, Localizable.json and KIND_FORMATTER_19_1); shipped catalog (6 keys, aboutThis.*)"
+  },
+  "dev-tool": {
+    "chosen": "parancssori eszköz",
+    "accept": ["eszköz"],
+    "forms": "Docker's command-line tool → a Docker parancssori eszköze; .NET's command-line tools → a .NET parancssori eszközei; the tool is installed → az eszköz telepítve van",
+    "confidence": "high",
+    "sources": "Microsoft TBX (command-line tool → parancssori eszköz, “A program that runs from the command line”); shipped catalog (5 keys, aboutThis.homeTool.*)"
+  },
+  "photo-location": {
+    "chosen": "készítési hely",
+    "accept": ["készítési hely", "hol készült"],
+    "forms": "without its location → a készítési helye nélkül; camera details and location → kameraadatai és készítési helye",
+    "avoid": [
+      {
+        "form": "helyzet",
+        "why": "macOS's Helyzet (PV5, PV56) is a Finder preview field and reads as position; a bare hely is too vague beside the folder sense of location"
+      }
+    ],
+    "confidence": "high",
+    "sources": "docs/i18n/hu/decisions.md § Belenézés a fájlokba; Microsoft TBX (location, a geographic point → hely); shipped catalog (3 keys)"
+  },
+  "release-notes": {
+    "chosen": "kiadási megjegyzések",
+    "accept": ["megjegyzés", "jegyzet"],
+    "forms": "update notes (the post-update popup) → frissítési jegyzetek, no more update notes → nincs több frissítési jegyzet",
+    "confidence": "tentative",
+    "sources": "Microsoft TBX (release notes → kiadási megjegyzések / kibocsátási megjegyzések); shipped catalog (whatsNew.optOutToast: frissítési jegyzet; settings.whatsNew.showOnUpdate.keywords)",
+    "note": "No macOS or Linux hit. The user-facing update notes read frissítési jegyzet, the everyday word for what the popup shows."
+  },
+  "theme": {
+    "chosen": "téma",
+    "accept": ["téma", "témá"],
+    "forms": "Theme mode → Témamód; system theme color → a rendszer témaszíne",
+    "confidence": "high",
+    "sources": "Microsoft TBX (theme → téma); Double Commander (Icon theme → Ikon téma); shipped catalog (settings.appearance.card.theme, settings.theme.mode.label, settings.appearance.appColor.*)"
   }
 }
