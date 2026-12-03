@@ -229,6 +229,10 @@
   "@fileExplorer.errorPane.tryAgain": {
     "sourceHash": "d8b8392"
   },
+  "fileExplorer.errorPane.connectThroughServers": "Connect through Servers",
+  "@fileExplorer.errorPane.connectThroughServers": {
+    "sourceHash": "8e96dfa"
+  },
   "fileExplorer.errorPane.openSmbEncryptionSetting": "SMB-beállítások megnyitása",
   "@fileExplorer.errorPane.openSmbEncryptionSetting": {
     "sourceHash": "f428144"
