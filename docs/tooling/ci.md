@@ -903,10 +903,10 @@ Where the score stands (public API, 2026-10-13: 7.6, with Vulnerabilities at 5 a
   (root, `convert-clip-model/`, `fuzz/`, `benchmarks/smb/`, `scripts/release-finish/`) ignore what can't put the shipped
   app at risk, each with its reason: the frozen CLIP-conversion pins, Linux-only GTK/Wayland crates, build- and
   test-only crates, dev-only npm tooling with no fix, "unmaintained" notices with no known vulnerability (`ttf-parser`,
-  five `unic-*` crates, each naming the upgrade that drops it), and `rsa`, whose Marvin timing attack needs a decryption
-  oracle our client-side SSH signing isn't (`deny.toml` holds the analysis). ❌ Never ignore a vulnerability that
-  applies to the shipped app. Preview with `pnpm check osv`; ❌ not a bare `osv-scanner scan source -r .` in a worktree,
-  whose walk silently finds nothing (the main clone ignores `.claude/worktrees/`).
+  five `unic-*` crates, each naming the upgrade that drops it), and `block-buffer` 0.10's corrupt-cursor panic, which no
+  input in the app can trigger. ❌ Never ignore a vulnerability that applies to the shipped app. Preview with
+  `pnpm check osv`; ❌ not a bare `osv-scanner scan source -r .` in a worktree, whose walk silently finds nothing (the
+  main clone ignores `.claude/worktrees/`).
 - **Pinned-Dependencies' container half**: every pulled image is digest-pinned, and Renovate's `docker images` group
   keeps the digests fresh (`renovate.json`). Two accepted gaps hold it at 9: `FROM ${BASE_IMAGE}` in the E2E
   `Dockerfile` (our own locally built base, with no registry digest) and the website `Dockerfile`'s

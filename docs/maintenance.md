@@ -42,9 +42,8 @@ automate it, and survives `oxfmt` (which collapses whitespace in regular markdow
   in osv but not deny means "real, but nothing we ship links it": upgrade it anyway when you can (Scorecard counts it),
   else ignore it with a reason.
 - **Review the `osv-scanner.toml` ignores**: one beside each lockfile, each entry with its reason and removal condition.
-  `RUSTSEC-2023-0071` (the Marvin timing attack in `rsa`, via `russh`) keeps its full analysis in the matching
-  `deny.toml` ignore entry, so start there; if the upstream fix landed, remove both. Frequency: quarterly, batched with
-  the allowlist cutback.
+  When an entry's fix has shipped, upgrade and remove it (and its `deny.toml` twin, if any). Frequency: quarterly,
+  batched with the allowlist cutback.
 
 ### Codebase health
 
