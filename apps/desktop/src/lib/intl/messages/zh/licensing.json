@@ -432,9 +432,9 @@
   "@licensing.section.includedUpdates": {
     "sourceHash": "147b1b6"
   },
-  "licensing.section.includedAi": "Cmdr AI，测试期间免费，可使用你自己的密钥，或在本地运行",
+  "licensing.section.includedAi": "Cmdr AI，测试期间免费，可使用你自己的 API 密钥，或在本地运行",
   "@licensing.section.includedAi": {
-    "sourceHash": "1fec548"
+    "sourceHash": "96ef46c"
   },
   "licensing.section.commercialNeeded": "把 Cmdr 用于工作（包括本职工作、合同工作或你自己的生意）需要商业许可证。你可以先在工作中试用，最多 14 天。",
   "@licensing.section.commercialNeeded": {

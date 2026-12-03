@@ -153,7 +153,7 @@
   },
   "operationLog.tree.backfillProgress": "{count, plural, other {已读取 {doneText} 个，共 {totalText} 个项目}}",
   "@operationLog.tree.backfillProgress": {
-    "sourceHash": "230eb62"
+    "sourceHash": "51725d2"
   },
   "operationLog.tree.indexesBuilding": "更新之后，Cmdr 正在准备你的历史记录。项目马上就会显示出来。",
   "@operationLog.tree.indexesBuilding": {

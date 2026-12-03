@@ -4419,5 +4419,64 @@
     "chosen": "运行时",
     "confidence": "high",
     "sources": "ms TBX runtime → 运行时; the catalog's ai.local.installStepExtracting (正在解压运行时)"
+  },
+  "ai-take": {
+    "chosen": "解读",
+    "confidence": "high",
+    "sources": "catalog (all 8 keys: AI 解读, 停止 AI 解读, 一段简短的解读); no OS term in the pile",
+    "forms": "the column, setting, and command → AI 解读 (停止 AI 解读, “介绍一下这个”中的 AI 解读); a short take → 一段简短的解读; got its take wrong → 解读得不对",
+    "avoid": [
+      {
+        "form": "看法",
+        "why": "reads as the AI's opinion on the user's choice; the card shows a neutral short reading of the facts"
+      }
+    ]
+  },
+  "operating-system": {
+    "chosen": "系统",
+    "accept": ["操作系统"],
+    "confidence": "high",
+    "sources": "catalog (every key: 系统不允许…, 由系统建立, 系统连接); MS TBX operating system → 操作系统; Nautilus and Double Commander 操作系统",
+    "forms": "the system as an actor → 系统 (系统不向 Cmdr 开放…); spelled out where English says operating system → 操作系统"
+  },
+  "system-drive": {
+    "chosen": "系统驱动器",
+    "confidence": "high",
+    "sources": "MS TBX system drive → 系统驱动器; Thunar System Drive → 系统驱动器; MS TBX system disk → 系统盘",
+    "forms": "Windows' system drive → 系统驱动器; Linux's system disk (the other branch) → 系统盘",
+    "other": {
+      "chosen": "系统盘",
+      "note": "Linux's system disk: MS TBX system disk → 系统盘 (also 启动盘 / 安装盘, which read as install media); the low-space and indexing family already says 系统盘."
+    }
+  },
+  "hardware": {
+    "chosen": "硬件",
+    "confidence": "high",
+    "sources": "macOS System Settings SECTION_HARDWARE → 硬件; MS TBX hardware → 硬件; catalog 硬件层面, NAS 硬件",
+    "forms": "hardware-level → 硬件层面"
+  },
+  "library-folder": {
+    "chosen": "资源库",
+    "confidence": "high",
+    "sources": "macOS Finder Library → 资源库; catalog (aboutThis.standardFolder.homeLibrary 你的“资源库”文件夹)",
+    "forms": "the folder named as a folder → “资源库”文件夹 (quoted); in your Library → 你的资源库中",
+    "note": "Not Microsoft's 库 (a programming library); Finder names ~/Library 资源库."
+  },
+  "dev-tool": {
+    "chosen": "工具",
+    "confidence": "high",
+    "sources": "MS TBX command-line tool → 命令行工具; catalog aboutThis.homeTool.* (Docker 的命令行工具)",
+    "forms": "command-line tool → 命令行工具; the tool is installed → 这个工具是否已安装"
+  },
+  "photo-location": {
+    "chosen": "拍摄地点",
+    "confidence": "high",
+    "sources": "macOS Photos 地点; catalog (相机信息和拍摄地点, 不含拍摄地点); style.md keeps 位置 for file-system locations",
+    "avoid": [
+      {
+        "form": "位置",
+        "why": "reserved for a file-system location in this catalog"
+      }
+    ]
   }
 }

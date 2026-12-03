@@ -212,9 +212,9 @@
   "@suggestedOps.folderWillBeCreatedTooltip": {
     "sourceHash": "2d28b7c"
   },
-  "suggestedOps.destinationLandsOn": "有一个链接会把文件送到另一个驱动器：{path}",
+  "suggestedOps.destinationLandsOn": "有一个符号链接会把文件送到另一个驱动器：{path}",
   "@suggestedOps.destinationLandsOn": {
-    "sourceHash": "d35d382"
+    "sourceHash": "e353c86"
   },
   "suggestedOps.destinationUnknown": "Cmdr 无法检查目标文件夹",
   "@suggestedOps.destinationUnknown": {

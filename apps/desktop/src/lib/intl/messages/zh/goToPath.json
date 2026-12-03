@@ -33,7 +33,7 @@
   },
   "goToPath.dialog.throughLinkHint": "“..”跟在符号链接后面，所以这个路径通往 {dir}。",
   "@goToPath.dialog.throughLinkHint": {
-    "sourceHash": "1a3b3e1"
+    "sourceHash": "31d52fc"
   },
   "goToPath.toast.landedOnAncestor": "<req>{requested}</req> 不存在，所以我们带你前往了 <land>{landed}</land>。",
   "@goToPath.toast.landedOnAncestor": {
