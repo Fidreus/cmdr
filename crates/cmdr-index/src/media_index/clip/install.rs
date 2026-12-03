@@ -159,7 +159,12 @@ impl ClipDownload {
     /// download's bytes never reach the extractor, so a half-model can't be assembled
     /// and loaded. A failure leaves the archive in place for a retry.
     pub fn install(&self) -> Result<(), InstallError> {
-        install_tower(&self.destination, self.tower.sha256, &self.model_dir)?;
+        install_tower(
+            &self.destination,
+            self.tower.sha256,
+            self.tower.package_dir,
+            &self.model_dir,
+        )?;
         let _ = std::fs::remove_file(&self.destination);
         Ok(())
     }
@@ -281,10 +286,42 @@ pub(crate) fn verify_checksum(zip_path: &Path, expected: &str) -> Result<(), Ins
 /// into `model_dir`. The verify-before-unpack order is the data-safety guarantee — a
 /// truncated download's bytes never reach the extractor, so a half-model can't be
 /// assembled and loaded.
-pub(crate) fn install_tower(zip_path: &Path, expected_sha: &str, model_dir: &Path) -> Result<(), InstallError> {
+pub(crate) fn install_tower(
+    zip_path: &Path,
+    expected_sha: &str,
+    package_dir: &str,
+    model_dir: &Path,
+) -> Result<(), InstallError> {
     verify_checksum(zip_path, expected_sha)?;
     std::fs::create_dir_all(model_dir)?;
-    unzip_into(zip_path, model_dir)
+    // Whatever an earlier install left for this tower goes first, marker before files: a
+    // crash past here reads as not installed, never as the new model. The stale compiled
+    // `.mlmodelc` matters most, since the loader prefers it over a fresh source.
+    let marker = marker_path_for(model_dir, package_dir);
+    remove_if_present(&marker)?;
+    let package = model_dir.join(package_dir);
+    remove_dir_if_present(&package.with_extension("mlmodelc"))?;
+    remove_dir_if_present(&package)?;
+    unzip_into(zip_path, model_dir)?;
+    // Written last and renamed into place, so the marker only ever names a complete unpack.
+    let staged = marker.with_extension("sha256.partial");
+    std::fs::write(&staged, expected_sha)?;
+    std::fs::rename(&staged, &marker)?;
+    Ok(())
+}
+
+fn remove_if_present(path: &Path) -> std::io::Result<()> {
+    match std::fs::remove_file(path) {
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
+        other => other,
+    }
+}
+
+fn remove_dir_if_present(path: &Path) -> std::io::Result<()> {
+    match std::fs::remove_dir_all(path) {
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
+        other => other,
+    }
 }
 
 /// Extract every entry of `zip_path` under `dest_dir`, rejecting any entry whose path would
@@ -321,6 +358,24 @@ pub(crate) fn package_path(model_dir: &Path, tower: &ClipTowerSpec) -> PathBuf {
     model_dir.join(tower.package_dir)
 }
 
+/// The marker recording which pinned artifact a tower was unpacked from: its zip's SHA-256,
+/// written once the unpack completes.
+pub(crate) fn marker_path(model_dir: &Path, tower: &ClipTowerSpec) -> PathBuf {
+    marker_path_for(model_dir, tower.package_dir)
+}
+
+fn marker_path_for(model_dir: &Path, package_dir: &str) -> PathBuf {
+    model_dir.join(format!("{package_dir}.sha256"))
+}
+
+/// Record `tower` as installed from its pinned artifact, for tests that fake an install
+/// without a zip.
+#[cfg(test)]
+pub(crate) fn mark_current_for_test(model_dir: &Path, tower: &ClipTowerSpec) {
+    std::fs::create_dir_all(model_dir).expect("create the model dir");
+    std::fs::write(marker_path(model_dir, tower), tower.sha256).expect("write the marker");
+}
+
 /// A tower's compiled `.mlmodelc` directory (sibling of the `.mlpackage`). This is what the
 /// worker actually loads; it's kept after the `.mlpackage` source is reclaimed (plan M5a).
 pub(crate) fn compiled_path(model_dir: &Path, tower: &ClipTowerSpec) -> PathBuf {
@@ -340,9 +395,16 @@ pub(crate) fn compiled_path(model_dir: &Path, tower: &ClipTowerSpec) -> PathBuf 
 /// download flow refetches the pinned zip.
 pub(crate) fn is_installed(data_dir: &Path) -> bool {
     let dir = clip_model_dir(data_dir);
-    CLIP_TOWERS
-        .iter()
-        .all(|t| package_path(&dir, t).is_dir() || compiled_path(&dir, t).is_dir())
+    CLIP_TOWERS.iter().all(|t| tower_is_current(&dir, t))
+}
+
+/// Whether `tower` under `model_dir` is THE pinned artifact: its marker names the pinned
+/// zip's SHA-256, and its source or compiled model is on disk. A tower with no marker (an
+/// install from before markers, or an interrupted one) or another artifact's marker is
+/// stale: the loader refuses it, and the download flow replaces it.
+pub(crate) fn tower_is_current(model_dir: &Path, tower: &ClipTowerSpec) -> bool {
+    let pinned = std::fs::read_to_string(marker_path(model_dir, tower)).is_ok_and(|m| m.trim() == tower.sha256);
+    pinned && (package_path(model_dir, tower).is_dir() || compiled_path(model_dir, tower).is_dir())
 }
 
 /// Delete a tower's downloaded `.mlpackage` source once its compiled `.mlmodelc` exists (plan
@@ -376,16 +438,23 @@ pub(crate) fn drop_compiled(model_dir: &Path, tower: &ClipTowerSpec) -> std::io:
     Ok(())
 }
 
-/// The CLIP provenance stamp for staleness (`media_status.clip_stamp`): the model id +
-/// the OS version, so a model change OR an OS upgrade (which recompiles `.mlmodelc` and can
-/// drift ANE output) re-embeds. `None` when no model is installed.
+/// The CLIP provenance stamp for staleness (`media_status.clip_stamp`): the model id, the
+/// image-tower artifact that produces every stored embedding, and the OS version, so a
+/// model change, a different artifact, OR an OS upgrade (which recompiles `.mlmodelc` and
+/// can drift ANE output) re-embeds. `None` unless the pinned towers are installed
+/// ([`is_installed`]), so a stamp only ever names the artifact actually on disk.
 pub(crate) fn installed_stamp(data_dir: &Path) -> Option<String> {
     is_installed(data_dir).then(|| clip_stamp_for(&os_version()))
 }
 
 /// Build the stamp string from an OS-version component (extracted for testing).
+///
+/// The `img=` component arrived with the pin markers: rows stamped before it may have
+/// been embedded by an older image tower that a presence-only install check took for the
+/// pinned one, so every one of them reads stale and re-embeds once.
 fn clip_stamp_for(os: &str) -> String {
-    format!("clip;model={CLIP_MODEL_ID};os={os}")
+    let image_artifact = CLIP_TOWERS[0].sha256.get(..12).unwrap_or(CLIP_TOWERS[0].sha256);
+    format!("clip;model={CLIP_MODEL_ID};img={image_artifact};os={os}")
 }
 
 /// The OS version component of the stamp. On macOS the real `major.minor.patch` (an OS
@@ -462,7 +531,7 @@ mod tests {
         let full = std::fs::read(&zip_path).unwrap();
         std::fs::write(&zip_path, &full[..full.len() / 2]).unwrap();
         let model_dir = dir.path().join("clip-model");
-        let result = install_tower(&zip_path, &full_sha, &model_dir);
+        let result = install_tower(&zip_path, &full_sha, "clip-image.mlpackage", &model_dir);
         assert!(result.is_err(), "a truncated archive must not install");
         assert!(
             !model_dir.join("clip-image.mlpackage").exists(),
@@ -475,7 +544,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let (zip_path, sha) = make_zip(dir.path(), "good.zip", b"model weights");
         let model_dir = dir.path().join("clip-model");
-        install_tower(&zip_path, &sha, &model_dir).expect("verified zip installs");
+        install_tower(&zip_path, &sha, "clip-image.mlpackage", &model_dir).expect("verified zip installs");
         assert!(
             model_dir.join("clip-image.mlpackage/Manifest.json").exists(),
             "the bundle is unpacked after a matching checksum"
@@ -506,6 +575,75 @@ mod tests {
         assert!(s.contains("os=15.1.0"));
     }
 
+    /// The stamp names the exact image-tower artifact that produces stored embeddings, so a
+    /// row embedded by any other artifact (an older model left on disk by an install that
+    /// predates the pin markers) reads CLIP-stale and re-embeds.
+    #[test]
+    fn the_stamp_names_the_pinned_image_tower_artifact() {
+        let s = clip_stamp_for("15.1.0");
+        let pinned = &ClipTower::Image.spec().sha256[..12];
+        assert!(
+            s.contains(&format!("img={pinned}")),
+            "the stamp should name the image artifact: {s}"
+        );
+    }
+
+    // ── "Installed" means THE pinned artifacts, not "some files with the right names" ──
+
+    /// Regression: an install from before a model change kept its old `.mlmodelc` under the
+    /// same directory names, so a presence check read it as the new model, never offered the
+    /// download, and stamped the old model's embeddings with the new model's id.
+    #[test]
+    fn tower_dirs_without_the_pinned_marker_are_not_installed() {
+        let dir = tempfile::tempdir().unwrap();
+        let data_dir = dir.path();
+        let model_dir = clip_model_dir(data_dir);
+        for t in CLIP_TOWERS {
+            make_dir(&compiled_path(&model_dir, t));
+        }
+        assert!(!is_installed(data_dir), "no marker ⇒ unknown model ⇒ not installed");
+        assert_eq!(installed_stamp(data_dir), None, "an unknown model stamps nothing");
+
+        // A marker for some other artifact is just as stale.
+        for t in CLIP_TOWERS {
+            std::fs::write(marker_path(&model_dir, t), "0123456789abcdef").unwrap();
+        }
+        assert!(!is_installed(data_dir), "another artifact's marker ⇒ not installed");
+
+        for t in CLIP_TOWERS {
+            mark_current_for_test(&model_dir, t);
+        }
+        assert!(is_installed(data_dir), "the pinned markers ⇒ installed");
+        assert!(installed_stamp(data_dir).is_some());
+    }
+
+    /// Installing a tower drops whatever an earlier install left for it (above all a stale
+    /// compiled `.mlmodelc`, which the loader would otherwise prefer over the new source)
+    /// and records the artifact it unpacked.
+    #[test]
+    fn installing_a_tower_replaces_its_stale_artifacts_and_records_the_pin() {
+        let dir = tempfile::tempdir().unwrap();
+        let (zip_path, sha) = make_zip(dir.path(), "good.zip", b"new model weights");
+        let model_dir = dir.path().join("clip-model");
+        let stale_compiled = model_dir.join("clip-image.mlmodelc");
+        make_dir(&stale_compiled);
+        make_dir(&model_dir.join("clip-image.mlpackage"));
+
+        install_tower(&zip_path, &sha, "clip-image.mlpackage", &model_dir).expect("verified zip installs");
+
+        assert!(!stale_compiled.exists(), "the old compiled model is gone");
+        assert!(
+            !model_dir.join("clip-image.mlpackage/weights.bin").exists(),
+            "the old source's files are gone"
+        );
+        assert!(model_dir.join("clip-image.mlpackage/Manifest.json").exists());
+        assert_eq!(
+            std::fs::read_to_string(model_dir.join("clip-image.mlpackage.sha256")).unwrap(),
+            sha,
+            "the marker names the artifact just unpacked"
+        );
+    }
+
     // ── M5a: is_installed is package-OR-compiled, and the reclaim/fallback fs helpers ──
 
     /// Make a fake tower directory (`.mlpackage` or `.mlmodelc`) with one file inside.
@@ -524,6 +662,7 @@ mod tests {
         // Only the compiled `.mlmodelc` for BOTH towers (the post-reclaim steady state).
         for t in CLIP_TOWERS {
             make_dir(&compiled_path(&model_dir, t));
+            mark_current_for_test(&model_dir, t);
         }
         assert!(
             is_installed(data_dir),

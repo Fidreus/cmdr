@@ -36,8 +36,10 @@ two would silently rank across incompatible spaces.
 Staleness is two-part (`store::needs_enrichment` for Vision by `engine_version`; `store::needs_clip` for CLIP by
 `clip_stamp`), decoupled on purpose (plan M3 Q5): installing/upgrading the CLIP model re-embeds CLIP for every image
 WITHOUT re-running OCR/tags for everyone, and a Vision engine bump re-runs OCR/tags WITHOUT re-embedding CLIP.
-`clip_stamp` is `clip;model={id};os={major.minor.patch}` (the OS component re-embeds after an upgrade, which recompiles
-`.mlmodelc` and can drift ANE output); `None` when no model is installed ⇒ CLIP is never attempted.
+`clip_stamp` is `clip;model={id};img={image zip sha, 12 hex};os={major.minor.patch}` (the `img` component names the
+image artifact that produced the row, so an embedding from any other artifact re-embeds; the OS component re-embeds
+after an upgrade, which recompiles `.mlmodelc` and can drift ANE output); `None` when no model is installed ⇒ CLIP is
+never attempted.
 
 ## One decode, two writer paths
 
@@ -178,11 +180,22 @@ loads on demand, and reclaims its own source". **Tradeoff:** the `.mlmodelc` is 
 can invalidate it, and with the source gone we can't recompile locally. `load_tower` handles this: it prefers the cached
 `.mlmodelc`; if it won't load it drops the stale compiled and, if a `.mlpackage` is still present, recompiles from it;
 if NEITHER a loadable compiled model nor a source remains, it returns `NotAvailable` having deleted the stale compiled —
-so `is_installed` (now **`.mlpackage` OR `.mlmodelc` present per tower**) flips to `false` and the standard
+so `is_installed` (**the pinned marker plus `.mlpackage` OR `.mlmodelc` per tower**) flips to `false` and the standard
 `media_index_download_clip_model` flow refetches the pinned zip (same sha contract). A rare ~200 MB re-download vs ~550
 MB saved on every launch, and never a crash or a silently-dead feature. The filesystem decisions (`is_installed`,
 `reclaim_source_package`, `drop_compiled`) are unit tested; the FFI compile/load around them isn't (needs Core ML + the
 real model).
+
+**Decision: "installed" is the pinned artifact, recorded by a marker.** `install_tower` drops whatever an earlier
+install left for that tower (its marker, then its `.mlmodelc` and `.mlpackage`), unpacks, and only then writes
+`<package_dir>.sha256` holding the zip hash it verified (staged and renamed, so a crash mid-unpack reads as not
+installed). `tower_is_current` requires that marker to equal the pinned hash; `is_installed` requires it of both towers,
+and `Towers` refuses to load a non-current tower (uncached, so the next job after a download loads). **Why:** a
+presence-only check read an older model under the same dir names as the pinned one: the app never offered the upgrade,
+and the loader (which prefers a cached `.mlmodelc`) embedded with the old tower under the new model's stamp. An install
+from before the markers carries none, so it reads as not installed and the settings card offers the download again; the
+stamp's `img=` component re-embeds every row stamped before it once, since those rows' producing artifact is unknown.
+Until a row re-embeds, its old vector stays searchable (the same window any model or OS change has).
 
 ## The query path
 

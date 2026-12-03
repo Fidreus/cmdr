@@ -12,7 +12,7 @@
 use std::path::{Path, PathBuf};
 
 use super::ClipError;
-use super::install::{ClipTower, package_path, reclaim_source_package};
+use super::install::{ClipTower, package_path, reclaim_source_package, tower_is_current};
 use super::tokenizer::CONTEXT_LENGTH;
 
 /// The CLIP embedding dimensionality (OpenAI CLIP ViT-B/32). Both towers output this.
@@ -117,6 +117,12 @@ impl<E: TowerEngine> Towers<E> {
             ClipTower::Image => image,
             ClipTower::Text => text,
         };
+        // Only the pinned artifact ever loads: a tower an older install left on disk would
+        // embed in another model's space under this model's stamp. The refusal isn't cached,
+        // so the job after the download lands loads the new tower.
+        if slot.is_none() && !tower_is_current(model_dir, which.spec()) {
+            return Err(ClipError::NotAvailable);
+        }
         let model = slot
             .get_or_insert_with(|| load_and_reclaim(engine, model_dir, which))
             .as_ref()
@@ -181,7 +187,7 @@ mod tests {
     use std::cell::RefCell;
 
     use super::*;
-    use crate::media_index::clip::install::{ClipTowerSpec, clip_model_dir, compiled_path};
+    use crate::media_index::clip::install::{ClipTowerSpec, clip_model_dir, compiled_path, mark_current_for_test};
 
     /// A tower engine with no Core ML behind it: it records every load and every encode by
     /// tower, and can be told to emit an unusable embedding or to fail one tower's load, so
@@ -271,8 +277,33 @@ mod tests {
         for which in [ClipTower::Image, ClipTower::Text] {
             make_dir(&package_path(&model_dir, which.spec()));
             make_dir(&compiled_path(&model_dir, which.spec()));
+            mark_current_for_test(&model_dir, which.spec());
         }
         model_dir
+    }
+
+    /// Regression: a model dir an older install left (right names, no pin marker) used to
+    /// load and embed as if it were the pinned model. It must never load, and the refusal
+    /// must not be cached: once the download lands the pinned artifact, the next job loads.
+    #[test]
+    fn a_stale_tower_never_loads_and_the_pinned_one_loads_once_it_lands() {
+        let dir = tempfile::tempdir().unwrap();
+        let model_dir = clip_model_dir(dir.path());
+        make_dir(&compiled_path(&model_dir, ClipTower::Image.spec()));
+        let mut towers = Towers::new(FakeEngine::healthy(), model_dir.clone());
+
+        assert!(matches!(
+            towers.encode(ClipInput::Pixels(&image_pixels())),
+            Err(ClipError::NotAvailable)
+        ));
+        assert!(towers.engine.loads.borrow().is_empty(), "a stale tower never loads");
+
+        mark_current_for_test(&model_dir, ClipTower::Image.spec());
+        assert!(
+            towers.encode(ClipInput::Pixels(&image_pixels())).is_ok(),
+            "the pinned artifact loads on the next job"
+        );
+        assert_eq!(*towers.engine.loads.borrow(), vec![ClipTower::Image]);
     }
 
     fn image_pixels() -> Vec<f32> {
@@ -360,6 +391,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let model_dir = clip_model_dir(dir.path());
         make_dir(&compiled_path(&model_dir, ClipTower::Text.spec()));
+        mark_current_for_test(&model_dir, ClipTower::Text.spec());
         let mut towers = Towers::new(FakeEngine::healthy(), model_dir);
 
         towers.encode(ClipInput::Ids(&query_ids())).unwrap();

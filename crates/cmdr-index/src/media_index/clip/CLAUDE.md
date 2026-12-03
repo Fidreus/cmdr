@@ -12,8 +12,8 @@ thread, `install.rs` the pinned download/verify/unpack, `tokenizer.rs` the fixed
   Don't re-gate `want_clip` in a pass; you'd create a second seam that can disagree with the read side.
 - **Staleness is two-part and decoupled on purpose.** `needs_enrichment` (Vision, by `engine_version`) and `needs_clip`
   (by `clip_stamp`) move independently, so installing a model re-embeds CLIP without re-running OCR/tags, and a Vision
-  bump doesn't re-embed CLIP. `clip_stamp` is `clip;model={id};os={major.minor.patch}` — the OS component matters
-  because an upgrade recompiles `.mlmodelc` and can drift ANE output.
+  bump doesn't re-embed CLIP. `clip_stamp` is `clip;model={id};img={image zip sha, 12 hex};os={major.minor.patch}` — the
+  OS component matters because an upgrade recompiles `.mlmodelc` and can drift ANE output.
 - **A CLIP encode that can't run yet yields `clip: None`**, so the pass leaves `clip_stamp` unstamped and retries next
   pass. ❌ Never fail the whole analysis on a transient CLIP miss.
 - **ONE dedicated 8 MB-stack `clip-worker` thread owns every loaded tower and serializes every predict.** `MLModel` is
@@ -23,8 +23,10 @@ thread, `install.rs` the pinned download/verify/unpack, `tokenizer.rs` the fixed
   the extractor, or a half-model loads and mis-embeds silently. The extractor also carries a zip-slip guard.
 - **The pinned `url` must serve the exact pinned bytes.** Uploads to the Hugging Face repo happen only with David's
   explicit approval; if the bytes drift, the checksum fails and the feature stays honestly gated off.
-- **`is_installed` means `.mlpackage` OR `.mlmodelc` present per tower** — the source package is reclaimed after a
-  verified compile, so a package-only check would report the feature missing on every later launch.
+- **`is_installed` means THE pinned artifact per tower**: its `<package>.sha256` marker names the pinned zip hash, and
+  its `.mlpackage` OR `.mlmodelc` is present (the source is reclaimed after a verified compile). ❌ Never fall back to a
+  presence check: an older model under the same dir names loaded and got stamped as the new one. `Towers` refuses a
+  non-current tower without caching the refusal, so the first job after a download loads it.
 - **Turning the toggle off ≠ erase.** Existing embeddings stay searchable; only `media_index_delete_clip_model` removes
   them.
 - **Each tower loads on the first job that needs it, then stays for the process's whole life.** Under the shipped
