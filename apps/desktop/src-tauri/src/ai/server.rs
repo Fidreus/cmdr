@@ -10,7 +10,7 @@
 use super::extract::{LLAMA_SERVER_BINARY, extract_bundled_llama_server};
 use super::on_demand::{ServerEvent, ServerEvents, announce};
 use super::process::{
-    SERVER_LOG_FILENAME, find_available_port, is_process_alive, kill_and_reap_in_background, kill_stale_llama_servers,
+    SERVER_LOG_FILENAME, find_available_port, is_child_running, kill_and_reap_in_background, kill_stale_llama_servers,
     log_diagnostics, read_log_tail, spawn_llama_server,
 };
 use super::state::{MANAGER, ManagerState, get_ai_dir, is_fully_installed, save_state};
@@ -74,11 +74,29 @@ pub(super) fn stop_server(m: &mut ManagerState) {
     m.server_starting = false;
     if let Some(pid) = m.child_pid.take() {
         log::info!("AI: stopping server (PID {pid})");
-        kill_and_reap_in_background(pid);
+        // A server that already exited was reaped by the liveness check; its pid may belong to
+        // another process by now, so only a running child gets the signal.
+        if is_child_running(pid) {
+            kill_and_reap_in_background(pid);
+        }
         m.state.port = None;
         m.state.pid = None;
         save_state(&m.ai_dir, &m.state);
     }
+    m.changes.send_replace(());
+}
+
+/// Clears the tracking of a server that already exited on its own (and was reaped), without
+/// signalling its pid, which the system may have reused.
+pub(super) fn forget_exited_server(m: &mut ManagerState) {
+    if let Some(token) = m.start_cancel.take() {
+        token.cancel();
+    }
+    m.server_starting = false;
+    m.child_pid = None;
+    m.state.port = None;
+    m.state.pid = None;
+    save_state(&m.ai_dir, &m.state);
     m.changes.send_replace(());
 }
 
@@ -268,8 +286,8 @@ pub(super) async fn wait_for_server_health(
         () = cancel.cancelled() => return StartupOutcome::Cancelled,
         () = tokio::time::sleep(std::time::Duration::from_millis(100)) => {}
     }
-    if !is_process_alive(pid) {
-        cleanup_failed_server(pid);
+    if !is_child_running(pid) {
+        cleanup_failed_server(pid, ServerProcess::Exited);
         let last_lines = read_log_tail(ai_dir, 20);
         crate::log_error!("AI server: process died immediately. Last log lines:\n{last_lines}");
         let log_path = ai_dir.join(SERVER_LOG_FILENAME);
@@ -284,10 +302,10 @@ pub(super) async fn wait_for_server_health(
             () = tokio::time::sleep(std::time::Duration::from_millis(500)) => {}
         }
 
-        if !is_process_alive(pid) {
+        if !is_child_running(pid) {
             // A genuine death: an intentional stop would have cancelled the token, and the
             // biased select above would have returned `Cancelled` before reaching here.
-            cleanup_failed_server(pid);
+            cleanup_failed_server(pid, ServerProcess::Exited);
             let last_lines = read_log_tail(ai_dir, 20);
             crate::log_error!("AI server: process died during startup. Last log lines:\n{last_lines}");
             return StartupOutcome::Failed(format!("llama-server process (PID {pid}) died during startup"));
@@ -310,16 +328,25 @@ pub(super) async fn wait_for_server_health(
     }
 
     // Timed out; kill the process instead of leaving it orphaned
-    cleanup_failed_server(pid);
+    cleanup_failed_server(pid, ServerProcess::Running);
     let last_lines = read_log_tail(ai_dir, 20);
     crate::log_error!("AI server: health check timed out. Last log lines:\n{last_lines}");
     StartupOutcome::Failed(String::from("llama-server failed to become healthy within 60s"))
 }
 
-/// Kills a server process and clears its tracking state.
+/// Whether a failed server's process still runs (a timeout) or already exited and was reaped by
+/// `is_child_running` (a crash), whose pid must not be signalled again.
+enum ServerProcess {
+    Running,
+    Exited,
+}
+
+/// Stops a failed server's process (when it still runs) and clears its tracking state.
 /// Only clears state if the tracked PID still matches (avoids clobbering a newer spawn).
-fn cleanup_failed_server(pid: u32) {
-    kill_and_reap_in_background(pid);
+fn cleanup_failed_server(pid: u32, process: ServerProcess) {
+    if matches!(process, ServerProcess::Running) {
+        kill_and_reap_in_background(pid);
+    }
     let mut manager = MANAGER.lock_ignore_poison();
     if let Some(ref mut m) = *manager
         && m.child_pid == Some(pid)
@@ -327,6 +354,11 @@ fn cleanup_failed_server(pid: u32) {
         m.child_pid = None;
         m.state.port = None;
         m.state.pid = None;
+        // In the same critical section as the cleanup: between this and the outcome's own
+        // bookkeeping, a request would otherwise read `Unloaded` and relaunch the broken model.
+        m.server_starting = false;
+        m.start_failed = true;
+        m.changes.send_replace(());
         save_state(&m.ai_dir, &m.state);
     }
 }

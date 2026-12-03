@@ -31,7 +31,8 @@ pub enum ProviderReadiness {
     CloudNeedsEndpoint,
     /// Local is picked and its model isn't downloaded yet (or is still downloading).
     LocalNotSetUp,
-    /// Local is picked, the model is there, and its server is neither running nor starting.
+    /// Local is picked, the model is there, and its server won't serve a request: stopped, or its
+    /// last start didn't work. An unloaded model isn't this: the request loads it.
     LocalNotRunning,
 }
 
@@ -44,7 +45,8 @@ pub struct ProviderFacts<'a> {
     pub cloud_key_set: bool,
     pub cloud_endpoint_set: bool,
     pub local_model_installed: bool,
-    /// Running, or starting: a server on its way up (the app's own launch) isn't a setup gap.
+    /// Running, loading, or unloaded to save memory (the request loads it): none is a setup gap.
+    /// Only a Stop or a failed start isn't (`ai::on_demand::LocalServerState::serves_requests`).
     pub local_server_up: bool,
 }
 
@@ -139,7 +141,7 @@ fn live_readiness() -> ProviderReadiness {
         cloud_key_set: !api_key.is_empty(),
         cloud_endpoint_set: !base_url.is_empty(),
         local_model_installed: local.as_ref().is_some_and(|s| s.model_installed),
-        local_server_up: local.as_ref().is_some_and(|s| s.server_running || s.server_starting),
+        local_server_up: local.as_ref().is_some_and(|s| s.server_state.serves_requests()),
     })
 }
 

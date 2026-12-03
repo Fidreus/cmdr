@@ -157,7 +157,9 @@ fn uninstall_ai_sync() {
     if let Some(ref mut m) = *manager {
         // Stop server if running. A failed start was about these files, so it goes with them.
         stop_server(m);
+        // A Stop or a failed start was about the deleted model; a re-download starts fresh.
         m.start_failed = false;
+        m.manually_stopped = false;
 
         // Delete files
         let model = get_model_by_id(&m.state.installed_model_id).unwrap_or_else(get_default_model);
@@ -311,6 +313,9 @@ async fn do_download<R: Runtime>(app: &AppHandle<R>) -> Result<(), LocalAiError>
         let Some(ref mut m) = *manager else {
             return Err(String::from("AI manager not initialized").into());
         };
+        // Downloading the model is a request to run it, so it clears an earlier Stop.
+        m.manually_stopped = false;
+        m.start_failed = false;
         let spawned = spawn_and_track_server(m)?;
         // Loading, as the Server row and on-demand requests read it; the outcome clears it.
         m.server_starting = true;

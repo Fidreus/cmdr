@@ -12,8 +12,8 @@
 //! against a private copy. See `ai/DETAILS.md` § Idle unload and on-demand load.
 
 use super::client::AiError;
-use super::process::is_process_alive;
-use super::server::{LocalAiError, stop_server};
+use super::process::is_child_running;
+use super::server::{LocalAiError, forget_exited_server, stop_server};
 use super::state::{ManagerState, is_fully_installed};
 use crate::ignore_poison::IgnorePoison;
 use std::sync::{Arc, Mutex};
@@ -69,13 +69,13 @@ pub enum LocalServerState {
 impl LocalServerState {
     /// Whether an AI request can be served: right away, after the load in progress, or after
     /// loading it on demand.
-    pub(super) fn serves_requests(self) -> bool {
+    pub fn serves_requests(self) -> bool {
         matches!(self, Self::Unloaded | Self::Loading | Self::Running)
     }
 }
 
 /// Pure: the Server row's state. `installed` and `alive` are the disk and process facts the
-/// caller read (`is_fully_installed`, `is_process_alive`), so this stays testable.
+/// caller read (`is_fully_installed`, `is_child_running`), so this stays testable.
 pub(super) fn local_server_state(m: &ManagerState, installed: bool, alive: bool) -> LocalServerState {
     match m.child_pid {
         Some(_) if m.server_starting => LocalServerState::Loading,
@@ -90,7 +90,7 @@ pub(super) fn local_server_state(m: &ManagerState, installed: bool, alive: bool)
 
 /// [`local_server_state`] over the live facts. Takes the state already locked.
 pub(super) fn current_server_state(m: &ManagerState) -> LocalServerState {
-    let alive = m.child_pid.is_some_and(is_process_alive);
+    let alive = m.child_pid.is_some_and(is_child_running);
     local_server_state(m, is_fully_installed(m), alive)
 }
 
@@ -172,8 +172,10 @@ pub(super) async fn acquire_in(manager: ManagerLock, start: StartFn) -> Result<(
                 }
                 Step::Start => {
                     if m.child_pid.is_some() {
+                        // Already exited and reaped (`is_child_running`): forget it, never signal a
+                        // pid the system may have handed to another process since.
                         log::info!("AI: the local model's server stopped on its own, loading it again");
-                        stop_server(m);
+                        forget_exited_server(m);
                     }
                     log::info!("AI: loading the local model for a request");
                     if let Err(e) = start(m) {

@@ -202,15 +202,24 @@ fn executable_of(pid: u32) -> Option<std::path::PathBuf> {
     fs::read_link(format!("/proc/{pid}/exe")).ok()
 }
 
-/// Returns true if the process with the given PID is still running.
-pub fn is_process_alive(pid: u32) -> bool {
+/// Whether our child process `pid` is still running. Reaps it when it has exited.
+///
+/// `spawn_llama_server` drops its `Child`, so nothing else collects a server that dies on its own:
+/// it stays a zombie, which `kill(pid, 0)` reports as alive. That's why this asks `waitpid` with
+/// `WNOHANG` instead: `0` is still running, the pid back means it exited (and is reaped now), and
+/// `-1` (`ECHILD`) means it isn't our child any more (already reaped, by us or by
+/// `kill_and_reap_in_background`). Only for pids this process spawned.
+pub fn is_child_running(pid: u32) -> bool {
     #[cfg(unix)]
     {
-        // kill(pid, 0) checks if a process exists without sending a signal
-        // SAFETY: signal-0 liveness probe. `kill` takes two plain integers (the pid and signal 0),
-        // no pointers, so no memory is shared with the call. Signal 0 delivers nothing; it only runs
-        // the kernel's permission/existence check. We read the return: `0` means the process exists.
-        let result = unsafe { libc::kill(pid as i32, 0) };
+        let Ok(pid) = i32::try_from(pid) else {
+            return false;
+        };
+        // SAFETY: `waitpid` with `WNOHANG` never blocks. The args are a plain pid integer, a null
+        // status pointer (we don't read the exit status), and the option flag; no memory is shared
+        // with the call. It returns 0 while our child runs, the pid once it exited, or -1 when the
+        // pid isn't (or no longer is) our child.
+        let result = unsafe { libc::waitpid(pid, std::ptr::null_mut(), libc::WNOHANG) };
         result == 0
     }
     #[cfg(not(unix))]
@@ -249,6 +258,30 @@ mod tests {
         let binary = ai_dir.join(LLAMA_SERVER_BINARY);
         fs::copy("/bin/sleep", &binary).expect("copy sleep in as llama-server");
         Running(Command::new(&binary).arg("60").spawn().expect("start the fake server"))
+    }
+
+    /// A server that exits on its own stays a zombie until reaped, and `kill(pid, 0)` calls a
+    /// zombie alive. The check reaps it, so a crashed server reads as gone and is loaded again.
+    #[test]
+    fn a_child_that_exited_unreaped_reads_as_not_running() {
+        let child = Command::new("/usr/bin/true")
+            .spawn()
+            .expect("start a child that exits at once");
+        let pid = child.id();
+        drop(child); // what `spawn_llama_server` does: nobody waits on it
+        wait_until(
+            Duration::from_secs(5),
+            "the exited child to read as not running",
+            || !is_child_running(pid),
+        );
+    }
+
+    #[test]
+    fn a_running_child_reads_as_running() {
+        let dir = TestDir::new("ai_child_running");
+        let mut server = spawn_fake_server(&dir);
+        assert!(is_child_running(server.0.id()));
+        assert!(!server.has_exited());
     }
 
     /// The previous run's `ai-state.json` was unreadable at launch, so it was set aside along with

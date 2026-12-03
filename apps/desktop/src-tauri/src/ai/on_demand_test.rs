@@ -163,7 +163,7 @@ async fn the_watcher_unloads_after_five_idle_minutes_and_the_process_is_gone() {
     assert_eq!(with(manager, |m| m.state.port), None);
     assert_eq!(state_of(manager), LocalServerState::Unloaded);
     wait_until(Duration::from_secs(5), "the unloaded server's process to end", || {
-        !is_process_alive(pid)
+        !is_child_running(pid)
     });
 }
 
@@ -409,4 +409,18 @@ async fn the_server_row_tells_every_state_apart() {
     assert_eq!(local_server_state(&m, true, true), LocalServerState::Running);
     m.server_starting = true;
     assert_eq!(local_server_state(&m, true, true), LocalServerState::Loading);
+}
+
+/// Every reader that asks "can local AI answer" (backend resolution, Ask Cmdr's readiness) reads
+/// this one answer, so an unloaded model never reads as a setup gap that blocks the request that
+/// would load it.
+#[test]
+fn an_unloaded_model_serves_requests_and_only_a_stop_failure_or_missing_model_refuse() {
+    use LocalServerState as S;
+    for state in [S::Running, S::Loading, S::Unloaded] {
+        assert!(state.serves_requests(), "{state:?}");
+    }
+    for state in [S::Stopped, S::Failed, S::NotInstalled] {
+        assert!(!state.serves_requests(), "{state:?}");
+    }
 }
