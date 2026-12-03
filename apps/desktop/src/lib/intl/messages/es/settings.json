@@ -701,9 +701,9 @@
   "@settings.mediaIndex.clip.description": {
     "sourceHash": "9a569ba"
   },
-  "settings.mediaIndex.clip.ready": "Listo: busca tus fotos por descripción.",
+  "settings.mediaIndex.clip.ready": "Listo. Busca tus fotos describiéndolas.",
   "@settings.mediaIndex.clip.ready": {
-    "sourceHash": "c17e03d"
+    "sourceHash": "464ff5a"
   },
   "settings.mediaIndex.clip.comingSoon": "Próximamente.",
   "@settings.mediaIndex.clip.comingSoon": {
@@ -1303,6 +1303,18 @@
   "@settings.ai.localContextSize.description": {
     "sourceHash": "14256da"
   },
+  "settings.ai.localUnloadWhenIdle.label": "Liberar el modelo cuando esté inactivo",
+  "@settings.ai.localUnloadWhenIdle.label": {
+    "sourceHash": "a0f92a9"
+  },
+  "settings.ai.localUnloadWhenIdle.description": "Libera la memoria del modelo tras cinco minutos sin usar la IA. Vuelve a cargarse con tu próxima solicitud, lo que tarda unos segundos.",
+  "@settings.ai.localUnloadWhenIdle.description": {
+    "sourceHash": "bab2d7e"
+  },
+  "settings.ai.localUnloadWhenIdle.keywords": "RAM, inactividad, descargar, liberar, reposo, batería, local, ahorrar",
+  "@settings.ai.localUnloadWhenIdle.keywords": {
+    "sourceHash": "77c70d2"
+  },
   "settings.aboutThis.aiVerdict.label": "Comentario de la IA en “Háblame de esto”",
   "@settings.aboutThis.aiVerdict.label": {
     "sourceHash": "4c84599"
@@ -1572,7 +1584,7 @@
   "@settings.viewer.showTextCursor.keywords": {
     "sourceHash": "1214804"
   },
-  "settings.viewer.searchCaseSensitive.label": "Case-sensitive viewer search",
+  "settings.viewer.searchCaseSensitive.label": "Distinguir mayúsculas y minúsculas al buscar en el visor",
   "@settings.viewer.searchCaseSensitive.label": {
     "sourceHash": "76e3ed3"
   },

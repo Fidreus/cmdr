@@ -4543,5 +4543,12 @@
       }
     ],
     "note": "without its location → sans la localisation; a photo's camera details and location → les détails de l’appareil photo et la localisation."
+  },
+  "idle": {
+    "chosen": "inactif",
+    "accept": ["inactiv", "inactif", "plus occupé"],
+    "forms": "the model unused for a while → en cas d’inactivité; a device done with its transfer → quand il n’est plus occupé",
+    "confidence": "high",
+    "sources": "MS terminology (idle → inactif, idle timeout → délai d’inactivité); Thunar (périphériques inactifs); KDE kwalletd6 (portefeuilles inactifs)"
   }
 }

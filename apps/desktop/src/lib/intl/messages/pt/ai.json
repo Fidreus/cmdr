@@ -463,9 +463,9 @@
   "@ai.local.statusRestarting": {
     "sourceHash": "75d0f14"
   },
-  "ai.local.statusStarting": "Iniciando…",
+  "ai.local.statusStarting": "Carregando o modelo…",
   "@ai.local.statusStarting": {
-    "sourceHash": "bbe5fc3"
+    "sourceHash": "aa7ed23"
   },
   "ai.local.statusRunning": "Em execução",
   "@ai.local.statusRunning": {
@@ -547,6 +547,42 @@
   "ai.local.ramLegendCmdrAi": "IA do Cmdr {size}",
   "@ai.local.ramLegendCmdrAi": {
     "sourceHash": "93e2741"
+  },
+  "ai.local.statusUnloaded": "Liberado para economizar memória",
+  "@ai.local.statusUnloaded": {
+    "sourceHash": "b96907a"
+  },
+  "ai.local.statusUnloadedDetail": "carrega no próximo uso",
+  "@ai.local.statusUnloadedDetail": {
+    "sourceHash": "2e330bf"
+  },
+  "ai.local.statusUnloadsIn": "será liberado em {duration}",
+  "@ai.local.statusUnloadsIn": {
+    "sourceHash": "e010bfc"
+  },
+  "ai.local.statusStoppedDetail": "fica desligado até você iniciá-lo",
+  "@ai.local.statusStoppedDetail": {
+    "sourceHash": "ed3c9b5"
+  },
+  "ai.local.statusFailed": "Não foi possível iniciar",
+  "@ai.local.statusFailed": {
+    "sourceHash": "4f261ff"
+  },
+  "ai.local.statusFailedDetail": "tente de novo ou baixe o modelo outra vez",
+  "@ai.local.statusFailedDetail": {
+    "sourceHash": "dae6970"
+  },
+  "ai.local.loadNow": "Carregar agora",
+  "@ai.local.loadNow": {
+    "sourceHash": "4774720"
+  },
+  "ai.local.tryAgain": "Tentar novamente",
+  "@ai.local.tryAgain": {
+    "sourceHash": "d8b8392"
+  },
+  "ai.local.ramLegendCmdrAiWhenLoaded": "IA do Cmdr {size} ao carregar",
+  "@ai.local.ramLegendCmdrAiWhenLoaded": {
+    "sourceHash": "fc2a1dd"
   },
   "ai.local.ramLegendProjected": "Projetado",
   "@ai.local.ramLegendProjected": {

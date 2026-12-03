@@ -4769,5 +4769,12 @@
     "forms": "Theme mode → Témamód; system theme color → a rendszer témaszíne",
     "confidence": "high",
     "sources": "Microsoft TBX (theme → téma); Double Commander (Icon theme → Ikon téma); shipped catalog (settings.appearance.card.theme, settings.theme.mode.label, settings.appearance.appColor.*)"
+  },
+  "idle": {
+    "chosen": "üresjárat",
+    "accept": ["üresjárat", "inaktív", "tétlen", "nincs használatban", "nem vagy elfoglalt"],
+    "forms": "the model unused for a while → üresjáratban; a device → amikor már nincs használatban; the user → amíg épp nem vagy elfoglalt",
+    "confidence": "tentative",
+    "sources": "GNOME Control Center keywords (Idle → Üresjárat); Thunar (Idle Devices → üresjáratú eszközökön); MS terminology (idle timeout → üresjárati időkorlát; bare idle → inaktív)"
   }
 }

@@ -463,9 +463,9 @@
   "@ai.local.statusRestarting": {
     "sourceHash": "75d0f14"
   },
-  "ai.local.statusStarting": "Запуск…",
+  "ai.local.statusStarting": "Завантаження моделі…",
   "@ai.local.statusStarting": {
-    "sourceHash": "bbe5fc3"
+    "sourceHash": "aa7ed23"
   },
   "ai.local.statusRunning": "Працює",
   "@ai.local.statusRunning": {
@@ -547,6 +547,42 @@
   "ai.local.ramLegendCmdrAi": "ШІ Cmdr {size}",
   "@ai.local.ramLegendCmdrAi": {
     "sourceHash": "93e2741"
+  },
+  "ai.local.statusUnloaded": "Модель вивантажено, щоб заощадити памʼять",
+  "@ai.local.statusUnloaded": {
+    "sourceHash": "b96907a"
+  },
+  "ai.local.statusUnloadedDetail": "завантажиться під час наступного використання",
+  "@ai.local.statusUnloadedDetail": {
+    "sourceHash": "2e330bf"
+  },
+  "ai.local.statusUnloadsIn": "вивантажиться через {duration}",
+  "@ai.local.statusUnloadsIn": {
+    "sourceHash": "e010bfc"
+  },
+  "ai.local.statusStoppedDetail": "не ввімкнеться, доки ви його не запустите",
+  "@ai.local.statusStoppedDetail": {
+    "sourceHash": "ed3c9b5"
+  },
+  "ai.local.statusFailed": "Не вдалося запустити",
+  "@ai.local.statusFailed": {
+    "sourceHash": "4f261ff"
+  },
+  "ai.local.statusFailedDetail": "спробуйте ще раз або викачайте модель заново",
+  "@ai.local.statusFailedDetail": {
+    "sourceHash": "dae6970"
+  },
+  "ai.local.loadNow": "Завантажити зараз",
+  "@ai.local.loadNow": {
+    "sourceHash": "4774720"
+  },
+  "ai.local.tryAgain": "Спробувати ще раз",
+  "@ai.local.tryAgain": {
+    "sourceHash": "d8b8392"
+  },
+  "ai.local.ramLegendCmdrAiWhenLoaded": "ШІ Cmdr {size} після завантаження",
+  "@ai.local.ramLegendCmdrAiWhenLoaded": {
+    "sourceHash": "fc2a1dd"
   },
   "ai.local.ramLegendProjected": "Прогноз",
   "@ai.local.ramLegendProjected": {

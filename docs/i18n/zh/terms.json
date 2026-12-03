@@ -4478,5 +4478,12 @@
         "why": "reserved for a file-system location in this catalog"
       }
     ]
+  },
+  "idle": {
+    "chosen": "空闲",
+    "accept": ["闲置", "未使用"],
+    "forms": "the model unused for a while → 空闲时",
+    "confidence": "high",
+    "sources": "MS terminology (idle → 空闲的, idle timeout → 空闲超时); Thunar (空闲设备); KDE kwalletd6 (空闲密码库); GNOME keywords (空闲)"
   }
 }

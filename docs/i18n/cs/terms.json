@@ -4921,5 +4921,12 @@
     "forms": "n.: without its location → bez místa pořízení; camera details and location → údaje z fotoaparátu a místo pořízení",
     "confidence": "tentative",
     "sources": "No pile entry for a photo's location; místo pořízení is the plain Czech phrase for where a photo was taken, kept apart from the location ruling (umístění of a file); catalog ships it in ai.cloudConsent.* and aboutThis.verdict.given.cameraDetails"
+  },
+  "start": {
+    "chosen": "spustit",
+    "accept": ["spust", "spouš", "zaháj", "začn", "začít"],
+    "forms": "Couldn’t start → Nepodařilo se spustit; until you start it → dokud ho nespustíte; the button Start server → Spustit server",
+    "confidence": "tentative",
+    "sources": "Cmdr catalog (ai.local.startServer Spustit server, ai.local.statusStarting Spouštění…)"
   }
 }

@@ -463,9 +463,9 @@
   "@ai.local.statusRestarting": {
     "sourceHash": "75d0f14"
   },
-  "ai.local.statusStarting": "Startar…",
+  "ai.local.statusStarting": "Läser in modellen…",
   "@ai.local.statusStarting": {
-    "sourceHash": "bbe5fc3"
+    "sourceHash": "aa7ed23"
   },
   "ai.local.statusRunning": "Körs",
   "@ai.local.statusRunning": {
@@ -550,6 +550,42 @@
   "@ai.local.ramLegendCmdrAi": {
     "sourceHash": "93e2741",
     "sameAsSourceJustification": "'Cmdr' is the app brand (do-not-translate) and '{size}' is a preformatted placeholder; 'AI' stays verbatim per the catalog (settings.section.ai = 'AI'). No translatable text remains."
+  },
+  "ai.local.statusUnloaded": "Frigjord för att spara minne",
+  "@ai.local.statusUnloaded": {
+    "sourceHash": "b96907a"
+  },
+  "ai.local.statusUnloadedDetail": "läses in vid nästa användning",
+  "@ai.local.statusUnloadedDetail": {
+    "sourceHash": "2e330bf"
+  },
+  "ai.local.statusUnloadsIn": "frigörs om {duration}",
+  "@ai.local.statusUnloadsIn": {
+    "sourceHash": "e010bfc"
+  },
+  "ai.local.statusStoppedDetail": "förblir av tills du startar den",
+  "@ai.local.statusStoppedDetail": {
+    "sourceHash": "ed3c9b5"
+  },
+  "ai.local.statusFailed": "Det gick inte att starta",
+  "@ai.local.statusFailed": {
+    "sourceHash": "4f261ff"
+  },
+  "ai.local.statusFailedDetail": "försök igen eller hämta modellen på nytt",
+  "@ai.local.statusFailedDetail": {
+    "sourceHash": "dae6970"
+  },
+  "ai.local.loadNow": "Läs in nu",
+  "@ai.local.loadNow": {
+    "sourceHash": "4774720"
+  },
+  "ai.local.tryAgain": "Försök igen",
+  "@ai.local.tryAgain": {
+    "sourceHash": "d8b8392"
+  },
+  "ai.local.ramLegendCmdrAiWhenLoaded": "Cmdr AI {size} när den har lästs in",
+  "@ai.local.ramLegendCmdrAiWhenLoaded": {
+    "sourceHash": "fc2a1dd"
   },
   "ai.local.ramLegendProjected": "Beräknat",
   "@ai.local.ramLegendProjected": {

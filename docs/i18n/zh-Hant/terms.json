@@ -5035,5 +5035,12 @@
         "why": "the catalog's word for a place on disk (location, a path's 位置), so a photo's 位置 reads as where the file is stored"
       }
     ]
+  },
+  "idle": {
+    "chosen": "閒置",
+    "accept": ["未使用", "閒下來"],
+    "forms": "the model unused for a while → 閒置時; a device or the user → 閒下來 (casual)",
+    "confidence": "high",
+    "sources": "MS terminology zh-Hant (idle → 閒置, idle time → 閒置時間); Thunar zh-TW (閒置裝置); KDE kwalletd6 zh-TW (閒置的錢包); GNOME keywords zh-TW (閒置)"
   }
 }

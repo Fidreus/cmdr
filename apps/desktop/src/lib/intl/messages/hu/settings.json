@@ -700,9 +700,9 @@
   "@settings.mediaIndex.clip.description": {
     "sourceHash": "9a569ba"
   },
-  "settings.mediaIndex.clip.ready": "Kész – keress a fotóid között leírás alapján.",
+  "settings.mediaIndex.clip.ready": "Kész. Keress a fotóid között úgy, hogy leírod őket.",
   "@settings.mediaIndex.clip.ready": {
-    "sourceHash": "c17e03d"
+    "sourceHash": "464ff5a"
   },
   "settings.mediaIndex.clip.comingSoon": "Hamarosan.",
   "@settings.mediaIndex.clip.comingSoon": {
@@ -1302,6 +1302,18 @@
   "@settings.ai.localContextSize.description": {
     "sourceHash": "14256da"
   },
+  "settings.ai.localUnloadWhenIdle.label": "Modell kiürítése üresjáratban",
+  "@settings.ai.localUnloadWhenIdle.label": {
+    "sourceHash": "a0f92a9"
+  },
+  "settings.ai.localUnloadWhenIdle.description": "Öt perc AI-használat nélkül felszabadítja a modell által foglalt memóriát. A következő kérésednél újra betöltődik, ami néhány másodpercig tart.",
+  "@settings.ai.localUnloadWhenIdle.description": {
+    "sourceHash": "bab2d7e"
+  },
+  "settings.ai.localUnloadWhenIdle.keywords": "RAM, üresjárat, tétlen, kiürítés, felszabadítás, alvó, akkumulátor, helyi, spórolás",
+  "@settings.ai.localUnloadWhenIdle.keywords": {
+    "sourceHash": "77c70d2"
+  },
   "settings.aboutThis.aiVerdict.label": "AI-vélemény a „Mesélj erről” kártyán",
   "@settings.aboutThis.aiVerdict.label": {
     "sourceHash": "4c84599"
@@ -1571,7 +1583,7 @@
   "@settings.viewer.showTextCursor.keywords": {
     "sourceHash": "1214804"
   },
-  "settings.viewer.searchCaseSensitive.label": "Case-sensitive viewer search",
+  "settings.viewer.searchCaseSensitive.label": "Kis- és nagybetűérzékeny keresés a megjelenítőben",
   "@settings.viewer.searchCaseSensitive.label": {
     "sourceHash": "76e3ed3"
   },

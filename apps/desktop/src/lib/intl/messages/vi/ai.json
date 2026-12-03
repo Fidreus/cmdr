@@ -463,9 +463,9 @@
   "@ai.local.statusRestarting": {
     "sourceHash": "75d0f14"
   },
-  "ai.local.statusStarting": "Đang khởi động…",
+  "ai.local.statusStarting": "Đang tải mô hình…",
   "@ai.local.statusStarting": {
-    "sourceHash": "bbe5fc3"
+    "sourceHash": "aa7ed23"
   },
   "ai.local.statusRunning": "Đang chạy",
   "@ai.local.statusRunning": {
@@ -548,6 +548,42 @@
   "@ai.local.ramLegendCmdrAi": {
     "sourceHash": "93e2741",
     "sameAsSourceJustification": "Brand + loanword + placeholder only: 'Cmdr' is the kept app name and 'AI' is kept verbatim in vi (glossary: AI -> AI, high), with the runtime {size} doing the rest. No translatable word remains."
+  },
+  "ai.local.statusUnloaded": "Đã giải phóng để tiết kiệm bộ nhớ",
+  "@ai.local.statusUnloaded": {
+    "sourceHash": "b96907a"
+  },
+  "ai.local.statusUnloadedDetail": "tự tải khi dùng lần tới",
+  "@ai.local.statusUnloadedDetail": {
+    "sourceHash": "2e330bf"
+  },
+  "ai.local.statusUnloadsIn": "giải phóng sau {duration}",
+  "@ai.local.statusUnloadsIn": {
+    "sourceHash": "e010bfc"
+  },
+  "ai.local.statusStoppedDetail": "vẫn tắt cho tới khi bạn khởi động",
+  "@ai.local.statusStoppedDetail": {
+    "sourceHash": "ed3c9b5"
+  },
+  "ai.local.statusFailed": "Không thể khởi động",
+  "@ai.local.statusFailed": {
+    "sourceHash": "4f261ff"
+  },
+  "ai.local.statusFailedDetail": "hãy thử lại hoặc tải lại mô hình",
+  "@ai.local.statusFailedDetail": {
+    "sourceHash": "dae6970"
+  },
+  "ai.local.loadNow": "Tải ngay",
+  "@ai.local.loadNow": {
+    "sourceHash": "4774720"
+  },
+  "ai.local.tryAgain": "Thử lại",
+  "@ai.local.tryAgain": {
+    "sourceHash": "d8b8392"
+  },
+  "ai.local.ramLegendCmdrAiWhenLoaded": "Cmdr AI {size} khi đã tải",
+  "@ai.local.ramLegendCmdrAiWhenLoaded": {
+    "sourceHash": "fc2a1dd"
   },
   "ai.local.ramLegendProjected": "Dự kiến",
   "@ai.local.ramLegendProjected": {

@@ -463,9 +463,9 @@
   "@ai.local.statusRestarting": {
     "sourceHash": "75d0f14"
   },
-  "ai.local.statusStarting": "Spouštění…",
+  "ai.local.statusStarting": "Načítání modelu…",
   "@ai.local.statusStarting": {
-    "sourceHash": "bbe5fc3"
+    "sourceHash": "aa7ed23"
   },
   "ai.local.statusRunning": "Běží",
   "@ai.local.statusRunning": {
@@ -550,6 +550,42 @@
   "@ai.local.ramLegendCmdrAi": {
     "sourceHash": "93e2741",
     "sameAsSourceJustification": "Cmdr is a brand and AI is the Czech abbreviation too (cs termbase ai-feature); only the formatted size follows"
+  },
+  "ai.local.statusUnloaded": "Uvolněno kvůli úspoře paměti",
+  "@ai.local.statusUnloaded": {
+    "sourceHash": "b96907a"
+  },
+  "ai.local.statusUnloadedDetail": "načte se při dalším použití",
+  "@ai.local.statusUnloadedDetail": {
+    "sourceHash": "2e330bf"
+  },
+  "ai.local.statusUnloadsIn": "uvolní se za {duration}",
+  "@ai.local.statusUnloadsIn": {
+    "sourceHash": "e010bfc"
+  },
+  "ai.local.statusStoppedDetail": "zůstane vypnutý, dokud ho nespustíte",
+  "@ai.local.statusStoppedDetail": {
+    "sourceHash": "ed3c9b5"
+  },
+  "ai.local.statusFailed": "Nepodařilo se spustit",
+  "@ai.local.statusFailed": {
+    "sourceHash": "4f261ff"
+  },
+  "ai.local.statusFailedDetail": "zkuste to znovu nebo si model stáhněte ještě jednou",
+  "@ai.local.statusFailedDetail": {
+    "sourceHash": "dae6970"
+  },
+  "ai.local.loadNow": "Načíst hned",
+  "@ai.local.loadNow": {
+    "sourceHash": "4774720"
+  },
+  "ai.local.tryAgain": "Zkusit znovu",
+  "@ai.local.tryAgain": {
+    "sourceHash": "d8b8392"
+  },
+  "ai.local.ramLegendCmdrAiWhenLoaded": "Cmdr AI {size} po načtení",
+  "@ai.local.ramLegendCmdrAiWhenLoaded": {
+    "sourceHash": "fc2a1dd"
   },
   "ai.local.ramLegendProjected": "Odhad",
   "@ai.local.ramLegendProjected": {

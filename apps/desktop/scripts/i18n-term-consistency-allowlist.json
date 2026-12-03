@@ -518,10 +518,6 @@
         "reason": "Two senses of one English word. `fileExplorer.columns.added` is a date column header, so it takes Finder's date label `加入日期` (LocalizableMerged N169.38, zh-TW and zh-HK alike), parallel with its siblings `製作日期` and `修改日期`. `已加入` is a state: a file git added (`fileExplorer.git.status.added`) and a shortcut the user added (`shortcuts.list.addedTooltip`)."
       },
       {
-        "source": "Starting",
-        "reason": "Two different states. `正在啟動⋯` is a service booting up (`ai.local.statusStarting`, the local AI server); `即將開始⋯` is Multi-rename's Rename button while the rename waits for tags to be read and starts on its own (`multiRename.starting`). Nothing is launching there, so `啟動` would misdescribe a queued wait."
-      },
-      {
         "source": "Start",
         "reason": "Two different things in Multi-rename. `起始值` is the counter's first number (`multiRename.counterEditor.start`, beside the step and digits fields); `起點` is the first edge of a character range (`multiRename.rangeEditor.start`, paired with `終點` and the `從開頭算`/`從結尾算` options). A range edge isn't a number, and `起始值` beside `終點` would read as a number field."
       },

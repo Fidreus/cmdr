@@ -703,9 +703,9 @@
   "@settings.mediaIndex.clip.description": {
     "sourceHash": "9a569ba"
   },
-  "settings.mediaIndex.clip.ready": "Klaar – zoek je foto''s op beschrijving.",
+  "settings.mediaIndex.clip.ready": "Klaar. Zoek je foto''s door ze te beschrijven.",
   "@settings.mediaIndex.clip.ready": {
-    "sourceHash": "c17e03d"
+    "sourceHash": "464ff5a"
   },
   "settings.mediaIndex.clip.comingSoon": "Binnenkort beschikbaar.",
   "@settings.mediaIndex.clip.comingSoon": {
@@ -1306,6 +1306,18 @@
   "@settings.ai.localContextSize.description": {
     "sourceHash": "14256da"
   },
+  "settings.ai.localUnloadWhenIdle.label": "Model vrijgeven bij inactiviteit",
+  "@settings.ai.localUnloadWhenIdle.label": {
+    "sourceHash": "a0f92a9"
+  },
+  "settings.ai.localUnloadWhenIdle.description": "Maakt het geheugen na vijf minuten zonder AI-gebruik vrij. Bij je volgende verzoek wordt het model opnieuw geladen, wat een paar seconden duurt.",
+  "@settings.ai.localUnloadWhenIdle.description": {
+    "sourceHash": "bab2d7e"
+  },
+  "settings.ai.localUnloadWhenIdle.keywords": "RAM, inactief, vrijgeven, ontladen, slaapstand, batterij, accu, lokaal, besparen",
+  "@settings.ai.localUnloadWhenIdle.keywords": {
+    "sourceHash": "77c70d2"
+  },
   "settings.aboutThis.aiVerdict.label": "AI-commentaar in ‘Vertel me hierover’",
   "@settings.aboutThis.aiVerdict.label": {
     "sourceHash": "4c84599"
@@ -1575,7 +1587,7 @@
   "@settings.viewer.showTextCursor.keywords": {
     "sourceHash": "1214804"
   },
-  "settings.viewer.searchCaseSensitive.label": "Case-sensitive viewer search",
+  "settings.viewer.searchCaseSensitive.label": "Hoofdlettergevoelig zoeken in het weergavevenster",
   "@settings.viewer.searchCaseSensitive.label": {
     "sourceHash": "76e3ed3"
   },

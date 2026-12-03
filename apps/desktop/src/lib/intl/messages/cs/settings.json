@@ -698,9 +698,9 @@
   "@settings.mediaIndex.clip.description": {
     "sourceHash": "9a569ba"
   },
-  "settings.mediaIndex.clip.ready": "Připraveno – hledejte ve fotkách podle popisu.",
+  "settings.mediaIndex.clip.ready": "Připraveno. Hledejte fotky tak, že je popíšete.",
   "@settings.mediaIndex.clip.ready": {
-    "sourceHash": "c17e03d"
+    "sourceHash": "464ff5a"
   },
   "settings.mediaIndex.clip.comingSoon": "Připravujeme.",
   "@settings.mediaIndex.clip.comingSoon": {
@@ -1300,6 +1300,18 @@
   "@settings.ai.localContextSize.description": {
     "sourceHash": "14256da"
   },
+  "settings.ai.localUnloadWhenIdle.label": "Uvolňovat model při nečinnosti",
+  "@settings.ai.localUnloadWhenIdle.label": {
+    "sourceHash": "a0f92a9"
+  },
+  "settings.ai.localUnloadWhenIdle.description": "Po pěti minutách bez použití AI uvolní model z paměti. Při vašem dalším požadavku se znovu načte, což trvá pár sekund.",
+  "@settings.ai.localUnloadWhenIdle.description": {
+    "sourceHash": "bab2d7e"
+  },
+  "settings.ai.localUnloadWhenIdle.keywords": "operační paměť, RAM, nečinnost, uspat, šetřit, baterie, místní, vypnout model",
+  "@settings.ai.localUnloadWhenIdle.keywords": {
+    "sourceHash": "77c70d2"
+  },
   "settings.aboutThis.aiVerdict.label": "Komentář AI v „Povězte mi o tom“",
   "@settings.aboutThis.aiVerdict.label": {
     "sourceHash": "4c84599"
@@ -1569,7 +1581,7 @@
   "@settings.viewer.showTextCursor.keywords": {
     "sourceHash": "1214804"
   },
-  "settings.viewer.searchCaseSensitive.label": "Case-sensitive viewer search",
+  "settings.viewer.searchCaseSensitive.label": "Hledání v prohlížeči: rozlišovat velká a malá písmena",
   "@settings.viewer.searchCaseSensitive.label": {
     "sourceHash": "76e3ed3"
   },

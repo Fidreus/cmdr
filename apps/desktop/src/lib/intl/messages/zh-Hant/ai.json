@@ -463,9 +463,9 @@
   "@ai.local.statusRestarting": {
     "sourceHash": "75d0f14"
   },
-  "ai.local.statusStarting": "正在啟動⋯",
+  "ai.local.statusStarting": "正在載入模型⋯",
   "@ai.local.statusStarting": {
-    "sourceHash": "bbe5fc3"
+    "sourceHash": "aa7ed23"
   },
   "ai.local.statusRunning": "執行中",
   "@ai.local.statusRunning": {
@@ -548,6 +548,42 @@
   "@ai.local.ramLegendCmdrAi": {
     "sourceHash": "93e2741",
     "sameAsSourceJustification": "The brand word `Cmdr` plus `AI` plus a formatted size placeholder. Both words are kept Latin in this catalog: `Cmdr` is on the do-not-translate list, and `AI` is what `settings.section.ai` already ships as the section's own name in Traditional Chinese. Chinese doesn't inflect, so the name stays bare and nothing is left to translate. The sibling legend items that DO contain a word are translated (`系統 {size}`, `可用 {size}`, `預計增加`, `釋出`)."
+  },
+  "ai.local.statusUnloaded": "已卸載以節省記憶體",
+  "@ai.local.statusUnloaded": {
+    "sourceHash": "b96907a"
+  },
+  "ai.local.statusUnloadedDetail": "下次使用時載入",
+  "@ai.local.statusUnloadedDetail": {
+    "sourceHash": "2e330bf"
+  },
+  "ai.local.statusUnloadsIn": "{duration} 後卸載",
+  "@ai.local.statusUnloadsIn": {
+    "sourceHash": "e010bfc"
+  },
+  "ai.local.statusStoppedDetail": "你啟動前會保持關閉",
+  "@ai.local.statusStoppedDetail": {
+    "sourceHash": "ed3c9b5"
+  },
+  "ai.local.statusFailed": "無法啟動",
+  "@ai.local.statusFailed": {
+    "sourceHash": "4f261ff"
+  },
+  "ai.local.statusFailedDetail": "請再試一次，或重新下載模型",
+  "@ai.local.statusFailedDetail": {
+    "sourceHash": "dae6970"
+  },
+  "ai.local.loadNow": "立即載入",
+  "@ai.local.loadNow": {
+    "sourceHash": "4774720"
+  },
+  "ai.local.tryAgain": "再試一次",
+  "@ai.local.tryAgain": {
+    "sourceHash": "d8b8392"
+  },
+  "ai.local.ramLegendCmdrAiWhenLoaded": "Cmdr AI 載入後 {size}",
+  "@ai.local.ramLegendCmdrAiWhenLoaded": {
+    "sourceHash": "fc2a1dd"
   },
   "ai.local.ramLegendProjected": "預計增加",
   "@ai.local.ramLegendProjected": {

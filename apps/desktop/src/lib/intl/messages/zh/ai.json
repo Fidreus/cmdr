@@ -463,9 +463,9 @@
   "@ai.local.statusRestarting": {
     "sourceHash": "75d0f14"
   },
-  "ai.local.statusStarting": "正在启动…",
+  "ai.local.statusStarting": "正在加载模型…",
   "@ai.local.statusStarting": {
-    "sourceHash": "bbe5fc3"
+    "sourceHash": "aa7ed23"
   },
   "ai.local.statusRunning": "运行中",
   "@ai.local.statusRunning": {
@@ -548,6 +548,42 @@
   "@ai.local.ramLegendCmdrAi": {
     "sourceHash": "93e2741",
     "sameAsSourceJustification": "\"Cmdr AI {size}\": \"Cmdr\" is the brand (BRAND_WORDS) and \"AI\" is kept verbatim across the zh catalog; the rest is the {size} placeholder. No translatable text remains."
+  },
+  "ai.local.statusUnloaded": "已卸载以节省内存",
+  "@ai.local.statusUnloaded": {
+    "sourceHash": "b96907a"
+  },
+  "ai.local.statusUnloadedDetail": "下次使用时加载",
+  "@ai.local.statusUnloadedDetail": {
+    "sourceHash": "2e330bf"
+  },
+  "ai.local.statusUnloadsIn": "{duration} 后卸载",
+  "@ai.local.statusUnloadsIn": {
+    "sourceHash": "e010bfc"
+  },
+  "ai.local.statusStoppedDetail": "你启动前会一直关闭",
+  "@ai.local.statusStoppedDetail": {
+    "sourceHash": "ed3c9b5"
+  },
+  "ai.local.statusFailed": "无法启动",
+  "@ai.local.statusFailed": {
+    "sourceHash": "4f261ff"
+  },
+  "ai.local.statusFailedDetail": "请重试，或重新下载模型",
+  "@ai.local.statusFailedDetail": {
+    "sourceHash": "dae6970"
+  },
+  "ai.local.loadNow": "立即加载",
+  "@ai.local.loadNow": {
+    "sourceHash": "4774720"
+  },
+  "ai.local.tryAgain": "重试",
+  "@ai.local.tryAgain": {
+    "sourceHash": "d8b8392"
+  },
+  "ai.local.ramLegendCmdrAiWhenLoaded": "Cmdr AI 加载后 {size}",
+  "@ai.local.ramLegendCmdrAiWhenLoaded": {
+    "sourceHash": "fc2a1dd"
   },
   "ai.local.ramLegendProjected": "预计",
   "@ai.local.ramLegendProjected": {

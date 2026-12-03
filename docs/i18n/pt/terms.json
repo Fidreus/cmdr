@@ -4252,5 +4252,12 @@
     "confidence": "high",
     "sources": "Microsoft terminology pt-BR (location, geographic sense → localização); macOS Finder pt-BR PV5 Localização",
     "decision": "What Ask Cmdr reads inside files"
+  },
+  "idle": {
+    "chosen": "ocioso",
+    "accept": ["ocios", "inativ"],
+    "forms": "the model unused for a while → quando estiver ocioso",
+    "confidence": "high",
+    "sources": "MS terminology pt-BR (idle → ocioso); Thunar (dispositivos ociosos); KDE kwalletd6 (carteiras ociosas); GNOME keywords (Inativo)"
   }
 }

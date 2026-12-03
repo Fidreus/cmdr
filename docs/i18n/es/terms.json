@@ -4451,5 +4451,12 @@
     "forms": "without its location → sin su ubicación; camera details and location → los datos de la cámara y la ubicación",
     "confidence": "high",
     "sources": "macOS Finder and AppKit (Location → Ubicación); MS TBX (geographic location → ubicación); catalog (aboutThis.verdict.given.cameraDetails, ai.cloudConsent.aboutThis.lookInside)"
+  },
+  "idle": {
+    "chosen": "inactivo",
+    "accept": ["inactiv", "dejes de usar"],
+    "forms": "the model unused for a while → cuando esté inactivo; noun → inactividad; the user idle → cuando dejes de usar el Mac",
+    "confidence": "high",
+    "sources": "MS terminology (idle → inactivo); Thunar (Idle Devices → dispositivos inactivos); GNOME Control Center keywords (Idle → inactivo)"
   }
 }

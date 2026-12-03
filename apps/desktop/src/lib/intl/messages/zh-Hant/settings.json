@@ -700,9 +700,9 @@
   "@settings.mediaIndex.clip.description": {
     "sourceHash": "9a569ba"
   },
-  "settings.mediaIndex.clip.ready": "已準備就緒 — 透過描述搜尋你的照片。",
+  "settings.mediaIndex.clip.ready": "已準備就緒。描述照片即可搜尋。",
   "@settings.mediaIndex.clip.ready": {
-    "sourceHash": "c17e03d"
+    "sourceHash": "464ff5a"
   },
   "settings.mediaIndex.clip.comingSoon": "即將推出。",
   "@settings.mediaIndex.clip.comingSoon": {
@@ -1302,6 +1302,18 @@
   "@settings.ai.localContextSize.description": {
     "sourceHash": "14256da"
   },
+  "settings.ai.localUnloadWhenIdle.label": "閒置時卸載模型",
+  "@settings.ai.localUnloadWhenIdle.label": {
+    "sourceHash": "a0f92a9"
+  },
+  "settings.ai.localUnloadWhenIdle.description": "五分鐘未使用 AI 後，釋出模型佔用的記憶體。你下次發出請求時會重新載入，需要幾秒鐘。",
+  "@settings.ai.localUnloadWhenIdle.description": {
+    "sourceHash": "bab2d7e"
+  },
+  "settings.ai.localUnloadWhenIdle.keywords": "記憶體, 閒置, 卸載, 釋放, 睡眠, 電池, 本機, 節省",
+  "@settings.ai.localUnloadWhenIdle.keywords": {
+    "sourceHash": "77c70d2"
+  },
   "settings.aboutThis.aiVerdict.label": "「告訴我這是什麼」中的 AI 看法",
   "@settings.aboutThis.aiVerdict.label": {
     "sourceHash": "4c84599"
@@ -1571,7 +1583,7 @@
   "@settings.viewer.showTextCursor.keywords": {
     "sourceHash": "1214804"
   },
-  "settings.viewer.searchCaseSensitive.label": "Case-sensitive viewer search",
+  "settings.viewer.searchCaseSensitive.label": "檢視器搜尋區分大小寫",
   "@settings.viewer.searchCaseSensitive.label": {
     "sourceHash": "76e3ed3"
   },

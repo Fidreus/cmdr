@@ -57,6 +57,14 @@ Process feedback (a translator's homemade scripts and workarounds) goes under it
 - `commands.shareMountBack.label`: "its list" is terse, and the `go-back` concept (history navigation) hits it. (uk)
 - GNOME "Preferences" capitals: the note should say to capitalize only where the language writes the window title as a
   name in prose (ru keeps «в параметрах»). (ru)
+- `ai.local.status*` / `*Detail`: the descriptions don't say WHAT each status is about. "Stopped" / "stays off until you
+  start it" is the server, "Unloaded to save memory" / "loads on next use" is the model, and gendered languages need the
+  subject (ru, uk, cs, es, pt, fr agree a participle or pronoun with it). Name it in each `@key`. (all)
+- `ai.local.statusFailed` ("Couldn’t start"): the `start` concept (a task starting) hits a server starting up, which is
+  closer to `start-up`; cs had no `start` ruling and got a tentative `spustit` from this key alone. Scope the concept or
+  add a `notMatch`. (cs, all)
+- `ai.local.statusUnloaded`: "to save memory" hit the `save` concept (storing); a key-scoped `notMatch` now holds it
+  out. "to free memory" would read the same and match nothing. (all)
 
 ## For the next translator pass
 
@@ -82,11 +90,13 @@ the entries (`docs/guides/multi-agent-refactors.md` § Fan-out sweeps).
   `keys.txt`), `i18n:apply --keep-rest`, and a way to add keys to a run's batch. (de, nl, sv, fr, cs, ru, uk, hu)
 - "No ruling" terms: show how the catalog already words each one, and any `style.md` / `decisions.md` hit, beside the
   pile, so a first ruling doesn't flag shipped keys; a dry run of `i18n:apply` or `apply-terms` that reports
-  catalog-wide drift before writing; read a ruling's `forms` targets as accepted. (es, pt, nl, vi, fr, zh, zh-Hant)
+  catalog-wide drift before writing; read a ruling's `forms` targets as accepted. (es, pt, nl, vi, fr, zh, zh-Hant; the
+  `idle` rulings of the 2026-12-03 local-AI batch flagged seven shipped keys in seven locales on the next check)
 - `i18n:values`: a `--json` mode, a `--ref <rev>` that prints a past value with escapes, a filter for branches still in
   English, and an `i18n:grep --lang <tag> <regex>` for "how did we ship this word". (fr, hu, de, all)
 - Term-consistency allowlist: `i18n-terms` reports a stale entry but never rewrites
-  `i18n-term-consistency-allowlist.json`, unlike the shrink-wrapping allowlists. (es, pt)
+  `i18n-term-consistency-allowlist.json`, unlike the shrink-wrapping allowlists; the zh-Hant "Starting" entry was
+  dropped by hand. (es, pt, zh-Hant)
 - Pile gaps worth adding to `i18n:pile-fetch`: AOSP Settings `strings.xml` (Android labels), xdg-user-dirs `po/`,
   7-Zip's `Lang/*.txt` (archiver dialog terms), and a localized source for Windows shell labels ("This PC", "Empty
   Recycle Bin", "Associated Handles", "Storage"), which every locale now records `tentative`. (all)

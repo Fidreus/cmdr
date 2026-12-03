@@ -2007,7 +2007,7 @@
     "sources": "macOS Finder (Lokal volym, Lokala volymer); catalog (Lokal LLM, lokala volymer)"
   },
   "load": {
-    "accept": ["läser in", "lästs in", "läsa in", "lästes in", "läste in", "läst in"],
+    "accept": ["läser in", "lästs in", "läsa in", "lästes in", "läste in", "läst in", "läses in"],
     "chosen": "läs in",
     "confidence": "high",
     "forms": "Läser in…; Läs in 50 till",
@@ -4326,5 +4326,12 @@
     "forms": "without its location → utan var den togs; camera details and location → kamerauppgifter och var den togs; a label naming the field may say Plats (Apple Photos' info field)",
     "note": "Swedish has no everyday noun for where a photo was taken that doesn't also read as Finder's Plats (where a file sits), so prose names it with the clause var den togs, as the location ruling's form already says.",
     "sources": "macOS Finder (Location → Plats, PV5/PV56 preview field); MS terminology (location → plats, geographic sense); shipped catalog (three keys)"
+  },
+  "idle": {
+    "chosen": "inaktiv",
+    "accept": ["inaktiv", "utan aktivitet", "inte används", "inte är upptagen"],
+    "forms": "the model unused for a while → vid inaktivitet; a device → när den inte används; the user → tills du inte är upptagen",
+    "confidence": "high",
+    "sources": "MS terminology (idle → inaktiv, idle timeout → tidsgräns för inaktivitet); Thunar (inaktiva enheter); GNOME keywords (inaktiv); KDE kwalletd6 (utan aktivitet)"
   }
 }

@@ -1925,7 +1925,9 @@
   "idle": {
     "chosen": "nicht mehr beschäftigt",
     "confidence": "high",
-    "sources": "catalog (indexing.enrich.pausedIdle)"
+    "sources": "catalog (indexing.enrich.pausedIdle)",
+    "accept": ["Leerlauf"],
+    "forms": "a device with no transfer → nicht mehr beschäftigt; the local AI model unused for a while → im Leerlauf"
   },
   "image": {
     "accept": ["Bilder"],
