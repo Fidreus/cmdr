@@ -336,12 +336,14 @@ Conventions), ❌ never the OS. Each value is read once as the dialog mounts (co
 Pinned on all five desktop rows, a11y included, by `ModalDialog.conventions.svelte.test.ts`, whose macOS block snapshots
 the Mac markup and keys, so a convention change can't move them unnoticed.
 
-- **Button order** (`dialogButtonOrder`): consumers write the footer in macOS order (Cancel first, primary last). On
-  `affirmativeFirst` (Windows, KDE) `.modal-footer-actions` gets `flex-direction: row-reverse`, so the same buttons read
-  primary first, still hard right, and `data-focus-order="reverse"` makes the focus trap walk them in that order. The
-  flip is per direct child of the row, so ❌ don't wrap several buttons in one element (it flips as one, and Tab with
-  it). Win32 and Qt order the extra buttons the same way reversed, so no per-dialog branch is needed. Screen readers'
-  browse mode still reads DOM order; Chromium's `reading-flow` could align it later (WebView2 only, unverified).
+- **Button order** (`dialogButtonOrder`, read through `dialog-keys.ts::affirmativeButtonFirst`): consumers write the
+  footer in macOS order (Cancel first, primary last). On `affirmativeFirst` (Windows, KDE) `.modal-footer-actions` gets
+  `flex-direction: row-reverse`, so the same buttons read primary first, still hard right, and
+  `data-focus-order="reverse"` makes the focus trap walk them in that order (`focus-trap.ts::inReadingOrder`). A toast's
+  `ToastActions` row follows the same rule (§ Toast system). The flip is per direct child of the row, so ❌ don't wrap
+  several buttons in one element (it flips as one, and Tab with it). Win32 and Qt order the extra buttons the same way
+  reversed, so no per-dialog branch is needed. Screen readers' browse mode still reads DOM order; Chromium's
+  `reading-flow` could align it later (WebView2 only, unverified).
 - **Alignment**: trailing (right) on every desktop: the Win32 guide, Qt's `KdeLayout`, and GNOME all right-align
   (sources and read dates for this and the button order: `docs/notes/windows-port/platform-conventions.md`).
 - **Cancel keys** (`cancelKeys`): Escape on every row; on the Mac (`escapeOrCommandPeriod`) ⌘. too. `ModalDialog`
@@ -1822,6 +1824,12 @@ every toast body keeps this contract:
   (the window less the stack's gutters and the frame's chrome, an `app.css` token); only past that does the row wrap,
   moving whole buttons down. Why: a squeezed hand-rolled row broke a Swedish toast's labels mid-word ("Inställninga /
   r…", 2026-10-22), and fixing labels per toast per language doesn't scale.
+- **The action row follows the platform's button order.** Bodies write `ToastActions` buttons in macOS order (dismissive
+  first, primary last), each a direct child of the row. On `affirmativeFirst` (Windows, KDE) the row gets `row-reverse`
+  (plus `justify-content: flex-start`, which is the right edge there, so a wrapped line stays right-aligned) and
+  `data-focus-order="reverse"`; `toast-focus.ts` orders each toast's stops through `focus-trap.ts::inReadingOrder`, so
+  the keyboard walk visits the buttons as they show. One rule with dialog footers (§ Platform conventions, Button
+  order); `toast-button-order.test.ts` pins it per desktop.
 
 Age label: once a toast has been up a minute, "2m ago" / "1h ago" sits on the content's first line. Decisions:
 

@@ -1,6 +1,7 @@
 /**
- * Which keys commit and cancel a dialog, per the platform's convention (`enterActivates`,
- * `cancelKeys`), ❌ never the OS. `ModalDialog` applies them; a dialog only marks its default
+ * Which keys commit and cancel a dialog, and which end of a button row the affirmative button
+ * takes, per the platform's convention (`enterActivates`, `cancelKeys`, `dialogButtonOrder`),
+ * ❌ never the OS. `ModalDialog` applies them; a dialog only marks its default
  * button (`Button`'s `isDefault`). Mechanics and the per-dialog table: `DETAILS.md` § Platform
  * conventions.
  */
@@ -18,6 +19,16 @@ export const DEFAULT_BUTTON_ATTRIBUTE = 'data-dialog-default'
  */
 export function enterPressesFocusedButton(): boolean {
   return convention('enterActivates') === 'focusedButton'
+}
+
+/**
+ * Whether a button row shows its affirmative button first (Windows, KDE: `affirmativeFirst`).
+ * Rows are written in macOS order; where this is true, the row flips with `row-reverse` and sets
+ * `data-focus-order="reverse"` (`focus-trap.ts`) so the keyboard follows. `ModalDialog`'s footer
+ * and `ToastActions` both ask here.
+ */
+export function affirmativeButtonFirst(): boolean {
+  return convention('dialogButtonOrder') === 'affirmativeFirst'
 }
 
 /** Whether ⌘. cancels, as Escape does (macOS). */

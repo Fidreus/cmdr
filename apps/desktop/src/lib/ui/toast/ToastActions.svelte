@@ -10,10 +10,16 @@
      *
      * In a once-ever toast, the row draws "You'll only see this once." above itself, so it's
      * read before a button is (`toast-once-note.svelte.ts`).
+     *
+     * Write the buttons in macOS order (dismissive first, primary last), each its own child of
+     * the row. Where the platform puts the affirmative button first (Windows, KDE), the row shows
+     * them reversed and the keyboard walk follows: the rule a dialog footer obeys
+     * (`dialog-keys.ts::affirmativeButtonFirst`).
      */
     import type { Snippet } from 'svelte'
     import ToastOnceNote from './ToastOnceNote.svelte'
     import { registerActionRow } from './toast-once-note.svelte'
+    import { affirmativeButtonFirst } from '../dialog-keys'
 
     interface Props {
         children: Snippet
@@ -21,10 +27,16 @@
 
     const { children }: Props = $props()
     const onceNote = registerActionRow()
+    const affirmativeFirst = affirmativeButtonFirst()
 </script>
 
 <!-- `{/if}` and the row touch: a line break between them is a text node every toast's body would gain. -->
-{#if onceNote?.once}<ToastOnceNote />{/if}<div class="toast-actions" class:after-once-note={onceNote?.once}>
+{#if onceNote?.once}<ToastOnceNote />{/if}<div
+    class="toast-actions"
+    class:after-once-note={onceNote?.once}
+    class:affirmative-first={affirmativeFirst}
+    data-focus-order={affirmativeFirst ? 'reverse' : undefined}
+>
     {@render children()}
 </div>
 
@@ -46,6 +58,14 @@
            let a label break mid-word; `Button` resets it too, this covers link-shaped actions. */
         overflow-wrap: normal;
         white-space: nowrap;
+    }
+
+    /* `dialogButtonOrder: affirmativeFirst` (Windows, KDE): the same buttons, primary first.
+       In `row-reverse` the main start is the right edge, so `flex-start` keeps a wrapped
+       line right-aligned. */
+    .toast-actions.affirmative-first {
+        flex-direction: row-reverse;
+        justify-content: flex-start;
     }
 
     /* The note sits a body-to-row gap below the text, so the row hugs the note it belongs to. */

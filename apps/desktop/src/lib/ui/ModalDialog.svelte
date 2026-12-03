@@ -7,6 +7,7 @@
     import type { CommandScope } from '#lib/commands/types.js'
     import { createAccessKeys, type AccessKeyTip } from './access-keys'
     import {
+        affirmativeButtonFirst,
         commandPeriodCancels,
         defaultButtonIn,
         isButtonLike,
@@ -220,7 +221,7 @@
      * Where the affirmative button goes (`#lib/platform` § Conventions). The footer is written in
      * macOS order; Windows and KDE read it reversed, with Tab following (`focus-trap.ts`).
      */
-    const affirmativeFirst = convention('dialogButtonOrder') === 'affirmativeFirst'
+    const affirmativeFirst = affirmativeButtonFirst()
 
     /** ⌘. cancels on the Mac, as Escape does (`dialog-keys.ts`; DETAILS § Platform conventions). */
     const cancelsOnCommandPeriod = commandPeriodCancels()
