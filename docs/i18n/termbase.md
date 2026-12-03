@@ -375,6 +375,8 @@ The reference pile, from any worktree: the main clone comes from git's common di
 - `--target "<word>"`: the reverse, by the translation, which also reads Total Commander (no English side).
 - `--key <key>` (repeatable): `--term` for each branch of the key's English short enough to be a label, and each concept
   it hits. Every flag repeats, so one call takes a whole batch's lookups: a worktree guard refuses a shell loop.
+- `--lang de,fr` (or `--lang` repeated): every lookup runs for each language in turn. A language with no pile folder
+  gets a line in its place and makes the exit 2; the others still print.
 - `--source macos,microsoft,linux,orthodox,git`, `--limit <n>` (per source, default 6). Not covered: the live macOS
   bundles and the style-guide PDFs (`reference-pile/how-to-mine.md`).
 

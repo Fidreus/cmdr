@@ -4,7 +4,8 @@
  * The pile lives only in the MAIN clone (`_ignored/i18n/`); this finds it through
  * git's common dir, so no caller names that path. Search logic: `i18n-pile-lib.ts`.
  *
- *   --lang <tag>              the catalog tag (`pt` mines `pt-BR/`, `zh-Hant` mines `zh-Hant/` + `zh-TW/`)
+ *   --lang <tag>[,<tag>…]     the catalog tags, as a comma list or a repeated flag, each looked up in turn
+ *                             (`pt` mines `pt-BR/`, `zh-Hant` mines `zh-Hant/` + `zh-TW/`)
  *   --term "<English>"        forward: how each source translates it (repeatable)
  *   --target "<word>"         reverse: which English each source translates this way (repeatable)
  *   (Pass every lookup in one call: a worktree guard refuses a shell loop over this command.)
@@ -14,7 +15,7 @@
  *   --pile-root <dir>, --messages-root <dir>, --docs-root <dir>   fixtures
  *
  * Exit 0 with hits or without (an empty answer is an answer), 2 on a usage
- * error or a missing pile.
+ * error or when any language has no pile folder (the others still print).
  */
 
 import { parseArgs } from 'node:util'
@@ -27,7 +28,8 @@ import { compileConcepts, englishMatchTexts, loadConceptsFor } from './i18n-term
 
 /** The parsed flags. */
 export interface PileArgs {
-  lang: string
+  /** the `--lang` tags, deduplicated, in the order given */
+  langs: string[]
   queries: PileQuery[]
   keys: string[]
   sources: PileSource[]
@@ -54,14 +56,14 @@ function parseLimit(flag: string | undefined): number {
 }
 
 /**
- * Parses the flags: one `--lang` and at least one of `--term`, `--target`, `--key`.
+ * Parses the flags: `--lang` (a comma list, repeatable) and at least one of `--term`, `--target`, `--key`.
  * @param argv `process.argv.slice(2)`
  */
 export function parsePileArgs(argv: string[]): PileArgs {
   const { values, positionals } = parseArgs({
     args: argv,
     options: {
-      lang: { type: 'string' },
+      lang: { type: 'string', multiple: true },
       term: { type: 'string', multiple: true },
       target: { type: 'string', multiple: true },
       key: { type: 'string', multiple: true },
@@ -76,8 +78,15 @@ export function parsePileArgs(argv: string[]): PileArgs {
   if (positionals.length > 0) {
     throw new Error(`Unexpected argument(s): ${positionals.join(' ')}. Quote a phrase: --term "Move to Trash".`)
   }
-  const lang = values.lang?.trim()
-  if (!lang || lang.includes(',')) throw new Error('Pass one --lang <tag>.')
+  const langs = [
+    ...new Set(
+      (values.lang ?? [])
+        .flatMap((flag) => flag.split(','))
+        .map((tag) => tag.trim())
+        .filter((tag) => tag !== ''),
+    ),
+  ]
+  if (langs.length === 0) throw new Error('Pass --lang <tag> (a comma list or a repeated flag for several).')
   const queries: PileQuery[] = [
     ...(values.term ?? []).map((text) => ({ side: 'english' as const, text })),
     ...(values.target ?? []).map((text) => ({ side: 'target' as const, text })),
@@ -87,7 +96,7 @@ export function parsePileArgs(argv: string[]): PileArgs {
   const sources = parseSources(values.source)
   const limit = parseLimit(values.limit)
   return {
-    lang,
+    langs,
     queries,
     keys: values.key ?? [],
     sources,
@@ -139,23 +148,39 @@ export function renderQuery(query: PileQuery, hits: readonly PileHit[], limit: n
   return lines
 }
 
+/**
+ * The whole report, one language after another, with the languages that have no pile folder: those get a line in
+ * place of their section, so a several-language call never drops one without a word.
+ */
+export function pileReport(args: PileArgs, root: string): { lines: string[]; missing: string[] } {
+  const queries = [...args.queries, ...args.keys.flatMap((key) => keyQueries(key, args))]
+  const lines: string[] = []
+  const missingLangs: string[] = []
+  for (const lang of args.langs) {
+    if (lines.length > 0) lines.push('')
+    const { present, missing } = presentFolders(root, pileFolders(lang))
+    if (present.length === 0) {
+      lines.push(`# No pile folder for ${lang} under ${root} (looked for ${missing.join(', ')}).`)
+      missingLangs.push(lang)
+      continue
+    }
+    lines.push(`# Reference pile for ${lang}: ${present.map((folder) => `${root}/${folder}/`).join(' + ')}`)
+    lines.push('`=` an exact match, `~` one that contains the words. Weigh macOS over Microsoft over the rest.')
+    for (const query of queries) {
+      lines.push('')
+      const hits = lookUp({ pileRootDir: root, folders: present, query, sources: args.sources })
+      lines.push(...renderQuery(query, hits, args.limit))
+    }
+  }
+  return { lines, missing: missingLangs }
+}
+
 function main(): number {
   const args = parsePileArgs(process.argv.slice(2))
-  const root = args.pileRoot ?? pileRoot()
-  const { present, missing } = presentFolders(root, pileFolders(args.lang))
-  if (present.length === 0) {
-    console.error(`No pile folder for ${args.lang} under ${root} (looked for ${missing.join(', ')}).`)
-    return EXIT_ERROR
-  }
-  const queries = [...args.queries, ...args.keys.flatMap((key) => keyQueries(key, args))]
-  console.log(`# Reference pile for ${args.lang}: ${present.map((folder) => `${root}/${folder}/`).join(' + ')}`)
-  console.log('`=` an exact match, `~` one that contains the words. Weigh macOS over Microsoft over the rest.')
-  for (const query of queries) {
-    console.log('')
-    const hits = lookUp({ pileRootDir: root, folders: present, query, sources: args.sources })
-    for (const line of renderQuery(query, hits, args.limit)) console.log(line)
-  }
-  return EXIT_CLEAN
+  const { lines, missing } = pileReport(args, args.pileRoot ?? pileRoot())
+  for (const line of lines) console.log(line)
+  if (missing.length > 0) console.error(`No pile folder for ${missing.join(', ')}.`)
+  return missing.length > 0 ? EXIT_ERROR : EXIT_CLEAN
 }
 
 if (process.argv[1] && import.meta.filename === process.argv[1]) {

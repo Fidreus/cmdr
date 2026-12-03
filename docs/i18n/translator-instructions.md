@@ -128,10 +128,10 @@ style guide disagree, the style guide's general rule wins unless the ruling says
   Total/Double Commander render it; reuse and cite, never guess. Two-pane concepts (pane, file list, command line) come
   from the orthodox pair. `pnpm i18n:pile --lang {{TAG}} --term "<English>"` (in apps/desktop) runs the lookups in one
   call from your worktree: macOS by key, every Microsoft sense with its definition, the Linux and orthodox catalogs;
-  `--target "<word>"` looks up in reverse, `--key <key>` takes a key's English. Each flag repeats, so put every lookup
-  in ONE call (a worktree guard refuses a shell loop over it). The pile lives only in the MAIN clone, and the tool finds
-  it, so never name that path in a command. Recipes for what it doesn't cover (the live macOS bundles, the style-guide
-  PDFs): docs/i18n/reference-pile/how-to-mine.md.
+  `--target "<word>"` looks up in reverse, `--key <key>` takes a key's English. Each flag repeats (and `--lang` takes a
+  comma list for several languages), so put every lookup in ONE call (a worktree guard refuses a shell loop over it).
+  The pile lives only in the MAIN clone, and the tool finds it, so never name that path in a command. Recipes for what
+  it doesn't cover (the live macOS bundles, the style-guide PDFs): docs/i18n/reference-pile/how-to-mine.md.
 - **Shell commands**: the worktree guard refuses shell loops, `$VAR` paths, heredocs, `$(…)`, and `cd … &&` chains, and
   any absolute path holding `projects-git` trips it even with no git in the command. So run each tool as its own call
   with literal relative paths, write files with the Write tool, and read a brief bigger than one Read in line ranges.

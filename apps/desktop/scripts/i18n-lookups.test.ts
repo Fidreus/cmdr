@@ -12,7 +12,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { lookUp, normalizeLabel, parsePo, parseTbx, presentFolders } from './i18n-pile-lib.ts'
-import { parsePileArgs } from './i18n-pile.ts'
+import { parsePileArgs, pileReport } from './i18n-pile.ts'
 import { desktopCatalogs, desktopTarget, looksLikePo, parseFetchArgs } from './i18n-pile-fetch.ts'
 import { conceptsForWord, keyVerdicts, parseTermArgs, senseBlock } from './i18n-term.ts'
 import type { Concepts } from './i18n-termbase-lib.ts'
@@ -185,7 +185,7 @@ describe('lookUp', () => {
 
   it('parses the CLI flags', () => {
     expect(parsePileArgs(['--lang', 'de', '--term', 'Trash', '--target', 'Papierkorb'])).toMatchObject({
-      lang: 'de',
+      langs: ['de'],
       queries: [
         { side: 'english', text: 'Trash' },
         { side: 'target', text: 'Papierkorb' },
@@ -198,6 +198,24 @@ describe('lookUp', () => {
     expect(() => parsePileArgs(['--lang', 'de'])).toThrow('--term')
     expect(() => parsePileArgs(['--lang', 'de', '--term', 'x', '--source', 'finder'])).toThrow('Unknown source')
     expect(() => parsePileArgs(['--lang', 'de', 'Move', 'to'])).toThrow('Quote a phrase')
+  })
+
+  it('takes several languages, as a comma list or a repeated flag, and never drops one silently', () => {
+    expect(parsePileArgs(['--lang', 'de, hu', '--lang', 'fr', '--lang', 'de', '--term', 'x']).langs).toEqual([
+      'de',
+      'hu',
+      'fr',
+    ])
+    expect(() => parsePileArgs(['--term', 'x'])).toThrow('--lang')
+  })
+
+  it('reports every language in turn, and names one with no pile folder', () => {
+    const { lines, missing } = pileReport(parsePileArgs(['--lang', 'de,fr', '--term', 'Trash']), pile)
+    const text = lines.join('\n')
+    expect(text).toContain(`# Reference pile for de: ${pile}/de/`)
+    expect(text).toContain('Papierkorb')
+    expect(missing).toEqual(['fr'])
+    expect(text).toContain('No pile folder for fr')
   })
 })
 
