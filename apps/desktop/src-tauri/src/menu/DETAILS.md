@@ -423,8 +423,11 @@ each `show_*` wrapper forks in `popContextMenu`, and the window draws and picks 
   pickable ids, so a pick from a menu another right-click replaced (its facts are gone from `MenuState`) runs nothing,
   and neither does a greyed row. A live one runs `handle_menu_pick`, the same handler and the same `contextMenu` road a
   native pick takes, once (the menu closes on its pick).
-- Opening focuses the window the menu went up over, as `focus_for_context_menu` does for a native one: the file-scoped
-  guard in `emit_command` asks whether the main window has focus.
+- **Opening moves no focus**, unlike a native popup's `focus_for_context_menu`: the pick names its window
+  (`PickWindow::Page`), which is what the file-scoped guard in `emit_command` asks. A `set_focus` there bounced focus out
+  and back on a window that didn't have it, and the page's menu closes on a window `blur`, so a blur landing after the
+  draw closed the menu before anyone saw it (#1546: the Linux lane's first right-click after its relaunch, an X session
+  with no window manager, verified with a blur/focus/menu event trace, 2026-12-03).
 
 ### Accelerator sync
 
