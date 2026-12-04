@@ -65,13 +65,14 @@ included, § "One-pass sequential extract"). Only the layout facts that none of 
   capabilities from its own arming flags and takes the trait default for the rest, so an inner double's knobs vanish
   under it), and `OutageVolume::forwarding` (`outage_volume_test_support_forwarding.rs`) is transparent (every answer is
   the inner volume's, through `forward_volume_methods!`' full forward, and only the session is the wrapper's), so an
-  outage composes with any backend an inner double plays; its SMB arming calls panic. The operation-side slot it fills
-  lives one level up, in `../outage_slot.rs`, so the activity classifier can read it without reaching into this layer.
-  `interrupted_landing.rs` holds the proofs a landing or a single-shot write the drop cut off is settled by, and
-  `staged_write_landing_cut_off.rs` the landing's settle itself, `CutOffLanding::{resume, give_up}` (§ "A landing the
-  drop cut off"). `leftover_cleanup.rs` is the background pass that finishes a stopped transfer's cleanup (§ "File
-  writes are staged"), one level above `volume/` because its engine store (`LeftoverCleanups`, in `EngineStores`) is the
-  crate root's.
+  outage composes with any backend an inner double plays; its SMB arming calls panic. Its cells compare one
+  `capability_answers_test_support::Answers` per volume, the same value the fuzzing harness's personality cells read.
+  The operation-side slot it fills lives one level up, in `../outage_slot.rs`, so the activity classifier can read it
+  without reaching into this layer. `interrupted_landing.rs` holds the proofs a landing or a single-shot write the drop
+  cut off is settled by, and `staged_write_landing_cut_off.rs` the landing's settle itself,
+  `CutOffLanding::{resume, give_up}` (§ "A landing the drop cut off"). `leftover_cleanup.rs` is the background pass that
+  finishes a stopped transfer's cleanup (§ "File writes are staged"), one level above `volume/` because its engine store
+  (`LeftoverCleanups`, in `EngineStores`) is the crate root's.
 - **`transfer_probe_ends.rs` is what the probe asks the two volumes**, another `#[path]` child: `TransferEnds` (the
   source and destination, held only for their connections' liveness and the source's received-byte count) and
   `InboundWindow` (the receive rate across the last few ticks, pure and tested on its own).

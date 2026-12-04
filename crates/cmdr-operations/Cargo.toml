@@ -28,6 +28,13 @@ testing = [
   "cmdr-operation-log/testing",
 ]
 
+# "Hunt write-engine orderings." The generated-sequences harness
+# (`src/fuzzing/`): personalities, the scripted wrapper, and the programs a
+# fuzz target in `fuzz/` drives through managed starts. It needs `testing` (an
+# engine of its own, the fakes, the doubles) and tokio's paused clock. Like
+# `testing`, only dev-dependencies and the fuzz workspace turn it on.
+fuzzing = ["testing", "tokio/test-util"]
+
 # "Run the interleaving tests." Swaps the in-flight ledger's and the pause gate's
 # locks, channels, atomics, and threads for Shuttle's (`src/sync_primitives.rs`), so
 # `shuttle_*` tests can explore their schedules. ❌ Only the `desktop-rust-shuttle` lane turns it on, and only to run
@@ -145,10 +152,10 @@ windows = { version = "0.62", features = ["Win32_Foundation", "Win32_System_Com"
 windows-core = "0.62"
 
 [dev-dependencies]
-# Depending on ourselves turns the `testing` feature on for every DEV target and
-# leaves it off for the lib, so a shipped build carries none of it. No ObjC class
+# Depending on ourselves turns the `testing` and `fuzzing` features on for every
+# DEV target (so clippy lints the harness) and leaves them off for the lib, so a shipped build carries none of it. No ObjC class
 # is defined in this crate, so the second copy collides with nothing.
-cmdr-operations = { path = ".", features = ["testing"] }
+cmdr-operations = { path = ".", features = ["testing", "fuzzing"] }
 cmdr-archive = { path = "../cmdr-archive", features = ["testing"] }
 cmdr-fs = { path = "../cmdr-fs", features = ["testing"] }
 cmdr-listing = { path = "../cmdr-listing", features = ["testing"] }

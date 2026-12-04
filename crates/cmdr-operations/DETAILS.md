@@ -141,26 +141,28 @@ The full top-level inventory is here:
   outside the crate reach beyond the public list), `golden/` (`any(test, feature = "golden")`: the golden-trace
   scenarios, written once against a `World`, their normalizer, and `VOLUME_GOLDENS`, the volume fixtures embedded; run
   by `golden_trace_tests.rs` on both engines and by `cmdr-demo`'s `golden_test.rs` on the demo's host, natively and in
-  wasm. Its own feature because `testing` pulls `cmdr-local`, which wasm32 can't build), `write_start.rs` (the
-  same-`root` move, delete, and trash starts, routing to the local disk or the volume engine), `wire_paths.rs` (where a
-  typed start's `AppPathBuf`s cross into the `std::path` bodies behind it, `engine_path`, and the way back for a value a
-  body made itself, `seam_path`, both through the bridge; `seam_child`, a new name under a body's folder joined typed,
-  since `Path::join` on Windows made `/docs` + `photos` the one name `docs\photos` in a POSIX volume's `/`, and which
-  canonicalizes the folder (`/a/./b` + `x` is `/a/b/x`, the listing's spelling; on Windows `C:/Users/x/new`, the row a
-  local listing shows, pinned by `create/tests.rs::a_create_under_a_drive_folder_answers_the_path_the_listing_spells`);
-  plus the guard a trailing `/` or `/.` goes through, because POSIX resolves `x/link/` through the link, so a raw IPC
-  delete of one emptied the link's target and a move or rename took the target. The public starts take app paths their
-  caller read with `from_wire` (which drops it), and `engine_path` trims a bridge value too; pinned per op by
-  `trailing_separator_tests.rs`), `local_start.rs` (the local copy, move, delete, and trash starters and the
-  `start_write_operation` lifecycle they share), `local_disk/` (the host's own disk as the shared code needs it: errnos,
-  a file's device and mode, the no-replace rename, mount and filesystem questions, a volume over a local folder;
-  natively forwards to `cmdr_local` / `libc` / `std::os::unix`, in the browser build the answers of a host with none),
-  `rt.rs` (the clocks, timers, and yields, over `cmdr_fs::rt`; `host/DETAILS.md`), `handle.rs` (building an `Operations`
-  and reaching its parts), `scope.rs` (`OpScope`, what one operation reaches its engine through), `host/` (what the
-  engine needs from the app: the runtime, the volumes, the engine-wide events, and the optional seams, § "The engine's
-  host"), `manager.rs` (registry + lane admission; what the queue window asks in `manager/queue_api.rs`, its request
-  answers in `manager/wire.rs`, reordering the line in `manager/reorder.rs`, and a retained failure's way to start again
-  in `manager/retry.rs`, § "Retained failures"), `state.rs` (`WriteOperationState`, plus `state/settled_guard.rs`: the
+  wasm. Its own feature because `testing` pulls `cmdr-local`, which wasm32 can't build), `fuzzing/`
+  (`feature = "fuzzing"`, which implies `testing` and tokio's paused clock: the generated write-sequences harness,
+  `src/fuzzing/CLAUDE.md`), `write_start.rs` (the same-`root` move, delete, and trash starts, routing to the local disk
+  or the volume engine), `wire_paths.rs` (where a typed start's `AppPathBuf`s cross into the `std::path` bodies behind
+  it, `engine_path`, and the way back for a value a body made itself, `seam_path`, both through the bridge;
+  `seam_child`, a new name under a body's folder joined typed, since `Path::join` on Windows made `/docs` + `photos` the
+  one name `docs\photos` in a POSIX volume's `/`, and which canonicalizes the folder (`/a/./b` + `x` is `/a/b/x`, the
+  listing's spelling; on Windows `C:/Users/x/new`, the row a local listing shows, pinned by
+  `create/tests.rs::a_create_under_a_drive_folder_answers_the_path_the_listing_spells`); plus the guard a trailing `/`
+  or `/.` goes through, because POSIX resolves `x/link/` through the link, so a raw IPC delete of one emptied the link's
+  target and a move or rename took the target. The public starts take app paths their caller read with `from_wire`
+  (which drops it), and `engine_path` trims a bridge value too; pinned per op by `trailing_separator_tests.rs`),
+  `local_start.rs` (the local copy, move, delete, and trash starters and the `start_write_operation` lifecycle they
+  share), `local_disk/` (the host's own disk as the shared code needs it: errnos, a file's device and mode, the
+  no-replace rename, mount and filesystem questions, a volume over a local folder; natively forwards to `cmdr_local` /
+  `libc` / `std::os::unix`, in the browser build the answers of a host with none), `rt.rs` (the clocks, timers, and
+  yields, over `cmdr_fs::rt`; `host/DETAILS.md`), `handle.rs` (building an `Operations` and reaching its parts),
+  `scope.rs` (`OpScope`, what one operation reaches its engine through), `host/` (what the engine needs from the app:
+  the runtime, the volumes, the engine-wide events, and the optional seams, § "The engine's host"), `manager.rs`
+  (registry + lane admission; what the queue window asks in `manager/queue_api.rs`, its request answers in
+  `manager/wire.rs`, reordering the line in `manager/reorder.rs`, and a retained failure's way to start again in
+  `manager/retry.rs`, § "Retained failures"), `state.rs` (`WriteOperationState`, plus `state/settled_guard.rs`: the
   settle guard, `state/registry.rs`: `WriteOperationRegistry` and its walks, and `state/controls.rs`: the by-id cancel /
   abort / pause / resume / conflict-answer entry points, re-exported through `state`, and `state/activity.rs`: the one
   wait classifier, § "Naming a wait"), `outage_slot.rs` (which volume the operation waits on to come back, and how

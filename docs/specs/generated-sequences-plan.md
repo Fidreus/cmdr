@@ -690,6 +690,24 @@ Local sides, no Local same-volume pair); `cargo nextest run -p cmdr-operations f
 
 **DONE**: every personality bit pattern normalizes to a table row, and the wrapper stack answers as the row says.
 
+**As built** (correction, M2a): the bit layout is fixed in `fuzzing/DETAILS.md` § "Personalities" (backend 0–2, window
+3–4, single-shot 5, outage 6, starts-down 7, deletes fail 8, renames fail 9; 10–15 free): 320 distinct personalities,
+and the stack cell builds every one. Corrections against § "Personalities": (1) the window varies on every row that
+reads `max_concurrent_operations(BACKEND)` (SFTP, WebDAV, S3, NFS, ADB as well as SMB), MTP fixed at one; (2) MTP never
+draws the outage double: it has no `connection_state` and no `attempt_reconnect` (loud rule 3), so "every remote row"
+reads "every row that holds a session"; (3) the starting-connection-state knob is the outage double's "starts down"
+(`go_away` then `become_reachable`, so the first reconnect succeeds), since a plain double reporting `Disconnected`
+still serves every call, which no backend does; a plain session row reports `Direct`; (4) renames-fail is ignored on S3
+(its `rename` already refuses). Pair rules normalize, not reject: a second Local side or a same-volume Local side plays
+SMB, knob bits kept (`Pair`). `forward_volume_methods!`' full form gained a `traced by hook` clause (every async method
+reaching the rest field calls `self.hook(name, paths)` at call time; path arguments picked by type through `TracedArg`),
+which is how `ScriptedVolume` traces without hand-writing ~90 methods; a `Call` also records its `Side`. M1b's `Answers`
+moved to `transfer/capability_answers_test_support.rs` and grew 14 getters, so the outage forwarding cells and the
+personality cells read one list. Each side has its own lane (`with_lane_key(name)`): a plain double's default lane is
+its root, so two sides would have shared `/`. For M2b: `Personality::store(name)` returns the knobbed double to seed
+before `Personality::stack(store, side, &trace)`; the engine gets `SideStack::volume`, the outage handle is
+`SideStack::outage`.
+
 ### M2b: programs, worlds, and a deterministic executor
 
 **Scope**: `program.rs` (decode/encode, `MAX_INPUT_LEN`), `world.rs`, `run.rs`: world building, the runtime and engine

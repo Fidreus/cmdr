@@ -275,6 +275,11 @@ pub mod testing;
 #[cfg(any(test, feature = "golden"))]
 pub mod golden;
 
+// The generated write-sequences harness the `write_sequences` fuzz target
+// drives (`fuzzing/CLAUDE.md`).
+#[cfg(feature = "fuzzing")]
+pub mod fuzzing;
+
 // ============================================================================
 // Reach for the engine's own modules: siblings and the tests below name these
 // at the root. Private, so nothing outside the engine can.

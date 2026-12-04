@@ -49,6 +49,9 @@ pub(super) use staged_write::StagedWrite;
 #[allow(unused_imports, reason = "used by transaction_integration_test")]
 pub(crate) use super::ledger::CopyTransaction;
 
+/// Every capability answer a volume gives the engine, for wrapper cells.
+#[cfg(test)]
+pub(crate) mod capability_answers_test_support;
 #[cfg(test)]
 mod conflict_policy_latch_tests;
 #[cfg(test)]

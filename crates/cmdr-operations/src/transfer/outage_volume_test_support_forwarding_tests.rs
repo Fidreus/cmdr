@@ -9,81 +9,16 @@ use std::time::Duration;
 use cmdr_fs::app_path;
 use cmdr_fs::app_path::AppPath;
 use cmdr_fs::testing::wait_until_async;
-use cmdr_fs::volume::{
-    BackendKind, ConnectionState, InMemoryVolume, Presence, RenameWork, StreamLength, Volume, VolumeCapabilities,
-};
+use cmdr_fs::volume::{BackendKind, ConnectionState, InMemoryVolume, Presence, Volume};
 
 use crate::event_sinks::CollectorEventSink;
 use crate::outage_slot::OutagePolicy;
 use crate::state::WriteOperationState;
 use crate::testing::TestOperations;
+use crate::transfer::capability_answers_test_support::answers_of;
 use crate::transfer::outage_volume_test_support::{ForwardingOutageVolume, OutageVolume};
 use crate::transfer::volume::copy_volumes_with_progress;
 use crate::types::{ConflictResolution, VolumeCopyConfig};
-
-/// Every capability answer the write engine reads off a volume.
-#[derive(Debug, PartialEq)]
-struct Answers {
-    atomic_replace_rename: bool,
-    copy_within: bool,
-    copies_from_itself: bool,
-    single_shot: bool,
-    operations_are_local: bool,
-    max_concurrent_ops: usize,
-    publishes_writes_whole: bool,
-    cut_off_write_may_land_late: bool,
-    composes_new_names: bool,
-    unknown_length_writes: bool,
-    continues_writes: bool,
-    create_directory_errors_on_existing_dir: bool,
-    backend_kind: BackendKind,
-    streaming: bool,
-    local_fs_access: bool,
-    renames_can_copy: bool,
-    rename_work: Option<RenameWork>,
-    can_hold_links: bool,
-    is_writable: bool,
-    capabilities: VolumeCapabilities,
-    metadata_caps: cmdr_fs::metadata::MetadataCaps,
-    stat_lists_the_parent: bool,
-    matches_names_in_any_unicode_form: bool,
-    routes_over_a_parent: bool,
-    delete_batch_size: Option<std::num::NonZeroUsize>,
-    local_path: Option<app_path::AppPathBuf>,
-    presence_of_the_root: Presence,
-}
-
-async fn answers_of(volume: &dyn Volume) -> Answers {
-    Answers {
-        atomic_replace_rename: volume.supports_atomic_replace_rename(),
-        copy_within: volume.supports_copy_within(),
-        copies_from_itself: volume.may_copy_on_server_from(volume),
-        single_shot: volume.write_is_single_shot(StreamLength::Known(10)).await,
-        operations_are_local: volume.operations_are_local(),
-        max_concurrent_ops: volume.max_concurrent_ops(),
-        publishes_writes_whole: volume.publishes_writes_whole(),
-        cut_off_write_may_land_late: volume.cut_off_write_may_land_late(),
-        composes_new_names: volume.composes_new_names(),
-        unknown_length_writes: volume.supports_unknown_length_writes(),
-        continues_writes: volume.continues_writes(),
-        create_directory_errors_on_existing_dir: volume.create_directory_errors_on_existing_dir(),
-        backend_kind: volume.backend_kind(),
-        streaming: volume.supports_streaming(),
-        local_fs_access: volume.supports_local_fs_access(),
-        renames_can_copy: volume.renames_can_copy(),
-        rename_work: volume.rename_work(app_path!("/")).await.ok(),
-        can_hold_links: volume.can_hold_links(),
-        is_writable: volume.is_writable(),
-        capabilities: volume.capabilities(),
-        metadata_caps: volume.metadata_caps(),
-        stat_lists_the_parent: volume.stat_lists_the_parent(),
-        matches_names_in_any_unicode_form: volume.matches_names_in_any_unicode_form(),
-        routes_over_a_parent: volume.routes_over_a_parent(),
-        delete_batch_size: volume.delete_batch_size(),
-        local_path: volume.local_path(),
-        presence_of_the_root: volume.presence(app_path!("/")).await,
-    }
-}
 
 /// An inner double with every server and transport knob on.
 fn every_knob() -> InMemoryVolume {
