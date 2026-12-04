@@ -16,28 +16,21 @@ use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::staging::is_cmdr_scratch_name;
 use cmdr_fs::volume::Volume;
 use cmdr_fs::volume::host::VolumeHost;
-use cmdr_operation_log::types::{Initiator, OperationId};
-use serde::Serialize;
-use serde_json::Value;
-use tokio::sync::watch;
+use cmdr_operation_log::types::Initiator;
 
+use super::interrupt::{Armed, Fired, Script, SideHooks};
 use super::judge::{self, Tamper, Terminal};
 use super::personality::SideStack;
 use super::program::{InterruptKind, Preview, Program, Step, StepKind};
-use super::scripted_volume::{Call, CallTrace};
+use super::scripted_volume::{Call, CallHook, CallTrace};
+use super::sink::{EventLog, StepSink};
 use super::world::{self, Sides, app};
-use crate::Operations;
-use crate::conflict_slot::ArmedConflict;
 use crate::host::OperationEventSink;
+use crate::scan_cache::CachedScanResult;
 use crate::testing::TestOperations;
-use crate::transfer::volume::messages::{NEVER_SETTLED, SETTLED_TWICE};
+use crate::transfer::volume::messages::NEVER_SETTLED;
 use crate::transfer::volume::{Judged, ProgramWatch, StepAct, Transfer, assert_step_was_safe};
-use crate::types::{
-    ConflictInfo, ConflictResolution, DryRunResult, LockedSourcesAnswer, ScanProgressEvent, SourcesGoneNext,
-    VolumeCopyConfig, WriteCancelledEvent, WriteCompleteEvent, WriteConflictResolvedEvent, WriteErrorEvent,
-    WriteLockedSourcesEvent, WriteOperationConfig, WriteOperationError, WriteProgressEvent, WriteSettledEvent,
-    WriteSourceItemDoneEvent, WriteSourcesGoneEvent,
-};
+use crate::types::{ScanPreviewPurpose, VolumeCopyConfig, WriteOperationConfig, WriteOperationError};
 
 /// How long a settle wait lasts in virtual time. Under the paused clock a
 /// wedged operation leaves the runtime idle, so the clock jumps here at once
@@ -74,9 +67,10 @@ pub(crate) struct Ran {
     )]
     pub(crate) digest: u64,
     /// The calls, the events, and the final state, one line each, every uuid
-    /// canonicalized: what the digest hashes, and what a mismatch is read in.
+    /// canonicalized: what the digest hashes, what a mismatch is read in, and
+    /// where a cell reads what the stores held at the end.
     #[cfg_attr(
-        not(tokio_unstable),
+        not(any(test, tokio_unstable)),
         expect(
             dead_code,
             reason = "only the seeded build compares digests (`DETAILS.md` § \"Determinism\")"
@@ -124,8 +118,11 @@ pub(crate) enum StepOutcome {
 pub(crate) enum InterruptFate {
     /// The step drew none.
     NoneDrawn,
-    /// It drew one the harness doesn't fire yet; the step ran uninterrupted.
-    NotBuilt,
+    /// It fired, at this call.
+    Fired(Fired),
+    /// Its `k` was past the step's last call where it could fire, so the
+    /// step ran uninterrupted.
+    NeverFired,
 }
 
 /// Runs `program` on a fresh paused runtime and engine, judging every step.
@@ -174,7 +171,8 @@ async fn run(program: &Program, tamper: Option<&Tamper>) -> (Vec<Call>, Vec<Step
             .volume_host(VolumeHost::builder().runtime(tokio::runtime::Handle::current()).build())
             .barrier_interval(program.world.barriers.interval())
     });
-    let trace = Arc::new(CallTrace::default());
+    let script = Arc::new(Script::default());
+    let trace = Arc::new(CallTrace::hooked(Arc::clone(&script) as Arc<dyn CallHook>));
     let sides = world::build(&program.world, &trace).await;
     for (side, stack) in sides.all() {
         engine
@@ -195,8 +193,21 @@ async fn run(program: &Program, tamper: Option<&Tamper>) -> (Vec<Call>, Vec<Step
             log: &log,
             sinks: &mut sinks,
         };
+        let interrupted = step.interrupt.kind != InterruptKind::None;
+        if interrupted {
+            let hooks = sides
+                .all()
+                .into_iter()
+                .map(|(side, stack)| SideHooks {
+                    side,
+                    outage: stack.outage.clone(),
+                    store: Arc::clone(&stack.store),
+                })
+                .collect();
+            script.arm(Armed::new(step.interrupt, at, trace.len(), &engine, hooks));
+        }
         let mut record = match step.kind {
-            StepKind::Copy | StepKind::Move => ctx.transfer(step).await,
+            StepKind::Copy | StepKind::Move => ctx.transfer(step, at).await,
             StepKind::Delete => ctx.delete(step).await,
             StepKind::Touch => {
                 touches = touches.wrapping_add(1);
@@ -206,24 +217,43 @@ async fn run(program: &Program, tamper: Option<&Tamper>) -> (Vec<Call>, Vec<Step
             | StepKind::MoveIntoZip
             | StepKind::CopyOutOfZip
             | StepKind::MoveOutOfZip
-            | StepKind::ZipEdit => record(
-                format!("{:?}", step.kind),
-                StepOutcome::NotBuilt,
-                step,
-                vec!["zip steps"],
-            ),
+            | StepKind::ZipEdit => record(format!("{:?}", step.kind), StepOutcome::NotBuilt, vec!["zip steps"]),
         };
+        let mut step_leniency = leniency.clone();
+        if interrupted {
+            record.interrupt = match script.disarm() {
+                Some(fired) => {
+                    for path in fired.refused_deletes(step.interrupt.kind) {
+                        let volume = sides.id(fired.side).to_owned();
+                        step_leniency
+                            .deletes_refused_at
+                            .push((volume, path.as_str().to_owned()));
+                    }
+                    if step.interrupt.kind == InterruptKind::SessionGone {
+                        // The session stayed away until the step settled; the
+                        // server comes back, so the next step's wait reconnects.
+                        if let Some(outage) = &sides.get(fired.side).outage {
+                            outage.become_reachable();
+                        }
+                        step_leniency.sessions_gone.push(sides.id(fired.side).to_owned());
+                    }
+                    InterruptFate::Fired(fired)
+                }
+                None => InterruptFate::NeverFired,
+            };
+        }
         if let Some(tamper) = tamper.filter(|tamper| tamper.after_step == at) {
             tamper.apply(&sides).await;
         }
         let after = judge::snapshot(&sides).await;
         if let Some(act) = &record.act {
+            let settled = matches!(record.outcome, StepOutcome::Settled);
             record.judged = assert_step_was_safe(
                 &before,
                 &after,
                 act,
-                Terminal::outcome(record.terminal.as_ref()),
-                &leniency,
+                Terminal::outcome(record.terminal.as_ref(), settled),
+                &step_leniency,
             );
             watch.observe(&record.judged);
         }
@@ -234,7 +264,7 @@ async fn run(program: &Program, tamper: Option<&Tamper>) -> (Vec<Call>, Vec<Step
     // A second settle may come late (a guard dropped after the cleanups), so
     // every step is checked again once the whole program is done.
     for sink in &sinks {
-        assert!(sink.settles() <= 1, "{SETTLED_TWICE}");
+        sink.assert_settled_at_most_once();
     }
     let calls = trace.calls();
     let transcript = transcript(&calls, &log, &sides).await;
@@ -250,18 +280,16 @@ struct StepContext<'a> {
 }
 
 impl StepContext<'_> {
-    /// A copy or move from the step's side to a folder on the other.
-    async fn transfer(&mut self, step: &Step) -> StepRecord {
+    /// A copy or move from the step's side to a folder on the other; `at` is
+    /// the step's index, which names its seeded preview.
+    async fn transfer(&mut self, step: &Step, at: usize) -> StepRecord {
         let from = step.side;
         let to = self.sides.other(from);
         let sources = pick_sources(self.sides.get(from), step.sources);
         let folders = folders(self.sides.get(to));
         let dest = folders[usize::from(step.to) % folders.len()].clone();
         let dest_folder = dest.clone();
-        let mut unbuilt = Vec::new();
-        if step.preview != Preview::Miss {
-            unbuilt.push("preview cache");
-        }
+        let unbuilt = Vec::new();
         let resolved = format!(
             "{:?} {} {sources:?} -> {} {dest}, {:?}",
             step.kind,
@@ -270,12 +298,13 @@ impl StepContext<'_> {
             step.policy
         );
         if sources.is_empty() {
-            return record(resolved, StepOutcome::NothingToDo, step, unbuilt);
+            return record(resolved, StepOutcome::NothingToDo, unbuilt);
         }
         let sink = self.sink(step);
         let config = VolumeCopyConfig {
             progress_interval_ms: 0,
             conflict_resolution: step.policy,
+            preview_id: seed_preview(self.engine, self.sides.get(from), &sources, step.preview, at),
             ..VolumeCopyConfig::default()
         };
         let events = Arc::clone(&sink) as Arc<dyn OperationEventSink>;
@@ -300,7 +329,7 @@ impl StepContext<'_> {
             policy: step.policy,
             answer: step.answer,
         });
-        ran(record(resolved, outcome, step, unbuilt), act, &sink)
+        ran(record(resolved, outcome, unbuilt), act, &sink)
     }
 
     /// A delete of the step's picks on its side.
@@ -309,7 +338,7 @@ impl StepContext<'_> {
         let sources = pick_sources(self.sides.get(side), step.sources);
         let resolved = format!("Delete {} {sources:?}", self.sides.id(side));
         if sources.is_empty() {
-            return record(resolved, StepOutcome::NothingToDo, step, Vec::new());
+            return record(resolved, StepOutcome::NothingToDo, Vec::new());
         }
         let sink = self.sink(step);
         let config = WriteOperationConfig {
@@ -332,7 +361,7 @@ impl StepContext<'_> {
             volume: self.sides.id(side).to_owned(),
             targets: sources.iter().map(|path| path.as_str().to_owned()).collect(),
         };
-        ran(record(resolved, outcome, step, Vec::new()), act, &sink)
+        ran(record(resolved, outcome, Vec::new()), act, &sink)
     }
 
     /// A fresh sink for the step's operation, kept for the end-of-program check.
@@ -355,7 +384,6 @@ fn touch(sides: &Sides, world: &super::program::World, step: &Step, n: u8) -> St
         return record(
             format!("Touch {} (no file)", sides.id(step.side)),
             StepOutcome::NothingToDo,
-            step,
             Vec::new(),
         );
     };
@@ -364,7 +392,6 @@ fn touch(sides: &Sides, world: &super::program::World, step: &Step, n: u8) -> St
     let mut touched = record(
         format!("Touch {} {}", sides.id(step.side), path.as_str()),
         StepOutcome::Touched,
-        step,
         Vec::new(),
     );
     touched.act = Some(StepAct::Touch {
@@ -382,15 +409,13 @@ fn ran(mut record: StepRecord, act: StepAct, sink: &StepSink) -> StepRecord {
     record
 }
 
-fn record(resolved: String, outcome: StepOutcome, step: &Step, mut unbuilt: Vec<&'static str>) -> StepRecord {
-    let interrupt = interrupt_fate(step);
-    if interrupt == InterruptFate::NotBuilt {
-        unbuilt.push("interrupts");
-    }
+/// A step's record before its interrupt's fate is known (`run` fills it in
+/// once the step is disarmed).
+fn record(resolved: String, outcome: StepOutcome, unbuilt: Vec<&'static str>) -> StepRecord {
     StepRecord {
         resolved,
         outcome,
-        interrupt,
+        interrupt: InterruptFate::NoneDrawn,
         unbuilt,
         act: None,
         terminal: None,
@@ -398,12 +423,61 @@ fn record(resolved: String, outcome: StepOutcome, step: &Step, mut unbuilt: Vec<
     }
 }
 
-fn interrupt_fate(step: &Step) -> InterruptFate {
-    if step.interrupt.kind == InterruptKind::None {
-        InterruptFate::NoneDrawn
-    } else {
-        InterruptFate::NotBuilt
+/// `path` as the preview store keys it (every harness name is plain text, so
+/// its native spelling is the engine's).
+fn native(path: &AppPathBuf) -> std::path::PathBuf {
+    path.to_native().expect("a harness name crosses to a native path")
+}
+
+/// Seeds the engine's previews for a transfer of `sources` on `stack` the way
+/// the step's axis says (`safety_grid_tests.rs::seed_cache`), from what the
+/// store holds now, as a scan just before the start would have read it, and
+/// answers the `preview_id` the start goes with. `Miss` seeds nothing.
+fn seed_preview(
+    engine: &TestOperations,
+    stack: &SideStack,
+    sources: &[AppPathBuf],
+    preview: Preview,
+    at: usize,
+) -> Option<String> {
+    if preview == Preview::Miss {
+        return None;
     }
+    let id = format!("test_preview_{at}");
+    let held = stack.store.held_entries();
+    let paths: Vec<std::path::PathBuf> = sources.iter().map(native).collect();
+    let mut per_path = Vec::new();
+    let (mut files, mut bytes) = (0, 0);
+    for source in sources {
+        let inside = format!("{}/", source.as_str());
+        let under: Vec<_> = held
+            .iter()
+            .filter(|entry| entry.path == source.as_str() || entry.path.starts_with(&inside))
+            .collect();
+        let top = under.iter().find(|entry| entry.path == source.as_str());
+        let result = cmdr_fs::volume::CopyScanResult {
+            file_count: under.iter().filter(|entry| !entry.is_directory).count(),
+            dir_count: under.iter().filter(|entry| entry.is_directory).count(),
+            total_bytes: under.iter().filter_map(|entry| entry.size).sum(),
+            dedup_bytes: under.iter().filter_map(|entry| entry.size).sum(),
+            top_level_is_directory: top.is_some_and(|entry| entry.is_directory),
+            top_level_modified_at: top.and_then(|entry| entry.modified_at),
+            top_level_created_at: None,
+        };
+        files += result.file_count;
+        bytes += result.total_bytes;
+        per_path.push((native(source), result));
+    }
+    let previews = engine.stores().previews();
+    match preview {
+        Preview::Miss => return None,
+        Preview::HitWithPerPath => previews.insert_scan_result(
+            id.clone(),
+            CachedScanResult::from_volume_batch(ScanPreviewPurpose::Transfer, paths, files, bytes, bytes, per_path),
+        ),
+        Preview::HitWithoutPerPath => previews.seed_incoherent_scan_result_for_test(id.clone(), paths, files, bytes),
+    }
+    Some(id)
 }
 
 /// Waits for a started operation to settle, then for its background
@@ -423,7 +497,7 @@ async fn settle(
     // landing's recheck: a state read before them reads half a cleanup.
     let cleaned = crate::rt::time::timeout(SETTLE_TIMEOUT, engine.leftover_cleanups_settled()).await;
     assert!(cleaned.is_ok(), "{NEVER_SETTLED}");
-    assert!(sink.settles() <= 1, "{SETTLED_TWICE}");
+    sink.assert_settled_at_most_once();
     StepOutcome::Settled
 }
 
@@ -483,141 +557,6 @@ fn folders(stack: &SideStack) -> Vec<String> {
     folders.sort();
     folders.insert(0, "/".to_owned());
     folders
-}
-
-/// Every event a step's operation emitted that a replay compares, as JSON
-/// with its timing-only fields left out, in order.
-// DEFAULT-OK: an empty log is the truth before the first event.
-#[derive(Default)]
-struct EventLog {
-    events: Mutex<Vec<String>>,
-}
-
-impl EventLog {
-    fn record(&self, name: &str, payload: &impl Serialize) {
-        let payload = without_timing(serde_json::to_value(payload).expect("event payloads serialize"));
-        self.events.lock_ignore_poison().push(format!("{name} {payload}"));
-    }
-}
-
-/// `value` without the keys whose value is a moment, a span, or a rate: those
-/// read the real clock, so they differ between two runs that did the same.
-fn without_timing(value: Value) -> Value {
-    match value {
-        Value::Object(map) => Value::Object(
-            map.into_iter()
-                .filter(|(key, _)| !is_timing_key(key))
-                .map(|(key, value)| (key, without_timing(value)))
-                .collect(),
-        ),
-        Value::Array(items) => Value::Array(items.into_iter().map(without_timing).collect()),
-        other => other,
-    }
-}
-
-fn is_timing_key(key: &str) -> bool {
-    let lower = key.to_ascii_lowercase();
-    ["At", "Ms", "Secs", "Seconds"]
-        .iter()
-        .any(|suffix| key.ends_with(suffix))
-        || ["persecond", "eta", "elapsed", "duration", "bottleneck"]
-            .iter()
-            // allowed-error-string-match: matches JSON key NAMES in a transcript, not an error or state value.
-            .any(|word| lower.contains(word))
-}
-
-/// The sink each step's operation emits into: it records what a replay
-/// compares, answers every prompt inline (a task that waited for the clock
-/// would deadlock a prompt parked on a blocking thread), and counts settles.
-struct StepSink {
-    /// Weak: an operation's state (and a retained failure) holds its sink, and
-    /// a strong engine here would make that a cycle no input ever frees.
-    engine: std::sync::Weak<crate::Inner>,
-    answer: ConflictResolution,
-    apply_to_all: bool,
-    log: Arc<EventLog>,
-    settles: watch::Sender<usize>,
-    /// Every terminal event, in order.
-    terminals: Mutex<Vec<Terminal>>,
-}
-
-impl StepSink {
-    fn new(engine: &Operations, step: &Step, log: Arc<EventLog>) -> Self {
-        Self {
-            engine: Arc::downgrade(&engine.inner),
-            answer: step.answer,
-            apply_to_all: step.apply_to_all,
-            log,
-            settles: watch::Sender::new(0),
-            terminals: Mutex::default(),
-        }
-    }
-
-    fn settles(&self) -> usize {
-        *self.settles.borrow()
-    }
-
-    /// The first terminal event the operation emitted.
-    fn terminal(&self) -> Option<Terminal> {
-        self.terminals.lock_ignore_poison().first().cloned()
-    }
-
-    /// The engine, while the run still holds it.
-    fn engine(&self) -> Option<Operations> {
-        self.engine.upgrade().map(|inner| Operations { inner })
-    }
-}
-
-impl OperationEventSink for StepSink {
-    fn emit_progress(&self, event: WriteProgressEvent) {
-        self.log.record("write-progress", &event);
-    }
-    fn emit_complete(&self, event: WriteCompleteEvent) {
-        self.log.record("write-complete", &event);
-        self.terminals.lock_ignore_poison().push(Terminal::Complete(event));
-    }
-    fn emit_cancelled(&self, event: WriteCancelledEvent) {
-        self.log.record("write-cancelled", &event);
-        self.terminals.lock_ignore_poison().push(Terminal::Cancelled(event));
-    }
-    fn emit_error(&self, event: WriteErrorEvent) {
-        self.log.record("write-error", &event);
-        self.terminals.lock_ignore_poison().push(Terminal::Failed(event));
-    }
-    fn emit_conflict(&self, event: ArmedConflict) {
-        let event = event.into_event();
-        self.log.record("write-conflict", &event);
-        if let Some(engine) = self.engine() {
-            let _ = engine.resolve_write_conflict(
-                &OperationId::from(event.operation_id),
-                event.conflict_id,
-                self.answer,
-                self.apply_to_all,
-            );
-        }
-    }
-    fn emit_conflict_resolved(&self, _event: WriteConflictResolvedEvent) {}
-    fn emit_source_item_done(&self, _event: WriteSourceItemDoneEvent) {}
-    fn emit_sources_gone(&self, event: WriteSourcesGoneEvent) {
-        self.log.record("write-sources-gone", &event);
-        if let (SourcesGoneNext::AwaitingAnswer, Some(engine)) = (&event.next, self.engine()) {
-            let _ = engine.continue_without_gone_sources(&OperationId::from(event.operation_id));
-        }
-    }
-    fn emit_locked_sources(&self, event: WriteLockedSourcesEvent) {
-        self.log.record("write-locked-sources", &event);
-        if let Some(engine) = self.engine() {
-            let _ =
-                engine.answer_locked_sources(&OperationId::from(event.operation_id), LockedSourcesAnswer::MoveAnyway);
-        }
-    }
-    fn emit_scan_progress(&self, _event: ScanProgressEvent) {}
-    fn emit_scan_conflict(&self, _conflict: ConflictInfo) {}
-    fn emit_dry_run_complete(&self, _result: DryRunResult) {}
-    fn emit_settled(&self, event: WriteSettledEvent) {
-        self.log.record("write-settled", &event);
-        self.settles.send_modify(|count| *count += 1);
-    }
 }
 
 /// The run's transcript: one line per call (side, method, paths), per event,

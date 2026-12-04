@@ -15,12 +15,14 @@
     )
 )]
 
+mod interrupt;
 mod judge;
 mod personality;
 mod program;
 mod run;
 mod scripted_volume;
 mod seeds;
+mod sink;
 mod world;
 
 pub use program::MAX_INPUT_LEN;

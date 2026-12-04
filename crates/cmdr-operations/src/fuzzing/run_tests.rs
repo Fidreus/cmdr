@@ -66,7 +66,12 @@ fn every_seed_runs_clean_twice_and_again_in_reverse() {
                 StepOutcome::NothingToDo => panic!("{}: step {at} did nothing: {step:?}\n{program:?}", seed.name),
                 StepOutcome::Settled | StepOutcome::Touched | StepOutcome::NotBuilt => {}
             }
-            assert_eq!(step.interrupt, InterruptFate::NoneDrawn, "{}: step {at}", seed.name);
+            assert_ne!(
+                step.interrupt,
+                InterruptFate::NeverFired,
+                "{}: step {at}'s interrupt went dead",
+                seed.name
+            );
             assert!(step.unbuilt.is_empty(), "{}: step {at}: {step:?}", seed.name);
         }
     }
@@ -100,8 +105,9 @@ fn every_seed_round_trips_through_its_bytes() {
     }
 }
 
-/// A step kind or interrupt the harness doesn't build yet runs as a recorded
-/// no-op, and a program of random bytes still settles every step it starts.
+/// A step kind the harness doesn't build yet runs as a recorded no-op, every
+/// drawn interrupt is recorded as fired or not, and a program of random bytes
+/// still settles every step it starts.
 #[test]
 fn random_programs_run_to_the_end_and_record_what_they_skipped() {
     let mut rng = crate::fuzzing::world::SplitMix::new(0xfeed);
@@ -112,9 +118,14 @@ fn random_programs_run_to_the_end_and_record_what_they_skipped() {
         assert_ran_clean(&format!("round {round}"), &ran);
         assert_eq!(ran.steps.len(), program.steps.len(), "round {round}");
         for (step, record) in program.steps.iter().zip(&ran.steps) {
-            if step.interrupt.kind != super::InterruptKind::None {
-                assert_eq!(record.interrupt, InterruptFate::NotBuilt, "round {round}: {record:?}");
-                assert!(record.unbuilt.contains(&"interrupts"), "round {round}: {record:?}");
+            let drawn = step.interrupt.kind != super::InterruptKind::None;
+            match &record.interrupt {
+                InterruptFate::NoneDrawn => assert!(!drawn, "round {round}: {record:?}"),
+                InterruptFate::Fired(fired) => {
+                    assert!(drawn, "round {round}: {record:?}");
+                    assert!(fired.at >= usize::from(step.interrupt.k), "round {round}: {record:?}");
+                }
+                InterruptFate::NeverFired => assert!(drawn, "round {round}: {record:?}"),
             }
             if matches!(record.outcome, StepOutcome::NotBuilt) {
                 assert!(record.unbuilt.contains(&"zip steps"), "round {round}: {record:?}");
@@ -204,4 +215,31 @@ fn the_paused_clock_does_not_wait_for_a_plain_thread() {
         }
     });
     assert_eq!(first, "the timer");
+}
+
+/// The preview axis reaches the engine: a seeded hit spares the start its own
+/// scan of the sources, a miss scans, and the incoherent hit still runs clean.
+#[test]
+fn a_seeded_preview_spares_the_start_its_scan() {
+    use crate::fuzzing::program::{InterruptKind, Preview};
+    let smb =
+        crate::fuzzing::personality::Personality::normalize(crate::fuzzing::personality::Backend::Smb as u16).encode();
+    let scans = |preview: Preview| {
+        let mut program = crate::fuzzing::seeds::interrupted_copy(smb, InterruptKind::None, 0);
+        program.steps[0].preview = preview;
+        let ran = run_program(&program);
+        assert_ran_clean(&format!("{preview:?}"), &ran);
+        assert!(
+            matches!(ran.steps[0].outcome, StepOutcome::Settled),
+            "{:?}",
+            ran.steps[0]
+        );
+        ran.calls
+            .iter()
+            .filter(|call| call.method == "scan_for_copy_batch_with_boundary")
+            .count()
+    };
+    assert_eq!(scans(Preview::Miss), 1);
+    assert_eq!(scans(Preview::HitWithPerPath), 0);
+    scans(Preview::HitWithoutPerPath);
 }

@@ -2,7 +2,8 @@
 //! engine. It forwards the whole `Volume` trait (`forward_volume_methods!`'s
 //! full form, so no answer reaches a trait default unseen) and records every
 //! async call in one [`CallTrace`] the two sides share: a call's place in that
-//! trace is its global count, which is what an interrupt's `k` will name.
+//! trace is its global count, and the trace's [`CallHook`] (the interrupt
+//! script, `interrupt.rs`) fires a step's interrupt at the call its `k` names.
 
 use std::sync::{Arc, Mutex};
 use std::thread::ThreadId;
@@ -10,6 +11,8 @@ use std::thread::ThreadId;
 use cmdr_fs::app_path::AppPathBuf;
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::volume::Volume;
+
+use crate::transfer::volume::Firing;
 
 /// Which side of the pair a volume plays. A same-volume pair is side A alone.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -33,21 +36,62 @@ pub(crate) struct Call {
     pub(crate) thread: ThreadId,
 }
 
-/// Every call both sides took, in the order they were made.
-// DEFAULT-OK: an empty trace is the truth before the first call.
-#[derive(Debug, Default)]
+/// What a traced call answers to once it's recorded: the interrupt script.
+/// A trait here, so the wrapper knows nothing of what an interrupt does.
+pub(crate) trait CallHook: Send + Sync {
+    /// The call at trace index `index`, whose answer can carry a
+    /// `VolumeError` when `fallible`: what the wrapper does with it.
+    fn on_call(&self, index: usize, call: &Call, fallible: bool) -> Firing;
+}
+
+/// Every call both sides took, in the order they were made, and the hook
+/// each one answers to.
+// DEFAULT-OK: an empty trace is the truth before the first call, and with no hook every call forwards.
+#[derive(Default)]
 pub(crate) struct CallTrace {
     calls: Mutex<Vec<Call>>,
+    hook: Option<Arc<dyn CallHook>>,
+}
+
+impl std::fmt::Debug for CallTrace {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("CallTrace")
+            .field("calls", &self.calls)
+            .field("hooked", &self.hook.is_some())
+            .finish()
+    }
 }
 
 impl CallTrace {
+    /// A trace whose every call answers to `hook`.
+    pub(crate) fn hooked(hook: Arc<dyn CallHook>) -> Self {
+        Self {
+            calls: Mutex::default(),
+            hook: Some(hook),
+        }
+    }
+
     /// The calls so far.
     pub(crate) fn calls(&self) -> Vec<Call> {
         self.calls.lock_ignore_poison().clone()
     }
 
-    fn record(&self, call: Call) {
-        self.calls.lock_ignore_poison().push(call);
+    /// How many calls so far: the index the next one takes.
+    pub(crate) fn len(&self) -> usize {
+        self.calls.lock_ignore_poison().len()
+    }
+
+    /// Records `call` and asks the hook what it does with it.
+    fn record(&self, call: Call, fallible: bool) -> Firing {
+        let index = {
+            let mut calls = self.calls.lock_ignore_poison();
+            calls.push(call.clone());
+            calls.len() - 1
+        };
+        match &self.hook {
+            Some(hook) => hook.on_call(index, &call, fallible),
+            None => Firing::default(),
+        }
     }
 }
 
@@ -70,14 +114,18 @@ impl ScriptedVolume {
         Arc::new(Self { inner, side, trace })
     }
 
-    /// The `traced by` hook: one call, recorded as it's made.
-    fn trace(&self, method: &'static str, paths: Vec<AppPathBuf>) {
-        self.trace.record(Call {
-            side: self.side,
-            method,
-            paths,
-            thread: std::thread::current().id(),
-        });
+    /// The `traced by` hook: one call, recorded as it's made, and what the
+    /// step's interrupt does with it.
+    fn trace(&self, method: &'static str, paths: Vec<AppPathBuf>, fallible: bool) -> Firing {
+        self.trace.record(
+            Call {
+                side: self.side,
+                method,
+                paths,
+                thread: std::thread::current().id(),
+            },
+            fallible,
+        )
     }
 }
 

@@ -30,9 +30,13 @@
 /// `gated by check => [..]` runs `self.check()?` before forwarding each named
 /// method to the rest field (async methods answering a `Result` only); every
 /// other method forwards to the rest field. The optional `traced by hook` calls
-/// `self.hook(method_name, paths)` as each ASYNC method that reaches the rest
-/// field ungated is called, with every `&AppPath` and `&[AppPathBuf]` argument
-/// in order (a sync capability getter carries no I/O and isn't traced). One
+/// `self.hook(method_name, paths, fallible)` as each ASYNC method that reaches
+/// the rest field ungated is called, with every `&AppPath` and `&[AppPathBuf]`
+/// argument in order and whether the answer is a `Result` that can carry a
+/// `VolumeError` (a sync capability getter carries no I/O and isn't traced).
+/// The hook answers a `Firing`: an error to answer with instead of calling
+/// the inner volume (taken only when `fallible`), and work to run once the
+/// inner call returns. One
 /// full forward per module (it defines a helper `macro_rules!`, and a second
 /// one in the same module would shadow it).
 ///
@@ -131,7 +135,7 @@ macro_rules! forward_volume_methods {
     // runs `self.check()?` first, so only an async `Result` method takes it (a
     // sync arm has no gated shape, so asking for one fails to expand);
     // `[traced hook]` hands an async call's name and paths to `self.hook` as
-    // it's made, and forwards a sync one as is.
+    // it's made and does what its `Firing` says, and forwards a sync one as is.
     (@sync $i:ident [], $name:ident $(<$lt:lifetime>)? ($($arg:ident: $ty:ty),*) $(-> $out:ty)?) => {
         fn $name $(<$lt>)? (&self $(, $arg: $ty)*) $(-> $out)? {
             self.$i.$name($($arg),*)
@@ -142,10 +146,28 @@ macro_rules! forward_volume_methods {
     };
     (@async $i:ident [traced $trace:ident], $lt:lifetime, $name:ident($($arg:ident: $ty:ty),*) -> $out:ty) => {
         fn $name<$lt>(&$lt self $(, $arg: $ty)*) -> ::std::pin::Pin<Box<dyn ::std::future::Future<Output = $out> + Send + $lt>> {
-            self.$trace(stringify!($name), $crate::forward_volume_methods!(@paths $($arg),*));
-            self.$i.$name($($arg),*)
+            let probe = $crate::transfer::volume::FaultProbe::<$out>::new();
+            let paths = $crate::forward_volume_methods!(@paths $($arg),*);
+            let firing = self.$trace(stringify!($name), paths, $crate::forward_volume_methods!(@fallible probe));
+            match $crate::forward_volume_methods!(@answer probe, firing.fail) {
+                Some(answer) => Box::pin(::std::future::ready(answer)),
+                None => $crate::transfer::volume::then_after(self.$i.$name($($arg),*), firing.after),
+            }
         }
     };
+    // Whether a traced call's answer can carry a `VolumeError` (an async
+    // `Result`), and that answer for one: `FaultProbe`'s two traits pick by
+    // the output type, the way `TracedArg`'s do by the argument's.
+    (@fallible $probe:ident) => {{
+        #[allow(unused_imports, reason = "one of the two traits answers, by the output type")]
+        use $crate::transfer::volume::{CannotFail as _, FailsWithError as _};
+        (&$probe).fallible()
+    }};
+    (@answer $probe:ident, $fail:expr) => {{
+        #[allow(unused_imports, reason = "one of the two traits answers, by the output type")]
+        use $crate::transfer::volume::{CannotFail as _, FailsWithError as _};
+        $fail.and_then(|error| (&$probe).answer(error))
+    }};
     // The `&AppPath` and `&[AppPathBuf]` arguments among `args`, in order, as
     // owned paths (`TracedArg`'s two traits pick by type).
     (@paths $($arg:ident),*) => {{
@@ -571,8 +593,8 @@ macro_rules! forward_volume_methods {
     };
     (@one $i:ident [traced $trace:ident], flush_writes) => {
         fn flush_writes(&self) -> ::std::pin::Pin<Box<dyn ::std::future::Future<Output = Result<(), ::cmdr_fs::volume::VolumeError>> + Send + '_>> {
-            self.$trace("flush_writes", ::std::vec::Vec::new());
-            self.$i.flush_writes()
+            let firing = self.$trace("flush_writes", ::std::vec::Vec::new(), true);
+            $crate::transfer::volume::fire_on_result(firing, || self.$i.flush_writes())
         }
     };
     (@one $i:ident [gated $gate:ident], flush_writes) => {
@@ -627,10 +649,10 @@ macro_rules! forward_volume_methods {
             mode: ::cmdr_fs::volume::WriteMode,
             progress: &'a dyn ::cmdr_fs::volume::ServerCopyProgress,
         ) -> ::std::pin::Pin<Box<dyn ::std::future::Future<Output = Result<::cmdr_fs::volume::StreamWritten, ::cmdr_fs::volume::VolumeError>> + Send + 'a>> {
-            self.$trace("copy_on_server", $crate::forward_volume_methods!(@paths from, to));
+            let firing = self.$trace("copy_on_server", $crate::forward_volume_methods!(@paths from, to), true);
             let source: &'a dyn ::cmdr_fs::volume::Volume =
                 if ::std::ptr::addr_eq(source as *const dyn ::cmdr_fs::volume::Volume, self as *const Self) { &*self.$i } else { source };
-            self.$i.copy_on_server(source, from, to, mode, progress)
+            $crate::transfer::volume::fire_on_result(firing, || self.$i.copy_on_server(source, from, to, mode, progress))
         }
     };
     (@one $i:ident [gated $gate:ident], copy_on_server) => {
@@ -651,42 +673,3 @@ macro_rules! forward_volume_methods {
         }
     };
 }
-
-/// One argument of a traced call, wrapped so [`TracesPaths`] (a path-typed
-/// argument) wins over [`TracesNothing`] (everything else) by autoref: the
-/// `traced by` shape's `(&TracedArg(&arg)).paths_into(..)` finds the first at
-/// the receiver's own type and falls back to the second one reference up.
-/// Only the fuzzing harness traces, so the three are its build's.
-#[cfg(feature = "fuzzing")]
-pub(crate) struct TracedArg<'r, T>(pub(crate) &'r T);
-
-/// A path-typed argument's paths, for a traced call.
-#[cfg(feature = "fuzzing")]
-pub(crate) trait TracesPaths {
-    /// Appends this argument's paths to `into`.
-    fn paths_into(&self, into: &mut Vec<cmdr_fs::app_path::AppPathBuf>);
-}
-
-#[cfg(feature = "fuzzing")]
-impl TracesPaths for TracedArg<'_, &cmdr_fs::app_path::AppPath> {
-    fn paths_into(&self, into: &mut Vec<cmdr_fs::app_path::AppPathBuf>) {
-        into.push(<cmdr_fs::app_path::AppPath as ToOwned>::to_owned(self.0));
-    }
-}
-
-#[cfg(feature = "fuzzing")]
-impl TracesPaths for TracedArg<'_, &[cmdr_fs::app_path::AppPathBuf]> {
-    fn paths_into(&self, into: &mut Vec<cmdr_fs::app_path::AppPathBuf>) {
-        into.extend(self.0.iter().cloned());
-    }
-}
-
-/// Every other argument: no path.
-#[cfg(feature = "fuzzing")]
-pub(crate) trait TracesNothing {
-    /// Appends nothing.
-    fn paths_into(&self, _into: &mut Vec<cmdr_fs::app_path::AppPathBuf>) {}
-}
-
-#[cfg(feature = "fuzzing")]
-impl<T> TracesNothing for &TracedArg<'_, T> {}

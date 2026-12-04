@@ -69,6 +69,17 @@ impl WriteOperationRegistry {
         }
     }
 
+    /// Every registered operation's id, in id order: how the generated-sequences
+    /// harness finds the one operation its step started, at the volume call
+    /// an interrupt fires on, before the start has returned the id
+    /// (`fuzzing/interrupt.rs`).
+    #[cfg(feature = "fuzzing")]
+    pub(crate) fn ids(&self) -> Vec<OperationId> {
+        let mut ids: Vec<OperationId> = self.entries.read_ignore_poison().keys().cloned().collect();
+        ids.sort();
+        ids
+    }
+
     /// Every registered operation, copied out, so a walk takes no operation's
     /// own locks (and writes no log line) under the registry's.
     fn snapshot(&self) -> Vec<(OperationId, Arc<WriteOperationState>)> {
@@ -140,5 +151,11 @@ impl super::super::Operations {
     /// [`WriteOperationRegistry::latest_progress`].
     pub fn latest_operation_progress(&self) -> Vec<WriteProgressEvent> {
         self.registry().latest_progress()
+    }
+
+    /// Every live operation's id ([`WriteOperationRegistry::ids`]).
+    #[cfg(feature = "fuzzing")]
+    pub(crate) fn live_operation_ids(&self) -> Vec<OperationId> {
+        self.registry().ids()
     }
 }

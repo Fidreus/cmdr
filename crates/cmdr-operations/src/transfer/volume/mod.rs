@@ -142,10 +142,15 @@ pub use safety_oracle::{SafetySpec, assert_operation_was_safe};
 #[cfg(any(test, feature = "testing"))]
 #[path = "forward_volume_test_support.rs"]
 mod forward_volume;
-/// What the macro's `traced by` shape names, through this facade (only the
-/// fuzzing harness traces).
+/// What the macro's `traced by` shape names at run time (only the fuzzing
+/// harness traces).
 #[cfg(feature = "fuzzing")]
-pub(crate) use forward_volume::{TracedArg, TracesNothing, TracesPaths};
+#[path = "forward_volume_traced_test_support.rs"]
+mod forward_volume_traced;
+#[cfg(feature = "fuzzing")]
+pub(crate) use forward_volume_traced::{
+    CannotFail, FailsWithError, FaultProbe, Firing, TracedArg, TracesNothing, TracesPaths, fire_on_result, then_after,
+};
 /// The macro's coverage of the trait, and its full forward over a live inner volume.
 #[cfg(test)]
 mod forward_volume_tests;

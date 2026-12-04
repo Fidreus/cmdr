@@ -220,7 +220,8 @@ pub(crate) enum Session {
 const BACKEND_BITS: u16 = 0b111;
 const WINDOW_SHIFT: u16 = 3;
 const SINGLE_SHOT_BIT: u16 = 1 << 5;
-const OUTAGE_BIT: u16 = 1 << 6;
+/// Bit 6: the outage double, on a row that holds a session.
+pub(crate) const OUTAGE_BIT: u16 = 1 << 6;
 const STARTS_DOWN_BIT: u16 = 1 << 7;
 const DELETES_FAIL_BIT: u16 = 1 << 8;
 const RENAMES_FAIL_BIT: u16 = 1 << 9;

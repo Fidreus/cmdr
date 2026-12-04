@@ -35,6 +35,8 @@ pub(crate) fn leniency(world: &World, sides: &Sides) -> Leniency {
             .filter(|(_, personality)| personality.deletes_fail())
             .map(|(side, _)| sides.id(side).to_owned())
             .collect(),
+        sessions_gone: Vec::new(),
+        deletes_refused_at: Vec::new(),
     }
 }
 
@@ -47,12 +49,14 @@ pub(crate) enum Terminal {
 }
 
 impl Terminal {
-    /// As the oracle reads it.
-    pub(crate) fn outcome(terminal: Option<&Self>) -> Outcome<'_> {
+    /// As the oracle reads it: the terminal event an operation emitted before
+    /// it settled, or, for one that `settled` with none, `Silent`.
+    pub(crate) fn outcome(terminal: Option<&Self>, settled: bool) -> Outcome<'_> {
         match terminal {
             Some(Self::Complete(event)) => Outcome::Complete(event),
             Some(Self::Cancelled(event)) => Outcome::Cancelled(event),
             Some(Self::Failed(event)) => Outcome::Failed(event),
+            None if settled => Outcome::Silent,
             None => Outcome::NoOperation,
         }
     }
@@ -78,6 +82,8 @@ pub(crate) enum Change {
     Replace(String),
     /// Leaves a temp no event reports in the folder.
     PlantTemp(String),
+    /// Leaves a user-named file with bytes nothing else holds at the path.
+    PlantFile(String),
 }
 
 impl Tamper {
@@ -98,6 +104,10 @@ impl Tamper {
                     .await
                     .expect("the planted temp imports");
             }
+            Change::PlantFile(path) => store
+                .import_file_at(app(path), b"planted-file|".to_vec(), None)
+                .await
+                .expect("the planted file imports"),
         }
     }
 }

@@ -1,10 +1,10 @@
 //! The hand-written programs, listed as code so the corpus stays reviewable:
 //! one per backend row, each reaching the route that row's personality picks,
-//! plus a few that run every step kind built so far.
+//! a few that run every step kind built so far, and one per interrupt kind.
 
-use super::personality::{Backend, Pair, Personality};
+use super::personality::{Backend, OUTAGE_BIT, Pair, Personality};
 use super::program::{
-    Barriers, Interrupt, InterruptKind, Layout, Preview, Program, Step, StepKind, World, ZipEditKind, ZipOn,
+    Barriers, Fault, Interrupt, InterruptKind, Layout, Preview, Program, Step, StepKind, World, ZipEditKind, ZipOn,
 };
 use super::scripted_volume::Side;
 use crate::types::ConflictResolution;
@@ -85,6 +85,24 @@ fn copy_within(backend: Backend) -> Program {
         world: world(Layout::Nested, same(backend), 4, 11),
         steps: vec![step(StepKind::Copy, Side::A, 0b1, 2, ConflictResolution::Rename)],
     }
+}
+
+/// A phone's three top-level files copied into a share's inbox, with
+/// `interrupt` at call `k`: the step the interrupt seeds share. Uninterrupted,
+/// its first file's write is call 11 and its rename call 12
+/// (`interrupt_tests.rs` pins each firing).
+pub(crate) fn interrupted_copy(dest: u16, kind: InterruptKind, k: u8) -> Program {
+    let mut copy = step(StepKind::Copy, Side::A, 0b0111, 1, ConflictResolution::Rename);
+    copy.interrupt = Interrupt { kind, k };
+    Program {
+        world: world(Layout::Flat, Pair::normalize(bare(Backend::Mtp), dest, false), 5, 17),
+        steps: vec![copy],
+    }
+}
+
+/// SMB, behind the outage double: a share whose session can drop.
+pub(crate) fn smb_with_outage() -> u16 {
+    Personality::normalize(bare(Backend::Smb) | OUTAGE_BIT).encode()
 }
 
 /// Every listed seed.
@@ -183,5 +201,51 @@ pub(crate) const SEEDS: &[Seed] = &[
             Witness::Calls(Side::A, "delete_with_cancel"),
             Witness::Calls(Side::A, "delete"),
         ],
+    },
+    Seed {
+        name: "a write that fails is retried for its file",
+        program: || interrupted_copy(bare(Backend::Smb), InterruptKind::Fail(Fault::Io), 11),
+        witness: &[Witness::Calls(Side::B, "write_from_stream")],
+    },
+    Seed {
+        name: "a cancel after the first landing keeps it",
+        program: || interrupted_copy(bare(Backend::Smb), InterruptKind::Cancel, 13),
+        witness: &[Witness::Calls(Side::B, "rename"), Witness::Never(Side::B, "delete")],
+    },
+    Seed {
+        name: "a rollback after the first landing takes it back",
+        program: || interrupted_copy(bare(Backend::Smb), InterruptKind::CancelWithRollback, 13),
+        witness: &[Witness::Calls(Side::B, "delete")],
+    },
+    Seed {
+        name: "a pause holds the copy until its resume",
+        program: || interrupted_copy(bare(Backend::Smb), InterruptKind::PauseThenResume, 13),
+        witness: &[Witness::Calls(Side::B, "flush_writes")],
+    },
+    Seed {
+        name: "a paused copy cancelled keeps what landed",
+        program: || interrupted_copy(bare(Backend::Smb), InterruptKind::PauseThenCancel, 13),
+        witness: &[Witness::Calls(Side::B, "rename"), Witness::Never(Side::B, "delete")],
+    },
+    Seed {
+        name: "a session blip mid-write reconnects and carries on",
+        program: || interrupted_copy(smb_with_outage(), InterruptKind::SessionBlip, 11),
+        witness: &[Witness::Calls(Side::B, "attempt_reconnect")],
+    },
+    Seed {
+        name: "a session gone mid-write fails the copy, and the next copy reconnects",
+        program: || {
+            let mut program = interrupted_copy(smb_with_outage(), InterruptKind::SessionGone, 11);
+            program
+                .steps
+                .push(step(StepKind::Copy, Side::A, 0b0111, 1, ConflictResolution::Rename));
+            program
+        },
+        witness: &[Witness::Calls(Side::B, "attempt_reconnect")],
+    },
+    Seed {
+        name: "a cut-off upload to WebDAV lands late and the recheck takes it",
+        program: || interrupted_copy(bare(Backend::Webdav), InterruptKind::LateLanding, 0),
+        witness: &[Witness::Calls(Side::B, "delete")],
     },
 ];

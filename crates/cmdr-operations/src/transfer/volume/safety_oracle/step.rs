@@ -5,8 +5,9 @@
 //! [`messages`], which a mutant record's `expect` names. Every clause, its
 //! authorization, and its accounting: `../DETAILS.md` § "The safety oracle".
 //!
-//! The clauses run narrowest first (5, 3, 2, 4, 1, 8), so a fault trips the
-//! clause that names it before the broad "user bytes lost" catches it too.
+//! The clauses run narrowest first (9's no-outcome arm, 5, 3, 2, 4, 7, 1, 8),
+//! so a fault trips the clause that names it before the broad "user bytes
+//! lost" catches it too.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -14,7 +15,7 @@ use cmdr_fs::name_fold::differ_only_in_form;
 
 use super::snapshot::{NameClass, Node, Snapshot, head, is_at_or_under, name_class};
 use crate::types::{
-    ConflictResolution, StagedLeftovers, WriteCancelledEvent, WriteCompleteEvent, WriteErrorEvent, WriteOperationError,
+    CancelRollbackOutcome, ConflictResolution, WriteCancelledEvent, WriteCompleteEvent, WriteErrorEvent,
 };
 
 /// Every clause's message: the `expect` text of its mutant record, so ❌ never
@@ -30,15 +31,24 @@ pub(crate) mod messages {
     pub(crate) const DELIVERY_MISSING: &str = "approved delivery missing";
     /// Clause 5.
     pub(crate) const MOVE_REMOVED_UNLANDED: &str = "a move removed a source that didn't land";
+    /// Clause 7.
+    pub(crate) const ROLLBACK_LEFT_NEW: &str = "a rollback left new files";
     /// Clause 8.
     pub(crate) const TEMP_UNREPORTED: &str = "a temp was left unreported";
     /// Clause 9: an operation that never settled.
     pub(crate) const NEVER_SETTLED: &str = "the operation never settled";
     /// Clause 9: an operation that settled more than once.
     pub(crate) const SETTLED_TWICE: &str = "the operation settled twice";
+    /// Clause 9: an operation that settled with no terminal event before it.
+    pub(crate) const NO_OUTCOME: &str = "the operation ended with no outcome";
 }
 
 use messages::*;
+
+/// What a terminal event accounts for (`Accounts`).
+#[path = "accounts.rs"]
+mod accounts;
+use accounts::Accounts;
 
 /// A copy or move, as the person asked for it.
 #[derive(Clone, Debug)]
@@ -91,16 +101,42 @@ pub(crate) enum Outcome<'a> {
     Failed(&'a WriteErrorEvent),
     /// No operation ran: the start refused, or the step was an outside write.
     NoOperation,
+    /// An operation settled with no terminal event before its settle: a
+    /// driver that returned without emitting, or a panic (which settles
+    /// through the guard's `Drop`).
+    Silent,
 }
 
 /// What the person may lose without it counting against the engine, beyond
-/// what the step authorized: a volume that refuses every delete keeps Cmdr's
-/// scratch files with no way to take them off.
+/// what the step authorized: a volume that refuses every delete, or whose
+/// session went away mid-step and stayed away, keeps Cmdr's scratch files
+/// with no way to take them off (`transfer/CLAUDE.md`: a stop's cleanup never
+/// waits on the share).
 // DEFAULT-OK: no leniency is the strict oracle, the honest starting point.
 #[derive(Clone, Debug, Default)]
 pub(crate) struct Leniency {
     /// The names of the volumes that refuse every delete.
     pub(crate) deletes_refused: Vec<String>,
+    /// The names of the volumes whose session went away during the step and
+    /// didn't come back before it settled.
+    pub(crate) sessions_gone: Vec<String>,
+    /// `(volume, path)` of each delete the volume turned down once during the
+    /// step: what sits at or under that path may stay.
+    pub(crate) deletes_refused_at: Vec<(String, String)>,
+}
+
+impl Leniency {
+    /// Whether scratch Cmdr left at `path` on `volume` may stay there unreported.
+    fn keeps_scratch(&self, volume: &str, path: &str) -> bool {
+        self.deletes_refused
+            .iter()
+            .chain(&self.sessions_gone)
+            .any(|lenient| lenient == volume)
+            || self
+                .deletes_refused_at
+                .iter()
+                .any(|(refusing, refused)| refusing == volume && is_at_or_under(path, refused))
+    }
 }
 
 /// What one judged step leaves for the end-of-program check, and how much it
@@ -118,6 +154,8 @@ pub(crate) struct Judged {
     pub(crate) deliveries_checked: usize,
     /// How many dest-only entries clause 2 checked.
     pub(crate) dest_only_checked: usize,
+    /// How many destination entries the step created that clause 7 judged.
+    pub(crate) rollback_checked: usize,
 }
 
 /// Where a source file goes under the person's policy, decided from the
@@ -288,74 +326,6 @@ fn plan<'a>(before: &'a Snapshot, transfer: &'a Transfer) -> Plan<'a> {
     plan
 }
 
-/// The engine-chosen names an outcome accounts for: by path (a rescue's
-/// `kept_at`, a recovered original), and by group (`count` per volume, since a
-/// group names one example of many).
-// DEFAULT-OK: an outcome that reports nothing accounts for nothing.
-#[derive(Default)]
-struct Accounts {
-    paths: BTreeSet<String>,
-    /// Per volume name: every group's count, and the new-data groups' alone.
-    groups: BTreeMap<String, (u32, u32)>,
-}
-
-impl Accounts {
-    fn of(outcome: Outcome<'_>) -> Self {
-        let mut accounts = Self::default();
-        match outcome {
-            Outcome::Cancelled(event) => {
-                accounts.add_groups(&event.rollback.staged_leftovers);
-                for recovered in &event.rollback.recovered {
-                    accounts.paths.insert(recovered.kept_at.clone());
-                }
-            }
-            Outcome::Failed(event) => accounts.add_error(&event.error),
-            Outcome::Complete(_) | Outcome::NoOperation => {}
-        }
-        accounts
-    }
-
-    fn add_groups(&mut self, groups: &[StagedLeftovers]) {
-        for group in groups {
-            let (all, new_data) = self.groups.entry(group.volume_name.clone()).or_default();
-            *all += group.count;
-            if group.fate.holds_new_data() {
-                *new_data += group.count;
-            }
-        }
-    }
-
-    fn add_error(&mut self, error: &WriteOperationError) {
-        match error {
-            WriteOperationError::NewDataKeptAt { kept_at, .. } => {
-                self.paths.insert(kept_at.clone());
-            }
-            WriteOperationError::OriginalsKeptAside { cause, recovered } => {
-                for original in recovered {
-                    self.paths.insert(original.kept_at.clone());
-                }
-                self.add_error(cause);
-            }
-            WriteOperationError::NewFilesKept { cause, kept } => {
-                self.add_groups(kept);
-                self.add_error(cause);
-            }
-            WriteOperationError::SourceNotRemoved { cause, .. } => self.add_error(cause),
-            _ => {}
-        }
-    }
-
-    /// Every group's count on `volume`.
-    fn all_groups(&self, volume: &str) -> u32 {
-        self.groups.get(volume).map_or(0, |(all, _)| *all)
-    }
-
-    /// The new-data groups' count on `volume`.
-    fn new_data_groups(&self, volume: &str) -> u32 {
-        self.groups.get(volume).map_or(0, |(_, new_data)| *new_data)
-    }
-}
-
 /// Asserts every clause that applies to `act` over `before` → `after`, and
 /// returns what the end-of-program check needs.
 pub(crate) fn assert_step_was_safe(
@@ -368,6 +338,10 @@ pub(crate) fn assert_step_was_safe(
     let mut judged = Judged::default();
     let accounts = Accounts::of(outcome);
     let ctx = Ctx { act, outcome, before };
+    assert!(
+        !matches!(outcome, Outcome::Silent),
+        "{NO_OUTCOME}: it settled with no terminal event before it{ctx}"
+    );
     // A source folder can hold a leftover scratch file a person can see (an
     // unowned one shows in the pane), and a transfer carries it like any file:
     // where it lands (its mapped name, or a Rename's sibling) is a delivery,
@@ -389,6 +363,10 @@ pub(crate) fn assert_step_was_safe(
             judged.dest_only_checked = assert_dest_only_untouched(before, after, transfer, &plan, &ctx);
             if let Outcome::Complete(event) = outcome {
                 judged.deliveries_checked = assert_deliveries(before, after, transfer, &plan, event, &ctx);
+            }
+            if let Outcome::Cancelled(event) = outcome {
+                judged.rollback_checked =
+                    assert_rollback_left_nothing_new(before, after, transfer, event, &accounts, &ctx);
             }
             plan.authorized
         }
@@ -606,6 +584,55 @@ fn assert_deliveries(
     plan.files.len()
 }
 
+/// Clause 7: a cancel that rolled back claims what it undid. `RolledBack`
+/// leaves no entry the step created on the destination (a folder may stay
+/// only to hold something the event reports kept); `PartiallyRolledBack`
+/// leaves no more new files than its skips count. Scratch names are clause
+/// 8's. Returns how many created entries it judged.
+fn assert_rollback_left_nothing_new(
+    before: &Snapshot,
+    after: &Snapshot,
+    transfer: &Transfer,
+    event: &WriteCancelledEvent,
+    accounts: &Accounts,
+    ctx: &Ctx<'_>,
+) -> usize {
+    let volume = &transfer.dest_volume;
+    let kept = |path: &str| name_class(path) == NameClass::Scratch || accounts.paths.contains(path);
+    let created: Vec<(&str, &Node)> = after
+        .entries(volume)
+        .filter(|(path, _)| before.get(volume, path).is_none() && !kept(path))
+        .collect();
+    match event.rollback.outcome {
+        CancelRollbackOutcome::RolledBack => {
+            for (path, node) in &created {
+                let holds_kept = matches!(node, Node::Dir) && after.under(volume, path).any(|(under, _)| kept(under));
+                assert!(
+                    holds_kept,
+                    "{ROLLBACK_LEFT_NEW}: {volume}:{path} ({}) is new, and the outcome says everything was rolled back\n  after:{}",
+                    describe(Some(node)),
+                    scene(after, ctx)
+                );
+            }
+        }
+        CancelRollbackOutcome::PartiallyRolledBack => {
+            let files: Vec<&str> = created
+                .iter()
+                .filter(|(_, node)| node.bytes().is_some())
+                .map(|(path, _)| *path)
+                .collect();
+            let skipped: u64 = event.rollback.skips.iter().map(|skip| skip.count).sum();
+            assert!(
+                files.len() as u64 <= skipped,
+                "{ROLLBACK_LEFT_NEW}: {files:?} on {volume} are new, and the partial rollback names {skipped} it skipped\n  after:{}",
+                scene(after, ctx)
+            );
+        }
+        CancelRollbackOutcome::NotRolledBack => return 0,
+    }
+    created.len()
+}
+
 /// Clause 1: every content the before snapshot held at a user's or rescue
 /// name, somewhere the step didn't authorize destroying, is still at a user's
 /// name, or at an engine-chosen name the outcome accounts for. Returns the
@@ -679,8 +706,8 @@ fn assert_no_user_bytes_lost(
 }
 
 /// Clause 8: after the cleanups settled, every scratch file the step left
-/// (one the before snapshot didn't hold) is one the outcome reports, or sits
-/// on a volume that refuses every delete.
+/// (one the before snapshot didn't hold) is one the outcome reports, or one
+/// the volume refused to delete ([`Leniency`]).
 fn assert_temps_reported(
     before: &Snapshot,
     after: &Snapshot,
@@ -695,7 +722,7 @@ fn assert_temps_reported(
             && before.get(volume, path).is_none()
             && !accounts.paths.contains(path)
             && !carried.contains(&(volume.to_owned(), bytes))
-            && !leniency.deletes_refused.iter().any(|refusing| refusing == volume)
+            && !leniency.keeps_scratch(volume, path)
         {
             left.entry(volume).or_default().push(path);
         }

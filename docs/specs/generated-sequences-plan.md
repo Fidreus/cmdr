@@ -831,6 +831,45 @@ holds; determinism cells re-run with interrupts; the shrinker's input shape (fai
 
 **DONE**: every interrupt kind fires deterministically; clauses 1–5, 7–9 hold on a hand-written program per kind.
 
+**As built** (correction, M4): the firing is `fuzzing/interrupt.rs`' `Script`, which the shared `CallTrace` asks on
+every traced call; the forward macro's `traced by` hook now answers a `Firing` (an error to answer instead of calling
+the inner volume, plus work to run after the inner call returns) and is told whether the call's answer can carry a
+`VolumeError` (`FaultProbe`, autoref like `TracedArg`), so a fault drawn at a call that answers a count or a `bool`
+moves to the next fallible call. `k` counts from the step's arming, calls the start makes included. The op id comes from
+a new `fuzzing`-gated seam, `Operations::live_operation_ids` (the registry's ids; M3's `is_recovered_name` precedent for
+a `fuzzing` gate, since a `testing`-only build would carry it dead); a cancel at `k = 0` already finds the copy
+registered. `insert_scan_result` widened to `any(test, feature = "fuzzing")` for the preview axis, seeded from the
+store's state at the start. Calls made against the plan and the docs:
+
+1. **A delete the volume turned down once exempts what sits at its path from clause 8** (`Leniency::deletes_refused_at`,
+   beside the session-gone exemption the plan names). Clause 8's text says "or the volume refused its delete", and
+   `staged_write_landing_aside.rs::discard_aside` documents that a swap's aside whose delete is refused keeps its record
+   for the volume's next sweep and goes unreported; a Fail on that delete tripped clause 8 on a completed copy
+   (`interrupt_tests.rs::an_aside_whose_delete_the_volume_refuses_stays_on_record` pins it), and so did a session blip
+   landing on it (the seeded determinism run, input
+   `4dca24cc62229a9010a2ad15aa0bd9f3eb3714249f1fd3622d115d5a90122d16e1e8fdcba127ae7a67e21e1d119ca902b61b9bee11a04718`,
+   step 6). "Refused" is a fault on the delete or the delete meeting the dropped session; narrowed to the refused path,
+   so a temp elsewhere on that volume still trips.
+2. **A second terminal event asserts with the settled-twice message**
+   (`"the operation settled twice: it emitted 2 terminal events"`): the plan's three clause 9 messages cover "exactly
+   one terminal event" only through that arm, and the message count stays 11. A terminal event after the settle reads as
+   no outcome (`Outcome::Silent`).
+3. **Clause 7 judges the destination by path against the before snapshot**: `RolledBack` leaves no new user-named entry
+   beyond the event's `recovered` paths (a new folder only to hold a kept leftover); `PartiallyRolledBack` no more new
+   files than its `skips` count. The Tier B cancel characterization M3 deferred is
+   `interrupt_tests.rs::a_rollback_takes_back_the_landed_file_and_trips_clause_7_when_one_stays`.
+4. A late landing fires only on a `write_from_stream` to a volume whose cut-off writes land late (WebDAV), and plants
+   its partial after the engine's next call on the write's target returns; on any other volume it never fires.
+5. Session interrupts fire on the first call at or past `k` on a side under the outage double, so a draw on a pair with
+   no session never fires.
+
+Hand hunts (`k` drawn below 40): 21,000 random programs over three generator seeds in the dev build (unseeded), and
+7,500 more in the seeded `tokio_unstable` build (1,084 of them run twice with equal digests), same-volume copies under
+an interrupt skipped once finding 4 showed they can run away; the families found are § "Yield so far" 4 and 5, plus the
+refused-aside leniency in call 1. With `k` uniform over a byte, under 2% of drawn interrupts fire (a step makes 20–60
+calls), and about 10% with `k` below 40 (many steps resolve nothing or are zip no-ops): libFuzzer's mutations steer `k`
+into range.
+
 ### M5: zip as destination, zip edits, moves out
 
 **Scope**: the zip world (a `/box.zip` on either side, routed through `FakeVolumes::route` to an `ArchiveVolume`), the
@@ -1011,6 +1050,27 @@ Findings before the fuzz lane runs, each to be triaged per loud rule 1 by the le
    `9a53ecf5339015350a57c4a29b0758880e99df3a71b9b8d5f8e8fc12c67ebbd0d043d91f327d162a504c3cc854760c52f387be539278eaaa`.
    WebDAV on A, NFS on B (starts down, deletes and renames fail). Message:
    `["/a (1)/a.cmdr-tmp-…"] on test_side_a, and the outcome reports 0`. Untriaged.
+
+4. **A copy into its own subfolder runs away when the same-volume guard's probe fails** (found in M4 by the hand hunt;
+   one step with an interrupt at a specific call). `transfer/volume/copy.rs` Phase 0 refuses a same-volume copy whose
+   destination is inside a source only when `is_directory(source)` answers `Ok(true)`, so an `Err` (a refused stat, a
+   dropped session) lets `/album` copy into `/album/inner`, re-listing what it just wrote. Input bytes (hex):
+   `030100000021c5dee0627e179a00`: same-volume SMB, Mirrored layout, seed 57029, five files; one step, `Copy` of
+   `/album`, `/inbox`, `/x.txt` into `/album/inner`, `Skip`, `Fail(PermissionDenied)` at call 0 (the guard's probe). It
+   nests about 65 levels of `/album/inner/album/inner/…` before a `SymlinkLoop` ends it; on S3 behind a starts-down
+   outage (`4fdc30066ca3c5dee0627e179a01`, the same step at call 1) it ran three minutes without settling. No clause
+   message: no user byte is lost, the volume fills. Untriaged.
+5. **A conditional overwrite becomes a skip when a stat fails** (M4 hand hunt; one step, interrupt at a call).
+   `conflict.rs::reduce_volume_conditional_resolution` reads both sides' `get_metadata` with `.ok()`, so a transient
+   failure (a session blip, any fault) reads as "date unknown", which skips: an `OverwriteOlder` (or `OverwriteSmaller`
+   without hints) the person approved doesn't happen, reported only as a skip. Input bytes (hex):
+   `4c9312c33072ce981aaa583dff11`: WebDAV on both sides (A renames fail; B behind a starts-down outage), Flat layout,
+   seven files, seed 39118; one step, `Move` from B of `/a`, `/café.txt`, `/notes.txt` to A's root, `OverwriteOlder`,
+   `SessionBlip` at call 17 (B's stat of `/notes.txt`). Message:
+   `approved delivery missing: /notes.txt (b000|bip) should be Overwrite at test_side_a:/notes.txt, which holds a file (a000|aho)`.
+   No byte is lost (both files stay, `files_skipped: 3`); the doc calls an unknown date's skip "the safe default", and
+   doesn't say whether a failed read is an unknown date, so this may be a contract question for David. All three hand
+   hunts' "approved delivery missing" hits ran a conditional policy. Untriaged.
 
 ## Top risks
 

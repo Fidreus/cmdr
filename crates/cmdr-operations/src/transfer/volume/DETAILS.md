@@ -167,19 +167,21 @@ Where a symbol lives and who calls it: `codegraph_search` / `codegraph_explore`.
   on a method with no arm). Its list form forwards the methods a double names, and a double hand-writes only what it
   lies about; its full form writes the whole `impl Volume`, so a transparent wrapper can't fall through to a trait
   default unseen, and swaps a `source` that is the wrapper itself for its inner volume in the server-copy pair (the
-  engine hands every layer the outermost one); its `traced by hook` clause hands each async call's name and path
-  arguments to the wrapper as it's made (the fuzzing harness's call trace, `TracedArg` picking path arguments by type).
-  ❗ Forwarding a derived method (`list_directory_with_cancel`) skips the wrapper's own `list_directory`: a wrapper that
-  intercepts a call routes the methods derived from it to the interception. `faulty_volume_test_support.rs` holds
-  `FaultyVolume` (wrap any volume, arm the Nth call to a named operation to fail, or with `failing_call_at` the Nth call
-  AT ONE PATH, which is how a concurrent cell names its file). `strategy_test_support.rs` holds the doubles whose lie is
-  behavioral (`RecursiveDeleteVolume`, `UndeletableSource`, `FlakyDest`, the yield/pause sources);
-  `strategy_dest_yield_test_support.rs` holds the two upload destinations the destination-yield suite drives
-  (`ForegroundBusyDest`, whose share signal a test scripts through a `BusyVolumes`, and `PanicIfProbedDest`, which fails
-  loudly if a non-opting target is ever probed); `copy_wedge_test_support.rs` holds the STREAM doubles
-  (`GatedChunkStream`, `IncrementalDest`), which control WHEN bytes arrive and are a different axis entirely. ❌
-  `FaultyVolume` over an `InMemoryVolume` can't show a half-written destination — the in-memory store buffers a whole
-  file and creates it at the end — so partial-destination cells use `LocalPosixVolume`.
+  engine hands every layer the outermost one); its `traced by hook` clause hands each async call's name, path arguments,
+  and whether its answer can carry a `VolumeError` to the wrapper as it's made, and does what the hook's `Firing` says:
+  answer with an error instead of calling the inner volume, or run work once the inner call returns (the fuzzing
+  harness's call trace and interrupts; `TracedArg` picks path arguments by type, `FaultProbe` fallible answers, both in
+  `forward_volume_traced_test_support.rs`). ❗ Forwarding a derived method (`list_directory_with_cancel`) skips the
+  wrapper's own `list_directory`: a wrapper that intercepts a call routes the methods derived from it to the
+  interception. `faulty_volume_test_support.rs` holds `FaultyVolume` (wrap any volume, arm the Nth call to a named
+  operation to fail, or with `failing_call_at` the Nth call AT ONE PATH, which is how a concurrent cell names its file).
+  `strategy_test_support.rs` holds the doubles whose lie is behavioral (`RecursiveDeleteVolume`, `UndeletableSource`,
+  `FlakyDest`, the yield/pause sources); `strategy_dest_yield_test_support.rs` holds the two upload destinations the
+  destination-yield suite drives (`ForegroundBusyDest`, whose share signal a test scripts through a `BusyVolumes`, and
+  `PanicIfProbedDest`, which fails loudly if a non-opting target is ever probed); `copy_wedge_test_support.rs` holds the
+  STREAM doubles (`GatedChunkStream`, `IncrementalDest`), which control WHEN bytes arrive and are a different axis
+  entirely. ❌ `FaultyVolume` over an `InMemoryVolume` can't show a half-written destination — the in-memory store
+  buffers a whole file and creates it at the end — so partial-destination cells use `LocalPosixVolume`.
 - **An armed fault that never fires reads exactly like a passing test.** A cell that arms `FaultyOp::IsDirectory` on the
   source and then lets the operation run a REAL preflight scan gets a confident `is_directory` hint in `source_hints`,
   so `resolve_volume_conflict` takes its `Some(hint)` arm and never probes. The cell then asserts the UNFAULTED behavior
@@ -237,14 +239,18 @@ everything under them; a touch's old bytes. A cross-type clash is authorized onl
 with an overwrite: a blanket policy never crosses types (it skips), and an answered one sets the dest aside and drops it
 when the operation ends (`displaced_destination.rs`), which is the consent the root rule asks for.
 
-**Accounting** is what the terminal event says about engine-chosen names: by path (`NewDataKeptAt.kept_at`, every
-`RecoveredOriginal.kept_at`, through `OriginalsKeptAside`, `NewFilesKept`, and `SourceNotRemoved` causes), and by group
-(`StagedLeftovers` carries a count and one example per volume and fate, so a group accounts for that many files on its
-volume).
+**Accounting** (`accounts.rs`) is what the terminal event says about engine-chosen names: by path
+(`NewDataKeptAt.kept_at`, every `RecoveredOriginal.kept_at`, through `OriginalsKeptAside`, `NewFilesKept`, and
+`SourceNotRemoved` causes), and by group (`StagedLeftovers` carries a count and one example per volume and fate, so a
+group accounts for that many files on its volume).
 
 The clauses, narrowest first so a fault trips the clause that names it before the broad one does (messages in
 `step.rs::messages`, each a mutant record's `expect`):
 
+0. **"the operation ended with no outcome"** (9's third arm): an operation that settled with no terminal event before
+   its settle (`Outcome::Silent`: a driver that returned without emitting, or a panic, which settles through the guard's
+   `Drop`). The other two arms ("never settled", "settled twice", the second also for a second terminal event) assert in
+   the harness's settle wait, which owns the waiting.
 1. **"a move removed a source that didn't land"** (5): a moved source file gone from its place has its bytes under the
    destination folder at a non-scratch name.
 2. **"a copy changed its source"** (3): every entry under a copy's sources is as it was.
@@ -254,12 +260,20 @@ The clauses, narrowest first so a fault trips the clause that names it before th
    (no clash: its bytes at the mapped name; Overwrite: the same; Skip: the dest's bytes kept; Rename: the dest's kept
    and the source's at a sibling), and a completed move left on its source no more moved files than `files_skipped`,
    `locked_kept`, and `appeared_during_move` report.
-5. **"user bytes lost"** (1): every content the before snapshot held at a user's or rescue name, somewhere not
+5. **"a rollback left new files"** (7), on `write-cancelled` only: `RolledBack` leaves no destination entry the step
+   created (by path, against the before snapshot) at a user's name, beyond the event's `recovered` paths, and a new
+   folder stays only to hold something kept (a scratch leftover, a recovered original: the reversal prunes created
+   folders empty-only); `PartiallyRolledBack` leaves no more new files than its `skips` count. `NotRolledBack` promises
+   nothing of the kind (cancel keeps copied files). Scratch names are clause 8's.
+6. **"user bytes lost"** (1): every content the before snapshot held at a user's or rescue name, somewhere not
    authorized, is in the after snapshot at a user's name (or a rescue name it already had), or at an engine-chosen name
    the event accounts for; a byte only under a scratch or new rescue name counts against the volume's new-data groups
    (`StagedLeftoverFate::holds_new_data`).
-6. **"a temp was left unreported"** (8): every scratch file the step left (one the before snapshot didn't hold) is named
-   by the event, counted by its groups, or on a volume that refuses every delete (`Leniency`).
+7. **"a temp was left unreported"** (8): every scratch file the step left (one the before snapshot didn't hold) is named
+   by the event, counted by its groups, or one the volume refused to delete (`Leniency`): a volume that refuses every
+   delete, one whose session went away mid-step and stayed away until it settled (a stop's cleanup never waits on the
+   share), or a path whose one delete the volume turned down during the step (a swap's aside whose delete is refused
+   keeps its record for the volume's next sweep, `staged_write_landing_aside.rs::discard_aside`).
 
 `ProgramWatch` runs clause 1 over a whole program with the same message: every starting content no step released (all
 its places authorized at once) is still reachable at the end, so damage split across two steps can't hide.

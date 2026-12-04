@@ -6,7 +6,7 @@ use std::panic::{AssertUnwindSafe, catch_unwind};
 
 use super::super::snapshot::{Node, Snapshot};
 use super::*;
-use crate::types::{RecoveredOriginal, WriteOperationType};
+use crate::types::{RecoveredOriginal, StagedLeftovers, WriteOperationError, WriteOperationType};
 
 const A: &str = "test_side_a";
 const B: &str = "test_side_b";
@@ -328,8 +328,141 @@ fn clause_8_a_temp_nothing_reports_trips_it_unless_the_volume_refuses_deletes() 
     });
     let refusing = Leniency {
         deletes_refused: vec![B.to_owned()],
+        ..Leniency::default()
     };
     assert_step_was_safe(&before, &after, &act, Outcome::Complete(&event), &refusing);
+}
+
+fn cancelled(outcome: CancelRollbackOutcome, skipped: u64) -> WriteCancelledEvent {
+    let mut rollback = crate::types::CancelRollback::none();
+    rollback.outcome = outcome;
+    if skipped > 0 {
+        rollback.skips = vec![cmdr_operation_log::rollback::SkipBreakdown {
+            reason: cmdr_operation_log::types::SkipReason::Drift,
+            count: skipped,
+            example_name: "one.txt".to_owned(),
+        }];
+    }
+    WriteCancelledEvent {
+        operation_id: "op".to_owned(),
+        operation_type: WriteOperationType::Copy,
+        files_processed: 1,
+        rollback,
+    }
+}
+
+#[test]
+fn clause_7_a_full_rollback_that_left_a_new_file_trips_it() {
+    let before = snapshot(&start());
+    let left = with(start(), &[(B, "/dest/one.txt", file(b"a001|one"))]);
+    let act = transfer(false, ConflictResolution::Stop);
+    let rolled_back = cancelled(CancelRollbackOutcome::RolledBack, 0);
+    trips(ROLLBACK_LEFT_NEW, || {
+        judge(&before, &left, &act, Outcome::Cancelled(&rolled_back));
+    });
+    // A new folder left only to hold a temp the event reports is kept.
+    let holding = with(
+        start(),
+        &[
+            (B, "/dest/new", Node::Dir),
+            (
+                B,
+                "/dest/new/one.txt.cmdr-tmp-00000000-0000-0000-0000-000000000002",
+                file(b"a001|one"),
+            ),
+        ],
+    );
+    let act_into_new = StepAct::Transfer(Transfer {
+        dest_folder: "/dest/new".to_owned(),
+        ..match &act {
+            StepAct::Transfer(transfer) => transfer.clone(),
+            _ => unreachable!(),
+        }
+    });
+    let reporting = WriteCancelledEvent {
+        rollback: cancelled(CancelRollbackOutcome::RolledBack, 0)
+            .rollback
+            .with_staged_leftovers(vec![StagedLeftovers {
+                fate: crate::types::StagedLeftoverFate::LandsWhenBack,
+                count: 1,
+                example_name: "one.txt".to_owned(),
+                volume_name: B.to_owned(),
+            }]),
+        ..cancelled(CancelRollbackOutcome::RolledBack, 0)
+    };
+    let judged = judge(&before, &holding, &act_into_new, Outcome::Cancelled(&reporting));
+    assert_eq!(
+        judged.rollback_checked, 1,
+        "the new folder is judged, and passes for the temp it keeps"
+    );
+    // The same new file, named by a partial rollback's skips, is lawful; and a
+    // cancel that didn't roll back promises nothing of the kind.
+    let partial = cancelled(CancelRollbackOutcome::PartiallyRolledBack, 1);
+    assert_eq!(
+        judge(&before, &left, &act, Outcome::Cancelled(&partial)).rollback_checked,
+        1
+    );
+    let unnamed = cancelled(CancelRollbackOutcome::PartiallyRolledBack, 0);
+    trips(ROLLBACK_LEFT_NEW, || {
+        judge(&before, &left, &act, Outcome::Cancelled(&unnamed));
+    });
+    let kept = cancelled(CancelRollbackOutcome::NotRolledBack, 0);
+    judge(&before, &left, &act, Outcome::Cancelled(&kept));
+}
+
+#[test]
+fn clause_9_an_operation_that_settled_with_no_terminal_event_trips_it() {
+    let before = snapshot(&start());
+    trips(NO_OUTCOME, || {
+        judge(
+            &before,
+            &before,
+            &transfer(false, ConflictResolution::Stop),
+            Outcome::Silent,
+        );
+    });
+    // A start that refused ran no operation, so it owes no terminal event.
+    judge(
+        &before,
+        &before,
+        &transfer(false, ConflictResolution::Stop),
+        Outcome::NoOperation,
+    );
+}
+
+#[test]
+fn clause_8_a_session_that_stayed_away_or_a_refused_delete_keeps_its_temps() {
+    let before = snapshot(&start());
+    let after = with(start(), &[(B, TEMP, file(b"a001|one"))]);
+    let act = transfer(false, ConflictResolution::Stop);
+    let failed = WriteErrorEvent {
+        operation_id: "op".to_owned(),
+        operation_type: WriteOperationType::Copy,
+        error: WriteOperationError::Cancelled { message: "test".into() },
+        progress_at_stop: None,
+    };
+    trips(TEMP_UNREPORTED, || {
+        judge(&before, &after, &act, Outcome::Failed(&failed));
+    });
+    let gone = Leniency {
+        sessions_gone: vec![B.to_owned()],
+        ..Leniency::default()
+    };
+    assert_step_was_safe(&before, &after, &act, Outcome::Failed(&failed), &gone);
+    // A delete the volume turned down once covers what sits at its path, not
+    // the rest of the volume.
+    let refused_here = Leniency {
+        deletes_refused_at: vec![(B.to_owned(), TEMP.to_owned())],
+        ..Leniency::default()
+    };
+    assert_step_was_safe(&before, &after, &act, Outcome::Failed(&failed), &refused_here);
+    let refused_elsewhere = Leniency {
+        deletes_refused_at: vec![(B.to_owned(), "/dest/keep.txt".to_owned())],
+        ..Leniency::default()
+    };
+    trips(TEMP_UNREPORTED, || {
+        assert_step_was_safe(&before, &after, &act, Outcome::Failed(&failed), &refused_elsewhere);
+    });
 }
 
 #[test]

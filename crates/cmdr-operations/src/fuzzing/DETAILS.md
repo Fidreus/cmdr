@@ -96,8 +96,8 @@ Each step is six bytes:
 - **b5**: the interrupt's call index `k` (zero when the kind is none).
 
 The layout is fixed for every step kind and interrupt, so a later harness part fills in behavior without re-framing a
-seed. What isn't built runs as a recorded no-op (`StepRecord::unbuilt`, `InterruptFate::NotBuilt`): the zip step kinds
-do nothing, an interrupt never fires, and a preview axis other than a miss runs as a miss.
+seed. What isn't built runs as a recorded no-op (`StepRecord::unbuilt`): the zip step kinds do nothing (an interrupt
+drawn on one never fires).
 
 ## The world (`world.rs`)
 
@@ -116,6 +116,39 @@ do nothing, an interrupt never fires, and a preview axis other than a miss runs 
 - **Seeding** goes to `SideStack::store` (`import_folder`, `import_file`), under every wrapper, so it isn't traced; a
   touch is `replace_file_from_outside`, another client's write, which no fault knob refuses.
 
+## Interrupts (`interrupt.rs`)
+
+- **Where it fires**: the trace's `Script`, armed for one step at a time, is asked on every traced call (`CallTrace`
+  records the call, then asks its `CallHook`, a trait so `scripted_volume.rs` knows nothing of interrupts and the
+  modules stay acyclic). A call's place in its step is its count since the step was armed, across both sides, so calls
+  the start itself makes count. The interrupt fires once, at the first call at or past `k` where it can:
+  - **fail** (`IoError`, `PermissionDenied`, `StorageFull`, `DeviceDisconnected`): a call whose answer is a `Result`
+    carrying a `VolumeError` (`FaultProbe` tells the hook); the wrapper answers the error and never calls the inner
+    volume. A count (`unknown_length_files`), a `bool`, or a `Presence` lets it pass to the next call.
+  - **cancel, cancel with rollback, pause then resume, pause then cancel**: once the engine has registered the step's
+    operation (`Operations::live_operation_ids`, a `fuzzing` seam over the registry): the start's own calls may come
+    first, and the call never waits for the start to return (a call made inside the start would deadlock on it). The
+    pause's other half is a task on the runtime: `PAUSE_HOLD` (1 s, virtual) later it resumes, or cancels keeping what
+    landed; `disarm` stops it if the step settled first. Rollback always names the id (`cancel_all_write_operations` has
+    no rollback flag).
+  - **session blip, session gone**: a call on a side under the outage double (`OutageVolume::forwarding`); a side with
+    no session lets it pass. Blip: `go_away` then `become_reachable`, so the call meets a dropped session and the first
+    reconnect succeeds. Gone: `go_away` alone; the default `OutagePolicy` budget runs out in virtual time, and after the
+    step settles the run calls `become_reachable`, so the next step's wait reconnects. The outage double's own counters
+    (`drop_at_*`) are never armed.
+  - **late landing**: a `write_from_stream` on a volume whose cut-off uploads land late (WebDAV) fails as cut off; at
+    the engine's next call on that write's target, once that call returns, the partial (`late<step>|…`, unique bytes)
+    appears there if nothing is, the way a server that reads the dropped request late stores it. `Fired::planted` says
+    whether it did.
+- **What it records**: `InterruptFate::Fired(Fired { at, side, method, paths, planted })`, or `NeverFired` when `k` is
+  past the step's last call where the kind can fire (the oracle then judges an uninterrupted step), or `NoneDrawn`.
+- **What the oracle learns**: a session gone exempts its side's scratch for that step, and a delete the interrupt fired
+  on (a fault answered it, or it met the dropped session) exempts what sits at its path (`Leniency`,
+  `../transfer/volume/DETAILS.md` § "The step oracle"): the volume turned that delete down.
+- **Decision**: the firing lives in the forward macro's `traced by` shape (the hook answers a `Firing`), ❌ not in
+  hand-written `ScriptedVolume` methods. **Why**: the full forward is what keeps every answer the inner volume's, and a
+  hand-written method per fallible call would be ~90 bodies to keep in step with the trait.
+
 ## The run (`run.rs`)
 
 - **One `current_thread` runtime per program**, `start_paused(true)`, its blocking pool's threads recorded at start; the
@@ -124,13 +157,19 @@ do nothing, an interrupt never fires, and a preview axis other than a miss runs 
   `progress_interval_ms: 0`. Operands resolve against the stores as the previous step left them: sources from the side's
   entries at depth one and two (no scratch names), sorted; up to three, and only those in the FIRST pick's folder, since
   one pane's selection always shares a parent. The destination indexes the other side's folders, root first.
-- **The sink** (`StepSink`) answers every prompt inline: a Stop clash with the step's answer, sources gone with "carry
-  on", Locked items with "move anyway". It holds the engine weakly: an op's state (and a retained failure) holds its
-  sink.
+- **The preview axis**: a hit seeds the engine's previews (`test_preview_<step>`) from what the source store holds at
+  the start, as a scan just before it would have read it: `HitWithPerPath` through `insert_scan_result` (a `fuzzing`
+  widening) with a `CopyScanResult` per source, `HitWithoutPerPath` through the incoherent seeder the safety grid uses.
+  A miss seeds nothing and the start scans for itself.
+- **The sink** (`StepSink`, `sink.rs`) answers every prompt inline: a Stop clash with the step's answer, sources gone
+  with "carry on", Locked items with "move anyway". It holds the engine weakly: an op's state (and a retained failure)
+  holds its sink. It records each terminal event with how many settles came before it: the oracle reads the terminal
+  event that came BEFORE the settle, and an operation that settled with none reads as `Outcome::Silent` (clause 9's
+  no-outcome arm, in `step.rs`).
 - **Settling**: each started op waits (under a one-hour virtual timeout, which fires at once on a wedge) for
-  `write-settled`, then for `leftover_cleanups_settled`. Clause 9's two arms assert here, by message
-  (`transfer::volume::messages::NEVER_SETTLED`, `SETTLED_TWICE`; rechecked for every step after the program). A start
-  that refuses records `Refused` and waits for nothing.
+  `write-settled`, then for `leftover_cleanups_settled`. Clause 9's waiting arms assert here, by message
+  (`transfer::volume::messages::NEVER_SETTLED`, `SETTLED_TWICE`, the second also for a second terminal event; rechecked
+  for every step after the program). A start that refuses records `Refused` and waits for nothing.
 - **`Ran`**: the call trace, the calls off the runtime (neither its thread nor its blocking pool), a `StepRecord` per
   step (resolved operands, outcome, interrupt fate, what wasn't built), and the transcript and its digest.
 - **The transcript**: one line per call (side, method, paths), per recorded event (progress, terminal, prompts, settle;
@@ -143,13 +182,15 @@ do nothing, an interrupt never fires, and a preview axis other than a miss runs 
   `StepAct` (its resolved operands), and its first terminal event, through `assert_step_was_safe`
   (`../transfer/volume/DETAILS.md` § "The step oracle"). A step that resolved nothing to act on isn't judged; a refused
   start is, with no outcome. After the last step, `ProgramWatch` checks the whole program against the starting world.
-- **Leniency** is read off the personalities: a side whose deletes fail keeps scratch it can't remove.
+- **Leniency** is read off the personalities (a side whose deletes fail keeps scratch it can't remove), plus, per step,
+  off its interrupt (a session gone, a delete it turned down).
 - **`world.rs` asserts every file's bytes are unique** when it builds the trees: the oracle tracks a file by its bytes.
 - **`Tamper`** breaks the world by hand between one step's settle and its after-snapshot (`run_program_tampered`), so
   `judge_tests.rs` proves each clause fires on a real run: the characterization programs (a Tier A merge into a folder
   with a dest-only file, an Overwrite through the aside, a Rename clash, a cross-volume move into an empty folder, a
-  delete with a bystander) run clean, then trip exactly their clause once broken. The safety grid's Tier B cancel cells
-  need interrupts, which the harness doesn't fire yet.
+  delete with a bystander) run clean, then trip exactly their clause once broken. The safety grid's Tier B cancel is
+  `interrupt_tests.rs`' rollback cell: a cancel with rollback after the first landing takes it back, and a new file
+  planted after it trips clause 7.
 
 ## Determinism
 
@@ -176,7 +217,12 @@ different calls or ended differently until the named fix.
   configs. The double's own dates read the wall clock (bit: a folder's date differed by a second between two runs), so
   every store is `with_frozen_clock`. The engine's wall-clock reads: the status cache and the journal (no decision), the
   stale-temp reap's age gate (saturating against a frozen future date: never reaps a fresh temp, as on the real clock),
-  and the remote zip reap (zip steps). The outage give-up memory needs a session interrupt.
+  and the remote zip reap (zip steps). The outage give-up memory (`Outage::gave_up_at`) is the real clock, which in a
+  short run always reads "just now": deterministic within an input, never virtual time.
+- **Interrupts**: one firing per step, at a count, from one lock; the pause's task runs on the runtime's virtual clock
+  and is stopped at disarm, so nothing it does leaks into the next step. `interrupt_tests.rs` runs every kind twice and
+  compares the firing call and the whole call sequence. A planted partial's scratch name counts on across runs in one
+  process (the uuid counter), so only its presence is compared.
 - **Unbiased `select!`**: no site is reachable from the doubles so far. `scan_bridge.rs` waits only on a claimed live
   preview (the harness seeds none), `scan_walk.rs::unless_stopped` races only a source that `abandons_reads_on_stop`
   (restic), `deadline/mod.rs` only a stall-limited blocking run (no caller in this crate or the double), `liveness.rs`
@@ -202,3 +248,6 @@ One program per backend row reaching its route, each with a `Witness` list read 
 destination (one-step replace) and onto SFTP with one (the aside); a same-volume copy on SMB, SFTP, and ADB through
 `copy_on_server`; a WebDAV destination; an Overwrite onto S3 with no rename (in place); a same-volume S3 move that
 copies and deletes; an MTP source moved across to SMB; plus one program mixing a touch, a copy, a delete, and a move.
+One more per interrupt kind (`interrupted_copy`: an MTP phone's three files copied into SMB's or WebDAV's inbox, the
+interrupt at the call that lands it in the middle of the first file); `every_seed_runs_clean_twice_and_again_in_reverse`
+fails a seed whose interrupt went dead.

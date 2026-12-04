@@ -7,10 +7,11 @@ turns it on, so clippy and nextest cover it.
 ## Module map
 
 `personality.rs` (`Backend::row`, the one capability table; `Personality::normalize`; `Pair`; the wrapper stack),
-`scripted_volume.rs` (`ScriptedVolume`, the outermost layer, and the shared `CallTrace`), `program.rs` (the byte
-format), `world.rs` (trees), `run.rs` (`run_program`: runtime, engine, steps, the transcript), `judge.rs` (snapshots,
-the step oracle per step, the end-of-program check, `Tamper`), `seeds.rs` (the listed programs). Bit layouts, table
-sources, and every determinism verdict: `DETAILS.md`.
+`scripted_volume.rs` (`ScriptedVolume`, the outermost layer, and the shared `CallTrace`), `interrupt.rs` (the `Script`
+that fires a step's interrupt at its call), `program.rs` (the byte format), `world.rs` (trees), `run.rs` (`run_program`:
+runtime, engine, steps, the transcript), `sink.rs` (`StepSink`, every prompt's answer and the settle count), `judge.rs`
+(snapshots, the step oracle per step, the end-of-program check, `Tamper`), `seeds.rs` (the listed programs). Bit
+layouts, table sources, and every determinism verdict: `DETAILS.md`.
 
 ## Must-knows
 
@@ -28,6 +29,8 @@ sources, and every determinism verdict: `DETAILS.md`.
 - **❌ No `std` clock, thread pool, or random name in the harness**: the same input must make the same calls. A new map
   an I/O loop walks, or a new uuid in a name, breaks that: run the seeded determinism cell (`DETAILS.md` §
   "Determinism") after touching the engine's walks.
+- **An interrupt fires only from the trace's `Script`**, through the `traced by` hook's `Firing`: ❌ never arm the
+  outage double's own counters (`drop_at_*`) or a fault knob mid-run, or one count names two different faults.
 - **Every prompt is answered inside its emit** (`StepSink`): an answer from a task waiting on the clock deadlocks a
   prompt parked on a blocking thread.
 - **Every step is judged by the step oracle** (`transfer::volume::assert_step_was_safe`), ❌ never by an inline assert
