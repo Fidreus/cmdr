@@ -138,8 +138,8 @@ Writing them:
 
 ## Dependencies
 
-- ❌ Never add a dep without checking `cargo deny check` and verifying latest version in npm / crates.io / GitHub. Don't
-  trust training data. Renovate bot handles routine updates.
+- ❌ Never add a dep without `cargo deny check` and the registry's latest version (not training data). Cargo refuses
+  crates under three days; `smb2` / `mtp-rs` override it (`docs/guides/update-dependencies.md`).
 - After bumping npm deps, run `pnpm dedupe`. Without it, nested transitive deps stay pinned to old versions and cause
   false-positive failures (stylelint misparsing Svelte styles, Playwright version skew).
 
