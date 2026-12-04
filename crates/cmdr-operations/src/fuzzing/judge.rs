@@ -84,6 +84,15 @@ pub(crate) enum Change {
     PlantTemp(String),
     /// Leaves a user-named file with bytes nothing else holds at the path.
     PlantFile(String),
+    /// Rewrites the archive file `archive` with its entry `inner` holding
+    /// bytes nothing else holds, every other entry copied as it was: a
+    /// landing inside an archive that went wrong while the archive stays whole.
+    ReplaceEntry {
+        /// The archive file's path.
+        archive: String,
+        /// The entry's name inside it.
+        inner: String,
+    },
 }
 
 impl Tamper {
@@ -108,8 +117,44 @@ impl Tamper {
                 .import_file_at(app(path), b"planted-file|".to_vec(), None)
                 .await
                 .expect("the planted file imports"),
+            Change::ReplaceEntry { archive, inner } => {
+                let mut raw = Vec::new();
+                let mut stream = store.open_read_stream(app(archive)).await.expect("the archive reads");
+                while let Some(chunk) = stream.next_chunk().await {
+                    raw.extend_from_slice(&chunk.expect("the archive reads"));
+                }
+                let rewritten = with_entry_replaced(&raw, inner);
+                store.replace_file_from_outside(app(archive), rewritten, 0);
+            }
         }
     }
+}
+
+/// `raw`'s zip with the entry `inner` holding `tampered|`, every other entry
+/// copied raw.
+fn with_entry_replaced(raw: &[u8], inner: &str) -> Vec<u8> {
+    let mut zip = zip::ZipArchive::new(std::io::Cursor::new(raw)).expect("the archive parses");
+    let mut out = std::io::Cursor::new(Vec::new());
+    let mut writer = zip::ZipWriter::new(&mut out);
+    let mut found = false;
+    for at in 0..zip.len() {
+        let entry = zip.by_index_raw(at).expect("the entry reads");
+        if entry.name().is_ok_and(|name| name == inner) {
+            found = true;
+            let options = cmdr_archive::mutator::with_entry_mtime(
+                zip::write::SimpleFileOptions::default(),
+                std::time::UNIX_EPOCH,
+            );
+            drop(entry);
+            writer.start_file(inner, options).expect("the entry starts");
+            std::io::Write::write_all(&mut writer, b"tampered|").expect("the entry writes");
+        } else {
+            writer.raw_copy_file(entry).expect("the entry copies");
+        }
+    }
+    assert!(found, "the archive holds no entry {inner}");
+    writer.finish().expect("the archive finishes");
+    out.into_inner()
 }
 
 #[cfg(test)]

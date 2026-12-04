@@ -157,3 +157,70 @@ fn clause_4_a_move_into_an_archive_that_skipped_anything_keeps_every_source() {
     event.files_skipped = 1;
     judge(&before, &after, &act, Outcome::Complete(&event));
 }
+
+/// A zip holding `entries` (name, bytes), dated so the bytes don't read the
+/// wall clock.
+fn zip_of(entries: &[(&str, &[u8])]) -> Vec<u8> {
+    let mut out = std::io::Cursor::new(Vec::new());
+    let mut writer = zip::ZipWriter::new(&mut out);
+    for (name, bytes) in entries {
+        let options =
+            cmdr_archive::mutator::with_entry_mtime(zip::write::SimpleFileOptions::default(), std::time::UNIX_EPOCH);
+        writer.start_file(*name, options).expect("the entry starts");
+        std::io::Write::write_all(&mut writer, bytes).expect("the entry writes");
+    }
+    writer.finish().expect("the zip finishes");
+    out.into_inner()
+}
+
+/// An archive moved or copied into another rides as one of its entries, and
+/// the snapshot expands it too, so what it holds stays judged; one that
+/// doesn't read whole stays a plain entry, as a torn archive file does.
+#[tokio::test]
+async fn the_snapshot_expands_an_archive_held_inside_another() {
+    use cmdr_fs::app_path::{AppPath, PathFlavor};
+    let inner = zip_of(&[("x.txt", b"z001|x")]);
+    let outer = zip_of(&[
+        ("inner.zip", &inner),
+        ("torn.zip", b"PK|not a zip"),
+        ("a.txt", b"z002|a"),
+    ]);
+    let store = std::sync::Arc::new(cmdr_fs::volume::InMemoryVolume::new(A));
+    let path = AppPath::from_normalized_as("/box.zip", PathFlavor::Posix).expect("a path");
+    store
+        .import_file_at(path, outer, None)
+        .await
+        .expect("the archive imports");
+    let host = cmdr_fs::volume::host::VolumeHost::builder()
+        .runtime(tokio::runtime::Handle::current())
+        .build();
+    let mut taken = Snapshot::new();
+    taken.add_store(&store, &host).await;
+    assert_eq!(
+        taken.get(A, "/box.zip!/inner.zip"),
+        Some(&file_dated(&inner, &taken, "/box.zip!/inner.zip"))
+    );
+    assert_eq!(taken.get(A, "/box.zip!/inner.zip!"), Some(&Node::Dir));
+    assert_eq!(
+        taken.get(A, "/box.zip!/inner.zip!/x.txt").and_then(Node::bytes),
+        Some(&b"z001|x"[..])
+    );
+    assert_eq!(taken.get(A, "/box.zip!/torn.zip!"), None);
+    assert_eq!(
+        taken.get(A, "/box.zip!/torn.zip").and_then(Node::bytes),
+        Some(&b"PK|not a zip"[..])
+    );
+    assert!(taken.is_expanded(A, "/box.zip!/inner.zip"));
+}
+
+/// `bytes` with the date the snapshot read for `path`.
+fn file_dated(bytes: &[u8], taken: &Snapshot, path: &str) -> Node {
+    let modified = match taken.get(A, path) {
+        Some(Node::File { modified, .. }) => *modified,
+        _ => None,
+    };
+    Node::File {
+        bytes: bytes.to_vec(),
+        modified,
+    }
+}

@@ -312,8 +312,9 @@ different calls or ended differently until the named fix.
   and a move); one per interrupt kind (`interrupted_copy`: an MTP phone's three files into SMB's or WebDAV's inbox, the
   interrupt at the call that lands the first file); one per zip step kind over an SMB share holding the archive beside
   an SFTP server (`zip_program`), two more with the archive in an S3 bucket; and one per phase of a remote edit
-  (`zip_edit_phase`), whose firing calls `zip_steps_tests.rs` pins. Two fixed findings are seeds too, the same bytes
-  `judge_tests.rs` pins (#1695's move into a zip whose source stays, #1696's refused swap after a blip).
+  (`zip_edit_phase`), whose firing calls `zip_steps_tests.rs` pins. Three fixed findings are seeds too, the same bytes
+  `judge_tests.rs` pins (#1695's move into a zip whose source stays, #1696's refused swap after a blip, and a copy of
+  the zip moved into it, which the oracle read as lost until the snapshot expanded an archive held inside another).
 
 ## Routes (`routes.rs`)
 

@@ -92,6 +92,16 @@ pub(crate) fn outer_file(path: &str) -> &str {
     }
 }
 
+/// The archive file `path` is a direct entry of (the innermost, for an entry
+/// of an archive nested in another; the archive itself for its root folder
+/// `<archive>!`), `None` for a path outside every archive.
+pub(crate) fn archive_of(path: &str) -> Option<&str> {
+    path.char_indices()
+        .rev()
+        .find(|&(at, ch)| ch == ARCHIVE_MARK && matches!(path[at + 1..].chars().next(), None | Some('/')))
+        .map(|(at, _)| &path[..at])
+}
+
 /// Classifies `path`: scratch if any component is, else rescue by its leaf.
 /// An archive's entry wears its archive file's class: the entries of an
 /// archive the engine rescued are as unaccounted as the archive.

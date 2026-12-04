@@ -439,3 +439,44 @@ fn a_zip_edit_whose_swap_is_refused_after_a_blip_takes_its_temp_away() {
         ran.steps[0].terminal
     );
 }
+
+/// The sweep's archive-in-an-archive family, shrunk: on one SMB share, a copy
+/// of `/box.zip` lands as `/box (1).zip`, then a move of `/album` and
+/// `/box (1).zip` into `/box.zip` under `Overwrite` carries the copy inside,
+/// as the entry `box (1).zip`. Its bytes ride whole, and the oracle read its
+/// entries as lost until the snapshot expanded an archive held inside another.
+fn an_archive_copy_moved_into_its_archive() -> Program {
+    Program::decode(&[
+        0x01, 0x01, 0x00, 0x00, 0x00, 0x53, 0xdd, 0xeb, 0x20, 0x12, 0x16, 0x01, 0x00, 0x00, 0xc3, 0x82, 0x26, 0x08,
+        0x00, 0x00,
+    ])
+}
+
+#[test]
+fn an_archive_moved_into_an_archive_keeps_its_entries_and_trips_clause_5_when_they_go() {
+    let program = an_archive_copy_moved_into_its_archive();
+    let ran = run_program(&program);
+    let Some(StepAct::Transfer(transfer)) = ran.steps[1].act.as_ref() else {
+        panic!("not a transfer: {:?}", ran.steps[1].act);
+    };
+    assert!(transfer.is_move, "{transfer:?}");
+    assert!(
+        transfer.sources.iter().any(|source| source == "/box (1).zip"),
+        "{transfer:?}"
+    );
+    assert_eq!(transfer.dest_folder, "/box.zip!", "{transfer:?}");
+    assert!(
+        matches!(ran.steps[1].terminal, Some(super::Terminal::Complete(_))),
+        "{:?}",
+        ran.steps[1].terminal
+    );
+    let tamper = Tamper {
+        after_step: 1,
+        side: Side::A,
+        change: Change::ReplaceEntry {
+            archive: "/box.zip".to_owned(),
+            inner: "box (1).zip".to_owned(),
+        },
+    };
+    trips(MOVE_REMOVED_UNLANDED, &program, tamper);
+}

@@ -3,7 +3,8 @@
 //! a few that run every step kind, one per interrupt kind, one per zip step
 //! kind, one per phase of a remote zip edit with a fault or a pause in it,
 //! the inputs two of the target's mutant records need, and the fixed
-//! findings #1695 and #1696, as `judge_tests.rs` pins them.
+//! findings (#1695, #1696, and the oracle's archive held in an archive), as
+//! `judge_tests.rs` pins them.
 
 use super::personality::{Backend, OUTAGE_BIT, Pair, Personality};
 use super::program::{
@@ -506,6 +507,16 @@ pub(crate) const SEEDS: &[Seed] = &[
             ])
         },
         routes: &[Route::ArchiveExtract, Route::Reconnect],
+    },
+    Seed {
+        name: "a copy of a zip moved into that zip rides inside it whole",
+        program: || {
+            Program::decode(&[
+                0x01, 0x01, 0x00, 0x00, 0x00, 0x53, 0xdd, 0xeb, 0x20, 0x12, 0x16, 0x01, 0x00, 0x00, 0xc3, 0x82, 0x26,
+                0x08, 0x00, 0x00,
+            ])
+        },
+        routes: &[Route::ServerCopy, Route::ArchiveMoveInto],
     },
 ];
 
