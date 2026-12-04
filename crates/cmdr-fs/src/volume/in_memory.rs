@@ -37,6 +37,7 @@ mod keys;
 mod links;
 mod panes;
 mod scan;
+mod server;
 mod subtree_totals;
 #[cfg(test)]
 #[path = "in_memory/subtree_totals_test.rs"]
@@ -214,6 +215,8 @@ pub struct InMemoryVolume {
     /// with `NotSupported`, so a caller that forgot to ask gets caught. Default
     /// `false`. Set via [`Self::with_renames_by_copy`].
     renames_by_copy: bool,
+    /// The server knobs' answers, all off by default (`in_memory/server.rs`).
+    server: server::ServerAnswers,
     /// What [`Volume::can_hold_links`] reports, and whether
     /// [`Volume::create_symlink`] makes one. Default `false`, a store with no
     /// links. Set via [`Self::with_links`].
@@ -312,6 +315,7 @@ impl InMemoryVolume {
             takes_unknown_lengths: false,
             cut_off_writes_land_late: false,
             renames_by_copy: false,
+            server: server::ServerAnswers::default(),
             holds_links: false,
             refuses_links: false,
             delete_batches: std::sync::Mutex::new(Vec::new()),

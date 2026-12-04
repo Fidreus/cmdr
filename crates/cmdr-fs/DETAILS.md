@@ -1938,6 +1938,25 @@ A fault the caller wants to arm on a call COUNT rather than on a path belongs on
 wrapper (`crates/cmdr-operations/src/transfer/volume/faulty_volume_test_support.rs`): it wraps any volume and fails the
 Nth call to a named operation. ❌ Don't grow this list with fault shapes that aren't about what a real backend does.
 
+## The server answers `InMemoryVolume` can be told to give
+
+Not faults: capability answers that pick the transfer engine's routes, so a plain double (no wrapper) reaches each one
+(`src/volume/in_memory/server.rs`; the engine cells are
+`crates/cmdr-operations/src/transfer/volume/double_routes_tests.rs`). Each stands in for a named backend, and all are
+off by default:
+
+- **`with_atomic_replace_rename()`**: `supports_atomic_replace_rename` answers `true` (local disk, NFS, SMB's
+  `ReplaceIfExists`), so a file→file Overwrite lands in one forced rename. Honest: the store's forced rename already
+  replaces in one map update.
+- **`with_copy_within()`**: `supports_copy_within` answers `true` and `copy_within` copies a file inside this very
+  instance (SMB, SFTP, WebDAV, ADB), creating or replacing `to` whole once progress lets it go on, so a cancel leaves no
+  partial. It passes `conformance::assert_copy_within_matches_what_is_offered`; `server_copies()` counts its copies.
+- **`with_single_shot_writes()`**: `write_is_single_shot` answers `true` for a known length (SMB's compound write).
+  Honest: the double lands a write only at its stream's end, and a failed one leaves nothing at the name even with
+  `with_continuable_writes`.
+- **`with_remote_window(n)`**: `operations_are_local` answers `false` and `max_concurrent_ops` answers `n`: one is MTP's
+  serial transport, more is SMB's `network.smbConcurrency`.
+
 ## `InMemoryVolume` as one device (the browser demo)
 
 The demo runs the real engines over one `InMemoryVolume`, which by default is a store of bytes that answers at memory

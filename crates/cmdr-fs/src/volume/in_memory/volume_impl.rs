@@ -670,14 +670,37 @@ impl Volume for InMemoryVolume {
     }
 
     fn operations_are_local(&self) -> bool {
-        // A `HashMap` behind a lock: no transport, no round trip.
-        true
+        // A `HashMap` behind a lock: no transport, no round trip, unless it
+        // plays one (`with_remote_window`).
+        self.server.remote_window.is_none()
     }
 
     fn max_concurrent_ops(&self) -> usize {
         // No backend bottleneck; return high and let the copy engine's
-        // upper bound (32) clamp to sanity.
-        32
+        // upper bound (32) clamp to sanity, unless it plays a transport.
+        self.server.remote_window.unwrap_or(32)
+    }
+
+    fn supports_atomic_replace_rename(&self) -> bool {
+        self.server.replaces_atomically
+    }
+
+    fn write_is_single_shot<'a>(&'a self, length: StreamLength) -> Pin<Box<dyn Future<Output = bool> + Send + 'a>> {
+        let single_shot = self.writes_single_shot(length);
+        Box::pin(async move { single_shot })
+    }
+
+    fn supports_copy_within(&self) -> bool {
+        self.server.copies_within
+    }
+
+    fn copy_within<'a>(
+        &'a self,
+        from: &'a AppPath,
+        to: &'a AppPath,
+        on_progress: &'a (dyn Fn(u64, u64) -> std::ops::ControlFlow<()> + Sync),
+    ) -> Pin<Box<dyn Future<Output = Result<u64, VolumeError>> + Send + 'a>> {
+        self.copy_within_impl(from, to, on_progress)
     }
 
     fn open_read_stream<'a>(
@@ -831,7 +854,8 @@ impl Volume for InMemoryVolume {
                         Ok(chunk) => chunk,
                         Err(e) => {
                             // A disk keeps what reached it; the engine carries on from there.
-                            if self.continues_writes {
+                            // A single-shot write lands whole or not at all.
+                            if self.continues_writes && !self.writes_single_shot(length) {
                                 let _ = self.replace_whole(dest, data.finish());
                             }
                             return Err(e);

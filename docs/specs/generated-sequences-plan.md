@@ -612,6 +612,15 @@ serial window. `cargo nextest run -p cmdr-fs in_memory` and the touched cmdr-ope
 
 **DONE**: four knobs with tests and a line each in `crates/cmdr-fs/DETAILS.md`; nothing else changed.
 
+**As built** (correction, M1a): the knobs live in `in_memory/server.rs` (one `ServerAnswers` field on the struct, since
+`in_memory.rs` sits at its file-length cap). A plain double has no call log, so the engine cells
+(`transfer/volume/double_routes_tests.rs`) tell the routes apart without a wrapper: the Overwrite cells run on a
+delete-refusing destination, where a swap's aside survives and a one-step replace leaves the folder clean; the
+copy-within knob gained a `server_copies()` counter (the observation half of the knob, mirroring
+`OutageVolume::server_copies`); the window cell asserts `transfer_concurrency` on the doubles, the one width both serial
+decisions read. Single-shot also gates `with_continuable_writes`' kept partial off, since a single-shot write lands
+whole or not at all.
+
 ### M1b: the full forward and the transparent outage double
 
 **Scope**: extend `forward_volume_methods!` to every `Volume` trait method (the full forward both wrappers share); widen

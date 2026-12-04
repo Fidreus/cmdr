@@ -179,6 +179,10 @@ mod swap_landing_tests;
 #[cfg(test)]
 mod safe_replace_grid_tests;
 
+/// The routes a plain `InMemoryVolume` reaches through its server knobs.
+#[cfg(test)]
+mod double_routes_tests;
+
 /// The same Overwrite at the same five sites, with the share dropping inside
 /// the swap: the landing waits, settles, and finishes or keeps the new bytes.
 #[cfg(test)]

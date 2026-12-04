@@ -1,0 +1,135 @@
+//! What the server behind [`InMemoryVolume`] can do beyond a plain store: the
+//! answers that pick the transfer engine's routes (a one-step replace, a copy
+//! on the server, a single-shot write, a transport's window). Each knob stands
+//! in for a named real backend, and every one is off by default, so a plain
+//! double keeps answering as a local store.
+
+use std::future::Future;
+use std::pin::Pin;
+use std::sync::atomic::{AtomicUsize, Ordering};
+
+use super::{InMemoryVolume, shown};
+use crate::app_path::AppPath;
+use crate::ignore_poison::RwLockIgnorePoison;
+use crate::volume::{StreamLength, VolumeError};
+
+/// The answers [`InMemoryVolume`]'s server knobs set. All off by default.
+// DEFAULT-OK: every zero value is the plain store's true answer (no one-step
+// replace, no server copy, staged writes, local), and no copies made yet.
+#[derive(Default)]
+pub(super) struct ServerAnswers {
+    /// What `Volume::supports_atomic_replace_rename` reports. The store's forced
+    /// rename already replaces a file in one map update, so `true` is honest.
+    pub(super) replaces_atomically: bool,
+    /// What `Volume::supports_copy_within` reports, and whether `copy_within`
+    /// copies (else `NotSupported`).
+    pub(super) copies_within: bool,
+    /// How many files `copy_within` copied, for a test telling the server's
+    /// copy from a streamed one.
+    pub(super) server_copies: AtomicUsize,
+    /// Whether `Volume::write_is_single_shot` answers `true` for a known length.
+    pub(super) single_shot: bool,
+    /// `Some(n)`: a remote transport whose window is `n`
+    /// (`Volume::operations_are_local` false, `Volume::max_concurrent_ops` n).
+    pub(super) remote_window: Option<usize>,
+}
+
+impl InMemoryVolume {
+    /// Makes [`Volume::supports_atomic_replace_rename`](crate::volume::Volume::supports_atomic_replace_rename)
+    /// answer `true`, standing in for a local disk's `rename(2)`, NFS, or SMB's
+    /// `ReplaceIfExists`: a forced rename onto a file replaces it in one step,
+    /// which the store's rename already does.
+    pub fn with_atomic_replace_rename(mut self) -> Self {
+        self.server.replaces_atomically = true;
+        self
+    }
+
+    /// Makes this volume copy a file inside itself on the server
+    /// ([`Volume::copy_within`](crate::volume::Volume::copy_within), and
+    /// `supports_copy_within`), as SMB's server-side copy, SFTP's `copy-data`,
+    /// WebDAV's `COPY`, and ADB do. Only from this very instance, the trait
+    /// default for `may_copy_on_server_from`.
+    pub fn with_copy_within(mut self) -> Self {
+        self.server.copies_within = true;
+        self
+    }
+
+    /// How many files [`Self::with_copy_within`]'s server copied for a caller.
+    pub fn server_copies(&self) -> usize {
+        self.server.server_copies.load(Ordering::SeqCst)
+    }
+
+    /// Makes [`Volume::write_is_single_shot`](crate::volume::Volume::write_is_single_shot)
+    /// answer `true` for a write of known length, standing in for SMB's
+    /// compound write of a small file. Honest, since the double lands a write
+    /// only at its stream's end and refuses a taken name under the store's one
+    /// lock; and a failed one leaves nothing at the name, even with
+    /// [`Self::with_continuable_writes`].
+    pub fn with_single_shot_writes(mut self) -> Self {
+        self.server.single_shot = true;
+        self
+    }
+
+    /// Makes this volume a REMOTE transport carrying `window` operations at
+    /// once: [`Volume::operations_are_local`](crate::volume::Volume::operations_are_local)
+    /// answers `false` and `max_concurrent_ops` answers `window`. One is MTP's
+    /// single USB transport; more is SMB's `network.smbConcurrency` (1..=32).
+    ///
+    /// # Panics
+    ///
+    /// On a `window` of zero, which no transport has.
+    pub fn with_remote_window(mut self, window: usize) -> Self {
+        assert!(window > 0, "a transport carries at least one operation");
+        self.server.remote_window = Some(window);
+        self
+    }
+
+    /// Whether a write of `length` is single-shot here.
+    pub(super) fn writes_single_shot(&self, length: StreamLength) -> bool {
+        self.server.single_shot && length.known().is_some()
+    }
+
+    /// The body of `copy_within`: `to` gets `from`'s bytes, created or replaced
+    /// whole, once the progress callback let it go on, so a cancel leaves no
+    /// partial. Files only; a full volume refuses it like a write.
+    pub(super) fn copy_within_impl<'a>(
+        &'a self,
+        from: &'a AppPath,
+        to: &'a AppPath,
+        on_progress: &'a (dyn Fn(u64, u64) -> std::ops::ControlFlow<()> + Sync),
+    ) -> Pin<Box<dyn Future<Output = Result<u64, VolumeError>> + Send + 'a>> {
+        Box::pin(async move {
+            if !self.server.copies_within {
+                return Err(VolumeError::NotSupported);
+            }
+            self.breathe().await;
+            let content = {
+                let normalized = self.normalize(from);
+                let entries = self.entries.read_ignore_poison();
+                let entry = entries
+                    .get(&*normalized)
+                    .ok_or_else(|| VolumeError::NotFound(shown(&normalized)))?;
+                if entry.metadata.is_directory {
+                    return Err(VolumeError::IsADirectory(shown(&normalized)));
+                }
+                entry
+                    .content
+                    .clone()
+                    .unwrap_or_else(|| super::InMemoryContent::bytes(Vec::new()))
+            };
+            let size = content.len();
+            self.check_room_for(size)?;
+            if on_progress(size, size).is_break() {
+                return Err(VolumeError::Cancelled("Operation cancelled".into()));
+            }
+            self.replace_whole(to, content)?;
+            self.server.server_copies.fetch_add(1, Ordering::SeqCst);
+            self.patch_created_at(&self.normalize(to)).await;
+            Ok(size)
+        })
+    }
+}
+
+#[cfg(test)]
+#[path = "server_test.rs"]
+mod tests;

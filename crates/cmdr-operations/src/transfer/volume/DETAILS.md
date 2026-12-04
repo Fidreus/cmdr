@@ -117,6 +117,10 @@ Where a symbol lives and who calls it: `codegraph_search` / `codegraph_explore`.
   to that module's suite, not here: `map_volume_error`'s are `transfer_error_tests.rs`, `remove_tree`'s are
   `cleanup_tests.rs`. Both sets sat in the copy suite once, which is how `remove_tree` came to look untested from
   `cleanup_tests.rs`.
+- **`double_routes_tests.rs`** proves a plain `InMemoryVolume` reaches each route its server knobs pick
+  (`crates/cmdr-fs/DETAILS.md` § "The server answers `InMemoryVolume` can be told to give"), each cell beside a control
+  on a double without the knob: a one-step replace versus a swap through an aside (told apart on a delete-refusing
+  destination, where only the swap leaves its aside), a server copy versus a stream, and the window.
 - **The same-volume rename-merge suite is six files split by subject**, all declared from `mod.rs` and sharing the
   fixtures in `rename_merge_test_support.rs` (which also holds the reason the whole family runs on `LocalVolume` over a
   tempdir: `InMemoryVolume` models neither real subtree-rename nor empty-only-delete semantics). `rename_merge_tests.rs`
