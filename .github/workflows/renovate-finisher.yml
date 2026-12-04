@@ -165,13 +165,17 @@ jobs:
               .github/* | scripts/check/* | scripts/land/* | vendor/* | */vendor/*) refused+=("$path"); continue ;;
               Cargo.toml | */Cargo.toml | package.json | */package.json) refused+=("$path"); continue ;;
               .cargo/config.toml | */.cargo/config.toml | Cargo.lock | pnpm-lock.yaml | */pnpm-lock.yaml) refused+=("$path"); continue ;;
-              pnpm-workspace.yaml | */pnpm-workspace.yaml | .mise.toml | */.mise.toml | rust-toolchain.toml) refused+=("$path"); continue ;;
+              pnpm-workspace.yaml | */pnpm-workspace.yaml | .mise.toml | */.mise.toml | rust-toolchain.toml | */rust-toolchain.toml) refused+=("$path"); continue ;;
+              deny.toml | */deny.toml | osv-scanner.toml | */osv-scanner.toml) refused+=("$path"); continue ;;
             esac
             case "$path" in
               THIRD-PARTY-NOTICES.md | apps/desktop/src/lib/licensing/third-party-packages.gen.json | fuzz/Cargo.lock) ;;
               *.rs | *.go) ;;
               *.js | *.mjs | *.cjs | *.jsx | *.ts | *.mts | *.cts | *.tsx | *.svelte | *.vue) ;;
               *.json | *.jsonc | *.json5 | *.md | *.mdx | *.css | *.scss | *.less | *.html | *.yaml | *.yml) ;;
+              # oxfmt formats TOML too (its 2026-12 bump rewrote `rustfmt.toml`); the denylist above
+              # keeps every manifest, pin, and policy TOML out.
+              *.toml) ;;
               *) refused+=("$path") ;;
             esac
           done < <(jq -r .path "$IN/changes.ndjson")
