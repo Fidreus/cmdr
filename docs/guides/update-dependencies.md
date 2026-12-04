@@ -16,9 +16,11 @@ What's left for a human:
 - **A red Renovate PR**: a bump that needs code changes (a semver-minor Rust crate can break compilation for real:
   `russh` 0.62.7 → 0.63.0 changed `check_server_key` and broke `cmdr-sftp`, 2026-09-19). Fix it on the branch, or take
   it in the weekly pass.
-- **Majors on the self-update path** wait on the Dependency Dashboard (issue #11) for a ticked box: the Tauri family,
-  the updater's signature check, and `crates/cmdr-update-trust`'s dependencies, because a broken self-update can't be
-  fixed by a later release. `renovate.json`'s rule lists them and says why. Read the release notes before ticking.
+- **The self-update path** waits on the Dependency Dashboard (issue #11) for a ticked box, because a broken self-update
+  can't be fixed by a later release: every Tauri-family update (the `tauri*` crates, `@tauri-apps/*`, and `muda`, in
+  their own `tauri` group, patches included), and majors of the updater's signature check and of
+  `crates/cmdr-update-trust`'s dependencies. `renovate.json`'s two rules list them and say why. Read the release notes
+  before ticking; a Tauri minor can need real work (2.12 → 2.13 needed a vendored plugin and a `muda` pin).
 - **Pinned shut on purpose**: the specta trio, `typescript` 7, `zbus` 6, and the rest of the `enabled: false` rules,
   each with its reason.
 - **What Renovate can't see**: the weekly `/weekly-upgrades` pass (a user-level command in `~/.claude/commands/`, since
@@ -112,8 +114,8 @@ Work in a worktree. Take npm and Cargo in **separate commits**, so a bisect can 
 
 1. **Read the open Renovate PRs** (`gh pr list --author app/renovate`) **and the dashboard** (`gh issue view 11`). Green
    PRs merge by themselves, so whatever is open is red (it needs a fix: on its branch, or taken into this pass) or
-   waiting for approval (a self-update-path major). The dashboard names packages, not target versions; it's the
-   cross-check that you didn't miss a lane, not the source of versions.
+   waiting for approval (the self-update path). The dashboard names packages, not target versions; it's the cross-check
+   that you didn't miss a lane, not the source of versions.
    - **Take a still-open (so red) "Lock file maintenance" PR first**, as its own commit:
      `git checkout origin/<its branch> -- Cargo.lock fuzz/Cargo.lock pnpm-lock.yaml`, then `pnpm install`. Your own
      bumps then resolve on top of it, and step 5 regenerates the notices for both. Once `main` holds the same locks,

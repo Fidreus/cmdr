@@ -153,11 +153,9 @@
       "automerge": true
     },
     {
-      "description": "Majors on the self-update path wait for dashboard approval and a human read of the release notes, because a broken self-update can't be fixed by a later release: the app that would install the fix is the broken one. That's the Tauri family (`tauri*` crates, `tauri-plugin-updater` among them, and `@tauri-apps/*`), the updater's signature check (`minisign-verify`, `base64`), and every dependency of `crates/cmdr-update-trust`, the code-signature and archive check the installer shares with the release gate (`security-framework`, `core-foundation`, `flate2`, `tar`, `plist`, `tempfile`, `semver`, `serde`, `serde_json`, `url`, `time`, `log`, `thiserror`). Keep this list in step with that crate's `Cargo.toml` and `apps/desktop/src-tauri/src/updater/`.",
+      "description": "Majors on the self-update path wait for dashboard approval and a human read of the release notes, because a broken self-update can't be fixed by a later release: the app that would install the fix is the broken one. That's the updater's signature check (`minisign-verify`, `base64`), and every dependency of `crates/cmdr-update-trust`, the code-signature and archive check the installer shares with the release gate (`security-framework`, `core-foundation`, `flate2`, `tar`, `plist`, `tempfile`, `semver`, `serde`, `serde_json`, `url`, `time`, `log`, `thiserror`). Keep this list in step with that crate's `Cargo.toml` and `apps/desktop/src-tauri/src/updater/`. The Tauri family waits at every update type (the next rule).",
       "matchUpdateTypes": ["major"],
       "matchPackageNames": [
-        "/^tauri/",
-        "/^@tauri-apps//",
         "minisign-verify",
         "base64",
         "security-framework",
@@ -174,6 +172,13 @@
         "log",
         "thiserror"
       ],
+      "automerge": false,
+      "dependencyDashboardApproval": true
+    },
+    {
+      "description": "The Tauri family waits for dashboard approval at every update type, patches included (for simplicity: one rule, no judging which patch is safe), for the same self-update reason as the rule above: `tauri-plugin-updater` and the runtime under it ship the code that installs every later fix. Green CI isn't proof enough either: the 2.12 → 2.13 minor (2026-12-04) needed a vendored `tauri-plugin-playwright` and a `muda` pin to land. That's the `tauri*` crates, `@tauri-apps/*`, and `muda`, whose minor must match Tauri's (`apps/desktop/src-tauri/Cargo.toml`). Its own group, out of the desktop one, so the rest of the desktop deps still automerge.",
+      "matchPackageNames": ["/^tauri/", "/^@tauri-apps//", "muda"],
+      "groupName": "tauri",
       "automerge": false,
       "dependencyDashboardApproval": true
     },

@@ -835,11 +835,12 @@ The check runner and E2E testing docs live colocated with their code:
 [Renovate](https://docs.renovatebot.com/) (`renovate.json` in repo root) tracks every dependency (npm, Cargo, Go) and
 automerges every lane on green CI, merging through its bypass of the approval rule.
 `.github/workflows/renovate-finisher.yml` commits back what a bump leaves stale (the third-party notices, the fuzz lock,
-formatting), so lockfile bumps go green unattended. Majors on the self-update path wait for dashboard approval; red PRs
-wait for a human or the weekly, user-level `/weekly-upgrades` pass. A weekly lock file maintenance PR refreshes
-transitive deps (age-gated). `guides/update-dependencies.md` has the procedure and the full rationale. For adding deps
-by hand, see [add an npm dependency](guides/add-npm-dependency.md), [add a Rust crate](guides/add-rust-dependency.md),
-and [update dependencies](guides/update-dependencies.md).
+formatting), so lockfile bumps go green unattended. The self-update path (every Tauri update, and majors of the
+updater's trust chain) waits for dashboard approval; red PRs wait for a human or the weekly, user-level
+`/weekly-upgrades` pass. A weekly lock file maintenance PR refreshes transitive deps (age-gated).
+`guides/update-dependencies.md` has the procedure and the full rationale. For adding deps by hand, see
+[add an npm dependency](guides/add-npm-dependency.md), [add a Rust crate](guides/add-rust-dependency.md), and
+[update dependencies](guides/update-dependencies.md).
 
 ### External services
 
