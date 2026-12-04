@@ -373,10 +373,11 @@ check.
      `apps/website/src/lib/features-page.ts`, and a `planned` → `alpha` flip moves its card out of the `planned`
      chapter, or the page fails to build; `release.sh` lets that file (and `features.astro`) ride the release commit
      too. Present the diff for review.
-   - **If either file changed, start the website for David** so he can check `/roadmap` and `/features` live: stop any
-     running one first (`lsof -ti tcp:4829 -sTCP:LISTEN | xargs kill`; `astro dev stop` can't see it, since
-     `--ignore-lock` skips the lock file), then run `pnpm dev:website` as a background command, confirm the URL answers,
-     and give it to him. The script passes `--ignore-lock`, which keeps Astro in the foreground; without it, Astro
+   - **Start the website and open `/roadmap` and `/features` in David's Chrome**, every release, even when you changed
+     neither file: he often edits the roadmap himself during prep and wants to see it rendered. Stop any running server
+     first (`lsof -ti tcp:4829 -sTCP:LISTEN | xargs kill`; `astro dev stop` can't see it, since `--ignore-lock` skips
+     the lock file), run `pnpm dev:website` as a background command, confirm `http://localhost:4829/roadmap` answers,
+     then `open` both URLs. The script passes `--ignore-lock`, which keeps Astro in the foreground; without it, Astro
      7.3.8+ detaches the server whenever it detects an agent's env vars.
    - **Check the prep before asking for the go**: `pnpm check -m` (a plain full default run, about 5 minutes; `-m`
      because release prep happens in the main clone), and fix what it finds. The prep edits stay uncommitted until
