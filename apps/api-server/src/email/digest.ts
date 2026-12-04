@@ -33,6 +33,19 @@ export interface OpsAlertRow {
   message: string
 }
 
+/** A Renovate PR that sits unmerged (`renovate-prs.ts`): open more than three days, or `CI OK` red. */
+export interface StuckRenovatePrRow {
+  number: number
+  title: string
+  url: string
+  /** Hours since the PR was opened, as of the digest's tick. */
+  ageHours: number
+  ciOk: 'green' | 'red' | 'pending'
+  failingChecks: string[]
+  /** When it first got stuck, for a daily reminder; null the first time it's mailed. */
+  reminderSince: string | null
+}
+
 /** Everything one digest covers. Each list is newest first. */
 export interface DigestContent {
   crashes: CrashEmailRow[]
@@ -40,6 +53,7 @@ export interface DigestContent {
   amendments: ErrorReportAmendmentRow[]
   feedback: FeedbackEmailRow[]
   opsAlerts: OpsAlertRow[]
+  stuckRenovatePrs: StuckRenovatePrRow[]
 }
 
 /** How many entries the digest holds. Zero means no email at all. */
@@ -49,7 +63,8 @@ export function digestSize(content: DigestContent): number {
     content.errorReports.length +
     content.amendments.length +
     content.feedback.length +
-    content.opsAlerts.length
+    content.opsAlerts.length +
+    content.stuckRenovatePrs.length
   )
 }
 
@@ -58,6 +73,41 @@ function renderOpsAlert(alert: OpsAlertRow): string {
     <div style="${CARD_STYLE}">
         <div style="${CARD_HEADER_STYLE}">${escapeHtml(alert.when)} UTC &middot; ${escapeHtml(alert.kind)}</div>
         <div style="${CARD_PROSE_STYLE}">${escapeHtml(alert.message)}</div>
+    </div>`
+}
+
+const SPELLED = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine']
+
+function spelledCount(count: number, singular: string, plural: string): string {
+  return `${SPELLED[count] ?? count.toLocaleString('en-US')} ${count === 1 ? singular : plural}`
+}
+
+/** `open 20 hours` under two days, `open four days` from there. */
+export function prAgePhrase(ageHours: number): string {
+  const hours = Math.max(0, Math.floor(ageHours))
+  if (hours < 48) return `open ${spelledCount(hours, 'hour', 'hours')}`
+  return `open ${spelledCount(Math.floor(hours / 24), 'day', 'days')}`
+}
+
+const FAILING_CHECKS_SHOWN = 5
+
+function stuckPrReason(pr: StuckRenovatePrRow): string {
+  if (pr.ciOk === 'red') return "CI OK is red, so Renovate won't merge it."
+  if (pr.ciOk === 'pending') return "Open more than three days, and CI OK hasn't reported."
+  return 'Open more than three days with a green CI OK, yet still not merged.'
+}
+
+function renderStuckRenovatePr(pr: StuckRenovatePrRow): string {
+  const link = `<a href="${escapeHtml(pr.url)}" style="color: #2563eb;">#${escapeHtml(String(pr.number))}</a>`
+  const reminder = pr.reminderSince ? ` &middot; still stuck, since ${escapeHtml(pr.reminderSince.slice(0, 10))}` : ''
+  const shown = pr.failingChecks.slice(0, FAILING_CHECKS_SHOWN)
+  const more =
+    pr.failingChecks.length > shown.length ? `, and ${String(pr.failingChecks.length - shown.length)} more` : ''
+  const failing = shown.length ? `\nFailing: ${shown.join(', ')}${more}.` : ''
+  return `
+    <div style="${CARD_STYLE}">
+        <div style="${CARD_HEADER_STYLE}">${link} &middot; ${escapeHtml(prAgePhrase(pr.ageHours))}${reminder}</div>
+        <div style="${CARD_PROSE_STYLE}">${escapeHtml(`${pr.title}\n${stuckPrReason(pr)}${failing}`)}</div>
     </div>`
 }
 
@@ -84,21 +134,30 @@ export function digestSubject(content: DigestContent, tick: Date): string {
     counted(content.amendments.length, 'note added', 'notes added'),
     counted(content.feedback.length, 'feedback', 'feedback'),
     counted(content.opsAlerts.length, 'ops alert', 'ops alerts'),
+    counted(content.stuckRenovatePrs.length, 'stuck Renovate PR', 'stuck Renovate PRs'),
   ].filter((part): part is string => part !== null)
   const iso = tick.toISOString()
   return `Cmdr digest: ${parts.join(', ')} in the past 3h (${iso.slice(0, 10)} ${iso.slice(11, 16)} UTC)`
 }
 
 /**
- * The closing line. Reports, notes, and feedback each have a card on the board; ops alerts have no
- * card, so the line says where each kind lives instead of promising a card for everything.
+ * The closing line. Reports, notes, and feedback each have a card on the board; ops alerts and stuck
+ * Renovate PRs have none, so the line says where each kind lives instead of promising a card for
+ * everything.
  */
 function signoffLine(content: DigestContent): string {
   const sends = 'The Cmdr API server sends this every three hours when something new arrived.'
-  const onTheBoard = digestSize(content) - content.opsAlerts.length
-  if (content.opsAlerts.length === 0) return `${sends} Every entry is also on the reports board.`
-  if (onTheBoard === 0) return `${sends} Ops alerts are only here, not on the reports board.`
-  return `${sends} Reports and feedback are also on the reports board; ops alerts are only here.`
+  const offBoard = [
+    content.opsAlerts.length ? 'ops alerts' : null,
+    content.stuckRenovatePrs.length ? 'stuck Renovate PRs' : null,
+  ].filter((kind): kind is string => kind !== null)
+  const onTheBoard = digestSize(content) - content.opsAlerts.length - content.stuckRenovatePrs.length
+  if (offBoard.length === 0) return `${sends} Every entry is also on the reports board.`
+  const offBoardKinds = offBoard.join(' and ')
+  if (onTheBoard === 0) {
+    return `${sends} ${offBoardKinds.charAt(0).toUpperCase()}${offBoardKinds.slice(1)} are only here, not on the reports board.`
+  }
+  return `${sends} Reports and feedback are also on the reports board; ${offBoardKinds} are only here.`
 }
 
 /**
@@ -132,6 +191,9 @@ function renderBody(subject: string, content: DigestContent): string {
   }
   if (content.feedback.length) sections.push(section('Feedback', content.feedback.map(renderFeedbackCard).join('\n')))
   if (content.opsAlerts.length) sections.push(section('Ops alerts', content.opsAlerts.map(renderOpsAlert).join('\n')))
+  if (content.stuckRenovatePrs.length) {
+    sections.push(section('Stuck Renovate PRs', content.stuckRenovatePrs.map(renderStuckRenovatePr).join('\n')))
+  }
 
   return documentShell(
     `    <h2 style="color: #111827;">${escapeHtml(subject)}</h2>

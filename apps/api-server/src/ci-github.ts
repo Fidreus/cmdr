@@ -1,6 +1,7 @@
 /**
- * Read-only GitHub Actions calls for CI health (`ci-health.ts`) and the morning brief's CI line
- * (`ci-brief.ts`), against the PUBLIC repo `CI_HEALTH_REPO` names.
+ * Read-only GitHub calls for CI health (`ci-health.ts`), the morning brief's CI line
+ * (`ci-brief.ts`), and stuck Renovate PRs (`renovate-prs.ts`), against the PUBLIC repo
+ * `CI_HEALTH_REPO` names.
  *
  * Every read here works without a token on a public repo. With `GITHUB_PROJECT_TOKEN` set it rides
  * along anyway: a classic PAT reads public repos whatever its scopes, and unauthenticated calls from
@@ -38,6 +39,24 @@ export interface WorkflowJob {
 export interface MergedPull {
   merged_at: string | null
   head: { sha: string }
+}
+
+/** One open pull request, the fields we read. */
+export interface OpenPull {
+  number: number
+  title: string
+  html_url: string
+  created_at: string
+  user: { login: string } | null
+  head: { sha: string }
+}
+
+/** One check run on a commit, the fields we read. */
+export interface CheckRun {
+  name: string
+  status: string
+  /** `success`, `failure`, `timed_out`, `startup_failure`, `skipped`, `neutral`, … or null while running. */
+  conclusion: string | null
 }
 
 /** GitHub answered something other than a usable 2xx (or nothing at all). `status` is null for a network failure. */
@@ -102,4 +121,19 @@ export async function listRunJobs(env: Bindings, repo: string, runId: number): P
     `run ${String(runId)}'s jobs`,
   )
   return page?.jobs ?? []
+}
+
+/** The repo's open pull requests, newest first (one page of 100: the repo never has that many open). */
+export async function listOpenPulls(env: Bindings, repo: string): Promise<OpenPull[]> {
+  return (await ciGet<OpenPull[]>(env, `/repos/${repo}/pulls?state=open&per_page=100`, 'the open pull requests')) ?? []
+}
+
+/** The latest check run of each check on one commit (GitHub's default `filter=latest`). */
+export async function listCheckRuns(env: Bindings, repo: string, sha: string): Promise<CheckRun[]> {
+  const page = await ciGet<{ check_runs: CheckRun[] }>(
+    env,
+    `/repos/${repo}/commits/${sha}/check-runs?per_page=100`,
+    `the checks on ${sha.slice(0, 7)}`,
+  )
+  return page?.check_runs ?? []
 }

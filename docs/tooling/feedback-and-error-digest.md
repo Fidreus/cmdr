@@ -83,9 +83,11 @@ writing: clearing it re-sends the message, and setting it drops one.
 ### The digest email
 
 Every three hours the API server's cron mails David ONE digest of every crash, error report, amendment, and feedback
-message that arrived since the last one (none arrived, no email), each entry linking its card on the board. Recipient is
-`FEEDBACK_NOTIFICATION_EMAIL`, falling back to `CRASH_NOTIFICATION_EMAIL`. Rendering, the reply-to rule, and why the job
-stamps `notified_at` after the send rather than before: `apps/api-server/DETAILS.md` § Cron handler.
+message that arrived since the last one (none arrived, no email), each entry linking its card on the board. Ops alerts
+ride along, and so do stuck Renovate PRs (open over three days or `CI OK` red), each mailed once when it gets stuck and
+then at most daily (`apps/api-server/DETAILS.md` § Stuck Renovate PRs). Recipient is `FEEDBACK_NOTIFICATION_EMAIL`,
+falling back to `CRASH_NOTIFICATION_EMAIL`. Rendering, the reply-to rule, and why the job stamps `notified_at` after the
+send rather than before: `apps/api-server/DETAILS.md` § Cron handler.
 
 ## Error reports (R2 bucket `cmdr-error-reports-eu`)
 
