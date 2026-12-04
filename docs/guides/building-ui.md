@@ -127,6 +127,8 @@ instead:
   options are short and benefit from sitting side by side.
 - `Select`: a dropdown for a longer list of values.
 - `Combobox`: a text field with suggestions (free text plus a filtered list), not a value-bound select.
+- `KeyValueList`: an editable list of name + value rows (HTTP headers, environment variables), with per-row errors and
+  optional masked values for credentials.
 - `Chip`: the chip family: a filter (popover trigger), a toggle (on/off option), an insert (momentary action), or a
   recent-query pill. One shape, and the accent tint as its only "on" look.
 

@@ -199,3 +199,104 @@ async fn a_stopped_turn_never_asks_the_model_list() {
     assert!(items.is_empty(), "{items:?}");
     assert_eq!(asked.load(Ordering::SeqCst), 0);
 }
+
+// --- Custom headers (enterprise gateways, #1548) ---
+
+/// Every request the gateway saw: method, path, and headers.
+type Seen = Arc<std::sync::Mutex<Vec<(String, String, axum::http::HeaderMap)>>>;
+
+/// Like [`gateway`], with `credentials`, recording every request's headers.
+async fn recording_gateway(
+    chat: Shape,
+    models: Shape,
+    credentials: crate::ai::custom_headers::CloudCredentials,
+) -> (AiBackend, Seen) {
+    use axum::extract::Request;
+    let seen: Seen = Arc::default();
+    let record = seen.clone();
+    let app = Router::new()
+        .route("/v1/chat/completions", post(move || async move { chat }))
+        .route("/v1/models", get(move || async move { models }))
+        .layer(axum::middleware::from_fn(
+            move |request: Request, next: axum::middleware::Next| {
+                let record = record.clone();
+                async move {
+                    record.lock().expect("test lock").push((
+                        request.method().to_string(),
+                        request.uri().path().to_string(),
+                        request.headers().clone(),
+                    ));
+                    next.run(request).await
+                }
+            },
+        ));
+    let listener = TcpListener::bind("127.0.0.1:0").await.expect("bind");
+    let port = listener.local_addr().expect("addr").port();
+    tokio::spawn(async move { axum::serve(listener, app).await });
+    let backend = AiBackend::remote_with_credentials_for_tests(
+        credentials,
+        format!("http://127.0.0.1:{port}/v1/"),
+        "gateway-model".into(),
+    );
+    (backend, seen)
+}
+
+fn header_values(headers: &axum::http::HeaderMap, name: &str) -> Vec<String> {
+    headers
+        .get_all(name)
+        .iter()
+        .map(|v| v.to_str().expect("ascii").to_string())
+        .collect()
+}
+
+/// A stream that ends having said nothing at all, so the silent-stream probe asks the model list.
+const EMPTY_STREAM: Shape = Shape {
+    status: StatusCode::OK,
+    content_type: "text/event-stream",
+    body: "",
+};
+
+/// The chat POST carries the gateway's headers beside the adapter's own `Authorization`, which
+/// goes out once and unchanged. So does the silent-stream probe's `GET /models`.
+#[tokio::test]
+async fn custom_headers_ride_the_chat_post_and_the_silent_stream_probe() {
+    let credentials = crate::ai::custom_headers::CloudCredentials::for_tests(
+        "k",
+        &[("Ocp-Apim-Subscription-Key", "sub-123"), ("X-Route", "eu")],
+    );
+    let (backend, seen) = recording_gateway(EMPTY_STREAM, MODEL_LIST, credentials).await;
+
+    let _ = run(backend, CancellationToken::new()).await;
+
+    let seen = seen.lock().expect("test lock").clone();
+    let chat = seen
+        .iter()
+        .find(|(method, path, _)| method == "POST" && path == "/v1/chat/completions")
+        .expect("the chat POST arrived");
+    assert_eq!(header_values(&chat.2, "ocp-apim-subscription-key"), vec!["sub-123"]);
+    assert_eq!(header_values(&chat.2, "x-route"), vec!["eu"]);
+    assert_eq!(header_values(&chat.2, "authorization"), vec!["Bearer k"]);
+    let probe = seen
+        .iter()
+        .find(|(method, path, _)| method == "GET" && path == "/v1/models")
+        .expect("the silent-stream probe asked the model list");
+    assert_eq!(header_values(&probe.2, "ocp-apim-subscription-key"), vec!["sub-123"]);
+    assert_eq!(header_values(&probe.2, "authorization"), vec!["Bearer k"]);
+}
+
+/// A gateway with a non-Bearer scheme and no API key: its custom `Authorization` is the one and
+/// only `Authorization` the chat POST sends (genai would otherwise send an empty `Bearer `).
+#[tokio::test]
+async fn a_custom_authorization_without_a_key_is_the_only_one_sent() {
+    let credentials = crate::ai::custom_headers::CloudCredentials::for_tests("", &[("Authorization", "Token gw-123")]);
+    let (backend, seen) = recording_gateway(EMPTY_STREAM, MODEL_LIST, credentials).await;
+
+    let _ = run(backend, CancellationToken::new()).await;
+
+    let seen = seen.lock().expect("test lock").clone();
+    let chat = seen
+        .iter()
+        .find(|(method, _, _)| method == "POST")
+        .expect("the chat POST arrived");
+    assert_eq!(header_values(&chat.2, "authorization"), vec!["Token gw-123"]);
+}

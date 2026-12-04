@@ -385,6 +385,8 @@ macro_rules! ipc_command_manifest {
                     crate::ai::api_keys::save_ai_api_key,
                     crate::ai::api_keys::get_ai_api_key_status,
                     crate::ai::api_keys::delete_ai_api_key,
+                    crate::ai::custom_headers::store::save_ai_custom_headers,
+                    crate::ai::custom_headers::store::get_ai_custom_headers_status,
                     // set_mcp_enabled, set_mcp_port are generic (<R: Runtime>): excluded from specta
                     crate::commands::mcp::get_mcp_running,
                     crate::commands::mcp::get_mcp_port,

@@ -213,13 +213,26 @@ pub fn init(opts: InitOptions) -> Result<(), fern::InitError> {
 /// formatters, it can't. Its `logging` feature comes from `rustic_core`, so it can't be switched off.
 const NEVER_LOGGED: &[&str] = &["rmcp", "jiff"];
 
-/// Whether a record's target belongs to a crate in [`NEVER_LOGGED`].
+/// `genai`'s adapter streamers log a failed stream's whole error at Error, raw provider body
+/// included (`openai/streamer.rs`: `error!("Error: {}", err)`). A gateway that echoes the request's
+/// headers into that body would put the API key or a custom header value in `cmdr.log` and in an
+/// error report. Cmdr maps that same error, scrubs the secrets out (`AiError::scrubbed`), and logs
+/// it itself, so these lines are dropped like [`NEVER_LOGGED`]'s.
+const GENAI_ADAPTERS: &str = "genai::adapter::adapters::";
+
+/// Whether a record's target belongs to a crate in [`NEVER_LOGGED`], or is a `genai` adapter's
+/// streamer ([`GENAI_ADAPTERS`]).
 pub(crate) fn never_logged(target: &str) -> bool {
-    NEVER_LOGGED.iter().any(|name| {
-        target
-            .strip_prefix(name)
-            .is_some_and(|rest| rest.is_empty() || rest.starts_with("::"))
-    })
+    let genai_streamer = target
+        .strip_prefix(GENAI_ADAPTERS)
+        .and_then(|rest| rest.split_once("::"))
+        .is_some_and(|(_adapter, module)| module == "streamer");
+    genai_streamer
+        || NEVER_LOGGED.iter().any(|name| {
+            target
+                .strip_prefix(name)
+                .is_some_and(|rest| rest.is_empty() || rest.starts_with("::"))
+        })
 }
 
 /// The root of the tree: a pure ceiling plus [`NEVER_LOGGED`], applied above both chains so neither

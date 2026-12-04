@@ -1,6 +1,7 @@
 /**
  * Tier 3 a11y tests for the value-entry primitives: the two text fields, the
- * number field, the slider, the copyable code box, and the find bar.
+ * number field, the slider, the copyable code box, the find bar, and the
+ * name + value list.
  *
  * One file per primitive would cost about five times as much: `svelte-tests`
  * charges per test FILE, not per test (`docs/testing.md` § "What a test actually
@@ -22,6 +23,7 @@ vi.mock('#lib/tauri-commands/index.js', () => ({
 
 import CopyBox from './CopyBox.svelte'
 import FindBar from './FindBar.svelte'
+import KeyValueList from './KeyValueList.svelte'
 import NumberInput from './NumberInput.svelte'
 import Slider from './Slider.svelte'
 import TextArea from './TextArea.svelte'
@@ -444,5 +446,47 @@ describe('FindBar a11y', () => {
     await tick()
     expect(target.querySelector('.match-count')?.textContent.trim()).toBe('No matches')
     expect(target.querySelector<HTMLButtonElement>('button[aria-label="Next match"]')?.disabled).toBe(true)
+  })
+})
+
+/**
+ * Tier 3 a11y tests for `KeyValueList.svelte`: empty (the add button alone), filled with secret
+ * values, and a row carrying an error its fields point at.
+ */
+describe('KeyValueList a11y', () => {
+  const labels = {
+    nameLabel: 'Header name',
+    valueLabel: 'Header value',
+    addLabel: 'Add header',
+    removeLabel: (name: string) => (name ? `Remove ${name}` : 'Remove this header'),
+    showValueLabel: 'Show value',
+    hideValueLabel: 'Hide value',
+    newRowId: () => 'new',
+    onchange: () => {},
+    idPrefix: 'a11y',
+  }
+
+  it('empty, with only the add button, has no a11y violations', async () => {
+    const target = container()
+    mount(KeyValueList, { target, props: { ...labels, rows: [] } })
+    await tick()
+    await expectNoA11yViolations(target)
+  })
+
+  it('secret rows, one with an error, have no a11y violations', async () => {
+    const target = container()
+    mount(KeyValueList, {
+      target,
+      props: {
+        ...labels,
+        secretValues: true,
+        rows: [
+          { id: 'a', name: 'Ocp-Apim-Subscription-Key', value: '', valuePlaceholder: 'Saved' },
+          { id: 'b', name: 'Host', value: 'x', error: 'Cmdr sets this header itself.' },
+        ],
+      },
+    })
+    await tick()
+    await expectNoA11yViolations(target)
   })
 })

@@ -11,6 +11,7 @@
 
 use regex::Regex;
 
+use super::custom_headers::CloudCredentials;
 use super::endpoint_answer::{self, NonApiAnswer};
 use crate::managed_policy::{ManagedAiRefusal, ManagedPolicy};
 use std::borrow::Cow;
@@ -79,9 +80,9 @@ const PROBE_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(10);
 
 /// Checks connectivity to the given provider's AI API endpoint.
 ///
-/// Takes a provider ID, NOT a key: the key is read here from the OS secret store, so it never
-/// travels through a webview. See `api_keys.rs`. A key that can't be read probes unauthenticated,
-/// which surfaces as the auth error it effectively is.
+/// Takes a provider ID, NOT a key: the key and any custom headers are read here from the OS secret
+/// store, so they never travel through a webview. See `api_keys.rs` and `custom_headers/`. A key
+/// that can't be read probes unauthenticated, which surfaces as the auth error it effectively is.
 #[tauri::command]
 #[specta::specta]
 pub async fn check_ai_connection(
@@ -95,8 +96,8 @@ pub async fn check_ai_connection(
     if let Some(refused) = refuse_without_consent(super::cloud_consent::cloud_consent_from_app(&app)) {
         return refused;
     }
-    let (api_key, _) = super::api_keys::read_for_backend(&provider_id);
-    match list_models(&base_url, &api_key, ModelListProtocol::for_provider(&provider_id)).await {
+    let (credentials, _) = super::custom_headers::read_credentials_for_backend(&provider_id);
+    match list_models(&base_url, &credentials, ModelListProtocol::for_provider(&provider_id)).await {
         Ok(listed) => {
             // The same answer carries each model's window, so a check doubles as a capability
             // refresh at no extra request (`model_capabilities`).
@@ -209,7 +210,17 @@ pub(super) async fn probe_ai_endpoint(
     api_key: String,
     protocol: ModelListProtocol,
 ) -> AiConnectionCheckResult {
-    match list_models(&base_url, &api_key, protocol).await {
+    probe_ai_endpoint_with(base_url, CloudCredentials::key_only(api_key), protocol).await
+}
+
+/// [`probe_ai_endpoint`] with a gateway's custom headers.
+#[cfg(test)]
+pub(super) async fn probe_ai_endpoint_with(
+    base_url: String,
+    credentials: CloudCredentials,
+    protocol: ModelListProtocol,
+) -> AiConnectionCheckResult {
+    match list_models(&base_url, &credentials, protocol).await {
         Ok(listed) => AiConnectionCheckResult::models(listed.ids),
         Err(problem) => AiConnectionCheckResult::problem(problem),
     }
@@ -224,20 +235,23 @@ pub(super) struct ListedModels {
 
 /// The request half of [`check_ai_connection`], shared with the capability refresh
 /// (`model_capabilities`): the key check and the model list, or the typed problem. The caller
-/// has already asked the policy and consent; this guards the key against plaintext.
+/// has already asked the policy and consent; this guards the key and headers against plaintext.
 pub(super) async fn list_models(
     base_url: &str,
-    api_key: &str,
+    credentials: &CloudCredentials,
     protocol: ModelListProtocol,
 ) -> Result<ListedModels, AiConnectionProblem> {
-    // Same plaintext-key guard as `configure_ai`: never send the BYOK key over
+    // Same plaintext guard as `configure_ai`: never send the BYOK key or a custom header over
     // `http://` to a non-loopback host.
-    validate_ai_base_url(base_url, api_key)?;
+    validate_ai_base_url(base_url, credentials)?;
+    let api_key = credentials.api_key();
 
-    // The policy judged `base_url` above; the redirect guard judges every hop after it.
+    // The policy judged `base_url` above; the redirect guard judges every hop after it. Custom
+    // headers ride as defaults, so `authorize`'s own auth header wins over a same-named one.
     let client = cmdr_http::client_builder()
         .timeout(PROBE_TIMEOUT)
-        .redirect(super::client::policy_guarded_redirects())
+        .default_headers(credentials.headers().header_map().clone())
+        .redirect(super::client::policy_guarded_redirects(credentials))
         .build()
         .map_err(|e| {
             log::warn!("Couldn't build the AI key-check HTTP client: {e}");
@@ -245,31 +259,18 @@ pub(super) async fn list_models(
         })?;
     let base = base_url.trim_end_matches('/');
     let get = |url: String| protocol.authorize(client.get(url), api_key);
+    let fetch = |request| fetch(request, protocol, credentials);
 
     let answer = match protocol {
-        ModelListProtocol::OpenAiCompatible => fetch(get(format!("{base}/models")), protocol, api_key).await?,
-        ModelListProtocol::Anthropic => {
-            fetch(
-                get(format!("{base}/models?limit={ANTHROPIC_MODEL_PAGE_LIMIT}")),
-                protocol,
-                api_key,
-            )
-            .await?
-        }
-        ModelListProtocol::Gemini => {
-            fetch(
-                get(format!("{base}/models?pageSize={GEMINI_MODEL_PAGE_SIZE}")),
-                protocol,
-                api_key,
-            )
-            .await?
-        }
+        ModelListProtocol::OpenAiCompatible => fetch(get(format!("{base}/models"))).await?,
+        ModelListProtocol::Anthropic => fetch(get(format!("{base}/models?limit={ANTHROPIC_MODEL_PAGE_LIMIT}"))).await?,
+        ModelListProtocol::Gemini => fetch(get(format!("{base}/models?pageSize={GEMINI_MODEL_PAGE_SIZE}"))).await?,
         ModelListProtocol::OpenRouter => {
-            fetch(get(format!("{base}/key")), protocol, api_key).await?;
-            fetch(get(format!("{base}/models")), protocol, api_key).await?
+            fetch(get(format!("{base}/key"))).await?;
+            fetch(get(format!("{base}/models"))).await?
         }
         ModelListProtocol::Perplexity => {
-            fetch(get(format!("{base}/v1/models")), protocol, api_key).await?;
+            fetch(get(format!("{base}/v1/models"))).await?;
             return Ok(ListedModels {
                 ids: vec![],
                 capabilities: super::model_capabilities::ModelCatalog::default(),
@@ -285,7 +286,7 @@ pub(super) async fn list_models(
             200,
             &answer.content_type,
             &answer.body,
-            api_key,
+            credentials,
         ));
     }
     let body = answer.body;
@@ -312,7 +313,7 @@ struct JsonAnswer {
 async fn fetch(
     request: reqwest::RequestBuilder,
     protocol: ModelListProtocol,
-    api_key: &str,
+    credentials: &CloudCredentials,
 ) -> Result<JsonAnswer, AiConnectionProblem> {
     let response = request.send().await.map_err(|e| {
         if e.is_timeout() {
@@ -334,7 +335,13 @@ async fn fetch(
     match status {
         reqwest::StatusCode::OK => match non_json {
             None => Ok(JsonAnswer { body, content_type }),
-            Some(answer) => Err(not_an_ai_api(answer, status.as_u16(), &content_type, &body, api_key)),
+            Some(answer) => Err(not_an_ai_api(
+                answer,
+                status.as_u16(),
+                &content_type,
+                &body,
+                credentials,
+            )),
         },
         reqwest::StatusCode::UNAUTHORIZED | reqwest::StatusCode::FORBIDDEN => Err(AiConnectionProblem::KeyRejected),
         reqwest::StatusCode::NOT_FOUND | reqwest::StatusCode::METHOD_NOT_ALLOWED => Err(not_an_ai_api(
@@ -342,14 +349,14 @@ async fn fetch(
             status.as_u16(),
             &content_type,
             &body,
-            api_key,
+            credentials,
         )),
         _ if protocol == ModelListProtocol::Gemini && is_gemini_key_rejection(&body) => {
             Err(AiConnectionProblem::KeyRejected)
         }
         _ => Err(AiConnectionProblem::ProviderRefused {
             status: status.as_u16(),
-            detail: super::client::provider_error_message(&scrub_secrets(&body, api_key)),
+            detail: super::client::provider_error_message(&scrub_secrets(&body, credentials)),
         }),
     }
 }
@@ -361,12 +368,12 @@ fn not_an_ai_api(
     status: u16,
     content_type: &str,
     body: &str,
-    api_key: &str,
+    credentials: &CloudCredentials,
 ) -> AiConnectionProblem {
     let detail = endpoint_answer::summary(status, content_type);
     log::warn!(
         "AI key check: the endpoint doesn't answer like an AI API ({answer:?}, {detail}), detail={:?}",
-        cmdr_fs::log_detail::LogDetail(&scrub_secrets(body, api_key))
+        cmdr_fs::log_detail::LogDetail(&scrub_secrets(body, credentials))
     );
     AiConnectionProblem::NotAnAiApi { answer, detail }
 }
@@ -396,8 +403,8 @@ pub(super) enum EndpointRejection {
     /// Not an `http(s)` URL.
     #[error("That endpoint URL doesn't look valid.")]
     Invalid,
-    /// Plain `http://` to a non-loopback host while a key is set.
-    #[error("We only send your API key over HTTPS. Use https://, or clear the key first.")]
+    /// Plain `http://` to a non-loopback host while a key or a custom header is set.
+    #[error("We only send your API key and custom headers over HTTPS. Use https://, or clear them first.")]
     Insecure,
 }
 
@@ -416,16 +423,17 @@ impl From<EndpointRejection> for AiConnectionProblem {
 /// the wire, so we require `https://` unless the host is loopback. Loopback `http://` stays
 /// allowed because the Ollama / LM Studio presets are `http://localhost:*`.
 ///
-/// An empty `api_key` means there's no secret to leak, so plaintext to any host is
-/// fine (used for local OpenAI-compatible servers that don't require auth).
+/// No key and no custom header means there's no secret to leak, so plaintext to any host is
+/// fine (used for local OpenAI-compatible servers that don't require auth). A custom header
+/// alone counts as a secret: a gateway's subscription key is as sensitive as an API key.
 ///
-/// Never logs `api_key`.
-pub(super) fn validate_ai_base_url(url: &str, api_key: &str) -> Result<(), EndpointRejection> {
+/// Never logs a secret.
+pub(super) fn validate_ai_base_url(url: &str, credentials: &CloudCredentials) -> Result<(), EndpointRejection> {
     let parsed = reqwest::Url::parse(url).map_err(|_| EndpointRejection::Invalid)?;
 
     match parsed.scheme() {
         "https" => Ok(()),
-        "http" if api_key.is_empty() || host_is_loopback(&parsed) => Ok(()),
+        "http" if !credentials.carries_secret() || host_is_loopback(&parsed) => Ok(()),
         "http" => Err(EndpointRejection::Insecure),
         _ => Err(EndpointRejection::Invalid),
     }
@@ -543,17 +551,13 @@ fn sorted(mut ids: Vec<String>) -> Vec<String> {
     ids
 }
 
-/// Takes the key out of an error body before it reaches the UI, as belt-and-suspenders in case a
-/// misbehaving proxy reflects the request's headers back: the key itself wherever it appears
-/// (it travels in `x-api-key` / `x-goog-api-key` for some providers), plus any `Bearer <token>`.
-/// Capping the length is `provider_error_message`'s job.
-fn scrub_secrets(body: &str, api_key: &str) -> String {
-    let without_key = if api_key.is_empty() {
-        Cow::Borrowed(body)
-    } else {
-        Cow::Owned(body.replace(api_key, "<redacted>"))
-    };
-    scrub_bearer_tokens(&without_key).into_owned()
+/// Takes the secrets out of an error body before it reaches the UI or the log, as
+/// belt-and-suspenders in case a misbehaving proxy reflects the request's headers back: the key
+/// and every custom header value wherever they appear (the key travels in `x-api-key` /
+/// `x-goog-api-key` for some providers), plus any `Bearer <token>`. Capping the length is
+/// `provider_error_message`'s job.
+fn scrub_secrets(body: &str, credentials: &CloudCredentials) -> String {
+    scrub_bearer_tokens(&credentials.scrub(body)).into_owned()
 }
 
 /// Replace the token in any `Bearer <token>` substring with `<redacted>`, leaving the rest

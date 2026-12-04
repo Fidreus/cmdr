@@ -7,6 +7,7 @@
 //! holding their own copy. This module also owns reading/writing `ai-state.json` and
 //! the install-status / model-info facts derived from disk.
 
+use super::custom_headers::CloudCredentials;
 use super::extract::{LLAMA_SERVER_BINARY, REQUIRED_DYLIB};
 use super::{AiState, ModelInfo, get_default_model, get_model_by_id};
 use crate::ignore_poison::IgnorePoison;
@@ -65,15 +66,17 @@ pub(super) struct ManagerState {
     /// stored under, and which model-list protocol and capability catalog apply
     /// (`model_capabilities`).
     pub(super) cloud_provider_id: String,
-    /// Cloud-AI provider API key (stored here so suggestions.rs can read without settings files)
-    pub(super) cloud_api_key: String,
+    /// Cloud-AI provider API key and custom headers, read from the OS secret store by
+    /// `configure_ai` (held here so every request path reads them without the store)
+    pub(super) cloud_credentials: CloudCredentials,
     /// Cloud-AI provider base URL (e.g. `https://api.openai.com/v1`, `https://api.anthropic.com/v1/`)
     pub(super) cloud_base_url: String,
     /// Cloud-AI provider model name (e.g. `gpt-4o-mini`, `claude-sonnet-5-5`, `gemini-2.5-flash`)
     pub(super) cloud_model: String,
-    /// Whether the selected cloud provider needs an API key. The frontend owns this fact
-    /// (`requiresApiKey` per provider preset); keyless endpoints (Ollama, LM Studio, a custom
-    /// OpenAI-compatible endpoint) set it `false` so an empty key isn't treated as "not configured".
+    /// Whether the selected cloud provider needs credentials. The frontend owns this fact
+    /// (`requiresApiKey` per provider preset); keyless endpoints (Ollama, LM Studio) set it `false`
+    /// so an empty key isn't treated as "not configured". A custom endpoint sets it `true`, and a
+    /// gateway's custom headers satisfy it without a key (`CloudCredentials::carries_secret`).
     pub(super) cloud_requires_api_key: bool,
     /// `ai.localUnloadWhenIdle`: unload the model after [`super::on_demand::IDLE_UNLOAD_AFTER`]
     /// without use. Off keeps it loaded from launch, as before the setting existed.
@@ -122,7 +125,7 @@ pub(super) fn new_manager_state(ai_dir: PathBuf, state: AiState) -> ManagerState
         provider: String::from("local"),
         context_size: DEFAULT_CONTEXT_SIZE,
         cloud_provider_id: String::new(),
-        cloud_api_key: String::new(),
+        cloud_credentials: CloudCredentials::default(),
         cloud_base_url: String::from("https://api.openai.com/v1"),
         cloud_model: String::from("gpt-4o-mini"),
         cloud_requires_api_key: false,
@@ -153,12 +156,18 @@ pub fn get_local_context_size() -> u32 {
     manager.as_ref().map(|m| m.context_size).unwrap_or(DEFAULT_CONTEXT_SIZE)
 }
 
-/// Returns the cloud-AI config (api_key, base_url, model) stored in manager state.
-pub fn get_cloud_config() -> (String, String, String) {
+/// Returns the cloud-AI config (credentials, base_url, model) stored in manager state.
+pub fn get_cloud_config() -> (CloudCredentials, String, String) {
     let manager = MANAGER.lock_ignore_poison();
     manager
         .as_ref()
-        .map(|m| (m.cloud_api_key.clone(), m.cloud_base_url.clone(), m.cloud_model.clone()))
+        .map(|m| {
+            (
+                m.cloud_credentials.clone(),
+                m.cloud_base_url.clone(),
+                m.cloud_model.clone(),
+            )
+        })
         .unwrap_or_default()
 }
 

@@ -904,6 +904,8 @@ export {
   saveAiApiKey,
   getAiApiKeyStatus,
   deleteAiApiKey,
+  saveAiCustomHeaders,
+  getAiCustomHeadersStatus,
   getSystemMemoryInfo,
   getRestrictedWindowSettings,
   getRestrictedWindowShortcuts,

@@ -13,6 +13,7 @@
     import SliderSection from './sections/SliderSection.svelte'
     import NumberInputSection from './sections/NumberInputSection.svelte'
     import TextInputSection from './sections/TextInputSection.svelte'
+    import KeyValueListSection from './sections/KeyValueListSection.svelte'
     import PopoverSection from './sections/PopoverSection.svelte'
     import MenuSection from './sections/MenuSection.svelte'
     import CommandMenusSection from './sections/CommandMenusSection.svelte'
@@ -109,6 +110,7 @@
         <SliderSection />
         <NumberInputSection />
         <TextInputSection />
+        <KeyValueListSection />
         <FindBarSection />
         <PopoverSection />
         <MenuSection />

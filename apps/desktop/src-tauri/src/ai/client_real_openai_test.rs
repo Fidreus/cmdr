@@ -33,7 +33,7 @@ use super::client::{AiBackend, chat_completion, chat_completion_stream};
 use super::smoke_providers::{OPENAI, OPENAI_RESPONSES_MODEL, api_key, expect_ok};
 
 fn backend(model: &str) -> AiBackend {
-    AiBackend::remote(api_key(&OPENAI), OPENAI.base_url.to_string(), model.to_string())
+    AiBackend::remote_for_tests(api_key(&OPENAI), OPENAI.base_url.to_string(), model.to_string())
 }
 
 fn opts() -> ChatOptions {

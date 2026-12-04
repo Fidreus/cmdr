@@ -81,7 +81,7 @@ async fn regular_openai_chat_model_sends_temperature_on_chat_completions() {
         .mount(&server)
         .await;
 
-    let backend = AiBackend::remote(
+    let backend = AiBackend::remote_for_tests(
         String::from("test-key"),
         format!("{}/v1", server.uri()),
         String::from("gpt-4o-mini"),
@@ -118,7 +118,7 @@ async fn gpt5_routes_to_responses_api_with_reasoning_effort() {
         .mount(&server)
         .await;
 
-    let backend = AiBackend::remote(
+    let backend = AiBackend::remote_for_tests(
         String::from("test-key"),
         format!("{}/v1", server.uri()),
         String::from("gpt-5.5"),
@@ -155,7 +155,7 @@ async fn gpt_pro_routes_to_responses_api() {
         .mount(&server)
         .await;
 
-    let backend = AiBackend::remote(
+    let backend = AiBackend::remote_for_tests(
         String::from("test-key"),
         format!("{}/v1", server.uri()),
         String::from("gpt-5.5-pro-2026-04-23"),
@@ -182,7 +182,7 @@ async fn o3_chat_reasoning_model_omits_temperature() {
         .mount(&server)
         .await;
 
-    let backend = AiBackend::remote(
+    let backend = AiBackend::remote_for_tests(
         String::from("test-key"),
         format!("{}/v1", server.uri()),
         String::from("o3-mini"),
@@ -215,7 +215,7 @@ async fn anthropic_sends_no_sampling_knobs() {
         .mount(&server)
         .await;
 
-    let backend = AiBackend::remote(
+    let backend = AiBackend::remote_for_tests(
         String::from("test-key"),
         format!("{}/v1", server.uri()),
         String::from("claude-haiku-5-5"),
@@ -281,7 +281,7 @@ async fn http_500_maps_to_server_error() {
         .mount(&server)
         .await;
 
-    let backend = AiBackend::remote(
+    let backend = AiBackend::remote_for_tests(
         String::from("test-key"),
         format!("{}/v1", server.uri()),
         String::from("gpt-4o-mini"),
@@ -301,4 +301,37 @@ async fn take_only_request(server: &MockServer) -> Request {
     let mut requests = server.received_requests().await.expect("wiremock requests recorded");
     assert_eq!(requests.len(), 1, "expected exactly one request");
     requests.remove(0)
+}
+
+/// The one-shot shape (folder suggestions, natural-language search and selection) carries a
+/// gateway's custom headers too, beside the adapter's own `Authorization`, sent once.
+#[tokio::test]
+async fn a_one_shot_call_carries_custom_headers() {
+    let server = MockServer::start().await;
+    Mock::given(method("POST"))
+        .and(path("/v1/chat/completions"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(chat_completions_response_body("hello")))
+        .mount(&server)
+        .await;
+    let credentials = super::custom_headers::CloudCredentials::for_tests(
+        "test-key",
+        &[("cf-aig-authorization", "Bearer cf-123"), ("x-portkey-config", "pc-1")],
+    );
+    let backend = AiBackend::remote(credentials, format!("{}/v1", server.uri()), String::from("some-model"));
+
+    chat_completion(&backend, SYSTEM_PROMPT, USER_PROMPT, &opts())
+        .await
+        .expect("ok response");
+
+    let req = take_only_request(&server).await;
+    let values = |name: &str| -> Vec<&str> {
+        req.headers
+            .get_all(name)
+            .iter()
+            .map(|v| v.to_str().expect("ascii"))
+            .collect()
+    };
+    assert_eq!(values("cf-aig-authorization"), vec!["Bearer cf-123"]);
+    assert_eq!(values("x-portkey-config"), vec!["pc-1"]);
+    assert_eq!(values("authorization"), vec!["Bearer test-key"]);
 }

@@ -3456,9 +3456,9 @@ export const commands = {
   /**
    *  Checks connectivity to the given provider's AI API endpoint.
    *
-   *  Takes a provider ID, NOT a key: the key is read here from the OS secret store, so it never
-   *  travels through a webview. See `api_keys.rs`. A key that can't be read probes unauthenticated,
-   *  which surfaces as the auth error it effectively is.
+   *  Takes a provider ID, NOT a key: the key and any custom headers are read here from the OS secret
+   *  store, so they never travel through a webview. See `api_keys.rs` and `custom_headers/`. A key
+   *  that can't be read probes unauthenticated, which surfaces as the auth error it effectively is.
    */
   checkAiConnection: (baseUrl: string, providerId: string) =>
     __TAURI_INVOKE<AiConnectionCheckResult>('check_ai_connection', { baseUrl, providerId }),
@@ -3549,6 +3549,20 @@ export const commands = {
     typedError<AiApiKeyStatus, AiApiKeyError>(__TAURI_INVOKE('get_ai_api_key_status', { providerId })),
   deleteAiApiKey: (providerId: string) =>
     typedError<null, AiApiKeyError>(__TAURI_INVOKE('delete_ai_api_key', { providerId })),
+  /**
+   *  Replaces the provider's custom headers with `headers`. A row with `value: None` keeps the
+   *  value stored under its name. Refused rows come back typed, and then nothing is saved.
+   */
+  saveAiCustomHeaders: (providerId: string, headers: CustomHeaderInput[]) =>
+    typedError<SaveCustomHeadersOutcome, AiApiKeyError>(
+      __TAURI_INVOKE('save_ai_custom_headers', { providerId, headers }),
+    ),
+  /**
+   *  Names plus per-value fingerprints. ❌ Don't add a command that returns a value: the backend
+   *  reads them itself wherever a request needs them.
+   */
+  getAiCustomHeadersStatus: (providerId: string) =>
+    typedError<CustomHeadersStatus, AiApiKeyError>(__TAURI_INVOKE('get_ai_custom_headers_status', { providerId })),
   // Returns whether the MCP server is currently running.
   getMcpRunning: () => __TAURI_INVOKE<boolean>('get_mcp_running'),
   // Returns the port the MCP server is actually listening on, or null if not running.
@@ -7588,6 +7602,11 @@ export type AiApiKeyError =
   | { type: 'not_found'; message: string }
   | { type: 'access_denied'; message: string }
   | { type: 'other'; message: string }
+  /**
+   *  A non-empty key while the provider's custom headers carry `Authorization`: both would claim
+   *  the same header, so neither silently wins. Remove the header, or leave the key empty.
+   */
+  | { type: 'authorization_header_set'; message: string }
 
 /**
  *  What a renderer may know about a stored key: whether there is one, and an opaque handle that
@@ -10094,6 +10113,65 @@ export type CustomFolderIconId = {
    *  gold plain folder with this emoji on top in its own colors (#814).
    */
   emoji: string | null
+}
+
+/**
+ *  One row as the settings UI sends it. `value: None` keeps the value already stored under the
+ *  same name (case-insensitive): the UI never gets a stored value back, so an untouched row has
+ *  nothing to resend.
+ */
+export type CustomHeaderInput = {
+  name: string
+  value: string | null
+}
+
+// A refused row: its index in the list the UI sent, and why.
+export type CustomHeaderIssue = {
+  row: number
+  problem: CustomHeaderProblem
+}
+
+// Why a row can't be saved, for the UI to word inline under that row.
+export type CustomHeaderProblem =
+  // A value with no name.
+  | 'missingName'
+  // Not an HTTP header name (RFC 9110 `token`): a space, a colon, a non-ASCII letter.
+  | 'invalidName'
+  // A name with no value (and none stored to keep).
+  | 'missingValue'
+  // A line break, a NUL, or another character a header value can't hold.
+  | 'invalidValue'
+  /**
+   *  A header Cmdr's HTTP stack owns (`Host`, `Content-Length`, `Proxy-*`, …): setting it would
+   *  break the request.
+   */
+  | 'reserved'
+  // The same name as an earlier row, ignoring case.
+  | 'duplicate'
+  /**
+   *  `Authorization` while an API key is set: both would claim the same header. Clear the key,
+   *  or remove this row.
+   */
+  | 'authorizationWithApiKey'
+
+/**
+ *  What a renderer may know about one stored header: its name, and an opaque handle that changes
+ *  with its value. Never the value.
+ */
+export type CustomHeaderStatus = {
+  name: string
+  fingerprint: string
+}
+
+// What a renderer may know about a provider's custom headers.
+export type CustomHeadersStatus = {
+  // In the order the user entered them.
+  headers: CustomHeaderStatus[]
+  /**
+   *  Changes whenever any name or value does; empty when none are stored. The settings UI folds
+   *  it into its model-list cache key, which must miss when a gateway's credentials change.
+   */
+  fingerprint: string
 }
 
 // Why a wipe didn't start. Nothing was deleted in either case.
@@ -20670,6 +20748,14 @@ export type SameKindTarget =
   | { kind: 'sameExtension'; extension: string }
   // The cursor is on an extension-less file: every other one.
   | { kind: 'noExtension' }
+
+/**
+ *  What a save did: stored (with the new status), or refused with every row's reason, in which
+ *  case nothing changed.
+ */
+export type SaveCustomHeadersOutcome =
+  | { kind: 'saved'; status: CustomHeadersStatus }
+  | { kind: 'refused'; issues: CustomHeaderIssue[] }
 
 /**
  *  What a finished save wrote, so the viewer can say so when it isn't the UTF-8 text

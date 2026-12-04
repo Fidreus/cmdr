@@ -1096,6 +1096,18 @@
     "screenshot": "settings-ai-provider.png",
     "screenshotNote": "AI feature copy. Cloud-connection states, suggestions, and translate-errors surface around the Settings > AI > Provider subsection pictured here (and inline near AI actions). This shows the AI provider settings for context."
   },
+  "ai.secretError.authorizationHeaderTitle": "Your custom headers already carry this provider’s credentials.",
+  "@ai.secretError.authorizationHeaderTitle": {
+    "description": "Message in the cloud-AI provider settings (Settings > AI cloud, and the onboarding cloud-provider step) when the user pasted an API key but one of their custom HTTP headers (the \"Authorization\" one) already carries the credentials Cmdr would send the key in. The key isn't saved.",
+    "screenshot": "settings-ai-provider.png",
+    "screenshotNote": "AI feature copy. Cloud-connection states, suggestions, and translate-errors surface around the Settings > AI > Provider subsection pictured here (and inline near AI actions). This shows the AI provider settings for context."
+  },
+  "ai.secretError.authorizationHeaderBody": "Remove that header under Endpoint URL to use an API key.",
+  "@ai.secretError.authorizationHeaderBody": {
+    "description": "Guidance after the message above: remove the Authorization row from the custom-headers list under the Endpoint URL field to save the key. \"Endpoint URL\" names that field's label (onboarding.cloudSetup.step.endpoint) and must match its translation.",
+    "screenshot": "settings-ai-provider.png",
+    "screenshotNote": "AI feature copy. Cloud-connection states, suggestions, and translate-errors surface around the Settings > AI > Provider subsection pictured here (and inline near AI actions). This shows the AI provider settings for context."
+  },
   "ai.managed.aiOff": "Your organization turned off AI in Cmdr.",
   "@ai.managed.aiOff": {
     "description": "Shown wherever AI is unavailable because the person's organization (their employer's IT team, through a device management profile) turned off every AI feature in Cmdr, local and cloud. The person can't change this in Cmdr. One calm sentence, no blame.",

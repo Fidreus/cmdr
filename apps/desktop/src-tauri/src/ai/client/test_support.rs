@@ -2,12 +2,22 @@
 //! of `client`, so it reaches the private fields without widening them.
 
 use super::AiBackend;
+use crate::ai::custom_headers::CloudCredentials;
 
 impl AiBackend {
     /// [`remote`](Self::remote) for tests outside `ai/` (live smoke tests, evals), which call a
     /// provider directly and so have no consent to check.
     pub(crate) fn remote_for_tests(api_key: String, base_url: String, model: String) -> Self {
-        Self::remote(api_key, base_url, model)
+        Self::remote(CloudCredentials::key_only(api_key), base_url, model)
+    }
+
+    /// [`remote`](Self::remote) with a gateway's custom headers, for tests outside `ai/`.
+    pub(crate) fn remote_with_credentials_for_tests(
+        credentials: CloudCredentials,
+        base_url: String,
+        model: String,
+    ) -> Self {
+        Self::remote(credentials, base_url, model)
     }
 
     /// [`local`](Self::local) for tests outside `ai/`.

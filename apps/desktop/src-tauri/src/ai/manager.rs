@@ -19,6 +19,7 @@
 //!
 //! Uses `is_local_ai_supported()` to gate local-only operations (requires Apple Silicon).
 
+use super::custom_headers::CloudCredentials;
 use super::process::{kill_process, kill_stale_llama_servers};
 use super::state::{
     MANAGER, ServerEvent, ServerEvents, get_ai_dir, get_cloud_config, get_current_model, is_fully_installed,
@@ -206,12 +207,12 @@ pub enum BackendResolution {
 pub fn resolve_backend<R: Runtime>(app: &AppHandle<R>) -> BackendResolution {
     let provider = get_provider();
     let cloud_consent = provider == "cloud" && super::cloud_consent::cloud_consent_from_app(app);
-    let (api_key, base_url, model) = get_cloud_config();
+    let (credentials, base_url, model) = get_cloud_config();
     resolve_backend_inner(
         &crate::managed_policy::current(),
         &provider,
         local_server_state(),
-        api_key,
+        credentials,
         base_url,
         model,
         super::state::get_cloud_requires_api_key(),
@@ -232,8 +233,12 @@ pub fn resolve_backend_with_model<R: Runtime>(app: &AppHandle<R>, model_override
             // Rebuild the ready cloud backend with the slot's model; the adapter is still
             // chosen from the model name inside `AiBackend::remote`.
             BackendResolution::Ready(_) => {
-                let (api_key, base_url, _model) = get_cloud_config();
-                BackendResolution::Ready(super::client::AiBackend::remote(api_key, base_url, model.to_string()))
+                let (credentials, base_url, _model) = get_cloud_config();
+                BackendResolution::Ready(super::client::AiBackend::remote(
+                    credentials,
+                    base_url,
+                    model.to_string(),
+                ))
             }
             other => other,
         },
@@ -349,7 +354,7 @@ fn resolve_backend_inner(
     policy: &ManagedPolicy,
     provider: &str,
     local: LocalServerState,
-    api_key: String,
+    credentials: CloudCredentials,
     base_url: String,
     model: String,
     requires_api_key: bool,
@@ -378,12 +383,13 @@ fn resolve_backend_inner(
                 BackendResolution::Managed(refusal)
             } else if !cloud_consent {
                 BackendResolution::NoCloudConsent
-            } else if requires_api_key && api_key.is_empty() {
+            } else if requires_api_key && !credentials.carries_secret() {
+                // A gateway's custom headers stand in for a key (`CloudCredentials::carries_secret`).
                 BackendResolution::NotConfigured("Cloud AI API key not configured. Add it in settings.")
             } else if base_url.is_empty() {
                 BackendResolution::NotConfigured("Cloud AI endpoint not configured. Add it in settings.")
             } else {
-                BackendResolution::Ready(super::client::AiBackend::remote(api_key, base_url, model))
+                BackendResolution::Ready(super::client::AiBackend::remote(credentials, base_url, model))
             }
         }
         other => BackendResolution::UnknownProvider(other.to_string()),
@@ -497,8 +503,8 @@ static CONFIGURED_THIS_RUN: std::sync::atomic::AtomicBool = std::sync::atomic::A
 /// is NOT `local` and a server is running, stops it. A changed `unload_when_idle` applies at once:
 /// the idle watcher re-decides, and turning it off loads an unloaded model. Returns immediately.
 ///
-/// Takes a provider ID, NOT a key: the BYOK key is read here from the OS secret store, so it never
-/// travels through a webview. See `api_keys.rs`.
+/// Takes a provider ID, NOT a key: the BYOK key and any custom headers are read here from the OS
+/// secret store, so they never travel through a webview. See `api_keys.rs` and `custom_headers/`.
 #[tauri::command]
 #[specta::specta]
 #[allow(
@@ -521,13 +527,15 @@ pub fn configure_ai<R: Runtime>(
         base_url = LogPrivate::host(&cloud_base_url),
     );
 
-    let (cloud_api_key, secret_store_error) = super::api_keys::read_for_backend(&cloud_provider_id);
+    let (cloud_credentials, secret_store_error) =
+        super::custom_headers::read_credentials_for_backend(&cloud_provider_id);
 
-    // Guard the BYOK key against plaintext exfiltration before we store config that
-    // suggestions.rs / search will later send with an Authorization header. Only
-    // enforced for the cloud provider with a non-empty base URL.
+    // Guard the BYOK key and custom headers against plaintext exfiltration before we store
+    // config that every cloud request will later send them with. Only enforced for the cloud
+    // provider with a non-empty base URL.
     if provider == "cloud" && !cloud_base_url.is_empty() {
-        super::connection_check::validate_ai_base_url(&cloud_base_url, &cloud_api_key).map_err(|e| e.to_string())?;
+        super::connection_check::validate_ai_base_url(&cloud_base_url, &cloud_credentials)
+            .map_err(|e| e.to_string())?;
     }
 
     // Under the organization's `DisableAI` the local server never runs, whatever the provider:
@@ -560,7 +568,7 @@ pub fn configure_ai<R: Runtime>(
         m.provider = provider.clone();
         m.context_size = context_size;
         m.cloud_provider_id = cloud_provider_id.clone();
-        m.cloud_api_key = cloud_api_key;
+        m.cloud_credentials = cloud_credentials;
         m.cloud_base_url = cloud_base_url.clone();
         m.cloud_model = cloud_model;
         m.cloud_requires_api_key = cloud_requires_api_key;

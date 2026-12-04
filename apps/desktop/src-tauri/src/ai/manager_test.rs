@@ -36,7 +36,7 @@ fn resolve_under(policy: &ManagedPolicy, provider: &str, consented: bool) -> Bac
         policy,
         provider,
         LocalServerState::Running,
-        String::from("sk-key"),
+        CloudCredentials::key_only("sk-key"),
         String::from("https://api.openai.com/v1"),
         String::from("gpt-4o-mini"),
         true,
@@ -149,7 +149,7 @@ fn resolve_off_and_unknown_provider() {
             &ManagedPolicy::default(),
             "off",
             LocalServerState::Stopped,
-            String::new(),
+            CloudCredentials::default(),
             String::new(),
             String::new(),
             true,
@@ -158,7 +158,7 @@ fn resolve_off_and_unknown_provider() {
         BackendResolution::Off
     ));
     assert!(matches!(
-        resolve_backend_inner(&ManagedPolicy::default(), "bogus", LocalServerState::Stopped, String::new(), String::new(), String::new(), true, true),
+        resolve_backend_inner(&ManagedPolicy::default(), "bogus", LocalServerState::Stopped, CloudCredentials::default(), String::new(), String::new(), true, true),
         BackendResolution::UnknownProvider(p) if p == "bogus"
     ));
 }
@@ -172,7 +172,7 @@ fn resolve_local_is_ready_unless_stopped_failed_or_missing() {
             &ManagedPolicy::default(),
             "local",
             state,
-            String::new(),
+            CloudCredentials::default(),
             String::new(),
             String::new(),
             false,
@@ -206,7 +206,7 @@ fn resolve_cloud_key_required_provider_needs_a_key() {
             &ManagedPolicy::default(),
             "cloud",
             LocalServerState::Stopped,
-            String::new(),
+            CloudCredentials::default(),
             String::from("https://api.openai.com/v1"),
             String::from("gpt-4o-mini"),
             true,
@@ -220,7 +220,7 @@ fn resolve_cloud_key_required_provider_needs_a_key() {
             &ManagedPolicy::default(),
             "cloud",
             LocalServerState::Stopped,
-            String::from("sk-key"),
+            CloudCredentials::key_only("sk-key"),
             String::from("https://api.openai.com/v1"),
             String::from("gpt-4o-mini"),
             true,
@@ -239,7 +239,7 @@ fn resolve_cloud_keyless_local_endpoint_is_ready() {
             &ManagedPolicy::default(),
             "cloud",
             LocalServerState::Stopped,
-            String::new(),
+            CloudCredentials::default(),
             String::from("http://localhost:11434/v1"),
             String::from("llama3.2"),
             false,
@@ -253,7 +253,7 @@ fn resolve_cloud_keyless_local_endpoint_is_ready() {
             &ManagedPolicy::default(),
             "cloud",
             LocalServerState::Stopped,
-            String::new(),
+            CloudCredentials::default(),
             String::from("https://my-proxy.example.com/v1"),
             String::from("some-model"),
             false,
@@ -272,7 +272,7 @@ fn resolve_cloud_without_an_endpoint_is_not_configured() {
             &ManagedPolicy::default(),
             "cloud",
             LocalServerState::Stopped,
-            String::new(),
+            CloudCredentials::default(),
             String::new(),
             String::new(),
             false,
@@ -289,7 +289,7 @@ fn cloud_ready_inputs(consented: bool) -> BackendResolution {
         &ManagedPolicy::default(),
         "cloud",
         LocalServerState::Stopped,
-        String::from("sk-key"),
+        CloudCredentials::key_only("sk-key"),
         String::from("https://api.openai.com/v1"),
         String::from("gpt-4o-mini"),
         true,
@@ -316,7 +316,7 @@ fn cloud_without_consent_or_key_names_the_consent_gap() {
             &ManagedPolicy::default(),
             "cloud",
             LocalServerState::Stopped,
-            String::new(),
+            CloudCredentials::default(),
             String::new(),
             String::new(),
             true,
@@ -334,7 +334,7 @@ fn local_needs_no_cloud_consent() {
             &ManagedPolicy::default(),
             "local",
             LocalServerState::Running,
-            String::new(),
+            CloudCredentials::default(),
             String::new(),
             String::new(),
             false,
@@ -352,7 +352,7 @@ fn off_is_off_whatever_the_consent() {
                 &ManagedPolicy::default(),
                 "off",
                 LocalServerState::Stopped,
-                String::new(),
+                CloudCredentials::default(),
                 String::new(),
                 String::new(),
                 true,
@@ -454,4 +454,23 @@ fn compute_ai_status_expired_dismissal_offers_again() {
         NOW,
     );
     assert_eq!(s, AiStatus::Offer);
+}
+
+/// A gateway that authenticates by custom header has no Bearer key: its headers make the custom
+/// provider configured, the same as a key would (#1548).
+#[test]
+fn resolve_cloud_custom_headers_stand_in_for_a_key() {
+    assert!(matches!(
+        resolve_backend_inner(
+            &ManagedPolicy::default(),
+            "cloud",
+            LocalServerState::Stopped,
+            CloudCredentials::for_tests("", &[("Ocp-Apim-Subscription-Key", "sub")]),
+            String::from("https://gateway.example.com/v1"),
+            String::from("gpt-4o-mini"),
+            true,
+            true,
+        ),
+        BackendResolution::Ready(_)
+    ));
 }

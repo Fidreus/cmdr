@@ -6,7 +6,14 @@
  */
 
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest'
-import type { AiConnectionCheckResult, AiConnectionProblem, ManagedAiRefusal } from '#lib/ipc/bindings.js'
+import type {
+  AiConnectionCheckResult,
+  AiConnectionProblem,
+  CustomHeaderInput,
+  CustomHeadersStatus,
+  ManagedAiRefusal,
+  SaveCustomHeadersOutcome,
+} from '#lib/ipc/bindings.js'
 import { API_KEY_SAVE_DEBOUNCE_MS, ProviderSetupController } from './provider-setup.svelte'
 import { clearModelCache } from '#lib/settings/ai-model-cache.js'
 
@@ -19,6 +26,9 @@ const saveAiApiKey = vi.fn<(payload: { providerId: string; apiKey: string }) => 
 const getAiApiKeyStatus = vi.fn<(id: string) => Promise<{ isSet: boolean; fingerprint: string }>>()
 const deleteAiApiKey = vi.fn<(id: string) => Promise<void>>()
 const cloudAiHostVerdicts = vi.fn<(baseUrls: string[]) => Promise<(ManagedAiRefusal | null)[]>>()
+const getAiCustomHeadersStatus = vi.fn<(id: string) => Promise<CustomHeadersStatus>>()
+const saveAiCustomHeaders =
+  vi.fn<(payload: { providerId: string; headers: CustomHeaderInput[] }) => Promise<SaveCustomHeadersOutcome>>()
 
 vi.mock('#lib/tauri-commands/index.js', () => ({
   checkAiConnection: (baseUrl: string, providerId: string) => checkAiConnection({ baseUrl, providerId }),
@@ -26,6 +36,9 @@ vi.mock('#lib/tauri-commands/index.js', () => ({
   getAiApiKeyStatus: (id: string) => getAiApiKeyStatus(id),
   deleteAiApiKey: (id: string) => deleteAiApiKey(id),
   cloudAiHostVerdicts: (baseUrls: string[]) => cloudAiHostVerdicts(baseUrls),
+  getAiCustomHeadersStatus: (id: string) => getAiCustomHeadersStatus(id),
+  saveAiCustomHeaders: (providerId: string, headers: CustomHeaderInput[]) =>
+    saveAiCustomHeaders({ providerId, headers }),
 }))
 
 // The real key is a Web Crypto SHA-256, which resolves on Node's thread pool after an
@@ -110,6 +123,10 @@ describe('ProviderSetupController', () => {
     deleteAiApiKey.mockResolvedValue(undefined)
     cloudAiHostVerdicts.mockReset()
     cloudAiHostVerdicts.mockImplementation((urls) => Promise.resolve(urls.map(() => null)))
+    getAiCustomHeadersStatus.mockReset()
+    getAiCustomHeadersStatus.mockResolvedValue({ headers: [], fingerprint: '' })
+    saveAiCustomHeaders.mockReset()
+    saveAiCustomHeaders.mockResolvedValue({ kind: 'saved', status: { headers: [], fingerprint: '' } })
     controller = new ProviderSetupController({ logScope: 'test' })
   })
 
@@ -552,6 +569,130 @@ describe('ProviderSetupController', () => {
 
       expect(controller.keyIsSet).toBe(true)
       expect(controller.secretError?.title).toContain('remove your saved API key')
+    })
+  })
+
+  /** An enterprise gateway's custom headers (#1548): stored like the key, never read back. */
+  describe('custom headers', () => {
+    const gatewayStatus: CustomHeadersStatus = {
+      headers: [{ name: 'Ocp-Apim-Subscription-Key', fingerprint: 'h1' }],
+      fingerprint: 'headers-fp',
+    }
+
+    beforeEach(() => {
+      settingsMap['ai.cloudProviderConfigs'] = JSON.stringify({
+        custom: { model: 'm', baseUrl: 'https://gateway.test/v1' },
+      })
+    })
+
+    it('loads stored headers by name, with no value, for the custom provider only', async () => {
+      getAiCustomHeadersStatus.mockResolvedValue(gatewayStatus)
+      controller.setProvider('custom')
+      await settle()
+      expect(controller.supportsCustomHeaders).toBe(true)
+      expect(controller.headerRows.map((row) => [row.name, row.value, row.kept])).toEqual([
+        ['Ocp-Apim-Subscription-Key', '', true],
+      ])
+
+      controller.setProvider('openai')
+      await settle()
+      expect(controller.supportsCustomHeaders).toBe(false)
+      expect(controller.headerRows).toEqual([])
+      expect(getAiCustomHeadersStatus).not.toHaveBeenCalledWith('openai')
+    })
+
+    it('counts stored headers as credentials, so a keyless gateway gets checked', async () => {
+      getAiCustomHeadersStatus.mockResolvedValue(gatewayStatus)
+      controller.setProvider('custom')
+      await settle()
+      expect(controller.hasCheckableConfig).toBe(true)
+      expect(checkAiConnection).toHaveBeenCalledWith({ baseUrl: 'https://gateway.test/v1', providerId: 'custom' })
+    })
+
+    it('without a key or headers, the custom provider has nothing to check yet', async () => {
+      controller.setProvider('custom')
+      await settle()
+      expect(controller.hasCheckableConfig).toBe(false)
+    })
+
+    it('sends an untouched row as kept and a typed one with its value, after the debounce', async () => {
+      getAiCustomHeadersStatus.mockResolvedValue(gatewayStatus)
+      controller.setProvider('custom')
+      await settle()
+      const [stored] = controller.headerRows
+      vi.useFakeTimers()
+      try {
+        controller.handleHeadersChange([
+          { id: stored.id, name: stored.name, value: '' },
+          { id: 'new', name: 'x-route', value: 'eu' },
+        ])
+        expect(saveAiCustomHeaders).not.toHaveBeenCalled()
+        await vi.advanceTimersByTimeAsync(API_KEY_SAVE_DEBOUNCE_MS)
+      } finally {
+        vi.useRealTimers()
+      }
+      expect(saveAiCustomHeaders).toHaveBeenCalledWith({
+        providerId: 'custom',
+        headers: [
+          { name: 'Ocp-Apim-Subscription-Key', value: null },
+          { name: 'x-route', value: 'eu' },
+        ],
+      })
+    })
+
+    it('a renamed saved row needs its value typed again', async () => {
+      getAiCustomHeadersStatus.mockResolvedValue(gatewayStatus)
+      controller.setProvider('custom')
+      await settle()
+      const [stored] = controller.headerRows
+      controller.handleHeadersChange([{ id: stored.id, name: 'X-Other', value: '' }])
+      expect(controller.headerRows[0].kept).toBe(false)
+      controller.handleHeadersChange([{ id: stored.id, name: 'ocp-apim-subscription-key', value: '' }])
+      expect(controller.headerRows[0].kept).toBe(false)
+    })
+
+    it('puts each refused row’s reason on that row', async () => {
+      controller.setProvider('custom')
+      await settle()
+      saveAiCustomHeaders.mockResolvedValue({ kind: 'refused', issues: [{ row: 1, problem: 'reserved' }] })
+      controller.handleHeadersChange([
+        { id: 'a', name: 'x-ok', value: 'v' },
+        { id: 'b', name: 'Host', value: 'evil' },
+      ])
+      controller.flushPendingHeaderSave()
+      await settle()
+      expect(controller.headerRows.map((row) => row.problem)).toEqual([null, 'reserved'])
+    })
+
+    it('a save that changes the headers re-pushes the config and rechecks', async () => {
+      const onKeyChanged = vi.fn()
+      controller.destroy()
+      controller = new ProviderSetupController({ logScope: 'test', onKeyChanged })
+      controller.setProvider('custom')
+      await settle()
+      saveAiCustomHeaders.mockResolvedValue({ kind: 'saved', status: gatewayStatus })
+      vi.useFakeTimers()
+      try {
+        controller.handleHeadersChange([{ id: 'a', name: 'Ocp-Apim-Subscription-Key', value: 'sub' }])
+        await vi.advanceTimersByTimeAsync(API_KEY_SAVE_DEBOUNCE_MS)
+        expect(onKeyChanged).toHaveBeenCalledTimes(1)
+        expect(controller.hasHeaders).toBe(true)
+        await vi.advanceTimersByTimeAsync(1000)
+      } finally {
+        vi.useRealTimers()
+      }
+      await settle()
+      expect(checkAiConnection).toHaveBeenCalledWith({ baseUrl: 'https://gateway.test/v1', providerId: 'custom' })
+    })
+
+    it('says so when the secret store refuses the headers', async () => {
+      controller.setProvider('custom')
+      await settle()
+      saveAiCustomHeaders.mockRejectedValue(new Error('keyring locked'))
+      controller.handleHeadersChange([{ id: 'a', name: 'x-key', value: 'v' }])
+      controller.flushPendingHeaderSave()
+      await settle()
+      expect(controller.headersError?.title).toContain('custom headers')
     })
   })
 })

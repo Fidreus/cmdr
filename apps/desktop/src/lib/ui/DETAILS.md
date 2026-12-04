@@ -38,6 +38,8 @@ Pull-tier docs for `lib/ui/`: architecture, component APIs, and decision rationa
   replacement)
 - **`TextInput.svelte`** / **`TextArea.svelte`**: The house text fields (single-line / multi-line); chrome in `app.css`
   § "Text fields", shared prop types in `text-field-types.ts`
+- **`KeyValueList.svelte`**: An editable list of name + value rows (headers, variables) over `TextInput`, controlled,
+  with per-row errors and optional masked values; props in `docs/design-system.md` § "Key-value list"
 - **`FindBar.svelte`**: The house find bar (field, polite counter, Previous / Next / Close, owner snippets). With
   **`find-bar.ts`** (`stepMatchIndex`, the wrap-around step every owner shares) and **`find-in-dom.ts`** (find over a
   live DOM tree's `data-find-region` text, painted through the CSS Custom Highlight API). See § FindBar

@@ -132,13 +132,14 @@ pub fn slot_status(app: &AppHandle) -> SlotStatus {
 
 fn live_readiness() -> ProviderReadiness {
     let provider = crate::ai::state::get_provider();
-    let (api_key, base_url, _model) = crate::ai::state::get_cloud_config();
+    let (credentials, base_url, _model) = crate::ai::state::get_cloud_config();
     // Only a local provider needs the install check, which reads the disk.
     let local = (provider == "local").then(crate::ai::manager::get_ai_runtime_status);
     provider_readiness(ProviderFacts {
         provider: &provider,
         cloud_requires_key: crate::ai::state::get_cloud_requires_api_key(),
-        cloud_key_set: !api_key.is_empty(),
+        // A gateway's custom headers stand in for a key.
+        cloud_key_set: credentials.carries_secret(),
         cloud_endpoint_set: !base_url.is_empty(),
         local_model_installed: local.as_ref().is_some_and(|s| s.model_installed),
         local_server_up: local.as_ref().is_some_and(|s| s.server_state.serves_requests()),

@@ -25,7 +25,7 @@ use super::smoke_providers::{GROQ, api_key, expect_ok};
 #[tokio::test]
 #[ignore = "real API call: set GROQ_API_KEY to run"]
 async fn smoke_groq_translate_shaped_completion() {
-    let backend = AiBackend::remote(api_key(&GROQ), GROQ.base_url.to_string(), GROQ.model.to_string());
+    let backend = AiBackend::remote_for_tests(api_key(&GROQ), GROQ.base_url.to_string(), GROQ.model.to_string());
 
     // Mirror the translate commands' option shape (temperature + capped tokens + the
     // empty-retry wrapper), so this exercises the same path Search/Selection use. 1,000

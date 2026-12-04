@@ -477,6 +477,21 @@ export const getAiApiKeyStatus = unwrapIpc(() => commands.getAiApiKeyStatus, thr
 /** Removes the stored API key for a cloud provider. Idempotent. */
 export const deleteAiApiKey = unwrapVoidIpc(() => commands.deleteAiApiKey, throwAiSecretError)
 
+/**
+ * Replaces a provider's custom HTTP headers (an enterprise gateway's) in the OS secret store. A row
+ * with `value: null` keeps the value already stored under its name. The backend validates every row:
+ * a refusal comes back typed per row, and then nothing is saved.
+ */
+export const saveAiCustomHeaders = unwrapIpc(() => commands.saveAiCustomHeaders, throwAiSecretError)
+
+/**
+ * The stored custom headers' names plus per-value fingerprints.
+ *
+ * ❌ There is deliberately no way to read a value back, like the API key's (`docs/security.md`
+ * § "AI API keys").
+ */
+export const getAiCustomHeadersStatus = unwrapIpc(() => commands.getAiCustomHeadersStatus, throwAiSecretError)
+
 // ============================================================================
 // E2E test support
 // ============================================================================

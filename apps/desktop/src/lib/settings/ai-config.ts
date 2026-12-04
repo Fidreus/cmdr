@@ -46,9 +46,9 @@ export function onAiConfigPushed(listener: () => void): Promise<UnlistenFn> {
 
 /**
  * Push current AI config (provider, context size, cloud endpoint) to the Rust backend. Everything
- * here comes from `settings.json`; the API key does NOT travel with it. We send the cloud provider
- * ID and the backend reads that provider's key from the OS secret store itself, so a plaintext key
- * never sits in a webview. See `docs/security.md` § "AI API keys".
+ * here comes from `settings.json`; the API key and custom headers do NOT travel with it. We send the
+ * cloud provider ID and the backend reads that provider's key and headers from the OS secret store
+ * itself, so a plaintext secret never sits in a webview. See `docs/security.md` § "AI API keys".
  *
  * The backend reports a secret-store read failure back in the outcome, which we surface as a
  * persistent toast (deduped) so a silently-broken keyring isn't invisible to the user.
@@ -62,8 +62,9 @@ export async function pushConfigToBackend(): Promise<void> {
   try {
     const providerId = getSetting('ai.cloudProvider')
     const resolved = resolveCloudConfig(providerId, getSetting('ai.cloudProviderConfigs'))
-    // Keyless endpoints (Ollama, LM Studio, a custom OpenAI-compatible endpoint) set this false, so
-    // the backend doesn't treat their empty key as "not configured". See `resolve_backend` (Rust).
+    // Keyless endpoints (Ollama, LM Studio) set this false, so the backend doesn't treat their empty
+    // key as "not configured". The custom endpoint sets it true, and a gateway's custom headers
+    // satisfy it without a key. See `resolve_backend` (Rust).
     const requiresApiKey = getCloudProvider(providerId)?.requiresApiKey ?? false
 
     const outcome = await configureAi(

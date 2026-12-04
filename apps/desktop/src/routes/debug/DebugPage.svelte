@@ -48,6 +48,7 @@
         | 'components-slider'
         | 'components-number-input'
         | 'components-text-input'
+        | 'components-key-value-list'
         | 'components-popover'
         | 'components-menu'
         | 'components-command-menus'
@@ -108,6 +109,7 @@
                 { id: 'components-slider', label: 'Slider' },
                 { id: 'components-number-input', label: 'Number input' },
                 { id: 'components-text-input', label: 'Text input' },
+                { id: 'components-key-value-list', label: 'Key-value list' },
                 { id: 'components-popover', label: 'Popover' },
                 { id: 'components-menu', label: 'Menu' },
                 { id: 'components-command-menus', label: 'Menu bar and context menus' },

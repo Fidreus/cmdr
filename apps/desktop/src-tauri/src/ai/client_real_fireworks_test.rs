@@ -23,7 +23,7 @@ use super::client::{AiBackend, chat_completion_stream, chat_completion_with_empt
 use super::smoke_providers::{FIREWORKS, api_key, expect_ok};
 
 fn backend() -> AiBackend {
-    AiBackend::remote(
+    AiBackend::remote_for_tests(
         api_key(&FIREWORKS),
         FIREWORKS.base_url.to_string(),
         FIREWORKS.model.to_string(),

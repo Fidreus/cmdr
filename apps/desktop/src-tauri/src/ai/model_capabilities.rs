@@ -284,8 +284,8 @@ pub fn refresh<R: Runtime>(app: &AppHandle<R>, provider_id: &str, base_url: &str
 }
 
 /// One gated fetch: the policy and consent first (the same two gates the connection check
-/// asks), then the key from the secret store, then the list. `None` on any refusal or failure,
-/// which the caller records so the retry waits.
+/// asks), then the key and custom headers from the secret store, then the list. `None` on any
+/// refusal or failure, which the caller records so the retry waits.
 async fn fetch_catalog<R: Runtime>(app: &AppHandle<R>, key: &CatalogKey) -> Option<ModelCatalog> {
     if super::connection_check::refuse_by_policy(&*crate::managed_policy::for_egress().await, &key.base_url).is_some() {
         return None;
@@ -293,9 +293,9 @@ async fn fetch_catalog<R: Runtime>(app: &AppHandle<R>, key: &CatalogKey) -> Opti
     if !super::cloud_consent::cloud_consent_from_app(app) {
         return None;
     }
-    let (api_key, _) = super::api_keys::read_for_backend(&key.provider_id);
+    let (credentials, _) = super::custom_headers::read_credentials_for_backend(&key.provider_id);
     let protocol = ModelListProtocol::for_provider(&key.provider_id);
-    match super::connection_check::list_models(&key.base_url, &api_key, protocol).await {
+    match super::connection_check::list_models(&key.base_url, &credentials, protocol).await {
         Ok(listed) => Some(listed.capabilities),
         Err(problem) => {
             log::debug!(

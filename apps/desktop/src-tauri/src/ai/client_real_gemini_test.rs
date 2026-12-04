@@ -58,7 +58,7 @@ use super::client::{AiBackend, AiError, chat_completion, chat_completion_stream}
 use super::smoke_providers::{GEMINI, api_key, expect_ok, report_inconclusive};
 
 fn backend() -> AiBackend {
-    AiBackend::remote(api_key(&GEMINI), GEMINI.base_url.to_string(), GEMINI.model.to_string())
+    AiBackend::remote_for_tests(api_key(&GEMINI), GEMINI.base_url.to_string(), GEMINI.model.to_string())
 }
 
 /// Every Gemini model reasons before it answers, and a tight budget comes back as pure

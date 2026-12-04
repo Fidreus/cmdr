@@ -27,7 +27,7 @@ use super::connection_check::{ModelListProtocol, probe_ai_endpoint};
 use super::smoke_providers::{ANTHROPIC, api_key, expect_ok};
 
 fn backend() -> AiBackend {
-    AiBackend::remote(
+    AiBackend::remote_for_tests(
         api_key(&ANTHROPIC),
         ANTHROPIC.base_url.to_string(),
         ANTHROPIC.model.to_string(),

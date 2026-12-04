@@ -276,6 +276,8 @@ export const notInDemo = {
   uninstallAi: AI,
   saveAiApiKey: AI,
   getAiApiKeyStatus: AI,
+  saveAiCustomHeaders: AI,
+  getAiCustomHeadersStatus: AI,
   deleteAiApiKey: AI,
   setLogLlmCalls: AI,
   answerToolAsk: AI,
