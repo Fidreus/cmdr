@@ -95,6 +95,8 @@ impl EngineEvents for RecordingEngineEvents {
 
 /// What [`FakeVolumes`] calls with each id it registers.
 type ArrivalListener = Arc<dyn Fn(&str) + Send + Sync>;
+/// One `on_folder_listed` listener.
+type FolderListener = Arc<dyn Fn(&str, &AppPath) + Send + Sync>;
 
 /// A volume registry the test fills: nothing is an archive, nothing routes but
 /// what [`FakeVolumes::route`] adds, and an id it doesn't hold is gone. A
@@ -105,6 +107,7 @@ type ArrivalListener = Arc<dyn Fn(&str) + Send + Sync>;
 pub struct FakeVolumes {
     volumes: Mutex<HashMap<String, Arc<dyn Volume>>>,
     arrival_listeners: Mutex<Vec<ArrivalListener>>,
+    folder_listeners: Mutex<Vec<FolderListener>>,
     routes: Mutex<Vec<FakeRoute>>,
     /// Set by [`Self::without_local_disk`]: the browser demo's shape, where no id
     /// is the local disk. `false` (the desktop's `"root"`) by default.
@@ -192,6 +195,16 @@ impl FakeVolumes {
         }
     }
 
+    /// A pane started listing `folder` on `volume_id`: tells every listener,
+    /// as the app's listing command does.
+    pub fn listed(&self, volume_id: &str, folder: &AppPath) {
+        // Outside the lock, so a listener may ask this registry back.
+        let listeners = self.folder_listeners.lock_ignore_poison().clone();
+        for listener in listeners {
+            listener(volume_id, folder);
+        }
+    }
+
     fn announce(&self, volume_id: &str) {
         // Outside both locks, so a listener may ask this registry back.
         let listeners = self.arrival_listeners.lock_ignore_poison().clone();
@@ -243,6 +256,9 @@ impl OperationVolumes for FakeVolumes {
     fn forget_archive_index(&self, _archive_path: &AppPath) {}
     fn on_volume_arrival(&self, listener: Box<dyn Fn(&str) + Send + Sync>) {
         self.arrival_listeners.lock_ignore_poison().push(Arc::from(listener));
+    }
+    fn on_folder_listed(&self, listener: Box<dyn Fn(&str, &AppPath) + Send + Sync>) {
+        self.folder_listeners.lock_ignore_poison().push(Arc::from(listener));
     }
     fn unregistered<'a>(&'a self, _volume_id: &'a str) -> VolumeAnswer<'a, UnregisteredVolume> {
         Box::pin(async { UnregisteredVolume::Gone })

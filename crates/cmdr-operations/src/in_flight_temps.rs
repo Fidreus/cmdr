@@ -118,7 +118,6 @@ use std::collections::BTreeSet;
 use std::path::Path;
 use std::sync::Arc;
 
-use super::host::EngineHost;
 use super::state::WriteOperationState;
 use super::sync_primitives::{self as primitives, Mutex, MutexGuard, Once, mpsc, thread};
 use cmdr_fs::ignore_poison::IgnorePoison;
@@ -229,25 +228,6 @@ impl Ledger {
     fn store(&self) -> MutexGuard<'_, Store> {
         primitives::lock_ignore_poison(&self.0.store)
     }
-
-    /// Asks the registry to tell this ledger when a volume arrives, once.
-    ///
-    /// Installed lazily, so an app whose ledger stays clean (the overwhelming
-    /// case) carries no listener at all. The listener is `host`'s registry's,
-    /// and the sweep it starts runs on `host`. It holds both weakly: a ledger
-    /// or an engine that's gone stops answering rather than living on in the
-    /// registry.
-    fn ensure_arrival_listener(&self, host: &Arc<EngineHost>) {
-        self.0.arrival_listener.call_once(|| {
-            let ledger = Arc::downgrade(&self.0);
-            let weak_host = Arc::downgrade(host);
-            host.volumes().on_volume_arrival(Box::new(move |volume_id: &str| {
-                if let (Some(inner), Some(host)) = (ledger.upgrade(), weak_host.upgrade()) {
-                    sweep::on_volume_arrival(&Ledger(inner), &host, volume_id);
-                }
-            }));
-        });
-    }
 }
 
 /// What one ledger's log holds, and what it claims exists.
@@ -277,6 +257,8 @@ struct Store {
     /// [`recorded`](Self::recorded), and volume-homed by construction — a local
     /// record has nothing to wait for.
     pending: BTreeSet<Record>,
+    /// The pending asides a listing tried this session (`in_flight_listeners.rs`).
+    tried_on_listing: BTreeSet<Record>,
 }
 
 /// Records a staged write's `temp` as a tracked [`ItemKind::Temp`] in `home`,
@@ -771,6 +753,9 @@ mod sweep;
 
 #[path = "in_flight_claim.rs"]
 mod claim;
+
+#[path = "in_flight_listeners.rs"]
+mod listeners;
 pub use claim::AlreadyClaimed;
 #[cfg(test)]
 use claim::read_recorded;

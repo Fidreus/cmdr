@@ -89,7 +89,11 @@ The remote ORIGINAL is byte-for-byte untouched until the very last swap:
   copy engine's file Overwrite lands the same way), so the remote edit inherits its one-step replace, its recorded
   aside, its refusal rules, and its outage settle instead of keeping a third copy of them. The ledger records each
   aside's destination, so nothing parses aside names back, and the next launch's (or arrival's) sweep restores an
-  orphaned original instead of the next edit in that folder.
+  orphaned original instead of the next edit in that folder. So does the next listing of its folder, once per session
+  (`Operations::on_folder_listed`, `../in_flight_sweep.rs` § "a listing settles a waiting aside"): the share never left,
+  so no arrival comes, and the folder the user opened is missing the archive. The sweep asks the server itself (a stat,
+  then a no-clobber rename) whether the name is free, ❌ never a listing compared byte for byte, so a case-insensitive
+  server answers in its own case rules.
 
 **The swap's ledger home is the parent's id** (`pull_apply_upload_swap`'s `parent_volume_id`). An archive edit's state
 names no destination volume (a move out extracts onto one volume and rewrites the archive on another), so the swap names

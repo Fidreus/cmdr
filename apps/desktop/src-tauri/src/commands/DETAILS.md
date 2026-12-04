@@ -8,7 +8,8 @@ Per-file function inventory and decision rationale. `CLAUDE.md` holds the must-k
   gets a Windows arm; every other module compiles everywhere. `commands/volumes.rs` serves every OS over the `volumes`
   seam: `../volumes/DETAILS.md` § "The seam".
 - **`file_system/`**: directory module split by operation type. `mod.rs` has `expand_tilde()`, re-exports, tests.
-  `listing.rs`: streaming + virtual-scroll listing, `find_first_fuzzy_match` (type-to-jump),
+  `listing.rs`: streaming + virtual-scroll listing (its start announces the folder to the write engine:
+  `operations_host::announce_folder_listed`), `find_first_fuzzy_match` (type-to-jump),
   benchmarking, `get_brief_column_text_widths` (per-column widest-filename text widths for Brief mode). The guarded
   row commands (`resort_listing`, `set_listing_include_hidden`, `get_selection_snapshot`) delegate to the
   listing subsystem; their committed-revision contract is `crates/cmdr-listing/DETAILS.md` § "Diff event coalescing".

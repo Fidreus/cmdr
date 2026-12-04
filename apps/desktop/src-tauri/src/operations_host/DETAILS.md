@@ -122,6 +122,11 @@ maps `unregistered_volumes::why_unregistered`'s answer onto the engine's `Unregi
 `routes_over_its_parent` is `path_routes_over_its_parent`, which reads the git portal's switch, so it stays app-side
 even though it's pure string work. Pinned by `volumes::tests::the_adapter_answers_from_the_live_registry`.
 
+`on_folder_listed` keeps its listeners in a static (`FOLDER_LISTENERS`) the listing command fires through
+`announce_folder_listed` as a pane starts a listing (`commands/file_system/listing.rs`), before the listing itself
+starts: the engine's ledger installs one only once it holds an original set aside, and puts such an original back when
+its folder is opened (`crates/cmdr-operations/src/in_flight_listeners.rs`). Empty, it's one lock per listing.
+
 ## Own writes (`own_writes.rs`)
 
 `AppOwnWrites` answers `OwnWrites::announce` with `downloads::note_pending_write_for_cmdr`, which no-ops while the

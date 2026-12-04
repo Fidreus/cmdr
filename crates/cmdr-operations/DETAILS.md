@@ -3138,11 +3138,13 @@ a rollback's own `rollback_skip_reason`), and `restore_move` refuses the rest de
 
 ## What the sweep does with each kind
 
-The persisted ledger records four shapes of thing, and exactly one of them is disposable. The rules run from two places
-— the engine's ledger claim at launch, and the volume registry's arrival announcement (a registration, or a registered
-volume reconnecting in place) — on the claiming engine's host, and ❗ they must stay ONE set: a leftover on a USB stick
-meets whichever happens first, so rules that drifted apart would make its fate depend on whether the drive was plugged
-in at launch.
+The persisted ledger records four shapes of thing, and exactly one of them is disposable. The rules run from three
+places — the engine's ledger claim at launch, the volume registry's arrival announcement (a registration, or a
+registered volume reconnecting in place), and a pane listing the folder a waiting ASIDE sits in
+(`Operations::on_folder_listed`, asides only, once per aside per session; why a listing may write at all:
+`src/in_flight_sweep.rs` module docs) — on the claiming engine's host, and ❗ they must stay ONE set: a leftover on a
+USB stick meets whichever happens first, so rules that drifted apart would make its fate depend on whether the drive was
+plugged in at launch.
 
 - **A temp** (`.cmdr-tmp-*`) holds bytes on their way in. Nothing else has them, so a leftover is garbage and goes. A
   local one that refuses its `unlink` is cleared (`uchg`, ACL) and retried once (`Surface::remove_temp`): an APFS clone

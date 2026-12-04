@@ -1,11 +1,15 @@
 //! What a launch, and a drive coming back, do with what the ledger recorded.
 //!
-//! One set of rules, run from two places: the engine's ledger claim at startup
-//! (`Operations::claim_ledger`), and the volume registry's arrival announcement
-//! whenever a volume a record waits on shows up. Both run on the claiming
-//! engine's host, which they're handed. ❗ They must stay ONE set. A leftover on a USB stick meets whichever
-//! of the two happens first, and rules that drifted apart would mean the drive's
+//! One set of rules, run from three places: the engine's ledger claim at startup
+//! (`Operations::claim_ledger`), the volume registry's arrival announcement
+//! whenever a volume a record waits on shows up, and a pane listing a folder
+//! that holds a waiting ASIDE (`Operations::on_folder_listed`). All run on the
+//! claiming engine's host, which they're handed, and the last two share one tail
+//! ([`settle_in_background`]). ❗ They must stay ONE set. A leftover on a USB stick meets whichever
+//! happens first, and rules that drifted apart would mean the drive's
 //! fate depended on whether it was plugged in at launch.
+//!
+//! Why a listing may write at all, and what it may settle: `in_flight_listeners.rs`.
 //!
 //! ## The rules, and the one thing none of them may do
 //!
@@ -112,9 +116,15 @@ pub(super) fn persisted_orphans(ledger: &Ledger, host: &EngineHost, locals: &[Re
 /// mount for 30-120 s. On a runtime worker that parks a thread the whole app
 /// shares. "It's only a handful of records" is today's shape, not a property: a
 /// drive back from a long trip can carry many.
-#[cfg(not(target_family = "wasm"))]
 pub(super) fn on_volume_arrival(ledger: &Ledger, host: &Arc<EngineHost>, volume_id: &str) {
     let claimed = ledger.claim_pending(volume_id);
+    settle_in_background(ledger, host, volume_id, claimed);
+}
+
+/// Settles `claimed`, records waiting on `volume_id`, off the caller's thread:
+/// the arrival's and a folder listing's shared tail, so the two can't drift.
+#[cfg(not(target_family = "wasm"))]
+pub(super) fn settle_in_background(ledger: &Ledger, host: &Arc<EngineHost>, volume_id: &str, claimed: Vec<Record>) {
     if claimed.is_empty() {
         return;
     }
@@ -139,11 +149,10 @@ pub(super) fn persisted_orphans(_ledger: &Ledger, _host: &EngineHost, _locals: &
     SweepTally::default()
 }
 
-/// The browser build's arrival sweep: the same rules, awaited on the page's
-/// event loop (no blocking pool, no `block_on`).
+/// The browser build's background settle: the same rules, awaited on the
+/// page's event loop (no blocking pool, no `block_on`).
 #[cfg(target_family = "wasm")]
-pub(super) fn on_volume_arrival(ledger: &Ledger, host: &Arc<EngineHost>, volume_id: &str) {
-    let claimed = ledger.claim_pending(volume_id);
+pub(super) fn settle_in_background(ledger: &Ledger, host: &Arc<EngineHost>, volume_id: &str, claimed: Vec<Record>) {
     if claimed.is_empty() {
         return;
     }
@@ -303,7 +312,7 @@ async fn settle_legacy(host: &EngineHost, temp: &RecordedTemp) -> Outcome {
 /// An app path as the `std::path` value the sweep's records and surfaces speak (native on
 /// the local surface, the stored text on a volume one), losslessly: the module's one
 /// crossing, until the ledger's volume records carry app paths.
-fn in_ledger(path: &AppPath) -> Cow<'_, Path> {
+pub(super) fn in_ledger(path: &AppPath) -> Cow<'_, Path> {
     path.as_std_legacy()
 }
 
