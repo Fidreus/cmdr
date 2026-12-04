@@ -353,9 +353,9 @@ export class ProviderSetupController {
    * through the backend's validator, whose per-row refusals land on `problem`.
    */
   handleHeadersChange(edits: CustomHeaderEdit[]): void {
-    const previous = new Map(this.#headerRows.map((row) => [row.id, row]))
+    const previous = this.#headerRows
     this.#headerRows = edits.map((edit) => {
-      const before = previous.get(edit.id)
+      const before = previous.find((row) => row.id === edit.id)
       const untouched =
         before !== undefined &&
         before.kept &&
@@ -483,8 +483,9 @@ export class ProviderSetupController {
     // after this save waits for its own.
     const ids = rows.map((row) => row.id)
     if (outcome.kind === 'refused') {
-      const problems = new Map(outcome.issues.map((issue) => [ids[issue.row], issue.problem]))
-      this.#headerRows = this.#headerRows.map((row) => ({ ...row, problem: problems.get(row.id) ?? null }))
+      const issues = outcome.issues
+      const problemOf = (id: string) => issues.find((issue) => ids[issue.row] === id)?.problem ?? null
+      this.#headerRows = this.#headerRows.map((row) => ({ ...row, problem: problemOf(row.id) }))
       return
     }
     this.#headerRows = this.#headerRows.map((row) => (ids.includes(row.id) ? { ...row, problem: null } : row))

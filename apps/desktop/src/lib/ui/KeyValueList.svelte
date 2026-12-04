@@ -1,21 +1,10 @@
-<script lang="ts" module>
-    /** One row: a name and its value, keyed by a stable `id` the caller mints. */
-    export interface KeyValueRow {
-        id: string
-        name: string
-        value: string
-        /** Shown in an empty value field, like "Saved" for a secret the app won't show back. */
-        valuePlaceholder?: string
-        /** Why this row can't be used, shown under it and announced with the fields. */
-        error?: string
-    }
-</script>
-
 <script lang="ts">
+    import { untrack } from 'svelte'
     import Button from './Button.svelte'
     import Icon from './Icon.svelte'
     import TextInput from './TextInput.svelte'
     import { tooltip } from '#lib/tooltip/tooltip.js'
+    import type { KeyValueRow } from './key-value-list-types'
 
     /**
      * An editable list of name + value pairs: HTTP headers, environment variables, tags. Each row is
@@ -67,8 +56,8 @@
         idPrefix,
     }: Props = $props()
 
-    /** Rows whose value is shown in plain text right now. Only meaningful with `secretValues`. */
-    let revealed = $state<Record<string, boolean>>({})
+    /** Ids of the rows whose value is shown in plain text right now. Only meaningful with `secretValues`. */
+    let revealed = $state<string[]>([])
     /** The name field to focus after an add, set until the new row renders. */
     let focusRowId = $state<string | null>(null)
     const nameInputs: Record<string, HTMLInputElement | undefined> = $state({})
@@ -91,7 +80,9 @@
         if (focusRowId === null) return
         const input = nameInputs[focusRowId]
         if (!input) return
-        input.focus()
+        untrack(() => {
+            input.focus()
+        })
         focusRowId = null
     })
 
@@ -104,7 +95,7 @@
     {#if rows.length > 0}
         <ul class="rows">
             {#each rows as row (row.id)}
-                {@const isRevealed = revealed[row.id] === true}
+                {@const isRevealed = revealed.includes(row.id)}
                 {@const describedBy = row.error ? errorId(row) : undefined}
                 {@const removeName = removeLabel(row.name)}
                 <li class="row">
@@ -148,7 +139,9 @@
                                         class="row-button hit-target"
                                         type="button"
                                         onclick={() => {
-                                            revealed = { ...revealed, [row.id]: !isRevealed }
+                                            revealed = isRevealed
+                                                ? revealed.filter((id) => id !== row.id)
+                                                : [...revealed, row.id]
                                         }}
                                         {disabled}
                                         aria-label={toggleLabel}

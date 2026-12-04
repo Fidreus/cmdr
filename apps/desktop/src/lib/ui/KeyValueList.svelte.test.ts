@@ -6,7 +6,8 @@
 
 import { describe, expect, it } from 'vitest'
 import { flushSync, mount, tick } from 'svelte'
-import KeyValueList, { type KeyValueRow } from './KeyValueList.svelte'
+import KeyValueList from './KeyValueList.svelte'
+import type { KeyValueRow } from './key-value-list-types'
 
 function mountList(initial: KeyValueRow[], secretValues = false) {
   const target = document.createElement('div')
@@ -41,7 +42,7 @@ function typeInto(input: HTMLInputElement, text: string) {
 const inputs = (target: HTMLElement) => Array.from(target.querySelectorAll<HTMLInputElement>('input'))
 const buttonNamed = (target: HTMLElement, name: string) =>
   Array.from(target.querySelectorAll('button')).find(
-    (b) => b.getAttribute('aria-label') === name || b.textContent?.trim() === name,
+    (b) => b.getAttribute('aria-label') === name || b.textContent.trim() === name,
   )
 
 describe('KeyValueList', () => {

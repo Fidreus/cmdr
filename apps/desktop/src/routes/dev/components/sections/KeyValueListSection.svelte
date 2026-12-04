@@ -1,6 +1,7 @@
 <script lang="ts">
     import SectionCard from '#lib/ui/SectionCard.svelte'
-    import KeyValueList, { type KeyValueRow } from '#lib/ui/KeyValueList.svelte'
+    import KeyValueList from '#lib/ui/KeyValueList.svelte'
+    import type { KeyValueRow } from '#lib/ui/key-value-list-types'
 
     let next = 0
     const newRowId = () => `demo-${String(++next)}`
