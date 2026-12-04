@@ -1396,7 +1396,7 @@
   "@errors.write.deviceDisconnected.suggestion": {
     "sourceHash": "f003d9c"
   },
-  "errors.write.deviceDisconnected.sided.destination.copy": "{total, plural, other {{volumeName} 断开了连接，这时 Cmdr 已往它拷贝了 {done} 个文件（共 # 个）。你的原文件都还在原处，没有被动过，所以什么都没丢失。}}",
+  "errors.write.deviceDisconnected.sided.destination.copy": "{total, plural, =1 {{volumeName} 断开了连接，这时 Cmdr 已往它拷贝了 {done} 个文件（共 # 个）。你的原文件还在原处，没有被动过，所以什么都没丢失。} other {{volumeName} 断开了连接，这时 Cmdr 已往它拷贝了 {done} 个文件（共 # 个）。你的原文件都还在原处，没有被动过，所以什么都没丢失。}}",
   "@errors.write.deviceDisconnected.sided.destination.copy": {
     "sourceHash": "d2310de"
   },

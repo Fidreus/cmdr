@@ -1397,7 +1397,7 @@
   "@errors.write.deviceDisconnected.suggestion": {
     "sourceHash": "f003d9c"
   },
-  "errors.write.deviceDisconnected.sided.destination.copy": "{total, plural, other {{volumeName} 斷線了，當時 Cmdr 已把 # 個檔案中的 {done} 個複製過去。你原本的檔案都還在原處，完全沒有被動過，什麼都沒被丟掉。}}",
+  "errors.write.deviceDisconnected.sided.destination.copy": "{total, plural, =1 {{volumeName} 斷線了，當時 Cmdr 已把 # 個檔案中的 {done} 個複製過去。你原本的檔案還在原處，完全沒有被動過，什麼都沒被丟掉。} other {{volumeName} 斷線了，當時 Cmdr 已把 # 個檔案中的 {done} 個複製過去。你原本的檔案都還在原處，完全沒有被動過，什麼都沒被丟掉。}}",
   "@errors.write.deviceDisconnected.sided.destination.copy": {
     "sourceHash": "d2310de"
   },

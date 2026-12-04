@@ -1725,7 +1725,7 @@
   "@errors.write.trashRefused.message.trashNotWritable": {
     "sourceHash": "f312676"
   },
-  "errors.write.trashRefused.message.noTrashForVolume": "{platform, select, macos {{count, plural, one {macOS hittade ingen papperskorg för # objekt.} other {macOS hittade ingen papperskorg för # objekt.}}} windows {{count, plural, one {Windows kunde inte använda Papperskorgen för # objekt.} other {Windows kunde inte använda Papperskorgen för # objekt.}}} other {{count, plural, one {Cmdr hittade ingen papperskorg för # objekt.} other {Cmdr hittade ingen papperskorg för # objekt.}}}}",
+  "errors.write.trashRefused.message.noTrashForVolume": "{platform, select, macos {{count, plural, one {macOS hittade ingen papperskorg för # objekt.} other {macOS hittade ingen papperskorg för # objekt.}}} windows {{count, plural, one {Windows kunde inte hitta Papperskorgen för # objekt.} other {Windows kunde inte hitta Papperskorgen för # objekt.}}} other {{count, plural, one {Cmdr hittade ingen papperskorg för # objekt.} other {Cmdr hittade ingen papperskorg för # objekt.}}}}",
   "@errors.write.trashRefused.message.noTrashForVolume": {
     "sourceHash": "fe7b856"
   },
