@@ -22,6 +22,7 @@
 //! - Rename: Find unique name like "file (1).txt"
 
 use cmdr_fs::app_path::{AppPath, AppPathBuf};
+use cmdr_fs::entry::FileEntry;
 use std::path::Path;
 use std::sync::Arc;
 
@@ -236,6 +237,7 @@ pub(super) async fn resolve_volume_conflict(
                 // one path.
                 let saved = saved.at(kind, LogPrivate::path(dest_path));
                 let effective = reduce_volume_conditional_resolution(
+                    state,
                     saved,
                     source_volume,
                     source_app,
@@ -244,7 +246,7 @@ pub(super) async fn resolve_volume_conflict(
                     source_size_hint,
                     dest_size_hint,
                 )
-                .await;
+                .await?;
                 return apply_volume_conflict_resolution(
                     effective,
                     dest_volume,
@@ -382,6 +384,7 @@ pub(super) async fn resolve_volume_conflict(
                     let answered =
                         answered_resolution_for_clash(response.resolution, kind, LogPrivate::path(dest_path));
                     let effective = reduce_volume_conditional_resolution(
+                        state,
                         answered,
                         source_volume,
                         source_app,
@@ -390,7 +393,7 @@ pub(super) async fn resolve_volume_conflict(
                         source_size,
                         dest_size,
                     )
-                    .await;
+                    .await?;
                     apply_volume_conflict_resolution(
                         effective,
                         dest_volume,
@@ -435,6 +438,7 @@ pub(super) async fn resolve_volume_conflict(
         }
         ConflictResolution::OverwriteSmaller | ConflictResolution::OverwriteOlder => {
             let effective = reduce_volume_conditional_resolution(
+                state,
                 resolution,
                 source_volume,
                 source_app,
@@ -443,7 +447,7 @@ pub(super) async fn resolve_volume_conflict(
                 source_size_hint,
                 dest_size_hint,
             )
-            .await;
+            .await?;
             apply_volume_conflict_resolution(
                 effective,
                 dest_volume,
@@ -469,9 +473,20 @@ pub(super) async fn resolve_volume_conflict(
 /// servers vary, MTP usually does); in that case `OverwriteOlder` skips,
 /// which is the safe default.
 ///
+/// A stat that FAILS is ❌ never an unknown value (#1694): it rides out a
+/// dropped share ([`through_outages`]), and an error the wait can't cure fails
+/// the item on its side, so the person's conditional is reported as not done
+/// rather than skipped with no word. Only `NotFound` is an answer (nothing to
+/// compare, so it skips).
+///
 /// `dest` is the destination twice: the engine's path the logs name, and the
 /// same path in the volume's spelling for its stats (the caller made it once).
+#[allow(
+    clippy::too_many_arguments,
+    reason = "both sides' volume, path, and size hint, plus the operation for the outage wait"
+)]
 async fn reduce_volume_conditional_resolution(
+    state: &Arc<WriteOperationState>,
     resolution: ConflictResolution,
     source_volume: &Arc<dyn Volume>,
     source_app: &AppPath,
@@ -479,16 +494,26 @@ async fn reduce_volume_conditional_resolution(
     (dest_path, dest_app): (&Path, &AppPath),
     source_size_hint: Option<u64>,
     dest_size_hint: Option<u64>,
-) -> ConflictResolution {
-    match resolution {
+) -> Result<ConflictResolution, PathedVolumeError> {
+    let source = Side {
+        volume: source_volume,
+        path: source_app,
+        role: PathRole::Source,
+    };
+    let dest = Side {
+        volume: dest_volume,
+        path: dest_app,
+        role: PathRole::Destination,
+    };
+    Ok(match resolution {
         ConflictResolution::OverwriteSmaller => {
             let src_size = match source_size_hint {
                 Some(s) => Some(s),
-                None => source_volume.get_metadata(source_app).await.ok().and_then(|m| m.size),
+                None => source.stat(state).await?.and_then(|m| m.size),
             };
             let dst_size = match dest_size_hint {
                 Some(s) => Some(s),
-                None => dest_volume.get_metadata(dest_app).await.ok().and_then(|m| m.size),
+                None => dest.stat(state).await?.and_then(|m| m.size),
             };
             match (src_size, dst_size) {
                 (Some(src), Some(dst)) if dst < src => ConflictResolution::Overwrite,
@@ -512,16 +537,8 @@ async fn reduce_volume_conditional_resolution(
             }
         }
         ConflictResolution::OverwriteOlder => {
-            let src_t = source_volume
-                .get_metadata(source_app)
-                .await
-                .ok()
-                .and_then(|m| m.modified_at);
-            let dst_t = dest_volume
-                .get_metadata(dest_app)
-                .await
-                .ok()
-                .and_then(|m| m.modified_at);
+            let src_t = source.stat(state).await?.and_then(|m| m.modified_at);
+            let dst_t = dest.stat(state).await?.and_then(|m| m.modified_at);
             match (src_t, dst_t) {
                 (Some(src), Some(dst)) if dst < src => ConflictResolution::Overwrite,
                 (Some(_), Some(_)) => {
@@ -543,6 +560,33 @@ async fn reduce_volume_conditional_resolution(
             }
         }
         other => other,
+    })
+}
+
+/// One side of a conditional's comparison, stat'd for the facts it compares.
+struct Side<'a> {
+    volume: &'a Arc<dyn Volume>,
+    path: &'a AppPath,
+    role: PathRole,
+}
+
+impl Side<'_> {
+    /// `get_metadata`, riding out a dropped share (a stat is safe to run
+    /// twice). A side that isn't there is an answer, with no facts to compare
+    /// (`None`, which skips); what the wait can't cure fails the item on this side.
+    async fn stat(&self, state: &Arc<WriteOperationState>) -> Result<Option<FileEntry>, PathedVolumeError> {
+        let asked = through_outages(state, &[self.volume], || async {
+            self.volume
+                .get_metadata(self.path)
+                .await
+                .map_err(|e| PathedVolumeError::new(self.role, self.path, e))
+        })
+        .await;
+        match asked {
+            Ok(entry) => Ok(Some(entry)),
+            Err(e) if matches!(e.error, VolumeError::NotFound(_)) => Ok(None),
+            Err(e) => Err(e),
+        }
     }
 }
 

@@ -985,6 +985,18 @@ missing metadata), so users running an MTP/SMB copy who picked one of these can 
 conflicts got skipped instead of being puzzled by silence. **The apply-to-all storage saves the _original_ conditional
 variant**, not the reduced one — subsequent conflicts re-run the comparison against their own files.
 
+- **Decision: a stat that FAILS while deciding a conditional fails the item; ❌ it is never "unknown metadata".**
+  Unknown means the side answered without the fact (a backend that doesn't surface `modified_at` or a size) or isn't
+  there (`NotFound`: nothing to compare); both still skip. Any other failure is the item's reported failure, named on
+  its side: the volume engine asks through `through_outages` first (a dropped share is waited out and the stat asked
+  again), then fails the item with the `PathedVolumeError`; the local engine (`conflict.rs::reduce_with_stats`) fails it
+  with the classified `io::Error`. **Why**: reading a failure as unknown skipped a file the person had approved for
+  overwrite, reported only as one more skip among many (#1694, found by the generated-sequences harness as a session
+  blip on one file's stat under `OverwriteOlder`). Pinned by
+  `transfer/volume/conflict_conditional_tests.rs::{a_conditional_whose_source_stat_fails_fails_the_item_instead_of_skipping, a_conditional_whose_destination_stat_fails_fails_on_the_destination}`,
+  `conflict_conditional_tests.rs::a_conditional_whose_source_stat_fails_fails_the_item_instead_of_skipping`, and
+  `fuzzing/judge_tests.rs::a_conditional_overwrite_rides_out_a_blip_on_its_stat`.
+
 **Replacing one kind of entry with another needs a person's consent, per SHAPE.** `Overwrite`, `OverwriteSmaller`, and
 `OverwriteOlder` all say "the entry at the destination is stale, put the source there", which is an answer about two
 FILES. Across types the act is a different one — replacing a folder with a file discards the folder, replacing a file

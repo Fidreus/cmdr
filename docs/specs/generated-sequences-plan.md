@@ -1127,7 +1127,13 @@ Findings before the fuzz lane runs, each to be triaged per loud rule 1 by the le
    `approved delivery missing: /notes.txt (b000|bip) should be Overwrite at test_side_a:/notes.txt, which holds a file (a000|aho)`.
    No byte is lost (both files stay, `files_skipped: 3`); the doc calls an unknown date's skip "the safe default", and
    doesn't say whether a failed read is an unknown date, so this may be a contract question for David. All three hand
-   hunts' "approved delivery missing" hits ran a conditional policy. Untriaged.
+   hunts' "approved delivery missing" hits ran a conditional policy. **Engine bug, fixed (#1694)**: a failed read is
+   never an unknown date. The volume reducer asks each stat through `through_outages` (a blip is waited out and asked
+   again) and fails the item on its side with what the wait can't cure; the local twin
+   (`conflict.rs::reduce_with_stats`) fails it with the classified `io::Error`. Only a side that answered without the
+   fact, or isn't there, still skips (`crates/cmdr-operations/DETAILS.md` § "Conditional conflict policies"). Replayed,
+   the blip is ridden out and the overwrite is attempted; WebDAV A refuses its landing's rename, so the step fails,
+   reported. Pinned as `fuzzing/judge_tests.rs::a_conditional_overwrite_rides_out_a_blip_on_its_stat`.
 
 6. **A move into a zip completes while sources it couldn't remove stay, reported nowhere** (M5 hand hunt; one step with
    an interrupt, or a delete-refusing personality with none). `archive_edit/copy_into.rs::delete_originals` only logs a

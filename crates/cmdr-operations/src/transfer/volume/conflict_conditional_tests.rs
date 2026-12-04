@@ -43,6 +43,11 @@ fn volume_with_file(name: &str, path: &str, size: u64, modified_at: Option<u64>)
     Arc::new(InMemoryVolume::with_entries(name, vec![entry]))
 }
 
+/// An operation's state for the reducer's outage wait.
+fn state() -> Arc<WriteOperationState> {
+    Arc::new(crate::testing::TestOperations::new().new_operation_state(std::time::Duration::from_millis(0)))
+}
+
 // ----- OverwriteSmaller -----
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -51,6 +56,7 @@ async fn volume_smaller_overwrites_when_dest_strictly_smaller_via_hints() {
     let dst: Arc<dyn Volume> = volume_with_file("dst", "/f.bin", 500, Some(100));
 
     let resolved = reduce_volume_conditional_resolution(
+        &state(),
         ConflictResolution::OverwriteSmaller,
         &src,
         app_path!("/f.bin"),
@@ -59,7 +65,8 @@ async fn volume_smaller_overwrites_when_dest_strictly_smaller_via_hints() {
         Some(1000),
         Some(500),
     )
-    .await;
+    .await
+    .expect("the stats answer");
 
     assert_eq!(resolved, ConflictResolution::Overwrite);
 }
@@ -70,6 +77,7 @@ async fn volume_smaller_skips_when_dest_equal_size() {
     let dst: Arc<dyn Volume> = volume_with_file("dst", "/f.bin", 500, Some(100));
 
     let resolved = reduce_volume_conditional_resolution(
+        &state(),
         ConflictResolution::OverwriteSmaller,
         &src,
         app_path!("/f.bin"),
@@ -78,7 +86,8 @@ async fn volume_smaller_skips_when_dest_equal_size() {
         Some(500),
         Some(500),
     )
-    .await;
+    .await
+    .expect("the stats answer");
 
     assert_eq!(
         resolved,
@@ -93,6 +102,7 @@ async fn volume_smaller_skips_when_dest_larger() {
     let dst: Arc<dyn Volume> = volume_with_file("dst", "/f.bin", 9999, Some(100));
 
     let resolved = reduce_volume_conditional_resolution(
+        &state(),
         ConflictResolution::OverwriteSmaller,
         &src,
         app_path!("/f.bin"),
@@ -101,7 +111,8 @@ async fn volume_smaller_skips_when_dest_larger() {
         Some(100),
         Some(9999),
     )
-    .await;
+    .await
+    .expect("the stats answer");
 
     assert_eq!(
         resolved,
@@ -120,6 +131,7 @@ async fn volume_smaller_falls_back_to_get_metadata_when_hints_missing() {
     let dst: Arc<dyn Volume> = volume_with_file("dst", "/f.bin", 500, Some(100));
 
     let resolved = reduce_volume_conditional_resolution(
+        &state(),
         ConflictResolution::OverwriteSmaller,
         &src,
         app_path!("/f.bin"),
@@ -128,7 +140,8 @@ async fn volume_smaller_falls_back_to_get_metadata_when_hints_missing() {
         None,
         None,
     )
-    .await;
+    .await
+    .expect("the stats answer");
 
     assert_eq!(
         resolved,
@@ -146,6 +159,7 @@ async fn volume_smaller_skips_when_dest_metadata_unavailable() {
     let dst: Arc<dyn Volume> = Arc::new(InMemoryVolume::new("dst")); // empty
 
     let resolved = reduce_volume_conditional_resolution(
+        &state(),
         ConflictResolution::OverwriteSmaller,
         &src,
         app_path!("/f.bin"),
@@ -154,7 +168,8 @@ async fn volume_smaller_skips_when_dest_metadata_unavailable() {
         None,
         None,
     )
-    .await;
+    .await
+    .expect("the stats answer");
 
     assert_eq!(resolved, ConflictResolution::Skip);
 }
@@ -167,6 +182,7 @@ async fn volume_older_overwrites_when_dest_strictly_older() {
     let dst: Arc<dyn Volume> = volume_with_file("dst", "/f.bin", 100, Some(1_600_000_000));
 
     let resolved = reduce_volume_conditional_resolution(
+        &state(),
         ConflictResolution::OverwriteOlder,
         &src,
         app_path!("/f.bin"),
@@ -175,7 +191,8 @@ async fn volume_older_overwrites_when_dest_strictly_older() {
         None,
         None,
     )
-    .await;
+    .await
+    .expect("the stats answer");
 
     assert_eq!(resolved, ConflictResolution::Overwrite);
 }
@@ -186,6 +203,7 @@ async fn volume_older_skips_when_dest_equal_mtime() {
     let dst: Arc<dyn Volume> = volume_with_file("dst", "/f.bin", 100, Some(1_600_000_000));
 
     let resolved = reduce_volume_conditional_resolution(
+        &state(),
         ConflictResolution::OverwriteOlder,
         &src,
         app_path!("/f.bin"),
@@ -194,7 +212,8 @@ async fn volume_older_skips_when_dest_equal_mtime() {
         None,
         None,
     )
-    .await;
+    .await
+    .expect("the stats answer");
 
     assert_eq!(resolved, ConflictResolution::Skip);
 }
@@ -205,6 +224,7 @@ async fn volume_older_skips_when_dest_strictly_newer() {
     let dst: Arc<dyn Volume> = volume_with_file("dst", "/f.bin", 100, Some(1_700_000_000));
 
     let resolved = reduce_volume_conditional_resolution(
+        &state(),
         ConflictResolution::OverwriteOlder,
         &src,
         app_path!("/f.bin"),
@@ -213,7 +233,8 @@ async fn volume_older_skips_when_dest_strictly_newer() {
         None,
         None,
     )
-    .await;
+    .await
+    .expect("the stats answer");
 
     assert_eq!(
         resolved,
@@ -230,6 +251,7 @@ async fn volume_older_skips_when_source_mtime_unknown() {
     let dst: Arc<dyn Volume> = volume_with_file("dst", "/f.bin", 100, Some(1_600_000_000));
 
     let resolved = reduce_volume_conditional_resolution(
+        &state(),
         ConflictResolution::OverwriteOlder,
         &src,
         app_path!("/f.bin"),
@@ -238,7 +260,8 @@ async fn volume_older_skips_when_source_mtime_unknown() {
         None,
         None,
     )
-    .await;
+    .await
+    .expect("the stats answer");
 
     assert_eq!(
         resolved,
@@ -253,6 +276,7 @@ async fn volume_older_skips_when_dest_mtime_unknown() {
     let dst: Arc<dyn Volume> = volume_with_file("dst", "/f.bin", 100, None);
 
     let resolved = reduce_volume_conditional_resolution(
+        &state(),
         ConflictResolution::OverwriteOlder,
         &src,
         app_path!("/f.bin"),
@@ -261,7 +285,8 @@ async fn volume_older_skips_when_dest_mtime_unknown() {
         None,
         None,
     )
-    .await;
+    .await
+    .expect("the stats answer");
 
     assert_eq!(
         resolved,
@@ -284,6 +309,7 @@ async fn volume_non_conditional_variants_pass_through_unchanged() {
         ConflictResolution::Rename,
     ] {
         let resolved = reduce_volume_conditional_resolution(
+            &state(),
             v,
             &src,
             app_path!("/f.bin"),
@@ -292,7 +318,8 @@ async fn volume_non_conditional_variants_pass_through_unchanged() {
             Some(100),
             Some(100),
         )
-        .await;
+        .await
+        .expect("the stats answer");
         assert_eq!(resolved, v, "Variant {v:?} must pass through unchanged");
     }
 }
@@ -306,6 +333,7 @@ async fn volume_smaller_ignores_mtime() {
     let dst: Arc<dyn Volume> = volume_with_file("dst", "/f.bin", 100, Some(1_700_000_000));
 
     let resolved = reduce_volume_conditional_resolution(
+        &state(),
         ConflictResolution::OverwriteSmaller,
         &src,
         app_path!("/f.bin"),
@@ -314,7 +342,8 @@ async fn volume_smaller_ignores_mtime() {
         Some(1000),
         Some(100),
     )
-    .await;
+    .await
+    .expect("the stats answer");
 
     assert_eq!(resolved, ConflictResolution::Overwrite);
 }
@@ -326,6 +355,7 @@ async fn volume_older_ignores_size() {
     let dst: Arc<dyn Volume> = volume_with_file("dst", "/f.bin", 9999, Some(1_600_000_000));
 
     let resolved = reduce_volume_conditional_resolution(
+        &state(),
         ConflictResolution::OverwriteOlder,
         &src,
         app_path!("/f.bin"),
@@ -334,7 +364,96 @@ async fn volume_older_ignores_size() {
         None,
         None,
     )
-    .await;
+    .await
+    .expect("the stats answer");
 
     assert_eq!(resolved, ConflictResolution::Overwrite);
+}
+
+/// A conditional the person approved is never quietly dropped (#1694): a stat
+/// of either side that fails while deciding it fails the item, reported and
+/// named, instead of reading as "date unknown" and skipping with no word. The
+/// generated-sequences harness found it as a session blip on the source's stat
+/// during a move under `OverwriteOlder`; here the source's stat stays refused.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_conditional_whose_source_stat_fails_fails_the_item_instead_of_skipping() {
+    let engine = crate::testing::TestOperations::new();
+    let source = volume_with_file("src", "/f.bin", 100, Some(1_700_000_000));
+    source.set_stat_failing(Path::new("/f.bin"));
+    let source_dyn: Arc<dyn Volume> = source.clone();
+    let dest = volume_with_file("dst", "/f.bin", 100, Some(1_600_000_000));
+    let dest_dyn: Arc<dyn Volume> = dest.clone();
+    let state = Arc::new(engine.new_operation_state(std::time::Duration::from_millis(0)));
+    let apply_to_all = std::sync::Mutex::new(ApplyToAll::default());
+
+    for policy in [ConflictResolution::OverwriteOlder, ConflictResolution::OverwriteSmaller] {
+        let config = VolumeCopyConfig {
+            conflict_resolution: policy,
+            ..VolumeCopyConfig::default()
+        };
+        let result = resolve_volume_conflict(
+            &source_dyn,
+            app_path!("/f.bin"),
+            &dest_dyn,
+            app_path!("/f.bin"),
+            &config,
+            &crate::event_sinks::CollectorEventSink::new(),
+            "op-conditional-stat-fails",
+            &state,
+            &apply_to_all,
+            // No size hints, so `OverwriteSmaller` has to ask too.
+            None,
+            None,
+            Some(false),
+        )
+        .await;
+        let err = result.expect_err("a failed stat fails the item, never skips it");
+        assert_eq!(err.role, PathRole::Source, "{policy:?}: {err:?}");
+        assert!(
+            matches!(err.error, VolumeError::IoError { .. }),
+            "{policy:?}: the stat's own error, got {err:?}"
+        );
+    }
+}
+
+/// The destination's side of the same rule (#1694): its stat refused while a
+/// conditional is decided fails the item on the destination, under both
+/// conditionals.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_conditional_whose_destination_stat_fails_fails_on_the_destination() {
+    use super::super::faulty_volume::{FaultyOp, FaultyVolume};
+    let src: Arc<dyn Volume> = volume_with_file("src", "/f.bin", 1000, Some(1_700_000_000));
+    for policy in [ConflictResolution::OverwriteOlder, ConflictResolution::OverwriteSmaller] {
+        let faulty = FaultyVolume::wrapping(volume_with_file("dst", "/f.bin", 100, Some(1_600_000_000)))
+            .failing_call(
+                FaultyOp::GetMetadata,
+                1,
+                VolumeError::PermissionDenied {
+                    path: "/f.bin".into(),
+                    raw_os_error: None,
+                },
+            )
+            .arc();
+        let dst: Arc<dyn Volume> = faulty.clone();
+
+        let result = reduce_volume_conditional_resolution(
+            &state(),
+            policy,
+            &src,
+            app_path!("/f.bin"),
+            &dst,
+            (Path::new("/f.bin"), app_path!("/f.bin")),
+            Some(1000),
+            None,
+        )
+        .await;
+
+        assert!(faulty.fault_fired(FaultyOp::GetMetadata), "{policy:?}");
+        let err = result.expect_err("a failed stat fails the item, never skips it");
+        assert_eq!(err.role, PathRole::Destination, "{policy:?}: {err:?}");
+        assert!(
+            matches!(err.error, VolumeError::PermissionDenied { .. }),
+            "{policy:?}: {err:?}"
+        );
+    }
 }

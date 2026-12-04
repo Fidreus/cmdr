@@ -324,3 +324,40 @@ fn a_copy_into_its_own_subfolder_stops_when_the_guards_probe_fails() {
         ran.steps[0]
     );
 }
+
+/// The M4 hunt's second finding (#1694), the plan's input as found: a move
+/// from WebDAV (B, behind an outage) of `/a`, `/café.txt`, and `/notes.txt`
+/// onto WebDAV A's root under `OverwriteOlder`, with a session blip on B's stat
+/// of `/notes.txt` while the conditional is decided. That failure read as "date
+/// unknown" and skipped the approved overwrite with no word; the stat now rides
+/// out the blip, so the overwrite is attempted, and A (which refuses renames)
+/// turns its landing down: a failure the person is told about.
+#[test]
+fn a_conditional_overwrite_rides_out_a_blip_on_its_stat() {
+    let program = Program::decode(&[
+        0x4c, 0x93, 0x12, 0xc3, 0x30, 0x72, 0xce, 0x98, 0x1a, 0xaa, 0x58, 0x3d, 0xff, 0x11,
+    ]);
+    let ran = run_program(&program);
+    let transfer = transfer_of(&ran);
+    assert!(transfer.is_move, "{transfer:?}");
+    assert_eq!(transfer.sources, ["/a", "/café.txt", "/notes.txt"], "{transfer:?}");
+    assert!(
+        matches!(
+            &ran.steps[0].interrupt,
+            super::super::run::InterruptFate::Fired(fired) if fired.method == "get_metadata" && fired.side == Side::B
+        ),
+        "the blip hit B's stat: {:?}",
+        ran.steps[0].interrupt
+    );
+    assert!(
+        matches!(
+            &ran.steps[0].terminal,
+            Some(super::Terminal::Failed(failed)) if matches!(
+                &failed.error,
+                crate::types::WriteOperationError::PermissionDenied { path, .. } if path == "/notes.txt"
+            )
+        ),
+        "the overwrite was attempted and A refused its landing: {:?}",
+        ran.steps[0].terminal
+    );
+}

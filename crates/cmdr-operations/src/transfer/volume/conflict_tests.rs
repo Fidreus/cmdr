@@ -421,7 +421,7 @@ impl Volume for StatCounting {
     fn get_metadata<'a>(
         &'a self,
         path: &'a AppPath,
-    ) -> std::pin::Pin<Box<dyn Future<Output = Result<cmdr_fs::entry::FileEntry, VolumeError>> + Send + 'a>> {
+    ) -> std::pin::Pin<Box<dyn Future<Output = Result<FileEntry, VolumeError>> + Send + 'a>> {
         self.stats.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
         self.inner.get_metadata(path)
     }
