@@ -62,7 +62,7 @@ export function createViewerNavigation<OpenResult>(deps: ViewerNavigationDeps<Op
     try {
       result = await deps.open(path)
     } catch (e) {
-      deps.log.warn('Opening a linked file didn’t work: {error}', { error: String(e) })
+      deps.log.warn('Opening a linked file didn’t work: {error}', { error: e })
       addToast(openFailureCopy(e), { level: 'warn' })
       return false
     } finally {
@@ -126,7 +126,7 @@ export function createViewerNavigation<OpenResult>(deps: ViewerNavigationDeps<Op
             return
         }
       } catch (e) {
-        deps.log.warn('Following a Markdown link didn’t work: {error}', { error: String(e) })
+        deps.log.warn('Following a Markdown link didn’t work: {error}', { error: e })
         addToast(tString('viewer.markdown.link.unreadable'), { level: 'warn' })
       }
     },
