@@ -21,6 +21,9 @@ by hand or edit the comment's `Rating:` line; the cron never overwrites a field 
 - **`windows`** (`getcmdr/cmdr`): the Windows port and Windows-only behavior; the umbrella is #942.
 - **`frontend`** (`getcmdr/cmdr`): app-wide frontend work that no feature area owns, like the design system, shared CSS,
   and UI primitives.
+- **`needs-human`** (`getcmdr/cmdr`): a Renovate PR the finisher couldn't finish; its comment names the paths and why.
+  The workflow adds it, creates it if missing, and takes it off after a clean finish
+  (`docs/guides/update-dependencies.md` § The Renovate finisher). Not for issues.
 
 ## Severity
 

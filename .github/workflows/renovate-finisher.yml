@@ -12,8 +12,8 @@ name: Renovate finisher
 #   still Renovate's own commit and whose `CI OK` isn't green, minus the heads a push run already
 #   finished or is finishing. A finisher fix that lands then reaches the PRs it would have saved
 #   without waiting for Renovate's next push (#1599 sat red on a refusal the fix had since allowed).
-# - Every head goes through the same two-job run, with the same trust split and path lists; this
-#   file only picks heads, never checks out or runs repo code, and holds no write permission.
+# - Every head goes through the same run, with the same trust split and path lists; this file
+#   only picks heads, never checks out or runs repo code, and its picker job only reads.
 
 on:
   push:
@@ -109,9 +109,12 @@ jobs:
       max-parallel: 4
       matrix:
         target: ${{ fromJSON(needs.targets.outputs.targets) }}
-    # The cap for every job of the called run; each job there asks for less.
+    # The cap for every job of the called run; each job there asks for less, and only its `report`
+    # job (no repo code, no secret) takes the two writes, to label and comment on the PR.
     permissions:
       contents: read
+      issues: write
+      pull-requests: write
     uses: ./.github/workflows/renovate-finisher-run.yml
     with:
       branch: ${{ matrix.target.branch }}

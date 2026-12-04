@@ -80,8 +80,17 @@ doesn't expose).
   `scripts/land/`, or `vendor/`, and never a manifest, lock, toolchain pin, or policy file (`Cargo.toml`,
   `package.json`, `.cargo/config.toml`, the root `Cargo.lock`, pnpm's lock and workspace files, `.mise.toml`,
   `rust-toolchain.toml`, `deny.toml`, `osv-scanner.toml`), whatever the extension. Any other change, or a deletion,
-  fails the run and commits nothing: something besides a fixer touched the tree, and the branch needs a human. The lists
-  live in the run file's "Refuse anything a fixer doesn't own" step.
+  commits nothing: something besides a fixer touched the tree, and the branch needs a human. The lists live in the run
+  file's "Refuse anything a fixer doesn't own" step.
+- **Loud when stuck**: the run's `report` job comments on the PR and adds the `needs-human` label (creating it if
+  missing) when `commit` refuses (naming each path and why), the change list is malformed, a fixer couldn't finish (even
+  with nothing to commit), the regenerate job stopped in setup, or GitHub turned the commit down; then it reds the run.
+  One comment per head (a hidden `<!-- renovate-finisher: <sha> -->` marker), so the daily retry doesn't repeat it. A
+  later clean finish of the branch takes the label off. A head that moved meanwhile stays quiet: its own run reports.
+- **Which token labels and comments**: the job's `GITHUB_TOKEN` with `issues: write` and `pull-requests: write`, granted
+  to `report` alone (the caller's `finish` job caps the run at that; `regenerate` and `commit` ask for
+  `contents: read`). `report` runs no repo code and holds no secret. The App stays Contents-only on purpose: it holds
+  the key that can push to automerging branches, so it gets no extra reach.
 - **No loop, and Renovate keeps the branch**: the finisher's commit fails the trigger's author test, and
   `gitIgnoredAuthors` in `renovate.json` lists its email, so Renovate still treats the branch as unmodified: it keeps
   rebasing it (dropping the finisher's commit, which the next run makes again) and merges it on green.
