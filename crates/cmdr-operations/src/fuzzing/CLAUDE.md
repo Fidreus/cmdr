@@ -41,6 +41,8 @@ target's call, and its digest mode). Bit layouts, table sources, and every deter
   prompt parked on a blocking thread.
 - **A seed's bytes come from its listed program**: change `seeds.rs`, then rewrite the folder with
   `CMDR_SEQ_WRITE_SEEDS=1` (`DETAILS.md` § "Seeds and the replay"); the sync test fails on drift.
+- **A finding is a bug or a harness fault, ❌ never a seed to tune away**, and ❌ never weaken an oracle clause to pass
+  a program (that needs David's OK). Classes and the fix loop: `DETAILS.md` § "A finding, start to end".
 - **Every step is judged by the step oracle** (`transfer::volume::assert_step_was_safe`), ❌ never by an inline assert
   here: the clauses and their messages live in `../transfer/volume/safety_oracle/step.rs` (`messages`, each a mutant
   record's `expect`).

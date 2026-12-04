@@ -3024,6 +3024,12 @@ transitions or new cancel paths must:
    for keyboard-shortcut triggers, see `docs/testing.md` § "❌ Synthesized F-key dispatches".
 4. **Run `cargo mutants -p cmdr-operations --file crates/cmdr-operations/src/<file>.rs`** after substantial changes; the
    engine has ~85-90% mutation score per file and shouldn't regress. See `docs/testing.md` § "Process".
+5. **Keep the generated sequences green.** `src/fuzzing/` drives the volume engine through the managed starts with
+   generated programs (two `InMemoryVolume`s playing real backends, zip steps, one interrupt per step at an exact call),
+   judged by the step oracle in `transfer/volume/safety_oracle/`. Its seeds replay on every land (`replay_shard_*`); a
+   change that reorders an I/O walk or mints a new random name needs the seeded determinism cell. It doesn't reach the
+   local-disk engine, real backend bytes, or a process crash. Replaying, shrinking, and adding a seed:
+   `src/fuzzing/DETAILS.md` § "A finding, start to end".
 
 ### Test isolation: an engine of the test's own
 

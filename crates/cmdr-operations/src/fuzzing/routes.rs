@@ -1,5 +1,5 @@
-//! The routes the engine picks per volume pair (`docs/specs/generated-sequences-plan.md`
-//! § "How the engine picks a route", plus the archive forks), each told from a
+//! The routes the engine picks per volume pair (what picks each: `DETAILS.md`
+//! § "Routes"), plus the archive forks, each told from a
 //! step's slice of the call trace, so a seed can name the routes it reaches
 //! and a corpus replay can say which none reached. What a route's detector
 //! reads: `DETAILS.md` § "Routes".

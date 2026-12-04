@@ -683,8 +683,9 @@ is an ordinary member.
   watcher event IDs and `sinceWhen` replay, and the panes' per-listing watch every event (lost-history flags anchored
   above the folder included). macOS-only. See `crates/fsevent-stream/CLAUDE.md`
 - `fuzz/` (repo root, outside the workspace): libFuzzer targets for the parsers that read bytes someone else chose (ADB,
-  WebDAV, S3, archives, PDF, image headers), reached through each crate's `fuzzing` feature. Run by `pnpm check fuzz`
-  and the slow CI lane. See `fuzz/CLAUDE.md`
+  WebDAV, S3, archives, PDF, image headers), plus `write_sequences`, generated write-engine sequences judged by the
+  safety oracle (`crates/cmdr-operations/src/fuzzing/CLAUDE.md`), reached through each crate's `fuzzing` feature. Run by
+  `pnpm check fuzz` and the slow CI lane. See `fuzz/CLAUDE.md`
 
 ## Other apps
 

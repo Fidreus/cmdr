@@ -291,7 +291,7 @@ jobs:
           CMDR_FUZZ_SECONDS: ${{ steps.length.outputs.seconds }}
           CMDR_FUZZ_LOG_DIR: ${{ runner.temp }}/fuzz-logs
 
-      # What the yield report reads (`docs/specs/generated-sequences-plan.md`): the grown
+      # What the yield report reads (`docs/notes/generated-sequences-yield-2026-12-04.md`): the grown
       # corpus (the witness cell replays it for unreached routes) and libFuzzer's log
       # (coverage and exec/s as the run went). An Actions cache can't be downloaded.
       - name: Upload the corpus and the fuzz log

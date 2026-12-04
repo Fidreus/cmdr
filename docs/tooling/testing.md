@@ -92,6 +92,15 @@ libFuzzer targets for the ADB, WebDAV, S3, NFS, archive, PDF, and image parsers 
 workspace, pinned nightly). `pnpm check fuzz` runs every target for `CMDR_FUZZ_SECONDS` (default 60); CI runs it for 20
 minutes per target in `slow-checks.yml`. Targets, adding one, and the reproduce-and-fix loop: `fuzz/DETAILS.md`.
 
+### Generated write sequences (`write_sequences`)
+
+One fuzz target isn't a parser: it turns its bytes into a short program of copies, moves, deletes, and zip steps over
+two `InMemoryVolume`s, each playing a real backend, with one interrupt per step at an exact volume call, and judges
+every step with the write engine's safety oracle. Its committed seeds replay on every land (`replay_shard_*`, nextest);
+the fuzzing runs nightly in its own `slow-checks.yml` jobs (30 minutes, five hours on Sundays). It doesn't touch real
+backend bytes (those stay on the Docker suites and hardware) or the local-disk engine. Replaying, shrinking, adding a
+seed: `crates/cmdr-operations/src/fuzzing/DETAILS.md` § "A finding, start to end".
+
 ### Miri (undefined behavior in `unsafe` Rust)
 
 Miri interprets tests and stops at undefined behavior a native run executes silently: an out-of-bounds read, a reference

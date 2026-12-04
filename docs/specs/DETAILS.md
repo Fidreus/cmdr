@@ -39,10 +39,6 @@ Read this before adding, wiping, or reorganizing a spec.
   on its own, then the Windows arms behind them, then native feel. Phases 0–5 are done (a one-line index each); the plan
   keeps the live "Windows build state" register, the open tasks, and the open decisions for David. Evidence and the
   build log in `docs/notes/windows-port/`. Issue: [#942](https://github.com/getcmdr/cmdr/issues/942).
-- `generated-sequences-plan.md`: **The write engine's safety grids test only the orderings people thought of, so an
-  ordering nobody wrote could lose data unnoticed.** Phase 1: generated operation sequences on `InMemoryVolume` pairs
-  with drawn backend personalities, zip edits included, judged by a grown safety oracle, as a cargo-fuzz target plus a
-  weekly hunt. Issue: [#881](https://github.com/getcmdr/cmdr/issues/881).
 - `dropbox-sync-status-linux.md`: **Cloud badges on Linux, which today are simply absent.** Holds the Dropbox socket
   protocol research and what a Linux arm needs. Issue: [#288](https://github.com/getcmdr/cmdr/issues/288).
 

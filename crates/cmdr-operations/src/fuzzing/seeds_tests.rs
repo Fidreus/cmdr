@@ -11,7 +11,7 @@ use crate::fuzzing::program::{MAX_INPUT_LEN, Program};
 use crate::fuzzing::routes::{self, Route};
 use crate::fuzzing::run::{InterruptFate, Ran, StepOutcome, run_program};
 
-/// The plan's cap on committed seeds, which keeps every shard inside nextest's 8 s.
+/// The cap on committed seeds, which keeps every shard inside nextest's 8 s.
 const MAX_SEEDS: usize = 64;
 /// The replay's shards: one `#[test]` each, so they run side by side.
 const SHARDS: usize = 8;

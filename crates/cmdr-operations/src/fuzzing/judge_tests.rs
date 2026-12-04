@@ -220,9 +220,8 @@ fn a_delete_takes_only_its_targets_and_trips_clause_1_when_a_bystander_goes() {
     trips(USER_BYTES_LOST, &program, tamper);
 }
 
-/// The harness's first finding (#1691), the minimal program from the plan's
-/// yield section: a move of `/cafe\u{301}.txt` and `/caf\u{e9}.txt` (one name
-/// in NFD and NFC) from SFTP into SMB's empty `/inbox` under Overwrite. The
+/// The harness's first finding (#1691), its minimal program: a move of
+/// `/cafe\u{301}.txt` and `/caf\u{e9}.txt` (one name in NFD and NFC) from SFTP into SMB's empty `/inbox` under Overwrite. The
 /// second used to overwrite the first's landing after its source was swept, so
 /// the first's bytes were on neither side; now the later twin is skipped and
 /// keeps its source. The oracle judges every clause clean.
@@ -300,7 +299,7 @@ fn a_leftover_temp_carried_under_a_cross_type_rename_is_a_delivery() {
     );
 }
 
-/// The interrupt hand hunt's first finding (#1693), the plan's input as found: a
+/// The interrupt hand hunt's first finding (#1693), its input as found: a
 /// same-volume SMB copy of `/album`, `/inbox`, and `/x.txt` into
 /// `/album/inner`, with the guard's folder probe of `/album` refused (call 0).
 /// That error read as "not a folder", so the copy nested about 65 levels of
@@ -325,7 +324,7 @@ fn a_copy_into_its_own_subfolder_stops_when_the_guards_probe_fails() {
     );
 }
 
-/// The interrupt hand hunt's second finding (#1694), the plan's input as found: a move
+/// The interrupt hand hunt's second finding (#1694), its input as found: a move
 /// from WebDAV (B, behind an outage) of `/a`, `/café.txt`, and `/notes.txt`
 /// onto WebDAV A's root under `OverwriteOlder`, with a session blip on B's stat
 /// of `/notes.txt` while the conditional is decided. That failure read as "date
@@ -362,7 +361,7 @@ fn a_conditional_overwrite_rides_out_a_blip_on_its_stat() {
     );
 }
 
-/// The M5 hunt's first finding (#1695), the plan's input as found: a move of
+/// The zip hand hunt's first finding (#1695), its input as found: a move of
 /// SFTP A's `/a/notes.txt` (behind an outage) into WebDAV B's `/box.zip`
 /// under `Overwrite`, with the session gone at call 5. The edit commits, and
 /// the source's delete meets the dropped session the wait can't bring back:
@@ -392,7 +391,7 @@ fn a_move_into_a_zip_whose_source_stays_says_so() {
     );
 }
 
-/// The M5 hunt's second finding (#1696). As found, it ran on one S3 bucket,
+/// The zip hand hunt's second finding (#1696). As found, it ran on one S3 bucket,
 /// whose double then renamed nothing; since S3 renames as S3 does, that swap
 /// lands, so this is the same shape on a share that refuses renames: SFTP A
 /// (renames refused, behind an outage) holds `/box.zip`, and its `/album` and

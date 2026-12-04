@@ -1,7 +1,50 @@
 # Generated write sequences: details
 
-Plan and decisions in flight: `docs/specs/generated-sequences-plan.md` (getcmdr/cmdr#881). This file describes what's
-built.
+The harness behind getcmdr/cmdr#881's first part: generated operation sequences on `InMemoryVolume` pairs, each side
+playing a real backend, through the managed starts a click reaches, zip edits and moves out of a zip included, every
+step judged by the step oracle. What it has found so far, and the case for crash-state enumeration next:
+`docs/notes/generated-sequences-yield-2026-12-04.md`.
+
+## Scope
+
+- **Covered**: the volume engine (`transfer/volume/`) on every route a backend's capabilities pick (§ "Routes"), the
+  archive forks (copy and move into a zip, extract and move out, edits inside), volume deletes, an outside writer's
+  touch, and one interrupt per step at an exact volume call (§ "Interrupts").
+- **Not covered, deliberately**: real backend code (SMB bytes, MTP over USB, WebDAV and S3 quirks), which stays on the
+  Docker conformance suites and hardware tests (`docs/tooling/testing.md`); the local-disk engine (`transfer/copy/`,
+  `transfer/move_op/`: a double has no `local_path`, so `copy_between_volumes`' both-local shortcut never fires); a
+  process crash mid-op and the startup recovery after it (the in-flight ledger runs unpersisted under
+  `TestOperations::new()`, so `LandingNotRecorded` is out of reach); journal undo through `rollback::Reversal`; trash,
+  rename as an op, bulk rename, and fresh compress; compressed tar and 7z sources (`sequential_extract.rs`: the world
+  builds zips only).
+
+## Decisions
+
+- **A cargo-fuzz target, ❌ not proptest as the hunter.** Coverage feedback finds an ordering nobody wrote (a
+  rename-refusing personality, an Overwrite clash, and a rollback at the seventh call reach a landing arm random
+  programs rarely hit), the lane already has seeds, a cached corpus, artifacts, and the reproduce loop, and the
+  property-mutants rule has a `fuzz` kind and no proptest one. Structural shrinking, proptest's strength, is
+  `shrink.rs`.
+- **The managed starts, ❌ not the inner drivers.** They run routing, both zip forks, admission, the settle contract,
+  and cancel and rollback through `cancel_write_operation`, which is where a sequence goes wrong between steps, and
+  they're the only way to reach the zip routes.
+- **The per-land replay judges by verdict, ❌ never by digest.** Nextest builds without `tokio_unstable`, so tokio's RNG
+  is unseeded there; comparing digests would flake. Exact trace determinism is checked only in the seeded fuzz build (§
+  "Determinism", and the CI job's determinism step).
+- **Production keeps tokio's unbiased `select!`**: ❌ no `biased;` edits under `src/`. Only the fuzz build seeds tokio's
+  RNG (`rng_seed` exists only under `--cfg tokio_unstable`).
+- **Mutants are one real source edit each, rebuilt per record.** A single build with mutants switched at runtime was
+  considered and rejected: a record proves something only because the runner edits the REAL line and `mutant-records`
+  fails the day its `find` stops occurring; a switch is a second hand-written copy of the bug beside the real code, it
+  would plant mutant branches in `src/` and in the hunted build, and an input-level switch would be flipped by libFuzzer
+  and reported as a finding.
+- **Own CI jobs, one corpus**: the `fuzz` and `property-mutants` jobs were full, so this target runs in
+  `fuzz-write-sequences` and `property-mutants-write-sequences` (§ "The fuzz target and its jobs"). The weekly five-hour
+  hunt is the same job with a longer clock: one corpus cache, one `report` wiring, one budget.
+- **Replay budget**: at most 64 seeds in eight shards, each well under nextest's 8 s cap with no override and ❌ no
+  timing assert (it flakes on a loaded runner). A seed that pushes a shard past about 2.5 s gets a shorter program.
+- **`-max_len` is `MAX_INPUT_LEN`** (56), so libFuzzer spends no mutation on bytes the decoder ignores; a Go test reads
+  the Rust constant so the two can't drift.
 
 ## Personalities
 
@@ -49,6 +92,9 @@ ADB too), not only SMB's slider. Why: each of those backends sizes its window fr
 Decision: "starts disconnected" is an outage-double state, never `with_connection_state(Disconnected)` on a plain
 double. Why: a plain double still serves every call, so it would report a dropped session while answering like a live
 one, which no backend does.
+
+Decision: no capacity bit. Why: a full disk is the `StorageFull` interrupt at call `k`, one mechanism for one fault; a
+persistent bit earns its place only where the fault is persistent in real life (a share that refuses every delete).
 
 ### The pair rules (`Pair::normalize`)
 
@@ -115,7 +161,8 @@ archive's folders (root first) for a step into it or a new folder.
   to depth one (Flat), two (Nested), or three (Deep, Mirrored). Mirrored gives side B side A's picks. A pick whose path
   the tree already holds as the other kind is left out, the same way every run.
 - **Bytes**: a `<side><pool index>|` prefix and a filler, so no two files share bytes; sizes are small (16–63 bytes), a
-  chunk plus one (crosses the double's 64 KiB stream chunk), or three chunks. A touch writes `t<n>|` bytes.
+  chunk plus one (crosses the double's 64 KiB stream chunk), or three chunks. A touch writes `t<n>|` bytes. No empty
+  files: the oracle tracks a file by its bytes, and two empty files are indistinguishable.
 - **Dates**: fixed instants from 2020-09-13 over three years, a touch's after all of them, and every store's clock
   frozen at 2100-01-01 (`personality::FROZEN_CLOCK`), so whatever the engine writes is newer than the world, as on the
   real clock.
@@ -157,6 +204,8 @@ archive's folders (root first) for a step into it or a new folder.
 - **What the oracle learns**: a session gone exempts its side's scratch for that step, and a delete the interrupt fired
   on (a fault answered it, or it met the dropped session) exempts what sits at its path (`Leniency`,
   `../transfer/volume/DETAILS.md` § "The step oracle"): the volume turned that delete down.
+- **Decision**: no cancel-at-progress kind. **Why**: progress fires between volume calls, so a cancel at call `k`
+  already reaches every point a progress cancel would, at finer grain, through the one counter.
 - **Decision**: the firing lives in the forward macro's `traced by` shape (the hook answers a `Firing`), ❌ not in
   hand-written `ScriptedVolume` methods. **Why**: the full forward is what keeps every answer the inner volume's, and a
   hand-written method per fallible call would be ~90 bodies to keep in step with the trait.
@@ -304,7 +353,8 @@ different calls or ended differently until the named fix.
   seeds from the committed bytes twice, then again in reverse. Each run passes the oracle, makes no call off the
   runtime, leaves the fallback runtime unbuilt, refuses no start, acts in every step, fires every drawn interrupt, and
   reaches every route its seed names. Verdicts only, no digests (tokio's RNG is unseeded here). Shard times (2026-12-04,
-  dev profile, Apple-silicon laptop, 36 seeds): 0.33–0.70 s each, under the 2.5 s budget per shard.
+  dev profile, Apple-silicon laptop, 43 seeds, `cargo nextest run -p cmdr-operations replay_shard`): 0.60–1.10 s each,
+  under the 2.5 s budget per shard.
 - **What the seeds cover**: one program per backend row reaching its route (a Local source onto SMB; an Overwrite onto
   SMB and NFS in one step, onto SFTP through the aside, onto S3 in place; a same-volume copy on SMB, SFTP, and ADB on
   the server; a WebDAV destination; S3 moving a folder by copy and a file by one rename; an MTP phone through the serial
@@ -320,16 +370,32 @@ different calls or ended differently until the named fix.
 
 ## Routes (`routes.rs`)
 
-`Route` lists every route the engine picks for a pair (`docs/specs/generated-sequences-plan.md` § "How the engine picks
-a route") plus the archive forks; `the_seeds_name_every_route` holds the seeds to all of them. Each is told from the
-step's slice of the call trace (`StepRecord::calls`) and what both sides held before it (`StepRecord::held_before`): a
-staged write is a `write_from_stream` to a scratch name, an in-place one to a user name; a one-step replace lands a temp
-on a file that was there with no aside renamed off it; a swap renames the original aside first; a sweep or a
-copy-then-delete removes at or under a source. Two are read off the step instead, since the trace can't show them: the
-serial and the concurrent driver. On one paused thread the concurrent driver's tasks each run to their end in turn, so
-its calls look serial; the step records the engine's own `transfer_concurrency` answer and the route applies `copy.rs`'
-`use_concurrent_path` rule to it. A failure's rescue to a ` (recovered)` name isn't a route here: it takes two refusals
-in one landing (the rename onto the name and the original's way back), and a step draws one interrupt.
+`Route` lists every route the engine picks for a pair plus the archive forks; `the_seeds_name_every_route` holds the
+seeds to all of them. What picks each:
+
+- **Drivers**: `copy_volumes_with_progress` takes the concurrent driver when there are three or more sources and
+  `transfer_concurrency(source, dest)` is past one (both sides local: the smaller `max_concurrent_ops()`; one remote:
+  its cap), else the serial one. A folder onto a folder merges.
+- **Per file**: a server copy when `may_copy_on_server_from` says yes (the same instance and `supports_copy_within`),
+  else a stream, staged to a scratch name unless the destination writes single-shot or publishes whole (in place).
+- **Landing an Overwrite**: one forced rename when `supports_atomic_replace_rename`, else a swap through an aside.
+- **Moves**: one `Arc` on both sides renames within the volume, or copies then deletes when a source's `rename_work`
+  says `CopyThenDelete`; across volumes, a copy whose ledger the source sweep deletes.
+- **Archive forks**: a destination routed as an archive takes `route_archive_copy_into_with_provenance`, a move out of
+  one `route_archive_move_out`, a source inside one an extract.
+- ❗ **A pair the volume engine never sees in production is no route to test**: the app hands a pair whose both sides
+  have a `local_path` to the local engine, so Local reaches the volume engine only opposite a remote side (§ "The pair
+  rules").
+
+Each is told from the step's slice of the call trace (`StepRecord::calls`) and what both sides held before it
+(`StepRecord::held_before`): a staged write is a `write_from_stream` to a scratch name, an in-place one to a user name;
+a one-step replace lands a temp on a file that was there with no aside renamed off it; a swap renames the original aside
+first; a sweep or a copy-then-delete removes at or under a source. Two are read off the step instead, since the trace
+can't show them: the serial and the concurrent driver. On one paused thread the concurrent driver's tasks each run to
+their end in turn, so its calls look serial; the step records the engine's own `transfer_concurrency` answer and the
+route applies `copy.rs`' `use_concurrent_path` rule to it. A failure's rescue to a ` (recovered)` name isn't a route
+here: it takes two refusals in one landing (the rename onto the name and the original's way back), and a step draws one
+interrupt.
 
 A detector reads calls made, not calls that succeeded: a swap whose rename was refused still took the route.
 
@@ -344,6 +410,11 @@ longer than nextest's 8 s cap.
 With `CMDR_SEQ_DIGEST_OUT=<dir>` it also writes `<dir>/<hex of the input's hash>` holding the run's digest, so the
 lane's determinism step can run the seeds twice and diff the two folders (`mod_tests.rs` proves it writes one file per
 input). The hash is `DefaultHasher::new()`'s, keyed alike in every process of one toolchain.
+
+❗ libfuzzer-sys installs a panic hook that aborts on ANY panic, a spawned task's included (verified in libfuzzer-sys
+0.4.13's `initialize`, 2026-12-04), so in the fuzz lane an engine panic is the finding at its own site and no clause
+runs after it. Under nextest and the shrinker, tokio catches a spawned task's panic and the op settles with no terminal
+event, which clause 9's no-outcome arm reports.
 
 ## The fuzz target and its jobs
 
@@ -380,3 +451,32 @@ To shrink a fuzz artifact:
 (past nextest's 8 s cap, so `cargo test`). It prints the shrunk program's listing, its failure, and its bytes in hex,
 ready for a seed and a regression test. Its tokio RNG is unseeded, so an artifact that fails only in the fuzz build
 reads as passing here, and the cell says so.
+
+Decision: one shrinker, ❌ not `cargo fuzz tmin`. Why: a byte deleted inside the steps region re-frames every later
+step, and `-minimize_crash=1` drifts to any cheaper crash, so a byte pass adds a mechanism and a guard against itself
+for nothing the structural pass can't do on a 56-byte input.
+
+## A finding, start to end
+
+1. **Reproduce**: a CI finding is the `fuzz-seq-artifacts` upload. Replay it in the fuzz build (`fuzz/DETAILS.md` §
+   "Running and reproducing", with the target's `RUSTFLAGS` and target dir), or under `cargo test` through the
+   witness-dir cell (§ "Routes") over a folder holding it, which prints its failure's first line.
+2. **Shrink** it (§ "Shrinking"), read the listing, and classify it (below).
+3. **A real bug** gets its own `bug` issue (`docs/tooling/backlog-board.md`), a red `#[tokio::test]` beside the owning
+   code on a backend-table personality, then the fix in its own commit. A harness bug is fixed in `fuzzing/` or
+   `safety_oracle/` with a pin in `judge_tests.rs` or `step*_tests.rs`, never filed as a product bug.
+4. **Add the shrunk program as a seed** (§ "Seeds and the replay": list it in `seeds.rs` with the routes it reaches,
+   then rewrite the folder), so every land replays it.
+
+The classes, fixed before any result came in:
+
+- **Ordering bug**: real (a plain test on a backend-table personality reproduces it, and it contradicts a written
+  contract: `transfer/CLAUDE.md`, `archive_edit/CLAUDE.md`, or `docs/design-principles.md`'s data rules), and its shrunk
+  program still needs two or more steps or an interrupt at a specific call `k`.
+- **Single-op bug**: real by the same test, but its shrunk program is one uninterrupted step. It argues for more
+  hand-written grid cells.
+- **Harness bug**: a decoder, personality, oracle, determinism, or wrapper fault (the regression test needs the harness,
+  or the shrunk program doesn't replay).
+- **Contract question**: the oracle flags behavior no doc settles. It goes to David: ❌ never weaken a clause to make a
+  program pass (loosening a clause is loosening an allowlist), and ❌ never tune a seed or personality to avoid a
+  finding. Tightening is free.

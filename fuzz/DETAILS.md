@@ -2,7 +2,7 @@
 
 ## Why this crate looks the way it does
 
-- **One shared crate, not a `fuzz/` per crate.** 11 targets across six crates plus three app decoders share one
+- **One shared crate, not a `fuzz/` per crate.** 14 targets, 12 across eight crates plus two app decoders, share one
   instrumented build (one `target/`, one lock, one CI cache). Per-crate dirs would build the common dependency graph
   (tokio, quick-xml, the codecs) once per crate.
 - **Outside the workspace** (`[workspace]` in its own `Cargo.toml`): the sanitizer build needs nightly flags no other
@@ -111,7 +111,9 @@
   The grown corpus is cached run to run; a target's corpus past 32 MiB (`fuzzCorpusBudget`) is minimized with
   `cargo fuzz cmin` after its run, so the cache stays far below GitHub's 10 GB ceiling.
 - A finding lands in `artifacts/<target>/` (CI uploads it as `fuzz-artifacts`). Reproduce with
-  `cargo +<nightly> fuzz run -O -a <target> artifacts/<target>/<file>`; minimize with `fuzz tmin`.
+  `cargo +<nightly> fuzz run -O -a <target> artifacts/<target>/<file>`; minimize with `fuzz tmin`, except
+  `write_sequences`, which shrinks its decoded program instead (`crates/cmdr-operations/src/fuzzing/DETAILS.md` § "A
+  finding, start to end").
 - Then: a regression test in the owning crate, red first, then the fix. Copy the input into `seeds/<target>/` once it
   passes, so every run replays it.
 - New target: a `fuzzing` seam if the parser is private, a file in `fuzz_targets/`, a `[[bin]]` in `Cargo.toml`, a seed
