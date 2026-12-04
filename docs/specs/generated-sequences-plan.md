@@ -1191,12 +1191,12 @@ fired, 938 of them on same-volume transfers.
    `SessionBlip` at call 26. The edit fails (`IoError` "does not support this operation": S3's rename, M5's As built
    call 6) and `/box.zip.cmdr-tmp-…` stays. Message:
    `a temp was left unreported: ["/box.zip.cmdr-tmp-…"] on test_side_a, and the outcome reports 0`. Without the blip the
-   same refusal cleans its temp. **Engine bug, fixed (#1696)**: the blip hit the one stat that reads what the swap's
-   refused move aside left (call 26, after the refused `rename` at 25), and a failed stat read as "can't tell", whose
-   arm left the spare temp listed, and the move-out never handed it to any cleanup. That stat now waits a transport
-   fault out (the swap is cut off at the move aside, and the resume asks the aside again, which settles it), as the
-   landing's other settle stats do (`crates/cmdr-operations/src/transfer/DETAILS.md`, the aside-first swap); a stat that
-   can't tell for another reason keeps the pinned "not the moment to guess" rule
+   same refusal cleans its temp. **Engine bug, fixed (#1696, `57b3b14629`)**: the blip hit the one stat that reads what
+   the swap's refused move aside left (call 26, after the refused `rename` at 25), and a failed stat read as "can't
+   tell", whose arm left the spare temp listed, and the move-out never handed it to any cleanup. That stat now waits a
+   transport fault out (the swap is cut off at the move aside, and the resume asks the aside again, which settles it),
+   as the landing's other settle stats do (`crates/cmdr-operations/src/transfer/DETAILS.md`, the aside-first swap); a
+   stat that can't tell for another reason keeps the pinned "not the moment to guess" rule
    (`swap_landing_tests.rs::a_refused_move_aside_nobody_can_confirm_keeps_the_temp`), its temp listed for the
    operation's cleanup. The other archive-edit failure paths, checked: the move-out was the one route that skipped
    `EditLeftovers`, so its rewrite's temps went unreported and waited for the next launch; it now hands them off and
@@ -1205,7 +1205,26 @@ fired, 938 of them on same-volume transfers.
    rename's refusal. Pinned as
    `fuzzing/judge_tests.rs::a_zip_edit_whose_swap_is_refused_after_a_blip_takes_its_temp_away`.
 
-8. **A move out of an S3-held zip whose session goes for good mid-swap leaves the archive's name empty, its original
+After both fixes: items 6 and 7's inputs replay clean, and a hand sweep of 5,000 random programs (`SplitMix` seed
+`0x16951696`, `k` drawn below 40, the random cells' zip-move skip gone) settles every program in under 0.4 s: 7,115
+interrupts fired, six failures, all one family (item 8), present on `8ce09e5e82` too, so neither fix caused it.
+
+8. **A move of an archive copy into the archive: its entries read as lost** (the #1695/#1696 sweep, rounds 312, 1106,
+   1457, 1489, 1571, 2525; multi-step, any backend). A copy of `/box.zip` (`/box (1).zip`, or `/inbox/box.zip` after an
+   earlier copy) is moved into `/box.zip`, where it lands as a `.zip` entry. Message, for example:
+   `a move removed a source that didn't land: test_side_a:/box (1).zip!/album/two.bin (z007|…) is gone, and test_side_a:/box.zip! holds it under no real name`.
+   The bytes are found inside the outer archive but at no entry name, so the suspicion is the snapshot
+   (`fuzzing/judge.rs` with `safety_oracle/archive_read.rs`), which expands a `.zip` file but not a `.zip` entry nested
+   in one, rather than the engine. Input bytes (hex):
+   `0202000000034e2843a52a0a031600bd170b0515842c1511030383651603210f02c42b03030bc22f020a041f239b370a060c03bd53020706`,
+   `000c000000741ce410cd1f040602888d2f01060710a348140524423c1a100306165f3302020f23905b030000b6cd43010000114b08020615`,
+   `03060000005b9fe927fe0608042206050308030e00e125020722837e2309040c04454c00051346131c080406810a18090508c53919030707`,
+   `010d00000053ddeb80cc3b020221207616010000c3ca26080427c4631303080803e609120816081b3a01070da3fb1e02081f23825f133107`,
+   `010f0000004b92b780c7180a041525d92a001116a88e0513081c86500108061e05ce1d00000083631f020606a21d190c0312211b3b030511`,
+   `0053000000333276005658110520c2c424110000036a2f01022686f71b03310440841d02060906eb17090110a3325a12030ac26d4c09041d`.
+   Untriaged.
+
+9. **A move out of an S3-held zip whose session goes for good mid-swap leaves the archive's name empty, its original
    whole only at its aside** (M6a seeded hunt, newly reachable once S3 renames; one step with an interrupt). Shrunk
    input (hex): `02440000005a38f6450b46080724`: S3 behind the outage double on A with the zip, Local on B, Deep layout,
    seed 63032; one step, `MoveOutOfZip` of three entries to `/album/inner`, `OverwriteSmaller`, `SessionGone` at
