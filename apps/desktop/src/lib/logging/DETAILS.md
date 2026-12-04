@@ -64,9 +64,12 @@ reader is `src-tauri/src/redact/DETAILS.md` § "Marked spans"). Two producers he
 
 - **The bridge** writes a leaf placeholder as `key="` + opener + body + closer + `"`, the shape of a Rust `{:?}` of
   `LogPrivate`. The kind comes from `REDACTOR_KEY_BY_PLACEHOLDER`; a `null` kind (`volumeId`, `deviceId`) stays a plain
-  quoted field the redactor keys on. A `detail`-mapped placeholder (`detail`, `error`, `err`, `result`) is a container:
-  it `debugQuote`s what `describeForLog` marked, so those spans land one `{:?}` depth down with their values escaped
-  twice, exactly like Rust's `LogDetail`. Wrapping it as a leaf would hash the whole detail as one name.
+  quoted field the redactor keys on. An absent value (`undefined`, `null`) at a marked placeholder is a bare `none`, so
+  there's no hash of "undefined" to chase. A placeholder name that isn't in the map is plain text, which is how a
+  `{selectName}` once shipped the item under the cursor in every bundle (cr#142): a new path- or name-bearing
+  placeholder needs its entry. A `detail`-mapped placeholder (`detail`, `error`, `err`, `result`) is a container: it
+  `debugQuote`s what `describeForLog` marked, so those spans land one `{:?}` depth down with their values escaped twice,
+  exactly like Rust's `LogDetail`. Wrapping it as a leaf would hash the whole detail as one name.
 - **`describeForLog`** marks identity-keyed JSON values (`log-markers.json` `jsonKeyKinds`, the keys the typed IPC
   errors carry: `WriteOperationError`'s `source`, `first`, `entry`, `deviceName`, and the rest). It rewrites the
   serialized JSON's string tokens AFTER `JSON.stringify`, never in its replacer: a replacer's output gets JSON-escaped,

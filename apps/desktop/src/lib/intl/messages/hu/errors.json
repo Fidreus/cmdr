@@ -2029,6 +2029,18 @@
   "@errors.write.archiveMissingPart.suggestion": {
     "sourceHash": "4aee6a5"
   },
+  "errors.write.archiveEntryDamaged.title": "Sérült fájl van ebben az archívumban",
+  "@errors.write.archiveEntryDamaged.title": {
+    "sourceHash": "f1d2a7e"
+  },
+  "errors.write.archiveEntryDamaged.message": "A Cmdr nem tudta kicsomagolni ezt a fájlt: „{path}”, mert az archívumban lévő adatai sérültek.",
+  "@errors.write.archiveEntryDamaged.message": {
+    "sourceHash": "e335da8"
+  },
+  "errors.write.archiveEntryDamaged.suggestion": "Az újrapróbálás ezen nem segít. Szerezz friss másolatot az archívumról: töltsd le újra, vagy kérj újat attól, akitől kaptad. Többnyire egy félbeszakadt letöltés az oka.",
+  "@errors.write.archiveEntryDamaged.suggestion": {
+    "sourceHash": "3956cfc"
+  },
   "errors.write.sourceInColdStorage.title": "Ez a fájl archiválva van",
   "@errors.write.sourceInColdStorage.title": {
     "sourceHash": "73da082"
@@ -2420,6 +2432,10 @@
   "errors.volume.missingArchivePart": "Az archívum egyik része nincs a többi mellett: „{part}”. Helyezd vissza, aztán próbáld újra.",
   "@errors.volume.missingArchivePart": {
     "sourceHash": "7c89541"
+  },
+  "errors.volume.archiveDamaged": "Ez az archívum sérült, ezért a Cmdr nem tudja elolvasni a tartalmát. Próbálkozz egy friss másolattal.",
+  "@errors.volume.archiveDamaged": {
+    "sourceHash": "a7de585"
   },
   "errors.volume.nestedArchive": "„{path}” egy másik archívumban lévő archívum, ilyeneket pedig a Cmdr még nem tud megnyitni.",
   "@errors.volume.nestedArchive": {

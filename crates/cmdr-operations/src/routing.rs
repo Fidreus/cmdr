@@ -34,7 +34,7 @@ use super::types::{
     CompressEncryption, CompressSettings, HomeFolderAction, ReadOnlySide, VolumeCopyConfig, WriteOperationError,
     WriteOperationStartResult,
 };
-use super::wire_paths::{engine_path, engine_paths, engine_twin, text_without_trailing_separators};
+use super::wire_paths::{distinct_sources, engine_path, engine_paths, engine_twin, text_without_trailing_separators};
 use cmdr_fs::app_path::{AppPath, AppPathBuf, PathArithmetic};
 use cmdr_fs::volume::RoutedKind;
 use cmdr_fs::volume::Volume;
@@ -548,6 +548,8 @@ impl crate::Operations {
         initiator: Initiator,
         expected_sources: Option<ExpectedSources>,
     ) -> Result<WriteOperationStartResult, WriteOperationError> {
+        // A path the list names twice is one item (`wire_paths::distinct_sources`).
+        let source_paths = distinct_sources(source_paths);
         // `x/link/` names the link, ❌ never its target (`wire_paths.rs`): the route
         // trims the sources as it hands them on.
         let dest_path = text_without_trailing_separators(dest_path);
@@ -593,6 +595,8 @@ impl crate::Operations {
         initiator: Initiator,
         expected_sources: Option<ExpectedSources>,
     ) -> Result<WriteOperationStartResult, WriteOperationError> {
+        // A path the list names twice is one item (`wire_paths::distinct_sources`).
+        let source_paths = distinct_sources(source_paths);
         // `x/link/` names the link, ❌ never its target (`wire_paths.rs`): the route
         // trims the sources as it hands them on.
         let dest_path = text_without_trailing_separators(dest_path);
@@ -734,6 +738,8 @@ impl crate::Operations {
         encryption: Option<CompressEncryption>,
         initiator: Initiator,
     ) -> Result<WriteOperationStartResult, WriteOperationError> {
+        // A path the list names twice is one item (`wire_paths::distinct_sources`).
+        let source_paths = distinct_sources(source_paths);
         // Route a routed source batch to its read-only volume, so compressing reads
         // through it: from inside a `.zip`, or from a repo's snapshots.
         let (source_volume, _source_route) = self.one_source_volume(&source_volume_id, &source_paths).await?;

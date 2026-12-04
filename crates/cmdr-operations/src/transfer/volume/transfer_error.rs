@@ -529,6 +529,12 @@ pub(crate) fn map_volume_error(context_path: &str, role: PathRole, e: VolumeErro
             path: context_path.to_string(),
             part,
         },
+        // Bytes that don't decode: typed, so the dialog says the entry is damaged
+        // and offers no Retry, which could only decode the same bytes again.
+        VolumeError::ArchiveDamaged(message) => WriteOperationError::ArchiveEntryDamaged {
+            path: context_path.to_string(),
+            message,
+        },
         // A backend session that dropped (MTP, SMB), which has no mount table
         // and no captured sides behind it, so the copy stays the
         // volume-agnostic one. A LOCAL drive that leaves is named at the

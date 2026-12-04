@@ -376,3 +376,6 @@ export type WriteOperationError =
   // Reading a source stored partly in a multi-part archive's later part (a RAR
   // set's `name.part2.rar`) that isn't beside the first; `part` names it.
   | { type: 'archive_missing_part'; path: string; part: string }
+  // Reading a source out of an archive whose data is damaged (bytes that don't
+  // decode, a structure that doesn't parse). `message` is what the decoder said.
+  | { type: 'archive_entry_damaged'; path: string; message: string }

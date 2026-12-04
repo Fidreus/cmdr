@@ -2029,6 +2029,18 @@
   "@errors.write.archiveMissingPart.suggestion": {
     "sourceHash": "4aee6a5"
   },
+  "errors.write.archiveEntryDamaged.title": "Một tệp trong tệp nén này bị hỏng",
+  "@errors.write.archiveEntryDamaged.title": {
+    "sourceHash": "f1d2a7e"
+  },
+  "errors.write.archiveEntryDamaged.message": "Cmdr không giải nén được “{path}” vì dữ liệu của tệp này trong tệp nén bị hỏng.",
+  "@errors.write.archiveEntryDamaged.message": {
+    "sourceHash": "e335da8"
+  },
+  "errors.write.archiveEntryDamaged.suggestion": "Thử lại cũng không thay đổi được gì. Hãy lấy một bản mới của tệp nén: tải lại hoặc nhờ người đã gửi cung cấp bản mới. Nguyên nhân thường gặp là lần tải về bị ngắt giữa chừng.",
+  "@errors.write.archiveEntryDamaged.suggestion": {
+    "sourceHash": "3956cfc"
+  },
   "errors.write.sourceInColdStorage.title": "Tệp này đang ở kho lưu trữ lạnh",
   "@errors.write.sourceInColdStorage.title": {
     "sourceHash": "73da082"
@@ -2420,6 +2432,10 @@
   "errors.volume.missingArchivePart": "Một phần của tệp nén này, “{part}”, không nằm cạnh các phần khác. Hãy đưa phần đó trở lại rồi thử lại.",
   "@errors.volume.missingArchivePart": {
     "sourceHash": "7c89541"
+  },
+  "errors.volume.archiveDamaged": "Tệp nén này bị hỏng nên Cmdr không đọc được nội dung bên trong. Hãy thử một bản mới của tệp nén.",
+  "@errors.volume.archiveDamaged": {
+    "sourceHash": "a7de585"
   },
   "errors.volume.nestedArchive": "“{path}” là một tệp nén nằm trong tệp nén khác, và Cmdr chưa mở được loại này.",
   "@errors.volume.nestedArchive": {

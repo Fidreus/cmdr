@@ -2029,6 +2029,18 @@
   "@errors.write.archiveMissingPart.suggestion": {
     "sourceHash": "4aee6a5"
   },
+  "errors.write.archiveEntryDamaged.title": "Файл в этом архиве поврежден",
+  "@errors.write.archiveEntryDamaged.title": {
+    "sourceHash": "f1d2a7e"
+  },
+  "errors.write.archiveEntryDamaged.message": "Cmdr не удалось распаковать файл «{path}», потому что его данные в архиве повреждены.",
+  "@errors.write.archiveEntryDamaged.message": {
+    "sourceHash": "e335da8"
+  },
+  "errors.write.archiveEntryDamaged.suggestion": "Повторная попытка ничего не изменит. Нужна новая копия архива: скачайте его еще раз или попросите отправителя прислать новую. Чаще всего причина в прерванной загрузке.",
+  "@errors.write.archiveEntryDamaged.suggestion": {
+    "sourceHash": "3956cfc"
+  },
   "errors.write.sourceInColdStorage.title": "Этот файл в архивном хранилище",
   "@errors.write.sourceInColdStorage.title": {
     "sourceHash": "73da082"
@@ -2420,6 +2432,10 @@
   "errors.volume.missingArchivePart": "Части этого архива «{part}» нет рядом с остальными. Верните ее на место и повторите попытку.",
   "@errors.volume.missingArchivePart": {
     "sourceHash": "7c89541"
+  },
+  "errors.volume.archiveDamaged": "Этот архив поврежден, поэтому Cmdr не может прочитать его содержимое. Попробуйте новую копию архива.",
+  "@errors.volume.archiveDamaged": {
+    "sourceHash": "a7de585"
   },
   "errors.volume.nestedArchive": "«{path}» — архив внутри другого архива, а такие архивы Cmdr пока не умеет открывать.",
   "@errors.volume.nestedArchive": {

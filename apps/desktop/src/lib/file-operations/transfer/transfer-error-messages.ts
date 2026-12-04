@@ -337,6 +337,9 @@ const errorDisplayMetaMap: Record<WriteOperationError['type'], ErrorDisplayMeta>
   // A multi-part archive's later part isn't beside the first: once the person
   // puts it back, running the copy again works.
   archive_missing_part: { category: 'needs_action', retryHint: true },
+  // No Retry: reading the archive again decodes the same damaged bytes. A fresh
+  // copy of the archive is the fix, which the suggestion spells out.
+  archive_entry_damaged: { category: 'needs_action', retryHint: false },
 }
 
 export function getErrorDisplayMeta(error: WriteOperationError): ErrorDisplayMeta {
@@ -710,6 +713,12 @@ function otherFieldDrivenMessage(error: WriteOperationError): FriendlyErrorMessa
       return archiveEditMessage(error)
     case 'archive_missing_part':
       return archiveMissingPartMessage(error.part)
+    case 'archive_entry_damaged':
+      return {
+        title: w('archiveEntryDamaged.title'),
+        message: w('archiveEntryDamaged.message', { path: escapeHtml(error.path) }),
+        suggestion: w('archiveEntryDamaged.suggestion'),
+      }
     default:
       return null
   }

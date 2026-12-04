@@ -2029,6 +2029,18 @@
   "@errors.write.archiveMissingPart.suggestion": {
     "sourceHash": "4aee6a5"
   },
+  "errors.write.archiveEntryDamaged.title": "Há um arquivo danificado neste arquivo compactado",
+  "@errors.write.archiveEntryDamaged.title": {
+    "sourceHash": "f1d2a7e"
+  },
+  "errors.write.archiveEntryDamaged.message": "O Cmdr não conseguiu extrair o arquivo “{path}”, porque os dados dele no arquivo compactado estão danificados.",
+  "@errors.write.archiveEntryDamaged.message": {
+    "sourceHash": "e335da8"
+  },
+  "errors.write.archiveEntryDamaged.suggestion": "Tentar de novo não vai mudar nada. Obtenha uma cópia nova do arquivo compactado: baixe-o de novo ou peça uma nova para quem o enviou. Um download interrompido é a causa mais comum.",
+  "@errors.write.archiveEntryDamaged.suggestion": {
+    "sourceHash": "3956cfc"
+  },
   "errors.write.sourceInColdStorage.title": "Este arquivo está arquivado",
   "@errors.write.sourceInColdStorage.title": {
     "sourceHash": "73da082"
@@ -2420,6 +2432,10 @@
   "errors.volume.missingArchivePart": "Uma parte deste arquivo compactado, “{part}”, não está junto às outras. Coloque-a de volta e tente de novo.",
   "@errors.volume.missingArchivePart": {
     "sourceHash": "7c89541"
+  },
+  "errors.volume.archiveDamaged": "Este arquivo compactado está danificado, então o Cmdr não consegue ler o que há dentro dele. Tente com uma cópia nova.",
+  "@errors.volume.archiveDamaged": {
+    "sourceHash": "a7de585"
   },
   "errors.volume.nestedArchive": "“{path}” é um arquivo compactado dentro de outro, e o Cmdr ainda não consegue abrir esse tipo de arquivo.",
   "@errors.volume.nestedArchive": {

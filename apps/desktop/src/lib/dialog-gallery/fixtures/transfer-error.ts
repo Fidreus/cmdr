@@ -525,6 +525,14 @@ const perVariant: Record<WriteOperationError['type'], TransferErrorFixture> = {
       part: 'test-backup.part2.rar',
     },
   },
+  archive_entry_damaged: {
+    operationType: 'copy',
+    error: {
+      type: 'archive_entry_damaged',
+      path: '/Users/test_user_11/Downloads/test-album.zip/03 Track.flac',
+      message: 'Deflate: Failed to decompress due to invalid data.',
+    },
+  },
 }
 
 /**

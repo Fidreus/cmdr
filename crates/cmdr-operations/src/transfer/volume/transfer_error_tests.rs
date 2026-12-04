@@ -447,6 +447,26 @@ fn a_missing_archive_part_maps_to_its_typed_copy_error() {
     ));
 }
 
+/// An archive entry whose bytes don't decode reaches the copy dialog typed,
+/// naming the entry, ❌ never a generic I/O error with a Retry that can only
+/// decode the same bytes again (cmdr-reports#142).
+#[test]
+fn a_damaged_archive_entry_maps_to_its_typed_copy_error() {
+    let err = map_volume_error(
+        "/ctx/song.flac",
+        PathRole::Source,
+        VolumeError::ArchiveDamaged("Deflate: invalid data".into()),
+    );
+    assert!(
+        matches!(&err, WriteOperationError::ArchiveEntryDamaged { path, .. } if path == "/ctx/song.flac"),
+        "got {err:?}"
+    );
+    assert!(
+        err.is_expected_refusal(),
+        "a damaged archive must not count toward an auto-sent report"
+    );
+}
+
 #[test]
 fn test_map_volume_error_needs_password() {
     // Reading from a locked archive or repo must become the typed

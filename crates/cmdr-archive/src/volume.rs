@@ -836,13 +836,12 @@ fn node_to_entry(archive_path: &AppPath, volume_name: &str, node: &ArchiveNode) 
 /// path-aware callers keep working. Encryption maps to the typed
 /// `NeedsPassword { wrong_attempt }` the frontend prompts on; the rejection
 /// family (not-a-zip / unsupported / too-large) collapses to
-/// `NotSupported`, and a broken/faulted read to `IoError`: this is the
-/// mid-browse **backstop**. The user-facing "damaged archive" friendly copy
-/// (`ListingErrorReason::ArchiveUnreadable`) is produced downstream at the
-/// listing seam (`listing/streaming.rs`), from the path + this collapsed error
-/// kind — not from the fine `ArchiveError` distinction, which stops here. A
-/// single combined message covers the whole family, so recovering the
-/// distinction isn't needed (matches the viewer's one archive-unreadable copy).
+/// `NotSupported`, damaged data to `ArchiveDamaged`, and a faulted byte
+/// source to `IoError`: this is the mid-browse **backstop**. A listing words
+/// all of them as one "damaged archive" copy
+/// (`ListingErrorReason::ArchiveUnreadable`): `ArchiveDamaged` by its type, the
+/// other two from the path at the listing seam (`listing_host/events.rs`). A
+/// copy words `ArchiveDamaged` as its own "this archive entry is damaged".
 fn to_volume_error(err: ArchiveError) -> VolumeError {
     // EXHAUSTIVE on purpose (no wildcard): a new `ArchiveError` variant must fail
     // to compile here and force a conscious mapping, rather than silently
@@ -855,12 +854,11 @@ fn to_volume_error(err: ArchiveError) -> VolumeError {
         // callers keep working.
         ArchiveError::NotFound(path) => VolumeError::NotFound(path),
         ArchiveError::IsADirectory(path) => VolumeError::IsADirectory(path),
-        // A structurally broken zip or a live byte-source fault: a serious I/O
-        // condition on the path being read.
-        ArchiveError::Corrupt(message) => VolumeError::IoError {
-            message: message.into(),
-            raw_os_error: None,
-        },
+        // A structurally broken archive or an entry whose bytes don't decode: a
+        // fact about the data, typed so a copy says "damaged" with no Retry and
+        // sends no error report (cmdr-reports#142).
+        ArchiveError::Corrupt(message) => VolumeError::ArchiveDamaged(message.into()),
+        // A live byte-source fault: a serious I/O condition on the path being read.
         ArchiveError::Io(message) => VolumeError::IoError {
             message,
             raw_os_error: None,

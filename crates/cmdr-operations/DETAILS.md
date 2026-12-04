@@ -357,6 +357,17 @@ decisions"; the estimator in § "ETA + throughput"; `WriteSettledGuard` in § "S
   `DestinationExists`, never overwrites it.) Runs right after `validate_sources` in both `copy_files_start` and
   `local_move_start`. Pinned by
   `validation_integration_test.rs::{two_sources_landing_under_one_name_are_refused, sources_sharing_a_name_named_apart_are_allowed, sources_differing_only_in_case_are_allowed, distinct_source_names_are_allowed}`.
+- **A source list that names one path twice acts on it once** (`wire_paths::distinct_sources`: first appearance and
+  order kept). An app's drag list can repeat a path (wry hands the pasteboard's list on verbatim; a mail app's drop
+  repeated six of 186 messages, cr#141). Without the collapse, the preview counted each repeat as another item, the
+  conflict check listed its clash twice, and `validate_landings_are_distinct` refused the whole copy as two sources
+  landing on one name. It runs at the TOP of every public start that takes a source list (`start_volume_copy`,
+  `start_volume_move`, `move_files_start`, `delete_files_start`, `trash_files_start` with its positional `item_sizes`,
+  `start_volume_compress`), in `start_scan_preview`, and in `scan_volume_for_conflicts_within` (its name-only items
+  collapse by name: one name meets one existing entry), so the preview, the check, the retry recipe, and the bodies all
+  read one list. Keyed by `engine_path`'s spelling, so `x/` and `x` are one source; ❌ never a `..` or case fold, which
+  can name different items. Different same-named sources still refuse as above. Pinned by `repeated_sources_tests.rs`
+  and `wire_paths.rs`'s cells.
 - **`unique_name.rs::numbered_name(stem, ext, counter)` is the ONE ` (N)` formatter** (`counter 0` = bare, `1..` =
   ` (N)`). `find_unique_name`, `next_available_name`, `create_numbered.rs`, and the volume namer
   (`transfer/volume/naming.rs::find_unique_volume_name`) all go through it, so the numbering paths can't drift.

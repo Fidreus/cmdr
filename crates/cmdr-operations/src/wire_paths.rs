@@ -8,6 +8,9 @@
 //! only, ❌ never a `..` fold (the OS reads `link/..` as the target's parent, and
 //! a lexical fold would retarget the op). The typed app path's `from_wire` takes
 //! this over (#1225, `apps/desktop/src-tauri/src/commands/DETAILS.md` § "Sent paths").
+//!
+//! Also where a start's source list loses its repeats ([`distinct_sources`]), keyed by
+//! the same trimmed spelling.
 
 use std::borrow::Cow;
 use std::path::{Path, PathBuf};
@@ -125,6 +128,67 @@ pub(crate) fn seam_child(dir: &Path, name: &str) -> Result<PathBuf, cmdr_fs::val
 #[must_use]
 pub(crate) fn engine_paths(paths: &[AppPathBuf]) -> Vec<PathBuf> {
     paths.iter().map(|path| engine_path(path)).collect()
+}
+
+/// The positions of each source's first appearance, in order: a source a list names
+/// twice is ONE item. An app's drag list can repeat a path (wry hands the pasteboard's
+/// list on verbatim), and every later stage (the preview's totals, the conflict check,
+/// the landing check, the bodies) reads the list as distinct items, so a repeat was
+/// counted twice and then refused the whole batch as two sources landing on one name
+/// (cr#141). Keyed by [`engine_path`]'s spelling, so `x/` and `x` are one source, as
+/// the bodies see them. ❌ Never a `..` or case fold: those can name different items.
+#[must_use]
+pub(crate) fn first_appearances<K: std::hash::Hash + Eq>(keys: impl IntoIterator<Item = K>) -> Vec<usize> {
+    let mut seen = std::collections::HashSet::new();
+    keys.into_iter()
+        .enumerate()
+        .filter_map(|(position, key)| seen.insert(key).then_some(position))
+        .collect()
+}
+
+/// The items at `positions`, in that order.
+pub(crate) fn at_positions<T>(items: Vec<T>, positions: &[usize]) -> Vec<T> {
+    let mut slots: Vec<Option<T>> = items.into_iter().map(Some).collect();
+    positions
+        .iter()
+        .filter_map(|&position| slots.get_mut(position).and_then(Option::take))
+        .collect()
+}
+
+/// A start's sources with each repeat dropped ([`first_appearances`]). Every public
+/// start that takes a source list runs it first, the preview and the conflict check
+/// too, so what the dialog counts is what the operation does.
+#[must_use]
+pub(crate) fn distinct_sources(sources: Vec<AppPathBuf>) -> Vec<AppPathBuf> {
+    distinct_sources_with::<()>(sources, None).0
+}
+
+/// [`distinct_sources`] for a list the start holds as `std::path` (the scan preview's).
+#[must_use]
+pub(crate) fn distinct_std_sources(sources: Vec<PathBuf>) -> Vec<PathBuf> {
+    let positions = first_appearances(sources.iter().map(|source| without_trailing_separators(source)));
+    if positions.len() == sources.len() {
+        return sources;
+    }
+    at_positions(sources, &positions)
+}
+
+/// [`distinct_sources`] for a start that carries a second list indexed against the
+/// same order (trash's `item_sizes`): both halves keep the same positions, so a dropped
+/// repeat takes its size with it.
+#[must_use]
+pub(crate) fn distinct_sources_with<T>(
+    sources: Vec<AppPathBuf>,
+    beside: Option<Vec<T>>,
+) -> (Vec<AppPathBuf>, Option<Vec<T>>) {
+    let positions = first_appearances(engine_paths(&sources));
+    if positions.len() == sources.len() {
+        return (sources, beside);
+    }
+    (
+        at_positions(sources, &positions),
+        beside.map(|items| at_positions(items, &positions)),
+    )
 }
 
 /// [`without_trailing_separators`] for a destination the start takes as text.
@@ -258,5 +322,37 @@ mod tests {
                 .as_encoded_bytes(),
             "/x/cafe\u{301}".as_bytes()
         );
+    }
+
+    fn typed(text: &str) -> AppPathBuf {
+        use cmdr_fs::app_path::{Namer, PathFlavor};
+        AppPathBuf::from_external_text(text, PathFlavor::Posix, Namer::HOST).expect("a POSIX path")
+    }
+
+    /// A repeat goes wherever it sits, the first appearance keeping its place.
+    #[test]
+    fn a_repeated_source_is_kept_once_in_first_appearance_order() {
+        let sources = ["/m/b.eml", "/m/a.eml", "/m/b.eml", "/m/c.eml", "/m/a.eml"].map(typed);
+        assert_eq!(
+            distinct_sources(sources.to_vec()),
+            ["/m/b.eml", "/m/a.eml", "/m/c.eml"].map(typed)
+        );
+    }
+
+    /// `x/` and `x` are one source (the typed path reads both as `x`); a case difference
+    /// stays apart, as a case-sensitive volume holds both.
+    #[test]
+    fn a_trailing_separator_is_the_same_source_and_case_is_not() {
+        let sources = ["/m/docs/", "/m/docs", "/m/Docs"].map(typed);
+        assert_eq!(distinct_sources(sources.to_vec()), ["/m/docs/", "/m/Docs"].map(typed));
+    }
+
+    /// A list indexed against the sources drops the same positions.
+    #[test]
+    fn a_dropped_repeat_takes_its_size_with_it() {
+        let sources = ["/m/a", "/m/a", "/m/b"].map(typed);
+        let (kept, sizes) = distinct_sources_with(sources.to_vec(), Some(vec![1_u64, 2, 3]));
+        assert_eq!(kept, ["/m/a", "/m/b"].map(typed));
+        assert_eq!(sizes, Some(vec![1, 3]));
     }
 }

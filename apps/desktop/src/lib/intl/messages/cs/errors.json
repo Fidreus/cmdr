@@ -2029,6 +2029,18 @@
   "@errors.write.archiveMissingPart.suggestion": {
     "sourceHash": "4aee6a5"
   },
+  "errors.write.archiveEntryDamaged.title": "Jeden soubor v tomto archivu je poškozený",
+  "@errors.write.archiveEntryDamaged.title": {
+    "sourceHash": "f1d2a7e"
+  },
+  "errors.write.archiveEntryDamaged.message": "Cmdr nedokázal rozbalit soubor „{path}“, protože jeho data v archivu jsou poškozená.",
+  "@errors.write.archiveEntryDamaged.message": {
+    "sourceHash": "e335da8"
+  },
+  "errors.write.archiveEntryDamaged.suggestion": "Další pokus nic nezmění. Opatřete si novou kopii archivu: stáhněte ho znovu, nebo požádejte toho, kdo vám ho poslal, o nový. Nejčastější příčinou je přerušené stahování.",
+  "@errors.write.archiveEntryDamaged.suggestion": {
+    "sourceHash": "3956cfc"
+  },
   "errors.write.sourceInColdStorage.title": "Tento soubor je archivovaný",
   "@errors.write.sourceInColdStorage.title": {
     "sourceHash": "73da082"
@@ -2420,6 +2432,10 @@
   "errors.volume.missingArchivePart": "Část tohoto archivu, „{part}“, není u ostatních. Vraťte ji zpět a zkuste to znovu.",
   "@errors.volume.missingArchivePart": {
     "sourceHash": "7c89541"
+  },
+  "errors.volume.archiveDamaged": "Tento archiv je poškozený, takže Cmdr nedokáže přečíst jeho obsah. Zkuste to s novou kopií.",
+  "@errors.volume.archiveDamaged": {
+    "sourceHash": "a7de585"
   },
   "errors.volume.nestedArchive": "„{path}“ je archiv uvnitř jiného archivu a Cmdr takové archivy zatím neumí otevřít.",
   "@errors.volume.nestedArchive": {

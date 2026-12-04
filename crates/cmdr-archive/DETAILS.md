@@ -193,18 +193,20 @@ pinned for this phase. Raise it later if a real workload wants parallel extract.
 ### Decision: typed `ArchiveError → VolumeError` mapping, no message strings
 
 **Why**: `to_volume_error` maps the path-shaped errors to their `VolumeError` twins (`NotFound → NotFound`,
-`IsADirectory → IsADirectory`) so path-aware callers keep working, the I/O family (`Corrupt` / `Io → IoError`), the
-encryption pair (`Encrypted → NeedsPassword { container: Archive, wrong_attempt: false }`,
+`IsADirectory → IsADirectory`) so path-aware callers keep working, damaged data (`Corrupt → ArchiveDamaged`, typed so a
+copy says "this archive entry is damaged" with no Retry and no auto-sent report, cmdr-reports#142), a faulted byte
+source (`Io → IoError`), the encryption pair (`Encrypted → NeedsPassword { container: Archive, wrong_attempt: false }`,
 `WrongPassword → NeedsPassword { container: Archive, wrong_attempt: true }` — the typed signal the frontend prompts on,
 see below), and the rejection family (`NotAnArchive` / `Unsupported` / the `TooLarge` DoS cap `→ NotSupported`). This is
 a **mid-browse backstop** (the archive was swapped or corrupted after navigation). The user-facing "damaged archive"
-copy is NOT produced here: the listing seam (`crates/cmdr-listing/src/streaming.rs`) turns a failed `.zip` browse into
-`ListingErrorReason::ArchiveUnreadable` from the PATH + this collapsed error kind (an integrity collapse —
-`NotSupported`/`IoError` — on a path that `archive::boundary::path_targets_archive_file` says targets a real archive
-file). A valid archive with a missing inner path stays `NotFound` (not an integrity fault). This mapping stays
-message-string-free and keeps only the coarse family the FE needs, because a SINGLE combined message ("damaged,
-encrypted, or an unsupported format") covers the whole family — the same wording the viewer uses
-(`viewer.error.archiveUnreadable`), so recovering the fine `ArchiveError` distinction downstream isn't needed.
+copy is NOT produced here: the listing seam (`apps/desktop/src-tauri/src/listing_host/events.rs`) turns a failed `.zip`
+browse into `ListingErrorReason::ArchiveUnreadable`: `ArchiveDamaged` by its type, and from the PATH + the collapsed
+error kind (an integrity collapse, `NotSupported`/`IoError`, on a path that
+`archive::boundary::path_targets_archive_file` says targets a real archive file). A valid archive with a missing inner
+path stays `NotFound` (not an integrity fault). This mapping stays message-string-free and keeps only the coarse family
+the FE needs, because a SINGLE combined message ("damaged, encrypted, or an unsupported format") covers the whole family
+— the same wording the viewer uses (`viewer.error.archiveUnreadable`), so recovering the fine `ArchiveError` distinction
+downstream isn't needed.
 
 The match is **exhaustive on purpose — no wildcard**. It's a compile-time tripwire (the repo convention, per
 `apps/desktop/src-tauri/src/analytics/mod.rs`): a new `ArchiveError` variant must fail to compile here and force a

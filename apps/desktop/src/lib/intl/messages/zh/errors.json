@@ -2028,6 +2028,18 @@
   "@errors.write.archiveMissingPart.suggestion": {
     "sourceHash": "4aee6a5"
   },
+  "errors.write.archiveEntryDamaged.title": "这个压缩文件里有一个文件已损坏",
+  "@errors.write.archiveEntryDamaged.title": {
+    "sourceHash": "f1d2a7e"
+  },
+  "errors.write.archiveEntryDamaged.message": "Cmdr 无法解压“{path}”，因为这个文件在压缩文件里的数据已损坏。",
+  "@errors.write.archiveEntryDamaged.message": {
+    "sourceHash": "e335da8"
+  },
+  "errors.write.archiveEntryDamaged.suggestion": "再试一次也不会有变化。换一份新的压缩文件：重新下载一次，或者向发送者要一份新的。最常见的原因是下载中途被打断。",
+  "@errors.write.archiveEntryDamaged.suggestion": {
+    "sourceHash": "3956cfc"
+  },
   "errors.write.sourceInColdStorage.title": "这个文件已存档",
   "@errors.write.sourceInColdStorage.title": {
     "sourceHash": "73da082"
@@ -2419,6 +2431,10 @@
   "errors.volume.missingArchivePart": "这个压缩文件的分卷“{part}”不在其他分卷旁边。把这个分卷放回去，然后再试一次。",
   "@errors.volume.missingArchivePart": {
     "sourceHash": "7c89541"
+  },
+  "errors.volume.archiveDamaged": "这个压缩文件已损坏，所以 Cmdr 读不到里面的内容。试试换一份新的副本。",
+  "@errors.volume.archiveDamaged": {
+    "sourceHash": "a7de585"
   },
   "errors.volume.nestedArchive": "“{path}”是套在另一个压缩文件里的压缩文件，Cmdr 还不能打开这类压缩文件。",
   "@errors.volume.nestedArchive": {

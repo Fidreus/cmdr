@@ -316,6 +316,12 @@ fn classify(err: &VolumeError, path_display: String, native: &dyn Fn() -> Option
             retry_hint: true,
             raw_detail: raw,
         },
+        // Bytes that don't decode: the archive-unreadable screen a broken browse
+        // gets, with no retry, since reading again decodes the same bytes.
+        VolumeError::ArchiveDamaged(_) => ListingError {
+            raw_detail: raw,
+            ..archive_unreadable_listing_error()
+        },
         VolumeError::IoError {
             raw_os_error: Some(errno),
             ..

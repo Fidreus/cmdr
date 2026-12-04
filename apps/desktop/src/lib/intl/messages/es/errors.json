@@ -2029,6 +2029,18 @@
   "@errors.write.archiveMissingPart.suggestion": {
     "sourceHash": "4aee6a5"
   },
+  "errors.write.archiveEntryDamaged.title": "Hay un archivo dañado en este archivo comprimido",
+  "@errors.write.archiveEntryDamaged.title": {
+    "sourceHash": "f1d2a7e"
+  },
+  "errors.write.archiveEntryDamaged.message": "Cmdr no ha podido extraer el archivo “{path}” porque sus datos dentro del archivo comprimido están dañados.",
+  "@errors.write.archiveEntryDamaged.message": {
+    "sourceHash": "e335da8"
+  },
+  "errors.write.archiveEntryDamaged.suggestion": "Volver a intentarlo no cambiará nada. Consigue una copia nueva del archivo comprimido: vuelve a descargarlo o pide uno nuevo a quien te lo envió. Lo más habitual es que la descarga se haya cortado a medias.",
+  "@errors.write.archiveEntryDamaged.suggestion": {
+    "sourceHash": "3956cfc"
+  },
   "errors.write.sourceInColdStorage.title": "Este archivo está archivado",
   "@errors.write.sourceInColdStorage.title": {
     "sourceHash": "73da082"
@@ -2420,6 +2432,10 @@
   "errors.volume.missingArchivePart": "Una parte de este archivo comprimido, “{part}”, no está junto a las demás. Devuélvela junto a ellas y vuelve a intentarlo.",
   "@errors.volume.missingArchivePart": {
     "sourceHash": "7c89541"
+  },
+  "errors.volume.archiveDamaged": "Este archivo comprimido está dañado, así que Cmdr no puede leer lo que contiene. Prueba con una copia nueva.",
+  "@errors.volume.archiveDamaged": {
+    "sourceHash": "a7de585"
   },
   "errors.volume.nestedArchive": "“{path}” es un archivo comprimido dentro de otro, y Cmdr aún no puede abrir archivos así.",
   "@errors.volume.nestedArchive": {

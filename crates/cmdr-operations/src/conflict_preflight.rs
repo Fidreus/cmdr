@@ -166,15 +166,22 @@ impl crate::Operations {
         // reports "no conflicts" for a folder full of them.
         let dest_path = resolve_dest_path(&volume, &dest_path).map_err(|_| no_such_place(&dest_path))?;
 
-        let mut source_items: Vec<cmdr_fs::volume::SourceItemInfo> = source_items
-            .into_iter()
-            .map(|item| cmdr_fs::volume::SourceItemInfo {
-                name: item.name,
-                size: item.size,
-                modified: item.modified,
-                is_directory: item.is_directory,
-            })
-            .collect();
+        // A path the list names twice is one item, as the copy reads it
+        // (`wire_paths::distinct_sources`). An item is a name landing at the
+        // destination, and one name meets one existing entry there, so a repeated
+        // name is one collision, ❌ never two rows for one file.
+        let source_paths = source_paths.map(super::wire_paths::distinct_sources);
+        let distinct_names = super::wire_paths::first_appearances(source_items.iter().map(|item| item.name.clone()));
+        let mut source_items: Vec<cmdr_fs::volume::SourceItemInfo> =
+            super::wire_paths::at_positions(source_items, &distinct_names)
+                .into_iter()
+                .map(|item| cmdr_fs::volume::SourceItemInfo {
+                    name: item.name,
+                    size: item.size,
+                    modified: item.modified,
+                    is_directory: item.is_directory,
+                })
+                .collect();
 
         // The source side of the self-collision filter below. Both halves come from
         // the same resolve the batch stat pays for, and it stays `None` when the

@@ -141,6 +141,24 @@
       "line": "Rename file=\"\ufdd4evil\\u{fdd1}rest \\\\u{fdd1} Lakeside.txt\ufdd1\" refused: detail=\"the server said no \ufffd (code 5)\"",
       "private": ["evil", "rest", "Lakeside"],
       "parity": [{ "kind": "name", "value": "evil\ufdd1rest \\u{fdd1} Lakeside.txt" }]
+    },
+    {
+      "case": "a navigation naming the item to put the cursor on",
+      "rawMessage": "[FilePane] loadDirectory called: paneId={paneId}, volumeId={volumeId}, path={path}, selectName={selectName}, currentLoading={loading}, currentListingId={listingId}",
+      "values": {
+        "paneId": "left",
+        "volumeId": "root",
+        "path": "/Users/test_user_1/Music/Summer (Lake House) Mix",
+        "selectName": "Lakeside Demo 04.flac",
+        "loading": false,
+        "listingId": "l-7"
+      },
+      "line": "[FilePane] loadDirectory called: paneId=left, volumeId=\"root\", path=\"\ufdd0/Users/test_user_1/Music/Summer (Lake House) Mix\ufdd1\", selectName=\"\ufdd4Lakeside Demo 04.flac\ufdd1\", currentLoading=false, currentListingId=l-7",
+      "private": ["test_user_1", "Summer", "Lake House", "Mix", "Lakeside", "Demo 04"],
+      "parity": [
+        { "kind": "path", "value": "/Users/test_user_1/Music/Summer (Lake House) Mix" },
+        { "kind": "name", "value": "Lakeside Demo 04.flac" }
+      ]
     }
   ]
 }
