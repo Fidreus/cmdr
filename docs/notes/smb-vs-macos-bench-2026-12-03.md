@@ -4,8 +4,9 @@ The one measured source for every public SMB speed claim (getcmdr/cmdr#1088). Th
 `apps/website/src/lib/smb-speed.ts`; the listings in `brand/listings/` carry the same sentence by hand. Change any of
 them only together with a re-measurement here.
 
-Two runs, same harness, same day: the stock-config run is the baseline every public claim rests on; the earlier run
-(David's tweaked `nsmb.conf`, laptop upstairs) stays below for comparison.
+Three runs, same harness: the stock-config run is the baseline every public claim rests on; a tweaked-config run from
+the same spot (laptop downstairs, an hour later) isolates what David's `nsmb.conf` changes; the earliest run (tweaked,
+laptop upstairs) stays below for comparison.
 
 ## Headline (stock macOS SMB config)
 
@@ -29,16 +30,16 @@ bare crate on 100-file sets, not Cmdr's engine.
 
 ## Why stock is the baseline
 
-- **What David's tweak changed** (`/etc/nsmb.conf`, now kept aside as `/etc/nsmb.conf.david-tweaks`): it turned the
+- **What David's tweak changed** (`/etc/nsmb.conf`, set aside for the stock run and restored after it): it turned the
   directory cache off (`dir_cache_off=yes`, `dir_cache_max=0`, `dir_cache_max_cnt=0`), plus `notify_off`, `soft`,
   `mc_on`/`mc_prefer_wired`, `signing_required=no`, `validate_neg_off`, `protocol_vers_map=6`, `port445=no_netbios`, and
   `streams=yes`. The global file can't be overridden per user, so it applied to every mount.
-- **The directory cache is what moved the numbers**: with it off, `smbfs` pays round trips per entry. macOS's
-  10,000-file listing went from 98 s (tweaked) to 4.2 s (stock), and the 511-folder walk from 60 s to 14 s. Its
-  small-file copies barely moved (download 51 s → 48 s, upload 145 s → 147 s, in-share copy 177 s → 181 s): those are
-  per-file round trips the directory cache doesn't save.
-- **Signing didn't change**: the server requires it (`server signing = mandatory`), so both runs signed with
-  AES-128-GMAC whatever the Mac asked for.
+- **The directory cache is what moved the numbers**: with it off, `smbfs` pays round trips per entry. From the same
+  spot, macOS's 10,000-file listing took 4.2 s on stock and 118 s tweaked, and the 511-folder walk 14 s and 71 s. Its
+  copies and delete moved by 16% or less either way, no more than Cmdr's own numbers drifted between the two runs, and
+  Cmdr doesn't read `nsmb.conf` (details: "Stock against tweaked, same spot").
+- **Signing didn't change**: the server requires it (`server signing = mandatory`), so every run signed with
+  AES-128-GMAC whatever the Mac asked for (`smbutil statshares` on the tweaked run's mount: `SIGNING_ON TRUE`).
 - **A public claim compares against what a reader's Mac does**, and almost nobody edits `nsmb.conf`. A tweaked Mac is a
   fair data point for David's setup, not for the claim.
 - **The tweak exists for a reason: freshness.** macOS's directory cache can show a folder stale, or empty, until it
@@ -112,8 +113,73 @@ Results (ms; median, min–max; then every measured run in order, warm-up in par
 - `delete-tree`: Cmdr 10,515 (10,401–10,981), macOS 26,189 (25,365–26,869), 2.5x. Cmdr 10,515, 10,401, 10,791, 10,981,
   10,452 (10,300); macOS 25,365, 26,168, 26,624, 26,869, 26,189 (23,410).
 
-`/etc/nsmb.conf` didn't come back during the run, so there's no same-spot tweaked run; the comparison across configs
-below also crosses the move downstairs. The Docker fixture wasn't rerun on stock.
+The Docker fixture wasn't rerun on stock.
+
+## Tweaked-config run, same spot (2026-12-04, 00:25–01:46 CET, laptop downstairs)
+
+Environment:
+
+- **Client**: same MacBook Pro, macOS 27.2.1, same spot downstairs: Wi-Fi 802.11ax, channel 36 (5 GHz, 80 MHz), −60 dBm,
+  648 Mbit/s transmit rate. RTT to the NAS about 3.2 ms before the run and 4.2 ms after (10 pings each). Cmdr at
+  `7e121d96cc`, release build.
+- **Config**: David's tweaked `/etc/nsmb.conf` restored, checked before the run and still there after it; no
+  `~/Library/Preferences/nsmb.conf`. Key settings: `dir_cache_off=yes`, `dir_cache_max=0`, `dir_cache_max_cnt=0`
+  (directory cache off), `signing_required=no`, `validate_neg_off=yes`, `protocol_vers_map=6`, `port445=no_netbios`,
+  `streams=yes`, `notify_off=yes`, `soft=yes`, `mc_on=yes`, `mc_prefer_wired=yes`.
+- **Server**: same NAS, idle apart from its own background services (load average 1.5–3.7). The bench's mount negotiated
+  SMB 3.1.1 with AES-128-GMAC signing on and no encryption (`smbutil statshares`), so `signing_required=no` changed
+  nothing.
+- **Caveats**: David's idle `/Volumes/naspi` (same share, same config) and `/Volumes/PiHDD` mounts stayed up. A dev
+  build of Cmdr was running and used about one core (of 16) throughout; the bench is network-bound, so it's unlikely to
+  have mattered, but it's not the "quiet Mac" of the stock run.
+
+Results (ms; median, min–max; then every measured run in order, warm-up in parens). Same reps and method as the stock
+run (listing three, the rest five):
+
+- `list-huge-folder`: Cmdr 838 (790–1,411), macOS 117,737 (112,610–118,327), 141x. Cmdr 838, 790, 1,411 (975); macOS
+  112,610, 117,737, 118,327 (112,087).
+- `walk-small-folders`: Cmdr 9,343 (9,133–9,671), macOS 70,641 (70,325–72,337), 7.6x. Cmdr 9,375, 9,343, 9,671, 9,254,
+  9,133 (9,144); macOS 70,641, 70,517, 70,815, 72,337, 70,325 (70,927).
+- `download-big`: Cmdr 15,176 (15,048–15,759), macOS 19,015 (18,744–19,210), 1.25x. About 71 and 56 MB/s. Cmdr 15,176,
+  15,306, 15,048, 15,759, 15,172 (15,262); macOS 18,848, 18,744, 19,030, 19,015, 19,210 (18,877).
+- `upload-big`: Cmdr 18,128 (17,907–20,032), macOS 25,578 (25,074–26,087), 1.41x. Cmdr 18,063, 18,128, 18,135, 17,907,
+  20,032 (17,967); macOS 25,578, 25,710, 25,344, 25,074, 26,087 (25,549).
+- `download-small`: Cmdr 1,907 (1,735–2,152), macOS 55,956 (54,996–59,141), 29x. Cmdr 1,929, 2,152, 1,907, 1,776, 1,735
+  (3,584); macOS 54,996, 59,141, 55,956, 55,057, 57,375 (54,267).
+- `upload-small`: Cmdr 3,283 (3,208–3,386), macOS 155,359 (154,616–156,634), 47x. Cmdr 3,208, 3,386, 3,302, 3,229, 3,283
+  (3,528); macOS 155,807, 155,061, 155,359, 156,634, 154,616 (157,120).
+- `server-copy-big`: Cmdr 2,903 (2,763–3,249), macOS 40,543 (40,001–41,360), 14x. Cmdr 2,763, 3,083, 2,824, 3,249, 2,903
+  (3,902); macOS 40,889, 40,543, 40,096, 40,001, 41,360 (40,821).
+- `server-copy-small`: Cmdr 8,013 (7,314–8,838), macOS 188,676 (186,710–197,388), 24x. Cmdr 8,838, 8,074, 7,467, 8,013,
+  7,314 (8,768); macOS 197,388, 190,579, 188,676, 186,710, 187,852 (200,916).
+- `delete-tree`: Cmdr 9,992 (9,843–10,442), macOS 24,448 (23,449–25,556), 2.5x. Cmdr 10,442, 9,992, 9,924, 9,843, 10,166
+  (10,618); macOS 24,448, 23,449, 25,556, 23,605, 25,388 (24,132).
+
+## Stock against tweaked, same spot
+
+Medians in seconds, stock → tweaked (macOS, then Cmdr), and the ratio on each config:
+
+- `list-huge-folder`: macOS 4.2 → 118 (28x slower); Cmdr 0.81 → 0.84. Ratio 5.2x → 141x.
+- `walk-small-folders`: macOS 14.0 → 70.6 (5x slower); Cmdr 8.1 → 9.3. Ratio 1.7x → 7.6x.
+- `download-big`: macOS 21.9 → 19.0; Cmdr 17.8 → 15.2. Ratio 1.23x → 1.25x.
+- `upload-big`: macOS 28.5 → 25.6; Cmdr 23.7 → 18.1. Ratio 1.21x → 1.41x.
+- `download-small`: macOS 48.3 → 56.0; Cmdr 1.59 → 1.91. Ratio 30x → 29x.
+- `upload-small`: macOS 147 → 155; Cmdr 3.19 → 3.28. Ratio 46x → 47x.
+- `server-copy-big`: macOS 40.8 → 40.5; Cmdr 2.64 → 2.90. Ratio 15x → 14x.
+- `server-copy-small`: macOS 181 → 189; Cmdr 8.0 → 8.0. Ratio 23x → 24x.
+- `delete-tree`: macOS 26.2 → 24.4; Cmdr 10.5 → 10.0. Ratio 2.5x → 2.4x.
+
+What each setting does for macOS here:
+
+- **Directory cache off** (`dir_cache_off` and the two `dir_cache_max*` zeros) is the whole story for listing: every
+  entry costs `smbfs` a round trip, so a 10,000-file folder goes from 4 s to about two minutes, and a walk of 511 small
+  folders from 14 s to 71 s. It buys freshness (no stale or empty folder views), which is why David runs it.
+- **Signing off** (`signing_required=no`) does nothing against this NAS: the server mandates signing, and the mount
+  signed with AES-128-GMAC on both configs.
+- **Everything else** (`notify_off`, `soft`, multichannel on a single Wi-Fi link, `protocol_vers_map=6`, which still
+  negotiated SMB 3.1.1) left copies and the delete within run-to-run drift: macOS's numbers moved by 16% or less, in
+  both directions, about as much as Cmdr's did, and Cmdr doesn't read `nsmb.conf`. The big files' both-sides speed-up on
+  the tweaked run is the link having a better hour, not the config. These settings weren't isolated one by one.
 
 ## Earlier run: David's tweaked `nsmb.conf`, laptop upstairs (2026-12-03)
 
@@ -170,4 +236,5 @@ copy.
 - **The delete gap is smaller (2.5x)** than the copy gaps: about 10 ms per entry for Cmdr's volume delete walker against
   1.6 ms per file for its small-file download. A lead for a faster delete, not a claim.
 - **Server-side copy** isn't a speed-up so much as not moving the bytes at all; its ratio grows with file size and
-  shrinks with link speed (34x upstairs, 15x downstairs, where macOS's round trip through the Mac got faster).
+  shrinks with link speed (34x upstairs, 14–15x downstairs on either config, where macOS's round trip through the Mac
+  got faster).
