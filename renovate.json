@@ -137,6 +137,18 @@
       "enabled": false
     },
     {
+      "description": "The `cmdr/...` Go modules are this repo's own (`cmdr/scripts/release-assets` and `cmdr/scripts/release-nsis`, required through a `replace` to a sibling dir by `scripts/release-{evidence,finish,mirror}/go.mod`). No proxy has them, so every lookup failed and listed them under the dashboard's \"Package lookup failures\".",
+      "matchManagers": ["gomod"],
+      "matchPackageNames": ["/^cmdr//"],
+      "enabled": false
+    },
+    {
+      "description": "`ghcr.io/getcmdr/cmdr-demo` in `apps/website/Dockerfile` is our own build output: the release pipeline builds the browser demo and pushes it as an image, and the deploy passes its digest through the `DEMO_IMAGE_DIGEST` build arg (`apps/website/DETAILS.md` § Browser demo). The `FROM` names a `${DEMO_IMAGE_DIGEST}` placeholder, so Renovate has no digest to compare (\"Could not determine new digest\"), and the right digest is whatever the release just built, never the newest in the registry.",
+      "matchManagers": ["dockerfile"],
+      "matchPackageNames": ["ghcr.io/getcmdr/cmdr-demo"],
+      "enabled": false
+    },
+    {
       "description": "Majors, dashboard-only for the same reason as the desktop group: a major needs code changes, so an unattended PR just sits red and mails about it (#61, TypeScript v7, sat red for ten days). Renovate still tracks what's available; `/weekly-upgrades` decides which ones to take.",
       "groupName": "all major updates",
       "matchUpdateTypes": ["major"],
