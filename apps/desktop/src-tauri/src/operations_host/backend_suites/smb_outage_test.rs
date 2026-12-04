@@ -23,23 +23,24 @@
 //! it. Locally: `./apps/desktop/test/smb-servers/start.sh`, then
 //! `cargo nextest run smb_outage_test --run-ignored all`.
 
+// A child by path, so it rides this suite's platform cfg.
+#[path = "outage_cell_test_support.rs"]
+mod outage_cell_test_support;
+
 use super::outage_proxy_test_support::OutageProxy;
 use super::smb_test_support::*;
 use cmdr_fs::app_path::AppPath;
+use outage_cell_test_support::{ProgressTap, explained, stall_report};
 
 use crate::test_support::{wait_until_async, wait_until_async_while_moving};
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::volume::ConnectionState;
 use cmdr_fs::volume::host::VolumeHost;
-use cmdr_operations::testing::new_operation_state;
 use cmdr_operations::testing::{
     CleanupPolicy, CollectorEventSink, OutagePolicy, TestOperations, copy_volumes_with_progress,
 };
-use cmdr_operations::{
-    ConflictInfo, ConflictResolution, DryRunResult, OperationEventSink, ScanProgressEvent, VolumeCopyConfig,
-    WriteCancelledEvent, WriteCompleteEvent, WriteConflictResolvedEvent, WriteErrorEvent, WriteOperationPhase,
-    WriteProgressEvent, WriteSettledEvent, WriteSourceItemDoneEvent,
-};
+use cmdr_operations::testing::{WriteOperationState, new_operation_state};
+use cmdr_operations::{ConflictResolution, OperationEventSink, VolumeCopyConfig, WriteOperationPhase};
 use cmdr_smb::volume::{MountAnchor, SmbConnectionParams, SmbVolume, connect_smb_volume};
 use std::time::Instant;
 
@@ -125,51 +126,6 @@ fn content(index: usize) -> Vec<u8> {
     block.iter().copied().cycle().take(FILE_BYTES).collect()
 }
 
-/// Forwards everything to a collector, and shows `tap` every progress event
-/// first: the copy's own emit decides the moment a cell acts (pauses the copy,
-/// cuts the network), so the copy can't finish before the cell gets to.
-struct ProgressTap {
-    inner: Arc<CollectorEventSink>,
-    tap: Box<dyn Fn(&WriteProgressEvent) + Send + Sync>,
-}
-
-impl OperationEventSink for ProgressTap {
-    fn emit_progress(&self, event: WriteProgressEvent) {
-        (self.tap)(&event);
-        self.inner.emit_progress(event);
-    }
-    fn emit_complete(&self, event: WriteCompleteEvent) {
-        self.inner.emit_complete(event);
-    }
-    fn emit_cancelled(&self, event: WriteCancelledEvent) {
-        self.inner.emit_cancelled(event);
-    }
-    fn emit_error(&self, event: WriteErrorEvent) {
-        self.inner.emit_error(event);
-    }
-    fn emit_conflict(&self, event: cmdr_operations::ArmedConflict) {
-        self.inner.emit_conflict(event);
-    }
-    fn emit_conflict_resolved(&self, event: WriteConflictResolvedEvent) {
-        self.inner.emit_conflict_resolved(event);
-    }
-    fn emit_source_item_done(&self, event: WriteSourceItemDoneEvent) {
-        self.inner.emit_source_item_done(event);
-    }
-    fn emit_scan_progress(&self, event: ScanProgressEvent) {
-        self.inner.emit_scan_progress(event);
-    }
-    fn emit_scan_conflict(&self, conflict: ConflictInfo) {
-        self.inner.emit_scan_conflict(conflict);
-    }
-    fn emit_dry_run_complete(&self, result: DryRunResult) {
-        self.inner.emit_dry_run_complete(result);
-    }
-    fn emit_settled(&self, event: WriteSettledEvent) {
-        self.inner.emit_settled(event);
-    }
-}
-
 /// THE scenario from `#398`, against a real share: a folder copy loses the
 /// network part-way, waits (named, not failed), and finishes once the network is
 /// back, with every file byte-exact.
@@ -232,6 +188,7 @@ async fn copy_through_a_cut(conflict_resolution: ConflictResolution) {
     let proxy = OutageProxy::start(guest_port()).await;
     let through_proxy: Arc<dyn Volume> =
         Arc::new(make_docker_volume_through(proxy.port(), crate::volume_host::host()).await);
+    let copys_volume = Arc::clone(&through_proxy);
 
     let local = tempfile::TempDir::new().expect("a local source dir");
     let folder = local.path().join("batch");
@@ -317,9 +274,19 @@ async fn copy_through_a_cut(conflict_resolution: ConflictResolution) {
     assert!(state.outage.waiting_for().is_some(), "and says what it's waiting for");
 
     proxy.restore();
-    while_copying(&clock, &events, "the copy to finish once the network is back", || {
-        copy.is_finished()
-    })
+    explained(
+        while_copying(&clock, &events, "the copy to finish once the network is back", || {
+            copy.is_finished()
+        }),
+        || {
+            format!(
+                "{}, proxy bytes {} to the share and {} back",
+                stall_report(&state, copys_volume.as_ref()),
+                proxy.bytes_to_server(),
+                proxy.bytes_to_client()
+            )
+        },
+    )
     .await;
     let result = copy.await.expect("the copy task itself must not panic");
     result.expect("a share that comes back within the budget must not fail the copy");
@@ -711,6 +678,16 @@ fn while_soaking<'a>(
     wait_until_async_while_moving(SOAK_QUIET, left, description, move || progress_of(events), condition)
 }
 
+/// [`stall_report`], plus where the flaky share's cycle stood.
+fn soak_report(state: &WriteOperationState, volume: &dyn Volume, share: &FlakyShare) -> String {
+    format!(
+        "{}, share up {} after {} downs",
+        stall_report(state, volume),
+        share.is_up(),
+        share.downs()
+    )
+}
+
 /// What the soak's share holds at an even `index` before the copy, for the
 /// Overwrite to replace. Odd indexes start free.
 fn seeded(index: usize) -> bool {
@@ -854,9 +831,12 @@ async fn smb_integration_an_overwrite_copy_rides_out_a_share_that_keeps_going_aw
 
     let deadline = tokio::time::Instant::now() + SOAK_BUDGET;
     for pause in SOAK_PAUSES {
-        while_soaking(deadline, &events, "the copy to park at its next pause point", || {
-            state.pause_gate.is_paused() || copy.is_finished()
-        })
+        explained(
+            while_soaking(deadline, &events, "the copy to park at its next pause point", || {
+                state.pause_gate.is_paused() || copy.is_finished()
+            }),
+            || soak_report(&state, through.as_ref(), &share),
+        )
         .await;
         assert!(
             !copy.is_finished(),
@@ -869,9 +849,12 @@ async fn smb_integration_an_overwrite_copy_rides_out_a_share_that_keeps_going_aw
         .await;
         state.pause_gate.resume();
     }
-    while_soaking(deadline, &events, "the copy to finish through the cycles", || {
-        copy.is_finished()
-    })
+    explained(
+        while_soaking(deadline, &events, "the copy to finish through the cycles", || {
+            copy.is_finished()
+        }),
+        || soak_report(&state, through.as_ref(), &share),
+    )
     .await;
     let result = copy.await.expect("the copy task itself must not panic");
     result.expect("a share that keeps coming back within the budget must not fail the copy");

@@ -353,7 +353,11 @@ other modules reach `smb_test_support` from there: `listing_host/tests/smb_pane_
   background cleanup removes it once the share reconnects. ❌ Never stage an outage by stopping a
   fixture container: the stacks are leased machine-wide, so that fails every other worktree's running suite. Their
   waits are paced by the copy's progress (`wait_until_async_while_moving`, `QUIET` of no progress, one `CELL_BUDGET`
-  under a 120 s cap), ❌ never a stopwatch: a healthy run on a starved shared Samba outlasted the general 30 s cap.
+  under a 120 s cap), ❌ never a stopwatch: a healthy run on a starved shared Samba outlasted the general 30 s cap. A
+  wait that sees the copy stop moving appends `outage_cell_test_support.rs`'s stall report (the outage wait, the pause,
+  the copy's connection state and generation, and the proxy's or the flaky share's state) to its panic, because CI
+  shows a stalled cell as that one line: the Overwrite cut and the flaky soak each stalled there under load with nothing
+  to tell a starved share from a reconnect that never came (#638).
 - **The stress test's hung-run diagnostic gates on the log TARGET** (`MutexCaptureLogger::enabled` in
   `smb_stress_test.rs`): `cmdr_smb::*` for the `client-mutex:` records and `smb2::*` for `recv:`. Without that gate the
   whole process-wide trace stream flows through `log()` and gets `format!`-ed per record, which pushed
