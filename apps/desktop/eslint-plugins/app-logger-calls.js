@@ -2,20 +2,43 @@
  * Shared by the rules that check calls on a LogTape logger: finding them, and reading the
  * properties argument.
  *
- * Only loggers bound from `getAppLogger(...)` count, so `console.error` (whose second argument
- * really is printed) and unrelated `.error()` methods are never flagged.
+ * Which calls count, so `console.error` (whose second argument really is printed) and unrelated
+ * `.error()` methods are never flagged:
+ *   - With type information (the verdict lanes, `eslint-typecheck-*`): any receiver whose type is
+ *     LogTape's `Logger`, wherever it came from: a `getAppLogger(...)` binding, a `log: Logger`
+ *     parameter, a `deps.log` or `this.log` field.
+ *   - Without it (the `ESLINT_NO_TYPECHECK=1` safe-fix pass): only identifiers bound from
+ *     `getAppLogger(...)` in the same file, the one shape readable without types.
  */
 
 const logMethods = new Set(['debug', 'info', 'warn', 'error', 'fatal'])
 
 /**
- * Visitors that hand `onLoggerCall` every `<logger>.<level>(...)` call on a `getAppLogger(...)`
- * binding in the file, on `Program:exit` once every binding is known.
+ * Whether a TS type is LogTape's `Logger` (or that, optional).
  *
+ * @param {import('typescript').TypeChecker} checker
+ * @param {import('typescript').Type} type
+ * @returns {boolean}
+ */
+function isLogTapeLogger(checker, type) {
+  const symbol = checker.getNonNullableType(type).getSymbol()
+  if (!symbol || symbol.getName() !== 'Logger') return false
+  return (symbol.getDeclarations() ?? []).some((declaration) =>
+    declaration.getSourceFile().fileName.includes('@logtape/logtape'),
+  )
+}
+
+/**
+ * Visitors that hand `onLoggerCall` every `<logger>.<level>(...)` call on an app logger (see the
+ * file comment for which receivers count), on `Program:exit` once every binding is known.
+ *
+ * @param {import('eslint').Rule.RuleContext} context
  * @param {(node: import('estree').CallExpression) => void} onLoggerCall
  * @returns {import('eslint').Rule.RuleListener}
  */
-export function appLoggerCallVisitors(onLoggerCall) {
+export function appLoggerCallVisitors(context, onLoggerCall) {
+  const services = context.sourceCode.parserServices
+  const checker = services?.program ? services.program.getTypeChecker() : null
   /** Identifiers bound to a `getAppLogger(...)` result in this file. */
   const loggerNames = new Set()
   /** Candidate calls, checked once every binding is known. */
@@ -38,13 +61,17 @@ export function appLoggerCallVisitors(onLoggerCall) {
       if (
         callee.type !== 'MemberExpression' ||
         callee.computed ||
-        callee.object.type !== 'Identifier' ||
         callee.property.type !== 'Identifier' ||
         !logMethods.has(callee.property.name)
       ) {
         return
       }
-      pendingCalls.push({ node, loggerName: callee.object.name })
+      if (checker) {
+        const receiver = services.esTreeNodeToTSNodeMap.get(callee.object)
+        if (isLogTapeLogger(checker, checker.getTypeAtLocation(receiver))) onLoggerCall(node)
+        return
+      }
+      if (callee.object.type === 'Identifier') pendingCalls.push({ node, loggerName: callee.object.name })
     },
     'Program:exit': function () {
       for (const { node, loggerName } of pendingCalls) {

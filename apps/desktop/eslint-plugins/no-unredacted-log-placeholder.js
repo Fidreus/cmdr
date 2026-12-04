@@ -12,7 +12,7 @@
  * the cursor rode every bundle. Seven more path and name placeholders had the
  * same gap. This rule reads the bridge's table itself, so the two can't drift.
  *
- * Flags, on every `getAppLogger(...)` call:
+ * Flags, on every app logger call (`app-logger-calls.js`):
  *   - a placeholder whose name is identity-shaped (`isIdentityShaped`) and
  *     neither in the table nor in `NON_USER_PLACEHOLDERS`,
  *   - under `{*}`, any identity-shaped property key: the bag renders as one value,
@@ -130,7 +130,7 @@ export default {
     schema: [],
   },
   create(context) {
-    return appLoggerCallVisitors((node) => {
+    return appLoggerCallVisitors(context, (node) => {
       const template = node.arguments[0]
       if (!template) return
 

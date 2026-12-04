@@ -27,9 +27,9 @@
  *   - nested access (`{error.message}`, `{error?.cause}`, `{items[0]}`)
  *     renders its ROOT field, so `error` and `items` count as rendered.
  *
- * Only loggers bound from `getAppLogger(...)` are checked, so `console.error`
- * (whose second argument really is printed) and unrelated `.error()` methods
- * are never flagged.
+ * Only app loggers are checked (`app-logger-calls.js` says which receivers
+ * count), so `console.error` (whose second argument really is printed) and
+ * unrelated `.error()` methods are never flagged.
  *
  * Opt out per-line if a field is deliberately carried for a non-bridge sink:
  *   // eslint-disable-next-line cmdr/no-unrendered-log-fields -- <reason>
@@ -59,7 +59,7 @@ export default {
     schema: [],
   },
   create(context) {
-    return appLoggerCallVisitors((node) => {
+    return appLoggerCallVisitors(context, (node) => {
       const template = node.arguments[0]
       // A computed template can't be analyzed; say nothing rather than guess.
       if (!template || template.type !== 'Literal' || typeof template.value !== 'string') return

@@ -155,8 +155,11 @@ reader is `src-tauri/src/redact/DETAILS.md` § "Marked spans"). Two producers he
   identity-shaped value spliced into a template literal. `url` is out on purpose: the backend redactor's `remote_url`
   scanner rewrites every URL in free text. Rust's counterpart is the `desktop-rust-log-private-values` check
   (`LogPrivate`), with a wider stem list (`source`, `label`, `query`, `from`/`to`, …); those words name UI and code
-  values in frontend logs, so the frontend rule stays narrower. Gap, shared with the sibling log rules: only loggers
-  bound in the same file from `getAppLogger(...)` are checked, so a `log: Logger` parameter or `deps.log` isn't.
+  values in frontend logs, so the frontend rule stays narrower.
+- **The log rules find loggers by type (`eslint-plugins/app-logger-calls.js`).** In the verdict lanes (type-aware), any
+  receiver typed as LogTape's `Logger` counts: a `getAppLogger(...)` binding, a `log: Logger` parameter, a `deps.log` or
+  `this.log` field, so a `String(e)` behind `deps.log` fails like any other. The untyped safe-fix pass sees only
+  same-file `getAppLogger(...)` bindings.
 - **Every rendered value goes through `describeForLog` (`describe-for-log.ts`), and call sites pass values raw.** The
   bridge used to render with `String(part)`, and about 290 call sites pre-stringified on top (`String(e)`, the
   `e instanceof Error ? e.message : String(e)` ternary), so a plain object logged as `[object Object]` and an `Error`
