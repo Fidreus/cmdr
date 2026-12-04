@@ -247,6 +247,15 @@ describe('log-bridge', () => {
       ['share', 'share', VOLUME],
       ['host', 'host', HOST],
       ['server', 'server', HOST],
+      ['selectName', 'file', NAME],
+      ['currentPath', 'path', DIR_PATH],
+      ['newPath', 'path', DIR_PATH],
+      ['leftPath', 'path', DIR_PATH],
+      ['rightPath', 'path', DIR_PATH],
+      ['initialVolumePath', 'path', DIR_PATH],
+      ['editedPath', 'path', P],
+      ['parentDir', 'dir', DIR_PATH],
+      ['selector', 'volumeName', VOLUME],
     ]
     for (const [placeholder, key, opener] of cases) {
       vi.mocked(invoke).mockClear()
@@ -255,6 +264,24 @@ describe('log-bridge', () => {
         placeholder,
       ).toBe(`at ${key}="${opener}Summer (Lake House)${C}"`)
     }
+  })
+
+  it('writes an absent name or path as a bare none, with nothing to mark', async () => {
+    expect(
+      await renderedMessage({
+        rawMessage: 'loadDirectory: path={path}, selectName={selectName}, skipped {name}',
+        message: ['loadDirectory: path=', '/a', ', selectName=', undefined, ', skipped ', null, ''],
+      }),
+    ).toBe(`loadDirectory: path="${P}/a${C}", selectName=none, skipped file=none`)
+  })
+
+  it('tokenizes a holding volume by its ID key', async () => {
+    expect(
+      await renderedMessage({
+        rawMessage: 'on {holder}',
+        message: ['on ', 'smb-nas-0123456789abcdef', ''],
+      }),
+    ).toBe('on volumeId="smb-nas-0123456789abcdef"')
   })
 
   it("escapes a hostile name's own markers, raw or as text, so its span can't close early", async () => {

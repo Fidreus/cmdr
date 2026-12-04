@@ -51,15 +51,25 @@ const REDACTOR_KEY_BY_PLACEHOLDER: Readonly<Record<string, PlaceholderField>> = 
   landedPath: { key: 'path', kind: 'dir_path' },
   root: { key: 'path', kind: 'dir_path' },
   target: { key: 'path', kind: 'dir_path' },
+  currentPath: { key: 'path', kind: 'dir_path' },
+  newPath: { key: 'path', kind: 'dir_path' },
+  leftPath: { key: 'path', kind: 'dir_path' },
+  rightPath: { key: 'path', kind: 'dir_path' },
+  initialVolumePath: { key: 'path', kind: 'dir_path' },
+  editedPath: { key: 'path', kind: 'path' },
   destinationPath: { key: 'destination', kind: 'path' },
   dir: { key: 'dir', kind: 'dir_path' },
   folder: { key: 'dir', kind: 'dir_path' },
+  parentDir: { key: 'dir', kind: 'dir_path' },
   folderName: { key: 'dir', kind: 'dir_name' },
   input: { key: 'input', kind: 'path' },
   name: { key: 'file', kind: 'name' },
   fileName: { key: 'file', kind: 'file_name' },
+  selectName: { key: 'file', kind: 'name' },
   volumeId: { key: 'volumeId', kind: null },
+  holder: { key: 'volumeId', kind: null },
   volumeName: { key: 'volumeName', kind: 'volume' },
+  selector: { key: 'volumeName', kind: 'volume' },
   deviceId: { key: 'deviceId', kind: null },
   host: { key: 'host', kind: 'host' },
   server: { key: 'server', kind: 'host' },
@@ -98,7 +108,9 @@ function formatMessage(record: LogRecord): string {
     }
     // A template that already reads `volumeId={volumeId}` gets the quotes, not a second key.
     const keyed = out.endsWith(`${field.key}=`) || out.endsWith(`${name}=`)
-    const value = quotedValue(part, field.kind)
+    // An absent name or path names nothing: a bare `none` beats a marked "undefined" that a report hashes.
+    const absent = part === undefined || part === null
+    const value = absent && field.kind !== 'detail' && field.kind !== null ? 'none' : quotedValue(part, field.kind)
     out += keyed ? value : `${field.key}=${value}`
   })
   return out
