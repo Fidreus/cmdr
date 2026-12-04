@@ -110,12 +110,13 @@ Where a symbol lives and who calls it: `codegraph_search` / `codegraph_explore`.
   instead of a rescan, the pre-known conflicts as one upfront bulk skip — and the skip-mode-only and stale-entry guards
   on both), `copy_crashsafe_tests.rs`, `copy_rollback_tests.rs`, `copy_cancel_tests.rs`, `copy_failure_drain_tests.rs`
   (one source fails while its siblings are mid-stream), `copy_retry_tests.rs`, `copy_outage_tests.rs` (a share that
-  drops and comes back, or doesn't), `copy_source_hint_tests.rs` (the ABSENT hint specifically, the other half of the
-  pair), `copy_staged_write_tests.rs`, `copy_extract_out_tests.rs`, `copy_window_tests.rs`, and the two
-  `copy_concurrent*_tests.rs`. The fixtures `make_state` / `make_volumes` live in `copy_tests/mod.rs` and every sibling
-  reaches them as `super::tests`. ❗ Tests for a symbol ANOTHER module owns belong to that module's suite, not here:
-  `map_volume_error`'s are `transfer_error_tests.rs`, `remove_tree`'s are `cleanup_tests.rs`. Both sets sat in the copy
-  suite once, which is how `remove_tree` came to look untested from `cleanup_tests.rs`.
+  drops and comes back, or doesn't, the start-up steps before the first file included), `copy_source_hint_tests.rs` (the
+  ABSENT hint specifically, the other half of the pair), `copy_staged_write_tests.rs`, `copy_extract_out_tests.rs`,
+  `copy_window_tests.rs`, and the two `copy_concurrent*_tests.rs`. The fixtures `make_state` / `make_volumes` live in
+  `copy_tests/mod.rs` and every sibling reaches them as `super::tests`. ❗ Tests for a symbol ANOTHER module owns belong
+  to that module's suite, not here: `map_volume_error`'s are `transfer_error_tests.rs`, `remove_tree`'s are
+  `cleanup_tests.rs`. Both sets sat in the copy suite once, which is how `remove_tree` came to look untested from
+  `cleanup_tests.rs`.
 - **The same-volume rename-merge suite is six files split by subject**, all declared from `mod.rs` and sharing the
   fixtures in `rename_merge_test_support.rs` (which also holds the reason the whole family runs on `LocalVolume` over a
   tempdir: `InMemoryVolume` models neither real subtree-rename nor empty-only-delete semantics). `rename_merge_tests.rs`

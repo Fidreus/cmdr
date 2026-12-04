@@ -913,3 +913,46 @@ async fn a_single_shot_name_taken_with_the_same_size_stays_a_conflict() {
         "theirs survives"
     );
 }
+
+/// A share that drops during the copy's start-up steps, after the start gate
+/// let it in and before the first file, is waited for like any later step's
+/// drop. The live flaky-share soak started its copy at the edge of an up half
+/// and failed with `DeviceDisconnected` on the destination folder (#638).
+async fn copies_through_a_start_up_drop(lane: &str, arm: impl FnOnce(&OutageVolume)) {
+    let engine = TestOperations::new();
+    let source = source_with(3).await;
+    let (inner, nas, dest) = nas(lane);
+    arm(&nas);
+    let state = outage_state(&engine, Duration::from_secs(30));
+    let op = engine.register_state(lane, Arc::clone(&state));
+    come_back_when_waited_for(&state, &nas);
+
+    let sources: Vec<PathBuf> = (0..3).map(|n| PathBuf::from(format!("/f{n}.txt"))).collect();
+    copy_volumes_with_progress(
+        Arc::new(CollectorEventSink::new()),
+        op.id().as_str(),
+        &state,
+        source,
+        &crate::testing::app_paths_of(&sources),
+        dest,
+        &crate::testing::app_path_of(Path::new("/into")),
+        &config(),
+    )
+    .await
+    .expect("a share that drops before the first file and comes back must not fail the copy");
+
+    for n in 0..3 {
+        assert!(landed(&inner, &format!("/into/f{n}.txt")).await, "f{n} must arrive");
+    }
+    assert!(nas.reconnect_attempts() >= 1, "the copy reconnected the share itself");
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_share_that_drops_as_the_copy_makes_its_destination_folder_is_waited_for() {
+    copies_through_a_start_up_drop("outage-copy-dest-folder", OutageVolume::drop_at_directory_creation).await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_share_that_drops_as_the_copy_measures_its_room_is_waited_for() {
+    copies_through_a_start_up_drop("outage-copy-space", OutageVolume::drop_at_space_query).await;
+}

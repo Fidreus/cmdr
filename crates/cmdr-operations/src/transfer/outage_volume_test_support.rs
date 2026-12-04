@@ -32,6 +32,9 @@
 //! (`Volume::copy_within`), and it counts where every write went, so a cell can
 //! tell a landing resumed from its temp from a file streamed again.
 //!
+//! The session can also drop as a copy's start-up steps start: the
+//! destination folder's creation, or the free-space query.
+//!
 //! Its copy scan is the shared walk (`scan_walk`) over its own stat and listing,
 //! so the session can drop at a listing mid-walk.
 //!
@@ -133,6 +136,10 @@ pub(crate) struct OutageVolume {
     /// Refuse the next deletes of this path that reach a live session, this
     /// many times.
     refuse_deletes_of: Mutex<Option<(PathBuf, usize)>>,
+    /// Drop the session as the next `create_directory_all` starts, once.
+    drop_at_directory_creation: AtomicBool,
+    /// Drop the session as the next space query starts, once.
+    drop_at_space_query: AtomicBool,
     /// Copy inside itself on the server (`Volume::copy_within`), counting each.
     copies_on_server: AtomicBool,
     server_copies: AtomicUsize,
@@ -191,6 +198,8 @@ impl OutageVolume {
             drop_at_apply_metadata_of: Mutex::new(None),
             refuse_metadata_of: Mutex::new(None),
             refuse_deletes_of: Mutex::new(None),
+            drop_at_directory_creation: AtomicBool::new(false),
+            drop_at_space_query: AtomicBool::new(false),
             copies_on_server: AtomicBool::new(false),
             server_copies: AtomicUsize::new(0),
             generation: AtomicU64::new(0),
@@ -397,6 +406,19 @@ impl OutageVolume {
     /// is up).
     pub(crate) fn refuse_deletes_of(&self, path: &Path, times: usize) {
         *self.refuse_deletes_of.lock_ignore_poison() = Some((path.to_path_buf(), times));
+    }
+
+    /// The session drops (and the server goes away) as the next
+    /// `create_directory_all` starts: a copy's making sure of its destination
+    /// folder, before any file moves.
+    pub(crate) fn drop_at_directory_creation(&self) {
+        self.drop_at_directory_creation.store(true, Ordering::SeqCst);
+    }
+
+    /// The session drops (and the server goes away) as the next space query
+    /// starts: a copy's free-space pre-flight.
+    pub(crate) fn drop_at_space_query(&self) {
+        self.drop_at_space_query.store(true, Ordering::SeqCst);
     }
 
     /// Copies inside itself on the server from now on, the way SFTP's

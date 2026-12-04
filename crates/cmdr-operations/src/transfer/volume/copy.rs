@@ -41,6 +41,7 @@ use super::super::super::types::{
 use super::super::super::wire_paths::{engine_path, engine_paths};
 use super::super::dest_name_index::DestNameIndex;
 use super::super::transfer_driver::{LeafProgressLedger, build_pre_skip_set};
+use super::super::volume_outage::through_outages;
 use super::link_carry::LinkCarry;
 use super::preflight::{scan_volume_sources, sources_in_tree_order};
 use cmdr_fs::ignore_poison::IgnorePoison;
@@ -722,9 +723,9 @@ pub async fn copy_volumes_with_progress(
     // mirrors the local-FS `ensure_destination_dir` so a copy into a
     // not-yet-existing folder just works on every backend. It runs AFTER the
     // dest-inside-source guard above so we never create a folder inside a
-    // source. A merge into an already-existing dest is a no-op create.
-    let dest_dir_creation = dest_volume
-        .create_directory_all(dest_path)
+    // source. A merge into an already-existing dest is a no-op create. A drop
+    // is waited out (`transfer/DETAILS.md` § the start-up steps after the gate).
+    let dest_dir_creation = through_outages(state, &[&dest_volume], || dest_volume.create_directory_all(dest_path))
         .await
         .map_err(|e| WriteFailure::from_volume(dest_path, PathRole::Destination, e))?;
 
@@ -828,8 +829,8 @@ pub async fn copy_volumes_with_progress(
     let mut source_hints = preflight.source_hints;
 
     // Phase 2: Check destination space, where the destination can report it,
-    // unless the person chose to copy anyway (`SpaceShortfall`).
-    let dest_space = dest_space_if_known(&*dest_volume, dest_path)
+    // unless the person chose to copy anyway (`SpaceShortfall`). A drop is waited out.
+    let dest_space = through_outages(state, &[&dest_volume], || dest_space_if_known(&*dest_volume, dest_path))
         .await
         .map_err(|e| WriteFailure::from_volume(dest_path, PathRole::Destination, e))?;
     if config.space_shortfall == SpaceShortfall::Refuse

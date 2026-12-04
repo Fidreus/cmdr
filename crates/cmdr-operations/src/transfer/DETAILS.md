@@ -2394,6 +2394,12 @@ again:
   begins with a volume already gone (a Retry while the NAS is still down) waits before its first step rather than
   failing on it. It announces the wait itself (no probe is registered yet). Only a cancel stops the transfer there;
   every other ending carries on, and a volume still gone fails the first step exactly as before.
+- The start-up steps after the gate, through `through_outages`: the destination folder's `create_directory_all` (copy
+  Phase 0.5 and the cross-volume move's Phase 0; a create the drop cut off but the server made reads as found, which
+  only costs the copy its `dest_dir_is_ours` shortcut) and the copy's free-space query (Phase 2). The gate only catches
+  a volume ALREADY gone; one that went between it and these steps failed the copy with `DeviceDisconnected` on the
+  destination folder before its first file (the live flaky-share soak, 2 of 66 runs under load on the M1, 2026-12-04).
+  Pinned by `volume/copy_outage_tests.rs::a_share_that_drops_as_the_copy_*`.
 - The pre-flight scan (`volume/preflight.rs::scan_volume_sources`), INSIDE the backend's own walk: the scan's boundary
   carries `volume/scan_wait.rs::ScanWait` (`ScanBoundary::waiting_out`), and every read the walk sends (a stat, a
   listing, SMB's pipelined top-level stats as one) asks it after a failure, waits with the operation's budget, Cancel,

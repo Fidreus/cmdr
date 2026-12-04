@@ -285,6 +285,9 @@ impl Volume for OutageVolume {
     }
     fn create_directory_all<'a>(&'a self, path: &'a AppPath) -> Fut<'a, Result<DirectoryCreation, VolumeError>> {
         Box::pin(async move {
+            if self.drop_at_directory_creation.swap(false, Ordering::SeqCst) {
+                self.go_away();
+            }
             self.gate()?;
             self.inner.create_directory_all(path).await
         })
@@ -412,6 +415,9 @@ impl Volume for OutageVolume {
     }
     fn get_space_info<'a>(&'a self) -> Fut<'a, Result<SpaceInfo, VolumeError>> {
         Box::pin(async move {
+            if self.drop_at_space_query.swap(false, Ordering::SeqCst) {
+                self.go_away();
+            }
             self.gate()?;
             self.inner.get_space_info().await
         })
