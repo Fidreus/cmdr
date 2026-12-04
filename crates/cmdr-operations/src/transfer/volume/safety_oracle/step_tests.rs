@@ -5,6 +5,7 @@
 use std::panic::{AssertUnwindSafe, catch_unwind};
 
 use super::super::snapshot::{Node, Snapshot};
+use super::plan::rename_pick::may_be_a_rename_pick;
 use super::*;
 use crate::types::{RecoveredOriginal, StagedLeftovers, WriteOperationError, WriteOperationType};
 
@@ -298,6 +299,141 @@ fn clause_4_a_completed_move_that_left_an_unreported_source_trips_it() {
         &transfer(true, ConflictResolution::Stop),
         Outcome::Complete(&event),
     );
+}
+
+#[test]
+fn clause_4_leaves_a_name_a_rename_pick_may_take_unjudged_and_judges_the_rest() {
+    // `one.txt` clashes and renames; `one (1).txt` maps onto the first name
+    // that Rename picks, so the batch numbers it on (`one (2).txt`).
+    let entries = |extra: &[(&'static str, &'static str, Node)]| {
+        with(
+            start(),
+            &[
+                &[
+                    (A, "/src/one (1).txt", file(b"a005|one-1")),
+                    (A, "/src/two.txt", file(b"a006|two")),
+                    (B, "/dest/one.txt", file(b"b004|dest")),
+                ][..],
+                extra,
+            ]
+            .concat(),
+        )
+    };
+    let before = entries(&[]);
+    let act = StepAct::Transfer(Transfer {
+        is_move: false,
+        source_volume: A.to_owned(),
+        sources: vec![
+            "/src/one (1).txt".to_owned(),
+            "/src/one.txt".to_owned(),
+            "/src/two.txt".to_owned(),
+        ],
+        dest_volume: B.to_owned(),
+        dest_folder: "/dest".to_owned(),
+        policy: ConflictResolution::Rename,
+        answer: ConflictResolution::Skip,
+    });
+    let event = complete(WriteOperationType::Copy);
+    let numbered_on = entries(&[
+        (B, "/dest/one (1).txt", file(b"a001|one")),
+        (B, "/dest/one (2).txt", file(b"a005|one-1")),
+        (B, "/dest/two.txt", file(b"a006|two")),
+    ]);
+    let judged = judge(&before, &numbered_on, &act, Outcome::Complete(&event));
+    assert_eq!(
+        judged.deliveries_checked, 2,
+        "the Rename and `two.txt`; `one (1).txt` isn't predictable"
+    );
+    // `two.txt` is no ` (N)` sibling of `one.txt`, so its landing is still owed.
+    let missing_two = entries(&[
+        (B, "/dest/one (1).txt", file(b"a001|one")),
+        (B, "/dest/one (2).txt", file(b"a005|one-1")),
+    ]);
+    trips(DELIVERY_MISSING, || {
+        judge(&before, &missing_two, &act, Outcome::Complete(&event));
+    });
+}
+
+#[test]
+fn a_rename_pick_is_a_numbered_sibling_of_the_clash_or_a_folder_under_one() {
+    assert!(may_be_a_rename_pick("/dest/one (1).txt", "/dest/one.txt", false));
+    assert!(may_be_a_rename_pick("/dest/one (7).txt", "/dest/one.txt", false));
+    assert!(may_be_a_rename_pick("/a (2)", "/a (1)", false), "a sequence continues");
+    assert!(
+        may_be_a_rename_pick("/x/a.d (1)/f.txt", "/x/a.d", true),
+        "under a renamed folder"
+    );
+    assert!(
+        !may_be_a_rename_pick("/dest/one.txt", "/dest/one.txt", false),
+        "the clash itself"
+    );
+    assert!(
+        !may_be_a_rename_pick("/dest/one (1).bin", "/dest/one.txt", false),
+        "another extension"
+    );
+    assert!(
+        !may_be_a_rename_pick("/other/one (1).txt", "/dest/one.txt", false),
+        "another folder"
+    );
+    assert!(!may_be_a_rename_pick("/a (1)", "/a (1)", false));
+    assert!(
+        !may_be_a_rename_pick("/a (1)", "/a (2)", false),
+        "a sequence never counts down"
+    );
+    assert!(
+        !may_be_a_rename_pick("/a.d (1)", "/a.d", false),
+        "a file numbers before its extension"
+    );
+}
+
+#[test]
+fn clause_8_a_leftover_temp_a_move_carried_under_a_cross_type_clash_is_no_temp_it_left() {
+    // `/src` holds a leftover temp; on B `/src` is a FILE, so a Rename moves
+    // the folder to `/src (1)` with the leftover inside.
+    let leftover = "/src/one.txt.cmdr-tmp-00000000-0000-0000-0000-000000000002";
+    let before = snapshot(&[
+        (A, "/src", Node::Dir),
+        (A, leftover, file(b"a007|temp")),
+        (B, "/src", file(b"b008|file")),
+    ]);
+    let after = snapshot(&[
+        (B, "/src", file(b"b008|file")),
+        (B, "/src (1)", Node::Dir),
+        (
+            B,
+            "/src (1)/one.txt.cmdr-tmp-00000000-0000-0000-0000-000000000002",
+            file(b"a007|temp"),
+        ),
+    ]);
+    let act = StepAct::Transfer(Transfer {
+        is_move: true,
+        source_volume: A.to_owned(),
+        sources: vec!["/src".to_owned()],
+        dest_volume: B.to_owned(),
+        dest_folder: "/".to_owned(),
+        policy: ConflictResolution::Rename,
+        answer: ConflictResolution::Skip,
+    });
+    let event = complete(WriteOperationType::Move);
+    judge(&before, &after, &act, Outcome::Complete(&event));
+    // A temp of bytes no source carried is still one the step left.
+    let stray = snapshot(&[
+        (B, "/src", file(b"b008|file")),
+        (B, "/src (1)", Node::Dir),
+        (
+            B,
+            "/src (1)/one.txt.cmdr-tmp-00000000-0000-0000-0000-000000000002",
+            file(b"a007|temp"),
+        ),
+        (
+            B,
+            "/src (1)/two.txt.cmdr-tmp-00000000-0000-0000-0000-000000000003",
+            file(b"a009|stray"),
+        ),
+    ]);
+    trips(TEMP_UNREPORTED, || {
+        judge(&before, &stray, &act, Outcome::Complete(&event));
+    });
 }
 
 #[test]

@@ -232,9 +232,10 @@ traced call. Every path is classified: **scratch** if any component is `cmdr_fs:
 the way the engine finds them (`Snapshot::find`): exact bytes first, else the one sibling that differs only in Unicode
 form (§ "Look-alike names and new-name spelling"), so a delivery a composing volume wrote in NFC still counts.
 
-**Authorization** is what the person approved destroying, read from the BEFORE snapshot: under a transfer, the dest file
-of a file→file clash the policy overwrites (`Stop` reads the answer; `OverwriteSmaller` and `OverwriteOlder` reduce
-strictly, an unknown date skipping, as `conflict.rs::reduce_volume_conditional_resolution` does); a delete's targets and
+**Authorization** is what the person approved destroying, read from the BEFORE snapshot by the same prediction that says
+where each source file goes (`plan.rs`, its Rename picks in `rename_pick.rs`): under a transfer, the dest file of a
+file→file clash the policy overwrites (`Stop` reads the answer; `OverwriteSmaller` and `OverwriteOlder` reduce strictly,
+an unknown date skipping, as `conflict.rs::reduce_volume_conditional_resolution` does); a delete's targets and
 everything under them; a touch's old bytes. A cross-type clash is authorized only when a person answered a Stop prompt
 with an overwrite: a blanket policy never crosses types (it skips), and an answered one sets the dest aside and drops it
 when the operation ends (`displaced_destination.rs`), which is the consent the root rule asks for.
@@ -280,10 +281,12 @@ its places authorized at once) is still reachable at the end, so damage split ac
 
 What the oracle doesn't predict, deliberately: where a cross-type clash lands (clauses 1–3 still judge it), a source
 landing on itself (a duplicate, never a clash: `../CLAUDE.md`), and two sources whose names differ only in form, which
-land on one name in an order nothing fixes, so neither landing is judged by clause 4. A leftover scratch file a source
-folder holds is a file like any other to a transfer (an unowned leftover shows in the pane: `cmdr_fs::staging`), so its
-carried copy isn't a temp the step left. The negative cells: `safety_oracle/step_tests.rs`; on real runs:
-`../../fuzzing/judge_tests.rs`.
+land on one name in an order nothing fixes, so neither landing is judged by clause 4, and a source that maps onto a
+numbered name a Rename in the same batch may pick (a ` (N)` sibling of the clash, or a folder under one): the pick can
+take it first, and the source then numbers on (`../DETAILS.md` § "An item the batch itself placed"). A leftover scratch
+file under any source (an unowned leftover shows in the pane: `cmdr_fs::staging`) is a file like any other to a
+transfer, predicted or not (one under a cross-type clash goes wherever the clash lands), so its carried copy isn't a
+temp the step left. The negative cells: `safety_oracle/step_tests.rs`; on real runs: `../../fuzzing/judge_tests.rs`.
 
 ### The coverage grid
 

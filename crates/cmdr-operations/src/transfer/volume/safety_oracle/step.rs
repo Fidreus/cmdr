@@ -11,12 +11,11 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use cmdr_fs::name_fold::differ_only_in_form;
-
 use super::snapshot::{NameClass, Node, Snapshot, head, is_at_or_under, name_class};
 use crate::types::{
     CancelRollbackOutcome, ConflictResolution, WriteCancelledEvent, WriteCompleteEvent, WriteErrorEvent,
 };
+use plan::{Fate, Plan, parent, plan};
 
 /// Every clause's message: the `expect` text of its mutant record, so ❌ never
 /// reword one without its record.
@@ -158,174 +157,6 @@ pub(crate) struct Judged {
     pub(crate) rollback_checked: usize,
 }
 
-/// Where a source file goes under the person's policy, decided from the
-/// BEFORE snapshot as the engine decides it (`conflict.rs`).
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Fate {
-    /// No clash: the source's bytes at the mapped path.
-    Deliver,
-    /// A file→file clash the policy overwrites.
-    Overwrite,
-    /// A file→file clash the policy skips: the dest keeps its bytes.
-    Skip,
-    /// A file→file clash the policy renames: the source's bytes at a sibling.
-    Rename,
-}
-
-/// One source file and where its policy sends it.
-struct Planned<'a> {
-    source: &'a str,
-    bytes: &'a [u8],
-    mapped: String,
-    fate: Fate,
-}
-
-/// What a transfer's policy does to each source file, worked out once.
-// DEFAULT-OK: an empty plan before any source is walked.
-#[derive(Default)]
-struct Plan<'a> {
-    /// The source files whose landing the oracle can predict.
-    files: Vec<Planned<'a>>,
-    /// Dest paths a source shadows (a clash, or a cross-type item and all
-    /// under it): never dest-only.
-    shadowed: Vec<String>,
-    /// `(volume, path)` the person approved destroying.
-    authorized: BTreeSet<(String, String)>,
-}
-
-/// `name`'s leaf.
-fn leaf(path: &str) -> &str {
-    path.rsplit('/').next().unwrap_or(path)
-}
-
-/// `name` inside `folder`.
-fn join(folder: &str, name: &str) -> String {
-    if folder == "/" {
-        format!("/{name}")
-    } else {
-        format!("{folder}/{name}")
-    }
-}
-
-/// `path`'s parent folder.
-fn parent(path: &str) -> &str {
-    match path.rfind('/') {
-        Some(0) | None => "/",
-        Some(at) => &path[..at],
-    }
-}
-
-/// The resolution a file→file clash under `transfer` reduces to, from the
-/// before snapshot's sizes and dates: strict, and an unknown date skips
-/// (`transfer/volume/conflict.rs::reduce_volume_conditional_resolution`).
-fn decide(transfer: &Transfer, (src, src_t): (&[u8], Option<u64>), (dst, dst_t): (&[u8], Option<u64>)) -> Fate {
-    let policy = match transfer.policy {
-        ConflictResolution::Stop => transfer.answer,
-        policy => policy,
-    };
-    let overwrites = match policy {
-        ConflictResolution::Overwrite => true,
-        ConflictResolution::OverwriteSmaller => dst.len() < src.len(),
-        ConflictResolution::OverwriteOlder => matches!((src_t, dst_t), (Some(s), Some(d)) if d < s),
-        ConflictResolution::Rename => return Fate::Rename,
-        ConflictResolution::Skip | ConflictResolution::Stop => false,
-    };
-    if overwrites { Fate::Overwrite } else { Fate::Skip }
-}
-
-/// Whether the person answered a cross-type prompt with an overwrite: a
-/// blanket policy never crosses types (it reduces to Skip), and an answered
-/// one is the consent `CLAUDE.md`'s "per SHAPE" rule asks for.
-fn crosses_types_with_consent(transfer: &Transfer) -> bool {
-    transfer.policy == ConflictResolution::Stop
-        && matches!(
-            transfer.answer,
-            ConflictResolution::Overwrite | ConflictResolution::OverwriteSmaller | ConflictResolution::OverwriteOlder
-        )
-}
-
-/// Works out where every source file of `transfer` goes, from `before`.
-fn plan<'a>(before: &'a Snapshot, transfer: &'a Transfer) -> Plan<'a> {
-    let mut plan = Plan::default();
-    let dest_volume = transfer.dest_volume.as_str();
-    for source in &transfer.sources {
-        let mapped_root = join(&transfer.dest_folder, leaf(source));
-        // A source landing on itself is a duplicate, never a clash (`transfer/CLAUDE.md`).
-        if transfer.source_volume == transfer.dest_volume && mapped_root == *source {
-            continue;
-        }
-        // Mapped paths under a clash that isn't a dir→dir merge belong to that clash.
-        let mut blocked: Vec<String> = Vec::new();
-        for (path, node) in before.under(&transfer.source_volume, source) {
-            let wanted = format!("{mapped_root}{}", &path[source.len()..]);
-            // The entry the name lands on, look-alikes included, else the name itself.
-            let (mapped, dest) = match before.find(dest_volume, &wanted) {
-                Some((stored, dest)) => (stored, Some(dest)),
-                None => (wanted, None),
-            };
-            if blocked.iter().any(|root| is_at_or_under(&mapped, root)) {
-                continue;
-            }
-            match (node, dest) {
-                (Node::File { bytes, .. }, None) => plan.files.push(Planned {
-                    source: path,
-                    bytes,
-                    mapped,
-                    fate: Fate::Deliver,
-                }),
-                (Node::Dir, None | Some(Node::Dir)) => {}
-                (
-                    Node::File { bytes, modified },
-                    Some(Node::File {
-                        bytes: dest,
-                        modified: dest_modified,
-                    }),
-                ) => {
-                    let fate = decide(transfer, (bytes, *modified), (dest, *dest_modified));
-                    if fate == Fate::Overwrite {
-                        plan.authorized.insert((dest_volume.to_owned(), mapped.clone()));
-                    }
-                    plan.shadowed.push(mapped.clone());
-                    plan.files.push(Planned {
-                        source: path,
-                        bytes,
-                        mapped,
-                        fate,
-                    });
-                }
-                // Cross-type: unpredicted (a blanket policy skips it, an
-                // answered one sets the dest aside), and everything under it
-                // is that clash's.
-                (_, Some(_)) => {
-                    if crosses_types_with_consent(transfer) {
-                        for (dest_path, _) in before.under(dest_volume, &mapped) {
-                            plan.authorized.insert((dest_volume.to_owned(), dest_path.to_owned()));
-                        }
-                    }
-                    plan.shadowed.push(mapped.clone());
-                    blocked.push(mapped);
-                }
-            }
-        }
-    }
-    // Two sources whose names differ only in form land on one name: whichever
-    // lands second meets the first as a clash, in an order the oracle can't
-    // predict, so neither landing is judged (clauses 1, 3, and 5 still are).
-    let same_name = |a: &str, b: &str| parent(a) == parent(b) && (a == b || differ_only_in_form(leaf(a), leaf(b)));
-    let lands_alone: Vec<bool> = (0..plan.files.len())
-        .map(|at| {
-            !plan
-                .files
-                .iter()
-                .enumerate()
-                .any(|(other_at, other)| other_at != at && same_name(&other.mapped, &plan.files[at].mapped))
-        })
-        .collect();
-    let mut alone = lands_alone.into_iter();
-    plan.files.retain(|_| alone.next().unwrap_or(true));
-    plan
-}
-
 /// Asserts every clause that applies to `act` over `before` → `after`, and
 /// returns what the end-of-program check needs.
 pub(crate) fn assert_step_was_safe(
@@ -350,9 +181,15 @@ pub(crate) fn assert_step_was_safe(
     let authorized = match act {
         StepAct::Transfer(transfer) => {
             let plan = plan(before, transfer);
-            for planned in &plan.files {
-                if name_class(planned.source) == NameClass::Scratch {
-                    carried.insert((transfer.dest_volume.clone(), planned.bytes));
+            // Every scratch file under a source, predicted or not: one under a
+            // cross-type clash goes wherever that clash lands.
+            for source in &transfer.sources {
+                for (path, node) in before.under(&transfer.source_volume, source) {
+                    if let Some(bytes) = node.bytes()
+                        && name_class(path) == NameClass::Scratch
+                    {
+                        carried.insert((transfer.dest_volume.clone(), bytes));
+                    }
                 }
             }
             if transfer.is_move {
@@ -780,6 +617,10 @@ impl ProgramWatch {
         }
     }
 }
+
+/// What a transfer's policy predicts (`Plan`).
+#[path = "plan.rs"]
+mod plan;
 
 #[cfg(test)]
 #[path = "step_tests.rs"]

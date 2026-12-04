@@ -245,3 +245,57 @@ fn a_move_of_two_form_twins_under_overwrite_loses_neither() {
         ran.steps[0]
     );
 }
+
+/// The sweep's second finding, shrunk (interrupts off): a copy from S3 onto
+/// SMB's root of `/Notes (1).txt`, `/a`, and `/a (1)` under Stop answered
+/// Rename for all, where A holds `/a`. The `/a` clash renames to `/a (1)`,
+/// so the later `/a (1)` meets the batch's own landing and renames on to
+/// `/a (2)` (`transfer/DETAILS.md` § "An item the batch itself placed"):
+/// every file delivered, at a name the oracle can't predict.
+#[test]
+fn a_rename_pick_taking_a_later_sources_name_delivers_both() {
+    let program = Program::decode(&[
+        0x00, 0x61, 0x00, 0x14, 0x00, 0x1a, 0x14, 0xfb, 0x81, 0xcb, 0x38, 0x00, 0x00, 0x00, 0x30, 0x0f, 0x2a, 0x09,
+        0x00, 0x00, 0xd0, 0xed, 0x00, 0x02, 0x00, 0x00,
+    ]);
+    let ran = run_program(&program);
+    let Some(StepAct::Transfer(transfer)) = ran.steps[2].act.as_ref() else {
+        panic!("not a transfer: {:?}", ran.steps[2]);
+    };
+    assert_eq!(transfer.sources, ["/Notes (1).txt", "/a", "/a (1)"], "{transfer:?}");
+    assert!(
+        matches!(&ran.steps[2].terminal, Some(super::Terminal::Complete(done)) if done.files_skipped == 0),
+        "every file lands: {:?}",
+        ran.steps[2]
+    );
+}
+
+/// The sweep's third finding, shrunk (interrupts off): a move from WebDAV
+/// onto NFS, which refuses deletes and renames, leaves a temp inside NFS's
+/// `/a` folder (excused: nothing can delete it); the next move takes that
+/// folder back to WebDAV's root under Rename, where `/a` is a file, so it
+/// lands as `/a (1)` with the leftover inside. That carried copy is a file
+/// the person can see, not a temp the move left.
+#[test]
+fn a_leftover_temp_carried_under_a_cross_type_rename_is_a_delivery() {
+    let program = Program::decode(&[
+        0x02, 0x53, 0x00, 0xd5, 0x03, 0x10, 0x15, 0x35, 0x01, 0x57, 0x44, 0x02, 0x00, 0x00, 0x11, 0xb9, 0x38, 0x10,
+        0x00, 0x00,
+    ]);
+    let ran = run_program(&program);
+    let Some(StepAct::Transfer(transfer)) = ran.steps[1].act.as_ref() else {
+        panic!("not a transfer: {:?}", ran.steps[1]);
+    };
+    assert!(
+        transfer.is_move && transfer.sources.first().is_some_and(|first| first == "/a"),
+        "{transfer:?}"
+    );
+    assert!(
+        matches!(
+            &ran.steps[1].terminal,
+            Some(super::Terminal::Failed(failed)) if matches!(failed.error, crate::types::WriteOperationError::SourceNotRemoved { .. })
+        ),
+        "the folder landed and NFS kept its source: {:?}",
+        ran.steps[1]
+    );
+}
