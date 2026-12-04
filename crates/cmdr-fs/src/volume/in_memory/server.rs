@@ -32,6 +32,9 @@ pub(super) struct ServerAnswers {
     /// `Some(n)`: a remote transport whose window is `n`
     /// (`Volume::operations_are_local` false, `Volume::max_concurrent_ops` n).
     pub(super) remote_window: Option<usize>,
+    /// `Some(secs)`: the server's clock reads `secs` for every date it stamps
+    /// (a write, a new folder, a parent's change).
+    pub(super) frozen_clock: Option<u64>,
 }
 
 impl InMemoryVolume {
@@ -51,6 +54,16 @@ impl InMemoryVolume {
     /// default for `may_copy_on_server_from`.
     pub fn with_copy_within(mut self) -> Self {
         self.server.copies_within = true;
+        self
+    }
+
+    /// Stops this server's clock at `secs` (unix seconds): every date it
+    /// stamps on its own (a write, a new folder, a parent touched by a child
+    /// landing or leaving) is `secs`, so a run that replays an input stamps the
+    /// same dates however long it took. A server with a coarse clock does the
+    /// same within one tick.
+    pub fn with_frozen_clock(mut self, secs: u64) -> Self {
+        self.server.frozen_clock = Some(secs);
         self
     }
 

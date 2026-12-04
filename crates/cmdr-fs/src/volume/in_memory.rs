@@ -886,28 +886,36 @@ impl InMemoryVolume {
         {
             return Err(VolumeError::IsADirectory(shown(&normalized)));
         }
-        Self::insert_file(&mut entries, normalized, data);
+        self.insert_file(&mut entries, normalized, data);
         Ok(())
     }
 
     /// Puts a fresh file holding `data` at `normalized`, dated now, replacing
     /// whatever entry is there. The caller has already decided it may.
-    fn insert_file(entries: &mut HashMap<AppPathBuf, InMemoryEntry>, normalized: AppPathBuf, data: InMemoryContent) {
+    fn insert_file(
+        &self,
+        entries: &mut HashMap<AppPathBuf, InMemoryEntry>,
+        normalized: AppPathBuf,
+        data: InMemoryContent,
+    ) {
         let metadata = FileEntry {
             size: Some(data.len()),
-            modified_at: Some(Self::now_secs()),
-            created_at: Some(Self::now_secs()),
+            modified_at: Some(self.now_secs()),
+            created_at: Some(self.now_secs()),
             permissions: 0o644,
             owner: "testuser".to_string(),
             group: "staff".to_string(),
             ..FileEntry::new(name_of(&normalized), shown(&normalized), false, false)
         };
-        Self::touch_parent_of(entries, &normalized);
+        self.touch_parent_of(entries, &normalized);
         entries.insert(normalized, InMemoryEntry::new(metadata, Some(data)));
     }
 
     /// Gets current timestamp as seconds since Unix epoch.
-    fn now_secs() -> u64 {
+    fn now_secs(&self) -> u64 {
+        if let Some(frozen) = self.server.frozen_clock {
+            return frozen;
+        }
         // `std`'s clock panics on `wasm32-unknown-unknown`; `rt` reads the page's
         // there (`DETAILS.md` § "The browser build").
         crate::rt::wall_now()

@@ -51,6 +51,15 @@ use tokio::runtime::{Builder, Runtime};
 #[cfg(cmdr_host)]
 static FALLBACK: OnceLock<Runtime> = OnceLock::new();
 
+/// Test seam: whether anything in this process has built the shared fallback.
+/// A harness that runs many inputs in one process (a fuzz target) asserts it
+/// stays unbuilt, since tasks spawned onto it outlive the input that spawned
+/// them, on threads its own paused clock doesn't stop.
+#[cfg(all(cmdr_host, any(test, feature = "testing")))]
+pub fn fallback_runtime_built() -> bool {
+    FALLBACK.get().is_some()
+}
+
 /// The injected runtime, or the page's event loop (module docs).
 #[cfg(target_family = "wasm")]
 pub(super) fn resolve(injected: Option<&Handle>) -> Handle {

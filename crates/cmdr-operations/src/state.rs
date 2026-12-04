@@ -340,6 +340,7 @@ impl WriteOperationState {
         let tree_events = Arc::clone(scope.host().events_arc());
         let backend_cancel = CancellationToken::new();
         let stop_work = backend_cancel.child_token();
+        let barriers = scope.host().device_barriers();
         Self {
             scope,
             intent: IntentCell::running(),
@@ -378,7 +379,7 @@ impl WriteOperationState {
             liveness: std::sync::Mutex::new(Some(Arc::new(()))),
             claimed_names: super::unique_name::ClaimedNames::default(),
             metadata_losses: super::metadata_losses::MetadataLosses::default(),
-            barriers: cmdr_fs::durable::DeviceBarriers::new(),
+            barriers,
             #[cfg(target_os = "macos")]
             extract_quarantine: std::sync::OnceLock::new(),
             transfer_tree: super::transfer_tree::TransferTreeSlot::new(tree_events),

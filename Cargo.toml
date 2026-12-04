@@ -197,8 +197,10 @@ unused = { level = "deny", priority = -1 }
 # Redundant path prefixes (`std::path::Path` where `Path` is already imported).
 unused_qualifications = "warn"
 # `cfg(kani)` is set only when `cargo kani` builds the Kani proofs, so every
-# other build skips them (`docs/tooling/testing.md` § "Kani proofs").
-unexpected_cfgs = { level = "warn", check-cfg = ["cfg(kani)"] }
+# other build skips them (`docs/tooling/testing.md` § "Kani proofs"). `cargo fuzz`
+# sets `cfg(fuzzing)`, and the generated-sequences fuzz build adds
+# `cfg(tokio_unstable)` to seed tokio's RNG (`crates/cmdr-operations/src/fuzzing/DETAILS.md`).
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(kani)", "cfg(fuzzing)", "cfg(tokio_unstable)"] }
 
 [workspace.lints.clippy]
 # Use the `log::*` macros, so error-report bundles capture the context.

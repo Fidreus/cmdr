@@ -101,7 +101,12 @@ impl InMemoryVolume {
             }
             _ => recorder.dir(&std_of(path)),
         }
-        for (entry_path, entry) in entries.iter() {
+        // In path order, as a walking backend lists, ❌ never the map's: a
+        // `HashMap` reseeds per map, so the tree (and the tallies the boundary
+        // reports from it) would arrive in a different order every run.
+        let mut descendants: Vec<_> = entries.iter().collect();
+        descendants.sort_unstable_by_key(|(path, _)| *path);
+        for (entry_path, entry) in descendants {
             let Some(relative) = entry_path.strip_prefix(&normalized) else {
                 continue;
             };

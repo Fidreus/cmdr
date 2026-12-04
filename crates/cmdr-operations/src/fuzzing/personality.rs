@@ -45,6 +45,11 @@ pub(crate) enum RowWindow {
     Setting,
 }
 
+/// The instant every store's clock is frozen at (2100-01-01): past every
+/// seeded date, as the wall clock is, so a file the engine writes is newer than
+/// any the world started with, and a reap's age gate never meets a fresh temp.
+pub(crate) const FROZEN_CLOCK: u64 = 4_102_444_800;
+
 /// The windows a [`RowWindow::Setting`] row draws from (two bits).
 pub(crate) const WINDOWS: [usize; 4] = [1, 2, 4, 10];
 
@@ -329,9 +334,12 @@ impl Personality {
     /// its lane, so two sides never share one). Seed it, then [`stack`](Self::stack) it.
     pub(crate) fn store(self, name: &str) -> InMemoryVolume {
         let row = self.backend.row();
+        // The frozen clock isn't a capability: it's what makes a replay stamp
+        // the same dates (`DETAILS.md` § "Determinism"), on every row alike.
         let mut store = InMemoryVolume::new(name)
             .with_lane_key(name)
-            .with_backend_kind(row.kind);
+            .with_backend_kind(row.kind)
+            .with_frozen_clock(FROZEN_CLOCK);
         if let Some(window) = self.remote_window() {
             store = store.with_remote_window(window);
         }

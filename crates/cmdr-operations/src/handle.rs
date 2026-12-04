@@ -36,6 +36,8 @@ pub struct OperationsBuilder {
     pacing: Option<Arc<dyn Pacing>>,
     name_order: Option<Arc<dyn NameOrder>>,
     home_folder: Option<PathBuf>,
+    #[cfg(any(test, feature = "testing"))]
+    barrier_interval: Option<Duration>,
 }
 
 impl OperationsBuilder {
@@ -95,6 +97,17 @@ impl OperationsBuilder {
         self
     }
 
+    /// Test seam: every operation's device barriers run on `interval` instead
+    /// of `cmdr_fs::durable::BARRIER_INTERVAL`, a real-clock cadence that also
+    /// decides when a cross-volume move sweeps its held sources
+    /// (`transfer/volume/held_sweeps.rs`). `Duration::ZERO` sweeps after every
+    /// landed source, `Duration::MAX` once at the end, the same on every run.
+    #[cfg(any(test, feature = "testing"))]
+    pub fn barrier_interval(mut self, interval: Duration) -> Self {
+        self.barrier_interval = Some(interval);
+        self
+    }
+
     /// The engine. It starts nothing and reads no file until asked.
     pub fn build(self) -> Operations {
         let mut host = EngineHost::new(self.volume_host, self.volumes, self.events);
@@ -116,6 +129,10 @@ impl OperationsBuilder {
         if let Some(home) = self.home_folder {
             host = host.with_home_folder(home);
         }
+        #[cfg(any(test, feature = "testing"))]
+        if let Some(interval) = self.barrier_interval {
+            host = host.with_barrier_interval(interval);
+        }
         Operations::from_host(host, self.operation_log)
     }
 }
@@ -134,6 +151,8 @@ impl Operations {
             pacing: None,
             name_order: None,
             home_folder: None,
+            #[cfg(any(test, feature = "testing"))]
+            barrier_interval: None,
         }
     }
 

@@ -25,7 +25,6 @@
 use std::fs;
 use std::path::Path;
 use std::sync::Arc;
-use uuid::Uuid;
 
 use cmdr_fs::log_private::LogPrivate;
 use cmdr_fs::metadata::{LandedMetadata, Unblock, apply_landed, clear_blockers};
@@ -146,7 +145,7 @@ where
     // when there is one), keeping the scratch out of the pane for as long as
     // it's on disk. One uuid covers both, so a crash leftover reads as two
     // halves of one overwrite.
-    let uuid = Uuid::new_v4();
+    let uuid = cmdr_fs::staging::scratch_uuid();
     let owner = state.liveness_token();
     let temp = StagingTemp::mint_with_uuid(dest, uuid, owner.clone());
     let temp_path = temp.path();
@@ -380,7 +379,7 @@ where
     F: FnOnce(&Path) -> Result<(), WriteOperationError>,
 {
     let dest = dest.path();
-    let temp = StagingTemp::mint_with_uuid(dest, Uuid::new_v4(), state.liveness_token());
+    let temp = StagingTemp::mint_with_uuid(dest, cmdr_fs::staging::scratch_uuid(), state.liveness_token());
     let temp_path = temp.path();
     state.scope().host().announce(temp_path);
     state.scope().host().announce(dest);
@@ -538,7 +537,7 @@ where
     refuse_a_mount_inside(dest)?; // step 3 removes a folder aside as a tree
     // The guard lives to the end of this function, keeping the aside out of the
     // pane for as long as it's on disk.
-    let aside = StagingTemp::mint_aside(dest, Uuid::new_v4(), None);
+    let aside = StagingTemp::mint_aside(dest, cmdr_fs::staging::scratch_uuid(), None);
     let aside_path = aside.path();
     // And the ledger outlives the function, which is what the guard can't do: a
     // force-quit while `materialize` is halfway through a subtree leaves this

@@ -178,11 +178,17 @@ impl Volume for InMemoryVolume {
                 })
                 .collect();
 
-            // Sort: directories first, then alphabetically
+            // Sort: directories first, then alphabetically, and two names that
+            // differ only in case (`Notes.txt`, `notes.txt`) by their bytes, so
+            // the order never falls back to the map's, which reseeds every run.
             result.sort_by(|a, b| match (a.is_directory, b.is_directory) {
                 (true, false) => std::cmp::Ordering::Less,
                 (false, true) => std::cmp::Ordering::Greater,
-                _ => a.name.to_lowercase().cmp(&b.name.to_lowercase()),
+                _ => a
+                    .name
+                    .to_lowercase()
+                    .cmp(&b.name.to_lowercase())
+                    .then_with(|| a.name.cmp(&b.name)),
             });
 
             Ok(result)
@@ -254,7 +260,7 @@ impl Volume for InMemoryVolume {
             if entries.contains_key(&normalized) {
                 return Err(VolumeError::AlreadyExists(shown(&normalized)));
             }
-            Self::insert_link(&mut entries, normalized, target);
+            self.insert_link(&mut entries, normalized, target);
             Ok(())
         })
     }
@@ -279,7 +285,7 @@ impl Volume for InMemoryVolume {
                     return Err(VolumeError::AlreadyExists(shown(&normalized)));
                 }
 
-                Self::insert_file(&mut entries, normalized, InMemoryContent::bytes(content));
+                self.insert_file(&mut entries, normalized, InMemoryContent::bytes(content));
                 Ok(())
             }
             .await;
@@ -320,15 +326,15 @@ impl Volume for InMemoryVolume {
                 let name = name_of(&normalized);
 
                 let metadata = FileEntry {
-                    modified_at: Some(Self::now_secs()),
-                    created_at: Some(Self::now_secs()),
+                    modified_at: Some(self.now_secs()),
+                    created_at: Some(self.now_secs()),
                     permissions: 0o755,
                     owner: "testuser".to_string(),
                     group: "staff".to_string(),
                     ..FileEntry::new(name, shown(&normalized), true, false)
                 };
 
-                Self::touch_parent_of(&mut entries, &normalized);
+                self.touch_parent_of(&mut entries, &normalized);
                 entries.insert(normalized, InMemoryEntry::new(metadata, None));
 
                 Ok(())
@@ -471,7 +477,7 @@ impl Volume for InMemoryVolume {
                 entries
                     .remove(&normalized)
                     .ok_or_else(|| VolumeError::NotFound(shown(&normalized)))?;
-                Self::touch_parent_of(&mut entries, &normalized);
+                self.touch_parent_of(&mut entries, &normalized);
                 Ok(())
             }
             .await;
@@ -580,8 +586,8 @@ impl Volume for InMemoryVolume {
                 entry.metadata.name = name_of(&to_normalized);
                 entry.metadata.path = shown(&to_normalized);
 
-                Self::touch_parent_of(&mut entries, &from_normalized);
-                Self::touch_parent_of(&mut entries, &to_normalized);
+                self.touch_parent_of(&mut entries, &from_normalized);
+                self.touch_parent_of(&mut entries, &to_normalized);
                 entries.insert(to_normalized.clone(), entry);
 
                 for (old_key, new_key) in moves {

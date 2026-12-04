@@ -7,7 +7,6 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
-use uuid::Uuid;
 
 use cmdr_fs::log_private::LogPrivate;
 use cmdr_fs::staging::StagingTemp;
@@ -189,7 +188,7 @@ pub(super) fn displace_with_directory(
     state: &Arc<WriteOperationState>,
     dest: &Path,
 ) -> Result<DisplacedEntry, WriteOperationError> {
-    let aside = StagingTemp::mint_aside(dest, Uuid::new_v4(), state.liveness_token());
+    let aside = StagingTemp::mint_aside(dest, cmdr_fs::staging::scratch_uuid(), state.liveness_token());
     // Recorded before the rename, for the same reason `stage_and_land_file`
     // records its aside there: a crash in between would leave the user's file
     // under a scratch name with nothing that knows what it is.

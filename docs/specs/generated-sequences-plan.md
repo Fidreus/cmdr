@@ -737,6 +737,25 @@ round 3: these ARE M6a's witness seeds, so one set, not two); `cargo nextest run
 **DONE**: programs decode, run, and settle deterministically; every threat has a verdict, and each one that bit is fixed
 by a named seam, documented in `fuzzing/DETAILS.md`.
 
+**As built** (correction, M2b): the byte layout and every verdict are in `fuzzing/DETAILS.md`. Byte 0's "layout
+selector" is the tree `Layout` (Flat, Nested, Deep, Mirrored). Five threats bit, each fixed by a seam of the plan's
+named kinds: (1) scratch uuids, through one minter `cmdr_fs::staging::scratch_uuid()` that every scratch-name mint now
+calls, with a one-way, process-wide `mint_scratch_uuids_in_order()` (`testing` only) counting in DECIMAL digits, since
+the panes' natural sort orders hex `…69` after `…6a`; (2) map order, three sites in `src/` made ordered
+(`preflight.rs::unsize_unknown_lengths` asks in path order, `move_same.rs`' displaced destinations are a `BTreeMap`) and
+two in the double (`list_directory` breaks a case-only tie by bytes; `record_subtree` walks in path order); (3) the
+DOUBLE's wall clock, which the plan didn't list: every date `InMemoryVolume` stamps itself read `SystemTime::now`, so a
+folder's date differed by a second between runs. New knob `with_frozen_clock(secs)`, set on every row in
+`Personality::store` at 2100-01-01 (past every seeded date, as the real clock is; the stale-temp reap's saturating age
+gate then never reaps a fresh temp). New `testing` seams beside the named ones: `replace_file_from_outside` (a touch,
+which a delete-refusing double would otherwise block). No `select!` site is reachable yet (recheck in M5). The check-cfg
+for `fuzzing` and `tokio_unstable` went into the WORKSPACE `unexpected_cfgs` list: the crate's
+`[lints] workspace = true` can't carry its own table. Stop answers are built already (the sink answers with the step's
+answer, inline), so M4 only adds what an interrupt does to them. Clause 9's two arms assert in `run.rs`
+(`NEVER_SETTLED`, `SETTLED_TWICE`); M3 may move them into `safety_oracle/step.rs` with their messages unchanged. The
+transcript (`Ran::transcript`, what the digest hashes) exists so a mismatch prints its first differing line. Sources are
+one pane's selection: picks outside the first pick's folder are dropped.
+
 ### M3: the step oracle
 
 **Scope**: grow `safety_oracle.rs` into `safety_oracle/{spec,snapshot,step}.rs`, implement `Snapshot` and clauses 1–5

@@ -12,7 +12,7 @@
 //! same-volume move whose renames copy").
 
 use cmdr_fs::app_path::{AppPath, AppPathBuf};
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::future::Future;
 
 use crate::summary::volume_items;
@@ -485,8 +485,11 @@ pub async fn move_within_same_volume_with_progress(
     // in the transfer closure, so the entry has to cross between them. Keyed by
     // SOURCE path, which is one per item. Whatever is still in here after the
     // loop belongs to an item that never reached its rename, and goes home.
-    let displaced_dests: Arc<std::sync::Mutex<HashMap<PathBuf, DisplacedDestination>>> =
-        Arc::new(std::sync::Mutex::new(HashMap::new()));
+    // Ordered, so those restores run in path order: a `HashMap` reseeds per map,
+    // and two orphans would go home in a different order each run, which a
+    // replayed call sequence can't tell from a different bug.
+    let displaced_dests: Arc<std::sync::Mutex<BTreeMap<PathBuf, DisplacedDestination>>> =
+        Arc::new(std::sync::Mutex::new(BTreeMap::new()));
 
     // Bulk-skip is file-only. Top-level directory matches are excluded so
     // their non-conflicting children still move.
@@ -903,7 +906,9 @@ pub async fn move_within_same_volume_with_progress(
     // ran (a cancel, or a failure between the resolver and the rename), so the
     // user's file is sitting under an aside name with nothing left to replace
     // it. It goes home.
-    let orphaned: Vec<DisplacedDestination> = displaced_dests.lock_ignore_poison().drain().map(|(_, d)| d).collect();
+    let orphaned: Vec<DisplacedDestination> = std::mem::take(&mut *displaced_dests.lock_ignore_poison())
+        .into_values()
+        .collect();
     for displaced in orphaned {
         displaced.restore(&volume).await;
     }

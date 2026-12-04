@@ -493,16 +493,22 @@ async fn unsize_unknown_lengths(
     volume: &Arc<dyn Volume>,
     source_hints: &mut HashMap<AppPathBuf, SourceHint>,
 ) -> Vec<(AppPathBuf, usize)> {
+    // Asked in path order, ❌ never the map's: a `HashMap` reseeds per map, so
+    // the same copy would ask its source in a different order each run.
+    let mut paths: Vec<AppPathBuf> = source_hints.keys().cloned().collect();
+    paths.sort_unstable();
     let mut sources = Vec::new();
-    for (path, hint) in source_hints.iter_mut() {
-        let unknown = volume.unknown_length_files(path).await;
+    for path in paths {
+        let unknown = volume.unknown_length_files(&path).await;
         if unknown == 0 {
             continue;
         }
-        if !hint.is_directory {
+        if let Some(hint) = source_hints.get_mut(&path)
+            && !hint.is_directory
+        {
             hint.size = None;
         }
-        sources.push((path.clone(), unknown));
+        sources.push((path, unknown));
     }
     sources
 }

@@ -57,11 +57,12 @@ the next section.
   `usb_speed.rs` (❗ its doc comment reaches `bindings.ts`); `in_memory.rs` (the store and its knobs;
   `in_memory/volume_impl.rs` is its `impl Volume`; `src/volume/in_memory/keys.rs` the store's keys, § "App paths";
   `src/volume/in_memory/imports.rs` its door for outside bytes, the browser demo's dropped files, stored as real bytes
-  beside the synthetic ones, no clobber); `conformance.rs` (+ `conformance/directory_creation.rs`, the three
-  `create_directory_all` promises, and `conformance/modification_date.rs`, the two date ones,
-  `src/volume/conformance/xattrs.rs`, the xattr one, and `src/volume/conformance/link_landing.rs`, what `can_hold_links`
-  promises); and `host/` (what a backend needs from the app, as named traits; read `src/volume/host/CLAUDE.md` before
-  writing a backend).
+  beside the synthetic ones, no clobber, each door with an app-path `_at` twin, plus the `testing`-only
+  `replace_file_from_outside`, another client changing a file in place); `conformance.rs` (+
+  `conformance/directory_creation.rs`, the three `create_directory_all` promises, and
+  `conformance/modification_date.rs`, the two date ones, `src/volume/conformance/xattrs.rs`, the xattr one, and
+  `src/volume/conformance/link_landing.rs`, what `can_hold_links` promises); and `host/` (what a backend needs from the
+  app, as named traits; read `src/volume/host/CLAUDE.md` before writing a backend).
 - `app_path/`: the typed app path. `mod.rs` (the types and their arithmetic), `parse.rs` (normalizing and validating
   text), `escape.rs` (the lossless escape), `native.rs` (the pure native conversions), `text.rs` (the text a path is
   stored and sent as, and its door back), `bridge.rs` (the transition bridge), `shape.rs` (root shapes and the compared
@@ -1956,6 +1957,9 @@ off by default:
   `with_continuable_writes`.
 - **`with_remote_window(n)`**: `operations_are_local` answers `false` and `max_concurrent_ops` answers `n`: one is MTP's
   serial transport, more is SMB's `network.smbConcurrency`.
+- **`with_frozen_clock(secs)`**: every date the store stamps on its own (a write, a new folder, a parent touched by a
+  child landing or leaving) is `secs`, never the wall clock, so a replayed run stamps the same dates however long it
+  took (`cmdr-operations`' generated sequences, which freeze it past every seeded date).
 
 ## `InMemoryVolume` as one device (the browser demo)
 

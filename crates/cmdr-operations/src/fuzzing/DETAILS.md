@@ -70,3 +70,121 @@ index is its global count. A derived method (`open_read_stream_for_copy`, `delet
 engine called it, and reaches the inner volume whole. Sync capability getters carry no I/O and aren't recorded. The
 server-copy pair swaps a `source` that is the wrapper for its inner volume at each layer, so a same-volume server copy
 still runs on the store.
+
+## The input (`program.rs`)
+
+`Program::decode` is total (every field reads modulo its range; a short header reads as zeros; a partial trailing step
+and everything past `MAX_INPUT_LEN`, 56, are ignored), and `Program::encode` is its inverse (`program_tests.rs`).
+Header:
+
+- **Byte 0** low two bits: the `Layout` (Flat, Nested, Deep, Mirrored; append-only).
+- **Bytes 1–4**: side A's and side B's personality bits (§ "Personalities").
+- **Byte 5**: bit 0 same-volume pair, bits 1–2 the zip side (none, A, B; B reads as A in a same-volume pair), bits 3–5
+  files per side minus one, bit 6 barriers at the end (else after every note), bit 7 free.
+- **Bytes 6–7**: the tree seed.
+
+Each step is six bytes:
+
+- **b0**: bits 0–3 the `StepKind` (nine, modulo), bit 4 side B (always A in a same-volume pair), bits 5–6 the preview
+  axis, bit 7 apply-to-all for a Stop answer.
+- **b1**: the sources mask (a touch reads it as a file index).
+- **b2**: bits 0–3 the destination folder index, bits 4–6 the policy (Stop, Skip, Overwrite, Rename, OverwriteSmaller,
+  OverwriteOlder).
+- **b3**: bits 0–2 the Stop answer (the five non-Stop policies), bits 3–4 the zip edit (delete, rename, mkdir).
+- **b4**: bits 0–3 the interrupt kind (none, fail, cancel, cancel with rollback, pause then resume, pause then cancel,
+  session blip, session gone, late landing), bits 4–5 the fault for a fail (I/O, permission, full, disconnected).
+- **b5**: the interrupt's call index `k` (zero when the kind is none).
+
+The layout is fixed for every step kind and interrupt, so a later harness part fills in behavior without re-framing a
+seed. What isn't built runs as a recorded no-op (`StepRecord::unbuilt`, `InterruptFate::NotBuilt`): the zip step kinds
+do nothing, an interrupt never fires, and a preview axis other than a miss runs as a miss.
+
+## The world (`world.rs`)
+
+- **Ids**: `test_side_a`, `test_side_b`; ❌ never `"root"`, which the delete start sends to `std::fs` on the real disk.
+  `no_side_is_the_local_disk` pins that neither is the engine's local disk. A same-volume pair registers side A alone,
+  and side B reads as A.
+- **Trees**: every side gets an empty `/inbox`, then draws `files` names from one 12-name pool (a case variant, an
+  NFC/NFD pair, `x (1).txt` for Rename to collide with, and `a` as a file on one side and a folder on another), limited
+  to depth one (Flat), two (Nested), or three (Deep, Mirrored). Mirrored gives side B side A's picks. A pick whose path
+  the tree already holds as the other kind is left out, the same way every run.
+- **Bytes**: a `<side><pool index>|` prefix and a filler, so no two files share bytes; sizes are small (16–63 bytes), a
+  chunk plus one (crosses the double's 64 KiB stream chunk), or three chunks. A touch writes `t<n>|` bytes.
+- **Dates**: fixed instants from 2020-09-13 over three years, a touch's after all of them, and every store's clock
+  frozen at 2100-01-01 (`personality::FROZEN_CLOCK`), so whatever the engine writes is newer than the world, as on the
+  real clock.
+- **Seeding** goes to `SideStack::store` (`import_folder`, `import_file`), under every wrapper, so it isn't traced; a
+  touch is `replace_file_from_outside`, another client's write, which no fault knob refuses.
+
+## The run (`run.rs`)
+
+- **One `current_thread` runtime per program**, `start_paused(true)`, its blocking pool's threads recorded at start; the
+  engine is `TestOperations` on that runtime's handle with `barrier_interval` from the program.
+- **Steps go through the managed starts** (`start_volume_copy`, `start_volume_move`, `delete_files_start`) with
+  `progress_interval_ms: 0`. Operands resolve against the stores as the previous step left them: sources from the side's
+  entries at depth one and two (no scratch names), sorted; up to three, and only those in the FIRST pick's folder, since
+  one pane's selection always shares a parent. The destination indexes the other side's folders, root first.
+- **The sink** (`StepSink`) answers every prompt inline: a Stop clash with the step's answer, sources gone with "carry
+  on", Locked items with "move anyway". It holds the engine weakly: an op's state (and a retained failure) holds its
+  sink.
+- **Settling**: each started op waits (under a one-hour virtual timeout, which fires at once on a wedge) for
+  `write-settled`, then for `leftover_cleanups_settled`. Clause 9's two arms assert here, by message: `NEVER_SETTLED`
+  and `SETTLED_TWICE` (rechecked for every step after the program). A start that refuses records `Refused` and waits for
+  nothing.
+- **`Ran`**: the call trace, the calls off the runtime (neither its thread nor its blocking pool), a `StepRecord` per
+  step (resolved operands, outcome, interrupt fate, what wasn't built), and the transcript and its digest.
+- **The transcript**: one line per call (side, method, paths), per recorded event (progress, terminal, prompts, settle;
+  keys that read the real clock dropped: `…At`, `…Ms`, rates, ETAs, durations, the bottleneck), and per held entry of
+  both final trees (sorted after canonicalizing), every uuid replaced by its first-seen ordinal.
+
+## Determinism
+
+What each threat came to, read and run on the pinned tokio 1.54.1, 2026-12-04. "Bit" means two runs of one input made
+different calls or ended differently until the named fix.
+
+- **The paused clock and blocking work**: a `spawn_blocking` task holds auto-advance off; a plain `std::thread` doesn't
+  (`run_tests.rs`, both cells). Every run records each call's thread, and the per-land cells fail any call off the
+  runtime: none so far.
+- **Scratch-name uuids** (bit): two leftover temps of one name list in uuid order, so a move or delete walking them took
+  them in a different order each run. Fix: every scratch-name mint goes through `cmdr_fs::staging::scratch_uuid()`, and
+  `run_program` turns on `mint_scratch_uuids_in_order()` (one-way, process-wide): a counter in decimal digits, so mint
+  order is listing order under both byte order and the panes' natural sort (hex sorted `…69` after `…6a` there).
+- **Map order in I/O loops**: three bit and are fixed. `preflight.rs::unsize_unknown_lengths` asked
+  `unknown_length_files` in `source_hints` map order (now path order); the double's `list_directory` broke a tie between
+  names equal but for case by map order (now by bytes); `move_same.rs`' orphaned displaced destinations went home in map
+  order (now a `BTreeMap`, reachable only once a move stops between its resolver and its rename). The double's
+  `record_subtree` also walks in path order now (the same map shape, fixed alongside). Read and safe (lookups only):
+  `source_sweep.rs` `files` / `walked_dirs` (the sweep's doomed list is a `Vec` in walk order), `held_sweeps.rs`
+  `skipped`, `source_hints` and `pre_skip_paths` in the copy and move drivers, `merge.rs`' `seen`, `already_gone.rs`'
+  `probed`. Not reached yet: `sequential_extract.rs`' `writes` (compressed tar sources; the zip world builds zips only).
+- **Real-clock cadences**: the held-source sweep runs on the barrier interval, which the program draws (`ZERO` or
+  `Duration::MAX`) through `OperationsBuilder::barrier_interval`; every progress throttle sits at interval zero in both
+  configs. The double's own dates read the wall clock (bit: a folder's date differed by a second between two runs), so
+  every store is `with_frozen_clock`. The engine's wall-clock reads: the status cache and the journal (no decision), the
+  stale-temp reap's age gate (saturating against a frozen future date: never reaps a fresh temp, as on the real clock),
+  and the remote zip reap (zip steps). The outage give-up memory needs a session interrupt.
+- **Unbiased `select!`**: no site is reachable from the doubles so far. `scan_bridge.rs` waits only on a claimed live
+  preview (the harness seeds none), `scan_walk.rs::unless_stopped` races only a source that `abandons_reads_on_stop`
+  (restic), `deadline/mod.rs` only a stall-limited blocking run (no caller in this crate or the double), `liveness.rs`
+  is a backend's watcher, and `activity.rs::wait_until_volume_free` is SMB's foreground yield. Recheck when zip steps
+  land. The fuzz build still seeds tokio (`rng_seed` under `cfg(tokio_unstable)`), and a `fuzzing` build without that
+  cfg refuses to compile (`compile_error!` in `run.rs`). Both cfgs are declared in the workspace's `unexpected_cfgs`
+  list, since this crate's lints are the workspace's.
+- **State that outlives an input**: the shared fallback runtime (`fallback_runtime_built()`, asserted false in every
+  per-land cell, never built so far); `cmdr_fs::staging`'s in-flight registry (keyed by name, owners weak, names never
+  repeat under the counter); the counter itself; `InMemoryVolume`'s `NEXT_NODE` (identity only); the pane-order collator
+  (init-once). The determinism cell runs every input in one process, the fuzz lane's situation.
+- **Results**:
+  `RUSTFLAGS='--cfg tokio_unstable' CARGO_TARGET_DIR=target/tokio-unstable cargo nextest run -p cmdr-operations --features fuzzing determinism`
+  passes (every seed and 24 random programs, four runs each, equal digests); by hand, the same cell over 3,000 random
+  programs at two generator seeds (`cargo test`, past nextest's 8 s cap) gave equal digests on every run (2026-12-04).
+  The per-land cells (`every_seed_runs_clean_twice_and_again_in_reverse`, the random-program cell) judge by verdict only
+  and take well under a second.
+
+## Seeds (`seeds.rs`)
+
+One program per backend row reaching its route, each with a `Witness` list read from the call trace
+(`every_seed_reaches_the_route_it_names`): a Local source onto SMB; an Overwrite onto SMB and NFS with no delete on the
+destination (one-step replace) and onto SFTP with one (the aside); a same-volume copy on SMB, SFTP, and ADB through
+`copy_on_server`; a WebDAV destination; an Overwrite onto S3 with no rename (in place); a same-volume S3 move that
+copies and deletes; an MTP source moved across to SMB; plus one program mixing a touch, a copy, a delete, and a move.

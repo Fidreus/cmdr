@@ -226,7 +226,7 @@ fn retire(state: &Arc<WriteOperationState>, record: Option<&TrackedRecord>) {
 /// path the typed mint leaves alone (a bridge value, an escape-range name), through
 /// `std::path` as it always was.
 fn mint_aside(original: &AppPath, state: &Arc<WriteOperationState>) -> (StagingTemp, AppPathBuf) {
-    let uuid = uuid::Uuid::new_v4();
+    let uuid = cmdr_fs::staging::scratch_uuid();
     if let Some((app, name)) = typed_aside(original, uuid) {
         let path = native_spelling(&app).into_owned();
         return (StagingTemp::adopt_named(path, name, state.liveness_token()), app);

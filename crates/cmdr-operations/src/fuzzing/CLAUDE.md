@@ -7,8 +7,9 @@ turns it on, so clippy and nextest cover it.
 ## Module map
 
 `personality.rs` (`Backend::row`, the one capability table; `Personality::normalize`; `Pair`; the wrapper stack),
-`scripted_volume.rs` (`ScriptedVolume`, the outermost layer, and the shared `CallTrace`). Bit layout, table sources, and
-why: `DETAILS.md`.
+`scripted_volume.rs` (`ScriptedVolume`, the outermost layer, and the shared `CallTrace`), `program.rs` (the byte
+format), `world.rs` (trees), `run.rs` (`run_program`: runtime, engine, steps, the transcript), `seeds.rs` (the listed
+programs). Bit layouts, table sources, and every determinism verdict: `DETAILS.md`.
 
 ## Must-knows
 
@@ -23,4 +24,9 @@ why: `DETAILS.md`.
 - **Pair rules**: never two Local sides, never a same-volume Local side (`Pair::normalize` turns that side into SMB).
 - **No `local_path`, no `supports_local_fs_access`** on any side: the first would hand the pair to the local engine, the
   second would run a zip edit on a host path.
-- **❌ No `std` clock, thread pool, or random name in the harness**: the same input must make the same calls.
+- **❌ No `std` clock, thread pool, or random name in the harness**: the same input must make the same calls. A new map
+  an I/O loop walks, or a new uuid in a name, breaks that: run the seeded determinism cell (`DETAILS.md` §
+  "Determinism") after touching the engine's walks.
+- **Every prompt is answered inside its emit** (`StepSink`): an answer from a task waiting on the clock deadlocks a
+  prompt parked on a blocking thread.
+- **Clause messages are constants** (`run::NEVER_SETTLED`, `SETTLED_TWICE`): they are mutant records' `expect` text.
