@@ -119,10 +119,10 @@ function computeAndApply(triggerRemeasure: boolean): number {
   const effective = compoundScale(systemMultiplier, getUserPercent())
   document.documentElement.style.setProperty('--font-scale', String(effective))
   effectiveScale = effective
-  log.debug('Effective text scale: {scale} (system={sys}, user={user}%)', {
+  log.debug('Effective text scale: {scale} (system={sys}, user={userPercent}%)', {
     scale: effective.toFixed(3),
     sys: systemMultiplier.toFixed(3),
-    user: getUserPercent(),
+    userPercent: getUserPercent(),
   })
 
   if (triggerRemeasure) {

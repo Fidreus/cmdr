@@ -63,11 +63,12 @@ from the one reserved range in `cmdr_fs::log_private`, which also owns the forma
 reader is `src-tauri/src/redact/DETAILS.md` § "Marked spans"). Two producers here:
 
 - **The bridge** writes a leaf placeholder as `key="` + opener + body + closer + `"`, the shape of a Rust `{:?}` of
-  `LogPrivate`. The kind comes from `REDACTOR_KEY_BY_PLACEHOLDER`; a `null` kind (`volumeId`, `deviceId`) stays a plain
-  quoted field the redactor keys on. An absent value (`undefined`, `null`) at a marked placeholder is a bare `none`, so
-  there's no hash of "undefined" to chase. A placeholder name that isn't in the map is plain text, which is how a
-  `{selectName}` once shipped the item under the cursor in every bundle (cr#142): a new path- or name-bearing
-  placeholder needs its entry. A `detail`-mapped placeholder (`detail`, `error`, `err`, `result`) is a container: it
+  `LogPrivate`. The kind comes from `REDACTOR_KEY_BY_PLACEHOLDER`, loaded from `redactor-placeholders.json` (its `kind`s
+  pinned to real `LogKind`s by `log-bridge.test.ts`); a `null` kind (`volumeId`, `deviceId`) stays a plain quoted field
+  the redactor keys on. An absent value (`undefined`, `null`) at a marked placeholder is a bare `none`, so there's no
+  hash of "undefined" to chase. A placeholder name that isn't in the map is plain text, which is how a `{selectName}`
+  once shipped the item under the cursor in every bundle (cr#142). See § "Unredacted placeholders fail lint" for the
+  rule that now catches it. A `detail`-mapped placeholder (`detail`, `error`, `err`, `result`) is a container: it
   `debugQuote`s what `describeForLog` marked, so those spans land one `{:?}` depth down with their values escaped twice,
   exactly like Rust's `LogDetail`. Wrapping it as a leaf would hash the whole detail as one name.
 - **`describeForLog`** marks identity-keyed JSON values (`log-markers.json` `jsonKeyKinds`, the keys the typed IPC
@@ -143,6 +144,19 @@ reader is `src-tauri/src/redact/DETAILS.md` § "Marked spans"). Two producers he
   about over strings a developer wrote, not over whatever an object happens to hold. Making the author name what matters
   also reads better at triage time than an appended blob. Cost: the fix at a call site is a judgment call, not a
   mechanical one.
+- **Unredacted placeholders fail lint (`cmdr/no-unredacted-log-placeholder`, cr#142).** The bridge marks a placeholder
+  only by its exact name, so the table lives in `redactor-placeholders.json` and the rule
+  (`eslint-plugins/no-unredacted-log-placeholder.js`) imports it: the two can't drift. It fails a placeholder whose name
+  reads as an identity (ends in `Path`, `Dir`, `Folder`, `Name`, `Host`, `Server`, `Share`, `Volume`, `VolumeId`,
+  `DeviceId`, `User`, or `Username`, or is that word alone, or `file`, `filename`, `volId`) unless the table lists it or
+  the rule's `NON_USER_PLACEHOLDERS` does with a reason (`appName`, `eventName`, `sectionPath`). It also fails nested
+  access (`{entry.path}`: the bridge looks up the whole string), a padded `{ path }` (the bridge's scan skips it, so the
+  whole line goes out unmarked), any identity-shaped key under `{*}` (one value, never looked up), and an
+  identity-shaped value spliced into a template literal. `url` is out on purpose: the backend redactor's `remote_url`
+  scanner rewrites every URL in free text. Rust's counterpart is the `desktop-rust-log-private-values` check
+  (`LogPrivate`), with a wider stem list (`source`, `label`, `query`, `from`/`to`, …); those words name UI and code
+  values in frontend logs, so the frontend rule stays narrower. Gap, shared with the sibling log rules: only loggers
+  bound in the same file from `getAppLogger(...)` are checked, so a `log: Logger` parameter or `deps.log` isn't.
 - **Every rendered value goes through `describeForLog` (`describe-for-log.ts`), and call sites pass values raw.** The
   bridge used to render with `String(part)`, and about 290 call sites pre-stringified on top (`String(e)`, the
   `e instanceof Error ? e.message : String(e)` ternary), so a plain object logged as `[object Object]` and an `Error`

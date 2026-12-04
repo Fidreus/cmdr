@@ -8,7 +8,8 @@ vi.mock('@tauri-apps/api/core', () => ({
 import { invoke } from '@tauri-apps/api/core'
 import { TypedFailure } from '#lib/ipc/typed-failure.js'
 import cases from './bridge-redaction-cases.json'
-import { getTauriBridgeSink, stopBridge } from './log-bridge'
+import { REDACTOR_KEY_BY_PLACEHOLDER, getTauriBridgeSink, stopBridge } from './log-bridge'
+import markerTable from './log-markers.json'
 
 // The markers `log-markers.json` assigns, spelled out so a test reads the bytes it pins.
 const P = '\ufdd0'
@@ -403,5 +404,16 @@ describe('log-bridge', () => {
 
     // Should not throw
     await vi.advanceTimersByTimeAsync(100)
+  })
+})
+
+describe('REDACTOR_KEY_BY_PLACEHOLDER', () => {
+  // The JSON import is cast to `PlaceholderField`, so a typo'd kind would type-check and mark nothing.
+  it('marks every placeholder with a real log kind', () => {
+    const allowed = new Set<string | null>([...Object.keys(markerTable.openers), 'detail', null])
+    for (const [name, field] of Object.entries(REDACTOR_KEY_BY_PLACEHOLDER)) {
+      expect(allowed.has(field.kind), name).toBe(true)
+      expect(field.key, name).toMatch(/^[a-zA-Z]+$/)
+    }
   })
 })

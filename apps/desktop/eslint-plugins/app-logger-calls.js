@@ -55,6 +55,72 @@ export function appLoggerCallVisitors(onLoggerCall) {
 }
 
 /**
+ * Extract the placeholder keys LogTape would resolve from a message template,
+ * following the same scan as `parseMessageTemplate` (LogTape 2.3.0):
+ *   - `{{` escapes a literal brace and starts no placeholder,
+ *   - a `{` with no closing `}` is literal text,
+ *   - the key is trimmed, so `{ count }` renders `count` (`paddedKeys` lists those),
+ *   - `{*}` renders the whole properties bag.
+ *
+ * @param {string} template
+ * @returns {{ keys: string[], paddedKeys: Set<string>, rendersEverything: boolean }}
+ */
+export function parsePlaceholders(template) {
+  const keys = []
+  const paddedKeys = new Set()
+  let rendersEverything = false
+  for (let i = 0; i < template.length; i++) {
+    const char = template[i]
+    if (char === '{') {
+      // `{{` is an escaped literal brace, not the start of a placeholder.
+      if (template[i + 1] === '{') {
+        i++
+        continue
+      }
+      const closeIndex = template.indexOf('}', i + 1)
+      // An unterminated `{` is literal text.
+      if (closeIndex === -1) continue
+      const raw = template.slice(i + 1, closeIndex)
+      const key = raw.trim()
+      if (key === '*') rendersEverything = true
+      else {
+        keys.push(key)
+        if (raw !== key) paddedKeys.add(key)
+      }
+      i = closeIndex
+    } else if (char === '}' && template[i + 1] === '}') {
+      i++
+    }
+  }
+  return { keys, paddedKeys, rendersEverything }
+}
+
+/**
+ * The field a placeholder resolves against: the segment before the first
+ * nested-access operator (`.`, `[`, `?`), so `{error.message}` renders `error`.
+ *
+ * @param {string} key
+ * @returns {string}
+ */
+export function rootField(key) {
+  const cut = key.search(/[.[?]/)
+  return cut === -1 ? key : key.slice(0, cut)
+}
+
+/**
+ * The key of a non-computed object property, or null.
+ *
+ * @param {import('estree').Property} property
+ * @returns {string | null}
+ */
+export function propertyKeyName(property) {
+  if (property.computed) return null
+  if (property.key.type === 'Identifier') return property.key.name
+  if (property.key.type === 'Literal' && typeof property.key.value === 'string') return property.key.value
+  return null
+}
+
+/**
  * The object literal a call passes as its properties argument, unwrapping the
  * lazy `() => ({ ... })` form LogTape also accepts. Returns null when the
  * argument isn't a statically readable object.

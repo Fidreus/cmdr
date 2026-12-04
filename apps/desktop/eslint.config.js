@@ -54,6 +54,7 @@ import noArbitrarySleepInE2E from './eslint-plugins/no-arbitrary-sleep-in-e2e.js
 import noRawWaitBudget from './eslint-plugins/no-raw-wait-budget.js'
 import noUnrenderedLogFields from './eslint-plugins/no-unrendered-log-fields.js'
 import noStringifiedLogValues from './eslint-plugins/no-stringified-log-values.js'
+import noUnredactedLogPlaceholder from './eslint-plugins/no-unredacted-log-placeholder.js'
 import webkitFloorDom from './eslint-plugins/webkit-floor-dom.js'
 import noPlatformCopyBranch from './eslint-plugins/no-platform-copy-branch.js'
 import noTrackedFocusInEffect from './eslint-plugins/no-tracked-focus-in-effect.js'
@@ -402,6 +403,7 @@ export default tseslint.config(
           'no-root-relative-asset': noRootRelativeAsset,
           'no-unrendered-log-fields': noUnrenderedLogFields,
           'no-stringified-log-values': noStringifiedLogValues,
+          'no-unredacted-log-placeholder': noUnredactedLogPlaceholder,
           'webkit-floor-dom': webkitFloorDom,
           'no-platform-copy-branch': noPlatformCopyBranch,
           'no-tracked-focus-in-effect': noTrackedFocusInEffect,
@@ -556,6 +558,10 @@ export default tseslint.config(
       // chain and a TypedFailure's payload, where `String(x)` gives `[object Object]` for
       // a plain object. ERR-VEZUB's dialog crash reached its report as exactly that.
       'cmdr/no-stringified-log-values': 'error',
+      // A path-, name-, host-, or ID-shaped log placeholder must be one the bridge marks
+      // (`src/lib/logging/redactor-placeholders.json`, which the rule reads), or its raw value
+      // reaches error reports. cr#142 shipped the name of the item under the cursor exactly so.
+      'cmdr/no-unredacted-log-placeholder': 'error',
     },
   },
   {

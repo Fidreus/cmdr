@@ -184,10 +184,10 @@
     /** Rename mode's path box, split back into the folder it lands in and the new name. */
     const renameTarget = $derived(splitPathLeaf(editedPath))
     log.debug(
-        'Initial path resolution: destinationPath={destinationPath}, currentVolumeId={currentVolumeId}, initialVolumePath={initialVolumePath}, editedPath={editedPath}',
+        'Initial path resolution: destinationPath={destinationPath}, current {volumeId}, initialVolumePath={initialVolumePath}, editedPath={editedPath}',
         {
             destinationPath,
-            currentVolumeId,
+            volumeId: currentVolumeId,
             initialVolumePath,
             editedPath,
         },

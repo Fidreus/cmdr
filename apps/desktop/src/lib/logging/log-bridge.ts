@@ -12,6 +12,7 @@ import { commands, type FrontendLogEntry } from '#lib/ipc/bindings.js'
 import type { LogRecord, Sink } from '@logtape/logtape'
 import { describeForLog } from './describe-for-log'
 import { type LogKind, debugQuote, markLogValue } from './log-markers'
+import placeholderTable from './redactor-placeholders.json'
 
 interface PendingEntry {
   level: FrontendLogEntry['level']
@@ -44,41 +45,13 @@ interface PlaceholderField {
   kind: LogKind | 'detail' | null
 }
 
-/** Placeholder names whose values name a path or an identity, or carry external text. */
-const REDACTOR_KEY_BY_PLACEHOLDER: Readonly<Record<string, PlaceholderField>> = {
-  path: { key: 'path', kind: 'path' },
-  loadPath: { key: 'path', kind: 'dir_path' },
-  landedPath: { key: 'path', kind: 'dir_path' },
-  root: { key: 'path', kind: 'dir_path' },
-  target: { key: 'path', kind: 'dir_path' },
-  currentPath: { key: 'path', kind: 'dir_path' },
-  newPath: { key: 'path', kind: 'dir_path' },
-  leftPath: { key: 'path', kind: 'dir_path' },
-  rightPath: { key: 'path', kind: 'dir_path' },
-  initialVolumePath: { key: 'path', kind: 'dir_path' },
-  editedPath: { key: 'path', kind: 'path' },
-  destinationPath: { key: 'destination', kind: 'path' },
-  dir: { key: 'dir', kind: 'dir_path' },
-  folder: { key: 'dir', kind: 'dir_path' },
-  parentDir: { key: 'dir', kind: 'dir_path' },
-  folderName: { key: 'dir', kind: 'dir_name' },
-  input: { key: 'input', kind: 'path' },
-  name: { key: 'file', kind: 'name' },
-  fileName: { key: 'file', kind: 'file_name' },
-  selectName: { key: 'file', kind: 'name' },
-  volumeId: { key: 'volumeId', kind: null },
-  holder: { key: 'volumeId', kind: null },
-  volumeName: { key: 'volumeName', kind: 'volume' },
-  selector: { key: 'volumeName', kind: 'volume' },
-  deviceId: { key: 'deviceId', kind: null },
-  host: { key: 'host', kind: 'host' },
-  server: { key: 'server', kind: 'host' },
-  share: { key: 'share', kind: 'volume' },
-  detail: { key: 'detail', kind: 'detail' },
-  error: { key: 'detail', kind: 'detail' },
-  err: { key: 'detail', kind: 'detail' },
-  result: { key: 'detail', kind: 'detail' },
-}
+/**
+ * Placeholder names whose values name a path or an identity, or carry external text. The table
+ * lives in `redactor-placeholders.json` so `cmdr/no-unredacted-log-placeholder` reads the same
+ * list: a path- or name-shaped placeholder missing from it fails lint. `log-bridge.test.ts` pins
+ * every `kind` to a real `LogKind`.
+ */
+export const REDACTOR_KEY_BY_PLACEHOLDER = placeholderTable as Readonly<Record<string, PlaceholderField>>
 
 /**
  * A placeholder's quoted value. A leaf is marked from its RAW string, body-escaped like Rust's
