@@ -20,9 +20,12 @@ use crate::unique_name::is_recovered_name;
 mod archive;
 
 /// Whether a file at `path` is one the snapshot tries to expand: a `.zip`
-/// name outside scratch space (a staged upload's temp is the engine's).
+/// name, or an archive's scratch sibling (an upload temp, or the aside a swap
+/// moved the original to), so an original whole only at its aside is still
+/// judged by its entries, which wear the scratch class.
 fn is_archive_name(path: &str) -> bool {
-    name_class(path) != NameClass::Scratch && path.to_ascii_lowercase().ends_with(".zip")
+    let leaf = path.rsplit('/').next().unwrap_or(path).to_ascii_lowercase();
+    leaf.ends_with(".zip") || (name_class(path) == NameClass::Scratch && leaf.contains(".zip.cmdr-"))
 }
 
 /// One entry.
@@ -104,9 +107,10 @@ pub(crate) fn archive_of(path: &str) -> Option<&str> {
 
 /// Classifies `path`: scratch if any component is, else rescue by its leaf.
 /// An archive's entry wears its archive file's class: the entries of an
-/// archive the engine rescued are as unaccounted as the archive.
+/// archive the engine rescued, or set aside, are as unaccounted as the
+/// archive.
 pub(crate) fn name_class(path: &str) -> NameClass {
-    if path.split('/').any(is_cmdr_scratch_name) {
+    if path.split('/').any(is_cmdr_scratch_name) || outer_file(path).split('/').any(is_cmdr_scratch_name) {
         NameClass::Scratch
     } else if outer_file(path).rsplit('/').next().is_some_and(is_recovered_name) {
         NameClass::Rescue

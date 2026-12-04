@@ -1258,7 +1258,7 @@ pub async fn copy_volumes_with_progress(
         )
         .await;
         // After the reversal, which is what frees the names they come home to.
-        let recovered = displaced.restore_all(&dest_volume).await;
+        let recovered = displaced.restore_all(&dest_volume, state).await;
 
         events.emit_cancelled(WriteCancelledEvent {
             operation_id: operation_id.to_string(),
@@ -1283,7 +1283,7 @@ pub async fn copy_volumes_with_progress(
         // Stopped or error: keep completed files. A staged write never leaves a
         // partial at a final name (its temp went with the staged-write cleanup
         // above), so there's nothing at the destination's names to clean.
-        let recovered = displaced.settle_interrupted(&dest_volume).await;
+        let recovered = displaced.settle_interrupted(&dest_volume, state).await;
         if let Some(failure) = copy_error.take() {
             // The failure has to say where the user's entries went, and the
             // new files its stop kept: nothing else in the app tells them one

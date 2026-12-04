@@ -528,10 +528,13 @@ pub enum WriteOperationError {
         /// The name the new file was meant to take, still holding what was there.
         path: String,
     },
-    /// The operation failed, and a folder that was replacing one of the user's
-    /// files had already taken its name. Everything that landed is kept, so the
-    /// folder stays; the file it displaced is beside it under a ` (recovered)`
-    /// name rather than being thrown away with the aside.
+    /// The operation failed, and a replacement had already moved one of the
+    /// user's entries off its name: a folder replacing a file took the name, so
+    /// the file it displaced is beside it under a ` (recovered)` name rather
+    /// than being thrown away with the aside; or a swap or publish set the
+    /// original aside and the destination stopped answering before it could
+    /// go back, so it waits at its `.cmdr-temp-*` aside, recorded for the
+    /// drive's return, whose sweep puts it back (`kept_at` is that aside).
     ///
     /// ❗ `recovered` is the whole point of the variant, and it is never empty:
     /// nothing else in the app tells the user their file changed names. `cause`

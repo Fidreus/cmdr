@@ -20,11 +20,11 @@ use super::super::host::EngineHost;
 use super::super::in_flight_temps::{self, RecordHome};
 use super::super::state::WriteOperationState;
 use super::super::transfer::leftover_cleanup::{LeftBehind, finish_in_background};
-use super::super::transfer::recovered_name::KeptNewData;
+use super::super::transfer::recovered_name::{KeptNewData, take_kept_originals, with_originals_kept};
 use super::super::types::{
-    AppearedDuringMove, CancelRollback, ProgressStep, StagedLeftoverFate, StagedLeftovers, WriteCancelledEvent,
-    WriteCompleteEvent, WriteErrorEvent, WriteOperationError, WriteOperationPhase, WriteOperationType,
-    WriteProgressEvent,
+    AppearedDuringMove, CancelRollback, ProgressStep, RecoveredOriginal, StagedLeftoverFate, StagedLeftovers,
+    WriteCancelledEvent, WriteCompleteEvent, WriteErrorEvent, WriteOperationError, WriteOperationPhase,
+    WriteOperationType, WriteProgressEvent,
 };
 use super::edit_error::EditError;
 use super::remote::{RemoteCommitProgress, RemoteProgressObserver, pull_apply_upload_swap};
@@ -189,6 +189,12 @@ pub(super) struct EditLeftovers {
     /// `write-cancelled` names them, as a copy's does, and so does a failure,
     /// beside its cause (`WriteOperationError::NewFilesKept`).
     kept: KeptNewData,
+    /// Originals a swap (or a publish) left at their asides for the drive's
+    /// next arrival (`recovered_name::take_kept_originals`): the archive's
+    /// name may be empty until then, so `write-cancelled` names each in its
+    /// `recovered`, and a failure wraps its cause in
+    /// `WriteOperationError::OriginalsKeptAside`.
+    originals: Vec<RecoveredOriginal>,
     /// Upload temps the edit couldn't delete as it stopped, by fate: handed to
     /// the background cleanup ([`hand_off_temps`]), and named on
     /// `write-cancelled` as a copy's are.
@@ -201,20 +207,24 @@ impl EditLeftovers {
     /// What a `write-cancelled` names: the temps it couldn't delete and the
     /// new archives it kept.
     pub(super) fn on_cancel(self) -> CancelRollback {
-        CancelRollback::none().with_staged_leftovers(
-            self.scratch
-                .into_iter()
-                .chain(self.kept.groups(&self.volume_name))
-                .collect(),
-        )
+        CancelRollback::none()
+            .with_staged_leftovers(
+                self.scratch
+                    .into_iter()
+                    .chain(self.kept.groups(&self.volume_name))
+                    .collect(),
+            )
+            .with_recovered(self.originals)
     }
 
-    /// `failure`, naming beside it the new archives the stop kept
-    /// (`WriteOperationError::NewFilesKept`), all but one it names itself.
+    /// `failure`, naming around it the originals it left at their asides
+    /// (`WriteOperationError::OriginalsKeptAside`) and beside it the new
+    /// archives the stop kept (`WriteOperationError::NewFilesKept`), all but
+    /// one it names itself.
     /// Scratch it couldn't delete is the background cleanup's, as a copy's is.
     pub(super) fn beside(self, failure: WriteOperationError) -> WriteOperationError {
         let kept: Vec<StagedLeftovers> = self.kept.beside(&failure).groups(&self.volume_name).collect();
-        failure.with_new_files_kept(&kept)
+        with_originals_kept(failure, self.originals).with_new_files_kept(&kept)
     }
 
     /// Takes the new archives `state`'s stop kept, on the drive
@@ -227,6 +237,7 @@ impl EditLeftovers {
         appeared_during_move: Option<AppearedDuringMove>,
     ) -> Self {
         let kept = KeptNewData::take(state);
+        let originals = take_kept_originals(state);
         let volume = state.scope().host().volumes().get(parent_volume_id);
         let volume_name = volume
             .as_ref()
@@ -236,6 +247,7 @@ impl EditLeftovers {
         Self {
             appeared_during_move,
             kept,
+            originals,
             scratch,
             volume_name,
         }

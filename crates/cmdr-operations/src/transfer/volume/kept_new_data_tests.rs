@@ -199,6 +199,15 @@ async fn a_failure_that_names_its_own_rescue_lists_only_the_others() {
     let WriteOperationError::NewFilesKept { cause, kept } = &error else {
         panic!("the earlier kept files ride beside the failure, got {error:?}");
     };
+    // The original couldn't go back either, so the failure names its aside
+    // around the rescue.
+    let WriteOperationError::OriginalsKeptAside { cause, recovered } = &**cause else {
+        panic!("the original's aside is named, got {cause:?}");
+    };
+    assert!(
+        matches!(recovered.as_slice(), [original] if original.path == "/inbox/f0.txt" && original.kept_at.contains(".cmdr-temp-")),
+        "got {recovered:?}"
+    );
     assert!(
         matches!(&**cause, WriteOperationError::NewDataKeptAt { kept_at, .. } if kept_at == "/inbox/f0 (recovered).txt"),
         "got {cause:?}"

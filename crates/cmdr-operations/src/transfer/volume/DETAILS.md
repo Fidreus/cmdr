@@ -235,10 +235,13 @@ form (§ "Look-alike names and new-name spelling"), so a delivery a composing vo
 **Archives** (`snapshot.rs`, `archive_read.rs`): every `.zip`-named file outside scratch space that reads whole (the
 `zip` crate decompresses every entry, and the app's own reader, an `ArchiveVolume` over the store, lists it) is also
 expanded: a folder at `<archive>!` and every entry the reader shows at `<archive>!/<inner>`, with the reader's dates.
-One that doesn't read whole stays a plain file. A `.zip` entry inside an archive (an archive copied or moved into one)
-expands the same way, at `<archive>!/<inner>!/<its inner>`, up to four levels, read through an `ArchiveVolume` over a
-scratch store holding its bytes: without it, a move of an archive file into an archive read the moved file's entries as
-lost though its bytes rode whole (pinned by
+One that doesn't read whole stays a plain file. So does an archive's scratch sibling (an upload temp, or the aside a
+swap moved the original to): its entries wear the scratch class, clause 1 counts them kept when the outcome names the
+file they ride (an original at its aside needs `OriginalsKeptAside`, #1697), and clause 8 counts the file once. A `.zip`
+entry inside an archive (an archive copied or moved into one) expands the same way, at
+`<archive>!/<inner>!/<its inner>`, up to four levels, read through an `ArchiveVolume` over a scratch store holding its
+bytes: without it, a move of an archive file into an archive read the moved file's entries as lost though its bytes rode
+whole (pinned by
 `fuzzing/judge_tests.rs::an_archive_moved_into_an_archive_keeps_its_entries_and_trips_clause_5_when_they_go`). The plan
 matches an entry to its innermost archive (`snapshot::archive_of`), so a nested archive's entries ride it. So an entry
 is a path at or under its archive file's (`is_at_or_under`): deleting, overwriting, or carrying the file takes its

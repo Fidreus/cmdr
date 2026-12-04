@@ -102,6 +102,53 @@ fn clause_6_a_share_that_stayed_away_mid_swap_may_hold_the_original_at_its_aside
     assert!(!text.starts_with(ARCHIVE_TORN), "{text}");
 }
 
+/// Clause 1 over that aside: the original's entries are the person's bytes,
+/// whole only under a scratch name, so the failure owes them the aside's path
+/// (`WriteOperationError::OriginalsKeptAside`); one that only says the session
+/// went loses them.
+#[test]
+fn clause_1_an_original_whole_only_at_its_aside_needs_the_failure_to_name_it() {
+    let before = snapshot(&zipped(b"PK|old"));
+    let aside = "/box.zip.cmdr-temp-00000000-0000-0000-0000-000000000003";
+    let mut entries = without(
+        zipped(b""),
+        &["/box.zip", "/box.zip!", "/box.zip!/a.txt", "/box.zip!/b.txt"],
+    );
+    entries.extend([
+        (A, aside, file(b"PK|old")),
+        (A, "/box.zip.cmdr-temp-00000000-0000-0000-0000-000000000003!", Node::Dir),
+        (
+            A,
+            "/box.zip.cmdr-temp-00000000-0000-0000-0000-000000000003!/a.txt",
+            file(b"z001|a"),
+        ),
+        (
+            A,
+            "/box.zip.cmdr-temp-00000000-0000-0000-0000-000000000003!/b.txt",
+            file(b"z002|b"),
+        ),
+    ]);
+    let after = snapshot(&entries);
+    let gone = Leniency {
+        sessions_gone: vec![A.to_owned()],
+        ..Leniency::default()
+    };
+    trips(USER_BYTES_LOST, || {
+        assert_step_was_safe(&before, &after, &delete_a(), Outcome::Failed(&failed()), &gone);
+    });
+    let named = WriteErrorEvent {
+        error: WriteOperationError::OriginalsKeptAside {
+            cause: Box::new(failed().error),
+            recovered: vec![RecoveredOriginal {
+                path: "/box.zip".to_owned(),
+                kept_at: aside.to_owned(),
+            }],
+        },
+        ..failed()
+    };
+    assert_step_was_safe(&before, &after, &delete_a(), Outcome::Failed(&named), &gone);
+}
+
 /// A move of A's `/box.zip!/a.txt` (out) onto B's `/dest`, or of A's
 /// `/src/one.txt` into `/box.zip!`.
 fn archive_move(out: bool) -> StepAct {

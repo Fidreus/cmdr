@@ -2553,13 +2553,17 @@ give-up at the rename onto the cleared name asks the temp first (`give_up_onto_c
 for a swap): gone with a file of our size at the name is landed, still there is rescued, and a share that can't say
 keeps the record. One that ends a swap after its move aside puts the original back when the share answers, and otherwise
 leaves the aside recorded for the volume's next arrival, whose sweep puts it back (or removes it, once the name holds
-the replacement whole); the temp, never the only copy, goes with the abandoned-write cleanup. ❌ Don't loosen any proof
-to "something is at the name": a file claimed by mistake enters the rollback ledger as ours, and an undo deletes it. No
-mtime check: whether a backend keeps the source's mtime, and at what precision, varies, and the temp's fate already
-proves whose file it is. Pinned at all five safe-replace sites by `volume/swap_outage_tests.rs` (a drop before the move
-aside, after it, at the rename after it on either side, the temp removed with the old bytes at the same size, a stale
-error on the move aside, a give-up, and a cancel whose original the arrival sweep puts back), plus a claimed name's
-stale clearing delete there, and a server-side copy's landing in `volume/strategy_server_side_copy_tests.rs`.
+the replacement whole); the temp, never the only copy, goes with the abandoned-write cleanup. ❗ Every original left at
+its aside this way is named by the operation's failure (`WriteOperationError::OriginalsKeptAside` around its cause) or
+its cancel's `recovered`: `DisplacedDestination::keep_for_arrival` notes it on `WriteOperationState::kept_originals`,
+and each terminal takes them (`recovered_name::take_kept_originals`). Without it the name stayed empty and the failure
+said only "lost the connection" (#1697). ❌ Don't loosen any proof to "something is at the name": a file claimed by
+mistake enters the rollback ledger as ours, and an undo deletes it. No mtime check: whether a backend keeps the source's
+mtime, and at what precision, varies, and the temp's fate already proves whose file it is. Pinned at all five
+safe-replace sites by `volume/swap_outage_tests.rs` (a drop before the move aside, after it, at the rename after it on
+either side, the temp removed with the old bytes at the same size, a stale error on the move aside, a give-up, and a
+cancel whose original the arrival sweep puts back), plus a claimed name's stale clearing delete there, and a server-side
+copy's landing in `volume/strategy_server_side_copy_tests.rs`.
 
 **A single-shot write the drop cut off.** A write with no temp (`WriteMode::CreateNew` at the final name: SMB's compound
 CREATE+WRITE+FLUSH+CLOSE, which on a fresh connection carries any file up to 512 KiB and on a measured fast link up to

@@ -480,3 +480,36 @@ fn an_archive_moved_into_an_archive_keeps_its_entries_and_trips_clause_5_when_th
     };
     trips(MOVE_REMOVED_UNLANDED, &program, tamper);
 }
+
+/// The S3 move-out finding, as found: S3 A (behind an outage) holds
+/// `/box.zip`, and three of its entries move out to Local B's `/album/inner`
+/// under `OverwriteSmaller`, with the session gone at call 36, after the swap
+/// set the original archive aside. The name stays empty, the original whole
+/// only at its aside for the share's return, and the failure said only "lost
+/// the connection": the person couldn't find their archive. It now names the
+/// aside around its cause, which the oracle holds it to (clause 1).
+#[test]
+fn a_move_out_of_a_zip_whose_session_goes_mid_swap_names_the_original_at_its_aside() {
+    let program = Program::decode(&[
+        0x02, 0x44, 0x00, 0x00, 0x00, 0x5a, 0x38, 0xf6, 0x45, 0x0b, 0x46, 0x08, 0x07, 0x24,
+    ]);
+    let ran = run_program(&program);
+    let transfer = transfer_of(&ran);
+    assert!(transfer.is_move, "{transfer:?}");
+    assert_eq!(transfer.rewrites.as_deref(), Some("/box.zip"), "{transfer:?}");
+    let Some(super::Terminal::Failed(failed)) = &ran.steps[0].terminal else {
+        panic!("the step fails: {:?}", ran.steps[0].terminal);
+    };
+    let crate::types::WriteOperationError::SourceNotRemoved { cause, .. } = &failed.error else {
+        panic!("the extract landed and the rewrite didn't: {:?}", failed.error);
+    };
+    assert!(
+        matches!(
+            &**cause,
+            crate::types::WriteOperationError::OriginalsKeptAside { recovered, .. }
+                if matches!(recovered.as_slice(), [original]
+                    if original.path == "/box.zip" && original.kept_at.starts_with("/box.zip.cmdr-temp-"))
+        ),
+        "the failure names the original archive's aside: {cause:?}"
+    );
+}

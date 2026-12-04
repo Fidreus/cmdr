@@ -21,7 +21,7 @@ use std::sync::{Arc, Mutex};
 use super::super::super::in_flight_temps::{self, ItemKind, NotOnDisk, RecordHome, TrackedRecord};
 use super::super::super::state::WriteOperationState;
 use super::super::super::types::RecoveredOriginal;
-use super::super::recovered_name::rescue_out_of_temp_space;
+use super::super::recovered_name::{rescue_out_of_temp_space, take_kept_originals};
 use super::super::staged_paths::{native_spelling, typed_aside};
 use super::super::volume_outage::{OutageEnd, OutageFailure, StartedOn, lost_connection, wait_after_failure};
 use super::cleanup::{TreeRemoval, remove_tree};
@@ -200,12 +200,18 @@ async fn settle_unfinished_aside(displaced: DisplacedDestination, volume: &Arc<d
     match volume.get_metadata(&displaced.aside_app).await {
         Err(VolumeError::NotFound(_)) => displaced.forget(),
         Ok(_) => {
+            let state = Arc::clone(&displaced.state);
+            let original = displaced.original.clone();
             if let Some(kept_at) = displaced.restore(volume).await {
                 log::warn!(
                     target: "copy",
                     "an Overwrite's aside couldn't go back to its name, so it's kept at {}",
                     LogPrivate::file_path(&kept_at)
                 );
+                state
+                    .kept_originals
+                    .lock_ignore_poison()
+                    .push(RecoveredOriginal::new(&original, &kept_at));
             }
         }
         Err(_) => displaced.keep_for_arrival(),
@@ -296,12 +302,32 @@ impl DisplacedDestination {
         retire(&self.state, self.record.as_ref());
     }
 
-    /// Whether it was set aside can't be told while the share is out: the
-    /// record waits for the share's next arrival, whose sweep settles it.
+    /// Whether it was set aside can't be told while the share is out (or it
+    /// couldn't go back): the record waits for the share's next arrival, whose
+    /// sweep settles it, and the operation's failure or stop names the aside
+    /// as where the original is (`WriteOperationState::kept_originals`), so the
+    /// person whose file's name is empty knows where it went.
     pub(crate) fn keep_for_arrival(self) {
+        let kept_at = self.aside.path().to_path_buf();
+        self.report_kept_at(&kept_at);
+        self.keep_record_for_arrival();
+    }
+
+    /// The record waits for the share's next arrival; the caller names where
+    /// the original is itself.
+    fn keep_record_for_arrival(self) {
         if let Some(record) = self.record {
             in_flight_temps::keep_for_arrival(&self.state, record);
         }
+    }
+
+    /// Notes that the original sits at `kept_at`, for the operation's terminal
+    /// event to name.
+    fn report_kept_at(&self, kept_at: &Path) {
+        self.state
+            .kept_originals
+            .lock_ignore_poison()
+            .push(RecoveredOriginal::new(&self.original, kept_at));
     }
 
     /// The replacement landed, so the entry it replaced goes. Best-effort: a
@@ -391,7 +417,7 @@ impl DisplacedDestination {
                 Ok(_) => result = volume.rename(&self.aside_app, &self.original_app, false).await,
                 Err(_) => {
                     let kept_at = self.aside.path().to_path_buf();
-                    self.keep_for_arrival();
+                    self.keep_record_for_arrival();
                     return Some(kept_at);
                 }
             }
@@ -478,12 +504,18 @@ impl DisplacedLedger {
 
     /// The operation was ROLLED BACK: what replaced each entry is already gone
     /// (the reversal ran first), so each comes home, newest first. One that
-    /// can't is kept beside its name under a ` (recovered)` one, and answered.
-    pub(super) async fn restore_all(&self, volume: &Arc<dyn Volume>) -> Vec<RecoveredOriginal> {
+    /// can't is kept beside its name under a ` (recovered)` one, and answered,
+    /// as is every original a swap left at its aside (`kept_originals`).
+    pub(super) async fn restore_all(
+        &self,
+        volume: &Arc<dyn Volume>,
+        state: &WriteOperationState,
+    ) -> Vec<RecoveredOriginal> {
         let mut recovered = Vec::new();
         for held in self.take().into_iter().rev() {
             restore_into(held.displaced, volume, &mut recovered).await;
         }
+        recovered.extend(take_kept_originals(state));
         recovered
     }
 
@@ -494,8 +526,13 @@ impl DisplacedLedger {
     /// comes home, and when a half-built folder already holds its name it is kept
     /// beside it under a ` (recovered)` name instead, which is answered so the
     /// failure can say where it went. Run it AFTER the partial cleanup, so a
-    /// name a partial was holding is free again.
-    pub(super) async fn settle_interrupted(&self, volume: &Arc<dyn Volume>) -> Vec<RecoveredOriginal> {
+    /// name a partial was holding is free again. Every original a swap left at
+    /// its aside for the drive's return is answered too (`kept_originals`).
+    pub(super) async fn settle_interrupted(
+        &self,
+        volume: &Arc<dyn Volume>,
+        state: &WriteOperationState,
+    ) -> Vec<RecoveredOriginal> {
         let mut recovered = Vec::new();
         for held in self.take().into_iter().rev() {
             if held.landed {
@@ -504,6 +541,7 @@ impl DisplacedLedger {
                 restore_into(held.displaced, volume, &mut recovered).await;
             }
         }
+        recovered.extend(take_kept_originals(state));
         recovered
     }
 

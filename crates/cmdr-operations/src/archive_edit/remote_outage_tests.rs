@@ -17,6 +17,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
 
+use super::super::engine::EditLeftovers;
 use super::{EditError, pull_apply_upload_swap};
 use crate::in_flight_temps::Ledger;
 use crate::outage_slot::OutagePolicy;
@@ -24,7 +25,7 @@ use crate::state::WriteOperationState;
 use crate::testing::TestOperations;
 use crate::transfer::outage_volume_test_support::{OutageVolume, RenameDrop};
 use crate::transfer::volume::{FaultyOp, FaultyVolume};
-use crate::types::WriteOperationError;
+use crate::types::{RecoveredOriginal, WriteOperationError};
 use cmdr_archive::mutator::{self, AddEntry, AddSource, Changeset, MutationHooks};
 use cmdr_fs::ignore_poison::IgnorePoison as _;
 use cmdr_fs::testing::wait_until_async;
@@ -420,24 +421,39 @@ async fn assert_original_kept_aside(ran: &Ran) -> PathBuf {
 
 /// The share stays gone after the swap moved the archive aside: the edit stops
 /// with "Lost the connection to {server}", and the original archive is whole at
-/// its aside, recorded, for the share's next arrival to put back.
+/// its aside, recorded, for the share's next arrival to put back. ❗ The failure
+/// the edit reports names that aside around its cause: the archive's name is
+/// empty until the share is back, and a failure that only said "lost the
+/// connection" left the person no way to find their archive.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_share_that_stays_gone_after_the_move_aside_keeps_the_original_for_its_return() {
     let ran = run(Cut::RenameUnsent, Meanwhile::StaysGone).await;
     ran.assert_the_share_dropped();
+    let Err(EditError::Op(failure)) = &ran.result else {
+        panic!("the edit failed with an operation error");
+    };
     assert!(
-        matches!(
-            &ran.result,
-            Err(EditError::Op(WriteOperationError::ServerConnectionLost { .. }))
-        ),
-        "the error says it was the connection"
+        matches!(failure, WriteOperationError::ServerConnectionLost { .. }),
+        "the error says it was the connection: {failure:?}"
     );
+    let reported = EditLeftovers::of(&ran.state, NAS_ID, None).beside(failure.clone());
     ran.nas.become_reachable();
-    assert_original_kept_aside(&ran).await;
+    let aside = assert_original_kept_aside(&ran).await;
+    match reported {
+        WriteOperationError::OriginalsKeptAside { cause, recovered } => {
+            assert!(
+                matches!(*cause, WriteOperationError::ServerConnectionLost { .. }),
+                "the connection is still the cause: {cause:?}"
+            );
+            assert_eq!(recovered, [RecoveredOriginal::new(Path::new(ARCHIVE), &aside)]);
+        }
+        other => panic!("the failure names where the original archive is: {other:?}"),
+    }
 }
 
 /// A Cancel while the swap waits after the move aside: reported as the cancel
-/// it is, the original archive whole at its aside, recorded, ❌ never cleaned.
+/// it is, the original archive whole at its aside, recorded, ❌ never cleaned,
+/// and the cancel's summary names that aside.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_cancel_while_the_swap_waits_after_the_move_aside_keeps_the_original() {
     let ran = run(Cut::RenameUnsent, Meanwhile::Cancel).await;
@@ -445,8 +461,14 @@ async fn a_cancel_while_the_swap_waits_after_the_move_aside_keeps_the_original()
         matches!(ran.result, Err(EditError::Cancelled)),
         "reported as the cancel it is"
     );
+    let summary = EditLeftovers::of(&ran.state, NAS_ID, None).on_cancel();
     ran.nas.become_reachable();
-    assert_original_kept_aside(&ran).await;
+    let aside = assert_original_kept_aside(&ran).await;
+    assert_eq!(
+        summary.recovered,
+        [RecoveredOriginal::new(Path::new(ARCHIVE), &aside)],
+        "the cancel names where the original archive is"
+    );
     assert!(
         ran.state.kept_landings.lock_ignore_poison().is_empty(),
         "and the stop names no unfinished landing"

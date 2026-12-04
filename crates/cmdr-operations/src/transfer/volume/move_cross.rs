@@ -722,7 +722,9 @@ pub async fn move_volumes_with_progress(
             displaced.discard_all(&dest_volume).await;
             Vec::new()
         }
-        PostLoopIntent::Cancelled | PostLoopIntent::Failed(_) => displaced.settle_interrupted(&dest_volume).await,
+        PostLoopIntent::Cancelled | PostLoopIntent::Failed(_) => {
+            displaced.settle_interrupted(&dest_volume, state).await
+        }
     };
 
     match outcome.intent {

@@ -617,8 +617,9 @@ fn assert_no_user_bytes_lost(
     }
     let mut released = Vec::new();
     let mut accounted = Vec::new();
-    // Per volume: the contents only a group can account for.
-    let mut by_group: BTreeMap<&str, Vec<&[u8]>> = BTreeMap::new();
+    // Per volume: the contents only a group can account for, with the file
+    // each sits in (an archive's entries ride one file, which one group names).
+    let mut by_group: BTreeMap<&str, Vec<(&str, &[u8])>> = BTreeMap::new();
     for (bytes, held) in &places {
         let unauthorized = held
             .iter()
@@ -642,12 +643,14 @@ fn assert_no_user_bytes_lost(
         if at_user_name {
             continue;
         }
-        if now.iter().any(|(_, path)| accounts.paths.contains(*path)) {
+        // An entry of an archive the outcome names (an original kept at its
+        // aside) is accounted with it.
+        if now.iter().any(|(_, path)| accounts.paths.contains(outer_file(path))) {
             accounted.push(bytes.to_vec());
             continue;
         }
         match now.first() {
-            Some((volume, _)) => by_group.entry(volume).or_default().push(bytes),
+            Some((volume, path)) => by_group.entry(volume).or_default().push((outer_file(path), bytes)),
             None => panic!(
                 "{USER_BYTES_LOST}: {} (held at {held:?}) is gone from every volume\n  after:{}",
                 head(bytes),
@@ -657,14 +660,15 @@ fn assert_no_user_bytes_lost(
     }
     for (volume, contents) in by_group {
         let capacity = accounts.new_data_groups(volume) as usize;
+        let files: BTreeSet<&str> = contents.iter().map(|(file, _)| *file).collect();
         assert!(
-            contents.len() <= capacity,
+            files.len() <= capacity,
             "{USER_BYTES_LOST}: {} content(s) on {volume} survive only under engine names, and the outcome accounts for {capacity}: {:?}\n  after:{}",
-            contents.len(),
-            contents.iter().map(|bytes| head(bytes)).collect::<Vec<_>>(),
+            files.len(),
+            contents.iter().map(|(_, bytes)| head(bytes)).collect::<Vec<_>>(),
             scene(after, ctx)
         );
-        accounted.extend(contents.into_iter().map(<[u8]>::to_vec));
+        accounted.extend(contents.into_iter().map(|(_, bytes)| bytes.to_vec()));
     }
     (released, accounted)
 }
@@ -682,7 +686,9 @@ fn assert_temps_reported(
 ) {
     let mut left: BTreeMap<&str, Vec<&str>> = BTreeMap::new();
     for (volume, path, bytes) in after.files() {
+        // A scratch archive's entries ride its file, which counts once.
         if name_class(path) == NameClass::Scratch
+            && outer_file(path) == path
             && before.get(volume, path).is_none()
             && !accounts.paths.contains(path)
             && !carried.contains(&(volume.to_owned(), bytes))

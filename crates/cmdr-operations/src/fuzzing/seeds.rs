@@ -3,7 +3,8 @@
 //! a few that run every step kind, one per interrupt kind, one per zip step
 //! kind, one per phase of a remote zip edit with a fault or a pause in it,
 //! the inputs two of the target's mutant records need, and the fixed
-//! findings (#1695, #1696, and the oracle's archive held in an archive), as
+//! findings (#1695, #1696, the oracle's archive held in an archive, and the
+//! S3 move out that left its original at an aside), as
 //! `judge_tests.rs` pins them.
 
 use super::personality::{Backend, OUTAGE_BIT, Pair, Personality};
@@ -517,6 +518,15 @@ pub(crate) const SEEDS: &[Seed] = &[
             ])
         },
         routes: &[Route::ServerCopy, Route::ArchiveMoveInto],
+    },
+    Seed {
+        name: "a move out of an S3 zip whose session goes mid-swap names the original at its aside",
+        program: || {
+            Program::decode(&[
+                0x02, 0x44, 0x00, 0x00, 0x00, 0x5a, 0x38, 0xf6, 0x45, 0x0b, 0x46, 0x08, 0x07, 0x24,
+            ])
+        },
+        routes: &[Route::ArchiveExtract, Route::SwapThroughAside],
     },
 ];
 
