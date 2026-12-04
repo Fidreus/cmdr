@@ -72,12 +72,11 @@
       "automerge": true
     },
     {
-      "description": "Desktop app deps, Rust and JS together (a specta bump regenerates bindings.ts, so they have to land as one). Dashboard-only, because a desktop PR can never go green on its own: every lockfile touch leaves `THIRD-PARTY-NOTICES.md` stale, and the check only REGENERATES on a local run (`docs/guides/update-dependencies.md`). Renovate can't run that regeneration, since `postUpgradeTasks` needs a self-hosted `allowedCommands`. On top of that, semver-minor Rust crates break compilation for real (russh 0.63 changed the `check_server_key` signature and broke `cmdr-sftp`), which no bot fixes. Both attempted PRs failed: #41 closed, #97 red for five days. So Renovate keeps discovering versions and lists them on the Dependency Dashboard; a human ticks the box, or the weekly `/weekly-upgrades` pass does the whole batch in a worktree.",
+      "description": "Desktop app deps, Rust and JS together (a specta bump regenerates bindings.ts, so they have to land as one). Automerges on green: the Renovate finisher (`.github/workflows/renovate-finisher.yml`) regenerates the third-party notices every lockfile touch leaves stale, which kept this group dashboard-only before (#41 closed, #97 red for five days). A semver-minor Rust crate that breaks compilation for real (russh 0.63 changed the `check_server_key` signature and broke `cmdr-sftp`) just goes red and waits for a human or the weekly `/weekly-upgrades` pass (`docs/guides/update-dependencies.md`).",
       "matchFileNames": ["apps/desktop/**", "crates/**", "rust-toolchain.toml"],
       "matchUpdateTypes": ["patch", "minor", "pin", "digest"],
       "groupName": "desktop non-major updates",
-      "dependencyDashboardApproval": true,
-      "automerge": false
+      "automerge": true
     },
     {
       "description": "Weekly lock file maintenance refreshes what no manifest names: transitive deps that a range like `tauri = \"2\"` already admits, so no update PR ever comes (`wry` sat two weeks behind a crash fix until 2026-12-04). One PR covers `Cargo.lock`, `fuzz/Cargo.lock` (its own package file, refreshed in the same run, so the two stay in step), and `pnpm-lock.yaml` (deduped by the top-level `pnpmDedupe`). The 3-day age gate holds because `minimumReleaseAgePackageManagerSync` hands it to the package managers: cargo gets `CARGO_REGISTRY_GLOBAL_MIN_PUBLISH_AGE` (Rust 1.100+, our pin), pnpm 12 enforces `pnpm-workspace.yaml`'s 4320 minutes. Without the flag the branch has no release timestamp and waits forever. Exact pins like the specta trio's `=2.0.0-rc.24` can't move. Automerges on green: the Renovate finisher (`.github/workflows/renovate-finisher.yml`) regenerates the third-party notices the refresh leaves stale, and a transitive bump that breaks the build just goes red and waits for the weekly pass (`docs/guides/update-dependencies.md` § Lock file maintenance).",
@@ -97,7 +96,7 @@
       "groupName": "cloudflare apps non-major updates"
     },
     {
-      "description": "Linters and formatters land on their own: a version bump here rewrites or re-flags tracked files across every app, which is noise to review mixed in with real dependency changes. The group touches `apps/desktop/package.json`, so the desktop rule above would make it dashboard-only (a later rule overrides only the fields it sets), and it sat in Pending Approval from 2026-09-14 on. Linters never reach the third-party notices, so their PR can go green: approval off, automerge back on.",
+      "description": "Linters and formatters land on their own: a version bump here rewrites or re-flags tracked files across every app, which is noise to review mixed in with real dependency changes. A formatter bump that reformats tracked files gets the reformat from the Renovate finisher; a linter that flags new findings goes red and waits for a human.",
       "matchPackageNames": [
         "oxfmt",
         "oxlint",
@@ -108,19 +107,17 @@
         "/^@typescript-eslint//"
       ],
       "groupName": "linters and formatters",
-      "dependencyDashboardApproval": false,
       "automerge": true
     },
     {
-      "description": "Docker images, pinned by digest for Scorecard's Pinned-Dependencies (`FROM image:tag@sha256:...`), so a tag that upstream re-points can't change what we build. Every digest refresh and non-major tag bump across all Dockerfiles and compose files lands as one weekly PR that automerges on green CI, overriding the per-app groups above (the desktop one would otherwise hold the test-fixture images for dashboard approval). Majors still go through the dashboard rule below. The top-level `dockerfile` / `docker-compose` blocks give these two managers their own `ignorePaths`, without `**/test/**`, since most images are test fixtures. The listmonk image's tag is an ARG, which Renovate can't read: `infra/listmonk/README.md` § Updates.",
+      "description": "Docker images, pinned by digest for Scorecard's Pinned-Dependencies (`FROM image:tag@sha256:...`), so a tag that upstream re-points can't change what we build. Every digest refresh and non-major tag bump across all Dockerfiles and compose files lands as one weekly PR that automerges on green CI, overriding the per-app groups above (the desktop one would otherwise pull the test-fixture images into its own PR). Majors go through the major rules below. The top-level `dockerfile` / `docker-compose` blocks give these two managers their own `ignorePaths`, without `**/test/**`, since most images are test fixtures. The listmonk image's tag is an ARG, which Renovate can't read: `infra/listmonk/README.md` § Updates.",
       "matchManagers": ["dockerfile", "docker-compose"],
       "matchUpdateTypes": ["patch", "minor", "pin", "digest", "pinDigest"],
       "groupName": "docker images",
-      "dependencyDashboardApproval": false,
       "automerge": true
     },
     {
-      "description": "The E2E base image's `rust` stage moves with `rust-toolchain.toml`, never on its own: the `e2e-rust-image-pin` check fails when the image tag or the `RUSTUP_TOOLCHAIN` env next to it differs from the pinned channel. A bump here alone would turn that check red on the whole automerged `docker images` group, and the toolchain pin moves through the dashboard-approved desktop group. So whoever bumps the pin bumps this too, guided by the check. Skipping the digest refreshes costs nothing, since `Dockerfile.base` copies only the toolchain dirs out of this image, never its Debian layer.",
+      "description": "The E2E base image's `rust` stage moves with `rust-toolchain.toml`, never on its own: the `e2e-rust-image-pin` check fails when the image tag or the `RUSTUP_TOOLCHAIN` env next to it differs from the pinned channel. A bump here alone would turn that check red on the whole automerged `docker images` group, and the toolchain pin moves through the desktop group. So whoever bumps the pin bumps this too, guided by the check. Skipping the digest refreshes costs nothing, since `Dockerfile.base` copies only the toolchain dirs out of this image, never its Debian layer.",
       "matchFileNames": ["apps/desktop/test/e2e-linux/docker/Dockerfile.base"],
       "matchPackageNames": ["rust"],
       "enabled": false
@@ -150,10 +147,33 @@
       "enabled": false
     },
     {
-      "description": "Majors, dashboard-only for the same reason as the desktop group: a major needs code changes, so an unattended PR just sits red and mails about it (#61, TypeScript v7, sat red for ten days). Renovate still tracks what's available; `/weekly-upgrades` decides which ones to take.",
-      "groupName": "all major updates",
+      "description": "Majors open monthly, one PR each, and automerge on green. Ungrouped, so one major that needs code changes (#61, TypeScript v7) sits red alone, without holding back the ones that pass; a red one waits for a human or the weekly `/weekly-upgrades` pass. The rule below holds back the ones where green CI isn't proof enough.",
       "matchUpdateTypes": ["major"],
       "schedule": ["before 6am on the first day of the month"],
+      "automerge": true
+    },
+    {
+      "description": "Majors on the self-update path wait for dashboard approval and a human read of the release notes, because a broken self-update can't be fixed by a later release: the app that would install the fix is the broken one. That's the Tauri family (`tauri*` crates, `tauri-plugin-updater` among them, and `@tauri-apps/*`), the updater's signature check (`minisign-verify`, `base64`), and every dependency of `crates/cmdr-update-trust`, the code-signature and archive check the installer shares with the release gate (`security-framework`, `core-foundation`, `flate2`, `tar`, `plist`, `tempfile`, `semver`, `serde`, `serde_json`, `url`, `time`, `log`, `thiserror`). Keep this list in step with that crate's `Cargo.toml` and `apps/desktop/src-tauri/src/updater/`.",
+      "matchUpdateTypes": ["major"],
+      "matchPackageNames": [
+        "/^tauri/",
+        "/^@tauri-apps//",
+        "minisign-verify",
+        "base64",
+        "security-framework",
+        "core-foundation",
+        "flate2",
+        "tar",
+        "plist",
+        "tempfile",
+        "semver",
+        "serde",
+        "serde_json",
+        "url",
+        "time",
+        "log",
+        "thiserror"
+      ],
       "automerge": false,
       "dependencyDashboardApproval": true
     },
@@ -165,12 +185,12 @@
       "groupName": null
     },
     {
-      "description": "pnpm moves as one PR wherever it's pinned: the root `packageManager`, `.mise.toml`, and `apps/website/scripts/pnpm-bootstrap/` (the hash-locked manifest that the baseline refresh script and `apps/website/Dockerfile` `npm ci` from, since Node 26 has no corepack). The `website-pnpm-bootstrap-in-step` check fails a PR that moves the bootstrap manifest apart from `packageManager`. Placed after the per-app, major, and security rules so its `groupName` wins over theirs; it sets nothing else, so a major still waits for dashboard approval.",
+      "description": "pnpm moves as one PR wherever it's pinned: the root `packageManager`, `.mise.toml`, and `apps/website/scripts/pnpm-bootstrap/` (the hash-locked manifest that the baseline refresh script and `apps/website/Dockerfile` `npm ci` from, since Node 26 has no corepack). The `website-pnpm-bootstrap-in-step` check fails a PR that moves the bootstrap manifest apart from `packageManager`. Placed after the per-app, major, and security rules so its `groupName` wins over theirs; it sets nothing else, so a major still opens monthly.",
       "matchPackageNames": ["pnpm"],
       "groupName": "pnpm"
     },
     {
-      "description": "First-party crates (David's own). Stricter pre-release gate than the 3-day window protects against, so no age gate. In Cmdr they still wait for dashboard approval (the desktop rule's, since this rule doesn't override it): a bump renames the version in the committed third-party notices, which a bot PR can't regenerate. The weekly pass takes them.",
+      "description": "First-party crates (David's own). Stricter pre-release gate than the 3-day window protects against, so no age gate. A bump renames the version in the committed third-party notices, which the Renovate finisher regenerates, so they open any time and automerge on green, each on its own.",
       "matchPackageNames": ["smb2", "mtp-rs"],
       "minimumReleaseAge": "0 days",
       "schedule": ["at any time"],

@@ -6,11 +6,23 @@ description: How to update project dependencies
 
 ## Who updates what
 
-Renovate (`renovate.json`) still owns these lanes and auto-merges them unattended. **Leave them alone**: website,
-Cloudflare apps (`api-server` + `analytics-dashboard`), linters and formatters, Docker images, and security advisories.
+Renovate (`renovate.json`) opens a PR for every lane and automerges it on green CI: desktop (Rust and JS together),
+website, Cloudflare apps (`api-server` + `analytics-dashboard`), linters and formatters, Docker images, the weekly lock
+file refresh, security advisories, David's own crates (`smb2`, `mtp-rs`, no age gate), and majors (monthly, one PR
+each). The finisher (below) regenerates what a bump leaves stale, so a clean bump lands with nobody involved.
 
-David's own crates (`smb2`, `mtp-rs`) skip the age gate, but a bump still names the new version in the third-party
-notices, so it waits in Pending Approval like the desktop lane does. Take it in the weekly pass, or tick its box.
+What's left for a human:
+
+- **A red Renovate PR**: a bump that needs code changes (a semver-minor Rust crate can break compilation for real:
+  `russh` 0.62.7 → 0.63.0 changed `check_server_key` and broke `cmdr-sftp`, 2026-09-19). Fix it on the branch, or take
+  it in the weekly pass.
+- **Majors on the self-update path** wait on the Dependency Dashboard (issue #11) for a ticked box: the Tauri family,
+  the updater's signature check, and `crates/cmdr-update-trust`'s dependencies, because a broken self-update can't be
+  fixed by a later release. `renovate.json`'s rule lists them and says why. Read the release notes before ticking.
+- **Pinned shut on purpose**: the specta trio, `typescript` 7, `zbus` 6, and the rest of the `enabled: false` rules,
+  each with its reason.
+- **What Renovate can't see**: the weekly `/weekly-upgrades` pass (a user-level command in `~/.claude/commands/`, since
+  it also covers the sibling repos, infra, and the Mac itself) sweeps the rest, below.
 
 ### How a Renovate PR merges
 
@@ -65,25 +77,9 @@ The App, **`cmdr-renovate-finisher`** (created 2026-12-04):
   every finished dependency PR would wait on him. This App bypasses no ruleset, so it can't reach `main` on its own;
   Renovate's bypass does the merge.
 
-Two lanes are hand-driven, because a bot can't finish them:
-
-- **`desktop non-major updates`** (`apps/desktop/**`, `crates/**`, `rust-toolchain.toml`)
-- **`all major updates`**
-
-Both carry `dependencyDashboardApproval`, so Renovate lists them on the Dependency Dashboard (issue #11) and opens no
-PR. The weekly `/weekly-upgrades` pass does them (a user-level command in `~/.claude/commands/`, since it also covers
-the sibling repos, infra, and the Mac itself).
-
-**Why they can't automerge**, so nobody re-litigates this:
-
-1. Every lockfile touch leaves `THIRD-PARTY-NOTICES.md` and `third-party-packages.gen.json` stale. Those are committed
-   and ship to users. The check REGENERATES them on a local run and only VERIFIES in CI, so a bot PR is red by
-   construction. Renovate can't run the regeneration either: `postUpgradeTasks` needs `allowedCommands`, which is
-   self-hosted admin config the Mend-hosted app doesn't expose.
-2. Semver-minor Rust crates break compilation for real. `russh` 0.62.7 → 0.63.0 changed the `check_server_key` trait
-   signature and broke `cmdr-sftp` (2026-09-19). No bot writes that fix.
-
-Two attempts proved it: PR #41 closed unmerged, PR #97 red for five days, zero desktop-group PRs ever merged.
+❗ **History worth keeping**: before the finisher, every desktop-group PR was red by construction on the stale notices
+(PR #41 closed unmerged, PR #97 red for five days), so the desktop and major lanes were dashboard-only. If the finisher
+stops working, that's the symptom to look for.
 
 ### Lock file maintenance
 
@@ -113,8 +109,10 @@ sit two weeks behind a crash fix until 2026-12-04.
 
 Work in a worktree. Take npm and Cargo in **separate commits**, so a bisect can tell them apart.
 
-1. **Read the dashboard** (`gh issue view 11`) for the outstanding list. It names packages, not target versions; it's
-   the cross-check that you didn't miss a lane, not the source of versions.
+1. **Read the open Renovate PRs** (`gh pr list --author app/renovate`) **and the dashboard** (`gh issue view 11`). Green
+   PRs merge by themselves, so whatever is open is red (it needs a fix: on its branch, or taken into this pass) or
+   waiting for approval (a self-update-path major). The dashboard names packages, not target versions; it's the
+   cross-check that you didn't miss a lane, not the source of versions.
    - **Take a still-open (so red) "Lock file maintenance" PR first**, as its own commit:
      `git checkout origin/<its branch> -- Cargo.lock fuzz/Cargo.lock pnpm-lock.yaml`, then `pnpm install`. Your own
      bumps then resolve on top of it, and step 5 regenerates the notices for both. Once `main` holds the same locks,

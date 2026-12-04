@@ -833,13 +833,13 @@ The check runner and E2E testing docs live colocated with their code:
 ### Dependency management
 
 [Renovate](https://docs.renovatebot.com/) (`renovate.json` in repo root) tracks every dependency (npm, Cargo, Go) and
-auto-merges four lanes unattended: website, Cloudflare apps, linters and formatters, and security advisories. The
-desktop and major lanes are dashboard-only (no PR) and land through the weekly, user-level `/weekly-upgrades` pass
-instead, because a lockfile touch always leaves the generated third-party notices stale and minor Rust bumps break
-compilation for real. A weekly lock file maintenance PR refreshes transitive deps (age-gated, finished by the same
-pass). `guides/update-dependencies.md` has the procedure and the full rationale. For adding deps by hand, see
-[add an npm dependency](guides/add-npm-dependency.md), [add a Rust crate](guides/add-rust-dependency.md), and
-[update dependencies](guides/update-dependencies.md).
+automerges every lane on green CI, merging through its bypass of the approval rule.
+`.github/workflows/renovate-finisher.yml` commits back what a bump leaves stale (the third-party notices, the fuzz lock,
+formatting), so lockfile bumps go green unattended. Majors on the self-update path wait for dashboard approval; red PRs
+wait for a human or the weekly, user-level `/weekly-upgrades` pass. A weekly lock file maintenance PR refreshes
+transitive deps (age-gated). `guides/update-dependencies.md` has the procedure and the full rationale. For adding deps
+by hand, see [add an npm dependency](guides/add-npm-dependency.md), [add a Rust crate](guides/add-rust-dependency.md),
+and [update dependencies](guides/update-dependencies.md).
 
 ### External services
 
