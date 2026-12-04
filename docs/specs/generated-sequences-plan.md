@@ -996,8 +996,8 @@ Findings before the fuzz lane runs, each to be triaged per loud rule 1 by the le
    `Skip` and `Rename` keep both; any overwrite (blanket, a conditional that holds, or a Stop answered with one) loses
    one. The person's consent covered a destination file that only existed because this operation put it there, so the
    oracle (authorization from the before snapshot) calls it lost; `transfer/volume/DETAILS.md` § "Look-alike names and
-   new-name spelling" settled look-alikes against the DESTINATION only. **Fixed (#1691)**: a clash with an entry the
-   operation placed itself is skipped (Rename keeps both) on every route, local and cross-volume
+   new-name spelling" settled look-alikes against the DESTINATION only. **Fixed (#1691, `88224b0151`)**: a clash with an
+   entry the operation placed itself is skipped (Rename keeps both) on every route, local and cross-volume
    (`crates/cmdr-operations/src/transfer/DETAILS.md` § "An item the batch itself placed"); the program is pinned as
    `crates/cmdr-operations/src/fuzzing/judge_tests.rs::a_move_of_two_form_twins_under_overwrite_loses_neither`. Two hand
    sweeps of 5,000 random programs each (`SplitMix` seeds `0x1691` and `424242`) show no form-twin failure left (558 and
