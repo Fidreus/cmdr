@@ -1087,11 +1087,12 @@ and its jobs" and `docs/tooling/ci.md` § "Slow checks cadence". Calls made agai
    one core), and `CMDR_MUTANT_PROPERTIES=fuzz:write_sequences pnpm check property-mutants` 27 min for all 11, every one
    caught by its own message. Twice that on a hosted runner still fits 100 minutes, so `CARGO_INCREMENTAL` wasn't
    needed; the first nightly gives the hosted number. `fuzz-compile` took 13 s with cmdr-operations new to it.
-7. **Not met yet, by the parallel triage's open findings**: the five-minute local run (`CMDR_FUZZ_SECONDS=300`) hit
-   Yield 8 after about three minutes (`/box (1).zip` moved into `/box.zip`, clause 5), so the lane isn't clean for five
-   minutes, and every nightly will be red on 8 or 9 until they're triaged: land this after their fixes, or expect the
-   `slow-checks` issue. The `workflow_dispatch` runs (both lengths) need a push, so the lead triggers them; a dispatch
-   runs every slow job, not only these two. LeakSanitizer is Linux-only, so the first CI run is its first verdict.
+7. **The five-minute run**: the first local run (`CMDR_FUZZ_SECONDS=300`) hit Yield 8 after about three minutes
+   (`/box (1).zip` moved into `/box.zip`, clause 5). Rerun after items 8–10's fixes (`b2e77df2e9`, 2026-12-04, Apple
+   silicon laptop): clean, 14,351 runs in 301 s (about 47 exec/s), coverage 46,573 → 48,174 edges, corpus 1,492 → 2,590
+   inputs (it started from the first run's grown corpus). The `workflow_dispatch` runs (both lengths) need a push, so
+   the lead triggers them; a dispatch runs every slow job, not only these two. LeakSanitizer is Linux-only, so the first
+   CI run is its first verdict.
 
 ### M7: docs and the yield report
 
@@ -1308,7 +1309,16 @@ every program, about 0.06 s each: one failure, item 10.
     `dest-only file changed: test_side_a:/box.zip!/inbox/album was a folder, is gone`. Clause 6 already accepts the
     aside shape (with the session gone), clause 1 the reported aside, but clause 2 still looks for the dest-only entries
     at the archive's own name. Not caused by #1697's fix: clause 2 runs before clause 1 and saw the same empty name
-    before it. Untriaged (likely an oracle gap: clause 2 owes the reported aside what clause 6 grants it).
+    before it. **Harness bug, fixed (`b2e77df2e9`)**: every dest-only entry sits byte for byte inside the named aside
+    (the aside is the archive's old bytes), so no byte is lost and the failure says where they are; the gap was the one
+    clause 1 had before #1697's fix. Clause 2 now counts an archive's entry unchanged inside an aside the outcome names
+    for that archive (`Accounts::kept_asides`, keyed by the `RecoveredOriginal`'s path), and nowhere else. Both inputs
+    pass. Pinned as
+    `fuzzing/judge_tests.rs::a_move_into_a_zip_whose_session_goes_mid_swap_keeps_its_dest_only_entries_at_the_named_aside`
+    and a committed seed, plus
+    `step_archive_tests.rs::clause_2_a_dest_only_entry_whole_only_at_its_archives_aside_needs_the_failure_to_name_it`,
+    whose negative cells (no aside named, one named for another file, a named aside missing an entry) still trip
+    clause 2. Clause 2's M6b mutant record still fails first on its own message against its seed.
 
 Also fixed on this branch, filed while fixing item 1: #1692 (`831b59e752`), a local cross-FS move of one name from two
 folders under Rename stopped with `SourceNotFound`; each top-level source now stages under a root of its own
