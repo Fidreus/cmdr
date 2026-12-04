@@ -276,6 +276,12 @@ ends with that check's answer (`map_stream`'s `silent_check`, raced against Stop
 mechanism and its limits are canonical in `../../ai/DETAILS.md` (the `client.rs` entry), the gateway shapes pinned in
 `genai_impl/tests/gateway_shapes.rs`.
 
+A stream error goes through `map_genai_error` with the backend's credentials (`map_stream`'s `scrub`, from
+`AiBackend::scrub()`), so a provider text that echoes the key or a custom header value reaches the rail and the log
+scrubbed, and `map_stream_event` logs that scrubbed error itself, since genai's own line for it is dropped
+(`../../ai/DETAILS.md` § Custom headers). `gateway_shapes.rs` also pins that the gateway's headers ride the chat POST
+and the silent-stream check, beside one adapter `Authorization`.
+
 ## `ToolId` and the gate
 
 `ToolId` is a typed tool name with an `Unrecognized(String)` fallback, serialized transparently as its bare wire name

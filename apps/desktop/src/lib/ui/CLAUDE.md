@@ -12,8 +12,8 @@ Reusable components (Ark UI backs the complex ones).
 - `cmdr-menu` menus: `MenuBar`, `ContextMenu`, `MainMenuButton` over `command-menu/` (`menu-layout.ts` picks which);
   `keyboard-cues.ts`. DETAILS § Command menus.
 - The primitives (`Icon`, `Spinner`, `Button`, `ColumnList`, form controls, `Select`, `Combobox`, text fields,
-  `ShortcutChip`, `InfoTip`, `CloseButton`, `CopyButton`, `StatusGlyph` (❌ never focusable), `toast/`) are catalogued
-  in DETAILS § Key files. `ToggleGroup` is segmented, ≠ `RadioGroup`; Tooltip is the sibling `../tooltip/tooltip.ts`.
+  `KeyValueList`, `ShortcutChip`, `InfoTip`, `CloseButton`, `CopyButton`, `StatusGlyph` (❌ never focusable), `toast/`):
+  DETAILS § Key files. `ToggleGroup` is segmented, ≠ `RadioGroup`; Tooltip is the sibling `../tooltip/tooltip.ts`.
 
 ## Must-knows
 

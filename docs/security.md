@@ -346,6 +346,9 @@ this" (its card's facts, below), and Ask Cmdr (detailed below). Local AI sends n
 - **An organization's policy comes before consent.** `resolve_backend` asks the managed policy first (AI off, on-device
   only, or a cloud host list), the LLM client re-asks before every request and at every redirect hop, and no consent the
   user gives can override it. Canonical: `apps/desktop/src-tauri/src/managed_policy/DETAILS.md`.
+- **A gateway's custom headers go only where the endpoint is.** They ride every request to the provider (chat, the model
+  list), never to another host: a cross-origin redirect isn't followed while they're set, and plaintext `http://` to a
+  non-loopback host is refused. How they're stored and kept out of logs: § AI API keys.
 - **"Tell me about this" sends one projection of its card, and nothing else.** The card's AI take and Ask Cmdr's lookup
   of the same facts both go through `model::for_model` (`crates/cmdr-about/src/model.rs`), reached from the app only
   through `about::model::for_model`, which answers the sensitive gate for the path. What it carries: the item's name,
@@ -494,8 +497,26 @@ that:
   `CloudProviderSetup.svelte`).
 - **A key the user types is still plaintext in that window** for as long as they're typing it. That's unavoidable and
   fine; the contract is about PERSISTED keys flowing back out of the secret store.
-- **`validate_ai_base_url` stays**: it refuses to send a key over plaintext `http://` to a non-loopback host, which is
-  what stops a malicious "free proxy" base URL from harvesting keys. See `ai/CLAUDE.md`.
+- **`validate_ai_base_url` stays**: it refuses to send a key, or a custom header, over plaintext `http://` to a
+  non-loopback host, which is what stops a malicious "free proxy" base URL from harvesting keys. See `ai/CLAUDE.md`.
+
+**Custom headers** (an enterprise gateway's, the custom provider only) get the same treatment as the key: the whole list
+is ONE secret-store entry, `ai.customHeaders.<providerId>`, never `settings.json` (so the `cmdr://settings` MCP resource
+and settings exports never see it), and "Delete all Cmdr data" finds it through the store's `keys` listing. No command
+returns a value: `get_ai_custom_headers_status` answers names plus per-value fingerprints, and `save_ai_custom_headers`
+takes values in, where a row the user didn't retype is sent as `null` ("keep"). On top:
+
+- **No secret on screen, in a log, or in a report, even from a gateway that echoes the request.** Every provider error
+  body is scrubbed of the key and every header value in `map_genai_error`; genai's own streamer lines (which print that
+  body raw) are dropped by `logging::dispatch::never_logged`; `llm_log` redacts every value under a `headers` map but
+  `content-type` and `accept`. `ai/custom_headers/leak_test.rs` drives every path against echoing servers and asserts
+  the markers reach none of them.
+- **No secret rides a redirect to another host.** reqwest strips only its own auth headers on a cross-host hop, so while
+  custom headers are set, both AI clients follow only same-origin hops (`ai/client/http.rs`).
+- **One credential per header.** A custom `Authorization` is allowed only without an API key; both saves refuse the
+  pair, and if both ever arrive the key wins (`CloudCredentials::new`).
+- **Values in memory print as names only**: `CustomHeaders`' `Debug` lists names, and each value is a sensitive
+  `HeaderValue`, which reqwest's `Debug` prints as `Sensitive`.
 
 ## Why there's no caller-window authorization guard
 

@@ -31,8 +31,8 @@ Dispatch-tree shape, why fern, timestamp formats, and decisions: `DETAILS.md`.
 - **Two independent chains; don't collapse them into a shared level.** The terminal chain (`stderr`, so piped stdout
   stays clean) defaults to Info under `RUST_LOG` and noise overrides. The file chain is Debug whatever the dev set,
   because error-report bundles need debug context; only `mdns_sd` is held at Info there (its dumps dominated).
-- **`NEVER_LOGGED` drops `rmcp` (passwords) and `jiff` (deadlocks the stamping) above both chains.** DETAILS §
-  "Dispatch tree".
+- **`never_logged` drops `rmcp` (passwords), `jiff` (deadlocks), and genai's streamers (raw bodies) above both
+  chains.** DETAILS § "Dispatch tree".
 - **The file tags OUR lines (`·` before the target), from `record.module_path()`, ❌ never the target.** Error reports
   ship DEBUG/TRACE only from tagged lines, so an untagged line fails closed. DETAILS § "Line provenance".
 - **The terminal hides log markers; the file keeps them.** `write_terminal_line` shows each marked value as itself

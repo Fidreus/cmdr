@@ -13,10 +13,10 @@ The local-AI lifecycle is split by concern around ONE shared singleton: `state.r
 `connection_check.rs`, `on_demand.rs` (idle unload), and `stream_registry.rs` borrow through its `MANAGER` lock; ❌ no second copy of that
 state. `download.rs` / `extract.rs` / `process.rs` are its stateless leaves. Layers: `client` → `on_demand` → `server` → `state`, ❌ never upward.
 
-Cloud-side: `client.rs` is the `genai` chat client (`AiBackend`; routing and error classing in `client/{routing,classify}.rs`), logged via `llm_log/CLAUDE.md`;
-`cloud_consent.rs` ("Allow cloud AI"), `managed.rs` (the MDM policy's AI side), `model_capabilities.rs` (provider-reported
-model windows; a cache), `api_keys.rs`, `suggestions.rs`,
-`translate_error.rs`, and the test-only `smoke_providers.rs` sit beside it. Per-file detail: DETAILS.md.
+Cloud-side: `client.rs` is the `genai` chat client (`AiBackend`; routing, error classing, transport in
+`client/{routing,classify,http}.rs`), logged via `llm_log/CLAUDE.md`; `cloud_consent.rs`, `managed.rs` (MDM),
+`model_capabilities.rs`, `api_keys.rs`, `custom_headers/` (a gateway's headers), `suggestions.rs`, `translate_error.rs`,
+and the test-only `smoke_providers.rs` sit beside it. Per-file detail: DETAILS.md.
 
 ## Must-knows
 
@@ -25,23 +25,23 @@ model windows; a cache), `api_keys.rs`, `suggestions.rs`,
   `pub(in crate::ai)`. Bump `CLOUD_AI_CONSENT_VERSION` on a material copy change. DETAILS.md § Managed policy.
 - **Only local AI requires Apple Silicon (and macOS 14+).** Gate only local paths (`start_ai_server`,
   `start_ai_download`, `begin_start`, `compute_ai_status`'s `Offer`) on `is_local_ai_supported()`: cloud AI runs on Intel.
-- **Unrecognized model names fall onto OpenAI chat-completions, never Ollama.** `remote_model_iden` forces everything
-  that isn't `claude-*` / `gemini-*` onto `openai::`; `genai`'s own default is its Ollama adapter, which 404s against an
-  OpenAI endpoint.
-- **A stored API key never crosses IPC to a webview.** Commands take a PROVIDER ID and read it backend-side. ❌ Never
-  add a key-returning command or key param back. `docs/security.md` § "AI API keys".
+- **Unknown model names fall onto OpenAI chat-completions** (`remote_model_iden`), never `genai`'s default Ollama
+  adapter, which 404s against an OpenAI endpoint.
+- **A stored key or custom header value never crosses IPC to a webview.** Commands take a PROVIDER ID and read it
+  backend-side. ❌ Never add a secret-returning command or a key param back. `docs/security.md` § "AI API keys".
+- **Every request path takes `CloudCredentials` (key + custom headers), ❌ never a bare key.** Headers ride as reqwest
+  default headers, cross-origin redirects stop while any is set, and provider text is scrubbed in `map_genai_error`.
+  DETAILS.md § Custom headers.
 - **Don't relax the `http://` base-URL gate.** `validate_ai_base_url` rejects plaintext `http://` to a non-loopback
-  host when a key is set (exfil to a "free proxy"). Loopback keeps `http://`, and an empty key is allowed.
+  host when a key or custom header is set (exfil to a "free proxy"). Loopback keeps `http://`.
 - **A model id lives in `smoke_providers.rs` only**; refresh pins there (recipe in its header).
-- **A red `gemini-smoke` means the model is gone; its WARN means Google was flaky** (it flaps 200/503/bodyless 404).
-  ❌ Never quiet a warn by loosening it.
+- **A red `gemini-smoke` means the model is gone; a WARN means Google flaked.** ❌ Never quiet a warn by loosening it.
 - **Classify a provider failure by status and headers, never its sentence.** `map_genai_error` must cover BOTH
   `genai` shapes: `Web{Adapter,Model}Call` AND the `WebStream` boxing an `HttpError`. Missing the stream one makes
   every streaming failure a `ServerError` (the agent's path).
 - **`genai` needs `base_url` ending in `/`**, or `Url::join` drops the last segment (a 404). `build_client` appends it.
-- **Process spawn + `child_pid` assignment must be synchronous inside the MANAGER lock** (`spawn_and_track_server`):
-  an async spawn orphans llama-servers on rapid provider switching. Keep `wait_for_server_health`'s cleanup, which
-  stops the process on timeout or early death.
+- **Spawn + `child_pid` assignment stay synchronous inside the MANAGER lock** (`spawn_and_track_server`): an async
+  spawn orphans llama-servers. Keep `wait_for_server_health`'s stop on timeout or early death.
 - **Every local request holds a `LocalLease`** (`on_demand`) to its end, a stream's too, or an idle unload cuts it
   short. Internal stops use `server::stop_server`: the `stop_ai_server` command is the sticky Stop. DETAILS.md § Idle unload.
 - **Two install flags both required** (`installed` AND size-verified `model_download_complete`), so a truncated
@@ -49,8 +49,7 @@ model windows; a cache), `api_keys.rs`, `suggestions.rs`,
 - **`configure_ai` must NOT block** (it freezes startup). It and `start_ai_server` use `tauri::async_runtime::spawn`,
   not `tokio::spawn`: both may run before tokio is ready.
 - **Cancellation needs the explicit `cancel_folder_suggestions` command** + `CancellationToken`, never `Channel::send`
-  failure: `send` succeeds silently after the JS handler is GC'd, so the backend streams on (billing cloud, pegging
-  local compute) past dialog close.
+  failure: `send` succeeds silently after the JS handler is GC'd, so the backend streams on past dialog close.
 - **A failed suggestion stream ends in `Failed`**, never `Err` (suggestions are optional).
 
 Architecture, flows, and decisions: `DETAILS.md`. Read it before any non-trivial work here.
