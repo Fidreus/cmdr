@@ -83,12 +83,19 @@ Work in a worktree. Take npm and Cargo in **separate commits**, so a bisect can 
      one, and you set that package to its newest release older than the cutoff (`npm view <pkg> time`).
 3. **Cargo**: `cargo outdated -w` for the list. It can't load the `vendor/` path patches (it copies the workspace to a
    temp dir without them; cargo-outdated on 2026-11-17), so instead compare each direct crates.io dependency from
-   `cargo metadata --no-deps` with the crates.io versions API. ❌ Never bare `cargo update`, which drags the whole graph
-   forward with no age gate. Per crate, edit `Cargo.toml` to the chosen version, then
+   `cargo metadata --no-deps` with the crates.io versions API. ❌ Never bare `cargo update`: it drags the whole graph
+   forward, which is the lock maintenance PR's job. Per crate, edit `Cargo.toml` to the chosen version, then
    `cargo update -p <crate> --precise <version>` to refresh just that entry.
-   - **The 3-day window is yours to enforce here.** crates.io has no equivalent of pnpm's gate:
-     `curl -s https://crates.io/api/v1/crates/<name>/versions | jq -r '.versions[] | "\(.num) \(.created_at)"'` and take
-     the newest one older than three days.
+   - **Cargo enforces the 3-day window**, like pnpm: `.cargo/config.toml` sets `registry.global-min-publish-age`, which
+     cargo reads from any directory in the repo (`fuzz/` and CI included). Resolution refuses a younger version ("is too
+     new (published 20 hours ago, minimum age 3 days)"); versions already in a lock stay accepted, so builds never
+     break. Verified on cargo 1.100.0 with a `--precise` dry run, 2026-12-04.
+   - **Override once**, for an advisory fix or David's own crates (`smb2`, `mtp-rs`), with nothing to undo:
+     `CARGO_RESOLVER_INCOMPATIBLE_PUBLISH_AGE=allow cargo update -p <crate> --precise <version>`.
+   - ❗ A full re-resolve (bare `cargo update`, Renovate's lock maintenance) fails outright while any manifest requires
+     a version younger than three days, typically right after an `smb2` or `mtp-rs` bump, or when upstream yanks every
+     older release (`pin-project-lite` 0.2.11–0.2.18, 2026-12). It clears by itself once the release turns three days
+     old; Renovate retries the next Monday.
    - **A fix for a security advisory skips the window** (npm and Cargo alike) when the update looks safe: read its
      changelog and diff, and take it if it's a patch release with a contained fix. Anything bigger, raise it with David.
    - ❗ Any `--precise` call can re-pick duplicate-version edges on crates you never named, a no-op one most of all

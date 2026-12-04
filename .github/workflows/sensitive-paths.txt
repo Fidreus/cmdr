@@ -39,6 +39,7 @@ apps/desktop/src-tauri/tauri*.conf.json
 **/package.json
 **/pnpm-lock.yaml
 **/pnpm-workspace.yaml
+**/.cargo/config.toml
 **/.mise.toml
 **/rust-toolchain.toml
 vendor/**
