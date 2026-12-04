@@ -150,6 +150,78 @@ fn clause_1_an_original_whole_only_at_its_aside_needs_the_failure_to_name_it() {
     assert_step_was_safe(&before, &after, &delete_a(), Outcome::Failed(&named), &gone);
 }
 
+/// After a move into `/box.zip!` whose swap the share cut off: the name is
+/// empty and the original whole at its aside, holding `aside_entries`.
+fn moved_into_an_archive_left_at_its_aside(aside: &'static str, aside_entries: &[&'static str]) -> Snapshot {
+    let mut entries = without(
+        zipped(b""),
+        &["/box.zip", "/box.zip!", "/box.zip!/a.txt", "/box.zip!/b.txt"],
+    );
+    entries.push((A, aside, file(b"PK|old")));
+    for entry in aside_entries {
+        let node = match *entry {
+            "!" => Node::Dir,
+            "!/a.txt" => file(b"z001|a"),
+            _ => file(b"z002|b"),
+        };
+        entries.push((A, entry_at(aside, entry), node));
+    }
+    snapshot(&entries)
+}
+
+/// `aside` with `entry` appended, leaked for the `'static` the snapshot rows take.
+fn entry_at(aside: &str, entry: &str) -> &'static str {
+    Box::leak(format!("{aside}{entry}").into_boxed_str())
+}
+
+/// Clause 2 over that aside (Yield item 10): the archive's dest-only entries
+/// count as untouched inside an aside the failure names for that archive, as
+/// clause 1 counts their bytes kept, and only there. An aside the outcome
+/// doesn't name, or one that lost an entry, still trips the merge invariant.
+#[test]
+fn clause_2_a_dest_only_entry_whole_only_at_its_archives_aside_needs_the_failure_to_name_it() {
+    let before = snapshot(&zipped(b"PK|old"));
+    let aside = "/box.zip.cmdr-temp-00000000-0000-0000-0000-000000000003";
+    let whole = moved_into_an_archive_left_at_its_aside(aside, &["!", "!/a.txt", "!/b.txt"]);
+    let gone = Leniency {
+        sessions_gone: vec![A.to_owned()],
+        ..Leniency::default()
+    };
+    let naming = |path: &str, kept_at: &str| WriteErrorEvent {
+        error: WriteOperationError::OriginalsKeptAside {
+            cause: Box::new(failed().error),
+            recovered: vec![RecoveredOriginal {
+                path: path.to_owned(),
+                kept_at: kept_at.to_owned(),
+                reason: crate::types::KeptAsideReason::ReplaceInterrupted,
+            }],
+        },
+        ..failed()
+    };
+    let act = archive_move(false);
+    let named = naming("/box.zip", aside);
+    let judged = assert_step_was_safe(&before, &whole, &act, Outcome::Failed(&named), &gone);
+    assert_eq!(judged.dest_only_checked, 2, "both dest-only entries");
+    trips(DEST_ONLY_CHANGED, || {
+        assert_step_was_safe(&before, &whole, &act, Outcome::Failed(&failed()), &gone);
+    });
+    // The aside is named, but for another file.
+    trips(DEST_ONLY_CHANGED, || {
+        assert_step_was_safe(
+            &before,
+            &whole,
+            &act,
+            Outcome::Failed(&naming("/other.zip", aside)),
+            &gone,
+        );
+    });
+    // A real loss: the named aside is missing a dest-only entry.
+    let torn = moved_into_an_archive_left_at_its_aside(aside, &["!", "!/a.txt"]);
+    trips(DEST_ONLY_CHANGED, || {
+        assert_step_was_safe(&before, &torn, &act, Outcome::Failed(&named), &gone);
+    });
+}
+
 /// A move of A's `/box.zip!/a.txt` (out) onto B's `/dest`, or of A's
 /// `/src/one.txt` into `/box.zip!`.
 fn archive_move(out: bool) -> StepAct {

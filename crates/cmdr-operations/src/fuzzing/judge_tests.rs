@@ -513,3 +513,38 @@ fn a_move_out_of_a_zip_whose_session_goes_mid_swap_names_the_original_at_its_asi
         "the failure names the original archive's aside: {cause:?}"
     );
 }
+
+/// The sweep's clause-2 finding (Yield item 10), shrunk: one SFTP server
+/// behind an outage holds `/box.zip`, and the last of six steps moves `/a` and
+/// `/inbox` into `/box.zip!/inbox` under Rename, with the session gone at call
+/// 30, after the swap set the archive aside. Its dest-only entries ride whole
+/// inside that aside, which the failure names (#1697), so the merge invariant
+/// holds there, as clause 1 holds the archive's bytes.
+#[test]
+fn a_move_into_a_zip_whose_session_goes_mid_swap_keeps_its_dest_only_entries_at_the_named_aside() {
+    let program = Program::decode(&[
+        0x01, 0x42, 0x00, 0x00, 0x00, 0x53, 0x20, 0xbf, 0x44, 0x00, 0x0b, 0x03, 0x11, 0x08, 0x04, 0x05, 0x0a, 0x12,
+        0x00, 0x00, 0x25, 0x34, 0x46, 0x14, 0x00, 0x00, 0x40, 0x30, 0x5b, 0x02, 0x00, 0x00, 0xc2, 0x80, 0x1c, 0x00,
+        0x00, 0x00, 0x43, 0x81, 0x31, 0x10, 0x07, 0x1e,
+    ]);
+    let ran = run_program(&program);
+    let last = ran.steps.last().expect("the program has steps");
+    let Some(StepAct::Transfer(transfer)) = last.act.as_ref() else {
+        panic!("not a transfer: {:?}", last.act);
+    };
+    assert!(transfer.is_move, "{transfer:?}");
+    assert_eq!(transfer.dest_folder, "/box.zip!/inbox", "{transfer:?}");
+    let Some(super::Terminal::Failed(failed)) = &last.terminal else {
+        panic!("the step fails: {:?}", last.terminal);
+    };
+    assert!(
+        matches!(
+            &failed.error,
+            crate::types::WriteOperationError::OriginalsKeptAside { recovered, .. }
+                if matches!(recovered.as_slice(), [original]
+                    if original.path == "/box.zip" && original.kept_at.starts_with("/box.zip.cmdr-temp-"))
+        ),
+        "the failure names the archive's aside: {:?}",
+        failed.error
+    );
+}

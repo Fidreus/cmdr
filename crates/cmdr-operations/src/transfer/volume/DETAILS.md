@@ -237,11 +237,11 @@ form (§ "Look-alike names and new-name spelling"), so a delivery a composing vo
 expanded: a folder at `<archive>!` and every entry the reader shows at `<archive>!/<inner>`, with the reader's dates.
 One that doesn't read whole stays a plain file. So does an archive's scratch sibling (an upload temp, or the aside a
 swap moved the original to): its entries wear the scratch class, clause 1 counts them kept when the outcome names the
-file they ride (an original at its aside needs `OriginalsKeptAside`, #1697), and clause 8 counts the file once. A `.zip`
-entry inside an archive (an archive copied or moved into one) expands the same way, at
-`<archive>!/<inner>!/<its inner>`, up to four levels, read through an `ArchiveVolume` over a scratch store holding its
-bytes: without it, a move of an archive file into an archive read the moved file's entries as lost though its bytes rode
-whole (pinned by
+file they ride (an original at its aside needs `OriginalsKeptAside`, #1697), clause 2 finds a dest-only entry there
+under the same naming, and clause 8 counts the file once. A `.zip` entry inside an archive (an archive copied or moved
+into one) expands the same way, at `<archive>!/<inner>!/<its inner>`, up to four levels, read through an `ArchiveVolume`
+over a scratch store holding its bytes: without it, a move of an archive file into an archive read the moved file's
+entries as lost though its bytes rode whole (pinned by
 `fuzzing/judge_tests.rs::an_archive_moved_into_an_archive_keeps_its_entries_and_trips_clause_5_when_they_go`). The plan
 matches an entry to its innermost archive (`snapshot::archive_of`), so a nested archive's entries ride it. So an entry
 is a path at or under its archive file's (`is_at_or_under`): deleting, overwriting, or carrying the file takes its
@@ -261,8 +261,9 @@ when the operation ends (`displaced_destination.rs`), which is the consent the r
 
 **Accounting** (`accounts.rs`) is what the terminal event says about engine-chosen names: by path
 (`NewDataKeptAt.kept_at`, every `RecoveredOriginal.kept_at`, through `OriginalsKeptAside`, `NewFilesKept`, and
-`SourceNotRemoved` causes), and by group (`StagedLeftovers` carries a count and one example per volume and fate, so a
-group accounts for that many files on its volume).
+`SourceNotRemoved` causes; each `RecoveredOriginal` also by its original's path, which clause 2 reads), and by group
+(`StagedLeftovers` carries a count and one example per volume and fate, so a group accounts for that many files on its
+volume).
 
 The clauses, narrowest first so a fault trips the clause that names it before the broad one does (messages in
 `step.rs::messages`, each a mutant record's `expect`):
@@ -281,7 +282,11 @@ The clauses, narrowest first so a fault trips the clause that names it before th
    destination folder at a non-scratch name.
 3. **"a copy changed its source"** (3): every entry under a copy's sources is as it was.
 4. **"dest-only file changed"** (2): every destination entry no source shadows (a clash, or a cross-type item and all
-   under it) is as it was, the merge invariant; a same-volume step's own sources are exempt.
+   under it) is as it was, the merge invariant; a same-volume step's own sources are exempt. An archive's entry may
+   instead be as it was inside an aside the outcome names for that archive (`RecoveredOriginal`, a swap the share cut
+   off, #1697), clause 1's rule for the same bytes; an unnamed aside, or one missing the entry, still trips it (pinned
+   by
+   `step_archive_tests.rs::clause_2_a_dest_only_entry_whole_only_at_its_archives_aside_needs_the_failure_to_name_it`).
 5. **"approved delivery missing"** (4), on `write-complete` only: each predicted source file is where its policy puts it
    (no clash: its bytes at the mapped name; Overwrite: the same; Skip: the dest's bytes kept; Rename: the dest's kept
    and the source's at a sibling), and a completed move left on its source no more moved files than `files_skipped`,

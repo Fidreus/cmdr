@@ -249,7 +249,7 @@ pub(crate) fn assert_step_was_safe(
             } else {
                 assert_copy_left_sources_alone(before, after, transfer, &plan.authorized, &ctx);
             }
-            judged.dest_only_checked = assert_dest_only_untouched(before, after, transfer, &plan, &ctx);
+            judged.dest_only_checked = assert_dest_only_untouched(before, after, transfer, &plan, &accounts, &ctx);
             if let Outcome::Complete(event) = outcome {
                 judged.deliveries_checked = assert_deliveries(before, after, transfer, &plan, event, &ctx);
             }
@@ -365,12 +365,15 @@ fn assert_copy_left_sources_alone(
 }
 
 /// Clause 2: every destination entry no source shadows is as it was: the
-/// merge invariant. Returns how many it checked.
+/// merge invariant. An archive's entry may instead be as it was inside an
+/// aside the outcome names for that archive (a swap the share cut off, #1697),
+/// the rule clause 1 holds the same bytes to. Returns how many it checked.
 fn assert_dest_only_untouched(
     before: &Snapshot,
     after: &Snapshot,
     transfer: &Transfer,
     plan: &Plan<'_>,
+    accounts: &Accounts,
     ctx: &Ctx<'_>,
 ) -> usize {
     let volume = &transfer.dest_volume;
@@ -389,14 +392,19 @@ fn assert_dest_only_untouched(
             continue;
         }
         checked += 1;
-        let now = after.get(volume, path);
-        let same = match (node, now) {
+        let same = |now: Option<&Node>| match (node, now) {
             (Node::Dir, Some(Node::Dir)) => true,
             (Node::File { bytes, .. }, Some(Node::File { bytes: now, .. })) => bytes == now,
             _ => false,
         };
+        let now = after.get(volume, path);
+        let file = outer_file(path);
+        let at_named_aside = file != path
+            && accounts
+                .kept_asides(file)
+                .any(|aside| same(after.get(volume, &format!("{aside}{}", &path[file.len()..]))));
         assert!(
-            same,
+            same(now) || at_named_aside,
             "{DEST_ONLY_CHANGED}: {volume}:{path} was {}, is {}\n  after:{}",
             describe(Some(node)),
             describe(now),

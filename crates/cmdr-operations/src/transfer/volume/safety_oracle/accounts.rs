@@ -1,10 +1,10 @@
 //! What a step's terminal event accounts for among the engine-chosen names
-//! the after snapshot holds: the step oracle's clauses 1, 7, and 8 read it.
+//! the after snapshot holds: the step oracle's clauses 1, 2, 7, and 8 read it.
 
 use std::collections::{BTreeMap, BTreeSet};
 
 use super::Outcome;
-use crate::types::{StagedLeftovers, WriteOperationError};
+use crate::types::{RecoveredOriginal, StagedLeftovers, WriteOperationError};
 
 /// The engine-chosen names an outcome accounts for: by path (a rescue's
 /// `kept_at`, a recovered original), and by group (`count` per volume, since a
@@ -13,6 +13,9 @@ use crate::types::{StagedLeftovers, WriteOperationError};
 #[derive(Default)]
 pub(super) struct Accounts {
     pub(super) paths: BTreeSet<String>,
+    /// Per original path: the asides the outcome names it kept at (a
+    /// `RecoveredOriginal`), so clause 2 finds an archive's entries there.
+    kept_aside: BTreeMap<String, BTreeSet<String>>,
     /// Per volume name: every group's count, and the new-data groups' alone.
     groups: BTreeMap<String, (u32, u32)>,
 }
@@ -24,13 +27,26 @@ impl Accounts {
             Outcome::Cancelled(event) => {
                 accounts.add_groups(&event.rollback.staged_leftovers);
                 for recovered in &event.rollback.recovered {
-                    accounts.paths.insert(recovered.kept_at.clone());
+                    accounts.add_recovered(recovered);
                 }
             }
             Outcome::Failed(event) => accounts.add_error(&event.error),
             Outcome::Complete(_) | Outcome::NoOperation | Outcome::Silent => {}
         }
         accounts
+    }
+
+    fn add_recovered(&mut self, original: &RecoveredOriginal) {
+        self.paths.insert(original.kept_at.clone());
+        self.kept_aside
+            .entry(original.path.clone())
+            .or_default()
+            .insert(original.kept_at.clone());
+    }
+
+    /// Where the outcome says the original at `path` is kept, if it names any.
+    pub(super) fn kept_asides(&self, path: &str) -> impl Iterator<Item = &str> {
+        self.kept_aside.get(path).into_iter().flatten().map(String::as_str)
     }
 
     fn add_groups(&mut self, groups: &[StagedLeftovers]) {
@@ -50,7 +66,7 @@ impl Accounts {
             }
             WriteOperationError::OriginalsKeptAside { cause, recovered } => {
                 for original in recovered {
-                    self.paths.insert(original.kept_at.clone());
+                    self.add_recovered(original);
                 }
                 self.add_error(cause);
             }
