@@ -813,8 +813,12 @@ Servers row, a saved place, a phone (getcmdr/cmdr#560). Storage, the one-owner r
 - **Optimistic**: a save shows its letter at once and hides it on the old owner, until `volumes-changed` publishes the
   same; a refused save drops the override with a toast. The save goes to `setFavoriteShortcut` (bare id) or
   `setVolumeShortcut` by the row id's prefix.
-- **A folded favorites section claims no key**: the primitive's rule, so a favorite's letter works in the switcher only
-  while the section is open (the ⌃D menu always). Volume rows always claim theirs.
+- **A folded favorites section still answers its letters** (`A`, `D`, `O`, `W`, any the user set), exactly as if it were
+  open: the primitive lets a folded row keep its assigned `shortcut` (a key bound to the row by name) but not its
+  positional digit. Lead decision, 2026-12-04, keyboard-first: the section is folded by default, so otherwise the
+  default favorite letters would do nothing for most people. The fold doesn't move.
+- **A letter pins a server row**, so a lettered server stays listed (and its key dials it) while disconnected; clearing
+  the letter keeps the pin. Rust's, with the why: `src-tauri/src/favorites/DETAILS.md` § Picker letters.
 
 ### The switcher's favorites section
 
@@ -837,8 +841,8 @@ default, so the switcher of someone who never uses favorites stays the drive lis
   `surface: 'switcher'`. A favorite row is told from a volume row by its `SwitcherRow` kind, and a row action by its
   volume's `favorite` category.
 - **No digits.** The digit column is all-or-nothing per menu, so numbering the favorites would widen every volume row
-  too, and the digits are ⌃D's thing. An assigned LETTER still works and shows, but only while the section is open: the
-  primitive lets a folded row claim no key, since a hidden row opening on a keystroke would be a surprise.
+  too, and the digits are ⌃D's thing. An assigned LETTER shows while the section is open and works whether it's open or
+  folded (§ Picker letters).
 - **Reorderable** (drag and ⌥↑/⌥↓), because the row tooltip says so wherever a favorite shows.
 - **Empty**: the row stays, with a `0`, and opens on the ⌃D menu's "(Your favorites will show here)". It's where the
   feature gets discovered, and it carries the ⌃D chip, which the "See favorites" row did with no favorites too.

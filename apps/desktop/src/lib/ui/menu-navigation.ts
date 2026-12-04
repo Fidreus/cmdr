@@ -63,7 +63,7 @@ export function disclosureOf<T>(sections: readonly MenuSection<T>[], value: stri
   return sections.find((section) => section.disclosure && disclosureRowValue(section.id) === value) ?? null
 }
 
-/** A section whose rows are folded away: not rendered, not walked, and claiming no key. */
+/** A section whose rows are folded away: not rendered, not walked, and claiming no digit (letters still work). */
 function isFolded<T>(section: MenuSection<T>): boolean {
   return section.disclosure?.expanded === false
 }
@@ -126,13 +126,17 @@ export function itemOf<T>(sections: readonly MenuSection<T>[], value: string): M
  * The enabled row that claims an accelerator character, across every section. A DISABLED row
  * claims nothing: its accelerator must not activate it, and nothing else may steal the key
  * either, so the answer is simply "no row" and the controller does nothing with it.
+ *
+ * A FOLDED section's rows keep their `shortcut` letter but not their positional `accelerator`: a
+ * letter is bound to the row itself (the person assigned it), so it works out of sight, while a
+ * digit names a position the reader can't see.
  */
 export function itemByAccelerator<T>(sections: readonly MenuSection<T>[], char: string): MenuItem<T> | null {
   for (const section of sections) {
-    // A folded row is out of sight, so a key must not open it either.
-    if (isFolded(section)) continue
+    const folded = isFolded(section)
     for (const item of section.items) {
-      if ((item.accelerator === char || item.shortcut === char) && !item.disabled) return item
+      if (item.disabled) continue
+      if (item.shortcut === char || (!folded && item.accelerator === char)) return item
     }
   }
   return null

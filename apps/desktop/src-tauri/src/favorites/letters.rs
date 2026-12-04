@@ -14,7 +14,7 @@
 
 use std::collections::BTreeMap;
 
-use super::store::FavoritesStore;
+use super::model::FavoritesStore;
 
 /// Which set of default letters [`apply_default_letters`] offers. Bump it to offer a new set to
 /// every existing store, once.
@@ -173,18 +173,6 @@ pub(super) fn row_letters(store: &FavoritesStore) -> BTreeMap<String, String> {
                 .map(|(id, letter)| (id.clone(), letter.clone())),
         )
         .collect()
-}
-
-/// Every picker row's letter (`store::row_shortcuts`), read off the async runtime: the first read
-/// of a session may load `favorites.json`. A read that doesn't finish publishes no letters this
-/// once; the next listing carries them.
-pub(crate) async fn published() -> BTreeMap<String, String> {
-    tauri::async_runtime::spawn_blocking(super::store::row_shortcuts)
-        .await
-        .unwrap_or_else(|e| {
-            log::warn!(target: "favorites::letters", "Couldn't read the picker letters: {e}");
-            BTreeMap::new()
-        })
 }
 
 #[cfg(test)]

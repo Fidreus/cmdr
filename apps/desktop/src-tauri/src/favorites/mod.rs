@@ -10,6 +10,7 @@
 //! See `favorites/CLAUDE.md` for the seed-once contract and the read side's rules.
 
 pub(crate) mod letters;
+mod model;
 mod platform;
 pub(crate) mod reach;
 pub mod store;

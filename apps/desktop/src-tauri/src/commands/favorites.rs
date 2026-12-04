@@ -318,7 +318,8 @@ pub async fn set_favorite_shortcut(id: String, shortcut: Option<String>) -> Resu
 /// Assigns or clears the picker letter of a row that isn't a favorite (a drive, a cloud drive, the
 /// Servers row, a saved place, a phone), by its volume id. The id needn't be listed right now: a
 /// saved share keeps its letter while it's away. Reusing a letter transfers it from whichever row
-/// held it (`favorites/letters.rs`).
+/// held it (`favorites/letters.rs`). A letter also pins a saved server's row; clearing it doesn't
+/// unpin.
 #[tauri::command]
 #[specta::specta]
 pub async fn set_volume_shortcut(volume_id: String, shortcut: Option<String>) -> Result<(), SetShortcutError> {
@@ -328,6 +329,11 @@ pub async fn set_volume_shortcut(volume_id: String, shortcut: Option<String>) ->
     }
     persist(move || {
         store::set_volume_shortcut(&volume_id, shortcut.as_deref());
+        // ❗ A letter pins a saved server, so its row (and the letter) stays in the picker while
+        // it's disconnected; a clear leaves the pin (`favorites/DETAILS.md` § Picker letters).
+        if shortcut.is_some() {
+            crate::saved_servers::set_pinned(&volume_id, true);
+        }
         Ok(())
     })
     .await?;
@@ -767,3 +773,7 @@ mod add_gate_tests {
         ));
     }
 }
+
+#[cfg(test)]
+#[path = "favorites_letter_pin_test.rs"]
+mod letter_pin_tests;

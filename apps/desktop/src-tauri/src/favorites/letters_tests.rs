@@ -1,4 +1,4 @@
-use super::super::store::Favorite;
+use super::super::model::Favorite;
 use super::*;
 
 fn favorite(id: &str, path: &str, shortcut: Option<&str>) -> Favorite {

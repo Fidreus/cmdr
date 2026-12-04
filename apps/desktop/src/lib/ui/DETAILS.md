@@ -1296,11 +1296,12 @@ it folds, then the label and a count of the section's rows. Enter, Space, or a c
 from anywhere in it. A flip keeps the menu open, puts the cursor on the disclosure row, and calls
 `onDisclosureChange({ sectionId, expanded })`. ❗ The CALLER owns `expanded` (and persists it, if it should outlive the
 menu), the way it owns reorder: the controller keeps no copy, and the menu shows whatever the next `getSections()` says.
-A folded section's rows aren't rendered, aren't walked, and claim no accelerator or letter: a row out of sight opening
-on a keystroke would be a surprise. Opening or folding re-fits the surface, since revealed rows can be wider. The
-chevron rotates on `--transition-base`, and not at all under reduced motion; the rows appear without animation, the way
-a native menu's do. First consumer: the volume switcher's favorites (`file-explorer/navigation/DETAILS.md` § The
-switcher's favorites section).
+A folded section's rows aren't rendered, aren't walked, and claim no digit `accelerator`, but they keep their `shortcut`
+letter (`itemByAccelerator`): a letter is bound to the row itself, so it works out of sight, while a digit names a
+position the reader can't see. Opening or folding re-fits the surface, since revealed rows can be wider. The chevron
+rotates on `--transition-base`, and not at all under reduced motion; the rows appear without animation, the way a native
+menu's do. First consumer: the volume switcher's favorites (`file-explorer/navigation/DETAILS.md` § The switcher's
+favorites section).
 
 **A submenu row is a full row, minus the snippets.** Its leading columns come from the SAME `rowLead` snippet the
 top-level row uses (checkmark, glyph), so the two can't drift, and it honors `disabled` (greyed, `aria-disabled`,

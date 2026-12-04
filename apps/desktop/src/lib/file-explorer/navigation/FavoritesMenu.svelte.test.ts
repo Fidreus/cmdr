@@ -538,14 +538,21 @@ describe('the favorites section in the switcher', () => {
     })
   })
 
-  it('lets a folded favorite’s letter open nothing: a row out of sight stays shut', async () => {
+  it('opens a favorite by its letter while the section is folded, exactly as if it were open', async () => {
+    const onVolumeChange = vi.fn()
     stubs.volumes = [favorite(1, '/Users/test/Documents', 'Documents'), DISK]
     stubs.letters = { 'fav-1': 'P' }
-    await openSwitcher()
-    press('p')
+    const { instance } = mountBreadcrumb({ onVolumeChange })
+    instance.openVolumeChooser()
     await tick()
-    expect(trackEvent).not.toHaveBeenCalledWith('favorite_opened', expect.anything())
-    expect(openMenuName()).toBe(SWITCHER)
+    flushSync()
+    expect(menuRow('fav-1')).toBeNull()
+    press('p')
+    await vi.waitFor(() => {
+      expect(trackEvent).toHaveBeenCalledWith('favorite_opened', { surface: 'switcher', via: 'letter', reach: 'ready' })
+    })
+    expect(onVolumeChange).toHaveBeenCalledWith(expect.objectContaining({ targetPath: '/Users/test/Documents' }))
+    expect(setSetting).not.toHaveBeenCalledWith('behavior.switcherFavoritesExpanded', expect.anything())
   })
 
   it('dims a favorite a pick can’t open right away, and still lets it be picked', async () => {

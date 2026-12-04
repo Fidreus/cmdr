@@ -42,7 +42,7 @@ pub struct VolumeList {
 #[specta::specta]
 pub async fn list_volumes() -> VolumeList {
     let (data, timed_out) = volume_listing::list_with_timeout(VOLUME_TIMEOUT).await;
-    let shortcuts = crate::favorites::letters::published().await;
+    let shortcuts = crate::favorites::store::published_row_shortcuts().await;
     VolumeList {
         data,
         timed_out,

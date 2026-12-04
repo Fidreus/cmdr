@@ -425,7 +425,7 @@ pub fn emit_volume_root_changed(change: VolumeRootChanged) {
 async fn complete_with_letters(local: Vec<LocationInfo>) -> round::Completed {
     round::Completed {
         data: volume_listing::complete(local).await,
-        shortcuts: crate::favorites::letters::published().await,
+        shortcuts: crate::favorites::store::published_row_shortcuts().await,
     }
 }
 

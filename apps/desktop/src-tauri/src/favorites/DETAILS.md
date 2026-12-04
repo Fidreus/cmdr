@@ -15,7 +15,7 @@ Favorites used to be a hardcoded `Vec<LocationInfo>` of four folders, computed f
 
 ## On-disk shape
 
-`favorites.json` in the app data dir:
+`favorites.json` in the app data dir, typed in `model.rs`:
 
 ```json
 {
@@ -145,13 +145,22 @@ phone (getcmdr/cmdr#560, a user with ~10 SMB shares jumping between them all day
   `volumeShortcuts`. Assigning a letter takes it off whichever row held it, favorite or not, so a
   keypress is never ambiguous.
 - **By volume id**, the same identity a tab carries, so a row's letter survives its share
-  disconnecting, a restart, and an update. A saved place that isn't connected keeps its row and its
-  letter, and pressing it dials the place like a click does. The setter takes any id, a row that
-  isn't listed right now included. A place whose server moves takes its letter to the new id.
+  disconnecting, a restart, and an update. A saved place that isn't connected keeps its letter, and
+  pressing it dials the place like a click does. The setter takes any id, a row that isn't listed
+  right now included. A place whose server moves takes its letter to the new id.
+- **❗ A letter pins a saved server** (`set_volume_shortcut`, through `saved_servers::set_pinned`),
+  and clearing it leaves the pin. Why (lead decision, 2026-12-04): the switcher lists a saved place
+  only while it's connected or pinned, so an unpinned server's letter would vanish with its row the
+  moment it disconnects, and the key would open nothing exactly when dialing is what it's for. A
+  letter is a promise that the key always works, so the row has to stay. The clear doesn't unpin
+  because the pin may predate the letter, and the person can still unpin from the row's menu; a
+  leftover pin costs one listed row, while guessing wrong would hide a server they pinned on purpose.
+  The rule lives in the command, ❌ not `letters.rs`: the store module stays free of the server
+  stores (`saved_servers` and `favorites` don't name each other).
 - **Published as one map beside the rows**: `volumes-changed` and `list_volumes` carry
   `shortcuts`, row id → letter (`fav-<id>` for a favorite, the volume id otherwise), built by
-  `store::row_shortcuts` and read off the async runtime (`letters::published`). ❌ Not a field on
-  each row: the Servers row (`network`) is the frontend's own, synthesized in
+  `store::row_shortcuts` and read off the async runtime (`store::published_row_shortcuts`). ❌ Not
+  a field on each row: the Servers row (`network`) is the frontend's own, synthesized in
   `navigation/volume-grouping.ts`, so no listed row could carry its letter.
 - **Default letters** (`platform/`): `C` for the boot disk (`root`, the Windows drive letter
   people from Total Commander expect), `S` for Servers, `I` for iCloud Drive on macOS, and each

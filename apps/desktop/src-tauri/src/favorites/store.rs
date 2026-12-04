@@ -33,9 +33,10 @@ use crate::ignore_poison::IgnorePoison;
 use crate::state_recovery;
 
 use super::letters;
+use super::model::{CURRENT_SCHEMA_VERSION, FavoritesStore};
+pub use super::model::{Favorite, FavoriteVolume};
 use cmdr_fs::volume::app_paths::{path_under, rebase};
 use cmdr_fs::volume::path_grammar::{PathFlavor, app_spelling};
-use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -44,87 +45,6 @@ use uuid::Uuid;
 
 /// Filename inside `{app_data_dir}/`.
 const FAVORITES_FILE_NAME: &str = "favorites.json";
-
-/// Bump when the on-disk shape changes in an incompatible way.
-const CURRENT_SCHEMA_VERSION: u32 = 1;
-
-/// A single favorite, persisted verbatim and serialized to the frontend.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
-#[serde(rename_all = "camelCase")]
-pub struct Favorite {
-    /// Stable random id minted on add. Never derived from `path`.
-    pub id: String,
-    /// Absolute filesystem path the favorite points at.
-    pub path: String,
-    /// Display label. Defaults to the path's filename on add; the user can override via rename.
-    pub name: String,
-    /// Optional unmodified A–Z key that opens this favorite while its menu is visible.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub shortcut: Option<String>,
-    /// The volume the folder lives on. `None` only on an entry written before this field existed
-    /// that no listing has claimed yet (`claim_volumes`).
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub volume: Option<FavoriteVolume>,
-}
-
-impl Favorite {
-    /// The folder as this OS names it, for a mount lookup, a stat, or the local walker: the
-    /// stored path read as an app path (its escape-range code points literal while escapes
-    /// aren't live, a trailing `/` dropped) and crossed once in the plain form
-    /// (`app_text::native_plain`): the priority walker dedupes it against the plain home and tab
-    /// spellings, which a verbatim `\\?\` path never `starts_with`. `None` for a favorite on a
-    /// server or a phone (a scheme path) and for text that's no app path here.
-    pub(crate) fn native_path(&self) -> Option<PathBuf> {
-        crate::app_text::native_plain(&self.path)
-    }
-}
-
-/// Which volume a favorite's folder lives on, as it was when last seen live.
-///
-/// ❗ The id is the identity, exactly as a tab's `volumeId` is: a saved share or server and its
-/// live volume share it, so a favorite on an offline place still names the row that dials it.
-/// `path` is spelled relative to `root`, which is what lets the listing rebase a mount-rooted
-/// favorite when its volume comes back at another mount point.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
-#[serde(rename_all = "camelCase")]
-pub struct FavoriteVolume {
-    /// The registry id (`cmdr_fs::volume::ids`, `mtp_ids`), ❌ never derived here.
-    pub id: String,
-    /// The volume's root when the favorite was added or last claimed: what `path` is under.
-    pub root: String,
-    /// What the volume was called then, for wording a pick when the volume has no row at all
-    /// (an unplugged phone, a forgotten server).
-    pub name: String,
-}
-
-/// On-disk shape. `_schemaVersion` lets future versions detect incompatible files.
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub(super) struct FavoritesStore {
-    #[serde(rename = "_schemaVersion")]
-    pub(super) schema_version: u32,
-    #[serde(default)]
-    pub(super) favorites: Vec<Favorite>,
-    /// The picker letters of rows that aren't favorites, by volume id (`letters.rs`). Additive,
-    /// like `shortcut`: no schema bump.
-    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
-    pub(super) volume_shortcuts: BTreeMap<String, String>,
-    /// Which set of default letters this store was offered (`letters::CURRENT_DEFAULT_LETTERS`);
-    /// `0` for none yet, which is every store written before letters had defaults.
-    #[serde(default)]
-    pub(super) default_letters: u32,
-}
-
-impl Default for FavoritesStore {
-    fn default() -> Self {
-        Self {
-            schema_version: CURRENT_SCHEMA_VERSION,
-            favorites: Vec::new(),
-            volume_shortcuts: BTreeMap::new(),
-            default_letters: 0,
-        }
-    }
-}
 
 /// Tri-state cache: `None` until the first access loads (and lazily seeds) from disk.
 static CACHE: OnceLock<Mutex<Option<FavoritesStore>>> = OnceLock::new();
@@ -635,6 +555,18 @@ pub fn row_shortcuts() -> BTreeMap<String, String> {
         .as_ref()
         .map(letters::row_letters)
         .unwrap_or_default()
+}
+
+/// Every picker row's letter (`row_shortcuts`), read off the async runtime: the first read of a
+/// session may load `favorites.json`. A read that doesn't finish publishes no letters this once;
+/// the next listing carries them.
+pub(crate) async fn published_row_shortcuts() -> BTreeMap<String, String> {
+    tauri::async_runtime::spawn_blocking(row_shortcuts)
+        .await
+        .unwrap_or_else(|e| {
+            log::warn!(target: "favorites::letters", "Couldn't read the picker letters: {e}");
+            BTreeMap::new()
+        })
 }
 
 /// Sets or clears a favorite's picker letter. Reusing a letter transfers it from its previous

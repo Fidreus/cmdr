@@ -5,10 +5,12 @@ each favorite row tells the frontend about where it points. Full depth in `DETAI
 
 ## Module map
 
-- `store.rs`: the `favorites.json` store (`Favorite { id, path, name, shortcut, volume }`): pure
-  mutations (tested in `store_tests.rs`), disk I/O, the cache, seed-once, `claim_volumes`.
+- `model.rs`: what `favorites.json` holds (`Favorite { id, path, name, shortcut, volume }`,
+  `FavoritesStore`). `store.rs`: pure mutations (tested in `store_tests.rs`), disk I/O, the cache,
+  seed-once, `claim_volumes`.
 - `letters.rs`: the location picker's ONE A–Z letter space, favorites and every other row (by
-  volume id, in the same file), plus the versioned default letters.
+  volume id, in the same file), plus the versioned default letters. It reads `model.rs`, ❌ never
+  `store.rs` (that edge was a module cycle).
 - `platform/`: which folders a first launch seeds and what each OS calls them (Windows' first row
   is "User folder", ❌ never "Home").
 - `target.rs`: what a favorite row publishes (`FavoriteTarget`, `FavoriteReach`) and discovery's

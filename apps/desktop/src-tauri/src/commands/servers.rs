@@ -37,7 +37,7 @@ use cmdr_sftp::SftpConnectionParams;
 // Every core lives below `commands` (`saved_servers`), where Ask Cmdr reads and saves too.
 use crate::saved_servers::{
     SavedEntry, nfs_places, outcome_from_s3, outcome_from_sftp, outcome_from_webdav, save_edit, save_target,
-    saved_by_id, smb_hosts, target_ids, webdav_params,
+    saved_by_id, set_pinned, smb_hosts, target_ids, webdav_params,
 };
 pub use crate::saved_servers::{SavedPlaceRefusal, ServerConnectOutcome};
 use crate::saved_servers::{SavedServer, ServerTarget};
@@ -254,16 +254,7 @@ pub fn set_place_pinned(volume_id: String, pinned: bool) -> bool {
 
 /// The body of [`set_place_pinned`], so a cell can call it without a `String`.
 fn set_place_pinned_inner(volume_id: &str, pinned: bool) -> bool {
-    let Some(saved) = saved_by_id(volume_id) else {
-        return false;
-    };
-    let moved = match saved {
-        SavedEntry::Sftp(entry) => sftp_known_servers::set_pinned(&entry.host, entry.port, &entry.username, pinned),
-        SavedEntry::Webdav(entry) => webdav_known_servers::set_pinned(&entry.url, &entry.username, pinned),
-        SavedEntry::S3(_) => s3_known_places::set_pinned(volume_id, pinned),
-        SavedEntry::Nfs(_) => nfs_known_places::set_pinned(volume_id, pinned),
-        SavedEntry::Smb(_) => known_shares::set_share_pinned(volume_id, pinned),
-    };
+    let moved = set_pinned(volume_id, pinned);
     if moved {
         crate::volume_broadcast::emit_volumes_changed();
     }
