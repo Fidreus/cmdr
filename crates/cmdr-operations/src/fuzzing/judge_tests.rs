@@ -299,3 +299,28 @@ fn a_leftover_temp_carried_under_a_cross_type_rename_is_a_delivery() {
         ran.steps[1]
     );
 }
+
+/// The M4 hunt's first finding (#1693), the plan's input as found: a
+/// same-volume SMB copy of `/album`, `/inbox`, and `/x.txt` into
+/// `/album/inner`, with the guard's folder probe of `/album` refused (call 0).
+/// That error read as "not a folder", so the copy nested about 65 levels of
+/// `/album/inner/album/…` until a `SymlinkLoop` ended it; the guard now fails
+/// closed and the copy stops with the probe's own failure, before any write.
+#[test]
+fn a_copy_into_its_own_subfolder_stops_when_the_guards_probe_fails() {
+    let program = Program::decode(&[
+        0x03, 0x01, 0x00, 0x00, 0x00, 0x21, 0xc5, 0xde, 0xe0, 0x62, 0x7e, 0x17, 0x9a, 0x00,
+    ]);
+    let ran = run_program(&program);
+    let transfer = transfer_of(&ran);
+    assert_eq!(transfer.sources, ["/album", "/inbox", "/x.txt"], "{transfer:?}");
+    assert_eq!(transfer.dest_folder, "/album/inner");
+    assert!(
+        matches!(
+            &ran.steps[0].terminal,
+            Some(super::Terminal::Failed(failed)) if matches!(failed.error, crate::types::WriteOperationError::PermissionDenied { .. })
+        ),
+        "the copy stops on the probe's refusal: {:?}",
+        ran.steps[0]
+    );
+}

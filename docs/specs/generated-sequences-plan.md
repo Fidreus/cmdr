@@ -1111,7 +1111,12 @@ Findings before the fuzz lane runs, each to be triaged per loud rule 1 by the le
    `/album`, `/inbox`, `/x.txt` into `/album/inner`, `Skip`, `Fail(PermissionDenied)` at call 0 (the guard's probe). It
    nests about 65 levels of `/album/inner/album/inner/…` before a `SymlinkLoop` ends it; on S3 behind a starts-down
    outage (`4fdc30066ca3c5dee0627e179a01`, the same step at call 1) it ran three minutes without settling. No clause
-   message: no user byte is lost, the volume fills. Untriaged.
+   message: no user byte is lost, the volume fills. **Engine bug, fixed (#1693)**: the guard fails closed
+   (`transfer/volume/preflight.rs::refuse_destination_inside_source`, shared by the same-volume copy and move): the
+   probe rides out an outage, and any answer but "a file" refuses, an error with its own typed failure on the source.
+   The compress containment check (`archive_edit/fresh_plan.rs::validate_aliases`) had the same shape and fails closed
+   too. Pinned as `fuzzing/judge_tests.rs::a_copy_into_its_own_subfolder_stops_when_the_guards_probe_fails`
+   (`crates/cmdr-operations/src/transfer/volume/DETAILS.md` § "Dest-inside-source guard on the same volume").
 5. **A conditional overwrite becomes a skip when a stat fails** (M4 hand hunt; one step, interrupt at a call).
    `conflict.rs::reduce_volume_conditional_resolution` reads both sides' `get_metadata` with `.ok()`, so a transient
    failure (a session blip, any fault) reads as "date unknown", which skips: an `OverwriteOlder` (or `OverwriteSmaller`

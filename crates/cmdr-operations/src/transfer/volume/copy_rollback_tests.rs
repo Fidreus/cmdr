@@ -191,6 +191,69 @@ async fn same_volume_copy_into_own_descendant_is_rejected() {
     );
 }
 
+/// The dest-inside-source guard fails CLOSED (#1693): a folder probe that
+/// errors (a refused stat, a dropped session) never reads as "not a folder".
+/// It did: `/A` copied into `/A/sub` re-listed what it had just written, about
+/// 65 levels deep on SMB, and never settled on S3. The copy now stops with the
+/// probe's own typed failure, before anything is created or written.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn same_volume_copy_into_own_descendant_refuses_when_the_folder_probe_fails() {
+    use super::super::faulty_volume::{FaultyOp, FaultyVolume};
+    let engine = TestOperations::new();
+    let inner = Arc::new(InMemoryVolume::new("V").with_space_info(10_000_000, 10_000_000));
+    inner.create_directory(app_path!("/A")).await.unwrap();
+    inner.create_directory(app_path!("/A/sub")).await.unwrap();
+    inner.create_file(app_path!("/A/file.txt"), b"payload").await.unwrap();
+    let faulty = FaultyVolume::wrapping(Arc::clone(&inner))
+        .failing_call(
+            FaultyOp::IsDirectory,
+            1,
+            VolumeError::PermissionDenied {
+                path: "/A".into(),
+                raw_os_error: None,
+            },
+        )
+        .arc();
+    let vol: Arc<dyn Volume> = faulty.clone();
+
+    let events = Arc::new(CollectorEventSink::new());
+    let state = make_state(&engine);
+    let result = tokio::time::timeout(
+        Duration::from_secs(5),
+        copy_volumes_with_progress(
+            events.clone(),
+            "test-op-dest-inside-source-probe-fails",
+            &state,
+            Arc::clone(&vol),
+            &crate::testing::app_paths_of(&[PathBuf::from("/A")]),
+            Arc::clone(&vol),
+            &crate::testing::app_path_of(Path::new("/A/sub")),
+            &VolumeCopyConfig::default(),
+        ),
+    )
+    .await
+    .expect("the copy settles instead of nesting into itself");
+
+    assert!(
+        faulty.fault_fired(FaultyOp::IsDirectory),
+        "the guard's probe met the fault"
+    );
+    assert!(
+        matches!(
+            result,
+            Err(WriteFailure {
+                error: WriteOperationError::PermissionDenied { .. },
+                ..
+            })
+        ),
+        "expected the probe's PermissionDenied, got {result:?}",
+    );
+    assert!(
+        inner.get_metadata(app_path!("/A/sub/A")).await.is_err(),
+        "nothing landed inside the source",
+    );
+}
+
 /// The dest-inside-source guard must NOT over-fire: a same-volume copy of a
 /// directory into a SIBLING (not a descendant) is legitimate and must proceed.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]

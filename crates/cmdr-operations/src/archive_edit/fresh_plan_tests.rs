@@ -35,6 +35,45 @@ async fn distinct_handles_for_one_remote_resource_still_reject_containment() {
     ));
 }
 
+/// The containment check fails CLOSED (#1693): a stat of the source that
+/// doesn't answer never reads as "not a folder", so a compress into its own
+/// folder stops with the read failure instead of walking what it writes.
+#[tokio::test]
+async fn a_source_stat_that_fails_refuses_a_compress_into_its_folder() {
+    use crate::transfer::volume::{FaultyOp, FaultyVolume};
+    let inner = Arc::new(InMemoryVolume::new("same"));
+    inner
+        .create_directory(app_path!("/folder"))
+        .await
+        .expect("create source folder");
+    let faulty = FaultyVolume::wrapping(inner)
+        .failing_call(
+            FaultyOp::GetMetadata,
+            1,
+            VolumeError::PermissionDenied {
+                path: "/folder".into(),
+                raw_os_error: None,
+            },
+        )
+        .arc();
+    let volume: Arc<dyn Volume> = faulty.clone();
+
+    let result = validate_aliases(
+        &Handle::current(),
+        &volume,
+        &[PathBuf::from("/folder")],
+        &volume,
+        Path::new("/folder/archive.zip"),
+    )
+    .await;
+
+    assert!(faulty.fault_fired(FaultyOp::GetMetadata), "the stat met the fault");
+    assert!(
+        matches!(result, Err(WriteOperationError::ReadError { .. })),
+        "expected the stat's failure, got {result:?}",
+    );
+}
+
 /// A remote-shaped source that counts its single-entry stats, each one a
 /// network round trip on SMB and SFTP (and a whole parent listing on MTP).
 struct CountingStats {

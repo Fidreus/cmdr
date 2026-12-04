@@ -483,12 +483,10 @@ of those sites was decided one at a time on one question: **can a wrong `false` 
   snapshot's entry type only. A wrong value mislabels an undo entry and reaches no destructive branch.
 - **`delete/volume_scan.rs`'s no-preview probe** (`top_level_entry`) is the same family and is decided in
   `../../delete/DETAILS.md` § "What each branch does with a missing or wrong fact".
-- **The two dest-inside-source guards — LEFT ALONE, deliberately.** `copy.rs` and `move_same.rs` each spell the probe
-  `matches!(volume.is_directory(source).await, Ok(true))`, so an unanswerable stat means the guard doesn't fire. That's
-  the safe direction here: the guard refuses a runaway (§ "Dest-inside-source guard on the same volume"), it deletes
-  nothing, and a transfer whose source can't be stat'd fails on its own a moment later. Note the spelling is the same
-  guess `.unwrap_or(false)` makes, so `desktop-rust-probe-unwrap-justified`'s method-plus-`unwrap_or` predicate doesn't
-  see either one; that's why they're written down here instead.
+- **The dest-inside-source guard — FAILS CLOSED** (`preflight.rs::refuse_destination_inside_source`, shared by `copy.rs`
+  and `move_same.rs`; § "Dest-inside-source guard on the same volume"). Here a wrong `false` is the dangerous direction:
+  it lets the walk copy a folder into itself. It once read an unanswerable stat as "not a folder", on the theory that
+  the source would fail on its own a moment later; it didn't (#1693, below).
 
 The rule the list encodes: **a probe whose answer can select a destructive branch may not have a default.** "It isn't
 there" is an answer and may stay one; "I couldn't find out" fails the item.
@@ -571,6 +569,19 @@ Returns `WriteOperationError::DestinationInsideSource`, mirroring the local-FS p
 scoped to the same-volume branch and uses a path-prefix check (no `std::fs::canonicalize`, which doesn't apply to
 MTP/SMB/InMemory paths). Pinned by
 `copy_rollback_tests.rs::{same_volume_copy_into_own_descendant_is_rejected, same_volume_copy_into_sibling_dir_is_allowed}`.
+The same-volume move asks the same helper (`preflight.rs::refuse_destination_inside_source`).
+
+- **Decision: the probe fails closed.** Only a source the destination sits at or under is probed, through
+  `through_outages`, and anything but `Ok(false)` stops the operation: `Ok(true)` with `DestinationInsideSource`, an
+  error with that error, typed and on the source (a refused stat is `PermissionDenied`; a missing source is
+  `SourceNotFound`), so Retry asks again. **Why**: the copy doesn't fail on its own when the probe errs. A transient
+  fault on that one stat let `/album` copy into `/album/inner` about 65 levels deep on SMB, and on S3 behind an outage
+  it ran three minutes without settling (#1693, found by the generated-sequences harness). A missing source refuses too:
+  Phase 0.5 creating `/A/sub` brings `/A` into being as a folder, which the walk would then copy into itself. Pinned by
+  `copy_rollback_tests.rs::same_volume_copy_into_own_descendant_refuses_when_the_folder_probe_fails`,
+  `rename_merge_tests.rs::move_into_own_descendant_refuses_when_the_folder_probe_fails`, and
+  `fuzzing/judge_tests.rs::a_copy_into_its_own_subfolder_stops_when_the_guards_probe_fails`. A fresh compress's own
+  containment check (`archive_edit/fresh_plan.rs::validate_aliases`) fails closed the same way.
 
 ❗ **On Windows one folder has several app paths, and the guard can't see all of them.** `D:/x`, `//localhost/D$/x`,
 `//127.0.0.1/D$/x`, a `subst` drive, a junction or directory symlink to it, and an 8.3 short spelling all open one

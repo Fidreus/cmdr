@@ -674,15 +674,11 @@ pub async fn copy_volumes_with_progress(
     let journal_volumes = state.journal_volumes.clone();
 
     // Phase 0: Reject copying a directory into its own descendant on the SAME
-    // volume. `copy_directory_streaming` re-lists each subdirectory live, so a
-    // dest inside the source subtree (e.g. copy `/A` into `/A/sub` on one
-    // share/device) would re-discover and re-copy the files it just wrote —
-    // unbounded recursion that grows the tree until the volume fills (or the
-    // streaming copy overflows its own stack). The local-FS copy path already
-    // rejects this via `validate_destination_not_inside_source`; this brings
-    // the volume path to parity. Cross-DEVICE copies can't hit it (different
-    // path spaces), so the guard only fires when source and dest are the same
-    // volume.
+    // volume (e.g. copy `/A` into `/A/sub` on one share/device), failing closed
+    // on a probe that doesn't answer (`preflight::refuse_destination_inside_source`).
+    // The local-FS copy path rejects this via `validate_destination_not_inside_source`.
+    // Cross-DEVICE copies can't hit it (different path spaces), so the guard
+    // only runs when source and dest are the same volume.
     if Arc::ptr_eq(&source_volume, &dest_volume) {
         // Compared as `Path` compares them: a guard refuses at least what it did.
         let dest_std = std_of(dest_path);
@@ -690,17 +686,9 @@ pub async fn copy_volumes_with_progress(
             let source_std = std_of(source);
             // The copied item lands under `dest_path` (e.g. `/A/sub/A` for
             // source `/A` into dest dir `/A/sub`), so an overlap means
-            // `dest_path` is at or below the source directory.
-            // Only a DIRECTORY source can contain the destination; a file source
-            // can't, and a missing source surfaces later as a per-source copy
-            // error, so `Ok(false)` / `Err(_)` fall through without rejecting.
-            if (*dest_std == *source_std || dest_std.starts_with(&source_std))
-                && matches!(dest_volume.is_directory(source).await, Ok(true))
-            {
-                return Err(WriteFailure::synthetic(WriteOperationError::DestinationInsideSource {
-                    source: failed_path_text(source),
-                    destination: failed_path_text(dest_path),
-                }));
+            // `dest_path` is at or below the source.
+            if *dest_std == *source_std || dest_std.starts_with(&source_std) {
+                super::preflight::refuse_destination_inside_source(state, &dest_volume, source, dest_path).await?;
             }
         }
     }

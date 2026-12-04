@@ -330,26 +330,27 @@ pub async fn move_within_same_volume_with_progress(
     dest_path: &Path,
     config: &VolumeCopyConfig,
 ) -> Result<(), WriteOperationError> {
-    // Dest-inside-source guard: the rename-merge makes this path recursive for
-    // the first time, so moving `/A` into `/A/sub` would re-discover and
-    // re-rename the content it just moved. Reject `dest == source ||
-    // dest.starts_with(source)` for a directory source, mirroring
-    // `copy_volumes_with_progress`'s guard. Path-prefix only — no
-    // `canonicalize`, since these aren't local paths (MTP/SMB/InMemory).
     // The share is already gone (a Retry while the NAS is still down): wait for
     // it before the first step fails on it (`preflight::wait_for_gone_volumes`).
     super::preflight::wait_for_gone_volumes(&*events, operation_id, WriteOperationType::Move, state, &[&volume])
         .await
         .map_err(|failure| failure.error)?;
 
+    // Dest-inside-source guard: the rename-merge is recursive, so moving `/A`
+    // into `/A/sub` would re-discover and re-rename the content it just moved.
+    // Shared with copy, and fail-closed (`preflight::refuse_destination_inside_source`).
+    // The async driver and the copy engine take app paths, crossed here once (#1225).
+    let dest_app = on_volume(dest_path);
     for source in source_paths {
-        if (dest_path == source.as_path() || dest_path.starts_with(source))
-            && matches!(volume.is_directory(&AppPath::legacy_unchecked(source)).await, Ok(true))
-        {
-            return Err(WriteOperationError::DestinationInsideSource {
-                source: source.display().to_string(),
-                destination: dest_path.display().to_string(),
-            });
+        if dest_path == source.as_path() || dest_path.starts_with(source) {
+            super::preflight::refuse_destination_inside_source(
+                state,
+                &volume,
+                &AppPath::legacy_unchecked(source),
+                &dest_app,
+            )
+            .await
+            .map_err(|failure| failure.error)?;
         }
     }
 
@@ -362,8 +363,6 @@ pub async fn move_within_same_volume_with_progress(
     // A destination folder that takes no writes is refused first, with the reason
     // its backend gave, before the folder is created or anything renamed
     // (`copy.rs::destination_refusal`).
-    // The async driver and the copy engine take app paths, crossed here once (#1225).
-    let dest_app = on_volume(dest_path);
     if let Some(refusal) = super::copy::destination_refusal(&*volume, &dest_app).await {
         return Err(refusal);
     }
