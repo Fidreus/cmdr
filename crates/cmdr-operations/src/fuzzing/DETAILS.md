@@ -128,14 +128,28 @@ do nothing, an interrupt never fires, and a preview axis other than a miss runs 
   on", Locked items with "move anyway". It holds the engine weakly: an op's state (and a retained failure) holds its
   sink.
 - **Settling**: each started op waits (under a one-hour virtual timeout, which fires at once on a wedge) for
-  `write-settled`, then for `leftover_cleanups_settled`. Clause 9's two arms assert here, by message: `NEVER_SETTLED`
-  and `SETTLED_TWICE` (rechecked for every step after the program). A start that refuses records `Refused` and waits for
-  nothing.
+  `write-settled`, then for `leftover_cleanups_settled`. Clause 9's two arms assert here, by message
+  (`transfer::volume::messages::NEVER_SETTLED`, `SETTLED_TWICE`; rechecked for every step after the program). A start
+  that refuses records `Refused` and waits for nothing.
 - **`Ran`**: the call trace, the calls off the runtime (neither its thread nor its blocking pool), a `StepRecord` per
   step (resolved operands, outcome, interrupt fate, what wasn't built), and the transcript and its digest.
 - **The transcript**: one line per call (side, method, paths), per recorded event (progress, terminal, prompts, settle;
   keys that read the real clock dropped: `…At`, `…Ms`, rates, ETAs, durations, the bottleneck), and per held entry of
   both final trees (sorted after canonicalizing), every uuid replaced by its first-seen ordinal.
+
+## The oracle (`judge.rs`)
+
+- **Every step is judged** after its settle and cleanups: a `Snapshot` of both stores before and after it, the step's
+  `StepAct` (its resolved operands), and its first terminal event, through `assert_step_was_safe`
+  (`../transfer/volume/DETAILS.md` § "The step oracle"). A step that resolved nothing to act on isn't judged; a refused
+  start is, with no outcome. After the last step, `ProgramWatch` checks the whole program against the starting world.
+- **Leniency** is read off the personalities: a side whose deletes fail keeps scratch it can't remove.
+- **`world.rs` asserts every file's bytes are unique** when it builds the trees: the oracle tracks a file by its bytes.
+- **`Tamper`** breaks the world by hand between one step's settle and its after-snapshot (`run_program_tampered`), so
+  `judge_tests.rs` proves each clause fires on a real run: the characterization programs (a Tier A merge into a folder
+  with a dest-only file, an Overwrite through the aside, a Rename clash, a cross-volume move into an empty folder, a
+  delete with a bystander) run clean, then trip exactly their clause once broken. The safety grid's Tier B cancel cells
+  need interrupts, which the harness doesn't fire yet.
 
 ## Determinism
 

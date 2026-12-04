@@ -8,8 +8,9 @@ turns it on, so clippy and nextest cover it.
 
 `personality.rs` (`Backend::row`, the one capability table; `Personality::normalize`; `Pair`; the wrapper stack),
 `scripted_volume.rs` (`ScriptedVolume`, the outermost layer, and the shared `CallTrace`), `program.rs` (the byte
-format), `world.rs` (trees), `run.rs` (`run_program`: runtime, engine, steps, the transcript), `seeds.rs` (the listed
-programs). Bit layouts, table sources, and every determinism verdict: `DETAILS.md`.
+format), `world.rs` (trees), `run.rs` (`run_program`: runtime, engine, steps, the transcript), `judge.rs` (snapshots,
+the step oracle per step, the end-of-program check, `Tamper`), `seeds.rs` (the listed programs). Bit layouts, table
+sources, and every determinism verdict: `DETAILS.md`.
 
 ## Must-knows
 
@@ -29,4 +30,6 @@ programs). Bit layouts, table sources, and every determinism verdict: `DETAILS.m
   "Determinism") after touching the engine's walks.
 - **Every prompt is answered inside its emit** (`StepSink`): an answer from a task waiting on the clock deadlocks a
   prompt parked on a blocking thread.
-- **Clause messages are constants** (`run::NEVER_SETTLED`, `SETTLED_TWICE`): they are mutant records' `expect` text.
+- **Every step is judged by the step oracle** (`transfer::volume::assert_step_was_safe`), ❌ never by an inline assert
+  here: the clauses and their messages live in `../transfer/volume/safety_oracle/step.rs` (`messages`, each a mutant
+  record's `expect`).

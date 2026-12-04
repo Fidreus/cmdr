@@ -144,7 +144,21 @@ pub(crate) async fn build(world: &World, trace: &Arc<CallTrace>) -> Sides {
         };
         seed_tree(b, world, Side::B, &picks_b).await;
     }
+    assert_bytes_unique(&sides).await;
     sides
+}
+
+/// The oracle tracks a file by its bytes, so two files holding the same
+/// bytes would let one's loss hide behind the other.
+async fn assert_bytes_unique(sides: &Sides) {
+    let snapshot = super::judge::snapshot(sides).await;
+    let mut seen = std::collections::BTreeSet::new();
+    for (volume, path, bytes) in snapshot.files() {
+        assert!(
+            seen.insert(bytes),
+            "world: the bytes at {volume}:{path} are another file's too"
+        );
+    }
 }
 
 /// The deepest pool name a layout draws (in path components).

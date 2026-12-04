@@ -190,8 +190,18 @@ Where a symbol lives and who calls it: `codegraph_search` / `codegraph_explore`.
 
 ### The safety oracle
 
-`safety_oracle.rs` states ONCE what a finished copy, move, or delete must have left behind, and every suite that asserts
-data safety routes through it (`merge_tests.rs`, `move_merge_tests.rs`, `safety_grid_tests.rs`). Three clauses:
+`safety_oracle.rs` (a facade over `safety_oracle/`) states ONCE what a copy, move, or delete must have left behind, and
+every suite that asserts data safety routes through it. Two APIs over the one promise:
+
+- **The fixed spec** (`spec.rs`, `assert_operation_was_safe` with a `SafetySpec`): a cell lists one operation's source
+  files, deliveries, and dest-only files by hand. `merge_tests.rs`, `move_merge_tests.rs`, `safety_grid_tests.rs`, the
+  safe-replace grid, and the network scenario suites assert through it. Its three clauses are below.
+- **The step oracle** (`step.rs`, `assert_step_was_safe`): judges ANY step from a `Snapshot` before and after it
+  (`snapshot.rs`), what the person asked for (`StepAct`), and the terminal event (`Outcome`), so a generated program
+  needs no spec. The generated-sequences harness (`../../fuzzing/DETAILS.md`) judges every step through it. § "The step
+  oracle" below.
+
+The fixed spec's three clauses:
 
 1. **No byte the user didn't approve is gone from either side** — every source file's content is readable from the
    source tree or the destination tree. Searched by CONTENT over whole trees, ❌ never by path: Rename relocates a
@@ -210,6 +220,56 @@ one. The clash contents differ (`b"SRC-clash-larger"` versus `b"SRC-c"`), which 
 carries a second cross-type clash (`/album/swap2`). Unifying them would quietly weaken a policy assertion, which is the
 worst possible outcome for a change whose proof is "both suites stay green". ❌ Don't fold the fixtures together as a
 rider on something else; it's a policy-by-policy review of its own.
+
+#### The step oracle
+
+A `Snapshot` holds every entry of every volume (keyed by the volume's NAME, which is what a leftover group's
+`volume_name` says) with its kind, bytes, and date, read off the `InMemoryVolume` under every wrapper so it makes no
+traced call. Every path is classified: **scratch** if any component is `cmdr_fs::staging::is_cmdr_scratch_name`,
+**rescue** if its leaf is a ` (recovered)` name (`unique_name::is_recovered_name`), else the **user's**. Names are found
+the way the engine finds them (`Snapshot::find`): exact bytes first, else the one sibling that differs only in Unicode
+form (§ "Look-alike names and new-name spelling"), so a delivery a composing volume wrote in NFC still counts.
+
+**Authorization** is what the person approved destroying, read from the BEFORE snapshot: under a transfer, the dest file
+of a file→file clash the policy overwrites (`Stop` reads the answer; `OverwriteSmaller` and `OverwriteOlder` reduce
+strictly, an unknown date skipping, as `conflict.rs::reduce_volume_conditional_resolution` does); a delete's targets and
+everything under them; a touch's old bytes. A cross-type clash is authorized only when a person answered a Stop prompt
+with an overwrite: a blanket policy never crosses types (it skips), and an answered one sets the dest aside and drops it
+when the operation ends (`displaced_destination.rs`), which is the consent the root rule asks for.
+
+**Accounting** is what the terminal event says about engine-chosen names: by path (`NewDataKeptAt.kept_at`, every
+`RecoveredOriginal.kept_at`, through `OriginalsKeptAside`, `NewFilesKept`, and `SourceNotRemoved` causes), and by group
+(`StagedLeftovers` carries a count and one example per volume and fate, so a group accounts for that many files on its
+volume).
+
+The clauses, narrowest first so a fault trips the clause that names it before the broad one does (messages in
+`step.rs::messages`, each a mutant record's `expect`):
+
+1. **"a move removed a source that didn't land"** (5): a moved source file gone from its place has its bytes under the
+   destination folder at a non-scratch name.
+2. **"a copy changed its source"** (3): every entry under a copy's sources is as it was.
+3. **"dest-only file changed"** (2): every destination entry no source shadows (a clash, or a cross-type item and all
+   under it) is as it was, the merge invariant; a same-volume step's own sources are exempt.
+4. **"approved delivery missing"** (4), on `write-complete` only: each predicted source file is where its policy puts it
+   (no clash: its bytes at the mapped name; Overwrite: the same; Skip: the dest's bytes kept; Rename: the dest's kept
+   and the source's at a sibling), and a completed move left on its source no more moved files than `files_skipped`,
+   `locked_kept`, and `appeared_during_move` report.
+5. **"user bytes lost"** (1): every content the before snapshot held at a user's or rescue name, somewhere not
+   authorized, is in the after snapshot at a user's name (or a rescue name it already had), or at an engine-chosen name
+   the event accounts for; a byte only under a scratch or new rescue name counts against the volume's new-data groups
+   (`StagedLeftoverFate::holds_new_data`).
+6. **"a temp was left unreported"** (8): every scratch file the step left (one the before snapshot didn't hold) is named
+   by the event, counted by its groups, or on a volume that refuses every delete (`Leniency`).
+
+`ProgramWatch` runs clause 1 over a whole program with the same message: every starting content no step released (all
+its places authorized at once) is still reachable at the end, so damage split across two steps can't hide.
+
+What the oracle doesn't predict, deliberately: where a cross-type clash lands (clauses 1–3 still judge it), a source
+landing on itself (a duplicate, never a clash: `../CLAUDE.md`), and two sources whose names differ only in form, which
+land on one name in an order nothing fixes, so neither landing is judged by clause 4. A leftover scratch file a source
+folder holds is a file like any other to a transfer (an unowned leftover shows in the pane: `cmdr_fs::staging`), so its
+carried copy isn't a temp the step left. The negative cells: `safety_oracle/step_tests.rs`; on real runs:
+`../../fuzzing/judge_tests.rs`.
 
 ### The coverage grid
 

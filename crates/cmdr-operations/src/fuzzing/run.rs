@@ -21,6 +21,7 @@ use serde::Serialize;
 use serde_json::Value;
 use tokio::sync::watch;
 
+use super::judge::{self, Tamper, Terminal};
 use super::personality::SideStack;
 use super::program::{InterruptKind, Preview, Program, Step, StepKind};
 use super::scripted_volume::{Call, CallTrace};
@@ -29,6 +30,8 @@ use crate::Operations;
 use crate::conflict_slot::ArmedConflict;
 use crate::host::OperationEventSink;
 use crate::testing::TestOperations;
+use crate::transfer::volume::messages::{NEVER_SETTLED, SETTLED_TWICE};
+use crate::transfer::volume::{Judged, ProgramWatch, StepAct, Transfer, assert_step_was_safe};
 use crate::types::{
     ConflictInfo, ConflictResolution, DryRunResult, LockedSourcesAnswer, ScanProgressEvent, SourcesGoneNext,
     VolumeCopyConfig, WriteCancelledEvent, WriteCompleteEvent, WriteConflictResolvedEvent, WriteErrorEvent,
@@ -50,11 +53,6 @@ const TOKIO_RNG_SEED: &[u8] = b"cmdr-write-sequences";
 // with an unseeded `select!` and report nondeterminism as findings.
 #[cfg(all(fuzzing, not(tokio_unstable)))]
 compile_error!("the write_sequences fuzz build needs RUSTFLAGS='--cfg tokio_unstable' (fuzzing/DETAILS.md)");
-
-/// Clause 9's message for an operation that never settled.
-pub(crate) const NEVER_SETTLED: &str = "the operation never settled";
-/// Clause 9's message for an operation that settled more than once.
-pub(crate) const SETTLED_TWICE: &str = "the operation settled twice";
 
 /// What one program did.
 #[derive(Debug)]
@@ -98,6 +96,12 @@ pub(crate) struct StepRecord {
     pub(crate) interrupt: InterruptFate,
     /// Parts of the step the harness doesn't build yet, run as if absent.
     pub(crate) unbuilt: Vec<&'static str>,
+    /// What the step asked for, as the oracle judges it (`None`: nothing ran).
+    pub(crate) act: Option<StepAct>,
+    /// The operation's terminal event.
+    pub(crate) terminal: Option<Terminal>,
+    /// What the oracle made of it.
+    pub(crate) judged: Judged,
 }
 
 /// How a step ended.
@@ -124,8 +128,14 @@ pub(crate) enum InterruptFate {
     NotBuilt,
 }
 
-/// Runs `program` on a fresh paused runtime and engine.
+/// Runs `program` on a fresh paused runtime and engine, judging every step.
 pub(crate) fn run_program(program: &Program) -> Ran {
+    run_program_tampered(program, None)
+}
+
+/// [`run_program`], with the world broken by hand after one step settles, so
+/// a cell can prove a clause fires on a real run.
+pub(crate) fn run_program_tampered(program: &Program, tamper: Option<&Tamper>) -> Ran {
     // Two temps of one name list by their uuids: ordered, they list in mint order.
     cmdr_fs::staging::mint_scratch_uuids_in_order();
     let pool_threads: Arc<Mutex<HashSet<ThreadId>>> = Arc::default();
@@ -139,7 +149,7 @@ pub(crate) fn run_program(program: &Program) -> Ran {
     #[cfg(tokio_unstable)]
     builder.rng_seed(tokio::runtime::RngSeed::from_bytes(TOKIO_RNG_SEED));
     let runtime = builder.build().expect("a current-thread runtime");
-    let (calls, steps, transcript) = runtime.block_on(run(program));
+    let (calls, steps, transcript) = runtime.block_on(run(program, tamper));
     drop(runtime);
     let runtime_thread = std::thread::current().id();
     let pool_threads = pool_threads.lock_ignore_poison();
@@ -158,7 +168,7 @@ pub(crate) fn run_program(program: &Program) -> Ran {
 }
 
 /// The program on the current runtime.
-async fn run(program: &Program) -> (Vec<Call>, Vec<StepRecord>, Vec<String>) {
+async fn run(program: &Program, tamper: Option<&Tamper>) -> (Vec<Call>, Vec<StepRecord>, Vec<String>) {
     let engine = TestOperations::with(|builder| {
         builder
             .volume_host(VolumeHost::builder().runtime(tokio::runtime::Handle::current()).build())
@@ -175,14 +185,17 @@ async fn run(program: &Program) -> (Vec<Call>, Vec<StepRecord>, Vec<String>) {
     let mut sinks = Vec::new();
     let mut steps = Vec::new();
     let mut touches = 0u8;
-    for step in &program.steps {
+    let leniency = judge::leniency(&program.world, &sides);
+    let mut before = judge::snapshot(&sides).await;
+    let mut watch = ProgramWatch::new(before.clone());
+    for (at, step) in program.steps.iter().enumerate() {
         let mut ctx = StepContext {
             engine: &engine,
             sides: &sides,
             log: &log,
             sinks: &mut sinks,
         };
-        let record = match step.kind {
+        let mut record = match step.kind {
             StepKind::Copy | StepKind::Move => ctx.transfer(step).await,
             StepKind::Delete => ctx.delete(step).await,
             StepKind::Touch => {
@@ -200,8 +213,24 @@ async fn run(program: &Program) -> (Vec<Call>, Vec<StepRecord>, Vec<String>) {
                 vec!["zip steps"],
             ),
         };
+        if let Some(tamper) = tamper.filter(|tamper| tamper.after_step == at) {
+            tamper.apply(&sides).await;
+        }
+        let after = judge::snapshot(&sides).await;
+        if let Some(act) = &record.act {
+            record.judged = assert_step_was_safe(
+                &before,
+                &after,
+                act,
+                Terminal::outcome(record.terminal.as_ref()),
+                &leniency,
+            );
+            watch.observe(&record.judged);
+        }
+        before = after;
         steps.push(record);
     }
+    watch.assert_nothing_lost(&before);
     // A second settle may come late (a guard dropped after the cleanups), so
     // every step is checked again once the whole program is done.
     for sink in &sinks {
@@ -228,6 +257,7 @@ impl StepContext<'_> {
         let sources = pick_sources(self.sides.get(from), step.sources);
         let folders = folders(self.sides.get(to));
         let dest = folders[usize::from(step.to) % folders.len()].clone();
+        let dest_folder = dest.clone();
         let mut unbuilt = Vec::new();
         if step.preview != Preview::Miss {
             unbuilt.push("preview cache");
@@ -261,7 +291,16 @@ impl StepContext<'_> {
                 .await
         };
         let outcome = settle(self.engine, &sink, started).await;
-        record(resolved, outcome, step, unbuilt)
+        let act = StepAct::Transfer(Transfer {
+            is_move: step.kind == StepKind::Move,
+            source_volume: self.sides.id(from).to_owned(),
+            sources: sources.iter().map(|path| path.as_str().to_owned()).collect(),
+            dest_volume: self.sides.id(to).to_owned(),
+            dest_folder: dest_folder.clone(),
+            policy: step.policy,
+            answer: step.answer,
+        });
+        ran(record(resolved, outcome, step, unbuilt), act, &sink)
     }
 
     /// A delete of the step's picks on its side.
@@ -289,7 +328,11 @@ impl StepContext<'_> {
             )
             .await;
         let outcome = settle(self.engine, &sink, started).await;
-        record(resolved, outcome, step, Vec::new())
+        let act = StepAct::Delete {
+            volume: self.sides.id(side).to_owned(),
+            targets: sources.iter().map(|path| path.as_str().to_owned()).collect(),
+        };
+        ran(record(resolved, outcome, step, Vec::new()), act, &sink)
     }
 
     /// A fresh sink for the step's operation, kept for the end-of-program check.
@@ -318,12 +361,25 @@ fn touch(sides: &Sides, world: &super::program::World, step: &Step, n: u8) -> St
     };
     let (bytes, date) = world::touch(world, n);
     stack.store.replace_file_from_outside(path, bytes, date);
-    record(
+    let mut touched = record(
         format!("Touch {} {}", sides.id(step.side), path.as_str()),
         StepOutcome::Touched,
         step,
         Vec::new(),
-    )
+    );
+    touched.act = Some(StepAct::Touch {
+        volume: sides.id(step.side).to_owned(),
+        path: path.as_str().to_owned(),
+    });
+    touched
+}
+
+/// `record` for a step whose operation started (or was refused): what it
+/// asked for, and the terminal event its sink took.
+fn ran(mut record: StepRecord, act: StepAct, sink: &StepSink) -> StepRecord {
+    record.act = Some(act);
+    record.terminal = sink.terminal();
+    record
 }
 
 fn record(resolved: String, outcome: StepOutcome, step: &Step, mut unbuilt: Vec<&'static str>) -> StepRecord {
@@ -336,6 +392,9 @@ fn record(resolved: String, outcome: StepOutcome, step: &Step, mut unbuilt: Vec<
         outcome,
         interrupt,
         unbuilt,
+        act: None,
+        terminal: None,
+        judged: Judged::default(),
     }
 }
 
@@ -478,6 +537,8 @@ struct StepSink {
     apply_to_all: bool,
     log: Arc<EventLog>,
     settles: watch::Sender<usize>,
+    /// Every terminal event, in order.
+    terminals: Mutex<Vec<Terminal>>,
 }
 
 impl StepSink {
@@ -488,11 +549,17 @@ impl StepSink {
             apply_to_all: step.apply_to_all,
             log,
             settles: watch::Sender::new(0),
+            terminals: Mutex::default(),
         }
     }
 
     fn settles(&self) -> usize {
         *self.settles.borrow()
+    }
+
+    /// The first terminal event the operation emitted.
+    fn terminal(&self) -> Option<Terminal> {
+        self.terminals.lock_ignore_poison().first().cloned()
     }
 
     /// The engine, while the run still holds it.
@@ -507,12 +574,15 @@ impl OperationEventSink for StepSink {
     }
     fn emit_complete(&self, event: WriteCompleteEvent) {
         self.log.record("write-complete", &event);
+        self.terminals.lock_ignore_poison().push(Terminal::Complete(event));
     }
     fn emit_cancelled(&self, event: WriteCancelledEvent) {
         self.log.record("write-cancelled", &event);
+        self.terminals.lock_ignore_poison().push(Terminal::Cancelled(event));
     }
     fn emit_error(&self, event: WriteErrorEvent) {
         self.log.record("write-error", &event);
+        self.terminals.lock_ignore_poison().push(Terminal::Failed(event));
     }
     fn emit_conflict(&self, event: ArmedConflict) {
         let event = event.into_event();

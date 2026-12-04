@@ -128,6 +128,12 @@ mod safety_oracle;
 // The network-server scenarios (`crates/cmdr-operations/src/network_*_test_support.rs`)
 // assert through the same oracle, so a live backend is held to the words the
 // in-memory grid is.
+/// The step oracle, which the generated-sequences harness judges every step
+/// through (`fuzzing/judge.rs`).
+#[cfg(feature = "fuzzing")]
+pub(crate) use safety_oracle::{
+    Judged, Leniency, Outcome, ProgramWatch, Snapshot, StepAct, Transfer, assert_step_was_safe, messages,
+};
 #[cfg(any(test, feature = "testing"))]
 #[allow(unused_imports, reason = "used by the network scenario suites outside this facade")]
 pub use safety_oracle::{SafetySpec, assert_operation_was_safe};

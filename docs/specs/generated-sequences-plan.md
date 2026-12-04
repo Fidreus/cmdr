@@ -782,6 +782,34 @@ violates it trips exactly that message); the existing grids untouched and green
 **DONE**: clauses 1–5 and 8 assert after every non-zip step, plus the global check, with a negative cell each;
 `transfer/volume/DETAILS.md` § "The safety oracle" describes both APIs.
 
+**As built** (correction, M3): `safety_oracle.rs` stays as the facade (it keeps the shared readers, so their
+`app-path-std-bridge` allowlist entries didn't move) over `safety_oracle/{spec,snapshot,step}.rs`; the harness side is
+`fuzzing/judge.rs`. Clause 9's two messages moved into `step.rs::messages` unchanged. The clauses assert narrowest first
+(5, 3, 2, 4, 1, 8), which settles M6b's "first clause to fail" landmine for the existing set. Calls made where the plan
+and the contract disagreed, each against the docs:
+
+1. **An ANSWERED cross-type overwrite is authorized destruction**, against the landmine "cross-type clashes are never
+   authorized". The root `CLAUDE.md` makes a person's answer the consent ("per SHAPE"), and `displaced_destination.rs`
+   drops the aside when the operation ends; a clause flagging it would be stricter than the contract. A BLANKET policy
+   still authorizes nothing across types (it skips).
+2. **Names resolve as the engine resolves them** (`Snapshot::find`): exact bytes, else the one sibling that differs only
+   in Unicode form (`transfer/volume/DETAILS.md` § "Look-alike names and new-name spelling"), so a composing volume's
+   NFC landing of an NFD source is its delivery. Two sources whose names differ only in form land on one name in an
+   order nothing fixes, so clause 4 doesn't judge either (clauses 1, 3, and 5 still do).
+3. **A leftover scratch file inside a source folder is a file to a transfer** (an unowned leftover shows in the pane:
+   `cmdr_fs::staging`), so its carried copy, at its mapped name or a Rename sibling, isn't a temp the step left
+   (clause 8) and lands under whatever name it had (clause 5).
+4. A rescue name the before snapshot already held reads as the user's; clause 1 counts group accounting against the
+   new-data fates only (`holds_new_data`), clause 8 against every fate.
+5. A refused start is judged (no outcome, so nothing may change); a step that resolved nothing isn't.
+
+New seam: `unique_name::is_recovered_name` (`any(test, feature = "fuzzing")`, its one caller's gate), so the
+` (recovered)` suffix stays single-sourced. The Tier B cancel characterization waits for interrupts (M4); the other four
+families are programs in `fuzzing/judge_tests.rs`, each clean and then broken by hand through `Tamper`. Hunted by hand
+over 5,000 random programs (nextest, unseeded): one finding, the only failure family (§ "Yield so far"). For M4:
+`Outcome` has no "settled with no terminal event" arm yet and `run.rs` judges the FIRST terminal event; clause 7 and
+clause 9's no-outcome arm belong in `step.rs`, and `Leniency` needs the session-gone exemption clause 8 names.
+
 ### M4: interrupts and prompts
 
 **Scope**: `fuzzing/scripted_volume.rs`'s firing (the global counter and every interrupt kind in § "Interrupts"), the
@@ -955,6 +983,22 @@ areas; none but routes unreached or coverage still climbing → say so and recom
 
 **DONE**: docs describe the harness; every artifact from the seven nightlies and the Sunday hunt has a class and, if
 real, an issue; the report carries every number above and a verdict that follows from the rule.
+
+## Yield so far
+
+Findings before the fuzz lane runs, each to be triaged per loud rule 1 by the lead (none fixed in its milestone).
+
+1. **A move of two form-twin files destroys one** (found in M3 by the hand hunt; single-op: one uninterrupted step).
+   Program: Nested layout, seed 1, five files a side, SMB on A and SFTP on B, both bare; one step, `Move` from B,
+   sources `0b110` (`/cafe\u{301}.txt` and `/caf\u{e9}.txt`, the same name in NFD and NFC), to A's folder #2 (`/inbox`,
+   empty), `Overwrite`. The first lands, the second meets it as a look-alike clash and overwrites it, and the first's
+   source is already swept: its bytes (`b006|…`) are on neither side ("a move removed a source that didn't land").
+   `Skip` and `Rename` keep both; any overwrite (blanket, a conditional that holds, or a Stop answered with one) loses
+   one. The person's consent covered a destination file that only existed because this operation put it there, so the
+   oracle (authorization from the before snapshot) calls it lost; `transfer/volume/DETAILS.md` § "Look-alike names and
+   new-name spelling" settles look-alikes against the DESTINATION only. Likely a real bug against
+   `docs/design-principles.md`'s "protect the user's data"; it may instead be a contract question for David (what two
+   form-twin sources should become).
 
 ## Top risks
 

@@ -376,6 +376,14 @@ pub(super) fn next_available_name(path: &Path, claimed: &ClaimedNames) -> PathBu
 /// ` (N)` duplicate convention doesn't.
 const RECOVERED_SUFFIX: &str = " (recovered)";
 
+/// Whether `leaf` is a name a rescue chose (` (recovered)`, with or without
+/// the ` (N)` series after it), so the safety oracle can tell an engine-chosen
+/// name from the user's without restating the suffix.
+#[cfg(any(test, feature = "fuzzing"))]
+pub(crate) fn is_recovered_name(leaf: &str) -> bool {
+    leaf.contains(RECOVERED_SUFFIX)
+}
+
 /// How many ` (N)` variants a rescue tries before giving up on a real filename.
 /// Deliberately small: a destination holding eight `notes (recovered) (N)` files
 /// is one where something else is very wrong.

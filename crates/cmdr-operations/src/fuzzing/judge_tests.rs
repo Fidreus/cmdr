@@ -1,0 +1,221 @@
+//! Characterization: grid cells the vocabulary reaches, written as programs.
+//! Each runs clean through the step oracle (and gives its clause work to do),
+//! then fails with exactly its clause's message once the world is broken by
+//! hand between the step's settle and the oracle's look.
+
+use std::panic::{AssertUnwindSafe, catch_unwind};
+
+use super::{Change, Tamper};
+use crate::fuzzing::personality::{Backend, Pair, Personality};
+use crate::fuzzing::program::{
+    Barriers, Interrupt, InterruptKind, Layout, Preview, Program, Step, StepKind, World, ZipEditKind, ZipOn,
+};
+use crate::fuzzing::run::{Ran, run_program, run_program_tampered};
+use crate::fuzzing::scripted_volume::Side;
+use crate::transfer::volume::StepAct;
+use crate::transfer::volume::messages::{
+    COPY_CHANGED_SOURCE, DELIVERY_MISSING, DEST_ONLY_CHANGED, MOVE_REMOVED_UNLANDED, TEMP_UNREPORTED, USER_BYTES_LOST,
+};
+use crate::types::ConflictResolution;
+
+fn two(a: Backend, b: Backend) -> Pair {
+    let bare = |backend: Backend| Personality::normalize(backend as u16).encode();
+    Pair::normalize(bare(a), bare(b), false)
+}
+
+fn program(layout: Layout, pair: Pair, files: u8, seed: u16, steps: Vec<Step>) -> Program {
+    Program {
+        world: World {
+            layout,
+            pair,
+            zip: ZipOn::Neither,
+            files,
+            barriers: Barriers::EveryNote,
+            seed,
+        },
+        steps,
+    }
+}
+
+fn step(kind: StepKind, side: Side, sources: u8, to: u8, policy: ConflictResolution) -> Step {
+    Step {
+        kind,
+        side,
+        sources,
+        to,
+        policy,
+        answer: ConflictResolution::Skip,
+        apply_to_all: false,
+        preview: Preview::Miss,
+        zip_edit: ZipEditKind::Delete,
+        interrupt: Interrupt {
+            kind: InterruptKind::None,
+            k: 0,
+        },
+    }
+}
+
+/// A copy of A's `/album` onto B's root, where B's `/album` holds a
+/// dest-only `one.bin` (the safety grid's Tier A merge).
+fn merge_into_a_folder() -> Program {
+    program(
+        Layout::Nested,
+        two(Backend::Smb, Backend::Sftp),
+        5,
+        6,
+        vec![step(StepKind::Copy, Side::A, 0b10, 0, ConflictResolution::Overwrite)],
+    )
+}
+
+/// Every name clashes, onto SFTP, which has no one-step replace: the
+/// safe-replace grid's Overwrite through the aside (or, with `Rename`, its
+/// Rename clash).
+fn clash_onto_sftp(policy: ConflictResolution) -> Program {
+    program(
+        Layout::Mirrored,
+        two(Backend::Mtp, Backend::Sftp),
+        3,
+        7,
+        vec![step(StepKind::Copy, Side::A, 0b111, 0, policy)],
+    )
+}
+
+/// A phone's files moved across into a share's empty inbox: the cross-volume
+/// move's source sweep.
+fn move_across() -> Program {
+    program(
+        Layout::Flat,
+        two(Backend::Mtp, Backend::Smb),
+        5,
+        17,
+        vec![step(StepKind::Move, Side::A, 0b0111, 1, ConflictResolution::Rename)],
+    )
+}
+
+/// A delete on A, with B standing by.
+fn delete_on_a() -> Program {
+    program(
+        Layout::Nested,
+        two(Backend::Smb, Backend::Sftp),
+        5,
+        6,
+        vec![step(StepKind::Delete, Side::A, 0b1, 0, ConflictResolution::Stop)],
+    )
+}
+
+fn transfer_of(ran: &Ran) -> &crate::transfer::volume::Transfer {
+    match ran.steps[0].act.as_ref() {
+        Some(StepAct::Transfer(transfer)) => transfer,
+        other => panic!("not a transfer: {other:?}"),
+    }
+}
+
+/// Runs `program` broken by `tamper` and asserts the first clause to fire is `message`'s.
+fn trips(message: &str, program: &Program, tamper: Tamper) {
+    let panic = catch_unwind(AssertUnwindSafe(|| run_program_tampered(program, Some(&tamper))))
+        .expect_err("the clause should have fired");
+    let text = panic
+        .downcast_ref::<String>()
+        .cloned()
+        .or_else(|| panic.downcast_ref::<&str>().map(|text| (*text).to_owned()))
+        .unwrap_or_default();
+    assert!(text.starts_with(message), "expected {message:?}, got: {text}");
+}
+
+#[test]
+fn a_merge_keeps_its_dest_only_file_and_trips_clause_2_when_it_goes() {
+    let program = merge_into_a_folder();
+    let ran = run_program(&program);
+    let transfer = transfer_of(&ran);
+    assert_eq!(transfer.sources, ["/album"]);
+    assert!(ran.steps[0].judged.dest_only_checked > 0, "{:?}", ran.steps[0]);
+    assert!(ran.steps[0].judged.deliveries_checked > 0, "{:?}", ran.steps[0]);
+    let tamper = Tamper {
+        after_step: 0,
+        side: Side::B,
+        change: Change::Remove("/album/one.bin".to_owned()),
+    };
+    trips(DEST_ONLY_CHANGED, &program, tamper);
+}
+
+#[test]
+fn an_overwrite_through_the_aside_delivers_and_trips_clause_4_when_it_doesnt() {
+    let program = clash_onto_sftp(ConflictResolution::Overwrite);
+    let ran = run_program(&program);
+    assert!(ran.steps[0].judged.deliveries_checked > 0, "{:?}", ran.steps[0]);
+    let tamper = Tamper {
+        after_step: 0,
+        side: Side::B,
+        change: Change::Replace("/album/one.bin".to_owned()),
+    };
+    trips(DELIVERY_MISSING, &program, tamper);
+}
+
+#[test]
+fn a_rename_clash_keeps_the_dest_and_trips_clause_4_when_the_original_changes() {
+    let program = clash_onto_sftp(ConflictResolution::Rename);
+    let ran = run_program(&program);
+    assert!(ran.steps[0].judged.deliveries_checked > 0, "{:?}", ran.steps[0]);
+    // B's own `/album/one.bin` is the clash's original, which Rename keeps.
+    let tamper = Tamper {
+        after_step: 0,
+        side: Side::B,
+        change: Change::Replace("/album/one.bin".to_owned()),
+    };
+    trips(DELIVERY_MISSING, &program, tamper);
+}
+
+#[test]
+fn a_copy_leaves_its_source_and_trips_clause_3_when_the_source_changes() {
+    let program = clash_onto_sftp(ConflictResolution::Overwrite);
+    run_program(&program);
+    let tamper = Tamper {
+        after_step: 0,
+        side: Side::A,
+        change: Change::Replace("/album/one.bin".to_owned()),
+    };
+    trips(COPY_CHANGED_SOURCE, &program, tamper);
+}
+
+#[test]
+fn a_move_sweep_takes_only_what_landed_and_trips_clause_5_when_a_landing_goes() {
+    let program = move_across();
+    let ran = run_program(&program);
+    assert!(ran.steps[0].judged.deliveries_checked > 0, "{:?}", ran.steps[0]);
+    assert_eq!(transfer_of(&ran).dest_folder, "/inbox");
+    let tamper = Tamper {
+        after_step: 0,
+        side: Side::B,
+        change: Change::Remove("/inbox/a".to_owned()),
+    };
+    trips(MOVE_REMOVED_UNLANDED, &program, tamper);
+}
+
+#[test]
+fn a_finished_copy_leaves_no_temp_and_trips_clause_8_when_one_appears() {
+    let program = merge_into_a_folder();
+    run_program(&program);
+    let tamper = Tamper {
+        after_step: 0,
+        side: Side::B,
+        change: Change::PlantTemp("/album".to_owned()),
+    };
+    trips(TEMP_UNREPORTED, &program, tamper);
+}
+
+#[test]
+fn a_delete_takes_only_its_targets_and_trips_clause_1_when_a_bystander_goes() {
+    let program = delete_on_a();
+    let ran = run_program(&program);
+    assert!(
+        matches!(ran.steps[0].act, Some(StepAct::Delete { .. })),
+        "{:?}",
+        ran.steps[0]
+    );
+    let tamper = Tamper {
+        after_step: 0,
+        side: Side::B,
+        change: Change::Remove("/album/one.bin".to_owned()),
+    };
+    trips(USER_BYTES_LOST, &program, tamper);
+}

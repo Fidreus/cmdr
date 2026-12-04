@@ -15,6 +15,7 @@
     )
 )]
 
+mod judge;
 mod personality;
 mod program;
 mod run;
