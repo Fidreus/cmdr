@@ -347,3 +347,63 @@ async fn copy_into_from_a_remote_source_cancelled_before_the_pull_leaves_the_zip
         "a cancel during the pull must leave the zip byte-for-byte intact"
     );
 }
+
+/// A move into a zip whose source refuses the delete after the edit committed
+/// is reported the way a plain cross-volume move reports one: `SourceNotRemoved`
+/// naming the original that stayed and where its copy landed, ❌ never a
+/// `write-complete` that says everything moved (#1695: the sweep's refusal was
+/// only logged, so the person was told the move finished while the original
+/// stayed).
+#[tokio::test]
+async fn move_into_whose_source_refuses_the_delete_reports_the_source_not_removed() {
+    let engine = TestOperations::new();
+    let tmp = tempfile::tempdir().expect("tempdir");
+    let archive = tmp.path().join("a.zip");
+    write_multi_zip(&archive, &[("keep.txt", b"keep")]);
+
+    let source = cmdr_fs::volume::InMemoryVolume::new("RemoteSource").with_delete_failing();
+    source
+        .create_file(app_path!("/new.txt"), b"fresh")
+        .await
+        .expect("seed remote source file");
+    let source = Arc::new(source);
+    let source_volume: Arc<dyn Volume> = Arc::clone(&source) as Arc<dyn Volume>;
+
+    let events = Arc::new(CollectorEventSink::new());
+    engine
+        .route_archive_copy_into(
+            Arc::clone(&events) as Arc<dyn OperationEventSink>,
+            source_volume,
+            vec![PathBuf::from("new.txt")],
+            archive.clone(),
+            unique_lane_id(),
+            ConflictResolution::Overwrite,
+            0,
+            true, // is_move
+            None,
+            None,
+        )
+        .await
+        .expect("start remote-source move-into");
+
+    wait_until_async(Duration::from_secs(5), "a terminal event (complete or error)", || {
+        !events.complete.lock_ignore_poison().is_empty() || !events.errors.lock_ignore_poison().is_empty()
+    })
+    .await;
+    assert!(
+        events.complete.lock_ignore_poison().is_empty(),
+        "a move that left its source must not say it completed: {:?}",
+        events.complete.lock_ignore_poison()
+    );
+    let errors = events.errors.lock_ignore_poison().clone();
+    assert!(
+        matches!(
+            errors.first().map(|event| &event.error),
+            Some(WriteOperationError::SourceNotRemoved { path, landed_at, .. })
+                if path == "new.txt" && landed_at == &archive.display().to_string()
+        ),
+        "the refusal names the original that stayed and the zip its copy landed in: {errors:?}"
+    );
+    assert_eq!(read_entry(&archive, "new.txt").as_deref(), Some(b"fresh".as_slice()));
+    assert!(source.exists(app_path!("/new.txt")).await, "the original stays");
+}

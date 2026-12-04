@@ -19,7 +19,7 @@ use super::super::state::{WriteOperationState, WriteSettledGuard};
 use super::super::transfer::left_in_source::LeftInSource;
 use super::super::transfer::volume::pull_path_to_local;
 use super::super::transfer::volume::{
-    CarriedSource, failed_native, failed_path_text, stamp_source, sweep_carried_source,
+    CarriedSource, failed_native, failed_path_text, source_not_removed, stamp_source, sweep_carried_source,
 };
 use super::super::types::ReadOnlySide;
 use super::super::types::{
@@ -187,13 +187,23 @@ impl MaterializedSources {
     /// safe). Removes exactly what the move carried, from the ledger stamped
     /// before the read, ❌ never the tree as it stands now: a file saved over or
     /// added in the source meanwhile exists only there, so it stays and the
-    /// answer counts it. Best-effort per source: a failure leaves an incomplete
-    /// move (a copy in both places), never data loss.
-    async fn delete_originals(&self, state: &Arc<WriteOperationState>) -> LeftInSource {
+    /// answer counts it.
+    ///
+    /// A source that refuses to go (after the sweep waited out a dropped share)
+    /// stops the sweep with `SourceNotRemoved`, exactly as a plain cross-volume
+    /// move's does (`transfer/volume/held_sweeps.rs`): the edit committed, so
+    /// the item is in both places, nothing is lost, and the person hears that
+    /// rather than "moved" (#1695). The sources after it stay too.
+    /// `landed_in` is the archive the copies went into.
+    async fn delete_originals(
+        &self,
+        state: &Arc<WriteOperationState>,
+        landed_in: &Path,
+    ) -> Result<LeftInSource, WriteOperationError> {
         let mut left = LeftInSource::default();
         let nothing_skipped = HashSet::new();
         for (path, carried) in &self.carried {
-            match sweep_carried_source(
+            let kept = sweep_carried_source(
                 state,
                 &self.source_volume,
                 path,
@@ -202,25 +212,26 @@ impl MaterializedSources {
                 &crate::locked_sources::LockedPlan::none(),
             )
             .await
-            {
-                Ok(kept) => left.note(
-                    path,
-                    matches!(carried, CarriedSource::Folder(_)),
-                    kept.appeared,
-                    kept.changed,
-                ),
+            .map_err(|e| {
                 // `e.path` is the item that actually refused (a leaf inside
-                // `path` when the source is a tree).
-                Err(e) => log::warn!(
+                // `path` when the source is a tree), the one the report names.
+                log::warn!(
                     target: "archive_edit",
                     "couldn't remove {} of moved source {}: {}",
                     LogPrivate::path(&*failed_native(&e.path)),
                     LogPrivate::path(path),
                     LogError(&e.error)
-                ),
-            }
+                );
+                source_not_removed(&failed_native(&e.path), landed_in, e.error)
+            })?;
+            left.note(
+                path,
+                matches!(carried, CarriedSource::Folder(_)),
+                kept.appeared,
+                kept.changed,
+            );
         }
-        left
+        Ok(left)
     }
 }
 
@@ -532,7 +543,10 @@ impl crate::Operations {
                     .await?;
 
                     let left = if should_delete_sources {
-                        materialized.delete_originals(&state).await
+                        materialized
+                            .delete_originals(&state, &archive_path)
+                            .await
+                            .map_err(EditError::Op)?
                     } else {
                         LeftInSource::default()
                     };

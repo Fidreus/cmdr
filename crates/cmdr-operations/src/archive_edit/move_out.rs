@@ -242,11 +242,12 @@ impl crate::Operations {
                 } else {
                     Vec::new()
                 };
-                let inner_deletes: Vec<String> = inner_by_source
-                    .iter()
-                    .filter(|(src, _)| landed.contains(src))
-                    .map(|(_, inner)| inner.clone())
-                    .collect();
+                let moving: Vec<&(PathBuf, String)> =
+                    inner_by_source.iter().filter(|(src, _)| landed.contains(src)).collect();
+                // The first source the rewrite would drop: what a refused rewrite
+                // names as the original that stayed.
+                let first_moving = moving.first().map(|(src, _)| src.clone());
+                let inner_deletes: Vec<String> = moving.into_iter().map(|(_, inner)| inner.clone()).collect();
                 let extract_error = match &extract {
                     Ok(()) => None,
                     Err(f) => Some(f.error.clone()),
@@ -349,9 +350,21 @@ impl crate::Operations {
                         });
                     }
                     Err(EditError::Op(err)) => {
-                        // The extract landed but the archive couldn't be rewritten. The
-                        // originals are intact and the copies are at the destination (no
-                        // data loss), so surface the failure — the move degraded to a copy.
+                        // The extract landed but the archive couldn't be rewritten: the
+                        // entries are intact and the copies are at the destination (no
+                        // data loss), a move whose sources couldn't be removed. Reported
+                        // as a plain cross-volume move reports one (`SourceNotRemoved`,
+                        // #1695), unless the extract failed too: as there, the
+                        // transfer's own failure stays the one reported.
+                        let err = match (extract_error, first_moving) {
+                            (Some(extract_error), _) => extract_error,
+                            (None, Some(first)) => WriteOperationError::SourceNotRemoved {
+                                path: first.display().to_string(),
+                                landed_at: dest_path.display().to_string(),
+                                cause: Box::new(err),
+                            },
+                            (None, None) => err,
+                        };
                         events.emit_error(WriteErrorEvent::new(op_id.to_string(), WriteOperationType::Move, err));
                     }
                 }

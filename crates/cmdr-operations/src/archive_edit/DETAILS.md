@@ -443,6 +443,19 @@ ignored, delete-failure doesn't fail the edit, a recorded year-old temp spared).
   `copy_into.rs`); the match itself was a 26-line clone across the two, free to drift. An archive edit reports
   `top_level_skipped: None`: its `skipped_count` is unrepresentable entries and in-zip clashes, not items a user picked
   in a pane, so the FE words the summary from `files_skipped` alone.
+- **A move whose sources couldn't be removed says so, both directions, as a plain cross-volume move does**
+  (`WriteOperationError::SourceNotRemoved`, `transfer/volume/DETAILS.md` § "A refused source delete is
+  `SourceNotRemoved`"). Into a zip: once the edit commits, `copy_into.rs::delete_originals` sweeps each carried source
+  (`sweep_carried_source`, which waits out a dropped share), and the first refusal stops the sweep with
+  `SourceNotRemoved` naming the leaf that refused and, as `landed_at`, the archive; the sources after it stay. Out of a
+  zip: a rewrite that fails after a clean extract names the first entry it would have dropped and the destination
+  folder, the rewrite's refusal as `cause`; when the extract failed too, its failure stays the one reported. **Why**
+  (#1695): the into-zip sweep only logged a refusal, so the move ended in `write-complete` with `files_skipped: 0` and
+  the originals still there, and a bare rewrite refusal reads as "nothing moved", which sends a retry into the copies
+  that landed. Pinned by
+  `copy_into_remote_tests.rs::move_into_whose_source_refuses_the_delete_reports_the_source_not_removed`,
+  `move_out_tests.rs::move_out_whose_rewrite_is_refused_reports_the_sources_not_removed`, and the harness input in
+  `fuzzing/judge_tests.rs::a_move_into_a_zip_whose_source_stays_says_so`.
 - **Move OUT of a zip is a compound op** (`route_archive_move_out`), NOT a per-file `Volume::delete` (the
   `ArchiveVolume` is read-only). One managed Move op runs two phases on ONE lifecycle: (1) extract the selected entries
   to the destination through the ordinary cross-volume copy engine (`copy_volumes_with_progress`, wrapped in a

@@ -847,3 +847,72 @@ fn the_extract_sink_forwards_the_locked_items_prompt() {
 
     assert_eq!(*inner.locked_sources.lock_ignore_poison(), vec![event]);
 }
+
+/// The extract landed but the archive can't be rewritten (its folder is
+/// read-only, so the rewrite's temp has nowhere to go): the entries stay in
+/// the zip and the copies at the destination, which is a move whose sources
+/// couldn't be removed. It's reported as `SourceNotRemoved`, the way a plain
+/// cross-volume move reports one, ❌ never the rewrite's bare refusal, which
+/// reads as "nothing moved" and sends a retry into the copies that did (#1695).
+#[tokio::test]
+async fn move_out_whose_rewrite_is_refused_reports_the_sources_not_removed() {
+    use cmdr_local::LocalPosixVolume;
+    use std::os::unix::fs::PermissionsExt;
+    if cmdr_fs::testing::is_root() {
+        return; // Root ignores the read-only folder, so the rewrite would land.
+    }
+
+    let engine = TestOperations::new();
+    let tmp = tempfile::tempdir().expect("tempdir");
+    let zip_dir = tmp.path().join("zips");
+    std::fs::create_dir_all(&zip_dir).expect("mkdir zips");
+    let archive = zip_dir.join("a.zip");
+    write_multi_zip(&archive, &[("keep.txt", b"keep"), ("move_me.txt", b"payload")]);
+    let before = std::fs::read(&archive).expect("read archive before");
+    std::fs::set_permissions(&zip_dir, std::fs::Permissions::from_mode(0o555)).expect("close the zip's folder");
+
+    let dest_dir = tmp.path().join("out");
+    std::fs::create_dir_all(&dest_dir).expect("mkdir dest");
+    let dest_volume: Arc<dyn Volume> = Arc::new(LocalPosixVolume::local_folder(
+        "dest",
+        dest_dir.clone(),
+        crate::host::testing::pane_order_host(),
+    ));
+
+    let events = Arc::new(CollectorEventSink::new());
+    engine
+        .route_archive_move_out(
+            Arc::clone(&events) as Arc<dyn OperationEventSink>,
+            "root".to_string(),
+            archive_source_volume(&archive),
+            vec![archive.join("move_me.txt")],
+            "dest".to_string(),
+            dest_volume,
+            dest_dir.clone(),
+            move_out_config(),
+        )
+        .await
+        .expect("start move-out");
+
+    wait_until_async(Duration::from_secs(5), "a terminal event (complete or error)", || {
+        !events.complete.lock_ignore_poison().is_empty() || !events.errors.lock_ignore_poison().is_empty()
+    })
+    .await;
+    std::fs::set_permissions(&zip_dir, std::fs::Permissions::from_mode(0o755)).expect("reopen the zip's folder");
+
+    let errors = events.errors.lock_ignore_poison();
+    assert!(
+        matches!(
+            errors.first().map(|event| &event.error),
+            Some(WriteOperationError::SourceNotRemoved { path, landed_at, .. })
+                if path == &archive.join("move_me.txt").display().to_string()
+                    && landed_at == &dest_dir.display().to_string()
+        ),
+        "the move names the entry that stayed and where its copy landed: {errors:?}"
+    );
+    assert_eq!(
+        std::fs::read(dest_dir.join("move_me.txt")).ok().as_deref(),
+        Some(b"payload".as_slice())
+    );
+    assert_eq!(std::fs::read(&archive).expect("read archive after"), before);
+}

@@ -438,7 +438,7 @@ impl crate::Operations {
 /// move: the item is now in both places, and the bare refusal ("you don't have permission to
 /// move files here") made a user conclude nothing had happened (cmdr-reports#17). The refusal
 /// rides along as `cause` for its own advice.
-pub(super) fn source_not_removed(refused: &Path, landed_at: &Path, e: VolumeError) -> WriteOperationError {
+pub(crate) fn source_not_removed(refused: &Path, landed_at: &Path, e: VolumeError) -> WriteOperationError {
     let path = refused.display().to_string();
     WriteOperationError::SourceNotRemoved {
         landed_at: landed_at.display().to_string(),

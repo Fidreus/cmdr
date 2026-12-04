@@ -356,7 +356,3 @@ To shrink a fuzz artifact:
 (past nextest's 8 s cap, so `cargo test`). It prints the shrunk program's listing, its failure, and its bytes in hex,
 ready for a seed and a regression test. Its tokio RNG is unseeded, so an artifact that fails only in the fuzz build
 reads as passing here, and the cell says so.
-
-The random-program cells leave out a program that moves into the archive from a side whose delete can be turned down
-(`run_tests.rs::meets_an_unreported_zip_move`): that move completes with its sources unremoved and unreported
-(getcmdr/cmdr#1695, `docs/specs/generated-sequences-plan.md` § "Yield so far").

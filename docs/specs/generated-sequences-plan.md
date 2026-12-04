@@ -927,9 +927,8 @@ cell; clause 6 has a negative cell.
    `FakeVolumes::path_crosses_archive_boundary` answers `false`). `StepRecord::unbuilt` and `StepOutcome::NotBuilt` are
    gone: every kind is built.
 6. **For M6a**: on the S3 row every zip edit fails (the double's `rename` refuses every file, real S3 renames an object
-   under its part floor), so no seed or hunt sees an S3 archive edit succeed; the row's rename is a lead call. The
-   random-program cells skip `run_tests.rs::meets_an_unreported_zip_move` (Yield 6). The zip seeds' copy-out and
-   move-out run one or two items, which the turnstile keeps deterministic.
+   under its part floor), so no seed or hunt sees an S3 archive edit succeed; the row's rename is a lead call. The zip
+   seeds' copy-out and move-out run one or two items, which the turnstile keeps deterministic.
 
 Hand hunts (dev build, `k` below 40): about 4,400 random programs, two thirds with every step a zip step; after the
 oracle calls above, 1,700 more with no failure outside Yield 5–7. Seeded build: 2,000 zip-heavy programs run twice,
@@ -1177,8 +1176,15 @@ fired, 938 of them on same-volume transfers.
    and the originals still in place: no byte lost, but the person is told everything moved. A plain cross-volume move
    reports what it left. Input bytes (hex): `024a0203001cc1e6234a2a0c0705`: SFTP (renames fail, outage) on A, WebDAV on
    B with the zip, Deep layout, seed 59073; one step, `MoveIntoZip` from A, `Overwrite`, `SessionGone` at call 5.
-   Message: `approved delivery missing: a completed move left ["/a/notes.txt"] on test_side_a and reported 0 left`. The
-   random-program cells skip such programs (`run_tests.rs::meets_an_unreported_zip_move`). Untriaged.
+   Message: `approved delivery missing: a completed move left ["/a/notes.txt"] on test_side_a and reported 0 left`.
+   **Engine bug, fixed (#1695)**: a source the sweep can't remove (after it waited out the share) stops the sweep with
+   `SourceNotRemoved`, as a plain cross-volume move's does, naming the leaf and the archive its copy landed in. The
+   move-out direction had the same shape: a rewrite refused after a clean extract reported its bare refusal ("nothing
+   moved"); it's now `SourceNotRemoved` too, unless the extract failed as well
+   (`crates/cmdr-operations/src/archive_edit/DETAILS.md` § "A move whose sources couldn't be removed"). The
+   random-program cells' skip for these programs is gone. Replayed, the edit commits, the sweep meets the gone session,
+   and the step fails with `SourceNotRemoved` on `/a/notes.txt`. Pinned as
+   `fuzzing/judge_tests.rs::a_move_into_a_zip_whose_source_stays_says_so`.
 7. **A zip edit whose swap is refused after a session blip leaves its upload temp, reported nowhere** (M5 hand hunt; one
    step with an interrupt). Input bytes (hex): `024c0000004b9f24255a0e11061a`: same-volume S3 behind the outage double,
    Deep layout, seed 9375; one step, `MoveOutOfZip` of two entries to `/inbox/album/album`, Stop answered Overwrite,

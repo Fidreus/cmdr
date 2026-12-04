@@ -2327,10 +2327,10 @@ child failure with that child's own path. When the directory's own `delete` then
 instead of the directory's `ENOTEMPTY` — the surviving child is the diagnosis and the parent's refusal is only its
 symptom, named after the folder the user selected. When the directory DOES go, the sweep returns `Ok`: nothing survived
 to report, and promoting a child failure there (a race with another deleter, say) would turn a finished move into a
-reported failure. The `remove_tree` caller (discarding a cross-type Overwrite's aside in `displaced_destination.rs`) and
-the into-zip move's source sweep only log, and they log `e.path` alongside the root they asked for, so the log names the
-leaf too. Rollback and partial cleanup don't reach this walker at all — they delete one node each, so their failure
-already names the only path they asked about.
+reported failure. The `remove_tree` caller (discarding a cross-type Overwrite's aside in `displaced_destination.rs`)
+only logs, and it logs `e.path` alongside the root it asked for, so the log names the leaf too; the into-zip move's
+source sweep reports `e.path` as a `SourceNotRemoved`, as the move below does. Rollback and partial cleanup don't reach
+this walker at all — they delete one node each, so their failure already names the only path they asked about.
 
 **A refused source delete is `SourceNotRemoved`, never a plain failure.** By the time `move_cross.rs` deletes the
 source, the copy has LANDED, so the item is in both places and nothing is lost. Reporting the refusal flat (a

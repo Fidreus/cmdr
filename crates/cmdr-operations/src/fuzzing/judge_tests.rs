@@ -361,3 +361,33 @@ fn a_conditional_overwrite_rides_out_a_blip_on_its_stat() {
         ran.steps[0].terminal
     );
 }
+
+/// The M5 hunt's first finding (#1695), the plan's input as found: a move of
+/// SFTP A's `/a/notes.txt` (behind an outage) into WebDAV B's `/box.zip`
+/// under `Overwrite`, with the session gone at call 5. The edit commits, and
+/// the source's delete meets the dropped session the wait can't bring back:
+/// that refusal was only logged, so the move said it finished with the
+/// original still in place. It now ends as a plain cross-volume move whose
+/// source stayed does, naming that file.
+#[test]
+fn a_move_into_a_zip_whose_source_stays_says_so() {
+    let program = Program::decode(&[
+        0x02, 0x4a, 0x02, 0x03, 0x00, 0x1c, 0xc1, 0xe6, 0x23, 0x4a, 0x2a, 0x0c, 0x07, 0x05,
+    ]);
+    let ran = run_program(&program);
+    let transfer = transfer_of(&ran);
+    assert!(transfer.is_move, "{transfer:?}");
+    assert_eq!(transfer.sources, ["/a/notes.txt"], "{transfer:?}");
+    assert_eq!(transfer.rewrites.as_deref(), Some("/box.zip"), "{transfer:?}");
+    assert!(
+        matches!(
+            &ran.steps[0].terminal,
+            Some(super::Terminal::Failed(failed)) if matches!(
+                &failed.error,
+                crate::types::WriteOperationError::SourceNotRemoved { path, .. } if path == "/a/notes.txt"
+            )
+        ),
+        "the zip took the file and the source stayed, reported: {:?}",
+        ran.steps[0].terminal
+    );
+}

@@ -28,31 +28,6 @@ fn no_side_is_the_local_disk() {
     }
 }
 
-/// Whether `program` moves into the archive from a side whose delete can be
-/// turned down (it refuses every delete, or the step's interrupt fails a call
-/// or drops the session): the move completes and the sources it couldn't
-/// remove stay, reported nowhere, which the oracle rightly calls a missing
-/// delivery (`docs/specs/generated-sequences-plan.md` § "Yield so far", the
-/// unreported zip move). A cell over random programs leaves those out until
-/// the finding is triaged, rather than judge around it.
-pub(super) fn meets_an_unreported_zip_move(program: &Program) -> bool {
-    use crate::fuzzing::personality::Pair;
-    use crate::fuzzing::program::{InterruptKind, StepKind};
-    use crate::fuzzing::scripted_volume::Side;
-    program.steps.iter().any(|step| {
-        let personality = match (program.world.pair, step.side) {
-            (Pair::Two(a, _), Side::A) | (Pair::Same(a), _) => a,
-            (Pair::Two(_, b), Side::B) => b,
-        };
-        let refuses = personality.deletes_fail()
-            || matches!(
-                step.interrupt.kind,
-                InterruptKind::Fail(_) | InterruptKind::SessionBlip | InterruptKind::SessionGone
-            );
-        step.kind == StepKind::MoveIntoZip && refuses
-    })
-}
-
 /// Every drawn interrupt is recorded as fired or not, and a program of random
 /// bytes still settles every step it starts.
 #[test]
@@ -61,9 +36,6 @@ fn random_programs_run_to_the_end_and_record_their_interrupts() {
     for round in 0..24 {
         let data: Vec<u8> = (0..super::super::program::MAX_INPUT_LEN).map(|_| rng.byte()).collect();
         let program = Program::decode(&data);
-        if meets_an_unreported_zip_move(&program) {
-            continue;
-        }
         let ran = run_program(&program);
         assert_ran_clean(&format!("round {round}"), &ran);
         assert_eq!(ran.steps.len(), program.steps.len(), "round {round}");
@@ -93,10 +65,7 @@ fn determinism_every_seed_and_random_program_digests_equal_on_every_run() {
     let mut programs: Vec<Program> = SEEDS.iter().map(|seed| (seed.program)()).collect();
     for _ in 0..24 {
         let data: Vec<u8> = (0..super::super::program::MAX_INPUT_LEN).map(|_| rng.byte()).collect();
-        let program = Program::decode(&data);
-        if !meets_an_unreported_zip_move(&program) {
-            programs.push(program);
-        }
+        programs.push(Program::decode(&data));
     }
     for program in &programs {
         let first = run_program(program);
