@@ -70,8 +70,10 @@ pub(crate) struct Row {
     pub(crate) copy_within: bool,
     /// `publishes_writes_whole`.
     pub(crate) publishes_whole: bool,
-    /// `rename_work` is `CopyThenDelete` and `renames_can_copy`.
-    pub(crate) renames_by_copy: bool,
+    /// Renames as an object store does: a file is one call (a server copy,
+    /// then a delete), a folder's `rename_work` is `CopyThenDelete`, and
+    /// `renames_can_copy`.
+    pub(crate) object_store_renames: bool,
     /// `cut_off_write_may_land_late`.
     pub(crate) late_landing: bool,
     /// `create_directory_errors_on_existing_dir` is false.
@@ -98,7 +100,7 @@ const BASE: Row = Row {
     atomic_replace_rename: false,
     copy_within: false,
     publishes_whole: false,
-    renames_by_copy: false,
+    object_store_renames: false,
     late_landing: false,
     sibling_duplicates: false,
     composed_new_names: false,
@@ -162,12 +164,13 @@ impl Backend {
                 composed_new_names: true,
                 ..BASE
             },
-            // cmdr-s3/src/volume/volume_impl.rs (its `rename_work` is per entry;
-            // all-entries copy-then-delete only drops the small-file fast path)
+            // cmdr-s3/src/volume/volume_impl.rs (`rename` of an object under
+            // the part floor is a copy then a delete, as every world file is;
+            // a folder's `rename_work` is copy-then-delete: `mutation.rs`)
             Self::S3 => Row {
                 kind: BackendKind::S3,
                 publishes_whole: true,
-                renames_by_copy: true,
+                object_store_renames: true,
                 composed_new_names: true,
                 unknown_length_writes: true,
                 ..BASE
@@ -263,9 +266,9 @@ impl Personality {
             single_shot_writes: row.may_write_single_shot && bits & SINGLE_SHOT_BIT != 0,
             session,
             deletes_fail: bits & DELETES_FAIL_BIT != 0,
-            // An object store has no rename to refuse: `rename` is already
-            // `NotSupported` and every rename is a copy.
-            renames_fail: !row.renames_by_copy && bits & RENAMES_FAIL_BIT != 0,
+            // An object store has no rename of its own to refuse: its rename
+            // is a copy and a delete, which the delete knob already fails.
+            renames_fail: !row.object_store_renames && bits & RENAMES_FAIL_BIT != 0,
         }
     }
 
@@ -348,7 +351,7 @@ impl Personality {
             (row.atomic_replace_rename, InMemoryVolume::with_atomic_replace_rename),
             (row.copy_within, InMemoryVolume::with_copy_within),
             (row.publishes_whole, InMemoryVolume::with_whole_publish),
-            (row.renames_by_copy, InMemoryVolume::with_renames_by_copy),
+            (row.object_store_renames, InMemoryVolume::with_object_store_renames),
             (row.late_landing, InMemoryVolume::with_cut_off_writes_landing_late),
             (row.sibling_duplicates, InMemoryVolume::with_sibling_duplicates_allowed),
             (row.composed_new_names, InMemoryVolume::with_composed_new_names),

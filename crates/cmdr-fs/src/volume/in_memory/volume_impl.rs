@@ -492,17 +492,16 @@ impl Volume for InMemoryVolume {
         &'a self,
         path: &'a AppPath,
     ) -> Pin<Box<dyn Future<Output = Result<RenameWork, VolumeError>> + Send + 'a>> {
-        let _ = path;
-        let work = if self.renames_by_copy {
-            RenameWork::CopyThenDelete
-        } else {
-            RenameWork::OneCall
+        let work = match self.object_store_rename_work(path) {
+            Some(work) => work,
+            None if self.renames_by_copy => Ok(RenameWork::CopyThenDelete),
+            None => Ok(RenameWork::OneCall),
         };
-        Box::pin(async move { Ok(work) })
+        Box::pin(async move { work })
     }
 
     fn renames_can_copy(&self) -> bool {
-        self.renames_by_copy
+        self.renames_by_copy || self.server.object_store_renames
     }
 
     #[allow(
@@ -538,6 +537,9 @@ impl Volume for InMemoryVolume {
                 self.breathe().await;
                 if self.renames_by_copy {
                     return Err(VolumeError::NotSupported);
+                }
+                if let Some(stopped) = self.object_store_rename_stops(from, to, force) {
+                    return Err(stopped);
                 }
                 if let Some(failure) = &self.rename_failure {
                     return Err(failure.clone());

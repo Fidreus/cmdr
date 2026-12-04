@@ -294,3 +294,64 @@ fn a_remote_window_double_bounds_its_peer_at_its_window() {
 fn a_remote_window_of_zero_is_refused() {
     let _ = InMemoryVolume::new("share").with_remote_window(0);
 }
+
+#[tokio::test]
+async fn an_object_store_double_renames_a_file_by_copy_then_delete() {
+    let bucket = InMemoryVolume::new("bucket").with_object_store_renames();
+    bucket.create_file(app_path!("/notes.txt"), b"NOTES").await.unwrap();
+    bucket.create_directory(app_path!("/album")).await.unwrap();
+
+    assert!(bucket.renames_can_copy());
+    assert_eq!(
+        bucket.rename_work(app_path!("/notes.txt")).await.unwrap(),
+        crate::volume::RenameWork::OneCall
+    );
+    assert_eq!(
+        bucket.rename_work(app_path!("/album")).await.unwrap(),
+        crate::volume::RenameWork::CopyThenDelete
+    );
+    bucket
+        .rename(app_path!("/notes.txt"), app_path!("/album/notes.txt"), false)
+        .await
+        .expect("a small object renames in one call");
+    assert_eq!(read(&bucket, app_path!("/album/notes.txt")).await, b"NOTES");
+    assert!(!bucket.exists(app_path!("/notes.txt")).await);
+}
+
+#[tokio::test]
+async fn an_object_store_double_leaves_a_folder_rename_to_the_engine() {
+    let bucket = InMemoryVolume::new("bucket").with_object_store_renames();
+    bucket.create_directory(app_path!("/album")).await.unwrap();
+    let renamed = bucket.rename(app_path!("/album"), app_path!("/photos"), false).await;
+    assert!(matches!(renamed, Err(VolumeError::NotSupported)), "{renamed:?}");
+    assert!(bucket.exists(app_path!("/album")).await);
+}
+
+#[tokio::test]
+async fn an_object_store_double_whose_delete_fails_keeps_both_copies() {
+    let bucket = InMemoryVolume::new("bucket")
+        .with_object_store_renames()
+        .with_delete_failing();
+    bucket.create_file(app_path!("/notes.txt"), b"NOTES").await.unwrap();
+    let renamed = bucket
+        .rename(app_path!("/notes.txt"), app_path!("/moved.txt"), false)
+        .await;
+    assert!(matches!(renamed, Err(VolumeError::IoError { .. })), "{renamed:?}");
+    assert_eq!(read(&bucket, app_path!("/moved.txt")).await, b"NOTES");
+    assert_eq!(read(&bucket, app_path!("/notes.txt")).await, b"NOTES");
+}
+
+#[tokio::test]
+async fn an_object_store_double_refuses_a_taken_name_unless_forced() {
+    let bucket = InMemoryVolume::new("bucket").with_object_store_renames();
+    bucket.create_file(app_path!("/a.txt"), b"A").await.unwrap();
+    bucket.create_file(app_path!("/b.txt"), b"B").await.unwrap();
+    let refused = bucket.rename(app_path!("/a.txt"), app_path!("/b.txt"), false).await;
+    assert!(matches!(refused, Err(VolumeError::AlreadyExists(_))), "{refused:?}");
+    bucket
+        .rename(app_path!("/a.txt"), app_path!("/b.txt"), true)
+        .await
+        .expect("a forced copy replaces the object");
+    assert_eq!(read(&bucket, app_path!("/b.txt")).await, b"A");
+    assert!(!bucket.exists(app_path!("/a.txt")).await);
+}

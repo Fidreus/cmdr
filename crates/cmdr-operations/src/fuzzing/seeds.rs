@@ -198,12 +198,20 @@ pub(crate) const SEEDS: &[Seed] = &[
         ],
     },
     Seed {
-        name: "a move within one S3 bucket copies, then deletes",
+        name: "a move of a folder within one S3 bucket copies, then deletes",
+        program: || Program {
+            world: world(Layout::Deep, same(Backend::S3), 8, 23),
+            steps: vec![step(StepKind::Move, Side::A, 0b111, 3, ConflictResolution::Skip)],
+        },
+        witness: &[Witness::Calls(Side::A, "delete"), Witness::Never(Side::A, "rename")],
+    },
+    Seed {
+        name: "a move of a file within one S3 bucket is one rename",
         program: || Program {
             world: world(Layout::Nested, same(Backend::S3), 4, 13),
             steps: vec![step(StepKind::Move, Side::A, 0b1, 1, ConflictResolution::Skip)],
         },
-        witness: &[Witness::Calls(Side::A, "delete")],
+        witness: &[Witness::Calls(Side::A, "rename"), Witness::Never(Side::A, "delete")],
     },
     Seed {
         name: "an Overwrite onto NFS replaces in one step",
@@ -389,6 +397,39 @@ pub(crate) const SEEDS: &[Seed] = &[
             )
         },
         witness: &[Witness::Calls(Side::A, "write_from_stream")],
+    },
+    Seed {
+        name: "a delete inside a zip in an S3 bucket swaps by a rename that copies",
+        program: || {
+            let mut program = zip_program(
+                StepKind::ZipEdit,
+                Side::A,
+                0b11,
+                ConflictResolution::Skip,
+                ZipEditKind::Delete,
+            );
+            program.world.pair = two(Backend::S3, Backend::Sftp);
+            program
+        },
+        witness: &[
+            Witness::Calls(Side::A, "write_from_stream"),
+            Witness::Calls(Side::A, "rename"),
+        ],
+    },
+    Seed {
+        name: "a move into a zip in an S3 bucket removes its sources once the swap lands",
+        program: || {
+            let mut program = zip_program(
+                StepKind::MoveIntoZip,
+                Side::B,
+                0b11,
+                ConflictResolution::Rename,
+                ZipEditKind::Delete,
+            );
+            program.world.pair = two(Backend::S3, Backend::Sftp);
+            program
+        },
+        witness: &[Witness::Calls(Side::A, "rename"), Witness::Calls(Side::B, "delete")],
     },
     Seed {
         name: "a zip edit whose pull fails leaves the zip as it was",

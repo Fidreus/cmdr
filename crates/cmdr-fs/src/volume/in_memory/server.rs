@@ -11,7 +11,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use super::{InMemoryVolume, shown};
 use crate::app_path::AppPath;
 use crate::ignore_poison::RwLockIgnorePoison;
-use crate::volume::{StreamLength, VolumeError};
+use crate::volume::{RenameWork, StreamLength, VolumeError};
 
 /// The answers [`InMemoryVolume`]'s server knobs set. All off by default.
 // DEFAULT-OK: every zero value is the plain store's true answer (no one-step
@@ -35,6 +35,10 @@ pub(super) struct ServerAnswers {
     /// `Some(secs)`: the server's clock reads `secs` for every date it stamps
     /// (a write, a new folder, a parent's change).
     pub(super) frozen_clock: Option<u64>,
+    /// Whether `rename` works as an object store's does: a file by a copy and
+    /// then a delete, a folder never (`Volume::rename_work` sends it to the
+    /// engine).
+    pub(super) object_store_renames: bool,
 }
 
 impl InMemoryVolume {
@@ -65,6 +69,73 @@ impl InMemoryVolume {
     pub fn with_frozen_clock(mut self, secs: u64) -> Self {
         self.server.frozen_clock = Some(secs);
         self
+    }
+
+    /// Makes this volume rename like S3 (`cmdr-s3`'s `mutation.rs::rename_impl`):
+    /// a file is one call, a server copy and then a delete of the source, which
+    /// a refused delete leaves with BOTH names holding the bytes; a folder is
+    /// `NotSupported`, and its [`Volume::rename_work`](crate::volume::Volume::rename_work)
+    /// is `CopyThenDelete`. Every file here sits under S3's part floor, past
+    /// which a real object renames by copy too.
+    pub fn with_object_store_renames(mut self) -> Self {
+        self.server.object_store_renames = true;
+        self
+    }
+
+    /// What an object store's `rename_work` answers for `path`, or `None` on a
+    /// double that renames as a filesystem does.
+    pub(super) fn object_store_rename_work(&self, path: &AppPath) -> Option<Result<RenameWork, VolumeError>> {
+        if !self.server.object_store_renames {
+            return None;
+        }
+        let normalized = self.normalize(path);
+        if normalized.as_str() == "/" {
+            // A bucket's top can't be renamed at all, which `rename` says.
+            return Some(Ok(RenameWork::OneCall));
+        }
+        let entries = self.entries.read_ignore_poison();
+        Some(match entries.get(&*normalized) {
+            None => Err(VolumeError::NotFound(shown(&normalized))),
+            Some(entry) if entry.metadata.is_directory => Ok(RenameWork::CopyThenDelete),
+            Some(_) => Ok(RenameWork::OneCall),
+        })
+    }
+
+    /// Where an object store's rename stops short of the plain rename: a folder
+    /// is refused, and a source whose delete the store refuses keeps its bytes
+    /// with the copy already landed at `to`. `None` lets the rename run whole.
+    pub(super) fn object_store_rename_stops(&self, from: &AppPath, to: &AppPath, force: bool) -> Option<VolumeError> {
+        if !self.server.object_store_renames {
+            return None;
+        }
+        let from_normalized = self.normalize(from);
+        let content = {
+            let entries = self.entries.read_ignore_poison();
+            let Some(entry) = entries.get(&*from_normalized) else {
+                return Some(VolumeError::NotFound(shown(&from_normalized)));
+            };
+            if entry.metadata.is_directory {
+                return Some(VolumeError::NotSupported);
+            }
+            if !self.delete_fails {
+                return None;
+            }
+            let to_normalized = self.normalize(to);
+            if !force && from_normalized != to_normalized && entries.contains_key(&*to_normalized) {
+                return Some(VolumeError::AlreadyExists(shown(&to_normalized)));
+            }
+            entry
+                .content
+                .clone()
+                .unwrap_or_else(|| super::InMemoryContent::bytes(Vec::new()))
+        };
+        if let Err(refused) = self.replace_whole(to, content) {
+            return Some(refused);
+        }
+        Some(VolumeError::IoError {
+            message: "injected delete failure".into(),
+            raw_os_error: None,
+        })
     }
 
     /// How many files [`Self::with_copy_within`]'s server copied for a caller.

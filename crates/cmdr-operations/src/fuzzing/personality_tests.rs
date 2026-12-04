@@ -45,7 +45,7 @@ fn a_knob_appears_only_on_a_row_that_varies_it() {
             assert!(row.has_session, "{p:?}");
         }
         if p.renames_fail() {
-            assert!(!row.renames_by_copy, "{p:?}");
+            assert!(!row.object_store_renames, "{p:?}");
         }
         match row.window {
             RowWindow::Local => assert_eq!(p.remote_window(), None, "{p:?}"),
@@ -86,9 +86,10 @@ async fn assert_stack_answers_as_its_row(p: Personality) {
     assert_eq!(answers.copy_within, row.copy_within, "{p:?}");
     assert_eq!(answers.copies_from_itself, row.copy_within, "{p:?}");
     assert_eq!(answers.publishes_writes_whole, row.publishes_whole, "{p:?}");
-    assert_eq!(answers.renames_can_copy, row.renames_by_copy, "{p:?}");
-    let renames_by_copy = answers.rename_work == Some(RenameWork::CopyThenDelete);
-    assert_eq!(renames_by_copy, row.renames_by_copy, "{p:?}");
+    assert_eq!(answers.renames_can_copy, row.object_store_renames, "{p:?}");
+    // The top can't be renamed anywhere, so every row asks one call for it;
+    // a folder under it is read with the fault knobs below.
+    assert_eq!(answers.rename_work, Some(RenameWork::OneCall), "{p:?}");
     assert_eq!(answers.cut_off_write_may_land_late, row.late_landing, "{p:?}");
     assert_eq!(
         answers.create_directory_errors_on_existing_dir, !row.sibling_duplicates,
@@ -131,9 +132,17 @@ async fn assert_stack_answers_as_its_row(p: Personality) {
         let renamed = volume
             .rename(app_path!("/notes.txt"), app_path!("/renamed.txt"), false)
             .await;
-        if !row.renames_by_copy {
-            assert_eq!(renamed.is_err(), p.renames_fail(), "{p:?}: {renamed:?}");
-        }
+        volume.create_directory(app_path!("/album")).await.unwrap();
+        let folder_by_copy = volume.rename_work(app_path!("/album")).await.unwrap() == RenameWork::CopyThenDelete;
+        assert_eq!(folder_by_copy, row.object_store_renames, "{p:?}");
+        // An object store's rename is a copy then a delete, so a refused
+        // delete fails it, both names holding the bytes.
+        let refuses = if row.object_store_renames {
+            p.deletes_fail()
+        } else {
+            p.renames_fail()
+        };
+        assert_eq!(renamed.is_err(), refuses, "{p:?}: {renamed:?}");
         volume
             .create_file(app_path!("/doomed.txt"), b"test_bytes_2")
             .await

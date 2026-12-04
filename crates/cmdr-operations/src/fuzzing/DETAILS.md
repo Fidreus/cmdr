@@ -14,7 +14,8 @@ A side's 16 input bits, low to high:
 - **6 outage**: `OutageVolume::forwarding` over the store, on a row that holds a session.
 - **7 starts down**: with bit 6, the session starts dropped and the server reachable, so the first reconnect succeeds.
 - **8 deletes fail**: `with_delete_failing`, any row (a share that refuses every delete).
-- **9 renames fail**: `with_rename_failing(PermissionDenied)`, any row but S3 (no rename to refuse).
+- **9 renames fail**: `with_rename_failing(PermissionDenied)`, any row but S3 (its rename is a copy and a delete, which
+  bit 8 already refuses).
 - **10–15**: free, ignored.
 
 `Personality::normalize` is total: a knob the row doesn't vary reads as off, and `encode` writes back only the bits
@@ -30,8 +31,9 @@ Each row copies its backend's `Volume` overrides, cited on the row (verified by 
 - **SMB**: atomic replace rename, copy within, composed names, unknown-length and continuable writes, single-shot drawn.
 - **SFTP**: copy within, composed names, unknown-length writes.
 - **WebDAV**: copy within, cut-off writes land late, composed names.
-- **S3**: whole publish, renames by copy (S3's `rename_work` is per entry; the double's all-entries copy-then-delete
-  drops only the small-file fast path), composed names, unknown-length writes.
+- **S3**: whole publish, object-store renames (`with_object_store_renames`: a file renames in one call, a server copy
+  then a delete; a folder's `rename_work` is copy-then-delete; every world file sits under S3's part floor), composed
+  names, unknown-length writes.
 - **NFS**: atomic replace rename, composed names, unknown-length writes.
 - **MTP**: window one, sibling duplicates; no session (no `connection_state`, no `attempt_reconnect`: its unplug is a
   `DeviceDisconnected` fault, so it never draws the outage double).

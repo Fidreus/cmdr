@@ -1957,6 +1957,11 @@ off by default:
   `with_continuable_writes`.
 - **`with_remote_window(n)`**: `operations_are_local` answers `false` and `max_concurrent_ops` answers `n`: one is MTP's
   serial transport, more is SMB's `network.smbConcurrency`.
+- **`with_object_store_renames()`**: renames as S3 does (`cmdr-s3`'s `mutation.rs::rename_impl`): a file in one call, a
+  server copy and then a delete of the source, so a refused delete (`with_delete_failing`) fails the rename with both
+  names holding the bytes; a folder is `NotSupported`, and its `rename_work` answers `CopyThenDelete`, the bucket's top
+  `OneCall`. Unlike `with_renames_by_copy` (every entry copies, `rename` refuses), the zip edit's swap and a file move
+  take the rename S3 really answers.
 - **`with_frozen_clock(secs)`**: every date the store stamps on its own (a write, a new folder, a parent touched by a
   child landing or leaving) is `secs`, never the wall clock, so a replayed run stamps the same dates however long it
   took (`cmdr-operations`' generated sequences, which freeze it past every seeded date).
