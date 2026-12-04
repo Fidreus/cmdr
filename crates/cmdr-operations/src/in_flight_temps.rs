@@ -257,7 +257,7 @@ struct Store {
     /// [`recorded`](Self::recorded), and volume-homed by construction — a local
     /// record has nothing to wait for.
     pending: BTreeSet<Record>,
-    /// The pending asides a listing tried this session (`in_flight_listeners.rs`).
+    /// The asides and landings a listing tried this session (`in_flight_listeners.rs`).
     tried_on_listing: BTreeSet<Record>,
 }
 

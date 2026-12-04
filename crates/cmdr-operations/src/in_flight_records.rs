@@ -234,15 +234,17 @@ pub(crate) enum ItemKind {
 }
 
 impl ItemKind {
-    /// Whether this item holds bytes that were already the user's, set aside
-    /// under a `.cmdr-temp-*` name so a replacement could take their name.
-    pub(crate) fn is_aside(&self) -> bool {
+    /// Whether this item holds bytes the user is missing from its folder: an
+    /// original set aside under a `.cmdr-temp-*` name so a replacement could
+    /// take its name, or a complete landing on its way to its name.
+    pub(crate) fn holds_bytes_the_user_misses(&self) -> bool {
         match self {
             Self::FileAside { .. }
             | Self::DisplacedFile { .. }
             | Self::DirOverwriteAside { .. }
-            | Self::VolumeAside { .. } => true,
-            Self::Temp | Self::Landing { .. } | Self::StagingDir => false,
+            | Self::VolumeAside { .. }
+            | Self::Landing { .. } => true,
+            Self::Temp | Self::StagingDir => false,
         }
     }
 

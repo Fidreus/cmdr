@@ -60,7 +60,7 @@ pub trait OperationVolumes: VolumeLookup {
 
     /// Tells `listener` whenever a pane starts listing a folder: the volume's
     /// id and the folder, as the pane addressed it. The ledger settles the
-    /// originals waiting aside there (`in_flight_listeners.rs`). A host without
+    /// originals set aside, and edits landing, waiting there (`in_flight_listeners.rs`). A host without
     /// panes never calls it.
     ///
     /// ❗ The listener runs INSIDE the listing's start: it returns at once and

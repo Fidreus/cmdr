@@ -633,3 +633,38 @@ async fn a_refused_landing_with_an_unstatable_temp_and_an_empty_name_puts_the_or
         "❗ the user's original is back at its name"
     );
 }
+
+/// Neither the temp nor the name can say whether the rename happened: nothing
+/// is put back, nothing is claimed as rescued, and both the original (at its
+/// aside) and the edit (on its temp, now a recorded landing, so no sweep takes
+/// it as garbage) wait for the volume's next sweep, which settles them from
+/// what the share shows.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_refused_landing_nobody_can_settle_keeps_both_for_the_sweep() {
+    let engine = TestOperations::new();
+    let (inner, dest) = dest_that_cant_stat_the_temp(false).await;
+    inner.set_stat_failing(Path::new("/notes.txt"));
+
+    let (temp, landed) = swap_over_the_original(&engine, &inner, &dest).await;
+    let failure = landed.expect_err("nothing proves the rename happened");
+
+    assert!(
+        failure.aftermath.is_none(),
+        "no rescue path is claimed: {:?}",
+        failure.aftermath
+    );
+    assert_eq!(
+        contents(&inner, &temp).await.as_deref(),
+        Some(&b"NEW"[..]),
+        "the edit stays"
+    );
+    let aside = names_in_root(&inner)
+        .await
+        .into_iter()
+        .find(|n| n.contains(".cmdr-temp-"))
+        .expect("the original stays at its aside");
+    assert_eq!(
+        contents(&inner, &Path::new("/").join(aside)).await.as_deref(),
+        Some(&b"OLD"[..])
+    );
+}

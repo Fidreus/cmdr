@@ -124,8 +124,8 @@ even though it's pure string work. Pinned by `volumes::tests::the_adapter_answer
 
 `on_folder_listed` keeps its listeners in a static (`FOLDER_LISTENERS`) the listing command fires through
 `announce_folder_listed` as a pane starts a listing (`commands/file_system/listing.rs`), before the listing itself
-starts: the engine's ledger installs one only once it holds an original set aside, and puts such an original back when
-its folder is opened (`crates/cmdr-operations/src/in_flight_listeners.rs`). Empty, it's one lock per listing.
+starts: the engine's ledger installs one only once it holds a record, and settles an original set aside or an edit's landing waiting in a folder when
+that folder is opened (`crates/cmdr-operations/src/in_flight_listeners.rs`). Empty, it's one lock per listing.
 
 ## Own writes (`own_writes.rs`)
 

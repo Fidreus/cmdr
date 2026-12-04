@@ -170,15 +170,22 @@ pub(super) async fn rename_onto_aside(
             AfterARefusedLanding::NotLanded => Err(LandingError::Failed(
                 put_the_original_back(dest_volume, landing, refused).await,
             )),
+            // Nothing proves either way, so nothing is put back and nothing
+            // is claimed: the temp (which may be the edit's only copy) becomes
+            // a recorded landing and the original keeps its aside record, and
+            // the volume's next sweep settles both from what the share shows,
+            // the landing first. The failure names no rescue path.
             AfterARefusedLanding::Unknown => {
                 log::warn!(
                     target: "copy",
-                    "landing: the rename onto {} answered {refused}, and neither its temp nor the name says whether it happened; the original stays at its aside for the volume's next sweep",
+                    "landing: the rename onto {} answered {refused}, and neither its temp nor the name says whether it happened; both stay recorded for the volume's next sweep",
                     LogPrivate::file_path(landing.final_path()), refused = LogError(&refused),
                 );
                 if let Some(aside) = landing.aside.take() {
                     aside.keep_for_arrival();
                 }
+                landing.hold().await;
+                landing.keep_landing();
                 Err(LandingError::Failed(refused.into()))
             }
         },
@@ -202,7 +209,7 @@ enum AfterARefusedLanding {
 /// HAD happened, then reported the gone temp as where the new data was kept
 /// (#591). So the name answers next: the swap emptied it, so a file of exactly
 /// our size there is ours, and an empty name is no landing. Anything else
-/// leaves the aside's record for the sweep, which settles it against the name.
+/// leaves both records for the sweep, which settles them against the name.
 async fn what_a_refused_landing_left(dest_volume: &Arc<dyn Volume>, landing: &Landing) -> AfterARefusedLanding {
     match dest_volume.get_metadata(landing.temp.app()).await {
         Ok(_) => return AfterARefusedLanding::NotLanded,

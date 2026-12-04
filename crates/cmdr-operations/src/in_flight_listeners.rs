@@ -1,19 +1,20 @@
 //! How the ledger hears about volumes: the registry's arrival announcement,
-//! and a pane listing a folder, which puts back the originals waiting aside in it.
+//! and a pane listing a folder, which settles the originals and edits waiting in it.
 //!
-//! **Decision: a listing settles a waiting aside, and nothing else.** A listing
-//! is a read, and a read that writes is a surprise, so this trigger is held to
-//! the narrowest write there is. An ASIDE holds bytes that were already the
-//! user's, hidden from the pane under a `.cmdr-temp-*` name, so the folder the
+//! **Decision: a listing settles a waiting aside or landing, and nothing else.**
+//! A listing is a read, and a read that writes is a surprise, so this trigger
+//! is held to the narrowest write there is. An ASIDE holds bytes that were
+//! already the user's, hidden from the pane under a `.cmdr-temp-*` name, and a
+//! LANDING the complete new bytes on their way to their name, so the folder the
 //! user just opened is missing a file they expect to see. When a swap or an
 //! overwrite couldn't put one back (a refused put-back, a dropped landing) on a
 //! share that never left, no arrival comes, and before this it stayed hidden
 //! until the next launch (#591). Now the listing of its folder settles it under
-//! the sweep's own rules, the ones an arrival applies unprompted: back to its own
+//! the sweep's own rules, the ones an arrival applies unprompted: to its own
 //! EMPTY name with a no-clobber rename, or kept beside a taken one under a
-//! ` (recovered)` name. Temps, landings, and staging folders wait for the
-//! arrival or the launch, as before. A server that refuses is asked once per
-//! aside per session (`Store::tried_on_listing`), ❌ never on every refresh; the
+//! ` (recovered)` name, a swap's landing before its aside (the set's order).
+//! Temps and staging folders wait for the arrival or the launch, as before. A server that refuses is asked once per
+//! record per session (`Store::tried_on_listing`), ❌ never on every refresh; the
 //! drive's next arrival and the next launch still try again.
 //!
 //! Cheap when nothing waits, which is every listing but the rare one after a
@@ -40,7 +41,7 @@ fn on_folder_listed(ledger: &Ledger, host: &Arc<EngineHost>, volume_id: &str, fo
     };
     let root = sweep::in_ledger(volume.root());
     let folder = sweep::in_ledger(folder);
-    let claimed = ledger.claim_listed_asides(volume_id, &root, &folder);
+    let claimed = ledger.claim_listed(volume_id, &root, &folder);
     sweep::settle_in_background(ledger, host, volume_id, claimed);
 }
 
@@ -71,23 +72,23 @@ impl Ledger {
         });
     }
 
-    /// Takes the pending ASIDES on `volume_id` that sit directly in `folder`
+    /// Takes the pending asides and landings on `volume_id` that sit directly in `folder`
     /// and that no listing has tried yet this session, in one lock, as
     /// `claim_pending` takes an arrival's. `root` is the volume's own, which a
     /// mount-homed record is stated relative to.
-    fn claim_listed_asides(&self, volume_id: &str, root: &Path, folder: &Path) -> Vec<Record> {
+    fn claim_listed(&self, volume_id: &str, root: &Path, folder: &Path) -> Vec<Record> {
         let mut store = self.store();
         let Store {
             pending,
             tried_on_listing,
             ..
         } = &mut *store;
-        let listed_aside = |record: &Record| {
-            matches!(record, Record::Tracked(item) if item.kind.is_aside())
+        let in_the_folder = |record: &Record| {
+            matches!(record, Record::Tracked(item) if item.kind.holds_bytes_the_user_misses())
                 && !tried_on_listing.contains(record)
                 && record.sits_in(volume_id, root, folder)
         };
-        let claimed: Vec<Record> = pending.extract_if(.., listed_aside).collect();
+        let claimed: Vec<Record> = pending.extract_if(.., in_the_folder).collect();
         tried_on_listing.extend(claimed.iter().cloned());
         claimed
     }

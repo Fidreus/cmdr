@@ -9,7 +9,7 @@
 //! happens first, and rules that drifted apart would mean the drive's
 //! fate depended on whether it was plugged in at launch.
 //!
-//! Why a listing may write at all, and what it may settle: `in_flight_listeners.rs`.
+//! Why a listing may write at all, and what it may settle (asides and landings): `in_flight_listeners.rs`.
 //!
 //! ## The rules, and the one thing none of them may do
 //!

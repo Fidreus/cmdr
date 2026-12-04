@@ -1122,3 +1122,45 @@ async fn a_refused_put_back_is_tried_once_per_session_by_listings() {
     assert!(ledger.live_paths().contains(&aside), "the record still waits");
     assert!(volume.inner.exists(&app(&aside)).await, "and so do the bytes");
 }
+
+/// A swap that couldn't tell whether its edit landed keeps the temp as a
+/// recorded landing; opening its folder finishes it at its empty name, the
+/// same settle an arrival makes.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn listing_the_folder_finishes_a_waiting_landing_at_its_empty_name() {
+    let volume_id = "in-flight-temps-test-listed-landing";
+    let engine = TestOperations::new();
+    let ledger = Ledger::for_test();
+    let state = Arc::new(
+        engine
+            .new_operation_state(Duration::from_millis(50))
+            .with_in_flight_ledger(ledger.clone()),
+    );
+    let volume = Arc::new(InMemoryVolume::new("nas"));
+    volume.create_directory(&app(Path::new("/device"))).await.unwrap();
+    let temp = PathBuf::from("/device/bundle.zip.cmdr-tmp-7171");
+    volume.create_file(&app(&temp), b"the edit").await.unwrap();
+    engine
+        .volumes()
+        .register(volume_id, Arc::clone(&volume) as Arc<dyn Volume>);
+    let (record, _) = track_in(
+        &state,
+        RecordHome::volume_space(volume_id),
+        ItemKind::Landing {
+            destination: PathBuf::from("/device/bundle.zip"),
+            expected_size: 8,
+        },
+        &temp,
+    )
+    .await;
+    keep_for_arrival(&state, record);
+
+    engine.volumes().listed(volume_id, &app(Path::new("/device")));
+
+    wait_until_async(ARRIVAL_WAIT, "the landing to finish", || {
+        !ledger.live_paths().contains(&temp)
+    })
+    .await;
+    assert!(volume.exists(&app(Path::new("/device/bundle.zip"))).await);
+    assert!(!volume.exists(&app(&temp)).await);
+}
