@@ -198,6 +198,25 @@ pub(super) struct EditLeftovers {
 }
 
 impl EditLeftovers {
+    /// What a `write-cancelled` names: the temps it couldn't delete and the
+    /// new archives it kept.
+    pub(super) fn on_cancel(self) -> CancelRollback {
+        CancelRollback::none().with_staged_leftovers(
+            self.scratch
+                .into_iter()
+                .chain(self.kept.groups(&self.volume_name))
+                .collect(),
+        )
+    }
+
+    /// `failure`, naming beside it the new archives the stop kept
+    /// (`WriteOperationError::NewFilesKept`), all but one it names itself.
+    /// Scratch it couldn't delete is the background cleanup's, as a copy's is.
+    pub(super) fn beside(self, failure: WriteOperationError) -> WriteOperationError {
+        let kept: Vec<StagedLeftovers> = self.kept.beside(&failure).groups(&self.volume_name).collect();
+        failure.with_new_files_kept(&kept)
+    }
+
     /// Takes the new archives `state`'s stop kept, on the drive
     /// `parent_volume_id` names, beside what a move into an archive left in
     /// its source, and hands the temps it couldn't delete to the background
@@ -307,12 +326,6 @@ pub(super) fn emit_archive_terminal(
     left: EditLeftovers,
     final_progress: &MutationProgress,
 ) {
-    let EditLeftovers {
-        appeared_during_move,
-        kept,
-        scratch,
-        volume_name,
-    } = left;
     match outcome {
         Ok(()) => events.emit_complete(WriteCompleteEvent {
             operation_id: op_id.to_string(),
@@ -320,7 +333,7 @@ pub(super) fn emit_archive_terminal(
             files_processed: final_progress.entries_changed,
             files_skipped: skipped_count,
             bytes_processed: final_progress.bytes_total,
-            appeared_during_move,
+            appeared_during_move: left.appeared_during_move,
             top_level_skipped: None,
             refused: None,
             metadata_left_behind: None,
@@ -332,13 +345,14 @@ pub(super) fn emit_archive_terminal(
             operation_id: op_id.to_string(),
             operation_type,
             files_processed: final_progress.entries_done,
-            rollback: CancelRollback::none()
-                .with_staged_leftovers(scratch.into_iter().chain(kept.groups(&volume_name)).collect()),
+            rollback: left.on_cancel(),
         }),
         Err(EditError::Op(err)) => {
-            let kept: Vec<StagedLeftovers> = kept.beside(&err).groups(&volume_name).collect();
-            let err = err.with_new_files_kept(&kept);
-            events.emit_error(WriteErrorEvent::new(op_id.to_string(), operation_type, err));
+            events.emit_error(WriteErrorEvent::new(
+                op_id.to_string(),
+                operation_type,
+                left.beside(err),
+            ));
         }
     }
 }

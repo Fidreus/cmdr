@@ -1509,19 +1509,22 @@ known to be in the way. Two shapes, picked by the destination:
   two names at every moment, and a crash anywhere leaves a record the sweep settles: the name empty → the original goes
   back; the name holding exactly the replacement's size → the aside goes; anything else → the aside gets a
   ` (recovered)` name. The temp stays an ordinary `Temp` throughout: the original is never cleared, so the temp is never
-  the only copy, and no landing record is needed. A refused move aside takes one stat (`what_a_refused_delete_left`):
-  still at its name → the spare temp goes and the refusal is reported; gone after all → the landing goes on; can't tell
-  → the aside record waits for the sweep. A refused landing rename first reads what it left
-  (`what_a_refused_landing_left`): the temp there → not landed; the temp gone, nothing of ours having discarded it →
-  landed; ❗ the temp's stat failing proves nothing either way, so the name answers (exactly our size → landed, since
-  the swap emptied it; empty → not landed; anything else → the temp is held as a landing and the aside stays recorded,
-  both for the sweep, nothing put back and no rescue path claimed). Reading an unanswerable stat as "still there" once
-  put the original back over a landing that had happened and named the gone temp as `NewDataKeptAt` (#591). Not landed
-  puts the original back (`DisplacedDestination::put_back`) and discards the temp; only when the original can't go back
-  either does the temp leave temp space (` (recovered)`, re-recorded as a landing first), the aside kept for the
-  volume's next arrival. An aside the destination won't delete after a landing stays beside the new file, recorded, for
-  the sweep to remove. ❌ Never `rename(force)` there: MTP's force rename doesn't delete what's there and can leave a
-  duplicate, and SFTP's (without `posix-rename`) deletes first in a step of its own.
+  the only copy, and no landing record is needed. A refused move aside takes one stat of the name
+  (`after_a_refused_aside`): still at its name → the spare temp goes and the refusal is reported; gone after all → the
+  landing goes on; a stat the transport cut off → the swap is cut off at the move aside (`CutOffAt::SettingAside`), so
+  the caller waits the share out and the resume asks the aside again; can't tell otherwise → the aside record waits for
+  the sweep, and the temp stays listed for the operation's cleanup. **Why** (#1696): a session blip on that stat read as
+  "can't tell" and left the uploaded temp of a zip edit on S3 beside the archive, reported nowhere. A refused landing
+  rename first reads what it left (`what_a_refused_landing_left`): the temp there → not landed; the temp gone, nothing
+  of ours having discarded it → landed; ❗ the temp's stat failing proves nothing either way, so the name answers
+  (exactly our size → landed, since the swap emptied it; empty → not landed; anything else → the temp is held as a
+  landing and the aside stays recorded, both for the sweep, nothing put back and no rescue path claimed). Reading an
+  unanswerable stat as "still there" once put the original back over a landing that had happened and named the gone temp
+  as `NewDataKeptAt` (#591). Not landed puts the original back (`DisplacedDestination::put_back`) and discards the temp;
+  only when the original can't go back either does the temp leave temp space (` (recovered)`, re-recorded as a landing
+  first), the aside kept for the volume's next arrival. An aside the destination won't delete after a landing stays
+  beside the new file, recorded, for the sweep to remove. ❌ Never `rename(force)` there: MTP's force rename doesn't
+  delete what's there and can leave a duplicate, and SFTP's (without `posix-rename`) deletes first in a step of its own.
 
 The flags that wait for the final name go on after the commit, at the original's name, as for any staged write
 (`volume/landed_flags.rs`). Pinned by

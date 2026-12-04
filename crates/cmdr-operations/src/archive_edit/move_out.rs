@@ -24,7 +24,7 @@ use super::super::types::{
     WriteOperationStartResult, WriteOperationType,
 };
 use super::edit_error::EditError;
-use super::engine::{MutatorHooks, run_managed_edit, to_write_error};
+use super::engine::{EditLeftovers, MutatorHooks, run_managed_edit, to_write_error};
 use super::routing::{ensure_zip_writable, normalize_inner_path, read_only_error};
 use cmdr_archive::mutator::{self, Changeset, MutationError};
 use cmdr_fs::ignore_poison::IgnorePoison;
@@ -313,6 +313,11 @@ impl crate::Operations {
                     },
                 )
                 .await;
+                // What the rewrite left behind, as every archive edit's terminal
+                // takes it: its temps go to the background cleanup on the
+                // parent's drive, and a stop names them and the new archives it
+                // kept. The extract's own were its copy's cleanup's.
+                let left = EditLeftovers::of(&state, &source_volume_id, None);
                 match delete_result {
                     Ok(()) => match extract_error {
                         // Fully clean, or a partial converge (some sources skipped):
@@ -334,9 +339,11 @@ impl crate::Operations {
                         // The durable prefix moved out, but a later source failed to
                         // extract — surface the failure. A retry moves the rest (it
                         // CONVERGES: the prefix is already gone from the archive).
-                        Some(err) => {
-                            events.emit_error(WriteErrorEvent::new(op_id.to_string(), WriteOperationType::Move, err))
-                        }
+                        Some(err) => events.emit_error(WriteErrorEvent::new(
+                            op_id.to_string(),
+                            WriteOperationType::Move,
+                            left.beside(err),
+                        )),
                     },
                     Err(EditError::Cancelled) => {
                         // Cancelled during the archive rewrite: the extract already
@@ -346,7 +353,7 @@ impl crate::Operations {
                             operation_id: op_id.to_string(),
                             operation_type: WriteOperationType::Move,
                             files_processed: files_extracted,
-                            rollback: CancelRollback::none(),
+                            rollback: left.on_cancel(),
                         });
                     }
                     Err(EditError::Op(err)) => {
@@ -357,13 +364,13 @@ impl crate::Operations {
                         // #1695), unless the extract failed too: as there, the
                         // transfer's own failure stays the one reported.
                         let err = match (extract_error, first_moving) {
-                            (Some(extract_error), _) => extract_error,
+                            (Some(extract_error), _) => left.beside(extract_error),
                             (None, Some(first)) => WriteOperationError::SourceNotRemoved {
                                 path: first.display().to_string(),
                                 landed_at: dest_path.display().to_string(),
-                                cause: Box::new(err),
+                                cause: Box::new(left.beside(err)),
                             },
-                            (None, None) => err,
+                            (None, None) => left.beside(err),
                         };
                         events.emit_error(WriteErrorEvent::new(op_id.to_string(), WriteOperationType::Move, err));
                     }

@@ -391,3 +391,41 @@ fn a_move_into_a_zip_whose_source_stays_says_so() {
         ran.steps[0].terminal
     );
 }
+
+/// The M5 hunt's second finding (#1696), the plan's input as found: on one S3
+/// bucket behind an outage, a move of `/box.zip`'s `/album` and `/a` to the
+/// root under Stop answered Overwrite, with a session blip at call 26, the
+/// stat that reads what the swap's refused move aside left (S3 renames
+/// nothing). That failed stat read as "can't tell", so the uploaded temp
+/// stayed beside the archive, reported nowhere. The swap now waits the blip
+/// out, meets the same refusal with the archive at its name, and takes the
+/// temp away; the move reports its entries not removed, the refusal its cause.
+#[test]
+fn a_zip_edit_whose_swap_is_refused_after_a_blip_takes_its_temp_away() {
+    let program = Program::decode(&[
+        0x02, 0x4c, 0x00, 0x00, 0x00, 0x4b, 0x9f, 0x24, 0x25, 0x5a, 0x0e, 0x11, 0x06, 0x1a,
+    ]);
+    let ran = run_program(&program);
+    let transfer = transfer_of(&ran);
+    assert!(transfer.is_move, "{transfer:?}");
+    assert_eq!(transfer.rewrites.as_deref(), Some("/box.zip"), "{transfer:?}");
+    assert!(
+        matches!(
+            &ran.steps[0].interrupt,
+            super::super::run::InterruptFate::Fired(fired) if fired.method == "get_metadata"
+        ),
+        "the blip hit the stat after the refused move aside: {:?}",
+        ran.steps[0].interrupt
+    );
+    assert!(
+        matches!(
+            &ran.steps[0].terminal,
+            Some(super::Terminal::Failed(failed)) if matches!(
+                &failed.error,
+                crate::types::WriteOperationError::SourceNotRemoved { .. }
+            )
+        ),
+        "the extract landed and the rewrite was refused: {:?}",
+        ran.steps[0].terminal
+    );
+}

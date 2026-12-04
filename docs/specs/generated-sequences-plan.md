@@ -1177,10 +1177,10 @@ fired, 938 of them on same-volume transfers.
    reports what it left. Input bytes (hex): `024a0203001cc1e6234a2a0c0705`: SFTP (renames fail, outage) on A, WebDAV on
    B with the zip, Deep layout, seed 59073; one step, `MoveIntoZip` from A, `Overwrite`, `SessionGone` at call 5.
    Message: `approved delivery missing: a completed move left ["/a/notes.txt"] on test_side_a and reported 0 left`.
-   **Engine bug, fixed (#1695)**: a source the sweep can't remove (after it waited out the share) stops the sweep with
-   `SourceNotRemoved`, as a plain cross-volume move's does, naming the leaf and the archive its copy landed in. The
-   move-out direction had the same shape: a rewrite refused after a clean extract reported its bare refusal ("nothing
-   moved"); it's now `SourceNotRemoved` too, unless the extract failed as well
+   **Engine bug, fixed (#1695, `1b04936f9e`)**: a source the sweep can't remove (after it waited out the share) stops
+   the sweep with `SourceNotRemoved`, as a plain cross-volume move's does, naming the leaf and the archive its copy
+   landed in. The move-out direction had the same shape: a rewrite refused after a clean extract reported its bare
+   refusal ("nothing moved"); it's now `SourceNotRemoved` too, unless the extract failed as well
    (`crates/cmdr-operations/src/archive_edit/DETAILS.md` § "A move whose sources couldn't be removed"). The
    random-program cells' skip for these programs is gone. Replayed, the edit commits, the sweep meets the gone session,
    and the step fails with `SourceNotRemoved` on `/a/notes.txt`. Pinned as
@@ -1191,7 +1191,19 @@ fired, 938 of them on same-volume transfers.
    `SessionBlip` at call 26. The edit fails (`IoError` "does not support this operation": S3's rename, M5's As built
    call 6) and `/box.zip.cmdr-tmp-…` stays. Message:
    `a temp was left unreported: ["/box.zip.cmdr-tmp-…"] on test_side_a, and the outcome reports 0`. Without the blip the
-   same refusal cleans its temp. Untriaged.
+   same refusal cleans its temp. **Engine bug, fixed (#1696)**: the blip hit the one stat that reads what the swap's
+   refused move aside left (call 26, after the refused `rename` at 25), and a failed stat read as "can't tell", whose
+   arm left the spare temp listed, and the move-out never handed it to any cleanup. That stat now waits a transport
+   fault out (the swap is cut off at the move aside, and the resume asks the aside again, which settles it), as the
+   landing's other settle stats do (`crates/cmdr-operations/src/transfer/DETAILS.md`, the aside-first swap); a stat that
+   can't tell for another reason keeps the pinned "not the moment to guess" rule
+   (`swap_landing_tests.rs::a_refused_move_aside_nobody_can_confirm_keeps_the_temp`), its temp listed for the
+   operation's cleanup. The other archive-edit failure paths, checked: the move-out was the one route that skipped
+   `EditLeftovers`, so its rewrite's temps went unreported and waited for the next launch; it now hands them off and
+   names them as every edit does (`archive_edit/DETAILS.md` § "An upload temp the abandon couldn't delete"). Replayed,
+   the blip is waited out, the temp goes, and the step fails with `SourceNotRemoved` (#1695's move-out arm) over the
+   rename's refusal. Pinned as
+   `fuzzing/judge_tests.rs::a_zip_edit_whose_swap_is_refused_after_a_blip_takes_its_temp_away`.
 
 8. **A move out of an S3-held zip whose session goes for good mid-swap leaves the archive's name empty, its original
    whole only at its aside** (M6a seeded hunt, newly reachable once S3 renames; one step with an interrupt). Shrunk

@@ -114,7 +114,8 @@ per-file retry's backoff, then the same settle (`transfer/retry.rs::after_a_cut_
 leaves the share without a whole archive: a one-step replace never empties the name, and an aside swap keeps the
 original whole at its aside. Pinned by `remote_outage_tests.rs` (a drop at the pull, the upload, and each step of the
 swap, both shapes, a stale error on the move aside, a share that stays gone before and after the move aside, a Cancel in
-either wait, and a refusal that fails at once).
+either wait, a refusal that fails at once, and a drop at the stat after a refused move aside, which waits and takes the
+spare temp away: `transfer/DETAILS.md` § the aside-first swap, #1696).
 
 A cancel at ANY point before the swap's landing rename leaves the remote original whole (the local scratch dir and any
 partial remote temp are cleaned up: a RAII `ScratchDir` and the staged write's abandon). Pinned by `remote_tests`
@@ -130,11 +131,14 @@ future in-place-append optimization). Remote backends don't carry the archive fi
 the way local `copyfile` does; the upload mints a fresh remote object.
 
 **An upload temp the abandon couldn't delete.** The share was out, or refused, so the temp stays listed. Every edit's
-terminal (`engine.rs::EditLeftovers::of`, a compress's included) hands it to the background cleanup on the parent's
-drive, in the parent's path space, as a copy's stop does (`../transfer/leftover_cleanup.rs`): removed once the share is
-back, else left to the drive's next arrival, ❌ never to the next launch (#574), and `write-cancelled` names it
-(`Refused` / `RemovedWhenBack`). Pinned by
-`engine_tests.rs::a_temp_a_stopped_edit_left_on_a_share_that_is_out_waits_for_the_drives_next_arrival`.
+terminal (`engine.rs::EditLeftovers::of`, a compress's and a move-out's rewrite included) hands it to the background
+cleanup on the parent's drive, in the parent's path space, as a copy's stop does (`../transfer/leftover_cleanup.rs`):
+removed once the share is back, else left to the drive's next arrival, ❌ never to the next launch (#574), and
+`write-cancelled` names it (`Refused` / `RemovedWhenBack`); a failure names the new archives it kept beside its cause
+(`EditLeftovers::beside`). The move-out had skipped it (#1696's other path), so its rewrite's temps went unreported and
+waited for the next launch. Pinned by
+`engine_tests.rs::a_temp_a_stopped_edit_left_on_a_share_that_is_out_waits_for_the_drives_next_arrival` and
+`move_out_tests.rs::move_out_whose_rewrite_stops_names_the_temp_it_left`.
 
 **Stale upload-temp reaping.** A crash or kill between the upload finishing and the swap's landing can leave the
 fully-uploaded temp on the remote under its `<archive>.cmdr-tmp-<uuid>` name. It's harmless (the original is intact and

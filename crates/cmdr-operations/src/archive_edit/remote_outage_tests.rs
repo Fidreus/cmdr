@@ -80,6 +80,9 @@ enum Cut {
     /// The move aside answers the error of a session someone else already
     /// replaced (it never reached the server).
     StaleAsideError,
+    /// The share refuses every rename (as S3 does), and drops as the stat
+    /// that reads what the refused move aside left starts.
+    StatAfterARefusedAside,
 }
 
 /// What happens while the edit waits for the share.
@@ -116,7 +119,11 @@ enum Replace {
 async fn run_on(cut: Cut, meanwhile: Meanwhile, replace: Replace) -> Ran {
     let label = format!("{cut:?}/{meanwhile:?}/{replace:?}");
     let engine = TestOperations::new();
-    let inner = Arc::new(InMemoryVolume::new("Testnas"));
+    let inner = InMemoryVolume::new("Testnas");
+    let inner = Arc::new(match cut {
+        Cut::StatAfterARefusedAside => inner.with_rename_failing(VolumeError::NotSupported),
+        _ => inner,
+    });
     inner.create_directory(app_path!("/share")).await.unwrap();
     inner.create_file(archive_app(), &original_zip()).await.unwrap();
     let nas = OutageVolume::wrap(Arc::clone(&inner), &format!("zip-edit-{label}"));
@@ -132,6 +139,7 @@ async fn run_on(cut: Cut, meanwhile: Meanwhile, replace: Replace) -> Ran {
         Cut::RenameUnsent => nas.drop_at_rename_onto(archive, RenameDrop::BeforeTheServerSeesIt),
         Cut::RenameUnanswered => nas.drop_at_rename_onto(archive, RenameDrop::AfterTheServerPerformsIt),
         Cut::StaleAsideError => nas.stale_error_at_rename_of(archive, RenameDrop::BeforeTheServerSeesIt),
+        Cut::StatAfterARefusedAside => nas.drop_at_stat_of(archive),
     }
     let ledger = Ledger::for_test();
     let budget = match meanwhile {
@@ -543,5 +551,28 @@ async fn a_share_that_stays_gone_at_a_one_step_replace_leaves_the_original_archi
         "nothing was cleared"
     );
     ran.nas.become_reachable();
+    ran.assert_original_intact().await;
+}
+
+/// A share that can't rename (S3) refuses the swap's move aside, and drops as
+/// the stat that reads what that refusal left starts. ❗ The stat's failure is
+/// the drop, not an answer: the swap waits for the share, settles, and meets
+/// the same refusal with the archive still at its name, so the spare temp goes
+/// and the refusal is reported (#1696: the failed stat read as "can't tell",
+/// which left the uploaded temp beside the archive with no word about it).
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_drop_at_the_stat_after_a_refused_move_aside_waits_and_takes_the_temp_away() {
+    let ran = run(Cut::StatAfterARefusedAside, Meanwhile::ComesBack).await;
+    ran.assert_the_share_dropped();
+    assert!(
+        matches!(&ran.result, Err(EditError::Op(_))),
+        "the refused move aside is reported"
+    );
+    assert_eq!(ran.temps().await, Vec::<PathBuf>::new(), "no temp left");
+    assert_eq!(
+        ran.ledger.recorded_landings(),
+        Vec::<PathBuf>::new(),
+        "nothing was cleared, so nothing is recorded as a landing"
+    );
     ran.assert_original_intact().await;
 }

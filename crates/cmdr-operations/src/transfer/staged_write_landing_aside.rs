@@ -9,7 +9,7 @@ use cmdr_fs::app_path::AppPathBuf;
 use std::sync::Arc;
 
 use super::super::super::super::in_flight_temps;
-use super::super::super::recovered_name::{AfterARefusedDelete, FinalizeFailure, what_a_refused_delete_left};
+use super::super::super::recovered_name::{AfterARefusedDelete, FinalizeFailure};
 use super::super::super::volume::DisplacedDestination;
 use super::{
     CutOffAt, CutOffLanding, Landing, LandingError, Patience, Resumed, cut_off, holds_our_size, landing_not_recorded,
@@ -102,13 +102,33 @@ async fn set_aside(
 
 /// The move aside answered `refused`: one stat says whether the original left
 /// its name anyway (the server can act and the answer still be lost).
+///
+/// ❗ A stat the transport cuts off is no answer: the swap is cut off at the
+/// move aside for the caller's wait, whose resume asks the aside again, and
+/// then the stat settles it (#1696: read as "can't tell", a session blip left
+/// the spare temp of a zip edit beside the archive).
 pub(super) async fn after_a_refused_aside(
     dest_volume: &Arc<dyn Volume>,
     mut landing: Landing,
     refused: VolumeError,
     patience: Patience,
 ) -> Result<(), LandingError> {
-    match what_a_refused_delete_left(dest_volume.as_ref(), &landing.final_path).await {
+    let left = match dest_volume.get_metadata(landing.final_path.app()).await {
+        Ok(_) => AfterARefusedDelete::StillThere,
+        Err(VolumeError::NotFound(_)) => AfterARefusedDelete::Gone,
+        Err(stat) if patience == Patience::Waits && stat.transport_fault().is_some() => {
+            return Err(cut_off(landing, CutOffAt::SettingAside, stat));
+        }
+        Err(stat) => {
+            log::warn!(
+                target: "copy",
+                "landing: couldn't tell whether {} left its name after a refused move aside ({stat})",
+                LogPrivate::file_path(landing.final_path()), stat = LogError(&stat),
+            );
+            AfterARefusedDelete::Unknown
+        }
+    };
+    match left {
         // It moved: the original is whole at its aside, so land.
         AfterARefusedDelete::Gone => rename_onto_aside(dest_volume, landing, patience).await,
         // Nothing moved: the original keeps its name, and the temp is a spare
@@ -128,8 +148,8 @@ pub(super) async fn after_a_refused_aside(
         }
         // Can't tell where the original is: its aside record waits for the
         // volume's next sweep, which puts it back to an empty name (dropping
-        // the landing hands it over). The temp stays a removable copy: the
-        // original is whole wherever it is.
+        // the landing hands it over). The temp stays a removable copy, listed
+        // for the operation's cleanup: the original is whole wherever it is.
         AfterARefusedDelete::Unknown => Err(LandingError::Failed(refused.into())),
     }
 }

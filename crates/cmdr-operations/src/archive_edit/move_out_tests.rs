@@ -916,3 +916,97 @@ async fn move_out_whose_rewrite_is_refused_reports_the_sources_not_removed() {
     );
     assert_eq!(std::fs::read(&archive).expect("read archive after"), before);
 }
+
+/// A move out of a zip on a share, whose rewrite's upload the share drops, and
+/// a Cancel while the edit waits for it: the partial upload's delete can't
+/// reach a share that's out, so the temp stays listed. The move's
+/// `write-cancelled` names it and hands it to the background cleanup, as every
+/// other archive edit's terminal does (`engine.rs::EditLeftovers`), ❌ never a
+/// bare cancel that leaves it to the next launch (#1696's "other paths": the
+/// move-out was the one route that skipped the leftovers).
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn move_out_whose_rewrite_stops_names_the_temp_it_left() {
+    use crate::transfer::outage_volume_test_support::OutageVolume;
+    use crate::types::StagedLeftoverFate;
+    use cmdr_archive::{ArchiveFormat, ArchiveVolume};
+    use cmdr_fs::volume::InMemoryVolume;
+    use cmdr_fs::volume::host::VolumeHost;
+
+    const NAS_ID: &str = "move-out-temp-left-nas";
+    let engine = TestOperations::new();
+    let tmp = tempfile::tempdir().expect("tempdir");
+    let staged = tmp.path().join("a.zip");
+    write_multi_zip(&staged, &[("keep.txt", b"keep"), ("move_me.txt", b"payload")]);
+    let inner = Arc::new(InMemoryVolume::new("Testnas"));
+    inner.create_directory(app_path!("/share")).await.unwrap();
+    inner
+        .create_file(
+            app_path!("/share/a.zip"),
+            &std::fs::read(&staged).expect("the zip's bytes"),
+        )
+        .await
+        .unwrap();
+    let nas = OutageVolume::forwarding(Arc::clone(&inner), NAS_ID);
+    engine.volumes().register(NAS_ID, Arc::clone(&nas) as Arc<dyn Volume>);
+    // The share's first write is the rewrite's upload: the extract writes to `dest`.
+    nas.drop_at_write(0);
+    let archive = PathBuf::from("/share/a.zip");
+    let source_volume: Arc<dyn Volume> = Arc::new(ArchiveVolume::new_at(
+        Arc::clone(&nas) as Arc<dyn Volume>,
+        app_path!("/share/a.zip").to_owned(),
+        ArchiveFormat::Zip,
+        VolumeHost::detached(),
+    ));
+    let dest = InMemoryVolume::new("dest").with_lane_key(unique_lane_id());
+    dest.create_directory(app_path!("/out")).await.unwrap();
+    let dest: Arc<dyn Volume> = Arc::new(dest);
+
+    let events = Arc::new(CollectorEventSink::new());
+    let start = engine
+        .route_archive_move_out(
+            Arc::clone(&events) as Arc<dyn OperationEventSink>,
+            NAS_ID.to_string(),
+            source_volume,
+            vec![archive.join("move_me.txt")],
+            "dest".to_string(),
+            dest,
+            PathBuf::from("/out"),
+            move_out_config(),
+        )
+        .await
+        .expect("start move-out");
+    wait_until_async(Duration::from_secs(5), "the rewrite to wait for the share", || {
+        nas.reconnect_attempts() > 0
+    })
+    .await;
+    engine.cancel_write_operation(&OperationId::from(start.operation_id.as_str()), false);
+    wait_until_async(Duration::from_secs(5), "a terminal event", || {
+        !events.cancelled.lock_ignore_poison().is_empty()
+            || !events.complete.lock_ignore_poison().is_empty()
+            || !events.errors.lock_ignore_poison().is_empty()
+    })
+    .await;
+
+    let cancelled = events.cancelled.lock_ignore_poison().clone();
+    let [cancelled] = cancelled.as_slice() else {
+        panic!(
+            "one `write-cancelled`, got {cancelled:?} (errors {:?})",
+            events.errors.lock_ignore_poison()
+        );
+    };
+    assert!(
+        matches!(
+            cancelled.rollback.staged_leftovers.as_slice(),
+            [group] if group.fate == StagedLeftoverFate::RemovedWhenBack
+                && group.count == 1
+                && group.example_name.starts_with("a.zip.cmdr-tmp-")
+        ),
+        "the temp the share couldn't take is named: {:?}",
+        cancelled.rollback.staged_leftovers
+    );
+    nas.become_reachable();
+    assert!(
+        inner.exists(app_path!("/share/a.zip")).await,
+        "the archive stays at its name"
+    );
+}
