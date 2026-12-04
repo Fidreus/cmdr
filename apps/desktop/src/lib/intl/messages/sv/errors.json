@@ -2029,6 +2029,18 @@
   "@errors.write.archiveMissingPart.suggestion": {
     "sourceHash": "4aee6a5"
   },
+  "errors.write.archiveEntryDamaged.title": "En fil i det här arkivet är skadad",
+  "@errors.write.archiveEntryDamaged.title": {
+    "sourceHash": "f1d2a7e"
+  },
+  "errors.write.archiveEntryDamaged.message": "Cmdr kunde inte extrahera filen ”{path}” eftersom filens data i arkivet är skadade.",
+  "@errors.write.archiveEntryDamaged.message": {
+    "sourceHash": "266f90f"
+  },
+  "errors.write.archiveEntryDamaged.suggestion": "Att försöka igen ändrar ingenting. Skaffa en ny kopia av arkivet: hämta det igen eller be den som skickade det om en ny. Oftast beror det på en hämtning som avbröts.",
+  "@errors.write.archiveEntryDamaged.suggestion": {
+    "sourceHash": "3956cfc"
+  },
   "errors.write.sourceInColdStorage.title": "Den här filen är arkiverad",
   "@errors.write.sourceInColdStorage.title": {
     "sourceHash": "73da082"
@@ -2404,6 +2416,10 @@
   "errors.volume.missingArchivePart": "En del av det här arkivet, ”{part}”, ligger inte bredvid de andra. Lägg tillbaka den och försök igen.",
   "@errors.volume.missingArchivePart": {
     "sourceHash": "7c89541"
+  },
+  "errors.volume.archiveDamaged": "Det här arkivet är skadat, så Cmdr kan inte läsa innehållet. Prova med en ny kopia.",
+  "@errors.volume.archiveDamaged": {
+    "sourceHash": "a7de585"
   },
   "errors.volume.nestedArchive": "”{path}” är ett arkiv i ett annat arkiv, och sådana kan Cmdr inte öppna än.",
   "@errors.volume.nestedArchive": {

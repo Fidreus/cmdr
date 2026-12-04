@@ -2029,6 +2029,18 @@
   "@errors.write.archiveMissingPart.suggestion": {
     "sourceHash": "4aee6a5"
   },
+  "errors.write.archiveEntryDamaged.title": "這個封存檔裡有個檔案已損壞",
+  "@errors.write.archiveEntryDamaged.title": {
+    "sourceHash": "f1d2a7e"
+  },
+  "errors.write.archiveEntryDamaged.message": "Cmdr 無法解壓縮「{path}」，因為這個檔案在封存檔裡的資料已損壞。",
+  "@errors.write.archiveEntryDamaged.message": {
+    "sourceHash": "266f90f"
+  },
+  "errors.write.archiveEntryDamaged.suggestion": "再試一次也不會有改變。請換一份新的封存檔：重新下載，或向寄給你的人要一份新的。最常見的原因是下載到一半中斷了。",
+  "@errors.write.archiveEntryDamaged.suggestion": {
+    "sourceHash": "3956cfc"
+  },
   "errors.write.sourceInColdStorage.title": "這個檔案已封存",
   "@errors.write.sourceInColdStorage.title": {
     "sourceHash": "73da082"
@@ -2404,6 +2416,10 @@
   "errors.volume.missingArchivePart": "這個封存檔的分卷「{part}」不在其他分卷旁邊。把這個分卷放回去，然後再試一次。",
   "@errors.volume.missingArchivePart": {
     "sourceHash": "7c89541"
+  },
+  "errors.volume.archiveDamaged": "這個封存檔已損壞，所以 Cmdr 讀不到裡面的內容。試試換一份新的。",
+  "@errors.volume.archiveDamaged": {
+    "sourceHash": "a7de585"
   },
   "errors.volume.nestedArchive": "「{path}」是包在另一個封存檔裡的封存檔，Cmdr 還無法開啟這類封存檔。",
   "@errors.volume.nestedArchive": {

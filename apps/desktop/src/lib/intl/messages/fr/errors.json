@@ -2029,6 +2029,18 @@
   "@errors.write.archiveMissingPart.suggestion": {
     "sourceHash": "4aee6a5"
   },
+  "errors.write.archiveEntryDamaged.title": "Un fichier de cette archive est endommagé",
+  "@errors.write.archiveEntryDamaged.title": {
+    "sourceHash": "f1d2a7e"
+  },
+  "errors.write.archiveEntryDamaged.message": "Cmdr n’a pas pu extraire le fichier « {path} », car ses données dans l’archive sont endommagées.",
+  "@errors.write.archiveEntryDamaged.message": {
+    "sourceHash": "266f90f"
+  },
+  "errors.write.archiveEntryDamaged.suggestion": "Réessayer n’y changera rien. Procurez-vous une nouvelle copie de l’archive : téléchargez-la à nouveau ou demandez-en une nouvelle à la personne qui vous l’a envoyée. Un téléchargement interrompu en est le plus souvent la cause.",
+  "@errors.write.archiveEntryDamaged.suggestion": {
+    "sourceHash": "3956cfc"
+  },
   "errors.write.sourceInColdStorage.title": "Ce fichier est archivé",
   "@errors.write.sourceInColdStorage.title": {
     "sourceHash": "73da082"
@@ -2404,6 +2416,10 @@
   "errors.volume.missingArchivePart": "Une partie de cette archive, « {part} », n’est pas à côté des autres. Remettez-la en place, puis réessayez.",
   "@errors.volume.missingArchivePart": {
     "sourceHash": "7c89541"
+  },
+  "errors.volume.archiveDamaged": "Cette archive est endommagée, Cmdr ne peut donc pas lire son contenu. Essayez avec une nouvelle copie.",
+  "@errors.volume.archiveDamaged": {
+    "sourceHash": "a7de585"
   },
   "errors.volume.nestedArchive": "« {path} » est une archive située dans une autre archive, et Cmdr ne sait pas encore ouvrir ce type d’archive.",
   "@errors.volume.nestedArchive": {

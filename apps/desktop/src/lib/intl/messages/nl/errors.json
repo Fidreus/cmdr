@@ -2029,6 +2029,18 @@
   "@errors.write.archiveMissingPart.suggestion": {
     "sourceHash": "4aee6a5"
   },
+  "errors.write.archiveEntryDamaged.title": "Een bestand in dit archief is beschadigd",
+  "@errors.write.archiveEntryDamaged.title": {
+    "sourceHash": "f1d2a7e"
+  },
+  "errors.write.archiveEntryDamaged.message": "Cmdr kon het bestand ‘{path}’ niet uitpakken, omdat de gegevens ervan in het archief beschadigd zijn.",
+  "@errors.write.archiveEntryDamaged.message": {
+    "sourceHash": "266f90f"
+  },
+  "errors.write.archiveEntryDamaged.suggestion": "Opnieuw proberen verandert daar niets aan. Zorg voor een nieuwe kopie van het archief: download het opnieuw, of vraag de afzender om een nieuwe. Meestal komt het door een download die halverwege is afgebroken.",
+  "@errors.write.archiveEntryDamaged.suggestion": {
+    "sourceHash": "3956cfc"
+  },
   "errors.write.sourceInColdStorage.title": "Dit bestand is gearchiveerd",
   "@errors.write.sourceInColdStorage.title": {
     "sourceHash": "73da082"
@@ -2404,6 +2416,10 @@
   "errors.volume.missingArchivePart": "Een deel van dit archief, ‘{part}’, staat niet bij de andere. Zet het terug en probeer het opnieuw.",
   "@errors.volume.missingArchivePart": {
     "sourceHash": "7c89541"
+  },
+  "errors.volume.archiveDamaged": "Dit archief is beschadigd, dus Cmdr kan de inhoud niet lezen. Probeer het met een nieuwe kopie.",
+  "@errors.volume.archiveDamaged": {
+    "sourceHash": "a7de585"
   },
   "errors.volume.nestedArchive": "‘{path}’ is een archief in een ander archief, en zulke archieven kan Cmdr nog niet openen.",
   "@errors.volume.nestedArchive": {

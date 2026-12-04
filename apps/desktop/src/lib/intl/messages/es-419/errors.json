@@ -619,6 +619,10 @@
   "@errors.write.deletePending.message": {
     "sourceHash": "5ff91b5"
   },
+  "errors.write.archiveEntryDamaged.message": "Cmdr no pudo extraer el archivo “{path}” porque sus datos dentro del archivo comprimido están dañados.",
+  "@errors.write.archiveEntryDamaged.message": {
+    "sourceHash": "b04ad92"
+  },
   "errors.write.cantTellIfSameFile.message": "{platform, select, windows {Esta unidad no indica si {path} es el mismo archivo que estás copiando, solo que accesible por otra ruta. Reemplazar ese archivo podría haber eliminado tu original, así que Cmdr detuvo la copia aquí y dejó ese archivo como estaba.} other {Esta unidad no indica si {path} es el mismo archivo que estás copiando, solo que accesible por otra ruta. Reemplazar ese archivo podría haber eliminado tu original, así que Cmdr detuvo la copia aquí y dejó ese archivo como estaba.}}",
   "@errors.write.cantTellIfSameFile.message": {
     "sourceHash": "c38f618"

@@ -1008,7 +1008,13 @@
     "distinct": ["copy", "paste"],
     "en": "Cut",
     "match": ["cut"],
-    "sense": "The clipboard cut command (to paste as a move)."
+    "sense": "The clipboard cut command (to paste as a move).",
+    "notMatch": [
+      {
+        "key": "errors.write.archiveEntryDamaged.suggestion",
+        "why": "\"a download that was cut short\" means interrupted, not the clipboard Cut command"
+      }
+    ]
   },
   "damaged": {
     "en": "damaged",
