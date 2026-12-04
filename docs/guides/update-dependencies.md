@@ -105,8 +105,9 @@ sit two weeks behind a crash fix until 2026-12-04.
 - **Pins hold**: the lock refresh stays inside each manifest range, so exact pins like the specta trio's `=2.0.0-rc.24`
   don't move. `renovate.json`'s `enabled: false` rules match packages, not lock refreshes; the `benchmarks/smb/**` rule
   matches by file and so skips that lock too.
-- **No automerge**: the refresh moves shipped crates, so the PR is red on the stale third-party notices until a human
-  finishes it. The weekly pass does (step 1 below).
+- **Automerges on green**: the finisher regenerates the third-party notices the refresh leaves stale, so a clean refresh
+  lands by itself. One that breaks the build goes red and waits; the weekly pass then takes its lock files (step 1
+  below).
 
 ## The pass
 
@@ -114,7 +115,7 @@ Work in a worktree. Take npm and Cargo in **separate commits**, so a bisect can 
 
 1. **Read the dashboard** (`gh issue view 11`) for the outstanding list. It names packages, not target versions; it's
    the cross-check that you didn't miss a lane, not the source of versions.
-   - **Take the open "Lock file maintenance" PR first**, as its own commit:
+   - **Take a still-open (so red) "Lock file maintenance" PR first**, as its own commit:
      `git checkout origin/<its branch> -- Cargo.lock fuzz/Cargo.lock pnpm-lock.yaml`, then `pnpm install`. Your own
      bumps then resolve on top of it, and step 5 regenerates the notices for both. Once `main` holds the same locks,
      Renovate closes its PR on its next run (or rebuilds it if the registry moved meanwhile). Skim the diff for a crate

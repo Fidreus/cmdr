@@ -80,9 +80,9 @@
       "automerge": false
     },
     {
-      "description": "Weekly lock file maintenance refreshes what no manifest names: transitive deps that a range like `tauri = \"2\"` already admits, so no update PR ever comes (`wry` sat two weeks behind a crash fix until 2026-12-04). One PR covers `Cargo.lock`, `fuzz/Cargo.lock` (its own package file, refreshed in the same run, so the two stay in step), and `pnpm-lock.yaml` (deduped by the top-level `pnpmDedupe`). The 3-day age gate holds because `minimumReleaseAgePackageManagerSync` hands it to the package managers: cargo gets `CARGO_REGISTRY_GLOBAL_MIN_PUBLISH_AGE` (Rust 1.100+, our pin), pnpm 12 enforces `pnpm-workspace.yaml`'s 4320 minutes. Without the flag the branch has no release timestamp and waits forever. Exact pins like the specta trio's `=2.0.0-rc.24` can't move. No automerge: the PR leaves the third-party notices stale, so it's red until the weekly pass takes its lock files (`docs/guides/update-dependencies.md`).",
+      "description": "Weekly lock file maintenance refreshes what no manifest names: transitive deps that a range like `tauri = \"2\"` already admits, so no update PR ever comes (`wry` sat two weeks behind a crash fix until 2026-12-04). One PR covers `Cargo.lock`, `fuzz/Cargo.lock` (its own package file, refreshed in the same run, so the two stay in step), and `pnpm-lock.yaml` (deduped by the top-level `pnpmDedupe`). The 3-day age gate holds because `minimumReleaseAgePackageManagerSync` hands it to the package managers: cargo gets `CARGO_REGISTRY_GLOBAL_MIN_PUBLISH_AGE` (Rust 1.100+, our pin), pnpm 12 enforces `pnpm-workspace.yaml`'s 4320 minutes. Without the flag the branch has no release timestamp and waits forever. Exact pins like the specta trio's `=2.0.0-rc.24` can't move. Automerges on green: the Renovate finisher (`.github/workflows/renovate-finisher.yml`) regenerates the third-party notices the refresh leaves stale, and a transitive bump that breaks the build just goes red and waits for the weekly pass (`docs/guides/update-dependencies.md` § Lock file maintenance).",
       "matchUpdateTypes": ["lockFileMaintenance"],
-      "automerge": false
+      "automerge": true
     },
     {
       "description": "Website deps.",
