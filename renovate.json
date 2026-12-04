@@ -2,9 +2,10 @@
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": ["config:recommended"],
   "schedule": ["before 6am on monday"],
-  "timezone": "Europe/Budapest",
+  "timezone": "Europe/Stockholm",
   "automerge": true,
-  "platformAutomerge": true,
+  "platformAutomerge": false,
+  "automergeSchedule": ["at any time"],
   "minimumReleaseAge": "3 days",
   "minimumReleaseAgePackageManagerSync": true,
   "postUpdateOptions": ["pnpmDedupe"],
@@ -13,7 +14,7 @@
     "schedule": ["before 6am on monday"]
   },
   "rebaseWhen": "conflicted",
-  "updateNotScheduled": false,
+  "updateNotScheduled": true,
   "ignorePaths": [
     "**/node_modules/**",
     "**/bower_components/**",

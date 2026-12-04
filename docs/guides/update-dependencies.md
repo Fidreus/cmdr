@@ -12,12 +12,25 @@ Cloudflare apps (`api-server` + `analytics-dashboard`), linters and formatters, 
 David's own crates (`smb2`, `mtp-rs`) skip the age gate, but a bump still names the new version in the third-party
 notices, so it waits in Pending Approval like the desktop lane does. Take it in the weekly pass, or tick its box.
 
-❗ **Renovate rebases a PR only on a conflict, and touches it only in its schedule window** (`rebaseWhen: conflicted`,
-`updateNotScheduled: false`). The default rebases an automerge PR on every push to `main`, and a red one re-ran the full
-CI on each landing: #486 burned about 15 runs in two days on a fixture change no rebase could fix. `main` doesn't
-require up-to-date branches, so automerge works without it. The accepted cost: two automerged PRs can land without CI
-ever seeing them together, which the lanes' disjoint files make unlikely to matter. A red Renovate PR needs a human fix
-(or a ticked "rebase" box on the PR once `main` holds one).
+### How a Renovate PR merges
+
+- **New PRs open on Monday mornings** (`schedule`, `Europe/Stockholm`); majors on the first of the month, security fixes
+  and David's crates any time.
+- **Renovate merges a green PR itself, at any time** (`platformAutomerge: false`, `automergeSchedule: ["at any time"]`,
+  `updateNotScheduled: true`). Each run of the Mend-hosted app (roughly hourly) merges every open automerge PR whose
+  checks are green, through the API, as the `renovate` app (2740), which is a bypass actor on `main`'s "PR with
+  approval" ruleset (`scripts/land/DETAILS.md` § The rulesets). `CI OK` is still required: that ruleset has no bypass.
+- ❗ **Why not GitHub's native auto-merge**: it waits for the one required approval even when the PR's author is a
+  bypass actor, so `platformAutomerge: true` never merged anything. And with `updateNotScheduled: false`, Renovate
+  skipped every branch outside the Monday window, so a PR could only merge if CI went green inside the job that created
+  it. Verified 2026-12-04 in Renovate's own Mend job log and GitHub's data: for #1599, CI went green at 02:01 UTC, and
+  the next job (06:37 UTC) logged `Package not scheduled` → `Skipping branch update as not within schedule`. #1599 and
+  #1600 sat unmerged from 2026-11-30.
+- ❗ **Renovate rebases a PR only on a conflict** (`rebaseWhen: conflicted`). The default rebases an automerge PR on
+  every push to `main`, and a red one re-ran the full CI on each landing: #486 burned about 15 runs in two days on a
+  fixture change no rebase could fix. `main` doesn't require up-to-date branches, so automerge works without it. The
+  accepted cost: two automerged PRs can land without CI ever seeing them together, which the lanes' disjoint files make
+  unlikely to matter. A red Renovate PR needs a human fix (or a ticked "rebase" box on the PR once `main` holds one).
 
 Two lanes are hand-driven, because a bot can't finish them:
 
