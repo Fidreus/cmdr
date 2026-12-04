@@ -29,10 +29,11 @@ also vets crates only the Windows build links. A Windows-only advisory can there
 landings, like any other; answer it as a real finding (upgrade, or an `ignore` with a reason) and keep the triple.
 
 `slow-checks.yml` also runs the long fuzz job (20 minutes per target, findings uploaded as `fuzz-artifacts`;
-`fuzz/DETAILS.md` § "Running and reproducing"), Miri, property mutants, and the pre-release gates. Kani and Shuttle run
-on the landing path instead, as jobs of the Rust lane (§ Slow checks cadence). `ci.yml`'s `Full run (run_all)` job runs
-only on a `run_all` dispatch: the release's CI gate matches it by name to prove a run was full, so renaming it breaks
-releases (`docs/guides/releasing.md` § The CI gate).
+`fuzz/DETAILS.md` § "Running and reproducing"), the write engine's generated-sequences target in two jobs of its own (§
+Slow checks cadence), Miri, property mutants, and the pre-release gates. Kani and Shuttle run on the landing path
+instead, as jobs of the Rust lane (§ Slow checks cadence). `ci.yml`'s `Full run (run_all)` job runs only on a `run_all`
+dispatch: the release's CI gate matches it by name to prove a run was full, so renaming it breaks releases
+(`docs/guides/releasing.md` § The CI gate).
 
 The website deploy is a job inside `ci.yml` (gated on the website checks passing), NOT a standalone workflow. There used
 to be a standalone `deploy-website.yml` on the same path filters; it deployed a second time per push and didn't wait for
@@ -530,6 +531,18 @@ crash, then a Kani proof that a new `OpKind` arm made stale). Two things keep it
   ceiling below). What stays nightly takes too long for the landing path (the long fuzz, ~3.5 h; property mutants, ~30
   min, a build per mutant; cargo-udeps; the real-API smokes; the macOS pre-release gates) or would cost a second macOS
   job per land run, which queues (§ macOS lane): Miri, ~4 min, whose pure-Rust `unsafe` modules rarely change.
+- **The `write_sequences` fuzz target has its own two jobs**, so the full ones keep their budgets: `fuzz` skips it
+  (`CMDR_FUZZ_SKIP_TARGETS`; 264 of its 300 minutes on 2026-12-04, run 47262890154) and `property-mutants` skips its
+  records (`CMDR_MUTANT_SKIP_PROPERTIES`; 69.5 of 90). `fuzz-write-sequences` fuzzes it for 30 minutes a night and five
+  hours when the scheduled run falls on a Sunday (UTC; a `workflow_dispatch` takes `write_sequences_seconds`), under one
+  350-minute timeout (GitHub's hosted cap is 360), after checking every seed runs twice with equal trace digests; it
+  uploads the grown corpus and libFuzzer's log as `fuzz-seq-corpus` for 14 days, since an Actions cache can't be
+  downloaded. Its corpus cache prefix is `fuzz-seq-corpus-`: anything starting `fuzz-corpus-` would be restored into the
+  `fuzz` job and replace every other target's corpus. `property-mutants-write-sequences` runs its 11 records (at most
+  12, one per oracle message) under a 120-minute timeout. Neither carries a build cache (the 10 GB ceiling below): a
+  cold cmdr-operations ASan build took 3 min 47 s on an Apple-silicon laptop, and each record's rebuild of the crate
+  about 2 min, all 11 records 27 min (2026-12-04, `cargo fuzz build`, `pnpm check property-mutants`). Why:
+  `crates/cmdr-operations/src/fuzzing/DETAILS.md` § "The fuzz target and its jobs".
 - **A red run files an issue.** The `report` job opens one `slow-checks` issue (labels `bug`, `claude-created`) on a red
   run on `main`, comments on it while it stays open, and closes it on the next fully green run, with the green run's
   link added to the body rather than as a comment (one email per incident, not three). The board's "Auto-add to project"

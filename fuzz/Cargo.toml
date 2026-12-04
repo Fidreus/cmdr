@@ -19,6 +19,9 @@ cargo-fuzz = true
 # decodes zstd through the pure-Rust `ruzstd`, as the app ships it.
 [patch.crates-io]
 rc-zip = { path = "../vendor/rc-zip" }
+# `cmdr-archive` and `cmdr-operations` link `notify` (through its debouncer); the
+# vendored copy carries the Windows overflow fix the app ships (root `Cargo.toml`).
+notify = { path = "../vendor/notify" }
 
 [dependencies]
 libfuzzer-sys = "=0.4.13"
@@ -29,6 +32,7 @@ cmdr-adb = { path = "../crates/cmdr-adb", features = ["fuzzing"] }
 cmdr-archive = { path = "../crates/cmdr-archive", features = ["fuzzing"] }
 cmdr-fs = { path = "../crates/cmdr-fs" }
 cmdr-nfs = { path = "../crates/cmdr-nfs", features = ["fuzzing"] }
+cmdr-operations = { path = "../crates/cmdr-operations", features = ["fuzzing"] }
 cmdr-s3 = { path = "../crates/cmdr-s3", features = ["fuzzing"] }
 cmdr-webdav = { path = "../crates/cmdr-webdav", features = ["fuzzing"] }
 
@@ -143,6 +147,16 @@ bench = false
 [[bin]]
 name = "app_path_native"
 path = "fuzz_targets/app_path_native.rs"
+test = false
+doc = false
+bench = false
+
+# The write engine's generated sequences. It builds alone with its own
+# `RUSTFLAGS` (`--cfg tokio_unstable`) and target dir, and runs in its own CI jobs
+# (`fuzzTargetRustflags` in `scripts/check/checks/desktop-rust-fuzz.go`).
+[[bin]]
+name = "write_sequences"
+path = "fuzz_targets/write_sequences.rs"
 test = false
 doc = false
 bench = false

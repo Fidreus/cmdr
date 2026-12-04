@@ -2502,40 +2502,41 @@ Checks by app and tech:
   its sanitizer limits only through `fuzzTargetOverrides`, each entry naming its upstream finding, takes inputs past its
   seeds' size only through `fuzzTargetMaxLen`, and its own `RUSTFLAGS` and target dir only through
   `fuzzTargetRustflags`; `CMDR_FUZZ_TARGETS` / `CMDR_FUZZ_SKIP_TARGETS` narrow both the build and the runs, and an
-  unknown name fails, `fuzz/DETAILS.md` § "Running and reproducing"), kani (CI-only and slow: every `#[kani::proof]`,
-  one `cargo kani` per crate on the pinned Kani; `docs/tooling/testing.md` § "Kani proofs"), miri (slow, macOS only, CI
-  nightly: the modules whose `unsafe` is pure Rust, under Miri; § "Miri"), mutant-records and property-mutants (every
-  property has a recorded one-line change that makes it fail: the fast half checks the records still apply, the slow
-  CI-only half applies each in a mirror and runs its catcher; § "Property mutants"), shuttle (slow: the `shuttle_*`
-  thread-interleaving tests, each crate with its `shuttle` feature in a private target dir; § "Interleaving tests
-  (Shuttle)"), jscpd (the clone list, on a per-file-pair ratchet), log-error-macro, macos-availability (no call to a
-  selector newer than the bundle's `minimumSystemVersion`; § "macOS availability"), macos-framework-floor (no framework
-  in the BUILT binary's load commands newer than that same floor, which is the half no runtime gate can save; § "macOS
-  framework floor"), sqlite-open-direct (every SQLite connection opens through `crate::sqlite_util`, so the process-wide
-  shared page cache is always installed before SQLite initializes), error-string-match, lock-poison (two lanes: an
-  error-level one for an acquisition that records no poison-handling choice, and a warn-only one for a failure that's
-  silently discarded, on a per-file ratchet), app-path-std-bridge (the app path's transition-bridge calls,
-  `legacy_unchecked` and `as_std_legacy`, counted per CALL per file (two on one line count two, so rustfmt splitting a
-  line never moves the count, #1317) on a ratchet that only shrinks: the conversion's progress meter; `wrapperCalls`
-  counts each call through a named wrapper over the bridge (`appPathBridgeWrappers`: `std_of`, `into_std`, `on_volume`,
-  `seam_path`, `engine_path`; only in cmdr-operations and cmdr-fs, where they're defined crate-private; not a
-  `.method(`, a `fn` definition, or a `Type::` associated fn) so the OK line reads direct plus wrapper crossings (#1469;
-  `label_of`, `native_text`, and `own_name` aren't wrappers: they read app text with no `std::path` in it, `own_name`'s
-  root case crossing through `std_of`, counted at its definition); `stdJoin` counts, in the production code of
-  cmdr-operations and `operations_host/` (every line outside the ONE item a `#[cfg(test)]` / `#[cfg(all(test, ...))]`
-  gates: a gated `use` or helper `fn` hides nothing below it), each `with_file_name(`, `set_file_name(`, `Path::join(` /
-  `PathBuf::join(` call form, `.push(x)` onto a path-shaped binding (`*_path`, `*_dir`, `*_root`, `*_folder`, `dir`,
-  `root`, `dest`, …, not a tuple argument), and each `.join(x)` that no `Result` handler (`?`, `.ok()`, `.map_err(`,
-  `.expect(`, `.unwrap`, `.is_ok()`/`.is_err()`) follows, as a typed `AppPath` / `ListedFolder` join does, minus a
-  separator-literal string join, since on Windows `/share` joined with a name reads as one name in `/` on a POSIX
-  volume; a native local join opts out with `// allowed-std-join: <reason>` (an unused one fails). ❗ It can't see: a
-  path built as text (`PathBuf::from(format!("{dir}/{name}"))`), a `components()` rebuild, a `.push(` onto a `PathBuf`
-  with another name (`path`, `p`), a join split from its `Result` handler by a `let`, or an `extend` of names; plus two
-  text budgets, `appTextToPath` and `pathFromBareText`, counted per line, a tripwire that refuses a production escape
-  producer while either is above zero, ❗ not a sound gate (no lexical rule sees app text arrive through a `let`, a
-  closure, `.into()`, an `impl AsRef<Path>` parameter, or a `format!` join, so a zero proves nothing; the sound gate is
-  the type's: no app-path type converts to `std::path` or its text, compile-asserted, plus a type-resolved `clippy.toml`
-  ban on the text exits before escapes go live), and a zero-tolerance refusal of OS text handed to an app-spelling door;
+  unknown name fails, and `CMDR_FUZZ_LOG_DIR` keeps each run's libFuzzer log as `<target>.log` for a job to upload,
+  `fuzz/DETAILS.md` § "Running and reproducing"), kani (CI-only and slow: every `#[kani::proof]`, one `cargo kani` per
+  crate on the pinned Kani; `docs/tooling/testing.md` § "Kani proofs"), miri (slow, macOS only, CI nightly: the modules
+  whose `unsafe` is pure Rust, under Miri; § "Miri"), mutant-records and property-mutants (every property has a recorded
+  one-line change that makes it fail: the fast half checks the records still apply, the slow CI-only half applies each
+  in a mirror and runs its catcher; § "Property mutants"), shuttle (slow: the `shuttle_*` thread-interleaving tests,
+  each crate with its `shuttle` feature in a private target dir; § "Interleaving tests (Shuttle)"), jscpd (the clone
+  list, on a per-file-pair ratchet), log-error-macro, macos-availability (no call to a selector newer than the bundle's
+  `minimumSystemVersion`; § "macOS availability"), macos-framework-floor (no framework in the BUILT binary's load
+  commands newer than that same floor, which is the half no runtime gate can save; § "macOS framework floor"),
+  sqlite-open-direct (every SQLite connection opens through `crate::sqlite_util`, so the process-wide shared page cache
+  is always installed before SQLite initializes), error-string-match, lock-poison (two lanes: an error-level one for an
+  acquisition that records no poison-handling choice, and a warn-only one for a failure that's silently discarded, on a
+  per-file ratchet), app-path-std-bridge (the app path's transition-bridge calls, `legacy_unchecked` and
+  `as_std_legacy`, counted per CALL per file (two on one line count two, so rustfmt splitting a line never moves the
+  count, #1317) on a ratchet that only shrinks: the conversion's progress meter; `wrapperCalls` counts each call through
+  a named wrapper over the bridge (`appPathBridgeWrappers`: `std_of`, `into_std`, `on_volume`, `seam_path`,
+  `engine_path`; only in cmdr-operations and cmdr-fs, where they're defined crate-private; not a `.method(`, a `fn`
+  definition, or a `Type::` associated fn) so the OK line reads direct plus wrapper crossings (#1469; `label_of`,
+  `native_text`, and `own_name` aren't wrappers: they read app text with no `std::path` in it, `own_name`'s root case
+  crossing through `std_of`, counted at its definition); `stdJoin` counts, in the production code of cmdr-operations and
+  `operations_host/` (every line outside the ONE item a `#[cfg(test)]` / `#[cfg(all(test, ...))]` gates: a gated `use`
+  or helper `fn` hides nothing below it), each `with_file_name(`, `set_file_name(`, `Path::join(` / `PathBuf::join(`
+  call form, `.push(x)` onto a path-shaped binding (`*_path`, `*_dir`, `*_root`, `*_folder`, `dir`, `root`, `dest`, …,
+  not a tuple argument), and each `.join(x)` that no `Result` handler (`?`, `.ok()`, `.map_err(`, `.expect(`, `.unwrap`,
+  `.is_ok()`/`.is_err()`) follows, as a typed `AppPath` / `ListedFolder` join does, minus a separator-literal string
+  join, since on Windows `/share` joined with a name reads as one name in `/` on a POSIX volume; a native local join
+  opts out with `// allowed-std-join: <reason>` (an unused one fails). ❗ It can't see: a path built as text
+  (`PathBuf::from(format!("{dir}/{name}"))`), a `components()` rebuild, a `.push(` onto a `PathBuf` with another name
+  (`path`, `p`), a join split from its `Result` handler by a `let`, or an `extend` of names; plus two text budgets,
+  `appTextToPath` and `pathFromBareText`, counted per line, a tripwire that refuses a production escape producer while
+  either is above zero, ❗ not a sound gate (no lexical rule sees app text arrive through a `let`, a closure, `.into()`,
+  an `impl AsRef<Path>` parameter, or a `format!` join, so a zero proves nothing; the sound gate is the type's: no
+  app-path type converts to `std::path` or its text, compile-asserted, plus a type-resolved `clippy.toml` ban on the
+  text exits before escapes go live), and a zero-tolerance refusal of OS text handed to an app-spelling door;
   `crates/cmdr-fs/DETAILS.md` § "App paths"), platform-cfg-placement (negated OS cfgs, and OS cfgs outside a `platform/`
   seam, on a per-file ratchet; § "Platform cfg placement"), os-test-gate-reason (an OS-gated test file or test module
   with no reason comment, on a shrink-only allowlist; § "OS-gated tests say why"), log-private-values (an unmarked path,

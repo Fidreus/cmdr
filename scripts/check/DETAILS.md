@@ -667,8 +667,9 @@ orchestrator), `registry.go`, `inputs.go`, `fingerprint.go`, `cache.go`, `runner
 EXECUTOR uses a symbol; `TestRunnerCoreCoversWhatTheExecutorReaches` walks package `main`'s `checks.X` references and
 fails when one resolves to a non-core file. A few names are exempt with a reason at the declaration site:
 `NightlyToolchain` (`--print-nightly`), `CargoModulesVersion` (`--print-cargo-modules-version`), `NextestVersion`
-(`--print-nextest-version`), `ComputeRustTestScope` (`--print-rust-test-scope`), and `BuildDocGraph` / `DocGraph` (the
-`--docs-graph` renderer), none of which runs during a check.
+(`--print-nextest-version`), `CargoFuzzVersion` (`--print-cargo-fuzz-version`), `ComputeRustTestScope`
+(`--print-rust-test-scope`), and `BuildDocGraph` / `DocGraph` (the `--docs-graph` renderer), none of which runs during a
+check.
 
 **The per-check half (`runner-sources.go`)** is derived from the AST at plan time, because the whole runner is ONE Go
 package and package-level analysis buys nothing. Two rules, no type information:

@@ -14,6 +14,11 @@ on:
   schedule:
     - cron: '0 3 * * *' # nightly, 03:00 UTC
   workflow_dispatch: # Allow manual trigger
+    inputs:
+      write_sequences_seconds:
+        description: 'Fuzzing seconds for `fuzz-write-sequences` (1800 nightly, 18000 for the Sunday hunt)'
+        type: string
+        default: '1800'
 
 permissions:
   contents: read
@@ -125,11 +130,12 @@ jobs:
   # ===========================================
   # Fuzz (the parsers that read attacker-chosen bytes)
   # ===========================================
-  # The long run: every target in `fuzz/` for 20 minutes on the pinned nightly, over its
-  # committed seeds, its unpacked large seeds, and the corpus the previous run grew
-  # (cached; a target's corpus past 32 MiB is minimized after its run, so the cache stays
-  # small). Ten targets come to about 200 minutes plus the build. A finding fails the job
-  # and uploads the crashing input; `fuzz/DETAILS.md` has the reproduce-and-fix loop.
+  # The long run: every target in `fuzz/` but `write_sequences` (its own job below) for 20
+  # minutes on the pinned nightly, over its committed seeds, its unpacked large seeds, and the
+  # corpus the previous run grew (cached; a target's corpus past 32 MiB is minimized after its
+  # run, so the cache stays small). 13 targets come to about 260 minutes plus the build. A
+  # finding fails the job and uploads the crashing input; `fuzz/DETAILS.md` has the
+  # reproduce-and-fix loop.
   fuzz:
     name: Fuzz
     runs-on: ubuntu-latest
@@ -182,12 +188,128 @@ jobs:
         run: ./scripts/check/check --check desktop-rust-fuzz --ci
         env:
           CMDR_FUZZ_SECONDS: '1200'
+          # Its own job below: building cmdr-operations under ASan and 20 more minutes
+          # would push this one past its timeout.
+          CMDR_FUZZ_SKIP_TARGETS: write_sequences
 
       - name: Upload fuzz findings
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: fuzz-artifacts
+          path: fuzz/artifacts/
+          if-no-files-found: ignore
+
+  # ===========================================
+  # Fuzz: generated write-engine sequences
+  # ===========================================
+  # `write_sequences` (`crates/cmdr-operations/src/fuzzing/DETAILS.md`) on its own: 30 minutes
+  # a night, and a five-hour hunt when the scheduled run falls on a Sunday (UTC). Its corpus
+  # cache has its own prefix: the `fuzz` job restores `fuzz-corpus-…`, so a key starting with
+  # that would replace every other target's corpus. No build cache: the repo's Rust caches
+  # already press GitHub's 10 GB ceiling, and a cold build fits (`docs/tooling/ci.md` § Slow
+  # checks cadence). Before fuzzing, every seed runs twice and the two runs' trace digests
+  # must match; after, the corpus and libFuzzer's log upload as `fuzz-seq-corpus`.
+  fuzz-write-sequences:
+    name: Fuzz write sequences
+    runs-on: ubuntu-latest
+    # The Sunday hunt's 300 minutes plus setup, a cold build, and the uploads; GitHub's
+    # hosted cap is 360. Only a cap: a 30-minute night ends in about 60.
+    timeout-minutes: 350
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Install mise
+        uses: ./.github/actions/install-mise
+
+      - name: Install tools with mise
+        run: mise install
+
+      - name: Keep only the pinned Rust toolchain
+        uses: ./.github/actions/pinned-rust-toolchain
+
+      - name: Cache fuzz corpus
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: fuzz/corpus/write_sequences
+          key: fuzz-seq-corpus-${{ github.run_id }}
+          restore-keys: |
+            fuzz-seq-corpus-
+
+      # Same reason as the fuzz job: `cmdr-fs` links `libacl` on Linux.
+      - name: Install native build dependencies
+        uses: ./.github/actions/tauri-linux-deps
+        timeout-minutes: 20
+
+      - name: Build check tool
+        run: go build -o check .
+        working-directory: ./scripts/check
+
+      - name: Install nightly toolchain (for cargo-fuzz)
+        run: rustup toolchain install "$(./scripts/check/check --print-nightly)" --profile minimal
+
+      - name: Pick the fuzzing time
+        id: length
+        env:
+          EVENT: ${{ github.event_name }}
+          ASKED: ${{ inputs.write_sequences_seconds }}
+        run: |
+          if [[ "$EVENT" == workflow_dispatch ]]; then
+            seconds="$ASKED"
+          elif [[ "$(date -u +%u)" == 7 ]]; then
+            seconds=18000
+          else
+            seconds=1800
+          fi
+          echo "seconds=$seconds" >> "$GITHUB_OUTPUT"
+
+      # The seeds twice, each run writing one digest per input (`CMDR_SEQ_DIGEST_OUT`), and
+      # the two folders must match: the same input made the same calls, events, and final
+      # state. The flags and target dir are `fuzzTargetRustflags`' (`desktop-rust-fuzz.go`),
+      # so the run below reuses this build.
+      - name: Check the seeds run deterministically
+        working-directory: ./fuzz
+        env:
+          RUSTFLAGS: --cfg tokio_unstable
+        run: |
+          nightly="$(../scripts/check/check --print-nightly)"
+          cargo install cargo-fuzz --version "$(../scripts/check/check --print-cargo-fuzz-version)" --locked
+          for run in first second; do
+            mkdir -p "$RUNNER_TEMP/digests/$run"
+            CMDR_SEQ_DIGEST_OUT="$RUNNER_TEMP/digests/$run" cargo "+$nightly" fuzz run -O -a \
+              --target-dir target/rustflags/write_sequences write_sequences seeds/write_sequences -- -runs=0
+          done
+          diff -r "$RUNNER_TEMP/digests/first" "$RUNNER_TEMP/digests/second"
+          echo "$(ls "$RUNNER_TEMP/digests/first" | wc -l) inputs, equal digests on both runs"
+
+      - name: Run the fuzz
+        run: ./scripts/check/check --check desktop-rust-fuzz --ci
+        env:
+          CMDR_FUZZ_TARGETS: write_sequences
+          CMDR_FUZZ_SECONDS: ${{ steps.length.outputs.seconds }}
+          CMDR_FUZZ_LOG_DIR: ${{ runner.temp }}/fuzz-logs
+
+      # What the yield report reads (`docs/specs/generated-sequences-plan.md`): the grown
+      # corpus (the witness cell replays it for unreached routes) and libFuzzer's log
+      # (coverage and exec/s as the run went). An Actions cache can't be downloaded.
+      - name: Upload the corpus and the fuzz log
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: fuzz-seq-corpus
+          path: |
+            fuzz/corpus/write_sequences/
+            ${{ runner.temp }}/fuzz-logs/
+          retention-days: 14
+          if-no-files-found: ignore
+
+      - name: Upload fuzz findings
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: fuzz-seq-artifacts
           path: fuzz/artifacts/
           if-no-files-found: ignore
 
@@ -274,6 +396,46 @@ jobs:
 
       - name: Run property mutants
         run: ./scripts/check/check --check desktop-rust-property-mutants --ci
+        env:
+          # Its own job below: each of its records rebuilds cmdr-operations under ASan.
+          CMDR_MUTANT_SKIP_PROPERTIES: fuzz:write_sequences
+
+  # The `write_sequences` fuzz target's records (`fuzz/fuzz_targets/write_sequences.mutants.json`):
+  # one per oracle message, at most 12, each a rebuild of cmdr-operations under ASan. No build
+  # cache, for the same reason as above.
+  property-mutants-write-sequences:
+    name: Property mutants (write sequences)
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Install mise
+        uses: ./.github/actions/install-mise
+
+      - name: Install tools with mise
+        run: mise install
+
+      - name: Keep only the pinned Rust toolchain
+        uses: ./.github/actions/pinned-rust-toolchain
+
+      - name: Install native build dependencies
+        uses: ./.github/actions/tauri-linux-deps
+        timeout-minutes: 20
+
+      - name: Build check tool
+        run: go build -o check .
+        working-directory: ./scripts/check
+
+      - name: Install nightly toolchain (for cargo-fuzz)
+        run: rustup toolchain install "$(./scripts/check/check --print-nightly)" --profile minimal
+
+      - name: Run property mutants
+        run: ./scripts/check/check --check desktop-rust-property-mutants --ci
+        env:
+          CMDR_MUTANT_PROPERTIES: fuzz:write_sequences
 
   # ===========================================
   # Pre-release gates
@@ -416,7 +578,18 @@ jobs:
   # `.github/actions/red-run-issue`, shared with `codeql.yml`.
   report:
     name: Open or close the red-run issue
-    needs: [dependency-checks, fuzz, miri, property-mutants, pre-release, website-docker, smb-soak]
+    needs:
+      [
+        dependency-checks,
+        fuzz,
+        fuzz-write-sequences,
+        miri,
+        property-mutants,
+        property-mutants-write-sequences,
+        pre-release,
+        website-docker,
+        smb-soak,
+      ]
     if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5

@@ -331,9 +331,9 @@ in one landing (the rename onto the name and the original's way back), and a ste
 A detector reads calls made, not calls that succeeded: a swap whose rename was refused still took the route.
 
 `CMDR_SEQ_WITNESS_DIR=<dir>` replays every input in a folder (a grown corpus) and prints each route none reached, plus
-every input that fails (`seeds_tests.rs::print_the_routes_a_corpus_never_reached`). Run it with
-`cargo test -p cmdr-operations --features testing,fuzzing --lib print_the_routes -- --nocapture`: a corpus takes longer
-than nextest's 8 s cap.
+every input that fails with its message's first line (`seeds_tests.rs::print_the_routes_a_corpus_never_reached`). Run it
+with `cargo test -p cmdr-operations --features testing,fuzzing --lib print_the_routes -- --nocapture`: a corpus takes
+longer than nextest's 8 s cap.
 
 ## The fuzz entry and the digest mode (`mod.rs`)
 
@@ -341,6 +341,26 @@ than nextest's 8 s cap.
 With `CMDR_SEQ_DIGEST_OUT=<dir>` it also writes `<dir>/<hex of the input's hash>` holding the run's digest, so the
 lane's determinism step can run the seeds twice and diff the two folders (`mod_tests.rs` proves it writes one file per
 input). The hash is `DefaultHasher::new()`'s, keyed alike in every process of one toolchain.
+
+## The fuzz target and its jobs
+
+- **The target** is `fuzz/fuzz_targets/write_sequences.rs`, one call to `write_sequences`, built with
+  `--cfg tokio_unstable` into its own target dir (`fuzz/DETAILS.md` § "Running and reproducing").
+- **Its mutant records** (`fuzz/fuzz_targets/write_sequences.mutants.json`): one per oracle message, 11, each a one-line
+  engine bug the message is there to catch, caught on a committed seed where that clause is the FIRST to fire (the
+  clauses assert in a fixed order, `step.rs`, and the lane prints only the first panic). Two clauses are narrow enough
+  that only an indirect bug reaches them first: "user bytes lost" (clauses 2–7 claim every byte a transfer touches) is
+  caught through a zip edit's stale-temp reap taking the archive's neighbors, and "dest-only file changed" through the
+  copy's stale-temp reap taking a file in the destination folder. A blanket Overwrite of a folder onto a folder never
+  reaches `apply_volume_conflict_resolution` (dir-vs-dir merges before the policy is read), so its displaced-aside arm
+  can't stand for clause 2. Two records need inputs no other seed reaches, listed in `seeds.rs` beside the rest.
+- **Trying a mutant**: apply it, then run the witness-dir cell over `fuzz/seeds/write_sequences/` (§ "Routes"): it
+  prints every failing seed with its message's first line, so the seed where the record's clause fires first reads off
+  it in about 20 s, against a 2-minute ASan rebuild per try in the fuzz build.
+- **CI** (`.github/workflows/slow-checks.yml`, `docs/tooling/ci.md` § Slow checks cadence): `fuzz-write-sequences` runs
+  the seeds twice under `CMDR_SEQ_DIGEST_OUT` and diffs the two folders, then fuzzes for 30 minutes (five hours on a
+  scheduled Sunday) and uploads the corpus and libFuzzer's log as `fuzz-seq-corpus`; `property-mutants-write-sequences`
+  runs the records. Neither the `fuzz` nor the `property-mutants` job builds or runs this target.
 
 ## Shrinking (`shrink.rs`)
 

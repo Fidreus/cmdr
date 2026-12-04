@@ -74,6 +74,12 @@
   address is within its cap, a host is a DNS name and nothing else (which is all that leaves the machine), a record
   yields at most 16 sources, and a well-formed record reads back as the strings it holds.
 
+- `write_sequences`: the write engine, not a parser. The input decodes to a short program over a pair of
+  `InMemoryVolume`s, each playing a real backend (copies, moves, deletes, zip steps, each with an interrupt at an exact
+  volume call), run through the managed starts on one paused runtime, every step judged by the step oracle; a finding is
+  a clause's panic. Its 11 oracle messages each have a mutant record; seeds are written from
+  `crates/cmdr-operations/src/fuzzing/seeds.rs`, never by hand. Everything about it: that folder's `DETAILS.md`.
+
 ## Running and reproducing
 
 - Everything: `pnpm check fuzz` (`CMDR_FUZZ_SECONDS=600` for a real hunt). Per target, from `fuzz/`:
@@ -95,9 +101,15 @@
   so a flagged and an unflagged build sharing `target/` would rebuild the whole graph each time a run switched between
   them; under `target/` it still rides the fuzz job's build cache. Reproduce a flagged target the same way:
   `RUSTFLAGS='--cfg tokio_unstable' cargo +<nightly> fuzz run -O -a --target-dir target/rustflags/write_sequences write_sequences <input>`.
-- **CI's long run** (`slow-checks.yml`, nightly): 20 minutes per target, about 220 minutes in all, under a 300-minute
-  job timeout. The grown corpus is cached run to run; a target's corpus past 32 MiB (`fuzzCorpusBudget`) is minimized
-  with `cargo fuzz cmin` after its run, so the cache stays far below GitHub's 10 GB ceiling.
+- **CI's long run** (`slow-checks.yml`, nightly): 20 minutes per target but `write_sequences`, about 260 minutes in all,
+  under a 300-minute job timeout. `write_sequences` runs in its own job, `fuzz-write-sequences`: 30 minutes a night and
+  five hours when the scheduled run falls on a Sunday (UTC), after a step that runs every seed twice and diffs their
+  trace digests (`CMDR_SEQ_DIGEST_OUT`); it uploads its grown corpus and libFuzzer log (`CMDR_FUZZ_LOG_DIR`) as
+  `fuzz-seq-corpus` (14 days) and a finding as `fuzz-seq-artifacts`. Its mutant records run in
+  `property-mutants-write-sequences`. **Why apart**: a cmdr-operations ASan build plus 20 more minutes would push the
+  `fuzz` job past its timeout, and each of its records rebuilds that crate (`docs/tooling/ci.md` § Slow checks cadence).
+  The grown corpus is cached run to run; a target's corpus past 32 MiB (`fuzzCorpusBudget`) is minimized with
+  `cargo fuzz cmin` after its run, so the cache stays far below GitHub's 10 GB ceiling.
 - A finding lands in `artifacts/<target>/` (CI uploads it as `fuzz-artifacts`). Reproduce with
   `cargo +<nightly> fuzz run -O -a <target> artifacts/<target>/<file>`; minimize with `fuzz tmin`.
 - Then: a regression test in the owning crate, red first, then the fix. Copy the input into `seeds/<target>/` once it

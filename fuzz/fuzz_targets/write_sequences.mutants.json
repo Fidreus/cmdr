@@ -1,0 +1,103 @@
+{
+  "mutants": [
+    {
+      "property": "fuzz:write_sequences",
+      "why": "the remote zip edit's stale-temp reap matches every file beside the archive, so an edit deletes its neighbors",
+      "file": "crates/cmdr-operations/src/archive_edit/remote.rs",
+      "find": "if entry.is_directory || !entry.name.starts_with(&prefix) {",
+      "replace": "if entry.is_directory || entry.name == file_name || prefix.is_empty() {",
+      "input": "fuzz/seeds/write_sequences/a-delete-inside-a-zip-rewrites-it",
+      "expect": "user bytes lost"
+    },
+    {
+      "property": "fuzz:write_sequences",
+      "why": "the copy's stale-temp reap takes every file in the destination folder for a leftover temp, so a merge deletes files the source doesn't shadow",
+      "file": "crates/cmdr-operations/src/transfer/volume/cleanup.rs",
+      "find": "&& entry.name.contains(TEMP_INFIX)",
+      "replace": "&& !entry.name.starts_with(TEMP_INFIX)",
+      "input": "fuzz/seeds/write_sequences/a-local-disk-copies-onto-a-share",
+      "expect": "dest-only file changed"
+    },
+    {
+      "property": "fuzz:write_sequences",
+      "why": "a copy into a zip runs as a move, so it removes its sources once the swap lands",
+      "file": "crates/cmdr-operations/src/archive_edit/copy_into.rs",
+      "find": "let operation_type = if prov.subkind == ArchiveSubkind::Compress {",
+      "replace": "let is_move = is_move || prov.subkind != ArchiveSubkind::Compress; let operation_type = if prov.subkind == ArchiveSubkind::Compress {",
+      "input": "fuzz/seeds/write_sequences/a-copy-into-a-zip-on-a-share-pulls-it-rewrites-it-and-swaps-it-in",
+      "expect": "a copy changed its source"
+    },
+    {
+      "property": "fuzz:write_sequences",
+      "why": "OverwriteOlder stats the source twice, so it reads every clash as not older and skips an overwrite the person approved",
+      "file": "crates/cmdr-operations/src/transfer/volume/conflict.rs",
+      "find": "let dst_t = dest.stat(state).await?.and_then(|m| m.modified_at);",
+      "replace": "let dst_t = source.stat(state).await?.and_then(|m| m.modified_at);",
+      "input": "fuzz/seeds/write_sequences/an-overwriteolder-copy-replaces-the-older-files-and-skips-the-rest",
+      "expect": "approved delivery missing"
+    },
+    {
+      "property": "fuzz:write_sequences",
+      "why": "a move into a zip that skipped a clash still deletes every source, the skipped one included",
+      "file": "crates/cmdr-operations/src/archive_edit/copy_into.rs",
+      "find": "let should_delete = is_move && plan.skipped_count == 0;",
+      "replace": "let should_delete = is_move;",
+      "input": "fuzz/seeds/write_sequences/a-move-into-a-zip-that-skips-a-clash-keeps-every-source",
+      "expect": "a move removed a source that didn't land"
+    },
+    {
+      "property": "fuzz:write_sequences",
+      "why": "a swap whose landing after the aside is refused doesn't put the original back, so the archive's name stays empty",
+      "file": "crates/cmdr-operations/src/transfer/staged_write_landing_aside.rs",
+      "find": "Some(aside) => aside.put_back(dest_volume).await,",
+      "replace": "Some(aside) => Some(aside).filter(|_| false),",
+      "input": "fuzz/seeds/write_sequences/a-zip-edit-whose-landing-after-the-aside-is-refused-puts-the-original-back",
+      "expect": "the archive is torn"
+    },
+    {
+      "property": "fuzz:write_sequences",
+      "why": "the volume rollback counts its first entry reversed without removing it, so the outcome says rolled back while a new file stays",
+      "file": "crates/cmdr-operations/src/transfer/volume/cleanup.rs",
+      "find": "let result = reverse_written_file(&runtime, volume, &entry).await;",
+      "replace": "let result = if tally.processed() == 0 { ItemResult::Reversed } else { reverse_written_file(&runtime, volume, &entry).await };",
+      "input": "fuzz/seeds/write_sequences/a-rollback-after-the-first-landing-takes-it-back",
+      "expect": "a rollback left new files"
+    },
+    {
+      "property": "fuzz:write_sequences",
+      "why": "a refused landing's temp is stat'd instead of deleted and then reads as gone, so it stays with nothing reporting it",
+      "file": "crates/cmdr-operations/src/transfer/recovered_name.rs",
+      "find": "match dest_volume.delete(temp.app()).await {",
+      "replace": "match dest_volume.get_metadata(temp.app()).await.map(|_| ()) {",
+      "input": "fuzz/seeds/write_sequences/a-zip-edit-whose-one-step-swap-is-refused-keeps-the-original",
+      "expect": "a temp was left unreported"
+    },
+    {
+      "property": "fuzz:write_sequences",
+      "why": "the settle guard's drop skips its emit, so the frontend never learns the operation's work is over",
+      "file": "crates/cmdr-operations/src/state/settled_guard.rs",
+      "find": "let Some(inner) = self.inner.take() else { return };",
+      "replace": "let Some(inner) = self.inner.take().filter(|_| false) else { return };",
+      "input": "fuzz/seeds/write_sequences/a-local-disk-copies-onto-a-share",
+      "expect": "the operation never settled"
+    },
+    {
+      "property": "fuzz:write_sequences",
+      "why": "the settle guard emits `write-settled` twice",
+      "file": "crates/cmdr-operations/src/state/settled_guard.rs",
+      "find": "inner.sink.emit_settled(WriteSettledEvent {",
+      "replace": "inner.sink.emit_settled(WriteSettledEvent { operation_id: inner.operation_id.clone(), operation_type: inner.operation_type.clone(), volume_id: inner.volume_id.clone() }); inner.sink.emit_settled(WriteSettledEvent {",
+      "input": "fuzz/seeds/write_sequences/a-local-disk-copies-onto-a-share",
+      "expect": "the operation settled twice"
+    },
+    {
+      "property": "fuzz:write_sequences",
+      "why": "the volume delete returns without emitting `write-complete`, so the operation settles with no outcome",
+      "file": "crates/cmdr-operations/src/delete/volume_walker.rs",
+      "find": "events.emit_complete(WriteCompleteEvent {",
+      "replace": "std::mem::drop(WriteCompleteEvent {",
+      "input": "fuzz/seeds/write_sequences/a-touch-a-delete-and-a-cross-move-in-one-program",
+      "expect": "the operation ended with no outcome"
+    }
+  ]
+}

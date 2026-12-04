@@ -155,8 +155,9 @@ fn the_seeds_name_every_route() {
 }
 
 /// Replays every input in the folder `CMDR_SEQ_WITNESS_DIR` names (a grown
-/// corpus) and prints each route none of them reached. With the variable
-/// unset it does nothing.
+/// corpus) and prints each route none of them reached, plus every input that
+/// fails with its message's first line (the clause, so a mutant's catching
+/// seeds read off it). With the variable unset it does nothing.
 #[test]
 #[allow(clippy::print_stdout, reason = "a hand-run cell prints the routes a corpus missed")]
 fn print_the_routes_a_corpus_never_reached() {
@@ -177,9 +178,18 @@ fn print_the_routes_a_corpus_never_reached() {
         inputs += 1;
         match catch_unwind(AssertUnwindSafe(|| run_program(&program))) {
             Ok(ran) => reached.extend(routes::reached(&program, &ran)),
-            Err(_) => {
+            Err(panic) => {
                 failed += 1;
-                println!("fails (shrink it with CMDR_SEQ_SHRINK): {}", path.display());
+                let message = panic
+                    .downcast_ref::<String>()
+                    .map(String::as_str)
+                    .or_else(|| panic.downcast_ref::<&str>().copied())
+                    .unwrap_or("a panic with no message");
+                let first_line = message.lines().next().unwrap_or_default();
+                println!(
+                    "fails (shrink it with CMDR_SEQ_SHRINK): {}\n  {first_line}",
+                    path.display()
+                );
             }
         }
     }

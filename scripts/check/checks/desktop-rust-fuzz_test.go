@@ -189,3 +189,20 @@ func TestFuzzMaxLenMatchesTheWriteSequencesDecoder(t *testing.T) {
 		t.Errorf(`fuzzTargetMaxLen["write_sequences"] = %d, but the decoder's MAX_INPUT_LEN is %d`, got, want)
 	}
 }
+
+func TestKeepFuzzLog_WritesTheRunsOutputUnderItsTarget(t *testing.T) {
+	dir := filepath.Join(t.TempDir(), "logs")
+	if err := keepFuzzLog(dir, "write_sequences", "#1 INITED cov: 7\n"); err != nil {
+		t.Fatal(err)
+	}
+	got, err := os.ReadFile(filepath.Join(dir, "write_sequences.log"))
+	if err != nil || string(got) != "#1 INITED cov: 7\n" {
+		t.Errorf("got %q, %v", got, err)
+	}
+}
+
+func TestKeepFuzzLog_NoDirKeepsNothing(t *testing.T) {
+	if err := keepFuzzLog("", "write_sequences", "output"); err != nil {
+		t.Errorf("got %v", err)
+	}
+}

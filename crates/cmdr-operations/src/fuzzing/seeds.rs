@@ -2,7 +2,8 @@
 //! one per backend row, each reaching the route that row's personality picks,
 //! a few that run every step kind, one per interrupt kind, one per zip step
 //! kind, one per phase of a remote zip edit with a fault or a pause in it,
-//! and the fixed findings #1695 and #1696, as `judge_tests.rs` pins them.
+//! the inputs two of the target's mutant records need, and the fixed
+//! findings #1695 and #1696, as `judge_tests.rs` pins them.
 
 use super::personality::{Backend, OUTAGE_BIT, Pair, Personality};
 use super::program::{
@@ -457,6 +458,35 @@ pub(crate) const SEEDS: &[Seed] = &[
         name: "a zip edit whose landing after the aside is refused puts the original back",
         program: || zip_edit_phase(Backend::Sftp, InterruptKind::Fail(Fault::Io), 5),
         routes: &[Route::ArchiveEdit, Route::SwapThroughAside],
+    },
+    // Inputs a mutant record needs that no seed above reaches
+    // (`fuzz/fuzz_targets/write_sequences.mutants.json`).
+    Seed {
+        name: "an OverwriteOlder copy replaces the older files and skips the rest",
+        program: || Program {
+            world: world(Layout::Mirrored, two(Backend::Mtp, Backend::Sftp), 3, 7),
+            steps: vec![step(
+                StepKind::Copy,
+                Side::A,
+                0b111,
+                0,
+                ConflictResolution::OverwriteOlder,
+            )],
+        },
+        routes: &[Route::SwapThroughAside],
+    },
+    Seed {
+        name: "a move into a zip that skips a clash keeps every source",
+        program: || {
+            zip_program(
+                StepKind::MoveIntoZip,
+                Side::B,
+                0b1111,
+                ConflictResolution::Skip,
+                ZipEditKind::Delete,
+            )
+        },
+        routes: &[Route::OneStepReplace],
     },
     // Past findings, as `judge_tests.rs` pins them.
     Seed {

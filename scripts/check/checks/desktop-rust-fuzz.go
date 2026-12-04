@@ -14,6 +14,10 @@ import (
 // differs. Pinned like every other tool install (`checks/CLAUDE.md`).
 const cargoFuzzVersion = "0.13.2"
 
+// CargoFuzzVersion exposes the pin to the CLI (`--print-cargo-fuzz-version`), so a
+// workflow step that runs cargo-fuzz before the lane installs the same version.
+func CargoFuzzVersion() string { return cargoFuzzVersion }
+
 // defaultFuzzSeconds is each target's run time when `CMDR_FUZZ_SECONDS` is unset:
 // a smoke that drives every target past its seeds, not a hunt. Longer hunts set it.
 const defaultFuzzSeconds = 60
@@ -76,7 +80,8 @@ const fuzzCorpusBudget = 32 << 20
 // gitignored corpus that grows run to run. A crash, OOM, or hang fails the lane
 // with the fuzzer's report and the artifact path; `fuzz/DETAILS.md` has the
 // reproduce-and-fix loop. `CMDR_FUZZ_TARGETS` / `CMDR_FUZZ_SKIP_TARGETS`
-// (comma-separated) narrow the targets it builds and runs (selectNamed).
+// (comma-separated) narrow the targets it builds and runs (selectNamed), and
+// `CMDR_FUZZ_LOG_DIR` keeps each run's libFuzzer log there (keepFuzzLog).
 func RunFuzz(ctx *CheckContext) (CheckResult, error) {
 	fuzzDir := filepath.Join(ctx.RootDir, "fuzz")
 	seconds := defaultFuzzSeconds
@@ -284,7 +289,11 @@ func runFuzzTarget(fuzzDir, target string, seconds int) (finding string, err err
 		}
 		runCmd.Env = append(env, "ASAN_OPTIONS="+override.asanOptions)
 	}
-	if output, err := RunCommand(runCmd, true); err != nil {
+	output, err := RunCommand(runCmd, true)
+	if logErr := keepFuzzLog(os.Getenv("CMDR_FUZZ_LOG_DIR"), target, output); logErr != nil {
+		return "", logErr
+	}
+	if err != nil {
 		if report := fuzzFindingReport(output); strings.TrimSpace(report) != "" {
 			return report, nil
 		}
@@ -297,6 +306,22 @@ func runFuzzTarget(fuzzDir, target string, seconds int) (finding string, err err
 		}
 	}
 	return "", nil
+}
+
+// keepFuzzLog writes one target run's whole output (libFuzzer's log: coverage,
+// corpus size, and exec/s as the run went) to `<dir>/<target>.log`, so a CI job
+// can upload it. `CMDR_FUZZ_LOG_DIR` names dir; empty keeps nothing.
+func keepFuzzLog(dir, target, output string) error {
+	if dir == "" {
+		return nil
+	}
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return fmt.Errorf("couldn't keep the %s fuzz log: %w", target, err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, target+".log"), []byte(output), 0o644); err != nil {
+		return fmt.Errorf("couldn't keep the %s fuzz log: %w", target, err)
+	}
+	return nil
 }
 
 // unpackLargeSeeds writes each `fuzz/large-seeds/<target>/*.gz`, decompressed,

@@ -1054,6 +1054,45 @@ the fuzz job once at the short length and once at the hunt's (the lead triggers 
 both new jobs ran green inside their timeouts (the fuzz job at both lengths, its determinism step included, its corpus
 artifact uploaded), and the existing `fuzz` and `property-mutants` jobs don't build it.
 
+**As built** (correction, M6b): the records, their inputs, and the jobs are in `fuzzing/DETAILS.md` § "The fuzz target
+and its jobs" and `docs/tooling/ci.md` § "Slow checks cadence". Calls made against the plan:
+
+1. **Five mutants differ from the candidates**, each because the candidate couldn't make its clause fire first:
+   - clause 1: the ` (recovered)` rescue needs two refusals in one landing, which no step draws (M6a's call 4), and
+     clauses 2–7 claim every byte a transfer touches. The record breaks the remote zip edit's stale-temp reap so it
+     takes the archive's neighbors (`archive_edit/remote.rs`), on a zip-delete seed.
+   - clause 2: a blanket Overwrite of a folder onto a folder merges before `apply_volume_conflict_resolution` reads the
+     policy (`conflict.rs`' dir-vs-dir short-circuit), so that arm is dead for it (tried: the mutant survived every
+     seed). The record breaks the copy's stale-temp reap so it takes a destination file for a temp (`cleanup.rs`).
+   - clause 3: `routing.rs`' `false` and `true` lines aren't unique one-liners, and `copy_into.rs`' `should_delete`
+     alone deletes nothing (a copy stamps no sources to sweep). The record turns `is_move` on at the top of
+     `archive_copy_into_start`, which is the candidate's bug.
+   - clause 8: `StagedWrite::abandon` meets no temp in any seed (the double writes a file only at the stream's end, and
+     a fault answers without calling it). The record breaks `recovered_name.rs::discard_unplaced_temp`, a refused
+     landing's temp cleanup.
+   - clause 5 is the move INTO a zip (`copy_into.rs`, a move that skipped still deletes every source), since no seed's
+     move out of a zip has a deep skip.
+2. **Two seeds join** for the records no seed reached: an `OverwriteOlder` copy with an older destination, and a move
+   into a zip that skips a clash (40 seeds).
+3. **Tooling the jobs needed**: `CMDR_FUZZ_LOG_DIR` (the lane keeps each run's libFuzzer log for the artifact) and
+   `--print-cargo-fuzz-version` (the determinism step runs cargo-fuzz before the lane installs it; `pinToPrint` moved to
+   `scripts/check/print_pins.go` to keep `main.go` under its length limit). The witness-dir cell prints each failure's
+   first line, which is how the records' inputs were picked.
+4. **The corpus artifact is the grown corpus**, minimized only past the lane's 32 MiB budget, which 56-byte inputs won't
+   reach in phase 1; a forced `cmin` would replay the whole corpus at the end of every night.
+5. **`notify` joined `fuzz/Cargo.toml`'s `[patch.crates-io]`**: `cmdr-archive` already linked it unpatched, and
+   `cmdr-operations` links it too.
+6. **No build cache on either job** (the 10 GB ceiling), as `property-mutants` does. Measured on an Apple-silicon laptop
+   (2026-12-04): a cold build of the target 3 min 47 s, a record's rebuild of cmdr-operations about 2 min (one crate,
+   one core), and `CMDR_MUTANT_PROPERTIES=fuzz:write_sequences pnpm check property-mutants` 27 min for all 11, every one
+   caught by its own message. Twice that on a hosted runner still fits 100 minutes, so `CARGO_INCREMENTAL` wasn't
+   needed; the first nightly gives the hosted number. `fuzz-compile` took 13 s with cmdr-operations new to it.
+7. **Not met yet, by the parallel triage's open findings**: the five-minute local run (`CMDR_FUZZ_SECONDS=300`) hit
+   Yield 8 after about three minutes (`/box (1).zip` moved into `/box.zip`, clause 5), so the lane isn't clean for five
+   minutes, and every nightly will be red on 8 or 9 until they're triaged: land this after their fixes, or expect the
+   `slow-checks` issue. The `workflow_dispatch` runs (both lengths) need a push, so the lead triggers them; a dispatch
+   runs every slow job, not only these two. LeakSanitizer is Linux-only, so the first CI run is its first verdict.
+
 ### M7: docs and the yield report
 
 (Review round 3 folded the old weekly-hunt milestone into M6b's fuzz job and dropped the local one-hour hunt: an hour on
