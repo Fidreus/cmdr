@@ -969,8 +969,11 @@ from two folders, twin folders merging, twins onto a share that composes new nam
 still overwritten), `move_op/batch_landing_tests.rs` (both local move engines and the local copy), and the harness's
 minimal program (`../fuzzing/judge_tests.rs::a_move_of_two_form_twins_under_overwrite_loses_neither`).
 
-Known gap: the local cross-FS move stages each source at `staging/<leaf>`, so one name from two folders under Rename
-stops the move with both sources kept instead of landing both (#1692).
+The local cross-FS move stages each top-level source at `staging/<leaf>`, and a later source whose leaf an earlier one
+already takes (case- and form-folded) at `staging/.cmdr-apart-<n>/<leaf>` (`named_destination.rs::Landings::apart`), so
+Phase 3 finds every staged copy where its source's landing says and sends the repeat through the final destination's
+conflict step like any clash. ❗ Regression anchor (#1692): staged under one name, the second `x.txt`'s Rename pick
+inside staging (`x (1).txt`) was never where Phase 3 looked, and the move stopped with `SourceNotFound`.
 
 ### Who may commit a `CopyTransaction` bare, and why exactly one caller may
 

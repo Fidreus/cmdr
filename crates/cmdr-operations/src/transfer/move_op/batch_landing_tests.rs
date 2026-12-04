@@ -80,13 +80,6 @@ fn a_local_move_of_one_name_from_two_folders_keeps_both_under_every_policy() {
             ConflictResolution::Skip,
             ConflictResolution::Rename,
         ] {
-            // The cross-FS engine stages every source at `staging/<leaf>`, so a
-            // Rename's ` (1)` pick inside staging leaves the second source with
-            // no staged copy at its leaf, and the move stops with both sources
-            // kept (#1692).
-            if cross_fs && policy == ConflictResolution::Rename {
-                continue;
-            }
             let (survivors, prompts) = move_one_name_twice(cross_fs, policy, false);
             assert_eq!(survivors, both(), "cross_fs={cross_fs} {policy:?}");
             assert_eq!(prompts, 0, "cross_fs={cross_fs} {policy:?}: nobody is asked");
@@ -109,8 +102,41 @@ fn a_local_move_of_one_name_from_two_folders_under_stop_skips_without_asking() {
 #[test]
 fn a_local_move_of_one_folder_name_from_two_folders_keeps_both_files_inside() {
     for cross_fs in [false, true] {
-        let (survivors, _) = move_one_name_twice(cross_fs, ConflictResolution::Overwrite, true);
-        assert_eq!(survivors, both(), "cross_fs={cross_fs}");
+        for policy in [ConflictResolution::Overwrite, ConflictResolution::Rename] {
+            let (survivors, _) = move_one_name_twice(cross_fs, policy, true);
+            assert_eq!(survivors, both(), "cross_fs={cross_fs} {policy:?}");
+        }
+    }
+}
+
+/// ❗ Regression anchor (#1692): the cross-FS engine staged every source at
+/// `staging/<leaf>`, so the second `x.txt`'s Rename pick inside staging
+/// (`x (1).txt`) was never where Phase 3 looked, and the move stopped with
+/// `SourceNotFound`. Under Rename both land at the destination, beside each
+/// other, and both sources go, as on the same-FS engine.
+#[test]
+fn a_local_move_of_one_name_from_two_folders_under_rename_lands_both_and_takes_both_sources() {
+    for cross_fs in [false, true] {
+        let engine = TestOperations::new();
+        let tmp = tempfile::tempdir().unwrap();
+        let (src, dst) = (tmp.path().join("src"), tmp.path().join("dst"));
+        fs::create_dir_all(&dst).unwrap();
+        let mut sources = Vec::new();
+        for (dir, content) in [("a", FIRST), ("b", SECOND)] {
+            fs::create_dir_all(src.join(dir)).unwrap();
+            fs::write(src.join(dir).join("x.txt"), content).unwrap();
+            sources.push(src.join(dir).join("x.txt"));
+        }
+        let op_id = format!("batch-landing-rename-{cross_fs}");
+        let run = if cross_fs {
+            run_cross_fs_move(&engine, &sources, &dst, ConflictResolution::Rename, &op_id)
+        } else {
+            run_same_fs_move(&engine, &sources, &dst, ConflictResolution::Rename, &op_id)
+        };
+        run.unwrap_or_else(|e| panic!("{op_id}: {e:?}"));
+        assert_eq!(contents_under(&dst), both(), "{op_id}: both landed");
+        assert!(dst.join("x.txt").exists() && dst.join("x (1).txt").exists(), "{op_id}");
+        assert!(contents_under(&src).is_empty(), "{op_id}: both sources went");
     }
 }
 
