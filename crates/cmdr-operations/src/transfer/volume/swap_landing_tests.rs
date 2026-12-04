@@ -520,3 +520,116 @@ type ListingRow = FileEntry;
 fn unwatched_state(engine: &TestOperations) -> WriteOperationState {
     engine.new_operation_state(std::time::Duration::ZERO)
 }
+
+/// A destination whose rename of a temp onto `/notes.txt` HAPPENS and still
+/// answers a refusal (the reply lost after the server acted), and which can't
+/// stat a temp at all. Optionally the rename doesn't happen either, so a test
+/// can tell "landed, unprovable from the temp" from "never landed".
+struct LandsThenCantSayAboutTheTemp {
+    inner: Arc<InMemoryVolume>,
+    goes_through: bool,
+}
+
+fn is_a_temp(path: &AppPath) -> bool {
+    path.to_text().is_ok_and(|text| text.contains(".cmdr-tmp-"))
+}
+
+impl Volume for LandsThenCantSayAboutTheTemp {
+    forward_volume_methods!(inner =>
+        name, root, list_directory, exists, is_directory, create_file,
+        create_directory, delete, get_space_info, supports_streaming, open_read_stream,
+        supports_unknown_length_writes, write_from_stream,
+    );
+    fn as_any(&self) -> &dyn std::any::Any {
+        self
+    }
+    fn get_metadata<'a>(
+        &'a self,
+        path: &'a AppPath,
+    ) -> Pin<Box<dyn Future<Output = Result<FileEntry, VolumeError>> + Send + 'a>> {
+        if is_a_temp(path) {
+            return Box::pin(async {
+                Err(VolumeError::IoError {
+                    message: "simulated: the server can't say".into(),
+                    raw_os_error: None,
+                })
+            });
+        }
+        self.inner.get_metadata(path)
+    }
+    fn rename<'a>(
+        &'a self,
+        from: &'a AppPath,
+        to: &'a AppPath,
+        force: bool,
+    ) -> Pin<Box<dyn Future<Output = Result<(), VolumeError>> + Send + 'a>> {
+        Box::pin(async move {
+            if !(is_a_temp(from) && to == app_path!("/notes.txt")) {
+                return self.inner.rename(from, to, force).await;
+            }
+            if self.goes_through {
+                self.inner.rename(from, to, force).await?;
+            }
+            Err(VolumeError::IoError {
+                message: "simulated: the reply never came back".into(),
+                raw_os_error: None,
+            })
+        })
+    }
+}
+
+async fn dest_that_cant_stat_the_temp(goes_through: bool) -> (Arc<InMemoryVolume>, Arc<dyn Volume>) {
+    let inner = dest_holding_the_original(InMemoryVolume::new("Dest")).await;
+    let dest: Arc<dyn Volume> = Arc::new(LandsThenCantSayAboutTheTemp {
+        inner: Arc::clone(&inner),
+        goes_through,
+    });
+    (inner, dest)
+}
+
+/// ❗ The rename onto the vacated name went through, its answer said it
+/// didn't, and the temp's stat can't settle it. The name holds exactly what we
+/// wrote, which is proof enough (nothing else could fill a name the swap
+/// emptied with our bytes), so the swap landed: no put-back over the new data,
+/// and no `NewDataKeptAt` naming a temp that's gone.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_landing_that_answered_a_refusal_with_an_unstatable_temp_reads_the_name() {
+    let engine = TestOperations::new();
+    let (inner, dest) = dest_that_cant_stat_the_temp(true).await;
+
+    let (_, landed) = swap_over_the_original(&engine, &inner, &dest).await;
+    landed.expect("the new bytes are at the name, so the swap landed");
+
+    assert_eq!(
+        contents(&inner, Path::new("/notes.txt")).await.as_deref(),
+        Some(&b"NEW"[..])
+    );
+    assert_eq!(
+        names_in_root(&inner).await,
+        vec!["notes.txt".to_string()],
+        "the original's aside goes once the edit is whole at the name"
+    );
+}
+
+/// The same unstatable temp, but the rename really didn't happen: the name is
+/// provably empty, so the original goes back to it and the temp is a spare
+/// copy. Nothing is reported as rescued.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_refused_landing_with_an_unstatable_temp_and_an_empty_name_puts_the_original_back() {
+    let engine = TestOperations::new();
+    let (inner, dest) = dest_that_cant_stat_the_temp(false).await;
+
+    let (_, landed) = swap_over_the_original(&engine, &inner, &dest).await;
+    let failure = landed.expect_err("the rename never happened");
+
+    assert!(
+        failure.aftermath.is_none(),
+        "nothing was rescued: {:?}",
+        failure.aftermath
+    );
+    assert_eq!(
+        contents(&inner, Path::new("/notes.txt")).await.as_deref(),
+        Some(&b"OLD"[..]),
+        "❗ the user's original is back at its name"
+    );
+}

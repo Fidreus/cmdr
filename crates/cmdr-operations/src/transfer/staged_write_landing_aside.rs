@@ -13,7 +13,7 @@ use super::super::super::recovered_name::{AfterARefusedDelete, FinalizeFailure, 
 use super::super::super::volume::DisplacedDestination;
 use super::{
     CutOffAt, CutOffLanding, Landing, LandingError, Patience, Resumed, cut_off, holds_our_size, landing_not_recorded,
-    rescue, temp_is_gone,
+    rescue,
 };
 use cmdr_fs::log_error::LogError;
 use cmdr_fs::log_private::LogPrivate;
@@ -155,22 +155,69 @@ pub(super) async fn rename_onto_aside(
             landing.original_replaced();
             Err(cut_off(landing, CutOffAt::RenameOntoAside, error))
         }
-        Err(refused) => {
-            if temp_is_gone(dest_volume, &landing).await {
+        Err(refused) => match what_a_refused_landing_left(dest_volume, &landing).await {
+            AfterARefusedLanding::Landed => {
                 log::info!(
                     target: "copy",
-                    "landing: the rename onto {} answered {refused}, but its temp is gone, so it landed",
+                    "landing: the rename onto {} answered {refused}, but our bytes are at the name, so it landed",
                     LogPrivate::file_path(landing.final_path()), refused = LogError(&refused),
                 );
                 landing.original_replaced();
                 landing.settled();
                 landing.discard_aside(dest_volume).await;
-                return Ok(());
+                Ok(())
             }
-            Err(LandingError::Failed(
+            AfterARefusedLanding::NotLanded => Err(LandingError::Failed(
                 put_the_original_back(dest_volume, landing, refused).await,
-            ))
+            )),
+            AfterARefusedLanding::Unknown => {
+                log::warn!(
+                    target: "copy",
+                    "landing: the rename onto {} answered {refused}, and neither its temp nor the name says whether it happened; the original stays at its aside for the volume's next sweep",
+                    LogPrivate::file_path(landing.final_path()), refused = LogError(&refused),
+                );
+                if let Some(aside) = landing.aside.take() {
+                    aside.keep_for_arrival();
+                }
+                Err(LandingError::Failed(refused.into()))
+            }
+        },
+    }
+}
+
+/// Where a rename onto the vacated name that answered a refusal left things.
+enum AfterARefusedLanding {
+    /// The new bytes are at the name: the rename happened, its answer lost.
+    Landed,
+    /// Provably not: the temp is still there, or the name is still empty.
+    NotLanded,
+    /// Neither the temp nor the name can say.
+    Unknown,
+}
+
+/// Reads a refused landing's outcome without guessing. The temp answers
+/// first: there means no landing, gone (with nothing of ours having discarded
+/// it) means the rename happened. ❗ A temp whose stat fails says nothing, and
+/// reading that as "still there" put the original back over a landing that
+/// HAD happened, then reported the gone temp as where the new data was kept
+/// (#591). So the name answers next: the swap emptied it, so a file of exactly
+/// our size there is ours, and an empty name is no landing. Anything else
+/// leaves the aside's record for the sweep, which settles it against the name.
+async fn what_a_refused_landing_left(dest_volume: &Arc<dyn Volume>, landing: &Landing) -> AfterARefusedLanding {
+    match dest_volume.get_metadata(landing.temp.app()).await {
+        Ok(_) => return AfterARefusedLanding::NotLanded,
+        Err(VolumeError::NotFound(_)) if !landing.discard_asked => return AfterARefusedLanding::Landed,
+        Err(_) => {}
+    }
+    if landing.discard_asked {
+        return AfterARefusedLanding::Unknown;
+    }
+    match dest_volume.get_metadata(landing.final_path.app()).await {
+        Ok(entry) if !entry.is_directory && !entry.is_symlink && entry.size == Some(landing.size) => {
+            AfterARefusedLanding::Landed
         }
+        Err(VolumeError::NotFound(_)) => AfterARefusedLanding::NotLanded,
+        _ => AfterARefusedLanding::Unknown,
     }
 }
 

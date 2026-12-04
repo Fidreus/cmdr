@@ -1457,7 +1457,12 @@ known to be in the way. Two shapes, picked by the destination:
   ` (recovered)` name. The temp stays an ordinary `Temp` throughout: the original is never cleared, so the temp is never
   the only copy, and no landing record is needed. A refused move aside takes one stat (`what_a_refused_delete_left`):
   still at its name → the spare temp goes and the refusal is reported; gone after all → the landing goes on; can't tell
-  → the aside record waits for the sweep. A refused landing rename puts the original back
+  → the aside record waits for the sweep. A refused landing rename first reads what it left
+  (`what_a_refused_landing_left`): the temp there → not landed; the temp gone, nothing of ours having discarded it →
+  landed; ❗ the temp's stat failing proves nothing either way, so the name answers (exactly our size → landed, since
+  the swap emptied it; empty → not landed; anything else → the aside stays recorded for the sweep, nothing put back and
+  nothing claimed as rescued). Reading an unanswerable stat as "still there" once put the original back over a landing
+  that had happened and named the gone temp as `NewDataKeptAt` (#591). Not landed puts the original back
   (`DisplacedDestination::put_back`) and discards the temp; only when the original can't go back either does the temp
   leave temp space (` (recovered)`, re-recorded as a landing first), the aside kept for the volume's next arrival. An
   aside the destination won't delete after a landing stays beside the new file, recorded, for the sweep to remove. ❌
@@ -1467,9 +1472,9 @@ known to be in the way. Two shapes, picked by the destination:
 The flags that wait for the final name go on after the commit, at the original's name, as for any staged write
 (`volume/landed_flags.rs`). Pinned by
 `staged_write.rs::tests::{a_swap_moves_the_original_aside_first_and_never_renames_with_force, a_swap_on_an_atomic_replace_backend_lands_in_one_replacing_rename, a_write_over_an_original_stages_and_is_never_single_shot}`,
-`volume/swap_landing_tests.rs`, at all five write sites by `volume/safe_replace_grid_tests.rs`, through an outage by
-`volume/swap_outage_tests.rs` (both shapes), and a crash after every step of a remote zip edit by
-`archive_edit/remote_tests.rs::a_crash_after_any_step_of_the_swap_loses_no_archive`.
+`volume/swap_landing_tests.rs` (an unstatable temp included), at all five write sites by
+`volume/safe_replace_grid_tests.rs`, through an outage by `volume/swap_outage_tests.rs` (both shapes), and a crash after
+every step of a remote zip edit by `archive_edit/remote_tests.rs::a_crash_after_any_step_of_the_swap_loses_no_archive`.
 
 ❗ **The moment the new bytes take the original's name (or may have), the operation stops being rollbackable**
 (`staged_write_landing.rs::Landing::original_replaced` notes it on the journal, `NotRollbackableReason::Overwrote`): the
