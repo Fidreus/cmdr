@@ -645,6 +645,30 @@ existing outage cell and every other `forward_volume_methods!` user's cells gree
 **DONE**: the full forward; `OutageVolume` reachable from a `testing` build with its forwarding mode, `wrap` unchanged;
 a line in `transfer/DETAILS.md` naming both modes.
 
+**As built** (correction, M1b): the macro moved to `transfer/volume/forward_volume_test_support.rs` (the faulty-volume
+file sits near its cap) and has an arm for every trait method but `as_any` and the `playwright-e2e`-gated
+`inject_error`; `forward_volume_tests.rs` parses `cmdr-fs/src/volume/mod.rs` and fails on a method with no arm. Two
+forms: the old list form (existing users untouched, since they name their methods), and a FULL form,
+`forward_volume_methods!(impl Volume for T, inner => every_other_method, field => [..]; gated by check => [..] { fns })`,
+which writes the whole `impl`, so no method reaches a trait default unseen: hand-written `fn`s win, `field => [..]`
+routes names elsewhere, `gated by` runs `self.check()?` first. ScriptedVolume (M2a) should use this form; one full
+forward per module (it defines a helper `macro_rules!`). The server-copy arms swap a `source` that is the wrapper for
+its inner (an `Arc` field), so ScriptedVolume needn't answer `may_copy_on_server_from` itself. ❗ A full forward hands a
+DERIVED method (`open_read_stream_for_copy`, `list_directory_for_scan`, `delete_files`) to the inner whole, past the
+wrapper's own base method, so a wrapper that intercepts calls must route the derived ones to its interception;
+ScriptedVolume counting calls at every layer is fine either way. `OutageVolume::forwarding(inner, lane)` returns an
+`Arc<ForwardingOutageVolume>` (a separate type: one struct can't carry two `impl Volume`s, and hand-writing each trait
+default in a mode branch would copy ~70 default bodies), which `Deref`s to the `OutageVolume` arming API: the session
+methods and every call the outage arms on, plus the defaults built on them, go through the outage; every other `Result`
+call is gated on the session; the rest forwards; `server_copies()` reads the inner's. `connection_state`,
+`connection_generation`, and reconnects stay the session's, so an inner's `with_connection_state` doesn't show through
+(a personality drawing both picks one). The four SMB arming calls panic in forwarding mode. FaultyVolume now also
+forwards M1a's four server answers (`supports_atomic_replace_rename`, `supports_copy_within`, `copy_within`,
+`may_copy_on_server_from`); its other trait defaults are unchanged. The widened module carries a
+`cfg_attr(not(test), allow(dead_code, unused_imports))`, and its one `SystemTime::now` became `crate::rt::wall_now()`
+(clippy's ban only bites outside `cfg(test)`). The capability cells compare one `Answers` struct (27 getters) per volume
+rather than a test per getter.
+
 ### M2a: the fuzzing feature, personalities, and the scripted wrapper
 
 **Scope**: the `fuzzing` feature (implies `testing` and `tokio/test-util`; the self dev-dependency) and `src/fuzzing/`

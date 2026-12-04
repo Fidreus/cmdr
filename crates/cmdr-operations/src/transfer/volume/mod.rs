@@ -132,8 +132,15 @@ mod safety_oracle;
 #[allow(unused_imports, reason = "used by the network scenario suites outside this facade")]
 pub use safety_oracle::{SafetySpec, assert_operation_was_safe};
 
-/// The shared fault injector (`FaultyVolume`) and the forwarding macro every
-/// `Volume` double in this directory builds on.
+/// The forwarding macro every `Volume` double builds on (`forward_volume_methods!`).
+#[cfg(any(test, feature = "testing"))]
+#[path = "forward_volume_test_support.rs"]
+mod forward_volume;
+/// The macro's coverage of the trait, and its full forward over a live inner volume.
+#[cfg(test)]
+mod forward_volume_tests;
+
+/// The shared fault injector (`FaultyVolume`).
 #[cfg(any(test, feature = "testing"))]
 #[path = "faulty_volume_test_support.rs"]
 mod faulty_volume;
