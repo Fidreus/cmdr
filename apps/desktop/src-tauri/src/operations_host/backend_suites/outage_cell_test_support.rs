@@ -56,6 +56,20 @@ impl OperationEventSink for ProgressTap {
     }
 }
 
+/// Captures the cell's log at `warn` and up unless `RUST_LOG` says otherwise.
+/// A failure in these cells is a story across reconnects, and nextest prints a
+/// test's captured output only when it fails, so a CI stall arrives with the
+/// transfer watchdog's table of what every task was doing (it dumps at `warn`
+/// after 20 s without progress, `transfer_probe_watchdog.rs`). `RUST_LOG=copy=debug`
+/// tells the rest locally.
+pub(super) fn capture_warnings() {
+    let _ = env_logger::builder()
+        .is_test(true)
+        .filter_level(log::LevelFilter::Warn)
+        .parse_default_env()
+        .try_init();
+}
+
 /// Runs a copy wait, and if it panics (the copy stopped moving), panics again with
 /// `report()` appended. CI shows a stalled cell as its panic line alone, and two cells
 /// stalled there under load with no way to tell a starved share from a reconnect that
