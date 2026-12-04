@@ -3048,7 +3048,7 @@
     "screenshot": "transfer-error-archive_missing_part.png"
   },
   "errors.write.archiveEntryDamaged.title": "A file in this archive is damaged",
-  "errors.write.archiveEntryDamaged.message": "Cmdr couldn’t unpack {path}, because its data inside the archive is damaged.",
+  "errors.write.archiveEntryDamaged.message": "Cmdr couldn’t unpack “{path}”, because its data inside the archive is damaged.",
   "errors.write.archiveEntryDamaged.suggestion": "Trying again won’t change it. Get a fresh copy of the archive: download it again, or ask whoever sent it for a new one. A download that was cut short is the usual cause.",
   "@errors.write.archiveEntryDamaged.title": {
     "description": "Title of the copy/move error dialog when a file being copied out of an archive (like a .zip) can’t be unpacked, because the archive’s data for it is damaged. Plain text.",

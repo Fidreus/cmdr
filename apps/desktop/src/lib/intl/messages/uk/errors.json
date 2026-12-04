@@ -2035,7 +2035,7 @@
   },
   "errors.write.archiveEntryDamaged.message": "Cmdr не вдалося розпакувати файл «{path}», бо його дані в архіві пошкоджено.",
   "@errors.write.archiveEntryDamaged.message": {
-    "sourceHash": "266f90f"
+    "sourceHash": "e335da8"
   },
   "errors.write.archiveEntryDamaged.suggestion": "Повторна спроба нічого не змінить. Потрібна нова копія архіву: викачайте його ще раз або попросіть відправника надіслати нову. Найчастіше причина в перерваному викачуванні.",
   "@errors.write.archiveEntryDamaged.suggestion": {

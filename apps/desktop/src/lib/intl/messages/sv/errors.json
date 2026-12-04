@@ -2035,7 +2035,7 @@
   },
   "errors.write.archiveEntryDamaged.message": "Cmdr kunde inte extrahera filen ”{path}” eftersom filens data i arkivet är skadade.",
   "@errors.write.archiveEntryDamaged.message": {
-    "sourceHash": "266f90f"
+    "sourceHash": "e335da8"
   },
   "errors.write.archiveEntryDamaged.suggestion": "Att försöka igen ändrar ingenting. Skaffa en ny kopia av arkivet: hämta det igen eller be den som skickade det om en ny. Oftast beror det på en hämtning som avbröts.",
   "@errors.write.archiveEntryDamaged.suggestion": {

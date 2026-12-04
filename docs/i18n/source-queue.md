@@ -85,7 +85,12 @@ the entries (`docs/guides/multi-agent-refactors.md` § Fan-out sweeps).
   2026-12-04 forks went to the `es` run's `values-es-419.json`). The brief could pre-list the Spain-only forms a batch's
   `es` values would need a fork for (including tense: `es-419` forks the compound perfect to the preterite), and flag a
   new key whose sibling is forked. A check could also flag an overlay fork with a branch byte-identical to English. (es,
-  es-419)
+  es-419; the 2026-12-04 damaged-archive batch hit the tense fork only when the es check failed, a second round)
+- `pnpm i18n:check-locale` takes one language per call, so a `--lang all` batch runs it 13 times; give it the
+  `--lang all` that `i18n:apply` has. (all, 2026-12-04 damaged-archive batch)
+- The `cut` concept matches "cut short" (a download cut off) and needed a key-scoped `notMatch` on
+  `errors.write.archiveEntryDamaged.suggestion`; if the phrase recurs, a pattern-level `notMatch` on "cut short" beats
+  one per key. (all)
 - Batch selection: a `--untranslated` brief selector (coverage's definition, so a second locale needs no hand-built
   `keys.txt`), `i18n:apply --keep-rest`, and a way to add keys to a run's batch. (de, nl, sv, fr, cs, ru, uk, hu)
 - "No ruling" terms: show how the catalog already words each one, and any `style.md` / `decisions.md` hit, beside the

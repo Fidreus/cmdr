@@ -2035,7 +2035,7 @@
   },
   "errors.write.archiveEntryDamaged.message": "O Cmdr não conseguiu extrair o arquivo “{path}”, porque os dados dele no arquivo compactado estão danificados.",
   "@errors.write.archiveEntryDamaged.message": {
-    "sourceHash": "266f90f"
+    "sourceHash": "e335da8"
   },
   "errors.write.archiveEntryDamaged.suggestion": "Tentar de novo não vai mudar nada. Obtenha uma cópia nova do arquivo compactado: baixe-o de novo ou peça uma nova para quem o enviou. Um download interrompido é a causa mais comum.",
   "@errors.write.archiveEntryDamaged.suggestion": {

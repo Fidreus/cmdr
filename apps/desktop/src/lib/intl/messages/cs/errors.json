@@ -2035,7 +2035,7 @@
   },
   "errors.write.archiveEntryDamaged.message": "Cmdr nedokázal rozbalit soubor „{path}“, protože jeho data v archivu jsou poškozená.",
   "@errors.write.archiveEntryDamaged.message": {
-    "sourceHash": "266f90f"
+    "sourceHash": "e335da8"
   },
   "errors.write.archiveEntryDamaged.suggestion": "Další pokus nic nezmění. Opatřete si novou kopii archivu: stáhněte ho znovu, nebo požádejte toho, kdo vám ho poslal, o nový. Nejčastější příčinou je přerušené stahování.",
   "@errors.write.archiveEntryDamaged.suggestion": {

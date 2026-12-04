@@ -2035,7 +2035,7 @@
   },
   "errors.write.archiveEntryDamaged.message": "Cmdr 無法解壓縮「{path}」，因為這個檔案在封存檔裡的資料已損壞。",
   "@errors.write.archiveEntryDamaged.message": {
-    "sourceHash": "266f90f"
+    "sourceHash": "e335da8"
   },
   "errors.write.archiveEntryDamaged.suggestion": "再試一次也不會有改變。請換一份新的封存檔：重新下載，或向寄給你的人要一份新的。最常見的原因是下載到一半中斷了。",
   "@errors.write.archiveEntryDamaged.suggestion": {

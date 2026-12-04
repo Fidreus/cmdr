@@ -2034,7 +2034,7 @@
   },
   "errors.write.archiveEntryDamaged.message": "Cmdr 无法解压“{path}”，因为这个文件在压缩文件里的数据已损坏。",
   "@errors.write.archiveEntryDamaged.message": {
-    "sourceHash": "266f90f"
+    "sourceHash": "e335da8"
   },
   "errors.write.archiveEntryDamaged.suggestion": "再试一次也不会有变化。换一份新的压缩文件：重新下载一次，或者向发送者要一份新的。最常见的原因是下载中途被打断。",
   "@errors.write.archiveEntryDamaged.suggestion": {

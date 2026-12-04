@@ -2035,7 +2035,7 @@
   },
   "errors.write.archiveEntryDamaged.message": "Cmdr kon het bestand ‘{path}’ niet uitpakken, omdat de gegevens ervan in het archief beschadigd zijn.",
   "@errors.write.archiveEntryDamaged.message": {
-    "sourceHash": "266f90f"
+    "sourceHash": "e335da8"
   },
   "errors.write.archiveEntryDamaged.suggestion": "Opnieuw proberen verandert daar niets aan. Zorg voor een nieuwe kopie van het archief: download het opnieuw, of vraag de afzender om een nieuwe. Meestal komt het door een download die halverwege is afgebroken.",
   "@errors.write.archiveEntryDamaged.suggestion": {

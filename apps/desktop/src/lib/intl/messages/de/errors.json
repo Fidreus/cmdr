@@ -2035,7 +2035,7 @@
   },
   "errors.write.archiveEntryDamaged.message": "Cmdr konnte die Datei „{path}“ nicht entpacken, weil ihre Daten im Archiv beschädigt sind.",
   "@errors.write.archiveEntryDamaged.message": {
-    "sourceHash": "266f90f"
+    "sourceHash": "e335da8"
   },
   "errors.write.archiveEntryDamaged.suggestion": "Ein neuer Versuch ändert daran nichts. Besorg dir eine neue Kopie des Archivs: Lade es noch einmal herunter oder bitte die Person, die es dir geschickt hat, um eine neue. Meistens liegt es an einem abgebrochenen Download.",
   "@errors.write.archiveEntryDamaged.suggestion": {

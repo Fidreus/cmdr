@@ -2035,7 +2035,7 @@
   },
   "errors.write.archiveEntryDamaged.message": "Cmdr không giải nén được “{path}” vì dữ liệu của tệp này trong tệp nén bị hỏng.",
   "@errors.write.archiveEntryDamaged.message": {
-    "sourceHash": "266f90f"
+    "sourceHash": "e335da8"
   },
   "errors.write.archiveEntryDamaged.suggestion": "Thử lại cũng không thay đổi được gì. Hãy lấy một bản mới của tệp nén: tải lại hoặc nhờ người đã gửi cung cấp bản mới. Nguyên nhân thường gặp là lần tải về bị ngắt giữa chừng.",
   "@errors.write.archiveEntryDamaged.suggestion": {

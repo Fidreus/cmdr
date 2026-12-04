@@ -2035,7 +2035,7 @@
   },
   "errors.write.archiveEntryDamaged.message": "Cmdr no ha podido extraer el archivo “{path}” porque sus datos dentro del archivo comprimido están dañados.",
   "@errors.write.archiveEntryDamaged.message": {
-    "sourceHash": "266f90f"
+    "sourceHash": "e335da8"
   },
   "errors.write.archiveEntryDamaged.suggestion": "Volver a intentarlo no cambiará nada. Consigue una copia nueva del archivo comprimido: vuelve a descargarlo o pide uno nuevo a quien te lo envió. Lo más habitual es que la descarga se haya cortado a medias.",
   "@errors.write.archiveEntryDamaged.suggestion": {
