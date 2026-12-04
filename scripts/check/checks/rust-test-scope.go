@@ -290,6 +290,8 @@ var rustTestScopeRules = []rustScopeRule{
 		Why: "`cmdr-about`'s type-claim test parses the browsable-suffix table so its archive extensions can't drift from it (`sniff.rs`)"},
 	{Glob: "crates/cmdr-fs/src/volume/mod.rs", Effect: scopeReaders, Readers: []string{"cmdr-operations"},
 		Why: "`cmdr-operations`' forwarding test parses the `Volume` trait so a method added without a forwarding arm fails (`transfer/volume/forward_volume_tests.rs`)"},
+	{Glob: "fuzz/seeds/write_sequences/**", Effect: scopeReaders, Readers: []string{"cmdr-operations"},
+		Why: "the generated-sequences replay reads each committed seed file, and a sync test holds them to the programs `fuzzing/seeds.rs` lists"},
 	{Glob: "crates/cmdr-archive/test-fixtures/rar/**", Effect: scopeReaders, Readers: []string{"cmdr-operations"},
 		Why: "the copy engine's one-pass and batch tests copy out of real RAR fixtures (`transfer/volume/sequential_batch_tests.rs`, `copy_sequential_batch_tests.rs`, `strategy_sequential_tests.rs`)"},
 

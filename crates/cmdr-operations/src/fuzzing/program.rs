@@ -280,6 +280,15 @@ pub(crate) fn encode_k(k: u8) -> u8 {
     K_FAR_FROM + far / K_FAR_STEP
 }
 
+/// Every call index the byte format carries, ascending: what the shrinker
+/// may lower a `k` to.
+pub(crate) fn every_k() -> Vec<u8> {
+    let mut all: Vec<u8> = (0..=u8::MAX).map(decode_k).collect();
+    all.sort_unstable();
+    all.dedup();
+    all
+}
+
 /// One step's interrupt: a kind, fired at the step's `k`th volume call.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub(crate) struct Interrupt {

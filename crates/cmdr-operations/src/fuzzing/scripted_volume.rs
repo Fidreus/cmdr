@@ -15,7 +15,7 @@ use cmdr_fs::volume::Volume;
 use crate::transfer::volume::Firing;
 
 /// Which side of the pair a volume plays. A same-volume pair is side A alone.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub(crate) enum Side {
     /// The first side (bytes 1–2 of the input).
     A,

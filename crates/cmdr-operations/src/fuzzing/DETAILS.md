@@ -233,8 +233,11 @@ different calls or ended differently until the named fix.
   runtime: none so far.
 - **Scratch-name uuids** (bit): two leftover temps of one name list in uuid order, so a move or delete walking them took
   them in a different order each run. Fix: every scratch-name mint goes through `cmdr_fs::staging::scratch_uuid()`, and
-  `run_program` turns on `mint_scratch_uuids_in_order()` (one-way, process-wide): a counter in decimal digits, so mint
-  order is listing order under both byte order and the panes' natural sort (hex sorted `…69` after `…6a` there).
+  `run_program` calls `restart_scratch_uuids_in_order()`: a counter in decimal digits, so mint order is listing order
+  under both byte order and the panes' natural sort (hex sorted `…69` after `…6a` there), restarted per program, so
+  every run of an input mints the same names. Restarting bit too: a copy into an archive packs a pulled folder in the
+  local disk's listing order, APFS's name-hash order, so a leftover temp whose name counted on from the last program
+  packed in another place. `run_program` holds a process-wide lock while it runs, since the count is process-wide.
 - **Map order in I/O loops**: three bit and are fixed. `preflight.rs::unsize_unknown_lengths` asked
   `unknown_length_files` in `source_hints` map order (now path order); the double's `list_directory` broke a tie between
   names equal but for case by map order (now by bytes); `move_same.rs`' orphaned displaced destinations went home in map
@@ -255,26 +258,24 @@ different calls or ended differently until the named fix.
   the runtime. Two fixes. The trace admits a pool thread's call only while the runtime's one thread is parked, and holds
   that thread parked until the call is recorded (`scripted_volume.rs::Turnstile`, on the runtime's `on_thread_park` /
   `on_thread_unpark`): the runtime parks only once every task it could run has run, the same point on every run. And a
-  pause releases on the gate's park as well as on its timer (§ "Interrupts"). Left over: two pool threads waiting at one
-  park are admitted in the order they arrive, so an extract the concurrent driver runs three items wide may still order
-  its reads differently; the seeded determinism cell leaves out programs that extract three or more items in one step
-  (`run_tests.rs::extracts_concurrently`), and verdicts hold.
-- **Wall-clock dates from the archive engine** (bit, canonicalized): a rewritten archive is dated by its local working
-  copy, and a folder a copy adds to it by its pulled local folder, on the wall clock, and so is a nested archive entry
-  or a folder later extracted from it. The transcript hashes an archive by its entries (sorted by name, then
-  canonicalized) and writes `<the wall clock>` for an archive's or a folder's date that is neither a seeded instant nor
-  the frozen clock. Left over: a copy into an archive adds a pulled folder's items in the local disk's listing order,
-  and a packed leftover temp's name differs run to run (the uuid counter is process-wide), so their order, and the
-  progress lines that follow it, can differ (one in about 300 zip-heavy programs, 2026-12-04); and a nested archive's
-  deflated size can differ by a byte. Verdicts hold.
+  pause releases on the gate's park as well as on its timer (§ "Interrupts"). Two pool threads waiting at one park are
+  admitted in the order they arrive, which three-wide extracts were suspected to reorder: measured, they don't (seeded
+  build, 2026-12-04: 528 three-wide copies and moves out of a remote archive, 160 of them under an interrupt at calls
+  0–39, run seven and four times each, eight processes side by side; plus 650 zip-heavy random programs with most steps
+  extracting three items, run twice each; every digest equal), so the determinism cell runs them too.
+- **Wall-clock dates from the archive engine** (bit, fixed): the mutator dates the folder entries it adds by
+  `cmdr_fs::rt::wall_now()`, and a rewritten archive and the folders extracted from it took those dates, so a nested
+  archive's bytes (and its deflated size, by a byte) differed run to run. `run_program` freezes that clock at the
+  stores' frozen instant for the program (`cmdr_fs::rt::freeze_wall_clock`, thawed on the way out, a caught panic's
+  included). Measured: over 200 zip-heavy programs no held date reads the wall clock with it (97 did without). So the
+  transcript hashes every file's raw bytes, an archive's too, and prints every date as it is.
 - **`select!` and threads, rechecked for zip steps**: none of the six sites is reachable; a zip edit's preview wait
   (`scan_bridge.rs`) only meets a seeded, finished preview, and the only `std::thread` in `archive_edit/` is fresh
   compression's (`fresh_zip.rs`), which no step starts. `sequential_extract.rs`' `writes` map serves compressed tar
   sources only, which the zip world never builds.
 - **Interrupts**: one firing per step, at a count, from one lock; the pause's task runs on the runtime's virtual clock
   and is stopped at disarm, so nothing it does leaks into the next step. `interrupt_tests.rs` runs every kind twice and
-  compares the firing call and the whole call sequence. A planted partial's scratch name counts on across runs in one
-  process (the uuid counter), so only its presence is compared.
+  compares the firing call and the whole call sequence.
 - **Unbiased `select!`**: no site is reachable from the doubles so far. `scan_bridge.rs` waits only on a claimed live
   preview (the harness seeds none), `scan_walk.rs::unless_stopped` races only a source that `abandons_reads_on_stop`
   (restic), `deadline/mod.rs` only a stall-limited blocking run (no caller in this crate or the double), `liveness.rs`
@@ -288,25 +289,74 @@ different calls or ended differently until the named fix.
   (init-once). The determinism cell runs every input in one process, the fuzz lane's situation.
 - **Results**:
   `RUSTFLAGS='--cfg tokio_unstable' CARGO_TARGET_DIR=target/tokio-unstable cargo nextest run -p cmdr-operations --features fuzzing determinism`
-  passes (every seed and 24 random programs, four runs each, equal digests); by hand, the same cell over 3,000 random
-  programs at two generator seeds (`cargo test`, past nextest's 8 s cap) gave equal digests on every run (2026-12-04).
-  The per-land cells (`every_seed_runs_clean_twice_and_again_in_reverse`, the random-program cell) judge by verdict only
-  and take well under a second.
+  passes (every seed and 24 random programs, four runs each, equal digests, no program left out); by hand, the same cell
+  over 3,000 random programs at two generator seeds (`cargo test`, past nextest's 8 s cap) gave equal digests on every
+  run (2026-12-04). The per-land cells (the replay shards, the random-program cell) judge by verdict only.
 
-## Seeds (`seeds.rs`)
+## Seeds and the replay (`seeds.rs`)
 
-One program per backend row reaching its route, each with a `Witness` list read from the call trace
-(`every_seed_reaches_the_route_it_names`): a Local source onto SMB; an Overwrite onto SMB and NFS with no delete on the
-destination (one-step replace) and onto SFTP with one (the aside); a same-volume copy on SMB, SFTP, and ADB through
-`copy_on_server`; a WebDAV destination; an Overwrite onto S3 with no rename (in place); a same-volume S3 move that
-copies and deletes; an MTP source moved across to SMB; plus one program mixing a touch, a copy, a delete, and a move.
-One more per interrupt kind (`interrupted_copy`: an MTP phone's three files copied into SMB's or WebDAV's inbox, the
-interrupt at the call that lands it in the middle of the first file); `every_seed_runs_clean_twice_and_again_in_reverse`
-fails a seed whose interrupt went dead. One per zip step kind over an SMB share holding the archive beside an SFTP
-server (`zip_program`: into, out of, and each edit), and one per phase of a remote edit (`zip_edit_phase`: a fault in
-the pull, a pause then cancel landing in the apply, a fault in the upload, a refused one-step swap on SMB, and a refused
-landing after the aside on SFTP), whose firing calls `zip_steps_tests.rs` pins.
+- **Listed as code, committed as bytes**: each `Seed` in `seeds.rs` is a program, a name, and the `Route`s it must
+  reach. `fuzz/seeds/write_sequences/<name, kebab-cased>` holds its `encode`, and
+  `seeds_tests.rs::every_seed_file_is_its_listed_program` fails on a file that isn't (or a stray one). After a format
+  change or a new seed: `CMDR_SEQ_WRITE_SEEDS=1 cargo nextest run -p cmdr-operations every_seed_file` rewrites the
+  folder. At most 64 seeds.
+- **The per-land replay** is eight `#[test]` shards (`replay_shard_0`…`7`, seed index modulo 8), each replaying its
+  seeds from the committed bytes twice, then again in reverse. Each run passes the oracle, makes no call off the
+  runtime, leaves the fallback runtime unbuilt, refuses no start, acts in every step, fires every drawn interrupt, and
+  reaches every route its seed names. Verdicts only, no digests (tokio's RNG is unseeded here). Shard times (2026-12-04,
+  dev profile, Apple-silicon laptop, 36 seeds): 0.33–0.70 s each, under the 2.5 s budget per shard.
+- **What the seeds cover**: one program per backend row reaching its route (a Local source onto SMB; an Overwrite onto
+  SMB and NFS in one step, onto SFTP through the aside, onto S3 in place; a same-volume copy on SMB, SFTP, and ADB on
+  the server; a WebDAV destination; S3 moving a folder by copy and a file by one rename; an MTP phone through the serial
+  driver; SMB to SFTP at the widest window through the concurrent driver; one program mixing a touch, a copy, a delete,
+  and a move); one per interrupt kind (`interrupted_copy`: an MTP phone's three files into SMB's or WebDAV's inbox, the
+  interrupt at the call that lands the first file); one per zip step kind over an SMB share holding the archive beside
+  an SFTP server (`zip_program`), two more with the archive in an S3 bucket; and one per phase of a remote edit
+  (`zip_edit_phase`), whose firing calls `zip_steps_tests.rs` pins.
+
+## Routes (`routes.rs`)
+
+`Route` lists every route the engine picks for a pair (`docs/specs/generated-sequences-plan.md` § "How the engine picks
+a route") plus the archive forks; `the_seeds_name_every_route` holds the seeds to all of them. Each is told from the
+step's slice of the call trace (`StepRecord::calls`) and what both sides held before it (`StepRecord::held_before`): a
+staged write is a `write_from_stream` to a scratch name, an in-place one to a user name; a one-step replace lands a temp
+on a file that was there with no aside renamed off it; a swap renames the original aside first; a sweep or a
+copy-then-delete removes at or under a source. Two are read off the step instead, since the trace can't show them: the
+serial and the concurrent driver. On one paused thread the concurrent driver's tasks each run to their end in turn, so
+its calls look serial; the step records the engine's own `transfer_concurrency` answer and the route applies `copy.rs`'
+`use_concurrent_path` rule to it. A failure's rescue to a ` (recovered)` name isn't a route here: it takes two refusals
+in one landing (the rename onto the name and the original's way back), and a step draws one interrupt.
+
+A detector reads calls made, not calls that succeeded: a swap whose rename was refused still took the route.
+
+`CMDR_SEQ_WITNESS_DIR=<dir>` replays every input in a folder (a grown corpus) and prints each route none reached, plus
+every input that fails (`seeds_tests.rs::print_the_routes_a_corpus_never_reached`). Run it with
+`cargo test -p cmdr-operations --features testing,fuzzing --lib print_the_routes -- --nocapture`: a corpus takes longer
+than nextest's 8 s cap.
+
+## The fuzz entry and the digest mode (`mod.rs`)
+
+`cmdr_operations::fuzzing::write_sequences(data)` is the fuzz target's one call: decode, run, judge (a finding panics).
+With `CMDR_SEQ_DIGEST_OUT=<dir>` it also writes `<dir>/<hex of the input's hash>` holding the run's digest, so the
+lane's determinism step can run the seeds twice and diff the two folders (`mod_tests.rs` proves it writes one file per
+input). The hash is `DefaultHasher::new()`'s, keyed alike in every process of one toolchain.
+
+## Shrinking (`shrink.rs`)
+
+`shrink(program, fails)` works on the decoded program: it drops steps (last first), lowers each interrupt's `k` through
+every value the byte format carries (`program::every_k`, smallest first), clears interrupts, source picks, and
+personality bits one at a time (renormalized through `Pair::normalize`), and reduces the world (no zip, Flat layout,
+fewer files, seed zero), keeping the first change that still fails, until a pass keeps none. A failure matches by
+`failure_key`: the oracle clause its message starts with (`messages::ALL`), else the whole message, since a clause's
+paths and bytes change as the tree shrinks. `shrink_tests.rs` pins a synthetic failure shrinking from six steps to its
+one step at its lowest `k`.
+
+To shrink a fuzz artifact:
+`CMDR_SEQ_SHRINK=<path> cargo test -p cmdr-operations --features testing,fuzzing --lib shrink_the_artifact -- --nocapture`
+(past nextest's 8 s cap, so `cargo test`). It prints the shrunk program's listing, its failure, and its bytes in hex,
+ready for a seed and a regression test. Its tokio RNG is unseeded, so an artifact that fails only in the fuzz build
+reads as passing here, and the cell says so.
 
 The random-program cells leave out a program that moves into the archive from a side whose delete can be turned down
-(`run_tests.rs::meets_an_unreported_zip_move`): that move completes with its sources unremoved and unreported, an
-untriaged finding (`docs/specs/generated-sequences-plan.md` § "Yield so far").
+(`run_tests.rs::meets_an_unreported_zip_move`): that move completes with its sources unremoved and unreported
+(getcmdr/cmdr#1695, `docs/specs/generated-sequences-plan.md` § "Yield so far").

@@ -128,6 +128,10 @@ mod safety_oracle;
 // The network-server scenarios (`crates/cmdr-operations/src/network_*_test_support.rs`)
 // assert through the same oracle, so a live backend is held to the words the
 // in-memory grid is.
+/// How many sources a copy between two volumes runs at once, which the
+/// harness records per step to name the driver it took (`fuzzing/routes.rs`).
+#[cfg(feature = "fuzzing")]
+pub(crate) use copy::transfer_concurrency;
 /// The step oracle, which the generated-sequences harness judges every step
 /// through (`fuzzing/judge.rs`).
 #[cfg(feature = "fuzzing")]

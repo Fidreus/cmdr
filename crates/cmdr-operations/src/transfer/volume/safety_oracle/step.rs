@@ -42,6 +42,21 @@ pub(crate) mod messages {
     pub(crate) const SETTLED_TWICE: &str = "the operation settled twice";
     /// Clause 9: an operation that settled with no terminal event before it.
     pub(crate) const NO_OUTCOME: &str = "the operation ended with no outcome";
+    /// Every message above, which the shrinker matches a failure by.
+    #[cfg(feature = "fuzzing")]
+    pub(crate) const ALL: [&str; 11] = [
+        USER_BYTES_LOST,
+        DEST_ONLY_CHANGED,
+        COPY_CHANGED_SOURCE,
+        DELIVERY_MISSING,
+        MOVE_REMOVED_UNLANDED,
+        ARCHIVE_TORN,
+        ROLLBACK_LEFT_NEW,
+        TEMP_UNREPORTED,
+        NEVER_SETTLED,
+        SETTLED_TWICE,
+        NO_OUTCOME,
+    ];
 }
 
 use messages::*;

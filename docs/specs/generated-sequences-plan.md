@@ -968,6 +968,37 @@ remains) starting from a six-step program and ending at exactly that one step wi
 **DONE**: every seed passes its per-land replay within budget, every route is witnessed, the synthetic failure shrinks
 to one step, the digest and witness-dir modes work, and the lane can run or skip one target and one property.
 
+**As built** (correction, M6a): details in `fuzzing/DETAILS.md` §§ "Seeds and the replay", "Routes", "The fuzz entry and
+the digest mode", "Shrinking", and "Determinism". Calls made against the plan:
+
+1. **The S3 row renames as S3 does** (lead): new `InMemoryVolume::with_object_store_renames()` (a file in one call, a
+   server copy then a delete, so a refused delete fails it with both names holding the bytes; a folder `NotSupported`
+   with `rename_work` `CopyThenDelete`), modeled on `cmdr-s3`'s `rename_impl`; `with_renames_by_copy` is untouched for
+   its cells. Every zip seed passes with S3 holding the archive, and two S3 zip seeds join. Yield 7's input no longer
+   reproduces (its S3 swap now lands; #1696's refused-swap path is unchanged on other rows).
+2. **The digest drift is fixed, not skipped** (lead): two seams of the named kinds, both `testing`-gated in cmdr-fs.
+   `staging::restart_scratch_uuids_in_order()` restarts the counter per program (a pulled folder lists in APFS's
+   name-hash order, so a leftover temp whose name counted on packed elsewhere), and `rt::freeze_wall_clock` stops
+   `wall_now()` at the stores' frozen instant for the program (the mutator dated new folder entries by it, so a nested
+   archive's bytes and size drifted). `run_program` holds a process-wide lock while both are set. The transcript now
+   hashes raw bytes and real dates (no `<the wall clock>`, no entry-wise archive hash), and the determinism cell runs
+   three-wide extracts again: measured, they don't drift (numbers in `fuzzing/DETAILS.md`).
+3. **`k` leans small** (lead): bytes 0–191 fold onto `k` 0–47, 192–255 reach 48–237 in threes; a byte below 48 reads as
+   itself, so no seed or recorded input needed migrating.
+4. **Routes**: `Route` has 20 variants. The serial and concurrent drivers are read off the step (the engine's own
+   `transfer_concurrency`, a `fuzzing` re-export), since on one paused thread the concurrent driver's calls look serial;
+   every other route is read from the step's call slice. No ` (recovered)` rescue route: it needs two refusals in one
+   landing, and a step draws one interrupt. `Witness` is gone: each seed names `Route`s.
+5. **The shrinker and the witness-dir cell run under `cargo test`**, not nextest: a real artifact's shrink takes
+   minutes, past the 8 s cap, and an env-gated cell is no reason for an override. A failure matches by its clause
+   (`failure_key`), since paths and bytes change as the tree shrinks.
+6. **The seeds' folder is a Rust-lane input**: `rust-test-scope.go` names `cmdr-operations` its reader, and `ci.yml`'s
+   `rust` filter lists it (the Go test demands both).
+7. **For M6b**: the fuzz target is `cmdr_operations::fuzzing::write_sequences(data)`; the lane filters, the per-target
+   `RUSTFLAGS` (its own `--target-dir` under `fuzz/target/rustflags/`), and `fuzzTargetMaxLen` are in. A zip-heavy hunt
+   now reaches Yield 8 within a few hundred programs, and Yield 6 (#1695) in many: the target will find both until
+   they're triaged.
+
 ### M6b: the fuzz target and its mutants, with its CI jobs
 
 **Scope**: `fuzz/fuzz_targets/write_sequences.rs` (one call), its `[[bin]]`, `cmdr-operations` with `fuzzing` in
@@ -1155,6 +1186,19 @@ fired, 938 of them on same-volume transfers.
    call 6) and `/box.zip.cmdr-tmp-…` stays. Message:
    `a temp was left unreported: ["/box.zip.cmdr-tmp-…"] on test_side_a, and the outcome reports 0`. Without the blip the
    same refusal cleans its temp. Untriaged.
+
+8. **A move out of an S3-held zip whose session goes for good mid-swap leaves the archive's name empty, its original
+   whole only at its aside** (M6a seeded hunt, newly reachable once S3 renames; one step with an interrupt). Shrunk
+   input (hex): `02440000005a38f6450b46080724`: S3 behind the outage double on A with the zip, Local on B, Deep layout,
+   seed 63032; one step, `MoveOutOfZip` of three entries to `/album/inner`, `OverwriteSmaller`, `SessionGone` at
+   call 36. The swap renamed the original aside (`/box.zip.cmdr-temp-…`), then the landing met the dropped session: the
+   step fails `ServerConnectionLost` on `/box.zip`, the upload temp and the aside stay, `/box.zip` is gone. Message:
+   `user bytes lost: z005|… (held at [("test_side_a", "/box.zip!/café.txt")]) is gone from every volume`. My read:
+   `archive_edit/DETAILS.md` § "Remote edit: the data-safety contract" sanctions this shape (a crash leaves the aside
+   record, whose sweep puts the original back), and clause 1 can't see it because the snapshot expands no archive under
+   a scratch name and the failure names no aside; so likely an oracle gap (a contract question under loud rule 2: does a
+   session gone excuse an unreported aside from clause 1, as it does from clause 8?), unless the failure owes the person
+   the aside's path. Untriaged.
 
 Finding 5 also reproduced with no interrupt at all (fixed by the same commit): a side whose session starts down fails
 the destination's stat, so `OverwriteOlder` skips (`00d102cb026c1d27249b5a080000`: `CopyOutOfZip` onto a starts-down

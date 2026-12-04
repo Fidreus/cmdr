@@ -7,6 +7,7 @@ use super::personality::{Backend, OUTAGE_BIT, Pair, Personality};
 use super::program::{
     Barriers, Fault, Interrupt, InterruptKind, Layout, Preview, Program, Step, StepKind, World, ZipEditKind, ZipOn,
 };
+use super::routes::Route;
 use super::scripted_volume::Side;
 use crate::types::ConflictResolution;
 
@@ -16,17 +17,26 @@ pub(crate) struct Seed {
     pub(crate) name: &'static str,
     /// Builds the program.
     pub(crate) program: fn() -> Program,
-    /// What the trace must show for the program to have reached its route.
-    pub(crate) witness: &'static [Witness],
+    /// The routes its trace must show it reached (`routes.rs`).
+    pub(crate) routes: &'static [Route],
 }
 
-/// What in the call trace shows a seed reached its route.
-#[derive(Clone, Copy, Debug)]
-pub(crate) enum Witness {
-    /// A call to this `Volume` method on this side.
-    Calls(Side, &'static str),
-    /// No call to this method on this side.
-    Never(Side, &'static str),
+/// Where the listed seeds are committed, one file each, relative to this
+/// crate: the fuzz lane's starting corpus for `write_sequences`.
+pub(crate) const SEED_DIR: &str = "../../fuzz/seeds/write_sequences";
+
+/// The file a seed is committed as: its name, lower-cased, every run of
+/// other characters one `-`.
+pub(crate) fn file_name(seed: &Seed) -> String {
+    let mut out = String::new();
+    for ch in seed.name.chars() {
+        if ch.is_ascii_alphanumeric() {
+            out.push(ch.to_ascii_lowercase());
+        } else if !out.ends_with('-') {
+            out.push('-');
+        }
+    }
+    out.trim_matches('-').to_owned()
 }
 
 /// A personality with no knob drawn.
@@ -34,7 +44,7 @@ fn bare(backend: Backend) -> u16 {
     Personality::normalize(backend as u16).encode()
 }
 
-fn world(layout: Layout, pair: Pair, files: u8, seed: u16) -> World {
+pub(crate) fn world(layout: Layout, pair: Pair, files: u8, seed: u16) -> World {
     World {
         layout,
         pair,
@@ -54,7 +64,7 @@ fn same(a: Backend) -> Pair {
 }
 
 /// A step with every selector at its first value.
-fn step(kind: StepKind, side: Side, sources: u8, to: u8, policy: ConflictResolution) -> Step {
+pub(crate) fn step(kind: StepKind, side: Side, sources: u8, to: u8, policy: ConflictResolution) -> Step {
     Step {
         kind,
         side,
@@ -140,6 +150,10 @@ pub(crate) fn zip_edit_phase(backend: Backend, kind: InterruptKind, k: u8) -> Pr
     program
 }
 
+/// A personality's window bits drawing its widest window (`DETAILS.md` §
+/// "Personalities": bits 3–4 index `WINDOWS`).
+const WIDEST_WINDOW: u16 = 0b11 << 3;
+
 /// SMB, behind the outage double: a share whose session can drop.
 pub(crate) fn smb_with_outage() -> u16 {
     Personality::normalize(bare(Backend::Smb) | OUTAGE_BIT).encode()
@@ -153,33 +167,27 @@ pub(crate) const SEEDS: &[Seed] = &[
             world: world(Layout::Nested, two(Backend::Local, Backend::Smb), 5, 3),
             steps: vec![step(StepKind::Copy, Side::A, 0b0111, 0, ConflictResolution::Stop)],
         },
-        witness: &[Witness::Calls(Side::B, "write_from_stream")],
+        routes: &[Route::StagedWrite, Route::SerialDriver],
     },
     Seed {
         name: "an Overwrite onto SMB replaces in one step",
         program: || overwrite_onto(Backend::Smb),
-        witness: &[
-            Witness::Calls(Side::B, "write_from_stream"),
-            Witness::Never(Side::B, "delete"),
-        ],
+        routes: &[Route::OneStepReplace],
     },
     Seed {
         name: "a copy within one SMB share runs on the server",
         program: || copy_within(Backend::Smb),
-        witness: &[Witness::Calls(Side::A, "copy_on_server")],
+        routes: &[Route::ServerCopy],
     },
     Seed {
         name: "a copy within one SFTP server runs on the server",
         program: || copy_within(Backend::Sftp),
-        witness: &[Witness::Calls(Side::A, "copy_on_server")],
+        routes: &[Route::ServerCopy],
     },
     Seed {
         name: "an Overwrite onto SFTP swaps the original through an aside",
         program: || overwrite_onto(Backend::Sftp),
-        witness: &[
-            Witness::Calls(Side::B, "write_from_stream"),
-            Witness::Calls(Side::B, "delete"),
-        ],
+        routes: &[Route::SwapThroughAside, Route::MergeIntoFolder],
     },
     Seed {
         name: "a WebDAV destination takes known-length writes",
@@ -187,15 +195,12 @@ pub(crate) const SEEDS: &[Seed] = &[
             world: world(Layout::Flat, two(Backend::Smb, Backend::Webdav), 4, 5),
             steps: vec![step(StepKind::Copy, Side::A, 0b1111, 1, ConflictResolution::Skip)],
         },
-        witness: &[Witness::Calls(Side::B, "write_from_stream")],
+        routes: &[Route::StagedWrite],
     },
     Seed {
         name: "an Overwrite onto S3 publishes in place",
         program: || overwrite_onto(Backend::S3),
-        witness: &[
-            Witness::Calls(Side::B, "write_from_stream"),
-            Witness::Never(Side::B, "rename"),
-        ],
+        routes: &[Route::InPlaceWrite],
     },
     Seed {
         name: "a move of a folder within one S3 bucket copies, then deletes",
@@ -203,7 +208,7 @@ pub(crate) const SEEDS: &[Seed] = &[
             world: world(Layout::Deep, same(Backend::S3), 8, 23),
             steps: vec![step(StepKind::Move, Side::A, 0b111, 3, ConflictResolution::Skip)],
         },
-        witness: &[Witness::Calls(Side::A, "delete"), Witness::Never(Side::A, "rename")],
+        routes: &[Route::SameVolumeCopyThenDelete],
     },
     Seed {
         name: "a move of a file within one S3 bucket is one rename",
@@ -211,15 +216,28 @@ pub(crate) const SEEDS: &[Seed] = &[
             world: world(Layout::Nested, same(Backend::S3), 4, 13),
             steps: vec![step(StepKind::Move, Side::A, 0b1, 1, ConflictResolution::Skip)],
         },
-        witness: &[Witness::Calls(Side::A, "rename"), Witness::Never(Side::A, "delete")],
+        routes: &[Route::SameVolumeRename],
+    },
+    Seed {
+        name: "three files across to a wide window run side by side",
+        program: || {
+            let wide = |backend: Backend| Personality::normalize(backend as u16 | WIDEST_WINDOW).encode();
+            Program {
+                world: world(
+                    Layout::Flat,
+                    Pair::normalize(wide(Backend::Smb), wide(Backend::Sftp), false),
+                    6,
+                    31,
+                ),
+                steps: vec![step(StepKind::Copy, Side::A, 0b0111, 1, ConflictResolution::Rename)],
+            }
+        },
+        routes: &[Route::ConcurrentDriver],
     },
     Seed {
         name: "an Overwrite onto NFS replaces in one step",
         program: || overwrite_onto(Backend::Nfs),
-        witness: &[
-            Witness::Calls(Side::B, "write_from_stream"),
-            Witness::Never(Side::B, "delete"),
-        ],
+        routes: &[Route::OneStepReplace],
     },
     Seed {
         name: "an MTP source feeds a serial window across to SMB",
@@ -227,12 +245,12 @@ pub(crate) const SEEDS: &[Seed] = &[
             world: world(Layout::Flat, two(Backend::Mtp, Backend::Smb), 5, 17),
             steps: vec![step(StepKind::Move, Side::A, 0b0111, 0, ConflictResolution::Rename)],
         },
-        witness: &[Witness::Calls(Side::A, "delete")],
+        routes: &[Route::SerialDriver, Route::CrossVolumeSweep],
     },
     Seed {
         name: "a copy within one ADB phone runs on the device",
         program: || copy_within(Backend::Adb),
-        witness: &[Witness::Calls(Side::A, "copy_on_server")],
+        routes: &[Route::ServerCopy],
     },
     Seed {
         name: "a touch, a delete, and a cross move in one program",
@@ -245,40 +263,37 @@ pub(crate) const SEEDS: &[Seed] = &[
                 step(StepKind::Move, Side::A, 0b1011, 0, ConflictResolution::OverwriteSmaller),
             ],
         },
-        witness: &[
-            Witness::Calls(Side::A, "delete_with_cancel"),
-            Witness::Calls(Side::A, "delete"),
-        ],
+        routes: &[Route::VolumeDelete, Route::CrossVolumeSweep],
     },
     Seed {
         name: "a write that fails is retried for its file",
         program: || interrupted_copy(bare(Backend::Smb), InterruptKind::Fail(Fault::Io), 11),
-        witness: &[Witness::Calls(Side::B, "write_from_stream")],
+        routes: &[Route::StagedWrite],
     },
     Seed {
         name: "a cancel after the first landing keeps it",
         program: || interrupted_copy(bare(Backend::Smb), InterruptKind::Cancel, 13),
-        witness: &[Witness::Calls(Side::B, "rename"), Witness::Never(Side::B, "delete")],
+        routes: &[Route::StagedWrite],
     },
     Seed {
         name: "a rollback after the first landing takes it back",
         program: || interrupted_copy(bare(Backend::Smb), InterruptKind::CancelWithRollback, 13),
-        witness: &[Witness::Calls(Side::B, "delete")],
+        routes: &[Route::RollbackReversal],
     },
     Seed {
         name: "a pause holds the copy until its resume",
         program: || interrupted_copy(bare(Backend::Smb), InterruptKind::PauseThenResume, 13),
-        witness: &[Witness::Calls(Side::B, "flush_writes")],
+        routes: &[Route::StagedWrite],
     },
     Seed {
         name: "a paused copy cancelled keeps what landed",
         program: || interrupted_copy(bare(Backend::Smb), InterruptKind::PauseThenCancel, 13),
-        witness: &[Witness::Calls(Side::B, "rename"), Witness::Never(Side::B, "delete")],
+        routes: &[Route::StagedWrite],
     },
     Seed {
         name: "a session blip mid-write reconnects and carries on",
         program: || interrupted_copy(smb_with_outage(), InterruptKind::SessionBlip, 11),
-        witness: &[Witness::Calls(Side::B, "attempt_reconnect")],
+        routes: &[Route::Reconnect],
     },
     Seed {
         name: "a session gone mid-write fails the copy, and the next copy reconnects",
@@ -289,12 +304,12 @@ pub(crate) const SEEDS: &[Seed] = &[
                 .push(step(StepKind::Copy, Side::A, 0b0111, 1, ConflictResolution::Rename));
             program
         },
-        witness: &[Witness::Calls(Side::B, "attempt_reconnect")],
+        routes: &[Route::Reconnect],
     },
     Seed {
         name: "a cut-off upload to WebDAV lands late and the recheck takes it",
         program: || interrupted_copy(bare(Backend::Webdav), InterruptKind::LateLanding, 0),
-        witness: &[Witness::Calls(Side::B, "delete")],
+        routes: &[Route::LateLandingRecheck],
     },
     Seed {
         name: "a copy into a zip on a share pulls it, rewrites it, and swaps it in",
@@ -307,11 +322,7 @@ pub(crate) const SEEDS: &[Seed] = &[
                 ZipEditKind::Delete,
             )
         },
-        witness: &[
-            Witness::Calls(Side::A, "write_from_stream"),
-            Witness::Calls(Side::A, "rename"),
-            Witness::Never(Side::B, "delete"),
-        ],
+        routes: &[Route::ArchiveCopyInto],
     },
     Seed {
         name: "a move into a zip removes its sources once the swap lands",
@@ -324,7 +335,7 @@ pub(crate) const SEEDS: &[Seed] = &[
                 ZipEditKind::Delete,
             )
         },
-        witness: &[Witness::Calls(Side::A, "rename"), Witness::Calls(Side::B, "delete")],
+        routes: &[Route::ArchiveMoveInto],
     },
     Seed {
         name: "a copy out of a zip reads its entries in place",
@@ -337,11 +348,7 @@ pub(crate) const SEEDS: &[Seed] = &[
                 ZipEditKind::Delete,
             )
         },
-        witness: &[
-            Witness::Calls(Side::A, "read_range"),
-            Witness::Calls(Side::B, "write_from_stream"),
-            Witness::Never(Side::A, "write_from_stream"),
-        ],
+        routes: &[Route::ArchiveExtract],
     },
     Seed {
         name: "a move out of a zip extracts, then rewrites the zip without it",
@@ -354,10 +361,7 @@ pub(crate) const SEEDS: &[Seed] = &[
                 ZipEditKind::Delete,
             )
         },
-        witness: &[
-            Witness::Calls(Side::B, "write_from_stream"),
-            Witness::Calls(Side::A, "write_from_stream"),
-        ],
+        routes: &[Route::ArchiveMoveOut],
     },
     Seed {
         name: "a delete inside a zip rewrites it",
@@ -370,7 +374,7 @@ pub(crate) const SEEDS: &[Seed] = &[
                 ZipEditKind::Delete,
             )
         },
-        witness: &[Witness::Calls(Side::A, "write_from_stream")],
+        routes: &[Route::ArchiveEdit],
     },
     Seed {
         name: "a rename inside a zip rewrites it",
@@ -383,7 +387,7 @@ pub(crate) const SEEDS: &[Seed] = &[
                 ZipEditKind::Rename,
             )
         },
-        witness: &[Witness::Calls(Side::A, "write_from_stream")],
+        routes: &[Route::ArchiveEdit],
     },
     Seed {
         name: "a new folder inside a zip rewrites it",
@@ -396,7 +400,7 @@ pub(crate) const SEEDS: &[Seed] = &[
                 ZipEditKind::Mkdir,
             )
         },
-        witness: &[Witness::Calls(Side::A, "write_from_stream")],
+        routes: &[Route::ArchiveEdit],
     },
     Seed {
         name: "a delete inside a zip in an S3 bucket swaps by a rename that copies",
@@ -411,10 +415,7 @@ pub(crate) const SEEDS: &[Seed] = &[
             program.world.pair = two(Backend::S3, Backend::Sftp);
             program
         },
-        witness: &[
-            Witness::Calls(Side::A, "write_from_stream"),
-            Witness::Calls(Side::A, "rename"),
-        ],
+        routes: &[Route::ArchiveEdit, Route::SwapThroughAside],
     },
     Seed {
         name: "a move into a zip in an S3 bucket removes its sources once the swap lands",
@@ -429,31 +430,35 @@ pub(crate) const SEEDS: &[Seed] = &[
             program.world.pair = two(Backend::S3, Backend::Sftp);
             program
         },
-        witness: &[Witness::Calls(Side::A, "rename"), Witness::Calls(Side::B, "delete")],
+        routes: &[Route::ArchiveMoveInto],
     },
     Seed {
         name: "a zip edit whose pull fails leaves the zip as it was",
         program: || zip_edit_phase(Backend::Smb, InterruptKind::Fail(Fault::Io), 1),
-        witness: &[Witness::Never(Side::A, "write_from_stream")],
+        routes: &[],
     },
     Seed {
         name: "a zip edit paused while it applies holds on the gate, then cancelled keeps the zip",
         program: || zip_edit_phase(Backend::Smb, InterruptKind::PauseThenCancel, 1),
-        witness: &[Witness::Never(Side::A, "write_from_stream")],
+        routes: &[],
     },
     Seed {
         name: "a zip edit whose upload fails leaves the zip as it was",
         program: || zip_edit_phase(Backend::Smb, InterruptKind::Fail(Fault::StorageFull), 2),
-        witness: &[Witness::Never(Side::A, "rename")],
+        routes: &[],
     },
     Seed {
         name: "a zip edit whose one-step swap is refused keeps the original",
         program: || zip_edit_phase(Backend::Smb, InterruptKind::Fail(Fault::PermissionDenied), 4),
-        witness: &[Witness::Calls(Side::A, "rename")],
+        routes: &[Route::ArchiveEdit],
     },
     Seed {
         name: "a zip edit whose landing after the aside is refused puts the original back",
         program: || zip_edit_phase(Backend::Sftp, InterruptKind::Fail(Fault::Io), 5),
-        witness: &[Witness::Calls(Side::A, "rename")],
+        routes: &[Route::ArchiveEdit, Route::SwapThroughAside],
     },
 ];
+
+#[cfg(test)]
+#[path = "seeds_tests.rs"]
+pub(crate) mod tests;

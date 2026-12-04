@@ -535,11 +535,13 @@ allows:
   the ambient runtime by design), because `InMemoryVolume`, the scan clocks, and `deadline` run in the browser too;
   `testing/` opts out with a reasoned module-level `#[allow]`, and `lib.rs` lifts the bans for its own tests.
 - **What else `rt` carries for the write engine**: `rt::wall_now()` (`std`'s `SystemTime`, re-based from the page's
-  clock in the browser), `rt::spawn_ambient` (`tokio::spawn` natively, the page's loop in the browser; only for
-  `deadline`'s ambient design), `rt::task::{JoinSet, Id, AbortHandle, yield_now}` (tokio's natively; in the browser a
-  set over `spawn_local` that, like tokio's, aborts what's left when dropped, whose `spawn_blocking_on` runs the closure
-  inline and enters it as an already-finished task that joins in turn, and a macrotask yield so the page paints and
-  fires timers, which tokio's microtask-shaped yield with no runtime would starve), and
+  clock in the browser; a `testing` build can stop it process-wide with `rt::freeze_wall_clock`, which the generated
+  write sequences do so a replayed archive edit dates its new entries the same way), `rt::spawn_ambient` (`tokio::spawn`
+  natively, the page's loop in the browser; only for `deadline`'s ambient design),
+  `rt::task::{JoinSet, Id, AbortHandle, yield_now}` (tokio's natively; in the browser a set over `spawn_local` that,
+  like tokio's, aborts what's left when dropped, whose `spawn_blocking_on` runs the closure inline and enters it as an
+  already-finished task that joins in turn, and a macrotask yield so the page paints and fires timers, which tokio's
+  microtask-shaped yield with no runtime would starve), and
   `rt::time::{timeout_at, interval_delayed, Interval, Elapsed}`. In the browser `JoinError::is_panic` is always `false`:
   `panic = "abort"` ends the module first. `smoke.mjs` runs `rtSelfTest` (`src/rt_self_test.rs`) against the real
   `.wasm`: join order, abort, inline blocking work in a set and in `deadline::blocking_typed_result_with_timeout_on`,
@@ -1042,6 +1044,12 @@ leftover by. Bytes are the only count needed: a UTF-16 unit never costs fewer UT
 per-file matcher (an archive edit reaping its own builds) asks `temp_sibling_prefix` for the mint's fitted prefix.
 Consequence: a final name past the destination's limit fails at the LANDING rename instead of the temp's create, so
 landing errors must keep a refused name typed (`NameTooLong` / `InvalidName`), never a generic IO failure.
+
+Replayable names (`testing` only): every scratch-name UUID comes from `staging::scratch_uuid()`.
+`mint_scratch_uuids_in_order()` makes it count (one-way, process-wide), and `restart_scratch_uuids_in_order()` counts
+from the first again, so a replay mints the same names its last run did: an archive's local working copy lists a folder
+in APFS's name-hash order, so a different name packed a leftover temp in another order. Only between replays, with
+nothing that minted a name still running: the in-flight registry trusts a name to be one operation's.
 
 ## Private files
 

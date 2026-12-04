@@ -454,6 +454,11 @@ impl Pair {
         Self::Two(a, b)
     }
 
+    /// Whether one volume plays both ends.
+    pub(crate) fn is_same_volume(self) -> bool {
+        matches!(self, Self::Same(_))
+    }
+
     /// The bits [`normalize`](Self::normalize) reads back as this pair: side
     /// A's, side B's (zero for a same-volume pair), and the same-volume bit.
     pub(crate) fn encode(self) -> (u16, u16, bool) {

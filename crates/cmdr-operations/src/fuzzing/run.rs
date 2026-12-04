@@ -23,7 +23,7 @@ use super::interrupt::{Armed, Fired, Script, SideHooks};
 use super::judge::{self, Tamper, Terminal};
 use super::personality::SideStack;
 use super::program::{InterruptKind, Preview, Program, Step, StepKind};
-use super::scripted_volume::{Call, CallHook, CallTrace, Turnstile};
+use super::scripted_volume::{Call, CallHook, CallTrace, Side, Turnstile};
 use super::sink::{EventLog, StepSink};
 use super::world::{self, Sides, app};
 use crate::host::OperationEventSink;
@@ -59,13 +59,6 @@ pub(crate) struct Ran {
     /// One record per step, in order.
     pub(crate) steps: Vec<StepRecord>,
     /// A hash of [`transcript`](Self::transcript).
-    #[cfg_attr(
-        not(tokio_unstable),
-        expect(
-            dead_code,
-            reason = "only the seeded build compares digests (`DETAILS.md` § \"Determinism\")"
-        )
-    )]
     pub(crate) digest: u64,
     /// The calls, the events, and the final state, one line each, every uuid
     /// canonicalized: what the digest hashes, what a mismatch is read in, and
@@ -95,6 +88,14 @@ pub(crate) struct StepRecord {
     pub(crate) terminal: Option<Terminal>,
     /// What the oracle made of it.
     pub(crate) judged: Judged,
+    /// Its calls: their indexes in [`Ran::calls`].
+    pub(crate) calls: std::ops::Range<usize>,
+    /// Every entry a person would see on either side before it (side, path,
+    /// whether a folder), which a route's detector reads (`routes.rs`).
+    pub(crate) held_before: Vec<(Side, String, bool)>,
+    /// A copy or move between plain sides: how many top-level sources the
+    /// engine runs at once (`transfer_concurrency`), read off the stack.
+    pub(crate) concurrency: Option<usize>,
 }
 
 /// How a step ended.
@@ -130,8 +131,33 @@ pub(crate) fn run_program(program: &Program) -> Ran {
 /// [`run_program`], with the world broken by hand after one step settles, so
 /// a cell can prove a clause fires on a real run.
 pub(crate) fn run_program_tampered(program: &Program, tamper: Option<&Tamper>) -> Ran {
-    // Two temps of one name list by their uuids: ordered, they list in mint order.
-    cmdr_fs::staging::mint_scratch_uuids_in_order();
+    // One program at a time in a process: the uuid count and the wall clock
+    // below are process-wide (a `cargo test` runs cells side by side).
+    let _alone = ONE_PROGRAM_AT_A_TIME.lock_ignore_poison();
+    // Two temps of one name list by their uuids: ordered, they list in mint
+    // order, and restarted, every run of this program mints the same names.
+    cmdr_fs::staging::restart_scratch_uuids_in_order();
+    // An archive edit dates the folder entries it adds by the wall clock, and
+    // a nested archive's bytes carry them: frozen with the stores' clocks.
+    // Thawed on the way out, a caught panic's included (the shrinker's).
+    struct Thaw;
+    impl Drop for Thaw {
+        fn drop(&mut self) {
+            cmdr_fs::rt::freeze_wall_clock(None);
+        }
+    }
+    cmdr_fs::rt::freeze_wall_clock(Some(
+        std::time::UNIX_EPOCH + Duration::from_secs(super::personality::FROZEN_CLOCK),
+    ));
+    let _thaw = Thaw;
+    run_on_a_fresh_runtime(program, tamper)
+}
+
+/// Serializes [`run_program_tampered`] within a process.
+static ONE_PROGRAM_AT_A_TIME: Mutex<()> = Mutex::new(());
+
+/// The program on a fresh paused runtime of its own.
+fn run_on_a_fresh_runtime(program: &Program, tamper: Option<&Tamper>) -> Ran {
     let pool_threads: Arc<Mutex<HashSet<ThreadId>>> = Arc::default();
     let turnstile = Arc::new(Turnstile::new(std::thread::current().id()));
     let mut builder = tokio::runtime::Builder::new_current_thread();
@@ -208,6 +234,8 @@ async fn run(
             sinks: &mut sinks,
             before: &before,
         };
+        let first_call = trace.len();
+        let held_before = held_by_a_person(&sides);
         let interrupted = step.interrupt.kind != InterruptKind::None;
         if interrupted {
             let hooks = sides
@@ -255,6 +283,8 @@ async fn run(
                 None => InterruptFate::NeverFired,
             };
         }
+        record.calls = first_call..trace.len();
+        record.held_before = held_before;
         if let Some(tamper) = tamper.filter(|tamper| tamper.after_step == at) {
             tamper.apply(&sides).await;
         }
@@ -345,7 +375,12 @@ impl StepContext<'_> {
             answer: step.answer,
             rewrites: None,
         });
-        ran(record(resolved, outcome), act, &sink)
+        let mut record = ran(record(resolved, outcome), act, &sink);
+        record.concurrency = Some(crate::transfer::volume::transfer_concurrency(
+            self.sides.get(from).volume.as_ref(),
+            self.sides.get(to).volume.as_ref(),
+        ));
+        record
     }
 
     /// A delete of the step's picks on its side.
@@ -433,7 +468,25 @@ fn record(resolved: String, outcome: StepOutcome) -> StepRecord {
         act: None,
         terminal: None,
         judged: Judged::default(),
+        calls: 0..0,
+        held_before: Vec::new(),
+        concurrency: None,
     }
+}
+
+/// Every entry a person would see on either side (no scratch names), with
+/// whether it's a folder.
+fn held_by_a_person(sides: &Sides) -> Vec<(Side, String, bool)> {
+    let mut held = Vec::new();
+    for (side, stack) in sides.all() {
+        for entry in stack.store.held_entries() {
+            if !entry.path.split('/').any(is_cmdr_scratch_name) {
+                held.push((side, entry.path, entry.is_directory));
+            }
+        }
+    }
+    held.sort();
+    held
 }
 
 /// `path` as the preview store keys it (every harness name is plain text, so
@@ -592,40 +645,15 @@ async fn transcript(calls: &[Call], log: &EventLog, sides: &Sides) -> Vec<String
         lines.push(canonical(event, &mut uuids));
     }
     for (side, stack) in sides.all() {
-        // Sorted after canonicalizing: two temps of one name sort by their
-        // uuids, which differ run to run.
+        // Sorted after canonicalizing, so the order is one every run reads.
         let mut held = Vec::new();
         for (path, is_dir, size, modified, bytes) in final_state(stack).await {
+            // Raw bytes, an archive's too: every name a run mints and every
+            // date it stamps is the same on every run (`DETAILS.md` §
+            // "Determinism"), so a rewritten or nested archive is byte-equal.
             let mut hasher = DefaultHasher::new();
-            // An archive a step rewrote (or uploaded and left) is dated by its
-            // local working copy, as are the folder entries it added, on the
-            // wall clock (`DETAILS.md` § "Determinism"): what it holds is what
-            // the edit did, so that's what the line hashes.
-            // An entry's name may carry a scratch uuid (a leftover temp the
-            // copy packed), canonicalized like every other, and a copy adds a
-            // folder's items in the local disk's listing order, which for
-            // names that differ run to run differs too: sorted by name.
-            // (Sorted before canonicalizing: uuids mint in order, so two of
-            // one name sort the same way on every run.)
-            let archive = archive_contents(&bytes).map(|mut entries| {
-                entries.sort();
-                entries
-                    .into_iter()
-                    .map(|(name, held)| (canonical(&name, &mut uuids), held))
-                    .collect::<Vec<_>>()
-            });
-            match &archive {
-                Some(entries) => entries.hash(&mut hasher),
-                None => bytes.hash(&mut hasher),
-            }
-            // So is a folder the copy added to it, and one extracted from it.
-            let wall_clock =
-                |date: Option<u64>| ![Some(world::EPOCH), Some(super::personality::FROZEN_CLOCK)].contains(&date);
-            let modified = if (archive.is_some() || is_dir) && wall_clock(modified) {
-                "<the wall clock>".to_owned()
-            } else {
-                format!("{modified:?}")
-            };
+            bytes.hash(&mut hasher);
+            let modified = format!("{modified:?}");
             let line = format!(
                 "held {side:?} {path} dir={is_dir} size={size:?} modified={modified} bytes={:x}",
                 hasher.finish()
@@ -636,21 +664,6 @@ async fn transcript(calls: &[Call], log: &EventLog, sides: &Sides) -> Vec<String
         lines.extend(held);
     }
     lines
-}
-
-/// What a zip holds, entry by entry (name and bytes, in its order), or
-/// `None` when `bytes` don't read as one.
-fn archive_contents(bytes: &[u8]) -> Option<Vec<(String, Vec<u8>)>> {
-    use std::io::Read;
-    let mut zip = zip::ZipArchive::new(std::io::Cursor::new(bytes)).ok()?;
-    (0..zip.len())
-        .map(|at| {
-            let mut entry = zip.by_index(at).ok()?;
-            let mut held = Vec::new();
-            entry.read_to_end(&mut held).ok()?;
-            Some((entry.name().ok()?.into_owned(), held))
-        })
-        .collect()
 }
 
 /// A hash of the transcript: equal for two runs that did the same thing.

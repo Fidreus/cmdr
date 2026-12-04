@@ -300,7 +300,7 @@ fn a_leftover_temp_carried_under_a_cross_type_rename_is_a_delivery() {
     );
 }
 
-/// The M4 hunt's first finding (#1693), the plan's input as found: a
+/// The interrupt hand hunt's first finding (#1693), the plan's input as found: a
 /// same-volume SMB copy of `/album`, `/inbox`, and `/x.txt` into
 /// `/album/inner`, with the guard's folder probe of `/album` refused (call 0).
 /// That error read as "not a folder", so the copy nested about 65 levels of
@@ -325,7 +325,7 @@ fn a_copy_into_its_own_subfolder_stops_when_the_guards_probe_fails() {
     );
 }
 
-/// The M4 hunt's second finding (#1694), the plan's input as found: a move
+/// The interrupt hand hunt's second finding (#1694), the plan's input as found: a move
 /// from WebDAV (B, behind an outage) of `/a`, `/café.txt`, and `/notes.txt`
 /// onto WebDAV A's root under `OverwriteOlder`, with a session blip on B's stat
 /// of `/notes.txt` while the conditional is decided. That failure read as "date

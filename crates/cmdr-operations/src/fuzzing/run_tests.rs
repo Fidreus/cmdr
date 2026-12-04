@@ -1,9 +1,9 @@
-//! A program runs end to end and settles, on the runtime it was given, and
-//! every listed seed reaches the route it names.
+//! A program runs end to end and settles, on the runtime it was given, the
+//! same way on every run.
 
-use super::{InterruptFate, Ran, StepOutcome, canonical, run_program};
+use super::{InterruptFate, StepOutcome, canonical, run_program};
 use crate::fuzzing::program::Program;
-use crate::fuzzing::seeds::{SEEDS, Witness};
+use crate::fuzzing::seeds::tests::assert_ran_clean;
 
 #[test]
 fn canonical_names_each_uuid_by_its_first_sighting() {
@@ -25,82 +25,6 @@ fn no_side_is_the_local_disk() {
     let engine = crate::testing::TestOperations::new();
     for id in [crate::fuzzing::world::SIDE_A_ID, crate::fuzzing::world::SIDE_B_ID] {
         assert!(engine.volumes().local_disk(id).is_none(), "{id}");
-    }
-}
-
-/// What every run must show, whatever the program: every call on the
-/// runtime, the shared fallback runtime never built, and every step that
-/// started an operation settled once (`run.rs` asserts that part itself).
-fn assert_ran_clean(name: &str, ran: &Ran) {
-    assert!(
-        ran.off_runtime.is_empty(),
-        "{name}: calls off the runtime: {:?}",
-        ran.off_runtime
-    );
-    assert!(
-        !cmdr_fs::volume::host::runtime::fallback_runtime_built(),
-        "{name}: something built the shared fallback runtime"
-    );
-}
-
-fn reached(ran: &Ran, witness: Witness) -> bool {
-    match witness {
-        Witness::Calls(side, method) => ran.calls.iter().any(|call| call.side == side && call.method == method),
-        Witness::Never(side, method) => !ran.calls.iter().any(|call| call.side == side && call.method == method),
-    }
-}
-
-/// Every seed twice, then the set again in reverse, as the per-land replay
-/// runs them: each run passes, and state one seed leaves can't change the
-/// next one's verdict.
-#[test]
-fn every_seed_runs_clean_twice_and_again_in_reverse() {
-    let order = SEEDS.iter().chain(SEEDS.iter()).chain(SEEDS.iter().rev());
-    for seed in order {
-        let program = (seed.program)();
-        let ran = run_program(&program);
-        assert_ran_clean(seed.name, &ran);
-        for (at, step) in ran.steps.iter().enumerate() {
-            match &step.outcome {
-                StepOutcome::Refused(refusal) => panic!("{}: step {at} refused: {refusal:?}\n{program:?}", seed.name),
-                StepOutcome::NothingToDo => panic!("{}: step {at} did nothing: {step:?}\n{program:?}", seed.name),
-                StepOutcome::Settled | StepOutcome::Touched => {}
-            }
-            assert_ne!(
-                step.interrupt,
-                InterruptFate::NeverFired,
-                "{}: step {at}'s interrupt went dead",
-                seed.name
-            );
-        }
-    }
-}
-
-#[test]
-fn every_seed_reaches_the_route_it_names() {
-    for seed in SEEDS {
-        let ran = run_program(&(seed.program)());
-        assert!(
-            seed.witness.iter().all(|witness| reached(&ran, *witness)),
-            "{}: no {:?} in the trace of {:#?}:\n{}",
-            seed.name,
-            seed.witness,
-            ran.steps,
-            ran.calls
-                .iter()
-                .map(|call| format!("{:?} {} {:?}", call.side, call.method, call.paths))
-                .collect::<Vec<_>>()
-                .join("\n")
-        );
-    }
-}
-
-/// Every seed's bytes decode back to the program listed for it.
-#[test]
-fn every_seed_round_trips_through_its_bytes() {
-    for seed in SEEDS {
-        let program = (seed.program)();
-        assert_eq!(Program::decode(&program.encode()), program, "{}", seed.name);
     }
 }
 
@@ -126,21 +50,6 @@ pub(super) fn meets_an_unreported_zip_move(program: &Program) -> bool {
                 InterruptKind::Fail(_) | InterruptKind::SessionBlip | InterruptKind::SessionGone
             );
         step.kind == StepKind::MoveIntoZip && refuses
-    })
-}
-
-/// Whether `program` may extract three or more items out of the archive in
-/// one step, which the concurrent driver runs side by side: a remote-backed
-/// archive reads on the blocking pool, so the call order there varies run to
-/// run (`DETAILS.md` § "Determinism"). Verdicts hold; digests can't.
-#[cfg_attr(
-    not(tokio_unstable),
-    expect(dead_code, reason = "only the seeded determinism cell compares digests")
-)]
-fn extracts_concurrently(program: &Program) -> bool {
-    use crate::fuzzing::program::StepKind;
-    program.steps.iter().any(|step| {
-        matches!(step.kind, StepKind::CopyOutOfZip | StepKind::MoveOutOfZip) && step.sources.count_ones() >= 3
     })
 }
 
@@ -179,12 +88,13 @@ fn random_programs_run_to_the_end_and_record_their_interrupts() {
 #[cfg(tokio_unstable)]
 #[test]
 fn determinism_every_seed_and_random_program_digests_equal_on_every_run() {
+    use crate::fuzzing::seeds::SEEDS;
     let mut rng = crate::fuzzing::world::SplitMix::new(0xd1);
     let mut programs: Vec<Program> = SEEDS.iter().map(|seed| (seed.program)()).collect();
     for _ in 0..24 {
         let data: Vec<u8> = (0..super::super::program::MAX_INPUT_LEN).map(|_| rng.byte()).collect();
         let program = Program::decode(&data);
-        if !meets_an_unreported_zip_move(&program) && !extracts_concurrently(&program) {
+        if !meets_an_unreported_zip_move(&program) {
             programs.push(program);
         }
     }

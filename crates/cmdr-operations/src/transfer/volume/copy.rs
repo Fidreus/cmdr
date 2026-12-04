@@ -590,7 +590,7 @@ const MAX_TRANSFER_CONCURRENCY: usize = 32;
 /// source window and the `merge_ctx.rs::FileWindow` every merge walker copies
 /// through. ❌ Don't give the subtree walk a width of its own — the two would
 /// multiply on the same connection.
-pub(super) fn transfer_concurrency(source: &dyn Volume, dest: &dyn Volume) -> usize {
+pub(crate) fn transfer_concurrency(source: &dyn Volume, dest: &dyn Volume) -> usize {
     let binding_cap = |volume: &dyn Volume| (!volume.operations_are_local()).then(|| volume.max_concurrent_ops());
     // Both local (or both remote): the smaller cap is the honest answer. One of
     // each: only the remote side's cap means anything.

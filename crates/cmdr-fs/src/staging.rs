@@ -185,6 +185,19 @@ pub fn mint_scratch_uuids_in_order() {
     ORDERED_SCRATCH_UUIDS.store(true, std::sync::atomic::Ordering::Relaxed);
 }
 
+/// Test seam: [`mint_scratch_uuids_in_order`], counting again from the first
+/// UUID, so a replay of one input mints exactly the names its last run did. A
+/// name decides where an archive's local copy lists an entry (APFS orders a
+/// folder by a hash of its names), so a run that minted later names packed a
+/// leftover temp in another order (`cmdr-operations`' generated sequences).
+/// ❗ Only between replays, with nothing that minted a name still running in
+/// the process: the in-flight registry trusts a name to be one operation's.
+#[cfg(any(test, feature = "testing"))]
+pub fn restart_scratch_uuids_in_order() {
+    NEXT_SCRATCH_UUID.store(1, std::sync::atomic::Ordering::SeqCst);
+    mint_scratch_uuids_in_order();
+}
+
 #[cfg(any(test, feature = "testing"))]
 static ORDERED_SCRATCH_UUIDS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
@@ -412,6 +425,15 @@ mod tests {
             .expect("a minted temp always has a filename")
             .to_string_lossy()
             .into_owned()
+    }
+
+    #[test]
+    fn restarted_ordered_uuids_mint_the_same_names_again() {
+        restart_scratch_uuids_in_order();
+        let first = [scratch_uuid(), scratch_uuid()];
+        restart_scratch_uuids_in_order();
+        assert_eq!([scratch_uuid(), scratch_uuid()], first);
+        assert!(first[0].to_string() < first[1].to_string(), "{first:?}");
     }
 
     #[test]
